@@ -10,7 +10,7 @@
  */
 import { DA_THI_THAT_SQL, HV_DANG_HOC_SQL, LUOT_CON_KE_HOACH_SQL, LUOT_HIEN_TAI_SQL, LUOT_LO_TRINH_CUOI_SQL, LUOT_XUAT_SQL } from '../students/tamDung.ts';
 import { db, docKhiMo, docTruocGhi, ghiGop, theoLo, tx } from '../db.ts';
-import { laMtThem, soMtThem, checkpointKe, studyWeekOf, SO_BAI_GOC, SO_TEST_GOC, docBaiTest, laBaiDat, khongCoTest, laBaiTest, laMonRieng, CO_DIEM_SQL, tuanLich, KY_NANG_KE_HOACH, LUOT_HUY_HET_SQL, khoaCuoiTuan, finalRoiMt0, khungTuanMt0, oXepMt, soCotMt, LUOT_MT_DA_CO_SQL, thieuMt, lechThuTuMt, viPhamThuTuMt, type MtTuanXong, khoaBai, nhanBai, nhanBaiThuong, coMt0, kiemTuanMt0, tuanMt0, O_KE_HOACH, dotMtMoi, PERMISSIONS, boMonLich, kiemTuanXep, laLichSu, viecXepMt, laVaoMuon, luotBiVuot, soMtKeTiep, soSanhLop, tenMon, tenMonNgan, tieuDeKeHoach, tomTatLopFT, trangThaiKyNang, tuanKhoa as tuanKhoaCua, vangSeRa, type BaiXemTruoc, type DongHangLoat, type KetQuaHuy, type KyNangKH, type LuotSo, type LuotXep, type OKyNang, ATTEMPT_KIND_SHORT, bangKeHoachXuat, bangThongTinXuat, chuTep, chuanHoaMaLop, gioVn, soTenVi, type HvKeHoach, type KnLich } from '../../../shared/domain/index.ts';
+import { LOP_HET_KHOA, laMtThem, soMtThem, checkpointKe, studyWeekOf, SO_BAI_GOC, SO_TEST_GOC, docBaiTest, laBaiDat, khongCoTest, laBaiTest, laMonRieng, CO_DIEM_SQL, tuanLich, KY_NANG_KE_HOACH, LUOT_HUY_HET_SQL, khoaCuoiTuan, finalRoiMt0, khungTuanMt0, oXepMt, soCotMt, LUOT_MT_DA_CO_SQL, thieuMt, lechThuTuMt, viPhamThuTuMt, type MtTuanXong, khoaBai, nhanBai, nhanBaiThuong, coMt0, kiemTuanMt0, tuanMt0, O_KE_HOACH, dotMtMoi, PERMISSIONS, boMonLich, kiemTuanXep, laLichSu, viecXepMt, laVaoMuon, luotBiVuot, soMtKeTiep, soSanhLop, tenMon, tenMonNgan, tieuDeKeHoach, tomTatLopFT, trangThaiKyNang, tuanKhoa as tuanKhoaCua, vangSeRa, type BaiXemTruoc, type DongHangLoat, type KetQuaHuy, type KyNangKH, type LuotSo, type LuotXep, type OKyNang, ATTEMPT_KIND_SHORT, bangKeHoachXuat, bangThongTinXuat, chuTep, chuanHoaMaLop, gioVn, soTenVi, type HvKeHoach, type KnLich } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, forbidden, normalizeName, notFound, nowIso } from '../util.ts';
 import { donKhoaGuiCu } from '../classes/intake.ts';
 import { can, classScopeSql, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, scopeFor, scoreEditPath, teachesClass, type Principal } from '../permissions.ts';
@@ -258,7 +258,7 @@ export function danhSachLop(p: Principal, i: { branchId?: number | null } = {}) 
     if (pr?.mocLap != null && pr.currentWeek) return pr.currentWeek < 1 ? 'chưa khai giảng' : `đang tuần ${pr.currentWeek}`;   // OV-6b2: lớp liên tục
     if (!pr?.currentWeek || !pr.totalWeeks) return 'chưa có ngày khai giảng';
     if (pr.currentWeek < 1) return 'chưa khai giảng';
-    if (pr.currentWeek > pr.totalWeeks) return 'đã hết khoá';
+    if (pr.currentWeek > pr.totalWeeks) return LOP_HET_KHOA;
     return `đang ${tuanKhoaCua(pr.currentWeek, pr.totalWeeks)}`;
   };
 

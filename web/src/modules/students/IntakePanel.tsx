@@ -13,6 +13,7 @@ import { LichSuThayDoi } from '../../ui/LichSuThayDoi.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { Field, LoiTaiNho, Outcome, Th } from '../../ui/ui.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
+import { NUT_DONG_NHO } from '../../ui/khungPanelChung.ts';
 import { ChonLop, phuLop, tuanHoc } from '../../ui/ChonLop.tsx';
 import {
   chuanOTarget, cotLuoiNhap, dsLoi, duongDotTest, nhanCotNhap, tuanBatDauMacDinh, type CachDoc, type CotNhap, type VanDeNhap,
@@ -28,7 +29,9 @@ import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 /** Một dòng của lưới: chữ thô như người nhập gõ/dán — máy chủ đọc và kiểm lại (ngày `dd/mm/yyyy`, email, band). */
 /** TVV-THEM: `consultantUserId` không có = theo máy chủ (cột chữ dán / người thêm là TVV); '' = để trống; số = TVV đã chọn. */
 /** N329: `routeTen` = tên lộ trình "Khác" (ô riêng dưới dòng). */
-type Row = Partial<Record<CotNhap | 'consultantUserId' | 'routeTen', string | number | null>>;
+type Row = Partial<Record<CotNhap | 'consultantUserId' | 'routeTen', string | number | null>> & { [LAN_DAN]?: number };
+/** K4-L10: dòng thuộc lần dán thứ mấy, để "Dòng đầu là tiêu đề?" chỉ đọc lại lần dán cuối. Khoá ký hiệu: đi theo dòng khi sửa ô, không vào JSON gửi máy chủ. */
+const LAN_DAN = Symbol('lan-dan');
 type PreviewRow = { row: number; issues: VanDeNhap[]; consultantUserId?: number | null };
 type Preview = { rows: PreviewRow[]; issues: VanDeNhap[]; defaultStartWeek?: string | null; tvv?: NguoiTrongDs[]; tvvMacDinh?: number | null;
   monLop?: { k: string; nhan: string }[] | null; coTheDoiMon?: boolean;
@@ -140,6 +143,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
   const [pasteText, setPasteText] = useState('');
   /* PR-NT: giữ nội dung vừa dán + cách đã đọc để đổi cách đọc (tiêu đề ↔ học viên) mà không phải dán lại. */
   const [daDan, setDaDan] = useState<{ text: string; cach: CachDoc | null } | null>(null);
+  const lanDan = useRef(0);
   // Khoá idempotency giữ nguyên trong một lần thêm (bấm hai lần / thử lại sau lỗi mạng không tạo trùng); thêm xong thì đổi khoá.
   const idempotencyKey = useRef(moiKhoa());
   /** N205 A05: các dòng ĐẦU TIÊN gửi theo khoá đang giữ — máy chủ báo lô đó đã lưu (409 `loTruoc`) thì bỏ đúng các dòng ấy khỏi lưới. */
@@ -162,6 +166,12 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
   const tuanChung = startWeek || macDinh || '';
 
   const doiLuoi = (f: (rs: Row[]) => Row[]) => { setRows(f); setPreview(null); };
+  /* K4-L20: dòng nào cũng bỏ được, bỏ nhầm thì Hoàn tác. */
+  const boDong = (i: number) => {
+    const cu = rows[i];
+    doiLuoi((rs) => (rs.length > 1 ? rs.filter((_, j) => j !== i) : [{}])); setMoDong(null);
+    if (!dongTrong(cu)) toast.hoanTac(t('Đã bỏ dòng {n}', { n: i + 1 }), () => doiLuoi((rs) => [...rs.slice(0, i), cu, ...rs.slice(i)]), { key: 'them-hv-bo-dong' });
+  };
   const setCell = (i: number, key: keyof Row, v: string) => doiLuoi((rs) => rs.map((r, j) => (j === i ? { ...r, [key]: v } : r)));
 
   const handlePaste = async (text: string, coTieuDe?: boolean) => {
@@ -169,7 +179,9 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
     try {
       const r = await api.post<{ rows: Row[]; cotBoQua: string[]; cach: CachDoc | null }>('/intake/parse', { text, classId, coTieuDe });
       if (!r.rows.length) { toast.push('error', t('Không đọc được dòng nào từ nội dung đã dán.')); return; }
-      doiLuoi(() => r.rows);
+      /* K4-L10: nối xuống dưới dòng đang có; đọc lại (`coTieuDe`) thì thay đúng các dòng của lần dán đó. */
+      const lan = coTieuDe === undefined ? ++lanDan.current : lanDan.current;
+      doiLuoi((rs) => [...rs.filter((x) => !dongTrong(x) && x[LAN_DAN] !== lan), ...r.rows.map((x) => ({ ...x, [LAN_DAN]: lan }))]);
       setMoDong(null); setKetQua(null); setPasteText(''); setDaDan({ text, cach: r.cach });
     } catch (e: any) { toast.push('error', e.message); }
   };
@@ -410,8 +422,11 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                 const tvvId = tvvChon === '' || tvvChon == null ? null : Number(tvvChon);
                 return (
                   <Fragment key={i}>
-                    <tr data-needs-fix={nLoi > 0 ? 'true' : undefined}>
-                      <td className="td px-2 py-1.5 text-xs tabular-nums text-slate-500">{i + 1}</td>
+                    <tr data-needs-fix={nLoi > 0 ? 'true' : undefined} className="group/dong">
+                      <td className="td relative px-2 py-1.5 text-xs tabular-nums text-slate-500">{i + 1}
+                        {(rows.length > 1 || !dongTrong(r)) && <button type="button" className={`${NUT_DONG_NHO} absolute left-0.5 top-1/2 -translate-y-1/2 !bg-[color:var(--surface)] opacity-0 focus-visible:opacity-100 group-hover/dong:opacity-100 [@media(hover:none)]:opacity-100`}
+                          aria-label={t('Bỏ dòng {n}', { n: i + 1 })} onClick={() => boDong(i)}>✕</button>}
+                      </td>
                       {cols.map((c) => {
                         const cua = ds.filter((x) => x.field === c.key);
                         const loiO = cua.some((x) => x.muc === 'loi');
@@ -496,7 +511,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                               <span key={k}> · <b className={x.muc === 'loi' ? 'text-late' : 'text-soon'}>{dich(nhanCotNhap(x.field))}</b>: {dich(x.message)}</span>
                             ))}
                             <button type="button" className="link ml-3 inline-flex min-h-[44px] items-center appearance-none border-0 bg-transparent p-0 text-xs align-middle sm:min-h-0"
-                              onClick={() => { doiLuoi((rs) => (rs.length > 1 ? rs.filter((_, j) => j !== i) : [{}])); setMoDong(null); }}>
+                              onClick={() => boDong(i)}>
                               {t('Xoá dòng này')}
                             </button>
                           </div>

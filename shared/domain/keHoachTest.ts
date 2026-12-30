@@ -188,6 +188,9 @@ export function nhanTuanKhoa(tuan: string | null, khaiGiang: string | null, tong
   return tuanKhoa(n, tongTuan);
 }
 
+/** `tomTat` của lớp thường đã qua tuần cuối (máy chủ gửi, web dịch khi hiện). */
+export const LOP_HET_KHOA = 'đã hết khoá';
+
 /** Một bài (một kỹ năng của một em) trên màn xem trước hàng loạt / hộp chip. */
 export type BaiXemTruoc = {
   skill: KyNangKH; tu: string | null; den: string | null;

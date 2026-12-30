@@ -182,6 +182,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   ) : null;
 
   const chan = {
+    tuHoi: true,   // `dongPanel` đã hỏi tại đúng thân đang giữ chữ
     trai: <span className="text-[13px] text-dim">{t('còn {n} / {m} HV', { n: conLai, m: hvs.length })}</span>,
     phu: <>{hvs.length > 1 && conLai > 0 && <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={sauHv}>{t('HV tiếp ›')}</button>}
       {onTiep && conLai === 0 && <NutTiep onClick={onTiep} />}</>,

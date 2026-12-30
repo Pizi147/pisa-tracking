@@ -36,7 +36,8 @@ export function DeXuatSuaPanel({ studentId, studentName, lop, truongDau, hienTai
   /* OV-9: Target = số + ô tích KCK riêng; thẻ cũ "6.5 KCK" / "KCK" tách ra khi Sửa. */
   const kt = hienTai?.kyThi ?? null;
   const tachSua = sua?.truong === 'target' ? (kt ? { so: sua.moi, kck: false } : tachKck(sua.moi)) : null;
-  const [moi, setMoi] = useState(tachSua ? String(tachSua.so ?? '') : sua?.moi ?? '');
+  const [moiDau] = useState(tachSua ? String(tachSua.so ?? '') : sua?.moi ?? '');
+  const [moi, setMoi] = useState(moiDau);
   /* OV-11d (Q8): dấu KCK chỉ QL / Quản trị / TVV đổi — đề xuất của GV giữ dấu đang có (chỉ đọc; máy chủ 403 nếu khác). */
   const kck = kt ? false : tachSua ? tachSua.kck : !!hienTai?.khongCamKet;
   const moiGui = truong === 'target' ? chuTargetKck(moi.trim() || null, kck) : moi;
@@ -73,6 +74,7 @@ export function DeXuatSuaPanel({ studentId, studentName, lop, truongDau, hienTai
   return (
     <KhungPanel hd="sua-thong-tin" tieuDe={sua ? t('Sửa đề xuất') : t('Đề xuất sửa thông tin')} hocVien={studentName} lop={lop} onDong={onClose}
       chan={{
+        daSua: moi !== moiDau || lyDo.trim() !== (sua?.lyDo ?? '').trim(),
         conThieu: lf.conThieu(loi),
         chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={gui} disabled={busy}>
           {busy ? t('Đang lưu…') : sua ? t('Lưu') : t('Gửi Head')}

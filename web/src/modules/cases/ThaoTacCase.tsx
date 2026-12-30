@@ -202,6 +202,9 @@ export function HoanThanhCasePanel({ caseId, category, ratio, paGanNhat, ketLuan
   const kieu = kieuDiemCua(category, ratio);
   const [oDiem, setDiem] = useState<ODiem | null>(giu?.current?.diem ?? (dien && kieu ? oDiemTu(kieu, category!, dien.diem) : null));
   const diem = oDiemKhop(kieu ?? 'cau', oDiem);
+  /* K7-L18: ô điền sẵn chưa phải "đang sửa", so với lúc mở. Mở lại sau Hoàn tác thì chữ vừa gửi chưa lưu ở đâu: luôn là đang sửa. */
+  const chup = JSON.stringify([outcome, note.trim(), closedOn, diem.band.trim(), diem.phu.map((x) => x.trim())]);
+  const [goc] = useState(() => (giu?.current ? null : chup));
   const lf = useLoiForm();
   const [busy, setBusy] = useState(false);
   const tienBoRo = outcome === 'much_better';
@@ -252,7 +255,7 @@ export function HoanThanhCasePanel({ caseId, category, ratio, paGanNhat, ketLuan
     <KhungPanel tieuDe={t('Chốt Case')} hocVien={hocVien} lop={lop} quayLai={quayLai} onDong={onClose}
       quyChe={quyCheHoanThanhCase(soPaChay, CHU_TOI_THIEU_CASE, choHead)}
       chan={{
-        daSua: !!note.trim() || !!diem.band.trim() || diem.phu.some((x) => x.trim()),   // "← …" hỏi trước khi bỏ chữ đang gõ (rà #395)
+        daSua: chup !== goc,   // "← …" hỏi trước khi bỏ chữ đang gõ (rà #395)
         conThieu: lf.conThieu(loi),
         chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={luu}>{t('Chốt Case')}</button>,
       }}>
