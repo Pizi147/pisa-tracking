@@ -18,4 +18,11 @@ export const EN_DOT65E = {
   '{lt}: giữ ở hồ sơ, đã đóng': '{lt}: kept in the profile, closed',
   '{lt}: chưa có dữ liệu, gỡ bỏ': '{lt}: no data yet, removed',
   'Lộ trình mới đã có thêm dữ liệu.': 'The new pathway already has more data.',
+  '**{x}** về lại lớp cũ': '**{x}** is back in the previous class',
+  '**{x}** về lại lộ trình cũ': '**{x}** is back on the previous pathway',
+  'chờ chọn bước tiếp': 'next step not chosen yet',
+  'Từ {lop} ({cn})': 'From {lop} ({cn})',
+  'Lộ trình mới sau thi': 'New pathway after the exam',
+  'Học tiếp sau thi': 'Continues after the exam',
+  'Quay lại học — lớp cũ đã kết thúc': 'Back to study, previous class has finished',
 } satisfies Record<string, Dich>;

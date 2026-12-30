@@ -557,6 +557,7 @@ export type DuLieuKhiChuyen = {
   /** `luatDoiLop(...).khoa` — giữ lộ trình/khoá đang chạy hay đóng rồi mở mới. */
   khoa: 'giu' | 'dong-mo';
   routeNguon: string | null; routeDich: string | null; maNguon: string | null;
+  /** Lớp đích liên tục có Checkpoint (KET, PET). */ dichCp?: boolean;
   /** Thường → FT: MT0 sẽ là đầu vào; `tuXep` = mã tuần MT0 tự xếp (chưa có MT0), null = MT0 đã có, `dangO` = mã tuần của lượt đó (N355). */
   mt0: { tuXep: string | null; dangO?: string | null } | null;
   /** Thường → FT: Target đã có (§7 giữ như cũ) — null thì web hỏi. */
@@ -567,6 +568,8 @@ export type DuLieuKhiChuyen = {
   doiChiNhanh: boolean;
 };
 
+/** N562: KET, PET sang lớp khác cùng chương trình. */
+export const CP_THEO_LOP_MOI = 'Checkpoint chưa thi theo lịch lớp mới';
 const cauMt0TuXep = (tuan: string): string => `MT0 làm đầu vào, tự xếp ${tuan}`;
 /** N347: dòng MT0 của khối "Khi chuyển, web sẽ" theo tuần vào FT đang chọn. */
 export const khiChuyenTheoTuan = (dong: readonly string[], mt0: { tuXep: string | null; theoTuan?: Record<string, string> } | null | undefined, tuan: string): string[] =>
@@ -596,7 +599,7 @@ export function dongKhiChuyen(x: DuLieuKhiChuyen): { khiChuyen: string[]; canhBa
   } else if (x.khoa === 'giu') {
     /* LO-TRINH-THEO-HV (chủ SP 11/11): FT → FT giữ lộ trình của EM, kể cả lớp đích khác lộ trình. */
     dong.push(x.nguonFt ? `Giữ lộ trình FT ${x.routeNguon ?? ''}`.trim() : `Giữ khoá ${ct}`);
-    dong.push(x.nguonFt ? 'MT chưa làm bài chuyển sang lớp mới' : 'Bài chưa làm chuyển sang lớp mới');
+    dong.push(x.nguonFt ? 'MT chưa làm bài chuyển sang lớp mới' : x.dichCp ? CP_THEO_LOP_MOI : 'Bài chưa làm chuyển sang lớp mới');
   } else {
     dong.push('Đóng lộ trình cũ và mở lộ trình mới theo lớp chuyển đến', 'Huỷ bài chưa tới tuần');
   }

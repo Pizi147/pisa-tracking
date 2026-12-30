@@ -2903,12 +2903,6 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
       thamSo.push(...ts, ...(o.studentId ? [o.studentId] : []));
       ve.push(`${COT_VH}
         WHERE ${loc.join(' AND ')}${emVh}`);
-    } else if (o.tatCa && laLeadBpxl(p)) {
-      /* N560 ⑤ (N554): "Tất cả", "Của BPXL" của Lead BPXL có việc giao tay của đội — đúng tập thấy khi chọn từng người (`viecCuaNguoi`): cả việc con, không việc tự giao, không việc khung. Đội = `doiBpxl`. Cùng câu. */
-      thamSo.push(p.userId, VAI_BPXL, ...(o.studentId ? [o.studentId] : []));
-      ve.push(`${COT_VH}
-        WHERE t.assignee_user_id != ? AND t.progress NOT IN ('done','stopped') AND t.kind = 'branch_ops' AND NOT ${KHUNG_SQL('t')} AND NOT ${TU_GIAO_SQL('t')} AND ${CON_LAM('t.assignee_user_id')}
-          AND t.assignee_user_id IN (SELECT ur_.user_id FROM user_roles ur_ JOIN roles r_ ON r_.id = ur_.role_id WHERE r_.key = ? AND ur_.status = 'active')${emVh}`);
     }
   }
   /* TL-1 (rà #1927): Head / Quản trị / CX "Tất cả" — việc trả lại của người khác (đứng tên người giữ), lọc phạm vi chi nhánh ở dưới. Chỉ mục một phần `idx_tra_lai_nhan` (mở). */
@@ -2972,7 +2966,7 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
     if (o.branchId && branchId !== o.branchId && !(r.loai === 'van_hanh' && branchId == null)) continue;   // VH-1: việc Toàn hệ thống giao cho tôi hiện ở mọi bộ lọc chi nhánh
     if (r.loai === 'duyet_han') { items.push(dongDuyetHan(r, o.today, p.userId)); continue; }
     if (r.loai === 'van_hanh') {
-      if (r.phu_trach_id !== p.userId && !(o.tatCa && laLeadBpxl(p)) && !quanLyVanHanh(p, { branchId: branchId ?? null, anyScope: branchId == null })) continue;   // N128 ④: phòng thủ (SQL đã lọc phạm vi) — cùng hàm máy chủ khi sửa việc
+      if (r.phu_trach_id !== p.userId && !quanLyVanHanh(p, { branchId: branchId ?? null, anyScope: branchId == null })) continue;   // N128 ④: phòng thủ (SQL đã lọc phạm vi) — cùng hàm máy chủ khi sửa việc
       items.push(dongVanHanh(r, o.today, p.userId, r.phu_trach_id ?? null)); continue;
     }
     if (r.loai === 'nhan_tin') {
@@ -3015,6 +3009,9 @@ function dongDuyetHan(r: any, today: string, uid: number): WorkItem {
   };
 }
 
+/** Đợt 66b: HV của "GVCN / BPXL nhận thông tin · {HV}" khi hồ sơ HV đã xoá (không còn `task_students`) — lấy ở tên việc; "… · {lớp}" là việc của cả lớp. */
+const hvNhanTin = (r: any): string | null => { const ten = /^(?:GVCN|BPXL) nhận thông tin · (?:.+ · )?([^·]+)$/.exec(r.nhan ?? '')?.[1]; return ten && ten !== r.vh_lop ? ten : null; };
+
 /** VH-1 (8): một dòng "Việc được giao" Vận hành — nhóm (null = Không phân loại), việc cha, người giao. `/cong-viec?viec=mgmt:<id>` mở panel cập nhật tiến độ. */
 function dongVanHanh(r: any, today: string, uid: number, giu: number | null = uid): WorkItem {
   const nhan = TASK_PROGRESS_LABEL[r.kind as TaskProgress] ?? r.kind;
@@ -3028,7 +3025,7 @@ function dongVanHanh(r: any, today: string, uid: number, giu: number | null = ui
     /* VH-1b (N62): hạng mục chính thống → web xếp dòng vào đúng mục / tab đó (`mucCuaViec`, `tabCuaViec`), mục tự hiện khi người nhận chưa có. */
     ...(r.phan ? { hangMuc: r.phan } : {}),
     /* B2-06: tên HV liên quan — dòng phụ của dòng Vận hành (`DanhSachViec`). */
-    ...(r.quay_lai ? { hocVienLienQuan: String(r.quay_lai) } : {}),
+    ...(r.quay_lai ?? hvNhanTin(r) ? { hocVienLienQuan: String(r.quay_lai ?? hvNhanTin(r)) } : {}),
     /* N226 L-VT3: việc tự giao (ô `cho` của vế Vận hành) — người khác xem (Của một GV, hồ sơ GV, Đã hoàn thành) bỏ dòng này. */
     ...(r.cho === 1 ? { tuGiao: true } : {}),
   };

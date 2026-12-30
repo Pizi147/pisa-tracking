@@ -19,8 +19,37 @@ export type XemXoaTaiKhoan = {
   soDauVet: number; chiTiet: { nhan: string; so: number }[];
   cach: 'mem'; chan: string | null; canhBao: string[];
   /** Đợt 65b: việc người này đang có ở Công việc, sang ai khi xoá. */
-  viec: { tong: number; loai: { nhan: string; so: number; den: { ai: string; so: number }[] }[] };
+  viec: { tong: number; loai: DongDiDau[]; /** Đợt 66b: Case, PA đang giữ, kể cả khi không nằm ở Công việc. */ casePa: DongDiDau[] };
 };
+
+type DongDiDau = { nhan: string; so: number; den: { ai: string; so: number }[] };
+/** Một loại một dòng: số lượng, sang ai sau khi xoá. */
+function BangDiDau({ ten, dem, cot, ds }: { ten: string; dem?: number; cot: string; ds: DongDiDau[] }) {
+  return (
+    <Khoi tieuDe={dem != null ? `${ten} · ${dem}` : ten}>
+      <table className="w-full text-sm" style={{ tableLayout: 'fixed' }} aria-label={ten}>
+        <thead>
+          <tr className="text-xs text-slate-400">
+            <th scope="col" className="py-1 pr-3 text-left font-normal">{cot}</th>
+            <th scope="col" className="w-16 py-1 text-center font-normal">{dem != null ? t('Số việc') : t('Số')}</th>
+            <th scope="col" className="py-1 pl-3 text-left font-normal">{t('Sau khi xoá')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {ds.map((l) => (
+            <tr key={l.nhan} className="border-t align-top" style={{ borderColor: 'var(--line)' }}>
+              <td className="py-1 pr-3 text-slate-300">{dich(l.nhan)}</td>
+              <td className="py-1 text-center tabular-nums text-slate-100">{l.so}</td>
+              <td className="py-1 pl-3 text-slate-200">
+                {l.den.map((g) => <div key={g.ai} className={g.ai === 'Chưa có người' ? 'text-soon' : undefined}>{dich(g.ai)}{l.den.length > 1 && <span className="tabular-nums"> · {g.so}</span>}</div>)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Khoi>
+  );
+}
 
 /**
  * QUẢN TRỊ HỆ THỐNG › TÀI KHOẢN › ⋯ › XOÁ TÀI KHOẢN (PR-XOA, đặc tả §3). Rà 11/11 G5-10: luôn khoá và ẩn (xoá mềm), khôi phục ở Đã xoá + Hoàn tác
@@ -90,30 +119,8 @@ export function XoaTaiKhoanPanel({ userId, onClose, onDone }: { userId: number; 
               )}
               {d.canhBao.map((c) => <p key={c} className="m-0 text-xs text-soon">{c}</p>)}
             </Khoi>
-            {d.viec.tong > 0 && (
-              <Khoi tieuDe={`${t('Việc đang giữ')} · ${d.viec.tong}`}>
-                <table className="w-full text-sm" style={{ tableLayout: 'fixed' }} aria-label={t('Việc đang giữ')}>
-                  <thead>
-                    <tr className="text-xs text-slate-400">
-                      <th scope="col" className="py-1 pr-3 text-left font-normal">{t('Loại việc')}</th>
-                      <th scope="col" className="w-16 py-1 text-center font-normal">{t('Số việc')}</th>
-                      <th scope="col" className="py-1 pl-3 text-left font-normal">{t('Sau khi xoá')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {d.viec.loai.map((l) => (
-                      <tr key={l.nhan} className="border-t align-top" style={{ borderColor: 'var(--line)' }}>
-                        <td className="py-1 pr-3 text-slate-300">{dich(l.nhan)}</td>
-                        <td className="py-1 text-center tabular-nums text-slate-100">{l.so}</td>
-                        <td className="py-1 pl-3 text-slate-200">
-                          {l.den.map((g) => <div key={g.ai} className={g.ai === 'Chưa có người' ? 'text-soon' : undefined}>{dich(g.ai)}{l.den.length > 1 && <span className="tabular-nums"> · {g.so}</span>}</div>)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </Khoi>
-            )}
+            {d.viec.tong > 0 && <BangDiDau ten={t('Việc đang giữ')} dem={d.viec.tong} cot={t('Loại việc')} ds={d.viec.loai} />}
+            {d.viec.casePa.length > 0 && <BangDiDau ten={t('Case và PA')} cot={t('Loại')} ds={d.viec.casePa} />}
           </>
         )}
     </KhungPanel>

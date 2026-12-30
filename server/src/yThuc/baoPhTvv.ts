@@ -28,7 +28,7 @@ import { HV_DANG_HOC_SQL, LOP_TU_DAT_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL
 import type { WorkItem } from '../worklist/mywork.ts';
 import { khongTvvCua, laLeadTvv, tvvConVai, tvvHieuLuc } from '../worklist/viecTvv.ts';
 import { KHONG_TVV_SQL, chonLanLuot, coVai, conVaiO, headCua, nhomVaiCn } from '../worklist/nguoiNhan.ts';
-import { BAC_CO_MEETING, CAU_PH_SQL, KHONG_NANG_SQL, LY_DO_VE_TAM, TEN_LAN_SQL, TEN_KHONG_NANG, tenLanXuLy, cauBaoPh, chuTron, type CauPh, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, chuMotDong, VAI_GDCN, VAI_LEAD_TVV, TEN_GAN_TVV, loaiBaoPh, moTaViPham, tenBaoPh, tenTin, veGiBaoPh, type LoaiBaoPh, type ViecSeGiao } from '../../../shared/domain/index.ts';
+import { BAC_CO_MEETING, CAU_PH_SQL, KHONG_NANG_SQL, LY_DO_VE_TAM, TEN_LAN_SQL, TEN_KHONG_NANG, tenLanXuLy, cauBaoPh, chuTron, type CauPh, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, chuMotDong, VAI_GDCN, VAI_LEAD_TVV, TEN_GAN_TVV, loaiBaoPh, moTaViPham, tenBaoPh, tenTin, veGiBaoPh, nhanDotNgan, type LoaiBaoPh, type ViecSeGiao } from '../../../shared/domain/index.ts';
 import { loiVeTam } from './sosVeTam.ts';
 import { LT_KHAC, canManageDiscipline, gvcnCuaEm, laLanLoTrinhCu, xemYThucHv } from './access.ts';
 import { nhanCoQuyetBac, trangThaiYThuc } from './trangThai.ts';
@@ -435,7 +435,7 @@ export function moLaiViecTheoXuLy(measureId: number): void {
 // ---------------------------------------------------------------- BAOPH-0 (N72 ⑤): việc TVV từ nguồn Phối hợp (Trao đổi gia đình · kết quả Progress / Final)
 
 /** Kết quả bài nào (việc Trao đổi với PH về kết quả Test): tên riêng của bài ở lớp của lượt, không đặt thì Progress / Final. MỘT nguồn cho tên việc, tuyến. */
-export const nhanKetQuaBai = (lop: number | null, aKind: string | null, so: number | null): string => `Kết quả ${tenBaiLop(lop, aKind, so) ?? (aKind === 'final' ? 'Final' : 'Progress')}`;
+export const nhanKetQuaBai = (lop: number | null, aKind: string | null, so: number | null): string => `Kết quả ${tenBaiLop(lop, aKind, so) ?? (aKind === 'checkpoint' ? nhanDotNgan(aKind, so) : aKind === 'final' ? 'Final' : 'Progress')}`;
 /** Tên việc TVV theo nguồn (dòng đọc ở `dongBoViecTvvLuot`). */
 const nhanViecTvvNguon = (r: any): string =>
   r.kind === 'bao_ph_tvv' ? nhanKetQuaBai(r.a_lop, r.a_kind, r.a_so) : r.kind === 'talk_family' ? 'Phối hợp SOS' : tenViec(r.kind, r.pb_moc ?? null);   // N126 ⑰: nhãn = nguồn (tên việc luôn "Trao đổi với PH")

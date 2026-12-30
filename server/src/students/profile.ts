@@ -21,7 +21,7 @@ import { mt0TheoLop } from '../normal/kyVong.ts';
 import { ensurePeriod, mondayOf } from '../platform/week.ts';
 import { boTaskCuaDong, lichGopCua, loadSkillRows, monLuotSql, tuanTheoId } from '../fasttrack/skillSchedule.ts';
 import { boMonThuong, duocDoiLoTrinh, duocDoiMon } from '../fasttrack/monDangKy.ts';
-import { activeClassOf, canManageDiscipline, xemYThucHv } from '../yThuc/access.ts';
+import { VE_LO_TRINH_CU, activeClassOf, canManageDiscipline, xemYThucHv } from '../yThuc/access.ts';
 import { dongHocVien, khoangTamDung } from './tamDung.ts';
 import { docViecCuaHocVien, viecCuaHocVien } from './viecHocVien.ts';
 import { coKetQuaThi, trangThaiBuocTiep } from '../loTrinh/buocTiep.ts';
@@ -1189,9 +1189,9 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
       const lopDangHoc = activeClassOf(studentId);
       const moLop = (id: number | undefined) => { const e = id ? enrollments.find((x) => x.class_id === id) : undefined; return e && can(p, PERMISSIONS.ATTEMPT_VIEW, { classId: e.class_id }) ? { id: e.class_id as number, code: e.class_code as string } : null; };
       let lopVe: { id: number; code: string } | null = null;
-      for (const id of [lopDangGiu?.class_id, chiXemLopCu(p, studentId, lopDangHoc)?.lopId, ...enrollments.map((e) => e.class_id as number)]) if ((lopVe = moLop(id))) break;
+      for (const id of [lopDangGiu?.class_id, chiXemLopCu(p, studentId, lopDangHoc)?.lopId, ...[...enrollments].sort((a, b) => Number(a.end_reason === VE_LO_TRINH_CU) - Number(b.end_reason === VE_LO_TRINH_CU)).map((e) => e.class_id as number)]) if ((lopVe = moLop(id))) break;
       return {
-        /** 43a (N477 mục 6d): lớp nút Quay lại về: lớp đang học (Tạm dừng: lớp giữ chỗ), GV lớp cũ thì lớp mình dạy, rồi các lớp đã học. */
+        /** 43a (N477 mục 6d): lớp nút Quay lại về: lớp đang học (Tạm dừng: lớp giữ chỗ), GV lớp cũ thì lớp mình dạy, rồi các lớp đã học (lớp đã rời để về lộ trình cũ đứng cuối, N558). */
         lopVe,
         canEdit: can(p, PERMISSIONS.STUDENT_EDIT, { studentId }),
         /** PR-OV2b: Admin / TVV / CX (`student.edit_info`) — ⋯ Sửa thông tin, chỉ các ô thông tin. */

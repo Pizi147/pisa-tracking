@@ -159,7 +159,7 @@ export function HoTroHocVienTab() {
   /* N52: CX xem mọi việc trong phạm vi như QL (Của tôi / Của GV / Tất cả). N63 ④: CX có việc riêng (Kết quả meeting, việc được giao) → mặc định "Của tôi";
      không có → "Tất cả". Số = `summary` badge App đã nạp (cùng đường "Của tôi" — chưa về thì mở "Của tôi", GET gộp với badge, không request thêm). */
   const laCx = !!session?.nav?.workCx && !session?.nav?.workOps;
-  /* N118 (chủ SP 02/12): lead BPXL như Lead TVV — "Của tôi · Tất cả" (Tất cả = Xếp lịch họp · Nhận thông tin của mọi BPXL, máy chủ lọc). */
+  /* N118 (chủ SP 02/12): lead BPXL như Lead TVV — "Của tôi · Tất cả" (Tất cả = mọi việc của đội BPXL, máy chủ dựng — N560 ⑤). */
   const laLeadBpxl = !!session?.nav?.workLeadBpxl;
   const laQuanLy = !!session?.nav?.workOps || chiChamDiem || laCx || laLeadBpxl;
   const uid = session?.user?.id;
@@ -293,8 +293,8 @@ export function HoTroHocVienTab() {
   const cnLoc = cnUrl != null && (data?.chiNhanh ?? []).some((b) => b.id === cnUrl) ? cnUrl : null;
   /* Nguồn đang xem (người · chi nhánh) — một điều kiện cho danh sách và dòng giữ chỗ vừa xong. */
   /* NHẸ HƠN PR-2a (chủ SP 22/11, v23 ⑨ H1): "Của GV" chỉ việc quá hạn + sắp đến (`viecGapCuaGv`, cùng mốc tô vàng) — việc còn xa / không hạn xem ở "Tất cả". */
-  /* N274 (PR-59): Lead TVV "Của TVV" — việc người phụ trách giữ vai TVV (`ownerVai`, máy chủ kèm cho Lead TVV). */
-  const khopNguoi = (it: WorkItem, ai: typeof nguoi) => (typeof ai === 'number' ? !chiChamDiem || it.ownerId === ai : khopNguoiViec(it, ai)
+  /* N274 (PR-59): Lead TVV "Của TVV" — việc người phụ trách giữ vai TVV (`ownerVai`, máy chủ kèm cho Lead TVV). N561: "Của BPXL" của Lead BPXL = tổng từng người: không lọc theo hạn, không bỏ việc của người kiêm vai quản lý (`ownerQl`). */
+  const khopNguoi = (it: WorkItem, ai: typeof nguoi) => (typeof ai === 'number' ? !chiChamDiem || it.ownerId === ai : ai === 'gv' && laLeadBpxl ? !it.mine : khopNguoiViec(it, ai)
     && (ai !== 'gv' || (viecGapCuaGv(it, homNay) && (!laLeadTvv || !!it.ownerVai?.includes('consultant')))));
   const trongNguon = (it: WorkItem) => khopNguoi(it, nguoi)
     /* Việc không gắn lớp (`cn` null) hiện ở mọi chi nhánh (như khung — không bao giờ giấu việc). */

@@ -443,7 +443,7 @@ export function nhanGhim(a: {
     return { chu: ghep(ten, so), gon: ten, day: ghep(a.maLop ? `${ten} ${a.maLop}` : ten, so), mau: 'tam', hai: [ten, pt ?? (a.soCoDiem ? `${a.soCoDiem}/${a.soYeuCau}` : '')] };
   }
   const daiKind = a.tenBai ?? nhanBaiThuong(a.kind, a.attemptNo);
-  const ngan = a.tenBai ?? ATTEMPT_KIND_NGAN[a.kind === 'final' ? 'final' : 'progress'];
+  const ngan = a.tenBai ?? (a.kind === 'checkpoint' ? daiKind : ATTEMPT_KIND_NGAN[a.kind === 'final' ? 'final' : 'progress']);
   const dai = a.maLop ? `${daiKind} ${a.maLop}` : daiKind;
   if (a.soCoDiem === 0) return { chu: ngan, gon: ngan, day: dai, mau: 'tam', hai: [ngan, ''] };
   if (a.khongChiaMon && a.tyLe != null) {

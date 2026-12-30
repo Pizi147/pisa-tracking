@@ -14,4 +14,5 @@ export const EN_DOT65D = {
   'Chưa chọn lớp.': 'No class chosen.',
   'Lớp không còn nhận HV, chọn lại lớp.': 'This class no longer takes students. Choose another class.',
   'Target chưa điền hoặc chưa đúng.': 'Target is missing or not valid.',
+  'Chuyển lớp ngay hôm nay': 'Moved class today',
 } satisfies Record<string, Dich>;

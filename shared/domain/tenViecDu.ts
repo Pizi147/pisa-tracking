@@ -36,7 +36,7 @@ export function luotViec(it: ViecCoTen): string | null {
   if (cham && it.kind === 'checkpoint') return tenLoaiBai(it.kind, it.attemptNo) ?? null;   // Đợt 50a: bài của lớp không có Test tên "Test"
   if (cham && it.kind === 'mt0') return 'MT0';   // MT0 ở lớp thường mang `luot` = 'thuong:mt0'
   const n = /^mt:(\d+)$/.exec(it.luot ?? '')?.[1] ?? /^MT(\d+)$/.exec(it.contextLabel ?? '')?.[1] ?? (cham && it.attemptNo ? String(it.attemptNo) : null);
-  return n ? `MT${n}` : /^(Progress|Final|Checkpoint|Test(?= ·|$))\b/.exec(it.contextLabel ?? '')?.[1] ?? null;
+  return n ? `MT${n}` : /^(Progress|Final|Checkpoint(?: \d+)?|Test(?= ·|$))\b/.exec(it.contextLabel ?? '')?.[1] ?? null;
 }
 /** Tuần bài Test của một việc: mã tuần trong nhãn, không có thì từ `tuanThi`. */
 export const tuanViec = (it: ViecCoTen): string | null => MA_TUAN.exec(it.contextLabel ?? '')?.[1] ?? (it.tuanThi ? tuanLich(it.tuanThi) : null);
@@ -158,7 +158,7 @@ export const chuDuTen = (x: TenViecDu): string => ghep(x.viec, x.dau, x.nhat) ??
 /** Tên máy đặt ở máy chủ → nhóm việc của danh sách. */
 const NHOM_TEN_MAY: Record<string, string> = { 'Cập nhật KQ thi thật': 'thi_that', 'Chọn bước tiếp': 'buoc_tiep', 'Bổ sung hồ sơ thiếu': 'bo_sung_ho_so', 'Bàn giao': 'ban_giao', 'Bàn giao đổi GV': 'ban_giao',
   'Vi phạm bị trả lại': 'yt_tra_lai', 'Lần xử lý bị trả lại': 'yt_tra_lai' };
-const VE_PH_MAY = /^(?:|Phối hợp SOS(?: · MT\d+)?|Tình hình học tập|Kết quả (?:Progress|Final) · Chuyển lớp)$/;
+const VE_PH_MAY = /^(?:|Phối hợp SOS(?: · MT\d+)?|Tình hình học tập|Kết quả (?:Progress|Final|Checkpoint \d+) · Chuyển lớp)$/;
 /** Đợt 39f (N496 ⑮): `tieuDe` ở máy chủ ("Trao đổi với PH · Phối hợp SOS · MT2 · {HV}") → chữ trong tin, cùng tên với danh sách. Không phải mẫu của máy (N167, việc tay) → giữ nguyên.
  *  Không truyền tên đã kín (`tenKin`): "Trao đổi với PH · {HV}" ở đây là việc sau họp. */
 export function tenTin(loai: string, tieuDe: string): string {

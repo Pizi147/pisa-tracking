@@ -153,11 +153,11 @@ export const moiNhatTruoc = (a: { kind: string; attempt_no: number; id?: number 
  */
 export const xepLuot = <T extends { kind: string; attempt_no: number; id?: number; cycle_id?: number | null }>(ds: T[]): T[] =>
   (ds.some((a) => laBaiDat(a.kind, a.attempt_no)) ? [...ds].sort((a, b) => (a.cycle_id ?? 0) - (b.cycle_id ?? 0) || soThuTuLuot(a, b)) : ds);
-/** Tên LOẠI bài không kèm số ("Checkpoint", "Progress Test"); bài của lớp không có Test → "Test" (Đợt 50a). undefined = loại lạ. */
-export const tenLoaiBai = (kind: string, no: number | null | undefined): string | undefined => (laBaiTest(kind, no) ? 'Test' : ATTEMPT_KIND_SHORT[kind as AttemptKind]);
-/** Tên bài của lớp thường theo `kind` (không phải `final` thì là Progress Test) — một chỗ cho mọi nhãn cứng. `no` (có thì đưa): bài số trên 100 → "Test". */
+/** Tên LOẠI bài ("Progress Test"); Checkpoint kèm số đang lưu ("Checkpoint 2", Đợt 66b: một bài một tên), không rõ số → "Checkpoint"; bài của lớp không có Test → "Test" (Đợt 50a). undefined = loại lạ. */
+export const tenLoaiBai = (kind: string, no: number | null | undefined): string | undefined => (kind === 'checkpoint' && no ? nhanBai(khoaBai(kind, no)) : ATTEMPT_KIND_SHORT[kind as AttemptKind]);
+/** Tên bài của lớp thường theo `kind` (không phải `final` thì là Progress Test) — một chỗ cho mọi nhãn cứng. `no` (có thì đưa): "Checkpoint 2", số trên 100 → "Test". */
 export const nhanBaiThuong = (kind: string, no?: number | null): string =>
-  (laBaiTest(kind, no) ? 'Test' : kind === 'final' ? ATTEMPT_KIND_SHORT.final : kind.startsWith('checkpoint') ? nhanBai(kind) : ATTEMPT_KIND_SHORT.progress);   // OV-6b2: Checkpoint
+  (kind === 'final' ? ATTEMPT_KIND_SHORT.final : kind.startsWith('checkpoint') ? tenLoaiBai(kind, no) ?? nhanBai(kind) : ATTEMPT_KIND_SHORT.progress);   // OV-6b2: Checkpoint
 /** Một từ cho cột hẹp (ghim Hành trình): `Progress` / `Final`. */
 export const ATTEMPT_KIND_NGAN = { progress: 'Progress', final: 'Final' } as const;
 

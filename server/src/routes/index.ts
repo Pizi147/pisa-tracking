@@ -193,7 +193,7 @@ const voiPh = <T,>(p: Principal, id: number, lam: () => T): T => { const vai = v
   return d;
 };
 import { metricResponse, metricSet, rowsFor, PA_CHUA_CO_KET_QUA } from '../worklist/metrics.ts';
-import { NHOM_VIEC_BPXL, NHOM_VIEC_TVV, boQuaViec, demSo, gvDangXem, myWork, viecCuaNguoi, viecQuetCua, type WorkItem } from '../worklist/mywork.ts';
+import { NHOM_VIEC_TVV, boQuaViec, demSo, gvDangXem, myWork, viecCuaNguoi, viecDoiBpxl, viecQuetCua, type WorkItem } from '../worklist/mywork.ts';
 import { datKhanDong, ganKhanDuoc } from '../worklist/khanDong.ts';
 import { bangGvChiNhanh, hoSoGiaoVien, oHoSoGv, viecHoSoGv } from '../giaoVien/hoSo.ts';
 import { timGiaoVien } from '../giaoVien/phamVi.ts';
@@ -742,7 +742,7 @@ api.get('/my-work', requireAuth, wrap((req) => {
   }
 
   if (nguoi === 'tat-ca') {
-    /* N118 (chủ SP 02/12): lead BPXL (BPXL toàn hệ thống) xem "Tất cả" — CHỈ việc BPXL của mọi BPXL (Xếp lịch họp · Nhận thông tin), như Lead TVV với việc TVV. */
+    /* N118 (chủ SP 02/12): lead BPXL (BPXL toàn hệ thống) xem "Tất cả" — mọi việc của cả đội (`viecDoiBpxl`, N560 ⑤). */
     const leadBpxl = !phamViXemViec(p) && giaoViecSvc.laLeadBpxl(p);
     if (!phamViXemViec(p) && !leadBpxl) throw forbidden('Bạn chỉ xem được việc của mình.');
     /* TOC-PUT #1b (chủ SP 30/11, giảm compute): `cuaToi=<chi nhánh | 0>` — kèm CHÍNH "Của tôi" (`viecCuaToi`, như Tổng quan TQ-QT-NHE A2) trong CÙNG request:
@@ -750,7 +750,7 @@ api.get('/my-work', requireAuth, wrap((req) => {
     const cuaToiCn = qStr(req, 'cuaToi');
     const cuaToi = cuaToiCn === undefined ? {} : { cuaToi: viecCuaToi(p, Number(cuaToiCn) || null) };
     /* N274 (PR-59): Lead TVV "Của TVV" lọc theo vai người phụ trách (`ownerVai`, cùng câu tên người — 0 câu thêm). */
-    const kq = { ...nheMyWork(myWork(p, { branchId, nguoi: 'tat-ca', tachCuaToi: true, ...(leadBpxl ? { chiNhom: NHOM_VIEC_BPXL } : {}), kemVai: laLeadTvv(p) })), ...cuaToi };
+    const kq = { ...nheMyWork(leadBpxl ? viecDoiBpxl(p, branchId) : myWork(p, { branchId, nguoi: 'tat-ca', tachCuaToi: true, kemVai: laLeadTvv(p) })), ...cuaToi };
     ganKhanDuoc(p, kq.dong); ganKhanDuoc(p, (kq as any).cuaToi?.dong);   // KC-1b (N127): ai bật / tắt được Khẩn việc theo luật (0 câu)
     return kq;   // SUA-LOI-CV: web lọc Của tôi tại máy — có việc Chấm Speaking
   }
@@ -768,7 +768,7 @@ api.get('/my-work/nguoi-chon', requireAuth, wrap((req) => {
   const p = principalOf(req);
   const ds = nguoiChonDuoc(p);
   if (!ds.length) return { ds };
-  /* Đợt 63b: "Tất cả" của Lead BPXL chỉ có việc BPXL, không có việc giao tay → số từng người lấy đúng nơi mở ra khi chọn người đó.
+  /* Đợt 63b: số từng người của Lead BPXL lấy đúng nơi mở ra khi chọn người đó.
      ponytail: một lần dựng việc mỗi người (đội BPXL vài người); đội lớn thì gom một lượt. */
   if (!phamViXemViec(p) && giaoViecSvc.laLeadBpxl(p)) return { ds: ds.map((n) => { const s = viecCuaNguoi(p, n.id, qInt(req, 'branchId')).summary; return { ...n, viec: s.viec, quaHan: s.viecQuaHan }; }) };
   const dong = phamViXemViec(p) ? (myWork(p, { branchId: qInt(req, 'branchId'), nguoi: 'tat-ca' }) as any).dong as WorkItem[] : [];

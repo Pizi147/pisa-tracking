@@ -262,7 +262,7 @@ export function kiemDongPc(l: LopPc, chon: ChonDongPc, gv: readonly GvPc[]): Loi
   const loi: LoiPhanCong[] = oDongPc(l).flatMap((k) => {
     const n = chon[k] ? nghi.get(Number(chon[k])) : undefined;
     if (!n) return [];
-    return [{ khoa: k, lyDo: n === 'nghi' ? 'Đã nghỉ — chọn người thay hoặc Bỏ trống' : 'Người này không có vai trò giảng dạy ở chi nhánh của lớp.' }];
+    return [{ khoa: k, lyDo: n === 'nghi' ? 'Đã nghỉ — chọn người thay hoặc Chưa có' : 'Người này không có vai trò giảng dạy ở chi nhánh của lớp.' }];
   });
   const da = new Set(loi.map((x) => x.khoa));
   return [...loi, ...kiemPhanCong(l.ct, l.kyNang, moRongPhanCong(l.ct, l.kyNang, slotsDongPc(l, chon))).filter((x) => !da.has(x.khoa))];

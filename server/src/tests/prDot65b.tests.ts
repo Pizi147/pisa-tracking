@@ -145,7 +145,7 @@ export async function runPrDot65bTests(t: any) {
     assert(coViec >= 2, 'dựng: người thử phải có việc');
     const v = lam(() => xoa.xemXoaTaiKhoan(P.admin, moi)).viec;
     bang([v.tong, v.loai.flatMap((l: any) => l.den)], [2, [{ ai: 'Chưa có người', so: 2 }]], 'hai việc giao tay');
-    bang(lam(() => xoa.xemXoaTaiKhoan(P.admin, nguoi())).viec, { tong: 0, loai: [] }, 'không có việc');
+    bang(lam(() => xoa.xemXoaTaiKhoan(P.admin, nguoi())).viec, { tong: 0, loai: [], casePa: [] }, 'không có việc');
   }));
   check('65b-12b · Xoá xong Head chi nhánh nhận một tin; số trên tin = số việc ở danh sách mở ra; Khôi phục gỡ tin chưa đọc, giữ tin đã đọc; không có việc thì không tin', thu(() => {
     const u = nguoi(), h = headCua(MB) as number; for (const k of ['A', 'B', 'C']) tay(u, `Thử 65b ${k}`);

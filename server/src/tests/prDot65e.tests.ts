@@ -20,6 +20,8 @@ export async function runPrDot65eTests(t: YThucTestKit) {
   const { LUOT_LO_TRINH_CUOI_SQL }: any = await import('../students/tamDung.ts');
   const { ghiSoHocVien }: any = await import('../phanTich/soNghiaVu.ts');
   const { donGhiDao }: any = await import('../platform/ghiDao.ts');
+  const hv: any = await import('../students/trangThaiHv.ts'), hoSo: any = await import('../students/profile.ts'), cauTin: any = await import('../../../shared/domain/cauTin.ts'), i18n: any = await import('../../../shared/i18n/index.ts');
+  await import('../../../shared/i18n/en.ts');
   console.log('\nĐỢT 65e — Về lộ trình cũ');
 
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -57,6 +59,7 @@ export async function runPrDot65eTests(t: YThucTestKit) {
     ghiSoHocVien([sid]);   // sổ nghĩa vụ như dữ liệu thật
     return { sid, cy, mt1, mt2, ph, kase, pa };
   };
+  const khop = (co: unknown, muon: unknown, ten: string) => assert(JSON.stringify(co) === JSON.stringify(muon), `${ten}: ${JSON.stringify(co)}, muốn ${JSON.stringify(muon)}`);
   const cua = (id: number) => one('SELECT * FROM learning_cycles WHERE id = ?', id);
   const cuoi = (sid: number) => one('SELECT * FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC LIMIT 1', sid);
   const lopNay = (sid: number) => all(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active'`, sid).map((r) => r.class_id).join();
@@ -318,4 +321,24 @@ export async function runPrDot65eTests(t: YThucTestKit) {
     console.log(`      (đo: ${JSON.stringify({ cho, ...so, giu, hoan })})`);
     assert(so.doc <= cho + 4 && so.xem <= 48 && so.trang <= 389 && giu <= 423 && hoan <= 123, JSON.stringify({ cho, ...so, giu, hoan }));
   }));
+
+  check('65E-16 · bấm thử 30/12: lộ trình đã rời để về lộ trình cũ mà có kết quả thi thật thì không hỏi Bước tiếp; hồ sơ sau Kết thúc học mở về lớp đã về; GV lớp mới đã ghi bài thì hộp nói giữ lộ trình mới', thu(() => {
+    const L = lop(), L2 = lop({}, 'LT2'), x = em(L); chonNgay(x, L2);
+    const moi = one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, x.sid).id;
+    khop(ve.xemVeLoTrinhCu(QL, x.cy).giu, false, 'còn trắng');
+    conn.prepare(`INSERT INTO bai_tren_lop (student_id, class_id, skill, ten_bai, diem, tuan, ghi_luc) VALUES (?,?,'reading','Bài 1',8,?,?)`).run(x.sid, L2, T2, NOW); xoaNho();
+    khop(ve.xemVeLoTrinhCu(QL, x.cy).giu, true, 'có bài trên lớp');
+    conn.prepare('UPDATE learning_cycles SET thi_that_l = 6, thi_that_r = 6, thi_that_w = 6, thi_that_s = 6, thi_that_ngay = ? WHERE id = ?').run(TODAY, moi); xoaNho();
+    ve.veLoTrinhCu(QL, x.cy, {}); xoaNho();
+    khop([cua(moi).status, bt.trangThaiBuocTiep(QL, moi), !!bt.trangThaiBuocTiep(QL, x.cy)], ['completed', null, true], 'Bước tiếp chỉ ở lộ trình đang học');
+    hv.doiTrangThai(QL, x.sid, { status: 'finished', date: TODAY, reason: 'Thử', huyLenh: true }); xoaNho();
+    khop(hoSo.studentProfile(QL, x.sid).viewer.lopVe?.id, L, 'nút quay lại');
+  }));
+  check('65E-17 · chuông "HV về lại lớp cũ / lộ trình cũ": tên HV đứng đầu, đủ bản tiếng Anh', () => {
+    const dong = (title: string) => { const n = { id: 1, loai: 'khac', cua_ban: 0, gop: null, title, body: 'LT1 · chờ chọn bước tiếp', ten_hv: 'Nguyễn A', entity_type: 'student', lop: null, hv: null, ten_boi: null, created_at: NOW, read_at: null, dedup_key: 'x', kind: 'hv_moi' };
+      const c = cauTin.cauDong(cauTin.gopTin([n], false)[0], TODAY, '10:00'); return [c.dau.map((d: any) => d.chu).join(''), c.duoi.map((d: any) => d.chu).join(' | ')]; };
+    khop([dong('HV về lại lớp cũ · Nguyễn A · MB FT 1'), dong('HV về lại lộ trình cũ · Nguyễn A · MB FT 1')], [['Nguyễn A về lại lớp cũ', 'MB FT 1 | LT1 | chờ chọn bước tiếp'], ['Nguyễn A về lại lộ trình cũ', 'MB FT 1 | LT1 | chờ chọn bước tiếp']], 'câu');
+    const con = ['**Nguyễn A** về lại lớp cũ', '**Nguyễn A** về lại lộ trình cũ', 'chờ chọn bước tiếp', 'Từ MB FT 1 (Monbay)', 'Lộ trình mới sau thi', 'Quay lại học — lớp cũ đã kết thúc'].map((s) => i18n.dichMau('en', s)).filter((s) => /[ăâđêôơưàáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵ]/i.test(s.replace('Nguyễn A', '')));
+    khop(con, [], 'bản Anh');
+  });
 }

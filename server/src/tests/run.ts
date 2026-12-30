@@ -10940,6 +10940,12 @@ await runPrDot65eTests({ check, assert, conn, P, TODAY, addDays, classId } as an
 /* Đợt 65d: Lộ trình mới giao việc như Chuyển lớp, quay lại học, kết thúc học. */
 const { runPrDot65dTests } = bocTep('prDot65d', await import('./prDot65d.tests.ts'));
 await runPrDot65dTests({ check, checkAsync, assert, conn, P } as any);
+/* Đợt 66b: lỗi bấm thử Đợt 65 (chuông khi khôi phục tài khoản, tên Checkpoint, Checkpoint chưa thi ở lớp cũ…). */
+const { runPrDot66bTests } = bocTep('prDot66b', await import('./prDot66b.tests.ts'));
+await runPrDot66bTests({ check, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 66a: tin và việc chính khi quyết định Lộ trình mới đổi. */
+const { runPrDot66aTests } = bocTep('prDot66a', await import('./prDot66a.tests.ts'));
+await runPrDot66aTests({ checkAsync, assert, conn, P } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

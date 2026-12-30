@@ -17,8 +17,8 @@ Nhánh `claude/dot-65c-74f2a1` (kế hoạch ghi `claude/dot-65c`), nền `a2c28
 
 `prDeploy` DEPLOY-2g đổi số bước 94 → 95 vì migrate thêm một bước thêm cột. `seed/petSeed.ts`: bộ demo bật công tắc tạm để dựng lịch sử, cuối trả về tắt.
 
-## Điều cần PTA quyết
-**HV chuyển sang lớp liên tục khác:** đang làm là Checkpoint chưa thi theo tuần của lớp mới. Lớp mới không có lượt sắp tới thì lượt chưa thi bị huỷ, như Progress / Final (N315). Kế hoạch không nói tới ca này. Hoàn tác chuyển lớp trả đúng lượt cũ (có phép kiểm).
+## Đã quyết (trả lời trong phiên 65c, 30/12: "Theo lớp mới")
+**HV chuyển sang lớp liên tục khác:** Checkpoint chưa thi theo tuần của lớp mới. Lớp mới không có lượt sắp tới thì lượt chưa thi bị huỷ, như Progress / Final (N315). Kế hoạch không nói tới ca này, PTA ghi thêm vào `plan.md`. Hoàn tác chuyển lớp trả đúng lượt cũ (có phép kiểm).
 
 ## Cách hiểu đã chọn ở chỗ kế hoạch để ngỏ
 - HV vào sau khi công tắc tắt: nhận mọi lượt sắp tới Head đã xếp. Khi bật: nhận lượt gần nhất, các lượt sau hệ thống xếp tiếp.
