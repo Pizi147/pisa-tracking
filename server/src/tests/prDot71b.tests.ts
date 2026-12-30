@@ -166,4 +166,137 @@ export async function runPrDot71bTests({ checkAsync, assert }: any) {
     await g.bam('Bỏ dòng 2'); assert(ten() === 'HV A sửa,HV C', `bỏ dòng sẵn sàng: ${ten()}`);
     await g.bam(/Hoàn tác/); assert(ten() === 'HV A sửa,HV B,HV C', `Hoàn tác bỏ dòng: ${ten()}`);
   });
+
+  /* ------------------------------------------------------------------ Nhóm 10 · panel Case */
+  await checkAsync('71b-10a · tự lưu (K7-L06): gõ thêm lúc lần trước chưa về thì tự gửi tiếp, "Đã lưu" chỉ hiện khi đúng chữ trên màn', async () => {
+    const g = await moDomGia(`export { OGoTuLuu, BaoLuuCase } from './modules/cases/TaiCho.tsx'; import { OGoTuLuu, BaoLuuCase } from './modules/cases/TaiCho.tsx';
+      export const O = ({ bao, ...p }) => <BaoLuuCase.Provider value={bao}><OGoTuLuu {...p} /></BaoLuuCase.Provider>;`, { nhanh: 50 });
+    const gui: string[] = [], cho: (() => void)[] = []; let dong = 0, chan: any = null;
+    await g.ve('O', { dau: '', toiThieu: 3, nhan: 'Mô tả', bao: (x: any) => { chan = x; }, onDong: () => { dong++; }, luu: (v: string) => { gui.push(v); return new Promise<void>((r) => cho.push(r)); } });
+    const o = () => g.go1('textarea');
+    await g.go(o(), 'câu một'); await g.yen(40); assert(gui.join('|') === 'câu một' && chan?.tt === 'dang', `lần đầu: ${gui}`);
+    await g.go(o(), 'câu một, câu hai'); await g.yen(40); assert(gui.length === 1, 'gửi chồng khi lần trước chưa về');
+    cho[0](); await g.yen(); assert(!g.chu().includes('Đã lưu') && chan?.tt !== 'da', 'còn chữ chưa lưu mà báo "Đã lưu"');
+    await g.yen(40); assert(gui[1] === 'câu một, câu hai', `phần gõ thêm không tự gửi: ${gui.join('|')}`);
+    cho[1](); await g.yen(); assert(g.chu().includes('Đã lưu') && chan?.tt === 'da', 'lưu đủ mà không báo');
+    await g.go(o(), 'câu một, câu hai, câu ba'); assert(!g.chu().includes('Đã lưu') && chan?.tt !== 'da', 'gõ tiếp mà chân panel còn "Đã lưu"');
+    const h = await moDomGia(`export { OGoTuLuu } from './modules/cases/TaiCho.tsx';`); let xong: any; dong = 0;
+    await h.ve('OGoTuLuu', { mot: true, dau: '', toiThieu: 3, nhan: 'Tên', onDong: () => { dong++; }, luu: () => new Promise<void>((r) => { xong = r; }) });
+    await h.go(h.go1('input'), 'abc'); await h.phat(h.go1('input'), 'keydown', { key: 'Enter' }); await h.go(h.go1('input'), 'abcd'); xong(); await h.yen();
+    assert(dong === 0 && h.go1('input').value === 'abcd', 'Enter rồi gõ thêm: ô đóng, mất phần gõ thêm');
+  });
+
+  const PA = (id: number, p: any = {}) => ({ id, kind: 'tutor', status: 'started', description: `Nội dung ${id}`, startedDate: '2026-12-07', approvalState: 'approved', actionDue: '2026-12-31', cycleNo: 1, ky: null, ghiDuoc: true, confirmedAt: '2026-12-07', ...p });
+  const CASE = (p: any = {}) => ({ id: 9, originKind: 'manual', status: 'open', title: 'Case nghe', category: 'listening', categoryLabel: 'Listening', topic: 'listening', summary: 'Mô tả đủ dài của Case', capNhatLuc: 'L1', ownerUserId: 1, owner: 'GV A',
+    student: { id: 2, name: 'HV A' }, issues: [{ id: 1, role: 'primary', code: 'l.detail', label: 'Nghe chi tiết', observation: null }], interventions: [], followups: [], milestones: [], history: [], closeBlockers: [], urgency: 'normal',
+    sos: { fromSos: false, hasCause: true, laMt: false }, viewer: { canEdit: true, coTheSua: true, canClose: true, canApprove: false, coTheKetThucPa: true, xoa: 'ngay' }, ...p });
+  const CASEP = `import { useState } from 'react'; import { KhungPanel, HienLaiPanel } from './ui/KhungPanel.tsx'; import { ThanCase } from './modules/cases/CasePanel.tsx';
+    export const Than = ({ data, dong, an, ...p }) => { const [d, setD] = useState(data); return <HienLaiPanel.Provider value={an ? () => {} : null}><KhungPanel tieuDe="Case" onDong={dong}><ThanCase data={d} setData={setD} reload={() => {}} onDaXoaCase={() => {}} {...p} /></KhungPanel></HienLaiPanel.Provider>; };`;
+  const moCase = async (data: any, p: any = {}, api?: any) => {
+    const g = await moDomGia(CASEP, { nhanh: 50, api: api ?? ((_m: string, u: string) => (u.startsWith('/attachments') ? { rows: [] } : null)) }); let n = 0; const cuon: any[] = [];
+    Object.getPrototypeOf(g.doc.body).scrollIntoView = function () { cuon.push(this); };
+    await g.ve('Than', { data, dong: () => { n++; }, ...p }); await g.yen(20);
+    return { ...g, n: () => n, cuon, dsPa: () => g.go1('[data-pa-id]')?.parentNode, thu: () => g.go1('[data-pa-thu]')?.textContent ?? null };
+  };
+
+  await checkAsync('71b-10b · Đề xuất lại (K7-L02), Sửa tên Case (K7-L04): đang gõ thì ✕ hỏi, chưa gõ thì đóng ngay', async () => {
+    const tuChoi = CASE({ interventions: [PA(1, { doiPa: { trangThai: 'tu_choi', loaiMoi: 'self_study', guiLuc: '2026-12-20', lyDoTuChoi: 'chưa rõ' } })] });
+    for (const go of [false, true]) {
+      const g = await moCase(tuChoi, { dich: { loai: 'pa', paId: 1 } }); await g.bam('Đề xuất lại');
+      if (go) await g.go(g.go1('textarea'), 'Nội dung gửi lại Head');
+      await g.bam('Đóng', 0); assert(g.n() === (go ? 0 : 1) && dem(g.chu(), HOI) === (go ? 1 : 0), `Đề xuất lại, gõ=${go}: đóng ${g.n()}, hộp ${dem(g.chu(), HOI)}`);
+    }
+    for (const go of [false, true]) {
+      const g = await moDomGia(`export { NganCase } from './modules/students/NganCase.tsx';`, { nhanh: 50, api: (_m, u) => (u.startsWith('/cases/9') ? CASE() : u.startsWith('/attachments') ? { rows: [] } : null) }); let n = 0;
+      await g.ve('NganCase', { caseId: 9, onClose: () => { n++; } }); await g.yen(30);
+      await g.bam(/Sửa tên/); if (go) await g.go(g.go1('input[maxlength="80"]'), 'Case nghe tên mới');
+      await g.bam('Đóng', 0); assert(n === (go ? 0 : 1) && dem(g.chu(), HOI) === (go ? 1 : 0), `Sửa tên, gõ=${go}: đóng ${n}, hộp ${dem(g.chu(), HOI)}`);
+    }
+  });
+
+  await checkAsync('71b-10c · Nguyên nhân "Khác" (K7-L05, L15): đủ chữ thì chọn thêm nhóm là lưu; thiếu chữ thì một câu, nút Xong mờ, ✕ hỏi', async () => {
+    const gui: any[] = [];
+    const data = CASE({ issues: [{ id: 1, role: 'primary', code: 'l.other', label: 'Khác', observation: 'Chưa quen dạng mới' }] });
+    const mo = async () => { const g = await moCase(data, { dich: { loai: 'mo-ta' } }, (m: string, u: string, b: any) => { if (m === 'PATCH') { gui.push(b); return { ...data, capNhatLuc: 'L2', issues: b.nhom.map((c: string, i: number) => ({ id: i, role: i ? 'secondary' : 'primary', code: c, label: c, observation: i ? null : b.observation ?? null })) }; } return u.startsWith('/attachments') ? { rows: [] } : null; });
+      await g.bam(/Sửa nguyên nhân/); return g; };
+    const nhom = (g: any) => g.doc.body.querySelectorAll('button').filter((x: any) => x.getAttribute('aria-pressed') === 'false' && x.textContent.trim());
+    const g = await mo(); await g.phat(nhom(g)[0], 'click'); await g.yen(20);
+    assert(gui.length === 1 && gui[0].nhom.length === 2 && gui[0].nhom[0] === 'l.other' && gui[0].observation === 'Chưa quen dạng mới', `chọn thêm nhóm không lưu: ${JSON.stringify(gui)}`);
+    await g.bam('Đóng', 0); assert(g.n() === 1 && !g.chu().includes('Bỏ'), 'đã lưu mà ✕ còn hỏi');
+    const h = await mo(); const o = h.doc.body.querySelectorAll('input').find((x: any) => x.value === 'Chưa quen dạng mới'); await h.go(o, 'ab'); await h.phat(o, 'blur'); await h.phat(o, 'focusout');
+    assert(dem(h.chu(), 'Ghi rõ') === 2, `phải còn đúng nhãn ô và một câu báo: ${h.chu().slice(0, 900)}`);
+    assert(h.tim('button', 'Xong')[0].hasAttribute('disabled') && gui.length === 1, 'thiếu chữ mà Xong bấm được, hoặc đã gửi');
+    await h.bam('Đóng', 0); assert(h.n() === 0, 'ghi rõ chưa lưu mà ✕ đóng luôn');
+  });
+
+  await checkAsync('71b-10d · Xếp bù tuần sau lỗi (K7-L10): báo không lưu được, "Thử lại" xếp bù lại, không nói "Kỳ này đã có người lưu"', async () => {
+    const g = await moDomGia(`export { GhiKetQuaPanel } from './modules/cases/CapNhatTuan.tsx';`, { nhanh: 50 }); let n = 0;
+    await g.ve('GhiKetQuaPanel', { pa: { ...PA(1), boConPaChay: false, batBuoc: false, lanCuoi: false }, caseId: 9, onClose: () => {}, onSaved: () => {}, onXepBu: async () => { n++; if (n === 1) throw new Error('Máy chủ hỏng'); } });
+    await g.bam('Xếp bù tuần sau'); await g.yen(20);
+    assert(n === 1 && !g.chu().includes('Kỳ này đã có người lưu') && g.chu().includes('Máy chủ hỏng'), `báo sai: ${g.chu().slice(-400)}`);
+    await g.bam('Thử lại'); await g.yen(20); assert(n === 2 && !g.chu().includes('Máy chủ hỏng'), `Thử lại không xếp bù lại (${n})`);
+  });
+
+  await checkAsync('71b-10e · hai PA cùng loại (K7-L11): hai dòng khác chữ ở Phương án, Kết quả, lúc thu; một PA thì không thêm chữ', async () => {
+    const { chuPhanBietPa, tomPaCase, paCanThay } = await import('../../../shared/domain/index.ts');
+    const pb = (...ds: [string, string, string?][]) => [...chuPhanBietPa(ds.map(([ten, moTa, tu], i) => ({ id: i + 1, ten, moTa, tu: tu ?? null }))).values()].join(' | ');
+    assert(pb(['A', 'x'], ['B', 'y']) === '', 'khác loại mà thêm chữ');
+    assert(pb(['A', 'Nghe chép'], ['A', 'Từ vựng'], ['B', 'z']) === 'Nghe chép | Từ vựng', pb(['A', 'Nghe chép'], ['A', 'Từ vựng'], ['B', 'z']));
+    assert(pb(['A', 'Luyện nghe mỗi ngày với phần một'], ['A', 'Luyện nghe mỗi ngày với phần hai']) === '… một | … hai', `mở đầu giống nhau: ${pb(['A', 'Luyện nghe mỗi ngày với phần một'], ['A', 'Luyện nghe mỗi ngày với phần hai'])}`);
+    assert(pb(['A', 'Giống hệt', 'từ 05/10'], ['A', 'Giống hệt', 'từ 19/10']) === 'từ 05/10 | từ 19/10', 'giống hết thì lấy ngày bắt đầu');
+    assert(tomPaCase([{ id: 1, ten: 'Kèm 1-1', chay: true }, { id: 2, ten: 'Tự học', chay: true }, { id: 3, ten: 'Khác', chay: false }], new Map()) === '2 PA đang chạy · Kèm 1-1, Tự học', 'chữ lúc thu');
+    assert(!paCanThay({ status: 'started' }) && !paCanThay({ status: 'completed', doiPa: { trangThai: 'tu_choi' } }), 'PA chạy bình thường không giữ bước mở');
+    for (const x of [{ awaitingConfirmation: true }, { approvalState: 'pending' }, { theXoa: {} }, { theKetThuc: {} }, { yeuCau: {} }, { xinYKien: { trangThai: 'cho' } }, { status: 'started', doiPa: { trangThai: 'cho' } }, { chuaChay: true }]) assert(paCanThay(x), `phải còn thấy: ${JSON.stringify(x)}`);
+    const g = await moCase(CASE({ interventions: [PA(1, { description: 'Nghe chép mỗi ngày' }), PA(2, { description: 'Học từ vựng theo chủ đề' })] }));
+    assert(/2 PA đang chạy/.test(g.thu() ?? '') && g.thu()!.includes('Nghe chép') && g.thu()!.includes('Học từ vựng'), `lúc thu: ${g.thu()}`);
+    const dong = (c: string) => g.doc.body.querySelectorAll(c).map((x: any) => x.textContent);
+    for (const c of ['.pa-bam', '[data-kq-pa]']) { const d = dong(c); assert(d.length === 2 && d.some((x: string) => x.includes('Nghe chép')) && d.some((x: string) => x.includes('Học từ vựng')), `${c}: ${d.join(' / ')}`); }
+    const h = await moCase(CASE({ interventions: [PA(1)] })); assert(!h.go1('.chu-pb'), 'một PA mà thêm chữ phân biệt');
+  });
+
+  await checkAsync('71b-10f · bước Phương án đã ✓ thu một dòng (K7-L13): bấm thì bung; vào thẳng một PA, PA chờ xác nhận, chờ Head thì vẫn bày đủ; bước Kết quả còn nguyên', async () => {
+    const hai = [PA(1), PA(2, { kind: 'self_study' })];
+    const g = await moCase(CASE({ interventions: hai }), { dich: { loai: 'ghi-ket-qua', paId: 1 } });
+    assert(g.thu() && g.dsPa().hasAttribute('hidden'), 'chưa thu'); assert(g.doc.body.querySelectorAll('[data-kq-pa]').length === 2 && !!g.go1('[data-ket-qua] textarea'), 'thu mà mất bước Kết quả');
+    assert(g.tim('button', '+ Thêm PA').length === 1, 'thu mà mất + Thêm PA');
+    await g.bam('Xem PA'); assert(!g.thu() && !g.dsPa().hasAttribute('hidden'), 'bấm không bung'); await g.bam('Thu gọn', g.tim('button', 'Thu gọn').length - 1); assert(!!g.thu(), 'không thu lại được');
+    for (const [ten, ds, p] of [['vào thẳng PA', hai, { dich: { loai: 'pa', paId: 2 } }], ['PA chờ xác nhận', [PA(1), PA(2, { kind: 'self_study', awaitingConfirmation: true, confirmedAt: null, status: 'planned' })], {}],
+      ['chờ Head duyệt', [PA(1), PA(2, { kind: 'self_study', approvalState: 'pending', status: 'planned' })], {}], ['chờ Head xoá', [PA(1, { theXoa: { id: 5, nguoiXinId: 1, taoLuc: '2026-12-20', cuaToi: true } })], {}]] as [string, any[], any][]) {
+      const h = await moCase(CASE({ interventions: ds }), p); assert(!h.thu() && !h.dsPa().hasAttribute('hidden'), `${ten}: bị thu`);
+    }
+    const mot = await moCase(CASE({ interventions: [PA(1)] })); await mot.bam('Xem PA'); assert(!!mot.go1('[data-pa-id="1"] .pa-than'), 'một PA: bấm một lần phải thấy nội dung');
+  });
+
+  await checkAsync('71b-10g · khung nhiều HV (K7-L12): mở và quay lại thân HV đều cuộn tới form kết quả; thân đang ẩn thì không', async () => {
+    const data = CASE({ interventions: [PA(1), PA(2, { kind: 'self_study' })] }), p = { dich: { loai: 'ghi-ket-qua', paId: 1 }, dauKhoi: { han: null, an: true } };
+    const toi = (g: any) => g.cuon.filter((x: any) => x.parentNode?.hasAttribute?.('data-ket-qua')).length;
+    const g = await moCase(data, p); assert(toi(g) >= 1, 'mở dòng nhiều HV không cuộn tới form');
+    const h = await moCase(data, { ...p, an: true }); assert(toi(h) === 0, 'thân ẩn mà cuộn'); await h.ve('Than', { ...p, data, dong: () => {}, an: false }); assert(toi(h) >= 1, 'quay lại HV không cuộn tới form');
+  });
+
+  await checkAsync('71b-10h · form Kết quả PA (K7-L17): phần chỉ đọc mang nhãn "PA", chỉ một ô tên "Nhận xét"', async () => {
+    const g = await moCase(CASE({ interventions: [PA(1, { kind: 'self_study', description: 'Nghe chép mỗi ngày' })] }), { dich: { loai: 'ghi-ket-qua', paId: 1 } });
+    const nhan = g.doc.body.querySelectorAll('[data-ket-qua] p').map((x: any) => x.textContent.trim());
+    assert(nhan.includes('PA') && !nhan.includes('Nội dung'), `nhãn: ${nhan.join(' / ')}`);
+  });
+
+  await checkAsync('71b-10i · xoá Case (K7-L22): đầu panel, câu hỏi, dải đã xoá cùng một tên', async () => {
+    const data = CASE({ title: '[MT2] Listening không đạt [SOS 2]', tenSos: { muc: 2, mt: 1 }, interventions: [PA(1)] });
+    const g = await moDomGia(`export { NganCase } from './modules/students/NganCase.tsx';`, { nhanh: 50, api: (m, u) => (m === 'DELETE' ? { thungRacId: 3 } : u.startsWith('/cases/9') ? data : u.startsWith('/attachments') ? { rows: [] } : null) });
+    await g.ve('NganCase', { caseId: 9, onClose: () => {} }); await g.yen(30); assert(g.chu().includes('Case Listening · MT1'), 'đầu panel');
+    if (!g.tim('button', 'Xoá Case').length && !g.tim('[role="menuitem"]', 'Xoá Case').length) await g.bam(/Thao tác|Thêm thao tác|⋯/);
+    const muc = g.doc.body.querySelectorAll('button').find((x: any) => x.textContent.trim() === 'Xoá Case'); await g.phat(muc, 'click'); await g.yen(20);
+    const hoi = g.go1('[role="alertdialog"]'); assert(hoi?.textContent.includes('Listening · MT1') && !hoi.textContent.includes('không đạt'), `câu hỏi: ${hoi?.textContent}`);
+    await g.phat(hoi.querySelectorAll('button').find((x: any) => /^Xoá/.test(x.textContent.trim())), 'click'); await g.yen(30);
+    assert(g.chu().includes('Đã xoá Case Listening · MT1') && !g.chu().includes('không đạt'), `dải: ${g.chu().slice(0, 300)}`);
+  });
+
+  await checkAsync('71b-10k · dòng Kết quả PA một HV hai PA (K7-L25): tên HV ở đầu panel, không cột danh sách; hai HV thì như cũ', async () => {
+    const con = (k: number, sid: number, paId: number) => ({ key: `k${k}`, group: 'ghi_ket_qua_pa', studentId: sid, studentName: `HV ${sid}`, caseId: 9, paId, classCode: 'IE 1', kn: 'listening' });
+    for (const [ds, mot] of [[[con(1, 2, 1), con(2, 2, 2)], true], [[con(3, 2, 1), { ...con(4, 3, 2), caseId: 10 }], false]] as [any[], boolean][]) {
+      const g = await moDomGia(`export { CaseLo } from './modules/congViec/CaseLo.tsx';`, { nhanh: 50, api: (_m, u) => (u.startsWith('/cases/') ? CASE({ id: Number(/\d+/.exec(u)![0]), interventions: [PA(1), PA(2)] }) : u.startsWith('/attachments') ? { rows: [] } : null) });
+      await g.ve('CaseLo', { it: { key: mot ? 'n1' : 'n2', group: 'ghi_ket_qua_pa', con: ds, classCode: 'IE 1', due: '2026-12-31', owner: 'GV A', ownerId: 1 }, loai: 'ghi-ket-qua', onDong: () => {}, onDaLam: () => {} }); await g.yen(30);
+      assert(!g.go1('.cs-lo-ds') === mot && g.chu().includes(mot ? 'Kết quả PA · HV 2' : 'Kết quả PA · 2 HV'), `${mot ? 'một' : 'hai'} HV: ${g.chu().slice(0, 160)}`);
+    }
+  });
 }

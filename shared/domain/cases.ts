@@ -4,6 +4,7 @@ import { hanChuNhat, ngayTheoGioVN } from './display.ts';
 import { hanTai, lechTuThuHai } from './hanMacDinh.ts';
 import { ENTRY_SKILLS } from './skills.ts';
 import { CHU_TOI_THIEU } from './khac.ts';
+import { chuMotDong } from './chuDinhDang.ts';
 import { CHUONG_TRINH_LIEN_TUC_CO_SAN, REGULAR_SKILLS, laMonRieng, programmeOf, tenLoaiBai, tenMon } from './normal.ts';
 import { t } from '../i18n/index.ts';
 import { benCua, cauHinh, cauHinhPb, tenHien, type MucNguyenNhan, type NhanhNN } from './cauHinhCaseSos.ts';
@@ -695,6 +696,41 @@ export const INTERVENTION_KIND_LABEL: Record<InterventionKind, string> = new Pro
 export function ttBuocPa(o: { canDong: boolean; ds: readonly { awaitingConfirmation?: boolean; chuaChay?: boolean }[]; cho: boolean; dangLam: boolean }): 'xong' | 'dang' | 'cho' {
   if (o.ds.some((x) => !x.awaitingConfirmation && !x.chuaChay) && !(o.canDong && o.cho)) return 'xong';
   return o.canDong && (o.dangLam || o.ds.some((x) => !x.awaitingConfirmation)) ? 'dang' : 'cho';
+}
+
+/** Bước Phương án đã ✓ vẫn phải bày đủ thẻ: còn một PA chờ xác nhận, chờ Head, chưa chạy, hoặc Head vừa từ chối đổi. */
+export const paCanThay = (x: { status?: string; awaitingConfirmation?: boolean; chuaChay?: boolean; approvalState?: string | null; theXoa?: unknown; theKetThuc?: unknown; yeuCau?: unknown; doiPa?: unknown; xinYKien?: { trangThai?: string } | null }): boolean =>
+  !!(x.awaitingConfirmation || x.chuaChay || x.approvalState === 'pending' || x.theXoa || x.theKetThuc || x.yeuCau || x.xinYKien?.trangThai === 'cho' || (x.doiPa && (x.status === 'started' || x.status === 'planned')));
+
+/** Số chữ đầu giống nhau của hai câu, lùi về đầu từ. */
+function soChuGiong(a: string, b: string): number {
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (i === a.length) return i;
+  return a.lastIndexOf(' ', i - 1) + 1;
+}
+const CHU_PB_CHUNG = 16, CHU_PB_GON = 24;
+/**
+ * PA trùng tên trong một Case → vài chữ nội dung để phân biệt (id → chữ), như Lịch sử Case (N421 a). Nội dung mở đầu giống nhau quá `CHU_PB_CHUNG` chữ
+ * thì lấy từ chỗ bắt đầu khác; giống hết thì ngày bắt đầu (`tu`). PA không trùng tên thì không có.
+ */
+export function chuPhanBietPa(ds: readonly { id: number; ten: string; moTa: string; tu?: string | null }[]): Map<number, string> {
+  const ra = new Map<number, string>();
+  for (const x of ds) {
+    const khac = ds.filter((y) => y.id !== x.id && y.ten === x.ten).map((y) => chuMotDong(y.moTa));
+    if (!khac.length) continue;
+    const chu = chuMotDong(x.moTa), giong = Math.max(...khac.map((y) => soChuGiong(chu, y)));
+    const pb = khac.includes(chu) ? x.tu || chu : giong >= CHU_PB_CHUNG && giong < chu.length ? `… ${chu.slice(giong)}` : chu;
+    if (pb) ra.set(x.id, pb);
+  }
+  return ra;
+}
+/** Bước Phương án đã ✓ thu một dòng: "2 PA đang chạy · Kèm 1-1, Tự học". Hai PA đang chạy trùng tên thì kèm vài chữ phân biệt. */
+export function tomPaCase(ds: readonly { id: number; ten: string; chay: boolean }[], pb: ReadonlyMap<number, string>): string {
+  const chay = ds.filter((x) => x.chay), hien = chay.length ? chay : ds;
+  const trung = (x: { ten: string }) => chay.filter((y) => y.ten === x.ten).length > 1;
+  const ten = hien.map((x) => { const p = trung(x) ? pb.get(x.id) : undefined; return p ? `${x.ten} (${p.length > CHU_PB_GON ? `${p.slice(0, CHU_PB_GON).trimEnd()}…` : p})` : x.ten; });
+  return `${chay.length ? t('{n} PA đang chạy', { n: chay.length }) : t('{n} PA đã xong', { n: ds.length })} · ${[...new Set(ten)].join(', ')}`;
 }
 
 /**

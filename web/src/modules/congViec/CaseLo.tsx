@@ -189,7 +189,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   };
   const phu = [it.classCode, tenViecDu(it).dau ?? (it.luot ?? it.mt)?.replace(/^(?:mt:|mock)(\d+)$/i, 'MT$1'), it.sos ? `SOS ${it.sos}` : null].filter(Boolean) as string[];
   return (
-    <KhungPanel hd="ngan-case" tieuDe={`${tenViec} · ${t('{n} HV', { n: hvs.length })}`} onDong={dongPanel} chan={chan}
+    <KhungPanel hd="ngan-case" tieuDe={`${tenViec} · ${hvs.length === 1 ? hvs[0].studentName : t('{n} HV', { n: hvs.length })}`} onDong={dongPanel} chan={chan}
       dau={{ dong2: phu }}>
       {/* Khối đầu chung của việc (như khối giao việc N113): người phụ trách dòng việc · hạn — mỗi HV giữ người / hạn riêng trong thân Case. */}
       <div className="kgv mt-4">
@@ -199,8 +199,8 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
           <KhanDongCtx.Provider value={khan}><NutKhanDong /></KhanDongCtx.Provider></span></div>
       </div>
       <div className="cs-lo pt-4">
-        <CotDsHv rong={240}>{danhSach}</CotDsHv>
-        <div className="cs-lo-than min-w-0">{than}</div>
+        {hvs.length > 1 && <CotDsHv rong={240}>{danhSach}</CotDsHv>}
+        <div className={`cs-lo-than min-w-0 ${hvs.length > 1 ? '' : 'col-span-full'}`}>{than}</div>
       </div>
     </KhungPanel>
   );

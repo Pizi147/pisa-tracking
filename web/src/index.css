@@ -1278,6 +1278,8 @@
   .bg-chi-tiet > summary::-webkit-details-marker { display: none; }
   .bg-chi-tiet > div { padding: 0 14px 14px; }
   .ds-pa { display: grid; gap: 10px; }
+  .ds-pa[hidden] { display: none; }
+  .phu-pa.chu-pb { min-width: 0; max-width: 34ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* hai PA cùng tên: vài chữ nội dung, rê chuột thấy đủ */
   .the-pa { border: 1px solid var(--line-strong); border-radius: var(--bo-10); background: var(--surface); min-width: 0; }   /* GD-20d: phần tử lưới `.ds-pa` — không giãn theo nội dung (375: lưới 4 chip mức tràn ngang) */
   .the-pa.mo { border-color: var(--o-nhap-vien); box-shadow: var(--bong-noi); }
   .the-pa.moi-doi { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }

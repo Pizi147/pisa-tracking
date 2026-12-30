@@ -4,7 +4,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
-import { DauViecCongViec, GiuNhapViec, KhungPanel, KhungTrongCot, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
+import { DauViecCongViec, GiuNhapViec, KhungPanel, KhungTrongCot, QuayLaiPanel, useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { phimHangTab } from '../../ui/HangTab.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { FT_CASE_CATEGORIES, HIEN_PH, URGENCY_LABEL, URGENCY_LEVELS, caseTopicsFor, chuPhuHuynh, duongHoSoHocVien, tenMon, tenMonNgan, tuanLich, viewTuMa, type DeadlineKind } from '@shared/domain/index.ts';
@@ -13,7 +13,7 @@ import { useSession } from '../../lib/session.tsx';
 import { TheoDoiDauViec } from '../../ui/KhoiPtHan.tsx';
 import { KhanDongCtx, useKhanViec } from '../../ui/NutKhanDong.tsx';
 import { useTheoDoiViec } from '../congViec/theoDoiViec.tsx';
-import { ChoHead, ThanCase, tenNganCase, type BaoThanCase, type CaseDetail, type DichCase, type ViewCase } from '../cases/CasePanel.tsx';
+import { ChoHead, ThanCase, tenCaseHien, type BaoThanCase, type CaseDetail, type DichCase, type ViewCase } from '../cases/CasePanel.tsx';
 import { BaoLuuCase, DaiDaXoa, GiaTriSua, gioLuu, type TtLuuCase } from '../cases/TaiCho.tsx';
 import { ChipHan, HanViecXong } from '../../ui/Nhan.tsx';
 import { MenuDong, type MucMenu } from '../../ui/MenuDong.tsx';
@@ -169,10 +169,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   const vw = data.viewer;
   const canDong = data.status !== 'done';
   const em = data.student ? { id: data.student.id, ten: data.student.name } : null;
-  /* AUDIT-1611 A1-04: Case lớp thường tự sinh ("[Progress Test] L không đạt [SOS 1]") → cùng khuôn "Case Listening · Progress Test" (SOS đã ở chip); tên GV tự đặt giữ nguyên. */
-  const bai = data.title ? /^\[([^\]]+)\]/.exec(data.title)?.[1] : null;
-  const tenCase = data.tenSos ? [tenNganCase(data), data.tenSos.mt ? `MT${data.tenSos.mt}` : null].filter(Boolean).join(' · ')
-    : bai ? `${tenNganCase(data)} · ${dichChu(bai)}` : (data.title ?? tenNganCase(data));
+  const tenCase = tenCaseHien(data);
   /* A1-04: Case còn chờ xác nhận → nút chính là "Xác nhận Case" trong thân; "Việc tiếp ›" ở chân thành nút viền. */
   const choXn = !!data.sos?.awaitingCause && !!vw.coTheXacNhanCase && canDong;
   const v = data.viecTiep ?? null;
@@ -328,10 +325,12 @@ function SuaTenCase({ data, onDoi, onDong }: { data: CaseDetail; onDoi: (d: Case
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const caseTay = !data.sos?.fromSos;
+  const chuKhac = title.trim() !== (data.viewer.tenSua ?? data.title ?? '').trim();
+  useBaoDangSua(chuKhac || topic !== (data.topic ?? '') || urgency !== (data.urgency ?? ''), !chuKhac);
   const topics = caseTopicsFor(!!data.ratio, ct, data.categories?.map((c) => c.code));   // MON-CT-1311: bộ môn chương trình từ máy chủ
   const xong = async () => {
     const body: Record<string, unknown> = { luc: data.capNhatLuc };
-    if (title.trim() !== (data.viewer.tenSua ?? data.title ?? '').trim()) body.title = title.trim();
+    if (chuKhac) body.title = title.trim();
     if (topic !== (data.topic ?? '')) body.topic = topic;
     if (caseTay && urgency !== (data.urgency ?? '')) body.urgency = urgency;
     if (Object.keys(body).length === 1) { onDong(); return; }

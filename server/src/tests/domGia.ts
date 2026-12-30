@@ -47,9 +47,11 @@ class PhanTu extends Nut {
   get children() { return this.childNodes.filter((x) => x.nodeType === 1); }
   get id() { return this.attrs.get('id') ?? ''; }
   get isContentEditable() { return this.attrs.get('contenteditable') === 'true'; }
-  khop(chon: string): boolean {   // ponytail: chỉ `thẻ`, `[a]`, `[a="b"]`, `#id`, ghép dấu phẩy; đủ cho nguồn đang kiểm
-    return chon.split(',').some((c) => { const m = /^\s*([a-z0-9]*)((?:\[[^\]]+\])*)\s*$/i.exec(c); if (!m || (!m[1] && !m[2])) return false;
-      return (!m[1] || m[1].toUpperCase() === this.nodeName) && [...m[2].matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/g)].every(([, k, v]) => this.attrs.has(k) && (v === undefined || this.attrs.get(k) === v)); });
+  khop(chon: string): boolean {   // ponytail: chỉ `thẻ`, `.lớp`, `[a]`, `[a="b"]`, `cha con`, ghép dấu phẩy; đủ cho nguồn đang kiểm
+    return chon.split(',').some((c) => { const day = c.trim().split(/\s+(?![^[]*\])/), m = /^([a-z0-9]*)((?:\.[\w-]+|\[[^\]]+\])*)$/i.exec(day.pop()!); if (!m || (!m[1] && !m[2])) return false;
+      return (!m[1] || m[1].toUpperCase() === this.nodeName) && [...m[2].matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/g)].every(([, k, v]) => this.attrs.has(k) && (v === undefined || this.attrs.get(k) === v))
+        && [...m[2].replace(/\[[^\]]*\]/g, '').matchAll(/\.([\w-]+)/g)].every(([, l]) => (this.getAttribute('class') ?? '').split(/\s+/).includes(l))
+        && (!day.length || !!this.parentNode?.closest?.(day.join(' '))); });
   }
   matches(c: string) { return this.khop(c); }
   closest(c: string): any { for (let x: any = this; x?.nodeType === 1; x = x.parentNode) if (x.khop(c)) return x; return null; }

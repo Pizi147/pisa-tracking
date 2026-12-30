@@ -204,7 +204,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
   /* Đợt 39b (N494): không chọn sẵn Quyết định; riêng lần cuối chọn sẵn Chốt Case (tính ở `luaChon`). */
   const [chon, setChon] = useState<LuaChonKq | ''>((g && luaChonDaGhi(g)) ?? qdMc?.chon ?? '');
   const [chanQd, setChanQd] = useState<string | null>(null);
-  const [loiLuu, setLoiLuu] = useState<{ chu: string; thuLai: boolean } | null>(null);
+  const [loiLuu, setLoiLuu] = useState<{ chu: string; thuLai: boolean; /** Thử lại việc khác nút Lưu (xếp bù). */ lam?: () => void } | null>(null);
   const [reason, setReason] = useState<string>(g?.decisionNote ?? qdMc?.lyDo ?? '');
   const [on, setOn] = useState<string>(g?.observedOn ?? khacMc?.ngay?.trim() ?? homNay);
   const [moNgay, setMoNgay] = useState(false);
@@ -398,7 +398,8 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
   const [bam, setBam] = useState<'luu' | 'tiep' | null>(null);
   /* N131 ② (PR-2): xếp bù tuần sau — lưu ngay (không cần Tiến triển), hạn kỳ dời +1 tuần; thẻ PA (nơi gọi) báo dải "✓ … · Hoàn tác" của lần xếp bù. */
   const xepBu = async () => {
-    try { await onXepBu?.(); } catch (e: any) { setLoiLuu(e?.message ?? t('Không lưu được')); }
+    setLoiLuu(null);
+    try { await onXepBu?.(); } catch (e: any) { setLoiLuu({ chu: e?.message ?? t('Không lưu được'), thuLai: !daChotCua(e), lam: () => void xepBu() }); }
   };
   const luu = async (diTiep = false, coSo = banNhap?.luc ?? null, lucDe?: string) => {
     /* Số gõ dở ở cách ghi đang ẩn thì mở lại cách đó, không bỏ âm thầm. */
@@ -674,7 +675,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
           : xungDot ? <span role="alert" className="font-semibold text-bad">⚠ {t('Chưa lưu · có bản nháp mới hơn')}</span>
           : caseKhac ? <span role="alert" className="font-semibold text-bad">⚠ {t('Có người vừa sửa Case')}</span>
           : chotKhac ? undefined
-          : loiLuu ? <TrangThaiLuu tt="loi" loi={loiLuu.chu} onThuLai={loiLuu.thuLai ? () => void luu(bam === 'tiep') : undefined} />
+          : loiLuu ? <TrangThaiLuu tt="loi" loi={loiLuu.chu} onThuLai={loiLuu.thuLai ? loiLuu.lam ?? (() => void luu(bam === 'tiep')) : undefined} />
           : loiNhap ? <TrangThaiLuu tt="loi" loi={loiNhap.chu} onThuLai={loiNhap.thuLai ? () => void luuNhap() : undefined} />
           : daSua && !kheNut ? <TrangThaiLuu tt="nhap" /> : undefined,   // chân panel đã nói "chưa chốt"
       }}>
