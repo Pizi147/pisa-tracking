@@ -2,7 +2,8 @@
  * Đợt 65b câu 12: việc của một người khi xoá tài khoản — có bao nhiêu (đúng số ở Công việc của họ), sang ai, việc nào thành chưa có người; và tin cho Head.
  * Không viết lại luật chuyển việc: xoá THẬT trong một giao dịch rồi cuộn lại, đọc danh sách việc trước và sau (cách của `xemTruocChuyen`).
  */
-import { tx } from '../db.ts';
+import { db, tx } from '../db.ts';
+import type { KqChuyen } from '../cases/owner.ts';
 import { demDongViec, donViDem, dongCuaToi, khopLocNhanh, laDuyetHanVh, laViecChamCheo } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { nowIso } from '../util.ts';
@@ -12,7 +13,9 @@ import { headCua } from '../worklist/nguoiNhan.ts';
 import { notify } from './audit.ts';
 import { trongBoNho, xoaNho } from './nguCanhRequest.ts';
 
-export type ViecKhiXoa = { tong: number; loai: { nhan: string; so: number; den: { ai: string; so: number }[] }[] };
+type DongViecXoa = { nhan: string; so: number; den: { ai: string; so: number }[] };
+/** `casePa` (Đợt 66b): Case, PA người đó đang giữ — có thể không nằm ở Công việc nên không tính vào `tong`. */
+export type ViecKhiXoa = { tong: number; loai: DongViecXoa[]; casePa: DongViecXoa[] };
 const CHUA = 'Chưa có người';
 
 /** Đọc danh sách việc như một lượt mới — không dùng lại bộ nhớ của trước / sau khi xoá. */
@@ -44,13 +47,22 @@ function diDau(p: Principal, userId: number, viec: readonly WorkItem[]): Di[] {
   });
 }
 
+/** Case ở lại, Head làm thay tới hết kỳ (N140); Case đang mời người này nhận thì mời người khác; PA sang người theo luật. Đọc từ chính kết quả xoá. */
+function casePaCua(kq: KqChuyen): DongViecXoa[] {
+  const pa = kq.ds.filter((m) => m.k === 'p').map((m) => m.moi), moi = kq.ds.filter((m) => m.k === 'n').length;
+  const ten = new Map((pa.length ? db().prepare('SELECT id, full_name FROM users WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(pa)) as any[] : []).map((u) => [u.id as number, u.full_name as string]));
+  const dem = [...new Set(pa)].map((id) => ({ ai: ten.get(id) ?? '—', so: pa.filter((x) => x === id).length })).sort((a, b) => b.so - a.so);
+  const den = [{ ai: 'Head làm thay', so: (kq.soCaseGiu ?? 0) - moi }, { ai: 'Chờ người mới', so: moi }].filter((x) => x.so > 0);
+  return [{ nhan: 'Case', so: kq.soCaseGiu ?? 0, den }, { nhan: 'PA', so: pa.length, den: dem }].filter((x) => x.so > 0);
+}
+
 const CUON_LAI = Symbol('xem-truoc-xoa');
-/** Xem trước cho hộp xoá: `xoa` là lõi xoá mềm, chạy rồi cuộn lại nên không để lại gì. */
-export function xemViecKhiXoa(p: Principal, userId: number, xoa: () => unknown): ViecKhiXoa {
+/** Xem trước cho hộp xoá: `xoa` là lõi xoá mềm, chạy rồi cuộn lại nên không để lại gì. `coCasePa`: từng đứng tên Case / PA (số đếm dấu vết đã đọc) — không có thì khỏi mô phỏng. */
+export function xemViecKhiXoa(p: Principal, userId: number, coCasePa: boolean, xoa: () => { chuyen: KqChuyen }): ViecKhiXoa {
   const viec = viecCuaNguoi(userId);
-  let ds: Di[] = [];
-  if (viec.length) {
-    try { tx(() => { xoa(); ds = diDau(p, userId, viec); throw CUON_LAI; }); }
+  let ds: Di[] = [], casePa: DongViecXoa[] = [];
+  if (viec.length || coCasePa) {
+    try { tx(() => { casePa = casePaCua(xoa().chuyen); ds = diDau(p, userId, viec); throw CUON_LAI; }); }
     catch (e) { if (e !== CUON_LAI) throw e; }
     finally { xoaNho(); }
   }
@@ -60,7 +72,7 @@ export function xemViecKhiXoa(p: Principal, userId: number, xoa: () => unknown):
     loai.set(nhan, den.set(ai, (den.get(ai) ?? 0) + 1));
   }
   return { tong: viec.length, loai: [...loai].map(([nhan, den]) => ({
-    nhan, so: [...den.values()].reduce((a, b) => a + b, 0), den: [...den].map(([ai, so]) => ({ ai, so })).sort((a, b) => b.so - a.so) })).sort((a, b) => b.so - a.so) };
+    nhan, so: [...den.values()].reduce((a, b) => a + b, 0), den: [...den].map(([ai, so]) => ({ ai, so })).sort((a, b) => b.so - a.so) })).sort((a, b) => b.so - a.so), casePa };
 }
 
 /** Đầu khoá tin của lần xoá người này — Khôi phục gỡ tin chưa đọc. */

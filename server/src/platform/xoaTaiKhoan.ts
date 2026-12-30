@@ -243,7 +243,7 @@ export function xemXoaTaiKhoan(p: Principal, userId: number): XemXoaTaiKhoan {
     soDauVet: dv.tong,
     chiTiet: [...gop].map(([nhan, so]) => ({ nhan, so })).sort((a, b) => b.so - a.so),
     cach: 'mem' as const, chan, canhBao,
-    viec: chan ? { tong: 0, loai: [] } : xemViecKhiXoa(p, userId, () => xoaTaiKhoanTrongGd(u, homNay, p.userId)),
+    viec: chan ? { tong: 0, loai: [], casePa: [] } : xemViecKhiXoa(p, userId, !!(dv.theoCot.get('sos_cases.owner_user_id') || dv.theoCot.get('case_interventions.performer_user_id')), () => xoaTaiKhoanTrongGd(u, homNay, p.userId)),
   };
 }
 
@@ -274,7 +274,7 @@ export function xoaTaiKhoanTrongGd(u: Nguoi, homNay: string, boi: number | null)
   const cach = 'mem' as const;   // G5-10: luôn xoá mềm (khôi phục được)
   /*
    * G5-10 (rà PTA #1418): Hoàn tác / Khôi phục phải trả ĐỦ — chụp vào nhật ký (`before`) các dòng sắp bỏ: email phụ, quyền riêng, phân công đang chạy.
-   * Mật khẩu GIỮ (đăng nhập + phiên đã chặn status khác 'active' — `auth.ts`); tuỳ chọn + theo dõi việc giữ (vô hại khi tài khoản khoá).
+   * Mật khẩu GIỮ (đăng nhập + phiên đã chặn status khác 'active' — `auth.ts`); tuỳ chọn + theo dõi việc + chuông giữ (Đợt 66b: tài khoản khoá không ai mở được chuông, máy vẫn gửi thêm như thường; đăng ký đẩy bỏ nên không đẩy).
    */
   const emailPhu = (conn.prepare('SELECT email, created_at FROM user_emails WHERE user_id = ?1').all(userId) as any[]);
   const quyenRieng = (conn.prepare('SELECT permission_id, branch_id, note, granted_by, created_at FROM user_permissions WHERE user_id = ?1').all(userId) as any[]);
@@ -286,7 +286,7 @@ export function xoaTaiKhoanTrongGd(u: Nguoi, homNay: string, boi: number | null)
     `UPDATE users SET status = 'deleted', deleted_at = ?2, full_name = full_name || ' (đã xoá)', email = 'da-xoa-' || id || '@invalid'
       WHERE id = ?1`,
   ).run(userId, nowIso());
-  for (const bang of ['demo_sessions', 'user_emails', 'user_permissions', 'notifications', 'push_dang_ky']) {
+  for (const bang of ['demo_sessions', 'user_emails', 'user_permissions', 'push_dang_ky']) {
     conn.prepare(`DELETE FROM ${bang} WHERE user_id = ?1`).run(userId);
   }
   /* `user_roles` không có effective_to — đóng như setRoles (Q11). RKC-6: nhớ đúng các dòng vai vừa đóng (nhật ký) để Khôi phục trả lại. */
