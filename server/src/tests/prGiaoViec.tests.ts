@@ -698,7 +698,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     accounts.setRoles(P.admin, gvThuong.userId, [{ role: 'teacher', branches: ['MB'] }, { role: 'cx', branches: ['MB'] }]);
     const c3 = soCauSql();
     assert(c3 - c2 >= c2 - c1 + 2, `đổi vai không có Head / CX: bỏ qua đồng bộ (${c2 - c1} câu; có CX: ${c3 - c2} câu)`);
-    assert(c2 - c1 <= TRAN_GHI_LO.luuVai && c3 - c2 <= TRAN_GHI_LO.luuVai, `lưu vai: ${c2 - c1} / ${c3 - c2} câu > trần ${TRAN_GHI_LO.luuVai}`);
+    assert(c2 - c1 <= TRAN_GHI_LO.luuVai && c3 - c2 <= TRAN_GHI_LO.luuVaiGo, `lưu vai: ${c2 - c1} câu > trần ${TRAN_GHI_LO.luuVai}, hoặc gỡ vai: ${c3 - c2} câu > trần ${TRAN_GHI_LO.luuVaiGo}`);
   }));
 
   await checkAsync('GV-3 (rà PTA) · việc về lại người theo luật (TVV): khối không liệt kê người phụ trách trong Theo dõi; giao đi lần nữa thì hiện lại', () => thu(async () => {

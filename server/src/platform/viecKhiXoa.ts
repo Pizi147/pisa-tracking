@@ -67,7 +67,7 @@ export function xemViecKhiXoa(p: Principal, userId: number, coCasePa: boolean, x
   if (viec.length || coCasePa) {
     try { tx(() => { 
       casePa = casePaCua(xoa().chuyen);
-      const con = new Set(doiVai ? viecCuaNguoi(userId).map((v) => v.key) : []);
+      const con = new Set(doiVai && viec.length ? viecCuaNguoi(userId).map((v) => v.key) : []);
       ds = diDau(p, userId, viec.filter((v) => !con.has(v.key)));
       throw CUON_LAI;
     }); }

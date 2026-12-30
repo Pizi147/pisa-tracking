@@ -10,9 +10,10 @@ import { dich, t } from '@shared/i18n/index.ts';
 export type ViecDoiVai = XemXoaTaiKhoan['viec'] & { hv: number };
 export function BangDoiVai({ viec }: { viec: ViecDoiVai }) {
   const o = useRef<HTMLDivElement>(null);
-  useEffect(() => { o.current?.scrollIntoView?.({ block: 'nearest' }); }, [viec]);
+  /* Hộp tại dòng kẹp chiều cao sau lần vẽ này nên cuộn ở nhịp kế. */
+  useEffect(() => { const h = setTimeout(() => o.current?.scrollIntoView?.({ block: 'nearest' })); return () => clearTimeout(h); }, [viec]);
   return (
-    <div ref={o} role="status">
+    <div ref={o} role="status" className="scroll-mb-24">{/* chân hộp tại dòng dính đáy, chừa chỗ để không che dòng cuối */}
       {viec.hv > 0 && <p className="m-0 text-sm text-soon">{t('{n} HV không còn TVV', { n: viec.hv })}</p>}
       <BangViec viec={viec} sau={t('Sau khi đổi vai')} />
     </div>
