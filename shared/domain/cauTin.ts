@@ -299,6 +299,8 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
   }
   const cauHv = CAU_HV[d.loai];
   if (cauHv && (tenHv || nhieu)) return biet(cauHv(d.soHv > 1 ? t('{n} HV', { n: d.soHv }) : tenHv ?? t('{n} HV', { n: d.soHv }), tuan));
+  const ve = /^HV về lại (lớp|lộ trình) cũ · /.exec(n.title ?? '');   // N558
+  if (ve && hv) return ra(ve[1] === 'lớp' ? t('**{x}** về lại lớp cũ', { x: hv }) : t('**{x}** về lại lộ trình cũ', { x: hv }), null, mau_(n.lop ?? (n.title ?? '').split(' · ').at(-1), ...manh), { bieuTuong: 'nguoi', mau: 'nhan' });
   return nguyenChu();
 }
 

@@ -24,7 +24,7 @@ import { CHI_DE_NGHI_HAN_VH, laLeadBpxl, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, 
 import { chaKhoa, khoaCuaId, quyenKhoaCha, trangThaiNhac, type LoaiNhac } from './theoDoiViec.ts';
 import { laKhung, type LoaiKhung } from './khungViec.ts';
 import { nguoiO } from './nguoiNhan.ts';
-import { CN_EM, CON_LAM, KHUNG_SQL, TU_GIAO_SQL, conLam, laTuGiao } from './hieuLuc.ts';
+import { CN_EM, CON_LAM, KHUNG_SQL, LO_LENH_SQL, TU_GIAO_SQL, conLam, laTuGiao } from './hieuLuc.ts';
 import { GhiDao, cauDaoLai, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { BoChup, ghiThungRac, soCvLonNhat } from '../platform/thungRac.ts';
 import { DUNG_GOM, nho } from '../platform/nguCanhRequest.ts';
@@ -775,6 +775,9 @@ function xemQuaTuyen(p: Principal, t: any): boolean {
     const cha = db().prepare('SELECT * FROM tasks WHERE id = ?').get(t.parent_task_id);
     return !!cha && quyenXem(p, cha, false).xem;
   }
+  /* Đợt 66a (K8): dừng việc chính thì việc Nhận thông tin đóng, BPXL từng giữ hết là "người có bước" mà vừa nhận tin "đã dừng" → vẫn đọc được việc đó. */
+  if (t.progress === 'stopped' && (t.tuyen_loai === 'chuyen_lop' || t.tuyen_loai === 'doi_gv')) return (db().prepare(`SELECT DISTINCT v.branch_id AS cn FROM viec_nhan_tin v WHERE COALESCE(v.phu_trach_id, v.nguoi_luat) = ?1
+    AND CASE WHEN ?2 = 'doi_gv' THEN v.id = ?3 AND v.loai = 'doi_gv' ELSE v.id IN (SELECT d.viec_id FROM viec_nhan_tin_dong d WHERE d.lenh_id IN ${LO_LENH_SQL('?3')}) END`).all(p.userId, t.tuyen_loai, t.tuyen_khoa) as { cn: number | null }[]).some((r) => laHieuLuc(p.userId, r.cn));
   if (!t.cha_loai || t.cha_id == null) return false;
   if (t.cha_loai === 'khoa') return !!quyenKhoaCha(p, t.cha_id)?.xem;   // Đợt 3 · Việc 9: người xem được dòng nhắc (kể cả người theo dõi) đọc việc con
   try {
@@ -1253,12 +1256,12 @@ const bao = (t: any, boi: number, suKien: SuKien, chiTiet: string | null, khoa: 
 const laViecChinh = (t: any): boolean => !!t.tuyen_loai || !!db().prepare('SELECT 1 FROM tasks WHERE parent_task_id = ? LIMIT 1').get(t.id);
 /** Chủ SP 09/12 trưa: sửa việc tay ĐÃ XONG / bỏ hoàn thành → chuông "A đã sửa … · việc", gộp 30 phút như `baoSuaXong` (giaoViec). */
 /* N273 (agent bấm thử): chuông gộp GIỮ đủ việc đã làm trong khung ("A đã đổi phụ trách: B, mở lại") như `baoSuaXong` — trước: chữ mới đè, người mới mất tin được giao. */
-export const baoSuaVh = (t: any, p: Principal, muc: string) => {
+export const baoSuaVh = (t: any, p: Principal, muc: string, /** Người nhận thêm. */ rieng: readonly number[] = []) => {
   const khoa = `${p.userId}:${Math.floor(Date.now() / 1_800_000)}`, dau = `${p.fullName ?? 'Ai đó'} đã `;
   const cu = (db().prepare(`SELECT title FROM notifications WHERE dedup_key = ? ORDER BY id DESC LIMIT 1`).get(`gv:van_hanh:${t.id}:sua:${khoa}`) as { title: string } | undefined)?.title;
   const ds = mucDaSua(cu, dau, 'van_hanh', t.title);
   for (const m of muc.split(', ')) if (!ds.includes(m)) ds.push(m);
-  return bao(t, p.userId, 'sua', null, khoa, `${dau}${ds.join(', ')}`);
+  return bao(t, p.userId, 'sua', null, khoa, `${dau}${ds.join(', ')}`, rieng);
 };
 export const vhDaXong = (taskId: number): any | null => { const t = docTask(taskId); return closed(t.progress) ? t : null; };
 const ngayNgan = (d: string | null) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : 'không hạn');
@@ -1783,12 +1786,14 @@ function updateMgmtTaskGoc(p: Principal, taskId: number, input: {
       moLaiTuyen(p, t, chuyen);
       traChuyenCung(p, t, chuyen, input.nhanh === true);
     }
+    /* Tin "Dừng hẳn" của lần dừng gần nhất (khoá `gv:van_hanh:{việc}:dung:{dòng tiến độ}` — việc con khép cùng dùng dòng của việc chính). */
+    const lanDung = before === 'stopped' ? (conn.prepare(`SELECT MAX(id) AS k FROM task_updates WHERE task_id = ? AND progress = 'stopped'`).get(taskId) as { k: number | null }).k : null;
+    const tinDung = JSON.stringify(lanDung ? moLai.map((x) => `gv:van_hanh:${x}:dung:${lanDung}`) : []);
     if (closed(before) && !closed(input.progress) && input.nhanh) {
       /* PR-10: Hoàn tác nhanh — lịch sử tiến độ đã ghi; không dời hạn, không chuông.
          Việc con vừa khép cùng đã mở lại ở trên. */
-      /* K5: rút tin "Dừng hẳn" của lần dừng vừa Hoàn tác (khoá `gv:van_hanh:{việc}:dung:{dòng tiến độ}` — việc con khép cùng dùng dòng của việc chính). */
-      const k = before === 'stopped' ? (conn.prepare(`SELECT MAX(id) AS k FROM task_updates WHERE task_id = ? AND progress = 'stopped'`).get(taskId) as any)?.k : null;
-      if (k) for (const x of moLai) conn.prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`gv:van_hanh:${x}:dung:${k}`);
+      /* K5: rút tin "Dừng hẳn" của lần dừng vừa Hoàn tác. */
+      if (lanDung) conn.prepare(`DELETE FROM notifications WHERE dedup_key IN (${DS_JSON})`).run(tinDung);
       if (before === 'done') goTin([taskId], 'xong', true);   // Đợt 61 ý 60: cả việc giao tay
     }
     else if (closed(before) && !closed(input.progress)) {
@@ -1799,7 +1804,11 @@ function updateMgmtTaskGoc(p: Principal, taskId: number, input: {
           .run(taskId, hanKemGio(t.due_date, gioHan('van_hanh', taskId, t.due_date)), hanMoi, p.userId, nowIso());
       }
       if (before === 'done') goTin([taskId], 'xong', true);   // N298 ④: tin Xong chưa đọc không còn đúng
-      baoSuaVh(t, p, 'mở lại');   // N273 c16: "Bỏ hoàn thành" → "Mở lại" (cả việc Dừng hẳn, N272 a4)
+      /* Đợt 66a: việc chính Chuyển lớp, Đổi GV: tin "Dừng hẳn" chưa đọc không còn đúng → gỡ; ai đã đọc tin đó thì nhận tin "mở lại" như người phụ trách. Việc tay giữ như cũ (N272 a4). */
+      const goDung = !!lanDung && coTuyenDung(t.tuyen_loai);
+      const daDoc = !goDung ? [] : (conn.prepare(`SELECT DISTINCT user_id AS u FROM notifications WHERE read_at IS NOT NULL AND dedup_key IN (${DS_JSON})`).all(tinDung) as { u: number }[]).map((r) => r.u);
+      if (goDung) conn.prepare(`DELETE FROM notifications WHERE read_at IS NULL AND dedup_key IN (${DS_JSON})`).run(tinDung);
+      baoSuaVh(t, p, 'mở lại', daDoc.filter((u) => laHieuLuc(u, t.branch_id ?? null)));   // N273 c16: "Bỏ hoàn thành" → "Mở lại" (cả việc Dừng hẳn, N272 a4)
     /* N272 a4 (K5): Hoàn tác "Mở lại" (`nhanh`, về xong / dừng) — không chuông "Xong" / "Dừng hẳn" lần hai.
        N273 c8 (agent bấm thử): về NGUYÊN TRẠNG — lần Mở lại vừa dời hạn (dòng lịch sử hạn ngay sau dòng mở) thì trả hạn cũ, ngày xong cũ; rút "mở lại" khỏi chuông. */
     } else if (input.nhanh && closed(input.progress) && !closed(before)) {
@@ -1813,13 +1822,13 @@ function updateMgmtTaskGoc(p: Principal, taskId: number, input: {
       if (lanMo && input.progress === 'done') conn.prepare(`UPDATE tasks SET completed_at = COALESCE((SELECT updated_on FROM task_updates
           WHERE task_id = ?1 AND progress = 'done' AND id < ?2 ORDER BY id DESC LIMIT 1), completed_at) WHERE id = ?1`).run(taskId, uid);
       if (lanMo) thuSuaXong({ loai: 'van_hanh', id: taskId, tieuDe: t.title } as any, p, 'mở lại');
-      /* N298 ④: "Mở lại" việc chính đã gỡ tin Xong chưa đọc → Hoàn tác báo lại đúng người vừa mất tin (trừ người đã Hoàn thành). */
-      if (lanMo && input.progress === 'done') {
+      /* N298 ④: "Mở lại" việc chính đã gỡ tin Xong (Đợt 66a: cả Dừng hẳn của Chuyển lớp, Đổi GV) chưa đọc → Hoàn tác báo lại đúng người vừa mất tin (trừ người đã Hoàn thành / dừng). */
+      if (lanMo && (input.progress === 'done' || coTuyenDung(t.tuyen_loai))) {
         /* Đợt 61 ý 60: việc giao tay như việc chính; chữ và người nhận như lần xong đầu. Việc chính đã xong thì người giữ nó đã nhận tin của việc chính. */
         const lam = conn.prepare(`SELECT h.actor_user_id AS u, u.full_name AS ten, (SELECT assignee_user_id FROM tasks WHERE id = ?3 AND progress != 'done') AS cha FROM task_history h LEFT JOIN users u ON u.id = h.actor_user_id
-          WHERE h.task_id = ?1 AND h.field = 'progress' AND h.new_value = 'done' AND h.id < ?2 ORDER BY h.id DESC LIMIT 1`).get(taskId, lanMo.id, t.parent_task_id ?? null) as { u: number | null; ten: string | null; cha: number | null } | undefined;
-        const con = conn.prepare('SELECT user_id AS u FROM notifications WHERE dedup_key >= ? AND dedup_key < ?').all(`gv:van_hanh:${taskId}:xong:`, `gv:van_hanh:${taskId}:xong;`) as { u: number }[];
-        bao(t, p.userId, 'xong', null, uid, lam?.ten ? `${lam.ten} đã xong` : undefined, [lam?.cha ?? null], [lam?.u ?? null, ...con.map((r) => r.u)]);
+          WHERE h.task_id = ?1 AND h.field = 'progress' AND h.new_value = ?4 AND h.id < ?2 ORDER BY h.id DESC LIMIT 1`).get(taskId, lanMo.id, t.parent_task_id ?? null, input.progress) as { u: number | null; ten: string | null; cha: number | null } | undefined;
+        const con = conn.prepare('SELECT user_id AS u FROM notifications WHERE dedup_key >= ? AND dedup_key < ?').all(`gv:van_hanh:${taskId}:${suKien}:`, `gv:van_hanh:${taskId}:${suKien};`) as { u: number }[], xong = suKien === 'xong';
+        bao(t, p.userId, suKien, xong ? null : [TASK_PROGRESS_LABEL.stopped, note].filter(Boolean).join(' · '), uid, xong && lam?.ten ? `${lam.ten} đã xong` : undefined, [xong ? lam?.cha ?? null : null], [lam?.u ?? null, ...con.map((r) => r.u)]);
       }
     /* N269 ② (chủ SP 18/12): chuông "Xong" ghi ai làm — "A đã xong · việc" (web tách nhãn Xong + người, `truongTin`). */
     } else bao(t, p.userId, suKien, [TASK_PROGRESS_LABEL[input.progress as TaskProgress], note].filter(Boolean).join(' · '), uid, suKien === 'xong' ? `${p.fullName ?? 'Ai đó'} đã xong` : undefined,
