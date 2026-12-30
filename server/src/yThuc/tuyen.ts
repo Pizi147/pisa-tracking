@@ -38,6 +38,7 @@ import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
 import { conVaiO as giuVaiO, coTvvO, headCua } from '../worklist/nguoiNhan.ts';
 import { gvcnCuaLop, theoDoiMacDinh } from '../worklist/theoDoiMacDinh.ts';
 import { CON_LAM, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
+import { DAU_GVCN } from '../worklist/tuyenLe.ts';
 import { HAN_TAY_BG_SQL } from '../worklist/khungViec.ts';
 import { caseMoLo, caseTrongDong, chaChoKhung, chaCuaLuot, docChaCuaLuot, xemCaseHv, type ChaSos } from './sosCha.ts';
 import { CHU_VE_TAM } from './sosVeTam.ts';
@@ -1213,8 +1214,28 @@ export function kiemXemTuyen(p: Principal, k: KhoaTuyen): Tuyen['em'] {
   return tuyenXem(p, k).em;
 }
 
-export function dungTuyen(p: Principal, k: KhoaTuyen): Tuyen {
-  const t = tuyenXem(p, k);
+export const dungTuyen = (p: Principal, k: KhoaTuyen): Tuyen => motTuyen(p, tuyenXem(p, k));
+/**
+ * `GET /tuyen/:loai/:khoa`: như `dungTuyen`, thêm N566 (chủ SP 30/12): người đang giữ việc "GVCN nhận thông tin" của ĐÚNG lần chuyển lớp này mà không xem được tuyến → tiến trình rút gọn.
+ * CHỈ đường đọc này: mở việc của bước (`tuyenXem`), theo dõi, bình luận, tệp vẫn theo cổng cũ.
+ */
+export function xemTuyen(p: Principal, k: KhoaTuyen): Tuyen {
+  const t = themViecCon(dungLo([k]))[0];
+  if (t && xemKhung(p, t)) return motTuyen(p, t);
+  if (t && giuNhanThongTin(p, k)) return tienTrinh(p, t);
+  throw notFound(KHONG_XEM_TUYEN);
+}
+/** Quyền theo việc đang giao: giao cho người khác, hết vai là hết. */
+const giuNhanThongTin = (p: Principal, k: KhoaTuyen): boolean => k.loai === 'chuyen_lop_lo' && conVaiO(p) && !!db().prepare(`SELECT 1 FROM tasks c JOIN tasks t ON t.id = c.parent_task_id
+    WHERE c.assignee_user_id = ? AND c.source_type = 'tuyen' AND c.title LIKE '${DAU_GVCN}%' AND t.tuyen_loai = 'chuyen_lop' AND t.tuyen_khoa IN ${LO_LENH_SQL('?')} LIMIT 1`).get(p.userId, Number(k.khoa));
+/** Tên bước, người, hạn, trạng thái; không nội dung, không link vào việc của người khác, không việc giao tay. Kể từng trường: `xuat` thêm trường mới thì ở đây không tự lộ. */
+function tienTrinh(p: Principal, tn: TuyenNoi): Tuyen {
+  const t = xuat(p, { ...tn, buoc: tn.buoc.filter(khongPhaiCon) });
+  return { loai: t.loai, khoa: t.khoa, tieuDe: t.tieuDe, em: t.em, lop: t.lop, phuTrachChinh: t.phuTrachChinh, chiXem: t.chiXem, xong: t.xong, tong: t.tong, soDang: t.soDang, dangO: null, ketThuc: t.ketThuc, ketThucLuc: null,
+    buoc: t.buoc.map((b) => ({ khoa: b.khoa, ten: b.ten, trangThai: b.trangThai, nguoi: b.nguoi, laToi: b.laToi, han: b.han, gio: b.gio, cha: b.cha, cungLuc: b.cungLuc, khongDem: b.khongDem,
+      chiTiet: null, ngay: null, coNoiDung: false, khongQuyen: false, viec: null })) };
+}
+function motTuyen(p: Principal, t: TuyenNoi): Tuyen {
   /* PR-47 (b): người có bước trong tuyến (cùng tập `nguoiCuaTuyen`) — ô người phụ trách của "+ Việc con" đưa họ lên đầu. Chỉ đường đọc MỘT tuyến. */
   return { ...kemCha(p, t), nguoiIds: [...new Set(idsCuaTuyen(t))] };
 }

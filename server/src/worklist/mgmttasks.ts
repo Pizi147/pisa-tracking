@@ -930,7 +930,9 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
       WHERE l.loai = 'van_hanh' AND l.ref_id = ? ORDER BY l.id`).all(taskId) as any[];
   const docCha = (id: number) => conn.prepare(`SELECT c.id, c.title, g.hang_muc, COALESCE(c.class_id, g.class_id) AS class_id, ${CHA_TUYEN_COT('c')}
           FROM tasks c LEFT JOIN tasks g ON g.id = ${GOC_VH('c.id')} WHERE c.id = ?`).get(id) as any;
-  const docHv = () => conn.prepare(`SELECT s.id, s.full_name AS ten, (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS lop
+  /* Việc con máy sinh ("GVCN nhận thông tin"…) là việc của MỘT lớp: ghi lớp của việc, HV có thể còn học lớp cũ. Việc khác: lớp HV đang học. */
+  const docHv = () => conn.prepare(`SELECT s.id, s.full_name AS ten, COALESCE((SELECT c.code FROM tasks t JOIN classes c ON c.id = t.class_id WHERE t.id = x.task_id AND t.source_type = 'tuyen' AND t.parent_task_id IS NOT NULL),
+          (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1)) AS lop
         FROM task_students x JOIN students s ON s.id = x.student_id WHERE x.task_id = ? ORDER BY s.full_name`).all(taskId) as { id: number; ten: string; lop: string | null }[];
   const docTep = () => conn.prepare(`SELECT a.id, a.kind, a.display_name, a.url, a.mime_type, a.size_bytes, a.uploaded_by, u.full_name AS uploader_name, a.created_at, a.khoi
         FROM attachments a LEFT JOIN users u ON u.id = a.uploaded_by WHERE a.owner_type = 'task' AND a.owner_id = ? ORDER BY a.id`).all(taskId) as any[];

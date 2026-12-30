@@ -28,7 +28,7 @@ import {
   KY_VONG_DAU_RA, LO_CHUYEN_NGAY_THUONG, NGUONG_KY_VONG, NORMAL_LADDER, REGULAR_SKILLS, addDaysIso, boMonLich, canLopDich, datFinalMon, datMt0Mon,
   boTroKhiLen, ghepMucTieu, huongChung, mucHan, ngay, khacGoiY, kiemDongLenh, locSeChot, laChuyenNgay, maHocLai, mocLoTrinh, mocThuong, tutorHvMacDinh, nhanKetQuaThuong, shortDate, suaApChung, tachMucTieu, tacDongChot, tuanVaoLopMacDinh, coBaoPhKhiChot, coPhieu, conTrongCuoiKhoa, tenMonNgan,
   quyCheChotLoTrinh, duongHoSoHocVien, thuNgay, tuanLich, vaiXemHocVien, type GoiYCuoiKhoa, type HuongLenh, type MucTieuLenh, type ProgrammeCode, type RegularSkill,
-  khoaViecSinh, viecChotLop, type NguonChotLop, type NhanTinLop, type ViecSinh,
+  khoaViecSinh, tinChotLop, viecChotLop, type NguonChotLop, type NhanTinLop, type ViecSinh,
 } from '@shared/domain/index.ts';
 import { kemGiao, useHopGiaoViec } from '../../ui/HopGiaoViec.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -372,9 +372,10 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     /* HV chưa có quyết định (sửa quyết định cũ giữ phiếu như trước, không qua hộp) — cùng thứ tự gửi: cả lô, rồi từng HV chuyển ngay / chi nhánh khác. */
     const rieng0 = (r: (typeof nhom)[number]) => { const c = r.x.lop ? lopCua.get(r.x.lop) : null; return laChuyenNgay(r.x.tuan, h) || (!!c && c.branchId !== d.from.branchId); };
     const moi = nhom.filter((r) => r.lenh && !r.e.lenh);
-    const viec = d.nguonGiao ? viecChotLop(d.nguonGiao, [...moi.filter((r) => !rieng0(r)), ...moi.filter(rieng0)].map((r) => ({ sid: r.e.id, huong: huongLenh(r.x)!, tuan: r.x.tuan, lop: r.x.lop ? lopCua.get(r.x.lop) ?? null : null })), h) : [];
+    const dongs = [...moi.filter((r) => !rieng0(r)), ...moi.filter(rieng0)].map((r) => ({ sid: r.e.id, huong: huongLenh(r.x)!, tuan: r.x.tuan, lop: r.x.lop ? lopCua.get(r.x.lop) ?? null : null }));
+    const viec = d.nguonGiao ? viecChotLop(d.nguonGiao, dongs, h) : [];
     if (viec.length && giao === undefined) {
-      hop.mo({ tieuDe: t('Chốt {n} HV và giao {k} việc', { n: nhom.length, k: viec.length }), viec, chi: t('Chỉ chốt'), chinh: t('Chốt và giao việc'), luu: (g) => chot(chiEm, g, mot) });
+      hop.mo({ tieuDe: t('Chốt {n} HV và giao {k} việc', { n: nhom.length, k: viec.length }), viec, tin: d.nguonGiao ? tinChotLop(d.nguonGiao, dongs, h) : [], chi: t('Chỉ chốt'), chinh: t('Chốt và giao việc'), luu: (g) => chot(chiEm, g, mot) });
       return;
     }
     const laNgay = (r: (typeof nhom)[number]) => !!r.lenh && laChuyenNgay(r.x.tuan, h);

@@ -5,7 +5,7 @@
  * rồi gỡ tin lẻ — tin lẻ đã gỡ thì bản đẩy của nó cũng không gửi (`guiDay` chỉ gửi tin còn trong bảng). "Sắp nhận n HV" là tin riêng (PTA chốt).
  * Thân tin = JSON `{ ds: DongLuot[] }` (như tin vắng). Hoàn tác / Huỷ một HV = bỏ dòng, đếm lại, hết dòng thì gỡ tin; không bật lại "chưa đọc".
  */
-import { TEN_VIEC_NHAN_TIN } from '../../../shared/domain/index.ts';
+import { TEN_VIEC_NHAN_TIN, duongHoSoHocVien } from '../../../shared/domain/index.ts';
 import { db } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { COT_LOAI, cotLoai, DAT_LOAI, notifyLo, tinDayViec } from '../platform/audit.ts';
@@ -21,6 +21,8 @@ export const maLuot = (v: unknown): string | null => (typeof v === 'string' && /
 /** Tin việc của lượt theo đầu khoá tin lẻ: `cl-bg:{lớp nguồn}:{lệnh}` · `cl-nt:{việc}:{lệnh}` · `bao-ph-moi:{việc}:{lúc}`. */
 const VIEC: Record<string, { ten: string; /** tên các đợt trước, còn trong thân tin cũ (N401 ⑧, N493) */ tenCu?: string[]; duong: string }> = {
   'cl-bg': { ten: 'Bàn giao · Chuyển lớp', tenCu: ['Bàn giao'], duong: 'ban_giao:' }, 'cl-nt': { ten: TEN_VIEC_NHAN_TIN.chuyen_lop, tenCu: ['Nhận thông tin', 'Chuyển lớp'], duong: 'nhan_tin:' }, 'bao-ph-moi': { ten: 'Trao đổi với PH', duong: 'bao-ph:' } };
+/** N563: tin chuyển ngay của BPXL, chỉ để biết (không ở `VIEC`): `cl-ngay:{lớp đến}:{lệnh}`, chữ "A → B · Ngay hôm nay". */
+const NGAY = 'cl-ngay:';
 const dauKhoa = (k: string) => k.slice(0, k.indexOf(':'));
 /** Cả tin chỉ một loại việc → loại đó (nhãn + đường mở việc của tin); trộn / tin báo chuyển lớp → null. */
 const motLoai = (ds: readonly DongLuot[]) => { const l = new Set(ds.flatMap((d) => Object.keys(d.tin).map(dauKhoa))); return l.size === 1 ? VIEC[[...l][0]] ?? null : null; };
@@ -52,6 +54,7 @@ export function gomTinLuot(boi: number, luot: string, sid: number, tu: string, l
   const le = conn.prepare(`SELECT n.id AS id, n.user_id AS u, n.kind AS kind, n.title AS title, n.body AS body, n.dedup_key AS k,
         EXISTS (SELECT 1 FROM teacher_assignments ta WHERE ta.class_id = ?3 AND ta.user_id = n.user_id AND ta.is_core = 1 AND ta.status = 'active') AS gvcn FROM notifications n
       WHERE n.created_at >= ?1 AND n.dedup_key IN (SELECT 'cl-khong-bg:' || id FROM lenh_chuyen_lop WHERE student_id = ?2 UNION ALL SELECT 'cl-bg:' || lop_nguon_id || ':' || id FROM lenh_chuyen_lop WHERE student_id = ?2
+        UNION ALL SELECT '${NGAY}' || lop_dich_id || ':' || id FROM lenh_chuyen_lop WHERE student_id = ?2
         UNION ALL SELECT 'cl-nt:' || d.viec_id || ':' || l.id FROM lenh_chuyen_lop l JOIN viec_nhan_tin_dong d ON d.lenh_id = l.id WHERE l.student_id = ?2
         UNION ALL SELECT 'bao-ph-moi:' || id || ':' || tao_luc FROM viec_bao_ph WHERE student_id = ?2 AND lenh_chuyen_id IS NOT NULL UNION ALL SELECT 'transfer:' || id FROM enrollments WHERE student_id = ?2)
     UNION ALL SELECT n.id, n.user_id, n.kind, n.title, n.body, n.dedup_key, 0 FROM lenh_chuyen_lop l
@@ -65,7 +68,7 @@ export function gomTinLuot(boi: number, luot: string, sid: number, tu: string, l
   for (const nhom of new Set(le.map((x) => `${x.u}|${khoaCua(x.k)}`))) {
     const cua = le.filter((x) => `${x.u}|${khoaCua(x.k)}` === nhom), { u } = cua[0], ds = cu.get(nhom) ?? [];
     /* Bỏ tên HV khỏi chữ (đã đứng đầu dòng) và nhãn "Chuyển lớp" (đã là loại tin). */
-    const chu = (x: (typeof le)[number]) => [x.title.replace(`${hv} chuyển vào lớp`, 'Chuyển vào lớp').replace(/^Việc mới · /, '').replace(` · ${hv}`, '').replace(/^Chuyển lớp · /, ''), x.body].filter(Boolean).join(' · ');
+    const chu = (x: (typeof le)[number]) => x.k.startsWith(NGAY) ? x.body! : [x.title.replace(`${hv} chuyển vào lớp`, 'Chuyển vào lớp').replace(/^Việc mới · /, '').replace(` · ${hv}`, '').replace(/^Chuyển lớp · /, ''), x.body].filter(Boolean).join(' · ');
     const tin = Object.fromEntries(cua.map((x) => [x.k, chu(x)]));
     const truoc = ds.find((d) => d.sid === sid);
     const moi: DongLuot[] = [...ds.filter((d) => d.sid !== sid), { sid, hv, luc, tin: { ...truoc?.tin, ...tin }, ...(truoc?.gvcn || cua.some((x) => x.gvcn) ? { gvcn: true as const } : {}) }];
@@ -93,8 +96,7 @@ export function baoViecLuot(boi: number | null, ds: readonly ViecLuot[], /** có
   const cho = tinChuaDoc(coTinCu ? tungHv.flatMap(([, vs]) => vs) : []);
   for (const [u, vs] of theo) {
     if (tungHv.some(([x]) => x === u)) {
-      for (const v of vs) if (!themVaoTinCu(cho.get(`${u}|${v.khoa}`), v, luc)) le.push({ nhom: 'viec', userId: u, kind: 'giao_viec', title: `Việc mới · ${VIEC[dauKhoa(v.khoa)].ten} · ${v.hv}`, body: v.chu, entityType: 'student', entityId: v.sid,
-        dedupKey: v.khoa, duong: duongViec([{ sid: v.sid, hv: v.hv, luc, tin: { [v.khoa]: v.chu } }]) });
+      for (const v of vs) if (!themVaoTinCu(cho.get(`${u}|${v.khoa}`), v, luc)) le.push(tinLe(v, luc));
       continue;
     }
     const dong = new Map<number, DongLuot>();
@@ -103,6 +105,13 @@ export function baoViecLuot(boi: number | null, ds: readonly ViecLuot[], /** có
   }
   notifyLo(le);
 }
+
+/** Một HV, một tin: việc thì "Việc mới", chuyển ngay (N563) thì chỉ báo. */
+const tinLe = (v: ViecLuot, luc: string): Parameters<typeof notifyLo>[0][number] => {
+  const chung = { userId: v.u, kind: 'giao_viec', body: v.chu, entityType: 'student', entityId: v.sid, dedupKey: v.khoa };
+  return v.khoa.startsWith(NGAY) ? { ...chung, nhom: 'biet', title: `Chuyển lớp · ${v.hv} · ${v.chu.split(' · ')[0]}`, duong: duongHoSoHocVien(v.sid) }
+    : { ...chung, nhom: 'viec', title: `Việc mới · ${VIEC[dauKhoa(v.khoa)].ten} · ${v.hv}`, duong: duongViec([{ sid: v.sid, hv: v.hv, luc, tin: { [v.khoa]: v.chu } }]) };
+};
 
 /** `cl-bg:12:345` → `cl-bg:12:` (mọi HV của cùng một việc). */
 const dauViec = (khoa: string) => khoa.slice(0, khoa.lastIndexOf(':') + 1);
@@ -127,13 +136,14 @@ function themVaoTinCu(t: TinCu | undefined, v: ViecLuot, luc: string): boolean {
   return true;
 }
 
-/** TRONG tx: đổi chữ của tin việc CHƯA ĐỌC theo khoá tin lẻ (`chu`: khoá → chữ), cả dòng trong tin gộp. Không bật lại, không đẩy lại. Một câu đọc, ghi chỉ khi đổi. */
-export function suaChuLuot(chu: ReadonlyMap<string, string>): void {
+/** TRONG tx: đổi chữ của tin việc CHƯA ĐỌC theo khoá tin lẻ (`chu`: khoá → chữ mới, hoặc hàm sửa từ chữ cũ), cả dòng trong tin gộp. Không bật lại, không đẩy lại. Một câu đọc, ghi chỉ khi đổi. */
+export function suaChuLuot(chu: ReadonlyMap<string, string | ((cu: string) => string)>): void {
   const conn = db(), khoa = [...chu.keys()];
+  const doi = (k: string, cu: string) => { const x = chu.get(k)!; return typeof x === 'string' ? x : x(cu); };
   for (const t of conn.prepare(`SELECT id AS id, body AS body, dedup_key AS k FROM notifications WHERE read_at IS NULL AND dedup_key IN (SELECT value FROM json_each(?1))
       UNION ALL SELECT id, body, dedup_key FROM notifications WHERE read_at IS NULL AND dedup_key >= '${DAU}' AND dedup_key < 'cl-luot;' AND EXISTS (SELECT 1 FROM json_each(?1) j WHERE instr(body, '"' || j.value || '"'))`)
     .all(JSON.stringify(khoa)) as (Tin & { k: string })[]) {
-    const moi = chu.get(t.k) ?? than(doc(t.body).map((d) => ({ ...d, tin: Object.fromEntries(Object.entries(d.tin).map(([k, c]) => [k, chu.get(k) ?? c])) })));
+    const moi = chu.has(t.k) ? doi(t.k, t.body ?? '') || null : than(doc(t.body).map((d) => ({ ...d, tin: Object.fromEntries(Object.entries(d.tin).map(([k, c]) => [k, chu.has(k) ? doi(k, c) : c])) })));
     if (moi !== t.body) conn.prepare('UPDATE notifications SET body = ? WHERE id = ?').run(moi, t.id);
   }
 }

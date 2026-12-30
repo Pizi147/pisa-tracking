@@ -93,7 +93,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
     const gopChot = !chon ? null : chon === 'lo_trinh_moi' ? (giao?: boolean) => lt.luu(false, giao, true) : (giao?: boolean) => chot(false, giao, true);
     const gui = async (giao?: boolean) => { const xong = await luuCaHai(diemGui, gopChot, giao, tiep ? undefined : onDong); if (xong) setBoThi(null); return xong; };
     if (chon && viec.length) {
-      hop.mo({ tieuDe: t('{chon} và giao {n} việc', { chon: tenChon, n: viec.length }), viec, chi: t('Chỉ lưu'), chinh: t('Lưu và giao việc'), luu: async (giao) => { if (await gui(giao)) tiep?.(); } });
+      hop.mo({ tieuDe: t('{chon} và giao {n} việc', { chon: tenChon, n: viec.length }), viec, tin: chon === 'lo_trinh_moi' ? lt.tin : x.tinGiao, chi: t('Chỉ lưu'), chinh: t('Lưu và giao việc'), luu: async (giao) => { if (await gui(giao)) tiep?.(); } });
     } else await (tiep ? luuRoiTiep(() => gui(), tiep) : gui());
   };
   const doiHuong = (k: HuongSauThi) => { x.setChon(k === chon || k === daLuuK ? null : k); x.setTaoViec(false); lf.datLai(); if (tt === 'loi') setTt(null); };
@@ -236,14 +236,14 @@ type Hook = ReturnType<typeof useThiThat>;
 /** Học tiếp lộ trình này: cùng bộ ô với Lộ trình mới, trừ ô Lộ trình; để nguyên là giữ. */
 function OHocTiep({ b, v, onChange, loiCua, oLoi, idLop, giuLop, tuanNay, hn, tat }: { b: Hook['b']; v: Hook['hocTiep']; onChange: (v: Hook['hocTiep']) => void; loiCua: (k: string) => string | null; oLoi: (k: string) => object;
   idLop: string; giuLop: string; tuanNay: string; hn: string; tat: boolean }) {
-  const dsLop = useApi<{ lop: { id: number; code: string }[]; viec?: ViecSeGiao[] }>(`/students/${b.studentId}/hoc-lai/lop-dich?hocTiep=1`, [b.studentId]);
+  const dsLop = useApi<{ lop: { id: number; code: string; tinNgay?: string | null }[]; viec?: ViecSeGiao[] }>(`/students/${b.studentId}/hoc-lai/lop-dich?hocTiep=1`, [b.studentId]);
   const soMtCu = b.soMt != null ? String(b.soMt) : '';
   return (
     <>
       <div className="tt-3">
         <O nhan="Target" loi={loiCua('target-hoc-tiep')}><input className="field" inputMode="decimal" autoComplete="off" {...oLoi('target-hoc-tiep')} value={v.tg ?? b.target ?? ''} disabled={tat} onChange={(e) => { const s = e.target.value.replace(',', '.'); onChange({ ...v, tg: s === b.target ? null : s }); }} /></O>
         <O nhom nhan={t('Lớp')} loi={loiCua('lop-hoc-tiep')}>
-          <ChonLop id={idLop} ariaLabel={t('Lớp')} macDinhTrong={giuLop} value={v.lopMoiId} tat={tat} onChange={(id) => onChange({ ...v, lopKhac: !!id, lopMoiId: id, viec: dsLop.data?.viec ?? [] })}
+          <ChonLop id={idLop} ariaLabel={t('Lớp')} macDinhTrong={giuLop} value={v.lopMoiId} tat={tat} onChange={(id) => onChange({ ...v, lopKhac: !!id, lopMoiId: id, viec: dsLop.data?.viec ?? [], lopTin: dsLop.data?.lop })}
             khongKhop={giuLop} ds={lopChonLoTrinhMoi((b.route ?? 'LT1') as any, (dsLop.data?.lop ?? []) as any).filter((l) => l.id !== b.lopNay?.id)} />{dsLop.error && !dsLop.data && <LoiTaiNho chu={t('Không tải được lớp.')} onRetry={dsLop.reload} className="" />}</O>
         <O nhan={t('Tuần bắt đầu')}><ChonTuan v={v.batDau} hn={hn} nay={tuanNay} onDoi={(batDau) => onChange({ ...v, batDau })} tat={tat} /></O>
       </div>

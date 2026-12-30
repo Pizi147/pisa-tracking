@@ -99,7 +99,7 @@ export function lopKhacChiNhanh(p: Principal, classId: number) {
   if (cls.is_fast_track) return [];
   const { optionCodes } = maUngVien(cls);
   const ds = optionCodes.length ? ungVienLop(classId, cls.branch_id, optionCodes, false, true) : [];
-  const nt = nhanTinCacLop(ds, false, classId);   // N367: hộp báo giao việc
+  const nt = nhanTinCacLop(ds, false, classId, p.userId);   // N367: hộp báo giao việc
   /* Đợt 24 mục 9: cùng phép kiểm lúc chốt (`raLenh`) — web báo ngay khi chọn lớp, trước hộp giao việc. */
   return ds.map((c) => ({ ...c, nhanTin: nt.get(c.id) ?? null, chotDuoc: can(p, PERMISSIONS.CLASS_EDIT, { classId: c.id }) }));
 }
@@ -260,8 +260,8 @@ export function transitionPlan(p: Principal, classId: number) {
   const candidates = raLenhDuoc && optionCodes.length ? ungVienLop(classId, cls.branch_id, optionCodes, ft, false) : [];
 
   /* N367: ai nhận việc nếu chốt — hộp báo giao việc đọc sẵn, mở hộp không gọi máy chủ. */
-  const canGiao = raLenhDuoc && sids.length > 0, nhanTin = nhanTinCacLop(canGiao ? candidates : [], true, classId);
-  const nguonGiao = canGiao ? nguonChotLop({ id: classId, cn: cls.branch_id ?? null }, students.map((s) => ({ id: s.id, tvv: s.consultant_user_id ?? null, vao: s.vao_lop, mdk: s.mdk })), candidates.filter((c) => !nhanTin.get(c.id)?.nguoi).length) : null;
+  const canGiao = raLenhDuoc && sids.length > 0, nhanTin = nhanTinCacLop(canGiao ? candidates : [], true, classId, p.userId);
+  const nguonGiao = canGiao ? nguonChotLop({ id: classId, cn: cls.branch_id ?? null }, students.map((s) => ({ id: s.id, tvv: s.consultant_user_id ?? null, vao: s.vao_lop, mdk: s.mdk })), candidates.filter((c) => !nhanTin.get(c.id)?.nguoi).length, p.userId) : null;
 
   /* "+ Mở lớp mới" (K2-16) mở panel Tạo lớp điền sẵn các giá trị này; panel tự nạp giáo viên. Tuần khai giảng = tuần sau ngày chuyển. */
   const loTrinhGoiY = defaultProgramme === 'FT' ? 'LT1' : null;

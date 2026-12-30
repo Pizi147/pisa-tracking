@@ -338,9 +338,9 @@ const coLichSu = (c: any) => !!c && (!!c.thi_that_khong_thi || KN.some((k) => c[
 /** Học tiếp lộ trình này: cùng bộ ô với Lộ trình mới, trừ ô Lộ trình. */
 function KhoiHocTiepHs({ v, onChange, b, lop, hn, lf, loi, tat, ghiChu, onGhiChu }: { v: GiaTriHocTiep; onChange: (v: GiaTriHocTiep) => void; b: ReturnType<typeof useThiThat>['b']; lop: string | null; hn: string;
   lf: ReturnType<typeof useThiThat>['lf']; loi: ReturnType<typeof useThiThat>['loiB']; tat: boolean; ghiChu: string; onGhiChu: (v: string) => void }) {
-  const dsLop = useApi<{ lop: { id: number; code: string }[]; viec?: ViecSeGiao[] }>(v.lopKhac ? `/students/${b.studentId}/hoc-lai/lop-dich?hocTiep=1` : null, [v.lopKhac, b.studentId]);
+  const dsLop = useApi<{ lop: { id: number; code: string; tinNgay?: string | null }[]; viec?: ViecSeGiao[] }>(v.lopKhac ? `/students/${b.studentId}/hoc-lai/lop-dich?hocTiep=1` : null, [v.lopKhac, b.studentId]);
   /* N367: việc sẽ giao về cùng danh sách lớp; lớp điền sẵn (đang hẹn) cũng cần biết. */
-  useEffect(() => { if (dsLop.data) onChange({ ...v, viec: dsLop.data.viec ?? [] }); }, [dsLop.data]);
+  useEffect(() => { if (dsLop.data) onChange({ ...v, viec: dsLop.data.viec ?? [], lopTin: dsLop.data.lop }); }, [dsLop.data]);
   const ds = lopChonLoTrinhMoi((b.route ?? 'LT1') as any, (dsLop.data?.lop ?? []) as any).filter((l) => l.id !== b.lopNay?.id);
   const loiCua = (k: string) => lf.loiCua(loi, k);
   return (
