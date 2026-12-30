@@ -47,8 +47,9 @@ Không sinh việc, không đổi tuyến, chuông, sự kiện HV, migrate. Ph�
 - Phép kiểm mới: 11 ca `71d-*`, đỏ cả 11 trên mã trước khi sửa, sau khi sửa đạt cả.
 - 67 tệp phép kiểm liên quan, hai lượt: 1115 đạt, 0 đỏ; 1191 đạt, 1 đỏ. Ca đỏ là `prSuaLoiA` SLA-1 so nguyên văn danh sách phụ thuộc của bước đếm trong hộp Xuất; đã thêm `dangDocCa` vào chuỗi (ý ca giữ nguyên), chạy lại tệp đạt. Sau lần sửa nhãn cuối: chạy lại `prChanRoiNhap`, `prDot65a`, `prDot71d`, đạt cả (402).
 - `tsc` web và máy chủ: EXIT 0. Chín `scripts/kiem-*` đạt (chạy trước lần sửa nhãn cuối; `kiem-css` chạy lại sau, đạt).
-- `kiem.mjs --tu 1280 --bo 63,19` trên 7 tệp `.tsx`: 7 "phải sửa", 8 "nên xem", giống hệt mã trước khi sửa.
+- `kiem.mjs --tu 1280 --bo 63,19` trên 7 tệp `.tsx`: 7 "phải sửa", 8 "nên xem", giống hệt mã trước khi sửa (chạy trước lần sửa nhãn Chờ đổi).
 - Màn thật trên bản chép dữ liệu (đã migrate; thêm hai lịch đổi GV và xoá hai HV đã lưu trữ để có chỗ soi, bản chép đã xoá sau khi chụp), tối, 1440 và 1280: 18 cặp ảnh trước / sau ở scratchpad `anh/`, không commit (có tên HV thật).
+- Ảnh nhãn Chờ đổi (`05b`) chụp khi xuống dòng bằng `index.css`; sau đó chuyển sang lớp `whitespace-pre-line` trong `GocPhanCongGv.tsx` để không sửa tệp ngoài danh sách. Đã kiểm thứ tự CSS (lớp đè được quy tắc cũ), `tsc`, ba tệp phép kiểm (402); không chụp lại.
 - Chưa `npm run check` đầy đủ.
 
 ## Thấy thêm, chưa sửa
