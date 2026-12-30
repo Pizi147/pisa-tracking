@@ -800,10 +800,11 @@ export function traLaiViecNguoiNghi(userId: number, actorId: number, ds: readonl
   const tenCua = (id: number) => tenCache.get(id) ?? (tenCache.set(id, ten(id)), tenCache.get(id)!);
   let traLai = 0;
   const lay = new Map<number, number>();   // người đang giữ → số việc lấy lại
-  const moiLai: number[] = [], veHv = new Set<number>();
+  const moiLai: number[] = [], veLead = traLeadBaoPh(ds.filter((m) => m.k === 'l')), veHv = new Set(veLead.map((m) => m.sid!));   // trước việc giao tay (`v`)
+  traLai += veLead.length;
   for (const m of ds) {
     let doi = 0;
-    if (m.k === 'l') { if (traLeadBaoPh(m)) { traLai += 1; veHv.add(m.sid!); } continue; }
+    if (m.k === 'l') continue;
     if (m.k === 'v') { traLai += traLaiViecGiao(m.giao!, m.luc, actorId); continue; }
     if (m.k === 'g' && m.cho) {   // 43b: lời mời cũ về y như trước lúc nghỉ, khi mới chỉ có máy viết lại (người thao tác thì `boi` khác) và HV còn ở lớp đó
       const x = m.cho;

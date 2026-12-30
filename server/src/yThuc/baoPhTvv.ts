@@ -225,7 +225,7 @@ function chotLead(ds: readonly any[]): void {
     const k = leads.join();
     if (!chon.has(k)) chon.set(k, chonLanLuot(leads));
     const em = `${r.sid}|${r.loai}`;   // nhiều việc cùng loại của một HV trong lô: một người gọi PH
-    if (!daChot.has(em)) daChot.set(em, chon.get(k)!());
+    if (!daChot.has(em)) daChot.set(em, r.san ?? chon.get(k)!());
     r.leadMoi = daChot.get(em);
     if (r.leadMoi) ghi.push([r.id, r.leadMoi]);
   }
@@ -250,9 +250,11 @@ export function viecBaoPhTheoLuat(userId: number, studentIds?: readonly number[]
 export function veLeadBaoPh(ids: readonly number[], cu: { id: number; ten?: string }, boi: number | null, theo: 'vai' | 'hv' = 'vai'): MucChuyen[] {
   if (!ids.length) return [];
   /* HV còn TVV (người đó còn vai ở chi nhánh này, hoặc việc giao tay vừa trả về TVV của HV) thì không đụng. */
-  const ds = (db().prepare(`SELECT v.id, v.student_id AS sid, v.nguoi_luat AS luat, ${CHI_NHANH_EM} AS cn, ${LEADS_SQL} AS leads FROM viec_bao_ph v JOIN students s ON s.id = v.student_id
+  const ds = (db().prepare(`SELECT v.id, v.student_id AS sid, v.nguoi_luat AS luat, ${CHI_NHANH_EM} AS cn, ${LEADS_SQL} AS leads,
+        (SELECT json_group_array(o.l) FROM (SELECT nguoi_luat AS l FROM viec_bao_ph WHERE student_id = v.student_id AND trang_thai = 'mo' AND phu_trach_id IS NULL AND nguoi_luat IS NOT NULL ORDER BY id) o) AS dang
+      FROM viec_bao_ph v JOIN students s ON s.id = v.student_id
       WHERE v.id IN (${DS_JSON}) AND v.trang_thai = 'mo' AND v.phu_trach_id IS NULL AND ${KHONG_TVV_SQL('s')} ORDER BY v.id`).all(JSON.stringify(ids)) as any[])
-    .map((r) => ({ ...r, con: conVaiO(r.luat, VAI_LEAD_TVV, r.cn) }));
+    .map((r) => ({ ...r, con: conVaiO(r.luat, VAI_LEAD_TVV, r.cn), /** Lead đang giữ việc còn mở khác của HV: một HV một Lead. */ san: (JSON.parse(r.dang) as number[]).find((u) => conVaiO(u, VAI_LEAD_TVV, r.cn)) }));
   if (!ds.length) return [];
   const ten = cu.ten ?? (db().prepare('SELECT full_name FROM users WHERE id = ?').get(cu.id) as { full_name: string }).full_name;
   const chuyen = ds.filter((r) => !r.con);
@@ -268,14 +270,24 @@ export function veLeadBaoPh(ids: readonly number[], cu: { id: number; ten?: stri
     title: n.lead ? `${n.viec} việc Trao đổi với PH của ${ten} về bạn` : `${n.hv.size} HV của ${ten} cần gán TVV` })));
   return chuyen.filter((r) => r.leadMoi).map((r) => ({ k: 'l', id: r.id, moi: r.leadMoi, luc, caseId: null, sid: r.sid, luat: r.luat ?? null }));
 }
-/** Hoàn tác `veLeadBaoPh`: việc còn mở, chưa giao tay, vẫn đúng Lead đó. */
-export const traLeadBaoPh = (m: MucChuyen): boolean => db().prepare(`UPDATE viec_bao_ph SET nguoi_luat = ? WHERE id = ? AND trang_thai = 'mo' AND phu_trach_id IS NULL AND nguoi_luat = ?`).run(m.luat ?? null, m.id, m.moi).changes > 0;
-/** Tin gộp chưa đọc không còn đúng thì gỡ: `userId` = người đó nhận lại vai, tài khoản; không có = vừa gán TVV, mọi HV của tin đã có TVV. */
-export function goTinVeBaoPh(userId?: number): void {
-  if (userId) db().prepare('DELETE FROM notifications WHERE read_at IS NULL AND dedup_key >= ? AND dedup_key < ?').run(`bao-ph-ve:${userId}:vai:`, `bao-ph-ve:${userId}:vai;`);
-  else db().prepare(`DELETE FROM notifications WHERE read_at IS NULL AND dedup_key >= 'bao-ph-ve:' AND dedup_key < 'bao-ph-ve;'
-    AND NOT EXISTS (SELECT 1 FROM json_each(notifications.hv) j JOIN students s ON s.id = j.value WHERE ${KHONG_TVV_SQL('s')})`).run();
+/** Hoàn tác `veLeadBaoPh`: việc còn mở, chưa giao tay, vẫn đúng Lead đó. Một câu cho cả lô; trả các mục đã về. */
+export function traLeadBaoPh(ds: readonly MucChuyen[]): MucChuyen[] {
+  if (!ds.length) return [];
+  const ve = new Set((db().prepare(`UPDATE viec_bao_ph SET nguoi_luat = j.value ->> 1 FROM json_each(?) j WHERE viec_bao_ph.id = j.value ->> 0 AND trang_thai = 'mo' AND phu_trach_id IS NULL AND nguoi_luat = j.value ->> 2 RETURNING viec_bao_ph.id AS id`)
+    .all(JSON.stringify(ds.map((m) => [m.id, m.luat ?? null, m.moi]))) as { id: number }[]).map((r) => r.id));
+  return ds.filter((m) => ve.has(m.id));
 }
+/** Việc `v` của HV `s` đang ở Lead `lead` theo luật (HV không có TVV, chưa giao tay). */
+const O_LEAD_SQL = (lead: string) => `v.trang_thai = 'mo' AND v.phu_trach_id IS NULL AND v.nguoi_luat = ${lead} AND ${KHONG_TVV_SQL('s')}`;
+/** Tin gộp chưa đọc không còn đúng thì gỡ, gọi SAU khi vai, TVV, việc đã đổi xong. Giữ khi còn HV của tin chưa có TVV và: tin Lead thì Lead còn giữ việc của HV đó, tin Head (gán TVV) thì đủ. */
+export function goTinVeBaoPh(): void {
+  db().prepare(`DELETE FROM notifications WHERE read_at IS NULL AND dedup_key >= 'bao-ph-ve:' AND dedup_key < 'bao-ph-ve;'
+    AND NOT EXISTS (SELECT 1 FROM json_each(notifications.hv) j JOIN students s ON s.id = j.value WHERE ${KHONG_TVV_SQL('s')}
+      AND (notifications.title LIKE '%cần gán TVV' OR EXISTS (SELECT 1 FROM viec_bao_ph v WHERE v.student_id = s.id AND ${O_LEAD_SQL('notifications.user_id')})))`).run();
+}
+/** Khôi phục tài khoản muộn: trong các việc đã về Lead (`veLeadBaoPh`), tên Lead còn giữ việc. */
+export const leadConGiu = (ds: readonly MucChuyen[]): string[] => (!ds.length ? [] : (db().prepare(`SELECT DISTINCT u.full_name AS ten FROM json_each(?) j JOIN viec_bao_ph v ON v.id = j.value ->> 0 JOIN students s ON s.id = v.student_id
+    JOIN users u ON u.id = j.value ->> 1 WHERE ${O_LEAD_SQL('u.id')} ORDER BY 1`).all(JSON.stringify(ds.map((m) => [m.id, m.moi]))) as { ten: string }[]).map((r) => r.ten));
 
 export const laLanKhongNang = (lanId: number): boolean => !!(db().prepare(`SELECT ${KHONG_NANG_SQL('m')} AS k FROM discipline_measures m WHERE m.id = ?`).get(lanId) as { k: number } | undefined)?.k;
 /** Tên lần xử lý ở tin, thẻ ghi lúc bấm (một câu): lần không nâng bậc nói thế, không ghi bậc HV đang giữ. */

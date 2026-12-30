@@ -489,8 +489,9 @@ export function setRoles(p: Principal, userId: number, roles: { role: string; br
     const hvTvv = cu.some((g) => g.key === 'consultant') || roles.some((r) => r.role === 'consultant')
       ? (conn.prepare('SELECT id FROM students WHERE consultant_user_id = ?').all(userId) as { id: number }[]).map((r) => r.id) : [];
     theoDoiVaiBaoPh({ studentIds: [...new Set([...hvTvv, ...lead.map((m) => m.sid!)])] });
+    if (hvTvv.length && roles.some((r) => r.role === 'consultant')) goTinVeBaoPh();   // cấp lại vai TVV bằng tay
     let chuyen: KqChuyen | null = roles.length ? (chiNhanhMat.length ? chuyenViecNguoiNghi(userId, p.userId, undefined, { chiNhanhIds: chiNhanhMat.map((b) => b.id) }) : null) : chuyenViecNguoiNghi(userId, p.userId);
-    if (lead.length) chuyen = { ...(chuyen ?? { soCase: 0, soPa: 0, soTinHieu: 0, soXuLy: 0, ds: [] }), soBaoPh: lead.length };
+    if (lead.length || roi.length) chuyen = { ...(chuyen ?? { soCase: 0, soPa: 0, soTinHieu: 0, soXuLy: 0, ds: [] }), ...(lead.length ? { soBaoPh: lead.length } : {}) };
     chuyen?.ds.push(...lead, ...mucViecGiao(roi));   // Đợt 63d: Hoàn tác đổi vai trả cả việc giao tay
     /* N140 PR-A2 (chủ SP 07/12): cấp lại vai → Case đang giữ / chờ nhận về lại người này. Rà #2689 (2): chỉ khi lần lưu THÊM vai ở chi nhánh trước đó không có,
        chỉ Case của HV ở các chi nhánh đó (lưu lại vai sẵn có không đụng dòng giữ). */
@@ -539,7 +540,7 @@ export function hoanTacDoiVai(p: Principal, userId: number, nhatKyId: unknown): 
     /* Cấp lại vai cũ có thể tự nó chuyển việc (vd lần đổi đó đã THÊM chi nhánh) — Quản trị đã bấm Hoàn tác nên không hỏi lại; trả `nhatKyIdMoi` + `chuyenMoi` để web nêu và cho Hoàn tác tiếp. */
     const lai = voiXacNhan(() => setRoles(p, userId, truoc)) as { nhatKyId?: number; chuyen?: ReturnType<typeof chuyenViecNguoiNghi> };
     const r = traLaiViecNguoiNghi(userId, p.userId, ds);
-    goTinVeBaoPh(userId);
+    goTinVeBaoPh();
     writeAudit({ actorUserId: p.userId, action: 'user_roles_hoan_tac', entityType: 'users', entityId: userId, after: { nhatKyId: id, ...r } });
     return { ok: true as const, ...r, nhatKyIdMoi: lai.chuyen ? lai.nhatKyId ?? null : null, chuyenMoi: lai.chuyen ?? null };
   });

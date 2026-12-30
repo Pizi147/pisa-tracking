@@ -133,7 +133,7 @@ export function useLuuVai(u: { id: number; fullName: string }, branches: Branch[
     }, { key: `vai-${u.id}` });
     return true;
   };
-  return { bang, luu };
+  return { bang, luu, boHoi: () => setHoi(null) };
 }
 
 /** Ô "Vai trò · chi nhánh" của một tài khoản — đổi tại dòng (`PUT /admin/accounts/:id/roles`, luật máy chủ cũ: không tự gỡ / gỡ Quản trị cuối). */
@@ -148,11 +148,11 @@ export function OVaiTaiDong({ u, branches, loiCn, laMinh, mat, onDaLuu }: {
   const [ds, setDs] = useState<CapVai[]>([]);
   const goc = capTuTaiKhoan(u.roles);
   const loi = loiThieuChiNhanh(ds);
-  const { bang, luu } = useLuuVai(u, branches, ds, daLuu);
+  const { bang, luu, boHoi } = useLuuVai(u, branches, ds, daLuu);
   return (
     <SuaTaiDong nhan={t('Đổi vai trò · chi nhánh')} tieuDe={t('Vai trò · chi nhánh')} ten={u.fullName} mat={mat}
       daDoi={khoaVai(ds) !== khoaVai(goc)} loiTruoc={loi.length > 0}
-      onMo={() => setDs(capTuTaiKhoan(u.roles))}
+      onMo={() => { setDs(capTuTaiKhoan(u.roles)); boHoi(); }}
       nutLuu={bang ? t('Vẫn lưu') : undefined} onLuu={() => luu(goc)}>
       {loiCn}
       <SuaVaiChiNhanh value={ds} onChange={setDs} branches={branches} qtCuaMinh={laMinh}

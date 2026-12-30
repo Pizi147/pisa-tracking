@@ -154,6 +154,45 @@ export async function runPrDot71kTests({ check, checkAsync, assert, conn, P }: a
     bang(v.map((x) => { const r = one('SELECT trang_thai t, nguoi_luat l, phu_trach_id p FROM viec_bao_ph WHERE id = ?', x); return [r.t, r.l, r.p]; }), [['xong', L, null], ['mo', L, head], ['mo', null, null]], 'ba việc');
   }));
 
+  // ---------------------------------------------------------------- sửa sau rà mã
+  check('71k-12 · rà 1: TVV kiêm GV đang báo PH nốt cho HV đã sang chi nhánh không có Lead TVV: gỡ vai TVV rồi Hoàn tác thì việc về lại người đó', thu(() => {
+    const { tvv, l, v } = dung({ khac: [['teacher', 'MB']] });
+    chay(`UPDATE classes SET branch_id = (SELECT id FROM branches WHERE code = 'CP') WHERE id = ?`, l);
+    chay('UPDATE viec_bao_ph SET phu_trach_id = ? WHERE id = ?', tvv, v[0]); xoaNho();
+    const kq = doiVai(tvv, ['teacher', 'MB']); assert(giu(v[0]) !== tvv, 'dựng: việc phải rời người vừa hết vai TVV');
+    lam(() => accounts.hoanTacDoiVai(P.admin, tvv, kq.nhatKyId));
+    bang(one('SELECT phu_trach_id p, giao_boi b FROM viec_bao_ph WHERE id = ?', v[0]), { p: tvv, b: null }, 'Hoàn tác');
+  }));
+  check('71k-13 · rà 2: cấp lại vai TVV bằng tay thì việc về người đó, tin chưa đọc của Lead gỡ; cấp vai ở chi nhánh khác thì tin giữ', thu(() => {
+    const { tvv, v, leads: [L] } = dung({ lead: 1 });
+    doiVai(tvv, ['teacher', 'MB']); bang(tinVe(L).length, 1, 'gỡ vai');
+    doiVai(tvv, ['teacher', 'MB'], ['consultant', 'CP']); bang([v.map(giu), tinVe(L).length], [[L, L, L], 1], 'cấp ở chi nhánh khác');
+    doiVai(tvv, ['consultant', 'MB']); bang([v.map(giu), tinVe(L)], [[tvv, tvv, tvv], []], 'cấp lại');
+  }));
+  check('71k-14 · rà 3: Hoàn tác lần cấp lại vai: việc lại về Lead và Lead có tin', thu(() => {
+    const { tvv, v, leads: [L] } = dung({ lead: 1 });
+    doiVai(tvv, ['teacher', 'MB']); const kq = doiVai(tvv, ['consultant', 'MB']);
+    lam(() => accounts.hoanTacDoiVai(P.admin, tvv, kq.nhatKyId));
+    bang([v.map(giu), tinVe(L)], [[L, L, L], [`3 việc Trao đổi với PH của ${ten(tvv)} về bạn`]], 'Hoàn tác lần cấp lại');
+  }));
+  check('71k-15 · rà 4: khôi phục Lead TVV sau 15 phút: việc ở lại Lead mới, Quản trị được báo, tin của Lead mới giữ', thu(() => {
+    const K = nguoi(['lead_consultant', 'MB']), gv = nguoi(['teacher', 'MB']), v = viec(gv, em(lop({ gvcn: gv }), null)).v; bang(giu(v), K, 'dựng');
+    const L = nguoi(['lead_consultant', 'MB']);
+    lam(() => voiXacNhan(() => xoa.xoaTaiKhoan(P.admin, K)));
+    chay(`UPDATE audit_logs SET created_at = ? WHERE action = 'user.delete' AND entity_id = ?`, new Date(Date.now() - 16 * 60_000).toISOString(), K);
+    const kp = lam(() => xoa.khoiPhucTaiKhoan(P.admin, K));
+    bang([giu(v), tinVe(L).length], [L, 1], 'việc, tin'); assert(kp.canhBao.some((c: string) => c.includes(ten(L)) && c.includes('Trao đổi với PH')), `cảnh báo: ${kp.canhBao.join(' | ')}`);
+  }));
+  check('71k-16 · rà 5: HV đã có Lead ở một việc còn mở thì việc khác loại cũng theo đúng Lead đó', thu(() => {
+    const gv = nguoi(['teacher', 'MB']), tvv = nguoi(['consultant', 'MB']), l = lop({ gvcn: gv }), a = em(l, null), L1 = nguoi(['lead_consultant', 'MB']);
+    const v1 = viec(gv, a).v; chay('UPDATE viec_bao_ph SET tinh_hinh_id = NULL WHERE id = ?', v1);   // khác loại với việc sau: cùng loại thì trigger đã chép Lead
+    bang(giu(v1), L1, 'dựng: Lead 1 chốt từ trước'); for (let i = 0; i < 3; i++) viec(gv, em(l, null));   // Lead 1 bận hơn Lead 2
+    chay('UPDATE students SET consultant_user_id = ? WHERE id = ?', tvv, a); xoaNho();
+    const v2 = viec(gv, a).v, L2 = nguoi(['lead_consultant', 'MB']);
+    doiVai(tvv, ['teacher', 'MB']);
+    bang([giu(v1), giu(v2), tinVe(L1), tinVe(L2)], [L1, L1, [`2 việc Trao đổi với PH của ${ten(tvv)} về bạn`], []], 'một HV một Lead');
+  }));
+
   // ---------------------------------------------------------------- L2-L04, K10-L01 · bảng việc trước khi đổi vai
   check('71k-7 · L2-L04: gỡ vai TVV thì hỏi trước, kèm bảng việc (số HV, loại việc, sang ai), chưa ghi gì; đồng ý thì lưu', thu(() => {
     const { tvv, v, leads: [L] } = dung({ lead: 1 });
@@ -239,6 +278,14 @@ export async function runPrDot71kTests({ check, checkAsync, assert, conn, P }: a
     assert(g.gui.at(-1)![1].endsWith('/roles/hoan-tac') && g.gui.at(-1)![2].nhatKyId === 77, `Hoàn tác gọi ${JSON.stringify(g.gui.at(-1))}`);
     const h = await moHop(() => hoi); await h.bam('Gỡ', 0); await h.bam('Lưu'); await h.yen(20); await h.bam('+ Thêm vai trò');
     assert(!h.chu().includes('Lead B') && !h.chu().includes('Vẫn lưu'), 'vai đã đổi tiếp mà bảng cũ còn');
+  });
+  await checkAsync('71k-17 · rà 6: ô Vai trò tại dòng: bỏ thay đổi rồi mở lại, gỡ đúng vai đó thì không hiện bảng cũ, phải hỏi lại', async () => {
+    const g = await moDomGia(`export { OVaiTaiDong } from './modules/platform/SuaTaiDong.tsx';`, { api: () => hoi });
+    await g.ve('OVaiTaiDong', { u: TK, branches: CN, laMinh: false, mat: 'Vai', onDaLuu: () => {} });
+    const go = async () => { await g.bam('Vai✎'); await g.bam('Gỡ', 0); };
+    await go(); await g.bam('Lưu'); await g.yen(20); assert(g.chu().includes('Lead B') && g.chu().includes('Vẫn lưu'), `dựng: bảng chưa hiện ${g.chu().slice(-300)}`);
+    await g.bam('Huỷ thay đổi'); await g.bam('Bỏ thay đổi'); await go();
+    assert(!g.chu().includes('Lead B') && !g.chu().includes('Vẫn lưu'), `bảng cũ còn: ${g.chu().slice(-300)}`);
   });
   await checkAsync('71k-11 · K10-L02: lưu nửa chừng: nói rõ đã lưu gì, chưa lưu gì, tải lại bảng; Lưu lần nữa chỉ gửi phần chưa lưu', async () => {
     const g = await moHop((_m, u, _b, lan) => (u.endsWith('/roles') ? { ok: true, nhatKyId: 9 } : u.endsWith('/skills') && lan === 1 ? { ma: 500, than: { error: 'Máy chủ hỏng' } } : { ok: true }));

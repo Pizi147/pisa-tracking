@@ -78,3 +78,21 @@ Chú thích `ponytail:` mới: không có.
 4. Danh sách lớp › Sửa cả lớp, bỏ TVV nhiều HV: Lead một tin. Gán lại hết thì tin chưa đọc mất.
 5. GV gửi tình hình, TVV bỏ việc, GV rút: panel của TVV không còn Khôi phục.
 6. Head đổi GV một lớp có Case mà PA để trống người thực hiện: số PA ở hộp Lưu bằng số trong tin GV nhận.
+
+## Sửa sau rà mã (31/12, trên nhánh `claude/dot-71l-chuyen-lop`)
+
+Cả bảy lỗi rà đều đúng.
+
+| Lỗi rà | Nay | Phép kiểm |
+|---|---|---|
+| 1 · Hoàn tác gỡ vai làm mất việc báo PH nốt ở chi nhánh khác | Có việc rời người là lần đổi vai ghi lại, Hoàn tác trả đủ | 71k-12 |
+| 2 · Cấp lại vai TVV bằng tay, tin của Lead còn | Tin chưa đọc được gỡ khi việc đã về TVV. Cấp ở chi nhánh khác thì tin giữ | 71k-13 |
+| 3 · Hoàn tác lần cấp lại vai xoá luôn tin vừa gửi Lead | Tin giữ | 71k-14 |
+| 4 · Khôi phục Lead sau 15 phút, việc ở lại Lead mới mà không ai báo | Cảnh báo "Việc Trao đổi với PH đã chuyển cho … giữ nguyên", tin của Lead mới giữ | 71k-15 |
+| 5 · Một HV chia cho hai Lead | Theo Lead đang giữ việc còn mở của HV. Chỉ xảy ra khi hai việc khác loại, cùng loại thì trigger đã chép | 71k-16 |
+| 6 · Ô vai tại dòng: bỏ thay đổi, mở lại còn bảng cũ | Mở hộp là xoá bảng cũ, phải hỏi lại | 71k-17 |
+| 8 · Hoàn tác một câu ghi mỗi việc | Một câu cho cả lô | 71k-1, 2, 5b, 6 |
+
+- **Khác đề xuất ở lỗi 2, 3, 4:** không đổi thứ tự gọi mà sửa chính `goTinVeBaoPh`: tin của Lead chỉ gỡ khi Lead không còn giữ việc của HV nào trong tin. Một luật cho mọi nơi gọi.
+- Sáu ca mới đều đỏ trước khi sửa. `prDot71k` 21/21. Các tệp liên quan 0 đỏ, `tocDo.run` 99/99, tsc máy chủ và web sạch, chín `kiem-*` sạch. Máy kiểm giao diện 0 phải sửa.
+- **Chưa chạy:** `npm run check`. Chưa mở màn thật cho lỗi 6, chỉ thử trên component thật ở 71k-17 (hình không đổi).

@@ -21,7 +21,7 @@ import { writeAudit } from './audit.ts';
 import { baoHeadChuaNguoi, khoaTinXoa, lopSeThieu, viecCuaNguoi, xemViecKhiXoa, type ViecKhiXoa } from './viecKhiXoa.ts';
 import { donGiaoHetHieuLuc, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { xetLaiHen } from '../worklist/viecHen.ts';
-import { goTinVeBaoPh, veLeadBaoPh, viecBaoPhTheoLuat } from '../yThuc/baoPhTvv.ts';
+import { goTinVeBaoPh, leadConGiu, veLeadBaoPh, viecBaoPhTheoLuat } from '../yThuc/baoPhTvv.ts';
 import { HOAN_TAC_PHUT_NGUOI_NGHI, chuyenViecNguoiNghi, mucViecGiao, traLaiViecNguoiNghi, veLaiNguoiCu, type MucChuyen } from '../cases/owner.ts';
 
 const CHI_ADMIN = 'Chỉ Quản trị hệ thống mới xoá được tài khoản.';
@@ -385,13 +385,15 @@ export function khoiPhucTaiKhoan(p: Principal, userId: number): { ok: true; canh
         const r = traLaiViecNguoiNghi(userId, p.userId, dsChuyen);
         if (r.giu) canhBao.push(`${r.giu} Case / PA / việc đã được sửa tiếp sau khi chuyển — giữ nguyên, đổi lại ở từng Case.`);
       } else {
-        const nguoi = [...new Set(dsChuyen.filter((m) => m.moi && m.k !== 'l').map((m) => m.moi))];   // `g` (N140): Case giữ, không chuyển — về lại qua `veLaiNguoiCu`; `n`: lời mời, không phải việc đã chuyển; `l`: HV về TVV này thì việc cũng về
+        const nguoi = [...new Set(dsChuyen.filter((m) => m.moi && m.k !== 'l').map((m) => m.moi))];   // `g` (N140): Case giữ, không chuyển — về lại qua `veLaiNguoiCu`; `n`: lời mời, không phải việc đã chuyển; `l`: báo riêng ở dưới
         const ten = nguoi.length ? (conn.prepare(`SELECT full_name FROM users WHERE id IN (${nguoi.map(() => '?').join(',')})`).all(...nguoi) as any[]).map((u) => u.full_name).join(', ') : '';
         if (ten) canhBao.push(`Case / PA đã chuyển cho ${ten} giữ nguyên — đổi lại ở từng Case.`);
+        const lead = leadConGiu(dsChuyen.filter((m) => m.k === 'l')).join(', ');
+        if (lead) canhBao.push(`Việc Trao đổi với PH đã chuyển cho ${lead} giữ nguyên — giao lại ở từng việc.`);
       }
     }
     if (soHv) theoDoiVaiBaoPh({ studentIds: truoc.hvTvv });   // Đợt 71k: TVV giữ lại việc → Lead TVV, Head về theo dõi
-    goTinVeBaoPh(userId);
+    goTinVeBaoPh();
     xetLaiHen(p.userId);
     conn.prepare(`DELETE FROM notifications WHERE read_at IS NULL AND kind = 'nghi_chua_nguoi' AND dedup_key GLOB ? || '*'`).run(khoaTinXoa(userId));   // Đợt 65b
     veLaiNguoiCu(userId, p.userId);   // N140 PR-A2 (chủ SP 07/12): Case chờ nhận khi nghỉ về lại người được khôi phục
