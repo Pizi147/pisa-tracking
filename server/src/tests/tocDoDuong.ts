@@ -47,6 +47,7 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Tổng quan QL', vai: ['QL', 'QT'], url: '/highlights' },
   { trang: 'Tổng quan TVV / CX', vai: ['TVV', 'CX', 'QT'], url: '/tong-quan/hoc-vien' },   // OV-10c: QT đi nhánh CX (mọi em) trên chi nhánh mẫu
   { trang: 'Tổng quan CX', vai: ['CX'], url: '/tong-quan/hoc-vien?branchId={cn}' },
+  { trang: 'Tổng quan CX', vai: ['CX'], url: '/tong-quan/hoc-vien?hop=1' }, { trang: 'Tổng quan CX', vai: ['CX'], url: '/tong-quan/hoc-vien?hop=1&branchId={cn}' },   // Đợt 71c (L2-L05): kèm việc Kết quả họp của chi nhánh đang chọn
   { trang: 'Tổng quan Admin', vai: ['ADMIN'], url: '/tong-quan/mock-test' },
   { trang: 'Tổng quan Admin', vai: ['ADMIN'], url: '/highlights' },
   { trang: 'Tổng quan QL', vai: ['QL', 'QT'], url: '/tong-quan/chi-nhanh' },
@@ -860,6 +861,7 @@ export const TRAN: Record<string, number> = {
   'TVV /my-work': 21,   // Đợt 10 (N326): +1 câu cố định — bảng giờ của hạn (`moc_he_thong`, nhớ theo mốc) · PR-63: +1 câu cố định — hạn phần Meeting đọc bản Case & SOS đang dùng (nhớ request, không theo số dòng) · MYWORK-TVV: đo 9 câu (seed, không kèm quét nền) → max(đo + 10, ⌈đo × 1,3⌉); bản chép TVV 66: 14–21 câu
   'TVV /tong-quan/tvv/em': 23,   // GD-8a: đo 13 câu (thay /tong-quan/hoc-vien 17 + /tong-quan/tvv 4) → max(đo + 10, ⌈đo × 1,3⌉)
   'TVV /tong-quan/hoc-vien': 25,   // TL-NEN: đo 54 (trước 68); RA-DOC-0611: đo 46 (trước 48); GIAM-DOC-0611: đo 16 (trước 46) — cờ Thiếu thông tin không dựng cả danh sách
+  'CX /tong-quan/hoc-vien?hop=1': 31, 'CX /tong-quan/hoc-vien?hop=1&branchId=1': 31,   // Đợt 71c (L2-L05): đo 21 (không hop 18) → max(đo + 10, ⌈đo × 1,3⌉)
   'CX /tong-quan/hoc-vien': 26,   // TL-NEN: đo 71 (trước 80); RA-DOC-0611: đo 60 (trước 62); GIAM-DOC-0611: đo 17 (trước 60) — cờ Thiếu thông tin không dựng cả danh sách
   'QT /tong-quan/hoc-vien': 25,   // TL-NEN: đo 70 (trước 81); RA-DOC-0611: đo 59 (trước 61); GIAM-DOC-0611: đo 16 (trước 59) — cờ Thiếu thông tin không dựng cả danh sách
   'CX /tong-quan/hoc-vien?branchId=1': 26,   // {cn} = Móng Bình; TL-NEN: đo 62 (trước 75); RA-DOC-0611: đo 52 (trước 54); GIAM-DOC-0611: đo 16 (trước 52) — cờ Thiếu thông tin không dựng cả danh sách
@@ -2787,7 +2789,7 @@ export const TAI_TRANG: Record<string, { vai: Vai; urls: string[]; tran: number 
   },
   'CX trang Tổng quan': {
     vai: 'CX', tran: 80,   // NHẸ HƠN PR-3: `gon=1` + "Em cần chú ý" (sos23) — đo 61 (không đổi) ·   // CHUONG-V2: bỏ /notifications khỏi lượt mở trang — đo 61 → max(61 + 10, ⌈61 × 1,3⌉) ·   // RA-DOC-0611: đo 109 (trước 111) → max(109 + 10, ⌈109 × 1,3⌉)
-    urls: ['/demo/session', '/anh-nguoi', '/ref/branches', '/tong-quan/hoc-vien', '/tong-quan/v5?ct=ft&gon=1', '/my-work', '/tong-quan/chi-nhanh/sos23?ids={sos23}'],   // UI-TONG-QUAN: một GET · N52: + badge `/my-work` · NHẸ HƠN PR-3: + "Em cần chú ý" (panel SOS 2–3)
+    urls: ['/demo/session', '/anh-nguoi', '/ref/branches', '/tong-quan/hoc-vien?hop=1', '/tong-quan/v5?ct=ft&gon=1', '/my-work', '/tong-quan/chi-nhanh/sos23?ids={sos23}'],   // UI-TONG-QUAN: một GET · N52: + badge `/my-work` · NHẸ HƠN PR-3: + "Em cần chú ý" (panel SOS 2–3)
   },
   /* K7-06 (PR-17): tab Ý thức / SOS của Phân tích — ô Lớp + tên lớp đang chọn dùng CHUNG một `/ref/classes` của trang (trước: tab con gọi lại, 3 lần / tab). */
   'QL Phân tích · Ý thức': {

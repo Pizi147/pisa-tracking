@@ -11,7 +11,7 @@ import { useDaXemHd } from '../huongDan/daXemHd.ts';
 import { MO_CHUONG, MO_HD } from '../../lib/hdNgCanh.ts';
 import { datSoTab } from '../../lib/quayLai.ts';
 import { useManHinh } from '../../ui/TheDong.tsx';
-import { buocDanhSach, chuanHoaMaLop, ngayTheoGioVN, nhanPhamVi } from '@shared/domain/index.ts';
+import { buocDanhSach, chuanHoaMaLop, chucDanhHien, ngayTheoGioVN, nhanPhamVi } from '@shared/domain/index.ts';
 import type { ViecChuong } from './HopChuong.tsx';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -47,6 +47,9 @@ type LopRef = { id: number; code: string; student_count: number; /** N71: lớp 
 
 /** Thanh phải: tìm học viên + lớp (K1-43), thông báo, tài khoản. Không lặp lại điều hướng chính. */
 
+/** Số học viên hiện ở ô tìm. */
+const TIM_HV = 6;
+
 export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
   /** N235: số tin MỚI từ lần mở chuông trước — `tinMoi.moi` kèm bản `/my-work` của badge (undefined = chưa tải). */ soMoi: number | undefined }) {
   const { session, signOut, doiGocNhin } = useSession();
@@ -63,8 +66,11 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
   const [gvsDaTim, setGvs] = useState<GvHit[]>([]);
   /** Câu của lượt tìm cuối đã trả về — khác câu đang gõ = đang chờ: không báo "Không thấy…", Enter không mở kết quả cũ. */
   const [daTim, setDaTim] = useState<string | null>(null);
+  /** Đợt 71c (K1-L11): Enter lúc kết quả chưa về, giữ câu đang gõ rồi mở dòng đầu khi về. */
+  const choEnter = useRef<string | null>(null);
   /* SUA-LOI-A2: kết quả học viên / GV chỉ hiện khi là của ĐÚNG câu đang gõ — chuột, Enter, mũi tên cùng một danh sách, không mở nhầm em của câu cũ. */
-  const hits = daTim === q ? hitsDaTim : [];
+  /* Đợt 71c (K1-L10): xin thừa một dòng để biết còn nữa: "6+" và "Xem tất cả". */
+  const hits = daTim === q ? hitsDaTim.slice(0, TIM_HV) : [], conHv = daTim === q && hitsDaTim.length > TIM_HV;
   const lopKhac = daTim === q ? lopKhacDaTim : [];
   const gvs = daTim === q ? gvsDaTim : [];
   /** Danh sách kết quả đang hiện (bấm ra ngoài / Esc thì ẩn, gõ hoặc vào lại ô thì hiện). */
@@ -115,9 +121,8 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
   /* N71 (chủ SP 25/11): kèm lớp đã kết thúc trong phạm vi (GV: lớp từng dạy) — mở lại lớp cũ để làm nốt việc / xem; xếp sau lớp đang chạy. */
   const lopRef = useApi<LopRef[]>(timDu ? '/ref/classes?kemKetThuc=1' : null);
   const khoaLop = chuanHoaMaLop(q);
-  const lops = timDu && khoaLop
-    ? (lopRef.data ?? []).filter((l) => chuanHoaMaLop(l.code).includes(khoaLop)).slice(0, 4)
-    : [];
+  const lopKhop = timDu && khoaLop ? (lopRef.data ?? []).filter((l) => chuanHoaMaLop(l.code).includes(khoaLop)) : [];
+  const lops = lopKhop.slice(0, 4);
 
   useEffect(() => {
     if (!timDu) { setHits([]); setLopKhac([]); setGvs([]); setDong(-1); return; }
@@ -126,10 +131,10 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
     const t = setTimeout(() => {
       const k = encodeURIComponent(q);
       Promise.all([
-        api.get<{ rows: SearchHit[]; lopKhac?: LopKhacHit[] }>(`/students?q=${k}&gioiHan=6&gon=1`),   // OV6-DOC-CHON: LIMIT + chỉ trường ô tìm cần (trước đọc mọi em khớp, đủ trường)
+        api.get<{ rows: SearchHit[]; lopKhac?: LopKhacHit[] }>(`/students?q=${k}&gioiHan=${TIM_HV + 1}&gon=1`),   // OV6-DOC-CHON: LIMIT + chỉ trường ô tìm cần (trước đọc mọi em khớp, đủ trường)
         timGv ? api.get<GvHit[]>(`/tim/giao-vien?q=${k}`).catch(() => [] as GvHit[]) : Promise.resolve([] as GvHit[]),
       ])
-        .then(([d, g]) => { if (!con) return; setHits((d.rows ?? []).slice(0, 6)); setLopKhac(d.lopKhac ?? []); setGvs(g); setDaTim(q); setDong(-1); })
+        .then(([d, g]) => { if (!con) return; setHits(d.rows ?? []); setLopKhac(d.lopKhac ?? []); setGvs(g); setDaTim(q); setDong(-1); })
         .catch(() => { if (!con) return; setHits([]); setLopKhac([]); setGvs([]); setDaTim(null); setDong(-1); });
     }, 250);
     return () => { con = false; clearTimeout(t); };
@@ -174,6 +179,12 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
     return () => document.removeEventListener('keydown', phim, true);
   }, [dangMo, openMenu, moTimDt]);
 
+  useEffect(() => {
+    if (choEnter.current === null || choEnter.current !== q || daTim !== q || lopRef.loading) return;
+    choEnter.current = null;
+    if (coDs) moMuc(0);
+  });
+
   const moMuc = (i: number) => { navigate(den[i]); setQ(''); setHits([]); setLopKhac([]); setGvs([]); setDaTim(null); setMoTim(false); setMoTimDt(false); setDong(-1); };
   /** Thuộc tính chung của một dòng kết quả (học viên hay lớp) — `i` đếm chung cả hai nhóm. */
   const nutMuc = (i: number) => ({
@@ -194,7 +205,7 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
   const lopDs = timGon ? 'mt-1 w-full' : 'absolute z-40 mt-1 w-[min(28rem,calc(100vw-2rem))] right-0 shadow-2xl';
 
   const nhomTim = [
-    { key: 'hv', ten: lopKhac.length ? t('Lớp của tôi') : t('Học viên'), so: hits.length, dong: hits.map((h, i) => (
+    { key: 'hv', ten: lopKhac.length ? t('Lớp của tôi') : t('Học viên'), so: hits.length, tong: conHv ? `${hits.length}+` : null, dong: hits.map((h, i) => (
       <li key={`hv${h.id}`} role="none">
         <button {...nutMuc(i)}>
           <span className="flex min-w-0 items-center gap-2">
@@ -206,7 +217,7 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
         </button>
       </li>
     )) },
-    ...(lopKhac.length ? [{ key: 'lop-khac', ten: t('Lớp khác'), so: lopKhac.length, dong: lopKhac.map((h, j) => (
+    ...(lopKhac.length ? [{ key: 'lop-khac', ten: t('Lớp khác'), so: lopKhac.length, tong: null, dong: lopKhac.map((h, j) => (
       <li key={`lk${h.id}`} role="none">
         <button {...nutMuc(hits.length + j)}>
           <span className="flex min-w-0 items-center gap-2">
@@ -216,7 +227,7 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
         </button>
       </li>
     )) }] : []),
-    { key: 'lop', ten: t('Lớp'), so: lops.length, dong: lops.map((l, j) => (
+    { key: 'lop', ten: t('Lớp'), so: lops.length, tong: lopKhop.length > lops.length ? `${lops.length} / ${lopKhop.length}` : null, dong: lops.map((l, j) => (
       <li key={`lop${l.id}`} role="none">
         <button {...nutMuc(hits.length + lopKhac.length + j)}>
           <span className="font-semibold text-slate-100">{l.code}</span>
@@ -224,7 +235,7 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
         </button>
       </li>
     )) },
-    ...(timGv ? [{ key: 'gv', ten: t('Giáo viên'), so: gvs.length, dong: gvs.map((g, k) => (
+    ...(timGv ? [{ key: 'gv', ten: t('Giáo viên'), so: gvs.length, tong: null, dong: gvs.map((g, k) => (
       <li key={`gv${g.id}`} role="none">
         <button {...nutMuc(hits.length + lopKhac.length + lops.length + k)}>
           <span className="font-semibold text-slate-100"><ToKhop chu={g.fullName} q={q} /></span>
@@ -254,9 +265,9 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
             setMoTim(true);
             const k = buocDanhSach(den.length, dong, e.key);
             if (k !== null) setDong(k);
-          } else if (e.key === 'Enter' && coDs && daTim === q) {
+          } else if (e.key === 'Enter' && timDu) {
             e.preventDefault();
-            moMuc(dong >= 0 && dong < den.length ? dong : 0);
+            if (coDs && daTim === q && !lopRef.loading) moMuc(dong >= 0 && dong < den.length ? dong : 0); else choEnter.current = q;
           }
         }}
         role="combobox"
@@ -276,8 +287,10 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
           {nhomTim.filter((n) => n.so > 0).map((n) => (
             <li key={n.key} role="none" className="contents">
               {/* GD-5 (R5.2 #57, mockup ⑤ A2): nhãn nhóm cùng dáng ô chọn có tìm chung (`.oc-nhom`: tên + số mờ, dính đầu khi cuộn). */}
-              <span aria-hidden className="oc-nhom">{n.ten} <span className="so">{n.so}</span></span>
+              <span aria-hidden className="oc-nhom">{n.ten} <span className="so">{n.tong ?? n.so}</span></span>
               <ul role="none" className="list-none m-0 p-0">{n.dong}</ul>
+              {n.key === 'hv' && conHv && <Link to={`/hoc-vien?q=${encodeURIComponent(q.trim())}`} className="link flex min-h-[36px] items-center px-3 text-[13px]"
+                onMouseDown={(e) => e.preventDefault()} onClick={() => { setQ(''); setMoTim(false); setMoTimDt(false); }}>{t('Xem tất cả ›')}</Link>}
             </li>
           ))}
           {nhomTim.some((n) => n.so === 0) && (
@@ -356,7 +369,7 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
                 <AnhNguoi id={session?.user?.id} ten={hoTen} co={40} /></button>
               <div className="min-w-0">
                 <div className="text-[14px] font-bold text-slate-100">{session?.user?.fullName}</div>
-                <div className="text-[13px] text-dim">{session?.user?.title && dich(session.user.title)}</div>
+                <div className="text-[13px] text-dim">{chucDanhHien(session?.user?.title, session?.grants)}</div>
               </div>
             </div>
 

@@ -5,7 +5,7 @@ import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { Card, ChuDam, ErrorState, Field, Info, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { skillLabel, skillShort } from '../../lib/format.ts';
-import { ENTRY_SKILLS, loiSdtTaiKhoan, nhanPhamVi } from '@shared/domain/index.ts';
+import { chucDanhHien, ENTRY_SKILLS, loiSdtTaiKhoan, nhanPhamVi } from '@shared/domain/index.ts';
 import { batDay, tatDay, useDayTin } from '../../lib/dayTin.ts';
 import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
 import { AnhNguoi } from '../../ui/AnhNguoi.tsx';
@@ -75,7 +75,8 @@ export default function ProfilePage() {
   const g = (draft && goc.current) || data;
   const doi = !!draft && !!g && (draft.fullName !== g.fullName || draft.phone !== (g.phone ?? '')
     || draft.extraEmails !== g.extraEmails.join(', ') || khoaKn(draft.skills) !== khoaKn(g.skills));
-  useChanRoiNhap(doi, t('Thay đổi hồ sơ chưa lưu — rời đi sẽ mất.'), conTrongHoSo);
+  const goMk = !!(pw.current || pw.next || pw.confirm);   // Đợt 71c (K1-L13)
+  useChanRoiNhap(doi || goMk, doi ? t('Thay đổi hồ sơ chưa lưu — rời đi sẽ mất.') : t('Mật khẩu mới chưa lưu, rời đi sẽ mất.'), conTrongHoSo);
 
   if (error) return <ErrorState trang message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
   if (loading || !data || !g) return <Skeleton rows={6} />;
@@ -89,6 +90,10 @@ export default function ProfilePage() {
   const set = (patch: Partial<typeof d>) => { if (!draft) goc.current = data; setDraft({ ...d, ...patch }); };
   /* K1-22: chỉ bắt lỗi số VỪA SỬA — số cũ gõ kiểu khác không chặn lưu ô khác (máy chủ cùng luật). */
   const loiSdt = loiSdtTaiKhoan(d.phone, g.phone);
+  /* Đợt 71c (K1-L12): báo tại ô như số điện thoại; email cùng luật máy chủ (`emailKhac`). */
+  const loiTen = d.fullName.trim() ? null : t('Nhập họ và tên');
+  const emailSai = d.extraEmails === g.extraEmails.join(', ') ? undefined : d.extraEmails.split(/[,;\s]+/).filter(Boolean).find((e) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e));
+  const loiEmail = emailSai ? t('"{x}" chưa đúng dạng email', { x: emailSai }) : null;
   const toggleSkill = (k: string) => {
     const next = new Set(d.skills);
     if (next.has(k)) next.delete(k); else next.add(k);
@@ -152,7 +157,7 @@ export default function ProfilePage() {
         <AnhNguoi id={data.id} ten={data.fullName} co={72} />
         <div className="min-w-0">
           <div className="text-[16px] font-semibold leading-6 text-slate-100">{data.fullName}</div>
-          <div className="text-[13px] text-dim">{[data.title && dich(data.title), cn.length > 1 ? t('{n} CN', { n: cn.length }) : cn[0], data.code].filter(Boolean).join(' · ')}</div>
+          <div className="text-[13px] text-dim">{[chucDanhHien(data.title, session?.grants), cn.length > 1 ? t('{n} CN', { n: cn.length }) : cn[0], data.code].filter(Boolean).join(' · ')}</div>
         </div>
         <div className="ml-auto flex gap-2">
           <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={doiAnh.chon}>{t('Đổi ảnh')}</button>
@@ -166,7 +171,7 @@ export default function ProfilePage() {
       <Card title={t('Thông tin liên hệ')}>
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t('Họ và tên')} required>
+            <Field label={t('Họ và tên')} required loi={loiTen}>
               <input className="field w-full" value={d.fullName} onChange={(e) => set({ fullName: e.target.value })} />
             </Field>
             <Field label={t('Số điện thoại')} loi={loiSdt && dich(loiSdt)}>
@@ -179,7 +184,7 @@ export default function ProfilePage() {
             <input className="field w-full" value={data.email ?? ''} disabled />
           </Field>
 
-          <Field label={t('Email khác')}>
+          <Field label={t('Email khác')} loi={loiEmail}>
             <input className="field w-full" value={d.extraEmails}
               placeholder="vidu@gmail.com, congviec@pisa.edu.vn"
               onChange={(e) => set({ extraEmails: e.target.value })} />
@@ -192,7 +197,7 @@ export default function ProfilePage() {
           )}
           {/* K1-54: Lưu ở CHÂN thẻ — sau khi đã đọc hết các ô, không lẫn với tiêu đề. */}
           <div className="flex justify-end border-t pt-3" style={{ borderColor: 'var(--line)' }}>
-            <button className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy || !draft || !!loiSdt} onClick={save}>{t('Lưu')}</button>
+            <button className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy || !draft || !!loiSdt || !!loiTen || !!loiEmail} onClick={save}>{t('Lưu')}</button>
           </div>
         </div>
       </Card>

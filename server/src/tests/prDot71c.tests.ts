@@ -10,7 +10,9 @@ export async function runPrDot71cTests(t: YThucTestKit) {
   const attempts: any = await import('../fasttrack/attempts.ts');
   const ss: any = await import('../fasttrack/skillSchedule.ts');
   const week: any = await import('../platform/week.ts');
-  const casesSvc: any = await import('../cases/cases.ts');
+  const { soHocVien }: any = await import('../worklist/hvCuaToi.ts');
+  const { myWork }: any = await import('../worklist/mywork.ts');
+  const { loadPrincipal }: any = await import('../permissions.ts');
   const yc: any = await import('../duyet/yeuCau.ts');
   const d: any = await import('../../../shared/domain/index.ts');
   const { demoToday } = await import('../demoConfig.ts');
@@ -73,6 +75,38 @@ export async function runPrDot71cTests(t: YThucTestKit) {
     bang(yc.docTinKetQua({ userId: iv.gv }, id), 0, 'lần hai');
   }));
 
+  // ---------------------------------------------------------------- nhóm 16
+  check('71c-9 · Tổng quan: Nhận Case, Lịch MT, MT sau ngày thi ghi tên, không ghi mã; loại khác giữ tên cũ', () => {
+    bang(['nhan-case', 'lich-mt', 'mt-thi', 'mo-ta', 'cham', 'bao-ph-test'].map(d.nhanLoaiTq), ['Nhận Case', 'Lịch MT', 'MT sau ngày thi', 'Mô tả Case', 'chấm', 'Trao đổi với PH'], 'tên');
+  });
+  check('71c-10 · chuông: sửa kết quả thi thật thấy tên HV, không lặp câu; việc khác bỏ đoạn "A đã sửa hạn"; huỷ họp một chữ "huỷ"; Case đóng vì Tạm dừng có dấu dừng và tiếng Anh', () => {
+    const cau = (n: any) => { const c = d.cauDong(d.gopTin([{ id: 1, kind: 'giao_viec', body: null, dedup_key: null, created_at: `${TODAY}T03:00:00Z`, read_at: null, danh_dau: 0, ten_hv: 'An', student_id: 5, lop: 'L1', ...n }], true)[0], TODAY, '10:00');
+      return [c.dau.map((x: any) => x.chu).join(''), c.viec, c.duoi.map((x: any) => x.chu).join(' · '), c.bieuTuong]; };
+    bang(cau({ loai: 'sua_xong', ten_boi: 'Lan', title: 'Lan đã sửa kết quả thi thật · Kết quả thi thật · An' }), ['An · Sửa kết quả thi thật', null, 'L1 · Lan', 'quay'], 'thi thật');
+    const han = cau({ loai: 'sua_xong', ten_boi: 'Lan', title: 'Lan đã sửa hạn, sửa mô tả · Báo cáo PH · An' }); bang([han[0], /Lan/.test(han[2]), /An/.test(han[2])], ['Lan đã sửa hạn, sửa mô tả', false, true], 'sửa hạn');
+    bang(cau({ loai: 'hop_huy', title: 'Huỷ họp · An' })[0], 'Họp với An đã huỷ', 'huỷ họp');
+    for (const chu of ['đã đóng', 'vào Thùng rác']) bang(cau({ loai: 'khac', kind: 'case_giao', dedup_key: 'case-tam-dung:9:1', title: `Case Reading ${chu} · An · HV Tạm dừng` }), [`Case Reading ${chu}, HV tạm dừng`, 'An', 'L1', 'dung'], chu);
+  });
+  check('71c-11 · chữ dưới tên theo vai đang có; chức danh riêng giữ nguyên; chưa có vai thì giữ chữ cũ', () => {
+    const g = (...r: string[]) => r.map((role) => ({ role }));
+    bang([d.chucDanhHien('Giáo viên', g('consultant', 'consultant')), d.chucDanhHien('Trưởng bộ môn', g('teacher')), d.chucDanhHien('Giáo viên', g('teacher', 'manager')), d.chucDanhHien('Giáo viên', g('granted')), d.chucDanhHien(null, g('cx'))],
+      ['Tư vấn viên', 'Trưởng bộ môn', 'Giáo viên · Head', 'Giáo viên', 'CX'], 'chức danh');
+  });
+  const MB = one('SELECT branch_id AS b FROM classes WHERE id = ?', classId('MB FT 101')).b;
+  check('71c-12 · Tổng quan CX: ô Meeting chờ kết quả = đúng các việc Kết quả họp ở Công việc › Tất cả, theo chi nhánh đang chọn; không xin thì không trả', thu(() => {
+    const hv: any = one(`SELECT s.id, COALESCE(c.branch_id, s.branch_id) AS b FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes c ON c.id = e.class_id WHERE s.status = 'active' AND s.archived_at IS NULL AND c.branch_id = ? LIMIT 1`, MB);
+    const xl = Number(conn.prepare(`INSERT INTO discipline_measures (student_id, kind, status, created_by, created_at) VALUES (?, 'meeting_cx', 'approved', 1, ?)`).run(hv.id, new Date().toISOString()).lastInsertRowid);
+    conn.prepare(`INSERT INTO meeting_phan (xu_ly_id, student_id, branch_id, phan, trang_thai, tao_luc) VALUES (?, ?, ?, 'ket_qua', 'mo', ?)`).run(xl, hv.id, hv.b, new Date().toISOString()); xoaNho();
+    const cx = loadPrincipal(one(`SELECT ur.user_id AS u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'cx' AND ur.branch_id IS NULL LIMIT 1`).u);
+    const khac = one('SELECT id FROM branches WHERE id != ? LIMIT 1', MB).id;
+    for (const b of [null, MB, khac]) {
+      const cv = myWork(cx, { branchId: b, nguoi: 'tat-ca' }).dong.flatMap((x: any) => [x, ...(x.con ?? [])]).filter((x: any) => x.group === 'meeting_ket_qua').map((x: any) => x.key).sort(); xoaNho();
+      const o = soHocVien(cx, { branchId: b, hop: true }).hop.map((x: any) => x.key).sort(); xoaNho();
+      bang(o, cv, `chi nhánh ${b}`); assert(b === khac || o.length > 0, 'có việc họp');
+    }
+    assert(!('hop' in soHocVien(cx, {})), 'không xin');
+  }));
+
   const { createApp } = await import('../app.ts');
   const may = createApp().listen(0);
   let web: Awaited<ReturnType<typeof napWebThiThat>> | null = null;
@@ -87,7 +121,7 @@ export async function runPrDot71cTests(t: YThucTestKit) {
       return { ma: r.status, than: await r.json().catch(() => null) };
     };
     const ok = async (...a: Parameters<typeof goi>) => { const r = await goi(...a); if (r.ma !== 200) throw new Error(`${a[1]} ${a[2]}: ${r.ma} ${JSON.stringify(r.than).slice(0, 300)}`); return r.than; };
-    web = await napWebThiThat((m, u, b) => goi(ngoi.la, m, u, b), TODAY, ['duyet/TheYeuCau.tsx:TheYeuCau', 'duyet/BangDaXuLy.tsx:BangDaXuLy', 'duyet/YeuCauCuaToi.tsx:DanhSach', 'test/lichTest/KhoiThieuDiem.tsx:KhoiThieuDiem'].map((x) => { const [f, ten] = x.split(':'); return `export { ${ten} } from './web/src/modules/${f}';`; }).join('\n'));
+    web = await napWebThiThat((m, u, b) => goi(ngoi.la, m, u, b), TODAY, ['duyet/TheYeuCau.tsx:TheYeuCau', 'duyet/BangDaXuLy.tsx:BangDaXuLy', 'duyet/YeuCauCuaToi.tsx:DanhSach', 'test/lichTest/KhoiThieuDiem.tsx:KhoiThieuDiem', 'worklist/TongQuanVai.tsx:useKhungTq', 'platform/ProfilePage.tsx:default as ProfilePage'].map((x) => { const [f, ten] = x.split(':'); return `export { ${ten} } from './web/src/modules/${f}';`; }).join('\n'));
     const S = web.S, nghi = async () => { do await new Promise((r) => setTimeout(r, 0)); while (S.dang); };
     const chu = (x: any): string => (x == null || typeof x === 'boolean' ? '' : Array.isArray(x) ? x.map(chu).join('') : typeof x === 'object' ? chu(x.props?.children) : String(x));
     const haiBan = (cay: any) => timPt(cay, (y) => typeof y.props.onGiu === 'function')[0];
@@ -146,6 +180,24 @@ export async function runPrDot71cTests(t: YThucTestKit) {
     await checkAsync('71c-8 · Test: TVV đang xem HV của mình mà hết bài thiếu thì ghi rõ là HV của bạn', async () => {
       const cau = async (tvv: number | null) => chu(await web!.mo((m) => m.KhoiThieuDiem({ api: { data: { ds: [], tuanNay: WS }, error: null, reload() {} }, khung: null, qs: '', tvv, onToi() {} }))());
       bang([/HV của bạn đã đủ/.test(await cau(1)), /Đã chấm đủ/.test(await cau(null)), /Đã chấm đủ/.test(await cau(99))], [true, true, true], 'câu');
+    });
+
+    await checkAsync('71c-13 · Tổng quan: khung danh sách đọc bản sống của trang: làm xong một việc thì dòng và số trên đầu bớt theo; hết việc vẫn giữ tên khung', async () => {
+      const v = (key: string, ownerId: number, group: string) => ({ key, ownerId, owner: `N${ownerId}`, group, mine: false, urgency: 'overdue', classId: 1, classCode: 'L', due: TODAY, tieuDe: key });
+      let ds = [v('a', 5, 'mo_ta'), v('b', 5, 'cause'), v('c', 6, 'cause')], khoa = 'qh';
+      const ve = web!.mo((m) => m.useKhungTq(khoa, ds, [])), so = async () => { const p: any = await ve(); return [p.phu(p.nhom), p.nhom.flatMap((g: any) => g.viec.map((x: any) => x.key)).sort()]; };
+      bang(await so(), ['2 người · 3 việc', ['a', 'b', 'c']], 'mọi người'); ds = ds.slice(1); bang(await so(), ['2 người · 2 việc', ['b', 'c']], 'xong một');
+      khoa = 'qh.5'; bang(await so(), ['1 việc quá hạn', ['b']], 'một người'); const ten = ((await ve()) as any).tieuDe;
+      ds = ds.slice(1); bang([await so(), ((await ve()) as any).tieuDe], [['0 việc quá hạn', []], ten], 'hết việc'); khoa = 'qh.99'; bang(await ve(), null, 'khoá lạ');
+    });
+
+    await checkAsync('71c-14 · Hồ sơ cá nhân: họ tên trống, email sai báo tại ô và tắt Lưu', async () => {
+      let v: any;
+      const hs = web!.mo((m) => m.ProfilePage()), o = (cay: any, ten: string) => timPt(cay, (y) => y.props.label === ten)[0], luu = (cay: any) => timPt(cay, (y) => y.type === 'button' && chu(y.props.children) === 'Lưu').at(-1);
+      v = await hs(); bang([o(v, 'Họ và tên').props.loi, o(v, 'Email khác').props.loi], [null, null], 'lúc mở');
+      timPt(o(v, 'Họ và tên'), (y) => y.type === 'input')[0].props.onChange({ target: { value: ' ' } }); v = await hs();
+      timPt(o(v, 'Email khác'), (y) => y.type === 'input')[0].props.onChange({ target: { value: 'abc' } }); v = await hs();
+      bang([!!o(v, 'Họ và tên').props.loi, /abc/.test(o(v, 'Email khác').props.loi ?? ''), timPt(v, (y) => y.type === 'button' && y.props.disabled === true && chu(y.props.children) === 'Lưu').length >= 1], [true, true, true], 'báo tại ô');
     });
   } finally { web?.don(); may.close(); }
 }

@@ -2987,7 +2987,7 @@ api.get('/tong-quan/quan-ly', requireAuth, wrap((req) => {
 api.get('/tong-quan/hoc-vien', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   if (qStr(req, 'o') === 'cho-buoc-tiep') return oChoBuocTiep(principalOf(req), { branchId: qInt(req, 'branchId') ?? null });   // PR-15 K1-20: panel của ô
-  return soHocVien(principalOf(req), { branchId: qInt(req, 'branchId') ?? null });
+  return soHocVien(principalOf(req), { branchId: qInt(req, 'branchId') ?? null, hop: qStr(req, 'hop') === '1' });
 }));
 /* OV-10c: Tổng quan Admin — tab "Mock Test" (4 ô + GV chấm quá hạn); mỗi số từ hàm của màn ô đó mở. */
 api.get('/tong-quan/mock-test', requireAuth, wrap((req) => {

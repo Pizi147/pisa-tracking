@@ -23,6 +23,8 @@ import { loTrinhChoKetQuaThi } from '../loTrinh/thiThat.ts';
 import { addDays, badRequest, forbidden } from '../util.ts';
 import { docTongQuanTvv, tongQuanTvv } from './tongQuanV5.ts';
 import { rowsFor, type MetricRow } from './metrics.ts';
+import { viecGiaoChoToi } from './giaoViec.ts';
+import type { WorkItem } from './mywork.ts';
 import { t } from '../../../shared/i18n/index.ts';
 
 /** "Sắp thi" = dự kiến thi trong từng này tuần tới. "Mới" = trong 14 ngày gần nhất. */
@@ -139,9 +141,17 @@ export function oChoBuocTiep(p: Principal, f: { branchId?: number | null } = {})
   return { n: ids.length, unit: 'hoc-vien', tieuDe: t('{n} HV — chưa chốt bước tiếp', { n: ids.length }), rows: rowsFor('hoc-vien', ids, undefined, p) };
 }
 
-export function soHocVien(p: Principal, f: { branchId?: number | null } = {}): SoHocVien {
+/**
+ * Đợt 71c (L2-L05): ô "Meeting chờ kết quả" của CX đếm theo chi nhánh đang chọn như hai ô cạnh, không chỉ việc của người xem (từ N524 việc này về GĐCN trước).
+ * Cùng hàm, cùng quyền với dòng Kết quả họp ở Công việc › Tất cả.
+ */
+export const hopChoKetQua = (p: Principal, f: { branchId?: number | null } = {}): WorkItem[] =>
+  viecGiaoChoToi(p, { today: demoToday(), branchId: f.branchId ?? null, tatCa: true }).filter((x) => x.group === 'meeting_ket_qua')
+    .sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9') || a.key.localeCompare(b.key));
+
+export function soHocVien(p: Principal, f: { branchId?: number | null; hop?: boolean } = {}): SoHocVien & { hop?: WorkItem[] } {
   const { phamVi, tong, ids } = chipHocVien(p, f);
-  return { phamVi, tong, dem: Object.fromEntries(CHIP_HOC_VIEN.map((k) => [k, ids[k].length])) as Record<ChipHocVien, number> };
+  return { phamVi, tong, ...(f.hop ? { hop: hopChoKetQua(p, f) } : {}), dem: Object.fromEntries(CHIP_HOC_VIEN.map((k) => [k, ids[k].length])) as Record<ChipHocVien, number> };
 }
 
 /**
