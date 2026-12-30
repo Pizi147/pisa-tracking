@@ -13,4 +13,5 @@ export const EN_DOT71N = {
   'Đã thi tới MT {n}': 'Sat up to MT {n}',
   'Số lượng MT {n}': 'No. of MTs {n}',
   'Tuần bắt đầu LT {n}': 'LT start week {n}',
+  'Dòng {ds}': 'Rows {ds}',
 } satisfies Record<string, Dich>;

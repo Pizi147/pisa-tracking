@@ -48,6 +48,13 @@ Ca kiểm ở `server/src/tests/prDot71m.tests.ts` (dữ liệu tên giả; ph�
 - **Tính theo cả lần dán** (thay P2-1): không tiêu đề mà có ô ngoài Tên · Ngày sinh · Email thì mọi dòng chưa chắc, kể cả HV để trống điểm. Ca 71n-2, 6, 8.
 - **Thay dòng** (thay P2-2): bảng có tiêu đề thay dòng của mọi lần dán chưa chắc, một đổi một theo tên trong từng lần. Ô gõ tay mà bảng mới không có thì giữ. "Đã thay n dòng · Hoàn tác" trên lưới; Hoàn tác trả dòng cũ, giữ dòng mới. Ca 71n-11, 12, 13.
 - Ô ngày sinh "12/5", email gõ sai không còn làm cả lần dán lệch (ca 71n-9); câu "Đang đọc" tiếng Anh (ca 71n-10).
+
+### Sửa sau rà lần ba (commit "Đợt 71n: sửa sau rà lần ba")
+- A: ô Ngày sinh / Email là một con số thì cả lần dán cũng chưa chắc (ca 71n-14, 14b).
+- B: ghép một-một theo tên trên toàn lưới, dòng giống nhất trước; thay thêm bản ở lần dán khác chỉ khi nội dung dán giống hệt; cùng tên khác nội dung thì không chép ô gõ tay (ca 71n-15).
+- C: "Đúng thứ tự cột" chỉ gỡ lần dán chưa chắc gần nhất, ghi "Dòng n:" khi không phải lần dán đang tả ở dòng trên (ca 71n-16). D: đổi lớp bỏ "Hoàn tác" (71n-17). E: Hoàn tác bỏ dòng mới đã thế chỗ mà chưa ai sửa (71n-13, 18).
+- Đổi ở E so với lần hai: hai HV khác nhau trùng tên (một ở lần dán cũ, một ở bảng mới) thì Hoàn tác bỏ người mới; bấm "Đúng thứ tự cột" trước rồi dán thì giữ được cả hai.
+- 35 tệp liên quan: 1315 đạt, 0 lỗi; sau khi rút câu "Dòng n:" chạy lại 5 tệp: 465 đạt. `tsc`, 9 `scripts/kiem-*`, `kiem.mjs` (0 phải sửa) đạt. Ảnh `71n-hai-lan-1440-sau.png` chụp trước khi rút câu.
 - Còn: lần dán đã bấm "Đúng thứ tự cột" không bị thay (dán lại thì nối thêm); đổi cách đọc của chính một lần dán vẫn đọc lại từ đầu, mất ô đã sửa ở lần đó (như trước). Ô TVV chọn tay đi cùng đường giữ ô nhưng chưa có ca riêng.
 
 ## Tệp ngoài dòng "Tệp" của kế hoạch

@@ -194,7 +194,8 @@ export function parsePaste(text: string, o: { classId?: number | null; coTieuDe?
   const homNay = demoToday();
   /* 71n: đọc theo VỊ TRÍ (mẫu chung hay cột lần dán trước) mà vùng dán có ô ngoài Họ tên · Ngày sinh · Email thì không suy chắc được cột: cả LẦN DÁN chưa chắc,
      kể cả HV để trống điểm — điểm có thể đã rơi vào Target, "Đã thi tới MT" hay cột lớp này bỏ, và từng dòng không cho biết bảng gốc xếp cột thế nào. */
-  const chuaChac = !cach.coTieuDe && dong.some((d) => d.some((v, i) => !['fullName', 'dob', 'email'].includes(viTri[i] ?? '') && coDuLieu(v)));
+  const lechCot = (v: string, k: string) => (k === 'dob' || k === 'email' ? /^\d+([.,]\d+)?$/.test(v) : k !== 'fullName' && coDuLieu(v));   // một con số ở ô ngày sinh / email = điểm rơi nhầm
+  const chuaChac = !cach.coTieuDe && dong.some((d) => d.some((v, i) => lechCot(v, viTri[i] ?? '')));
   const rows: IntakeRow[] = [];
   for (const cells of dong.slice(batDau)) {
     const row: IntakeRow = {};

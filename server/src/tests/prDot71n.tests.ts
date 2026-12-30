@@ -241,7 +241,7 @@ export async function runPrDot71nTests({ check, checkAsync, assert, conn, P, cla
     assert(o('Email dòng 1').value === 'an.71n@example.test' && o('Target dòng 1').value === '7', `mất ô đã gõ: ${o('Email dòng 1').value} · ${o('Target dòng 1').value}`);
     assert(o('L dòng 1').value === '6', `bảng mới có cột L thì bảng mới thắng: ${o('L dòng 1').value}`);
     await g.bam('Hoàn tác'); await g.yen(60);
-    assert(ten() === 'Thu An,Thu Chi,Thu An,Thu Chi' && !g.chu().includes('Đã thay'), `hoàn tác: ${ten()}`);
+    assert(ten() === 'Thu An,Thu Chi' && !g.chu().includes('Đã thay'), `hoàn tác phải bỏ dòng mới đã thế chỗ: ${ten()}`);
     assert(o('L dòng 1').value === '8' && o('Email dòng 1').value === 'an.71n@example.test', 'dòng cũ trả lại không còn ô đã sửa');
     await g.het();
 
@@ -252,5 +252,82 @@ export async function runPrDot71nTests({ check, checkAsync, assert, conn, P, cla
     await b.g.bam('Dòng đầu là học viên?'); await b.g.yen(60);
     assert(b.ten() === 'Thu An,Thu Chi,Họ và tên,Thu An,Thu Chi' && !b.g.chu().includes('Đã thay'), `đọc lại: ${b.ten()}`);
     await b.g.het();
+  });
+
+  check('71n-14 · điểm rơi vào ô Ngày sinh / Email (bảng Tên, Ngày sinh, L hay Tên, L, R) thì cả lần dán chưa chắc', thu(() => {
+    for (const s of ['Thu 71n A1\t12/05/2010\t6\nThu 71n A2\t12/05/2010', 'Thu 71n B1\t6\t5.5\nThu 71n B2']) {
+      const r = doc(FT, s);
+      assert(r.cach.chuaChac && r.rows.length === 2 && r.rows.every((x: any) => x.cotChuaChac === true), `${s}: ${JSON.stringify(r.rows)}`);
+    }
+    assert(!doc(FT, 'Thu 71n C1\t12/5\tthu@').cach.chuaChac, 'ngày sinh, email gõ dở (không phải số) mà bị coi là lệch cột');
+  }));
+
+  await checkAsync('71n-14b · lưới: bảng Tên, L, R không tiêu đề rồi dán lại kèm tiêu đề, HV trống điểm không thành hai dòng', async () => {
+    const { g, dan, ten } = await moLuoi();
+    await dan('Thu An\t6\t5.5\nThu Bình');
+    await dan('Họ và tên\tL\tR\nThu An\t6\t5.5\nThu Bình');
+    assert(ten() === 'Thu An,Thu Bình', `dán lại: ${ten()}`);
+    await g.het();
+  });
+
+  const an1 = ['Thu An', 7, 7.5, 8, 7, 8.5].join('\t');
+  const haiLan = async () => {
+    const m = await moLuoi();
+    const o = (nhan: string) => m.g.go1(`input[aria-label="${nhan}"]`);
+    const mot = [an1, hv('Thu Chi')].join('\n'), hai = [hv('Thu An'), hv('Thu Dũng')].join('\n');
+    await m.dan(mot); await m.dan(hai);
+    await m.g.go(o('Email dòng 1'), 'an1.71n@example.test'); await m.g.yen(30);
+    await m.g.go(o('Email dòng 3'), 'an2.71n@example.test'); await m.g.yen(60);
+    const email = () => [1, 2, 3, 4].map((i) => o(`Email dòng ${i}`).value).filter((v: string) => v.endsWith('@example.test')).join();
+    return { ...m, mot, hai, email };
+  };
+
+  await checkAsync('71n-15 · hai HV cùng tên ở hai lần dán: dán lại phần nào thay đúng phần đó, không mất người kia', async () => {
+    for (const [phan, dung, con] of [['hai', 'Thu An,Thu Chi,Thu An,Thu Dũng', 'an1.71n@example.test'], ['mot', 'Thu An,Thu Dũng,Thu An,Thu Chi', 'an2.71n@example.test']] as const) {
+      const m = await haiLan();
+      await m.dan(`${tieuDe}\n${m[phan]}`);
+      assert(m.ten() === dung && m.g.chu().includes('Đã thay 2 dòng'), `dán lại phần ${phan}: ${m.ten()} · ${m.g.chu().slice(0, 500)}`);
+      assert(m.email() === con, `phần ${phan}: email phải còn đúng ở dòng cũ, không chép sang dòng mới: ${m.email()}`);
+      await m.g.het();
+    }
+    const m = await haiLan();
+    await m.dan(`${tieuDe}\n${m.mot}\n${m.hai}`);
+    assert(m.ten() === 'Thu An,Thu Chi,Thu An,Thu Dũng' && m.email() === '', `dán lại cả hai: email gõ tay không được đổi chéo — ${m.ten()} · ${m.email()}`);
+    await m.g.bam('Hoàn tác'); await m.g.yen(60);
+    assert(m.ten() === 'Thu An,Thu Chi,Thu An,Thu Dũng' && m.email() === 'an1.71n@example.test,an2.71n@example.test', `hoàn tác: ${m.ten()} · ${m.email()}`);
+    await m.g.het();
+  });
+
+  await checkAsync('71n-16 · "Đúng thứ tự cột" chỉ gỡ lần dán đang nói tới, còn lần khác thì nút hiện tiếp cho lần đó', async () => {
+    const { g, dan, coSan } = await moLuoi();
+    await dan(dong(6, 6, 5.5, 5, 6, 6.5));
+    await dan(dong(6, 6, 5.5, 5, 6, 6.5));
+    assert(coSan(0), 'chưa soát mà sẵn sàng');
+    await g.bam('Đúng thứ tự cột'); await g.yen(60);
+    assert(coSan(1) && g.chu().includes('Đúng thứ tự cột'), `một lần bấm gỡ cả hai lần dán: ${g.chu().slice(0, 500)}`);
+    assert(g.chu().includes('Dòng 1: Chưa chắc cột điểm'), `nút còn lại không nói lần dán nào: ${g.chu().slice(0, 900)}`);
+    await g.bam('Đúng thứ tự cột'); await g.yen(60);
+    assert(coSan(2) && !g.chu().includes('Đúng thứ tự cột'), 'xác nhận đủ hai lần vẫn chặn');
+    await g.het();
+  });
+
+  await checkAsync('71n-17 · đổi lớp thì bỏ "Đã thay n dòng · Hoàn tác"', async () => {
+    const { g, dan } = await moLuoi();
+    await dan(cot6('Thu An'));
+    await dan(`${tieuDe}\n${cot6('Thu An')}`);
+    assert(g.chu().includes('Đã thay 1 dòng'), g.chu().slice(0, 500));
+    await g.bam(/Bỏ chọn MB FT 101/); await g.yen(60);
+    assert(!g.chu().includes('Đã thay'), `còn Hoàn tác sau khi đổi lớp: ${g.chu().slice(0, 500)}`);
+    await g.het();
+  });
+
+  await checkAsync('71n-18 · Hoàn tác giữ dòng mới đã sửa tay và HV mới không thế chỗ ai', async () => {
+    const { g, dan, ten } = await moLuoi();
+    await dan(cot6('Thu An', 'Thu Chi'));
+    await dan(`${tieuDe}\n${cot6('Thu An', 'Thu Chi', 'Thu Mới')}`);
+    await g.go(g.go1('input[aria-label="L dòng 1"]'), '7'); await g.yen(60);
+    await g.bam('Hoàn tác'); await g.yen(60);
+    assert(ten() === 'Thu An,Thu Chi,Thu An,Thu Mới', `hoàn tác: ${ten()}`);
+    await g.het();
   });
 }
