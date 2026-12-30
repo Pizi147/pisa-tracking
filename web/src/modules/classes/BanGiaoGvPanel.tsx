@@ -83,7 +83,7 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
     toast.push('error', t('Còn {n} ô chưa lưu được — chữ vẫn giữ. Rời ô để lưu lại; bấm Đóng lần nữa thì chữ ở ô lỗi sẽ mất.', { n }));
   };
   const dong = dongSauKhiLuu(hang, onClose, baoChuaLuu);
-  const lamMoi = () => { invalidate('/my-work'); invalidate('/classes'); invalidate('/giao-viec'); };   // `/giao-viec`: khối Hạn của khung đọc lại hạn mới
+  const lamMoi = () => { invalidate('/my-work'); invalidate('/classes'); invalidate('/giao-viec'); invalidate('/tuyen'); };   // `/giao-viec`: khối Hạn của khung đọc lại hạn mới
   /* PR-38c (N251 mục 7): bàn giao đã xác nhận → Mở lại (về đang làm, góp ý giữ); Hoàn tác ngắn trả lại đúng bản đã xác nhận. */
   const moLai = async () => {
     setBusy(true);
@@ -114,19 +114,18 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
     } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
   };
 
+  /* Dòng phụ dưới tiêu đề, cùng kiểu Bàn giao môn. RC16 (PR-20b): đang chờ → chỉ "a/b HV đủ góp ý" (đã có tổng số HV), không thêm "b HV" lặp. */
+  const dongPhu = [
+    cho ? <span key="hv" className="tabular-nums">{t('{a}/{b} HV đủ góp ý', { a: du, b: ds.length })}</span> : <span key="hv" className="tabular-nums"><b className="text-slate-100">{ds.length}</b> {donViHv(ds.length)}</span>,
+    ...(cho && !trongKhung ? [<Han key="han" loai="viec-van-hanh" han={dto.han} />] : []),
+    ...(dto.xacNhan ? [<span key="xn" className="tabular-nums">{t('xác nhận {ngay} bởi {ten}', { ngay: ngayHan(dto.xacNhan.luc), ten: dto.xacNhan.boi })}</span>] : []),
+    <span key="hl" className="tabular-nums">{t('hiệu lực {tuan}', { tuan: hl })}</span>,
+  ];
+
   return (
     <KhungPanel hd="ban-giao" quayLai={quayLai} loai={viet ? t('Việc · Bàn giao') : t('Bàn giao · đọc')} tieuDe={tieuDe} onDong={dong}
       quyChe={viet && cho ? quyCheBanGiaoGv(dto.han, dto.homNay) : null}
-      dau={{ dong2: [], su: [[t('Phụ trách'), dto.nguoiXem.lamThay?.ten ?? null]] }}
-      ngCanh={(
-        <span className="flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
-          {/* RC16 (PR-20b): đang chờ → chỉ "a/b HV đủ góp ý" (đã có tổng số HV), không thêm "b HV" lặp. */}
-          {cho ? <span>{t('{a}/{b} HV đủ góp ý', { a: du, b: ds.length })}</span> : <span><b className="text-slate-100">{ds.length}</b> {donViHv(ds.length)}</span>}
-          {cho && !trongKhung && <Han loai="viec-van-hanh" han={dto.han} />}
-          {dto.xacNhan && <span>{t('xác nhận {ngay} bởi {ten}', { ngay: ngayHan(dto.xacNhan.luc), ten: dto.xacNhan.boi })}</span>}
-          <span>{t('hiệu lực {tuan}', { tuan: hl })}</span>
-        </span>
-      )}
+      dau={{ dong2: dongPhu, su: [[t('Phụ trách'), dto.nguoiXem.lamThay?.ten ?? null]] }}
       chan={{
         tuLuu: true, daSua: hang.chuaLuu.size > 0,
         huy: { nhan: t('Đóng'), onClick: dongSauKhiLuu(hang, onClose, baoChuaLuu, true) },

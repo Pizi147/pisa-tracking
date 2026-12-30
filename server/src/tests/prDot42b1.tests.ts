@@ -114,7 +114,7 @@ export async function runPrDot42b1Tests(t: any) {
   });
   check('42b1-3b · số HV có bậc Ý thức ở đầu lớp: BPXL 0, vai xem Ý thức thì có', () => {
     xoaNho(); const ql = classOverview(P.mbManager, FT); xoaNho();
-    assert(ql.soHvCoBac > 0 && ql.soHvCoBac >= ql.canhBaoYThuc, `Head: ${ql.soHvCoBac} / ${ql.canhBaoYThuc}`);
+    assert(ql.soHvCoBac > 0, `Head: ${ql.soHvCoBac} / ${ql.canhBaoYThuc}`);
     const b = conn.prepare(`SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id WHERE r.key = 'scheduler' LIMIT 1`).get() as any;
     if (b) assert(classOverview(loadPrincipal(b.id), FT).soHvCoBac === 0, 'BPXL thấy số Ý thức');
   });

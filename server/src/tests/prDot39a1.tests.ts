@@ -176,7 +176,7 @@ export async function runPrDot39a1Tests(t: YThucTestKit) {
     assert(d.locCongViecCua('meeting', [vp]) === 'nhom=y-thuc' && d.locCongViecCua('meeting', [sos]) === `nhom=${HT}`, 'một tab');
     assert(d.locCongViecCua('case', [viecGia('no_plan')]) === 'loai=no_plan' && d.locCongViecCua('diem', [viecGia('score')]) === 'loai=score', 'Case, Điểm');
     const tqv = web('worklist/TongQuanVai.tsx');
-    assert(!tqv.includes('nhom=kq-meeting') && tqv.includes('/cong-viec?loai=meeting_ket_qua') && tqv.includes('locCongViecCua(c, h.o[c]!.viec)'), 'Tổng quan chưa dùng link mới');
+    assert(!tqv.includes('nhom=kq-meeting') && tqv.includes("congViec('loai=meeting_ket_qua')") && tqv.includes('locCongViecCua(c, o.viec)'), 'Tổng quan chưa dùng link mới');
     assert(/params\.get\('loai'\) \? tabCuaLoai\(/.test(web('congViec/HoTroHocVienTab.tsx')), 'Công việc chưa mở theo tabCuaLoai');
   });
 

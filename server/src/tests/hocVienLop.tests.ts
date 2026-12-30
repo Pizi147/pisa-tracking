@@ -406,7 +406,7 @@ export async function runHocVienLopTests(t: YThucTestKit) {
     const roster = classes.classRoster(P.coreTeacher, ft);
     const row = roster.find((s: any) => s.id === e.sid);
     assert(row?.canhBaoYThuc?.nhom === 'bat_buoc' && row.canhBaoYThuc.so === 3, `Nhãn: ${JSON.stringify(row?.canhBaoYThuc)}`);
-    eq(roster.filter((s: any) => s.canhBaoYThuc).length, dongHv.soEmCanXuLyYThuc(P.coreTeacher, ft), 'Khớp tab Ý thức');
+    eq(roster.filter((s: any) => s.canhBaoYThuc).length, dongHv.canhBaoTheoHocVien(P.coreTeacher, ft).size, 'Khớp cửa trạng thái Ý thức');
   });
 
   check('PR-Qa · Q13 Việc tiếp theo ở dòng học viên: nhập điểm quá hạn (đỏ) lên đầu; lớp thường mang tuần thi từng môn', () => {
@@ -437,7 +437,7 @@ export async function runHocVienLopTests(t: YThucTestKit) {
     assert(s.viewer.canRecordViolation && !s.viewer.canEditProgress && !s.viewer.canAssign, `GV Speaking: ${JSON.stringify(s.viewer)}`);
     const tong = classes.classRoster(P.admin, ft).filter((x: any) => !x.archived).reduce((n: number, x: any) => n + x.openCases, 0);
     eq(classes.classOverview(P.admin, ft).soCaseMo, tong, 'Số Case đang mở = tổng cột Case');
-    eq(g.canhBaoYThuc, dongHv.soEmCanXuLyYThuc(P.coreTeacher, ft), 'Cảnh báo tab Ý thức');
+    eq(g.canhBaoYThuc, dongHv.demYThucLop(P.coreTeacher, ft).canXuLy, 'Cảnh báo tab Ý thức');
   });
 
   // ------------------------------------------------------------------ Task 7 · Phân tích lớp

@@ -840,7 +840,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
   /* Luật hạn (NHẸ HƠN): "hạn chốt dd/mm/yyyy" trong dòng meta — thường / vàng ≤ 2 ngày / đỏ + dấu khi quá hạn; không "quá hạn n ngày" ở đây. */
   const mucChot = laQl && moc && daChot < ds.length && h ? mucHan(moc.hanChot, h) : null;
   const chipHan = mucChot && moc && (
-    <span title={t('hạn chốt {ngay}', { ngay: ngay(moc.hanChot) })} className={`whitespace-nowrap ${LOP_MUC_HAN[mucChot]}`}>{mucChot === 'qua' && <DauQuaHan />}{ngay(moc.hanChot)}</span>);
+    <span title={t('hạn chốt {ngay}', { ngay: ngay(moc.hanChot) })} className={`whitespace-nowrap ${LOP_MUC_HAN[mucChot]}`}>{mucChot === 'qua' && <DauQuaHan />}{t('Hạn {ngay}', { ngay: ngay(moc.hanChot) })}</span>);
   const nxDoi = nxKhac(ds, nhanXet, nxDaGui.current).length;
 
   const tomTat = (() => {
@@ -1471,7 +1471,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
 
   return (
     <>
-      <section className="card overflow-clip" aria-label={t('Cuối khoá · {lop}', { lop: d.from.code })}>
+      {/* Lề dưới: nút tròn Nhắc việc không đè nút Chốt của dòng cuối. */}
+      <section className="card mb-20 overflow-clip" aria-label={t('Cuối khoá · {lop}', { lop: d.from.code })}>
         {dauThe}
         {bangMoi && ds.length > 0 ? <>{dauTrang}{rong || bangTrang}{dsDaChuyen && <div className="p-4">{dsDaChuyen}</div>}{hopCon}</> : <>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3.5 text-sm tabular-nums text-dim">
