@@ -9,8 +9,8 @@
  *
  * "Dấu vết" = một dòng ở bảng dữ liệu nghiệp vụ trỏ tới người này — 61 cột `dau_vet` của `COT_TRO_TAI_KHOAN` (dựng từ `PRAGMA
  * foreign_key_list`, 70 cột trỏ `users`; phép kiểm T1 đỏ khi có cột mới chưa phân loại).
- * Chặn: tự xoá mình · Quản trị hệ thống cuối cùng · đang là GVCN lớp còn hoạt động. Cảnh báo (không chặn): lớp sẽ thiếu GV môn · việc
- * đang giao cho người này (Q12).
+ * Chặn: tự xoá mình · Quản trị hệ thống cuối cùng · đang là GVCN lớp còn hoạt động. Cảnh báo (không chặn): lớp sẽ thiếu GV môn.
+ * Việc đang giao (Q12 → Đợt 65b câu 12): bảng số việc theo loại, sang ai (`viecKhiXoa.ts`).
  */
 import { db, tx } from '../db.ts';
 import { PERMISSIONS, soSanhLop, tenMon } from '../../../shared/domain/index.ts';
@@ -18,6 +18,7 @@ import { demoToday } from '../demoConfig.ts';
 import { badRequest, canXacNhan, notFound, nowIso } from '../util.ts';
 import { require_, type Principal } from '../permissions.ts';
 import { writeAudit } from './audit.ts';
+import { baoHeadChuaNguoi, khoaTinXoa, viecCuaNguoi, xemViecKhiXoa, type ViecKhiXoa } from './viecKhiXoa.ts';
 import { donGiaoHetHieuLuc, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { xetLaiHen } from '../worklist/viecHen.ts';
 import { HOAN_TAC_PHUT_NGUOI_NGHI, chuyenViecNguoiNghi, mucViecGiao, traLaiViecNguoiNghi, veLaiNguoiCu, type MucChuyen } from '../cases/owner.ts';
@@ -158,6 +159,7 @@ export type XemXoaTaiKhoan = {
   /** Gộp theo nhãn, chỉ nhãn > 0, giảm dần. */
   chiTiet: { nhan: string; so: number }[];
   cach: 'mem'; chan: string | null; canhBao: string[];
+  viec: ViecKhiXoa;
 };
 
 type Nguoi = {
@@ -231,23 +233,17 @@ export function xemXoaTaiKhoan(p: Principal, userId: number): XemXoaTaiKhoan {
   for (const m of mon) { const ten = tenMon(m.programme_code, m.skill); theoMon.set(ten, [...(theoMon.get(ten) ?? []), m.code]); }
   for (const [ten, lop] of theoMon) canhBao.push(`Lớp ${lop.join(', ')} sẽ thiếu GV môn ${ten}.`);
   if (lopGvcnCua(u)) canhBao.unshift(`Lớp ${lopGvcnCua(u)} sẽ thiếu GVCN — phân công GVCN mới sau khi xoá.`);   // RKC-6
-  /* Q12: việc đang giao cho người này. */
-  const viec = (conn.prepare(
-    `SELECT (SELECT COUNT(*) FROM sos_cases WHERE owner_user_id = ?1 AND status != 'done')
-          + (SELECT COUNT(*) FROM case_signals WHERE owner_user_id = ?1 AND status = 'pending')
-          + (SELECT COUNT(*) FROM discipline_measures WHERE owner_user_id = ?1 AND status = 'preparing')
-          + (SELECT COUNT(*) FROM tasks WHERE assignee_user_id = ?1 AND completed_at IS NULL) AS n`,
-  ).get(userId) as { n: number }).n;
-  if (viec > 0) canhBao.push(`Còn ${viec} Case/việc đang giao cho người này — Case và PA giữ tới hết kỳ cuối (Head xử lý thay); Bổ trợ, Tự học, Case chờ xác nhận nguyên nhân tự chuyển cho GV môn → GVCN lớp của HV.`);   // E-5 (N69): máy tự chuyển, không còn "đổi sau khi xoá"
   /* OV-11b (QT-10e): TVV đang phụ trách học viên (chưa lưu trữ) — xoá thì các em không còn TVV. */
   const soHv = (conn.prepare('SELECT COUNT(*) n FROM students WHERE consultant_user_id = ?1 AND (archived_at IS NULL OR status = \'inactive\')').get(userId) as { n: number }).n;
   if (soHv > 0) canhBao.push(`${soHv} học viên sẽ không còn TVV.`);
+  const chan = lyDoChan(p, u);
   return {
     id: u.id, ten: u.full_name, email: u.email,
     vai: u.vai ? u.vai.split(',') : [], chiNhanh: u.chi_nhanh ? u.chi_nhanh.split(',') : [],
     soDauVet: dv.tong,
     chiTiet: [...gop].map(([nhan, so]) => ({ nhan, so })).sort((a, b) => b.so - a.so),
-    cach: 'mem' as const, chan: lyDoChan(p, u), canhBao,
+    cach: 'mem' as const, chan, canhBao,
+    viec: chan ? { tong: 0, loai: [] } : xemViecKhiXoa(p, userId, () => xoaTaiKhoanTrongGd(u, homNay, p.userId)),
   };
 }
 
@@ -263,7 +259,11 @@ export function xoaTaiKhoan(p: Principal, userId: number): { ok: true; cach: 'me
   const chan = lyDoChan(p, u);
   if (chan) throw badRequest(chan);
   if (lopGvcnCua(u)) canXacNhan('Người này đang là GVCN lớp {ds} — vẫn xoá? Lớp sẽ thiếu GVCN.', { ds: lopGvcnCua(u)! }, 'Vẫn xoá');
-  return tx(() => xoaTaiKhoanTrongGd(u, homNay, p.userId));
+  const viec = viecCuaNguoi(userId);
+  const kq = tx(() => xoaTaiKhoanTrongGd(u, homNay, p.userId));
+  /* Đã xoá xong: lỗi lúc báo Head không được làm hỏng (hay báo sai) lần xoá. */
+  try { baoHeadChuaNguoi(p, u, viec); } catch (e) { console.error('[xoa-tai-khoan] báo Head việc chưa có người:', e); }
+  return kq;
 }
 
 /** Lõi xoá mềm, chạy TRONG giao dịch của nơi gọi, KHÔNG xét quyền / điều kiện chặn. `boi` null = máy làm (N330, đóng chi nhánh). */
@@ -385,6 +385,7 @@ export function khoiPhucTaiKhoan(p: Principal, userId: number): { ok: true; canh
       }
     }
     xetLaiHen(p.userId);
+    conn.prepare(`DELETE FROM notifications WHERE read_at IS NULL AND kind = 'nghi_chua_nguoi' AND dedup_key GLOB ? || '*'`).run(khoaTinXoa(userId));   // Đợt 65b
     veLaiNguoiCu(userId, p.userId);   // N140 PR-A2 (chủ SP 07/12): Case chờ nhận khi nghỉ về lại người được khôi phục
     const coMatKhau = !!(conn.prepare('SELECT password_hash FROM users WHERE id = ?').get(userId) as any)?.password_hash;
     if (!coMatKhau) canhBao.push(truoc.phanCong ? 'Đặt lại mật khẩu để người này đăng nhập.' : 'Đặt lại mật khẩu để người này đăng nhập; phân công lớp làm lại ở hồ sơ lớp.');

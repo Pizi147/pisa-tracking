@@ -372,7 +372,8 @@ export function HoTroHocVienTab() {
   const khopTim = (it: WorkItem) => !tim || khopTimViec(it, tim);
   const theoKhungGoc = (ds: WorkItem[]) => ds.filter((it) => (khung === 'tat-ca' || !it.khung || it.khung === khung) && (!loai || it.group === loai));
   const theoKhung = (ds: WorkItem[]) => theoKhungGoc(ds).filter((it) => cuaLopLoc(it) && khopTim(it));
-  const items = useMemo(() => theoKhung(tatCaViec), [tatCaViec, khung, loai, lopLoc, tim]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* Đợt 65b: "Chưa có người" (link từ tin chuông) lọc ngay ở đây — số đầu trang, số trên cột = số trên tin. */
+  const items = useMemo(() => theoKhung(tatCaViec).filter((it) => loc !== 'chua-nguoi' || khopLocNhanh(it, loc, homNay)), [tatCaViec, khung, loai, lopLoc, tim, loc, homNay]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* N142 b4: đang tìm / lọc lớp — tab vẫn là các tab khi không tìm (không khớp thì mờ, ẩn số — PR-39 ⑦). */
   const itemsGoc = useMemo(() => (dangTim ? theoKhungGoc(tatCaViec) : items), [tatCaViec, khung, loai, dangTim, items]);   // eslint-disable-line react-hooks/exhaustive-deps
   const locItems = useMemo(() => items.filter((it) => khopLocNhanh(it, loc, homNay)), [items, loc, homNay]);

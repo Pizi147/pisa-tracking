@@ -18,6 +18,8 @@ export type XemXoaTaiKhoan = {
   id: number; ten: string; email: string | null; vai: string[]; chiNhanh: string[];
   soDauVet: number; chiTiet: { nhan: string; so: number }[];
   cach: 'mem'; chan: string | null; canhBao: string[];
+  /** Đợt 65b: việc người này đang có ở Công việc, sang ai khi xoá. */
+  viec: { tong: number; loai: { nhan: string; so: number; den: { ai: string; so: number }[] }[] };
 };
 
 /**
@@ -88,6 +90,30 @@ export function XoaTaiKhoanPanel({ userId, onClose, onDone }: { userId: number; 
               )}
               {d.canhBao.map((c) => <p key={c} className="m-0 text-xs text-soon">{c}</p>)}
             </Khoi>
+            {d.viec.tong > 0 && (
+              <Khoi tieuDe={`${t('Việc đang giữ')} · ${d.viec.tong}`}>
+                <table className="w-full text-sm" style={{ tableLayout: 'fixed' }} aria-label={t('Việc đang giữ')}>
+                  <thead>
+                    <tr className="text-xs text-slate-400">
+                      <th scope="col" className="py-1 pr-3 text-left font-normal">{t('Loại việc')}</th>
+                      <th scope="col" className="w-16 py-1 text-center font-normal">{t('Số việc')}</th>
+                      <th scope="col" className="py-1 pl-3 text-left font-normal">{t('Sau khi xoá')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {d.viec.loai.map((l) => (
+                      <tr key={l.nhan} className="border-t align-top" style={{ borderColor: 'var(--line)' }}>
+                        <td className="py-1 pr-3 text-slate-300">{dich(l.nhan)}</td>
+                        <td className="py-1 text-center tabular-nums text-slate-100">{l.so}</td>
+                        <td className="py-1 pl-3 text-slate-200">
+                          {l.den.map((g) => <div key={g.ai} className={g.ai === 'Chưa có người' ? 'text-soon' : undefined}>{dich(g.ai)}{l.den.length > 1 && <span className="tabular-nums"> · {g.so}</span>}</div>)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </Khoi>
+            )}
           </>
         )}
     </KhungPanel>

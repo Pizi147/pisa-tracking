@@ -21,7 +21,7 @@ import { ghiQuyCheMo } from '../../lib/hdNgCanh.ts';
 import { ChuDich } from '../../ui/ChuDich.tsx';
 import { CacTruong, LichSuGap, lucNgan, type Truong } from '../../ui/LichSuThayDoi.tsx';
 import {
-  INTERVENTION_KIND_LABEL, MUC_BC, DIEM_CHU_TOI_DA, chuBc, chuCuaPhan, docDiemSua, gioVnHm, kqDiemBc, nhanCachXuLy, nhanMucBc, nhanOChu, phanDu, quyCheBaoCaoPh, thangCuaDot, tieuChiPhan, trongBc, tuanLich,
+  INTERVENTION_KIND_LABEL, MUC_BC, DIEM_CHU_TOI_DA, chuBc, chuCuaPhan, docDiemSua, gioVnHm, kqDiemBc, nhanCachXuLy, nhanMucBc, nhanOChu, oTrongBc, phanDu, tenOTrong, quyCheBaoCaoPh, thangCuaDot, tieuChiPhan, trongBc, tuanLich,
   type BanGhiBc, type ChuDaGhi, type ChuDaGhiEm, type DiemGocBc, type DuLieuChuDaGhi, type InterventionKind, type MucBc, type NguoiViet, type PhanBc,
 } from '@shared/domain/index.ts';
 import { boDau } from '@shared/huongDan/kieu.ts';
@@ -252,6 +252,16 @@ const chuCuaPhanLoai = (x: ChuDaGhiEm | undefined, khoa: string, loai: ChuDaGhi[
 export type EmKhong = { id: number; ten: string; dob?: string | null; nhan: string; than: ReactNode };
 const TIM_HV = <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg>;
 
+/** Đợt 65b câu 13: HV đã viết mà còn trống ô — mỗi HV một dòng: tên, các ô. Bấm tên về đúng bài. Người viết (dưới form) và Head (dưới bảng lớp) dùng chung. */
+export function ConTrongBc({ ds, onMo }: { ds: readonly { id: number; ten: string; o: string }[]; onMo?: (id: number) => void }) {
+  return !ds.length ? null : (
+    <section className="bbc-trong" aria-label={t('Đã viết, còn trống')}>
+      <h4>{t('Đã viết, còn trống')} <span>{t('{n} HV', { n: ds.length })}</span></h4>
+      <ul>{ds.map((e) => <li key={e.id}>{onMo ? <button type="button" className="link-nho" onClick={() => onMo(e.id)}>{e.ten}</button> : <b>{e.ten}</b>}<span>{e.o}</span></li>)}</ul>
+    </section>
+  );
+}
+
 /** Danh sách HV + form một HV + lịch sử ô — phần thân giống nhau ở tab và khung. */
 export function RuotVietBc({ v, lopId, dot, phan, nguoiCua, tenPhan, tk = null, onMo, khong = [], oTick, laTab = false, chan }: {
   v: VietBc; lopId: number; dot: string; phan: PhanBc; /** "X viết" ở đầu form. */ nguoiCua: (em: EmPhan) => ReactNode; /** Phần → tên ngắn, theo thứ tự (hàng điểm). */ tenPhan: ReadonlyMap<string, string>;
@@ -323,7 +333,9 @@ export function RuotVietBc({ v, lopId, dot, phan, nguoiCua, tenPhan, tk = null, 
           {chan}
         </>}
       </section>
-    </div></div>
+    </div>
+      <ConTrongBc ds={ds.map((e) => ({ id: e.id, ten: e.ten, o: tenOTrong(phan, oTrongBc(phan, ban.get(e.id)?.form ?? e.banGhi)).join(' · ') })).filter((e) => e.o)} onMo={setChon} />
+    </div>
   );
 }
 

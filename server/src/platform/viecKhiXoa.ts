@@ -1,0 +1,81 @@
+/**
+ * Đợt 65b câu 12: việc của một người khi xoá tài khoản — có bao nhiêu (đúng số ở Công việc của họ), sang ai, việc nào thành chưa có người; và tin cho Head.
+ * Không viết lại luật chuyển việc: xoá THẬT trong một giao dịch rồi cuộn lại, đọc danh sách việc trước và sau (cách của `xemTruocChuyen`).
+ */
+import { tx } from '../db.ts';
+import { demDongViec, donViDem, dongCuaToi, khopLocNhanh, laDuyetHanVh, laViecChamCheo } from '../../../shared/domain/index.ts';
+import { demoToday } from '../demoConfig.ts';
+import { loadPrincipal, type Principal } from '../permissions.ts';
+import { myWork, nhanNhomViec, type WorkItem } from '../worklist/mywork.ts';
+import { headCua } from '../worklist/nguoiNhan.ts';
+import { notify } from './audit.ts';
+import { trongBoNho, xoaNho } from './nguCanhRequest.ts';
+
+export type ViecKhiXoa = { tong: number; loai: { nhan: string; so: number; den: { ai: string; so: number }[] }[] };
+const CHUA = 'Chưa có người';
+
+/** Đọc danh sách việc như một lượt mới — không dùng lại bộ nhớ của trước / sau khi xoá. */
+const doc = <T>(fn: () => T): T => { xoaNho(); try { return trongBoNho(fn); } finally { xoaNho(); } };
+
+/** Việc CỦA người đó, mỗi phần tử = một đơn vị đếm (tổng = `summary.viec`, `demDongViec`). */
+export const viecCuaNguoi = (userId: number): WorkItem[] =>
+  doc(() => donViDem(dongCuaToi(myWork(loadPrincipal(userId)).dong ?? [])).filter((x) => !laViecChamCheo(x) && !laDuyetHanVh(x)));
+
+/** Việc `v` đang ở dòng nào sau khi xoá: Báo cáo PH và Chấm điểm có tên người trong khoá nên khớp theo lớp · đợt · kỹ năng. */
+function dongSau(v: WorkItem, sau: readonly WorkItem[], theoKhoa: ReadonlyMap<string, WorkItem>): WorkItem | undefined {
+  const boBc = (k: string) => k.split(':').slice(2).join(':'), boU = (k: string) => k.replace(/\|u.*/, '');
+  return theoKhoa.get(v.key) ?? sau.find((q) => q.group === v.group && q.classId === v.classId && (
+    v.group === 'bao_cao_ph' ? boBc(q.key) === boBc(v.key) : v.group === 'score' && boU(q.key) === boU(v.key) && !!v.kns?.every((k) => q.kns?.includes(k))));
+}
+
+type Di = { v: WorkItem; ai: string };
+/** Đọc sau khi đã xoá (hoặc đang mô phỏng xoá). */
+function diDau(p: Principal, userId: number, viec: readonly WorkItem[]): Di[] {
+  if (!viec.length) return [];
+  const cn = [...new Set(viec.map((v) => v.cn ?? null))];
+  const sau = doc(() => myWork(p, { nguoi: 'tat-ca', branchId: cn.length === 1 ? cn[0] : null })).items ?? [];
+  const theoKhoa = new Map(sau.map((x) => [x.key, x]));
+  return viec.map((v) => {
+    const s = dongSau(v, sau, theoKhoa);
+    /* Case, Kết quả PA giữ tên người cũ tới hết kỳ (N140): Head làm thay. Không còn dòng: việc của người nhận lớp, hiện lại khi phân công. */
+    return { v, ai: !s ? 'Chờ người mới' : s.ownerId === userId ? 'Head làm thay'
+      : s.ownerId != null ? s.owner ?? (s.ownerId === p.userId ? p.fullName : CHUA) : khopLocNhanh(s, 'chua-nguoi', '') ? CHUA : 'Người cùng vai' };   // việc cả lớp / theo dõi đợt: mọi Head, Admin cùng giữ
+  });
+}
+
+const CUON_LAI = Symbol('xem-truoc-xoa');
+/** Xem trước cho hộp xoá: `xoa` là lõi xoá mềm, chạy rồi cuộn lại nên không để lại gì. */
+export function xemViecKhiXoa(p: Principal, userId: number, xoa: () => unknown): ViecKhiXoa {
+  const viec = viecCuaNguoi(userId);
+  let ds: Di[] = [];
+  if (viec.length) {
+    try { tx(() => { xoa(); ds = diDau(p, userId, viec); throw CUON_LAI; }); }
+    catch (e) { if (e !== CUON_LAI) throw e; }
+    finally { xoaNho(); }
+  }
+  const loai = new Map<string, Map<string, number>>();
+  for (const { v, ai } of ds) {
+    const nhan = nhanNhomViec(v.group), den = loai.get(nhan) ?? new Map<string, number>();
+    loai.set(nhan, den.set(ai, (den.get(ai) ?? 0) + 1));
+  }
+  return { tong: viec.length, loai: [...loai].map(([nhan, den]) => ({
+    nhan, so: [...den.values()].reduce((a, b) => a + b, 0), den: [...den].map(([ai, so]) => ({ ai, so })).sort((a, b) => b.so - a.so) })).sort((a, b) => b.so - a.so) };
+}
+
+/** Đầu khoá tin của lần xoá người này — Khôi phục gỡ tin chưa đọc. */
+export const khoaTinXoa = (userId: number) => `nghi-chua-nguoi:${userId}:`;
+
+/** Sau khi xoá: mỗi Head có việc vừa thành chưa có người nhận MỘT tin. Số trên tin = số việc của danh sách tin mở ra. */
+export function baoHeadChuaNguoi(p: Principal, u: { id: number; full_name: string }, viec: readonly WorkItem[]): void {
+  const theoHead = new Map<number, WorkItem[]>();
+  for (const { v, ai } of diDau(p, u.id, viec)) {
+    const h = ai === CHUA ? headCua(v.cn) : null;
+    if (h && h !== p.userId) theoHead.set(h, [...(theoHead.get(h) ?? []), v]);
+  }
+  for (const [h, moi] of theoHead) {
+    const cn = [...new Set(moi.map((v) => v.cn ?? null))], mot = cn.length === 1 ? cn[0] : null;
+    const { n } = demDongViec((doc(() => myWork(loadPrincipal(h), { nguoi: 'tat-ca', branchId: mot })).dong ?? []).filter((x) => khopLocNhanh(x, 'chua-nguoi', demoToday())));
+    notify({ nhom: 'viec', userId: h, kind: 'nghi_chua_nguoi', title: `${n} việc chưa có người`, body: `Tài khoản ${u.full_name} đã xoá, để lại ${moi.length} việc`,
+      duong: `/cong-viec?nguoi=tat-ca&loc=chua-nguoi&cn=${mot ?? 'tat-ca'}`, dedupKey: `${khoaTinXoa(u.id)}${h}` });
+  }
+}

@@ -5330,6 +5330,12 @@ button.tcl:hover { border-color: var(--accent); }
 :is(.bbc-gv, .bbc-form) .bc-nguoi .mui { display: none; }
 
 .bbc-cq { container-type: inline-size; }
+.bbc-trong { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+.bbc-trong h4 { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--text); }
+.bbc-trong h4 span { margin-left: 4px; font-weight: 400; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.bbc-trong ul { margin: 0; padding: 0; list-style: none; }
+.bbc-trong li { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); align-items: start; gap: 12px; padding: 6px 0; font-size: 14px; line-height: 20px; color: var(--text-dim); }
+.bbc-trong li > :first-child { justify-self: start; text-align: left; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text); }
 .bbc-hai { display: grid; grid-template-columns: 256px minmax(0, 1fr); gap: 24px; margin-top: 16px; align-items: start; }
 .bbc-ds { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .bbc-ds ul { max-height: 616px; margin: 0; padding: 1px; overflow: auto; list-style: none; }

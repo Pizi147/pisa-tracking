@@ -11,7 +11,7 @@ import { mucSosTheoNhan } from '../../lib/format.ts';
 import { ChamSpeakingMuc } from './ChamSpeakingMuc.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import {
-  CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, mucCuaViec, gopLuuTru, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacDu, nhanMucCv, deadlineView, laCham, laKhan, laViecChamCheo, mucHanDong, tuanLich, type MucTab,
+  CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, mucCuaViec, gopLuuTru, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacDu, nhanMucCv, deadlineView, laCham, laKhan, laViecChamCheo, viecCaLop, mucHanDong, tuanLich, type MucTab,
   mauMuc, tenMonNgan, tenViecDu, chuDuTen, type TenViecDu,
   TEN_GAN_TVV, tenGon,
 } from '@shared/domain/index.ts';
@@ -420,16 +420,16 @@ export const KeBac2 = () => <span aria-hidden className="absolute left-[46px] ri
 /** Chung của một dòng việc: dòng gộp (`con`), đã xong, đang chọn, người giữ việc. */
 function useDong(it: WorkItem, { chon, xong, moCaDong, nguoiAn, anNguoi, gach, phien }: ChungDong) {
   const con = it.con?.length && !moCaDong(it) ? it.con : null;
-  const viecCaLop = it.group === 'chot_len_ft' || it.group === 'ky_vong_dau_ra';
+  const caLop = viecCaLop(it);
   /* QL Tất cả: người giữ việc cuối ô chi tiết. v12 S3: không lặp điều đã biết — việc của tôi, việc của GV đang xem (`nguoiAn`),
      bài chấm chéo ("GV chấm chéo" = tên nhóm), Admin (người phụ trách ở panel lớp) không ghi người. */
   const cc = laViecChamCheo(it) || dich(it.statusLabel) === CHAM_CHEO;
-  const nguoi = (anNguoi && !it.xong) || it.mine || cc || (nguoiAn != null && it.ownerId === nguoiAn) ? null : it.owner ?? (it.ownerId === null && !viecCaLop ? t('Chưa có người') : null);
+  const nguoi = (anNguoi && !it.xong) || it.mine || cc || (nguoiAn != null && it.ownerId === nguoiAn) ? null : it.owner ?? (it.ownerId === null && !caLop ? t('Chưa có người') : null);
   /* CV-1 (mockup v30 a4): cột Phụ trách (Của GV / Tất cả) — tên người giữ việc ở MỌI dòng, cả việc của chính người xem. */
   const { session } = useSession();
   const pt = cc && !(it.xong && it.mine === false && it.owner) ? t('GV Speaking') :   // N274 (bấm thử PR-59): Speaking đã chấm của người khác — tên người chấm
     it.nguoiGop?.length ? it.nguoiGop.join(', ') :   // Đợt 39a-2: dòng Điểm của Admin gộp nhiều GV
-    it.mine ? session?.user?.fullName ?? '' : it.owner ?? (it.ownerId === null && !viecCaLop ? t('Chưa có người') : '');
+    it.mine ? session?.user?.fullName ?? '' : it.owner ?? (it.ownerId === null && !caLop ? t('Chưa có người') : '');
   return { con, daXong: xong.has(it.key), dangChon: chon === it.key, nguoi, pt, oLai: !gach && (phien ?? xong).has(it.key) };
 }
 

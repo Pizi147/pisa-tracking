@@ -10931,6 +10931,9 @@ await runPrDot65aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 65c (N557): Checkpoint do Head xếp, công tắc theo lớp. */
 const { runPrDot65cTests } = bocTep('prDot65c', await import('./prDot65c.tests.ts'));
 await runPrDot65cTests({ check, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 65b (N560): huỷ luôn việc chuyển, xoá tài khoản, Báo cáo PH. */
+const { runPrDot65bTests } = bocTep('prDot65b', await import('./prDot65b.tests.ts'));
+await runPrDot65bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

@@ -10,7 +10,7 @@ import {
 import { addDays, badRequest, canXacNhan, chuTuDo, conflict, diffDays, forbidden, isIsoDate, notFound, nowIso, padCode, loi } from '../util.ts';
 import { chaCuaLuot, goTinTuXongSos } from '../yThuc/sosCha.ts';
 import { kiemXemTuyen, nguoiBoSos, viecChinhQuaTuyen, viecMoCuaTuyen } from '../yThuc/tuyen.ts';
-import { dungTuyen, moLaiTuyen } from '../classes/dungTuyen.ts';
+import { dungTuyen, huyChuyenCung, lenhDaHuyCung, lenhDaTraCung, lenhHuyDuoc, moLaiTuyen, traChuyenCung } from '../classes/dungTuyen.ts';
 import { xemYThucHv } from '../yThuc/access.ts';
 import { boLopCu, can, scopeFor, type Principal, type Scope } from '../permissions.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
@@ -963,9 +963,10 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
   };
   const docConXoa = () => (conn.prepare(`${CAY_VH('?1')} SELECT COUNT(*) AS n FROM cay_`).get(taskId) as { n: number }).n;
   const xoaDuoc = (t: any) => quyenXoaViec(p, t) && chanXoaViec(t) === null;
+  const docHuyChuyen = (t: any) => (closed(t.progress) ? [] : lenhHuyDuoc(p, t));
   const viecDoc = [gioHanLo, cua, () => { const c = docTask(taskId).parent_task_id; return c && docCha(c); },
     docSubs, docTd, docHist, docLanTd, docHv, docTep, docCapNhat, docCase, demoToday,
-    () => { const t = docTask(taskId), lan = docLanTd(); docTen(t, docSubs(), docHist(), lan, mdCua(t, docTd(), lan), docNguoiChinh(t, t.cha_loai && t.cha_id ? chaViecCua(p, t.cha_loai, t.cha_id) : null)); }, () => docSubs().length && docConXoa(), () => xoaDuoc(docTask(taskId))];
+    () => { const t = docTask(taskId), lan = docLanTd(); docTen(t, docSubs(), docHist(), lan, mdCua(t, docTd(), lan), docNguoiChinh(t, t.cha_loai && t.cha_id ? chaViecCua(p, t.cha_loai, t.cha_id) : null)); }, () => docSubs().length && docConXoa(), () => xoaDuoc(docTask(taskId)), () => docHuyChuyen(docTask(taskId))];
   docTruocSauCong(cua, () => viecDoc);
   const gioHan = gioHanLo();
   const { t, q } = cua();
@@ -1112,6 +1113,8 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
       /** PR-03 (K3-11): "Dừng việc…" ở ⋯ — CÙNG điều kiện `updateMgmtTask` (`coTheCapNhat`: + người giao việc gốc, N203 #4); `canUpdate` hẹp hơn nên người giao mất nút. */
       /** N273 c15: việc tay không còn Dừng hẳn (cần thêm thời gian → sửa hạn, không cần nữa → Xoá); việc tuyến giữ. */
       canDung: !closed(t.progress) && !viecTayVh(t) && (coQuyen || q.phuTrach || capNhat),
+      /** N560 ⑩: số HV ở lựa chọn "Huỷ luôn việc chuyển" của hộp Dừng việc. */
+      ...(t.tuyen_loai === 'chuyen_lop' && !closed(t.progress) && (coQuyen || q.phuTrach || capNhat) ? { huyChuyen: docHuyChuyen(t).length } : {}),
       /** N272 a4 (K5): việc Dừng hẳn mở lại được (⋯ "Mở lại") — CÙNG cổng `updateMgmtTask` (`coTheCapNhat`), máy chủ đã nhận dừng → đang làm. */
       canMoLai: t.progress === 'stopped' && capNhat,
       /** PR-64: việc tay — đã dừng từ trước N273 c15 thì panel một dòng "Đã dừng (cũ) · Mở lại" (không mục ⋯). */
@@ -1642,6 +1645,8 @@ function updateMgmtTaskGoc(p: Principal, taskId: number, input: {
   phienBan?: string | null;
   /** PR-10 (K2-02): Hoàn tác ngay trên toast (xong → đang làm) — về nguyên trạng: không dời hạn, không chuông. */
   nhanh?: boolean;
+  /** N560 ⑩: dừng việc chính Chuyển lớp thì huỷ luôn các quyết định chưa tới tuần. */
+  huyChuyen?: boolean;
 }) {
   const conn = db();
   docTruocGhi([() => docTask(taskId), () => coTheCapNhat(p, docTask(taskId)), () => chiTheoDoiVh(p, docTask(taskId))]);
@@ -1715,6 +1720,9 @@ function updateMgmtTaskGoc(p: Principal, taskId: number, input: {
   return tx(() => {
     ghiLamThay(p, t);
     const before = t.progress;
+    /* N560 ⑩: Hoàn tác "Mở lại" thì huỷ lại đúng các quyết định lần Mở lại vừa trả. */
+    const chuyen = t.tuyen_loai !== 'chuyen_lop' ? [] : input.progress === 'stopped' ? (input.nhanh ? lenhDaTraCung(taskId) : input.huyChuyen ? lenhHuyDuoc(p, t) : [])
+      : before === 'stopped' && !closed(input.progress) ? lenhDaHuyCung(taskId) : [];
     /* VH-1: so-và-đổi theo lần sửa đã đọc — hai người lưu cùng lúc: người sau 409. */
     if (!conn
       .prepare(
@@ -1772,7 +1780,8 @@ function updateMgmtTaskGoc(p: Principal, taskId: number, input: {
         conn.prepare(`INSERT INTO task_history (task_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'progress', ?, ?, ?, ?)`)
           .run(s.id, before, s.cu, p.userId, nowIso());
       }
-      moLaiTuyen(p, t);
+      moLaiTuyen(p, t, chuyen);
+      traChuyenCung(p, t, chuyen, input.nhanh === true);
     }
     if (closed(before) && !closed(input.progress) && input.nhanh) {
       /* PR-10: Hoàn tác nhanh — lịch sử tiến độ đã ghi; không dời hạn, không chuông.
@@ -1816,6 +1825,7 @@ function updateMgmtTaskGoc(p: Principal, taskId: number, input: {
     } else bao(t, p.userId, suKien, [TASK_PROGRESS_LABEL[input.progress as TaskProgress], note].filter(Boolean).join(' · '), uid, suKien === 'xong' ? `${p.fullName ?? 'Ai đó'} đã xong` : undefined,
       /* N273 c3: việc con xong → người giữ việc chính */ suKien === 'xong' && t.parent_task_id ? [(conn.prepare('SELECT assignee_user_id AS u FROM tasks WHERE id = ?').get(t.parent_task_id) as any)?.u ?? null] : []);
     if (input.progress === 'stopped') dungTuyen(p, t);   // sau tin: người giữ bước vẫn là người theo dõi việc chính, mỗi người một tin
+    if (input.progress === 'stopped') huyChuyenCung(p, t, chuyen, reason || null, `gv:van_hanh:${taskId}:dung:${uid}`);
     /* S3 D1: việc con giao tay cuối xong → việc chính tự xong (N284: không mở lại). N295 ㉑ · N298 ③: ai nhận tin Xong của việc chính (phụ trách, theo dõi) thì tin đó thay tin việc con — mỗi người MỘT tin. */
     if (dongBoViecChinh({ task: [taskId] , boi: p.userId }).includes(t.parent_task_id)) {
       const dau = `gv:van_hanh:${t.parent_task_id}:xong`;
