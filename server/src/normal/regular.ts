@@ -657,15 +657,29 @@ function ghiLuotLop(ds: readonly any[], luot: ReadonlyMap<number, number>): void
   for (const a of ds) { const l = luot.get(a.id); if (l && l !== luotLop(a)) (theoLuot.get(l) ?? theoLuot.set(l, []).get(l)!).push(a.id); }
   for (const [l, id] of theoLuot) theoLo(id, (lo, ph) => { db().prepare(`UPDATE assessment_attempts SET luot_lop = NULLIF(?, attempt_no) WHERE id IN (${ph})`).run(l, ...lo); }, THAM_SO_TOI_DA - 1);
 }
-/** N564: Checkpoint tự về lớp HV đang học (`veLopDangHoc`, lớp đã ghi): gắn vào lượt của lớp gần tuần nhất mà HV chưa giữ, không đổi tuần. */
+/**
+ * N564: Checkpoint đã có điểm tự về lớp HV đang học (`veLopDangHoc`, lớp đã ghi): gắn vào lượt của lớp gần tuần nhất, không đổi tuần.
+ * Đợt 71e: lượt đó HV đang giữ bằng bài CHƯA thi (còn tới tuần) thì bài chưa thi dời sang lượt sau của lớp, hết lượt thì huỷ như lúc chuyển lớp; bài có điểm, đã qua tuần
+ * thì không đẩy. Lượt chỉ mình HV này có (`chung` không thấy) cũng không đẩy: dời đi thì không còn lượt nào để về.
+ */
 export function ganLuotLop(ids: readonly number[], classId: number): void {
   if (!lopDayDu().get(classId)?.moc_lap) return;
   const ds = db().prepare(`SELECT a.id, a.cycle_id, a.attempt_no, a.luot_lop, 1 AS co_diem, ${CUA_HV_SQL('a')} AS cua_hv FROM assessment_attempts a
     WHERE a.id IN (${DS_JSON}) AND a.kind = 'checkpoint' AND a.attempt_no <= ${SO_TEST_GOC} ORDER BY a.attempt_no`).all(JSON.stringify(ids)) as any[];
   if (!ds.length) return;
-  const luot = new Map<number, number>();
+  const luot = new Map<number, number>(), homNay = demoToday();
+  const cho = db().prepare(`SELECT a.id, a.cycle_id, a.attempt_no, a.luot_lop, ${TUAN_CP_SQL('a')} AS tuan FROM assessment_attempts a
+    WHERE a.cycle_id IN (${DS_JSON}) AND a.class_id = ? AND a.kind = 'checkpoint' AND a.attempt_no <= ${SO_TEST_GOC} AND a.status = 'planned' AND a.id NOT IN (${DS_JSON})
+      AND NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL))`)
+    .all(JSON.stringify(ds.map((a) => a.cycle_id)), classId, JSON.stringify(ids)).filter((a: any) => conToi(a.tuan, homNay)) as any[];
+  const chung = new Set(cho.length ? (luotCheckpointLop([classId], [...ids, ...cho.map((a) => a.id)]).get(classId) ?? []).map((l) => l.no) : []);
+  const nhuong = new Set(cho.filter((a) => chung.has(luotLop(a))).map((a) => a.id as number));
+  for (const a of ds) a.cua_hv = JSON.stringify((JSON.parse(a.cua_hv ?? '[]') as [number, ...unknown[]][]).filter(([id]) => !nhuong.has(id)));
   xepLuotLop(ds, luotCheckpointLop([classId], ids).get(classId) ?? [], classId, '', undefined, luot);
   ghiLuotLop(ds, luot);
+  const lay = new Set(ds.map((a) => `${a.cycle_id}:${luot.get(a.id)}`));
+  const day = new Set(cho.filter((a) => nhuong.has(a.id) && lay.has(`${a.cycle_id}:${luotLop(a)}`)).map((a) => a.cycle_id));
+  if (day.size) theoLopMoiKhiChuyen(cho.filter((a) => day.has(a.cycle_id) && nhuong.has(a.id)).map((a) => a.id), classId, homNay, null);
 }
 /**
  * N564 (phần của `theoLopMoiKhiChuyen`): gắn từng Checkpoint đi theo HV vào một lượt của lớp mới `cp` (ghi vào `luot`), trả tuần của lượt được dời; lượt không có tuần
@@ -849,6 +863,14 @@ export function sinhCheckpointKeTiep(classIds: readonly number[] | null, homNay:
   else lop.push(...(conn.prepare(cauLop).all() as any[]));
   if (!lop.length) return [];
   const lichCp = luotCheckpointLop(lop.map((c) => c.id as number));
+  /* Đợt 71e: lượt duy nhất toàn bài HV mang từ lớp cũ sang (tạo trước lúc vào lớp, từ đó chưa ai xếp, dời theo lớp này) thì lớp vẫn chưa có lượt nào.
+     ponytail: chỉ hỏi khi lớp có đúng một lượt (một câu); một HV mang hai bài dở sang thì chưa bắt, cần thì bỏ điều kiện `size`. */
+  const motLuot = [...lichCp].filter(([, l]) => l.length === 1).map(([id]) => id);
+  if (motLuot.length) for (const r of conn.prepare(`SELECT a.class_id AS id FROM assessment_attempts a
+      LEFT JOIN enrollments e ON e.student_id = a.student_id AND e.class_id = a.class_id AND e.status = 'active'
+     WHERE a.class_id IN (${DS_JSON}) AND a.kind = 'checkpoint' AND a.attempt_no <= ${SO_TEST_GOC} AND a.status != 'cancelled'
+     GROUP BY a.class_id HAVING MIN(COALESCE(a.created_at < e.created_at AND NOT EXISTS (SELECT 1 FROM attempt_schedule_history h
+        WHERE h.attempt_id = a.id AND h.created_at >= e.created_at AND h.action IN ('created', 'recreated', 'moved', 'restored', 'reopened', 'week_set', 'skill_week_set')), 0)) = 1`).all(JSON.stringify(motLuot)) as any[]) lichCp.delete(r.id);
   const lopId = new Map(lop.filter((c) => lichCp.has(c.id)).map((c) => [c.id as number, c]));   // lớp chưa có Checkpoint nào: chờ Head xếp lượt đầu
   if (!lopId.size) return [];
   const chon = cycleIds ? new Set(cycleIds) : null;

@@ -110,7 +110,7 @@ export async function runDot26VangTests(t: YThucTestKit) {
     /* Bấm "Vắng → …" khi đã gõ nhận xét / chọn người chấm: gửi tiếp như gõ "-" rồi Lưu, không mất chữ. */
     const gv = hop.slice(hop.indexOf('const ghiVang ='), hop.indexOf('const boKhongDuThi'));
     assert(/loiNx/.test(gv) && /them = themCua\(false\)/.test(gv) && /\[\{ noShow: true \}, \.\.\.\(Object\.keys\(them\)\.length \? \[them\] : \[\]\)\]/.test(gv), 'nhận xét đi cùng "Vắng"');
-    assert((hop.match(/themCua\(/g) ?? []).length === 2 && !/them\.nhanXet =/.test(hop), 'Lưu và Vắng dựng phần ngoài điểm bằng một hàm');
+    assert((hop.match(/themCua\(/g) ?? []).length === 3 && !/them\.nhanXet =/.test(hop), 'Lưu và Vắng dựng phần ngoài điểm bằng một hàm');
   });
 
   check('D26-3c · web: ô Mock chưa có điểm trong lưới điểm để TRỐNG ở mọi chỗ (chủ SP 24/12 "Để trống ô Mock") — "–" mờ giống dấu vắng "-"; ô nhập được, ô chỉ xem, ô W tổng', () => {
@@ -138,8 +138,8 @@ export async function runDot26VangTests(t: YThucTestKit) {
     assert(/mucThaoTacO\(/.test(luot) && /luu\.dau\(k, false\)/.test(luot), 'hồ sơ lượt dùng cùng hàm');
     assert(/useMenuOThuong\(row, sheet, onReload, dau\)/.test(luoi) && /useMenuOThuong\(row, sheet, onReload, dau\)/.test(mot), 'lưới và màn một kỹ năng truyền `dau`');
     /* Hoàn tác của "Đã bỏ vắng … về …" gửi cờ trả lại dấu; giữ lịch / khôi phục thì không có nút. */
-    assert(/traLai \? \{ noShow: true, hoanTac: true \} : \{ noShow: bat \}/.test(luoi), 'cờ hoanTac');
-    assert(/key: `vang:\$\{attemptId\}:\$\{skill\}`, ms: HOAN_TAC_VANG_MS, demLui: true,\s*hanhDong: \{ nhan: t\('Hoàn tác'\), onBam: \(\) => void dau\(skill, true, undefined, true\) \}/.test(luoi), 'nút Hoàn tác của Bỏ vắng');
+    assert(/traLai \? \{ noShow: true, hoanTac: true \} : \{ noShow: bat, \.\.\.\(bat \? \{ diemLucMo: lucMo \} : \{\}\) \}/.test(luoi), 'cờ hoanTac');
+    assert(/key: `vang:\$\{attemptId\}:\$\{skill\}`, ms: HOAN_TAC_VANG_MS, demLui: true,\s*hanhDong: \{ nhan: t\('Hoàn tác'\), onBam: \(\) => void dau\(skill, true, undefined, undefined, true\) \}/.test(luoi), 'nút Hoàn tác của Bỏ vắng');
     /* Hộp nhỏ tại ô, dùng lại đúng đường lưu của hộp cũ; panel vẫn còn cho nơi không có ô neo. */
     assert(/if \(neo && tt === 'bao-vang'\) return \(\s*<HopNeo /.test(hop) && /<KhungPanel /.test(hop), 'HopNeo cho Vắng, KhungPanel cho việc khác');
     assert(/onSubmit=\{\(e\) => \{ e\.preventDefault\(\); void luu\(\); \}\}/.test(hop) && /t\('Ghi vắng'\)/.test(hop), 'nút Ghi vắng = đường lưu cũ');

@@ -1567,7 +1567,7 @@ const EN_B_MAY = {
   'Tự xếp khi vào lớp': 'Scheduled on joining',
   'Tự xếp Checkpoint kế tiếp': 'Next Checkpoint scheduled automatically',
   'Không tìm thấy lượt đánh giá': 'Assessment not found',
-  'MT0 chấm band — nhập ở Test › Điểm theo lớp › MT0.': 'MT0 is marked in bands — enter it in Tests › Scores by class › MT0.',
+  'MT0 chấm band — nhập ở Test › Lịch Test tuần.': 'MT0 is marked in bands — enter it in Tests › Weekly tests.',
   'Lượt này không thuộc lớp thường.': 'This test is not in a Normal class.',
   'Lớp {name} không có kỹ năng {tenMon}.': 'Class {name} has no {tenMon}.',
   'Một lần gửi chỉ làm một việc: nhập điểm, hoặc ghi/gỡ dấu "-".': 'One save does one thing: enter a score, or add/remove "-".',

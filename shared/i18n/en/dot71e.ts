@@ -6,4 +6,5 @@ export const EN_DOT71E = {
   '{ten} đang chấm dở lúc {luc}: {diem} — ghi đè bằng điểm của bạn?': '{ten} has started grading at {luc}: {diem} — overwrite with your score?',
   '{ten} đang chấm dở lúc {luc}: {diem} — vẫn ghi vắng?': '{ten} has started grading at {luc}: {diem} — still mark absent?',
   'Ghi {ngay}': 'Recorded {ngay}',
+  'Bản lúc mở không hợp lệ.': 'The version you opened is invalid.',
 } satisfies Record<string, Dich>;

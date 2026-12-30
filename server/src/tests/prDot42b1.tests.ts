@@ -152,6 +152,6 @@ export async function runPrDot42b1Tests(t: any) {
     for (const k of ['doi-lich', 'doi-han', 'dua-lai', 'khoi-phuc-kq', 'khoi-phuc-luot', 'xoa']) assert(p.includes(`key: '${k}'`), `mất mục ${k}`);
     for (const f of ['BangMockTest', 'BangHoSoLop']) assert(/<PanelPhieuMt /.test(doc(`web/src/modules/classes/${f}.tsx`)), `${f} chưa mở phiếu tại chỗ`);
     assert(/longTrong an=\{!!con\}/.test(p) && /<QuayLaiPanel\.Provider/.test(p), 'hộp con phải thay ruột phiếu');
-    assert(/<div key=\{d\.id\}/.test(p) && /boChuRoi\(panel!\.sau!\)/.test(p) && /useBaoDangSua\(tt === 'loi' \|\| tt === 'dai'\)/.test(doc('web/src/modules/fasttrack/NhanXet.tsx')), 'sang HV khác: chữ chưa lưu phải hỏi, không nằm lại ở ô của HV kia');
+    assert(/<div key=\{d\.id\}/.test(p) && /boChuRoi\(panel!\.sau!\)/.test(p) && /useBaoDangSua\(tt === 'loi' \|\| tt === 'dai' \|\| !!cm\.trung\)/.test(doc('web/src/modules/fasttrack/NhanXet.tsx')), 'sang HV khác: chữ chưa lưu phải hỏi, không nằm lại ở ô của HV kia');
   });
 }
