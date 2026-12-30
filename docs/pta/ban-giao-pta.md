@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên đang làm: `local_ac9044d2-8b31-44a3-a9d7-18dc390b5efd`. Tệp và git khác nhau thì tin git.
 
-Số kế tiếp: luật **N556** · **Đợt 64** · luật cứng **K32** · sổ tay **C24, F26**.
+Số kế tiếp: luật **N557** · **Đợt 65** · luật cứng **K32** · sổ tay **C24, F26**.
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -23,9 +23,9 @@ Remote Control: 28/12 chủ SP từ chối bật, nên không tự bật, chờ 
 
 ## Việc dở, theo thứ tự
 
-Đợt 62 (#3696) và Đợt 63 (#3697) đã vào main 30/12, đều check đạt (11.160 và 11.208 phép), chưa deploy. Không phiên con nào đang chạy. Máy đã dọn 30/12.
+Đợt 62 (#3696) và Đợt 63 (#3697) đã vào main 30/12, đều check đạt (11.160 và 11.208 phép); Đợt 64 (N556) cũng vào main 30/12, 11.210 phép. Chưa deploy cả ba. Không phiên con nào đang chạy. Máy đã dọn 30/12.
 
-1. Chờ chủ SP trả lời 17 câu ở `docs/superpowers/specs/2026-12-30-dot-63/ke-hoach.md`, mục "Chờ chủ SP". Trả lời xong thì ghi `plan.md` (từ N556) và làm Đợt 64, kèm mục "Để sau" của kế hoạch Đợt 62 và 63.
+1. Chờ chủ SP trả lời 17 câu ở `docs/superpowers/specs/2026-12-30-dot-63/ke-hoach.md`, mục "Chờ chủ SP". Trả lời xong thì ghi `plan.md` (từ N557) và làm Đợt 65, kèm mục "Để sau" của kế hoạch Đợt 62 và 63.
 2. Các chỗ chưa bấm tay: mục "Để bấm thử cuối" ở `ban-giao-63a.md` đến `63d.md`.
 
 **Cách làm đêm 30/12:** lượt không phải chủ SP nhắn thì `start_session` bị từ chối, nên dùng trợ lý (`Agent`), mỗi trợ lý một worktree riêng, `node_modules` là lối tắt. Trợ lý bấm thử: `nguoi-dung-bam-thu`, mỗi lượt khoảng 35 phút. Chạy lẻ: tệp chuỗi phải `PISA_NHOM=1/9`, nhóm khác đỏ giả.

@@ -1,7 +1,8 @@
-import { DS_JSON, db, theoLoJson } from '../db.ts';
+import { DS_JSON, LO_JSON, db, theoLoJson } from '../db.ts';
 import { phanCongDangHieuLuc } from '../worklist/scoreDebt.ts';
 import { activeAt, phanCongDaNap } from '../permissions.ts';
 import { nhomBoSauFinal } from './boTro.ts';
+import { HOAT_DONG_O } from '../worklist/hieuLuc.ts';
 import { hanKqPaHieuLuc, type DongPaKy } from '../../../shared/domain/index.ts';
 import { nguoiLucHan } from './lucHan.ts';
 import { caseDangGiu } from './hanChuyenLop.ts';
@@ -68,7 +69,7 @@ export function nguoiDayNhom(nhom: readonly (string | null | undefined)[]): Map<
  * PA Bổ trợ miễn phí (`mt:{lượt}`) có Người dạy là tài khoản → Người dạy của CHÍNH PA đó (GV-CU-BO-TRO; Đợt 11 · Việc 7).
  * Case `tong_hop` / PA miễn phí `mt:{lượt}` không Người dạy → GVCN lớp hiện tại; còn lại (cả Bổ trợ giữa khoá nhiều môn `gk:{lượt}` — Việc 7) → CHỦ CASE
  * (N219 A2, khuôn 1.1 — trước: GVBM đúng môn ở lớp hiện tại, em chuyển lớp thì kỳ chưa tới hạn sang GV lớp mới); Case chưa có chủ → GVBM đúng môn ở lớp hiện tại
- * (phân công đang hiệu lực, `writing1/2` → `writing` khi lớp không phân công riêng W1/W2). Kỳ đã quá hạn: người lúc hạn (N83). Theo lô: tối đa hai câu mỗi lô lớp.
+ * (phân công đang hiệu lực, `writing1/2` → `writing` khi lớp không phân công riêng W1/W2). Kỳ đã quá hạn ở nguyên người giữ nó NGÀY HẠN (N556, `giuLucHan`). Theo lô: tối đa hai câu mỗi lô lớp.
  */
 export function nguoiGiuKetQua(rows: readonly DongGiuKetQua[], ngay: string,
   /** N85: id PA mà người giữ là người LÚC HẠN (khác lớp / phân công hôm nay) — "Của tôi" của GV hôm nay không hiện dòng đó. */ lucHan?: Set<number>): Map<number, number | null> {
@@ -98,25 +99,40 @@ export function nguoiGiuKetQua(rows: readonly DongGiuKetQua[], ngay: string,
   const mon = (r: DongGiuKetQua) => gvbm.get(`${r.classId}|${r.topic}`)?.userId
     ?? (r.topic === 'writing1' || r.topic === 'writing2' ? gvbm.get(`${r.classId}|writing`)?.userId : undefined);
   const nguoiDayCua = (r: DongGiuKetQua) => (r.nguoiDay !== undefined ? r.nguoiDay ?? undefined : !r.laMiniTest ? dayPa.get(r.id) : r.nhomBoTro ? day.get(r.nhomBoTro) : undefined);
-  const luc = giuLucHan(rows.filter((r) => nguoiDayCua(r) === undefined), ngay, chung);
+  const luc = giuLucHan(rows.filter((r) => nguoiDayCua(r) === undefined), ngay, chung, (r) => chuCua(r) != null);
   /* N140 (chủ SP 06/12): PA của Case đang GIỮ ở GV cũ (`henChuyenCase`) → GV cũ giữ việc tới hết kỳ cuối, không về GV lớp hôm nay (0 câu khi đã nhớ trong request). */
   const giuPa = caseDangGiu().theoPa;
   /* chủ đã đổi tay (khác người giữ) → không còn giữ (dòng giữ dọn ở lần thả kế — `banGiaoCaseCho`) */
   const giu = (r: DongGiuKetQua) => { const u = r.laMiniTest ? undefined : giuPa.get(r.id); /* N219 A3: id Mini Test không phải id PA */ return u !== undefined && (r.ownerUserId == null || r.ownerUserId === u) ? u : undefined; };
   for (const r of rows) if (nguoiDayCua(r) === undefined && (luc.has(r.id) || giu(r) !== undefined)) lucHan?.add(r.id);
-  return new Map(rows.map((r) => [r.id, (nguoiDayCua(r) ?? luc.get(r.id) ?? giu(r)
+  return new Map(rows.map((r) => [r.id, (nguoiDayCua(r) ?? giu(r) ?? luc.get(r.id)
     ?? (r.classId == null ? undefined : chung(r) ? gvcn.get(r.classId) : chuCua(r) ?? mon(r))) ?? chuCua(r) ?? null]));
 }
 
 /**
- * N83 (chủ SP 30/11 + 02/12 "hạn đã quá từ lâu, nhưng giờ lại tính cho GV mới"): kỳ Kết quả PA có hạn TRƯỚC hôm nay thuộc người giữ LÚC HẠN — GVBM đúng môn
- * (GVCN với Case / nhóm chung) của lớp em học NGÀY HẠN, phân công hiệu lực ngày đó (cả dòng đã kết thúc). Em chuyển lớp / lớp đổi GV SAU hạn → GV cũ vẫn giữ,
- * GV mới không nhận, không quá hạn. Người lúc hạn đã nghỉ (không còn vai) hoặc lớp lúc hạn không ai → không ghi đè (người giữ hôm nay như cũ — N69).
- * Một câu mỗi lô em (chỉ khi có kỳ quá hạn): ghi danh × phân công của mọi lớp em từng học.
+ * N83 (chủ SP 30/11 + 02/12 "hạn đã quá từ lâu, nhưng giờ lại tính cho GV mới"): kỳ Kết quả PA có hạn TRƯỚC hôm nay thuộc người giữ LÚC HẠN. Em chuyển lớp /
+ * lớp đổi GV SAU hạn → GV cũ vẫn giữ, GV mới không nhận, không quá hạn.
+ * N556 (chủ SP 30/12 "Người đang giữ"): người lúc hạn = người luật trên chỉ ra vào CHÍNH ngày hạn, việc không nhảy sang GV dạy môn khi vừa đỏ:
+ *  · Case có chủ (`coChu`) → chủ Case ngày hạn: chưa đổi chủ sau hạn → không ghi đè (chủ nay); có mốc chuyển (`chuyen_lop:moc`) sau hạn → người cũ của lần đó;
+ *  · Case chưa có chủ → GVBM đúng môn, Case / nhóm chung → GVCN: của lớp em học ngày hạn, phân công hiệu lực ngày đó (cả dòng đã kết thúc).
+ * Người lúc hạn đã nghỉ (không còn vai) hoặc lớp lúc hạn không ai → không ghi đè (người giữ hôm nay như cũ — N69). Tối đa hai câu mỗi lô, chỉ khi có kỳ quá hạn.
  */
-function giuLucHan(rows: readonly DongGiuKetQua[], ngay: string, chung: (r: DongGiuKetQua) => boolean): Map<number, number> {
-  return nguoiLucHan(rows.flatMap((r) => {
-    const han = r.pa && r.studentId != null ? hanKqPaHieuLuc(r.pa, ngay) : null;
-    return han ? [{ k: r.id, sid: r.studentId!, han, mon: chung(r) ? null : r.topic }] : [];
-  }), ngay);
+function giuLucHan(rows: readonly DongGiuKetQua[], ngay: string, chung: (r: DongGiuKetQua) => boolean, coChu: (r: DongGiuKetQua) => boolean): Map<number, number> {
+  const theoLop: { k: number; sid: number; han: string; mon: string | null }[] = [], theoChu: [number, string | null, string][] = [];
+  for (const r of rows) {
+    const han = r.pa && r.studentId != null ? hanKqPaHieuLuc(r.pa, ngay)?.slice(0, 10) : null;
+    if (!han || han >= ngay) continue;
+    if (!chung(r) && coChu(r)) theoChu.push([r.id, r.laMiniTest ? r.nhomBoTro : null, han]);
+    else theoLop.push({ k: r.id, sid: r.studentId!, han, mon: chung(r) ? null : r.topic });
+  }
+  const out = nguoiLucHan(theoLop, ngay);
+  const o = (i: number) => `json_extract(j.value, '$[${i}]')`;
+  for (let i = 0; i < theoChu.length; i += LO_JSON) {
+    for (const d of db().prepare(`SELECT ${o(0)} AS id, h.nguoi_cu AS u, ${HOAT_DONG_O('h.nguoi_cu', 's.branch_id')} AS con_lam FROM json_each(?) j
+        JOIN sos_cases sc ON sc.id = CASE WHEN ${o(1)} IS NULL THEN (SELECT iv0.case_id FROM case_interventions iv0 WHERE iv0.id = ${o(0)}) ELSE ${CASE_GIU_MINI_TEST(o(1))} END
+        JOIN viec_han_lan h ON h.id = (SELECT h1.id FROM viec_han_lan h1 WHERE h1.loai = 'chuyen_lop:moc' AND h1.viec_id = sc.id AND h1.ngay > ${o(2)} ORDER BY h1.ngay, h1.id LIMIT 1)
+        LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id)
+       WHERE h.nguoi_cu IS NOT NULL`).all(JSON.stringify(theoChu.slice(i, i + LO_JSON))) as any[]) if (d.con_lam) out.set(d.id, d.u);
+  }
+  return out;
 }

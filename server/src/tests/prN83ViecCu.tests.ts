@@ -58,6 +58,8 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
       .run(cid, o.han, NOW).lastInsertRowid);
     return { sid, cid, pa };
   };
+  /** Mốc đổi chủ Case (mọi đường bàn giao đều ghi — `datLaiHanKhiChuyenLop`). */
+  const moc = (cid: number, cu: number) => conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_moi, mac_dinh, luc, nguoi_cu, ngay) VALUES ('chuyen_lop:moc', ?, ?, 0, ?, ?, ?)`).run(cid, T, NOW, cu, T);
   const giu = (x: { sid: number; pa: number }, lopHienTai: number, coHan = true) => {
     const iv = get('SELECT * FROM case_interventions WHERE id = ?', x.pa);
     return nguoiGiuKetQua([{ id: x.pa, topic: 'writing', nhomBoTro: null, classId: lopHienTai, ownerUserId: null, ...(coHan ? { pa: iv, studentId: x.sid } : {}) }], HOM_NAY).get(x.pa);
@@ -67,6 +69,7 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
   check('N83VC-1 · chuyển lớp: kỳ quá hạn TRƯỚC ngày chuyển → GV cũ (A) giữ ở Công việc, GV mới (B) không có việc', thu(() => {
     pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
     const x = dung({ chu: B, han: HQ, sang: Y });   // chủ Case đã sang GV mới, kỳ không đặt lại (như ảnh chủ SP 02/12)
+    moc(x.cid, A);
     assert(giu(x, Y, false) === B, 'trước sửa: người giữ hôm nay = GV mới');
     assert(giu(x, Y) === A, `người giữ lúc hạn = GV cũ: ${giu(x, Y)}`);
     const a = viecPa(A, x.pa), b = viecPa(B, x.pa);
@@ -87,6 +90,7 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
   check('N83VC-3 · đổi GV cùng lớp (A thôi từ 23/11, C dạy tiếp): kỳ quá hạn trước mốc → A; kỳ sau mốc → C', thu(() => {
     pc(A, X, 'writing', '2026-09-01', '2026-11-22', 'ended'); pc(C, X, 'writing', T);
     const x = dung({ chu: C, han: HQ }), sau = dung({ chu: C, han: '2026-12-01' });
+    moc(x.cid, A); moc(sau.cid, A);
     assert(giu(x, X) === A && giu(sau, X) === C, `A ${giu(x, X)} · C ${giu(sau, X)}`);
     assert(viecPa(A, x.pa)?.mine === true && !viecPa(C, x.pa)?.mine, 'Công việc: A có, C không');
   }));
@@ -101,10 +105,11 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
     assert(moc.length === 2 && moc.every((m) => m.nguoi_cu === A), JSON.stringify(moc));
   }));
 
-  check('N83VC-5 · Mini Test quá hạn trước chuyển lớp → GVCN lớp em học lúc hạn; hạn sau ngày chuyển → GVCN lớp mới', thu(() => {
+  check('N83VC-5 · Mini Test chưa có chủ quá hạn trước chuyển lớp → GVCN lớp em học lúc hạn; hạn sau ngày chuyển → GVCN lớp mới; Case có chủ → chủ giữ cả sau hạn (N556)', thu(() => {
     pc(A, X, null); pc(B, Y, null, '2026-11-15');
     const x = dung({ chu: C, han: HQ, sang: Y });
-    const ai = (han: string) => nguoiGiuMiniTest([{ id: 1, nhom: 'mt:999', lop: Y, owner: C, han, sid: x.sid }]).get(1);
+    const ai = (han: string, owner: number | null = null) => nguoiGiuMiniTest([{ id: 1, nhom: 'mt:999', lop: Y, owner, han, sid: x.sid }]).get(1);
+    assert(ai(HOM_NAY, C) === C && ai(HQ, C) === C, `chủ Case: đúng hạn ${ai(HOM_NAY, C)} · quá hạn ${ai(HQ, C)}`);
     assert(ai(HQ) === A && ai('2026-11-30') === B, `lúc hạn ${ai(HQ)} · sau chuyển ${ai('2026-11-30')}`);
   }));
 

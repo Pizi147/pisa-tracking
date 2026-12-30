@@ -105,6 +105,35 @@ export async function runPrN219A2Tests(t: { check: any; assert: any; conn: any; 
     assert(!viecCua(B, x.cid).some((it) => it.mine), 'B có việc của Case A');
   }));
 
+  /* N556 (chủ SP 30/12 "Người đang giữ"): việc quá hạn ở nguyên người giữ nó ngày hạn, không nhảy sang GV dạy môn. */
+  const giuPa = (x: { pa: number }, sid: number, chu: number, lopNay: number, ngay: string) => {
+    xoaNho();
+    return nguoiGiuKetQua([{ id: x.pa, topic: 'writing', nhomBoTro: null, classId: lopNay, ownerUserId: chu, pa: get('SELECT * FROM case_interventions WHERE id = ?', x.pa), studentId: sid }], ngay).get(x.pa);
+  };
+  check('N556 · chủ Case (C) không phải GV dạy môn (A): qua hạn một ngày việc vẫn của C, A không tự dưng có việc', thu('2026-12-04', () => {
+    pc(A, X, 'writing');
+    const sid = em(false), x = caseMoi(sid, { chu: C, bd: '2026-11-05', han: '2026-12-03', moTa: true });
+    const [n0, n1] = ['2026-12-03', '2026-12-04'].map((d) => giuPa(x, sid, C, X, d));
+    assert(n0 === C && n1 === C, `ngày hạn ${n0} · hôm sau ${n1}`);
+    const cua = (u: number) => viecCua(u, x.cid).find((it) => it.key === `action:${x.pa}` && it.mine);
+    assert(cua(C)?.urgency === 'overdue', 'C không có việc quá hạn');
+    assert(!cua(A), 'A có việc của C');
+    assert(ma(() => cases.kiemQuyenPa(p(C), get('SELECT * FROM case_interventions WHERE id = ?', x.pa), cases.loadCase(x.cid))) === 200, 'C không ghi được');
+  }));
+
+  check('N556 · Case đổi chủ SAU hạn (có mốc chuyển): kỳ quá hạn vẫn của người cũ (N83), người cũ mất vai → chủ nay; Head đổi tay (không mốc) → người được giao', thu('2026-12-04', () => {
+    pc(C, X, 'writing');
+    const sid = em(false), x = caseMoi(sid, { chu: B, bd: '2026-11-05', han: '2026-12-01', moTa: true });
+    assert(giuPa(x, sid, B, X, '2026-12-04') === B, 'đổi tay: người được giao giữ');
+    conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_moi, mac_dinh, luc, nguoi_cu, ngay) VALUES ('chuyen_lop:moc', ?, '2026-12-02', 0, ?, ?, '2026-12-02')`).run(x.cid, NOW, A);
+    assert(giuPa(x, sid, B, X, '2026-12-04') === A, 'có mốc sau hạn: người cũ giữ');
+    conn.prepare('UPDATE case_interventions SET action_due = ? WHERE id = ?').run('2026-12-02', x.pa);
+    assert(giuPa(x, sid, B, X, '2026-12-04') === B, 'hạn đúng ngày chuyển: người mới giữ');
+    conn.prepare('UPDATE case_interventions SET action_due = ? WHERE id = ?').run('2026-12-01', x.pa);
+    matVai(A);
+    assert(giuPa(x, sid, B, X, '2026-12-04') === B, 'người cũ mất vai → chủ nay');
+  }));
+
   check('Quyền theo việc · chủ Case làm được Case khi em đã rời lớp và lớp cũ kết thúc > 30 ngày (sửa, hoàn thành, Kết quả PA); mất vai thì không', thu('2027-01-11', () => {
     ketThucPc(pc(A, X, 'writing'), '2026-11-30'); pc(B, Y, 'writing', '2026-11-15');
     const sid = em();

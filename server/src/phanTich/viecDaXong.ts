@@ -635,7 +635,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string; /** Tìm
   /* N208 Q2 (PTA 12/12): PA mà GVBM khác chủ Case giữ (GVBM đúng môn, GVCN với Case / nhóm chung) — kỳ đã ghi thuộc người LÚC HẠN kỳ (`nguoiLucHan`, N83), không phải
      GV hôm nay. Bổ trợ miễn phí `mt:` (Người dạy giữ) giữ như cũ. Một câu, chỉ khi có dòng như vậy. */
   const chungKq = (r: any) => r.topic === 'tong_hop' || (!!r.nhom_bo_tro && nhomBoSauFinal(r.nhom_bo_tro));
-  /* N219 A2: chủ Case giữ kỳ chưa tới hạn (`nguoiGiuKetQua`) — kỳ GHI SAU HẠN cũng theo người lúc hạn như Công việc (kỳ quá hạn về người lúc hạn trước chủ). */
+  /* N556: chủ Case giữ cả kỳ quá hạn — kỳ GHI SAU HẠN thuộc chủ lúc hạn; GVBM lúc hạn tự ghi (kỳ xong trước N556, lúc việc còn nhảy sang họ) → giữ ở họ. */
   const sauHan = (r: any) => !!r.han && String(r.han).slice(0, 10) < String(r.xong).slice(0, 10);
   const lucKq = kq.length ? nguoiLucHan(kq.flatMap((r, i) => {
     const g = giu!.get(r.iv);
@@ -643,7 +643,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string; /** Tìm
       ? [{ k: i, sid: r.hv as number, han: String(r.han).slice(0, 10), mon: chungKq(r) ? null : (r.topic ?? null) }] : [];
   }), homNay) : new Map<number, number>();
   /* N219 A2 (PTA 14/12 — việc đã xong không mất, ghi đúng người thực hiện): PA theo chủ Case, người ghi lần đầu là CHỦ LÚC GHI (chủ nay, hoặc người cũ của lần chuyển
-     đầu tiên SAU lúc ghi — PTA rà #2907 (5): so THỜI ĐIỂM lần ghi đầu với lúc chuyển, không so ngày) → kỳ của họ (CVM2b-7b, 7e, 7f); ghi sau hạn chỉ khi Case đã sang chủ khác sau hạn (kỳ quá hạn không chuyển vẫn về người lúc hạn). */
+     đầu tiên SAU lúc ghi — PTA rà #2907 (5): so THỜI ĐIỂM lần ghi đầu với lúc chuyển, không so ngày) → kỳ của họ (CVM2b-7b, 7e, 7f); ghi sau hạn chỉ khi Case đã sang chủ khác sau hạn. */
   const theoChu = (r: any) => { const g = giu!.get(r.iv); return g != null && g === r.owner_user_id; };
   const chuGhi = (r: any) => (suKien.get(r.case_id) ?? []).find((x: any) => String(x.luc ?? x.ngay) > String(r.luc_ghi ?? r.xong))?.nguoiCu ?? r.owner_user_id;
   const nguoiCua = (r: any, i: number): number | null | undefined => {
@@ -651,7 +651,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string; /** Tìm
     if (!theoChu(r)) return lucKq.get(i) ?? g;
     const chuLuc = chuLucTheoSuKien(suKien, r.case_id, String(r.han ?? r.xong).slice(0, 10), g);
     if (r.nguoi_ghi != null && r.nguoi_ghi === chuGhi(r) && (!sauHan(r) || (chuLuc !== g && chuLuc === r.nguoi_ghi))) return r.nguoi_ghi;
-    return (sauHan(r) ? lucKq.get(i) : undefined) ?? chuLuc;
+    return sauHan(r) && r.nguoi_ghi != null && lucKq.get(i) === r.nguoi_ghi ? r.nguoi_ghi : chuLuc;
   };
   /* N219 A2 (PTA 14/12, N140): Head làm thay (`giuMatVai`) — kỳ Head ghi của Case mà chủ lúc ghi đã mất vai ở chi nhánh em → "Việc đã xong" của Head, chữ "làm thay {tên}"
      (dòng đã ở "Của tôi" của Head). Sổ / Phụ trách vẫn chủ cũ. Một câu, chỉ với Head / QT khi có kỳ chính họ ghi trên Case người khác. */
