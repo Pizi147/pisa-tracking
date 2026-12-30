@@ -566,7 +566,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   const allCycles = cyclesOf(studentId);
   /* N198: nhãn lộ trình FT theo thứ tự cùng loại (đếm trên danh sách đã nạp, không thêm câu). */
   const nhanLtCua = (c: any): string | null => c.route
-    ? nhanLoTrinhMt({ route: c.route, routeTen: c.route_ten, thuTu: allCycles.filter((x: any) => x.route === c.route && x.route_ten === c.route_ten && x.seq <= c.seq).length }) || null
+    ? nhanLoTrinhMt({ route: c.route, routeTen: c.route_ten, thuTu: allCycles.filter((x: any) => x.route === c.route && x.route_ten === c.route_ten && x.id <= c.id).length }) || null
     : null;
   /*
    * R7 (PR-Qb): mở đúng đợt — `?dot=` chỉ ĐỔI lộ trình khi chưa ai chỉ định `cycleId` tường minh.

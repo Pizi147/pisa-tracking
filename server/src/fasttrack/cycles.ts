@@ -240,10 +240,10 @@ export function docTuanBatDau(c: any, v: unknown): string {
  * `ended_at`). Vai khác Quản trị → 400 `TUAN_TRUOC_LO_TRINH_TRUOC`; Quản trị bỏ qua ("luôn có đường lui") — trả tuần kết thúc để nơi gọi ghi nhật ký.
  * Chỉ gọi khi tuần ĐỔI (dữ liệu cũ không bị chặn). Chung cho `updateCycle` và xem trước Sửa cả lớp.
  */
-export function kiemTuanSauLoTrinhTruoc(p: Principal, c: { student_id: number; seq: number }, tuanMoi: string,
+export function kiemTuanSauLoTrinhTruoc(p: Principal, c: { id: number; student_id: number; seq: number }, tuanMoi: string,
   /** Lộ trình trước đã nạp sẵn (Sửa cả lớp — không đọc thêm); không truyền = đọc một câu. */
-  truoc: { ended_at: string | null } | null | undefined = db().prepare('SELECT ended_at FROM learning_cycles WHERE student_id = ? AND seq < ? ORDER BY seq DESC LIMIT 1')
-    .get(c.student_id, c.seq) as { ended_at: string | null } | undefined): string | null {
+  truoc: { ended_at: string | null } | null | undefined = db().prepare('SELECT ended_at FROM learning_cycles WHERE student_id = ? AND seq < ? AND id < ? ORDER BY seq DESC LIMIT 1')
+    .get(c.student_id, c.seq, c.id) as { ended_at: string | null } | undefined): string | null {
   const som = truoc?.ended_at ? mondayOf(String(truoc.ended_at).slice(0, 10)) : null;
   if (!som || tuanMoi >= som) return null;
   if (p.roleKeys.includes('system_admin')) return som;

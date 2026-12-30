@@ -30,7 +30,7 @@ const toneDai = (d: string | null | undefined): ToneNhan => (d === 'dat' ? 'doin
 
 /** Kết quả thi thật của một em FT: máy so OVR với Target lúc đóng (đã tính ở bản chụp). */
 function ketQuaThi(d: Dong): { tone: ToneNhan; chu: string } | null {
-  if (d.roiSom || d.huongKhoa === 'chuyen_lop') return null;   // em chuyển lớp (đóng-mở): không đi thi
+  if (d.roiSom || d.huongKhoa === 'chuyen_lop' || (d.huongKhoa === 've_lo_trinh_cu' && !d.thiThat)) return null;   // N558: về lộ trình cũ mà chưa thi · em chuyển lớp (đóng-mở): không đi thi
   if (d.ketLuan === 'reached') return { tone: 'doing', chu: t('Đạt Target') };
   if (d.ketLuan === 'not_reached') return { tone: 'bad', chu: t('Chưa đạt Target') };   // OV-15a: `late` chỉ cho quá hạn
   if (d.thiThat?.ovr != null) return null;   // có Overall (kết quả cũ) mà kết luận chưa rõ: không nhãn "Chờ"

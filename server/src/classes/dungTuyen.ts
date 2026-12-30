@@ -16,7 +16,8 @@ type Khung = { id: number; tuyen_loai: string; tuyen_khoa: number };
 const LOAI = 'dung_tuyen', J = (x: unknown) => JSON.stringify(x), DS = `(${DS_JSON})`;
 const doiCua = (v: number) => (db().prepare('SELECT doi_id AS id FROM viec_nhan_tin_dong WHERE viec_id = ? AND doi_id IS NOT NULL').all(v) as { id: number }[]).map((r) => r.id);
 
-function dungChuyenLop(p: Principal, ls: readonly number[]): void {
+/** Dừng mọi bước chưa xong của các quyết định `ls` (Về lộ trình cũ gọi thẳng, N558). */
+export function dungChuyenLop(p: Principal, ls: readonly number[]): void {
   const conn = db(), ds = J(ls), luc = nowIso();
   /* Bàn giao: như xoá việc Bàn giao (`xoaBanGiao`) — phiếu đã xác nhận giữ, môn GVBM còn nợ của phiếu đó bỏ theo đường "bỏ môn". */
   conn.prepare(`UPDATE lenh_chuyen_lop SET han_gvcn = NULL WHERE id IN ${DS} AND ${PHIEU_BAN_GIAO_MO_SQL('lenh_chuyen_lop')}`).run(ds);

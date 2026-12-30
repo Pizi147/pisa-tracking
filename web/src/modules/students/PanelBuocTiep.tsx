@@ -19,6 +19,7 @@ import { CHU_DA_XONG, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, ROUTE_KHA
 import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { HopGiaHan } from './HopGiaHan.tsx';
+import { NutVeLoTrinhCu } from './NutVeLoTrinhCu.tsx';
 import { HanBam } from '../../ui/HanBam.tsx';
 
 /** `GET /cycles/:id/buoc-tiep` (máy chủ `trangThaiBuocTiep`). */
@@ -34,6 +35,8 @@ export type TrangThaiBuocTiep = {
   studentId: number; cycleId: number; ketLuan: string | null; hoanTacDuoc: boolean;
   /** Đợt 36b: đã đổi lớp ngay mà còn Hoàn tác được → mã cho đường `hoan-tac-doi-lop`; null = hết hạn / đã đổi tiếp / không có quyền. */
   daoDoiLop?: string | null;
+  /** N558: Lộ trình mới đã chạy, về lại lộ trình này được · mã Hoàn tác của lần vừa về (`NutVeLoTrinhCu`). */
+  veCu?: boolean; daoVeCu?: string | null;
   /** OV-13q: hạn đã gia hạn · nút Gia hạn. */
   daGiaHan: boolean; coTheGiaHan: boolean; gio?: string | null;
   /** SUA-LUU-TRU (việc 5): kết quả thi thật đổi sau khi chọn — dòng nhắc nhẹ. */
@@ -376,7 +379,8 @@ function PanelMotLoTrinh({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKetQua,
     (bt.daoDoiLop ? api.post(`/cycles/${cycleId}/buoc-tiep/hoan-tac-doi-lop`, { dao: bt.daoDoiLop }).then(xongSua) : boChon())
       .then(() => setTt(null), (e: any) => { setTt('loi'); setLoi(e?.message ?? null); if (bt.daoDoiLop) reload(); });
   };
-  const hienHoanTac = (bt.hoanTacDuoc || !!bt.daoDoiLop) && !daLuu && luuO?.tt !== 'da';
+  const nutVeCu = <NutVeLoTrinhCu b={bt} ten={em?.ten || (lop ?? '')} className="btn min-h-[44px] sm:min-h-0" onXong={xongSua} />;
+  const hienHoanTac = !bt.veCu && (bt.hoanTacDuoc || !!bt.daoDoiLop) && !daLuu && luuO?.tt !== 'da';
   /* N254 (K5): Huỷ hẹn có Hoàn tác — gửi lại đúng lựa chọn đã lưu (hẹn = chưa đổi gì nên đặt lại là đủ). */
   const vaoHen = bt.hen ? bt.chiTiet?.vao : null;
   const boChonBam = () => vaoHen ? void gui(() => api.del(`/cycles/${cycleId}/buoc-tiep`),
@@ -414,13 +418,15 @@ function PanelMotLoTrinh({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKetQua,
           {bt.chon === 'hoc_tiep' && !!bt.lanSauGiu?.length && <p className="m-0 mt-2 text-sm text-slate-400">{t('Đã có dữ liệu lần thi sau ({ds}) — Hoàn tác / Đổi giữ nguyên phần này.', { ds: bt.lanSauGiu.map((x) => dich(x)).join(', ') })}</p>}
           {/* N224 (chủ SP 15/12): Lưu trữ không khoá Bước tiếp — chỉ người không chọn được (vai) thấy lý do. */}
           {!bt.coTheChon && <p className="m-0 mt-2 text-[13px] text-slate-400">{t('Chỉ xem')}</p>}   {/* N254 (K6): chỉ xem — một nhãn, không câu kể vai */}
+          {!moChon && !bt.chon && !!bt.daoVeCu && <div className="mt-3">{nutVeCu}</div>}
           {khoiChiTiet}
           {moChon && chon === 'dung' && <div className="mt-3"><KhoiDung v={dung} onChange={setDung} loTrinh={tenRoute(bt)} disabled={tt === 'dang'} /></div>}
           {moChon && chon === 'hoc_tiep' && <div className="mt-3"><KhoiHocTiep bt={bt} v={hocTiep} onChange={setHocTiep} loTrinh={bt.route ?? null} bamLuu={bamHt} disabled={tt === 'dang'} /></div>}
-          {!moChon && bt.chon && bt.coTheChon && (bt.chon === 'tam_dung' || bt.hen || hienHoanTac) && (
+          {!moChon && bt.chon && bt.coTheChon && (bt.chon === 'tam_dung' || bt.hen || hienHoanTac || bt.veCu) && (
             <div className="mt-3 flex flex-wrap items-center gap-2 [&>.btn-ghost:first-child]:-ml-[calc(0.85rem+1px)]">
               {bt.chon === 'tam_dung' && <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => setChon('lo_trinh_moi')}>{t('Quay lại học')}</button>}
               {(bt.hen || hienHoanTac) && <NutChu onClick={boChonBam} disabled={tt === 'dang'}>{bt.hen ? t('Huỷ hẹn') : t('Hoàn tác')}</NutChu>}
+              {bt.veCu && nutVeCu}
             </div>
           )}
         </CanLam>

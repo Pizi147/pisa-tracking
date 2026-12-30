@@ -20,6 +20,7 @@ import { Chon, ChonMon, ChonTuan, O, OGiaoViec, TEN_KN, monDuoiTarget } from '..
 import { CAU_LUU_NUA, KN, LAM_MOI, useThiThat } from '../students/hoSo/useThiThat.ts';
 import { NHAN_HUONG_SAU_THI, NHAN_SAU_THI, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, ROUTE_NAME, TEN_LO_TRINH_TOI_DA, chuGradeKyThi, chuMon, goiYSauThi, lopChonLoTrinhMoi, luuRoiTiep, ngayTheoGioVN, quyCheChotNgayThi, quyCheDungHoc,
   quyCheKqThiThat, targetGoiYSauThi, thangKe, tuanLich, type HuongSauThi, type ViecSeGiao } from '@shared/domain/index.ts';
+import { NutVeLoTrinhCu } from '../students/NutVeLoTrinhCu.tsx';
 import { OThiTiep, useLoTrinhMoi } from '../students/PanelLoTrinhMoi.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DongDangDoi, LuaChonRadio } from './PanelBaoPhTvv.tsx';
@@ -75,6 +76,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
       onSuaKetQua={() => { setSuaKq(true); setSuaDiem(true); }} onClose={onDong} onDone={() => { cy.reload(); bt.reload(); onDaLam(); }} />;
   }
 
+  const nutVeCu = b.veCu || b.daoVeCu ? <NutVeLoTrinhCu b={b} ten={em.ten} className="btn min-h-[44px] sm:min-h-0" onXong={() => { cy.reload(); bt.reload(); onDaLam(); }} /> : null;
   const dangLuu = ttDiem === 'dang' || tt === 'dang' || lt.tt === 'dang';
   /* ---- Lưu một lần: kiểm hết ô, hỏi giao việc, rồi mới gửi */
   const oDiem = !moDiem || boThi ? [] : [...loiD, ...(chon ? KN.filter((k) => !diem[k].trim()).map((k) => ({ khoa: `diem-${k}`, nhan: k.toUpperCase(), lyDo: t('Nhập điểm') })) : [])];
@@ -108,7 +110,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
     trai: gioDiem ? <ChuLuu tt="da" luc={gioDiem} /> : null, chinh: nutTiep,
   } : !moDiem && ((daChonTruoc && !doiChon) || !b.coTheChon) ? {
     trai: tt === 'loi' ? <ChuLuu tt="loi" loi={loi} /> : <span className="text-slate-300">{b.chon ? t('Đã chọn: {chon}', { chon: NHAN_SAU_THI[b.chon] }) : t('Chờ chọn bước tiếp')}</span>,
-    phu: b.chon && b.coTheChon && (b.hen || b.hoanTacDuoc || b.daoDoiLop) ? <button type="button" className={nut} disabled={tt === 'dang'} onClick={() => void hoanTac()}>{b.hen ? t('Huỷ hẹn') : t('Hoàn tác')}</button> : null,
+    phu: b.veCu ? nutVeCu : b.chon && b.coTheChon && (b.hen || b.hoanTacDuoc || b.daoDoiLop) ? <button type="button" className={nut} disabled={tt === 'dang'} onClick={() => void hoanTac()}>{b.hen ? t('Huỷ hẹn') : t('Hoàn tác')}</button> : null,
     chinh: nutTiep,
   } : {
     daSua: !!chon || !!ghiChu.trim() || goDiem, conThieu: [...(lfD.conThieu(oDiem) ?? []), ...((chon === 'lo_trinh_moi' ? lt.lf : lf).conThieu(oBuoc) ?? [])],
@@ -220,6 +222,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
               {oGhiChu}{giaoLe()}
             </>}
             <TruongDoc dong={chiTietDoc} />
+            {!b.chon && !chon && b.daoVeCu && <div>{nutVeCu}</div>}
           </section>
         )}
         {/* GD-4c: "Lịch sử" mở panel Lịch sử thay nội dung. LPB-3 (PTA rà #2318): cùng dáng dòng gập "Lịch sử", nằm sau Việc con khi có khung việc. */}
