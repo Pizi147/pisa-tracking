@@ -2088,7 +2088,9 @@
   .btd-hoc > .btd-cu { margin-top: 4px; padding: 0 0 0 2px; }
   .btd-cu b { font-weight: 600; }
   [data-dang] .btd-cu { display: block; }
-  .btd-can { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 0; padding: 0 10px 8px; font-size: 13px; font-weight: 600; line-height: 20px; color: var(--danger); }
+  .btd-can { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 0; font-size: 13px; font-weight: 600; line-height: 20px; color: var(--danger); }
+  .btd-g .nx > .btd-can { padding: 0 10px 8px; }
+  .kv-nhom > .btd-can { padding: 0 14px 10px; }
   .btd-can span { min-width: 0; overflow-wrap: anywhere; }
   .btd-hoc > .btd-can { padding: 6px 0 0 2px; }
   .btd-g .hs { display: flex; flex: none; gap: 6px; font-size: 13px; white-space: nowrap; }
@@ -2767,7 +2769,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .lt-o.lt-o-chu { border-color: transparent; background: none; cursor: text; }
   .lt-o.lt-o-chu:hover { border-color: var(--accent); background: var(--accent-soft); }
   .lt-o-chu.trong { border-color: var(--line-strong); color: var(--text-faint); white-space: nowrap; }
-  @media (hover: hover) { .bang-thi tr:not(:hover, :focus-within) .lt-o-chu.trong { opacity: 0; } }
+  .lt-o:is(.loi, .loi:hover) { border-color: rgb(var(--bad-rgb)); }
+  @media (hover: hover) { .bang-thi tr:not(:hover, :focus-within) .lt-o-chu.trong:not(.loi) { opacity: 0; } }
   .lt-o.lt-o-kq { border-color: transparent; background: none; }
   .lt-o.lt-o-kq:hover { border-color: var(--accent); background: var(--accent-soft); }
   .lt-o-kq > small.lt-can { font-weight: 600; color: var(--accent); }

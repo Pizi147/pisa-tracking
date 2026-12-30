@@ -33,7 +33,7 @@ import { VANG_TUAN_SQL, VANG_TUAN_THUONG_SQL, laVangTuan, laVangTuanThuong } fro
 import { writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { chupLichLo, hoanTacXep, xepCoHoanTac } from './hoanTacLich.ts';
 import { CO_VIEC_SOS, chupSosMotEm, noiSosLo } from './hoanTacSos.ts';
-import { classProgress, classProgressMany, lichMtCua, suggestedMockWeeks, type SuggestedMock } from '../classes/schedule.ts';
+import { classProgress, classProgressMany, lichMtCua, suggestedMockWeeks, type SuggestedMock, apLichMacDinhLo } from '../classes/schedule.ts';
 import { planRegularTests, programmeByCode, programmeOfClass, luotCuaLoTrinh, soSapXep, nhanHvKhacLop, CAU_DA_CO_BAI, CAU_TRUNG_TEST, luotCheckpointLop, sinhCheckpointKeTiep, taoCheckpointTay, kemTenBai, tenBaiLop } from '../normal/regular.ts';
 import { sExCuaHv } from '../cham/sExpert.ts';
 import { CON_VAI_BPXL } from '../worklist/nguoiNhan.ts';
@@ -588,6 +588,7 @@ export type HangLichMt = Omit<SuggestedMock, 'studyWeek' | 'periodId' | 'weekSta
   luot: LuotLichMt | null;
   /** PR-OV4a: số MT này chỉ có lượt ĐÃ HUỶ — hàng "MT2 · Đã huỷ", Quản lý bấm Khôi phục. */
   huy: { attemptId: number } | null;
+  /** Đợt 71a (K3-L02): chưa có, và Áp lịch không tạo vì tuần rơi từ tuần thi trở đi. */ boThi?: true;
 };
 
 /**
@@ -639,6 +640,9 @@ export function lichMtLoTrinh(cycleId: number, today: string = demoToday()): {
   const huyCua = (n: number) => tatCa.find((x) => x.attempt_no === n && x.status === 'cancelled' && x.kind === 'mock') ?? null;
   const so = [...new Set([...goiY.map((g) => g.attemptNo), ...tatCa.filter((a) => a.status !== 'cancelled' || a.kind === 'mock').map((a) => a.attempt_no as number)])]
     .sort((x, y) => x - y);
+  /* Đợt 71a: có ngày thi cụ thể mà còn lượt sẽ tạo → chạy thử đúng đường của Áp lịch, biết lượt nào bị bỏ vì ngày thi. Không thì 0 câu thêm. */
+  const boThi = String(cy.thi_that_ngay ?? cy.exam_date ?? '').length === 10 && goiY.some((g) => g.apDuoc && !g.existingAttemptId && !huyCua(g.attemptNo))
+    ? apLichMacDinhLo([{ cycleId }], null, { chiXem: true }).get(cycleId)?.boThi ?? [] : [];
   const hang: HangLichMt[] = so.map((n) => {
     const g = goiY.find((x) => x.attemptNo === n);
     const a = con.find((x) => x.attempt_no === n) ?? null;
@@ -647,9 +651,10 @@ export function lichMtLoTrinh(cycleId: number, today: string = demoToday()): {
       attemptNo: n, studyWeek: g?.studyWeek ?? null, periodId: g?.periodId ?? null, weekStart: g?.weekStart ?? null, code: g?.code ?? null,
       existingAttemptId: a?.id ?? null, existingPeriodId: a?.planned_period_id ?? null, existingSource: (a?.plan_source ?? null) as any,
       locked: n === 0 || (g?.locked ?? (!!a && a.status === 'done')),
-      apDuoc: !!g?.apDuoc && !huy,   // số đã huỷ: Áp lịch không tạo lại (số huỷ để người tạo lại)
+      apDuoc: !!g?.apDuoc && !huy && !boThi.includes(n),   // số đã huỷ: Áp lịch không tạo lại (số huỷ để người tạo lại)
       luot: a ? luotCua(a) : null,
       huy: huy ? { attemptId: huy.id as number } : null,
+      ...(boThi.includes(n) ? { boThi: true as const } : {}),
     };
   });
   const soKeTiep = soMtKeTiep(tatCa.filter((a) => a.kind === 'mock').map((a) => ({

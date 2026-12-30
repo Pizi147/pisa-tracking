@@ -1,12 +1,15 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { GIAI_THICH_KCK, KCK, kyNangThiLai, laMt0DauVao, mondayOfDate, ngay, overallTam, shortDate, soMoc, tenBaiThuong, tuanLich } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
-import { api, invalidate, invalidateGop } from '../../../lib/api.ts';
+import { invalidate, invalidateGop } from '../../../lib/api.ts';
 import { fmtBand } from '../../../lib/format.ts';
 import { useApi } from '../../../lib/useApi.ts';
 import { IconCo, IconGap } from '../../../ui/BieuTuong.tsx';
 import { NhanLich } from '../../../ui/Nhan.tsx';
-import { HopLich, type DongLichSu, type HangHien, type LuuBody } from '../HangLichThi.tsx';
+import { useChanRoiNhap } from '../../../ui/chanRoiNhap.tsx';
+import { LoiTaiNho } from '../../../ui/ui.tsx';
+import { HopLich, type HangHien, type LuuBody, type TrangThaiLuu } from '../HangLichThi.tsx';
+import { useLuuLich, type LichNay } from '../luuLich.ts';
 import { thiThatCua, thiThatTruocCua, type LoTrinhD, type ThiThatD } from './duLieuKn.ts';
 
 /**
@@ -76,23 +79,17 @@ export function mocDuong(cy: LoTrinhMoc, attempts: readonly LuotMoc[], homNay: s
   return vVao != null || (!cy.ratio && !ds.length) ? [vao, ...ds] : ds;
 }
 
-/** Sửa lịch thi ngay tại đường (đã có lịch hay chưa): cùng hộp `HopLich` và đường lưu của trang Lịch thi. */
-function HopSuaLich({ cycleId, tenHv, cy, chuLich, homNay, onDong, onDaLuu }: { cycleId: number; tenHv: string; cy: LoTrinhMoc; chuLich: string | null; homNay: string; onDong: () => void; onDaLuu: () => void }) {
-  const [tt, setTt] = useState<HangHien['tt']>(undefined);
-  /* Hồ sơ không gửi ngày thi đã chốt và nơi thi → đọc dòng nhật ký gần nhất lúc bấm; ngày không khớp chữ đang hiện thì để trống. */
-  const { data, error } = useApi<{ dong: DongLichSu[] }>(chuLich ? `/hoc-vien-lop/lich-thi/${cycleId}/lich-su` : null, [cycleId]);
-  if (chuLich && !data && !error) return null;
-  const dong = data?.dong ?? [], ngayLs = dong.find((x) => x.ngay)?.ngay ?? null;
-  const ngayThi = ngayLs?.length === 10 && chuLich?.startsWith(shortDate(ngayLs, homNay)) ? ngayLs : null;
-  const thang = cy.examPlan?.month ?? null;
-  const luu = (body: LuuBody) => {
-    setTt({ kieu: 'luu' });
-    api.put(`/hoc-vien-lop/lich-thi/${cycleId}`, body)
-      .then(() => { setTt(undefined); onDong(); invalidate('/hoc-vien-lop'); invalidateGop('/my-work'); onDaLuu(); })
-      .catch((e: any) => setTt({ kieu: 'loi', loi: e?.message ?? t('Không lưu được'), lai: () => luu(body) }));
-  };
-  return <div className="ho-so-lich"><HopLich onHuy={onDong} onLuu={luu} r={{ ten: tenHv, noiThi: dong.find((x) => x.noiThi)?.noiThi ?? null, buoc: null, coNgay: !!ngayThi, tt,
-    lichThi: { trangThai: ngayThi ? 'da-chot-ngay' : thang ? 'du-kien' : 'chua-co', ngay: ngayThi, thang } } as unknown as HangHien} /></div>;
+const CUNG_HO_SO = (tu: { pathname: string }, toi: { pathname: string }) => tu.pathname === toi.pathname;
+
+/** Sửa lịch thi ngay tại đường (đã có lịch hay chưa): cùng hộp `HopLich` và đường lưu của trang Lịch thi. Hồ sơ không gửi ngày đã chốt và nơi thi → đọc bản đang lưu lúc bấm. */
+export function HopSuaLich({ cycleId, tenHv, onDong, onDaLuu }: { cycleId: number; tenHv: string; onDong: () => void; onDaLuu: () => void }) {
+  const { data, error, reload } = useApi<{ nay: LichNay }>(`/hoc-vien-lop/lich-thi/${cycleId}/lich-su`, [cycleId]);
+  const { luu, dang, loi, trung, nay } = useLuuLich(cycleId, data?.nay ?? null, () => { invalidate('/hoc-vien-lop'); invalidateGop('/my-work'); }, () => { onDong(); onDaLuu(); });
+  const giu = useRef<LuuBody>({}), gui = (b: LuuBody) => { giu.current = b; void luu(b); };
+  useChanRoiNhap(!!loi || !!trung, t('Còn {n} ô chưa lưu, rời đi sẽ mất.', { n: 1 }), CUNG_HO_SO);
+  if (!nay) return error ? <LoiTaiNho chu={error.message} onRetry={reload} /> : null;
+  const tt: TrangThaiLuu | undefined = dang ? { kieu: 'luu' } : loi ? { kieu: 'loi', loi, lai: () => gui(giu.current) } : undefined;
+  return <div className="ho-so-lich"><HopLich onHuy={onDong} onLuu={gui} trung={trung} r={{ ten: tenHv, buoc: null, ...nay, tt: { lich: tt } } as unknown as HangHien} /></div>;
 }
 
 const Dau = ({ loai, rong }: { loai: Moc['loai']; rong?: boolean }) => <i aria-hidden className={`hs-dm hs-m-${loai}${rong ? ' rong' : ''}`} />;
@@ -172,7 +169,7 @@ export function DuongToiTarget({ cy, attempts, rows, homNay, cu, lichHien, lichT
         {!cu && !cy.ratio && !daThi && (cy.thiThat?.khongThi ? <span>{t('Không thi')}</span>
           : lichThi ? <button type="button" aria-expanded={moLich} title={t('Sửa lịch thi')} onClick={() => setMoLich((x) => !x)}>{chuLich}</button> : <span>{chuLich}</span>)}
       </div>
-      {moLich && lichThi && <HopSuaLich {...lichThi} cy={cy} chuLich={lichHien?.gt ?? null} homNay={homNay} onDong={() => setMoLich(false)} />}
+      {moLich && lichThi && <HopSuaLich {...lichThi} onDong={() => setMoLich(false)} />}
       <ol className={`hs-moc${nhieu ? ' hs-m-nhieu' : ''}${cy.ratio ? ' hs-ten-dai' : ''}`}>
         {ds.map(moc)}
         <li className={`hs-m-dich${dat ? ' dat' : ''}`}>

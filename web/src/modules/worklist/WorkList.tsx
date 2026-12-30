@@ -1,3 +1,4 @@
+import type { LichNay } from '../students/luuLich.ts';
 import type { LoaiKhung } from '../congViec/KhoiGiaoViec.tsx';
 import type { XemCon } from '../yThuc/viecCuaBuoc.ts';
 import type { PaKy } from '../../../../shared/domain/index.ts';
@@ -99,6 +100,7 @@ export type WorkItem = {
   mt?: string | null;
   /** BO-QUA-XEP-MT: QL bỏ qua được ngay trên dòng (việc `moc:` Xếp lịch MT / Nhập dự kiến thi). */
   boQuaDuoc?: boolean;
+  /** Đợt 71a: việc Nhập dự kiến thi — lịch đang lưu lúc đọc danh sách. */ lichNay?: LichNay;
   /** TL-1: Trao đổi với PH "Chờ GV sửa" — hạn tạm dừng (máy chủ đã để `urgency` normal); cột hạn không tô quá hạn. */
   choGvSua?: boolean;
   /** GV-2 (N58): việc người khác giao cho tôi — tên người giao (thẻ "{tên} giao"). */

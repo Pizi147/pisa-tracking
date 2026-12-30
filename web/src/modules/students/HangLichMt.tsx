@@ -10,6 +10,7 @@ import { MenuDong, type MucMenu } from '../../ui/MenuDong.tsx';
 import { ErrorState, Skeleton, Status } from '../../ui/ui.tsx';
 import { OMt } from '../../ui/OMt.tsx';
 import { HopKhoiPhucKetQua, HopKhoiPhucMt } from '../test/keHoach/HopKhoiPhucKetQua.tsx';
+import { khoiPhucMt, xoaMt } from '../test/keHoach/xoaMt.ts';
 import { DaiODiemLon, type LichKn } from '../fasttrack/ODiemLon.tsx';
 import { nguCanhChiTiet } from '../fasttrack/HopNhapDiem.tsx';
 import { useSaveScore } from '../fasttrack/ScoreEntry.tsx';
@@ -35,6 +36,7 @@ export type HangMt = {
   } | null;
   /** PR-OV4a: số MT này chỉ có lượt đã huỷ — hàng "Đã huỷ", Quản lý Khôi phục. */
   huy?: { attemptId: number } | null;
+  /** Đợt 71a: chưa có, và Áp lịch không tạo vì tuần rơi từ tuần thi trở đi. */ boThi?: true;
 };
 export type BangLichMt = { hang: HangMt[]; soKeTiep: number; classId: number | null; studentId: number; coTheXep: boolean; coTheKhoiPhuc?: boolean; /** RA-2511 (N57): false = chỉ xếp lịch nhờ vai BPXL ở lớp này — không Vắng / Huỷ điểm / thi lại / xoá MT có điểm (cờ theo lớp, không theo vai). */ diem: boolean; huy: boolean; han: boolean };
 
@@ -50,6 +52,9 @@ export function sauNgayThi(l: HangMt['luot'], ngayThi: string | null): boolean {
   const dau = l.kyNang.filter((k) => k.batBuoc && k.weekStart).map((k) => k.weekStart!.slice(0, 10)).sort()[0];
   return !!dau && dau > ngayThi;
 }
+
+/** MT đã xoá (mọi kỹ năng ra khỏi đợt, `xoaMt`): lượt còn đó để Khôi phục, không phải một lịch đang giữ. */
+export const daXoaMt = (l: HangMt['luot']) => !!l && l.kyNang.length > 0 && l.kyNang.every((k) => !k.batBuoc);
 
 /** Tuần thật của lượt: một tuần, hoặc "W2 OCT – W3 OCT" khi R/L/W và Speaking tách tuần. */
 function tuanThat(l: NonNullable<HangMt['luot']>, homNay: string): string | null {
@@ -82,15 +87,24 @@ export function HangLichMt({ h, bang, hocVien, homNay, ngayThi = null, moDiem, o
   const l = h.luot;
   const coDeXuat = h.studyWeek !== null;
   const that = l ? tuanThat(l, homNay) : null;
-  const sauThi = sauNgayThi(l, ngayThi);
+  const sauThi = sauNgayThi(l, ngayThi), xoa = daXoaMt(l);
+  /* K3-L11: đã thi rồi thì không còn tuần nào "trước ngày thi" để dời, việc cần làm là xoá. */
+  const daThi = sauThi && ngayThi! < homNay, thua = daThi && l?.trangThai === 'da-xep';
+  const toast = useToast();
 
   const moHop = (el: HTMLElement) => setHop(el);
   const idHoSo = l?.attemptId ?? h.huy?.attemptId ?? null;
   const moHoSo = idHoSo !== null ? () => navigate(duongDotTest({ id: idHoSo, kind: 'mock' })) : null;
   const muc: MucMenu[] = [];
   let chinh: { nhan: string; lam: (el: HTMLElement) => void } | null = null;
+  const doiLich: MucMenu = { key: 'doi-lich', nhan: t('Dời lịch'), onChon: () => { const el = document.getElementById(`mt-${l?.attemptId}`); if (el) moHop(el); } };
   if (l && bang.coTheXep) {
-    if (l.trangThai === 'chua-xep') chinh = { nhan: t('Xếp lịch'), lam: moHop };
+    const mt = { attemptId: l.attemptId, nhan: `MT${h.attemptNo}`, tenHv: hocVien, onXong: onDoi };
+    if (xoa) chinh = { nhan: t('Khôi phục'), lam: () => void khoiPhucMt(toast, mt) };
+    else if (thua) {
+      chinh = { nhan: t('Xoá {dot}', { dot: mt.nhan }), lam: () => void xoaMt(toast, mt) };
+      muc.push(doiLich, { key: 'nhap-diem', nhan: t('Nhập điểm'), onChon: () => onMoDiem(true) });
+    } else if (l.trangThai === 'chua-xep') chinh = { nhan: t('Xếp lịch'), lam: moHop };
     else if (l.trangThai === 'da-xep') {
       chinh = { nhan: t('Dời lịch'), lam: moHop };
       /* OV-15c (mục 6): "Huỷ lịch" → "Xoá" — cùng tên, cùng câu hỏi với chân hộp lịch ở Kế hoạch Test. */
@@ -98,7 +112,7 @@ export function HangLichMt({ h, bang, hocVien, homNay, ngayThi = null, moDiem, o
         { key: 'nhap-diem', nhan: t('Nhập điểm'), onChon: () => onMoDiem(true) });
     } else if (l.trangThai === 'co-diem' || l.trangThai === 'lich-su') {
       chinh = { nhan: t('Nhập điểm'), lam: () => onMoDiem(!moDiem) };
-      muc.push({ key: 'doi-lich', nhan: t('Dời lịch'), onChon: () => { const el = document.getElementById(`mt-${l.attemptId}`); if (el) moHop(el); } });
+      muc.push(doiLich);
     }
   }
   /* PR-OV4a: lượt đã huỷ — Quản lý / Quản trị Khôi phục ngay ở hàng (Admin, GV: không nút, chỉ Mở hồ sơ MT). */
@@ -137,9 +151,10 @@ export function HangLichMt({ h, bang, hocVien, homNay, ngayThi = null, moDiem, o
             cái Quản lý đã xếp" phải thấy TRƯỚC khi bấm.
           */}
           {!l && h.huy ? <Status kind="idle">{t('Đã huỷ')}</Status>
+            : xoa ? <Status kind="idle">{t('Đã xoá')}</Status>
             : l?.trangThai === 'chua-xep' ? <Status kind="waiting">{t('Chưa xếp lịch')}</Status>
-            : !l ? <Status kind="waiting">{t('Chưa có, sẽ tạo')}</Status>
-            : sauThi ? <Status kind="waiting">{t('Cần dời')}</Status>   /* Đợt 8 · Việc 4: lượt sau ngày thi không phải "Đã đúng" */
+            : !l ? <Status kind="waiting">{h.boThi ? t('Vướng ngày thi') : t('Chưa có, sẽ tạo')}</Status>
+            : sauThi ? <Status kind="waiting">{daThi ? t('Không cần nữa') : t('Cần dời')}</Status>   /* Đợt 8 · Việc 4: lượt sau ngày thi không phải "Đã đúng" */
             : !coDeXuat ? <Status kind="done">{t('Head đã xếp')}</Status>
             : h.locked ? <Status kind="done">{t('Đã làm xong, giữ nguyên')}</Status>
             : h.existingSource === 'manual' ? <Status kind="done">{t('Head đã chốt, giữ nguyên')}</Status>
@@ -154,7 +169,7 @@ export function HangLichMt({ h, bang, hocVien, homNay, ngayThi = null, moDiem, o
                 aria-expanded={chinh.nhan === t('Nhập điểm') ? moDiem : undefined}
                 onClick={(e) => chinh!.lam(e.currentTarget)}>{chinh.nhan}</button>
             ) : !l && h.huy ? <span className="text-xs text-slate-500">{t('Chỉ Head khôi phục được')}</span>
-            : !l ? <span className="text-xs text-slate-500">{t('Áp lịch để tạo')}</span> : null}
+            : !l && !h.boThi ? <span className="text-xs text-slate-500">{t('Áp lịch để tạo')}</span> : null}
             {muc.length > 0 && <MenuDong nhan={t('Thao tác khác · MT{n}', { n: h.attemptNo })} muc={muc} />}
           </span>
         </td>
