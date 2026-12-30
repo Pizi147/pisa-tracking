@@ -17,8 +17,8 @@ import { chupKhac, daoDuoc, daoLai, luuGhiDao, timGhiDao, type BanGhiDao, type D
 import { mondayOf } from '../platform/week.ts';
 import { LOAI_DOI_LOP, dongDaoLoTrinhMoi, theoViec } from '../classes/hoanTacChuyenNgay.ts';
 import { dungChuyenLop } from '../classes/dungTuyen.ts';
-import { dongBoKhungChuyenLop } from '../classes/lienPhongBan.ts';
-import { boLenhCho } from '../classes/lenhChuyen.ts';
+import { dongBoKhungChuyenLop, goTinGom } from '../classes/lienPhongBan.ts';
+import { boLenhCho, demLaiSapNhan } from '../classes/lenhChuyen.ts';
 import { dongBoGvcnMoi } from '../classes/viecGvcnMoi.ts';
 import { lopHienTaiCua } from '../classes/luatLoTrinh.ts';
 import { goLoTrinhTrang, vuongGoLoTrinh } from '../students/students.ts';
@@ -189,12 +189,24 @@ function moChaSos(c: any, phoiHop: readonly number[]): void {
 /** Dừng việc còn mở của quyết định cũ: tuyến Lộ trình mới (cả việc sinh lúc lưu hẹn), tuyến Chuyển lớp. Quyết định chuyển lớp thành "đã huỷ": không còn phiếu Bàn giao. */
 function dungViecCu(p: Principal, c: any, g: GhiBuocTiep, moi: number): void {
   for (const khoa of [moi, khoaHenBuocTiep(c.id)]) dungTuyenLe('lo_trinh_moi', khoa, CHU, '', p.userId);
-  if (!g.lenhId || !db().prepare('SELECT 1 FROM lenh_chuyen_lop WHERE id = ?').get(g.lenhId)) return;   // bấm Ngay: bản chụp đã gỡ cả quyết định
+  const l = g.lenhId ? db().prepare(`SELECT l.id, l.student_id AS sid, l.lop_nguon_id AS nguon, c.code AS ma, l.lop_dich_id AS dich, (SELECT json_group_array(DISTINCT 'cl-nt:' || d.viec_id || ':' || l.id) FROM viec_nhan_tin_dong d WHERE d.lenh_id = l.id) AS nt,
+      (SELECT json_group_array('bao-ph-moi:' || v.id || ':' || v.tao_luc) FROM viec_bao_ph v WHERE v.lenh_chuyen_id = l.id) AS ph FROM lenh_chuyen_lop l JOIN classes c ON c.id = l.lop_nguon_id WHERE l.id = ?`).get(g.lenhId) as
+      { id: number; sid: number; nguon: number; ma: string; dich: number | null; nt: string; ph: string } | undefined : undefined;
+  if (!g.lenhId || !l) return;   // bấm Ngay: bản chụp đã gỡ cả quyết định
   dungChuyenLop(p, [g.lenhId]);
   const luc = nowIso();
   db().prepare(`UPDATE lenh_chuyen_lop SET trang_thai = 'huy', huy_boi = ?, huy_luc = ?, ly_do_huy = ?, sua_luc = ? WHERE id = ?`).run(p.userId, luc, CHU, luc, g.lenhId);
-  dongBoGvcnMoi([{ id: g.lenhId, ltm: null, trang: 'huy', chiLuu: false }], p.userId);   // N559: việc Nhận thông tin của GVCN lớp mới
-  dongBoKhungChuyenLop([g.lenhId], p.userId);
+  /* Khung dừng TRƯỚC việc con: việc con cuối dừng trước thì khung tự thành "Xong". Không tin: mỗi người có một tin "HV về lại" (`baoVe`). */
+  dongBoKhungChuyenLop([g.lenhId], null);
+  dongBoGvcnMoi([{ id: g.lenhId, ltm: null, trang: 'huy', chiLuu: false }], p.userId, true);   // N559: việc Nhận thông tin của GVCN lớp mới
+  goTinChuyen(p, l);
+}
+/** Tin của quyết định cũ (đảo bản chụp chèn lại, hoặc còn từ lúc hẹn) không còn đúng: gỡ như lúc Huỷ quyết định. Tin chung với HV khác thì chỉ bớt HV này. */
+function goTinChuyen(p: Principal, l: { id: number; sid: number; nguon: number; ma: string; dich: number | null; nt: string; ph: string }): void {
+  goTinGom({ khoa: [`cl-bg:${l.nguon}:${l.id}`, `cl-ltm:${l.id}`, `cl-khong-bg:${l.id}`, ...JSON.parse(l.nt) as string[]], ph: JSON.parse(l.ph) });
+  if (!l.dich) return;
+  demLaiSapNhan(p, { id: l.nguon, code: l.ma }, [{ lop: l.dich, lenh: l.id, sid: l.sid }], demoToday());
+  db().prepare(`DELETE FROM notifications WHERE dedup_key >= ?1 AND dedup_key < ?2 AND entity_id = ?3`).run(`khong-toi:${l.id}:`, `khong-toi:${l.id};`, l.dich);   // "không chuyển tới nữa" nói cùng chuyện với tin "HV về lại"
 }
 
 /** GV hai lớp, người xếp lịch hai lớp, TVV của HV: mỗi người ĐÚNG một tin; tin máy vừa gửi họ trong lần này (dừng việc, đổi người giữ Case…) gỡ. */
@@ -221,6 +233,7 @@ function dongChup(sid: number, cycleId: number, lops: readonly number[]): DongCh
     { bang: 'viec_buoc_tiep', dk: 'id = ?', args: [cycleId], k: 'ca' },
     { bang: 'viec_giao_lan', dk: `loai = 'sos' AND ref_id IN (SELECT id FROM assessment_attempts WHERE student_id = ?)`, args: [sid], k: 'ca' },   // lần tự khép việc chính SOS
     { bang: 'ghi_dao', dk: 'loai = ? AND doi_tuong_id = ?', args: [LOAI_DOI_LOP, cycleId], k: 'sua' },
+    { bang: 'notifications', dk: `dedup_key >= 'cl-luot:' AND dedup_key < 'cl-luot;' AND instr(body, ?)`, args: [`"sid":${sid},`], k: 'sua' },   // tin gộp nhiều HV: `goTinChuyen` bớt dòng
     { bang: 'notifications', dk: `entity_type = 'task' AND entity_id IN (${DS_JSON})`, args: [viec], k: 'ca' }];
 }
 
