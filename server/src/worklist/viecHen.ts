@@ -18,8 +18,8 @@ import { LY_DO_THE } from '../students/dongLuuTru.ts';
 import { baoTheoDoi, duongTinViec } from './giaoViec.ts';
 import { CO_VIEC_GVCN_SQL, docGvcnMoi, dongBoGvcnMoi } from '../classes/viecGvcnMoi.ts';
 import { docViecChinh, dungViecChinh, goTin, moLaiVaoThem, type DongChinh, type LoaiTuyenLe } from './tuyenChinh.ts';
-import { TEN, baoGvLop, dungTuyenLe, nguoiBaoLop, noiChuyenLopTuyenLe, taoConLe, tuyenLe, tvvCua, viecConLe, type ConLe, type ConMoi } from './tuyenLe.ts';
-import { headGdcnO, henDaBao, nguoiVaoLop, trongHenDaBao } from './nguoiNhan.ts';
+import { DAU_ADMIN, TEN, baoGvLop, dungTuyenLe, nguoiBaoLop, noiChuyenLopTuyenLe, taoConLe, tuyenLe, tvvCua, viecConLe, type ConLe, type ConMoi } from './tuyenLe.ts';
+import { adminO, headGdcnO, henDaBao, nguoiVaoLop, trongHenDaBao } from './nguoiNhan.ts';
 
 type Boi = Pick<Principal, 'userId'>;
 type LoaiHen = Extract<LoaiTuyenLe, 'lo_trinh_moi' | 'hoc_tiep' | 'quay_lai'>;
@@ -32,7 +32,7 @@ export type HenVao = { loai: LoaiHen; khoa: number; lop: number; tuan: string; t
 export type ViecHen = HenVao & {
   luc: string; /** Người đặt hẹn đầu tiên. */ dat: number; /** Trạng thái HV lúc hẹn: khác đi thì việc đã đóng theo. */ tt: string;
   /** Hạn hệ thống đặt cho từng việc: người dùng sửa rồi thì giữ. */ han: Record<string, string>;
-  /** Người phụ trách từng vai lần xét gần nhất: vai đổi người thì việc theo, giao tay cho người khác thì giữ. */ vai: Record<string, number>;
+  /** Người phụ trách từng vai lần xét gần nhất (N569: Admin luôn có ô, 0 = chi nhánh không có ai; thiếu ô = hẹn đặt trước Đợt 70): vai đổi người thì việc theo, giao tay cho người khác thì giữ. */ vai: Record<string, number>;
   /** Mọi người đã được báo hẹn này. */ nhan: number[];
   /** Bản đảo của lần sửa / huỷ gần nhất (ngày làm) + trạng thái trước đó. */ dao?: number; ngay?: string; truoc?: ViecHen; huy?: true;
   /** Đã bắt đầu sớm: khoá lộ trình việc đang mang. */ khoaThat?: number };
@@ -57,12 +57,13 @@ const docTin = (h: ViecHen) => db().prepare(`SELECT id, user_id AS u, read_at IS
   .all(h.luc, ...khoang(`tuyen-le:${khoaTin(h)}`), ...(h.loai === 'hoc_tiep' ? khoang(khoaTin(h)) : ['', ''])) as { id: number; u: number; doc: number; k: string }[];
 
 const BPXL = 'BPXL nhận thông tin';
-/** Người đang phụ trách của hẹn: việc con theo vai (trừ người đặt) và mọi người cần biết. `giu` = BPXL đang giữ. Học tiếp: TVV, GVCN (N257), thêm BPXL khi có việc. */
-function nguoiCua(dat: number, sid: number, h: HenVao, giu?: number): { con: ConLe[]; vai: Record<string, number>; nhan: number[]; bao?: number[] } {
-  const lop = docLop(h.lop), con = viecConLe(dat, h.loai, [lop], null, giu ? [giu] : []).get(lop.id)!;
-  const bao = h.loai === 'hoc_tiep' ? undefined : nguoiBaoLop(h.loai, lop, [sid], h.quayLai);
-  const nhan = !bao ? [...tvvCua([sid]), ...con.filter((c) => h.tao || c.vai === 'GVCN').map((c) => c.u)] : [...con.map((c) => c.u), ...bao];
-  return { con, vai: Object.fromEntries(con.map((c) => [c.ten, c.u])), nhan: [...new Set(nhan)], bao };
+/** Người đang phụ trách của hẹn: việc con theo vai (trừ người đặt) và mọi người cần biết. `giu` = người đang giữ từng vai. Học tiếp: TVV, GVCN (N257), Admin, thêm BPXL khi có việc.
+ *  `boi` = người đang bấm, không nhận việc Admin (trừ khi đang giữ). `admin` false: chưa kể Admin. */
+function nguoiCua(dat: number, sid: number, h: HenVao, boi: number, giu: Record<string, number> = {}, admin = true): { con: ConLe[]; vai: Record<string, number>; nhan: number[]; bao?: number[] } {
+  const lop = docLop(h.lop), con = viecConLe(dat, h.loai, [lop], null, { bpxl: giu[BPXL], admin: giu[DAU_ADMIN], tru: boi }).get(lop.id)!.filter((c) => admin || c.ten !== DAU_ADMIN);
+  const bao = h.loai === 'hoc_tiep' ? undefined : nguoiBaoLop(h.loai, lop, [sid], h.quayLai, admin);
+  const nhan = !bao ? [...tvvCua([sid]), ...con.filter((c) => h.tao || c.vai === 'GVCN').map((c) => c.u), ...(admin ? adminO(lop.branch_id) : [])] : [...con.map((c) => c.u), ...bao];
+  return { con, vai: { ...(admin ? { [DAU_ADMIN]: 0 } : {}), ...Object.fromEntries(con.map((c) => [c.ten, c.u])) }, nhan: [...new Set(nhan)], bao };
 }
 /** Việc chính hẹn này đã sinh (việc của lần trước cùng khoá thì không phải). */
 const viecCua = (h: ViecHen): DongChinh | undefined => {
@@ -83,7 +84,7 @@ function baoLopCu(p: Boi, sid: number, h: HenVao, luc: string, tru: readonly num
   baoGvLop(p, h.loai, docLop(h.lopCu), { khoa: h.khoa, lop: h.lopCu, hv: [hocVien(sid)], dong: [], tao: false, tuan: h.tuan, hen: true, quayLai: h.quayLai, vaoLop: docLop(h.lop).code, gon: h.gon }, [...da, ...tru]);
 }
 function sinh(p: Principal, sid: number, h: HenVao, tru: readonly number[], dat = p.userId): ViecHen {
-  const luc = nowIso(), hv = hocVien(sid), { con, vai, nhan, bao } = nguoiCua(dat, sid, h);
+  const luc = nowIso(), hv = hocVien(sid), { con, vai, nhan, bao } = nguoiCua(dat, sid, h, p.userId);
   const giao = tuyenLe(p, h.loai, { khoa: h.khoa, lop: h.lop, hv: [hv], dong: dongCua(h), tao: h.tao, tuan: h.tuan, hen: true, quayLai: h.quayLai, tru, con, bao, gon: h.gon });
   baoLopCu(p, sid, h, luc, [...tru, ...giao]);
   return { ...h, luc, dat, tt: hv.tt, han: giao.length ? hanCua(h) : {}, vai, nhan };
@@ -168,7 +169,8 @@ function thayDong(note: string | null, cu: HenVao, moi: HenVao): string {
  */
 function capNhat(p: Boi, sid: number, cu: ViecHen, moi: HenVao, vc: DongChinh | undefined, o: { hanLai?: boolean; song?: ReadonlySet<number> } = {}): ViecHen {
   const doi = doiCua(cu, moi), doiLop = cu.lop !== moi.lop, doiTuan = cu.tuan !== moi.tuan, sua = doi.length > 0 || doiLop || doiTuan, homNay = demoToday(), conn = db();
-  const nay = nguoiCua(cu.dat, sid, moi, cu.vai[BPXL]), khac = (ten: string) => nay.vai[ten] !== cu.vai[ten];
+  /* N569: hẹn đặt trước Đợt 70 chưa kể Admin: chỉ thêm khi người dùng đổi hẹn, không sinh bù lúc xét lại hay tới tuần. */
+  const nay = nguoiCua(cu.dat, sid, moi, p.userId, cu.vai, sua || DAU_ADMIN in cu.vai), khac = (ten: string) => nay.vai[ten] !== cu.vai[ten];
   const roi = new Set(cu.nhan.filter((u) => !nay.nhan.includes(u))), moiNhan = nay.nhan.filter((u) => !cu.nhan.includes(u));
   if (!sua && !o.hanLai && !o.song?.size && !roi.size && !moiNhan.length && !Object.keys({ ...cu.vai, ...nay.vai }).some(khac)) return { ...cu, ...moi, o: cu.o };
   const hv = hocVien(sid), lop = docLop(moi.lop), tieuDe = `${TEN[moi.loai]} · ${hv.ten}`;

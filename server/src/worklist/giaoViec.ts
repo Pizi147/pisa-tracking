@@ -3009,8 +3009,8 @@ function dongDuyetHan(r: any, today: string, uid: number): WorkItem {
   };
 }
 
-/** Đợt 66b: HV của "GVCN / BPXL nhận thông tin · {HV}" khi hồ sơ HV đã xoá (không còn `task_students`) — lấy ở tên việc; "… · {lớp}" là việc của cả lớp. */
-const hvNhanTin = (r: any): string | null => { const ten = /^(?:GVCN|BPXL) nhận thông tin · (?:.+ · )?([^·]+)$/.exec(r.nhan ?? '')?.[1]; return ten && ten !== r.vh_lop ? ten : null; };
+/** Đợt 66b: HV của "GVCN / BPXL / Admin nhận thông tin · {HV}" khi hồ sơ HV đã xoá (không còn `task_students`) — lấy ở tên việc; "… · {lớp}" là việc của cả lớp. */
+const hvNhanTin = (r: any): string | null => { const ten = /^(?:GVCN|BPXL|Admin) nhận thông tin · (?:.+ · )?([^·]+)$/.exec(r.nhan ?? '')?.[1]; return ten && ten !== r.vh_lop ? ten : null; };
 
 /** VH-1 (8): một dòng "Việc được giao" Vận hành — nhóm (null = Không phân loại), việc cha, người giao. `/cong-viec?viec=mgmt:<id>` mở panel cập nhật tiến độ. */
 function dongVanHanh(r: any, today: string, uid: number, giu: number | null = uid): WorkItem {

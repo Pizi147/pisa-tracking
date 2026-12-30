@@ -9,7 +9,7 @@ import { ngayTheoGioVN,
 } from '../../../shared/domain/index.ts';
 import { boMonThuong, docMon, duocDoiMon } from '../fasttrack/monDangKy.ts';
 import { demoToday } from '../demoConfig.ts';
-import { TUYEN_LE, docTaoViec, dungTuyenLe, seGiaoTuyenLe, tuyenLe } from '../worklist/tuyenLe.ts';
+import { TUYEN_LE, docTaoViec, dungTuyenLe, seGiaoTuyenLe, tuyenLe, tuyenLeLopMoi } from '../worklist/tuyenLe.ts';
 import { phuTrachChinh } from './lienPhongBan.ts';
 import { docSlots, ghiPhanCong, kiemTruocPhanCong } from './classes.ts';
 import { allProgrammes, mocChupVaoLop, programmeByCode, taoBaiThuongMacDinh } from '../normal/regular.ts';
@@ -1003,7 +1003,7 @@ export function taoLopHangLoat(p: Principal, input: { rows: unknown; idempotency
     const lop = ok.map((d, i) => { const r = ghiDongTaoLop(p, d); sauMoiDong?.(i); return r; });
     /* S3 L34: lớp mới → việc GV · BPXL nhận thông tin (ô "Tạo việc") hoặc chỉ chuông. ponytail: vài câu mỗi lớp — lô tạo lớp ≤ TOI_DA_DONG_TAO_LOP, hiếm. */
     const tao = docTaoViec('lop_moi', input.taoViec);
-    ok.forEach((d, i) => tuyenLe(p, 'lop_moi', { khoa: lop[i].id, lop: lop[i].id, hv: [], dong: d.tuanBatDau ? [`- Khai giảng: ${tuanLich(d.tuanBatDau, demoToday())}`] : [], tao, tuan: d.tuanBatDau }));
+    tuyenLeLopMoi(p, tao, ok.map((d, i) => ({ id: lop[i].id, code: lop[i].code, cn: d.input.branchId ?? null, tuan: d.tuanBatDau })));
     const out: KetQuaTaoLopHangLoat = { ok: true, lop };
     if (lop.length > 1) {
       writeAudit({ actorUserId: p.userId, action: 'class.bulk_create', entityType: 'class', entityLabel: `${lop.length} lớp`,
