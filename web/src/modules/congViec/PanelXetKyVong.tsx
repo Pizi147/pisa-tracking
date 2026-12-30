@@ -4,6 +4,7 @@ import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
+import { HaiBan } from '../../ui/HaiBan.tsx';
 import { fmtBand } from '../../lib/format.ts';
 import { REGULAR_SKILLS, mocThuong, tutorHvMacDinh, skillShort as tenNgan, type RegularSkill, type ViecSinh } from '@shared/domain/index.ts';
 import { useXemViec } from './khoVuaSinh.ts';
@@ -44,6 +45,8 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
   const toast = useToast(), xemViec = useXemViec();
   const lf = useLoiForm();
   const [chon, setChon] = useState<Record<number, Chon>>({});
+  /** HV mà người khác vừa chốt khác: chờ chọn giữa hai bản, chưa gửi lại. */
+  const [trung, setTrung] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const tutor = mocThuong().khongDatKyVong.tutor;
@@ -66,7 +69,7 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
   const monTruot = (e: Em) => (e.goiY?.monTruot ?? []) as RegularSkill[];
   /* Gửi: HV chưa có kết luận đã lưu (hoặc máy tự suy) + HV vừa đổi trong lần mở — lưu lại HV đã lưu không đổi gì (máy chủ không tạo trùng) nên không đếm. */
   const daLuu = (e: Em) => !!e.ketLuan && !e.ketLuan.tuDong;
-  const canGui = (e: Em) => coMt0(e) && cua(e).dat !== null && (!daLuu(e) || !!chon[e.id]);
+  const canGui = (e: Em) => !trung[e.id] && coMt0(e) && cua(e).dat !== null && (!daLuu(e) || !!chon[e.id]);
   const guiDuoc = nhom.filter((x) => x.sua).flatMap((x) => x.em.filter(canGui));
   const soCase = guiDuoc.filter((e) => coCase(cua(e).dat, cua(e).nn, buoiSo(cua(e)))).reduce((n, e) => n + e.seTao.length, 0);
   const thieu = guiDuoc.find((e) => cua(e).dat === false && cua(e).nn === 'hoc_sinh' && !cua(e).lyDo.trim());
@@ -78,26 +81,39 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
     if (saiBuoi) { setLoi(t('{ten}: số buổi Tutor là số nguyên từ 0 đến {n}.', { ten: saiBuoi.ten, n: tutor })); return; }
     setBusy(true); setLoi(null);
     let n = 0, m = 0, boQua = 0, hong: string | null = null;
-    const sinh: ViecSinh[] = [], xong = new Set<number>();
+    const sinh: ViecSinh[] = [], xong = new Set<number>(), cho: Record<number, string> = {}, giu: Record<number, Chon> = {};
     for (const x of nhom) {
       const em = x.sua ? x.em.filter(canGui) : [];
       if (!em.length) continue;
-      const dong = em.map((e) => { const c = cua(e); return c.dat ? { sid: e.id, dat: true } : { sid: e.id, dat: false, nguyenNhan: c.nn, mon: monTruot(e), lyDo: c.nn === 'hoc_sinh' ? c.lyDo.trim() : null, ...(c.nn === 'hoc_sinh' ? { tutor: buoiSo(c) } : {}) }; });
+      const dong = em.map((e) => { const c = cua(e); return c.dat ? { sid: e.id, dat: true } : { sid: e.id, dat: false, nguyenNhan: c.nn, mon: monTruot(e), lyDo: c.nn === 'hoc_sinh' ? c.lyDo.trim() : null, ...(c.nn === 'hoc_sinh' ? { tutor: buoiSo(c) } : {}) }; }).map((d, i) => ({ ...d, cu: em[i].ketLuan }));
       try {
-        const kq = await api.put<{ luu: number; taoCase: number; boQua: number; viecSinh?: ViecSinh[] }>(`/classes/${x.lop.id}/ky-vong`, { dong });
+        const kq = await api.put<{ luu: number; taoCase: number; boQua: number; viecSinh?: ViecSinh[]; trung?: { sid: number; ai: string | null; luc: string }[] }>(`/classes/${x.lop.id}/ky-vong`, { dong });
         n += kq.luu; m += kq.taoCase; boQua += kq.boQua; sinh.push(...(kq.viecSinh ?? []));
-        for (const e of em) xong.add(e.id);
+        const lech = new Map((kq.trung ?? []).map((y) => [y.sid, y.ai ? t('{nguoi} vừa sửa lúc {luc}', { nguoi: y.ai, luc: y.luc }) : t('Ô này vừa có người sửa')]));
+        for (const e of em) { const bao = lech.get(e.id); if (bao) { cho[e.id] = bao; giu[e.id] = cua(e); } else xong.add(e.id); }
       } catch (e: any) { const ly = e?.message ?? t('Không lưu được'); hong = [hong, nhom.length > 1 ? t('{lop} chưa lưu: {loi}', { lop: x.lop.code, loi: ly }) : ly].filter(Boolean).join(' · '); }
     }
+    const coCho = Object.keys(cho).length > 0;
     if (xong.size) {
       toast.push('ok', [m ? t('Đã lưu {n} HV · tạo {m} Case', { n, m }) : t('Đã lưu {n} HV', { n }), boQua ? t('{n} HV đang có Case', { n: boQua }) : null].filter(Boolean).join(' · '), { phu: xemViec(sinh) });
       for (const d of ['/my-work', '/cases', '/students', '/classes', '/tong-quan']) invalidate(d);
-      setChon((c) => Object.fromEntries(Object.entries(c).filter(([id]) => !xong.has(Number(id)))));
-      await tai();   // đọc lại xong mới mở nút: lớp đã lưu không bị gửi lần nữa
+    }
+    if (xong.size || coCho) {
+      setChon((c) => ({ ...Object.fromEntries(Object.entries(c).filter(([id]) => !xong.has(Number(id)))), ...giu }));
+      setTrung((x) => ({ ...x, ...cho }));
+      await tai();   // đọc lại xong mới mở nút: lớp đã lưu không bị gửi lần nữa, bản người kia vừa chốt hiện ra
     }
     setBusy(false);
-    if (hong) setLoi(hong); else onDaLam();
+    if (hong) setLoi(hong); else if (!coCho) onDaLam();
   };
+  /** Chọn xong một HV: giữ bản của mình thì Lưu lần nữa mới gửi (nút đếm lại Case), nhận bản kia thì bỏ phần mình chọn. */
+  const chonBan = (e: Em, giuMinh: boolean) => {
+    const bo = <T,>(m: Record<number, T>) => Object.fromEntries(Object.entries(m).filter(([id]) => Number(id) !== e.id)) as Record<number, T>;
+    setTrung(bo);
+    if (!giuMinh) { setChon(bo); if (Object.keys(trung).length === 1 && !guiDuoc.length) onDaLam(); }
+  };
+  const chuKl = (k: Em['ketLuan']) => (!k || k.tuDong ? null : k.dat ? t('Đạt')
+    : [t('Không đạt'), k.nguyenNhan === 'hoc_sinh' ? t('Học viên') : t('Trung tâm'), k.nguyenNhan === 'hoc_sinh' ? `${t('Tutor')} ${k.tutor ?? 0} ${t('buổi')}` : null, k.ghiChu].filter(Boolean).join(' · '));
   /** Đợt 3: người phụ trách / theo dõi không quyền Head chỉ xem — tắt mọi ô chọn / ô gõ, không nút Lưu. */
   const chiXem = nhom.every((x) => !x.sua);
   const mau = (v: number | null, nguong: number) => (v == null || v >= nguong ? '' : 'kv-duoi');
@@ -113,7 +129,7 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
       dau={{ dong2: [nhom.map((x) => x.lop.code).join(', ') || it.classCode, t('{n} HV', { n: ds.length }), lopFt.length ? t('lên {lop}', { lop: lopFt.join(', ') }) : null].filter(Boolean) as string[] }}
       quyChe={{ chu: t('Đạt: MT0 ≥ 4.0 (FOU, BE) / ≥ 4.5 (ELE). Không đạt do Trung tâm → Case + Tutor {n} buổi / kỹ năng trượt; do HV → ghi PA, Tutor 0–{n} buổi (0 = không Case).', { n: tutor }) }}>
       {nap.loi ? <div className="pt-4"><ErrorState message={nap.loi.message} hint={nap.loi.hint} status={nap.loi.status} onRetry={() => void tai()} /></div>
-        : !nap.ds ? <div className="pt-4"><Skeleton rows={6} /></div> : nhom.map(({ lop, nguong, sua, em }) => { const xem = !sua; return (
+        : !nap.ds ? <div className="pt-4"><Skeleton rows={6} /></div> : nhom.map(({ lop, nguong, sua, em }) => (
           <section key={lop.id} aria-label={lop.code}>
           {nhom.length > 1 && <h3 className="mb-0 mt-4 text-sm font-semibold">{lop.code} · {t('{n} HV', { n: em.length })}</h3>}
           <div className={`kv-bang ${nhom.length > 1 ? 'mt-2' : 'mt-4'}`} role="table" aria-label={t('Xét kỳ vọng')}>
@@ -124,7 +140,7 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
               <span role="columnheader" className="kv-kl">{t('Kết luận')}</span>
             </div>
             {em.map((e) => {
-              const c = cua(e);
+              const c = cua(e), xem = !sua || !!trung[e.id];
               return (
                 <div key={e.id} className="kv-nhom" role="rowgroup">
                   <div className="kv-hang" role="row">
@@ -169,12 +185,13 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
                       )}
                     </div>
                   )}
+                  {trung[e.id] && <HaiBan bao={trung[e.id]} kia={chuKl(e.ketLuan)} onGiu={() => chonBan(e, true)} onDung={() => chonBan(e, false)} />}
                 </div>
               );
             })}
           </div>
           </section>
-        ); })}
+        ))}
     </KhungPanel>
   );
 }

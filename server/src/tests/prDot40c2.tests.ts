@@ -9,12 +9,12 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 const REACT_GIA = `
 const S = globalThis.__W40;
 const o = (f) => { const k = S.i++; if (!(k in S.h)) S.h[k] = f(); return k; };
-const doi = (k, v) => { if (!Object.is(S.h[k], v)) { S.h[k] = v; S.doi = true; } };
-export const useState = (v) => { const k = o(() => (typeof v === 'function' ? v() : v)); return [S.h[k], (x) => doi(k, typeof x === 'function' ? x(S.h[k]) : x)]; };
-export const useReducer = (r, v) => { const k = o(() => v); return [S.h[k], (a) => doi(k, r(S.h[k], a))]; };
+const doi = (h, k, v) => { if (!Object.is(h[k], v)) { h[k] = v; S.doi = true; } };
+export const useState = (v) => { const k = o(() => (typeof v === 'function' ? v() : v)); const h = S.h; return [h[k], (x) => doi(h, k, typeof x === 'function' ? x(h[k]) : x)]; };
+export const useReducer = (r, v) => { const k = o(() => v); const h = S.h; return [h[k], (a) => doi(h, k, r(h[k], a))]; };
 export const useRef = (v) => S.h[o(() => ({ current: v }))];
 export const useMemo = (f) => { o(() => 0); return f(); }, useCallback = (f) => { o(() => 0); return f; };
-export const useEffect = (f, d) => { const k = o(() => null), cu = S.h[k]; if (!cu || !d || d.some((x, i) => !Object.is(x, cu[i]))) { S.h[k] = d ?? []; S.eff.push(f); } };
+export const useEffect = (f, d) => { const k = o(() => null), cu = S.h[k]; if (!cu || !d || d.some((x, i) => !Object.is(x, cu[i]))) { const m = [...(d ?? [])]; S.h[k] = m; S.eff.push(() => { cu?.don?.(); m.don = f(); }); } };
 export const useLayoutEffect = useEffect, useInsertionEffect = useEffect, useImperativeHandle = () => {}, useId = () => 'id' + o(() => 0), useSyncExternalStore = (_, g) => g();
 export const useContext = (c) => c.v ?? { session: S.phien, basename: '/', future: {}, navigator: {}, location: { pathname: '/', search: '', hash: '' } }, createContext = (v) => ({ v, Provider: 'P', Consumer: 'C' });
 export const forwardRef = (f) => f, memo = (f) => f, lazy = (f) => f, startTransition = (f) => f(), useTransition = () => [false, (f) => f()], useDeferredValue = (v) => v, createPortal = (x) => x, flushSync = (f) => f();
@@ -45,7 +45,7 @@ export async function napWebThiThat(goi: (m: string, url: string, body?: unknown
       S.dang++;
       try { const r = await goi(m, u, b); if (r.ma !== 200) throw Object.assign(new Error(r.than?.error ?? String(r.ma)), { status: r.ma, details: r.than?.details }); return r.than; } finally { S.dang--; }
     } });
-  const thay: Record<string, unknown> = { addEventListener() {}, removeEventListener() {}, location: { pathname: '/', search: '', href: 'http://x/' }, innerWidth: 1440, window: g, requestAnimationFrame: () => 0, matchMedia: () => ({ matches: false, addEventListener() {} }),
+  const thay: Record<string, unknown> = { addEventListener() {}, removeEventListener() {}, location: { pathname: '/', search: '', href: 'http://x/' }, innerWidth: 1440, window: g, cancelAnimationFrame() {}, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), requestAnimationFrame: () => 0,
     document: { addEventListener() {}, removeEventListener() {}, querySelector: () => null, documentElement: {}, body: {} }, ...Object.fromEntries(['localStorage', 'sessionStorage'].map((k) => [k, { getItem: () => null, setItem() {}, removeItem() {} }])) };
   const cu = Object.fromEntries(Object.keys(thay).map((k) => [k, Object.getOwnPropertyDescriptor(g, k)]));
   for (const k of Object.keys(thay)) Object.defineProperty(g, k, { value: thay[k], configurable: true, writable: true });
@@ -64,6 +64,7 @@ export async function napWebThiThat(goi: (m: string, url: string, body?: unknown
     const m = await import(`data:text/javascript;base64,${Buffer.from(ra.outputFiles[0].text).toString('base64')}`);
     /** Vẽ tới khi đứng yên (nạp đủ dữ liệu, chạy hết effect). */
     const mo = (f: (m: any) => any) => {
+      for (const x of S.h) if (typeof x?.don === 'function') x.don();   // gỡ màn trước
       S.h = []; S.doc.clear(); S.cu.clear(); S.gui = []; S.toast = null; S.bao = []; S.loi = () => false;
       return async () => {
         for (let n = 0; n < 40; n++) {

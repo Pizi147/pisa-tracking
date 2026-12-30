@@ -28,6 +28,7 @@ export async function runPrDot71aTests(t: YThucTestKit) {
   let so = 0;
   const nguoi = (role: string, ten: string) => accounts.createAccount(P.admin, { email: `d71a.${++so}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d71a', fullName: ten, roles: [{ role, branches: ['MB'] }] }).userId as number;
   const KHAC = nguoi('office_admin', 'Admin Thử');   // sửa được Lịch thi như Head
+  const QT = P.admin.userId as number;
   const tenHead = one('SELECT full_name t FROM users WHERE id = ?', HEAD).t as string;
   const lop = (kind: string, start: string) => intake.createClass(P.admin, { code: `MB D71A-${++so}`, branchId: MB, kind, isFastTrack: kind === 'FT', route: kind === 'FT' ? 'LT1' : null, startDate: start, startPeriodId: week.ensurePeriod(start).id }).id as number;
   const maLop = (id: number) => one('SELECT code FROM classes WHERE id = ?', id).code as string;
@@ -46,10 +47,13 @@ export async function runPrDot71aTests(t: YThucTestKit) {
       return { ma: r.status, than: await r.json().catch(() => null) };
     };
     const ok = async (...a: Parameters<typeof goi>) => { const r = await goi(...a); if (r.ma !== 200) throw new Error(`${a[1]} ${a[2]} ${JSON.stringify(a[3] ?? '')}: ${r.ma} ${JSON.stringify(r.than).slice(0, 300)}`); return r.than; };
-    const web = async () => (nap.web ??= await napWebThiThat((m, u, b) => goi(HEAD, m, u, b), TODAY, ['students/GocLichThi.tsx:GocLichThi', 'students/StudentPlanPanel.tsx:StudentPlanPanel', 'congViec/PanelXetKyVong.tsx:PanelXetKyVong']
-      .map((x) => { const [f, ten] = x.split(':'); return `export { ${ten} } from './web/src/modules/${f}';`; }).join('\n')));
+    const web = async () => (nap.web ??= await napWebThiThat((m, u, b) => goi(HEAD, m, u, b), TODAY, ['students/GocLichThi.tsx:GocLichThi', 'students/StudentPlanPanel.tsx:StudentPlanPanel', 'students/hoSo/DuongToiTarget.tsx:HopSuaLich', 'congViec/PanelSauThi.tsx:PanelChotNgayThi', 'congViec/PanelXetKyVong.tsx:PanelXetKyVong']
+      
+      .map((x) => { const [f, ten] = x.split(':'); return `export { ${ten} } from './web/src/modules/${f}';`; }).concat(`export { khoRoiNhap } from './web/src/ui/chanRoiNhap.tsx';`).join('\n')));
     /** Vẽ một khối con (trạng thái riêng, không đụng khối cha). */
     const veCon = (S: any, el: any) => { const { h, i } = S; S.h = []; S.i = 0; try { return el.type(el.props); } finally { S.h = h; S.i = i; } };
+    /** Khối con giữ trạng thái qua nhiều lần vẽ (chữ đang gõ trong ô). */
+    const khoiGiu = (S: any) => { const kho: any[] = []; return (el: any) => { const { h, i } = S; S.h = kho; S.i = 0; try { return el.type(el.props); } finally { S.h = h; S.i = i; } }; };
     const chu = (x: any): string => (x == null || typeof x === 'boolean' ? '' : Array.isArray(x) ? x.map(chu).join('') : typeof x === 'object' ? chu(x.props?.children) : String(x));
     /** Phần tử của khối `ten` (esbuild thêm số khi trùng tên). */
     const la = (y: any, ten: string) => typeof y.type === 'function' && y.type.name.replace(/\d+$/, '') === ten;
@@ -206,6 +210,175 @@ export async function runPrDot71aTests(t: YThucTestKit) {
       bang([dong(x.cy).g, dong(x.cy).n], ['chữ vừa gõ', 'BC'], 'Thử lại');
     });
 
+    await checkAsync('71a-4b · web, rời ô thật: người khác vừa đổi thì ô chờ chọn không mở lại, gõ tiếp rồi rời ô không đè; Giữ của tôi gửi chữ mới nhất, Dùng bản mới thì chữ của mình không gửi nữa', async () => {
+      const x = await hvThi(), { w, ve } = await manLich(x), g = globalThis as any;
+      /** Mở ô Ghi chú (hoặc ô đang mở) và gõ như người dùng: `go` đổi chữ, `roi` = bấm ra ngoài / Tab. */
+      const oGo = async () => {
+        const giu = khoiGiu(w.S), hop = async () => { const v = await ve(), el = timPt(v.con(v.o('ghi')), (y) => la(y, 'OGoChu'))[0]; assert(el, 'ô chưa mở'); return timPt(giu(el), (y) => y.type === 'textarea')[0]; };
+        const roi = async () => { (await hop()).props.onBlur(); };
+        await hop();
+        return { go: async (c: string) => { (await hop()).props.onChange({ target: { value: c } }); }, hop, roi };
+      };
+      /** Gõ, rời ô, rồi mở lại ngay khi bản đầu còn đang gửi; người khác đã đổi nên lần gửi đó 409. */
+      const dungLuc = async (kia: string, minh: string) => {
+        (await ve()).o('ghi').props.onSua();
+        const o = await oGo(), v = await ve();
+        await ok(KHAC, 'PUT', x.L, { ghiChu: kia });
+        await o.go(minh); await o.roi(); v.o('ghi').props.onSua();
+        const moi = await oGo();
+        assert((await ve()).haiBan(), 'chưa hiện hai bản');
+        return moi;
+      };
+      let o = await dungLuc('Admin 1', 'Head 1');
+      await o.go('Head 1 gõ thêm'); await o.roi(); let v = await ve();
+      bang([dong(x.cy).g, !!v.haiBan()], ['Admin 1', true], 'rời ô không đè');
+      assert(chu(v.con(v.o('ghi'))).startsWith('Head 1 gõ thêm'), 'chữ gõ thêm còn ở ô');
+      assert(timPt(v.con(v.o('ghi')), (y) => y.type === 'button' && /lt-o-chu/.test(y.props.className))[0].props.disabled, 'đang chờ chọn thì ô không mở lại');
+      v.haiBan().props.onGiu(); v = await ve();
+      bang([dong(x.cy).g, !!v.haiBan()], ['Head 1 gõ thêm', false], 'giữ của tôi');
+      /* Bấm nút khi con trỏ còn trong ô: nút tự cho ô rời trước. */
+      const nho = g.document.activeElement;
+      try {
+        o = await dungLuc('Admin 2', 'Head 2'); await o.go('Head 2 gõ thêm');
+        let hop = await o.hop(); g.document.activeElement = { blur: () => hop.props.onBlur() };
+        (await ve()).haiBan().props.onGiu(); await ve();
+        bang(dong(x.cy).g, 'Head 2 gõ thêm', 'giữ của tôi khi còn đang gõ');
+        o = await dungLuc('Admin 3', 'Head 3'); await o.go('Head 3 gõ thêm');
+        hop = await o.hop(); g.document.activeElement = { blur: () => hop.props.onBlur() };
+        const n = gui(w).length;
+        (await ve()).haiBan().props.onDung(); v = await ve();
+        bang([dong(x.cy).g, gui(w).length, !!v.haiBan(), v.o('ghi').props.sua], ['Admin 3', n, false, false], 'dùng bản mới');
+        assert(chu(v.con(v.o('ghi'))).startsWith('Admin 3'), 'ô nhận bản mới');
+      } finally { g.document.activeElement = nho; }
+      /* Sau khi chọn, ô lại sửa được như thường. */
+      v.o('ghi').props.onSua(); o = await oGo(); await o.go('Head 4'); await o.roi(); await ve();
+      bang(dong(x.cy).g, 'Head 4', 'sửa tiếp');
+    });
+
+    await checkAsync('71a-4c · web: ô lưu lỗi hoặc đang chờ chọn còn nguyên khi đổi khoảng tháng, đổi Tìm, lọc lớp, tải lại; rời trang thì hỏi, đổi bộ lọc trong trang thì không', async () => {
+      const x = await hvThi(), w = await web(), g = { thang, q: 'MB D71A', loc: true };
+      let khoRoi: any;
+      const ve = w.mo((m) => { khoRoi = m.khoRoiNhap; return m.GocLichThi({ duongGoc: `?q=${encodeURIComponent(g.q)}`, thangUrl: g.thang, onDoiThang() {}, moUrl: thang, onMoThang() {}, bpxl: false, loc: (id: number) => g.loc && id === FT, tich: new Set(), onTich() {}, dangLoc: false, onBoLoc() {} }); });
+      const hang = async () => { const b = timPt(await ve(), (y) => typeof y.props.hangRieng === 'function').flatMap((y) => y.props.hang).find((r: any) => r.studentId === x.sid); return b; };
+      const o = async (k: 'ghi') => { const c = await ve(), b = timPt(c, (y) => typeof y.props.hangRieng === 'function').find((y) => y.props.hang.some((r: any) => r.studentId === x.sid)); return timPt(b.props.hangRieng(b.props.hang.find((r: any) => r.studentId === x.sid)), (y) => la(y, 'OChu') && y.props.o === k)[0]; };
+      (await o('ghi')).props.onSua(); w.S.loi = (m: string) => m === 'PUT';
+      (await o('ghi')).props.onLuu('chữ chưa lưu', false); await ve(); w.S.loi = () => false;
+      const xaNhat = addDays(`${thang}-15`, 200).slice(0, 7);
+      for (const [ten, doi] of [['đổi tháng', () => { g.thang = xaNhat; }], ['đổi Tìm', () => { g.q = 'không ai tên này'; }], ['lọc lớp', () => { g.loc = false; }], ['tải lại', () => { for (const u of w.S.doc.keys()) w.S.cu.add(u); }]] as [string, () => void][]) {
+        doi(); bang((await hang())?.tt?.ghi?.gui, { ghiChu: 'chữ chưa lưu' }, ten);
+      }
+      const hoi = (toi: string) => !!khoRoi.giu({ pathname: '/hoc-vien', search: '?view=lich-thi' }, new URL(toi, 'http://x'));
+      bang([hoi('/cong-viec'), hoi('/hoc-vien?view=sos'), hoi('/hoc-vien?view=lich-thi&q=an')], [true, true, false], 'hỏi khi rời');
+      (await o('ghi')).props.r.tt.ghi.lai(); await ve();
+      bang([dong(x.cy).g, hoi('/cong-viec')], ['chữ chưa lưu', false], 'Thử lại rồi không hỏi nữa');
+    });
+
+    await checkAsync('71a-3b · ô đổi bằng đường khác (Học tiếp, nhập KQ thi thật) thì không coi là bản của mình, dù dòng nhật ký cuối là của mình', async () => {
+      const x = await hvThi();
+      await ok(HEAD, 'PUT', x.L, { ...O.lich.than(ngayA), noiThi: 'BC' });
+      conn.prepare('UPDATE learning_cycles SET exam_date = NULL, exam_month = NULL, exam_period_id = NULL, noi_thi = NULL WHERE id = ?').run(x.cy); xoaNho();   // như `hocTiep`: ghi thẳng, không có nhật ký lịch thi
+      for (const [than, cu] of [[O.lich.than(ngayB), { lich: ngayA }], [{ noiThi: 'IDP' }, { noiThi: 'BC' }]] as const) {
+        const r = await goi(HEAD, 'PUT', x.L, { ...than, cu });
+        bang([r.ma, r.than.error], [409, 'Ô này vừa có người sửa'], JSON.stringify(than));
+      }
+      conn.prepare('UPDATE learning_cycles SET thi_that_ngay = ? WHERE id = ?').run(addDays(TODAY, -2), x.cy); xoaNho();   // KQ thi thật ghi ngày thi
+      bang((await goi(HEAD, 'PUT', x.L, { ...O.lich.than(ngayB), cu: { lich: '' } })).ma, 409, 'ngày thi thật');
+    });
+
+    /** Hoàn tác ở thông báo vừa hiện. */
+    const hoanTac = async (w: any, ve: any) => { w.S.toast.fn(); await cho(); return ve(); };
+
+    await checkAsync('71a-13 · hồ sơ HV, hộp Lịch thi: người khác vừa đổi ngày / nơi thi → hiện hai bản, không đè, nút Lưu và Enter tắt tới khi chọn; Giữ của tôi lấy chữ đang ở hộp; chỉ sửa Nơi thi không ghi lại lịch; Hoàn tác trả đủ cả tuần, không đè người sửa sau', async () => {
+      const w = await web();
+      const moHop = async (x: any) => {
+        const g = { dong: 0, luu: 0 }, ve0 = w.mo((m) => m.HopSuaLich({ cycleId: x.cy, tenHv: x.ten, cy: { examPlan: null }, chuLich: 'x', homNay: TODAY, onDong: () => { g.dong += 1; }, onDaLuu: () => { g.luu += 1; } })), giu = khoiGiu(w.S);
+        const ve = async () => {
+          const hop = timPt(await ve0(), (y) => typeof y.props.onHuy === 'function')[0]; assert(hop, 'không có hộp');
+          const hinh = giu(hop); return { hop, haiBan: timPt(hinh, (y) => typeof y.props.onDung === 'function')[0], ngay: timPt(hinh, (y) => y.props.kieu === 'ngay-hoac-thang')[0], noi: timPt(hinh, (y) => y.type === 'input')[0], nutLuu: timPt(hinh, (y) => y.type === 'button' && /btn-primary/.test(y.props.className))[0] };
+        };
+        const go = async (o: { ngay?: string; noi?: string }) => { if (o.ngay) (await ve()).ngay.props.onChange(o.ngay); if (o.noi) (await ve()).noi.props.onChange({ target: { value: o.noi } }); return ve(); };
+        return { g, ve, go, luu: async (o: { ngay?: string; noi?: string }) => { (await go(o)).nutLuu.props.onClick(); await cho(); return ve(); } };
+      };
+      let x = await hvThi(), h = await moHop(x), v = await h.ve();
+      bang([v.hop.props.r.noiThi, v.hop.props.r.lichThi.thang], ['IDP', thang], 'hộp mở đúng bản đang lưu');
+      await ok(KHAC, 'PUT', x.L, { ...O.lich.than(ngayB), noiThi: 'BC' });
+      v = await h.luu({ ngay: ngayA });
+      bang([dong(x.cy).d, h.g.dong], [ngayB, 0], 'không đè, hộp còn mở');
+      assert(v.haiBan && /^Lịch thi · Admin Thử vừa sửa lúc/.test(v.haiBan.props.bao) && v.haiBan.props.kia === dm.ngayNgan(ngayB), `hai bản: ${JSON.stringify(v.haiBan?.props)}`);
+      v = await h.go({ ngay: `${thang}-24` }); v.noi.props.onKeyDown({ key: 'Enter' }); await cho(); v = await h.ve();
+      bang([v.nutLuu.props.disabled, dong(x.cy).d], [true, ngayB], 'chưa chọn thì không lưu');
+      v.haiBan.props.onGiu(); await cho(); await h.ve();
+      bang([dong(x.cy).d, dong(x.cy).n, h.g.dong], [`${thang}-24`, 'BC', 1], 'giữ của tôi = chữ đang ở hộp, nơi thi của người kia còn');
+      await hoanTac(w, h.ve);
+      bang(dong(x.cy).d, ngayB, 'Hoàn tác về bản của người kia');
+      /* Hai ô cùng lệch: nhận nơi thi của họ thì lịch của mình vẫn phải hỏi, không lặng lẽ đè. */
+      x = await hvThi(); h = await moHop(x); await h.ve();
+      await ok(KHAC, 'PUT', x.L, { ...O.lich.than(ngayB), noiThi: 'BC' });
+      v = await h.luu({ ngay: ngayA, noi: 'IDP Hà Nội' });
+      assert(/^Nơi thi/.test(v.haiBan.props.bao), 'hỏi nơi thi trước');
+      v.haiBan.props.onDung(); await cho(); v = await h.ve();
+      bang([/^Lịch thi/.test(v.haiBan?.props.bao), dong(x.cy).d, dong(x.cy).n], [true, ngayB, 'BC'], 'rồi hỏi lịch');
+      v.haiBan.props.onDung(); await cho(); await h.ve();
+      bang([dong(x.cy).d, dong(x.cy).n, h.g.dong, h.g.luu], [ngayB, 'BC', 1, 1], 'dùng bản mới');
+      /* Chỉ sửa Nơi thi: thân không có lịch, ngày người kia vừa đặt còn nguyên. */
+      x = await hvThi(); h = await moHop(x); await h.ve();
+      await ok(KHAC, 'PUT', x.L, O.lich.than(ngayB)); await h.luu({ noi: 'BC' });
+      bang([dong(x.cy).d, dong(x.cy).n], [ngayB, 'BC'], 'chỉ sửa Nơi thi');
+      /* Hoàn tác về tuần dự kiến: đủ cả tuần. Người khác sửa tiếp thì Hoàn tác không đè, có câu báo. */
+      const tuan = week.mondayOf(`${thang}-15`);
+      x = await hvThi(); await ok(HEAD, 'PUT', x.L, { ketLuan: 'chuyen-thang', thang, tuan }); h = await moHop(x);
+      await h.luu({ ngay: ngayA }); await hoanTac(w, h.ve);
+      bang([dong(x.cy).d, (await ok(HEAD, 'GET', `${x.L}/lich-su`)).nay.lichThi.tuan], [null, tuan], 'Hoàn tác về tuần');
+      h = await moHop(x); await h.luu({ ngay: ngayA });
+      await ok(KHAC, 'PUT', x.L, O.lich.than(ngayB)); await hoanTac(w, h.ve);
+      bang([dong(x.cy).d, w.S.bao.some((b: any) => b.kind === 'error' && /Admin Thử/.test(b.chu))], [ngayB, true], 'Hoàn tác không đè');
+    });
+
+    await checkAsync('71a-14 · khung Chốt ngày thi: người khác đặt lịch từ lúc đọc việc → hiện hai bản, không đè, nút Chốt tắt tới khi chọn; HV đã có tháng từ trước thì không hỏi; sửa lại sau khi lưu và Hoàn tác không đè người sửa sau', async () => {
+      const w = await web(), x = await hvThi();
+      const mt = Number(conn.prepare(`INSERT INTO assessment_attempts (student_id, class_id, cycle_id, kind, attempt_no, status, plan_source, created_at) VALUES (?,?,?, 'mock', 1, 'done', 'auto', ?)`).run(x.sid, FT, x.cy, NOW).lastInsertRowid);
+      const ca = Number(conn.prepare(`INSERT INTO sos_cases (student_id, cycle_id, attempt_id, topic, category, origin_kind, detected_at, status, dedup_key, title, created_at) VALUES (?,?,?, 'writing2', 'writing2', 'mock', ?, 'in_progress', ?, 'Case MT', ?)`)
+        .run(x.sid, x.cy, mt, TODAY, `d71a-${x.sid}`, NOW).lastInsertRowid);
+      const pa = Number(conn.prepare(`INSERT INTO case_interventions (case_id, kind, status, preset, moc_quy_che, created_at) VALUES (?, 'tutor', 'started', 1, 'until_exam', ?)`).run(ca, NOW).lastInsertRowid);
+      const viec = () => viecHead().find((i) => i.key === `moc:${pa}`), it = viec();
+      bang([it?.kind, it?.lichNay?.lichThi.thang, it?.lichNay?.coNgay], ['thi', thang, false], 'việc mang lịch đang lưu');
+      const mo = (lichNay: any) => {
+        const g = { xong: 0 }, ve0 = w.mo((m) => m.PanelChotNgayThi({ cycleId: x.cy, em: { id: x.sid, ten: x.ten }, lop: null, duKien: null, lichNay, onDong() {}, onDaLam: () => { g.xong += 1; }, onTiep: null }));
+        const ve = async () => { const c = await ve0(), o = timPt(c.props.children, (y) => y.props.kieu === 'ngay' && typeof y.props.onChange === 'function')[0]; return { c, o, chan: c.props.chan, hb: timPt(c.props.children, (y) => typeof y.props.onDung === 'function')[0] }; };
+        return { g, ve, chot: async (ngay: string) => { (await ve()).o.props.onChange(ngay); (await ve()).chan.chinh.props.onClick(); await cho(); return ve(); } };
+      };
+      let k = mo(it.lichNay), v = await k.chot(ngayA);
+      bang([dong(x.cy).d, !!v.hb, k.g.xong], [ngayA, false, 1], 'tháng có từ trước: lưu thẳng');
+      await hoanTac(w, k.ve);
+      bang([dong(x.cy).d, dong(x.cy).m], [null, thang], 'Hoàn tác: về tháng cũ');
+      assert(!/Đã lưu/.test(chu((await k.ve()).chan.trai)), 'Hoàn tác rồi không còn ghi Đã lưu');
+      /* Người khác chốt trước. */
+      k = mo(it.lichNay); await k.ve();
+      await ok(KHAC, 'PUT', x.L, O.lich.than(ngayB));
+      v = await k.chot(ngayA);
+      bang([dong(x.cy).d, v.hb?.props.kia, k.g.xong, v.chan.chinh.props.disabled], [ngayB, dm.ngayNgan(ngayB), 0, true], 'hai bản');
+      v.hb.props.onDung(); await cho(); v = await k.ve();
+      bang([dong(x.cy).d, v.o.props.value, k.g.xong, /Việc xong/.test(chu(v.chan.trai))], [ngayB, ngayB, 1, true], 'dùng bản mới');
+      /* Sửa lại sau khi lưu mà người khác đã đổi: vẫn hỏi; Giữ của tôi lấy ngày đang ở ô. */
+      await ok(KHAC, 'PUT', x.L, O.lich.than(ngayA));
+      v = await k.chot(`${thang}-24`);
+      bang([dong(x.cy).d, !!v.hb], [ngayA, true], 'sửa lại');
+      v.o.props.onChange(`${thang}-25`); v = await k.ve(); v.hb.props.onGiu(); await cho(); v = await k.ve();
+      bang([dong(x.cy).d, !!v.hb], [`${thang}-25`, false], 'giữ của tôi');
+      await ok(KHAC, 'PUT', x.L, O.lich.than(ngayB)); await hoanTac(w, k.ve);
+      bang(dong(x.cy).d, ngayB, 'Hoàn tác không đè');
+      /* Việc đã xong mở lại (không có lịch kèm): không đè mà không hỏi. */
+      v = await mo(undefined).chot(ngayA);
+      bang([dong(x.cy).d, !!v.hb], [ngayB, true], 'không có lịch kèm');
+    });
+
+    await checkAsync('71a-15 · mọi nơi trên web gọi đường lưu Lịch thi đều gửi kèm giá trị lúc mở', async () => {
+      const { readdirSync, readFileSync } = await import('node:fs');
+      const goiLuu = (readdirSync('web/src', { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f)).flatMap((f) => readFileSync(`web/src/${f}`, 'utf8').split('\n')
+        .filter((d) => /api\.(put|patch|post)/.test(d) && d.includes('/hoc-vien-lop/lich-thi/')).map((d) => ({ f, co: /\bcu: \{/.test(d) })));
+      bang([goiLuu.length >= 2, goiLuu.filter((x) => !x.co)], [true, []], 'nơi gọi thiếu giá trị lúc mở');
+    });
+
     // ================================================================ Nhóm 5 · Xét kỳ vọng
     const thuHai = (dm.tuanChonDuoc(TODAY) as string[])[0];
     const hvThuong = (cid: number, ct: string) => {
@@ -273,6 +446,28 @@ export async function runPrDot71aTests(t: YThucTestKit) {
       bang([it.count, k.soHv(await k.ve())], [4, 4], 'số HV');
     });
 
+    await checkAsync('71a-9b · hai người cùng Xét kỳ vọng: HV người kia vừa chốt khác thì không đè, không tạo Case theo bản cũ, HV còn lại vẫn lưu; khung hiện hai bản để chọn; trang cũ không gửi bản lúc mở thì lưu như trước', async () => {
+      const x = await haiLop(), [a, b] = x.em.A, it = x.viec(), k = await moKv(it); let c = await k.ve();
+      const kl = (sid: number) => { const r = one('SELECT ky_vong_dat d, ky_vong_nguyen_nhan n, ky_vong_ghi_chu g, ky_vong_tutor t FROM lo_trinh_tiep_theo WHERE student_id = ? AND ky_vong_dat IS NOT NULL', sid); return r ? [r.d, r.n, r.g, r.t] : null; };
+      const soCa = (sid: number) => one(`SELECT COUNT(*) c FROM sos_cases WHERE student_id = ? AND origin_kind = 'chuyen_cap'`, sid).c as number;
+      const cuaKhac = { sid: a, dat: false, nguyenNhan: 'hoc_sinh', lyDo: 'tự học một tháng', tutor: 0 };
+      await ok(QT, 'PUT', `/classes/${x.A}/ky-vong`, { dong: [{ ...cuaKhac, cu: null }] });
+      c = await k.luu(c);
+      bang([kl(a), soCa(a), soCa(b) > 0, k.g.xong], [[0, 'hoc_sinh', 'tự học một tháng', 0], 0, true, 0], 'không đè, không Case theo bản cũ, HV khác vẫn lưu');
+      const hb = () => timPt(c.props.children, (y) => typeof y.props.onDung === 'function');
+      bang([hb().length, /vừa sửa lúc \d\d:\d\d/.test(hb()[0]?.props.bao), hb()[0]?.props.kia], [1, true, 'Không đạt · Học viên · Tutor 0 buổi · tự học một tháng'], 'hai bản');
+      bang(k.chinh(c).props.disabled, true, 'chưa chọn thì không gửi');
+      hb()[0].props.onGiu(); c = await k.ve();
+      bang([hb().length, chu(k.chinh(c)), soCa(a)], [0, 'Lưu · tạo 3 Case', 0], 'giữ của tôi: nút đếm lại, chưa tạo gì');
+      c = await k.luu(c);
+      bang([kl(a)?.[1], soCa(a), k.g.xong], ['trung_tam', 3, 1], 'lưu bản của tôi');
+      /* Dùng bản mới: bỏ phần mình chọn, việc xong. */
+      const y = await haiLop(), k2 = await moKv(y.viec()); c = await k2.ve();
+      await ok(QT, 'PUT', `/classes/${y.A}/ky-vong`, { dong: [{ ...cuaKhac, sid: y.em.A[0] }] });   // không gửi `cu`: như trước
+      c = await k2.luu(c); hb()[0].props.onDung(); await cho(); await k2.ve();
+      bang([kl(y.em.A[0])?.[1], soCa(y.em.A[0]), k2.g.xong, !!y.viec()], ['hoc_sinh', 0, 1, false], 'dùng bản mới');
+    });
+
     await checkAsync('71a-9 · HV đang có Case cùng kỹ năng: nút ghi đúng số Case sẽ tạo, lưu xong nói HV nào không tạo thêm; máy chủ tạo đúng số đó', async () => {
       const x = await haiLop(), [sid] = x.em.A, cy = one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).id as number;
       conn.prepare(`INSERT INTO sos_cases (student_id, cycle_id, topic, category, origin_kind, detected_at, status, dedup_key, title, created_at) VALUES (?,?, 'writing2', 'writing2', 'mock', ?, 'in_progress', ?, 'Case MT', ?)`)
@@ -327,6 +522,12 @@ export async function runPrDot71aTests(t: YThucTestKit) {
 
     await checkAsync('71a-12 · HV đã thi, còn MT sau ngày thi: nói "không cần nữa", nút chính xoá đúng MT đó, việc hết, Hoàn tác trả lại; chưa thi thì vẫn là Dời lịch', async () => {
       const x = hvMt([]), viec = () => viecHead().some((i) => String(i.key).startsWith(`mt-thi:${x.cy}`));
+      /* Xoá rồi trả lại phải đúng như trước: tuần của lượt và từng kỹ năng, Case, PA, tin. */
+      const khac = (r: any) => Object.fromEntries(Object.entries(r).filter(([k]) => !/_at$|_luc$|^scope_by$/.test(k)));   // `scope_by` = người đổi phạm vi sau cùng
+      const chup = () => JSON.stringify([all('SELECT * FROM assessment_attempts WHERE cycle_id = ? ORDER BY id', x.cy), all('SELECT k.* FROM attempt_skills k JOIN assessment_attempts a ON a.id = k.attempt_id WHERE a.cycle_id = ? ORDER BY k.attempt_id, k.skill', x.cy),
+        all('SELECT * FROM sos_cases WHERE student_id = ? ORDER BY id', x.sid), all('SELECT i.* FROM case_interventions i JOIN sos_cases c ON c.id = i.case_id WHERE c.student_id = ? ORDER BY i.id', x.sid),
+        all('SELECT * FROM notifications WHERE id > ? ORDER BY id', tinDau)].map((ds: any[]) => ds.map(khac)));
+      const tinDau = one('SELECT COALESCE(MAX(id), 0) m FROM notifications').m as number;
       const con = (mt: number) => one('SELECT COUNT(*) c FROM attempt_skills WHERE attempt_id = ? AND required = 1', x.w.get(mt)!.id).c as number;
       x.thi(addDays(x.w.get(3)!.w, -3));
       let m = await moMt(x.cy), c = await m.ve();
@@ -339,6 +540,10 @@ export async function runPrDot71aTests(t: YThucTestKit) {
       const h = m.hang(c, 3), xoa = nut(h, 'Xoá MT3');
       assert(xoa && !nut(h, 'Dời lịch') && !/Cần dời/.test(chu(h)), `hàng MT3: ${chu(h)}`);
       assert(timPt(h, (y) => Array.isArray(y.props.muc))[0].props.muc.some((k: any) => k.nhan === 'Dời lịch'), 'Dời lịch phải còn trong ⋯');
+      const ca = Number(conn.prepare(`INSERT INTO sos_cases (student_id, cycle_id, attempt_id, topic, category, origin_kind, detected_at, status, dedup_key, title, created_at) VALUES (?,?,?, 'writing2', 'writing2', 'mock', ?, 'in_progress', ?, 'Case MT', ?)`)
+        .run(x.sid, x.cy, x.w.get(2)!.id, TODAY, `d71a-${x.sid}`, NOW).lastInsertRowid);
+      conn.prepare(`INSERT INTO case_interventions (case_id, kind, status, preset, moc_quy_che, followup_due, created_at) VALUES (?, 'tutor', 'started', 1, 'until_next_mt', ?, ?)`).run(ca, addDays(x.w.get(3)!.w, 6), NOW);
+      const truoc = chup();
       xoa.props.onClick({ currentTarget: {} }); await cho(); c = await m.ve();
       bang([con(3), viec()], [0, false], 'đã xoá');
       assert(!/Áp lịch cho/.test(chu(c)), 'MT đã xoá không được mời Áp lịch');
@@ -348,6 +553,10 @@ export async function runPrDot71aTests(t: YThucTestKit) {
       assert(chu(sau).includes('Đã xoá') && nut(sau, 'Khôi phục') && !/Đã đúng/.test(chu(sau)), `hàng sau khi xoá: ${chu(sau)}`);
       m.w.S.toast.fn(); await cho(); await m.ve();
       bang([con(3), viec()], [4, true], 'Hoàn tác');
+      bang(JSON.parse(chup()), JSON.parse(truoc), 'Hoàn tác trả đúng tuần, Case, tin');
+      c = await m.ve(); nut(m.hang(c, 3), 'Xoá MT3').props.onClick({ currentTarget: {} }); await cho(); c = await m.ve();
+      nut(m.hang(c, 3), 'Khôi phục').props.onClick({ currentTarget: {} }); await cho(); await m.ve();
+      bang(JSON.parse(chup()), JSON.parse(truoc), 'Khôi phục trả đúng tuần, Case, tin');
     });
   } finally {
     nap.web?.don();

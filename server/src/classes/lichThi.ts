@@ -313,30 +313,40 @@ function chiTietLichThi(p: Principal, ds: readonly any[], standing: ReturnType<t
 }
 
 /** GET /hoc-vien-lop/lich-thi/:cycleId/lich-su — "Xem toàn bộ" của dải mở hàng (chỉ khi bấm): tối đa 50 dòng, cùng nguồn 3 dòng của danh sách, cùng quyền xem em. */
-export function lichSuLichThiMotEm(p: Principal, cycleId: number): DongLichSu[] {
+export function lichSuLichThiMotEm(p: Principal, cycleId: number): { dong: DongLichSu[]; nay: LichDangCo } {
   const c = cycleById(cycleId);
   if (!c) throw notFound('Không tìm thấy lộ trình');
   if (!can(p, PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id })) throw forbidden('Bạn không có quyền xem HV này.');
-  return lichSuLichThi([cycleId], 50).get(cycleId) ?? [];
+  return { dong: lichSuLichThi([cycleId], 50).get(cycleId) ?? [], nay: lichDangCo(c) };
 }
+
+export type LichDangCo = Pick<HangLichThi, 'lichThi' | 'coNgay' | 'noiThi'>;
+/** Lịch và nơi thi đang lưu của một lộ trình: nơi sửa ngoài bảng Lịch thi giữ làm giá trị lúc mở, gửi lại trong `cu` (Đợt 71a). */
+export const lichDangCo = (c: any): LichDangCo => ({ lichThi: trangThaiLichThi(c, examPlanOf(c), demoToday()), coNgay: !!c.exam_date, noiThi: c.noi_thi || null });
 
 /** Một ô Lịch thi viết gọn để so: ngày, không có thì tuần dự kiến (Thứ Hai), không thì tháng, trống = ''. Web gửi `cu.lich` cùng cách viết. */
 const oLich = (l: LichThi): string => l.ngay ?? l.tuan ?? l.thang ?? '';
 
-/** Lần đổi cuối của đúng một ô (chỉ đọc khi giá trị đã lệch). Ghi chú có sẵn cột người ghi; nơi thi và lịch lấy từ nhật ký. */
-function doiCuoi(cycleId: number, o: 'ghiChu' | 'noiThi' | 'lich'): { id: number | null; ten: string | null; luc: string } | undefined {
+/**
+ * Lần đổi cuối của đúng một ô (chỉ đọc khi giá trị đã lệch). Ghi chú có sẵn cột người ghi; nơi thi và lịch lấy từ nhật ký. Nhật ký không ra đúng bản đang lưu (`hien`) thì
+ * ô đã đổi bằng đường khác (Học tiếp, nhập KQ thi thật) → không biết ai: phải hỏi, kể cả khi dòng nhật ký cuối là của mình.
+ */
+function doiCuoi(cycleId: number, o: 'ghiChu' | 'noiThi' | 'lich', hien: string): { id: number | null; ten: string | null; luc: string } | undefined {
   const conn = db();
   if (o === 'ghiChu') return conn.prepare('SELECT u.id, u.full_name AS ten, cy.lich_thi_ghi_chu_luc AS luc FROM learning_cycles cy JOIN users u ON u.id = cy.lich_thi_ghi_chu_boi WHERE cy.id = ?').get(cycleId) as any;
   const khac = (k: string) => `json_extract(a.after_json, '$.${k}') IS NOT json_extract(a.before_json, '$.${k}')`;
   const dk = o === 'noiThi' ? `a.entity_type = 'lich_thi' AND a.action = 'lich_thi.luu' AND json_type(a.after_json, '$.noiThi') IS NOT NULL`
     : `a.entity_type = 'learning_cycle' AND a.action = 'cycle.update' AND (${khac('exam_date')} OR ${khac('exam_month')} OR ${khac('exam_period_id')})`;
-  return conn.prepare(`SELECT ${NGUOI_NK} AS id, ${TEN_NK} AS ten, a.created_at AS luc FROM audit_logs a LEFT JOIN users u ON u.id = ${NGUOI_NK} WHERE a.entity_id = ? AND ${dk} ORDER BY a.id DESC LIMIT 1`).get(cycleId) as any;
+  const r = conn.prepare(`SELECT ${NGUOI_NK} AS id, ${TEN_NK} AS ten, a.created_at AS luc, a.after_json AS sau FROM audit_logs a LEFT JOIN users u ON u.id = ${NGUOI_NK} WHERE a.entity_id = ? AND ${dk} ORDER BY a.id DESC LIMIT 1`).get(cycleId) as any;
+  if (!r) return undefined;
+  const sau = JSON.parse(r.sau);
+  return (o === 'noiThi' ? sau.noiThi ?? '' : oLich(trangThaiLichThi(sau, examPlanOf(sau), demoToday()))) === hien ? r : undefined;
 }
 
 /**
  * Đợt 71a (K4-L01): `cu` = giá trị LÚC MỞ của ô sắp ghi. Bản đang lưu khác lúc mở và khác giá trị gửi, mà người đổi cuối không phải mình → 409, không ghi ô nào.
  * `moi` = hàng lúc này (web hiện, rồi gửi lại làm `cu` khi người dùng chọn giữ chữ của mình); `truong` `ai` `chu` cùng dạng `boOKhongDoi` cho câu báo của Hoàn tác.
- * Không gửi `cu` thì không so (hồ sơ HV, panel Chốt ngày thi). Không dùng thẳng `boOKhongDoi`: ở đây ô gửi lên luôn là ô người dùng vừa đổi, và mình tự sửa hai lần liền không bị hỏi.
+ * Không gửi `cu` (trang cũ còn mở từ trước bản này) thì không so, lưu như trước; mọi nơi gọi trên web nay đều gửi. Không dùng thẳng `boOKhongDoi`: ở đây ô gửi lên luôn là ô người dùng vừa đổi, và mình tự sửa hai lần liền không bị hỏi.
  */
 function chanNguoiKhacVuaDoi(p: Principal, cycleId: number, cu: unknown, gui: Record<string, string | undefined>, nay: ReturnType<typeof tinhLich>, homNay: string, moi: () => unknown) {
   if (!cu || typeof cu !== 'object' || Array.isArray(cu)) return;
@@ -345,12 +355,12 @@ function chanNguoiKhacVuaDoi(p: Principal, cycleId: number, cu: unknown, gui: Re
   for (const k of ['ghiChu', 'noiThi', 'lich'] as const) {
     const luc = (cu as Record<string, unknown>)[k];
     if (gui[k] === undefined || luc === undefined || String(luc ?? '').trim() === hien[k] || gui[k] === hien[k]) continue;
-    const ai = doiCuoi(cycleId, k);
+    const ai = doiCuoi(cycleId, k, hien[k]);
     if (ai?.id === p.userId) continue;
     const ten = ai?.ten ?? 'Người khác', chu = k !== 'lich' ? hien[k] : l.ngay ? ngayNgan(l.ngay) : l.tuan ? tuanLich(l.tuan, homNay) : l.thang ? nhanThang(l.thang) : '';
     const bao = !ai ? 'Ô này vừa có người sửa' : hien[k] ? '{nguoi} vừa sửa lúc {luc}' : '{nguoi} vừa xoá lúc {luc}';
     throw loi(409, bao, { nguoi: ten, luc: gioVnHm(ai?.luc) },
-      { truong: k, hien: hien[k] || null, ai: ten, chu: chu || 'trống', moi: moi() });
+      { truong: k, hien: hien[k] || null, ai: ten, luc: gioVnHm(ai?.luc), chu: chu || 'trống', moi: moi() });
   }
 }
 

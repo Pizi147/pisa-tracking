@@ -2313,7 +2313,7 @@ api.get('/hoc-vien-lop/lich-thi', requireAuth, wrap((req) => {
     tvv: qStr(req, 'tvv') ?? null,
   });
 }));
-api.get('/hoc-vien-lop/lich-thi/:cycleId/lich-su', requireAuth, wrap((req) => ({ dong: lichThiSvc.lichSuLichThiMotEm(principalOf(req), pInt(req, 'cycleId')) })));
+api.get('/hoc-vien-lop/lich-thi/:cycleId/lich-su', requireAuth, wrap((req) => lichThiSvc.lichSuLichThiMotEm(principalOf(req), pInt(req, 'cycleId'))));
 api.put('/hoc-vien-lop/lich-thi/:cycleId', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return lichThiSvc.luuLichThi(principalOf(req), pInt(req, 'cycleId'), req.body ?? {});

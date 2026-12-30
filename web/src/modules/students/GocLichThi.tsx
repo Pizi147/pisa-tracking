@@ -14,7 +14,9 @@ import { useDienThoai } from '../../ui/TheDong.tsx';
 import { PhanTrang, usePhanTrang } from '../../ui/PhanTrang.tsx';
 import { CotLoc } from './CotLoc.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { OChu, OGoLich, OKq, OLich, OMt, OSos, OTarget, VungMo, locThiCua, type Hang, type HangHien, type LuuBody, type OSua, type TrangThaiLuu } from './HangLichThi.tsx';
+import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
+import { OChu, OGoLich, OKq, OLich, OMt, OSos, OTarget, VungMo, locThiCua, oChuaLuu, type Hang, type HangHien, type LuuBody, type OSua, type TrangThaiLuu } from './HangLichThi.tsx';
+import { bodyVe, oLich } from './luuLich.ts';
 import {
   catTheoNhom, demTich, dsThangLichThi, khopTich, nhomLichThi, nhomTheoThang, nhanThang, thangTrongKhoang, nhanThangDuKien, shortDate, thangKeTiep, tuanLich,
   type NguCanhDs, type LichThi,
@@ -62,24 +64,24 @@ const COT_LICH: CotBang[] = [
   { key: 'ghi', nhan: t('Ghi chú'), kieu: 'chu', linhHoat: true },
 ];
 const HOAN_TAC_MS = 10_000;
+/** URL mới vẫn là tab Lịch thi (tìm, lọc, đổi tháng): chữ chưa lưu còn trên màn, không hỏi. */
+const conTrongLichThi = (_: unknown, toi: { pathname: string; search: string }) => toi.pathname === '/hoc-vien' && new URLSearchParams(toi.search).get('view') === 'lich-thi';
 /** Ô tích trạng thái thi (N493). */
 const NHOM_THI = nhomLichThi<HangHien>(locThiCua);
 /** Khoá mục tháng trên URL (`moThang`). */
 const khoaMuc = (thang: string | null) => thang ?? 'chua';
 
-/** Hợp dữ liệu mới tải với hàng đang hiện: giữ việc làm tại chỗ (`tt`) — HV vừa đổi lịch ra khỏi khoảng đang xem (`ngoai`) vẫn ở lại tới khi rời trang. */
+/** Hợp dữ liệu mới tải với hàng đang hiện: giữ việc làm tại chỗ (`tt`) — HV vừa đổi lịch ra khỏi khoảng đang xem (`ngoai`), HV còn chữ chưa lưu vẫn ở lại tới khi rời trang. */
 const hopNhat = (cu: readonly HangHien[], moi: readonly Hang[]): HangHien[] => {
   const giu = new Map(cu.map((r) => [r.studentId, r])), co = new Set(moi.map((r) => r.studentId));
-  return [...moi.map((r): HangHien => ({ ...r, tt: giu.get(r.studentId)?.tt })), ...cu.filter((c) => c.ngoai && !co.has(c.studentId))];
+  return [...moi.map((r): HangHien => ({ ...r, tt: giu.get(r.studentId)?.tt })), ...cu.filter((c) => (c.ngoai || oChuaLuu(c)) && !co.has(c.studentId))];
 };
 
 /** Cái cần PUT để trả về như trước khi lưu (Hoàn tác, XM-2): đúng ô vừa đổi — ghi chú, nơi thi, hoặc lịch (ngày · tháng kèm tuần · chưa có lịch → `boLich`). */
-const bodyHoanTac = (r: HangHien, da: LuuBody): LuuBody => (da.ghiChu !== undefined ? { ghiChu: r.luu?.ghiChu ?? '' } : da.noiThi !== undefined ? { noiThi: r.noiThi ?? '' }
-  : r.coNgay && r.lichThi.ngay ? { ketLuan: 'chot-ngay', ngay: r.lichThi.ngay }
-  : r.lichThi.thang ? { ketLuan: 'chuyen-thang', thang: r.lichThi.thang, ...(r.lichThi.tuan ? { tuan: r.lichThi.tuan } : {}) } : { boLich: true });
+const bodyHoanTac = (r: HangHien, da: LuuBody): LuuBody => (da.ghiChu !== undefined ? { ghiChu: r.luu?.ghiChu ?? '' } : bodyVe(r, da));
 const oCuaBody = (b: LuuBody): OSua => (b.ghiChu !== undefined ? 'ghi' : b.noiThi !== undefined ? 'noi' : 'lich');
-/** Bản trên máy chủ của một ô: giữ từ lúc mở ô, gửi kèm (`cu`) để không đè bản người khác vừa lưu. Cách viết lịch như `oLich` của máy chủ. */
-const banCua = (r: HangHien, o: OSua): string => (o === 'ghi' ? r.luu?.ghiChu : o === 'noi' ? r.noiThi : r.lichThi.ngay ?? r.lichThi.tuan ?? r.lichThi.thang) ?? '';
+/** Bản trên máy chủ của một ô: giữ từ lúc mở ô, gửi kèm (`cu`) để không đè bản người khác vừa lưu. */
+const banCua = (r: HangHien, o: OSua): string => (o === 'ghi' ? r.luu?.ghiChu : o === 'noi' ? r.noiThi : oLich(r)) ?? '';
 const KHOA_O = { ghi: 'ghiChu', noi: 'noiThi', lich: 'lich' } as const, TEN_O = { ghi: t('Ghi chú'), noi: t('Nơi thi'), lich: t('Lịch thi') };
 
 /**
@@ -113,7 +115,7 @@ export function GocLichThi({ duongGoc, thangUrl, onDoiThang, moUrl, onMoThang, b
   useEffect(() => {
     const cungKhoang = duongDa.current === duong;
     duongDa.current = duong;
-    setRows((x) => hopNhat(cungKhoang ? x : [], data?.rows ?? []));
+    setRows((x) => hopNhat(cungKhoang ? x : x.filter((r) => oChuaLuu(r)), data?.rows ?? []));
   }, [data]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [mo, setMo] = useState<Set<number>>(new Set());
   const [sua, setSua] = useState<{ id: number; o: OSua; cu: string } | null>(null);
@@ -123,11 +125,13 @@ export function GocLichThi({ duongGoc, thangUrl, onDoiThang, moUrl, onMoThang, b
   const hen = useRef(new Set<ReturnType<typeof setTimeout>>());
   useEffect(() => () => { hen.current.forEach(clearTimeout); }, []);
 
-  const trongPham = rows.filter((r) => !loc || loc(r.classId, !r.thuong));
+  const trongPham = rows.filter((r) => !loc || loc(r.classId, !r.thuong) || oChuaLuu(r));
+  const soCho = rows.reduce((n, r) => n + oChuaLuu(r, true), 0);
+  useChanRoiNhap(soCho > 0, t('Còn {n} ô chưa lưu, rời đi sẽ mất.', { n: soCho }), conTrongLichThi);
   /* Hàng vừa đổi trạng thái (vd chốt ngày khi đang lọc "Chưa chốt ngày") ở lại tới khi đổi bộ lọc — không biến mất giữa lúc làm. */
   const khoaTich = [...tich].join(), daHien = useRef({ khoa: khoaTich, ids: new Set<number>() });
   if (daHien.current.khoa !== khoaTich) daHien.current = { khoa: khoaTich, ids: new Set() };
-  const nhom = nhomTheoThang(trongPham.filter((r) => khopTich(r, NHOM_THI, tich) || daHien.current.ids.has(r.studentId)));
+  const nhom = nhomTheoThang(trongPham.filter((r) => khopTich(r, NHOM_THI, tich) || daHien.current.ids.has(r.studentId) || oChuaLuu(r)));
   const hien = nhom.flatMap((g) => g.ds);
   useEffect(() => { for (const r of hien) daHien.current.ids.add(r.studentId); });
   const thangNay = homNay.slice(0, 7), coThang = nhom.filter((g) => g.thang), macDinh = coThang.find((g) => g.thang! >= thangNay) ?? coThang[coThang.length - 1] ?? nhom[0];
@@ -176,15 +180,22 @@ export function GocLichThi({ duongGoc, thangUrl, onDoiThang, moUrl, onMoThang, b
    * Lưu MỘT ô, kèm bản lúc mở ô (`cu`). Lỗi: chữ vừa gõ ở lại ô, có "Thử lại". Người khác vừa đổi đúng ô đó (409): không đè, hai bản nằm dưới hàng để chọn (`HaiBan`);
    * lúc Hoàn tác thì nhận bản của họ và nói ai đổi. Lưu xong → "✓ Đã lưu · Hoàn tác" 10 giây (PUT lại giá trị cũ). `im`: vừa bấm sang chỗ khác — không kéo mắt về dòng này.
    */
+  /** Chữ mới nhất của ô đang chờ chọn (người dùng gõ tiếp lúc bản đầu còn đang gửi). */
+  const chuCho = useRef(new Map<string, LuuBody>());
+  const dongO = (id: number, o: OSua) => setSua((s) => (s?.id === id && s.o === o ? null : s));
   const luu = (r: HangHien, body: LuuBody, cu: string, { im = false, hoanTac = false } = {}) => {
     if (!r.cycleId) return;
-    const o = oCuaBody(body), id = r.studentId, dang: TrangThaiLuu = { kieu: 'luu', gui: body, cu };
-    setSua((s) => (s?.id === id && s.o === o ? null : s));
+    const o = oCuaBody(body), id = r.studentId, khoa = `${id}:${o}`;
+    /* Đang chờ chọn: rời ô, Enter chỉ giữ chữ, không gửi. */
+    if (chuCho.current.has(khoa)) { chuCho.current.set(khoa, body); suaHang(id, (x) => ({ ...x, tt: { ...x.tt, [o]: { ...x.tt![o]!, gui: body } } })); return; }
+    const dang: TrangThaiLuu = { kieu: 'luu', gui: body, cu };
+    dongO(id, o);
     datTt(id, o, dang);
     api.put<Partial<Hang>>(`/hoc-vien-lop/lich-thi/${r.cycleId}`, { ...body, cu: { [KHOA_O[o]]: cu } })
       .then((kq) => {
         /* Làm mới các trang khác nhưng KHÔNG đường của chính góc này — tải lại làm HV vừa đổi tháng biến mất khỏi danh sách. */
         invalidate('/hoc-vien-lop?'); invalidate('/hoc-vien-lop/theo-vai'); invalidate('/hoc-vien-lop/em'); invalidate('/students'); invalidateGop('/my-work');   // PTA 30/11: có ngày thi → việc "Chốt ngày thi" hết
+        chuCho.current.delete(khoa);
         const sau: HangHien = { ...r, ...kq }, tt: TrangThaiLuu = { kieu: 'xong', hoanTac: hoanTac ? undefined : () => luu(sau, bodyHoanTac(r, body), banCua(sau, o), { hoanTac: true }) };
         nhanHang(r, o, kq, im);
         datTt(id, o, tt, dang);
@@ -192,10 +203,13 @@ export function GocLichThi({ duongGoc, thangUrl, onDoiThang, moUrl, onMoThang, b
       })
       .catch((e: any) => {
         const moi: Partial<Hang> | undefined = e?.status === 409 ? e.details?.moi : undefined;
-        if (!moi) { datTt(id, o, { kieu: 'loi', gui: body, cu, loi: e?.message ?? t('Không lưu được'), lai: () => luu(r, body, cu, { im, hoanTac }) }, dang); return; }
-        const nay: HangHien = { ...r, ...moi }, ban = banCua(nay, o), dung = () => { nhanHang(r, o, moi, true); datTt(id, o, undefined); };
-        if (hoanTac) { dung(); toast.push('error', cauHoanTacTrung(e)); return; }
-        datTt(id, o, { kieu: 'trung', gui: body, cu: ban, trung: { bao: `${TEN_O[o]} · ${e.message}`, kia: ban ? e.details.chu : null, onGiu: () => luu(nay, body, ban, { im }), onDung: dung } }, dang);
+        if (!moi) { chuCho.current.delete(khoa); datTt(id, o, { kieu: 'loi', gui: body, cu, loi: e?.message ?? t('Không lưu được'), lai: () => luu(r, body, cu, { im, hoanTac }) }, dang); return; }
+        const nay: HangHien = { ...r, ...moi }, ban = banCua(nay, o);
+        if (hoanTac) { nhanHang(r, o, moi, true); datTt(id, o, undefined); toast.push('error', cauHoanTacTrung(e)); return; }
+        chuCho.current.set(khoa, body);
+        /* Ô có thể đang mở lại: cho nó chốt chữ trước (rời ô → `chuCho`), rồi mới gửi hoặc bỏ. */
+        const chon = (lam: (b: LuuBody) => void) => () => { (document.activeElement as HTMLElement | null)?.blur?.(); const b = chuCho.current.get(khoa) ?? body; chuCho.current.delete(khoa); dongO(id, o); lam(b); };
+        datTt(id, o, { kieu: 'trung', gui: body, cu: ban, trung: { bao: `${TEN_O[o]} · ${e.message}`, kia: ban ? e.details.chu : null, onGiu: chon((b) => luu(nay, b, ban)), onDung: chon(() => { nhanHang(r, o, moi, true); datTt(id, o, undefined); }) } }, dang);
       });
   };
   const doiMo = (id: number) => setMo((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
