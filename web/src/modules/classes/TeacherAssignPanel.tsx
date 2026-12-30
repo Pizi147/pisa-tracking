@@ -272,7 +272,7 @@ export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, onDong, oMo 
           {oSua.length > 0 && (
             <LuoiPhanCong oList={oSua} chon={chon} nguoi={nguoi} loi={loiO} oId={lf.oId} chiXem={!suaMay} chuongTrinh={data.programmeCode}
               oMo={oMo ? oSua.find((o) => (oMo === 'gvcn' ? o.laGvcn : o.khoa === oMo || o.skill === oMo || o.gop?.includes(oMo)))?.khoa ?? null : null}
-              nhanTrong={(k) => nhieuNguoi[k]?.join(' · ')}
+              nhanTrong={(k) => nhieuNguoi[k]?.join(' · ') ?? t('Chưa có')}
               khoa={!!khoa} duoi={(k) => oLuu[k] && <DongLuuO x={oLuu[k]} onHoanTac={() => setOLuu((s) => { const x = { ...s }; delete x[k]; return x; })}
                 onThuLai={() => { if (luuNgay(k, chon)) void luuO(k, chon); else void luu(); }} />}
               onChon={chonO} />

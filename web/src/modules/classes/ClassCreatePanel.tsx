@@ -304,7 +304,7 @@ export function NutTachFou({ fou, chiXem }: { fou: ReturnType<typeof useTachFou>
 
 /**
  * Lưới ô phân công (mockup 21 mục 1, 4) — Tạo lớp và Sửa phân công dùng chung: nhãn trái cùng bề rộng, mỗi ô MỘT người,
- * lỗi một dòng dưới ô. `nhanTrong` thay chữ mục rỗng (dữ liệu cũ nhiều người một ô hiện cả tên).
+ * lỗi một dòng dưới ô. `nhanTrong` thay chữ mục rỗng (dữ liệu cũ nhiều người một ô hiện cả tên); có `nhanTrong` thì ✕ = Chưa có (Đợt 66b).
  * PR-O-CHON (chủ sản phẩm 07/10): ô là `ChonNguoi` kiểu `ds` — gõ tên rồi chọn ở danh sách bên dưới, đúng danh sách `nguoi`.
  */
 export function LuoiPhanCong({ oList, chon, onChon, nguoi, loi, oId, nhanTrong, chiXem, chuongTrinh = null, oMo = null, khoa = false, duoi }: {
@@ -333,7 +333,7 @@ export function LuoiPhanCong({ oList, chon, onChon, nguoi, loi, oId, nhanTrong, 
           <div key={o.khoa} className="contents">
             <label htmlFor={oId(o.khoa)} className="pt-3 text-xs font-bold text-slate-200 max-sm:pt-4">{o.nhan}</label>
             <ChonNguoi id={oId(o.khoa)} nhom="giao_vien" choToi={false} choNgoai={false} disabled={chiXem || khoa} invalid={!!l} tuMo={!chiXem && o.khoa === oMo}
-              ariaLabel={t('{nhan}: chọn giáo viên', { nhan: o.nhan })} choTrong={t('— Chưa chọn —')} macDinhTrong={nhanTrong?.(o.khoa)}
+              ariaLabel={t('{nhan}: chọn giáo viên', { nhan: o.nhan })} choTrong={t('Chưa có')} macDinhTrong={nhanTrong?.(o.khoa)} xBo={!!nhanTrong}
               anh ds={xep(o).map((t) => ({ id: t.id, ten: t.name, phu: phuGv(t, nhanDayDuoc(chuongTrinh, o, t.skills ?? [])) }))}
               value={chonNguoi(chon[o.khoa], nguoi, (t) => phuGv(t, nhanDayDuoc(chuongTrinh, o, t.skills ?? [])))}
               onChange={(v) => onChon(o.khoa, v?.kieu === 'tai_khoan' ? v.id : '')} />

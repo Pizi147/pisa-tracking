@@ -41,7 +41,7 @@ export const OGv = forwardRef<HTMLButtonElement, {
   );
 });
 
-/** Danh sách chọn GV của một ô = `ChonNguoi` sẵn có (gõ tên + danh sách nhóm), dòng cuối "Bỏ trống (Chưa có)"; hộp nổi neo dưới ô. */
+/** Danh sách chọn GV của một ô = `ChonNguoi` sẵn có (gõ tên + danh sách nhóm), dòng cuối "Chưa có"; hộp nổi neo dưới ô. */
 export function ChonGvPc({ neo, nhanO, ds, tamDuoi, onChon, onDong }: {
   neo: HTMLElement | null; nhanO: string; ds: NguoiTrongDs[]; tamDuoi?: boolean; onChon: (v: number | '') => void; onDong: () => void;
 }) {
@@ -50,7 +50,7 @@ export function ChonGvPc({ neo, nhanO, ds, tamDuoi, onChon, onDong }: {
     <NoiNeo neo={neo} rong={340} tamDuoi={tamDuoi} nhan={t('{o}: chọn GV', { o: nhanO })} giuFocus={false} onDong={onDong} className="pc-chon">
       <ChonNguoi nhom="giao_vien" choToi={false} choNgoai={false} tuMo value={null} anh ds={ds} ariaLabel={t('{o}: chọn GV', { o: nhanO })}
         placeholder={t('Gõ tên GV…')} khongKhop={(go) => t('Không có GV khớp «{chu}»', { chu: go })}
-        them={{ nhan: t('Bỏ trống (Chưa có)'), onChon: () => chon('') }}
+        them={{ nhan: t('Chưa có'), onChon: () => chon('') }}
         onChange={(v) => { if (v?.kieu === 'tai_khoan') chon(v.id); }} />
     </NoiNeo>
   );

@@ -1265,7 +1265,7 @@ export function kiemTruocPhanCong(
   const khoa = sai.isCore || sai.skill === 'tong_hop' ? 'gvcn' : sai.skill!;
   if (xep.get(sai.userId) === 'nghi') {
     const ten = (db().prepare('SELECT full_name FROM users WHERE id = ?').get(sai.userId) as any)?.full_name ?? '';
-    throw loiCo(400, '{o}: {ten} đã nghỉ — chọn người thay hoặc Bỏ trống', { o: nhanCua(khoa), ten }, { khoa });
+    throw loiCo(400, '{o}: {ten} đã nghỉ — chọn người thay hoặc Chưa có', { o: nhanCua(khoa), ten }, { khoa });
   }
   throw badRequest('Người này không có vai trò giảng dạy ở chi nhánh của lớp.', { khoa });
 }
