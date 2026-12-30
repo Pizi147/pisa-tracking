@@ -1804,9 +1804,10 @@ function updateMgmtTaskGoc(p: Principal, taskId: number, input: {
           .run(taskId, hanKemGio(t.due_date, gioHan('van_hanh', taskId, t.due_date)), hanMoi, p.userId, nowIso());
       }
       if (before === 'done') goTin([taskId], 'xong', true);   // N298 ④: tin Xong chưa đọc không còn đúng
-      /* Đợt 66a: tin "Dừng hẳn" chưa đọc không còn đúng → gỡ; việc chính Chuyển lớp thì ai đã đọc tin đó nhận tin "mở lại" như người phụ trách. */
-      const daDoc = !lanDung || t.tuyen_loai !== 'chuyen_lop' ? [] : (conn.prepare(`SELECT DISTINCT user_id AS u FROM notifications WHERE read_at IS NOT NULL AND dedup_key IN (${DS_JSON})`).all(tinDung) as { u: number }[]).map((r) => r.u);
-      if (lanDung) conn.prepare(`DELETE FROM notifications WHERE read_at IS NULL AND dedup_key IN (${DS_JSON})`).run(tinDung);
+      /* Đợt 66a: việc chính Chuyển lớp, Đổi GV: tin "Dừng hẳn" chưa đọc không còn đúng → gỡ; ai đã đọc tin đó thì nhận tin "mở lại" như người phụ trách. Việc tay giữ như cũ (N272 a4). */
+      const goDung = !!lanDung && coTuyenDung(t.tuyen_loai);
+      const daDoc = !goDung ? [] : (conn.prepare(`SELECT DISTINCT user_id AS u FROM notifications WHERE read_at IS NOT NULL AND dedup_key IN (${DS_JSON})`).all(tinDung) as { u: number }[]).map((r) => r.u);
+      if (goDung) conn.prepare(`DELETE FROM notifications WHERE read_at IS NULL AND dedup_key IN (${DS_JSON})`).run(tinDung);
       baoSuaVh(t, p, 'mở lại', daDoc.filter((u) => laHieuLuc(u, t.branch_id ?? null)));   // N273 c16: "Bỏ hoàn thành" → "Mở lại" (cả việc Dừng hẳn, N272 a4)
     /* N272 a4 (K5): Hoàn tác "Mở lại" (`nhanh`, về xong / dừng) — không chuông "Xong" / "Dừng hẳn" lần hai.
        N273 c8 (agent bấm thử): về NGUYÊN TRẠNG — lần Mở lại vừa dời hạn (dòng lịch sử hạn ngay sau dòng mở) thì trả hạn cũ, ngày xong cũ; rút "mở lại" khỏi chuông. */
@@ -1821,8 +1822,8 @@ function updateMgmtTaskGoc(p: Principal, taskId: number, input: {
       if (lanMo && input.progress === 'done') conn.prepare(`UPDATE tasks SET completed_at = COALESCE((SELECT updated_on FROM task_updates
           WHERE task_id = ?1 AND progress = 'done' AND id < ?2 ORDER BY id DESC LIMIT 1), completed_at) WHERE id = ?1`).run(taskId, uid);
       if (lanMo) thuSuaXong({ loai: 'van_hanh', id: taskId, tieuDe: t.title } as any, p, 'mở lại');
-      /* N298 ④: "Mở lại" việc chính đã gỡ tin Xong (Đợt 66a: cả Dừng hẳn) chưa đọc → Hoàn tác báo lại đúng người vừa mất tin (trừ người đã Hoàn thành / dừng). */
-      if (lanMo) {
+      /* N298 ④: "Mở lại" việc chính đã gỡ tin Xong (Đợt 66a: cả Dừng hẳn của Chuyển lớp, Đổi GV) chưa đọc → Hoàn tác báo lại đúng người vừa mất tin (trừ người đã Hoàn thành / dừng). */
+      if (lanMo && (input.progress === 'done' || coTuyenDung(t.tuyen_loai))) {
         /* Đợt 61 ý 60: việc giao tay như việc chính; chữ và người nhận như lần xong đầu. Việc chính đã xong thì người giữ nó đã nhận tin của việc chính. */
         const lam = conn.prepare(`SELECT h.actor_user_id AS u, u.full_name AS ten, (SELECT assignee_user_id FROM tasks WHERE id = ?3 AND progress != 'done') AS cha FROM task_history h LEFT JOIN users u ON u.id = h.actor_user_id
           WHERE h.task_id = ?1 AND h.field = 'progress' AND h.new_value = ?4 AND h.id < ?2 ORDER BY h.id DESC LIMIT 1`).get(taskId, lanMo.id, t.parent_task_id ?? null, input.progress) as { u: number | null; ten: string | null; cha: number | null } | undefined;

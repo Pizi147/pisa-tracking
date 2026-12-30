@@ -232,7 +232,7 @@ function dongChup(sid: number, cycleId: number, lops: readonly number[]): DongCh
     { bang: 'viec_buoc_tiep', dk: 'id = ?', args: [cycleId], k: 'ca' },
     { bang: 'viec_giao_lan', dk: `loai = 'sos' AND ref_id IN (SELECT id FROM assessment_attempts WHERE student_id = ?)`, args: [sid], k: 'ca' },   // lần tự khép việc chính SOS
     { bang: 'ghi_dao', dk: 'loai = ? AND doi_tuong_id = ?', args: [LOAI_DOI_LOP, cycleId], k: 'sua' },
-    { bang: 'notifications', dk: `dedup_key >= 'cl-luot:' AND dedup_key < 'cl-luot;' AND instr(body, '"sid":' || ? || ',')`, args: [sid], k: 'sua' },   // tin gộp nhiều HV: `goTinChuyen` bớt dòng
+    { bang: 'notifications', dk: `dedup_key >= 'cl-luot:' AND dedup_key < 'cl-luot;' AND instr(body, ?)`, args: [`"sid":${sid},`], k: 'sua' },   // tin gộp nhiều HV: `goTinChuyen` bớt dòng
     { bang: 'notifications', dk: `entity_type = 'task' AND entity_id IN (${DS_JSON})`, args: [viec], k: 'ca' }];
 }
 
