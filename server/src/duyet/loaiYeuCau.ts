@@ -474,11 +474,11 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         tieuDe: `Xin ý kiến · PA ${tenPa.length > 60 ? `${tenPa.slice(0, 57)}…` : tenPa}`,
         dong: [
           `${nguoiXin(yc, ngu)} (${ngay(yc.tao_luc, ngu)}): “${yc.ly_do ?? ''}”`,
-          ...(x?.outcome ? [`Kết quả tuần: ${outcomeLabelFor(x.outcome)}${x.note ? ` — ${chuTron(x.note)}` : ''}`] : []),
+          ...(x?.outcome ? [`Kết quả PA: ${outcomeLabelFor(x.outcome)}${x.note ? ` — ${chuTron(x.note)}` : ''}`] : []),
         ],
         mo: yc.hoc_vien_id && x ? duongHoSoHocVien(yc.hoc_vien_id, { caseId: x.case_id }) : x ? undefined : '',   // rà #229: PA đã xoá
         duLieu: x ? { caseId: x.case_id } : undefined,
-        truong: { nhanHt: 'PA đang chạy', nhanDn: 'Câu hỏi', ht: x ? oPa(x) : ['PA đã xoá'], dn: [yc.ly_do ?? ''], lyDo: null, canCu: canCuKq('Kết quả tuần', x), duyetThi: null, tuChoiThi: null },
+        truong: { nhanHt: 'PA đang chạy', nhanDn: 'Câu hỏi', ht: x ? oPa(x) : ['PA đã xoá'], dn: [yc.ly_do ?? ''], lyDo: null, canCu: canCuKq('Kết quả PA', x), duyetThi: null, tuChoiThi: null },
       };
     },
   },

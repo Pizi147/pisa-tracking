@@ -81,7 +81,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
   const quaHan = !gon && params.get('qua-han') === '1' && xem !== 'da-xu-ly';
   /* C-2 (bảng kê 25/11): đổi bộ lọc làm `url` đổi → gập mọi dòng, bỏ chọn, xoá lý do Từ chối nhiều. Còn ô lý do đang mở thì HỎI trước ("Bỏ chữ đang gõ?"), không mất chữ âm thầm. */
   const [choDoi, setChoDoi] = useState<{ chay: () => void; nut: string } | null>(null);
-  const hoiTruocKhiDoi = (chay: () => void, nut = t('Bỏ chữ, đổi bộ lọc')) => { if (dangO.size > 0 || !!lyDoTc?.trim()) setChoDoi({ chay, nut }); else chay(); };
+  const hoiTruocKhiDoi = (chay: () => void, nut = t('Bỏ chữ, đổi bộ lọc')) => { if (dangChu.size > 0 || !!lyDoTc?.trim()) setChoDoi({ chay, nut }); else { if (dangO.size) setDangO(new Set()); chay(); } };   // K7-L08: hỏi khi có chữ, ô còn trống thì đi luôn
   const setParam = (k: string, v: string | null) => hoiTruocKhiDoi(() => {
     const next = new URLSearchParams(params);
     if (v) next.set(k, v); else next.delete(k);
@@ -165,7 +165,9 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
   const [lenh, setLenh] = useState<LenhDong | null>(null);
   const soLenh = useRef(0);
   useEffect(() => { setMo(new Set()); setLenh(null); setChonThe(null); }, [url]);
-  const datO = (id: number, d: boolean) => setDangO((s) => { if (s.has(id) === d) return s; const n = new Set(s); if (d) n.add(id); else n.delete(id); return n; });
+  const [dangChu, setDangChu] = useState<ReadonlySet<number>>(new Set());   // Đợt 71c: dòng có chữ chưa gửi (kể cả ô vừa Esc)
+  const doiTap = (id: number, d: boolean) => (s: ReadonlySet<number>) => { if (s.has(id) === d) return s; const n = new Set(s); if (d) n.add(id); else n.delete(id); return n; };
+  const datO = (id: number, d: boolean, chu: boolean) => { setDangO(doiTap(id, d)); setDangChu(doiTap(id, chu)); };
   const [dangGui, setDangGui] = useState<ReadonlySet<number>>(new Set());
   const { session } = useSession();
   const nhanId = useTheNhanManh(data?.the, gon ? dau ?? null : undefined);
@@ -222,13 +224,13 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
     if (!ds.some((y) => y.id === id)) setTim('');
     setChonThe(id);
   }, [data]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const bamCot = (y: TheYeuCauDto) => { if (y.id !== theXem?.id) hoiTruocKhiDoi(() => { setDangO(new Set()); setChonThe(y.id); vuaBam.current = y.id; }, t('Bỏ chữ, mở thẻ này')); };
+  const bamCot = (y: TheYeuCauDto) => { if (y.id !== theXem?.id) hoiTruocKhiDoi(() => { setDangO(new Set()); setDangChu(new Set()); setChonThe(y.id); vuaBam.current = y.id; }, t('Bỏ chữ, mở thẻ này')); };
   const lamMoi = () => { invalidate('/yeu-cau'); invalidate('/my-work'); invalidate('/cases'); invalidate('/tong-quan'); };
   /* Quyết ở phần mở (TheYeuCau đã báo toast): gập dòng, tải lại danh sách. */
   const xongDong = (id: number) => { boMo(id); xong(); };
   const bamDong = (y: TheYeuCauDto) => {
     if (dangO.has(y.id)) return;   // đang soạn lý do: gập sẽ mất chữ — Huỷ / Gửi / Esc trước
-    if (mo.has(y.id)) boMo(y.id); else setMo((s) => new Set(s).add(y.id));
+    if (mo.has(y.id)) { if (dangChu.has(y.id)) setChoDoi({ chay: () => boMo(y.id), nut: t('Bỏ chữ, đóng') }); else boMo(y.id); } else setMo((s) => new Set(s).add(y.id));
   };
   /* Huỷ quyết định vừa bấm (loại máy chủ cho huỷ — cùng đường "Huỷ quyết định" của Đã xử lý). */
   const huyQd = async (id: number) => {
@@ -352,7 +354,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
   };
   const dem = data?.dem;
   /* Thẻ ở cột phải giữ được chữ đang gõ khi bị tìm khuất; mở tại dòng hay lý do Từ chối nhiều thì không, phải hỏi trước. */
-  const doiTim = (v: string) => { if ((!haiCot && dangO.size > 0) || !!lyDoTc?.trim()) hoiTruocKhiDoi(() => setTim(v)); else setTim(v); };
+  const doiTim = (v: string) => { if ((!haiCot && dangChu.size > 0) || !!lyDoTc?.trim()) hoiTruocKhiDoi(() => setTim(v)); else setTim(v); };
   const chonCua = (y: TheYeuCauDto) => (choHangLoat && y.hangLoat && y.trangThai === 'cho' ? {
     checked: chon.has(y.id), onChange: (v: boolean) => setChon((s) => chonMot(ds, s, y.id, v)),
   } : null);
@@ -400,51 +402,49 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
         muc={[{ key: 'cho' as const, nhan: t('Chờ duyệt') }, { key: 'da-xu-ly' as const, nhan: t('Đã xử lý') }]} /></span>
     </div>
   );
+  /* v24 H1: thanh chọn nhiều — "Đã chọn n · Bỏ chọn · Duyệt n yêu cầu" (tick đầu = chọn / bỏ hết thẻ cùng loại đang hiện).
+     Đợt 71c (K7-L20): thanh nằm đè lên đề mục đầu danh sách (cao 0), tích ô đầu thì các dòng đứng yên; đang ghi lý do chung mới chiếm chỗ. */
+  const thanhChon = chon.size > 0 && (
+    <div className="dyc-thanh" data-ly-do={lyDoTc !== null || undefined}>
+        <div className="dyc-lo shadow-lg">
+          <input type="checkbox" aria-label={t('Chọn tất cả')} disabled={busy} checked={!!loaiChon && chon.size === nHet} ref={(el) => { if (el) el.indeterminate = chon.size > 0 && chon.size < nHet; }}
+            onChange={(e) => setChon(e.target.checked && loaiChon ? chonHet(dsChonHet, loaiChon) : new Set())} />
+          <span className="min-w-0 flex-1 truncate tabular-nums">
+            {t('Đã chọn {n}', { n: chon.size })}{(biCatTran || loaiChon) && <span className="text-dim"> · {biCatTran ? t('Tối đa {n} một lần', { n: TRAN_HANG_LOAT }) : LOAI_YC_META[loaiChon!]?.nhan ?? ''}</span>}
+          </span>
+          <span className="dyc-phai">
+            <button type="button" className="btn btn-sm" onClick={() => setChon(new Set())} disabled={busy}>{t('Bỏ chọn')}</button>
+            {loaiChon && LOAI_YC_META[loaiChon]?.kieuNut === 'duyet-tu-choi' && (
+              <button type="button" className="btn btn-sm" aria-pressed={lyDoTc !== null} disabled={busy} aria-label={t('Từ chối {n} yêu cầu', { n: chon.size })}
+                onClick={() => { if (!tcDuoc && lyDoTc === null) { toast.push('info', t('Từ chối chung: cùng kỹ năng, cùng lớp')); return; } setLyDoTc(lyDoTc === null ? '' : null); setTcDaBam(false); }}>{t('Từ chối')}</button>
+            )}
+            <button type="button" className="btn btn-sm btn-primary" onClick={duyetNhieu} disabled={busy || lyDoTc !== null} aria-label={t('Duyệt {n} yêu cầu', { n: chon.size })}>
+              {busy && lyDoTc === null ? t('Đang duyệt…') : t('Duyệt')}
+            </button>
+          </span>
+          {lyDoTc !== null && (
+            <div className="w-full space-y-1.5 border-t py-2.5" style={{ borderColor: 'var(--line)' }}>
+              <label className="block">
+                <span className="mb-1.5 block text-[13px] font-semibold text-[color:var(--text)]">{t('Lý do từ chối (người gửi sẽ đọc)')}<span aria-hidden className="text-bad"> *</span></span>
+                <textarea className="field w-full max-w-[640px]" rows={3} maxLength={2000} autoFocus aria-label={t('Lý do từ chối')} value={lyDoTc} aria-invalid={tcDaBam && !!loiLyDoTuChoi(lyDoTc)}
+                  onChange={(e) => setLyDoTc(e.target.value)} />
+              </label>
+              {tcDaBam && loiLyDoTuChoi(lyDoTc) && <span className="block text-xs text-late">{loiLyDoTuChoi(lyDoTc)}</span>}
+              <div className="flex gap-2">
+                <button type="button" className="btn" disabled={busy} onClick={() => { setLyDoTc(null); setTcDaBam(false); }}>{t('Huỷ')}</button>
+                <button type="button" className="btn btn-primary" disabled={busy || !tcDuoc} onClick={() => void tuChoiNhieu()}>
+                  {busy ? t('Đang từ chối…') : t('Gửi từ chối {n}', { n: chon.size })}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+  );
   if (error) return <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
   return (
     <div className={`space-y-3${gon ? ' dyc-panel pt-3' : ''}`}>
       {gon ? null : khuLoc ? createPortal(hangLoc, khuLoc) : hangLoc}
-
-      {/* v24 H1: thanh chọn nhiều — "Đã chọn n · Bỏ chọn · Duyệt n yêu cầu" (tick đầu = chọn / bỏ hết thẻ cùng loại đang hiện). */}
-      {chon.size > 0 && (
-        <div className="dyc dyc-thanh sticky top-0 z-10">
-          <div className="dyc-lo shadow-lg">
-            <input type="checkbox" aria-label={t('Chọn tất cả')} disabled={busy} checked={!!loaiChon && chon.size === nHet} ref={(el) => { if (el) el.indeterminate = chon.size > 0 && chon.size < nHet; }}
-              onChange={(e) => setChon(e.target.checked && loaiChon ? chonHet(dsChonHet, loaiChon) : new Set())} />
-            <span className="tabular-nums">
-              {t('Đã chọn {n}', { n: chon.size })}{loaiChon && <span className="text-dim"> · {LOAI_YC_META[loaiChon]?.nhan ?? ''}</span>}
-              {biCatTran && <span className="ml-2 text-[12px] text-dim">{t('Tối đa {n} một lần', { n: TRAN_HANG_LOAT })}</span>}
-              {!tcDuoc && <span className="ml-2 text-[13px] text-dim">{t('Từ chối chung: cùng kỹ năng, cùng lớp')}</span>}
-            </span>
-            <span className="dyc-phai">
-              <button type="button" className="btn btn-sm" onClick={() => setChon(new Set())} disabled={busy}>{t('Bỏ chọn')}</button>
-              {loaiChon && LOAI_YC_META[loaiChon]?.kieuNut === 'duyet-tu-choi' && (
-                <button type="button" className="btn btn-sm" aria-pressed={lyDoTc !== null} disabled={busy || (!tcDuoc && lyDoTc === null)}
-                  onClick={() => { setLyDoTc(lyDoTc === null ? '' : null); setTcDaBam(false); }}>{t('Từ chối {n} yêu cầu', { n: chon.size })}</button>
-              )}
-              <button type="button" className="btn btn-sm btn-primary" onClick={duyetNhieu} disabled={busy || lyDoTc !== null}>
-                {busy && lyDoTc === null ? t('Đang duyệt…') : t('Duyệt {n} yêu cầu', { n: chon.size })}
-              </button>
-            </span>
-            {lyDoTc !== null && (
-              <div className="w-full space-y-1.5 border-t py-2.5" style={{ borderColor: 'var(--line)' }}>
-                <label className="block">
-                  <span className="mb-1.5 block text-[13px] font-semibold text-[color:var(--text)]">{t('Lý do từ chối (người gửi sẽ đọc)')}<span aria-hidden className="text-bad"> *</span></span>
-                  <textarea className="field w-full max-w-[640px]" rows={3} maxLength={2000} autoFocus aria-label={t('Lý do từ chối')} value={lyDoTc} aria-invalid={tcDaBam && !!loiLyDoTuChoi(lyDoTc)}
-                    onChange={(e) => setLyDoTc(e.target.value)} />
-                </label>
-                {tcDaBam && loiLyDoTuChoi(lyDoTc) && <span className="block text-xs text-late">{loiLyDoTuChoi(lyDoTc)}</span>}
-                <div className="flex gap-2">
-                  <button type="button" className="btn" disabled={busy} onClick={() => { setLyDoTc(null); setTcDaBam(false); }}>{t('Huỷ')}</button>
-                  <button type="button" className="btn btn-primary" disabled={busy || !tcDuoc} onClick={() => void tuChoiNhieu()}>
-                    {busy ? t('Đang từ chối…') : t('Gửi từ chối {n}', { n: chon.size })}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Thẻ mở từ chuông không còn trong danh sách đang xem (đã xử lý / tự đóng / khác bộ lọc). */}
       {theTuLink && data && !theMo && !(haiCot && data.theDaXuLy) && (
@@ -464,6 +464,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
       )}
       <div className={haiCot ? 'dyc2' : 'space-y-3'}>
       <div className="min-w-0 space-y-3">
+      {thanhChon}
       {dsHien.length > 0 && xem === 'da-xu-ly' && (
         <BangDaXuLy ds={dsHien} mo={mo} dangHuy={dangGui} nhanId={nhanId} onBam={bamDong} onHuy={(id) => void huyQd(id)} onXong={xongDong} onO={datO} />
       )}
@@ -489,7 +490,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
       </div>
       {theXem && (
         <div className="dyc2-phai">
-          <TheYeuCau key={theXem.id} cot yc={theXem} khoa={khoaNut} onXong={xong} onDoiCho={doiCho} onThemPa={setNgan} onO={(d) => datO(theXem.id, d)} />
+          <TheYeuCau key={theXem.id} cot yc={theXem} khoa={khoaNut} onXong={xong} onDoiCho={doiCho} onThemPa={setNgan} onO={(d, c) => datO(theXem.id, d, c)} />
           {theXem.trangThai !== 'cho' && <button type="button" className="btn btn-sm mt-3" onClick={xemDaXuLy}>{t('Xem ở Đã xử lý')}</button>}
           {(theXem.soLichSu ?? 0) > 0 && <LichSuYeuCau id={theXem.id} n={theXem.soLichSu ?? 0} />}
         </div>

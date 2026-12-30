@@ -3380,7 +3380,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   @container (min-width: 900px) { .cv-trang .cvA:not(.co-pt) { grid-template-columns: minmax(99px, max-content) minmax(0, 280px) minmax(0, 1fr) var(--cot-han, 118px); } }
   /* Yêu cầu của tôi: cột tên vừa đúng tên, Thông tin lấy hết phần còn lại; dài quá thì xuống dòng, không "…" (1440 có cột "Lớp của tôi" bên phải). */
   @container (min-width: 641px) { .cv-trang .cvA.cvA-yc { grid-template-columns: minmax(88px, max-content) max-content minmax(0, 1fr) var(--cot-han, 118px); } }
-  .cv-trang .cvA-yc .cvA-ct { white-space: normal; }
+  .cv-trang .cvA-yc .cvA-ct { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin-block: 5px; }   /* Đợt 71c (K7-L21): tối đa hai dòng, đủ chữ ở title và thẻ mở ra */
   .cv-trang :is(.cvA-v, .cv-cot-dau) { padding-inline: 16px; }
   .cvA-ten > .mui-mo { margin: -4px 0 -4px 2px; }   /* nút 22 không làm dòng cao hơn dòng một HV */
   :is(.cvA-ai, .cvA-ten):has(> .mui-mo, > .cvA-ten > .mui-mo) { overflow: visible; }
@@ -3878,7 +3878,11 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .dyc2 { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 8fr); gap: 16px; align-items: start; }
   /* danh sách dài: thẻ đứng yên bên phải, tự cuộn khi cao hơn màn */
   .dyc2-phai { position: sticky; top: 0; min-width: 0; max-height: calc(100dvh - 124px); overflow-y: auto; border-radius: 12px; }
-  .dyc-thanh ~ .dyc2 > .dyc2-phai { top: 60px; max-height: calc(100dvh - 184px); }   /* chừa thanh chọn nhiều cũng dính trên đầu */
+  /* Đợt 71c (K7-L20): thanh chọn nhiều đè lên đề mục đầu danh sách, không đẩy dòng; đang ghi lý do chung thì chiếm chỗ. */
+  .dyc-thanh { position: sticky; top: 0; z-index: 10; height: 0; }
+  .dyc-thanh:not([data-ly-do]) + * { margin-top: 0 !important; }   /* thắng `space-y-3` của cột */
+  .dyc-thanh[data-ly-do] { height: auto; }
+  .dyc-thanh .dyc-lo { flex-wrap: wrap; min-height: 47px; }
   .dyc2-ds { display: grid; gap: 12px; }
   .dyc2-ds > .dyc-nhom { display: block; background: var(--tang-con); }
   .dyc2-ds .dyc-dau { background: var(--tang-cha); font-size: 14px; }

@@ -32,6 +32,7 @@ export class ApiError extends Error {}
 export const cauHetPhien = () => {}, datKhiHoanTac = () => {}, datKhiTuXong = () => {}, batHoanTac = () => {}, nkVuaTuXong = () => [], luGhiCuoi = () => 0, onInvalidate = () => () => {};
 export const quenBanXem = (p) => { for (const u of S.doc.keys()) if (u.startsWith(p)) S.quen.add(u); };
 export const useApi = (u) => { const d = u?.split('?')[0]; if (u && S.truoc.get(d) !== u) { S.truoc.set(d, u); if (S.quen.delete(u)) S.cu.add(u); } if (u && (!S.doc.has(u) || S.cu.has(u))) S.can.add(u); return { data: u ? S.doc.get(u) ?? null : null, loading: !!u && !S.doc.has(u), error: null, reload() { S.doc.delete(u); S.doi = true; } }; };
+export const lamMoiHoSoEm = () => {}, nhoBanXem = () => {}, khopTienTo = (u, p) => u.startsWith(p);
 export const getChung = async () => null, ngheBanMoi = () => () => {};
 export const cauHoanTacTrung = (e) => (e.details?.ai ? e.details.ai + ' vừa đổi thành ' + e.details.chu : e.message);
 export const useToast = () => ({ push(kind, chu, opts) { S.bao.push({ kind, chu, ...(opts?.hanhDong ? { opts } : {}) }); }, hoanTac: (chu, fn) => { S.toast = { chu, fn }; } });`;
@@ -55,7 +56,7 @@ export async function napWebThiThat(goi: (m: string, url: string, body?: unknown
     const goc = process.cwd().replace(/\\/g, '/');
     const ra = await build({
       stdin: { resolveDir: goc, loader: 'ts', contents: nguon },
-      bundle: true, write: false, format: 'esm', platform: 'node', jsx: 'automatic', logLevel: 'silent', define: { 'import.meta.env': '{}' }, loader: { '.css': 'empty', '.woff2': 'empty', '.svg': 'empty', '.png': 'empty' }, alias: { '@shared': `${goc}/shared` },
+      bundle: true, write: false, format: 'esm', platform: 'node', jsx: 'automatic', logLevel: 'silent', define: { 'import.meta.env': '{}' }, loader: { '.css': 'empty', '.woff2': 'empty', '.svg': 'empty', '.png': 'empty', '.ttf': 'empty' }, alias: { '@shared': `${goc}/shared` },
       plugins: [{ name: 'gia', setup(b: any) {
         b.onResolve({ filter: /^react(-dom)?(\/.*)?$/ }, () => ({ path: 'react', namespace: 'gia' }));
         b.onResolve({ filter: /(lib\/(api|useApi)\.ts|Toast\.tsx)$/ }, () => ({ path: 'api', namespace: 'gia' }));

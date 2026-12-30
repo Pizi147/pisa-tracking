@@ -2307,10 +2307,11 @@ export function kiemChuTrung(p: Principal, o: { truong: string; cu: unknown; nay
   throw loi(409, !ai ? 'Ô này vừa có người sửa' : nay ? '{nguoi} vừa sửa lúc {luc}' : '{nguoi} vừa xoá lúc {luc}', { nguoi: ai ?? '', luc }, { truong: o.truong, hien: nay || null, ai: ai ?? 'Người khác', luc, chu: nay || 'trống' });
 }
 /** `kiemChuTrung` cho nhận xét của một ô điểm (MT và lớp thường): người sửa chữ cuối ở nhật ký ô, không phải người chấm. */
-export const kiemNhanXetTrung = (p: Principal, attemptId: number, skill: string, cu: unknown, nay: string | null | undefined, moi: string | null | undefined, today: string): void =>
+export const kiemNhanXetTrung = (p: Principal, attemptId: number, skill: string, cu: unknown, nay: string | null | undefined, moi: string | null | undefined, today: string,
+  /** Đợt 71c: khoá của chữ trong nhật ký; `nhanXetPhuTrach` = nhận xét GV phụ trách của ô S. */ khoa: 'comment' | 'nhanXetPhuTrach' = 'comment'): void =>
   kiemChuTrung(p, { truong: 'nhanXet', cu, nay, moi, cuoi: () => db().prepare(`SELECT actor_user_id AS ai, created_at AS luc FROM audit_logs WHERE entity_label = ?2
       AND ((entity_type = 'assessment_attempt' AND entity_id = ?1) OR (entity_type = 'assessment_score' AND entity_id = (SELECT id FROM assessment_scores WHERE attempt_id = ?1 AND skill = ?2)))
-      AND json_type(after_json, '$.comment') IS NOT NULL AND json_extract(after_json, '$.comment') IS NOT json_extract(before_json, '$.comment') ORDER BY id DESC LIMIT 1`).get(attemptId, skill) as any }, today);
+      AND json_type(after_json, ?3) IS NOT NULL AND json_extract(after_json, ?3) IS NOT json_extract(before_json, ?3) ORDER BY id DESC LIMIT 1`).get(attemptId, skill, `$.${khoa}`) as any }, today);
 
 /**
  * OV-12b: nhóm nguyên nhân sẽ lưu (JSON hoặc NULL) — chỉ giữ khi band của ô dưới kỳ vọng. LUAT-NX-MT (chủ SP 22/10, `10` mục 7.2): thiếu nhận xét /
@@ -2581,7 +2582,7 @@ const gonNx = (x: string | null): string | null => (x && gonMau(x, MAU_MO_TA_CAS
  * buộc (`null` / rỗng = xoá); nhóm cùng luật ô MT (thứ tự chọn, ≥ 1 khi dưới kỳ vọng). SV-NX-CASE: KHÔNG hạ cờ `cho_phu_trach_xem` — việc chỉ hết khi Xác nhận Case.
  * Nhật ký `score.nhan_xet_phu_trach`; Case MT nguyên nhân đồng bộ lại (`dongBoNguyenNhanMt`).
  */
-export function luuNhanXetPhuTrach(p: Principal, attemptId: number, body: { nhanXetPhuTrach?: unknown; nhomNguyenNhan?: unknown }) {
+export function luuNhanXetPhuTrach(p: Principal, attemptId: number, body: { nhanXetPhuTrach?: unknown; nhomNguyenNhan?: unknown; /** Đợt 71c: nhận xét lúc mở ô. */ nhanXetLucMo?: unknown }) {
   const conn = db();
   const a = loadAttempt(attemptId);
   if (!quyenPhuTrachS(p, a.class_id)) throw forbidden('Chỉ GV phụ trách Speaking của lớp, GVCN hoặc Head ghi được nhận xét GV phụ trách.');   // PR-27 A8: phạm vi trước kiểu bài
@@ -2603,6 +2604,7 @@ export function luuNhanXetPhuTrach(p: Principal, attemptId: number, body: { nhan
     const band = cu.band ?? null;
     const nhomGui = nhomKiem && 'gt' in nhomKiem ? nhomKiem.gt : undefined;
     const chu = coNx ? (nx && 'gt' in nx ? gonNx(nx.gt) : null) : cu.nhan_xet_phu_trach ?? null;
+    if (coNx) kiemNhanXetTrung(p, attemptId, 'speaking', body.nhanXetLucMo, cu.nhan_xet_phu_trach, chu, demoToday(), 'nhanXetPhuTrach');
     const nhom = nhomSeLuu(a, { band, nhomGui, nhomCu: cu.nhom_nguyen_nhan });
     /* Lưu mà không đổi gì → người / lúc lưu và nhật ký giữ như cũ. */
     const doi = chu !== (cu.nhan_xet_phu_trach ?? null) || nhom !== (cu.nhom_nguyen_nhan ?? null);

@@ -384,7 +384,7 @@ export function LichTestTab() {
 
   return (
     <div className="space-y-4">
-      {data.coThieuDiem && <KhoiThieuDiem api={thieu} khung={loai} qs={String(qsThieu)} onToi={toiLuot} />}
+      {data.coThieuDiem && <KhoiThieuDiem api={thieu} khung={loai} qs={String(qsThieu)} tvv={data.tvv?.dang} onToi={toiLuot} />}
       {/* Hàng lọc đứng ngoài thẻ · mỗi mục một tiêu đề chữ + một thẻ (khung v75). Điện thoại: tuần + "Lọc". */}
         <div className="flex flex-wrap items-center gap-2">
           {tuanPicker}

@@ -274,7 +274,7 @@ export async function runPrDuyetTests(t: YThucTestKit) {
     assert(the?.trang_thai === 'cho' && the.ly_do === 'Có nên chuyển sang tutor không?' && the.han_duyet === d.hanDuyetMacDinh('xin_y_kien', TODAY),
       JSON.stringify(the));
     const tren = yc.hopChoDuyet(P.mbManager).the.find((x: any) => x.id === the.id);
-    assert(tren && tren.kieuNut === 'tra-loi' && tren.tieuDe.startsWith('Xin ý kiến · PA') && tren.dong.some((x: string) => x.startsWith('Kết quả tuần: ')),
+    assert(tren && tren.kieuNut === 'tra-loi' && tren.tieuDe.startsWith('Xin ý kiến · PA') && tren.dong.some((x: string) => x.startsWith('Kết quả PA: ')),
       JSON.stringify(tren));
   });
   check('DUYET (5) · Trả lời thiếu chữ → 400; có chữ → Đã trả lời, GV nhận câu trả lời, Ngăn Case có dòng trả lời; Duyệt thẻ này → 400', () => {

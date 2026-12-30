@@ -24,6 +24,7 @@ import { baoXepCoHoanTac } from '../test/keHoach/hoanTacXep.ts';
 import { DongThoiGianLuot, dongLuot, type DongLuot, type LichSuCase } from './DongThoiGianLuot.tsx';
 import {
   DeadlinePill, coDiemChinhThuc, diemLucMoCua, lyDoChiDoc, useSaveScore, type Cell, type SaveOpts, type SavePatch,
+  laTrungChu,
 } from './ScoreEntry.tsx';
 import { KY_NANG_LON, useODiem, type KyNangLon, type LichKn } from './ODiemLon.tsx';
 import { nguCanhChiTiet, type KetThucHop } from './HopNhapDiem.tsx';
@@ -258,13 +259,14 @@ export function PhieuMt({ id, kn: knUrl, onDoiLuot, emTiep, panel }: {
   const passed: boolean | null = d.result.evaluable ? d.result.sosLevel === 0 : null;
 
   /* OV-13k: "Nhận xét GV phụ trách" / nhóm ô S — đường riêng, không đụng điểm hay nhận xét người chấm. */
-  const luuPhuTrach = async (body: { nhanXetPhuTrach?: string | null; nhomNguyenNhan?: string[] }): Promise<boolean> => {
+  const luuPhuTrach = async (body: { nhanXetPhuTrach?: string | null; nhanXetLucMo?: string | null; nhomNguyenNhan?: string[] }): Promise<boolean> => {
     try {
       await api.put(`/attempts/${d.id}/scores/speaking/phu-trach`, body);
       invalidate('/my-work'); invalidate('/cases'); invalidate('/students');
       reload();
       return true;
     } catch (e: any) {
+      if (laTrungChu(e)) throw e;   // Đợt 71c: người khác vừa sửa → ô hiện hai bản
       /* Câu lỗi của máy chủ (như `useSaveScore`); ô giữ chữ đang gõ + "Chưa lưu — thử lại". */
       toast.push('error', `${t('Nhận xét GV phụ trách')}: ${e?.message ?? t('Không lưu được')}`);
       return false;
@@ -768,7 +770,7 @@ function knHop(d: Detail): KnO {
 function NhanXetKn({ k, attemptId, cells, save, phuTrach }: {
   k: KyNangLon; attemptId: number; cells: Cell[]; save: (skill: string, patch: SavePatch) => Promise<boolean | 'trung'>;
   /** OV-13k: người xem là GV phụ trách S / GVCN / QL — ghi "Nhận xét GV phụ trách", sửa nhóm ô S (đường riêng). */
-  phuTrach: ((body: { nhanXetPhuTrach?: string | null; nhomNguyenNhan?: string[] }) => Promise<boolean>) | null;
+  phuTrach: ((body: { nhanXetPhuTrach?: string | null; nhanXetLucMo?: string | null; nhomNguyenNhan?: string[] }) => Promise<boolean>) | null;
 }) {
   const toi = useSession().session?.user?.id;
   const o = (s: string) => cells.find((c) => c.skill === s);
@@ -818,7 +820,7 @@ function NhanXetKn({ k, attemptId, cells, save, phuTrach }: {
   const pt = s.nhanXetPhuTrach ?? null;
   /* GV phụ trách TỰ chấm: nhận xét của họ là nhận xét người chấm — không có ô thứ hai. */
   const nxPt = ptXem ? (
-    <ONhanXet nhan={t('Nhận xét GV phụ trách')} phu={pt?.ten ?? null} toiDa={TRAN_CHU.nhanXetMt} giaTri={pt?.chu ?? null} mau={canNhom(s) ? MAU_MO_TA_CASE : null} onLuu={(v) => phuTrach!({ nhanXetPhuTrach: v })} />
+    <ONhanXet nhan={t('Nhận xét GV phụ trách')} phu={pt?.ten ?? null} toiDa={TRAN_CHU.nhanXetMt} giaTri={pt?.chu ?? null} mau={canNhom(s) ? MAU_MO_TA_CASE : null} onLuu={(v, mo) => phuTrach!({ nhanXetPhuTrach: v, nhanXetLucMo: mo })} />
   ) : pt ? (
     <div className="min-w-0">
       <div className="flex items-baseline gap-2 text-xs text-slate-400">

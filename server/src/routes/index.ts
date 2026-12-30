@@ -1378,7 +1378,7 @@ api.put('/cham/gv-cham-cot', requireAuth, wrap((req) => gvChamCotSvc.ghiGvChamCo
 api.put('/attempts/:id/scores/speaking/phu-trach', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = req.body ?? {};
-  return attemptSvc.luuNhanXetPhuTrach(principalOf(req), pInt(req, 'id'), { nhanXetPhuTrach: b.nhanXetPhuTrach, nhomNguyenNhan: b.nhomNguyenNhan });
+  return attemptSvc.luuNhanXetPhuTrach(principalOf(req), pInt(req, 'id'), { nhanXetPhuTrach: b.nhanXetPhuTrach, nhomNguyenNhan: b.nhomNguyenNhan, nhanXetLucMo: b.nhanXetLucMo });
 }));
 
 /**
@@ -3522,6 +3522,8 @@ api.get('/yeu-cau', requireAuth, wrap((req) => {
 }));
 /* OV-15h1: `branchId` — "Chờ bạn duyệt" ở Công việc đếm theo chi nhánh đang lọc (badge menu không gửi: mọi chi nhánh). */
 api.get('/yeu-cau/dem', requireAuth, wrap((req) => yeuCauSvc.demYeuCau(principalOf(req), { branchId: qInt(req, 'branchId') ?? null, cuaToi: req.query.cuaToi === '1' })));
+/** Đợt 71c (K7-L14): người gửi mở dòng đã có kết quả ở Yêu cầu của tôi = đã đọc tin của yêu cầu đó. */
+api.post('/yeu-cau/:id/da-doc', requireAuth, wrap((req) => ({ daDoc: yeuCauSvc.docTinKetQua(principalOf(req), pInt(req, 'id')) })));
 api.post('/yeu-cau/duyet-nhieu', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return yeuCauSvc.duyetNhieu(principalOf(req), (req.body ?? {}).ids);
