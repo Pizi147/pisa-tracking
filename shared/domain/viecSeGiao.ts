@@ -59,7 +59,7 @@ export const tinChotLop = (n: Pick<NguonChotLop, 'tinNgay'>, dongs: readonly { h
   [...new Set(dongs.filter((d) => d.tuan <= homNay && canLopDich(d.huong) && d.lop).map((d) => (d.lop!.nhanTin?.nguoi ? d.lop!.nhanTin.tinNgay : n.tinNgay)).filter((x): x is string => !!x))];
 
 /** Người nhận việc Nhận thông tin của một lớp chuyển đến. `nguoi` null = chia lần lượt theo `NguonChotLop.xepLich`; `hanChon` = hạn BPXL tự chọn ở việc đang mở nhận lớp này (HV vào việc đó). */
-export type NhanTinLop = { nguoi: string | null; /** người có tin nếu chuyển ngay (N563) */ tinNgay?: string | null; hanChon: string | null; /** Lớp có việc đang mở: tuần vào sớm nhất của HV đang ở việc đó. */ tuanMo?: string | null; /** môn vẫn GV đó dạy ở lớp đến: không bàn giao */ monCungGv: string[] };
+export type NhanTinLop = { /** N569: Admin của chi nhánh lớp đến; `han` = hạn việc đang mở mà HV sẽ vào, `tay` = hạn người dùng đã sửa. */ admin?: { ten: string; han: string | null; tay: boolean } | null; nguoi: string | null; /** người có tin nếu chuyển ngay (N563) */ tinNgay?: string | null; hanChon: string | null; /** Lớp có việc đang mở: tuần vào sớm nhất của HV đang ở việc đó. */ tuanMo?: string | null; /** môn vẫn GV đó dạy ở lớp đến: không bàn giao */ monCungGv: string[] };
 /** Trang Cuối khoá: người nhận máy chủ đã chọn cho cả lớp (`nguonChotLop`, một lần đọc theo lô). */
 export type NguonChotLop = {
   banGiao: { vai: string; nguoi: string[]; /** môn → GV bộ môn có việc */ mon: Record<string, string[]> };
@@ -90,5 +90,11 @@ export function viecChotLop(n: NguonChotLop, dongs: readonly { sid: number; huon
     const nt = d.lop!.nhanTin, tuan = sau.reduce((t, x) => (x.lop!.id === d.lop!.id && x.tuan < t ? x.tuan : t), nt?.tuanMo ?? d.tuan), nguoi = nt?.nguoi ?? n.xepLich[iXep++];
     if (nguoi) lop.set(d.lop!.id, { viec: TEN_VIEC_NHAN_TIN.chuyen_lop, vai: 'BPXL', nguoi: [nguoi], han: nt?.hanChon ?? hanNhanTin('BPXL', tuan, homNay) });
   }
-  return gopViecSeGiao([...ra, ...lop.values()]);   // nhiều lớp đến, cùng người nhận → một dòng (N240)
+  /* N569: mỗi chi nhánh lớp đến một việc của Admin, hạn theo HV vào sớm nhất. */
+  const admin = new Map<string, ViecSeGiao>();
+  for (const d of [...sau].sort((a, b) => a.tuan.localeCompare(b.tuan))) {
+    const a = d.lop!.nhanTin?.admin, h = hanNhanTin('Admin', d.tuan, homNay);
+    if (a && !admin.has(a.ten)) admin.set(a.ten, { viec: TEN_VIEC_NHAN_TIN.chuyen_lop, vai: 'Admin', nguoi: [a.ten], han: a.han && (a.tay || a.han < h) ? a.han : h });
+  }
+  return gopViecSeGiao([...ra, ...lop.values(), ...admin.values()]);   // nhiều lớp đến, cùng người nhận → một dòng (N240)
 }

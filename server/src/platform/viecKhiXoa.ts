@@ -10,6 +10,7 @@ import { nowIso } from '../util.ts';
 import { loadPrincipal, type Principal } from '../permissions.ts';
 import { myWork, nhanNhomViec, type WorkItem } from '../worklist/mywork.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
+import { DAU_ADMIN } from '../worklist/tuyenLe.ts';
 import { notify } from './audit.ts';
 import { trongBoNho, xoaNho } from './nguCanhRequest.ts';
 
@@ -42,7 +43,7 @@ function diDau(p: Principal, userId: number, viec: readonly WorkItem[]): Di[] {
   return viec.map((v) => {
     const s = dongSau(v, sau, theoKhoa);
     /* Case, Kết quả PA giữ tên người cũ tới hết kỳ (N140): Head làm thay. Không còn dòng: việc của người nhận lớp, hiện lại khi phân công. */
-    return { v, ai: !s ? 'Chờ người mới' : s.ownerId === userId ? 'Head làm thay'
+    return { v, ai: !s ? (v.tieuDe.startsWith(DAU_ADMIN) ? 'Dừng' : 'Chờ người mới') : s.ownerId === userId ? 'Head làm thay'
       : s.ownerId != null ? s.owner ?? (s.ownerId === p.userId ? p.fullName : CHUA) : khopLocNhanh(s, 'chua-nguoi', '') ? CHUA : 'Người cùng vai' };   // việc cả lớp / theo dõi đợt: mọi Head, Admin cùng giữ
   });
 }

@@ -10,7 +10,8 @@ import {
 import { addDays, badRequest, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { can, duocSuaLichLop, lopDayDu, phanCongDaNap, type Principal } from '../permissions.ts';
-import { voiNguon, writeAudit, writeAuditLo } from '../platform/audit.ts';
+import { notifyLo, voiNguon, writeAudit, writeAuditLo } from '../platform/audit.ts';
+import { adminO } from '../worklist/nguoiNhan.ts';
 import { boOKhongDoi } from '../platform/oVuaDoi.ts';
 import { chayCoChup, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { dongDaoLoTrinhNhieu, ghiSoTheoDao } from '../fasttrack/doiLoTrinh.ts';
@@ -991,10 +992,19 @@ export function setClassProgress(p: Principal, classId: number, input: {
     const before: Record<string, unknown> = { startPeriodId: c.start_period_id, progressWeek: c.progress_week_override, finalWeek: c.final_week_override };
     if (Object.keys(input).some((k) => k in before && ((input as any)[k] ?? null) !== (before[k] ?? null))) {
       writeAudit({ actorUserId: p.userId, action: 'class.progress', entityType: 'class', entityId: classId, entityLabel: c.code, before, after: { ...Object.fromEntries(Object.entries(input).filter(([k]) => k in before)), ...(hvDoiMt ? { hvDoiMt } : {}) } });
-      /* PR-21 (B5-13): chuông "đổi lịch lớp" đã tắt (N206 Q5 — mọi tin nhóm 'bo' bị bỏ) → không đọc người nhận nữa. */
+      /* PR-21 (B5-13): chuông "đổi lịch lớp" đã tắt (N206 Q5 — mọi tin nhóm 'bo' bị bỏ) → không đọc người nhận nữa. N569: Admin chi nhánh có tin khi khai giảng đổi. */
+      if (c.start_period_id && input.startPeriodId && input.startPeriodId !== c.start_period_id) baoKhaiGiang(p, c, periodById(c.start_period_id)!.weekStart, periodById(input.startPeriodId)!.weekStart);
     }
   });
   return { ...classProgress(classId), hvDoiMt, dao };   // A7: toast "n HV dời lịch MT · Hoàn tác"
+}
+
+/** N569: mỗi Admin chi nhánh một tin "tuần cũ → tuần mới". Đổi tiếp khi chưa đọc: vẫn một tin, tính từ tuần cũ đầu tiên (ở khoá tin); về tuần cũ thì gỡ. */
+function baoKhaiGiang(p: Principal, c: { id: number; code: string; branch_id: number | null }, cu: string, moi: string): void {
+  const dau = `khai-giang:${c.id}:`, homNay = demoToday(), luc = nowIso();
+  const go = new Map((db().prepare('DELETE FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND read_at IS NULL RETURNING user_id AS u, dedup_key AS k').all(dau, `khai-giang:${c.id};`) as { u: number; k: string }[]).map((r) => [r.u, r.k.slice(dau.length).split(':')[0]]));
+  notifyLo(adminO(c.branch_id).filter((u) => u !== p.userId && (go.get(u) ?? cu) !== moi).map((userId) => ({ nhom: 'biet', userId, kind: 'doi_lich_lop', title: `${c.code} · khai giảng ${tuanLich(go.get(userId) ?? cu, homNay)} → ${tuanLich(moi, homNay)}`, body: null,
+    entityType: 'class', entityId: c.id, dedupKey: `${dau}${go.get(userId) ?? cu}:${luc}`, duong: `/hoc-vien/lop/${c.id}` })));
 }
 
 const LOAI_DAO_KHAI_GIANG = 'lop.khai_giang';

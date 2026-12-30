@@ -32,7 +32,7 @@ export function docTaoViec(loai: LoaiTuyenLe, v: unknown): boolean {
   return v;
 }
 
-export const TEN: Record<LoaiTuyenLe, string> = { hv_moi: 'HV mới', lo_trinh_moi: 'Lộ trình mới', hoc_tiep: 'Học tiếp', quay_lai: 'Quay lại học', tam_dung: 'Tạm dừng', lop_moi: 'Lớp mới', dung_hoc: 'Kết thúc học' };
+export const TEN: Record<LoaiTuyenLe | 'chuyen_lop' | 'doi_gv', string> = { chuyen_lop: 'Chuyển lớp', doi_gv: 'Đổi GV', hv_moi: 'HV mới', lo_trinh_moi: 'Lộ trình mới', hoc_tiep: 'Học tiếp', quay_lai: 'Quay lại học', tam_dung: 'Tạm dừng', lop_moi: 'Lớp mới', dung_hoc: 'Kết thúc học' };
 const J = (x: unknown) => JSON.stringify(x);
 /**
  * PR-TB2 (XM-3, PTA 12/12): sự kiện HV khi KHÔNG tạo việc = nhật ký (xem ở hồ sơ HV, thiết kế 4.2) → `bo`; chỉ giữ `biet` khi người nhận (GVCN / BPXL)
@@ -84,7 +84,7 @@ export type ConLe = { ten: string; u: number; viec: string; vai: string };
  * N569: một lần bấm nhiều HV, mỗi HV một việc chính → việc Admin cùng chi nhánh về một người: người vừa nhận việc như vậy từ chính người bấm. Ngoài lượt thì 0 câu.
  * ponytail: việc không ghi khoá lượt nên hai lần bấm hàng loạt trong 10 phút cũng về cùng Admin; cần chia lại thì ghi `luot` vào việc.
  */
-const adminCungLuot = (boi: number, cn: number | null): number | undefined => (!dangLuot && !dangGomKt ? undefined : (db().prepare(`SELECT assignee_user_id AS u FROM tasks WHERE id > (SELECT MAX(id) FROM tasks) - 2000 AND created_by = ? AND branch_id = ?
+export const adminCungLuot = (boi: number, cn: number | null, coLuot = !!dangLuot || !!dangGomKt): number | undefined => (!coLuot ? undefined : (db().prepare(`SELECT assignee_user_id AS u FROM tasks WHERE id > (SELECT MAX(id) FROM tasks) - 2000 AND created_by = ? AND branch_id = ?
     AND source_type = 'tuyen' AND title LIKE '${DAU_ADMIN} · %' AND created_at >= ? ORDER BY id DESC LIMIT 1`).get(boi, cn, new Date(Date.now() - 6e5).toISOString()) as { u: number | null } | undefined)?.u ?? undefined);
 /** Việc con của sự kiện ở từng lớp: bỏ người bấm; một người giữ cả hai vai → một việc. MỘT nguồn cho lúc sinh việc và hộp báo giao việc (N367). `tvv` chỉ dùng cho `dung_hoc`. */
 export function viecConLe(boi: number, loai: LoaiTuyenLe, lops: readonly LopLe[], tvv?: number | null,
@@ -149,11 +149,17 @@ export function tuyenLe(p: Boi, loai: LoaiTuyenLe, e: SuKienLe): number[] {
   /* Người có tin "chuyển vào lớp" của cùng thao tác (HV sang lớp khác, hoặc quyết định chuyển lớp chạy ngay sau đó) — không báo lần hai. */
   const vao = e.sangLop ? lop : e.vaoLop ? db().prepare('SELECT id, branch_id FROM classes WHERE code = ?').get(e.vaoLop) as { id: number; branch_id: number | null } | undefined : undefined;
   const daBao = new Set([...(e.tru ?? []), ...(vao ? nguoiVaoLop(vao.id, vao.branch_id).keys() : [])]);
+  /* N569: quay lại học sang lớp chi nhánh khác → Admin chi nhánh cũ cũng có tin. */
+  const cnCu = loai === 'quay_lai' && e.sangLop && e.hv.length === 1 ? (db().prepare(`SELECT c.branch_id AS b FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = ? AND e.class_id != ? ORDER BY e.id DESC LIMIT 1`).get(e.hv[0].id, lop.id) as { b: number | null } | undefined)?.b : null;
+  const adCu = cnCu && cnCu !== lop.branch_id ? adminO(cnCu) : [];
+  /* N569: quay lại học nhiều HV một lần bấm mà mỗi HV tự báo (có "Tạo việc", hoặc sang lớp khác) → Admin không giữ việc có một tin cho cả lần. */
+  const adLuot = loai === 'quay_lai' && dangLuot && !dangGomKt && !e.quayLai && e.hv.length === 1 ? [...new Set([...adminO(lop.branch_id), ...adCu])].filter((u) => u !== p.userId && !daBao.has(u) && !con.some((c) => c[1] === u)) : [];
   /* Hàng loạt Học lại: tin "quay lại học" của cả lô gom một; người đã nhận việc hoặc tin "chuyển vào lớp" của HV này thì thôi. */
   if (e.quayLai && dangGomKt) dangGomKt.hv.push(...e.hv.map((h) => ({ sid: h.id, lop: lop.id, loai: 'quay_lai' as const, tru: [...con.map((c) => c[1]), ...daBao] })));
-  else if (BAO_DU.has(loai) || e.quayLai || (BAO_GV_LOP.has(loai) && !e.sangLop)) baoGvLop(p, loai, lop, e, [...con.map((c) => c[1]), ...daBao]);   // N329: HV cũ vào lớp cũng báo GV bộ môn + Head
+  else if (BAO_DU.has(loai) || e.quayLai || (BAO_GV_LOP.has(loai) && !e.sangLop)) baoGvLop(p, loai, lop, adCu.length ? { ...e, bao: [...nguoiBaoLop(loai, lop, e.hv.map((h) => h.id), e.quayLai), ...adCu] } : e, [...con.map((c) => c[1]), ...daBao, ...adLuot]);   // N329: HV cũ vào lớp cũng báo GV bộ môn + Head
   /* N569: Học tiếp, Lộ trình mới sang lớp khác: GV, Head đã có tin riêng, còn Admin. Học tiếp không giao việc thì GVCN, BPXL không có tin ở đây. */
   else if (loai === 'hoc_tiep' || BAO_GV_LOP.has(loai)) baoGvLop(p, loai, lop, { ...e, bao: adminO(lop.branch_id) }, [...(e.tao ? con.map((c) => c[1]) : []), ...daBao]);
+  if (adLuot.length) baoAdminLuot(p.userId, { id: e.hv[0].id, ten: e.hv[0].ten, code: lop.code }, adLuot);
   if (!con.length) return [];
   const ai = e.hv.length === 1 ? e.hv[0].ten : e.hv.length ? `${lop.code} · ${e.hv.length} HV` : lop.code;
   const tieuDe = `${TEN[loai]} · ${ai}`;
@@ -184,7 +190,7 @@ export const gonLoTrinh = (moiId: number, kq?: string | null): string => {
 /** [tên việc con, người nhận, hạn]. */
 export type ConMoi = [string, number, string];
 /** TRONG tx: thêm việc con cho việc chính `cha` (người bấm theo dõi, người nhận có tin "Việc mới"). */
-export function taoConLe(p: Boi, loai: LoaiTuyenLe, lop: LopLe, cha: number, con: readonly ConMoi[], hv: readonly { id: number }[], ai: string, moTa: string, /** Người đã có tin riêng của thao tác này. */ im: (u: number) => boolean = () => false): void {
+export function taoConLe(p: Boi, loai: LoaiTuyenLe | 'chuyen_lop' | 'doi_gv', lop: LopLe, cha: number, con: readonly ConMoi[], hv: readonly { id: number }[], ai: string, moTa: string, /** Người đã có tin riêng của thao tác này. */ im: (u: number) => boolean = () => false): void {
   const luc = nowIso();
   const ma = maMoi(con.length);
   chenNhieuDong(`INSERT INTO tasks (code, title, kind, task_type, branch_id, assignee_user_id, due_date, progress, note, source_type, created_by, created_at, hang_muc, class_id, parent_task_id)`,
@@ -347,16 +353,16 @@ export function dungTuyenLe(loai: LoaiTuyenLe, khoa: number, chu: string, tu = '
   dungConLe(con, chu, boi, c);
 }
 /** TRONG tx: việc con (và việc chính `cha`) Dừng hẳn, không qua tin của tuyến. */
-export function dungConLe(con: readonly DongChinh[], chu: string, boi: number, cha?: DongChinh): void {
+export function dungConLe(con: readonly Pick<DongChinh, 'id' | 'title' | 'progress'>[], chu: string, boi: number, cha?: DongChinh, /** Người có tin khác của lần này: dừng mà không báo. */ im: ReadonlySet<number> = new Set()): void {
   /* N405 ①: Hoàn tác Kết thúc học (Đợt 40c-2: + Học tiếp, Tạm dừng; Đợt 61: mọi loại, như nhau) — tin "Việc mới" chưa đọc thì thu; ai đang giữ việc và đã đọc thì nhận đúng một tin "Dừng hẳn" của việc đó, người khác không nhận gì. */
   const ids = con.map((x) => x.id);
   const daDoc = db().prepare(`SELECT DISTINCT t.id, t.title, t.assignee_user_id AS u FROM json_each(?) j JOIN tasks t ON t.id = j.value
       JOIN notifications n ON n.dedup_key >= 'gv:van_hanh:' || t.id || ':giao:' AND n.dedup_key < 'gv:van_hanh:' || t.id || ':giao;' AND n.user_id = t.assignee_user_id AND n.read_at IS NOT NULL
       WHERE t.assignee_user_id != ?`).all(J(ids), boi) as { id: number; title: string; u: number }[];
   goTin(ids, 'giao', true);
-  dungViecChinh(cha ? [...con, cha] : con, chu, null);
+  dungViecChinh([...con, ...(cha ? [cha] : [])] as DongChinh[], chu, null);
   const luc = nowIso();
-  notifyLo(daDoc.map((x) => ({ nhom: 'biet', userId: x.u, kind: 'giao_viec', title: `Dừng hẳn · ${x.title}`, body: chu, dedupKey: `gv:van_hanh:${x.id}:dung:${luc}`, duong: duongTinViec('van_hanh', x.id, true, x.u) })));
+  notifyLo(daDoc.filter((x) => !im.has(x.u)).map((x) => ({ nhom: 'biet', userId: x.u, kind: 'giao_viec', title: `Dừng hẳn · ${x.title}`, body: chu, dedupKey: `gv:van_hanh:${x.id}:dung:${luc}`, duong: duongTinViec('van_hanh', x.id, true, x.u) })));
 }
 
 /**
@@ -421,6 +427,17 @@ export function baoTrongLo(loai: 'tam_dung' | 'quay_lai', boi: number, ...sids: 
   if (!TUYEN_LE.bat) return;
   const ds = sids.map((sid) => ({ sid, lop: null }));
   if (dangGomKt) dangGomKt.hv.push(...ds.map((d) => ({ ...d, loai }))); else baoLo(loai, boi, ds, undefined, dangLuot);
+}
+/** N569: một tin mỗi Admin cho cả lần bấm Quay lại học nhiều HV; tin của HV sau thay tin của HV trước. */
+function baoAdminLuot(boi: number, hv: { id: number; ten: string; code: string }, us: readonly number[]): void {
+  const conn = db(), g = CHUONG_LO.quay_lai, dau = `:${boi}:${dangLuot}-ad:`, luc = nowIso();
+  const cu = new Map((conn.prepare(`DELETE FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND instr(dedup_key, ?) > 0 AND user_id IN (${DS_JSON}) RETURNING user_id AS u, title, body, dedup_key AS k`)
+    .all(g.tien + new Date(Date.now() - 36e5).toISOString(), `${g.tien}~`, dau, J(us)) as { u: number; title: string; body: string | null; k: string }[]).map((r) => [r.u, r]));
+  notifyLo(us.map((userId) => {
+    const t = cu.get(userId), ids = t ? t.k.slice(t.k.lastIndexOf(':') + 1).split(',').filter(Boolean).map(Number) : [], moi = `${hv.ten} (${hv.code})`;
+    const [, tenCu, lopCu] = t && ids.length === 1 ? t.title.split(' · ') : [], ke = t ? [ids.length === 1 ? `${tenCu} (${lopCu})` : t.body, moi].join(', ') : null;
+    return { nhom: 'biet' as const, userId, kind: g.kind, title: t ? `${g.ten} · ${ids.length + 1} HV` : `${g.ten} · ${hv.ten} · ${hv.code}`, body: ke, entityType: 'student', entityId: t ? null : hv.id, dedupKey: `${g.tien}${luc}${dau},${[...ids, hv.id].join(',')},`, hv: [...ids, hv.id], duong: t ? null : duongHoSoHocVien(hv.id) };
+  }));
 }
 /** N177: người vừa nhận VIỆC dừng học của lần bấm này — không nhận thêm chuông Kết thúc học (trong `gomKetThucHoc`). */
 export function boChuongKetThuc(us: readonly number[]): void {

@@ -38,7 +38,7 @@ import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
 import { conVaiO as giuVaiO, coTvvO, headCua } from '../worklist/nguoiNhan.ts';
 import { gvcnCuaLop, theoDoiMacDinh } from '../worklist/theoDoiMacDinh.ts';
 import { CON_LAM, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
-import { DAU_GVCN } from '../worklist/tuyenLe.ts';
+import { DAU_ADMIN, DAU_GVCN } from '../worklist/tuyenLe.ts';
 import { HAN_TAY_BG_SQL } from '../worklist/khungViec.ts';
 import { caseMoLo, caseTrongDong, chaChoKhung, chaCuaLuot, docChaCuaLuot, xemCaseHv, type ChaSos } from './sosCha.ts';
 import { CHU_VE_TAM } from './sosVeTam.ts';
@@ -1216,7 +1216,7 @@ export function kiemXemTuyen(p: Principal, k: KhoaTuyen): Tuyen['em'] {
 
 export const dungTuyen = (p: Principal, k: KhoaTuyen): Tuyen => motTuyen(p, tuyenXem(p, k));
 /**
- * `GET /tuyen/:loai/:khoa`: như `dungTuyen`, thêm N566 (chủ SP 30/12): người đang giữ việc "GVCN nhận thông tin" của ĐÚNG lần chuyển lớp này mà không xem được tuyến → tiến trình rút gọn.
+ * `GET /tuyen/:loai/:khoa`: như `dungTuyen`, thêm N566, N569 (chủ SP 30/12): người đang giữ việc "GVCN nhận thông tin", "Admin nhận thông tin" của ĐÚNG lần chuyển lớp này mà không xem được tuyến → tiến trình rút gọn.
  * CHỈ đường đọc này: mở việc của bước (`tuyenXem`), theo dõi, bình luận, tệp vẫn theo cổng cũ.
  */
 export function xemTuyen(p: Principal, k: KhoaTuyen): Tuyen {
@@ -1227,7 +1227,7 @@ export function xemTuyen(p: Principal, k: KhoaTuyen): Tuyen {
 }
 /** Quyền theo việc đang giao: giao cho người khác, hết vai là hết. */
 const giuNhanThongTin = (p: Principal, k: KhoaTuyen): boolean => k.loai === 'chuyen_lop_lo' && conVaiO(p) && !!db().prepare(`SELECT 1 FROM tasks c JOIN tasks t ON t.id = c.parent_task_id
-    WHERE c.assignee_user_id = ? AND c.source_type = 'tuyen' AND c.title LIKE '${DAU_GVCN}%' AND t.tuyen_loai = 'chuyen_lop' AND t.tuyen_khoa IN ${LO_LENH_SQL('?')} LIMIT 1`).get(p.userId, Number(k.khoa));
+    WHERE c.assignee_user_id = ? AND c.source_type = 'tuyen' AND (c.title LIKE '${DAU_GVCN}%' OR c.title LIKE '${DAU_ADMIN}%') AND c.progress != 'stopped' AND t.tuyen_loai = 'chuyen_lop' AND t.tuyen_khoa IN ${LO_LENH_SQL('?')} LIMIT 1`).get(p.userId, Number(k.khoa));
 /** Tên bước, người, hạn, trạng thái; không nội dung, không link vào việc của người khác, không việc giao tay. Kể từng trường: `xuat` thêm trường mới thì ở đây không tự lộ. */
 function tienTrinh(p: Principal, tn: TuyenNoi): Tuyen {
   const t = xuat(p, { ...tn, buoc: tn.buoc.filter(khongPhaiCon) });

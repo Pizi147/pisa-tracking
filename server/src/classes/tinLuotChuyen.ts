@@ -21,7 +21,7 @@ export const maLuot = (v: unknown): string | null => (typeof v === 'string' && /
 /** Tin việc của lượt theo đầu khoá tin lẻ: `cl-bg:{lớp nguồn}:{lệnh}` · `cl-nt:{việc}:{lệnh}` · `bao-ph-moi:{việc}:{lúc}`. */
 const VIEC: Record<string, { ten: string; /** tên các đợt trước, còn trong thân tin cũ (N401 ⑧, N493) */ tenCu?: string[]; duong: string }> = {
   'cl-bg': { ten: 'Bàn giao · Chuyển lớp', tenCu: ['Bàn giao'], duong: 'ban_giao:' }, 'cl-nt': { ten: TEN_VIEC_NHAN_TIN.chuyen_lop, tenCu: ['Nhận thông tin', 'Chuyển lớp'], duong: 'nhan_tin:' }, 'bao-ph-moi': { ten: 'Trao đổi với PH', duong: 'bao-ph:' } };
-/** N563: tin chuyển ngay của BPXL, chỉ để biết (không ở `VIEC`): `cl-ngay:{lớp đến}:{lệnh}`, chữ "A → B · Ngay hôm nay". */
+/** N563, N569: tin chuyển ngay của BPXL và Admin, chỉ để biết (không ở `VIEC`): `cl-ngay:{lớp đến}:{lệnh}`, chữ "A → B · Ngay hôm nay"; bỏ "Cần bàn giao" thì Admin có `cl-ngay:0:{lệnh}`. */
 const NGAY = 'cl-ngay:';
 const dauKhoa = (k: string) => k.slice(0, k.indexOf(':'));
 /** Cả tin chỉ một loại việc → loại đó (nhãn + đường mở việc của tin); trộn / tin báo chuyển lớp → null. */
@@ -54,7 +54,7 @@ export function gomTinLuot(boi: number, luot: string, sid: number, tu: string, l
   const le = conn.prepare(`SELECT n.id AS id, n.user_id AS u, n.kind AS kind, n.title AS title, n.body AS body, n.dedup_key AS k,
         EXISTS (SELECT 1 FROM teacher_assignments ta WHERE ta.class_id = ?3 AND ta.user_id = n.user_id AND ta.is_core = 1 AND ta.status = 'active') AS gvcn FROM notifications n
       WHERE n.created_at >= ?1 AND n.dedup_key IN (SELECT 'cl-khong-bg:' || id FROM lenh_chuyen_lop WHERE student_id = ?2 UNION ALL SELECT 'cl-bg:' || lop_nguon_id || ':' || id FROM lenh_chuyen_lop WHERE student_id = ?2
-        UNION ALL SELECT '${NGAY}' || lop_dich_id || ':' || id FROM lenh_chuyen_lop WHERE student_id = ?2
+        UNION ALL SELECT '${NGAY}' || lop_dich_id || ':' || id FROM lenh_chuyen_lop WHERE student_id = ?2 UNION ALL SELECT '${NGAY}0:' || id FROM lenh_chuyen_lop WHERE student_id = ?2
         UNION ALL SELECT 'cl-nt:' || d.viec_id || ':' || l.id FROM lenh_chuyen_lop l JOIN viec_nhan_tin_dong d ON d.lenh_id = l.id WHERE l.student_id = ?2
         UNION ALL SELECT 'bao-ph-moi:' || id || ':' || tao_luc FROM viec_bao_ph WHERE student_id = ?2 AND lenh_chuyen_id IS NOT NULL UNION ALL SELECT 'transfer:' || id FROM enrollments WHERE student_id = ?2)
     UNION ALL SELECT n.id, n.user_id, n.kind, n.title, n.body, n.dedup_key, 0 FROM lenh_chuyen_lop l

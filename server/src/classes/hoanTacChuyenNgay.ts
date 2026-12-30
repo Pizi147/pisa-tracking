@@ -21,7 +21,7 @@ import { LOAI_KY_VONG, daoKyVong, luuKyVong } from '../normal/kyVong.ts';
 import { coTheChotLoTrinh, duocChuyenLop } from './quyenChuyenLop.ts';
 import { VIEC_THEO_EM, theoGvcnHienTai } from '../worklist/giaoViec.ts';
 import { CO_VIEC_GVCN_SQL } from './viecGvcnMoi.ts';
-import { DAU_GVCN, KHOA_GVCN_MOI } from '../worklist/tuyenLe.ts';
+import { DAU_ADMIN, DAU_GVCN, KHOA_GVCN_MOI } from '../worklist/tuyenLe.ts';
 import { hoiBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { moLaiLop } from './xoaKetThucLop.ts';
 import { boDongLuot } from './tinLuotChuyen.ts';
@@ -143,7 +143,7 @@ export const dongDaoLoTrinhMoi = (sid: number, cycleId: number, lopIds: readonly
  */
 const dongGvcnMoi = (em: string, sids: readonly number[]): DongDao[] => {
   const viec = `SELECT t.id AS id FROM tasks v JOIN task_students ts ON ts.task_id = v.id JOIN tasks t ON t.id = v.id OR t.parent_task_id = v.id WHERE ts.student_id ${em} AND v.tuyen_loai IN ('lo_trinh_moi', 'quay_lai')
-      UNION SELECT t.id FROM task_students ts JOIN tasks t ON t.id = ts.task_id JOIN tasks v ON v.id = t.parent_task_id WHERE ts.student_id ${em} AND v.tuyen_loai = 'chuyen_lop' AND t.title LIKE '${DAU_GVCN}%'`, args = [...sids, ...sids];
+      UNION SELECT t.id FROM task_students ts JOIN tasks t ON t.id = ts.task_id JOIN tasks v ON v.id = t.parent_task_id WHERE ts.student_id ${em} AND v.tuyen_loai = 'chuyen_lop' AND (t.title LIKE '${DAU_GVCN}%' OR t.title LIKE '${DAU_ADMIN}%')`, args = [...sids, ...sids];
   return [
     { bang: 'tasks', dk: `id IN (${viec})`, args, k: 'ca' },
     { bang: 'task_history', dk: `task_id IN (${viec})`, args, k: 'them' },

@@ -60,6 +60,7 @@ import { datKhanVh, phamVi as phamViVanHanh, quanLyVanHanh } from './mgmttasks.t
 import { CHA_TUYEN_COT, CON_VC_SQL, EM_VC_SQL, KHUNG_TUYEN_SQL, LENH_VC_SQL, TVV_VC_SQL, docTuyenCha, nguoiViecChinh, theoDoiViecChinh, type NguoiViecChinh, type TuyenCha } from './tuyenChinh.ts';
 import { noiChuyenLopTuyenLe } from './tuyenLe.ts';
 import { xetLaiHen } from './viecHen.ts';
+import { adminHetVai } from './viecAdmin.ts';
 import { daBoTheoLichSu, gvCuaLop, gvcnCuaLop, theoDoiMacDinh, type NguoiMacDinh, type NhomTheoDoi } from './theoDoiMacDinh.ts';
 
 /* TL-1 (N61): `tra_lai` = vi_pham_tra_lai — GV xử lý vi phạm / lần xử lý TVV trả lại (người theo luật = `nguoi_nhan`, hết vai → GVCN → Head). */
@@ -981,7 +982,7 @@ const GIAO_NHAN_TIN = (loai: LoaiTheoDoi): string => {
   if (loai !== 'nhan_tin' && loai !== 'van_hanh') return '';
   const u = loai === 'nhan_tin' ? 'COALESCE(v.giao_boi, v.tao_boi)' : 'v.created_by';
   return ` UNION ALL SELECT v.id, CASE WHEN ${CON_LAM(u)} AND (SELECT g.moi IS NULL FROM viec_giao_lan g WHERE g.loai = ?1 AND g.ref_id = v.id AND g.truong = 'theo_doi' AND CAST(${u} AS TEXT) IN (g.cu, g.moi) ORDER BY g.id DESC LIMIT 1) IS NOT 1 THEN ${u} ELSE 0 END, 4, 0
-      FROM ${loai === 'nhan_tin' ? 'viec_nhan_tin v' : `tasks v JOIN tasks c_ ON c_.id = v.parent_task_id AND c_.tuyen_loai IN (${LE_NHAN_TIN.map((l) => `'${l}'`).join()}) AND v.source_type = 'tuyen'`} WHERE v.id IN (SELECT value FROM json_each(?2))`;
+      FROM ${loai === 'nhan_tin' ? 'viec_nhan_tin v' : `tasks v JOIN tasks c_ ON c_.id = v.parent_task_id AND c_.tuyen_loai IN (${[...LE_NHAN_TIN, 'chuyen_lop', 'doi_gv'].map((l) => `'${l}'`).join()}) AND v.source_type = 'tuyen'`} WHERE v.id IN (SELECT value FROM json_each(?2))`;
 };
 /** Tuyến lẻ mà mọi việc con máy sinh đều là Nhận thông tin (`tuyenLe.ts`; Kết thúc học thì không). */
 export const LE_NHAN_TIN = ['hv_moi', 'lo_trinh_moi', 'hoc_tiep', 'quay_lai', 'tam_dung', 'lop_moi'] as const;
@@ -1435,6 +1436,7 @@ export function donGiaoHetHieuLuc(o: { userId?: number; studentIds?: readonly nu
   o.roi?.push(...rows.map(({ gb, gl, ...r }) => ({ ...r, giao: [gb, gl] as [number | null, string | null] })));
   if (o.userId) capNhatNguoiNhanTraLai({ userId: o.userId }, boi);   // TL-1: người nhận theo luật hết vai → người kế (đổi chi nhánh em: `theoGvcnHienTai` làm)
   if (o.userId) nhanTinHetHieuLuc(o.userId);   // LPB-0 (rà PTA #2266 P1-3): người chốt việc Nhận thông tin hết vai → chốt lại theo N74 (một nguồn cho mọi nơi đọc)
+  if (o.userId) adminHetVai(o.userId, boi);   // N569: việc Admin của Chuyển lớp, Đổi GV
   if (o.userId) xetLaiHen(boi);   // N543: hẹn chưa tới tuần: việc, tin sang người đang phụ trách
   if (o.userId) banGiaoGvHetVai(o.userId, boi);   // Tuyến quá hạn PR-B: người viết Bàn giao đổi GV hết vai → người viết theo luật lúc này
   return rows.length + (o.userId ? vanHanhHetHieuLuc(o.userId, boi, o.roi) : 0);
