@@ -5,11 +5,12 @@
 import { DS_JSON, db, theoLoJson } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { activeAt, bangLop, laGvSpeaking, lopDayDu, scoreEditPath, type Principal } from '../permissions.ts';
-import { LUOT_TINH_NO_SQL, addDaysIso, baiQuaHan30, laChamCheo, soSanhLop, soTenViet, type DongQuaHan30 } from '../../../shared/domain/index.ts';
+import { LUOT_TINH_NO_SQL, addDaysIso, baiQuaHan30, laChamCheo, soSanhLop, soTenViet, tenMon, type DongQuaHan30 } from '../../../shared/domain/index.ts';
 import { LT_DONG_SQL, MOC_N199_SQL, khoaLtDong } from '../fasttrack/loTrinhDong.ts';
 import { cheDoCua, tenBaiLop } from '../normal/regular.ts';
 import { LOP_CON_VIEC_SQL, LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
-import { giaoCham, nguoiGiuO } from '../worklist/scoreDebt.ts';
+import { quanLyDoiCham } from '../worklist/doiNguoiCham.ts';
+import { giaoCham, monNhomCham, nguoiVaLuaChon } from '../worklist/scoreDebt.ts';
 import { dotLabelOf, emCuaTvv } from './canCham.ts';
 import { lopXemThieuDiem } from './thieuDiem.ts';
 
@@ -47,18 +48,21 @@ export function dsBaiQuaHan30(p: Principal, o: { branchId?: number | null; class
   const em = o.tvv ? emCuaTvv(o.tvv) : null;
   const con = ds.filter((d) => (!em || em.has(d.sid)) && (d.dau === 3 || (baiQuaHan30({ tuan: d.tuan, han: d.hanKn ?? d.hanLuot }, today) && oConNoKhiDung(d.luu, d.tuan, d.ql))));
 
-  const giu = nguoiGiuO([...new Set(con.map((d) => d.lop))], today);
+  const giu = nguoiVaLuaChon([...new Set(con.map((d) => d.lop))], today);
   const rows = con.flatMap((d): DongQuaHan30[] => {
-    const b = bangLop().get(d.lop)!, chung = laChamCheo(d.kind, d.skill), luat = chung ? null : giu(d.lop, d.skill, d.tuan);
+    const b = bangLop().get(d.lop)!, chung = laChamCheo(d.kind, d.skill), { giu: luat, lc } = chung ? { giu: null, lc: null } : giu(d.lop, d.skill, d.tuan);
     const nguoi = chung ? null : giao.o(d.lop, d.kind, d.tuan, luat?.userId ?? null) ?? (luat && { id: luat.userId, ten: luat.ten });
     const cham = chung ? cnS.has(b.branchId) : nguoi?.id === p.userId;
     if (!cham && !xemHet.has(d.lop)) return [];
     const thuong = d.kind !== 'mt0' && cheDoCua(b.ct) === 'ratio';
     const khoa = khoaLtDong(p, { ...d, class_id: d.lop, student_id: d.sid }, true);   // N198, N363: máy chủ chặn lưu thì dòng chỉ xem
     const suaLai = !khoa && scoreEditPath(p, d.lop, d.skill, { lich_su: 0, kind: d.kind }) !== null;
+    /* N560 ⑰: cùng người đổi được như `doiNguoiCham` với bài quá 30 ngày; bài đang giao riêng cho người khác thì đổi ở việc giao đó. */
+    const doi = lc && nguoi?.id === luat?.userId && quanLyDoiCham(p, b.branchId) ? { kn: monNhomCham(d.lop, d.skill), ten: tenMon(b.ct, monNhomCham(d.lop, d.skill)), tuan: d.tuan.slice(0, 10),
+      lucThi: { id: lc.lucThi.userId, ten: lc.lucThi.ten }, dangDay: { id: lc.dangDay.userId, ten: lc.dangDay.ten }, theoDangDay: lc.theoDangDay } : null;
     return [{ attemptId: d.aid, skill: d.skill, studentId: d.sid, ten: d.ten, classId: d.lop, lop: lopDayDu().get(d.lop)!.code, luot: tenBaiLop(d.lop, d.kind, d.so) ?? dotLabelOf(d.kind, d.so),
       tuan: d.tuan.slice(0, 10), ct: d.kind === 'mt0' ? null : b.ct, thuong, khung: thuong || d.kind === 'mt0' ? 'thuong' : 'ft', gvId: nguoi?.id ?? null, gv: nguoi?.ten ?? null, chung,
-      sua: (cham && !khoa) || suaLai, suaLai }];
+      sua: (cham && !khoa) || suaLai, suaLai, ...(doi && { doi }) }];
   });
   const cn = (id: number) => bangLop().get(id)!.branchId;
   return { n: rows.length, nFt: rows.filter((r) => r.khung === 'ft').length, ...(coDong ? { rows: rows.sort((a, b) => soSanhLop({ code: a.lop, branchId: cn(a.classId) }, { code: b.lop, branchId: cn(b.classId) })

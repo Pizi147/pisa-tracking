@@ -144,4 +144,29 @@ export async function runPrDot65aTests(t: YThucTestKit) {
     assert(/dien=\{data\.tuChoiKetThuc\?\.dien\}/.test(cp) && (cp.match(/\{tuChoiKt\}/g) ?? []).length === 2 && /giu\?\.current\?\.note \?\? dien\?\.note/.test(tt), 'web nối form chốt với thẻ bị từ chối');
   }));
 
+  // ---------------------------------------------------------------- câu 17 · đổi người chấm ngay ở "Bài quá 30 ngày"
+  check('65a-17 · N560 ⑰, N225: dòng "Bài quá 30 ngày" có lựa chọn GV lúc thi / GV đang dạy cho Head, Quản trị; GVCN, Admin, GV cũ chỉ thấy tên; đổi rồi Hoàn tác thì tên theo đúng', thu(() => {
+    const cu = nguoi(['teacher', ['MB']]), moi = nguoi(['teacher', ['MB']]), doi = addDays(TODAY, -40);
+    const pc = (u: number, tt: string, tu: string, den: string | null) => them(`INSERT INTO teacher_assignments (class_id, user_id, skill, is_core, effective_from, effective_to, status, created_at) VALUES (?, ?, 'reading', 0, ?, ?, ?, ?)`, FT, u, tu, den, tt, NOW);
+    conn.prepare(`UPDATE teacher_assignments SET status = 'ended', effective_to = '2025-12-31' WHERE class_id = ? AND skill = 'reading' AND status = 'active'`).run(FT);
+    pc(moi, 'active', doi, null); pc(cu, 'ended', '2026-01-05', addDays(doi, -1));
+    for (const x of all(`SELECT a.id, substr(kp.week_start, 1, 10) tuan FROM assessment_attempts a JOIN attempt_skills k ON k.attempt_id = a.id AND k.skill = 'reading' JOIN report_periods kp ON kp.id = k.planned_period_id
+      WHERE a.class_id = ? AND a.kind = 'mock' AND a.status != 'cancelled' AND k.required = 1 AND k.sit_status NOT IN ('cancelled', 'absent') AND kp.week_start BETWEEN '2026-01-05' AND ?`, FT, addDays(TODAY, -42))) {
+      conn.prepare('UPDATE assessment_attempts SET o_cho_tu = ?, deadline_override = NULL WHERE id = ?').run(x.tuan, x.id); conn.prepare('UPDATE attempt_skills SET deadline_override = NULL WHERE attempt_id = ?').run(x.id);
+      conn.prepare(`DELETE FROM assessment_scores WHERE attempt_id = ? AND skill = 'reading'`).run(x.id);
+    }
+    const ds = (p: any) => lam(() => q30.dsBaiQuaHan30(p, { classId: FT }, true)).rows.filter((r: any) => r.skill === 'reading') as any[];
+    const a = ds(HEAD).find((r) => r.gvId === cu); assert(a, 'mẫu: bài reading của GV cũ');
+    const ten = (id: number) => one('SELECT full_name n FROM users WHERE id = ?', id).n, cua = (p: any) => ds(p).find((r) => r.attemptId === a.attemptId);
+    const DOI = (theo: boolean) => ({ kn: 'reading', ten: 'R', tuan: a.tuan, lucThi: { id: cu, ten: ten(cu) }, dangDay: { id: moi, ten: ten(moi) }, theoDangDay: theo });
+    const bo = (x: any) => x && { ...x, ten: 'R' };
+    for (const [vai, p] of [['Head', HEAD], ['Quản trị', P.admin]] as const) bang(bo(cua(p)?.doi), DOI(false), vai);
+    const gvcn = one(`SELECT user_id u FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active'`, FT).u;
+    for (const [vai, u] of [['GVCN', gvcn], ['Admin', nguoi(['office_admin', ['MB']])], ['GV cũ', cu]] as const) { const r = cua(loadPrincipal(u)); bang([r?.gvId, r?.doi ?? null], [cu, null], `${vai}: chỉ tên`); }
+    const o = cua(HEAD).doi, gui = (theo: boolean, giu: number, x: object = {}) => lam(() => dn.doiNguoiCham(HEAD, { classId: FT, kn: o.kn, tuan: o.tuan, theoDangDay: theo, nguoiGiu: giu, ...x }));
+    gui(true, cu); bang([cua(HEAD).gvId, cua(HEAD).gv, bo(cua(HEAD).doi)], [moi, ten(moi), DOI(true)], 'chuyển bằng đúng nhóm của dòng');
+    gui(false, moi, { hoanTac: true }); bang([cua(HEAD).gvId, bo(cua(HEAD).doi)], [cu, DOI(false)], 'Hoàn tác');
+    const pn = web('modules/cham/PanelQuaHan30.tsx');
+    assert(/<ODoiCham[\s\S]{0,200}invalidate\(DUONG_QUA_30\)/.test(pn), 'web: đổi và Hoàn tác đều đọc lại danh sách');
+  }));
 }

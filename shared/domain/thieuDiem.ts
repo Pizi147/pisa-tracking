@@ -13,7 +13,9 @@ export type DongThieu = {
 };
 /** Một ô quá 30 ngày chưa chấm (`GET /cham/qua-30-ngay?rows=1`). `thuong` = nhập số câu đúng · `chung` = Speaking chấm chéo · `sua` = người xem chấm được · `suaLai` = chấm xong vẫn sửa được (GV cũ thì không). */
 export type DongQuaHan30 = { attemptId: number; skill: string; studentId: number; ten: string; classId: number; lop: string; luot: string; tuan: string; ct: string | null;
-  thuong: boolean; khung: 'ft' | 'thuong'; gvId: number | null; gv: string | null; chung: boolean; sua: boolean; suaLai: boolean };
+  thuong: boolean; khung: 'ft' | 'thuong'; gvId: number | null; gv: string | null; chung: boolean; sua: boolean; suaLai: boolean;
+  /** N560 ⑰: nhóm bài (lớp × môn × tuần thi) người xem đổi được người chấm; không có = tên chữ trơn. */
+  doi?: { kn: string; ten: string; tuan: string; lucThi: { id: number; ten: string }; dangDay: { id: number; ten: string }; theoDangDay: boolean } };
 type NguoiGiu = { gvId: number | null; ten: string; chung: boolean };
 type LuotThieu = Pick<DongThieu, 'classId' | 'lop' | 'tuan' | 'periodId' | 'bai' | 'dot' | 'ct' | 'han'> & { key: string; so: number };
 export type HangThieuLop = LuotThieu & { thieu: (NguoiGiu & { kn: string[] })[] };

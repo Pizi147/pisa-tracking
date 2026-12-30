@@ -9,6 +9,7 @@ import { OChuaCham } from '../../ui/Nhan.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
+import { ODoiCham } from '../congViec/ODoiCham.tsx';
 import { NutDiemMt } from '../fasttrack/NutDiemMt.tsx';
 import { ODiemThuong } from '../fasttrack/ScoreEntry.tsx';
 import { oThuong, useLuuThuong, type ThuongSheet } from './LuoiThuong.tsx';
@@ -26,7 +27,11 @@ export function PanelQuaHan30({ qs = '', khung = null, onDong }: { qs?: string; 
   const { homNay } = useNgayNghiepVu();
   const { data, error, reload } = useApi<QuaHan30>(`${DUONG_QUA_30}?rows=1${qs && `&${qs}`}`);
   const [dau, setDau] = useState<DongQuaHan30[] | null>(null);
-  useEffect(() => { if (data?.rows && !dau) setDau(data.rows.filter((d) => !khung || d.khung === khung)); }, [data]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!data?.rows) return;
+    const moi = new Map(data.rows.map((d) => [khoa(d), d]));   // người chấm vừa đổi: dòng đang giữ theo bản mới
+    setDau((cu) => cu?.map((d) => moi.get(khoa(d)) ?? d) ?? data.rows!.filter((d) => !khung || d.khung === khung));
+  }, [data]);   // eslint-disable-line react-hooks/exhaustive-deps
   const con = useMemo(() => new Set((data?.rows ?? []).map(khoa)), [data]);
 
   const hang = dau ?? [], conLai = hang.filter((d) => con.has(khoa(d))).length;
@@ -45,7 +50,7 @@ export function PanelQuaHan30({ qs = '', khung = null, onDong }: { qs?: string; 
                   <td><Link className="ten-hv font-semibold" to={duongHoSoHocVien(d.studentId)}>{d.ten}</Link></td>
                   <td className="phu">{d.lop}</td><td className="phu">{dichTenBai(d.luot)} · {tuanLich(d.tuan, homNay)}</td>
                 </>}
-                <td className="thieu"><span className="cv-kn">{tenMonNgan(d.ct, d.skill)}</span> {d.gv ?? (d.chung ? t('Chưa ai nhận') : t('Chưa có GV'))}</td>
+                <td className="thieu"><span className="flex items-center gap-1"><span className="cv-kn flex-none">{tenMonNgan(d.ct, d.skill)}</span> {d.doi && con.has(khoa(d)) ? <ODoiCham ds={[{ ...d.doi, classId: d.classId, classCode: d.lop }]} chu={d.gv ?? ''} onTaiLai={() => invalidate(DUONG_QUA_30)} /> : d.gv ?? (d.chung ? t('Chưa ai nhận') : t('Chưa có GV'))}</span></td>
                 <td className="phai"><ODiemBu d={d} con={con} /></td>
               </tr>
             );
