@@ -17,4 +17,5 @@ export const EN_DOT65E = {
   '{lop} đã kết thúc, chọn lớp khác': '{lop} has finished, choose another class',
   '{lt}: giữ ở hồ sơ, đã đóng': '{lt}: kept in the profile, closed',
   '{lt}: chưa có dữ liệu, gỡ bỏ': '{lt}: no data yet, removed',
+  'Lộ trình mới đã có thêm dữ liệu.': 'The new pathway already has more data.',
 } satisfies Record<string, Dich>;
