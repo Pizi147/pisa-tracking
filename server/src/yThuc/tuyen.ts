@@ -1227,7 +1227,7 @@ export function xemTuyen(p: Principal, k: KhoaTuyen): Tuyen {
 }
 /** Quyền theo việc đang giao: giao cho người khác, hết vai là hết. */
 const giuNhanThongTin = (p: Principal, k: KhoaTuyen): boolean => k.loai === 'chuyen_lop_lo' && conVaiO(p) && !!db().prepare(`SELECT 1 FROM tasks c JOIN tasks t ON t.id = c.parent_task_id
-    WHERE c.assignee_user_id = ? AND c.source_type = 'tuyen' AND (c.title LIKE '${DAU_GVCN}%' OR c.title LIKE '${DAU_ADMIN}%') AND c.progress != 'stopped' AND t.tuyen_loai = 'chuyen_lop' AND t.tuyen_khoa IN ${LO_LENH_SQL('?')} LIMIT 1`).get(p.userId, Number(k.khoa));
+    WHERE c.assignee_user_id = ? AND c.source_type = 'tuyen' AND (c.title LIKE '${DAU_GVCN}%' OR c.title LIKE '${DAU_ADMIN}%' AND c.progress != 'stopped') AND t.tuyen_loai = 'chuyen_lop' AND t.tuyen_khoa IN ${LO_LENH_SQL('?')} LIMIT 1`).get(p.userId, Number(k.khoa));
 /** Tên bước, người, hạn, trạng thái; không nội dung, không link vào việc của người khác, không việc giao tay. Kể từng trường: `xuat` thêm trường mới thì ở đây không tự lộ. */
 function tienTrinh(p: Principal, tn: TuyenNoi): Tuyen {
   const t = xuat(p, { ...tn, buoc: tn.buoc.filter(khongPhaiCon) });

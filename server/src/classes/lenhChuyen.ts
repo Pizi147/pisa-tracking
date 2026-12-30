@@ -28,7 +28,7 @@ import { viecQuetLopTrong } from './xoaKetThucLop.ts';
 import { dongBoMt0 } from '../fasttrack/mt0.ts';
 import { docNhomDoi, QUET_DOI, quetDoiDenHan } from './phanCongGv.ts';
 import { dongBoKhungChuyenLop, dongBoLienPhongLenh, goTinGom, lenhVuaLuu } from './lienPhongBan.ts';
-import { gomChuongViecChinh, tinLenhMoViecChinh } from '../worklist/tuyenChinh.ts';
+import { goNguoiHetLienQuan, gomChuongViecChinh, tinLenhMoViecChinh } from '../worklist/tuyenChinh.ts';
 import { khacQuyetDinh } from './hoanTacLenh.ts';
 import { LOAI_DOI_LOP, dongDaoLoTrinhMoi } from './hoanTacChuyenNgay.ts';
 import { chayCoChup, luuGhiDao, type GhiDao } from '../platform/ghiDao.ts';
@@ -454,6 +454,7 @@ export function demLaiSapNhan(p: Principal, nguon: { id: number; code: string },
   for (const id of ids) suaTinNhan(nguon, id, dem.get(id), trung.get(id) ?? new Set(), homNay);
   notifyLo(daDoc.map((r) => ({ nhom: 'biet', userId: r.u, kind: 'khong_toi', title: `${r.ten} không chuyển tới lớp ${r.ma} nữa`, body: `Từ ${nguon.code}`,
     entityType: 'class', entityId: r.lop, hv: [r.sid], dedupKey: `khong-toi:${r.lenh}:${luc}`, duong: `/hoc-vien/lop/${r.lop}` })));
+  goNguoiHetLienQuan(di.map((x) => x.lenh));   // N570 ③
 }
 
 /** HV của lớp nguồn vào từng lớp đến: `n` chờ (mọi tuần `tuan`), `k` đã vào HÔM NAY và còn ở lớp (như `daCoTinVao`; Đợt 24d); `hv` = HV mà chữ tin đang nói tới (còn ai chờ thì những HV chờ); Lớp không còn ai: `n` = `k` = 0.
@@ -697,7 +698,7 @@ function docDanhSachLenh(v: unknown, toiDa = LO_HANG_LOAT_EM): number[] {
  * Chuông: MỘT cho mỗi người nhận và mỗi lớp nguồn ("Đã huỷ n quyết định chuyển lớp · MB FT 101"), không một chuông mỗi học viên. ≤ `LO_HANG_LOAT_EM` lệnh một lần ghi.
  * Không lệnh nào trong phạm vi người gọi → 403 cả lô.
  */
-export function huyNhieuLenh(p: Principal, ids: unknown, lyDo: unknown, /** Dừng cả tuyến: mọi quyết định của lô, không theo trần một lần gọi. */ toiDa?: number): KetQuaLenhNhieu {
+export function huyNhieuLenh(p: Principal, ids: unknown, lyDo: unknown, /** Dừng cả tuyến: mọi quyết định của lô, không theo trần một lần gọi. */ toiDa?: number, /** Đã có tin khác của chính lần này. */ daCoTin: readonly number[] = []): KetQuaLenhNhieu {
   const ds = docDanhSachLenh(ids, toiDa);
   const why = String(lyDo ?? '').trim().slice(0, 2000) || null;   // #8: lý do không bắt buộc
   const kq: KetQuaLenhNhieu = { ok: [], failed: [] };
@@ -722,7 +723,7 @@ export function huyNhieuLenh(p: Principal, ids: unknown, lyDo: unknown, /** Dừ
   if (daHuy.length) tx(() => {
     goTinGom(tinGo);   // các lệnh thường nằm chung một tin lượt → sửa tin một lần, không một lần mỗi lệnh
     const daBao = [...new Set(daHuy.map((x) => x.lop_nguon_id as number))].flatMap((id) => baoNguoiRaCu(p, id, daHuy.filter((x) => x.lop_nguon_id === id), 'huy'));   // PR-84: ai đã có tin "huỷ quyết định" thì không thêm "Dừng hẳn"
-    dongBoKhungChuyenLop(daHuy.map((x) => x.id), p.userId, daBao);
+    dongBoKhungChuyenLop(daHuy.map((x) => x.id), p.userId, [...daBao, ...daCoTin]);
     baoHenNghi(daHuy.map((x) => x.id), p.userId, daBao);
   });
   });

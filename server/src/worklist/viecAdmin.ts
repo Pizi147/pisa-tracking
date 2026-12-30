@@ -21,7 +21,7 @@ const J = (x: unknown) => JSON.stringify(x);
 /** Khoảng khoá tin để biết của việc chính `c` (biểu thức SQL). */
 export const TIN_ADMIN_SQL = (n: string, c: string) => `${n}.dedup_key >= 'nt-ad:' || ${c} || ':' AND ${n}.dedup_key < 'nt-ad:' || ${c} || ';'`;
 
-export type PhanAdmin = { cn: number; /** HV của phần này (Đổi GV: rỗng). */ hv: readonly number[]; /** Người đã có việc cùng tuyến (GVCN, BPXL). */ tru: readonly (number | null | undefined)[];
+export type PhanAdmin = { cn: number; /** Người ra mọi quyết định của phần này: không giao việc cho chính họ. */ ra?: number | null; /** Người đang giữ việc của HV ở việc chính trước (hẹn vừa thành làm ngay). */ giu?: number | null; /** HV của phần này (Đổi GV: rỗng). */ hv: readonly number[]; /** Người đã có việc cùng tuyến (GVCN, BPXL). */ tru: readonly (number | null | undefined)[];
   /** Nội dung việc của những HV này: tên sau "Admin nhận thông tin", dòng mô tả (dòng đầu in đậm), lớp, tuần sớm nhất còn chờ. */
   dung: (hv: readonly number[]) => { ai: string; dong: string[]; lop: number; tuan: string | null } };
 export type LuotAdmin = { chinh: number; loai: 'chuyen_lop' | 'doi_gv' | 'lo_trinh_moi'; /** Việc chính lúc vừa đọc: đã tự xong thì mở lại khi có thêm việc. */ kh?: DongChinh;
@@ -72,7 +72,8 @@ export function dongBoAdmin(ds: readonly LuotAdmin[], boi: number | null, o: { h
   const dau: TinMoi[] = [], tao: CachLam['tao'] = [], dung = new Map<string, Viec[]>(), gop: CachLam['gop'] = new Map(), lan = new Map<number, number>();
   for (const d of ds) motViecChinh(d, viec.filter((v) => v.cha === d.chinh), tins.filter((t) => t.cha === d.chinh), boi, { homNay, im, coTin: o.coTin?.(d.chinh) ?? new Set(), hoanTac: !!o.hoanTac, coLuot: !!o.coLuot, dau, tao, dung, gop, lan });
   suaGop(gop);
-  for (const [k, v] of dung) dungConLe(v, k.slice(1), boi ?? 0, undefined, k[0] === '1' ? new Set(v.map((x) => x.u ?? 0)) : im);
+  /* Làm ngay: Admin chi nhánh đã có tin "Ngay hôm nay" hoặc tin vào lớp; người được chuyển tay (TVV…) thì chưa, có tin dừng. */
+  for (const [k, v] of dung) dungConLe(v, k.slice(1), boi ?? 0, undefined, k[0] === '1' ? new Set([...im, ...v.flatMap((x) => adminO(x.cn))]) : im);
   for (const u of new Set(tao.map((x) => x.giao))) taoConLeLo({ userId: u }, tao.filter((x) => x.giao === u));
   if (dung.size) dongBoViecChinh({ task: [...dung.values()].flat().map((v) => v.id), boi, hoanTac: !!o.hoanTac, dungLai: true });
   /* Một lần lưu đổi GV nhiều lớp: mỗi Admin một tin cho cả lần. */
@@ -125,8 +126,10 @@ function motViecChinh(d: LuotAdmin, viec: readonly Viec[], tins: readonly Tin[],
   /** Vừa có tin "Dừng hẳn" của việc mình giữ. */
   const daBao = new Set<number>();
   let coDoi = false;
+  /** Vừa nhận việc: tin để biết còn chưa đọc của lần chuyển này thừa. */
+  const nhan = new Set<number>(), giuXong = new Set(viec.filter((v) => !mo(v) && !v.may_dung).map((v) => v.u));
   const dung = (ds: readonly Viec[]) => {
-    for (const v of ds) { daDung.add(v.id); if (v.u) { giu.delete(v.u); if (v.doc) daBao.add(v.u); } }
+    for (const v of ds) { daDung.add(v.id); if (v.u) { if (!giuXong.has(v.u)) giu.delete(v.u); if (v.doc) daBao.add(v.u); } }
     const k = `${d.ngay ? 1 : 0}${d.chu}`;
     if (ds.length) (o.dung.get(k) ?? o.dung.set(k, []).get(k)!).push(...ds);
   };
@@ -148,7 +151,7 @@ function motViecChinh(d: LuotAdmin, viec: readonly Viec[], tins: readonly Tin[],
     }
     if (het) { dung(dangMo); continue; }
     const v = dangMo.at(-1) ?? cua.filter((x) => x.may_dung).at(-1), x = p.dung(con);
-    const u = v?.giao_tay && v.u ? v.u : adminNhan(p.cn, { tru: [v && v.u === boi ? null : boi, ...p.tru], giu: [v?.u, v ? null : o.lan.get(p.cn), !v && boi && o.coLuot ? adminCungLuot(boi, p.cn, true) : null] });
+    const u = v?.giao_tay && v.u ? v.u : adminNhan(p.cn, { tru: [v && v.u === boi ? null : boi, v && v.u === p.ra ? null : p.ra, ...p.tru], giu: [v ? v.u : p.giu, v ? null : o.lan.get(p.cn), !v && boi && o.coLuot ? adminCungLuot(boi, p.cn, true) : null] });
     dung(dangMo.filter((k) => k !== v || !u));
     if (!u) continue;
     const han = hanNhanTin('Admin', x.tuan, o.homNay);
@@ -157,11 +160,11 @@ function motViecChinh(d: LuotAdmin, viec: readonly Viec[], tins: readonly Tin[],
       if (!giao) continue;
       if (d.kh) moLaiVaoThem(d.kh);
       o.tao.push({ giao, loai: d.loai, lop: { id: x.lop, branch_id: p.cn }, cha: d.chinh, con: [[DAU_ADMIN, u, han]], hv: con.map((id) => ({ id })), ai: x.ai, moTa: x.dong.join('\n'), im: (k) => o.im.has(k) || o.coTin.has(k) });
-      giu.add(u); o.lan.set(p.cn, u);
+      giu.add(u); nhan.add(u); o.lan.set(p.cn, u);
       continue;
     }
     const song = !mo(v), doiNguoi = u !== v.u, note = thayMoTa(v.note, x.dong, d.la), hanMoi = v.han_tay || !x.tuan ? v.han : han, title = `${DAU_ADMIN} · ${x.ai}`, hvCu = JSON.parse(v.hv) as number[];
-    giu.add(u);
+    giu.add(u); if (doiNguoi) nhan.add(u);
     if (song && d.kh) moLaiVaoThem(d.kh);
     if (song || doiNguoi || note !== v.note || hanMoi !== v.han || title !== v.title || x.lop !== v.lop) {
       coDoi = true;
@@ -206,9 +209,10 @@ function motViecChinh(d: LuotAdmin, viec: readonly Viec[], tins: readonly Tin[],
   }
   const da = new Set<number>([...giu, ...doi.keys(), ...daBao]);
   for (const t of d.tin) for (const u of adminO(t.cn)) {
-    if (da.has(u) || u === boi) continue;
+    if (da.has(u)) continue;
     da.add(u);
     const cua = cuoi.get(u) ?? [], c = cua.at(-1), khac = (x: Tin) => boNhan(x.title) !== t.ten || (x.body ?? '') !== t.than || x.title.startsWith(NHAN_HUY);
+    if (u === boi || !c && d.phan.some((p) => p.cn === t.cn && p.ra === u)) { if (c && !c.giao && !c.doc && khac(c)) dat(c, '', t); continue; }   // việc mình làm: không thêm tin, tin cũ chưa đọc theo chữ mới
     if (!c) { if ((boi || d.ra) && !o.im.has(u) && !o.coTin.has(u)) o.dau.push({ u, d, t, duong: duongChinh }); continue; }
     if (c.giao ? !c.doc || !coDoi : !khac(c)) continue;   // từng giữ việc này: có tin khi nội dung việc đổi
     if (c.doc) { gui(u, t, duongChinh, NHAN_DOI); continue; }
@@ -223,6 +227,7 @@ function motViecChinh(d: LuotAdmin, viec: readonly Viec[], tins: readonly Tin[],
     if (!c.doc) xoa.push(c);
     if (daDoc && !d.ngay) gui(u, { cn: null, ten: boNhan(c.title), than: c.body ?? '' }, duongChinh, NHAN_HUY);
   }
+  for (const u of nhan) xoa.push(...(cuoi.get(u) ?? []).filter((c) => !c.giao && !c.doc && !xoa.includes(c)));
   for (const c of xoa) if (c.gop) gop(c, null);
   if (xoa.some((c) => !c.gop)) conn.prepare(`DELETE FROM notifications WHERE id IN (${DS_JSON})`).run(J(xoa.filter((c) => !c.gop).map((c) => c.id)));
   notifyLo(moi);
@@ -234,7 +239,7 @@ const boNhan = (t: string) => t.replace(/^(Cập nhật|Đã huỷ) · /, '');
 
 export type LenhAdmin = { id: number; student_id: number; hv: string; lop_nguon_id: number; nguon: string; cnn: number | null; lop_dich_id: number | null; dich: string | null; cnd: number | null; tuan_bat_dau: string; trang_thai: string; ngay_ra_lenh?: string; nguoi_ra_lenh?: number | null };
 /** Một lần chuyển: `ds` = quyết định của các HV còn trong đó, rỗng = lần chuyển đã dừng. */
-export type LanChuyen = { chinh: number; kh?: DongChinh; loai?: 'lo_trinh_moi'; ds: readonly LenhAdmin[]; cnn: number | null; chu: string; ngay?: boolean };
+export type LanChuyen = { chinh: number; kh?: DongChinh; loai?: 'lo_trinh_moi'; ds: readonly LenhAdmin[]; cnn: number | null; chu: string; ngay?: boolean; /** Người đang giữ việc Admin của HV ở lần hẹn trước. */ giu?: number | null };
 const LA_DONG_CHUYEN = /^- (Lớp cũ|Vào lớp|GV lớp [^:]+): /;
 /** Lớp đến của các quyết định, theo thứ tự gặp. */
 const lopDen = (ds: readonly LenhAdmin[]) => [...new Map(ds.map((l) => [l.lop_dich_id!, l.dich!])).entries()];
@@ -256,8 +261,8 @@ const chuTinChuyen = (ds: readonly LenhAdmin[], loai: LuotAdmin['loai'], homNay:
 function docCungTuyen(cap: readonly [lenh: number, chinh: number][]): { chinh: number; u: number; viec: number }[] {
   return db().prepare(`WITH l AS MATERIALIZED (SELECT c.*, j.value ->> 1 AS chinh FROM json_each(?1) j JOIN lenh_chuyen_lop c ON c.id = j.value ->> 0),
       k AS MATERIALIZED (SELECT chinh, 'cl-bg:' || lop_nguon_id || ':' || id AS k FROM l UNION ALL SELECT chinh, 'cl-khong-bg:' || id FROM l UNION ALL SELECT chinh, 'cl-ltm:' || id FROM l
-        UNION ALL SELECT l.chinh, 'cl-nt:' || d.viec_id || ':' || l.id FROM l JOIN viec_nhan_tin_dong d ON d.lenh_id = l.id UNION ALL SELECT l.chinh, 'bao-ph-moi:' || b.id || ':' || b.tao_luc FROM l JOIN viec_bao_ph b ON b.lenh_chuyen_id = l.id
-        UNION ALL SELECT l.chinh, 'transfer:' || e.id FROM l JOIN enrollments e ON e.student_id = l.student_id AND e.class_id = l.lop_dich_id)
+        UNION ALL SELECT l.chinh, 'cl-nt:' || d.viec_id || ':' || l.id FROM l CROSS JOIN viec_nhan_tin_dong d ON d.lenh_id = l.id UNION ALL SELECT l.chinh, 'bao-ph-moi:' || b.id || ':' || b.tao_luc FROM l CROSS JOIN viec_bao_ph b ON b.lenh_chuyen_id = l.id
+        UNION ALL SELECT l.chinh, 'transfer:' || e.id FROM l CROSS JOIN enrollments e ON e.student_id = l.student_id AND e.class_id = l.lop_dich_id)
     SELECT DISTINCT l.chinh, COALESCE(v.phu_trach_id, v.nguoi_luat) AS u, 1 AS viec FROM l JOIN viec_nhan_tin_dong d ON d.lenh_id = l.id AND COALESCE(d.mau, '') NOT IN ('x', 'huy', 'ngay', 'tat') JOIN viec_nhan_tin v ON v.id = d.viec_id AND v.trang_thai != 'bo'
     UNION SELECT DISTINCT l.chinh, t.assignee_user_id, 1 FROM l JOIN tasks t ON t.parent_task_id = l.chinh AND t.title LIKE '${DAU_GVCN}%' AND t.progress != 'stopped'
     UNION SELECT k.chinh, n.user_id, 0 FROM k CROSS JOIN notifications n ON n.dedup_key = k.k
@@ -279,9 +284,14 @@ export function adminSeGiaoChuyen(lopNguon: number, cns: readonly (number | null
     return [[cn, { u: m ? m.u : adminNhan(cn, { tru: [boi, ...tru] }), hv: cua.flatMap((x) => JSON.parse(x.hv) as number[]), han: m?.han ?? null, tay: !!m?.tay }]];
   }));
 }
+const raBoi = (ds: readonly LenhAdmin[]): number | null => (ds.every((l) => l.nguoi_ra_lenh === ds[0].nguoi_ra_lenh) ? ds[0].nguoi_ra_lenh ?? null : null);
 const MO_VIEC = `progress NOT IN ('done', 'stopped')`;
-export function dongBoAdminChuyen(lan: readonly LanChuyen[], boi: number | null, banGiao: (lop: number) => number | null, o: { hoanTac?: boolean; im?: ReadonlySet<number>; coLuot?: boolean } = {}): void {
+export function dongBoAdminChuyen(lan: readonly LanChuyen[], boi: number | null, banGiao: (lop: number) => number | null, o: { hoanTac?: boolean; im?: ReadonlySet<number>; coLuot?: boolean; /** Quyết định vừa được bấm làm ngay. */ vuaNgay?: readonly number[] } = {}): void {
   if (!lan.length) return;
+  /* "Ngay hôm nay" không có việc Admin (N569), chỉ tin riêng, kể cả hẹn hôm trước mà nay đổi sang làm ngay; HV hẹn đã tới tuần thì vẫn trong việc đang có. */
+  const sang = lan.flatMap((x) => (!x.loai && x.ds.some((l) => l.trang_thai === 'da_chuyen') ? [x.chinh] : []));
+  const co = new Set(!sang.length ? [] : (db().prepare(`SELECT c.parent_task_id || ':' || s.student_id AS k FROM tasks c JOIN task_students s ON s.task_id = c.id WHERE c.parent_task_id IN (${DS_JSON}) AND c.title LIKE '${DAU_ADMIN}%' AND c.progress != 'stopped'`).all(J(sang)) as { k: string }[]).map((r) => r.k));
+  lan = lan.map((x) => (x.loai ? x : { ...x, ds: x.ds.filter((l) => l.trang_thai !== 'da_chuyen' || l.tuan_bat_dau > (l.ngay_ra_lenh ?? '') && co.has(`${x.chinh}:${l.student_id}`) && !o.vuaNgay?.includes(l.id)) }));
   const homNay = demoToday(), cung = lan.some((x) => x.ds.length) ? docCungTuyen(lan.flatMap((x) => x.ds.map((l): [number, number] => [l.id, x.chinh]))) : [];
   const la = (chinh: number, viec: number) => cung.filter((c) => c.chinh === chinh && c.viec >= viec && c.u != null).map((c) => c.u);
   dongBoAdmin(lan.map((x): LuotAdmin => {
@@ -289,20 +299,20 @@ export function dongBoAdminChuyen(lan: readonly LanChuyen[], boi: number | null,
     const tin = (c: number | null, m: readonly LenhAdmin[]) => ({ cn: c, ...chuTinChuyen(m, loai, homNay), hv: m.map((l) => l.student_id) });
     const tru = ds.length ? [...la(x.chinh, 1), banGiao(ds[0].lop_nguon_id)] : [];
     return { chinh: x.chinh, loai, kh: x.kh, ra: boi || o.hoanTac ? null : ds.find((l) => l.ngay_ra_lenh === homNay && l.nguoi_ra_lenh)?.nguoi_ra_lenh, la: LA_DONG_CHUYEN, chu: x.chu, ngay: x.ngay,
-      phan: cn.flatMap((c) => (c == null ? [] : [{ cn: c, tru, hv: ds.filter((l) => l.cnd === c).map((l) => l.student_id), dung: (hv) => noiDungChuyen(ds.filter((l) => hv.includes(l.student_id)), homNay) }])),
+      phan: cn.flatMap((c) => (c == null ? [] : [{ cn: c, tru, giu: x.giu, ra: raBoi(ds.filter((l) => l.cnd === c)), hv: ds.filter((l) => l.cnd === c).map((l) => l.student_id), dung: (hv) => noiDungChuyen(ds.filter((l) => hv.includes(l.student_id)), homNay) }])),
       tin: !ds.length ? [] : [tin(x.cnn, ds), ...cn.filter((c) => c !== x.cnn).map((c) => tin(c, ds.filter((l) => l.cnd === c)))] };
   }), boi, { ...o, coTin: (chinh) => new Set(la(chinh, 0)) });
 }
 
 /**
- * TRONG tx: người giữ việc Admin của Chuyển lớp, Đổi GV thôi làm Admin chi nhánh đó (hết vai, xoá tài khoản) → Admin khác nhận, như việc của BPXL (`nhanTinHetHieuLuc`); không còn ai thì việc dừng.
- * Việc đã được người dùng chuyển tay thì theo luật việc giao tay (`vanHanhHetHieuLuc`). Việc của hẹn tuần: `xetLaiHen`.
+ * TRONG tx: người giữ việc Admin của mọi tuyến thôi làm Admin chi nhánh đó (hết vai, xoá tài khoản) → Admin khác nhận, như việc của BPXL (`nhanTinHetHieuLuc`); không còn ai thì việc dừng.
+ * Việc đã được người dùng chuyển tay thì theo luật việc giao tay (`vanHanhHetHieuLuc`). Việc của hẹn tuần (khoá âm): `xetLaiHen`.
  */
 export function adminHetVai(userId: number, boi: number | null): void {
   const conn = db(), luc = nowIso();
   const ds = (conn.prepare(`SELECT t.id, t.title, t.progress, t.branch_id AS cn, t.due_date AS han, v.tuyen_loai AS loai, (SELECT json_group_array(x.assignee_user_id) FROM tasks x WHERE x.parent_task_id = v.id AND x.id != t.id AND x.progress != 'stopped') AS cung
-    FROM tasks t JOIN tasks v ON v.id = t.parent_task_id AND v.tuyen_loai IN ('chuyen_lop', 'doi_gv') WHERE t.assignee_user_id = ? AND t.title LIKE '${DAU_ADMIN}%' AND t.${MO_VIEC}
-      AND NOT EXISTS (SELECT 1 FROM task_history h WHERE h.task_id = t.id AND h.field = 'assignee_user_id' AND h.actor_user_id IS NOT NULL)`).all(userId) as { id: number; title: string; progress: string; cn: number; han: string | null; loai: 'chuyen_lop' | 'doi_gv'; cung: string }[])
+    FROM tasks t JOIN tasks v ON v.id = t.parent_task_id AND v.tuyen_loai IS NOT NULL AND v.tuyen_khoa > 0 WHERE t.assignee_user_id = ? AND t.title LIKE '${DAU_ADMIN}%' AND t.${MO_VIEC}
+      AND NOT EXISTS (SELECT 1 FROM task_history h WHERE h.task_id = t.id AND h.field = 'assignee_user_id' AND h.actor_user_id IS NOT NULL)`).all(userId) as { id: number; title: string; progress: string; cn: number; han: string | null; loai: keyof typeof TEN; cung: string }[])
     .filter((v) => !adminO(v.cn).includes(userId));
   for (const v of ds) {
     const u = adminNhan(v.cn, { tru: [boi, ...JSON.parse(v.cung) as (number | null)[]] });

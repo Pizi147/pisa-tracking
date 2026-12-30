@@ -22,6 +22,34 @@ Nhánh `claude/dot-70-admin-nhan-tin-e15b53`, đặt trên 67b (`177a03603`). Kh
 7. Sửa hẹn sang tuần xa hơn: hộp báo ghi hạn cũ của Admin (prDot13).
 8. Dừng việc chính Chuyển lớp: Admin nhận hai tin "Dừng hẳn" (65b-10a).
 
+## Sửa theo 17 ý PTA rà trên `19bae9c12`
+Cả 17 ý đều đúng. Mỗi ý P1, P2 có ca đỏ trước khi sửa.
+
+| Ý | Nay chạy thế nào | Phép kiểm |
+|---|---|---|
+| 1, 2 Quyền xem việc chính | Xem mục Quyền | 70-8a, 8b |
+| 3 Xoá HV đang hẹn | Việc Admin, GVCN chỉ còn HV đó thì dừng; còn HV khác thì việc, tin chỉ kể HV còn lại; khôi phục HV thì trở lại | 70-8c |
+| 4 Hoàn tác Chuyển ngay | Admin đã xong hoặc đã chuyển việc của HV khác vẫn Hoàn tác được | 70-8d |
+| 5 "Ngay hôm nay" cùng ngày với HV hẹn | HV làm ngay không vào việc Admin; thêm: hẹn hôm trước mà hôm sau đổi sang làm ngay cũng rời việc | 70-8e, 8p |
+| 6 Người vừa nhận việc | Tin để biết cũ chưa đọc gỡ | 70-8f |
+| 7 Hẹn giữ lớp ↔ sang lớp khác | Mỗi Admin một tin mỗi lần bấm, mở việc chính | 70-8g |
+| 8 Hẹn → làm ngay | Admin đang giữ việc giữ tiếp | 70-8h |
+| 9 Dừng việc chính kèm huỷ | Một tin | 70-8i |
+| 10, 11 Tin thừa, tin mất | Đã xong việc thì không có tin mới; tự thêm HV thì tin cũ của mình còn, chữ theo HV mới | 70-8j |
+| 12 Đã chuyển tay cho TVV rồi làm ngay | TVV có tin "Dừng hẳn" | 70-8h |
+| 13 Người ra quyết định | Không nhận việc, tin về quyết định của chính mình | 70-8k |
+| 14 Lớp hẹn kết thúc | Admin có tin "Lớp … sắp kết thúc" ngay lúc bấm, lúc lớp tự đóng không thêm | 70-8l |
+| 15 Admin hết vai, xoá tài khoản | Mọi tuyến đều sang Admin khác | 70-8m |
+| 16 GVCN đọc tiến trình khi việc đã dừng | Trả lại như 67b; Admin thì hết khi việc dừng | 70-8p |
+| 17 Câu đọc người cùng tuyến | Không còn quét cả bảng (đã xem kế hoạch truy vấn trên bản chép thật) | |
+
+**Xác minh thêm:** duyệt đề xuất bấm đôi, lượt tự duyệt chạy hai lần: vẫn một việc, một tin (70-8n) · khôi phục HV trả đủ việc Admin (70-8c) · xoá lớp vừa tạo có để lại việc Admin mở, đã sửa (70-8o).
+
+**Còn lại, PTA xem:**
+- Ý 14, "huỷ hẹn kết thúc lớp": web chưa có thao tác nào huỷ hẹn này, nên chưa có gì để gỡ tin. Mở lại lớp thì tin chưa đọc đã gỡ như cũ.
+- Xoá HV, xoá lớp vừa tạo: việc con của BPXL vẫn mở. Có từ trước Đợt 70, không sửa.
+- Duyệt đề xuất rồi Admin làm xong việc: "Huỷ quyết định" ở thẻ đề xuất báo đã có thay đổi. Huỷ ở Chuyển lớp thì được (70-8n).
+
 ## Quyết định lúc làm (PTA xem lại)
 - Việc đã chuyển tay thì giữ người mới; chỉ chọn lại khi lớp đến sang chi nhánh khác.
 - Trong 10 phút, các lần bấm hàng loạt của một người về cùng một Admin.
@@ -40,7 +68,9 @@ Nhánh `claude/dot-70-admin-nhan-tin-e15b53`, đặt trên 67b (`177a03603`). Kh
 `DESIGN.md` dòng NH8 cần PTA sửa theo hàng Theo dõi mới.
 
 ## Quyền
-Người đang giữ việc Admin đọc được tiến trình của đúng lần chuyển đó, chỉ đọc, như N566. Không mở được hồ sơ HV chi nhánh khác. Người tự bỏ theo dõi vẫn mở được việc chính từ tin cũ của mình.
+Người đang giữ việc Admin đọc được tiến trình của đúng lần chuyển đó, chỉ đọc, như N566. Không mở được hồ sơ HV chi nhánh khác.
+
+Người máy thêm vào Theo dõi (vì có tin) xem được việc chính khi còn hai điều: còn vai ở chi nhánh việc, chi nhánh lớp cũ hoặc lớp đến; còn tin hoặc việc về HV còn trong lần chuyển. Hết thì rời khỏi Theo dõi, tin cũ mở lớp hoặc danh sách HV thay vì việc chính. Admin từng giữ việc ở chi nhánh đã hết liên quan cũng thôi xem. Người được mời tay giữ nguyên. Người tự bỏ theo dõi vẫn mở được việc chính từ tin cũ, nếu lần cuối đúng là tự bỏ và còn vai ở chi nhánh liên quan.
 
 ## Phép kiểm
 `prDot70` xanh hết. Khoảng 180 tệp có gọi hàm liên quan chạy lẻ xanh. `tsc` máy chủ và web sạch.

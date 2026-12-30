@@ -26,13 +26,14 @@ import { CO_VIEC_GVCN_SQL, LTM_SQL, dongBoGvcnMoi } from './viecGvcnMoi.ts';
 import { CO_HEN_NGHI_SQL, baoHenNghi, laNghi } from './henNghi.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { ghiVuaSinh, laNangCap } from '../platform/nguCanhRequest.ts';
-import { badRequest, conflict, forbidden, nowIso } from '../util.ts';
+import { addDays, badRequest, conflict, forbidden, nowIso } from '../util.ts';
 import { can, phanCongDangHoatDong, type Principal } from '../permissions.ts';
-import { HOAT_DONG_O } from '../worklist/hieuLuc.ts';
+import { HOAT_DONG_O, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
 import { giaoCua } from '../worklist/khungViec.ts';
 import { boMonBanGiaoCt } from '../normal/regular.ts';
 import { cungGvTuPhanCong, docPhanCongLop, gvMonBanGiao, viecBanGiao } from './banGiao.ts';
 import { CON_VAI_BPXL, adminO, chonLanLuot, conVaiO, headCua, nhomVaiCn } from '../worklist/nguoiNhan.ts';
+import { DAU_ADMIN } from '../worklist/tuyenLe.ts';
 import { leadTvvCua, tvvConVai } from '../worklist/viecTvv.ts';
 import { adminDaBiet, adminSeGiaoChuyen, dongBoAdminChuyen, noiDungChuyen, type LanChuyen, type LenhAdmin } from '../worklist/viecAdmin.ts';
 import { chotLeadBaoPh, suaTinBaoPh } from '../yThuc/baoPhTvv.ts';
@@ -106,7 +107,7 @@ export function dongBoLienPhongLenh(lenhIds: readonly number[], boi: number | nu
   const lan = o.khung !== false ? viecChinhLenh(ls.map((l) => l.id), homNay, o.hoanTac ? null : boi ?? 0, [...(o.daBao ?? []), ...biet]) : null;
   const ltm = ls.filter((l) => l.ltm || l.co_gv).map((l) => ({ id: l.id, ltm: l.ltm, trang: trangLenh(l, homNay), chiLuu: l.han_gvcn == null }));
   if (ltm.length) dongBoGvcnMoi(ltm, boi, o.hoanTac);
-  if (lan) dongBoAdminChuyen([...lan.lan, ...lanNgay(lan.dong.filter((l) => ltmNgay.has(l.id)), boi, homNay)], boi, giuBanGiao, { hoanTac: o.hoanTac, coLuot: o.coLuot, im: new Set([...(o.daBao ?? []), ...biet, ...tinNgay.map((x) => x.u)]) });
+  if (lan) dongBoAdminChuyen([...lan.lan, ...lanNgay(lan.dong.filter((l) => ltmNgay.has(l.id)), boi, homNay)], boi, giuBanGiao, { hoanTac: o.hoanTac, coLuot: o.coLuot, vuaNgay: boi ? ls.filter((l) => trangLenh(l, homNay) === 'ngay').map((l) => l.id) : [], im: new Set([...(o.daBao ?? []), ...biet, ...tinNgay.map((x) => x.u)]) });
   if (lan) tinLenhMoViecChinh(ls.map((l) => l.id));   // N570 ③: sau mọi tin của lần lưu
   /* N255: lệnh vừa ra / huỷ thay (hoặc trả lại) lệnh cũ cùng HV + lớp nguồn → bước Bàn giao của lệnh cũ đổi → khung của lệnh cũ tính lại (tự xong; Hoàn tác thì trả về). Một câu. */
   const cu = (db().prepare(`SELECT DISTINCT o.id FROM lenh_chuyen_lop l JOIN lenh_chuyen_lop o ON o.student_id = l.student_id AND o.lop_nguon_id = l.lop_nguon_id AND o.id < l.id
@@ -176,18 +177,33 @@ function suaTinViecMoi(ds: readonly { lenh: number; viec: number }[], homNay: st
 /** N204 H1 (migration `prN204Khung`): đồng bộ khung việc chính của các lô chứa `lenhIds` — tên, HV, trạng thái (câu: `viecChinhLenh`). */
 export function dongBoKhungChuyenLop(lenhIds: readonly number[], /** null: không gửi tin. */ boi: number | null = 0, daBao?: readonly number[]): void {
   if (!lenhIds.length) return;
-  const { lan } = viecChinhLenh(lenhIds, demoToday(), boi, daBao);
+  const { lan } = viecChinhLenh(lenhIds, boi === null ? ngayCho(lenhIds) : demoToday(), boi, daBao);
   dongBoAdminChuyen(lan, boi, giuBanGiao, { hoanTac: boi === null, im: new Set(daBao) });
+}
+/** Xét lại việc mà không ai đổi quyết định (Hoàn tác, xoá, khôi phục HV): quyết định hẹn đã tới tuần mà còn chờ vẫn là hẹn, không phải "làm ngay" → tính như ngày trước tuần sớm nhất. */
+const ngayCho = (lenhIds: readonly number[]): string => {
+  const homNay = demoToday(), t = (db().prepare(`SELECT MIN(y.tuan_bat_dau) AS t FROM lenh_chuyen_lop x JOIN lenh_chuyen_lop y ON y.lop_nguon_id = x.lop_nguon_id AND y.ngay_ra_lenh = x.ngay_ra_lenh
+      WHERE x.id IN (SELECT value FROM json_each(?)) AND y.trang_thai = 'cho'`).get(J(lenhIds)) as { t: string | null }).t;
+  return t && t <= homNay ? addDays(t, -1) : homNay;
+};
+/** Sau khi đảo một lần "Ngay hôm nay" (Hoàn tác không chụp việc Admin đang có): việc, tin của Admin về đúng các quyết định đang chờ lại; Admin đã xong việc của HV khác thì HV trở lại có việc mới. */
+export function traAdminChuyen(lenhIds: readonly number[], boi: number): void {
+  if (!lenhIds.length) return;
+  dongBoAdminChuyen(viecChinhLenh(lenhIds, ngayCho(lenhIds), null).lan, boi, giuBanGiao, { hoanTac: true });
+  tinLenhMoViecChinh(lenhIds);
 }
 /** Người giữ phiếu Bàn giao của lớp cũ: người được giao → GVCN → Head. */
 const giuBanGiao = (lop: number): number | null => giaoCua('ban_giao', lop)?.pt ?? phuTrachChinh([lop]).get(lop)?.id ?? null;
+/** Admin đang giữ việc còn mở của HV ở lần hẹn (quyết định này vừa đổi sang làm ngay). */
+const giuAdmin = (l: LenhAdmin): number | null => (db().prepare(`SELECT c.assignee_user_id AS u FROM tasks v JOIN tasks c ON c.parent_task_id = v.id JOIN task_students s ON s.task_id = c.id AND s.student_id = ?1
+    WHERE v.tuyen_loai = 'chuyen_lop' AND v.tuyen_khoa IN ${LO_LENH_SQL('?2')} AND c.title LIKE '${DAU_ADMIN}%' AND c.progress NOT IN ('done', 'stopped') ORDER BY c.id DESC LIMIT 1`).get(l.student_id, l.id) as { u: number | null } | undefined)?.u ?? null;
 /** N569: Lộ trình mới sang lớp khác làm ngay, có "Tạo việc": việc của Admin nằm dưới việc chính Lộ trình mới, cùng chỗ với việc GVCN lớp mới (`viecGvcnMoi.ts`). */
 function lanNgay(ds: readonly LenhAdmin[], boi: number | null, homNay: string): LanChuyen[] {
   return ds.flatMap((l): LanChuyen[] => {
     if (!boi || !adminO(l.cnd).some((u) => u !== boi)) return [];
     const khoa = (db().prepare('SELECT id FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC LIMIT 1').get(l.student_id) as { id: number }).id, cu = docViecChinh('lo_trinh_moi', [khoa]).get(khoa);
     const chinh = cu && cu.progress !== 'done' && cu.progress !== 'stopped' ? cu.id : taoViecChinh('lo_trinh_moi', [{ khoa, boi, tieuDe: `Lộ trình mới · ${l.hv}`, moTa: noiDungChuyen([l], homNay).dong.join('\n'), cn: l.cnd, lop: l.lop_dich_id, hv: [l.student_id], han: homNay }]).get(khoa)!;
-    return [{ chinh, loai: 'lo_trinh_moi', ds: [l], cnn: l.cnn, chu: 'Quyết định chuyển lớp đã huỷ hoặc đổi' }];
+    return [{ chinh, loai: 'lo_trinh_moi', ds: [l], cnn: l.cnn, giu: giuAdmin(l), chu: 'Quyết định chuyển lớp đã huỷ hoặc đổi' }];
   });
 }
 

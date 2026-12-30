@@ -109,7 +109,7 @@ export type PhanMeeting = (typeof PHAN_MEETING)[number];
 export type Nguon = 'gvcn' | 'tvv' | 'gv_ghi' | 'head' | 'cx' | 'tay' | 'tag';   // N197: 'tag' = được nhắc trong bình luận
 
 import { doiBpxl } from './xemViec.ts';
-import { CN_EM, CON_LAM, HOAT_DONG_O, KHUNG_SQL, LO_LENH_SQL, SUA_LA_GVCN_SQL, TU_GIAO_SQL, conHieuLuc, conLam } from './hieuLuc.ts';
+import { CN_EM, CON_LAM, HOAT_DONG_O, O_VIEC_CHINH, KHUNG_SQL, LO_LENH_SQL, SUA_LA_GVCN_SQL, TU_GIAO_SQL, conHieuLuc, conLam } from './hieuLuc.ts';
 export { CON_LAM, HOAT_DONG_O, conHieuLuc, conLam };   // rà #2233 P1-6: định nghĩa ở tệp lá hieuLuc.ts
 /** Câu SQL: id em của một dòng việc (`v` = bí danh bảng việc). */
 const SID_VIEC: Record<LoaiGiao, (v: string) => string> = {
@@ -703,9 +703,9 @@ export const VIEC_DA_DONG_SQL = () => `CASE y.doi_tuong_loai ${LOAI_GIAO.filter(
   .map((l) => `WHEN 'viec:${l}' THEN NOT EXISTS (SELECT 1 FROM ${BANG[l]} x_ WHERE x_.id = y.doi_tuong_id AND ${MO[l]})`).join(' ')}
   WHEN 'viec:van_hanh' THEN NOT EXISTS (SELECT 1 FROM tasks x_ WHERE x_.id = y.doi_tuong_id AND x_.progress NOT IN ('done', 'stopped')) ELSE 0 END`;
 
-/** N287: dòng theo dõi còn hiệu lực — thêm tay / được nhắc: còn làm việc là đủ; nguồn theo vai: còn vai ở chi nhánh việc như cũ. `t` = bí danh `viec_theo_doi`. */
+/** N287: dòng theo dõi còn hiệu lực — thêm tay / được nhắc: còn làm việc là đủ; nguồn theo vai: còn vai ở chi nhánh việc như cũ. N570 ③: dòng máy thêm vào việc chính (`them_boi` trống) còn phải có vai ở chi nhánh liên quan. `t` = bí danh `viec_theo_doi`. */
 export const THEO_DOI_CON = (loai: LoaiTheoDoi, t: string, cn: string, viec?: string) =>
-  `(CASE WHEN ${t}.nguon IN ('tay', 'tag') THEN ${CON_LAM(`${t}.user_id`)} ELSE ${HD_VIEC(loai, `${t}.user_id`, cn, viec)} END)`;
+  `(CASE WHEN ${t}.nguon IN ('tay', 'tag') THEN ${loai === 'van_hanh' ? `CASE WHEN ${t}.them_boi IS NULL AND EXISTS (SELECT 1 FROM tasks k_ WHERE k_.id = ${t}.ref_id AND k_.tuyen_loai IS NOT NULL) THEN ${O_VIEC_CHINH(`${t}.user_id`, `${t}.ref_id`)} ELSE ${CON_LAM(`${t}.user_id`)} END` : CON_LAM(`${t}.user_id`)} ELSE ${HD_VIEC(loai, `${t}.user_id`, cn, viec)} END)`;
 /** Người theo dõi đọc được panel — chỉ khi dòng còn hiệu lực (`THEO_DOI_CON`; baoPhTvv `xemViecBaoPh`: chỉ xem, không SĐT PH). */
 export const laNguoiTheoDoi = (loai: LoaiTheoDoi, id: number, uid: number, branchId: number | null) =>
   !!db().prepare(`SELECT 1 FROM viec_theo_doi t WHERE t.loai = ?1 AND t.ref_id = ?2 AND t.user_id = ?3 AND ${THEO_DOI_CON(loai, 't', '?4', 't.ref_id')}`).get(loai, id, uid, branchId);

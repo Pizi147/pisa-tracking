@@ -1019,7 +1019,7 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
       ghi.lenhId = (conn.prepare('SELECT id FROM lenh_chuyen_lop WHERE student_id = ? ORDER BY id DESC LIMIT 1').get(c.student_id) as any).id;
       const { dongCaseLt, dongPhoiHop } = JSON.parse((conn.prepare('SELECT buoc_tiep_json AS j FROM learning_cycles WHERE id = ?').get(cycleId) as any).j ?? '{}') as GhiBuocTiep;
       if (dongCaseLt) Object.assign(ghi, { dongCaseLt, dongPhoiHop });   // `apDungMotDong` vừa ghi: `ghi` lưu đè cả cột ở dưới
-      if (viecCu && viecHen?.huy) baoSangLenh(p, c.student_id, viecCu, biet, ghi.lenhId!, { o: oCuaVao(c, vao, batDau) });
+      if (viecCu && viecHen?.huy) baoSangLenh(p, c.student_id, viecCu, biet, ghi.lenhId!, { o: oCuaVao(c, vao, batDau) }, lucDau);
       if (giuLenh && hen) gopTinLenh(p, c.student_id, ghi.lenhId!, lucLenh, [ghi.dat!, ...docHt], doiCua({ o: oCuaVao(c, gCu.vao, cu.buoc_tiep_hen) }, { o: oCuaVao(c, vao, hen) }));
     } else if (chon === 'lo_trinh_moi' && coLtSau && !hen && c.em_status === 'active') {
       /* Đi thẳng, em đang học lộ trình sau (của lựa chọn cũ): đã ở lộ trình mới — chỉ ghi lựa chọn; ngày thi + Số lượng MT (N239, cùng `updateCycle` như Sửa thông tin: tăng thì máy xếp thêm MT) áp vào lộ trình đó. */

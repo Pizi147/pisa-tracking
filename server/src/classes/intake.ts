@@ -555,7 +555,7 @@ export function hoanTacNhap(p: Principal, nhapVao: unknown, homNayIso = nowIso()
       kq.failed.push({ studentId: id, message: 'Học viên đã có dữ liệu hoặc đã đổi lớp — xoá ở danh sách học viên.' });
       continue;
     }
-    try { const r = xoaHocVien(p, id, { daKiemQuyen: true }); kq.ok.push(id); kq.thungRac.push(r.thungRacId); }
+    try { const r = xoaHocVien(p, id, { daKiemQuyen: true, lo: nhap }); kq.ok.push(id); kq.thungRac.push(r.thungRacId); }
     catch (er: any) { kq.failed.push({ studentId: id, message: er?.message ?? 'Không xoá được.' }); }
   }
   /* S3 L32: cả lô đã gỡ → việc HV mới của lô Dừng hẳn (còn em nào ở lại thì việc giữ). */

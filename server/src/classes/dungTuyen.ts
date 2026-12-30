@@ -83,7 +83,10 @@ export const lenhDaTraCung = (id: number): number[] => lenhLanCuoi(id, TRA);
 /** Huỷ quyết định bằng đúng đường Huỷ nhiều quyết định, sau `dungTuyen` (các bước đã chụp, đã dừng): người ra quyết định đã có tin huỷ thì không thêm tin dừng (`tinDung`). Một quyết định không huỷ được → cả lần dừng không lưu. */
 export function huyChuyenCung(p: Principal, t: Khung, ids: number[], lyDo: string | null, tinDung: string): void {
   if (!ids.length) return;
-  const r = huyNhieuLenh(p, ids, lyDo, ids.length);
+  /* N569: ai vừa có tin "Dừng hẳn" của việc chính hay việc con thì không thêm "Đã huỷ". */
+  const daCo = (db().prepare(`SELECT user_id AS u FROM notifications WHERE dedup_key = ?1 UNION SELECT n.user_id FROM tasks c CROSS JOIN notifications n ON n.dedup_key >= 'gv:van_hanh:' || c.id || ':dung:' AND n.dedup_key < 'gv:van_hanh:' || c.id || ':dung;'
+      WHERE c.parent_task_id = ?2`).all(tinDung, t.id) as { u: number }[]).map((x) => x.u);
+  const r = huyNhieuLenh(p, ids, lyDo, ids.length, daCo);
   if (r.failed.length) throw conflict(r.failed[0].message);
   db().prepare(`DELETE FROM notifications WHERE dedup_key = ? AND EXISTS (SELECT 1 FROM notifications n JOIN json_each(?) j ON n.dedup_key GLOB 'lenh_doi:' || j.value || ':*' WHERE n.user_id = notifications.user_id AND n.id > notifications.id)`)
     .run(tinDung, J(ids));

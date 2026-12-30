@@ -77,7 +77,8 @@ export const TUYEN_LE = { bat: true };
 /** Đầu tên việc con của GVCN (`viecConLe`). */
 export const DAU_GVCN = 'GVCN nhận thông tin';
 /** N569: đầu tên việc con của Admin. */
-export const DAU_ADMIN = 'Admin nhận thông tin';
+import { DAU_ADMIN } from './hieuLuc.ts';
+export { DAU_ADMIN };
 export type LopLe = { id: number; branch_id: number | null };
 export type ConLe = { ten: string; u: number; viec: string; vai: string };
 /**

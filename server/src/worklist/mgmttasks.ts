@@ -24,7 +24,7 @@ import { CHI_DE_NGHI_HAN_VH, laLeadBpxl, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, 
 import { chaKhoa, khoaCuaId, quyenKhoaCha, trangThaiNhac, type LoaiNhac } from './theoDoiViec.ts';
 import { laKhung, type LoaiKhung } from './khungViec.ts';
 import { nguoiO } from './nguoiNhan.ts';
-import { CN_EM, CON_LAM, KHUNG_SQL, LO_LENH_SQL, TU_GIAO_SQL, conLam, laTuGiao } from './hieuLuc.ts';
+import { ADMIN_ROI, CN_EM, CON_LAM, KHUNG_SQL, LO_LENH_SQL, O_VIEC_CHINH, TU_GIAO_SQL, conLam, laTuGiao } from './hieuLuc.ts';
 import { GhiDao, cauDaoLai, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { BoChup, ghiThungRac, soCvLonNhat } from '../platform/thungRac.ts';
 import { DUNG_GOM, nho } from '../platform/nguCanhRequest.ts';
@@ -809,12 +809,13 @@ function quyenXem(p: Principal, t: any, coDanhSach = true) {
   const phuTrach = (conVai && t.assignee_user_id === p.userId) || (!quanLy && lamThayVh(p, t));
   const nguoiTao = conVai && t.created_by === p.userId;
   const thuong = quanLy || xemQuanLy(p, t) || phuTrach || nguoiTao || laNguoiTheoDoi('van_hanh', t.id, p.userId, t.branch_id ?? null)
-    || (!!db().prepare(`${CAY_VH('?1')} SELECT 1 FROM cay_ JOIN tasks c ON c.id = cay_.id WHERE c.assignee_user_id = ?2 LIMIT 1`).get(t.id, p.userId) && laHieuLuc(p.userId, t.branch_id ?? null))
+    || (!!db().prepare(`${CAY_VH('?1')} SELECT 1 FROM cay_ JOIN tasks c ON c.id = cay_.id WHERE c.assignee_user_id = ?2 AND (c.id = ?1 OR NOT ${ADMIN_ROI('c')}) LIMIT 1`).get(t.id, p.userId) && laHieuLuc(p.userId, t.branch_id ?? null))
     /* PR ① (N167): người theo dõi mặc định của việc chính (không dòng) — kể cả người đã tự bỏ theo dõi: vẫn là người liên quan tới tuyến, chỉ thôi nhận tin. */
     || (!!t.tuyen_loai && macDinhVh(t, []).tat.some((x) => x.u === p.userId) && laHieuLuc(p.userId, t.branch_id ?? null))
     || (t.progress === 'done' && nguoiLucXongVh(t.id) === p.userId && laHieuLuc(p.userId, t.branch_id ?? null))   // N203 #4 (N142): người phụ trách lúc xong
-    /* N570 ③: người có tin của việc chính (`tinMoViecChinh`) đã TỰ bỏ theo dõi: bấm tin cũ vẫn mở được, như người mặc định. */
-    || (!!t.tuyen_loai && !!db().prepare(`SELECT 1 FROM viec_giao_lan WHERE loai = 'van_hanh' AND ref_id = ?1 AND truong = 'theo_doi' AND cu = ?3 AND boi = ?2 LIMIT 1`).get(t.id, p.userId, String(p.userId)) && laHieuLuc(p.userId));
+    /* N570 ③: người có tin của việc chính (`tinMoViecChinh`) đã TỰ bỏ theo dõi: bấm tin cũ vẫn mở được, như người mặc định. Chỉ khi lần đổi theo dõi CUỐI của họ là tự bỏ và còn vai ở chi nhánh liên quan. */
+    || (!!t.tuyen_loai && !!db().prepare(`SELECT 1 WHERE (SELECT cu = ?3 AND boi = ?2 FROM viec_giao_lan WHERE loai = 'van_hanh' AND ref_id = ?1 AND truong = 'theo_doi' AND ?3 IN (cu, moi) ORDER BY id DESC LIMIT 1) = 1
+      AND ${O_VIEC_CHINH('?2', '?1')}`).get(t.id, p.userId, String(p.userId)));
   /* RC12 (N152 · N267): cửa cuối — chỉ chạy khi mọi cửa trên đã đóng. Người chỉ thấy bước trong Tuyến: đọc đủ, không ghi. */
   const quaTuyen = !thuong && xemQuaTuyen(p, t);
   /* N539 ⑯: việc đã xong có ở danh sách của người xem (Admin) thì đọc được — không ghi, không bình luận, không mở việc con. */
