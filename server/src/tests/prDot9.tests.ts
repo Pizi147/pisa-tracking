@@ -52,7 +52,7 @@ export async function runPrDot9Tests(t: YThucTestKit) {
   }));
   check('Dot9-2b · web: chỉ nguồn SOS vào mục Nhận xét GV; kết quả Progress / Final giữ dưới Mô tả như cũ', () => {
     const s = doc('web/src/modules/congViec/PanelBaoPhTvv.tsx'), e = doc('web/src/modules/congViec/KhoiEmBaoPh.tsx');
-    assert(/const nxSos = !nhieuThe && v\.bangDiem && !v\.bangDiem\.luot \? v\.bangDiem : null;/.test(s) && /\{v\.bangDiem && !nxSos && <MoTaEmBaoPh/.test(s) && /nhanXet=\{nxSos && <MucNhanXetGv/.test(s), 'PanelBaoPhTvv');
+    assert(/const nxSos = v\.bangDiem && !v\.bangDiem\.luot \? v\.bangDiem : null;/.test(s) && /\{v\.bangDiem && !nxSos && <MoTaEmBaoPh/.test(s) && /nhanXet=\{nxSos && <MucNhanXetGv/.test(s), 'PanelBaoPhTvv');
     assert(/const nx = moTa\.dong\.find\(\(d\) => d\.du && d\.nhanXet\), cs = moTa\.dong\.find\(\(d\) => d\.tt\);/.test(e), 'việc nhóm: lớp thường không có `du` / `tt` → một hộp như cũ');
   });
 
