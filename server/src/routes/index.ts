@@ -3312,7 +3312,7 @@ api.post('/giao-viec/nhan_tin/:id/mo-lai', requireAuth, wrap((req) => {
  */
 api.get('/tuyen/:loai/:khoa', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return tuyenSvc.dungTuyen(moXemCaCn(principalOf(req)), tuyenSvc.docKhoaTuyen(req.params.loai, req.params.khoa));
+  return tuyenSvc.xemTuyen(moXemCaCn(principalOf(req)), tuyenSvc.docKhoaTuyen(req.params.loai, req.params.khoa));
 }));
 /* N152: việc của một bước — người xem được tuyến, không đọc được việc → khối CHỈ ĐỌC (đường ghi giữ quyền cũ). */
 api.get('/tuyen/:loai/:khoa/viec/:vloai/:vid', requireAuth, wrap((req) => {
@@ -4102,7 +4102,7 @@ api.post('/hang-loat-hoc-vien', requireAuth, wrap((req) => {
 api.get('/students/:id/hoc-lai/lop-dich', requireAuth, wrap((req) => {
   const p = principalOf(req), r = studentSvc.lopChoHocLai(p, pInt(req, 'id'), buocTiepSvc.cnGvcnChon(p, pInt(req, 'id')));
   /* Đợt 13 (N367): `hocTiep=1` (ô Lớp khác của Học tiếp) → kèm việc sẽ giao nếu chuyển ngay, cho hộp báo. */
-  return qStr(req, 'hocTiep') === '1' ? { ...r, viec: buocTiepSvc.viecHocTiepLopKhac(pInt(req, 'id'), r.lop.find((l) => l.id !== r.lopCu?.id)?.id) } : r;
+  return qStr(req, 'hocTiep') === '1' ? buocTiepSvc.lopHocTiepKhac(p, pInt(req, 'id'), r) : r;
 }));
 
 // ============================================================ Họp tuần

@@ -11,7 +11,7 @@ import { useNgayHan } from '../../ui/hanNgan.ts';
 import { CoHangXong } from '../congViec/KhungViecChung.tsx';
 import { gioVnNay } from '../congViec/gioVn.ts';
 import { DongDangDoi, LuaChonRadio } from '../congViec/PanelBaoPhTvv.tsx';
-import { HOC_TIEP_TRONG, KhoiDung, KhoiHocTiep, KhoiLoTrinhDaLuu, PanelLoTrinhMoi, duongViecHocTiep, loiHocTiep, loiSoMtCua, loiTargetCua, thanHocTiep, viecHocTiep, type GiaTriDung, type GiaTriHocTiep } from './PanelLoTrinhMoi.tsx';
+import { HOC_TIEP_TRONG, KhoiDung, KhoiHocTiep, KhoiLoTrinhDaLuu, PanelLoTrinhMoi, duongViecHocTiep, loiHocTiep, loiSoMtCua, loiTargetCua, thanHocTiep, tinHocTiep, viecHocTiep, type GiaTriDung, type GiaTriHocTiep, type LopTin, type SeGiaoO } from './PanelLoTrinhMoi.tsx';
 import { kemGiao, useHopGiaoViec } from '../../ui/HopGiaoViec.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -61,7 +61,7 @@ export type TrangThaiBuocTiep = {
 };
 type Chon = HuongSauThi;
 /** `hoi` (N367): lần sửa này có thể giao việc cho người khác → hỏi máy chủ việc sẽ giao; có việc thì hiện hộp trước khi lưu; đóng hộp / lỗi → `huy` trả ô về như cũ. */
-type SuaO = (o: string, them: Record<string, unknown>, hoi?: () => Promise<ViecSeGiao[]>, huy?: () => void) => void;
+type SuaO = (o: string, them: Record<string, unknown>, hoi?: () => Promise<SeGiaoO>, huy?: () => void) => void;
 
 /** N251: "Tạm dừng / Kết thúc học" đã lưu — cùng ô `KhoiDung`; ngày / ô "Có thể quay lại học" lưu ngay, Lý do lưu khi rời ô. */
 function KhoiSuaDung({ bt, onSua, tat }: { bt: TrangThaiBuocTiep; onSua: SuaO; tat: boolean }) {
@@ -89,7 +89,7 @@ function KhoiSuaHocTiep({ bt, onSua, tat }: { bt: TrangThaiBuocTiep; onSua: SuaO
   /* Chỉ gửi ô vừa đổi, máy chủ nhận các ô còn lại từ `vao`: ô khác đang sai hay bị từ chối không kéo lần này hỏng theo. Ô bỏ (Giữ lớp, Ngay bây giờ) gửi `undefined`. */
   const than = (m: GiaTriHocTiep): Record<string, unknown> => ({ lopMoiId: undefined, batDau: undefined, ...thanHocTiep({ ...m, ...(loiTargetCua(m.tg) ? { tg: null } : {}), ...(loiSoMtCua(m.soMt) ? { soMt: undefined } : {}) }) });
   const daGui = useRef<Record<string, unknown>>(than(v));
-  const gui = (m: GiaTriHocTiep, hoi?: () => Promise<ViecSeGiao[]>, huy?: () => void) => {
+  const gui = (m: GiaTriHocTiep, hoi?: () => Promise<SeGiaoO>, huy?: () => void) => {
     /* Target gõ về đúng số đang có sau một lần gửi: gửi số đó để thay lần trước (kể cả lần bị từ chối). */
     const cu = daGui.current, moi = { ...(m.tg === null && cu.mucTieu !== undefined && bt.target ? { mucTieu: bt.target } : {}), ...than(m) };
     daGui.current = { ...cu, ...moi };
@@ -99,7 +99,7 @@ function KhoiSuaHocTiep({ bt, onSua, tat }: { bt: TrangThaiBuocTiep; onSua: SuaO
     /* N367: sang lớp khác = giao việc → qua hộp; đóng hộp thì ô về như cũ. Chỉ dời tuần của hẹn: việc đã giao đổi theo, không hỏi lại (N543). */
     if (m.lopKhac && m.lopMoiId && m.lopMoiId !== v.lopMoiId) {
       setV(m);
-      gui(m, () => api.get<{ viec?: ViecSeGiao[] }>(duongViecHocTiep(bt.cycleId!, m) ?? `/students/${bt.studentId}/hoc-lai/lop-dich?hocTiep=1`).then((r) => r.viec ?? []), () => { setV(v); setLan((n) => n + 1); });
+      gui(m, () => api.get<{ viec?: ViecSeGiao[]; lop?: LopTin[] }>(duongViecHocTiep(bt.cycleId!, m) ?? `/students/${bt.studentId}/hoc-lai/lop-dich?hocTiep=1`).then((r) => ({ viec: r.viec ?? [], tin: tinHocTiep(m, r.lop) })), () => { setV(v); setLan((n) => n + 1); });
       return;
     }
     setV(m);
@@ -242,7 +242,7 @@ function PanelMotLoTrinh({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKetQua,
       try { viec = viecHen.current = (await api.get<{ viec: ViecSeGiao[] }>(duong)).viec; setTt(null); } catch (e: any) { setTt('loi'); setLoi(e?.message ?? null); return; }
     } else if (duong) viec = viecHen.current;
     if (viec.length && giao === undefined) {
-      hop.mo({ tieuDe: t('Học tiếp và giao {n} việc', { n: viec.length }), viec, chi: t('Chỉ lưu'), chinh: t('Lưu và giao việc'), luu: async (g) => { await luuHocTiep(g); } });
+      hop.mo({ tieuDe: t('Học tiếp và giao {n} việc', { n: viec.length }), viec, tin: tinHocTiep(hocTiep), chi: t('Chỉ lưu'), chinh: t('Lưu và giao việc'), luu: async (g) => { await luuHocTiep(g); } });
       return;
     }
     /* N254: hẹn tuần = HV chưa đổi gì → Hoàn tác = Huỷ hẹn. */
@@ -295,11 +295,11 @@ function PanelMotLoTrinh({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKetQua,
     setKhoaO(true); setLuuO({ o, tt: 'dang' });
     (async () => {
       await hang.xong();
-      const viec = await hoi();
+      const { viec, tin } = await hoi();
       if (!viec.length) return void await guiO(o, them, true).catch(() => { /* báo tại ô */ });
       const truoc = hang.chup();
       setLuuO(null);
-      hop.mo({ tieuDe: daLuuK === 'hoc_tiep' ? t('Học tiếp và giao {n} việc', { n: viec.length }) : t('Lộ trình mới và giao {n} việc', { n: viec.length }), viec, chi: t('Chỉ lưu'), chinh: t('Lưu và giao việc'),
+      hop.mo({ tieuDe: daLuuK === 'hoc_tiep' ? t('Học tiếp và giao {n} việc', { n: viec.length }) : t('Lộ trình mới và giao {n} việc', { n: viec.length }), viec, tin, chi: t('Chỉ lưu'), chinh: t('Lưu và giao việc'),
         luu: (giao) => guiO(o, { ...them, taoViec: giao ? undefined : false }, true),
         /* Ô trước đó còn lưu lỗi: đóng hộp thì vẫn báo ở ô đó. */
         huy: () => { hang.tra(truoc); oSua.current = oTruoc; setLuuO(truoc.cho.length ? { o: oTruoc, tt: 'loi' } : null); huy?.(); } });

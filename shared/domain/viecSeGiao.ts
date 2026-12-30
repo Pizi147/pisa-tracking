@@ -53,13 +53,18 @@ export function dongBanGiao(vai: string, nguoi: readonly string[], han: string, 
   return ra;
 }
 
+/** N563: BPXL của các HV chuyển "Ngay hôm nay" ở lần Chốt này: chỉ có tin, không việc.
+ *  ponytail: lớp chưa có người nhận thì ghi BPXL ít việc nhất (`n.tinNgay`); trong cùng lần Chốt có HV hẹn tuần sang chính lớp đó thì tin về người vừa nhận việc ấy, có thể khác tên. */
+export const tinChotLop = (n: Pick<NguonChotLop, 'tinNgay'>, dongs: readonly { huong: HuongLenh; tuan: string; lop: { nhanTin?: NhanTinLop | null } | null }[], homNay: string): string[] =>
+  [...new Set(dongs.filter((d) => d.tuan <= homNay && canLopDich(d.huong) && d.lop).map((d) => (d.lop!.nhanTin?.nguoi ? d.lop!.nhanTin.tinNgay : n.tinNgay)).filter((x): x is string => !!x))];
+
 /** Người nhận việc Nhận thông tin của một lớp chuyển đến. `nguoi` null = chia lần lượt theo `NguonChotLop.xepLich`; `hanChon` = hạn BPXL tự chọn ở việc đang mở nhận lớp này (HV vào việc đó). */
-export type NhanTinLop = { nguoi: string | null; hanChon: string | null; /** Lớp có việc đang mở: tuần vào sớm nhất của HV đang ở việc đó. */ tuanMo?: string | null; /** môn vẫn GV đó dạy ở lớp đến: không bàn giao */ monCungGv: string[] };
+export type NhanTinLop = { nguoi: string | null; /** người có tin nếu chuyển ngay (N563) */ tinNgay?: string | null; hanChon: string | null; /** Lớp có việc đang mở: tuần vào sớm nhất của HV đang ở việc đó. */ tuanMo?: string | null; /** môn vẫn GV đó dạy ở lớp đến: không bàn giao */ monCungGv: string[] };
 /** Trang Cuối khoá: người nhận máy chủ đã chọn cho cả lớp (`nguonChotLop`, một lần đọc theo lô). */
 export type NguonChotLop = {
   banGiao: { vai: string; nguoi: string[]; /** môn → GV bộ môn có việc */ mon: Record<string, string[]> };
   /** `nguoi` null = HV chưa có TVV, chia lần lượt theo `leadTvv`. */ hv: Record<number, { vao: string; /** môn HV phải bàn giao */ mon: string[]; vai: string; nguoi: string | null; hanChon: string | null }>;
-  leadTvv: string[]; xepLich: string[];
+  leadTvv: string[]; xepLich: string[]; /** Lớp chưa có người nhận: BPXL có tin nếu chuyển ngay (N563). */ tinNgay?: string | null;
 };
 /**
  * Cuối khoá, bấm Chốt: việc sẽ giao cho các HV CHƯA có quyết định (sửa quyết định cũ không qua hộp). Cùng luật lúc sinh việc (`raLenh`, `dongBoBaoPh`, `dongBoNhanTinLenh`),

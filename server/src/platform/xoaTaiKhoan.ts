@@ -18,7 +18,7 @@ import { demoToday } from '../demoConfig.ts';
 import { badRequest, canXacNhan, notFound, nowIso } from '../util.ts';
 import { require_, type Principal } from '../permissions.ts';
 import { writeAudit } from './audit.ts';
-import { baoHeadChuaNguoi, khoaTinXoa, viecCuaNguoi, xemViecKhiXoa, type ViecKhiXoa } from './viecKhiXoa.ts';
+import { baoHeadChuaNguoi, khoaTinXoa, lopSeThieu, viecCuaNguoi, xemViecKhiXoa, type ViecKhiXoa } from './viecKhiXoa.ts';
 import { donGiaoHetHieuLuc, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { xetLaiHen } from '../worklist/viecHen.ts';
 import { HOAN_TAC_PHUT_NGUOI_NGHI, chuyenViecNguoiNghi, mucViecGiao, traLaiViecNguoiNghi, veLaiNguoiCu, type MucChuyen } from '../cases/owner.ts';
@@ -259,10 +259,10 @@ export function xoaTaiKhoan(p: Principal, userId: number): { ok: true; cach: 'me
   const chan = lyDoChan(p, u);
   if (chan) throw badRequest(chan);
   if (lopGvcnCua(u)) canXacNhan('Người này đang là GVCN lớp {ds} — vẫn xoá? Lớp sẽ thiếu GVCN.', { ds: lopGvcnCua(u)! }, 'Vẫn xoá');
-  const viec = viecCuaNguoi(userId);
+  const viec = viecCuaNguoi(userId), lop = lopSeThieu(userId);
   const kq = tx(() => xoaTaiKhoanTrongGd(u, homNay, p.userId));
   /* Đã xoá xong: lỗi lúc báo Head không được làm hỏng (hay báo sai) lần xoá. */
-  try { baoHeadChuaNguoi(p, u, viec); } catch (e) { console.error('[xoa-tai-khoan] báo Head việc chưa có người:', e); }
+  try { baoHeadChuaNguoi(p, u, viec, lop); } catch (e) { console.error('[xoa-tai-khoan] báo Head lớp thiếu GV, việc chưa có người:', e); }
   return kq;
 }
 

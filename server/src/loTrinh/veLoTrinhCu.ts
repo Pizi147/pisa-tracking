@@ -203,7 +203,7 @@ function dungViecCu(p: Principal, c: any, g: GhiBuocTiep, moi: number): void {
 }
 /** Tin của quyết định cũ (đảo bản chụp chèn lại, hoặc còn từ lúc hẹn) không còn đúng: gỡ như lúc Huỷ quyết định. Tin chung với HV khác thì chỉ bớt HV này. */
 function goTinChuyen(p: Principal, l: { id: number; sid: number; nguon: number; ma: string; dich: number | null; nt: string; ph: string }): void {
-  goTinGom({ khoa: [`cl-bg:${l.nguon}:${l.id}`, `cl-ltm:${l.id}`, `cl-khong-bg:${l.id}`, ...JSON.parse(l.nt) as string[]], ph: JSON.parse(l.ph) });
+  goTinGom({ khoa: [`cl-bg:${l.nguon}:${l.id}`, `cl-ltm:${l.id}`, `cl-khong-bg:${l.id}`, `cl-ngay:${l.dich}:${l.id}`, ...JSON.parse(l.nt) as string[]], ph: JSON.parse(l.ph) });
   if (!l.dich) return;
   demLaiSapNhan(p, { id: l.nguon, code: l.ma }, [{ lop: l.dich, lenh: l.id, sid: l.sid }], demoToday());
   db().prepare(`DELETE FROM notifications WHERE dedup_key >= ?1 AND dedup_key < ?2 AND entity_id = ?3`).run(`khong-toi:${l.id}:`, `khong-toi:${l.id};`, l.dich);   // "không chuyển tới nữa" nói cùng chuyện với tin "HV về lại"

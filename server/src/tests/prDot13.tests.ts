@@ -914,7 +914,7 @@ export async function runPrDot13Tests(t: any) {
     thu(() => {   // HV đã Kết thúc học (không qua Bước tiếp): đi đường Học lại
       mo(); thaiHv.doiTrangThai(P.mbManager, cy.sid, { status: 'finished', date: TODAY }); const x = xem(); assert(x.length >= 1, 'hộp rỗng'); so('đã nghỉ', x, lam({ chon: 'lo_trinh_moi' }), x.map((v: any) => v.viec));
     })();
-    const ht = () => { const v = bt.viecHocTiepLopKhac(cy.sid, khac); xoaNho(); return v; };
+    const ht = () => { const v = bt.viecHocTiepLopKhac(P.mbManager, cy.sid, khac); xoaNho(); return v; };
     thu(() => { mo(); so('học tiếp · ngay', ht(), lam({ chon: 'hoc_tiep' }), ['Bàn giao']); })();
     thu(() => { mo(); assert(!lam({ chon: 'hoc_tiep', taoViec: false }).length, 'học tiếp · Chỉ lưu vẫn sinh việc'); })();
     /* N543: hẹn tuần ra quyết định chuyển lớp, giao việc ngay lúc lưu. */

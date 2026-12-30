@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { ngay, nguoiNhan, xepViecSeGiao, type ViecSeGiao } from '@shared/domain/index.ts';
+import { TEN_VIEC_NHAN_TIN, ngay, nguoiNhan, xepViecSeGiao, type ViecSeGiao } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { Modal } from './Drawer.tsx';
 import { useKhoaGiay } from './khoaGiay.ts';
@@ -25,17 +25,18 @@ export function DongHop3({ dau, nguoi, cuoi }: { dau: ReactNode; nguoi: readonly
   );
 }
 
-/** Bảng "Việc sẽ giao". */
-export function BangViec({ viec, homNay }: { viec: readonly ViecSeGiao[]; homNay?: string }) {
+/** Bảng "Việc sẽ giao". `tin` (N563): BPXL chỉ có tin, không việc — không tính vào số việc. */
+export function BangViec({ viec, homNay, tin = [] }: { viec: readonly ViecSeGiao[]; homNay?: string; tin?: readonly string[] }) {
   return (
     <BangHop cot={[t('Việc sẽ giao'), t('Người nhận'), t('Hạn')]}>
       {viec.map((v) => <DongHop3 key={`${v.viec}|${v.vai}|${v.han}`} dau={dich(v.viec)} nguoi={nguoiNhan(v)} cuoi={ngay(v.han, homNay)} />)}
+      {tin.length > 0 && <DongHop3 dau={dich(TEN_VIEC_NHAN_TIN.chuyen_lop)} nguoi={tin.map((ten) => ({ vai: 'BPXL', ten }))} cuoi={<span className="whitespace-nowrap">{t('Chỉ báo tin')}</span>} />}
     </BangHop>
   );
 }
 
 type MoHop = {
-  tieuDe: string; viec: readonly ViecSeGiao[];
+  tieuDe: string; viec: readonly ViecSeGiao[]; /** N563: tên BPXL chỉ có tin. */ tin?: readonly string[];
   /** Nút phụ "Chỉ …": lưu mà không giao việc. */ chi: string;
   /** Nút chính "… và giao việc". */ chinh: string;
   /** Lưu thật; ném lỗi → hộp ở lại, hiện `message`. */ luu: (giao: boolean) => Promise<void>;
@@ -46,7 +47,7 @@ type MoHop = {
  * N367 (khung `thiet-ke/v63/hop-ten-cot.html`): thao tác sắp giao việc cho người khác → nói trước việc gì, ai nhận, hạn nào.
  * Nút chính khoá 5 giây; "Chỉ …" bấm được ngay; ✕ / Esc / nền = quay lại, chưa lưu gì. Focus vào khung, không vào nút lưu (`useGiuFocus`): Enter liền tay không lưu nhầm.
  */
-function HopGiaoViec({ tieuDe, viec, chi, chinh, luu, huy, onDong }: MoHop & { onDong: () => void }) {
+function HopGiaoViec({ tieuDe, viec, tin, chi, chinh, luu, huy, onDong }: MoHop & { onDong: () => void }) {
   const con = useKhoaGiay();
   const [dang, setDang] = useState<boolean | null>(null);
   const [hong, setHong] = useState<{ giao: boolean; chu: string } | null>(null);
@@ -65,7 +66,7 @@ function HopGiaoViec({ tieuDe, viec, chi, chinh, luu, huy, onDong }: MoHop & { o
         <button type="button" className="btn btn-primary nut-khoa-giay" disabled={con > 0 || dang !== null} onClick={() => void chay(true)}>{nhan(true, chinh)}{con > 0 && dang === null ? ` · ${con}s` : ''}</button>
       </>}>
       <div className="-m-5">
-        <BangViec viec={xepViecSeGiao(viec)} />
+        <BangViec viec={xepViecSeGiao(viec)} tin={tin} />
         {hong && <p role="alert" className="pc-hop-p text-late">{hong.chu}</p>}
       </div>
     </Modal>

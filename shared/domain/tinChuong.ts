@@ -70,7 +70,7 @@ const KHOA: Record<string, Xep> = {
   'lam_lai_ban_giao:': 'lam_lai_bg', 'sos:': 'sos', 'vang-thuong:': 'sos', 'yt-bat-buoc:': 'xu_ly_vp', 'yt-yc:': 'xu_ly_vp', 'vp-cn:': 'xu_ly_vp', 'nxs:': 'nx_speaking',
   'transfer:': vaoLop, 'hv-moi:': vaoLop, 'tuyen-le:hv_moi:': vaoLop,
   'sap_nhan:': (n) => (n.title.startsWith('Đã nhận') ? (n.nhom === 'viec' ? 'hv_vao' : 'hv_moi_lop') : 'sap_nhan'),
-  'cl-luot:': 'chuyen_luot', 'vang_lop:': 'vang_test', 'xoa-vh:': 'dung', 'hop-bo:': 'hop_huy',
+  'cl-luot:': 'chuyen_luot', 'cl-ngay:': 'chuyen_luot', 'vang_lop:': 'vang_test', 'xoa-vh:': 'dung', 'hop-bo:': 'hop_huy',
   'qua-han-vh:': (n) => (n.nhom === 'viec' ? 'qua_han_toi' : 'qua_han'), 'qua-han:': 'qua_han', 'qua-han-30:': 'qua_han',
   'vp-tvv:': 'vi_pham', 'yt-vao-lan:': 'vi_pham', 'yt-moi:': viPham,
   'yt-khong:': 'vp_doi', 'yt-thu-hoi:': 'vp_doi', 'yt-thay-the:': 'vp_doi', 'yt-khoi-phuc:': 'vp_doi', 'bac-tinh-lai:': 'vp_doi', 'sua-lan:': 'vp_doi', 'bao-ph-dong:': 'vp_doi', 'vp-rut:': 'vp_doi', 'vp-xoa:': 'vp_doi',

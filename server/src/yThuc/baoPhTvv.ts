@@ -42,6 +42,7 @@ import { CN_EM, SUA_LA_GVCN_SQL } from '../worklist/hieuLuc.ts';
 export { SUA_LA_GVCN_SQL };
 import { coTheTraLai, dongTheoDuongSanCo, traLaiDangMo } from './traLai.ts';
 import { gopFinalVaoChuyenLop } from '../classes/lienPhongBan.ts';
+import { suaChuLuot } from '../classes/tinLuotChuyen.ts';
 import { dsTvv } from '../students/students.ts';
 import { giuChinhSos, goTinTuXongSos, mocTuXongSos, sosLuotSql } from './sosCha.ts';
 import { docTuyen, khoaCuaViec, type KhoaTuyen } from './tuyen.ts';
@@ -163,6 +164,27 @@ function chuongViecMoi(ds: readonly any[]): void {
     han: n.han,
     title: `${n.moi ? 'Việc mới' : 'Nội dung mới'} · ${tenTin('bao_ph', tenBaoPh(n.ve, n.ten.size === 1 ? [...n.ten.values()][0] : `${n.ten.size} HV: ${[...n.ten.values()].join(', ')}`))}`.slice(0, 300), body: n.cau,
     duong: n.ten.size === 1 ? duongTinViec('bao_ph', n.id, true) : '/cong-viec' })));
+}
+
+/** Vế nói lớp mới, tuần vào trong câu `cauBaoPh`. */
+const VE_CHUYEN = /chuyển (?:sang )?lớp[^.]*\./;
+/** TRONG tx: quyết định chuyển lớp vừa đổi lớp / tuần → tin CHƯA ĐỌC của các việc `ids` ghi lớp, tuần, hạn mới (cả dòng trong tin một lượt). Tin chung nhiều HV mà nay mỗi HV một tuần thì bỏ câu, như lúc gửi. */
+export function suaTinBaoPh(ids: readonly number[], homNay: string): void {
+  if (!ids.length) return;
+  /* + việc sinh cùng lần lưu của cùng lần chuyển: có thể chung một tin với việc vừa đổi. Tin lẻ đọc kèm, một câu; `luot` = có dòng trong tin một lượt. */
+  const ds = (db().prepare(`SELECT v.id, v.student_id AS sid, v.tao_luc AS luc, v.han, ${CAU_PH_SQL('v')} AS cau, v.id IN (${DS_JSON}) AS doi, n.id AS tin, n.body AS than, n.hv,
+      EXISTS (SELECT 1 FROM notifications q WHERE q.read_at IS NULL AND q.dedup_key >= 'cl-luot:' AND q.dedup_key < 'cl-luot;' AND instr(q.body, '"bao-ph-moi:' || v.id || ':' || v.tao_luc || '"')) AS luot
+    FROM viec_bao_ph v LEFT JOIN notifications n ON n.dedup_key = 'bao-ph-moi:' || v.id || ':' || v.tao_luc AND n.read_at IS NULL WHERE v.id IN (${DS_JSON})
+      OR (v.lenh_chuyen_id IN (SELECT y.id FROM viec_bao_ph c JOIN lenh_chuyen_lop x ON x.id = c.lenh_chuyen_id JOIN lenh_chuyen_lop y ON y.lop_nguon_id = x.lop_nguon_id AND y.ngay_ra_lenh = x.ngay_ra_lenh WHERE c.id IN (${DS_JSON}))
+        AND v.tao_luc IN (SELECT tao_luc FROM viec_bao_ph WHERE id IN (${DS_JSON})))`).all(...Array(4).fill(JSON.stringify(ids))) as
+      { id: number; sid: number; luc: string; han: string; cau: string; doi: number; tin: number | null; than: string | null; hv: string | null; luot: number }[])
+    .map((r) => ({ ...r, chung: (JSON.parse(r.hv ?? '[]') as number[]).length > 1 ? JSON.parse(r.hv!) as number[] : null, ve: VE_CHUYEN.exec(cauBaoPh(JSON.parse(r.cau), homNay))?.[0] ?? '' }));
+  const sua = (r: (typeof ds)[number], cu: string) => (r.chung && new Set(ds.filter((x) => x.luc === r.luc && r.chung!.includes(x.sid)).map((x) => x.ve)).size > 1 ? '' : r.ve ? cu.replace(VE_CHUYEN, r.ve) : cu);
+  const le = ds.filter((r) => r.tin && (r.doi || r.chung));
+  if (le.length) db().prepare(`UPDATE notifications SET body = json_extract(j.value, '$[1]'), han = COALESCE(json_extract(j.value, '$[2]'), han) FROM json_each(?) j WHERE notifications.id = json_extract(j.value, '$[0]')`)
+    .run(JSON.stringify(le.map((r) => [r.tin, sua(r, r.than ?? '') || null, r.chung ? null : r.han])));
+  const luot = ds.filter((r) => r.doi && r.luot);
+  if (luot.length) suaChuLuot(new Map(luot.map((r) => [`bao-ph-moi:${r.id}:${r.luc}`, (cu: string) => sua(r, cu)])));
 }
 
 /** N303: vi phạm thêm vào việc Trao đổi với PH ĐANG mở → người đang giữ (kể cả giao tay) một tin "Nội dung mới" ghi tên vi phạm. `tru`: người đã có tin khác của cùng lần lưu.
