@@ -28,6 +28,10 @@ Không báo Admin: SOS, Case, PA, vi phạm, chấm điểm, Báo cáo PH, Trao 
 
 **Một lần bấm** = mỗi chi nhánh một việc, dù bao nhiêu HV, bao nhiêu lớp đến. Mỗi người đúng một tin, kể cả người giữ hai vai. Người bấm không có tin.
 
+**Chuyển phụ trách** (chủ SP 30/12: "người nhận việc có thể chuyển phụ trách sang phần khác"): Admin giữ việc chuyển được cho bất kì tài khoản đang làm việc nào, kể cả BPXL, TVV, GV, chi nhánh khác, bằng ô Phụ trách đang có (N119 ①, N287). Người chuyển tự vào theo dõi, có Hoàn tác; người mới có việc và một tin "Việc mới". Sau đó quyết định đổi tuần, thêm HV: việc giữ người mới. Lớp đến đổi sang chi nhánh khác thì chọn lại Admin của chi nhánh đó, người đang giữ có tin.
+
+**Các Admin khác luôn có tin** (chủ SP nhắc lại 30/12), ở mọi dòng của bảng trên, kể cả khi việc đã chuyển cho người ngoài nhóm Admin.
+
 **Hạn:** `hanNhanTin('Admin', tuần, hôm nay)`, tức chậm nhất Chủ nhật của tuần trước (N543); làm ngay thì như cũ.
 
 **Hai chi nhánh:** lớp cũ khác chi nhánh lớp mới thì việc của Admin chi nhánh lớp mới; Admin chi nhánh lớp cũ có tin. Admin giữ việc mà không thuộc chi nhánh lớp cũ xem được tiến trình như N566, chỉ đọc, không mở được hồ sơ HV chi nhánh khác ngoài phần việc.
@@ -78,6 +82,7 @@ Không báo Admin: SOS, Case, PA, vi phạm, chấm điểm, Báo cáo PH, Trao 
 
 ## Phần 6 · Quyền, người nghỉ, chỗ hiện
 **Tệp:** `yThuc/tuyen.ts` (cổng N566 thêm `DAU_ADMIN`), `platform/viecKhiXoa.ts`, danh sách Công việc và khung việc nơi đang đọc theo `DAU_GVCN` hoặc chữ "BPXL nhận thông tin", `shared/huongDan` phần của Admin.
+- [ ] Phép kiểm chuyển phụ trách: Admin chuyển cho Admin khác, BPXL, TVV, người chi nhánh khác; người đã có tin để biết nay nhận việc thì có đúng một tin "Việc mới"; Hoàn tác trả người cũ; đổi tuần sau khi chuyển giữ người mới; người mới xong thì việc chính xong theo; người mới đọc được tiến trình như Admin giữ việc.
 - [ ] Phép kiểm quyền: Admin giữ việc đọc tiến trình, không ghi được bước người khác; Admin chi nhánh khác không giữ việc: chặn; Admin hết vai hoặc nghỉ: việc theo đúng cách việc "BPXL nhận thông tin" đang theo.
 - [ ] Mở đúng khung việc Admin, hộp báo Chuyển lớp, Công việc của Admin một lần, giao diện tối, 1440, chụp ảnh. Commit.
 
