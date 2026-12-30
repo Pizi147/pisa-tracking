@@ -406,7 +406,7 @@ export async function runPrHk2Tests(t: YThucTestKit) {
     assert(m, 'không thấy Link tên HV');
     assert(/(^|\s)ten-hv(\s|$)/.test(m![1]) && !/truncate/.test(m![1]), m![1]);
     const phu = s.indexOf('bang-phu !flex', m!.index);
-    const bai = s.indexOf('{row.kindLabel} ›', phu);
+    const bai = s.indexOf('{row.nhanHv ?? row.kindLabel} ›', phu);
     assert(phu > 0 && bai > phu && bai < s.indexOf('</div>', phu), '"{bài} ›" phải ở dòng phụ (.bang-phu)');
   });
 

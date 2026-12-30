@@ -39,7 +39,7 @@ Không gửi tin N563 cho: chính người bấm · người đã có tin "HV ch
 | Head nhiều chi nhánh | Chỉ thấy lớp mình phụ trách | 67b-10 |
 | Quyền | Xem mục trên | 67b-11 |
 
-**Tốc độ + compute:** chuyển ngay thêm ba câu cho cả lô, không theo số HV. Xoá tài khoản thêm một câu. Danh sách lớp Học tiếp đọc người nhận theo lô. Đổi tuần, huỷ chuyển thêm hai câu, chỉ khi có việc Trao đổi với PH đổi (ghi đè 62 → 64 câu, trần 65; Hoàn tác 54 → 56, trần 56; đổi cả lớp 10 HV 96 → 98). `GET /tuyen` thêm một câu, chỉ khi người gọi không xem được tuyến.
+**Tốc độ + compute:** chuyển ngay thêm ba câu đọc cho cả lô, không theo số HV (chốt một HV 283 → 286 câu; chuyển một HV 94 → 95 lượt gửi tới cơ sở dữ liệu). Xoá tài khoản thêm một câu. Danh sách lớp Học tiếp đọc người nhận theo lô. Đổi tuần, huỷ chuyển thêm hai câu, chỉ khi có việc Trao đổi với PH đổi (ghi đè 62 → 64 câu, trần 65; Hoàn tác 54 → 56, trần 56; đổi cả lớp 10 HV 96 → 98). `GET /tuyen` thêm một câu, chỉ khi người gọi không xem được tuyến.
 
 **`ponytail:`** `tinChotLop` (`shared/domain/viecSeGiao.ts`): lớp đến chưa có người nhận, và cùng một lần Chốt vừa có HV chuyển ngay vừa có HV hẹn tuần sang lớp đó, thì tên ở hộp có thể khác người thật nhận tin.
 
@@ -56,9 +56,23 @@ Thử trên bản chép `mig.sqlite` ở thư mục tạm, bản gốc không đ
 - TVV: chưa đọc tin Trao đổi với PH, Head đổi tuần; tin ghi tuần mới.
 - Bản tiếng Anh: hộp giao việc và tin "lớp thiếu GV".
 
+## Sửa sau lượt kiểm đầy đủ của nhánh ghép (tám phép đỏ)
+| Phép | Do đâu | Xử lý |
+|---|---|---|
+| 32f-23, 32e-9 | Không phải theo số Case: lần đo thứ hai là HV thứ hai vào cùng lớp, BPXL còn tin chưa đọc nên phải đọc tin cũ, xoá rồi ghi lại | Sửa mã: tin cũ đọc kèm ngay trong câu đọc quyết định; tin lẻ đổi thành tin gộp tại chỗ, một câu |
+| GB-6 | Tin N563 đọc BPXL, phân công bằng câu riêng | Sửa mã, 97 → 95, giữ trần 95 |
+| M13-6 | Như trên | Sửa mã, 330 → 328, giữ trần |
+| GB-19 | Như trên | Sửa mã, 97 → 95; trần 94 → 95 (bản gốc 94, đã chạm trần) |
+| CK-7 | Như trên | Sửa mã; HV thứ hai 286 câu; trần 283 → 286 (bản gốc 283, đã chạm trần). Phép này còn che một lỗi: Hoàn tác 44 câu, trần 43, vì gỡ tin mỗi người một câu. Nay xoá mọi tin một câu: 43, giữ trần |
+| Dot9-7b | Luật cũ: BPXL không có tin khi chuyển ngay | Sửa kỳ vọng theo N563: BPXL một tin, không đẩy, đủ số HV, Hoàn tác hết tin |
+| prHk2 C33 | 67a đổi chữ trong mã sang tên bài theo số của HV; "{bài} ›" vẫn ở dòng phụ | Sửa phép kiểm |
+
+Ba câu còn thêm ở CK-7: quyết định vừa chuyển (kèm người nhận, tin cũ) · BPXL của chi nhánh · người đó có đang là quản lý chi nhánh không (đã có tin "HV chuyển vào lớp" thì không gửi hai tin).
+
 ## Kết quả chạy
 - `prDot67b` 14/14. Khoảng 90 tệp có gọi hàm đã sửa đều xanh, chạy lẻ từng tệp.
 - `xoaDuLieu` chạy lẻ ở nhóm 11/12 đỏ ba ca (Case, phối hợp SOS). Bản gốc `90bc78807` chạy cùng nhóm đỏ y hệt ba ca đó; ở nhóm 1/12 bản mới xanh hết. Do thứ tự chạy lẻ, không do đợt này.
 - `tocDo.run`: xanh.
 - Chín bộ `kiem-*` của `npm run check`, `build:server`, `tsc` web: sạch.
 - Máy kiểm giao diện (`--tu 1280 --bo 63,19`) trên `HopGiaoViec.tsx`, `ChuyenLopPanel.tsx`: một "PHẢI SỬA" là máy báo nhầm (viền focus đặt chung ở `index.css`, không nằm trong tệp).
+- Sau khi sửa tám phép đỏ: bảy tệp có phép đỏ, `prDot67a`, `prDot67b` và khoảng 100 tệp chuyển lớp, tin, Hoàn tác xanh khi chạy lẻ; `tocDo.run` 99/99. `keHoachTest` chạy lẻ đỏ bốn ca (Case, quyền xem, nhật ký sửa điểm), `origin/main` chạy lẻ cùng nhóm đỏ y hệt; trong lượt kiểm đầy đủ thì xanh. Chưa chạy lại `npm run check`.
