@@ -1380,7 +1380,7 @@ export function xepMoiThuong(p: Principal, i: {
       const n = Number(cp[1]);
       if (!cycle) throw badRequest('Học viên chưa có lộ trình lớp thường.');
       const ds = luotCuaLoTrinh(cycle.id);
-      const kiem = kiemTuanMoi(cycle.id, n > SO_TEST_GOC ? n : soSapXep(ds, i.classId, n), bo.map((k) => periods.get(tuan[k]).week_start), 'checkpoint');
+      const kiem = kiemTuanMoi(cycle.id, n > SO_TEST_GOC ? n : soSapXep(ds, i.classId, n, periods.get(tuan[bo[0]]).week_start), bo.map((k) => periods.get(tuan[k]).week_start), 'checkpoint');
       if (kiem.blockers.length) throw badRequest(kiem.blockers.join(' '));
       if (kiem.warnings.length && !i.force) throw badRequest(`${kiem.warnings.join(' ')} ${CAU_XAC_NHAN}`);
       const id = taoCheckpointTay(i.classId, cycle.id, i.studentId, n, periods.get(tuan[bo[0]]).week_start, p.userId, ds);
@@ -1455,7 +1455,7 @@ function xetMotEmThuong(i: {
       if (!cycle) return loi('Học viên chưa có lộ trình lớp thường.');
       if (trung && (trung.kind !== 'checkpoint' || trung.status !== 'cancelled')) return loi(laBaiDat('checkpoint', n) ? CAU_DA_CO_BAI : CAU_TRUNG_TEST);
     }
-    const attemptNo = cp ? (cpLop ? soSapXep(ds, i.lop.id, n) : n) : cycle ? ((conn.prepare(`SELECT MAX(attempt_no) m FROM assessment_attempts WHERE cycle_id = ? AND attempt_no <= ${SO_TEST_GOC}`).get(cycle.id) as any)?.m ?? 0) + 1 : 1;
+    const attemptNo = cp ? (cpLop ? soSapXep(ds, i.lop.id, n, i.periods.get(i.tuan[i.bo[0]]!).week_start) : n) : cycle ? ((conn.prepare(`SELECT MAX(attempt_no) m FROM assessment_attempts WHERE cycle_id = ? AND attempt_no <= ${SO_TEST_GOC}`).get(cycle.id) as any)?.m ?? 0) + 1 : 1;
     const kiem = kiemTuanMoi(cycle?.id ?? null, attemptNo, co.map((k) => i.periods.get(i.tuan[k]!).week_start), cp ? 'checkpoint' : i.kind);
     const bai = baiMoi(co, i.tuan, i.periods, kiem);
     if (kiem.blockers.length) return loi(kiem.blockers.join(' '), bai);

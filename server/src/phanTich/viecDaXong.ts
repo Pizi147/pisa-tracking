@@ -578,7 +578,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string; /** Tìm
       WHERE f.intervention_id IN (SELECT intervention_id FROM case_followups WHERE observed_on BETWEEN ? AND ?) AND f.cycle_no IS NOT NULL AND s.branch_id ${CN_IN}${hvLop === undefined ? '' : ` AND s.id ${CN_IN}`}
       GROUP BY f.intervention_id, f.cycle_no HAVING substr(MIN(f.observed_on), 1, 10) BETWEEN ? AND ?`,
   ).all(w.tu, w.den, JSON.stringify(cns), ...(hvLop === undefined ? [] : [hvLop]), w.tu, w.den) as any[]);
-  const COT_CHAM = `SELECT n.nguoi, n.kieu, n.han, n.tuan, n.xong_luc, n.s_cheo, n.hoc_vien, s.full_name AS ten, a.id AS aid, a.class_id AS lop, c.code AS ma, a.kind, a.attempt_no, rp.id AS period_id`, NOI_CHAM = `LEFT JOIN classes c ON c.id = a.class_id LEFT JOIN students s ON s.id = n.hoc_vien LEFT JOIN report_periods rp ON rp.week_start = n.tuan`;
+  const COT_CHAM = `SELECT n.nguoi, n.kieu, n.han, n.tuan, n.xong_luc, n.s_cheo, n.hoc_vien, s.full_name AS ten, a.id AS aid, a.class_id AS lop, c.code AS ma, a.kind, a.attempt_no, a.luot_lop, rp.id AS period_id`, NOI_CHAM = `LEFT JOIN classes c ON c.id = a.class_id LEFT JOIN students s ON s.id = n.hoc_vien LEFT JOIN report_periods rp ON rp.week_start = n.tuan`;
   const docCham = () => (motLop !== undefined ? db().prepare(
     /* Một lớp: đi từ lượt của lớp sang ô sổ theo khoá `bai:{lượt}:{kỹ năng}` (chỉ mục khoá; dấu + để không đi chỉ mục người). Nhóm chấm luôn cùng lớp nên đủ ô như câu dưới; ngày xong lọc ở JS. */
     `${COT_CHAM} FROM assessment_attempts a CROSS JOIN nghia_vu n ON n.khoa >= 'bai:' || a.id || ':' AND n.khoa < 'bai:' || a.id || ';'
@@ -696,7 +696,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string; /** Tìm
     if (o.some((r) => !r.xong_luc)) continue;
     const xong = o.map((r) => String(r.xong_luc).slice(0, 10)).sort().at(-1)!;
     if (!trong(xong)) continue;
-    const dongs: BaiChuaCham[] = o.map((r) => ({ classId: r.lop, classCode: r.ma ?? null, attemptNo: r.attempt_no ?? null, kind: r.kind ?? null, attemptId: r.aid, studentId: r.hoc_vien,
+    const dongs: BaiChuaCham[] = o.map((r) => ({ classId: r.lop, classCode: r.ma ?? null, attemptNo: r.attempt_no ?? null, luotLop: r.luot_lop, kind: r.kind ?? null, attemptId: r.aid, studentId: r.hoc_vien,
       studentName: r.ten ?? '', skill: r.kieu, deadline: r.han, ownerId: r.nguoi, overdue: false, periodId: r.period_id ?? null, weekStart: r.tuan }));
     for (const it of gomBaiNhapDiem(p, homNay, ctCua, dongs)) out.push(xongDong({ ...it, key: khoaGiaoCham(it.key, o[0].nguoi) } as ViecGopDuoc, xong));
   }

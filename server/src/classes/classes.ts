@@ -506,6 +506,7 @@ function dongRoster(p: Principal, classId: number, { conn, finished, khongTest, 
   for (const r of docDiemDauVao(students)) {
     diemDv.set(r.attempt_id, { ...(diemDv.get(r.attempt_id) ?? {}), [r.skill]: r.band ?? null });
   }
+  const cot = cotCuaLop(classId, [...byStudent.values()].flat());
   return students.map((s) => {
     /*
      * CHỈ CÁC BÀI CỦA LỘ TRÌNH ĐANG CHẠY.
@@ -519,7 +520,7 @@ function dongRoster(p: Principal, classId: number, { conn, finished, khongTest, 
      * mở ra được mọi lớp em từng học.
      */
     /* HSL-KET-THUC-SO: lớp đã kết thúc — chỉ bài của CHÍNH lớp này (lộ trình đang chạy là của lớp em đang học). */
-    const list = xepLuot((byStudent.get(s.id) ?? []).filter((a) => finished || khongTest ? a.class_id === classId : !s.cycle_id || a.cycle_id === s.cycle_id)), cot = cotCuaLop(classId, list);
+    const list = xepLuot((byStudent.get(s.id) ?? []).filter((a) => finished || khongTest ? a.class_id === classId : !s.cycle_id || a.cycle_id === s.cycle_id));
     const timeline = list.map((a) => {
       const scores = bundle.scores.get(a.id) ?? [];
       const c = bundle.cases.get(a.id);

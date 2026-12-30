@@ -1,4 +1,4 @@
-import { capNhatConOCho } from '../fasttrack/conOCho.ts';
+import { O_CHO_TU_SQL, capNhatConOCho } from '../fasttrack/conOCho.ts';
 import { huyLuotChuaDiem } from '../fasttrack/mt0.ts';   // N315
 import { batDauChupDiem, ketThucChupDiem, luuCoHoanTacHuy } from '../fasttrack/hoanTacDiem.ts';
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, tx } from '../db.ts';
@@ -602,19 +602,16 @@ export function theoLopMoiKhiChuyen(ids: readonly number[], toClassId: number, n
   const CO_DIEM = `EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL))`;
   theoLo([...new Set(ids)], (lo, ph) => {
     for (const a of conn.prepare(`SELECT a.id, a.student_id, a.cycle_id, a.kind, a.attempt_no, a.luot_lop, a.planned_period_id, ${CO_DIEM} co_diem,${lopMoi?.moc_lap ? `
-        (SELECT json_group_array(json_array(x.id, x.class_id, ${LUOT_LOP_SQL('x')}, ${TUAN_CP_SQL('x')})) FROM assessment_attempts x
-          WHERE x.cycle_id = a.cycle_id AND x.kind = 'checkpoint' AND x.attempt_no <= ${SO_TEST_GOC} AND x.status != 'cancelled') cua_hv,` : ''}
+        ${CUA_HV_SQL('a')} cua_hv,` : ''}
         EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = a.id AND k.sit_status != 'cancelled' AND COALESCE(k.planned_period_id, 0) != COALESCE(a.planned_period_id, 0)) lech
       FROM assessment_attempts a WHERE a.id IN (${ph}) AND (a.kind IN ('progress', 'final') OR (a.kind = 'checkpoint' AND (a.attempt_no > ${SO_BAI_GOC}${lopMoi?.moc_lap ? ` OR a.attempt_no <= ${SO_TEST_GOC}` : ''}))) AND a.status = 'planned'
         AND (NOT ${CO_DIEM}${lopMoi?.moc_lap ? ` OR (a.kind = 'checkpoint' AND a.attempt_no <= ${SO_TEST_GOC})` : ''}) ORDER BY a.attempt_no`).all(...lo) as any[]) (a.co_diem ? coDiem : luot).push(a);
   });
   if (!luot.length && !coDiem.length) return ra;
   const pr = classProgressMany([toClassId]).get(toClassId);
-  const cp = lopMoi?.moc_lap ? (luotCheckpointLop([toClassId], ids).get(toClassId) ?? []).filter((l) => l.no !== them?.no).concat(them ?? []).sort((x, y) => x.no - y.no) : [];
+  const cp = lopMoi?.moc_lap ? lichKemThem(toClassId, ids, them) : [];
   const tuanCp = xepLuotLop([...coDiem, ...luot.filter((a) => a.kind === 'checkpoint' && !laBaiTest(a.kind, a.attempt_no))], cp, toClassId, ngay, them, ra.luot);
-  const theoLuot = new Map<number, number[]>();
-  for (const a of [...coDiem, ...luot]) { const l = ra.luot.get(a.id); if (l && l !== luotLop(a)) (theoLuot.get(l) ?? theoLuot.set(l, []).get(l)!).push(a.id); }
-  for (const [l, ds] of theoLuot) theoLo(ds, (lo, ph) => { conn.prepare(`UPDATE assessment_attempts SET luot_lop = NULLIF(?, attempt_no) WHERE id IN (${ph})`).run(l, ...lo); }, THAM_SO_TOI_DA - 1);
+  ghiLuotLop([...coDiem, ...luot], ra.luot);
   const tuanMoc = (a: { id: number; kind: string; attempt_no: number }) => {
     if (a.kind === 'checkpoint' && !laBaiTest(a.kind, a.attempt_no)) return tuanCp.get(a.id) ?? null;
     const w = a.kind === 'checkpoint' ? pr?.baiThem?.find((b) => b.so === a.attempt_no)?.weekStart : a.kind === 'progress' ? pr?.progressWeekStart : pr?.finalWeekStart;
@@ -651,6 +648,25 @@ export function theoLopMoiKhiChuyen(ids: readonly number[], toClassId: number, n
 /** Tuần test muộn nhất của lượt (môn còn thi); null = đang trống tuần. */
 const TUAN_CP_SQL = (a: string) => `(SELECT MAX(rp.week_start) FROM attempt_skills k JOIN report_periods rp ON rp.id = k.planned_period_id
                   WHERE k.attempt_id = ${a}.id AND k.required = 1 AND k.sit_status != 'cancelled')`;
+/** Mọi Checkpoint còn hiệu lực cùng lộ trình với lượt `a`: [id, lớp, lượt của lớp, tuần]. */
+const CUA_HV_SQL = (a: string) => `(SELECT json_group_array(json_array(x.id, x.class_id, ${LUOT_LOP_SQL('x')}, ${TUAN_CP_SQL('x')})) FROM assessment_attempts x
+          WHERE x.cycle_id = ${a}.cycle_id AND x.kind = 'checkpoint' AND x.attempt_no <= ${SO_TEST_GOC} AND x.status != 'cancelled')`;
+/** Ghi lượt của lớp cho các lượt đổi khác (một câu mỗi lượt lớp). */
+function ghiLuotLop(ds: readonly any[], luot: ReadonlyMap<number, number>): void {
+  const theoLuot = new Map<number, number[]>();
+  for (const a of ds) { const l = luot.get(a.id); if (l && l !== luotLop(a)) (theoLuot.get(l) ?? theoLuot.set(l, []).get(l)!).push(a.id); }
+  for (const [l, id] of theoLuot) theoLo(id, (lo, ph) => { db().prepare(`UPDATE assessment_attempts SET luot_lop = NULLIF(?, attempt_no) WHERE id IN (${ph})`).run(l, ...lo); }, THAM_SO_TOI_DA - 1);
+}
+/** N564: Checkpoint tự về lớp HV đang học (`veLopDangHoc`, lớp đã ghi): gắn vào lượt của lớp gần tuần nhất mà HV chưa giữ, không đổi tuần. */
+export function ganLuotLop(ids: readonly number[], classId: number): void {
+  if (!lopDayDu().get(classId)?.moc_lap) return;
+  const ds = db().prepare(`SELECT a.id, a.cycle_id, a.attempt_no, a.luot_lop, 1 AS co_diem, ${CUA_HV_SQL('a')} AS cua_hv FROM assessment_attempts a
+    WHERE a.id IN (${DS_JSON}) AND a.kind = 'checkpoint' AND a.attempt_no <= ${SO_TEST_GOC} ORDER BY a.attempt_no`).all(JSON.stringify(ids)) as any[];
+  if (!ds.length) return;
+  const luot = new Map<number, number>();
+  xepLuotLop(ds, luotCheckpointLop([classId], ids).get(classId) ?? [], classId, '', undefined, luot);
+  ghiLuotLop(ds, luot);
+}
 /**
  * N564 (phần của `theoLopMoiKhiChuyen`): gắn từng Checkpoint đi theo HV vào một lượt của lớp mới `cp` (ghi vào `luot`), trả tuần của lượt được dời; lượt không có tuần
  * là lượt sẽ huỷ. Lượt huỷ và lượt có điểm mà lớp không còn lượt nào để gắn thì mang lượt kế của lớp, nên khôi phục tay cũng không làm số của lớp nhảy theo số HV.
@@ -761,38 +777,54 @@ export function luotCheckpointLop(classIds: readonly number[], bo: readonly numb
 const conToi = (tuan: string | null, homNay: string): tuan is string => !!tuan && addDays(tuan, 6) >= homNay;
 
 /** Một lượt trong lộ trình của HV, đủ để chọn số Checkpoint. */
-export type LuotHv = { id: number; attempt_no: number; luot_lop: number | null; kind: string; status: string; cancel_reason: string | null; class_id: number | null; da_thi?: number };
+export type LuotHv = { id: number; attempt_no: number; luot_lop: number | null; kind: string; status: string; cancel_reason: string | null; class_id: number | null; da_thi?: number; o_lai?: number; tuan?: string | null };
 const laCp = (a: { kind: string; attempt_no: number }) => a.kind === 'checkpoint' && !laBaiTest(a.kind, a.attempt_no);
-/** Mọi lượt của một lộ trình (kể cả đã huỷ), kèm đã thi chưa. */
+/** Mọi lượt của một lộ trình (kể cả đã huỷ), kèm đã thi chưa, tuần, và `o_lai` = còn ô chờ chấm từ trước tuần HV vào lớp đang học (N71, cùng điều kiện `diTheo` ở `luatLoTrinh`). */
 export const luotCuaLoTrinh = (cycleId: number): LuotHv[] => db().prepare(
-  `SELECT a.id, a.attempt_no, a.luot_lop, a.kind, a.status, a.cancel_reason, a.class_id, ${DA_THI_SQL('a')} AS da_thi FROM assessment_attempts a WHERE a.cycle_id = ? ORDER BY a.attempt_no`).all(cycleId) as any[];
+  `SELECT a.id, a.attempt_no, a.luot_lop, a.kind, a.status, a.cancel_reason, a.class_id, ${DA_THI_SQL('a')} AS da_thi, ${TUAN_CP_SQL('a')} AS tuan,
+      COALESCE(${O_CHO_TU_SQL} < (SELECT date(substr(MAX(e.started_at), 1, 10), '-6 days', 'weekday 1') FROM enrollments e WHERE e.student_id = a.student_id AND e.status = 'active'), 0) AS o_lai
+     FROM assessment_attempts a WHERE a.cycle_id = ? ORDER BY a.attempt_no`).all(cycleId) as any[];
 /** Checkpoint HV đang giữ ở lượt `luot` của lớp. */
 const giuLuot = (ds: readonly LuotHv[], classId: number, luot: number) => ds.find((a) => laCp(a) && a.status !== 'cancelled' && a.class_id === classId && luotLop(a) === luot);
-/** Checkpoint chưa thi còn nằm ở lớp khác (dữ liệu trước N562). */
-const sotLopKhac = (ds: readonly LuotHv[], classId: number) => ds.filter((a) => laCp(a) && a.status === 'planned' && a.class_id !== classId && !a.da_thi);
+/** Checkpoint chưa thi còn nằm ở lớp khác (dữ liệu trước N562). Bài đã thi còn chờ GV lớp cũ chấm (`o_lai`) thì không. */
+const sotLopKhac = (ds: readonly LuotHv[], classId: number) => ds.filter((a) => laCp(a) && a.status === 'planned' && a.class_id !== classId && !a.da_thi && !a.o_lai);
 /**
  * N564: số của HV cho lượt `luot` của lớp = số lớn hơn giữa `luot` và (số lớn nhất HV đang có + 1). `cu` = lượt đã huỷ mang số đó → mở lại, không tạo mới.
- * Lượt của chính lớp này đã huỷ → mở lại đúng lượt đó. Lượt SAU `luot` của chính lớp này không tính: xếp bù lượt cũ vẫn mang số của lượt cũ.
+ * Lượt của chính lớp này đã huỷ → mở lại đúng lượt đó, trừ khi HV đã có số lớn hơn (số không đi lùi). Lượt SAU `luot` của chính lớp này không tính: xếp bù lượt cũ vẫn mang số của lượt cũ.
  */
 export function soCuaHv(ds: readonly LuotHv[], classId: number, luot: number): { no: number; cu: LuotHv | null } {
-  const huy = ds.find((a) => laCp(a) && a.status === 'cancelled' && a.cancel_reason !== LY_DO_HUY_CHUYEN_LOP && a.class_id === classId && luotLop(a) === luot);
+  const lon = Math.max(0, ...ds.filter((a) => laCp(a) && a.status !== 'cancelled' && (a.class_id !== classId || luotLop(a) < luot)).map((a) => a.attempt_no));
+  const huy = ds.find((a) => laCp(a) && a.status === 'cancelled' && a.cancel_reason !== LY_DO_HUY_CHUYEN_LOP && a.class_id === classId && luotLop(a) === luot && a.attempt_no > lon);
   if (huy) return { no: huy.attempt_no, cu: huy };
-  let no = Math.max(luot, 1 + Math.max(0, ...ds.filter((a) => laCp(a) && a.status !== 'cancelled' && (a.class_id !== classId || luotLop(a) < luot)).map((a) => a.attempt_no)));
+  let no = Math.max(luot, 1 + lon);
   for (;; no += 1) {
     const cu = ds.find((a) => a.attempt_no === no);
     if (!cu) return { no, cu: null };
     if (laCp(cu) && cu.status === 'cancelled') return { no, cu };
   }
 }
-/** Số bài HV sẽ mang khi Head xếp lượt `luot` của lớp (`taoCheckpointTay`): lượt chưa thi ở lớp cũ đi theo thì giữ số của nó. */
-export const soSapXep = (ds: readonly LuotHv[], classId: number, luot: number): number => sotLopKhac(ds, classId)[0]?.attempt_no ?? soCuaHv(ds, classId, luot).no;
+/** Lịch lớp kèm lượt Head đang xếp (`them`). */
+const lichKemThem = (classId: number, bo: readonly number[], them?: { no: number; tuan: string }) =>
+  (luotCheckpointLop([classId], bo).get(classId) ?? []).filter((l) => l.no !== them?.no).concat(them ?? []).sort((x, y) => x.no - y.no);
+/** Số bài HV sẽ mang khi Head xếp lượt `luot` của lớp vào `tuan` (tính trước `taoCheckpointTay`, không ghi): lượt chưa thi ở lớp cũ đi theo lịch lớp trước, giữ số. */
+export function soSapXep(ds: readonly LuotHv[], classId: number, luot: number, tuan: string): number {
+  const sot = sotLopKhac(ds, classId);
+  if (!sot.length) return soCuaHv(ds, classId, luot).no;
+  const them = { no: luot, tuan }, ganLuot = new Map<number, number>(), cua_hv = JSON.stringify(ds.filter((a) => laCp(a) && a.status !== 'cancelled').map((a) => [a.id, a.class_id, luotLop(a), a.tuan]));
+  const coTuan = xepLuotLop(sot.map((a) => ({ id: a.id, cycle_id: 0, cua_hv })), lichKemThem(classId, sot.map((a) => a.id), them), classId, demoToday(), them, ganLuot);
+  const sau = ds.map((a): LuotHv => (!ganLuot.has(a.id) ? a : { ...a, class_id: classId, luot_lop: ganLuot.get(a.id)!, ...(coTuan.has(a.id) ? {} : { status: 'cancelled', cancel_reason: LY_DO_HUY_CHUYEN_LOP }) }));
+  return giuLuot(sau, classId, luot)?.attempt_no ?? soCuaHv(sau, classId, luot).no;
+}
 /**
  * Cột Checkpoint của từng lượt trên bảng MỘT lớp mà bảng đó kèm cả lượt HV thi ở lớp cũ (cùng lộ trình): lượt của lớp này → `luotLop`; lượt lớp cũ → số của HV như trước,
- * nhưng HV có lượt lệch số ở lớp này thì null (không vào cột nào: số của lớp cũ không còn cùng nghĩa với cột của lớp).
+ * nhưng HV có lượt lệch số ở lớp này thì null (không vào cột nào: số của lớp cũ không còn cùng nghĩa với cột của lớp). HV chưa có lượt ở lớp này: chỉ vào cột lớp đang có,
+ * không làm lớp mọc thêm cột; lớp chưa có lượt nào thì như trước. `ds` = lượt của cả lớp.
  */
 export function cotCuaLop(classId: number, ds: readonly any[]): (a: any) => number | null {
-  const lech = new Set(ds.filter((a) => a.class_id === classId && a.luot_lop != null && a.status !== 'cancelled').map((a) => a.cycle_id));
-  return (a) => (a.kind !== 'checkpoint' ? a.attempt_no : a.class_id === classId ? luotLop(a) : lech.has(a.cycle_id) && !laBaiTest(a.kind, a.attempt_no) ? null : a.attempt_no);
+  const cua = ds.filter((a) => a.class_id === classId && laCp(a) && a.status !== 'cancelled'), co = new Set(cua.map((a) => a.cycle_id)), cot = new Set(cua.map(luotLop));
+  const lech = new Set(cua.filter((a) => a.luot_lop != null).map((a) => a.cycle_id));
+  return (a) => (!laCp(a) ? a.attempt_no : a.class_id === classId ? luotLop(a)
+    : lech.has(a.cycle_id) || (!co.has(a.cycle_id) && cot.size > 0 && !cot.has(a.attempt_no)) ? null : a.attempt_no);
 }
 /** Tên bài theo số của HV khi khác lượt của lớp ("Checkpoint 4"); bằng nhau → undefined. Chữ phụ của ô ở màn theo lớp. */
 export const nhanHvKhacLop = (classId: number | null, a: { kind: string; attempt_no: number; luot_lop?: number | null }): string | undefined =>
@@ -861,7 +893,7 @@ export function sinhCheckpointKeTiep(classIds: readonly number[] | null, homNay:
     const tuan = ensurePeriods([...new Set(moLai.map((m) => m.week))]), now = nowIso();
     for (const m of moLai) {   // ponytail: 3 câu mỗi lượt mở lại; chỉ các lượt ẩn từ 06/11 (15 lượt) và lượt huỷ lúc chuyển lớp, không gộp
       const t = tuan.get(m.week)!;
-      conn.prepare(`UPDATE assessment_attempts SET status = 'planned', cancel_reason = NULL, cancelled_at = NULL, class_id = ?, luot_lop = NULLIF(?, attempt_no), planned_period_id = ?, updated_at = ? WHERE id = ?`).run(m.classId, m.luot, t.id, now, m.id);
+      conn.prepare(`UPDATE assessment_attempts SET status = 'planned', cancel_reason = NULL, cancelled_at = NULL, class_id = ?, luot_lop = NULLIF(?, attempt_no), planned_period_id = ?, tuan_goc_id = ?, updated_at = ? WHERE id = ?`).run(m.classId, m.luot, t.id, t.id, now, m.id);
       conn.prepare(`UPDATE attempt_skills SET planned_period_id = ?, deadline_override = NULL, updated_at = ? WHERE attempt_id = ? AND sit_status != 'cancelled'`).run(t.id, now, m.id);
       logSchedule(m.id, { action: 'restored', field: 'planned_period', newValue: t.code, reason: CHI_TIET_CP_TU_SINH, actor: actorUserId });
     }

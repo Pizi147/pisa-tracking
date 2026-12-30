@@ -23,6 +23,7 @@ export async function runPrDot67aTests(t: any) {
   const attempts: any = await import('../fasttrack/attempts.ts');
   const standing: any = await import('../students/standing.ts');
   const { myWork }: any = await import('../worklist/mywork.ts');
+  const daXong: any = await import('../phanTich/viecDaXong.ts');
   const { loadPrincipal }: any = await import('../permissions.ts');
   const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
 
@@ -133,6 +134,7 @@ export async function runPrDot67aTests(t: any) {
     for (const s of [a, c]) { chuyen(s, cu, moi); bang(cps(s, moi), [], 'lớp chưa có lượt sắp tới'); }
     chay(`UPDATE classes SET cp_tu_dong = 1 WHERE id = ?`, moi); quet(moi);
     bang([cps(b, moi), cps(a, moi)], [[[1, 1, -1], [2, 2, 5]], [[2, 2, 5]]], 'mở lại');
+    bang(one('SELECT tuan_goc_id = planned_period_id AS dung FROM assessment_attempts WHERE student_id = ? AND class_id = ? AND attempt_no = 2', a, moi).dung, 1, 'mở lại: tuần gốc là tuần mới');
     chay(`UPDATE assessment_attempts SET status = 'cancelled', cancel_reason = 'Head bỏ', cancelled_at = '2026-11-06' WHERE student_id = ? AND class_id = ? AND attempt_no = 2`, a, moi);
     quet(moi); bang(cps(a, moi), [], 'Head đã bỏ');
     const idC = one('SELECT id FROM assessment_attempts WHERE student_id = ? AND attempt_no = 2', c).id; cham(idC); quet(moi);
@@ -186,6 +188,85 @@ export async function runPrDot67aTests(t: any) {
     chuyen(c, cu, moi);
     bang(cps(c, moi), [[3, 1, 0]], 'lượt có điểm một môn'); bang(cot(moi), ['cp1', 'cp2'], 'cột');
     bang(one('SELECT COUNT(*) n FROM assessment_scores WHERE attempt_id = ? AND raw_score = 20', id).n, 1, 'điểm còn');
+  }));
+
+  // ---------------------------------------------------------------- rà của PTA
+  const lt = (sid: number) => one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).id as number;
+  check('67a-12 · N71: bài đã thi ở lớp cũ còn chờ chấm ở lại cho GV lớp cũ; Head xếp một HV, xếp cả lớp ở lớp mới không kéo bài đó đi, HV nhận số kế', thu(() => {
+    const cu = lopKet(), moi = lopKet(), [a, c] = them(cu, 2), [b] = them(moi);
+    const ia = xep(cu, a, 1, -1), ic = xep(cu, c, 1, -1); xep(moi, b, 1, -4);
+    for (const s of [a, c]) { chuyen(s, cu, moi); bang([cps(s, cu), cps(s, moi)], [[[1, 1, -1]], []], 'sau khi chuyển'); }
+    const truoc = chup();
+    xep(moi, a, 2, 2);
+    bang([cps(a, cu), cps(a, moi)], [[[1, 1, -1]], [[2, 2, 2]]], 'xếp một HV');
+    const r = lam(() => keHoach.xepCaLopDeXuat(P.mbManager, moi));
+    bang([cps(c, cu), cps(c, moi)], [[[1, 1, -1]], [[2, 2, 2]]], 'xếp cả lớp');
+    lam(() => hoanTacLich.hoanTacXep(P.mbManager, r.dao)); bang(cps(c, moi), [], 'Hoàn tác'); assert(chup() !== truoc, 'dựng');
+    cham(ia); cham(ic); bang([cps(a, cu), cps(c, cu)], [[[1, 1, -1]], [[1, 1, -1]]], 'chấm xong vẫn ở lớp cũ');
+  }));
+
+  check('67a-13 · Đã xong ở Công việc: một dòng "Checkpoint 1" của lớp, link mở đúng lượt của lớp; đúng một HV thì ghi số của HV', thu(() => {
+    const cu = lopKet(), moi = lopKet(), [a, c] = them(cu, 2), [b] = them(moi), mot = lopKet(), [k] = them(mot);
+    for (const s of [a, c]) daThi(cu, s, 3, -3);
+    xep(moi, b, 1, 0); xep(mot, k, 1, 0); chuyen(a, cu, moi); chuyen(c, cu, mot);
+    for (const l of [moi, mot]) for (const r of all(`SELECT id FROM assessment_attempts WHERE class_id = ?`, l)) if (!(l === mot && one('SELECT student_id s FROM assessment_attempts WHERE id = ?', r.id).s === k)) cham(r.id);
+    chay(`DELETE FROM nghia_vu WHERE khoa LIKE 'bai:' || (SELECT id FROM assessment_attempts WHERE student_id = ? AND class_id = ?) || ':%'`, k, mot);
+    const xong = (l: number) => (lam(() => daXong.viecXongCua(loadPrincipal(GV), { tu: addDays(TODAY, -1), den: TODAY })) as any[]).filter((v) => v.group === 'score' && v.classId === l);
+    const x = xong(moi), y = xong(mot);
+    bang([...new Set(x.map((v) => v.luot))], ['cp:1'], 'link cả lớp');
+    assert(x.length > 0 && !/Checkpoint 4/.test(JSON.stringify(x.map((v) => v.contextLabel))), `chữ cả lớp: ${JSON.stringify(x.map((v) => v.contextLabel))}`);
+    bang([[...new Set(y.map((v) => v.luot))], y.length > 0 && y.every((v) => /Checkpoint 4/.test(v.contextLabel))], [['cp:1'], true], 'một HV');
+  }));
+
+  check('67a-14 · bài thi rải hai tuần, chuyển lớp ở giữa: chấm xong ô cũ thì bài về lớp mới và gắn lượt gần tuần nhất, không trùng lượt HV đang giữ, không đổi tuần', thu(() => {
+    const cu = lopKet(), moi = lopKet(), khac = lopKet(), [a, c] = them(cu, 2), [b] = them(moi), [k] = them(khac);
+    const rai = (s: number, n: number) => lam(() => keHoach.xepMoiThuong(P.mbManager, { classId: cu, studentId: s, kind: `cp${n}`, tuan: { ...deu(1), listening: ky(-1) }, force: true })).id as number;
+    const xongCu = (id: number) => lam(() => regular.saveRegularScore(P.admin, id, 'listening', { score: 20, total: 30 }, TODAY));
+    daThi(cu, a, 2, -4); const ia = rai(a, 3), ic = rai(c, 1);
+    xep(moi, b, 1, 1); xep(khac, k, 1, 3); xep(khac, k, 2, 9);
+    chuyen(a, cu, moi); chuyen(c, cu, khac);
+    bang([cps(a, moi), cps(c, khac)], [[], [[2, 1, 3], [3, 2, 9]]], 'còn ô chờ ở lớp cũ');
+    const lich = () => all('SELECT attempt_id, skill, planned_period_id FROM attempt_skills WHERE attempt_id IN (?, ?) ORDER BY 1, 2', ia, ic), truoc = JSON.stringify(lich());
+    xongCu(ia); xongCu(ic);
+    bang(cps(a, moi).map((x) => x.slice(0, 2)), [[3, 1]], 'gắn lượt 1'); bang(cot(moi), ['cp1', 'cp2'], 'cột');
+    bang(cps(c, khac).map((x) => x.slice(0, 2)), [[1, 3], [2, 1], [3, 2]], 'không trùng lượt đang giữ');
+    bang(JSON.stringify(lich()), truoc, 'tuần giữ nguyên');
+  }));
+
+  check('67a-15 · ở B bị huỷ Checkpoint 2, sang A thi Checkpoint 3, về B xếp lại lượt 2: số đi tới (4), không mở lại số 2; chưa thi gì thêm thì vẫn mở lại số 2', thu(() => {
+    const A = lopKet(), B = lopKet(), [a, c] = them(B, 2);
+    for (const s of [a, c]) { cham(xep(B, s, 1, -4)); const id = xep(B, s, 2, 1); lam(() => attempts.huyLuot(P.mbManager, id, { lyDo: 'thử' })); }
+    chuyen(a, B, A); cham(xep(A, a, 3, 0)); chuyen(a, A, B);
+    xep(B, a, 2, 2); bang(cps(a, B), [[1, 1, -4], [4, 2, 2]], 'số không đi lùi');
+    xep(B, c, 2, 2); bang(cps(c, B), [[1, 1, -4], [2, 2, 2]], 'mở lại');
+  }));
+
+  check('67a-16 · dời tuần cả lớp ở Kế hoạch Test: HV lệch số dời cùng lớp, giữ số, không tạo bài mới; Hoàn tác', thu(() => {
+    const cu = lopKet(), moi = lopKet(), [a] = them(cu), [b] = them(moi);
+    daThi(cu, a, 3); xep(moi, b, 1, 2); chuyen(a, cu, moi);
+    const truoc = chup(), r = lam(() => keHoach.xepHangLoat(P.mbManager, { classId: moi, kind: 'cp1', studentIds: [a, b], tuan: deu(4), force: true }));
+    bang(r.dong.map((x: any) => x.hanhDong), ['doi', 'doi'], 'kết quả');
+    bang([cps(a, moi), cps(b, moi)], [[[4, 1, 4]], [[1, 1, 4]]], 'tuần mới');
+    lam(() => hoanTacLich.hoanTacXep(P.mbManager, r.dao)); assert(chup() === truoc, 'Hoàn tác');
+  }));
+
+  check('67a-17 · câu cảnh báo tính theo đúng số HV sẽ mang (`soSapXep`), kể cả khi lượt chưa thi ở lớp cũ nhận lượt khác của lớp', thu(() => {
+    const cu = lopKet(), moi = lopKet(), [a, c] = them(cu, 2), [b] = them(moi);
+    for (const s of [a, c]) { xep(cu, s, 1, 3); sang(s, moi); }
+    xep(moi, b, 1, 1);
+    for (const [s, n, w, so_] of [[a, 2, 4, 2], [c, 1, 1, 1]] as const) {
+      const truoc = regular.soSapXep(regular.luotCuaLoTrinh(lt(s)), moi, n, tuan(w)), id = xep(moi, s, n, w);
+      bang([truoc, one('SELECT attempt_no n FROM assessment_attempts WHERE id = ?', id).n], [so_, so_], `lượt ${n}`);
+    }
+  }));
+
+  check('67a-18 · HV vừa chuyển tới, chưa có lượt ở lớp này: Bảng HV, Phân tích không mọc cột của lớp cũ; lớp chưa có lượt nào thì vẫn hiện bài cũ', thu(() => {
+    const cu = lopKet(), moi = lopKet(), rong = lopKet(), [a, c] = them(cu, 2), [b] = them(moi);
+    for (const s of [a, c]) daThi(cu, s, 3, -2);
+    cham(xep(moi, b, 1, -4)); chuyen(a, cu, moi); chuyen(c, cu, rong);
+    const tl = (l: number, s: number) => lam(() => classes.classRoster(P.mbManager, l)).find((x: any) => x.id === s).timeline.filter((x: any) => x.kind === 'checkpoint').map((x: any) => x.luotLop);
+    bang(tl(moi, a), [1, null, null], 'Bảng HV'); bang(tl(rong, c), [1, 2, 3], 'lớp chưa có lượt nào');
+    bang(lam(() => phanTich.phanTichLop(P.mbManager, moi)).cot.map((x: any) => x.key), ['checkpoint:1'], 'Phân tích');
   }));
 
   // ---------------------------------------------------------------- migrate
