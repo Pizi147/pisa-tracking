@@ -166,8 +166,11 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
   const cua = (dau: string, o: Partial<CauTin> = {}) => ra(dau, viecHv, [...mau_(n.lop), ...han], o);
   /** Để biết: `truoc` = mẩu riêng của tin, rồi người · (HV) · lớp; từ hai người / hai lớp thì đếm. */
   const biet = (dau: string, truoc: (string | null)[] = [], o: Partial<CauTin> = {}, hvSau: string | null = null) =>
-    ra(dau, null, mau_(...truoc, d.nguoi.length > 1 ? t('{n} người', { n: d.nguoi.length }) : d.nguoi[0], hvSau, d.lop.length > 1 ? t('{n} lớp', { n: d.lop.length }) : d.lop[0] && dau.includes(d.lop[0]) ? null : d.lop[0]), o);
+    ra(dau, null, mau_(...truoc, d.nguoi.length > 1 ? t('{n} người', { n: d.nguoi.length }) : d.nguoi[0], hvSau, d.lop.length > 1 ? t('{n} lớp', { n: d.lop.length }) : d.lop[0] && [dau, ...truoc].some((c) => c?.includes(d.lop[0])) ? null : d.lop[0]), o);
   const nguyenChu = () => biet(nguyen, [], { loiNhan: THAN_KHAC.has(n.kind ?? '') ? than : null });
+
+  /* N565: tên GV đã nghỉ, lớp nào thiếu đứng ngay hàng dưới, không để tên người xoá tài khoản chiếm chỗ. */
+  if (n.kind === 'nghi_chua_nguoi') return ra(nguyen, null, mau_(than));
 
   switch (d.loai) {
     case 'giao': return cua(ai ? t('**{x}** giao bạn', { x: ai }) : t('Việc mới'));
@@ -200,7 +203,7 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
       /* N493: tên việc hai phần ("Nhận thông tin · Chuyển lớp") — bỏ đúng mẩu tên HV ở cuối, không cắt sau phần đầu. */
       const ten = (n.title ?? '').split(' · ').slice(0, -1).join(' · ') || dau;
       if (d.cuaBan) return ra(t('Việc mới'), mot ? noi(ten, mot.ten) : nguyen, mau_(...(mot?.chu?.split(' · ') ?? [])));
-      return hvs.length && dau === 'Chuyển lớp' ? biet(CAU_HV.chuyen_luot!(mot?.ten ?? t('{n} HV', { n: d.soHv })), mot?.chu?.split(' · ')) : nguyenChu();
+      return hvs.length && dau === 'Chuyển lớp' ? biet(CAU_HV.chuyen_luot!(mot?.ten ?? t('{n} HV', { n: d.soHv })), mot?.chu?.split(' · ') ?? (mot ? manh : [])) : nguyenChu();
     }
     case 'yc_kq': {
       const m = /^(.*?) · (Đã duyệt|Bị từ chối|Đã trả lời|Tự đóng)(?:: ?([\s\S]*))?$/.exec(n.title ?? '');

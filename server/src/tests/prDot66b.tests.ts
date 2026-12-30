@@ -33,7 +33,6 @@ export async function runPrDot66bTests(t: any) {
   const chay = (sql: string, ...a: unknown[]) => Number(conn.prepare(sql).run(...a).lastInsertRowid);
   const bang = (a: unknown, b: unknown, ten: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${ten}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
   const lam = <T>(fn: () => T): T => { xoaNho(); const r = fn(); xoaNho(); return r; };
-  const loi = (fn: () => unknown): any => { try { lam(fn); return null; } catch (e) { xoaNho(); return e; } };
   const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const NOW = new Date().toISOString(), T2 = week.mondayOf(TODAY) as string, MB = one(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
   const tuan = (n: number) => addDays(T2, 7 * n) as string, ky = (n: number) => week.ensurePeriod(tuan(n)).id as number;
@@ -83,38 +82,35 @@ export async function runPrDot66bTests(t: any) {
   /** Dữ liệu cũ (trước N562): HV sang lớp mới mà lượt vẫn ở lớp cũ. */
   const sang = (sid: number, lop: number) => { chay('UPDATE enrollments SET class_id = ? WHERE student_id = ?', lop, sid); xoaNho(); };
   const chamMot = (id: number) => { chay(`INSERT INTO assessment_scores (attempt_id, skill, raw_score, raw_total, entered_by, entered_at) VALUES (?, 'reading', 10, 20, ?, ?)`, id, GV, NOW); xoaNho(); };
-  const ten = (sid: number) => one('SELECT full_name n FROM students WHERE id = ?', sid).n as string;
   const chup = (ss: number[]) => JSON.stringify(ss.map((s) => [luot(s), all(`SELECT k.* FROM attempt_skills k JOIN assessment_attempts a ON a.id = k.attempt_id WHERE a.student_id = ? ORDER BY k.id`, s).map(({ updated_at: _, ...r }) => r)]));
 
-  check('66b-6a · N562: xếp Checkpoint cho HV còn đúng lượt đó chưa thi ở lớp cũ = dời chính lượt đó sang lớp này, tuần này; HV đã có điểm giữ nguyên, ghi tên và lý do; Hoàn tác trả đúng lượt cũ', thu(() => {
-    const cu = lopKet(), moi = lopKet(6), [a, b, c] = them(cu, 3), maCu = one('SELECT code FROM classes WHERE id = ?', cu).code;
+  check('66b-6a · N562: xếp Checkpoint cho HV còn đúng lượt đó chưa thi ở lớp cũ = dời chính lượt đó sang lớp này, tuần này; HV đã có điểm giữ lượt cũ, nhận Checkpoint 2 (N564); Hoàn tác trả đúng lượt cũ', thu(() => {
+    const cu = lopKet(), moi = lopKet(6), [a, b, c] = them(cu, 3);
     const ia = xep(cu, a, 1, -2), ib = xep(cu, b, 1, -2); chamMot(ib); chay('UPDATE attempt_skills SET deadline_override = ? WHERE attempt_id = ?', tuan(-1), ia);
     for (const s of [a, b, c]) sang(s, moi);
     const truoc = chup([a, b, c]);
     const r = lam(() => keHoach.xepCaLopDeXuat(P.mbManager, moi));
-    bang([r.daLuu, r.dong.filter((x: any) => x.loi).map((x: any) => [x.ten, x.loi])], [2, [[ten(b), `Đã thi Checkpoint 1 ở lớp ${maCu}`]]], 'kết quả');
+    bang([r.daLuu, r.dong.filter((x: any) => x.loi).map((x: any) => [x.ten, x.loi])], [3, []], 'kết quả');
     bang(luot(a).map((x) => [x.id, x.so, x.lop, x.status]), [[ia, 1, moi, 'planned']], 'lượt cũ dời, không tạo lượt mới');
     assert(luot(a)[0].w >= T2 && luot(a)[0].w === luot(c)[0].w, `cùng tuần cả lớp: ${luot(a)[0].w}, ${luot(c)[0].w}`);
     bang(one('SELECT COUNT(deadline_override) n FROM attempt_skills WHERE attempt_id = ?', ia).n, 0, 'hạn chấm riêng của tuần cũ');
-    bang(luot(b).map((x) => [x.id, x.lop, x.w]), [[ib, cu, tuan(-2)]], 'lượt có điểm giữ');
+    bang(luot(b).map((x) => [x.id === ib, x.so, x.lop, x.w]), [[true, 1, cu, tuan(-2)], [false, 2, moi, luot(a)[0].w]], 'lượt có điểm giữ, lượt mới là Checkpoint 2');
     assert(lam(() => keHoach.luoiThuong(P.mbManager, moi)).cot.some((x: any) => x.kind === 'cp1' || x.kind === 'checkpoint:1' || /1$/.test(x.kind)), 'lưới lớp mới có cột');
     lam(() => hoanTacLich.hoanTacXep(P.mbManager, r.dao)); bang(chup([a, b, c]), truoc, 'Hoàn tác');
   }));
-  check('66b-6b · Xếp một HV: dời lượt chưa thi, lượt có điểm báo lý do; lượt chưa thi mang số khác ở lớp cũ theo lớp mới như lúc chuyển lớp (N562), không đánh lại số', thu(() => {
+  check('66b-6b · Xếp một HV: dời lượt chưa thi, đã thi Checkpoint 1 thì được xếp Checkpoint 2 (N564); lượt chưa thi mang số khác ở lớp cũ theo lớp mới như lúc chuyển lớp (N562), không đánh lại số', thu(() => {
     const cu = lopKet(), moi = lopKet(6), [a, b, c] = them(cu, 3);
     const ia = xep(cu, a, 1, -2), ib = xep(cu, b, 1, -2), ic = xep(cu, c, 1, 3); chamMot(ib);
     for (const s of [a, b, c]) sang(s, moi);
     bang(xep(moi, a, 1, 1), ia, 'cùng lượt');
     bang(luot(a).map((x) => [x.so, x.lop, x.w]), [[1, moi, tuan(1)]], 'sang lớp này, tuần này');
-    const e = loi(() => keHoach.xepMoiThuong(P.mbManager, { classId: moi, studentId: b, kind: 'cp1', tuan: deu(1), force: true }));
-    assert(e?.status === 400 && /^Đã thi Checkpoint 1 ở lớp /.test(e.message), String(e?.message));
+    xep(moi, b, 1, 1); bang(luot(b).map((x) => [x.so, x.lop, x.w]), [[1, cu, tuan(-2)], [2, moi, tuan(1)]], 'đã thi ở lớp cũ');
     bang(lam(() => standing.standingFor([b])).get(b).attemptLabel, 'Checkpoint 1', 'kết quả gần nhất');
     xep(moi, c, 2, 4);
     bang(luot(c).map((x) => [x.id === ic, x.so, x.lop, x.status, x.w]), [[true, 1, moi, 'planned', tuan(1)], [false, 2, moi, 'planned', tuan(4)]], 'lượt sót theo lớp mới');
   }));
-  check('66b-6c · Câu báo sau "Xếp cả lớp": tên từng HV lỗi, gộp theo lý do; lý do có bản Anh', () => {
+  check('66b-6c · Câu báo sau "Xếp cả lớp": tên từng HV lỗi, gộp theo lý do', () => {
     bang(d.loiXepTheoLyDo([{ ten: 'A', loi: 'x' }, { ten: 'B', loi: null }, { ten: 'C', loi: 'y' }, { ten: 'D', loi: 'x' }]), [{ ten: 'A, D', loi: 'x' }, { ten: 'C', loi: 'y' }], 'gộp');
-    bang(dichMau('en', 'Đã thi Checkpoint 1 ở lớp MB KET 01'), 'Already took Checkpoint 1 in class MB KET 01', 'bản Anh');
     assert(/loiXepTheoLyDo\(r\.dong\)/.test(web('modules/test/keHoach/LopKeHoach.tsx')), 'LopKeHoach chưa ghi tên HV');
   });
 

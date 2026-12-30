@@ -223,7 +223,7 @@ export function TomLanXuLy({ ngayVp, gvcn, nhan, ngayXl, choHead }: {
 }
 
 /** Mốc vi phạm dưới tên em (chủ SP 12/11): "RP1", "WL1"… (N126 ③), không "Đã tới"; chưa có → "Chưa có vi phạm". Cùng `bac` với thang. */
-export const chuMoc = (bac: number, coViPham = true): string => nhanMocViPham(bac, dich) ?? (coViPham ? t('Chưa có mốc') : t('Chưa có vi phạm'));   // PTA 12/11: có vi phạm mà chưa tới mốc → "Chưa có mốc"
+export const chuMoc = (bac: number, coViPham = true): string => nhanMocViPham(bac, false, dich) ?? (coViPham ? t('Chưa có mốc') : t('Chưa có vi phạm'));   // PTA 12/11: có vi phạm mà chưa tới mốc → "Chưa có mốc"
 
 /** Chip mốc cạnh tên em → hộp nhỏ tại chỗ (thang, Khai bậc, Lịch sử của em). */
 export function ChipBac({ bac, ten, ngan, children }: { bac: number; ten: string; /** v31 a1: nhãn gọn ("RP1", "WL2" — WL nền đỏ nhạt), không ▾. */ ngan?: string; children: (dong: () => void) => ReactNode }) {

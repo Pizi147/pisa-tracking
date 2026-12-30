@@ -32,7 +32,7 @@ import { HttpError, addDays, badRequest, conflict, forbidden, isIsoDate, notFoun
 import { can, coQuyenBuocTiepEm, grantPhiaTvv, isCoreTeacherOf, laAdminCua, loadPrincipal, napTruocPhamVi, quyenTamXuLy, type Principal } from '../permissions.ts';
 import { archiveStudent, coQuyenBuocTiep, docChoTrangThai, goQuayLaiCuaBuocTiep, hoanTacHocLai, hoanTacKetThuc, hoanTacQuayLai, hoanTacTamDung, hocLai, ketThucSangTamDung, setStudentStatus, unarchiveStudent, viecTrangThaiCuoi } from '../students/students.ts';
 import { huyLenh, raLenh } from '../classes/lenhChuyen.ts';
-import { seGiaoChuyenLop } from '../classes/lienPhongBan.ts';
+import { nhanTinCacLop, seGiaoChuyenLop } from '../classes/lienPhongBan.ts';
 import { chuKqGan, dauVaoTuLoTrinh, docTenKhac, type LoTrinhMoiSauThi } from '../classes/luatLoTrinh.ts';
 import { lichMtCua } from '../classes/schedule.ts';
 import { mondayOf } from '../platform/week.ts';
@@ -53,9 +53,10 @@ import { gvcnCua } from '../fasttrack/skillSchedule.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { CO_KET_QUA_THI_SQL } from '../students/tamDung.ts';
 import { chuKhung, duocGiao, ghiNguoiLam, giaoChoNguoi } from '../worklist/khungViec.ts';
-import { headCua } from '../worklist/nguoiNhan.ts';
+import { adminO, headCua } from '../worklist/nguoiNhan.ts';
 import { baoSuaXong, docViec, hanKhiBoXong, thuSuaXong } from '../worklist/giaoViec.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
+import { docViecChinh, tinMoViecChinh } from '../worklist/tuyenChinh.ts';
 import { aiBietHen, baoRoiLenh, baoSangLenh, daXetHen, doiCua, dongBoViecHen, gopTinLenh, henKhongThanh, henToiTuan, nguoiGiuViecMo, thiHanhHen, traKhoaHen, trongTraHen, tuanO, type HenVao, type OHen, type ViecHen } from '../worklist/viecHen.ts';
 import { boHenKetThuc, ketThucSau, lucHenBuocTiep } from './henKetThuc.ts';
 import { TIN_TU, boChuongKetThuc, docTaoViec, dungTuyenLe, gomKetThucHoc, khoaHenBuocTiep, khoaHenQuayLai, seGiaoTuyenLe, themLaiTin, tinKetThuc, traTinKetThuc, tuyenLe, tuyenLeHv } from '../worklist/tuyenLe.ts';
@@ -392,6 +393,7 @@ export function xemTruocLoTrinhMoi(p: Principal, cycleId: number, input: ChonBuo
     caseMo.length ? `Kết thúc ${tenCu} · đóng ${caseMo.length} Case${mon ? ` (${mon})` : ''} — Kết thúc lộ trình` : `Kết thúc ${tenCu}`,
     ...(soPa ? [`Dừng ${soPa} PA — Dừng · kết thúc lộ trình`] : []),
   ];
+  const cl = lt.lopDich && lopMoiId && dangHocSauDoi(c) ? chuyenLopSauThi(p, c.student_id, lopMoiId, batDau, c.buoc_tiep === 'lo_trinh_moi' ? (JSON.parse(c.buoc_tiep_json ?? '{}') as GhiBuocTiep).lenhId : undefined, true) : null;
   const giu = lopMoiId ? lopGiuCua(c) : lt.lopDich;   // không chọn lớp khác → lớp đích chính là lớp giữ (đã đọc một lần)
   return {
     routeGoiY: routeGoiYLoTrinhMoi(c.route), route: lt.route, loi: lt.loi, dong, lopGiu: giu ? { id: giu.id as number, code: giu.code as string } : null,
@@ -400,9 +402,10 @@ export function xemTruocLoTrinhMoi(p: Principal, cycleId: number, input: ChonBuo
     /** N367: việc sẽ giao nếu lưu (Giữ lớp: khi có "Tạo việc"), cho hộp báo. HV đang học sang lớp khác đi đường Chuyển lớp (hẹn tuần vẫn ra quyết định ngay);
         còn lại đi đường Học lại, hẹn tuần sau cũng giao ngay lúc lưu (N543).
         ponytail: Đổi mà lộ trình mới cũ đã có điểm (`diThang`) thì lúc lưu không sinh việc, xem trước vẫn kể; muốn đúng cả ca đó phải thử hoàn tác trước. */
-    viec: !lt.lopDich ? [] : lopMoiId && dangHocSauDoi(c) ? [...viecChuyenLopSauThi(c.student_id, lopMoiId, batDau, c.buoc_tiep === 'lo_trinh_moi' ? (JSON.parse(c.buoc_tiep_json ?? '{}') as GhiBuocTiep).lenhId : undefined),
-        ...(lopMoiId === c.lop_id ? [] : seGiaoTuyenLe(p.userId, 'lo_trinh_moi', [lopMoiId], { tuan: batDau }).get(lopMoiId) ?? []).filter((v) => v.vai !== 'BPXL').map((v) => (batDau === homNay ? { ...v, han: homNay } : v))]   // N559: GVCN lớp mới
+    viec: !lt.lopDich ? [] : cl && lopMoiId ? [...cl.viecGiao[batDau] ?? [],
+        ...(lopMoiId === c.lop_id ? [] : seGiaoTuyenLe(p.userId, 'lo_trinh_moi', [lopMoiId], { tuan: batDau }).get(lopMoiId) ?? []).filter((v) => v.vai !== 'BPXL' && (v.vai !== 'Admin' || batDau === homNay)).map((v) => (batDau === homNay && v.vai !== 'Admin' ? { ...v, han: homNay } : v))]   // N559: GVCN lớp mới
       : seGiaoTuyenLe(p.userId, 'lo_trinh_moi', [lt.lopDich.id], { tuan: batDau }).get(lt.lopDich.id) ?? [],
+    /** N563: sang lớp khác ngay → BPXL chỉ có tin. */ tinNgay: batDau === homNay ? cl?.tinNgay ?? null : null,
   };
 }
 /** GET /cycles/:id/buoc-tiep/viec — ô "Giao việc" (Đợt 40c-2): việc và người nhận nếu lưu ngay với ô tích, đúng hàm lúc giao. HV không có lớp / ở Lưu trữ → rỗng (không giao).
@@ -418,7 +421,7 @@ export function viecSeGiaoBuocTiep(p: Principal, cycleId: number, chon: unknown,
   if (o.tuan && (loai !== 'hoc_tiep' || !tuanHopLe(o.tuan, demoToday()))) throw badRequest(LOI_TUAN_BAT_DAU);
   if (o.lop && o.tuan) {
     chanLopNgoai(p, c, o.lop);
-    return viecChuyenLopSauThi(c.student_id, o.lop, o.tuan, c.buoc_tiep_hen ? (JSON.parse(c.buoc_tiep_json ?? '{}') as GhiBuocTiep).lenhId : undefined);
+    return chuyenLopSauThi(p, c.student_id, o.lop, o.tuan, c.buoc_tiep_hen ? (JSON.parse(c.buoc_tiep_json ?? '{}') as GhiBuocTiep).lenhId : undefined)?.viecGiao[o.tuan] ?? [];
   }
   const tvv = loai === 'dung_hoc' ? (db().prepare('SELECT consultant_user_id AS u FROM students WHERE id = ?').get(c.student_id) as any)?.u ?? null : null;
   return seGiaoTuyenLe(p.userId, loai, [lop], { khoa: loai === 'hoc_tiep' ? c.id : c.student_id, tvv, tuan: o.tuan }).get(lop) ?? [];
@@ -426,19 +429,25 @@ export function viecSeGiaoBuocTiep(p: Principal, cycleId: number, chon: unknown,
 /** Lúc lưu Lộ trình mới HV đang học lớp cũ: đang học sẵn, hoặc Đổi từ Tạm dừng / Kết thúc (gỡ lựa chọn cũ trước, HV về đang học). */
 const dangHocSauDoi = (c: any): boolean => (c.ghi_danh === 'active' && c.em_status === 'active') || c.buoc_tiep === 'tam_dung' || c.buoc_tiep === 'ket_thuc';
 /** N367: việc `raLenh` của Bước tiếp sẽ sinh khi HV rời lớp đang giữ sang `lopDichId` từ `tuan` — cùng tham số lệnh (giữa khoá · chuyển lớp). `boLenh` = lệnh của lựa chọn đang lưu: Đổi / sửa tại chỗ huỷ nó trước (`hoanTac`). */
-function viecChuyenLopSauThi(studentId: number, lopDichId: number, tuan: string, boLenh?: number): ViecSeGiao[] {
+function chuyenLopSauThi(p: Principal, studentId: number, lopDichId: number, tuan: string, boLenh?: number, ltm = false): ReturnType<typeof seGiaoChuyenLop> | null {
   const e = db().prepare(`SELECT e.class_id, e.started_at, l.is_fast_track, (SELECT branch_id FROM classes WHERE id = ?2) AS cn_dich FROM enrollments e JOIN classes l ON l.id = e.class_id
     WHERE e.student_id = ?1 ORDER BY e.status IN ('active', 'paused') DESC, e.id DESC LIMIT 1`).get(studentId, lopDichId) as any;
-  if (!e || e.class_id === lopDichId) return [];
+  if (!e || e.class_id === lopDichId) return null;
   return seGiaoChuyenLop(studentId, { id: e.class_id, ft: !!e.is_fast_track, vao: e.started_at }, { id: lopDichId, branch_id: e.cn_dich ?? null },
-    { huong: 'chuyen_lop', boiCanh: 'giua-khoa', homNay: demoToday(), boLenh, tuan }).viecGiao[tuan] ?? [];
+    { huong: 'chuyen_lop', boiCanh: 'giua-khoa', homNay: demoToday(), boLenh, tuan, boi: p.userId, ltm });
 }
 /** N367: Học tiếp ngay sang lớp khác — việc sẽ giao theo từng lớp chọn được: "Ngay hôm nay" chỉ có Bàn giao của lớp cũ, lớp đến nào cũng như nhau → tính một lần. */
-export function viecHocTiepLopKhac(studentId: number, lopDichId: number | undefined): ViecSeGiao[] {
+export function viecHocTiepLopKhac(p: Principal, studentId: number, lopDichId: number | undefined): ViecSeGiao[] {
   if (!lopDichId) return [];
   /* N543: lựa chọn đang hẹn đã ra quyết định chuyển lớp; lưu "ngay" huỷ nó trước. */
   const hen = db().prepare(`SELECT buoc_tiep_json ->> '$.lenhId' AS l FROM learning_cycles WHERE student_id = ? AND buoc_tiep_hen IS NOT NULL ORDER BY seq DESC LIMIT 1`).get(studentId) as { l: number | null } | undefined;
-  return viecChuyenLopSauThi(studentId, lopDichId, demoToday(), hen?.l ?? undefined);
+  return chuyenLopSauThi(p, studentId, lopDichId, demoToday(), hen?.l ?? undefined)?.viecGiao[demoToday()] ?? [];
+}
+/** `GET …/hoc-lai/lop-dich?hocTiep=1`: + việc sẽ giao, + BPXL có tin theo từng lớp (N563). Theo lô, không câu theo số lớp. */
+export function lopHocTiepKhac<L extends { id: number; chiNhanhId: number | null }, R extends { lop: L[]; lopCu: { id: number } | null }>(p: Principal, studentId: number, r: R): Omit<R, 'lop'> & { viec: ViecSeGiao[]; lop: (L & { tinNgay: string | null })[] } {
+  const khac = r.lop.filter((l) => l.id !== r.lopCu?.id);
+  const nt = r.lopCu ? nhanTinCacLop(khac.map((l) => ({ id: l.id, branchId: l.chiNhanhId })), false, r.lopCu.id, p.userId) : null;
+  return { ...r, viec: viecHocTiepLopKhac(p, studentId, khac[0]?.id), lop: r.lop.map((l) => ({ ...l, tinNgay: nt?.get(l.id)?.tinNgay ?? null })) };
 }
 
 /**
@@ -800,9 +809,9 @@ const lanBoCuoi = (cycleId: number): { luc: string; thamSo: string | null; viecH
   return r ? { luc: r.luc, thamSo: r.thamSo, viecHen: r.v ? JSON.parse(r.v) : null } : null;
 };
 /** N257: TVV của HV + GVCN lớp học tiếp. */
-const nhanHocTiep = (sid: number, lop: number | null): { ten: string; nhan: number[] } => {
-  const s = db().prepare('SELECT full_name AS ten, consultant_user_id AS u FROM students WHERE id = ?').get(sid) as { ten: string; u: number | null };
-  return { ten: s.ten, nhan: [s.u, ...gvcnCua(lop)].filter((u): u is number => !!u) };
+const nhanHocTiep = (sid: number, lop: number | null, /** N569: Admin chi nhánh của lớp này cũng có tin. */ lopAdmin: number | null = null): { ten: string; nhan: number[] } => {
+  const s = db().prepare('SELECT full_name AS ten, consultant_user_id AS u, (SELECT branch_id FROM classes WHERE id = ?2) AS cn FROM students WHERE id = ?1').get(sid, lopAdmin) as { ten: string; u: number | null; cn: number | null };
+  return { ten: s.ten, nhan: [s.u, ...gvcnCua(lop), ...adminO(s.cn)].filter((u): u is number => !!u) };
 };
 
 const tinHocTiep = (cycleId: number) => db().prepare('SELECT * FROM notifications WHERE dedup_key >= ? AND dedup_key < ?').all(`hoc_tiep:${cycleId}:`, `hoc_tiep:${cycleId};`) as Record<string, unknown>[];
@@ -1010,7 +1019,7 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
       ghi.lenhId = (conn.prepare('SELECT id FROM lenh_chuyen_lop WHERE student_id = ? ORDER BY id DESC LIMIT 1').get(c.student_id) as any).id;
       const { dongCaseLt, dongPhoiHop } = JSON.parse((conn.prepare('SELECT buoc_tiep_json AS j FROM learning_cycles WHERE id = ?').get(cycleId) as any).j ?? '{}') as GhiBuocTiep;
       if (dongCaseLt) Object.assign(ghi, { dongCaseLt, dongPhoiHop });   // `apDungMotDong` vừa ghi: `ghi` lưu đè cả cột ở dưới
-      if (viecCu && viecHen?.huy) baoSangLenh(p, c.student_id, viecCu, biet, ghi.lenhId!, { o: oCuaVao(c, vao, batDau) });
+      if (viecCu && viecHen?.huy) baoSangLenh(p, c.student_id, viecCu, biet, ghi.lenhId!, { o: oCuaVao(c, vao, batDau) }, lucDau);
       if (giuLenh && hen) gopTinLenh(p, c.student_id, ghi.lenhId!, lucLenh, [ghi.dat!, ...docHt], doiCua({ o: oCuaVao(c, gCu.vao, cu.buoc_tiep_hen) }, { o: oCuaVao(c, vao, hen) }));
     } else if (chon === 'lo_trinh_moi' && coLtSau && !hen && c.em_status === 'active') {
       /* Đi thẳng, em đang học lộ trình sau (của lựa chọn cũ): đã ở lộ trình mới — chỉ ghi lựa chọn; ngày thi + Số lượng MT (N239, cùng `updateCycle` như Sửa thông tin: tăng thì máy xếp thêm MT) áp vào lộ trình đó. */
@@ -1051,12 +1060,15 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
     ghiNhatKy({ actorUserId: p.userId, action: 'cycle.buoc_tiep', entityType: 'learning_cycle', entityId: cycleId,
       before: { buocTiep: cu.buoc_tiep ?? null, buocTiepHen: cu.buoc_tiep_hen ?? null }, after: { buocTiep: chon, buocTiepHen: hen, lopMoiId, ...ghi, ...(viecHen?.huy ? { _viecHen: viecHen } : {}) } });
     /* N257 (chủ SP 16/12): chọn Học tiếp (kể cả Head / QL làm thay) → TVV của HV + GVCN lớp học tiếp nhận chuông "để biết"; người bấm không nhận. Sửa ô / Hoàn tác không báo lại. */
-    const nhanHt = () => nhanHocTiep(c.student_id, ghi.viecLuc || (ghi.viecHen?.tao && Object.keys(ghi.viecHen.han).length) ? null : lopMoiId ?? c.lop_id ?? null);   /* đã giao việc "Nhận thông tin" cho GVCN: không báo thêm tin thứ hai */
+    const nhanHt = () => nhanHocTiep(c.student_id, ghi.viecLuc || (ghi.viecHen?.tao && Object.keys(ghi.viecHen.han).length) ? null : lopMoiId ?? c.lop_id ?? null,
+      hen || ghi.viecLuc || ghi.quayLaiTu || (lopMoiId && lopMoiId !== c.lop_id) ? null : c.lop_id);   /* N569: giữ lớp, làm ngay, không giao việc thì Admin có tin ở đây; đã giao việc "Nhận thông tin" cho GVCN: không báo thêm tin thứ hai */
     if (doiHocTiep && !(o.hoanTac && o.tin)) { const s = nhanHt(); doiTinHocTiep(p, cycleId, c.student_id, s, chuHocTiep(s.ten, lop ?? c.lop_code, hen), lucDau); }
     if (chon === 'hoc_tiep' && cu.buoc_tiep !== 'hoc_tiep' && !o.hoanTac) {
       const s = nhanHt();
       const nhan = new Set(s.nhan.filter((u) => u !== p.userId));
       notifyLo(tinN257(cycleId, c.student_id, [...nhan], chuHocTiep(s.ten, lop ?? c.lop_code, hen), hen ? nowIso() : homNay));
+      const vc = ghi.viecLuc || ghi.viecHen?.tao ? docViecChinh('hoc_tiep', [cycleId]).get(cycleId) : undefined;
+      if (vc) tinMoViecChinh([[vc.id, `hoc_tiep:${cycleId}:`, `hoc_tiep:${cycleId};`]]);   // N570 ③
       /* N539 ⑳: HV đang ở Lưu trữ thì đây cũng là quay lại học — báo nốt người chưa có tin trên. */
       if (ghi.quayLaiTu) tuyenLeHv(p, 'quay_lai', c.student_id, c.student_id, [], false, !hen && !!lopMoiId && lopMoiId !== c.lop_id, null, { tru: [...nhan] });
     }

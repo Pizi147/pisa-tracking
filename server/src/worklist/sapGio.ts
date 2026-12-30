@@ -17,10 +17,9 @@ import { GROUP_META, myWork, type WorkGroupKey, type WorkItem } from './mywork.t
 const TOI_DA = 20, TRAN_KHOA = 300;
 /** Ngày + giờ Việt Nam của mốc `ms` cộng 1 giờ. */
 const sau1Gio = (ms: number): [string, string] => { const s = new Date(ms + 8 * 3_600_000).toISOString(); return [s.slice(0, 10), s.slice(11, 16)]; };
-/** Bản ghi giữ giờ của một dòng: việc chính SOS theo lượt; Trao đổi với PH gộp nhiều nội dung thì giờ có thể ở nội dung bất kỳ. */
+/** Bản ghi giữ giờ của một dòng: việc chính SOS theo lượt. */
 const viecCua = (it: WorkItem): [string, number][] => {
   if (it.key.startsWith('sos_cha:')) return [['sos', it.attemptId!]];
-  if (it.noiDung) return it.noiDung.ids.map((id) => ['bao_ph', id]);
   const g = giaoCuaDong(it);
   return g ? [g] : [];
 };

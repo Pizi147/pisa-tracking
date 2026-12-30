@@ -11,7 +11,7 @@ import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { sqlNguongMiniTest } from '../platform/cauHinh.ts';
 import type { Principal } from '../permissions.ts';
 import { laMtFt,
-  BAC_0_NHAN, PERMISSIONS, ROUTE_KHAC, chuMotDong, chuTron, moTaPa, tenKhac, tenRoute, BAC_CO_MEETING, bacNgan, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, CASE_OUTCOME_LABEL, MAU_MO_TA_CASE, caseTopicLabel, chuThat, laWl, hanKyGhiKetQua, soNgayKyKqPa, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
+  BAC_0_NHAN, PERMISSIONS, ROUTE_KHAC, chuMotDong, chuTron, moTaPa, tenKhac, tenRoute, BAC_CO_MEETING, bacNgan, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, bacKeTiep, bacTheoThang, laLoaiThang, CASE_OUTCOME_LABEL, MAU_MO_TA_CASE, caseTopicLabel, chuThat, laWl, hanKyGhiKetQua, soNgayKyKqPa, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
   type CaseOutcome, type InterventionKind, type LoaiYeuCau, type TrangThaiYc,
   type TruongDeXuat, type TruongYeuCau,
 } from '../../../shared/domain/index.ts';
@@ -41,10 +41,10 @@ import { CO_THE_KHONG_THEO_DOI, LY_DO_DU_PA, LA_CASE_MT, LY_DO_KHI_MO_LAI, NOT_U
 import { phanHien } from './phanThe.ts';
 import { chotYeuCau } from './yeuCau.ts';
 import type { BanGhiDao } from '../platform/ghiDao.ts';
-import { trangThaiYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
+import { BAC_DANG_CO_SQL, BAC_RF_SQL, trangThaiYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
 import { dongBoNhacNho } from '../yThuc/nhacNho.ts';
 import { apDungDeXuatChuyenLop, kiemDeXuatChuyenLop } from '../classes/lenhChuyen.ts';
-import { apDungSuaKhai, chotDeXuatYThuc, duyetThuHoiYThuc, quetYThucHetHan, huyThuHoiYThuc, kiemNguoiGuiYThuc, kiemRutSuaKhai, rutDeXuatYThuc, soLieuThuHoi, suaDeXuatYThuc } from '../yThuc/xuLy.ts';
+import { apDungSuaKhai, chotDeXuatYThuc, duyetThuHoiYThuc, giuTenLucQuyet, quetYThucHetHan, huyThuHoiYThuc, kiemNguoiGuiYThuc, kiemRutSuaKhai, rutDeXuatYThuc, soLieuThuHoi, suaDeXuatYThuc } from '../yThuc/xuLy.ts';
 import { dongMeetingHuyDuyet, dongViecTheoXuLy } from '../yThuc/baoPhTvv.ts';
 import { apDungDeNghiHan, donChuongDeNghiHan, huyDuocDoiHan, huyDuyetHan } from '../worklist/deNghiHan.ts';
 import { THE_CHET_SQL, chanDuaVeCho, chanPhanVeCho, chayBuocBiBo, dongCuaPhan, dongCuaThe, dongTheoThe, duyetBoBuoc, goTinKyNang, quyetPhanBo } from '../yThuc/chonBuocSos.ts';
@@ -275,7 +275,9 @@ const canCuMoTa = (chu: string | null | undefined): [string, string][] => (chuTh
 const MO_TA_CASE_SQL = `COALESCE(CASE WHEN NOT ${LA_CASE_MT('sc')} THEN NULLIF(TRIM(sc.summary), '') END,
   (SELECT ci.observation FROM case_issues ci WHERE ci.case_id = sc.id AND ci.role = 'primary' LIMIT 1)) AS mo_ta_case`;
 
-const tenBac = (b: number | undefined): string => (b ? nhanLoaiXuLy(kindCuaBac(b)) : BAC_0_NHAN);
+/** Lộ trình đang tính của HV ở thẻ `y` (đối tượng = HV) là RF, như `EmYThuc.rf`. */
+const DANG_RF = `((SELECT lt_.route FROM learning_cycles lt_ WHERE lt_.student_id = y.doi_tuong_id ORDER BY lt_.status = 'active' DESC, lt_.seq DESC LIMIT 1) IS 'RF')`;
+const tenBac = (b: number | undefined, rf: boolean | undefined): string => (b ? nhanLoaiXuLy(kindCuaBac(b, !!rf)) : BAC_0_NHAN);
 
 /** N469: kỳ Kết quả của PA bắt đầu hôm nay; 2 tuần giữ chữ cũ. */
 const chuSoTuan = (n: number) => (n === 2 ? 'hai' : n);
@@ -783,30 +785,35 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     nap: (conn, ds) => napTheoDoiTuong(conn, ds,
       `SELECT m.id, (SELECT COUNT(*) FROM attachments a WHERE a.owner_type = 'discipline_measure' AND a.owner_id = m.id) AS so_tep,
          EXISTS (SELECT 1 FROM attachments a WHERE a.owner_type = 'discipline_measure' AND a.owner_id IN (m.id, m.thay_cho) AND TRIM(a.url) <> '') AS co_thu,
+         m.kind, (SELECT c.route FROM learning_cycles c WHERE c.id = m.cycle_id) = 'RF' AS rf, (SELECT json_array(cu.kind, cu.custom_name) FROM discipline_measures cu WHERE cu.id = m.thay_cho) AS lan_cu,
          (SELECT COUNT(*) FROM measure_violations v WHERE v.measure_id = m.id) AS so_vp FROM discipline_measures m WHERE m.id IN (?)`),
     moTa: (yc, ngu) => {
       const d = (() => { try { return JSON.parse(yc.du_lieu ?? '{}'); } catch { return {}; } })() as
-        { kind?: string; customName?: string | null; bacKe?: string | null; soViPham?: number; soTep?: number; cach?: 'ngoai' | 'khong_nang' | 'vuot'; nhanCu?: string; bac?: number };
+        { kind?: string; customName?: string | null; bacKe?: string | null; soViPham?: number; soTep?: number; cach?: 'ngoai' | 'khong_nang' | 'vuot'; nhanCu?: string; bac?: number; rf?: boolean };
       d.soTep = ngu.them.get(yc.id)?.so_tep ?? d.soTep;
       d.soViPham = ngu.them.get(yc.id)?.so_vp || d.soViPham;   // từ chối / rút gỡ hết vi phạm khỏi lần → giữ số lúc gửi
-      const nhan = nhanLoaiXuLy(d.kind ?? '', d.customName ?? null), nhanCu = bacNgan(d.nhanCu);   // N346: thẻ cũ lưu tên bậc cũ ở `nhanCu`, `bacKe`
+      /* N568: tên bậc theo mã BÂY GIỜ của lần xử lý và lộ trình của nó (thẻ gửi trước Đợt 69 lưu mã, tên thang thường). */
+      const nay = ngu.them.get(yc.id) as { kind?: string; rf?: number; lan_cu?: string | null } | undefined;
+      d.kind = nay?.kind ?? d.kind; d.rf = nay ? !!nay.rf : d.rf;
+      const lanCu = d.nhanCu && nay?.lan_cu ? JSON.parse(nay.lan_cu) as [string, string | null] : null, nhan = nhanLoaiXuLy(d.kind ?? '', d.customName ?? null), nhanCu = lanCu ? nhanLoaiXuLy(...lanCu) : bacNgan(d.nhanCu);   // N346: thẻ cũ lưu tên bậc cũ ở `nhanCu`, `bacKe`
+      if (d.bacKe) d.bacKe = d.rf && d.bac != null ? nhanLoaiXuLy(bacKeTiep(bacTheoThang(d.bac, true), true).kind) : bacNgan(d.bacKe);
       /* TINH-HINH: cách lưu lúc gửi (`cachDeXuat`); thẻ cũ không có → LUAT-5: loại trên thang = không tăng bậc. */
-      const cach = d.cach ?? ((THANG as readonly string[]).includes(d.kind ?? '') ? 'khong_nang' : 'ngoai');
+      const cach = d.cach ?? (laLoaiThang(d.kind ?? '') ? 'khong_nang' : 'ngoai');
       return {
         tieuDe: nhanCu ? `Đổi bậc · ${nhanCu} → ${nhan}` : `${CACH_NHAN[cach]} · ${nhan}`,   // N159 x4: sửa lần đã xử lý mà đổi bậc
         /* #6 (G3-5): vi phạm + bằng chứng xem NGAY trong panel duyệt (web đọc khi mở panel) — dòng thẻ chỉ còn số. */
         phu: [d.soViPham ? `${d.soViPham} vi phạm` : null, d.soTep ? `${d.soTep} bằng chứng` : null].filter(Boolean).join(' · ') || null,
         dong: [
           `${nguoiXin(yc, ngu)} đề xuất ${ngay(yc.tao_luc, ngu)}: “${yc.ly_do ?? ''}”`,
-          ...(d.bacKe ? [`Bậc thang kế tiếp: ${bacNgan(d.bacKe)}`] : []),
+          ...(d.bacKe ? [`Bậc thang kế tiếp: ${d.bacKe}`] : []),
         ],
         neuDuyet: `${nhanCu ? `${nhanCu} được thay bằng ${nhan} · TVV nhận việc báo PH bậc mới` : 'Xử lý xong ngay · TVV nhận việc báo PH'}${BAC_CO_MEETING.includes(d.kind ?? '') && cach !== 'khong_nang' ? ' · BPXL xếp lịch họp với PH · CX/GĐCN ghi kết quả họp' : ''}.`,   // N282
         mo: yc.hoc_vien_id ? duongHoSoHocVien(yc.hoc_vien_id, { tab: 'y-thuc' }) : undefined,
         duLieu: { cach, soTep: d.soTep ?? 0 },   // rà 25/11 (7b): hộp Rút nêu đúng số tệp sẽ mất (số đếm sống ở `nap`)
         truong: (() => {
           /* 42c: bậc lúc gửi (`bac`); thẻ gửi trước 42c không lưu thì bỏ dòng, không đoán. */
-          const bac = d.bac == null ? null : bacNgan(tenBac(d.bac)), giu = cach === 'khong_nang' && !nhanCu ? `Giữ ${bac ?? 'bậc hiện tại'}` : null;
-          const soVp = [d.soViPham ? `${d.soViPham} vi phạm` : null, d.bacKe ? `bậc kế tiếp ${bacNgan(d.bacKe)}` : null].filter(Boolean).join(', ');
+          const bac = d.bac == null ? null : bacNgan(tenBac(d.bac, d.rf)), giu = cach === 'khong_nang' && !nhanCu ? `Giữ ${bac ?? 'bậc hiện tại'}` : null;
+          const soVp = [d.soViPham ? `${d.soViPham} vi phạm` : null, d.bacKe ? `bậc kế tiếp ${d.bacKe}` : null].filter(Boolean).join(', ');
           /* N146: đề xuất nâng bậc WL chưa có thư thì web không tự chốt (`deXuatThieuBangChung`). */
           const thieuThu = laWl(d.kind ?? '') && cach !== 'khong_nang' && !ngu.them.get(yc.id)?.co_thu;
           return { ht: [nhanCu || bac, soVp ? soVp[0].toUpperCase() + soVp.slice(1) : null].filter((v): v is string => !!v), dn: giu ? [giu, ...(bac !== nhan ? [`Xử lý ở mức ${nhan}`] : [])] : [nhan],
@@ -1087,7 +1094,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
        SUA-NO-RA (LUAT-5-b): thẻ còn chờ → thêm `song` = bậc về / số vi phạm tính sống (GVCN có thể sửa vi phạm của lần xử lý sau khi gửi). */
     nap: (conn, ds) => {
       const nen = napTheoDoiTuong(conn, ds,
-        `SELECT m.id, m.performed_on, v.trang_thai AS bao_tt,
+        `SELECT m.id, m.kind AS kind_nay, m.performed_on, v.trang_thai AS bao_tt,
                 (SELECT l.ngay || '|' || COALESCE(u.full_name, '') FROM viec_bao_ph_lan l LEFT JOIN users u ON u.id = l.ghi_boi
                   WHERE l.viec_id = v.id AND l.ket_qua = 'da_bao' ORDER BY l.ghi_luc DESC LIMIT 1) AS da_bao
            FROM discipline_measures m LEFT JOIN viec_bao_ph v ON v.measure_id = m.id WHERE m.id IN (?)`);
@@ -1099,15 +1106,15 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     /* Loại lưu ở `du_lieu` lúc gửi (thuHoiXuLy); bậc về, số vi phạm: thẻ chờ lấy số sống (`nap`), thẻ đã quyết giữ số lúc duyệt. */
     moTa: (yc, ngu) => {
       const d = { ...(() => { try { return JSON.parse(yc.du_lieu ?? '{}'); } catch { return {}; } })(), ...(ngu.them.get(yc.id)?.song ?? {}) } as
-        { kind?: string; customName?: string | null; bacVe?: number; soViPham?: number };
-      const bacVe = d.bacVe ? nhanLoaiXuLy(kindCuaBac(d.bacVe)) : 'chưa có bậc';
-      const x = ngu.them.get(yc.id) as { performed_on?: string | null; bao_tt?: string | null; da_bao?: string | null } | undefined;
+        { kind?: string; customName?: string | null; bacVe?: number; soViPham?: number; rf?: boolean };
+      const bacVe = d.bacVe ? nhanLoaiXuLy(kindCuaBac(d.bacVe, !!d.rf)) : 'chưa có bậc';
+      const x = ngu.them.get(yc.id) as { kind_nay?: string; performed_on?: string | null; bao_tt?: string | null; da_bao?: string | null } | undefined;
       const [baoNgay, baoAi] = (x?.da_bao ?? '').split('|');
       /* Luật giữ nguyên (`apDungThuHoi` → `dongViecTheoXuLy`): lần báo PH đã ghi giữ trong lịch sử; việc chưa xong thành "Đã bỏ". */
       const tvv = x?.bao_tt === 'xong' && baoNgay ? `TVV đã báo PH ${ngay(baoNgay, ngu)}${baoAi ? ` · ${baoAi}` : ''} — giữ trong lịch sử`
         : x?.bao_tt === 'mo' ? 'TVV chưa báo PH — duyệt thì việc Trao đổi với PH thành "Đã bỏ"' : null;
       return {
-        tieuDe: `Thu hồi ${nhanLoaiXuLy(d.kind ?? '', d.customName ?? null)}`,
+        tieuDe: `Thu hồi ${nhanLoaiXuLy(x?.kind_nay ?? d.kind ?? '', d.customName ?? null)}`,
         phu: d.soViPham ? `${d.soViPham} vi phạm` : null,
         dong: [`${nguoiXin(yc, ngu)} xin ${ngay(yc.tao_luc, ngu)}: “${yc.ly_do ?? ''}”`,
           ...(x?.performed_on ? [`Đã thực hiện ${ngay(x.performed_on, ngu)}`] : []), ...(tvv ? [tvv] : [])],
@@ -1230,6 +1237,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     loai: 'sua_khai_bac',
     /* Duyệt = áp qua `luuSuaKhai` (so-và-đổi: bậc khai đã khác lúc gửi → 409). Từ chối: dòng khai giữ nguyên, lý do + chuông ở thẻ. Rút: chưa đổi gì ở nguồn. */
     khiDuyet: (p, yc) => apDungSuaKhai(p.userId, yc),
+    khiTuChoi: (_p, yc) => giuTenLucQuyet(yc),
     khiRut: (p, yc) => kiemRutSuaKhai(p, yc.doi_tuong_id),
     hoanTacRut: { kiem: (p, yc) => kiemRutSuaKhai(p, yc.doi_tuong_id) },
     /* Hết hạn như thẻ Ý thức: `quetYThucHetHan` (ở loại `y_thuc`) chốt theo GVCN — không khai `quet` lần hai. */
@@ -1242,27 +1250,37 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         `SELECT 1 FROM discipline_measures WHERE student_id = ? AND status IN ('done', 'cho_duyet', 'da_duyet') AND created_at > ? LIMIT 1`).get(yc.doi_tuong_id, yc.xu_ly_luc)
         ? 'GVCN đã xử lý theo bậc mới — không huỷ quyết định được. Muốn đổi: sửa lại bậc ở tab Ý thức của HV.' : null),
     },
-    /* Bậc khai đã khác lúc gửi (Head / Quản trị sửa thẳng, Hoàn tác lô xoá dòng khai) hoặc em đã lưu trữ → thẻ tự đóng, GVCN có chuông "Tự đóng: …". */
+    /* Bậc khai đã khác lúc gửi (Head / Quản trị sửa thẳng, Hoàn tác lô xoá dòng khai) hoặc em đã lưu trữ → thẻ tự đóng, GVCN có chuông "Tự đóng: …".
+       Đợt 69: bậc ĐANG CÓ khác lúc gửi cũng vậy (HV vừa có thêm lần xử lý, lần cũ bị thu hồi): áp thẻ vào là mất lần đó. Thẻ gửi trước Đợt 69 không ghi bậc đang có: tính lại bậc tới lúc gửi;
+       xin đúng bậc khai cũ (panel cũ chọn sẵn) thì so với bậc khai. */
     chet: {
       sql: `NOT EXISTS (SELECT 1 FROM y_thuc_khai_bac k WHERE k.student_id = y.doi_tuong_id AND k.chuoi_cycle_id = json_extract(y.du_lieu, '$.cycleId')
-               AND k.bac = json_extract(y.du_lieu, '$.bacCu'))
+               AND k.bac = json_extract(y.du_lieu, '$.bacCu')
+               AND ${BAC_RF_SQL(BAC_DANG_CO_SQL('k'), DANG_RF)} = ${BAC_RF_SQL(`COALESCE(json_extract(y.du_lieu, '$.bacDangCo'), CASE WHEN json_extract(y.du_lieu, '$.bac') = k.bac THEN k.bac END, ${BAC_DANG_CO_SQL('k', 'y.tao_luc')})`, DANG_RF)})
          OR EXISTS (SELECT 1 FROM students s WHERE s.id = y.hoc_vien_id AND s.archived_at IS NOT NULL)`,
       lyDo: LY_DO_SUA_KHAI_LECH,
     },
-    /* Mọi thứ thẻ nói đã lưu ở `du_lieu` lúc gửi (bậc cũ → bậc mới · ngày / tháng · lý do) — không câu nạp riêng. */
+    /* Bậc đang có → bậc mới · ngày / tháng · lý do đã lưu ở `du_lieu`. Thẻ đang chờ hỏi thêm lộ trình BÂY GIỜ (tên bậc) và bậc đang có (thẻ gửi trước Đợt 69 không ghi) — một câu cả lô;
+       thẻ đã quyết giữ như lúc quyết (`giuTenLucQuyet`), chỉ thẻ quyết trước N568 (không ghi `rf`) mới hỏi lộ trình. */
+    nap: (conn, ds) => {
+      const can = ds.filter((y) => y.trang_thai === 'cho' || !/"rf":/.test(y.du_lieu ?? ''));
+      return can.length ? napTheoDoiTuong(conn, can, `SELECT s.id, ${DANG_RF.replaceAll('y.doi_tuong_id', 's.id')} AS rf,
+          (SELECT ${BAC_DANG_CO_SQL('k')} FROM y_thuc_khai_bac k WHERE k.student_id = s.id ORDER BY k.id DESC LIMIT 1) AS bac FROM students s WHERE s.id IN (?)`) : new Map();
+    },
     moTa: (yc, ngu) => {
-      const d = (() => { try { return JSON.parse(yc.du_lieu ?? '{}'); } catch { return {}; } })() as { bacCu?: number; bac?: number; thang?: string | null };
-      const ten = tenBac;
+      const d = (() => { try { return JSON.parse(yc.du_lieu ?? '{}'); } catch { return {}; } })() as { bacCu?: number; bacDangCo?: number; bac?: number; thang?: string | null; rf?: boolean };
+      const x = ngu.them.get(yc.id) as { rf: number; bac: number | null } | undefined, cho = yc.trang_thai === 'cho';
+      const rf = cho && x ? !!x.rf : d.rf ?? !!x?.rf, ten = (b: number | undefined) => tenBac(b, rf), cu = d.bacDangCo ?? (cho ? x?.bac : null) ?? d.bacCu;
       return {
-        tieuDe: `Sửa cấp bậc · ${ten(d.bacCu)} → ${ten(d.bac)}`,
+        tieuDe: `Sửa cấp bậc · ${ten(cu)} → ${ten(d.bac)}`,
         phu: d.thang ? hienONgay(d.thang, 'ngay-hoac-thang') : null,
         dong: [
           `${nguoiXin(yc, ngu)} gửi ${ngay(yc.tao_luc, ngu)}: “${yc.ly_do ?? ''}”`,
           ...(d.thang ? [`${d.thang.length === 7 ? 'Tháng' : 'Ngày'} xử lý: ${hienONgay(d.thang, 'ngay-hoac-thang')}`] : []),
         ],
-        neuDuyet: `Bậc HV đã tới thành ${ten(d.bac)} · lần xử lý kế tiếp: ${nhanLoaiXuLy(kindCuaBac((d.bac ?? 0) + 1))}.`,
+        neuDuyet: `Bậc HV đã tới thành ${ten(d.bac)} · lần xử lý kế tiếp: ${nhanLoaiXuLy(bacKeTiep(d.bac ?? 0, rf).kind)}.`,
         mo: yc.hoc_vien_id ? duongHoSoHocVien(yc.hoc_vien_id, { tab: 'y-thuc' }) : undefined,
-        truong: { ht: [ten(d.bacCu)], dn: [ten(d.bac), ...(d.thang ? [`${d.thang.length === 7 ? 'Tháng' : 'Ngày'} xử lý: ${hienONgay(d.thang, 'ngay-hoac-thang')}`] : [])], tuChoiThi: 'Giữ bậc đã khai.', quaHan: `bậc thành ${ten(d.bac)}` },
+        truong: { ht: [ten(cu)], dn: [ten(d.bac), ...(d.thang ? [`${d.thang.length === 7 ? 'Tháng' : 'Ngày'} xử lý: ${hienONgay(d.thang, 'ngay-hoac-thang')}`] : [])], tuChoiThi: 'Giữ bậc đã khai.', quaHan: `bậc thành ${ten(d.bac)}` },
       };
     },
   },

@@ -130,7 +130,7 @@ export async function runPrDot27Tests(t: { check: any; checkAsync: any; assert: 
   });
 
   /* ------------------------------------------------------------------ Việc 3 · việc nào ra việc nấy */
-  console.log('\nĐỢT 27 — Việc 3: Trao đổi với PH đã xong chỉ hiện nội dung cùng loại');
+  console.log('\nĐỢT 27 — Việc 3: Trao đổi với PH đã xong chỉ hiện việc đang mở (N572)');
   /** Hai việc đã xong ghi chung một lần gọi PH (như dữ liệu trước N280): `nguon` = cột nguồn từng việc. */
   const ghiChung = (nguon: Record<string, unknown>[]) => {
     const luc = `${TODAY}T03:00:00.000Z`;
@@ -141,17 +141,17 @@ export async function runPrDot27Tests(t: { check: any; checkAsync: any; assert: 
       return id;
     });
   };
-  const ndCua = (id: number) => { xoaNho(); return (bp.xemViecBaoPh(P.admin, id).noiDung as any[]).map((x) => x.id); };
+  const ndCua = (id: number) => { xoaNho(); const v = bp.xemViecBaoPh(P.admin, id); return ['noiDung' in v, v.id, v.lan.length]; };
   const viecHop = () => { lenSos(); return Number(chay(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?, ?, 'cx_meeting_student', 0, 'done', ?)`, luot.id, luot.student_id, TODAY).lastInsertRowid); };
   check('D27-3a · vi phạm + Meeting SOS ghi chung một lần → mở từng việc không thấy nội dung của việc kia', () => thu(() => {
     const [vp, hop] = ghiChung([{}, { phoi_hop_id: viecHop() }]);
     const loai = (id: number) => bp.loaiHang(get('SELECT v.*, x.kind ph_kind FROM viec_bao_ph v LEFT JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE v.id = ?', id));
     assert(loai(vp) !== loai(hop), `tiền đề: hai loại khác nhau — ${loai(vp)}`);
-    bang([ndCua(vp), ndCua(hop)], [[], []], 'nội dung');
+    bang([ndCua(vp), ndCua(hop)], [[false, vp, 1], [false, hop, 1]], 'nội dung');
   }));
-  check('D27-3b · hai việc cùng loại vẫn gộp (N238), việc khác loại ghi cùng lần không lẫn vào', () => thu(() => {
+  check('D27-3b · hai việc cùng loại ghi chung một lần từ trước: mỗi việc một khung (N572 thay N238), lần báo cũ vẫn đọc được ở từng việc', () => thu(() => {
     const [a, b, hop] = ghiChung([{}, {}, { phoi_hop_id: viecHop() }]);
-    bang([ndCua(a), ndCua(b), ndCua(hop)], [[a, b], [a, b], []], 'nội dung');
+    bang([ndCua(a), ndCua(b), ndCua(hop)], [[false, a, 1], [false, b, 1], [false, hop, 1]], 'nội dung');
   }));
 
   /* ------------------------------------------------------------------ Việc 5 · sửa kết quả PA có Hoàn tác */
@@ -589,9 +589,10 @@ export async function runPrDot27Tests(t: { check: any; checkAsync: any; assert: 
     assert(L && L.overall !== A.x.overall, `điểm đã đổi: ${JSON.stringify(L)}`);
     bang([d.soOverall(A.chu, L), d.soOverall(chu(A.id), L)], [undefined, `−${d.fmtBand(Math.round((L.kyVong - L.overall) * 10) / 10)}`], 'chữ cũ | chữ mới');
   }));
-  check('D27-N413 · ô Theo dõi: bốn người đầu rồi "+n"; bốn người trở xuống thì không có "+n"', () => {
-    const ds = [1, 2, 3, 4, 5, 6];
-    bang([6, 5, 4, 1, 0].map((n) => { const x = nh.nguoiHien(ds.slice(0, n), 4); return [x.hien.length, x.du]; }), [[4, 2], [4, 1], [4, 0], [1, 0], [0, 0]], 'số người hiện, số gộp');
-    assert(/const rong = nguoiHien\(ds1, 4\), hep = nguoiHien\(ds1, 2\);/.test(doc('web/src/modules/congViec/KhoiGiaoViec.tsx')), 'panel dùng 4 người, bản hẹp 2');
+  check('D27-N413 · N570 ④ ô Theo dõi: mười ảnh đầu rồi "+n", không chữ tên; mười người trở xuống thì không có "+n"; bản hẹp sáu', () => {
+    const ds = Array.from({ length: 12 }, (_, i) => i), khoi = doc('web/src/modules/congViec/KhoiGiaoViec.tsx');
+    bang([12, 11, 10, 1, 0].map((n) => { const x = nh.nguoiHien(ds.slice(0, n), 10); return [x.hien.length, x.du]; }), [[10, 2], [10, 1], [10, 0], [1, 0], [0, 0]], 'số ảnh hiện, số gộp');
+    assert(/const rong = nguoiHien\(ds1, 10\), hep = nguoiHien\(ds1, 6\);/.test(khoi) && /\.ds-anh > span:nth-of-type\(n \+ 7\)/.test(doc('web/src/index.css')), 'mười ảnh, bản hẹp sáu');
+    assert(/className="ds-anh">\{rong\.hien\.map\(\(n\) => <span key=\{n\.id\} title=\{[^<]*<AnhNguoi [^>]*\/><\/span>\)\}/.test(khoi), 'hàng ngoài chỉ có ảnh, tên ở title');
   });
 }

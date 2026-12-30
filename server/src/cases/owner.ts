@@ -669,12 +669,14 @@ export const tieuDeNhanLop = (code: string, ct: string | null, khoa: readonly st
  * Mỗi GV mới MỘT tin cho lớp (`phan_cong_moi`, cả ô trước trống — PTA 30/10): các ô nhận + số Case / PA người đó vừa đứng tên. Gọi SAU `ghiPhanCong`:
  * Case chưa có người chỉ về GV mới khi phân công đã ghi (`ganChuCaseThieu`). Case của GV cũ sang thẳng (43b) tính ở đây, không tin thứ hai.
  */
-export function baoNhanLop(o: { classId: number; ct: string | null; code: string; doi: readonly (DoiO & { id?: number })[]; actorId: number | null; luc: string; nhan: NhanViec }): void {
+export function baoNhanLop(o: { classId: number; ct: string | null; code: string; doi: readonly (DoiO & { id?: number })[]; actorId: number | null; luc: string; nhan: NhanViec;
+  /** N570 ②: lịch tới hạn. Ai đã có tin "Sắp nhận" lúc lưu lịch thì chỉ có thêm tin khi nhận kèm Case, PA. */ toiHan?: string }): void {
   const nhanMoi = o.doi.filter((d) => d.nguoiMoi !== null && d.nguoiMoi !== d.nguoiCu);
   for (const moi of new Set(nhanMoi.map((d) => d.nguoiMoi!))) {
     if (moi === o.actorId) continue;
     const ds = nhanMoi.filter((d) => d.nguoiMoi === moi);
     const { soCase, soPa } = o.nhan.get(moi) ?? { soCase: 0, soPa: 0 };
+    if (o.toiHan && !soCase && !soPa && db().prepare('SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key >= ? AND dedup_key < ? LIMIT 1').get(moi, `sap_day:${o.classId}:${o.toiHan}:`, `sap_day:${o.classId}:${o.toiHan};`)) continue;
     notify({ nhom: 'viec', userId: moi, kind: 'phan_cong_moi', title: `${tieuDeNhanLop(o.code, o.ct, ds.map((d) => d.khoa))}${soCase || soPa ? ` · ${soCase} Case · ${soPa} PA` : ''}`,
       entityType: 'class', entityId: o.classId, dedupKey: `phan_cong_moi:${ds[0].id ?? `${o.classId}:${o.luc}`}`, duong: `/hoc-vien/lop/${o.classId}` });
   }

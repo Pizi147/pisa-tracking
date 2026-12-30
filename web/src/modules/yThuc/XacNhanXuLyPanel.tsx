@@ -12,7 +12,7 @@ import { OKhac } from '../../ui/OKhac.tsx';
 import { BoLocDoan, ErrorState, NutChon } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import {
-  CHU_TOI_THIEU, KHAC_TOI_THIEU, MEASURE_KIND_LABEL, duongHoSoHocVien, addDaysIso, mondayOfDate, QUY_CHE_KHONG_XU_LY, bacDu, luuRoiTiep, hanBaoPh, hanDuyetNgay, THANG, dsLoi, hanTheoNgay, kiemGhiRoKhac, ngayNgan, quyCheXuLy,
+  CHU_TOI_THIEU, KHAC_TOI_THIEU, MEASURE_KIND_LABEL, duongHoSoHocVien, addDaysIso, mondayOfDate, QUY_CHE_KHONG_XU_LY, bacDu, luuRoiTiep, hanBaoPh, hanDuyetNgay, thangCua, dsLoi, hanTheoNgay, kiemGhiRoKhac, ngayNgan, quyCheXuLy,
   TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, laWl, chuTron, laChoXuLy, dotDaXong, TEN_GHI_NHAN_XU_LY, VI_PHAM_TOI_DA_LAN, moTaDangTich, TEN_KHONG_NANG,
   type ViecSinh,
 } from '@shared/domain/index.ts';
@@ -610,8 +610,9 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const nutChinh = <NutVaTiep coDong={false} busy={busy} bam={bam} luu={luu} tat={!coVpThat} tiep={onTiep ? { ten: null, lam: () => {} } : undefined} chuTiep={t('Lưu · việc tiếp ›')}
     chu={cheDo === 'xu-ly' || d.qlApThang ? t('Lưu xử lý · {n} vi phạm', { n: chon.size }) : t('Gửi Head duyệt · {n} vi phạm', { n: chon.size })} />;
   /* Lựa chọn bậc của từng cách (máy chủ kiểm lại `deXuatHopLe`). */
-  const bacGiu = THANG.slice(0, Math.min(d.bac, THANG.length)).reverse() as string[];
-  const bacVuot = THANG.slice(Math.min(d.bac + 1, THANG.length)) as string[];
+  const thangHv = thangCua(d.rf);   // N568: RF thang riêng
+  const bacGiu = thangHv.filter((x) => x.bac <= d.bac).map((x) => x.kind).reverse();
+  const bacVuot = thangHv.filter((x) => x.bac > d.keTiep.bac).map((x) => x.kind);
   const chipCua: Record<Exclude<Cach, 'nang'>, string[]> = { giu: bacGiu, vuot: bacVuot, ngoai: [...LOAI_DE_XUAT] };
   const chonCach = (c: Cach) => { setCach(c); setLoai(c === 'nang' ? '' : chipCua[c][0] ?? ''); lf.datLai(); };
   /* N126 ③: nút chọn bậc / Bậc kế — nhãn ngắn ("WL1"). */

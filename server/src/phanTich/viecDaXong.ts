@@ -27,7 +27,7 @@ import { COT_SAU_THI, NGAY_CO_KQ, ngayCoKq } from '../loTrinh/cotSauThi.ts';
 import { HV_TUNG_HOC_SQL, tuNgayKhaiBac } from '../worklist/mywork.ts';
 import { tuanKnSql } from '../fasttrack/mt0.ts';
 import { nguoiGiuMiniTest } from '../normal/cuoiKhoa.ts';
-import { KHONG_NANG_SQL, LOAI_BP_SQL, tenHop, HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTheoNgay, INTERVENTION_KIND_LABEL, tenKhac, kyHieuKyNang, skillShort, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, tenViec, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
+import { KHONG_NANG_SQL, LOAI_BP_SQL, NHAN_BP_SQL, tenHop, HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTheoNgay, INTERVENTION_KIND_LABEL, tenKhac, kyHieuKyNang, skillShort, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, tenViec, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
 import { headCua, nguoiQuanLy } from '../worklist/nguoiNhan.ts';
 import { gomBaiNhapDiem, gvDangXem, sauCham, viecQuanLy, type BaiChuaCham } from '../worklist/mywork.ts';
 import { cnAdminXemXong, cnPhamViViec, gopCn, nguoiCuaCn, nguoiPhamViViec } from '../worklist/xemViec.ts';
@@ -198,9 +198,8 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
   });
   muc(() => {
   /* 3. Trao đổi với PH (TVV của em) — lần "đã báo" đầu. PHOI-HOP-V2: việc sau Meeting CX là loại việc riêng (`phoi_hop_tvv`, khớp Công việc). */
-  const nhacDaCo = new Set<string>();   // N301: nhắc nhở của một HV báo PH cùng lượt = MỘT việc → một dòng, khoá = nội dung đầu
   for (const r of conn.prepare(
-    `SELECT v.id, v.nhac_nho_id, v.phoi_hop_id, ${LOAI_BP_SQL('v')} AS loai_bp, v.nhan, (SELECT x.kind FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS ph_kind,
+    `SELECT v.id, v.phoi_hop_id, ${LOAI_BP_SQL('v')} AS loai_bp, ${NHAN_BP_SQL('v')} AS nhan, (SELECT x.kind FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS ph_kind,
             (SELECT a.attempt_no FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = v.phoi_hop_id) AS ph_luot, v.measure_id, (SELECT ${KHONG_NANG_SQL('m_')} FROM discipline_measures m_ WHERE m_.id = v.measure_id AND v.vi_pham_them IS NULL) AS chi_nhac, v.bao_lai_cua, v.student_id AS hv, s.full_name AS ten, COALESCE(v.phu_trach_id, s.consultant_user_id) AS owner, v.han, v.han_chon, v.tao_luc, l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_,
             (SELECT MIN(x.ngay) FROM viec_bao_ph_lan x WHERE x.viec_id = v.id AND x.ket_qua = 'da_bao') AS xong,
             (SELECT x.ghi_luc FROM viec_bao_ph_lan x WHERE x.viec_id = v.id AND x.ket_qua = 'da_bao' ORDER BY x.ngay, x.id LIMIT 1) AS ghi_luc,
@@ -208,9 +207,8 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
        FROM viec_bao_ph v JOIN students s ON s.id = v.student_id LEFT JOIN classes l ON l.id = ${lopEm('v.student_id', 'NULL')}
       WHERE ${CUA_HV} AND v.trang_thai = 'xong' AND COALESCE(v.han_chon, v.han) BETWEEN ? AND ?
         ${x ? `AND v.id IN (SELECT b.viec_id FROM viec_bao_ph_lan b WHERE b.ket_qua = 'da_bao'${xongTrong('b.ngay')})
-        AND (v.nhac_nho_id IS NOT NULL OR COALESCE(v.phu_trach_id, s.consultant_user_id) ${CN_IN} OR v.id ${CN_IN})   /* nhắc nhở: giữ đủ để gộp cùng lượt */` : ''} ORDER BY v.id`,
+        AND (COALESCE(v.phu_trach_id, s.consultant_user_id) ${CN_IN} OR v.id ${CN_IN})` : ''} ORDER BY v.id`,
   ).all(jHv, c.tu, c.cuoi, ...tsXong, ...tsAi(/^bao-ph:(\d+)$/)) as any[]) {
-    if (r.nhac_nho_id) { const k = `${r.hv}|${r.owner}|${r.xong}`; if (nhacDaCo.has(k)) continue; nhacDaCo.add(k); }
     them({ ...lopCua(r), owner: r.owner, han: hanBaoPhHieuLuc(r.han, r.loai_bp, khoangTuSuKien(r.dung), r.han_chon, r.tao_luc), xong: r.xong ? String(r.xong).slice(0, 10) : null, gio: { loai: 'bao_ph', id: r.id, luc: r.ghi_luc } },
       /* rà #2233 vòng 2 P2 (3): nhãn theo nguồn thật — Meeting CX · Trao đổi gia đình (Phối hợp SOS) · kết quả Progress / Final (Trao đổi với PH). */
       /* TUYEN-2 (rà PTA #2273 P2-1): Trao đổi gia đình cùng nhóm Trao đổi với PH như Công việc (`laViecTvvBaoPh`) — chỉ Trao đổi với PH sau Meeting còn nhóm riêng. */
@@ -578,7 +576,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string; /** Tìm
       WHERE f.intervention_id IN (SELECT intervention_id FROM case_followups WHERE observed_on BETWEEN ? AND ?) AND f.cycle_no IS NOT NULL AND s.branch_id ${CN_IN}${hvLop === undefined ? '' : ` AND s.id ${CN_IN}`}
       GROUP BY f.intervention_id, f.cycle_no HAVING substr(MIN(f.observed_on), 1, 10) BETWEEN ? AND ?`,
   ).all(w.tu, w.den, JSON.stringify(cns), ...(hvLop === undefined ? [] : [hvLop]), w.tu, w.den) as any[]);
-  const COT_CHAM = `SELECT n.nguoi, n.kieu, n.han, n.tuan, n.xong_luc, n.s_cheo, n.hoc_vien, s.full_name AS ten, a.id AS aid, a.class_id AS lop, c.code AS ma, a.kind, a.attempt_no, rp.id AS period_id`, NOI_CHAM = `LEFT JOIN classes c ON c.id = a.class_id LEFT JOIN students s ON s.id = n.hoc_vien LEFT JOIN report_periods rp ON rp.week_start = n.tuan`;
+  const COT_CHAM = `SELECT n.nguoi, n.kieu, n.han, n.tuan, n.xong_luc, n.s_cheo, n.hoc_vien, s.full_name AS ten, a.id AS aid, a.class_id AS lop, c.code AS ma, a.kind, a.attempt_no, a.luot_lop, rp.id AS period_id`, NOI_CHAM = `LEFT JOIN classes c ON c.id = a.class_id LEFT JOIN students s ON s.id = n.hoc_vien LEFT JOIN report_periods rp ON rp.week_start = n.tuan`;
   const docCham = () => (motLop !== undefined ? db().prepare(
     /* Một lớp: đi từ lượt của lớp sang ô sổ theo khoá `bai:{lượt}:{kỹ năng}` (chỉ mục khoá; dấu + để không đi chỉ mục người). Nhóm chấm luôn cùng lớp nên đủ ô như câu dưới; ngày xong lọc ở JS. */
     `${COT_CHAM} FROM assessment_attempts a CROSS JOIN nghia_vu n ON n.khoa >= 'bai:' || a.id || ':' AND n.khoa < 'bai:' || a.id || ';'
@@ -696,7 +694,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string; /** Tìm
     if (o.some((r) => !r.xong_luc)) continue;
     const xong = o.map((r) => String(r.xong_luc).slice(0, 10)).sort().at(-1)!;
     if (!trong(xong)) continue;
-    const dongs: BaiChuaCham[] = o.map((r) => ({ classId: r.lop, classCode: r.ma ?? null, attemptNo: r.attempt_no ?? null, kind: r.kind ?? null, attemptId: r.aid, studentId: r.hoc_vien,
+    const dongs: BaiChuaCham[] = o.map((r) => ({ classId: r.lop, classCode: r.ma ?? null, attemptNo: r.attempt_no ?? null, luotLop: r.luot_lop, kind: r.kind ?? null, attemptId: r.aid, studentId: r.hoc_vien,
       studentName: r.ten ?? '', skill: r.kieu, deadline: r.han, ownerId: r.nguoi, overdue: false, periodId: r.period_id ?? null, weekStart: r.tuan }));
     for (const it of gomBaiNhapDiem(p, homNay, ctCua, dongs)) out.push(xongDong({ ...it, key: khoaGiaoCham(it.key, o[0].nguoi) } as ViecGopDuoc, xong));
   }

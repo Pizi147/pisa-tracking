@@ -9,7 +9,7 @@ import { ngayTheoGioVN,
 } from '../../../shared/domain/index.ts';
 import { boMonThuong, docMon, duocDoiMon } from '../fasttrack/monDangKy.ts';
 import { demoToday } from '../demoConfig.ts';
-import { TUYEN_LE, docTaoViec, dungTuyenLe, seGiaoTuyenLe, tuyenLe } from '../worklist/tuyenLe.ts';
+import { TUYEN_LE, docTaoViec, dungTuyenLe, seGiaoTuyenLe, tuyenLe, tuyenLeLopMoi } from '../worklist/tuyenLe.ts';
 import { phuTrachChinh } from './lienPhongBan.ts';
 import { docSlots, ghiPhanCong, kiemTruocPhanCong } from './classes.ts';
 import { allProgrammes, mocChupVaoLop, programmeByCode, taoBaiThuongMacDinh } from '../normal/regular.ts';
@@ -555,7 +555,7 @@ export function hoanTacNhap(p: Principal, nhapVao: unknown, homNayIso = nowIso()
       kq.failed.push({ studentId: id, message: 'Học viên đã có dữ liệu hoặc đã đổi lớp — xoá ở danh sách học viên.' });
       continue;
     }
-    try { const r = xoaHocVien(p, id, { daKiemQuyen: true }); kq.ok.push(id); kq.thungRac.push(r.thungRacId); }
+    try { const r = xoaHocVien(p, id, { daKiemQuyen: true, lo: nhap }); kq.ok.push(id); kq.thungRac.push(r.thungRacId); }
     catch (er: any) { kq.failed.push({ studentId: id, message: er?.message ?? 'Không xoá được.' }); }
   }
   /* S3 L32: cả lô đã gỡ → việc HV mới của lô Dừng hẳn (còn em nào ở lại thì việc giữ). */
@@ -1003,7 +1003,7 @@ export function taoLopHangLoat(p: Principal, input: { rows: unknown; idempotency
     const lop = ok.map((d, i) => { const r = ghiDongTaoLop(p, d); sauMoiDong?.(i); return r; });
     /* S3 L34: lớp mới → việc GV · BPXL nhận thông tin (ô "Tạo việc") hoặc chỉ chuông. ponytail: vài câu mỗi lớp — lô tạo lớp ≤ TOI_DA_DONG_TAO_LOP, hiếm. */
     const tao = docTaoViec('lop_moi', input.taoViec);
-    ok.forEach((d, i) => tuyenLe(p, 'lop_moi', { khoa: lop[i].id, lop: lop[i].id, hv: [], dong: d.tuanBatDau ? [`- Khai giảng: ${tuanLich(d.tuanBatDau, demoToday())}`] : [], tao, tuan: d.tuanBatDau }));
+    tuyenLeLopMoi(p, tao, ok.map((d, i) => ({ id: lop[i].id, code: lop[i].code, cn: d.input.branchId ?? null, tuan: d.tuanBatDau })));
     const out: KetQuaTaoLopHangLoat = { ok: true, lop };
     if (lop.length > 1) {
       writeAudit({ actorUserId: p.userId, action: 'class.bulk_create', entityType: 'class', entityLabel: `${lop.length} lớp`,

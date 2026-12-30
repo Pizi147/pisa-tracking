@@ -30,7 +30,6 @@ export const EN_TRA_LAI_2 = {
   'Đã rút yêu cầu': 'Request withdrawn',
   'Áp ngay → "Đã thu hồi" · giữ dòng + lịch sử · Hoàn tác 60 giây': 'Applies now → "Withdrawn" · row and history kept · Undo for 60 seconds',
   'Trả lại': 'Return',
-  'Trả lại · {ten}': 'Return · {ten}',
   'Trả lại cả lần xử lý': 'Return the whole action',
   'Vi phạm này': 'This incident',
   'Vào Đã xoá 30 ngày · khôi phục được': 'Goes to Deleted for 30 days · can be restored',

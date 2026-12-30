@@ -643,7 +643,7 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
     const denLop: LoaiLop = { ma: (toClass.programme_code ?? null) as ProgrammeCode | null, ft: !!toClass.is_fast_track, lt: toClass.route };
     huong = huongChuyenMotEm(enr, toClass, homNay, tuCuoiKhoa);
     luat = luatDoiLop(tuLop, denLop, huong.boiCanh);
-    seGiao = seGiaoChuyenLop(sid, { id: enr.class_id, ft, vao: enr.started_at }, { id: toClassId, branch_id: toClass.branch_id ?? null }, { ...huong, homNay, tuan });
+    seGiao = seGiaoChuyenLop(sid, { id: enr.class_id, ft, vao: enr.started_at }, { id: toClassId, branch_id: toClass.branch_id ?? null }, { ...huong, homNay, tuan, boi: p.userId });
     goiY = nguoiNhanGoiY(openCases, toClassId);
     doiChiNhanh = enr.branch_id !== toClass.branch_id;
     if (!ft && denLop.ft) {

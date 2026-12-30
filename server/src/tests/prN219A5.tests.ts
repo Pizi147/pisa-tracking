@@ -151,14 +151,14 @@ export async function runPrN219A5Tests(t: { check: any; assert: any; conn: any; 
     migratePrN206(conn, a2);
     assert(get('SELECT owner_user_id u FROM sos_cases WHERE id = ?', c.id).u === sai && a2.length === 0, 'khoá: không trả lại lần hai');
   }));
-  // ---------------------------------------------------------------- Q4: một em một lần báo — "Cùng báo" xong / mở lại các việc Trao đổi với PH khác của em
+  // ---------------------------------------------------------------- Q4 (N572 thay "Cùng báo"): mỗi việc Trao đổi với PH của em tự ghi, tự xong
   {
     const { hoanThanhViec, suaKhoiChu } = await import('../worklist/hoanThanh.ts');
     const { xemViecBaoPh, nguoiGiuBaoPh } = await import('../yThuc/baoPhTvv.ts');
     const { loadPrincipal: nap } = await import('../permissions.ts');
     const { myWork: mw } = await import('../worklist/mywork.ts');
     const { xoaNho: xn } = await import('../platform/nguCanhRequest.ts') as any;
-    check('Q4 (N223: nội dung của một việc): panel liệt kê mọi nội dung của em (có hạn) · ghi 2 nội dung một lần → cả hai xong, badge theo em, nhật ký từng nội dung · bỏ tích nguồn thứ ba → còn mở · Hoàn tác cả lô · khác HV → 400', tron(() => {
+    check('Q4 (N572): 3 việc Trao đổi với PH của một em = 3 dòng · Hoàn thành một việc → hai việc kia còn mở, không mang Kết quả · Hoàn tác đúng việc đó', tron(() => {
       const a = get(`SELECT id, student_id, nguoi_luat FROM viec_bao_ph WHERE trang_thai = 'mo' AND measure_id IS NOT NULL AND phoi_hop_id IS NULL AND tinh_hinh_id IS NULL ORDER BY id LIMIT 1`);
       assert(a, 'seed cần một việc Trao đổi với PH vi phạm đang mở');
       const cot = (conn.prepare('PRAGMA table_info(viec_bao_ph)').all() as any[]).map((c) => c.name).filter((c: string) => c !== 'id').join(', ');
@@ -167,27 +167,17 @@ export async function runPrN219A5Tests(t: { check: any; assert: any; conn: any; 
         conn.prepare('UPDATE viec_bao_ph SET bao_lai_cua = ? WHERE id = ?').run(get('SELECT measure_id m FROM viec_bao_ph WHERE id = ?', a.id).m, id); return id; };
       const b = ban(), c3 = ban();
       const tvv = nap(nguoiGiuBaoPh(a.student_id, a.nguoi_luat)[0]);
-      /* N223: "Cùng báo" → nội dung của MỘT việc (gồm cả nội dung đầu). */
-      const ds = xemViecBaoPh(tvv, a.id).noiDung;
-      const cung = ds.map((x) => x.id);
-      assert(cung[0] === a.id && cung.includes(b) && cung.includes(c3) && ds.every((x) => x.han), `noiDung: ${JSON.stringify(ds)}`);
+      for (const id of [a.id, b, c3]) assert(xemViecBaoPh(tvv, id).id === id, `panel ${id}`);
       const dem = () => { xn(); return (mw(tvv, {}) as any).items.filter((x: any) => [a.id, b, c3].includes(x.viecId)).length; };
       const truoc = dem();
-      const khac = get(`SELECT id FROM viec_bao_ph WHERE trang_thai = 'mo' AND student_id != ? LIMIT 1`, a.student_id)?.id;
-      suaKhoiChu(tvv, 'bao_ph', a.id, { khoi: 'ket_qua', noiDung: 'Đã gọi PH, PH nắm cả hai việc', noiDungCu: '' });
-      if (khac) { let loi = 0; try { hoanThanhViec(tvv, 'bao_ph', a.id, { xong: true, cung: [khac] }); } catch (e: any) { loi = e.status; } assert(loi === 400, `khác HV: ${loi}`); }
-      hoanThanhViec(tvv, 'bao_ph', a.id, { xong: true, cung: [b] });
+      suaKhoiChu(tvv, 'bao_ph', a.id, { khoi: 'ket_qua', noiDung: 'Đã gọi PH, PH nắm việc này', noiDungCu: '' });
+      hoanThanhViec(tvv, 'bao_ph', a.id, { xong: true });
       const tt = (id: number) => get('SELECT trang_thai t FROM viec_bao_ph WHERE id = ?', id).t;
-      assert(tt(a.id) === 'xong' && tt(b) === 'xong' && tt(c3) === 'mo', `xong: ${tt(a.id)} ${tt(b)} · bỏ tích còn mở: ${tt(c3)}`);
-      assert(truoc === 1 && dem() === 1, `badge theo em (N223): ${truoc} → ${dem()}`);   // một việc trước và sau (c3 còn mở)
-      assert(get(`SELECT COUNT(*) n FROM viec_bao_ph_lan WHERE viec_id IN (?, ?) AND ket_qua = 'da_bao'`, a.id, b).n === 2, 'nhật ký từng nguồn');
-      assert(get(`SELECT ghi_chu g FROM viec_bao_ph_lan WHERE viec_id = ? ORDER BY id DESC LIMIT 1`, b)?.g === 'Đã gọi PH, PH nắm cả hai việc', 'việc cùng báo mang Kết quả');
-      hoanThanhViec(tvv, 'bao_ph', a.id, { xong: false, cung: [b] });
+      assert(tt(a.id) === 'xong' && tt(b) === 'mo' && tt(c3) === 'mo', `xong: ${tt(a.id)} · còn mở: ${tt(b)} ${tt(c3)}`);
+      assert(truoc === 3 && dem() === 2, `số dòng: ${truoc} → ${dem()}`);
+      assert(get(`SELECT COUNT(*) n FROM viec_bao_ph_lan WHERE viec_id IN (?, ?) AND ket_qua = 'da_bao'`, a.id, b).n === 1, 'nhật ký của đúng việc');
+      hoanThanhViec(tvv, 'bao_ph', a.id, { xong: false });
       assert(tt(a.id) === 'mo' && tt(b) === 'mo', `Hoàn tác: ${tt(a.id)} ${tt(b)}`);
-      /* Rà PTA #2914 (4): việc cùng báo đã chuyển "bỏ" trong lúc panel mở → không bị ghi / mở lại */
-      conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = 'system_nguon_go', bo_luc = '2026-12-14T00:00:00Z' WHERE id = ?`).run(c3);
-      hoanThanhViec(tvv, 'bao_ph', a.id, { xong: true, cung: [c3] });
-      assert(tt(a.id) === 'xong' && tt(c3) === 'bo' && !get(`SELECT 1 c FROM viec_bao_ph_lan WHERE viec_id = ?`, c3), `việc bỏ trong lô: ${tt(a.id)} ${tt(c3)}`);
     }));
   }
   /** Một Meeting CX khác (Xếp lịch chưa xong, chưa có Kết quả) để kiểm phần "đã chạm". */

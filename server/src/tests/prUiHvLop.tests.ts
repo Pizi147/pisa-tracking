@@ -152,7 +152,7 @@ export async function runPrUiHvLopTests(t: Kit) {
       const b = lt.luuLichThi(P.mbManager, em.cycleId, { boLich: true, ghiChu: '' });
       assert(b.buoc === 'chua-co' && b.lichThi.trangThai === 'chua-co', `sau hoàn tác: ${b.buoc}`);
       assert(!b.luu?.ghiChu, 'ghi chú cũ phải về trống');
-      const ls = lt.lichSuLichThiMotEm(P.mbManager, em.cycleId);
+      const ls = lt.lichSuLichThiMotEm(P.mbManager, em.cycleId).dong;
       assert(ls.some((x: any) => x.ketLuan === 'bo-lich'), `lịch sử thiếu "bỏ tháng thi": ${JSON.stringify(ls)}`);
       assert(!ls.some((x: any) => x.ketLuan === null && x.ngay === null && x.ghiChu === null), 'dòng lịch sử trống');
     } finally {

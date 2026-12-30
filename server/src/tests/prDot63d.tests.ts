@@ -55,7 +55,7 @@ export async function runPrDot63dTests(t: any) {
     const x = chuyenLop(), c = x.chinh()[0], truoc = x.dong(), mo0 = x.mo();
     assert(mo0.length >= 5, `dựng: ${mo0}`);
     const e = loi(() => mgmt.updateMgmtTask(HEAD, c.id, { progress: 'stopped', reason: 'Đổi ý' }));
-    assert(e?.details?.canXacNhan && new RegExp(`Còn ${mo0.filter((k) => k !== 'ban_giao_nhom').length} việc con`).test(e.message), `câu hỏi: ${e?.message}`);
+    assert(e?.details?.canXacNhan && new RegExp(`Còn ${mo0.filter((k) => k !== 'ban_giao_nhom').length + 1} việc con`).test(e.message), `câu hỏi: ${e?.message}`);
     for (const kieu of [{ nhanh: true }, {}]) {   // Hoàn tác ngay · Mở lại
       const moc = mocTin();
       doi(c.id, 'stopped', { reason: 'Đổi ý' });

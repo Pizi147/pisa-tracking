@@ -122,7 +122,7 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
     .some((d) => oGon(d.kn, homNay)?.tt?.loai === 'tre'));
   const hangs = hetHang || hvChon || locEm || tatCa.length <= HANG_GON + 2 ? tatCa
     : tatCa.filter((h, i) => i < HANG_GON || canChuY(h));
-  const o = (h: HangFT | HangThuong, c: Cot): { attemptId: number | null; kn: KnO; lichSu?: boolean; do?: boolean; huy?: number } => dotCuaEm(
+  const o = (h: HangFT | HangThuong, c: Cot): { attemptId: number | null; nhanHv?: string; kn: KnO; lichSu?: boolean; do?: boolean; huy?: number } => dotCuaEm(
     loai === 'ft' ? { loai: 'ft', luoi: data as LuoiFTData, hang: h as HangFT } : { loai: 'thuong', luoi: data as LuoiThuongData, hang: h as HangThuong }, c.dot,
   );
 
@@ -203,9 +203,10 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
                       const tuanChinh = Object.values(dot.kn).map((x) => x?.tuan).filter((w): w is string => !!w).sort()[0] ?? null;
                       const khongDung = laMt0 && !!h.mt0?.khongDung;
                       return (
-                        <div className={khongDung ? 'hang-mo' : undefined}><ODotGon o={g} kn={dot.kn} ct={ct} nhan={khongDung ? `MT0, ${t('không dùng')}` : nhanDot(c.dot)} ketQua={kq} anDiem={chiLich} onMo={moHop} href={trangLuot}
+                        <div className={khongDung ? 'hang-mo' : undefined}><ODotGon o={g} kn={dot.kn} ct={ct} nhan={khongDung ? `MT0, ${t('không dùng')}` : dot.nhanHv ?? nhanDot(c.dot)} ketQua={kq} anDiem={chiLich} onMo={moHop} href={trangLuot}
                           khoa={loai === 'thuong' ? { khaiGiang, tongTuan, tuan: tuanChinh } : null}
-                          chon={hop?.hang.studentId === h.studentId && hop.cot.key === c.key} /></div>
+                          chon={hop?.hang.studentId === h.studentId && hop.cot.key === c.key} />
+                          {dot.nhanHv && <span className="block px-2 text-xs font-normal text-faint">{dot.nhanHv}</span>}</div>
                       );
                     })() : dot.huy ? (
                       /* PR-OV4a: số MT chỉ có lượt đã huỷ — "đã huỷ"; bấm mở hộp Khôi phục (QL). */
@@ -307,10 +308,11 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
       {hop && (() => {
         const dot = o(hop.hang, hop.cot);
         const laMt0 = laDotMt0(hop.cot.dot);
+        const dotHv: DotChon = dot.nhanHv && hop.cot.dot.loai === 'thuong' ? { ...hop.cot.dot, tenBai: dot.nhanHv } : hop.cot.dot;   // N564: hộp của một HV gọi tên bài theo số của HV
         return (
           <HopKyNang key={`${hop.hang.studentId}-${hop.cot.key}`} anchor={hop.anchor}
-            tieuDe={`${nhanDot(hop.cot.dot)} · ${hop.hang.ten}`} tenHv={hop.hang.ten} maLop={data.classCode} ghiChu={hop.hang.ghiChu?.[khoaDot(hop.cot.dot)] ?? null} loai={laMt0 ? 'ft' : loai} classId={data.classId} studentId={hop.hang.studentId} diem={data.diem} huy={data.huy} han={data.han}
-            dot={hop.cot.dot} attemptId={dot.attemptId} kn={dot.kn} kyNangDau={hop.kyNangDau} lichSu={!!dot.lichSu}
+            tieuDe={`${nhanDot(dotHv)} · ${hop.hang.ten}`} tenHv={hop.hang.ten} maLop={data.classCode} ghiChu={hop.hang.ghiChu?.[khoaDot(hop.cot.dot)] ?? null} loai={laMt0 ? 'ft' : loai} classId={data.classId} studentId={hop.hang.studentId} diem={data.diem} huy={data.huy} han={data.han}
+            dot={dotHv} attemptId={dot.attemptId} kn={dot.kn} kyNangDau={hop.kyNangDau} lichSu={!!dot.lichSu}
             deXuat={laMt0 ? dienSanMt0(hop.hang) : hop.cot.deXuat} khaiGiang={khaiGiang} tongTuan={tongTuan}
             {...(loai === 'thuong' && !laMt0 ? { ky: (data as LuoiThuongData).boMon, ct: (data as LuoiThuongData).chuongTrinh } : {})}
             onClose={() => setHop(null)} onSaved={onReload} onHienDien={onHienDien} />

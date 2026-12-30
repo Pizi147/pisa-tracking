@@ -25,7 +25,7 @@ export const gioLuu = () => gioVnHm(new Date().toISOString());
  * Không có nơi nghe (khối Case trong cột hồ sơ HV) thì bỏ qua.
  */
 export type TtLuuCase = { tt: 'dang' | 'da' | 'loi'; luc?: string };
-export const BaoLuuCase = createContext<(x: TtLuuCase) => void>(() => {});
+export const BaoLuuCase = createContext<(x: TtLuuCase | null) => void>(() => {});
 
 /**
  * GIÁ TRỊ SỬA ĐƯỢC TẠI CHỖ (`.sd`): `kieu` 'chon' (▾, mở hộp chọn) · 'go' (bút, ô ngắn) · 'chu' (bút, đoạn dài — rộng hết hàng). Không `sua` → chữ thường (không bút,
@@ -123,7 +123,10 @@ export function OGoTuLuu({ dau, mau, toiThieu, toiDa, nhan, mot = false, placeho
   const tran = toiDa ?? TRAN_CHU_DAI;
   const dai = n > tran;
   const chuaLuu = gon(v) !== daLuu.current;
+  const moiNhat = useRef(v);
+  moiNhat.current = v;
   useBaoDangSua(chuaLuu);
+  useEffect(() => { if (chuaLuu) bao(null); }, [chuaLuu]);   // eslint-disable-line react-hooks/exhaustive-deps   // gõ tiếp: chân panel thôi ghi "✓ Đã lưu" của lần trước
   useEffect(() => {
     const el = o.current;
     if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } else khung.current?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus();
@@ -131,7 +134,7 @@ export function OGoTuLuu({ dau, mau, toiThieu, toiDa, nhan, mot = false, placeho
     if (el) veNhanDau(el); else window.getSelection()?.modify('move', 'forward', 'lineboundary');   // gõ tiếp ngay sau nhãn đầu
   }, []);
 
-  /** Gửi bản đang gõ; `true` = máy chủ đã có đúng chữ này. */
+  /** Gửi bản đang gõ; `true` = máy chủ đã có đúng chữ trên màn. Gõ thêm lúc đang gửi thì chưa báo "Đã lưu": về 'go', hẹn giờ bên dưới gửi tiếp phần mới. */
   const gui = async (de?: string): Promise<boolean> => {
     const x = gon(v);
     if (x === daLuu.current) return true;
@@ -143,6 +146,7 @@ export function OGoTuLuu({ dau, mau, toiThieu, toiDa, nhan, mot = false, placeho
       setKhac(null);
       daLuu.current = x;
       anh?.chot();
+      if (gon(moiNhat.current) !== x) { setTt('go'); bao(null); return false; }
       const g = gioLuu();
       setTt('da'); setLuc(g); bao({ tt: 'da', luc: g });
       return true;
@@ -153,10 +157,10 @@ export function OGoTuLuu({ dau, mau, toiThieu, toiDa, nhan, mot = false, placeho
     } finally { dang.current = false; }
   };
   useEffect(() => {
-    if (!chuaLuu || tt === 'loi') return undefined;
+    if (!chuaLuu || tt === 'loi' || tt === 'dang') return undefined;
     const h = setTimeout(() => { void gui(); }, 1000);
     return () => clearTimeout(h);
-  }, [v, chan]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [v, chan, tt]);   // eslint-disable-line react-hooks/exhaustive-deps
   const roi = async (e?: React.FocusEvent) => {
     if (e && khung.current?.contains(e.relatedTarget as Node | null)) return;   // bấm "Thử lại" trong ô
     if (!(await gui())) return;

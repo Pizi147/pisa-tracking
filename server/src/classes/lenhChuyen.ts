@@ -28,7 +28,7 @@ import { viecQuetLopTrong } from './xoaKetThucLop.ts';
 import { dongBoMt0 } from '../fasttrack/mt0.ts';
 import { docNhomDoi, QUET_DOI, quetDoiDenHan } from './phanCongGv.ts';
 import { dongBoKhungChuyenLop, dongBoLienPhongLenh, goTinGom, lenhVuaLuu } from './lienPhongBan.ts';
-import { gomChuongViecChinh } from '../worklist/tuyenChinh.ts';
+import { goNguoiHetLienQuan, gomChuongViecChinh, tinLenhMoViecChinh } from '../worklist/tuyenChinh.ts';
 import { khacQuyetDinh } from './hoanTacLenh.ts';
 import { LOAI_DOI_LOP, dongDaoLoTrinhMoi } from './hoanTacChuyenNgay.ts';
 import { chayCoChup, luuGhiDao, type GhiDao } from '../platform/ghiDao.ts';
@@ -302,7 +302,7 @@ export function raLenh(p: Principal, v: {
       const ngayEm = hang.filter((h) => h[5] === homNay).map((h) => h[0] as number);
       if (ngayEm.length) daChuyen.push(...thiHanhNgay(v.lopNguonId, v.boiCanh, homNay, ngayEm, p.userId == null));
       /* PR-84 (C4): đổi lớp đến → tin "Sắp nhận" của lớp đến CŨ đếm lại / gỡ. Đứng TRƯỚC `thongBaoSapNhan` (Đợt 23): lớp đó có thể vừa nhận thêm HV khác, câu gửi sẽ ghi đè danh sách HV người ta đã đọc. */
-      demLaiSapNhan(p, nguon, hang.flatMap((h) => { const cu = daCo.get(h[0]); return cu?.lop_dich_id && cu.lop_dich_id !== h[2] ? [{ lop: cu.lop_dich_id, lenh: cu.id, sid: h[0] as number }] : []; }), homNay);
+      demLaiSapNhan(p, nguon, hang.flatMap((h) => { const cu = daCo.get(h[0]); return cu?.lop_dich_id && cu.lop_dich_id !== h[2] ? [{ lop: cu.lop_dich_id, lenh: cu.id, sid: h[0] as number }] : []; }), homNay, false);
       thongBaoSapNhan(p, nguon, [...new Set(hang.map((h) => h[2]).filter(Boolean))] as number[], dich, homNay);
       /* LPB-0 (N73 ①): việc TVV Trao đổi với PH · Chuyển lớp + việc BPXL Nhận thông tin theo lệnh vừa lưu — SAU thi hành ngay (lệnh "Ngay hôm nay" không sinh việc). Theo lô. */
       dongBoLienPhongLenh(lenhVuaLuu(v.lopNguonId, hang.map((h) => h[0] as number)), p.userId, { daBao, coLuot: !!v.luot });
@@ -441,7 +441,7 @@ function goTinKhongToi(dem: ReadonlyMap<number, DemNhan>): { u: number; lop: num
  * PR-84 (N291 C4): quyết định đổi lớp đến / bị huỷ → tin ĐÃ gửi của lớp đến cũ đếm lại từ bảng (cùng cách đếm, cùng chữ với `thongBaoSapNhan`); không còn HV nào thì gỡ.
  * Đợt 23 (N397): ai ĐÃ ĐỌC tin đó thì nhận một tin để biết ghi tên HV không tới nữa (trừ người bấm); chưa đọc thì chỉ thấy số mới. `di` = HV vừa rời lớp đến cũ.
  */
-export function demLaiSapNhan(p: Principal, nguon: { id: number; code: string }, di: readonly { lop: number; lenh: number; sid: number }[], homNay: string): void {
+export function demLaiSapNhan(p: Principal, nguon: { id: number; code: string }, di: readonly { lop: number; lenh: number; sid: number }[], homNay: string, /** false: nơi gọi gọi `tinLenhMoViecChinh` sau đó. */ go = true): void {
   if (!di.length) return;
   const ids = [...new Set(di.map((x) => x.lop))], dem = demNhan(nguon.id, ids, homNay);
   /* Đọc TRƯỚC khi sửa tin: `hv` lúc này còn là danh sách người ta đã đọc (tin gửi trước Đợt 23 không có `hv` → tính khi gửi từ ngày ra quyết định trở đi). */
@@ -454,6 +454,7 @@ export function demLaiSapNhan(p: Principal, nguon: { id: number; code: string },
   for (const id of ids) suaTinNhan(nguon, id, dem.get(id), trung.get(id) ?? new Set(), homNay);
   notifyLo(daDoc.map((r) => ({ nhom: 'biet', userId: r.u, kind: 'khong_toi', title: `${r.ten} không chuyển tới lớp ${r.ma} nữa`, body: `Từ ${nguon.code}`,
     entityType: 'class', entityId: r.lop, hv: [r.sid], dedupKey: `khong-toi:${r.lenh}:${luc}`, duong: `/hoc-vien/lop/${r.lop}` })));
+  if (go) goNguoiHetLienQuan(di.map((x) => x.lenh));   // N570 ③
 }
 
 /** HV của lớp nguồn vào từng lớp đến: `n` chờ (mọi tuần `tuan`), `k` đã vào HÔM NAY và còn ở lớp (như `daCoTinVao`; Đợt 24d); `hv` = HV mà chữ tin đang nói tới (còn ai chờ thì những HV chờ); Lớp không còn ai: `n` = `k` = 0.
@@ -697,7 +698,7 @@ function docDanhSachLenh(v: unknown, toiDa = LO_HANG_LOAT_EM): number[] {
  * Chuông: MỘT cho mỗi người nhận và mỗi lớp nguồn ("Đã huỷ n quyết định chuyển lớp · MB FT 101"), không một chuông mỗi học viên. ≤ `LO_HANG_LOAT_EM` lệnh một lần ghi.
  * Không lệnh nào trong phạm vi người gọi → 403 cả lô.
  */
-export function huyNhieuLenh(p: Principal, ids: unknown, lyDo: unknown, /** Dừng cả tuyến: mọi quyết định của lô, không theo trần một lần gọi. */ toiDa?: number): KetQuaLenhNhieu {
+export function huyNhieuLenh(p: Principal, ids: unknown, lyDo: unknown, /** Dừng cả tuyến: mọi quyết định của lô, không theo trần một lần gọi. */ toiDa?: number, /** Đã có tin khác của chính lần này. */ daCoTin: readonly number[] = []): KetQuaLenhNhieu {
   const ds = docDanhSachLenh(ids, toiDa);
   const why = String(lyDo ?? '').trim().slice(0, 2000) || null;   // #8: lý do không bắt buộc
   const kq: KetQuaLenhNhieu = { ok: [], failed: [] };
@@ -722,7 +723,7 @@ export function huyNhieuLenh(p: Principal, ids: unknown, lyDo: unknown, /** Dừ
   if (daHuy.length) tx(() => {
     goTinGom(tinGo);   // các lệnh thường nằm chung một tin lượt → sửa tin một lần, không một lần mỗi lệnh
     const daBao = [...new Set(daHuy.map((x) => x.lop_nguon_id as number))].flatMap((id) => baoNguoiRaCu(p, id, daHuy.filter((x) => x.lop_nguon_id === id), 'huy'));   // PR-84: ai đã có tin "huỷ quyết định" thì không thêm "Dừng hẳn"
-    dongBoKhungChuyenLop(daHuy.map((x) => x.id), p.userId, daBao);
+    dongBoKhungChuyenLop(daHuy.map((x) => x.id), p.userId, [...daBao, ...daCoTin]);
     baoHenNghi(daHuy.map((x) => x.id), p.userId, daBao);
   });
   });
@@ -852,6 +853,7 @@ export function khoiPhucLenh(p: Principal, ids: unknown, toiDa?: number): KetQua
     for (const l of nhom) if (l.lop_dich_id) dich.set(l.lop_dich_id, conn.prepare('SELECT id, code, programme_code, is_fast_track, branch_id FROM classes WHERE id = ?').get(l.lop_dich_id));
     thongBaoSapNhan(p, nguon, [...dich.keys()], dich, homNay, true);
   }
+  tinLenhMoViecChinh(kq.ok);
   return kq;
 }
 

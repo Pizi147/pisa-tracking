@@ -17,9 +17,9 @@ export function catBaoPh0(schema: string): string {
   return cat;
 }
 
-/** N223 / N280 ②: cắt ba trigger người giữ Trao đổi với PH (đọc lenh_chuyen_id, tinh_hinh_id) — DB cũ chưa có; `migratePrN223` tạo. */
+/** N572 (trước: N223 · N280 ②): cắt hai trigger người giữ Trao đổi với PH (đọc lenh_chuyen_id, tinh_hinh_id) — DB cũ chưa có; `migratePrN223` tạo. */
 export function catN223(schema: string): string {
-  const cat = schema.replace(/-- N223 \+ N280 ②[^\n]*\n(?:CREATE TRIGGER trg_bao_ph_em_[\s\S]*?\nEND;\n){3}/, '');
+  const cat = schema.replace(/-- N572: việc Trao đổi với PH[^\n]*\n(?:CREATE TRIGGER trg_bao_ph_em_[\s\S]*?\nEND;\n){2}/, '');
   if (/trg_bao_ph_em_/.test(cat)) throw new Error('schema.sql đổi khuôn — sửa bộ cắt catN223');
   return cat;
 }
@@ -30,7 +30,7 @@ export function catN223(schema: string): string {
  */
 export function catN159(schema: string): string {
   const cat = catN223(schema)
-    .replace(/(\n {2}tep_bo TEXT),\n {2}-- N159:[^\n]*\n {2}mo_luc TEXT,\n {2}-- N159 x4:[^\n]*\n {2}thay_cho INTEGER REFERENCES discipline_measures\(id\)\n\);/, '$1\n);')
+    .replace(/(\n {2}tep_bo TEXT),\n {2}-- N159:[^\n]*\n {2}mo_luc TEXT,\n {2}-- N159 x4:[^\n]*\n {2}thay_cho INTEGER REFERENCES discipline_measures\(id\)(?:,\n {2}-- Đợt 69[^\n]*\n {2}kind_goc TEXT)?\n\);/, '$1\n);').replace(/CREATE TRIGGER trg_lo_trinh_rf_bac[\s\S]*?\nEND;\n/, '')
     .replace(/(\n {2}lenh_mau TEXT),( +-- LPB-0:[^\n]*)\n {2}vi_pham_them TEXT[^\n]*\n {2}nhac_nho_id INTEGER[^\n]*\n\);/, '$1$2\n);').replace(/CREATE UNIQUE INDEX IF NOT EXISTS idx_viec_bao_ph_nhac_nho [^\n]*\n/, '')
     .replace(/\nCREATE INDEX idx_measure_thay_cho [^\n]*/, '');
   if (/mo_luc|vi_pham_them|thay_cho|nhac_nho_id/.test(cat)) throw new Error('schema.sql đổi khuôn — sửa bộ cắt catN159');

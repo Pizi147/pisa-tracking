@@ -293,12 +293,13 @@ export async function runPrDot55cTests(t: { check: any; assert: any; conn: any; 
     const vc = khoi(P.admin, 'bao_ph', one("SELECT id FROM viec_bao_ph WHERE student_id = ? AND trang_thai = 'mo'", a.sid).id).viecChinh;
     assert(vc.moTa.includes('- **TVV:** báo PH các vi phạm của con. **Chỉ nhắc nhở, không report.**'), vc.moTa);
   }));
-  check('Đ55c-7d · chữ người gõ thắng câu máy; BPXL không thấy bậc, số vi phạm; nhiều nội dung một HV: mỗi thẻ một câu kèm chữ GVCN', thu(() => {
+  check('Đ55c-7d · chữ người gõ thắng câu máy; BPXL không thấy bậc, số vi phạm; hai việc của một HV (N572): mỗi khung một câu kèm chữ GVCN của lần đó', thu(() => {
     const a = emVp(2); xu.xacNhanXuLy(gvcn, a.sid, { violationIds: a.ids.slice(0, 1), performedOn: TODAY, note: 'Nhắc HV nộp bài đúng hạn' }); xoaNho();
     const vid = viecTvv(a.sid)[0].id as number;
     const it2 = xu.xacNhanXuLy(gvcn, a.sid, { violationIds: a.ids.slice(1), khongNang: true, note: '', taoMoi: true, bacDaThay: em(a.sid).bac }); xoaNho();
-    const nds = doc(() => bp.xemViecBaoPh(pTvv(), vid)).noiDung as any[];
-    assert(it2.id && nds.length === 2 && nds[0].moTa === 'TVV báo PH các vi phạm của con, xử lý lần này: RP 1.1.\n- **Ghi chú GVCN:** Nhắc HV nộp bài đúng hạn' && nds[1].moTa === 'TVV báo PH các vi phạm của con. **Chỉ nhắc nhở, không report.**', JSON.stringify(nds.map((x) => x.moTa)));
+    const [c1, c2] = [vid, one('SELECT id FROM viec_bao_ph WHERE measure_id = ?', it2.id).id as number].map((id) => khoi(pTvv(), 'bao_ph', id));
+    assert(it2.id && c1.moTaTuDong === 'TVV báo PH các vi phạm của con, xử lý lần này: RP 1.1.' && c1.viecChinh.moTa === 'Nhắc HV nộp bài đúng hạn' && c2.moTaTuDong === 'TVV báo PH các vi phạm của con. **Chỉ nhắc nhở, không report.**' && c2.viecChinh.moTa !== c1.viecChinh.moTa,
+      JSON.stringify([c1, c2].map((x) => [x.moTaTuDong, x.viecChinh.moTa])));
     doc(() => gv.suaMoTa(P.admin, 'bao_ph', vid, { moTa: 'Gọi mẹ sau 18h', moTaCu: null }));
     assert(khoi(pTvv(), 'bao_ph', vid).moTa.noiDung === 'Gọi mẹ sau 18h', 'chữ người gõ');
     const h = lanHop(), xep = one("SELECT id FROM meeting_phan WHERE xu_ly_id = ? AND phan = 'xep_lich'", h.mid).id;

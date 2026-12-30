@@ -19,7 +19,7 @@ export type TepO = {
   uploadedBy: number; uploadedByName: string | null; createdAt: string; khoi?: string | null;
 };
 
-const laAnh = (r: TepO) => r.kind === 'file' && !!r.mimeType && MIME_ANH_XEM.includes(r.mimeType);
+export const laAnh = (r: TepO) => r.kind === 'file' && !!r.mimeType && MIME_ANH_XEM.includes(r.mimeType);
 /** Ảnh của ô `khoi` (hàng ảnh). */
 const laAnhCuaO = (r: TepO, khoi: KhoiTep) => laAnh(r) && r.khoi === khoi;
 /** Tệp còn lại — dòng tệp / chip như cũ (ảnh cũ chưa thuộc ô nào cũng ở đây: N244 [XM] 1). */

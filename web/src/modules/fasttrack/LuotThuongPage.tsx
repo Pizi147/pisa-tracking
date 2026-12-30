@@ -32,6 +32,7 @@ import { NganLichSuBai } from '../cham/NganLichSuBai.tsx';
 import { HopThaoTacMt, THAO_TAC_CO_HOP } from './HopThaoTacMt.tsx';
 import { ODiemThuong, datPhanTram, lyDoChiDoc } from './ScoreEntry.tsx';
 import { ONhanXet } from './NhanXet.tsx';
+import { boChuRoi } from '../../ui/KhungPanel.tsx';
 import { CaseLuotKn } from './CaseLuotKn.tsx';
 import { dongLuot, type LichSuCase } from './DongThoiGianLuot.tsx';
 import { ChonDot, ConLaiLuot, Info, LichSuGon, LopLucTest, MuiMoDong, NUT_BA_CHAM_DONG, VungMoKn, dongKhoiPhucVang, tenNguoiLam, viecCaseLuot, type ViecConLai } from './PhieuMt.tsx';
@@ -106,7 +107,7 @@ export default function LuotThuongPage() {
   const huy = r.status === 'cancelled';
   const theCase = new Map((bang.data?.rows ?? []).flatMap((x) => x.cases).filter((c) => r.cases.some((x) => x.id === c.id)).map((c) => [c.id, c]));
   /** Mở dòng môn + cuộn tới + focus đúng chỗ của việc (Còn lại). */
-  const moDong = (k: string, chon?: string) => {
+  const denDong = (k: string, chon?: string) => {
     setMoKn(k);
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const el = document.getElementById(`kn-${k}`);
@@ -114,9 +115,11 @@ export default function LuotThuongPage() {
       if (chon) document.querySelector<HTMLElement>(`#kn-${k} ${chon}, #vung-${k} ${chon}`)?.focus({ preventScroll: true });
     }));
   };
+  /* Mở, gập dòng khác gỡ Case đang mở trong dòng cũ: còn chữ thì hỏi. */
+  const moDong = (k: string, chon?: string) => (moKn === k ? denDong(k, chon) : boChuRoi(() => denDong(k, chon)));
   const thaoTac = (k: string) => thaoTacMon(d, k, homNay);
   const conLai = huy ? [] : conLaiThuong(d, homNay, theCase, chiDoc, thaoTac, {
-    moDong, themPa: (k, caseId) => { setFormPa(caseId); moDong(k); }, moCase: (caseId, viec, paId) => setNgan({ caseId, viec, paId }),
+    moDong, themPa: (k, caseId) => boChuRoi(() => { setFormPa(caseId); denDong(k); }), moCase: (caseId, viec, paId) => setNgan({ caseId, viec, paId }),
   });
   const tuanThi = tuanLuot(r, ct, homNay);
   const nhapDiemLop = r.skillSchedule.some((s) => s.canEdit) && !huy
@@ -251,7 +254,7 @@ export default function LuotThuongPage() {
           {d.programme.skills.filter((k) => r.skillSchedule.some((s) => s.skill === k)).map((k) => (
             <DongMon key={k} d={d} k={k} homNay={homNay} chiDoc={chiDoc} hep={hep} luu={luu} mo={moKn === k} thaoTac={thaoTac(k)}
               caseChu={(() => { const c = r.cases.find((x) => x.skill === k); const the = c && theCase.get(c.id); return the ? dich(the.trangThaiV4.chu) : null; })()}
-              onMo={() => setMoKn((x) => (x === k ? null : k))}
+              onMo={() => boChuRoi(() => setMoKn((x) => (x === k ? null : k)))}
               onThaoTac={(x) => (x === 'huy-diem' || x === 'khoi-phuc-diem' ? huyDiem(k, x === 'huy-diem') : setHop({ t: x, k }))}
               onLichSu={() => setLichSuMon(k)}
               vungCase={(

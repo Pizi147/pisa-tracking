@@ -1,5 +1,5 @@
 /**
- * N280 ① ② + N279 ① (chủ SP 19/12): Trao đổi với PH chỉ gộp việc CÙNG LOẠI · việc mới tới người giữ một tin chuông.
+ * N280 ① ② + N279 ① (chủ SP 19/12): Trao đổi với PH có bảy loại · N572 (30/12): không gộp việc nào · việc mới tới người giữ một tin chuông.
  * Câu logic [M] (docs/pta/cau-hoi-logic.md): A4 · C3 · D1 · E4 · E5 · F1 · F2 · H1.
  */
 import fs from 'node:fs';
@@ -7,9 +7,9 @@ import { donViec, duongTinViec } from '../worklist/giaoViec.ts';
 
 export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P: any }) {
   const { check, assert, conn } = t;
-  console.log('\nN280 — Trao đổi với PH: chỉ gộp cùng loại · chuông việc mới');
+  console.log('\nN280 → N572 — Trao đổi với PH: mỗi việc một dòng · chuông việc mới');
   if (!conn) return;
-  const { xemViecBaoPh, nguoiGiuBaoPh, boViecBaoPh, boHoacKhoiPhucLo, chotLeadBaoPh } = await import('../yThuc/baoPhTvv.ts');
+  const { xemViecBaoPh, nguoiGiuBaoPh, chotLeadBaoPh } = await import('../yThuc/baoPhTvv.ts');
   const { guiTinhHinh } = await import('../yThuc/tinhHinh.ts');
   const { hoanThanhViec, suaKhoiChu } = await import('../worklist/hoanThanh.ts');
   const { loadPrincipal } = await import('../permissions.ts');
@@ -17,7 +17,7 @@ export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P:
   const { thongBaoCua, tinChuaDoc } = await import('../platform/thongBao.ts');
   const { SCHEMA_PATH } = await import('../db.ts');
   const SCHEMA = fs.readFileSync(SCHEMA_PATH, 'utf8');
-  const { LOAI_BP_SQL, loaiBaoPh, khoaGopCua } = await import('../../../shared/domain/index.ts') as any;
+  const { LOAI_BP_SQL, loaiBaoPh } = await import('../../../shared/domain/index.ts') as any;
   const { xoaNho, chayTrongRequest, datNguoiLam, khiNangCap } = await import('../platform/nguCanhRequest.ts') as any;
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -32,7 +32,7 @@ export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P:
     `INSERT INTO tinh_hinh_hoc_tap (student_id, class_id, chieu, noi_dung, nguoi_gui, tao_luc, trang_thai) VALUES (?, (SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active' LIMIT 1), 'gv_tvv', 'N280 tình hình', ?, '2099-01-01T00:00:00Z', 'mo')`,
   ).run(sid, sid, boi).lastInsertRowid);
 
-  /** Em có đúng một việc vi phạm đang mở (a) + một nội dung vi phạm nữa, hạn sớm hơn (b) + một việc Tình hình học tập (c). */
+  /** Em có đúng một việc vi phạm đang mở (a) + một việc vi phạm nữa, hạn sớm hơn (b) + một việc Tình hình học tập (c). */
   const dung = () => {
     const a = get(`SELECT v.id, v.student_id, v.nguoi_luat, v.measure_id, date(v.han, '-1 day') som FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND v.measure_id IS NOT NULL AND v.phoi_hop_id IS NULL
       AND s.consultant_user_id IS NOT NULL AND v.phu_trach_id IS NULL
@@ -51,36 +51,32 @@ export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P:
     assert(ds.length > 0 && !lech.length, `lệch ${lech.length}/${ds.length}: ${JSON.stringify(lech.slice(0, 3))}`);
   });
 
-  check('C3 · D1 · H1: khác loại → HAI dòng; cùng loại → một dòng, hạn sớm nhất · mở việc loại này không kéo nội dung loại kia · không chung dòng với HV khác (Đợt 16)', thu(() => {
+  check('C3 · D1 · H1: ba việc của một HV, hai loại → BA dòng, mỗi dòng loại + hạn của mình · mở việc nào ra đúng việc đó', thu(() => {
     const { a, b, c, tvv } = dung();
     const ds = cuaEm(tvv, a.student_id);
-    assert(ds.length === 2, `hai dòng: ${JSON.stringify(ds.map((x) => [x.key, x.noiDung?.ids]))}`);
-    const vp = ds.find((x) => x.loaiBaoPh === 'vi_pham'), th = ds.find((x) => x.loaiBaoPh === 'tinh_hinh');
-    assert(vp?.noiDung?.ids.join() === [a.id, b].join() && vp.due === a.som, `cùng loại một dòng, hạn sớm nhất: ${JSON.stringify([vp?.noiDung, vp?.due])}`);
-    assert(th?.viecId === c && !th.noiDung, `tình hình riêng: ${JSON.stringify([th?.viecId, th?.noiDung])}`);
-    assert(khoaGopCua(vp) === null && khoaGopCua(th) === null, `Đợt 16: không chung dòng với HV khác: ${khoaGopCua(vp)} · ${khoaGopCua(th)}`);
-    const nd = (id: number) => xemViecBaoPh(tvv, id).noiDung.map((x: any) => x.id).join();
-    assert(nd(a.id) === [a.id, b].join() && nd(b) === nd(a.id) && nd(c) === '', `panel: ${nd(a.id)} · ${nd(b)} · "${nd(c)}"`);
+    assert(ds.length === 3 && ds.every((x) => !x.noiDung), `ba dòng: ${JSON.stringify(ds.map((x) => [x.key, x.noiDung]))}`);
+    const cua = (id: number) => ds.find((x) => x.viecId === id);
+    assert(cua(a.id)?.loaiBaoPh === 'vi_pham' && cua(b)?.loaiBaoPh === 'vi_pham' && cua(c)?.loaiBaoPh === 'tinh_hinh', `loại: ${JSON.stringify(ds.map((x) => [x.viecId, x.loaiBaoPh]))}`);
+    assert(cua(b).due === a.som && cua(a.id).due > a.som, `hạn riêng: ${cua(a.id).due} ${cua(b).due}`);
+    assert([a.id, b, c].every((id) => xemViecBaoPh(tvv, id).id === id), 'panel từng việc');
   }));
 
-  check('E4 · E5 · F1: Hoàn thành / Bỏ nhiều nội dung chỉ trong cùng loại (khác loại → chặn, không ghi gì) · ô Kết quả cũ đã bỏ mà Hoàn thành vẫn ghi `viec_bao_ph_lan` "da_bao" + Hoàn tác được', thu(() => {
+  check('E4 · E5 · F1: Hoàn thành một việc ghi `viec_bao_ph_lan` "da_bao" của đúng việc đó, việc cùng loại và khác loại còn mở · Hoàn tác được', thu(() => {
     const { a, b, c, tvv } = dung();
     suaKhoiChu(tvv, 'bao_ph', a.id, { khoi: 'ket_qua', noiDung: 'PH đã nắm, sẽ nhắc HV', noiDungCu: '' });
-    assert(/cùng một loại/.test(bi(() => hoanThanhViec(tvv, 'bao_ph', a.id, { xong: true, cung: [b, c] }))) && tt(a.id) === 'mo' && tt(c) === 'mo', 'lẫn loại → chặn');
-    assert(/cùng một loại/.test(bi(() => boHoacKhoiPhucLo(tvv, a.id, [c], (x: number) => boViecBaoPh(tvv, x, { lyDo: 'khac' } as any)))) && tt(a.id) === 'mo', 'bỏ lẫn loại → chặn');
-    hoanThanhViec(tvv, 'bao_ph', a.id, { xong: true, cung: [b] });
-    assert(tt(a.id) === 'xong' && tt(b) === 'xong' && tt(c) === 'mo', `xong trong loại: ${tt(a.id)} ${tt(b)} ${tt(c)}`);
-    const lan = all(`SELECT ket_qua, ghi_chu, ghi_boi FROM viec_bao_ph_lan WHERE viec_id IN (?, ?) AND ghi_boi = ?`, a.id, b, tvv.userId);
-    assert(lan.length === 2 && lan.every((l) => l.ket_qua === 'da_bao' && l.ghi_chu === 'PH đã nắm, sẽ nhắc HV'), `lần ghi: ${JSON.stringify(lan)}`);
-    hoanThanhViec(tvv, 'bao_ph', a.id, { xong: false, cung: [b], nhanh: true });
-    assert(tt(a.id) === 'mo' && tt(b) === 'mo' && tt(c) === 'mo', 'Hoàn tác đúng lô');
+    hoanThanhViec(tvv, 'bao_ph', a.id, { xong: true });
+    assert(tt(a.id) === 'xong' && tt(b) === 'mo' && tt(c) === 'mo', `xong một việc: ${tt(a.id)} ${tt(b)} ${tt(c)}`);
+    const ghi = all(`SELECT viec_id v, ket_qua, ghi_chu FROM viec_bao_ph_lan WHERE viec_id IN (?, ?, ?) AND ghi_boi = ?`, a.id, b, c, tvv.userId);
+    assert(ghi.length === 1 && ghi[0].v === a.id && ghi[0].ket_qua === 'da_bao' && ghi[0].ghi_chu === 'PH đã nắm, sẽ nhắc HV', `lần ghi: ${JSON.stringify(ghi)}`);
+    hoanThanhViec(tvv, 'bao_ph', a.id, { xong: false, nhanh: true });
+    assert(tt(a.id) === 'mo' && tt(b) === 'mo' && tt(c) === 'mo', 'Hoàn tác');
   }));
 
   const tin = (u?: number) => all(`SELECT user_id u, title, duong, han, entity_id e FROM notifications WHERE dedup_key LIKE 'bao-ph-moi:%' ${u ? 'AND user_id = ' + u : ''} ORDER BY id`);
   const emMot = () => get(`SELECT s.id, s.full_name ten, s.consultant_user_id tvv FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN users u ON u.id = s.consultant_user_id AND u.status = 'active'
     WHERE NOT EXISTS (SELECT 1 FROM viec_bao_ph v WHERE v.student_id = s.id AND v.trang_thai = 'mo') ORDER BY s.id LIMIT 1`);
 
-  check('F1 · F2: việc mới → người giữ đúng MỘT tin (tên việc, HV, hạn, link mở việc) · nội dung cùng loại thêm vào việc đang mở → một tin "Nội dung mới" (N295 ⑧) · loại khác → tin riêng · gọi lại → không tin thứ hai', thu(() => {
+  check('F1 · F2: việc mới → người giữ đúng MỘT tin (tên việc, HV, hạn, link mở việc) · việc cùng loại sinh thêm → một tin "Việc mới" nữa (N572) · loại khác → tin riêng · gọi lại → không tin thứ hai', thu(() => {
     const e = emMot();
     const n0 = tin().length;
     const a = chen(e.id, 'Viết kiểm điểm', { han: '2026-12-25', tu: get('SELECT id FROM discipline_measures ORDER BY id LIMIT 1').id });
@@ -91,7 +87,7 @@ export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P:
     assert(m[0].duong === duongTinViec('bao_ph', a, true) && m[0].e === a, `link: ${m[0].duong}`);
     chotLeadBaoPh([a]);
     chotLeadBaoPh([chen(e.id, 'Vi phạm thêm', { tu: get('SELECT id FROM discipline_measures ORDER BY id LIMIT 1').id })]);
-    assert(tin().length === n0 + 2 && tin().at(-1)!.title.startsWith('Nội dung mới · Trao đổi với PH · '), 'gọi lại: không tin · nội dung cộng thêm: một tin');
+    assert(tin().length === n0 + 2 && tin().at(-1)!.title.startsWith('Việc mới · Trao đổi với PH · '), 'gọi lại: không tin · việc cùng loại sinh thêm: một tin');
     chotLeadBaoPh([chen(e.id, 'Tình hình học tập', { th: tinhHinh(e.id, giu) })]);
     assert(tin().length === n0 + 3 && tin().at(-1)!.title.startsWith('Việc mới · '), 'loại khác: tin riêng');
   }));
@@ -106,7 +102,7 @@ export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P:
     assert(tin().length === n0 + 1 && tin().some((x) => x.e === b) && !tin().some((x) => x.e === a), `còn: ${JSON.stringify(tin().slice(n0))}`);
   }));
 
-  check('F5: việc đã BỎ (GV rút, thu hồi, Hoàn tác chuyển lớp…) → tin "Việc mới" ẩn khỏi chuông + số chưa đọc; HV còn việc mở cùng loại → vẫn hiện; việc mở lại → tin hiện lại; tin khác không mất', thu(() => {
+  check('F5: việc đã BỎ (GV rút, thu hồi, Hoàn tác chuyển lớp…) → tin "Việc mới" ẩn khỏi chuông + số chưa đọc; kể cả khi HV còn việc mở cùng loại (N572); việc mở lại → tin hiện lại; tin khác không mất', thu(() => {
     const e = emMot();
     const giu = nguoiGiuBaoPh(e.id, null)[0];
     const thay = () => { xoaNho(); return (thongBaoCua(giu) as any[]).map((x) => x.id as number); };
@@ -121,9 +117,8 @@ export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P:
     datTt(a, 'bo');
     assert(!thay().includes(ta) && thay().includes(tb) && so() === so0 + 1, 'bỏ → tin của đúng việc đó ẩn, số chưa đọc giảm');
     const a2 = chen(e.id, 'Tình hình học tập', { th: tinhHinh(e.id, e.tvv) });
-    assert(thay().includes(ta), 'còn việc mở cùng loại → tin vẫn hiện');
+    assert(!thay().includes(ta), 'còn việc mở cùng loại → tin của việc đã bỏ vẫn ẩn');
     datTt(a2, 'xong');
-    assert(!thay().includes(ta), 'việc cùng loại xong → lại ẩn');
     datTt(a, 'mo');
     assert(thay().includes(ta) && so() === so0 + 2, 'mở lại → tin hiện lại');
   }));
@@ -161,7 +156,7 @@ export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P:
   }));
 
   /* ---- Trigger người giữ theo loại (prN223.ts) ---- */
-  const { migratePrN223, NHOM_LECH_SQL, TRIGGER_BAO_PH_EM } = await import('../migrate/prN223.ts');
+  const { migratePrN223, TRIGGER_BAO_PH_EM } = await import('../migrate/prN223.ts');
   const { doiPhuTrach, hoanTacGiao } = await import('../worklist/giaoViec.ts') as any;
   const pt = (id: number) => get('SELECT phu_trach_id p FROM viec_bao_ph WHERE id = ?', id).p as number | null;
   const gon = (x: string) => x.replace(/\s+/g, ' ').trim();
@@ -175,7 +170,7 @@ export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P:
     `INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc, phoi_hop_id, lenh_chuyen_id, tinh_hinh_id) VALUES (?, 'N280', '2099-12-31', 'mo', '2099-01-02T00:00:00Z', ?, ?, ?)`,
   ).run(sid, o.ph ?? null, o.lenh ?? null, o.th ?? null).lastInsertRowid);
 
-  check('A4: loại TS = SQL trên ĐỦ sáu loại (kể cả dòng gộp Final + Chuyển lớp, Phối hợp đã mất) · schema.sql chép đúng ba trigger của prN223.ts', thu(() => {
+  check('A4: loại TS = SQL trên ĐỦ sáu loại (kể cả dòng gộp Final + Chuyển lớp, Phối hợp đã mất) · schema.sql chép đúng hai trigger của prN223.ts', thu(() => {
     const e = emMot();
     const id = chen(e.id, 'N280');
     const ca: [string, number | null, string | null, number | null, number | null][] = [['vi_pham', null, null, null, null], ['tinh_hinh', null, null, null, 9e8], ['chuyen_lop', null, null, 9e8, null],
@@ -189,7 +184,7 @@ export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P:
     for (const [ten, sql] of Object.entries(TRIGGER_BAO_PH_EM)) assert(gon(SCHEMA).includes(gon(sql)), `schema.sql lệch ${ten}`);
   }));
 
-  check('E4 · F1: đổi người việc SOS → Vi phạm và Tình hình không đổi; hai nội dung cùng loại đổi cùng nhau; Hoàn tác cũng chỉ trong loại', thu(() => {
+  check('E4 · F1: đổi người một việc SOS → việc SOS kia, Vi phạm và Tình hình không đổi (N572); Hoàn tác đúng việc đó', thu(() => {
     const { a, b, c } = dung();
     const s1 = chenNguon(a.student_id, { ph: phoiHop('talk_family') }), s2 = chenNguon(a.student_id, { ph: phoiHop('talk_family') });
     const p = t.P.admin;
@@ -199,27 +194,27 @@ export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P:
       AND ur.status = 'active' AND x.status = 'active' AND x.deleted_at IS NULL AND ur.branch_id = ? AND ur.user_id != ? ORDER BY ur.user_id`, cn, giu).map((x) => x.u as number);
     assert(nguoi.length >= 1, 'seed: cần một người nhận khác ở chi nhánh');
     doiPhuTrach(p, 'bao_ph', s1, { userId: nguoi[0], phuTrachCu: null });
-    assert(pt(s1) === nguoi[0] && pt(s2) === nguoi[0], `cùng loại đi cùng: ${pt(s1)} ${pt(s2)}`);
+    assert(pt(s1) === nguoi[0] && pt(s2) === null, `việc cùng loại giữ nguyên: ${pt(s1)} ${pt(s2)}`);
     assert(pt(a.id) === null && pt(b) === null && pt(c) === null, `loại khác giữ nguyên: ${pt(a.id)} ${pt(b)} ${pt(c)}`);
     hoanTacGiao(p, 'bao_ph', s1);
-    assert(pt(s1) === null && pt(s2) === null, `Hoàn tác cả loại: ${pt(s1)} ${pt(s2)}`);
+    assert(pt(s1) === null && pt(s2) === null, `Hoàn tác: ${pt(s1)} ${pt(s2)}`);
   }));
 
-  check('E5: việc mới / mở lại / đổi loại chép người giữ của CÙNG loại, không lấy của loại khác', thu(() => {
+  check('E5: việc mới / đổi loại chép người giữ của việc mở cũ nhất CÙNG loại, không lấy của loại khác; việc mở lại giữ người của chính nó (N572)', thu(() => {
     const { a, b, c, tvv } = dung();
     const [u, w] = all(`SELECT id FROM users WHERE status = 'active' AND id != ? ORDER BY id LIMIT 2`, tvv.userId).map((x) => x.id as number);
     const giao = (id: number, x: number) => conn.prepare('UPDATE viec_bao_ph SET phu_trach_id = ?, giao_boi = ?, giao_luc = ? WHERE id = ?').run(x, x, '2099-01-01T00:00:00Z', id);
     giao(a.id, u); giao(c, w);
-    assert(pt(b) === u && pt(c) === w, `hai loại hai người: ${pt(b)} ${pt(c)}`);
+    assert(pt(b) === null && pt(c) === w, `từng việc: ${pt(b)} ${pt(c)}`);
     const th = () => tinhHinh(a.student_id, tvv.userId);
     const c2 = chenNguon(a.student_id, { th: th() }), s = chenNguon(a.student_id, { ph: phoiHop('talk_family') });
     assert(pt(c2) === w && pt(s) === null, `mới: cùng loại chép, loại chưa có việc thì theo luật: ${pt(c2)} ${pt(s)}`);
     const datTt = (id: number, x: string) => conn.prepare('UPDATE viec_bao_ph SET trang_thai = ? WHERE id = ?').run(x, id);
     datTt(c2, 'bo'); giao(c, u); giao(a.id, w); datTt(c2, 'mo');
-    assert(pt(c2) === u && pt(c) === u && pt(a.id) === w, `mở lại theo người giữ hiện tại của cùng loại: ${pt(c2)} ${pt(a.id)}`);
+    assert(pt(c2) === w && pt(c) === u && pt(a.id) === w, `mở lại giữ người của chính nó: ${pt(c2)} ${pt(a.id)}`);
     /* Chuyển lớp nhập Kết quả Final → thành loại Test: theo người giữ việc Test đang mở, Chuyển lớp khác không bị kéo theo. */
     const test = chenNguon(a.student_id, { ph: phoiHop('bao_ph_tvv') }), cl = chenNguon(a.student_id, { lenh: 9e8 }), cl2 = chenNguon(a.student_id, { lenh: 9e8 + 1 });
-    giao(test, u); giao(cl, w);
+    giao(test, u); giao(cl, w); giao(cl2, w);
     datNguon(cl, 'phoi_hop_id', phoiHop('bao_ph_tvv'));
     assert(pt(cl) === u && pt(test) === u && pt(cl2) === w, `đổi loại: ${pt(cl)} ${pt(test)} ${pt(cl2)}`);
     datNguon(cl, 'phoi_hop_id', null);
@@ -235,55 +230,43 @@ export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P:
   const lan = (id: number) => all('SELECT ngay, ghi_chu c FROM viec_bao_ph_lan WHERE viec_id = ? ORDER BY id', id);
   const BAO = { ketQua: 'da_bao', ghiChu: 'PH và GĐCN đã họp, PH đồng ý học bù' };
 
-  check('Meeting 2 nội dung: Hoàn thành đúng các nội dung đang tích · Hoàn tác mở lại đúng các nội dung đó', thu(() => {
+  check('Meeting 2 việc của một HV: ghi, Hoàn thành, Hoàn tác từng việc · gửi hai việc một lần → 400, không việc nào đổi (N572)', thu(() => {
     const { tvv, m1, m2 } = haiMeeting();
-    ghiKetQuaBaoPh(tvv, { viecIds: [m1, m2], ...BAO });
-    assert(tt(m1) === 'xong' && tt(m2) === 'xong' && lan(m1).length === 1 && lan(m2).length === 1, `tích cả hai: ${tt(m1)} ${tt(m2)}`);
-    assert(xemViecBaoPh(tvv, m1).noiDung.map((x: any) => x.id).sort().join() === [m1, m2].sort().join(), 'mở từ Lưu trữ: đọc đủ nội dung báo cùng lần');
-    hoanThanhViec(tvv, 'bao_ph', m1, { xong: false, nhanh: true, cung: [m2] });
-    assert(tt(m1) === 'mo' && tt(m2) === 'mo', `Hoàn tác cả hai: ${tt(m1)} ${tt(m2)}`);
+    assert(/Chọn một việc/.test(bi(() => ghiKetQuaBaoPh(tvv, { viecIds: [m1, m2], ...BAO }))) && tt(m1) === 'mo' && tt(m2) === 'mo' && !lan(m1).length, 'hai việc một lần → chặn');
     ghiKetQuaBaoPh(tvv, { viecIds: [m2], ...BAO });
-    assert(tt(m1) === 'mo' && tt(m2) === 'xong', 'bỏ tích nội dung đầu: chỉ nội dung đang tích xong');
+    assert(tt(m1) === 'mo' && tt(m2) === 'xong' && !lan(m1).length, 'chỉ việc được ghi');
     hoanThanhViec(tvv, 'bao_ph', m2, { xong: false, nhanh: true });
-    assert(tt(m1) === 'mo' && tt(m2) === 'mo' && lan(m1).length === 1, 'Hoàn tác không đụng nội dung không tích');
-  }));
-
-  check('N280 ②: form Meeting (`/y-thuc/bao-ph/ghi`) gửi nội dung khác loại → 400, không nội dung nào đổi', thu(() => {
-    const { e, tvv, m1 } = haiMeeting();
-    const s = chenNguon(e.id, { ph: phoiHop('talk_family') });
-    assert(/cùng một loại/.test(bi(() => ghiKetQuaBaoPh(tvv, { viecIds: [m1, s], ...BAO }))), 'phải chặn khác loại');
-    assert(tt(m1) === 'mo' && tt(s) === 'mo' && !lan(m1).length && !lan(s).length, 'không ghi gì');
+    assert(tt(m1) === 'mo' && tt(m2) === 'mo' && !lan(m1).length, 'Hoàn tác không đụng việc kia');
   }));
 
   check('K8: Meeting đã xong sửa Ngày / Nội dung → việc VẪN xong, đọc lại ra bản sửa', thu(() => {
-    const { tvv, m1, m2 } = haiMeeting();
-    ghiKetQuaBaoPh(tvv, { viecIds: [m1, m2], ...BAO });
-    ghiKetQuaBaoPh(tvv, { viecIds: [m1, m2], ...BAO, ghiChu: 'PH và GĐCN đã họp, PH xin đổi lịch học bù' });
+    const { tvv, m1 } = haiMeeting();
+    ghiKetQuaBaoPh(tvv, { viecIds: [m1], ...BAO });
+    ghiKetQuaBaoPh(tvv, { viecIds: [m1], ...BAO, ghiChu: 'PH và GĐCN đã họp, PH xin đổi lịch học bù' });
     const v = xemViecBaoPh(tvv, m1);
-    assert(v.trangThai === 'xong' && tt(m2) === 'xong' && v.coTheGhi && /đổi lịch/.test(v.lan.at(-1)!.ghiChu ?? '') && v.noiDung.length === 2, `sau sửa: ${v.trangThai} ${v.lan.at(-1)?.ghiChu} ${v.noiDung.length}`);
+    assert(v.trangThai === 'xong' && v.coTheGhi && /đổi lịch/.test(v.lan.at(-1)!.ghiChu ?? ''), `sau sửa: ${v.trangThai} ${v.lan.at(-1)?.ghiChu}`);
   }));
 
-  /* PR-C (N293): form riêng của panel TVV đã bỏ — Kết quả, Hoàn thành, Mở lại, nháp do khuôn chung giữ (`kiem-khuon-panel.mjs`); ở đây giữ phần nhiều nội dung. */
-  check('Panel Meeting (web): khuôn chung · lỗi tải có Thử lại · không vẽ thân khi chưa có khối · gửi đúng nội dung đang tích', () => {
+  /* PR-C (N293): form riêng của panel TVV đã bỏ — Kết quả, Hoàn thành, Mở lại, nháp do khuôn chung giữ (`kiem-khuon-panel.mjs`). */
+  check('Panel Trao đổi với PH (web): khuôn chung · lỗi tải có Thử lại · không vẽ thân khi chưa có khối', () => {
     const s = fs.readFileSync('web/src/modules/congViec/PanelBaoPhTvv.tsx', 'utf8');
     for (const [ten, r] of Object.entries({
       'khuôn chung': /<ThanViec gv=/, 'lỗi tải khối giao việc': /gv\.error \? \{ e: gv\.error, lai: gv\.reload \}/, 'nút Thử lại': /<ErrorState [^>]*onRetry=\{loi\.lai\}/,
-      'không thân khi chưa có khối': /if \(loi \|\| !v \|\| !gv\.g\) return/, 'gửi đúng nội dung tích': /xong \? tich : [^]{0,200}chiaTich\(g0\.id, ds\)/, 'chưa tích thì không Hoàn thành': /thieuHt=\{nhieu && !tich\.length/,
+      'không thân khi chưa có khối': /if \(loi \|\| !v \|\| !gv\.g\) return/,
     })) assert(r.test(s), `PanelBaoPhTvv: ${ten}`);
   });
 
-  check('A4 · I1: migrate từ DB đang có trigger bản cũ → thay đúng 3, không đổi người giữ việc đang mở nhiều loại · chạy lại không đổi gì, không ghi nhật ký', thu(() => {
+  check('A4 · I1: migrate từ DB đang có trigger bản cũ → thay đúng 2, không đổi người giữ việc đang mở · chạy lại không đổi gì, không ghi nhật ký', thu(() => {
     const { a, b, c, tvv } = dung();
     const u = get(`SELECT id FROM users WHERE status = 'active' AND id != ? ORDER BY id LIMIT 1`, tvv.userId).id;
     for (const ten of Object.keys(TRIGGER_BAO_PH_EM)) conn.exec(`DROP TRIGGER ${ten}; CREATE TRIGGER ${ten} AFTER UPDATE OF nhan ON viec_bao_ph WHEN 0 BEGIN SELECT 1; END`);
     conn.prepare('UPDATE viec_bao_ph SET phu_trach_id = ? WHERE id IN (?, ?)').run(u, a.id, b);   // Vi phạm của u, Tình hình theo luật
     const anh = () => JSON.stringify(all('SELECT id, trang_thai, phu_trach_id, giao_boi, giao_luc, nguoi_luat FROM viec_bao_ph ORDER BY id'));
-    assert(get(NHOM_LECH_SQL).n === 0, 'khác người giữa hai loại không phải lệch');
     const truoc = anh(), n1: string[] = [], n2: string[] = [];
     migratePrN223(conn, n1);
     const cua = () => JSON.stringify(all(`SELECT name, sql FROM sqlite_master WHERE type = 'trigger' ORDER BY name`));
     const giua = cua();
-    assert(n1.length === 1 && /3 trigger/.test(n1[0]) && anh() === truoc, `lần một: ${n1.join(' | ')}`);
+    assert(n1.length === 1 && /tạo 2 trigger/.test(n1[0]) && anh() === truoc, `lần một: ${n1.join(' | ')}`);
     assert(Object.entries(TRIGGER_BAO_PH_EM).every(([ten, sql]) => gon(get(`SELECT sql FROM sqlite_master WHERE name = ?`, ten).sql) === gon(sql)), 'đúng bản mới');
     migratePrN223(conn, n2);
     assert(n2.length === 0 && cua() === giua && anh() === truoc && pt(c) === null, `lần hai: ${n2.join(' | ')}`);

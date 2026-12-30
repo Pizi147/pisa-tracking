@@ -174,7 +174,7 @@ export async function runPrOv7aTests(t: YThucTestKit) {
     xu.xacNhanXuLy(gvcn, sid, { violationIds: [v1], performedOn: TODAY, performerName: 'Cô Thu', note: 'Đã gọi điện và gửi report cho gia đình' });
     assert(xu.yThucHocVien(P.mbManager, sid).bac === 4, 'xử lý tiếp: bậc 4');
     assert(xu.yThucHocVien(gvcn, sid).canSuaKhai === true && xu.yThucHocVien(P.mbManager, sid).canSuaKhai === true, 'N50 (8): GVCN + QL đều thấy Sửa');
-    yc.duyetYeuCau(P.mbManager, xu.suaKhaiBac(gvcn, sid, { bac: 4, ghiChu: 'GVCN sửa sau khi có lần xử lý' }).yeuCauId);
+    yc.duyetYeuCau(P.mbManager, xu.suaKhaiBac(gvcn, sid, { bac: 4, thang: TODAY.slice(0, 7), ghiChu: 'GVCN sửa sau khi có lần xử lý' }).yeuCauId);
     assert(nhatKy('discipline.declare_level_edit', sid).length === 2, 'N50 (8): GVCN sửa sau lần xử lý có nhật ký');
     xu.suaKhaiBac(P.mbManager, sid, { bac: 5, ghiChu: 'Head sửa: HV đã qua RP 2.2 trước khi dùng web' });
     const hv = xu.yThucHocVien(P.mbManager, sid);

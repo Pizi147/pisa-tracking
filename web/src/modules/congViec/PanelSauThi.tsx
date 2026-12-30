@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
+import { HaiBan } from '../../ui/HaiBan.tsx';
+import { useLuuLich, type LichNay } from '../students/luuLich.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { ChonLop } from '../../ui/ChonLop.tsx';
@@ -93,7 +95,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
     const gopChot = !chon ? null : chon === 'lo_trinh_moi' ? (giao?: boolean) => lt.luu(false, giao, true) : (giao?: boolean) => chot(false, giao, true);
     const gui = async (giao?: boolean) => { const xong = await luuCaHai(diemGui, gopChot, giao, tiep ? undefined : onDong); if (xong) setBoThi(null); return xong; };
     if (chon && viec.length) {
-      hop.mo({ tieuDe: t('{chon} và giao {n} việc', { chon: tenChon, n: viec.length }), viec, chi: t('Chỉ lưu'), chinh: t('Lưu và giao việc'), luu: async (giao) => { if (await gui(giao)) tiep?.(); } });
+      hop.mo({ tieuDe: t('{chon} và giao {n} việc', { chon: tenChon, n: viec.length }), viec, tin: chon === 'lo_trinh_moi' ? lt.tin : x.tinGiao, chi: t('Chỉ lưu'), chinh: t('Lưu và giao việc'), luu: async (giao) => { if (await gui(giao)) tiep?.(); } });
     } else await (tiep ? luuRoiTiep(() => gui(), tiep) : gui());
   };
   const doiHuong = (k: HuongSauThi) => { x.setChon(k === chon || k === daLuuK ? null : k); x.setTaoViec(false); lf.datLai(); if (tt === 'loi') setTt(null); };
@@ -236,14 +238,14 @@ type Hook = ReturnType<typeof useThiThat>;
 /** Học tiếp lộ trình này: cùng bộ ô với Lộ trình mới, trừ ô Lộ trình; để nguyên là giữ. */
 function OHocTiep({ b, v, onChange, loiCua, oLoi, idLop, giuLop, tuanNay, hn, tat }: { b: Hook['b']; v: Hook['hocTiep']; onChange: (v: Hook['hocTiep']) => void; loiCua: (k: string) => string | null; oLoi: (k: string) => object;
   idLop: string; giuLop: string; tuanNay: string; hn: string; tat: boolean }) {
-  const dsLop = useApi<{ lop: { id: number; code: string }[]; viec?: ViecSeGiao[] }>(`/students/${b.studentId}/hoc-lai/lop-dich?hocTiep=1`, [b.studentId]);
+  const dsLop = useApi<{ lop: { id: number; code: string; tinNgay?: string | null }[]; viec?: ViecSeGiao[] }>(`/students/${b.studentId}/hoc-lai/lop-dich?hocTiep=1`, [b.studentId]);
   const soMtCu = b.soMt != null ? String(b.soMt) : '';
   return (
     <>
       <div className="tt-3">
         <O nhan="Target" loi={loiCua('target-hoc-tiep')}><input className="field" inputMode="decimal" autoComplete="off" {...oLoi('target-hoc-tiep')} value={v.tg ?? b.target ?? ''} disabled={tat} onChange={(e) => { const s = e.target.value.replace(',', '.'); onChange({ ...v, tg: s === b.target ? null : s }); }} /></O>
         <O nhom nhan={t('Lớp')} loi={loiCua('lop-hoc-tiep')}>
-          <ChonLop id={idLop} ariaLabel={t('Lớp')} macDinhTrong={giuLop} value={v.lopMoiId} tat={tat} onChange={(id) => onChange({ ...v, lopKhac: !!id, lopMoiId: id, viec: dsLop.data?.viec ?? [] })}
+          <ChonLop id={idLop} ariaLabel={t('Lớp')} macDinhTrong={giuLop} value={v.lopMoiId} tat={tat} onChange={(id) => onChange({ ...v, lopKhac: !!id, lopMoiId: id, viec: dsLop.data?.viec ?? [], lopTin: dsLop.data?.lop })}
             khongKhop={giuLop} ds={lopChonLoTrinhMoi((b.route ?? 'LT1') as any, (dsLop.data?.lop ?? []) as any).filter((l) => l.id !== b.lopNay?.id)} />{dsLop.error && !dsLop.data && <LoiTaiNho chu={t('Không tải được lớp.')} onRetry={dsLop.reload} className="" />}</O>
         <O nhan={t('Tuần bắt đầu')}><ChonTuan v={v.batDau} hn={hn} nay={tuanNay} onDoi={(batDau) => onChange({ ...v, batDau })} tat={tat} /></O>
       </div>
@@ -256,21 +258,29 @@ function OHocTiep({ b, v, onChange, loiCua, oLoi, idLop, giuLop, tuanNay, hn, ta
   );
 }
 
+const CHUA_CO_LICH: LichNay = { lichThi: { trangThai: 'chua-co', ngay: null, thang: null, tuan: null }, coNgay: false, noiThi: null };
+
 /**
  * CHỐT NGÀY THI (UI-CV-TVV, mockup `tvv.html` panelChot; N6 — không hạn): em đã tới tháng dự kiến mà chưa có ngày thi. Chốt = Ngày thi (ngày đã qua chọn
  * được — em đã thi) hoặc Dời tháng dự kiến. Cùng đường lưu với Học viên & Lớp › Lịch thi (`PUT /hoc-vien-lop/lich-thi/:cycleId`, máy chủ kiểm quyền + ghi nhật ký).
- * DUONG-LUI-2 (B1-09): lưu xong ô vẫn sửa được — đổi ô thì chân về "Chốt ngày" (lưu lại = sửa, có lịch sử ở Lịch thi), không phải sang trang khác.
+ * Đợt 71a: người khác vừa đặt lịch thì hiện bản của họ để chọn (`useLuuLich`). DUONG-LUI-2 (B1-09): lưu xong ô vẫn sửa được — đổi ô thì chân về "Chốt ngày" (lưu lại = sửa, có lịch sử ở Lịch thi), không phải sang trang khác.
  */
-export function PanelChotNgayThi({ cycleId, em, lop, duKien, thangDuKien = null, onDong, onDaLam, onTiep }: {
+export function PanelChotNgayThi({ cycleId, em, lop, duKien, thangDuKien = null, lichNay, onDong, onDaLam, onTiep }: {
   cycleId: number; em: { id: number; ten: string }; lop: string | null; duKien: string | null; thangDuKien?: string | null;
+  /** Lịch đang lưu lúc đọc danh sách việc; không có (việc đã xong mở lại) = coi như chưa có, máy chủ sẽ báo bản đang lưu. */ lichNay?: LichNay;
   onDong: () => void; onDaLam: () => void; onTiep: (() => void) | null;
 }) {
   const [kieu, setKieu] = useState<'ngay' | 'thang'>('ngay');
   const [ngayThi, setNgayThi] = useState('');
   const [thang, setThang] = useState('');
-  const [tt, setTt] = useState<TtLuu | null>(null);
-  const [loi, setLoi] = useState<string | null>(null);
   const [daLuu, setDaLuu] = useState<{ gio: string; kieu: 'ngay' | 'thang'; gia: string } | null>(null);
+  const { luu: gui, dang, loi, trung } = useLuuLich(cycleId, lichNay ?? CHUA_CO_LICH, () => LAM_MOI.forEach((k) => invalidate(k)), ({ lichThi: l }, ai, luc) => {
+    const k = l.ngay ? 'ngay' : 'thang', gia = l.ngay ?? l.thang ?? '';
+    if (ai === 'kia') { setKieu(k); setNgayThi(l.ngay ?? ''); setThang(l.ngay ? '' : gia); }
+    setDaLuu(ai === 'hoan-tac' || !gia ? null : { gio: luc || gioVnNay(), kieu: k, gia });
+    if (ai !== 'hoan-tac' && gia) onDaLam();
+  });
+  const tt: TtLuu | null = dang ? 'dang' : loi ? 'loi' : null;
   const lfC = useLoiForm();
   /* S4-GD (đề xuất 13): "Dời tháng dự kiến" điền sẵn THÁNG KẾ của tháng dự kiến (`thangDuKien` = yyyy-mm thô từ máy chủ). */
   const thangMacDinh = thangDuKien ? thangKe(thangDuKien) : '';
@@ -281,13 +291,7 @@ export function PanelChotNgayThi({ cycleId, em, lop, duKien, thangDuKien = null,
   const luu = async (): Promise<boolean> => {
     lfC.bam();
     if (loiC.length) return false;
-    setTt('dang'); setLoi(null);
-    try {
-      await api.put(`/hoc-vien-lop/lich-thi/${cycleId}`, kieu === 'ngay' ? { ketLuan: 'chot-ngay', ngay: ngayThi } : { ketLuan: 'chuyen-thang', thang });
-      LAM_MOI.forEach((k) => invalidate(k));
-      setTt(null); setDaLuu({ gio: gioVnNay(), kieu, gia }); onDaLam();
-      return true;
-    } catch (e: any) { setTt('loi'); setLoi(e?.message ?? null); return false; }
+    return gui(kieu === 'ngay' ? { ketLuan: 'chot-ngay', ngay: ngayThi } : { ketLuan: 'chuyen-thang', thang });
   };
   const nutTiep = onTiep && <NutTiep onClick={onTiep} />;
   return (
@@ -298,10 +302,10 @@ export function PanelChotNgayThi({ cycleId, em, lop, duKien, thangDuKien = null,
         : { daSua: kieu === 'ngay' ? !!ngayThi : !!thang && thang !== thangMacDinh, conThieu: lfC.conThieu(loiC), trai: tt || gia ? <ChuLuu tt={tt ?? 'nhap'} loi={loi} /> : null,
           /* GD-18 (lời 36): còn việc kế → Chốt ngày · "Chốt ngày · việc tiếp ›" (chính). */
           ...(onTiep && tt !== 'loi' ? {
-            phu: <button type="button" data-nut-luu className="btn min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => void luu()}>{t('Chốt ngày')}</button>,
-            chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => void luuRoiTiep(luu, onTiep)}>{t('Chốt ngày · việc tiếp ›')}</button>,
+            phu: <button type="button" data-nut-luu className="btn min-h-[44px] sm:min-h-0" disabled={tt === 'dang' || !!trung} onClick={() => void luu()}>{t('Chốt ngày')}</button>,
+            chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={tt === 'dang' || !!trung} onClick={() => void luuRoiTiep(luu, onTiep)}>{t('Chốt ngày · việc tiếp ›')}</button>,
           } : {
-            chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => void luu()}>{tt === 'loi' ? t('Thử lại') : t('Chốt ngày')}</button>,
+            chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={tt === 'dang' || !!trung} onClick={() => void luu()}>{tt === 'loi' ? t('Thử lại') : t('Chốt ngày')}</button>,
           }) }}>
       <div className="flex flex-col gap-4 pt-4">
         <Truong nhan={t('Chốt')} as="div">
@@ -311,6 +315,7 @@ export function PanelChotNgayThi({ cycleId, em, lop, duKien, thangDuKien = null,
         {kieu === 'ngay'
           ? <Truong nhan={t('Ngày thi')} loi={lfC.loiCua(loiC, 'ngay')}><div className="max-w-[220px]"><ONgay kieu="ngay" id={lfC.oId('ngay')} invalid={!!lfC.loiCua(loiC, 'ngay')} value={ngayThi} onChange={setNgayThi} disabled={tt === 'dang'} /></div></Truong>
           : <Truong nhan={t('Tháng thi')} loi={lfC.loiCua(loiC, 'thang')}><div className="max-w-[220px]"><ONgay kieu="thang" id={lfC.oId('thang')} invalid={!!lfC.loiCua(loiC, 'thang')} value={thang} onChange={setThang} disabled={tt === 'dang'} /></div></Truong>}
+        {trung && <HaiBan {...trung} onGiu={() => void luu()} />}
       </div>
     </KhungPanel>
   );

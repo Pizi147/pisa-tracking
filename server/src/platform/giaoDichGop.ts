@@ -11,7 +11,7 @@ import { khoaCau } from './nhoCau.ts';
 
 /** Bảng mà TRIGGER của bảng khoá ghi thêm. `prDot21a.tests.ts` đối chiếu với `sqlite_master`: thêm trigger mà quên chỗ này thì đỏ. */
 export const BANG_TRIGGER_GHI: Readonly<Record<string, readonly string[]>> = {
-  assessment_attempts: ['attempt_skills', 'nghia_vu'], classes: ['attempt_skills'],
+  assessment_attempts: ['attempt_skills', 'nghia_vu'], classes: ['attempt_skills'], learning_cycles: ['discipline_measures'],
   ...Object.fromEntries(['meeting_phan', 'sos_coordination_actions', 'tasks', 'viec_bao_ph'].map((b) => [b, ['viec_giao_lan', 'viec_sos_cha']])),
 };
 /** Không dùng lại: câu có giờ / số ngẫu nhiên / trạng thái kết nối, kiểm khoá ngoại (tên bảng nằm ở tham số), hoặc đọc view (không thấy tên bảng nguồn). `moc_he_thong`: mọi trigger mốc ghi vào đó. */

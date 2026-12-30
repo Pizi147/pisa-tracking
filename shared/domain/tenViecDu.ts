@@ -17,7 +17,7 @@ export type TenViecDu = { viec: string; dau: string | null; nhat: string | null 
 export type ViecCoTen = {
   key: string; group: string; tieuDe: string; phu?: string | null; contextLabel?: string | null; statusLabel?: string | null; actionLabel?: string | null; reason?: string | null;
   studentName?: string | null; classCode?: string | null; hocVienLienQuan?: string | null; kind?: string | null; hangMuc?: string | null; nhomViec?: { id: number; ten: string; thuTu: number } | null;
-  loaiBaoPh?: string | null; /** N524 ②: lần không nâng bậc. */ chiNhac?: true; nhomChuyenLop?: { lopId: number; chiTiet?: string | null } | null; noiDung?: { so: number; moi: boolean } | null; lopCu?: readonly string[] | null;
+  loaiBaoPh?: string | null; /** N524 ②: lần không nâng bậc. */ chiNhac?: true; nhomChuyenLop?: { lopId: number; chiTiet?: string | null } | null; lopCu?: readonly string[] | null;
   luot?: string | null; attemptNo?: number | null; tuanThi?: string | null; loaiPa?: string | null; /** Case tự tạo / loại PA (việc đã xong). */ ten?: string;
   xuLyId?: number; chonBuoc?: true; conTong?: number; conXong?: number; baiQuaHan?: number; nguoiHoi?: string; nguoiTraLoi?: string; /** N167: tên người dùng đặt lại — luôn thắng. */ tenRieng?: string;
   gopHien?: true; con?: readonly unknown[] | null;
@@ -49,16 +49,15 @@ const cacMt = (x: string | null | undefined): string | null => { const n = [...(
 /** Trao đổi với PH về gì — theo loại máy chủ trả (`loaiBaoPh`), chữ chi tiết lấy từ nhãn nguồn (`veGiBaoPh`). */
 function veBaoPh(it: ViecCoTen): [string | null, string | null] {
   const nhan = it.contextLabel || sauDau(it.phu || boTenEm(it.tieuDe, it.studentName));   // việc đã xong chỉ có `tieuDe`
-  const nd = it.noiDung ? ghep(t('{n} nội dung', { n: it.noiDung.so }), it.noiDung.moi && t('mới')) : null;
-  if (it.group === 'phoi_hop_tvv' || it.loaiBaoPh === 'meeting') return [t('Kết quả họp'), nd];
+  if (it.group === 'phoi_hop_tvv' || it.loaiBaoPh === 'meeting') return [t('Kết quả họp'), null];
   if (it.loaiBaoPh === 'chuyen_lop' || (!it.loaiBaoPh && /(^| · )(Chuyển lớp|Huỷ chuyển lớp)$/.test(nhan) && !/^Kết quả/.test(nhan)))
-    return [/Huỷ chuyển lớp$/.test(nhan) ? t('Huỷ chuyển lớp') : t('Chuyển lớp'), nd ?? ghep(/^Báo lại/.test(nhan) && t('báo lại'), it.nhomChuyenLop?.chiTiet && dich(it.nhomChuyenLop.chiTiet))];
-  if (it.loaiBaoPh === 'sos' || /^Phối hợp SOS/.test(nhan)) return ['SOS', nd ?? cacMt(nhan)];
-  if (it.loaiBaoPh === 'vi_pham' || /^Vi phạm/.test(nhan)) return [t('Vi phạm'), nd ?? (it.chiNhac || sauDau(nhan) === TEN_KHONG_NANG ? t('Chỉ nhắc nhở') : dich(bacNgan(sauDau(nhan))) || null)];
-  if (it.loaiBaoPh === 'tinh_hinh' || /^Tình hình học/.test(nhan)) return [t('Tình hình học'), nd ?? (it.nguoiTraLoi ? t('{ten} trả lời', { ten: it.nguoiTraLoi }) : null)];
-  if (it.loaiBaoPh === 'nhac_nho') return [t('Nhắc nhở'), nd];
+    return [/Huỷ chuyển lớp$/.test(nhan) ? t('Huỷ chuyển lớp') : t('Chuyển lớp'), ghep(/^Báo lại/.test(nhan) && t('báo lại'), it.nhomChuyenLop?.chiTiet && dich(it.nhomChuyenLop.chiTiet))];
+  if (it.loaiBaoPh === 'sos' || /^Phối hợp SOS/.test(nhan)) return ['SOS', cacMt(nhan)];
+  if (it.loaiBaoPh === 'vi_pham' || /^Vi phạm/.test(nhan)) return [t('Vi phạm'), it.chiNhac || sauDau(nhan) === TEN_KHONG_NANG ? t('Chỉ nhắc nhở') : dich(bacNgan(sauDau(nhan))) || null];
+  if (it.loaiBaoPh === 'tinh_hinh' || /^Tình hình học/.test(nhan)) return [t('Tình hình học'), it.nguoiTraLoi ? t('{ten} trả lời', { ten: it.nguoiTraLoi }) : null];
+  if (it.loaiBaoPh === 'nhac_nho') return [t('Nhắc nhở'), null];
   const [dau, kem] = nhan.split(' · ');
-  return nd ? [t('Kết quả Test'), nd] : [dau ? dich(dau) : null, kem ? t('kèm chuyển lớp') : null];
+  return [dau ? dich(dau) : null, kem ? t('kèm chuyển lớp') : null];
 }
 
 const CASE_VIEC: Record<string, string> = { ghi_nhan_xet: t('Mô tả Case'), cause: t('Xác nhận Case'), xem_nx_s: t('Xác nhận Case'), no_plan: t('Thêm PA'), xac_nhan_pa: t('Xác nhận PA'), ghi_ket_qua_pa: t('Kết quả PA'), mini_test: t('Kết quả PA') };
@@ -127,7 +126,7 @@ function motViec(it: ViecCoTen): [string, (string | null)?, (string | null)?] {
     return dau === 'tháng' && duoi ? [viec, dich(duoi)] : [viec, dau ? dich(dau.charAt(0).toUpperCase() + dau.slice(1)) : null, duoi ? dich(duoi) : null];
   }
   if (g === 'mgmt') {
-    const nt = /^(?:(GVCN|BPXL) nhận thông tin|(Trao đổi với PH|Gỡ lịch MT))(?: · |$)/.exec(it.tieuDe), sk = SU_KIEN.exec(it.contextLabel ?? '')?.[1];
+    const nt = /^(?:(GVCN|BPXL|Admin) nhận thông tin|(Trao đổi với PH|Gỡ lịch MT))(?: · |$)/.exec(it.tieuDe), sk = SU_KIEN.exec(it.contextLabel ?? '')?.[1];
     if (nt && (sk || nt[1])) return [nt[1] ? t('Nhận thông tin') : dich(nt[2]), sk ? dich(sk) : null];
     if (/^Trao đổi với PH · kết luận FT(?: · |$)/.test(it.tieuDe)) return [t('Trao đổi với PH'), t('Kết luận FT')];
     const muc = mucCuaViec(it);
@@ -165,7 +164,7 @@ export function tenTin(loai: string, tieuDe: string): string {
   const [dau, ...sau] = tieuDe.split(' · '), ve = sau.slice(0, -1).join(' · ');
   if (!sau.length) return tieuDe;
   const ten = (group: string) => chuDuTen(tenViecDu({ key: '', group, tieuDe: dau, contextLabel: ve }));
-  if (loai === 'van_hanh') return tieuDe.replace(/^(?:GVCN|BPXL) nhận thông tin · /, 'Nhận thông tin · ').replace(/^Trao đổi với PH · kết luận FT · /, 'Trao đổi với PH · Kết luận FT · ');
+  if (loai === 'van_hanh') return tieuDe.replace(/^(?:GVCN|BPXL|Admin) nhận thông tin · /, 'Nhận thông tin · ').replace(/^Trao đổi với PH · kết luận FT · /, 'Trao đổi với PH · Kết luận FT · ');
   if (loai === 'bao_ph' && dau === 'Trao đổi với PH') return VE_PH_MAY.test(ve) ? `${ten(ve ? 'bao_ph_yt' : 'phoi_hop_tvv')} · ${sau.at(-1)}` : tieuDe;
   return NHOM_TEN_MAY[dau] ? [ten(NHOM_TEN_MAY[dau]), ...sau].join(' · ') : tieuDe;
 }

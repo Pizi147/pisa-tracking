@@ -100,6 +100,11 @@ export function useBaoNhapGiu(co: boolean) {
   const o = useId();
   useEffect(() => { bao?.(o, co); return () => bao?.(o, false); }, [bao, o, co]);
 }
+/**
+ * Đợt 71b (K7-L01): khung đứng TRONG THÂN một khung khác, không có ✕ riêng (`KhungTrongCot`, `KhungTrongThe`), báo "đang sửa" lên khung ngoài, vì ✕ / Đóng là của khung ngoài.
+ * Khi đó chỉ khung ngoài đăng ký hỏi (đổi việc, rời trang, tải lại trang); khung lồng còn hỏi ở Esc / ‹ / Huỷ của chính nó. Khung ngoài `tuHoi` thì không nghe: khung lồng tự lo.
+ */
+const KhungNghe = createContext(false);
 /** Hiện con sau `ms`. */
 function Cham({ ms, children }: { ms: number; children: ReactNode }) {
   const [ra, setRa] = useState(!ms);
@@ -367,6 +372,8 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
     trai?: ReactNode | ((daSua: boolean) => ReactNode);
     /** Luật S3 (I1): form đã sửa → nút trái mặc định "Huỷ thay đổi", chưa sửa → "Đóng". `huy.nhan` riêng (Xong, ‹ Sửa…) thắng. */
     daSua?: boolean;
+    /** Phần `daSua` chỉ là ô chọn (tích, tuần), không có chữ gõ: hộp hỏi "Bỏ thay đổi?" như `useBaoDangSua(…, true)`. */
+    chiChon?: boolean;
     /** TINH-HINH (mockup v20 D1): nút Đóng / Huỷ đứng bên PHẢI cạnh nút chính, trạng thái lưu (`trai`) ở mép trái. */
     huyPhai?: boolean;
     /** OV-14a (F12): nơi gọi tự hỏi khi đóng (hộp nêu đúng số em bị ảnh hưởng) — khung không hỏi thêm lần nữa ở ✕ / Esc / nền. */
@@ -440,8 +447,12 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   const [conGo, baoGo] = useTapCoChu();
   const vietSua = !trongKhung && !!nhap?.conSua, conSuaDu = conSua || vietSua;   // Đợt 60b: + chữ do chính component vẽ panel này giữ
   const daSua = !!chan?.daSua || !!daSuaRieng || conSuaDu || (!trongKhung && !!nhap?.coChu);
-  const chiOChon = conSuaDu && !conGo && !(vietSua && nhap?.conGo) && !chan?.daSua && !daSuaRieng && !nhap?.coChu;
+  const chiOChon = daSua && !conGo && !(vietSua && nhap?.conGo) && !(chan?.daSua && !chan.chiChon) && !daSuaRieng && !nhap?.coChu;
   const [conNhapGiu, baoNhapGiu] = useTapCoChu();
+  /* Không gồm nháp của việc (`nhap`): khung ngoài cùng tự đọc nháp đó. */
+  const baoLen = useContext(KhungNghe) && trongCot;
+  useBaoDangSua(baoLen && (!!chan?.daSua || !!daSuaRieng || conSua), chiOChon);
+  useBaoNhapGiu(baoLen && (!!nhapGiu || conNhapGiu));
   const trai = typeof chan?.trai === 'function' ? chan.trai(daSua) : chan?.trai;
   const [xongViec, setXongViec] = useState(false);
   const hanDau = xongViec ? null : dau?.han;
@@ -537,21 +548,22 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   /* Chữ chỉ ở state (không qua `useNhap`): rời trang là mất. Chữ ở nháp máy: rời trang còn (mở lại việc là thấy), chỉ đổi tài khoản / đăng xuất mới mất. */
   const mat = !!chan?.daSua || !!daSuaRieng || conSua || (vietSua && !quayLaiRieng);   // `quayLai` riêng = view Case trong panel việc: chữ của form việc (ẩn, vẫn gắn) do panel việc giữ
   useEffect(() => {
-    if (!daSua) { daBo.current = false; return undefined; }
+    if (!daSua || baoLen) { daBo.current = false; return undefined; }
     const hoiBo = (nut: string) => (tiep: () => void, o?: () => void, nutRieng?: string) => { if (daBo.current) { tiep(); return; } hienLaiRef.current?.(); setHoi({ nut: nutRieng ?? nut, tiep, o }); };   // vừa Bỏ chữ ở hộp này (chưa vẽ lại) → không hỏi lần hai
     panelDangSua.set(id, hoiBo(t('Bỏ chữ, sang việc khác')));
     /* CHAN-ROI-NHAP-2: link sang trang khác, Back / tiến của trình duyệt (kể cả cùng trang — đóng panel; trừ lùi từ view Case về chính form đang ẩn này), đổi tài khoản → bộ chặn gốc (`ChanRoiNhapGoc`)
        gọi chính hộp này. App tự đổi URL trong cùng trang (đổi việc, lọc, việc tiếp sau khi lưu) thì panel tự lo như cũ. */
     khoRoiNhap.dat(id, { moTa: tieuDe, conTrong: (a, b, kieu) => daBo.current || !mat || (a.pathname === b.pathname && (kieu !== 'POP' || !!hienLaiRef.current)), hoi: hoiBo(t('Bỏ chữ, rời đi')) });
     return () => { panelDangSua.delete(id); khoRoiNhap.dat(id, null); };
-  }, [id, daSua, mat, tieuDe]);
+  }, [id, daSua, mat, tieuDe, baoLen]);
   /* N272 a10 (K5): chữ chỉ ở state (ô lưu lỗi, ô chưa lưu) → tải lại / đóng thẻ hỏi bằng hộp trình duyệt như trang (`useChanRoiNhap`). */
   useEffect(() => {
+    if (baoLen) return undefined;
     if (!daSua || !mat) return undefined;
     const chan = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
     window.addEventListener('beforeunload', chan);
     return () => window.removeEventListener('beforeunload', chan);
-  }, [daSua, mat]);
+  }, [daSua, mat, baoLen]);
 
   /* M6 6b-1 (luật Quay lại): ‹ lùi một view KHÔNG hỏi khi chữ đã ở nháp (`useNhap` — mở lại view là còn); form chỉ giữ chữ trong state (`chan.daSua`)
      thì vẫn hỏi (cùng hộp), không mất chữ âm thầm — kể cả khi nơi gọi `tuHoi` (nơi gọi chỉ tự hỏi ở ✕ / Esc / nền). */
@@ -667,7 +679,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
         {/* AUDIT-LOI F06: luật cuộn theo loại khung. Nổi: thân cuộn riêng, chặn cuộn xuyên xuống nền. Tại chỗ: cuộn riêng khi bị giới hạn cao (lg),
             hết thì cuộn tiếp trang. Trong cột: cao theo nội dung, không cuộn riêng — `overscroll-contain` trên khung không cuộn được vẫn nuốt
             bánh xe chuột, trỏ vào Case là trang đứng yên. */}
-        <div id={vungTab?.id} role={vungTab ? 'tabpanel' : undefined} aria-label={vungTab?.nhan} className={`pn-than min-h-0 flex-1 ${trongThe || la720 ? 'px-0' : 'px-4 sm:px-5'} ${trongCot ? 'pb-1' : taiCho ? 'pb-4 overflow-y-auto' : la720 ? 'overflow-y-auto overscroll-contain' : 'pb-4 overflow-y-auto overscroll-contain'}`}>{cvNgoai?.dai && <div className="pt-3">{cvNgoai.dai}</div>}<BocThanPanel.Provider value={null}><BaoDuongCha.Provider value={setDuongCha}><BaoMucDau.Provider value={baoMucDau}><MucDauNgoai.Provider value={null}><BaoXongPanel.Provider value={setXongViec}><GacRoiPanel.Provider value={trongCot ? null : dkGac}><KheChan.Provider value={taoKhe ? kheMoi : kheNgoai}><BaoNhapGiu.Provider value={baoNhapGiu}><BaoSuaPanel.Provider value={baoSua}><BaoChuGo.Provider value={baoGo}>{children}</BaoChuGo.Provider></BaoSuaPanel.Provider></BaoNhapGiu.Provider></KheChan.Provider></GacRoiPanel.Provider></BaoXongPanel.Provider></MucDauNgoai.Provider></BaoMucDau.Provider></BaoDuongCha.Provider></BocThanPanel.Provider></div>
+        <div id={vungTab?.id} role={vungTab ? 'tabpanel' : undefined} aria-label={vungTab?.nhan} className={`pn-than min-h-0 flex-1 ${trongThe || la720 ? 'px-0' : 'px-4 sm:px-5'} ${trongCot ? 'pb-1' : taiCho ? 'pb-4 overflow-y-auto' : la720 ? 'overflow-y-auto overscroll-contain' : 'pb-4 overflow-y-auto overscroll-contain'}`}>{cvNgoai?.dai && <div className="pt-3">{cvNgoai.dai}</div>}<BocThanPanel.Provider value={null}><BaoDuongCha.Provider value={setDuongCha}><BaoMucDau.Provider value={baoMucDau}><MucDauNgoai.Provider value={null}><BaoXongPanel.Provider value={setXongViec}><GacRoiPanel.Provider value={trongCot ? null : dkGac}><KheChan.Provider value={taoKhe ? kheMoi : kheNgoai}><BaoNhapGiu.Provider value={baoNhapGiu}><KhungNghe.Provider value={!chan?.tuHoi}><BaoSuaPanel.Provider value={baoSua}><BaoChuGo.Provider value={baoGo}>{children}</BaoChuGo.Provider></BaoSuaPanel.Provider></KhungNghe.Provider></BaoNhapGiu.Provider></KheChan.Provider></GacRoiPanel.Provider></BaoXongPanel.Provider></MucDauNgoai.Provider></BaoMucDau.Provider></BaoDuongCha.Provider></BocThanPanel.Provider></div>
         {chan?.v3 && (
           /* Tại chỗ ở 375 (thẻ trong `main` cuộn): chân dính đáy, sát trên thanh điều hướng dưới — mép dính tính từ đệm `pb-20` (80 px) của `main`,
              thanh dưới cao 57 px + vùng an toàn → lùi 23 px. */
@@ -690,7 +702,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
         {chan && !chan.v3 && !kheThe && (
           /* U02 (mockup c2, PTA 04/11): trong cột — chân không nền, không kẻ, không dải trống: nút về phải ngay dưới hàng cuối. */
           <footer className={`shrink-0 ${trongCot ? `${trongThe ? `hang-luu-dinh ${kheNgoai?.nhieu ? '!static' : ''}` : 'mx-4'} [&>div]:min-h-0 [&>div]:px-0 [&>div]:pb-3 [&>div]:pt-0` : 'border-t'} ${taiCho && !trongThe ? 'chan-dinh-375' : ''}`} style={{ borderColor: 'var(--line)', background: trongCot && !trongThe ? 'transparent' : 'var(--surface)' }}>
-            {chan.conThieu?.length ? <DongCanSua muc={chan.conThieu} /> : null}
+            {chan.conThieu?.length ? <div className={trongCot ? undefined : 'sm:px-1'}><DongCanSua muc={chan.conThieu} /></div> : null}   {/* thẳng mép phải hàng nút */}
             {chan.dongTren}
             {/* RA-UI-1 (mockup `v7/khai-bac-lo.html` #w375): 375 — dòng trạng thái / đếm lên đầu chân, mọi nút chia đều MỘT hàng (Huỷ | Lưu, Lưu không còn nhỏ lệch trái). */}
             {/* NHẸ HƠN (v23 `.pn-chan`): chân MỘT hàng mỏng ≥ 52 px — trái trạng thái lưu, phải nút. */}

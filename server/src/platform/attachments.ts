@@ -8,7 +8,7 @@ import { caseAccess } from '../cases/cases.ts';
 import { coordinationOwner, measureOwner, violationOwner } from '../yThuc/access.ts';
 import { writeAudit } from './audit.ts';
 import { taskOwnerAccess } from '../worklist/mgmttasks.ts';
-import { giaoViecOwnerAccess } from '../worklist/giaoViec.ts';
+import { docTepQuaViecCon, giaoViecOwnerAccess } from '../worklist/giaoViec.ts';
 import { binhLuanOwnerAccess } from '../worklist/binhLuan.ts';
 import { BoChup, bangCuaLoai, ghiThungRac, tepConTrongRac } from './thungRac.ts';
 import { ghiNhanViecNenKhoTep, khoTepHienTai } from './khoTep.ts';
@@ -137,7 +137,7 @@ export type AttachmentRow = {
   khoi: string | null;
 };
 
-function shape(r: any): AttachmentRow {
+export function shape(r: any): AttachmentRow {
   return {
     id: r.id, ownerType: r.owner_type, ownerId: r.owner_id, kind: r.kind,
     displayName: r.display_name,
@@ -148,6 +148,7 @@ function shape(r: any): AttachmentRow {
 }
 
 const SELECT = `SELECT a.*, u.full_name AS uploader_name FROM attachments a LEFT JOIN users u ON u.id = a.uploaded_by`;
+export { SELECT as TEP_SQL };
 
 export function listAttachments(p: Principal, ownerType: string, ownerId: number): AttachmentRow[] {
   ownerAccess(ownerType, ownerId).requireView(p);
@@ -158,6 +159,19 @@ export function listAttachments(p: Principal, ownerType: string, ownerId: number
 export function tepLanXuLy(measureId: number): AttachmentRow[] {
   return (db().prepare(`${SELECT} WHERE (a.owner_type = 'discipline_measure' AND a.owner_id = ?1)
      OR (a.owner_type = 'violation' AND a.owner_id IN (SELECT violation_id FROM measure_violations WHERE measure_id = ?1)) ORDER BY a.id`).all(measureId) as any[]).map(shape);
+}
+
+/**
+ * Đợt 72 (N571): tệp của việc chính cho việc con đọc — MỘT câu cho mọi bản ghi `chu` (lần xử lý · vi phạm · việc chính SOS · tình hình), kể cả nhiều thẻ nội dung.
+ * `cua(loai, id, lan)`: tệp của một bản ghi, trừ tệp vi phạm GVCN đã bỏ khỏi lần xử lý `lan` (`tep_bo`) và tệp của ô Kết quả việc chính; `ketQua` = việc con đọc Kết quả (câu trả lời
+ * tình hình) thì ngược lại, chỉ tệp ô Kết quả. Nơi gọi đã kiểm quyền.
+ */
+export function tepViecChinh(chu: readonly (readonly [AttachmentOwnerType, number])[], ketQua = false): (loai: AttachmentOwnerType, id: number, lan?: number | null) => AttachmentRow[] {
+  const rows = chu.length ? db().prepare(`SELECT x.*, (SELECT json_group_object(m.id, json(m.tep_bo)) FROM discipline_measures m
+      WHERE json_valid(m.tep_bo) AND m.id IN (SELECT j.value ->> 1 FROM json_each(?1) j WHERE j.value ->> 0 = 'discipline_measure')) AS bo
+    FROM (${SELECT} WHERE (a.owner_type, a.owner_id) IN (SELECT j.value ->> 0, j.value ->> 1 FROM json_each(?1) j)) x ORDER BY x.id`).all(JSON.stringify(chu)) as any[] : [];
+  const bo: Record<string, number[]> = rows.length ? JSON.parse(rows[0].bo) : {}, ds = rows.map(shape).filter((r) => (r.khoi === 'ket_qua') === ketQua);
+  return (loai, id, lan) => ds.filter((r) => r.ownerType === loai && r.ownerId === id && !(lan && bo[lan]?.includes(r.id)));
 }
 
 /** TEP-XU-LY: tệp của các vi phạm `ids` thuộc em `studentId` (vi phạm em khác bỏ qua) — MỘT câu. Nơi gọi đã kiểm quyền xem Ý thức em. */
@@ -299,12 +313,12 @@ function load(id: number) {
   return r;
 }
 
-/** Đường tải: KIỂM QUYỀN XEM bản ghi chủ trước khi trả bất cứ thứ gì. */
+/** Đường tải: KIỂM QUYỀN XEM bản ghi chủ trước khi trả bất cứ thứ gì. Đợt 72 (N571): không xem được bản ghi chủ nhưng đang giữ việc con hiện chính tệp này → mở được. */
 export async function openAttachment(p: Principal, id: number): Promise<
   | { kind: 'file'; duLieu: Buffer; downloadName: string; mimeType: string }
   | { kind: 'link'; url: string }> {
   const r = load(id);
-  ownerAccess(r.owner_type, r.owner_id).requireView(p);
+  try { ownerAccess(r.owner_type, r.owner_id).requireView(p); } catch (e: any) { if ((e?.status !== 403 && e?.status !== 404) || !docTepQuaViecCon(p, r)) throw e; }
   if (r.kind === 'link') return { kind: 'link', url: r.url };
   /* Tên lưu do máy chủ sinh; kho ổ đĩa vẫn tự khoá: khoá phải nằm trong thư mục tải lên (xem `khoTepODia`). */
   const duLieu = await khoTepHienTai(uploadsDir()).doc(r.url);

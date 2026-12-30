@@ -41,7 +41,7 @@ export function soEmCanXuLyYThuc(p: Principal, classId: number): number {
 }
 
 /** `thuTu`: lượt còn nợ SỚM NHẤT (kind + số) — ⋯ dòng em mở panel Nhập điểm lớp đúng lượt (UI-HV-LOP). */
-export type NhapDiemViec = { kyNang: string[]; dot: string | null; quaHan: boolean; han: string | null; thuTu: { kind: string; attempt_no: number } | null };
+export type NhapDiemViec = { kyNang: string[]; dot: string | null; quaHan: boolean; han: string | null; thuTu: { kind: string; attempt_no: number; luot_lop?: number } | null };
 
 /**
  * PR-UXF-a VN29: việc NHẬP ĐIỂM của CHÍNH người xem theo em — MỘT luật cho cột "Việc tiếp theo" của bảng lớp, chip Cần làm / Quá hạn
@@ -66,7 +66,7 @@ export function nhapDiemTheoEm(p: Principal, classIds: readonly number[], homNay
       if (c.overdue && c.deadline && (!x.hanQua || c.deadline < x.hanQua)) x.hanQua = c.deadline;
     }
     /* Đợt = lượt còn nợ SỚM NHẤT (như bảng lớp đọc timeline từ đầu). */
-    const luot = { id: a.id as number, kind: a.kind as string, attempt_no: a.attemptNo as number };
+    const luot = { id: a.id as number, kind: a.kind as string, attempt_no: a.attemptNo as number, luot_lop: a.luotLop as number };
     if (!x.thuTu || soThuTuLuot(luot, x.thuTu) < 0) { x.thuTu = luot; x.dot = laMtFt(a) ? `MT${a.attemptNo}` : tenBaiLop(a.classId, a.kind, a.attemptNo) ?? tenLoaiBai(a.kind, a.attemptNo) ?? a.kind; }
     out.set(a.studentId, x);
   }
@@ -105,8 +105,8 @@ export function docViecTheoLop(p: Principal, emTheoLop: () => ReadonlyMap<number
  */
 function yThucDong(em: EmYThuc): { bac: string; dang: boolean; canLam: NhanYThucEm | null } | null {
   const canLam = em.tamDung ? null : nhanNhomEm(em), di = em.lanDangDi;
-  if (di) return { bac: (di.customName === TEN_KHONG_NANG && bacHoacNgoaiThang(em.bac, em.xuLy)) || nhanLoaiXuLy(di.kind, di.customName), dang: true, canLam };   // Đợt 61: xin không nâng thì chip giữ bậc đang có
-  const bac = canLam ? nhanLoaiXuLy(em.keTiep.kind) : bacHoacNgoaiThang(em.bac, em.xuLy);
+  if (di) return { bac: (di.customName === TEN_KHONG_NANG && bacHoacNgoaiThang(em.bac, em.xuLy, em.rf)) || nhanLoaiXuLy(di.kind, di.customName), dang: true, canLam };   // Đợt 61: xin không nâng thì chip giữ bậc đang có
+  const bac = canLam ? nhanLoaiXuLy(em.keTiep.kind) : bacHoacNgoaiThang(em.bac, em.xuLy, em.rf);
   return bac ? { bac, dang: !!canLam, canLam } : null;
 }
 

@@ -20,6 +20,11 @@ Nguồn: rà Đợt 68 (N567), 176 lỗi của mười khu, kiểm lại độc 
 
 Các phần gom thành hai lần vào main: 71a đến 71d một lần, phần còn lại một lần. Mỗi lần một nhánh gộp, một check đầy đủ, một PR.
 
+## Thêm từ lượt rà mã Đợt 67 (đều P3)
+- **71e:** `normal/regular.ts` 691 (`ganLuotLop`): bài đã có điểm tự về lớp mới mà HV đã giữ lượt gần nhất thì lấy đúng lượt đó, bài chưa thi dời lượt sau; nay thành lượt riêng một HV, lớp Tự xếp nhảy từ Checkpoint 1 sang 3 (ca 67a-14 lớp `khac` phải đổi theo). · 852: lớp Tự xếp chỉ có bài HV mang sang thì vẫn là chưa có lượt nào, chờ Head xếp lượt đầu.
+- **71h:** `classes/lienPhongBan.ts` 121, 130, 569: bỏ qua dòng `mau='x'` khi việc Nhận thông tin không còn mở, để BPXL có tin khi HV đổi về lại lớp cũ "Ngay". · `classes/tinLuotChuyen.ts` 28 đến 36, 104: tin gộp có cả `cl-ngay` và `cl-nt` thì bấm mở việc Nhận thông tin. · `yThuc/baoPhTvv.ts` `suaTinBaoPh`: TVV đã đọc tin rồi Head đổi tuần thì có tin "Cập nhật" (N543 ③).
+- Giữ nguyên: GVCN giữ việc Nhận thông tin đã dừng vẫn đọc được tiến trình của lần chuyển đó.
+
 ## Luật chung cho người sửa
 - Phép kiểm đỏ trước, sửa ở gốc dùng chung, không sửa từng nơi gọi. Lần lại mã trước khi sửa: lỗi không đúng thì ghi vì sao và bỏ qua.
 - Giữ mọi thao tác cũ. Chữ mới theo K6, có bản tiếng Anh ở tệp dịch riêng của phần.

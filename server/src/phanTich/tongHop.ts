@@ -4,6 +4,7 @@ import { BO_MT_THEM_SQL,
   KN_LUOT_BANG, KN_LUOT_CUA, huyVangKn, type KnLuot, NHAN_KN_LUOT, khoaBai, nhanBai, soSanhDiem, tenMonNgan, type DongBaiThuong, type DongLuotDiem, type ODiemLuot,
   LEGACY_REGULAR_SKILL_MAP, nhanDonVi, nguongMiniTest, NHAN_NHOM_CON, PERMISSIONS, daiCuoiKhoa, khoaDot,
   nhanDot, soSanhLop, thuTuDot, tuDauKhoang, type ChiSo, type ChuongTrinh, type CotTongHop, type DongTongHop, type TheoDong, type TongHopKetQua,
+  luotLop,
 } from '../../../shared/domain/index.ts';
 import { cotExcel, cotTongHopFor, MUC_SOS, soVoiLuotTruoc } from '../../../shared/domain/phanTich.ts';
 import { ngay, tuanLich } from '../../../shared/domain/hienThiNgay.ts';
@@ -83,7 +84,7 @@ function cmpKey(a: readonly unknown[], b: readonly unknown[]): number {
 export function luotTrongKhoang(where: string, args: readonly unknown[]): any[] {
   return db()
     .prepare(
-      `SELECT a.id, a.status, a.kind, a.attempt_no, a.class_id, a.cycle_id, a.planned_period_id, a.target_at_attempt, a.kck_at_attempt, a.student_id, a.created_at, a.bo_mon,
+      `SELECT a.id, a.status, a.kind, a.attempt_no, a.luot_lop, a.class_id, a.cycle_id, a.planned_period_id, a.target_at_attempt, a.kck_at_attempt, a.student_id, a.created_at, a.bo_mon,
               COALESCE(a.route_at_attempt, cy.route) AS route, cy.khong_cam_ket AS cy_kck, cy.khong_cam_ket AS kck, cy.programme_code AS cy_programme_code,
               c.programme_code, c.code AS class_code, c.branch_id, c.is_fast_track,
               b.name AS branch_name,
@@ -233,15 +234,15 @@ function tinh(p: Principal, f: FilterTongHop) {
       };
     }
     if (f.theo === 'dot') {
-      const kd = khoaDot(a.kind, a.attempt_no);
-      return { khoa: `dot:${kd}`, nhan: nhanDot(a.kind, a.attempt_no), sortKey: [thuTuDot(kd)] };
+      const kd = khoaDot(a.kind, luotLop(a));   // N564: đợt = lượt của lớp
+      return { khoa: `dot:${kd}`, nhan: nhanDot(a.kind, luotLop(a)), sortKey: [thuTuDot(kd)] };
     }
     return { khoa: `cn:${a.branch_id}`, nhan: a.branch_name ?? `#${a.branch_id}`, sortKey: [a.branch_id ?? 0] };
   };
   const conCua = (a: any): { khoa: string; nhan: string; sortKey: readonly unknown[] } => {
     if (f.theo === 'lop') {
-      const kd = khoaDot(a.kind, a.attempt_no);
-      return { khoa: `dot:${kd}`, nhan: (a.kind !== 'checkpoint' && tenBaiLop(a.class_id, a.kind, a.attempt_no)) || nhanDot(a.kind, a.attempt_no), sortKey: [thuTuDot(kd)] };
+      const kd = khoaDot(a.kind, luotLop(a));
+      return { khoa: `dot:${kd}`, nhan: (a.kind !== 'checkpoint' && tenBaiLop(a.class_id, a.kind, a.attempt_no)) || nhanDot(a.kind, luotLop(a)), sortKey: [thuTuDot(kd)] };
     }
     if (f.theo === 'dot') return { khoa: `lop:${a.class_id}`, nhan: a.class_code ?? `#${a.class_id}`, sortKey: [a.branch_id ?? 0, a.class_code ?? ''] };
     return { khoa: `lop:${a.class_id}`, nhan: a.class_code ?? `#${a.class_id}`, sortKey: [a.class_code ?? ''] };

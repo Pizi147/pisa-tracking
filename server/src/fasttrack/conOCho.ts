@@ -2,6 +2,7 @@ import { DS_JSON, THAM_SO_TOI_DA, db, theoLo } from '../db.ts';
 import { writeAuditLo } from '../platform/audit.ts';
 import { O_FT_XONG_SQL } from '../../../shared/domain/index.ts';
 import { ghiSoLuot, ghiSoTheoLop } from '../phanTich/soNghiaVu.ts';
+import { ganLuotLop } from '../normal/regular.ts';
 
 /**
  * TD7b — CỜ "CÒN Ô CHỜ ĐIỂM" của lượt: `assessment_attempts.o_cho_tu`.
@@ -84,6 +85,7 @@ function veLopDangHoc(conn: any, ids: readonly number[]): void {
   if (!mot.length) return;
   conn.prepare(`UPDATE assessment_attempts SET class_id = json_extract(j.value, '$[1]') FROM json_each(?) j WHERE assessment_attempts.id = json_extract(j.value, '$[0]')`)
     .run(JSON.stringify(mot.map((r) => [r.id, r.moi])));
+  for (const lop of new Set(mot.map((r) => r.moi))) ganLuotLop(mot.filter((r) => r.moi === lop).map((r) => r.id), lop);   // N564: lượt của lớp cũ không còn đúng
   writeAuditLo(mot.map((r) => ({ actorUserId: null, action: 'attempt.doi_lop_tu_dong', entityType: 'assessment_attempt', entityId: r.id,
     before: { classId: r.cu }, after: { classId: r.moi, lyDo: 'Ô thi trước tuần chuyển lớp đã xong — ô từ tuần chuyển về lớp HV đang học (N71)' } })));
 }

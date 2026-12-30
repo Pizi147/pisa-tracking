@@ -15,7 +15,7 @@ import { demoToday } from '../demoConfig.ts';
 import {
   LOP_NAY_SQL, activeAt, bangLop, can, classScopeSql, coTheXemLuotCham, coVaiCx, defaultWorkScope, editableSkills, laGvSpeaking, laHeadHoacQt, isCoreTeacherOf, lopDayDu, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, mySkills, scopeLichTest, scopeXemLuotCham, type Principal,
 } from '../permissions.ts';
-import { laMtFt, ASSESSED_SKILLS, SO_BAI_GOC, SO_TEST_GOC, tachBaiId, CHAM_CHEO, O_FT_XONG_SQL, khoaBai, nhanBai, dauTruCuaO, LUOT_TINH_NO_SQL, PERMISSIONS, boMonLich, khoiCham, khungCua, laChamCheo, lopTuMo, tenMonNgan, type Khung, nhanLopLichTest, soSanhLop, soSanhLopCham, trangThaiChamLabel, type LoaiNhanLop, type PhamViLichTest, soTenViet } from '../../../shared/domain/index.ts';
+import { laMtFt, LUOT_LOP_SQL, ASSESSED_SKILLS, SO_BAI_GOC, SO_TEST_GOC, tachBaiId, CHAM_CHEO, O_FT_XONG_SQL, khoaBai, nhanBai, dauTruCuaO, LUOT_TINH_NO_SQL, PERMISSIONS, boMonLich, khoiCham, khungCua, laChamCheo, lopTuMo, tenMonNgan, type Khung, nhanLopLichTest, soSanhLop, soSanhLopCham, trangThaiChamLabel, type LoaiNhanLop, type PhamViLichTest, soTenViet } from '../../../shared/domain/index.ts';
 import { classScoreSheet, conBaiCanCham, cuaLuoiFt, docClassScoreSheet, docListAttempts, listAttempts, type AttemptFilters, type MonDoiLich } from '../fasttrack/attempts.ts';
 import { pendingMovesFor } from '../fasttrack/absence.ts';
 import { choSuaLichTest } from '../platform/moSuaLichTest.ts';
@@ -357,7 +357,7 @@ const locNoQuaHan = (f: LocNo, tuanTruoc: string): AttemptFilters => ({
  * `o_cho_tu` (đợt còn ô chờ từ trước tuần trước: `khoiCham`), không chờ kết quả của `listAttempts` → đi cùng lượt mạng với các câu khác (`docTruoc`).
  */
 function demPhaiThi(p: Principal, f: LocNo & { chiEm?: ReadonlySet<number> | null }, today: string): Map<string, number> {
-  const out = new Map<string, number>(), lop = lopDoc(f), moc = addDays(weekInfo(today).weekStart, -7), dot = (a: string) => `${a}.class_id, ${a}.kind, COALESCE(${a}.attempt_no, 0)`;
+  const out = new Map<string, number>(), lop = lopDoc(f), moc = addDays(weekInfo(today).weekStart, -7), dot = (a: string) => `${a}.class_id, ${a}.kind, COALESCE(${LUOT_LOP_SQL(a)}, 0)`;
   /* Cùng phạm vi với `listAttempts(phamViLich)`: chỉ để khỏi đếm lớp ngoài; hàng nào hiện vẫn do `noQuaHan` quyết. */
   const scope = scopeLichTest(p), cs = classScopeSql(scope), mt0 = scope.all ? [] : lopMt0ChoGvSpeaking(p, today);
   const loc: string[] = [], thamSo: unknown[] = [];
@@ -369,7 +369,7 @@ function demPhaiThi(p: Principal, f: LocNo & { chiEm?: ReadonlySet<number> | nul
   type D = { key: string; tuan: string; ql: string | null; n: number };
   /* Đợt 48 lượt 2: gộp theo lượt × tuần trước rồi mới tra ngày quay lại — một lần mỗi lượt, không mỗi ô kỹ năng. */
   for (const r of db().prepare(`SELECT d.key, d.tuan, CASE WHEN EXISTS (SELECT 1 FROM journey_events q WHERE q.student_id = d.sid AND q.event_type = 'resume') THEN ${QUAY_LAI_SQL('d.sid')} END AS ql, SUM(d.n) AS n
-      FROM (SELECT a.class_id || ':' || a.kind || ':' || COALESCE(a.attempt_no, 0) || ':' || rp.id AS key, rp.week_start AS tuan, a.student_id AS sid,
+      FROM (SELECT a.class_id || ':' || a.kind || ':' || COALESCE(${LUOT_LOP_SQL('a')}, 0) || ':' || rp.id AS key, rp.week_start AS tuan, a.student_id AS sid,
         SUM(CASE WHEN k.skill = 'writing' AND COALESCE(k.bo_task, '') = '' AND a.kind IN ('mock', 'mt0', 'mtp') THEN 2 ELSE 1 END) AS n
       FROM assessment_attempts a JOIN attempt_skills k ON k.attempt_id = a.id AND k.required = 1 AND k.sit_status IN ('scheduled', 'sat')
         JOIN report_periods rp ON rp.id = COALESCE(k.planned_period_id, a.planned_period_id) AND rp.week_start < ?
@@ -435,9 +435,10 @@ export function noQuaHan(
   for (const a of rows as any[]) {
     if (!a.classId || a.status === 'cancelled' || !conBaiCanCham(a)) continue;
     if (f.classIds && !f.classIds.has(a.classId)) continue;
+    const so = a.luotLop ?? a.attemptNo ?? null;   // N564: khối theo lớp gom theo lượt của lớp
     for (const x of (a.pendingDetail ?? []) as ChiTiet[]) {
       if (!x.weekStart) continue;
-      const key = `${a.classId}:${a.kind}:${a.attemptNo ?? 0}:${x.periodId ?? 0}`;
+      const key = `${a.classId}:${a.kind}:${so ?? 0}:${x.periodId ?? 0}`;
       conHet.set(key, (conHet.get(key) ?? 0) + 1);
       if (khoiCham({ tuanThi: x.weekStart, tuanHomNay, quaHan: x.overdue }) !== 'qua-han') {
         if (x.weekStart < tuanTruoc && x.periodId) {
@@ -451,7 +452,7 @@ export function noQuaHan(
         const mt0 = a.kind === 'mt0';   // PR-MT0: MT0 ở lớp thường chấm band, tên môn IELTS
         cu = {
           key, classId: a.classId, classCode: a.classCode ?? '—', mode: mt0 ? 'ielts_band' : lopOf(a.classId).mode, chuongTrinh: mt0 ? null : lopOf(a.classId).ct,
-          kind: a.kind, attemptNo: a.attemptNo ?? null, dotLabel: tenBaiLop(a.classId, a.kind, a.attemptNo) ?? dotLabelOf(a.kind, a.attemptNo ?? null),
+          kind: a.kind, attemptNo: so, dotLabel: tenBaiLop(a.classId, a.kind, so) ?? dotLabelOf(a.kind, so),
           periodId: x.periodId, weekStart: x.weekStart,
           kyNang: [], kyNangLabel: '', conBai: 0, soHv: 0, attemptIds: [], tong: 0, daCham: 0, han: null, quaHan: false, luiLich: null,
           cuaToi: false, duocCham: false, coDayLop: f.lopCuaToi.has(a.classId), phan: null, hrefDayDu: '', gvNo: [], gvMon: {},
@@ -777,7 +778,7 @@ function hangLopTuan(
   if (tvv) { where += ' AND s.consultant_user_id = ?'; params.push(tvv); }
   const rows = conn
     .prepare(
-      `SELECT a.id, a.kind, a.attempt_no, a.class_id, a.student_id, a.deadline_override AS han_dot,
+      `SELECT a.id, a.kind, ${LUOT_LOP_SQL('a')} AS attempt_no, a.class_id, a.student_id, a.deadline_override AS han_dot,
               c.code AS class_code, b.name AS branch_name, c.programme_code,
               ask.skill, ask.sit_status, ask.deadline_override AS han_mon, ask.bo_task, s.archived_at AS hv_archived, ${QUAY_LAI_SQL('s.id')} AS hv_quay_lai
          FROM assessment_attempts a
@@ -786,7 +787,7 @@ function hangLopTuan(
          JOIN classes c ON c.id = a.class_id
          JOIN branches b ON b.id = c.branch_id
         WHERE ${where}
-        ORDER BY c.code, CASE WHEN a.kind = 'checkpoint' AND a.attempt_no > ${SO_BAI_GOC} THEN 'g' ELSE a.kind END DESC, a.attempt_no, ${THU_TU_MON}`,
+        ORDER BY c.code, CASE WHEN a.kind = 'checkpoint' AND a.attempt_no > ${SO_BAI_GOC} THEN 'g' ELSE a.kind END DESC, ${LUOT_LOP_SQL('a')}, ${THU_TU_MON}`,
     )
     .all(...params)
     /* `loc` (khối 2 hạn riêng): chỉ các ô (lượt, kỹ năng đánh giá) được đưa vào — lọc ngay sau câu SQL, mọi đếm phía dưới đi theo. */

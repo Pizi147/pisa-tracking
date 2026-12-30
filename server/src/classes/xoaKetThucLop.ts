@@ -13,14 +13,14 @@
 import { db, tx } from '../db.ts';
 import { CHU_CHUYEN_LOP, PERMISSIONS, khongCoTest, laLienTuc, tuanLich } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
-import { addDays, badRequest, canXacNhan, chuTuDo, loi, notFound } from '../util.ts';
+import { addDays, badRequest, canXacNhan, chuTuDo, loi, notFound, nowIso } from '../util.ts';
 import { can, duocKetThucLop, require_, type Principal } from '../permissions.ts';
 import { notifyLo, writeAudit } from '../platform/audit.ts';
-import { XEP_LICH_SQL, headCua } from '../worklist/nguoiNhan.ts';
+import { XEP_LICH_SQL, adminO, headCua } from '../worklist/nguoiNhan.ts';
 import { conLam } from '../worklist/hieuLuc.ts';
 import { emChuaCoLenh, huyNhieuLenh, khoaLenhNguoiKhac, quyenLenh } from './lenhChuyen.ts';
 import { doiTrangThai } from '../students/trangThaiHv.ts';
-import { gomKetThucHoc } from '../worklist/tuyenLe.ts';
+import { DAU_ADMIN, boChuongKetThuc, gomKetThucHoc } from '../worklist/tuyenLe.ts';
 import { quetMoiNgay, type ViecQuet } from '../platform/mocHeThong.ts';
 import { docTruocKhung, dongKhungHetViec, donTheoDoiCu } from '../worklist/giaoViec.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
@@ -157,6 +157,11 @@ export function xoaLop(p: Principal, classId: number) {
     /* PR-02 (B2-10): quyết định chuyển lớp ĐÃ HUỶ gắn lớp — gỡ liên kết (lớp đến → NULL; lớp nguồn bắt buộc nên bỏ dòng); Khôi phục trả lại. */
     chup.chay("UPDATE lenh_chuyen_lop SET lop_dich_id = NULL WHERE lop_dich_id = ? AND trang_thai = 'huy'", classId);
     chup.chay("DELETE FROM lenh_chuyen_lop WHERE lop_nguon_id = ? AND trang_thai = 'huy'", classId);
+    /* N569: việc "Admin nhận thông tin" của lớp vừa tạo dừng, tin chưa đọc của nó gỡ. */
+    const viecAdmin = `class_id = ?1 AND title LIKE '${DAU_ADMIN}%' AND progress NOT IN ('done', 'stopped') AND parent_task_id IN (SELECT id FROM tasks WHERE tuyen_loai = 'lop_moi')`;
+    chup.chay(`DELETE FROM notifications WHERE read_at IS NULL AND id IN (SELECT n.id FROM tasks t JOIN notifications n ON n.dedup_key >= 'gv:van_hanh:' || t.id || ':giao:' AND n.dedup_key < 'gv:van_hanh:' || t.id || ':giao;' WHERE t.id IN (SELECT id FROM tasks WHERE ${viecAdmin}))`, classId);
+    chup.chupSua('tasks', viecAdmin, classId);
+    conn.prepare(`UPDATE tasks SET progress = 'stopped', stop_reason = 'Lớp đã bị xoá', updated_at = ?2 WHERE ${viecAdmin}`).run(classId, new Date().toISOString());
     chup.chay("UPDATE tasks SET class_id = NULL WHERE class_id = ? AND kind = 'branch_ops'", classId);   // VH-1b: việc tay gắn lớp — gỡ liên kết (Khôi phục trả lại)
     chup.chay('DELETE FROM classes WHERE id = ?', classId);
     const thungRacId = ghiThungRac(conn, { loai: 'lop', doiTuongId: classId, nhan: `${c.code} · ${c.branch_name}`, branchId: c.branch_id, nguoi: p.userId, chup });
@@ -170,15 +175,15 @@ export function xoaLop(p: Principal, classId: number) {
 
 /**
  * S5 L44a (PTA 08/12): người kết thúc lớp → chuông "để biết" cho GV lớp + người xếp lịch (CVXL lớp, chưa ai nhận → BPXL chi nhánh), trừ người bấm.
- * Hệ thống tự đóng lớp trống (`p = null`) không báo. Hai câu: đọc người nhận + chèn tin theo lô.
+ * N206 câu 5: tin đó đang tắt (nhóm `bo`); N569: Admin chi nhánh thì có. Hệ thống tự đóng lớp trống (`p = null`) không báo. Hai câu: đọc người nhận + chèn tin theo lô.
  */
-function baoKetThucLop(p: Principal, c: any, ngay: string) {
+function baoKetThucLop(p: Principal, c: any, ngay: string, /** Lớp còn từng này HV sẽ chuyển đi: báo Admin ngay lúc bấm (N570), lúc lớp tự đóng không báo lại. */ conCho = 0) {
   const r = db().prepare(`SELECT (SELECT json_group_array(DISTINCT user_id) FROM teacher_assignments WHERE class_id = ?1 AND status = 'active') AS gv,
     ${XEP_LICH_SQL('?1', '?2')} AS xl`).get(c.id, c.branch_id) as any;
   const ds = new Set<number>([r?.gv, r?.xl].flatMap((x) => JSON.parse(x ?? '[]') as number[]));
-  ds.delete(p.userId);
-  notifyLo([...ds].map((userId) => ({ nhom: 'bo', userId, kind: 'ket_thuc_lop', title: `Lớp ${c.code} đã kết thúc`, body: `${p.fullName} kết thúc lớp.`,
-    entityType: 'class', entityId: c.id, dedupKey: `ket-thuc-lop:${c.id}:${ngay}`, duong: `/hoc-vien/lop/${c.id}` })));
+  const ad = adminO(c.branch_id), luc = nowIso();
+  notifyLo([...new Set(conCho ? ad : [...ds, ...ad])].filter((u) => u !== p.userId).map((userId) => ({ nhom: ad.includes(userId) ? 'biet' : 'bo', userId, kind: /* `ket_thuc_lop` đã bỏ chuông: máy chủ khởi động là đánh dấu đã đọc */ ad.includes(userId) ? 'giao_viec' : 'ket_thuc_lop', title: conCho ? `Lớp ${c.code} sắp kết thúc` : `Lớp ${c.code} đã kết thúc`, body: conCho ? `${p.fullName} kết thúc lớp. Còn ${conCho} HV sẽ chuyển lớp.` : `${p.fullName} kết thúc lớp.`,
+    entityType: 'class', entityId: c.id, dedupKey: `ket-thuc-lop:${c.id}:${ad.includes(userId) ? luc : ngay}`, duong: `/hoc-vien/lop/${c.id}` })));
 }
 
 /** 43b: quyết định chuyển ĐẾN lớp mà người bấm không huỷ được → báo ngay, trước mọi câu hỏi, nêu đúng người phải nhờ: Head đã chốt lộ trình (còn làm), không thì Head chi nhánh lớp cũ. */
@@ -228,10 +233,11 @@ export function ketThucLop(p: Principal | null, classId: number, o: { lyDo?: str
       const r = huyNhieuLenh(p, ids, `Lớp ${c.code} kết thúc`);
       if (r.failed.length) throw loi(400, '{x} — huỷ quyết định đó ở Chuyển lớp rồi kết thúc lớp.', { x: r.failed[0].message });
     }
-    if (ketThucEm.length) gomKetThucHoc(p!.userId, () => { for (const sid of ketThucEm) doiTrangThai(p!, sid, { status: 'finished', date: ngay, reason: `Lớp ${c.code} kết thúc`, huyLenh: true }); });   // N553: một tin mỗi người cho cả lớp
+    if (ketThucEm.length) gomKetThucHoc(p!.userId, () => { boChuongKetThuc(adminO(c.branch_id)); for (const sid of ketThucEm) doiTrangThai(p!, sid, { status: 'finished', date: ngay, reason: `Lớp ${c.code} kết thúc`, huyLenh: true }); });   // N553: một tin mỗi người cho cả lớp
     if (conCho) {
       writeAudit({ actorUserId: p!.userId, action: 'class.finish_scheduled', entityType: 'class', entityId: classId, entityLabel: c.code,
         after: { ketThucHoc: ketThucEm, conCho } });
+      baoKetThucLop(p!, c, ngay, conCho);
       return;
     }
     conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(ngay, classId);
@@ -354,6 +360,7 @@ export function moLaiLop(p: Principal, classId: number, o: { lyDo?: unknown; /**
   const conn = db();
   tx(() => {
     conn.prepare(`UPDATE classes SET status = 'active', finished_at = NULL WHERE id = ? AND status = 'finished'`).run(classId);
+    conn.prepare('DELETE FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND read_at IS NULL').run(`ket-thuc-lop:${classId}:`, `ket-thuc-lop:${classId};`);
     hoiBaoPhRoiLop([classId]);   // N215 (rà PTA #2897): Trao đổi với PH rút vì lớp kết thúc hồi khi em còn ghi danh
     writeAudit({
       actorUserId: p.userId, action: 'class.reopened', entityType: 'class', entityId: classId, entityLabel: c.code,

@@ -3,14 +3,14 @@ import { api, invalidate } from '../../../lib/api.ts';
 import { baoXepCoHoanTac } from './hoanTacXep.ts';
 import { useApi } from '../../../lib/useApi.ts';
 import { useNgayNghiepVu } from '../../../ui/ngayNghiepVu.ts';
-import { KhungPanel, Khoi } from '../../../ui/KhungPanel.tsx';
+import { KhungPanel, Khoi, boChuRoi } from '../../../ui/KhungPanel.tsx';
 import { useLoiForm } from '../../../ui/loiForm.tsx';
 import { ChonLop } from '../../../ui/ChonLop.tsx';
 import { Nhan, type ToneNhan } from '../../../ui/Nhan.tsx';
 import { useToast } from '../../../ui/Toast.tsx';
 import { NutChon } from '../../../ui/ui.tsx';
 import {
-  emGiuLaiSauLuu, gomBaiXemTruoc, gomChip, mondayOfDate, kyHieuLop, nhanTuanKhoa, tenMon, tenMonNgan, tomTatHangLoat, tuanLich, tuanMt0DienSan,
+  LOP_HET_KHOA, emGiuLaiSauLuu, gomBaiXemTruoc, gomChip, mondayOfDate, kyHieuLop, nhanTuanKhoa, tenMon, tenMonNgan, tomTatHangLoat, tuanLich, tuanMt0DienSan,
   type BaiXemTruoc, type DongHangLoat, type KyNangKH,
   dsLoi,
 } from '@shared/domain/index.ts';
@@ -24,6 +24,9 @@ const TONE_GHI_CHU: Record<BaiXemTruoc['ghiChu'], { tone: ToneNhan; chu: string 
   moi: { tone: 'muted', chu: t('Mới') }, doi: { tone: 'doing', chu: t('Đổi') }, giu: { tone: 'muted', chu: t('Giữ') },
   'canh-bao': { tone: 'soon', chu: t('Cảnh báo') }, chan: { tone: 'bad', chu: t('Chặn') },
 };
+
+/** Lớp tự chọn khi mở panel, đổi cấp: còn học và có HV (K8-L15). */
+const lopTuChon = (ds: LopKH[]) => ds.find((l) => l.soHv > 0 && l.tomTat !== LOP_HET_KHOA) ?? null;
 
 type Hang = { studentId: number; ten: string; o: (d: DotChon) => { attemptId: number | null; kn: Parameters<typeof gomChip>[0] } };
 
@@ -44,7 +47,7 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
   const toast = useToast();
   /* Q3: chip chương trình lọc lớp (chỉ chương trình có lớp), rồi chọn MỘT lớp — tuần đề xuất khác nhau theo lớp. */
   const dsCt = useMemo(() => [...new Set(lopThuong.map((l) => l.chuongTrinh).filter((c): c is string => !!c))].sort(), [lopThuong]);
-  const lopBanDau = lopThuong.find((l) => l.id === classIdBanDau) ?? lopThuong.find((l) => l.hvChuaCoLich > 0) ?? lopThuong[0] ?? null;
+  const lopBanDau = lopThuong.find((l) => l.id === classIdBanDau) ?? lopTuChon(lopThuong.filter((l) => l.hvChuaCoLich > 0)) ?? lopTuChon(lopThuong);
   const [ctChon, setCtChon] = useState<string | null>(lopBanDau?.chuongTrinh ?? null);
   const [classId, setClassId] = useState<number | null>(lopBanDau?.id ?? null);
   const lopTheoCt = lopThuong.filter((l) => !ctChon || l.chuongTrinh === ctChon);
@@ -98,8 +101,10 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
   const chonKn = useMemo(() => Object.fromEntries(ky.map((k) => [k, !boChon.has(k)])) as Record<KyNangKH, boolean>, [ky, boChon]);
   const [tuan, setTuan] = useState<Record<KyNangKH, Tuan | null>>({} as Record<KyNangKH, Tuan | null>);
   const [ap, setAp] = useState<Tuan | null>(null);
-  /* 6c (lỗi 5): tuần / tick đã chỉnh tay chưa lưu → ✕ hỏi (tuần tự điền theo đợt không tính). */
+  /* 6c (lỗi 5): tuần / môn / HV đã chỉnh tay chưa lưu → ✕ hỏi (tuần tự điền theo đợt không tính). */
   const [daChinh, setDaChinh] = useState(false);
+  /* K8-L09: đổi khung, cấp, lớp, đợt đều làm lại từ đầu, nên hỏi như ✕. */
+  const doi = (lam: () => void) => boChuRoi(() => { setDaChinh(false); lam(); }, t('Bỏ thay đổi'));
   const nghiepVu = useNgayNghiepVu().homNay;
   const homNay = nghiepVu ? mondayOfDate(nghiepVu) : null;
   useEffect(() => {
@@ -193,30 +198,33 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
   };
 
   const chinh = (
-    <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => void luu()} disabled={busy}>
+    <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => void luu()} disabled={busy || luuDuoc.soBaiLuu === 0}>
       {busy ? t('Đang lưu…') : t('Lưu lịch cho {n} HV · {b} bài', { n: luuDuoc.soEmLuu, b: luuDuoc.soBaiLuu })}
     </button>
   );
+  /* Nút Lưu mờ thì nói còn thiếu gì. Tuần tự điền ngay sau khi mở nên chỉ báo khi đã chỉnh. */
+  const thieuGi = !classId || !sanSang || dangXem || luuDuoc.soBaiLuu > 0 ? [] : [...loi.filter((l) => l.khoa !== 'tuan' || daChinh).map((l) => ({ nhan: l.nhan, lyDo: `${l.nhan}: ${l.lyDo}` })),
+    ...(!loi.length && dong ? [{ nhan: '', lyDo: t('Chưa có bài nào lưu được — xem cột Ghi chú ở Xem trước.') }] : [])];
   const tatCaKn = ky.length > 0 && ky.every((k) => chonKn[k]);
   /* Chữ theo số môn thật: FT "cả 4 kỹ năng"; lớp thường "cả 4 môn"; Pre FOU "Chọn Tổng hợp". */
   const chuChonCa = ky.length === 1 ? t('Chọn {ten}', { ten: dich(tenMon(ct, ky[0])) }) : t('Chọn cả {n} môn', { n: ky.length });
 
   return (
     <KhungPanel hd="xep-lich-mt" tieuDe={t('Xếp lịch Test')} rong="rong" onDong={onClose}
-      tabs={<KhungXepLich value="thuong" onChange={onDoiKhung} coFt={coFt} coThuong />}
-      chan={{ huy: { nhan: t('Đóng'), onClick: onClose }, chinh, conThieu: lf.conThieu(loi), daSua: daChinh }}>
+      tabs={<KhungXepLich value="thuong" onChange={(k) => { if (k !== 'thuong') doi(() => onDoiKhung(k)); }} coFt={coFt} coThuong />}
+      chan={{ huy: { nhan: t('Đóng'), onClick: onClose }, chinh, conThieu: thieuGi.length ? thieuGi : undefined, daSua: daChinh, chiChon: true }}>
       <Khoi tieuDe={t('Lớp')}>
         {dsCt.length > 1 && (
           <div className="flex flex-wrap gap-1.5">
             {dsCt.map((c) => (
               <NutChon key={c} nho chon={ctChon === c} onClick={() => {
-                setCtChon(c);
-                if (!lopThuong.some((l) => l.id === classId && l.chuongTrinh === c)) setClassId(lopThuong.find((l) => l.chuongTrinh === c)?.id ?? null);
+                const cung = lopThuong.some((l) => l.id === classId && l.chuongTrinh === c);
+                if (cung) setCtChon(c); else doi(() => { setCtChon(c); setClassId(lopTuChon(lopThuong.filter((l) => l.chuongTrinh === c))?.id ?? null); });
               }}>{kyHieuLop(c, null) ?? c}</NutChon>
             ))}
           </div>
         )}
-        <ChonLop className="w-full sm:w-64" ariaLabel={t('Lớp')} value={classId} onChange={setClassId}
+        <ChonLop className="w-full sm:w-64" ariaLabel={t('Lớp')} value={classId} onChange={(id) => { if (id !== classId) doi(() => setClassId(id)); }}
           ds={lopTheoCt.map((l) => ({ id: l.id, ma: l.code, phu: [l.chiNhanh, t('{n} HV', { n: l.soHv })].filter(Boolean).join(' · ') }))} />
       </Khoi>
       {!classId ? <div className="py-6 text-sm text-slate-500">{t('Chọn một lớp để xếp lịch.')}</div> : !sanSang ? <div className="py-6 text-sm text-slate-500">{t('Đang tải lớp…')}</div> : (
@@ -228,7 +236,7 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
                 return (
                   <NutChon key={khoaDot(d)} disabled={xong} chon={!!dot && khoaDot(dot) === khoaDot(d)} className={xong ? 'opacity-50' : ''}
                     title={xong ? t('Cả lớp đã xong đợt này') : undefined}
-                    onClick={() => setDot(d)}>{tenDot(d)}{xong && <span className="text-slate-400"> · {t('đã xong')}</span>}</NutChon>
+                    onClick={() => { if (khoaDot(d) !== dotKey) doi(() => setDot(d)); }}>{tenDot(d)}{xong && <span className="text-slate-400"> · {t('đã xong')}</span>}</NutChon>
                 );
               })}
               {!dots.length && <span className="text-xs text-slate-500">{t('Lớp chưa có đợt nào.')}</span>}
@@ -239,7 +247,7 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
           <Khoi tieuDe={t('Học viên · {a}/{b} đã chọn', { a: studentIds.length, b: dsEm.length })}>
             <div className="flex justify-end">
               <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0"
-                onClick={() => setTicked(ticked.size === dsEm.length ? new Set() : new Set(dsEm.map((h) => h.studentId)))}>
+                onClick={() => { setDaChinh(true); setTicked(ticked.size === dsEm.length ? new Set() : new Set(dsEm.map((h) => h.studentId))); }}>
                 {ticked.size === dsEm.length && dsEm.length > 0 ? t('Bỏ chọn') : t('Chọn cả')}
               </button>
             </div>
@@ -252,11 +260,11 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
                   <div key={h.studentId}>
                     <label className="flex min-h-[44px] items-center gap-2 py-1 text-sm text-slate-200 sm:min-h-[32px]">
                       <input type="checkbox" className="accent-sky-400" checked={ticked.has(h.studentId)}
-                        onChange={(e) => setTicked((s) => {
-                          const n = new Set(s);
-                          if (e.target.checked) n.add(h.studentId); else n.delete(h.studentId);
-                          return n;
-                        })} />
+                        onChange={(e) => {
+                          const co = e.target.checked;
+                          setDaChinh(true);
+                          setTicked((s) => { const n = new Set(s); if (co) n.add(h.studentId); else n.delete(h.studentId); return n; });
+                        }} />
                       <span className="ten-hv min-w-0 flex-1">{h.ten}</span>
                       <span className="shrink-0 text-xs text-slate-500">{tinhTrang}</span>
                     </label>
@@ -274,7 +282,7 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
             {ky.length > 1 && (
             <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-200 sm:min-h-[32px]">
               <input type="checkbox" id={lf.oId('ky-nang')} className="accent-sky-400" checked={tatCaKn}
-                onChange={(e) => setBoChon(new Set(e.target.checked ? [] : ky))} />
+                onChange={(e) => { setDaChinh(true); setBoChon(new Set(e.target.checked ? [] : ky)); }} />
               {chuChonCa}
             </label>
             )}

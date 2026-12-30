@@ -4,12 +4,13 @@
  */
 import { db, tx } from '../db.ts';
 import type { KqChuyen } from '../cases/owner.ts';
-import { demDongViec, donViDem, dongCuaToi, khopLocNhanh, laDuyetHanVh, laViecChamCheo } from '../../../shared/domain/index.ts';
+import { demDongViec, donViDem, dongCuaToi, khopLocNhanh, laDuyetHanVh, laViecChamCheo, soSanhLop, tenMon } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { nowIso } from '../util.ts';
 import { loadPrincipal, type Principal } from '../permissions.ts';
 import { myWork, nhanNhomViec, type WorkItem } from '../worklist/mywork.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
+import { DAU_ADMIN } from '../worklist/tuyenLe.ts';
 import { notify } from './audit.ts';
 import { trongBoNho, xoaNho } from './nguCanhRequest.ts';
 
@@ -42,7 +43,7 @@ function diDau(p: Principal, userId: number, viec: readonly WorkItem[]): Di[] {
   return viec.map((v) => {
     const s = dongSau(v, sau, theoKhoa);
     /* Case, Kết quả PA giữ tên người cũ tới hết kỳ (N140): Head làm thay. Không còn dòng: việc của người nhận lớp, hiện lại khi phân công. */
-    return { v, ai: !s ? 'Chờ người mới' : s.ownerId === userId ? 'Head làm thay'
+    return { v, ai: !s ? (v.tieuDe.startsWith(DAU_ADMIN) ? 'Dừng' : 'Chờ người mới') : s.ownerId === userId ? 'Head làm thay'
       : s.ownerId != null ? s.owner ?? (s.ownerId === p.userId ? p.fullName : CHUA) : khopLocNhanh(s, 'chua-nguoi', '') ? CHUA : 'Người cùng vai' };   // việc cả lớp / theo dõi đợt: mọi Head, Admin cùng giữ
   });
 }
@@ -78,17 +79,43 @@ export function xemViecKhiXoa(p: Principal, userId: number, coCasePa: boolean, x
 /** Đầu khoá tin của lần xoá người này — Khôi phục gỡ tin chưa đọc. */
 export const khoaTinXoa = (userId: number) => `nghi-chua-nguoi:${userId}:`;
 
-/** Sau khi xoá: mỗi Head có việc vừa thành chưa có người nhận MỘT tin. Số trên tin = số việc của danh sách tin mở ra. */
-export function baoHeadChuaNguoi(p: Principal, u: { id: number; full_name: string }, viec: readonly WorkItem[]): void {
-  const theoHead = new Map<number, WorkItem[]>(), luc = nowIso();
+/** Lớp đang hoạt động mà `o` (GVCN, GV môn) chỉ có người này giữ. Đọc TRƯỚC khi xoá, một câu. */
+export type LopThieu = { id: number; code: string; cn: number | null; o: string[] };
+export function lopSeThieu(userId: number): LopThieu[] {
+  const con = (a: string) => `${a}.status = 'active' AND (${a}.effective_to IS NULL OR ${a}.effective_to >= ?2)`;
+  const khac = (dk: string) => `NOT EXISTS (SELECT 1 FROM teacher_assignments k JOIN users ku ON ku.id = k.user_id WHERE k.class_id = c.id AND k.user_id != ?1 AND ${con('k')} AND ku.status = 'active' AND ku.deleted_at IS NULL AND ${dk})`;
+  const ds = db().prepare(`SELECT c.id, c.code, c.branch_id AS cn, c.programme_code AS ct, MAX(ta.is_core = 1 AND ${khac('k.is_core = 1')}) AS gvcn, CASE WHEN ${khac('k.skill = ta.skill')} THEN ta.skill END AS mon
+      FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE ta.user_id = ?1 AND ${con('ta')} AND c.status = 'active' GROUP BY c.id, ta.skill ORDER BY ta.skill`)
+    .all(userId, demoToday()) as { id: number; code: string; cn: number | null; ct: string | null; gvcn: number; mon: string | null }[];
+  const lop = new Map<number, LopThieu>();
+  for (const r of ds.sort((a, b) => soSanhLop(a, b) || b.gvcn - a.gvcn)) {
+    const o = [...(r.gvcn ? ['GVCN'] : []), ...(r.mon ? [`GV ${tenMon(r.ct, r.mon)}`] : [])];
+    if (o.length) (lop.get(r.id) ?? lop.set(r.id, { id: r.id, code: r.code, cn: r.cn, o: [] }).get(r.id)!).o.push(...o);
+  }
+  return [...lop.values()];
+}
+const KE_LOP = 3;
+const keLop = (ds: readonly LopThieu[]) => ds.slice(0, KE_LOP).map((l) => `${l.code} thiếu ${l.o.join(', ')}`).join('; ') + (ds.length > KE_LOP ? ` (+${ds.length - KE_LOP} lớp)` : '');
+
+/** Sau khi xoá: mỗi Head có lớp vừa thiếu GV (N565) hoặc có việc vừa thành chưa có người nhận MỘT tin. Số việc trên tin = số việc của danh sách tin mở ra. */
+export function baoHeadChuaNguoi(p: Principal, u: { id: number; full_name: string }, viec: readonly WorkItem[], lop: readonly LopThieu[]): void {
+  const theoHead = new Map<number, WorkItem[]>(), lopHead = new Map<number, LopThieu[]>(), luc = nowIso();
+  for (const l of lop) {
+    const h = headCua(l.cn);
+    if (h && h !== p.userId) { lopHead.set(h, [...(lopHead.get(h) ?? []), l]); if (!theoHead.has(h)) theoHead.set(h, []); }
+  }
   for (const { v, ai } of diDau(p, u.id, viec)) {
     const h = ai === CHUA ? headCua(v.cn) : null;
     if (h && h !== p.userId) theoHead.set(h, [...(theoHead.get(h) ?? []), v]);
   }
   for (const [h, moi] of theoHead) {
     const cn = [...new Set(moi.map((v) => v.cn ?? null))], mot = cn.length === 1 ? cn[0] : null;
-    const { n } = demDongViec((doc(() => myWork(loadPrincipal(h), { nguoi: 'tat-ca', branchId: mot })).dong ?? []).filter((x) => khopLocNhanh(x, 'chua-nguoi', demoToday())));
-    notify({ nhom: 'viec', userId: h, kind: 'nghi_chua_nguoi', title: `${n} việc chưa có người`, body: `Tài khoản ${u.full_name} đã xoá, để lại ${moi.length} việc`,
-      duong: `/cong-viec?nguoi=tat-ca&loc=chua-nguoi&cn=${mot ?? 'tat-ca'}`, dedupKey: `${khoaTinXoa(u.id)}${h}:${luc}` });   // mỗi lần xoá một tin, kể cả khi Head đã đọc tin lần trước
+    const thieu = lopHead.get(h) ?? [], cnLop = [...new Set(thieu.map((l) => l.cn))];
+    const n = !moi.length ? 0 : demDongViec((doc(() => myWork(loadPrincipal(h), { nguoi: 'tat-ca', branchId: mot })).dong ?? []).filter((x) => khopLocNhanh(x, 'chua-nguoi', demoToday()))).n;
+    notify({ nhom: 'viec', userId: h, kind: 'nghi_chua_nguoi',
+      title: [thieu.length ? (thieu.length === 1 ? `Lớp ${thieu[0].code} thiếu GV` : `${thieu.length} lớp thiếu GV`) : '', moi.length ? `${n} việc chưa có người` : ''].filter(Boolean).join(' · '),
+      body: [`Tài khoản ${u.full_name} đã xoá${moi.length ? `, để lại ${moi.length} việc` : ''}`, keLop(thieu)].filter(Boolean).join(' · '),
+      duong: moi.length ? `/cong-viec?nguoi=tat-ca&loc=chua-nguoi&cn=${mot ?? 'tat-ca'}` : thieu.length === 1 ? `/hoc-vien/lop/${thieu[0].id}`
+        : `/hoc-vien?view=phan-cong${cnLop.length === 1 ? `&phamVi=chi-nhanh&cn=${cnLop[0]}` : ''}`, dedupKey: `${khoaTinXoa(u.id)}${h}:${luc}` });   // mỗi lần xoá một tin, kể cả khi Head đã đọc tin lần trước
   }
 }

@@ -1,4 +1,4 @@
-import { fmtBand } from '../../../shared/domain/display.ts';
+import { fmtBand, gioVnHm } from '../../../shared/domain/display.ts';
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, tx } from '../db.ts';
 import { DA_HUY_THAT_SQL, mocThuong, tutorHvMacDinh, NGUONG_KY_VONG, PERMISSIONS, REGULAR_SKILLS, caseDedupKey, categoryOf, goiYKyVong, ketLuanKyVong, kyNangHuy, kyNangLopDich, programmeOf, tenMon, tenTin, hanKyGhiKetQua, tuanMuonNhatMt0, type GoiYKyVong, type RegularSkill, soTenViet, hanChuNhat } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
@@ -36,6 +36,7 @@ type EmKyVong = {
   goiY: GoiYKyVong | null; ketLuan: KetLuan | null;
   /** N22 ② (P9b): MT0 đã qua tuần muộn nhất (tuần 2 FT — `tuanMuonNhatMt0`) mà vẫn < 3 kỹ năng có band → QL tự đánh Đạt / Không đạt. */
   moTay: boolean;
+  /** Lệnh Lên FT mới nhất từ lớp này: HV có lệnh ở hai lớp cũ thì panel gom hai lớp chỉ giữ dòng của lệnh mới nhất. */ lenh: number;
 };
 
 const jsonMang = (s: string | null): string[] => { try { const v = JSON.parse(s ?? '[]'); return Array.isArray(v) ? v.map(String) : []; } catch { return []; } };
@@ -65,7 +66,7 @@ function emKyVong(o: { sc?: Scope; branchId?: number | null; classId?: number })
     const muonNhat = tuanMuonNhatMt0({ tuanBatDauFt: r.tuan_bat_dau ?? null, tuanCuoiKhoa: tienDo.get(r.lop_nguon_id)?.finalWeekStart ?? null });
     return {
       id: r.student_id, ma: r.student_code, ten: r.full_name, lopId: r.lop_nguon_id, lopCode: r.code, ct: r.programme_code,
-      daChuyen: r.trang_thai === 'da_chuyen', lopFtId: r.dich_id, lopFt: r.dich_code,
+      daChuyen: r.trang_thai === 'da_chuyen', lopFtId: r.dich_id, lopFt: r.dich_code, lenh: r.lenh,
       mt0: goiY ? { ...bands, overall: goiY.overall } : null, goiY, moTay: !goiY && !!muonNhat && homNay > addDays(muonNhat, 6),
       ketLuan: ketLuanKyVong(r.ky_vong_dat === null ? null
         : { dat: !!r.ky_vong_dat, nguyenNhan: r.ky_vong_nguyen_nhan ?? null, mon: jsonMang(r.ky_vong_mon), ghiChu: r.ky_vong_ghi_chu ?? null, tutor: r.ky_vong_tutor ?? null }, goiY),
@@ -161,11 +162,17 @@ function lopNguon(p: Principal, classId: number, doc = false): { id: number; cod
 export function panelKyVong(p: Principal, classId: number) {
   const lop = lopNguon(p, classId, true);
   const em = emKyVong({ classId });
+  /* K3-L03: kỹ năng trượt mà Lưu sẽ KHÔNG mở Case, đọc bằng chính phép lọc lúc tạo, để nút ghi đúng số Case. */
+  const truot = em.flatMap((e) => (e.daChuyen && e.lopFtId && e.goiY?.monTruot.length ? [{ sid: e.id, mon: e.goiY.monTruot }] : []));
+  const ftCua = truot.length ? loTrinhFt(truot.map((x) => x.sid)) : new Map<number, number>();
+  const seTao = locCaseSeTao(truot.flatMap((x) => (ftCua.has(x.sid) ? [{ ...x, ftCycleId: ftCua.get(x.sid)! }] : []))).moi;
+  const taoCua = new Map<number, RegularSkill[]>();
+  for (const y of seTao) taoCua.set(y.d.sid, [...(taoCua.get(y.d.sid) ?? []), y.mon]);
   const gv = phanCongDangHieuLuc([classId], demoToday());
   return {
     /* Đợt 3: người phụ trách / theo dõi (không quyền Head) chỉ xem — panel tắt ô chọn, không nút Lưu (PUT vẫn 403). */
     sua: can(p, PERMISSIONS.REQUEST_APPROVE, { classId }),
-    lop, nguong: NGUONG_KY_VONG[lop.ct], em,
+    lop, nguong: NGUONG_KY_VONG[lop.ct], em: em.map((e) => ({ ...e, seTao: taoCua.get(e.id) ?? [] })),
     lopFt: [...new Set(em.flatMap((e) => (e.lopFt ? [e.lopFt] : [])))].sort(),
     gvCu: Object.fromEntries(REGULAR_SKILLS.map((k) => [k, gv.get(`${classId}|${k}`)?.ten ?? null])) as Record<RegularSkill, string | null>,
   };
@@ -205,21 +212,26 @@ export function kiemDongKyVong(x: any, ten: string): DongKyVong {
  * PUT "Lưu · n em" — MỘT tx: ghi kết luận cả lô (`lo_trinh_tiep_theo`) rồi tạo Case cho em đã sang FT. Em phải thuộc lớp và có điểm MT0.
  * Đổi kết luận sau khi đã tạo Case → Case cũ GIỮ (người phụ trách tự xử lý), không tạo trùng.
  */
-export function luuKyVong(p: Principal, classId: number, body: any): { luu: number; taoCase: number; boQua: number; huyCase: number; luuY: string | null; /** 43c: Case vừa tạo. */ caseIds: number[] } {
+export function luuKyVong(p: Principal, classId: number, body: any): { luu: number; taoCase: number; boQua: number; huyCase: number; luuY: string | null; /** 43c: Case vừa tạo. */ caseIds: number[]; trung: TrungKyVong[] } {
   const lop = lopNguon(p, classId);
   const vao: any[] = Array.isArray(body?.dong) ? body.dong : [];
   if (!vao.length) throw badRequest('Chưa có HV nào để lưu.');
   if (vao.length > 500) throw badRequest('Tối đa 500 HV một lần lưu.');
   const em = new Map(emKyVong({ classId }).map((e) => [e.id, e]));
-  const dong = [...new Map(vao.map((x) => {
+  const lech = new Set<number>();
+  const tatCa = [...new Map(vao.map((x) => {
     const e = em.get(Number(x?.sid));
     if (!e) throw badRequest('Học viên không có quyết định Lên FT ở lớp này.');
     if (!e.mt0 && !e.moTay) throw loi(400, '{ten}: MT0 cần ít nhất 3 kỹ năng có điểm.', { ten: e.ten });
     if (x?.dat === false && e.goiY?.dat) throw loi(400, KHONG_DAT_KHI_DAT, { ten: e.ten });
     /* Học viên không gửi kỹ năng → kỹ năng CÓ band MT0 dưới ngưỡng (kỹ năng chưa thi không tính); vẫn rỗng → 400 "chọn kỹ năng". */
     const thieu = x?.nguyenNhan === 'hoc_sinh' && !(Array.isArray(x.mon) && x.mon.length) && !!e.goiY;
-    return [e.id, kiemDongKyVong(thieu ? { ...x, mon: e.goiY!.monTruot } : x, e.ten)] as const;
+    const d = kiemDongKyVong(thieu ? { ...x, mon: e.goiY!.monTruot } : x, e.ten), nay = khoaKetLuan(e.ketLuan);
+    if (x.cu !== undefined && khoaKetLuan(x.cu) !== nay && khoaKetLuan({ ...d, ghiChu: d.lyDo }) !== nay) lech.add(e.id); else lech.delete(e.id);
+    return [e.id, d] as const;
   })).values()];
+  const dong = tatCa.filter((d) => !lech.has(d.sid)), trung = lech.size ? aiVuaChot(classId, [...lech]) : [];
+  if (!dong.length) return { luu: 0, taoCase: 0, boQua: 0, huyCase: 0, luuY: null, caseIds: [], trung };
   return tx(() => {
     const now = nowIso();
     chenNhieuDong(
@@ -233,19 +245,38 @@ export function luuKyVong(p: Principal, classId: number, body: any): { luu: numb
     viecPhKetLuanFt(p, classId, dong);   // N178
     writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.ky_vong_lop', entityType: 'class', entityId: classId, entityLabel: lop.code,
       after: { dat: dong.filter((d) => d.dat).length, khongDat: dong.filter((d) => !d.dat).length, taoCase, boQua, huyCase, giuCase: giu } });
-    return { luu: dong.length, taoCase, boQua, huyCase, luuY: luuYGiuCaseKyVong(giu), caseIds };
+    return { luu: dong.length, taoCase, boQua, huyCase, luuY: luuYGiuCaseKyVong(giu), caseIds, trung };
   });
 }
 
+/** Đợt 71a: HV mà người khác đã chốt khác đi từ lúc mở khung (`cu` của dòng ≠ bản đang lưu): không ghi, không tạo Case, web hiện hai bản để chọn. Không gửi `cu` (hồ sơ HV, chốt Cuối khoá, trang cũ) thì không so. */
+export type TrungKyVong = { sid: number; ai: string | null; luc: string };
+/** Một kết luận viết gọn để so; chưa ai chốt (trống, hoặc máy tự suy) = ''. */
+const khoaKetLuan = (k: any): string => (!k || typeof k !== 'object' || k.tuDong ? ''
+  : JSON.stringify(k.dat ? [true] : [false, k.nguyenNhan ?? null, [...(Array.isArray(k.mon) ? k.mon : [])].sort(), k.ghiChu ?? null, k.tutor ?? null]));
+const aiVuaChot = (classId: number, sids: number[]): TrungKyVong[] => {
+  const co = new Map<number, TrungKyVong>();
+  theoLo(sids, (lo, ph) => {
+    for (const r of db().prepare(`SELECT l.student_id AS sid, u.full_name AS ai, l.updated_at AS luc FROM lo_trinh_tiep_theo l LEFT JOIN users u ON u.id = l.updated_by WHERE l.class_id = ? AND l.student_id IN (${ph})`).all(classId, ...lo) as any[]) co.set(r.sid, { sid: r.sid, ai: r.ai ?? null, luc: gioVnHm(r.luc) });
+  });
+  return sids.map((sid) => co.get(sid) ?? { sid, ai: null, luc: '' });
+};
+
 export type DongCaseKyVong = DongKyVong & { fromClassId: number; ftClassId: number; ftCycleId: number; ngay: string };
 
-/** Gắn lộ trình FT đang chạy (một câu mỗi lô); em chưa có lộ trình FT bỏ qua. */
-export function emDaSangFt(ds: readonly (DongKyVong & { fromClassId: number; ftClassId: number })[]): DongCaseKyVong[] {
-  const ngay = demoToday();
+/** HV → lộ trình FT đang chạy (một câu mỗi lô). */
+function loTrinhFt(sids: readonly number[]): Map<number, number> {
   const cyc = new Map<number, number>();
-  theoLo(ds.map((d) => d.sid), (lo, ph) => {
+  theoLo(sids, (lo, ph) => {
     for (const r of db().prepare(`SELECT id, student_id FROM learning_cycles WHERE status = 'active' AND route IS NOT NULL AND student_id IN (${ph})`).all(...lo) as any[]) cyc.set(r.student_id, r.id);
   });
+  return cyc;
+}
+
+/** Gắn lộ trình FT đang chạy; em chưa có lộ trình FT bỏ qua. */
+export function emDaSangFt(ds: readonly (DongKyVong & { fromClassId: number; ftClassId: number })[]): DongCaseKyVong[] {
+  const ngay = demoToday();
+  const cyc = loTrinhFt(ds.map((d) => d.sid));
   return ds.flatMap((d) => (cyc.has(d.sid) ? [{ ...d, ftCycleId: cyc.get(d.sid)!, ngay }] : []));
 }
 
@@ -255,6 +286,30 @@ const soBuoiTutor = () => mocThuong().khongDatKyVong.tutor;
 const MO_TA_TUTOR = 'Tutor · tính vào buổi Free, có lương GV';
 /** Số buổi PA Tutor của một dòng: Trung tâm = mốc cấu hình; Học viên = số Quản lý chọn (N163). */
 const buoiCua = (d: Pick<DongKyVong, 'nguyenNhan' | 'tutor'>) => (d.nguyenNhan === 'hoc_sinh' ? d.tutor ?? 0 : soBuoiTutor());
+
+/**
+ * Kỹ năng nào Lưu sẽ mở Case: bỏ kỹ năng đã có Case Kỳ vọng ở lộ trình này (bất kỳ trạng thái), rồi bỏ kỹ năng đang có Case mở cùng khoá (vd Case Mock).
+ * `o` = trước khi so Case đang mở, `moi` = sẽ mở, `coSan` = Case cùng khoá. Tối đa hai câu mỗi lô. Panel đếm và lúc tạo dùng CHUNG hàm này (K3-L03).
+ */
+function locCaseSeTao<D extends { sid: number; ftCycleId: number; mon: readonly RegularSkill[] }>(ds: readonly D[]) {
+  const conn = db();
+  const daCo = new Set<string>();
+  theoLo([...new Set(ds.map((d) => d.sid))], (lo, ph) => {
+    for (const r of conn.prepare(`SELECT student_id, cycle_id, category FROM sos_cases WHERE origin_kind = 'chuyen_cap' AND title LIKE 'Kỳ vọng đầu ra%' AND COALESCE(system_close_reason, '') != 'ky_vong_doi' AND student_id IN (${ph})`)
+      .all(...lo) as any[]) daCo.add(`${r.student_id}:${r.cycle_id}:${r.category}`);
+  });
+  /* Mọi đường ghi đều bắt ít nhất một kỹ năng (`kiemDongKyVong`); dòng ghi trước PR-KV có thể rỗng → không có kỹ năng để mở Case. */
+  const o = ds.flatMap((d) => d.mon.flatMap((m) => {
+    const skill = kyNangLopDich(m, true), category: string = categoryOf(skill) ?? skill;
+    if (daCo.has(`${d.sid}:${d.ftCycleId}:${category}`)) return [];
+    return [{ d, mon: m, skill, category, khoa: caseDedupKey({ category: category as any, studentId: d.sid, cycleId: d.ftCycleId })! }];
+  }));
+  const coSan = new Map<string, { id: number; status: string }>();
+  theoLo(o.map((y) => y.khoa), (lo, ph) => {
+    for (const r of conn.prepare(`SELECT id, status, dedup_key FROM sos_cases WHERE dedup_key IN (${ph})`).all(...lo) as any[]) coSan.set(r.dedup_key, { id: r.id, status: r.status });
+  });
+  return { o, coSan, moi: o.filter((y) => !coSan.has(y.khoa) || coSan.get(y.khoa)!.status === 'done') };
+}
 
 /**
  * Case "Kỳ vọng đầu ra chưa đạt…" ở lộ trình FT (T49, §3) — THEO LÔ, trong tx nơi gọi. Trung tâm: mỗi kỹ năng một Case + PA Tutor (số buổi cấu hình)
@@ -268,28 +323,9 @@ export function taoCaseKyVong(p: Principal, tatCa: readonly DongCaseKyVong[]): {
   const ds = tatCa.filter(coCaseKyVong);
   if (!ds.length) return { tao: 0, boQua: 0, ids: [] };
   const conn = db();
-  const daCo = new Set<string>();
-  theoLo([...new Set(ds.map((d) => d.sid))], (lo, ph) => {
-    for (const r of conn.prepare(`SELECT student_id, cycle_id, category FROM sos_cases WHERE origin_kind = 'chuyen_cap' AND title LIKE 'Kỳ vọng đầu ra%' AND COALESCE(system_close_reason, '') != 'ky_vong_doi' AND student_id IN (${ph})`)
-      .all(...lo) as any[]) daCo.add(`${r.student_id}:${r.cycle_id}:${r.category}`);
-  });
-  type O = { d: DongCaseKyVong; mon: RegularSkill; skill: string; category: string; khoa: string; title: string };
-  const o: O[] = ds.flatMap((d) => {
-    /* Mọi đường ghi đều bắt ít nhất một kỹ năng (`kiemDongKyVong`); dòng ghi trước PR-KV có thể rỗng → không có kỹ năng để mở Case. */
-    return d.mon.flatMap((m) => {
-      const skill = kyNangLopDich(m, true), category = categoryOf(skill) ?? skill;
-      if (daCo.has(`${d.sid}:${d.ftCycleId}:${category}`)) return [];
-      const title = `Kỳ vọng đầu ra chưa đạt · ${tenMon(null, skill)}`;
-      return [{ d, mon: m, skill, category, khoa: caseDedupKey({ category: category as any, studentId: d.sid, cycleId: d.ftCycleId })!, title }];
-    });
-  });
+  const { o, moi, coSan } = locCaseSeTao(ds);
   if (!o.length) return { tao: 0, boQua: 0, ids: [] };
   /* Khoá chống trùng: Case đang mở → giữ (bỏ qua); Case đã đóng → nhả khoá, Case mới nối `previous_case_id` (hiếm — từng câu). */
-  const coSan = new Map<string, { id: number; status: string }>();
-  theoLo(o.map((y) => y.khoa), (lo, ph) => {
-    for (const r of conn.prepare(`SELECT id, status, dedup_key FROM sos_cases WHERE dedup_key IN (${ph})`).all(...lo) as any[]) coSan.set(r.dedup_key, { id: r.id, status: r.status });
-  });
-  const moi = o.filter((y) => !coSan.has(y.khoa) || coSan.get(y.khoa)!.status === 'done');
   const boQua = new Set(o.filter((y) => !moi.includes(y)).map((y) => y.d.sid)).size;
   for (const y of moi) if (coSan.has(y.khoa)) conn.prepare('UPDATE sos_cases SET dedup_key = NULL, updated_at = ? WHERE id = ?').run(nowIso(), coSan.get(y.khoa)!.id);
   if (!moi.length) return { tao: 0, boQua, ids: [] };
@@ -302,7 +338,7 @@ export function taoCaseKyVong(p: Principal, tatCa: readonly DongCaseKyVong[]): {
   const caseCua = new Map<string, number>();
   const COT = 13;
   theoLo(moi, (lo) => {
-    const rows = lo.map((y) => [null, y.d.sid, y.d.ftCycleId, y.skill, y.category, 'chuyen_cap', y.d.ngay, 'in_progress', y.khoa, y.title,
+    const rows = lo.map((y) => [null, y.d.sid, y.d.ftCycleId, y.skill, y.category, 'chuyen_cap', y.d.ngay, 'in_progress', y.khoa, `Kỳ vọng đầu ra chưa đạt · ${tenMon(null, y.skill)}`,
       coSan.get(y.khoa)?.id ?? null, chuCase(y.d.ftClassId, y.category), nowIso()]);
     for (const r of conn.prepare(
       `INSERT INTO sos_cases (attempt_id, student_id, cycle_id, topic, category, origin_kind, detected_at, status, dedup_key, title, previous_case_id, owner_user_id, created_at)

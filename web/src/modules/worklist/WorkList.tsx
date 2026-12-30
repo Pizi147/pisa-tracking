@@ -1,3 +1,4 @@
+import type { LichNay } from '../students/luuLich.ts';
 import type { LoaiKhung } from '../congViec/KhoiGiaoViec.tsx';
 import type { XemCon } from '../yThuc/viecCuaBuoc.ts';
 import type { PaKy } from '../../../../shared/domain/index.ts';
@@ -83,8 +84,6 @@ export type WorkItem = {
   cycleId?: number; daGiaHan?: boolean;
   /** UI-CV-TVV: Trao đổi với PH — id việc (`viec_bao_ph`) · số lần "Chưa liên hệ được". */
   viecId?: number; soLanThu?: number;
-  /** N223: một em nhiều nội dung (việc Trao đổi với PH gom) — `ids` = các việc, id nhỏ nhất đứng đầu; `moi` = có nội dung vào sau lần gọi trước. */
-  noiDung?: { so: number; nguon: string[]; moi: boolean; ids: number[] };
   /** LPB-1 (N73 ⑤): việc có khung (Phụ trách · Hạn · Theo dõi · Việc con) — panel bọc `KhungViecChung` (LPB-3). */
   khungViec?: { loai: LoaiKhung; id: number | null };
   /** LPB-0 / LPB-2b: Trao đổi với PH · Chuyển lớp — lớp NGUỒN của lệnh + mã tuần vào lớp mới (dòng "Chuyển lớp · vào W3 SEP"). */
@@ -99,6 +98,7 @@ export type WorkItem = {
   mt?: string | null;
   /** BO-QUA-XEP-MT: QL bỏ qua được ngay trên dòng (việc `moc:` Xếp lịch MT / Nhập dự kiến thi). */
   boQuaDuoc?: boolean;
+  /** Đợt 71a: việc Nhập dự kiến thi — lịch đang lưu lúc đọc danh sách. */ lichNay?: LichNay;
   /** TL-1: Trao đổi với PH "Chờ GV sửa" — hạn tạm dừng (máy chủ đã để `urgency` normal); cột hạn không tô quá hạn. */
   choGvSua?: boolean;
   /** GV-2 (N58): việc người khác giao cho tôi — tên người giao (thẻ "{tên} giao"). */

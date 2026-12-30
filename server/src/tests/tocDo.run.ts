@@ -475,12 +475,12 @@ check('TD-GHI · request ghi: nhoTheoBang giữ qua câu ghi bảng khác, quên
 });
 
 /* TD-GHI: `nhoTheoBang` không thấy câu ghi do TRIGGER sinh ra — mọi trigger (schema.sql, migrate, cauHinh.ts) chỉ được ghi vào các bảng không bảng nào gắn nhãn. */
-check('TD-GHI · mọi CREATE TRIGGER chỉ ghi attempt_skills / sos_cases / moc_he_thong (giả định của nhoTheoBang)', () => {
+check('TD-GHI · mọi CREATE TRIGGER chỉ ghi các bảng đã rà (giả định của nhoTheoBang)', () => {
   const src = path.resolve(__dirname, '../../../../server/src');   // chạy từ dist-server/server/src/tests: đọc mã nguồn
   const tep = [path.join(src, 'schema.sql'), path.join(src, 'platform', 'cauHinh.ts'),
     ...fs.readdirSync(path.join(src, 'migrate')).filter((f) => f.endsWith('.ts')).map((f) => path.join(src, 'migrate', f))];
-  /* N273 c2 / c19: trigger việc chính SOS ghi viec_sos_cha + viec_giao_lan — không giá trị nhớ request nào đọc hai bảng này. Đợt 55b: `trg_attempt_xoa_so` ghi nghia_vu, cũng vậy. */
-  const DUOC = new Set(['attempt_skills', 'sos_cases', 'moc_he_thong', 'viec_sos_cha', 'viec_giao_lan', 'nghia_vu']);
+  /* N273 c2 / c19: trigger việc chính SOS ghi viec_sos_cha + viec_giao_lan — không giá trị nhớ request nào đọc hai bảng này. Đợt 55b: `trg_attempt_xoa_so` ghi nghia_vu, cũng vậy. Đợt 69: `trg_lo_trinh_rf_bac` ghi discipline_measures, cũng vậy. */
+  const DUOC = new Set(['attempt_skills', 'sos_cases', 'moc_he_thong', 'viec_sos_cha', 'viec_giao_lan', 'nghia_vu', 'discipline_measures']);
   const sai: string[] = [];
   let dem = 0;
   for (const f of tep) {
@@ -503,7 +503,7 @@ check('TD-GHI · mọi CREATE TRIGGER chỉ ghi attempt_skills / sos_cases / moc
  * `moc_he_thong` → không giá trị nhớ request nào đọc (mốc đọc kèm câu phiên). Trigger mới ghi bảng khác / từ nguồn chưa khai → đỏ, buộc rà trước khi thêm.
  */
 check('TOC-PUT · trigger THẬT (sqlite_master): bảng đích đã khai, bảng nguồn nằm trong danh sách nguồn của nhớ request ghi đọc bảng đích', () => {
-  const KHAI: Record<string, readonly string[] | null> = { attempt_skills: NGUON_LICH_KN, sos_cases: ['sos_cases'], moc_he_thong: null, viec_sos_cha: null, viec_giao_lan: null, nghia_vu: null };
+  const KHAI: Record<string, readonly string[] | null> = { attempt_skills: NGUON_LICH_KN, sos_cases: ['sos_cases'], moc_he_thong: null, viec_sos_cha: null, viec_giao_lan: null, nghia_vu: null, discipline_measures: null };
   const ds = conn.prepare(`SELECT name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger'`).all() as { name: string; tbl_name: string; sql: string }[];
   const sai: string[] = [];
   for (const t of ds) {
@@ -1518,6 +1518,9 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* Đợt 62e (N551, chủ SP 29/12): chụp lại 4 băm (7 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ dòng theo dõi Báo cáo PH nhiều lớp: `studentName` "3 lớp" → trống, "Thiếu 3 lớp" → "Thiếu 3 / 3 lớp".
        Ô tên trống nên ở 'QT tat-ca' hai dòng Báo cáo PH cùng hạn 22/09 của hai chi nhánh đổi chỗ (cùng tập việc). Đã kiểm: trả `truongDongBc` về bản cũ trong bản build → cả 11 băm trùng ảnh trước.
        Trước: ADMIN toi c455a0fd7e160061, QL tat-ca a2697200fa0f1509, QT tat-ca f6b8b04e622d293d, QT tat-ca cn 0da38aa1efb8b52b */
+    /* Đợt 73 (N572, chủ SP 30/12): chụp lại 4 băm (7 góc khác giữ) — đổi CÓ CHỦ Ý: mỗi lần Trao đổi với PH một dòng, hết gom "n nội dung".
+       Đã so JSON mã trước ↔ sau trên bản chép thật, 82 tài khoản × Của tôi / Tất cả: chỉ thêm đúng các việc từng nằm trong dòng gộp, dòng khác trùng từng trường.
+       Trước: QL toi 4fc16db52670a289 · QL tat-ca 1924f3b21e694047 · QT tat-ca 68d469692058319b · QT tat-ca cn ccf7c9d2ff072fa4 */
     /* Đợt 62b (N539 ③, chủ SP 29/12): chụp lại 3 băm (8 góc khác giữ) — đổi CÓ CHỦ Ý: Case mà mọi PA đã xong có việc Thêm PA ("Hết PA"). Đã kiểm: `thieuPa` về như cũ
        (chỉ Case chưa có PA) trong bản build → cả 11 băm trùng ảnh cũ. Trước: QL tat-ca cfceac4476e1636c, QT tat-ca 6fbc50aa805b4500, QT tat-ca cn 44275764d7641583 */
     /* Đợt 41a (N480 ⑥, chủ SP 26/12): chụp lại 8 băm (QL / QT / ADMIN toi giữ) — đổi CÓ CHỦ Ý: bài quá 30 ngày từ tuần thi rời việc Nhập điểm, Chấm Speaking ngay từ 0 giờ.
@@ -1805,7 +1808,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        lệch CHỈ mất dòng hai việc và số đếm của chúng. Trước: QL toi 2b189e6698f14735, GVCN toi ab6fe13f033d134c, GVCN_THUONG toi ab6fe13f033d134c, QL tat-ca 9182b5f8f132b4bc, QT tat-ca ce4f9e7d852c4c62, QT tat-ca cn e67d972ef2964de0, QL gvcn ab138e72f6660c3a */
     /* Đợt 39a-3 (N479–N515, `ten-viec.md`): chụp lại 8 băm, ba góc khác giữ. Đổi CÓ CHỦ Ý ở tên việc: Nhận thông tin ghi đầu việc và lớp cũ (thêm `lopCu`), Xếp lịch họp / Kết quả họp có `ten`, Kết quả họp bỏ `bac`
        "Meeting CX/GĐCN", việc con SOS có `attemptNo`, dòng Chuyển lớp gộp cả HV khác tuần vào (khoá bỏ `|t{ngày}`). Đã so JSON từng trường gốc e657056 ↔ nhánh trên dữ liệu mẫu, mọi tài khoản: không mất việc nào, không lệch trường khác. */
-    'QL toi': '4fc16db52670a289', 'QT toi': '22e838979d9b6730', 'GVCN toi': 'bf993cc99c22165f', 'GVBM toi': 'd6c82425a270c35e',
+    'QL toi': '0f5f1fd32c85c1d2', 'QT toi': '22e838979d9b6730', 'GVCN toi': 'bf993cc99c22165f', 'GVBM toi': 'd6c82425a270c35e',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
@@ -1857,8 +1860,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Trước: QL toi 0947db62e767fc33 · QL tat-ca 463c7240a17ca82a · QT tat-ca 17ecf6994070878e · QT tat-ca cn 06281fae9b366c62 */
     /* Đợt 39a-3 (PTA rà 27/12): chụp lại 3 băm (8 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ thêm `sos` (mức SOS) ở dòng Trao đổi với PH · SOS, theo khung v75. Đã kiểm: bỏ trường đó
        trong bản build → cả 11 băm trùng ảnh trước (tocDo EXIT 0). Trước: QL tat-ca 76d2e92973d58cb7 · QT tat-ca 9836c89b68db2c71 · QT tat-ca cn 0cd218a43edff850 */
-    'GVCN_THUONG toi': 'bf993cc99c22165f', 'ADMIN toi': 'e24729ec6f378843', 'QL tat-ca': '1924f3b21e694047', 'QT tat-ca': '68d469692058319b',
-    'QT tat-ca cn': 'ccf7c9d2ff072fa4', 'QL gvcn': '507ad43130b6600d', 'GVS toi': 'dcafd1308797ba9d',
+    'GVCN_THUONG toi': 'bf993cc99c22165f', 'ADMIN toi': 'e24729ec6f378843', 'QL tat-ca': '4339a1df8a8956d7', 'QT tat-ca': 'fb0d38589f62da38',
+    'QT tat-ca cn': '513dc4fed3751f5f', 'QL gvcn': '507ad43130b6600d', 'GVS toi': 'dcafd1308797ba9d',
     /* Đợt 36c (N487 ⑥, chủ SP 25/12 "Phải gán TVV thôi"): chụp lại 4 băm (QL toi, QL / QT tat-ca, QT tat-ca cn; 7 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ `actionLabel` của việc báo PH Head giữ
        vì HV chưa có TVV: "Ghi báo PH" / "Ghi KQ" → "Gán TVV". Đã kiểm: bỏ đúng nhãn đó trong bản build → cả 11 băm trùng ảnh trước (TD4-a ✓).
        Trước: QL toi f213dd6f1d339479 · QL tat-ca 2848ef27e6abca89 · QT tat-ca 7d9769d8bd410bb5 · QT tat-ca cn 7dac9546a211db3f (giá trị mới thay tại chỗ ở các dòng băm phía trên)
@@ -3151,8 +3154,8 @@ await checkAsync(`TUYEN-2 · TVV mở bảng Trao đổi với PH nhiều HV: GE
   } finally { conn.prepare('UPDATE viec_bao_ph SET phu_trach_id = NULL WHERE id = ?').run(la[0]); }
 });
 
-/* N223 (mockup ⑥c, câu C2): dòng lớp Trao đổi với PH mở panel lô cho MỌI nguồn — vi phạm / tình hình / em nhiều nội dung; số câu không theo số em. */
-await checkAsync(`N223 · TVV mở lô Trao đổi với PH mọi nguồn: GET /y-thuc/bao-ph-lo ≤ ${TRAN_BAO_PH_LO_MOI_NGUON.cau} câu · ≤ ${TRAN_BAO_PH_LO_MOI_NGUON.dong} dòng; lô mỗi loại một em ↔ lô đủ em cùng số câu`, async () => {
+/* C2: đường lô Trao đổi với PH nhận MỌI nguồn (N572: mỗi việc một mục, không nội dung gộp); số câu không theo số em. */
+await checkAsync(`C2 · TVV mở lô Trao đổi với PH mọi nguồn: GET /y-thuc/bao-ph-lo ≤ ${TRAN_BAO_PH_LO_MOI_NGUON.cau} câu · ≤ ${TRAN_BAO_PH_LO_MOI_NGUON.dong} dòng; lô mỗi loại một em ↔ lô đủ em cùng số câu`, async () => {
   /* Lô trộn: mọi em đang mở của TVV (một việc mỗi em, mọi nguồn trừ Meeting) — có ≥ 1 em vi phạm / tình hình (seed: 1 em). */
   const hang = conn.prepare(`SELECT MIN(v.id) id, MAX(v.phoi_hop_id IS NULL AND v.lenh_chuyen_id IS NULL) AS vp,
       CASE WHEN MAX(v.lenh_chuyen_id IS NOT NULL) THEN 'lenh' WHEN MAX(v.phoi_hop_id IS NOT NULL) THEN 'ph' ELSE 'vp' END || COUNT(*) AS k FROM viec_bao_ph v JOIN students s ON s.id = v.student_id
@@ -3161,12 +3164,12 @@ await checkAsync(`N223 · TVV mở lô Trao đổi với PH mọi nguồn: GET /
   const ids = hang.map((r) => r.id);
   assert(ids.length >= 3 && hang[0].vp === 1, `seed: TVV đo cần lô ≥ 3 em có em vi phạm / tình hình (${JSON.stringify(hang)})`);
   const nhieu = await doSql('TVV', 'GET', `/y-thuc/bao-ph-lo?ids=${ids.join(',')}`);
-  /* N+1: lô trộn chạy nhánh của từng LOẠI em (vi phạm / Phối hợp / Chuyển lớp × một hay nhiều nội dung) — so lô "mỗi loại một em" với lô đủ em. */
+  /* N+1: lô trộn chạy nhánh của từng LOẠI em (vi phạm / Phối hợp / Chuyển lớp) — so lô "mỗi loại một em" với lô đủ em. */
   const moiLoai = [...new Map(hang.map((r) => [r.k, r.id])).values()];
   const dai = await doSql('TVV', 'GET', `/y-thuc/bao-ph-lo?ids=${moiLoai.join(',')}`);
   console.log(`      (đo: ${moiLoai.length} em mỗi loại một ${dai.n} câu · ${ids.length} HV ${nhieu.n} câu ${nhieu.dong} dòng · loại ${hang.map((r) => r.k).join(' ')})`);
   const kq = nhieu.json as Record<string, any>;
-  assert(nhieu.status === 200 && Object.keys(kq).length === ids.length && kq[ids[0]]?.noiDung?.length >= 1, `trả ${JSON.stringify(Object.fromEntries(ids.map((id) => [id, kq[id]?.noiDung?.length ?? null])))}`);
+  assert(nhieu.status === 200 && Object.keys(kq).length === ids.length && ids.every((id) => kq[id]?.trangThai === 'mo' && !('noiDung' in kq[id])), `trả ${JSON.stringify(Object.fromEntries(ids.map((id) => [id, kq[id]?.trangThai ?? null])))}`);
   assert(nhieu.n <= TRAN_BAO_PH_LO_MOI_NGUON.cau && nhieu.dong <= TRAN_BAO_PH_LO_MOI_NGUON.dong, `${nhieu.n} câu ${nhieu.dong} dòng > ${TRAN_BAO_PH_LO_MOI_NGUON.cau} · ${TRAN_BAO_PH_LO_MOI_NGUON.dong}`);
   assert(nhieu.n <= dai.n + 1, `N+1: ${moiLoai.length} em mỗi loại một ${dai.n} câu · ${ids.length} HV ${nhieu.n} câu`);
 });

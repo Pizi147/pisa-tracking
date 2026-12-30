@@ -479,7 +479,7 @@ export function nhomTheoDoiViec(p: Principal): { loai: LoaiTheoDoiViec; ten: str
       const dongs: BaiChuaCham[] = [];
       for (const a of listAttempts(pu, { chiDangHoc: true, chiConO: true, classIds: [...lops] }).rows as any[]) {
         if (a.status === 'cancelled') continue;
-        for (const c of (a.myPendingDetail ?? []) as any[]) dongs.push({ classId: a.classId ?? null, classCode: a.classCode ?? null, attemptNo: a.attemptNo ?? null, kind: a.kind ?? null,
+        for (const c of (a.myPendingDetail ?? []) as any[]) dongs.push({ classId: a.classId ?? null, classCode: a.classCode ?? null, attemptNo: a.attemptNo ?? null, luotLop: a.luotLop, kind: a.kind ?? null,
           attemptId: a.id, studentId: a.studentId, studentName: a.studentName, skill: c.skill, deadline: c.deadline, ownerId: u, overdue: !!c.overdue, periodId: c.periodId ?? null, weekStart: c.weekStart ?? null });
       }
       for (const it of dongs.length ? gomBaiNhapDiem(pu, today, ctCua, dongs) : []) {

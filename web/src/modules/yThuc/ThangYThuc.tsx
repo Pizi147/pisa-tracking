@@ -2,7 +2,7 @@ import { MuiChev } from '../../ui/HangNhom.tsx';
 import type { ReactNode } from 'react';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { BadgeDuKien } from '../../ui/BadgeDuKien.tsx';
-import { TEN_GHI_NHAN_XU_LY, BAC_0_NHAN, bacDu, kindCuaBac, ngayNgan, nhanLoaiXuLy, oThang, type OThang } from '@shared/domain/index.ts';
+import { TEN_GHI_NHAN_XU_LY, BAC_0_NHAN, bacCuaLoai, bacDu, kindCuaBac, ngayNgan, nhanLoaiXuLy, oThang, type OThang } from '@shared/domain/index.ts';
 import { DauTich } from './NhanViPham.tsx';
 import type { BacThangDong, YThucHocVien } from './kieu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -19,7 +19,7 @@ const CUA_TOI = <span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 rou
 const LINK = 'link inline-flex min-h-[44px] appearance-none items-center border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0';
 
 export function ThangYThuc({ d, homNay, onKhai, onSuaKhai, onXuLy, onDeXuat, xuLyChinh = true, phu, chan, lanXuLy = false, khung = true }: {
-  d: Pick<YThucHocVien, 'dongThang' | 'chuoi' | 'khai' | 'coTheKhai' | 'canManage' | 'keTiep' | 'deXuat' | 'viPham' | 'dongThoiGian'> & { soBatBuoc?: number };
+  d: Pick<YThucHocVien, 'dongThang' | 'rf' | 'chuoi' | 'khai' | 'coTheKhai' | 'canManage' | 'keTiep' | 'deXuat' | 'viPham' | 'dongThoiGian'> & { soBatBuoc?: number };
   homNay: string;
   /** Có khi người xem xác nhận được cấp bậc từ trước (Q7, Q8). */
   onKhai?: () => void;
@@ -46,7 +46,7 @@ export function ThangYThuc({ d, homNay, onKhai, onSuaKhai, onXuLy, onDeXuat, xuL
   const coNutXuLy = coNut && (xuLyDuoc || !!onDeXuat);
   /* Ngày của ô đã qua = lần xử lý xong gần nhất cùng loại (dữ liệu đã nạp, không thêm câu). */
   const xl = d.dongThoiGian.filter((x): x is Extract<typeof x, { loai: 'xu-ly' }> => x.loai === 'xu-ly' && x.status === 'done').sort((a, b) => b.ngay.localeCompare(a.ngay));
-  const ngayCua = (kind: string) => xl.find((x) => x.kind === kind);
+  const ngayCua = (kind: string) => xl.find((x) => bacCuaLoai(x.kind) === bacCuaLoai(kind));   // N568: ô RP1 của HV RF nhận cả lần RP 1.1 cũ
   const khaiTitle = d.khai ? t('xác nhận {ngay}{x}', { ngay: ngayNgan(d.khai.luc), x: d.khai.boi ? ` · ${d.khai.boi}` : '' }) : undefined;
   const deXuatTrenThang = !!d.deXuat && bacDu(d.keTiep.nhan) === bacDu(d.deXuat.nhan);
   const nhanDeXuat = d.deXuat ? (d.deXuat.status === 'cho_duyet' ? t('dự kiến') : t('Head đã duyệt')) : null;
@@ -63,7 +63,7 @@ export function ThangYThuc({ d, homNay, onKhai, onSuaKhai, onXuLy, onDeXuat, xuL
   /* N70: tên ngắn của bậc GVCN xin (như ô thang "RP1" · "WL1"); bậc ngoài các ô đang hiện → tên đủ; bậc 0 → "Chưa có xử lý vi phạm". */
   const bCho = d.khai?.cho?.bac;
   const bacCho = bCho == null ? '' : bCho === 0 ? dich(BAC_0_NHAN)
-    : oThang(d.dongThang).find((x) => x.kind === kindCuaBac(bCho))?.ngan ?? bacDu(dich(nhanLoaiXuLy(kindCuaBac(bCho))));
+    : oThang(d.dongThang).find((x) => x.kind === kindCuaBac(bCho, d.rf))?.ngan ?? bacDu(dich(nhanLoaiXuLy(kindCuaBac(bCho, d.rf))));
   return (
     <section className={`[container-type:inline-size] ${khung ? 'rounded-khung border' : ''}`} style={{ borderColor: 'var(--line)', background: khung ? 'var(--surface)' : undefined }}
       aria-label={t('Thang xử lý vi phạm ({nhanChuoi})', { nhanChuoi })}>

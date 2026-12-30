@@ -4,7 +4,7 @@ import { t } from '../../../shared/i18n/index.ts';
 /** dd/mm — hạn cụ thể trên dòng panel. */
 const ngayNgan = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { TEN_LAN_SQL, laMtFt, tenLoaiBai, hanGhiBu, kemKy, kyKqPaHieuLuc, paKyCua, type PaKy, quaHan30, mondayOfDate, khoaBai, nhanBai,chuViecChotLoTrinh, baiId, duongCase, duongDotTest, nhanLoaiXuLy, PERMISSIONS, VIOLATION_CATEGORY_LABEL, tachTenMoTa, metricById, nhanDot, tachBaiId, tenMon, tenMonNgan, tuanLich, vietMaLuot, CHU_THEM_PA, deMucRieng, NHOM_CASE_CHUA_CHOT, buocCase, type BuocCase, type NhomCaseChuaChot, type DeadlineKind, type ChiSo, type ChuongTrinh, type DiemHv, nhomViPham, nhanNhomViPham } from '../../../shared/domain/index.ts';
+import { TEN_LAN_SQL, laMtFt, luotLop, tenLoaiBai, hanGhiBu, kemKy, kyKqPaHieuLuc, paKyCua, type PaKy, quaHan30, mondayOfDate, khoaBai, nhanBai,chuViecChotLoTrinh, baiId, duongCase, duongDotTest, nhanLoaiXuLy, PERMISSIONS, VIOLATION_CATEGORY_LABEL, tachTenMoTa, metricById, nhanDot, tachBaiId, tenMon, tenMonNgan, tuanLich, vietMaLuot, CHU_THEM_PA, deMucRieng, NHOM_CASE_CHUA_CHOT, buocCase, type BuocCase, type NhomCaseChuaChot, type DeadlineKind, type ChiSo, type ChuongTrinh, type DiemHv, nhomViPham, nhanNhomViPham } from '../../../shared/domain/index.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { KHOA_PR_RESET_HAN_CASE } from '../migrate/prResetHanCase.ts';
 import { bangLop, boVaiBpxl, can, classScopeSql, scopeFor, themLopCu, type Principal, type Scope } from '../permissions.ts';
@@ -360,7 +360,7 @@ export function rowsFor(unit: ChiSo['donVi'], ids: number[], metricId?: string, 
       const at = [...new Set(tach.map((x) => x.attemptId))];
       const pa = at.map(() => '?').join(',');
       const luot = new Map((conn.prepare(
-        `SELECT a.id, a.kind, a.attempt_no, a.class_id, a.student_id, c.programme_code, c.code AS class_code, s.full_name, s.student_code, pr.week_start
+        `SELECT a.id, a.kind, a.attempt_no, a.luot_lop, a.class_id, a.student_id, c.programme_code, c.code AS class_code, s.full_name, s.student_code, pr.week_start
            FROM assessment_attempts a JOIN students s ON s.id = a.student_id
            LEFT JOIN classes c ON c.id = a.class_id LEFT JOIN report_periods pr ON pr.id = a.planned_period_id
           WHERE a.id IN (${pa})`,
@@ -383,7 +383,7 @@ export function rowsFor(unit: ChiSo['donVi'], ids: number[], metricId?: string, 
           /* OV-12e: Nhập điểm tại chỗ — cùng bảng một lớp · một lượt · một kỹ năng của Công việc (`PanelNhapDiem`). */
           viec: r.class_id ? {
             chu: t('Nhập điểm'), loai: 'nhap-diem', loaiHan: 'nhap-diem', han: null, classId: r.class_id, kn: x.skill, studentId: r.student_id,
-            luot: vietMaLuot(laMtFt(r) ? { loai: 'mt', so: r.attempt_no } : r.kind === 'checkpoint' ? { loai: 'cp', so: r.attempt_no }
+            luot: vietMaLuot(laMtFt(r) ? { loai: 'mt', so: r.attempt_no } : r.kind === 'checkpoint' ? { loai: 'cp', so: luotLop(r) }
               : { loai: 'thuong', kind: r.kind }),
             lam: !!p && can(p, PERMISSIONS.SCORE_EDIT, { classId: r.class_id, skill: x.skill }),
           } : null,

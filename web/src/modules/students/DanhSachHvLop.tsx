@@ -34,7 +34,7 @@ export type HvGon = {
   /** Đợt 40c-1: HV ngoài danh sách lớp (TVV / CX: Tạm dừng, chưa xếp lớp) không có bốn trường này. */
   ngaySinh?: string | null; dauVao?: number | null; dauVaoMt0?: true; dauVaoDu?: string; target?: { so: number | null; kck: boolean }; yThuc?: YThucDongHv;
   /** Lượt sớm nhất người xem còn ô chờ nhập của em (máy chủ `nhapDiemTheoEm`) — có thì ⋯ có "Nhập điểm". */
-  nhapDiem?: { kind: string; attemptNo: number; dot: string | null };
+  nhapDiem?: { kind: string; attemptNo: number; luotLop?: number; dot: string | null };
   /** Em Đã thi · chờ KQ: lộ trình + người xem nhập được KQ thi thật (máy chủ) — ⋯ "Ghi KQ thi thật". */
   choKq?: { cycleId: number; coTheNhap: boolean };
 };
@@ -67,7 +67,7 @@ export const KHONG_QUYEN: QuyenDong = { coTheSuaHocVien: false, coTheBaoCase: fa
  */
 function MenuEm({ h, lop, ev, mucCua }: { h: HvGon; lop: LopGon | undefined; ev?: EmVai; mucCua: MucCuaDong }) {
   const thuong = lop?.scoringMode === 'ratio';
-  const nd = h.nhapDiem && lop ? nhapDiemCua(lop.id, thuong, [{ kind: h.nhapDiem.kind, kindLabel: h.nhapDiem.dot ?? h.nhapDiem.kind, myPending: ['*'], attemptNo: h.nhapDiem.attemptNo }]) : null;
+  const nd = h.nhapDiem && lop ? nhapDiemCua(lop.id, thuong, [{ kind: h.nhapDiem.kind, kindLabel: h.nhapDiem.dot ?? h.nhapDiem.kind, myPending: ['*'], attemptNo: h.nhapDiem.attemptNo, luotLop: h.nhapDiem.luotLop }]) : null;
   const muc = mucCua({ id: h.id, ten: h.ten, dangHoc: true, nhapDiem: nd, status: ev?.status ?? 'active', ft: ev?.ft ?? !thuong, maLop: lop?.code ?? null,
     xuLyYThuc: !!h.yThuc?.hop.canLam, tvv: h.tvv ?? null, ghiKqThi: h.choKq?.coTheNhap ? { cycleId: h.choKq.cycleId } : null,
     ...(ev ? { suaThongTin: ev.viewer.suaThongTin, suaThem: ev.viewer.suaThem, kyThi: !!ev.kyThi } : {}) },

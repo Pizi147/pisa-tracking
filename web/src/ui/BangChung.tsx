@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
-import { laTepDong } from './HangAnh.tsx';
+import { HangAnh, laAnh, laTepDong, useAnhO, type TepO } from './HangAnh.tsx';
 import { CHIP_NGUOI, NUT_X_CHIP } from './Nhan.tsx';
 import { ApiError, api, invalidate } from '../lib/api.ts';
 import { hoanTacXoa } from '../lib/thungRac.ts';
@@ -19,6 +19,30 @@ type Upload = { key: number; file: File; state: 'uploading' | 'error'; message?:
 
 const fmtSize = (n: number | null) => (n === null ? '' : n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`);
 const ACCEPT = ATTACHMENT_EXTENSIONS.map((e) => `.${e}`).join(',');
+
+/** Chip một tệp (📎, tải về) / liên kết (🔗, thẻ mới); `onGo` = nút ✕ gỡ. */
+function ChipTep({ r, onGo }: { r: TepO & { sizeBytes?: number | null }; onGo?: () => void }) {
+  return (
+    <li className={`${CHIP_NGUOI} max-w-full ${onGo ? 'pr-[3px]' : 'pr-2.5'}`} style={{ borderColor: 'var(--line-strong)', background: 'var(--surface-2)' }}
+      title={[r.kind === 'file' ? fmtSize(r.sizeBytes ?? null) : t('liên kết'), r.uploadedByName, fmtDate(r.createdAt)].filter(Boolean).join(' · ')}>
+      <span aria-hidden>{r.kind === 'link' ? '🔗' : '📎'}</span>
+      <a className="link min-w-0 truncate" href={r.href} {...(r.kind === 'link' ? { target: '_blank', rel: 'noopener noreferrer' } : { download: true })}>{r.displayName}</a>
+      {onGo && <button type="button" className={NUT_X_CHIP} aria-label={t('Gỡ {ten}', { ten: r.displayName })} onClick={onGo}>✕</button>}
+    </li>
+  );
+}
+/** Đợt 72 (N571): tệp của việc chính đọc ở việc con — chỉ xem: ảnh nhỏ bấm xem to, tệp và liên kết là chip. Tệp đi cùng khối, không tải thêm. */
+export function TepXem({ tep, tenO }: { tep?: readonly TepO[]; /** Tên ô trong khung xem to. */ tenO: string }) {
+  const anh = useAnhO({ ownerType: '', ownerId: 0, khoi: 'mo_ta', tenO, tep: (tep ?? []).filter(laAnh).map((r) => ({ ...r, khoi: 'mo_ta' })) });
+  const chip = (tep ?? []).filter((r) => !laAnh(r));
+  if (!tep?.length) return null;
+  return (
+    <div className="grid gap-2">
+      <HangAnh o={anh} coTheGo={() => false} />
+      {chip.length > 0 && <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label={t('Tệp và liên kết')}>{chip.map((r) => <ChipTep key={r.id} r={r} />)}</ul>}
+    </div>
+  );
+}
 
 /**
  * KHỐI "BẰNG CHỨNG" DÙNG CHUNG (PR-N N6, thiet-ke/Y_THUC_VI_PHAM_VA_BIEN_PHAP.md §4.5) — một khối cho mọi chỗ cần tệp hoặc
@@ -190,14 +214,7 @@ export function BangChung({ ownerType, ownerId, canEdit, tieuDe = t('Bằng ch�
     <div className="bc" hidden={!rows.length && !uploads.length && !rowError && !error} data-keo={isDragging || undefined} data-bang-chung={`${ownerType}:${ownerId}`} onPaste={onPaste} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
       {canEdit && oChon}
       {(rows.length > 0 || uploads.length > 0) && <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label={t('Tệp và liên kết')}>
-        {rows.map((r) => (
-          <li key={r.id} className={`${CHIP_NGUOI} max-w-full ${canEdit ? 'pr-[3px]' : 'pr-2.5'}`} style={{ borderColor: 'var(--line-strong)', background: 'var(--surface-2)' }}
-            title={[r.kind === 'file' ? fmtSize(r.sizeBytes) : t('liên kết'), r.uploadedByName, fmtDate(r.createdAt)].filter(Boolean).join(' · ')}>
-            <span aria-hidden>{r.kind === 'link' ? '🔗' : '📎'}</span>
-            <a className="link min-w-0 truncate" href={r.href} {...(r.kind === 'link' ? { target: '_blank', rel: 'noopener noreferrer' } : { download: true })}>{r.displayName}</a>
-            {canEdit && <button type="button" className={NUT_X_CHIP} aria-label={t('Gỡ {ten}', { ten: r.displayName })} onClick={() => void remove(r.id)}>✕</button>}
-          </li>
-        ))}
+        {rows.map((r) => <ChipTep key={r.id} r={r} onGo={canEdit ? () => void remove(r.id) : undefined} />)}
         {uploads.map((u) => (
           <li key={u.key} data-upload-state={u.state} className={`${CHIP_NGUOI} max-w-full pr-2.5`} style={{ borderColor: u.state === 'error' ? 'rgb(var(--bad-rgb))' : 'var(--line-strong)', background: 'var(--surface-2)' }}>
             <span className="min-w-0 truncate">{u.file.name}</span>

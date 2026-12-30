@@ -5,7 +5,7 @@
 import { DS_JSON, db, theoLoJson } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { LOP_NAY_SQL, bangLop, boVaiCx, isCoreTeacherOf, lopDayDu, qlDiem, type Principal } from '../permissions.ts';
-import { LUOT_TINH_NO_SQL, khoaBai, soSanhLop, soTenViet, type DongThieu } from '../../../shared/domain/index.ts';
+import { LUOT_LOP_SQL, LUOT_TINH_NO_SQL, khoaBai, soSanhLop, soTenViet, type DongThieu } from '../../../shared/domain/index.ts';
 import { assessedSkillOf } from '../fasttrack/scoring.ts';
 import { cheDoCua, tenBaiLop } from '../normal/regular.ts';
 import { weekInfo } from '../platform/week.ts';
@@ -44,7 +44,7 @@ export function thieuDiem(p: Principal, o: { branchId?: number | null; classId?:
     return ra;
   };
   type Luot = { id: number; sid: number; ten: string; kind: string; so: number | null; nay: string | null };
-  const luot = new Map(ds<Luot>(`SELECT a.id, a.student_id AS sid, s.full_name AS ten, a.kind, a.attempt_no AS so, ${LOP_NAY_SQL('a')} AS nay
+  const luot = new Map(ds<Luot>(`SELECT a.id, a.student_id AS sid, s.full_name AS ten, a.kind, ${LUOT_LOP_SQL('a')} AS so, ${LOP_NAY_SQL('a')} AS nay
       FROM assessment_attempts a JOIN students s ON s.id = a.student_id WHERE a.id IN (${DS_JSON})`, cacO.map((c) => c.attemptId)).map((r) => [r.id, r]));
 
   /* Nhóm = lớp × tuần × bài: `phaiThi` = HV phải thi từng kỹ năng (ô nhập). HV đã có điểm hay đã "-" vẫn tính, HV dừng học thì không. */
@@ -55,7 +55,7 @@ export function thieuDiem(p: Principal, o: { branchId?: number | null; classId?:
   type Thi = { lop: number; sid: number; kind: string; so: number | null; kn: string; bo: string | null; pid: number; tuan: string; luu: string | null; ql: string | null };
   const tuans = JSON.stringify([...new Set(cacO.map((c) => c.tuanThi!.slice(0, 10)))]);
   theoLoJson([...new Set(cacO.map((c) => c.classId))], (json) => {
-    for (const r of conn.prepare(`SELECT a.class_id AS lop, a.student_id AS sid, a.kind, a.attempt_no AS so, k.skill AS kn, k.bo_task AS bo, rp.id AS pid, rp.week_start AS tuan,
+    for (const r of conn.prepare(`SELECT a.class_id AS lop, a.student_id AS sid, a.kind, ${LUOT_LOP_SQL('a')} AS so, k.skill AS kn, k.bo_task AS bo, rp.id AS pid, rp.week_start AS tuan,
         s.archived_at AS luu, ${QUAY_LAI_SQL('s.id')} AS ql
       FROM assessment_attempts a JOIN attempt_skills k ON k.attempt_id = a.id AND k.required = 1 AND k.sit_status IN ('scheduled', 'sat')
         JOIN report_periods rp ON rp.id = COALESCE(k.planned_period_id, a.planned_period_id) AND rp.week_start IN (${DS_JSON})

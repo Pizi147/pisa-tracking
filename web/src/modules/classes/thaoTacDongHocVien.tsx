@@ -67,13 +67,13 @@ export type LopCuaDong = {
 
 /** "Nhập điểm MT3" / "Nhập điểm Giữa khoá" khi em còn kỹ năng người xem phải chấm; không có thì không có mục (g3-072). */
 export function nhapDiemCua(
-  classId: number, laLopThuong: boolean, timeline: readonly { kind: string; kindLabel: string; myPending: string[]; attemptNo?: number; tenBai?: string }[],
+  classId: number, laLopThuong: boolean, timeline: readonly { kind: string; kindLabel: string; myPending: string[]; attemptNo?: number; /** N564: lượt của lớp (link), khác số của HV (chữ). */ luotLop?: number | null; tenBai?: string }[],
 ): DongChoMenu['nhapDiem'] {
   const lu = timeline.find((x) => x.myPending.length > 0);
   if (!lu) return null;
   /* HL-3: mọi "Nhập điểm" của lớp mở Điểm theo lớp (như nút đầu hồ sơ lớp), đúng lượt; route cũ `/nhap-diem`, `/bang-diem-thuong` chỉ còn chuyển hướng (UI-LICH-TUAN). */
   const ma: MaLuot | null = laLopThuong
-    ? lu.kind === 'checkpoint' ? (lu.attemptNo ? { loai: 'cp', so: lu.attemptNo } : null)
+    ? lu.kind === 'checkpoint' ? (lu.attemptNo ? { loai: 'cp', so: lu.luotLop ?? lu.attemptNo } : null)
       : lu.kind === 'progress' || lu.kind === 'final' || lu.kind === 'mt0' ? { loai: 'thuong', kind: lu.kind } : null
     : laMtFt(lu) && lu.attemptNo ? { loai: 'mt', so: lu.attemptNo } : null;
   return {

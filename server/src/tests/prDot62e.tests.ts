@@ -7,6 +7,10 @@ import { emailThu } from '../seed/emailThu.ts';
 import { tieuChiThu } from '../seed/tieuChiThu.ts';
 
 export async function runPrDot62eTests(t: any) {
+  const batAdmin = (await import('./tatAdminMau.ts')).tatAdminMau(t.conn);   // Đợt 70: Admin thử ở prDot70
+  try { await than(t); } finally { batAdmin(); }
+}
+async function than(t: any) {
   const { check, assert, conn, P, TODAY, addDays, classId } = t;
   console.log('\nĐợt 62e · tin báo, hộp, Phân tích');
   const d: any = await import('../../../shared/domain/index.ts');

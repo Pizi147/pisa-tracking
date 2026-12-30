@@ -8,6 +8,7 @@ import { DS_JSON, db, docNho, docTruoc, motLanTinh, tx } from '../db.ts';
 import { CASE_SAU_THI_SQL, CO_KET_QUA_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { tenLoaiBai, CHAM_CHEO, KHOA_CHAM_SPEAKING, VIEC_CHAM_CHEO, chuViecChotLoTrinh, laChamCheo, vaoChamTest, laViecChamCheo, mondayOfDate, INTERVENTION_KIND_LABEL, tenKhac, PERMISSIONS, SOS_LABEL, URGENCY_LABEL, URGENCY_TONE, caseHeadline, caseTopicLabel, duongCaseRieng, duongHoSoHocVien, duongLichTest, nhanDotNgan, hanThemPa, khungCua, laLanGhiCuoi, ghiNhanhDuoc, loTutorDuoc, tenMon, nhanLoaiXuLy, soSanhLop, type Khung, type InterventionKind, nhanBaiThuong, gopViecTheoLop, tuanLich, demDongViec, laViecHocThuat, kyHieuKyNang, tenNganViec, type ConGop, longViecConSos, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt, shortDate } from '../../../shared/domain/index.ts';
 import { lichMtCua } from '../classes/schedule.ts';
+import { lichDangCo, type LichDangCo } from '../classes/lichThi.ts';
 import { gioNay, demoToday, getConfig } from '../demoConfig.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
@@ -45,7 +46,7 @@ import { viecThiThat } from '../loTrinh/thiThat.ts';
 import { viecBuocTiep } from '../loTrinh/buocTiep.ts';
 import { giuViecQl, laLeadTvv, vaiTvvConHieuLuc, viecHoSoTvv } from './viecTvv.ts';
 import { khaiDuoc } from '../yThuc/xuLy.ts';
-import { CHO_GV_SUA, gomBaoPhTheoEm, viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
+import { CHO_GV_SUA, viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
 import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
 import { soHanGio } from '../../../shared/domain/hienThiNgay.ts';
 import { dongViecGiao, dongXuLyHetDot, ganGio, ganKhan, laLeadBpxl, nguoiGiuVai, tenGhiDeMap, vaiQuanLyLam, viecGiaoChoToi } from './giaoViec.ts';
@@ -188,11 +189,7 @@ export type WorkItem = {
   pa?: { kind: string; moTa: string | null; nguoiId: number | null; nguoi: string | null; soBuoi: number | null };
   /** SV-YT-TVV: id việc Trao đổi với PH (`viec_bao_ph`) — form ghi kết quả gửi đúng việc. */
   viecId?: number;
-  /** N223 (chủ SP 15/12): việc Trao đổi với PH của MỘT em gom từ ≥ 2 nội dung đang mở (`gomBaoPhTheoEm`) — số nội dung · nguồn ngắn · có nội dung mới · id từng nội dung. */
-  noiDung?: { so: number; nguon: string[]; moi: boolean; ids: number[] };
-  /** N223: trường tạm của dòng Trao đổi với PH trước khi gom (lớp hiện tại của em · nội dung mới) — `gomBaoPhTheoEm` xoá. */
-  _em?: { lop: { id: number; code: string } | null; moi: boolean; loai: LoaiBaoPh };
-  /** N280 ② (chủ SP 19/12): loại việc Trao đổi với PH (`loaiBaoPh`) — chỉ gộp cùng loại (dòng một HV ở máy chủ, dòng nhóm nhiều HV ở web). */
+  /** N280 ② (chủ SP 19/12): loại việc Trao đổi với PH (`loaiBaoPh`) — dòng nhóm nhiều HV ở web chỉ gộp cùng loại. */
   loaiBaoPh?: LoaiBaoPh;
   /** N524 ②: Trao đổi với PH của lần không nâng bậc — dòng dưới ghi "Chỉ nhắc nhở". */ chiNhac?: true;
   /** TL-1 (N61): việc Trao đổi với PH có yêu cầu trả lại đang mở — "Chờ GV sửa", hạn tạm dừng (urgency luôn normal). Chỉ có khi đúng. */
@@ -209,6 +206,7 @@ export type WorkItem = {
   ownerVai?: string[];
   /** BO-QUA-XEP-MT: việc QL bỏ qua được ngay trên dòng (`moc:` — Xếp lịch MT / Nhập dự kiến thi). */
   boQuaDuoc?: boolean;
+  /** Đợt 71a: việc Nhập dự kiến thi — lịch đang lưu lúc đọc danh sách, khung Chốt ngày thi gửi lại để không đè người khác. */ lichNay?: LichDangCo;
   /** PHOI-HOP-V2 (mockup #1368): dòng Phối hợp SOS (lớp × việc) — loại việc + khoá (việc "Khác" theo tên) để panel lọc đúng việc; `emIds` + `emTen` (tên ≤ 3 em đầu, chip ở ô việc). */
   phoiHop?: { kind: string; khoa: string };
   emTen?: string[];
@@ -797,6 +795,7 @@ export function boQuaViec(p: Principal, key: unknown, boQua: boolean) {
 type ScoreBucket = {
   classId: number | null; classCode: string | null; attemptNo: number | null;
   kind: string | null; testLabel: string; skill: string; skillLabel: string;
+  /** N564: số của HV và tên bài theo số đó (HV gặp đầu tiên) — dùng khi dòng chỉ có một HV. */ soHv: number | null; tenHv: string;
   students: Map<number, string>; lopNay: Set<string>; due: string | null; href: string; attemptId: number; ownerId: number | null; chuaPc?: boolean;
   /** PR-S6F-a Q6: có ô quá hạn theo cờ ô (`quaHanNhapDiem`) — không so hạn trơn. */
   quaHan: boolean;
@@ -805,6 +804,7 @@ type ScoreBucket = {
 };
 export type BaiChuaCham = {
   classId: number | null; classCode: string | null; attemptNo: number | null; kind: string | null;
+  /** N564: lượt của lớp — dòng gom theo lượt này; dòng của đúng một HV ghi tên bài theo số của HV (`attemptNo`). */ luotLop?: number | null;
   attemptId: number; studentId: number; studentName: string;
   skill: string; deadline: string | null; ownerId: number | null; overdue: boolean; periodId: number | null; weekStart: string | null;
   /** Rà soát 03/12 Q2: lớp chưa có GV môn — `ownerId` là Head chi nhánh (`headCua`), nhãn vẫn "Chưa phân công giáo viên". */
@@ -838,16 +838,15 @@ export function gomBaiNhapDiem(p: Principal, today: string, ctCua: (classId: num
   const buckets = new Map<string, ScoreBucket>();
   const lcCua = kemDoiCham ? luaChonCham([...new Set(dongs.map((d) => d.classId).filter((x): x is number => !!x))], today) : null;
   for (const d of dongs) {
-    const testLabel = d.kind && !laMtFt(d)
-      ? (tenBaiLop(d.classId, d.kind, d.attemptNo) ?? tenLoaiBai(d.kind, d.attemptNo) ?? 'Bài kiểm tra')
-      : `MT${d.attemptNo}`;
+    const ten = (so: number | null) => (d.kind && !laMtFt(d) ? (tenBaiLop(d.classId, d.kind, so) ?? tenLoaiBai(d.kind, so) ?? 'Bài kiểm tra') : `MT${so}`);
+    const so = d.luotLop ?? d.attemptNo, testLabel = ten(so);
     const skillLabel = tenMon(ctCua(d.classId), d.skill);
     /* OV-11c (TQ-1, TE-4): khoá có hạn + cờ quá hạn — bài quá hạn và bài chưa quá hạn (em thi bù tuần này) không chung một việc. */
-    const k = `${d.classId ?? 0}|${d.kind ?? 'mock'}|${d.attemptNo ?? 0}|${d.skill}|u${d.ownerId ?? 0}|${d.deadline ?? ''}|${d.overdue ? 'q' : ''}`;
+    const k = `${d.classId ?? 0}|${d.kind ?? 'mock'}|${so ?? 0}|${d.skill}|u${d.ownerId ?? 0}|${d.deadline ?? ''}|${d.overdue ? 'q' : ''}`;
     let b = buckets.get(k);
     if (!b) {
       b = {
-        classId: d.classId, classCode: d.classCode, attemptNo: d.attemptNo,
+        classId: d.classId, classCode: d.classCode, attemptNo: so, soHv: d.attemptNo, tenHv: so === d.attemptNo ? testLabel : ten(d.attemptNo),
         kind: d.kind, testLabel, skill: d.skill, skillLabel,
         /* PR-UX1 Q13: bấm Chấm mở Lịch Test đúng lớp, con trỏ vào môn này; bài không có lớp giữ hồ sơ lượt. */
         students: new Map(), lopNay: new Set(), due: null,
@@ -881,9 +880,10 @@ export function gomBaiNhapDiem(p: Principal, today: string, ctCua: (classId: num
     /* AUDIT-1611 B3-18: nối kỹ năng theo thứ tự L · R · W · S (không theo thứ tự gặp trong dữ liệu) — cùng lớp cùng hai kỹ năng một tên. */
     const skills = [...new Map(list.map((b) => [b.skillLabel, b.skill]))].sort((a, b) => thuMon(a[1]) - thuMon(b[1])).map(([nhan]) => nhan).join(', ');
     const due = list.map((b) => b.due).filter((x): x is string => !!x).sort()[0] ?? null;
-    const luotCua = [...new Set(list.map((b) => b.testLabel))].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true })).join(', ');
     const students = new Map<number, string>();
     for (const b of list) for (const [sid, name] of b.students) students.set(sid, name);
+    const motHv = students.size === 1;   // N564: một HV → số của HV; cả lớp → lượt của lớp
+    const luotCua = [...new Set(list.map((b) => (motHv ? b.tenHv : b.testLabel)))].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true })).join(', ');
     /* PR-S6F-a Q6: nhập điểm quá hạn ⇔ có ô `overdue` (tuần thi đã hết và qua hạn) — cùng cờ với Nợ điểm, Lịch Test, bảng GV. */
     const u: WorkUrgency = list.some((b) => b.quaHan) ? 'overdue' : due === today ? 'today' : 'normal';
     /*
@@ -905,7 +905,7 @@ export function gomBaiNhapDiem(p: Principal, today: string, ctCua: (classId: num
       studentId: only ? only[0] : null,
       studentName: where, emIds: only ? undefined : [...students.keys()], ...(only ? {} : { tenHv: [...students.values()] }),
       classId: first.classId, classCode: first.classCode,
-      attemptId: first.attemptId, attemptNo: first.attemptNo, caseId: null, level: null,
+      attemptId: first.attemptId, attemptNo: motHv ? first.soHv : first.attemptNo, caseId: null, level: null,
       /* N39 (chủ SP 05/11): Mock theo tuần + lớp — dòng con chỉ ghi tuần ("Speaking · W3 OCT · 2 bài"), bỏ danh sách "MT1, MT4". */
       luotNhan: luotCua, ...(tenBaiLop(first.classId, first.kind, first.attemptNo) ? { tenBai: luotCua } : {}),
       contextLabel: !first.weekStart ? luotCua : (first.kind ?? 'mock') === 'mock' ? tuanLich(first.weekStart) : `${luotCua} ${tuanLich(first.weekStart)}`,
@@ -939,7 +939,7 @@ export function viecNhapDiemCuaEm(p: Principal, studentId: number, today: string
   /* 41c `tatCa`: + bài của GV khác, người chấm như khối "Của GV" của `myWork` (chưa phân công → Head chi nhánh). Speaking chấm chéo không là việc của ai. */
   const giu = tatCa ? nguoiGiuO([...new Set(luot.map((a) => a.classId).filter((x): x is number => x != null))], today) : null;
   for (const a of luot) {
-    const them = (c: any, ownerId: number | null, chuaPc = false) => vaoChamTest(c, mondayOfDate(today)) && dongs.push({ classId: a.classId ?? null, classCode: a.classCode ?? null, attemptNo: a.attemptNo ?? null,
+    const them = (c: any, ownerId: number | null, chuaPc = false) => vaoChamTest(c, mondayOfDate(today)) && dongs.push({ classId: a.classId ?? null, classCode: a.classCode ?? null, attemptNo: a.attemptNo ?? null, luotLop: a.luotLop,
       kind: a.kind ?? null, attemptId: a.id, studentId: a.studentId, studentName: a.studentName, skill: c.skill, deadline: c.deadline, ownerId, overdue: !!c.overdue, periodId: c.periodId ?? null, weekStart: c.weekStart ?? null, chuaPc });
     for (const c of (a.myPendingDetail ?? []) as any[]) them(c, p.userId);
     if (giu) for (const c of (a.pendingDetail ?? []) as any[]) {
@@ -1095,7 +1095,6 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const chiGiao = () => {
     themKhungGiao(() => false);
     ganGio(giao, demoToday());
-    gomBaoPhTheoEm(giao);   // N223: mỗi em một việc Trao đổi với PH
     ganTenNguoi(giao, p.userId, f.kemVai);
     ganKhan(giao);   // KHAN (N84)
     if (f.nguoi === 'tat-ca') { const nguoiKhac = giao.filter((it) => !it.mine), lt = lamThayCua(pGoc, nguoiKhac); for (const it of nguoiKhac) it.lamThay = lt(it); }   // N560 ⑤: Lead BPXL
@@ -1310,7 +1309,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   for (const a of attempts as any[]) {
     for (const c of (a.myPendingDetail ?? []) as any[]) {
       minhDongs.push({
-        classId: a.classId ?? null, classCode: a.classCode ?? null, attemptNo: a.attemptNo ?? null,
+        classId: a.classId ?? null, classCode: a.classCode ?? null, attemptNo: a.attemptNo ?? null, luotLop: a.luotLop,
         kind: a.kind ?? null, attemptId: a.id, studentId: a.studentId, studentName: a.studentName, lopNay: a.lopNay,
         skill: c.skill, deadline: c.deadline, ownerId: p.userId, overdue: !!c.overdue, periodId: c.periodId ?? null, weekStart: c.weekStart ?? null,
       });
@@ -1336,7 +1335,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         if (!vaoChamS(a, c)) continue;
         if (c.overdue && xemViec !== 'cham-diem') hanQua.push(c.deadline ?? null);
         ccDongs.push({
-          classId: a.classId, classCode: a.classCode ?? null, attemptNo: a.attemptNo ?? null,
+          classId: a.classId, classCode: a.classCode ?? null, attemptNo: a.attemptNo ?? null, luotLop: a.luotLop,
           kind: a.kind ?? null, attemptId: a.id, studentId: a.studentId, studentName: a.studentName, lopNay: a.lopNay,
           skill: c.skill, deadline: null, ownerId: p.userId, overdue: false, periodId: null, weekStart: c.weekStart,
         });
@@ -1391,7 +1390,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         const chuaPc = !cheo && !!a.classId && ownerGoc === null;
         const ownerId = chuaPc ? headCn(a.branchId ?? null) : ownerGoc;
         khacDongs.push({
-          classId: a.classId ?? null, classCode: a.classCode ?? null, attemptNo: a.attemptNo ?? null,
+          classId: a.classId ?? null, classCode: a.classCode ?? null, attemptNo: a.attemptNo ?? null, luotLop: a.luotLop,
           kind: a.kind ?? null, attemptId: a.id, studentId: a.studentId, studentName: a.studentName, lopNay: a.lopNay,
           skill: c.skill, deadline: c.deadline, ownerId, overdue: !!c.overdue, periodId: c.periodId ?? null, weekStart: c.weekStart ?? null, chuaPc,
         });
@@ -2216,7 +2215,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
           attemptId: null, attemptNo: r.attempt_no ?? null, caseId: r.case_id, level: null, contextLabel: null, count: null,
           reason: v.reason, tieuDe: v.tieuDe, phu: v.phu,
           /* R3-W2 (rà 24/11): lộ trình của mốc — Công việc mở tại chỗ panel Chốt ngày thi / Lịch MT (trước sang hồ sơ trơn, tự tìm chỗ). */
-          ...(r.cycle_id ? { cycleId: r.cycle_id as number } : {}), ...(v.thi ? { kind: 'thi' } : {}),
+          ...(r.cycle_id ? { cycleId: r.cycle_id as number } : {}), ...(v.thi ? { kind: 'thi', lichNay: lichDangCo(r) } : {}),
           /* B7: link ngoài mở Lịch MT đúng lộ trình (như panel tại chỗ), không hồ sơ trơn. */
           actionLabel: v.thi ? 'Nhập ngày thi' : 'Xếp lịch', href: !r.sid ? '/hoc-vien' : duongHoSoHocVien(r.sid, r.cycle_id ? { loTrinh: r.cycle_id, mo: 'lo-trinh' } : {}),
           ownerId: giao.ownerId, owner: null, mine: minh, due: giao.han ?? null, statusLabel: 'Chưa có lịch', boQuaDuoc: quyen,
@@ -2556,8 +2555,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   }
   if (f.chiKhung) { const giu = items.filter((it) => laKhungGiao(it, p.userId)); items.splice(0, items.length, ...giu); }
   boQua30(items);
-  ganGio(items, today);   // N326: trước khi gộp — hạn sớm nhất tính cả giờ
-  gomBaoPhTheoEm(items);   // N223: SAU lọc 30 ngày (lọc từng nội dung), sau ghép việc giao (trùng khoá đã bỏ theo từng nội dung)
+  ganGio(items, today);   // N326
   /* Đợt 28b (N437): tên người · cờ Khẩn đi chung lượt; `lamThayCua` cần `mine` nên theo sau tên người. Chạy thử trên bản sao dòng: `ganKhan` ghép tên riêng vào tiêu đề, chạy hai lần trên cùng dòng thì tên HV có thể lặp. */
   const nhap = items.map((it) => ({ ...it }));
   docTruoc([() => { ganTenNguoi(nhap, p.userId, f.kemVai); if (tatCa) lamThayCua(nguoiXem, nhap.filter((it) => !it.mine)); }, () => ganKhan(nhap)]);

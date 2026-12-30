@@ -368,7 +368,7 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, onTaiLa
       /* MT-QUA-THI: MT sau ngày thi — cùng panel Lịch MT (dời tuần / xoá MT tại chỗ). */
       if (/^(moc|mt-thi|thieu-mt):/.test(it.key) && it.cycleId) {
         if (it.kind === 'thi') {
-          return <PanelChotNgayThi key={it.key} cycleId={it.cycleId} em={{ id: it.studentId!, ten: it.studentName }} lop={lop} duKien={null}
+          return <PanelChotNgayThi key={it.key} cycleId={it.cycleId} em={{ id: it.studentId!, ten: it.studentName }} lop={lop} duKien={null} lichNay={it.lichNay}
             onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
         }
         return <StudentPlanPanel key={it.key} cycleId={it.cycleId} studentName={it.studentName} ratio={false} onClose={onDong} onDone={doi} onTiep={onTiep}

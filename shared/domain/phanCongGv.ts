@@ -119,12 +119,13 @@ export type CapXemTruoc = DoiO & { nhan: string; soCase: number; soPa: number; n
   suaNham: boolean };
 export type XemTruocLuu = { lop: { classId: number; code: string; soEm: number; cap: CapXemTruoc[];
   /** Đợt 13 (N367): người nhận việc Nhận thông tin của lớp (cùng hàm lúc lưu). */ bpxl?: string | null;
+  /** N569: Admin nhận việc Nhận thông tin của lớp. */ admin?: string | null;
   /** Head chi nhánh nhận việc Bàn giao khi GV cũ và GVCN đều nghỉ. */ head?: string | null;
   /** Đợt 25b b10: ô đổi không có việc bàn giao (Chưa có → B, A → Chưa có) — hộp vẫn kê. */ doiKhac: (DoiO & { nhan: string; /** N560 ⑥: A → Chưa có — số Case vẫn ở A. */ soGiu: number })[];
   /** Đợt 25b b10: người vừa nhận ô đứng tên thêm ngoài `cap` (Case chưa có người, PA theo GVCN) — cùng số với tin nhận lớp. */ nhanThem: { nguoi: number; soCase: number; soPa: number }[] }[] };
 
 /** Cặp đổi trong hộp Lưu phân công: thêm người nhận theo lớp + ô "Giao việc" còn tích. */
-export type CapLuuPc = CapXemTruoc & { bpxl?: string | null; head?: string | null; giao: boolean };
+export type CapLuuPc = CapXemTruoc & { bpxl?: string | null; admin?: string | null; head?: string | null; giao: boolean };
 /** N382: việc sẽ giao khi lưu — mỗi việc một dòng, mọi lớp gộp chung (cùng mốc hiệu lực nên cùng hạn; BPXL: `hanNhanTin`). Ô bỏ tích không sinh việc; ô còn việc bàn giao cũ (`cotMo`) không có việc Bàn giao mới, BPXL vẫn nhận việc. */
 export function viecLuuPc(cap: readonly CapLuuPc[], hieuLuc: string, homNay: string, ten: (id: number | null) => string): ViecSeGiao[] {
   const giao = cap.filter((c) => c.giao);
@@ -132,6 +133,7 @@ export function viecLuuPc(cap: readonly CapLuuPc[], hieuLuc: string, homNay: str
   return [
     { viec: 'Bàn giao', vai: '', nguoi: [...new Set(giao.filter((c) => !c.cotMo).map(viet))], han: hanViecBanGiaoGv(hieuLuc, homNay) },
     { viec: TEN_VIEC_NHAN_TIN.doi_gv, vai: 'BPXL', nguoi: [...new Set(giao.flatMap((c) => (c.bpxl ? [c.bpxl] : [])))], han: hanNhanTin('BPXL', hieuLuc, homNay) },
+    { viec: TEN_VIEC_NHAN_TIN.doi_gv, vai: 'Admin', nguoi: [...new Set(giao.flatMap((c) => (c.admin ? [c.admin] : [])))], han: hanNhanTin('Admin', hieuLuc, homNay) },
   ].filter((v) => v.nguoi.length);
 }
 export type CasePaPc = { ai: number; soCase: number; soPa: number };

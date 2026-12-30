@@ -165,7 +165,7 @@ export function ClassCreatePanel({ onClose, onDone, macDinh, moHoSo, khoa, quayL
       onChon={(v) => {
         /* Lần đầu sang Nhiều lớp: dòng 1 lấy theo form một lớp. */
         if (v === 'nhieu' && !luoi) {
-          setLuoi({ daSua: false, dong: [dongMoi({ branchId, chuongTrinh: ct, loTrinh, so, soTay: so !== '', startPeriodId })] });
+          setLuoi({ daSua, dong: [dongMoi({ branchId, chuongTrinh: ct, loTrinh, so, soTay: so !== '', startPeriodId })] });
         }
         setCheDo(v as 'mot' | 'nhieu');
       }} />
@@ -182,8 +182,8 @@ export function ClassCreatePanel({ onClose, onDone, macDinh, moHoSo, khoa, quayL
   return (
     <KhungPanel tieuDe={khoa ? t('Mở lớp mới') : t('Tạo lớp mới')} ngCanh={khoa} longTrong={!!khoa && !quayLai} quayLai={quayLai} onDong={onClose}
       chan={{
-        /* 6c (lỗi 5): số lớp đã gõ hoặc GV đã chọn chưa tạo lớp → ✕ hỏi. */
-        daSua,
+        /* 6c (lỗi 5): số lớp đã gõ hoặc GV đã chọn chưa tạo lớp → ✕ hỏi. K4-L09: cả lưới Nhiều lớp đang soạn dở ở tab bên. */
+        daSua: daSua || !!luoi?.daSua,
         chinh: (
           <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={tao}
             disabled={busy || loiPc.length > 0 || !branches.data || cnNgoaiQuyen} title={loiPcDau}>{khoa ? t('Mở lớp') : t('Tạo lớp')}</button>

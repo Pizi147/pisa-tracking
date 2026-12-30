@@ -335,7 +335,7 @@ async function hoanThanhGop(t: YThucTestKit) {
       assert(!sai.length, sai.join('\n      '));
     });
 
-    await checkAsync('HT-5 · Trao đổi với PH "Cùng báo" nhiều việc của một HV: xong, mở lại cả lô y như cũ; việc của HV khác bị chặn', async () => {
+    await checkAsync('HT-5 · Trao đổi với PH, trang cũ còn gửi `cung` (N572 bỏ): chỉ đúng việc đang bấm xong, mở lại; việc khác không đổi', async () => {
       const id = (k.moi.tep.prepare("SELECT id FROM viec_bao_ph WHERE trang_thai = 'mo' AND measure_id IS NOT NULL AND phoi_hop_id IS NULL AND tinh_hinh_id IS NULL ORDER BY id LIMIT 1").get() as any).id as number, cot = (k.moi.tep.prepare("SELECT name FROM pragma_table_info('viec_bao_ph') WHERE name != 'id'").all() as any[]).map((r) => r.name).join(', ');
       const cung = [0, 1].map(() => [k.moi, k.cu].map((b) => Number(b.tep.prepare(`INSERT INTO viec_bao_ph (${cot}) SELECT ${cot.replace(/\bmeasure_id\b/, 'NULL').replace('bao_lai_cua', 'measure_id')} FROM viec_bao_ph WHERE id = ?`).run(id).lastInsertRowid))[0]);
       const khac = (k.moi.tep.prepare("SELECT id FROM viec_bao_ph WHERE trang_thai = 'mo' AND student_id != (SELECT student_id FROM viec_bao_ph WHERE id = ?) LIMIT 1").get(id) as any).id;
@@ -345,7 +345,8 @@ async function hoanThanhGop(t: YThucTestKit) {
         if (!dang?.n) await lam(chu('bao_ph', id, CHU, null));
         for (const [xong, c] of [[true, [khac]], [true, cung], [false, cung]] as const) { const [a] = await lam({ ...bam('bao_ph', id, xong), body: { xong, cung: c } }); ma.push(a.ma); }
       });
-      assert(!r.sai.length && ma.join() === '400,200,200', `${ma} ${[id, ...cung]}\n      ${r.sai.join('\n      ')}`);
+      const tt = k.moi.tep.prepare(`SELECT group_concat(DISTINCT trang_thai) AS t FROM viec_bao_ph WHERE id IN (${[id, khac, ...cung].join()})`).get() as any;
+      assert(!r.sai.length && ma.join() === '200,200,200' && tt.t === 'mo', `${tt.t} ${ma} ${[id, ...cung]}\n      ${r.sai.join('\n      ')}`);
     });
   } finally { k.dong(); }
 }

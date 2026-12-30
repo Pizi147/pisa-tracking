@@ -7,6 +7,8 @@ import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { DsLichSu } from '../../ui/LichSuThayDoi.tsx';
+import { TepXem } from '../../ui/BangChung.tsx';
+import type { TepO } from '../../ui/HangAnh.tsx';
 import { CHU_TOI_THIEU, VIOLATION_CATEGORY_LABEL, chuTron, hanTraLai, mucHan, nhanLichSuViPham, ngayNgan, type ViecSinh, type ViolationCategory } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DongViPham, DsViPham, NhanQuaCu } from './DongViPham.tsx';
@@ -39,7 +41,7 @@ export type TraLaiView = {
   lanXuLy: { id: number; nhan: string; soViPham: number } | null;
   coTheRut: boolean; hoanTacDuoc: boolean; coTheLam: boolean; coTheXoa: boolean; coTheThuHoi: boolean;
 };
-export type ViPhamBaoPh = { id: number; ngay: string; ten: string; moTa: string; skill: string | null; /** N82 */ skills?: string[]; /** PR-2b: mã nhóm (`violations.category`; N82: nhiều nhóm cách dấu phẩy). */ nhom?: string | null; nguoiGhi?: string | null; ghiLuc?: string | null; daSua?: boolean; /** N313 ①: số tệp (không có = chưa biết, vẫn hỏi `/attachments` khi mở). */ soTep?: number; /** N451 */ quaCu?: true };
+export type ViPhamBaoPh = { id: number; ngay: string; ten: string; moTa: string; skill: string | null; /** N82 */ skills?: string[]; /** PR-2b: mã nhóm (`violations.category`; N82: nhiều nhóm cách dấu phẩy). */ nhom?: string | null; nguoiGhi?: string | null; ghiLuc?: string | null; daSua?: boolean; /** N313 ①: số tệp (không có = chưa biết, vẫn hỏi `/attachments` khi mở). */ soTep?: number; /** Đợt 72 (N571): tệp đi cùng việc con (đã trừ tệp GVCN bỏ) — không hỏi `/attachments`. */ tep?: TepO[]; /** N451 */ quaCu?: true };
 
 /** Sau mọi thao tác trả lại: danh sách việc + hồ sơ HV + tab Ý thức + chuông đọc lại. */
 const KHOA_TRA_LAI = ['/my-work', '/tong-quan', '/students', '/y-thuc', '/classes', '/violations', '/notifications', '/giao-viec'];
@@ -183,11 +185,11 @@ export function DsViPhamBaoPh({ viPham, mo: dsMo, coTheTraLai, hn, onTraLai, moS
   /** L61: cờ chung (panel Trao đổi với PH) hoặc theo từng vi phạm (`coTheTraLai` máy chủ của khối giao việc). */
   viPham: ViPhamBaoPh[]; mo: TraLaiMo[]; coTheTraLai: boolean | ((id: number) => boolean); hn: string;
   onTraLai: (vid: number, lyDo: string) => Promise<void>;
-  /** N313 ①: việc đang mở — dòng có lời GV mở sẵn (bản gọn); mỗi dòng tự gập / mở. */ moSan?: boolean;
+  /** N313 ①: việc đang mở — dòng có lời GV hoặc có tệp mở sẵn (bản gọn); mỗi dòng tự gập / mở. */ moSan?: boolean;
 }) {
   /* Dòng người dùng đã bấm (giữ khi dữ liệu tải lại); chưa bấm thì theo `moSan`. */
   const [tay, setTay] = useState<ReadonlyMap<number, boolean>>(new Map());
-  const dangMo = (x: ViPhamBaoPh) => tay.get(x.id) ?? (moSan && !!x.moTa.trim());
+  const dangMo = (x: ViPhamBaoPh) => tay.get(x.id) ?? (moSan && (!!x.moTa.trim() || !!x.tep?.length));
   const [nhap, setNhap] = useState<number | null>(null);
   return (
     <DsViPham>
@@ -280,7 +282,7 @@ function ChiTietVp({ x, cho, hn }: { x: ViPhamBaoPh; cho: TraLaiMo | null; hn: s
   ]);
   return <>
     {x.moTa.trim() && <div className="grid gap-1 break-words">{chuTron(d.chu(1)) === d.chu(1) ? cauVa(d.chu(1)).map((c, i) => <span key={i}><DamSo chu={c} /></span>) : <span><ChuNhe chu={d.chu(1)} /></span>/* N174: có định dạng → hiện như mọi Mô tả */}<span><NutDichGop d={d} /></span></div>}
-    {x.soTep !== 0 && <TepViPham id={x.id} />}
+    {x.tep ? <TepXem tep={x.tep} tenO={x.ten} /> : x.soTep !== 0 && <TepViPham id={x.id} />}
     {(x.daSua || cho) && <LichSuViPham id={x.id} hn={hn} />}
   </>;
 }

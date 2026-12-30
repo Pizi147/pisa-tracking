@@ -7,7 +7,7 @@ import { addDaysIso, laViecTvvBaoPh, theoHanDot35 } from './sos.ts';
 import { hanChuNhat, ngayTheoGioVN } from './display.ts';
 import { daQuaHan, tuanLich } from './hienThiNgay.ts';
 import { mondayOfDate } from './week.ts';
-import { BAC_CO_MEETING, TEN_KHONG_NANG, THANG, bacNgan, laKhongNang, nhanLoaiXuLy } from './yThuc.ts';
+import { BAC_CO_MEETING, KIND_THANG, MEASURE_KIND_LABEL, TEN_KHONG_NANG, bacNgan, laKhongNang, nhanLoaiXuLy } from './yThuc.ts';
 
 
 /** Hạn từ lúc lưu (ngày `YYYY-MM-DD` hoặc ISO có giờ — đổi về ngày giờ VN trước, 23:30 VN không lệch sang ngày UTC). */
@@ -19,7 +19,7 @@ export const ngayCongBaoPh = (loai: LoaiBaoPh, moc?: string | null) => hanTai(kh
 export const ngayCongBaoPhLonNhat = () => Math.max(...cacBanHan().flatMap((b) => [b.v.bao_ph_vi_pham.ngay, b.v.bao_ph_khac.ngay])) - 1;
 /**
  * TUYEN-2 (mockup v27 T11c, N72 ⑤ — rà PTA #2273 P2-1): MỘT nguồn cho dòng Trao đổi với PH theo nguồn × đợt ở MỌI đường (/my-work theo luật · việc được giao · Tất cả):
- * nhãn nguồn + lớp của dòng (N223: bỏ khoá gộp lớp × nguồn — mỗi em một việc). Việc không theo nguồn (vi phạm, tình hình, Meeting) → null.
+ * nhãn nguồn + lớp của dòng. Việc không theo nguồn (vi phạm, tình hình, Meeting) → null.
  * N193 (chủ SP 10/12): Chuyển lớp gộp theo LỚP MỚI × tuần vào (em từ nhiều lớp cũ cùng sang một lớp = một dòng); lệnh thiếu lớp mới → lớp hiện tại.
  * Nguồn TVV (Phối hợp SOS · Kết quả Progress / Final) trước Chuyển lớp (dòng gộp Final + Chuyển lớp mang nguồn Final).
  */
@@ -36,7 +36,7 @@ export function veGiBaoPh(r: { phKind?: string | null; phLuot?: number | null; n
 /** "Trao đổi với PH · {về gì} · {HV}" — bỏ phần rỗng. */
 export const tenBaoPh = (ve: string, hv?: string | null): string => ['Trao đổi với PH', ve, hv].filter(Boolean).join(' · ');
 /**
- * N280 ② (chủ SP 19/12), N301: bảy loại Trao đổi với PH — chỉ gộp việc cùng HV + cùng người giữ + CÙNG LOẠI. Thứ tự nhánh như `viecBaoPhCuaToi`
+ * N280 ② (chủ SP 19/12), N301: bảy loại Trao đổi với PH — dòng "n HV" chỉ gộp CÙNG LOẠI. Thứ tự nhánh như `viecBaoPhCuaToi`
  * (dòng gộp Final + Chuyển lớp mang nguồn Final = 'test'). `LOAI_BP_SQL` là bản SQL của cùng hàm (phép kiểm so hai bản trên bản chép).
  */
 export type LoaiBaoPh = 'vi_pham' | 'nhac_nho' | 'tinh_hinh' | 'sos' | 'meeting' | 'test' | 'chuyen_lop';
@@ -51,12 +51,16 @@ export const LOAI_BP_SQL = (v: string) => `(CASE WHEN ${v}.phoi_hop_id IS NOT NU
  * (nhật ký `discipline.apply`). Không so với bậc: bậc khai lại sau đó làm lần đã nâng thật đọc thành "không nâng". Thẻ cũ không ghi cách: loại trên thang = không nâng (LUAT-5).
  */
 export const CACH_LAN_SQL = (m: string) => `COALESCE(CASE WHEN ${m}.kind = 'other' AND ${m}.custom_name = '${TEN_KHONG_NANG}' THEN 'khong_nang' END,
-  (SELECT COALESCE(json_extract(kn_.du_lieu, '$.cach'), CASE WHEN ${m}.kind IN (${THANG.map((k) => `'${k}'`).join(', ')}) THEN 'khong_nang' ELSE 'ngoai' END) FROM yeu_cau_duyet kn_
+  (SELECT COALESCE(json_extract(kn_.du_lieu, '$.cach'), CASE WHEN ${m}.kind IN (${KIND_THANG.map((k) => `'${k}'`).join(', ')}) THEN 'khong_nang' ELSE 'ngoai' END) FROM yeu_cau_duyet kn_
     WHERE kn_.doi_tuong_loai = 'discipline_measure' AND kn_.doi_tuong_id = ${m}.id AND kn_.loai = 'y_thuc' ORDER BY kn_.id DESC LIMIT 1),
   (SELECT json_extract(kn_.after_json, '$.cach') FROM audit_logs kn_ WHERE kn_.entity_type = 'discipline_measure' AND kn_.action = 'discipline.apply' AND kn_.entity_id = ${m}.id ORDER BY kn_.id DESC LIMIT 1))`;
 export const KHONG_NANG_SQL = (m: string) => `(${CACH_LAN_SQL(m)} IS 'khong_nang')`;
 /** Đợt 61: tên riêng của lần xử lý `m` để HIỆN (`nhanLoaiXuLy`): lần không nâng bậc qua Head lưu `kind` = bậc đang giữ, đọc `custom_name` trần thì thành tên bậc đó. Chữ so với câu máy ghi trong `note` (`ghiChuNguoiGo`) vẫn đọc `custom_name`. */
 export const TEN_LAN_SQL = (m: string) => `CASE WHEN ${KHONG_NANG_SQL(m)} THEN '${TEN_KHONG_NANG}' ELSE ${m}.custom_name END`;
+/** Tên lưu ở việc Trao đổi với PH (`viec_bao_ph` bí danh `v`), bậc đọc theo mã BÂY GIỜ của lần xử lý: N568 đổi mã theo lộ trình RF, tên lưu lúc sinh giữ tên cũ. Cùng luật `nhanViec` (baoPhTvv.ts). */
+export const NHAN_BP_SQL = (v: string) => `COALESCE((SELECT CASE n_.kind ${(['report_1', 'report_2', 'report_4_meeting', 'report_5', 'rp_1', 'rp_2_meeting'] as const).map((k) => `WHEN '${k}' THEN '${MEASURE_KIND_LABEL[k]}'`).join(' ')} END
+  || CASE WHEN ${v}.bao_lai_cua IS NULL THEN '' WHEN ${v}.vi_pham_them IS NULL THEN ' đã thu hồi' ELSE ' bổ sung' END
+  FROM discipline_measures n_ WHERE n_.id = COALESCE(${v}.measure_id, ${v}.bao_lai_cua) AND ${v}.nhan NOT LIKE '${TEN_KHONG_NANG}%'), ${v}.nhan)`;
 /** Dữ kiện của câu Mô tả việc Trao đổi với PH. Cờ 1 / 0 từ SQL. */
 export type CauPh = { loai: LoaiBaoPh; nhan?: string | null; /** MTn của lượt nguồn. */ luot?: number | null; kind?: string | null; ten?: string | null; khongNang?: unknown; /** Lần có việc họp thật (lần cũ trước N282 thì không); bỏ trống = theo bậc (form chưa lưu). */ hop?: unknown;
   /** Báo lại vì thu hồi · báo bổ sung vi phạm thêm sau. */ lai?: unknown; them?: unknown; /** Tình hình học tập: TVV hỏi, GVCN trả lời (không phải GV gửi). */ hoi?: unknown; /** Lớp mới, tuần vào (thứ Hai) của lệnh chuyển lớp. */ lop?: string | null; tuan?: string | null };
@@ -167,9 +171,6 @@ export function hanBaoPhHieuLuc(han: string, loai: LoaiBaoPh, khoang: readonly {
   for (const k of khoang) if (k.den && k.tu <= h && k.den >= taoNgay) h = [h, addDaysIso(k.den, n)].sort()[1];
   return h;
 }
-
-/** N295 ⑨: nội dung đang tích của việc Trao đổi với PH — người dùng đã chọn (`chon`) thì theo họ, còn lại: nội dung "mới" không tích sẵn. N298 ②: nội dung đang chờ GVCN sửa không tích. */
-export const tichNoiDung = (nds: readonly { id: number; moi: boolean; traLai?: readonly unknown[] }[], chon: ReadonlyMap<number, boolean>): number[] => nds.filter((x) => !x.traLai?.length && (chon.get(x.id) ?? !x.moi)).map((x) => x.id);
 
 export const KET_QUA_BAO_PH = ['da_bao', 'chua_lien_he'] as const;
 export type KetQuaBaoPh = (typeof KET_QUA_BAO_PH)[number];

@@ -356,7 +356,7 @@ export async function runPrCtTests(t: YThucTestKit) {
     lenh.raLenh(P.mbManager, { lopNguonId: nguon, boiCanh: 'cuoi-khoa', tuanChung: null, dongs: [dongCua(them, 'len_lop', beDich)] });
     assert(dem() === 1, `vẫn 1 thông báo sau khi thêm HV: ${dem()}`);
     const tb = get(`SELECT title, duong FROM notifications WHERE user_id = ? AND kind = 'sap_nhan' AND entity_id = ?`, gvcnDich, beDich);
-    assert(/Sắp nhận \d+ HV/.test(tb.title) && tb.duong === `/hoc-vien/lop/${beDich}`, JSON.stringify(tb));
+    assert(/Sắp nhận \d+ HV/.test(tb.title) && /* N570 ③: mở việc chính */ /^\/cong-viec\?theo-doi=van_hanh:\d+$/.test(tb.duong), JSON.stringify(tb));
   });
   check('CT (3i) · transitionPlan trả thêm lenh, cheDo, tuanChon, tuanCuoiKhoa, tuanKetThuc; canEdit theo lớp nguồn; lớp FT: cheDo "ft" + lớp chuyển đến FT mọi lộ trình', () => {
     const plan = transitionSvc.transitionPlan(P.mbManager, nguon);

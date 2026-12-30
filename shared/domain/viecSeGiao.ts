@@ -53,13 +53,18 @@ export function dongBanGiao(vai: string, nguoi: readonly string[], han: string, 
   return ra;
 }
 
+/** N563: BPXL của các HV chuyển "Ngay hôm nay" ở lần Chốt này: chỉ có tin, không việc.
+ *  ponytail: lớp chưa có người nhận thì ghi BPXL ít việc nhất (`n.tinNgay`); trong cùng lần Chốt có HV hẹn tuần sang chính lớp đó thì tin về người vừa nhận việc ấy, có thể khác tên. */
+export const tinChotLop = (n: Pick<NguonChotLop, 'tinNgay'>, dongs: readonly { huong: HuongLenh; tuan: string; lop: { nhanTin?: NhanTinLop | null } | null }[], homNay: string): string[] =>
+  [...new Set(dongs.filter((d) => d.tuan <= homNay && canLopDich(d.huong) && d.lop).map((d) => (d.lop!.nhanTin?.nguoi ? d.lop!.nhanTin.tinNgay : n.tinNgay)).filter((x): x is string => !!x))];
+
 /** Người nhận việc Nhận thông tin của một lớp chuyển đến. `nguoi` null = chia lần lượt theo `NguonChotLop.xepLich`; `hanChon` = hạn BPXL tự chọn ở việc đang mở nhận lớp này (HV vào việc đó). */
-export type NhanTinLop = { nguoi: string | null; hanChon: string | null; /** Lớp có việc đang mở: tuần vào sớm nhất của HV đang ở việc đó. */ tuanMo?: string | null; /** môn vẫn GV đó dạy ở lớp đến: không bàn giao */ monCungGv: string[] };
+export type NhanTinLop = { /** N569: Admin của chi nhánh lớp đến; `han` = hạn việc đang mở mà HV sẽ vào, `tay` = hạn người dùng đã sửa. */ admin?: { ten: string; han: string | null; tay: boolean } | null; nguoi: string | null; /** người có tin nếu chuyển ngay (N563) */ tinNgay?: string | null; hanChon: string | null; /** Lớp có việc đang mở: tuần vào sớm nhất của HV đang ở việc đó. */ tuanMo?: string | null; /** môn vẫn GV đó dạy ở lớp đến: không bàn giao */ monCungGv: string[] };
 /** Trang Cuối khoá: người nhận máy chủ đã chọn cho cả lớp (`nguonChotLop`, một lần đọc theo lô). */
 export type NguonChotLop = {
   banGiao: { vai: string; nguoi: string[]; /** môn → GV bộ môn có việc */ mon: Record<string, string[]> };
   /** `nguoi` null = HV chưa có TVV, chia lần lượt theo `leadTvv`. */ hv: Record<number, { vao: string; /** môn HV phải bàn giao */ mon: string[]; vai: string; nguoi: string | null; hanChon: string | null }>;
-  leadTvv: string[]; xepLich: string[];
+  leadTvv: string[]; xepLich: string[]; /** Lớp chưa có người nhận: BPXL có tin nếu chuyển ngay (N563). */ tinNgay?: string | null;
 };
 /**
  * Cuối khoá, bấm Chốt: việc sẽ giao cho các HV CHƯA có quyết định (sửa quyết định cũ không qua hộp). Cùng luật lúc sinh việc (`raLenh`, `dongBoBaoPh`, `dongBoNhanTinLenh`),
@@ -85,5 +90,11 @@ export function viecChotLop(n: NguonChotLop, dongs: readonly { sid: number; huon
     const nt = d.lop!.nhanTin, tuan = sau.reduce((t, x) => (x.lop!.id === d.lop!.id && x.tuan < t ? x.tuan : t), nt?.tuanMo ?? d.tuan), nguoi = nt?.nguoi ?? n.xepLich[iXep++];
     if (nguoi) lop.set(d.lop!.id, { viec: TEN_VIEC_NHAN_TIN.chuyen_lop, vai: 'BPXL', nguoi: [nguoi], han: nt?.hanChon ?? hanNhanTin('BPXL', tuan, homNay) });
   }
-  return gopViecSeGiao([...ra, ...lop.values()]);   // nhiều lớp đến, cùng người nhận → một dòng (N240)
+  /* N569: mỗi chi nhánh lớp đến một việc của Admin, hạn theo HV vào sớm nhất. */
+  const admin = new Map<string, ViecSeGiao>();
+  for (const d of [...sau].sort((a, b) => a.tuan.localeCompare(b.tuan))) {
+    const a = d.lop!.nhanTin?.admin, h = hanNhanTin('Admin', d.tuan, homNay);
+    if (a && !admin.has(a.ten)) admin.set(a.ten, { viec: TEN_VIEC_NHAN_TIN.chuyen_lop, vai: 'Admin', nguoi: [a.ten], han: a.han && (a.tay || a.han < h) ? a.han : h });
+  }
+  return gopViecSeGiao([...ra, ...lop.values(), ...admin.values()]);   // nhiều lớp đến, cùng người nhận → một dòng (N240)
 }

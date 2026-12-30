@@ -373,7 +373,7 @@ function DongThuongMot({ row, k, sheet, tongCot, active, onReload, inputRef, onK
     ?? (cell.chuaToiTuan && cell.tuanHienTai ? t('Làm bài {tuan}', { tuan: cell.tuanHienTai }) : null)
     ?? '';   // SUA-UI #4: kết quả đã nằm dưới ô điểm (`lon`), không lặp ở dòng phụ dưới tên
   return (
-    <DongHv studentId={row.studentId} active={active} ten={row.studentName} dob={row.dob} href={duongDotTest({ id: row.attemptId, kind: row.kind.split(':')[0], classId: sheet.class.id }, k)} nhanLuot={row.kindLabel} thuong
+    <DongHv studentId={row.studentId} active={active} ten={row.studentName} dob={row.dob} href={duongDotTest({ id: row.attemptId, kind: row.kind.split(':')[0], classId: sheet.class.id }, k)} nhanLuot={row.nhanHv ?? row.kindLabel} thuong={!row.nhanHv}
       phu={phu} phuTitle={tenMonO}
       luu={<DauLuu lon status={status} error={lastError} onRetry={coGuiLai ? retry : undefined} soLoi={soLoi} />}
       thi={row.skillSchedule.filter((x) => x.progress !== 'cancelled' && x.progress !== 'skipped')

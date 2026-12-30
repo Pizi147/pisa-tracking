@@ -20,6 +20,7 @@ export const SQL_MOC = `SELECT iv.id, iv.case_id, iv.moc_quy_che, COALESCE(sc.st
               (SELECT COUNT(*) FROM assessment_attempts x WHERE x.cycle_id = lc.id AND ${LUOT_MT_DA_CO_SQL('x')}) AS so_mt_co,
               /* N239: Số lượng MT + ngày thi cụ thể + tuần hoàn thành MT muộn nhất — MT kế không còn tuần trước ngày thi thì việc ghi lý do. */
               lc.so_mt, COALESCE(lc.thi_that_ngay, lc.exam_date) AS ngay_thi,
+              lc.thi_that_ngay, lc.exam_date, lc.exam_month, lc.exam_period_id, lc.noi_thi,   -- Đợt 71a: lichDangCo của việc Nhập dự kiến thi
               ${TUAN_MT_CUOI_SQL('lc')} AS tuan_mt_cuoi,
               ${CASE_SAU_THI_SQL('sc', 's.id')} AS sau_thi   -- N46: không thành việc; vẫn điền mốc (dienMocQuyChe đọc cùng câu)
          FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id

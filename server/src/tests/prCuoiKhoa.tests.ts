@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { tatAdminMau } from './tatAdminMau.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 
@@ -311,6 +312,7 @@ export async function runPrCuoiKhoaTests(t: any) {
   }));
 
   check('CK-8 · rà PTA ② ③: chốt "Ngay hôm nay" Lên FT KÈM Kỳ vọng Không đạt (Trung tâm) trong cùng lời gọi → Case Kỳ vọng trên lộ trình FT mới nằm trong ảnh chụp; Hoàn tác (mảng dao, một giao dịch) → mọi bảng y như trước', () => thu(() => {
+    tatAdminMau(conn);   // Đợt 70: việc Admin không vào bản chụp, thử ở prDot70 (70-8d, 8q)
     const be = lop('BE', '2026-07-20'), ft = lop('FT', '2026-09-28', { ft: true });
     ganGv(be, GV[0]); ganGv(ft, GV[1] ?? GV[0]);
     const sid = hocVien(be, 'BE');

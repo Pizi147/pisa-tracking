@@ -611,6 +611,7 @@ CREATE TABLE assessment_attempts (
   o_cho_tu TEXT DEFAULT '',           -- TD7b: week_start sớm nhất của ô đang chờ điểm; NULL = hết ô chờ; '' = chưa tính (luôn được đọc). Tính ở fasttrack/conOCho.ts
   bo_mon TEXT,                        -- MON-CT-1311: bộ môn lượt đã ghi giữ khi Quản trị đổi môn chương trình (mảng JSON); NULL = theo chương trình
   tuan_goc_id INTEGER REFERENCES report_periods(id), -- N204 ①: tuần gốc (chỉ để HIỆN gốc + tuần bù); khác planned_period_id chỉ khi dời vì vắng / nghỉ. Đổi ở recomputeCompletionWeek + doiBaiTheoMoc
+  luot_lop INTEGER,                   -- N564: Checkpoint thứ mấy CỦA LỚP `class_id`; NULL = bằng attempt_no (số của HV, không đi lùi khi chuyển lớp). Đọc bằng `luotLop` / `LUOT_LOP_SQL`
   UNIQUE (cycle_id, attempt_no)
 );
 CREATE INDEX idx_attempt_student ON assessment_attempts(student_id);
@@ -2076,8 +2077,17 @@ CREATE TABLE discipline_measures (
   -- N159: lúc GVCN MỞ panel xử lý (web gửi) — vi phạm ghi sau mốc này không tính là bị lần này bỏ ra (`boRaTu`); NULL = theo created_at. Migrate `prN159` chép y.
   mo_luc TEXT,
   -- N159 x4: đề xuất THAY THẾ (sửa lần đã xử lý mà đổi bậc → Head duyệt) — id lần cũ; Head duyệt thì lần cũ thành `thay_the`. Migrate `prN159` chép y.
-  thay_cho INTEGER REFERENCES discipline_measures(id)
+  thay_cho INTEGER REFERENCES discipline_measures(id),
+  -- Đợt 69 (N568): mã trước khi đổi sang thang RF (rp_1, rp_2_meeting); NULL = chưa đổi. Migrate `prDot69` + trigger dưới ghi.
+  kind_goc TEXT
 );
+CREATE TRIGGER trg_lo_trinh_rf_bac AFTER UPDATE OF route ON learning_cycles WHEN (NEW.route IS 'RF') <> (OLD.route IS 'RF')
+BEGIN
+  UPDATE discipline_measures SET kind_goc = kind, kind = CASE WHEN kind IN ('report_1', 'report_2') THEN 'rp_1' ELSE 'rp_2_meeting' END
+    WHERE NEW.route IS 'RF' AND cycle_id = NEW.id AND kind IN ('report_1', 'report_2', 'report_4_meeting', 'report_5');
+  UPDATE discipline_measures SET kind = COALESCE(kind_goc, CASE kind WHEN 'rp_1' THEN 'report_1' ELSE 'report_4_meeting' END), kind_goc = NULL
+    WHERE NEW.route IS NOT 'RF' AND cycle_id = NEW.id AND kind IN ('rp_1', 'rp_2_meeting');
+END;
 CREATE INDEX idx_measure_student ON discipline_measures(student_id, status);
 CREATE INDEX idx_dm_cycle ON discipline_measures(cycle_id);   -- TURSO-1211: cột WL2 của SQL_THI_THAT
 CREATE INDEX idx_measure_class ON discipline_measures(class_id, status);
@@ -2493,7 +2503,7 @@ CREATE TABLE IF NOT EXISTS viec_bao_ph (
   lenh_chuyen_id INTEGER,                -- LPB-0 (N73 ①): việc "Báo PH · Chuyển lớp" (lenh_chuyen_lop.id, liên kết mềm) — gộp được với Kết quả Final (cùng dòng có phoi_hop_id)
   lenh_mau TEXT,                         -- LPB-0: "lớp đích|tuần" PH đã / sẽ được báo (đã báo mà lệnh đổi → Báo lại PH) · 'huy' = Báo lại PH · Huỷ chuyển lớp
   vi_pham_them TEXT,                     -- N159: việc "Báo PH bổ sung" (bao_lai_cua = lần xử lý) — JSON id vi phạm thêm sau khi đã báo PH; NULL = việc thường / Báo lại PH. Migrate `prN159` chép y
-  nhac_nho_id INTEGER                    -- N301: nhắc nhở (violations.id, chi_nhac = 1) TVV trao đổi với PH — một nhắc nhở nhiều nhất một hàng; hàng mở cùng HV = nội dung của một việc
+  nhac_nho_id INTEGER                    -- N301: nhắc nhở (violations.id, chi_nhac = 1) TVV trao đổi với PH — một nhắc nhở nhiều nhất một hàng, mỗi hàng một việc (N572)
 );
 CREATE INDEX IF NOT EXISTS idx_viec_bao_ph_lenh ON viec_bao_ph(lenh_chuyen_id) WHERE lenh_chuyen_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_viec_bao_ph_luat ON viec_bao_ph(nguoi_luat) WHERE trang_thai = 'mo' AND nguoi_luat IS NOT NULL;
@@ -2502,7 +2512,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_viec_bao_ph_phoi_hop ON viec_bao_ph(phoi_h
 CREATE INDEX IF NOT EXISTS idx_viec_bao_ph_bao_lai ON viec_bao_ph(bao_lai_cua);   -- YT-BAO-PH / G3-14
 CREATE UNIQUE INDEX IF NOT EXISTS idx_viec_bao_ph_tinh_hinh ON viec_bao_ph(tinh_hinh_id) WHERE tinh_hinh_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_viec_bao_ph_nhac_nho ON viec_bao_ph(nhac_nho_id) WHERE nhac_nho_id IS NOT NULL;
--- N223 + N280 ②: mỗi HV một việc Trao đổi với PH trong CÙNG LOẠI — hàng mở cùng HV + loại = nội dung, chung người giữ của nội dung đầu. Chép từ prN223.ts (phép kiểm so hai nơi).
+-- N572: việc Trao đổi với PH mới sinh / đổi loại về người đang giữ việc mở cùng loại của HV; mỗi việc một người giữ. Chép từ prN223.ts (phép kiểm so hai nơi).
 CREATE TRIGGER trg_bao_ph_em_moi AFTER INSERT ON viec_bao_ph WHEN NEW.trang_thai = 'mo' AND (SELECT o.id FROM viec_bao_ph o WHERE o.student_id = NEW.student_id AND o.trang_thai = 'mo' AND (CASE WHEN o.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
   FROM sos_coordination_actions k WHERE k.id = o.phoi_hop_id), 'meeting') WHEN o.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN o.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' WHEN o.nhac_nho_id IS NOT NULL THEN 'nhac_nho' ELSE 'vi_pham' END) = (CASE WHEN NEW.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
   FROM sos_coordination_actions k WHERE k.id = NEW.phoi_hop_id), 'meeting') WHEN NEW.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN NEW.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' WHEN NEW.nhac_nho_id IS NOT NULL THEN 'nhac_nho' ELSE 'vi_pham' END) AND o.id != NEW.id ORDER BY o.id LIMIT 1) IS NOT NULL
@@ -2513,10 +2523,10 @@ BEGIN
   FROM sos_coordination_actions k WHERE k.id = NEW.phoi_hop_id), 'meeting') WHEN NEW.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN NEW.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' WHEN NEW.nhac_nho_id IS NOT NULL THEN 'nhac_nho' ELSE 'vi_pham' END) AND o.id != NEW.id ORDER BY o.id LIMIT 1))
   WHERE id = NEW.id;
 END;
-CREATE TRIGGER trg_bao_ph_em_mo_lai AFTER UPDATE OF trang_thai, phoi_hop_id, lenh_chuyen_id ON viec_bao_ph
-  WHEN NEW.trang_thai = 'mo' AND (OLD.trang_thai != 'mo' OR (CASE WHEN NEW.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
+CREATE TRIGGER trg_bao_ph_em_doi_loai AFTER UPDATE OF phoi_hop_id, lenh_chuyen_id ON viec_bao_ph
+  WHEN NEW.trang_thai = 'mo' AND (CASE WHEN NEW.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
   FROM sos_coordination_actions k WHERE k.id = NEW.phoi_hop_id), 'meeting') WHEN NEW.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN NEW.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' WHEN NEW.nhac_nho_id IS NOT NULL THEN 'nhac_nho' ELSE 'vi_pham' END) != (CASE WHEN OLD.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
-  FROM sos_coordination_actions k WHERE k.id = OLD.phoi_hop_id), 'meeting') WHEN OLD.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN OLD.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' WHEN OLD.nhac_nho_id IS NOT NULL THEN 'nhac_nho' ELSE 'vi_pham' END)) AND (SELECT o.id FROM viec_bao_ph o WHERE o.student_id = NEW.student_id AND o.trang_thai = 'mo' AND (CASE WHEN o.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
+  FROM sos_coordination_actions k WHERE k.id = OLD.phoi_hop_id), 'meeting') WHEN OLD.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN OLD.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' WHEN OLD.nhac_nho_id IS NOT NULL THEN 'nhac_nho' ELSE 'vi_pham' END) AND (SELECT o.id FROM viec_bao_ph o WHERE o.student_id = NEW.student_id AND o.trang_thai = 'mo' AND (CASE WHEN o.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
   FROM sos_coordination_actions k WHERE k.id = o.phoi_hop_id), 'meeting') WHEN o.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN o.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' WHEN o.nhac_nho_id IS NOT NULL THEN 'nhac_nho' ELSE 'vi_pham' END) = (CASE WHEN NEW.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
   FROM sos_coordination_actions k WHERE k.id = NEW.phoi_hop_id), 'meeting') WHEN NEW.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN NEW.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' WHEN NEW.nhac_nho_id IS NOT NULL THEN 'nhac_nho' ELSE 'vi_pham' END) AND o.id != NEW.id ORDER BY o.id LIMIT 1) IS NOT NULL
 BEGIN
@@ -2525,14 +2535,6 @@ BEGIN
   FROM sos_coordination_actions k WHERE k.id = o.phoi_hop_id), 'meeting') WHEN o.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN o.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' WHEN o.nhac_nho_id IS NOT NULL THEN 'nhac_nho' ELSE 'vi_pham' END) = (CASE WHEN NEW.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
   FROM sos_coordination_actions k WHERE k.id = NEW.phoi_hop_id), 'meeting') WHEN NEW.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN NEW.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' WHEN NEW.nhac_nho_id IS NOT NULL THEN 'nhac_nho' ELSE 'vi_pham' END) AND o.id != NEW.id ORDER BY o.id LIMIT 1))
   WHERE id = NEW.id;
-END;
-CREATE TRIGGER trg_bao_ph_em_doi_nguoi AFTER UPDATE OF phu_trach_id, nguoi_luat ON viec_bao_ph
-  WHEN NEW.trang_thai = 'mo' AND (NEW.phu_trach_id IS NOT OLD.phu_trach_id OR NEW.nguoi_luat IS NOT OLD.nguoi_luat)
-BEGIN
-  UPDATE viec_bao_ph SET phu_trach_id = NEW.phu_trach_id, giao_boi = NEW.giao_boi, giao_luc = NEW.giao_luc, nguoi_luat = NEW.nguoi_luat
-   WHERE viec_bao_ph.student_id = NEW.student_id AND viec_bao_ph.trang_thai = 'mo' AND (CASE WHEN viec_bao_ph.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
-  FROM sos_coordination_actions k WHERE k.id = viec_bao_ph.phoi_hop_id), 'meeting') WHEN viec_bao_ph.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN viec_bao_ph.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' WHEN viec_bao_ph.nhac_nho_id IS NOT NULL THEN 'nhac_nho' ELSE 'vi_pham' END) = (CASE WHEN NEW.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
-  FROM sos_coordination_actions k WHERE k.id = NEW.phoi_hop_id), 'meeting') WHEN NEW.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN NEW.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' WHEN NEW.nhac_nho_id IS NOT NULL THEN 'nhac_nho' ELSE 'vi_pham' END) AND id != NEW.id AND (phu_trach_id IS NOT NEW.phu_trach_id OR nguoi_luat IS NOT NEW.nguoi_luat);
 END;
 -- TINH-HINH (chủ SP 12/11): GV báo tình hình học tập cho TVV (`gv_tvv` — việc TVV ở viec_bao_ph.tinh_hinh_id) · TVV hỏi GVCN (`tvv_gvcn`, hạn 3 ngày tính cả ngày hỏi).
 -- trang_thai: mo | xong (gv_tvv: TVV đã báo PH — đọc từ viec_bao_ph; tvv_gvcn: GVCN đã trả lời) | rut (người gửi rút khi chưa có kết quả).

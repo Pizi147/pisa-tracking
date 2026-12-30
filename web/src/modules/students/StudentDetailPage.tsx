@@ -37,7 +37,7 @@ import { BinhLuanChiDoc } from '../congViec/BinhLuanViec.tsx';
 import { NutTask } from '../congViec/NutTask.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
 import { ViecCungHv } from '../congViec/ViecKhacHv.tsx';
-import { DemViecPanel, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
+import { DemViecPanel, QuayLaiPanel, boChuRoi } from '../../ui/KhungPanel.tsx';
 import { tenBoEm } from '../congViec/DanhSachViec.tsx';
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import { moBuocChung, type EmTuyen } from '../yThuc/moBuocChung.ts';
@@ -322,19 +322,19 @@ export default function StudentDetailPage() {
   const tenChon = khongTest ? '' : chon === OVERALL ? 'Overall' : hangChon ? dich(hangChon.label) : chon;
   /** Bấm một mốc Mock Test ở đường tới Target = mở đúng lượt đó ở tab Học thuật (`?dot=`). */
   const moLuot = (id: number) => { const n = new URLSearchParams(params); ['tab', 'kn', 'muc'].forEach((k) => n.delete(k)); n.set('dot', String(id)); setChonTay(OVERALL); setParams(n, { replace: true }); };
-  const chonKn = (k: ChonKn) => { setChonTay(k); if (tab !== 'hoc-thuat') setTab('hoc-thuat'); };
+  const chonKn = (k: ChonKn) => { if (k === chon && tab === 'hoc-thuat') return; boChuRoi(() => { setChonTay(k); if (tab !== 'hoc-thuat') setTab('hoc-thuat'); }); };   // Case đang mở rời danh sách khi đổi kỹ năng: còn chữ thì hỏi
   /*
    * MỞ CASE TẠI CHỖ (UI-HO-SO-HV-2, mockup M5 "GV S sau buổi học"): Case có trong cột Case & PA → đổi sang kỹ năng của Case (Overall giữ — đã có mọi Case),
    * mở đúng view (Ghi kết quả / Thêm PA / …) hoặc cuộn tới PA ngay trong cột. Case không thuộc kỹ năng nào của lộ trình (Ý thức, bàn giao) → Ngăn Case như cũ.
    */
-  const moCase = (caseId: number, o?: { paId?: number; viec?: MoCot['viec'] }) => {
+  const moCase = (caseId: number, o?: { paId?: number; viec?: MoCot['viec'] }) => boChuRoi(() => {
     const hang = tab === 'hoc-thuat' && cy ? (skillRows ?? []).find((r) => r.cases.some((c) => c.id === caseId)) : null;
     if (!hang || dienThoai) { setOpenCase({ caseId, paId: o?.paId, viec: o?.viec }); return; }
     if (chon !== OVERALL && hang.category !== chon && !hang.tuLopTruoc) setChonTay(hang.category);
     else if (chon !== OVERALL && hang.tuLopTruoc) setChonTay(OVERALL);   // Case bàn giao chỉ nằm ở Overall
     setMoCot({ caseId, paId: o?.paId, viec: o?.viec, n: Date.now() });
     if (!o?.paId || o.viec) cuonOnDinh(() => document.getElementById(`case-${caseId}`), null);
-  };
+  });
 
   /** N48: người xem vào hồ sơ CHỈ nhờ ngoại lệ lớp cũ (máy chủ `chiXemLopCu`) — nhãn + dải chỉ xem; quyền ghi máy chủ đã tắt. */
   const lopCu = data.viewer?.lopCu as { den: string | null; lopCu: string | null; tu: string | null; lopMoi: string | null; gvcn: string | null } | null | undefined;

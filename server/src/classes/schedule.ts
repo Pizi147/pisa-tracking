@@ -3,14 +3,15 @@ import { henDienMoc, mtDoiTuan, xaMoc } from '../cases/sosAuto.ts';
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, theoLoJson, tx } from '../db.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import {
-  khongChiaMon, khongCoTest, docBaiTest, khoaBai, tenBaiRieng, ATTEMPT_KIND_SHORT, ROUTE_KHAC, daysBetween, boMonLich, CLASS_PHASE_LABEL, CO_DIEM_SQL, MOC_KE_TIEP_SQL, PERMISSIONS, docLichMt, kiemSoMtMoi, laMtCu, lichMtGoc, lechThuTuMt, soMtCan, tuanHocCuaMt, tuanLich,
+  khongChiaMon, khongCoTest, docBaiTest, khoaBai, tenBaiRieng, ATTEMPT_KIND_SHORT, ROUTE_KHAC, daysBetween, boMonLich, CLASS_PHASE_LABEL, CO_DIEM_SQL, MOC_KE_TIEP_SQL, PERMISSIONS, docLichMt, kiemSoMtMoi, laMtCu, lichMtGoc, lechThuTuMt, LUOT_DA_XOA_SQL, soMtCan, tuanHocCuaMt, tuanLich,
   NHAN_THIEU_EMAIL, PROGRAMME_TEMPLATES, kyHieuLop, laLienTuc, nextStepsAfter, programmeOf, studyWeekOf,
   type ClassPhase, type ProgrammeCode,
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { can, duocSuaLichLop, lopDayDu, phanCongDaNap, type Principal } from '../permissions.ts';
-import { voiNguon, writeAudit, writeAuditLo } from '../platform/audit.ts';
+import { notifyLo, voiNguon, writeAudit, writeAuditLo } from '../platform/audit.ts';
+import { adminO } from '../worklist/nguoiNhan.ts';
 import { boOKhongDoi } from '../platform/oVuaDoi.ts';
 import { chayCoChup, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { dongDaoLoTrinhNhieu, ghiSoTheoDao } from '../fasttrack/doiLoTrinh.ts';
@@ -132,7 +133,7 @@ function goiYLo(yc: readonly YeuCauLichMt[], /** N351: xem trước — không t
   const periods = chiXem ? null : ensurePeriods(lich.flatMap((l) => l.luot.map((x) => x.monday)));
   const existing = new Map<number, any[]>();
   theoLo(lich.map((l) => l.cy.id as number), (lo, ph) => {
-    for (const a of conn.prepare(`SELECT * FROM assessment_attempts WHERE cycle_id IN (${ph}) AND status != 'cancelled'`).all(...lo) as any[]) {
+    for (const a of conn.prepare(`SELECT a.*, ${LUOT_DA_XOA_SQL('a')} AS daXoa FROM assessment_attempts a WHERE a.cycle_id IN (${ph}) AND a.status != 'cancelled'`).all(...lo) as any[]) {
       if (!existing.has(a.cycle_id)) existing.set(a.cycle_id, []);
       existing.get(a.cycle_id)!.push(a);
     }
@@ -152,7 +153,7 @@ function goiYLo(yc: readonly YeuCauLichMt[], /** N351: xem trước — không t
         existingPeriodId: had?.planned_period_id ?? null,
         existingSource: (had?.plan_source ?? null) as any,
         locked: !!had && had.status === 'done',
-        apDuoc: !had || xepTheoDeXuat(had, monday, homNay),
+        apDuoc: !had || (!had.daXoa && xepTheoDeXuat(had, monday, homNay)),   // Đợt 71a: MT đã xoá chỉ về bằng Khôi phục
       };
     }) });
   }
@@ -161,6 +162,7 @@ function goiYLo(yc: readonly YeuCauLichMt[], /** N351: xem trước — không t
 
 export type LuotMacDinh = { attemptId: number; attemptNo: number; weekStart: string; lichSu: boolean };
 export type KetQuaLichMacDinh = { created: LuotMacDinh[]; moved: { attemptNo: number; weekStart: string; /** Tuần trước khi dời (null = chưa có tuần). */ tuanCu: string | null }[]; kept: number;
+  /** Đợt 71a (K3-L02): số MT chưa có mà KHÔNG tạo vì tuần rơi từ tuần thi trở đi (N239). Không nằm trong `kept`: các lượt này chưa có lịch. */ boThi?: number[];
   /** N365: MT còn ở phía trước mà người xếp tay, tuần đề xuất đã khác — đứng yên khi "Dời MT theo". N539 ⑫: HV có MT dời thì gồm mọi MT đứng yên đang có tuần (đã thi, đã có điểm, xếp tay, đúng tuần sẵn). */ giuTay?: { attemptNo: number; tuanCu: string }[] };
 
 /** Ngày tạo lượt theo lịch nghiệp vụ — chuyển sang `skillSchedule.ts` (PR-LM, dùng chung với `tinhLaiLichSu`). */
@@ -194,7 +196,7 @@ export function apLichMacDinh(cycleId: number, actorUserId: number | null, o: {
 export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number | null, o: {
   /** LO-TRINH-THEO-HV: với `theoMoc` — chỉ dời lượt còn ở tuần này trở đi, sang tuần này trở đi (lượt tuần đã qua có thể đã thi, chưa nhập điểm). */
   ngayTao?: string; chiTao?: boolean; theoMoc?: boolean; khongVeQua?: boolean;
-  /** N351: chỉ tính lượt sẽ dời (`moved`), KHÔNG ghi gì, không mở giao dịch — cùng một đường chọn lượt với lúc ghi. */ chiXem?: boolean;
+  /** N351: chỉ tính lượt sẽ dời (`moved`) và MT bỏ vì ngày thi (`boThi`), KHÔNG ghi gì, không mở giao dịch — cùng một đường chọn lượt với lúc ghi. */ chiXem?: boolean;
   /** N254 (PTA 16/12): Học tiếp — MT TẠO mới bắt đầu từ tuần này (MT mới đầu tiên ở đây, các MT sau giữ khoảng cách của lịch lộ trình). */ tuTuan?: string;
 } = {}): Map<number, KetQuaLichMacDinh> {
   const conn = db();
@@ -217,7 +219,8 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
                 (SELECT COUNT(*) > 0 AND (SUM(k.required = 1 AND k.plan_source = 'auto' AND k.sit_status = 'scheduled') = 0
                         OR SUM(k.required = 1 AND k.sit_status != 'cancelled' AND k.planned_period_id IS NOT NULL AND NOT (k.plan_source = 'auto' AND k.sit_status = 'scheduled')) > 0)
                    FROM attempt_skills k WHERE k.attempt_id = a.id) AS giu,
-                EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = a.id AND k.required = 1 AND k.plan_source = 'manual' AND k.sit_status = 'scheduled') AS knTay
+                EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = a.id AND k.required = 1 AND k.plan_source = 'manual' AND k.sit_status = 'scheduled') AS knTay,
+                ${LUOT_DA_XOA_SQL('a')} AS daXoa
            FROM assessment_attempts a WHERE a.cycle_id IN (${ph})`).all(...lo) as any[]) {
         dsOf.get(a.cycle_id)!.push(a); daCo.add(a.id);
       }
@@ -254,6 +257,7 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
           ds.push({ id: 0, attempt_no: s.attemptNo, status: 'planned', plan_source: 'auto', planned_period_id: s.periodId, coDiem: 0 });
           continue;
         }
+        if (had.daXoa) continue;
         const xep = o.theoMoc ? had.status === 'planned' && had.plan_source === 'auto' && !had.giu && tuanCuCua(had) !== s.weekStart
             && (!o.khongVeQua || (s.weekStart >= mondayOf(ngayTao) && (!had.tuan_cu || had.tuan_cu >= mondayOf(ngayTao))))
           : xepTheoDeXuat(had, s.weekStart, ngayTao);
@@ -287,10 +291,7 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
         }
       }
       kq.moved = doi.map(({ had, s }) => ({ attemptNo: s.attemptNo, weekStart: s.weekStart, tuanCu: tuanCuCua(had) }));
-      if (o.chiXem) {
-        if (doi.length) kq.giuTay = mtCon.filter((x) => tuanCuCua(x) && !doi.some((d) => d.had.id === x.id)).map((x) => ({ attemptNo: x.attempt_no as number, tuanCu: tuanCuCua(x)! }));
-        continue;
-      }
+      if (o.chiXem && doi.length) kq.giuTay = mtCon.filter((x) => tuanCuCua(x) && !doi.some((d) => d.had.id === x.id)).map((x) => ({ attemptNo: x.attempt_no as number, tuanCu: tuanCuCua(x)! }));
       /* N239: MT tạo mới đứng sau mọi MT số nhỏ hơn (tuần hoàn thành + 7); không tạo MT có tuần từ tuần ngày thi trở đi (trừ MT đã thi ngoài web) —
          việc "Xếp lịch MT" ghi lý do (`mocQuyChe`). Chỉ ngày thi cụ thể (thi thật / dự kiến), không xét tháng thi. */
       const ngayThi = String(cy.thi_that_ngay ?? cy.exam_date ?? '');
@@ -303,12 +304,13 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
         let w = lech ? addDays(m.s.weekStart, lech) : m.s.weekStart;
         if (truocMoi && w <= truocMoi) w = addDays(truocMoi, 7);
         for (let k = 0; k < 12 && ban(w, -1 - i); k += 1) w = addDays(w, 7);
-        if (tuanThi && w >= tuanThi && m.s.attemptNo > daThi) { kq.kept += 1; return; }
+        if (tuanThi && w >= tuanThi && m.s.attemptNo > daThi) { (kq.boThi ??= []).push(m.s.attemptNo); return; }
         truocMoi = w;
-        if (w !== m.s.weekStart) { const p = ensurePeriod(w); m.s = { ...m.s, weekStart: w, periodId: p.id, code: p.code }; }
+        if (w !== m.s.weekStart && !o.chiXem) { const p = ensurePeriod(w); m.s = { ...m.s, weekStart: w, periodId: p.id, code: p.code }; }
         cuoi.set(-1 - i, new Set([w]));
         moi.push({ cy, s: m.s, lichSu: laMtCu(addDays(w, 6), ngayTao), kq });
       });
+      if (o.chiXem) continue;
       for (const { had, s } of doi) {
         conn
           .prepare(`UPDATE assessment_attempts SET planned_period_id = ?1, tuan_goc_id = ?1, plan_source = 'auto', updated_at = ?2 WHERE id = ?3`)   // N204 ①: kế hoạch mới → tuần gốc theo
@@ -399,7 +401,7 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
     chenNhieuDong(
       'INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, entity_label, before_json, after_json, created_at)',
       [...kqs].filter(([, kq]) => kq.created.length || kq.moved.length).map(([cycleId, kq]) => [actorUserId, 'schedule.autoplan',
-        'learning_cycle', cycleId, null, null, JSON.stringify({ created: kq.created.length, moved: kq.moved.length, kept: kq.kept }), nowIso()]));
+        'learning_cycle', cycleId, null, null, JSON.stringify({ created: kq.created.length, moved: kq.moved.length, kept: kq.kept, ...(kq.boThi ? { boThi: kq.boThi.length } : {}) }), nowIso()]));
     return kqs;
   };
   return o.chiXem ? chay() : tx(chay);
@@ -438,7 +440,7 @@ export function doiMtTheoTuan(cycleIds: readonly number[], nguoi: number): Map<n
  * ÁP LỊCH ĐỀ XUẤT của Quản lý — kiểm quyền xếp tuần rồi gọi lõi. Trả về số lượt đã tạo và số lượt đã dời, để giao diện nói đúng
  * việc vừa xảy ra thay vì một câu "đã lưu" chung chung.
  */
-export function applySuggestedMockWeeks(p: Principal, cycleId: number): { created: number; moved: number; kept: number } {
+export function applySuggestedMockWeeks(p: Principal, cycleId: number): { created: number; moved: number; kept: number; /** Bỏ vì tuần rơi từ tuần thi trở đi. */ boThi: number } {
   const cy = db().prepare('SELECT * FROM learning_cycles WHERE id = ?').get(cycleId) as any;
   if (!cy) throw notFound('Không tìm thấy lộ trình');
   requireSuaLichTest(p, { studentId: cy.student_id },
@@ -448,7 +450,7 @@ export function applySuggestedMockWeeks(p: Principal, cycleId: number): { create
     throw badRequest('Chưa khai tuần bắt đầu học nên chưa đề xuất được lịch MT.');
   }
   const r = apLichMacDinh(cycleId, p.userId);
-  return { created: r.created.length, moved: r.moved.length, kept: r.kept };
+  return { created: r.created.length, moved: r.moved.length, kept: r.kept, boThi: r.boThi?.length ?? 0 };
 }
 
 // ==================================================================== lớp thường
@@ -991,10 +993,19 @@ export function setClassProgress(p: Principal, classId: number, input: {
     const before: Record<string, unknown> = { startPeriodId: c.start_period_id, progressWeek: c.progress_week_override, finalWeek: c.final_week_override };
     if (Object.keys(input).some((k) => k in before && ((input as any)[k] ?? null) !== (before[k] ?? null))) {
       writeAudit({ actorUserId: p.userId, action: 'class.progress', entityType: 'class', entityId: classId, entityLabel: c.code, before, after: { ...Object.fromEntries(Object.entries(input).filter(([k]) => k in before)), ...(hvDoiMt ? { hvDoiMt } : {}) } });
-      /* PR-21 (B5-13): chuông "đổi lịch lớp" đã tắt (N206 Q5 — mọi tin nhóm 'bo' bị bỏ) → không đọc người nhận nữa. */
+      /* PR-21 (B5-13): chuông "đổi lịch lớp" đã tắt (N206 Q5 — mọi tin nhóm 'bo' bị bỏ) → không đọc người nhận nữa. N569: Admin chi nhánh có tin khi khai giảng đổi. */
+      if (c.start_period_id && input.startPeriodId && input.startPeriodId !== c.start_period_id) baoKhaiGiang(p, c, periodById(c.start_period_id)!.weekStart, periodById(input.startPeriodId)!.weekStart);
     }
   });
   return { ...classProgress(classId), hvDoiMt, dao };   // A7: toast "n HV dời lịch MT · Hoàn tác"
+}
+
+/** N569: mỗi Admin chi nhánh một tin "tuần cũ → tuần mới". Đổi tiếp khi chưa đọc: vẫn một tin, tính từ tuần cũ đầu tiên (ở khoá tin); về tuần cũ thì gỡ. */
+function baoKhaiGiang(p: Principal, c: { id: number; code: string; branch_id: number | null }, cu: string, moi: string): void {
+  const dau = `khai-giang:${c.id}:`, homNay = demoToday(), luc = nowIso();
+  const go = new Map((db().prepare('DELETE FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND read_at IS NULL RETURNING user_id AS u, dedup_key AS k').all(dau, `khai-giang:${c.id};`) as { u: number; k: string }[]).map((r) => [r.u, r.k.slice(dau.length).split(':')[0]]));
+  notifyLo(adminO(c.branch_id).filter((u) => u !== p.userId && (go.get(u) ?? cu) !== moi).map((userId) => ({ nhom: 'biet', userId, kind: 'giao_viec', title: `${c.code} · khai giảng ${tuanLich(go.get(userId) ?? cu, homNay)} → ${tuanLich(moi, homNay)}`, body: null,
+    entityType: 'class', entityId: c.id, dedupKey: `${dau}${go.get(userId) ?? cu}:${luc}`, duong: `/hoc-vien/lop/${c.id}` })));
 }
 
 const LOAI_DAO_KHAI_GIANG = 'lop.khai_giang';

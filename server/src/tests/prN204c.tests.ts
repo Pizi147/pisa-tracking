@@ -114,7 +114,9 @@ export async function runPrN204cTests(t: any) {
     assert(get('SELECT tuyen_khoa FROM tasks WHERE id = ?', k0.id).tuyen_khoa === ls[0], 'khôi phục: neo về');
   }));
 
+  const { tatAdminMau } = await import('./tatAdminMau.ts');
   check('N204-3 · tự xong khi mọi bước của lô xong; một bước mở lại → khung GIỮ xong (N284)', () => thu(() => {
+    tatAdminMau(conn);   // Đợt 70: việc của Admin cũng là một bước; prDot70 thử
     const { nguon, dich } = dung();
     const ls = ra(nguon, dich, [em(nguon), em(nguon)]);
     const id = khung(nguon)[0].id;

@@ -8,7 +8,7 @@ import { useNgayNghiepVu } from '../../../ui/ngayNghiepVu.ts';
 import { useLoiForm } from '../../../ui/loiForm.tsx';
 import { laBand } from '../StudentPlanPanel.tsx';
 import { useKhoiPhucThiThat, type TrangThaiBuocTiep } from '../PanelBuocTiep.tsx';
-import { HOC_TIEP_TRONG, duongViecHocTiep, loiHocTiep, thanHocTiep, viecHocTiep, type GiaTriDung, type GiaTriHocTiep } from '../PanelLoTrinhMoi.tsx';
+import { HOC_TIEP_TRONG, duongViecHocTiep, loiHocTiep, thanHocTiep, tinHocTiep, viecHocTiep, type GiaTriDung, type GiaTriHocTiep } from '../PanelLoTrinhMoi.tsx';
 import { diemBanDau, layLaiBanDau, type KyNangThi } from '../diemLanTruoc.tsx';
 import { kemGiao, useHopGiaoViec } from '../../../ui/HopGiaoViec.tsx';
 import { gioVnNay } from '../../congViec/gioVn.ts';
@@ -155,6 +155,7 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
     : tich && chon === 'dung' ? `/cycles/${cycleId}/buoc-tiep/viec?chon=${dung.quayLai ? 'tam_dung' : 'ket_thuc'}` : null;
   const viecXem = useApi<{ viec: ViecSeGiao[] }>(duongViec, [duongViec]);
   const viecGiao = sangLop && hocTiep.batDau === 'ngay' ? viecHocTiep(hocTiep) : duongViec ? viecXem.data?.viec ?? [] : [];
+  const tinGiao = chon === 'hoc_tiep' ? tinHocTiep(hocTiep) : [];
   /* Chưa biết sẽ giao việc gì thì chưa cho lưu. */
   const choViec = sangLop && hocTiep.batDau === 'ngay' ? !!hocTiep.lopMoiId && !hocTiep.viec : !!duongViec && !viecXem.data;
   /** `sua`: sửa ô của lựa chọn ĐÃ LƯU cùng nhóm (khung thi thật, nút Đổi) — máy chủ chỉ đổi ô, Hoàn tác trả ô cũ.
@@ -188,7 +189,7 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
       return true;
     } catch (e: any) { if (nem) { setTt(null); throw e; } setTt('loi'); setLoi(e?.message ?? null); return false; }
   };
-  const moHop = (sua = false) => hop.mo({ tieuDe: t('{chon} và giao {n} việc', { chon: chuChot, n: viecGiao.length }), viec: viecGiao, chi: t('Chỉ lưu'), chinh: t('Lưu và giao việc'),
+  const moHop = (sua = false) => hop.mo({ tieuDe: t('{chon} và giao {n} việc', { chon: chuChot, n: viecGiao.length }), viec: viecGiao, tin: tinGiao, chi: t('Chỉ lưu'), chinh: t('Lưu và giao việc'),
     luu: async (giao) => { await chot(sua, giao); } });
   /** Trả null = xong, chuỗi = lý do máy chủ. `ht`: Hoàn tác riêng của lần lưu (gồm cả điểm khi lưu một lần). */
   const hoanTac = async (ht = daChot?.ht): Promise<string | null> => {
@@ -239,6 +240,6 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
   return {
     cy, bt, c, san, b, kt, coKq, ngayThi, target, napDiem, diem, setDiem, ngayNhap, setNgayNhap, layLai, setLayLai, suaDiem, setSuaDiem, ttDiem, setTtDiem, gioDiem, loiDiem,
     chon, setChon, dung, setDung, hocTiep, setHocTiep, ghiChu, setGhiChu, lfD, lf, tt, setTt, loi, daChot, lichSu, setLichSu, suaKq, setSuaKq, chonLucMo, khoiPhuc, chup, taoViec, setTaoViec, viecXem, choViec, thanDiem, chuChot,
-    moDiem, kq, kqKt, guiDiem, loiD, luuDiem, trong, layTrong, duBon, daChonTruoc, daLuuK, doiChon, moChon, khoaBuoc2, loiB, chot, hoanTac, luuCaHai, daMoLoTrinh, hop: hop.hop, viecGiao, moHop,
+    moDiem, kq, kqKt, guiDiem, loiD, luuDiem, trong, layTrong, duBon, daChonTruoc, daLuuK, doiChon, moChon, khoaBuoc2, loiB, chot, hoanTac, luuCaHai, daMoLoTrinh, hop: hop.hop, viecGiao, tinGiao, moHop,
   };
 }

@@ -4,7 +4,7 @@ import { MenuDong, type MucMenu } from '../../ui/MenuDong.tsx';
 import { Link } from 'react-router-dom';
 import { api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { DongQuyChe, KhungPanel, KhungTrongThe, Truong, traLaiO, useNhap, useXoaNhap } from '../../ui/KhungPanel.tsx';
+import { DongQuyChe, KhungPanel, KhungTrongThe, Truong, traLaiO, useBaoDangSua, useNhap, useXoaNhap } from '../../ui/KhungPanel.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { OKhac } from '../../ui/OKhac.tsx';
@@ -465,6 +465,8 @@ export function KhongTheoDoiForm({ caseId, onClose, onDone }: { caseId: number; 
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [daBam, setDaBam] = useState(false);
+
+  useBaoDangSua(!!(reason || text.trim()), !text.trim());
 
   const loiGhiRo = reasonNeedsText(reason) ? kiemGhiRoKhac(text) : null;
   const thieu = !reason ? t('Chọn một lý do.') : null;

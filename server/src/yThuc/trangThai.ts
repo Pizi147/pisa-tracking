@@ -12,7 +12,7 @@ import { coNho, coKhoa, datNho, nho, xoaNho } from '../platform/nguCanhRequest.t
 import { nguoiGiuGoc, roiLop } from '../cases/lucHan.ts';
 import type { NguoiNhanTin } from './nhacNho.ts';
 import {
-  LAN_QUAY_LAI_SQL, NGOAI_THANG, bacHienTai, bacKeTiep, batBuocTu, chuoiThang, nhomEm, trangThaiViPham, hanTheoNgay, hanTai, ngayTheoGioVN,
+  LAN_QUAY_LAI_SQL, NGOAI_THANG, bacHienTai, bacTheoThang, KIND_THANG, bacCuaLoai, bacKeTiep, batBuocTu, chuoiThang, nhomEm, trangThaiViPham, hanTheoNgay, hanTai, ngayTheoGioVN,
   type MeasureStatus, type NhanYThucEm, type NhomEm, type TrangThaiViPhamKq, type TrangThaiVp, type ViPhamVao,
   nhomViPham, hanThucHienTuMoc, tenRoute, maTuan, nhanLoaiXuLy, VI_PHAM_TOI_DA_LAN, laChoXuLy, TEN_KHONG_NANG, laKhongNang, CACH_LAN_SQL, TEN_LAN_SQL,
 } from '../../../shared/domain/index.ts';
@@ -45,9 +45,10 @@ export type EmYThuc = {
   studentId: number; lopId: number | null; gvcnId: number | null; tamDung: boolean;
   /** Lộ trình hiện tại + chuỗi đếm thang (Q-C). */
   cycleId: number | null; chuoi: number[]; nhanChuoi: string;
+  /** N568: lộ trình đang tính là RF → thang bậc riêng. */ rf: boolean;
   bac: number; keTiep: ReturnType<typeof bacKeTiep>;
   /** `cycleId` = lộ trình dòng khai trỏ tới (sửa / hoàn tác ghi đúng dòng này — N36: chuỗi nối dài thì dòng khai có thể không còn ở đầu chuỗi). */
-  khai: { bac: number; thang: string | null; ghiChu: string; boi: string | null; luc: string; coTheSua: boolean; cycleId: number;
+  khai: { bac: number; /** Bậc ghi ở dòng khai; khác `bac` khi HV RF khai RP 1.2, RP 2.2 từ trước N568. */ bacGoc: number; thang: string | null; ghiChu: string; boi: string | null; luc: string; coTheSua: boolean; cycleId: number;
     /** N66: mốc lưu gần nhất (sửa, không thì khai) — lần xử lý xong sau mốc này mới đẩy bậc. */ moc: string;
     /** N70: yêu cầu SỬA bậc của GVCN đang chờ Head (thẻ `sua_khai_bac`, còn khớp bậc lúc gửi) — bậc ở trên vẫn là bậc cũ. */
     cho: { id: number; bac: number; thang: string | null; ghiChu: string; han: string | null; nguoiXin: number | null } | null } | null;
@@ -120,11 +121,24 @@ export const GVCN_LOP_SQL = (e: string) => `(SELECT ta.user_id FROM teacher_assi
  * Trạng thái Ý thức của các em (Map theo id). Em không tồn tại vẫn có một dòng rỗng (không vi phạm) để nơi gọi khỏi kiểm null.
  * `homNay` mặc định ngày nghiệp vụ.
  */
-/** N70: thẻ sửa bậc đang chờ CÒN KHỚP dòng khai (cùng lộ trình, bậc lúc gửi = bậc hiện tại) — lệch (Head vừa sửa thẳng) thì coi như không còn chờ; quét đóng thẻ (`chet`). */
-function khaiCho(k: { chuoi_cycle_id: number; bac: number; cho?: string | null }): NonNullable<EmYThuc['khai']>['cho'] {
+/**
+ * Bậc đang có của dòng khai `k` (bí danh `y_thuc_khai_bac`) bằng SQL: `bacHienTai` cho thẻ `sua_khai_bac` (luật tự đóng thẻ chạy bằng một câu). Lộ trình của chuỗi = từ lộ trình dòng khai trỏ
+ * tới trở đi; lần xử lý chỉ tính khi xong SAU mốc khai nên chuỗi cũ không lọt. Chưa quy theo thang RF (`bacTheoThang`): nơi so đọc `BAC_RF_SQL`. Đ69-19 so với `trangThaiYThuc`.
+ * `toi` = biểu thức mốc: bậc tính tới lúc đó.
+ */
+export const BAC_DANG_CO_SQL = (k: string, toi?: string): string => `MAX(${k}.bac, COALESCE((SELECT MAX(CASE ${KIND_THANG.map((x) => `WHEN dc_.kind = '${x}' THEN ${bacCuaLoai(x)}`).join(' ')}
+    WHEN dc_.kind GLOB 'report_[0-9]*' THEN CAST(substr(dc_.kind, 8) AS INTEGER) ELSE 0 END) FROM discipline_measures dc_
+  WHERE dc_.student_id = ${k}.student_id AND dc_.status = 'done' AND dc_.cycle_id >= ${k}.chuoi_cycle_id AND COALESCE(dc_.confirmed_at, dc_.created_at) > COALESCE(${k}.sua_luc, ${k}.khai_luc)${toi ? ` AND COALESCE(dc_.confirmed_at, dc_.created_at) <= ${toi}` : ''}), 0))`;
+/** `bacTheoThang` bằng SQL. `x` = biểu thức bậc, `rf` = điều kiện SQL. */
+export const BAC_RF_SQL = (x: string, rf: string): string => `(CASE WHEN ${rf} AND ${x} IN (2, 5) THEN ${x} - 1 ELSE ${x} END)`;
+
+/** N70: thẻ sửa bậc đang chờ CÒN KHỚP dòng khai (cùng lộ trình, bậc lúc gửi = bậc hiện tại) — lệch (Head vừa sửa thẳng, HV vừa có thêm lần xử lý) thì coi như không còn chờ; quét đóng thẻ (`chet`). */
+function khaiCho(k: { chuoi_cycle_id: number; bac: number; cho?: string | null }, bacCo: number, rf: boolean): NonNullable<EmYThuc['khai']>['cho'] {
   if (!k.cho) return null;
-  const y = JSON.parse(k.cho) as { id: number; han: string | null; nguoiXin: number | null; d: { bacCu?: number; bac?: number; thang?: string | null; ghiChu?: string; cycleId?: number } | null };
+  const y = JSON.parse(k.cho) as { id: number; han: string | null; nguoiXin: number | null; d: { bacCu?: number; bacDangCo?: number; bac?: number; thang?: string | null; ghiChu?: string; cycleId?: number } | null };
   if (!y.d || y.d.cycleId !== k.chuoi_cycle_id || y.d.bacCu !== k.bac || typeof y.d.bac !== 'number') return null;
+  /* Đợt 69: bậc đang có khác lúc gửi. Thẻ gửi từ trang cũ (không có `bacDangCo`) mà xin đúng bậc khai: bậc đang có cao hơn thì áp vào là mất bậc. */
+  if (y.d.bacDangCo === undefined ? y.d.bac === y.d.bacCu && y.d.bac < bacCo : bacTheoThang(y.d.bacDangCo, rf) !== bacCo) return null;
   return { id: y.id, bac: y.d.bac, thang: y.d.thang ?? null, ghiChu: y.d.ghiChu ?? '', han: y.han, nguoiXin: y.nguoiXin };
 }
 
@@ -330,7 +344,7 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
     /* Rà 11/11 G3-3: chỉ lần `done` là lần xử lý — đề xuất chờ duyệt / bị từ chối / đã duyệt chưa làm không khoá Khai cấp bậc. */
     const xongChuoi = xlChuoi.filter((m) => m.status === 'done');
     const mocKhai: string | null = khaiRow ? khaiRow.sua_luc ?? khaiRow.khai_luc : null;
-    const bac = bacHienTai(xongChuoi, khaiRow?.bac ?? null, mocKhai);
+    const rf = hienTai?.route === 'RF', bac = bacTheoThang(bacHienTai(xongChuoi, khaiRow?.bac ?? null, mocKhai), rf);
 
     /* PR-S3F #7: V4-9 cho đề xuất bất cứ lúc nào nên có thể hai đề xuất cùng lúc — đã duyệt (sớm nhất) thắng, rồi mới tới chờ duyệt (mới nhất). */
     /* N273 c14: em vào lớp đang học sau ngày Head duyệt (chuyển lớp) → hạn "Đã thực hiện" tính lại từ ngày vào lớp (GVCN mới nhận). */
@@ -361,11 +375,11 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
       cycleId: hienTai?.id ?? null, chuoi,
       /* N36: chuỗi lớp thường → FT (FT luôn đứng cuối chuỗi — chuoiThang cắt sau lộ trình FT) ghi cả hai đầu. */
       nhanChuoi: !route ? 'lớp thường' : chuoi.length > 1 ? `lớp thường → ${route}` : route,
-      bac, keTiep: bacKeTiep(bac),
+      rf, bac, keTiep: bacKeTiep(bac, rf),
       khai: khaiRow ? {
-        bac: khaiRow.bac, thang: khaiRow.thang ?? null, ghiChu: khaiRow.ghi_chu, boi: khaiRow.boi ?? null, luc: mocKhai!,
+        bac: bacTheoThang(khaiRow.bac, rf), bacGoc: khaiRow.bac, thang: khaiRow.thang ?? null, ghiChu: khaiRow.ghi_chu, boi: khaiRow.boi ?? null, luc: mocKhai!,
         /* N50 (8) (chủ SP 16/11, A1-21): GVCN tự sửa bậc đã khai mọi lúc (lịch sử ở nhật ký) — thay "chỉ QL sửa sau khi có lần xử lý trên web". */
-        coTheSua: true, cycleId: khaiRow.chuoi_cycle_id, moc: mocKhai!, cho: khaiCho(khaiRow),
+        coTheSua: true, cycleId: khaiRow.chuoi_cycle_id, moc: mocKhai!, cho: khaiCho(khaiRow, bac, rf),
       } : null,
       tungKhai: (kb.get(sid) ?? []).length > 0,
       soXuLyChuoi: xongChuoi.length,
@@ -516,7 +530,7 @@ export function nhanNhomEm(em: EmYThuc | undefined): NhanYThucEm | null {
 
 /** Bậc của HV ngay TRƯỚC lần `lanId`: lần đã thực hiện có id nhỏ hơn trong chuỗi + bậc khai (như `bacSauThuHoi`). */
 export const bacTruocLan = (em: EmYThuc, lanId: number): number =>
-  bacHienTai(em.xuLy.filter((x) => x.id < lanId && x.status === 'done' && (!em.chuoi.length || (x.cycleId != null && em.chuoi.includes(x.cycleId)))), em.khai?.bac ?? null, em.khai?.moc ?? null);
+  bacTheoThang(bacHienTai(em.xuLy.filter((x) => x.id < lanId && x.status === 'done' && (!em.chuoi.length || (x.cycleId != null && em.chuoi.includes(x.cycleId)))), em.khai?.bac ?? null, em.khai?.moc ?? null), em.rf);
 /**
  * N187 (chủ SP 10/12): quyết định bậc của lần xử lý `m` — chữ trong ngoặc ở dòng Bậc của Mô tả việc. N525: đọc quyết định đã ghi (`CACH_LAN_SQL`), không so lại với bậc —
  * khai lại bậc sau đó không đổi nhãn của lần cũ. Một câu, chỉ khi mở một việc.

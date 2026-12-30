@@ -245,7 +245,7 @@ export async function runPrN298Tests(t: any) {
     assert(ds.length === 1 && ds[0].duong === `/cong-viec?theo-doi=meeting:${x.kq.id}`, JSON.stringify(ds));
   }));
 
-  // ------------------------------------------------------------------ N295 ⑧ ⑨ · N303: nội dung thêm vào việc đang mở
+  // ------------------------------------------------------------------ N295 ⑧ · N303, nay theo N572: lần xử lý mới là việc mới; vi phạm thêm vào lần đang mở là nội dung mới
   const tinBp = (moc: number) => all(`SELECT * FROM notifications WHERE id > ? AND dedup_key LIKE 'bao-ph-moi:%' ORDER BY id`, moc);
   const giuBp = (id: number) => { xoaNho(); const u = gv.docViec('bao_ph', id).phuTrach[0] as number; xoaNho(); return u; };
   const tvvKhac = (u: number) => one(`SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN branches b ON b.id = ur.branch_id
@@ -255,14 +255,14 @@ export async function runPrN298Tests(t: any) {
   const suaLan = (mid: number, vps: number[], them: object = {}) => nhu(gvcn.userId, () => xu.suaLanXuLy(gvcn, mid, { violationIds: vps, capNhatLuc: luc(mid), ...them }));
   const daBaoPh = (e: any, mid: number) => bp.ghiKetQuaBaoPh(loadPrincipal(e.tvv), { viecIds: [viecCua(mid).id], ketQua: 'da_bao', ghiChu: 'Đã gọi PH' }, { traVe: false });
 
-  check('N295 ⑧ · lần xử lý mới khi TVV còn việc báo PH cũ: một tin "Nội dung mới", mở đúng dòng việc; gọi lại không thêm tin', thu(() => {
+  check('N295 ⑧ · lần xử lý mới khi TVV còn việc báo PH cũ: một dòng riêng, một tin "Việc mới" mở đúng việc đó (N572); gọi lại không thêm tin', thu(() => {
     const e = emMoi(), vp2 = viPham(e.sid, 'Đi học muộn N298'), v1 = viecCua(nhu(gvcn.userId, () => xuLy(e.sid, [e.vp])));
     const moc = mocTin(), v2 = viecCua(nhu(gvcn.userId, () => xuLy(e.sid, [vp2])));
     const ds = tinBp(moc);
-    assert(ds.length === 1 && ds[0].user_id === e.tvv && /^Nội dung mới · Trao đổi với PH · /.test(ds[0].title) && ds[0].title.endsWith(e.ten), JSON.stringify(ds));
+    assert(ds.length === 1 && ds[0].user_id === e.tvv && /^Việc mới · Trao đổi với PH · /.test(ds[0].title) && ds[0].title.endsWith(e.ten), JSON.stringify(ds));
     assert(ds[0].duong === `/cong-viec?viec=bao-ph:${v2.id}`, ds[0].duong);
-    const dong = congViec(e.tvv).filter((x) => x.noiDung?.ids?.includes(v2.id));
-    assert(dong.length === 1 && dong[0].key === `bao-ph:${v1.id}`, 'nội dung nằm trong dòng việc cũ');
+    const dong = congViec(e.tvv).filter((x) => x.studentId === e.sid && x.group === 'bao_ph_yt').map((x) => x.viecId).sort((a: number, b: number) => a - b);
+    assert(dong.join() === [v1.id, v2.id].join(), `hai dòng: ${dong}`);
     nhu(gvcn.userId, () => bp.chotLeadBaoPh([v2.id]));
     assert(tinBp(moc).length === 1, 'gọi lại: không tin thứ hai');
   }));
@@ -347,36 +347,29 @@ export async function runPrN298Tests(t: any) {
     nhu(gvcn.userId, () => xu.thuHoiXuLy(gvcn, mid, { lyDo: 'GVCN ghi nhầm vi phạm cho HV', baoLai: false }));
     assert(!chuong(e.tvv, moc).some((x) => x.id === id), 'việc đã bỏ mà tin còn hiện');
   }));
-  check('N295 ⑨ · nội dung mới không tích sẵn; người dùng đã chọn thì giữ khi tải lại', () => {
-    const nd = [{ id: 1, moi: false }, { id: 2, moi: true }, { id: 3, moi: false }], f = gvDomain.tichNoiDung;
-    assert(f(nd, new Map()).join() === '1,3', 'mặc định');
-    assert(f(nd, new Map([[1, false], [2, true]])).join() === '2,3', 'theo người dùng');
-    assert(f([...nd, { id: 4, moi: true }], new Map([[2, true]])).join() === '1,2,3', 'tải lại có nội dung mới: giữ lựa chọn, nội dung mới không tích');
-  });
-  // ------------------------------------------------------------------ N298 ② trả lại từng nội dung
+  // ------------------------------------------------------------------ N298 ② trả lại từng việc (N572: hai lần xử lý = hai việc)
   const LY = 'Ghi rõ HV làm gì, bao lâu', ma = (f: () => unknown) => { try { f(); return 200; } catch (e: any) { return e.status ?? e.message; } };
   const haiNd = (tenThem?: string) => {
     const e = emMoi(), vp2 = viPham(e.sid, 'Đi học muộn N298'), vp3 = tenThem ? viPham(e.sid, tenThem) : 0, m1 = nhu(gvcn.userId, () => xuLy(e.sid, [e.vp])) as number, m2 = nhu(gvcn.userId, () => xuLy(e.sid, [vp2])) as number;
     const p = loadPrincipal(e.tvv), v1 = viecCua(m1).id as number, v2 = viecCua(m2).id as number;
-    const nd = (ai: any = p) => { xoaNho(); const ds = bp.xemViecBaoPh(ai, v1).noiDung as any[]; xoaNho(); return ds; };
+    const nd = (ai: any = p) => [v1, v2].map((id) => { xoaNho(); const { measureId, traLai, coTheTraLai, thuHoiCho } = bp.xemViecBaoPh(ai, id); xoaNho(); return { measureId, traLai, coTheTraLai, thuHoiCho }; });
     return { ...e, vp3, m1, m2, v1, v2, p, nd, tra: (mid = m1, ai: any = p, lyDo = LY) => nhu(ai.userId, () => tlMod.traLai(ai, { measureId: mid, lyDo })) as any };
   };
-  check('N298 ② · hai nội dung: trả một → nội dung đó chờ GVCN, không tích; nội dung kia trả lại / báo được, việc còn mở', thu(() => {
+  check('N298 ② · hai việc: trả một → việc đó chờ GVCN; việc kia trả lại / báo được, giữ hạn của nó', thu(() => {
     const x = haiNd(), d0 = x.nd();
     assert(d0.length === 2 && d0.map((d) => d.measureId).join() === [x.m1, x.m2].join() && d0.every((d) => d.coTheTraLai && !d.traLai.length), JSON.stringify(d0));
     const tl = x.tra(), d1 = x.nd();
-    assert(d1[0].traLai.length === 1 && d1[0].traLai[0].id === tl.id && !d1[0].coTheTraLai && d1[1].coTheTraLai && !d1[1].traLai.length, JSON.stringify(d1));
-    assert(gvDomain.tichNoiDung(d1.map((d) => ({ ...d, moi: false })), new Map([[x.v1, true]])).join() === String(x.v2), 'nội dung đang chờ không tích được');
-    /* Dòng Công việc: theo nội dung còn báo được — không "Chờ GV sửa", hạn của nó. */
+    assert(d1[0].traLai.length === 1 && d1[0].traLai[0].id === tl.id && d1[1].coTheTraLai && !d1[1].traLai.length, JSON.stringify(d1));
+    /* Công việc: chỉ việc còn báo được, việc đang chờ rời Cần làm; hồ sơ HV: đủ hai dòng, mỗi dòng hạn và trạng thái của mình. */
     conn.prepare('UPDATE viec_bao_ph SET han = ? WHERE id = ?').run(addDays(TODAY, -3), x.v1); conn.prepare('UPDATE viec_bao_ph SET han = ? WHERE id = ?').run(addDays(TODAY, 2), x.v2);
     const cv = congViec(x.p.userId).filter((i) => i.studentId === x.sid && i.group === 'bao_ph_yt');
     assert(cv.length === 1 && cv[0].viecId === x.v2 && !cv[0].choGvSua, JSON.stringify(cv));
-    const dong = bp.gomBaoPhTheoEm(bp.viecBaoPhCuaToi(x.p, { today: TODAY, tatCa: true, branchId: null, studentId: x.sid })).find((i: any) => i.noiDung);   // hồ sơ HV
-    assert(dong?.viecId === x.v2 && !dong.choGvSua && dong.due === addDays(TODAY, 2) && dong.urgency !== 'overdue' && dong.noiDung.ids.join() === [x.v1, x.v2].join(), JSON.stringify(dong));
+    const hs = new Map((bp.viecBaoPhCuaToi(x.p, { today: TODAY, tatCa: true, branchId: null, studentId: x.sid }) as any[]).map((i) => [i.viecId, i]));
+    assert(hs.size === 2 && hs.get(x.v1)?.choGvSua && !hs.get(x.v2)?.choGvSua && hs.get(x.v2)?.due === addDays(TODAY, 2) && hs.get(x.v2)?.urgency !== 'overdue', JSON.stringify([...hs.values()]));
     bp.ghiKetQuaBaoPh(x.p, { viecIds: [x.v2], ketQua: 'da_bao', ghiChu: 'Đã gọi PH' }, { traVe: false });
-    assert(viecCua(x.m1).trang_thai === 'mo' && viecCua(x.m1).tra_lai_id === tl.id && viecCua(x.m2).trang_thai === 'xong', 'việc phải còn mở với nội dung đang chờ');
+    assert(viecCua(x.m1).trang_thai === 'mo' && viecCua(x.m1).tra_lai_id === tl.id && viecCua(x.m2).trang_thai === 'xong', 'việc đang chờ phải còn mở');
   }));
-  check('N298 ② · GVCN gửi lại → tích lại được; Hoàn tác, Rút trả về như trước', thu(() => {
+  check('N298 ② · GVCN gửi lại → báo lại được; Hoàn tác, Rút trả về như trước', thu(() => {
     const x = haiNd('Nói chuyện riêng N298'), truoc = JSON.stringify(x.nd()), tl = x.tra();
     nhu(x.p.userId, () => tlMod.hoanTacTraLai(x.p, tl.id));
     assert(JSON.stringify(x.nd()) === truoc, 'Hoàn tác');
@@ -386,9 +379,9 @@ export async function runPrN298Tests(t: any) {
     const t3 = x.tra();
     suaLan(x.m1, [x.vp, x.vp3], { traLaiId: t3.id });
     const d = x.nd();
-    assert(!d[0].traLai.length && d[0].coTheTraLai && gvDomain.tichNoiDung(d.map((y) => ({ ...y, moi: false })), new Map()).includes(x.v1), JSON.stringify(d));
+    assert(!d[0].traLai.length && d[0].coTheTraLai && !d[1].traLai.length, JSON.stringify(d));
   }));
-  check('N298 ② · quyền và trùng: người khác trả nội dung đang chờ → 409; GVBM, GVCN → 403, không có nút; GVCN đang xin thu hồi → không nút', thu(() => {
+  check('N298 ② · quyền và trùng: người khác trả việc đang chờ → 409; GVBM, GVCN → 403, không có nút; GVCN đang xin thu hồi → không nút', thu(() => {
     const x = haiNd(), khac = loadPrincipal(tvvKhac(x.tvv)!);
     for (const ai of [P.subjectTeacher, gvcn]) assert(ma(() => x.tra(x.m1, ai)) === 403, 'GV không trả lại');
     assert(x.nd(gvcn).every((d) => !d.coTheTraLai), 'GVCN chỉ xem: không nút');
@@ -401,22 +394,19 @@ export async function runPrN298Tests(t: any) {
     for (const c of bat) gt[c] = TODAY;
     const co = Object.keys(gt).filter((k) => cot.includes(k));
     conn.prepare(`INSERT INTO yeu_cau_duyet (${co.join()}) VALUES (${co.map(() => '?').join()})`).run(...co.map((k) => gt[k]));
-    assert(!x.nd()[1].coTheTraLai, 'đang chờ duyệt thu hồi');
+    assert(!!x.nd()[1].thuHoiCho && !x.nd()[0].thuHoiCho, 'đang chờ duyệt thu hồi: khung ẩn nút Trả lại');
   }));
-  check('N298 ② · trả lại ở nội dung ĐÃ báo: chỉ nội dung đó mở lại; số câu đọc không theo số nội dung', thu(() => {
+  check('N298 ② · trả lại việc ĐÃ báo: chỉ việc đó mở lại', thu(() => {
     const x = haiNd();
-    bp.ghiKetQuaBaoPh(x.p, { viecIds: [x.v1, x.v2], ketQua: 'da_bao', ghiChu: 'Đã gọi PH' }, { traVe: false });
-    assert(x.nd().length === 2 && x.nd().every((d) => d.coTheTraLai), 'nội dung đã báo vẫn trả lại được');
+    for (const id of [x.v1, x.v2]) bp.ghiKetQuaBaoPh(x.p, { viecIds: [id], ketQua: 'da_bao', ghiChu: 'Đã gọi PH' }, { traVe: false });
+    assert(x.nd().length === 2 && x.nd().every((d) => d.coTheTraLai), 'việc đã báo vẫn trả lại được');
     x.tra(x.m2);
-    assert(viecCua(x.m1).trang_thai === 'xong' && viecCua(x.m2).trang_thai === 'mo', 'nội dung kia phải còn xong');
-    const cau = (ids: number[]) => { const goc = conn.prepare; let n = 0; conn.prepare = function (s: string) { if (/FROM vi_pham_tra_lai t LEFT JOIN users/.test(s)) n++; return goc.call(conn, s); }; try { bp.noiDungCacEm(x.p, ids, TODAY, null); } finally { conn.prepare = goc; } return n; };
-    const a = haiNd(), b = haiNd();
-    assert(cau([a.sid]) === 1 && cau([a.sid, b.sid]) === 1, `câu đọc yêu cầu mở: ${cau([a.sid])} · ${cau([a.sid, b.sid])}`);
+    assert(viecCua(x.m1).trang_thai === 'xong' && viecCua(x.m2).trang_thai === 'mo', 'việc kia phải còn xong');
   }));
 
   // ------------------------------------------------------------------ N279 ④ (mục 10) + N295 ⑪: tin "Có kết quả"
-  const bao = (x: ReturnType<typeof haiNd>, ids: number[], ghiChu = 'Đã gọi PH N298') => nhu(x.p.userId, () => bp.ghiKetQuaBaoPh(x.p, { viecIds: ids, ketQua: 'da_bao', ghiChu }, { traVe: false }));
-  check('N279 ④ · TVV báo PH: báo gộp hai lần xử lý → GVCN một tin; ghi lại cùng nội dung → vẫn một tin; kèm nội dung từng bị trả lại → vẫn một tin', thu(() => {
+  const bao = (x: ReturnType<typeof haiNd>, ids: number[], ghiChu = 'Đã gọi PH N298') => { for (const id of ids) nhu(x.p.userId, () => bp.ghiKetQuaBaoPh(x.p, { viecIds: [id], ketQua: 'da_bao', ghiChu }, { traVe: false })); };
+  check('N279 ④ · TVV báo PH hai việc của một HV → GVCN một tin chưa đọc ghi đủ; ghi lại → vẫn một tin; kèm việc từng bị trả lại → vẫn một tin', thu(() => {
     const x = haiNd(); let m = mocTin();
     bao(x, [x.v1, x.v2]);
     assert(chuong(gvcn.userId, m).length === 1, `gộp: ${JSON.stringify(chuong(gvcn.userId, m).map((t) => t.title))}`);
@@ -426,7 +416,7 @@ export async function runPrN298Tests(t: any) {
     bao(y, [y.v1, y.v2]);
     assert(chuong(gvcn.userId, m).length === 1, `đang chờ sửa: ${JSON.stringify(chuong(gvcn.userId, m).map((t) => t.title))}`);
   }));
-  check('N279 ④ · TVV báo từng nội dung ở hai lần bấm → GVCN một tin ghi đủ nội dung (cùng một việc)', thu(() => {
+  check('N279 ④ · TVV báo hai việc ở hai lần bấm → GVCN một tin ghi đủ hai việc', thu(() => {
     const x = haiNd(), m = mocTin();
     bao(x, [x.v1]); bao(x, [x.v2]);
     const c = chuong(gvcn.userId, m);
@@ -439,7 +429,7 @@ export async function runPrN298Tests(t: any) {
     bao(x, [x.v1]); doc(gvcn.userId); bao(x, [x.v2]);
     assert(chuong(gvcn.userId, m).filter((t) => !t.read_at).length === 1 && chuong(gvcn.userId, m).length === 2, 'đã đọc tin trước → tin mới');
   }));
-  check('N295 ⑪ · người chỉ theo dõi nhận đúng một tin "Có kết quả" dù theo dõi từ nhiều nguồn; người được giao việc con không thấy nội dung', thu(() => {
+  check('N295 ⑪ · người chỉ theo dõi nhận đúng một tin "Có kết quả" mỗi việc (N572) dù theo dõi từ nhiều nguồn; người được giao việc con không thấy nội dung', thu(() => {
     const x = haiNd(), gvs = all(`SELECT DISTINCT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id JOIN branches b ON b.id = ur.branch_id
       WHERE r.key = 'teacher' AND b.code = 'MB' AND ur.status = 'active' AND u.status = 'active' AND ur.user_id <> ? ORDER BY 1`, gvcn.userId).map((r) => r.id as number);
     const a = gvs[0], b = one(`SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id WHERE r.key = 'scheduler' AND ur.status = 'active' AND u.status = 'active' ORDER BY 1`).id as number;   // BPXL không xem được ý thức của HV
@@ -452,7 +442,7 @@ export async function runPrN298Tests(t: any) {
     const m = mocTin();
     bao(x, [x.v1, x.v2], 'Nội dung riêng của HV');
     const ta = chuong(a, m), tb1 = chuong(b, m);
-    assert(ta.length === 1 && /Có kết quả/.test(ta[0].title), `theo dõi: ${JSON.stringify(ta)}`);
+    assert(ta.length === 2 && new Set(ta.map((t) => t.duong)).size === 2 && ta.every((t) => /Có kết quả/.test(t.title)), `theo dõi: ${JSON.stringify(ta)}`);
     assert(tb1.length === 1 && !JSON.stringify(tb1).includes('Nội dung riêng của HV'), `việc con: ${JSON.stringify(tb1)}`);
   }));
 

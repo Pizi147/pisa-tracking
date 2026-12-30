@@ -1,6 +1,6 @@
 /**
  * N301 (chủ SP 20/12), N479 (chủ SP 25/12): máy KHÔNG sinh việc nhắc nhở của TVV nữa. Việc đã sinh trước đó chạy nốt: mỗi nhắc nhở là một hàng `viec_bao_ph`
- * (`nhac_nho_id`), các hàng mở cùng HV + cùng loại là nội dung của một việc (N223, N280 ②), không nhận thêm mục.
+ * (`nhac_nho_id`), mỗi hàng một việc riêng (N572), không nhận thêm mục.
  * MỘT hàm đối chiếu: đọc hàng việc của HV rồi đóng hàng đã vào lần xử lý / rời lộ trình, mở lại khi Hoàn tác. `chotHanXuLy` (sau mọi ghi / sửa / xoá vi phạm,
  * thu hồi, từ chối, Hoàn tác) gọi qua `datDongBoNhacNho`, nên từng đường ghi không phải nhớ đóng / mở việc.
  */
@@ -19,7 +19,7 @@ import { GVCN_LOP_SQL, datDongBoNhacNho, daVaoLan, trangThaiYThuc, type EmYThuc 
 const ROI = 'system_nhac_roi' satisfies keyof typeof LY_DO_HE_THONG;
 const LO_TRINH = 'system_nhac_lo_trinh' satisfies keyof typeof LY_DO_HE_THONG;
 
-type Hang = { vp: number; sid: number; cid: number | null; duoc: number; luuTru: number; id: number; tt: 'mo' | 'bo'; ly: string | null; han: string | null; hanChon: string | null };
+type Hang = { vp: number; sid: number; cid: number | null; duoc: number; luuTru: number; id: number; tt: 'mo' | 'bo'; ly: string | null };
 
 /**
  * TRONG tx. `ve`: nhắc nhở vừa được HOÀN TÁC ra khỏi lần xử lý → mở lại hàng cũ, hạn cũ, không tin. `trang`: trạng thái Ý thức đã tính SAU khi ghi.
@@ -35,7 +35,7 @@ type TuyChon = { ve?: readonly number[]; tinVe?: readonly number[]; trang?: Map<
 function doiChieu(sids: readonly number[], o: TuyChon): void {
   const conn = db();
   const ds = conn.prepare(`SELECT v.id AS vp, v.student_id AS sid, v.cycle_id AS cid, (v.chi_nhac = 1 AND v.rut_luc IS NULL AND v.reported_on >= ?1) AS duoc,
-        (s.archived_at IS NOT NULL) AS luuTru, b.id AS id, b.trang_thai AS tt, b.bo_ly_do AS ly, b.han AS han, b.han_chon AS hanChon
+        (s.archived_at IS NOT NULL) AS luuTru, b.id AS id, b.trang_thai AS tt, b.bo_ly_do AS ly
       FROM violations v JOIN students s ON s.id = v.student_id JOIN viec_bao_ph b ON b.nhac_nho_id = v.id
       WHERE v.student_id IN (SELECT value FROM json_each(?2))
         AND (b.trang_thai = 'mo' OR (b.trang_thai = 'bo' AND b.bo_ly_do IN ('${ROI}', '${LO_TRINH}')))   -- đã xong / người bỏ / Lưu trữ: không đụng
@@ -55,13 +55,10 @@ function doiChieu(sids: readonly number[], o: TuyChon): void {
     const ngoai = (r: Hang) => r.cid != null && em.chuoi.length > 0 && !em.chuoi.includes(r.cid);
     const du = (r: Hang) => !!r.duoc && !vao.has(r.vp) && !ngoai(r);
     for (const r of hang) if (r.tt === 'mo' && !du(r)) { const ly = r.duoc && ngoai(r) ? LO_TRINH : ROI; dong.run(ly, luc, r.id); r.tt = 'bo'; r.ly = ly; }
-    let mo = hang.find((r) => r.tt === 'mo');
     for (const r of hang) {
       if (r.tt !== 'bo' || r.luuTru || !du(r) || !(r.ly === LO_TRINH || (r.ly === ROI && o.ve?.includes(r.vp)))) continue;
-      /* Về việc cũ với hạn cũ; HV đang có việc nhắc nhở mở thì theo hạn việc đó (một việc một hạn). */
-      if (mo) { r.han = mo.han; r.hanChon = mo.hanChon; }
-      conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_luc = NULL, han = ?, han_chon = ? WHERE id = ?`).run(r.han, r.hanChon, r.id);
-      r.tt = 'mo'; mo ??= r; moLai.push(r.id); emDoi.add(sid);
+      conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_luc = NULL WHERE id = ?`).run(r.id);   // về việc cũ, hạn cũ của chính nó (N572)
+      r.tt = 'mo'; moLai.push(r.id); emDoi.add(sid);
     }
   }
   dongBoTamDung(moLai, null, false);   // GV đang được nhờ sửa nhắc nhở → "Chờ GV sửa"

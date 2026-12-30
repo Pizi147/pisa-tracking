@@ -10,6 +10,19 @@ export const HOAT_DONG_O = (uid: string, cn: string) => `EXISTS (SELECT 1 FROM u
 /** N287 (chủ SP 20/12): câu SQL — tài khoản `uid` còn làm việc ở trường (hoạt động, chưa xoá, còn ít nhất một vai), KHÔNG xét chi nhánh. Cho người được chọn TAY
     (phụ trách, người giao, theo dõi thêm tay); người MẶC ĐỊNH theo luật vẫn `HOAT_DONG_O`. (`ur_` = bí danh vai trong `HOAT_DONG_O`: so với chính nó → vai nào cũng đạt.) */
 export const CON_LAM = (uid: string) => HOAT_DONG_O(uid, 'ur_.branch_id');
+/** Câu con: chi nhánh liên quan của việc chính tuyến `v` (id): chi nhánh việc, chi nhánh việc con còn sống, chi nhánh lớp cũ và lớp đến của các HV còn trong lần chuyển (đã huỷ hết: của mọi HV). */
+const CN_VIEC_CHINH = (v: string) => `SELECT v_.branch_id AS cn FROM tasks v_ WHERE v_.id = ${v} UNION ALL SELECT v_.branch_id FROM tasks v_ WHERE v_.parent_task_id = ${v} AND v_.progress != 'stopped'
+  UNION ALL SELECT c_.branch_id FROM tasks v_ JOIN lenh_chuyen_lop l_ ON l_.id IN ${LO_LENH_SQL('v_.tuyen_khoa')} JOIN classes c_ ON c_.id = l_.lop_dich_id WHERE v_.id = ${v} AND v_.tuyen_loai = 'chuyen_lop'
+    AND (l_.trang_thai != 'huy' OR NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop k_ WHERE k_.id IN ${LO_LENH_SQL('v_.tuyen_khoa')} AND k_.trang_thai != 'huy'))
+  UNION ALL SELECT c_.branch_id FROM tasks v_ CROSS JOIN task_students s_ ON s_.task_id = v_.id CROSS JOIN lenh_chuyen_lop l_ ON l_.student_id = s_.student_id AND l_.trang_thai = 'da_chuyen' AND l_.tao_luc <= v_.created_at
+    JOIN classes c_ ON c_.id IN (l_.lop_nguon_id, l_.lop_dich_id) WHERE v_.id = ${v} AND v_.tuyen_loai = 'lo_trinh_moi'`;
+/** Đầu tên việc "Admin nhận thông tin" (N569). */
+export const DAU_ADMIN = 'Admin nhận thông tin';
+/** Câu SQL: việc con `c` là việc Admin đã dừng ở chi nhánh không còn liên quan tới việc chính (HV đổi sang chi nhánh khác): người từng giữ thôi xem việc chính. */
+export const ADMIN_ROI = (c: string) => `(${c}.title LIKE '${DAU_ADMIN}%' AND ${c}.progress = 'stopped' AND ${c}.branch_id NOT IN (${CN_VIEC_CHINH(`${c}.parent_task_id`)}))`;
+/** Câu SQL (N570 ③): `uid` còn làm việc và có vai ở một chi nhánh liên quan của việc chính tuyến `v`. */
+export const O_VIEC_CHINH = (uid: string, v: string) => `EXISTS (SELECT 1 FROM users u_ JOIN user_roles ur_ ON ur_.user_id = u_.id WHERE u_.id = ${uid} AND u_.status = 'active' AND u_.deleted_at IS NULL AND ur_.status = 'active'
+  AND (ur_.branch_id IS NULL OR ur_.branch_id IN (${CN_VIEC_CHINH(v)})))`;
 export const conLam = (uid: number) => (db().prepare(`SELECT ${CON_LAM('?')} AS ok`).get(uid) as any).ok === 1;
 /** Câu SQL: chi nhánh HIỆN TẠI của em `sid` (lớp đang học, không có → hồ sơ) — như `CHI_NHANH_EM`, theo biểu thức id em. */
 export const CN_EM = (sid: string) => `COALESCE((SELECT c_.branch_id FROM enrollments e_ JOIN classes c_ ON c_.id = e_.class_id WHERE e_.student_id = ${sid} AND e_.status = 'active'

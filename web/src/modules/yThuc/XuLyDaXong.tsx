@@ -13,7 +13,7 @@ import { BangChung } from '../../ui/BangChung.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useKhoaGiay } from '../../ui/khoaGiay.ts';
-import { CHU_TOI_THIEU, TRAN_CHU_DAI, bacDu, duongHoSoHocVien, hanDuyetNgay, kindCuaBac, ngay as ngayHien, ngayNgan, ngayTheoGioVN, nhanLoaiXuLy, quyCheThuHoi, type ViecSinh } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, TRAN_CHU_DAI, bacDu, duongHoSoHocVien, hanDuyetNgay, ngay as ngayHien, ngayNgan, ngayTheoGioVN, quyCheThuHoi, type ViecSinh } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { duongYThucHv, lamMoiYThuc, type BuocTuyen, type ViPhamV4, type XuLyView, type YThucHocVien } from './kieu.ts';
 import { DongViPham, DsViPham, nhanVp } from './DongViPham.tsx';
@@ -196,7 +196,7 @@ export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai,
     ...(m.performedOn && (m.performedOn !== ngayTheoGioVN(lucChot) || m.nguoi !== m.taoBoi) ? [{ luc: lucChot, nguoi: m.nguoi, tieu: `${t('Đã thực hiện')} · ${ngayNgan(m.performedOn)}` }] : []),
     ...m.nhatKyThuHoi.map((r) => ({ luc: r.luc, nguoi: r.nguoi, tieu: r.viec === 'thu_hoi' ? t('Đã thu hồi') : t('Đã khôi phục'), phu: [r.lyDo] })),
   ];
-  const bacVe = m?.bacVe ? bacDu(dich(nhanLoaiXuLy(kindCuaBac(m.bacVe)))) : t('chưa có bậc');
+  const bacVe = m?.bacVeNhan ? bacDu(dich(m.bacVeNhan)) : t('chưa có bậc');
 
   return (<>
     <KhungPanel hd="xu-ly-vi-pham" rong="rong" tieuDe={tieuDe} hocVien={ten} onDong={onClose} dau={dau}

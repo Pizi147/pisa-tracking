@@ -156,6 +156,8 @@ import { migratePrQuaHanChung } from './migrate/prQuaHanChung.ts';
 import { migratePrChuCaseLopMoi } from './migrate/prChuCaseLopMoi.ts';
 import { migratePrDonNguoiChamS } from './migrate/prDonNguoiChamS.ts';
 import { migratePrDot65c } from './migrate/prDot65c.ts';
+import { migratePrDot67a } from './migrate/prDot67a.ts';
+import { migratePrDot69 } from './migrate/prDot69.ts';
 import { migratePrResetHanCase, themCotHanThemPa } from './migrate/prResetHanCase.ts';
 import { migratePrTd7a } from './migrate/prTd7a.ts';
 import { migratePrOv15d } from './migrate/prOv15d.ts';
@@ -514,6 +516,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
     /* OV-6b1 (ngay sau PR-LOP, TRƯỚC mọi bước có thể xếp lịch MT): tuần MT lộ trình + ngưỡng đạt vào cấu hình, bản chụp cho mọi lớp cũ. */ buoc(() => migratePrOv6b1(conn, applied));
     /* OV-6b2 (ngay sau OV-6b1, TRƯỚC mọi bước gọi mã nghiệp vụ đọc `classes.moc_lap`): cột Checkpoint mỗi n tuần + chèn PET, KET. */ buoc(() => migratePrOv6b2(conn, applied));
     /* Đợt 65c (N557, TRƯỚC mọi bước gọi mã nghiệp vụ): công tắc `classes.cp_tu_dong`. */ buoc(() => migratePrDot65c(conn, applied));
+    /* Đợt 67a (N564, TRƯỚC mọi bước gọi mã nghiệp vụ): `assessment_attempts.luot_lop`. */ buoc(() => migratePrDot67a(conn, applied));
     /* PR-DUYET: hộp Chờ duyệt (bảng yeu_cau_duyet + thẻ từ hai luồng cũ), tasks.assignee_name, notifications.duong. */
     buoc(() => migratePrDuyet(conn, applied));
     /* PR-MT: cột lich_su (MT lịch sử, T34). */ buoc(() => migratePrMt(conn, applied));
@@ -795,7 +798,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migrateN219HanHocTiep(conn, applied));
   /* N206 (chủ SP 11/12, N219 A5): một lần theo dữ liệu — Q1 đóng thẻ Báo Head đang chờ (chạy lặp: 0 dòng thì không ghi). */
   buoc(() => migratePrN206(conn, applied));
-  /* N223 + N280 ②: mỗi HV một việc Trao đổi với PH trong cùng loại — đồng bộ người giữ theo nội dung đầu + 3 trigger (chạy lặp: 0 nhóm lệch, trigger đúng bản → không ghi). */
+  /* N572 (thay N223 · N280 ②): việc Trao đổi với PH mới sinh, đổi loại về người đang gọi PH của HV: 2 trigger, bỏ trigger lan người giữ (chạy lặp: đúng bản → không ghi). */
   buoc(() => migratePrN223(conn, applied));
   /* N226 (chủ SP 15/12): Loại việc thuộc Hạng mục — cột task_groups.hang_muc (chạy lặp: đã có cột → không ghi). */
   buoc(() => migratePrN226(conn, applied));
@@ -861,6 +864,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrDot55b(conn, applied));
   /* Đợt 62f (N540): một lần — hạn bàn giao theo tuần chuyển, huỷ bài chưa tới của khoá lớp thường đã đóng vì chuyển lớp (khoá demo_config). */
   buoc(() => migratePrDot62f(conn, applied));
+  /* Đợt 69 (N568): lần xử lý của lộ trình RF mang mã thang RF; cột `kind_goc` + trigger đổi lộ trình. */
+  buoc(() => migratePrDot69(conn, applied));
   /* Đợt 62g (N541): một lần — lượt đã hết chốt mà còn việc SOS về tạm (khoá demo_config). Xoá tin nên đứng sau mọi bước có thể sinh tin. */
   buoc(() => { migrateDot62g(conn, applied); });
 
