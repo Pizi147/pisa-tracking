@@ -78,8 +78,8 @@ export function docLoTrinh(cycleId: number) {
        LEFT JOIN report_periods ep ON ep.id = c.exam_period_id LEFT JOIN enrollments e ON e.id = ${GHI_DANH} LEFT JOIN classes l ON l.id = e.class_id WHERE c.id = ?`,
   ).get(cycleId) as any;
 }
-/** Lộ trình có mục Bước tiếp: FT, không đóng vì chuyển lớp (em không đi thi), có kết quả — hoặc đã chọn (kết quả bị xoá sau vẫn hiện lựa chọn). OV-13m: cả khi còn mở. */
-const coMuc = (c: any) => !!c && !!c.route && (c.status === 'active' || c.bc_ly_do !== 'chuyen_lop') && (!!c.co_kq || !!c.buoc_tiep);
+/** Lộ trình có mục Bước tiếp: FT, không đóng vì chuyển lớp (em không đi thi), không phải lộ trình HV đã rời để về lộ trình cũ (N558), có kết quả — hoặc đã chọn (kết quả bị xoá sau vẫn hiện lựa chọn). OV-13m: cả khi còn mở. */
+const coMuc = (c: any) => !!c && !!c.route && (c.status === 'active' || !['chuyen_lop', 've_lo_trinh_cu'].includes(c.bc_ly_do)) && (!!c.co_kq || !!c.buoc_tiep);
 const ketLuanCua = (c: any): string | null => (c.status !== 'active' ? c.bc_ket_luan : null) ?? c.outcome ?? null;
 const daXongCua = (c: any) => nhanDaXong({ khongThi: !!c.thi_that_khong_thi, ovr: c.outcome_score ?? null, ketLuan: ketLuanCua(c) });
 /** SUA-LUU-TRU (việc 5): dấu kết quả thi thật lúc chọn bước tiếp — khác dấu hiện tại = "Kết quả đã đổi — xem lại bước tiếp?". */

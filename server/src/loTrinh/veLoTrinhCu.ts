@@ -71,7 +71,8 @@ function moDau(p: Principal, cycleId: number) {
   const v = vuong(c);
   if (v) throw conflict(v);
   const g = JSON.parse(c.buoc_tiep_json ?? '{}') as GhiBuocTiep, moi = docMoi(c), lopCu = docLop(c.bc_class_id ?? lopCuoiCuaLoTrinh(c.id));
-  const chonLop = lopCu?.status !== 'active', giu = vuongGoLoTrinh(moi.id) !== null;
+  /* Bài trên lớp, Báo cáo PH ở lớp mới cũng là dữ liệu của lộ trình mới: giữ lộ trình đó, hộp không nói "chưa có dữ liệu". */
+  const chonLop = lopCu?.status !== 'active', giu = vuongGoLoTrinh(moi.id) !== null || (c.lop_id !== lopCu?.id && coDuLieuLop(c.student_id, c.lop_id));
   return { c, g, moi, lopCu, chonLop, giu, /** Còn trắng và lớp cũ còn chạy → gỡ được đúng như trước. */ gon: !giu && !chonLop };
 }
 
@@ -234,7 +235,7 @@ function veGop(p: Principal, cycleId: number, v: { lopId?: unknown }): KetQuaVe 
     const dong = g.dongCaseLt ? g : g.lenhId || !g.loTrinhMoi ? doDaDong(c, moi) : g, caseDong = J(dong.dongCaseLt?.chup.map((x) => x.id) ?? []);
     const { g: ghi } = chupKhac(conn, dongChup(sid, cycleId, lops), () => {
       boLenhCho(sid, `HV đã về lộ trình cũ`, p.userId);
-      const nhu = m.gon && (g.lenhId ? !coDuLieuLop(sid, lopDi) && daoBanChup(p, cycleId, moi.id) : thuLai(() => hoanTac(q, c)));
+      const nhu = m.gon && (g.lenhId ? daoBanChup(p, cycleId, moi.id) : thuLai(() => hoanTac(q, c)));
       if (!nhu) moLai(q, m, lop, dong, homNay);
       moChaSos(c, dong.dongPhoiHop ?? []);
       dungViecCu(p, c, g, moi.id);

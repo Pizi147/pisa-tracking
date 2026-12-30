@@ -101,6 +101,7 @@ export function HopQuayLaiNhieu({ ems, an, onClose, onXong, onHoanTac, onMotHv }
                     {bt ? <span className="shrink-0 text-[13px] font-semibold text-[color:var(--accent)]">{t('Bước tiếp')} ›</span>
                       : doiDuoc && <span className="shrink-0 text-[13px] text-slate-300">{[k.theoLenh ?? k.tenLop, t(NHAN_CACH[(r ?? v).cach]), tuanLich(k.tuan, homNay)].filter(Boolean).join(' · ')}</span>}
                   </span>
+                  {x.lopCu?.daKetThuc && !x.cycleId && <span className="mt-0.5 block text-[13px] text-slate-400">{t('{lop} đã kết thúc', { lop: x.lopCu.code })}</span>}
                   {loi && <span className="mt-0.5 block text-[13px] text-late" role={hong[e.id] ? 'alert' : undefined}>{dich(loi)}</span>}
                   {x.hen && !loi && <span className="mt-0.5 block text-[13px] text-slate-400">{t('Đang hẹn {tuan}', { tuan: tuanLich(x.hen.tuan, homNay) })}</span>}
                 </>);
