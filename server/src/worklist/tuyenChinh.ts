@@ -69,11 +69,10 @@ const MO_TAY = (t: string) => `(SELECT h.old_value = 'done' AND h.reason IS NULL
 const COT_CHINH = `t.id, t.title, t.created_by AS giao, t.tuyen_loai AS l, t.tuyen_khoa AS k, t.progress, ${LY_DO_CUOI('t')} AS ly_do, ${MO_TAY('t')} AS mo_tay,
   (SELECT COUNT(*) FROM tasks c WHERE c.parent_task_id = t.id AND c.${MO}) AS con_mo, (SELECT COUNT(*) FROM tasks c WHERE c.parent_task_id = t.id) AS con_tong`;
 
-/** Hạn muộn nhất của các bước còn mở, theo khoá tuyến Chuyển lớp (như hạn lúc `taoViecChinh`). Không khoá nào → 0 câu. */
-export function hanTheoBuoc(khoas: readonly number[]): Map<number, string | null> {
-  const x = viecMoCuaTuyen(khoas.map((k) => tuyenCua('chuyen_lop', k)), false);
-  return new Map(khoas.map((k) => [k, x.get(khoaTuyen('chuyen_lop', k))?.han ?? null]));
-}
+/** Bước còn mở của các khung Chuyển lớp + hạn muộn nhất của chúng (như hạn lúc `taoViecChinh`). `datTheoCon` nhận lại để không dựng tuyến hai lần. */
+export type BuocMo = ReturnType<typeof viecMoCuaTuyen>;
+export const docBuocMo = (khoas: readonly number[]): BuocMo => viecMoCuaTuyen(khoas.map((k) => tuyenCua('chuyen_lop', k)), false);
+export const hanBuocMo = (x: BuocMo | undefined, khoa: number): string | null => x?.get(khoaTuyen('chuyen_lop', khoa))?.han ?? null;
 /** Việc chính đã có của các khoá (một câu theo chỉ mục). */
 export function docViecChinh(loai: LoaiTuyenChinh, khoas: readonly number[]): Map<number, DongChinh> {
   if (!khoas.length) return new Map();
@@ -336,10 +335,10 @@ export function dongBoViecChinh(c: ConDoi): number[] {
  * N284: chỉ đóng, không tự mở lại; người đã tự mở lại việc chính (`mo_tay`) thì chỉ đóng khi có việc con VỪA xong (`vuaXong`). Riêng Hoàn tác cả lượt (`boi = null`) trả về như trước.
  * N295 ㉑: NGƯỜI vừa xong việc con cuối → nhật ký `mgmt_task.tu_xong` (khoá của "Để mở", `tuXong.ts`) + hộp hỏi; việc con cuối mở lại → việc chính giữ xong, tin chưa đọc gỡ.
  */
-export function datTheoCon(rows: readonly DongChinh[], boi: number | null = 0, vuaXong = false): number[] {
+export function datTheoCon(rows: readonly DongChinh[], boi: number | null = 0, vuaXong = false, buocSan?: BuocMo): number[] {
   const can = rows.filter((r) => (r.progress !== 'done' && r.progress !== 'stopped' && (vuaXong || !r.mo_tay)) || ((boi === null || vuaXong) && r.progress === 'done' && r.ly_do === LY_DO_TU_XONG));
   if (!can.length) return [];
-  const mo = conMoCua(can);
+  const mo = conMoCua(can, buocSan);
   const xong = can.filter((r) => r.progress !== 'done' && mo(r) === 0 && (coTuyenDung(r.l) || r.con_tong > 0));
   /* Việc cũ đang Tạm ngưng: `ghiTienDo` xoá lý do, ngày xem lại, người hỗ trợ → nhật ký giữ để Hoàn tác trả lại. */
   const ngung = boi && vuaXong ? J(xong.filter((r) => r.progress === 'paused').map((r) => r.id)) : '[]';
@@ -356,9 +355,9 @@ export function datTheoCon(rows: readonly DongChinh[], boi: number | null = 0, v
   return xong.map((r) => r.id);
 }
 /** Số việc con còn mở của từng việc chính (giao tay + bước của tuyến dựng sẵn). */
-function conMoCua(can: readonly DongChinh[]): (r: DongChinh) => number {
+function conMoCua(can: readonly DongChinh[], buocSan?: BuocMo): (r: DongChinh) => number {
   const dung = can.filter((r) => r.l && coTuyenDung(r.l));
-  const tuyen = viecMoCuaTuyen(dung.map((r) => tuyenCua(r.l, r.k)), false);
+  const tuyen = buocSan ?? viecMoCuaTuyen(dung.map((r) => tuyenCua(r.l, r.k)), false);
   /* N204 H3: Bàn giao môn (`viecBanGiao` ~8 câu) chỉ tính cho khung Chuyển lớp mà mọi bước khác đã xong — còn bước khác mở thì khung chưa xong, khỏi tính. */
   const hetKhac = dung.filter((r) => r.l === 'chuyen_lop' && r.con_mo + (tuyen.get(khoaTuyen(r.l, r.k))?.mo ?? 0) === 0);
   if (hetKhac.length) for (const [k, v] of viecMoCuaTuyen(hetKhac.map((r) => tuyenCua(r.l, r.k)))) tuyen.set(k, v);

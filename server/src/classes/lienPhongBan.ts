@@ -35,7 +35,7 @@ import { cungGvTuPhanCong, docPhanCongLop, gvMonBanGiao, viecBanGiao } from './b
 import { CON_VAI_BPXL, chonLanLuot, headCua, nhomVaiCn } from '../worklist/nguoiNhan.ts';
 import { leadTvvCua, tvvConVai } from '../worklist/viecTvv.ts';
 import { chotLeadBaoPh } from '../yThuc/baoPhTvv.ts';
-import { datTheoCon, docViecChinh, dongBoViecChinh, dungViecChinh, hanTheoBuoc, moLaiViecChinh, taoViecChinh, type DongChinh } from '../worklist/tuyenChinh.ts';
+import { datTheoCon, docViecChinh, dongBoViecChinh, dungViecChinh, docBuocMo, hanBuocMo, moLaiViecChinh, taoViecChinh, type BuocMo, type DongChinh } from '../worklist/tuyenChinh.ts';
 import { GVCN_NGUON_NT, HL_NHAN_TIN, baoTheoDoi, docViec, ghiLamThay, ghiLan, laLeadBpxl, macDinhNhanTin, theoDoiVaiBaoPh, vaiQuanLyLam, xemGiaoViec, type KhoiGiaoViec } from '../worklist/giaoViec.ts';
 
 export const LOAI_NHAN_TIN = ['chuyen_lop', 'doi_gv'] as const;
@@ -147,19 +147,19 @@ export function dongBoKhungChuyenLop(lenhIds: readonly number[], /** null: khôn
 const DUNG_CHINH: Record<Exclude<TrangLenh, 'sinh'>, string> = { huy: 'Quyết định chuyển lớp đã huỷ', ngay: 'Chuyển lớp ngay hôm nay', tat: 'Bỏ tích "Cần bàn giao"' };
 /**
  * PR-84 (N291 C5) TRONG tx: khung đã có → mô tả + người phụ trách theo quyết định MỚI. Người đã sửa khung thì giữ chữ của họ; người đã đổi phụ trách thì giữ người đó;
- * người phụ trách còn là người ra một quyết định của lô → giữ. Hạn theo hạn mới của các bước (như lúc tạo khung), hạn sửa tay thì giữ. Hai câu đọc mỗi lô, ghi chỉ khi đổi.
+ * người phụ trách còn là người ra một quyết định của lô → giữ. Hạn theo hạn mới của các bước (như lúc tạo khung), hạn sửa tay thì giữ. Hai câu đọc mỗi lô, ghi chỉ khi đổi. Trả các bước đã dựng cho `datTheoCon` dùng lại.
  * ponytail: nhật ký sửa việc không ghi sửa ô nào → có lần sửa tay bất kì là thôi ghi mô tả; cần chính xác hơn thì nhật ký phải ghi ô mô tả.
  */
-function theoQuyetDinh(ds: readonly { id: number; khoa: number; moTa: string; raLenh: number[] }[], luc: string): void {
+function theoQuyetDinh(ds: readonly { id: number; khoa: number; moTa: string; raLenh: number[] }[], luc: string): BuocMo | undefined {
   const cu = new Map((db().prepare(`SELECT t.id, t.note, t.due_date AS han, t.assignee_user_id AS pt,
       EXISTS (SELECT 1 FROM task_history h WHERE h.task_id = t.id AND h.field = 'due_date' AND h.actor_user_id IS NOT NULL) AS han_tay,
       EXISTS (SELECT 1 FROM audit_logs a WHERE a.entity_type = 'task' AND a.entity_id = t.id AND a.action = 'mgmt_task.edit') AS sua_tay,
       EXISTS (SELECT 1 FROM task_history h WHERE h.task_id = t.id AND h.field = 'assignee_user_id' AND h.actor_user_id IS NOT NULL) AS doi_tay
     FROM tasks t WHERE t.id IN (${DS_JSON})`).all(J(ds.map((d) => d.id))) as { id: number; note: string | null; han: string | null; pt: number | null; han_tay: number; sua_tay: number; doi_tay: number }[]).map((r) => [r.id, r]));
   /* Mô tả ghi lớp, tuần của mọi HV: mô tả không đổi thì hạn cũng không đổi, khỏi dựng tuyến. */
-  const hanMoi = hanTheoBuoc(ds.filter((d) => { const c = cu.get(d.id)!; return !c.han_tay && (c.sua_tay || c.note !== d.moTa); }).map((d) => d.khoa));
+  const buoc = ds.some((d) => { const c = cu.get(d.id)!; return !c.han_tay && (c.sua_tay || c.note !== d.moTa); }) ? docBuocMo(ds.map((d) => d.khoa)) : undefined;
   for (const d of ds) {
-    const c = cu.get(d.id)!, han = hanMoi.get(d.khoa);
+    const c = cu.get(d.id)!, han = c.han_tay ? null : hanBuocMo(buoc, d.khoa);
     if (han && han !== c.han) db().prepare('UPDATE tasks SET due_date = ?, updated_at = ? WHERE id = ?').run(han, luc, d.id);
     if (!c.sua_tay && c.note !== d.moTa) db().prepare('UPDATE tasks SET note = ?, updated_at = ? WHERE id = ?').run(d.moTa, luc, d.id);
     if (c.doi_tay || (c.pt !== null && d.raLenh.includes(c.pt))) continue;
@@ -167,6 +167,7 @@ function theoQuyetDinh(ds: readonly { id: number; khoa: number; moTa: string; ra
     db().prepare(`INSERT INTO task_history (task_id, field, old_value, new_value, reason, actor_user_id, created_at) VALUES (?, 'assignee_user_id', ?, ?, 'Theo quyết định chuyển lớp', NULL, ?)`)
       .run(d.id, c.pt === null ? null : String(c.pt), String(d.raLenh[0]), luc);
   }
+  return buoc;
 }
 /**
  * N204 H1 (chủ SP 11/12 — thay S3 D1 L30 "mỗi em một việc chính"): MỘT khung việc chính mỗi LẦN chuyển (lô = lớp nguồn × ngày ra lệnh, `tuyenChinh.ts`), neo = lệnh
@@ -216,17 +217,18 @@ function viecChinhLenh(lenhIds: readonly number[], homNay: string, boi: number |
   };
   /* Khung đã có: tên + HV theo các em của lô (sửa / huỷ một em → khung đổi theo). ponytail: tên do máy đặt — người đổi tên khung thì lần đổi lô sau ghi đè. */
   const sua = con.filter((x) => x.kh);
+  let buoc: BuocMo | undefined;
   if (sua.length) {
     if (boi !== null) ghiVuaSinh(sua.filter((x) => x.sinh.some((l) => lenhIds.includes(l.id))).map((x) => x.kh!.id));   // Đợt 43c: HV sau của cùng lần chuyển vào việc đang mở
     const luc = nowIso();
     for (const x of sua) if (x.kh!.title !== ten(x)) db().prepare('UPDATE tasks SET title = ?, updated_at = ? WHERE id = ?').run(ten(x), luc, x.kh!.id);
-    theoQuyetDinh(sua.map((x) => ({ id: x.kh!.id, khoa: x.kh!.k, moTa: moTa(x), raLenh: x.hv.map((l) => l.nguoi_ra_lenh) })), luc);
+    buoc = theoQuyetDinh(sua.map((x) => ({ id: x.kh!.id, khoa: x.kh!.k, moTa: moTa(x), raLenh: x.hv.map((l) => l.nguoi_ra_lenh) })), luc);
     const cap = sua.flatMap((x) => emCua(x).map((l) => [x.kh!.id, l.student_id]));
     db().prepare(`DELETE FROM task_students WHERE task_id IN (${DS_JSON}) AND case_id IS NULL
         AND (task_id, student_id) NOT IN (SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?))`).run(J(sua.map((x) => x.kh!.id)), J(cap));
     chenNhieuDong('INSERT OR IGNORE INTO task_students (task_id, student_id, created_at)', cap.map(([t, s2]) => [t, s2, luc]));
   }
-  datTheoCon(sua.map((x) => lai.get(x.kh!.id) ?? x.kh!), boi);
+  datTheoCon(sua.map((x) => lai.get(x.kh!.id) ?? x.kh!), boi, false, buoc);
   const moi = con.filter((x) => !x.kh);
   if (!moi.length) return;
   taoViecChinh('chuyen_lop', moi.map((x) => {
