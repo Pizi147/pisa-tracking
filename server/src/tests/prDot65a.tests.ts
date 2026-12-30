@@ -87,4 +87,22 @@ export async function runPrDot65aTests(t: YThucTestKit) {
     } finally { for (const id of ids) conn.prepare('DELETE FROM viec_theo_doi WHERE loai = ? AND ref_id = ?').run('van_hanh', id), conn.prepare('DELETE FROM task_history WHERE task_id = ?').run(id), conn.prepare('UPDATE tasks SET progress = ? WHERE id = ?').run('stopped', id); }
   });
 
+  // ---------------------------------------------------------------- câu 6 · ô GV thành "Chưa có"
+  check('65a-6 · N560 ⑥: đổi GV môn thành "Chưa có": bản xem trước ghi đúng số Case GV cũ còn giữ (0 thì 0), lưu xong Case vẫn ở GV đó; A → B thì không ghi', thu(() => {
+    const cu = nguoi(['teacher', ['MB']]), moi = nguoi(['teacher', ['MB']]), kho = one(`SELECT student_id id FROM enrollments WHERE class_id = ? AND status = 'active' ORDER BY student_id`, FT).id;
+    conn.prepare(`UPDATE teacher_assignments SET status = 'ended', effective_to = ? WHERE class_id = ? AND skill = 'reading' AND status = 'active'`).run(TODAY, FT);
+    them(`INSERT INTO teacher_assignments (class_id, user_id, skill, is_core, effective_from, status, created_at) VALUES (?, ?, 'reading', 0, '2026-01-05', 'active', ?)`, FT, cu, NOW);
+    conn.prepare('UPDATE users SET status = ? WHERE id = ?').run('active', cu);
+    const o = all(`SELECT user_id, skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active'`, FT).map((r) => ({ userId: r.user_id, skill: r.is_core ? null : r.skill, isCore: !!r.is_core }));
+    const bo = o.filter((x) => x.userId !== cu), sang = o.map((x) => (x.userId === cu ? { ...x, userId: moi } : x));
+    const xem = (slots: any[]) => lam(() => pc.xemTruocLuu(HEAD, { lop: [{ classId: FT, slots }] })).lop, vanO = (slots: any[]) => d.caseVanOPc(xem(slots));
+    bang(vanO(bo), [], 'chưa giữ Case nào');
+    const caseIds = [1, 2].map((i) => lam(() => cases.reportIssue(loadPrincipal(cu), { studentId: kho, topic: 'reading', primaryCode: d.issuesForTopic('reading')[0].code, title: `D65A R${i}`, summary: 'HV làm chậm ở Passage 3.', parallel: true, idempotencyKey: `d65a-r${i}` })).id as number);
+    bang(caseIds.map((id) => one('SELECT owner_user_id u FROM sos_cases WHERE id = ?', id).u), [cu, cu], 'mẫu: Case của GV cũ');
+    bang([vanO(bo), xem(bo)[0].cap.length], [[{ ai: cu, n: 2 }], 0], 'thành Chưa có'); bang(vanO(sang), [], 'đổi sang GV khác');
+    lam(() => pc.luuPhanCong(HEAD, { lop: [{ classId: FT, slots: bo }], hieuLuc: { loai: 'hom-nay' } }));
+    bang(caseIds.map((id) => one('SELECT owner_user_id u FROM sos_cases WHERE id = ?', id).u), [cu, cu], 'lưu xong vẫn ở GV cũ');
+    for (const f of ['modules/classes/TeacherAssignPanel.tsx', 'modules/students/GocPhanCongGv.tsx']) assert(/hopCaseVanO\(ds, /.test(web(f)) && /san=\{hop\.san\}/.test(web(f)), `${f}: mở hộp`);
+  }));
+
 }

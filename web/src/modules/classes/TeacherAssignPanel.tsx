@@ -10,12 +10,12 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { Empty, Skeleton } from '../../ui/ui.tsx';
 import {
   chonKhiDoiTach, daDoiPhanCong, doiTheoO, gopChonSau409, kiemPhanCong, laCapBanGiao, luuNgayDuoc, moRongPhanCong, nenTachFou, nhomGiaoVienBoMon, oTrongPc, slotsTuO, tenMon, tenMonNgan, tuanLich,
-  type DoiChoPc, type KetQuaLuuPc,
+  type DoiChoPc, type KetQuaLuuPc, type XemTruocLuu,
 } from '@shared/domain/index.ts';
 import { LuoiPhanCong, NutTachFou, loiTaiO, useTachFou } from './ClassCreatePanel.tsx';
 import { DongXem, PhanThongTin } from './ThongTinLopPanel.tsx';
 import { TenGiaoVien } from './TenGiaoVien.tsx';
-import { DongLuuO, HopLuuPhanCong, luuThang, type LopLuuPc, type LuuTaiO } from './HopLuuPhanCong.tsx';
+import { DongLuuO, HopLuuPhanCong, hopCaseVanO, luuThang, type LopLuuPc, type LuuTaiO } from './HopLuuPhanCong.tsx';
 import type { HoSoLop } from './DauTrangLop.tsx';
 import { coPanelDangSua } from '../../ui/khungPanelChung.ts';
 import { useViecVuaSinh, useXemViec } from '../congViec/khoVuaSinh.ts';
@@ -98,7 +98,7 @@ export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, onDong, oMo 
   useEffect(() => { if (!refreshing) setKhoa((k) => (k === 'tra' ? null : k)); }, [refreshing]);
   const [moDaDay, setMoDaDay] = useState(false);
   /** Hộp Lưu (hiệu lực + bàn giao) đang mở: bức tranh chốt lúc bấm Lưu; hộp neo cạnh panel Thông tin lớp. */
-  const [hop, setHop] = useState<{ slots: LopLuuPc['slots']; neo: HTMLElement | null } | null>(null);
+  const [hop, setHop] = useState<{ slots: LopLuuPc['slots']; neo: HTMLElement | null; san?: XemTruocLuu | null } | null>(null);
   const goc = useRef<HTMLDivElement>(null);
   const lf = useLoiForm();
   const fou = useTachFou(data?.programmeCode ?? null, data?.skills ?? [], chon, setChon);
@@ -229,14 +229,15 @@ export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, onDong, oMo 
     setLoiLuu(null); setOLuu((s) => Object.fromEntries(Object.entries(s).filter(([, x]) => x.tt !== 'loi')));
     const doi = doiNhap;
     /* Có cặp A → B: cùng hộp hiệu lực + bàn giao với góc Phân công GV; không cặp (Chưa có → B, bỏ người): lưu thẳng, hôm nay. */
-    if (doi.some(laCapBanGiao)) {
+    const moHop = (san?: XemTruocLuu) => {
       /* Neo vào khung panel (`data-pn`): `role="dialog"` của KhungPanel nổi là lớp phủ kín màn, mép trái 0 → hộp lạc ra góc màn. */
       const panel = goc.current?.closest<HTMLElement>('[data-pn]') ?? goc.current?.closest<HTMLElement>('[role="dialog"]') ?? goc.current;
-      setHop({ slots, neo: panel });
-      return;
-    }
+      setHop({ slots, neo: panel, san });
+    };
+    if (doi.some(laCapBanGiao)) { moHop(); return; }
     setBusy(true);
-    try { daLuu(await luuThang([{ classId: lop.id, slots, phienBan: data.phienBan ?? '' }])); } catch (e) { baoLoiLuu(e); } finally { setBusy(false); }
+    const ds = [{ classId: lop.id, slots, phienBan: data.phienBan ?? '' }];
+    try { const san = await hopCaseVanO(ds, doi); if (san) moHop(san); else daLuu(await luuThang(ds)); } catch (e) { baoLoiLuu(e); } finally { setBusy(false); }
   };
   const gvcn = lop.coreTeachers[0] ?? null;
   const nhom = nhomGiaoVienBoMon(lop.skills.map((x) => x.skill), lop.skillTeachers, lop.programme?.code ?? null);
@@ -303,7 +304,7 @@ export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, onDong, oMo 
       )}
     </PhanThongTin>
     {hop && data && (
-      <HopLuuPhanCong lop={[{ classId: lop.id, code: lop.code, slots: hop.slots, phienBan: data.phienBan ?? '' }]} ten={tenNguoi}
+      <HopLuuPhanCong san={hop.san} lop={[{ classId: lop.id, code: lop.code, slots: hop.slots, phienBan: data.phienBan ?? '' }]} ten={tenNguoi}
         neoEl={hop.neo} neo={window.innerWidth < 1100 ? 'tam-duoi' : 'dong'} canh="trai"
         onQuayLai={() => setHop(null)} onDaLuu={(kq) => daLuu(kq, kq.viec, kq.nguoiCu, kq.soViec)} onLoi={baoLoiLuu} />
     )}

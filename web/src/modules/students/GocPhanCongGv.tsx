@@ -9,7 +9,7 @@ import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useDienThoai, useManHinh } from '../../ui/TheDong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import type { NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
-import { DongLuuO, HopChoDoi, HopLuuPhanCong, luuThang, type LopLuuPc, type LuuTaiO } from '../classes/HopLuuPhanCong.tsx';
+import { DongLuuO, HopChoDoi, HopLuuPhanCong, hopCaseVanO, luuThang, type LopLuuPc, type LuuTaiO } from '../classes/HopLuuPhanCong.tsx';
 import { BangLopPc } from './phanCongGv/BangLopPc.tsx';
 import { ChonGvPc, OGv, type TrangThaiO } from './phanCongGv/OGv.tsx';
 import { DaiToPc, TongHopPc } from './phanCongGv/TongHopPc.tsx';
@@ -18,7 +18,7 @@ import { ThanhLuuPc } from './phanCongGv/ThanhLuuPc.tsx';
 import {
   chonCuaLop, conTrongGocPc, demPhanCong, doiTheoO, duongHoSoGiaoVien, gopNhapBanMoi, kiemDongPc, laCapBanGiao, laVaiQuanLy, locLopPc, lopSauNhap, luuNgayDuoc, moRongPhanCong,
   nhanDayDuoc, oDongPc, oPhanCong, oThieuLop, oThieuPc, oTrongPc, slotsDongPc, tenMonNgan, tuanLich,
-  type ChonDongPc, type DemGv, type GocNhapPc, type GvPc, type KetQuaLuuPc, type LopPc, type SlotPhanCong, type TrangPhanCongGv,
+  type ChonDongPc, type DemGv, type DoiO, type GocNhapPc, type GvPc, type KetQuaLuuPc, type LopPc, type SlotPhanCong, type TrangPhanCongGv, type XemTruocLuu,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
@@ -68,7 +68,7 @@ export function GocPhanCongGv({ branchId, khung, chonKhung, q, onQ, coTheTaoLop,
   const [to, setTo] = useState<number | null>(null);
   const [thieu, setThieu] = useState(false);
   const [mo, setMo] = useState<{ classId: number; khoa: string } | null>(null);
-  const [hop, setHop] = useState<{ ids: number[]; tuan: string | null; neo: HTMLElement | null } | null>(null);
+  const [hop, setHop] = useState<{ ids: number[]; tuan: string | null; neo: HTMLElement | null; san?: XemTruocLuu | null } | null>(null);
   const [hopCho, setHopCho] = useState<{ classId: number; neo: HTMLElement | null } | null>(null);
   const [dangSuaThe, setDangSuaThe] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -244,17 +244,19 @@ export function GocPhanCongGv({ branchId, khung, chonKhung, q, onQ, coTheTaoLop,
     }
     const ds = lopLuu(ids);
     let tuan: string | null = null;
+    const doiHet: DoiO[] = [];
     const coCap = ds.some((x) => {
       const l = lop.find((y) => y.id === x.classId)!;
       const doi = doiTheoO(l.ct, l.kyNang, l.slots, moRongPhanCong(l.ct, l.kyNang, x.slots));
       for (const d of doi) tuan ??= l.cho.find((c) => c.khoa === d.khoa)?.hieuLuc ?? null;
+      doiHet.push(...doi);
       return doi.some(laCapBanGiao);
     });
     setLoiHang((x) => { const y = { ...x }; ids.forEach((id) => delete y[id]); return y; });
     boOLuu((k, x) => x.tt === 'loi' && ids.includes(Number(k.split('|')[0])));
     if (coCap || tuan) { setHop({ ids, tuan, neo }); return; }
     setBusy(true);
-    try { daLuuXong({ ...(await luuThang(ds)), viec: 0, soViec: 0, nguoiCu: null }, ds); } catch (e) { loiLuu(e, ids); }
+    try { const san = await hopCaseVanO(ds, doiHet); if (san) { setHop({ ids, tuan, neo, san }); setBusy(false); return; } daLuuXong({ ...(await luuThang(ds)), viec: 0, soViec: 0, nguoiCu: null }, ds); } catch (e) { loiLuu(e, ids); }
   };
 
   /* ------------------------------------------------------------ ô + danh sách chọn */
@@ -458,7 +460,7 @@ export function GocPhanCongGv({ branchId, khung, chonKhung, q, onQ, coTheTaoLop,
           onChon={(v) => setO(lopMo, mo.khoa, v)} onDong={() => setMo(null)} />
       )}
       {hop && (
-        <HopLuuPhanCong lop={lopLuu(hop.ids)} tuanMacDinh={hop.tuan} neoEl={hop.neo} neo={dt || hep ? 'tam-duoi' : 'dong'} ten={ten}
+        <HopLuuPhanCong san={hop.san} lop={lopLuu(hop.ids)} tuanMacDinh={hop.tuan} neoEl={hop.neo} neo={dt || hep ? 'tam-duoi' : 'dong'} ten={ten}
           onQuayLai={() => { const neo = hop.neo; setHop(null); neo?.focus(); }} onLoi={(e) => loiLuu(e, hop.ids)} onDaLuu={(kq) => daLuuXong(kq, lopLuu(hop.ids))} />
       )}
       {lopCho && hopCho && (
