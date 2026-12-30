@@ -73,11 +73,27 @@ export async function runPrDot75dTests({ check, checkAsync, assert }: any) {
     await g.het();
   });
 
-  await checkAsync('75d-5 · G29: panel Quá hạn cả phạm vi ghi "gồm việc cũ" (số gồm cả việc từ trước khoảng), tab Chưa xong ghi "trong khung"', async () => {
+  await checkAsync('75d-5 · G29: panel Quá hạn cả phạm vi ghi "gồm việc cũ" (số gồm cả việc từ trước khoảng), panel Chưa xong cũng gồm việc cũ (75d-7)', async () => {
     const g = await moVanHanh();
     await g.bam(/3 việc quá hạn — xem theo người/);
     assert(g.chu().includes('Quá hạn · gồm việc cũ') && !g.chu().includes('Quá hạn · trong khung'), g.chu().slice(-400));
     await g.het();
+  });
+
+  await checkAsync('75d-7 · G29: chữ khớp số — "Chưa xong" gồm việc cũ, "Làm muộn + quá hạn" chỉ đếm hạn trong khung', async () => {
+    /* Số của người thử: nợ 3 quá hạn (2 việc từ trước khoảng), 4 chưa xong, muộn 1. */
+    const s = dm.gopVh({ vai: { TVV: { dung: 1, muon: 1, chua: 1, quaHan: 3, nhom: Object.fromEntries(dm.NHOM_VIEC.map((k: string, i: number) => [k, { chua: i ? 0 : 4, quaHan: i ? 0 : 3 }])) } } });
+    assert(s.chuaLam === 4 && s.quaHan === 3 && s.tre === 2, `chưa xong gồm việc cũ, muộn + quá hạn chỉ trong khung: ${JSON.stringify(s)}`);
+    const g = await moVanHanh();
+    const bang = g.chu();
+    assert(bang.includes('Chưa xong · gồm việc cũ') && !bang.includes('Chưa xong · trong khung'), `thẻ Chưa xong: ${bang.slice(0, 400)}`);
+    assert(bang.includes('muộn + quá hạn / tới hạn · hạn trong khung'), `đầu cột %: ${bang.slice(0, 900)}`);
+    await g.bam(/4 việc chưa xong — xem theo người/);
+    const hop = g.doc.body.querySelector('[role="dialog"]')?.textContent ?? '';
+    assert(hop.includes('Chưa xong · gồm việc cũ') && hop.includes('Việc mo-cu') && !hop.includes('Chưa xong · trong khung'), `panel Chưa xong cả phạm vi: ${hop.slice(0, 500)}`);
+    await g.het();
+    const goc = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
+    assert(fs.readFileSync(path.join(goc, 'web/src/modules/phanTich/BangVanHanh.tsx'), 'utf8').includes("t('Làm muộn + quá hạn · hạn trong khung')"), 'cột Excel');
   });
 
   const chuTre: any = await import('../../../shared/i18n/chuTre.ts');

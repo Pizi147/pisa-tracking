@@ -116,7 +116,7 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
     ...NHOM_VIEC.map((k, i): CotBang => ({ key: k, nhan: NHOM_VIEC_LABEL[k], kieu: 'so', nhom: NHOM_CL, tach: i === 0, rong: 112 })),
     { key: 'chua', nhan: t('Chưa xong'), kieu: 'so', nhom: NHOM_K, tach: true, rong: 96 },
     { key: 'qh', nhan: t('Quá hạn'), kieu: 'so', nhom: NHOM_K, rong: 96 },
-    { key: 'pt', nhan: t('% quá hạn'), dv: t('muộn + quá hạn / tới hạn'), kieu: 'so', nhom: NHOM_K, rong: 104 },
+    { key: 'pt', nhan: t('% quá hạn'), dv: t('muộn + quá hạn / tới hạn · hạn trong khung'), kieu: 'so', nhom: NHOM_K, rong: 104 },
   ];
   const oCua = (d: Dong, c: CotBang): ReactNode => {
     const { h, s } = d;
@@ -187,7 +187,7 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
   const hangXep375 = (
     <div className={`${O3} border-t px-3 py-2`} style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
       {([['chua', t('Chưa xong')], ['qh', t('Quá hạn')], ['pt', t('% quá hạn')]] as const).map(([k, n]) => (
-        <NutXep key={k} nhan={n} phu={t('trong khung')} dang={xep.cot === k} chieu={xep.chieu} onClick={() => xep.onXep(k)}
+        <NutXep key={k} nhan={n} phu={k === 'pt' ? t('trong khung') : t('gồm việc cũ')} dang={xep.cot === k} chieu={xep.chieu} onClick={() => xep.onXep(k)}
           className="min-h-11 content-center justify-items-start text-left text-xs font-semibold text-[color:var(--text-dim)]" />
       ))}
     </div>
@@ -212,7 +212,7 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
       xuatBaoCao({ bao: t('Bảng vận hành'), cn: data.cn == null ? null : data.tenChiNhanh, ct: null, khoang, homNay }, [{
         ten: t('Bảng vận hành'), tong: [hang.length - 1],
         dau: [[t('Người'), t('Vai'), ...NHOM_VIEC.flatMap((k) => [NHOM_VIEC_LABEL[k], null]), `${t('Trong khung')} · ${nhanKhung}`, null, null, null, null],
-          [null, null, ...NHOM_VIEC.flatMap(() => [t('Chưa xong'), t('Quá hạn')]), t('Chưa xong'), t('Quá hạn'), t('% quá hạn'), t('Làm muộn + quá hạn'), t('Tới hạn')]],
+          [null, null, ...NHOM_VIEC.flatMap(() => [t('Chưa xong'), t('Quá hạn')]), t('Chưa xong'), t('Quá hạn'), t('% quá hạn'), t('Làm muộn + quá hạn · hạn trong khung'), t('Tới hạn')]],
         hang,
       }]);
     } finally { setDangXuat(false); }
@@ -258,7 +258,7 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
       ) : (
         <>
           <DaiChiSo cot={3} ba375 ds={[
-            { ten: t('Chưa xong'), ky: t('trong khung'), gt: soBamDai(tong.chua, false, t('{n} việc chưa xong — xem theo người', { n: tong.chua }), 'chua'), nho: t('việc'),
+            { ten: t('Chưa xong'), ky: t('gồm việc cũ'), gt: soBamDai(tong.chua, false, t('{n} việc chưa xong — xem theo người', { n: tong.chua }), 'chua'), nho: t('việc'),
               mau: [t('{n} người', { n: nguoi.filter(({ s }) => s.chuaLam).length }), cg.chuaLam ? t('{n} chưa có người giữ', { n: cg.chuaLam }) : null].filter(Boolean).join(' · ') },
             { ten: t('Quá hạn'), ky: t('gồm việc cũ'), gt: soBamDai(tong.qh, true, t('{n} việc quá hạn — xem theo người', { n: tong.qh }), 'qh'), nho: t('việc'),
               mau: [t('{n} người', { n: nguoi.filter(({ s }) => s.quaHan).length }), qhCu ? t('{n} việc từ trước khoảng này', { n: qhCu }) : null].filter(Boolean).join(' · ') },
@@ -376,7 +376,7 @@ function PanelVanHanh({ q, mo, nhomCa, gv, nhanKhung, cnTen, khoang, onDong }: {
   };
   const soTab = (k: TabVh) => (data ? theoTab(k).length : null);
   const nhanTab: Record<TabVh, string> = { chua: t('Chưa xong'), qh: t('Quá hạn'), tre: t('Làm muộn'), xong: t('Đã xong') };
-  const tieu = ca ? `${nhanTab[tab]} · ${tab === 'qh' ? t('gồm việc cũ') : t('trong khung')}` : mo.nguoi === 0 ? t('Chưa có người giữ') : mo.ten;
+  const tieu = ca ? `${nhanTab[tab]} · ${tab === 'qh' || tab === 'chua' ? t('gồm việc cũ') : t('trong khung')}` : mo.nguoi === 0 ? t('Chưa có người giữ') : mo.ten;
   const rongChu = tab === 'chua' ? t('Không có việc chưa xong nào.') : tab === 'qh' ? t('Không còn việc nào quá hạn.') : tab === 'tre' ? t('Không có việc làm muộn nào trong khung.') : t('Chưa có việc nào xong trong khung.');
   return (
     <KhungPanel tieuDe={tieu} rong="so720" onDong={onDong}

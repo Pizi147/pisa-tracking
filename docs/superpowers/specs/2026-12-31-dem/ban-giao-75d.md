@@ -26,6 +26,12 @@ Chủ SP cho làm theo khuyến nghị, **sáng xem lại**.
 - Cách đếm ở máy chủ không đổi. Chỉ tab "Làm muộn" đổi số (bớt việc còn mở; những việc đó nằm ở tab "Quá hạn").
 - **Hồ sơ giáo viên ngoài dòng "Phân tích và Bảng vận hành"**: nó mở chung panel số với tab Giáo viên, để nguyên thì thẻ ghi "Chưa làm" mà panel ghi "Quá hạn".
 
+## Sửa sau rà lần hai
+- "Chưa xong" (thẻ, tên panel, chip xếp) ghi **gồm việc cũ**; "Làm muộn + quá hạn" (dòng phụ cột %, Excel) ghi thêm **hạn trong khung**. Không đổi cách đếm. Ca 75d-7.
+- PTA quyết: giữ tên "% quá hạn"; "Có gì mới" chưa thêm; bài lớp thường "chỉ ghi điểm" vẫn trong mẫu số (PTA hỏi chủ SP).
+- Còn: tiêu đề nhóm cột "Trong khung" (bảng và Excel) vẫn đứng trên hai cột Chưa xong, Quá hạn có gồm việc cũ.
+- 35 tệp phép kiểm liên quan 71n và Bảng vận hành: 1309 đạt, 0 lỗi. `tsc` web, 9 `scripts/kiem-*` đạt. Ảnh: `71n-da-thay-1440-sau.png`, `75d-van-hanh-2-1440-sau.png`, `75d-van-hanh-chua-1440-sau.png`.
+
 ## Câu cần PTA / chủ SP xem
 - **"% quá hạn"** gồm cả việc làm muộn (cách tính N234 ③), lệch chữ "Quá hạn" mới. Giữ tên và cách tính. Đề xuất nếu muốn đổi: "% trễ hạn".
 - Còn chữ "Chưa làm" ở ngoài phạm vi: Tổng quan (`TongQuanV5`, "n chưa làm"), công tắc ở cột Công việc hồ sơ lớp (`CotViecLop`), `DanhSachHvLop`, Case (`CasePanel`, nghĩa khác). Nhắc việc và Công việc: phiên dot-74.

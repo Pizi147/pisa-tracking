@@ -42,7 +42,13 @@ Ca kiểm ở `server/src/tests/prDot71m.tests.ts` (dữ liệu tên giả; ph�
 - P2-2: dán lại kèm tiêu đề thay dòng chưa chắc **theo tên** (một đổi một); hai ngày sinh hoặc email đều đọc được mà khác nhau thì giữ cả hai. Ca 71n-7.
 - P2-3, P3-1: đọc theo cột lần trước vẫn giữ cờ; có "Theo mẫu chung"; dòng thiếu ô cuối, ô điểm sai không còn đẩy cả lần dán về mẫu chung. Ca 71n-3, 5 (hàm đọc thật).
 - P3-2 (tab còn bản web cũ): không sửa, theo PTA.
-- Còn: vùng dán chỉ MỘT dòng và chỉ có ô S / Target thì không phân biệt được với dòng chỉ có Target, vẫn "Sẵn sàng".
+- Kẽ hở "một dòng chỉ có ô S / Target" đã đóng ở lần sau.
+
+### Sửa sau rà lần hai (commit "Đợt 71n, 75d: sửa sau rà lần hai")
+- **Tính theo cả lần dán** (thay P2-1): không tiêu đề mà có ô ngoài Tên · Ngày sinh · Email thì mọi dòng chưa chắc, kể cả HV để trống điểm. Ca 71n-2, 6, 8.
+- **Thay dòng** (thay P2-2): bảng có tiêu đề thay dòng của mọi lần dán chưa chắc, một đổi một theo tên trong từng lần. Ô gõ tay mà bảng mới không có thì giữ. "Đã thay n dòng · Hoàn tác" trên lưới; Hoàn tác trả dòng cũ, giữ dòng mới. Ca 71n-11, 12, 13.
+- Ô ngày sinh "12/5", email gõ sai không còn làm cả lần dán lệch (ca 71n-9); câu "Đang đọc" tiếng Anh (ca 71n-10).
+- Còn: lần dán đã bấm "Đúng thứ tự cột" không bị thay (dán lại thì nối thêm); đổi cách đọc của chính một lần dán vẫn đọc lại từ đầu, mất ô đã sửa ở lần đó (như trước). Ô TVV chọn tay đi cùng đường giữ ô nhưng chưa có ca riêng.
 
 ## Tệp ngoài dòng "Tệp" của kế hoạch
 Không tệp nào nằm trong danh sách cấm.

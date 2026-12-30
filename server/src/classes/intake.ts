@@ -192,10 +192,9 @@ export function parsePaste(text: string, o: { classId?: number | null; coTieuDe?
     throw badRequest('Dòng tiêu đề chưa có cột "Họ và tên". Thêm cột đó, hoặc bấm "Dòng đầu là học viên?" để đọc theo mẫu Excel chung.');
   }
   const homNay = demoToday();
-  /* 71n: đọc theo VỊ TRÍ (mẫu chung hay cột lần dán trước) mà vùng dán có điểm thì không suy chắc được cột: mọi dòng có ô ngoài Họ tên · Ngày sinh · Email
-     đều chưa chắc — điểm có thể đã rơi vào Target, "Đã thi tới MT" hay cột lớp này bỏ. */
-  const coO = (cells: string[], chon: (k: string) => boolean) => cells.some((v, i) => chon(viTri[i] ?? '') && coDuLieu(v));
-  const coDiem = !cach.coTieuDe && dong.some((d) => coO(d, (k) => (COT_DIEM as readonly string[]).includes(k)));
+  /* 71n: đọc theo VỊ TRÍ (mẫu chung hay cột lần dán trước) mà vùng dán có ô ngoài Họ tên · Ngày sinh · Email thì không suy chắc được cột: cả LẦN DÁN chưa chắc,
+     kể cả HV để trống điểm — điểm có thể đã rơi vào Target, "Đã thi tới MT" hay cột lớp này bỏ, và từng dòng không cho biết bảng gốc xếp cột thế nào. */
+  const chuaChac = !cach.coTieuDe && dong.some((d) => d.some((v, i) => !['fullName', 'dob', 'email'].includes(viTri[i] ?? '') && coDuLieu(v)));
   const rows: IntakeRow[] = [];
   for (const cells of dong.slice(batDau)) {
     const row: IntakeRow = {};
@@ -204,10 +203,9 @@ export function parsePaste(text: string, o: { classId?: number | null; coTieuDe?
     if (row.startWeek) { const w = docNgayNhap(docTuanLich(row.startWeek, homNay) ?? row.startWeek, homNay); if (w.iso) row.startWeek = mondayOf(w.iso); }
     /* Q29-1 + OV-9: '-' / "không cam kết" hiện thống nhất là KCK trên lưới; "6.5 kck" → "6.5 KCK" (Target + dấu KCK). */
     if (typeof row.target === 'string') row.target = chuanOTarget(row.target);
-    if (coDiem && coO(cells, (k) => !['fullName', 'dob', 'email'].includes(k))) row.cotChuaChac = true;
-    if (Object.keys(row).length) rows.push(row);
+    if (Object.keys(row).length) rows.push(chuaChac ? { ...row, cotChuaChac: true } : row);
   }
-  cach.chuaChac = rows.some((r) => r.cotChuaChac);
+  cach.chuaChac = chuaChac && rows.length > 0;
   return { rows, cotBoQua: cach.boQua, cach };
 }
 

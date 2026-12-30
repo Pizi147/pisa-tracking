@@ -258,8 +258,9 @@ function theoCotTruoc(cotTruoc: unknown, dong: string[][]): (CotNhap | null)[] |
   const cot = cotTruoc as (CotNhap | null)[];
   const hop = (k: CotNhap | null, v: string) => {
     if (!k || TRONG.has(v.toLowerCase())) return true;
-    if (k === 'email') return !!docEmail(v).email;
-    if (k === 'dob') return !!docNgayNhap(v, '2100-12-31').iso;
+    /* Ô gõ sai (ngày "12/5", email thiếu đuôi) vẫn đúng cột — xem trước báo tại ô; chỉ giá trị KHÁC KIỂU (số, tên) mới là lệch cột. */
+    if (k === 'email') return v.includes('@');
+    if (k === 'dob') return !!docNgayNhap(v, '2100-12-31').iso || /^\d{1,2}[/-]\d{1,4}([/-]\d{0,4})?$/.test(v);
     return !(COT_DIEM as readonly string[]).includes(k) || (!docEmail(v).email && !docNgayNhap(v, '2100-12-31').iso);
   };
   return Math.max(...dong.map((d) => d.length)) === cot.length && dong.every((d) => cot.every((k, i) => hop(k, (d[i] ?? '').trim()))) ? cot : null;
