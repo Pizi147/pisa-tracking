@@ -6,7 +6,7 @@
  * LT2b thêm hàm Cuối khoá (% hướng) CUỐI file này.
  */
 import { mocThuong } from './sos.ts';
-import { programmeOf, RATIO_PASS_THRESHOLD, tenMonNgan, laBaiTest, nhanBaiThuong } from './normal.ts';
+import { programmeOf, RATIO_PASS_THRESHOLD, tenMonNgan, nhanBaiThuong } from './normal.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { t } from '../i18n/index.ts';
 
@@ -53,7 +53,7 @@ export function tenBaiThuong(
 ): string {
   if (a.tenBai) return a.tenBai;   // Đợt 50b: tên riêng của lớp, không đánh số
   const ten = nhanBaiThuong(a.kind, a.attemptNo);
-  if (laBaiTest(a.kind, a.attemptNo)) return ten;   // Đợt 50a: "Test" phân biệt bằng tuần, không đánh số
+  if (a.kind === 'checkpoint') return ten;   // số đang lưu, không đếm lại (Đợt 66b); Đợt 50a: "Test" phân biệt bằng tuần
   const cung = rows.filter((r) => (r.kind === 'final') === (a.kind === 'final'));
   return cung.length > 1 ? `${ten} ${cung.filter((r) => r.attemptNo <= a.attemptNo).length}` : ten;
 }

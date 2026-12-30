@@ -4,7 +4,7 @@ import { hanChuNhat, ngayTheoGioVN } from './display.ts';
 import { hanTai, lechTuThuHai } from './hanMacDinh.ts';
 import { ENTRY_SKILLS } from './skills.ts';
 import { CHU_TOI_THIEU } from './khac.ts';
-import { CHUONG_TRINH_LIEN_TUC_CO_SAN, REGULAR_SKILLS, laMonRieng, programmeOf, tenMon } from './normal.ts';
+import { CHUONG_TRINH_LIEN_TUC_CO_SAN, REGULAR_SKILLS, laMonRieng, programmeOf, tenLoaiBai, tenMon } from './normal.ts';
 import { t } from '../i18n/index.ts';
 import { benCua, cauHinh, cauHinhPb, tenHien, type MucNguyenNhan, type NhanhNN } from './cauHinhCaseSos.ts';
 import { mocHetPa, theoHanDot35 } from './sos.ts';
@@ -326,6 +326,7 @@ export function caseTitle(c: {
     : c.tenBai ? `${c.tenBai} - `
     : kind === 'final' ? 'Final Test - '
     : kind === 'progress' ? 'Progress Test - '
+    : kind === 'checkpoint' ? `${tenLoaiBai(kind, c.latestAttemptNo)} - `
     : `MT${c.latestAttemptNo} - `;
   return t('{prefix}{label} dưới kỳ vọng', { prefix, label });
 }

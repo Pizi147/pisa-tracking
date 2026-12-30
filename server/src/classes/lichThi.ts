@@ -10,7 +10,7 @@
 import { DS_JSON, db, theoLo, theoLoJson } from '../db.ts';
 import { BO_MT_THEM_SQL,
   PERMISSIONS, chuanHoaMaLop, mondayOfDate, dsThangLichThi, ketLuanHienTai, suaLichTheoKetLuan, trangThaiLichThi, vaoLichThi, KET_LUAN_LICH_THI, laThangIso,
-  trangThaiSauThi, ketQuaThiThat, buocLichThi,
+  trangThaiSauThi, ketQuaThiThat, buocLichThi, nhanDotNgan,
   type ExamPlan, type KetLuanLichThi, type KetQuaVao, type LichThi, type TrangThaiSauThi, type BuocLichThi,
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -280,7 +280,7 @@ function chiTietLichThi(p: Principal, ds: readonly any[], standing: ReturnType<t
     for (const a of db().prepare(
       `SELECT a.cycle_id, a.class_id, a.kind, a.attempt_no, rp.week_start FROM assessment_attempts a JOIN report_periods rp ON rp.id = a.planned_period_id
         WHERE a.cycle_id IN (${ph}) AND a.status = 'planned' AND ${BO_MT_THEM_SQL('a')} AND rp.week_start >= ? AND ${LUOT_CON_KE_HOACH_SQL('a')} ORDER BY rp.week_start, a.attempt_no`).all(...lo, mondayOfDate(hom)) as any[]) {
-      if (!sapToi.has(a.cycle_id)) sapToi.set(a.cycle_id, { luot: tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? (a.kind === 'mt0' ? 'MT0' : a.kind === 'final' ? 'Final' : `MT${a.attempt_no}`), tuan: a.week_start });
+      if (!sapToi.has(a.cycle_id)) sapToi.set(a.cycle_id, { luot: tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? (a.kind === 'mt0' ? 'MT0' : a.kind === 'final' ? 'Final' : nhanDotNgan(a.kind, a.attempt_no) ?? 'MT'), tuan: a.week_start });
     }
   });
   const demLs = new Map<number, number>();
