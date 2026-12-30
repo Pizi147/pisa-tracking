@@ -80,7 +80,7 @@ export async function runPrDot24bTests(t: any) {
     const s = doc('web/src/modules/students/StudentsPage.tsx');
     assert(!/<Empty title=\{[^\n]*Không có trong lớp của bạn/.test(s), 'vẫn là khung trống cao');
     assert(/data\.lopKhac \? \(\s*<div className="flex [^"]*">\s*<span[^>]*>\{t\('Không có trong lớp của bạn'\)\}<\/span>\s*\{nutTim\}/.test(s), 'một dòng chữ + nút');
-    for (const n of ['Tìm ở Mọi chi nhánh', 'Tìm ở Lớp thường', 'Tìm ở Fast Track', 'Bỏ tìm']) assert(s.includes(`t('${n}')`), n);
+    for (const n of ['Tìm ở mọi chi nhánh', 'Tìm ở Lớp thường', 'Tìm ở Fast Track', 'Bỏ tìm']) assert(s.includes(`t('${n}')`), n);
   });
 
   const violationSvc: any = await import('../yThuc/violations.ts');

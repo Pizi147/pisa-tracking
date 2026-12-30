@@ -88,7 +88,7 @@ export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) 
     const v = nhanSoVoiTruoc(x.soVoiTruoc);
     return <span className={`font-semibold tabular-nums ${MAU_SO_VOI_TRUOC[v.tone]}`}>{v.chu}</span>;
   };
-  const gomSoVoi = { soVoiTruoc: (data?.gom?.hang ?? []).reduce((s, x) => s + (x.soVoiTruoc ?? 0), 0) };
+  const gomSoVoi = { soVoiTruoc: data?.soVoiTruoc === null ? null : (data?.gom?.hang ?? []).reduce((s, x) => s + (x.soVoiTruoc ?? 0), 0) };
   const oLop = (x: DongLopViPham, con: boolean) => (
     <>
       <td className="text-center tabular-nums"><OSo giaTri={x.viPham} nguon={nguon(x.khoa, 'vi-pham')} tieuDe={t('{ten} · vi phạm', { ten: x.nhan })} /></td>
@@ -219,7 +219,7 @@ export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) 
     return (
       <DaiChiSo ds={[
         { ten: t('HV cần chú ý'), ky: t('hôm nay'), gt: <SoCuon n={d.hvCanChuY.length} den="yt-hv" nhan={t('HV cần chú ý')} />, mau: nhom || undefined },
-        { ten: t('Vi phạm'), ky: t('trong kỳ'), gt: <OSo giaTri={viPham} nguon={nguon('tong', 'vi-pham')} tieuDe={t('Vi phạm')} vung="chi-so" />, mau: `${nhanSoVoiTruoc(d.soVoiTruoc).chu} ${t('so kỳ trước')}` },
+        { ten: t('Vi phạm'), ky: t('trong kỳ'), gt: <OSo giaTri={viPham} nguon={nguon('tong', 'vi-pham')} tieuDe={t('Vi phạm')} vung="chi-so" />, mau: d.soVoiTruoc === null ? undefined : `${nhanSoVoiTruoc(d.soVoiTruoc).chu} ${t('so kỳ trước')}` },
         /* AUDIT-1611 P1-08: "Chưa xử lý" = hiện tại (mọi vi phạm còn mở, như Công việc) — cùng tập bảng lớp + bảng học viên; "trong kỳ" chỉ cho Vi phạm. */
         { ten: t('Chưa xử lý'), ky: t('hiện tại'), gt: <OSo giaTri={cong('chuaXuLy')} nguon={nguon('tong', 'chua-xu-ly')} tieuDe={t('Chưa xử lý')} vung="chi-so" />, mau: t('vi phạm') },   // PT-GON (M3): "trên n vi phạm" = ô Vi phạm ngay cạnh; B10 mockup: dòng phụ đơn vị
         { ten: t('Lớp có vi phạm'), gt: <SoCuon n={lop.length} den="yt-lop" nhan={t('Lớp có vi phạm')} />, mau: siSo ? `${hv}/${t('{n} HV', { n: siSo })}` : hv ? t('{n} HV', { n: hv }) : undefined },

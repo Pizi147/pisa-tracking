@@ -643,14 +643,14 @@ export type DongHvCanChuY = {
 };
 export type DongLopViPham = {
   khoa: string; classId: number | null; nhan: string; viPham: number; chuaXuLy: number; quaHan?: number;
-  hvCoViPham: number; siSo: number | null; soVoiTruoc: number; gvcn: string | null;
+  hvCoViPham: number; siSo: number | null; soVoiTruoc: number | null; gvcn: string | null;
   con?: DongLopViPham[];
 };
 export type YThucPhanTichKetQua = {
   hvCanChuY: DongHvCanChuY[]; lop: DongLopViPham[];
   gom: { soLop: number; hang: DongLopViPham[] } | null;
-  /** V8-PT-2: tổng vi phạm kỳ này − kỳ liền trước, gồm cả lớp chỉ có vi phạm kỳ trước (không có dòng trong bảng). */
-  soVoiTruoc: number;
+  /** V8-PT-2: tổng vi phạm kỳ này − kỳ liền trước (cùng số ngày đã qua), gồm cả lớp chỉ có vi phạm kỳ trước; `null` khi xem Toàn bộ (K10-L08). */
+  soVoiTruoc: number | null;
   bienPhapTheoLoai: Record<string, number>; scopeEmpty: boolean;
 };
 

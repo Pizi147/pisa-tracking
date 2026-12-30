@@ -98,9 +98,11 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
 
   /* Dải số: cộng các người (vai đang lọc) + Chưa có người giữ khi xem mọi vai, không tìm (việc chưa có vai). */
   const loc = !!(vai || tim.trim() || chon);
-  const cg = loc || !data ? { quaHan: 0, chuaLam: 0, nhom: nhomRong() } : data.chuaGiu;
+  const cg = loc || !data ? { quaHan: 0, chuaLam: 0, cu: 0, nhom: nhomRong() } : data.chuaGiu;
   const tong = nguoi.reduce((a, { s }) => ({ chua: a.chua + s.chuaLam, qh: a.qh + s.quaHan, tre: a.tre + s.tre, den: a.den + s.denHan, muon: a.muon + s.muon }),
     { chua: cg.chuaLam, qh: cg.quaHan, tre: 0, den: 0, muon: 0 });
+  /* K10-L06: số Quá hạn gồm cả việc nợ từ trước khoảng (`s.chua` chỉ tính hạn trong khoảng). */
+  const qhCu = nguoi.reduce((a, { s }) => a + s.quaHan - s.chua, cg.cu);
 
   const moPanel = (h: HangVh | null, v: VaiVh | null, tab: TabVh, nhom: NhomViec | null = null, id: number | null = h?.id ?? null) =>
     setMo({ nguoi: id, ten: h?.ten ?? '', vai: v, tab, nhom, vaiNhan: v ?? (h ? vaiCua(h, vai).join(' · ') : undefined) });
@@ -258,8 +260,8 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
           <DaiChiSo cot={3} ba375 ds={[
             { ten: t('Chưa làm'), ky: t('trong khung'), gt: soBamDai(tong.chua, false, t('{n} việc chưa làm — xem theo người', { n: tong.chua }), 'chua'), nho: t('việc'),
               mau: [t('{n} người', { n: nguoi.filter(({ s }) => s.chuaLam).length }), cg.chuaLam ? t('{n} chưa có người giữ', { n: cg.chuaLam }) : null].filter(Boolean).join(' · ') },
-            { ten: t('Quá hạn'), ky: t('trong khung'), gt: soBamDai(tong.qh, true, t('{n} việc quá hạn — xem theo người', { n: tong.qh }), 'qh'), nho: t('việc'),
-              mau: t('{n} người', { n: nguoi.filter(({ s }) => s.quaHan).length }) },
+            { ten: t('Quá hạn'), ky: t('gồm việc cũ'), gt: soBamDai(tong.qh, true, t('{n} việc quá hạn — xem theo người', { n: tong.qh }), 'qh'), nho: t('việc'),
+              mau: [t('{n} người', { n: nguoi.filter(({ s }) => s.quaHan).length }), qhCu ? t('{n} việc từ trước khoảng này', { n: qhCu }) : null].filter(Boolean).join(' · ') },
             { ten: t('% quá hạn'), ky: t('trong khung'), gt: ptChu({ tre: tong.tre, denHan: tong.den }) ?? '—',
               mau: tong.den ? t('{a} / {b} việc tới hạn · {m} làm muộn', { a: tong.tre, b: tong.den, m: tong.muon }) : t('0 việc tới hạn') },
           ]} />

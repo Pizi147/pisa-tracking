@@ -18,7 +18,7 @@ export async function runPrSuaLoiATests(t: any) {
     assert(!src.includes('onClick={() => void tai()}>{t(\'Thử lại\')}'), 'Thử lại còn gọi cứng tai() (xuất danh sách)');
     assert(src.includes("setBuocLoi('dem')") && src.includes("setBuocLoi('bc')") && src.includes("setBuocLoi('ds')"), 'bước lỗi chưa ghi ở cả 3 nhánh');
     assert(src.includes("const thuLai = () => { if (buocLoi === 'dem') setDemLai((x) => x + 1); else void (buocLoi === 'bc' ? taiBc() : tai()); };")
-      && src.includes('}, [loai, thang, pham, demLai]);') && src.includes('onClick={thuLai}'), 'Thử lại đếm trước phải chạy lại đúng effect đếm (giữ tháng / phạm vi)');
+      && src.includes('}, [loai, thang, pham, demLai, dangDocCa]);') && src.includes('onClick={thuLai}'), 'Thử lại đếm trước phải chạy lại đúng effect đếm (giữ tháng / phạm vi)');
     assert(src.includes("if (loai !== 'bc' || !dsId.length) { setDem(null); setLoi(null); return undefined; }"), 'lỗi đếm treo khi đổi sang phạm vi 0 HV (PTA rà #2162)');
   });
 

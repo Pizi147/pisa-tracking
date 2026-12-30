@@ -10,7 +10,7 @@ import type { PlanDecision } from './cases.ts';
 
 /** Q13 Mô tả Case (luat/2 C-10, mục 2–3): hạn 5 ngày, SOS 3 là 3 ngày; lưu mô tả xong là việc Xác nhận PA. */
 export const quyCheMoTaCase = (han: string | null): QuyChe => ({
-  chu: chenHan(han ? t('Hạn {han} ({han:xac_nhan_case}; SOS 3: {han:xac_nhan_case.ngayGap}) · lưu xong bạn xác nhận PA', { han }) : t('Hạn {han:xac_nhan_case} (SOS 3: {han:xac_nhan_case.ngayGap}) · lưu xong bạn xác nhận PA')),
+  chu: han ? t('Hạn {han} · lưu xong bạn xác nhận PA', { han }) : chenHan(t('Hạn {hang:cn_4} · lưu xong bạn xác nhận PA')),
 });
 
 /** Q14 Xác nhận PA (luat/2 C-11, C-14): PA quy chế chạy từ ngày Bắt đầu (mặc định hôm nay), kết quả ghi theo kỳ của PA (N469). `tu` = null khi Bắt đầu là hôm nay. */
@@ -57,7 +57,7 @@ export const quyCheGhiKetQua = (x: { han: string | null; /** Kỳ của PA (N469
  * tới khi bấm Xác nhận Case (`POST /cases/:id/xac-nhan` → "PA Bổ trợ bắt đầu từ hôm nay") → câu theo mã: "lưu xong PA Bổ trợ chạy".
  */
 export const quyCheXacNhanCase = (han: string | null): QuyChe => ({
-  chu: chenHan(han ? t('Hạn {han} ({han:xac_nhan_case}) · lưu xong PA Bổ trợ chạy · quá hạn báo Head', { han }) : t('Hạn {han:xac_nhan_case} · lưu xong PA Bổ trợ chạy · quá hạn báo Head')),
+  chu: han ? t('Hạn {han} · lưu xong PA Bổ trợ chạy · quá hạn báo Head', { han }) : chenHan(t('Hạn {hang:cn_4} · lưu xong PA Bổ trợ chạy · quá hạn báo Head')),
 });
 
 /** Q28 / Q29 Xác nhận Case Speaking (luat/2 C-08, việc xem_nx_s): dùng nhận xét người chấm, hoặc viết khác (ngưỡng `CHU_TOI_THIEU_CASE`). */

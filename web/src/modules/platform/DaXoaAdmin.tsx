@@ -82,7 +82,9 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
     if (c.key === 'muc') {
       /* N431 A4: Quản trị — tên mục đậm, phần sau dấu " · " (tên HV, mã) chữ thường. */
       const cat = loai ? -1 : m.nhan.indexOf(' · ');
-      const chu = cat < 0 ? m.nhan : <>{m.nhan.slice(0, cat)}<span className="font-normal">{m.nhan.slice(cat)}</span></>;
+      /* K4-L18: Lưu trữ đã có cột "Lớp lúc xoá" → bỏ đuôi lớp trong tên HV (Quản trị không có cột đó: giữ). */
+      const nhan = loai === 'hoc_vien' && m.lop && m.nhan.endsWith(` · ${m.lop}`) ? m.nhan.slice(0, -(m.lop.length + 3)) : m.nhan;
+      const chu = cat < 0 ? nhan : <>{nhan.slice(0, cat)}<span className="font-normal">{nhan.slice(cat)}</span></>;
       return m.hocVienId ? <Link className="ten-hv ten-ho-so" to={`/hoc-vien/${m.hocVienId}`}>{chu}</Link> : chu;
     }
     if (c.key === 'lop') return m.lop ?? '—';

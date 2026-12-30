@@ -2,8 +2,6 @@
 import type { Dich } from '../en.ts';
 
 export const EN_QUY_CHE_CASE = {
-  'Hạn {han} ({han:xac_nhan_case}; SOS 3: {han:xac_nhan_case.ngayGap}) · lưu xong bạn xác nhận PA': 'Due {han} ({han:xac_nhan_case}; SOS 3: {han:xac_nhan_case.ngayGap}) · after saving you confirm the PA',
-  'Hạn {han:xac_nhan_case} (SOS 3: {han:xac_nhan_case.ngayGap}) · lưu xong bạn xác nhận PA': 'Due in {han:xac_nhan_case} (SOS 3: {han:xac_nhan_case.ngayGap}) · after saving you confirm the PA',
   'PA quy chế chạy từ {tu} · ghi kết quả {n} tuần một lần': 'Rule PA runs from {tu} · record results every {n} weeks',
   'PA quy chế chạy từ hôm nay · ghi kết quả {n} tuần một lần': 'Rule PA runs from today · record results every {n} weeks',
   'Không cần theo dõi: Head duyệt trong {n} ngày · duyệt thì Case đóng': 'No follow-up: Head approves within {n} days · approved closes the Case',
@@ -18,8 +16,6 @@ export const EN_QUY_CHE_CASE = {
   'Điều chỉnh / Thay PA cần lý do': 'Adjust / Replace PA needs a reason',
   'PA quy chế: không thay, không kết thúc sớm': 'Rule PA: no replacing, no early end',
   'PA quy chế: không thay · kết thúc sớm ở thẻ PA': 'Rule PA: no replacing · end early on the PA card',
-  'Hạn {han} ({han:xac_nhan_case}) · lưu xong PA Bổ trợ chạy · quá hạn báo Head': 'Due {han} ({han:xac_nhan_case}) · support PA runs once saved · overdue alerts Head',
-  'Hạn {han:xac_nhan_case} · lưu xong PA Bổ trợ chạy · quá hạn báo Head': 'Due in {han:xac_nhan_case} · support PA runs once saved · overdue alerts Head',
   'Viết khác: tối thiểu {n} ký tự · thay nhận xét người chấm': 'Write your own: at least {n} characters · replaces the marker comment',
   'Nhận xét của {ten} thành mô tả Case': "{ten}'s comment becomes the Case description",
   'Nhận xét người chấm thành mô tả Case': "The marker's comment becomes the Case description",

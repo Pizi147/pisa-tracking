@@ -1,4 +1,5 @@
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
+import { nhanThang } from '../../../shared/domain/lichThiOv15f.ts';
 import { createHash } from 'node:crypto';
 import { chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import { ngayTheoGioVN,
@@ -800,7 +801,7 @@ export function commitIntake(
     /* S3 L32: HV mới → việc chính (một việc mỗi lô, khoá = nhật ký lô) + GVCN · BPXL nhận thông tin, hoặc chỉ chuông. Mô tả: thông tin cơ bản từng HV. */
     if (out.nhap) tuyenLe(p, 'hv_moi', { khoa: out.nhap, lop: cls.id, hv: ok.map((r, i) => ({ id: studentIds[i], ten: r.fullName ?? '' })),
       dong: ok.map((r) => `- **${r.fullName ?? ''}**${[r.baselineScore != null && r.baselineScore !== '' ? `Đầu vào ${r.baselineScore}` : null,
-        r.target != null && r.target !== '' ? `Target ${r.target}` : null, r.examDate ? `Dự kiến thi ${ngayNgan(String(r.examDate))}` : null].filter(Boolean).map((x) => ` · ${x}`).join('')}`),
+        r.target != null && r.target !== '' ? `Target ${r.target}` : null, r.examDate ? `Dự kiến thi ${r.examDate.length === 7 ? nhanThang(r.examDate) : ngayNgan(r.examDate)}` : null].filter(Boolean).map((x) => ` · ${x}`).join('')}`),
       tao: docTaoViec('hv_moi', input.taoViec), tuan: tuanVaoLop(cls.id, ok) });
     if (out.nhap) baoTvvMoi(p, cls, out.nhap, ok.map((r, i) => ({ id: studentIds[i], ten: r.fullName ?? '', tvv: r.consultantUserId ?? null })), luc);
     if (key) {

@@ -202,13 +202,13 @@ export async function runPrOv12cTests(t: YThucTestKit) {
     for (const [k, v] of Object.entries(dd)) regular.saveRegularScore(P.admin, aid, k, { score: v, total: 20, lyDo: 'Phép kiểm OV12c' });
   };
 
-  check('OV12c-6 · Progress: mỗi Case một môn, nhãn SOS theo số môn trượt, việc "Xác nhận Case" hạn 5 ngày cố định (cả SOS 3)', () => thu(() => {
+  check('OV12c-6 · Progress: mỗi Case một môn, nhãn SOS theo số môn trượt, việc "Xác nhận Case" hạn Chủ nhật tuần mở, tối thiểu 4 ngày (cả SOS 3)', () => thu(() => {
     const em = taoEmThuong('OV12c FOU A', 'MB FOU 12');
     nhapThuong(em.pt, { listening: 8, reading: 8, writing: 8, speaking: 18 });
     const cs = all('SELECT * FROM sos_cases WHERE student_id = ? ORDER BY id', em.id);
     assert(cs.length === 3 && new Set(cs.map((c) => c.topic)).size === 3, `3 Case, mỗi Case một môn: ${cs.map((c) => c.topic)}`);
     assert(cs.every((c) => c.sos_level === 3), `SOS 3 (3 môn trượt): ${cs.map((c) => c.sos_level)}`);
-    assert(cs.every((c) => c.han_xac_nhan === dm.hanTheoNgay(TODAY, 5)), `hạn 5 ngày cố định: ${cs.map((c) => c.han_xac_nhan)}`);
+    assert(cs.every((c) => c.han_xac_nhan === dm.hanChuNhat(TODAY, 4)), `hạn Chủ nhật, tối thiểu 4 ngày: ${cs.map((c) => c.han_xac_nhan)}`);
     assert(/\[SOS 3\]/.test(cases.caseTitleOf(cs[0])), `tên Case có nhãn SOS: ${cases.caseTitleOf(cs[0])}`);
     const gv = loadPrincipal(P.normalCoreTeacher.userId);
     const ds = mywork.myWork(QL, { nguoi: 'tat-ca' }).items.filter((it: any) => it.studentId === em.id && it.group === 'cause');

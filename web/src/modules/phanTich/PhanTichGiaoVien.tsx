@@ -66,8 +66,9 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
   const ft = khung === 'ft';
   const nguonO = (h: HangPtGv, cot: string, cn?: number) => `/phan-tich/giao-vien/o?${cn ? new URLSearchParams({ ...Object.fromEntries(q), cn: String(cn) }) : q}&gv=${h.id}&cot=${cot}`;
 
-  /* Dải số: Σ các người (một nghĩa vụ thuộc đúng một người — sổ 1.2; S chéo chung không cộng). */
-  const cong = (k: 'chamDiem' | 'viecDungHan') => (data?.hang ?? []).reduce((a, h) => { const x = so3(h[k]); return x ? { dung: a.dung + x.dung, muon: a.muon + x.muon, chua: a.chua + x.chua } : a; }, { dung: 0, muon: 0, chua: 0 });
+  /* Dải số: Σ các người ĐANG HIỆN ở bảng (K10-L07: tìm một GV thì bằng hàng của GV đó) — một nghĩa vụ thuộc đúng một người (sổ 1.2); S chéo chung không cộng. */
+  const locNguoi = !!(chonGv || timCo);
+  const cong = (k: 'chamDiem' | 'viecDungHan', ds: readonly HangPtGv[] = nguoi) => ds.reduce((a, h) => { const x = so3(h[k]); return x ? { dung: a.dung + x.dung, muon: a.muon + x.muon, chua: a.chua + x.chua } : a; }, { dung: 0, muon: 0, chua: 0 });
   const bai = cong('chamDiem'), viec = cong('viecDungHan');
   const cpc = so3(data?.chuaPhanCong?.chamDiem)?.chua ?? 0;
   const pct = (x: { dung: number; muon: number; chua: number }) => { const m = x.dung + x.muon + x.chua; return m ? `${Math.round((100 * x.dung) / m)} %` : '—'; };
@@ -241,6 +242,8 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
         if (tong && (h.chiNhanh?.length ?? 0) > 1) for (const c of h.chiNhanh!) hang.push(dongCua(`    ${c.ten}`, '', { ...h, chamDiem: c.chamDiem, viecDungHan: c.viecDungHan, datMt: c.datMt, ketQua: c.ketQua ?? {} }));
       }
       if (data.chuaPhanCong) hang.push([t('Chưa phân công'), '', '', '', soX(cpc, 'chua-dat'), '', '', '', '', '', '', '', '', '']);
+      /* Tệp Excel có mọi GV nên hàng Tổng cộng mọi GV, không theo ô Tìm trên màn. */
+      const bai = cong('chamDiem', data.hang), viec = cong('viecDungHan', data.hang);
       const tongBai = bai.dung + bai.muon + bai.chua, tongViec = viec.dung + viec.muon + viec.chua;
       hang.push([t('Tổng'), '', bai.dung, bai.muon, bai.chua, ptX(bai.dung, tongBai), '', viec.dung, viec.muon, viec.chua, ptX(viec.dung, tongViec), '', '', '']);
       const ds = await napDanhSach(`/phan-tich/giao-vien/danh-sach?${q}`);
@@ -271,7 +274,7 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
           ds={(data?.hang ?? []).map((h) => ({ gt: String(h.id), ten: h.ten, phu: h.mon || undefined }))} />
       </VaoHangLoc>
       {moChuaLam && (
-        <PanelChuaLam nguon={`/phan-tich/giao-vien/danh-sach?${q}`} tab={moChuaLam} onDong={() => setMoChuaLam(null)}
+        <PanelChuaLam nguon={`/phan-tich/giao-vien/danh-sach?${q}`} tab={moChuaLam} onDong={() => setMoChuaLam(null)} chi={locNguoi ? new Set(nguoi.map((h) => h.id)) : null}
           tieuDe={`${t('Chưa làm')} · ${tuanLich(khoang.tu)} – ${tuanLich(khoang.den)}`}
           ngCanh={[data?.cn == null ? t('Tất cả chi nhánh') : data.tenChiNhanh, ft ? 'Fast Track' : t('Lớp thường'), t('đã qua hạn')].filter(Boolean).join(' · ')} />
       )}
@@ -286,7 +289,7 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
               { ten: t('Chưa làm'), ky: t('trong kỳ'), gt: <span className="inline-flex flex-wrap items-baseline gap-x-1">
                   {soChuaLam(bai.chua, 'cham')}<small className="mr-1 text-[13px] font-medium text-[color:var(--text-dim)]">{t('bài')}</small>
                   {soChuaLam(viec.chua, 'viec')}<small className="text-[13px] font-medium text-[color:var(--text-dim)]">{t('việc')}</small></span>,
-                mau: scTong ? <>{t('đã qua hạn')} · + {scO()} {t('bài S chéo chung')}</> : t('đã qua hạn') },
+                mau: scTong && !locNguoi ? <>{t('đã qua hạn')} · + {scO()} {t('bài S chéo chung')}</> : t('đã qua hạn') },
               { ten: t('Chưa phân công'), ky: t('trong kỳ'), gt: cpc ? <OSo giaTri={cpc} nguon={nguonO(chuaPc!.h, 'cham-diem')} tieuDe={t('Chưa phân công')} vung="chi-so" /> : 0, nho: t('bài'), mau: t('chưa có GV') },
             ]} />
             <section className="card overflow-clip">

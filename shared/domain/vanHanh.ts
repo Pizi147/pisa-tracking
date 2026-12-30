@@ -20,7 +20,8 @@ export type BangVanHanhKq = {
   cn: number | null; tenChiNhanh: string | null; tu: string; den: string; homNay: string;
   hang: HangVh[];
   /** Dòng sổ không có người giữ (chưa phân công, S chéo chưa ai nhận): chưa làm · quá hạn theo nhóm (N234 PR-B). */
-  chuaGiu: { quaHan: number; chuaLam: number; nhom: Record<NhomViec, SoNhomVh> };
+  /** `cu` = phần `quaHan` có hạn TRƯỚC khoảng đang xem (K10-L06). */
+  chuaGiu: { quaHan: number; chuaLam: number; cu: number; nhom: Record<NhomViec, SoNhomVh> };
 };
 
 /** Một dòng việc trong panel (người / Đang quá hạn cả chi nhánh). */
