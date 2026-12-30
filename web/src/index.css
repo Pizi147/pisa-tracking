@@ -1128,6 +1128,11 @@
     .cot-ds-hv.thu .nut-thu-ds { position: static; width: 36px; height: 36px; }
   }
   .cs-lo-ds { position: sticky; top: 12px; border: 1px solid var(--line); border-radius: var(--bo-10); background: var(--surface); overflow: hidden; }
+  /* Đợt 71b: mở việc thì cuộn tới form, danh sách HV phải còn trong tầm mắt. Dính ở cột (ô lưới), vì khung bọc cao đúng bằng danh sách thì danh sách không dính được. */
+  @media (min-width: 768px) {
+    .cs-lo > .cot-ds-hv { position: sticky; top: 12px; }
+    .cs-lo .cs-lo-ds { position: static; max-height: calc(100dvh - 252px); overflow-y: auto; }
+  }
   .cs-lo-dau { margin: 0; padding: 10px 12px 8px; font-size: 12px; font-weight: 700; color: var(--text-faint); }
   .cs-lo-hv { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-top: 1px solid var(--line); }
   .cs-lo-hv.dang { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent-strong); }
@@ -1278,6 +1283,8 @@
   .bg-chi-tiet > summary::-webkit-details-marker { display: none; }
   .bg-chi-tiet > div { padding: 0 14px 14px; }
   .ds-pa { display: grid; gap: 10px; }
+  .ds-pa[hidden] { display: none; }
+  .phu-pa.chu-pb { min-width: 0; max-width: 34ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* hai PA cùng tên: vài chữ nội dung, rê chuột thấy đủ */
   .the-pa { border: 1px solid var(--line-strong); border-radius: var(--bo-10); background: var(--surface); min-width: 0; }   /* GD-20d: phần tử lưới `.ds-pa` — không giãn theo nội dung (375: lưới 4 chip mức tràn ngang) */
   .the-pa.mo { border-color: var(--o-nhap-vien); box-shadow: var(--bong-noi); }
   .the-pa.moi-doi { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }

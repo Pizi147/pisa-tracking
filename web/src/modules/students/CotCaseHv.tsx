@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { KhungTrongCot } from '../../ui/KhungPanel.tsx';
+import { useRef, useState } from 'react';
+import { HienLaiPanel, KhungTrongCot } from '../../ui/KhungPanel.tsx';
 import { xepCase, type SkillBoardRow } from '../cases/SkillBoard.tsx';
 import { NganCase, type DaXoaCase } from './NganCase.tsx';
 import { DaiDaXoa } from '../cases/TaiCho.tsx';
@@ -87,6 +87,8 @@ export function CotCaseHv({ rows, attempts, ratio, tenKn, mo, hocVien, lop, onRe
   /* Bấm hàng: mở / gập. Mặc định gập hết, đúng mockup v57 (trước: Case của người xem mở sẵn, đẩy cả bảng xuống). */
   const [tay, setTay] = useState<Record<number, boolean>>({});
   const [moDong, setMoDong] = useState(false);
+  /* Case đã mở thì gập chỉ ẩn thân (như khung nhiều HV): chữ đang gõ còn nguyên khi mở lại; rời trang mà còn chữ thì mở đúng Case đó rồi hỏi. Giá trị = yêu cầu mở gần nhất. */
+  const daMo = useRef(new Map<number, number>());
   /* P1 G2-01: Case vừa xoá — dải "Đã xoá … Hoàn tác" giữ ĐÚNG chỗ dòng Case (`i`) 10 giây dù danh sách đã tải lại (Case rời `rows`), như Xoá PA / panel Case. */
   const [vuaXoa, setVuaXoa] = useState<{ id: number; i: number; x: DaXoaCase }[]>([]);
   const boXoa = (id: number) => setVuaXoa((ds) => ds.filter((v) => v.id !== id));
@@ -103,6 +105,7 @@ export function CotCaseHv({ rows, attempts, ratio, tenKn, mo, hocVien, lop, onRe
   const veDong = ({ c, r }: Dong) => {
     const ep = yeuCau?.caseId === c.id && daDong[c.id] !== yeuCau.n ? yeuCau : null;
     const moRa = !ngan && (!!ep || !!tay[c.id]);
+    if (moRa) daMo.current.set(c.id, ep?.n ?? daMo.current.get(c.id) ?? 0);
     const { nguoi, chuHan, ten, lyDo, paHien, chuPa, phuPa, d, tuan, tt } = tinhCase(c, r, { attempts, ratio, homNay, toi, daThi });
     /* Rà ngoài 01 B3: gập khi đang mở theo yêu cầu (ep) phải tiêu yêu cầu đó, không thì `!!ep` giữ Case mở. Yêu cầu mới (`mo.n` khác) vẫn mở đúng PA. */
     const bat = () => {
@@ -126,14 +129,14 @@ export function CotCaseHv({ rows, attempts, ratio, tenKn, mo, hocVien, lop, onRe
           <span>{nguoi && <span className="line-clamp-2 first-letter:uppercase" title={nguoi}>{nguoi}</span>}{dong(c) ? c.closedOn && <em>{t('đóng {tuan}', { tuan: tuanLich(c.closedOn, homNay) })}</em> : chuHan && <em>{t('hạn')} {chuHan}</em>}</span>
           <span className="hs-ca-mo">{moRa ? t('Gập') : t('Mở')}</span>
         </button>
-        {moRa && (
-          <div className="cs-mo">
-            <KhungTrongCot.Provider value>
-              <NganCase key={`${c.id}:${ep?.n ?? 0}:${lai[c.id] ?? 0}`} caseId={c.id} paId={ep?.paId} viec={ep?.viec} hocVien={hocVien} lop={lop}
+        {!ngan && daMo.current.has(c.id) && (
+          <div className="cs-mo" hidden={!moRa}>
+            <HienLaiPanel.Provider value={moRa ? null : () => setTay((x) => ({ ...x, [c.id]: true }))}><KhungTrongCot.Provider value>
+              <NganCase key={`${c.id}:${daMo.current.get(c.id)}:${lai[c.id] ?? 0}`} caseId={c.id} paId={ep?.paId} viec={ep?.viec} hocVien={hocVien} lop={lop}
                 onClose={() => { if (ep) { setDaDong((x) => ({ ...x, [c.id]: ep.n })); setTay((x) => ({ ...x, [c.id]: true })); } setLai((x) => ({ ...x, [c.id]: (x[c.id] ?? 0) + 1 })); }} onChanged={onChanged}
                 onDoiChu={() => {}} /* S5: lưu chữ tại chỗ — `ThanCase.nhan` đã làm mới đúng hồ sơ + thẻ kỹ năng của em */
                 onDaXoa={(x) => setVuaXoa((ds) => [...ds, { id: c.id, i: Math.max(0, dangMo.findIndex((d) => d.c.id === c.id)), x }])} />
-            </KhungTrongCot.Provider>
+            </KhungTrongCot.Provider></HienLaiPanel.Provider>
           </div>
         )}
       </li>

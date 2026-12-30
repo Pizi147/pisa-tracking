@@ -284,7 +284,7 @@ export function XepTheoHocVien({ lopDs, chon: lopDaChon, tabs, onClose, onDone }
   return (
     <KhungPanel tieuDe={tChu('Xếp nhiều MT')} rong="toan" onDong={onClose} tabs={tabs}
       chan={{
-        huy: soThayDoi ? { nhan: tChu('Huỷ thay đổi'), onClick: huyNhap } : { nhan: tChu('Đóng'), onClick: onClose }, daSua: soThayDoi > 0,
+        huy: soThayDoi ? { nhan: tChu('Huỷ thay đổi'), onClick: huyNhap } : { nhan: tChu('Đóng'), onClick: onClose }, daSua: soThayDoi > 0, chiChon: true,
         phu: soLoiKiem ? <span className="text-xs text-bad">{tChu('{n} HV còn lỗi', { n: soLoiKiem })}</span> : undefined,
         chinh: <>{nutXep}{nutLuu}</>, conThieu: lf.conThieu(loiO),
       }}>

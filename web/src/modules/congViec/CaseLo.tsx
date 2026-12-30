@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { invalidate } from '../../lib/api.ts';
 import { HienLaiPanel, KhungPanel, NutTiep, KhungTrongCot, boChuRoi } from '../../ui/KhungPanel.tsx';
 import { useSession } from '../../lib/session.tsx';
@@ -108,8 +108,9 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   const tenLoai = loai === 'mo-ta' && ds.length > 0 && ds.every((x) => tenNhomViec(x.group) === tenNhomViec(ds[0].group)) ? tenNhomViec(ds[0].group) : TEN_VIEC[loai];
   const tenViec = laChon ? t('Chọn PA · {kn}', { kn: tenKyNangViec(ds[0]) ?? '' }) : t(tenLoai as 'Mô tả Case');
 
+  const oDs = useRef<HTMLDivElement>(null);
   const danhSach = (
-    <div className="cs-lo-ds" role="list" aria-label={t('Học viên')}>
+    <div className="cs-lo-ds" role="list" aria-label={t('Học viên')} ref={oDs}>
       <p className="cs-lo-dau">{t('HV · {n}', { n: hvs.length })}</p>
       {hvs.map((h) => {
         const cac = cuaHv(h.studentId);
@@ -128,6 +129,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
 
   const cacCase = em ? nhomHv(em.studentId) : [];
   const kEm = em ? khoaCaseLo(em) : '';
+  useEffect(() => { oDs.current?.querySelector('.dang')?.scrollIntoView?.({ block: 'nearest' }); }, [kEm]);   // danh sách dài tự cuộn riêng: HV đang làm luôn thấy
   /* Thân Case đã mở trong lần mở panel này (giữ lại, ẩn) — xem dưới. */
   const [daMo, setDaMo] = useState<readonly string[]>([]);
   useEffect(() => { if (kEm && !daMo.includes(kEm)) setDaMo((m) => (m.includes(kEm) ? m : [...m, kEm])); }, [kEm]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -182,13 +184,14 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   ) : null;
 
   const chan = {
+    tuHoi: true,   // `dongPanel` đã hỏi tại đúng thân đang giữ chữ
     trai: <span className="text-[13px] text-dim">{t('còn {n} / {m} HV', { n: conLai, m: hvs.length })}</span>,
     phu: <>{hvs.length > 1 && conLai > 0 && <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={sauHv}>{t('HV tiếp ›')}</button>}
       {onTiep && conLai === 0 && <NutTiep onClick={onTiep} />}</>,
   };
   const phu = [it.classCode, tenViecDu(it).dau ?? (it.luot ?? it.mt)?.replace(/^(?:mt:|mock)(\d+)$/i, 'MT$1'), it.sos ? `SOS ${it.sos}` : null].filter(Boolean) as string[];
   return (
-    <KhungPanel hd="ngan-case" tieuDe={`${tenViec} · ${t('{n} HV', { n: hvs.length })}`} onDong={dongPanel} chan={chan}
+    <KhungPanel hd="ngan-case" tieuDe={`${tenViec} · ${hvs.length === 1 ? hvs[0].studentName : t('{n} HV', { n: hvs.length })}`} onDong={dongPanel} chan={chan}
       dau={{ dong2: phu }}>
       {/* Khối đầu chung của việc (như khối giao việc N113): người phụ trách dòng việc · hạn — mỗi HV giữ người / hạn riêng trong thân Case. */}
       <div className="kgv mt-4">
@@ -198,8 +201,8 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
           <KhanDongCtx.Provider value={khan}><NutKhanDong /></KhanDongCtx.Provider></span></div>
       </div>
       <div className="cs-lo pt-4">
-        <CotDsHv rong={240}>{danhSach}</CotDsHv>
-        <div className="cs-lo-than min-w-0">{than}</div>
+        {hvs.length > 1 && <CotDsHv rong={240}>{danhSach}</CotDsHv>}
+        <div className={`cs-lo-than min-w-0 ${hvs.length > 1 ? '' : 'col-span-full'}`}>{than}</div>
       </div>
     </KhungPanel>
   );

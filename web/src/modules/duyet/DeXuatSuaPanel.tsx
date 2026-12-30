@@ -36,7 +36,11 @@ export function DeXuatSuaPanel({ studentId, studentName, lop, truongDau, hienTai
   /* OV-9: Target = số + ô tích KCK riêng; thẻ cũ "6.5 KCK" / "KCK" tách ra khi Sửa. */
   const kt = hienTai?.kyThi ?? null;
   const tachSua = sua?.truong === 'target' ? (kt ? { so: sua.moi, kck: false } : tachKck(sua.moi)) : null;
-  const [moi, setMoi] = useState(tachSua ? String(tachSua.so ?? '') : sua?.moi ?? '');
+  const [moiDau] = useState(tachSua ? String(tachSua.so ?? '') : sua?.moi ?? '');
+  /* Mỗi loại thông tin giữ giá trị riêng: đổi loại rồi quay lại không mất chữ. */
+  const [moiTheo, setMoiTheo] = useState<Partial<Record<TruongDeXuat, string>>>(() => (sua ? { [sua.truong]: moiDau } : {}));
+  const moi = (truong && moiTheo[truong]) ?? '';
+  const setMoi = (v: string) => { if (truong) setMoiTheo((x) => ({ ...x, [truong]: v })); };
   /* OV-11d (Q8): dấu KCK chỉ QL / Quản trị / TVV đổi — đề xuất của GV giữ dấu đang có (chỉ đọc; máy chủ 403 nếu khác). */
   const kck = kt ? false : tachSua ? tachSua.kck : !!hienTai?.khongCamKet;
   const moiGui = truong === 'target' ? chuTargetKck(moi.trim() || null, kck) : moi;
@@ -73,6 +77,7 @@ export function DeXuatSuaPanel({ studentId, studentName, lop, truongDau, hienTai
   return (
     <KhungPanel hd="sua-thong-tin" tieuDe={sua ? t('Sửa đề xuất') : t('Đề xuất sửa thông tin')} hocVien={studentName} lop={lop} onDong={onClose}
       chan={{
+        daSua: Object.entries(moiTheo).some(([k, v]) => v !== (k === sua?.truong ? moiDau : '')) || lyDo.trim() !== (sua?.lyDo ?? '').trim(),
         conThieu: lf.conThieu(loi),
         chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={gui} disabled={busy}>
           {busy ? t('Đang lưu…') : sua ? t('Lưu') : t('Gửi Head')}
@@ -84,7 +89,7 @@ export function DeXuatSuaPanel({ studentId, studentName, lop, truongDau, hienTai
           <div className="flex flex-wrap gap-1.5" {...lf.o(loi, 'truong')}>
             {TRUONG.filter((x) => !(boLoTrinh && x.key === 'lo-trinh' && sua?.truong !== 'lo-trinh')).map((x) => (
               <NutChon key={x.key} nho chon={truong === x.key} disabled={!!sua && sua.truong !== x.key}
-                title={sua && sua.truong !== x.key ? t('Đề xuất này sửa {truong} — gửi đề xuất mới cho thông tin khác', { truong: dich(TRUONG.find((y) => y.key === sua.truong)?.nhan ?? '') }) : undefined} onClick={() => { setTruong(x.key); setMoi(''); }}>{dich(x.nhan)}</NutChon>
+                title={sua && sua.truong !== x.key ? t('Đề xuất này sửa {truong} — gửi đề xuất mới cho thông tin khác', { truong: dich(TRUONG.find((y) => y.key === sua.truong)?.nhan ?? '') }) : undefined} onClick={() => setTruong(x.key)}>{dich(x.nhan)}</NutChon>
             ))}
           </div>
         </Truong>

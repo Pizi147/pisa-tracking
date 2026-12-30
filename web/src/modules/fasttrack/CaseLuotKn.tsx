@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { KhungTrongCot } from '../../ui/KhungPanel.tsx';
+import { useRef, useState } from 'react';
+import { HienLaiPanel, KhungTrongCot } from '../../ui/KhungPanel.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { NhanTrangThai } from '../../ui/ui.tsx';
 import { IconGap } from '../../ui/BieuTuong.tsx';
@@ -23,12 +23,16 @@ export function CaseLuotKn({ cards, form, onForm, onDoi }: {
   onDoi: () => void;
 }) {
   const [tay, setTay] = useState<Record<number, boolean>>({});
+  /* Gập chỉ ẩn thân Case đã mở (như cột Case hồ sơ HV), chữ đang gõ còn nguyên. Số lần dựng: tăng khi "Thêm PA" từ ngoài mở Case này, hoặc huỷ form. */
+  const daMo = useRef(new Map<number, number>()), formCu = useRef<number | null>(null);
+  if (form !== formCu.current) { formCu.current = form; if (form) daMo.current.set(form, (daMo.current.get(form) ?? 0) + 1); }
   if (!cards.length) return <p className="m-0 text-xs text-slate-400">{t('Không có Case')}</p>;
   return (
     <div className="mt-2 flex flex-col">
       {cards.map((c) => {
         const xong = c.status === 'done' || c.trangThaiV4.t === 'da-huy';
         const moRa = form === c.id || (tay[c.id] ?? (!xong && cards.length === 1 && !!c.canEdit));
+        if (moRa && !daMo.current.has(c.id)) daMo.current.set(c.id, 0);
         const bat = () => { setTay((x) => ({ ...x, [c.id]: !moRa })); if (moRa && form === c.id) onForm(null); };
         return (
           <div key={c.id} className="border-t first:border-t-0" style={{ borderColor: 'var(--line)' }}>
@@ -43,12 +47,12 @@ export function CaseLuotKn({ cards, form, onForm, onDoi }: {
                 <button type="button" className="mui-pa" aria-label={moRa ? t('Gập Case') : t('Mở Case')} aria-expanded={moRa} onClick={bat}><IconGap mo={moRa} /></button>
               </span>
             </div>
-            {moRa && (
-              <div className="cs-mo">
-                <KhungTrongCot.Provider value>
-                  <NganCase key={`${c.id}:${form === c.id ? 'them' : ''}`} caseId={c.id} viec={form === c.id ? 'them-pa' : undefined}
-                    onClose={() => onForm(null)} onChanged={onDoi} />
-                </KhungTrongCot.Provider>
+            {daMo.current.has(c.id) && (
+              <div className="cs-mo" hidden={!moRa}>
+                <HienLaiPanel.Provider value={moRa ? null : () => setTay((x) => ({ ...x, [c.id]: true }))}><KhungTrongCot.Provider value>
+                  <NganCase key={`${c.id}:${daMo.current.get(c.id)}`} caseId={c.id} viec={form === c.id ? 'them-pa' : undefined}
+                    onClose={() => { if (form !== c.id) return; daMo.current.set(c.id, (daMo.current.get(c.id) ?? 0) + 1); setTay((x) => ({ ...x, [c.id]: true })); onForm(null); }} onChanged={onDoi} />
+                </KhungTrongCot.Provider></HienLaiPanel.Provider>
               </div>
             )}
           </div>

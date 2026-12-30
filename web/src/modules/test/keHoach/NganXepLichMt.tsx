@@ -4,7 +4,7 @@ import { api, invalidate } from '../../../lib/api.ts';
 import { baoXepCoHoanTac } from './hoanTacXep.ts';
 import { useApi } from '../../../lib/useApi.ts';
 import { useNgayNghiepVu } from '../../../ui/ngayNghiepVu.ts';
-import { KhungPanel, Khoi } from '../../../ui/KhungPanel.tsx';
+import { KhungPanel, Khoi, boChuRoi } from '../../../ui/KhungPanel.tsx';
 import { ChonLop } from '../../../ui/ChonLop.tsx';
 import { HangTab } from '../../../ui/HangTab.tsx';
 import { useToast } from '../../../ui/Toast.tsx';
@@ -65,12 +65,14 @@ export function NganXepLichMt(props: NganProps) {
     const dau = props.lopMoSan ?? (lopFT.length === 1 ? lopFT[0].id : undefined);
     return dau ? [dau] : [];
   });
+  /* Đổi khung, đổi cách xếp dựng lại thân: phần đã chỉnh chưa lưu thì hỏi. */
+  const doi = (lam: () => void) => boChuRoi(lam, t('Bỏ thay đổi'));
   const tabs = (
     <div>
-      <KhungXepLich value="ft" onChange={props.onDoiKhung} coFt coThuong={props.coThuong} />
+      <KhungXepLich value="ft" onChange={(k) => { if (k !== 'ft') doi(() => props.onDoiKhung(k)); }} coFt coThuong={props.coThuong} />
       {coHv && (
         <div className="pb-2 pt-3">
-          <BoLocDoan<'tuan' | 'hv'> ariaLabel={t('Cách xếp')} value={tab} onChange={setTab}
+          <BoLocDoan<'tuan' | 'hv'> ariaLabel={t('Cách xếp')} value={tab} onChange={(k) => { if (k !== tab) doi(() => setTab(k)); }}
             muc={[{ key: 'tuan', nhan: t('Xếp theo tuần'), so: null }, { key: 'hv', nhan: t('Xếp theo học viên'), so: null }]} />
         </div>
       )}
@@ -236,7 +238,7 @@ function XepTheoTuan({ chiNhanhDau, lopDs, onClose, onDone, tabs, chon }: NganPr
       tabs={tabs}
       chan={{ huy: { nhan: t('Đóng'), onClick: onClose }, chinh: nutChinh,
         /* 6c (lỗi 5): lựa chọn đã chỉnh tay (tuần riêng, đợt / thi lại từng em) chưa lưu → ✕ hỏi. Tuần chung, tick là mặc định tự điền. */
-        daSua: Object.keys(rieng).length > 0 || Object.keys(dotTheoEm).length > 0 || Object.keys(thiLai).length > 0 }}>
+        daSua: Object.keys(rieng).length > 0 || Object.keys(dotTheoEm).length > 0 || Object.keys(thiLai).length > 0, chiChon: true }}>
       {/* GD-11b (mockup ⑦ B3): không nhãn "Lọc" thừa — Lớp và Học viên cùng một hàng, cùng cao 40, sát nhau. */}
       <section className="pt-3.5">
         <div className="flex flex-wrap items-end gap-3">
