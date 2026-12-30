@@ -15,10 +15,10 @@ Opus bản mới nhất, high · phương án B Sonnet, high. Một phiên, mộ
 ## Cách làm đề xuất
 Bậc hiện suy từ `kind` (`THANG`, `bacCuaLoai`, `kindCuaBac` ở `shared/domain/yThuc.ts`), tên suy từ `kind` ở khoảng 40 chỗ không biết lộ trình. Vì vậy:
 1. Hai `kind` mới cho lần xử lý của lộ trình RF: `rp_1` (tên "RP1", bậc 1) và `rp_2_meeting` ("RP2 + M", bậc 4). WL1, WL2, RP 3.x dùng `kind` đang có. Số bậc trong mã giữ nguyên nên so sánh, thống kê, "không tăng bậc" vẫn đúng.
-2. "Bậc kế" và dòng thang nhận thêm lộ trình: RF nhảy qua bậc 2 và 5. `kindCuaBac(bac, rf)` trả đúng `kind` của thang RF; HV RF cũ đang ở bậc 2 hoặc 5 vẫn hiện tên cũ, bậc kế là 3 hoặc 6.
+2. "Bậc kế" và dòng thang nhận thêm lộ trình: RF nhảy qua bậc 2 và 5. `kindCuaBac(bac, rf)` trả đúng `kind` của thang RF; HV RF đang ở bậc 1 hoặc 2 hiện RP1, bậc kế là WL1; đang ở bậc 4 hoặc 5 hiện RP2 + M, bậc kế là WL2 (chủ SP 30/12). Chỉ đổi tên, không nâng ai, không sinh việc, không gửi tin.
 3. Mọi nơi liệt kê `kind` cứng (SQL và TypeScript): họp ở bậc có M (`BAC_CO_MEETING`), điều kiện không nâng bậc, thống kê theo loại (gộp RP1 với RP 1.1, RP2 + M với RP 2.1 + M theo bậc), Excel, chuông, lời báo PH, khai bậc HV cũ, đổi bậc, vượt bậc, thu hồi, thẻ duyệt.
 4. Lộ trình lấy từ `learning_cycles.route` của lộ trình đang tính, không theo lớp. HV từ lộ trình khác sang RF: bậc giữ hay đặt lại theo N36 như nay, rồi đi tiếp theo thang RF.
-5. Không migrate, không sửa lần xử lý đã ghi.
+5. Lần xử lý cũ của lộ trình RF hiện tên mới; ưu tiên đổi lúc hiện, không sửa dữ liệu. Nếu phải migrate thì lưu `kind` cũ để trả lại được.
 
 Có cách gọn hơn mà đủ các ý trên thì chọn, ghi lý do vào bàn giao.
 
