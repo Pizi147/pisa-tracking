@@ -16,7 +16,7 @@ import { useLoiForm } from '../../ui/loiForm.tsx';
 import { NUT_DONG_NHO } from '../../ui/khungPanelChung.ts';
 import { ChonLop, phuLop, tuanHoc } from '../../ui/ChonLop.tsx';
 import {
-  chuanOTarget, COT_DIEM, cotLuoiNhap, dsLoi, duongDotTest, nhanCotNhap, tuanBatDauMacDinh, type CachDoc, type CotNhap, type VanDeNhap,
+  chuanOTarget, COT_DIEM, cotLuoiNhap, docEmail, docNgayNhap, dsLoi, duongDotTest, nhanCotNhap, tuanBatDauMacDinh, type CachDoc, type CotNhap, type VanDeNhap,
   kyThiCuaChuongTrinh, maLoTrinhNgan, maLoTrinhNhap, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, type CotLuoi, type ViecSeGiao,
 } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -51,8 +51,10 @@ const nhanCot = (n: string) => (/[^\x00-\x7F]/.test(n) ? dich(n) : n);
 const coSoMt = (r: Row): Row => ({ ...r, soMt: r.soMt ?? '' });
 /** 71n: sửa một trong các ô này = đã soát cột của dòng. */
 const O_SOAT = new Set<keyof Row>([...COT_DIEM, 'target']);
-/** 71n: một người trong bảng dán — dán lại kèm tiêu đề thì thay đúng dòng chưa chắc của người đó. */
-const nguoiCua = (r: Row) => [r.fullName, r.dob, r.email].map((v) => String(v ?? '').trim().toLowerCase()).join('|');
+/** 71n: dán lại kèm tiêu đề thì thay dòng chưa chắc theo TÊN (ô đọc lệch làm ngày sinh / email sai) — trừ khi cả hai ngày sinh hay email đều đọc được mà khác nhau. */
+const tenCua = (r: Row) => String(r.fullName ?? '').trim().toLowerCase();
+const khacNguoi = (a: Row, b: Row, homNay: string) => [(r: Row) => docNgayNhap(r.dob, homNay).iso, (r: Row) => docEmail(r.email).email]
+  .some((doc) => { const x = doc(a), y = doc(b); return !!x && !!y && x !== y; });
 const dongTrong = (r: Row) => Object.values(r).every((v) => !String(v ?? '').trim());
 
 /* Bề rộng cột theo M2 (px). Cột Tình trạng do panel vẽ, không nằm trong `cotLuoiNhap`. */
@@ -188,8 +190,16 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
       /* K4-L10: nối xuống dưới dòng đang có; đọc lại (`coTieuDe`) thì thay đúng các dòng của lần dán đó. */
       const lan = coTieuDe === undefined ? ++lanDan.current : lanDan.current;
       if (r.cach?.coTieuDe) cotTruoc.current = r.cach.cot; else if (coTieuDe === false) cotTruoc.current = undefined;
-      const dungCot = r.cach?.coTieuDe ? new Set(r.rows.map(nguoiCua)) : null;
-      doiLuoi((rs) => [...rs.filter((x) => !dongTrong(x) && x[LAN_DAN] !== lan && !(x.cotChuaChac && dungCot?.has(nguoiCua(x)))), ...r.rows.map((x) => ({ ...x, [LAN_DAN]: lan }))]);
+      doiLuoi((rs) => {
+        const giu = rs.filter((x) => !dongTrong(x) && x[LAN_DAN] !== lan);
+        /* 71n: chỉ xét lần dán chưa chắc gần nhất; mỗi dòng mới thay nhiều nhất một dòng cũ nên không mất HV trùng tên. */
+        const thay = new Set<Row>(), ganNhat = Math.max(0, ...giu.filter((x) => x.cotChuaChac).map((x) => x[LAN_DAN] ?? 0));
+        for (const moi of r.cach?.coTieuDe ? r.rows : []) {
+          const cu = giu.find((x) => x.cotChuaChac && x[LAN_DAN] === ganNhat && !thay.has(x) && tenCua(x) === tenCua(moi) && !khacNguoi(x, moi, homNay));
+          if (cu) thay.add(cu);
+        }
+        return [...giu.filter((x) => !thay.has(x)), ...r.rows.map((x) => ({ ...x, [LAN_DAN]: lan }))];
+      });
       setMoDong(null); setKetQua(null); setPasteText(''); setDaDan({ text, cach: r.cach });
     } catch (e: any) { toast.push('error', e.message); }
   };
@@ -363,7 +373,9 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
             <p className="m-0">
               {cach.coTieuDe
                 ? <>{t('Đã đọc theo dòng tiêu đề')}{cach.boQua.length ? ` · ${t('bỏ qua cột {ds}', { ds: cach.boQua.join(', ') })}` : ''}.</>
-                : cach.theoLanTruoc ? t('Đã đọc theo cột của lần dán trước: {ds}.', { ds: cach.thuTu.map((k) => dich(nhanCotNhap(k))).join(' · ') })
+                : cach.theoLanTruoc ? <>{t('Đã đọc theo cột của lần dán trước: {ds}.', { ds: cach.thuTu.map((k) => dich(nhanCotNhap(k))).join(' · ') })}{' '}
+                  <button type="button" className="link flex min-h-[44px] items-center appearance-none border-0 bg-transparent p-0 text-xs align-baseline sm:mr-3 sm:inline-flex sm:min-h-0"
+                    onClick={() => void handlePaste(daDan.text, false)}>{t('Theo mẫu chung')}</button></>
                 : <>{t('Đã đọc theo mẫu Excel chung: {ds}.', { ds: cach.thuTu.map((k) => dich(nhanCotNhap(k))).join(' · ') })}{cach.boQua.length ? ` ${t('Lớp thường bỏ qua cột {ds}.', { ds: cach.boQua.join(', ') })}` : ''}</>}
               {' '}
               <button type="button" className="link flex min-h-[44px] items-center appearance-none border-0 bg-transparent p-0 text-xs align-baseline sm:inline-flex sm:min-h-0"

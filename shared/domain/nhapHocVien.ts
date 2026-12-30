@@ -242,7 +242,7 @@ export function laDongTieuDe(o: string[]): boolean {
 
 /** Cách web đã đọc vùng dán — trả về để panel nói rõ và cho đổi. `thua`: số ô có dữ liệu dư ở dòng dài nhất (bị bỏ); `thieu`: số cột lưới
  *  không có ô ở dòng ngắn nhất (chỉ khi không tiêu đề). 71n: `cot` = cột theo vị trí (web gửi lại cho lần dán sau), `theoLanTruoc` = đã đọc theo cột đó,
- *  `chuaChac` = có dòng điểm đọc theo vị trí. */
+ *  `chuaChac` = có dòng chưa chắc cột điểm. */
 export type CachDoc = { coTieuDe: boolean; daDoan: boolean; thuTu: CotNhap[]; boQua: string[]; thua: number; thieu: number;
   cot: (CotNhap | null)[]; theoLanTruoc?: boolean; chuaChac?: boolean };
 
@@ -250,19 +250,19 @@ export type CachDoc = { coTieuDe: boolean; daDoan: boolean; thuTu: CotNhap[]; bo
 export const COT_DIEM = ['baselineScore', 'entryListening', 'entryReading', 'entryWriting', 'entryWriting1', 'entryWriting2', 'entrySpeaking'] as const;
 
 /**
- * 71n: cột của lần dán CÓ tiêu đề ngay trước (web gửi lại) có đọc được vùng không tiêu đề này không: cùng số cột ở MỌI dòng và ô điểm / email / ngày sinh
- * đúng kiểu. Không khớp → null, đọc theo mẫu chung.
+ * 71n: cột của lần dán CÓ tiêu đề ngay trước (web gửi lại) có đọc được vùng không tiêu đề này không: dòng dài nhất đủ số cột (dòng khác thiếu ô cuối vẫn
+ * nhận), ô email / ngày sinh đúng kiểu, ô điểm không phải email hay ngày. Không khớp → null, đọc theo mẫu chung. Ô điểm sai số thì xem trước báo tại ô.
  */
 function theoCotTruoc(cotTruoc: unknown, dong: string[][]): (CotNhap | null)[] | null {
   if (!Array.isArray(cotTruoc) || !cotTruoc.includes('fullName') || !cotTruoc.every((k) => k === null || Object.hasOwn(TIEU_DE, k))) return null;
   const cot = cotTruoc as (CotNhap | null)[];
   const hop = (k: CotNhap | null, v: string) => {
     if (!k || TRONG.has(v.toLowerCase())) return true;
-    if ((COT_DIEM as readonly string[]).includes(k)) { const n = Number(v.replace(',', '.')); return n >= 0 && n <= 9; }
     if (k === 'email') return !!docEmail(v).email;
-    return k !== 'dob' || !!docNgayNhap(v, '2100-12-31').iso;
+    if (k === 'dob') return !!docNgayNhap(v, '2100-12-31').iso;
+    return !(COT_DIEM as readonly string[]).includes(k) || (!docEmail(v).email && !docNgayNhap(v, '2100-12-31').iso);
   };
-  return dong.every((d) => d.length === cot.length && cot.every((k, i) => hop(k, d[i].trim()))) ? cot : null;
+  return Math.max(...dong.map((d) => d.length)) === cot.length && dong.every((d) => cot.every((k, i) => hop(k, (d[i] ?? '').trim()))) ? cot : null;
 }
 
 /**
@@ -272,7 +272,8 @@ function theoCotTruoc(cotTruoc: unknown, dong: string[][]): (CotNhap | null)[] |
  * bỏ cột không dùng (Overall, Đã thi tới MT — N195: W1 · W2 · W lớp thường dùng) — tên cột vào `boQua`, một lưu ý cho cả lô.
  */
 const MOI_F09 = new Set<CotNhap>(['entryWriting1', 'entryWriting2', 'entryGrammar', 'soMt']);   // N239: Số lượng MT nối sau cùng (file cũ không lệch cột)
-export function docDongDan(dong: string[][], lopThuong: boolean, coTieuDe?: boolean, cotTruoc?: unknown): { cot: (CotNhap | null)[]; batDau: 0 | 1; cach: CachDoc } {
+export function docDongDan(dong: string[][], lopThuong: boolean, coTieuDe?: boolean, cotTruoc?: unknown): { cot: (CotNhap | null)[]; batDau: 0 | 1; cach: CachDoc;
+  /** 71n: cột theo VỊ TRÍ kể cả cột lớp này bỏ — để biết ô nào vốn là điểm. */ viTri: (CotNhap | null)[] } {
   const laTieuDe = coTieuDe ?? laDongTieuDe(dong[0] ?? []);
   const truoc = coTieuDe === undefined && !laTieuDe ? theoCotTruoc(cotTruoc, dong) : null;
   const dung = new Set(cotLuoiNhap(lopThuong).map((c) => c.key));
@@ -290,7 +291,7 @@ export function docDongDan(dong: string[][], lopThuong: boolean, coTieuDe?: bool
   /* Chỉ đếm cột lớp này DÙNG (lớp thường không báo thiếu cột band). */
   const thieu = laTieuDe || truoc || !dai.length ? 0 : cot.slice(Math.min(...dai)).filter((k) => k && !MOI_F09.has(k)).length;   // file 12 cột cũ không báo thiếu W1 · W2 · Grammar
   return {
-    cot, batDau,
+    cot, batDau, viTri: laTieuDe ? cot : truoc ?? mau.map((c) => c.key),
     cach: { coTieuDe: laTieuDe, daDoan: coTieuDe === undefined, thuTu: cot.filter((k): k is CotNhap => !!k), boQua, thua, thieu, cot, ...(truoc ? { theoLanTruoc: true } : {}) },
   };
 }

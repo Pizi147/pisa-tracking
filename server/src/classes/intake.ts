@@ -187,11 +187,15 @@ export function parsePaste(text: string, o: { classId?: number | null; coTieuDe?
   const lop = o.classId ? db().prepare('SELECT programme_code FROM classes WHERE id = ?').get(o.classId) as any : null;
   const laTieuDe = o.coTieuDe ?? laDongTieuDe(dong[0]);
   if (!laTieuDe && !lop) throw badRequest('Chọn lớp trước khi dán dữ liệu không có dòng tiêu đề — web đọc theo mẫu Excel chung (thứ tự cột Fast Track), lớp thường bỏ cột band.');
-  const { cot, batDau, cach } = docDongDan(dong, laLopThuong(lop?.programme_code ?? null), o.coTieuDe, o.cotTruoc);
+  const { cot, batDau, cach, viTri } = docDongDan(dong, laLopThuong(lop?.programme_code ?? null), o.coTieuDe, o.cotTruoc);
   if (!cot.includes('fullName')) {
     throw badRequest('Dòng tiêu đề chưa có cột "Họ và tên". Thêm cột đó, hoặc bấm "Dòng đầu là học viên?" để đọc theo mẫu Excel chung.');
   }
   const homNay = demoToday();
+  /* 71n: đọc theo VỊ TRÍ (mẫu chung hay cột lần dán trước) mà vùng dán có điểm thì không suy chắc được cột: mọi dòng có ô ngoài Họ tên · Ngày sinh · Email
+     đều chưa chắc — điểm có thể đã rơi vào Target, "Đã thi tới MT" hay cột lớp này bỏ. */
+  const coO = (cells: string[], chon: (k: string) => boolean) => cells.some((v, i) => chon(viTri[i] ?? '') && coDuLieu(v));
+  const coDiem = !cach.coTieuDe && dong.some((d) => coO(d, (k) => (COT_DIEM as readonly string[]).includes(k)));
   const rows: IntakeRow[] = [];
   for (const cells of dong.slice(batDau)) {
     const row: IntakeRow = {};
@@ -200,8 +204,7 @@ export function parsePaste(text: string, o: { classId?: number | null; coTieuDe?
     if (row.startWeek) { const w = docNgayNhap(docTuanLich(row.startWeek, homNay) ?? row.startWeek, homNay); if (w.iso) row.startWeek = mondayOf(w.iso); }
     /* Q29-1 + OV-9: '-' / "không cam kết" hiện thống nhất là KCK trên lưới; "6.5 kck" → "6.5 KCK" (Target + dấu KCK). */
     if (typeof row.target === 'string') row.target = chuanOTarget(row.target);
-    /* 71n: đọc theo VỊ TRÍ mà có điểm thì không suy chắc được cột (L R W1 W2 S cùng số cột, cùng kiểu với mẫu chung) → đánh dấu, xem trước không cho "sẵn sàng". */
-    if (!cach.coTieuDe && !cach.theoLanTruoc && COT_DIEM.some((k) => coDuLieu(row[k]))) row.cotChuaChac = true;
+    if (coDiem && coO(cells, (k) => !['fullName', 'dob', 'email'].includes(k))) row.cotChuaChac = true;
     if (Object.keys(row).length) rows.push(row);
   }
   cach.chuaChac = rows.some((r) => r.cotChuaChac);
@@ -349,10 +352,10 @@ export function previewIntake(
       band.entryWriting = null;
     }
     /* 71n: dòng đọc theo vị trí, chưa ai soát — nói rõ ô nào đang vào đâu; sửa ô điểm / "Đúng thứ tự cột" (web bỏ dấu) hoặc dán lại kèm tiêu đề. */
-    const oDiem = r.cotChuaChac ? COT_DIEM.filter((k) => coDuLieu(r[k])) : [];
-    if (oDiem.length) {
-      const doc = [...oDiem, ...(coDuLieu(r.target) ? ['target' as const] : [])].map((k) => `${nhanCotNhap(k)} ${String(r[k]).trim()}`);
-      loi(oDiem[0], `Chưa chắc cột điểm. Đang đọc: ${doc.join(' · ')}`);
+    if (r.cotChuaChac) {
+      const co = ([...COT_DIEM, 'target', 'daThiToiMt', 'examDate', 'soMt', 'entryGrammar', 'startWeek'] as const).filter((k) => coDuLieu(r[k]));
+      loi(co[0] ?? 'fullName', co.length ? `Chưa chắc cột điểm. Đang đọc: ${co.map((k) => `${nhanCotNhap(k)} ${String(r[k]).trim()}`).join(' · ')}`
+        : 'Chưa chắc cột điểm. Chưa đọc được ô điểm nào.');
     }
     const grammar = docGrammar(r.entryGrammar);
     if (grammar.loi !== undefined) loi('entryGrammar', grammar.loi);

@@ -58,17 +58,40 @@ export async function runPrDot71nTests({ check, checkAsync, assert, conn, P, cla
     const cotTruoc = r1.cach.cot;
     const r2 = doc(FT, dong(6, 5.5, 5, 6, 6.5), { cotTruoc });
     const x = r2.rows[0];
-    assert(r2.cach.theoLanTruoc && !r2.cach.chuaChac && x.entryListening === '6' && x.entryReading === '5.5' && x.entryWriting1 === '5' && x.entryWriting2 === '6'
-      && x.entrySpeaking === '6.5' && x.entryWriting === undefined && x.baselineScore === undefined && sanSang(xem(FT, r2.rows)[0]), JSON.stringify(r2));
+    assert(r2.cach.theoLanTruoc && r2.cach.chuaChac && x.entryListening === '6' && x.entryReading === '5.5' && x.entryWriting1 === '5' && x.entryWriting2 === '6'
+      && x.entrySpeaking === '6.5' && x.entryWriting === undefined && x.baselineScore === undefined, JSON.stringify(r2));
+    assert(!sanSang(xem(FT, r2.rows)[0]) && sanSang(xem(FT, r2.rows.map((h: any) => ({ ...h, cotChuaChac: undefined })))[0]), 'đọc theo lần trước: một lần xác nhận là sẵn sàng');
+    /* Bảng khác cùng số ô, cùng kiểu (Overall L R W S) — không được "sẵn sàng". */
+    assert(!sanSang(xem(FT, doc(FT, dong(6, 6.5, 6, 5.5, 5), { cotTruoc }).rows)[0]), 'bảng khác cùng số cột mà sẵn sàng');
+    const sai = doc(FT, `${dong(6, 5.5, 55, 6, 6.5)}\n${dong(6, 5.5, 5, 6, 6.5).split('\t').slice(0, -1).join('\t')}`, { cotTruoc });
+    assert(sai.cach.theoLanTruoc && sai.rows[0].entryWriting1 === '55' && sai.rows[1].entryWriting2 === '6' && sai.rows[1].entrySpeaking === undefined,
+      `một ô sai / một dòng thiếu ô cuối: cả lần dán rơi về mẫu chung ${JSON.stringify(sai.rows)}`);
+    const o55 = xem(FT, sai.rows.map((h: any) => ({ ...h, cotChuaChac: undefined })))[0].issues.filter((i: any) => i.muc === 'loi');
+    assert(o55.length === 1 && o55[0].field === 'entryWriting1', `ô 55 báo tại đúng ô: ${JSON.stringify(o55)}`);
     for (const [ten, them, o] of [
       ['thiếu một cột', { cotTruoc }, [6, 5.5, 5, 6]],
-      ['ô điểm không phải band', { cotTruoc }, [6, 5.5, 55, 6, 6.5]],
       ['cột lạ gửi lên', { cotTruoc: ['fullName', 'xoa', null] }, [6, 5.5, 5, 6, 6.5]],
       ['người dùng bảo dòng đầu là học viên', { cotTruoc, coTieuDe: false }, [6, 5.5, 5, 6, 6.5]],
     ] as const) {
       const r = doc(FT, dong(...o), them);
       assert(!r.cach.theoLanTruoc && r.cach.chuaChac, `${ten}: ${JSON.stringify(r.cach)}`);
     }
+  }));
+
+  check('71n-6 · cả lần dán có điểm thì dòng chỉ có ô rơi ra ngoài cột điểm cũng chưa chắc (chỉ S → Target, chỉ Target → Đã thi tới MT, lớp thường chỉ L)', thu(() => {
+    for (const [ten, lop, day, le, doc1] of [
+      ['Overall L R W1 W2 S, HV chỉ có S', FT, [6, 6, 5.5, 5, 6, 6.5], ['', '', '', '', '', 6], 'Target 6'],
+      ['Overall L R W1 W2 W S Target, HV chỉ có Target', FT, [6, 6, 5.5, 5, 6, 5.5, 6.5, 7], ['', '', '', '', '', '', '', 6], 'Đã thi tới MT 6'],
+      ['lớp thường L R W1 W2 S, HV chỉ có L', FOU, [6, 5.5, 5, 6, 6.5], [6, '', '', '', ''], 'Chưa đọc được ô điểm nào'],
+    ] as const) {
+      const r = doc(lop, `${dong(...day)}\n${dong(...le)}\n${dong()}`);
+      assert(r.rows[1].cotChuaChac === true, `${ten}: dòng lẻ không đánh dấu ${JSON.stringify(r.rows[1])}`);
+      assert(!r.rows[2].cotChuaChac, `${ten}: dòng không có ô nào sau Email mà bị đánh dấu`);
+      const x = xem(lop, r.rows)[1];
+      assert(chuaChac(x).length === 1 && !sanSang(x) && chuaChac(x)[0].message.includes(doc1), `${ten}: ${JSON.stringify(x.issues)}`);
+    }
+    const mot = doc(FOU, dong(6, '', '', '', ''));
+    assert(!sanSang(xem(FOU, mot.rows)[0]), `lớp thường một HV chỉ có L: mất điểm mà sẵn sàng ${JSON.stringify(mot.rows[0])}`);
   }));
 
   check('71n-4 · email chen giữa các cột: không dòng nào "sẵn sàng"', thu(() => {
@@ -78,29 +101,63 @@ export async function runPrDot71nTests({ check, checkAsync, assert, conn, P, cla
     }
   }));
 
-  await checkAsync('71n-5 · lưới: "Đúng thứ tự cột" hoặc sửa một ô điểm thì dòng thêm được; lần dán sau gửi kèm cột của lần có tiêu đề', async () => {
+  /** Lưới thật, máy chủ là hàm đọc và xem trước thật. */
+  const moLuoi = async () => {
+    const lop = conn.prepare('SELECT id, code, programme_code, branch_id, start_date, route FROM classes WHERE id = ?').get(FT) as any;
     const gui: any[] = [];
-    const dongLuoi = (x: string) => (x.startsWith('Họ') ? null : { fullName: x.replace(/^\?/, ''), entryListening: '6', ...(x.startsWith('?') ? { cotChuaChac: true } : {}) });
     const g = await moDomGia(`export { IntakePanel } from './modules/students/IntakePanel.tsx';`, { nhanh: 50, api: (_m, u, b) => {
-      if (u === '/ref/classes') return [{ id: 1, code: 'MB FOU 1', programme_code: 'FOU', scoring_mode: 'ratio', branch_id: 1, start_date: '2026-12-07' }];
-      if (u === '/intake/parse') { gui.push(b); const rows = b.text.split('\n').map(dongLuoi).filter(Boolean); const tieuDe = b.text.startsWith('Họ');
-        return { rows, cotBoQua: [], cach: { coTieuDe: tieuDe, boQua: [], thuTu: ['fullName', 'entryListening'], cot: ['fullName', 'entryListening'], thua: 0, thieu: 0, chuaChac: rows.some((r: any) => r.cotChuaChac) } }; }
-      if (u === '/intake/preview') return { rows: b.rows.map((r: any, i: number) => ({ row: i + 1, issues: r.cotChuaChac ? [{ row: i + 1, field: 'entryListening', message: 'Chưa chắc cột điểm. Đang đọc: L 6', muc: 'loi' }] : [] })), issues: [], tvv: [] };
-      return null;
+      if (u === '/ref/classes') return [{ ...lop, scoring_mode: 'ielts_band' }];
+      if (u !== '/intake/parse' && u !== '/intake/preview') return null;
+      xoaNho();
+      if (u === '/intake/preview') return JSON.parse(JSON.stringify(intake.previewIntake(P.admin, b)));
+      gui.push(b);
+      return JSON.parse(JSON.stringify(intake.parsePaste(b.text, { classId: b.classId, coTieuDe: b.coTieuDe, cotTruoc: b.cotTruoc })));
     } });
-    await g.ve('IntakePanel', { defaultClass: { id: 1, code: 'MB FOU 1' }, onClose: () => {}, onDone: () => {} }); await g.yen(30);
-    const dan = (s: string) => g.phat(g.go1('textarea'), 'paste', { clipboardData: { getData: () => s } });
-    await dan('?A\n?B\n?C'); await g.yen(60);
-    assert(g.chu().includes('0 dòng sẵn sàng') && g.chu().includes('Đúng thứ tự cột'), `chưa chắc mà báo sẵn sàng: ${g.chu().slice(0, 400)}`);
+    await g.ve('IntakePanel', { defaultClass: { id: FT, code: lop.code }, onClose: () => {}, onDone: () => {} }); await g.yen(30);
+    const dan = async (s: string) => { await g.phat(g.go1('textarea'), 'paste', { clipboardData: { getData: () => s } }); await g.yen(60); };
+    const ten = () => g.doc.body.querySelectorAll('input').filter((x: any) => /^Họ và tên/.test(x.getAttribute('aria-label') ?? '')).map((x: any) => x.value).join();
+    const coSan = (k: number) => new RegExp(`(^|\\D)${k} dòng sẵn sàng`).test(g.chu());
+    return { g, gui, dan, ten, coSan };
+  };
+  const tieuDe = 'Họ và tên\tL\tR\tW1\tW2\tS';
+  const hv = (t: string) => [t, 6, 5.5, 5, 6, 6.5].join('\t');
+
+  await checkAsync('71n-5 · lưới: sửa một ô điểm hoặc "Đúng thứ tự cột" thì thêm được; đọc theo lần trước vẫn hỏi, có "Theo mẫu chung"', async () => {
+    const { g, gui, dan, coSan } = await moLuoi();
+    await dan([dong(6, 6, 5.5, 5, 6, 6.5), dong(6, 6, 5.5, 5, 6, 6.5), dong(6, 6, 5.5, 5, 6, 6.5)].join('\n'));
+    assert(coSan(0) && g.chu().includes('Đúng thứ tự cột'), `chưa chắc mà báo sẵn sàng: ${g.chu().slice(0, 400)}`);
     await g.go(g.go1('input[aria-label="L dòng 2"]'), '7'); await g.yen(60);
-    assert(g.chu().includes('1 dòng sẵn sàng'), 'sửa ô điểm của dòng mà chưa mở dòng');
+    assert(coSan(1), 'sửa ô điểm của dòng mà chưa mở dòng');
     await g.bam('Đúng thứ tự cột'); await g.yen(60);
-    assert(g.chu().includes('3 dòng sẵn sàng') && !g.chu().includes('Đúng thứ tự cột'), 'xác nhận rồi vẫn chặn');
-    /* Làm theo lời nhắc "dán lại kèm tiêu đề": dòng chưa chắc của cùng HV được THAY, không nằm lại thành hai dòng. */
-    await dan('?G'); await g.yen(60); await dan('Họ và tên\tL\nG'); await g.yen(60);
-    const ten = g.doc.body.querySelectorAll('input').filter((x: any) => /^Họ và tên/.test(x.getAttribute('aria-label') ?? '')).map((x: any) => x.value).join();
-    assert(ten === 'A,B,C,G' && g.chu().includes('4 dòng sẵn sàng'), `dán lại kèm tiêu đề: ${ten}`);
-    await dan('E\nF'); await g.yen(30);
-    assert(gui[gui.length - 1].cotTruoc?.join() === 'fullName,entryListening', `lần sau không gửi cột lần trước: ${JSON.stringify(gui[gui.length - 1])}`);
+    assert(coSan(3) && !g.chu().includes('Đúng thứ tự cột'), 'xác nhận rồi vẫn chặn');
+    await dan(`${tieuDe}\n${hv('Thu Bốn')}`);
+    await dan(hv('Thu Năm'));
+    assert(gui[gui.length - 1].cotTruoc?.[1] === 'entryListening', `lần sau không gửi cột lần trước: ${JSON.stringify(gui[gui.length - 1])}`);
+    assert(g.chu().includes('Đã đọc theo cột của lần dán trước') && g.chu().includes('Đúng thứ tự cột') && coSan(4), 'đọc theo lần trước phải còn hỏi');
+    await g.bam('Theo mẫu chung'); await g.yen(60);
+    assert(gui[gui.length - 1].coTieuDe === false && g.chu().includes('Đã đọc theo mẫu Excel chung'), `không về được mẫu chung: ${g.chu().slice(0, 500)}`);
+    await g.het();
+  });
+
+  await checkAsync('71n-7 · dán lại kèm tiêu đề thay đúng dòng chưa chắc theo tên: không ra dòng đôi, không mất HV trùng tên', async () => {
+    const { g, dan, ten } = await moLuoi();
+    /* Bảng `Tên L R W1 W2 S` không tiêu đề: L thành Ngày sinh, R thành Email. */
+    const ba = [hv('Thu Một'), hv('Thu Trùng'), hv('Thu Trùng')].join('\n');
+    await dan(ba);
+    await dan(`${tieuDe}\n${ba}`);
+    assert(ten() === 'Thu Một,Thu Trùng,Thu Trùng', `dán lại kèm tiêu đề: ${ten()}`);
+    await g.het();
+
+    const b = await moLuoi();
+    await b.dan([hv('Thu Đôi'), hv('Thu Đôi')].join('\n'));
+    await b.dan(`${tieuDe}\n${hv('Thu Đôi')}`);
+    assert(b.ten() === 'Thu Đôi,Thu Đôi', `chỉ dán lại một trong hai HV trùng tên mà mất HV: ${b.ten()}`);
+    await b.g.het();
+
+    const c = await moLuoi();
+    await c.dan(dong(6, 6, 5.5, 5, 6, 6.5).replace(/^[^\t]+/, 'Thu Khác'));
+    await c.dan(`Họ và tên\tNgày sinh\tL\nThu Khác\t13/06/2011\t6`);
+    assert(c.ten() === 'Thu Khác,Thu Khác', `hai HV cùng tên khác ngày sinh mà gộp mất một: ${c.ten()}`);
+    await c.g.het();
   });
 }

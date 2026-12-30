@@ -26,16 +26,23 @@ Ca kiểm ở `server/src/tests/prDot71m.tests.ts` (dữ liệu tên giả; ph�
 
 | Tình huống | Bây giờ |
 |---|---|
-| Không tiêu đề, dòng có điểm | Không "sẵn sàng", không được thêm. Câu của dòng: "Chưa chắc cột điểm. Đang đọc: Overall 6 · L 6 · R 5.5 · W 5 · S 6 · Target 6.5" |
+| Không tiêu đề, vùng dán có điểm | Mọi dòng có ô ngoài Họ tên · Ngày sinh · Email đều không "sẵn sàng", không được thêm. Câu của dòng: "Chưa chắc cột điểm. Đang đọc: Overall 6 · L 6 · R 5.5 · W 5 · S 6 · Target 6.5" (không ô nào đọc được: "Chưa đọc được ô điểm nào") |
 | Người nhập soát | Sửa một ô điểm / Target của dòng · bấm "Đúng thứ tự cột" (cả lưới) · dán lại kèm tiêu đề (dòng chưa chắc của cùng HV được thay) |
 | Không có điểm nào | Sẵn sàng như trước |
-| Lần dán sau không tiêu đề, cùng số cột và đúng kiểu với lần có tiêu đề | Đọc theo cột lần đó: "Đã đọc theo cột của lần dán trước: …" |
+| Lần dán sau không tiêu đề, đủ số cột và đúng kiểu với lần có tiêu đề | Đọc theo cột lần đó, **vẫn hỏi** (một lần "Đúng thứ tự cột"): "Đã đọc theo cột của lần dán trước: …", kèm "Theo mẫu chung" |
 
 - Tệp: `shared/domain/nhapHocVien.ts`, `server/src/classes/intake.ts`, `server/src/routes/index.ts` (một dòng), `IntakePanel.tsx`, `shared/i18n/en/dot71n.ts`. Không đổi bố cục, không migrate, không thêm request.
 - Phép kiểm `prDot71n.tests.ts`: 71n-1 (10 kiểu dán, đỏ trước), 3, 5 đỏ trước; 71n-2, 71n-4 giữ hành vi cũ.
 - **PTA xem lại:** thêm một nút ngoài hai đường đề bài nêu ("Đúng thứ tự cột"), vì người dùng đúng mẫu chung mà chỉ được "sửa ô hoặc dán lại" thì không có ô nào để sửa. Bỏ nút là bỏ một đoạn trong `IntakePanel.tsx`.
 - Cái giá: ai vẫn dán theo mẫu chung không tiêu đề nay phải bấm thêm một lần.
 - Bấm thử cuối: dán 2 dòng không tiêu đề có điểm → cả hai "1 lỗi" → "Đúng thứ tự cột" → "Sẵn sàng".
+
+### Sửa sau rà mã 71n (commit "Đợt 71n: sửa sau rà mã", nằm trên nhánh 75d)
+- P2-1: xét cả vùng dán — điểm rơi vào Target, "Đã thi tới MT" hay cột Overall mà lớp thường bỏ đều bị giữ lại. Ca 71n-6.
+- P2-2: dán lại kèm tiêu đề thay dòng chưa chắc **theo tên** (một đổi một); hai ngày sinh hoặc email đều đọc được mà khác nhau thì giữ cả hai. Ca 71n-7.
+- P2-3, P3-1: đọc theo cột lần trước vẫn giữ cờ; có "Theo mẫu chung"; dòng thiếu ô cuối, ô điểm sai không còn đẩy cả lần dán về mẫu chung. Ca 71n-3, 5 (hàm đọc thật).
+- P3-2 (tab còn bản web cũ): không sửa, theo PTA.
+- Còn: vùng dán chỉ MỘT dòng và chỉ có ô S / Target thì không phân biệt được với dòng chỉ có Target, vẫn "Sẵn sàng".
 
 ## Tệp ngoài dòng "Tệp" của kế hoạch
 Không tệp nào nằm trong danh sách cấm.
