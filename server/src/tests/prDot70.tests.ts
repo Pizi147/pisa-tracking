@@ -250,7 +250,7 @@ export async function runPrDot70Tests(t: any) {
   await checkAsync('70-2l · đang chờ mà Admin giữ việc hết vai: việc sang Admin khác, người đó một tin; giao tay cho người khác rồi đổi tuần thì giữ người', async () => {
     const c = cn(), L = lop(c), x = emThi(L), v = await vaoNgay(T6, async () => { chon(x, LTM); return mo(c)[0]; });
     await vaoNgay(T6, async () => {
-      lam(() => accounts.setRoles(P.admin, c.ad[0], [{ role: 'teacher', branches: [c.ma] }]));
+      lam(() => voiXacNhan(() => accounts.setRoles(P.admin, c.ad[0], [{ role: 'teacher', branches: [c.ma] }])));
       bang(mo(c).map((r) => [r.id, r.u]), [[v.id, c.ad[1]]], 'sang Admin khác'); bang(tin(c.ad[1]).filter((r) => r.title.startsWith('Việc mới')).length, 1, chu(c));
     });
     const c2 = cn(), x2 = emThi(lop(c2));
@@ -464,7 +464,7 @@ export async function runPrDot70Tests(t: any) {
       const c = cn(n), A = lop(c), B = lop(c), x = em(A);
       await vaoNgay(T6, async (goi) => {
         await chuyen(goi, x, B, BA); const v = mo(c)[0];
-        if (cach === 'xoá') lam(() => voiXacNhan(() => xoa.xoaTaiKhoan(P.admin, v.u))); else lam(() => accounts.setRoles(P.admin, v.u, [{ role: 'teacher', branches: [c.ma] }]));
+        if (cach === 'xoá') lam(() => voiXacNhan(() => xoa.xoaTaiKhoan(P.admin, v.u))); else lam(() => voiXacNhan(() => accounts.setRoles(P.admin, v.u, [{ role: 'teacher', branches: [c.ma] }])));
         const nay = one('SELECT assignee_user_id AS u, progress AS tt FROM tasks WHERE id = ?', v.id); if (n === 2) bang([nay.u, nay.tt], [c.ad[1], 'not_started'], cach); else { bang(nay.tt, 'stopped', `${cach}, hết Admin`); assert(nay.u !== c.head, 'không về Head'); }
       });
     }
@@ -502,7 +502,7 @@ export async function runPrDot70Tests(t: any) {
       const c = cn(), x = emThi(lop(c)), moi = nguoi(['scheduler', [c.ma]]);
       await vaoNgay(T6, async (goi) => {
         chon(x, LTM); const v = mo(c)[0]; await goi(c.ad[0], `/mgmt-tasks/${v.id}`, { assigneeUserId: moi }, 'PATCH');
-        lam(() => accounts.setRoles(P.admin, c.ad[0], [{ role: 'teacher', branches: [c.ma] }])); bang([phuTrach(v.id).u, viec(c).length], [moi, 1], 'Admin cũ hết vai');
+        lam(() => voiXacNhan(() => accounts.setRoles(P.admin, c.ad[0], [{ role: 'teacher', branches: [c.ma] }]))); bang([phuTrach(v.id).u, viec(c).length], [moi, 1], 'Admin cũ hết vai');
         if (huy) { lam(() => bt.boChonBuocTiep(loadPrincipal(c.head), x.cy)); bang([phuTrach(v.id).tt, phuTrach(v.cha).tt], ['stopped', 'stopped'], 'huỷ hẹn'); return; }
         for (const k of all(`SELECT id, assignee_user_id AS u FROM tasks WHERE parent_task_id = ?`, v.cha)) { bang(phuTrach(v.cha).tt === 'done', false, 'chưa xong hết'); xong(k.u, k.id); }
         bang(phuTrach(v.cha).tt, 'done', 'việc chính');
@@ -655,7 +655,7 @@ export async function runPrDot70Tests(t: any) {
       await chuyen(goi, x, B, BA); const cha = chaCua(x), xem = (u: number) => ma(goi, u, `/mgmt-tasks/${cha}`), moi = async (co: boolean) => { const ds = (await goi(c.head, `/mgmt-tasks/${cha}`)).theoDoi.map((x: any) => x.id).filter((u: number) => u !== gv); await goi(c.head, `/mgmt-tasks/${cha}`, { theoDoiIds: co ? [...ds, gv] : ds }, 'PATCH'); };
       const tuBo = (u: number) => goi(u, `/mgmt-tasks/${cha}/tu-theo-doi`, undefined, 'DELETE');
       await moi(true); bang(await xem(gv), 200, 'được mời'); await tuBo(gv); bang(await xem(gv), 403, 'người ngoài chi nhánh tự bỏ'); await moi(true); await moi(false); bang(await xem(gv), 403, 'mời lại rồi gỡ hẳn');
-      const ad = c.ad[1]; await tuBo(ad); bang(await xem(ad), 200, 'Admin tự bỏ'); lam(() => accounts.setRoles(P.admin, ad, [{ role: 'teacher', branches: [la.ma] }])); bang(await xem(ad), 403, 'sang chi nhánh khác');
+      const ad = c.ad[1]; await tuBo(ad); bang(await xem(ad), 200, 'Admin tự bỏ'); lam(() => voiXacNhan(() => accounts.setRoles(P.admin, ad, [{ role: 'teacher', branches: [la.ma] }]))); bang(await xem(ad), 403, 'sang chi nhánh khác');
     });
   });
   await checkAsync('70-8b · người máy thêm vào Theo dõi: HV đổi về chi nhánh cũ, đổi lớp, hoặc người đó đổi chi nhánh thì thôi xem việc chính, tin cũ không dẫn tới trang lỗi; người được mời tay thì giữ', async () => {
@@ -674,7 +674,7 @@ export async function runPrDot70Tests(t: any) {
     await vaoNgay(T6, async (goi) => {
       await chuyen(goi, x, E, BA); await chuyen(goi, y, F, BA); const cha = chaCua(x), xem = (u: number) => ma(goi, u, `/mgmt-tasks/${cha}`);
       const dayE = E.gvbm; bang(await xem(dayE), 200, 'GV lớp đến'); await chuyen(goi, x, F, BA); bang(await xem(dayE), 403, 'HV sang lớp khác cùng chi nhánh'); bang(await xem(c2.ad[1]), 200, 'Admin chi nhánh đó còn HV');
-      lam(() => accounts.setRoles(P.admin, c2.ad[1], [{ role: 'office_admin', branches: [cn(0).ma] }])); bang(await xem(c2.ad[1]), 403, 'Admin đổi chi nhánh');
+      lam(() => voiXacNhan(() => accounts.setRoles(P.admin, c2.ad[1], [{ role: 'office_admin', branches: [cn(0).ma] }]))); bang(await xem(c2.ad[1]), 403, 'Admin đổi chi nhánh');
     });
   });
   await checkAsync('70-8c · xoá HV đang hẹn: việc Admin, GVCN chỉ còn HV đó thì dừng, còn HV khác thì việc và tin chỉ nói HV còn lại; khôi phục HV thì trở lại', async () => {
@@ -793,7 +793,7 @@ export async function runPrDot70Tests(t: any) {
   await checkAsync('70-8m · Admin giữ việc của mọi tuyến không hẹn mà bị xoá tài khoản, hết vai: việc sang Admin khác; đã chuyển tay thì giữ người', async () => {
     for (const cach of ['xoá', 'hết vai']) for (const nhan of ['HV mới', 'Lộ trình mới, ngay', 'Tạm dừng', 'Quay lại học, ngay', 'Học tiếp, ngay', 'Lớp mới', 'Lộ trình mới sang lớp khác, ngay']) await vaoNgay(T6, async (goi) => {
       const s = SU_KIEN[nhan](goi), c = s.cns[0]; await s.lam(); const v = mo(c)[0];
-      if (cach === 'xoá') lam(() => voiXacNhan(() => xoa.xoaTaiKhoan(P.admin, v.u))); else lam(() => accounts.setRoles(P.admin, v.u, [{ role: 'teacher', branches: [c.ma] }]));
+      if (cach === 'xoá') lam(() => voiXacNhan(() => xoa.xoaTaiKhoan(P.admin, v.u))); else lam(() => voiXacNhan(() => accounts.setRoles(P.admin, v.u, [{ role: 'teacher', branches: [c.ma] }])));
       const nay = one('SELECT assignee_user_id AS u, progress AS tt FROM tasks WHERE id = ?', v.id); assert(nay.u !== v.u && c.ad.includes(nay.u) && nay.tt === 'not_started', `${nhan}, ${cach}: ${JSON.stringify(nay)}`);
     });
   });

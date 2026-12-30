@@ -60,7 +60,7 @@ function chuDoc(k: string, v: unknown): string | null {
   if (k === 'lichMt' && typeof v === 'string' && /^\[[\d,\s]*\]$/.test(v)) { const ds = JSON.parse(v) as number[]; return ds.length ? `tuần ${ds.join(', ')}` : null; }
   if ((k === 'chuyen' || k === 'chuyenMoi') && typeof v === 'object') {
     const c = v as Record<string, number>;
-    const ds = [c.soCase && `${c.soCase} Case`, c.soPa && `${c.soPa} PA`, c.soTinHieu && `${c.soTinHieu} Case chờ xác nhận nguyên nhân`, c.soXuLy && `${c.soXuLy} lần xử lý`].filter(Boolean);
+    const ds = [c.soCase && `${c.soCase} Case`, c.soPa && `${c.soPa} PA`, c.soTinHieu && `${c.soTinHieu} Case chờ xác nhận nguyên nhân`, c.soXuLy && `${c.soXuLy} lần xử lý`, c.soBaoPh && `${c.soBaoPh} việc Trao đổi với PH`].filter(Boolean);
     return ds.length ? ds.join(' · ') : null;
   }
   return typeof v === 'object' ? JSON.stringify(v) : String(v);

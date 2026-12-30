@@ -546,7 +546,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       assert((await goi(cx, 'POST', `/y-thuc/tra-lai/${id}/giu-nguyen`, { traLoi: 'CX tự trả lời yêu cầu của chính mình' })).status === 403, 'CX tự trả lời → 403');
       const tvvCu = taiKhoan('tvvcu', 'consultant');
       conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(tvvCu.userId, sid);
-      accounts.setRoles(P.admin, tvvCu.userId, [{ role: 'office_admin', branches: ['MB'] }]);
+      voiXacNhan(() => accounts.setRoles(P.admin, tvvCu.userId, [{ role: 'office_admin', branches: ['MB'] }]));
       ck.set(tvvCu.userId, await vao(tvvCu.userId));
       assert((await tra(tvvCu, { violationId: vids[1] })).status === 403, 'TVV của HV đã hết vai TVV → 403');
     }));
@@ -606,7 +606,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       const r0 = await tra(cu, { violationId: vids[0] });
       assert(r0.status === 200, `TVV còn vai trả lại được: ${r0.status} ${r0.json?.error}`);
       const id = r0.json.id as number;
-      accounts.setRoles(P.admin, cu.userId, [{ role: 'consultant', branches: ['CP'] }]);
+      voiXacNhan(() => accounts.setRoles(P.admin, cu.userId, [{ role: 'consultant', branches: ['CP'] }]));
       ck.set(cu.userId, await vao(cu.userId));
       const anh = () => JSON.stringify([
         hang('SELECT trang_thai, han_chon, tra_lai_id FROM viec_bao_ph WHERE id = ?', bp), hang('SELECT id FROM viec_bao_ph_lan WHERE viec_id = ?', bp),

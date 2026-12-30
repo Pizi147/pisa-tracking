@@ -11,7 +11,7 @@ export async function runPrN286Tests(t: any) {
   const classes: any = await import('../classes/classes.ts');
   const { PERMISSIONS, ROLE_LABEL } = await import('../../../shared/domain/index.ts') as any;
   const { loadPrincipal, can, laAdminCua } = await import('../permissions.ts') as any;
-  const { chayTrongRequest, soCauSql, xoaNho } = await import('../platform/nguCanhRequest.ts') as any;
+  const { chayTrongRequest, soCauSql, xoaNho, voiXacNhan } = await import('../platform/nguCanhRequest.ts') as any;
   const { createApp } = await import('../app.ts');
   console.log('\nN286 TVV CHUYỂN LỚP · trong chi nhánh được gán · chi nhánh khác / hết vai 403 · CX, Lead TVV huỷ + Hoàn tác được');
 
@@ -106,7 +106,7 @@ export async function runPrN286Tests(t: any) {
       duoc(await ra(head, c), 'Head ra'); duoc(await lo(head, 'huy-lenh', [c]), 'Head huỷ');
       const id = lenhCho(b).id;
       const doi = taiKhoan('consultant', ['MB']), het = taiKhoan('consultant', ['MB']);
-      accounts.setRoles(P.admin, doi, [{ role: 'consultant', branches: ['CP'] }]);
+      voiXacNhan(() => accounts.setRoles(P.admin, doi, [{ role: 'consultant', branches: ['CP'] }]));
       conn.prepare(`UPDATE user_roles SET status = 'ended' WHERE user_id = ?`).run(het);
       xoaNho();
       const sai: string[] = [];

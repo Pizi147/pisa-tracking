@@ -22,8 +22,8 @@ import {
 } from '@shared/domain/index.ts';
 import { HangNhom, MuiChev } from '../../ui/HangNhom.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
-import { XoaTaiKhoanPanel } from './XoaTaiKhoanPanel.tsx';
-import { OKyNangTaiDong, OVaiTaiDong } from './SuaTaiDong.tsx';
+import { BangDoiVai, XoaTaiKhoanPanel } from './XoaTaiKhoanPanel.tsx';
+import { OKyNangTaiDong, OVaiTaiDong, useLuuVai } from './SuaTaiDong.tsx';
 import { SuaVaiChiNhanh, capTuTaiKhoan, khoaVai, loiThieuChiNhanh, payloadVai, type CapVai } from './SuaVaiChiNhanh.tsx';
 import { CapQuyenRieng, khoaTapQuyen, quyenThieuPhamVi, type QuyenRieng } from './CapQuyenRieng.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -554,7 +554,7 @@ const KY_TU_MAT_KHAU = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789
 const taoMatKhau = (): string => Array.from(crypto.getRandomValues(new Uint32Array(12)), (x) => KY_TU_MAT_KHAU[x % KY_TU_MAT_KHAU.length]).join('');
 
 /** Tạo tài khoản mới, hoặc sửa vai trò / quyền riêng / mật khẩu của một tài khoản đã có. */
-function AccountDialog({ account, branches, loiCn, onClose, onDone }: {
+export function AccountDialog({ account, branches, loiCn, onClose, onDone }: {
   account?: Account; branches: Branch[]; loiCn: ReactNode; onClose: () => void; onDone: () => void;
 }) {
   const toast = useToast();
@@ -577,7 +577,9 @@ function AccountDialog({ account, branches, loiCn, onClose, onDone }: {
   const [chonQuyen, setChonQuyen] = useState<ReadonlySet<string>>(() => new Set(extra.map((x) => x.permission)));
   const [lyDoQuyen, setLyDoQuyen] = useState('');
   const quyenBo = (account?.extra ?? []).filter((x) => !duocCapRieng(x.permission));
-  const quyenDoi = !!account && khoaTapQuyen(extra) !== khoaTapQuyen(account.extra);
+  /* Đợt 71k (K10-L02): mốc so sánh của từng phần, phần nào lưu xong thì mốc theo ngay: lỗi giữa chừng thì Lưu lần nữa chỉ gửi phần còn lại. */
+  const [quyenGoc, setQuyenGoc] = useState(() => khoaTapQuyen(account?.extra ?? []));
+  const quyenDoi = !!account && khoaTapQuyen(extra) !== quyenGoc;
   const thieuPhamVi = quyenThieuPhamVi(chonQuyen, extra);
   const macDinhPhamVi = [...new Set((account?.roles ?? []).map((g) => g.branchCode).filter((b): b is string => !!b))];
   const [newPassword, setNewPassword] = useState('');
@@ -586,7 +588,9 @@ function AccountDialog({ account, branches, loiCn, onClose, onDone }: {
   const doiKyNang = (k: string) => setKyNang((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   /* Kỹ năng phụ trách chỉ có nghĩa với GV: khối hiện khi danh sách vai đang sửa có vai GV. Ẩn thì không ghi — dữ liệu đã lưu giữ nguyên, thêm lại vai GV là thấy lại. */
   const coGV = grants.some((g) => g.role === 'teacher');
-  const kyNangDoi = coGV && !!account && [...kyNang].sort().join() !== [...account.skills].sort().join();
+  const khoaKyNang = [...kyNang].sort().join();
+  const [kyNangGoc, setKyNangGoc] = useState(khoaKyNang);
+  const kyNangDoi = coGV && !!account && khoaKyNang !== kyNangGoc;
   const [busy, setBusy] = useState(false);
 
   const run = async (fn: () => Promise<unknown>, msg: string) => {
@@ -602,7 +606,13 @@ function AccountDialog({ account, branches, loiCn, onClose, onDone }: {
 
   const payloadRoles = () => payloadVai(grants);
   /* Chân panel: chưa đổi gì thì "Đóng", đã đổi thì "Huỷ thay đổi" — nói rõ bấm vào là bỏ những gì vừa sửa. */
-  const [vaiGoc] = useState(() => khoaVai(grants));
+  const [vaiGoc, setVaiGoc] = useState(() => khoaVai(grants));
+  const laMinh = !!account && account.id === session?.user?.id;
+  const { bang, luu: luuVai } = useLuuVai({ id: account?.id ?? 0, fullName: account?.fullName ?? '' }, branches, grants, (lai) => {
+    setVaiGoc(lai ? vaiGoc : khoaVai(grants));
+    invalidate('/admin/accounts');
+    if (laMinh) void taiPhien();   // sửa tài khoản của chính mình → menu, Góc nhìn theo vai / quyền mới
+  });
   /* K8-09: Tạo — mật khẩu sinh sẵn không tính là "đã đổi" (so với lúc mở), panel vừa mở ghi "Đóng". */
   const [formGoc] = useState(form);
   const daDoi = editing
@@ -628,19 +638,33 @@ function AccountDialog({ account, branches, loiCn, onClose, onDone }: {
     ...(quyenDoi ? dsLoi([{ khoa: 'ly-do-quyen', nhan: t('Lý do đổi quyền'), toiThieu: 1 }], { 'ly-do-quyen': lyDoQuyen.trim() }) : []),
   ];
 
+  /** Chỉ gửi phần đã đổi (OV-11b QT-3: không dòng nhật ký giả), lần lượt. Lỗi giữa chừng: nói phần nào đã lưu, phần nào chưa; lựa chọn trên form còn nguyên. */
+  const luuSua = async () => {
+    const goc = `/admin/accounts/${account!.id}`;
+    const buoc = ([
+      [khoaVai(grants) !== vaiGoc, t('vai'), () => luuVai(capTuTaiKhoan(account!.roles))],
+      [quyenDoi, t('quyền'), async () => { await api.put(`${goc}/permissions`, { items: extra, lyDo: lyDoQuyen.trim() }); setQuyenGoc(khoaTapQuyen(extra)); }],
+      [!!newPassword, t('mật khẩu'), async () => { await api.post(`${goc}/password`, { password: newPassword }); setNewPassword(''); }],
+      [kyNangDoi, t('kỹ năng'), async () => { await api.put(`${goc}/skills`, { skills: [...kyNang] }); setKyNangGoc(khoaKyNang); }],
+    ] as [boolean, string, () => Promise<unknown>][]).filter((b) => b[0]);
+    let i = 0;
+    setBusy(true);
+    try {
+      for (; i < buoc.length; i++) if (await buoc[i][2]() === false) return;   // vai: đang hỏi bằng bảng trong hộp
+      if (buoc.length !== 1 || buoc[0][1] !== t('vai')) toast.push('ok', t('Đã lưu tài khoản'));   // chỉ đổi vai: đã có câu "Đã đổi vai … Hoàn tác"
+      onDone();
+    } catch (e: any) {
+      const ke = (ds: typeof buoc) => ds.map((b) => b[1]).join(', ');
+      toast.push('error', i ? `${t('Đã lưu {xong}, chưa lưu {con}', { xong: ke(buoc.slice(0, i)), con: ke(buoc.slice(i)) })}: ${e.message}` : e.message);
+      if (i) invalidate('/admin/accounts');
+    } finally { setBusy(false); if (i && laMinh) void taiPhien(); }
+  };
+
   const save = () => {
     lf.bam();
     if (loi.length > 0 || busy) return undefined;
     if (editing) {
-      return run(async () => {
-        /* OV-11b (QT-3): chỉ gửi khi vai đổi — không "đặt lại vai" + dòng nhật ký giả mỗi lần sửa kỹ năng / mật khẩu. */
-        if (khoaVai(grants) !== vaiGoc) await api.put(`/admin/accounts/${account!.id}/roles`, { roles: payloadRoles() });
-        /* Chỉ gửi khi tập quyền đổi: mỗi lần gửi là một dòng nhật ký kèm lý do. Lỗi thì giữ nguyên lựa chọn trên form để bấm Lưu lại. */
-        if (quyenDoi) await api.put(`/admin/accounts/${account!.id}/permissions`, { items: extra, lyDo: lyDoQuyen.trim() });
-        if (newPassword) await api.post(`/admin/accounts/${account!.id}/password`, { password: newPassword });
-        if (kyNangDoi) await api.put(`/admin/accounts/${account!.id}/skills`, { skills: [...kyNang] });
-        if (account!.id === session?.user?.id) void taiPhien();   // sửa tài khoản của chính mình → menu, Góc nhìn theo vai / quyền mới
-      }, t('Đã lưu tài khoản'));
+      return luuSua();
     }
     return run(() => api.post('/admin/accounts', {
       ...form, roles: payloadRoles(), skills: coGV ? [...kyNang] : [],
@@ -652,7 +676,7 @@ function AccountDialog({ account, branches, loiCn, onClose, onDone }: {
       chan={{
         daSua: daDoi, huy: { onClick: onClose, disabled: busy },
         conThieu: lf.conThieu(loi),
-        chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={save} disabled={busy}>{busy ? t('Đang lưu…') : t('Lưu')}</button>,
+        chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={save} disabled={busy}>{busy ? t('Đang lưu…') : bang ? t('Vẫn lưu') : t('Lưu')}</button>,
       }}>
       <div className="space-y-4 pt-3">
         {!editing && (
@@ -699,6 +723,7 @@ function AccountDialog({ account, branches, loiCn, onClose, onDone }: {
             {loiCn}
             <SuaVaiChiNhanh value={grants} onChange={setGrants} branches={branches} qtCuaMinh={qtCuaMinh}
               loiHang={(i) => lf.loiCua(loi, `vai-${i}`)} propsHang={(i) => lf.o(loi, `vai-${i}`)} />
+            {bang && <BangDoiVai viec={bang} />}
           </div>
         </div>
 
