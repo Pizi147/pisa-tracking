@@ -2903,12 +2903,6 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
       thamSo.push(...ts, ...(o.studentId ? [o.studentId] : []));
       ve.push(`${COT_VH}
         WHERE ${loc.join(' AND ')}${emVh}`);
-    } else if (o.tatCa && laLeadBpxl(p)) {
-      /* N560 ⑤ (N554): "Tất cả", "Của BPXL" của Lead BPXL có việc giao tay của đội — đúng tập thấy khi chọn từng người (`viecCuaNguoi`): cả việc con, không việc tự giao, không việc khung. Đội = `doiBpxl`. Cùng câu. */
-      thamSo.push(p.userId, VAI_BPXL, ...(o.studentId ? [o.studentId] : []));
-      ve.push(`${COT_VH}
-        WHERE t.assignee_user_id != ? AND t.progress NOT IN ('done','stopped') AND t.kind = 'branch_ops' AND NOT ${KHUNG_SQL('t')} AND NOT ${TU_GIAO_SQL('t')} AND ${CON_LAM('t.assignee_user_id')}
-          AND t.assignee_user_id IN (SELECT ur_.user_id FROM user_roles ur_ JOIN roles r_ ON r_.id = ur_.role_id WHERE r_.key = ? AND ur_.status = 'active')${emVh}`);
     }
   }
   /* TL-1 (rà #1927): Head / Quản trị / CX "Tất cả" — việc trả lại của người khác (đứng tên người giữ), lọc phạm vi chi nhánh ở dưới. Chỉ mục một phần `idx_tra_lai_nhan` (mở). */
@@ -2972,7 +2966,7 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
     if (o.branchId && branchId !== o.branchId && !(r.loai === 'van_hanh' && branchId == null)) continue;   // VH-1: việc Toàn hệ thống giao cho tôi hiện ở mọi bộ lọc chi nhánh
     if (r.loai === 'duyet_han') { items.push(dongDuyetHan(r, o.today, p.userId)); continue; }
     if (r.loai === 'van_hanh') {
-      if (r.phu_trach_id !== p.userId && !(o.tatCa && laLeadBpxl(p)) && !quanLyVanHanh(p, { branchId: branchId ?? null, anyScope: branchId == null })) continue;   // N128 ④: phòng thủ (SQL đã lọc phạm vi) — cùng hàm máy chủ khi sửa việc
+      if (r.phu_trach_id !== p.userId && !quanLyVanHanh(p, { branchId: branchId ?? null, anyScope: branchId == null })) continue;   // N128 ④: phòng thủ (SQL đã lọc phạm vi) — cùng hàm máy chủ khi sửa việc
       items.push(dongVanHanh(r, o.today, p.userId, r.phu_trach_id ?? null)); continue;
     }
     if (r.loai === 'nhan_tin') {

@@ -10,7 +10,7 @@ export async function runPrQuyenDongTests(t: any) {
   const { check, assert, conn, P } = t;
   console.log('\nQUYỀN-DÒNG · mọi dòng Công việc mở được, việc của mình làm được (mọi vai)');
   const { loadPrincipal } = await import('../permissions.ts');
-  const { myWork, NHOM_VIEC_TVV, NHOM_VIEC_BPXL } = await import('../worklist/mywork.ts');
+  const { myWork, viecDoiBpxl, NHOM_VIEC_TVV } = await import('../worklist/mywork.ts');
   const { navOf } = await import('../platform/nav.ts');
   const { phamViXemViec } = await import('../worklist/xemViec.ts');
   const { can } = await import('../permissions.ts');
@@ -62,8 +62,8 @@ export async function runPrQuyenDongTests(t: any) {
   const dsViec = (p: any, nguoi: 'toi' | 'tat-ca'): any[] | null => {
     const xem = can(p, PERMISSIONS.WORK_VIEW, { anyScope: true });
     if (nguoi === 'tat-ca') {
-      const lead = !phamViXemViec(p) && gv.laLeadBpxl(p);   // N118: lead BPXL — chỉ nhóm việc BPXL
-      return xem && (phamViXemViec(p) || lead) ? (myWork(p, { nguoi, tachCuaToi: true, ...(lead ? { chiNhom: NHOM_VIEC_BPXL } : {}) }) as any).items ?? [] : null;
+      const lead = !phamViXemViec(p) && gv.laLeadBpxl(p);   // N560 ⑤: Lead BPXL — mọi việc của đội
+      return xem && (phamViXemViec(p) || lead) ? ((lead ? viecDoiBpxl(p) : myWork(p, { nguoi, tachCuaToi: true })) as any).items ?? [] : null;
     }
     return (myWork(p, xem ? {} : { chiNhom: NHOM_VIEC_TVV }) as any).items ?? [];
   };
@@ -270,7 +270,8 @@ export async function runPrQuyenDongTests(t: any) {
     const tc = dsViec(lead, 'tat-ca')!;
     const dong = tc.filter((i) => i.phoiHopId === m.x);
     assert(dong.length === 1 && dong[0].key === `meeting_xep_lich:${m.xep}` && !dong[0].mine && dong[0].ownerId === bp.userId, `dòng lead: ${JSON.stringify(dong.map((i) => [i.key, i.mine, i.ownerId]))}`);
-    assert(tc.every((i) => NHOM_VIEC_BPXL.has(i.group)), `nhóm lạ: ${[...new Set(tc.map((i) => i.group))].join(', ')}`);
+    const doi = new Set((conn.prepare("SELECT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'scheduler' AND ur.status = 'active'").all() as any[]).map((r) => r.u));
+    assert(tc.every((i) => i.mine || doi.has(i.ownerId) || ['meeting_xep_lich', 'nhan_tin'].includes(i.group)), `việc ngoài đội: ${[...new Set(tc.map((i) => i.group))].join(', ')}`);
     xoaNho();
     const pm = gv.xemMeeting(lead, m.x);
     const k = pm.phan[0];

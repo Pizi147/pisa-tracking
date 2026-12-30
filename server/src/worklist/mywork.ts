@@ -2632,8 +2632,8 @@ const chiNhanhCuaViec = (ds: readonly WorkItem[]) => {
 };
 
 /** SV-YT-TVV + SV-TVV-VIEC: nhóm việc của TVV — đọc ở Tổng quan TVV (`/tong-quan/viec-cua-toi`), TVV không có khu Công việc. N108: TVV không còn `missing_data` (bỏ Chốt ngày thi). */
-/** N118: lead BPXL ở "Tất cả" — việc BPXL của người khác (Xếp lịch họp · Nhận thông tin) và việc giao tay của đội (N560 ⑤), không nhóm nào khác. */
-export const NHOM_VIEC_BPXL: ReadonlySet<WorkGroupKey> = new Set<WorkGroupKey>(['meeting_xep_lich', 'nhan_tin', 'mgmt']);
+/** N118: việc BPXL theo luật (Xếp lịch họp · Nhận thông tin). Việc khác của đội: `viecDoiBpxl`. */
+export const NHOM_VIEC_BPXL: ReadonlySet<WorkGroupKey> = new Set<WorkGroupKey>(['meeting_xep_lich', 'nhan_tin']);
 export const NHOM_VIEC_TVV: ReadonlySet<WorkGroupKey> = new Set<WorkGroupKey>(['bao_ph_yt', 'phoi_hop_tvv', 'thi_that', 'buoc_tiep', 'bo_sung_ho_so']);
 export const nhanNhomViec = (g: string) => GROUP_META[g as WorkGroupKey]?.label ?? g;
 /** Câu giải thích nhóm — ban_giao / buoc_tiep đọc Hạn mặc định lúc gọi (phép kiểm QTV2-H-8). */
@@ -2761,6 +2761,23 @@ export function viecCuaNguoi(p: Principal, nguoi: number, branchId?: number | nu
   /* V5 SV-SO1 (brief 7): xem việc người khác = chế độ theo dõi (`chiXem`); dòng nào người xem làm thay được thì `lamThay` (quyền máy chủ thật). */
   /* AUDIT-1611 P1-03: `cuaGv` (khoá việc CỦA GV đó, không gồm làm thay) — hồ sơ GV đếm như badge; route bỏ trước khi trả (`nheMyWork`). */
   return { summary: { ...demSo(dong, (i) => cuaGv.has(i.key)), mine: 0 }, items, dong, groups, scopeEmpty: false, xemNguoiKhac: true, chiXem: true, cnAn, cuaGv };
+}
+
+/**
+ * N560 ⑤ (chủ SP 30/12): "Tất cả" của Lead BPXL = mọi việc của Lead + mọi việc của từng người trong đội, việc máy giao hay giao tay, đúng tập thấy khi chọn người đó
+ * (`viecCuaNguoi`: việc tự giao vẫn riêng, N226) + việc BPXL chưa ai giữ hoặc người ngoài đội giữ (N118).
+ * ponytail: một lần dựng việc mỗi người (đội vài người, BPXL thuần 2–4 câu nhờ bộ nhớ request), như `/my-work/nguoi-chon`; đội lớn thì gom một lượt.
+ */
+export function viecDoiBpxl(p: Principal, branchId?: number | null) {
+  const khung = myWork(p, { branchId, nguoi: 'tat-ca', tachCuaToi: true, chiNhom: NHOM_VIEC_BPXL }) as any;
+  const doi = nguoiChonDuoc(p), trongDoi = new Set(doi.map((n) => n.id));
+  const da = new Set<string>(), items: WorkItem[] = [], dong: WorkItem[] = [];
+  /* Gộp dòng trong việc của MỘT người, không gộp chéo người: số của đội = tổng từng người. */
+  const them = (ds: readonly WorkItem[]) => { const moi = ds.filter((it) => !da.has(it.key)); for (const it of moi) da.add(it.key); items.push(...moi); dong.push(...dungDong(moi)); };
+  them(((myWork(p, { branchId }) as any).items ?? []).filter((it: WorkItem) => it.mine));
+  for (const n of doi) { const v = viecCuaNguoi(p, n.id, branchId); them(v.items.filter((it: WorkItem) => v.cuaGv.has(it.key) && it.key !== KHOA_CHAM_SPEAKING).map((it: WorkItem) => (it.ownerId == null ? { ...it, ownerId: n.id, owner: n.ten } : it))); }
+  them((khung.items ?? []).filter((it: WorkItem) => !it.mine && !(it.ownerId != null && trongDoi.has(it.ownerId))));
+  return { ...khung, summary: demSo(dong), items, dong, groups: [] };
 }
 
 /** Người xem (QL / QT / Admin) theo dõi việc của GV `nguoi` — quyền như hồ sơ GV (`phamViHoSoGv`). Dùng chung `viecCuaNguoi` và hàng đợi Chấm Speaking của GV đó (CV-SUA-1011). */

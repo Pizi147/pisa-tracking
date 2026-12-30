@@ -71,20 +71,30 @@ export async function runPrDot65aTests(t: YThucTestKit) {
   }));
 
   // ---------------------------------------------------------------- câu 5 · "Của BPXL" có việc giao tay của đội
-  await checkAsync('65a-5 · N560 ⑤, N141, N554: "Của BPXL" của Lead BPXL có việc giao tay của đội; tổng = tổng khi chọn từng người; việc tự giao, việc người ngoài đội, việc của Lead không vào; Lead làm thay được', async () => {
+  await checkAsync('65a-5 · N560 ⑤, N141, N554: "Của BPXL" của Lead BPXL có mọi việc của đội, máy giao hay giao tay, cả việc ở vai khác của người kiêm vai; tập việc, tổng = khi chọn từng người; việc tự giao, việc người ngoài đội, việc của Lead không vào; Lead làm thay được', async () => {
     const lead = nguoi(['scheduler', []]), b1 = nguoi(['scheduler', ['MB']]), b2 = nguoi(['scheduler', ['CP']]), gvk = nguoi(['teacher', ['MB']]);
     const viec = (p: any, ten: string, u: number, due = addDays(TODAY, -2)) => lam(() => mg.createMgmtTask(p, { title: `D65A ${ten}`, assigneeUserId: u, branchId: MB, due })).id as number;
     const ids = [viec(HEAD, 'việc 1', b1), viec(HEAD, 'việc 2', b2, addDays(TODAY, 3)), viec(HEAD, 'GV', gvk), viec(HEAD, 'Lead', lead), viec(loadPrincipal(b1), 'tự giao', b1)];
+    /* Việc theo luật: Trao đổi với PH giao cho BPXL · GV kiêm BPXL (việc GV của người đó). */
+    const ph = one(`SELECT v.id, v.phu_trach_id pt FROM viec_bao_ph v JOIN enrollments e ON e.student_id = v.student_id AND e.status = 'active' JOIN classes c ON c.id = e.class_id WHERE v.trang_thai = 'mo' AND v.phoi_hop_id IS NULL AND c.branch_id = ? ORDER BY v.id`, MB), kiem = P.lrTeacher.userId;
+    conn.prepare('UPDATE viec_bao_ph SET phu_trach_id = ?, han = ?, han_chon = NULL WHERE id = ?').run(b1, addDays(TODAY, 2), ph.id);
+    const vaiKiem = them(`INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) SELECT ?, id, ?, 'active', ? FROM roles WHERE key = 'scheduler'`, kiem, MB, NOW); xoaNho();
     try {
       await goiHttp(async (goi) => {
         const r = (await goi(lead, '/my-work?nguoi=tat-ca')).body, tay = r.dong.filter((d: any) => ids.includes(Number(/^mgmt:(\d+)$/.exec(d.key)?.[1])));
         bang(tay.map((d: any) => [Number(d.key.slice(5)), d.ownerId, !!d.mine, !!d.lamThay]).sort((a: any, b: any) => a[0] - b[0]), [[ids[0], b1, false, true], [ids[1], b2, false, true], [ids[3], lead, true, false]], 'việc giao tay');
         const { demDongViec }: any = await import('../../../shared/domain/index.ts');
         const chon = (await goi(lead, '/my-work/nguoi-chon')).body.ds;
+        const khoa = (ds: any[]) => ds.filter((d) => d.key !== 'score:cham-speaking|cc' /* không hạn, không đếm */).map((d) => d.key).sort();
+        const tung = await Promise.all(chon.map((n: any) => goi(lead, `/my-work?nguoi=${n.id}`))) as any[];
+        const doi = r.dong.filter((d: any) => !d.mine && d.ownerId != null && chon.some((n: any) => n.id === d.ownerId));
+        assert(doi.some((d: any) => d.ownerId === b1 && d.group === 'bao_ph_yt') && doi.some((d: any) => d.ownerId === kiem && d.group === 'score'), `mẫu: ${[...new Set(doi.map((d: any) => `${d.ownerId}:${d.group}`))]}`);
+        bang(khoa(doi), khoa(tung.flatMap((x, i) => x.body.dong.filter((d: any) => d.ownerId === chon[i].id))), 'cùng tập việc');
         const cua = demDongViec(r.dong.filter((d: any) => !d.mine && d.ownerId != null), TODAY);
         bang([cua.n, cua.quaHan], [chon.reduce((s: number, n: any) => s + n.viec, 0), chon.reduce((s: number, n: any) => s + n.quaHan, 0)], 'tổng "Của BPXL" = tổng từng người');
       });
-    } finally { for (const id of ids) conn.prepare('DELETE FROM viec_theo_doi WHERE loai = ? AND ref_id = ?').run('van_hanh', id), conn.prepare('DELETE FROM task_history WHERE task_id = ?').run(id), conn.prepare('UPDATE tasks SET progress = ? WHERE id = ?').run('stopped', id); }
+    } finally { conn.prepare('UPDATE viec_bao_ph SET phu_trach_id = ? WHERE id = ?').run(ph.pt, ph.id); conn.prepare('DELETE FROM user_roles WHERE id = ?').run(vaiKiem); xoaNho();
+      for (const id of ids) conn.prepare('DELETE FROM viec_theo_doi WHERE loai = ? AND ref_id = ?').run('van_hanh', id), conn.prepare('DELETE FROM task_history WHERE task_id = ?').run(id), conn.prepare('UPDATE tasks SET progress = ? WHERE id = ?').run('stopped', id); }
   });
 
   // ---------------------------------------------------------------- câu 6 · ô GV thành "Chưa có"

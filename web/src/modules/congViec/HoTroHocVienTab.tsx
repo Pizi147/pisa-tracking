@@ -159,7 +159,7 @@ export function HoTroHocVienTab() {
   /* N52: CX xem mọi việc trong phạm vi như QL (Của tôi / Của GV / Tất cả). N63 ④: CX có việc riêng (Kết quả meeting, việc được giao) → mặc định "Của tôi";
      không có → "Tất cả". Số = `summary` badge App đã nạp (cùng đường "Của tôi" — chưa về thì mở "Của tôi", GET gộp với badge, không request thêm). */
   const laCx = !!session?.nav?.workCx && !session?.nav?.workOps;
-  /* N118 (chủ SP 02/12): lead BPXL như Lead TVV — "Của tôi · Tất cả" (Tất cả = Xếp lịch họp · Nhận thông tin của mọi BPXL, máy chủ lọc). */
+  /* N118 (chủ SP 02/12): lead BPXL như Lead TVV — "Của tôi · Tất cả" (Tất cả = mọi việc của đội BPXL, máy chủ dựng — N560 ⑤). */
   const laLeadBpxl = !!session?.nav?.workLeadBpxl;
   const laQuanLy = !!session?.nav?.workOps || chiChamDiem || laCx || laLeadBpxl;
   const uid = session?.user?.id;
