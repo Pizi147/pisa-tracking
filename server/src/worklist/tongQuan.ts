@@ -1,7 +1,7 @@
 import { DS_JSON, db } from '../db.ts';
 import { HV_DANG_HOC_SQL, LUOT_HIEN_TAI_SQL } from '../students/tamDung.ts';
 import {
-  ASSESSED_SKILLS, nhanDotNgan, ATTEMPT_KIND_SHORT, chuViecChotLoTrinh, CAN_XU_LY, CHAM_CHEO, CHUA_CO_HAN, baiId, MOC_KE_TIEP_SQL, PERMISSIONS, type AttemptKind, tenMon, tenMonNgan, chonDiemDangChuY, sapCanXuLy,
+  ASSESSED_SKILLS, nhanDotNgan, ATTEMPT_KIND_SHORT, chuViecChotLoTrinh, CAN_XU_LY, CHAM_CHEO, CHUA_CO_HAN, SO_TEST_GOC, baiId, MOC_KE_TIEP_SQL, PERMISSIONS, type AttemptKind, tenMon, tenMonNgan, chonDiemDangChuY, sapCanXuLy,
   duongHoSoHocVien, nguoiGiuViecChu, NHOM_CASE_CHUA_CHOT_LABEL, soSanhLop, tuanCuaHanGhiKetQua, tuanLich, xemDen, kemKy, paKyCua, toiKyGhi, type PaKy,
   type ChuongTrinh, type DiemChuY, type DongCanXuLyGoc, type MaCanXuLy, type PaDangChay, type UngVienChuY,
 } from '../../../shared/domain/index.ts';
@@ -326,22 +326,22 @@ function tinhLopToiDay(p: Principal, ct: 'ft' | 'thuong', chiKhiChuNhiem = false
   return { cua, trong, tap, coFt, coThuong, soFt, soThuong, today };
 }
 
-/** Test kế tiếp — FT: lượt mốc kế tiếp sớm nhất của lớp (`MOC_KE_TIEP_SQL`), MỘT câu cho cả tập lớp. */
+/** Test kế tiếp — FT và lớp liên tục (N557: Checkpoint, không tính bài tự đặt): lượt mốc kế tiếp sớm nhất của lớp (`MOC_KE_TIEP_SQL`), MỘT câu cho cả tập lớp. */
 function keTiepFt(classIds: number[], today: string) {
   const keTiep = new Map<number, string>();
   if (!classIds.length) return keTiep;
   /* TD-QUET: chỉ lượt ĐẦU mỗi lớp — câu con LIMIT 1 đi tuần tăng dần (`CROSS JOIN` giữ `report_periods` ngoài: chỉ mục `week_start` → `idx_attempt_lop_tuan`),
      dừng ở lượt đầu qua lọc. Trước đọc mọi MT sắp tới × mọi em rồi lấy dòng đầu trong JS (GV 4 lớp: ~100 dòng, ~12 K bước → 4 dòng, ~3 K). Cùng thứ tự, cùng lọc. */
   for (const r of db().prepare(
-    `SELECT j.value AS class_id, (SELECT json_array(a.attempt_no, rp.week_start) FROM report_periods rp CROSS JOIN assessment_attempts a
+    `SELECT j.value AS class_id, (SELECT json_array(a.attempt_no, rp.week_start, a.kind) FROM report_periods rp CROSS JOIN assessment_attempts a
          ON a.class_id = j.value AND a.planned_period_id = rp.id
        JOIN students s ON s.id = a.student_id AND ${LUOT_HIEN_TAI_SQL('a', 's')}   -- lỗi chủ SP 28/10: chỉ lượt hiện tại
-      WHERE a.kind = 'mock' AND ${MOC_KE_TIEP_SQL('a', 'rp').replace(/\?$/, '?1')}
+      WHERE (a.kind = 'mock' OR (a.kind = 'checkpoint' AND a.attempt_no <= ${SO_TEST_GOC})) AND ${MOC_KE_TIEP_SQL('a', 'rp').replace(/\?$/, '?1')}
       ORDER BY rp.week_start, a.attempt_no LIMIT 1) AS dau FROM json_each(?2) j`,
   ).all(mondayOf(today), JSON.stringify(classIds)) as any[]) {
     if (!r.dau) continue;
-    const [no, tuan] = JSON.parse(r.dau) as [number, string];
-    keTiep.set(r.class_id, `MT${no} · ${tuanLich(tuan, today)}`);
+    const [no, tuan, kind] = JSON.parse(r.dau) as [number, string, string];
+    keTiep.set(r.class_id, `${nhanDotNgan(kind, no)} · ${tuanLich(tuan, today)}`);
   }
   return keTiep;
 }
@@ -361,19 +361,19 @@ const mocThuong = (classId: number, pr: any, today: string) => {
 /**
  * LG-8 (Overhaul V6 — "Lớp của tôi" ở trang đầu GV): "Test sắp tới" từng lớp đang dạy hôm nay của GV, cùng nguồn và cùng chữ với
  * `lopToiDay` (`testKeTiep` · `testTuanNay`). Lớp chưa có lịch → `null`. Gọi riêng cho vai GV — vai khác 0 câu. Tối đa 2 câu
- * (FT: `keTiepFt`; lớp thường: `classProgressMany`) — bảng lớp / phân công đọc từ bộ nhớ tiến trình.
+ * (FT, lớp liên tục: `keTiepFt`; lớp thường: `classProgressMany`) — bảng lớp / phân công đọc từ bộ nhớ tiến trình.
  */
 export function testSapToiCuaGv(p: Principal) {
   const today = demoToday();
   if (!p.assignments.some((a) => activeAt(a, today))) return [];   // không phân công: khỏi đọc bảng lớp
   const bang = bangLop(), lop = lopDayDu();
   const ids =[...new Set(p.assignments.filter((a) => activeAt(a, today) && lop.get(a.classId)?.status === 'active').map((a) => a.classId))];
-  const ft = ids.filter((id) => bang.get(id)?.isFastTrack), thuong = ids.filter((id) => !bang.get(id)?.isFastTrack);
+  const ft = ids.filter((id) => bang.get(id)?.isFastTrack || lop.get(id)?.moc_lap), thuong = ids.filter((id) => !ft.includes(id));
   const keTiep = keTiepFt(ft, today);
   const tienDo = thuong.length ? classProgressMany(thuong) : new Map();
   const thang = tuanLich(mondayOf(today), today);
   return ids.sort((a, b) => a - b).map((classId) => {
-    const testKeTiep = bang.get(classId)?.isFastTrack ? keTiep.get(classId) ?? null : mocThuong(classId, tienDo.get(classId), today);
+    const testKeTiep = ft.includes(classId) ? keTiep.get(classId) ?? null : mocThuong(classId, tienDo.get(classId), today);
     return { classId, testKeTiep, testTuanNay: testKeTiep?.endsWith(thang) ?? false };
   });
 }
@@ -449,7 +449,8 @@ export function sapToiCuaGv(p: Principal, branchId?: number | null): { sapToi: {
 
 export function lopToiDay(p: Principal, f: { ct: 'ft' | 'thuong' }, chiKhiChuNhiem = false) {
   const { cua, trong, tap, coFt, coThuong, today } = tinhLopToiDay(p, f.ct, chiKhiChuNhiem);
-  const keTiep = f.ct === 'ft' ? keTiepFt(trong.map((l) => l.id), today) : new Map<number, string>();
+  const day = lopDayDu(), theoLuot = new Set(trong.filter((l) => f.ct === 'ft' || day.get(l.id)?.moc_lap).map((l) => l.id));   // N557: lớp liên tục đọc tuần từ lượt như FT
+  const keTiep = keTiepFt([...theoLuot], today);
   const tienDo = f.ct === 'thuong' && trong.length ? classProgressMany(trong.map((l) => l.id)) : new Map();
   const thu2 = mondayOf(today);
   return {
@@ -458,7 +459,7 @@ export function lopToiDay(p: Principal, f: { ct: 'ft' | 'thuong' }, chiKhiChuNhi
       const c = cua.get(l.id)!;
       const ten = (k: string) => (f.ct === 'ft' ? tenMon(l.ct, k) : tenMonNgan(l.ct, k));
       const pr = tienDo.get(l.id);
-      const moc = mocThuong(l.id, pr, today);
+      const moc = theoLuot.has(l.id) ? keTiep.get(l.id) ?? null : mocThuong(l.id, pr, today);
       const t = tap.get(l.id)!;
       return {
         classId: l.id as number, code: l.code as string, route: l.route ?? null, ct: l.ct ?? null,
@@ -469,8 +470,8 @@ export function lopToiDay(p: Principal, f: { ct: 'ft' | 'thuong' }, chiKhiChuNhi
         duoiKyVong: t.duoiKyVong.length, sos: f.ct === 'ft' ? t.sos.length : null, caseMo: t.caseMo.length,
         sosMuc: f.ct === 'ft' ? [t.sos1.length, t.sos2.length, t.sos3.length] as [number, number, number] : null,
         baiCho: t.baiCho.length, baiQuaHan: t.baiQuaHan.length, hanCham: t.han,
-        testKeTiep: f.ct === 'ft' ? keTiep.get(l.id) ?? null : moc,
-        testTuanNay: (f.ct === 'ft' ? keTiep.get(l.id) : moc)?.endsWith(tuanLich(thu2, today)) ?? false,
+        testKeTiep: moc,
+        testTuanNay: moc?.endsWith(tuanLich(thu2, today)) ?? false,
       };
     }),
   };

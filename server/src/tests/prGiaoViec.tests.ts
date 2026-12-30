@@ -840,7 +840,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     const a = taiKhoan('nghi', 'teacher');
     const ia = tao(a.userId, moiEm());
     const xem: any = xoaTK.xemXoaTaiKhoan(P.admin, a.userId);
-    assert(xem.canhBao.some((c: string) => /tự chuyển/.test(c)) && !xem.canhBao.some((c: string) => /sau khi xoá/.test(c)), `E-5: câu cảnh báo cũ: ${JSON.stringify(xem.canhBao)}`);
+    assert(xem.viec.tong === myWork(loadPrincipal(a.userId)).summary.viec && !xem.canhBao.some((c: string) => /sau khi xoá/.test(c)), `Đợt 65b: số việc ở hộp xoá: ${JSON.stringify(xem)}`);
     const kqXoa: any = xoaTK.xoaTaiKhoan(P.admin, a.userId);
     assert(kqXoa.chuyen.soCaseGiu === 1 && kqXoa.chuyen.soCase === 0 && kqXoa.chuyen.soPa === 0 && kqXoa.chuyen.soTinHieu === 1 && kqXoa.chuyen.soXuLy === 1, `E-5: xoá phải trả số đã chuyển: ${JSON.stringify(kqXoa.chuyen)}`);
     dung(ia, a.userId, 'xoá tài khoản');

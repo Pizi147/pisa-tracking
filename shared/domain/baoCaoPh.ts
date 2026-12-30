@@ -136,6 +136,18 @@ export function phanDu(_p: PhanBc, b: Pick<BanGhiBc, 'muc' | 'chu'> | null | und
   return !!b && !!b.chu.trim();
 }
 
+/**
+ * Đợt 65b câu 13: ô còn trống của một phần ĐÃ bắt đầu viết — khoá tiêu chí chưa có mức, `chu` = chưa có nhận xét. Chỉ để xem, không đổi cách tính đủ (`phanDu`).
+ * Phần chưa viết gì → rỗng (danh sách HV, bảng lớp đã ghi "Chưa viết").
+ */
+export const oTrongBc = (p: PhanBc, b: BanGhiBc | null | undefined): string[] =>
+  !b || trongBc(b) ? [] : [...tieuChiPhan(p).map((x) => x.khoa).filter((k) => !b.muc[k]), ...(b.chu.trim() ? [] : ['chu'])];
+/** Tên các ô trống; trống mọi tiêu chí thì "Cả n tiêu chí". */
+export function tenOTrong(p: PhanBc, o: readonly string[]): string[] {
+  const tc = tieuChiPhan(p), thieu = tc.filter((x) => o.includes(x.khoa));
+  return [...(thieu.length > 1 && thieu.length === tc.length ? [t('Cả {n} tiêu chí', { n: tc.length })] : thieu.map(chuBc)), ...(o.includes('chu') ? [t('Nhận xét cho PH')] : [])];
+}
+
 /** Đợt 61 (ý 56): bản ghi không có gì do người viết đặt (mức đặt sẵn từ đợt trước không tính) → như chưa viết, không phải "Nháp". Máy chủ: `CO_NHAP_SQL`. */
 export const trongBc = (b: BanGhiBc | null | undefined): boolean => !b || (!b.chu.trim() && b.diemSua == null && !b.boDiem && Object.keys(b.muc).every((k) => b.datSan.includes(k)));
 

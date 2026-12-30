@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { boPhanBc, cotMinhViet, daysBetween, ngayNgan } from '@shared/domain/index.ts';
+import { boPhanBc, tenOTrong, cotMinhViet, daysBetween, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { invalidate } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
@@ -15,7 +15,7 @@ import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { PanelVietBc, nguoiVietPanel, oNay, tenCotBc, type TrangBc } from '../classes/TabBaoCaoPh.tsx';
-import { useThamKhao } from '../classes/VietBc.tsx';
+import { ConTrongBc, useThamKhao } from '../classes/VietBc.tsx';
 import { NgaySinh } from '../classes/TenEm.tsx';
 import { guiDotBc, lamMoiBaoCaoPh } from '../classes/HopDotBaoCaoPh.tsx';
 import { MuiChev } from '../../ui/HangNhom.tsx';
@@ -198,14 +198,16 @@ function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui
   }, [mo]);
   const em = (b?.em.filter((e) => !e.bo) ?? []).map((e) => ({ ...e, o: Object.fromEntries((b?.phan ?? []).map((p) => [p.khoa, oNay(doi, e, p.khoa)])) }));
   const can = (e: TrangBc['em'][number], k: string) => !e.khong[k];
-  const tenPhan = (p: TrangBc['phan'][number]) => (p.khoa === 'chung' ? t('Nhận xét chung') : p.ngan);
+  const tenPhan = (p: { khoa: string; ngan: string }) => (p.khoa === 'chung' ? t('Nhận xét chung') : p.ngan);
   const dem = (k: string) => [em.filter((e) => can(e, k) && e.o[k] === 'du').length, em.filter((e) => can(e, k)).length] as const;
   const soKhong = em.filter((e) => b?.phan.every((p) => !can(e, p.khoa))).length;
   const moO = (phan: string, id: number) => {
     cuon.current = { top: khungCuon(goc.current)?.scrollTop ?? 0, o: `${id}:${phan}` };
     setMo({ phan, em: id });
   };
-  const phanViet = mo && (b?.lop.bo ?? boPhanBc(b?.lop.ct ?? null))?.find((x) => x.khoa === mo.phan);
+  const boPhan = b?.lop.bo ?? boPhanBc(b?.lop.ct ?? null) ?? [];
+  const phanViet = mo && boPhan.find((x) => x.khoa === mo.phan);
+  const conTrong = em.map((e) => ({ id: e.id, ten: e.ten, o: boPhan.filter((p) => e.trong?.[p.khoa]).map((p) => `${tenPhan(p)}: ${tenOTrong(p, e.trong![p.khoa]).join(', ')}`).join(' · ') })).filter((e) => e.o);
   if (b && mo && phanViet && lop.dot) {
     const cot = b.phan.find((p) => p.khoa === mo.phan)!;
     return <PanelVietBc key={mo.phan} lopId={lop.id} lopMa={lop.ma} dot={lop.dot} phan={phanViet} emDau={mo.em} {...nguoiVietPanel(b, cot, lop.id, toiId)} tk={tk}
@@ -240,6 +242,7 @@ function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui
                 </tr>
               )} />
           </div>
+          <ConTrongBc ds={conTrong} />
           {b.phan.map((p) => {
             const [x, c] = dem(p.khoa);
             const con = em.filter((e) => can(e, p.khoa) && e.o[p.khoa] !== 'du');

@@ -197,7 +197,7 @@ export const EN_HD3_GV = {
   'PA tới kỳ ghi (từ Chủ nhật trước hạn); nhiều HV gộp một lưới.': 'A PA reaches its period (from the Sunday before the deadline); several students share one grid.',
   'Mỗi dòng lưới: chọn <b>Tiến triển (2 tuần)</b>, gõ <b>Nhận xét</b>.': 'Each grid row: pick <b>Progress (2 weeks)</b>, type a <b>Comment</b>.',
   'Cần điều chỉnh, kỳ cuối, học theo buổi: <b>Mở đầy đủ</b>.': 'Adjusting, final period, per-session classes: <b>Open in full</b>.',
-  'Cần Head giúp: <b>Xin hỗ trợ từ Head</b>, PA vẫn chạy.': 'Need a Head: <b>Ask Head for support</b>, the PA keeps running.',
+  'Cần Head giúp: <b>Xin ý kiến</b>, PA vẫn chạy.': 'Need a Head: <b>Ask Head</b>, the PA keeps running.',
   'Đã lưu một lối trên.': 'One of the options above is saved.',
   'Bấm <b>Hoàn tác</b> trong 10 giây; đổi ý: tab Ý thức.': 'Click <b>Undo</b> within 10 seconds; change your mind: Conduct tab.',
   'Nâng 1 bậc → TVV báo PH; Không xử lý → người ghi nhận lý do, vẫn tính.': 'Up one level → the consultant calls the parents; Not handled → the logger gets the reason, it still counts.',

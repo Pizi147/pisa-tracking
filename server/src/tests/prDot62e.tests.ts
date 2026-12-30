@@ -86,7 +86,7 @@ export async function runPrDot62eTests(t: any) {
   // ---------------------------------------------------------------- ⑬ · Hoàn tác Bước tiếp ở khung Thi thật
   check('62e-13 · khung Thi thật ở hồ sơ HV: mở lại sau khi lưu vẫn có Hoàn tác khi Học tiếp giữ lớp hoặc Lộ trình mới; hẹn thì vẫn "Huỷ hẹn"', () => {
     const k = ma('web/src/modules/students/hoSo/KhungThiThat.tsx');
-    const m = /\{(!b\.hen && [^\n]*?) && <button[^\n]*x\.hoanTac\(\)/.exec(k);
+    const m = /\{b\.veCu \? nutVeCu : (!b\.hen && [^\n]*?) && <button[^\n]*x\.hoanTac\(\)/.exec(k);
     assert(m, 'không thấy nút');
     const hien = (b: object) => !!new Function('b', `return ${m![1]}`)({ hen: null, coTheChon: true, daoDoiLop: null, hoanTacDuoc: true, chon: null, ...b });
     bang([hien({ chon: 'hoc_tiep' }), hien({ chon: 'lo_trinh_moi' }), hien({ chon: 'hoc_tiep', hoanTacDuoc: false, daoDoiLop: '7' })], [true, true, true], 'có nút');

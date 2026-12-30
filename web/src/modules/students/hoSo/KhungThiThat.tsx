@@ -28,6 +28,7 @@ import type { SkillBoardRow } from '../../cases/SkillBoard.tsx';
 import type { DongCacLoTrinh } from '../CacLoTrinh.tsx';
 import { dong as caseDaDong } from '../CotCaseHv.tsx';
 import { HopGiaHan } from '../HopGiaHan.tsx';
+import { NutVeLoTrinhCu } from '../NutVeLoTrinhCu.tsx';
 import { OVERALL, type ChonKn } from './duLieuKn.ts';
 import { HOC_TIEP_TRONG, OThiTiep, useLoTrinhMoi, type GiaTriDung, type GiaTriHocTiep } from '../PanelLoTrinhMoi.tsx';
 import { DongLanTruoc, type KyNangThi } from '../diemLanTruoc.tsx';
@@ -231,6 +232,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
 
   function buoc() {
     const ref = buocRef;
+    const nutVeCu = <NutVeLoTrinhCu b={b} ten={hv.ten} className="hs-nut-chu" onXong={() => { x.cy.reload(); x.bt.reload(); onDoi(); }} />;
     /* Đã chọn, không đổi: tên lựa chọn + các ô đã điền. */
     if (b.chon && !(doi && b.coTheChon)) {
       const mo2 = [ct?.target ? `Target ${ct.target}` : null, ct?.soMt ? `${ct.soMt} Mock Test` : null, b.hen ? t('Bắt đầu {tuan}', { tuan: tuanLich(b.hen, hn) }) : ct?.tuan ? tuanLich(ct.tuan, hn) : null,
@@ -244,7 +246,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
             {mo2.map((s) => <span key={s}>{s}</span>)}
             <span className="hs-tk-nut">
               {b.hen && b.coTheChon && b.hoanTacDuoc && <button type="button" className="hs-nut-chu" disabled={dangHuy} onClick={() => void huyHen()}>{t('Huỷ hẹn')}</button>}
-              {!b.hen && b.coTheChon && (b.daoDoiLop || (b.hoanTacDuoc && (b.chon === 'hoc_tiep' || b.chon === 'lo_trinh_moi'))) && <button type="button" className="hs-nut-chu" disabled={dangLuu} onClick={() => void x.hoanTac()}>{t('Hoàn tác')}</button>}
+              {b.veCu ? nutVeCu : !b.hen && b.coTheChon && (b.daoDoiLop || (b.hoanTacDuoc && (b.chon === 'hoc_tiep' || b.chon === 'lo_trinh_moi'))) && <button type="button" className="hs-nut-chu" disabled={dangLuu} onClick={() => void x.hoanTac()}>{t('Hoàn tác')}</button>}
               {b.coTheChon && (b.chon === 'tam_dung' ? <button type="button" className="btn hs-nut" onClick={() => { setDoi(true); chonHuong('lo_trinh_moi'); }}>{t('Quay lại học')}</button> : null)}
               {b.coTheChon && <button type="button" className="btn hs-nut" onClick={moDoi}>{t('Đổi')}</button>}
             </span>
@@ -260,6 +262,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
     return (
       <section ref={ref}>
         <div className="hs-tk-dau"><h3>{t('Bước tiếp')}</h3>
+          {!b.chon && b.daoVeCu && <span className="ml-auto mr-3">{nutVeCu}</span>}
           {doi ? <button type="button" className="btn hs-nut" onClick={thoi}>{t('Huỷ thay đổi')}</button>
             : b.coTheGiaHan && b.han ? <HanBam ten={kemGio(ngayHan(b.han), b.gio)} onClick={() => setGiaHan(true)} className="text-slate-400">{t('hạn {ngay}', { ngay: kemGio(ngayHan(b.han), b.gio) })}</HanBam> : null}
         </div>

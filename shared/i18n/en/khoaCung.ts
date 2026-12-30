@@ -65,7 +65,7 @@ export const EN_KHOA_CUNG = {
   'Chưa sửa gì, vẫn gửi?': 'Nothing edited yet. Send anyway?',
   'Sửa tiếp': 'Keep editing',
   'Vẫn lưu kết quả': 'Save result anyway',
-  'PA theo quy chế — không thay ở đây: chọn "Xin hỗ trợ Head" để đề xuất; kết thúc sớm: "Kết thúc sớm…" ở thẻ PA.': 'Policy PA — no replacing here: choose "Ask a Head" to propose; to end early use "End early…" on the PA card.',
+  'PA theo quy chế — không thay ở đây: chọn "Xin ý kiến" để đề xuất; kết thúc sớm: "Kết thúc sớm…" ở thẻ PA.': 'Policy PA — no replacing here: choose "Ask Head" to propose; to end early use "End early…" on the PA card.',
   'Case đang chờ Head duyệt "Không cần theo dõi" — rút đề nghị đó rồi lưu?': 'The Case is waiting for a Head to approve "No follow-up needed" — withdraw that request and save?',
   'Rút đề nghị và lưu': 'Withdraw and save',
   'Case đã chốt — mở lại Case rồi đổi kết quả PA?': 'The Case is completed — reopen it and change the PA result?',

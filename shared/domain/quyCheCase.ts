@@ -42,7 +42,7 @@ export const quyCheGhiKetQua = (x: { han: string | null; /** Kỳ của PA (N469
   if (x.gvCu === 'pa') return { chu: t('Lưu là PA kết thúc') };
   if (x.miniTest) return { chu: t('Từ 70 %: Case tự hoàn thành · dưới 70 %: Head quyết') };
   if (x.lanCuoi) return { chu: t('Kết quả cuối: lưu xong PA khép') };
-  if (x.decision === 'ask_manager') return { chu: t('Xin hỗ trợ Head: PA vẫn chạy · Head nhận thẻ') };
+  if (x.decision === 'ask_manager') return { chu: t('Xin ý kiến: PA vẫn chạy · Head nhận thẻ') };
   if (x.decision === 'end') return { chu: t('Kết thúc PA · Case còn mở · không hạn') };
   if (x.decision === 'xin_ket_thuc') return { chu: t('Head duyệt xong thì PA kết thúc') };
   if (x.deXuat || x.decision === 'adjust' || x.decision === 'replace') return { chu: t('Điều chỉnh / Thay PA cần lý do') };

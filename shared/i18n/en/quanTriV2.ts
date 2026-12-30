@@ -107,7 +107,7 @@ export const EN_QUAN_TRI_V2 = {
   "tuần đầu lớp mới": "first week of the new class",
   "từ": "from",
   "Áp cho việc sinh sau": "Applies to new tasks",
-  "Đề xuất PA, xin ý kiến, đề xuất sửa thông tin, xử lý / thu hồi Ý thức, xin xoá, không cần theo dõi, đề xuất chuyển lớp — tính cả ngày gửi.": "PA proposals, opinion requests, info change proposals, discipline actions / withdrawals, delete requests, no-follow-up requests, class transfer proposals — counts the sent day.",
+  "Đề xuất PA, xin ý kiến, đề xuất sửa thông tin, xử lý / thu hồi Ý thức, xin xoá, không cần theo dõi, đề xuất chuyển lớp — tính cả ngày gửi.": "PA proposals, Ask Head, info change proposals, discipline actions / withdrawals, delete requests, no-follow-up requests, class transfer proposals — counts the sent day.",
   "Head trả lời PA khác quy chế": "Head answers non-standard PA",
   "{n} ngày sau ngày gửi": (b) => `${b.n} days after the sent day`,
   "Quá hạn Head chưa trả lời thì hệ thống chốt theo PA của GV.": "If the Head has not answered by the deadline, the system settles on the teacher's PA.",

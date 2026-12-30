@@ -1000,7 +1000,7 @@ export const NEXT_STEP_LABEL: Record<NextStep, string> = {
   continue: t('Tiếp tục'),
   adjust: t('Điều chỉnh'),
   propose: t('Thay PA'),
-  ask_manager: t('Xin hỗ trợ từ Head'),
+  ask_manager: t('Xin ý kiến'),
   xin_ket_thuc: t('Xin kết thúc PA'),
 };
 /** Kết quả tốt được phép khép lại; kết quả chưa tốt BẮT BUỘC đi tiếp. */
@@ -1077,7 +1077,7 @@ export const PLAN_DECISION_LABEL: Record<PlanDecision, string> = {
   adjust: t('Điều chỉnh'),
   replace: t('Thay PA'),
   end: t('Kết thúc PA'),
-  ask_manager: t('Xin hỗ trợ từ Head'),
+  ask_manager: t('Xin ý kiến'),
   xin_ket_thuc: t('Kết thúc PA'),
 };
 export const PLAN_DECISION_HINT: Record<PlanDecision, string> = {
@@ -1091,7 +1091,7 @@ export const PLAN_DECISION_HINT: Record<PlanDecision, string> = {
 
 /** Bản NGẮN cho danh sách dọc trong panel Ghi kết quả (PR-UX3, mockup 15 §4): tên một dòng + `PLAN_DECISION_NGHIA` một dòng nghĩa. */
 export const PLAN_DECISION_NGAN: Record<PlanDecision, string> = {
-  keep: t('Tiếp tục'), adjust: t('Điều chỉnh'), replace: t('Thay PA'), end: t('Kết thúc PA'), ask_manager: t('Xin hỗ trợ Head'), xin_ket_thuc: t('Kết thúc PA'),
+  keep: t('Tiếp tục'), adjust: t('Điều chỉnh'), replace: t('Thay PA'), end: t('Kết thúc PA'), ask_manager: t('Xin ý kiến'), xin_ket_thuc: t('Kết thúc PA'),
 };
 export const PLAN_DECISION_NGHIA: Record<PlanDecision, string> = {
   keep: t('Tiếp tục PA này, hẹn kết quả kỳ sau'),
@@ -1127,7 +1127,7 @@ export function decisionsFor(outcome: string): PlanDecision[] {
 export function decisionBlockedReason(outcome: string, d: PlanDecision): string | null {
   if (decisionsFor(outcome).includes(d)) return null;
   if (!canEndWithOutcome(outcome)) return t('"Chưa đủ dữ liệu" thì chưa kết thúc phương án được. Chọn Tiếp tục, Điều chỉnh hoặc Thay PA.');
-  return t('Kết quả chưa tốt thì chưa khép suông được. Chọn Thay PA hoặc Xin hỗ trợ từ Head.');
+  return t('Kết quả chưa tốt thì chưa khép suông được. Chọn Thay PA hoặc Xin ý kiến.');
 }
 
 /** Lý do mặc định khi GV sửa gợi ý tự động ngay lúc xác nhận mà không ghi lý do (PR-S2, Q7). */

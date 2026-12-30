@@ -221,7 +221,7 @@ export const EN_HD_V3B = {
   'Công việc › Hồ sơ & lộ trình › Thi thật': 'Tasks › Profiles & pathways › Real exam',
   'Chọn lộ trình (LT1 · LT2 · LT3 · RF · Khác), môn và Target.': 'Pick the pathway (LT1 · LT2 · LT3 · RF · Other), subjects and Target.',
   'Lưu: lộ trình mới bắt đầu ngay; Case chưa xong của lộ trình cũ đóng.': 'Save: the new pathway starts at once; unfinished Cases of the old pathway are closed.',
-  'Hạn lấy từ Cấu hình hệ thống › <b>Hạn mặc định</b> (gốc <b>5 ngày</b> tính cả ngày gửi): đề xuất PA, xin ý kiến, sửa thông tin, Ý thức, xin xoá, không cần theo dõi, đề xuất chuyển lớp.': 'The deadline comes from System settings › <b>Default deadlines</b> (originally <b>5 days</b> counting the day sent): PA proposals, asks for opinion, info edits, Conduct, delete requests, no-follow-up, class transfer proposals.',
+  'Hạn lấy từ Cấu hình hệ thống › <b>Hạn mặc định</b> (gốc <b>5 ngày</b> tính cả ngày gửi): đề xuất PA, xin ý kiến, sửa thông tin, Ý thức, xin xoá, không cần theo dõi, đề xuất chuyển lớp.': 'The deadline comes from System settings › <b>Default deadlines</b> (originally <b>5 days</b> counting the day sent): PA proposals, Ask Head, info edits, Conduct, delete requests, no-follow-up, class transfer proposals.',
   'Thẻ <b>PA khác quy chế</b>: <b>3 ngày</b>; quá hạn hệ thống chốt theo PA của GV.': 'The <b>PA other than rule-based</b> card: <b>3 days</b>; when overdue the system follows the teacher’s PA.',
   'Từ chối Ý thức: vi phạm về <b>Cần làm</b>, bậc giữ nguyên.': 'Declining Conduct: the incident goes back to <b>To do</b>, the level stays.',
   'GV vẫn nhập ô trống; sửa hoặc xoá một điểm đã có: Head, Admin.': 'Teachers still enter empty cells; editing or deleting an existing score: Head, Admin.',

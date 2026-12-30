@@ -12,7 +12,8 @@ import { ngay } from './hienThiNgay.ts';
 import { hanKyGhiKetQua, mondayOfDate, type PaKy } from './week.ts';
 import { paKyCua, type DongPaKy } from './kyPa.ts';
 import { TASK_GROUPS, TASK_PROGRESS_CLOSED, type TaskGroup, type TaskProgress } from './worklist.ts';
-import { demDongViec, laKhan, type DongDem } from './tongQuan.ts';
+import { demDongViec, laKhan, laTheoDoiBc, type DongDem } from './tongQuan.ts';
+import { laViecChamCheo } from './gopViec.ts';
 import { t } from '../i18n/index.ts';
 
 const DAY_MS = 86_400_000;
@@ -61,14 +62,17 @@ export function kyKqPaHieuLuc(iv: DongPaKy, homNay: string): { han: string | nul
 // ====================================================================== Hỗ trợ học viên — lọc nhanh
 
 /** Bốn câu hỏi về hạn (đặc tả §3.4, thắng thiết kế §18.4 cũ — xem "Mâu thuẫn nguồn ↔ mã thật" #5). */
-export const LOC_NHANH = ['tat-ca', 'qua-han', 'hom-nay', 'tuan-nay', 'den-het-tuan', 'khan'] as const;
+export const LOC_NHANH = ['tat-ca', 'qua-han', 'hom-nay', 'tuan-nay', 'den-het-tuan', 'khan', 'chua-nguoi'] as const;
 export type LocNhanh = (typeof LOC_NHANH)[number];
 export const LOC_NHANH_LABEL: Record<LocNhanh, string> = {
-  'tat-ca': t('Tất cả'), 'qua-han': t('Quá hạn'), 'hom-nay': t('Hôm nay'), 'tuan-nay': t('Tuần này'), 'den-het-tuan': t('Đến hết tuần'), khan: t('Khẩn cấp'),
+  'tat-ca': t('Tất cả'), 'qua-han': t('Quá hạn'), 'hom-nay': t('Hôm nay'), 'tuan-nay': t('Tuần này'), 'den-het-tuan': t('Đến hết tuần'), khan: t('Khẩn cấp'), 'chua-nguoi': t('Chưa có người'),
 };
 
 /** Việc dòng Hỗ trợ học viên tối thiểu cần có — trùng `WorkItem` của `mywork.ts`. */
-export type MucLocNhanh = { urgency: 'overdue' | 'today' | 'normal'; due: string | null; khan?: boolean; con?: readonly { khan?: boolean }[] | null };
+export type MucLocNhanh = { urgency: 'overdue' | 'today' | 'normal'; due: string | null; khan?: boolean; con?: readonly { khan?: boolean }[] | null;
+  /** Đợt 65b: lọc "Chưa có người". */ key?: string; group?: string; ownerId?: number | null };
+/** Việc cả lớp của Head, không ghi tên ai: không phải việc chưa có người. */
+export const viecCaLop = (it: { group?: string }): boolean => it.group === 'chot_len_ft' || it.group === 'ky_vong_dau_ra';
 
 
 /**
@@ -79,6 +83,7 @@ export type MucLocNhanh = { urgency: 'overdue' | 'today' | 'normal'; due: string
 export function khopLocNhanh(it: MucLocNhanh, loc: LocNhanh, homNay: string): boolean {
   if (loc === 'tat-ca') return true;
   if (loc === 'khan') return laKhan(it);
+  if (loc === 'chua-nguoi') return it.ownerId === null && !viecCaLop(it) && !laTheoDoiBc({ key: it.key ?? '' }) && !laViecChamCheo({ key: it.key ?? '' });
   if (loc === 'qua-han') return it.urgency === 'overdue';
   if (loc === 'hom-nay') return it.urgency === 'today';
   if (loc === 'den-het-tuan') return trongKhoiHomNay(it, homNay);

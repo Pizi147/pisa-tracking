@@ -19,6 +19,8 @@ export type LopKH = {
   xemHoSo?: boolean;
   /** VAI-0 / VAI-1 (N77): CVXL đã nhận lớp (null = chưa ai). */
   xepLich?: { userId: number; ten: string } | null;
+  /** N557: công tắc "Tự xếp Checkpoint" của lớp liên tục; null = lớp không có Checkpoint. */
+  cpTuDong?: boolean | null;
 };
 export type DanhSachLop = { tieuDe: string; lop: LopKH[] };
 /** BPXL-2: số đang lọc danh sách lớp (`?so=`) — dải số lặng của BPXL; "chua-xep" cũng là chip của vai khác. */
@@ -80,7 +82,7 @@ export type LuoiThuongData = {
   /** Bộ môn của chương trình lớp (K4-16): FOU/BE/ELE 4 môn, Pre FOU `tong_hop`. */
   boMon: KyNangKH[];
   ghiChuLop?: GhiChuLich | null;
-  /** TAT-CHECKPOINT: Checkpoint tự sinh đang tắt — ô Checkpoint em chưa có là nút "Xếp {tuần}" (QL xếp tay). */
+  /** Lớp liên tục: ô Checkpoint / Test HV chưa có là nút "Xếp {tuần}". */
   cpTay?: boolean;
   /** B' 6b: GV Speaking chỉ thấy ô MT0 (chấm chéo) — Giữa / Cuối khoá "—", không ghi chú theo đợt. */
   chiMt0?: boolean;

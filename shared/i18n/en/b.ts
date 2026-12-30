@@ -118,7 +118,7 @@ const EN_B_WEB = {
 
   /* Yêu cầu của tôi, thẻ yêu cầu, Đề xuất sửa */
   'Bạn chưa gửi yêu cầu nào cho Head': 'You have not sent any requests to a Head',
-  'Đề xuất PA cần duyệt, Xin hỗ trợ Head ở Kết quả tuần, hoặc Đề xuất sửa ở ⋯ hồ sơ học viên — mọi yêu cầu đều hiện ở đây.': 'PA proposals, Ask Head in weekly results, or Change requests from ⋯ on a student profile — every request shows here.',
+  'Đề xuất PA cần duyệt, Xin ý kiến ở Kết quả tuần, hoặc Đề xuất sửa ở ⋯ hồ sơ học viên — mọi yêu cầu đều hiện ở đây.': 'PA proposals, Ask Head in weekly results, or Change requests from ⋯ on a student profile — every request shows here.',
   '60 ngày': '60 days',
   'Đã rút — Head không còn thấy yêu cầu này': 'Withdrawn — Heads no longer see this request',
   'Mất kết nối, chưa lưu gì. Kiểm tra mạng rồi bấm lại — chữ bạn gõ vẫn còn.': 'Connection lost, nothing saved. Check your network and try again — your text is kept.',
@@ -1756,8 +1756,6 @@ const EN_B_MAY = {
   'Giữ nguyên': 'Keep',
   'Thay PA': 'Replace PA',
   'Kết thúc PA': 'End PA',
-  'Xin hỗ trợ từ Head': 'Ask Head for support',
-  'Xin hỗ trợ Head': 'Ask Head',
   'Lưu kết quả': 'Save result',
   'Phương án chạy tiếp như cũ. Kỳ sau ghi kết quả tiếp.': 'The PA carries on as is. Record the next period’s result as usual.',
   'Cùng phương án, sửa nội dung hoặc người. Bản cũ giữ trong lịch sử.': 'Same PA; change content or person. The old version stays in history.',
@@ -1767,7 +1765,7 @@ const EN_B_MAY = {
   'Cùng PA, sửa nội dung hoặc người': 'Same PA; change content or person',
   'Khép PA này, mở PA khác thay vào': 'Close this PA, open another instead',
   'Khép PA này; Case chỉ xong khi mọi PA đã khép': 'Close this PA; the case closes once every PA is closed',
-  'Kết quả chưa tốt thì chưa khép suông được. Chọn Thay PA hoặc Xin hỗ trợ từ Head.': 'A weak result cannot simply be closed. Choose Replace PA or Ask Head for support.',
+  'Kết quả chưa tốt thì chưa khép suông được. Chọn Thay PA hoặc Xin ý kiến.': 'A weak result cannot simply be closed. Choose Replace PA or Ask Head.',
   'Xếp tự học': 'Self-study',
   'Kèm 1-1 với GV': '1-on-1 with teacher',
   'Học Tutor': 'Tutoring',   // tên cũ (N478): lịch sử Case đã lưu còn chữ này

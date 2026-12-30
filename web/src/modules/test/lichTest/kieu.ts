@@ -84,6 +84,8 @@ export type LichTest = {
   coThieuDiem: boolean;
   /** 40a-1 (N475), khi vào bằng một lớp: lớp khác còn giữ bài của HV đang học ở lớp đó. */
   lopCuCua: number[];
+  /** N557: lớp liên tục chưa từng xếp Checkpoint; `xepDuoc` = người xem xếp được. */
+  chuaXepCp: { classId: number; code: string; xepDuoc: boolean }[];
   /** Hàng lớp của tuần trước (và ô có hạn dời riêng) — chỉ khi xem tuần này. */
   chamTuanNay: LopLichTest[] | null;
 };

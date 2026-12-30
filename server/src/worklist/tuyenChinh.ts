@@ -17,7 +17,7 @@ import { nowIso, padCode } from '../util.ts';
 import { ngayTheoGioVN, type ViecSinh } from '../../../shared/domain/index.ts';
 import type { Principal } from '../permissions.ts';
 import { soCvLonNhat } from '../platform/thungRac.ts';
-import { THEO_DOI_CON, baoTheoDoiLo, nguoiChuyenLop, type TinTheoDoi } from './giaoViec.ts';
+import { LE_NHAN_TIN, THEO_DOI_CON, baoTheoDoiLo, nguoiChuyenLop, type TinTheoDoi } from './giaoViec.ts';
 import { daBoTheoLichSu, theoDoiMacDinh, type NguoiMacDinh } from './theoDoiMacDinh.ts';
 import { viecMoCuaTuyen, type KhoaTuyen, type LoaiTuyen } from '../yThuc/tuyen.ts';
 import { LO_LENH_SQL } from './hieuLuc.ts';
@@ -60,13 +60,13 @@ export type ViecChinhMoi = {
   khoa: number; boi: number; tieuDe: string; moTa: string; cn: number | null; lop: number | null; hv: number[];
   /** Hạn khi tuyến không có bước dựng sẵn (L32 / L34: việc con giao tay tạo sau). */ han?: string | null;
 };
-export type DongChinh = { id: number; l: LoaiTuyenChinh; k: number; progress: string; title?: string; ly_do: string | null; con_mo: number; con_tong: number;
+export type DongChinh = { id: number; l: LoaiTuyenChinh; k: number; progress: string; title?: string; /** Người giao. */ giao?: number | null; ly_do: string | null; con_mo: number; con_tong: number;
   /** Lần đổi tiến độ cuối = NGƯỜI mở lại việc đã xong (từ 'done', không lý do máy) — máy không tự đóng lại (rà PTA #2777 (3)). */ mo_tay: number | null };
 
 /** Lý do thay đổi tiến độ gần nhất của việc (câu con theo `idx` của task_history). */
 const LY_DO_CUOI = (t: string) => `(SELECT h.reason FROM task_history h WHERE h.task_id = ${t}.id AND h.field = 'progress' ORDER BY h.id DESC LIMIT 1)`;
 const MO_TAY = (t: string) => `(SELECT h.old_value = 'done' AND h.reason IS NULL FROM task_history h WHERE h.task_id = ${t}.id AND h.field = 'progress' ORDER BY h.id DESC LIMIT 1)`;
-const COT_CHINH = `t.id, t.title, t.tuyen_loai AS l, t.tuyen_khoa AS k, t.progress, ${LY_DO_CUOI('t')} AS ly_do, ${MO_TAY('t')} AS mo_tay,
+const COT_CHINH = `t.id, t.title, t.created_by AS giao, t.tuyen_loai AS l, t.tuyen_khoa AS k, t.progress, ${LY_DO_CUOI('t')} AS ly_do, ${MO_TAY('t')} AS mo_tay,
   (SELECT COUNT(*) FROM tasks c WHERE c.parent_task_id = t.id AND c.${MO}) AS con_mo, (SELECT COUNT(*) FROM tasks c WHERE c.parent_task_id = t.id) AS con_tong`;
 
 /** Việc chính đã có của các khoá (một câu theo chỉ mục). */
@@ -244,7 +244,8 @@ function ghiTienDo(ds: readonly DongChinh[], moi: 'done' | 'not_started' | 'stop
   const luc0 = nowIso();
   if (boi !== null) {
     const cl = moi === 'done' ? nguoiChuyenLop(ds.filter((d) => d.l === 'chuyen_lop').map((d) => d.k), true) : null;   // N539 ㉑: ghi xong → chỉ người liên quan
-    const tin = ds.filter((d) => d.title).map((d) => ({ id: d.id, tieuDe: d.title!, khoa: luc0, boQua, chi: chiBao?.get(d.id) ?? (d.l === 'chuyen_lop' ? cl?.get(d.k) : undefined), rieng: [...chiBao?.get(d.id) ?? []], duongRieng: '/cong-viec',
+    const tin = ds.filter((d) => d.title).map((d) => ({ id: d.id, tieuDe: d.title!, khoa: luc0, boQua, chi: chiBao?.get(d.id) ?? (d.l === 'chuyen_lop' ? cl?.get(d.k)
+      : moi === 'done' && (LE_NHAN_TIN as readonly string[]).includes(d.l) ? new Set(d.giao ? [d.giao] : []) : undefined),   /* N560 ③ */ rieng: [...chiBao?.get(d.id) ?? []], duongRieng: '/cong-viec',
       suKien: moi === 'done' ? 'xong' as const : moi === 'stopped' ? 'dung' as const : 'tien_do' as const,
       ...(d.l === 'doi_gv' && moi === 'stopped' ? { nhan: 'Đã huỷ' } : {}),   // Đợt 63b: huỷ lịch đổi GV
       chiTiet: moi === 'done' ? 'Tự xong theo việc con' : moi === 'stopped' ? chu : 'Mở lại theo việc con' }));

@@ -107,6 +107,8 @@ export type CaseDetail = {
   yeuCauCase?: any;
   /** Đợt 54: thẻ xin Chốt Case đang chờ Head. */
   yeuCauKetThuc?: any;
+  /** N560 ⑧: Head từ chối lần xin Chốt Case mới nhất; `dien` = nội dung đã gửi để sửa rồi gửi lại (null = Case đã đổi). */
+  tuChoiKetThuc?: { lyDo: string | null; nguoi: string | null; dien: { outcome: string; note: string; diem: DongDiem[] | null } | null } | null;
   topic?: string | null;
   student: { id: number; code: string; name: string; status: string; phuHuynh?: { parentName: string | null; parentRelation: string | null; parentPhone: string | null } } | null;
   cycle: { id: number; seq: number; route: string | null; target_score: number | null } | null;
@@ -608,6 +610,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   /* Đợt 39b (N494, khung v75): form kết quả cuối đang mở có Chốt Case · Tiếp tục theo dõi → Kết luận không có nút thứ hai (N116: một chỗ chốt Case). */
   const chonOCuoi = (data.interventions ?? []).some((iv: any) => form[iv.id] === 'ghi' && iv.lanCuoi && iv.kind !== 'bo_tro_mien_phi' && !iv.gvCuCuoi && paCuoiHoanThanh(data, iv.id));
   const diemChot = docDiemChot(data.diemChot);
+  const tuChoiKt = data.tuChoiKetThuc ? <p className="m-0 mt-1 text-[13px]"><b className="font-semibold text-late">{t('{ten} từ chối', { ten: data.tuChoiKetThuc.nguoi ?? 'Head' })}</b>{data.tuChoiKetThuc.lyDo ? `: “${data.tuChoiKetThuc.lyDo}”` : ''}</p> : null;
   const ketLuan = !canDong ? (
     <div className="muc cs-buoc" data-tt="xong" data-ket-luan>
       <p className="muc-h">{t('Chốt Case')}</p>
@@ -629,8 +632,9 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   ) : hoanThanh ? (
     <div className="muc cs-buoc" data-tt="dang" data-ket-luan>
       <p className="muc-h">{t('Chốt Case')}</p>
+      {tuChoiKt}
       <KhungTrongThe.Provider value>
-        <HoanThanhCasePanel caseId={data.id} category={data.category} ratio={!!data.ratio}
+        <HoanThanhCasePanel caseId={data.id} dien={data.tuChoiKetThuc?.dien} category={data.category} ratio={!!data.ratio}
           paGanNhat={(() => { const f = (data.followups ?? []).find((x: any) => x.outcome); return f ? outcomeLabelFor(f.outcome) : null; })()}
           ketLuanSan={(data.followups ?? []).find((x: any) => x.outcome && x.note)?.note ?? null}
           soPaChay={(data.interventions ?? []).filter((x: any) => x.status === 'planned' || x.status === 'started').length}
@@ -664,6 +668,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
           <button type="button" className={NUT_MO} onClick={() => setKtd(true)}>{t('Không cần theo dõi…')}</button>
         )}
       </span></div>
+      {tuChoiKt}
       {ktd && <KhongTheoDoiForm caseId={data.id} onClose={() => setKtd(false)} onDone={() => { setKtd(false); lamMoi(); }} />}
     </div>
   ) : <div className="muc cs-buoc" data-tt="cho" data-ket-luan><p className="muc-h">{t('Chốt Case')}</p></div>;

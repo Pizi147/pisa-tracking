@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useSession } from '../../lib/session.tsx';
 import { api, invalidate } from '../../lib/api.ts';
 import { MO_CHUONG } from '../../lib/hdNgCanh.ts';
@@ -93,6 +93,21 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
     return ra;
   }, [chia, xong]);
   const so = (m: MucNhacViec) => demNhacViec(m, muc[m].filter((x) => !xong.has(x.key))) + duyet[m];
+
+  /* N560 ⑯ (mockup v79): trang đã cuộn khỏi đầu → nút nép vào dải trống bên phải (`data-cuon`), không che dòng nào. */
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const xet = () => {
+      const m = document.getElementById('noi-dung'), n = nut.current;
+      if (!m || !n) return;
+      n.toggleAttribute('data-cuon', m.scrollTop > 8);
+      n.style.setProperty('--rong-cuon', `${m.offsetWidth - m.clientWidth}px`);
+    };
+    xet();
+    document.addEventListener('scroll', xet, { capture: true, passive: true });
+    window.addEventListener('resize', xet);
+    return () => { document.removeEventListener('scroll', xet, true); window.removeEventListener('resize', xet); };
+  }, [pathname]);
 
   const moHop = () => {
     setTab('qt'); setMo(true);

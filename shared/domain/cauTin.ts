@@ -156,7 +156,7 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
   const h = hanCua(n);
   const han: CauTin['duoi'] = !h ? [] : h.ngay === homNay ? [{ chu: h.gio ? t('hạn {gio} hôm nay', { gio: h.gio }) : t('hạn hôm nay'), han: true, mau: h.gio && h.gio < gioNay ? 'qua' : 'hom-nay' }]
     : [{ chu: t('hạn {d}', { d: h.gio ? `${h.gio} ${ngayNgan(h.ngay)}` : ngayNgan(h.ngay) }), han: true, ...(h.ngay < homNay ? { mau: 'qua' as const } : {}) }];
-  const mau_ = (...ds: (string | null | undefined)[]): CauTin['duoi'] => ds.filter((s): s is string => !!s).map((chu) => ({ chu: dich(chu) }));
+  const mau_ = (...ds: (string | null | undefined)[]): CauTin['duoi'] => ds.filter((s): s is string => !!s).map((chu) => ({ chu: chu.includes(' (trước: ') ? chu.split(', ').map((m) => dich(m)).join(', ') : dich(chu) }));   // N559: "LT2 (trước: LT1), Target 7, KQ 6.0"
   const hv = d.soHv > 1 ? null : hvs[0]?.ten ?? n.ten_hv;
   const tenHv = hvs.length > 1 && hvs.length < 3 && !nhieu ? hvs.map((e) => e.ten).join(', ') : d.soHv > 1 ? t('{n} HV', { n: d.soHv }) : hv;
   const tuan = tuanHen(d.ds), nguyen = dich(tuan ? (n.title ?? '').replace(/^Lộ trình mới(?= · )/, `Lộ trình mới từ ${tuan}`) : n.title ?? '');
@@ -188,7 +188,7 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
       return cua(/ trả lời bình luận$/.test(x.dau) && ai ? t('**{x}** trả lời bạn', { x: ai }) : ai ? t('**{x}** bình luận', { x: ai }) : t('Bình luận mới'), { loiNhan: than });
     case 'hv_vao': case 'sap_nhan': {
       const sap = d.loai === 'sap_nhan', so = /(\d+) HV/.exec(n.title ?? ''), lop = /vào lớp (.+)$/.exec(n.title ?? '')?.[1] ?? n.lop;
-      const tu = manh.filter((m) => /^Từ /.test(m)), con = manh.filter((m) => !/^Từ /.test(m)).map((m) => m.replace(/^vào lớp từ /, ''));
+      const tu = manh.filter((m) => /^Từ /.test(m)), con = manh.filter((m) => !/^Từ /.test(m)).map((m) => (tenHv && m.startsWith(`${tenHv}: `) ? m.slice(tenHv.length + 2) : m.replace(/^vào lớp từ /, '')));
       return ra(sap ? t('HV sắp chuyển tới') : t('HV mới vào lớp'), tenHv ?? (so ? t('{n} HV', { n: Number(so[1]) }) : nguyen), mau_(...tu, lop && sap ? t('vào {lop}', { lop }) : lop, ...con));
     }
     case 'nx_speaking': {

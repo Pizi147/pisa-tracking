@@ -31,7 +31,7 @@ export async function runPrDot37dTests({ check, checkAsync, assert }: any) {
     'Dời lịch thi thì phải chọn dời cái gì: Kế hoạch thi thật của HV hoặc Một kỹ năng trong đợt MT.',
     'Học viên này đã có một Case nhập bù "Reading TFNG" trùng khoảng W2 OCT → W3 OCT — có phải cùng một lần không?',
     'Kết quả "Kém hơn" chỉ kết thúc được bằng: Thay PA — cần kết thúc khác thì nhờ Head.',
-    'Kết quả "Kém hơn" chỉ kết thúc được bằng: Giữ nguyên · Thay PA · Xin hỗ trợ từ Head — cần kết thúc khác thì nhờ Head.',
+    'Kết quả "Kém hơn" chỉ kết thúc được bằng: Giữ nguyên · Thay PA · Xin ý kiến — cần kết thúc khác thì nhờ Head.',
     'Người dạy: chọn tài khoản hoặc ghi tên, không cả hai.',
     'Số buổi: Từ 1 đến 60 buổi, hoặc để trống.',
     'Chọn ít nhất một PA để thay.',

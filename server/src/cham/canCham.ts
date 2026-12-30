@@ -13,12 +13,13 @@ import { notFound } from '../util.ts';
 import { DS_JSON, db, docTruoc, motLanTinh, theoLoJson } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import {
-  LOP_NAY_SQL, activeAt, bangLop, can, classScopeSql, coTheXemLuotCham, coVaiCx, defaultWorkScope, editableSkills, laGvSpeaking, laHeadHoacQt, isCoreTeacherOf, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, mySkills, scopeLichTest, scopeXemLuotCham, type Principal,
+  LOP_NAY_SQL, activeAt, bangLop, can, classScopeSql, coTheXemLuotCham, coVaiCx, defaultWorkScope, editableSkills, laGvSpeaking, laHeadHoacQt, isCoreTeacherOf, lopDayDu, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, mySkills, scopeLichTest, scopeXemLuotCham, type Principal,
 } from '../permissions.ts';
-import { laMtFt, ASSESSED_SKILLS, SO_BAI_GOC, tachBaiId, CHAM_CHEO, O_FT_XONG_SQL, khoaBai, nhanBai, dauTruCuaO, LUOT_TINH_NO_SQL, PERMISSIONS, boMonLich, khoiCham, khungCua, laChamCheo, lopTuMo, tenMonNgan, type Khung, nhanLopLichTest, soSanhLop, soSanhLopCham, trangThaiChamLabel, type LoaiNhanLop, type PhamViLichTest, soTenViet } from '../../../shared/domain/index.ts';
+import { laMtFt, ASSESSED_SKILLS, SO_BAI_GOC, SO_TEST_GOC, tachBaiId, CHAM_CHEO, O_FT_XONG_SQL, khoaBai, nhanBai, dauTruCuaO, LUOT_TINH_NO_SQL, PERMISSIONS, boMonLich, khoiCham, khungCua, laChamCheo, lopTuMo, tenMonNgan, type Khung, nhanLopLichTest, soSanhLop, soSanhLopCham, trangThaiChamLabel, type LoaiNhanLop, type PhamViLichTest, soTenViet } from '../../../shared/domain/index.ts';
 import { classScoreSheet, conBaiCanCham, cuaLuoiFt, docClassScoreSheet, docListAttempts, listAttempts, type AttemptFilters, type MonDoiLich } from '../fasttrack/attempts.ts';
 import { pendingMovesFor } from '../fasttrack/absence.ts';
-import { LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
+import { choSuaLichTest } from '../platform/moSuaLichTest.ts';
+import { HV_DANG_HOC_SQL, LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
 import { assessedSkillOf } from '../fasttrack/scoring.ts';
 import { tuanTheoId } from '../fasttrack/skillSchedule.ts';
 import { finalLenFt } from '../fasttrack/mt0.ts';
@@ -704,6 +705,8 @@ export type LichTest = {
   coThieuDiem: boolean;
   /** 40a-1 (N475), chỉ khi có `den`: lớp khác còn giữ bài của HV đang học ở lớp đó — web mở sẵn hàng các lớp này khi tuần đang xem không có hàng lớp `den`. */
   lopCuCua: number[];
+  /** N557: lớp liên tục có HV, chưa từng xếp Checkpoint nào; `xepDuoc` = người xem xếp được ở Kế hoạch Test. */
+  chuaXepCp: { classId: number; code: string; xepDuoc: boolean }[];
 };
 
 type OiemLuu = {
@@ -994,7 +997,7 @@ export function lichTest(
   const khong: TongQuanLich = { daCham: 0, tong: 0, conPhaiCham: 0, no: { bai: 0, lop: 0 }, khac: { con: 0, no: 0 } };
   const rong: LichTest = {
     scopeEmpty: scope.none, tuan: null, laTuanNay: false, phamVi, coPhamViRong: false, coPhanCong, lopDangLoc: null,
-    tongQuan: khong, tongQuanKhung: { ft: khong, thuong: khong }, no: [], chamTuanNay: null, lop: [], nhacLichSu: [], sEx: [], tvv: null, chamTest: { tong: 0, theoLop: [], chung: { bai: 0, lop: 0 } }, coThieuDiem: false, lopCuCua: [],
+    tongQuan: khong, tongQuanKhung: { ft: khong, thuong: khong }, no: [], chamTuanNay: null, lop: [], nhacLichSu: [], sEx: [], tvv: null, chamTest: { tong: 0, theoLop: [], chung: { bai: 0, lop: 0 } }, coThieuDiem: false, lopCuCua: [], chuaXepCp: [],
   };
   if (scope.none) return rong;
   const conn = db();
@@ -1042,9 +1045,15 @@ export function lichTest(
   const tinhNhac = motLanTinh(() => mtLichSuChuaNhap(p, { classIds: lopNo ? [...lopNo] : null, branchId, chiEm: emTvv }));
   const tinhSEx = motLanTinh(() => sExTuan(p, String(tuan.week_start), { branchId, giuLop }, today));
   const tinhLopCu = motLanTinh(() => (o.den ? lopCuCuaLop(p, o.den, today) : []));
+  const lopCp = [...lopDayDu().values()].filter((c) => c.moc_lap > 0 && c.status === 'active' && (!branchId || c.branch_id === branchId) && giuLop(c.id) && (lopCuaToi.has(c.id) || can(p, PERMISSIONS.ATTEMPT_VIEW, { classId: c.id })));
+  const tinhChuaXepCp = motLanTinh(() => (lopCp.length ? (conn.prepare(
+    `SELECT value AS id FROM json_each(?1) WHERE EXISTS (SELECT 1 FROM enrollments e JOIN students s ON s.id = e.student_id AND ${HV_DANG_HOC_SQL('s')}
+        WHERE e.class_id = value AND e.status = 'active' AND (?2 IS NULL OR s.id IN (SELECT value FROM json_each(?2))))
+      AND NOT EXISTS (SELECT 1 FROM assessment_attempts a WHERE a.class_id = value AND a.kind = 'checkpoint' AND a.attempt_no <= ${SO_TEST_GOC} AND a.status != 'cancelled')`,
+  ).all(JSON.stringify(lopCp.map((c) => c.id)), emTvv ? JSON.stringify([...emTvv]) : null) as any[]).map((r) => r.id as number) : []));
   const tinhTvv = motLanTinh(() => (chonTvvKhac(p) ? dsTvvTrongPhamVi(p, { branchId }) : null));
   /* Đợt 28b (N437): các khối không chờ nhau — đi chung lượt mạng. */
-  docTruoc([tinhLop, tinhPhaiThi, tinhNo, ...(laTuanNay ? [tinhTruoc, tinhRieng] : []), tinhNhac, tinhSEx, tinhTvv, tinhLopCu, () => pendingMovesFor([]),
+  docTruoc([tinhLop, tinhPhaiThi, tinhNo, ...(laTuanNay ? [tinhTruoc, tinhRieng] : []), tinhNhac, tinhSEx, tinhTvv, tinhLopCu, tinhChuaXepCp, () => pendingMovesFor([]),
     ...(lopDoc(locNo)?.size === 0 ? [] : [() => giaoCham(), ...docListAttempts(p, locNoQuaHan(locNo, addDays(tuanNay, -7))).slice(0, -1)])]);   // bỏ câu phân công: `tinhLop` / `tinhNo` tự đọc đúng lớp thiếu
 
   const lop = tinhLop();
@@ -1096,6 +1105,7 @@ export function lichTest(
     chamTest: demChamTest(no.luot, { homNay: today, laChung: laChungCua(lopChung, today) }),
     coThieuDiem: ((l) => l.ql.length + l.chuNhiem.length > 0)(lopXemThieuDiem(p)),
     lopCuCua: tinhLopCu(),
+    chuaXepCp: tinhChuaXepCp().map((id) => ({ classId: id, code: lopDayDu().get(id)!.code as string, xepDuoc: choSuaLichTest(p, { classId: id }) })).sort((a, b) => soSanhLop({ code: a.code }, { code: b.code })),
   };
 }
 

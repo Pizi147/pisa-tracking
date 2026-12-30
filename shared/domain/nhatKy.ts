@@ -70,10 +70,12 @@ const NHAN_NHAT_KY: Record<string, string> = {
   'discipline.bao_ph_han': 'Sửa hạn báo phụ huynh', 'sos_coordination.han': 'Sửa hạn việc phối hợp SOS',   // HAN-BAO-PH
   'ke_hoach.hang_loat': 'Xếp lịch Test hàng loạt',
   'ke_hoach.hoan_tac': 'Hoàn tác xếp lịch Test',
+  'ke_hoach.cp_tu_dong': 'Tự xếp Checkpoint của lớp',
   'measure.add_violations': 'Gom thêm vi phạm vào lần xử lý', 'measure.confirm': 'Xác nhận đã xử lý vi phạm', 'measure.create': 'Tạo lần xử lý vi phạm',
   'measure.delete': 'Xoá lần xử lý vi phạm', 'measure.edit': 'Sửa lần xử lý vi phạm', 'measure.note': 'Ghi chú lần xử lý vi phạm',
   'measure.remove_violation': 'Bỏ vi phạm khỏi PA',
   'mgmt_task.tu_xong': 'Xong việc con cuối, việc chính tự xong', 'mgmt_task.de_mo': 'Để mở việc chính', 'mgmt_task.hoan_tac_tu_xong': 'Hoàn tác việc chính tự xong',   // N295 ㉑
+  'mgmt_task.dung_huy_chuyen': 'Dừng việc chính, huỷ luôn việc chuyển lớp', 'mgmt_task.mo_lai_chuyen': 'Mở lại việc chính, trả lại việc chuyển lớp',   // Đợt 65b
   'mgmt_task.create': 'Tạo công việc quản lý', 'mgmt_task.edit': 'Sửa công việc quản lý', 'mgmt_task.hoan_tac_giao': 'Hoàn tác đổi người phụ trách công việc', 'mgmt_task.xoa': 'Xoá công việc (Thùng rác)', 'mgmt_task.lap': 'Tạo việc lặp lại theo kỳ',
   'mgmt_task.dung_lap': 'Dừng lặp công việc', 'mgmt_task.tiep_lap': 'Hoàn tác Dừng lặp', 'task_group.create': 'Thêm hạng mục', 'task_group.rename': 'Đổi tên hạng mục',
   'task_group.hide': 'Ẩn hạng mục', 'task_group.show': 'Hiện hạng mục',   // VH-1, N427

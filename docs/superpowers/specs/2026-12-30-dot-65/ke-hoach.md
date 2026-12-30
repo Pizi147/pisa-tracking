@@ -79,3 +79,18 @@ Làm:
 6. Lưu danh sách Case, Phối hợp đã đóng ngay lúc chuyển (`luatLoTrinh.ts:520`). Quyết định chạy trước bản này không có danh sách: dò theo lý do và ngày đóng.
 7. **Bẫy phải có phép kiểm:** không bao giờ hai lộ trình cùng đang học; mọi nơi đọc "lộ trình hiện tại" bằng số thứ tự lớn nhất (`SQL_CHO_BUOC_TIEP`, `buocTiep.ts:938` và chỗ khác) vẫn ra lộ trình cũ sau khi quay về; đi về rồi lại sang lộ trình mới lần hai; `ghi_dao` đã bị dọn sau 30 ngày. So mọi bảng trước / sau trên bản chép dữ liệu thật (K22), ghi số vào bàn giao.
 8. `prSvLoTrinh` HT-3c đang khẳng định "hẹn thì không chụp": sửa theo luật mới.
+
+## PTA rà và gộp (30/12)
+Ghép xong rà hai lượt, sửa mười lỗi, mỗi lỗi có phép kiểm (`prDot65b` 10d, 10e, 12b, 15b; `prDot65d` D65-g1 đến g4):
+1. Về lộ trình cũ xoá mất kết quả thi thật đã nhập ở lộ trình mới: nay lộ trình đó được giữ.
+2. Về lộ trình cũ báo lỗi máy chủ khi đã xếp tay một MT ở lộ trình mới.
+3. GV lớp mới đã ghi bài trên lớp, Báo cáo PH thì ghi danh lớp đó còn, không bị gỡ.
+4. Về rồi Kết thúc học: "lớp gần nhất" là lớp HV học cuối.
+5. Về lộ trình cũ dừng luôn việc "Nhận thông tin" của GVCN lớp mới; Hoàn tác thì trả lại.
+6. Tin "Sắp nhận" nhiều HV Lộ trình mới: ghi rõ ba HV quyết sau cùng, còn lại đếm số; số câu không theo số HV.
+7. Hộp Quay lại học nhiều HV: mở một HV có Bước tiếp thì hộp chỉ ẩn, không mất lựa chọn.
+8. Dừng Chuyển lớp kèm huỷ chạy được với lớp trên 8 HV; Hoàn tác trả cả việc GVCN lớp mới.
+9. CX mở lại việc Head đã dừng kèm huỷ: còn HV đã sang lớp thì mở phần của họ, không còn ai thì báo nhờ Head.
+10. Xoá một lớp của đợt Báo cáo PH rồi Hoàn tác thì tin đủ lớp; xoá lại tài khoản thì Head có tin mới.
+
+**Để sau:** gỡ hết vai mà không xoá tài khoản thì Head chưa có tin (65b) · việc theo luật khác của BPXL chưa vào "Của BPXL" (65a) · hộp nhiều HV, Lộ trình mới hoặc hẹn tuần sau vẫn mỗi HV một tin (65d) · Hoàn tác 15 phút khi Học tiếp đổi lớp: việc chính SOS tự khép giữa chừng, chưa kiểm (65e) · HV từng thi Checkpoint số n ở lớp khác bị bỏ qua ở số đó mà không báo (65c).

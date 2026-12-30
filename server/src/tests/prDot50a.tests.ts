@@ -238,15 +238,12 @@ export async function runPrDot50aTests(t: YThucTestKit) {
   check('50a-4 · bật tự sinh Checkpoint rồi quét: lớp không Test 0 bài, xong ngay (không lặp vô hạn)', thu(() => {
     taoCt();
     const lop = taoLop().id;
-    const cu = d.CONG_TAC_CP.tuSinh;
-    d.CONG_TAC_CP.tuSinh = true;
-    try {
-      const luc = Date.now();
-      themHv(lop, 'Thử Toán B');
-      bang(regular.sinhCheckpointKeTiep([lop], TODAY), [], 'quét một lớp');
-      regular.quetCheckpoint(lop, TODAY);
-      assert(!luotCua(lop).length && Date.now() - luc < 1000, `${luotCua(lop).length} bài, ${Date.now() - luc} ms`);
-    } finally { d.CONG_TAC_CP.tuSinh = cu; }
+    conn.prepare('UPDATE classes SET cp_tu_dong = 1 WHERE id = ?').run(lop);
+    const luc = Date.now();
+    themHv(lop, 'Thử Toán B');
+    bang(regular.sinhCheckpointKeTiep([lop], TODAY), [], 'quét một lớp');
+    regular.quetCheckpoint(lop, TODAY);
+    assert(!luotCua(lop).length && Date.now() - luc < 1000, `${luotCua(lop).length} bài, ${Date.now() - luc} ms`);
   }));
 
   /* ---------------------------------------------------------------- 50a-5 · bài "Test" Head thêm ở Kế hoạch Test */
@@ -661,7 +658,7 @@ export async function runPrDot50aTests(t: YThucTestKit) {
     bang(g.find((x) => x.ten === 'Mốc Test')?.moi, 'Không có Test', 'mốc');
     assert(!g.some((x) => x.ten === 'Đạt từ'), 'có dòng Đạt từ trống');
     taoCt({ code: 'LAP', name: 'Lặp', skills: ['listening'], lapMoiTuan: 6, nguongDat: 70 }); g = dong();
-    bang(g.find((x) => x.ten === 'Mốc Test')?.moi, 'Checkpoint mỗi 6 tuần', 'lặp');
+    bang(g.find((x) => x.ten === 'Mốc Test')?.moi, 'Checkpoint cách 6 tuần', 'lặp');
     bang(g.find((x) => x.ten === 'Đạt từ')?.moi, '70 %', 'đạt từ');
     taoCt({ code: 'KM', name: 'Kèm', skills: [] }); bang(dong().find((x) => x.moi === 'Không chia môn')?.cu, null, '0 môn');
   }));

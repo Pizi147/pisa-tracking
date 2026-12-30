@@ -401,6 +401,8 @@ function UpdateDialog({ onClose, task, onDone }: { onClose: () => void; task: an
     ? { kieu: 'tai_khoan', id: task.helpUserId, ten: task.helpName ?? '' }
     : task.helpName ? { kieu: 'ngoai', ten: task.helpName } : null);
   const [busy, setBusy] = useState(false);
+  const [huyChuyen, setHuyChuyen] = useState(false);
+  const soChuyen: number = progress === 'stopped' ? task.viewer?.huyChuyen ?? 0 : 0;
   const needReason = (TASK_PROGRESS_NEEDS_REASON as readonly string[]).includes(progress);
   const needHelp = progress === 'paused';
   const loi: LoiTruong[] = [
@@ -416,7 +418,7 @@ function UpdateDialog({ onClose, task, onDone }: { onClose: () => void; task: an
     try {
       /* V3c / RKC-3b: Dừng hẳn việc cha còn việc con mở → máy chủ hỏi MỘT câu (`canXacNhan`, hộp chung của `api`), đồng ý = khép luôn việc con. Hoàn thành: không hỏi (CHA-CON). */
       const moi = await api.post<{ updatedAt?: string }>(`/mgmt-tasks/${task.id}/update`, {
-        progress, note: note || null, reason: reason || null,
+        progress, note: note || null, reason: reason || null, ...(huyChuyen && soChuyen ? { huyChuyen } : {}),
         reviewOn: needHelp ? (reviewOn || null) : null,
         helpUserId: help?.kieu === 'tai_khoan' ? help.id : null,
         helpName: help?.kieu === 'ngoai' ? help.ten : null,
@@ -448,6 +450,8 @@ function UpdateDialog({ onClose, task, onDone }: { onClose: () => void; task: an
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void luu(); } }} />
         </Field>
       )}
+      {soChuyen > 0 && <label className="flex min-h-[44px] w-fit cursor-pointer items-center gap-2 text-sm sm:min-h-0">
+        <input type="checkbox" checked={huyChuyen} onChange={(e) => setHuyChuyen(e.target.checked)} />{t('Huỷ luôn việc chuyển {n} HV', { n: soChuyen })}</label>}
       {needHelp && (
         <>
           <Field label={t('Cần ai hỗ trợ')} required loi={lf.loiCua(loi, 'ho-tro')}>

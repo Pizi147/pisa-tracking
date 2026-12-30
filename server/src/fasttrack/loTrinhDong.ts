@@ -38,11 +38,11 @@ export const khoaLtDong = (p: Principal, a: LuotLt & { class_id?: number | null;
   luotLtChiXem(a) && !laHeadQtCua(p, a.class_id ? { classId: a.class_id } : { studentId: a.student_id ?? null })
   && !(diem && teachesClass(p, a.class_id ?? null));
 
-/** Nhãn "LT1" / "RF 2" / tên Khác của một lộ trình — một câu (đếm cùng loại theo `seq`). */
+/** Nhãn "LT1" / "RF 2" / tên Khác của một lộ trình — một câu (đếm cùng loại theo thứ tự mở, `id`: lộ trình đã về lộ trình cũ có `seq` nhỏ hơn, N558). */
 export function nhanLoTrinhCua(cycleId: number): string {
   const c = db().prepare(
     `SELECT c.route, c.route_ten,
-            (SELECT COUNT(*) FROM learning_cycles x WHERE x.student_id = c.student_id AND x.route = c.route AND x.route_ten IS c.route_ten AND x.seq <= c.seq) AS thu_tu
+            (SELECT COUNT(*) FROM learning_cycles x WHERE x.student_id = c.student_id AND x.route = c.route AND x.route_ten IS c.route_ten AND x.id <= c.id) AS thu_tu
        FROM learning_cycles c WHERE c.id = ?`,
   ).get(cycleId) as any;
   return c ? nhanLoTrinhMt({ route: c.route, routeTen: c.route_ten, thuTu: c.thu_tu }) : '';

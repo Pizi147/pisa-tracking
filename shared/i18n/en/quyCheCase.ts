@@ -13,7 +13,7 @@ export const EN_QUY_CHE_CASE = {
   'Lưu xong PA chạy': 'The PA runs once saved',
   'Từ 70 %: Case tự hoàn thành · dưới 70 %: Head quyết': 'From 70 %: Case completes itself · below 70 %: Head decides',
   'Kết quả cuối: lưu xong PA khép': 'Final result: the PA closes once saved',
-  'Xin hỗ trợ Head: PA vẫn chạy · Head nhận thẻ': 'Ask Head: the PA keeps running · Head gets a card',
+  'Xin ý kiến: PA vẫn chạy · Head nhận thẻ': 'Ask Head: the PA keeps running · Head gets a card',
   'Kết thúc PA · Case còn mở · không hạn': 'End PA · Case stays open · no deadline',
   'Điều chỉnh / Thay PA cần lý do': 'Adjust / Replace PA needs a reason',
   'PA quy chế: không thay, không kết thúc sớm': 'Rule PA: no replacing, no early end',

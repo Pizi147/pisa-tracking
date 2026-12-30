@@ -79,11 +79,6 @@ export const khoaBai = (kind: string, attemptNo: number | null | undefined): str
  */
 export const dongCuaBai = (khoa: string, kind: string | null | undefined): boolean => !kind || khoa === kind || khoa.startsWith(`${kind}:`);
 /**
- * TAT-CHECKPOINT (chủ SP 06/11): Checkpoint TỰ SINH của lớp liên tục (PET, KET…) tạm TẮT — QL tự xếp ở Kế hoạch Test (ô "Xếp {tuần}").
- * Chủ SP bảo mở lại → đổi `true` (bước migrate `prTatCp` khôi phục các Checkpoint đã ẩn). Đối tượng (không hằng) chỉ để phép kiểm bật / tắt.
- */
-export const CONG_TAC_CP = { tuSinh: false };
-/**
  * Đợt 50a (N507): bài Head thêm tay ở lớp KHÔNG CÓ TEST = `checkpoint` số từ 101, tên chung "Test". Số trên 100 không bao giờ là Checkpoint của lớp có Test
  * nên tên đọc được từ chính lượt (không cần biết lớp — cả nơi chỉ có mã `cp:101`), và không đụng số Progress / Final HV mang từ lớp cũ (khoá lộ trình + số).
  */

@@ -51,6 +51,7 @@ type EmBc = {
   /** Kỹ năng em không học (môn đăng ký, trước ghi đè) · kỹ năng không học mà Head / QT / Admin đã chọn "Cần báo cáo" (PTA chốt 28/11). */
   khongHoc: string[]; ghiDe: string[];
   /** Đợt 32b: người viết riêng của HV này (phần → người); vắng = theo cột. */ nguoi: Record<string, NguoiViet>;
+  /** Đợt 65b: phần đã viết mà còn trống ô (`oTrongBc`). */ trong?: Record<string, string[]>;
 };
 type Mo = { phan: string; em: number };
 type DotSapMo = { ma: string; id: number; nhan: string; ten: string | null; mo: string; han: string };

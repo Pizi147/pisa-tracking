@@ -93,7 +93,7 @@ type Row = {
 /** Dữ liệu lưới lớp thường — chính là `cham.thuong` (`regularSheet` ở máy chủ). */
 export type ThuongSheet = {
   class: { id: number; code: string; branchName: string; startDate: string | null };
-  programme: { code: string; name: string; weeks: number | null; skills: string[]; checkpoints: { kind: AttemptKind; studyWeek: number }[]; baiTest?: string };
+  programme: { code: string; name: string; weeks: number | null; skills: string[]; checkpoints: { kind: AttemptKind; studyWeek: number }[]; baiTest?: string; lapMoiTuan?: number | null };
   /** Tên môn theo chương trình (máy chủ dựng bằng `tenMon`/`tenMonNgan` — MH2). */
   skillLabels: Record<string, string>;
   monNgan?: Record<string, string>;
@@ -392,7 +392,7 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
       invalidate('/regular'); invalidate('/classes');
     } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
   };
-  /* OV-6b2: lớp liên tục (chương trình không có mốc cố định) — Checkpoint tự sinh, không nút tạo bài. */
+  /* OV-6b2: lớp liên tục (chương trình không có mốc cố định) — xếp Checkpoint ở Kế hoạch Test, không nút tạo bài. */
   /* AU-GON A2-13: nút chỉ hiện khi còn em thiếu bài (đếm từ `rows` đã nạp: em có ít dòng hơn số mốc của chương trình); lớp đủ bài thì không — thao tác thừa.
      ponytail: em chưa có dòng nào không đếm được ở đây (em mới vào đã tự có bài mặc định — `taoBaiThuongMacDinh`). */
   const soMoc = docBaiTest(data.programme.baiTest).bai.filter((b) => !b.bo).length || data.programme.checkpoints.length;
@@ -409,7 +409,7 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
     return (
       <Empty
         title={t('Lớp này chưa có bài kiểm tra nào')}
-        hint={anNutTao ? undefined : data.canPlan
+        hint={anNutTao ? undefined : data.programme.lapMoiTuan ? (data.canPlan ? t('Xếp Checkpoint ở Kế hoạch Test.') : t('Head chưa xếp Checkpoint.')) : data.canPlan
           ? t('Tạo bài Progress / Final theo mốc tuần học.')
           : t('Head cần tạo kế hoạch kiểm tra cho lớp này.')}
         action={nutTao || undefined}

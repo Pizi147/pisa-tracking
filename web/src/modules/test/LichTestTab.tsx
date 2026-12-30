@@ -14,7 +14,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useManHinhHep } from '../cham/LuoiChamLop.tsx';
 import { ChiOTrongContext } from '../cham/DongThi.tsx';
 import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
-import { CHAM_CHEO, addDaysIso, chuOChuaLuu, mondayOfDate, conTrongLichTest, gopNoTheoLop, khungLichTestMacDinh, tenMucTuanTruoc, tuanLich } from '@shared/domain/index.ts';
+import { CHAM_CHEO, DUONG_TAB_TEST, addDaysIso, chuOChuaLuu, mondayOfDate, conTrongLichTest, gopNoTheoLop, khungLichTestMacDinh, tenMucTuanTruoc, tuanLich } from '@shared/domain/index.ts';
 import { khoaHang, type DongNoLop, type LichTest, type LopLichTest } from './lichTest/kieu.ts';
 import { KhoiNo } from './lichTest/KhoiNo.tsx';
 import { KhoiThieuDiem, type ThieuDiem } from './lichTest/KhoiThieuDiem.tsx';
@@ -363,6 +363,17 @@ export function LichTestTab() {
     </div>
   );
 
+  /* N557: lớp liên tục chưa xếp Checkpoint nào; Head bấm mã lớp là tới chỗ xếp. */
+  const chuaXepCp = loai === 'ft' ? [] : data.chuaXepCp;
+  const nhacCp = chuaXepCp.length > 0 && (
+    <p className="lt-mtcu m-0 flex first:!border-t-0 flex-wrap items-center gap-x-3 text-[13px] font-semibold">
+      <span>{t('Chưa xếp Checkpoint')}</span>
+      {chuaXepCp.map((l) => (l.xepDuoc
+        ? <Link key={l.classId} to={`${DUONG_TAB_TEST['ke-hoach']}?loai=thuong&classId=${l.classId}`} className="link inline-flex min-h-[44px] items-center whitespace-nowrap sm:min-h-0">{l.code} ›</Link>
+        : <span key={l.classId} className="whitespace-nowrap">{l.code}</span>))}
+    </p>
+  );
+
   const laTuanTruoc = !!data.tuan && data.tuan.weekStart === addDaysIso(mondayOfDate(homNay), -7);
   const hangLop = (ds: LopLichTest[]) => (
     <HangLop lop={ds} keTiep={moiHang} moCua={moCua} onMo={doiMo} onLopTiep={lopTiep} coChiNhanh={branchCount > 1 && !branchId} gon={gon}
@@ -400,9 +411,10 @@ export function LichTestTab() {
 
         {khungKhac && dem[khungKhac] > 0 && !trong ? (
           <div className="card"><Empty title={t('{khung} · {maTuan} không có Test nào', { khung: tenKhung(loai!), maTuan })}
-            action={<button type="button" className="btn btn-sm" onClick={() => datThamSo({ loai: khungKhac })}>{tenKhung(khungKhac)} · {t('{n} lớp', { n: dem[khungKhac] })} ›</button>} /></div>
+            action={<button type="button" className="btn btn-sm" onClick={() => datThamSo({ loai: khungKhac })}>{tenKhung(khungKhac)} · {t('{n} lớp', { n: dem[khungKhac] })} ›</button>} />{nhacCp && <div className="lt-muc">{nhacCp}</div>}</div>
         ) : trong ? (
           /* GD-11a (⑦ A5): rỗng một dòng. */
+          nhacCp ? <div className="card lt-muc">{nhacCp}</div> :
           <div className="card px-4 py-5 text-sm text-dim">{data.tuan ? t('Tuần {maTuan} không có Test.', { maTuan }) : t('Tuần này không có Test.')}</div>
         ) : (
           <TvvLocContext.Provider value={data.tvv?.dang ?? null}>
@@ -422,7 +434,8 @@ export function LichTestTab() {
               <NhomDau id="lich-test-k3-than" mo={moKhoi.k3} onMo={() => thuKhoi('k3')} tieuDe={data.laTuanNay ? `${t('Tuần này')} · ${maTuan}` : laTuanTruoc ? `${t('Tuần trước')} · ${maTuan}` : maTuan}
                 phu={lopTab.length ? tomTat(lopTab) : undefined}>
                 {lopTab.length ? <ChiOTrongContext.Provider value={chiTrong}>{hangLop(lopTab)}</ChiOTrongContext.Provider>
-                  : <p className="lt-rong">{chiTrong && lopKhung.length ? t('Tuần {maTuan} không còn ô trống.', { maTuan }) : t('Tuần {maTuan} không có Test.', { maTuan })}</p>}
+                  : nhacCp ? null : <p className="lt-rong">{chiTrong && lopKhung.length ? t('Tuần {maTuan} không còn ô trống.', { maTuan }) : t('Tuần {maTuan} không có Test.', { maTuan })}</p>}
+                {nhacCp}
                 {nhacMtCu}
               </NhomDau>
             </div>

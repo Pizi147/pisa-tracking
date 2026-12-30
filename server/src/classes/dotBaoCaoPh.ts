@@ -19,7 +19,7 @@ import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, loi, nowIso, toInt
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { viecBaoCaoPhGv, type ViecBcGv } from './xuatBaoCaoPh.ts';
 import { classProgressMany } from './schedule.ts';
-import { boPhanCua, docLop, docTuyChinhDot, dotCuaLop, lopFt, quyenBc, type LopBc } from './baoCaoPh.ts';
+import { boPhanCua, docLop, docNguoiViet, docTuyChinhDot, dongPcBc, dotCuaLop, lopFt, nguoiVietDot, phanCuaNguoi, quyenBc, type LopBc } from './baoCaoPh.ts';
 import { dongTheoDoiBcPh, panelCuaLop, type DongBcPh } from './theoDoiBcPh.ts';
 import { trongBoNho } from '../platform/nguCanhRequest.ts';
 import { coGanKhoa, doiKhoa } from '../worklist/viecKhoa.ts';
@@ -107,6 +107,7 @@ export function doiDotBaoCaoPh(p: Principal, body: any) {
     for (const c of ap) dotIds.push(Number(ghi.run(c.id, ten, mo, han, p.userId, luc).lastInsertRowid));
     writeAuditLo(ap.map((c, i) => ({ actorUserId: p.userId, action: 'bao_cao_ph.dot_them', entityType: 'class', entityId: c.id, entityLabel: c.code,
       after: { dot: `them:${dotIds[i]}`, ten, mo, han } })));
+    tinThemDot(p, dotIds, homNay);
   });
   return { lopDoi: ap.map((c) => c.id), dotIds, ma: ap.map((c, i) => ({ classId: c.id, ma: `them:${dotIds[i]}` })), boQua: lop.length - ap.length };
 }
@@ -124,6 +125,7 @@ function suaDotThem(p: Principal, body: any) {
     writeAuditLo([{ actorUserId: p.userId, action: 'bao_cao_ph.dot_sua', entityType: 'class', entityId: c.id, entityLabel: c.code,
       before: { dot: `them:${h.id}`, ten: h.ten, mo: h.mo, han: h.han }, after: { dot: `them:${h.id}`, ten, mo, han } }]);
     tinHanSom(p, [{ c, ma: `them:${h.id}` }], h.han, han, body?.hoanTac === true);
+    suaTinThem([h.id], demoToday());
   });
   return { lopDoi: [c.id], truoc: { ten: h.ten as string | null, mo: h.mo as string, han: h.han as string } };
 }
@@ -241,12 +243,66 @@ function suaHanDong(p: Principal, body: any) {
       return { actorUserId: p.userId, action: laThem(x) ? 'bao_cao_ph.dot_sua' : 'bao_cao_ph.dot_han', entityType: 'class', entityId: x.c.id, entityLabel: x.c.code, before: ghi(x.d.han), after: ghi(x.han) };
     }));
     tinHanSom(p, doi.map((x) => ({ c: x.c, ma: x.d.ma })), doi[0].d.han, doi[0].han, hoanTac, true);
+    if (them.length) suaTinThem(them.map((x) => Number(x.d.ma.slice(5))), homNay);
     /* Lớp FT: dòng riêng theo hạn → khoá mới = cùng tên, hạn mới (tên dòng không theo hạn sửa — `khoaTen` dùng hạn gốc). Dòng cũ còn lớp không đổi (Hoàn tác tách) → `cuCon`. */
     if (cu) doiKhoa('bc_ph_dot', { khoa: cu.key, han: cu.han }, () => ({ khoa: `bc-dot:${cn}:${doi[0].han}:${cu.key.split(':').slice(3).join(':')}`, han: doi[0].han,
       cuCon: cu.lop.some((l) => !doi.some((x) => x.c.id === l.id && x.d.ma === l.dot?.ma)) }));
   });
   const dau = doi[0] ? { id: doi[0].c.id, ma: doi[0].d.ma } : { id: gui[0].classId, ma: gui[0].ma };
   return { lopDoi: [...new Set(doi.map((x) => x.c.id))], boQua, han: han as string, truoc: doi.map((x) => ({ classId: x.c.id, ma: x.d.ma, han: x.d.han })), panel: trongBoNho(() => panelCuaLop(p, cn, dau.id, dau.ma)) };
+}
+
+/* ---------------------------------------------------------------- Đợt 65b câu 15: tin "đợt mới" cho người phải viết */
+type DotThem = { id: number; classId: number; code: string; ten: string | null; mo: string; han: string };
+const KHOA_THEM = 'bc-ph-them:';
+const docDotThem = (ids: readonly number[]): DotThem[] => db().prepare(`SELECT d.id, d.class_id AS classId, c.code, d.ten, d.mo, d.han FROM bao_cao_ph_dot d JOIN classes c ON c.id = d.class_id
+  WHERE d.loai = 'them' AND d.xoa_luc IS NULL AND d.id IN (${DS_JSON}) ORDER BY d.id`).all(JSON.stringify(ids)) as DotThem[];
+/** Chữ, hạn, đường mở của tin một người về các đợt `ds` (thêm cùng lượt). Một lớp → đúng việc của người đó; chưa tới ngày mở thì chưa có việc → tab Báo cáo của lớp. */
+function chuTinThem(uid: number, ds: readonly DotThem[], homNay: string) {
+  const [d] = ds, ma = `them:${d.id}`, sapMo = d.mo > homNay;
+  return {
+    title: `Việc mới · Viết Báo cáo PH · ${nhanDotBc({ loai: 'them', mo: d.mo, ten: d.ten }, homNay)} · ${ds.map((x) => x.code).join(', ')}${sapMo ? ` · viết từ ${ngay(d.mo, homNay)}` : ''}`,
+    han: ds.reduce((a, x) => (x.han < a ? x.han : a), d.han),
+    duong: ds.length > 1 ? '/cong-viec?nguoi=toi&loai=bao_cao_ph' : sapMo ? `/hoc-vien/lop/${d.classId}?tab=bao-cao-ph&dot=${encodeURIComponent(ma)}`
+      : `/cong-viec?viec=${encodeURIComponent(`bc-ph:${uid}:${d.classId}:${ma}`)}`,
+  };
+}
+/** Đợt vừa thêm (hoặc vừa khôi phục): mỗi người phải viết MỘT tin, dù mấy lớp. Người bấm không nhận; khôi phục thì người đã đọc tin của đợt không bị báo lại. */
+function tinThemDot(p: Principal, ids: readonly number[], homNay: string): void {
+  const dot = docDotThem(ids), mo = dot.filter((d) => d.mo <= homNay), lopMo = [...new Set(mo.map((d) => d.classId))];
+  const theo = new Map<number, Set<number>>(), them = (uid: number, id: number) => theo.set(uid, (theo.get(uid) ?? new Set()).add(id));
+  trongBoNho(() => {
+    /* Người còn việc = đúng việc ở Công việc (`viecBaoCaoPhGv`, như tin hạn sớm). */
+    if (mo.length) for (const v of viecBaoCaoPhGv([{ userId: 0, assignments: [], lopCu: lopMo }], homNay, getConfig(KHOA_MOC_BC_PH_VIEC_GV) || homNay, { tatCa: new Set(lopMo) })) {
+      const d = mo.find((x) => x.classId === v.classId && `them:${x.id}` === v.dot);
+      if (d) them(v.userId, d.id);
+    }
+    const sapMo = dot.filter((d) => d.mo > homNay), lop = sapMo.map((d) => d.classId), san = { dong: sapMo.length ? dongPcBc(lop) : [], doi: docNguoiViet(lop) };
+    for (const d of sapMo) {
+      const nv = nguoiVietDot(d.classId, { loai: 'them', ma: `them:${d.id}`, mo: d.mo, han: d.han }, homNay, san);
+      for (const u of new Set([...nv.luat.values()].flat().map((x) => x.id))) if (phanCuaNguoi(nv, u).length) them(u, d.id);
+    }
+  });
+  theo.delete(p.userId);
+  for (const r of docTinThem(false)) for (const id of r.ids) theo.get(r.uid)?.delete(id);
+  notifyLo([...theo].filter(([, s]) => s.size).map(([userId, s]) => {
+    const ds = dot.filter((d) => s.has(d.id));
+    return { nhom: 'viec' as const, userId, kind: 'bc_ph_moi', ...chuTinThem(userId, ds, homNay), dedupKey: KHOA_THEM + ds.map((d) => d.id).join(',') };
+  }));
+}
+/** Tin "đợt mới" đang có; khoá ghi mọi đợt của tin. */
+const docTinThem = (chiChuaDoc: boolean): { id: number; uid: number; ids: number[] }[] =>
+  (db().prepare(`SELECT id, user_id AS uid, dedup_key AS k FROM notifications WHERE dedup_key >= '${KHOA_THEM}' AND dedup_key < 'bc-ph-them;'${chiChuaDoc ? ' AND read_at IS NULL' : ''}`).all() as { id: number; uid: number; k: string }[])
+    .map((r) => ({ id: r.id, uid: r.uid, ids: r.k.slice(KHOA_THEM.length).split(',').map(Number) }));
+/** Sau khi xoá / sửa đợt: tin chưa đọc ghi theo các đợt còn lại, hết đợt thì gỡ. */
+function suaTinThem(ids: readonly number[], homNay: string): void {
+  const tin = docTinThem(true).filter((x) => x.ids.some((i) => ids.includes(i)));
+  if (!tin.length) return;
+  const dot = docDotThem([...new Set(tin.flatMap((r) => r.ids))]), con = (r: { ids: number[] }) => dot.filter((d) => r.ids.includes(d.id));
+  db().prepare(`DELETE FROM notifications WHERE id IN (${DS_JSON})`).run(JSON.stringify(tin.filter((r) => !con(r).length).map((r) => r.id)));
+  const sua = tin.filter((r) => con(r).length).map((r) => { const c = chuTinThem(r.uid, con(r), homNay); return [r.id, c.title, c.han, c.duong]; });
+  db().prepare(`UPDATE notifications SET title = json_extract(j.value, '$[1]'), han = json_extract(j.value, '$[2]'), duong = json_extract(j.value, '$[3]')
+    FROM json_each(?) j WHERE notifications.id = json_extract(j.value, '$[0]')`).run(JSON.stringify(sua));
 }
 
 /** Xoá mềm / khôi phục đợt thêm: bài đã viết (`bao_cao_ph`) không bị đụng. */
@@ -261,6 +317,8 @@ function xoaDotThem(p: Principal, dotIds: number[], xoa: boolean) {
     theoLoJson(hang.map((h) => h.id as number), (json) => db().prepare(`UPDATE bao_cao_ph_dot SET xoa_luc = ? WHERE id IN (${DS_JSON})`).run(luc, json));
     writeAuditLo(hang.map((h) => ({ actorUserId: p.userId, action: xoa ? 'bao_cao_ph.dot_xoa' : 'bao_cao_ph.dot_hoan_xoa', entityType: 'class', entityId: h.class_id,
       entityLabel: ma.get(h.class_id)!.code, after: { dot: `them:${h.id}`, ten: h.ten } })));
+    if (!xoa) tinThemDot(p, hang.map((h) => h.id), demoToday());
+    suaTinThem(hang.map((h) => h.id), demoToday());   // khôi phục: tin chưa đọc đã bớt lớp này thì ghi lại đủ
   });
   return { lopDoi: [...ma.keys()] };
 }

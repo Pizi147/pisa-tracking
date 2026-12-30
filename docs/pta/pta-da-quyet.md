@@ -132,3 +132,12 @@ Sửa SOS tự khép (#3452), không đổi hình:
 - Checkpoint (N557): công tắc theo từng lớp, Head bật; "gần nhất" tính theo lớp; bật mà lớp chưa có lượt nào thì chờ Head xếp lượt đầu; tắt lại thì giữ lượt đã xếp; HV vào sau nhận luôn lượt lớp đã xếp từ tuần này trở đi.
 - Lộ trình mới (N559): việc "Nhận thông tin HV" cho GVCN lớp mới, GVBM nhận tin; Chuyển lớp thường giữ như nay.
 - Về lộ trình cũ (N558): không hạn thời gian; điểm, Case ở lộ trình mới giữ thành lộ trình đã đóng, không gộp, không xoá; lớp cũ đã kết thúc thì phải chọn lớp; hai lớp nhận tin, không sinh Bàn giao.
+- 65c: HV chuyển sang lớp liên tục khác khi còn Checkpoint chưa thi thì theo tuần của lớp mới, lớp mới không có lượt sắp tới thì huỷ lượt đó, như Progress / Final (N315); Hoàn tác trả lại đúng lượt.
+- 65a: đổi GV thành "Chưa có" mà GV cũ còn Case thì mở hộp nói số Case; không còn thì lưu thẳng. Việc theo luật khác của BPXL (như Trao đổi với PH) chưa vào "Của BPXL", đếm trên bản chép rồi mới quyết.
+- Về lộ trình cũ: HV đang Tạm dừng, Kết thúc học thì phải hoàn tác lần nghỉ trước · Case mở ở lộ trình mới đóng theo lộ trình đó · đã nhập kết quả thi thật ở lộ trình mới thì giữ lộ trình đó · GV lớp mới đã ghi bài, Báo cáo PH thì giữ dòng HV từng học lớp đó · người chọn được Bước tiếp thì về được, không xét thêm lớp.
+- CX mở lại việc Chuyển lớp mà Head đã dừng kèm huỷ: còn HV đã sang lớp thì mở phần của họ; không còn ai thì báo nhờ Head.
+- Tin "Sắp nhận" có nhiều HV Lộ trình mới: ghi rõ ba HV quyết sau cùng, còn lại đếm số.
+- Đợt Báo cáo PH chưa tới ngày mở vẫn gửi tin ngay lúc Head thêm đợt.
+- Trần câu đọc của Lộ trình mới làm ngay lên 330 mỗi lần bấm, cố định, không theo số HV.
+- Quay lại học nhiều HV, chọn Lộ trình mới hoặc từ tuần sau: mỗi HV một tin riêng, để sau.
+- Gỡ hết vai của một tài khoản mà không xoá: Head chưa có tin, để sau.

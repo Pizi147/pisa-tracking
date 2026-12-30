@@ -68,6 +68,7 @@ import * as effectiveness from '../cases/effectiveness.ts';
 import * as cycleSvc from '../fasttrack/cycles.ts';
 import * as thiThatSvc from '../loTrinh/thiThat.ts';
 import * as buocTiepSvc from '../loTrinh/buocTiep.ts';
+import * as veLoTrinhCuSvc from '../loTrinh/veLoTrinhCu.ts';
 import * as khungSvc from '../worklist/khungViec.ts';
 import { vaiViecMtEm } from '../worklist/viecKhoa.ts';
 import * as tongKetSvc from '../loTrinh/tongKet.ts';
@@ -985,6 +986,21 @@ api.post('/ke-hoach-test/hang-loat', requireAuth, wrap((req) => {
     lyDo: typeof req.body?.lyDo === 'string' ? req.body.lyDo : null,
     idempotencyKey: typeof req.body?.idempotencyKey === 'string' ? req.body.idempotencyKey : undefined,
   });
+}));
+
+/** N557 (lớp liên tục): công tắc "Tự xếp Checkpoint" của lớp; `dao` = Hoàn tác lần bật. */
+api.put('/ke-hoach-test/cp-tu-dong', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  const classId = toInt(req.body?.classId);
+  if (!classId || typeof req.body?.bat !== 'boolean') throw badRequest('Thiếu lớp.');
+  return keHoachSvc.datCpTuDong(principalOf(req), { classId, bat: req.body.bat, dao: toInt(req.body?.dao) });
+}));
+/** N557: "Xếp cả lớp theo đề xuất" của lớp liên tục; Hoàn tác ở `/ke-hoach-test/hoan-tac`. */
+api.post('/ke-hoach-test/cp-ca-lop', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  const classId = toInt(req.body?.classId);
+  if (!classId) throw badRequest('Thiếu lớp.');
+  return keHoachSvc.xepCaLopDeXuat(principalOf(req), classId);
 }));
 
 /* OV-15c: tìm lớp / học viên / email (C18), ghi chú lịch thi (C21), xuất Kế hoạch Test 13 cột (C17) + Xuất điểm Test. */
@@ -2631,6 +2647,17 @@ api.post('/cycles/:id/buoc-tiep/hoan-tac-doi-lop', requireAuth, wrap((req) => {
   return buocTiepSvc.hoanTacHocTiepDoiLop(principalOf(req), pInt(req, 'id'), req.body?.dao);
 }));
 
+/** N558: Về lộ trình cũ — Lộ trình mới đã chạy; quyền chọn Bước tiếp, không hạn thời gian. GET = hộp hỏi. */
+api.get('/cycles/:id/ve-lo-trinh-cu', requireAuth, wrap((req) => veLoTrinhCuSvc.xemVeLoTrinhCu(principalOf(req), pInt(req, 'id'))));
+api.post('/cycles/:id/ve-lo-trinh-cu', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return veLoTrinhCuSvc.veLoTrinhCu(principalOf(req), pInt(req, 'id'), { lopId: req.body?.lopId });
+}));
+api.post('/cycles/:id/ve-lo-trinh-cu/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return veLoTrinhCuSvc.hoanTacVeLoTrinhCu(principalOf(req), pInt(req, 'id'), req.body?.dao);
+}));
+
 /** PR-DUYET (T44): GV của lớp gửi Đề xuất sửa thông tin HV — thành thẻ ở hộp Chờ duyệt. */
 api.post('/students/:id/de-xuat-sua', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
@@ -4240,6 +4267,7 @@ api.post('/mgmt-tasks/:id/update', requireAuth, wrap((req) => {
     helpUserId: b.helpUserId ? Number(b.helpUserId) : null, helpName: b.helpName ?? null,
     ...('phienBan' in b ? { phienBan: b.phienBan ?? null } : {}),   // VH-1 (PTA mục 9)
     nhanh: b.nhanh === true,   // PR-10: Hoàn tác ngay trên toast
+    huyChuyen: b.huyChuyen === true,
   });
 }));
 

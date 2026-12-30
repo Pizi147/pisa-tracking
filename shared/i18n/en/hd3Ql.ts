@@ -1,9 +1,9 @@
 /** HD3-4 (15/11) — nội dung Hướng dẫn V3 của Quản lý. Khoá = chữ Việt; `<b>` giữ nguyên chỗ. */
 export const EN_HD3_QL = {
   'Duyệt yêu cầu: đề xuất PA, sửa, chuyển lớp, xin xoá': 'Approve requests: PA proposals, edits, class moves, deletions',
-  'GV, GVCN gửi đề xuất, xin ý kiến, xin xoá.': 'Teachers and core teachers send proposals, ask for advice, ask to delete.',
+  'GV, GVCN gửi đề xuất, xin ý kiến, xin xoá.': 'Teachers and core teachers send proposals, Ask Head, ask to delete.',
   'Đọc <b>Duyệt thì</b>, <b>Không trả lời</b>, rồi bấm <b>Duyệt</b> hoặc <b>Từ chối</b> kèm lý do.': 'Read <b>If approved</b> and <b>If no reply</b>, then click <b>Approve</b> or <b>Decline</b> with a reason.',
-  'Xin ý kiến: <b>Trả lời</b>.': 'Ask for advice: <b>Reply</b>.',
+  'Xin ý kiến: <b>Trả lời</b>.': 'Ask Head: <b>Reply</b>.',
   'Thẻ rời danh sách; người gửi nhận tin.': 'The card leaves the list; the sender is notified.',
   '{han:ql_duyet_pa}, tính cả ngày gửi; quá hạn thì làm theo người gửi.': '{han:ql_duyet_pa}, counting the sending day; after that the request goes through.',
   '<b>Hoàn tác</b>; về sau: <b>Huỷ quyết định</b> ở Đã xử lý.': '<b>Undo</b>; later: <b>Cancel decision</b> under Handled.',
@@ -101,7 +101,7 @@ export const EN_HD3_QL = {
   'Bấm số ở cột <b>Quá hạn</b>, chọn bài để nhập điểm; hoặc nhắc GV.': 'Click the number in the <b>Overdue</b> column and pick a test to enter scores; or remind the teacher.',
   'Thẻ chờ duyệt quá hạn': 'Approval card overdue',
   'Thẻ quá hạn xếp trước, tô đỏ; ô Chờ duyệt ở Tổng quan ghi số quá hạn.': 'Overdue cards come first, in red; the Awaiting approval tile on Home shows the overdue count.',
-  'Mở <b>Chờ duyệt</b>, quyết thẻ sắp tới hạn trước; quá hạn thì làm theo người gửi, riêng <b>Xin ý kiến</b> vẫn chờ bạn.': 'Open <b>Pending</b>, decide the soonest due first; overdue requests go through, only <b>Ask for advice</b> keeps waiting for you.',
+  'Mở <b>Chờ duyệt</b>, quyết thẻ sắp tới hạn trước; quá hạn thì làm theo người gửi, riêng <b>Xin ý kiến</b> vẫn chờ bạn.': 'Open <b>Pending</b>, decide the soonest due first; overdue requests go through, only <b>Ask Head</b> keeps waiting for you.',
   'Người gửi nhận tin khi bạn quyết.': 'The sender is notified when you decide.',
   'Case chưa có người phụ trách': 'Case without an owner',
   'Bấm <b>Phân công</b> hoặc <b>Chọn người phụ trách</b>; cả lớp: tab <b>Phân công GV</b>.': 'Click <b>Assignment</b> or <b>Pick an owner</b>; whole class: the <b>Teacher assignment</b> tab.',

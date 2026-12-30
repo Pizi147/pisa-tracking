@@ -110,7 +110,7 @@ export function tuanDayLoTrinh(p: Principal, cycleId: number): TuanDayKq {
   const ll = docLayLai(c.thi_that_lay_lai);
   const layLai = ll ? (['l', 'r', 'w', 's'] as const).filter((k) => !kyNangThiLai(ll).includes(k)) : [];
   const truoc = layLai.length ? conn.prepare(`SELECT id, started_at, thi_that_ngay FROM learning_cycles
-      WHERE student_id = ? AND seq < ? AND route IS NOT NULL AND thi_that_ngay IS NOT NULL ORDER BY seq DESC LIMIT 1`).get(c.student_id, c.seq) as CyTho | undefined : undefined;
+      WHERE student_id = ? AND seq < ? AND id < ? AND route IS NOT NULL AND thi_that_ngay IS NOT NULL ORDER BY seq DESC LIMIT 1`).get(c.student_id, c.seq, c.id) as CyTho | undefined : undefined;
   const gd = ghiDanhCuaEm([c.student_id]).get(c.student_id) ?? [];
   const lopFt = new Map<number, string>();
   theoLo([...new Set(gd.map((e) => e.lop))], (lo, ph) => {

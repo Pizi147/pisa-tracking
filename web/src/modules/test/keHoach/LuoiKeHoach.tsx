@@ -221,7 +221,7 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
                         <NutXepO chu={t('Xếp MT{n}', { n: c.dot.attemptNo })} chan={t('Xếp MT{n} trước', { n: (h as HangFT).soKeTiep })} />
                       ) : <OTrong title={t('Xếp MT trước rồi mới tới {maDot}', { maDot: nhanDot(c.dot) })} />
                     ) : c.bo ? <OTrong /> : /^cp\d+$/.test(c.key) && !(data as LuoiThuongData).cpTay ? (
-                      /* OV-6b2: Checkpoint tự sinh theo lịch lớp — em không có Checkpoint này (vào sau) thì không có gì để xếp. TAT-CHECKPOINT: tắt tự sinh → nút Xếp như Progress / Final. */
+                      /* Bài tự đặt của chương trình (Đợt 50b): HV vào sau không có thì không xếp ở đây. Lớp liên tục (`cpTay`): nút Xếp như Progress / Final. */
                       <OTrong title={t('HV không có Checkpoint này')} />
                     ) : (
                       /* Lớp thường chưa có bài: nút viền đứt "Xếp {tuần đề xuất}" — "đề xuất" ở tooltip. */

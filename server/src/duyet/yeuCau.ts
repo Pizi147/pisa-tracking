@@ -120,7 +120,7 @@ export function taoYeuCau(conn: any, v: TaoYeuCauVao): number | null {
   return id;
 }
 
-/** N508: tin "Việc mới · Duyệt …". Không gửi: thẻ chỉ nhắc · loại áp ngay, thẻ chỉ là lịch sử (`huyThanhDong`) · hạn việc tay (người giao đã có tin "Đề nghị hạn mới", `deNghiHan`). */
+/** N508: tin "Việc mới · Duyệt …"; Xin ý kiến chỉ cần trả lời nên không có chữ Duyệt (N560 ⑦). Không gửi: thẻ chỉ nhắc · loại áp ngay, thẻ chỉ là lịch sử (`huyThanhDong`) · hạn việc tay (người giao đã có tin "Đề nghị hạn mới", `deNghiHan`). */
 function baoYeuCauMoi(conn: any, id: number, r: DongThe & { nguoi_xin: number | null; doi_tuong_loai: string; trang_thai: string; du_lieu: string | null }): void {
   const meta = metaCua(r.loai);
   if (meta.kieuNut === 'nhac' || dinhNghiaCua(r.loai)?.huyThanhDong || choNguoiGiao(r)) return;
@@ -128,7 +128,7 @@ function baoYeuCauMoi(conn: any, id: number, r: DongThe & { nguoi_xin: number | 
   if (!den.length) return;
   const ten = /^\p{Lu}\p{Ll}/u.test(meta.nhan) ? meta.nhan[0].toLowerCase() + meta.nhan.slice(1) : meta.nhan;   // "PA khác quy chế" giữ hoa
   const d = r.loai === 'y_thuc' ? JSON.parse(r.du_lieu ?? '{}') : null;
-  baoHeadDuyet(id, den, [ten, d && tenLanXuLy(d.kind, d.customName, d.cach === 'khong_nang' && !d.nhanCu) /* đổi bậc (`nhanCu`): như tiêu đề thẻ */, tenVe(r, tenHocVien(conn, r.hoc_vien_id))].filter(Boolean).join(' · '));
+  baoHeadDuyet(id, den, [meta.kieuNut === 'tra-loi' ? meta.nhan : `Duyệt ${ten}`, d && tenLanXuLy(d.kind, d.customName, d.cach === 'khong_nang' && !d.nhanCu) /* đổi bậc (`nhanCu`): như tiêu đề thẻ */, tenVe(r, tenHocVien(conn, r.hoc_vien_id))].filter(Boolean).join(' · '));
 }
 
 /**

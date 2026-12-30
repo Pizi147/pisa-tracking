@@ -1,5 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import { createPortal } from 'react-dom';
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react';
+import { createPortal, flushSync } from 'react-dom';
 import { bacDu, docNhapChuyen, docNhapTuViec, ghiNhap, taoKhoPanel, xoaNhapViec, type KhoNhap, type NguonNhap } from '@shared/domain/index.ts';
 import { HopBoChu } from './Drawer.tsx';
 import { khoRoiNhap, useChanRoiNhap } from './chanRoiNhap.tsx';
@@ -135,19 +135,38 @@ export function NutTiep({ onClick, chinh = true }: { onClick: () => void; chinh?
 }
 /** RC10 (PR-36): khe nút ở chân panel ngoài cùng — form lồng trong thẻ (Xác nhận PA, Kết quả PA trong panel Case) đưa hàng nút lưu xuống đây,
  *  nút lưu thấy ngay khi mở (không nằm dưới nếp gấp). `null` = không có panel ngoài → form giữ hàng nút tại chỗ (dính đáy vùng cuộn, `.hang-luu-dinh`). */
-type Khe = { el: HTMLElement | null; /** Chân đã có nút Đóng của panel. */ dong: boolean; chu: string | null; giu: (id: string) => void; tha: (id: string) => void };
+type Khe = { el: HTMLElement | null; /** Chân đã có nút Đóng của panel. */ dong: boolean; chu: string | null; /** Hơn một form cùng mở: nút ở chân phải nói rõ lưu gì. */ nhieu: boolean; giu: (id: string) => void; tha: (id: string) => void };
 const KheChan = createContext<Khe | null>(null);
 /** `can` = form này muốn đưa nút xuống chân. Nhiều form cùng mở (Case Listening + Reading xếp chồng, hai PA cùng HV) → form mở SAU CÙNG (người dùng
  *  vừa bấm) nhận khe, form khác giữ nút tại chỗ — chân không bao giờ lưu nhầm form (bấm thử PR-36: Lưu nháp ở chân ghi rỗng vào PA đầu);
+ *  N560 ⑨: sau đó bấm hoặc gõ vào form nào (`hop`) thì khe theo form đó. Nghe `click`, `keyup`, `input` chứ không `focusin`: nút đổi chỗ giữa lúc nhấn và nhả chuột là mất cú bấm;
  *  thân đang ẩn (CaseLo giữ thân HV khác — `HienLaiPanel` khác null) không nhận. */
-export function useKheChan(can: boolean) {
+export function useKheChan(can: boolean, hop: RefObject<HTMLElement | null>) {
   const khe = useContext(KheChan);
   const dangAn = !!useContext(HienLaiPanel);   // gọi ngoài `&&`: khe hiện sau lần vẽ đầu, gọi trong `&&` thì số hook đổi giữa hai lần vẽ
   const muon = can && !!khe?.el && !dangAn;
   const id = useId();
   useEffect(() => { if (!muon || !khe) return undefined; khe.giu(id); return () => khe.tha(id); }, [muon, khe?.giu, id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const canh = muon && khe.nhieu && khe.chu !== id;
+  useEffect(() => {
+    const el = hop.current;
+    if (!canh || !el) return undefined;
+    const nhan = (e: Event) => {
+      if ((e.target as Element).closest?.('footer, [data-nut-form]')) return;   // bấm nút Lưu tại chỗ: nút không được dời đi giữa cú bấm
+      /* Form trên hiện lại hàng nút tại chỗ, đẩy form này xuống: cuộn bù để ô đang gõ đứng yên. */
+      const y = el.getBoundingClientRect().top;
+      flushSync(() => khe!.giu(id));
+      const cuon = el.closest('.overflow-y-auto');
+      if (cuon) cuon.scrollTop += el.getBoundingClientRect().top - y;
+    };
+    const SK = ['click', 'keyup', 'input'] as const;
+    for (const s of SK) el.addEventListener(s, nhan);
+    return () => { for (const s of SK) el.removeEventListener(s, nhan); };
+  }, [canh, khe?.giu, id]);   // eslint-disable-line react-hooks/exhaustive-deps
   return muon && khe?.chu === id ? khe.el : null;
 }
+/** Đang nhiều form: hàng nút tại chỗ thôi dính đáy (`!static`), nếu không hai hàng nút Lưu chồng nhau ngay trên chân khung. */
+export const useNhieuForm = () => !!useContext(KheChan)?.nhieu;
 /** PR-20b B5-02: khối Phụ trách · Hạn (`KhoiGiaoViec`) báo việc đã Hoàn thành → đầu panel thôi vẽ hạn (không còn tô quá hạn khi vừa bấm Hoàn thành). */
 const BaoXongPanel = createContext<((xong: boolean) => void) | null>(null);
 /** `null` = khối phụ (khối gọn của phần người khác) — không báo. */
@@ -400,13 +419,13 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   const kheNgoai = useContext(KheChan);
   const [kheRieng, setKheRieng] = useState<HTMLElement | null>(null);
   const [hangKhe, setHangKhe] = useState<string[]>([]);
-  const giuKhe = useCallback((id: string) => setHangKhe((h) => (h.includes(id) ? h : [...h, id])), []);
+  const giuKhe = useCallback((id: string) => setHangKhe((h) => (h.at(-1) === id ? h : [...h.filter((x) => x !== id), id])), []);
   const thaKhe = useCallback((id: string) => setHangKhe((h) => h.filter((x) => x !== id)), []);
   const coDong = !!chan && !chan.v3 && chan.huy !== null;
-  const kheMoi = useMemo<Khe>(() => ({ el: kheRieng, dong: coDong, chu: hangKhe.at(-1) ?? null, giu: giuKhe, tha: thaKhe }), [kheRieng, coDong, hangKhe.at(-1), giuKhe, thaKhe]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const kheMoi = useMemo<Khe>(() => ({ el: kheRieng, dong: coDong, chu: hangKhe.at(-1) ?? null, nhieu: hangKhe.length > 1, giu: giuKhe, tha: thaKhe }), [kheRieng, coDong, hangKhe.at(-1), hangKhe.length > 1, giuKhe, thaKhe]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* RC10: panel ngoài cùng tạo khe nút ở chân; form trong thẻ có chân thường (không v3) đưa hàng nút vào khe đó. */
   const taoKhe = !trongCot;
-  const kheThe = useKheChan(trongThe && !!chan && !chan.v3);
+  const kheThe = useKheChan(trongThe && !!chan && !chan.v3, khung);
   const la720 = rong === 'so720';   // SO-720: không nền mờ, không khoá cuộn trang, cao hết như panel Công việc
   const nenMo720 = useContext(NenMoPanel720) && la720;   // N241: trừ khi trang bật nền mờ (Phân tích)
   const laBang = rong === 'bang' || rong === 'vua' || rong === 'so' || la720;
@@ -670,7 +689,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
         {kheThe && chan?.conThieu?.length ? <DongCanSua muc={chan.conThieu} /> : null}
         {chan && !chan.v3 && !kheThe && (
           /* U02 (mockup c2, PTA 04/11): trong cột — chân không nền, không kẻ, không dải trống: nút về phải ngay dưới hàng cuối. */
-          <footer className={`shrink-0 ${trongCot ? `${trongThe ? 'hang-luu-dinh' : 'mx-4'} [&>div]:min-h-0 [&>div]:px-0 [&>div]:pb-3 [&>div]:pt-0` : 'border-t'} ${taiCho && !trongThe ? 'chan-dinh-375' : ''}`} style={{ borderColor: 'var(--line)', background: trongCot && !trongThe ? 'transparent' : 'var(--surface)' }}>
+          <footer className={`shrink-0 ${trongCot ? `${trongThe ? `hang-luu-dinh ${kheNgoai?.nhieu ? '!static' : ''}` : 'mx-4'} [&>div]:min-h-0 [&>div]:px-0 [&>div]:pb-3 [&>div]:pt-0` : 'border-t'} ${taiCho && !trongThe ? 'chan-dinh-375' : ''}`} style={{ borderColor: 'var(--line)', background: trongCot && !trongThe ? 'transparent' : 'var(--surface)' }}>
             {chan.conThieu?.length ? <DongCanSua muc={chan.conThieu} /> : null}
             {chan.dongTren}
             {/* RA-UI-1 (mockup `v7/khai-bac-lo.html` #w375): 375 — dòng trạng thái / đếm lên đầu chân, mọi nút chia đều MỘT hàng (Huỷ | Lưu, Lưu không còn nhỏ lệch trái). */}
