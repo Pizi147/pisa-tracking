@@ -215,6 +215,7 @@
  "web/src/modules/students/hoSo/oDiem.tsx",
  "web/src/modules/students/hoSo/oThiThat.tsx",
  "web/src/modules/students/hoSo/useThiThat.ts",
+ "web/src/modules/students/luuLich.ts",
  "web/src/modules/students/phanCongGv/BangLopPc.tsx",
  "web/src/modules/students/phanCongGv/OGv.tsx",
  "web/src/modules/students/phanCongGv/ThanhLuuPc.tsx",

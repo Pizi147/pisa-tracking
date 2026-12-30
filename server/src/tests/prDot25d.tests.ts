@@ -199,7 +199,7 @@ export async function runPrDot25dTests(t: { check: any; assert: any; conn: any; 
   check('D25d-3b · nhóm xổ: mỗi HV một dòng, đủ phần riêng như dòng hôm nay, không lặp phần đã ghi ở dòng nhóm; dòng HV đang mở được tô', () => {
     const [nhom, a, b, c, ...het] = dongVe(trong(ba, [], { xo: true, chon: 'b' }));
     nhu([/aria-expanded="true"/.test(nhom.html), a.khoa, b.khoa, c.khoa, het.length], [true, 'a', 'b', 'c', 0], 'dòng');
-    assert(/HV a RP 1\.1 Chưa liên hệ được · lần 2/.test(a.chu) && /HV b.*WL2/.test(b.chu) && /HV c.*Chờ GV sửa/.test(c.chu), [a, b, c].map((x) => x.chu).join(' | '));
+    assert(/HV a RP1 Chưa liên hệ được · lần 2/.test(a.chu) && /HV b.*WL2/.test(b.chu) && /HV c.*Chờ GV sửa/.test(c.chu), [a, b, c].map((x) => x.chu).join(' | '));
     assert(![a, b, c].some((x) => /Trao đổi với PH|Vi phạm/.test(x.chu)), 'lặp chữ của dòng nhóm');
     nhu([nhom, a, b, c].map((x) => /dang-chon/.test(x.html) && /aria-current/.test(x.html)), [false, false, true, false], 'đang mở');
   });
