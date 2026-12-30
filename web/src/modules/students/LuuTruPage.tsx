@@ -107,6 +107,9 @@ export default function LuuTruPage() {
     return `/hoc-vien-lop/luu-tru?${s.toString()}`;
   })();
   const { data, loading, error, reload, cu } = useApi<DuLieuLuuTru>(qs, [], { giuCu: true });
+  /* K4-L08: HV đã tích có thể không còn trong danh sách đang tìm / lọc — nhớ mọi HV đã thấy để hộp Quay lại học luôn ghi tên. */
+  const daThay = useRef(new Map<number, HocVienLuuTru>());
+  for (const s of data?.hocVien ?? []) daThay.current.set(s.id, s);
   /* GD-16: số tab "Đã xoá" khi mở trang (+1 câu); danh sách thùng rác chỉ nạp khi bấm tab (`DaXoaAdmin` gắn ở tab đó). */
   const demXoa = useApi<{ n: number }>(`/thung-rac/dem?loai=hoc_vien,viec${branchId ? `&branchId=${branchId}` : ''}`);   // PR-03 (K3-10): + việc tay đã xoá (người giao khôi phục được)
 
@@ -358,13 +361,13 @@ export default function LuuTruPage() {
       {tab === 'xoa' && <DaXoaAdmin loai="viec" taiCung="hoc_vien,viec" loc={loc} branchId={branchId} onDoi={() => { demXoa.reload(); invalidate('/mgmt-tasks'); }} />}
       {data && tab === 'hv' && (
         <ThanhChonNhieu chon={chon} viec={[{ key: 'quay-lai', nhan: t('Quay lại học') }]} dangChay={false}
-          onViec={() => setNhieu([...chon.chon].map((id) => ({ id, ten: data?.hocVien.find((x) => x.id === id)?.fullName ?? `#${id}` })))} />
+          onViec={() => setNhieu([...chon.chon].map((id) => ({ id, ten: daThay.current.get(id)?.fullName ?? `#${id}` })))} />
       )}
       </div>
       {quayLai.panels}
       {nhieu && <HopQuayLaiNhieu ems={nhieu} an={!!quayLai.panels} onClose={() => setNhieu(null)} onHoanTac={reload}
         onXong={(ids) => { const con = [...chon.chon].filter((id) => !ids.includes(id)); if (con.length) chon.tatCa(con, true); else chon.bo(); reload(); }}
-        onMotHv={(em) => { dangXuLy.current = em.id; void quayLai.mo({ ...em, lop: data?.hocVien.find((x) => x.id === em.id)?.lopCuoi ?? null }); }} />}
+        onMotHv={(em) => { dangXuLy.current = em.id; void quayLai.mo({ ...em, lop: daThay.current.get(em.id)?.lopCuoi ?? null }); }} />}
       {suaEm && (
         <SuaThongTinMotEm viec="info" studentId={suaEm.id} studentName={suaEm.fullName} lop={suaEm.lopCuoi}
           onClose={() => setSuaEm(null)} onDone={() => setSuaEm(null)} />
