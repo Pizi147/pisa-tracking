@@ -34,7 +34,7 @@ import { writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { chupLichLo, hoanTacXep, xepCoHoanTac } from './hoanTacLich.ts';
 import { CO_VIEC_SOS, chupSosMotEm, noiSosLo } from './hoanTacSos.ts';
 import { classProgress, classProgressMany, lichMtCua, suggestedMockWeeks, type SuggestedMock } from '../classes/schedule.ts';
-import { planRegularTests, programmeByCode, programmeOfClass, CAU_DA_CO_BAI, CAU_TRUNG_TEST, luotCheckpointLop, sinhCheckpointKeTiep, taoCheckpointTay, kemTenBai, tenBaiLop } from '../normal/regular.ts';
+import { planRegularTests, programmeByCode, programmeOfClass, DA_THI_SQL, loiCpLopKhac, CAU_DA_CO_BAI, CAU_TRUNG_TEST, luotCheckpointLop, sinhCheckpointKeTiep, taoCheckpointTay, kemTenBai, tenBaiLop } from '../normal/regular.ts';
 import { sExCuaHv } from '../cham/sExpert.ts';
 import { CON_VAI_BPXL } from '../worklist/nguoiNhan.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
@@ -1437,19 +1437,22 @@ function xetMotEmThuong(i: {
   const cycle = cycleThuong(i.studentId);
   const cp = /^cp(\d+)$/.exec(i.kind);
   const existing = !cycle ? null : cp
-    ? conn.prepare(`SELECT * FROM assessment_attempts WHERE cycle_id = ? AND kind = 'checkpoint' AND attempt_no = ? AND status != 'cancelled'`).get(cycle.id, Number(cp[1])) as any
+    ? conn.prepare(`SELECT a.*, c.code AS lop, ${DA_THI_SQL('a')} AS da_thi FROM assessment_attempts a LEFT JOIN classes c ON c.id = a.class_id WHERE a.cycle_id = ? AND a.kind = 'checkpoint' AND a.attempt_no = ? AND a.status != 'cancelled'`).get(cycle.id, Number(cp[1])) as any
     : conn.prepare(`SELECT * FROM assessment_attempts WHERE cycle_id = ? AND kind = ?`).get(cycle.id, i.kind) as any;
 
   if (existing && laBaiTest(existing.kind, existing.attempt_no) && existing.class_id !== i.lop.id) return loi(laBaiDat(existing.kind, existing.attempt_no) ? CAU_DA_CO_BAI : CAU_TRUNG_TEST);   // Đợt 50a: bài của lớp cũ, không dời từ đây
-  if (!existing) { try { kiemLoaiBai(i.lop, i.kind); } catch (e) { return loi((e as Error).message); } }
-  if (!existing) {
+  /* N562: Checkpoint n còn ở lớp cũ: đã thi → giữ, nêu lý do; chưa thi → "tao", `taoCheckpointTay` dời chính lượt đó sang lớp này. */
+  const oLopCu = !!cp && !!existing && existing.class_id !== i.lop.id, daThi = oLopCu && loiCpLopKhac(existing);
+  if (daThi) return loi(daThi.message);
+  if (!existing || oLopCu) { try { kiemLoaiBai(i.lop, i.kind); } catch (e) { return loi((e as Error).message); } }
+  if (!existing || oLopCu) {
     /* Em chưa có bài: bài mới luôn tạo đủ dòng lịch (Q2) nên cần đủ bộ môn. */
     if (co.length < i.bo.length) return loi(`HV chưa có ${nhanDot} — ${cauThieuMon(i.bo).replace(/^C/, 'c')}`);
     /* TAT-CHECKPOINT: Checkpoint xếp tay giữ số n (số chung cả lớp) — số đã có lượt khác (không phải Checkpoint n đã ẩn) thì chặn như `taoCheckpointTay`. */
     if (cp) {
       const trung = cycle ? conn.prepare('SELECT kind, status FROM assessment_attempts WHERE cycle_id = ? AND attempt_no = ?').get(cycle.id, Number(cp[1])) as any : null;
       if (!cycle) return loi('Học viên chưa có lộ trình lớp thường.');
-      if (trung && (trung.kind !== 'checkpoint' || trung.status !== 'cancelled')) return loi(laBaiDat('checkpoint', Number(cp[1])) ? CAU_DA_CO_BAI : Number(cp[1]) > SO_TEST_GOC ? CAU_TRUNG_TEST : `HV đã có bài số ${cp[1]} — bấm ô Checkpoint đã có để dời tuần.`);
+      if (trung && !oLopCu && (trung.kind !== 'checkpoint' || trung.status !== 'cancelled')) return loi(laBaiDat('checkpoint', Number(cp[1])) ? CAU_DA_CO_BAI : Number(cp[1]) > SO_TEST_GOC ? CAU_TRUNG_TEST : `HV đã có bài số ${cp[1]} — bấm ô Checkpoint đã có để dời tuần.`);
     }
     const attemptNo = cp ? Number(cp[1]) : cycle ? ((conn.prepare(`SELECT MAX(attempt_no) m FROM assessment_attempts WHERE cycle_id = ? AND attempt_no <= ${SO_TEST_GOC}`).get(cycle.id) as any)?.m ?? 0) + 1 : 1;
     const kiem = kiemTuanMoi(cycle?.id ?? null, attemptNo, co.map((k) => i.periods.get(i.tuan[k]!).week_start), cp ? 'checkpoint' : i.kind);

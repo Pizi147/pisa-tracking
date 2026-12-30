@@ -18,7 +18,7 @@ import { hoanTacHangLoat } from './hangLoatEm.ts';
 import { dich as dichChu, t } from '@shared/i18n/index.ts';
 import {
   CHU_CHUYEN_LOP, TOI_DA_NHIEU_EM, canHoiTarget, kindCuaBac, nhanLoaiXuLy, chonGuiNhieuEm, docOTarget, chuTuanHoc, chuTyLeXetLai, nguongThuongHienTai, dsLoi, hanBanGiaoLenh, hanTruocTuanVao, kyHieuLop, laChuyenNgay,
-  mondayOfDate, ngay, nhanTuanBatDau, phuLopDich, thuNgay, tomTatChuyenEm, tuanChonDuoc, tuanHopLe, tuanLich, tuanXemTruoc, khiChuyenTheoTuan, tuanVaoLopMacDinh, chiaTheoHan, gopViecSeGiao, nguoiNhan, xepViecSeGiao, type LoiTruong, type LuatTruong, type ViecSeGiao, type ViecSinh, type MucTieuLenh, bacDu, khoaViecSinh } from '@shared/domain/index.ts';
+  CP_THEO_LOP_MOI, mondayOfDate, ngay, nhanTuanBatDau, phuLopDich, thuNgay, tomTatChuyenEm, tuanChonDuoc, tuanHopLe, tuanLich, tuanXemTruoc, khiChuyenTheoTuan, tuanVaoLopMacDinh, chiaTheoHan, gopViecSeGiao, nguoiNhan, xepViecSeGiao, type LoiTruong, type LuatTruong, type ViecSeGiao, type ViecSinh, type MucTieuLenh, bacDu, khoaViecSinh } from '@shared/domain/index.ts';
 import { hanDuyetNgay, quyCheChuyenLop, TEN_VIEC_NHAN_TIN, tenMon } from '@shared/domain/index.ts';
 
 type LopDich = {
@@ -390,7 +390,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
     : tuan && homNayMay ? t('Chuyển từ {tuan}', { tuan: tuanLich(tuan, homNayMay) }) : dichChu(CHU_CHUYEN_LOP.quyetDinh);   // PTA 21/12: nút ghi tuần, không tưởng đã chuyển ngay
   /* OV-13l: khối "Khi chuyển" của chuyển ngay — em sang lớp mới khi lưu; cùng chương trình (lộ trình giữ) thì bài Test đang dở (kể cả điểm đã nhập) đi theo em. */
   const dongNgay = ngayNay && dich && dangHoc ? [t('HV sang {lop} ngay khi lưu', { lop: dich.code }),
-    ...(xemLop?.luat?.khoa === 'giu' ? [t('Bài Test đang dở đi theo HV sang {moi}; bài đã làm xong ở lại {cu}', { moi: dich.code, cu: dangHoc.lop.code })] : [])] : [];
+    ...(xemLop?.luat?.khoa === 'giu' && !xemLop.khiChuyen.includes(CP_THEO_LOP_MOI) ? [t('Bài Test đang dở đi theo HV sang {moi}; bài đã làm xong ở lại {cu}', { moi: dich.code, cu: dangHoc.lop.code })] : [])] : [];
 
   if (daChuyen) {
     /* Nơi gọi đóng panel trong `onDone` → chỉ báo xong khi người dùng rời trạng thái "Đã chuyển". */

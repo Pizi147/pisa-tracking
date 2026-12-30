@@ -675,7 +675,7 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
     const ctDong = luat.dongCase === 'normal' ? 'band' : luat.dongCase === 'ft' ? 'ratio' : null;
     for (const c of openCases) if (ctDong && programmeOfCase({ ...c, cycle_id: c.eff_cycle_id ?? null }) === ctDong) seDong.add(c.id);
     khoi = dongKhiChuyen({
-      nguonFt: ft, dichFt: denLop.ft, khoa: luat.khoa, routeNguon: tenRoute(cyc ?? {}) ?? enr.route ?? null, routeDich: denLop.ft ? (ft && luat.khoa === 'giu' ? cyc?.route ?? enr.route : toClass.route ?? enr.route ?? 'LT1') : null,
+      nguonFt: ft, dichFt: denLop.ft, dichCp: !!toClass.moc_lap, khoa: luat.khoa, routeNguon: tenRoute(cyc ?? {}) ?? enr.route ?? null, routeDich: denLop.ft ? (ft && luat.khoa === 'giu' ? cyc?.route ?? enr.route : toClass.route ?? enr.route ?? 'LT1') : null,
       maNguon: tuLop.ma, mt0, target: targetSan === null || !nguonTarget ? null : { giaTri: targetSan, nguon: nguonTarget }, veThuong,
       soCase: ctDong ? seDong.size : openCases.length, dongCase: luat.dongCase, doiChiNhanh,
     });

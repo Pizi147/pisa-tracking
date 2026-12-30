@@ -391,3 +391,10 @@ export function demLopConBai(ds: readonly { classId: number; con: number }[]): {
   const con = new Set(ds.filter((l) => l.con > 0).map((l) => l.classId));
   return { con: con.size, xong: new Set(ds.map((l) => l.classId)).size - con.size };
 }
+
+/** Lỗi của một lần xếp nhiều HV, gộp theo lý do: "A, D" + lý do — câu báo ghi tên từng HV. */
+export function loiXepTheoLyDo(dong: readonly { ten: string; loi: string | null }[]): { ten: string; loi: string }[] {
+  const ra = new Map<string, string[]>();
+  for (const d of dong) if (d.loi) ra.set(d.loi, [...(ra.get(d.loi) ?? []), d.ten]);
+  return [...ra].map(([loi, ten]) => ({ ten: ten.join(', '), loi }));
+}

@@ -13,6 +13,7 @@ import { XepLichLop } from '../../classes/XepLichLop.tsx';
 import { baoXepCoHoanTac, lamMoiLich } from './hoanTacXep.ts';
 import type { LopKH, LuoiFTData, LuoiThuongData, SoLoc } from './kieu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
+import { loiXepTheoLyDo } from '@shared/domain/index.ts';
 
 /**
  * MỘT LỚP TRONG KẾ HOẠCH TEST — hàng lớp TÁCH TRƯỜNG (U05, mockup V11 `.hl-kh`, 10.2 #9): ▸ · mã (→ hồ sơ lớp) · n HV · GVCN · đợt đang chạy
@@ -39,9 +40,9 @@ export function LopKeHoach({ lop, mo, onToggle, onHienDien, loc = null, hvChon =
     setBusy(true);
     try {
       if (coCp) {
-        const r = await api.post<{ daLuu: number; dao?: number; dong: { loi: string | null }[] }>('/ke-hoach-test/cp-ca-lop', { classId: lop.id });
-        const loi = r.dong.filter((d) => d.loi).length;
-        baoXepCoHoanTac(toast, [r.dao], loi && !r.daLuu ? 'error' : 'ok', loi ? t('Đã xếp {n} HV, còn {m} HV lỗi.', { n: r.daLuu, m: loi }) : t('Đã xếp {n} HV.', { n: r.daLuu }), () => {});
+        const r = await api.post<{ daLuu: number; dao?: number; dong: { ten: string; loi: string | null }[] }>('/ke-hoach-test/cp-ca-lop', { classId: lop.id });
+        const loi = loiXepTheoLyDo(r.dong).map((x) => `${x.ten}: ${dich(x.loi)}`).join(' · ');
+        baoXepCoHoanTac(toast, [r.dao], loi && !r.daLuu ? 'error' : 'ok', [(r.daLuu || !loi) && t('Đã xếp {n} HV.', { n: r.daLuu }), loi].filter(Boolean).join(' '), () => {});
         lamMoiLich();
         return;
       }
