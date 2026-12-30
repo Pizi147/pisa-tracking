@@ -33,9 +33,9 @@ Nhánh `claude/dot-70-admin-nhan-tin-e15b53`, đặt trên 67b (`177a03603`). Kh
 - GV đã có tin "Sắp nhận" thì tới tuần không thêm "Bạn nhận …", trừ khi nhận kèm Case, PA.
 - HV sang chi nhánh khác: tin "Bạn báo PH nốt" (N295) vẫn gửi lúc đó vì tới lúc đó mới biết.
 
-**Hai câu PTA chưa trả lời, đang theo đề xuất:**
-1. Tin gộp nhiều việc chính bấm mở mục Đang theo dõi ở Công việc.
-2. Ô Theo dõi ở panel tạo việc mới (`PanelViecNhap.tsx`) giữ tên chữ.
+**PTA trả lời 30/12:**
+1. Tin gộp nhiều việc chính: cùng một lớp thì mở việc chính đầu tiên của lớp đó, khác lớp thì mở Công việc › Đang theo dõi (`duongGop`). Hiện một lần lưu chỉ sinh một việc chính mỗi lớp, nên tin gộp thật luôn là khác lớp.
+2. Ô Theo dõi ở panel tạo việc mới (`PanelViecNhap.tsx`) giữ tên, vì đang chọn người.
 
 `DESIGN.md` dòng NH8 cần PTA sửa theo hàng Theo dõi mới.
 

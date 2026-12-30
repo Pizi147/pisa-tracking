@@ -78,11 +78,16 @@ export function dongBoAdmin(ds: readonly LuotAdmin[], boi: number | null, o: { h
   /* Một lần lưu đổi GV nhiều lớp: mỗi Admin một tin cho cả lần. */
   notifyLo([...new Set(dau.map((x) => x.u))].flatMap((u) => {
     const cua = dau.filter((x) => x.u === u), gop = cua.length > 1 && cua.every((x) => x.d.ma);
-    return gop ? [{ nhom: 'biet' as const, userId: u, kind: 'giao_viec', title: `${TEN.doi_gv} · ${cua.length} lớp`, body: cua.map((x) => `${x.d.ma}: ${x.t.than}`).join(NGAN), dedupKey: `${GOP}:,${cua.map((x) => x.d.chinh).join(',')},`, duong: duongGop(cua.map((x) => x.d.chinh)) }]
+    return gop ? [{ nhom: 'biet' as const, userId: u, kind: 'giao_viec', title: `${TEN.doi_gv} · ${cua.length} lớp`, body: cua.map((x) => `${x.d.ma}: ${x.t.than}`).join(NGAN), dedupKey: `${GOP}:,${cua.map((x) => x.d.chinh).join(',')},`, duong: duongGop(cua.map((x) => [x.d.chinh, x.d.ma!])) }]
       : cua.map(({ d, t, duong }) => ({ nhom: 'biet' as const, userId: u, kind: 'giao_viec', title: t.ten, body: t.than, dedupKey: `nt-ad:${d.chinh}:${t.cn ?? 0}`, duong, hv: t.hv }));
   }));
 }
-const NGAN = '; ', duongGop = (ids: readonly number[]): string => (ids.some((x) => x > 0) ? '/cong-viec?nhom=theo-doi' : '/hoc-vien');
+const NGAN = '; ';
+/** Tin gộp mở đâu (PTA 30/12): mọi việc cùng một lớp → việc chính đầu tiên của lớp đó; khác lớp → Đang theo dõi. `chinh` âm = lần đổi không có việc chính. */
+export function duongGop(ds: readonly (readonly [chinh: number, ma: string])[]): string {
+  const dau = ds.find(([c]) => c > 0)?.[0];
+  return !dau ? '/hoc-vien' : ds.every(([, ma]) => ma === ds[0][1]) ? duongTinViec('van_hanh', dau, false) : '/cong-viec?nhom=theo-doi';
+}
 /** Đoạn của từng việc chính trong các tin gộp nhiều lớp. ponytail: dò mọi tin gộp (chỉ lần lưu nhiều lớp mới có, ba dòng một lần); nhiều hàng nghìn thì tách bảng nối. */
 function tinGop(ds: readonly LuotAdmin[]): Tin[] {
   return (db().prepare(`SELECT id, user_id AS u, body, dedup_key AS k, read_at IS NOT NULL AS doc FROM notifications WHERE dedup_key >= '${GOP}' AND dedup_key < 'nt-ad:gop;'`).all() as { id: number; u: number; body: string; k: string; doc: number }[]).flatMap((r) => {
@@ -106,7 +111,7 @@ function suaGop(sua: ReadonlyMap<number, ReadonlyMap<number, string | null>>): v
     if (!con.length) { het.push(r.id); continue; }
     const [c, s] = con[0], mot = con.length === 1, i = s.indexOf(': ');
     const lop = mot && c < 0 ? (conn.prepare('SELECT class_id AS l FROM doi_phan_cong WHERE id = ?').get(-c) as { l: number } | undefined)?.l : undefined;
-    const duong = !mot ? duongGop(con.map((x) => x[0])) : c > 0 ? duongTinViec('van_hanh', c, false) : lop ? `/hoc-vien/lop/${lop}` : '/hoc-vien';
+    const duong = !mot ? duongGop(con.map(([c, s]) => [c, s.slice(0, s.indexOf(': '))])) : c > 0 ? duongTinViec('van_hanh', c, false) : lop ? `/hoc-vien/lop/${lop}` : '/hoc-vien';
     conn.prepare('UPDATE notifications SET title = ?, body = ?, dedup_key = ?, duong = ? WHERE id = ?').run(`${TEN.doi_gv} · ${mot ? s.slice(0, i) : `${con.length} lớp`}`, mot ? s.slice(i + 2) : con.map((x) => x[1]).join(NGAN),
       mot ? `nt-ad:${c}:0` : `${GOP}:,${con.map((x) => x[0]).join(',')},`, duong, r.id);
   }

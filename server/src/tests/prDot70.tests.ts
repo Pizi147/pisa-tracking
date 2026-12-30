@@ -622,6 +622,8 @@ export async function runPrDot70Tests(t: any) {
     const c = cn(), ls = [lopBa(c), lopBa(c), lopBa(c)], gv = nguoi(['teacher', [c.ma]]);
     await vaoNgay(T6, async () => {
       luuGv(c, ls.map((L) => ({ L, mon: ['reading'], u: gv }))); const biet = c.ad.filter((u) => !mo(c).some((v) => v.u === u)); assert(biet.length, 'có Admin chỉ nhận tin');
+      for (const u of biet) bang(tin(u).map((x) => x.duong), ['/cong-viec?nhom=theo-doi'], 'khác lớp: Đang theo dõi');
+      const { duongGop } = await import('../worklist/viecAdmin.ts'); bang([duongGop([[7, 'A'], [9, 'A']]), duongGop([[-3, 'A'], [9, 'A']]), duongGop([[7, 'A'], [9, 'B']]), duongGop([[-3, 'A'], [-4, 'B']])], ['/cong-viec?theo-doi=van_hanh:7', '/cong-viec?theo-doi=van_hanh:9', '/cong-viec?nhom=theo-doi', '/hoc-vien'], 'tin gộp mở đâu');
       for (const L of ls.slice(0, 2)) lam(() => pc.huyCho(loadPrincipal(c.head), all(`SELECT id FROM doi_phan_cong WHERE class_id = ? AND trang_thai = 'cho'`, L.id).map((r) => r.id)));
       for (const u of biet) { const r = tin(u); bang(r.map((x) => x.title), [`Đổi GV · ${ls[2].ma}`]); assert(viecCuaDuong(r[0].duong)?.theoDoi, 'còn một lớp: mở việc chính'); }
       bang(mo(c).map((v) => v.lop), [ls[2].id], 'việc còn của lớp kia');
