@@ -36,7 +36,7 @@ const ChuyenLopPanel = lazyTai(() => import('../students/ChuyenLopPanel.tsx').th
 const DeXuatSuaPanel = lazyTai(() => import('./DeXuatSuaPanel.tsx').then((m) => ({ default: m.DeXuatSuaPanel })));
 
 /** Một tên cho đường mở Case (Đợt 71c, K7-L19): theo nơi đường dẫn tới, không theo thẻ còn mã Case hay không. */
-const nhanMoYc = (mo: string): string => (/[?&]case=/.test(mo) ? t('Hồ sơ Case ›') : t('Mở ›'));
+const nhanMoYc = (mo: string): string => (new URLSearchParams(mo.split('?')[1]).has('case') ? t('Hồ sơ Case ›') : t('Mở ›'));
 
 /** 42c: dòng phụ dưới tên thẻ: chip SOS · lớp · kỹ năng, bài Test · đường tới Case / hồ sơ. Dùng chung cột phải và `PanelDuyet`. */
 export const dongPhuYc = (yc: TheYeuCauDto): ReactNode[] => [
