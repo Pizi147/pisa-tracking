@@ -554,7 +554,7 @@ export async function runPrDot70Tests(t: any) {
   const moHet = async (goi: Goi, cns: Cn[], nhan: string) => {
     for (const u of nguoiCn(cns)) for (const r of tin(u)) {
       const v = viecCuaDuong(r.duong); assert(v, `${nhan}: tin "${r.title}" mở ${r.duong}, không mở panel`);
-      const g = await moPanel(goi, u, v!).catch((e: Error) => { throw new Error(`${nhan}: ${ten(u)} bấm "${r.title}": ${e.message}`); });
+      const g = await Promise.resolve(moPanel(goi, u, v!)).catch((e: Error) => { throw new Error(`${nhan}: ${ten(u)} bấm "${r.title}": ${e.message}`); });
       if (v!.theoDoi && v!.loai === 'van_hanh') { bang(one('SELECT parent_task_id AS cha FROM tasks WHERE id = ?', v!.id).cha, null, `${nhan}: "${r.title}" mở việc chính`); assert((g as any).theoDoi.some((x: any) => x.id === u), `${nhan}: ${ten(u)} có tin "${r.title}" mà không ở Theo dõi`); }
     }
   };
