@@ -127,6 +127,17 @@ function themVaoTinCu(t: TinCu | undefined, v: ViecLuot, luc: string): boolean {
   return true;
 }
 
+/** TRONG tx: đổi chữ của tin việc CHƯA ĐỌC theo khoá tin lẻ (`chu`: khoá → chữ), cả dòng trong tin gộp. Không bật lại, không đẩy lại. Một câu đọc, ghi chỉ khi đổi. */
+export function suaChuLuot(chu: ReadonlyMap<string, string>): void {
+  const conn = db(), khoa = [...chu.keys()];
+  for (const t of conn.prepare(`SELECT id AS id, body AS body, dedup_key AS k FROM notifications WHERE read_at IS NULL AND dedup_key IN (SELECT value FROM json_each(?1))
+      UNION ALL SELECT id, body, dedup_key FROM notifications WHERE read_at IS NULL AND dedup_key >= '${DAU}' AND dedup_key < 'cl-luot;' AND EXISTS (SELECT 1 FROM json_each(?1) j WHERE instr(body, '"' || j.value || '"'))`)
+    .all(JSON.stringify(khoa)) as (Tin & { k: string })[]) {
+    const moi = chu.get(t.k) ?? than(doc(t.body).map((d) => ({ ...d, tin: Object.fromEntries(Object.entries(d.tin).map(([k, c]) => [k, chu.get(k) ?? c])) })));
+    if (moi !== t.body) conn.prepare('UPDATE notifications SET body = ? WHERE id = ?').run(moi, t.id);
+  }
+}
+
 /** TRONG tx: Hoàn tác (`tu` = lúc lưu bị hoàn tác: mọi dòng của HV từ lúc đó; `hv` = cả lô, mỗi tin ghi một lần) hoặc gỡ một tin lẻ theo khoá. */
 export function boDongLuot(bo: { sid: number; tu: string } | { hv: readonly { sid: number; tu: string }[] } | { khoa: readonly string[]; /** chỉ bỏ dòng trong tin lượt, tin lẻ để yên */ chiLuot?: boolean }): void {
   const conn = db();
