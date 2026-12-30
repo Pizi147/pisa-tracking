@@ -5,6 +5,7 @@
 import { tx } from '../db.ts';
 import { demDongViec, donViDem, dongCuaToi, khopLocNhanh, laDuyetHanVh, laViecChamCheo } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
+import { nowIso } from '../util.ts';
 import { loadPrincipal, type Principal } from '../permissions.ts';
 import { myWork, nhanNhomViec, type WorkItem } from '../worklist/mywork.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
@@ -67,7 +68,7 @@ export const khoaTinXoa = (userId: number) => `nghi-chua-nguoi:${userId}:`;
 
 /** Sau khi xoá: mỗi Head có việc vừa thành chưa có người nhận MỘT tin. Số trên tin = số việc của danh sách tin mở ra. */
 export function baoHeadChuaNguoi(p: Principal, u: { id: number; full_name: string }, viec: readonly WorkItem[]): void {
-  const theoHead = new Map<number, WorkItem[]>();
+  const theoHead = new Map<number, WorkItem[]>(), luc = nowIso();
   for (const { v, ai } of diDau(p, u.id, viec)) {
     const h = ai === CHUA ? headCua(v.cn) : null;
     if (h && h !== p.userId) theoHead.set(h, [...(theoHead.get(h) ?? []), v]);
@@ -76,6 +77,6 @@ export function baoHeadChuaNguoi(p: Principal, u: { id: number; full_name: strin
     const cn = [...new Set(moi.map((v) => v.cn ?? null))], mot = cn.length === 1 ? cn[0] : null;
     const { n } = demDongViec((doc(() => myWork(loadPrincipal(h), { nguoi: 'tat-ca', branchId: mot })).dong ?? []).filter((x) => khopLocNhanh(x, 'chua-nguoi', demoToday())));
     notify({ nhom: 'viec', userId: h, kind: 'nghi_chua_nguoi', title: `${n} việc chưa có người`, body: `Tài khoản ${u.full_name} đã xoá, để lại ${moi.length} việc`,
-      duong: `/cong-viec?nguoi=tat-ca&loc=chua-nguoi&cn=${mot ?? 'tat-ca'}`, dedupKey: `${khoaTinXoa(u.id)}${h}` });
+      duong: `/cong-viec?nguoi=tat-ca&loc=chua-nguoi&cn=${mot ?? 'tat-ca'}`, dedupKey: `${khoaTinXoa(u.id)}${h}:${luc}` });   // mỗi lần xoá một tin, kể cả khi Head đã đọc tin lần trước
   }
 }

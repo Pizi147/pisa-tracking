@@ -317,7 +317,8 @@ function xoaDotThem(p: Principal, dotIds: number[], xoa: boolean) {
     theoLoJson(hang.map((h) => h.id as number), (json) => db().prepare(`UPDATE bao_cao_ph_dot SET xoa_luc = ? WHERE id IN (${DS_JSON})`).run(luc, json));
     writeAuditLo(hang.map((h) => ({ actorUserId: p.userId, action: xoa ? 'bao_cao_ph.dot_xoa' : 'bao_cao_ph.dot_hoan_xoa', entityType: 'class', entityId: h.class_id,
       entityLabel: ma.get(h.class_id)!.code, after: { dot: `them:${h.id}`, ten: h.ten } })));
-    if (xoa) suaTinThem(hang.map((h) => h.id), demoToday()); else tinThemDot(p, hang.map((h) => h.id), demoToday());
+    if (!xoa) tinThemDot(p, hang.map((h) => h.id), demoToday());
+    suaTinThem(hang.map((h) => h.id), demoToday());   // khôi phục: tin chưa đọc đã bớt lớp này thì ghi lại đủ
   });
   return { lopDoi: [...ma.keys()] };
 }

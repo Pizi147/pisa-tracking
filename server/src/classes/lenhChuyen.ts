@@ -678,11 +678,11 @@ export function huyLenh(p: Principal, id: number, lyDo?: string | null): void {
 
 export type KetQuaLenhNhieu = { ok: number[]; failed: { id: number; studentId: number; message: string }[] };
 
-function docDanhSachLenh(v: unknown): number[] {
+function docDanhSachLenh(v: unknown, toiDa = LO_HANG_LOAT_EM): number[] {
   if (!Array.isArray(v) || !v.length) throw badRequest('Chưa chọn quyết định nào.');
   const ds = [...new Set(v.map(Number))];
   if (ds.some((x) => !Number.isInteger(x) || x <= 0)) throw badRequest('Mã quyết định không hợp lệ.');
-  if (ds.length > LO_HANG_LOAT_EM) throw loi(400, 'Tối đa {LO_HANG_LOAT_EM} quyết định một lần.', { LO_HANG_LOAT_EM });
+  if (ds.length > toiDa) throw loi(400, 'Tối đa {LO_HANG_LOAT_EM} quyết định một lần.', { LO_HANG_LOAT_EM });
   return ds;
 }
 
@@ -691,8 +691,8 @@ function docDanhSachLenh(v: unknown): number[] {
  * Chuông: MỘT cho mỗi người nhận và mỗi lớp nguồn ("Đã huỷ n quyết định chuyển lớp · MB FT 101"), không một chuông mỗi học viên. ≤ `LO_HANG_LOAT_EM` lệnh một lần ghi.
  * Không lệnh nào trong phạm vi người gọi → 403 cả lô.
  */
-export function huyNhieuLenh(p: Principal, ids: unknown, lyDo: unknown): KetQuaLenhNhieu {
-  const ds = docDanhSachLenh(ids);
+export function huyNhieuLenh(p: Principal, ids: unknown, lyDo: unknown, /** Dừng cả tuyến: mọi quyết định của lô, không theo trần một lần gọi. */ toiDa?: number): KetQuaLenhNhieu {
+  const ds = docDanhSachLenh(ids, toiDa);
   const why = String(lyDo ?? '').trim().slice(0, 2000) || null;   // #8: lý do không bắt buộc
   const kq: KetQuaLenhNhieu = { ok: [], failed: [] };
   const daHuy: any[] = [], tinGo = { khoa: [] as string[], ph: [] as string[] };
@@ -786,8 +786,8 @@ function traBuocTiep(p: Principal, lenh: number, sid: number, doiTuan: string | 
  * KHÔI PHỤC QUYẾT ĐỊNH CHUYỂN LỚP VỪA HUỶ (nút Hoàn tác của huỷ nhiều quyết định). Chỉ lệnh do NGƯỜI huỷ (`huy_boi` có), trong `KHOI_PHUC_LENH_GIO` giờ, học viên còn ghi danh
  * `active` ở lớp nguồn, chưa có lệnh `cho` khác, tuần bắt đầu còn ở tương lai, lớp chuyển đến còn hoạt động. Đưa về `cho`, xoá dấu huỷ.
  */
-export function khoiPhucLenh(p: Principal, ids: unknown): KetQuaLenhNhieu {
-  const ds = docDanhSachLenh(ids);
+export function khoiPhucLenh(p: Principal, ids: unknown, toiDa?: number): KetQuaLenhNhieu {
+  const ds = docDanhSachLenh(ids, toiDa);
   const conn = db();
   const kq: KetQuaLenhNhieu = { ok: [], failed: [] };
   const homNay = demoToday();

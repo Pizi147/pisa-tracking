@@ -83,7 +83,7 @@ export const lenhDaTraCung = (id: number): number[] => lenhLanCuoi(id, TRA);
 /** Huỷ quyết định bằng đúng đường Huỷ nhiều quyết định, sau `dungTuyen` (các bước đã chụp, đã dừng): người ra quyết định đã có tin huỷ thì không thêm tin dừng (`tinDung`). Một quyết định không huỷ được → cả lần dừng không lưu. */
 export function huyChuyenCung(p: Principal, t: Khung, ids: number[], lyDo: string | null, tinDung: string): void {
   if (!ids.length) return;
-  const r = huyNhieuLenh(p, ids, lyDo);
+  const r = huyNhieuLenh(p, ids, lyDo, ids.length);
   if (r.failed.length) throw conflict(r.failed[0].message);
   db().prepare(`DELETE FROM notifications WHERE dedup_key = ? AND EXISTS (SELECT 1 FROM notifications n JOIN json_each(?) j ON n.dedup_key GLOB 'lenh_doi:' || j.value || ':*' WHERE n.user_id = notifications.user_id AND n.id > notifications.id)`)
     .run(tinDung, J(ids));
@@ -91,9 +91,13 @@ export function huyChuyenCung(p: Principal, t: Khung, ids: number[], lyDo: strin
 }
 /** Trả lại các quyết định đã huỷ cùng lần dừng, bằng đường Khôi phục, sau `moLaiTuyen` (các bước đã mở lại nên không sinh việc mới). Hoàn tác (`nhanh`): một quyết định không trả được thì không đổi gì. Mở lại: bỏ qua quyết định đã tới tuần hoặc không còn hợp lệ. */
 export function traChuyenCung(p: Principal, t: Khung, ids: number[], nhanh: boolean): void {
-  const can = nhanh ? ids : (db().prepare(`SELECT id FROM lenh_chuyen_lop WHERE id IN ${DS} AND trang_thai = 'huy' AND tuan_bat_dau > ? ORDER BY id`).all(J(ids), demoToday()) as { id: number }[]).map((r) => r.id);
+  const ds = nhanh ? [] : db().prepare(`SELECT * FROM lenh_chuyen_lop WHERE id IN ${DS} AND trang_thai = 'huy' AND tuan_bat_dau > ? ORDER BY id`).all(J(ids), demoToday()) as any[];
+  /* Không trả được quyết định nào (Head chốt, CX mở lại): lần chuyển còn HV khác thì mở phần của họ; không còn ai thì để `khoiPhucLenh` báo "nhờ Head", không báo xong suông. */
+  const boQua = ds.length > 0 && !ds.some((l) => quyenLenh(p, l)) && !!db().prepare(`SELECT 1 FROM lenh_chuyen_lop WHERE id IN ${LO_LENH_SQL('?')} AND trang_thai != 'huy' LIMIT 1`).get(t.tuyen_khoa);
+  const can = nhanh ? ids : boQua ? [] : ds.map((l) => l.id as number);
+  if (boQua) dongBoLienPhongLenh(ds.map((l) => l.id), p.userId, { hoanTac: true });
   if (!can.length) return;
-  const r = khoiPhucLenh(p, can);
+  const r = khoiPhucLenh(p, can, can.length);
   if (nhanh && r.failed.length) throw conflict(r.failed[0].message);
   dongBoLienPhongLenh(r.failed.map((f) => f.id), p.userId, { hoanTac: true });   // không trả được thì việc của HV đó đóng lại
   if (r.ok.length) writeAudit({ actorUserId: p.userId, action: TRA, entityType: 'task', entityId: t.id, after: { lenh: r.ok } });
@@ -107,7 +111,7 @@ export function moLaiTuyen(p: Principal, t: Khung, /** Quyết định huỷ cù
   const conn = db(), g = timGhiDao(conn, LOAI, 'tasks', t.id);
   /* N559: việc GVCN lớp mới khép cùng việc chính vừa mở lại; quyết định của HV đó đã huỷ trong lúc dừng thì dừng tiếp. */
   if (t.tuyen_loai === 'chuyen_lop') dungViecChinh(conn.prepare(`SELECT v.id, v.title, v.progress FROM tasks v JOIN task_students s ON s.task_id = v.id WHERE v.parent_task_id = ? AND v.title LIKE '${DAU_GVCN}%' AND v.progress NOT IN ('done', 'stopped')
-      AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = s.student_id AND l.id IN ${LO_LENH_SQL('?')} AND (l.trang_thai != 'huy' OR l.id IN ${DS}))`).all(t.id, t.tuyen_khoa, J(seTra)) as DongChinh[], 'Quyết định chuyển lớp đã huỷ', null);
+      AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = s.student_id AND l.id IN ${LO_LENH_SQL('?')} AND (l.trang_thai != 'huy' OR l.id IN ${DS} AND l.tuan_bat_dau > ?))`).all(t.id, t.tuyen_khoa, J(seTra), demoToday()) as DongChinh[], 'Quyết định chuyển lớp đã huỷ', null);
   if (!g) return;
   const muc = JSON.parse(g.du_lieu) as { bang: string; truoc: Record<string, unknown>[]; sau: Record<string, unknown>[] }[];
   const dong = (bang: string) => muc.find((m) => m.bang === bang)?.truoc ?? [];

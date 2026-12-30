@@ -14,6 +14,7 @@ export async function runPrDot65bTests(t: any) {
   const week: any = await import('../platform/week.ts');
   const ngu: any = await import('../platform/nguCanhRequest.ts');
   const accounts: any = await import('../platform/accounts.ts');
+  const perm: any = await import('../permissions.ts');
   const mgmt: any = await import('../worklist/mgmttasks.ts');
   const tuyen: any = await import('../yThuc/tuyen.ts');
   const { tuyenCua }: any = await import('../worklist/tuyenChinh.ts');
@@ -92,6 +93,25 @@ export async function runPrDot65bTests(t: any) {
     doi(c.id, 'not_started');
     bang([x.chinh().at(-1)!.p, ttLenh(x)], ['not_started', ['huy', 'cho']], 'Mở lại: trả quyết định còn hợp lệ');
   }));
+  check('65b-10d · Hơn 8 HV trong một lần chuyển: dừng kèm huỷ, Hoàn tác, Mở lại đều chạy cho cả lô', thu(() => {
+    const x = chuyenLop(), them = lam(() => intake.commitIntake(P.admin, { classId: x.nguon, taoViec: false, rows: [4, 5, 6, 7, 8, 9, 10, 11].map((i) => ({ fullName: `Thu D65B CL${i}`, startWeek: W(-7), email: emailThu(), dob: '2012-01-01' })) })).studentIds as number[];
+    x.ra(them); const c = x.chinh()[0];
+    bang([x.chinh().length, huyCho(c.id)], [1, 10], 'mười HV một việc chính');
+    for (const kieu of [{ nhanh: true }, {}]) {
+      doi(c.id, 'stopped', { reason: 'Đổi ý', huyChuyen: true }); bang([...new Set(ttLenh(x))], ['huy'], 'huỷ hết');
+      doi(c.id, 'not_started', kieu); bang([...new Set(ttLenh(x))], ['cho'], `trả hết ${JSON.stringify(kieu)}`);
+    }
+  }));
+  check('65b-10e · CX mở lại việc Head đã dừng kèm huỷ: không trả được quyết định nào thì báo nhờ Head; lần chuyển còn HV đã sang lớp thì mở phần của HV đó, quyết định Head huỷ vẫn huỷ', thu(() => {
+    const x = chuyenLop(), c = x.chinh()[0], cx = perm.loadPrincipal(nguoi('cx'));
+    doi(c.id, 'stopped', { reason: 'Đổi ý', huyChuyen: true });
+    const moLai = () => ngu.voiXacNhan(() => lam(() => mgmt.updateMgmtTask(cx, c.id, { progress: 'not_started' })));
+    conn.exec('SAVEPOINT x65e'); const e = loi(moLai); conn.exec('ROLLBACK TO x65e'); xoaNho(); assert(e?.status === 403 && /nhờ Head/.test(e.message), `báo: ${e?.message}`);
+    doi(c.id, 'not_started', { nhanh: true });
+    chay(`UPDATE lenh_chuyen_lop SET trang_thai = 'da_chuyen' WHERE lop_nguon_id = ? AND student_id = ?`, x.nguon, x.ss[0]);
+    doi(c.id, 'stopped', { reason: 'Đổi ý', huyChuyen: true }); moLai();
+    bang([x.chinh().at(-1)!.p, ttLenh(x)], ['not_started', ['da_chuyen', 'huy']], 'CX mở lại');
+  }));
 
   // ------------------------------------------------------------------ câu 12 · số việc ở hộp xoá tài khoản, tin cho Head
   const xoa: any = await import('../platform/xoaTaiKhoan.ts');
@@ -139,6 +159,7 @@ export async function runPrDot65bTests(t: any) {
     lam(() => xoa.khoiPhucTaiKhoan(P.admin, u)); bang(tin().length, 0, 'Khôi phục gỡ tin chưa đọc');
     xoaTk(u); chay(`UPDATE notifications SET read_at = ? WHERE kind = 'nghi_chua_nguoi'`, NOW);
     lam(() => xoa.khoiPhucTaiKhoan(P.admin, u)); bang(tin().length, 1, 'giữ tin đã đọc');
+    xoaTk(u); bang(tin().map((r) => !r.read_at), [false, true], 'xoá lại sau khi Head đã đọc: có tin mới');
     chay(`DELETE FROM notifications WHERE kind = 'nghi_chua_nguoi'`);
     xoaTk(nguoi()); bang(tin().length, 0, 'không có việc thì không tin');
   }));
@@ -200,6 +221,8 @@ export async function runPrDot65bTests(t: any) {
     assert(cua(x.gv)[0].title.includes(code(x.l)) && cua(x.gv)[0].title.includes(code(y.l)) && !cua(y.gv)[0].title.includes(code(x.l)), 'tên lớp');
     goi({ viec: 'xoa', dotIds: [r.dotIds[0]] });
     assert(cua(x.cn).length === 0 && !cua(x.gv)[0].title.includes(code(x.l)) && cua(x.gv)[0].title.includes(code(y.l)), 'xoá một lớp');
+    goi({ viec: 'hoan-xoa', dotIds: [r.dotIds[0]] });
+    assert(cua(x.gv).length === 1 && [x.l, y.l].every((l) => cua(x.gv)[0].title.includes(code(l))) && cua(x.cn).length === 1, `Hoàn tác xoá một lớp: ${cua(x.gv).map((n) => n.title)}`);
     goi({ viec: 'xoa', dotIds: r.dotIds }); bang(tinDot().length, 0, 'xoá hết');
     const sau = themDot(x.l, HEAD, { mo: addDays(TODAY, 5), han: addDays(TODAY, 12) });
     bang(tinDot().map((n) => [n.user_id, n.duong]), [x.cn, x.gv].sort((a, b) => a - b).map((u) => [u, `/hoc-vien/lop/${x.l}?tab=bao-cao-ph&dot=${encodeURIComponent(sau)}`]), 'đợt sắp mở');
