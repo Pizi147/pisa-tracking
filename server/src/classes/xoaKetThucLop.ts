@@ -177,7 +177,7 @@ function baoKetThucLop(p: Principal, c: any, ngay: string) {
     ${XEP_LICH_SQL('?1', '?2')} AS xl`).get(c.id, c.branch_id) as any;
   const ds = new Set<number>([r?.gv, r?.xl].flatMap((x) => JSON.parse(x ?? '[]') as number[]));
   const ad = adminO(c.branch_id), luc = nowIso();
-  notifyLo([...new Set([...ds, ...ad])].filter((u) => u !== p.userId).map((userId) => ({ nhom: ad.includes(userId) ? 'biet' : 'bo', userId, kind: 'ket_thuc_lop', title: `Lớp ${c.code} đã kết thúc`, body: `${p.fullName} kết thúc lớp.`,
+  notifyLo([...new Set([...ds, ...ad])].filter((u) => u !== p.userId).map((userId) => ({ nhom: ad.includes(userId) ? 'biet' : 'bo', userId, kind: /* `ket_thuc_lop` đã bỏ chuông: máy chủ khởi động là đánh dấu đã đọc */ ad.includes(userId) ? 'giao_viec' : 'ket_thuc_lop', title: `Lớp ${c.code} đã kết thúc`, body: `${p.fullName} kết thúc lớp.`,
     entityType: 'class', entityId: c.id, dedupKey: `ket-thuc-lop:${c.id}:${ad.includes(userId) ? luc : ngay}`, duong: `/hoc-vien/lop/${c.id}` })));
 }
 

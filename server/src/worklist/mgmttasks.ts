@@ -1838,6 +1838,8 @@ function updateMgmtTaskGoc(p: Principal, taskId: number, input: {
     } else bao(t, p.userId, suKien, [TASK_PROGRESS_LABEL[input.progress as TaskProgress], note].filter(Boolean).join(' · '), uid, suKien === 'xong' ? `${p.fullName ?? 'Ai đó'} đã xong` : undefined,
       /* N273 c3: việc con xong → người giữ việc chính */ suKien === 'xong' && t.parent_task_id ? [(conn.prepare('SELECT assignee_user_id AS u FROM tasks WHERE id = ?').get(t.parent_task_id) as any)?.u ?? null] : []);
     if (input.progress === 'stopped') dungTuyen(p, t);   // sau tin: người giữ bước vẫn là người theo dõi việc chính, mỗi người một tin
+    /* N569: Chuyển lớp, Đổi GV có việc con giao tay (Admin, GVCN lớp mới): người giữ nó đã có tin "Dừng hẳn" của việc chính thì thôi tin của việc con. */
+    if (khepCon && coTuyenDung(t.tuyen_loai)) conn.prepare(`DELETE FROM notifications WHERE dedup_key IN (SELECT 'gv:van_hanh:' || id || ':dung:' || ?1 FROM tasks WHERE parent_task_id = ?2) AND user_id IN (SELECT user_id FROM notifications WHERE dedup_key = 'gv:van_hanh:' || ?2 || ':dung:' || ?1)`).run(String(uid), String(taskId));
     if (input.progress === 'stopped') huyChuyenCung(p, t, chuyen, reason || null, `gv:van_hanh:${taskId}:dung:${uid}`);
     /* S3 D1: việc con giao tay cuối xong → việc chính tự xong (N284: không mở lại). N295 ㉑ · N298 ③: ai nhận tin Xong của việc chính (phụ trách, theo dõi) thì tin đó thay tin việc con — mỗi người MỘT tin. */
     if (dongBoViecChinh({ task: [taskId] , boi: p.userId }).includes(t.parent_task_id)) {

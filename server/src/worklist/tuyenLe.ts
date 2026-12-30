@@ -17,7 +17,7 @@ import type { Principal } from '../permissions.ts';
 import { boChonNhanTin, cvxlCacLop, phuTrachChinh } from '../classes/lienPhongBan.ts';
 import { currentCycle, luotSoCuaLoTrinh } from '../fasttrack/cycles.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
-import { baoTheoDoi, baoTheoDoiLo, duongTinViec, type TinTheoDoi } from './giaoViec.ts';
+import { baoTheoDoiLo, duongTinViec, type TinTheoDoi } from './giaoViec.ts';
 import { adminNhan, adminO, headCua, headGdcnO, henDaBao, nguoiVaoLop } from './nguoiNhan.ts';
 import { docHenDaChay, goHenNghi } from '../classes/henNghi.ts';
 import { leadTvvCua, tvvConVai } from './viecTvv.ts';
@@ -195,16 +195,23 @@ export const gonLoTrinh = (moiId: number, kq?: string | null): string => {
 export type ConMoi = [string, number, string];
 /** TRONG tx: thêm việc con cho việc chính `cha` (người bấm theo dõi, người nhận có tin "Việc mới"). */
 export function taoConLe(p: Boi, loai: LoaiTuyenLe | 'chuyen_lop' | 'doi_gv', lop: LopLe, cha: number, con: readonly ConMoi[], hv: readonly { id: number }[], ai: string, moTa: string, /** Người đã có tin riêng của thao tác này. */ im: (u: number) => boolean = () => false): void {
-  const luc = nowIso();
-  const ma = maMoi(con.length);
+  taoConLeLo(p, [{ loai, lop, cha, con, hv, ai, moTa, im }]);
+}
+/** `taoConLe` cho nhiều việc chính một lượt (N569: đổi GV nhiều lớp): số câu không theo số việc chính. */
+export type LoConLe = { loai: LoaiTuyenLe | 'chuyen_lop' | 'doi_gv'; lop: LopLe; cha: number; con: readonly ConMoi[]; hv: readonly { id: number }[]; ai: string; moTa: string; im: (u: number) => boolean };
+export function taoConLeLo(p: Boi, lo: readonly LoConLe[]): void {
+  const luc = nowIso(), ds = lo.flatMap((x) => x.con.map(([ten, u, han]) => ({ x, ten, u, han })));
+  if (!ds.length) return;
+  const ma = maMoi(ds.length);
   chenNhieuDong(`INSERT INTO tasks (code, title, kind, task_type, branch_id, assignee_user_id, due_date, progress, note, source_type, created_by, created_at, hang_muc, class_id, parent_task_id)`,
-    con.map(([ten, u, han], i) => [ma[i], `${ten} · ${ai}`, 'branch_ops', 'long_term', lop.branch_id, u, han, 'not_started', moTa, 'tuyen', p.userId, luc, null, lop.id, cha]));
-  const ids = db().prepare(`SELECT id, title, due_date AS han, assignee_user_id AS u FROM tasks WHERE code IN (${DS_JSON})`).all(J(ma)) as { id: number; title: string; han: string; u: number }[];
-  if (hv.length) chenNhieuDong('INSERT OR IGNORE INTO task_students (task_id, student_id, created_at)', ids.flatMap((t) => hv.map((h) => [t.id, h.id, luc])));
+    ds.map(({ x, ten, u, han }, i) => [ma[i], `${ten} · ${x.ai}`, 'branch_ops', 'long_term', x.lop.branch_id, u, han, 'not_started', x.moTa, 'tuyen', p.userId, luc, null, x.lop.id, x.cha]));
+  const ids = (db().prepare(`SELECT id, code, title, due_date AS han, assignee_user_id AS u FROM tasks WHERE code IN (${DS_JSON}) ORDER BY id`).all(J(ma)) as { id: number; code: string; title: string; han: string; u: number }[]).map((t) => ({ ...t, x: ds[ma.indexOf(t.code)].x }));
+  const hv = ids.flatMap((t) => t.x.hv.map((h) => [t.id, h.id, luc]));
+  if (hv.length) chenNhieuDong('INSERT OR IGNORE INTO task_students (task_id, student_id, created_at)', hv);
   writeAuditLo(ids.map((t) => ({ actorUserId: p.userId, action: 'mgmt_task.create', entityType: 'task', entityId: t.id, entityLabel: t.title })));
   /* N287 ②, N494 ③: người giao theo dõi việc con (`viecConLe` đã bỏ người bấm khỏi người nhận). `luc` = giờ sinh việc: tab Đang theo dõi đã có dòng việc chính của họ nên không thêm dòng (`viecTheoDoi`). */
   chenNhieuDong('INSERT OR IGNORE INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc)', ids.map((t) => ['van_hanh', t.id, p.userId, 'tay', p.userId, luc]));
-  for (const t of ids) if (!im(t.u)) baoTheoDoi('van_hanh', t.id, p.userId, { suKien: 'giao', nhan: 'Việc mới', tieuDe: tenTin('van_hanh', t.title).replace(' · ', ` · ${TEN[loai]} · `), chiTiet: `hạn ${t.han.slice(8, 10)}/${t.han.slice(5, 7)}`, khoa: t.id });
+  baoTheoDoiLo('van_hanh', ids.filter((t) => !t.x.im(t.u)).map((t) => ({ id: t.id, suKien: 'giao', nhan: 'Việc mới', tieuDe: tenTin('van_hanh', t.title).replace(' · ', ` · ${TEN[t.x.loai]} · `), chiTiet: `hạn ${t.han.slice(8, 10)}/${t.han.slice(5, 7)}`, khoa: t.id })), p.userId);
 }
 
 /** Tạm dừng, quay lại học của đúng một HV: tin ghi lớp, bấm mở hồ sơ HV; còn lại mở lớp. */

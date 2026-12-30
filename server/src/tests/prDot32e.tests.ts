@@ -222,6 +222,7 @@ export async function runPrDot32eTests(t: { check: any; assert: any; conn: any; 
       assert(!all(`SELECT 1 FROM viec_han_lan h JOIN sos_cases c ON c.id = h.viec_id WHERE c.student_id = ? AND h.loai LIKE 'cho_%'`, x.sid).length, 'mọi Case hết giữ');
       return n;
     };
+    dem(0);   // Đợt 70 (N569): HV thứ hai trở đi vào việc Admin đang mở (sửa tin, việc sẵn có), không phải theo số Case
     const [mot, bon] = [dem(0), dem(3)];
     console.log(`    (đo: về lớp cũ 1 Case ${mot} câu · 4 Case ${bon} câu)`);
     assert(bon <= mot, `4 Case ${bon} câu > 1 Case ${mot} câu`);

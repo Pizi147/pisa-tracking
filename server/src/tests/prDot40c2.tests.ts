@@ -80,6 +80,11 @@ async function napWebThiThat(goi: (m: string, url: string, body?: unknown) => Pr
 const timPt = (e: any, f: (y: any) => boolean, ds: any[] = []): any[] => { for (const y of [e].flat(9)) if (y && typeof y === 'object') { if (y.props && f(y)) ds.push(y); if (y.props) for (const v of Object.values(y.props)) if (v && typeof v === 'object') timPt(v, f, ds); } return ds; };
 
 export async function runPrDot40c2Tests(t: YThucTestKit) {
+  const batAdmin = (await import('./tatAdminMau.ts')).tatAdminMau(t.conn);   // Đợt 70: Admin thử ở prDot70
+  try { await than(t); } finally { batAdmin(); }
+}
+async function than(t: any) {
+  const { tatAdminMau } = await import('./tatAdminMau.ts');
   const { check, checkAsync, assert, conn, TODAY, P, addDays } = t as any;
   const { xoaNho, soCauSql }: any = await import('../platform/nguCanhRequest.ts');
   const intake: any = await import('../classes/intake.ts');
@@ -150,6 +155,7 @@ export async function runPrDot40c2Tests(t: YThucTestKit) {
         for (const [chon, them] of BA) bang((await goi(u, 'POST', BT(x.cy), { chon, ...them })).ma, 403, `${ten} chọn ${chon}`);
         bang((await goi(u, 'DELETE', BT(x.cy))).ma, 403, `${ten} Hoàn tác`);
       }
+      tatAdminMau(conn);   // Đợt 70: Admin vừa thử quyền xong, việc của Admin ở prDot70
       assert(bt.coTheChonBuocTiep(loadPrincipal(x.G), x.cy) === true, 'GVCN: cờ'); xoaNho();
       const doc = await ok(x.G, 'GET', BT(x.cy));
       bang([doc.coTheChon, doc.nguoiChon], [true, null], 'GVCN đọc panel');

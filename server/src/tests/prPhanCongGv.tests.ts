@@ -287,7 +287,7 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
     const r = pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gB) }] });
     pc.luuPhanCong(QL, { lop: [{ classId: X, slots: slotsCua(X) }] });
     const tb = all(`SELECT * FROM notifications WHERE user_id = ? AND kind = 'phan_cong_moi'`, gB);
-    assert(tb.length === 1 && tb[0].dedup_key === `phan_cong_moi:${r.lo}` && /MB PCGV-X · L · 2 Case · 1 PA/.test(tb[0].title) && tb[0].duong === `/hoc-vien/lop/${X}`, JSON.stringify(tb));
+    assert(tb.length === 1 && tb[0].dedup_key === `phan_cong_moi:${r.lo}` && /MB PCGV-X · L · 2 Case · 1 PA/.test(tb[0].title) && /* N570 ③ */ /^\/cong-viec\?theo-doi=van_hanh:\d+$/.test(tb[0].duong), JSON.stringify(tb));
   }));
   check('A3 · bỏ người (A → Chưa có): không chuyển Case', () => thu(() => {
     const cR = caseMoi(emX, 'reading', gC);
@@ -618,7 +618,9 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
   const boTinGop = (s: string) => { const x = JSON.parse(s) as any[][], i = BANG_PC.indexOf('notifications'); x[i] = x[i].filter((r) => !String(r.dedup_key).startsWith('doi-gv:')); return JSON.stringify(x); };
   const chupBang = () => JSON.stringify(BANG_PC.map((b) => all(`SELECT * FROM ${b} ORDER BY ${b === 'notifications' ? 'user_id, dedup_key' : b === 'audit_logs' ? 'action, entity_type, entity_id, rowid' : b === 'sos_case_history' ? 'case_id, field, rowid' : 'rowid'}`).map((r) => Object.fromEntries(
     Object.entries(r).filter(([k]) => !/(_at|_luc|^luc|^lo)$/.test(k) && !((b === 'audit_logs' || b === 'notifications' || b === 'sos_case_history') && k === 'id')))))).replace(/HV \d+/g, 'HV #');   // tên HV đánh số theo lượt dựng (khác giữa hai lượt)
+  const { tatAdminMau } = await import('./tatAdminMau.ts');   // Đợt 70: việc Admin của lô sinh sau vòng lớp nên số id khác lưu lẻ; `prDot70` thử. `thu` trả lại vai.
   const kichBanLo = () => {
+    tatAdminMau(conn);
     for (const l of [X, Y, Z]) { const em = emMoi(l); paMoi(caseMoi(em, 'listening', gA), gA); caseMoi(emMoi(l), 'speaking', gA); }
     caseMoi(emMoi(Y), 'listening', null);
     caseMoi(emMoi(Z), 'reading', null);
@@ -646,6 +648,7 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
      dùng dòng đọc trước khi X ghi (UPDATE khớp 0 dòng → 409 mãi, kẹt) — phải ra đúng như lưu lẻ X rồi Y. */
   check('PC-LO · HV hai ghi danh, Case không lượt, hai lớp cùng lô đổi đúng người cũ → lưu được, = lưu lẻ', () => {
     const kichBan = () => {
+      tatAdminMau(conn);
       const em = emMoi(X);
       conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`).run(em, Y, start, NOW);
       paMoi(caseMoi(em, 'listening', gA), gA);

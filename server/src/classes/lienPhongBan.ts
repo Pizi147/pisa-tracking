@@ -587,7 +587,7 @@ export function seGiaoChuyenLop(sid: number, nguon: { id: number; ft: boolean; v
       ra.push(...dong('Trao đổi với PH', pt ? 'TVV' : vaiPh, [ten.get(pt ?? giuPh ?? 0)], (!cur && final?.[0]) || han));
     }
     if (!coNt) ra.push(...dong(TEN_VIEC_NHAN_TIN.chuyen_lop, 'BPXL', [ten.get(bpxl ?? 0)], mo?.[0] ?? hanNhanTin('BPXL', mo?.[2] && mo[2] < tuan ? mo[2] : tuan, o.homNay)));
-    if (adm && (!adm.hv.includes(sid) || o.boLenh)) { const h = hanNhanTin('Admin', tuan, o.homNay); ra.push(...dong(TEN_VIEC_NHAN_TIN.chuyen_lop, 'Admin', [ten.get(adm.u ?? 0)], adm.han && (adm.tay || adm.han < h) ? adm.han : h)); }
+    if (adm && (!adm.hv.includes(sid) || o.boLenh)) { const h = hanNhanTin('Admin', tuan, o.homNay); ra.push(...dong(TEN_VIEC_NHAN_TIN.chuyen_lop, 'Admin', [ten.get(adm.u ?? 0)], adm.han && (adm.tay || (adm.han < h && adm.hv.some((x) => x !== sid))) ? adm.han : h)); }
     return ra;
   };
   return {

@@ -712,8 +712,9 @@ export async function runPrN224Tests(t: { check: any; assert: any; conn: any; P:
   check('N224-31 · rà ⑩-6: tốc độ — chỉ GET nạp danh sách lớp; lưu hẹn / quay lại ngay / sửa hẹn chỉ kiểm lớp đến (trần TRAN_QUAY_LAI); lượt quét trên GET ≤ 3 HV', () => thu(() => {
     const { sid, khac } = emLuuTru();
     const [t1] = tuanChonDuoc(TODAY);
-    const [, cGet] = dem(() => thv.thongTinQuayLai(P.admin, sid));
-    const [r, cHen] = dem(() => thv.quayLaiHoc(P.admin, sid, { cach: 'hoc_tiep', lopMoiId: khac.id, mucTieu: 6.5, tuan: t1 }));
+    /* Đợt 70: đo trong một request như lúc chạy thật (danh sách người giữ vai đọc một lần cho mọi lớp). */
+    const [, cGet] = dem(() => chayTrongRequest('GET', () => thv.thongTinQuayLai(P.admin, sid)));
+    const [r, cHen] = dem(() => chayTrongRequest('POST', () => thv.quayLaiHoc(P.admin, sid, { cach: 'hoc_tiep', lopMoiId: khac.id, mucTieu: 6.5, tuan: t1 })));
     const [, cSua] = dem(() => thv.suaHenQuayLai(P.admin, sid, 'hoan_tac', r.luc));
     const [, cNgay] = dem(() => chayTrongRequest('POST', () => thv.quayLaiHoc(P.admin, sid, { cach: 'hoc_tiep', lopMoiId: khac.id, mucTieu: 6.5 })));   // như lúc chạy thật: trong một request câu lặp không đọc lại
     console.log(`    đo rà ⑩-6: GET ${cGet} · lưu hẹn ${cHen} · Hoàn tác hẹn ${cSua} · quay lại ngay (lớp khác) ${cNgay} câu`);

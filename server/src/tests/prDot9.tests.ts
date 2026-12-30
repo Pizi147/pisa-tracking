@@ -208,7 +208,7 @@ export async function runPrDot9Tests(t: YThucTestKit) {
       `${viec} · ${['GVCN', 'GV bộ môn', 'Head', 'BPXL'][i]}: ${b.tin(u).length} tin, đẩy ${b.day(u)} (cần ${mong[i]}) ${JSON.stringify(b.tin(u))}`));
   };
   const bangTin = () => JSON.stringify(all('SELECT user_id, title, body, dedup_key FROM notifications ORDER BY user_id, dedup_key'));
-  const VIEC: [number, boolean] = [1, true], BIET: [number, boolean] = [1, false], KHONG: [number, boolean] = [0, false];
+  const VIEC: [number, boolean] = [1, true], BIET: [number, boolean] = [1, false];
 
   check('Dot9-7 · Quay lại học / Lộ trình mới giữ lớp: GVCN, GV bộ môn, Head, BPXL mỗi người đúng một tin, có / không tạo việc; người bấm không nhận; Hoàn tác gỡ tin (việc đã tạo thì còn tin "Dừng hẳn" như trước)', () => {
     for (const cach of ['hoc_tiep', 'lo_trinh_moi']) for (const taoViec of [true, false]) thu(() => {
@@ -231,7 +231,7 @@ export async function runPrDot9Tests(t: YThucTestKit) {
     for (const n of [1, 3]) for (const luot of [undefined, 'dot9-luot']) thu(() => {
       const { A, B, head, hv } = dungLop(), ds = Array.from({ length: n }, hv), truoc = bangTin(), dao: number[] = [];
       const b = bat(() => { for (const s of ds) dao.push(ra(P.admin, A, B, [s], luot).dao); });
-      if (n === 1 || luot) soat(`${n} HV luot=${luot}`, b, B, head, [VIEC, BIET, BIET, KHONG]);   // BPXL: chuyển lớp không gửi tin, như trước
+      if (n === 1 || luot) soat(`${n} HV luot=${luot}`, b, B, head, [VIEC, BIET, BIET, BIET]);   // BPXL: một tin để biết (Đợt 67b, N563)
       if (luot) for (const u of [B.gvcn, B.gvbm, head]) assert(JSON.parse(b.tin(u)[0].body).ds.length === n, `một tin đủ ${n} HV: ${JSON.stringify(b.tin(u))}`);
       assert(!b.tin(P.admin.userId).length, 'người bấm không nhận');
       for (const s of [...ds].reverse()) { hoanTacChuyenNgay(P.admin, s, dao[ds.indexOf(s)]); xoaNho(); }
@@ -240,7 +240,7 @@ export async function runPrDot9Tests(t: YThucTestKit) {
     thu(() => {
       const { A, B, head, hv } = dungLop(), ds = [hv(), hv(), hv()], truoc = bangTin();
       const b = bat(() => ra(P.admin, A, B, ds));
-      soat('cả lớp', b, B, head, [[3, true], BIET, BIET, KHONG]);   // GVCN: từng HV như trước
+      soat('cả lớp', b, B, head, [[3, true], BIET, BIET, BIET]);   // GVCN: từng HV như trước
       assert(b.tin(B.gvbm)[0].title.startsWith('Đã nhận 3 HV vào lớp') && b.tin(head)[0].title === b.tin(B.gvbm)[0].title, b.tin(B.gvbm)[0].title);
       hoanTacChuyenNgay(P.admin, A.id, b.kq.dao, 'classes'); xoaNho();
       assert(bangTin() === truoc, 'Hoàn tác cả lớp: hết tin');

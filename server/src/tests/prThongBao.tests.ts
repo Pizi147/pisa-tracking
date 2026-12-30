@@ -197,7 +197,7 @@ export async function runPrThongBaoTests(t: any) {
     const kq = hangLoat.chay(P.admin, { viec: 'ket-thuc', studentIds: ems, date: TODAY });
     assert(kq.ok.length === 3, JSON.stringify(kq));
     const ds = all(`SELECT user_id u, title, body FROM notifications WHERE kind = 'ket_thuc_hoc'`);
-    assert(ds.length === canNhan(tvv).length && ds.every((x) => /^Kết thúc học · 3 HV · MB FT 101$/.test(x.title) && x.body.split(', ').length === 3), JSON.stringify(ds));
+    assert(ds.length === new Set([...canNhan(tvv), ...vai('office_admin')]).size && ds.every((x) => /^Kết thúc học · 3 HV · MB FT 101$/.test(x.title) && x.body.split(', ').length === 3), JSON.stringify(ds));
     conn.prepare(`DELETE FROM notifications WHERE kind = 'ket_thuc_hoc'`).run();
     const sid = emMoi().sid;
     students.setStudentStatus(P.admin, sid, 'finished', TODAY, undefined, 'ket_thuc', { giuViec: true });

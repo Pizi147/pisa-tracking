@@ -1003,7 +1003,7 @@ export function setClassProgress(p: Principal, classId: number, input: {
 function baoKhaiGiang(p: Principal, c: { id: number; code: string; branch_id: number | null }, cu: string, moi: string): void {
   const dau = `khai-giang:${c.id}:`, homNay = demoToday(), luc = nowIso();
   const go = new Map((db().prepare('DELETE FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND read_at IS NULL RETURNING user_id AS u, dedup_key AS k').all(dau, `khai-giang:${c.id};`) as { u: number; k: string }[]).map((r) => [r.u, r.k.slice(dau.length).split(':')[0]]));
-  notifyLo(adminO(c.branch_id).filter((u) => u !== p.userId && (go.get(u) ?? cu) !== moi).map((userId) => ({ nhom: 'biet', userId, kind: 'doi_lich_lop', title: `${c.code} · khai giảng ${tuanLich(go.get(userId) ?? cu, homNay)} → ${tuanLich(moi, homNay)}`, body: null,
+  notifyLo(adminO(c.branch_id).filter((u) => u !== p.userId && (go.get(u) ?? cu) !== moi).map((userId) => ({ nhom: 'biet', userId, kind: 'giao_viec', title: `${c.code} · khai giảng ${tuanLich(go.get(userId) ?? cu, homNay)} → ${tuanLich(moi, homNay)}`, body: null,
     entityType: 'class', entityId: c.id, dedupKey: `${dau}${go.get(userId) ?? cu}:${luc}`, duong: `/hoc-vien/lop/${c.id}` })));
 }
 

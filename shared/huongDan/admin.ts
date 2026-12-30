@@ -110,6 +110,15 @@ export const HD_ADMIN: HuongDan = {
       tuKhac: ['lịch lớp', 'số lớp', 'đổi tên lớp', 'chương trình', 'tuần final', 'tuần progress', 'khai giảng', 'class schedule'],
     },
     {
+      /* N569 (chủ SP 30/12): một Admin chi nhánh có việc "Admin nhận thông tin", Admin khác có tin. */
+      id: 'ad-nhan-tin', ten: 'Nhận thông tin lớp, HV', nhom: 'hv',
+      loiChinh: { man: 'cong-viec', chu: 'Công việc', duong: CV },
+      khiCo: 'Lưu có tích "Giao việc" thì một Admin của chi nhánh có việc này; Admin khác có tin.',
+      buoc: ['Mở dòng <b>Nhận thông tin</b>, đọc lớp, HV, GV, tuần bắt đầu ở Mô tả.', 'Nhờ người khác: bấm ô <b>Phụ trách</b>, chọn tên.', 'Xem xong: bấm dấu tròn <b>Chưa hoàn thành</b>.'],
+      sai: 'Bấm <b>Hoàn tác</b>, hoặc bấm lại dấu tròn.',
+      tuKhac: ['nhận thông tin', 'chuyển lớp', 'đổi gv', 'hv mới', 'lớp mới'],
+    },
+    {
       /* N461 (chủ SP 25/12): Admin đổi GVCN và GV bộ môn của lớp trong chi nhánh, như Head. */
       id: 'doi-gv-lop', ten: 'Đổi GV của lớp', nhom: 'hv',
       tep: ['web/src/modules/classes/DauTrangLop.tsx', 'web/src/modules/classes/HopLuuPhanCong.tsx'],
@@ -214,7 +223,7 @@ export const HD_ADMIN: HuongDan = {
       may: ['Việc theo phân công ở lớp HV đang học; lượt có điểm đứng yên.', 'Progress, Final chưa có điểm theo lịch lớp mới; lớp mới đã qua mốc thì huỷ.'],
       /* N143: Admin chuyển lớp HV ở lớp thuộc chi nhánh mình (lớp đến chi nhánh nào cũng được); quyết định Head đã chốt thì không sửa. */
       ban: 'Hồ sơ HV › <b>⋯</b> › <b>Chuyển lớp…</b> (HV ở lớp thuộc chi nhánh bạn; lớp đến chi nhánh nào cũng được); quyết định lộ trình Head đã chốt thì nhờ Head sửa.',
-      ai: ['GV bộ môn, GVCN lớp cũ làm Bàn giao.'],
+      ai: ['GV bộ môn, GVCN lớp cũ làm Bàn giao.', 'Một Admin chi nhánh có việc Nhận thông tin, Admin khác có tin.'],
       tuKhac: ['chuyển lớp', 'đổi lớp', 'ph muốn chuyển lớp', 'transfer'],
     },
     {
