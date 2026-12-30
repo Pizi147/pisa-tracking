@@ -194,7 +194,7 @@ export function HopLuuPhanCong({ lop, san, tuanMacDinh, onQuayLai, onDaLuu, onLo
 
   const khoa = (classId: number, k: string) => `${classId}|${k}`;
   const nhieu = lop.length > 1;
-  const cap = (xt?.lop ?? []).flatMap((l) => l.cap.map((c) => ({ ...c, classId: l.classId, bpxl: l.bpxl, head: l.head, giao: !boTao.has(khoa(l.classId, c.khoa)) })));
+  const cap = (xt?.lop ?? []).flatMap((l) => l.cap.map((c) => ({ ...c, classId: l.classId, bpxl: l.bpxl, admin: l.admin, head: l.head, giao: !boTao.has(khoa(l.classId, c.khoa)) })));
   const ngayHl = loai === 'hom-nay' ? hn : tuan;
   const viec = hn && ngayHl ? viecLuuPc(cap, ngayHl, hn, ten) : [];
   /* #8 (G4-15): ô mà người giao vừa nhận lớp (việc bàn giao còn mở trỏ họ) — máy chủ không tạo việc mới, chỉ huỷ / đổi người nhận việc cũ. */

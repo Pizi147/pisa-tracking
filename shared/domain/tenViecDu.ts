@@ -127,7 +127,7 @@ function motViec(it: ViecCoTen): [string, (string | null)?, (string | null)?] {
     return dau === 'tháng' && duoi ? [viec, dich(duoi)] : [viec, dau ? dich(dau.charAt(0).toUpperCase() + dau.slice(1)) : null, duoi ? dich(duoi) : null];
   }
   if (g === 'mgmt') {
-    const nt = /^(?:(GVCN|BPXL) nhận thông tin|(Trao đổi với PH|Gỡ lịch MT))(?: · |$)/.exec(it.tieuDe), sk = SU_KIEN.exec(it.contextLabel ?? '')?.[1];
+    const nt = /^(?:(GVCN|BPXL|Admin) nhận thông tin|(Trao đổi với PH|Gỡ lịch MT))(?: · |$)/.exec(it.tieuDe), sk = SU_KIEN.exec(it.contextLabel ?? '')?.[1];
     if (nt && (sk || nt[1])) return [nt[1] ? t('Nhận thông tin') : dich(nt[2]), sk ? dich(sk) : null];
     if (/^Trao đổi với PH · kết luận FT(?: · |$)/.test(it.tieuDe)) return [t('Trao đổi với PH'), t('Kết luận FT')];
     const muc = mucCuaViec(it);
@@ -165,7 +165,7 @@ export function tenTin(loai: string, tieuDe: string): string {
   const [dau, ...sau] = tieuDe.split(' · '), ve = sau.slice(0, -1).join(' · ');
   if (!sau.length) return tieuDe;
   const ten = (group: string) => chuDuTen(tenViecDu({ key: '', group, tieuDe: dau, contextLabel: ve }));
-  if (loai === 'van_hanh') return tieuDe.replace(/^(?:GVCN|BPXL) nhận thông tin · /, 'Nhận thông tin · ').replace(/^Trao đổi với PH · kết luận FT · /, 'Trao đổi với PH · Kết luận FT · ');
+  if (loai === 'van_hanh') return tieuDe.replace(/^(?:GVCN|BPXL|Admin) nhận thông tin · /, 'Nhận thông tin · ').replace(/^Trao đổi với PH · kết luận FT · /, 'Trao đổi với PH · Kết luận FT · ');
   if (loai === 'bao_ph' && dau === 'Trao đổi với PH') return VE_PH_MAY.test(ve) ? `${ten(ve ? 'bao_ph_yt' : 'phoi_hop_tvv')} · ${sau.at(-1)}` : tieuDe;
   return NHOM_TEN_MAY[dau] ? [ten(NHOM_TEN_MAY[dau]), ...sau].join(' · ') : tieuDe;
 }

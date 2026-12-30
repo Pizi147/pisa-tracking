@@ -3662,7 +3662,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .kgv:not(.vt-kgv, .chi-han) > .kgv-han > .kgv-nhan { width: 28px; }
     .kgv:not(.vt-kgv) > .kgv-theo { grid-area: 2 / 1 / auto / -1; border-top: 1px solid var(--line); }
     .kgv.co-ht > .kgv-theo { grid-area: 2 / 2 / auto / -1; }
-    .ds-nguoi > .du-hep { display: none; }
+    .ds-anh > .du-hep { display: none; }
   }
   /* Cửa sổ 1280 (thân ~727) và panel hộp 720 (thân ~680): ô trạng thái hẹp lại, nhường chỗ cho tên người phụ trách. */
   @container pn (min-width: 640px) and (max-width: 749px) { .kgv-ht { padding-inline: 8px; } }
@@ -3689,8 +3689,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .kgv:not(.vt-kgv) :is(button.o-bam, .sd) { min-height: 32px; }
     .kgv:not(.vt-kgv) .nut-khan { height: 32px; }
   }
-  /* Panel hẹp: hai người rồi "+n" như trước, bốn người thì ô cao hai dòng. */
-  @container pn (max-width: 639px) { .ds-nguoi > .du-rong, .ds-nguoi > .nguoi-anh:nth-of-type(n + 3) { display: none; } }
+  /* N570 ④: hàng ảnh Theo dõi một dòng; panel hẹp sáu ảnh rồi "+n". */
+  @container pn (max-width: 639px) { .ds-anh > .du-rong, .ds-anh > span:nth-of-type(n + 7) { display: none; } }
   /* CV-2 (N100, N97, mockup v30 `.vb`): khối chữ bấm-là-sửa — nhãn 13 / 600 + trạng thái lưu; khung viền nhạt bo 8; rỗng = chữ gợi ý mờ. */
   /* CV-2: thân panel đã có khối Phụ trách (N113) → đầu panel không lặp "Phụ trách …" (mục `.pn-pt` của phần phụ). */
   [role='dialog']:has(.kgv) span:has(> span > .pn-pt), .card:has(.kgv) span:has(> span > .pn-pt) { display: none; }
@@ -4354,6 +4354,9 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .hang-nguoi button:hover { color: var(--text); }
   .hang-nguoi button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .ds-nguoi { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-width: 0; }
+  .ds-anh { display: inline-flex; align-items: center; gap: 4px; }
+  .ds-anh > span { display: inline-flex; }
+  .ds-anh > b { margin-left: 4px; font-variant-numeric: tabular-nums; }
   .nut-anh { padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
   .nut-anh:hover .anh-nguoi { outline: 2px solid var(--accent); }
   .nut-anh:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

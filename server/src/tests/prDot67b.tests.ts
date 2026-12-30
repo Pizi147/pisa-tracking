@@ -3,6 +3,10 @@
  * đọc được tiến trình chuyển lớp, chỉ đọc (N566) · tên lớp ở đầu khung việc đó, tin Trao đổi với PH theo tuần mới.
  */
 export async function runPrDot67bTests(t: any) {
+  const batAdmin = (await import('./tatAdminMau.ts')).tatAdminMau(t.conn);   // Đợt 70: Admin thử ở prDot70
+  try { await than(t); } finally { batAdmin(); }
+}
+async function than(t: any) {
   const { checkAsync, assert, conn, P } = t;
   console.log('\nĐợt 67b · Tin khi chuyển ngay, khi lớp thiếu GV; quyền xem tiến trình chuyển lớp');
   const d: any = await import('../../../shared/domain/index.ts');
@@ -98,7 +102,9 @@ export async function runPrDot67bTests(t: any) {
         bang(one(`SELECT class_id AS c FROM enrollments WHERE student_id = ? AND status = 'active'`, e.sid).c, B.id, `${nhan}: HV đã sang`);
         bang(ngayTin(e).map((t0) => [t0.user_id, t0.title, t0.body]), [[B.bpxl, `Chuyển lớp · ${e.ten} · ${A.ma} → ${B.ma}`, `${A.ma} → ${B.ma} · Ngay hôm nay`]], nhan);
         const t1 = one('SELECT duong, cua_ban, loai FROM notifications WHERE id = ?', ngayTin(e)[0].id);
-        bang([t1.duong, t1.cua_ban], [`/hoc-vien/${e.sid}`, 0], `${nhan}: đường mở`);
+        /* N570 ③: có việc chính thì tin mở việc chính. */
+        const vc = one(`SELECT t.id FROM tasks t JOIN task_students s ON s.task_id = t.id WHERE s.student_id = ? AND t.tuyen_loai IS NOT NULL ORDER BY t.id DESC`, e.sid);
+        bang([t1.duong, t1.cua_ban], [vc ? `/cong-viec?theo-doi=van_hanh:${vc.id}` : `/hoc-vien/${e.sid}`, 0], `${nhan}: đường mở`);
         await goi(B.bpxl, `/students/${e.sid}`);
         bang(ve1(e, { u: B.bpxl }).length, 1, `${nhan}: BPXL một tin`);
         bang(soViecNt(), n0, `${nhan}: không sinh việc`);

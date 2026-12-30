@@ -420,6 +420,7 @@ export async function runPrDot32fTests(t: { check: any; assert: any; conn: any; 
       assert([x, ...them_].every((v) => giu(v.cid)?.loai === 'cho_chuyen' && giu(v.cid).nguoi_moi === null), 'mọi Case giữ ở A');
       return [nChuyen, nQuet];
     };
+    dem(0);   // Đợt 70 (N569): HV thứ hai trở đi vào việc Admin đang mở, không phải theo số Case
     const mot = dem(0), bon = dem(3);
     console.log(`    (đo: chuyển 1 Case ${mot[0]} câu · 4 Case ${bon[0]} câu; lượt quét ${mot[1]} · ${bon[1]} câu)`);
     assert(bon[0] <= mot[0] && bon[1] <= mot[1], `tăng theo số Case: ${JSON.stringify([mot, bon])}`);

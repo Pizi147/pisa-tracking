@@ -21,9 +21,12 @@ import { LOAI_KY_VONG, daoKyVong, luuKyVong } from '../normal/kyVong.ts';
 import { coTheChotLoTrinh, duocChuyenLop } from './quyenChuyenLop.ts';
 import { VIEC_THEO_EM, theoGvcnHienTai } from '../worklist/giaoViec.ts';
 import { CO_VIEC_GVCN_SQL } from './viecGvcnMoi.ts';
-import { DAU_GVCN, KHOA_GVCN_MOI } from '../worklist/tuyenLe.ts';
+import { DAU_ADMIN, DAU_GVCN, KHOA_GVCN_MOI } from '../worklist/tuyenLe.ts';
+import { LO_LENH_SQL } from '../worklist/hieuLuc.ts';
+import { TIN_ADMIN_SQL } from '../worklist/viecAdmin.ts';
 import { hoiBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { moLaiLop } from './xoaKetThucLop.ts';
+import { traAdminChuyen } from './lienPhongBan.ts';
 import { boDongLuot } from './tinLuotChuyen.ts';
 import { baoHenNghi, laNghi } from './henNghi.ts';
 import { LOAI_TUAN_SAU, goTinDeXuat, khacQuyetDinh, hoanTacLenhTuanSau, raLenhCoHoanTac } from './hoanTacLenh.ts';
@@ -51,8 +54,11 @@ function dongDaoViecGiao(sids: readonly number[]): DongDao[] {
  * Bảng cha trước bảng con (đảo xoá dòng thêm theo thứ tự ngược — con trước cha). `lopIds` = lớp nguồn + lớp đích (lớp thường hết em thì tự kết thúc).
  * DUONG-LUI-2 (P1-09): nhận MỘT em hoặc cả lô em (chốt cả lớp Cuối khoá "Ngay hôm nay").
  */
-export function dongDaoChuyenNgay(sidVao: number | readonly number[], lopIds: readonly number[], /** Lần này là Lộ trình mới sang lớp khác (N559). */ ltm = false): DongDao[] {
-  const coGvcnMoi = ltm || !!db().prepare(`SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id IN (${DS_JSON}) AND l.trang_thai = 'cho' AND ${CO_VIEC_GVCN_SQL('l')} LIMIT 1`).get(JSON.stringify([sidVao].flat()));
+export function dongDaoChuyenNgay(sidVao: number | readonly number[], lopIds: readonly number[], /** Lần này là Lộ trình mới sang lớp khác (N559). */ ltm = false, /** Việc Admin đang có không vào bản chụp: Admin làm tiếp thì vẫn Hoàn tác được, nơi gọi gọi `traAdminChuyen` sau khi đảo. */ adminRieng = false): DongDao[] {
+  const x = ltm ? null : db().prepare(`SELECT COUNT(*) AS n, ${adminRieng ? `(SELECT group_concat(c.id) FROM lenh_chuyen_lop l JOIN tasks v ON v.tuyen_loai = 'chuyen_lop' AND v.tuyen_khoa IN ${LO_LENH_SQL('l.id')} JOIN tasks c ON c.parent_task_id = v.id
+      WHERE l.trang_thai = 'cho' AND l.student_id IN (SELECT value FROM json_each(?1)) AND c.title LIKE '${DAU_ADMIN}%')` : 'NULL'} AS ad FROM lenh_chuyen_lop l WHERE l.student_id IN (SELECT value FROM json_each(?1)) AND l.trang_thai = 'cho'
+      AND (${CO_VIEC_GVCN_SQL('l')} OR EXISTS (SELECT 1 FROM tasks v WHERE v.tuyen_loai = 'chuyen_lop' AND v.tuyen_khoa IN ${LO_LENH_SQL('l.id')}))`).get(JSON.stringify([sidVao].flat())) as { n: number; ad: string | null };
+  const coGvcnMoi = !x || x.n > 0, bo = x?.ad ? ` AND id NOT IN (${x.ad})` : '';
   const sids = typeof sidVao === 'number' ? [sidVao] : [...sidVao];
   const em = `IN (${q(sids.length)})`, lop = `IN (${q(lopIds.length)})`;
   /* Đợt 23: em đang chờ sang lớp KHÁC lớp đích của lần này → tin của lớp đó cũng đổi ("Sắp nhận" đếm lại, "không chuyển tới nữa"). */
@@ -100,15 +106,16 @@ export function dongDaoChuyenNgay(sidVao: number | readonly number[], lopIds: re
        lịch sử / người theo dõi của nó; lịch sử thêm vào việc chính CŨ (Dừng hẳn) chụp riêng. */
     /* PR-88: + lô hôm nay của lớp nguồn — HV chưa có quyết định thì lô chưa nối tới HV lúc chụp "trước", việc chính SẴN CÓ của HV khác bị coi là mới và Hoàn tác xoá mất. */
     ...((viecChinh: string, args: unknown[]): DongDao[] => [
-      { bang: 'tasks', dk: `id IN (${viecChinh})`, args, k: 'ca' },
-      { bang: 'task_history', dk: `task_id IN (${viecChinh})`, args, k: 'them' },
+      /* Đợt 70 (N569): cả việc con giao tay của việc chính (Admin nhận thông tin). */
+      { bang: 'tasks', dk: `(id IN (${viecChinh}) OR parent_task_id IN (${viecChinh}))${bo}`, args: [...args, ...args], k: 'ca' },
+      { bang: 'task_history', dk: `task_id IN (SELECT id FROM tasks WHERE (id IN (${viecChinh}) OR parent_task_id IN (${viecChinh}))${bo})`, args: [...args, ...args], k: 'them' },
       { bang: 'notifications', dk: `entity_type = 'task' AND entity_id IN (${viecChinh})`, args, k: 'them' },
       /* N178: + việc "Trao đổi với PH · kết luận FT" (khoá = HV) sinh khi chốt Kỳ vọng kèm lần chuyển (`chotCaLop` → `luuKyVong`). */
     ])(`SELECT id FROM tasks WHERE (tuyen_loai = 'chuyen_lop' AND tuyen_khoa IN (SELECT l2.id FROM lenh_chuyen_lop l1 JOIN lenh_chuyen_lop l2 ON l2.lop_nguon_id = l1.lop_nguon_id
       AND l2.ngay_ra_lenh = l1.ngay_ra_lenh WHERE l1.student_id ${em}
       UNION SELECT id FROM lenh_chuyen_lop WHERE lop_nguon_id ${lop} AND ngay_ra_lenh = ?)) OR (tuyen_loai = 'ket_luan_ft' AND tuyen_khoa ${em})`, [...sids, ...lopIds, demoToday(), ...sids]),
     /* N227 ②: việc Lộ trình mới / Quay lại học còn mở của em được nối dòng "Chuyển sang …" + đổi lớp (`noiChuyenLopTuyenLe`) — Hoàn tác trả mô tả + Liên quan như cũ. */
-    ...(coGvcnMoi ? dongGvcnMoi(em, sids) : [{ bang: 'tasks', dk: `id IN (SELECT t.id FROM tasks v JOIN task_students ts ON ts.task_id = v.id JOIN tasks t ON t.id = v.id OR t.parent_task_id = v.id
+    ...(coGvcnMoi ? dongGvcnMoi(em, sids, bo) : [{ bang: 'tasks', dk: `id IN (SELECT t.id FROM tasks v JOIN task_students ts ON ts.task_id = v.id JOIN tasks t ON t.id = v.id OR t.parent_task_id = v.id
       WHERE ts.student_id ${em} AND v.tuyen_loai IN ('lo_trinh_moi', 'quay_lai') AND v.progress NOT IN ('done', 'stopped'))`, args: sids, k: 'sua' } as DongDao]),
     /* PTA 17/12: việc con "GVCN nhận thông tin" sang GVCN lớp mới kèm chuông giao — Hoàn tác thu chuông đó (Phụ trách về người cũ nhờ dòng `ca` trên). */
     { bang: 'notifications', dk: 'dedup_key GLOB ?', args: [`gv:van_hanh:*:giao:${KHOA_GVCN_MOI}*`], k: 'them' },
@@ -141,13 +148,15 @@ export const dongDaoLoTrinhMoi = (sid: number, cycleId: number, lopIds: readonly
  * N559: việc GVCN lớp mới của Lộ trình mới (dưới việc chính Chuyển lớp; làm ngay thì cùng việc chính Lộ trình mới vừa sinh) + lịch sử, tin của việc, tin GV lớp cũ. Chuyển lớp thường không có
  * việc này nên chỉ chụp việc Lộ trình mới, Quay lại học đang mở như trước.
  */
-const dongGvcnMoi = (em: string, sids: readonly number[]): DongDao[] => {
-  const viec = `SELECT t.id AS id FROM tasks v JOIN task_students ts ON ts.task_id = v.id JOIN tasks t ON t.id = v.id OR t.parent_task_id = v.id WHERE ts.student_id ${em} AND v.tuyen_loai IN ('lo_trinh_moi', 'quay_lai')
-      UNION SELECT t.id FROM task_students ts JOIN tasks t ON t.id = ts.task_id JOIN tasks v ON v.id = t.parent_task_id WHERE ts.student_id ${em} AND v.tuyen_loai = 'chuyen_lop' AND t.title LIKE '${DAU_GVCN}%'`, args = [...sids, ...sids];
+const dongGvcnMoi = (em: string, sids: readonly number[], bo = ''): DongDao[] => {
+  const viec = `SELECT id FROM (SELECT t.id AS id FROM tasks v JOIN task_students ts ON ts.task_id = v.id JOIN tasks t ON t.id = v.id OR t.parent_task_id = v.id WHERE ts.student_id ${em} AND v.tuyen_loai IN ('lo_trinh_moi', 'quay_lai')
+      UNION SELECT t.id FROM task_students ts JOIN tasks t ON t.id = ts.task_id JOIN tasks v ON v.id = t.parent_task_id WHERE ts.student_id ${em} AND v.tuyen_loai = 'chuyen_lop' AND (t.title LIKE '${DAU_GVCN}%' OR t.title LIKE '${DAU_ADMIN}%')) WHERE 1${bo}`, args = [...sids, ...sids];
   return [
     { bang: 'tasks', dk: `id IN (${viec})`, args, k: 'ca' },
     { bang: 'task_history', dk: `task_id IN (${viec})`, args, k: 'them' },
     { bang: 'notifications', dk: `id IN (SELECT n_.id FROM (${viec}) t_ JOIN notifications n_ ON n_.dedup_key >= 'gv:van_hanh:' || t_.id || ':' AND n_.dedup_key < 'gv:van_hanh:' || t_.id || ';')`, args, k: 'ca' },
+    /* N569: tin để biết của Admin, theo việc chính của HV. */
+    { bang: 'notifications', dk: `id IN (SELECT n_.id FROM task_students s_ JOIN tasks v_ ON v_.id = s_.task_id AND v_.tuyen_loai IN ('lo_trinh_moi', 'chuyen_lop') JOIN notifications n_ ON ${TIN_ADMIN_SQL('n_', 'v_.id')} WHERE s_.student_id ${em})`, args: [...sids], k: 'ca' },
     { bang: 'notifications', dk: `entity_type = 'student' AND entity_id ${em} AND dedup_key GLOB 'cl-*'`, args: [...sids], k: 'sua' }];
 };
 
@@ -168,7 +177,7 @@ function chuyenNgayGop<T>(p: Principal, sids: number | readonly number[], lopIds
   docKhiMo([() => dongDaoViecGiao([sids].flat())]);
   return tx(() => {
     const g = new GhiDao(conn);
-    const ds = dongDaoChuyenNgay(sids, [...new Set(lopIds)]);
+    const ds = dongDaoChuyenNgay(sids, [...new Set(lopIds)], false, true);
     g.docCho([...ds, deXuat]);
     for (const d of ds) if (d.k !== 'them') g.sua(d.bang, d.dk, ...d.args);
     /* PR-84: đề xuất của GVCN đóng theo lượt lưu (`dongDeXuatCho`) — chụp ở đây, không ở `dongDaoChuyenNgay` (đường Duyệt tự chụp thẻ của nó). */
@@ -317,6 +326,7 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
       if (x.deXuat.length) dongDeXuatCho(x.deXuat.map((y) => y.doi_tuong_id), p.userId);
       daoLai(conn, x.g, p.userId);
       goTinDeXuat(x.deXuat);
+      traAdminChuyen((JSON.parse(g.du_lieu) as { bang: string; truoc: any[] }[]).filter((m) => m.bang === 'lenh_chuyen_lop').flatMap((m) => m.truoc.filter((l) => l.trang_thai === 'cho').map((l) => l.id as number)), p.userId);   // N569
       /* Hẹn Tạm dừng / Kết thúc học chờ lại: ai mất tin hẹn chưa đọc vì lần này thì có lại. */
       baoHenNghi((JSON.parse(g.du_lieu) as { bang: string; truoc: any[] }[]).filter((m) => m.bang === 'lenh_chuyen_lop').flatMap((m) => m.truoc.filter((l) => l.trang_thai === 'cho' && laNghi(l.huong)).map((l) => l.id as number)), p.userId);
       /* Lịch sử sửa của TỪNG em thấy lần Hoàn tác. */

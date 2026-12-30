@@ -3,6 +3,10 @@
  *  1 · hạn Nhận thông tin (GVCN, BPXL) một hàm · 2 · ba loại hẹn sinh việc, tin lúc lưu · 3 · tới tuần chỉ thi hành · 4 · đổi hẹn thì việc đổi theo, một tin gộp · 5 · huỷ, Hoàn tác, HV nghỉ.
  */
 export async function runPrDot62iTests(t: any) {
+  const batAdmin = (await import('./tatAdminMau.ts')).tatAdminMau(t.conn);   // Đợt 70: Admin thử ở prDot70
+  try { await than(t); } finally { batAdmin(); }
+}
+async function than(t: any) {
   const { checkAsync, check, assert, conn, P } = t;
   console.log('\nĐợt 62i · Việc sinh ngay lúc quyết');
   const d: any = await import('../../../shared/domain/index.ts');

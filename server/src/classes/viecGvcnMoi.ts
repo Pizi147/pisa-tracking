@@ -14,7 +14,8 @@ import { notifyLo } from '../platform/audit.ts';
 import { LY_DO_THE } from '../students/dongLuuTru.ts';
 import { baoTheoDoi } from '../worklist/giaoViec.ts';
 import { docViecChinh, dongBoViecChinh, goTin, moLaiVaoThem, taoViecChinh, type DongChinh } from '../worklist/tuyenChinh.ts';
-import { DAU_GVCN, dungConLe, taoConLe, tvvCua, viecConLe } from '../worklist/tuyenLe.ts';
+import { DAU_GVCN, dungConLe, taoConLe, tvvCua } from '../worklist/tuyenLe.ts';
+import { phuTrachChinh } from './lienPhongBan.ts';
 import { thongTinLoTrinhMoi } from '../loTrinh/buocTiep.ts';
 
 /**
@@ -78,7 +79,7 @@ function dongBoViec(l: Lenh, dong: string[] | null, ngay: boolean, boi: number |
   const dangMo = viec.filter(mo), xongO = (v: Viec) => v.lop === l.lop && !mo(v) && !v.may_dung;   // đã xong, hoặc người dùng đã dừng tay
   if (!dong) return dung(dangMo, 'Quyết định chuyển lớp đã huỷ hoặc đổi');
   if (viec.some(xongO)) return dung(dangMo, `HV sang ${l.ma}`);
-  const c = viecConLe(0, 'lo_trinh_moi', [{ id: l.lop, branch_id: l.cn }]).get(l.lop)!.find((x) => x.ten === DAU_GVCN);
+  const gv = phuTrachChinh([l.lop]).get(l.lop), c = gv && { ten: DAU_GVCN, u: gv.id, vai: gv.gvcn ? 'GVCN' : 'Head' };
   const mayDung = viec.filter((v) => v.may_dung);
   let v = dangMo.at(-1) ?? mayDung.filter((x) => x.lop === l.lop).at(-1) ?? mayDung.at(-1);
   /* Người đang giữ đã đọc tin "Việc mới" mà HV sang lớp khác: việc đó dừng (họ có tin), lớp mới việc riêng. */

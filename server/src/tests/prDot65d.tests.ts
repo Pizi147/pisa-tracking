@@ -3,6 +3,10 @@
  *  1 · GVCN lớp mới có việc, đi theo quyết định · 2 · việc, tin đủ thông tin · 3 · GV lớp cũ có tin · 4 · làm ngay · 5 · Chỉ lưu · 6 · Quay lại học nhiều HV · 7 · Kết thúc học đóng Nhận thông tin.
  */
 export async function runPrDot65dTests(t: any) {
+  const batAdmin = (await import('./tatAdminMau.ts')).tatAdminMau(t.conn);   // Đợt 70: Admin thử ở prDot70
+  try { await than(t); } finally { batAdmin(); }
+}
+async function than(t: any) {
   const { checkAsync, check, assert, conn, P } = t;
   console.log('\nĐợt 65d · Tin và ngày khi HV đổi trạng thái');
   const d: any = await import('../../../shared/domain/index.ts');

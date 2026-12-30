@@ -122,6 +122,7 @@ export async function runPrDot53bTests(t: any) {
 
   check('D53b-3 · số câu: người đặt được KCK thì không thêm câu; Admin gửi Target thêm đúng một câu cho cả lô', thu(() => {
     const { lop, hv } = nguonKck(), ad = nguoi('office_admin');
+    nguoi('office_admin');   // Đợt 70 (N569): bỏ người bấm ra vẫn còn hai Admin như khi Head bấm, để câu chọn người bằng nhau
     conn.prepare(`UPDATE learning_cycles SET khong_cam_ket = 1, target_score = 6.5 WHERE id IN (${hv.map((x: any) => x.cy).join()})`).run();   // sẵn KCK: mọi lượt cùng đi hết đường ghi
     const dem = (p: any, chu: string | number | null) => { let n = 0; cuon(() => chayTrongRequest('POST', () => { const d = soCauSql(); lenFt(p, lop, hv.map((x: any) => [x.sid, chu]), thuHai(1)); n = soCauSql() - d; })); return n; };
     const [adKck, hSo, hKck] = [dem(ad, '6.5 KCK'), dem(P.mbManager, 6.5), dem(P.mbManager, '6.5 KCK')];

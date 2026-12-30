@@ -22,6 +22,9 @@ import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { conLaiMs } from '../platform/hanGio.ts';
 import { dongBoViecChinh, dungViecChinhLenh } from '../worklist/tuyenChinh.ts';
 import { LO_LENH_SQL } from '../worklist/hieuLuc.ts';
+import { DAU_ADMIN, DAU_GVCN } from '../worklist/tuyenLe.ts';
+import { TIN_ADMIN_SQL } from '../worklist/viecAdmin.ts';
+import { dongBoKhungChuyenLop } from '../classes/lienPhongBan.ts';
 
 const CHI_QL = 'Chỉ Head của học viên này hoặc Quản trị hệ thống mới xoá được học viên.';
 
@@ -301,7 +304,7 @@ export function xemXoaHocVien(p: Principal, studentId: number): XemXoaHocVien {
  * Xoá nhiều em (`hangLoat`) vẫn gõ XOÁ. `maXacNhan` cũ vẫn nhận (bỏ qua).
  * Q-RL2b (N24 ②): mọi dòng sắp mất / bị NULL chụp vào thùng rác cùng giao dịch → Hoàn tác / Khôi phục 30 ngày; tệp trong kho giữ tới khi dọn.
  */
-export function xoaHocVien(p: Principal, studentId: number, _input: { maXacNhan?: unknown; daKiemQuyen?: boolean } = {}): { ok: true; ma: string; soDong: Record<string, number>; thungRacId: number } {
+export function xoaHocVien(p: Principal, studentId: number, _input: { maXacNhan?: unknown; daKiemQuyen?: boolean; /** Hoàn tác thêm HV: việc của lô này do `dungTuyenLe` dừng và báo sau khi xoá hết. */ lo?: number } = {}): { ok: true; ma: string; soDong: Record<string, number>; thungRacId: number } {
   const s = docEm(studentId);   // OV-12a: em đã bị xoá → 404 trước
   /* R2 C5: Hoàn tác Thêm HV (`hoanTacNhap`) đã kiểm quyền thêm HV ở lớp của lô — người thêm bỏ được em mình vừa thêm. */
   if (!_input.daKiemQuyen) require_(p, PERMISSIONS.CYCLE_EDIT, { studentId }, CHI_QL);
@@ -318,8 +321,12 @@ export function xoaHocVien(p: Principal, studentId: number, _input: { maXacNhan?
     chup.chupSua('viec_nhan_tin', hetEm, studentId);
     conn.prepare(`UPDATE viec_nhan_tin SET trang_thai = 'bo', bo_ly_do = 'het_em', bo_luc = ?2 WHERE ${hetEm}`).run(studentId, new Date().toISOString());
     /* N203 (C, N12): việc tay (không phải việc chính tuyến / việc con — chúng theo việc chính) còn mở CHỈ gắn em này → Dừng hẳn (không để việc mở mất tên HV, vẫn quá hạn); chụp → khôi phục em thì việc về như cũ. */
-    const viecTay = `progress NOT IN ('done', 'stopped') AND tuyen_loai IS NULL AND parent_task_id IS NULL AND cha_loai IS NULL AND id IN (SELECT task_id FROM task_students WHERE student_id = ?1)
+    /* N569: cả việc con "Admin nhận thông tin", "GVCN nhận thông tin" chỉ còn HV này; tin chưa đọc của chúng gỡ. Còn HV khác thì việc, tin tính lại theo các HV đó (dưới, sau khi xoá). */
+    const viecTay = `progress NOT IN ('done', 'stopped') AND tuyen_loai IS NULL AND (parent_task_id IS NULL AND cha_loai IS NULL OR parent_task_id IS NOT NULL AND (title LIKE '${DAU_ADMIN}%' OR title LIKE '${DAU_GVCN}%')${_input.lo ? ` AND parent_task_id NOT IN (SELECT id FROM tasks WHERE tuyen_loai = 'hv_moi' AND tuyen_khoa = ${Number(_input.lo)})` : ''}) AND id IN (SELECT task_id FROM task_students WHERE student_id = ?1)
         AND NOT EXISTS (SELECT 1 FROM task_students ts WHERE ts.task_id = tasks.id AND ts.student_id != ?1)`;
+    const conLo = (conn.prepare(`SELECT DISTINCT x.id FROM lenh_chuyen_lop l JOIN lenh_chuyen_lop x ON x.id IN ${LO_LENH_SQL('l.id')} AND x.trang_thai != 'huy' WHERE l.id IN (${LE}) AND x.id NOT IN (${LE})`).all(studentId) as { id: number }[]).map((r) => r.id);
+    chup.chay(`DELETE FROM notifications WHERE read_at IS NULL AND id IN (SELECT n.id FROM tasks t JOIN notifications n ON (n.dedup_key >= 'gv:van_hanh:' || t.id || ':giao:' AND n.dedup_key < 'gv:van_hanh:' || t.id || ':giao;') OR (${TIN_ADMIN_SQL('n', 't.parent_task_id')})
+        WHERE t.parent_task_id IS NOT NULL AND t.id IN (SELECT id FROM tasks WHERE ${viecTay}))`, studentId);
     chup.chupSua('tasks', viecTay, studentId);
     conn.prepare(`UPDATE tasks SET progress = 'stopped', stop_reason = 'Học viên đã bị xoá', review_on = NULL, updated_at = ?2 WHERE ${viecTay}`).run(studentId, new Date().toISOString());
     /* Rà PTA #2777 (2): việc chính Chuyển lớp còn mở của lệnh em → Dừng hẳn (máy) TRƯỚC khi gỡ khoá / xoá lệnh — không để lưới đêm đánh "tự xong". */
@@ -337,6 +344,7 @@ export function xoaHocVien(p: Principal, studentId: number, _input: { maXacNhan?
       chup.chay(c.sql, studentId);
     }
     boDongLuot({ sid: studentId, tu: '' });   // N295 ㉕: tên HV trong tin một lượt chuyển lớp
+    dongBoKhungChuyenLop(conLo, null);   // N569: việc, tin của Admin và tên việc chính theo các HV còn lại
     dongBoViecChinh({ lenh: neoMoi, boi: p.userId, dungLai: true });
     const thungRacId = ghiThungRac(conn, { loai: 'hoc_vien', doiTuongId: studentId, nhan: `${s.full_name} · ${s.student_code}${s.lop ? ` · ${s.lop}` : ''}`,
       classId: s.lop_id, branchId: s.branch_id, nguoi: p.userId, chup });

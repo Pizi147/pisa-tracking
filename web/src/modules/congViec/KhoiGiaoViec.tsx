@@ -13,7 +13,6 @@ import { BaoDuongCha, BaoMucDau, NUT_DONG, useBaoDangSua, useBaoXongViec, GacRoi
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
-import { CHIP_NGUOI, NUT_X_CHIP } from '../../ui/Nhan.tsx';
 import { AnhNguoi, NguoiAnh } from '../../ui/AnhNguoi.tsx';
 import { ChonNguoi, type NguoiTrongDs, type TimXa } from '../../ui/PeoplePicker.tsx';
 import { toastDaHuyQd } from '../../lib/huyQuyetDinh.ts';
@@ -161,25 +160,6 @@ export function useGiaoViec(loai: LoaiGiao, id: number | null | undefined) {
 /** GV-3 (PTA chốt): nhãn chip theo VAI máy chủ trả (`theoDoi[].vai`), không theo nguồn — dòng người dùng thêm cũng có nhãn. */
 const NHAN_VAI: Record<string, string> = { gvcn: 'GVCN', tvv: 'TVV', gv_ghi: 'GV ghi', head: 'Head', gdcn: ROLE_LABEL.branch_director, cx: 'CX', lead_tvv: ROLE_LABEL.lead_consultant, admin: 'Admin', qt: 'Quản trị', gv: 'GV', bpxl: 'BPXL',
   giao: 'Người giao', viec_con: 'Việc con', nhac: 'được nhắc', tag: 'được nhắc' };   // N197: vào theo dõi vì được nhắc trong bình luận   // PR ① (L04a): người theo dõi mặc định
-/** NHẸ HƠN PR-2b (chủ SP 22/11 mục 6.4): theo dõi đông → hiện chừng này tên + "+n người" bấm mở hết tại chỗ. */
-export const TRAN_THEO_DOI = 3;
-/** Khung khối (v23 `.pht1`): một dải nền phụ, không lưới viền từng dòng; các cụm dàn ngang, xuống dòng khi chật. */
-const KHUNG_KHOI = 'relative flex flex-wrap items-center gap-x-7 gap-y-2 rounded-khung border px-4 py-2.5 text-sm max-sm:gap-y-0 max-sm:px-3 max-sm:py-1';
-/**
- * MỘT CỤM của khối (v23 `.pht1 > span`): nhãn nhỏ · giá trị · nút. 1440: dàn ngang trong hàng; 375: lưới 64 px · giá trị · nút (mỗi cụm một dòng ≥ 44 px).
- * `rong` = cụm chiếm cả hàng (Theo dõi, Mô tả việc, ô đang sửa).
- */
-function Cum({ nhan, nut, rong, nutTrong, children }: { nhan: ReactNode; nut?: ReactNode; rong?: boolean; /** LPB-2b: nút "+" nằm TRONG dòng chip (xuống dòng cùng chip, không đè chip dài ở 375). */ nutTrong?: boolean; children: ReactNode }) {
-  return (
-    <div className={`flex min-w-0 items-center gap-x-2 gap-y-1 max-sm:grid max-sm:min-h-[44px] max-sm:basis-full ${nutTrong ? 'max-sm:grid-cols-[64px_minmax(0,1fr)]' : 'max-sm:grid-cols-[64px_minmax(0,1fr)_auto]'} max-sm:py-1 ${rong ? 'basis-full' : ''}`}>
-      <span className="self-center whitespace-nowrap text-xs font-semibold text-faint">{nhan}</span>
-      {/* Không nút (ô đang sửa) → giá trị trải hết hàng; có nút → nút đứng ngay sau giá trị (v23: "+" sau tên người theo dõi). */}
-      <span className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 ${rong && !nut ? 'flex-1' : ''}`}>{children}{nutTrong && nut}</span>
-      {nutTrong ? null : nut ?? <span className="hidden max-sm:block" />}
-    </div>
-  );
-}
-
 /** Lỗi thao tác: 409 = người khác vừa đổi → báo tại chỗ + tải lại khối (thao tác người dùng không mất: hộp giữ lựa chọn). */
 type Loi = { chu: string; xungDot: boolean; /** Đợt 3 · Việc 12: máy chủ chặn theo luật (vd Xếp lịch tự xong theo Kết quả họp — N67), không phải lưu hỏng. */ tin?: boolean };
 const loiCua = (e: any): Loi => ({ chu: e?.message ?? t('Không lưu được'), xungDot: e instanceof ApiError && e.status === 409, tin: e instanceof ApiError && !!e.details?.tuXong });
@@ -438,7 +418,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
             </span>
           </span>
         )}
-        {!anTheoDoi && !chiHan && <span className="kgv-o kgv-theo"><DongTheoDoi gon ds={[g]} dat={(x) => daDoi(x[0])} reload={reload} thaoTac={thaoTac} /></span>}
+        {!anTheoDoi && !chiHan && <span className="kgv-o kgv-theo"><DongTheoDoi ds={[g]} dat={(x) => daDoi(x[0])} reload={reload} thaoTac={thaoTac} /></span>}
         {/* PR-20b (N242): việc đã xong không có hạn → không vẽ ô "Hạn: Chưa có hạn" (khối vô nghĩa; Khẩn cũng không còn dùng). */}
         {(g.mo || g.han) && !ht?.chiCase && <span className="kgv-o kgv-han">
           <DongHan khoi={(giaTri) => <><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">
@@ -953,12 +933,10 @@ function HopDoiNguoi({ g, thaoTac, onDong, onXong, onXungDot }: { g: KhoiGv; tha
 }
 
 /**
- * DÒNG THEO DÕI (mockup G1 / G4; G8: một dòng cho cả việc Meeting — `ds` nhiều phần, "+" thêm cho mọi phần, ✕ bỏ ở mọi phần có người đó).
- * Chip tên + vai; ✕ khi được sửa theo dõi (hoặc chính mình — tự bỏ); "+" mở hộp chọn nhiều. Bỏ → toast Hoàn tác (thêm lại).
+ * Ô THEO DÕI ở khối đầu mọi panel. N570 ④ (chủ SP 30/12, sửa N413): hàng ngoài chỉ ảnh, rê chuột hiện tên và vai; bấm mở hộp đủ tên, vai, ✕, + Thêm người.
+ * `ds` nhiều phần: thêm cho mọi phần, bỏ ở mọi phần có người đó. Bỏ → toast Hoàn tác (thêm lại).
  */
-export function DongTheoDoi({ ds, dat, reload, rieng, gon, thaoTac = thaoTacChung }: { ds: KhoiGv[]; dat: (ds: KhoiGv[]) => void; reload: () => void; thaoTac?: ThaoTacKhoi;
-  /** CV-2 (N102, N113): ô gọn trong khối đầu panel — "Vy, Tâm +1 ▾", bấm mở hộp chọn / xoá người tại chỗ. */ gon?: boolean;
-  /** Dòng đứng riêng (G8, dưới các phần Meeting) — tự vẽ khung. */ rieng?: boolean }) {
+export function DongTheoDoi({ ds, dat, reload, thaoTac = thaoTacChung }: { ds: KhoiGv[]; dat: (ds: KhoiGv[]) => void; reload: () => void; thaoTac?: ThaoTacKhoi }) {
   const { session } = useSession();
   const toi = session?.user?.id;
   const toast = useToast();
@@ -1003,72 +981,41 @@ export function DongTheoDoi({ ds, dat, reload, rieng, gon, thaoTac = thaoTacChun
     n.id === toi ? t('bạn') : NHAN_VAI[n.vai ?? n.nguon] ? dich(NHAN_VAI[n.vai ?? n.nguon]) : null;   /* đường không trả vai (Vận hành /mgmt-tasks) → nhãn theo nguồn như trước */
   /* N494 ①: người hiện nhờ việc chính (`viec_chinh`) chỉ có tên — bỏ theo dõi ở việc chính. */
   const boDuoc = (n: { id: number; nguon: string }) => n.nguon !== 'viec_chinh' && (suaDuoc || n.id === toi);
-  const nutBo = (n: Nguoi & { nguon: string }, lop?: string) => boDuoc(n) && <button type="button" className={lop}
+  const nutBo = (n: Nguoi & { nguon: string }) => boDuoc(n) && <button type="button"
     aria-label={n.id === toi ? t('Bỏ theo dõi') : t('Bỏ {ten} khỏi theo dõi', { ten: n.ten ?? '' })} onClick={() => void bo(n)}>✕</button>;
-  const chip = (n: Nguoi & { nguon: string; vai: string | null }) => {
-    const xBo = boDuoc(n);
-    const vai = vaiCua(n);
-    return (
-      <span key={n.id} className={`${CHIP_NGUOI} !pl-px ${xBo ? 'pr-[3px]' : 'pr-2.5'}`}
-        style={{ borderColor: 'var(--line-strong)', background: 'var(--surface-2)' }}>
-        <AnhNguoi id={n.id} ten={n.ten} co={24} />{n.ten ?? t('(đã xoá)')}{vai && <small className="text-xs text-faint">{vai}</small>}
-        {nutBo(n, NUT_X_CHIP)}
-      </span>
-    );
-  };
   const ds1 = [...nguoi.values()];
   const daCo = new Set(ds1.filter((n) => n.nguon !== 'viec_chinh').map((n) => n.id));   // người của việc chính vẫn thêm riêng vào việc này được
   const coThem = suaDuoc;   // chủ SP 09/12 trưa: việc đã xong vẫn thêm theo dõi
-  if (gon) {
-    const ngan = (n: Nguoi) => (n.ten ?? '').trim().split(/\s+/).pop() ?? '';
-    const rong = nguoiHien(ds1, 4), hep = nguoiHien(ds1, 2);   // panel hẹp: index.css ẩn người thứ ba trở đi
-    const dong = () => { setHop(false); setMoHet(false); nut.current?.focus(); };
-    return (
-      <>
-        <span className="kgv-nhan">{t('Theo dõi')}</span>
-        <span className="kgv-gt">
-          {coThem || ds1.length
-            ? <button ref={nut} type="button" className="o-bam" aria-haspopup="dialog" aria-expanded={hop} aria-label={t('Người theo dõi: {ds}', { ds: ds1.map((n) => n.ten).join(', ') || t('Chưa có') })}
-              onClick={() => { setHop(true); if (!ds1.length && coThem) setMoHet(true); }}>{ds1.length ? <span className="ds-nguoi">{rong.hien.map((n) => <span key={n.id} className="nguoi-anh"><AnhNguoi id={n.id} ten={n.ten} co={24} /><b>{ngan(n)}</b></span>)}{rong.du > 0 && <b className="du-rong">+{rong.du}</b>}{hep.du > 0 && <b className="du-hep">+{hep.du}</b>}</span>
-                : <span className="text-faint">{t('Thêm người')}</span>}<span aria-hidden className="mui">▾</span></button>
-            : <span className="text-sm text-faint">{t('Chưa có')}</span>}
-          {hop && (
-            <HopNho nhan={t('Theo dõi')} nut={nut} onDong={dong}>
-              {moHet && coThem
-                ? <HopThemTheoDoi ds={ds} da={daCo} onDong={() => setMoHet(false)}
-                  onThem={async (ids) => { await goi((g) => (g.coTheSuaTheoDoi ? thaoTac.themTheoDoi(g, ids) : null)); setMoHet(false); }} />
-                : <>
-                  {/* N438 (mockup v71): mỗi người một hàng ảnh · tên · vai · ✕; không có quyền bỏ thì để trống cột ✕. */}
-                  {ds1.length ? <ul className="hang-nguoi">{ds1.map((n) => <li key={n.id}><AnhNguoi id={n.id} ten={n.ten} /><span className="t">{n.ten ?? t('(đã xoá)')}</span><small>{vaiCua(n)}</small>{nutBo(n)}</li>)}</ul>
-                    : <p className="m-0 px-4 py-3 text-sm text-faint">{t('Chưa có người theo dõi')}</p>}
-                  <div className="flex justify-between gap-2 border-t px-4 py-2.5" style={{ borderColor: 'var(--line)' }}>
-                    {coThem && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[32px]" onClick={() => setMoHet(true)}>{t('+ Thêm người')}</button>}
-                    <button type="button" className="btn btn-sm ml-auto min-h-[44px] sm:min-h-[32px]" onClick={dong}>{t('Đóng')}</button>
-                  </div>
-                </>}
-            </HopNho>
-          )}
-        </span>
-      </>
-    );
-  }
-  const an = moHet ? 0 : Math.max(0, ds1.length - TRAN_THEO_DOI);
-  const dong = <Cum nhan={t('Theo dõi')} rong nutTrong nut={suaDuoc
-    ? <button ref={nut} type="button" className="inline-grid min-h-[44px] min-w-[44px] place-items-center rounded-full border border-dashed bg-transparent p-0 text-base text-dim hover:text-[color:var(--text)] sm:h-[28px] sm:min-h-[28px] sm:w-[28px] sm:min-w-[28px]"
-      style={{ borderColor: 'var(--line-strong)' }} aria-label={t('Thêm người theo dõi')} aria-haspopup="dialog" aria-expanded={hop} onClick={() => setHop(true)}>+</button> : undefined}>
-    {ds1.length ? ds1.slice(0, ds1.length - an).map(chip) : <span className="text-sm text-faint">{t('Chưa có')}</span>}
-    {/* Chủ SP 22/11 (6.4): chật → "+n người", bấm mở hết tại chỗ; mở rồi có "Thu gọn". */}
-    {ds1.length > TRAN_THEO_DOI && <button type="button" className="link min-h-[44px] appearance-none whitespace-nowrap border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0"
-      aria-expanded={moHet} onClick={() => setMoHet((x) => !x)}>{moHet ? t('Thu gọn') : t('+{n} người', { n: an })}</button>}
-    {hop && (
-      <HopNho nhan={t('Thêm người theo dõi')} nut={nut} onDong={() => { setHop(false); nut.current?.focus(); }}>
-        <HopThemTheoDoi ds={ds} da={daCo} onDong={() => { setHop(false); nut.current?.focus(); }}
-          onThem={async (ids) => { await goi((g) => (g.coTheSuaTheoDoi ? thaoTac.themTheoDoi(g, ids) : null)); setHop(false); nut.current?.focus(); }} />
-      </HopNho>
-    )}
-  </Cum>;
-  if (!rieng) return dong;
-  return <div className={KHUNG_KHOI} style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>{dong}</div>;
+  const rong = nguoiHien(ds1, 10), hep = nguoiHien(ds1, 6);   // panel hẹp: index.css ẩn người thứ bảy trở đi
+  const dong = () => { setHop(false); setMoHet(false); nut.current?.focus(); };
+  return (
+    <>
+      <span className="kgv-nhan">{t('Theo dõi')}</span>
+      <span className="kgv-gt">
+        {coThem || ds1.length
+          ? <button ref={nut} type="button" className="o-bam" aria-haspopup="dialog" aria-expanded={hop} aria-label={t('Người theo dõi: {ds}', { ds: ds1.map((n) => n.ten).join(', ') || t('Chưa có') })}
+            onClick={() => { setHop(true); if (!ds1.length && coThem) setMoHet(true); }}>{ds1.length ? <span className="ds-anh">{rong.hien.map((n) => <span key={n.id} title={[n.ten ?? t('(đã xoá)'), vaiCua(n)].filter(Boolean).join(' · ')}><AnhNguoi id={n.id} ten={n.ten} co={24} /></span>)}{rong.du > 0 && <b className="du-rong">+{rong.du}</b>}{hep.du > 0 && <b className="du-hep">+{hep.du}</b>}</span>
+              : <span className="text-faint">{t('Thêm người')}</span>}<span aria-hidden className="mui">▾</span></button>
+          : <span className="text-sm text-faint">{t('Chưa có')}</span>}
+        {hop && (
+          <HopNho nhan={t('Theo dõi')} nut={nut} onDong={dong}>
+            {moHet && coThem
+              ? <HopThemTheoDoi ds={ds} da={daCo} onDong={() => setMoHet(false)}
+                onThem={async (ids) => { await goi((g) => (g.coTheSuaTheoDoi ? thaoTac.themTheoDoi(g, ids) : null)); setMoHet(false); }} />
+              : <>
+                {/* N438 (mockup v71): mỗi người một hàng ảnh · tên · vai · ✕; không có quyền bỏ thì để trống cột ✕. */}
+                {ds1.length ? <ul className="hang-nguoi">{ds1.map((n) => <li key={n.id}><AnhNguoi id={n.id} ten={n.ten} /><span className="t">{n.ten ?? t('(đã xoá)')}</span><small>{vaiCua(n)}</small>{nutBo(n)}</li>)}</ul>
+                  : <p className="m-0 px-4 py-3 text-sm text-faint">{t('Chưa có người theo dõi')}</p>}
+                <div className="flex justify-between gap-2 border-t px-4 py-2.5" style={{ borderColor: 'var(--line)' }}>
+                  {coThem && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[32px]" onClick={() => setMoHet(true)}>{t('+ Thêm người')}</button>}
+                  <button type="button" className="btn btn-sm ml-auto min-h-[44px] sm:min-h-[32px]" onClick={dong}>{t('Đóng')}</button>
+                </div>
+              </>}
+          </HopNho>
+        )}
+      </span>
+    </>
+  );
 }
 
 /** Hộp "Thêm người theo dõi" (mockup G4a): chọn nhiều (chip trong ô), người đã theo dõi hiện mờ "đang theo dõi", "Thêm n người". */

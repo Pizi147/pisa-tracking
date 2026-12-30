@@ -134,6 +134,18 @@ export const nguoiQuanLy = (): Set<number> => new Set(giuVai().filter((x) => x.k
 export const nguoiO = (vai: string, cn: number | null | undefined): number[] => (cn ? [...new Set(giuVai().filter((x) => x.k === vai && x.b === cn).map((x) => x.u))] : []);
 /** N173 (chủ SP 08/12): Admin chi nhánh (`office_admin`) gán ĐÚNG chi nhánh `cn` — theo dõi mặc định việc vận hành lớp (`theoDoiMacDinh`). 0 câu (cùng tập `giuVai`). */
 export const adminO = (cn: number | null | undefined): number[] => nguoiO('office_admin', cn);
+/** N569: thứ tự chọn Admin nhận việc: chỉ là Admin (hay kiêm TVV, GV) → kiêm Head / GĐCN → kiêm BPXL → kiêm Quản trị. Vai kiêm tính ở mọi chi nhánh. */
+const BAC_ADMIN: Record<string, number> = { manager: 1, branch_director: 1, scheduler: 2, system_admin: 3 };
+/**
+ * N569 (chủ SP 30/12 "Một Admin"): MỘT Admin gán đúng chi nhánh `cn` nhận việc "Admin nhận thông tin". `tru` = người bấm, người đã có việc cùng tuyến; `giu` = người đang giữ việc:
+ * còn là Admin chi nhánh thì giữ. Không ai → null, việc không sinh (không lùi về Head). 0 câu, hoặc một câu đếm việc mở khi cùng bậc có từ hai người.
+ */
+export function adminNhan(cn: number | null | undefined, o: { tru?: readonly (number | null | undefined)[]; giu?: readonly (number | null | undefined)[] } = {}): number | null {
+  const ds = adminO(cn).filter((u) => !o.tru?.includes(u)), giu = ds.find((u) => o.giu?.includes(u));
+  if (giu) return giu;
+  const bac = new Map(ds.map((u) => [u, Math.max(0, ...giuVai().filter((x) => x.u === u).map((x) => BAC_ADMIN[x.k] ?? 0))])), dau = Math.min(...bac.values());
+  return itViecNhat(ds.filter((u) => bac.get(u) === dau));
+}
 /** N470: BPXL gán ĐÚNG chi nhánh `cn` (Lead BPXL toàn hệ thống không vào) — theo dõi mặc định Xếp lịch MT. 0 câu. */
 export const bpxlO = (cn: number | null | undefined): number[] => nguoiO('scheduler', cn);
 /** N487 ⑥: chi nhánh có TVV để gán. 0 câu. */

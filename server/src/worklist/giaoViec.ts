@@ -60,6 +60,7 @@ import { datKhanVh, phamVi as phamViVanHanh, quanLyVanHanh } from './mgmttasks.t
 import { CHA_TUYEN_COT, CON_VC_SQL, EM_VC_SQL, KHUNG_TUYEN_SQL, LENH_VC_SQL, TVV_VC_SQL, docTuyenCha, nguoiViecChinh, theoDoiViecChinh, type NguoiViecChinh, type TuyenCha } from './tuyenChinh.ts';
 import { noiChuyenLopTuyenLe } from './tuyenLe.ts';
 import { xetLaiHen } from './viecHen.ts';
+import { adminHetVai } from './viecAdmin.ts';
 import { daBoTheoLichSu, gvCuaLop, gvcnCuaLop, theoDoiMacDinh, type NguoiMacDinh, type NhomTheoDoi } from './theoDoiMacDinh.ts';
 
 /* TL-1 (N61): `tra_lai` = vi_pham_tra_lai — GV xử lý vi phạm / lần xử lý TVV trả lại (người theo luật = `nguoi_nhan`, hết vai → GVCN → Head). */
@@ -108,7 +109,7 @@ export type PhanMeeting = (typeof PHAN_MEETING)[number];
 export type Nguon = 'gvcn' | 'tvv' | 'gv_ghi' | 'head' | 'cx' | 'tay' | 'tag';   // N197: 'tag' = được nhắc trong bình luận
 
 import { doiBpxl } from './xemViec.ts';
-import { CN_EM, CON_LAM, HOAT_DONG_O, KHUNG_SQL, LO_LENH_SQL, SUA_LA_GVCN_SQL, TU_GIAO_SQL, conHieuLuc, conLam } from './hieuLuc.ts';
+import { CN_EM, CON_LAM, HOAT_DONG_O, O_VIEC_CHINH, KHUNG_SQL, LO_LENH_SQL, SUA_LA_GVCN_SQL, TU_GIAO_SQL, conHieuLuc, conLam } from './hieuLuc.ts';
 export { CON_LAM, HOAT_DONG_O, conHieuLuc, conLam };   // rà #2233 P1-6: định nghĩa ở tệp lá hieuLuc.ts
 /** Câu SQL: id em của một dòng việc (`v` = bí danh bảng việc). */
 const SID_VIEC: Record<LoaiGiao, (v: string) => string> = {
@@ -702,9 +703,9 @@ export const VIEC_DA_DONG_SQL = () => `CASE y.doi_tuong_loai ${LOAI_GIAO.filter(
   .map((l) => `WHEN 'viec:${l}' THEN NOT EXISTS (SELECT 1 FROM ${BANG[l]} x_ WHERE x_.id = y.doi_tuong_id AND ${MO[l]})`).join(' ')}
   WHEN 'viec:van_hanh' THEN NOT EXISTS (SELECT 1 FROM tasks x_ WHERE x_.id = y.doi_tuong_id AND x_.progress NOT IN ('done', 'stopped')) ELSE 0 END`;
 
-/** N287: dòng theo dõi còn hiệu lực — thêm tay / được nhắc: còn làm việc là đủ; nguồn theo vai: còn vai ở chi nhánh việc như cũ. `t` = bí danh `viec_theo_doi`. */
+/** N287: dòng theo dõi còn hiệu lực — thêm tay / được nhắc: còn làm việc là đủ; nguồn theo vai: còn vai ở chi nhánh việc như cũ. N570 ③: dòng máy thêm vào việc chính (`them_boi` trống) còn phải có vai ở chi nhánh liên quan. `t` = bí danh `viec_theo_doi`. */
 export const THEO_DOI_CON = (loai: LoaiTheoDoi, t: string, cn: string, viec?: string) =>
-  `(CASE WHEN ${t}.nguon IN ('tay', 'tag') THEN ${CON_LAM(`${t}.user_id`)} ELSE ${HD_VIEC(loai, `${t}.user_id`, cn, viec)} END)`;
+  `(CASE WHEN ${t}.nguon IN ('tay', 'tag') THEN ${loai === 'van_hanh' ? `CASE WHEN ${t}.them_boi IS NULL AND EXISTS (SELECT 1 FROM tasks k_ WHERE k_.id = ${t}.ref_id AND k_.tuyen_loai IS NOT NULL) THEN ${O_VIEC_CHINH(`${t}.user_id`, `${t}.ref_id`)} ELSE ${CON_LAM(`${t}.user_id`)} END` : CON_LAM(`${t}.user_id`)} ELSE ${HD_VIEC(loai, `${t}.user_id`, cn, viec)} END)`;
 /** Người theo dõi đọc được panel — chỉ khi dòng còn hiệu lực (`THEO_DOI_CON`; baoPhTvv `xemViecBaoPh`: chỉ xem, không SĐT PH). */
 export const laNguoiTheoDoi = (loai: LoaiTheoDoi, id: number, uid: number, branchId: number | null) =>
   !!db().prepare(`SELECT 1 FROM viec_theo_doi t WHERE t.loai = ?1 AND t.ref_id = ?2 AND t.user_id = ?3 AND ${THEO_DOI_CON(loai, 't', '?4', 't.ref_id')}`).get(loai, id, uid, branchId);
@@ -981,7 +982,7 @@ const GIAO_NHAN_TIN = (loai: LoaiTheoDoi): string => {
   if (loai !== 'nhan_tin' && loai !== 'van_hanh') return '';
   const u = loai === 'nhan_tin' ? 'COALESCE(v.giao_boi, v.tao_boi)' : 'v.created_by';
   return ` UNION ALL SELECT v.id, CASE WHEN ${CON_LAM(u)} AND (SELECT g.moi IS NULL FROM viec_giao_lan g WHERE g.loai = ?1 AND g.ref_id = v.id AND g.truong = 'theo_doi' AND CAST(${u} AS TEXT) IN (g.cu, g.moi) ORDER BY g.id DESC LIMIT 1) IS NOT 1 THEN ${u} ELSE 0 END, 4, 0
-      FROM ${loai === 'nhan_tin' ? 'viec_nhan_tin v' : `tasks v JOIN tasks c_ ON c_.id = v.parent_task_id AND c_.tuyen_loai IN (${LE_NHAN_TIN.map((l) => `'${l}'`).join()}) AND v.source_type = 'tuyen'`} WHERE v.id IN (SELECT value FROM json_each(?2))`;
+      FROM ${loai === 'nhan_tin' ? 'viec_nhan_tin v' : `tasks v JOIN tasks c_ ON c_.id = v.parent_task_id AND c_.tuyen_loai IN (${[...LE_NHAN_TIN, 'chuyen_lop', 'doi_gv'].map((l) => `'${l}'`).join()}) AND v.source_type = 'tuyen'`} WHERE v.id IN (SELECT value FROM json_each(?2))`;
 };
 /** Tuyến lẻ mà mọi việc con máy sinh đều là Nhận thông tin (`tuyenLe.ts`; Kết thúc học thì không). */
 export const LE_NHAN_TIN = ['hv_moi', 'lo_trinh_moi', 'hoc_tiep', 'quay_lai', 'tam_dung', 'lop_moi'] as const;
@@ -991,7 +992,7 @@ function nguoiNhanLo(loai: LoaiTheoDoi, ids: readonly number[]): { id: number; u
   const cn = loai === 'van_hanh' ? 'v.branch_id' : CN_VIEC(loai, 'v');   // LPB-0: việc của lớp — chi nhánh lớp
   const pt = loai === 'van_hanh' ? 'v.assignee_user_id' : 'v.phu_trach_id';
   /* Tuyến quá hạn PR-B: người theo dõi nguồn `qua_han` (Head / Lead được báo quá hạn) không nhận tin sự kiện sau đó. */
-  return db().prepare(`SELECT t.ref_id AS id, t.user_id AS u, CASE WHEN t.nguon = 'tay' THEN 3 ELSE 0 END AS la, ${VE_CON_SQL('t')} AS vc FROM viec_theo_doi t JOIN ${BANG[loai]} v ON v.id = t.ref_id
+  return db().prepare(`SELECT t.ref_id AS id, t.user_id AS u, CASE WHEN t.nguon = 'tay' AND t.them_boi IS NOT NULL THEN 3 ELSE 0 END AS la, ${VE_CON_SQL('t')} AS vc FROM viec_theo_doi t JOIN ${BANG[loai]} v ON v.id = t.ref_id
       WHERE t.loai = ?1 AND t.ref_id IN (SELECT value FROM json_each(?2)) AND t.nguon != 'qua_han' AND ${THEO_DOI_CON(loai, 't', cn, 't.ref_id')}
       UNION SELECT v.id, ${pt}, 1, 0 FROM ${BANG[loai]} v WHERE v.id IN (SELECT value FROM json_each(?2)) AND ${pt} IS NOT NULL AND ${CON_LAM(pt)}${CO_BO_SOS(loai) ? ` UNION ALL SELECT id, a, 2, 0 FROM (${CO_BO_SOS(loai)})` : ''}${GIAO_NHAN_TIN(loai)}`)
     .all(loai, JSON.stringify(ids)) as { id: number; u: number; la: number; vc: number }[];
@@ -1027,7 +1028,7 @@ function nhanTuChinh(loai: LoaiTheoDoi, ids: readonly number[]): Map<number, Map
     const m = ra.get(r.id) ?? new Map<number, { duong: string; luu: boolean }>();
     ra.set(r.id, m);
     for (const x of n.ds) if (x.con !== 0 && lam.has(x.id) && !r.daBo(x.id) && !m.has(x.id)) {
-      m.set(x.id, { luu: x.con === 1, duong: c.loai === 'sos' ? `/cong-viec?viec=sos_cha:${c.id}` : c.loai.startsWith('k:') ? `/cong-viec?theo-doi=${c.loai}:${c.id}` : duongTinViec(c.loai as LoaiTheoDoi, c.id, n.giu === x.id, x.id) });
+      m.set(x.id, { luu: x.con === 1 && !x.may, duong: c.loai === 'sos' ? `/cong-viec?viec=sos_cha:${c.id}` : c.loai.startsWith('k:') ? `/cong-viec?theo-doi=${c.loai}:${c.id}` : duongTinViec(c.loai as LoaiTheoDoi, c.id, n.giu === x.id, x.id) });
     }
   }
   return ra;
@@ -1435,6 +1436,7 @@ export function donGiaoHetHieuLuc(o: { userId?: number; studentIds?: readonly nu
   o.roi?.push(...rows.map(({ gb, gl, ...r }) => ({ ...r, giao: [gb, gl] as [number | null, string | null] })));
   if (o.userId) capNhatNguoiNhanTraLai({ userId: o.userId }, boi);   // TL-1: người nhận theo luật hết vai → người kế (đổi chi nhánh em: `theoGvcnHienTai` làm)
   if (o.userId) nhanTinHetHieuLuc(o.userId);   // LPB-0 (rà PTA #2266 P1-3): người chốt việc Nhận thông tin hết vai → chốt lại theo N74 (một nguồn cho mọi nơi đọc)
+  if (o.userId) adminHetVai(o.userId, boi);   // N569: việc Admin của Chuyển lớp, Đổi GV
   if (o.userId) xetLaiHen(boi);   // N543: hẹn chưa tới tuần: việc, tin sang người đang phụ trách
   if (o.userId) banGiaoGvHetVai(o.userId, boi);   // Tuyến quá hạn PR-B: người viết Bàn giao đổi GV hết vai → người viết theo luật lúc này
   return rows.length + (o.userId ? vanHanhHetHieuLuc(o.userId, boi, o.roi) : 0);
@@ -3009,8 +3011,8 @@ function dongDuyetHan(r: any, today: string, uid: number): WorkItem {
   };
 }
 
-/** Đợt 66b: HV của "GVCN / BPXL nhận thông tin · {HV}" khi hồ sơ HV đã xoá (không còn `task_students`) — lấy ở tên việc; "… · {lớp}" là việc của cả lớp. */
-const hvNhanTin = (r: any): string | null => { const ten = /^(?:GVCN|BPXL) nhận thông tin · (?:.+ · )?([^·]+)$/.exec(r.nhan ?? '')?.[1]; return ten && ten !== r.vh_lop ? ten : null; };
+/** Đợt 66b: HV của "GVCN / BPXL / Admin nhận thông tin · {HV}" khi hồ sơ HV đã xoá (không còn `task_students`) — lấy ở tên việc; "… · {lớp}" là việc của cả lớp. */
+const hvNhanTin = (r: any): string | null => { const ten = /^(?:GVCN|BPXL|Admin) nhận thông tin · (?:.+ · )?([^·]+)$/.exec(r.nhan ?? '')?.[1]; return ten && ten !== r.vh_lop ? ten : null; };
 
 /** VH-1 (8): một dòng "Việc được giao" Vận hành — nhóm (null = Không phân loại), việc cha, người giao. `/cong-viec?viec=mgmt:<id>` mở panel cập nhật tiến độ. */
 function dongVanHanh(r: any, today: string, uid: number, giu: number | null = uid): WorkItem {

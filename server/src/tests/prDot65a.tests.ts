@@ -7,6 +7,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 
 export async function runPrDot65aTests(t: YThucTestKit) {
+  const { tatAdminMau } = await import('./tatAdminMau.ts');
   const { check, checkAsync, assert, conn, P, TODAY, addDays, classId } = t as any;
   console.log('\nĐợt 65a · Case, tin, Công việc');
   const accounts: any = await import('../platform/accounts.ts');
@@ -43,6 +44,7 @@ export async function runPrDot65aTests(t: YThucTestKit) {
   // ---------------------------------------------------------------- câu 3 · xong "Nhận thông tin" chỉ báo người giao
   check('65a-3a · N560 ③: GVCN, BPXL xong "Nhận thông tin" của Lộ trình mới: chỉ người giao và người tự bấm Theo dõi (việc con, việc chính) có tin; việc con cuối làm việc chính tự xong cũng vậy; người giao tự làm thì không tin', thu(() => {
     const hv = one(`SELECT s.id, s.full_name ten FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' WHERE e.class_id = ? ORDER BY s.id`, FT), theo = nguoi(['teacher', ['MB']]), theoChinh = nguoi(['teacher', ['MB']]);
+    tatAdminMau(conn);   // Đợt 70: Admin thử ở prDot70; `thu` trả lại vai
     const chay = (khoa: number, xongBang: (u: number) => any) => {
       lam(() => tl.tuyenLe(HEAD, 'lo_trinh_moi', { khoa, lop: FT, hv: [hv], dong: [], tao: true }));
       const cha = one(`SELECT id FROM tasks WHERE tuyen_loai = 'lo_trinh_moi' AND tuyen_khoa = ?`, khoa).id, con = all('SELECT id, assignee_user_id u FROM tasks WHERE parent_task_id = ? ORDER BY id', cha);

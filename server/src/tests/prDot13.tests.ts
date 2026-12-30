@@ -561,6 +561,9 @@ export async function runPrDot13Tests(t: any) {
     for (const v of all("SELECT * FROM viec_bao_ph WHERE student_id = ? AND trang_thai = 'mo' AND lenh_chuyen_id IS NOT NULL", sid)) ra.set(`ph${v.id}`, { viec: 'Trao đổi với PH', nguoi: ten(v.phu_trach_id ?? bph.nguoiGiuBaoPh(sid, v.nguoi_luat)[0])!, han: v.han_chon ?? v.han });
     for (const v of all(`SELECT v.*, d.lop_dich_id dich FROM viec_nhan_tin_dong d JOIN viec_nhan_tin v ON v.id = d.viec_id JOIN lenh_chuyen_lop l ON l.id = d.lenh_id
       WHERE l.student_id = ? AND v.trang_thai = 'mo' AND COALESCE(d.mau, '') NOT IN ('x', 'huy', 'ngay', 'tat')`, sid)) ra.set(`nt${v.id}:${v.dich}`, { viec: 'Nhận thông tin · Chuyển lớp', nguoi: ten(v.phu_trach_id ?? v.nguoi_luat)!, han: v.han_chon ?? v.han });
+    /* Đợt 70 (N569): việc của Admin là việc con giao tay của tuyến Chuyển lớp. */
+    for (const v of all(`SELECT t.id, t.due_date han, t.assignee_user_id u FROM tasks t JOIN tasks c ON c.id = t.parent_task_id AND c.tuyen_loai = 'chuyen_lop' JOIN task_students s ON s.task_id = t.id
+      WHERE s.student_id = ? AND t.title LIKE 'Admin nhận thông tin%' AND t.progress NOT IN ('done', 'stopped')`, sid)) ra.set(`ad${v.id}`, { viec: 'Nhận thông tin · Chuyển lớp', nguoi: ten(v.u)!, han: v.han });
     xoaNho();
     return ra;
   };
@@ -584,7 +587,7 @@ export async function runPrDot13Tests(t: any) {
     chuyen(P.mbManager, sid, den, tuan, true);
     const that = moiSo(truoc, viecThat(sid, tu));
     assert(xep(phang(xem)) === xep(that), `${ai}: xem ${xep(phang(xem))} ≠ thật ${xep(that)}`);
-    assert(JSON.stringify(xem.map((v) => v.viec)) === JSON.stringify(mong), `${ai}: ${JSON.stringify(xem)}`);
+    assert(JSON.stringify([...new Set(xem.map((v) => v.viec))]) === JSON.stringify(mong), `${ai}: ${JSON.stringify(xem)}`);
   };
   const emLop = (lop: number, n = 1) => all(`SELECT e.student_id id FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND s.archived_at IS NULL
     AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = e.student_id AND l.trang_thai = 'cho') ORDER BY e.student_id LIMIT ?`, lop, n).map((r) => r.id as number);
@@ -749,9 +752,9 @@ export async function runPrDot13Tests(t: any) {
   const tr: any = await import('../classes/transition.ts');
   const tvv = one("SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'consultant' AND ur.status = 'active' AND ur.branch_id = (SELECT branch_id FROM classes WHERE id = ?) ORDER BY ur.user_id", L).id as number;
   const maxViec = () => (one('SELECT COALESCE(MAX(id), 0) n FROM tasks').n as number);
-  const TEN_CON: Record<string, string> = { 'GVCN nhận thông tin': 'Nhận thông tin', 'BPXL nhận thông tin': 'Nhận thông tin' };
+  const TEN_CON: Record<string, string> = { 'GVCN nhận thông tin': 'Nhận thông tin', 'BPXL nhận thông tin': 'Nhận thông tin', 'Admin nhận thông tin': 'Nhận thông tin' };
   /** Việc con của tuyến vừa sinh sau mốc `tu`, đọc thẳng bảng việc. */
-  const conMoi = (tu: number, them = ''): V[] => all(`SELECT t.title, t.due_date han, u.full_name nguoi FROM tasks t JOIN users u ON u.id = t.assignee_user_id WHERE t.id > ? AND t.source_type = 'tuyen' AND t.parent_task_id IS NOT NULL ${them}`, tu)
+  const conMoi = (tu: number, them = ''): V[] => all(`SELECT t.title, t.due_date han, u.full_name nguoi FROM tasks t JOIN users u ON u.id = t.assignee_user_id WHERE t.id > ? AND t.source_type = 'tuyen' AND t.parent_task_id IS NOT NULL AND NOT (t.title LIKE 'Admin nhận thông tin%' AND EXISTS (SELECT 1 FROM tasks c WHERE c.id = t.parent_task_id AND c.tuyen_loai = 'chuyen_lop')) ${them}`, tu)   /* việc Admin của Chuyển lớp: `viecThat` */
     .map((r) => ({ viec: TEN_CON[r.title.split(' · ')[0]] ?? r.title.split(' · ')[0], nguoi: r.nguoi, han: r.han }));
   const giongNhau = (ai: string, xem: any[], that: V[], soDong: number) => {
     assert(xem.length === soDong, `${ai}: mong ${soDong} dòng, có ${JSON.stringify(xem)}`);
@@ -901,7 +904,7 @@ export async function runPrDot13Tests(t: any) {
     const GN = 'Nhận thông tin', NGAY = ['Bàn giao', GN], HEN = [...BA, GN];
     /* Bàn giao có hai vai một dòng ("GVCN X, GV bộ môn"): so người chính. */
     const so = (ai: string, x: any[], that: V[], mong: string[]) => {
-      assert(JSON.stringify(x.map((v) => v.viec)) === JSON.stringify(mong), `${ai}: ${JSON.stringify(x)}`);
+      assert(JSON.stringify([...new Set(x.map((v) => v.viec))]) === JSON.stringify([...new Set(mong)]), `${ai}: ${JSON.stringify(x)}`);
       assert(xep(phang(x)) === xep(that), `${ai}: xem ${JSON.stringify(x)} ≠ thật ${xep(that)}`);
     };
     thu(() => { mo(); so('mới · ngay', xem(), lam({ chon: 'lo_trinh_moi' }), NGAY); })();
