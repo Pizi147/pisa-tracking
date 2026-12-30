@@ -116,6 +116,8 @@ export type ThuongSheet = {
 
 export const lichCua = (r: Row, k: string) => r.skillSchedule.find((x) => x.skill === k);
 export const ketQuaCua = (r: Row, k: string) => r.result.skills.find((x) => x.skill === k);
+/** Đợt 71e: [điểm, tổng] ô đang hiện — máy chủ so khi ghi vắng (`kiemChamTrung`). */
+export const diemThuongLucMo = (x: { score: number | null; total: number | null } | undefined): (number | null)[] => [x?.score ?? null, x?.total ?? null];
 
 /**
  * MỘT Ô CỦA DÒNG — dữ liệu cho `ODiemThuong`, dùng chung cho lưới và màn điện thoại (MotKyNang) để hai nơi không lệch.
@@ -193,7 +195,7 @@ export function OHuyGo({ ly, chuaCham = false, children }: { ly: string | null; 
 }
 
 /** Đợt 40a-2: ô vừa lưu điểm của lưới — một ô mỗi lúc. `diem` = điểm vừa lưu: ô đổi khác đi (huỷ, vắng, hoàn tác) thì dấu hết đúng. */
-type VuaLuu = { o: string; diem: number; lui?: () => void };
+type VuaLuu = { o: string; diem: number | null; lui?: () => void; /** Đợt 71e: vừa ghi vắng (`diem` null). */ vang?: true };
 
 /**
  * Lưu một ô của lưới lớp thường cho MỘT dòng — cùng dáng `useSaveScore` của FT: trạng thái lưu riêng TỪNG Ô,
@@ -215,7 +217,9 @@ export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => 
   const gui = async (skill: string, body: Record<string, unknown>, opts: SaveOpts = {}): Promise<any | null> => {
     if (inflight.current.has(skill)) return null;
     inflight.current.add(skill);
-    tt.batDau(skill);
+    /* Đợt 71e (K8-L03): lưu nhận xét không đụng ô điểm còn lệnh lưu lỗi — "Lưu lại" ở lại tới khi điểm lưu thật. */
+    const giuLoi = 'nhanXet' in body && tt.hong.current.has(skill), bo = () => { if (!giuLoi) tt.bo(skill); };
+    if (!giuLoi) tt.batDau(skill);
     try {
       const r = await api.put<any>(`/regular/attempts/${attemptId}/scores/${encodeURIComponent(skill)}${thamSoHang(hangLuoi)}`, body,
         /* PTA rà #2438: đang hỏi = CHƯA lưu — bỏ "Đang lưu…" của ô; trả lời Ghi đè thì gửi lại, Giữ thì `laGiuDiem` dọn. */
@@ -226,7 +230,7 @@ export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => 
       /* Đợt 20b (N387, D20B-8): sửa đè điểm không hệ quả (`dao`) không đổi việc nào → khỏi gọi lại /my-work. */
       const ds = ['/regular', ...duongLopLuu(hangLuoi), '/attempts', '/students', '/tong-quan', ...(r?.dao && !r.tuDong ? [] : ['/my-work']), ...(r?.tuDong?.chamBu ? ['/cham/qua-30-ngay'] : [])];
       if ('noShow' in body) ds.forEach((p) => invalidate(p)); else invalidateGop(...ds);
-      tt.thanhCong(skill);
+      if (!giuLoi) tt.thanhCong(skill);
       if (!r?.tuDong?.chamBu) thongBaoTuDong(toast, `thuong:${attemptId}:${skill}`, tenMonNgan(ct, skill), tenHv, r?.tuDong);   // rà chặn cứng ⑤
       /* Rà chặn cứng ④: điểm đè điểm cũ, không hệ quả ngoài ô → Hoàn tác ngắn (`dao`, máy chủ trả ô về nguyên như trước). */
       if (datVuaLuu) datVuaLuu(typeof body.score === 'number' ? { o: `${attemptId}:${skill}`, diem: body.score, lui: luiCua(skill, body, r) } : null);
@@ -242,9 +246,9 @@ export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => 
       return r ?? {};
     } catch (e: any) {
       /* Chấm trùng: "Giữ điểm" — không lỗi, bỏ bản nháp, tải lại để ô hiện điểm người kia vừa nhập. */
-      if (laGiuDiem(e)) { tt.bo(skill); onReload(); if (opts.nem) throw e; return { giuDiem: true }; }
+      if (laGiuDiem(e)) { bo(); onReload(); if (opts.nem) throw e; return { giuDiem: true }; }
       /* Hộp lý do đang mở: câu lỗi hiện trong hộp, ô không bật "Lưu lại". */
-      if (opts.nem) { tt.bo(skill); throw e; }
+      if (opts.nem) { bo(); throw e; }
       /*
        * Máy chủ TỪ CHỐI lệnh "-" (ví dụ Q5: dời vượt qua đợt kế tiếp; chưa tới tuần thi): gửi lại y nguyên không bao giờ
        * thành — báo đúng câu của máy chủ, ô về giá trị đã lưu, không có "Lưu lỗi · Thử lại". Lỗi mạng / 5xx vẫn có.
@@ -255,7 +259,7 @@ export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => 
         return null;
       }
       tt.hongO(skill, body, e.message);
-      toast.push('error', `${tenO(skill)}: ${e.message}`);
+      if (!('noShow' in body && datVuaLuu)) toast.push('error', `${tenO(skill)}: ${e.message}`);
       return null;
     } finally {
       inflight.current.delete(skill);
@@ -280,18 +284,22 @@ export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => 
     (await gui(skill, p, opts)) !== null;   // trường trống (lyDo, diemLucMo) JSON tự bỏ
 
   /* Dấu "-" gửi RIÊNG (máy chủ không nhận kèm điểm/tổng): ghi dấu là dời môn sang tuần sau, gỡ dấu là trả về tuần cũ. */
-  const dau = async (skill: string, bat: boolean, hoanTac?: () => void, traLai = false) => {
-    const r = await gui(skill, traLai ? { noShow: true, hoanTac: true } : { noShow: bat });   // `traLai`: Hoàn tác của "Bỏ vắng" — dấu và lịch về như trước khi bỏ
+  const dau = async (skill: string, bat: boolean, hoanTac?: () => void, /** Đợt 71e: [điểm, tổng] ô đang hiện. */ lucMo?: (number | null)[], traLai = false) => {
+    const r = await gui(skill, traLai ? { noShow: true, hoanTac: true } : { noShow: bat, ...(bat ? { diemLucMo: lucMo } : {}) });
+    if (r?.giuDiem) return false;   // giữ điểm người kia: chưa ghi vắng
+    // `traLai`: Hoàn tác của "Bỏ vắng" — dấu và lịch về như trước khi bỏ
     if (r && bat) {
       /* Rà 11/11 G1-03: lớp thường cũng có Hoàn tác 10 s (= gỡ "-"), như FT. NHAP-DIEM-b: "-" đè lên điểm (máy chủ cất điểm, `daCat`) →
          Hoàn tác = Khôi phục (điểm về + bỏ vắng), không chỉ gỡ "-". */
       const traDiem = r.daCat ? () => void guiHuyDiem(toast, { attemptId, skill, mon: tenMonNgan(ct, skill), tenHv, huy: false, onDone: onReload }) : null;
+      /* Đợt 71e (K8-L14): lưới báo ngay tại ô, không thông báo góc (che ô đang gõ). Máy huỷ luôn, hay gửi lặp thì vẫn nói bằng thông báo. */
+      if (datVuaLuu && r.moved && !r.lapVang) { const lui = traDiem ?? hoanTac ?? (() => void dau(skill, false)); datVuaLuu({ o: `${attemptId}:${skill}`, diem: null, vang: true, lui: () => { datVuaLuu(null); lui(); } }); return true; }
       thongBaoVang(toast, `${attemptId}:${skill}`, tenMonNgan(ct, skill), tenHv,   // K4: gõ "-" và nút Vắng cùng một thông báo
         r.khongDuThi ? { kq: 'khong-du-thi' } : r.moved ? { kq: 'doi', tuanMoi: r.tuanMoi } : null, r.lapVang ? undefined : traDiem ?? hoanTac ?? (() => void dau(skill, false)));
     } else if (r && r.moved) {
       toast.push('ok', t('Đã bỏ vắng {tenMonNgan}{x} · về {x2}', { tenMonNgan: tenMonNgan(ct, skill), x: tenHv ? ` · ${tenHv}` : '', x2: r.tuanMoi ?? t('tuần cũ') }), {
         key: `vang:${attemptId}:${skill}`, ms: HOAN_TAC_VANG_MS, demLui: true,
-        hanhDong: { nhan: t('Hoàn tác'), onBam: () => void dau(skill, true, undefined, true) },
+        hanhDong: { nhan: t('Hoàn tác'), onBam: () => void dau(skill, true, undefined, undefined, true) },
       });
     } else if (r && r.giuLich) {
       toast.push('ok', t('Đã bỏ vắng {tenMonNgan}{x} · giữ {x2}', { tenMonNgan: tenMonNgan(ct, skill), x: tenHv ? ` · ${tenHv}` : '', x2: r.tuanMoi ?? t('tuần mới') }));   // PR-BV: tuần mới đã có điểm
@@ -305,7 +313,7 @@ export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => 
   const luuLai = (skill: string) => { const b = tt.hong.current.get(skill); if (b) void gui(skill, b); };
   const retry = () => { for (const k of [...tt.hong.current.keys()]) luuLai(k); };
   /* OV-4b: nhận xét lưu riêng (hộp "Nhận xét"); lỗi ném ra để hộp giữ chữ đã gõ. */
-  const nhanXet = async (skill: string, v: string | null) => (await gui(skill, { nhanXet: v }, { nem: true })) !== null;
+  const nhanXet = async (skill: string, v: string | null, lucMo?: string | null) => (await gui(skill, { nhanXet: v, nhanXetLucMo: lucMo }, { nem: true })) !== null;
 
   /* PTA [XM] 22/11 (luật đơn giản hoá: thao tác tự nhiên, không thêm bước): gõ điểm vào môn ĐÃ HUỶ = máy chủ tự khôi phục + lưu (NHAP-DIEM-b) —
      toast "Đã khôi phục" có Hoàn tác 10 s (huỷ lại, điểm vừa gõ cất như Huỷ điểm). */
@@ -581,7 +589,7 @@ export function useMenuOThuong(row: Row, sheet: ThuongSheet, onReload: () => voi
     return (
       <HopThaoTacMt key={`${hop.t}:${hop.k}`} thaoTac={hop.t} attemptId={row.attemptId} skill={hop.k} ct={ct} laThuong
         quanLy={sheet.canPlan} gvcn={!!sheet.laGvcn} trongHop={trongKhung} neo={neo.current}
-        row={{ periodId: null, weekStart: s?.weekStart ?? null, deadline: s?.deadline ?? null, vangRa: s?.vangRa }}
+        row={{ periodId: null, weekStart: s?.weekStart ?? null, deadline: s?.deadline ?? null, vangRa: s?.vangRa, diemLucMo: diemThuongLucMo(ketQuaCua(row, hop.k)) }}
         onClose={() => setHop(null)} onDone={onReload} />
     );
   })();
@@ -679,7 +687,7 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
         const nutNx = (s?.nhanXetDuoc ?? canEdit) && s ? (
           <NutNhanXet tenMon={tenMon(sheet.programme.code, k)} giaTri={s.nhanXet ?? null} dau={gon}
             phu={[row.studentName, sheet.class.code, s.weekStart ? tuanLich(s.weekStart, homNay) : null].filter(Boolean).join(' · ')}
-            nguon={{ bang: 'assessment_scores', id: row.attemptId, cot: 'comment', kyNang: k }} onLuu={(v) => nhanXet(k, v)} />
+            nguon={{ bang: 'assessment_scores', id: row.attemptId, cot: 'comment', kyNang: k }} onLuu={(v, mo) => nhanXet(k, v, mo)} />
         ) : null;
         const daLuu = vuaLuu?.o === `${row.attemptId}:${k}` && vuaLuu.diem === cell.diem ? vuaLuu : null;
         const oDiem = (
@@ -695,7 +703,7 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
             tenMon={tenMon(sheet.programme.code, k)}
             tenHv={row.studentName}
             onSave={(p, o) => (huy && !s!.huyQuaHan ? luuHuy : luu)(k, p, o)}
-            onDau={(bat, ht) => dau(k, bat, ht)}
+            onDau={(bat, ht, mo) => dau(k, bat, ht, mo)}
             onLoiNhap={(c) => loiNhap(k, c)}
             moTaId={dung && !huy ? `tt-${row.attemptId}-${k}` : undefined}
             inputRef={(el) => register(ci, el)}
@@ -759,7 +767,7 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
             return s && neo ? (
               <HopNhanXetThuong anchor={neo} tenMon={tenMon(ct, nxMo)} giaTri={s.nhanXet ?? null}
                 phu={[row.studentName, sheet.class.code, s.weekStart ? tuanLich(s.weekStart, homNay) : null].filter(Boolean).join(' · ')}
-                nguon={{ bang: 'assessment_scores', id: row.attemptId, cot: 'comment', kyNang: nxMo }} onLuu={(v) => nhanXet(nxMo, v)} onDong={() => setNxMo(null)} />
+                nguon={{ bang: 'assessment_scores', id: row.attemptId, cot: 'comment', kyNang: nxMo }} onLuu={(v, mo) => nhanXet(nxMo, v, mo)} onDong={() => setNxMo(null)} />
             ) : null;
           })()}
         </OBang>

@@ -1,10 +1,11 @@
-import { useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react';
 import { api } from '../../lib/api.ts';
 import { createPortal } from 'react-dom';
 import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { DongQuyChe, KhungPanel, NUT_DONG } from '../../ui/KhungPanel.tsx';
 import { useToast } from '../../ui/Toast.tsx';
+import { HaiBan } from '../../ui/HaiBan.tsx';
 import { HopBoChu } from '../../ui/Drawer.tsx';
 import { CHU_TOI_THIEU, HAN_HANG, TRAN_CHU_DAI, addDaysIso, chenHan, hanBaoPh, ngayNgan, quyCheBaoTinhHinh, quyCheHoiTinhHinh, type ViecSinh } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -89,7 +90,10 @@ export function HopTinhHinh({ neo, che, homNay, onDong, onXong }: {
   const [luu, setLuu] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const [hoiBo, setHoiBo] = useState(false);   // S4-GD: hộp chung "Bỏ chữ đang gõ?" thay hộp gốc trình duyệt
-  const daDoi = chu.trim() !== (che.loai === 'sua' ? che.x.noiDung : '');
+  /* Đợt 71e: câu hỏi lúc mở hộp, và bản người khác vừa ghi. */
+  const goc = useRef(che.loai === 'sua' ? che.x.noiDung : '');
+  const [trung, setTrung] = useState<{ bao: string; kia: string | null } | null>(null);
+  const daDoi = chu.trim() !== goc.current;
   const chonEm = che.loai === 'bao' ? che.chonEm : undefined;
   const tieuDe = che.loai === 'bao' ? t('Báo tình hình học tập') : che.loai === 'hoi' ? t('Hỏi tình hình học tập')
     : che.x.chieu === 'gv_tvv' ? t('Sửa tình hình học tập') : t('Sửa câu hỏi');
@@ -97,7 +101,7 @@ export function HopTinhHinh({ neo, che, homNay, onDong, onXong }: {
   const ngan = chu.trim().length < TOI_THIEU;
   const dai = chu.length > TOI_DA;
   const gui = async () => {
-    if (ngan || dai || (canEm && !em.length)) return;
+    if (ngan || dai || trung || (canEm && !em.length)) return;
     setLuu(true); setLoi(null);
     try {
       if (che.loai === 'bao' || che.loai === 'hoi') {
@@ -115,11 +119,18 @@ export function HopTinhHinh({ neo, che, homNay, onDong, onXong }: {
         if (!moVuaSinh(r.viecSinh, { chu: cau, hoan: rut })) toast.hoanTac(cau, () => void rut(), { key: 'tinh-hinh' });
         return;
       }
-      await api.patch(`/tinh-hinh/${che.x.id}`, { noiDung: chu.trim() });
+      await api.patch(`/tinh-hinh/${che.x.id}`, { noiDung: chu.trim(), noiDungCu: goc.current });
       toast.push('ok', t('Đã lưu'));
       lamMoi(); onXong(); onDong();
-    } catch (e: any) { setLoi(e.message); } finally { setLuu(false); }
+    } catch (e: any) {
+      /* Đợt 71e (K9-L07): người khác vừa sửa câu hỏi → lấy bản đang lưu, hiện hai bản. Không đọc được thì giữ câu báo của máy chủ. */
+      const moi = e?.status === 409 && che.loai === 'sua' ? await api.get<{ moTa: { noiDung: string } | null }>(`/giao-viec/tinh_hinh/${che.x.id}`).then((g) => g.moTa?.noiDung ?? null, () => null) : null;
+      if (moi !== null && moi !== goc.current) setTrung({ bao: t('Ô này vừa có người sửa'), kia: moi }); else setLoi(e.message);
+    } finally { setLuu(false); }
   };
+  const [giuChu, setGiuChu] = useState(false);
+  useEffect(() => { if (giuChu) { setGiuChu(false); void gui(); } }, [giuChu]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const nhanBan = () => { goc.current = trung?.kia ?? ''; setTrung(null); return goc.current; };
   /* F03: đang gửi thì chưa đóng (kết quả về sẽ đóng hộp) — không để lần gửi cũ đóng nhầm hộp mới mở. */
   const ngoai = () => { if (luu) return; if (daDoi) setHoiBo(true); else onDong(); };
   /* Mockup v20 C3 / F3: 375 → tấm dưới rộng hết màn (nền mờ), máy rộng → hộp neo nút. */
@@ -184,12 +195,13 @@ export function HopTinhHinh({ neo, che, homNay, onDong, onXong }: {
           readOnly={luu} aria-invalid={dai} onChange={(e) => setChu(e.target.value)} />
         {dai && <span role="alert" className="text-[13px] font-semibold text-late">{t('Quá {n} ký tự — bớt chữ để lưu', { n: chu.length - TOI_DA })}</span>}
       </label>
+      {trung && <HaiBan {...trung} onGiu={() => { nhanBan(); setGiuChu(true); }} onDung={() => setChu(nhanBan())} />}
       {loi && <p role="alert" className="m-0 rounded-lg border border-late-line bg-late-bg px-3 py-2 text-[13px] text-late" >⚠ {loi} · {t('Chữ của bạn vẫn còn.')}</p>}
       {/* GD-4b dòng quy chế: Q36 (GV báo) · Q63 (TVV hỏi) — ngay trên hàng nút của hộp. */}
       {(che.loai === 'bao' || che.loai === 'hoi') && <DongQuyChe px="px-0" qc={che.loai === 'bao' ? quyCheBaoTinhHinh() : quyCheHoiTinhHinh()} />}
       <div className="flex justify-end gap-2 border-t pt-2.5" style={{ borderColor: 'var(--line)' }}>
         <button type="button" className="btn max-sm:h-11 max-sm:flex-1" onClick={ngoai}>{t('Đóng')}</button>
-        <button type="button" className="btn btn-primary max-sm:h-11 max-sm:flex-1" disabled={luu || ngan || dai || (canEm && !em.length)} onClick={() => void gui()}
+        <button type="button" className="btn btn-primary max-sm:h-11 max-sm:flex-1" disabled={luu || ngan || dai || !!trung || (canEm && !em.length)} onClick={() => void gui()}
           title={luu ? undefined : canEm && !em.length ? t('Chọn HV trước') : ngan ? t('Cần ít nhất {n} ký tự', { n: TOI_THIEU }) : dai ? t('Tối đa {n} ký tự', { n: TOI_DA }) : undefined}>
           {luu ? t('Đang gửi…') : che.loai === 'bao' ? t('Gửi TVV') : che.loai === 'hoi' ? t('Gửi GVCN') : t('Lưu')}
         </button>

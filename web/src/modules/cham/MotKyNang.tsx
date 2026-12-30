@@ -393,7 +393,7 @@ function DongThuongMot({ row, k, sheet, tongCot, active, onReload, inputRef, onK
         ) : (
           (() => {
             const o = <ODiemThuong lon tongLaySan cell={cell} tongCot={tongCot} canEdit={canEdit} tenMon={tenMonO} tenHv={row.studentName}
-              onSave={(p, o) => (huy && !s.huyQuaHan ? luuHuy : luu)(k, p, o)} onDau={(bat, ht) => dau(k, bat, ht)} onLoiNhap={(x) => loiNhap(k, x)}
+              onSave={(p, o) => (huy && !s.huyQuaHan ? luuHuy : luu)(k, p, o)} onDau={(bat, ht, mo) => dau(k, bat, ht, mo)} onLoiNhap={(x) => loiNhap(k, x)}
               inputRef={inputRef} onKeyDown={onKeyDown} />;
             /* PTA [XM] 22/11: môn đã huỷ — chip, bấm thành ô nhập; gõ điểm = tự khôi phục (Hoàn tác ở toast). */
             return huy ? <OHuyGo ly={lyHuy} chuaCham={s.huyQuaHan}>{o}</OHuyGo> : o;
@@ -404,7 +404,7 @@ function DongThuongMot({ row, k, sheet, tongCot, active, onReload, inputRef, onK
           {s && (s.nhanXetDuoc ?? canEdit) && !dung && (
             <NutNhanXet lon tenMon={tenMonO} giaTri={s.nhanXet ?? null}
               phu={[row.studentName, sheet.class.code, s.weekStart ? tuanLich(s.weekStart) : null].filter(Boolean).join(' · ')}
-              nguon={{ bang: 'assessment_scores', id: row.attemptId, cot: 'comment', kyNang: k }} onLuu={(v) => nhanXet(k, v)} />
+              nguon={{ bang: 'assessment_scores', id: row.attemptId, cot: 'comment', kyNang: k }} onLuu={(v, mo) => nhanXet(k, v, mo)} />
           )}
           {s && menuO(k, true)}
         </span>

@@ -305,7 +305,7 @@ export function NutNhanXet({ tenMon, phu, giaTri, lon = false, dau = false, onLu
   /** P14 DICH: ô của nhận xét (lượt × môn) — hộp có nút "Dịch" cho nhận xét đã lưu. */
   nguon?: NguonDich | null;
   /** Ném lỗi khi máy chủ từ chối — hộp hiện câu lỗi, giữ chữ đã gõ. */
-  onLuu: (v: string | null) => Promise<boolean>;
+  onLuu: (v: string | null, /** Đợt 71e: chữ lúc mở. */ lucMo: string | null) => Promise<boolean>;
 }) {
   const [neo, setNeo] = useState<HTMLButtonElement | null>(null);
   const [mo, setMo] = useState(false);

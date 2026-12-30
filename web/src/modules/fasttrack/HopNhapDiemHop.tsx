@@ -20,7 +20,8 @@ import { MuiTenKyVong } from '../../ui/BieuTuong.tsx';
 import { useBaoHopLyDoMo } from '../../ui/SaveState.tsx';
 import { SK_HOAN_TAC_DIEM } from '../cham/thongBaoVang.ts';
 import { cungGvCham, gvChamPayload, gvChamThanhChon } from '../cham/GvCham.tsx';
-import { ChonNhom, viDuNhanXet } from './NhanXet.tsx';
+import { ChonNhom, useChuLucMo, viDuNhanXet } from './NhanXet.tsx';
+import { HaiBan } from '../../ui/HaiBan.tsx';
 import {
   bandBanDau, chanDau, coDiemChinhThuc, diemLucMoCua, laGiuDiem, suaDuoc, type SavePatch} from './ScoreEntry.tsx';
 import { GiaTriSua } from '../cases/TaiCho.tsx';
@@ -66,6 +67,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const [vals, setVals] = useState(vals0);
   const [bandText, setBandText] = useState(band0);
   const [nx, setNx] = useState(cell.nhanXet ?? '');
+  const cm = useChuLucMo(cell.nhanXet);
   /* N120 · N97: nhận xét ĐÃ CÓ hiện dạng chữ — bấm chữ mới thành ô gõ (chữ đang gõ giữ trong `nx`, lưu như cũ). Chưa có → ô gõ ngay. */
   const [goNx, setGoNx] = useState(() => !(cell.nhanXet ?? '').trim());
   const nguonNx: NguonDich | null = ctx.attemptId ? { bang: 'assessment_scores', id: ctx.attemptId, cot: 'comment', kyNang: cell.skill } : null;
@@ -126,7 +128,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const haiKieu = !motO && caHaiKieu(vals, bandText);
   const dauLai = vang && diem.doi && diem.patch?.noShow === true;
   const nxGui = gonMau(nx, MAU_MO_TA_CASE);   // Đợt 39b: chỉ có nhãn = chưa viết gì
-  const doiNx = nxGui !== gonMau(cell.nhanXet ?? '', MAU_MO_TA_CASE);
+  const doiNx = nxGui !== gonMau(cm.mo.current ?? '', MAU_MO_TA_CASE);
   const doiGv = laS && !cungGvCham(gv, gv0, session?.user?.id);
   /* OV-12b: trạng thái SAU khi lưu (điểm đang gõ hoặc điểm cũ) — một luật với máy chủ (`thieuNhanXetMt`). */
   const kv = laMt0 ? null : ctx.kyVong ?? cell.kyVong ?? null;
@@ -155,7 +157,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
     const m = moc.current, may = { t: chuT(), vals: chuVals(), band: chuBand(), nx: cell.nhanXet ?? '', gv: gvCu ?? gvMacDinh };
     setT0(may.t); setVals0(may.vals); setBand0(may.band); setDiemLucMo(diemLucMoCua(cell)); setLoi(null);
     if (JSON.stringify([tho, vals, bandText]) === m.diem) { setT(may.t); setVals(may.vals); setBandText(may.band); setLyDo(''); }
-    if (nx === m.nx) { setNx(may.nx); setGoNx(!may.nx.trim()); }
+    if (nx === m.nx) { setNx(may.nx); setGoNx(!may.nx.trim()); cm.mo.current = may.nx || null; }
     if (nhom.join() === m.nhom) setNhom(nhom0);
     if (gv === m.gv) setGv(may.gv);
     moc.current = { diem: JSON.stringify([may.t, may.vals, may.band]), nx: may.nx, nhom: nhom0.join(), gv: may.gv };
@@ -165,7 +167,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const nhap = thieuTc > 0 && thieuTc < 4;
   const daGo = !daLuu && !ketThuc && (doiDiem || doiNx || doiGv || doiNhom || lyDo.trim() !== '' || tuanChon !== null);
   /* Đợt 40a-2 (khung v75 màn 3): ô còn trống, chưa gõ gì → nút Lưu mờ (bấm cũng chỉ nhắc "Ô còn trống"). Enter vẫn nhắc. Bài đã có điểm: "Lưu · bài tiếp ›" sang bài sau, không mờ. */
-  const trong = !daGo && !haiKieu && !nhap && !vang && !daLuu && !ketThuc && !cell.noShow && !coDiemChinhThuc(cell);
+  const trong = !!cm.trung || (!daGo && !haiKieu && !nhap && !vang && !daLuu && !ketThuc && !cell.noShow && !coDiemChinhThuc(cell));   // Đợt 71e: đang chờ chọn một trong hai bản nhận xét cũng mờ
   const hoiLyDo = !daLuu && coDiemChinhThuc(cell) && doiDiem && !!diem.patch && !('noShow' in diem.patch);
   const daDoiVang = !!cell.daChot?.doiSang && cell.progress === 'upcoming';   // Đợt 61 ý 47: đã dời vì vắng, tuần mới chưa tới — nút mờ như Kế hoạch Test
   const nhanVang = nhapDuoc && !vang && !chanDau(cell) && !doiDiem && !daDoiVang;   // NHAP-DIEM-b: ô đã có điểm vẫn ghi vắng — máy chủ cất điểm (không hỏi), toast Hoàn tác = Khôi phục
@@ -176,7 +178,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
     ? `${t('Nhận xét')}: ${t('Tối đa {toiDa} ký tự (đang có {n})', { toiDa: TRAN_CHU.nhanXetMt, n: nxGui.length })}` : null;
   /** Phần ngoài điểm đã sửa — đi cùng điểm, hoặc thành lệnh sau "-". */
   const themCua = (coDiemMoi: boolean): SavePatch => ({
-    ...(doiNx ? { nhanXet: nxGui || null } : {}),
+    ...(doiNx ? { nhanXet: nxGui || null, nhanXetLucMo: cm.mo.current } : {}),
     ...(doiNhom ? { nhomNguyenNhan: nhom } : {}),
     ...(laS && (doiGv || (coDiemMoi && !cungGvCham(gv, gvCu, session?.user?.id))) ? { gvCham: gvChamPayload(gv) } : {}),
   });
@@ -210,8 +212,12 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
     return () => cancelAnimationFrame(id);
   }, [!!ketThuc, daLuu]);   // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** Đợt 71e: "Giữ của tôi" làm tiếp lần lưu bị chặn. `con`: "-" trước đó đã ghi, chỉ còn gửi nhận xét. */
+  const luuTiep = useRef<{ con: boolean; tiep: boolean; dong: boolean; sau: () => void; nut: 'luu' | 'tiep' | 'khac' } | null>(null);
+  const lanLuu = useRef({ tiep: false, dong: false });
   const gui = async (lenh: SavePatch[], sau: () => void, nut: 'luu' | 'tiep' | 'khac') => {
     if (dangGui.current) return;
+    let xong = 0;
     dangGui.current = true;
     setDangLuu(nut); setLoi(null);
     try {
@@ -220,9 +226,12 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
         /* Lệnh cùng ô đang chạy (Lưu lại ở ô + Enter): không phải lỗi — nói rõ, chữ giữ, bấm lại sau. */
         if (r === 'trung') { setLoi({ cau: t('Ô này đang lưu — chờ một chút rồi bấm lại.'), o: null }); return; }
         if (!r) throw new Error(t('Không lưu được — thử lại.'));
+        if (l.nhanXet !== undefined) cm.mo.current = l.nhanXet;
+        xong += 1;
       }
     } catch (e: any) {
       if (laGiuDiem(e)) { onDong(); return; }   // chấm trùng: giữ điểm người kia — đóng hộp, ô tải lại
+      if (cm.bat(e)) { luuTiep.current = { con: xong > 0, ...lanLuu.current, sau, nut }; setGoNx(true); return; }
       setLoi({ cau: e?.message ?? t('Không lưu được — thử lại.'), o: null });
       return;
     } finally {
@@ -238,6 +247,8 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   /** `dong`: "Lưu · đóng" của ⋯ (GD-3) — lưu xong đóng hộp. */
   const luu = (tiep: boolean, dong = false) => {
     if (chiXem) { onDong(); return; }
+    if (cm.trung) return;   // chọn một trong hai bản nhận xét trước
+    lanLuu.current = { tiep, dong };
     if (haiKieu) { luoiRef.current?.querySelector<HTMLElement>('input')?.focus(); return; }
     if (dauLai) { setLoi({ cau: t('Đã ghi vắng — muốn gỡ thì bấm Bỏ vắng.'), o: 0 }); return; }
     if (daDoiVang && doiDiem && diem.patch?.noShow === true) { setLoi({ cau: t(CAU_DA_DOI_VANG, { x: skillLabel(cell.assessedSkill), tuan: cell.daChot!.doiSang! }), o: 0 }); return; }
@@ -270,6 +281,15 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
     if (vang) void gui(lenh, onDong, 'luu');
     else void gui(lenh, nhap ? () => undefined : tiep && onTiep ? () => onTiep(true) : dong ? onDong : () => undefined, tiep ? 'tiep' : 'luu');
   };
+
+  /* Chạy sau khi hai bản đã gỡ, nên lấy đúng điểm và chữ đang ở hộp. */
+  const [giuChu, setGiuChu] = useState(false);
+  useEffect(() => {
+    if (!giuChu) return;
+    setGiuChu(false);
+    const l = luuTiep.current; luuTiep.current = null;
+    if (l?.con) void gui([themCua(false)], l.sau, l.nut); else if (l) luu(l.tiep, l.dong);
+  }, [giuChu]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   /* CA3-8: đã gõ thì `KhungHop` hỏi ngay chân hộp ("Bỏ điểm Listening · {em}?" · Bỏ · Gõ tiếp) — không hộp trình duyệt. */
   const dong = () => { if (!busy) onDong(); };
@@ -320,7 +340,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
             ? <span><b className="text-muted">{t('Đã huỷ')}</b>{lyDoHuyO(cell) && <> · {lyDoHuyO(cell)}</>}</span>
             : <span><b className="text-muted">{t('Vắng lần')}{' '}{Math.max(1, cell.daChot!.lan)}</b>
               {cell.daChot!.doiSang && <>{' '}{t('· đã dời sang')}{' '}<span className="tabular-nums">{cell.daChot!.doiSang}</span></>}</span>}
-          {cell.daChot!.ghiLuc && <span className="text-slate-400">Ghi {ngay(cell.daChot!.ghiLuc, homNay)}{cell.daChot!.ghiBoi ? t(' bởi {ghiBoi}', { ghiBoi: cell.daChot!.ghiBoi }) : ''}</span>}
+          {cell.daChot!.ghiLuc && <span className="text-slate-400">{t('Ghi {ngay}', { ngay: ngay(cell.daChot!.ghiLuc, homNay) })}{cell.daChot!.ghiBoi ? t(' bởi {ghiBoi}', { ghiBoi: cell.daChot!.ghiBoi }) : ''}</span>}
         </div>
       )}
       {thiBu && (
@@ -417,6 +437,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
           <span className="block"><ChuDich anGoc chu={cell.nhanXet} nguon={nguonNx} /></span>
         </div>
       ))}
+      {cm.trung && <HaiBan {...cm.trung} onGiu={() => { cm.nhan(); setGiuChu(true); }} onDung={() => { const kia = cm.nhan(); setNx(kia); moc.current.nx = kia; }} />}
       {/* N120: người không sửa được — nhận xét chỉ đọc + Dịch. */}
       {!nhapDuoc && !!cell.nhanXet?.trim() && (
         <div className="text-[13px]">
@@ -487,7 +508,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
       {/* Chủ SP 14/11 (rà #1563) + 26/11: ô đang Vắng — chân chỉ còn nút chính "Lưu điểm · đóng"; ⋯ (Bỏ vắng khi gỡ được · Dời lịch · Huỷ điểm) ở đầu hộp. */}
       <span className="flex-1" />
       <LyDoThieu thieu={thieu} />
-      {nhapDuoc && <button type="button" className={`${nut} btn-primary`} disabled={busy} onClick={() => luu(false)}>{busy ? dangLuuChu : t('Lưu điểm · đóng')}</button>}
+      {nhapDuoc && <button type="button" className={`${nut} btn-primary`} disabled={busy || !!cm.trung} onClick={() => luu(false)}>{busy ? dangLuuChu : t('Lưu điểm · đóng')}</button>}
     </>
   ) : (
     <>
@@ -746,34 +767,38 @@ function KhungHop({ anchor, ten, phu, nhanHop, daGo, cauBo, onDong, onKeyDown, c
 
 export function HopNhanXetThuong({ anchor, tenMon, phu, giaTri, nguon, onLuu, onDong }: {
   anchor: HTMLElement; tenMon: string; phu: string; giaTri: string | null; nguon: NguonDich | null;
-  onLuu: (v: string | null) => Promise<boolean>; onDong: () => void;
+  onLuu: (v: string | null, lucMo: string | null) => Promise<boolean>; onDong: () => void;
 }) {
   const [nx, setNx] = useState(giaTri ?? '');
+  const cm = useChuLucMo(giaTri);
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
-  const daGo = nx.trim() !== (giaTri ?? '').trim();
+  const daGo = nx.trim() !== (cm.mo.current ?? '').trim();
   useBaoHopLyDoMo(busy, daGo);
   const luu = async () => {
-    if (busy) return;
+    if (busy || cm.trung) return;
     if (!daGo) { onDong(); return; }
     setBusy(true); setLoi(null);
     try {
-      if (!(await onLuu(nx.trim() || null))) throw new Error(t('Không lưu được — thử lại.'));
-    } catch (e: any) { setLoi(e?.message ?? t('Không lưu được — thử lại.')); setBusy(false); return; }
+      if (!(await onLuu(nx.trim() || null, cm.mo.current))) throw new Error(t('Không lưu được — thử lại.'));
+    } catch (e: any) { if (cm.bat(e)) { setBusy(false); return; } setLoi(e?.message ?? t('Không lưu được — thử lại.')); setBusy(false); return; }
     setBusy(false);
     onDong();
   };
   const dong = () => { if (!busy) onDong(); };
+  const [giuChu, setGiuChu] = useState(false);
+  useEffect(() => { if (giuChu) { setGiuChu(false); void luu(); } }, [giuChu]);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <KhungHop anchor={anchor} ten={t('Nhận xét · {tenMon}', { tenMon })} phu={phu} nhanHop={t('Nhận xét · {tenMon} · {phu}', { tenMon, phu })} daGo={daGo} onDong={dong}
       /* `phu` luôn bắt đầu bằng tên em (lưới lớp thường, màn một kỹ năng). */
       cauBo={t('Bỏ nhận xét {tenMon} · {x}?', { tenMon, x: phu.split(' · ')[0] })}
       onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void luu(); } }}
-      chan={<><span className="flex-1" /><button type="button" className="btn btn-sm btn-primary max-sm:min-h-[44px]" disabled={busy} onClick={() => void luu()}>{busy ? t('Đang lưu…') : t('Lưu · đóng')}</button></>}>
+      chan={<><span className="flex-1" /><button type="button" className="btn btn-sm btn-primary max-sm:min-h-[44px]" disabled={busy || !!cm.trung} onClick={() => void luu()}>{busy ? t('Đang lưu…') : t('Lưu · đóng')}</button></>}>
       <label className="block">
         <span className="sr-only">{t('Nhận xét')}</span>
         <textarea className="field w-full text-sm" rows={3} maxLength={NHAN_XET_TOI_DA} value={nx} disabled={busy} onChange={(e) => setNx(e.target.value)} />
       </label>
+      {cm.trung && <HaiBan {...cm.trung} onGiu={() => { cm.nhan(); setGiuChu(true); }} onDung={() => setNx(cm.nhan())} />}
       {/* P14 DICH: dịch nhận xét ĐÃ LƯU (chưa gõ đổi) — bản dịch chỉ hiện ở đây, không vào ô. */}
       {!daGo && giaTri && <p className="m-0 whitespace-pre-wrap break-words text-[13px] text-slate-300"><ChuDich chu={giaTri} nguon={nguon} anGoc /></p>}
       {nx.length > 800 && <span className={`self-end text-xs tabular-nums ${nx.length >= NHAN_XET_TOI_DA ? 'text-bad' : 'text-slate-500'}`}>{nx.length}/{NHAN_XET_TOI_DA}</span>}

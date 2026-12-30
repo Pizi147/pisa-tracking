@@ -16,7 +16,7 @@ export const useRef = (v) => S.h[o(() => ({ current: v }))];
 export const useMemo = (f) => { o(() => 0); return f(); }, useCallback = (f) => { o(() => 0); return f; };
 export const useEffect = (f, d) => { const k = o(() => null), cu = S.h[k]; if (!cu || !d || d.some((x, i) => !Object.is(x, cu[i]))) { const m = [...(d ?? [])]; S.h[k] = m; S.eff.push(() => { cu?.don?.(); m.don = f(); }); } };
 export const useLayoutEffect = useEffect, useInsertionEffect = useEffect, useImperativeHandle = () => {}, useId = () => 'id' + o(() => 0), useSyncExternalStore = (_, g) => g();
-export const useContext = (c) => c.v ?? { session: S.phien, basename: '/', future: {}, navigator: {}, location: { pathname: '/', search: '', hash: '' } }, createContext = (v) => ({ v, Provider: 'P', Consumer: 'C' });
+export const useContext = (c) => c.v ?? Object.assign(() => {}, { session: S.phien, basename: '/', future: {}, navigator: {}, location: { pathname: '/', search: '', hash: '' } }), createContext = (v) => ({ v, Provider: 'P', Consumer: 'C' });
 export const forwardRef = (f) => f, memo = (f) => f, lazy = (f) => f, startTransition = (f) => f(), useTransition = () => [false, (f) => f()], useDeferredValue = (v) => v, createPortal = (x) => x, flushSync = (f) => f();
 export const Suspense = 'S', Fragment = 'F', version = '18.3.1';
 export const jsx = (type, props) => ({ type, props }), jsxs = jsx, createElement = (type, p, ...c) => ({ type, props: { ...p, children: c.length ? c : p?.children } });
@@ -26,7 +26,7 @@ export const PureComponent = Component;
 export default { useState, useReducer, useRef, useMemo, useCallback, useEffect, useLayoutEffect, useId, useContext, useSyncExternalStore, createContext, forwardRef, memo, lazy, createElement, isValidElement, cloneElement, Children, Component, PureComponent, Fragment, Suspense, version };`;
 const API_GIA = `
 const S = globalThis.__W40;
-export const api = { get: (u) => S.api('GET', u), put: (u, b) => S.api('PUT', u, b), post: (u, b) => S.api('POST', u, b), del: (u) => S.api('DELETE', u) };
+export const api = { get: (u) => S.api('GET', u), put: (u, b) => S.api('PUT', u, b), post: (u, b) => S.api('POST', u, b), patch: (u, b) => S.api('PATCH', u, b), del: (u) => S.api('DELETE', u) };
 export const invalidate = (p = '') => { for (const u of S.doc.keys()) if (u.startsWith(p)) S.cu.add(u); }, invalidateGop = invalidate, invalidateDung = invalidate, LAM_MOI_VIEC_CHINH = [];
 export class ApiError extends Error {}
 export const cauHetPhien = () => {}, datKhiHoanTac = () => {}, datKhiTuXong = () => {}, batHoanTac = () => {}, nkVuaTuXong = () => [], luGhiCuoi = () => 0, onInvalidate = () => () => {};

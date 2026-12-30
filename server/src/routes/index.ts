@@ -1310,7 +1310,8 @@ api.post('/attempts/:id/skills/:skill/restore', requireAuth, wrap((req) => {
 /** PR-XLMT (T38, K4-28) · N38: Báo vắng FT — ghi "-" mọi ô của kỹ năng + chốt ngay (lần 1 dời tuần sau tuần thi, lần 2 huỷ, MT cũ Không dự thi). */
 api.post('/attempts/:id/skills/:skill/bao-vang', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return absenceSvc.baoVang(principalOf(req), pInt(req, 'id'), String(req.params.skill), typeof req.body?.lyDo === 'string' ? req.body.lyDo : null);
+  return absenceSvc.baoVang(principalOf(req), pInt(req, 'id'), String(req.params.skill), typeof req.body?.lyDo === 'string' ? req.body.lyDo : null, undefined,
+    req.body?.diemLucMo && typeof req.body.diemLucMo === 'object' ? req.body.diemLucMo : undefined);   // Đợt 71e
 }));
 
 /** NHAP-DIEM-a/b: Huỷ điểm / Khôi phục MỘT kỹ năng — `{ huy: boolean (mặc định true), lyDo? }`, một đường cho Mock / MT0 / lớp thường (`huyDiemKn`). */
@@ -1361,6 +1362,7 @@ api.put('/attempts/:id/scores/:skill', requireAuth, wrap((req) => {
     nhomNguyenNhan: b.nhomNguyenNhan,
     /* Chấm trùng (PTA 30/11): điểm ô lúc mở — `saveScore` kiểm kiểu, khác điểm người khác vừa nhập → hỏi. */
     diemLucMo: b.diemLucMo,
+    nhanXetLucMo: b.nhanXetLucMo,   // Đợt 71e
     tuanThi: b.tuanThi,   // Đợt 9: phần đã huỷ — tuần HV thi thật
   }, undefined, { hang: qInt(req, 'hang') ?? null, hoanTacXoa: true });   // TOC-PUT: `?hang=<lớp của lưới>` → trả kèm hàng lưới vừa lưu
   const viecSinh = sosVuaRa(p);
@@ -2013,7 +2015,7 @@ api.post('/tinh-hinh', requireAuth, wrap((req) => {
 }));
 api.patch('/tinh-hinh/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return tinhHinhSvc.suaTinhHinh(principalOf(req), pInt(req, 'id'), { noiDung: yThucBody(req).noiDung });
+  return tinhHinhSvc.suaTinhHinh(principalOf(req), pInt(req, 'id'), { noiDung: yThucBody(req).noiDung, noiDungCu: typeof yThucBody(req).noiDungCu === 'string' ? yThucBody(req).noiDungCu as string : undefined });
 }));
 api.post('/tinh-hinh/:id/rut', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
@@ -2475,6 +2477,7 @@ api.put('/regular/attempts/:id/scores/:skill', requireAuth, wrap((req) => {
     score: b.score, total: b.total, note: b.note, lyDo: b.lyDo, nhanXet: b.nhanXet,
     noShow: b.noShow === true ? true : b.noShow === false ? false : undefined, hoanTac: b.hoanTac === true,
     diemLucMo: b.diemLucMo,   // chấm trùng (PTA 30/11): [điểm, tổng] lúc mở
+    nhanXetLucMo: b.nhanXetLucMo,   // Đợt 71e
   }, undefined, { hang: qInt(req, 'hang') ?? null });   // TOC-PUT: `?hang=<lớp của lưới>` → trả kèm hàng lưới vừa lưu
 }));
 

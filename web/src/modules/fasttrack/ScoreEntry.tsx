@@ -111,6 +111,8 @@ export type SavePatch = {
   nhomNguyenNhan?: string[];
   /** Chấm trùng (PTA 30/11): điểm ô lúc mở hộp (`diemLucMoCua`) — máy chủ hỏi khi người khác vừa nhập điểm khác. */
   diemLucMo?: (number | null)[];
+  /** Đợt 71e: nhận xét lúc mở ô — người khác vừa sửa thì máy chủ trả 409 (`laTrungChu`). */
+  nhanXetLucMo?: string | null;
   /** Đợt 9: phần đã huỷ — tuần HV thi thật (ISO), máy chủ xếp phần thi về tuần đó. */
   tuanThi?: string;
 };
@@ -120,6 +122,8 @@ export const diemLucMoCua = (c: Pick<Cell, 'rawScore' | 'band' | 'criteria'>): (
   [c.rawScore, c.band, ...c.criteria];
 /** Người dùng bấm "Giữ điểm" ở câu hỏi chấm trùng (409 `chamTrung`, đã đóng hộp hỏi). */
 export const laGiuDiem = (e: any): boolean => !!e?.huy && !!e?.details?.chamTrung;
+/** Đợt 71e: người khác vừa sửa nhận xét của ô (409) — nơi gõ hiện hai bản (`HaiBan`), không phải lỗi lưu. */
+export const laTrungChu = (e: any): boolean => e?.status === 409 && e?.details?.truong === 'nhanXet';
 
 /** Tuỳ chọn của một lần lưu. `nem` = ném lỗi ra cho nơi gọi (hộp lý do hiện câu lỗi ngay tại ô) thay vì chỉ toast. */
 /** `xoaDiem` (NHAP-DIEM-b): lần lưu này xoá một điểm đã có (ô trống + Lưu) — nơi lưu báo kèm Hoàn tác (= Khôi phục bản cất). */
@@ -248,7 +252,7 @@ export function useSaveScore(attemptId: number, onSaved?: (daThay?: boolean) => 
        * Hộp lý do đang mở thì câu lỗi hiện ngay trong hộp — không toast, không bật "Lưu lại" ở ô (người dùng sửa ngay
        * trong hộp; Huỷ là bỏ, không còn gì để thử lại).
        */
-      if (opts.nem) { tt.bo(skill); throw e; }
+      if (opts.nem || laTrungChu(e)) { tt.bo(skill); throw e; }
       /*
        * Máy chủ TỪ CHỐI lệnh "-" (sai luật lịch, quá hạn sửa dấu…): gửi lại y nguyên không bao giờ thành — báo đúng câu
        * của máy chủ, ô giữ nguyên, không có "Lưu lại". Lỗi mạng / 5xx vẫn có "Lưu lại".
@@ -478,7 +482,7 @@ export function ODiemThuong({
   /** `diemLucMo` (chấm trùng, PTA 30/11): [điểm, tổng] của ô trước lần sửa này — máy chủ hỏi khi người khác vừa nhập khác. */
   onSave: (patch: { score: number | null; total: number | null; lyDo?: string; diemLucMo?: (number | null)[] }, opts?: SaveOpts) => Promise<boolean>;
   /** `hoanTac`: lệnh gỡ "-" ĐI QUA Ô (để ô bỏ "-" ngay khi lưới chưa tải lại) — nơi gọi dùng cho nút Hoàn tác của toast (#1418). */
-  onDau: (bat: boolean, hoanTac?: () => void) => Promise<boolean>;
+  onDau: (bat: boolean, hoanTac?: () => void, /** Đợt 71e: [điểm, tổng] ô đang hiện. */ lucMo?: (number | null)[]) => Promise<boolean>;
   inputRef?: (el: HTMLInputElement | null) => void;
   onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
   tenMon?: string;
@@ -492,7 +496,7 @@ export function ODiemThuong({
   /** NHAP-DIEM-b: id dòng trạng thái nơi gọi vẽ dưới ô ("Đã huỷ" / vắng) — trình đọc màn hình đọc kèm ô nhập. */
   moTaId?: string;
   /** Đợt 40a-2: ô vừa lưu (lưới giữ, một ô mỗi lúc) → "✓ Đã lưu · Hoàn tác" ở chỗ ô tổng. Không `lui` = lần lưu có hệ quả ngoài ô, không hoàn tác một bấm. */
-  vuaLuu?: { lui?: () => void } | null;
+  vuaLuu?: { lui?: () => void; /** Vừa ghi vắng. */ vang?: true } | null;
 }) {
   const toast = useToast();
   const { homNay } = useNgayNghiepVu();
@@ -503,7 +507,7 @@ export function ODiemThuong({
   const dau = dauTam ?? cell.dau;
   const daDoi = cell.tuanDoiTu !== null && !cell.khongDuThi;
   const doiDau = async (bat: boolean): Promise<boolean> => {
-    const ok = await onDau(bat, bat ? () => void doiDau(false) : undefined);
+    const ok = await onDau(bat, bat ? () => void doiDau(false) : undefined, [cell.diem, cell.tong]);
     if (ok) setDauTam(bat);
     return ok;
   };
@@ -765,7 +769,7 @@ export function ODiemThuong({
       title={chuNutVang(cell.vangRa, homNay)} aria-label={chuNutVang(cell.vangRa, homNay)}>{t('Vắng')}</button>}
     {canh === 'da-luu' && (
       <span className="o-canh o-da-luu" role="status">
-        <b className={LOP_DA_LUU}>✓ <span>{t('Đã lưu')}</span></b>
+        <b className={LOP_DA_LUU}>✓ <span>{vuaLuu!.vang ? t('Vắng') : t('Đã lưu')}</span></b>
         {vuaLuu!.lui && <button type="button" className="link-nho" onMouseDown={(e) => e.preventDefault()} onClick={(e) => {
           if (document.activeElement === e.currentTarget) cap.current?.querySelector('input')?.focus();   // nút sắp mất mà đang giữ con trỏ
           vuaLuu!.lui!();

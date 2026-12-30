@@ -15,7 +15,7 @@ import { choHuyKhoiPhucLichTest, choSuaLichTest, laBpxlXepLich, requireSuaLichTe
 import { demoToday } from '../demoConfig.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
 import { ensurePeriod, ensurePeriods, mondayOf, skillScoreDeadline } from '../platform/week.ts';
-import { chamBuBaiCu, oChamBu, scoresOf, chanKhoiPhucThuong, huyCua, kiemChamTrung, moLaiLuotNeuHuy, kckCuaLuot, lichSuCaseCua, lichSuLichCua, lopCuaLuot, nguoiLamCuaLuot, regularSkillViews, scoreHistoryOf, weekStartOf } from '../fasttrack/attempts.ts';
+import { chamBuBaiCu, oChamBu, scoresOf, chanKhoiPhucThuong, huyCua, kiemChamTrung, kiemNhanXetTrung, moLaiLuotNeuHuy, kckCuaLuot, lichSuCaseCua, lichSuLichCua, lopCuaLuot, nguoiLamCuaLuot, regularSkillViews, scoreHistoryOf, weekStartOf } from '../fasttrack/attempts.ts';
 import { giaoCham, giuOGhi, gvTheoCot, nguoiGiuO, oQuaHanCuaToi, vaiGiuBaiQuaHan } from '../worklist/scoreDebt.ts';
 import { coNho, nho, nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import { nhoThamChieu, thamChieuNhoDuoc } from '../platform/mocHeThong.ts';
@@ -959,6 +959,10 @@ export function taoCheckpointTay(classId: number, cycleId: number, studentId: nu
 
 // ---------------------------------------------------------------- nhập điểm
 
+/** Chấm trùng ở ô lớp thường: so [điểm, tổng] lúc mở với dòng ô vừa đọc. */
+const kiemTrungThuong = (p: Principal, o: any, lucMo: unknown, today: string, vang = false): void =>
+  kiemChamTrung(p, o, lucMo, [o.raw_score ?? null, o.raw_total ?? null], `${o.raw_score ?? '—'}/${o.raw_total ?? '—'}`, today, { loai: 'assessment_score', id: o.id }, vang);
+
 /**
  * Nhập điểm một kỹ năng của bài kiểm tra lớp thường: SỐ CÂU ĐÚNG và TỔNG SỐ CÂU.
  *
@@ -973,6 +977,8 @@ export function saveRegularScore(
     nhanXet?: string | null;
     /** Chấm trùng (PTA 30/11): [điểm, tổng] lúc mở (`kiemChamTrung`). */
     diemLucMo?: unknown;
+    /** Đợt 71e: nhận xét lúc mở (`kiemNhanXetTrung`). */
+    nhanXetLucMo?: unknown;
     /** Đợt 26: "-" này là Hoàn tác của lần Bỏ vắng vừa rồi (`lanBoVangVuaRoi`). */
     hoanTac?: boolean;
   },
@@ -985,7 +991,7 @@ export function saveRegularScore(
   if (!a) throw notFound('Không tìm thấy lượt đánh giá');
   if (a.status === 'cancelled') { moLaiLuotNeuHuy(p, a); a = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId); }   // RKC
   /* PR-OV1a (lỗi 3.3): MT0 ở lớp thường chấm band — đúng/tổng hay dấu "-" tỷ lệ ghi vào đây làm hỏng lượt. */
-  if (a.kind === 'mt0') throw badRequest('MT0 chấm band — nhập ở Test › Điểm theo lớp › MT0.');
+  if (a.kind === 'mt0') throw badRequest('MT0 chấm band — nhập ở Test › Lịch Test tuần.');
 
   const prog = chuongTrinhCuaLuot(a);
   if (!prog || prog.scoringMode !== 'ratio') throw badRequest('Lượt này không thuộc lớp thường.');
@@ -999,7 +1005,7 @@ export function saveRegularScore(
     if (patch.score !== undefined || patch.total !== undefined) {
       throw badRequest('Một lần gửi chỉ làm một việc: nhập điểm, hoặc ghi/gỡ dấu "-".');
     }
-    return reportRegularNoShow(p, attemptId, skill, patch.noShow === true, today, patch.lyDo ?? undefined, patch.hoanTac === true);
+    return reportRegularNoShow(p, attemptId, skill, patch.noShow === true, today, patch.lyDo ?? undefined, patch.hoanTac === true, patch.diemLucMo);
   }
   /*
    * Cùng hai đường vào như lớp FT: giáo viên nhập kỹ năng MÌNH ĐƯỢC PHÂN CÔNG, còn Admin
@@ -1023,6 +1029,7 @@ export function saveRegularScore(
     if ('loi' in nx) throw badRequest(nx.loi);
     return tx(() => {
       const cu = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, skill) as any;
+      kiemNhanXetTrung(p, attemptId, skill, patch.nhanXetLucMo, cu?.comment, nx.gt, today);
       if (cu) conn.prepare('UPDATE assessment_scores SET comment = ? WHERE id = ?').run(nx.gt, cu.id);
       else conn.prepare('INSERT INTO assessment_scores (attempt_id, skill, comment) VALUES (?,?,?)').run(attemptId, skill, nx.gt);
       writeAudit({ actorUserId: p.userId, action: 'score.nhan_xet', entityType: 'assessment_attempt', entityId: attemptId,
@@ -1041,8 +1048,8 @@ export function saveRegularScore(
   let existing = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?')
     .get(attemptId, skill) as any;
   const before = existing ? { ...existing } : null;
-  /* Chấm trùng (PTA 30/11): điểm đè điểm người khác nhập sau lúc mở → hỏi trước (dòng ô đã đọc — 0 câu thêm). "-" lớp thường đi đường riêng (điểm cất, Khôi phục). */
-  if (existing) kiemChamTrung(p, existing, patch.diemLucMo, [existing.raw_score ?? null, existing.raw_total ?? null], `${existing.raw_score ?? '—'}/${existing.raw_total ?? '—'}`, today, { loai: 'assessment_score', id: existing.id });
+  /* Chấm trùng (PTA 30/11): điểm đè điểm người khác nhập sau lúc mở → hỏi trước (dòng ô đã đọc — 0 câu thêm). "-" kiểm trong `reportRegularNoShow`. */
+  if (existing) kiemTrungThuong(p, existing, patch.diemLucMo, today);
 
   const score = patch.score !== undefined ? patch.score : existing?.raw_score ?? null;
   const total = patch.total !== undefined ? patch.total : existing?.raw_total ?? null;
@@ -1201,6 +1208,8 @@ export function reportRegularNoShow(
   lyDo?: string,
   /** Đợt 26: Hoàn tác "Bỏ vắng" — trả bài về đúng tuần trước khi gỡ, không xét lại luật vắng (tuần cũ đã qua 2 tuần sẽ thành huỷ). */
   hoanTac = false,
+  /** Đợt 71e (K8-L02): [điểm, tổng] lúc mở. */
+  diemLucMo?: unknown,
 ): { moved: boolean; tuanCu: string | null; tuanMoi: string | null; result: RegularResult; giuLich?: boolean; khongDuThi?: boolean; daCat?: boolean; /** Gửi lặp ngay sau khi ghi: không ghi gì. */ lapVang?: true } {
   const conn = db();
   let a = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
@@ -1255,6 +1264,7 @@ export function reportRegularNoShow(
       if (!goVuaRoi) throw conflict('Không hoàn tác được nữa.');
     }
     if (bat && coDiem) {
+      kiemTrungThuong(p, existing, diemLucMo, today, true);
       /* NHAP-DIEM-a (thay hỏi RKC-B): cất điểm ("Khôi phục" một bấm) rồi ghi "-" — web báo kèm Hoàn tác. */
       saveRegularScore(p, attemptId, skill, { score: null, lyDo: 'Ghi vắng' }, today);
       return { ...reportRegularNoShow(p, attemptId, skill, bat, today, lyDo), daCat: true };   // NHAP-DIEM-b: web — Hoàn tác = Khôi phục (điểm về)

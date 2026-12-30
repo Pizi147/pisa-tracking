@@ -22,7 +22,7 @@ import { guiHuyDiem } from '../cham/huyDiem.ts';
 import { HopThaoTacMt } from './HopThaoTacMt.tsx';
 import { DongThoiGianLuot, dongLuot, type DongLuot, type LichSuCase } from './DongThoiGianLuot.tsx';
 import {
-  DeadlinePill, coDiemChinhThuc, lyDoChiDoc, useSaveScore, type Cell, type SaveOpts, type SavePatch,
+  DeadlinePill, coDiemChinhThuc, diemLucMoCua, lyDoChiDoc, useSaveScore, type Cell, type SaveOpts, type SavePatch,
 } from './ScoreEntry.tsx';
 import { KY_NANG_LON, useODiem, type KyNangLon, type LichKn } from './ODiemLon.tsx';
 import { nguCanhChiTiet, type KetThucHop } from './HopNhapDiem.tsx';
@@ -554,7 +554,8 @@ export function PhieuMt({ id, kn: knUrl, onDoiLuot, emTiep, panel }: {
       {deadlineOpen && <DeadlineModal onClose={() => setDeadlineOpen(false)} detail={d} onDone={reload} />}
       {hopTt && (
         <HopThaoTacMt key={`${hopTt.t}:${hopTt.c.skill}`} thaoTac={hopTt.t} attemptId={d.id} skill={hopTt.r.skill} ct={null} laThuong={false}
-          quanLy={d.viewer.canPlanWeek} gvcn={d.viewer.laGvcn} row={{ periodId: hopTt.r.periodId, weekStart: hopTt.r.weekStart, deadline: hopTt.r.deadline, vangRa: hopTt.c.vangRa, sit: hopTt.r.sitStatus }}
+          quanLy={d.viewer.canPlanWeek} gvcn={d.viewer.laGvcn} row={{ periodId: hopTt.r.periodId, weekStart: hopTt.r.weekStart, deadline: hopTt.r.deadline, vangRa: hopTt.c.vangRa, sit: hopTt.r.sitStatus,
+            diemLucMo: Object.fromEntries(d.cells.filter((c) => c.assessedSkill === hopTt.r.skill).map((c) => [c.skill, diemLucMoCua(c)])) }}
           hocVien={d.student.name} lop={d.classCode} onClose={() => setHopTt(null)} onDone={reload} />
       )}
       {deNghi && <TraLoiDeNghiModal row={deNghi} detail={d} onClose={() => setDeNghi(null)} onDone={reload} />}
@@ -780,7 +781,7 @@ function NhanXetKn({ k, attemptId, cells, save, phuTrach }: {
     if (sua(c) && !nhomSua) {
       return (
         <div key={c.skill} className="min-w-0 space-y-2.5">
-          <ONhanXet nhan={nhan} phu={phu(c)} kyNang={c.skill} toiDa={TRAN_CHU.nhanXetMt} giaTri={c.nhanXet ?? null} nenCo={nenCo(c)} mau={canNhom(c) ? MAU_MO_TA_CASE : null} onLuu={(v) => save(c.skill, { nhanXet: v }).then((r) => r === true)} />
+          <ONhanXet nhan={nhan} phu={phu(c)} kyNang={c.skill} toiDa={TRAN_CHU.nhanXetMt} giaTri={c.nhanXet ?? null} nenCo={nenCo(c)} mau={canNhom(c) ? MAU_MO_TA_CASE : null} onLuu={(v, mo) => save(c.skill, { nhanXet: v, nhanXetLucMo: mo }).then((r) => r === true)} />
           {canNhom(c) && <NhomTaiCho skill={c.skill} giaTri={c.nhomNguyenNhan ?? []} onLuu={(v) => save(c.skill, { nhomNguyenNhan: v }).then((r) => r === true)} />}
         </div>
       );
