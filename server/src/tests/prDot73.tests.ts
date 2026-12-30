@@ -13,7 +13,7 @@ export async function runPrDot73Tests(t: any) {
   const hv: any = await import('../students/viecHocVien.ts'), dx: any = await import('../phanTich/viecDaXong.ts'), tl: any = await import('../yThuc/traLai.ts');
   const { myWork } = await import('../worklist/mywork.ts') as any;
   const tb: any = await import('../platform/thongBao.ts');
-  const mig: any = await import('../migrate/prN223.ts');
+  const mig: any = await import('../migrate/prN223.ts'), tk: any = await import('../platform/accounts.ts');
   const { gopDeHien, tenViecDu } = await import('../../../shared/domain/index.ts') as any;
   const { loadPrincipal } = await import('../permissions.ts');
   const { boLichTuTao } = await import('./luotThu.ts');
@@ -163,6 +163,30 @@ export async function runPrDot73Tests(t: any) {
     const gon = (s: string) => s.replace(/\s+/g, ' ').trim(), sch = fs.readFileSync('server/src/schema.sql', 'utf8');
     bang((sch.match(/CREATE TRIGGER trg_bao_ph_em_\w+/g) ?? []).length, Object.keys(mig.TRIGGER_BAO_PH_EM).length, 'schema.sql');
     for (const [ten, sql] of Object.entries(mig.TRIGGER_BAO_PH_EM) as [string, string][]) assert(gon(sch).includes(gon(sql)), `schema.sql lệch ${ten}`);
+  }));
+
+  check('D73-10 · Nhiều việc của một HV sinh cùng lúc, HV chưa có TVV: cùng một Lead TVV giữ, mỗi việc một tin; bỏ việc đầu thì tin việc kia còn', thu(() => {
+    const MB = one("SELECT id FROM branches WHERE code = 'MB'").id;
+    const lead = [1, 2].map((i) => { const id = tk.createAccount(P.admin, { email: `d73.lead${i}${tk.EMAIL_SUFFIX}`, password: 'matkhau-dot73', fullName: `Lead D73 ${i}`, roles: [{ role: 'lead_consultant', branches: ['MB'] }] }).userId as number; return id; });
+    conn.prepare(`UPDATE user_roles SET status = 'ended' WHERE branch_id = ? AND user_id NOT IN (?, ?) AND role_id = (SELECT id FROM roles WHERE key = 'lead_consultant')`).run(MB, ...lead);
+    const nhac = (sid: number, ten: string) => doc(() => viol.recordViolation(P.subjectTeacher, { studentId: sid, category: 'homework', ten, occurredOn: addDays(TODAY, -1), chiNhac: true }).violation.id as number);
+    const s1 = em(), s2 = em();
+    conn.prepare('UPDATE students SET consultant_user_id = NULL WHERE id IN (?, ?)').run(s1, s2);
+    const [a, b] = viecNhacCu(s1, [nhac(s1, 'Nhắc a'), nhac(s1, 'Nhắc b')], TODAY);
+    const luat = (id: number) => one('SELECT nguoi_luat u FROM viec_bao_ph WHERE id = ?', id).u as number | null;
+    assert(lead.includes(luat(a)!) && luat(b) === luat(a), `hai việc hai người giữ: ${luat(a)}, ${luat(b)}`);
+    const giu = luat(a)!, tinCua = (id: number) => tin().filter((x) => x.e === id && x.u === giu).length;
+    bang([tinCua(a), tinCua(b)], [1, 1], 'mỗi việc một tin');
+    const maTin = new Map(all("SELECT id, entity_id e FROM notifications WHERE dedup_key LIKE 'bao-ph-moi:%'").map((d) => [d.id, d.e]));
+    const chuong = () => doc(() => tb.thongBaoCua(giu) as any[]).map((x) => maTin.get(x.id)).filter((e) => e === a || e === b).sort((x, y) => x - y);
+    bang(chuong(), [a, b], 'chuông');
+    conn.prepare("UPDATE viec_bao_ph SET trang_thai = 'bo' WHERE id = ?").run(a);
+    bang(chuong(), [b], 'bỏ việc đầu');
+    /* Lô nhiều HV: HV một việc vẫn chung một tin; HV có việc thứ hai thì việc đó tin riêng. */
+    const s3 = em(), s4 = em(), vps = [[s3, nhac(s3, 'Lô a')], [s4, nhac(s4, 'Lô b')], [s3, nhac(s3, 'Lô c')]] as const, n0 = tin().length;
+    const lo = vps.map(([sid, v]) => Number(conn.prepare(`INSERT INTO viec_bao_ph (nhac_nho_id, student_id, nhan, han, trang_thai, tao_luc) VALUES (?, ?, 'Nhắc nhở', ?, 'mo', ?)`).run(v, sid, addDays(TODAY, 3), new Date().toISOString()).lastInsertRowid));
+    doc(() => bp.chotLeadBaoPh(lo));
+    bang(tin().slice(n0).map((x) => x.e), [lo[0], lo[2]], 'lô: một tin 2 HV + một tin cho việc thứ hai');
   }));
 
   check('D73-9 · Web: khung một nội dung, không thẻ, không ô tích; không gửi nhiều việc một lần', () => {

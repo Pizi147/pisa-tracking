@@ -82,7 +82,7 @@ export async function runNhacNhoTests(t: any) {
     const het = congViec(e.tvv), ds = het.filter((x) => x.studentId === e.sid);
     assert(demDongViec(het).n - demDongViec(het.filter((x) => x.studentId !== e.sid)).n === 3, 'số trên thẻ đếm khác 3');
     assert(ds.length === 3 && ds.every((x) => !/nội dung/.test(x.tieuDe ?? '')), `Công việc có ${ds.length} dòng: ${ds.map((x) => [x.key, x.tieuDe])}`);
-    assert(tin(e.tvv, 'bao-ph-moi:').filter((x) => x.title.includes(e.ten)).length === 1, 'không đúng một tin Việc mới');
+    assert(tin(e.tvv, 'bao-ph-moi:').filter((x) => x.title.includes(e.ten)).map((x) => x.entity_id).join() === mo(e.sid).map((h) => h.id).join(), 'mỗi việc đúng một tin Việc mới');
     for (const h of mo(e.sid)) { const v = bp.xemViecBaoPh(loadPrincipal(e.tvv), h.id); assert(v.nhacNhoId === h.nhac_nho_id && v.boiCanh.viPham.map((x: any) => x.id).join() === String(h.nhac_nho_id), `panel ${h.id}`); }
     const td = gv.viecTheoDoi(loadPrincipal(gvcn.userId)).nhom.flatMap((g: any) => g.mo).filter((x: any) => x.loai === 'bao_ph' && mo(e.sid).some((h) => h.id === x.refId));
     assert(td.length === 3, `GVCN theo dõi ${td.length} dòng`);

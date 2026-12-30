@@ -59,3 +59,17 @@ Bỏ hẳn vì phần được kiểm không còn: tích sẵn nội dung (`prN2
 - Đổi người phụ trách một việc: việc kia giữ người cũ.
 - ⋯ › Bỏ việc rồi Hoàn tác; ⋯ › Trả lại cả lần xử lý khi HV còn việc khác.
 - Khung Chuyển lớp nhiều HV: ghi Kết quả chung, Hoàn thành n HV, Hoàn tác.
+
+## Sửa sau lượt rà của PTA (30/12)
+| Ý | Kết luận | Đã sửa |
+|---|---|---|
+| P2 · tệp câu trả lời tình hình | đúng, thấy đỏ bằng ảnh dán qua `addFile` | TVV hỏi, GVCN trả lời: việc báo PH hiện ảnh của câu trả lời, không hiện ảnh của câu hỏi. D72-8 |
+| P3-1 · thấy tên tệp mà bấm 403 | đúng | Người ngoài chỉ theo dõi: chữ giữ, không có tệp. Quyền mở tệp không đổi. D72-9 |
+| P3-2 · nhiều việc của một HV sinh cùng lúc | đúng, việc sau rơi về Head | Một Lead TVV giữ hết; mỗi việc một tin, bỏ việc nào ẩn tin việc đó. Lô nhiều HV vẫn chung một tin. D73-10 |
+| P3-3 · phép kiểm để lọt 0 tin | đúng | `prN279` ④d: đúng 2 tin cho 2 việc, không ai nhận hai tin cho một việc |
+| P3-4 · dọn | đúng | `ghiKetQuaBaoPh` hết vòng lặp và Map; bỏ luôn tham số `gop` của `baoTheoDoiLo` vì không còn nơi dùng; ba chú thích cũ |
+
+- Chiều GVCN gửi (`gv_tvv`) không nhận tệp ở bản ghi tình hình: máy chủ trả 404. Ca D72-5 trước đây chèn tệp bằng SQL nên thử một tình huống không có thật; nay chỉ kiểm chữ.
+- `prDot55c` Đ55c-7d còn viết theo thẻ nội dung cũ, lượt Đợt 73 trước đó bỏ sót: đã sửa theo N572.
+- Chạy thêm 190 tệp phép kiểm có nhắc tới Trao đổi với PH, so với mã gốc: năm ca còn viết theo luật gộp cũ, đã sửa theo N572 (`prDot25d` 1e và 3c, `prDot28b1` HT-5, `prN283` N295 ㉑, `prSvYtTvv` K10). Các ca đỏ khác (PR-T, YT4, OV12c, OV13a, CK-7…) đỏ y hệt ở mã gốc khi chạy lẻ nhóm, không phải do đợt này.
+- `nhacNho` N301: ba nhắc nhở cũ là ba việc nên ba tin "Việc mới", trước là một.

@@ -162,13 +162,14 @@ export function tepLanXuLy(measureId: number): AttachmentRow[] {
 
 /**
  * Đợt 72 (N571): tệp của việc chính cho việc con đọc — MỘT câu cho mọi bản ghi `chu` (lần xử lý · vi phạm · việc chính SOS · tình hình), kể cả nhiều thẻ nội dung.
- * `cua(loai, id, lan)`: tệp của một bản ghi, trừ tệp vi phạm GVCN đã bỏ khỏi lần xử lý `lan` (`tep_bo`) và tệp của ô Kết quả việc chính. Nơi gọi đã kiểm quyền.
+ * `cua(loai, id, lan)`: tệp của một bản ghi, trừ tệp vi phạm GVCN đã bỏ khỏi lần xử lý `lan` (`tep_bo`) và tệp của ô Kết quả việc chính; `ketQua` = việc con đọc Kết quả (câu trả lời
+ * tình hình) thì ngược lại, chỉ tệp ô Kết quả. Nơi gọi đã kiểm quyền.
  */
-export function tepViecChinh(chu: readonly (readonly [AttachmentOwnerType, number])[]): (loai: AttachmentOwnerType, id: number, lan?: number | null) => AttachmentRow[] {
+export function tepViecChinh(chu: readonly (readonly [AttachmentOwnerType, number])[], ketQua = false): (loai: AttachmentOwnerType, id: number, lan?: number | null) => AttachmentRow[] {
   const rows = chu.length ? db().prepare(`SELECT x.*, (SELECT json_group_object(m.id, json(m.tep_bo)) FROM discipline_measures m
       WHERE json_valid(m.tep_bo) AND m.id IN (SELECT j.value ->> 1 FROM json_each(?1) j WHERE j.value ->> 0 = 'discipline_measure')) AS bo
     FROM (${SELECT} WHERE (a.owner_type, a.owner_id) IN (SELECT j.value ->> 0, j.value ->> 1 FROM json_each(?1) j)) x ORDER BY x.id`).all(JSON.stringify(chu)) as any[] : [];
-  const bo: Record<string, number[]> = rows.length ? JSON.parse(rows[0].bo) : {}, ds = rows.map(shape).filter((r) => r.khoi !== 'ket_qua');
+  const bo: Record<string, number[]> = rows.length ? JSON.parse(rows[0].bo) : {}, ds = rows.map(shape).filter((r) => (r.khoi === 'ket_qua') === ketQua);
   return (loai, id, lan) => ds.filter((r) => r.ownerType === loai && r.ownerId === id && !(lan && bo[lan]?.includes(r.id)));
 }
 

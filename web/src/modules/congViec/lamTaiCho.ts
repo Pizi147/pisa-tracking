@@ -89,7 +89,7 @@ export const moCaDong = (it: WorkItem): boolean => !!it.con?.length && !it.gopHi
   ? it.con.every((c) => NHOM_CASE_LO.has(c.group) && c.caseId !== null)
   : it.con.every((c) => c.group === it.group)
   && (it.group === 'score' ? it.con.every((c) => !!c.periodId && c.classId !== null)
-    /* N223 (mockup ⑥c, câu C2): Trao đổi với PH theo lớp × người giữ — bấm dòng mở panel lô (mỗi em một dòng, mở dòng = nội dung của em + một ô kết quả), mọi nguồn. */
+    /* Trao đổi với PH theo lớp × người giữ — bấm dòng mở khung nhiều HV, mỗi việc một dòng (N572), mọi nguồn. */
     : it.group === 'bao_ph_yt' && it.con.every((c) => !!c.viecId)));
 /** CV-3b: loại việc Case mở trong khung lô (`CaseLo`). */
 export const NHOM_CASE_LO: ReadonlySet<string> = new Set(['cause', 'ghi_nhan_xet', 'xem_nx_s', 'nhan_case', 'xac_nhan_pa', 'no_plan', 'ghi_ket_qua_pa', 'mini_test']);   // N222 ③: cùng `PANEL_CASE` (gopViec)

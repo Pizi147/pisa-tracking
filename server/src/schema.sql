@@ -2494,7 +2494,7 @@ CREATE TABLE IF NOT EXISTS viec_bao_ph (
   lenh_chuyen_id INTEGER,                -- LPB-0 (N73 ①): việc "Báo PH · Chuyển lớp" (lenh_chuyen_lop.id, liên kết mềm) — gộp được với Kết quả Final (cùng dòng có phoi_hop_id)
   lenh_mau TEXT,                         -- LPB-0: "lớp đích|tuần" PH đã / sẽ được báo (đã báo mà lệnh đổi → Báo lại PH) · 'huy' = Báo lại PH · Huỷ chuyển lớp
   vi_pham_them TEXT,                     -- N159: việc "Báo PH bổ sung" (bao_lai_cua = lần xử lý) — JSON id vi phạm thêm sau khi đã báo PH; NULL = việc thường / Báo lại PH. Migrate `prN159` chép y
-  nhac_nho_id INTEGER                    -- N301: nhắc nhở (violations.id, chi_nhac = 1) TVV trao đổi với PH — một nhắc nhở nhiều nhất một hàng; hàng mở cùng HV = nội dung của một việc
+  nhac_nho_id INTEGER                    -- N301: nhắc nhở (violations.id, chi_nhac = 1) TVV trao đổi với PH — một nhắc nhở nhiều nhất một hàng, mỗi hàng một việc (N572)
 );
 CREATE INDEX IF NOT EXISTS idx_viec_bao_ph_lenh ON viec_bao_ph(lenh_chuyen_id) WHERE lenh_chuyen_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_viec_bao_ph_luat ON viec_bao_ph(nguoi_luat) WHERE trang_thai = 'mo' AND nguoi_luat IS NOT NULL;

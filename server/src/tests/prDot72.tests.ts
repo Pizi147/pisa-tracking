@@ -118,7 +118,7 @@ export async function runPrDot72Tests(t: any) {
     bang(khoiTom(khoi(tvv, 'bao_ph', nn)), { rieng: [], vp: [['nhac']] }, 'nhắc nhở cũ');
   }));
 
-  await checkAsync('D72-5 · Kết quả họp vi phạm có tệp như việc TVV, Xếp lịch họp không; việc con SOS có ảnh Mô tả việc chính; tình hình có tệp câu trả lời', thu(async () => {
+  await checkAsync('D72-5 · Kết quả họp vi phạm có tệp như việc TVV, Xếp lịch họp không; việc con SOS có ảnh Mô tả việc chính; tình hình GVCN gửi có chữ', thu(async () => {
     const sid = em(), v = vp(sid, 'Thiếu bài h'), n = ngoai();
     doc(() => xu.khaiBac(gvcn, sid, { bac: 3, ghiChu: 'WL1 theo hồ sơ cũ' }));
     const tv = lk(P.subjectTeacher, 'violation', v, 'h-vp');
@@ -144,9 +144,8 @@ export async function runPrDot72Tests(t: any) {
     assert(await mo(n2, ts) === 200, 'người được giao tay việc con SOS');
 
     const s2 = em(), [th1] = doc(() => th.guiTinhHinh(gvcn, { chieu: 'gv_tvv', studentIds: [s2], noiDung: 'HV vắng nhiều, nhờ TVV hỏi PH' })).ids;
-    conn.prepare(`INSERT INTO attachments (owner_type, owner_id, kind, url, display_name, uploaded_by, created_at) VALUES ('gv_tinh_hinh', ?, 'link', 'https://example.com/th', 'th-tep', ?, ?)`).run(th1, gvcn.userId, new Date().toISOString());
     const b2 = one('SELECT id FROM viec_bao_ph WHERE tinh_hinh_id = ?', th1).id;
-    bang(khoiTom(khoi(tvv, 'bao_ph', b2)), { rieng: ['th-tep'], vp: [] }, 'tình hình');
+    bang([khoi(tvv, 'bao_ph', b2).viecChinh.moTa, khoiTom(khoi(tvv, 'bao_ph', b2))], ['HV vắng nhiều, nhờ TVV hỏi PH', { rieng: [], vp: [] }], 'tình hình GVCN gửi: chữ có, bản ghi này không nhận tệp');
   }));
 
   await checkAsync('D72-6 · Chỉ đọc qua tuyến mà không được đọc nội dung: không tệp; việc chính Xử lý vi phạm không đổi', thu(() => {
@@ -154,6 +153,36 @@ export async function runPrDot72Tests(t: any) {
     const g = doc(() => gv.xemGiaoViecChiDoc(P.mbManager, 'bao_ph', x.bp, { ten: 'x', docNd: false }));
     bang([g.viecChinh.moTa, g.viecChinh.tep, g.viPham], [null, [], null], 'không đọc nội dung');
     assert(khoi(gvcn, 'xu_ly', x.sid).viecChinh === null, 'việc chính không có Mô tả việc chính');
+  }));
+
+  const dan = async (p: any, id: number, khoi: string, ten: string) => { xoaNho(); try { return (await att.addFile(p, { ownerType: 'gv_tinh_hinh', ownerId: id, fileName: `${ten}.png`, data: Buffer.from('anh'), khoi })).id as number; } finally { xoaNho(); } };
+  const theoDoi = (loai: string, id: number, p: any) => { conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, luc, them_boi) VALUES (?, ?, ?, 'tay', ?, ?)`).run(loai, id, p.userId, new Date().toISOString(), P.admin.userId); xoaNho(); };
+
+  await checkAsync('D72-8 · TVV hỏi tình hình, GVCN trả lời: việc báo PH đọc câu trả lời thì tệp cũng của câu trả lời, không phải ảnh của câu hỏi', thu(async () => {
+    const s = em(), n = ngoai(), [hoi] = doc(() => th.guiTinhHinh(tvv, { chieu: 'tvv_gvcn', studentIds: [s], noiDung: 'HV học ở lớp thế nào' })).ids;
+    const aHoi = await dan(tvv, hoi, 'mo_ta', 'anh-hoi'), aTl = await dan(gvcn, hoi, 'ket_qua', 'anh-tra-loi');
+    doc(() => th.traLoiTinhHinh(gvcn, hoi, { traLoi: 'HV làm bài đủ, nói còn ít' }));
+    const b = one('SELECT id FROM viec_bao_ph WHERE tinh_hinh_id = ?', hoi).id;
+    bang([khoi(tvv, 'bao_ph', b).viecChinh.moTa, khoiTom(khoi(tvv, 'bao_ph', b)).rieng], ['HV làm bài đủ, nói còn ít', ['anh-tra-loi.png']], 'chiều TVV hỏi');
+    giao('bao_ph', b, n.userId);
+    bang([await mo(n, aTl), await mo(n, aHoi)], [200, 403], 'người được giao tay mở đúng tệp đang hiện');
+
+  }));
+
+  await checkAsync('D72-9 · Người ngoài phạm vi chỉ theo dõi: tệp nào hiện ở khung thì mở được, không mở được thì không hiện tên', thu(async () => {
+    const s = em(), n = ngoai(), [hoi] = doc(() => th.guiTinhHinh(tvv, { chieu: 'tvv_gvcn', studentIds: [s], noiDung: 'HV học ở lớp thế nào' })).ids;
+    const a = await dan(gvcn, hoi, 'ket_qua', 'anh-tra-loi');
+    doc(() => th.traLoiTinhHinh(gvcn, hoi, { traLoi: 'HV làm bài đủ' }));
+    const b = one('SELECT id FROM viec_bao_ph WHERE tinh_hinh_id = ?', hoi).id;
+    const x = lan(), sos = one(`SELECT id, attempt_id AS a FROM sos_coordination_actions WHERE attempt_id IS NOT NULL AND status = 'pending' AND kind LIKE 'gvcn%' ORDER BY id LIMIT 1`);
+    doc(() => att.addLink(P.admin, { ownerType: 'gv_sos', ownerId: sos.a, url: 'https://example.com/sos9', displayName: 'sos9' }));
+    for (const [loai, id] of [['bao_ph', b], ['bao_ph', x.bp], ['phoi_hop', sos.id]] as const) {
+      theoDoi(loai, id, n);
+      const g = khoi(n, loai, id), tep = [...(g.viecChinh?.tep ?? []), ...(g.viPham ?? []).flatMap((v: any) => v.tep ?? [])];
+      const kq: number[] = []; for (const y of tep) kq.push(await mo(n, y.id));
+      bang(kq.filter((k) => k !== 200), [], `${loai} ${id}: tên tệp hiện mà không mở được`);
+    }
+    bang([await mo(n, a), khoi(n, 'bao_ph', b).viecChinh?.moTa, ten(khoi(tvv, 'bao_ph', b).viecChinh.tep)], [403, 'HV làm bài đủ', ['anh-tra-loi.png']], 'quyền không nới, chữ giữ như trước, TVV vẫn thấy tệp');
   }));
 
   await checkAsync('D72-7 · Web: tệp đi cùng khối, vẽ ở Mô tả việc chính và dòng vi phạm; dòng có tệp mở sẵn; không nút gỡ', async () => {

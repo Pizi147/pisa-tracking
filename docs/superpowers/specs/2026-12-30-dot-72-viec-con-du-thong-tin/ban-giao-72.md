@@ -12,7 +12,7 @@ Nhánh `claude/dot-72-viec-con-69554e`, nền là Đợt 67. Không migrate. Kh�
 | Trao đổi với PH đã xong, bổ sung, lần xử lý đã thu hồi | có sẵn | không | có; việc đã xong giữ dòng vi phạm gập, bấm là mở |
 | Kết quả họp vi phạm | có sẵn | không | có |
 | Việc con của SOS (GVCN, họp, TVV) | có sẵn | ảnh có, tải riêng một lượt | ảnh đi cùng khối, bớt một lượt tải |
-| Trao đổi với PH về tình hình học tập | có sẵn | không | có |
+| Trao đổi với PH về tình hình học tập, TVV hỏi | câu trả lời của GVCN có sẵn | không | ảnh của câu trả lời (chiều GVCN gửi: bản ghi không nhận tệp) |
 | Nhắc nhở cũ (không còn sinh mới) | không có lần xử lý | không có danh sách vi phạm | có vi phạm và tệp; bản chép không còn việc nào nên chỉ có phép kiểm |
 | Xếp lịch họp (BPXL) | không | không | giữ nguyên, chờ chủ SP |
 | Việc con giao tay | **không hiện**, chỉ có "Quay lại việc chính" | không | giữ nguyên, xem [XM] 2 |

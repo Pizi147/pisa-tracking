@@ -48,7 +48,7 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
     return { ...e, mid: nhap.id as number, the: one(`SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ? ORDER BY id DESC`, nhap.id).id as number };
   };
   const mocTin = () => one('SELECT COALESCE(MAX(id), 0) m FROM notifications').m as number;
-  const tinMoi = (u: number, moc: number) => all('SELECT id, kind, title, dedup_key, read_at FROM notifications WHERE user_id = ? AND id > ? ORDER BY id', u, moc);
+  const tinMoi = (u: number, moc: number) => all('SELECT id, kind, title, dedup_key, read_at, duong FROM notifications WHERE user_id = ? AND id > ? ORDER BY id', u, moc);
   const chu = (ds: any[]) => JSON.stringify(ds.map((x) => `${x.title} [${x.dedup_key}]`));
 
   // ------------------------------------------------------------------ ④ một sự việc một tin
@@ -100,7 +100,10 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
     for (const v of viec) { bp.ghiKetQuaBaoPh(loadPrincipal(e.tvv), { viecIds: [v.id], ketQua: 'da_bao', ghiChu: 'Đã gọi PH, PH đồng ý nhắc HV' }, { traVe: false }); xoaNho(); }
     const gv = tinMoi(gvcn.userId, moc), nhan = viec.map((v) => v.nhan as string);
     assert(gv.length === 1 && nhan.every((n: string) => gv[0].title.includes(n)), chu(gv));
-    assert(tinMoi(P.admin.userId, moc).length <= 2, `người theo dõi tay: mỗi việc nhiều nhất một tin, có ${tinMoi(P.admin.userId, moc).length}`);
+    const td = tinMoi(P.admin.userId, moc);
+    assert(td.length === 2 && viec.every((v) => td.filter((r) => r.duong.includes(`bao_ph:${v.id}`)).length === 1), `người theo dõi tay: đúng một tin mỗi việc, có ${JSON.stringify(td.map((r) => r.duong))}`);
+    assert(all('SELECT user_id, dedup_key FROM notifications WHERE id > ? GROUP BY user_id, dedup_key HAVING COUNT(*) > 1', moc).length === 0
+      && all(`SELECT user_id, duong FROM notifications WHERE id > ? AND duong LIKE '%bao_ph:%' GROUP BY user_id, duong HAVING COUNT(*) > 1`, moc).length === 0, 'có người nhận hai tin cho một việc');
   }));
 
 // ------------------------------------------------------------------ ② chuông Head: đề xuất xử lý chờ duyệt

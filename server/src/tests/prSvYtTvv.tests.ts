@@ -233,19 +233,18 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(ma(() => bp.xemViecBaoPh(P.cpManager, v.id)) === 403, 'xem ngoài phạm vi');
   }));
 
-  await checkAsync('SVYT-K10 · hai lần xử lý cùng HV → hai việc; một lần ghi cho cả hai → hai dòng lịch sử (một giao dịch, lỗi một việc → lui cả)', () => thu(() => {
+  await checkAsync('SVYT-K10 · hai lần xử lý cùng HV → hai việc, mỗi việc một lần ghi (N572); gửi hai việc một lần → 400, không ghi gì; việc không tồn tại 404', () => thu(() => {
     const tvv = tvvMoi(); const sid = moiEm(tvv); const [v1, v2] = nVp(sid, 2);
     xuLy(gvcn, sid, [v1]); xuLy(gvcn, sid, [v2]);
     const ds = viecCua(sid);
     assert(ds.length === 2 && ds[0].nhan === 'RP 1.1' && ds[1].nhan === 'RP 1.2', JSON.stringify(ds));
-    const kq = ghi(tvv, ds.map((x: any) => x.id), 'da_bao', { ghiChu: 'Báo chung một cuộc gọi' });
-    assert(kq.viec.length === 2 && hang('SELECT 1 FROM viec_bao_ph_lan WHERE viec_id IN (?,?)', ds[0].id, ds[1].id).length === 2, 'hai dòng');
+    const kq = ds.map((x: any) => ghi(tvv, [x.id], 'da_bao', { ghiChu: 'Đã gọi mẹ HV' }).viec.length);
+    assert(kq.join() === '1,1' && hang('SELECT 1 FROM viec_bao_ph_lan WHERE viec_id IN (?,?)', ds[0].id, ds[1].id).length === 2, 'hai dòng');
     const s2 = moiEm(tvvMoi()); xuLy(gvcn, s2, [nVp(s2, 1)[0]]);
     bp.boViecBaoPh(P.mbManager, viecCua(s2)[0].id, { lyDo: 'not_needed' });
     const s3 = moiEm(tvv); xuLy(gvcn, s3, [nVp(s3, 1)[0]]);
-    /* RKC-3a: việc đã bỏ ghi được — lỗi một việc thử bằng việc không tồn tại. */
-    assert(ma(() => ghi(tvv, [viecCua(s3)[0].id, 999999], 'da_bao')) === 404, 'một việc không tồn tại → 404');
-    assert(viecCua(s3)[0].trang_thai === 'mo' && hang('SELECT 1 FROM viec_bao_ph_lan WHERE viec_id = ?', viecCua(s3)[0].id).length === 0, 'lui cả lần ghi');
+    assert(ma(() => ghi(tvv, [999999], 'da_bao')) === 404 && ma(() => ghi(tvv, [viecCua(s3)[0].id, 999999], 'da_bao')) === 400, 'việc không tồn tại, hai việc một lần');
+    assert(viecCua(s3)[0].trang_thai === 'mo' && hang('SELECT 1 FROM viec_bao_ph_lan WHERE viec_id = ?', viecCua(s3)[0].id).length === 0, 'không ghi gì');
   }));
 
   await checkAsync('SVYT-K11 · chuông Trao đổi với PH (CHUONG-V2, từ `/my-work`): MỘT dòng loại mỗi người · quá hạn đếm · đổi TVV → sang người mới · HV Tạm dừng → không đếm · ghi xong → hết', () => thu(() => {
