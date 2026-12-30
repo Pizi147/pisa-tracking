@@ -27,9 +27,9 @@ Cả 17 ý đều đúng. Mỗi ý P1, P2 có ca đỏ trước khi sửa.
 
 | Ý | Nay chạy thế nào | Phép kiểm |
 |---|---|---|
-| 1, 2 Quyền xem việc chính | Xem mục Quyền | 70-8a, 8b |
-| 3 Xoá HV đang hẹn | Việc Admin, GVCN chỉ còn HV đó thì dừng; còn HV khác thì việc, tin chỉ kể HV còn lại; khôi phục HV thì trở lại | 70-8c |
-| 4 Hoàn tác Chuyển ngay | Admin đã xong hoặc đã chuyển việc của HV khác vẫn Hoàn tác được | 70-8d |
+| 1, 2 Quyền xem việc chính | Xem mục Quyền. Chỉ xét ở việc chính của tuyến, việc giao tay như cũ | 70-8a, 8b, N287-22 |
+| 3 Xoá HV đang hẹn | Việc Admin, GVCN chỉ còn HV đó thì dừng; còn HV khác thì việc, tin chỉ kể HV còn lại; khôi phục HV thì trở lại. Hoàn tác thêm HV: người đã đọc vẫn có một tin "Dừng hẳn" | 70-8c, TB-4, D61e-74 |
+| 4 Hoàn tác Chuyển ngay | Admin đã xong hoặc đã chuyển việc của HV khác vẫn Hoàn tác được; quyết định hẹn đã tới đúng tuần thì việc cũng mở lại | 70-8d, 8q |
 | 5 "Ngay hôm nay" cùng ngày với HV hẹn | HV làm ngay không vào việc Admin; thêm: hẹn hôm trước mà hôm sau đổi sang làm ngay cũng rời việc | 70-8e, 8p |
 | 6 Người vừa nhận việc | Tin để biết cũ chưa đọc gỡ | 70-8f |
 | 7 Hẹn giữ lớp ↔ sang lớp khác | Mỗi Admin một tin mỗi lần bấm, mở việc chính | 70-8g |
@@ -48,6 +48,7 @@ Cả 17 ý đều đúng. Mỗi ý P1, P2 có ca đỏ trước khi sửa.
 **Còn lại, PTA xem:**
 - Ý 14, "huỷ hẹn kết thúc lớp": web chưa có thao tác nào huỷ hẹn này, nên chưa có gì để gỡ tin. Mở lại lớp thì tin chưa đọc đã gỡ như cũ.
 - Xoá HV, xoá lớp vừa tạo: việc con của BPXL vẫn mở. Có từ trước Đợt 70, không sửa.
+- Ý 4 mới sửa cho đường Chuyển ngay. Duyệt đề xuất "Ngay hôm nay" vẫn chụp cả việc Admin như trước.
 - Duyệt đề xuất rồi Admin làm xong việc: "Huỷ quyết định" ở thẻ đề xuất báo đã có thay đổi. Huỷ ở Chuyển lớp thì được (70-8n).
 
 ## Quyết định lúc làm (PTA xem lại)
@@ -73,9 +74,10 @@ Người đang giữ việc Admin đọc được tiến trình của đúng l�
 Người máy thêm vào Theo dõi (vì có tin) xem được việc chính khi còn hai điều: còn vai ở chi nhánh việc, chi nhánh lớp cũ hoặc lớp đến; còn tin hoặc việc về HV còn trong lần chuyển. Hết thì rời khỏi Theo dõi, tin cũ mở lớp hoặc danh sách HV thay vì việc chính. Admin từng giữ việc ở chi nhánh đã hết liên quan cũng thôi xem. Người được mời tay giữ nguyên. Người tự bỏ theo dõi vẫn mở được việc chính từ tin cũ, nếu lần cuối đúng là tự bỏ và còn vai ở chi nhánh liên quan.
 
 ## Phép kiểm
-`prDot70` xanh hết. Khoảng 180 tệp có gọi hàm liên quan chạy lẻ xanh. `tsc` máy chủ và web sạch.
+`prDot70` xanh hết. Sau 17 ý rà: mọi nhóm tệp gọi hàm liên quan chạy lại, xanh hết. `tsc` máy chủ và web sạch.
 
 **Phép kiểm cũ phải đổi:**
+- CK-8 tắt Admin mẫu: việc Admin nay không vào bản chụp Hoàn tác (ý 4), phần đó thử ở 70-8d, 8q.
 - Chi nhánh mẫu có sẵn một Admin nên số việc, số tin thêm một. `tatAdminMau.ts` tắt vai đó ở: 62i, 62e, 65d, 67b (cả tệp); 40c2, 65a, N204c, PhanCongGv (từng ca).
 - Theo N570 ③, tin mở việc chính: 67b-1, CT (3h), PhanCongGv A3.
 - Thêm Admin vào số mong đợi: prDot13, 63d-1a, TB-11.
@@ -101,7 +103,8 @@ Không câu nào của Admin theo số HV hay số lớp. Trần phải nâng; p
 | Chốt cả lớp ngay · Hoàn tác | 283 → 298 · 43 → 45 câu | 296 · 45 |
 | Chốt cả lớp từ tuần sau · Hoàn tác | 137 → 165 · 80 → 94 câu | 161 · 91 (20 và 40 HV bằng nhau) |
 | Lộ trình mới ngay sang lớp khác | 330 → 360 câu | 353 |
-| Chuyển một HV: tuần sau · ngay | 59 → 66 · 94 → 100 lượt mạng | 66 · 100 |
+| Chuyển một HV: tuần sau · ngay | 59 → 67 · 94 → 102 lượt mạng | 67 · 102 |
+| Chuyển ngay một HV, tính câu | 269 → 270 câu | 270 |
 | Bước tiếp: đổi · đổi lớp ngay | 52 → 53 · 95 → 100 lượt mạng | trong trần |
 | Kết thúc học kèm huỷ chuyển lớp | 53 → 61 lượt mạng | 61 |
 
