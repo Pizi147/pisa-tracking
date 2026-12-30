@@ -125,3 +125,10 @@ Sửa SOS tự khép (#3452), không đổi hình:
 - 57b: HV đã chuyển mà GVCN lớp cũ chưa xác nhận thì GV lớp mới vẫn thấy chữ nháp như trước; đọc trước bàn giao chưa có nút Dịch và chưa có phần máy tự điền.
 - Đợt 56: Head đổi người ở một dòng việc chỉ đổi ô của người giữ dòng đó, đổi ở đầu cột thì cả cột; tuần Tạm dừng, Kết thúc học không tính; miễn khi cộng mọi lớp có báo cáo tháng chỉ được 1 tuần; tên GV đổi tay không in.
 - 28/12 tối, chủ SP báo hộp "Bỏ chữ đang gõ?" hiện khi đã làm xong: chốt Case lúc form Kết quả PA còn mở thì phần đang ghi tự lưu nháp rồi form đóng; Hoàn tác thì ghi tiếp từ nháp. Lưu nháp hỏng thì form để lại.
+
+## 30/12 (Đợt 64, 65)
+
+- N556 áp cả Ghi Mini Test; mọi Case bổ trợ đã đóng thì hết việc Ghi Mini Test.
+- Checkpoint (N557): công tắc theo từng lớp, Head bật; "gần nhất" tính theo lớp; bật mà lớp chưa có lượt nào thì chờ Head xếp lượt đầu; tắt lại thì giữ lượt đã xếp; HV vào sau nhận luôn lượt lớp đã xếp từ tuần này trở đi.
+- Lộ trình mới (N559): việc "Nhận thông tin HV" cho GVCN lớp mới, GVBM nhận tin; Chuyển lớp thường giữ như nay.
+- Về lộ trình cũ (N558): không hạn thời gian; điểm, Case ở lộ trình mới giữ thành lộ trình đã đóng, không gộp, không xoá; lớp cũ đã kết thúc thì phải chọn lớp; hai lớp nhận tin, không sinh Bàn giao.
