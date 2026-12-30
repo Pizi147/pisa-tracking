@@ -312,9 +312,9 @@ export async function runPrDot71mTests({ check, checkAsync, assert, conn, P, TOD
     await g.go(oTim, 'Minh');
     await g.phat(oTim, 'keydown', { key: 'Enter' });
     assert(g.chu().includes('2/3 bài') && g.chu().includes('2/3 việc') && !g.chu().includes('bài S chéo chung'), `thẻ theo GV đang tìm: ${g.chu().slice(0, 300)}`);
-    await g.bam('1 bài chưa làm — xem theo GV');
+    await g.bam('1 bài quá hạn — xem theo GV');
     await g.yen(30);
-    assert(g.chu().includes('1 bài · 1 GV'), 'panel Chưa làm khớp số trên thẻ');
+    assert(g.chu().includes('1 bài · 1 GV'), 'panel Quá hạn khớp số trên thẻ');
     await g.het();
   });
 }

@@ -106,9 +106,9 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
   const cot: CotBang[] = [
     { key: 'gv', nhan: t('Giáo viên'), kieu: 'ten', rong: 220 },
     { key: 'cd-dung', nhan: t('Đúng hạn'), kieu: 'so', nhom: NHOM_CT, tach: true, rong: 96 }, { key: 'cd-muon', nhan: t('Làm muộn'), kieu: 'so', nhom: NHOM_CT, rong: 96 },
-    { key: 'cd-chua', nhan: t('Chưa làm'), kieu: 'so', nhom: NHOM_CT, rong: 96 }, { key: 'cd-pt', nhan: t('% đúng hạn'), kieu: 'phan-tram', nhom: NHOM_CT, rong: 96 },
+    { key: 'cd-chua', nhan: t('Quá hạn'), kieu: 'so', nhom: NHOM_CT, rong: 96 }, { key: 'cd-pt', nhan: t('% đúng hạn'), kieu: 'phan-tram', nhom: NHOM_CT, rong: 96 },
     { key: 'v-dung', nhan: t('Đúng hạn'), kieu: 'so', nhom: NHOM_V, tach: true, rong: 96 }, { key: 'v-muon', nhan: t('Làm muộn'), kieu: 'so', nhom: NHOM_V, rong: 96 },
-    { key: 'v-chua', nhan: t('Chưa làm'), kieu: 'so', nhom: NHOM_V, rong: 96 }, { key: 'v-pt', nhan: t('% đúng hạn'), kieu: 'phan-tram', nhom: NHOM_V, rong: 96 },
+    { key: 'v-chua', nhan: t('Quá hạn'), kieu: 'so', nhom: NHOM_V, rong: 96 }, { key: 'v-pt', nhan: t('% đúng hạn'), kieu: 'phan-tram', nhom: NHOM_V, rong: 96 },
     { key: 'dat', nhan: ft ? t('Đạt kỳ vọng Test') : t('Đạt Test'), dv: ft ? t('lượt') : t('bài'), kieu: 'so', rong: 184, tach: true },
   ];
   const GACH = <span className="text-slate-500">—</span>;
@@ -251,7 +251,7 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
       xuatBaoCao({ bao: t('Giáo viên'), cn: data.cn == null ? null : data.tenChiNhanh, ct: khung, khoang, homNay }, [
         { ten: t('Giáo viên'), tong: [hang.length - 1],
           dau: [[t('Giáo viên'), t('Môn'), NHOM_CT, null, null, null, null, NHOM_V, null, null, null, nhanDat, null, null],
-            [null, null, t('Đúng hạn'), t('Làm muộn'), t('Chưa làm'), t('% đúng hạn'), t('S chéo chung'), t('Đúng hạn'), t('Làm muộn'), t('Chưa làm'), t('% đúng hạn'), t('Đạt'), ft ? t('Lượt') : t('Bài'), '%']],
+            [null, null, t('Đúng hạn'), t('Làm muộn'), t('Quá hạn'), t('% đúng hạn'), t('S chéo chung'), t('Đúng hạn'), t('Làm muộn'), t('Quá hạn'), t('% đúng hạn'), t('Đạt'), ft ? t('Lượt') : t('Bài'), '%']],
           hang },
         sheetDanhSachHoacLoi(ds, (r) => r.gv ?? (r.dongViec?.sChung ? t('S chéo chung') : null)),
       ]);
@@ -261,7 +261,7 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
   /* Số Chưa làm của dải: 0 không bấm; > 0 = nút số đỏ (cùng dáng số bấm được) mở panel đúng tab. */
   const soChuaLam = (n: number, tab: TabChuaLam) => (n
     ? <button type="button" className={`${LOP_OSO} text-bad`} aria-haspopup="dialog" aria-expanded={moChuaLam === tab}
-        aria-label={t('{n} {dv} chưa làm — xem theo GV', { n, dv: tab === 'cham' ? t('bài') : t('việc') })} onClick={() => setMoChuaLam(tab)}>{n}</button>
+        aria-label={t('{n} {dv} quá hạn — xem theo GV', { n, dv: tab === 'cham' ? t('bài') : t('việc') })} onClick={() => setMoChuaLam(tab)}>{n}</button>
     : <span>0</span>);
 
   return (
@@ -275,7 +275,7 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
       </VaoHangLoc>
       {moChuaLam && (
         <PanelChuaLam nguon={`/phan-tich/giao-vien/danh-sach?${q}`} tab={moChuaLam} onDong={() => setMoChuaLam(null)} chi={locNguoi ? new Set(nguoi.map((h) => h.id)) : null}
-          tieuDe={`${t('Chưa làm')} · ${tuanLich(khoang.tu)} – ${tuanLich(khoang.den)}`}
+          tieuDe={`${t('Quá hạn')} · ${tuanLich(khoang.tu)} – ${tuanLich(khoang.den)}`}
           ngCanh={[data?.cn == null ? t('Tất cả chi nhánh') : data.tenChiNhanh, ft ? 'Fast Track' : t('Lớp thường'), t('đã qua hạn')].filter(Boolean).join(' · ')} />
       )}
       {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
@@ -286,7 +286,7 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
               { ten: t('Chấm Test đúng hạn'), ky: t('trong kỳ'), gt: pct(bai), mau: t('{a}/{b} bài', { a: bai.dung, b: bai.dung + bai.muon + bai.chua }) },
               { ten: t('Việc đúng hạn'), ky: t('trong kỳ'), gt: pct(viec), mau: t('{a}/{b} việc', { a: viec.dung, b: viec.dung + viec.muon + viec.chua }) },
               /* GD-12a (⑨ D1, R9.1): hai số Chưa làm bấm được → panel Chưa làm nhóm theo GV (tab Chấm Test / Việc); "+ n bài S chéo chung" bấm → panel S chéo chung (như hàng bảng). */
-              { ten: t('Chưa làm'), ky: t('trong kỳ'), gt: <span className="inline-flex flex-wrap items-baseline gap-x-1">
+              { ten: t('Quá hạn'), ky: t('trong kỳ'), gt: <span className="inline-flex flex-wrap items-baseline gap-x-1">
                   {soChuaLam(bai.chua, 'cham')}<small className="mr-1 text-[13px] font-medium text-[color:var(--text-dim)]">{t('bài')}</small>
                   {soChuaLam(viec.chua, 'viec')}<small className="text-[13px] font-medium text-[color:var(--text-dim)]">{t('việc')}</small></span>,
                 mau: scTong && !locNguoi ? <>{t('đã qua hạn')} · + {scO()} {t('bài S chéo chung')}</> : t('đã qua hạn') },
@@ -296,7 +296,7 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
               <div ref={pt.thanh.dauBang} />
               <DauThe ten={tong ? t('Giáo viên · tất cả chi nhánh') : t('Giáo viên')} dem={t('{n} GV', { n: nguoi.length })}
                 phai={<Link to={lienKet} className="whitespace-nowrap text-sm font-semibold text-[color:var(--accent)] di-trang">{t('Thi thật theo GV')} ›</Link>}
-                cachTinh={t('Tỉ lệ = đúng hạn / (đúng hạn + muộn + chưa làm). S chéo chung: chưa ai nhận, không vào tỉ lệ.')} />
+                cachTinh={t('Tỉ lệ = đúng hạn / (đúng hạn + làm muộn + quá hạn). S chéo chung: chưa ai nhận, không vào tỉ lệ.')} />
               <div className={`${chuaMo} [&_tbody_td]:h-[52px] [&_tfoot_td]:h-[52px] [&_thead_th]:whitespace-normal [&_thead_th[data-kieu=phan-tram]]:px-1 [&_thead_th]:align-bottom [&_th[data-co-nhom]]:border-l-2 [&_th[data-co-nhom]]:border-[color:var(--line-strong)] [&_th[data-co-nhom]]:text-[color:var(--text)] [&_th[data-co-nhom]]:shadow-none`}>
                 <Bang ten={t('Giáo viên — Chấm Test và Việc')} cot={cot} hang={[...dong, ...(chuaPc && dienThoai ? [chuaPc] : []), ...(sChungDong && dienThoai ? [sChungDong] : [])]} cuoi={nguoi.length || !(timCo || chonGv) ? hangCpc : undefined} theRieng={theRieng} khoa={(d) => d.khoa} oCua={oCua} phuCua={phuCua} deu khung={false} theLuoi xep={xep}
                   lopHang={(d) => (d.con ? 'hang-con' : d.khoa === 'chua-pc' || d.khoa === 's-chung' ? 'tong' : '')}

@@ -2,6 +2,9 @@
  * PHÉP KIỂM ĐỢT 75d (`docs/superpowers/specs/2026-12-31-dem/ban-giao-75d.md`): G30 phần trăm SOS chỉ chia cho lượt đủ điểm · G29 ba chữ tình trạng việc.
  * Phần web chạy component thật trên DOM giả (`domGia.ts`), dữ liệu giả. Tên trong ca là tên giả.
  */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { moDomGia } from './domGia.ts';
 
 /** Máy chủ giả chưa trả lời — khối gọi nó đứng ở khung xương, không ảnh hưởng ca đang kiểm. */
@@ -40,5 +43,53 @@ export async function runPrDot75dTests({ check, checkAsync, assert }: any) {
     const chu = g.chu();
     assert(chu.includes('25 %') && !chu.includes('10 %') && chu.includes('trên 20 bài đủ điểm'), chu.slice(0, 400));
     await g.het();
+  });
+
+  /* ================================================================ G29 */
+  const moVanHanh = async () => {
+    const nhom = Object.fromEntries(dm.NHOM_VIEC.map((k: string) => [k, { chua: 0, quaHan: 0 }]));
+    const so = { dung: 1, muon: 1, chua: 1, quaHan: 3, nhom: { ...nhom, [dm.NHOM_VIEC[0]]: { chua: 4, quaHan: 3 } } };
+    const bang = { cn: null, tenChiNhanh: null, tu: '2026-12-21', den: '2027-01-03', homNay: '2026-12-30', hang: [{ id: 5, ten: 'Người Thử', laGv: false, vai: { TVV: so } }], chuaGiu: { quaHan: 0, chuaLam: 0, cu: 0, nhom } };
+    const viec = (khoa: string, trangThai: string, xongLuc: string | null, trongKhung = true) => ({ khoa, vai: 'TVV', nguoi: 5, nguoiTen: 'Người Thử', ten: `Việc ${khoa}`, phu: null, href: '/', hocVien: null, lop: null,
+      han: '2026-12-25', xongLuc, treNgay: 2, trangThai, nhom: dm.NHOM_VIEC[0], trongKhung });
+    const rows = [viec('mo-qua-han', 'chua', null), viec('mo-cu', 'chua', null, false), viec('mo-toi', 'toi', null), viec('xong-muon', 'muon', '2026-12-28'), viec('xong-dung', 'dung', '2026-12-24')];
+    const g = await moDomGia(`export { BangVanHanh } from './modules/phanTich/BangVanHanh.tsx';`,
+      { api: (_m, url) => (url.startsWith('/phan-tich/van-hanh/viec') ? { rows } : url.startsWith('/phan-tich/van-hanh?') ? bang : TREO) });
+    await g.ve('BangVanHanh', { branchId: null, khoang: { kieu: 'tuan', tu: '2026-12-21', den: '2027-01-03' } });
+    await g.yen(20);
+    return g;
+  };
+
+  await checkAsync('75d-4 · G29: Bảng vận hành ghi "Chưa xong", không còn "Chưa làm" / "Trễ"; tab "Làm muộn" chỉ có việc đã xong sau hạn', async () => {
+    const g = await moVanHanh();
+    const bang = g.chu();
+    assert(bang.includes('Chưa xong') && !/[Cc]hưa làm|Trễ|trễ/.test(bang), `đầu bảng: ${bang.slice(0, 500)}`);
+    await g.bam(/Người Thử: 3 việc quá hạn/);
+    await g.yen(20);
+    const tab = (ten: string) => g.doc.body.querySelectorAll('button').filter((x: any) => x.getAttribute('role') === 'tab').map((x: any) => x.textContent as string).find((x: string) => x.startsWith(ten));
+    for (const [ten, chu] of [['Chưa xong', 'Chưa xong3'], ['Quá hạn', '2 quá hạn trong 2 việc'], ['Làm muộn', 'Làm muộn1'], ['Đã xong', 'Đã xong2']] as const) assert(tab(ten)?.includes(chu), `tab ${ten} phải có «${chu}»: ${tab(ten)}`);
+    await g.bam('Làm muộn1');
+    assert(g.chu().includes('Việc xong-muon') && !g.chu().includes('Việc mo-qua-han'), 'tab Làm muộn: việc còn mở ở tab Quá hạn');
+    await g.het();
+  });
+
+  await checkAsync('75d-5 · G29: panel Quá hạn cả phạm vi ghi "gồm việc cũ" (số gồm cả việc từ trước khoảng), tab Chưa xong ghi "trong khung"', async () => {
+    const g = await moVanHanh();
+    await g.bam(/3 việc quá hạn — xem theo người/);
+    assert(g.chu().includes('Quá hạn · gồm việc cũ') && !g.chu().includes('Quá hạn · trong khung'), g.chu().slice(-400));
+    await g.het();
+  });
+
+  const chuTre: any = await import('../../../shared/i18n/chuTre.ts');
+  check('75d-6 · G29: tab Giáo viên, panel số, hồ sơ GV, tệp Excel và thẻ Hướng dẫn không còn chữ "Chưa làm"', () => {
+    const goc = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
+    const tep = ['web/src/modules/phanTich/PhanTichGiaoVien.tsx', 'web/src/modules/phanTich/PanelChuaLam.tsx', 'web/src/ui/BangLuotPanel.tsx', 'web/src/modules/giaoVien/HoSoGiaoVienPage.tsx',
+      'shared/i18n/chuTre.ts', 'server/src/phanTich/giaoVien.ts'];
+    /* Chỉ chữ hiện ra: chuỗi trong nháy, bỏ dòng chú thích. */
+    const con = tep.flatMap((f) => fs.readFileSync(path.join(goc, f), 'utf8').split(/\r?\n/).filter((l) => !/^\s*(\/\/|\/\*|\*|\{\/\*)/.test(l) && /'[^']*[Cc]hưa làm[^']*'/.test(l)).map((l) => `${f}: ${l.trim().slice(0, 90)}`));
+    assert(!con.length, con.join('\n'));
+    assert(chuTre.chuChuaLam(3) === 'Quá hạn 3 ngày' && chuTre.chuChuaLam(0) === 'Quá hạn', 'chữ trạng thái ở tệp Excel');
+    const hd = ['ql.ts', 'gv.ts', 'admin.ts'].flatMap((f) => fs.readFileSync(path.join(goc, 'shared/huongDan', f), 'utf8').split(/\r?\n/).filter((l) => /ql-pt-|hsgv/.test(l) && /[Cc]hưa làm/.test(l)).map((l) => `${f}: ${l.trim().slice(0, 90)}`));
+    assert(!hd.length, hd.join('\n'));
   });
 }

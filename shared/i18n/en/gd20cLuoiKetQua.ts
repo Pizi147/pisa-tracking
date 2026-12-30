@@ -18,7 +18,6 @@ export const EN_GD20C_LUOI_KET_QUA = {
   'Không tải được lưới': 'Could not load the grid',
   'đã lưu': 'saved',
   'sẵn lưu': 'ready to save',
-  'chưa xong': 'not done',
   'Học viên · PA': 'Student · PA',
   'Lưới {lop} · {n} PA': 'Grid {lop} · {n} PAs',
   'Lưới {lop}': 'Grid {lop}',
