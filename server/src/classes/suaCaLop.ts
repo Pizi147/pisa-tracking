@@ -92,7 +92,7 @@ function emVaLoTrinh(classId: number, ids: number[] | null) {
   }
   const dauVao = (c: any) => (c ? dauVaoCua(c, c.baseline_attempt_id ? diemMt.get(c.baseline_attempt_id) : undefined) : null);
   /* N221 ⓑ: lộ trình liền trước (seq nhỏ hơn gần nhất) của lộ trình `c`. */
-  const truocCua = (c: any) => (moiLoTrinh.get(c.student_id) ?? []).filter((x) => x.seq < c.seq).sort((a, b) => b.seq - a.seq)[0] ?? null;
+  const truocCua = (c: any) => (moiLoTrinh.get(c.student_id) ?? []).filter((x) => x.seq < c.seq && x.id < c.id).sort((a, b) => b.seq - a.seq)[0] ?? null;
   return { em, loTrinh, dauVao, truocCua };
 }
 

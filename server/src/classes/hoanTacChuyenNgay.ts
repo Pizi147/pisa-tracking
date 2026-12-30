@@ -130,6 +130,12 @@ export function dongDaoChuyenNgay(sidVao: number | readonly number[], lopIds: re
   ];
 }
 
+/** Bản ghi đảo của Bước tiếp đổi lớp (Học tiếp, Lộ trình mới) trên lộ trình cũ, và các dòng nó chụp. */
+export const LOAI_DOI_LOP = 'buoc_tiep.doi_lop';
+export const dongDaoLoTrinhMoi = (sid: number, cycleId: number, lopIds: readonly number[]): DongDao[] => [...dongDaoChuyenNgay(sid, lopIds),
+  { bang: 'thi_that_lich_su', dk: 'cycle_id = ?', args: [cycleId], k: 'them' },
+  { bang: 'cycle_target_revisions', dk: 'cycle_id = ?', args: [cycleId], k: 'them' }];
+
 /** Bản ghi Hoàn tác gắn với: một em (`students`, Chuyển lớp một em) hoặc lớp nguồn (`classes`, chốt Cuối khoá cả lớp). */
 type DoiTuong = { bang: 'students' | 'classes'; id: number };
 

@@ -1,6 +1,6 @@
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { khoaDauVao } from '../../../shared/domain/lienHe.ts';
-import { db, docTruocGhi, tx } from '../db.ts';
+import { DS_JSON, db, docTruocGhi, tx } from '../db.ts';
 import { thoiHenQuayLai } from '../worklist/viecHen.ts';
 import { viecKhiTraHen } from './trangThaiHv.ts';
 import { dongLoTrinh, dongXemMtThem, dungTuyenLe, ghiKetThucHoc, tuyenLeHv, type HenVuaBo } from '../worklist/tuyenLe.ts';
@@ -617,6 +617,28 @@ export function hocLai(p: Principal, studentId: number, o: {
   });
 }
 
+/** Lộ trình còn "trắng" (gỡ hẳn được) → null; không thì tên thứ đã có: mọi lượt còn `planned`, không bảng nào khác tham chiếu lượt / lộ trình (trừ Hành trình, lịch từng kỹ năng). */
+export function vuongGoLoTrinh(cycleId: number): string | null {
+  const conn = db();
+  const luot = conn.prepare('SELECT id, status FROM assessment_attempts WHERE cycle_id = ?').all(cycleId) as { id: number; status: string }[];
+  if (luot.some((l) => l.status !== 'planned')) return 'điểm / bài đã làm';
+  const ids = JSON.stringify(luot.map((l) => l.id));
+  const canh = (bang: string, bo: string) => conn.prepare(`SELECT m.name AS bang, f."from" AS cot FROM sqlite_master m JOIN pragma_foreign_key_list(m.name) f WHERE m.type = 'table' AND f."table" = '${bang}' AND m.name NOT IN (${bo})`).all() as { bang: string; cot: string }[];
+  const co = (c: { bang: string; cot: string }, ds: string, dk = '') => !!conn.prepare(`SELECT 1 FROM ${c.bang} WHERE ${c.cot} IN (${DS_JSON})${dk} LIMIT 1`).get(ds);
+  /* Lịch MT mặc định (`taoMtMacDinh` ghi `attempt_schedule_history` action 'created') do máy tự tạo — không tính là dữ liệu của người dùng; gỡ cùng lượt. */
+  if (luot.length && canh('assessment_attempts', "'attempt_skills'").some((c) => co(c, ids, c.bang === 'attempt_schedule_history' ? " AND action != 'created'" : ''))) return 'dữ liệu theo bài';
+  return canh('learning_cycles', "'assessment_attempts', 'journey_events'").some((c) => co(c, JSON.stringify([cycleId]))) ? 'dữ liệu theo lộ trình' : null;
+}
+/** TRONG tx: gỡ hẳn một lộ trình trắng (`vuongGoLoTrinh` = null). Rà PTA #2939 ②: mốc máy tự ghi cho nó (bắt đầu, lịch MT mặc định) đi cùng. */
+export function goLoTrinhTrang(cycleId: number): void {
+  const conn = db(), luot = 'SELECT id FROM assessment_attempts WHERE cycle_id = ?';
+  for (const bang of ['attempt_schedule_history', 'attempt_skills']) conn.prepare(`DELETE FROM ${bang} WHERE attempt_id IN (${luot})`).run(cycleId);
+  conn.prepare('DELETE FROM assessment_attempts WHERE cycle_id = ?').run(cycleId);
+  conn.prepare(`DELETE FROM journey_events WHERE cycle_id = ? AND event_type IN ('cycle_start', 'mock_scheduled')`).run(cycleId);
+  conn.prepare('UPDATE journey_events SET cycle_id = NULL WHERE cycle_id = ?').run(cycleId);
+  conn.prepare('DELETE FROM learning_cycles WHERE id = ?').run(cycleId);
+}
+
 /**
  * HOÀN TÁC HỌC LẠI (PR-LUI-b, sau rà #213) — đưa học viên về ĐÚNG trạng thái ngay sau lần Kết thúc học (ngày kết thúc, ngày lưu trữ cũ), chỉ khi Học lại vẫn là việc trạng thái CUỐI của em.
  * Về lớp cũ: ghi danh / lộ trình mở lại đóng lại như cũ; lớp được mở cùng lúc đóng lại (nếu không còn ai đang học). Sang lớp mới / lộ trình mới: gỡ ghi danh, lộ trình, lịch mặc định và
@@ -633,30 +655,9 @@ export function hoanTacHocLai(p: Principal, studentId: number, o: { daKiem?: boo
   const moi: { ghiDanhId: number | null; loTrinhId: number | null } = a.moi ?? { ghiDanhId: null, loTrinhId: null };
   return tx(() => {
     if (moi.loTrinhId) {
-      /* Chỉ gỡ khi lộ trình mới còn "trắng": mọi lượt còn `planned`, không bảng nào khác tham chiếu lượt / lộ trình (trừ Hành trình, lịch từng kỹ năng). */
-      const luot = (conn.prepare('SELECT id, status FROM assessment_attempts WHERE cycle_id = ?').all(moi.loTrinhId) as any[]);
-      const co = (n: string) => loi(409, 'Lộ trình mới đã có {n} — không hoàn tác được.', { n });
-      if (luot.some((l) => l.status !== 'planned')) throw co('điểm / bài đã làm');
-      const refs = (bang: string, cot: string, ids: number[]) => (ids.length
-        ? (conn.prepare(`SELECT COUNT(*) n FROM ${bang} WHERE ${cot} IN (${ids.map(() => '?').join(',')})`).get(...ids) as any).n : 0) as number;
-      const canhLuot = conn.prepare(`SELECT m.name AS bang, f."from" AS cot FROM sqlite_master m JOIN pragma_foreign_key_list(m.name) f WHERE m.type = 'table' AND f."table" = 'assessment_attempts' AND m.name != 'attempt_skills'`).all() as any[];
-      /* Lịch MT mặc định (`taoMtMacDinh` ghi `attempt_schedule_history` action 'created') do máy tự tạo — không tính là dữ liệu của người dùng; gỡ cùng lượt. */
-      const idLuot = luot.map((l) => l.id as number);
-      for (const c of canhLuot) {
-        const n = c.bang === 'attempt_schedule_history' && idLuot.length
-          ? (conn.prepare(`SELECT COUNT(*) n FROM attempt_schedule_history WHERE attempt_id IN (${idLuot.map(() => '?').join(',')}) AND action != 'created'`).get(...idLuot) as any).n as number
-          : refs(c.bang, c.cot, idLuot);
-        if (n > 0) throw co('dữ liệu theo bài');
-      }
-      if (idLuot.length) conn.prepare(`DELETE FROM attempt_schedule_history WHERE attempt_id IN (${idLuot.map(() => '?').join(',')})`).run(...idLuot);
-      const canhCycle = conn.prepare(`SELECT m.name AS bang, f."from" AS cot FROM sqlite_master m JOIN pragma_foreign_key_list(m.name) f WHERE m.type = 'table' AND f."table" = 'learning_cycles' AND m.name NOT IN ('assessment_attempts', 'journey_events')`).all() as any[];
-      for (const c of canhCycle) if (refs(c.bang, c.cot, [moi.loTrinhId]) > 0) throw co('dữ liệu theo lộ trình');
-      for (const l of luot) conn.prepare('DELETE FROM attempt_skills WHERE attempt_id = ?').run(l.id);
-      conn.prepare('DELETE FROM assessment_attempts WHERE cycle_id = ?').run(moi.loTrinhId);
-      /* Rà PTA #2939 ②: mốc máy tự ghi cho lộ trình "trắng" này (bắt đầu, lịch MT mặc định) đi cùng nó — Hành trình như trước lần Học lại. */
-      conn.prepare(`DELETE FROM journey_events WHERE cycle_id = ? AND event_type IN ('cycle_start', 'mock_scheduled')`).run(moi.loTrinhId);
-      conn.prepare('UPDATE journey_events SET cycle_id = NULL WHERE cycle_id = ?').run(moi.loTrinhId);
-      conn.prepare('DELETE FROM learning_cycles WHERE id = ?').run(moi.loTrinhId);
+      const vuong = vuongGoLoTrinh(moi.loTrinhId);
+      if (vuong) throw loi(409, 'Lộ trình mới đã có {n} — không hoàn tác được.', { n: vuong });
+      goLoTrinhTrang(moi.loTrinhId);
     }
     if (moi.ghiDanhId) {
       conn.prepare(`DELETE FROM notifications WHERE dedup_key = ?`).run(`transfer:${moi.ghiDanhId}`);

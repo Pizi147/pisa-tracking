@@ -68,6 +68,7 @@ import * as effectiveness from '../cases/effectiveness.ts';
 import * as cycleSvc from '../fasttrack/cycles.ts';
 import * as thiThatSvc from '../loTrinh/thiThat.ts';
 import * as buocTiepSvc from '../loTrinh/buocTiep.ts';
+import * as veLoTrinhCuSvc from '../loTrinh/veLoTrinhCu.ts';
 import * as khungSvc from '../worklist/khungViec.ts';
 import { vaiViecMtEm } from '../worklist/viecKhoa.ts';
 import * as tongKetSvc from '../loTrinh/tongKet.ts';
@@ -2644,6 +2645,17 @@ api.delete('/cycles/:id/buoc-tiep', requireAuth, wrap((req) => {
 api.post('/cycles/:id/buoc-tiep/hoan-tac-doi-lop', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return buocTiepSvc.hoanTacHocTiepDoiLop(principalOf(req), pInt(req, 'id'), req.body?.dao);
+}));
+
+/** N558: Về lộ trình cũ — Lộ trình mới đã chạy; quyền chọn Bước tiếp, không hạn thời gian. GET = hộp hỏi. */
+api.get('/cycles/:id/ve-lo-trinh-cu', requireAuth, wrap((req) => veLoTrinhCuSvc.xemVeLoTrinhCu(principalOf(req), pInt(req, 'id'))));
+api.post('/cycles/:id/ve-lo-trinh-cu', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return veLoTrinhCuSvc.veLoTrinhCu(principalOf(req), pInt(req, 'id'), { lopId: req.body?.lopId });
+}));
+api.post('/cycles/:id/ve-lo-trinh-cu/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return veLoTrinhCuSvc.hoanTacVeLoTrinhCu(principalOf(req), pInt(req, 'id'), req.body?.dao);
 }));
 
 /** PR-DUYET (T44): GV của lớp gửi Đề xuất sửa thông tin HV — thành thẻ ở hộp Chờ duyệt. */

@@ -1,4 +1,4 @@
-import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, gapLoiTam, laLoiTam, theoLo, theoLoJson, tx } from '../db.ts';
+import { DS_JSON, THAM_SO_TOI_DA, chayHenNgay, chenNhieuDong, db, docNho, gapLoiTam, laLoiTam, theoLo, theoLoJson, tx } from '../db.ts';
 import { banGiaoCaseCho } from '../cases/hanChuyenLop.ts';
 import { guiLaiTinBanGiao, thuTinBanGiao } from './banGiao.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
@@ -29,6 +29,8 @@ import { docNhomDoi, QUET_DOI, quetDoiDenHan } from './phanCongGv.ts';
 import { dongBoKhungChuyenLop, dongBoLienPhongLenh, goTinGom, lenhVuaLuu } from './lienPhongBan.ts';
 import { gomChuongViecChinh } from '../worklist/tuyenChinh.ts';
 import { khacQuyetDinh } from './hoanTacLenh.ts';
+import { LOAI_DOI_LOP, dongDaoLoTrinhMoi } from './hoanTacChuyenNgay.ts';
+import { chayCoChup, luuGhiDao, type GhiDao } from '../platform/ghiDao.ts';
 import { kiemMoc } from './mocChuyen.ts';
 import { gomTinLuot } from './tinLuotChuyen.ts';
 import { baoHenNghi, daBaoNghi } from './henNghi.ts';
@@ -978,6 +980,12 @@ export function boQuyetDinhNghi(sid: number, ngay: string, boi: number): number 
   thongBaoNguoiRaLenh([{ l, vi: 'huy', msg: DA_QUAY_LAI }], boi);
   return l.id;
 }
+/** N558: HV về lộ trình cũ → mọi quyết định còn chờ của HV (ra lúc ở lộ trình mới) bỏ, người ra quyết định có tin. TRONG tx của nơi gọi. */
+export function boLenhCho(sid: number, lyDo: string, boi: number): void {
+  const ls = db().prepare(`SELECT * FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`).all(sid) as any[];
+  for (const l of ls) huyHeThong([l], lyDo, demoToday());
+  thongBaoNguoiRaLenh(ls.map((l) => ({ l, vi: 'huy' as const, msg: lyDo })), boi);
+}
 /** Hoàn tác Quay lại học: quyết định `boQuyetDinhNghi` đã bỏ thì lại chờ, tin đã gửi gỡ. HV đã có quyết định chờ khác thì thôi (mỗi HV một quyết định chờ). */
 export function traQuyetDinhNghi(id: number, boi: number): void {
   if (!db().prepare(`UPDATE lenh_chuyen_lop SET trang_thai = 'cho', huy_luc = NULL, ly_do_huy = NULL, sua_luc = ?1 WHERE id = ?2 AND trang_thai = 'huy' AND ly_do_huy = ?3
@@ -1154,6 +1162,10 @@ function thiHanhGiuaKhoa(p: Principal, g: any, con: any[]): { id: number; loi: s
       }
     });
     const xong: any[] = [];
+    /* N558: quyết định của Bước tiếp Lộ trình mới hẹn tới tuần → chụp như lúc bấm Ngay, để Về lộ trình cũ trả đúng như trước. Lưu sau `datKck`. */
+    const cuaBuocTiep = new Map((conn.prepare(`SELECT id, student_id AS sid, json_extract(buoc_tiep_json, '$.lenhId') AS lenh FROM learning_cycles
+        WHERE student_id IN (${DS_JSON}) AND buoc_tiep = 'lo_trinh_moi' AND buoc_tiep_hen IS NOT NULL`).all(JSON.stringify(roi.map((l) => l.student_id))) as { id: number; sid: number; lenh: number | null }[]).map((c) => [c.lenh, c]));
+    const chup: { cycleId: number; nguoi: number; ghi: GhiDao }[] = [];
     const nhieu = new Set(roi.map((l) => l.lop_dich_id as number).filter((id, i, a) => a.indexOf(id) !== i));   // N329
     for (const l of roi) {
       try {
@@ -1161,13 +1173,20 @@ function thiHanhGiuaKhoa(p: Principal, g: any, con: any[]): { id: number; loi: s
         const nguoiNhan: Record<number, number> = {};
         for (const [caseId, u] of goiY) if (u) nguoiNhan[caseId] = u.id;   // bỏ giá trị null (giữ người cũ)
         /* Đợt 62h: nhóm gồm quyết định của nhiều người — Lịch sử, tin của HV này theo người ra quyết định này; quyền vẫn của nhóm. */
-        trongQuyetDinh(p, l, (q) => tx(() => {
+        const chuyen = () => trongQuyetDinh(p, l, (q) => tx(() => {
           if (!lopDichHopLe(l.lop_dich_id, g.lop_nguon_id)) throw badRequest('Lớp chuyển đến không hợp lệ.');
           apDungMotDong(q, {
             sid: l.student_id, toClassId: l.lop_dich_id, ngay: g.tuan_bat_dau, lyDo: l.ly_do, mucTieu: soTuKck(l), thangThi: l.ngay_thi,
             nguoiNhan, boiCanh: 'giua-khoa', resetBac: !!l.reset_bac, nhieu: nhieu.has(l.lop_dich_id),
           });
         }));
+        const bt = cuaBuocTiep.get(l.id);
+        if (bt?.sid !== l.student_id) chuyen();
+        else chup.push({ cycleId: bt!.id, nguoi: l.nguoi_ra_lenh, ghi: chayCoChup(conn, dongDaoLoTrinhMoi(l.student_id, bt!.id, [g.lop_nguon_id, l.lop_dich_id]), () => {
+          chuyen();
+          conn.prepare('UPDATE learning_cycles SET buoc_tiep_hen = NULL WHERE id = ?').run(bt!.id);   // hẹn đã chạy (`batDauHenDenHan` không còn gì để làm)
+          chayHenNgay();
+        }).g });
         xong.push(l);
       } catch (e) {
         if (laLoiTam(e)) throw e;   // N546: rớt mạng giữa chừng không phải lỗi của HV này → cả nhóm cuộn lại, giữ hẹn
@@ -1175,6 +1194,7 @@ function thiHanhGiuaKhoa(p: Principal, g: any, con: any[]): { id: number; loi: s
       }
     }
     datKck(p, xong);
+    for (const c of chup) luuGhiDao(conn, { loai: LOAI_DOI_LOP, bang: 'learning_cycles', id: c.cycleId, nguoi: c.nguoi, ghi: c.ghi });
     for (const id of nhieu) { const hv = xong.filter((l) => l.lop_dich_id === id).map((l) => l.student_id as number); if (hv.length) baoDaNhan(p, g.lop_nguon_id, id, hv, g.tuan_bat_dau); }
   }
   return loi;

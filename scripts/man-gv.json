@@ -177,6 +177,7 @@
  "web/src/modules/students/NganXuatDs.tsx",
  "web/src/modules/students/NhomLuuTru.tsx",
  "web/src/modules/students/NutKhongThi.tsx",
+ "web/src/modules/students/NutVeLoTrinhCu.tsx",
  "web/src/modules/students/OTarget.tsx",
  "web/src/modules/students/PanelBuocTiep.tsx",
  "web/src/modules/students/PanelLoTrinhMoi.tsx",

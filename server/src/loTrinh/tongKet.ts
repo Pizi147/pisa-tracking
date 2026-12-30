@@ -31,10 +31,14 @@ const nhanHuong = (h: string | null): string | null => (h && h !== 'khong_ro' ? 
 const tenLoTrinh = (b: { route: string | null; programme_name: string | null }, routeTen?: string | null) => (b.route ? `Fast Track · ${tenRoute({ route: b.route, route_ten: routeTen })}` : b.programme_name ?? 'Lộ trình');
 const toneDai = (dai: string | null): Tone => (dai === 'dat' ? 'ok' : dai ? 'soon' : 'muted');
 
+/** Lộ trình đóng mà HV không đi thi: chuyển lớp, hoặc đã về lộ trình cũ (N558) khi chưa có kết quả thi thật nào. */
+const khongDiThi = (b: any): boolean => b.ly_do === 'chuyen_lop' || (b.ly_do === 've_lo_trinh_cu' && !b.thi_that_khong_thi && (b.ket_luan ?? 'unknown') === 'unknown'
+  && ['ovr', 'l', 'r', 'w', 's'].every((k) => (b[`thi_that_${k}`] ?? null) === null));
+
 /** Kết quả gọn của một bản chụp (FT: thi thật; lớp thường: % Cuối khoá). */
 function ketQuaBanChup(b: any): KetQuaGon | null {
   if (b.route) {
-    if (b.ly_do === 'chuyen_lop') return null;   // đóng vì chuyển lớp: em không đi thi
+    if (khongDiThi(b)) return null;
     const k = ketQuaThiThat({ l: b.thi_that_l, r: b.thi_that_r, w: b.thi_that_w, s: b.thi_that_s, khongThi: !!b.thi_that_khong_thi }, b.target);   // OV-9: KCK giữ Target
     if (b.thi_that_ovr !== null && b.thi_that_ovr !== undefined) {
       const phu = b.ket_luan === 'reached' ? 'Đạt Target' : b.ket_luan === 'not_reached' ? 'Chưa đạt Target' : undefined;
@@ -94,6 +98,7 @@ export function cacLoTrinh(p: Principal, studentId: number): DongCacLoTrinh[] {
   const homNay = demoToday();
   const cycles = conn.prepare('SELECT * FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC').all(studentId) as any[];
   if (!cycles.length) return [];
+  cycles.push(...cycles.splice(1).sort((a, b) => b.id - a.id));   // N558: lộ trình đã về lộ trình cũ có `seq` nhỏ hơn: các dòng sau xếp theo lúc mở
   const bc = new Map<number, any>();
   for (const b of conn.prepare('SELECT * FROM ban_chup_lo_trinh WHERE student_id = ? ORDER BY lan').all(studentId) as any[]) bc.set(b.cycle_id, b);
   const dangChay = cycles.filter((c) => c.status === 'active');
@@ -186,7 +191,7 @@ export function tongKetLoTrinh(p: Principal, cycleId: number) {
     : null;
   const kqdr = kv ? { dat: !!kv.ky_vong_dat, nguyenNhan: kv.ky_vong_nguyen_nhan as string | null, mon: monKqdr(kv.ky_vong_mon) }
     : b.ky_vong_dat === null || b.ky_vong_dat === undefined ? null : { dat: !!b.ky_vong_dat, nguyenNhan: null, mon: [] as string[] };
-  const khongCoThi = laFt && b.ly_do === 'chuyen_lop';
+  const khongCoThi = laFt && khongDiThi(b);
   const daCoKq = laFt && (b.thi_that_ovr !== null || b.ket_luan === 'reached' || b.ket_luan === 'not_reached');
   const kq = laFt ? ketQuaThiThat({ l: b.thi_that_l, r: b.thi_that_r, w: b.thi_that_w, s: b.thi_that_s, khongThi: !!b.thi_that_khong_thi }, b.target) : null;
   return {
@@ -257,8 +262,8 @@ export function tongKetLop(p: Principal, classId: number) {
       const cuoi = luot.at(-1);
       return { ...goc, soLuot: luot.filter((x) => x.trangThai !== 'cancelled').length, luotCuoiHuy: cuoi?.trangThai === 'cancelled' ? cuoi.nhan : null,
         luotCuoi: dd ? { nhan: dd.nhan, overall: dd.overall, l: k('listening'), r: k('reading'), w: k('writing'), ...diemW12(k), s: k('speaking') } : null,
-        thiThat: b.ly_do === 'chuyen_lop' ? null : { ovr: b.thi_that_ovr as number | null, l: b.thi_that_l as number | null, r: b.thi_that_r as number | null, w: b.thi_that_w as number | null, s: b.thi_that_s as number | null, ngay: b.thi_that_ngay as string | null, khongThi: !!b.thi_that_khong_thi },
-        ketLuan: (b.ly_do === 'chuyen_lop' ? null : b.ket_luan) as string | null,
+        thiThat: khongDiThi(b) ? null : { ovr: b.thi_that_ovr as number | null, l: b.thi_that_l as number | null, r: b.thi_that_r as number | null, w: b.thi_that_w as number | null, s: b.thi_that_s as number | null, ngay: b.thi_that_ngay as string | null, khongThi: !!b.thi_that_khong_thi },
+        ketLuan: (khongDiThi(b) ? null : b.ket_luan) as string | null,
         huongTiep: nhanHuong(b.huong_tiep), huongKhoa: b.huong_tiep as string, giuaKhoa: null, cuoiKhoa: null };
     }
     const giua = luot.find((x) => x.kind === 'progress'); const cuoi = luot.find((x) => x.kind === 'final');

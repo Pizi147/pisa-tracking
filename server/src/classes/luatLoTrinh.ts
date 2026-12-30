@@ -518,8 +518,11 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
   /* OV-13m (rà #422): lộ trình đã xong sang lớp khác = như "Lớp này" / Thôi học — Case còn mở của lộ trình cũ hệ thống đóng ("kết thúc khoá"), không bàn giao cho GV lớp mới. */
   /* P7 (N12, Q2): lý do riêng "Kết thúc lộ trình" (PA đang chạy "Dừng — kết thúc lộ trình", không vào Hiệu quả PA) — chỉ đường Lộ trình mới. */
   if (sauThi && cuoiCycle) {
-    closeCasesBySystem({ actorUserId: p.userId, studentId: d.sid, reason: 'ket_thuc_lo_trinh', on: d.ngay, cycleIds: [cuoiCycle.id] });
-    dongPhoiHopLoTrinh([cuoiCycle.id], d.ngay);   // Q-RL3
+    const cs = closeCasesBySystem({ actorUserId: p.userId, studentId: d.sid, reason: 'ket_thuc_lo_trinh', on: d.ngay, cycleIds: [cuoiCycle.id] });
+    const ph = dongPhoiHopLoTrinh([cuoiCycle.id], d.ngay);   // Q-RL3
+    /* N558: nhớ đúng Case, Phối hợp đóng lần này (`GhiBuocTiep`) — Về lộ trình cũ mở lại chúng dù bản chụp đã dọn. */
+    conn.prepare(`UPDATE learning_cycles SET buoc_tiep_json = json_set(COALESCE(buoc_tiep_json, '{}'), '$.dongCaseLt', json(?), '$.dongPhoiHop', json(?)) WHERE id = ?`)
+      .run(JSON.stringify({ chup: cs.chup, tinHieu: cs.withdrawnSignalIds }), JSON.stringify(ph), cuoiCycle.id);
   }
   /* PR-LT2b: lên / học lại / sang FT từ lớp thường — Case đi theo + Cuối khoá (bổ trợ miễn phí, Trao đổi với PH, Tutor FT). Sau `closeCasesOnProgrammeSwitch`. */
   if (luat.khoa === 'dong-mo' && (luat.endKind === 'len_lop' || luat.endKind === 'hoc_lai' || luat.endKind === 'sang_ft') && !tuLop.ft) {

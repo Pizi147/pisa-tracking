@@ -40,7 +40,7 @@ export function thiTruocCua(c: { id: number; route?: string | null; student_id: 
   const r = db().prepare(`SELECT h.uu AS uu, h.id AS id, h.l AS l, h.r AS r, h.w AS w, h.s AS s, h.ngay AS ngay FROM (SELECT 0 AS uu, cycle_id AS id, thi_that_l AS l, thi_that_r AS r,
        thi_that_w AS w, thi_that_s AS s, ngay_thi AS ngay FROM thi_that_lich_su WHERE cycle_id = ? AND ${DU_4_KN} ORDER BY id DESC LIMIT 1) h
      UNION ALL SELECT * FROM (SELECT 1, id, thi_that_l, thi_that_r, thi_that_w, thi_that_s, thi_that_ngay FROM learning_cycles
-       WHERE student_id = ? AND seq < ? AND route IS NOT NULL AND ${DU_4_KN} ORDER BY seq DESC LIMIT 1) ORDER BY uu LIMIT 1`).get(c.id, c.student_id, c.seq) as any;
+       WHERE student_id = ? AND seq < ? AND id < ? AND route IS NOT NULL AND ${DU_4_KN} ORDER BY seq DESC LIMIT 1) ORDER BY uu LIMIT 1`).get(c.id, c.student_id, c.seq, c.id) as any;
   return r ? { cycleId: r.id, l: r.l, r: r.r, w: r.w, s: r.s, ngay: r.ngay ?? null } : null;
 }
 
