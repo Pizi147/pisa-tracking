@@ -204,6 +204,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   const { themCotPrBaoPh0 } = await import('../migrate/prBaoPh0.ts');
   const { themCotPrTepXuLy } = await import('../migrate/prTepXuLy.ts');
   const { migratePrN159 } = await import('../migrate/prN159.ts');
+  const { migratePrDot69 } = await import('../migrate/prDot69.ts');
   const { catN159 } = await import('./catBaoPh0.ts');
   const { migratePrN246, KHOA_PR_N246 } = await import('../migrate/prN246.ts');
   const { demoToday } = await import('../demoConfig.ts');
@@ -254,7 +255,8 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     migratePrDot40b(m, []);   // Đợt 40b: violations.de_xuat_nang_bac (cột cuối)
     themCotPrBaoPh0(m, []);   // BAOPH-0: bước cuối thêm cột discipline_measures
     themCotPrTepXuLy(m, []);   // TEP-XU-LY: cột cuối discipline_measures
-    migratePrN159(m, []);   // N159: mo_luc + thay_cho (cột cuối discipline_measures)
+    migratePrN159(m, []);   // N159: mo_luc + thay_cho
+    migratePrDot69(m, []);   // Đợt 69: kind_goc (cột cuối discipline_measures)
     const moi = new SqliteDb(':memory:');
     moi.exec(SCHEMA);
     for (const b of ['violations', 'discipline_measures', 'y_thuc_khai_bac']) {
@@ -1347,7 +1349,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   /* KHAI-BAC-LO (chủ SP 28/10): ghi chú khai TUỲ CHỌN (từng em và theo lô). */
   check('YT4 (8) · Khai bậc: bậc 0 "Chưa có xử lý vi phạm" (OV-13d) + sáu bậc (RP 1.1 … WL2), ngày / tháng tuỳ chọn (N70), ghi chú tuỳ chọn; sửa bằng PUT', () => {
     const s = docW(`${YT}/KhaiBacPanel.tsx`);
-    assert(/ds=\{bacChon\(d\.rf/.test(s) && /\[0, \.\.\.thangCua\(rf, giu\)/.test(docW(`${YT}/KhaiBacLoPanel.tsx`)) && !/GHI_CHU_MIN/.test(s) && /nhan=\{t\('Ghi chú'\)\} tuyChon/.test(s) && /api\.put</.test(s) && /kieu="ngay-hoac-thang"/.test(s), 'khai bậc');
+    assert(/ds=\{bacChon\(d\.rf/.test(s) && /\[0, \.\.\.thangCua\(rf\)/.test(docW(`${YT}/KhaiBacLoPanel.tsx`)) && !/GHI_CHU_MIN/.test(s) && /nhan=\{t\('Ghi chú'\)\} tuyChon/.test(s) && /api\.put</.test(s) && /kieu="ngay-hoac-thang"/.test(s), 'khai bậc');
   });
   check('YT4 (8) · + Vi phạm (T31, N479): tiêu đề "Ghi vi phạm", KHÔNG chọn sẵn nhóm (K3-35), nhóm bắt buộc chọn', () => {
     const s = docW(`${YT}/RecordViolationPanel.tsx`);

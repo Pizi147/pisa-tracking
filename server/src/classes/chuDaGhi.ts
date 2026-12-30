@@ -8,7 +8,7 @@ import { tenBaiLop } from '../normal/regular.ts';
 import { trangThaiYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
 import { emXemYThuc } from './dongHocVien.ts';
 import { PA_DANG_CHAY } from '../cases/sosState.ts';
-import { TEN_LAN_SQL, BO_MT_THEM_SQL, addDaysIso, bacHoacNgoaiThang, chuTron, dotTruoc, nhanDot, type CachViPham, type ChuDaGhi, type ChuDaGhiEm, type DotBc, type DuLieuChuDaGhi, type PhanBc } from '../../../shared/domain/index.ts';
+import { TEN_LAN_SQL, nhanLoaiXuLy, noteTheoTen, BO_MT_THEM_SQL, addDaysIso, bacHoacNgoaiThang, chuTron, dotTruoc, nhanDot, type CachViPham, type ChuDaGhi, type ChuDaGhiEm, type DotBc, type DuLieuChuDaGhi, type PhanBc } from '../../../shared/domain/index.ts';
 
 /** Khoảng đọc tối đa — một đợt tháng / Progress + bàn giao cả khoá ngắn; chặn đọc cả lịch sử. */
 const TOI_DA_NGAY = 120;
@@ -132,7 +132,7 @@ export function chuDaGhiLop(p: Principal, classId: number, q: { tu?: unknown; de
   ).all(jsonYt, tu, den, tu, den, jsonYt, tu, den, json, tu, den) as any[]) {
     const x = { id: r.k as number, ngay: r.ngay, ...nguoi(r) };
     if (r.loai === 'vi-pham') them(r.student_id, null, { loai: 'vi-pham', ...x, ...cachXuLy(tt.get(r.student_id), r.k, !!r.kind), chu: [gon(r.ten), gon(r.chu)].filter(Boolean).join(' — ') });
-    else if (r.loai === 'xu-ly') them(r.student_id, null, { loai: 'xu-ly', ...x, chu: gon(r.chu), xuLy: { kind: r.kind, ten: gon(r.ten) || null } });
+    else if (r.loai === 'xu-ly') them(r.student_id, null, { loai: 'xu-ly', ...x, chu: gon(noteTheoTen(r.chu, nhanLoaiXuLy(r.kind))), xuLy: { kind: r.kind, ten: gon(r.ten) || null } });
     else them(r.student_id, null, { loai: 'tinh-hinh', ...x, chu: gon(r.chu) });
   }
   /* Điểm bài Test của đợt (hàng điểm ở phần Chung): cùng luật điểm gốc của từng phần, một câu cho mọi kỹ năng. */

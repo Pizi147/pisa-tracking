@@ -610,7 +610,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const nutChinh = <NutVaTiep coDong={false} busy={busy} bam={bam} luu={luu} tat={!coVpThat} tiep={onTiep ? { ten: null, lam: () => {} } : undefined} chuTiep={t('Lưu · việc tiếp ›')}
     chu={cheDo === 'xu-ly' || d.qlApThang ? t('Lưu xử lý · {n} vi phạm', { n: chon.size }) : t('Gửi Head duyệt · {n} vi phạm', { n: chon.size })} />;
   /* Lựa chọn bậc của từng cách (máy chủ kiểm lại `deXuatHopLe`). */
-  const thangHv = thangCua(d.rf, [d.bac]);   // N568: RF thang riêng
+  const thangHv = thangCua(d.rf);   // N568: RF thang riêng
   const bacGiu = thangHv.filter((x) => x.bac <= d.bac).map((x) => x.kind).reverse();
   const bacVuot = thangHv.filter((x) => x.bac > d.keTiep.bac).map((x) => x.kind);
   const chipCua: Record<Exclude<Cach, 'nang'>, string[]> = { giu: bacGiu, vuot: bacVuot, ngoai: [...LOAI_DE_XUAT] };

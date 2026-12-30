@@ -7,7 +7,7 @@ import { addDaysIso, laViecTvvBaoPh, theoHanDot35 } from './sos.ts';
 import { hanChuNhat, ngayTheoGioVN } from './display.ts';
 import { daQuaHan, tuanLich } from './hienThiNgay.ts';
 import { mondayOfDate } from './week.ts';
-import { BAC_CO_MEETING, KIND_THANG, TEN_KHONG_NANG, bacNgan, laKhongNang, nhanLoaiXuLy } from './yThuc.ts';
+import { BAC_CO_MEETING, KIND_THANG, MEASURE_KIND_LABEL, TEN_KHONG_NANG, bacNgan, laKhongNang, nhanLoaiXuLy } from './yThuc.ts';
 
 
 /** Hạn từ lúc lưu (ngày `YYYY-MM-DD` hoặc ISO có giờ — đổi về ngày giờ VN trước, 23:30 VN không lệch sang ngày UTC). */
@@ -57,6 +57,10 @@ export const CACH_LAN_SQL = (m: string) => `COALESCE(CASE WHEN ${m}.kind = 'othe
 export const KHONG_NANG_SQL = (m: string) => `(${CACH_LAN_SQL(m)} IS 'khong_nang')`;
 /** Đợt 61: tên riêng của lần xử lý `m` để HIỆN (`nhanLoaiXuLy`): lần không nâng bậc qua Head lưu `kind` = bậc đang giữ, đọc `custom_name` trần thì thành tên bậc đó. Chữ so với câu máy ghi trong `note` (`ghiChuNguoiGo`) vẫn đọc `custom_name`. */
 export const TEN_LAN_SQL = (m: string) => `CASE WHEN ${KHONG_NANG_SQL(m)} THEN '${TEN_KHONG_NANG}' ELSE ${m}.custom_name END`;
+/** Tên lưu ở việc Trao đổi với PH (`viec_bao_ph` bí danh `v`), bậc đọc theo mã BÂY GIỜ của lần xử lý: N568 đổi mã theo lộ trình RF, tên lưu lúc sinh giữ tên cũ. Cùng luật `nhanViec` (baoPhTvv.ts). */
+export const NHAN_BP_SQL = (v: string) => `COALESCE((SELECT CASE n_.kind ${(['report_1', 'report_2', 'report_4_meeting', 'report_5', 'rp_1', 'rp_2_meeting'] as const).map((k) => `WHEN '${k}' THEN '${MEASURE_KIND_LABEL[k]}'`).join(' ')} END
+  || CASE WHEN ${v}.bao_lai_cua IS NULL THEN '' WHEN ${v}.vi_pham_them IS NULL THEN ' đã thu hồi' ELSE ' bổ sung' END
+  FROM discipline_measures n_ WHERE n_.id = COALESCE(${v}.measure_id, ${v}.bao_lai_cua) AND ${v}.nhan NOT LIKE '${TEN_KHONG_NANG}%'), ${v}.nhan)`;
 /** Dữ kiện của câu Mô tả việc Trao đổi với PH. Cờ 1 / 0 từ SQL. */
 export type CauPh = { loai: LoaiBaoPh; nhan?: string | null; /** MTn của lượt nguồn. */ luot?: number | null; kind?: string | null; ten?: string | null; khongNang?: unknown; /** Lần có việc họp thật (lần cũ trước N282 thì không); bỏ trống = theo bậc (form chưa lưu). */ hop?: unknown;
   /** Báo lại vì thu hồi · báo bổ sung vi phạm thêm sau. */ lai?: unknown; them?: unknown; /** Tình hình học tập: TVV hỏi, GVCN trả lời (không phải GV gửi). */ hoi?: unknown; /** Lớp mới, tuần vào (thứ Hai) của lệnh chuyển lớp. */ lop?: string | null; tuan?: string | null };

@@ -98,7 +98,7 @@ export async function runPrOv13dTests(t: YThucTestKit) {
     assert(xu.yThucHocVien(gvcn, moi).keTiep.nhan === 'RP 1.1', 'bậc 0 → lần kế RP 1.1');
     assert(dong(tinh).capBac.duoc && kq(lo.loCapBac(gvcn, cid, { em: [{ studentId: tinh, bac: 1 }] }), tinh).ok && xu.yThucHocVien(gvcn, tinh).keTiep.nhan === 'RP 1.2', 'N401 ③: HV mới tinh vẫn khai bậc được từ hồ sơ lớp');
     /* N70 (chủ SP 24/11): GVCN sửa bậc đã khai trong lô → gửi Head duyệt (cần ghi chú chung làm lý do), bậc giữ. */
-    const g = kq(lo.loCapBac(gvcn, cid, { em: [{ studentId: ql, bac: 3 }], ghiChu: 'Rà lại hồ sơ giấy' }), ql);
+    const g = kq(lo.loCapBac(gvcn, cid, { em: [{ studentId: ql, bac: 4 }], ghiChu: 'Rà lại hồ sơ giấy' }), ql);
     assert(g.ok && g.guiDuyet === true && get('SELECT bac FROM y_thuc_khai_bac WHERE student_id = ?', ql).bac === 2, 'N70: GVCN sửa bậc đã khai → gửi Head duyệt, bậc giữ');
     assert(kq(lo.loCapBac(P.mbManager, cid, { em: [{ studentId: ql, bac: 4 }] }), ql).ok && get('SELECT bac FROM y_thuc_khai_bac WHERE student_id = ?', ql).bac === 4, 'QL sửa được');
     /* RKC-3a (thay rà #408 (4)): em Tạm dừng khai được (không ảnh hưởng đầu ra). */

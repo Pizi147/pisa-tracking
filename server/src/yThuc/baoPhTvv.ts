@@ -28,7 +28,7 @@ import { HV_DANG_HOC_SQL, LOP_TU_DAT_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL
 import type { WorkItem } from '../worklist/mywork.ts';
 import { khongTvvCua, laLeadTvv, tvvConVai, tvvHieuLuc } from '../worklist/viecTvv.ts';
 import { KHONG_TVV_SQL, chonLanLuot, coVai, conVaiO, headCua, nhomVaiCn } from '../worklist/nguoiNhan.ts';
-import { BAC_CO_MEETING, CAU_PH_SQL, KHONG_NANG_SQL, LY_DO_VE_TAM, TEN_LAN_SQL, TEN_KHONG_NANG, tenLanXuLy, cauBaoPh, chuTron, type CauPh, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, chuMotDong, VAI_GDCN, VAI_LEAD_TVV, TEN_GAN_TVV, loaiBaoPh, moTaViPham, tenBaoPh, tenTin, veGiBaoPh, nhanDotNgan, type LoaiBaoPh, type ViecSeGiao } from '../../../shared/domain/index.ts';
+import { cungTenBac, NHAN_BP_SQL, BAC_CO_MEETING, CAU_PH_SQL, KHONG_NANG_SQL, LY_DO_VE_TAM, TEN_LAN_SQL, TEN_KHONG_NANG, tenLanXuLy, cauBaoPh, chuTron, type CauPh, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, chuMotDong, VAI_GDCN, VAI_LEAD_TVV, TEN_GAN_TVV, loaiBaoPh, moTaViPham, tenBaoPh, tenTin, veGiBaoPh, nhanDotNgan, type LoaiBaoPh, type ViecSeGiao } from '../../../shared/domain/index.ts';
 import { loiVeTam } from './sosVeTam.ts';
 import { LT_KHAC, canManageDiscipline, gvcnCuaEm, laLanLoTrinhCu, xemYThucHv } from './access.ts';
 import { nhanCoQuyetBac, trangThaiYThuc } from './trangThai.ts';
@@ -167,7 +167,7 @@ function chuongViecMoi(ds: readonly any[]): void {
 
 /** N303: vi phạm thêm vào việc Trao đổi với PH ĐANG mở → người đang giữ (kể cả giao tay) một tin "Nội dung mới" ghi tên vi phạm. `tru`: người đã có tin khác của cùng lần lưu.
  *  Khoá chung tiền tố `bao-ph-moi:{việc}:` → việc bị bỏ thì tin ẩn, việc bị xoá thì tin đi theo. Đuôi khoá = id vi phạm (`boTinNoiDungThem` đọc). */
-const docViecTin = (viecId: number) => db().prepare('SELECT v.nhan, v.han, s.full_name AS ten FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.id = ?').get(viecId) as { nhan: string; han: string; ten: string };
+const docViecTin = (viecId: number) => db().prepare(`SELECT ${NHAN_BP_SQL('v')} AS nhan, v.han, s.full_name AS ten FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.id = ?`).get(viecId) as { nhan: string; han: string; ten: string };
 function tinNoiDungThem(viecId: number, them: readonly number[], khoa: number, tru: number | null): void {
   if (!them.length || laNangCap()) return;
   const nhan = docViec('bao_ph', viecId).phuTrach.filter((u) => u !== nguoiLam() && u !== tru);
@@ -724,8 +724,8 @@ export { moTaViPham };
 /** Ghi chú lần xử lý do NGƯỜI gõ — câu máy tự ghi "**bậc** · vi phạm" (`moTaTuDong` ở xuLy.ts) → ''. `ten` = tên vi phạm của lần. */
 export function ghiChuNguoiGo(r: { kind: string; custom_name?: string | null; note: string | null }, ten: readonly string[]): string {
   const note = r.note?.trim() ?? '';
-  const [, bac, sau] = /^\*\*([^*]+)\*\*(?: · ([\s\S]*))?$/.exec(note) ?? [];   // N346: mô tả máy ghi trước 23/12 mang tên bậc cũ ("**Report 1** · …") → so theo tên mới
-  return bac && bacNgan(bac) === nhanLoaiXuLy(r.kind, r.custom_name) && (sau === undefined || laDsTen(sau, ten)) ? '' : note;
+  const [, bac, sau] = /^\*\*([^*]+)\*\*(?: · ([\s\S]*))?$/.exec(note) ?? [];   // N346, N568: câu máy ghi lúc trước mang tên bậc cũ ("**Report 1** · …", "**RP 1.2** · …") → so theo tên mới
+  return bac && cungTenBac(bacNgan(bac), nhanLoaiXuLy(r.kind, r.custom_name)) && (sau === undefined || laDsTen(sau, ten)) ? '' : note;
 }
 /** Chuỗi chỉ gồm tên vi phạm nối ", " (như `moTaTuDong`). Tên có thể chứa ", " ("Thiếu bài W1, W2 NOV") → thay tên dài trước rồi xem phần còn lại chỉ là dấu nối. */
 const laDsTen = (s: string, ten: readonly string[]) =>
@@ -774,7 +774,7 @@ const TIN_VP = 'bao-ph-vp:', tenTinVp = (nhan: readonly string[], ten: string) =
 const tinVpChuaDoc = (sids: readonly number[]) => (db().prepare(`SELECT id, user_id AS u, entity_id AS sid, dedup_key AS k FROM notifications
     WHERE entity_type = 'student' AND entity_id IN (${DS_JSON}) AND kind = 'discipline_de_biet' AND read_at IS NULL AND dedup_key GLOB '${TIN_VP}*'`).all(JSON.stringify(sids)) as { id: number; u: number; sid: number; k: string }[])
   .map((r) => ({ ...r, ids: r.k.slice(TIN_VP.length).split(',').map(Number) }));
-const nhanCua = (ids: readonly number[]) => (db().prepare(`SELECT nhan FROM viec_bao_ph WHERE id IN (${DS_JSON}) ORDER BY id`).all(JSON.stringify(ids)) as { nhan: string }[]).map((r) => bacNgan(r.nhan));
+const nhanCua = (ids: readonly number[]) => (db().prepare(`SELECT ${NHAN_BP_SQL('v')} AS nhan FROM viec_bao_ph v WHERE v.id IN (${DS_JSON}) ORDER BY v.id`).all(JSON.stringify(ids)) as { nhan: string }[]).map((r) => bacNgan(r.nhan));
 function rutTinVp(sid: number, id: number): void {
   for (const t of tinVpChuaDoc([sid]).filter((x) => x.ids.includes(id))) {
     const con = t.ids.filter((x) => x !== id);

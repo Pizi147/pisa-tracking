@@ -148,7 +148,7 @@ export function loCapBac(p: Principal, classId: number, v: { em?: unknown; thang
       if (soMoc && (em.khai?.luc ?? null) !== (x.luc ?? null)) {
         throw em.khai?.boi ? loi(409, '{ten} vừa sửa, tải lại?', { ten: em.khai.boi }) : new HttpError(409, 'Người khác vừa sửa, tải lại?');
       }
-      const bacCu = soMoc && em.khai ? { bacCu: em.khai.bac } : {};
+      const bacCu = { ...(soMoc && em.khai ? { bacCu: em.khai.bac } : {}), ...(x.bacDangCo == null ? {} : { bacDangCo: Number(x.bacDangCo) }) };
       /* Tháng riêng từng em (web: em khai mới / người dùng đã chạm ô tháng) thắng tháng chung; không gửi → giữ tháng cũ của em đã khai. */
       const k = kiemKhai({
         bac: x.bac,
@@ -185,16 +185,16 @@ function chiLanCuaMinh(p: Principal, sid: number, em: EmYThuc, homNay: string, x
 
 /**
  * Bản TRƯỚC lần sửa bậc gần nhất, do máy chủ ghi (`discipline.declare_level_edit`.before) — chỉ khi lần ghi dòng khai cuối của em là lần sửa của
- * CHÍNH `p` và đã ra đúng bậc `sau`; null = không có lần sửa nào của `p` để hoàn tác. Nhật ký cũ (trước 25/11, chỉ có bậc) → null: không đoán tháng / ghi chú.
+ * CHÍNH `p` và đã ra đúng bậc `sau`; null = không có lần sửa nào của `p` để hoàn tác. Nhật ký cũ (trước 25/11 chỉ có bậc; trước Đợt 69 không có mốc sửa) → null: không đoán.
  */
-function banTruocCuaMinh(p: Principal, sid: number, sau: number): { bac: number; thang: string | null; ghiChu: string; cycleId: number } | null {
+function banTruocCuaMinh(p: Principal, sid: number, sau: number): { bac: number; thang: string | null; ghiChu: string; cycleId: number; suaBoi: number | null; suaLuc: string | null } | null {
   const a = db().prepare(`SELECT actor_user_id, action, before_json, after_json FROM audit_logs WHERE entity_type = 'student' AND entity_id = ?
     AND action IN ('discipline.declare_level', 'discipline.declare_level_edit', 'discipline.declare_level_undo') ORDER BY id DESC LIMIT 1`).get(sid) as any;
   if (a?.action !== 'discipline.declare_level_edit' || a.actor_user_id !== p.userId) return null;
   const b = JSON.parse(a.before_json ?? 'null'), s = JSON.parse(a.after_json ?? 'null');
   /* PTA rà #2166: lần sửa áp từ thẻ `sua_khai_bac` (Head duyệt) không phải lần lưu lô — không hoàn tác ở lô (thẻ có Huỷ quyết định riêng). */
-  if (s?.bac !== sau || s?.yeuCauId != null || typeof b?.bac !== 'number' || typeof b.ghiChu !== 'string' || typeof b.cycleId !== 'number') return null;
-  return { bac: b.bac, thang: b.thang ?? null, ghiChu: b.ghiChu, cycleId: b.cycleId };
+  if (s?.bac !== sau || s?.yeuCauId != null || typeof b?.bac !== 'number' || typeof b.ghiChu !== 'string' || typeof b.cycleId !== 'number' || b.suaLuc === undefined) return null;
+  return { bac: b.bac, thang: b.thang ?? null, ghiChu: b.ghiChu, cycleId: b.cycleId, suaBoi: b.suaBoi ?? null, suaLuc: b.suaLuc };
 }
 
 /**
@@ -225,7 +225,7 @@ export function loHoanTacCapBac(p: Principal, classId: number, v: { em?: unknown
         if (!b) return null;
         /* N70: "về bậc trước" là SỬA bậc đã khai — chỉ người áp thẳng được (Head / Quản trị); GVCN không có lần sửa thẳng nào để hoàn tác. */
         if (!c.laQl) throw forbidden('Sửa bậc đã khai cần Head duyệt — không hoàn tác HV này.');
-        luuSuaKhai(p, hv, sid, kiemKhai(b, true), c.homNay, { bacCu: sau, cycleId: b.cycleId, hoanTac: (e) => chiLanCuaMinh(p, sid, e, c.homNay) });
+        luuSuaKhai(p, hv, sid, kiemKhai(b, true), c.homNay, { bacCu: sau, cycleId: b.cycleId, hoanTac: (e) => { chiLanCuaMinh(p, sid, e, c.homNay); return b; } });
         return b;
       });
       if (tr) return { nhan: tr.bac > 0 ? nhanLoaiXuLy(kindCuaBac(tr.bac, em.rf)) : BAC_0_NHAN };

@@ -198,7 +198,7 @@ export const layHoanTac = (): readonly number[] => khoGoc()?.hoanTac ?? [];
 /**
  * TOC-PUT (chủ SP 30/11, giảm compute): db.ts gọi ở MỌI câu ghi (`run`, `RETURNING`, `exec`) — nhớ bảng đích. BEGIN / COMMIT / SAVEPOINT / RELEASE không đổi
  * dữ liệu; câu không đọc được bảng đích (DDL, ROLLBACK, `exec` nhiều câu) → '*' (coi như đã ghi mọi bảng). Trigger chỉ ghi `attempt_skills`, `sos_cases`,
- * `nghia_vu`, `moc_he_thong` (xem `nhoTheoBang`) — nơi hỏi `chuaGhiBang` không được hỏi bốn bảng đó.
+ * `nghia_vu`, `discipline_measures`, `moc_he_thong` (xem `nhoTheoBang`) — nơi hỏi `chuaGhiBang` không được hỏi năm bảng đó.
  */
 export function ghiNhanBang(sql: string | null | undefined): void {
   if (sql && /^\s*(BEGIN|COMMIT|END|SAVEPOINT|RELEASE)\b/i.test(sql)) return;

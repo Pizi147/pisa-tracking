@@ -8,7 +8,7 @@ import { ChipHan } from '../../ui/Nhan.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { IconKhoa } from '../../ui/BieuTuong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { BAC_0_NHAN, CHU_TOI_THIEU, dsLoi, kindCuaBac, luuRoiTiep, nhanLoaiXuLy, thangCua, ngayNgan, quyCheKhaiBac, bacDu } from '@shared/domain/index.ts';
+import { BAC_0_NHAN, CHU_TOI_THIEU, dsLoi, BAC_REPORT_TIEP, kindCuaBac, luuRoiTiep, nhanLoaiXuLy, thangCua, ngayNgan, quyCheKhaiBac, bacDu } from '@shared/domain/index.ts';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { dich, dichChu, t } from '@shared/i18n/index.ts';
 import { lamMoiYThucCua, type BangLo, type EmLo, type KqEm } from './kieu.ts';
@@ -23,13 +23,15 @@ async function guiTheoLo(ids: readonly number[], co: number, gui: (lo: number[])
 }
 /** Tên bậc khai theo thang của HV (N568: RF có thang riêng). */
 export const tenBacKhai = (b: number, rf: boolean) => (b === 0 ? BAC_0_NHAN : nhanLoaiXuLy(kindCuaBac(b, rf)));
-/** Bậc khai được: 0 "Chưa có xử lý vi phạm" + các bậc mạch chính của thang HV (khai tối đa WL 2). `giu` = bậc HV đang ở / đã khai. */
+/** Bậc khai được: 0 "Chưa có xử lý vi phạm" + các bậc mạch chính của thang HV (khai tối đa WL 2). `dang` = bậc HV đang có: đã quá WL2 thì thêm chip của đúng bậc đó, để chỉ sửa ngày / tháng. */
 type BacChon = { bac: number; ten: string };
-export const bacChon = (rf: boolean, giu: readonly (number | null | undefined)[] = []): BacChon[] =>
-  [0, ...thangCua(rf, giu).map((x) => x.bac)].map((bac) => ({ bac, ten: dich(tenBacKhai(bac, rf)) }));
+export const bacChon = (rf: boolean, dang = 0): BacChon[] =>
+  [0, ...thangCua(rf).map((x) => x.bac), ...(dang >= BAC_REPORT_TIEP ? [dang] : [])].map((bac) => ({ bac, ten: dich(tenBacKhai(bac, rf)) }));
 /** "Đặt bậc" cho HV đã tick: có cả hai thang thì chỉ các bậc chung, tên khác nhau ghi cả hai ("RP 1.1 / RP1"). */
 const bacChonChung = (em: readonly EmLo[]): BacChon[] => (em.every((e) => e.rf === em[0]?.rf) ? bacChon(!!em[0]?.rf)
   : bacChon(true).map((x) => { const thuong = dich(tenBacKhai(x.bac, false)); return { bac: x.bac, ten: thuong === x.ten ? x.ten : `${thuong} / ${x.ten}` }; }));
+/** Bậc để so và đánh dấu ở dòng HV: đã khai → bậc ĐANG CÓ (Đợt 69: bậc khai lúc đầu mà lưu lại là mất các lần xử lý sau đó); chưa khai → null. */
+const bacCo = (e: EmLo): number | null => (e.capBac.khai === null ? null : e.bac);
 /** MOCKUP-1111 màn 2: chữ trên chip; bậc 0 ghi "Không" (tên đủ ở `title`), bậc khác một tên (N346). */
 export const nganBac = (b: number, rf: boolean) => (b === 0 ? t('Không') : dich(tenBacKhai(b, rf)));
 
@@ -84,8 +86,8 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
   if (error) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} dau={dauTai} onDong={onClose}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
   if (!data) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} dau={dauTai} onDong={onClose}><div className="pt-3"><Skeleton rows={4} /></div></KhungPanel>;
 
-  /* Em gửi = em làm được, có ô Bậc mới khác bậc đã khai. */
-  const gui = duoc.filter((e) => bacMoi[e.studentId] !== undefined && bacMoi[e.studentId] !== e.capBac.khai);
+  /* Em gửi = em làm được, có ô Bậc mới khác bậc đang có. */
+  const gui = duoc.filter((e) => bacMoi[e.studentId] !== undefined && bacMoi[e.studentId] !== bacCo(e));
   /* N70: GVCN đổi bậc em ĐÃ KHAI = gửi Head duyệt (không áp ngay) — cần lý do ở ô ghi chú chung. */
   const soGuiDuyet = data.laQl ? 0 : gui.filter((e) => e.capBac.khai !== null).length;
   const soKhoa = ds.filter((e) => e.capBac.lyDo).length;
@@ -120,8 +122,8 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
     try {
       /* N70: em gửi Head duyệt tốn nhiều câu hơn em áp ngay (thẻ + chuông Head) → lô nhỏ hơn để một lời gọi vừa giờ Netlify. */
       await guiTheoLo(ids, soGuiDuyet ? CO_LO.guiDuyet : CO_LO.apNgay, (lo) => api.post<{ em: KqEm[] }>(`/classes/${classId}/y-thuc/lo/cap-bac`, {
-        /* PR-11 (B4-11): `luc` = mốc khai đang thấy — người khác vừa khai em đó thì máy chủ trả 409 cho riêng em đó, không đè. */
-        em: lo.map((sid) => ({ studentId: sid, bac: daGui.get(sid), thang: thangCua(theoId.get(sid)!), luc: theoId.get(sid)!.capBac.luc })), ghiChu: ghiChu.trim() || undefined,
+        /* PR-11 (B4-11): `luc` = mốc khai, `bacDangCo` = bậc đang thấy — người khác vừa khai em đó thì máy chủ trả 409 cho riêng em đó, không đè. */
+        em: lo.map((sid) => ({ studentId: sid, bac: daGui.get(sid), thang: thangCua(theoId.get(sid)!), luc: theoId.get(sid)!.capBac.luc, bacDangCo: theoId.get(sid)!.bac })), ghiChu: ghiChu.trim() || undefined,
       }), (em) => {
         okMoi.push(...em.filter((x) => x.ok));
         setKq((m) => { const n = new Map(m); for (const x of em) n.set(x.studentId, x); return n; });
@@ -171,10 +173,11 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
   const lyDoKhoa = (e: EmLo) => (e.capBac.lyDo ? dichChu(e.capBac.lyDo) : t('chưa có lộ trình'));
   /** Hiện tại MỘT dòng: bậc · nguồn ngắn; đang đổi em đã có bậc → "R2 → R1 ↓". Chưa khai mà đổi → giữ "Chưa khai" (chip nền đặc đã nói). */
   const hienTai = (e: EmLo, doi: boolean) => {
-    const cu = e.capBac.khai, ngan = (b: number) => nganBac(b, e.rf);
+    const cu = bacCo(e), ngan = (b: number) => nganBac(b, e.rf);
     if (doi && cu !== null) return `${ngan(cu)} → ${ngan(bacMoi[e.studentId])}${bacMoi[e.studentId] < cu ? ' ↓' : ''}`;
     if (cu !== null && e.capBac.cho) return `${ngan(cu)} · ${t('chờ duyệt {bac}', { bac: ngan(e.capBac.cho.bac) })}`;   // N70
-    return cu !== null ? `${ngan(cu)}${e.capBac.luc ? ` · ${t('khai {ngay}', { ngay: ngayNgan(e.capBac.luc) })}` : ''}`
+    /* Bậc tới bằng lần xử lý sau lúc khai thì nguồn là "trên web", không phải ngày khai. */
+    return cu !== null && cu === e.capBac.khai ? `${ngan(cu)}${e.capBac.luc ? ` · ${t('khai {ngay}', { ngay: ngayNgan(e.capBac.luc) })}` : ''}`
       : e.bacNhan ? `${bacDu(dich(e.bacNhan))} · ${t('trên web')}` : t('Chưa khai');
   };
   const coXuLy = (e: EmLo) => e.capBac.khai !== null || !!e.bacNhan;
@@ -191,7 +194,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
   const chonMot = (e: EmLo, b: number) => chonRieng(e.studentId, bacMoi[e.studentId] === b ? '' : String(b));
   const chiaBac = [...[...gui].sort((a, b) => bacMoi[a.studentId] - bacMoi[b.studentId])
     .reduce((m, e) => { const ten = nganBac(bacMoi[e.studentId], e.rf); return m.set(ten, (m.get(ten) ?? 0) + 1); }, new Map<string, number>())].map(([ten, n]) => `${n} ${ten}`).join(' · ');
-  const soHa = gui.filter((e) => e.capBac.khai !== null && bacMoi[e.studentId] < e.capBac.khai).length;
+  const soHa = gui.filter((e) => bacMoi[e.studentId] < (bacCo(e) ?? 0)).length;
   const nutLoc = (k: typeof loc, nhan: string, n: number) => (
     <button type="button" aria-pressed={loc === k} onClick={() => setLoc(k)}
       className={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap border-0 px-3 text-[13px] sm:min-h-[32px] ${loc === k ? 'bg-[color:var(--accent-soft)] font-bold text-slate-100 shadow-[inset_0_-2px_0_var(--accent)]' : 'bg-transparent font-medium text-dim'}`}>
@@ -289,10 +292,10 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
             const khoa = !e.capBac.duoc;
             const k = kq.get(e.studentId);
             const kh = kqHoanTac.get(e.studentId);
-            const doi = bacMoi[e.studentId] !== undefined && bacMoi[e.studentId] !== e.capBac.khai;
+            const doi = bacMoi[e.studentId] !== undefined && bacMoi[e.studentId] !== bacCo(e);
             const lv = loVua.find((x) => x.studentId === e.studentId);
             const vuaLuu = !!lv && !doi;
-            const ha = doi && e.capBac.khai !== null && bacMoi[e.studentId] < e.capBac.khai;
+            const ha = doi && bacMoi[e.studentId] < (bacCo(e) ?? 0);
             const loiDong = kh?.loi ? t('Chưa hoàn tác: {loi}', { loi: dichChu(kh.loi) }) : k && !k.ok && k.loi ? t('Chưa lưu: {loi}', { loi: dichChu(k.loi) }) : null;
             const chuHt = loiDong ?? (vuaLuu ? (lv?.guiDuyet ? `✓ ${t('đã gửi duyệt {bac}', { bac: nganBac(lv.bac ?? 0, e.rf) })}` : '✓') : hienTai(e, doi));
             return (
@@ -320,7 +323,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
                     <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-faint" title={lyDoKhoa(e)}>
                       <IconKhoa />{lyDoKhoa(e)}
                     </span>
-                  ) : <ChipBac ds={bacChon(e.rf, [e.bac, e.capBac.khai])} chon={bacMoi[e.studentId]} cu={vuaLuu && !lv?.guiDuyet ? (lv?.bac ?? e.capBac.khai) : e.capBac.khai} onPick={(b) => chonMot(e, b)} nhan={t('Bậc khai của {ten}', { ten: e.ten })} />}
+                  ) : <ChipBac ds={bacChon(e.rf, e.bac)} chon={bacMoi[e.studentId]} cu={vuaLuu && !lv?.guiDuyet ? (lv?.bac ?? bacCo(e)) : bacCo(e)} onPick={(b) => chonMot(e, b)} nhan={t('Bậc khai của {ten}', { ten: e.ten })} />}
                 </span>
               </li>
             );

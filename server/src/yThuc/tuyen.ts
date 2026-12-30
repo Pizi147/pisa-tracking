@@ -20,7 +20,7 @@ import { gioHanLo } from '../worklist/hanGio.ts';
 import {
   COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, PERMISSIONS, addDaysIso, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, laMeetingCx, ngay, ngayTheoGioVN, nhanLoaiXuLy, nhanLyDoBo, tenViec,
   buocNgan, coPhieu, LENH_BI_THAY_SQL, LENH_TRUOC_QUAY_LAI_SQL,
-  BAC_CO_MEETING, CAU_PH_SQL, KHONG_NANG_SQL, tenLanXuLy, cauBaoPh, LOAI_BP_SQL, veGiBaoPh, fmtBand, VAI_GDCN, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, LY_DO_VE_TAM, laChonBuoc,
+  BAC_CO_MEETING, noteTheoTen, CAU_PH_SQL, KHONG_NANG_SQL, tenLanXuLy, cauBaoPh, LOAI_BP_SQL, veGiBaoPh, fmtBand, VAI_GDCN, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, LY_DO_VE_TAM, laChonBuoc,
 } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, chiQuaBpxl, chiXemLopDen, lopDenXem, laTvvCuaEm, laVaiThat, lopDayDu, napTruocPhamVi, phanCongDangHoatDong, teachesClass, type Principal } from '../permissions.ts';
 import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
@@ -323,7 +323,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
     const xlXong: ViecBuoc = { loai: 'xu_ly_xong', id: m.id };
     if (de) {
       /* Khác mặc định (N1): GVCN gửi → Head duyệt (5 ngày, quá hạn tự chốt) = đã xử lý → TVV (N278 ②: bỏ bước Đã thực hiện + Cùng lúc). */
-      t.buoc.push(buoc({ khoa: 'xu_ly', ten: 'Xử lý vi phạm', trangThai: 'xong', chiTiet: `đề xuất ${nhan}`, ...tao, ...moc(de.tao), nd: m.note ?? null, nhanNd: 'ghi_chu', viec: xlXong }));
+      t.buoc.push(buoc({ khoa: 'xu_ly', ten: 'Xử lý vi phạm', trangThai: 'xong', chiTiet: `đề xuất ${nhan}`, ...tao, ...moc(de.tao), nd: noteTheoTen(m.note, nhanLoaiXuLy(m.kind, m.custom_name)), nhanNd: 'ghi_chu', viec: xlXong }));
       if (de.tt === 'cho') t.buoc.push(buoc({ khoa: 'duyet', ten: 'Head duyệt', trangThai: 'dang', ...headDuyet(t.cn), han: de.han ?? null }));
       else if (de.tt === 'tu_choi') t.buoc.push(buoc({ khoa: 'duyet', ten: 'Head duyệt', trangThai: 'bo', chiTiet: 'Từ chối', nguoi: de.duyetTen ?? null, ...moc(de.xuLy),
         ids: de.duyet ? [de.duyet] : [], lam: de.duyet ? [de.duyet] : [], nd: de.tuChoi ?? null, nhanNd: 'ly_do' }));
@@ -331,7 +331,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
       else t.buoc.push(buoc({ khoa: 'duyet', ten: 'Head duyệt', trangThai: 'xong', chiTiet: de.tt === 'tu_dong' ? 'Tự chốt theo GVCN' : 'Đã duyệt', nguoi: de.duyetTen ?? null,
         ...moc(de.xuLy), ids: de.duyet ? [de.duyet] : [], lam: de.duyet ? [de.duyet] : [] }));
     } else {
-      t.buoc.push(buoc({ khoa: 'xu_ly', ten: 'Xử lý vi phạm', trangThai: 'xong', chiTiet: nhan, ...tao, ngay: m.performed_on ?? ngay10(m.created_at), nd: m.note ?? null, nhanNd: 'ghi_chu', viec: xlXong }));
+      t.buoc.push(buoc({ khoa: 'xu_ly', ten: 'Xử lý vi phạm', trangThai: 'xong', chiTiet: nhan, ...tao, ngay: m.performed_on ?? ngay10(m.created_at), nd: noteTheoTen(m.note, nhanLoaiXuLy(m.kind, m.custom_name)), nhanNd: 'ghi_chu', viec: xlXong }));
     }
     /* Trả lại (N61): một dòng mỗi lần trả, theo thời gian. Tuyến quá hạn (spec 02/12 4.2): là VIỆC CON của Trao đổi với PH — đặt sau bước Trao đổi với PH
        (`cha` = 'bao_ph') khi lần đã có việc đó; chưa có (trả lại trước khi sinh việc) thì đứng riêng như cũ. */
@@ -696,11 +696,11 @@ function dungCapBac(ids: number[], homNay: string): TuyenNoi[] {
       WHERE y.id IN (SELECT value FROM json_each(?1)) AND y.loai = 'sua_khai_bac'`,
   ).all(JSON.stringify(ids), homNay) as any[];
   return rows.map((y) => {
-    const d = JSON.parse(y.du_lieu ?? '{}') as { bacCu?: number; bac?: number };
+    const d = JSON.parse(y.du_lieu ?? '{}') as { bacCu?: number; bacDangCo?: number; bac?: number };
     const t: TuyenNoi = { loai: 'cap_bac', khoa: String(y.id), tieuDe: 'Sửa cấp bậc', em: { id: y.sid, ten: y.em_ten, lop: y.lop ?? null }, chiXem: !!y.archived_at,
       buoc: [], luc: y.tao_luc, tvv: y.tvv ?? null, cn: y.cn ?? null };
     const xin = y.nguoi_xin ? [y.nguoi_xin] : [];
-    t.buoc.push(buoc({ khoa: 'sua', ten: 'Sửa cấp bậc', trangThai: 'xong', chiTiet: d.bac != null ? `bậc ${d.bacCu ?? '?'} → ${d.bac}` : null, nguoi: y.xin_ten ?? null,
+    t.buoc.push(buoc({ khoa: 'sua', ten: 'Sửa cấp bậc', trangThai: 'xong', chiTiet: d.bac != null ? `bậc ${d.bacDangCo ?? d.bacCu ?? '?'} → ${d.bac}` : null, nguoi: y.xin_ten ?? null,
       ...moc(y.tao_luc), ids: xin, lam: xin, nd: y.ly_do ?? null, nhanNd: 'ly_do' }));
     const duyet = y.nguoi_duyet ? [y.nguoi_duyet] : [];
     t.buoc.push(y.trang_thai === 'cho'

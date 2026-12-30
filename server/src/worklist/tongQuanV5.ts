@@ -1,5 +1,5 @@
 import { db, docTruoc, motLanTinh } from '../db.ts';
-import { bacNgan, dauNgayVnUtc, LOAI_BP_SQL, hanBaoPhHieuLuc, khoangMacDinh, type ChuongTrinh, type LoaiBaoPh } from '../../../shared/domain/index.ts';
+import { bacNgan, dauNgayVnUtc, LOAI_BP_SQL, NHAN_BP_SQL, hanBaoPhHieuLuc, khoangMacDinh, type ChuongTrinh, type LoaiBaoPh } from '../../../shared/domain/index.ts';
 import { dungHan, mocXong } from '../../../shared/domain/hienThiNgay.ts';
 import { t } from '../../../shared/i18n/index.ts';
 import { addDays, badRequest, forbidden } from '../util.ts';
@@ -139,7 +139,7 @@ export function tongQuanV5(p: Principal, f: { branchId?: number | null; ct: Chuo
 type DongBaoPh = { id: number; hv: number; ten: string; nhan: string; han: string; trangThai: string; ngayBao: string | null; ghiLuc: string | null; gio: string | null };
 function baoPhTrongKy(p: Principal, ky: { tu: string; den: string }): DongBaoPh[] {
   const ds = (db().prepare(
-    `SELECT v.id, v.student_id AS hv, s.full_name AS ten, v.nhan, ${LOAI_BP_SQL('v')} AS loai, v.han, v.han_chon, v.tao_luc, v.trang_thai AS trangThai,
+    `SELECT v.id, v.student_id AS hv, s.full_name AS ten, ${NHAN_BP_SQL('v')} AS nhan, ${LOAI_BP_SQL('v')} AS loai, v.han, v.han_chon, v.tao_luc, v.trang_thai AS trangThai,
             (SELECT MIN(l.ngay) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id AND l.ket_qua = 'da_bao') AS ngayBao,
             (SELECT l.ghi_luc FROM viec_bao_ph_lan l WHERE l.viec_id = v.id AND l.ket_qua = 'da_bao' ORDER BY l.ngay, l.id LIMIT 1) AS ghiLuc
        FROM viec_bao_ph v JOIN students s ON s.id = v.student_id
