@@ -141,3 +141,8 @@ Sửa SOS tự khép (#3452), không đổi hình:
 - Trần câu đọc của Lộ trình mới làm ngay lên 330 mỗi lần bấm, cố định, không theo số HV.
 - Quay lại học nhiều HV, chọn Lộ trình mới hoặc từ tuần sau: mỗi HV một tin riêng, để sau.
 - Gỡ hết vai của một tài khoản mà không xoá: Head chưa có tin, để sau.
+- GV lớp mới đã ghi bài trên lớp, Báo cáo PH thì coi lộ trình mới là có dữ liệu: giữ lại khi Về lộ trình cũ.
+- Hộp Quay lại học nhiều HV ghi "{lớp} đã kết thúc" ở dòng HV.
+- Danh sách "Của BPXL" đủ việc cả đội tốn 121 câu đọc (trước 9), chỉ Lead BPXL mở mới tốn: nhận.
+- Mở lại việc chính đã dừng: gỡ tin "đã dừng" chưa đọc; ai đã đọc thì nhận tin "đã mở lại". Việc giao tay giữ như cũ.
+- BPXL từng giữ việc Nhận thông tin của một lần chuyển thì đọc được việc chính đã dừng của lần đó, vì vừa nhận tin về nó; không sửa được.

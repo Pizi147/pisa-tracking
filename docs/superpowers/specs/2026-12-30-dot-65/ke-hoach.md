@@ -94,3 +94,24 @@ Ghép xong rà hai lượt, sửa mười lỗi, mỗi lỗi có phép kiểm (`
 10. Xoá một lớp của đợt Báo cáo PH rồi Hoàn tác thì tin đủ lớp; xoá lại tài khoản thì Head có tin mới.
 
 **Để sau:** gỡ hết vai mà không xoá tài khoản thì Head chưa có tin (65b) · việc theo luật khác của BPXL chưa vào "Của BPXL" (65a) · hộp nhiều HV, Lộ trình mới hoặc hẹn tuần sau vẫn mỗi HV một tin (65d) · Hoàn tác 15 phút khi Học tiếp đổi lớp: việc chính SOS tự khép giữa chừng, chưa kiểm (65e) · HV từng thi Checkpoint số n ở lớp khác bị bỏ qua ở số đó mà không báo (65c).
+
+## Đợt 66: lỗi bấm thử theo vai của Đợt 65 (30/12)
+Bấm thử (N399) hai lượt, 24 tình huống, 9 vai. Sửa trên nhánh `claude/dot-66`, phép kiểm `prDot66a`, `prDot66b`, `prDot65e` 65E-16, 65E-17.
+
+**Chuông và việc chính Chuyển lớp**
+1. Hẹn, huỷ, hẹn lại hoặc đổi sang "Ngay bây giờ": tin "đã dừng" không còn nằm lại khi HV vẫn chuyển.
+2. Tin "đã dừng" chỉ tới người của quyết định đang có, không tới lớp đã huỷ từ trước.
+3. Về lộ trình cũ: tin của quyết định cũ không sống lại, việc chính Dừng hẳn, không thành Xong.
+4. Đổi tuần chuyển: hạn việc chính và tin chưa đọc của BPXL theo tuần mới.
+5. Mở lại việc đã dừng: tin "đã dừng" chưa đọc được gỡ, ai đã đọc thì có tin "đã mở lại".
+6. BPXL bấm tin "đã dừng" thì mở được việc đó để đọc (không sửa được), chỉ người từng giữ việc Nhận thông tin của lần chuyển ấy.
+
+**Về lộ trình cũ**
+7. Lộ trình đã rời không hỏi Bước tiếp, dù có kết quả thi thật.
+8. Hồ sơ sau Kết thúc học: nút quay lại mở lớp đã về.
+9. GV lớp mới đã ghi bài trên lớp, Báo cáo PH thì hộp nói giữ lộ trình mới.
+10. Chuông "HV về lại lớp cũ / lộ trình cũ": tên HV đứng đầu, đủ bản tiếng Anh. Hộp Quay lại học nhiều HV ghi "{lớp} đã kết thúc" ở dòng HV.
+
+**Để sau:** GVCN lớp mới mở việc thì phần tuyến không đọc được (đổi quyền xem, chờ chủ SP) · đầu khung việc "GVCN nhận thông tin" ghi lớp cũ tới tuần chuyển · tin "Trao đổi với PH" chưa đọc của TVV vẫn ghi tuần cũ · Về lộ trình cũ rồi HV khác cùng lớp đổi quyết định: Hoàn tác có thể báo "đã có thay đổi" (chưa thử) · GV lớp cũ nhận hai tin (Lộ trình mới, Bàn giao) khi từ hai HV chuyển cùng ngày · nút Về lộ trình cũ ở lộ trình đang học · chữ "Đã về lộ trình cũ" luôn hiện ở tab · lý do Case không mở lại · Target ở dòng HV hộp nhiều HV · vào thẳng Bước tiếp · cột dồn trái khi Chọn nhiều học viên · Tổng kết gọi một lần 404 ngay sau khi về · "Xin ý kiến" khó tìm, trả lời của Head chỉ thấy khi mở PA · tin của Head còn "chờ duyệt" sau khi duyệt · tin "việc chưa có người" chưa ghi tên GV đã nghỉ · nút Nhắc việc ở 1280 chưa cuộn đè "Sửa lịch lớp" · góc Phân công GV: cột GVCN trống khoảng 140 px · bản Anh "12 stude…" bị cắt ở 1440.
+
+**Chưa bấm được:** "Test sắp tới" của GV (chưa thấy lối vào) · đổi người ở "Bài quá 30 ngày" · nhập đủ điểm lượt Checkpoint gần nhất để lượt kế tự hiện · dời ngày tới hạn, quá hạn.
