@@ -170,31 +170,35 @@ export function loCapBac(p: Principal, classId: number, v: { em?: unknown; thang
 }
 
 /**
- * Hoàn tác chỉ cho lần lưu của CHÍNH người bấm, trong hôm nay (người ghi cuối dòng khai = người này, ngày ghi = hôm nay) — gửi giả `truoc: null`
+ * XOÁ dòng khai (về "chưa khai") chỉ cho lần khai của CHÍNH người bấm, trong hôm nay — gửi giả `truoc: null`
  * không xoá được bậc người khác đã khai / bậc khai từ trước (rà KHAI-BAC-LO, bảo mật).
  */
-function chiLanCuaMinh(p: Principal, sid: number, em: EmYThuc, homNay: string, xoa = false) {
-  const r = db().prepare('SELECT khai_boi, khai_luc, sua_boi, sua_luc FROM y_thuc_khai_bac WHERE student_id = ? AND chuoi_cycle_id = ?').get(sid, em.khai?.cycleId ?? em.chuoi[0]) as any;
-  /* N70: XOÁ dòng khai (về "chưa khai") chỉ khi dòng chưa từng được sửa — dòng đã qua Head duyệt / tự chốt không xoá rồi khai lại để né duyệt. */
-  if (xoa && r?.sua_luc) throw badRequest('Bậc của HV đã đổi sau lần lưu này — không hoàn tác HV này.');
-  const boi = r?.sua_boi ?? r?.khai_boi, luc: string | null = r?.sua_luc ?? r?.khai_luc ?? null;
+const CHI_HOM_NAY = 'Chỉ hoàn tác được lần lưu của chính bạn trong hôm nay.';
+function chiLanKhaiCuaMinh(p: Principal, sid: number, em: EmYThuc, homNay: string) {
+  const r = db().prepare(`SELECT k.*, (SELECT a.after_json FROM audit_logs a WHERE a.entity_type = 'student' AND a.entity_id = k.student_id AND a.action = 'discipline.declare_level' ORDER BY a.id DESC LIMIT 1) AS goc
+    FROM y_thuc_khai_bac k WHERE k.student_id = ? AND k.chuoi_cycle_id = ?`).get(sid, em.khai?.cycleId ?? em.chuoi[0]) as any;
+  /* N70: chỉ khi dòng còn như lúc khai — dòng đã qua Head duyệt / tự chốt không xoá rồi khai lại để né duyệt. Đợt 69: chỉ đổi tháng, ghi chú thì `sua_luc` giữ → so với nhật ký lúc khai. */
+  const goc = JSON.parse(r?.goc ?? 'null');
+  if (r?.sua_luc || (goc && (goc.bac !== r.bac || (goc.thang ?? null) !== r.thang || goc.ghiChu !== r.ghi_chu))) throw badRequest('Bậc của HV đã đổi sau lần lưu này — không hoàn tác HV này.');
+  const boi = r?.khai_boi, luc: string | null = r?.khai_luc ?? null;
   /* N66: lần lưu mới ghi giờ thật (`nowIso`) → so ngày VN với hôm nay thật; dòng cũ ghi ngày nghiệp vụ → so `homNay` như trước. */
   const homNayCuaLuc = luc && luc.length > 10 ? ngayTheoGioVN(luc) === todayInBusinessTz() : luc === homNay;
-  if (!r || boi !== p.userId || !homNayCuaLuc) throw badRequest('Chỉ hoàn tác được lần lưu của chính bạn trong hôm nay.');
+  if (!r || boi !== p.userId || !homNayCuaLuc) throw badRequest(CHI_HOM_NAY);
 }
 
 /**
  * Bản TRƯỚC lần sửa bậc gần nhất, do máy chủ ghi (`discipline.declare_level_edit`.before) — chỉ khi lần ghi dòng khai cuối của em là lần sửa của
  * CHÍNH `p` và đã ra đúng bậc `sau`; null = không có lần sửa nào của `p` để hoàn tác. Nhật ký cũ (trước 25/11 chỉ có bậc; trước Đợt 69 không có mốc sửa) → null: không đoán.
  */
-function banTruocCuaMinh(p: Principal, sid: number, sau: number): { bac: number; thang: string | null; ghiChu: string; cycleId: number; suaBoi: number | null; suaLuc: string | null } | null {
-  const a = db().prepare(`SELECT actor_user_id, action, before_json, after_json FROM audit_logs WHERE entity_type = 'student' AND entity_id = ?
+function banTruocCuaMinh(p: Principal, sid: number, sau: number): { bac: number; thang: string | null; ghiChu: string; cycleId: number; suaBoi: number | null; suaLuc: string | null; /** Bậc ở dòng khai sau lần sửa: chỉ đổi tháng thì khác `sau`. */ bacKhai: number } | null {
+  const a = db().prepare(`SELECT actor_user_id, action, before_json, after_json, created_at FROM audit_logs WHERE entity_type = 'student' AND entity_id = ?
     AND action IN ('discipline.declare_level', 'discipline.declare_level_edit', 'discipline.declare_level_undo') ORDER BY id DESC LIMIT 1`).get(sid) as any;
   if (a?.action !== 'discipline.declare_level_edit' || a.actor_user_id !== p.userId) return null;
   const b = JSON.parse(a.before_json ?? 'null'), s = JSON.parse(a.after_json ?? 'null');
   /* PTA rà #2166: lần sửa áp từ thẻ `sua_khai_bac` (Head duyệt) không phải lần lưu lô — không hoàn tác ở lô (thẻ có Huỷ quyết định riêng). */
-  if (s?.bac !== sau || s?.yeuCauId != null || typeof b?.bac !== 'number' || typeof b.ghiChu !== 'string' || typeof b.cycleId !== 'number' || b.suaLuc === undefined) return null;
-  return { bac: b.bac, thang: b.thang ?? null, ghiChu: b.ghiChu, cycleId: b.cycleId, suaBoi: b.suaBoi ?? null, suaLuc: b.suaLuc };
+  if ((s?.bacDangCo ?? s?.bac) !== sau || s?.yeuCauId != null || typeof b?.bac !== 'number' || typeof b.ghiChu !== 'string' || typeof b.cycleId !== 'number' || b.suaLuc === undefined) return null;
+  if (ngayTheoGioVN(a.created_at) !== todayInBusinessTz()) throw badRequest(CHI_HOM_NAY);
+  return { bac: b.bac, thang: b.thang ?? null, ghiChu: b.ghiChu, cycleId: b.cycleId, suaBoi: b.suaBoi ?? null, suaLuc: b.suaLuc, bacKhai: s.bac };
 }
 
 /**
@@ -217,15 +221,15 @@ export function loHoanTacCapBac(p: Principal, classId: number, v: { em?: unknown
         return { nhan: '' };
       }
       const sau = Number(x.bac);
-      if (!em.khai || em.khai.bac !== sau) throw badRequest('Bậc của HV đã đổi sau lần lưu này — không hoàn tác HV này.');
+      if (!em.khai) throw badRequest('Bậc của HV đã đổi sau lần lưu này — không hoàn tác HV này.');
       /* Rà Hoàn tác 25/11: bậc trước lấy từ nhật ký MÁY CHỦ ghi lúc sửa (`truoc` web gửi bỏ qua) — lần ghi cuối là lần sửa của chính người bấm
-         thì về bản trước đó; không thì chỉ còn đường xoá dòng vừa khai (dưới), `chiLanCuaMinh` chặn mọi trường hợp khác. Đọc + ghi cùng giao dịch. */
+         thì về bản trước đó; không thì chỉ còn đường xoá dòng vừa khai (dưới), `chiLanKhaiCuaMinh` chặn mọi trường hợp khác. Đọc + ghi cùng giao dịch. */
       const tr = tx(() => {
         const b = banTruocCuaMinh(p, sid, sau);
         if (!b) return null;
         /* N70: "về bậc trước" là SỬA bậc đã khai — chỉ người áp thẳng được (Head / Quản trị); GVCN không có lần sửa thẳng nào để hoàn tác. */
         if (!c.laQl) throw forbidden('Sửa bậc đã khai cần Head duyệt — không hoàn tác HV này.');
-        luuSuaKhai(p, hv, sid, kiemKhai(b, true), c.homNay, { bacCu: sau, cycleId: b.cycleId, hoanTac: (e) => { chiLanCuaMinh(p, sid, e, c.homNay); return b; } });
+        luuSuaKhai(p, hv, sid, kiemKhai(b, true), c.homNay, { bacCu: b.bacKhai, cycleId: b.cycleId, hoanTac: b });
         return b;
       });
       if (tr) return { nhan: tr.bac > 0 ? nhanLoaiXuLy(kindCuaBac(tr.bac, em.rf)) : BAC_0_NHAN };
@@ -234,7 +238,7 @@ export function loHoanTacCapBac(p: Principal, classId: number, v: { em?: unknown
       tx(() => {
         const lai = trangThaiYThuc([sid], c.homNay).get(sid)!;
         if (!lai.khai || lai.khai.bac !== sau) throw badRequest('Bậc của HV đã đổi sau lần lưu này — không hoàn tác HV này.');
-        chiLanCuaMinh(p, sid, lai, c.homNay, true);
+        chiLanKhaiCuaMinh(p, sid, lai, c.homNay);
         db().prepare('DELETE FROM y_thuc_khai_bac WHERE student_id = ? AND chuoi_cycle_id = ?').run(sid, lai.khai.cycleId);
         writeAudit({ actorUserId: p.userId, action: 'discipline.declare_level_undo', entityType: 'student', entityId: sid,
           entityLabel: `${hv.student_code} · hoàn tác cấp bậc`, before: { bac: sau }, after: null });

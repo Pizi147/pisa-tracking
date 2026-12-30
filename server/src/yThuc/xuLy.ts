@@ -345,8 +345,10 @@ export function suaKhaiBac(p: Principal, studentId: number, v: { bac?: unknown; 
   if (!ql && !canManageDiscipline(p, studentId) && vaiKhaiBacEm(p.userId, studentId) !== 'phu_trach') requireManageDiscipline(p, studentId, MANAGE_MESSAGE);   // Đợt 3 (N287 ③)
   const so = (x: unknown) => (x === undefined || x === null ? undefined : Number(x)), thay = { bacCu: so(v.bacCu), bacDangCo: so(v.bacDangCo) };
   /* N70 (chủ SP 24/11): người duyệt Ý thức (Head / Quản trị) sửa áp ngay; GVCN sửa bậc ĐÃ KHAI → yêu cầu chờ Head, bậc cũ giữ. */
-  if (!ql) return guiSuaKhai(p, hv, studentId, kiemKhai(v, false, emCua(studentId)), demoToday(), thay);
-  return luuSuaKhai(p, hv, studentId, kiemKhai(v, false, emCua(studentId)), demoToday(), thay);
+  return tx(() => {   // kiểm + ghi chung một lần đọc trạng thái
+    const k = kiemKhai(v, false, emCua(studentId));
+    return ql ? luuSuaKhai(p, hv, studentId, k, demoToday(), thay) : guiSuaKhai(p, hv, studentId, k, demoToday(), thay);
+  });
 }
 
 // ---------------------------------------------------------------- N70 · GVCN sửa bậc đã khai → thẻ `sua_khai_bac` chờ Head
@@ -429,12 +431,20 @@ export function kiemRutSuaKhai(p: Principal, studentId: number): void {
   }
 }
 
+/** Quyết thẻ sửa bậc: ghi vào thẻ lộ trình và bậc đang có LÚC QUYẾT, để Đã xử lý đọc đúng như Head vừa đọc (HV đổi lộ trình lúc chờ; thẻ gửi trước Đợt 69). Không khác thì không ghi. */
+export function giuTenLucQuyet(yc: { id: number; doi_tuong_id: number; du_lieu: string | null }): void {
+  const d = JSON.parse(yc.du_lieu ?? '{}') as Partial<DuLieuSuaKhai>, em = emCua(yc.doi_tuong_id);
+  if (d.rf === em.rf && d.bacDangCo !== undefined) return;
+  db().prepare('UPDATE yeu_cau_duyet SET du_lieu = ? WHERE id = ?').run(JSON.stringify({ ...d, rf: em.rf, bacDangCo: d.bacDangCo ?? em.bac }), yc.id);
+}
+
 /**
  * ÁP thẻ sửa bậc (TRONG tx của nơi gọi): Head Duyệt (`boi` = Head) hoặc hết hạn máy chốt theo GVCN (`boi` = người gửi, `tuChot`). So-và-đổi: bậc
  * khai hoặc bậc đang có đã khác lúc gửi → 409 (`luuSuaKhai`), thẻ không áp.
  */
 export function apDungSuaKhai(boi: number, yc: { id: number; doi_tuong_id: number; du_lieu: string | null; nguoi_xin?: number | null }, o: { tuChot?: boolean } = {}): void {
   const d = JSON.parse(yc.du_lieu ?? '{}') as Partial<DuLieuSuaKhai>;
+  giuTenLucQuyet(yc);
   luuSuaKhai({ userId: boi }, hocVien(yc.doi_tuong_id), yc.doi_tuong_id, kiemKhai(d, true), demoToday(),
     { bacCu: d.bacCu, bacDangCo: d.bacDangCo, cycleId: d.cycleId, yeuCauId: yc.id, tuChot: o.tuChot, suaBoi: yc.nguoi_xin ?? null });
   xoaNho();
@@ -445,7 +455,7 @@ export function luuSuaKhai(p: { userId: number }, hv: { student_code: string }, 
   /** KHAI-BAC-LO Hoàn tác: `bacCu` = bậc phải còn nguyên (so TRONG giao dịch — lần sửa xen giữa không bị đè); `hoanTac` ghi nhật ký loại hoàn tác.
    *  N70: `yeuCauId` = áp từ thẻ sửa bậc (Head duyệt / `tuChot` hết hạn) — ghi vào nhật ký; `cycleId` = lộ trình của dòng khai LÚC GỬI thẻ — em sang chuỗi
    *  mới rồi khai lại đúng bậc cũ thì dòng khai hiện tại là dòng khác → 409, không ghi nhầm (PTA rà lần 2 #2058). */
-  o: { bacCu?: number; bacDangCo?: number; cycleId?: number; hoanTac?: (em: EmYThuc) => { suaBoi: number | null; suaLuc: string | null }; yeuCauId?: number; tuChot?: boolean; suaBoi?: number | null } = {}) {
+  o: { bacCu?: number; bacDangCo?: number; cycleId?: number; hoanTac?: { suaBoi: number | null; suaLuc: string | null }; yeuCauId?: number; tuChot?: boolean; suaBoi?: number | null } = {}) {
   const { bac, thang, ghiChu } = k;
   return tx(() => {
     const em = trangThaiYThuc([studentId], homNay).get(studentId)!;
@@ -455,15 +465,17 @@ export function luuSuaKhai(p: { userId: number }, hv: { student_code: string }, 
       throw conflict(o.hoanTac ? 'Bậc của HV đã đổi sau lần lưu này — không hoàn tác HV này.' : BAC_DA_KHAC, { bac: em.khai.bac });
     }
     /* Hoàn tác trả cả mốc sửa trước đó: lần xử lý nằm giữa hai mốc lại được tính, bậc về đúng như trước. */
-    const lui = o.hoanTac?.(em);
+    const lui = o.hoanTac;
     if (!lui) kiemBacDangCo(em, bac, o.bacDangCo);
+    /* PTA 30/12: gửi đúng bậc đang có = chỉ đổi ngày / tháng, ghi chú, KHÔNG phải xác nhận lại bậc: bậc khai và mốc sửa giữ, để thu hồi lần xử lý sau đó thì bậc vẫn về đúng. */
+    const chiThang = !lui && bacTheoThang(bac, em.rf) === em.bac;
     const cu = db().prepare('SELECT sua_boi AS suaBoi, sua_luc AS suaLuc FROM y_thuc_khai_bac WHERE student_id = ? AND chuoi_cycle_id = ?').get(studentId, em.khai.cycleId) as { suaBoi: number | null; suaLuc: string | null };
     db().prepare(`UPDATE y_thuc_khai_bac SET bac = ?, thang = ?, ghi_chu = ?, sua_boi = ?, sua_luc = ? WHERE student_id = ? AND chuoi_cycle_id = ?`)
-      .run(bac, thang, ghiChu, lui ? lui.suaBoi : o.suaBoi ?? p.userId, lui ? lui.suaLuc : nowIso(), studentId, em.khai.cycleId);   // PR-05 (B1-17): áp từ thẻ → người SỬA = người gửi; người duyệt ở thẻ + nhật ký
+      .run(chiThang ? em.khai.bacGoc : bac, thang, ghiChu, ...(lui ? [lui.suaBoi, lui.suaLuc] : chiThang ? [cu.suaBoi, cu.suaLuc] : [o.suaBoi ?? p.userId, nowIso()]), studentId, em.khai.cycleId);   // PR-05 (B1-17): áp từ thẻ → người SỬA = người gửi; người duyệt ở thẻ + nhật ký
     writeAudit({ actorUserId: o.tuChot ? null : p.userId, action: o.hoanTac ? 'discipline.declare_level_undo' : 'discipline.declare_level_edit', entityType: 'student', entityId: studentId,
       entityLabel: `${hv.student_code} · ${o.hoanTac ? 'hoàn tác cấp bậc' : o.tuChot ? 'tự chốt vì hết hạn duyệt · sửa cấp bậc' : 'sửa cấp bậc'}`,
       /* Rà Hoàn tác 25/11: `before` đủ bậc · tháng · ghi chú · lộ trình — Hoàn tác lô đọc lại bản máy chủ ghi này (`banTruocCuaMinh`), không tin `truoc` web gửi. */
-      before: { bac: em.khai.bacGoc, thang: em.khai.thang, ghiChu: em.khai.ghiChu, cycleId: em.khai.cycleId, bacDangCo: em.bac, ...cu }, after: { bac, thang, ghiChu, ...(o.yeuCauId ? { yeuCauId: o.yeuCauId } : {}) } });
+      before: { bac: em.khai.bacGoc, thang: em.khai.thang, ghiChu: em.khai.ghiChu, cycleId: em.khai.cycleId, bacDangCo: em.bac, ...cu }, after: { ...(chiThang ? { bac: em.khai.bacGoc, bacDangCo: em.bac } : { bac }), thang, ghiChu, ...(o.yeuCauId ? { yeuCauId: o.yeuCauId } : {}) } });
     return { ok: true as const, bac };
   });
 }
@@ -1770,7 +1782,7 @@ function bacSauThuHoi(em: EmYThuc, id: number): number {
  * SUA-NO-RA (LUAT-5-b): số của thẻ thu hồi TÍNH SỐNG (bậc về · số vi phạm) — GVCN sửa vi phạm / bậc khai lúc thẻ còn chờ thì QL vẫn đọc và duyệt đúng số
  * hiện tại. Một lần đọc trạng thái Ý thức cho cả lô + một câu đếm vi phạm.
  */
-export function soLieuThuHoi(ds: { measureId: number; studentId: number }[]): Map<number, { bacVe: number; soViPham: number; rf?: true }> {
+export function soLieuThuHoi(ds: { measureId: number; studentId: number }[]): Map<number, { bacVe: number; soViPham: number; rf: boolean }> {
   if (!ds.length) return new Map();
   const em = trangThaiYThuc([...new Set(ds.map((d) => d.studentId))], demoToday());
   const ids = ds.map((d) => d.measureId);
@@ -1778,7 +1790,7 @@ export function soLieuThuHoi(ds: { measureId: number; studentId: number }[]): Ma
     .all(...ids) as any[]).map((r) => [r.id as number, r.n as number]));
   return new Map(ds.flatMap((d) => {
     const e = em.get(d.studentId);
-    return e ? [[d.measureId, { bacVe: bacSauThuHoi(e, d.measureId), soViPham: dem.get(d.measureId) ?? 0, ...coRf(e) }] as const] : [];
+    return e ? [[d.measureId, { bacVe: bacSauThuHoi(e, d.measureId), soViPham: dem.get(d.measureId) ?? 0, rf: e.rf }] as const] : [];
   }));
 }
 

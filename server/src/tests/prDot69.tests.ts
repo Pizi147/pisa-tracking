@@ -22,9 +22,14 @@ export async function runPrDot69Tests(t: { check: any; assert: any; conn: any; P
   const gv: any = await import('../worklist/giaoViec.ts');
   const { myWork }: any = await import('../worklist/mywork.ts');
   const { loadPrincipal }: any = await import('../permissions.ts');
-  const { boLichTuTao } = await import('./luotThu.ts');
+  const { boLichTuTao, napXinThuHoi, xinThuHoiCho } = await import('./luotThu.ts');
+  await napXinThuHoi();
   const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
-  const { migratePrDot69 }: any = await import('../migrate/prDot69.ts');
+  const { migratePrDot69, LUI_DOT69 }: any = await import('../migrate/prDot69.ts');
+  const tqh: any = await import('../yThuc/tuyenQuaHan.ts');
+  const rac: any = await import('../platform/khoiPhucRac.ts');
+  const { dinhNghiaCua }: any = await import('../duyet/loaiYeuCau.ts');
+  const xoaHv: any = await import('../students/xoaHocVien.ts');
   const dl: any = await import('../fasttrack/doiLoTrinh.ts');
   const tt: any = await import('../yThuc/trangThai.ts');
 
@@ -274,6 +279,98 @@ export async function runPrDot69Tests(t: { check: any; assert: any; conn: any; P
     assert(/: laSua && d\?\.khai \? d\.bac : null/.test(mot) && /cu=\{laSua && d\.khai \? d\.bac : null\}/.test(mot) && /chuaDoi = canDuyet && !!d\.khai && bac === d\.bac/.test(mot) && /bacDangCo: d\.bac/.test(mot), 'panel một HV');
     assert(/bacDangCo: /.test(lop) && !/bacMoi\[e\.studentId\] !== e\.capBac\.khai/.test(lop), 'panel cả lớp');
   });
+
+  /* ---- PTA rà mã Đ69 */
+  const lanCuoi = (s: number) => one("SELECT id FROM discipline_measures WHERE student_id = ? AND status = 'done' ORDER BY id DESC", s).id as number;
+  const thuHoi = (s: number) => lam(() => xu.thuHoiXuLy(head, lanCuoi(s), { lyDo: 'Bấm nhầm bậc này' }));
+  const chiThang = (s: number, bac = hs(s).bac) => ({ bac, thang: THANG, ghiChu: LD, bacCu: hs(s).khai.bac, bacDangCo: hs(s).bac });
+  check('Đ69-21 · Chỉ đổi tháng không xác nhận lại bậc: thu hồi lần xử lý sau đó thì bậc về đúng, mọi đường lưu; HV đã quá WL2 cũng vậy', thu(() => {
+    for (const r of [...DUONG, 'quá WL2'] as (string | null)[]) {
+      const khai = r === 'quá WL2' ? 6 : 0, hv = [0, 0, 0, 0, 0].map(() => daNang(khai ? 'RF' : r, khai)), [a, b, c, e, f] = hv, k0 = hv.map(khaiCua);
+      lam(() => xu.suaKhaiBac(head, a, chiThang(a)));
+      const gb = lam(() => xu.suaKhaiBac(gvcn, b, chiThang(b))); lam(() => yc.duyetYeuCau(head, gb.yeuCauId));
+      const gc = lam(() => xu.suaKhaiBac(gvcn, c, chiThang(c))); conn.prepare('UPDATE yeu_cau_duyet SET han_duyet = ? WHERE id = ?').run(addDays(TODAY, -1), gc.yeuCauId); quet();
+      const mot = (s: number) => ({ studentId: s, bac: hs(s).bac, thang: THANG, luc: hs(s).khai.luc, bacDangCo: hs(s).bac });
+      const k1 = lam(() => lo.loCapBac(head, LOP, { em: [mot(e)] })).em[0], k2 = lam(() => lo.loCapBac(gvcn, LOP, { em: [mot(f)], ghiChu: LD })).em[0]; assert(k1.ok && k2.guiDuyet, JSON.stringify([k1, k2])); lam(() => yc.duyetYeuCau(head, k2.ycId));
+      hv.forEach((s, i) => { const ten = `${r} đường ${i}`, k = khaiCua(s);
+        bang([k.thang, k.bac, k.sua_luc, k.sua_boi, hs(s).bac], [THANG, khai, k0[i].sua_luc, k0[i].sua_boi, khai + 1], `${ten}: chỉ tháng đổi`);
+        thuHoi(s); bang([hs(s).bac, khaiCua(s).thang], [khai, THANG], `${ten}: sau thu hồi`); });
+    }
+  }));
+  check('Đ69-22 · Chỉ đổi tháng rồi Hoàn tác (một HV · cả lớp · Head huỷ quyết định), kể cả khi đã có lần xử lý mới; GVCN không Hoàn tác được lần khai đã có Head sửa', thu(() => {
+    for (const [r, khai] of [['RF', 0], ['LT1', 0], ['RF', 6]] as [string, number][]) {
+      const hv = [0, 0, 0, 0].map(() => daNang(r, khai)), [a, b, c, e] = hv, k0 = hv.map((s) => JSON.stringify(khaiCua(s))), bac = khai + 1;
+      lam(() => xu.suaKhaiBac(head, a, chiThang(a))); lam(() => lo.hoanTacCapBacEm(head, a, { bac }));
+      const kq = lam(() => lo.loCapBac(head, LOP, { em: [{ studentId: b, bac, thang: THANG, luc: hs(b).khai.luc, bacDangCo: bac }] })).em[0]; assert(kq.ok, JSON.stringify(kq));
+      const h = lam(() => lo.loHoanTacCapBac(head, LOP, { em: [{ studentId: b, bac: kq.bac, truoc: kq.truoc }] })).em[0]; assert(h.ok, JSON.stringify(h));
+      const g = lam(() => xu.suaKhaiBac(gvcn, c, chiThang(c))); lam(() => yc.duyetYeuCau(head, g.yeuCauId)); lam(() => yc.huyQuyetDinh(head, g.yeuCauId));
+      lam(() => xu.suaKhaiBac(head, e, chiThang(e))); nang(e); const sau = hs(e).bac; lam(() => lo.hoanTacCapBacEm(head, e, { bac })); bang(hs(e).bac, sau, 'lần mới còn tính');
+      hv.forEach((s, i) => { assert(JSON.stringify(khaiCua(s)) === k0[i], `${r} ${khai} đường ${i}: ${JSON.stringify(khaiCua(s))} ≠ ${k0[i]}`); if (s !== e) bang(hs(s).bac, bac, `đường ${i}`); });
+      assert(/^400 /.test(loi(() => lo.hoanTacCapBacEm(head, a, { bac: 5 }))), 'không hoàn tác lần thứ hai');
+    }
+    const s = emMoi('LT1'); lam(() => xu.khaiBac(gvcn, s, { bac: 1, ghiChu: 'Khai đầu khoá' })); const g = lam(() => xu.suaKhaiBac(gvcn, s, chiThang(s))); lam(() => yc.duyetYeuCau(head, g.yeuCauId));
+    assert(/^400 /.test(loi(() => lo.hoanTacCapBacEm(gvcn, s, { bac: 1 }))) && khaiCua(s)?.thang === THANG, 'dòng khai Head vừa duyệt sửa không bị xoá');
+    const x = emMoi('LT1'); lam(() => xu.khaiBac(gvcn, x, { bac: 1, ghiChu: 'Khai nhầm' })); lam(() => lo.hoanTacCapBacEm(gvcn, x, { bac: 1 })); assert(!khaiCua(x), 'khai chưa ai sửa: Hoàn tác xoá như cũ');
+    /* Dòng khai còn mã thang thường (bậc 2) của HV RF: đổi tháng không đụng, Hoàn tác được. */
+    const y = emMoi(); lam(() => xu.khaiBac(gvcn, y, { bac: 1, ghiChu: 'x' })); conn.prepare('UPDATE y_thuc_khai_bac SET bac = 2 WHERE student_id = ?').run(y); const ky = JSON.stringify(khaiCua(y));
+    lam(() => xu.suaKhaiBac(head, y, chiThang(y))); bang([khaiCua(y).bac, khaiCua(y).thang, hs(y).bacNhan], [2, THANG, 'RP1'], 'mã cũ'); lam(() => lo.hoanTacCapBacEm(head, y, { bac: 1 })); assert(JSON.stringify(khaiCua(y)) === ky, 'về như trước');
+  }));
+  check('Đ69-23 · Lùi bản khi đã có lần xử lý RF ghi sau khi lên bản: không còn mã thang RF nào, lần cũ về đúng mã cũ', thu(() => {
+    const a = emMoi(); lanCu(a, 'report_2'); lanCu(a, 'report_5'); lenBan(); const b = emMoi(); for (let i = 0; i < 3; i++) nang(b);
+    conn.exec(LUI_DOT69); xoaNho();
+    bang(all('SELECT kind FROM discipline_measures WHERE student_id IN (?, ?) ORDER BY student_id, id', a, b).map((x) => x.kind), ['report_2', 'report_5', 'report_1', 'wl_1', 'report_4_meeting'], 'mã sau khi lùi');
+    assert(!one("SELECT 1 FROM discipline_measures WHERE kind IN ('rp_1', 'rp_2_meeting') OR kind_goc IS NOT NULL") && !one("SELECT 1 FROM sqlite_master WHERE name = 'trg_lo_trinh_rf_bac'"), 'sạch');
+  }));
+  const doiRoute = (s: number, r: string | null) => { conn.prepare("UPDATE learning_cycles SET route = ? WHERE student_id = ? AND status = 'active'").run(r, s); xoaNho(); };
+  check('Đ69-24 · Head duyệt / từ chối đề xuất, rồi HV đổi sang hoặc rời RF, rồi Head huỷ quyết định: huỷ được, mã theo lộ trình bây giờ', thu(() => {
+    for (const [tu, den, kindTu, kindDen] of [['LT1', 'RF', 'report_4_meeting', 'rp_2_meeting'], ['RF', 'LT1', 'rp_2_meeting', 'report_4_meeting']]) for (const cach of ['duyệt', 'từ chối']) {
+      const a = emMoi(tu), v = lam(() => xu.deXuat(gvcn, a, { kind: kindTu, violationIds: ghiVp(a, 3), note: 'Vi phạm nặng, xin xử lý khác', taoMoi: true })); lam(() => xu.guiDeXuat(gvcn, v.id, { taoMoi: true }));
+      const id = one("SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ?", v.id).id; lam(() => (cach === 'duyệt' ? yc.duyetYeuCau(head, id) : yc.tuChoiYeuCau(head, id, 'Chưa đủ căn cứ để vượt bậc')));
+      doiRoute(a, den); bang(lan(v.id).kind, kindDen, 'mã theo lộ trình mới'); const l = loi(() => yc.huyQuyetDinh(head, id));
+      bang([l, lan(v.id).status, lan(v.id).kind, the(id).trang_thai], ['không ném', 'cho_duyet', kindDen, 'cho'], `${tu} → ${den}, ${cach}`);
+    }
+  }));
+  const xemThe = (id: number, xem = 'cho') => lam(() => yc.hopChoDuyet(head, { xem })).the.find((x: any) => x.id === id);
+  check('Đ69-25 · Thẻ đang chờ đọc tên bậc theo lộ trình bây giờ; thẻ đã quyết giữ như lúc quyết', thu(() => {
+    const gui = (r: string | null) => { const s = daNang(r, 0); return [s, lam(() => xu.suaKhaiBac(gvcn, s, { bac: 4, ghiChu: 'Hồ sơ giấy có bậc cao hơn', bacCu: 0, bacDangCo: 1 })).yeuCauId as number]; };
+    const LT = 'Sửa cấp bậc · RP 1.1 → RP 2.1 + M', R = 'Sửa cấp bậc · RP1 → RP2 + M';
+    for (const [tu, den, cu, moi] of [['LT1', 'RF', LT, R], ['RF', 'LT1', R, LT]]) for (const cach of ['duyệt', 'từ chối']) {
+      const [s, id] = gui(tu); assert(xemThe(id).tieuDe === cu, xemThe(id).tieuDe); doiRoute(s, den); assert(xemThe(id).tieuDe === moi, `đang chờ, đã sang ${den}: ${xemThe(id).tieuDe}`);
+      lam(() => (cach === 'duyệt' ? yc.duyetYeuCau(head, id) : yc.tuChoiYeuCau(head, id, 'Chưa đủ căn cứ để đổi bậc'))); doiRoute(s, tu);
+      assert(xemThe(id, 'da-xu-ly').tieuDe === moi, `đã ${cach}: ${xemThe(id, 'da-xu-ly').tieuDe}`);
+    }
+    /* Thẻ thu hồi còn chờ (gửi trước N125, thẻ ghi sẵn lộ trình lúc gửi): lượt đọc kế áp ngay → chữ lúc chờ đọc ở định nghĩa thẻ, sau đó ở Đã xử lý. */
+    const dn = dinhNghiaCua('thu_hoi_y_thuc');
+    for (const [tu, den, cu, moi] of [['RF', 'LT1', 'RP1', 'RP 1.1'], ['LT1', 'RF', 'RP 1.1', 'RP1']]) {
+      const s = emMoi(tu); nang(s); const m = nang(s), id = xinThuHoiCho(conn, gvcn, m.id, 'Xin thu hồi từ trước'); conn.prepare('UPDATE yeu_cau_duyet SET du_lieu = json_patch(du_lieu, ?) WHERE id = ?').run(JSON.stringify({ bacVe: 1, soViPham: 1, rf: tu === 'RF' }), id);
+      const cho = () => lam(() => dn.moTa(the(id), { homNay: TODAY, hocVien: new Map(), lop: new Map(), nguoi: new Map(), them: dn.nap(conn, [the(id)]) })).neuDuyet, co = (chu: string, x: string) => chu.includes(`bậc về ${x},`);
+      assert(co(cho(), cu), cho()); doiRoute(s, den); assert(co(cho(), moi), `thu hồi, sang ${den}: ${cho()}`);
+      quet(); doiRoute(s, tu); const xong = xemThe(id, 'da-xu-ly')?.neuDuyet ?? `không thấy thẻ: ${JSON.stringify(the(id))}`; assert(co(xong, moi), `thu hồi đã áp: ${xong}`);
+    }
+  }));
+  check('Đ69-26 · Thẻ gửi trước bản này (không ghi bậc đang có): hiện bậc đang có, không tự đóng, duyệt xong vẫn ghi đúng', thu(() => {
+    for (const [r, ten, xin, b] of [['RF', 'RP1', 'RP1', 1], ['LT1', 'RP 1.1', 'RP 1.1', 1], ['RF', 'RP1', 'WL1', 3]] as [string, string, string, number][]) {
+      const s = daNang(r), g = lam(() => xu.suaKhaiBac(gvcn, s, { bac: b, thang: THANG, ghiChu: LD, bacCu: 0, bacDangCo: 1 }));
+      conn.prepare("UPDATE yeu_cau_duyet SET du_lieu = json_remove(du_lieu, '$.bacDangCo', '$.rf'), tao_luc = ? WHERE id = ?").run(new Date().toISOString(), g.yeuCauId); quet();   // giờ gửi thật: ngày thử lùi hơn giờ ghi của lần xử lý
+      const x = xemThe(g.yeuCauId); assert(x?.tieuDe === `Sửa cấp bậc · ${ten} → ${xin}` && x.truong.ht[0] === ten, JSON.stringify(x));
+      lam(() => yc.duyetYeuCau(head, g.yeuCauId)); bang([hs(s).bac, xemThe(g.yeuCauId, 'da-xu-ly').tieuDe], [b, `Sửa cấp bậc · ${ten} → ${xin}`], 'duyệt');
+      lam(() => yc.huyQuyetDinh(head, g.yeuCauId)); quet(); bang([the(g.yeuCauId).trang_thai, hs(s).bac], ['cho', 1], 'huỷ quyết định: thẻ về chờ, không tự đóng');
+    }
+  }));
+  check('Đ69-27 · Khôi phục lần xử lý từ Thùng rác: mã theo lộ trình bây giờ, cả hai chiều; bản chụp trước khi lên bản cũng vậy', thu(() => {
+    const ca: [string, string, string, string, boolean][] = [['LT1', 'RF', 'report_2', 'rp_1', false], ['RF', 'LT1', 'rp_2_meeting', 'report_4_meeting', false], ['RF', 'RF', 'report_5', 'rp_2_meeting', true]];
+    for (const [tu, den, kind, mong, cu] of ca) {
+      const s = emMoi(tu); lanCu(s, kind); const id = one('SELECT id FROM discipline_measures WHERE student_id = ?', s).id;
+      conn.prepare("UPDATE discipline_measures SET status = 'huy', updated_at = ? WHERE id = ?").run(`${addDays(TODAY, -5)}T03:00:00.000Z`, id); lam(() => tqh.tuyenQuaHanChiNhanh(MB, TODAY));
+      const m = one("SELECT id FROM thung_rac WHERE loai = 'xu_ly' AND doi_tuong_id = ? ORDER BY id DESC", id); assert(m && !lan(id), 'vào Thùng rác');
+      if (cu) conn.prepare(`UPDATE thung_rac SET du_lieu = replace(du_lieu, ',"kind_goc":null', '') WHERE id = ?`).run(m.id);
+      doiRoute(s, den); const k = lam(() => rac.khoiPhucRac(head, m.id)); bang(lan(k.doiTuongId).kind, mong, `${tu} → ${den}`);
+      if (tu !== den) { doiRoute(s, tu); bang(lan(k.doiTuongId).kind, kind, 'đổi lộ trình lại thì mã về như cũ'); }
+    }
+    /* Cả HV về từ Thùng rác, bản chụp trước khi lên bản (mã thang thường ở lộ trình RF). */
+    const s = emMoi(); lanCu(s, 'report_1'); lanCu(s, 'report_5'); const x = lam(() => xoaHv.xoaHocVien(P.admin, s)); const k = lam(() => rac.khoiPhucRac(P.admin, x.thungRacId));
+    bang([hs(k.doiTuongId).bacNhan, all('SELECT kind FROM discipline_measures WHERE student_id = ? ORDER BY id', k.doiTuongId).map((r) => r.kind)], ['RP2 + M', ['rp_1', 'rp_2_meeting']], 'HV về từ Thùng rác');
+  }));
 
   // ---------------------------------------------------------------- qua Head
   check('Đ69-9 · Vượt bậc và Không nâng bậc của RF qua Head: bậc kế (WL1) không phải vượt, RP2 + M là vượt; mã thang thường bị từ chối; thẻ, họp, bậc đúng', thu(() => {

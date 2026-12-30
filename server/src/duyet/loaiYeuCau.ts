@@ -44,7 +44,7 @@ import type { BanGhiDao } from '../platform/ghiDao.ts';
 import { BAC_DANG_CO_SQL, BAC_RF_SQL, trangThaiYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
 import { dongBoNhacNho } from '../yThuc/nhacNho.ts';
 import { apDungDeXuatChuyenLop, kiemDeXuatChuyenLop } from '../classes/lenhChuyen.ts';
-import { apDungSuaKhai, chotDeXuatYThuc, duyetThuHoiYThuc, quetYThucHetHan, huyThuHoiYThuc, kiemNguoiGuiYThuc, kiemRutSuaKhai, rutDeXuatYThuc, soLieuThuHoi, suaDeXuatYThuc } from '../yThuc/xuLy.ts';
+import { apDungSuaKhai, chotDeXuatYThuc, duyetThuHoiYThuc, giuTenLucQuyet, quetYThucHetHan, huyThuHoiYThuc, kiemNguoiGuiYThuc, kiemRutSuaKhai, rutDeXuatYThuc, soLieuThuHoi, suaDeXuatYThuc } from '../yThuc/xuLy.ts';
 import { dongMeetingHuyDuyet, dongViecTheoXuLy } from '../yThuc/baoPhTvv.ts';
 import { apDungDeNghiHan, donChuongDeNghiHan, huyDuocDoiHan, huyDuyetHan } from '../worklist/deNghiHan.ts';
 import { THE_CHET_SQL, chanDuaVeCho, chanPhanVeCho, chayBuocBiBo, dongCuaPhan, dongCuaThe, dongTheoThe, duyetBoBuoc, goTinKyNang, quyetPhanBo } from '../yThuc/chonBuocSos.ts';
@@ -1237,6 +1237,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     loai: 'sua_khai_bac',
     /* Duyệt = áp qua `luuSuaKhai` (so-và-đổi: bậc khai đã khác lúc gửi → 409). Từ chối: dòng khai giữ nguyên, lý do + chuông ở thẻ. Rút: chưa đổi gì ở nguồn. */
     khiDuyet: (p, yc) => apDungSuaKhai(p.userId, yc),
+    khiTuChoi: (_p, yc) => giuTenLucQuyet(yc),
     khiRut: (p, yc) => kiemRutSuaKhai(p, yc.doi_tuong_id),
     hoanTacRut: { kiem: (p, yc) => kiemRutSuaKhai(p, yc.doi_tuong_id) },
     /* Hết hạn như thẻ Ý thức: `quetYThucHetHan` (ở loại `y_thuc`) chốt theo GVCN — không khai `quet` lần hai. */
@@ -1259,14 +1260,17 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
          OR EXISTS (SELECT 1 FROM students s WHERE s.id = y.hoc_vien_id AND s.archived_at IS NOT NULL)`,
       lyDo: LY_DO_SUA_KHAI_LECH,
     },
-    /* Mọi thứ thẻ nói đã lưu ở `du_lieu` lúc gửi (bậc đang có → bậc mới · ngày / tháng · lý do). Chỉ thẻ gửi trước N568 (không ghi `rf`) cần một câu hỏi lộ trình. */
+    /* Bậc đang có → bậc mới · ngày / tháng · lý do đã lưu ở `du_lieu`. Thẻ đang chờ hỏi thêm lộ trình BÂY GIỜ (tên bậc) và bậc đang có (thẻ gửi trước Đợt 69 không ghi) — một câu cả lô;
+       thẻ đã quyết giữ như lúc quyết (`giuTenLucQuyet`), chỉ thẻ quyết trước N568 (không ghi `rf`) mới hỏi lộ trình. */
     nap: (conn, ds) => {
-      const cu = ds.filter((y) => !/"rf":/.test(y.du_lieu ?? ''));
-      return cu.length ? napTheoDoiTuong(conn, cu, `SELECT s.id, ${DANG_RF.replaceAll('y.doi_tuong_id', 's.id')} AS rf FROM students s WHERE s.id IN (?)`) : new Map();
+      const can = ds.filter((y) => y.trang_thai === 'cho' || !/"rf":/.test(y.du_lieu ?? ''));
+      return can.length ? napTheoDoiTuong(conn, can, `SELECT s.id, ${DANG_RF.replaceAll('y.doi_tuong_id', 's.id')} AS rf,
+          (SELECT ${BAC_DANG_CO_SQL('k')} FROM y_thuc_khai_bac k WHERE k.student_id = s.id ORDER BY k.id DESC LIMIT 1) AS bac FROM students s WHERE s.id IN (?)`) : new Map();
     },
     moTa: (yc, ngu) => {
       const d = (() => { try { return JSON.parse(yc.du_lieu ?? '{}'); } catch { return {}; } })() as { bacCu?: number; bacDangCo?: number; bac?: number; thang?: string | null; rf?: boolean };
-      const rf = d.rf ?? !!ngu.them.get(yc.id)?.rf, ten = (b: number | undefined) => tenBac(b, rf), cu = d.bacDangCo ?? d.bacCu;
+      const x = ngu.them.get(yc.id) as { rf: number; bac: number | null } | undefined, cho = yc.trang_thai === 'cho';
+      const rf = cho && x ? !!x.rf : d.rf ?? !!x?.rf, ten = (b: number | undefined) => tenBac(b, rf), cu = d.bacDangCo ?? (cho ? x?.bac : null) ?? d.bacCu;
       return {
         tieuDe: `Sửa cấp bậc · ${ten(cu)} → ${ten(d.bac)}`,
         phu: d.thang ? hienONgay(d.thang, 'ngay-hoac-thang') : null,

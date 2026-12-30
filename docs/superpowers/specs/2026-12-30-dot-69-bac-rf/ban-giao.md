@@ -18,7 +18,7 @@ RP 1.1, RP 1.2 → RP1 (kế WL1); RP 2.1 + M, RP 2.2 → RP2 + M (kế WL2). Ch
 - **Bậc của HV** quy ở một chỗ, `bacTheoThang` trong `trangThai.ts` (cả bậc đã khai). HV lớp thường ở RP 1.2 sang RF cũng thành RP1; lần xử lý của lớp thường giữ tên RP 1.2.
 - **Lần xử lý** thuộc lộ trình RF: migrate đổi `kind`, mã cũ giữ ở cột mới `kind_goc`. Khoảng 40 câu SQL đọc `kind` nên đổi lúc hiện dễ sót.
 - **Đổi lộ trình đang học** sang hoặc rời RF, kể cả Hoàn tác: trigger `trg_lo_trinh_rf_bac` đổi mã theo, rời RF thì về mã cũ.
-- Migrate chỉ ghi `kind`, `kind_goc`: không thêm lần, việc, họp, tin, thẻ (Đ69-5 so cả 10 bảng). Chạy lại không làm gì. Câu lùi ghi ở đầu tệp migrate.
+- Migrate chỉ ghi `kind`, `kind_goc`: không thêm lần, việc, họp, tin, thẻ (Đ69-5 so cả 10 bảng). Chạy lại không làm gì. Lùi bản: chạy `LUI_DOT69` (`prDot69.ts`), trả cả lần xử lý RF ghi sau khi lên bản về mã thang thường.
 - Tên lưu sẵn ở việc báo PH, thẻ duyệt, câu máy ghi trong Mô tả: đọc theo mã bây giờ, không ghi lại dữ liệu (`NHAN_BP_SQL`, `noteTheoTen`).
 - Nhật ký hệ thống và tin chuông đã gửi giữ chữ lúc ghi.
 - Lần cũ RP 2.2 đổi tên thành RP2 + M không sinh việc họp.
@@ -35,14 +35,23 @@ Nguyên nhân: panel chọn sẵn bậc **khai lúc đầu**; lưu lại bậc �
 - Hoàn tác (một HV, cả lớp) trả cả mốc sửa trước đó nên bậc về đúng; Head huỷ quyết định vốn đã trả đúng dòng khai. Lần sửa lưu trước khi lên bản không có mốc trong nhật ký nên không Hoàn tác được nữa, chỉ báo lỗi, không làm mất bậc.
 - Không sửa dữ liệu cũ: HV đã mất bậc vì lỗi này trước đây không tự trở lại.
 
+## Sửa sau khi PTA rà mã
+- **Chỉ đổi tháng hoặc ghi chú không phải xác nhận lại bậc** (PTA quyết 30/12): bậc gửi lên bằng bậc đang có thì bậc khai, mốc sửa, người sửa giữ nguyên. Sau đó thu hồi lần xử lý thì bậc về đúng. Áp cho Head sửa thẳng, GVCN gửi rồi Head duyệt, thẻ hết hạn tự chốt, cả lớp, HV đã quá WL2.
+  - Hoàn tác đọc người lưu và ngày lưu ở nhật ký (dòng khai không còn đổi mốc). Dòng khai đã được Head duyệt sửa tháng thì GVCN không Hoàn tác lần khai để xoá được.
+  - Hệ quả: dòng "khai {ngày}" giữ ngày xác nhận bậc, không nhảy theo ngày đổi tháng. Hai người cùng mở bảng cả lớp và cùng đổi tháng một HV thì người lưu sau thắng, không báo.
+- Huỷ quyết định, Hoàn tác không so và không trả lại mã bậc (`kind`, `kind_goc`) của lần xử lý. Đã rà mọi câu ghi: chỉ trigger và migrate đổi mã, nên không quyết định nào dựa vào nó.
+- Thẻ Sửa cấp bậc và Thu hồi đang chờ đọc tên bậc theo lộ trình bây giờ. Lúc Head duyệt, từ chối hoặc máy tự chốt thì ghi lộ trình lúc đó vào thẻ, nên Đã xử lý giữ như lúc quyết.
+- Thẻ gửi trước bản này hiện bậc đang có, không tự đóng khi bậc chưa đổi.
+- Khôi phục từ Thùng rác (lần xử lý, hoặc cả HV) đặt lại mã theo lộ trình bây giờ, cả hai chiều.
+- Sửa cấp bậc một HV đọc trạng thái Ý thức một lần thay vì hai.
+
 ## Cách hiểu đã chọn (PTA, chủ SP xem lại nếu khác ý)
 1. Chữ "RP1", "RP2" trước đây tự đổi thành "RP 1.1", "RP 1.2" khi hiện. Nay để nguyên, vì là tên bậc của RF.
 2. Lớp đã kết thúc: bậc gọi theo tên của lần xử lý ở lớp đó.
 3. Hai câu gợi ý ở ô ghi chú khai bậc đổi ví dụ "RP 1.1", "RP 1.2" thành "WL1" để đúng cho cả hai thang.
-4. HV khôi phục từ Thùng rác bằng bản chụp trước Đợt 69: bậc đúng tên ngay, lần xử lý cũ mang tên cũ tới lần migrate sau.
 
 ## Phép kiểm
-- Mới: `prDot69.tests.ts`, 22 ca, đỏ trước rồi xanh. Đ69-14 xanh ngay từ đầu ở máy chủ (lỗi nằm ở panel, Đ69-20 giữ panel); Đ69-19 so bậc tính bằng SQL của luật tự đóng thẻ với bậc của hồ sơ.
+- Mới: `prDot69.tests.ts`, 29 ca, đỏ trước rồi xanh. Đ69-14 xanh ngay từ đầu ở máy chủ (lỗi nằm ở panel, Đ69-20 giữ panel); Đ69-19 so bậc tính bằng SQL của luật tự đóng thẻ với bậc của hồ sơ.
 - Cũ phải đổi:
   - `prDot10b` (2 chỗ đầu): "RP1" trần không còn đổi thành "RP 1.1" (mục 3 ở trên).
   - `prYt4`: thêm tham số `false` khi gọi hàm, giá trị mong đợi giữ nguyên; ca "Khai bậc" đọc mã nguồn, trỏ sang danh sách bậc theo thang HV.
@@ -55,7 +64,7 @@ Nguyên nhân: panel chọn sẵn bậc **khai lúc đầu**; lưu lại bậc �
 - `kiem.mjs` còn 3 mục "phải sửa" đều có từ trước, không nằm ở dòng đợt này sửa.
 
 ## Tốc độ + compute
-Không thêm request. Cột `route` đã có sẵn trong câu đọc lộ trình. Lưu Sửa cấp bậc thêm một câu đọc theo khoá (mốc sửa cũ để Hoàn tác). Hộp Chờ duyệt thêm một câu chỉ khi còn thẻ Sửa cấp bậc gửi trước bản này.
+Không thêm request. Cột `route` đã có sẵn trong câu đọc lộ trình. Lưu Sửa cấp bậc thêm một câu đọc theo khoá (mốc sửa cũ để Hoàn tác), bớt một lượt đọc trạng thái. Hộp Chờ duyệt thêm một câu cho cả lô, chỉ khi có thẻ Sửa cấp bậc đang chờ. Khôi phục từ Thùng rác thêm hai câu theo khoá, chỉ khi có lần xử lý.
 
 ## Để bấm thử cuối
 Lớp có cả HV RF và HV lộ trình khác, vai GVCN, Head, TVV:
@@ -68,3 +77,4 @@ Lớp có cả HV RF và HV lộ trình khác, vai GVCN, Head, TVV:
 7. HV RF trước đây ở RP 1.2: hồ sơ, Lịch sử, Tuyến ghi RP1, bậc kế WL1.
 8. HV khai "Chưa có xử lý vi phạm" rồi bị xử lý một lần: mở Sửa cấp bậc thấy sẵn bậc đang có; chỉ đổi tháng rồi lưu (Head) hoặc gửi (GVCN), bậc giữ nguyên; Hoàn tác về đúng như trước.
 9. GVCN gửi sửa bậc, rồi xử lý thêm một vi phạm: thẻ của Head tự đóng, GVCN có tin.
+10. HV đang RP 1.1 trên web, Head chỉ đổi tháng rồi thu hồi lần xử lý: bậc về như lúc khai, tháng mới giữ.
