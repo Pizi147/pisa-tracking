@@ -241,17 +241,40 @@ export function laDongTieuDe(o: string[]): boolean {
 }
 
 /** Cách web đã đọc vùng dán — trả về để panel nói rõ và cho đổi. `thua`: số ô có dữ liệu dư ở dòng dài nhất (bị bỏ); `thieu`: số cột lưới
- *  không có ô ở dòng ngắn nhất (chỉ khi không tiêu đề). */
-export type CachDoc = { coTieuDe: boolean; daDoan: boolean; thuTu: CotNhap[]; boQua: string[]; thua: number; thieu: number };
+ *  không có ô ở dòng ngắn nhất (chỉ khi không tiêu đề). 71n: `cot` = cột theo vị trí (web gửi lại cho lần dán sau), `theoLanTruoc` = đã đọc theo cột đó,
+ *  `chuaChac` = có dòng điểm đọc theo vị trí. */
+export type CachDoc = { coTieuDe: boolean; daDoan: boolean; thuTu: CotNhap[]; boQua: string[]; thua: number; thieu: number;
+  cot: (CotNhap | null)[]; theoLanTruoc?: boolean; chuaChac?: boolean };
+
+/** 71n: cột điểm — đọc nhầm cột ở đây là sai điểm đầu vào mà không ai biết. */
+export const COT_DIEM = ['baselineScore', 'entryListening', 'entryReading', 'entryWriting', 'entryWriting1', 'entryWriting2', 'entrySpeaking'] as const;
 
 /**
- * `coTieuDe`: undefined = tự đoán (`laDongTieuDe`); true/false = người dùng chọn. Có tiêu đề → khớp theo tên.
+ * 71n: cột của lần dán CÓ tiêu đề ngay trước (web gửi lại) có đọc được vùng không tiêu đề này không: cùng số cột ở MỌI dòng và ô điểm / email / ngày sinh
+ * đúng kiểu. Không khớp → null, đọc theo mẫu chung.
+ */
+function theoCotTruoc(cotTruoc: unknown, dong: string[][]): (CotNhap | null)[] | null {
+  if (!Array.isArray(cotTruoc) || !cotTruoc.includes('fullName') || !cotTruoc.every((k) => k === null || Object.hasOwn(TIEU_DE, k))) return null;
+  const cot = cotTruoc as (CotNhap | null)[];
+  const hop = (k: CotNhap | null, v: string) => {
+    if (!k || TRONG.has(v.toLowerCase())) return true;
+    if ((COT_DIEM as readonly string[]).includes(k)) { const n = Number(v.replace(',', '.')); return n >= 0 && n <= 9; }
+    if (k === 'email') return !!docEmail(v).email;
+    return k !== 'dob' || !!docNgayNhap(v, '2100-12-31').iso;
+  };
+  return dong.every((d) => d.length === cot.length && cot.every((k, i) => hop(k, d[i].trim()))) ? cot : null;
+}
+
+/**
+ * `coTieuDe`: undefined = tự đoán (`laDongTieuDe`); true/false = người dùng chọn. Có tiêu đề → khớp theo tên. Không tiêu đề mà hợp `cotTruoc` (71n,
+ * chỉ khi tự đoán) → đọc theo cột lần dán trước.
  * MỘT MẪU EXCEL CHUNG (chủ sản phẩm 04/10, PR-SL): không tiêu đề → MỌI lớp đọc theo thứ tự cột Fast Track `cotLuoiNhap(false)`. Lớp thường
  * bỏ cột không dùng (Overall, Đã thi tới MT — N195: W1 · W2 · W lớp thường dùng) — tên cột vào `boQua`, một lưu ý cho cả lô.
  */
 const MOI_F09 = new Set<CotNhap>(['entryWriting1', 'entryWriting2', 'entryGrammar', 'soMt']);   // N239: Số lượng MT nối sau cùng (file cũ không lệch cột)
-export function docDongDan(dong: string[][], lopThuong: boolean, coTieuDe?: boolean): { cot: (CotNhap | null)[]; batDau: 0 | 1; cach: CachDoc } {
+export function docDongDan(dong: string[][], lopThuong: boolean, coTieuDe?: boolean, cotTruoc?: unknown): { cot: (CotNhap | null)[]; batDau: 0 | 1; cach: CachDoc } {
   const laTieuDe = coTieuDe ?? laDongTieuDe(dong[0] ?? []);
+  const truoc = coTieuDe === undefined && !laTieuDe ? theoCotTruoc(cotTruoc, dong) : null;
   const dung = new Set(cotLuoiNhap(lopThuong).map((c) => c.key));
   /* F09: mẫu không tiêu đề GIỮ thứ tự 12 cột cũ (file Excel đang dùng không lệch cột); W1 · W2 · Grammar nối sau Tuần bắt đầu. */
   const cu = cotLuoiNhap(false).filter((c) => !MOI_F09.has(c.key));
@@ -261,12 +284,13 @@ export function docDongDan(dong: string[][], lopThuong: boolean, coTieuDe?: bool
   const dai = dong.slice(batDau).map((d) => { let n = d.length; while (n > 0 && !d[n - 1].trim()) n -= 1; return n; });
   const daiNhat = Math.max(0, ...dai);
   const { cot, boQua } = laTieuDe ? nhanDangCot(dong[0] ?? [])   // N239: chỉ báo cột bỏ qua có mặt trong dòng (dòng 12 cột không báo "Số lượng MT")
+    : truoc ? { cot: truoc, boQua: [] }
     : { cot: mau.map((c) => (dung.has(c.key) ? c.key : null)), boQua: mau.filter((c, i) => !dung.has(c.key) && i < daiNhat).map((c) => c.nhan) };
   const thua = Math.max(0, ...dai.map((n) => n - cot.length));
   /* Chỉ đếm cột lớp này DÙNG (lớp thường không báo thiếu cột band). */
-  const thieu = laTieuDe || !dai.length ? 0 : cot.slice(Math.min(...dai)).filter((k) => k && !MOI_F09.has(k)).length;   // file 12 cột cũ không báo thiếu W1 · W2 · Grammar
+  const thieu = laTieuDe || truoc || !dai.length ? 0 : cot.slice(Math.min(...dai)).filter((k) => k && !MOI_F09.has(k)).length;   // file 12 cột cũ không báo thiếu W1 · W2 · Grammar
   return {
     cot, batDau,
-    cach: { coTieuDe: laTieuDe, daDoan: coTieuDe === undefined, thuTu: cot.filter((k): k is CotNhap => !!k), boQua, thua, thieu },
+    cach: { coTieuDe: laTieuDe, daDoan: coTieuDe === undefined, thuTu: cot.filter((k): k is CotNhap => !!k), boQua, thua, thieu, cot, ...(truoc ? { theoLanTruoc: true } : {}) },
   };
 }

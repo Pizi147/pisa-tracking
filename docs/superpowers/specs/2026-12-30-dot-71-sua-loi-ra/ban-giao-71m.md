@@ -21,6 +21,22 @@ Ca kiểm ở `server/src/tests/prDot71m.tests.ts` (dữ liệu tên giả; ph�
 | L2-L07 dòng việc SOS 2, Mô tả SOS 3 | Nhập / sửa điểm thì tín hiệu còn hiệu lực của lượt theo mức mới | 71m-3 |
 | Chữ nút (71d thấy thêm) | "Tìm ở mọi chi nhánh" | `prDot24b` |
 
+## 71n · Thêm HV dán bảng không có dòng tiêu đề (PTA thêm, commit riêng)
+**Gốc:** không tiêu đề thì cột được gán theo VỊ TRÍ của mẫu chung (`Overall L R W S Target …`, W1 · W2 nằm cuối). Bảng `L R W1 W2 S` vào thành W1 → W, W2 → S, S → Target; band vẫn hợp lệ nên dòng "Sẵn sàng". Số cột và kiểu giá trị trùng hệt mẫu chung, máy không suy chắc được.
+
+| Tình huống | Bây giờ |
+|---|---|
+| Không tiêu đề, dòng có điểm | Không "sẵn sàng", không được thêm. Câu của dòng: "Chưa chắc cột điểm. Đang đọc: Overall 6 · L 6 · R 5.5 · W 5 · S 6 · Target 6.5" |
+| Người nhập soát | Sửa một ô điểm / Target của dòng · bấm "Đúng thứ tự cột" (cả lưới) · dán lại kèm tiêu đề (dòng chưa chắc của cùng HV được thay) |
+| Không có điểm nào | Sẵn sàng như trước |
+| Lần dán sau không tiêu đề, cùng số cột và đúng kiểu với lần có tiêu đề | Đọc theo cột lần đó: "Đã đọc theo cột của lần dán trước: …" |
+
+- Tệp: `shared/domain/nhapHocVien.ts`, `server/src/classes/intake.ts`, `server/src/routes/index.ts` (một dòng), `IntakePanel.tsx`, `shared/i18n/en/dot71n.ts`. Không đổi bố cục, không migrate, không thêm request.
+- Phép kiểm `prDot71n.tests.ts`: 71n-1 (10 kiểu dán, đỏ trước), 3, 5 đỏ trước; 71n-2, 71n-4 giữ hành vi cũ.
+- **PTA xem lại:** thêm một nút ngoài hai đường đề bài nêu ("Đúng thứ tự cột"), vì người dùng đúng mẫu chung mà chỉ được "sửa ô hoặc dán lại" thì không có ô nào để sửa. Bỏ nút là bỏ một đoạn trong `IntakePanel.tsx`.
+- Cái giá: ai vẫn dán theo mẫu chung không tiêu đề nay phải bấm thêm một lần.
+- Bấm thử cuối: dán 2 dòng không tiêu đề có điểm → cả hai "1 lỗi" → "Đúng thứ tự cột" → "Sẵn sàng".
+
 ## Tệp ngoài dòng "Tệp" của kế hoạch
 Không tệp nào nằm trong danh sách cấm.
 - `server/src/cases/hanChuyenLop.ts`: một dòng, để hạn Nhận Case giữ cách tính cũ (`hanNhanCase`).
