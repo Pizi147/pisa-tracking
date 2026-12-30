@@ -89,7 +89,7 @@ function khoiCua(d: any): KhoiGv {
     /* PR-03 (K3-01): người giao (Head / QT chi nhánh là đường lui) Duyệt / Từ chối ngay ở khối Hạn. */ coTheDuyetHan: !!d.viewer?.canDuyetHan,
     theoDoi: (d.theoDoi ?? []).map((x: any) => ({ id: x.id, ten: x.ten, nguon: x.nguon ?? '', vai: x.vai ?? null })), toiTheoDoi: false,
     coTheDoiNguoi: !!(d.viewer?.canDoiNguoi ?? d.viewer?.canEdit), /* chủ SP 09/12 chiều: việc đã xong vẫn đổi người · N273 c15: việc đã dừng từ trước cũng vậy */ coTheSuaTheoDoi: !!d.viewer?.canSuaTheoDoi, hoanTacDuoc: false, lichSu: [],
-    moTa: d.note ? { noiDung: d.note, suaBoi: null, suaLuc: '' } : null, coTheSuaMoTa: !!d.viewer?.canEdit, coTheSuaKetQua: !!d.coTheSuaKetQua, tep: d.tep ?? [], coTheSuaTep: !!d.viewer?.canTep,
+    moTaChinh: d.moTaChinh ?? null, moTa: d.note ? { noiDung: d.note, suaBoi: null, suaLuc: '' } : null, coTheSuaMoTa: !!d.viewer?.canEdit, coTheSuaKetQua: !!d.coTheSuaKetQua, tep: d.tep ?? [], coTheSuaTep: !!d.viewer?.canTep,
     /* KHAN (N84) */ khan: !!d.khan, coTheKhan: !!d.viewer?.canKhan,
     /* CV-2 (N100, N105, N112): việc tay có nút trạng thái Đang làm ⇄ Hoàn thành; "còn n việc con" khi đã xong. */
     hoanThanh: { xong: d.progress === 'done', coThe: !!(d.viewer?.canXong ?? d.viewer?.canUpdate) && d.progress !== 'stopped' }, conMo: d.openSubTitles?.length ?? 0,

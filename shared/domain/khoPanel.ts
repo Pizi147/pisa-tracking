@@ -154,8 +154,8 @@ export function datChuNhap(kho: KhoNhap | null, chu: string): void {
 }
 
 /** N294 ①: hỏi "Hoàn thành luôn?" khi rời panel — chỉ khi vừa gõ Kết quả ở lần mở này, chữ đã lưu, và người này hoàn thành được việc còn mở. */
-export const nenHoiHoanThanh = (x: { vuaGo: boolean; coThe: boolean; xong: boolean; daRut?: boolean; thieu?: boolean; ketQua: string | null | undefined }): boolean =>
-  x.vuaGo && x.coThe && !x.xong && !x.daRut && !x.thieu && !!x.ketQua?.trim();
+export const nenHoiHoanThanh = (x: { vuaGo: boolean; coThe: boolean; xong: boolean; daRut?: boolean; ketQua: string | null | undefined }): boolean =>
+  x.vuaGo && x.coThe && !x.xong && !x.daRut && !!x.ketQua?.trim();
 
 /**
  * Thứ tự hai hộp (N294 ①, N295 ㉑) — không bao giờ chồng nhau: hỏi việc này → Hoàn thành xong mới tới hộp "Hoàn thành việc chính?" → trả lời rồi mới rời.

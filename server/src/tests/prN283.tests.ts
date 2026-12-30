@@ -344,7 +344,7 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
       assert(bo(sau) === bo(truoc), 'người xem được Ý thức HV: phản hồi đổi');
     }
   }));
-  check('người chỉ nhận việc con của SOS: không mô tả sửa tay, kết quả, lịch sử, Overall của việc chính; GVCN / Head giữ nguyên', thu(() => {
+  check('người chỉ nhận việc con của SOS: Mô tả việc chính chỉ ở chính việc con mình giữ (N573); tuyến, kết quả, lịch sử, Overall của việc chính vẫn kín; GVCN / Head giữ nguyên', thu(() => {
     const k = { loai: 'phoi_hop', khoa: String(L.id) };
     sua(`INSERT INTO viec_mo_ta (loai, ref_id, noi_dung, sua_boi, sua_luc) VALUES ('sos', ?, 'Overall 5.0 BIMAT1', ?, '2026-12-01') ON CONFLICT DO UPDATE SET noi_dung = 'Overall 5.0 BIMAT1'`, L.id, P.admin.userId);
     sua(`INSERT INTO viec_ket_qua (loai, ref_id, noi_dung, sua_boi, sua_luc) VALUES ('sos', ?, 'BIMAT2', ?, '2026-12-01') ON CONFLICT DO UPDATE SET noi_dung = 'BIMAT2'`, L.id, P.admin.userId);
@@ -355,7 +355,9 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
       const t1 = doc(() => tuyen.dungTuyen(u, k));
       assert(t1.cha?.ten && t1.buoc.some((b: any) => b.viec?.id === id), `${o}: mất khung / việc chính`);
       khongLo(`${o} /tuyen`, t1, []);
-      khongLo(`${o} /mgmt-tasks`, doc(() => mg.mgmtTaskDetail(u, id)), []);
+      const { moTaChinh, ...ct } = doc(() => mg.mgmtTaskDetail(u, id));
+      khongLo(`${o} /mgmt-tasks`, ct, []);
+      assert((moTaChinh?.chu ?? null) === (chaLoai === 'sos' ? 'Overall 5.0 BIMAT1' : null), `${o}: Mô tả việc chính ${JSON.stringify(moTaChinh)}`);
       for (const b of t1.buoc.filter((x: any) => x.viec?.xem)) khongLo(`${o} xem ${b.viec.loai}`, doc(() => tuyen.xemViecQuaTuyen(u, k, b.viec.loai, b.viec.id)), []);
       /* Xoá một trong hai việc con: vẫn chỉ nhờ việc con kia. */
       const id2 = tao(P.admin, { chaLoai, chaId, assigneeUserId: u.userId });
@@ -828,7 +830,7 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
     if (trangThai() !== 'mo') assert(!may.length && get(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'sos_cha.tu_xong' AND entity_id = ?`, luot).n === truoc, `máy đóng mà có hộp: ${JSON.stringify(may)}`);
   }));
 
-  check('N295 ㉑ SOS tự xong chỉ gỡ tin của việc con lượt đó: việc tay ngoài lượt xong cùng lần, việc mới về cùng HV, tin gộp kể cả lượt khác → giữ', thu(() => {
+  check('N295 ㉑ SOS tự xong chỉ gỡ tin của việc con lượt đó: việc tay ngoài lượt xong cùng lần, việc mới về cùng HV → giữ', thu(() => {
     const bp = all(`SELECT b.id, b.student_id sid, x.id ph, x.attempt_id luot FROM viec_bao_ph b JOIN sos_coordination_actions x ON x.id = b.phoi_hop_id WHERE x.kind = 'talk_family' AND b.trang_thai = 'mo' ORDER BY b.id`)
       .find((r) => { const c = sc.chaCuaLuot([r.luot]).get(r.luot); return c?.trangThai === 'mo' && c.phuTrach && get(`SELECT 1 x FROM assessment_attempts WHERE student_id = ? AND id != ? AND COALESCE(kind, 'mock') = 'mock' AND status != 'cancelled'`, r.sid, r.luot); });
     assert(bp, 'dựng: không có lượt SOS còn Trao đổi với PH');
@@ -856,23 +858,12 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
     assert(trangThai() === 'tu_xong' && tin(gvcn, dau).length === 1 && !tinCon, `${trangThai()} · Xong ${tin(gvcn, dau).length} · việc con ${tinCon}`);
     assert(tin(gvcn, `gv:van_hanh:${khac}:xong:`).length === 1, 'mất tin Xong của việc con thuộc việc chính khác');
     assert(tin(gvcn, `gv:van_hanh:${moi}:`).length === 1 && tin(gvcn, 'gv:bao_ph:99999999:giao:1').length === 1, 'mất tin Việc mới');
-    /* Một lần Trao đổi với PH: chỉ lượt này → tin con thay bằng tin Xong; gồm nội dung lượt khác (bản chép thật có HV như vậy) → tin gộp giữ, dù nội dung lượt này đứng đầu. */
-    const ghi = (ids: number[]) => { const xet = sc.xetTuXongSos(P.admin.userId); bp$.ghiKetQuaBaoPh(P.admin, { viecIds: ids, ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã trao đổi với PH' }, { traVe: false }); xet(); };
+    /* Trao đổi với PH của lượt: tin con thay bằng tin Xong (N572: mỗi lần ghi một việc, không còn tin gộp hai lượt). */
+    const ghi = (id: number) => { const xet = sc.xetTuXongSos(P.admin.userId); bp$.ghiKetQuaBaoPh(P.admin, { viecIds: [id], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã trao đổi với PH' }, { traVe: false }); xet(); };
     const lai = () => { moLai(); sua(`UPDATE viec_bao_ph SET trang_thai = 'mo' WHERE id = ?`, bp.id); sua(`UPDATE sos_coordination_actions SET status = 'pending', performed_on = NULL WHERE id = ?`, bp.ph); sua('DELETE FROM notifications WHERE dedup_key GLOB ?', `${dau}*`); };
     lai();
-    bam(P.admin, () => ghi([bp.id]));
+    bam(P.admin, () => ghi(bp.id));
     assert(trangThai() === 'tu_xong' && tin(gvcn, dau).length === 1 && !tin(gvcn, `gv:bao_ph:${bp.id}:ket_qua:`).length, `một lượt: ${trangThai()} · ${JSON.stringify(tin(gvcn, `gv:bao_ph:${bp.id}:`))}`);
-    const a2 = get(`SELECT id FROM assessment_attempts WHERE student_id = ? AND id != ? AND COALESCE(kind, 'mock') = 'mock' AND status != 'cancelled' ORDER BY id LIMIT 1`, sid, luot).id;
-    const chep = (bang: string, id: number, doi: Record<string, unknown>) => {
-      const r = { ...get(`SELECT * FROM ${bang} WHERE id = ?`, id), id: null, ...doi }, k = Object.keys(r);
-      return Number(sua(`INSERT INTO ${bang} (${k}) VALUES (${k.map(() => '?')})`, ...k.map((x) => r[x])).lastInsertRowid);
-    };
-    lai();
-    const ph2 = chep('sos_coordination_actions', bp.ph, { attempt_id: a2 }), b2 = chep('viec_bao_ph', bp.id, { phoi_hop_id: ph2 });
-    assert(sc.giuChinhSos(ph2).rieng[0] === gvcn, 'dựng: lượt kia khác người phụ trách');
-    bam(P.admin, () => ghi([bp.id, b2]));
-    const gop = tin(gvcn, `gv:bao_ph:${bp.id}:ket_qua:`);
-    assert(trangThai() === 'tu_xong' && tin(gvcn, dau).length === 1 && gop.length === 1 && gop[0].k.endsWith('+'), `hai lượt: ${trangThai()} · ${JSON.stringify(gop)}`);
   }));
 
   check('N295 ㉒: hộp xoá đếm đúng số việc con bị xoá theo; không có việc con thì 0', thu(() => {

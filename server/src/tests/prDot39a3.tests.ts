@@ -42,7 +42,6 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
       ['PH sau họp', { ...ph('meeting', null), group: 'phoi_hop_tvv', tieuDe: 'Trao đổi với PH · Meeting CX/GĐCN · Lê An' }, 'Trao đổi với PH | Kết quả họp | -'],
       ['PH tình hình', ph('tinh_hinh', 'Tình hình học tập'), 'Trao đổi với PH | Tình hình học | -'],
       ['PH nhắc nhở', ph('nhac_nho', 'Nhắc nhở'), 'Trao đổi với PH | Nhắc nhở | -'],
-      ['PH nhiều nội dung', ph('vi_pham', '2 nội dung', { phu: 'Trao đổi với PH · 2 nội dung · Vi phạm', noiDung: { so: 2, nguon: ['Vi phạm'], moi: true, ids: [1, 2] } }), 'Trao đổi với PH | Vi phạm | 2 nội dung · mới'],
       ['PH kết thúc học', tuyenLe('Kết thúc học', 'Trao đổi với PH'), 'Trao đổi với PH | Kết thúc học | -'],
       ['PH kết luận FT', { key: 'mgmt:1', group: 'mgmt', tieuDe: 'Trao đổi với PH · kết luận FT · Lê An', contextLabel: 'Công việc quản lý', hangMuc: 'bao-ph' }, 'Trao đổi với PH | Kết luận FT | -'],
       ['Gán TVV', ph('chuyen_lop', 'Chuyển lớp', { actionLabel: 'Gán TVV', nhomChuyenLop: cl('MB FOU 25', 'len_lop') }), 'Gán TVV | Chuyển lớp | từ MB FOU 25'],

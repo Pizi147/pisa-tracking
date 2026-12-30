@@ -424,9 +424,9 @@ export async function runPrN287Tests(t: YThucTestKit) {
   await checkAsync('N287-20 · người chi nhánh khác theo dõi một việc Trao đổi với PH: không thấy việc Trao đổi với PH khác của HV', () => thu(() => {
     const sid = em(), vp2 = ghiVp(sid); const a = baoPh(sid); const b = baoPh(sid, vp2);   // N384: ghi trước lần đầu, không thì tự vào lần đó
     gv.themTheoDoiDong('bao_ph', a, [xaTvv.userId], 'tay', P.admin.userId, null);
-    const nd = (p: any) => { xoaNho(); return bp.xemViecBaoPh(p, a).noiDung.map((x: any) => x.id); };
-    assert(nd(tvv).includes(b), 'TVV của HV vẫn thấy đủ nội dung');
-    assert(!nd(xaTvv).includes(b), `người ngoài thấy việc khác: ${nd(xaTvv)}`);
+    const thay = (p: any, id: number) => { xoaNho(); try { return bp.xemViecBaoPh(p, id).id === id; } catch (e: any) { return e.status; } };
+    assert(thay(tvv, a) === true && thay(tvv, b) === true, 'TVV của HV mở được từng việc');
+    assert(thay(xaTvv, a) === true && thay(xaTvv, b) === 403, `người ngoài mở việc khác: ${thay(xaTvv, b)}`);
   }));
   const sos: any = await import('../yThuc/sosCha.ts'); const ty: any = await import('../yThuc/tuyen.ts');
   const chaSos = (luot: number) => { xoaNho(); return sos.chaCuaLuot([luot], P.admin).get(luot) as any; };

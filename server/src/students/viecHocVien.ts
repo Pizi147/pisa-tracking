@@ -23,7 +23,7 @@ import { docListAttempts } from '../fasttrack/attempts.ts';
 import type { SauThiEm } from '../loTrinh/thiThat.ts';
 import { duongHoSoHocVien, hanKqThiThat, ngay, nhanDot, nhanDotNgan, quaHanBaoPh } from '../../../shared/domain/index.ts';
 import { dongPhoiHopTheoViec, nguoiGiuPhoiHop } from '../yThuc/phoiHop.ts';
-import { gomBaoPhTheoEm, viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
+import { viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
 import { dongViecGiao, ganGio, giaoCuaDong, viecGiaoChoToi } from '../worklist/giaoViec.ts';
 import { kem, type Bien } from '../../../shared/i18n/index.ts';
 
@@ -259,8 +259,8 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   }
   /* P1-04 (B2-07): Trao đổi với PH về vi phạm / tình hình / sau Meeting CX — CÙNG hàm Công việc (`viecBaoPhCuaToi`: người giữ TVV của em → GVCN / QL), khoá `bao-ph:{id}`.
      `tatCa`: QL thấy cả việc TVV giữ (dòng "người khác"). GV đang dạy lớp của HV: chỉ xem (N473). Người xem không giữ, không dạy → 0 câu; còn lại +1 câu. */
-  const coGio = <T extends Parameters<typeof ganGio>[0]>(x: T) => { ganGio(x, today); return x; };   // N326: trước khi gộp
-  for (const v of gomBaoPhTheoEm(coGio(nguon.baoPh()))) {   // N223: mỗi em một việc
+  const coGio = <T extends Parameters<typeof ganGio>[0]>(x: T) => { ganGio(x, today); return x; };   // N326
+  for (const v of coGio(nguon.baoPh())) {
     const tvv = v.group === 'phoi_hop_tvv';
     ds.push({ key: v.key, goc: gocCua(v), loai: tvv ? 'phoi-hop-tvv' : 'bao-ph-yt', chu: tvv ? 'Trao đổi với PH · Meeting CX/GĐCN' : v.phu ?? v.tieuDe, kyNang: null, caseId: null, paId: null,
       viecId: v.viecId ?? undefined, han: v.due, gio: v.gio, tone: 'info', nguoiId: v.ownerId, nut: v.actionLabel === TEN_GAN_TVV ? TEN_GAN_TVV : tvv ? 'Ghi KQ' : 'Ghi báo PH', tamDung: !!v.choGvSua,
@@ -332,7 +332,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
     yt_hoi_tinh_hinh: 'tinh-hinh', meeting_xep_lich: 'phoi-hop-sos', meeting_ket_qua: 'phoi-hop-sos', yt_tra_lai: 'y-thuc', mgmt: 'van-hanh' };   // TL-1: Vi phạm bị trả lại — tab Ý thức
   const coKhoa = new Set(ds.map((x) => x.key));
   const giaoToi = new Set<string>();   // P1-06: việc giao cho người xem / Kết quả meeting của CX — như `/my-work` (`mywork.ts` GV-1)
-  for (const v of gomBaoPhTheoEm(coGio(nguon.giao()))) {   // B2-06: + việc Vận hành có em này (cùng câu)
+  for (const v of coGio(nguon.giao())) {   // B2-06: + việc Vận hành có em này (cùng câu)
     if (v.mine) giaoToi.add(v.key);   // khớp `mywork.ts` GV-1 (`if (it.mine)`)
     const hien = ds.find((x) => x.key === v.key);
     if (hien) { if (v.mine) hien.nguoiId = p.userId; continue; }

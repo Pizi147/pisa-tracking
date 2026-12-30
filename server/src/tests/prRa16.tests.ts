@@ -73,7 +73,7 @@ export async function runPrRa16Tests(t: any) {
     assert(xong(sid)?.lanXuLy === b, `lanXuLy ${xong(sid)?.lanXuLy} ≠ lần còn hiệu lực ${b}`);
   }));
 
-  check('D6 (N238) · Trao đổi với PH báo nhiều nội dung một lần → việc đã xong mở lại vẫn thấy đúng các nội dung đã báo cùng lần (không nội dung báo lần khác)', () => thu(() => {
+  check('D6 (N238) · ba việc Trao đổi với PH của một HV: mỗi việc một khung (N572), việc đã xong mở lại đọc đúng lần báo của mình', () => thu(() => {
     const sid = emMoi();
     const NOW = new Date().toISOString();
     const moi = (nhan: string) => {   // nguồn Tình hình học tập (việc không nguồn = "đã rút")
@@ -83,15 +83,15 @@ export async function runPrRa16Tests(t: any) {
     };
     const a = moi('PR16 nội dung A'), b = moi('PR16 nội dung B'), c = moi('PR16 nội dung C');
     xoaNho();
-    const v0 = baoPh.xemViecBaoPh(P.admin, a);
-    assert(v0.noiDung.length === 3, `lúc mở: ${v0.noiDung.length} nội dung · xuLy ${v0.xuLy} · ${v0.trangThai}`);
-    baoPh.ghiKetQuaBaoPh(P.admin, { viecIds: [a, b], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'PH đã nắm hai nội dung' });
+    for (const id of [a, b]) baoPh.ghiKetQuaBaoPh(P.admin, { viecIds: [id], ketQua: 'da_bao', ngay: TODAY, ghiChu: `PH đã nắm ${id}` });
     xoaNho();
     baoPh.ghiKetQuaBaoPh(P.admin, { viecIds: [c], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Gọi riêng nội dung C' });
     xoaNho();
-    const nd = baoPh.xemViecBaoPh(P.admin, a).noiDung.map((x: any) => x.id).join();
-    assert(nd === `${a},${b}`, `nội dung đã báo cùng lần: ${nd}`);
-    assert(baoPh.xemViecBaoPh(P.admin, c).noiDung.length === 0, 'báo riêng một nội dung → panel lẻ');
+    for (const [id, chu] of [[a, `PH đã nắm ${a}`], [b, `PH đã nắm ${b}`], [c, 'Gọi riêng nội dung C']] as const) {
+      xoaNho();
+      const v = baoPh.xemViecBaoPh(P.admin, id);
+      assert(!('noiDung' in v) && v.trangThai === 'xong' && v.lan.map((l: any) => l.ghiChu).join() === chu, `việc ${id}: ${JSON.stringify(v.lan)}`);
+    }
   }));
 
   check('D6 (N238, K6 ⑤) · yêu cầu trả lại MỘT vi phạm (không lần) giữ tuyến của lần lúc trả — thu hồi rồi xử lý lại không kéo tuyến sang lần mới', () => thu(() => {

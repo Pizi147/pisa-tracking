@@ -128,7 +128,7 @@ const gopDuoc = (it: ViecGopDuoc) => it.classId !== null && it.chaId == null && 
  * Case SOS FT Mô tả / Xác nhận PA thêm tuần thi + mức SOS. null = trước đây mỗi việc một dòng (Thêm PA Case SOS FT, Chọn PA, Phối hợp,
  * họp, việc tay, Sửa vi phạm, việc TVV không theo nguồn). Lớp / người / nguồn / chấm chéo đã nằm trong khoá dòng gộp. Chỉ dùng để đếm (`donViDem`).
  * N266 (PTA 17/12): Kết quả PA không tách theo kỳ trong khoá đếm — N273 c17: dòng gộp Kết quả PA đã theo hạn (`khoaGopCua`), số đếm = số dòng thấy được.
- * N246: Vi phạm / Đã thực hiện / Hỏi tình hình mỗi em một việc (như Trao đổi với PH — N223) → đếm từng việc: số tab Ý thức = chip = số dòng.
+ * N246: Vi phạm / Đã thực hiện / Hỏi tình hình mỗi em một việc → đếm từng việc: số tab Ý thức = chip = số dòng.
  */
 const DEM_TUNG_VIEC = new Set(['phoi_hop_sos', 'meeting_xep_lich', 'meeting_ket_qua', 'mgmt', 'yt_tra_lai', 'bao_ph_yt', 'thi_that', 'buoc_tiep', 'phoi_hop_tvv',
   'yt_xu_ly', 'yt_thuc_hien', 'yt_hoi_tinh_hinh']);
@@ -302,7 +302,7 @@ export function gopDeHien<T extends ViecGopDuoc>(items: readonly T[], nhan: (gro
   return items.flatMap((it, i): (T | DongGop<T>)[] => {
     const k = khoa[i], nhom = k ? theoKhoa.get(k)! : [it];
     const chua = nhom.filter((x) => !xong.has(x.key));
-    if (!k || nhom.length < 2 || !chua.length) return [it];
+    if (!k || nhom.length < 2 || !chua.length || (it.loaiBaoPh && new Set(nhom.map((x) => x.studentId)).size < 2)) return [it];   // N572: hai việc báo PH của một HV là hai dòng, không "1 HV · 2 việc"
     if (nhom[0] !== it) return [];
     const chung = { ...Object.fromEntries(Object.entries(it).filter(([ten, gt]) => nhom.every((x) => (x as Record<string, unknown>)[ten] === gt))), key: k } as T;
     /* Việc đang tạm dừng ("Chờ GV sửa") không quyết hạn của nhóm khi còn việc đang chạy. */

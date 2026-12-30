@@ -31,7 +31,7 @@ import { nhoThamChieu } from '../platform/mocHeThong.ts';
 import { gvcnCuaEm, nguoiGiuDot, quanYThucNho, xemLienHePh, xemYThucHv } from '../yThuc/access.ts';
 import type { BoChup } from '../platform/thungRac.ts';
 import { chaCuaLuot, chaSua, docChaCuaLuot, giuChinhSos, goTinTuXongSos, themDongTheoDoi, type ChaSos, docGiuChinhSos, mocTuXongSos, nguoiBoTinSos, sosLuotSql } from '../yThuc/sosCha.ts';
-import { aiBaoPh, dongCauPh, CHI_NHANH_EM, CHO_GV_SUA, CHUA_HT, DA_HT, nhanChoSua, MOI_SQL, coTheGhi, MO_TA_TAY_SQL, TRA_LOI_TH_SQL, daRutBaoPh, ghiChuNguoiGo, moTaViPham, suaHanBaoPh, viPhamThem, viPhamXuLy, xuLyCon, type ViPhamXuLy } from '../yThuc/baoPhTvv.ts';
+import { aiBaoPh, dongCauPh, CHI_NHANH_EM, CHO_GV_SUA, CHUA_HT, DA_HT, nhanChoSua, coTheGhi, MO_TA_TAY_SQL, TRA_LOI_TH_SQL, daRutBaoPh, ghiChuNguoiGo, moTaViPham, suaHanBaoPh, viPhamThem, viPhamXuLy, xuLyCon, type ViPhamXuLy } from '../yThuc/baoPhTvv.ts';
 import { docPhCuaViPham, traLaiNhieuViPham, type TraLaiMo } from '../yThuc/traLai.ts';
 import { deNghiBoCua, dongBoPhoiHopTheoKetQuaMeeting, lucHanCuaToi, suaHanPhoiHop, moTaSosTuDong } from '../yThuc/phoiHop.ts';
 import { diemCuaLuot } from '../fasttrack/attempts.ts';
@@ -54,7 +54,7 @@ import { buocVeTam, loiVeTam } from '../yThuc/sosVeTam.ts';
 import { boDotTruoc, docViecKhung, docViecKhungLo, type ViecKhung } from './khungDoc.ts';
 import { quyenBanGiao, viecBanGiao } from '../classes/banGiao.ts';
 import { mocNghiepVu } from '../duyet/yeuCau.ts';
-import { tepCuaNhieu, type AttachmentRow } from '../platform/attachments.ts';
+import { tepCuaNhieu, tepViecChinh, type AttachmentOwnerType, type AttachmentRow } from '../platform/attachments.ts';
 import { BO_TUYEN_SQL, LEN_TAY_SQL, VE_CON_SQL, XL_CUA_VI_PHAM, hetBoTuyen, khoaCuaViec, kiemDocTuyen, nguoiBoTuyen, theoDoiVeCon, viecChinhQuaTuyen, type KhoaTuyen } from '../yThuc/tuyen.ts';
 import { datKhanVh, phamVi as phamViVanHanh, quanLyVanHanh } from './mgmttasks.ts';
 import { CHA_TUYEN_COT, CON_VC_SQL, EM_VC_SQL, KHUNG_TUYEN_SQL, LENH_VC_SQL, TVV_VC_SQL, docTuyenCha, nguoiViecChinh, theoDoiViecChinh, type NguoiViecChinh, type TuyenCha } from './tuyenChinh.ts';
@@ -289,7 +289,7 @@ export function docViec(loai: LoaiGiao, id: number): Viec {
   return ganTen(docViecMay(loai, id));
 }
 const dongViecBaoPh = (id: number): any => db().prepare(`SELECT v.*, ${NHAN_BP_SQL('v')} AS nhan_nay, s.full_name, s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS em_branch, m.status AS xu_ly_status,
-        m.kind AS mt_kind, m.custom_name AS mt_ten, m.note AS mt_note, ${MO_TA_TAY_SQL} AS mt_tay, (SELECT COALESCE(${TRA_LOI_TH_SQL('th')}, th.noi_dung) FROM tinh_hinh_hoc_tap th WHERE th.id = v.tinh_hinh_id) AS th_nd, ${CAU_PH_SQL('v')} AS md_cau,
+        m.kind AS mt_kind, m.custom_name AS mt_ten, m.note AS mt_note, ${MO_TA_TAY_SQL} AS mt_tay, (SELECT COALESCE(${TRA_LOI_TH_SQL('th')}, th.noi_dung) FROM tinh_hinh_hoc_tap th WHERE th.id = v.tinh_hinh_id) AS th_nd, (SELECT ${TRA_LOI_TH_SQL('th')} IS NOT NULL FROM tinh_hinh_hoc_tap th WHERE th.id = v.tinh_hinh_id) AS th_tl, ${CAU_PH_SQL('v')} AS md_cau,
         (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS attempt_id, (SELECT x.kind FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS ph_kind,
         (SELECT a.attempt_no FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = v.phoi_hop_id) AS ph_luot,
         ${LOP_EM_SQL('v.student_id')} AS md_lop, ${LENH_LOP_SQL('v.lenh_chuyen_id')} AS md_lenh, ${CHINH_CL_SQL('v.lenh_chuyen_id')} AS md_chinh FROM viec_bao_ph v
@@ -1035,10 +1035,9 @@ function nhanTuChinh(loai: LoaiTheoDoi, ids: readonly number[]): Map<number, Map
 }
 /**
  * S5 (L44): `baoTheoDoi` cho NHIỀU việc cùng loại (lô tự xong / Dừng hẳn) — MỘT câu đọc người nhận + MỘT câu chèn tin, không theo số việc. Trả người nhận theo việc.
- * `gop` (N279 ④): một lần bấm, nhiều việc cùng HV = MỘT sự việc → mỗi người một tin mỗi HV, mở việc đầu; hàm trả tiêu đề cho các việc người đó được báo.
  * (F) chỉ dòng theo dõi còn hiệu lực (như `laNguoiTheoDoi`) — người theo dõi THEO VAI đã rời chi nhánh không nhận nội dung kết quả.
  */
-export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: number, gop?: (viec: readonly TinTheoDoi[]) => string): Map<number, Set<number>> {
+export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: number): Map<number, Set<number>> {
   const ra = new Map<number, Set<number>>();
   if (!ds.length) return ra;
   const giu = new Set<string>();   // S8: "id:người" phụ trách — link tin `?viec=` của việc (`duongTinViec`) chỉ cho họ; người theo dõi / người giao mở ở Đang theo dõi
@@ -1056,7 +1055,7 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
     if (r.la === 3) themTay.add(`${r.id}:${r.u}`);
     if (r.vc) veCon.add(`${r.id}:${r.u}`);
   }
-  const tin: TinMoi[] = [], dau = new Map<string, { tin: TinMoi; viec: TinTheoDoi[]; noi?: string }>();
+  const tin: TinMoi[] = [];
   const tuChinh = nhanTuChinh(loai, idChinh);
   for (const o of ds) {
     const nhan = ra.get(o.id) ?? new Set<number>();
@@ -1086,15 +1085,10 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
       if (nhom === 'bo') { nhan.delete(uid); continue; }   // PR-TB2: trả về chỉ người ĐÃ nhận tin — nơi gọi (tin riêng) vẫn báo người đó
       const kin = veCon.has(`${o.id}:${uid}`) && loai !== 'van_hanh' ? kinVeCon(loadPrincipal(uid), loai, o.id) : null;
       /* N220: người nhận việc con ở trong hệ việc → vẫn đọc được chữ bình luận (`bl`); nội dung khác của việc chính thì không. */
-      const truoc = gop && dau.get(`${uid}:${o.studentId}`), quaChinh = chinh.get(uid)?.duong, noi = quaChinh ?? o.duongRieng;
-      if (truoc && kin) continue;   // tin gộp chỉ kể việc người đó đọc được
-      /* N295 ㉑: tin gộp kể việc của nhiều việc chính SOS → đuôi "+": một lượt tự xong không được gỡ tin này (`xetTuXongSos`). */
-      if (truoc && noi !== truoc.noi && !truoc.tin.dedupKey!.endsWith('+')) truoc.tin.dedupKey += '+';
-      if (truoc) { truoc.viec.push(o); truoc.tin.title = `${o.nhan ?? NHAN_SU_KIEN[o.suKien]} · ${gop(truoc.viec)}`; continue; }
+      const quaChinh = chinh.get(uid)?.duong;
       tin.push({ nhom, userId: uid, kind: 'giao_viec', title: o.tieuNguoi?.get(uid) ?? `${o.nhan ?? NHAN_SU_KIEN[o.suKien]} · ${kin?.ten ?? tenTin(loai, o.tieuDe)}`, body: quaChinh || (kin && !o.bl) ? null : o.chiTiet?.slice(0, 160) ?? null,
         entityType: o.studentId ? 'student' : null, entityId: o.studentId ?? null, dedupKey: `gv:${loai}:${o.id}:${o.suKien}:${o.khoa}`, tay: o.tay, cuaBan: o.traLoi?.includes(uid),
         duong: o.duongNguoi?.get(uid) ?? quaChinh ?? (laRieng ? o.duongRieng : null) ?? o.duong ?? `${duongTinViec(loai, o.id, giu.has(`${o.id}:${uid}`), uid)}${o.bl ? `&bl=${o.bl}` : ''}` });
-      dau.set(`${uid}:${o.studentId}`, { tin: tin.at(-1)!, viec: kin ? [] : [o], noi });
     }
   }
   notifyLo(tin);
@@ -1537,7 +1531,7 @@ export function capNhatNguoiNhanTraLai(o: { userId: number } | readonly number[]
 
 /**
  * PR-84 (N291 B1, chủ SP 20/12): HV sang chi nhánh khác khi báo PH chưa xong → TVV cũ làm nốt việc đang mở (đứng tên `phu_trach_id`), Lead TVV chi nhánh mới MỘT tin.
- * Còn việc dở thì việc sinh thêm CÙNG LOẠI cũng về TVV cũ (N223 · N280 ②, trigger); loại khác hay hết việc dở thì theo luật chi nhánh mới. `cnCu`: chi nhánh trước khi chuyển. Một câu đọc; ghi chỉ khi có việc.
+ * Còn việc dở thì việc sinh thêm CÙNG LOẠI cũng về TVV cũ (trigger trg_bao_ph_em_moi); loại khác hay hết việc dở thì theo luật chi nhánh mới. `cnCu`: chi nhánh trước khi chuyển. Một câu đọc; ghi chỉ khi có việc.
  */
 function tvvCuLamNot(studentIds: readonly number[], cnCu: ReadonlyMap<number, number | null>, boi: number | null, luc: string): void {
   const rows = (db().prepare(`SELECT v.id, s.id AS sid, s.full_name AS hv, s.branch_id AS cn, s.consultant_user_id AS tvv, u.full_name AS ten FROM viec_bao_ph v
@@ -1565,7 +1559,7 @@ function baoViecRoi(roi: readonly ViecRoi[], boi: number | null, luc: string): v
   const them = (u: number, ve: boolean, v: Viec, sang: string | null) => {
     if (u === boi || !conLam(u)) return;
     const k = `${u}|${v.studentId}`, n = tin.get(k);
-    const ma = v.loai === 'bao_ph' ? 'bao_ph' : `${v.loai}:${v.id}`;   // nhiều nội dung báo PH của một HV = một việc (N223)
+    const ma = `${v.loai}:${v.id}`;
     if (!n) tin.set(k, { u, ve, v, sang, khoa: new Set([ma]) });
     else { n.khoa.add(ma); if (n.sang !== sang) n.sang = null; }
   };
@@ -2016,7 +2010,7 @@ export type KhoiGiaoViec = {
   /** N244: tệp `gv_<loai>` của việc (ảnh Mô tả / Kết quả theo `khoi`) — đi cùng lượt đọc khối, không gọi thêm. */
   tep: AttachmentRow[];
   /** CV-M2 (N100, N91) · PR-C (N293): ô "Mô tả việc chính" của việc con — `sos` (lượt) hoặc `xu_ly` (lần xử lý vi phạm) · `tinh_hinh` (chữ GV gửi, N296 — chỉ đọc); người giữ việc chính / Head sửa, việc con chỉ đọc. `khoa` = lý do ô đang khoá. */
-  viecChinh: { loai: 'sos' | 'xu_ly' | 'tinh_hinh'; id: number; moTa: string | null; tuDong: boolean; coTheSua: boolean; khoa?: string; /** Chip ngữ cảnh ở đầu panel: mức SOS · bậc xử lý. */ sos?: number | null; bac?: string | null } | null;
+  viecChinh: { loai: 'sos' | 'xu_ly' | 'tinh_hinh'; id: number; moTa: string | null; tuDong: boolean; coTheSua: boolean; khoa?: string; /** Chip ngữ cảnh ở đầu panel: mức SOS · bậc xử lý. */ sos?: number | null; bac?: string | null; /** Đợt 72 (N571): tệp của việc chính, chỉ xem. */ tep: AttachmentRow[] } | null;
   /** PR-C: việc Xử lý vi phạm ĐÃ XONG — Mô tả là chữ của lần xử lý này (gửi lại làm `lan` khi sửa). */ lanMoTa?: number; khoaMoTa?: string;
   /** N204 ④ (L16): việc chính Chuyển lớp / Đổi GV (khung `tasks`) chứa việc — web vẽ "‹ Quay lại việc chính". */
   khungChinh: TuyenCha | null;
@@ -2137,6 +2131,23 @@ export function giaoViecOwnerAccess(loai: string, id: number) {
   };
 }
 
+/**
+ * Đợt 72 (N571): tệp của việc chính (lần xử lý · vi phạm · SOS · tình hình) mở được khi đang GIỮ việc con hiện đúng tệp đó — kể cả người được giao tay ngoài phạm vi HV.
+ * Hỏi lại chính khối của việc con (`xemGiaoViec`): tệp không hiện ở đó thì không mở. Chỉ gọi khi cửa thường (`ownerAccess`) từ chối.
+ * N573: + việc con giao tay — ảnh ô Mô tả của việc chính ngay trên nó (`moTaChinhCua`), không tệp Kết quả. Việc chính là việc giao tay: `quyenXem` đã cho người giữ việc con.
+ */
+export function docTepQuaViecCon(p: Principal, tep: { id: number; owner_type: string; owner_id: number; khoi?: string | null }): boolean {
+  if (tep.owner_type.startsWith('gv_') && tep.khoi !== 'ket_qua' && db().prepare(`SELECT 1 FROM tasks WHERE cha_loai = ? AND cha_id = ? AND assignee_user_id = ? AND source_type IS NOT 'tuyen' AND tuyen_loai IS NULL LIMIT 1`)
+    .get(tep.owner_type.slice(3), tep.owner_id, p.userId)) return true;
+  const viec = db().prepare(`WITH lan AS (SELECT ?2 AS id WHERE ?1 = 'discipline_measure' UNION SELECT measure_id FROM measure_violations WHERE ?1 = 'violation' AND violation_id = ?2),
+      ph AS (SELECT id, phu_trach_id FROM sos_coordination_actions WHERE ?1 = 'gv_sos' AND attempt_id = ?2)
+    SELECT 'bao_ph' AS loai, id FROM viec_bao_ph WHERE phu_trach_id = ?3 AND (measure_id IN (SELECT id FROM lan) OR bao_lai_cua IN (SELECT id FROM lan) OR phoi_hop_id IN (SELECT id FROM ph)
+      OR (?1 = 'violation' AND nhac_nho_id = ?2) OR (?1 = 'gv_tinh_hinh' AND tinh_hinh_id = ?2))
+    UNION ALL SELECT 'meeting', id FROM meeting_phan WHERE phu_trach_id = ?3 AND (xu_ly_id IN (SELECT id FROM lan) OR phoi_hop_id IN (SELECT id FROM ph))
+    UNION ALL SELECT 'phoi_hop', id FROM ph WHERE phu_trach_id = ?3`).all(tep.owner_type, tep.owner_id, p.userId) as { loai: LoaiGiao; id: number }[];
+  return viec.some((v) => { const g = xemGiaoViec(p, v.loai, v.id); return [...(g.viecChinh?.tep ?? []), ...(g.viPham ?? []).flatMap((x) => x.tep ?? [])].some((x) => x.id === tep.id); });
+}
+
 /** N251 ① (`GET /my-work/mo`): mở việc theo khoá — CÙNG cổng đọc `requireDoc` của panel, chỉ phần đủ dựng dòng (không dựng khối: panel tự đọc). */
 export function docViecMo(p: Principal, loai: LoaiGiao, id: number): { studentId: number | null; tenEm: string; tieuDe: string; row: any; xong: { ngay: string; nguoi: string | null } | null } {
   const v = docViec(loai, id);
@@ -2174,7 +2185,7 @@ export function xemGiaoViecChiDoc(p: Principal, loai: LoaiGiao, id: number, o: {
     coTheSuaHan: false, deNghiHan: false, coTheDoiNguoi: false, coTheSuaTheoDoi: false, hoanTacDuoc: false, coTheSuaMoTa: false, coTheSuaTen: false, coTheKhan: false,   // `quanViecCon` giữ: người giữ việc chính thêm việc con ở bước của người khác (N289 c)
     coTheSuaKetQua: false, hoanThanh: g.hoanThanh && { ...g.hoanThanh, coThe: false },
     tep: [],   // N244: tải tệp qua cổng đọc việc (`requireDoc`) — người chỉ xem qua tuyến không mở được ảnh, nên không liệt kê
-    viecChinh: g.viecChinh && { ...g.viecChinh, coTheSua: false, ...(nd ? {} : { moTa: null }) },
+    viecChinh: g.viecChinh && { ...g.viecChinh, coTheSua: false, ...(nd ? {} : { moTa: null, tep: [] }) },
     viPham: nd ? g.viPham && g.viPham.map((x) => ({ ...x, coTheTraLai: false })) : null, moTaTuDong: nd ? g.moTaTuDong : null,
     ...(g.meeting ? { meeting: { ...g.meeting, coTheLam: false, coTheKhoiPhuc: false, ...(nd ? {} : { ketQua: null, huy: g.meeting.huy && { ...g.meeting.huy, lyDo: null } }) } } : {}),
     ...(nd ? {} : { khongDoc: true as const, moTa: null, ketQua: null, viecCon: g.quanViecCon ? g.viecCon : [], hanDeNghi: g.hanDeNghi && { ...g.hanDeNghi, lyDo: null },
@@ -2211,7 +2222,7 @@ export function docTruocGiaoViec(p: Principal, loai: LoaiGiao, id: number): void
     () => macDinhCua(nhe()), () => khoangTamDung([dong().student_id]), () => coTheHoanThanh(p, du()),
     () => { const v = du(); if (conSua(v) && coTheDoiNguoi(p, v)) timGhiDao(db(), LOAI_GHI_DAO, BANG[loai], id); },
     ...docChaCuaLuot(() => dong().attempt_id, p, () => false), () => { const v = nhe(), k = khungChinh(loai, v); if (k && !v.row.attempt_id) nguoiViecChinh([k.id]); },
-    () => viPhamCuaViec(p, loai, nheQ()), () => { const v = nheQ(), ds = xemYThucHv(p, v.studentId!) ? viPhamGoc(loai, v) : []; docPhCuaViPham(p, ds.map((x) => x.id), { consultant_user_id: v.tvv, student_id: v.studentId! }); }, () => { const v = nheQ(), l = lanXl(); if (l?.id && v.row.vi_pham_them != null) viPhamXuLy(l.id); },
+    () => viPhamCuaViec(p, loai, nheQ()), () => { const v = nheQ(); tepViecChinh(chuTepViecCon(loai, v, viPhamCuaViec(p, loai, v))); }, () => { const v = nheQ(), ds = xemYThucHv(p, v.studentId!) ? viPhamGoc(loai, v) : []; docPhCuaViPham(p, ds.map((x) => x.id), { consultant_user_id: v.tvv, student_id: v.studentId! }); }, () => { const v = nheQ(), l = lanXl(); if (l?.id && v.row.vi_pham_them != null) viPhamXuLy(l.id); },
     ...docQuyenMoTaLan(p, () => { const l = lanXl(); return l?.id ? { ...l, id: l.id } : null; }),
     () => { const r = dong(); if (r.trang_thai === 'mo' && r.han_chon && r.phoi_hop_id) deNghiBoCua([r.phoi_hop_id]); }],
   [() => dong().tvv && vaiTvvConHieuLuc()]);
@@ -2251,7 +2262,11 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
   const htDuoc = coHt && coTheHoanThanh(p, v);
   const kqCu = coHt ? ketQuaCu(loai, { ...r, kq_cu: mt.kq_cu }) : null;
   /* PR-C: phần Xếp lịch họp (BPXL) chỉ nhận việc của mình — không chữ GVCN, không vi phạm. */
-  const viPham = viPhamCuaViec(p, loai, v);
+  const viPhamDoc = viPhamCuaViec(p, loai, v);
+  /* Đợt 72 (N571): việc con mang luôn tệp của việc chính (lần xử lý · từng vi phạm · SOS · tình hình) — MỘT câu. */
+  const lanTep: number | null = viPhamDoc && LOAI_KEM_TEP.has(loai) ? nguonViPham(loai, v).mid : null;
+  const tepCua = tepViecChinh(chuTepViecCon(loai, v, viPhamDoc), !!r.th_tl);   // chữ là câu trả lời của GVCN thì tệp cũng của câu trả lời
+  const viPham = viPhamDoc && LOAI_KEM_TEP.has(loai) ? viPhamDoc.map((x) => { const tep = tepCua('violation', x.id, lanTep); return { ...x, tep, soTep: tep.length }; }) : viPhamDoc;
   /* N187: Trao đổi với PH — tên lưu lúc sinh + quyết định của lần xử lý nguồn (một câu, chỉ khi mở panel). */
   /* N174: bậc — Xử lý vi phạm: bậc kế · Đã thực hiện: lần này (kèm quyết bậc) · Trao đổi với PH, họp: tên trần trong dòng mặc định. */
   const cauPh = r.md_cau ? JSON.parse(r.md_cau) as CauPh : null;
@@ -2282,9 +2297,9 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
     hoanThanh: coHt ? { xong: laXong(v), coThe: htDuoc && !(loai === 'meeting' && hetHieuLuc(r)) && !daRutBaoPh(r), ...(daRutBaoPh(r) && { daRut: true as const }) } : null,   // N282: lần xử lý đã thu hồi → phần họp đã xong không mở lại (`moLaiPhanMeeting` 409), Kết quả vẫn sửa được
     ketQua: mt.kq != null ? { noiDung: chuHeThong(mt.kq), suaBoi: mt.kq_ten ?? null, suaLuc: mt.kq_luc ?? null } : kqCu ? { noiDung: kqCu, suaBoi: null, suaLuc: null } : null,
     coTheSuaKetQua: htDuoc,
-    viecChinh: laPhanXepLich(v) ? null : cha ? { loai: 'sos', id: cha.attemptId, moTa: cha.moTa, tuDong: cha.moTaTuDong, coTheSua: cha.coTheSua, sos: cha.sos ?? null }
-      : lanXl && viPham ? { loai: 'xu_ly', id: lanXl, moTa: chuLan ?? moTaViPham(viPham, bac, null, r.mt_kind ?? r.xl_kind ?? null, r.mt_kn ?? cauPh?.khongNang), tuDong: chuLan == null, bac, ...quyenMoTaLan(p, { id: lanXl, student_id: v.studentId!, status: loai === 'meeting' ? r.xl_status : r.xu_ly_status }) }
-        : loai === 'bao_ph' && r.tinh_hinh_id != null && r.th_nd ? { loai: 'tinh_hinh', id: r.tinh_hinh_id, moTa: r.th_nd, tuDong: false, coTheSua: false } : null,
+    viecChinh: laPhanXepLich(v) ? null : cha ? { loai: 'sos', id: cha.attemptId, moTa: cha.moTa, tuDong: cha.moTaTuDong, coTheSua: cha.coTheSua, sos: cha.sos ?? null, tep: tepCua('gv_sos', cha.attemptId) }
+      : lanXl && viPham ? { loai: 'xu_ly', id: lanXl, moTa: chuLan ?? moTaViPham(viPham, bac, null, r.mt_kind ?? r.xl_kind ?? null, r.mt_kn ?? cauPh?.khongNang), tuDong: chuLan == null, bac, tep: tepCua('discipline_measure', lanXl), ...quyenMoTaLan(p, { id: lanXl, student_id: v.studentId!, status: loai === 'meeting' ? r.xl_status : r.xu_ly_status }) }
+        : loai === 'bao_ph' && r.tinh_hinh_id != null && r.th_nd ? { loai: 'tinh_hinh', id: r.tinh_hinh_id, moTa: r.th_nd, tuDong: false, coTheSua: false, tep: tepTinhHinh(p, r, tepCua('gv_tinh_hinh', r.tinh_hinh_id)) } : null,
     ...(lanXong ? { lanMoTa: lanXong.id, ...(qLan!.khoa ? { khoaMoTa: qLan!.khoa } : {}) } : {}),
     khungChinh: khung,
     conMo: con.filter((c) => c.tienDo !== 'done' && c.tienDo !== 'stopped').length,
@@ -2345,21 +2360,33 @@ export function docKhoiViec(p: Principal, loai: LoaiGiao, id: number, v?: Viec):
   return [() => trongBoNho(() => xemGiaoViec(p, loai, id)), ...docNguoiViec(loai, id, v), () => { const x = nhe(); if (x.studentId) gvcnCuaEm(x.studentId, demoToday()); },
     () => docTheoDoiViec(loai, id, nhe().branchId), () => docMoTaViec(loai, id), () => docLanGiao(loai, id), () => docViecCon(loai, id), () => tepCuaNhieu(`gv_${loai}`, [id]),
     () => { const x = nhe(); if (x.mo && !x.row.han_chon) hanCua(x); }, () => { const x = docViec(loai, id); if (conSua(x) && coTheDoiNguoi(p, x)) timGhiDao(db(), LOAI_GHI_DAO, BANG[loai], id); },
-    () => { const x = docViec(loai, id); if (LOAI_HOAN_THANH.has(loai)) coTheHoanThanh(p, x); }, () => { const x = nhe(); const k = x.row.attempt_id ? null : khungChinh(loai, x); if (k) nguoiViecChinh([k.id]); }, () => viPhamCuaViec(p, loai, nhe()),
+    () => { const x = docViec(loai, id); if (LOAI_HOAN_THANH.has(loai)) coTheHoanThanh(p, x); }, () => { const x = nhe(); const k = x.row.attempt_id ? null : khungChinh(loai, x); if (k) nguoiViecChinh([k.id]); }, () => viPhamCuaViec(p, loai, nhe()), () => { const x = nhe(); tepViecChinh(chuTepViecCon(loai, x, viPhamCuaViec(p, loai, x))); },
     () => { const a = luot(); if (a) chaCuaLuot([a], p); }, () => { const ds = luotTuDong(); if (ds.length) moTaSosTuDong(ds); }, () => { const ds = luotTuDong(); if (ds.length) loadSkillRows(ds); }, () => { const ds = luotTuDong(); if (ds.length) diemCuaLuot(ds); }];
 }
 
+/** Người chỉ theo dõi việc báo PH ngoài phạm vi HV đọc chữ nhưng không mở được tệp → không đưa tên tệp. CÙNG cửa mở tệp: `ownerAccess` (gv_tinh_hinh), không thì đang giữ việc (`docTepQuaViecCon`). */
+const tepTinhHinh = (p: Principal, r: { phu_trach_id: number | null; tinh_hinh_id: number }, tep: AttachmentRow[]): AttachmentRow[] =>
+  !tep.length || r.phu_trach_id === p.userId || docDuoc(p, docViec('tinh_hinh', r.tinh_hinh_id)) ? tep : [];
 const nguonViPham = (loai: LoaiGiao, v: Viec): { mid: number | null; ids?: number[] } => {
   const r = v.row;
   const mid: number | null = loai === 'da_thuc_hien' ? v.id : loai === 'bao_ph' ? r.measure_id ?? r.bao_lai_cua ?? null : loai === 'tra_lai' ? r.measure_id ?? null : loai === 'meeting' && r.phan === 'ket_qua' ? r.xu_ly_id ?? null : null;
-  const ids: number[] | undefined = loai === 'xu_ly' ? r.vp_cum : loai === 'bao_ph' && r.vi_pham_them != null ? viPhamThem(r.vi_pham_them) : loai === 'tra_lai' && !r.measure_id && r.violation_id ? [r.violation_id] : undefined;
+  const ids: number[] | undefined = loai === 'xu_ly' ? r.vp_cum : loai === 'bao_ph' && r.vi_pham_them != null ? viPhamThem(r.vi_pham_them) : loai === 'bao_ph' && r.nhac_nho_id != null ? [r.nhac_nho_id] : loai === 'tra_lai' && !r.measure_id && r.violation_id ? [r.violation_id] : undefined;
   return { mid, ids };
 };
 const viPhamGoc = (loai: LoaiGiao, v: Viec) => { const { mid, ids } = nguonViPham(loai, v); return viPhamXuLy(mid, ids); };
-/** L61: vi phạm của việc Ý thức — một câu đọc (+ một câu yêu cầu trả lại mở; phía TVV thêm một câu Trao đổi với PH). Người không xem được Ý thức em → null. */
+/** Đợt 72 (N571): việc con đọc chữ của việc chính — giữ việc thì đọc đủ (chữ, vi phạm, tệp) kể cả khi HV ngoài phạm vi. */
+const LOAI_KEM_TEP: ReadonlySet<LoaiGiao> = new Set(['bao_ph', 'meeting']);
+const chuTepViecCon = (loai: LoaiGiao, v: Viec, vp: readonly { id: number }[] | null): (readonly [AttachmentOwnerType, number])[] => {
+  const r = v.row, mid = LOAI_KEM_TEP.has(loai) ? nguonViPham(loai, v).mid : null;
+  if (laPhanXepLich(v)) return [];
+  if (r.attempt_id && (loai === 'phoi_hop' || LOAI_KEM_TEP.has(loai))) return [['gv_sos', r.attempt_id]];
+  if (loai === 'bao_ph' && r.tinh_hinh_id != null) return [['gv_tinh_hinh', r.tinh_hinh_id]];
+  return vp && LOAI_KEM_TEP.has(loai) ? [...(mid ? [['discipline_measure', mid] as const] : []), ...vp.map((x) => ['violation', x.id] as const)] : [];
+};
+/** L61: vi phạm của việc Ý thức — một câu đọc (+ một câu yêu cầu trả lại mở; phía TVV thêm một câu Trao đổi với PH). Người không xem được Ý thức em mà không giữ việc → null. */
 function viPhamCuaViec(p: Principal, loai: LoaiGiao, v: Viec): KhoiGiaoViec['viPham'] {
   const { mid, ids } = nguonViPham(loai, v);
-  if ((!mid && !ids) || v.studentId == null || !xemYThucHv(p, v.studentId)) return null;
+  if ((!mid && !ids) || v.studentId == null || !(xemYThucHv(p, v.studentId) || (LOAI_KEM_TEP.has(loai) && v.phuTrach.includes(p.userId)))) return null;
   const ds = viPhamXuLy(mid, ids);
   const tl = traLaiNhieuViPham(p, ds.map((x) => x.id), { consultant_user_id: v.tvv, student_id: v.studentId });
   return ds.map((x) => ({ ...x, traLai: tl.get(x.id)!.dangMo, coTheTraLai: loai !== 'meeting' && tl.get(x.id)!.coThe }));   // N296 ③: việc họp của GĐCN / CX chỉ đọc
@@ -2831,8 +2858,7 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
   const veToi = (sql: string, bd: string) => { thamSo.push(p.userId, ...(o.studentId ? [o.studentId] : [])); return `${sql}${em(bd)}`; };
   const ve: string[] = [
     veToi(`SELECT 'bao_ph' AS loai, v.id AS id, v.student_id AS student_id, v.phu_trach_id AS phu_trach_id, v.giao_boi AS giao_boi, v.han AS han, v.han_chon AS han_chon, ${NHAN_BP_SQL('v')} AS nhan,
-              v.phoi_hop_id AS ph_id, v.tinh_hinh_id AS th_id, CASE WHEN v.vi_pham_them IS NULL THEN v.bao_lai_cua ELSE -v.bao_lai_cua END AS bl, COALESCE(m.kind, (SELECT x.kind FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id)) AS kind, ${CAU_PH_SQL('v')} AS ten, ${MOI_SQL('v')} AS so_lan,
-                -- N223: ô so_lan của vế bao_ph = cờ nội dung mới (vế khác dùng ô này cho số khác)
+              v.phoi_hop_id AS ph_id, v.tinh_hinh_id AS th_id, CASE WHEN v.vi_pham_them IS NULL THEN v.bao_lai_cua ELSE -v.bao_lai_cua END AS bl, COALESCE(m.kind, (SELECT x.kind FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id)) AS kind, ${CAU_PH_SQL('v')} AS ten, NULL AS so_lan,
               /* TUYEN-2 (rà PTA #2273 P2-1): nguồn × đợt như /my-work theo luật (nguonBaoPh) — pb = lượt (MTn) của nguồn TVV · tao / phan = lớp MỚI lệnh chuyển lớp (N193; phan = JSON [mã, tuần vào, hướng, mã lớp cũ, lenh_mau], khác NULL = việc Chuyển lớp). */
               (SELECT a.attempt_no FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = v.phoi_hop_id) AS pb,
               (SELECT l.lop_dich_id FROM lenh_chuyen_lop l WHERE l.id = v.lenh_chuyen_id) AS tao,
@@ -3058,7 +3084,7 @@ const urgencyOf = (han: string | null, today: string) => (!han ? 'normal' : han 
 
 /** KHAN (N84): khoá dòng → việc giao — một hàm chung với web (`shared/domain/tongQuan.ts`). */
 export const giaoCuaDong = (it: Pick<WorkItem, 'key' | 'khungViec'>) => giaoCuaDongChung(it) as [LoaiTheoDoi, number] | null;
-/** N326: gắn giờ của hạn cho dòng Công việc; hạn hôm nay đã qua giờ → Muộn. 0 câu (`gioHan` nhớ theo tiến trình). Gọi TRƯỚC `gomBaoPhTheoEm`. */
+/** N326: gắn giờ của hạn cho dòng Công việc; hạn hôm nay đã qua giờ → Muộn. 0 câu (`gioHan` nhớ theo tiến trình). */
 export function ganGio(items: WorkItem[], today: string): void {
   if (!items.length) return;
   const luc = gioNay(), gioHan = gioHanLo();
@@ -3146,8 +3172,7 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
     const ve = g?.nguon ?? veGiBaoPh({ nhan, viPham: !r.ph_id && !r.th_id && !!r.kind });
     return {
       ...chung, ...(g?.lop ? { classId: g.lop.id, classCode: g.lop.code } : {}),
-      _em: { lop: r.class_id ? { id: r.class_id, code: r.class_code } : null, moi: !!r.so_lan,
-        loai: loaiBaoPh({ phoiHopId: r.ph_id, phKind: r.kind, lenhChuyenId: r.phan != null ? 1 : null, tinhHinhId: r.th_id, nhacNhoId: r.kind ? null : 1 }) },   // N301: không bậc, không nguồn khác = nhắc nhở   // N223: gom theo em (`gomBaoPhTheoEm`)
+      loaiBaoPh: loaiPh,
       ...(r.phan != null ? { nhomChuyenLop: nhomChuyenLopCua({ lopId: r.tao, ma: lopMoi, tuan, huong, nguon: lopCu, mau }, today) } : {}),   // Đợt 16: gộp như dòng theo luật
       key: `bao-ph:${r.id}`, group: meeting ? 'phoi_hop_tvv' : 'bao_ph_yt', urgency: r.cho ? 'normal' : urgencyOf(han, today),   /* `quaHanBaoPh`: đang chờ GV sửa không quá hạn */ contextLabel: meeting ? null : ve,
       ...dongCauPh(cau, today, aiBaoPh(ownerId, null, true)),
@@ -3346,14 +3371,13 @@ const dangSua = (r: any): string => {
 };
 
 export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: string; mo: DongTheoDoi[]; vuaXong: DongTheoDoi[] }[] } {
-  const nhacDaCo = new Map<string, { d: DongTheoDoi; cho: boolean }>();
   const today = demoToday();
   const tu = new Date(Date.now() - 7 * 86_400_000).toISOString();
   const tho = db().prepare(
     `WITH ${LE_CTE}
      SELECT t.loai, t.ref_id, t.nguon, EXISTS (SELECT 1 FROM viec_theo_doi d WHERE d.loai = t.loai AND d.ref_id = t.ref_id AND d.user_id = ?1 AND ${VE_CON_SQL('d')}) AS ve_con, t.md, t.le_cn, t.le_lop, t.le_lenh, t.le_lop_cn, t.le_chinh, t.le_ph, t.le_lenh_id, t.le_xl, t.le_bl, t.le_cho,
             COALESCE(b.student_id, x.student_id, th.student_id, mx.student_id, mp.student_id, tl.student_id) AS sid,
-            bx.kind AS b_ph_kind, (SELECT a.attempt_no FROM assessment_attempts a WHERE a.id = bx.attempt_id) AS b_luot, b.measure_id AS b_xl, b.nhac_nho_id AS b_nn, b.bao_lai_cua AS b_bl, b.vi_pham_them AS b_vpt, b.trang_thai AS b_tt, ${LOAI_BP_SQL('b')} AS b_loai, b.han AS b_han, b.han_chon AS b_hc, b.tao_luc AS b_tao, ${NHAN_BP_SQL('b')} AS b_nhan, b.bo_luc AS b_bo, b.phoi_hop_id AS b_ph, b.tra_lai_id AS b_cho, b.nguoi_luat AS b_nl,
+            bx.kind AS b_ph_kind, (SELECT a.attempt_no FROM assessment_attempts a WHERE a.id = bx.attempt_id) AS b_luot, b.measure_id AS b_xl, b.bao_lai_cua AS b_bl, b.vi_pham_them AS b_vpt, b.trang_thai AS b_tt, ${LOAI_BP_SQL('b')} AS b_loai, b.han AS b_han, b.han_chon AS b_hc, b.tao_luc AS b_tao, ${NHAN_BP_SQL('b')} AS b_nhan, b.bo_luc AS b_bo, b.phoi_hop_id AS b_ph, b.tra_lai_id AS b_cho, b.nguoi_luat AS b_nl,
             CASE WHEN b.tra_lai_id IS NOT NULL THEN (SELECT json_array(u_.full_name, u_.id) FROM vi_pham_tra_lai t_ JOIN users u_ ON u_.id = COALESCE(t_.phu_trach_id, t_.nguoi_nhan) WHERE t_.id = b.tra_lai_id) END AS b_sua,   -- N279 ⑥: người đang sửa
             CASE WHEN t.md = 2 THEN (SELECT json_group_array(t_.id) FROM vi_pham_tra_lai t_ WHERE t_.student_id = b.student_id AND t_.trang_thai = 'mo' AND (t_.measure_id = b.measure_id
               OR t_.violation_id IN (SELECT mv.violation_id FROM measure_violations mv WHERE mv.measure_id = b.measure_id))) END AS b_tl,
@@ -3545,17 +3569,6 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
     const d: DongTheoDoi = { ...(cl ? { tuLop: tuLopCu(cl.nguon, cl.huong) } : {}), ...(ct ? { tenHv: ct.hv, lopCu: ct.cu.filter((x): x is string => !!x).sort() } : {}), ...(r.vh_tuyen ? { khungTuyen: r.vh_tuyen as string } : {}), loai, refId: r.ref_id, tieuDe: apTen(tieuDe, tenRieng.get(`${loai}:${r.ref_id}`), r.full_name), studentId: r.sid, studentName: r.full_name, classCode: r.class_code ?? r.vh_lop ?? null,   // Đợt 42a: việc tay của cả lớp ghi lớp
       phuTrach: r.pt ? r.pt_ten ?? null : ptLuat, ...hanGio(loai, r.ref_id, han, tt === 'mo' && !(loai === 'bao_ph' && r.b_cho)), trangThai: tt, nhanTrangThai: nhan, xongLuc: tt === 'mo' ? null : luc, cn: r.em_branch ?? r.vh_cn ?? r.nt_cn ?? r.mp_cn ?? null, ...(r.khan && tt === 'mo' ? { khan: true } : {}), ...(r.giao_boi === p.userId || r.giao_lai === p.userId ? { toiGiao: true as const } : {}), ...(r.md === 2 ? { giuCho: true as const } : r.xl_tuyen ? { xlTuyen: `vi_pham:${r.xl_tuyen}` } : loai === 'tinh_hinh' && r.tvv === p.userId ? { xlTuyen: `tinh_hinh:${r.ref_id}` } : {}) };   // N470: TVV thường là người hỏi → đã có dòng tuyến, gom một dòng
       che(d, r);
-    /* N301: nhiều nhắc nhở của một HV = MỘT việc → một dòng: việc mở gộp như `gomBaoPhTheoEm` (nội dung chờ GV sửa đứng sau, hạn sớm nhất), việc đã báo mỗi ngày báo một dòng
-       như Việc đã xong. ponytail: chuông mở nhắc nhở thứ hai thì tab không chọn sẵn dòng, panel vẫn mở đủ. */
-    if (r.b_nn) {
-      const k = `${r.sid}|${r.pt ?? ''}|${tt}|${r.b_ngay ?? ''}`, cho = !!r.b_cho, cu = nhacDaCo.get(k);
-      if (cu) {
-        if (cu.cho === cho) Object.assign(cu.d, d.refId < cu.d.refId ? d : {}, soHanGio(d.han, d.gio, cu.d.han, cu.d.gio) < 0 ? { han: d.han, gio: d.gio } : { han: cu.d.han, gio: cu.d.gio }, { quaHan: cu.d.quaHan || d.quaHan });
-        else if (cu.cho) { Object.assign(cu.d, d); cu.cho = false; }
-        continue;
-      }
-      nhacDaCo.set(k, { d, cho });
-    }
     if (!r.pt && ptIds?.length) theoVai.push([d, ptIds]);
     const g = theoLoai.get(loai) ?? theoLoai.set(loai, { mo: [], vuaXong: [] }).get(loai)!;
     (tt === 'mo' ? g.mo : g.vuaXong).push(d);

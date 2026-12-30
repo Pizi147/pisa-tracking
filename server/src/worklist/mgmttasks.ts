@@ -20,7 +20,8 @@ import { ensurePeriod } from '../platform/week.ts';
 import { ghiNhatKy, notify, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { caseAccess } from '../cases/cases.ts';
-import { CHI_DE_NGHI_HAN_VH, laLeadBpxl, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoTheoDoi, ghiKhan, mucDaSua, quanKhanCn, coKhan, damBaoDong, tuTheoDoiVh, docDuoc, docLoai, docViec, ghiLan, hanCua, khoaTuyenCha, tenKin, LOAI_GIAO, chenTheoDoi, docTheoDoiLo, laNguoiTheoDoi, nguoiCuaCha, nguoiCuaChinh, nguoiVaTheoDoi, themConDuoc, themTheoDoiChinh, themTuChinh, goTheoDoiChinh, themTheoDoiDong, thuSuaXong, duongTinViec, type Chinh, type SuKien } from './giaoViec.ts';
+import { CHI_DE_NGHI_HAN_VH, laLeadBpxl, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoTheoDoi, ghiKhan, giaoViecOwnerAccess, mucDaSua, quanKhanCn, coKhan, damBaoDong, tuTheoDoiVh, docDuoc, docLoai, docViec, ghiLan, hanCua, khoaTuyenCha, tenKin, LOAI_GIAO, chenTheoDoi, docTheoDoiLo, laNguoiTheoDoi, nguoiCuaCha, nguoiCuaChinh, nguoiVaTheoDoi, themConDuoc, themTheoDoiChinh, themTuChinh, goTheoDoiChinh, themTheoDoiDong, thuSuaXong, duongTinViec, type Chinh, type SuKien } from './giaoViec.ts';
+import { moTaChinhCua, type MoTaChinh } from './moTaChinh.ts';
 import { chaKhoa, khoaCuaId, quyenKhoaCha, trangThaiNhac, type LoaiNhac } from './theoDoiViec.ts';
 import { laKhung, type LoaiKhung } from './khungViec.ts';
 import { nguoiO } from './nguoiNhan.ts';
@@ -881,7 +882,7 @@ function chaViecCua(p: Principal, loai: string, id: number) {
   if (loai === 'khoa') {
     /* Đợt 3 · Việc 9: dòng nhắc — "‹ Quay lại việc chính" mở panel dòng nhắc theo khoá (`k:{loại}` + khoá); người không xem được dòng → chỉ chữ. */
     const q = quyenKhoaCha(p, id);
-    return q ? { loai: `k:${q.loai}`, id, moDuoc: q.xem, xem: null, ten: q.ten, tuyen: null, khoa: q.khoa, em: null, con: [] } : null;
+    return q ? { doc: () => q.xem, mo: true, loai: `k:${q.loai}`, id, moDuoc: q.xem, xem: null, ten: q.ten, tuyen: null, khoa: q.khoa, em: null, con: [] } : null;
   }
   try {
     const c = loai === 'sos' ? chaCuaLuot([id], p, { boMoTa: true }).get(id) : null;
@@ -896,10 +897,12 @@ function chaViecCua(p: Principal, loai: string, id: number) {
     const xem = qt?.mo ? `${kt!.loai}:${kt!.khoa}` : null;
     /* Rà PTA #3225: tên máy của Đã thực hiện · Trao đổi với PH · Meeting mang mức xử lý → người chỉ nhận việc con thấy tên loại việc · HV. */
     const ten = c ? `SOS · ${c.ten}` : qt?.kin ? tenKin(v!) : v!.tieuDe;
-    return { loai: c ? 'sos_cha' : loai, id, moDuoc: doc || !!xem, xem, ten, tuyen: kt, ...(v && laKhung(loai) ? { khoa: khoaKhung(loai, id, v.row), ...(kt ? {} : { don: donKhung(v) }) } : {}),
+    return { doc: () => (c ? c.coTheSua || docSos(p, id) : doc), mo: !v || v.mo, loai: c ? 'sos_cha' : loai, id, moDuoc: doc || !!xem, xem, ten, tuyen: kt, ...(v && laKhung(loai) ? { khoa: khoaKhung(loai, id, v.row), ...(kt ? {} : { don: donKhung(v) }) } : {}),
       em: c ? { id: c.studentId, ten: c.ten } : v!.studentId ? { id: v!.studentId, ten: v!.tenEm } : null, con, nguoi: c ? ((bo) => nguoiCuaCha(c).filter((x) => !bo.has(x.id)))(nguoiBoSos(id)) : nguoiVaTheoDoi(v!) };
   } catch { return null; }
 }
+/** Người đọc được việc chính SOS — cùng cửa với tệp của nó (`gv_sos`). */
+const docSos = (p: Principal, id: number): boolean => { try { giaoViecOwnerAccess('sos', id).requireView(p); return true; } catch { return false; } };
 const VIEC_Y_THUC = new Set(['xu_ly', 'da_thuc_hien', 'tra_lai']);
 /** Thân panel việc chính đọc theo quyền Ý thức của HV / quyền xem HV, lớp — hẹp hơn `requireDoc` (người chỉ theo dõi, ngoài lớp: thân 403 hoặc bảng rỗng). */
 const docThan = (p: Principal, v: ReturnType<typeof docViec>): boolean => {
@@ -969,12 +972,19 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
       ...lanTd.flatMap((l) => [soNguoi(l.cu), soNguoi(l.moi)])].filter((x): x is number => !!x))];
     return new Map<number, string>((conn.prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`).all(JSON.stringify(ids)) as any[]).map((r) => [r.id, r.full_name]));
   };
+  /* N573: Mô tả + tệp của việc chính ngay trên việc con giao tay — cho người đang giữ việc con (kể cả ngoài phạm vi HV) và người đọc được chính việc chính. Việc con máy sinh đã mang sẵn chữ. */
+  const docMoTaChinh = (t: any, giu: boolean, cha: ReturnType<typeof chaViecCua>): MoTaChinh | null => {
+    if (!viecTayVh(t)) return null;
+    if (t.parent_task_id) return giu || quyenXem(p, docTask(t.parent_task_id)).xem ? moTaChinhCua('van_hanh', t.parent_task_id) : null;
+    if (!t.cha_id || (!cha && t.cha_loai !== 'khoa')) return null;
+    return giu || cha?.doc() ? moTaChinhCua(t.cha_loai, t.cha_id, cha?.mo) : null;
+  };
   const docConXoa = () => (conn.prepare(`${CAY_VH('?1')} SELECT COUNT(*) AS n FROM cay_`).get(taskId) as { n: number }).n;
   const xoaDuoc = (t: any) => quyenXoaViec(p, t) && chanXoaViec(t) === null;
   const docHuyChuyen = (t: any) => (closed(t.progress) ? [] : lenhHuyDuoc(p, t));
   const viecDoc = [gioHanLo, cua, () => { const c = docTask(taskId).parent_task_id; return c && docCha(c); },
     docSubs, docTd, docHist, docLanTd, docHv, docTep, docCapNhat, docCase, demoToday,
-    () => { const t = docTask(taskId), lan = docLanTd(); docTen(t, docSubs(), docHist(), lan, mdCua(t, docTd(), lan), docNguoiChinh(t, t.cha_loai && t.cha_id ? chaViecCua(p, t.cha_loai, t.cha_id) : null)); }, () => docSubs().length && docConXoa(), () => xoaDuoc(docTask(taskId)), () => docHuyChuyen(docTask(taskId))];
+    () => { const t = docTask(taskId), lan = docLanTd(); docTen(t, docSubs(), docHist(), lan, mdCua(t, docTd(), lan), docNguoiChinh(t, t.cha_loai && t.cha_id ? chaViecCua(p, t.cha_loai, t.cha_id) : null)); }, () => { const { t, q } = cua(); docMoTaChinh(t, q.phuTrach && t.assignee_user_id === p.userId, t.cha_loai && t.cha_id ? chaViecCua(p, t.cha_loai, t.cha_id) : null); }, () => docSubs().length && docConXoa(), () => xoaDuoc(docTask(taskId)), () => docHuyChuyen(docTask(taskId))];
   docTruocSauCong(cua, () => viecDoc);
   const gioHan = gioHanLo();
   const { t, q } = cua();
@@ -1061,7 +1071,9 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
         cha: cha ? { id: cha.id as number, title: cha.title as string, tuyen: docTuyenCha(cha.id, cha.title, cha) } : null };
     })(),
     /** N222 ② (B2): việc con tay gắn việc chính KHÁC loại (`cha_loai`) — "‹ Quay lại việc chính" + khối Tuyến của việc chính (cùng khoá tuyến panel việc chính đọc). */
-    chaViec: chaViec && { ...chaViec, nguoi: undefined },   // người của việc chính đã ở `theoDoi`
+    /** N573: việc con giao tay — chữ người gõ + tệp của việc chính (web: dòng gập sẵn trước Mô tả việc con). */
+    moTaChinh: docMoTaChinh(t, q.phuTrach && t.assignee_user_id === p.userId, chaViec),
+    chaViec: chaViec && { ...chaViec, nguoi: undefined, doc: undefined, mo: undefined },   // người của việc chính đã ở `theoDoi`
     /** PR-C: + lớp đang học — đầu panel việc một HV ghi "HV · lớp" như việc máy. */
     hocVien: docHv(),
     taskType: t.task_type,

@@ -1,21 +1,12 @@
-/** N223 (chủ SP 15/12): Trao đổi với PH — một em một việc mở, mỗi nguồn một nội dung. Khoá = chữ Việt. */
+/** N223 (chủ SP 15/12): Trao đổi với PH, việc một HV (N572: mỗi lần một việc). Khoá = chữ Việt. */
 import type { Dich } from '../en.ts';
 
 export const EN_N223 = {
-  '(lớp cũ)': '(previous class)',
-  'Báo lần này · {ten}': 'Cover in this call · {ten}',
-  'Bỏ các nội dung này': 'Drop these items',
-  'Bỏ {n} nội dung': 'Drop {n} items',
-  'Bỏ {n} nội dung…': 'Drop {n} items…',
   'Lưu được kết quả rồi bấm Xong': 'Save the result, then press Done',
   'Tuyến ›': 'Trail ›',
-  'Tích nội dung cần bỏ': 'Tick the items to drop',
-  'Tích nội dung đã báo': 'Tick the items you covered',
   'Việc đã mở từ trước — đã tải lại': 'Task was already open — reloaded',
   'Việc đã xong từ trước — đã tải lại': 'Task was already done — reloaded',
-  'Về việc': 'Back to task',
   /* N280 ④ (chủ SP 19/12): chữ theo ô Hoàn thành chung. */
-  'Hoàn thành · {n} nội dung': 'Done · {n} items',
   'Hoàn thành · {ten}': 'Done · {ten}',
   'Bấm dòng <b>Trao đổi với PH</b>: ghi kết quả gọi, bấm dấu tròn <b>Chưa hoàn thành</b> trong panel.': 'Click a <b>Parent call</b> row: write the call result, then click the <b>Not done</b> circle in the panel.',
   'Ghi <b>Kết quả / ghi chú</b> (PH nói gì, hẹn gì).': 'Write the <b>Result / notes</b> (what the parent said, what was agreed).',
@@ -29,10 +20,4 @@ export const EN_N223 = {
   'Chưa gọi được: việc vẫn mở, giữ hạn. Đổi hạn: TVV, GVCN lớp HV, Head; không trần, không xin duyệt.': 'Could not call: the task stays open with its due date. Change the due date: consultant, core teacher, Head; no limit, no approval.',
   'Panel <b>Trao đổi với PH</b>: ghi <b>Kết quả / ghi chú</b>, bấm dấu tròn <b>Chưa hoàn thành</b>.': '<b>Parent call</b> panel: write <b>Result / notes</b>, click the <b>Not done</b> circle.',
   'Việc xong · Hoàn tác trên dải báo.': 'Task done · Undo on the notice bar.',
-  'tích = báo trong lần gọi này': 'ticked = covered in this call',
-  '{n} nội dung': '{n} items',
-  'Đã bỏ {n} nội dung · {ten}': 'Dropped {n} items · {ten}',
-  'Đã bỏ {n} nội dung': 'Dropped {n} items',
-  'đã báo trong một lần gọi': 'covered in one call',
-  'ở lại việc': 'stays on task',
 } satisfies Record<string, Dich>;

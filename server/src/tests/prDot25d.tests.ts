@@ -102,13 +102,14 @@ export async function runPrDot25dTests(t: { check: any; assert: any; conn: any; 
     assert(gop(sos).every((x, i) => x === sos[i]), 'việc chính SOS');
     const mot = [v('a')]; assert(gop(mot)[0] === mot[0], 'một việc là dòng thường');
   });
-  check('D25d-1e · dòng nhóm: đứng chỗ việc đầu, `con` giữ thứ tự, hạn sớm nhất, chỉ giữ trường mọi HV đều giống; một HV hai việc ghi "1 HV · 2 việc"', () => {
+  check('D25d-1e · dòng nhóm: đứng chỗ việc đầu, `con` giữ thứ tự, hạn sớm nhất, chỉ giữ trường mọi HV đều giống; một HV hai việc báo PH là hai dòng (N572), loại khác vẫn "1 HV · 2 việc"', () => {
     const [x, g, y, ...het] = gop([v('x', { group: 'yt_xu_ly' }), v('c', { due: addDays(TODAY, 0), gio: '15:00', soLanThu: 2, coNhap: true, bac: 'RP1', viecId: 3, doiNguoi: { loai: 'bao_ph', khoa: 'c' }, noiDung: { so: 2, nguon: [] } }), v('y', { classId: 12 }), v('a', { gio: '09:00', bac: 'RP1', viecId: 4, doiNguoi: { loai: 'bao_ph', khoa: 'a' } })]);
     nhu([x.key, hinh([g])[0], y.key, het.length], ['x', '[ca]', 'y', 0], 'chỗ đứng');
     assert(g.key.startsWith('hien:') && g.gopHien === true && !d.khoaGopCua(g), `khoá: ${g.key}`);
     nhu([g.due, g.gio, g.studentId, g.actionLabel, g.count, g.ownerId, g.owner, g.bac], [TODAY, '09:00', null, '2 HV', 2, 7, 'Người giữ', 'RP1'], 'phần chung');
     nhu([g.soLanThu, g.coNhap, g.viecId, g.doiNguoi, g.noiDung], [null, null, null, null, null].map(() => undefined), 'phần riêng không lên dòng nhóm');
-    nhu(gop([v('a'), v('b', { studentId: 97 })]).map((r) => r.actionLabel), ['1 HV · 2 việc'], 'một HV hai việc');
+    nhu(gop([v('a'), v('b', { studentId: 97 })]).map((r) => r.key), ['a', 'b'], 'một HV hai việc báo PH');
+    nhu(gop([v('a', { loaiBaoPh: undefined }), v('b', { studentId: 97, loaiBaoPh: undefined })]).map((r) => r.actionLabel), ['1 HV · 2 việc'], 'một HV hai việc loại khác');
     const tam = gop([v('a', { due: addDays(TODAY, 1), choGvSua: true }), v('b', { due: addDays(TODAY, 1 + (d.cachTuan(addDays(TODAY, 2), TODAY) ? 0 : 1)) })])[0];
     nhu([tam.choGvSua, tam.due], [undefined, tam.con[1].due], 'HV đang tạm dừng không quyết hạn của nhóm');
   });
@@ -202,8 +203,9 @@ export async function runPrDot25dTests(t: { check: any; assert: any; conn: any; 
     assert(![a, b, c].some((x) => /Trao đổi với PH|Vi phạm/.test(x.chu)), 'lặp chữ của dòng nhóm');
     nhu([nhom, a, b, c].map((x) => /dang-chon/.test(x.html) && /aria-current/.test(x.html)), [false, false, true, false], 'đang mở');
   });
-  check('D25d-3c · một HV hai việc: "1 HV · 2 việc"; một HV vừa xong: số chỉ đếm HV còn lại, dòng xong nền xanh ở cuối nhóm', () => {
-    assert(/1 HV · 2 việc/.test(dongVe(trong([ph('a'), ph('b', { studentId: 97 })]))[0].chu), 'một HV hai việc');
+  check('D25d-3c · một HV hai việc báo PH: hai dòng (N572); một HV vừa xong: số chỉ đếm HV còn lại, dòng xong nền xanh ở cuối nhóm', () => {
+    const hai = dongVe(trong([ph('a'), ph('b', { studentId: 97 })]));
+    assert(hai.map((x) => x.khoa).join('') === 'ab' && !/2 việc/.test(hai.map((x) => x.chu).join()), `một HV hai việc: ${hai.map((x) => x.chu)}`);
     const ds = dongVe(trong(ba, ['a'], { xo: true }));
     assert(/ 2 HV /.test(ds[0].chu) && ds.map((x) => x.khoa).slice(1).join('') === 'bca' && /cvA-o-lai/.test(ds[3].html) && !/cvA-o-lai/.test(ds[0].html + ds[1].html), ds.map((x) => x.chu).join(' | '));
   });

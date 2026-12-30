@@ -545,10 +545,11 @@ export function suaXuLy(p: Principal, measureId: number, v: { note?: unknown; pe
 export type LanMoTa = { id: number; student_id: number; kind: string; custom_name?: string | null; status: string; note: string | null; created_by: number | null; tay: string | null; /** `KHONG_NANG_SQL`. */ khongNang?: unknown };
 const COT_LAN = () => `m.*, ${MO_TA_TAY_SQL} AS tay, ${KHONG_NANG_SQL('m')} AS khongNang`;
 /** Lần xử lý mà việc "Xử lý vi phạm" đã xong của HV đang giữ chữ — null: chưa có lần nào, hoặc đợt sau khép mà không sinh lần ("Không xử lý", "Chỉ ghi nhận"; GVCN tự ghi có dấu = lúc tạo, không tính — cùng luật `dotDaXong`). */
-export function lanCuaViecXong(studentId: number): LanMoTa | null {
-  const m = db().prepare(`SELECT ${COT_LAN()}, EXISTS (SELECT 1 FROM violations w WHERE w.student_id = m.student_id
+export const LAN_VIEC_XONG_SQL = (hv: string) => `SELECT ${COT_LAN()}, EXISTS (SELECT 1 FROM violations w WHERE w.student_id = m.student_id
         AND COALESCE(w.khong_xu_ly_luc, NULLIF(w.ghi_nhan_luc, w.created_at)) > m.created_at) AS dot_sau
-      FROM discipline_measures m WHERE m.student_id = ? AND m.status IN ('done', 'cho_duyet', 'da_duyet') ORDER BY m.id DESC LIMIT 1`).get(studentId) as any;
+      FROM discipline_measures m WHERE m.student_id = ${hv} AND m.status IN ('done', 'cho_duyet', 'da_duyet') ORDER BY m.id DESC LIMIT 1`;
+export function lanCuaViecXong(studentId: number): LanMoTa | null {
+  const m = db().prepare(LAN_VIEC_XONG_SQL('?')).get(studentId) as any;
   return m && m.status === 'done' && !m.dot_sau ? m : null;
 }
 /** Chữ người gõ đang hiện của lần (không kèm dòng Bậc) — null = chưa ai gõ, dùng câu lập sẵn. `ten` = tên vi phạm của lần. */

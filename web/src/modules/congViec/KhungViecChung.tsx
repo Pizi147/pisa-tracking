@@ -127,7 +127,7 @@ function KhungViecChung({ k, onXoa, children }: { k: KhungCuaViec; onXoa?: () =>
 export function ThanViec({ gv, hangMoi, tuyen, khongTuyen, chon, mon, chaLoai, dang, nhatKy, onDoi, bl, gan, ...o }: {
   /** Đợt 3 · Việc 8: Bình luận theo khoá sẵn có của việc (dòng nhắc: `khai_bac` · lớp…) — null = không Bình luận; không truyền = theo loại × id khối. */ bl?: { loai: string; id: number } | null;
   /** Đợt 3 · Việc 9: việc con gắn khác loại × id khối (dòng nhắc: theo khoá). */ gan?: GanCon;
-  gv: { g: KhoiGv | null | undefined; reload: () => void; dat: (g: KhoiGv) => void }; tuyen?: Tuyen | null; /** Việc nhiều nội dung (N223): Case, Tuyến ở thẻ từng nội dung. */ khongTuyen?: boolean;
+  gv: { g: KhoiGv | null | undefined; reload: () => void; dat: (g: KhoiGv) => void }; tuyen?: Tuyen | null; /** Khung nhiều HV, dòng nhắc của lớp: không có Case, Tuyến chung. */ khongTuyen?: boolean;
   /** Đợt 42e: Hoàn tác, câu kèm của lần lưu vừa làm bước mới chạy (Mở tuyến, Đổi bước) → vào hàng việc vừa sinh. */ hangMoi?: Omit<MucVuaSinh, 'ds'> | null;
   /** N434: việc chính SOS chưa mở tuyến — khối chọn bước đứng ngay sau Mô tả (trên Case), thay khối Tuyến. */ chon?: ReactNode;
   mon?: string | null; /** Việc chính SOS (`gv.g` mượn loại `phoi_hop`, id = lượt). */ chaLoai?: string; /** Bước của chính việc này khi không khớp theo loại × id. */ dang?: (b: BuocTuyen) => boolean;
