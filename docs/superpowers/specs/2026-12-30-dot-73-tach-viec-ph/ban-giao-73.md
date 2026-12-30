@@ -1,0 +1,61 @@
+# Bàn giao Đợt 73 · Trao đổi với PH, mỗi lần một việc riêng (N572)
+
+Nhánh `claude/dot-72-viec-con-69554e`, nối sau Đợt 72. Không mở PR. Chưa chạy `npm run check` đầy đủ (PTA chạy khi ghép).
+
+## Trước và sau, theo cái thấy trên màn
+
+| Chỗ | Trước | Sau |
+|---|---|---|
+| Danh sách Công việc | một HV có hai lần xử lý: một dòng "2 nội dung · mới" | hai dòng, mỗi dòng bậc và hạn của mình |
+| Khung việc | hai thẻ có ô tích, "tích = báo trong lần gọi này", "1/2 nội dung" | khung một việc: Mô tả, tệp, vi phạm, Kết quả, Hoàn thành của đúng việc đó |
+| Hoàn thành, Hoàn tác, Bỏ, Khôi phục, Trả lại | cả nhóm hoặc phần đang tích | đúng một việc |
+| Đổi người phụ trách | kéo theo mọi việc cùng loại của HV | chỉ việc đó |
+| Chuông | việc thứ hai báo "Nội dung mới" | "Việc mới", mỗi việc một tin |
+| Dòng "n HV" (N409) | HV có hai việc vẫn một dòng con | hai dòng con, nhãn "2 HV · 3 việc". Chỉ một HV thì không gộp |
+| Đang theo dõi, Đã hoàn thành, Phân tích, hồ sơ HV | nhắc nhở cũ của một HV gộp một dòng | mỗi việc một dòng |
+| Lần đã báo chung từ trước | mở ra đủ các thẻ | mỗi việc chỉ hiện việc đó, Kết quả cũ vẫn đọc được. Dữ liệu giữ nguyên |
+
+Khung Chuyển lớp nhiều HV không đổi cách làm. "Nội dung mới" còn dùng ở một chỗ: GVCN thêm vi phạm vào lần xử lý TVV chưa báo (N303), vì đó là cùng một việc.
+
+## PTA cần biết
+1. **Lệch luật 3 của kế hoạch, có chủ ý.** Trigger (b) nay chỉ chạy khi việc đổi loại, không chạy khi mở lại. Để như cũ thì Hoàn tác một việc đã giao riêng sẽ mất người phụ trách, trái "Hoàn tác đúng một việc".
+2. **Nhắc nhở cũ mở lại giữ hạn của chính nó** (`nhacNho.ts`), trước đây lấy hạn của việc đang mở. Chỗ này không có trong bảng kế hoạch.
+3. **Tin "Có kết quả":** TVV báo hai việc của một HV, GVCN vẫn một tin chưa đọc ghi đủ hai việc (cách gộp tin sẵn có). Người chỉ theo dõi nhận mỗi việc một tin, trước đây báo chung thì một.
+4. Khối Tuyến đang ăn nhờ viền của lớp `.nd` (thẻ nội dung). Đã chuyển viền đó sang luật riêng của Tuyến để hình không đổi.
+
+## Migrate
+`migratePrN223`: bỏ hai trigger, tạo một, giữ một; không đổi hàng nào. Thử trên bản chép: 721 hàng `viec_bao_ph` trùng từng byte, chạy lần hai không ghi gì. `schema.sql` khớp.
+
+## Câu hỏi logic (K19)
+
+| Câu | Trả lời | Phép kiểm |
+|---|---|---|
+| Hoàn tác xử lý vi phạm | rút đúng việc của lần đó; HV còn việc khác thì tin "Việc mới" của việc đã rút vẫn ẩn | D73-4, `prN280` F5 |
+| Trả lại một lần khi HV còn việc khác | việc của lần đó "Chờ GVCN sửa", việc kia giữ hạn, vẫn báo được | D73-7, `prN298` N298 ② |
+| Vi phạm bổ sung (N159) | sinh việc riêng như trước, một tin "Việc mới"; thêm nữa thì vào chính việc bổ sung đó | `prN298` N303, `prDot18b` 18b-7 |
+| Chuyển lớp nhập Kết quả Final | không vỡ: cuộc gọi đó vốn là một hàng mang cả hai nguồn | `prN280` E5, `prLpb0` |
+| E4, F1: hai người cùng bấm, bấm đôi | báo "đã xong từ trước", không ghi lần hai | `prN223` E4 |
+| F4: người ngoài phạm vi theo dõi một việc | việc khác của HV: 403 | `prN287` N287-20 |
+| I1: migrate chạy lại | không ghi | D73-8, `prN223`, `prN280` |
+
+## Tốc độ
+Bỏ một lượt gom, không thêm request hay câu SQL. `tocDo.run` đạt; chụp lại 4 ảnh số liệu Công việc. Đã so mã trước và sau trên bản chép, 82 tài khoản, Của tôi và Tất cả: chỉ thêm đúng các việc từng nằm trong dòng gộp. TVV trong ảnh chủ SP: 77 lên 81 việc, trong đó Trao đổi với PH 57 lên 61.
+
+## Đã kiểm
+- `prDot73` 9 ca đạt. Lượt đỏ trước khi sửa: ca 1, 2, 4, 6, 9 đỏ đúng chỗ gom; ca 3, 7, 8 lúc đó hỏng do cách dựng ca nên chưa thấy đỏ đúng lý do; ca 5 vốn đã đạt. 38 tệp phép kiểm liên quan: 828 ca đạt. `tsc` máy chủ và web, `tocDo.run` đạt.
+- `sosV3` đỏ ba ca khi chạy riêng nhóm, y như Đợt 72, có sẵn ở mã gốc.
+- `kiem.mjs`: 8 mục "phải sửa" ở dòng có sẵn (dấu ⚠, viền focus viết ở CSS chung), không mục nào ở phần mới.
+- **Chưa mở màn sau khi sửa, không có ảnh sau:** chủ SP bảo không cần (30/12). Ảnh trước ở scratchpad.
+- `kiem-chong-cat`, `kiem-tran-chu`, `kiem-t8-cong-viec` không chạy được ở worktree (thiếu gói `playwright`): check đầy đủ sẽ chạy.
+
+## Phép kiểm cũ đã sửa theo N572
+Đổi mong đợi: `prN223`, `prN279`, `prN280`, `prN287`, `prN298`, `prN219A5`, `prRa16`, `prRa20b`, `prC`, `prDot23a`, `prDot27`, `prDot36c`, `prDot39a3`, `prDot53c`, `prDot72`, `nhacNho`, `prDot37d`, `tocDo.run`, `catBaoPh0`.
+Bỏ hẳn vì phần được kiểm không còn: tích sẵn nội dung (`prN298` N295 ⑨), dòng "2 nội dung" (`prDot39a3`), chặn báo chung khác loại (`prN280`, thay bằng ca gửi hai việc một lần thì 400).
+
+## Để bấm thử cuối
+- TVV mở HV có hai việc Vi phạm: hai dòng, mở từng dòng ra đúng bậc, đúng vi phạm.
+- Hoàn thành một việc, bấm Hoàn tác: việc kia không đổi.
+- Dòng "n HV" mở ra HV có hai dòng con.
+- Đổi người phụ trách một việc: việc kia giữ người cũ.
+- ⋯ › Bỏ việc rồi Hoàn tác; ⋯ › Trả lại cả lần xử lý khi HV còn việc khác.
+- Khung Chuyển lớp nhiều HV: ghi Kết quả chung, Hoàn thành n HV, Hoàn tác.

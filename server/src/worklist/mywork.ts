@@ -45,7 +45,7 @@ import { viecThiThat } from '../loTrinh/thiThat.ts';
 import { viecBuocTiep } from '../loTrinh/buocTiep.ts';
 import { giuViecQl, laLeadTvv, vaiTvvConHieuLuc, viecHoSoTvv } from './viecTvv.ts';
 import { khaiDuoc } from '../yThuc/xuLy.ts';
-import { CHO_GV_SUA, gomBaoPhTheoEm, viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
+import { CHO_GV_SUA, viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
 import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
 import { soHanGio } from '../../../shared/domain/hienThiNgay.ts';
 import { dongViecGiao, dongXuLyHetDot, ganGio, ganKhan, laLeadBpxl, nguoiGiuVai, tenGhiDeMap, vaiQuanLyLam, viecGiaoChoToi } from './giaoViec.ts';
@@ -188,11 +188,7 @@ export type WorkItem = {
   pa?: { kind: string; moTa: string | null; nguoiId: number | null; nguoi: string | null; soBuoi: number | null };
   /** SV-YT-TVV: id việc Trao đổi với PH (`viec_bao_ph`) — form ghi kết quả gửi đúng việc. */
   viecId?: number;
-  /** N223 (chủ SP 15/12): việc Trao đổi với PH của MỘT em gom từ ≥ 2 nội dung đang mở (`gomBaoPhTheoEm`) — số nội dung · nguồn ngắn · có nội dung mới · id từng nội dung. */
-  noiDung?: { so: number; nguon: string[]; moi: boolean; ids: number[] };
-  /** N223: trường tạm của dòng Trao đổi với PH trước khi gom (lớp hiện tại của em · nội dung mới) — `gomBaoPhTheoEm` xoá. */
-  _em?: { lop: { id: number; code: string } | null; moi: boolean; loai: LoaiBaoPh };
-  /** N280 ② (chủ SP 19/12): loại việc Trao đổi với PH (`loaiBaoPh`) — chỉ gộp cùng loại (dòng một HV ở máy chủ, dòng nhóm nhiều HV ở web). */
+  /** N280 ② (chủ SP 19/12): loại việc Trao đổi với PH (`loaiBaoPh`) — dòng nhóm nhiều HV ở web chỉ gộp cùng loại. */
   loaiBaoPh?: LoaiBaoPh;
   /** N524 ②: Trao đổi với PH của lần không nâng bậc — dòng dưới ghi "Chỉ nhắc nhở". */ chiNhac?: true;
   /** TL-1 (N61): việc Trao đổi với PH có yêu cầu trả lại đang mở — "Chờ GV sửa", hạn tạm dừng (urgency luôn normal). Chỉ có khi đúng. */
@@ -1097,7 +1093,6 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const chiGiao = () => {
     themKhungGiao(() => false);
     ganGio(giao, demoToday());
-    gomBaoPhTheoEm(giao);   // N223: mỗi em một việc Trao đổi với PH
     ganTenNguoi(giao, p.userId, f.kemVai);
     ganKhan(giao);   // KHAN (N84)
     if (f.nguoi === 'tat-ca') { const nguoiKhac = giao.filter((it) => !it.mine), lt = lamThayCua(pGoc, nguoiKhac); for (const it of nguoiKhac) it.lamThay = lt(it); }   // N560 ⑤: Lead BPXL
@@ -2558,8 +2553,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   }
   if (f.chiKhung) { const giu = items.filter((it) => laKhungGiao(it, p.userId)); items.splice(0, items.length, ...giu); }
   boQua30(items);
-  ganGio(items, today);   // N326: trước khi gộp — hạn sớm nhất tính cả giờ
-  gomBaoPhTheoEm(items);   // N223: SAU lọc 30 ngày (lọc từng nội dung), sau ghép việc giao (trùng khoá đã bỏ theo từng nội dung)
+  ganGio(items, today);   // N326
   /* Đợt 28b (N437): tên người · cờ Khẩn đi chung lượt; `lamThayCua` cần `mine` nên theo sau tên người. Chạy thử trên bản sao dòng: `ganKhan` ghép tên riêng vào tiêu đề, chạy hai lần trên cùng dòng thì tên HV có thể lặp. */
   const nhap = items.map((it) => ({ ...it }));
   docTruoc([() => { ganTenNguoi(nhap, p.userId, f.kemVai); if (tatCa) lamThayCua(nguoiXem, nhap.filter((it) => !it.mine)); }, () => ganKhan(nhap)]);

@@ -185,11 +185,8 @@ function Cum({ nhan, nut, rong, nutTrong, children }: { nhan: ReactNode; nut?: R
 type Loi = { chu: string; xungDot: boolean; /** Đợt 3 · Việc 12: máy chủ chặn theo luật (vd Xếp lịch tự xong theo Kết quả họp — N67), không phải lưu hỏng. */ tin?: boolean };
 const loiCua = (e: any): Loi => ({ chu: e?.message ?? t('Không lưu được'), xungDot: e instanceof ApiError && e.status === 409, tin: e instanceof ApiError && !!e.details?.tuXong });
 
-export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anTheoDoi, anDoi, onDaDoi, onXoa, tenHv, anChu, sauMoTa, sauKetQua, thanhThem, oHt, sauDau, sauHan, oHan, chuHt, phanHt, thieuHt, thaoTac = thaoTacChung, ...o }: Omit<OKhuon, 'dau' | 'moTaChinh' | 'moTa' | 'ketQua'> & {
+export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anTheoDoi, anDoi, onDaDoi, onXoa, tenHv, anChu, sauMoTa, sauKetQua, thanhThem, oHt, sauDau, sauHan, oHan, thaoTac = thaoTacChung, ...o }: Omit<OKhuon, 'dau' | 'moTaChinh' | 'moTa' | 'ketQua'> & {
   /** Đợt 3 · Việc 8: ô Hạn panel tự vẽ (Theo dõi BC đợt sửa hạn được — `OHanKhoi`) thay giá trị hạn của khối. */ oHan?: ReactNode;
-  /** Còn thiếu ngoài Kết quả (chưa tích nội dung nào) — không hoàn thành, chữ này dưới nút. */ thieuHt?: string | null;
-  /** N223: tích một phần nội dung ("1/2") — nhãn ô Hoàn thành nói rõ, như `DauEmBaoPh`. */ phanHt?: string | null;
-  /** N223: chữ thêm sau tên việc trong toast Hoàn thành ("2 nội dung"). */ chuHt?: string;
   /** Đợt 41b: dòng trạng thái ngay dưới khối đầu, trên Mô tả (SOS chờ Head duyệt phần bỏ). */ sauDau?: ReactNode;
   /** N171 [XM-1]: chữ ngay sau ngày hạn (lô: "· n HV khác"). */ sauHan?: ReactNode;
   /** N171 (mockup v35): ô Trạng thái do panel vẽ — lô "n/N đã báo", việc lẻ dấu ○ / ✓ bấm được (thay nút Hoàn thành chung). */ oHt?: ReactNode;
@@ -316,12 +313,11 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   const kqDang = useRef<Promise<string> | null>(null);
   /** Chữ Kết quả còn chưa lưu (lần lưu trước lỗi) — Hoàn thành lưu lại chữ đó trước (như `useEmBaoPh`). */
   const kqGhi = useRef<(() => void) | null>(null);
-  useEffect(() => { if (g.ketQua?.noiDung?.trim()) setChanHt(false); }, [g.ketQua?.noiDung, thieuHt]);
+  useEffect(() => { if (g.ketQua?.noiDung?.trim()) setChanHt(false); }, [g.ketQua?.noiDung]);
   const kqHop = g.meeting?.phan === 'ket_qua';   // Đợt 3 · e (PTA 22/12): Kết quả họp theo mẫu Trao đổi với PH — chưa ghi Kết quả thì không xong
   /** Trả false = chưa đổi được (thiếu Kết quả, lỗi) — nơi gọi dừng tại chỗ. */
   const doiHoanThanh = async (xong: boolean, choHoanTac = true): Promise<boolean> => {
     if (dangHt) return false;
-    if (xong && thieuHt) { setChanHt(true); return false; }
     let kq = g.ketQua?.noiDung ?? '';
     if (xong && !kqDang.current && kqGhi.current) { kqGhi.current(); if (!kqDang.current) return false; }   // không lưu được (quá dài): ô tự báo
     if (kqDang.current) { try { kq = await kqDang.current; } catch { return false; } }   // lưu lỗi: ô tự báo "Chưa lưu · Thử lại"
@@ -337,7 +333,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
       if (!xong && (moi.han !== g.han || (moi.gio ?? null) !== (g.gio ?? null))) setHanDoi((x) => ({ truoc: g.loai === 'tinh_hinh' ? g.han : g.hanChon, gio: g.gio ?? null, n: (x?.n ?? 0) + 1 }));
       /* N223 ⑤: máy chủ không làm lại — báo trạng thái thật, đọc lại, không toast "Hoàn thành". */
       if (daCo) { toast.push('ok', xong ? t('Việc đã xong từ trước — đã tải lại') : t('Việc đã mở từ trước — đã tải lại')); reload(); return true; }
-      const ten = [g.tieuDe.split(' · ')[0], chuHt].filter(Boolean).join(' · ');
+      const ten = g.tieuDe.split(' · ')[0];
       if (choHoanTac) toast.hoanTac(xong ? `${t('Hoàn thành')} · ${ten}` : `${t('Mở lại')} · ${ten}`,   /* v35 b1: "✓ Hoàn thành · {việc} · Hoàn tác" · N273 c16: "Bỏ hoàn thành" → "Mở lại" */
         () => void doiHoanThanh(!xong, false), { key: `ht:${g.loai}:${g.id}` });
       return true;
@@ -360,7 +356,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   const hoiSau = useRef<(nut: HTMLElement) => Promise<boolean>>(async () => true);
   hoiSau.current = async (nut) => {
     return gacRoiViec({
-      nenHoi: nenHoiHoanThanh({ vuaGo: daGo.current, coThe: !!ht?.coThe, xong: !!ht?.xong, daRut: !!ht?.daRut, thieu: !!thieuHt, ketQua: g.ketQua?.noiDung }),
+      nenHoi: nenHoiHoanThanh({ vuaGo: daGo.current, coThe: !!ht?.coThe, xong: !!ht?.xong, daRut: !!ht?.daRut, ketQua: g.ketQua?.noiDung }),
       hoi: async () => {
         const tra = await new Promise<'ht' | 'luu' | null>((r) => setHoiHt({ nut, tra: r }));
         setHoiHt(null);
@@ -419,11 +415,9 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
               : ht.chiCase ? <TrangThaiViec xong={false} moLai dang={dangHt} chu={t('Chỉ còn Case')} onClick={ht.coThe ? () => void doiHoanThanh(false) : undefined} />
               : <TrangThaiViec xong={ht.xong} dang={dangHt} onClick={ht.coThe ? () => void doiHoanThanh(!ht.xong) : undefined}
                 chu={!gGoc.mo && !ht.xong ? (g.choBo ? t('Tạm dừng') : t('Đã bỏ')) : undefined} />}
-            {/* Đợt 61: "1/2 nội dung" đứng dưới nút, nhường bề ngang cho tên người phụ trách. */}
-            {phanHt && gGoc.mo && !ht.xong && !ht.chiCase && <span className="kgv-con text-center">{t('{n} nội dung', { n: phanHt })}</span>}
             {/* N112: việc chính đã Hoàn thành mà còn việc con mở → "còn n việc con" ngay dưới nút. */}
             {ht.xong && (gGoc.conMo ?? 0) > 0 && <span className="kgv-con">{t('còn {n} việc con', { n: gGoc.conMo })}</span>}
-            {chanHt && !ht.xong && <span key={moKq} id={idChan} role="alert" className="kgv-con chan">{thieuHt ? thieuHt : kqHop ? t('Còn thiếu Kết quả ↑') : g.coTheSuaKetQua ? t('Ghi Kết quả trước khi Hoàn thành.') : t('Chờ người phụ trách ghi Kết quả.')}</span>}
+            {chanHt && !ht.xong && <span key={moKq} id={idChan} role="alert" className="kgv-con chan">{kqHop ? t('Còn thiếu Kết quả ↑') : g.coTheSuaKetQua ? t('Ghi Kết quả trước khi Hoàn thành.') : t('Chờ người phụ trách ghi Kết quả.')}</span>}
           </span>
         )}
         {!chiHan && (

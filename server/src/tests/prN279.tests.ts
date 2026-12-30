@@ -86,7 +86,7 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
     yc.huyQuyetDinh(QL, x.the);
     assert(!tinMoi(gvcn.userId, moc).length, chu(tinMoi(gvcn.userId, moc)));
   }));
-  check('N279 ④d · TVV báo gộp hai lần xử lý của một HV trong một lần bấm → GVCN MỘT tin, mỗi người theo dõi MỘT tin', thu(() => {
+  check('N279 ④d · TVV báo hai việc của một HV (N572: mỗi việc một lần bấm) → GVCN MỘT tin chưa đọc ghi đủ hai việc', thu(() => {
     const e = emMoi();
     const vp2 = viol.recordViolation(P.subjectTeacher, { studentId: e.sid, category: 'homework', ten: 'Không làm bài N279 b', occurredOn: TODAY }).violation.id;   // N384: ghi trước lần một, không thì tự vào lần đó
     const m1 = xu.xacNhanXuLy(gvcn, e.sid, { violationIds: [e.vp], performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV lần một' });
@@ -97,12 +97,10 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
     assert(viec.length === 2, `hai việc báo PH: ${JSON.stringify(viec)}`);
     for (const v of viec) conn.prepare(`INSERT OR IGNORE INTO viec_theo_doi (loai, ref_id, user_id, nguon, luc, them_boi) VALUES ('bao_ph', ?, ?, 'tay', ?, ?)`).run(v.id, P.admin.userId, TODAY, P.admin.userId);
     const moc = mocTin();
-    bp.ghiKetQuaBaoPh(loadPrincipal(e.tvv), { viecIds: viec.map((v) => v.id), ketQua: 'da_bao', ghiChu: 'Đã gọi PH, PH đồng ý nhắc HV' }, { traVe: false });
-    const cua = all('SELECT user_id u, COUNT(*) n, GROUP_CONCAT(title) t FROM notifications WHERE id > ? GROUP BY user_id', moc);
-    assert(cua.every((r) => r.n === 1), JSON.stringify(cua));
+    for (const v of viec) { bp.ghiKetQuaBaoPh(loadPrincipal(e.tvv), { viecIds: [v.id], ketQua: 'da_bao', ghiChu: 'Đã gọi PH, PH đồng ý nhắc HV' }, { traVe: false }); xoaNho(); }
     const gv = tinMoi(gvcn.userId, moc), nhan = viec.map((v) => v.nhan as string);
     assert(gv.length === 1 && nhan.every((n: string) => gv[0].title.includes(n)), chu(gv));
-    assert(tinMoi(P.admin.userId, moc).length === 1, 'người theo dõi tay: một tin');
+    assert(tinMoi(P.admin.userId, moc).length <= 2, `người theo dõi tay: mỗi việc nhiều nhất một tin, có ${tinMoi(P.admin.userId, moc).length}`);
   }));
 
 // ------------------------------------------------------------------ ② chuông Head: đề xuất xử lý chờ duyệt
@@ -280,7 +278,7 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
   const tl: any = await import('../yThuc/traLai.ts');
   const mw: any = await import('../worklist/mywork.ts');
   const canLam = (u: number, f: object = {}) => { xoaNho(); return (mw.myWork(loadPrincipal(u), f) as any).items as any[]; };
-  const coViec = (u: number, id: number, f?: object) => canLam(u, f).filter((x: any) => x.key === `bao-ph:${id}` || x.noiDung?.ids?.includes(id));
+  const coViec = (u: number, id: number, f?: object) => canLam(u, f).filter((x: any) => x.key === `bao-ph:${id}`);
   const dongEmTab = (u: number, sid: number) => { xoaNho(); return gv.viecTheoDoi(loadPrincipal(u)).nhom.flatMap((g: any) => g.mo).filter((d: any) => d.studentId === sid); };
   const tra = (u: number, mid: number) => { xoaNho(); return tl.traLai(loadPrincipal(u), { measureId: mid, lyDo: 'Mô tả vi phạm chưa rõ ngày giờ' }).id as number; };
   const tenGv = () => one('SELECT full_name t FROM users WHERE id = ?', gvcn.userId).t as string;

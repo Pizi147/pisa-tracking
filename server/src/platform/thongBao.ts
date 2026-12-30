@@ -6,7 +6,6 @@ import { trangThaiYThuc } from '../yThuc/trangThai.ts';
 import { loi } from '../util.ts';
 import { can, loadPrincipal, lopDayDu, type Principal } from '../permissions.ts';
 import { KIND_DA_BO_CHUONG } from '../migrate/prChuongTinBo.ts';
-import { LOAI_BP_SQL } from '../../../shared/domain/baoPhTvv.ts';
 import { DUOI_HUY_KT, xepTin } from '../../../shared/domain/tinChuong.ts';
 import { BANG_VIEC_MO, LOAI_GIAO } from '../worklist/giaoViec.ts';
 import { BANG_KHUNG, khungConMo, laKhung } from '../worklist/khungViec.ts';
@@ -64,12 +63,11 @@ export type TabChuong = (typeof TAB_CHUONG)[number];
 export const DANH_DAU_TOI_DA = 200;
 
 /**
- * N279 ①: tin "Việc mới · Trao đổi với PH" ẩn khi việc đã BỎ (GV rút, GVCN thu hồi, Hoàn tác chuyển lớp, lượt huỷ…) và HV không còn việc mở cùng loại — lọc lúc đọc, MỘT chỗ cho mọi
+ * N279 ①: tin "Việc mới · Trao đổi với PH" ẩn khi việc đã BỎ (GV rút, GVCN thu hồi, Hoàn tác chuyển lớp, lượt huỷ…) — lọc lúc đọc, MỘT chỗ cho mọi
  * đường bỏ việc; việc mở lại thì tin tự hiện lại. Việc xoá hẳn: `donViec` gỡ tin.
  * ponytail: tin lô ("n HV", link /cong-viec) không lọc — tin không giữ id từng việc; cần thì ghi danh sách id vào tin.
  */
-const TIN_BAO_PH_DA_BO = `(COALESCE(n.dedup_key, '') GLOB 'bao-ph-moi:*' AND n.duong <> '/cong-viec' AND EXISTS (SELECT 1 FROM viec_bao_ph b WHERE b.id = n.entity_id AND b.trang_thai = 'bo'
-  AND NOT EXISTS (SELECT 1 FROM viec_bao_ph o WHERE o.student_id = b.student_id AND o.trang_thai = 'mo' AND ${LOAI_BP_SQL('o')} = ${LOAI_BP_SQL('b')})))`;
+const TIN_BAO_PH_DA_BO = `(COALESCE(n.dedup_key, '') GLOB 'bao-ph-moi:*' AND n.duong <> '/cong-viec' AND EXISTS (SELECT 1 FROM viec_bao_ph b WHERE b.id = n.entity_id AND b.trang_thai = 'bo'))`;
 
 /** N279 ②: tin "Duyệt xử lý vi phạm" CHƯA ĐỌC ẩn khi thẻ không còn chờ (duyệt, từ chối, rút, tự chốt…) — lọc lúc đọc như trên; Huỷ quyết định thì thẻ chờ lại, tin tự hiện. Đã đọc: giữ làm lịch sử. */
 const TIN_DUYET_DA_XONG = `(COALESCE(n.dedup_key, '') GLOB 'duyet-yt:*' AND n.read_at IS NULL AND COALESCE(ycd.trang_thai, '') <> 'cho')`;

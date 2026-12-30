@@ -10,7 +10,6 @@ export const EN_N252 = {
   '{a}/{b} HV đã chọn': '{a}/{b} students selected',
   '{n} HV chưa mở lại được — mở HV đó để mở lại.': '{n} students not reopened — open that student to reopen.',
   'Đã báo PH · {n} HV': 'Parents informed · {n} students',
-  'có thêm nội dung — ghi riêng': 'more topics — write separately',
   'Riêng': 'Own',
   'Đưa vào Hoàn thành chung': 'Add to shared completion',
   'Dùng cho {n} HV chưa ghi': 'Use for {n} students without one',

@@ -80,10 +80,10 @@ export async function runPrDot36cTests(t: YThucTestKit) {
     assert(!dong(TVV, e.sid).length && ve.length === 3 && han(ve) === han(truoc) && ve.every((x) => x.ten === 'Gán TVV'), `Hoàn tác: ${han(ve)}`);
   }));
 
-  check('D36C-2 · một việc nhiều nội dung (hai vi phạm) của HV không TVV: dòng gộp vẫn tên "Gán TVV"; hồ sơ HV nút "Gán TVV"', thu(() => {
+  check('D36C-2 · hai việc vi phạm của HV không TVV (N572): hai dòng, dòng nào cũng tên "Gán TVV"; hồ sơ HV nút "Gán TVV"', thu(() => {
     const e = em(); viPham(e.sid); viPham(e.sid);
     const ds = dong(HEAD, e.sid);
-    assert(ds.length === 1 && ds[0].noiDung?.so === 2 && ds[0].ten === 'Gán TVV', JSON.stringify(ds.map((x) => [x.ten, x.noiDung])));
+    assert(ds.length === 2 && ds.every((x) => x.ten === 'Gán TVV'), JSON.stringify(ds.map((x) => x.ten)));
     const p = loadPrincipal(HEAD);
     const kq = viecCuaHocVien(p, e.sid, cases.skillSupportBoard(p, e.sid), { trangThaiEm: 'active', lopId: LOP, chuongTrinh: null, yThuc: null, miniTest: null, dai: null } as any);
     assert(kq.cuaBan.find((x: any) => x.key === ds[0].key)?.nut === 'Gán TVV', `hồ sơ: ${JSON.stringify(kq.cuaBan.map((x: any) => [x.key, x.nut]))}`);

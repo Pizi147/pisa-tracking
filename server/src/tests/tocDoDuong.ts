@@ -2478,7 +2478,7 @@ export const TRAN_VH_DUOC_GIAO = { cau: 21, dong: 59 };
  */
 /** TUYEN-2 (PTA chốt): GET /y-thuc/bao-ph-lo — bảng Trao đổi với PH nhiều em (chuỗi chấm + Máy điền sẵn theo lô, gọi khi mở panel). Đo ở tocDo.run.ts. */
 export const TRAN_BAO_PH_LO = { cau: 26, dong: 190 };   // N219 A5: đo 23 câu · 170 dòng (6 việc = 5 Phối hợp SOS + 1 Kết quả Final — Q7: Progress chờ Báo cáo PH nên mẫu bớt việc Progress); main cùng phép đo 20 câu · 145 dòng (4 SOS + 2 Progress) — câu thêm theo LOẠI nguồn, không theo số HV → câu đo + 3, dòng ≈ đo × 1,1 · N223: 24 câu 176 dòng (+1 câu cố định: nội dung các em theo lô)
-/** N223 (mockup ⑥c): cùng đường, lô MỌI nguồn (vi phạm · tình hình · em nhiều nội dung) — `noiDungCacEm` theo lô: câu không theo số em (tocDo.run.ts đo cả N+1). */
+/** C2: cùng đường, lô MỌI nguồn (vi phạm · tình hình · Phối hợp · Chuyển lớp): câu không theo số em (tocDo.run.ts đo cả N+1). */
 export const TRAN_BAO_PH_LO_MOI_NGUON = { cau: 31, dong: 180 };   // Đợt 2 (PR-87 / PR-90), N298: 30 → 31 — nội dung đang chờ GV sửa của mọi em trong lô, một câu cố định; đo 31 câu · 150 dòng · PR-79 (N284): +1 câu cố định cả lô — việc con giao tay của tuyến (`themViecCon`) · đo 27 câu · 145 dòng (6 em trộn vi phạm / Phối hợp / Chuyển lớp)
 /** LPB-2b: cùng đường, việc nguồn Chuyển lớp (trần tạm — đo xong ghi lại bên dưới). */
 export const TRAN_BAO_PH_LO_CL = { cau: 30, dong: 200 };

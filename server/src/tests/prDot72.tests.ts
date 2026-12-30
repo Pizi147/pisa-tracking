@@ -58,7 +58,6 @@ export async function runPrDot72Tests(t: any) {
   /** Nhiều lần xử lý của một HV, lần i mang đầu chữ thứ i. */
   const nhieuLan = (...dau: string[]) => { const sid = em(); return dau.map((d) => [d, vpCua(sid, d)] as const).map(([d, v]) => lan(sid, d, v)); };
   const khoi = (p: any, loai: string, id: number) => doc(() => gv.xemGiaoViec(p, loai, id));
-  const the = (p: any, id: number) => doc(() => bp.xemViecBaoPh(p, id)).noiDung as any[];
   const ten = (ds: any[] | undefined) => (ds ?? []).map((x) => x.displayName);
   const tom = (g: { tep?: any[]; viPham?: any[] | null }) => ({ rieng: ten(g.tep), vp: (g.viPham ?? []).map((x: any) => ten(x.tep)) });
   const khoiTom = (g: any) => tom({ tep: g.viecChinh?.tep, viPham: g.viPham });
@@ -77,26 +76,17 @@ export async function runPrDot72Tests(t: any) {
     bang(khoiTom(khoi(tvv, 'bao_ph', x.bp)), { rieng: ['a-rieng', 'a-them'], vp: [['a-vp1'], ['a-vp2']] }, 'sau khi GVCN thêm và lấy lại');
   }));
 
-  await checkAsync('D72-2 · Việc nhiều nội dung: mỗi thẻ tệp của mình; số câu không tăng theo số thẻ', thu(() => {
+  await checkAsync('D72-2 · Hai việc của một HV (N572): mỗi khung tệp của lần mình, đã báo xong vẫn đủ', thu(() => {
     const [a, b] = nhieuLan('a', 'b');
-    const ds = the(tvv, a.bp);
-    bang(ds.map((x) => tom(x)), [{ rieng: ['a-rieng'], vp: [['a-vp1'], []] }, { rieng: ['b-rieng'], vp: [['b-vp1'], []] }], 'hai thẻ');
-    let sid = a.sid;
-    const dem = () => chayTrongRequest('GET', () => { const c0 = soCauSql(); bp.noiDungCacEm(tvv, [sid], TODAY, {}, new Set([bp.khoaNd(sid, 'vi_pham')])); return soCauSql() - c0; });
-    const hai = doc(dem);
-    sid = lan().sid;
-    const mot = doc(dem);
-    assert(hai === mot, `1 thẻ ${mot} câu, 2 thẻ ${hai} câu`);
-    /* Báo xong cả hai trong một lần: thẻ đã báo vẫn đủ tệp. */
-    doc(() => bp.ghiKetQuaBaoPh(tvv, { viecIds: [a.bp, b.bp], ketQua: 'da_bao', ghiChu: 'Đã báo PH, PH nắm được' }));
-    bang(the(tvv, a.bp).map((x) => tom(x)), [{ rieng: ['a-rieng'], vp: [['a-vp1'], []] }, { rieng: ['b-rieng'], vp: [['b-vp1'], []] }], 'thẻ đã báo');
+    const du = (ten: string) => bang([a, b].map((x) => khoiTom(khoi(tvv, 'bao_ph', x.bp))), [{ rieng: ['a-rieng'], vp: [['a-vp1'], []] }, { rieng: ['b-rieng'], vp: [['b-vp1'], []] }], ten);
+    du('đang mở');
+    for (const x of [a, b]) doc(() => bp.ghiKetQuaBaoPh(tvv, { viecIds: [x.bp], ketQua: 'da_bao', ghiChu: 'Đã báo PH, PH nắm được' }));
+    du('đã báo');
   }));
 
   await checkAsync('D72-3 · Người được giao tay ngoài phạm vi HV: đọc chữ GVCN + vi phạm, mở đúng tệp đang hiện; tệp đã bỏ, lần khác, HV khác, người ngoài, người chỉ theo dõi → 403', thu(async () => {
     const [x, khac] = nhieuLan('a', 'b'), hvKhac = lan(), n = ngoai(), la = ngoai(), td = ngoai();
     assert(await mo(n, x.tr) === 403, 'chưa giao thì không mở được');
-    /* Việc đang mở cùng loại của HV đi cùng một người giữ (N223): lần khác phải là việc đã báo xong từ trước, không giao theo. */
-    conn.prepare("UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE id = ?").run(khac.bp);
     giao('bao_ph', x.bp, n.userId);
     const g = khoi(n, 'bao_ph', x.bp);
     assert(g.viecChinh?.moTa === CHU && g.viecChinh.coTheSua === false, `chữ GVCN: ${JSON.stringify(g.viecChinh)}`);
@@ -166,11 +156,10 @@ export async function runPrDot72Tests(t: any) {
     assert(khoi(gvcn, 'xu_ly', x.sid).viecChinh === null, 'việc chính không có Mô tả việc chính');
   }));
 
-  await checkAsync('D72-7 · Web: tệp đi cùng khối, vẽ ở Mô tả việc chính, thẻ nội dung và dòng vi phạm; dòng có tệp mở sẵn; không nút gỡ', async () => {
+  await checkAsync('D72-7 · Web: tệp đi cùng khối, vẽ ở Mô tả việc chính và dòng vi phạm; dòng có tệp mở sẵn; không nút gỡ', async () => {
     const f = (p: string) => fs.readFileSync(p, 'utf8');
-    const khoiW = f('web/src/modules/congViec/KhoiGiaoViec.tsx'), theW = f('web/src/modules/congViec/PanelBaoPhTvv.tsx'), dong = f('web/src/modules/yThuc/TraLai.tsx');
+    const khoiW = f('web/src/modules/congViec/KhoiGiaoViec.tsx'), dong = f('web/src/modules/yThuc/TraLai.tsx');
     assert(/<TepXem tep=\{[^}]*vc\.tep/.test(khoiW) && !/tep: sos \? undefined : \[\]/.test(khoiW), 'Mô tả việc chính');
-    assert(/<TepXem tep=\{x\.tep\}/.test(theW), 'thẻ nội dung');
     assert(/<TepXem tep=\{x\.tep\}/.test(dong) && /moSan && \(!!x\.moTa\.trim\(\) \|\| !!x\.tep\?\.length\)/.test(dong), 'dòng vi phạm');
   });
 }

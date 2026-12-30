@@ -17,9 +17,9 @@ export function catBaoPh0(schema: string): string {
   return cat;
 }
 
-/** N223 / N280 ②: cắt ba trigger người giữ Trao đổi với PH (đọc lenh_chuyen_id, tinh_hinh_id) — DB cũ chưa có; `migratePrN223` tạo. */
+/** N572 (trước: N223 · N280 ②): cắt hai trigger người giữ Trao đổi với PH (đọc lenh_chuyen_id, tinh_hinh_id) — DB cũ chưa có; `migratePrN223` tạo. */
 export function catN223(schema: string): string {
-  const cat = schema.replace(/-- N223 \+ N280 ②[^\n]*\n(?:CREATE TRIGGER trg_bao_ph_em_[\s\S]*?\nEND;\n){3}/, '');
+  const cat = schema.replace(/-- N572: việc Trao đổi với PH[^\n]*\n(?:CREATE TRIGGER trg_bao_ph_em_[\s\S]*?\nEND;\n){2}/, '');
   if (/trg_bao_ph_em_/.test(cat)) throw new Error('schema.sql đổi khuôn — sửa bộ cắt catN223');
   return cat;
 }

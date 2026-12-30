@@ -157,14 +157,12 @@ export async function runPrRa20bTests(t: any) {
     assert(/return <MoChinhTheoDoi key=\{khoaTd\(d\)\}[\s\S]{0,80}<ThanTheoDoi/.test(td), 'Theo dõi: panel bọc bộ mở tại chỗ + Quay lại');
   });
 
-  check('RA20b-8 · N243: dòng em trong lô không ghi chữ "Chưa báo"; mỗi em một lối vào tuyến "Tuyến ›", N280 ① (chủ SP 19/12): góc phải đầu thẻ ĐẦU, hàng cuối chỉ khi em không có thẻ', () => {
+  check('RA20b-8 · N243: dòng em trong lô không ghi chữ "Chưa báo"; mỗi em một lối vào tuyến "Tuyến ›", N280 ① (chủ SP 19/12): góc phải đầu khối Mô tả, hàng cuối chỉ khi em không có Mô tả', () => {
     const lo = fs.readFileSync('web/src/modules/congViec/PanelBaoPhNhieu.tsx', 'utf8');
     assert(!/statusLabel|t\('Chưa báo'\)/.test(lo), 'dòng em không ghi "Chưa báo"');
     const em = fs.readFileSync('web/src/modules/congViec/KhoiEmBaoPh.tsx', 'utf8');
     assert(!/Tuyến · Nhật ký ›/.test(em) && /onClick=\{onLe\}>\{t\('Tuyến ›'\)\}/.test(em), 'dòng em: một link "Tuyến ›"');
-    assert(/const tuyenCuoi = !noiDung && !em\.moTa \? lkTuyen : null;/.test(em) && (em.match(/\{t\('Tuyến ›'\)\}/g) ?? []).length === 1, 'hàng cuối chỉ có "Tuyến ›" khi em không có thẻ nội dung / Mô tả');
-    const tvv = fs.readFileSync('web/src/modules/congViec/PanelBaoPhTvv.tsx', 'utf8');
-    assert(/const coTuyen = !trongLo \|\| i === 0;/.test(tvv) && (tvv.match(/\{coTuyen && (<span className="nd-m nd-lk-hep">)?\{?tuyen\}/g) ?? []).length === 2, 'thẻ nội dung trong lô: chỉ thẻ đầu có "Tuyến ›" (cả hai chỗ vẽ)');
+    assert(/const tuyenCuoi = !em\.moTa \? lkTuyen : null;/.test(em) && (em.match(/\{t\('Tuyến ›'\)\}/g) ?? []).length === 1, 'hàng cuối chỉ có "Tuyến ›" khi em không có Mô tả');
   });
   check('RA20b-9 · N242 tốc độ: GET /tuyen chuyen_lop_lo thêm ĐÚNG 1 câu (khung việc chính) và mang khung của lần chuyển; đường lô (dungTuyenLo) không thêm câu', () => {
     const neo = (conn.prepare(`SELECT MIN(id) AS n FROM lenh_chuyen_lop GROUP BY lop_nguon_id, ngay_ra_lenh`).all() as { n: number }[]).map((r) => r.n);
@@ -186,7 +184,6 @@ export async function runPrRa20bTests(t: any) {
     assert(/const coNutCha = [^;]*!gopCha && !lui\?\.giu;/.test(kp) && /const luiHien = coNutCha \? undefined : lui;/.test(kp), 'có nút việc chính → không thêm nút view trước');
     assert(/\{luiHien && \(gopCha/.test(kp) && !/\{lui && \(gopCha/.test(kp), 'hàng nút chỉ vẽ luiHien');
     assert(/t\('Về nhóm'\), giu: true/.test(fs.readFileSync('web/src/modules/congViec/PanelBaoPhNhieu.tsx', 'utf8')), 'nhóm Trao đổi PH → em: giữ "‹ Về nhóm"');
-    assert(/t\('Về việc'\), giu: true/.test(fs.readFileSync('web/src/modules/congViec/PanelBaoPhTvv.tsx', 'utf8')), 'màn nội dung → về việc: giữ');
     assert(/dang=\{o\.dang \?\? \(g \? laBuocCua\(g\) : undefined\)\}/.test(fs.readFileSync('web/src/modules/congViec/MucViecCon.tsx', 'utf8')), 'TuyenViec: bước của chính việc không là link (mặc định theo g)');
     const bg = fs.readFileSync('web/src/modules/classes/BanGiaoGvPanel.tsx', 'utf8');
     assert(/\{cho \? <span>\{t\('\{a\}\/\{b\} HV đủ góp ý'/.test(bg), 'RC16: Bàn giao đang chờ không lặp "n HV" cạnh "a/b HV đủ góp ý"');

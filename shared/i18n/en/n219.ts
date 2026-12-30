@@ -7,5 +7,4 @@ export const EN_N219 = {
   'Cùng báo trong lần gọi này': 'Also covered by this call',
   /* N206 Q2: thông báo Kết quả meeting (giaoViec.ts) — dòng giờ họp. */
   'Họp {gio}': 'Meeting {gio}',
-  'Việc cùng báo phải của cùng học viên.': 'Tasks covered together must belong to the same student.',
 } satisfies Record<string, Dich>;

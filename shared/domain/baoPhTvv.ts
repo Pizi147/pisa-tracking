@@ -19,7 +19,7 @@ export const ngayCongBaoPh = (loai: LoaiBaoPh, moc?: string | null) => hanTai(kh
 export const ngayCongBaoPhLonNhat = () => Math.max(...cacBanHan().flatMap((b) => [b.v.bao_ph_vi_pham.ngay, b.v.bao_ph_khac.ngay])) - 1;
 /**
  * TUYEN-2 (mockup v27 T11c, N72 ⑤ — rà PTA #2273 P2-1): MỘT nguồn cho dòng Trao đổi với PH theo nguồn × đợt ở MỌI đường (/my-work theo luật · việc được giao · Tất cả):
- * nhãn nguồn + lớp của dòng (N223: bỏ khoá gộp lớp × nguồn — mỗi em một việc). Việc không theo nguồn (vi phạm, tình hình, Meeting) → null.
+ * nhãn nguồn + lớp của dòng. Việc không theo nguồn (vi phạm, tình hình, Meeting) → null.
  * N193 (chủ SP 10/12): Chuyển lớp gộp theo LỚP MỚI × tuần vào (em từ nhiều lớp cũ cùng sang một lớp = một dòng); lệnh thiếu lớp mới → lớp hiện tại.
  * Nguồn TVV (Phối hợp SOS · Kết quả Progress / Final) trước Chuyển lớp (dòng gộp Final + Chuyển lớp mang nguồn Final).
  */
@@ -36,7 +36,7 @@ export function veGiBaoPh(r: { phKind?: string | null; phLuot?: number | null; n
 /** "Trao đổi với PH · {về gì} · {HV}" — bỏ phần rỗng. */
 export const tenBaoPh = (ve: string, hv?: string | null): string => ['Trao đổi với PH', ve, hv].filter(Boolean).join(' · ');
 /**
- * N280 ② (chủ SP 19/12), N301: bảy loại Trao đổi với PH — chỉ gộp việc cùng HV + cùng người giữ + CÙNG LOẠI. Thứ tự nhánh như `viecBaoPhCuaToi`
+ * N280 ② (chủ SP 19/12), N301: bảy loại Trao đổi với PH — dòng "n HV" chỉ gộp CÙNG LOẠI. Thứ tự nhánh như `viecBaoPhCuaToi`
  * (dòng gộp Final + Chuyển lớp mang nguồn Final = 'test'). `LOAI_BP_SQL` là bản SQL của cùng hàm (phép kiểm so hai bản trên bản chép).
  */
 export type LoaiBaoPh = 'vi_pham' | 'nhac_nho' | 'tinh_hinh' | 'sos' | 'meeting' | 'test' | 'chuyen_lop';
@@ -167,9 +167,6 @@ export function hanBaoPhHieuLuc(han: string, loai: LoaiBaoPh, khoang: readonly {
   for (const k of khoang) if (k.den && k.tu <= h && k.den >= taoNgay) h = [h, addDaysIso(k.den, n)].sort()[1];
   return h;
 }
-
-/** N295 ⑨: nội dung đang tích của việc Trao đổi với PH — người dùng đã chọn (`chon`) thì theo họ, còn lại: nội dung "mới" không tích sẵn. N298 ②: nội dung đang chờ GVCN sửa không tích. */
-export const tichNoiDung = (nds: readonly { id: number; moi: boolean; traLai?: readonly unknown[] }[], chon: ReadonlyMap<number, boolean>): number[] => nds.filter((x) => !x.traLai?.length && (chon.get(x.id) ?? !x.moi)).map((x) => x.id);
 
 export const KET_QUA_BAO_PH = ['da_bao', 'chua_lien_he'] as const;
 export type KetQuaBaoPh = (typeof KET_QUA_BAO_PH)[number];

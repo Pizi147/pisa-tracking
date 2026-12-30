@@ -665,17 +665,17 @@ export async function runPrDot23aTests(t: any) {
     assert(thay(p.userId).length === 1 && so() === n, 'hiện lại');
   }));
 
-  check('Trao đổi với PH gộp nhiều nội dung: giờ nằm ở nội dung sau vẫn báo, một tin cho cả dòng; nội dung ấy đã báo PH thì ẩn', thu(() => {
+  check('Hai việc Trao đổi với PH của một HV (N572): việc nào có giờ thì báo đúng việc đó; đã báo PH thì ẩn', thu(() => {
     const sid = emMoi(), p = vai(TVV()[0]);
     sua('UPDATE students SET consultant_user_id = ? WHERE id = ?', p.userId, sid); xoaNho();
     const vps = ['Không làm bài D23', 'Đi muộn D23'].map((ten) => viol.recordViolation(B, { studentId: sid, category: 'homework', ten, occurredOn: TODAY, chiNhac: false }).violation.id);   // N384: ghi trước lần đầu, không thì tự vào lần đó
     for (const vp of vps) bam(A, () => xu.xacNhanXuLy(A, sid, { violationIds: [vp], performedOn: TODAY, performerName: null, note: 'D23 đã nhắc em' }));
-    const it = luc('08:00', () => myWork(p, {}).items.find((x: any) => x.mine && x.studentId === sid && x.noiDung));
-    assert(it?.noiDung.ids.length === 2, `cần dòng 2 nội dung: ${J(it?.noiDung)}`);
-    const id = it.noiDung.ids.at(-1) as number;
-    sua(`UPDATE viec_bao_ph SET han_chon = ? WHERE id IN (${it.noiDung.ids.join(',')})`, TODAY);
+    const ds = luc('08:00', () => myWork(p, {}).items.filter((x: any) => x.mine && x.studentId === sid && x.key.startsWith('bao-ph:'))) as any[];
+    assert(ds.length === 2, `cần hai dòng: ${J(ds.map((x) => x.key))}`);
+    const it = ds.at(-1), id = it.viecId as number;
+    sua(`UPDATE viec_bao_ph SET han_chon = ? WHERE id IN (${ds.map((x) => x.viecId).join(',')})`, TODAY);
     luc('08:00', () => datGioHan('bao_ph', id, TODAY, '17:00', null));
-    assert(baoLuc('16:00', [{ khoa: it.key, nhom: it.group }], p) === 1 && J(thay(p.userId)) === J([`sap-gio:bao_ph:${id}:${TODAY} 17:00`]), J(sapGio(p.userId)));
+    assert(baoLuc('16:00', ds.map((x) => ({ khoa: x.key, nhom: x.group })), p) === 1 && J(thay(p.userId)) === J([`sap-gio:bao_ph:${id}:${TODAY} 17:00`]), J(sapGio(p.userId)));
     sua(`UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE id = ?`, id); assert(!thay(p.userId).length, 'đã báo: ẩn');
   }));
 

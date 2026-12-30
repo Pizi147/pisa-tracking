@@ -1,0 +1,172 @@
+/**
+ * PHÉP KIỂM ĐỢT 73 (N572, chủ SP 30/12): Trao đổi với PH mỗi lần một việc riêng, kể cả cùng HV, cùng loại. Dữ liệu vẫn một hàng `viec_bao_ph` mỗi việc như trước;
+ * hết lượt gom lúc đọc, hết trigger lan người giữ. Mọi ca ghi chạy trong giao dịch cuộn lại.
+ */
+import fs from 'node:fs';
+import { emailThu } from '../seed/emailThu.ts';
+
+export async function runPrDot73Tests(t: any) {
+  const { check, assert, conn, P, TODAY, addDays, classId } = t;
+  console.log('\nĐợt 73 · Trao đổi với PH: mỗi lần một việc riêng (N572)');
+  const intake: any = await import('../classes/intake.ts'), viol: any = await import('../yThuc/violations.ts'), xu: any = await import('../yThuc/xuLy.ts');
+  const gv: any = await import('../worklist/giaoViec.ts'), ht: any = await import('../worklist/hoanThanh.ts'), bp: any = await import('../yThuc/baoPhTvv.ts');
+  const hv: any = await import('../students/viecHocVien.ts'), dx: any = await import('../phanTich/viecDaXong.ts'), tl: any = await import('../yThuc/traLai.ts');
+  const { myWork } = await import('../worklist/mywork.ts') as any;
+  const tb: any = await import('../platform/thongBao.ts');
+  const mig: any = await import('../migrate/prN223.ts');
+  const { gopDeHien, tenViecDu } = await import('../../../shared/domain/index.ts') as any;
+  const { loadPrincipal } = await import('../permissions.ts');
+  const { boLichTuTao } = await import('./luotThu.ts');
+  const { viecNhacCu } = await import('./nhacCu.ts');
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts') as any;
+  const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const doc = <T = any>(fn: () => T): T => { xoaNho(); try { return fn(); } finally { xoaNho(); } };
+  const bang = (co: unknown, can: unknown, ten: string) => assert(JSON.stringify(co) === JSON.stringify(can), `${ten}: có ${JSON.stringify(co)}, cần ${JSON.stringify(can)}`);
+  const gvcn = P.coreTeacher;
+  const [TVV, TVV2] = all(`SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN branches b ON b.id = ur.branch_id
+      WHERE r.key = 'consultant' AND ur.status = 'active' AND b.code = 'MB' ORDER BY ur.user_id`).map((r) => r.id as number);
+  const tvv = loadPrincipal(TVV);
+  let seq = 0;
+  const em = () => {
+    seq += 1;
+    const ten = `D73 ${seq} ${Math.random().toString(36).slice(2, 6)}`;
+    intake.commitIntake(P.admin, { classId: classId('MB FT 101'), rows: [{ fullName: ten, target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `d73-${ten}` });
+    const sid = one('SELECT id FROM students WHERE full_name = ?', ten).id as number;
+    boLichTuTao(conn, one("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'", sid).id);
+    conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(TVV, sid);
+    xoaNho();
+    return sid;
+  };
+  const vp = (sid: number, ten: string) => doc(() => viol.recordViolation(P.subjectTeacher, { studentId: sid, category: 'homework', ten, occurredOn: addDays(TODAY, -1) }).violation.id as number);
+  const xuLy = (sid: number, v: number) => { const mid = doc(() => xu.xacNhanXuLy(gvcn, sid, { violationIds: [v], performedOn: TODAY, performerName: null, note: 'Nhờ TVV báo PH' }).id as number); return { mid, id: one('SELECT id FROM viec_bao_ph WHERE measure_id = ?', mid).id as number }; };
+  /** HV có hai lần xử lý, hai việc báo PH: hạn của việc sau muộn hơn một ngày. */
+  const hai = (sid = em()) => {
+    const [v1, v2] = [vp(sid, 'Thiếu bài a'), vp(sid, 'Thiếu bài b')];   // ghi hết vi phạm rồi mới xử lý (N384)
+    const a = xuLy(sid, v1), b = xuLy(sid, v2);
+    conn.prepare('UPDATE viec_bao_ph SET han_chon = ? WHERE id = ?').run(addDays(TODAY, 2), a.id);
+    conn.prepare('UPDATE viec_bao_ph SET han_chon = ? WHERE id = ?').run(addDays(TODAY, 3), b.id);
+    xoaNho();
+    return { sid, a: a.id, b: b.id, ma: a.mid, mb: b.mid };
+  };
+  const cong = (p: any, sid: number) => doc(() => (myWork(p, {}).items as any[]).filter((x) => x.studentId === sid && x.key.startsWith('bao-ph:'))).sort((x: any, y: any) => x.viecId - y.viecId);
+  const tt = (id: number) => one('SELECT trang_thai t FROM viec_bao_ph WHERE id = ?', id).t as string;
+  const pt = (id: number) => one('SELECT phu_trach_id p FROM viec_bao_ph WHERE id = ?', id).p as number | null;
+  const ghi = (id: number, noiDung: string) => doc(() => ht.suaKhoiChu(tvv, 'bao_ph', id, { khoi: 'ket_qua', noiDung, noiDungCu: null }));
+  const xong = (id: number, o: object = {}) => doc(() => ht.hoanThanhViec(tvv, 'bao_ph', id, { xong: true, ...o }));
+  const giao = (id: number, uid: number | null, cu: number | null = null) => doc(() => gv.doiPhuTrach(P.admin, 'bao_ph', id, { userId: uid, phuTrachCu: cu }));
+  const tin = () => all(`SELECT user_id u, title, entity_id e FROM notifications WHERE dedup_key LIKE 'bao-ph-moi:%' ORDER BY id`);
+
+  check('D73-1 · Hai lần xử lý của một HV: hai dòng ở Công việc và hồ sơ HV, mỗi dòng hạn riêng, đếm 2; khung mỗi việc chỉ có nội dung của mình', thu(() => {
+    const truoc = doc(() => myWork(tvv, {}).summary.viec as number), x = hai();
+    bang(cong(tvv, x.sid).map((d: any) => [d.key, d.due, d.loaiBaoPh, 'noiDung' in d, '_em' in d]),
+      [[`bao-ph:${x.a}`, addDays(TODAY, 2), 'vi_pham', false, false], [`bao-ph:${x.b}`, addDays(TODAY, 3), 'vi_pham', false, false]], 'Công việc');
+    assert(doc(() => myWork(tvv, {}).summary.viec) === truoc + 2, 'đếm hai việc');
+    const hs = doc(() => hv.viecCuaHocVien(tvv, x.sid, { rows: [] }, { trangThaiEm: 'active', lopId: classId('MB FT 101'), chuongTrinh: null, yThuc: null, miniTest: null, dai: null }));
+    bang([...hs.cuaBan, ...hs.nguoiKhac].filter((d: any) => d.key.startsWith('bao-ph:')).map((d: any) => d.viecId).sort((m: number, n: number) => m - n), [x.a, x.b], 'hồ sơ HV');
+    const [va, vb] = [x.a, x.b].map((id) => doc(() => bp.xemViecBaoPh(tvv, id)));
+    bang([va.boiCanh.viPham.map((v: any) => v.ten), vb.boiCanh.viPham.map((v: any) => v.ten), 'noiDung' in va], [['Thiếu bài a'], ['Thiếu bài b'], false], 'khung');
+  }));
+
+  check('D73-2 · Hoàn thành một việc: việc kia còn mở, giữ hạn, không mang Kết quả; Hoàn tác đúng một việc; Bỏ và Khôi phục đúng một việc', thu(() => {
+    const x = hai();
+    ghi(x.a, 'Đã báo PH bài a');
+    xong(x.a, { cung: [x.b] });   // trang mở từ trước còn gửi `cung`: không kéo việc kia
+    bang([tt(x.a), tt(x.b), cong(tvv, x.sid).map((d: any) => [d.viecId, d.due])], ['xong', 'mo', [[x.b, addDays(TODAY, 3)]]], 'xong một việc');
+    assert(!doc(() => gv.xemGiaoViec(tvv, 'bao_ph', x.b)).ketQua?.noiDung, 'việc kia chưa có Kết quả');
+    doc(() => ht.hoanThanhViec(tvv, 'bao_ph', x.a, { xong: false, nhanh: true }));
+    bang([tt(x.a), tt(x.b), cong(tvv, x.sid).map((d: any) => d.due)], ['mo', 'mo', [addDays(TODAY, 2), addDays(TODAY, 3)]], 'Hoàn tác');
+    doc(() => bp.boViecBaoPh(tvv, x.b, { lyDo: 'other', lyDoKhac: 'PH đã biết' }));
+    bang([tt(x.a), tt(x.b)], ['mo', 'bo'], 'bỏ một việc');
+    doc(() => bp.khoiPhucViecBaoPh(tvv, x.b));
+    bang([tt(x.a), tt(x.b)], ['mo', 'mo'], 'khôi phục một việc');
+  }));
+
+  check('D73-3 · Đổi người phụ trách một việc: việc kia giữ người cũ; Hoàn thành rồi Hoàn tác vẫn đúng người của việc đó; việc mới sinh về người đang gọi PH của HV', thu(() => {
+    const sid = em(), v = ['c1', 'c2'].map((x) => vp(sid, `Thiếu bài ${x}`)), a = xuLy(sid, v[0]).id, b = xuLy(sid, v[1]).id;
+    giao(b, TVV2);
+    bang([pt(a), pt(b)], [null, TVV2], 'chỉ việc được giao');
+    bang([cong(tvv, sid).map((d: any) => d.viecId), cong(loadPrincipal(TVV2), sid).map((d: any) => d.viecId)], [[a], [b]], 'mỗi người một việc');
+    ghi(b, 'Đã báo PH'); xong(b);
+    doc(() => ht.hoanThanhViec(tvv, 'bao_ph', b, { xong: false, nhanh: true }));
+    bang([pt(a), pt(b)], [null, TVV2], 'Hoàn tác giữ người của từng việc');
+    giao(a, TVV2); giao(b, null, TVV2);
+    bang([pt(a), pt(b)], [TVV2, null], 'trả một việc về theo luật');
+    const moi = Number(conn.prepare(`INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc, bao_lai_cua) SELECT student_id, nhan, han, 'mo', tao_luc, measure_id FROM viec_bao_ph WHERE id = ?`).run(b).lastInsertRowid);
+    bang(pt(moi), TVV2, 'việc mới theo người của việc mở cũ nhất');
+  }));
+
+  check('D73-4 · Mỗi việc mới một tin "Việc mới"; bỏ việc nào thì tin việc đó ẩn; HV đổi chi nhánh đếm đủ số việc', thu(() => {
+    const n0 = tin().length, x = hai();
+    const m = tin().slice(n0);
+    bang(m.map((d) => [d.u, d.e, d.title.startsWith('Việc mới · Trao đổi với PH · ')]), [[TVV, x.a, true], [TVV, x.b, true]], 'tin');
+    conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo' WHERE id = ?`).run(x.a);
+    const maTin = new Map(all(`SELECT id, entity_id e FROM notifications WHERE dedup_key LIKE 'bao-ph-moi:%'`).map((d) => [d.id, d.e]));
+    const hien = doc(() => (tb.thongBaoCua(TVV) as any[]).map((d) => maTin.get(d.id)).filter(Boolean));
+    assert(hien.includes(x.b) && !hien.includes(x.a), `tin còn hiện: ${JSON.stringify(hien)}`);
+  }));
+
+  check('D73-5 · Lần ghi cũ báo chung nhiều nội dung: mở việc nào chỉ thấy việc đó, Kết quả cũ đọc được ở từng việc; Mở lại chỉ một việc; Đã hoàn thành đủ dòng', thu(() => {
+    const x = hai(), luc = new Date().toISOString();
+    for (const id of [x.a, x.b]) {
+      conn.prepare(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_chu, ghi_boi, ghi_luc) VALUES (?, 'da_bao', ?, 'Báo chung hai nội dung', ?, ?)`).run(id, TODAY, TVV, luc);
+      conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE id = ?`).run(id);
+    }
+    for (const [id, ten] of [[x.a, 'Thiếu bài a'], [x.b, 'Thiếu bài b']] as const) {
+      const v = doc(() => bp.xemViecBaoPh(tvv, id)), g = doc(() => gv.xemGiaoViec(tvv, 'bao_ph', id));
+      bang(['noiDung' in v, v.boiCanh.viPham.map((y: any) => y.ten), v.lan.map((l: any) => l.ghiChu), g.ketQua?.noiDung], [false, [ten], ['Báo chung hai nội dung'], 'Báo chung hai nội dung'], `việc ${ten}`);
+    }
+    doc(() => ht.hoanThanhViec(tvv, 'bao_ph', x.b, { xong: false }));
+    bang([tt(x.a), tt(x.b)], ['xong', 'mo'], 'Mở lại');
+  }));
+
+  check('D73-6 · Dòng "n HV": HV có hai việc ra hai dòng con, nhãn "2 HV · 3 việc"; chỉ một HV thì không gộp', thu(() => {
+    const x = hai(), y = em(), z = xuLy(y, vp(y, 'Thiếu bài c')).id;
+    conn.prepare('UPDATE viec_bao_ph SET han_chon = ? WHERE id IN (?, ?, ?)').run(addDays(TODAY, 3), x.a, x.b, z);
+    const ds = [...cong(tvv, x.sid), ...cong(tvv, y)];
+    const [d, ...du] = gopDeHien(ds, () => 'Trao đổi với PH', TODAY);
+    bang([du.length, d.gopHien, d.actionLabel, d.con?.map((c: any) => c.key)], [0, true, '2 HV · 3 việc', [x.a, x.b, z].map((i) => `bao-ph:${i}`)], 'dòng nhóm');
+    bang(d.con.map((c: any) => tenViecDu(c).nhat).filter((c: string) => /nội dung/.test(c ?? '')), [], 'dòng con không ghi "n nội dung"');
+    bang(gopDeHien(cong(tvv, x.sid), () => 'Trao đổi với PH', TODAY).map((c: any) => c.key), [`bao-ph:${x.a}`, `bao-ph:${x.b}`], 'một HV hai việc: hai dòng');
+  }));
+
+  check('D73-7 · TVV trả lại một lần xử lý: việc của lần đó dừng, việc kia vẫn chạy hạn; nhắc nhở cũ mỗi vi phạm một việc, kể cả ở Đang theo dõi và Đã hoàn thành', thu(() => {
+    const x = hai();
+    doc(() => tl.traLai(tvv, { measureId: x.ma, lyDo: 'Ghi rõ ngày vi phạm' }));
+    const choA = one('SELECT tra_lai_id t FROM viec_bao_ph WHERE id = ?', x.a).t, choB = one('SELECT tra_lai_id t FROM viec_bao_ph WHERE id = ?', x.b).t;
+    assert(choA != null && choB == null, `dừng: ${choA} ${choB}`);
+    const b = cong(tvv, x.sid).find((d: any) => d.viecId === x.b);
+    bang([b?.due, !!b?.choGvSua], [addDays(TODAY, 3), false], 'việc kia');
+    const s = em(), nn = viecNhacCu(s, ['n1', 'n2'].map((x) => vp(s, `Nhắc nhở ${x}`)), TODAY) as number[];
+    bang(cong(tvv, s).map((d: any) => d.viecId), [...nn].sort((m, n) => m - n), 'nhắc nhở');
+    for (const id of nn) doc(() => gv.themTheoDoi(P.admin, 'bao_ph', id, { userIds: [P.mbManager.userId] }));
+    const td = () => { const r = doc(() => gv.viecTheoDoi(P.mbManager)); return (r.nhom as any[]).flatMap((g) => [...g.mo, ...g.vuaXong]).filter((d) => d.loai === 'bao_ph' && nn.includes(d.refId)).length; };
+    assert(td() === 2, `Đang theo dõi: ${td()}`);
+    for (const id of nn) { ghi(id, 'Đã báo PH'); xong(id); }
+    assert(td() === 2, `Đang theo dõi, vừa xong: ${td()}`);
+    const cn = one("SELECT id FROM branches WHERE code = 'MB'").id as number;
+    const da = doc(() => dx.viecXongCn({ cns: [cn], khung: 'ft', tu: addDays(TODAY, -30), cuoi: addDays(TODAY, 30), homNay: TODAY }).get(cn) as any[]).filter((d) => nn.some((id) => d.key === `bao-ph:${id}`));
+    assert(da.length === 2, `Đã hoàn thành: ${da.length}`);
+  }));
+
+  check('D73-8 · Migrate: bỏ trigger lan người giữ, không đổi hàng nào kể cả HV đang có hai người giữ; chạy lại không ghi gì; schema.sql khớp', thu(() => {
+    const x = hai();
+    conn.prepare('UPDATE viec_bao_ph SET phu_trach_id = ? WHERE id = ?').run(TVV2, x.b);
+    conn.exec(`DROP TRIGGER IF EXISTS trg_bao_ph_em_doi_nguoi; CREATE TRIGGER trg_bao_ph_em_doi_nguoi AFTER UPDATE OF phu_trach_id ON viec_bao_ph WHEN 0 BEGIN SELECT 1; END; DROP TRIGGER trg_bao_ph_em_moi;`);
+    const anh = () => JSON.stringify(all('SELECT * FROM viec_bao_ph ORDER BY id')), ds = () => all(`SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'trg_bao_ph_em_%' ORDER BY name`).map((r) => r.name);
+    const truoc = anh(), n1: string[] = [], n2: string[] = [];
+    mig.migratePrN223(conn, n1);
+    bang([anh() === truoc, ds(), n1.length], [true, Object.keys(mig.TRIGGER_BAO_PH_EM).sort(), 1], 'lần một');
+    mig.migratePrN223(conn, n2);
+    bang([anh() === truoc, n2], [true, []], 'lần hai');
+    const gon = (s: string) => s.replace(/\s+/g, ' ').trim(), sch = fs.readFileSync('server/src/schema.sql', 'utf8');
+    bang((sch.match(/CREATE TRIGGER trg_bao_ph_em_\w+/g) ?? []).length, Object.keys(mig.TRIGGER_BAO_PH_EM).length, 'schema.sql');
+    for (const [ten, sql] of Object.entries(mig.TRIGGER_BAO_PH_EM) as [string, string][]) assert(gon(sch).includes(gon(sql)), `schema.sql lệch ${ten}`);
+  }));
+
+  check('D73-9 · Web: khung một nội dung, không thẻ, không ô tích; không gửi nhiều việc một lần', () => {
+    const f = (p: string) => fs.readFileSync(`web/src/modules/congViec/${p}`, 'utf8');
+    for (const p of ['PanelBaoPhTvv.tsx', 'PanelBaoPhNhieu.tsx', 'KhoiEmBaoPh.tsx']) assert(!/KhoiNoiDung|tichNoiDung|chiaTich|motNoiDung|ketQuaTu|cung:/.test(f(p)), p);
+  });
+}

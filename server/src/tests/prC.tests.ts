@@ -251,7 +251,7 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
     assert(one('SELECT ngay FROM viec_bao_ph_lan ORDER BY id DESC LIMIT 1').ngay === TODAY, 'form TVV ở bảng Phối hợp: hôm nay');
   }));
 
-  check('PRC-10 · Đã rút (bốn mã): Hoàn thành, cùng báo, ghi ở bảng Phối hợp đều 400, việc vẫn `bo`, không thêm lần báo, không tin; panel `daRut` đủ nội dung; người bỏ tay thì vẫn ghi lại được', thu(() => {
+  check('PRC-10 · Đã rút (bốn mã): Hoàn thành, ghi ở bảng Phối hợp đều 400, việc vẫn `bo`, không thêm lần báo, không tin; panel `daRut` đủ nội dung; người bỏ tay thì vẫn ghi lại được', thu(() => {
     for (const lyDo of ['system_bo_sung_rut', 'system_huy', 'system_rut', 'system_rut_tinh_hinh', 'nguoi_bo']) {
       const x = lan1(); kq(x.bp);
       const y = xuLy(x.sid, [ghiCho(x.sid, x.mid, 'Đi muộn PRC')], 'Lần hai nhắc HV đi đúng giờ');
@@ -267,10 +267,10 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
       assert(ma(() => ht.hoanThanhViec(P.admin, 'bao_ph', x.bp, { xong: true })) === 400, `${lyDo}: Hoàn thành`);
       assert(ma(() => bp.ghiKetQuaBaoPh(P.admin, { viecIds: [x.bp], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã báo PH qua điện thoại' })) === 400, `${lyDo}: bảng Phối hợp`);
       assert(bpDong(x.bp).t === 'bo' && lan() === 0 && one('SELECT MAX(id) m FROM notifications').m === id0, `${lyDo}: việc không đổi`);
-      /* Cùng báo: nội dung còn lại xong, nội dung rút giữ `bo`. */
+      /* Việc còn lại xong, việc rút giữ `bo`. */
       kq(y.bp);
-      doc(() => ht.hoanThanhViec(tvv, 'bao_ph', y.bp, { xong: true, cung: [x.bp] }));
-      assert(bpDong(y.bp).t === 'xong' && bpDong(x.bp).t === 'bo' && lan() === 0, `${lyDo}: gộp hai nội dung ${JSON.stringify([bpDong(y.bp), bpDong(x.bp)])}`);
+      doc(() => ht.hoanThanhViec(tvv, 'bao_ph', y.bp, { xong: true }));
+      assert(bpDong(y.bp).t === 'xong' && bpDong(x.bp).t === 'bo' && lan() === 0, `${lyDo}: việc còn lại ${JSON.stringify([bpDong(y.bp), bpDong(x.bp)])}`);
     }
   }));
 
@@ -338,7 +338,7 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
   }));
 
   // ------------------------------------------------------------------ N296: panel việc con không pha phần của bước khác
-  check('PRC-14 · N296: việc TVV (mới · xong · báo lại · bổ sung · chỉ ghi nhận không chữ · gộp) và việc họp vi phạm có Mô tả việc chính + danh sách vi phạm', thu(() => {
+  check('PRC-14 · N296: việc TVV (mới · xong · báo lại · bổ sung · chỉ ghi nhận không chữ · hai việc) và việc họp vi phạm có Mô tả việc chính + danh sách vi phạm', thu(() => {
     const co = (ten: string, k: any, n: number) => assert(k.viecChinh?.loai === 'xu_ly' && k.viecChinh.moTa && k.viecChinh.bac && k.viPham?.length === n && k.viPham.every((x: any) => x.ten && x.nguoiGhi), `${ten}: ${JSON.stringify([k.viecChinh, k.viPham])}`);
     const x = lan1(); co('TVV mới', khoi(tvv, 'bao_ph', x.bp), 1);
     kq(x.bp); doc(() => ht.hoanThanhViec(tvv, 'bao_ph', x.bp, { xong: true })); co('TVV xong', khoi(tvv, 'bao_ph', x.bp), 1);
@@ -351,10 +351,9 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
     assert(khoi(tvv, 'bao_ph', bs).viPham[0].id === them, 'bổ sung: chỉ vi phạm thêm');
     const sid = emMoi(); const y = xuLy(sid, [ghiVp(sid), ghiVp(sid, 'Quên sách PRC')], ''); co('GVCN không viết chữ', khoi(tvv, 'bao_ph', y.bp), 2);
     const h = lanHop(); co('họp vi phạm', khoi(P.admin, 'meeting', h.kq.id), 1);
-    /* Việc gộp (N280 ②): danh sách nằm ở từng thẻ nội dung. */
+    /* Hai lần xử lý = hai việc (N572): mỗi khung vi phạm của lần mình. */
     const z = xuLy(sid, [ghiCho(sid, y.mid, 'Đi muộn PRC')], CHU);
-    const nd = doc(() => bp.xemViecBaoPh(tvv, z.bp)).noiDung;
-    assert(nd.length === 2 && nd.every((m: any) => m.viPham.length && m.viPham.every((v: any) => v.ten)) && nd.reduce((n: number, m: any) => n + m.viPham.length, 0) === 3, JSON.stringify(nd));
+    co('việc thứ hai', khoi(tvv, 'bao_ph', z.bp), 1); co('việc thứ nhất', khoi(tvv, 'bao_ph', y.bp), 2);
   }));
 
   check('PRC-15 · N296: chữ GV gửi tình hình là Mô tả việc chính của việc TVV, chỉ đọc (sửa qua việc con → chặn cả QT)', thu(() => {
@@ -451,9 +450,9 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
   }));
 
   check('PRC-17 · N294 ①: "Hoàn thành luôn?" chỉ hỏi khi vừa gõ Kết quả, chữ đã lưu, hoàn thành được', () => {
-    const du = { vuaGo: true, coThe: true, xong: false, daRut: false, thieu: false, ketQua: 'PH đã rõ' };
+    const du = { vuaGo: true, coThe: true, xong: false, daRut: false, ketQua: 'PH đã rõ' };
     assert(d.nenHoiHoanThanh(du), 'đủ điều kiện → hỏi');
-    for (const x of [{ vuaGo: false }, { coThe: false }, { xong: true }, { daRut: true }, { thieu: true }, { ketQua: null }, { ketQua: '  ' }])
+    for (const x of [{ vuaGo: false }, { coThe: false }, { xong: true }, { daRut: true }, { ketQua: null }, { ketQua: '  ' }])
       assert(!d.nenHoiHoanThanh({ ...du, ...x }), `không hỏi: ${JSON.stringify(x)}`);
   });
 

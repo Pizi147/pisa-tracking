@@ -457,7 +457,7 @@ export function HoTroHocVienTab() {
   }, [items, loc, itemsGoc, hienThi, homNay, laTvv, demDuyet, coVanHanh, data, khung, loai, lopLoc, viec, xong, nguoi, dangTim, tt, demDx, ngoaiLan]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* N337: mở trang ở Mọi việc, mọi vai (kể cả link `?viec=` không kèm `nhom`); panel duyệt đang mở → Chờ duyệt. */
   /* N280 ②: link tới nội dung thứ hai của một dòng gộp (`bao-ph:{id}`) → dòng đó (effect dưới đổi khoá): dòng được tô, hạn đầu panel = hạn ở danh sách. */
-  const dongViec = viec ? phang(dsGoc).find((y) => y.key === viec) ?? phang(dsGoc).find((y) => y.noiDung?.ids.some((id) => viec === `bao-ph:${id}`)) : undefined;
+  const dongViec = viec ? phang(dsGoc).find((y) => y.key === viec) : undefined;
   const tab = theId ? 'duyet' : tabs.some((x) => x.key === tabUrl) ? tabUrl! : 'tat-ca';
   /* CV-1 (mockup v30 b9, N93) → N337: Khẩn cấp = MỘT danh sách xuyên nhóm, chia như Mọi việc; bấm một mục = thôi lọc. `tabVe` = mục mà danh sách đang vẽ. */
   const laViec = !KHONG_VIEC.has(tab);

@@ -130,7 +130,7 @@ export async function runPrDot27Tests(t: { check: any; checkAsync: any; assert: 
   });
 
   /* ------------------------------------------------------------------ Việc 3 · việc nào ra việc nấy */
-  console.log('\nĐỢT 27 — Việc 3: Trao đổi với PH đã xong chỉ hiện nội dung cùng loại');
+  console.log('\nĐỢT 27 — Việc 3: Trao đổi với PH đã xong chỉ hiện việc đang mở (N572)');
   /** Hai việc đã xong ghi chung một lần gọi PH (như dữ liệu trước N280): `nguon` = cột nguồn từng việc. */
   const ghiChung = (nguon: Record<string, unknown>[]) => {
     const luc = `${TODAY}T03:00:00.000Z`;
@@ -141,17 +141,17 @@ export async function runPrDot27Tests(t: { check: any; checkAsync: any; assert: 
       return id;
     });
   };
-  const ndCua = (id: number) => { xoaNho(); return (bp.xemViecBaoPh(P.admin, id).noiDung as any[]).map((x) => x.id); };
+  const ndCua = (id: number) => { xoaNho(); const v = bp.xemViecBaoPh(P.admin, id); return ['noiDung' in v, v.id, v.lan.length]; };
   const viecHop = () => { lenSos(); return Number(chay(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?, ?, 'cx_meeting_student', 0, 'done', ?)`, luot.id, luot.student_id, TODAY).lastInsertRowid); };
   check('D27-3a · vi phạm + Meeting SOS ghi chung một lần → mở từng việc không thấy nội dung của việc kia', () => thu(() => {
     const [vp, hop] = ghiChung([{}, { phoi_hop_id: viecHop() }]);
     const loai = (id: number) => bp.loaiHang(get('SELECT v.*, x.kind ph_kind FROM viec_bao_ph v LEFT JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE v.id = ?', id));
     assert(loai(vp) !== loai(hop), `tiền đề: hai loại khác nhau — ${loai(vp)}`);
-    bang([ndCua(vp), ndCua(hop)], [[], []], 'nội dung');
+    bang([ndCua(vp), ndCua(hop)], [[false, vp, 1], [false, hop, 1]], 'nội dung');
   }));
-  check('D27-3b · hai việc cùng loại vẫn gộp (N238), việc khác loại ghi cùng lần không lẫn vào', () => thu(() => {
+  check('D27-3b · hai việc cùng loại ghi chung một lần từ trước: mỗi việc một khung (N572 thay N238), lần báo cũ vẫn đọc được ở từng việc', () => thu(() => {
     const [a, b, hop] = ghiChung([{}, {}, { phoi_hop_id: viecHop() }]);
-    bang([ndCua(a), ndCua(b), ndCua(hop)], [[a, b], [a, b], []], 'nội dung');
+    bang([ndCua(a), ndCua(b), ndCua(hop)], [[false, a, 1], [false, b, 1], [false, hop, 1]], 'nội dung');
   }));
 
   /* ------------------------------------------------------------------ Việc 5 · sửa kết quả PA có Hoàn tác */

@@ -53,29 +53,15 @@ const traDoi = (p: Principal, v: Viec, tu?: string, han = false): DoiHoanThanh =
 
 /** PR-10 (K2-02): `nhanh` (khi `xong` = false) = Hoàn tác ngay trên toast — về nguyên trạng: không dời hạn, không chuông "mở lại". */
 export const hoanThanhViec = (...a: Parameters<typeof hoanThanhGoc>): DoiHoanThanh => ghiGop(() => hoanThanhGoc(...a));   // Đợt 28b (N437): giao dịch gộp
-function hoanThanhGoc(p: Principal, loai: LoaiGiao, id: number, body: { xong?: unknown; ngay?: unknown; cung?: unknown; ketQuaTu?: unknown; nhanh?: unknown }): DoiHoanThanh {
+function hoanThanhGoc(p: Principal, loai: LoaiGiao, id: number, body: { xong?: unknown; ngay?: unknown; nhanh?: unknown }): DoiHoanThanh {
   if (typeof body.xong !== 'boolean') throw badRequest('Thiếu trạng thái: xong = true (Hoàn thành) hoặc false (Đang làm).');
   if (!LOAI_HOAN_THANH.has(loai)) throw badRequest('Việc này dùng nút của luồng — không có nút Hoàn thành.');
   docTruocGhi([...docNguoiViec(loai, id), docPhan(loai, id)]);
   const v = docViec(loai, id);
-  /* N219 A5 · N206 Q4: "Cùng báo" — việc Trao đổi với PH khác của CÙNG em xong / mở lại theo việc này (một lần gọi PH, cùng Kết quả). Quyền từng việc: luồng ghi. */
-  const cung = loai !== 'bao_ph' || body.cung == null ? [] : [...new Set((Array.isArray(body.cung) ? body.cung : []).map(Number))].filter((c) => c !== id);
-  if (cung.length > 20 || cung.some((c) => !Number.isInteger(c) || c <= 0)) throw badRequest('Danh sách việc cùng báo không hợp lệ.');
-  docTruocGhi(cung.map((c) => () => docViec('bao_ph', c)));
-  const cungV = cung.map((c) => docViec('bao_ph', c));
-  for (const x of cungV) {
-    if (x.studentId !== v.studentId) throw badRequest('Việc cùng báo phải của cùng học viên.');
-    if (!coTheHoanThanh(p, x)) throw forbidden(lyDoChan(p, x.branchId, 'Bạn không bấm Hoàn thành được việc cùng báo.'));
-  }
   if (body.xong && !v.mo && !laXong(v) && buocVeTam(loai === 'phoi_hop' ? id : v.row.phoi_hop_id)) throw loiVeTam();   // N541: việc vừa rút lúc panel đang mở
   if (!trongBoNho(() => coTheHoanThanh(p, v))) throw forbidden(lyDoChan(p, v.branchId, 'Bạn không bấm Hoàn thành được việc này.'));
   if (laXong(v) === body.xong) return { ...traDoi(p, v), daCo: true };   // bấm đôi / hai người cùng bấm: không làm hai lần
-  /* N223 (mỗi em một việc): Kết quả nằm ở nội dung ĐẦU (id nhỏ nhất) — bỏ tích nội dung đầu thì web gửi `ketQuaTu` = nội dung đầu (cùng em). */
-  const tuId = loai === 'bao_ph' && body.ketQuaTu != null ? Number(body.ketQuaTu) : id;
-  if (!Number.isInteger(tuId) || tuId <= 0) throw badRequest('Việc giữ Kết quả không hợp lệ.');
-  const vKq = tuId === id ? v : docViec('bao_ph', tuId);
-  if (vKq.studentId !== v.studentId) throw badRequest('Kết quả phải của cùng học viên.');
-  const chu = phanHoanThanh(vKq).ketQua?.noiDung ?? '';
+  const chu = phanHoanThanh(v).ketQua?.noiDung ?? '';
   const tu = nowIso();
   const homNay = demoToday();
   let doiHan = false;
@@ -84,9 +70,7 @@ function hoanThanhGoc(p: Principal, loai: LoaiGiao, id: number, body: { xong?: u
   if (body.xong) {
     /* N171: Ngày gọi (ONgay) — `ghiKetQuaBaoPh` kiểm ISO, không sau hôm nay; vắng = hôm nay. */
     if (loai === 'bao_ph') {
-      /* Rà PTA #2914 (4): chỉ việc cùng báo còn ĐANG MỞ — việc đã chuyển "bỏ" trong lúc panel mở không bị ghi (ghiKetQuaBaoPh sẽ mở lại việc bỏ, RKC-3a). */
-      const ids = [id, ...cungV.filter((x) => x.row.trang_thai === 'mo').map((x) => x.id)];
-      ghiKetQuaBaoPh(p, { viecIds: ids, ketQua: 'da_bao', ngay: body.ngay ?? homNay, ghiChu: chu }, { traVe: false, doc: [v, ...cungV].flatMap((x) => docGiuChinhSos(x.row.phoi_hop_id, x.row.attempt_id)) });
+      ghiKetQuaBaoPh(p, { viecIds: [id], ketQua: 'da_bao', ngay: body.ngay ?? homNay, ghiChu: chu }, { traVe: false, doc: docGiuChinhSos(v.row.phoi_hop_id, v.row.attempt_id) });
     }
     else if (loai === 'phoi_hop') { if (body.nhanh !== true) docTruocGhi(docPhoiHop(v)); if (!(body.nhanh === true && hoanTacMoTheoCha(p, id))) ghiXongPhoiHop(p, id, { performedOn: homNay, note: chu }); }   // PR-68: Hoàn tác Mở lại bước "theo việc chính" → về như cũ
     else if (loai === 'tinh_hinh') traLoiTinhHinh(p, id, { traLoi: chu });
@@ -96,13 +80,13 @@ function hoanThanhGoc(p: Principal, loai: LoaiGiao, id: number, body: { xong?: u
   } else {
     docKhiMo([mocTuXongSos, ...(loai === 'phoi_hop' ? docPhoiHop(v) : loai === 'meeting' ? docNguoiViec(loai, id, v) : [])]);
     doiHan = tx(() => {
-      if (loai === 'bao_ph') for (const c of [id, ...cungV.filter(laXong).map((x) => x.id)]) moLaiBaoPh(p, c, { traVe: false });
+      if (loai === 'bao_ph') moLaiBaoPh(p, id, { traVe: false });
       else if (loai === 'phoi_hop') ghiMoLaiBuoc(p, id);
       else if (loai === 'tinh_hinh') moLaiTinhHinh(p, id);
       else if (loai === 'meeting') moLaiPhanMeeting(p, id, { traVe: false });
       else moLaiNhanTin(p, id, { traVe: false });
       /* Chủ SP 09/12 trưa: bỏ hoàn thành = về đang làm — hạn đã qua → hôm nay + 3; chuông người theo dõi + người giữ việc. */
-      if (body.nhanh === true && loai === 'bao_ph') for (const c of [id, ...cung]) moLaiTraLaiKhiHoanTacBaoPh(c, p.userId);
+      if (body.nhanh === true && loai === 'bao_ph') moLaiTraLaiKhiHoanTacBaoPh(id, p.userId);
       if (body.nhanh === true) return false;   // PR-10: Hoàn tác nhanh — không dời hạn, không chuông
       docTruocGhi([...docBaoSuaXong(v, p), () => hanKhiBoXong(p, v)]);
       const doi = hanKhiBoXong(p, v);
