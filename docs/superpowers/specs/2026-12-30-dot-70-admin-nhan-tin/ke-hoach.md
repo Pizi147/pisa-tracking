@@ -86,6 +86,22 @@ Không báo Admin: SOS, Case, PA, vi phạm, chấm điểm, Báo cáo PH, Trao 
 - [ ] Phép kiểm quyền: Admin giữ việc đọc tiến trình, không ghi được bước người khác; Admin chi nhánh khác không giữ việc: chặn; Admin hết vai hoặc nghỉ: việc theo đúng cách việc "BPXL nhận thông tin" đang theo.
 - [ ] Mở đúng khung việc Admin, hộp báo Chuyển lớp, Công việc của Admin một lần, giao diện tối, 1440, chụp ảnh. Commit.
 
+## Phần 7 · Bấm tin mở panel công việc (N570 ②, ③)
+Nay các tin "HV mới", "Lộ trình mới", "Quay lại học", "Tạm dừng", "Sắp nhận", "Sắp nhận lớp", "chuyển vào lớp" mở trang lớp hoặc hồ sơ HV (`duongLe`, `viecHen.ts` 76 và 138, `lenhChuyen.ts` 405 và 496, `phanCongGv.ts` 333, `viecGvcnMoi.ts` 126 và 131, `tuyenLe.ts` 194).
+**Luật.** Lần bấm có việc chính: mọi tin của lần đó mở `duongTinViec('van_hanh', <việc chính>, false)`; người giữ việc con mở việc của mình (đang đúng). Người có tin mà chưa là người theo dõi mặc định (GV mới chưa tới tuần dạy, Admin hoặc Head chi nhánh kia) thì thêm vào theo dõi, tự bỏ được. Không có việc chính: giữ đường cũ.
+- [ ] Phép kiểm đỏ: mỗi sự kiện, lấy từng tin của từng người rồi gọi đúng cổng đọc panel bằng tài khoản đó: 200, không 403, 404 · việc đã xong, đã dừng, HV đã sang lớp mới vẫn mở được · người đã tự bỏ theo dõi vẫn mở được tin cũ · Hoàn tác xoá việc chính thì tin chưa đọc gỡ, tin đã đọc không dẫn tới trang lỗi.
+- [ ] Phép kiểm "ngay lúc đặt": mỗi sự kiện hẹn tuần, số tin của từng người lúc lưu = số tin sau khi tới tuần.
+- [ ] Tin cũ trong chuông giữ đường cũ, không sửa dữ liệu.
+
+## Phần 8 · Người theo dõi chỉ hiện ảnh (N570 ④)
+**Tệp:** `web/src/modules/congViec/KhoiGiaoViec.tsx` `DongTheoDoi` (cả dạng `gon` lẫn dạng chip), `web/src/index.css`.
+- [ ] Hàng ngoài: chỉ `AnhNguoi` 24, cách đều, hết bề ngang thì "+n"; tối đa 10 ảnh ở 1440, panel hẹp ít hơn theo cách ẩn sẵn có. `title` = tên và vai. Bấm vào hàng mở hộp đang có (ảnh, đủ tên, vai, ✕, + Thêm người), không đổi hộp. Nhãn cho trình đọc màn hình giữ đủ tên. Dạng chip (Meeting, nơi khác) dùng cùng hàng ảnh.
+- [ ] Phụ trách giữ ảnh kèm tên: chủ SP chỉ nói phần theo dõi.
+- [ ] Ảnh cặp trước, sau của một panel, tối, 1440 và 1280; `kiem.mjs` trên tệp vừa sửa.
+
+## PTA trả lời phiên làm (30/12)
+a. Lộ trình mới làm ngay sang lớp khác, có "Tạo việc": Admin có việc, như GVCN. · b. Một lần bấm nhiều việc chính: mỗi việc chính một việc, cùng một Admin (dùng khoá `luot` sẵn có), tin để biết gộp một. · c. Kiêm Head, GĐCN tính mọi chi nhánh. · d. Hẹn cũ được sửa sau khi lên bản thì lúc đó Admin có việc; không tự sinh khi lên bản. · e. Kết thúc lớp kèm HV kết thúc học: Admin chỉ có tin "Lớp … đã kết thúc". · Chuyển lớp ngay nhiều HV: tin Admin đi cùng `tinChuyenNgay`, một lần bấm một tin. · Quay lại học ở chi nhánh khác: Admin chi nhánh cũ có một tin. · Tin chuyển tay giữ chữ "… giao bạn". · Lớp sang chi nhánh khác mà người giữ chưa đọc tin: gỡ tin, không thay.
+
 ## Bảng câu hỏi logic (K19)
 Bản bàn giao có bảng `mã câu | trả lời | phép kiểm` theo `docs/pta/cau-hoi-logic.md`.
 
