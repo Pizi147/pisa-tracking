@@ -235,7 +235,7 @@ export async function runPrDot65cTests(t: any) {
     bang(cps(cu[0]), [[1, -3], [2, 3]], 'HV cũ giữ nguyên');
   }));
 
-  check('65c-6 · HV chuyển sang lớp liên tục khác giữa lộ trình: theo lượt của lớp mới, không mang lượt chưa thi của lớp cũ', thu(() => {
+  check('65c-6 · HV chuyển sang lớp liên tục khác giữa lộ trình: lượt chưa thi theo tuần của lớp mới, giữ số của HV (N564)', thu(() => {
     const x = lopKet(), y = lopKet();
     const [a] = them(x, 1), hvY = them(y, 1);
     xep(x, [a], 1, 2);
@@ -243,7 +243,8 @@ export async function runPrDot65cTests(t: any) {
     const truoc = dem();
     const kq = htcn.chuyenNgayCoHoanTac(P.mbManager, a, [x, y], () => lenh.raLenh(P.mbManager, { lopNguonId: x, boiCanh: 'giua-khoa', tuanChung: null, dongs: [{ studentId: a, huong: 'chuyen_lop', toClassId: y, tuan: T2 }] }), () => true); xoaNho();
     assert(one(`SELECT class_id AS c FROM enrollments WHERE student_id = ? AND status = 'active'`, a).c === y, 'chưa sang lớp mới');
-    bang(cps(a), [[2, 1]], 'theo lớp mới');
+    bang(cps(a), [[1, 1]], 'tuần theo lượt 2 của lớp mới, số vẫn là Checkpoint 1');
+    bang(one(`SELECT luot_lop AS l FROM assessment_attempts WHERE student_id = ? AND class_id = ?`, a, y).l, 2, 'lượt của lớp mới');
     bang(cot(y).map((c: any) => c[0]), ['cp1', 'cp2', 'cp3'], 'số Checkpoint của lớp mới không nhảy');
     htcn.hoanTacChuyenNgay(P.mbManager, a, kq.dao); xoaNho();
     bang(cps(a), [[1, 2]], 'Hoàn tác chuyển lớp trả đúng lượt cũ');

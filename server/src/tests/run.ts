@@ -10943,6 +10943,9 @@ await runPrDot65dTests({ check, checkAsync, assert, conn, P } as any);
 /* Đợt 66b: lỗi bấm thử Đợt 65 (chuông khi khôi phục tài khoản, tên Checkpoint, Checkpoint chưa thi ở lớp cũ…). */
 const { runPrDot66bTests } = bocTep('prDot66b', await import('./prDot66b.tests.ts'));
 await runPrDot66bTests({ check, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 67a (N564): số Checkpoint của HV tách khỏi lượt của lớp. */
+const { runPrDot67aTests } = bocTep('prDot67a', await import('./prDot67a.tests.ts'));
+await runPrDot67aTests({ check, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 66a: tin và việc chính khi quyết định Lộ trình mới đổi. */
 const { runPrDot66aTests } = bocTep('prDot66a', await import('./prDot66a.tests.ts'));
 await runPrDot66aTests({ checkAsync, assert, conn, P } as any);

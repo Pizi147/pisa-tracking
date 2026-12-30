@@ -14,7 +14,7 @@ import { demoToday } from '../demoConfig.ts';
 import { classScopeSql, defaultWorkScope, requireXemLuotCham, scopeXemLuotCham, type Principal } from '../permissions.ts';
 import { docNoDiemLop, scoreDebtCells } from '../worklist/scoreDebt.ts';
 import { laMtFt,
-  DA_HUY_THAT_SQL, O_FT_XONG_SQL, docMaLuot, laBaiDat, luotMacDinh, mondayOfDate, nhanMaLuot, soSanhLop, vietMaLuot, type AssessedSkill, type MaLuot, type TomTatLuot,
+  DA_HUY_THAT_SQL, LUOT_LOP_SQL, O_FT_XONG_SQL, docMaLuot, laBaiDat, luotMacDinh, mondayOfDate, nhanMaLuot, soSanhLop, vietMaLuot, type AssessedSkill, type MaLuot, type TomTatLuot,
 } from '../../../shared/domain/index.ts';
 import { oNhapHoc } from '../fasttrack/scoring.ts';
 import { cheDoCua, isRatioClass, tenBaiLop, type CheDo } from '../normal/regular.ts';
@@ -52,7 +52,7 @@ export function tomTatLop(classIds: number[], today: string, quaHan?: ReadonlyMa
     const cuaLo = new Map<number, { g: Gom; ft: boolean; n: number; thieu: number; theoEm: boolean }[]>();
     for (const a of docNho(   // TOC-DO-2511: đầu hồ sơ lớp + Điểm theo lượt cùng request đọc một lần
       `${LL(ph)}
-       SELECT a.id, ll.lop AS class_id, a.class_id != ll.lop AS theo_em, a.kind, a.attempt_no, a.lich_su, CASE WHEN s.status = 'inactive' THEN NULL ELSE s.archived_at END AS archived_at, rp.week_start, c.programme_code
+       SELECT a.id, ll.lop AS class_id, a.class_id != ll.lop AS theo_em, a.kind, ${LUOT_LOP_SQL('a')} AS attempt_no, a.lich_su, CASE WHEN s.status = 'inactive' THEN NULL ELSE s.archived_at END AS archived_at, rp.week_start, c.programme_code
          FROM ll JOIN assessment_attempts a ON a.id = ll.id
          JOIN classes c ON c.id = ll.lop
          JOIN students s ON s.id = a.student_id

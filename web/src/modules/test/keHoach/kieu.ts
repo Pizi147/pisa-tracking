@@ -64,7 +64,7 @@ export type HangFT = {
 };
 export type LuoiFTData = { classId: number; classCode: string; chiXem?: boolean; /** N340: lớp có HV có MT0 → cột MT0 trước MT1. */ cotMt0?: CotMt0 | null; /** RA-2511 (N57): false = chỉ xếp lịch nhờ vai BPXL ở lớp này — không Vắng / Huỷ điểm / thi lại / xoá MT có điểm (cờ theo lớp, không theo vai). */ diem: boolean; huy: boolean; han: boolean; cot: number[]; hang: HangFT[]; ghiChuLop?: GhiChuLich | null };
 
-export type DotThuong = { attemptId: number | null; kn: KnO };
+export type DotThuong = { attemptId: number | null; /** N564: tên bài theo số của HV, chỉ khi khác cột ("Checkpoint 4" ở cột Checkpoint 1). */ nhanHv?: string; kn: KnO };
 /** `progress` | `final`; OV-6b2 lớp liên tục: `cp{n}` = Checkpoint n. */
 export type KindThuong = string;
 export type CotThuong = { kind: KindThuong; nhan: string; /** Đợt 50b: tên riêng của bài. */ tenBai?: string; deXuat: string | null; nhanDeXuat: string | null; /** Đợt 50b-2: bài không còn trong lịch lớp, HV cũ còn lượt. */ bo?: true };
@@ -108,7 +108,7 @@ export const KY = KY_NANG_KE_HOACH;
 export function dotCuaEm(
   data: { loai: 'ft'; luoi: LuoiFTData; hang: HangFT } | { loai: 'thuong'; luoi: LuoiThuongData; hang: HangThuong },
   d: DotChon,
-): { attemptId: number | null; kn: KnO; lichSu?: boolean; do?: boolean } {
+): { attemptId: number | null; nhanHv?: string; kn: KnO; lichSu?: boolean; do?: boolean } {
   if (laDotMt0(d)) return data.hang.mt0 ?? { attemptId: null, kn: {} };
   if (data.loai === 'ft' && d.loai === 'ft') return data.hang.dot[d.attemptNo] ?? data.hang.mtThem?.find((x) => x.attemptNo === d.attemptNo) ?? { attemptId: null, kn: {} };
   if (data.loai === 'thuong' && d.loai === 'thuong') return data.hang.dot[d.kind] ?? { attemptId: null, kn: {} };

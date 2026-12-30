@@ -2,7 +2,7 @@ import { capNhatConOCho, lopDangHocCua } from './conOCho.ts';
 import { vaiViecMtEm } from '../worklist/viecKhoa.ts';
 import { docChoSoNghiaVu, ghiSoLuot } from '../phanTich/soNghiaVu.ts';
 import { DS_JSON, db, docGoi, docKhiMo, docNho, docTruocGhi, ghiGop, theoLo, theoLoJson, tx } from '../db.ts';
-import { laMtFt, laMtThem, khongKyVong, MAU_MO_TA_CASE, gonMau, caseCategoryLabel, ASSESSED_SKILLS, ASSESSED_SKILL_LABEL, tenKhac, boMonDaBo, duongDotTest, ENTRY_SKILLS, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, NO_SHOW_OVERRIDDEN_NOTE, CHAM_CHEO, O_FT_XONG_SQL, addDaysIso, canChamCheo, dotGvCham, mondayOfDate, soSanhLop, LOI_MOT_KIEU, caHaiKieu, PERMISSIONS, awaitingScore, kyNangXongThieu, laChamCheo, cachHuyLuot, kiemBand, kiemTieuChi, LOI_TIEU_CHI_NGUYEN, kiemNhanXet, TRAN_CHU, kiemNhomNguyenNhan, kiemMt0Moi, kiemSoMtMoi, coMt0, nenCoNhanXetMt, canNhomNguyenNhan, docNhomNguyenNhan, issueLabel, thieuNhanXetMt, type ThieuNhanXet, daHuyThat, kyNangHuy, kyNangSosMt0, laMt0, laMtCu, laMtCuKyNang, ngay, dauTruCuaO, noShowText, pendingSkillsOf, soMtKeTiep, tenGvCham, tenMon, tuanHocCuaMt, tuanLich, vangSeRa, type VangRa, type CachHuy, CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, SYSTEM_CLOSE_REASON_LABEL, categoryOf, type CaseCategory, type InterventionKind, type AssessedSkill, type EntrySkill, CAU_DA_DOI_VANG, duocHoanTacVang, type KetQuaVang, type NoShowState, type PendingCell, type SkillProgress, type WorkScope, boMonTheoLuot, daGhiLuot, khoaBai, nhanBai, baiQuaHan30, viPhamThuTuMt } from '../../../shared/domain/index.ts';
+import { laMtFt, luotLop, laMtThem, khongKyVong, MAU_MO_TA_CASE, gonMau, caseCategoryLabel, ASSESSED_SKILLS, ASSESSED_SKILL_LABEL, tenKhac, boMonDaBo, duongDotTest, ENTRY_SKILLS, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, NO_SHOW_OVERRIDDEN_NOTE, CHAM_CHEO, O_FT_XONG_SQL, addDaysIso, canChamCheo, dotGvCham, mondayOfDate, soSanhLop, LOI_MOT_KIEU, caHaiKieu, PERMISSIONS, awaitingScore, kyNangXongThieu, laChamCheo, cachHuyLuot, kiemBand, kiemTieuChi, LOI_TIEU_CHI_NGUYEN, kiemNhanXet, TRAN_CHU, kiemNhomNguyenNhan, kiemMt0Moi, kiemSoMtMoi, coMt0, nenCoNhanXetMt, canNhomNguyenNhan, docNhomNguyenNhan, issueLabel, thieuNhanXetMt, type ThieuNhanXet, daHuyThat, kyNangHuy, kyNangSosMt0, laMt0, laMtCu, laMtCuKyNang, ngay, dauTruCuaO, noShowText, pendingSkillsOf, soMtKeTiep, tenGvCham, tenMon, tuanHocCuaMt, tuanLich, vangSeRa, type VangRa, type CachHuy, CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, SYSTEM_CLOSE_REASON_LABEL, categoryOf, type CaseCategory, type InterventionKind, type AssessedSkill, type EntrySkill, CAU_DA_DOI_VANG, duocHoanTacVang, type KetQuaVang, type NoShowState, type PendingCell, type SkillProgress, type WorkScope, boMonTheoLuot, daGhiLuot, khoaBai, nhanBai, baiQuaHan30, viPhamThuTuMt } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { giaoCham, giuOGhi, gvTheoCot, nguoiGiuO, oCuaToi, oQuaHanCuaToi, phanCongDangHieuLuc, vaiGiuBaiQuaHan } from '../worklist/scoreDebt.ts';
 import { docGvChamCot, docGvChamCotLo } from '../cham/gvChamCot.ts';
@@ -997,7 +997,7 @@ export function listAttempts(p: Principal, f: AttemptFilters = {}) {
         /** MH2: mã chương trình lớp — tên môn FOU G+V/P ở danh sách. */
         programmeCode: ma,
         cycleId: a.cycle_id, cycleSeq: a.cycle_seq, route: null,
-        attemptNo: a.attempt_no, ...kemTenBai(a.class_id, a.kind, a.attempt_no),
+        attemptNo: a.attempt_no, luotLop: luotLop(a), ...kemTenBai(a.class_id, a.kind, a.attempt_no),   // N564: `luotLop` cho nơi gom theo lớp
         target: null,
         period: a.planned_period_id
           ? { id: a.planned_period_id, code: a.period_code, weekStart: a.period_start, weekEnd: a.period_end }
@@ -2073,7 +2073,7 @@ const LOAI_THUONG: readonly string[] = ['progress', 'final', 'checkpoint'];
 
 /**
  * LUOT-KHOI-PHUC (luật "không khoá cứng"): lượt lớp thường đã huỷ KHÔNG khôi phục được khi — em không còn học lớp đó ·
- * em đã có bài cùng loại khác chưa huỷ (cùng lộ trình; Checkpoint cùng số). Trả câu lý do + bước tiếp; null = khôi phục được.
+ * em đã có bài cùng loại khác chưa huỷ (cùng lộ trình; Checkpoint cùng lượt của lớp, N564). Trả câu lý do + bước tiếp; null = khôi phục được.
  * DUONG-LUI-2 (B1-06): lớp đã kết thúc không còn chặn — `reopenAttempt` hỏi "Mở lại lớp để khôi phục?" rồi mở lại (như Phân công / Kết thúc lớp).
  * Một hàm cho hộp (`GET /regular/attempts/:id` → `khoiPhuc.chan`) và `reopenAttempt` (400).
  */
@@ -2091,7 +2091,7 @@ export function chanKhoiPhucThuong(a: any, nhan: string, p?: Principal): string 
     return `HV không còn học ${lop}${nay ? ` (nay ${nay.code})` : ''} — không khôi phục được ${nhan} của lớp cũ. Bài của HV xếp ở lớp đang học.`;
   }
   const khac = conn.prepare(`SELECT 1 FROM assessment_attempts WHERE student_id = ? AND cycle_id IS ? AND kind = ? AND id != ? AND status != 'cancelled'
-      AND (kind != 'checkpoint' OR attempt_no = ?)`).get(a.student_id, a.cycle_id ?? null, a.kind, a.id, a.attempt_no);
+      AND (kind != 'checkpoint' OR (class_id = ? AND COALESCE(luot_lop, attempt_no) = ?))`).get(a.student_id, a.cycle_id ?? null, a.kind, a.id, a.class_id, luotLop(a));
   return khac ? `HV đã có ${nhan} khác đang dùng — không khôi phục lượt này. Nhập điểm vào ${nhan} đang có.` : null;
 }
 

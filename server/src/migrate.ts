@@ -156,6 +156,7 @@ import { migratePrQuaHanChung } from './migrate/prQuaHanChung.ts';
 import { migratePrChuCaseLopMoi } from './migrate/prChuCaseLopMoi.ts';
 import { migratePrDonNguoiChamS } from './migrate/prDonNguoiChamS.ts';
 import { migratePrDot65c } from './migrate/prDot65c.ts';
+import { migratePrDot67a } from './migrate/prDot67a.ts';
 import { migratePrResetHanCase, themCotHanThemPa } from './migrate/prResetHanCase.ts';
 import { migratePrTd7a } from './migrate/prTd7a.ts';
 import { migratePrOv15d } from './migrate/prOv15d.ts';
@@ -514,6 +515,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
     /* OV-6b1 (ngay sau PR-LOP, TRƯỚC mọi bước có thể xếp lịch MT): tuần MT lộ trình + ngưỡng đạt vào cấu hình, bản chụp cho mọi lớp cũ. */ buoc(() => migratePrOv6b1(conn, applied));
     /* OV-6b2 (ngay sau OV-6b1, TRƯỚC mọi bước gọi mã nghiệp vụ đọc `classes.moc_lap`): cột Checkpoint mỗi n tuần + chèn PET, KET. */ buoc(() => migratePrOv6b2(conn, applied));
     /* Đợt 65c (N557, TRƯỚC mọi bước gọi mã nghiệp vụ): công tắc `classes.cp_tu_dong`. */ buoc(() => migratePrDot65c(conn, applied));
+    /* Đợt 67a (N564, TRƯỚC mọi bước gọi mã nghiệp vụ): `assessment_attempts.luot_lop`. */ buoc(() => migratePrDot67a(conn, applied));
     /* PR-DUYET: hộp Chờ duyệt (bảng yeu_cau_duyet + thẻ từ hai luồng cũ), tasks.assignee_name, notifications.duong. */
     buoc(() => migratePrDuyet(conn, applied));
     /* PR-MT: cột lich_su (MT lịch sử, T34). */ buoc(() => migratePrMt(conn, applied));
