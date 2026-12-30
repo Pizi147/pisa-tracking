@@ -172,6 +172,8 @@ export type WorkItem = {
   emIds?: number[];
   /** Tên các HV của `emIds` — ô tìm ở Công việc (`khopTimViec`); tên dòng là tên lớp. */
   tenHv?: string[];
+  /** N578: Báo cáo PH — HV đã viết đủ / tổng. */
+  hvBc?: { du: number; tong: number };
   /** N475: chữ tìm thêm cho ô tìm ở Công việc (`khopTimViec`), không hiện trên dòng — lớp HV đang học, "MT0". */
   chuTim?: string[];
   /** N475: việc Chấm Speaking — lớp của bài + lớp HV đang học, cho ô tìm và ô "Mọi lớp" (`viecCuaLop`). */
@@ -2079,7 +2081,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         actionLabel: 'Viết ›', tieuDe: 'Viết Báo cáo PH',
         href: `/hoc-vien/lop/${v.classId}?tab=bao-cao-ph&dot=${encodeURIComponent(v.dot)}`,
         ownerId: v.userId, owner: v.ten, mine: v.userId === p.userId, due: v.han,
-        statusLabel: v.nhap ? `còn ${v.thieu}/${v.soEm} HV, ${v.nhap} nháp` : `còn ${v.thieu}/${v.soEm} HV`, contextLabel: v.nhanDot, count: v.thieu,
+        statusLabel: v.nhap ? `còn ${v.thieu}/${v.soEm} HV, ${v.nhap} nháp` : `còn ${v.thieu}/${v.soEm} HV`, contextLabel: v.nhanDot, count: v.thieu, hvBc: { du: v.soEm - v.thieu, tong: v.soEm },
         /* Đợt 14, 32b: ghi phần (Chung · R…) chỉ khi có ô được đổi sang người này — GV giữ theo luật thì dòng gọn như cũ. */
         ...(v.giaoBoi ? { kyNang: v.nganPhan, giaoBoi: v.giaoBoi } : {}),
         ...(v.nhap ? { nhap: v.nhap } : {}), ...(v.tenHv ? { tenHv: v.tenHv } : {}),

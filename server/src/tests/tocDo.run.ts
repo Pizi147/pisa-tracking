@@ -1986,7 +1986,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        `nhomChuyenLop.chiTiet` (web ghi từ `khongTvv`) → chụp lại 4 băm QL / QT (chỉ đổi chuỗi đó). */
     /* Đợt 24b mục 11: dòng nhiều HV thêm `tenHv` (ô tìm); băm bỏ trường đó → 11 băm cũ trùng (không chụp lại). */
     /* Đợt 33d (N475): việc thêm `chuTim`, `lopTim` (chữ và lớp để tìm, không hiện); băm bỏ hai trường đó → 11 băm cũ trùng (không chụp lại). */
-    const bo = (k: string, v: any) => (k === 'tenHv' || k === 'chuTim' || k === 'lopTim' || k === 'kns' || k === 'knsQuaHan' || k === 'theSos' || k === 'lamThay' || k === 'chiXem' || k === 'cn' || k === 'chiNhanh' || k === 'cnAn' || k === 'khungViec' || k === 'khongTvv' ? undefined
+    /* N578: dòng Báo cáo PH thêm `hvBc` (đã đủ / tổng HV, từ số có sẵn); băm bỏ trường đó. */
+    const bo = (k: string, v: any) => (k === 'tenHv' || k === 'chuTim' || k === 'lopTim' || k === 'kns' || k === 'knsQuaHan' || k === 'theSos' || k === 'lamThay' || k === 'chiXem' || k === 'cn' || k === 'chiNhanh' || k === 'cnAn' || k === 'khungViec' || k === 'khongTvv' || k === 'hvBc' ? undefined
       : k === 'summary' && v ? Object.fromEntries(Object.entries(v).filter(([x]) => !MOI.has(x))) : v);
     const bam = chayTrongRequest('GET', () => createHash('sha256').update(JSON.stringify(fn(), bo)).digest('hex').slice(0, 16));
     if (ANH[ten] !== bam) sai.push(`'${ten}': '${bam}',`);

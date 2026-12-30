@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as d from '../../../shared/domain/index.ts';
 import { loadPrincipal } from '../permissions.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
+import { demoToday } from '../demoConfig.ts';
 import { GROUP_META, myWork } from '../worklist/mywork.ts';
 
 const GOC = fileURLToPath(new URL('../../../../', import.meta.url));
@@ -39,7 +40,7 @@ export async function napVe(ten: string, thuMuc = 'congViec'): Promise<any> {
       import * as goc from './modules/${thuMuc}/${ten}.tsx';
       export * from './modules/${thuMuc}/${ten}.tsx';
       const Khoi = goc.${ten};
-      export const ve = (p) => renderToStaticMarkup(<MemoryRouter><SessionCtx.Provider value={{ session: { user: { id: 7, fullName: 'Người Xem' } } }}><Khoi {...p} /></SessionCtx.Provider></MemoryRouter>);` },
+      export const ve = (p) => renderToStaticMarkup(<MemoryRouter><SessionCtx.Provider value={{ session: { demoDate: '${demoToday()}', user: { id: 7, fullName: 'Người Xem' } } }}><Khoi {...p} /></SessionCtx.Provider></MemoryRouter>);` },
     bundle: true, write: false, platform: 'node', external: ['react', 'react-dom'], format: 'cjs', jsx: 'automatic', logLevel: 'silent', define: { 'import.meta.env': '{}', 'process.env.NODE_ENV': '"production"' },
     loader: { '.css': 'empty', '.svg': 'dataurl', '.png': 'dataurl', '.woff2': 'empty', '.ttf': 'empty' }, alias: { '@shared': path.join(GOC, 'shared') },
     plugins: [{ name: 'phien', setup: (b: any) => b.onLoad({ filter: /lib[\\/]session\.tsx$/ }, () => ({ loader: 'tsx', contents: `${fs.readFileSync(phien, 'utf8')}\nexport { SessionCtx };`, resolveDir: path.dirname(phien) })) }],

@@ -682,10 +682,11 @@ function DongA({ it, muc, cha, ...dong }: ChungDong & { it: WorkItem; /** Tên �
   const motBs = boSung && it.emBoSung?.length === 1 ? it.emBoSung[0] : null;
   const soEm = diem ? diem.n : gop ? emCon : chamS ? it.count ?? 0 : it.emTen?.length ? it.count ?? it.emTen.length : soTong || it.count || 0;
   const aiChu = cham ? t('{n} bài', { n: it.soBai ?? 0 }) : it.gopHien ? it.actionLabel!.split(' · ').map((x) => dich(x)).join(' · ')   // "3 HV" · "1 HV · 2 việc" (`gopDeHien`), chỉ đếm HV chưa xong
-    : motEm ? tenEm : it.gopLop && it.soBai ? t('{n} bài', { n: it.soBai }) : soEm === 1 && it.tenHv?.length === 1 ? it.tenHv[0] : (it.group === 'bao_cao_ph' && !it.tenHv) || it.group === 'chot_len_ft' ? null /* việc của cả lớp, đếm 1: "n HV" là n việc (N409) */ : soEm ? it.group === 'score' && !daXong && diem?.mon.length === 1 ? t('{n} bài', { n: soEm }) /* một kỹ năng: mỗi HV một bài, cùng chữ với góc Của GV, Tất cả */ : t('{n} HV', { n: soEm }) : null;
+    : motEm ? tenEm : it.gopLop && it.soBai ? t('{n} bài', { n: it.soBai }) : soEm === 1 && it.tenHv?.length === 1 ? it.tenHv[0] : it.hvBc ? t('{a}/{b} HV', { a: it.hvBc.du, b: it.hvBc.tong }) : (it.group === 'bao_cao_ph' && !it.tenHv) || it.group === 'chot_len_ft' ? null /* việc của cả lớp, đếm 1: "n HV" là n việc (N409) */ : soEm ? it.group === 'score' && !daXong && diem?.mon.length === 1 ? t('{n} bài', { n: soEm }) /* một kỹ năng: mỗi HV một bài, cùng chữ với góc Của GV, Tất cả */ : t('{n} HV', { n: soEm }) : null;
   /* N551: dòng đợt Báo cáo PH — một lớp: Lớp = mã lớp, HV = "Thiếu báo cáo"; nhiều lớp: "Thiếu 8 / 12 lớp" chiếm cả ô Lớp và ô HV (`gomBc`), mã lớp thiếu ở title. */
-  const dotBc = it.group === 'bc_ph_dot', gomBc = dotBc && !it.studentName;
-  const tenViecKl = !it.classCode && !cham && !motEm && !chamS && !boSung && !dotBc;   // việc không lớp (Task Vận hành được giao): tên việc chiếm ô lớp + ô em
+  const nhomLop = !!it.gopHien && it.group === 'bao_cao_ph';   // N578: "n lớp" chiếm ô Lớp + ô HV, xổ ra dòng từng lớp có mã lớp
+  const dotBc = it.group === 'bc_ph_dot', gomBc = nhomLop || (dotBc && !it.studentName);
+  const tenViecKl = !it.classCode && !cham && !motEm && !chamS && !boSung && !dotBc && !nhomLop;   // việc không lớp (Task Vận hành được giao): tên việc chiếm ô lớp + ô em
   const lopChu = dotBc ? it.studentName : it.classCode ?? motBs?.lop ?? (chamS && it.contextLabel ? dich(it.contextLabel) : null);
   /* Chủ SP 16/12 (duyệt PR-38c): thẻ CN chỉ khi ô lớp chưa nói chi nhánh — mã lớp "CP FT 137" đã có "CP", thẻ lặp + rơi xuống dòng. */
   const theCn = dong.theCn?.(it) ?? null;
@@ -706,7 +707,7 @@ function DongA({ it, muc, cha, ...dong }: ChungDong & { it: WorkItem; /** Tên �
         className={`cvA-v ${tenViecKl || gomBc ? 'cvA-kl' : ''} ${gomBc ? 'cvA-gom' : ''} ${laTenViec || dotBc ? 'cvA-tv' : ''} ${dangChon ? 'dang-chon' : ''} ${daXong && dong.gach ? 'cvA-xong' : oLai ? 'cvA-o-lai' : ''} ${daXong ? 'cvA-dx' : ''}`}>
         <span className="cvA-lop" title={maLopCham.length > 1 ? maLopCham.join(', ') : undefined}>{maLopCham.length > 2 ? t('{n} lớp', { n: maLopCham.length }) : maLopCham.length === 2 ? maLopCham.map((x) => <span key={x} className="block">{x}</span>) : lopChu}{coTheCn && <span className="ml-1.5 inline-flex h-[18px] items-center rounded-[5px] border px-1.5 align-[1px] text-xs font-semibold text-dim" style={{ borderColor: 'var(--line-strong)' }}>{theCn}</span>}</span>
         <span className="cvA-ai">
-          <button type="button" className="cvA-ten" title={(gomBc && it.contextLabel) || (motEm ? tenEm : tenNut) || undefined} aria-expanded={con && !laCha ? mo : undefined} aria-controls={con && mo ? maDs : undefined}
+          <button type="button" className="cvA-ten" title={(gomBc && !nhomLop && it.contextLabel) || (motEm ? tenEm : tenNut) || undefined} aria-expanded={con && !laCha ? mo : undefined} aria-controls={con && mo ? maDs : undefined}
             aria-current={dangChon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); bam(); }}>
             <DauXong daXong={daXong} /><span>{laTenViec || dotBc ? tenNut : <TenGon ten={(motEm ? tenEm : tenNut) ?? ''} />}</span>{con && !laCha && <MuiChev noi nho mo={mo} />}
           </button>
@@ -725,7 +726,7 @@ function DongA({ it, muc, cha, ...dong }: ChungDong & { it: WorkItem; /** Tên �
         {dong.moTrang(it) && !con && !daXong && <MuiDi />}
       </div>
       {con && mo && !laCha && (
-        <ul id={maDs} className="cvA-sub cvA-con" aria-label={dich(it.tieuDe)}>
+        <ul id={maDs} className={`cvA-sub cvA-con ${nhomLop ? 'con-lop' : ''}`} aria-label={dich(it.tieuDe)}>
           {/* N409: HV trong nhóm vẽ bằng chính dòng một HV (đủ nhãn, "Chờ GV sửa", đổi người, "›"). */}
           {con.map((x) => <li key={x.key} className="cvA-sub">{it.gopHien ? <DongA it={x} muc={muc} cha={chaChu} {...dong} />
             : <DongCon it={x as WorkItem & { conTen: string; conPhu: string }} cha={chaChu} {...dong} />}</li>)}

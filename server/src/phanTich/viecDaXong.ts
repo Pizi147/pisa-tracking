@@ -735,7 +735,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string; /** Tìm
   }
   for (const v of docBc()) {
     out.push(xongDong({ key: `bc-ph:${v.userId}:${v.classId}:${v.dot}`, group: 'bao_cao_ph', urgency: 'normal', due: v.han, studentId: null, studentName: `Lớp ${v.code}`, classId: v.classId, classCode: v.code,
-      ownerId: v.userId, tieuDe: 'Viết Báo cáo PH', contextLabel: v.nhanDot, count: v.soEm, actionLabel: '', href: `/hoc-vien/lop/${v.classId}?tab=bao-cao-ph&dot=${encodeURIComponent(v.dot)}`,
+      ownerId: v.userId, tieuDe: 'Viết Báo cáo PH', contextLabel: v.nhanDot, count: v.soEm, hvBc: { du: v.soEm, tong: v.soEm }, actionLabel: '', href: `/hoc-vien/lop/${v.classId}?tab=bao-cao-ph&dot=${encodeURIComponent(v.dot)}`,
       ...(v.giaoBoi ? { kyNang: v.nganPhan, giaoBoi: v.giaoBoi } : {}), ...(v.tenHv ? { tenHv: v.tenHv } : {}) } as ViecGopDuoc, v.xong));
   }
   return dienNguoi(p, out, lam, daBam).sort((a, b) => b.xong.localeCompare(a.xong));

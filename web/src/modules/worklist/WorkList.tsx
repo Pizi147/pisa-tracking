@@ -62,6 +62,8 @@ export type WorkItem = {
   emIds?: number[];
   /** Tên các HV của `emIds` — cho ô tìm (`khopTimViec`). */
   tenHv?: string[];
+  /** N578: Báo cáo PH — HV đã viết đủ / tổng. */
+  hvBc?: { du: number; tong: number };
   /** N475: chữ tìm thêm, không hiện trên dòng (`khopTimViec`). */
   chuTim?: string[];
   /** N475: việc Chấm Speaking — các lớp để tìm / lọc (`viecCuaLop`). */

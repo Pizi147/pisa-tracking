@@ -3333,7 +3333,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cvA-v.cvA-kl .cvA-ai { font-weight: 600; }   /* N307 (mockup v45 "Việc được giao"): việc không lớp — ô lớp trống, tên việc ở cột HV như mọi dòng */
   /* L11 (chủ SP 07/12 ảnh 1): dòng con của dòng gộp — nền riêng đậm hơn. Chủ SP 24/12: tên HV thẳng hàng ngay dưới dòng chính, KHÔNG thụt (chỉ việc con SOS thụt, có gạch nối). */
   .cvA-con .cvA-v { background-color: color-mix(in srgb, var(--accent-soft) 85%, var(--surface)); }
-  .cvA-con .cvA-lop { visibility: hidden; }
+  .cvA-con .cvA-lop { visibility: hidden; }  .cvA-con.con-lop .cvA-lop { visibility: visible; }   /* N578: dòng con là một lớp */
   .cvA-con .cvA-ai { font-weight: 500; }
   /* N307 (mockup v45 `.con`): việc con SOS — dính dòng chính (không vạch trên, không nền riêng), gạch 8 px thay "–", chữ 500 13 px mờ. */
   .cvA-con .cvA-v.cvA-1t { min-height: 36px; padding-top: 0; padding-bottom: 8px; border-top: 0; background-color: transparent; }
