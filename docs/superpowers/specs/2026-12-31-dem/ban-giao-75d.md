@@ -21,6 +21,7 @@ Chủ SP cho làm theo khuyến nghị, **sáng xem lại**.
 | Giáo viên: cột, thẻ, Excel, panel (đã qua hạn) | Chưa làm | Quá hạn |
 | Panel số của Giáo viên, hồ sơ GV; trạng thái ở Excel | Chưa làm | Quá hạn |
 | Hồ sơ giáo viên: hai nhãn và dòng trợ giúp | Chưa làm | Quá hạn |
+| Giáo viên: dòng nhỏ thẻ Quá hạn, đầu panel | đã qua hạn | bỏ (lặp tên thẻ) |
 
 - Cách đếm ở máy chủ không đổi. Chỉ tab "Làm muộn" đổi số (bớt việc còn mở; những việc đó nằm ở tab "Quá hạn").
 - **Hồ sơ giáo viên ngoài dòng "Phân tích và Bảng vận hành"**: nó mở chung panel số với tab Giáo viên, để nguyên thì thẻ ghi "Chưa làm" mà panel ghi "Quá hạn".
@@ -47,4 +48,9 @@ Không migrate, không ghi dữ liệu, không thêm request.
 
 ## Kết quả chạy
 - Ca `prDot75d` 75d-1…6 đỏ trước khi sửa, xanh sau.
-- Phép kiểm cũ đổi theo chữ mới: `prDot24a` (D24a-1g).
+- Phép kiểm cũ đổi theo chữ mới: `prDot24a` (D24a-1g), `prDot71m` (71m-16).
+- 89 tệp phép kiểm đọc vào các màn này (chạy ba lô): 3687 đạt, 1 đỏ là 71m-16 còn chữ cũ, đã sửa. Đường dán (30 tệp): 934 đạt.
+- `tsc` web, 9 `scripts/kiem-*`: đạt. `kiem.mjs --tu 1280 --bo 63,19`: 4 chỗ "phải sửa" đều ở dòng có từ trước, không phải dòng đã sửa. Quét 953 tên HV: trùng 0.
+- Ảnh 1440 trên bản chép, ở scratchpad `anh/`: `75d-{sos,sos-thuong,van-hanh,van-hanh-panel,giao-vien}-1440-{truoc,sau}.png`, `71n-lan-truoc-1440-sau.png`.
+- Số trên bản chép (Cẩm Phả): SOS 3 đổi 65 % → 68 % (124 / 182). Tab "Trễ" của một GV 38 việc → "Làm muộn" 18, "Quá hạn" 20.
+- Commit: A `f4aba1648` · B `2c17c6d86`, `b5425f786` · 71n sau rà `fd0048b24`.
