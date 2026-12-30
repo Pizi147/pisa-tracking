@@ -186,6 +186,22 @@ export async function runPrDot71mTests({ check, checkAsync, assert, conn, P, TOD
     };
     import * as R from 'react';`;
 
+  await checkAsync('71m-10b · K10-L04: đang sửa tên nhóm, đổi Fast Track sang Lớp thường rồi Bỏ → ô sửa đóng, không mang chữ sang loại lớp kia', async () => {
+    const v = (du_lieu: object) => ({ id: 1, du_lieu });
+    const nn = { ft: { listening: [{ ma: 'listening.m1', ten: 'Nhóm bên FT' }] }, thuong: { listening: [{ ma: 'listening.m1', ten: 'Nhóm bên thường' }] } };
+    const d = { nguyen_nhan: v(nn), phuong_an: v({ muc: [] }), moc_sos: v({ ft: {}, thuong: {}, viec: [] }), nhatKy: [], dangDung: {}, suaDuoc: true };
+    const g = await moDomGia(`export { khoRoiNhap } from './ui/chanRoiNhap.tsx'; export { CauHinhCaseSos } from './modules/platform/CauHinhCaseSos.tsx';`, { api: () => d });
+    await g.ve('CauHinhCaseSos');
+    await g.yen(20);
+    await g.bam('Nhóm bên FT');
+    await g.go(nhap(g)[0], 'Nhóm bên FT sửa');
+    await g.bam('Lớp thường');
+    assert(coHoi(g), 'phải hỏi');
+    await g.bam('Bỏ thay đổi');
+    assert(nhap(g).length === 0 && g.chu().includes('Nhóm bên thường'), `ô sửa còn mở với: ${nhap(g).map((x: any) => x.value).join()}`);
+    await g.het();
+  });
+
   await checkAsync('71m-10 · K10-L04: danh sách Case & SOS — bấm mục khác, Esc, Đóng đều hỏi khi tên đã đổi', async () => {
     const g = await moDomGia(`export { khoRoiNhap } from './ui/chanRoiNhap.tsx';${TRANG_DS}`);
     await g.ve('Trang');

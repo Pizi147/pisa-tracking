@@ -112,7 +112,7 @@ export function CauHinhCaseSos() {
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0">
-          {ds === 'nn' && <BangNguyenNhan {...chung} ben={ben} />}
+          {ds === 'nn' && <BangNguyenNhan key={ben} {...chung} ben={ben} />}
           {ds === 'pa' && <BangPhuongAn {...chung} />}
           {ds === 'moc' && (ben === 'ft' ? <MocSosFt {...chung} /> : <MocSosThuong {...chung} />)}
         </div>
