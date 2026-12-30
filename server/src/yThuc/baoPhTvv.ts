@@ -46,6 +46,7 @@ import { suaChuLuot } from '../classes/tinLuotChuyen.ts';
 import { dsTvv } from '../students/students.ts';
 import { giuChinhSos, goTinTuXongSos, mocTuXongSos, sosLuotSql } from './sosCha.ts';
 import { docTuyen, khoaCuaViec, type KhoaTuyen } from './tuyen.ts';
+import { tepViecChinh, type AttachmentRow } from '../platform/attachments.ts';
 /** LPB-0: tên việc nguồn chuyển lớp (khớp `NHAN_BAO_PH_CL.moi`, lienPhongBan — hằng chữ để không đọc vòng import lúc nạp). */
 const NHAN_CHUYEN_LOP = 'Chuyển lớp';
 
@@ -715,12 +716,13 @@ export type ViecBaoPhView = {
 };
 
 export type NoiDungBaoPh = { id: number; ten: string; chiTiet: string | null; lop: string | null; lopCu: boolean; han: string | null; gio: string | null; quaHan: boolean; moi: boolean; moTa: string | null; /** N296 ③: danh sách vi phạm của nội dung (trống: nguồn khác). */ viPham: ViPhamXuLy[];
-  /** N298 ②: lần xử lý của nội dung · yêu cầu trả lại đang mở (nội dung chờ GVCN sửa — không tích được) · người xem trả lại được. */ measureId: number | null; /** N301: nhắc nhở (id vi phạm) — trả lại về GV đã ghi. */ nhacNhoId: number | null; traLai: ReturnType<typeof traLaiDangMo>; coTheTraLai: boolean };
+  /** N298 ②: lần xử lý của nội dung · yêu cầu trả lại đang mở (nội dung chờ GVCN sửa — không tích được) · người xem trả lại được. */ measureId: number | null; /** N301: nhắc nhở (id vi phạm) — trả lại về GV đã ghi. */ nhacNhoId: number | null; traLai: ReturnType<typeof traLaiDangMo>; coTheTraLai: boolean; /** Đợt 72 (N571): tệp của nguồn (lần xử lý · SOS · tình hình), chỉ xem. */ tep: AttachmentRow[] };
 
 /** Vi phạm của lần xử lý (ngày tăng dần) — `noiDung` một câu ("Không làm bài tập về nhà (09/09, 10/09)") + danh sách cho panel tách trường. */
 /** NHẸ HƠN PR-2b: `nhom` = mã nhóm vi phạm (`violations.category`, đã đọc cùng câu) — panel Trao đổi với PH mở dòng hiện "Nhóm". */
 export type ViPhamXuLy = { id: number; ngay: string; ten: string; moTa: string; skill: string | null; /** N82 */ skills: string[]; nhom: string; nguoiGhi: string | null; ghiLuc: string | null; daSua: boolean;
   /** N313 ①: số tệp của vi phạm (cùng câu) — dòng mở sẵn chỉ gọi `/attachments` khi > 0. */ soTep: number;
+  /** Đợt 72 (N571): tệp của vi phạm đi cùng việc con (trừ tệp GVCN đã bỏ khỏi lần) — có thì web không gọi `/attachments`. */ tep?: AttachmentRow[];
   /** N451: đã ghi nhận từ lâu rồi mới đưa vào lần xử lý → nhãn "Quá cũ"; đếm tới lúc đưa vào lần đầu nên không tự hiện thêm. */ quaCu?: true };
 /** L61: `ids` (vi phạm chưa vào lần xử lý — cụm của việc Xử lý vi phạm / vi phạm bị trả lại) thay cho `measureId` — cùng câu, cùng chữ. */
 export function viPhamXuLy(measureId: number | null, ids?: readonly number[]): ViPhamXuLy[] {
@@ -986,7 +988,20 @@ export function noiDungCacEm(p: Principal, sids: readonly number[], homNay: stri
   if (ltKhac.length) trangThaiYThuc(ltKhac, homNay);   // nạp theo lô cho `laLanLoTrinhCu`
   for (const [k, ds] of kq) kq.set(k, ds.map((r, i) => noiDungCua(p, r, i, homNay, khoang[ds[0].student_id], vpLo)));
   ganTraLai([...kq.values()].flat());
+  ganTepThe([...kq.values()].flat(), giu);
   return kq;
+}
+/** Đợt 72 (N571): tệp của mọi thẻ nội dung — MỘT câu. Lô đọc chung đối tượng vi phạm nên chép ra trước khi gắn. */
+function ganTepThe(nds: NoiDungBaoPh[], rows: readonly any[]): NoiDungBaoPh[] {
+  const nguon = new Map(rows.map((r) => [r.id as number, r.ph_luot_id ? ['gv_sos', r.ph_luot_id] as const : r.tinh_hinh_id != null ? ['gv_tinh_hinh', r.tinh_hinh_id] as const
+    : (r.measure_id ?? r.bao_lai_cua) != null ? ['discipline_measure', (r.measure_id ?? r.bao_lai_cua) as number] as const : null]));
+  const tep = tepViecChinh([...[...nguon.values()].flatMap((x) => (x ? [x] : [])), ...nds.flatMap((x) => x.viPham.map((v) => ['violation', v.id] as const))]);
+  for (const x of nds) {
+    const n = nguon.get(x.id), lan = n?.[0] === 'discipline_measure' ? n[1] : null;
+    x.tep = n ? tep(n[0], n[1]) : [];
+    x.viPham = x.viPham.map((v) => { const t = tep('violation', v.id, lan); return { ...v, tep: t, soTep: t.length }; });
+  }
+  return nds;
 }
 /** N280 ②: loại của một hàng `viec_bao_ph` đọc kèm `ph_kind` (CAU_VIEC / câu lô) · khoá nội dung một việc = HV + loại. */
 export const loaiHang = (r: { phoi_hop_id?: number | null; ph_kind?: string | null; lenh_chuyen_id?: number | null; tinh_hinh_id?: number | null; nhac_nho_id?: number | null }): LoaiBaoPh =>
@@ -1006,7 +1021,7 @@ function noiDungDaBao(p: Principal, id: number, homNay: string): NoiDungBaoPh[] 
     WHERE x.student_id = (SELECT student_id FROM viec_bao_ph WHERE id = ?) ORDER BY x.id`).all(p.userId, id, id) as any[]).filter((r) => thayNoiDung(p, r));
   const nay = cungLan.find((r) => r.id === id);
   const rows = cungLan.filter((r) => nay && loaiHang(r) === loaiHang(nay));   // N422: việc nào ra việc nấy — lần ghi chung trước N280 từng gộp nhiều loại
-  return rows.length < 2 ? [] : ganTraLai(rows.map((r, i) => noiDungCua(p, r, i, homNay, undefined, null)));
+  return rows.length < 2 ? [] : ganTepThe(ganTraLai(rows.map((r, i) => noiDungCua(p, r, i, homNay, undefined, null))), rows);
 }
 /** N298 ②: yêu cầu trả lại đang mở của mọi nội dung — MỘT câu, chỉ khi có nội dung từ lần xử lý. */
 function ganTraLai(nds: NoiDungBaoPh[]): NoiDungBaoPh[] {
@@ -1036,7 +1051,7 @@ function noiDungCua(p: Principal, r: any, i: number, homNay: string, khoang: Ret
   const gio = gioHan('bao_ph', v.id, han);
   return { id: v.id, ten: ten.replace(/^Kết quả /, ''), chiTiet: ct.join(' · ') || null, lop, lopCu: !!lop && !!v.lop_hien && lop !== v.lop_hien && v.lenh_chuyen_id == null,
     han, gio, quaHan: quaHanBaoPh(han, homNay, v.tra_lai_id, gio, gioNay()), moi: i > 0 && (v.tao_luc ?? '') > v.ghi_cuoi,
-    moTa: vpLo && v.phoi_hop_id != null && laViecTvvBaoPh(v.ph_kind) ? null : moTaThe(p, v, vp, homNay), viPham: vp, measureId: v.measure_id ?? null, nhacNhoId: v.nhac_nho_id ?? null, traLai: [],
+    moTa: vpLo && v.phoi_hop_id != null && laViecTvvBaoPh(v.ph_kind) ? null : moTaThe(p, v, vp, homNay), viPham: vp, tep: [], measureId: v.measure_id ?? null, nhacNhoId: v.nhac_nho_id ?? null, traLai: [],
     coTheTraLai: !v.cho_thu_hoi && traLaiDuocKhong(p, v) };
 }
 

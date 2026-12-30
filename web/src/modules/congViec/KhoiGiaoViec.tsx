@@ -22,6 +22,7 @@ import { hoanTacXoa } from '../../lib/thungRac.ts';
 import { NutChon } from '../../ui/ui.tsx';
 import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 import { HangAnh, boAnhVuaDan, useAnhO, type AnhO, type TepO } from '../../ui/HangAnh.tsx';
+import { TepXem } from '../../ui/BangChung.tsx';
 import { ChuDich, type NguonDich } from '../../ui/ChuDich.tsx';
 import { DauKhan, IconKhan } from '../../ui/BieuTuong.tsx';
 import { GiuChoKhanDong, NutKhanDong } from '../../ui/NutKhanDong.tsx';
@@ -88,7 +89,7 @@ export type KhoiGv = {
   /** CV-M2 (N91): mô tả việc chính "SOS · {HV}" cho việc con. */
   /** PR-C: + việc con của Xử lý vi phạm (`xu_ly`, id = lần xử lý) — chữ GVCN; `khoa` = lý do chỉ đọc. */
   /** N296: `tinh_hinh` = chữ GV gửi (chỉ đọc). `sos` / `bac`: chip ngữ cảnh ở đầu panel (`chipNguon`). */
-  viecChinh?: { loai: 'sos' | 'xu_ly' | 'tinh_hinh'; sos?: number | null; bac?: string | null; id: number; moTa: string | null; tuDong: boolean; coTheSua: boolean; khoa?: string | null } | null;
+  viecChinh?: { loai: 'sos' | 'xu_ly' | 'tinh_hinh'; sos?: number | null; bac?: string | null; id: number; moTa: string | null; tuDong: boolean; coTheSua: boolean; khoa?: string | null; /** Đợt 72 (N571): tệp của việc chính, chỉ xem. */ tep?: TepO[] } | null;
   /** N204 ④ (L16): việc chính Chuyển lớp (khung) chứa việc — Trao đổi với PH · Nhận thông tin · Bàn giao · Bàn giao môn. */
   khungChinh?: TuyenCha | null;   // N212: + tuyến của việc chính (panel việc con vẽ khối Tuyến của việc chính)
   /** CV-M2 (N112): số việc con còn mở. */
@@ -499,7 +500,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
           {vc!.loai !== 'sos' && !!gGoc.viPham?.length && <section aria-label={t('Vi phạm')} className="muc-pn">
             <DauMuc chu={t('Vi phạm')} phai={vc!.bac && <span className="vp-phai">{t('Xử lý')} <b>{bacDu(dich(vc!.bac))}</b></span>} />
             <ViPhamCuaViec ds={gGoc.viPham} hn={hn} onDoi={reload} moSan={gGoc.mo} /></section>}</>}
-        moTa={coChu && <><OMoTa g={gGoc} nhan={coVc ? t('Mô tả việc con') : t('Mô tả')} chuTep={chuTep} luu={luuChu} reload={reload} onXoa={onXoa} thanhThem={thanhThem} />{sauMoTa}{/* N293 ①, N323: việc chính thì Nhận xét GV, Case đứng sau Mô tả của nó */!coVc && <>{o.nhanXet}{o.casePa}</>}</>}
+        moTa={coChu && <>{/* Đợt 72 (N571): nhắc nhở cũ không có lần xử lý nên không có Mô tả việc chính — vẫn đủ vi phạm + tệp. */!coVc && gGoc.loai === 'bao_ph' && !!gGoc.viPham?.length && <section aria-label={t('Vi phạm')} className="muc-pn"><DauMuc chu={t('Vi phạm')} /><ViPhamCuaViec ds={gGoc.viPham} hn={hn} onDoi={reload} moSan={gGoc.mo} /></section>}<OMoTa g={gGoc} nhan={coVc ? t('Mô tả việc con') : t('Mô tả')} chuTep={chuTep} luu={luuChu} reload={reload} onXoa={onXoa} thanhThem={thanhThem} />{sauMoTa}{/* N293 ①, N323: việc chính thì Nhận xét GV, Case đứng sau Mô tả của nó */!coVc && <>{o.nhanXet}{o.casePa}</>}</>}
         ketQua={coChu && g.hoanThanh && !g.khongDoc && <><OKetQua key={moKq} g={gGoc} moSan={moKq > 0} loiTu={chanHt ? idChan : undefined} ghiNgoai={kqGhi} chuTep={chuTep} luu={luuChu} reload={reload} thanhThem={thanhThem} />{sauKetQua}</>} />
     </div>
   );
@@ -524,11 +525,11 @@ type PropO = { thanhThem?: ReactNode; g: KhoiGv; luu: (khoi: KhoiChuKey, cu: str
 /** PR-C (N293 ②): chữ việc chính — cùng kiểu mục như mọi ô, bấm chữ là sửa khi đủ quyền. */
 function OMoTaChinh({ g, vc, luu, reload }: PropO & { vc: NonNullable<KhoiGv['viecChinh']> }) {
   const sos = vc.loai === 'sos';
-  const anh = useAnhO({ ownerType: 'gv_sos', ownerId: sos ? vc.id : 0, khoi: 'mo_ta', tenO: t('Mô tả việc chính'), tep: sos ? undefined : [] });
+  const anh = useAnhO({ ownerType: 'gv_sos', ownerId: sos ? vc.id : 0, khoi: 'mo_ta', tenO: t('Mô tả việc chính'), tep: sos ? vc.tep : [], onDoi: reload });
   return (
     <OChu nhan={t('Mô tả việc chính')} chu={vc.moTa} suaDuoc={vc.coTheSua} tran={TRAN_CHU_DAI} placeholder={t('Cần làm gì, lưu ý gì')} onLuu={luu('mo_ta_chinh', vc.tuDong ? '' : vc.moTa)} onTaiLai={reload}
       anh={sos ? { o: anh, coTheGo: () => vc.coTheSua } : undefined} dich={g.loai === 'van_hanh' ? undefined : { nguon: { bang: 'giao_viec_mo_ta_chinh', id: g.id, cot: g.loai } }}
-      duoi={vc.khoa && <p className="m-0 text-[13px] text-dim">{vc.khoa}</p>} />
+      duoi={(vc.khoa || (!sos && !!vc.tep?.length)) && <>{!sos && <TepXem tep={vc.tep} tenO={t('Mô tả việc chính')} />}{vc.khoa && <p className="m-0 text-[13px] text-dim">{vc.khoa}</p>}</>} />
   );
 }
 

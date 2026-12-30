@@ -10,6 +10,8 @@
 | Lời GV ở từng vi phạm | có, mở sẵn | có, mở sẵn |
 | Tệp của vi phạm | chỉ khi dòng mở; vi phạm không có lời GV thì dòng đóng (`TraLai.tsx` `dangMo`) nên không biết có tệp | như bên trái |
 
+Mở màn 30/12: đúng như bảng. Thêm một ca bảng chưa có: người được giao tay ngoài phạm vi HV không thấy cả Mô tả việc chính lẫn vi phạm.
+
 Trên bản chép: 19 việc TVV có tệp ở lần xử lý, 17 việc có tệp ở vi phạm.
 
 ## Luật
@@ -22,11 +24,11 @@ Trên bản chép: 19 việc TVV có tệp ở lần xử lý, 17 việc có t�
 7. Việc đã xong, đã bỏ, lần xử lý đã thu hồi: vẫn xem được tệp như xem được chữ.
 
 ## Các bước
-- [ ] Mở màn trước bằng tài khoản TVV trên bản chép: một việc có tệp ở lần xử lý, một việc có tệp ở vi phạm, một việc nhiều nội dung. Chụp ảnh "trước". Thấy khác bảng Hiện trạng thì sửa bảng.
-- [ ] Phép kiểm đỏ `server/src/tests/prDot72.tests.ts`: ba nguồn tệp ở việc một nội dung và nhiều nội dung · tệp đã bỏ không hiện · không trùng · người được giao tay mở được đúng tệp đó, không mở được tệp của HV hay lần khác · người ngoài vẫn 403 · việc xong, thu hồi.
-- [ ] Máy chủ: dùng lại `tepLanXuLy` (`platform/attachments.ts`) trong lần đọc khối; nhiều thẻ đọc một câu cho cả lô, không một câu mỗi thẻ.
-- [ ] Web: `OMoTaChinh` nhận tệp từ khối; thẻ nội dung ở `PanelBaoPhTvv.tsx`; dòng vi phạm có tệp mở sẵn.
-- [ ] Ảnh "sau" cùng ba việc, tối, 1440 và 1280. `kiem.mjs --tu 1280 --bo 63,19`.
+- [x] Mở màn trước bằng tài khoản TVV trên bản chép: một việc có tệp ở lần xử lý, một việc có tệp ở vi phạm, một việc nhiều nội dung. Chụp ảnh "trước". Thấy khác bảng Hiện trạng thì sửa bảng.
+- [x] Phép kiểm đỏ `server/src/tests/prDot72.tests.ts`: ba nguồn tệp ở việc một nội dung và nhiều nội dung · tệp đã bỏ không hiện · không trùng · người được giao tay mở được đúng tệp đó, không mở được tệp của HV hay lần khác · người ngoài vẫn 403 · việc xong, thu hồi.
+- [x] Máy chủ: `tepViecChinh`, cạnh `tepLanXuLy` (`platform/attachments.ts`) trong lần đọc khối; nhiều thẻ đọc một câu cho cả lô, không một câu mỗi thẻ.
+- [x] Web: `OMoTaChinh` nhận tệp từ khối; thẻ nội dung ở `PanelBaoPhTvv.tsx`; dòng vi phạm có tệp mở sẵn.
+- [x] Ảnh "sau" cùng ba việc, tối, 1440 và 1280. `kiem.mjs --tu 1280 --bo 63,19`.
 
 ## Tốc độ + compute
 Tệp đi cùng lần đọc khối đang có, thêm tối đa một câu mỗi lần mở khung, không thêm request. Danh sách Công việc không đổi.

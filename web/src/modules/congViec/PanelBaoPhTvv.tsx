@@ -21,6 +21,7 @@ import { chipNguon } from './dauPanelViec.tsx';
 import { OGanTvv, useGanTvv, type GanTvv } from './OGanTvv.tsx';
 import type { Tuyen } from '../yThuc/KhoiTuyen.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
+import { TepXem } from '../../ui/BangChung.tsx';
 import { BoViec, MoTaEmBaoPh, MucNhanXetGv, chiaTich, chiXemAi, KHOA_BAO_PH, TheChoBoBaoPh, khoiPhucBaoPh, lamMoiDeNghi, type MoTaBaoPh, type NoiDung } from './KhoiEmBaoPh.tsx';
 import type { CoordAction } from '../yThuc/kieuPhoiHop.ts';
 type DeNghiBoTvv = CoordAction['deNghiBo'];
@@ -128,6 +129,7 @@ export function KhoiNoiDung({ ds, dangTich, tich, daBao, onTich, onTuyen, trongL
               {x.traLai.map((y) => <div key={y.id} className="nd-mt"><DaiChoGvSua y={y} hn={homNay ?? ''} onRut={onDoi ? () => rut(x, y) : null} moTa={y.measureId ? t('Cả lần xử lý') : t('1 vi phạm')} /></div>)}
               {moTra === x.id && <div className="nd-mt"><KhoiTraLai khoa={x.nhacNhoId ? `vp-${x.nhacNhoId}` : `ca-lan-${x.measureId}`} nhan={t('Lý do')} goiY={x.nhacNhoId ? t('Ghi rõ cần GV sửa gì — PH sẽ hỏi') : t('Ghi rõ cần GVCN sửa gì — PH sẽ hỏi')} veAi={null} hn={homNay ?? ''} onHuy={() => setMoTra(null)} onGui={(lyDo) => traLai(x, lyDo)} /></div>}
               {x.moTa && <div className="nd-mt"><ChuNhe chu={x.moTa.split('\n').map(dichDu).join('\n')} /></div>}
+              {!!x.tep?.length && <div className="nd-mt"><TepXem tep={x.tep} tenO={dich(x.ten)} /></div>}
               {!!x.viPham?.length && <div className="nd-mt"><DsViPhamBaoPh viPham={x.viPham} mo={[]} coTheTraLai={false} hn={homNay ?? ''} onTraLai={async () => {}} moSan={!daBao} /></div>}
             </div>
           );
