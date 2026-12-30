@@ -4,6 +4,8 @@ Nguồn: rà Đợt 68 (N567), 176 lỗi của mười khu, kiểm lại độc 
 
 **Phạm vi:** chỉ sửa chỗ sai rõ ràng hoặc trái luật đã chốt. Đổi luật, đổi quyền, đổi bố cục thì không làm ở đây: nằm trong bảng đề xuất gửi chủ SP. Lỗi của khu K10, L1, L2, U1 thêm vào sau, theo cùng cách chia nhóm.
 
+**Tình trạng 31/12:** 71a (nhóm 1, 5) và 71b (nhóm 6, 10) đã vào main (#3716). Còn 71c trở đi, và 71k, 71l, 71m ở "Phần thêm" cuối tệp.
+
 ## Chia phiên
 
 | Phần | Nhóm | Khi nào | Model · effort |
@@ -505,3 +507,172 @@ Mỗi nhóm một tệp phép kiểm và một tệp dịch riêng (`prDot7x….
 - K9-L03: P1 → P2. Đếm số chip Ý thức, mà HV chỉ có vi phạm chờ cũng có chip. Hạ P2: chỉ là một số ở đầu trang lớp, không ai làm nhầm việc vì nó.
 - K9-L05: P1 → P2. Khôi phục không xem tin đã rút chưa; rút tin chỉ đụng việc đang mở nên việc TVV đã bỏ thoát kiểm. Hạ P2: phải đủ chuỗi TVV bỏ việc, GV rút, TVV khôi phục.
 - K9-L11: P2 → P3. N56 ③ cho để trống, N50 ⑥ chỉ đặt 8 ký tự cho ô bắt buộc; ô này không bắt buộc mà vẫn chặn. Hạ P3: gõ thêm hai chữ là qua.
+
+## Phần thêm (71k, 71l, 71m): lỗi của khu K10, U1, L1, L2
+
+54 lỗi người tìm báo. Bác 1, trùng 3, hỏi chủ SP 11 (gom thành 4 câu). Còn **39 lỗi** phải sửa: 3 P1, 20 P2, 16 P3, không có P0. Kết luận từ đọc mã nhánh `claude/dot-67-gop` (`291aef300`), chưa chạy phép kiểm, chưa mở màn. Chi tiết từng lỗi: `ra-68/GOM/kiem-lai-2.json`. Số dòng ghi dưới đây theo nhánh đó.
+
+### Chia phiên (dán thêm vào bảng "Chia phiên")
+
+| Phần | Nhóm | Khi nào | Model · effort |
+|---|---|---|---|
+| 71k | 19 | ngay khi Đợt 67 vào main, trước 71h | Opus · high (B: Sonnet · high) |
+| 71l | 20 | khi Đợt 67, 70 vào main, trước 71g | Opus · high (B: Sonnet · high) |
+| 71m | 21, rồi 22 | nhóm 21 làm ngay được (hai tệp Ý thức chờ Đợt 69); nhóm 22 sau nhóm 21, `gv.ts` chờ Đợt 69 | Opus · medium (B: Sonnet · high) |
+| 71i | thêm 23, trước 17, 18 | cuối cùng, sau mọi phần khác | như cũ |
+
+Ba lỗi P1 nằm ở 71k (hai) và 71l (một). 71k nên chạy đầu tiên sau Đợt 67.
+
+**Chuyển hai lỗi cũ:** K9-L05 từ nhóm 11 (71h) sang 71k, vì cùng sửa `baoPhTvv.ts`. K3-L21 từ nhóm 13 (71g) sang 71l, vì cùng sửa `lienPhongBan.ts`. Sau khi chuyển: bỏ `server/src/yThuc/baoPhTvv.ts` khỏi nhóm 11 và `server/src/classes/lienPhongBan.ts` khỏi nhóm 13.
+
+### Bảng nhóm (dán thêm)
+
+| # | Nhóm | Lỗi | Mức | Cỡ | Chờ đợt |
+|---|---|---|---|---|---|
+| 19 | Tài khoản, vai và việc của người nghỉ | 5 + K9-L05 | 2 P1 · 3 P2 · 1 P3 | lớn | 67b |
+| 20 | Chuyển lớp: quyết lại, Hoàn tác, tin | 3 + K3-L21 | 1 P1 · 1 P2 · 2 P3 | lớn | 67b, 70 |
+| 21 | Quản trị và Phân tích | 10 | 6 P2 · 4 P3 | vừa | Không chờ; riêng `yThucPhanTich.ts`, `YThucPhoiHop.tsx` chờ 69 |
+| 22 | Hạn Mô tả Case, Xác nhận PA (N480 ①) và mức SOS ở dòng việc | 2 | 2 P2 | vừa | sau nhóm 21; `gv.ts` chờ 69 |
+| 23 | Chữ, màu, con trỏ còn sót | 8 | 3 P2 · 5 P3 | vừa | Làm cuối, sau 71a đến 71h |
+
+### Thêm vào phần đang có
+
+| Phần | Nhóm | Lỗi | Tệp thêm vào nhóm | Cách sửa |
+|---|---|---|---|---|
+| 71c | 16 | L2-L05 (P2) Tổng quan CX, ô Meeting chờ kết quả | `server/src/worklist/hvCuaToi.ts` | Thêm một số "họp chưa có kết quả" vào đường `/tong-quan/hoc-vien` mà trang CX đã gọi: một câu đếm theo chi nhánh đang chọn. Bấm ra danh sách ghi tên người giữ. Đo lại trần ở `tocDoDuong.ts`. |
+| 71c | 14 | L1-L05 (P2) Dòng Chấm Test nhiều lớp | `web/src/modules/congViec/lamTaiCho.ts` | `moSangTest` gửi luôn mã lớp đầu tiên còn thiếu điểm. Trang Test đã tự cuộn và mở lớp đó mà vẫn đủ các lớp kia; sửa cả câu ghi chú cũ nói ngược lại. |
+| 71c | 14 | L1-L10 (P3) Đang theo dõi, dòng Đổi GV và HV mới | (đã có `TabTheoDoi.tsx`) | Mở màn xem trước. Đúng thì lấy mã lớp của việc, không rút từ tiêu đề có dấu "→". |
+| 71d | 7 | L2-L09 (P2) Danh sách học sinh, tìm trong HV của tôi | (đã có `StudentsPage.tsx`) | Câu trống ghi "Không có trong HV của tôi" và nút "Tìm ở mọi HV"; bấm thì đổi phạm vi, giữ chữ đã gõ. Người không xem được rộng hơn thì không có nút. |
+| 71f | 4 | L2-L06 (P2) Việc con giao từ việc của một HV | `server/src/worklist/mgmttasks.ts` | Tạo việc con thì ghi HV của việc chính vào HV liên quan (`task_students`), dòng, đầu panel, tin tự có. Việc chính nhiều HV thì ghi đủ, dòng hiện "n HV". Không ghi lại việc con cũ. |
+| 71f | 4 | L2-L10 (P3) Hoàn tác giao việc | (đã có `giaoViec.ts`) | Người bấm từng giao mà lượt cuối là người khác: "{A} đã giao tiếp cho {B}, không hoàn tác được." |
+| 71f | 4 | U1-L15 (P3) Cột Công việc ở lớp | (đã có `CotViecLop.tsx`) | Đối với khung v75 trước. Khung không chốt thứ tự thì đưa HV lên trước, theo N292. |
+| 71g | 3 | L2-L03, trùng K3-L04 | `web/src/modules/congViec/KhoiEmBaoPh.tsx` | Ô Kết quả của từng HV (dòng 92) cũng tự nhận bản mới rồi đè. Sửa cùng lúc, cùng khối `HaiBan`. |
+| 71g | 13 | L1-L02 (P2) Tin "Xong · SOS" khi HV tạm dừng | (đã có `sosCha.ts`) | `xetTuXongSos`: máy đóng việc con (`may` = 1) thì tên tin là "Dừng · SOS · [HV]", dòng dưới ghi lý do máy đóng, không ghi "Tự xong theo việc con". |
+| 71g | 13 | L2-L08 (P3) Việc chờ GV sửa vi phạm | (đã có `theoDoiViec.ts`) | Giữ việc ở Đang theo dõi (N279 ⑥); dòng ghi thêm "Chờ GV sửa" (hoặc "Chờ GVCN sửa"), không ghi hạn cũ như đang chạy. |
+| 71h | 12 | L1-L04 (P2) Bàn giao đổi GV, khối Tuyến | (đã có `BanGiaoGvPanel.tsx`) | Thêm `invalidate('/tuyen')` vào `lamMoi`, một dòng. |
+| 71h | 12 | L1-L09 (P3) Bàn giao GVCN, phím Tab | (đã có `BanGiaoPanel.tsx`) | Theo mã: Tab rơi vào nút ✕, lưu xong nút biến mất. Đặt ✕ trước ô chữ trong thứ tự Tab (vẫn vẽ bên phải), để Tab đi thẳng sang ô môn kế. Thử tay trước khi sửa. |
+
+**Một câu cho 71a:** không nên đổi sang mẫu `XungDotCase`. `HaiBan.tsx` đang làm đã ghi tên người, giờ, chữ của họ và hai nút, còn `XungDotCase` không cho biết ai sửa. Chỉ lấy thêm một điểm: chữ nhiều dòng phải giữ xuống dòng (`whitespace-pre-line`), cần khi nhóm 3 dùng khối này cho Mô tả và Kết quả.
+
+### 19. Tài khoản, vai và việc của người nghỉ (71k)
+
+**2 P1 · 3 P2 · 1 P3** · cỡ lớn · chờ đợt: 67b
+
+- L2-L01 (P1) TVV nghỉ hoặc bị gỡ vai: việc Trao đổi với PH nhảy sang Head dù có Lead TVV
+- L2-L04 (P1) Gỡ vai TVV không báo gì (gồm K10-L01: gỡ vai GV thì báo sai số Case)
+- K10-L02 (P2) Hộp Sửa tài khoản, lưu nửa chừng
+- K10-L03 (P2) Hộp Sửa tài khoản không có Hoàn tác vai
+- K9-L05 (P2) chuyển từ nhóm 11, cách sửa như cũ
+- L1-L06 (P3) Tin "Bạn nhận [lớp] · 2 Case · 0 PA"
+
+**Tệp:** `server/src/yThuc/baoPhTvv.ts` · `server/src/cases/owner.ts` · `server/src/platform/accounts.ts` · `server/src/platform/xoaTaiKhoan.ts` · `server/src/platform/viecKhiXoa.ts` · `server/src/students/students.ts` · `server/src/yThuc/tinhHinh.ts` · `web/src/modules/platform/AccountsAdmin.tsx`
+
+**L2-L01, sửa ở gốc.** Lead TVV chỉ được ghi vào việc (`viec_bao_ph.nguoi_luat`) lúc việc sinh ra. Việc sinh khi HV còn TVV thì ô đó trống, nên TVV hết vai là đọc thẳng thành Head. Trái N76b.
+1. Hàm mới trong `baoPhTvv.ts`, chạy trong giao dịch, nhận tập HV **vừa** thành chưa có TVV. Với mọi việc đang mở của các HV đó, chưa giao tay, mà `nguoi_luat` trống hoặc là người vừa hết vai: ghi Lead TVV còn vai của chi nhánh HV. Nhiều Lead thì mỗi HV một Lead, chia cho người ít việc nhất, dùng lại phép chọn của `chotLeadBaoPh`, chỉ khác là không đòi HV đang có việc. Không có Lead thì để trống, về Head như nay.
+2. Gọi ở ba nơi, đều trong giao dịch sẵn có và **trước** bước cập nhật người theo dõi, để Head thành người theo dõi chứ không phải người giữ: `accounts.ts` `setRoles` (chỉ HV của người đó) · `xoaTaiKhoan.ts` `xoaTaiKhoanTrongGd` (sau khi gỡ TVV khỏi HV) · `students.ts` (~1395, gỡ TVV của một HV).
+3. Lead nhận **một** tin gộp: "n việc Trao đổi với PH của [TVV cũ] về bạn". Không gửi từng việc.
+4. **Không** đụng việc Head đang giữ từ trước của HV khác.
+5. **Hoàn tác:** thêm một loại mục vào danh sách chuyển (`MucChuyen`, `owner.ts:689`): mã việc, Lead mới, giá trị cũ. `traLaiViecNguoiNghi` (~791) trả `nguoi_luat` về giá trị cũ khi việc còn mở, chưa giao tay và vẫn đúng Lead đó; gỡ tin gộp chưa đọc. TVV có vai lại thì tự giữ việc, vì TVV đứng trước Lead trong `nguoiGiuBaoPh`; bước này chỉ để dữ liệu sạch như trước.
+6. Hộp Xoá tài khoản tự ghi đúng tên Lead: phép xem trước chạy xoá thật rồi cuộn lại, đọc người giữ sau cùng.
+
+**L2-L04 (và K10-L01).** `accounts.ts:470-474` tự đếm bằng câu riêng: vai TVV ra 0 nên không hỏi, vai GV thì cộng cả Case ở lại với người cũ. Bỏ câu đếm đó, dùng `xemViecKhiXoa` với thao tác đổi vai, trả về cùng bảng như hộp Xoá; web hiện bảng đó trong hộp Sửa và lúc sửa tại dòng. Người nhận việc có một tin gộp. Chỉ hỏi khi có HV hoặc việc bị ảnh hưởng.
+
+**Còn lại.** K10-L02: khi lỗi giữa chừng, vẫn tải lại bảng và ghi "Đã lưu vai, chưa lưu kỹ năng"; Lưu lần nữa chỉ gửi phần chưa lưu. K10-L03: vai có đổi thì dùng câu báo có Hoàn tác như lúc sửa tại dòng. L1-L06: đếm cả PA đang mở để trống người thực hiện của Case vừa chuyển; bằng 0 thì bỏ "· 0 PA".
+
+**Phép kiểm đỏ:** Chi nhánh có Lead: gỡ vai TVV, xoá TVV, gỡ TVV của một HV, ba lần đều về Lead, Head không giữ. Chi nhánh không có Lead: về Head. Lead kiêm TVV bị gỡ vai: sang Lead khác. Hoàn tác: việc, người theo dõi, tin y như trước; việc đã xong hoặc đã giao tay ở giữa thì giữ. Đổi vai TVV: máy chủ trả bảng việc trước khi lưu.
+
+**Rủi ro:** Đợt 70 sửa vài dòng `viecKhiXoa.ts`: người gộp sau nối tay. Việc Head đang giữ sẵn trên dữ liệu thật từ các lần gỡ vai trước vẫn ở Head, không tự dời: dời dữ liệu cũ thì phải hỏi chủ SP.
+
+### 20. Chuyển lớp: quyết lại, Hoàn tác, tin (71l)
+
+**1 P1 · 1 P2 · 2 P3** · cỡ lớn · chờ đợt: 67b, 70
+
+- L1-L01 (P1) Hoàn tác rồi quyết lại đúng lớp: việc của TVV tích sẵn "Báo lại · Huỷ"
+- L1-L03 (P2) Hoàn tác Lộ trình mới vẫn gửi tin "đã dừng" (gồm L1-L11)
+- L1-L07 (P3) Đổi GV lần hai, hạn việc chính vẫn là hạn cũ
+- K3-L21 (P3) chuyển từ nhóm 13, cách sửa như cũ
+
+**Tệp:** `server/src/classes/lienPhongBan.ts` · `server/src/loTrinh/buocTiep.ts` · `server/src/classes/lenhChuyen.ts`
+
+**L1-L01, sửa ở gốc.** `dongBoBaoPh` (`lienPhongBan.ts:305-355`) gom việc báo PH theo mã quyết định. Huỷ rồi quyết lại là một quyết định mới, nên máy coi như PH chưa nghe gì, và việc "Báo lại · Huỷ" của quyết định cũ nằm lại.
+1. Lúc đọc việc báo PH của một quyết định, đọc thêm việc của các quyết định **đã huỷ** của cùng HV, cùng lớp đi. Xếp thành một chuỗi theo thời gian: PH đã nghe gì lần cuối.
+2. Chuỗi cũ chỉ có việc chưa báo, hoặc điều PH nghe cuối cùng là "không chuyển nữa" (đã báo xong): bỏ qua chuỗi cũ, sinh việc mới như nay.
+3. PH đã nghe "chuyển lớp X từ tuần Y": đưa chuỗi vào phép so sẵn có. "Báo lại · Huỷ" chưa báo thì tự đóng (lý do hệ thống có sẵn, `system_lenh_khoi_phuc`). Quyết định mới cùng lớp, cùng tuần (`lenh_mau`) thì không sinh việc. Khác lớp hoặc khác tuần thì sinh một việc "Báo lại" ghi điều mới.
+4. **Hoàn tác và huỷ quyết định mới** cũng phải đi qua chuỗi này: PH đã nghe chuyển, quyết định mới bị huỷ thì sinh lại "Báo lại · Huỷ" (mở lại đúng việc đã tự đóng ở bước 3, không tạo dòng thứ hai). Thiếu bước này thì mất hẳn việc báo PH. Lưu ý cờ `co_tvv` ở `dongBoLienPhongLenh` (dòng 84) chỉ nhìn việc của chính quyết định: quyết định mới không sinh việc thì lúc huỷ máy không vào `dongBoBaoPh`, nên cờ này cũng phải tính cả chuỗi.
+5. Không đổi `lenh_chuyen_id` của việc cũ: lịch sử và Tuyến đang đọc theo mã đó.
+
+**L1-L03.** `buocTiep.ts:604` gọi `huyLenh`, là đường HUỶ thật. Thêm cờ cho `huyLenh` khi gọi từ Hoàn tác: đồng bộ với `hoanTac: true` như `hoanTacLenh.ts:122`, thu mọi tin chưa đọc của quyết định, và chỉ gửi một tin "Đã huỷ quyết định chuyển lớp" cho người **đã đọc** tin đầu (N405 ①). Tính cả tin và việc của Admin mà Đợt 70 vừa thêm. Bấm Huỷ quyết định thật thì giữ như nay.
+
+**L1-L07.** Trong `sinhNhanTinDoiGv`, nhánh "lớp còn việc đang mở": tính lại hạn việc chính theo bước muộn nhất còn mở, trừ khi người đã sửa hạn tay (cùng phép `theoQuyetDinh`, dòng 181). Bước cũ trễ vẫn đỏ ở Tuyến.
+
+**Phép kiểm đỏ:** ① báo PH, huỷ, quyết lại cùng lớp cùng tuần: TVV không còn việc nào. ② như trên nhưng đổi tuần: một việc "Báo lại", không có "Huỷ". ③ chưa báo PH, huỷ, quyết lại: một việc như lần đầu. ④ đã báo cả "Huỷ" rồi mới quyết lại: một việc mới. ⑤ sau ①, huỷ hoặc Hoàn tác quyết định mới: có lại "Báo lại · Huỷ", đúng một việc. ⑥ hai lần quyết lại liên tiếp. ⑦ Lộ trình mới rồi Hoàn tác ngay: 0 tin; một GV đã đọc: đúng một tin cho GV đó.
+
+**Rủi ro:** Đây là luồng dễ mất việc báo PH nhất. Thử thêm trên bản chép dữ liệu (K22): đếm việc báo PH trước và sau khi huỷ rồi quyết lại mười HV.
+
+### 21. Quản trị và Phân tích (71m, làm trước)
+
+**6 P2 · 4 P3** · cỡ vừa · chờ đợt: không; hai tệp Ý thức chờ 69
+
+- K10-L04 (P2) Hạn mặc định, Band & ngưỡng, Case & SOS: đang gõ, bấm sang chỗ khác là mất
+- K10-L05 (P2) Quyền theo vai: gạt công tắc rồi đổi tab là mất
+- K10-L06 (P2) Bảng vận hành, thẻ Quá hạn
+- K10-L07 (P2) Phân tích Giáo viên, thẻ số khi tìm một GV
+- K10-L08 (P2) Phân tích Ý thức, so kỳ trước
+- K10-L09 (P2) Đã xoá › Việc: nút Khôi phục bấm vào bị chặn
+- K10-L10 (P3) Case & SOS, đang sửa mà đổi thứ tự
+- K10-L11 (P3) Bảng vận hành ở màn 1280, nút Xuất Excel tràn
+- K10-L14 (P3) Gõ thẳng địa chỉ tab không có quyền
+- K10-L15 (P3) Quyền cấp riêng "Phân công giáo viên"
+
+**Tệp:** `web/src/modules/platform/HanMacDinhAdmin.tsx` · `web/src/modules/platform/KyVongNguongAdmin.tsx` · `web/src/modules/platform/cauHinh/BangDanhSach.tsx` · `web/src/modules/platform/cauHinh/BangMoc.tsx` · `web/src/modules/platform/QuyenTheoVai.tsx` · `web/src/modules/platform/AdminPage.tsx` · `web/src/modules/phanTich/BangVanHanh.tsx` · `web/src/modules/phanTich/PhanTichGiaoVien.tsx` · `web/src/modules/phanTich/PhanTich.tsx` · `web/src/modules/phanTich/YThucPhoiHop.tsx` · `server/src/phanTich/vanHanh.ts` · `server/src/phanTich/yThucPhanTich.ts` · `server/src/platform/khoiPhucRac.ts` · `shared/domain/nhomQuyen.ts`
+
+**Cách sửa:** Một móc dùng chung cho mọi ô ở Quản trị: đang sửa khác bản gốc thì đổi ô, đổi tab, Esc đều qua một câu hỏi (câu của `SuaTaiDong` có sẵn). Thẻ Quá hạn: đổi chữ thành "Quá hạn · gồm việc cũ", dòng nhỏ "n việc từ trước khoảng này"; không đổi cách đếm. Thẻ Giáo viên cộng từ danh sách đã lọc. Ý thức: Toàn bộ thì không so kỳ trước; kỳ đang chạy so cùng số ngày đã qua. Đã xoá: xét quyền từng việc cả với Quản trị, số trên tab đếm theo cùng phép. Đang sửa nhớ bằng mã, không bằng số thứ tự. Tab bị chặn: một câu báo chung.
+
+**Phép kiểm đỏ:** Toàn bộ thì `soVoiTruoc` rỗng. Danh sách Đã xoá và số trên tab khớp nhau, dòng nào hiện cũng khôi phục được. Dời thứ tự khi đang sửa rồi lưu được. Thẻ Giáo viên bằng đúng hàng của GV đang tìm.
+
+**Rủi ro:** `khoiPhucRac.ts` là chuyện ai thấy gì: chỉ bớt dòng Quản trị vốn không được mở (N226), không thêm quyền.
+
+### 22. Hạn Mô tả Case, Xác nhận PA theo N480 ① và mức SOS ở dòng việc (71m, làm sau nhóm 21)
+
+**2 P2** · cỡ vừa · chờ đợt: `shared/huongDan/gv.ts` chờ 69
+
+- K10-L12 (P2) Hạn Mô tả Case, Xác nhận Case, Chọn / Xác nhận PA vẫn là "5 ngày, gấp 3 ngày"
+- L2-L07 (P2) Cùng một HV: dòng việc ghi SOS 2, Mô tả ghi SOS 3
+
+**Tệp:** `shared/domain/sosV4.ts` · `server/src/cases/sos.ts` · `shared/domain/hanMacDinh.ts` · `web/src/modules/platform/HanMacDinhAdmin.tsx` · `web/src/modules/platform/cauHinh/BangMoc.tsx` · `shared/domain/quyCheCase.ts` · `shared/huongDan/gv.ts`
+
+**K10-L12, luật.** N480 ① (chủ SP duyệt 25/12) còn hiệu lực: không lời nào muộn hơn thay. Hết hạn **Chủ nhật của tuần mở tuyến, tối thiểu 4 ngày, mọi mức SOS** (cùng cách đếm `hanChuNhat(ngày, 4)` của Đợt 35c). GVCN gặp HV, Thêm PA, Trao đổi với PH đã làm ở Đợt 35c. Phần này chỉ còn hạn ghi ở `sos_cases.han_xac_nhan`.
+- **Một chỗ tính:** `hanXacNhan` (`sosV4.ts:24`) đổi sang `hanChuNhat(ngày, 4)` khi `theoHanDot35(ngày)`, còn lại giữ công thức cũ, đúng mẫu `planDueDate`. Bỏ mức gấp và SOS 3. `soNgayHanXacNhan` giữ cho phép tính cũ.
+- **Nơi gọi tự theo, không sửa:** `sos.ts` 699, 764, 1003 · `sosAuto.ts` 783, 1224 · `hanChuyenLop.ts` 138 · chọn kỹ năng (`chonKyNang.ts:82`, ghi hạn lúc GVCN chọn, nên đúng là tuần mở tuyến). Case nhẹ và Case tạm vẫn không có hạn.
+- **Cần PTA quyết:** `hanChuyenLop.ts:529` cũng gọi hàm này cho hạn **Nhận Case** (chọn Tiếp tục hoặc Dừng hẳn khi đổi người). N480 ① không nêu việc đó. Đề xuất theo cùng luật cho một kiểu hạn.
+- **Việc đang mở giữ hạn cũ:** hạn đã ghi vào Case, không tính lại, không migrate.
+- **Hạn mặc định:** ẩn dòng "Mô tả / Xác nhận Case" (thêm vào `HAN_AN`), như các dòng Đợt 35c đã ẩn; giữ khoá và số trong dữ liệu.
+- **Chữ:** `gv.ts` 64, 77, 90, 103, 127, 749 · `quyCheCase.ts` 13, 60 · `BangMoc.tsx:152`, và các bản tiếng Anh tương ứng. Một dòng ở `mywork.ts:351` giao cho 71f sửa hộ.
+- **Phép kiểm cũ phải đổi số:** prSos, prHan, sosV3, prOv12c, prLt2a, prDot41b, prOv13a, prOv1c, luatMayChu, tongQuan, prN140.
+
+**L2-L07.** Mức SOS ghi ở tín hiệu lúc kỹ năng rớt; điểm nhập sau làm mức của lượt lên mà không thêm kỹ năng rớt thì tín hiệu cũ không lên theo. Sau khi tính xong mức của lượt (`sos.ts:503`), cập nhật mức cho mọi tín hiệu còn hiệu lực của lượt đó bằng một câu, chỉ khi khác. Hoàn tác điểm thì mức về theo.
+
+**Phép kiểm đỏ:** Mở tuyến thứ Hai đến thứ Tư: hạn Chủ nhật tuần đó. Mở muộn hơn thì đúng 4 ngày: thứ Năm ra thứ Hai, thứ Sáu ra thứ Ba, Chủ nhật ra thứ Năm. SOS 3 và gấp: cùng hạn. Case mở trước ngày đổi: hạn không nhúc nhích. Nhập L, R rớt trước, W, S sau kéo mức lên 3: dòng việc, đầu panel, Mô tả cùng ghi SOS 3.
+
+**Rủi ro:** Hạn dài hơn nên số Quá hạn sẽ giảm, không phải lỗi. L2-L07 đụng đường nhập điểm: đo trần ở `tocDoDuong.ts`.
+
+### 23. Chữ, màu, con trỏ còn sót (71i, làm trước 17 và 18)
+
+**3 P2 · 5 P3** · cỡ vừa · làm sau 71a đến 71h vì chạm tệp của nhiều phần
+
+- U1-L01 (P2) Hạn quá hạn hiện viên xám ở vùng mở của HV và khối Case & phương án
+- U1-L02 (P2) Panel Case: cùng một kết quả mà hai màu
+- U1-L06 (P2) "Tutor" còn sót, đã đổi tên thành "Kèm 1-1 với GV" (N478)
+- U1-L10 (P3) Kế hoạch Test, GVCN đậm nhạt ngược với Danh sách
+- U1-L12 (P3) "MT 1", "Mock Test 1" thành "MT1"
+- K10-L13 (P3) Hướng dẫn ghi tên nút, khoảng thời gian cũ
+- L1-L08 (P3) Xác nhận PA không đặt con trỏ sẵn
+- L2-L11 (P3) Đổi hạn việc quá hạn, lịch mở ở tháng cũ
+
+**Tệp:** `web/src/modules/students/DanhSachHvLop.tsx` · `web/src/modules/congViec/KhoiCasePa.tsx` · `scripts/kiem-css.mjs` · `web/src/modules/cases/CasePanel.tsx` · `shared/domain/cases.ts` · `web/src/modules/cases/FormPa.tsx` · `web/src/modules/congViec/PanelXetKyVong.tsx` · `web/src/modules/students/KetLuanKhoa.tsx` · `web/src/modules/classes/BangKqdrLopFt.tsx` · `web/src/modules/classes/CuoiKhoaLop.tsx` · `web/src/modules/platform/cauHinh/BangMoc.tsx` · `shared/domain/quyCheVanHanh.ts` · `web/src/modules/test/keHoach/LopKeHoach.tsx` · `web/src/modules/test/keHoach/TimKeHoach.tsx` · `web/src/modules/students/hoSo/DuongToiTarget.tsx` · `web/src/modules/students/StudentsPage.tsx` · `web/src/modules/students/CotCaseHv.tsx` · `web/src/modules/yThuc/StudentYThucSection.tsx` · `web/src/ui/LichNho.tsx` · `web/src/ui/ONgay.tsx` · `shared/huongDan/admin.ts` · `shared/huongDan/ql.ts` · `shared/huongDan/cx.ts` · `shared/huongDan/tvv.ts`
+
+**Cách sửa:** Viết nguyên tên lớp CSS trong bảng tra, không ghép chữ lúc chạy; `kiem-css.mjs` báo khi một lớp trong `@layer` không có tệp nào viết nguyên chữ. Thêm bảng màu cho kết quả Case, cùng tên thì cùng màu với kết quả PA. Tên loại PA đọc từ `tenLoaiPa`, không viết cứng. Đưa khối GVCN của Danh sách ra `ui/` rồi dùng ở Kế hoạch Test. Ô Nội dung tự mở khi Xác nhận PA là bước đang phải làm. Lịch của ô **Hạn** mở ở tháng muộn hơn giữa hạn và hôm nay; ô ngày sinh, ngày vi phạm, ngày thi giữ như nay.
+
+**Phép kiểm đỏ:** `kiem-css.mjs` đỏ trên mã hiện tại. Mỗi mức kết quả Case có màu và khớp màu PA cùng tên. Quét chữ "Tutor" trong chuỗi hiện ra màn, trừ tên người dạy.
+
+**Rủi ro:** Các tệp này do phần khác vừa sửa, nên chỉ bắt đầu khi 71a đến 71h đã vào nhánh gộp.
