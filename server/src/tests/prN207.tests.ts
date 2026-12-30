@@ -93,14 +93,16 @@ export async function runPrN207Tests(t: { check: any; assert: any; conn: any; P:
     assert(own.suggestCaseOwner({ classId: X, category: 'writing1', studentId: x.sid }) === B, 'Case W1 mới cũng về GV Writing');
   }));
 
-  check('N208 Q2 · Đã hoàn thành: kỳ Kết quả PA do GVBM (khác chủ Case) giữ thuộc GVBM LÚC HẠN kỳ, không phải GVBM hôm nay', thu(() => {
+  check('N208 Q2 · Đã hoàn thành: kỳ Kết quả PA quá hạn thuộc chủ Case (N556); GVBM LÚC HẠN tự ghi thì ở họ; không bao giờ GVBM hôm nay', thu(() => {
     pc(B, X, null); pc(A, X, 'writing'); pc(C, X, 'writing', T);
     conn.prepare(`UPDATE teacher_assignments SET status = 'ended', effective_to = ? WHERE class_id = ? AND user_id = ? AND skill = 'writing'`).run('2026-11-22', X, A);
     const x = dung({ chu: B, han: '2026-12-20' });
     conn.prepare(`INSERT INTO case_followups (case_id, intervention_id, observed_on, outcome, cycle_no, cycle_due, created_at) VALUES (?,?, '2026-11-28', 'improved', 1, ?, ?)`)
       .run(x.cid, x.pa, HQ, NOW);
     const co = (u: number) => { xoaNho(); return (vxMod.viecXongCua(loadPrincipal(u), { tu: '2026-11-01', den: HOM_NAY }) as any[]).some((v) => v.key === `action:${x.pa}`); };
-    assert(co(A) && !co(C) && !co(B), `kỳ hạn ${HQ} của GV Writing lúc hạn: A ${co(A)} · C ${co(C)} · chủ ${co(B)}`);
+    assert(co(B) && !co(A) && !co(C), `kỳ hạn ${HQ} của chủ Case: A ${co(A)} · C ${co(C)} · chủ ${co(B)}`);
+    conn.prepare('UPDATE case_followups SET observer_user_id = ? WHERE intervention_id = ?').run(A, x.pa);
+    assert(co(A) && !co(C) && !co(B), `GV Writing lúc hạn tự ghi: A ${co(A)} · C ${co(C)} · chủ ${co(B)}`);
   }));
 
   /** Tìm `ghiDuoc` của PA `pa` trong kết quả `caseDetail` (cây bất kỳ). */
@@ -114,6 +116,7 @@ export async function runPrN207Tests(t: { check: any; assert: any; conn: any; P:
   check('N207-4 · kỳ quá hạn TRƯỚC khi em chuyển lớp → GV cũ có việc ở Công việc VÀ chi tiết Case / panel số liệu báo ghi được', thu(() => {
     pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
     const x = dung({ chu: B, han: HQ, sang: Y });
+    conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_moi, mac_dinh, luc, nguoi_cu, ngay) VALUES ('chuyen_lop:moc', ?, ?, 0, ?, ?, ?)`).run(x.cid, T, NOW, A, T);   // mốc Case A → B (mọi đường bàn giao đều ghi)
     const pA = loadPrincipal(A);
     xoaNho();
     assert((myWork(pA, {}).items as any[]).some((it) => it.key === `action:${x.pa}` && it.mine), 'GV cũ có việc Kết quả PA');
