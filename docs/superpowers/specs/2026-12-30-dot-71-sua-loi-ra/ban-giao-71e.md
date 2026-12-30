@@ -82,7 +82,7 @@ Nhánh `claude/dot-71e-diem-cd400f`, nền `9701df834`. Mười một lỗi nhó
 - 191 tệp phép kiểm có đụng điểm, Test, Kế hoạch Test chạy lẻ theo nhóm; các ca đỏ đã sửa và chạy lại đạt. `prDot28a` có một lượt "fetch failed" khi máy bận, chạy riêng thì 27 / 27 đạt.
 - `keHoachTest` chạy lẻ có bốn ca đỏ, mã gốc chạy lẻ cũng đỏ đúng bốn ca đó.
 - `tsc` máy chủ và web sạch, chín `kiem-*` đạt. **Chưa chạy `npm run check` đầy đủ** (PTA xếp lượt).
-- `kiem.mjs`: 14 "phải sửa", đều ở dòng có sẵn (hộp chặn sự kiện, viền focus, ký tự ↔), không dòng nào của đợt này.
+- `kiem.mjs` trên mọi tệp web vừa sửa, so với cùng các tệp ở mã gốc: "phải sửa" cùng loại, cùng số chỗ, đợt này không thêm lỗi nào. Bản mới có thêm dòng phông `Segoe UI Symbol` ở `index.css` 4377: dòng cũ, bản gốc không báo vì được quét ngoài kho, không có `DESIGN.md`.
 
 ## Để bấm thử cuối
 
