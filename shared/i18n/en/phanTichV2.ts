@@ -45,7 +45,6 @@ export const EN_PHAN_TICH_V2 = {
   'bài chưa có GV': 'tests without a teacher',
   '{a}/{b} bài': '{a}/{b} tests',
   '{a}/{b} việc': '{a}/{b} tasks',
-  'đã qua hạn': 'past due',
   /* 39c: Kỹ năng và phương án (Phân tích › SOS). */
   'Kỹ năng và phương án': 'Skills and interventions',
   'Môn và bổ trợ': 'Subjects and support',

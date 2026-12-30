@@ -276,7 +276,7 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
       {moChuaLam && (
         <PanelChuaLam nguon={`/phan-tich/giao-vien/danh-sach?${q}`} tab={moChuaLam} onDong={() => setMoChuaLam(null)} chi={locNguoi ? new Set(nguoi.map((h) => h.id)) : null}
           tieuDe={`${t('Quá hạn')} · ${tuanLich(khoang.tu)} – ${tuanLich(khoang.den)}`}
-          ngCanh={[data?.cn == null ? t('Tất cả chi nhánh') : data.tenChiNhanh, ft ? 'Fast Track' : t('Lớp thường'), t('đã qua hạn')].filter(Boolean).join(' · ')} />
+          ngCanh={[data?.cn == null ? t('Tất cả chi nhánh') : data.tenChiNhanh, ft ? 'Fast Track' : t('Lớp thường')].filter(Boolean).join(' · ')} />
       )}
       {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
         : loading || !data ? <Skeleton rows={6} />
@@ -289,7 +289,7 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
               { ten: t('Quá hạn'), ky: t('trong kỳ'), gt: <span className="inline-flex flex-wrap items-baseline gap-x-1">
                   {soChuaLam(bai.chua, 'cham')}<small className="mr-1 text-[13px] font-medium text-[color:var(--text-dim)]">{t('bài')}</small>
                   {soChuaLam(viec.chua, 'viec')}<small className="text-[13px] font-medium text-[color:var(--text-dim)]">{t('việc')}</small></span>,
-                mau: scTong && !locNguoi ? <>{t('đã qua hạn')} · + {scO()} {t('bài S chéo chung')}</> : t('đã qua hạn') },
+                mau: scTong && !locNguoi ? <>+ {scO()} {t('bài S chéo chung')}</> : undefined },
               { ten: t('Chưa phân công'), ky: t('trong kỳ'), gt: cpc ? <OSo giaTri={cpc} nguon={nguonO(chuaPc!.h, 'cham-diem')} tieuDe={t('Chưa phân công')} vung="chi-so" /> : 0, nho: t('bài'), mau: t('chưa có GV') },
             ]} />
             <section className="card overflow-clip">
