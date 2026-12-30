@@ -225,7 +225,7 @@ export function LichTestTab() {
   /* "Còn trống": hàng lớp còn bài chưa chấm của tuần (`conBai` máy chủ: chưa điểm, chưa "-"; ô thi tuần khác không nằm trong hàng) — dùng dữ liệu đã tải. */
   const lopTrong = lopKhung.filter((l) => l.conBai > 0);
   const giuLop = useGiuHang(chiTrong && tuanId ? `${tuanId}|${branchId ?? ''}|${data?.phamVi ?? ''}|${tvvParam ?? ''}` : null);
-  const lopLoc = chiTrong ? lopKhung.filter((l) => giuLop(khoaHang(l), l.conBai > 0)) : lopKhung;
+  const lopLoc = chiTrong ? lopKhung.filter((l) => giuLop(khoaHang(l), l.conBai > 0)).sort((a, b) => giuLop.thu(khoaHang(a)) - giuLop.thu(khoaHang(b))) : lopKhung;
   /* 40a-1: GV Speaking — hàng chỉ còn Speaking chưa ai nhận tách thành mục riêng; bài tuần trước của người xem còn phải chấm đứng dưới Tuần này. */
   const chuaNhan = (l: LopLichTest) => !!l.phan?.khac?.chamCheo && l.phan.khac.con > 0 && !(l.phan.toi?.con);
   const cu = theoKhung(data?.laTuanNay && data.coPhanCong ? data.chamTuanNay ?? [] : []);

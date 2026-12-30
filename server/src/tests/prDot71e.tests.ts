@@ -290,6 +290,7 @@ export async function runPrDot71eTests(t: YThucTestKit) {
       const o = { khoa: 'W1' as string | null }, ve = web!.mo((m) => m.useGiuHang(o.khoa));
       let giu = await ve(); bang([giu(1, true), giu(2, false)], [true, false], 'mở lọc');
       giu = await ve(); bang([giu(1, false), giu(2, false)], [true, false], 'vừa chấm xong');
+      giu(5, true); giu(3, true); bang([5, 1, 3].sort((a, b) => giu.thu(a) - giu.thu(b)), [1, 5, 3], 'giữ chỗ lúc hiện');
       o.khoa = 'W2'; giu = await ve(); bang(giu(1, false), false, 'đổi tuần');
       giu(1, true); o.khoa = null; giu = await ve(); o.khoa = 'W2'; giu = await ve(); bang(giu(1, false), false, 'tắt rồi bật lọc');
     });

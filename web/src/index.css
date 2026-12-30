@@ -1429,6 +1429,7 @@
   .kh-th { height: 36px; padding: 0 8px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface);
     color: var(--text-dim); font-size: 13px; font-weight: 600; text-align: left; vertical-align: middle; }
   .kh-td { padding: 6px 8px; border-bottom: 1px solid var(--line); background: var(--surface); vertical-align: top; }
+  .kh-cot-them { position: sticky; right: 0; z-index: 4; }   /* Đợt 71e (K8-L16): nhiều MT thì "+ MT" luôn thấy ở mép phải, các MT cuộn dưới nó */
   .kh-td.kh-td-giua { vertical-align: middle; }   /* NH9: tên em / ô Thêm thẳng tâm với ô MT */
   .kh-th.sticky-col, .kh-td.sticky-col { padding-left: 14px; }
   .kh-td.sticky-col .ten-ho-so { font-size: 14px; line-height: 1.35; }

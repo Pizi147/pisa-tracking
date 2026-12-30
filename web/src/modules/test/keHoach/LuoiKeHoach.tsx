@@ -162,7 +162,7 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
               </th>
             ))}
             {/* B23 (mockup V11): cột "+ MT ▾" có tiêu đề nhìn thấy "Thêm". */}
-            {loai === 'ft' && !chiXem && <th scope="col" className="kh-th">{t('Thêm')}</th>}
+            {loai === 'ft' && !chiXem && <th scope="col" className="kh-th kh-cot-them">{t('Thêm')}</th>}
             <th className="kh-th" aria-hidden></th>
           </tr>
         </thead>
@@ -239,7 +239,7 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
                 );
               })}
               {loai === 'ft' && !chiXem && (
-                <td className="kh-td kh-td-giua">
+                <td className="kh-td kh-td-giua kh-cot-them">
                   <div className="flex flex-col items-start gap-1">
                     {/* G1-09: hàng đã có ô "Xếp MT{n}" (MT kế tiếp còn trống) → "+ MT" không lặp mục MT{n}, chỉ còn S Ex. */}
                     <NutThemLuot hang={h as HangFT} themMt0={!data.cotMt0} coXep={cots.some((c) => c.dot.loai === 'ft' && c.dot.attemptNo === (h as HangFT).soKeTiep && o(h, c).attemptId === null && !o(h, c).huy)}
@@ -272,7 +272,7 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
                       </div>
                     </td>
                   ))}
-                  {!chiXem && <td className="kh-td" aria-hidden />}
+                  {!chiXem && <td className="kh-td kh-cot-them" aria-hidden />}
                   <td className="kh-td" aria-hidden />
                 </tr>
               );
