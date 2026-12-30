@@ -185,7 +185,7 @@ export function quanLyCua(studentId: number): number[] {
  */
 export function baoHeadDuyet(the: number, den: readonly number[], viec: string): void {
   db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`duyet-yt:${the}`);
-  notifyLo(den.map((u) => ({ nhom: 'viec' as const, userId: u, kind: 'giao_viec', title: `Việc mới · Duyệt ${viec}`.slice(0, 200), entityType: 'yeu_cau_duyet', entityId: the, dedupKey: `duyet-yt:${the}` })));
+  notifyLo(den.map((u) => ({ nhom: 'viec' as const, userId: u, kind: 'giao_viec', title: `Việc mới · ${viec}`.slice(0, 200), entityType: 'yeu_cau_duyet', entityId: the, dedupKey: `duyet-yt:${the}` })));
 }
 
 /** Quản lý của một chi nhánh (kể cả Quản lý toàn hệ thống) còn hoạt động — người nhận thông báo "để biết" (PR-QU: GVCN phân công, GV đóng Case). */

@@ -24,6 +24,7 @@ export function ODoiCham({ ds: dau, chu, ptId, onTaiLai, ghiLop = false }: { /**
   const toast = useToast();
   const baoDaGiao = useContext(BaoDaGiao);
   const [ds, setDs] = useState(dau);
+  useEffect(() => setDs(dau), [JSON.stringify(dau)]);   // eslint-disable-line react-hooks/exhaustive-deps -- cùng nhóm bài vừa đổi ở dòng khác, máy khác
   const [mo, setMo] = useState(false);
   const [dang, setDang] = useState<string | null>(null);
   const [loi, setLoi] = useState<string | null>(null);

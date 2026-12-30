@@ -940,7 +940,7 @@ export function xemTruocLuu(p: Principal, body: { lop?: unknown }): XemTruocLuu 
       const xep = duocXepCua(xepNho, c.branch_id, [...cap.map((d) => d.nguoiCu!), ...(gvcn !== null ? [gvcn] : [])]);
       return {
         classId, code: c.code, soEm: tienDo.get(classId)?.activeStudents ?? 0, bpxl: tenNt.get(nhanTin.get(classId) ?? 0) ?? null, head: tenNt.get(head.get(c.branch_id) ?? 0) ?? null,
-        doiKhac: doi.filter((d) => !laCapBanGiao(d)).map((d) => ({ ...d, nhan: nhanO(d.khoa) })),
+        doiKhac: doi.filter((d) => !laCapBanGiao(d)).map((d) => ({ ...d, nhan: nhanO(d.khoa), soGiu: chon.get(d.khoa)?.giu?.filter((x) => x.nguoiMoi === null && x.u === d.nguoiCu).length ?? 0 })),
         nhanThem: [...new Set(doi.flatMap((d) => (d.nguoiMoi !== null ? [d.nguoiMoi] : [])))]
           .map((u) => {
             const cho = doi.filter((d) => d.nguoiMoi === u && !laCapBanGiao(d)).map((d) => soSang(chon.get(d.khoa)?.giu));   // 43b: Case đang chờ ô trống này có GV

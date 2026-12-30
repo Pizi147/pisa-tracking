@@ -3,7 +3,7 @@ import type { Dich } from '../en.ts';
 
 export const EN_DOT49B = {
   'đề xuất PA': 'PA proposal',
-  'xin ý kiến': 'question for Head',
+  'xin ý kiến': 'Ask Head',
   'kết thúc PA': 'PA end request',
   'chốt Case': 'Case close request',
   'dời lịch Test lần 2': '2nd test move',

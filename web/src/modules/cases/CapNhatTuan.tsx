@@ -5,7 +5,7 @@ import { DongTutorO, TRAN_NOI_DUNG_TUTOR } from './BuoiTutorO.tsx';
 import { api, invalidate, lamMoiHoSoEm } from '../../lib/api.ts';
 import { quenBanXem, useApi } from '../../lib/useApi.ts';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
-import { DongQuyChe, Hang2, KhungPanel, KhungTrongThe, NhanTruongDam, Truong, traLaiO, useBaoDangSua, useBaoNhapGiu, useKheChan, useNhap, useNhapCho } from '../../ui/KhungPanel.tsx';
+import { DongQuyChe, Hang2, KhungPanel, KhungTrongThe, NhanTruongDam, Truong, traLaiO, useBaoDangSua, useBaoNhapGiu, useKheChan, useNhap, useNhapCho, useNhieuForm } from '../../ui/KhungPanel.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { baoNhapPa } from '../../lib/nhapPa.ts';
@@ -576,9 +576,12 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
     <span className="flex flex-wrap items-center gap-2"><span role="alert" className="text-[13px] font-semibold text-bad">{t('Kỳ này đã có người lưu')}</span>
       <button type="button" className="btn btn-sm min-h-[40px]" onClick={taiLaiChot}>{t('Tải lại')}</button></span>
   );
-  const nhanNut = busy ? t('Đang lưu…') : sua && luaChon === luaChonDaGhi(sua.giaTri) ? t('Lưu') : nutLuuKetQua(huongGui);
   /* RC10 (PR-36): form trong thẻ PA của panel Case — Lưu nháp / Lưu ở chân panel ngoài (thấy ngay khi mở); không có chân ngoài → hàng nút dính đáy vùng cuộn. */
-  const kheNut = useKheChan(useContext(KhungTrongThe));
+  const thanForm = useRef<HTMLDivElement>(null);
+  const kheNut = useKheChan(useContext(KhungTrongThe), thanForm);
+  const nhanLuu = sua && luaChon === luaChonDaGhi(sua.giaTri) ? t('Lưu') : nutLuuKetQua(huongGui);
+  const nhieuForm = useNhieuForm();
+  const nhanNut = busy ? t('Đang lưu…') : nhieuForm && nhanLuu === t('Lưu') ? t('Lưu kết quả') : nhanLuu;   // N560 ⑨: hai form cùng mở
   /* Khung v75: một dòng ngay cạnh nút lưu, "Còn thiếu: Nhận xét, Quyết định"; vừa lưu nháp thì "✓ Đã lưu nháp" tới khi gõ tiếp. Dài quá thì cắt, rê chuột thấy đủ. */
   const chuThieu = thieu.length > 0 && !chanKy ? t('Còn thiếu: {ds}', { ds: [...new Set(thieu)].map((x) => dich(x)).join(', ') }) : null;
   const daNhap = trungNhap && vuaNhap;
@@ -676,7 +679,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
           : daSua && !kheNut ? <TrangThaiLuu tt="nhap" /> : undefined,   // chân panel đã nói "chưa chốt"
       }}>
       <NhanTruongDam.Provider value>
-      <div className="mt-4 flex flex-col gap-4 border-t pt-4" style={{ borderColor: 'var(--line)' }}>
+      <div ref={thanForm} className="mt-4 flex flex-col gap-4 border-t pt-4" style={{ borderColor: 'var(--line)' }}>
         <div className="ky-dau m-0">
           <b className="text-[16px] font-bold text-slate-100">{dauForm}</b>{diem && <span>{diem}</span>}
           {!sua && pa.miniTestHan && <span className="ml-auto text-[13px]"><ChipHan loai="mini-test" han={pa.miniTestHan} /></span>}
@@ -823,7 +826,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
           )}
           {/* c2d-xm: ⓘ đã về cạnh nhãn (`viTriI`) — hàng chỉ còn nút thì ẩn ở 375 (nút ở chân). */}
           {kheNut ? <>{viTriI === 'hang' && <div>{nutQc}</div>}{createPortal(<span className="contents max-sm:hidden sm:[&_.btn]:!min-h-0">{conThieu}{baoChot}{nutNhap}{nut}</span>, kheNut)}</>
-            : <div className={`hang-luu-dinh flex flex-wrap items-center justify-end gap-2 pt-0.5 ${viTriI === 'hang' ? '' : 'max-sm:hidden'}`}>{viTriI === 'hang' && <span className="mr-auto">{nutQc}</span>}<span className="flex min-w-0 flex-1 items-center justify-end gap-2 max-sm:hidden">{conThieu}<NutDongPanel busy={busy} />{baoChot}{nutNhap}{nut}</span></div>}
+            : <div data-nut-form className={`hang-luu-dinh ${nhieuForm ? '!static' : ''} flex flex-wrap items-center justify-end gap-2 pt-0.5 ${viTriI === 'hang' ? '' : 'max-sm:hidden'}`}>{viTriI === 'hang' && <span className="mr-auto">{nutQc}</span>}<span className="flex min-w-0 flex-1 items-center justify-end gap-2 max-sm:hidden">{conThieu}<NutDongPanel busy={busy} />{baoChot}{nutNhap}{nut}</span></div>}
         </CanLam>
       </div>
       </NhanTruongDam.Provider>

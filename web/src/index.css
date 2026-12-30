@@ -5127,6 +5127,9 @@ button.td-h:hover { background: var(--accent-soft); }
 .qh30 .phai > button { min-height: 28px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 6px; }
 .qh30 .phai > button:hover { border-color: var(--accent-strong); }
 .qh30 .phai { text-align: right; white-space: nowrap; }
+.qh30 .thieu .o-bam { height: auto; min-height: 28px; gap: 2px; margin-left: -4px; padding: 2px 4px; border: 0; background: none; white-space: normal; text-align: left; }
+.qh30 .thieu .o-bam:is(:hover, [aria-expanded='true']) { background: var(--surface-2); }
+.qh30 .thieu .o-bam b { font-weight: 400; }
 .qh30 tr:has(+ .lap) > td, .qh30 tbody > tr:last-child > td { border-bottom-color: transparent; }
 .td-du-nut:hover { background: var(--accent-soft); }
 /* Đợt 41c: cột Công việc bên trái Hồ sơ Lớp (khung v75 `b-3-lop.css`): mỗi việc hai dòng, hạn thẳng một cột; thu còn dải 48 px. */

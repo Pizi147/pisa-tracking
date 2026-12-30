@@ -120,7 +120,7 @@ export type CapXemTruoc = DoiO & { nhan: string; soCase: number; soPa: number; n
 export type XemTruocLuu = { lop: { classId: number; code: string; soEm: number; cap: CapXemTruoc[];
   /** Đợt 13 (N367): người nhận việc Nhận thông tin của lớp (cùng hàm lúc lưu). */ bpxl?: string | null;
   /** Head chi nhánh nhận việc Bàn giao khi GV cũ và GVCN đều nghỉ. */ head?: string | null;
-  /** Đợt 25b b10: ô đổi không có việc bàn giao (Chưa có → B, A → Chưa có) — hộp vẫn kê. */ doiKhac: (DoiO & { nhan: string })[];
+  /** Đợt 25b b10: ô đổi không có việc bàn giao (Chưa có → B, A → Chưa có) — hộp vẫn kê. */ doiKhac: (DoiO & { nhan: string; /** N560 ⑥: A → Chưa có — số Case vẫn ở A. */ soGiu: number })[];
   /** Đợt 25b b10: người vừa nhận ô đứng tên thêm ngoài `cap` (Case chưa có người, PA theo GVCN) — cùng số với tin nhận lớp. */ nhanThem: { nguoi: number; soCase: number; soPa: number }[] }[] };
 
 /** Cặp đổi trong hộp Lưu phân công: thêm người nhận theo lớp + ô "Giao việc" còn tích. */
@@ -144,6 +144,13 @@ export function casePaLuuPc(cap: readonly CapXemTruoc[], nhanThem: XemTruocLuu['
     m.set(x.nguoi, { ai: x.nguoi, soCase: (v?.soCase ?? 0) + x.soCase, soPa: (v?.soPa ?? 0) + x.soPa });
   }
   return [...m.values()];
+}
+
+/** N560 ⑥: Case ở lại người vừa thôi ô mà ô chưa có ai — mỗi người một số, mọi ô mọi lớp gộp. */
+export function caseVanOPc(lop: XemTruocLuu['lop']): { ai: number; n: number }[] {
+  const m = new Map<number, number>();
+  for (const d of lop.flatMap((l) => l.doiKhac)) if (d.soGiu) m.set(d.nguoiCu!, (m.get(d.nguoiCu!) ?? 0) + d.soGiu);
+  return [...m].map(([ai, n]) => ({ ai, n }));
 }
 
 /* ================= PC-GV-C · góc Phân công GV (web) — hàm thuần, kiểm ở `prGocPhanCong.tests.ts` ================= */

@@ -435,7 +435,7 @@ const HD_QL_DAY: HuongDan = {
     { ten: 'Xoá HV, lớp trống ngoài phạm vi của bạn', cua: 'việc của Quản trị', tuKhac: ['xoá lớp', 'xoá học viên', 'delete class'] },
     { ten: 'Trao đổi với PH về vi phạm', cua: 'việc của TVV', tuKhac: ['phụ huynh', 'gọi', 'parent'] },
     { ten: 'Chốt ngày thi', cua: 'việc của TVV', tuKhac: ['ngày thi', 'exam date'] },
-    { ten: 'Đề xuất chuyển lớp, xin hỗ trợ Head', cua: 'việc của GV', tuKhac: ['đề xuất', 'xin hỗ trợ'] },
+    { ten: 'Đề xuất chuyển lớp, xin ý kiến', cua: 'việc của GV', tuKhac: ['đề xuất', 'xin ý kiến', 'xin hỗ trợ'] },
   ],
   man: [
     {
@@ -742,7 +742,7 @@ const HD_QL_DAY: HuongDan = {
   tu: [
     ...HD_GV.tu.filter((x) => x.ten !== 'Head'),
     { ten: 'Chờ duyệt', nghia: 'Hộp thẻ cần Head quyết: Đề xuất PA, đề xuất sửa, chuyển lớp, dời lịch Test lần 2, Ý thức cần duyệt.' },
-    { ten: 'Xin ý kiến', nghia: 'GV hỏi Head về PA đang chạy (nút Xin hỗ trợ Head); Head trả lời, PA không đổi.' },
+    { ten: 'Xin ý kiến', nghia: 'GV hỏi Head về PA đang chạy; Head trả lời, PA không đổi.' },
     { ten: 'Đề xuất PA khác', nghia: 'GV muốn PA khác PA quy chế; Head duyệt thì PA mới chạy từ ngày duyệt.' },
     { ten: 'Chốt lộ trình', nghia: 'Việc Head trước Final Test lớp thường: chọn hướng tiếp cho từng HV.' },
     { ten: 'Bàn giao', nghia: 'Phiếu lớp cũ ghi về HV khi HV chuyển lớp: nhận xét chung GVCN + một dòng mỗi môn.' },

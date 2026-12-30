@@ -1,16 +1,17 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useContext, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { api, invalidate, lamMoiHoSoEm } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { DongQuyChe, Khoi, KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
+import { DongQuyChe, Khoi, KhungPanel, KhungTrongThe, Truong, useKheChan } from '../../ui/KhungPanel.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { ChonNgayGan } from '../../ui/ChonNgay.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { NutChon } from '../../ui/ui.tsx';
-import { BoiCanh, CanLam, DongTiep, NutVaTiep, TrangThaiLuu, type TiepViec } from '../../ui/KhuonViec.tsx';
+import { BoiCanh, CanLam, DongTiep, NutDongPanel, NutVaTiep, TrangThaiLuu, type TiepViec } from '../../ui/KhuonViec.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { CHU_TOI_THIEU_CASE,
   CASE_OUTCOMES, INTERVENTION_KIND_LABEL, CASE_OUTCOME_LABEL, hanDuyetNgay,
-  interventionKindsFor, isProposalKind, dongDiemGui, kieuDiemCua, oDiemKhop, truocKhiLuu, type ODiem,
+  interventionKindsFor, isProposalKind, dongDiemGui, kieuDiemCua, oDiemKhop, truocKhiLuu, oDiemTu, type DongDiem, type ODiem,
   chuMotDong, chuTron, dsLoi, moiKhoaGui, loiFormPa, nguoiLaChuCase, paMoi, paPayload, type GiaTriPa, quyCheHoanThanhCase, quyCheThemPa, } from '@shared/domain/index.ts';
 import { DanhGiaDiem, loiKhoiDiem } from './DanhGiaDiem.tsx';
 import { FormPa } from './FormPa.tsx';
@@ -138,7 +139,10 @@ export function ThemPaPanel({ caseId, studentId, coPaBatBuoc, giaoCho, hocVien, 
   const h = useThemPa({ caseId, studentId, onSaved: (_c, x, diTiep) => { if (diTiep && tiep) tiep.lam(x); else onSaved(x); } });
   const { v, setV, lf, busy, bam, loiLuu, deXuat, loi, luu, daSua } = h;
   const tiep = deXuat ? undefined : tiepViec;
-  const nut = <NutVaTiep chu={deXuat ? t('Gửi Head duyệt') : t('Thêm PA')} chuTiep={t('Thêm PA · việc tiếp ›')} busy={busy} bam={bam} tiep={tiep} luu={(x) => void luu(x)} />;
+  /* N560 ⑨: như form Kết quả — nút lưu ở chân panel ngoài khi đang gõ form này; "Đóng" của form ở lại tại chỗ. */
+  const than = useRef<HTMLDivElement>(null);
+  const kheNut = useKheChan(useContext(KhungTrongThe), than);
+  const nut = <NutVaTiep coDong={!kheNut} chu={deXuat ? t('Gửi Head duyệt') : t('Thêm PA')} chuTiep={t('Thêm PA · việc tiếp ›')} busy={busy} bam={bam} tiep={tiep} luu={(x) => void luu(x)} />;
   const { ngay, cuoi } = phanNgayThemPa(h);
   return (
     <KhungPanel tieuDe={t('Thêm PA')} hocVien={hocVien} lop={lop} quayLai={quayLai} onDong={onClose} dau={dau}
@@ -146,7 +150,7 @@ export function ThemPaPanel({ caseId, studentId, coPaBatBuoc, giaoCho, hocVien, 
         v3: true, chinh: <><DongTiep tiep={tiep} chan />{nut}</>, daSua, conThieu: lf.conThieu(loi),
         dongTren: busy || loiLuu ? <TrangThaiLuu tt={busy ? 'dang' : 'loi'} loi={loiLuu} onThuLai={() => void luu(bam === 'tiep')} /> : undefined,
       }}>
-      <div className="flex flex-col gap-5 pt-4">
+      <div ref={than} className="flex flex-col gap-5 pt-4">
         <CanLam>
           {coPaBatBuoc && <p className="m-0 text-xs text-slate-300">{t('PA theo quy chế vẫn chạy — PA này là hỗ trợ thêm.')}</p>}
           <FormPa phang v={v} dat={(p) => setV((x) => ({ ...x, ...p }))} lf={lf} loi={loi} chonLoai studentId={studentId} gonThem
@@ -156,7 +160,7 @@ export function ThemPaPanel({ caseId, studentId, coPaBatBuoc, giaoCho, hocVien, 
             ngay={ngay} cuoi={<>{giaoCho && nguoiLaChuCase(v.kind) && <p className="m-0 text-xs text-slate-400">{t('PA giao cho {ten}', { ten: giaoCho })}</p>}{cuoi}</>} />
           {/* GD-4b Q18 / Q19: dòng quy chế theo loại PA đang chọn, ngay trên hàng nút. PA đã làm trước đây: không có câu. */}
           {h.status === 'started' && <DongQuyChe px="px-0" qc={quyCheThemPa(deXuat, hanLapPa)} />}
-          <div className="flex flex-wrap items-center gap-1.5 pt-0.5 max-sm:hidden">{nut}</div>
+          <div data-nut-form className="flex flex-wrap items-center gap-1.5 pt-0.5 max-sm:hidden">{kheNut ? <><NutDongPanel busy={busy} />{createPortal(<span className="contents max-sm:hidden sm:[&_.btn]:!min-h-0">{nut}</span>, kheNut)}</> : nut}</div>
           <DongTiep tiep={tiep} />
         </CanLam>
         {boiCanh && <BoiCanh dong={boiCanh} />}
@@ -172,7 +176,7 @@ export type ChotVuaGhi = { outcome: string; note: string; closedOn: string; diem
  * HOÀN THÀNH CASE — MỘT NÚT, MỘT PANEL (mục 9.3). Sau cả đợt, em tiến bộ đến đâu (bốn mức, bấm một cái) · kết luận (BẮT BUỘC —
  * ba tháng sau chính người viết cũng cần đọc lại) · Đánh giá band điểm (N547: tuỳ chọn, lớp thường không có) · ngày hoàn thành.
  */
-export function HoanThanhCasePanel({ caseId, category, ratio, paGanNhat, ketLuanSan, soPaChay = 0, choHead = 0, truocLuu, giu, hocVien, lop, quayLai, onClose, onSaved }: ChungPanel & {
+export function HoanThanhCasePanel({ caseId, category, ratio, paGanNhat, ketLuanSan, dien, soPaChay = 0, choHead = 0, truocLuu, giu, hocVien, lop, quayLai, onClose, onSaved }: ChungPanel & {
   caseId: number; category: string | null; ratio: boolean;
   /** GD-4b Q31: số PA còn chạy (chờ / đang theo dõi) — dừng khi chốt Case. */
   soPaChay?: number;
@@ -184,17 +188,19 @@ export function HoanThanhCasePanel({ caseId, category, ratio, paGanNhat, ketLuan
   giu?: { current: ChotVuaGhi | null };
   /** #3 (G2-07): Nhận xét của Kết quả PA gần nhất — điền sẵn ô kết luận (sửa được), không gõ lại cùng một ý. */
   ketLuanSan?: string | null;
+  /** N560 ⑧: Head vừa từ chối lần gửi trước — kết quả, kết luận, điểm đã gửi (máy chủ `tuChoiKetThuc`). */
+  dien?: { outcome: string; note: string; diem: DongDiem[] | null } | null;
   /** C6: kết quả cuối của PA gần nhất — gợi ý khi chọn mức. */
   paGanNhat?: string | null;
 }) {
   const toast = useToast();
   const { homNay } = useNgayNghiepVu();
   /* OV-11d (HV-22, thay K3-19): điền sẵn theo Kết quả của PA gần nhất (cùng thang chữ) — đổi một bấm; PA "Chưa đủ dữ liệu" / chưa có thì để trống. */
-  const [outcome, setOutcome] = useState<string>(() => giu?.current?.outcome ?? CASE_OUTCOMES.find((o) => CASE_OUTCOME_LABEL[o] === paGanNhat) ?? '');
-  const [note, setNote] = useState(giu?.current?.note ?? chuTron(ketLuanSan));
+  const [outcome, setOutcome] = useState<string>(() => giu?.current?.outcome ?? dien?.outcome ?? CASE_OUTCOMES.find((o) => CASE_OUTCOME_LABEL[o] === paGanNhat) ?? '');
+  const [note, setNote] = useState(giu?.current?.note ?? dien?.note ?? chuTron(ketLuanSan));
   const [closedOn, setClosedOn] = useState(giu?.current?.closedOn ?? homNay);
   const kieu = kieuDiemCua(category, ratio);
-  const [oDiem, setDiem] = useState<ODiem | null>(giu?.current?.diem ?? null);
+  const [oDiem, setDiem] = useState<ODiem | null>(giu?.current?.diem ?? (dien && kieu ? oDiemTu(kieu, category!, dien.diem) : null));
   const diem = oDiemKhop(kieu ?? 'cau', oDiem);
   const lf = useLoiForm();
   const [busy, setBusy] = useState(false);

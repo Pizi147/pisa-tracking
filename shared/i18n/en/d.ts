@@ -76,7 +76,7 @@ const EN_D_WEB = {
   '+ Ghi chi tiết {label} (không bắt buộc)': '+ Add {label} details (optional)',
   'Chi tiết {label}': '{label} details',
   'Bỏ phần này': 'Remove this part',
-  'Đã xin Head hỗ trợ {ngan} · chờ trả lời{x}': 'Asked Head {ngan} · awaiting reply{x}',
+  'Đã xin ý kiến Head {ngan} · chờ trả lời{x}': 'Asked Head {ngan} · awaiting reply{x}',
   'Head{x} trả lời {ngan}: {traLoi}': 'Head{x} replied {ngan}: {traLoi}',
 
   /* Form PA (Thêm / Sửa / Thay / Xác nhận PA) */
@@ -705,7 +705,7 @@ const EN_D_LOI = {
   '"Chưa đủ dữ liệu" thì chưa kết thúc phương án được, chọn Giữ nguyên, Điều chỉnh hoặc Thay PA.': 'A PA cannot end on "Not enough data" — pick Keep, Adjust or Replace PA.',
   'Chọn "Thay PA" thì phải nói rõ phương án mới là gì.': '"Replace PA" needs the new PA.',
   'Điều chỉnh hoặc thay phương án thì phải ghi Lý do.': 'Adjusting or replacing a PA needs a reason.',
-  'Xin hỗ trợ Head thì ghi rõ cần Head giúp gì, ít nhất {n} ký tự.': 'Say what you need from the Head, at least {n} characters.',
+  'Xin ý kiến thì ghi rõ cần Head giúp gì, ít nhất {n} ký tự.': 'Say what you need from the Head, at least {n} characters.',
   'Kết quả cuối của bổ trợ miễn phí thì nhập Mini Test (% và ngày làm).': 'A free extra class\'s final result needs the Mini Test (% and date).',
   'Vấn đề còn tồn / Ghi chú tối đa {n} ký tự.': 'Open issues / Notes: max {n} characters.',
   'Không tìm thấy lần ghi kết quả PA.': 'PA result not found.',

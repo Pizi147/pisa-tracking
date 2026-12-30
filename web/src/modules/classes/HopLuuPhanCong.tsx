@@ -11,8 +11,8 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useKhoaGiay } from '../../ui/khoaGiay.ts';
 import { addDaysStr } from '../../lib/format.ts';
 import {
-  casePaLuuPc, mondayOfDate, ngay, tuanLich, viecLuuPc,
-  type DoiChoPc, type HieuLucVao, type KetQuaLuuPc, type SlotPhanCong, type XemTruocLuu,
+  casePaLuuPc, caseVanOPc, laCapBanGiao, mondayOfDate, ngay, tuanLich, viecLuuPc,
+  type DoiChoPc, type DoiO, type HieuLucVao, type KetQuaLuuPc, type SlotPhanCong, type XemTruocLuu,
 } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
@@ -75,6 +75,14 @@ export type LopLuuPc = { classId: number; code: string; slots: SlotPhanCong[]; p
 /** Lưu không cặp A → B (Chưa có → B, A → Chưa có, đổi qua lại cùng người): hôm nay, không hộp. */
 export function luuThang(lop: readonly Omit<LopLuuPc, 'code'>[]): Promise<KetQuaLuuPc> {
   return api.post<KetQuaLuuPc>('/phan-cong/luu', { lop: lop.map((l) => ({ classId: l.classId, slots: l.slots, phienBan: l.phienBan })), hieuLuc: { loai: 'hom-nay' } });
+}
+
+const xemTruoc = (lop: readonly Omit<LopLuuPc, 'code'>[]) => api.post<XemTruocLuu>('/phan-cong/xem-truoc', { lop: lop.map((l) => ({ classId: l.classId, slots: l.slots })) });
+/** N560 ⑥: lần lưu không cặp A → B mà có ô thành "Chưa có" và người cũ còn giữ Case → trả bản xem trước để mở hộp; còn lại null, lưu thẳng như cũ. */
+export async function hopCaseVanO(lop: readonly Omit<LopLuuPc, 'code'>[], doi: readonly DoiO[]): Promise<XemTruocLuu | null> {
+  if (doi.some(laCapBanGiao) || !doi.some((d) => d.nguoiCu !== null && d.nguoiMoi === null)) return null;
+  const x = await xemTruoc(lop);
+  return caseVanOPc(x.lop).length ? x : null;
 }
 
 /** Đợt 36b (N487 ③): trạng thái của MỘT ô trống chọn là lưu — `hoanTac` có khi máy chủ trả khoá Hoàn tác (`lo`). */
@@ -145,8 +153,10 @@ const hieuLucGui = async (loai: 'hom-nay' | 'tuan', tuan: string): Promise<HieuL
  * Mỗi khối một bảng có tên cột (N390). Trên: mỗi ô đổi một dòng + ô tích "Giao việc" (mặc định có), Hiệu lực một hàng (nhớ trong phiên). Dưới: việc sẽ giao, Case / PA nếu có (N140), việc bàn giao cũ còn mở.
  * Lỗi lưu (409 / 400 có `classId`) trả về nơi gọi (`onLoi`) — nơi gọi giữ mọi dòng nháp.
  */
-export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, neo = 'dong', canh, neoEl, ten }: {
+export function HopLuuPhanCong({ lop, san, tuanMacDinh, onQuayLai, onDaLuu, onLoi, neo = 'dong', canh, neoEl, ten }: {
   lop: LopLuuPc[];
+  /** Bản xem trước nơi gọi vừa đọc (`hopCaseVanO`) — hộp không gọi lại. */
+  san?: XemTruocLuu | null;
   /** Thứ Hai của lịch chờ đang đổi (ô Chờ đổi chọn người khác cùng mốc) — mở sẵn "Từ tuần" đó. */
   tuanMacDinh?: string | null;
   onQuayLai: () => void;
@@ -161,7 +171,7 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
 }) {
   const { homNay } = useNgayNghiepVu();
   const hn = homNay ?? '';
-  const [xt, setXt] = useState<XemTruocLuu | null>(null);
+  const [xt, setXt] = useState<XemTruocLuu | null>(san ?? null);
   const [loiXt, setLoiXt] = useState<string | null>(null);
   const [loai, setLoai] = useState<'hom-nay' | 'tuan'>(tuanMacDinh ? 'tuan' : docNho);
   const [tuan, setTuan] = useState(tuanMacDinh ?? (hn ? addDaysStr(mondayOfDate(hn), 7) : ''));
@@ -169,8 +179,9 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    if (san) return undefined;
     let huy = false;
-    api.post<XemTruocLuu>('/phan-cong/xem-truoc', { lop: lop.map((l) => ({ classId: l.classId, slots: l.slots })) })
+    xemTruoc(lop)
       .then((r) => {
         if (huy) return;
         setXt(r);
@@ -189,6 +200,7 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
   /* #8 (G4-15): ô mà người giao vừa nhận lớp (việc bàn giao còn mở trỏ họ) — máy chủ không tạo việc mới, chỉ huỷ / đổi người nhận việc cũ. */
   const viecCu = [...new Map(cap.flatMap((c) => (c.cotMo ? [[`${c.cotMo.nguoiCuViec}|${c.cotMo.veLai}`, c.cotMo] as const] : []))).values()];
   const casePa = casePaLuuPc(cap, (xt?.lop ?? []).flatMap((l) => l.nhanThem));
+  const vanO = caseVanOPc(xt?.lop ?? []);
   const con = useKhoaGiay(viec.length > 0);   // N367: còn ô tích → sắp giao việc, nút chính chờ 5 giây
   const nguoiCu = [...new Set(cap.map((c) => c.nguoiCu))];
 
@@ -266,6 +278,7 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
                 ))}
               </BangHop>
             )}
+            {vanO.length > 0 && <p className="pc-hop-p">{vanO.map((c) => <span key={c.ai} className="block">{t('{n} Case vẫn ở {ten}', { n: c.n, ten: ten(c.ai) })}</span>)}</p>}
           </>
         )}
       </div>
