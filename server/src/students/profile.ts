@@ -449,7 +449,7 @@ function boOVaCau(i: {
     },
     hocThuat: oHocThuat(board.rows, s.status === 'inactive' ? i.thongTin.tamDung?.tu ?? null : null, today),
     yThuc: oYThuc(em ? {
-      bacTen: bacHoacNgoaiThang(em.bac, em.xuLy),
+      bacTen: bacHoacNgoaiThang(em.bac, em.xuLy, em.rf),
       nhom: em.nhom ?? null, soBatBuoc: em.soBatBuoc ?? 0, keTiep, han: em.han ?? null, quaHanNgay: quaHanYt, deXuat: deXuatCho,
       soMo: soViPhamMo, tamDung: !!em.tamDung || s.status === 'inactive',
     } : null, today),

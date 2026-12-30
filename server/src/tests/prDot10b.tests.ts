@@ -19,12 +19,12 @@ export async function runPrDot10bTests(t: YThucTestKit) {
     for (const [k, v] of Object.entries(ten)) assert(nhanLoaiXuLy(k) === v, `${k}: ${nhanLoaiXuLy(k)}`);
     assert(THANG.map((k: string) => nhanLoaiXuLy(k)).join(' · ') === 'RP 1.1 · RP 1.2 · WL1 · RP 2.1 + M · RP 2.2 · WL2', 'thang');
     const cu: Record<string, string> = {
-      'Report 1': 'RP 1.1', RP1: 'RP 1.1', 'Report 2 bổ sung': 'RP 1.2 bổ sung', 'WL 1': 'WL1', WL1: 'WL1', 'Report 4 + Meeting CX/GĐCN': 'RP 2.1 + M', 'Report 4 + Meeting CX/GĐCN đã thu hồi': 'RP 2.1 + M đã thu hồi',
+      'Report 1': 'RP 1.1', RP1: 'RP1', 'Report 2 bổ sung': 'RP 1.2 bổ sung', 'WL 1': 'WL1', WL1: 'WL1', 'Report 4 + Meeting CX/GĐCN': 'RP 2.1 + M', 'Report 4 + Meeting CX/GĐCN đã thu hồi': 'RP 2.1 + M đã thu hồi',
       'RP4+M': 'RP 2.1 + M', 'Report 5': 'RP 2.2', RP5: 'RP 2.2', 'WL 2': 'WL2', 'Report 7': 'RP 3.1', RP8: 'RP 3.2', 'Report 9': 'RP 3.3', 'WL 3': 'WL3', 'Report 3': 'Report 3', 'Report 6': 'Report 6',
       'Vi phạm · Report 1 · HV A (2)': 'Vi phạm · RP 1.1 · HV A (2)', 'Report 2 → Report 1': 'RP 1.2 → RP 1.1', 'Meeting CX/GĐCN': 'Meeting CX/GĐCN',
     };
     for (const [k, v] of Object.entries(cu)) { assert(bacNgan(k) === v, `${k} → ${bacNgan(k)}`); assert(bacNgan(bacNgan(k)) === v, `${k} gọi hai lần → ${bacNgan(bacNgan(k))}`); }
-    assert(bacNgan(null) === '' && shared.bacDu('Report 4 + Meeting CX/GĐCN · 2') === 'RP\u00A02.1\u00A0+\u00A0M · 2' && shared.bacDu(shared.bacDu('RP1')) === 'RP\u00A01.1', 'rỗng không sập; chỗ hiện: dấu cách không ngắt');
+    assert(bacNgan(null) === '' && shared.bacDu('Report 4 + Meeting CX/GĐCN · 2') === 'RP\u00A02.1\u00A0+\u00A0M · 2' && shared.bacDu(shared.bacDu('Report 1')) === 'RP\u00A01.1', 'rỗng không sập; chỗ hiện: dấu cách không ngắt');
   });
   const bp: any = await import('../yThuc/baoPhTvv.ts');
   check('Dot10-9b · mô tả máy ghi tên bậc cũ vẫn là máy ghi; chữ người gõ giữ nguyên, kể cả khi có tên cũ', () => {
@@ -41,7 +41,7 @@ export async function runPrDot10bTests(t: YThucTestKit) {
     const sot: string[] = [];
     for (const f of ['shared', 'web/src', 'server/src'].flatMap(tep)) {
       const s = doc(f).replace(/\/\*[\s\S]*?\*\//g, (x) => x.replace(/[^\n]/g, '')).split('\n').map((l) => l.replace(/(^|\s)\/\/.*$/, ''));
-      s.forEach((l, i) => { if (/\bReport \d|\bRP\d|\bWL \d/.test(l) && !/\.replace\(\/\\b\(\?:Report 4/.test(l)) sot.push(`${f}:${i + 1} ${l.trim().slice(0, 90)}`); });
+      s.forEach((l, i) => { if (/\bReport \d|\bRP(?![12]\b)\d|\bWL \d/.test(l) && !/\.replace\(\/\\b\(\?:Report 4/.test(l)) sot.push(`${f}:${i + 1} ${l.trim().slice(0, 90)}`); });
     }
     assert(!sot.length, sot.join('\n'));
     assert(!/split\(' \+ '\)/.test(doc('web/src/modules/students/DanhSachHvLop.tsx')), 'chip bậc ở hồ sơ lớp đủ "+ M"');

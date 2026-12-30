@@ -7,7 +7,7 @@ import { addDaysIso, laViecTvvBaoPh, theoHanDot35 } from './sos.ts';
 import { hanChuNhat, ngayTheoGioVN } from './display.ts';
 import { daQuaHan, tuanLich } from './hienThiNgay.ts';
 import { mondayOfDate } from './week.ts';
-import { BAC_CO_MEETING, TEN_KHONG_NANG, THANG, bacNgan, laKhongNang, nhanLoaiXuLy } from './yThuc.ts';
+import { BAC_CO_MEETING, KIND_THANG, TEN_KHONG_NANG, bacNgan, laKhongNang, nhanLoaiXuLy } from './yThuc.ts';
 
 
 /** Hạn từ lúc lưu (ngày `YYYY-MM-DD` hoặc ISO có giờ — đổi về ngày giờ VN trước, 23:30 VN không lệch sang ngày UTC). */
@@ -51,7 +51,7 @@ export const LOAI_BP_SQL = (v: string) => `(CASE WHEN ${v}.phoi_hop_id IS NOT NU
  * (nhật ký `discipline.apply`). Không so với bậc: bậc khai lại sau đó làm lần đã nâng thật đọc thành "không nâng". Thẻ cũ không ghi cách: loại trên thang = không nâng (LUAT-5).
  */
 export const CACH_LAN_SQL = (m: string) => `COALESCE(CASE WHEN ${m}.kind = 'other' AND ${m}.custom_name = '${TEN_KHONG_NANG}' THEN 'khong_nang' END,
-  (SELECT COALESCE(json_extract(kn_.du_lieu, '$.cach'), CASE WHEN ${m}.kind IN (${THANG.map((k) => `'${k}'`).join(', ')}) THEN 'khong_nang' ELSE 'ngoai' END) FROM yeu_cau_duyet kn_
+  (SELECT COALESCE(json_extract(kn_.du_lieu, '$.cach'), CASE WHEN ${m}.kind IN (${KIND_THANG.map((k) => `'${k}'`).join(', ')}) THEN 'khong_nang' ELSE 'ngoai' END) FROM yeu_cau_duyet kn_
     WHERE kn_.doi_tuong_loai = 'discipline_measure' AND kn_.doi_tuong_id = ${m}.id AND kn_.loai = 'y_thuc' ORDER BY kn_.id DESC LIMIT 1),
   (SELECT json_extract(kn_.after_json, '$.cach') FROM audit_logs kn_ WHERE kn_.entity_type = 'discipline_measure' AND kn_.action = 'discipline.apply' AND kn_.entity_id = ${m}.id ORDER BY kn_.id DESC LIMIT 1))`;
 export const KHONG_NANG_SQL = (m: string) => `(${CACH_LAN_SQL(m)} IS 'khong_nang')`;

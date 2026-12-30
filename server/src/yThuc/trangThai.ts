@@ -45,6 +45,7 @@ export type EmYThuc = {
   studentId: number; lopId: number | null; gvcnId: number | null; tamDung: boolean;
   /** Lộ trình hiện tại + chuỗi đếm thang (Q-C). */
   cycleId: number | null; chuoi: number[]; nhanChuoi: string;
+  /** N568: lộ trình đang tính là RF → thang bậc riêng. */ rf: boolean;
   bac: number; keTiep: ReturnType<typeof bacKeTiep>;
   /** `cycleId` = lộ trình dòng khai trỏ tới (sửa / hoàn tác ghi đúng dòng này — N36: chuỗi nối dài thì dòng khai có thể không còn ở đầu chuỗi). */
   khai: { bac: number; thang: string | null; ghiChu: string; boi: string | null; luc: string; coTheSua: boolean; cycleId: number;
@@ -354,14 +355,14 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
     const soYeuCau = vao.filter((v) => v.yeuCau && !v.khongXuLy && dangBb(v.id)).length;
     const theoLuat = [...luat.keys()].some(dangBb);
     const minHan = (a: TrangThaiViPhamKq[]) => a.map((x) => x.han).filter((h): h is string => !!h).sort()[0] ?? null;
-    const route = hienTai?.ten ?? null;
+    const route = hienTai?.ten ?? null, rf = hienTai?.route === 'RF';
 
     out.set(sid, {
       studentId: sid, lopId: g.lopId, gvcnId: g.gvcn, tamDung: g.tamDung,
       cycleId: hienTai?.id ?? null, chuoi,
       /* N36: chuỗi lớp thường → FT (FT luôn đứng cuối chuỗi — chuoiThang cắt sau lộ trình FT) ghi cả hai đầu. */
       nhanChuoi: !route ? 'lớp thường' : chuoi.length > 1 ? `lớp thường → ${route}` : route,
-      bac, keTiep: bacKeTiep(bac),
+      rf, bac, keTiep: bacKeTiep(bac, rf),
       khai: khaiRow ? {
         bac: khaiRow.bac, thang: khaiRow.thang ?? null, ghiChu: khaiRow.ghi_chu, boi: khaiRow.boi ?? null, luc: mocKhai!,
         /* N50 (8) (chủ SP 16/11, A1-21): GVCN tự sửa bậc đã khai mọi lúc (lịch sử ở nhật ký) — thay "chỉ QL sửa sau khi có lần xử lý trên web". */

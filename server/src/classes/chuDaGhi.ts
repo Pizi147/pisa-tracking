@@ -113,7 +113,7 @@ export function chuDaGhiLop(p: Principal, classId: number, q: { tu?: unknown; de
   const TH_NGAY = `substr(CASE WHEN th.chieu = 'gv_tvv' THEN th.tao_luc ELSE th.tra_loi_luc END, 1, 10)`;
   const TH_NGUOI = `CASE WHEN th.chieu = 'gv_tvv' THEN th.nguoi_gui ELSE th.tra_loi_boi END`;
   const tt = trangThaiYThuc([...xemYThuc]);
-  for (const [id, y] of tt) { const bac = bacHoacNgoaiThang(y.bac, y.xuLy); if (bac) em(id).bac = bac; }
+  for (const [id, y] of tt) { const bac = bacHoacNgoaiThang(y.bac, y.xuLy, y.rf); if (bac) em(id).bac = bac; }
   const jsonYt = JSON.stringify([...xemYThuc]);
   for (const r of conn.prepare(
     `SELECT v.student_id AS student_id, 'vi-pham' AS loai, v.occurred_on AS ngay, v.ten AS ten, v.description AS chu, v.chi_nhac AS kind, v.id AS k, v.reported_by AS nguoi_id, u.full_name AS nguoi

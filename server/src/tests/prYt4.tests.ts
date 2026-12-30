@@ -141,8 +141,8 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(d.bacHienTai([x('report_2', '2026-09-12T03:00:00.000Z')], 1, '2026-09-11T03:00:00.000Z') === 2, 'xử lý sau: max');
     assert(d.bacHienTai([x('wl_1', '2026-09-14T09:00:00.000Z')], 2, '2026-09-14') === 3 && d.bacHienTai([x('wl_1', '2026-09-13T09:00:00.000Z')], 2, '2026-09-14') === 2, 'mốc chỉ-ngày');
     assert(d.bacHienTai([x('wl_1', null)], 1, '2026-09-14T00:00:00.000Z') === 3 && d.bacHienTai([x('wl_1', '2026-01-01')], 1, null) === 3, 'thiếu mốc: tính như cũ');
-    assert(d.bacKeTiep(2)!.kind === 'wl_1' && d.bacKeTiep(0)!.kind === 'report_1' && d.bacKeTiep(0)!.bac === 1, 'kế');
-    assert(d.bacKeTiep(5).kind === 'wl_2' && d.bacKeTiep(6).kind === 'report_7', 'sau WL2 là RP 3.1, không hết thang');
+    assert(d.bacKeTiep(2, false)!.kind === 'wl_1' && d.bacKeTiep(0, false)!.kind === 'report_1' && d.bacKeTiep(0, false)!.bac === 1, 'kế');
+    assert(d.bacKeTiep(5, false).kind === 'wl_2' && d.bacKeTiep(6, false).kind === 'report_7', 'sau WL2 là RP 3.1, không hết thang');
   });
   check('YT4 (1) · WL3 + ngoài thang cần QL (NGOAI_THANG); bậc trong thang và RP 3.1+ thì không; loại lạ → "Xử lý (loại cũ)"', () => {
     const ngoai = (k: string) => (d.NGOAI_THANG as readonly string[]).includes(k);
@@ -163,28 +163,28 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(r.tick.join() === '1,3,4' && r.cuHon.join() === '2', JSON.stringify(r));
   });
   check('YT4 (1) · dongThang(2, khai 2) → hai bậc "khai", bậc 3 "lần này", sáu bậc mạch chính + RP 3.1', () => {
-    const t2 = d.dongThang(2, { bac: 2 });
+    const t2 = d.dongThang(2, { bac: 2 }, false);
     assert(t2.map((x) => x.trangThai).join() === 'khai,khai,lan-nay,sau,sau,sau,sau', t2.map((x) => x.trangThai).join());
     assert(t2.map((x) => x.nhan).join('|') === 'RP 1.1|RP 1.2|WL1|RP 2.1 + M|RP 2.2|WL2|RP 3.1', t2.map((x) => x.nhan).join('|'));
-    assert(d.dongThang(3, { bac: 2 }).map((x) => x.trangThai).join() === 'khai,khai,qua,lan-nay,sau,sau,sau', 'qua sau khai');
+    assert(d.dongThang(3, { bac: 2 }, false).map((x) => x.trangThai).join() === 'khai,khai,qua,lan-nay,sau,sau,sau', 'qua sau khai');
   });
   check('NHẸ HƠN PR-6 · oThang: bậc nổi (dang) = bậc đã xử lý gần nhất, bậc kế "ke", luôn 7 ô', () => {
-    const tt = (bac: number, khai: { bac: number } | null) => d.oThang(d.dongThang(bac, khai)).map((x) => x.tt).join();
+    const tt = (bac: number, khai: { bac: number } | null) => d.oThang(d.dongThang(bac, khai, false)).map((x) => x.tt).join();
     assert(tt(0, null) === 'ke,sau,sau,sau,sau,sau,sau', `chưa xử lý: ${tt(0, null)}`);
     assert(tt(2, null) === 'qua,dang,ke,sau,sau,sau,sau', `R2: ${tt(2, null)}`);
-    assert(tt(2, { bac: 2 }) === 'khai,dang,ke,sau,sau,sau,sau' && d.oThang(d.dongThang(2, { bac: 2 }))[1].khai === true, `khai: ${tt(2, { bac: 2 })}`);
+    assert(tt(2, { bac: 2 }) === 'khai,dang,ke,sau,sau,sau,sau' && d.oThang(d.dongThang(2, { bac: 2 }, false))[1].khai === true, `khai: ${tt(2, { bac: 2 })}`);
     assert(tt(3, { bac: 2 }) === 'khai,khai,dang,ke,sau,sau,sau', `khai + qua: ${tt(3, { bac: 2 })}`);
     assert(tt(6, null) === 'qua,qua,qua,qua,qua,dang,ke', `WL2: ${tt(6, null)}`);
-    const t8 = d.oThang(d.dongThang(8, null));
+    const t8 = d.oThang(d.dongThang(8, null, false));
     assert(t8.length === 7 && t8.map((x) => x.ngan).join() === '…,RP 2.2,WL2,RP 3.1,RP 3.2,RP 3.3,RP 3.4' && t8.map((x) => x.tt).join() === 'gop,qua,qua,qua,dang,ke,sau' && t8[0].soGop === 4, JSON.stringify(t8));
-    assert(d.oThang(d.dongThang(1, null)).map((x) => x.ngan).join() === 'RP 1.1,RP 1.2,WL1,RP 2.1 + M,RP 2.2,WL2,RP 3.1', 'tên ngắn');
+    assert(d.oThang(d.dongThang(1, null, false)).map((x) => x.ngan).join() === 'RP 1.1,RP 1.2,WL1,RP 2.1 + M,RP 2.2,WL2,RP 3.1', 'tên ngắn');
   });
   check('YT4 (1) · Sau WL2 thang không có đỉnh: RP 3.1, 8, 9… (số = bậc), không cần QL; WL3 ngoài thang', () => {
-    assert(d.bacKeTiep(5).kind === 'wl_2' && d.bacKeTiep(6).kind === 'report_7' && d.bacKeTiep(7).kind === 'report_8', 'bậc kế');
+    assert(d.bacKeTiep(5, false).kind === 'wl_2' && d.bacKeTiep(6, false).kind === 'report_7' && d.bacKeTiep(7, false).kind === 'report_8', 'bậc kế');
     assert(d.bacCuaLoai('report_5') === 5 && d.bacCuaLoai('wl_2') === 6 && d.bacCuaLoai('report_9') === 9 && d.bacCuaLoai('report_3') === 0 && d.bacCuaLoai('wl_3') === 0, 'bậc của loại');
     assert(d.nhanLoaiXuLy('report_5') === 'RP 2.2' && d.nhanLoaiXuLy('report_9') === 'RP 3.3' && d.nhanLoaiXuLy('report_3') === 'Xử lý (loại cũ)', 'nhãn');
     assert(d.khoaLoaiXuLy('report_9') === 'report_tiep' && d.khoaLoaiXuLy('report_5') === 'report_5' && d.bacHienTai([{ kind: 'wl_2' }, { kind: 'report_7' }, { kind: 'wl_3' }], null) === 7, 'khoá thống kê + bậc hiện tại');
-    const t8 = d.dongThang(8, null);
+    const t8 = d.dongThang(8, null, false);
     assert(t8.length === 9 && t8[8].nhan === 'RP 3.3' && t8[8].trangThai === 'lan-nay' && t8[7].trangThai === 'qua', 'thang dài thêm theo bậc');
   });
 
@@ -1347,7 +1347,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   /* KHAI-BAC-LO (chủ SP 28/10): ghi chú khai TUỲ CHỌN (từng em và theo lô). */
   check('YT4 (8) · Khai bậc: bậc 0 "Chưa có xử lý vi phạm" (OV-13d) + sáu bậc (RP 1.1 … WL2), ngày / tháng tuỳ chọn (N70), ghi chú tuỳ chọn; sửa bằng PUT', () => {
     const s = docW(`${YT}/KhaiBacPanel.tsx`);
-    assert(/BAC_KHAI = \[BAC_0_NHAN, \.\.\.THANG\./.test(s) && !/GHI_CHU_MIN/.test(s) && /nhan=\{t\('Ghi chú'\)\} tuyChon/.test(s) && /api\.put</.test(s) && /kieu="ngay-hoac-thang"/.test(s), 'khai bậc');
+    assert(/ds=\{bacChon\(d\.rf/.test(s) && /\[0, \.\.\.thangCua\(rf, giu\)/.test(docW(`${YT}/KhaiBacLoPanel.tsx`)) && !/GHI_CHU_MIN/.test(s) && /nhan=\{t\('Ghi chú'\)\} tuyChon/.test(s) && /api\.put</.test(s) && /kieu="ngay-hoac-thang"/.test(s), 'khai bậc');
   });
   check('YT4 (8) · + Vi phạm (T31, N479): tiêu đề "Ghi vi phạm", KHÔNG chọn sẵn nhóm (K3-35), nhóm bắt buộc chọn', () => {
     const s = docW(`${YT}/RecordViolationPanel.tsx`);

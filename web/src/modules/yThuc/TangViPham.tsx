@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import { VIOLATION_CATEGORIES, laMonRieng, tenMonNgan, VIOLATION_CATEGORY_LABEL, bacDu, buocNgan, conXuLyDuoc, khongTangBac, kindCuaBac, mucHan, ngayNgan, ngayTheoGioVN, nhanLoaiXuLy, nutLichSu, type ViolationCategory } from '@shared/domain/index.ts';
+import { VIOLATION_CATEGORIES, laMonRieng, tenMonNgan, VIOLATION_CATEGORY_LABEL, bacDu, buocNgan, conXuLyDuoc, khongTangBac, mucHan, ngayNgan, ngayTheoGioVN, nutLichSu, type ViolationCategory } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { api } from '../../lib/api.ts';
 import { gioNayCua } from '../../lib/dongHo.ts';
@@ -21,7 +21,6 @@ import { lamMoiYThucCua, type DongThoiGianYt, type TomTuyen, type YThucHocVien }
 export type VpDongTg = Extract<DongThoiGianYt, { loai: 'vi-pham' }>;
 export type XuLyDong = Extract<DongThoiGianYt, { loai: 'xu-ly' }>;
 export const tenBac = (n: string) => bacDu(dich(n));   // N126 ③: nhãn ngắn RP 1.1 · WL1, một hàm
-export const tenCuaBac = (b: number) => tenBac(nhanLoaiXuLy(kindCuaBac(b)));
 export const viPhamTheoId = (ds: readonly DongThoiGianYt[]) => new Map(ds.flatMap((x) => (x.loai === 'vi-pham' ? [[x.id, x] as const] : [])));
 
 /** Vỏ một tầng. Có `onMo` thì gập được; `chinh` = tầng Cần xử lý (chữ to, viền đậm). */

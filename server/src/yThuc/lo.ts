@@ -30,7 +30,7 @@ const LO_TOI_DA = 200;
 
 export type EmLo = {
   studentId: number; ten: string; nhom: NhomEm | null;
-  bac: number; bacNhan: string | null; keTiep: { nhan: string; bac: number };
+  /** N568 */ rf: boolean; bac: number; bacNhan: string | null; keTiep: { nhan: string; bac: number };
   /** `khai`: bậc đã khai của chuỗi (0 = "Chưa có xử lý vi phạm"), null = chưa khai. N70 `cho`: yêu cầu sửa bậc đang chờ Head (bậc xin · hạn duyệt). */
   capBac: { duoc: boolean; lyDo: ChuKhoa | null; khai: number | null; luc: string | null; cho: { id: number; bac: number; han: string | null } | null };
 };
@@ -80,7 +80,7 @@ export function loYThucLop(p: Principal, classId: number): BangLo {
     const lc = lyDoCapBac(e);
     return {
       studentId: sid, ten: hv.get(sid)?.full_name ?? '', nhom: e.nhom,
-      bac: e.bac, bacNhan: e.bac > 0 ? nhanLoaiXuLy(kindCuaBac(e.bac)) : null,
+      rf: e.rf, bac: e.bac, bacNhan: e.bac > 0 ? nhanLoaiXuLy(kindCuaBac(e.bac, e.rf)) : null,
       keTiep: { nhan: nhanLoaiXuLy(e.keTiep.kind), bac: e.keTiep.bac },
       capBac: { duoc: !lc && (quanLy || vaiViec === 'phu_trach'), lyDo: lc, khai: e.khai ? e.khai.bac : null, luc: e.khai ? e.khai.luc : null,
         cho: e.khai?.cho ? { id: e.khai.cho.id, bac: e.khai.cho.bac, han: e.khai.cho.han } : null },
@@ -154,9 +154,9 @@ export function loCapBac(p: Principal, classId: number, v: { em?: unknown; thang
         bac: x.bac,
         thang: x.thang !== undefined ? x.thang : chung.thang ?? em.khai?.thang ?? null,
         ghiChu: chung.ghiChu || (em.khai ? em.khai.ghiChu : `Xác nhận theo lớp ${c.cls.code}`),
-      });
+      }, false, em);
       const truoc: BacKhai | null = em.khai ? { bac: em.khai.bac, thang: em.khai.thang, ghiChu: em.khai.ghiChu } : null;
-      const nhan = k.bac > 0 ? nhanLoaiXuLy(kindCuaBac(k.bac)) : BAC_0_NHAN;
+      const nhan = k.bac > 0 ? nhanLoaiXuLy(kindCuaBac(k.bac, em.rf)) : BAC_0_NHAN;
       /* N70 (chủ SP 24/11): em ĐÃ KHAI mà người lưu không phải người duyệt (GVCN) → gửi Head duyệt từng em, bậc cũ giữ; lý do = ghi chú chung (bắt buộc). */
       if (em.khai && !c.laQl) {
         const g = guiSuaKhai(p, hv, sid, { ...k, ghiChu: chung.ghiChu }, c.homNay, bacCu);
@@ -228,7 +228,7 @@ export function loHoanTacCapBac(p: Principal, classId: number, v: { em?: unknown
         luuSuaKhai(p, hv, sid, kiemKhai(b, true), c.homNay, { bacCu: sau, cycleId: b.cycleId, hoanTac: (e) => chiLanCuaMinh(p, sid, e, c.homNay) });
         return b;
       });
-      if (tr) return { nhan: tr.bac > 0 ? nhanLoaiXuLy(kindCuaBac(tr.bac)) : BAC_0_NHAN };
+      if (tr) return { nhan: tr.bac > 0 ? nhanLoaiXuLy(kindCuaBac(tr.bac, em.rf)) : BAC_0_NHAN };
       /* Web báo "về bậc trước" mà máy chủ không có lần sửa nào của người bấm để về → không đoán, không xoá thay (lần lưu web nói tới không khớp). */
       if (x.truoc) throw badRequest('Bậc của HV đã đổi sau lần lưu này — không hoàn tác HV này.');
       tx(() => {

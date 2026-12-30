@@ -1,6 +1,6 @@
 import { db, theoLo } from '../db.ts';
 import {
-  NHOM_EM, PERMISSIONS, XU_LY_STATUS_LABEL, bacHienTai, hanBaoPhHieuLuc, kindCuaBac, nhanLoaiXuLy, tenLanXuLy, KHONG_NANG_SQL, TEN_LAN_SQL, laDongLs, quaHanBaoPh, viPhamDangCho, soTenVi, ngayTheoGioVN,
+  NHOM_EM, PERMISSIONS, XU_LY_STATUS_LABEL, bacCuaLoai, bacHienTai, bacKeTiep, hanBaoPhHieuLuc, kindCuaBac, nhanLoaiXuLy, tenLanXuLy, KHONG_NANG_SQL, TEN_LAN_SQL, laDongLs, quaHanBaoPh, viPhamDangCho, soTenVi, ngayTheoGioVN,
   type NhomEm, type TrangThaiVp, soTenViet } from '../../../shared/domain/index.ts';
 import { VAI_PHIA_TVV, boVaiCx, can, duyetYThuc, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
@@ -120,7 +120,7 @@ export type BangYThucLop = {
   /** N71, N550: lớp đã kết thúc — HV từng học, chỉ xem. */ daKetThuc?: true;
 };
 /** `bac` / `bacNhan` cùng `trangThaiYThuc` với thang (`/students/:id/y-thuc`) — mốc dưới tên em = `nhanMocViPham(bac)` (chủ SP 12/11). */
-export type EmLop = { studentId: number; ten: string; bac: number; bacNhan: string | null; tvv: string | null; soLs: number };
+export type EmLop = { studentId: number; ten: string; bac: number; bacNhan: string | null; /** Tên bậc kế, theo thang của HV (N568). */ bacKe: string; tvv: string | null; soLs: number };
 
 const DONG_THOI_GIAN_TOI_DA = 150;
 /** Mốc giờ → ngày theo giờ Việt Nam (0h–7h sáng không lùi một hôm). */
@@ -137,7 +137,7 @@ export function dongEm(em: EmYThuc, ten: string, maHv: string, homNay: string): 
   const tuChoi = em.xuLy.filter((m) => m.status === 'tu_choi' && m.violationIds.some((id) => dangMo.has(id)))
     .sort((a, b) => (b.quyetLuc ?? b.createdAt).localeCompare(a.quyetLuc ?? a.createdAt) || b.id - a.id)[0];   // N279 ⑤: mốc quyết chỉ có ngày — cùng ngày lấy lần sau
   return {
-    studentId: em.studentId, ten, maHv, bac: em.bac, bacNhan: em.bac > 0 ? nhanLoaiXuLy(kindCuaBac(em.bac)) : null,
+    studentId: em.studentId, ten, maHv, bac: em.bac, bacNhan: em.bac > 0 ? nhanLoaiXuLy(kindCuaBac(em.bac, em.rf)) : null,
     keTiep: { kind: em.keTiep.kind, nhan: nhanLoaiXuLy(em.keTiep.kind) },
     soMo: viPham.filter(([, t]) => !t.dung && (t.t === 'moi' || t.t === 'da_ghi_nhan' || t.t === 'can_xu_ly' || t.t === 'qua_han')).length,   // Lưu trữ (26/11): bỏ vi phạm Dừng
     soBatBuoc: em.soBatBuoc, soMoi: em.soMoi, han: em.han, hanXem: em.hanXem,
@@ -382,7 +382,10 @@ function bangLopDaKetThuc(p: Principal, cls: { id: number; code: string; finishe
     canManage: false, canRecord: false, coTheDuyet: false, coTheBao: false, coTheHoi: false, laGvcn: false, gvcn: null,
     nhom: Object.fromEntries(NHOM_EM.map((k) => [k, []])) as unknown as Record<NhomEm, DongEm[]>, choBaoPh: [], choThuHoi: [],
     dongThoiGian: dong, catLs: false, tinhHinh, sosMo: docSosMo(ids, cls.id),
-    emLop: tenTvvCacEm(ids, 0).map((r) => { const bac = bacCua(trang.get(r.id)!); return { studentId: r.id, ten: r.full_name, bac, bacNhan: bac > 0 ? nhanLoaiXuLy(kindCuaBac(bac)) : null, tvv: r.tvv ?? null,
+    emLop: tenTvvCacEm(ids, 0).map((r) => { const em = trang.get(r.id)!, bac = bacCua(em);
+      /* N568: bậc ở lớp cũ gọi đúng tên lần xử lý đã ghi (HV sang RF sau lớp này không đổi tên bậc cũ). */
+      const lan = em.xuLy.find((m) => m.status === 'done' && lanCuaLop.has(m.id) && bacCuaLoai(m.kind) === bac);
+      return { studentId: r.id, ten: r.full_name, bac, bacNhan: bac > 0 ? nhanLoaiXuLy(lan?.kind ?? kindCuaBac(bac, em.rf)) : null, bacKe: nhanLoaiXuLy(bacKeTiep(bac, em.rf).kind), tvv: r.tvv ?? null,
       soLs: dong.filter((x) => x.studentId === r.id && laDongLs(x)).length + tinhHinh.filter((x) => x.studentId === r.id && x.trangThai !== 'mo').length }; })
       .sort((a, b) => soTenVi(a.ten, b.ten) || a.studentId - b.studentId),
   };
@@ -461,7 +464,7 @@ export function bangYThucLop(p: Principal, classId: number, homNay = demoToday()
     gvcn,
     /* G3-14: việc GVCN (xử lý / xem / ghi Đã thực hiện) là việc CỦA người xem khi người xem là GVCN lớp — như Công việc "Của tôi". */
     laGvcn: gvcnId === p.userId,
-    emLop: tatCa.map((x) => ({ studentId: x.studentId, ten: x.ten, bac: x.bac, bacNhan: x.bacNhan, tvv: x.tvv, soLs: soLs.get(x.studentId) ?? 0 }))
+    emLop: tatCa.map((x) => ({ studentId: x.studentId, ten: x.ten, bac: x.bac, bacNhan: x.bacNhan, bacKe: x.keTiep.nhan, tvv: x.tvv, soLs: soLs.get(x.studentId) ?? 0 }))
       .sort((a, b) => soTenVi(a.ten, b.ten) || a.studentId - b.studentId),
     catLs: dong.length > dongGui.length,
     tinhHinh,

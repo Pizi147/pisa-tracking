@@ -178,6 +178,7 @@ export type YThucHocVien = {
   moHopDuyet?: boolean;
   chuoi: { nhan: string; cycleIds: number[]; soXuLy: number };
   bac: number; bacNhan: string | null; keTiep: { kind: string; nhan: string; bac: number };
+  /** N568: HV theo thang bậc của lộ trình RF. */ rf: boolean;
   dongThang: BacThangDong[];
   /** `thang`: 'YYYY-MM' hoặc 'YYYY-MM-DD' (N70). `cho`: yêu cầu sửa bậc đang chờ Head — bậc ở đây vẫn là bậc cũ. */
   khai: { bac: number; thang: string | null; ghiChu: string; boi: string | null; luc: string; coTheSua: boolean;
@@ -248,7 +249,7 @@ export type XuLyView = {
   tepBo: number[];
   /** PR-LUI-a1: Sửa vi phạm · LUAT-5: Thu hồi… (quyền do máy chủ tính). `lanSau` = tên lần sau (còn thì chưa thu hồi được); `bacVe` = bậc sau khi thu hồi. */
   /** N304: lần của lộ trình cũ — chỉ đọc. */ chiXem?: true;
-  coTheSua: boolean; coTheKhoiPhuc?: boolean; coTheThuHoi: boolean; lanSau: string | null; bacVe: number | null;
+  coTheSua: boolean; coTheKhoiPhuc?: boolean; coTheThuHoi: boolean; lanSau: string | null; bacVe: number | null; bacVeNhan: string | null;
   /** N303: vi phạm chưa vào lần nào + nhắc nhở, cùng lộ trình; `dangCho` = đang ở "Vi phạm đang chờ". */ chuaXuLy: (ViPhamV4 & { dangCho?: true })[];
   /** N159 x4: đề xuất đổi bậc của lần này đang chờ Head — vi phạm, mô tả khoá tới khi Head quyết. */ thayThe: { id: number; nhan: string } | null;
   /** LUAT-5: thẻ thu hồi mới nhất — chờ QL / QL từ chối (lý do) / đã thu hồi (ai · lúc · lý do). */
@@ -296,7 +297,7 @@ export type BangYThucLop = {
   /** G3-14: người xem là GVCN của lớp. */
   laGvcn?: boolean;
   /** YT-a: mọi em của lớp theo tên (`soLs` = số dòng lịch sử mọi lộ trình) · `catLs`: `dongThoiGian` bị cắt 150 dòng. */
-  emLop: { studentId: number; ten: string; bac: number; bacNhan: string | null; tvv: string | null; soLs: number }[];
+  emLop: { studentId: number; ten: string; bac: number; bacNhan: string | null; /** Tên bậc kế, theo thang của HV (N568). */ bacKe: string; tvv: string | null; soLs: number }[];
   catLs: boolean;
   /** TINH-HINH: tình hình học tập các em (mới nhất trước) · nút Báo tình hình (GV / QL) · Hỏi tình hình (TVV / QL). */
   tinhHinh: TinhHinhView[]; /** PR-D: lượt SOS chưa xong (số + màu trên tab con). */ sosMo: { hv: number; luot: number }[]; coTheBao: boolean; coTheHoi: boolean;
@@ -314,7 +315,7 @@ export const lamMoiYThucCua = (pham: PhamViYThuc) => lamMoiYThucTheo(DUONG_LAM_M
 /** OV-13d: chọn nhiều ở tab Ý thức lớp (`GET /classes/:id/y-thuc/lo`) — khớp `BangLo` / `KqEm` ở `server/src/yThuc/lo.ts`. */
 export type EmLo = {
   studentId: number; ten: string; nhom: NhomEm | null;
-  bac: number; bacNhan: string | null; keTiep: { nhan: string; bac: number };
+  /** N568 */ rf: boolean; bac: number; bacNhan: string | null; keTiep: { nhan: string; bac: number };
   /** Bậc đã khai (0 = "Chưa có xử lý vi phạm"), null = chưa khai. */
   capBac: { duoc: boolean; lyDo: ChuKhoa | null; khai: number | null; luc: string | null;
     /** N70: yêu cầu sửa bậc đang chờ Head (bậc xin · hạn). */ cho?: { id: number; bac: number; han: string | null } | null };
