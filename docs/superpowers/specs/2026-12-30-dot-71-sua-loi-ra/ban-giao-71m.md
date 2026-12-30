@@ -29,9 +29,13 @@ Không tệp nào nằm trong danh sách cấm.
 - `web/src/modules/platform/useGacSua.tsx` (mới), `shared/domain/{phanTich,vanHanh,quyCheCase}.ts`, `shared/huongDan/gv.ts`, `StudentsPage.tsx`, các tệp `shared/i18n`.
 
 ## Câu cần PTA quyết
-- **Hạn Nhận Case** (đổi người phụ trách, `hanChuyenLop.ts`): N480 ① không nêu nên đang giữ 5 ngày, SOS 3 / gấp 3 ngày. Đề xuất: theo cùng luật Chủ nhật tối thiểu 4 ngày cho một kiểu hạn (đổi một dòng).
-- Dòng "Xác nhận Case" đã ẩn theo kế hoạch, nên số 5 / 3 của hạn Nhận Case không còn chỗ sửa trên màn. Chốt câu trên theo đề xuất thì hết vướng.
+- **Hạn Nhận Case** (đổi người phụ trách, `hanChuyenLop.ts`): PTA chốt GIỮ 5 ngày, SOS 3 / gấp 3 ngày tới khi chủ SP trả lời (đề xuất vẫn là theo luật Chủ nhật tối thiểu 4 ngày, đổi một dòng và câu ở thẻ Hướng dẫn "nhận Case").
+- Dòng "Xác nhận Case" đã ẩn theo kế hoạch, nên số 5 / 3 của hạn Nhận Case không còn chỗ sửa trên màn.
 - `server/src/worklist/mywork.ts:349` còn chữ hạn cũ (thư mục cấm): giao 71f như kế hoạch.
+
+## Sửa sau rà mã (PTA)
+- P2-1: đang sửa tên nhóm, đổi Fast Track ↔ Lớp thường rồi Bỏ, ô sửa còn mở với chữ cũ → `BangNguyenNhan` dựng lại theo loại lớp. Ca 71m-10b (đỏ trước).
+- P2-2: thẻ Hướng dẫn "nhận Case" trả về 5 / 3 ngày, đúng số máy đang tính (mã chèn `{han:xac_nhan_case}`).
 
 ## Câu K19
 | Mã | Trả lời | Phép kiểm |

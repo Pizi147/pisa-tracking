@@ -9,7 +9,7 @@ export const EN_DOT71M = {
   '{hang:cn_4}; quá hạn: Head thấy ở Tổng quan.': '{hang:cn_4}; late: the Head sees it on Home.',
   '{hang:cn_4}, mọi mức SOS; quá hạn vẫn làm được.': '{hang:cn_4}, at every SOS level; you can still do it after.',
   'Cùng hạn Case: {hang:cn_4}.': 'Same as the Case: {hang:cn_4}.',
-  'Như hạn Xác nhận Case: {hang:cn_4}.': 'Same as Confirm case: {hang:cn_4}.',
+  '{han:xac_nhan_case}; SOS 3 hoặc gấp: {han:xac_nhan_case.ngayGap}.': '{han:xac_nhan_case}; SOS 3 or urgent: {han:xac_nhan_case.ngayGap}.',
   'Hạn Case: {hang:cn_4}.': 'Case deadline: {hang:cn_4}.',
   '{hang:cn_4}, tính từ ngày mở tuyến.': '{hang:cn_4}, counted from the day the route opens.',
   'Mọi mức SOS cùng một hạn.': 'Every SOS level has the same deadline.',

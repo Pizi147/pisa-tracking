@@ -100,7 +100,7 @@ export const HD_GV: HuongDan = {
       khiCo: 'GV giữ Case đã nghỉ, kết quả PA đã ghi đủ.',
       buoc: ['Mở Case, đọc PA và kết quả GV cũ đã ghi.', 'Bấm <b>Tiếp tục</b> (bạn phụ trách) hoặc <b>Dừng hẳn…</b> (lý do không bắt buộc).'],
       xong: 'Tiếp tục: bạn phụ trách, hạn tính từ hôm nay; Dừng hẳn: Case đóng, PA đang chạy huỷ.',
-      han: 'Như hạn Xác nhận Case: {hang:cn_4}.',
+      han: '{han:xac_nhan_case}; SOS 3 hoặc gấp: {han:xac_nhan_case.ngayGap}.',
       sai: 'Bấm <b>Hoàn tác</b> trong 15 phút: Case về chờ nhận.',
       sau: 'Tiếp tục → ghi kết quả PA mỗi kỳ như Case của bạn.',
       tuKhac: ['nhận Case', 'bàn giao Case', 'take over Case'],
