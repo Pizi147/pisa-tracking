@@ -69,10 +69,10 @@ const MO_TAY = (t: string) => `(SELECT h.old_value = 'done' AND h.reason IS NULL
 const COT_CHINH = `t.id, t.title, t.created_by AS giao, t.tuyen_loai AS l, t.tuyen_khoa AS k, t.progress, ${LY_DO_CUOI('t')} AS ly_do, ${MO_TAY('t')} AS mo_tay,
   (SELECT COUNT(*) FROM tasks c WHERE c.parent_task_id = t.id AND c.${MO}) AS con_mo, (SELECT COUNT(*) FROM tasks c WHERE c.parent_task_id = t.id) AS con_tong`;
 
-/** Bước còn mở của các khung Chuyển lớp + hạn muộn nhất của chúng (như hạn lúc `taoViecChinh`). `datTheoCon` nhận lại để không dựng tuyến hai lần. */
+/** Bước còn mở của các khung Chuyển lớp (hoặc Đổi GV) + hạn muộn nhất của chúng (như hạn lúc `taoViecChinh`). `datTheoCon` nhận lại để không dựng tuyến hai lần. */
 export type BuocMo = ReturnType<typeof viecMoCuaTuyen>;
-export const docBuocMo = (khoas: readonly number[]): BuocMo => viecMoCuaTuyen(khoas.map((k) => tuyenCua('chuyen_lop', k)), false);
-export const hanBuocMo = (x: BuocMo | undefined, khoa: number): string | null => x?.get(khoaTuyen('chuyen_lop', khoa))?.han ?? null;
+export const docBuocMo = (khoas: readonly number[], loai: 'chuyen_lop' | 'doi_gv' = 'chuyen_lop'): BuocMo => viecMoCuaTuyen(khoas.map((k) => tuyenCua(loai, k)), false);
+export const hanBuocMo = (x: BuocMo | undefined, khoa: number, loai: 'chuyen_lop' | 'doi_gv' = 'chuyen_lop'): string | null => x?.get(khoaTuyen(loai, khoa))?.han ?? null;
 /** Việc chính đã có của các khoá (một câu theo chỉ mục). */
 export function docViecChinh(loai: LoaiTuyenChinh, khoas: readonly number[]): Map<number, DongChinh> {
   if (!khoas.length) return new Map();

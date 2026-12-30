@@ -83,16 +83,20 @@ export async function runPrDot66aTests(t: any) {
   const mgmt: any = await import('../worklist/mgmttasks.ts'), tc: any = await import('../worklist/tuyenChinh.ts');
   const { voiXacNhan } = await import('../platform/nguCanhRequest.ts') as any;
   const DUNG = 'Dừng hẳn · Chuyển lớp';
+  /** Đợt 71l: Huỷ hẹn = Hoàn tác, chỉ người đã đọc tin đầu có MỘT tin: "Đã huỷ quyết định chuyển lớp", hoặc "không chuyển tới lớp … nữa" nếu đã đọc "Sắp nhận". */
+  const huyDi = (x: Em, o: { u?: number; chuaDoc?: boolean } = {}) => ve1(x, o).filter((r) => /^(Dừng hẳn · Chuyển lớp|Đã huỷ quyết định chuyển lớp) · | không chuyển tới lớp /.test(r.title));
 
   await checkAsync('66a-1 · Hẹn sang lớp khác, Huỷ hẹn, chọn lại: tin "đã dừng" chưa đọc được gỡ, tin đã đọc ở lại làm lịch sử', async () => {
     const A = lop(), B = lop(), x = emThi(A.id);
     await vaoNgay(T6, async () => {
-      sang(x, B); bo(x.cy);
-      for (const u of [A.gvcn, A.gvbm, B.gvcn, B.gvbm, TVV]) bang(ve1(x, { u, dau: DUNG }).length, 1, 'huỷ hẹn: mỗi người liên quan một tin dừng');
+      const ds = [A.gvcn, A.gvbm, B.gvcn, B.gvbm, TVV];
+      sang(x, B); bo(x.cy); khong(huyDi(x), 'chưa ai đọc: không tin');
+      sang(x, B); for (const u of ds) doc(u); bo(x.cy);
+      for (const u of ds) bang(huyDi(x, { u }).length, 1, 'huỷ hẹn: mỗi người đã đọc một tin');
       doc(A.gvcn); sang(x, B);
       bang(khung(x.sid).p, 'not_started', 'việc chính mở lại');
-      khong(ve1(x, { dau: DUNG, chuaDoc: true }), 'tin dừng còn sót');
-      bang(ve1(x, { u: A.gvcn, dau: DUNG }).length, 1, 'đã đọc thì giữ');
+      khong(huyDi(x, { chuaDoc: true }), 'tin huỷ còn sót');
+      bang(huyDi(x, { u: A.gvcn }).length, 1, 'đã đọc thì giữ');
     });
   });
   await checkAsync('66a-2 · Hẹn rồi đổi thành Ngay bây giờ: HV chuyển thật nên không ai nhận "đã dừng, không bàn giao"; GV lớp cũ vẫn có tin Bàn giao, lớp mới có tin HV vào lớp', async () => {
@@ -109,18 +113,18 @@ export async function runPrDot66aTests(t: any) {
     const X = lop(), Y = lop(), Z = lop(), x = emThi(X.id), y = emThi(X.id);
     const lopY = [Y.gvcn, Y.gvbm, Y.bpxl], lopZ = [Z.gvcn, Z.gvbm];
     await vaoNgay(T6, async () => {
-      sang(x, Y); bo(x.cy);
-      for (const u of [Y.gvcn, Y.gvbm]) bang(ve1(x, { u, dau: DUNG }).length, 1, 'huỷ HV đầu: GV lớp Y có tin');
-      sang(y, Z); bo(y.cy);
+      sang(x, Y); for (const u of lopY) doc(u); bo(x.cy);
+      for (const u of [Y.gvcn, Y.gvbm]) bang(huyDi(x, { u }).length, 1, 'huỷ HV đầu: GV lớp Y có tin');
+      sang(y, Z); for (const u of lopZ) doc(u); bo(y.cy);
       for (const u of lopY) khong(ve1(y, { u }), 'lớp Y nhận tin của HV sang Z');
-      for (const u of lopZ) bang(ve1(y, { u, dau: DUNG }).length, 1, 'GV lớp Z có tin huỷ');
+      for (const u of lopZ) bang(huyDi(y, { u }).length, 1, 'GV lớp Z có tin huỷ');
       const td = tc.theoDoiViecChinh([one('SELECT * FROM tasks WHERE id = ?', khung(y.sid).id)]).get(khung(y.sid).id).map((v: any) => v.u);
       assert([Y.gvcn, Y.gvbm, ...lopZ].every((u) => td.includes(u)), 'danh sách theo dõi khung');
       /* cùng một HV: hẹn Y, huỷ, hẹn Z, huỷ → lớp Y không nhận lần hai. */
       const v = emThi(X.id);
-      sang(v, Y); bo(v.cy); sang(v, Z); bo(v.cy);
-      for (const u of [Y.gvcn, Y.gvbm]) khong(ve1(v, { u, dau: DUNG, chuaDoc: true }).filter((r) => r.title.includes(Z.ma)), 'lớp Y nhận tin huỷ lần sang Z');
-      for (const u of lopZ) bang(ve1(v, { u, dau: DUNG }).length, 1, 'lớp Z có tin huỷ của HV đổi lớp');
+      sang(v, Y); bo(v.cy); sang(v, Z); for (const u of lopZ) doc(u); bo(v.cy);
+      for (const u of [Y.gvcn, Y.gvbm]) khong(huyDi(v, { u }), 'lớp Y nhận tin huỷ lần sang Z');
+      for (const u of lopZ) bang(huyDi(v, { u }).length, 1, 'lớp Z có tin huỷ của HV đổi lớp');
     });
     /* khung còn mở vì HV khác: chuông của việc con không tới lớp đích của HV đã huỷ. */
     const X2 = lop(), a = emThi(X2.id), b = emThi(X2.id);

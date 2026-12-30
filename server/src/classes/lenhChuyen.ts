@@ -33,9 +33,10 @@ import { khacQuyetDinh } from './hoanTacLenh.ts';
 import { LOAI_DOI_LOP, dongDaoLoTrinhMoi } from './hoanTacChuyenNgay.ts';
 import { chayCoChup, luuGhiDao, type GhiDao } from '../platform/ghiDao.ts';
 import { kiemMoc } from './mocChuyen.ts';
-import { gomTinLuot } from './tinLuotChuyen.ts';
+import { boDongLuot, gomTinLuot } from './tinLuotChuyen.ts';
 import { baoHenNghi, daBaoNghi } from './henNghi.ts';
 import { trongHenNghi } from '../worklist/tuyenLe.ts';
+import { LO_LENH_SQL } from '../worklist/hieuLuc.ts';
 
 /**
  * LỆNH CHUYỂN LỚP do QUẢN LÝ quyết (PR-CT, §3.1f Q30-1): em nào · lớp chuyển đến nào · tuần bắt đầu (Thứ Hai, từ tuần sau trở đi — hoặc
@@ -654,7 +655,22 @@ export function huyMotLenh(p: Principal, l: any, why: string | null): void {
 
 /** N555: Hoàn tác Kết thúc học trả lại quyết định này được không: đúng quyền, lớp đến còn chạy. */
 export const duocHuyLenh = (p: Principal, id: number): boolean => { const l = docLenh(id); return quyenLenh(p, l) && (!l.lop_dich_id || !!db().prepare(`SELECT 1 FROM classes WHERE id = ? AND status = 'active'`).get(l.lop_dich_id)); };
-export function huyLenh(p: Principal, id: number, lyDo?: string | null): void {
+/**
+ * Đợt 71l (L1-L03): người đã ĐỌC một tin về quyết định `l` (Bàn giao, Nhận thông tin, Trao đổi với PH, Sắp nhận, Lộ trình mới, việc và tin của Admin, GVCN lớp mới; cả dòng trong tin gộp). Một câu, đi chỉ mục khoá tin.
+ */
+function daDocTinLenh(l: any): number[] {
+  const CO_HV = `(n.hv IS NULL OR EXISTS (SELECT 1 FROM json_each(n.hv) h WHERE h.value = l.student_id))`;
+  return (db().prepare(`WITH l AS MATERIALIZED (SELECT * FROM lenh_chuyen_lop WHERE id = ?), v AS MATERIALIZED (SELECT t.id FROM l JOIN tasks t ON t.tuyen_loai = 'chuyen_lop' AND t.tuyen_khoa IN ${LO_LENH_SQL('l.id')}),
+      k AS MATERIALIZED (SELECT 'cl-bg:' || lop_nguon_id || ':' || id AS tu, NULL AS den FROM l UNION ALL SELECT 'cl-ltm:' || id, NULL FROM l UNION ALL SELECT 'cl-khong-bg:' || id, NULL FROM l
+        UNION ALL SELECT 'cl-nt:' || d.viec_id || ':' || l.id, NULL FROM l JOIN viec_nhan_tin_dong d ON d.lenh_id = l.id UNION ALL SELECT 'bao-ph-moi:' || b.id || ':' || b.tao_luc, NULL FROM l JOIN viec_bao_ph b ON b.lenh_chuyen_id = l.id
+        UNION ALL SELECT 'sap_nhan:' || lop_dich_id || ':' || lop_nguon_id || ':', 'sap_nhan:' || lop_dich_id || ':' || lop_nguon_id || ';' FROM l UNION ALL SELECT 'nt-ad:' || id || ':', 'nt-ad:' || id || ';' FROM v
+        UNION ALL SELECT 'gv:van_hanh:' || c.id || ':', 'gv:van_hanh:' || c.id || ';' FROM l CROSS JOIN v JOIN tasks c ON c.parent_task_id = v.id JOIN task_students s ON s.task_id = c.id AND s.student_id = l.student_id)
+    SELECT n.user_id AS u FROM k CROSS JOIN l JOIN notifications n ON n.dedup_key >= k.tu AND n.dedup_key < COALESCE(k.den, k.tu || '!') WHERE n.read_at IS NOT NULL AND n.created_at >= l.tao_luc AND ${CO_HV}
+    UNION SELECT n.user_id FROM l JOIN notifications n ON n.dedup_key >= 'cl-luot:' AND n.dedup_key < 'cl-luot;' WHERE n.read_at IS NOT NULL AND n.created_at >= l.tao_luc AND instr(n.body, '"sid":' || l.student_id || ',')`)
+    .all(l.id) as { u: number }[]).map((r) => r.u);
+}
+
+export function huyLenh(p: Principal, id: number, lyDo?: string | null, /** Hoàn tác lựa chọn đã ra quyết định này: tin chưa đọc thu lại, ai đã đọc thì đúng một tin (N405 ①). */ hoanTac = false): void {
   const l = docLenh(id);
   if (!duocChuyenLop(p, l.lop_nguon_id)) throw chanChuyenLop();
   if (!quyenLenh(p, l)) throw forbidden(LOI_LENH_HEAD);
@@ -663,23 +679,28 @@ export function huyLenh(p: Principal, id: number, lyDo?: string | null): void {
   kiemConSuaDuoc(l);
   tx(() => {
     const conn = db();
+    const luc = nowIso(), daDoc = hoanTac ? daDocTinLenh(l) : [];
     huyMotLenh(p, l, why);
     const ma = new Map((conn.prepare('SELECT id, code FROM classes WHERE id IN (?, ?)').all(l.lop_nguon_id, l.lop_dich_id ?? l.lop_nguon_id) as any[]).map((r) => [r.id as number, r.code as string]));
     const nguon = { id: l.lop_nguon_id, code: ma.get(l.lop_nguon_id)! };
     const daBao = baoNguoiRaCu(p, l.lop_nguon_id, [l], 'huy');
-    dongBoLienPhongLenh([l.id], p.userId, { daBao });   // LPB-0: việc mở tự đóng / đã báo → Báo lại PH · đã xác nhận → tin Cập nhật
+    if (hoanTac) boDongLuot({ sid: l.student_id, tu: l.tao_luc });
+    dongBoLienPhongLenh([l.id], p.userId, { daBao, hoanTac });   // LPB-0: việc mở tự đóng / đã báo → Báo lại PH · đã xác nhận → tin Cập nhật
+    if (hoanTac && l.lop_dich_id) demLaiSapNhan(p, nguon, [{ lop: l.lop_dich_id, lenh: l.id, sid: l.student_id }], demoToday());
     const hv = conn.prepare('SELECT full_name FROM students WHERE id = ?').get(l.student_id) as any;
-    const nhan = nguoiNhanCuaLop([l.lop_nguon_id, ...(l.lop_dich_id ? [l.lop_dich_id] : [])]);
-    const tatCa = new Set([...(nhan.get(l.lop_nguon_id) ?? []), ...(l.lop_dich_id ? nhan.get(l.lop_dich_id) ?? [] : [])]);
+    const nhan = hoanTac ? new Map<number, Set<number>>() : nguoiNhanCuaLop([l.lop_nguon_id, ...(l.lop_dich_id ? [l.lop_dich_id] : [])]);
+    /* Hoàn tác: ai vừa có tin của chính lần này ("không chuyển tới lớp … nữa", người ra quyết định cũ) thì thôi. */
+    const vuaCo = new Set(!daDoc.length ? [] : (conn.prepare(`SELECT user_id AS u FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND created_at >= ?`).all(`khong-toi:${id}:`, `khong-toi:${id};`, luc) as { u: number }[]).map((r) => r.u).concat(daBao));
+    const tatCa = new Set(hoanTac ? daDoc.filter((u) => !vuaCo.has(u)) : [...(nhan.get(l.lop_nguon_id) ?? []), ...(l.lop_dich_id ? nhan.get(l.lop_dich_id) ?? [] : [])]);
     for (const userId of tatCa) {
       if (userId === p.userId) continue;
-      notify({ nhom: 'bo',
-        userId, kind: 'huy_lenh', title: `Đã huỷ quyết định chuyển lớp · ${hv?.full_name ?? 'học viên'}`,
-        body: `${ma.get(l.lop_nguon_id)}${l.lop_dich_id ? ` → ${ma.get(l.lop_dich_id)}` : ''}${why ? ` · ${why}` : ''}`,
-        entityType: 'student', entityId: l.student_id, dedupKey: `huy_lenh:${id}`,
+      notify({ nhom: hoanTac ? 'biet' : 'bo',
+        userId, kind: hoanTac ? 'lenh_huy' : 'huy_lenh', title: `Đã huỷ quyết định chuyển lớp · ${hv?.full_name ?? 'học viên'}`,
+        body: `${ma.get(l.lop_nguon_id)}${l.lop_dich_id ? ` → ${ma.get(l.lop_dich_id)}` : ''}${why && !hoanTac ? ` · ${why}` : ''}`,
+        entityType: 'student', entityId: l.student_id, dedupKey: `${hoanTac ? 'lenh_huy' : 'huy_lenh'}:${id}`,
       });
     }
-    if (l.lop_dich_id) demLaiSapNhan(p, nguon, [{ lop: l.lop_dich_id, lenh: l.id, sid: l.student_id }], demoToday());
+    if (!hoanTac && l.lop_dich_id) demLaiSapNhan(p, nguon, [{ lop: l.lop_dich_id, lenh: l.id, sid: l.student_id }], demoToday());
   });
 }
 

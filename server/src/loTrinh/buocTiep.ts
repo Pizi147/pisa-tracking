@@ -32,7 +32,7 @@ import { HttpError, addDays, badRequest, conflict, forbidden, isIsoDate, notFoun
 import { can, coQuyenBuocTiepEm, grantPhiaTvv, isCoreTeacherOf, laAdminCua, loadPrincipal, napTruocPhamVi, quyenTamXuLy, type Principal } from '../permissions.ts';
 import { archiveStudent, coQuyenBuocTiep, docChoTrangThai, goQuayLaiCuaBuocTiep, hoanTacHocLai, hoanTacKetThuc, hoanTacQuayLai, hoanTacTamDung, hocLai, ketThucSangTamDung, setStudentStatus, unarchiveStudent, viecTrangThaiCuoi } from '../students/students.ts';
 import { huyLenh, raLenh } from '../classes/lenhChuyen.ts';
-import { nhanTinCacLop, seGiaoChuyenLop } from '../classes/lienPhongBan.ts';
+import { HOAN_TAC_BUOC_TIEP, nhanTinCacLop, seGiaoChuyenLop } from '../classes/lienPhongBan.ts';
 import { chuKqGan, dauVaoTuLoTrinh, docTenKhac, type LoTrinhMoiSauThi } from '../classes/luatLoTrinh.ts';
 import { lichMtCua } from '../classes/schedule.ts';
 import { mondayOf } from '../platform/week.ts';
@@ -602,7 +602,7 @@ export function hoanTac(p: Principal, c: any, /** Sửa một ô của chính l�
       if (l?.trang_thai === 'da_chuyen') throw conflict(KHONG_HOAN_TAC);
       if (l?.trang_thai === 'cho') {
         conn.prepare('UPDATE learning_cycles SET buoc_tiep = NULL WHERE id = ?').run(c.id);   // nhật ký do nơi gọi ghi — `huyMotLenh` không ghi lần hai
-        huyLenh(p, g.lenhId, 'Hoàn tác bước tiếp sau thi');
+        huyLenh(p, g.lenhId, HOAN_TAC_BUOC_TIEP, true);
       }
     } else if (!((c.buoc_tiep === 'lo_trinh_moi' || c.buoc_tiep === 'hoc_tiep') && c.buoc_tiep_hen)) {   // hẹn chưa bắt đầu (Lộ trình mới · N254 Học tiếp): chưa đổi gì để gỡ
       hoanTacHocLai(p, c.student_id);
