@@ -132,3 +132,5 @@ Sửa SOS tự khép (#3452), không đổi hình:
 - Checkpoint (N557): công tắc theo từng lớp, Head bật; "gần nhất" tính theo lớp; bật mà lớp chưa có lượt nào thì chờ Head xếp lượt đầu; tắt lại thì giữ lượt đã xếp; HV vào sau nhận luôn lượt lớp đã xếp từ tuần này trở đi.
 - Lộ trình mới (N559): việc "Nhận thông tin HV" cho GVCN lớp mới, GVBM nhận tin; Chuyển lớp thường giữ như nay.
 - Về lộ trình cũ (N558): không hạn thời gian; điểm, Case ở lộ trình mới giữ thành lộ trình đã đóng, không gộp, không xoá; lớp cũ đã kết thúc thì phải chọn lớp; hai lớp nhận tin, không sinh Bàn giao.
+- 65c: HV chuyển sang lớp liên tục khác khi còn Checkpoint chưa thi thì theo tuần của lớp mới, lớp mới không có lượt sắp tới thì huỷ lượt đó, như Progress / Final (N315); Hoàn tác trả lại đúng lượt.
+- 65a: đổi GV thành "Chưa có" mà GV cũ còn Case thì mở hộp nói số Case; không còn thì lưu thẳng. Việc theo luật khác của BPXL (như Trao đổi với PH) chưa vào "Của BPXL", đếm trên bản chép rồi mới quyết.
