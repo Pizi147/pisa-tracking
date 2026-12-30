@@ -2,7 +2,7 @@ import { lazyHop } from '../../ui/lazyHop.tsx';
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { api, cauHoanTacTrung, invalidate, invalidateGop } from '../../lib/api.ts';
-import { useApi } from '../../lib/useApi.ts';
+import { quenBanXem, useApi } from '../../lib/useApi.ts';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { HaiBan } from '../../ui/HaiBan.tsx';
 import { useToast } from '../../ui/Toast.tsx';
@@ -55,12 +55,12 @@ export const kqOverall = (ovr: number | null | undefined, kv: number | null | un
  */
 const COT_LICH: CotBang[] = [
   { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: 196 },
-  { key: 'target', nhan: 'Target', kieu: 'so', rong: 90 },
+  { key: 'target', nhan: 'Target', kieu: 'so', rong: 80 },
   { key: 'mt', nhan: t('MT gần nhất'), kieu: 'chu', rong: 114 },
-  { key: 'sos', nhan: 'SOS', kieu: 'chu', rong: 144 },
+  { key: 'sos', nhan: 'SOS', kieu: 'chu', rong: 134 },
   { key: 'noi', nhan: t('Nơi thi'), kieu: 'chu', rong: 88 },
   { key: 'lich', nhan: t('Lịch thi'), kieu: 'chu', rong: 154 },
-  { key: 'kq', nhan: t('KQ'), kieu: 'chu', rong: 144 },
+  { key: 'kq', nhan: t('KQ'), kieu: 'chu', rong: 134 },
   { key: 'ghi', nhan: t('Ghi chú'), kieu: 'chu', linhHoat: true },
 ];
 const HOAN_TAC_MS = 10_000;
@@ -194,6 +194,7 @@ export function GocLichThi({ duongGoc, thangUrl, onDoiThang, moUrl, onMoThang, b
     api.put<Partial<Hang>>(`/hoc-vien-lop/lich-thi/${r.cycleId}`, { ...body, cu: { [KHOA_O[o]]: cu } })
       .then((kq) => {
         /* Làm mới các trang khác nhưng KHÔNG đường của chính góc này — tải lại làm HV vừa đổi tháng biến mất khỏi danh sách. */
+        quenBanXem('/hoc-vien-lop/lich-thi?', false);   // đổi Tìm / tháng rồi quay lại: tải bản mới, không hiện bản trước khi lưu
         invalidate('/hoc-vien-lop?'); invalidate('/hoc-vien-lop/theo-vai'); invalidate('/hoc-vien-lop/em'); invalidate('/students'); invalidateGop('/my-work');   // PTA 30/11: có ngày thi → việc "Chốt ngày thi" hết
         chuCho.current.delete(khoa);
         const sau: HangHien = { ...r, ...kq }, tt: TrangThaiLuu = { kieu: 'xong', hoanTac: hoanTac ? undefined : () => luu(sau, bodyHoanTac(r, body), banCua(sau, o), { hoanTac: true }) };

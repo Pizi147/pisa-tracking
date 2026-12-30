@@ -271,6 +271,9 @@ export async function runPrDot71aTests(t: YThucTestKit) {
       bang([hoi('/cong-viec'), hoi('/hoc-vien?view=sos'), hoi('/hoc-vien?view=lich-thi&q=an')], [true, true, false], 'hỏi khi rời');
       (await o('ghi')).props.r.tt.ghi.lai(); await ve();
       bang([dong(x.cy).g, hoi('/cong-viec')], ['chữ chưa lưu', false], 'Thử lại rồi không hỏi nữa');
+      const ve0 = { thang, q: 'MB D71A', loc: true }; Object.assign(g, ve0); await ve();
+      (await o('ghi')).props.onSua(); (await o('ghi')).props.onLuu('chữ mới hơn', false); await ve(); g.q = 'không ai tên này'; await ve(); Object.assign(g, ve0);
+      bang((await hang())?.luu?.ghiChu, 'chữ mới hơn', 'lưu xong, đổi Tìm rồi quay lại: bản vừa lưu');
     });
 
     await checkAsync('71a-3b · ô đổi bằng đường khác (Học tiếp, nhập KQ thi thật) thì không coi là bản của mình, dù dòng nhật ký cuối là của mình', async () => {

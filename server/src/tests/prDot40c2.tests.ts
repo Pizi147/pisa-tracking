@@ -30,7 +30,8 @@ export const api = { get: (u) => S.api('GET', u), put: (u, b) => S.api('PUT', u,
 export const invalidate = (p = '') => { for (const u of S.doc.keys()) if (u.startsWith(p)) S.cu.add(u); }, invalidateGop = invalidate, invalidateDung = invalidate, LAM_MOI_VIEC_CHINH = [];
 export class ApiError extends Error {}
 export const cauHetPhien = () => {}, datKhiHoanTac = () => {}, datKhiTuXong = () => {}, batHoanTac = () => {}, nkVuaTuXong = () => [], luGhiCuoi = () => 0, onInvalidate = () => () => {};
-export const useApi = (u) => { if (u && (!S.doc.has(u) || S.cu.has(u))) S.can.add(u); return { data: u ? S.doc.get(u) ?? null : null, loading: !!u && !S.doc.has(u), error: null, reload() { S.doc.delete(u); S.doi = true; } }; };
+export const quenBanXem = (p) => { for (const u of S.doc.keys()) if (u.startsWith(p)) S.quen.add(u); };
+export const useApi = (u) => { const d = u?.split('?')[0]; if (u && S.truoc.get(d) !== u) { S.truoc.set(d, u); if (S.quen.delete(u)) S.cu.add(u); } if (u && (!S.doc.has(u) || S.cu.has(u))) S.can.add(u); return { data: u ? S.doc.get(u) ?? null : null, loading: !!u && !S.doc.has(u), error: null, reload() { S.doc.delete(u); S.doi = true; } }; };
 export const getChung = async () => null, ngheBanMoi = () => () => {};
 export const cauHoanTacTrung = (e) => (e.details?.ai ? e.details.ai + ' vừa đổi thành ' + e.details.chu : e.message);
 export const useToast = () => ({ push(kind, chu) { S.bao.push({ kind, chu }); }, hoanTac: (chu, fn) => { S.toast = { chu, fn }; } });`;
@@ -38,7 +39,7 @@ export const useToast = () => ({ push(kind, chu) { S.bao.push({ kind, chu }); },
 export async function napWebThiThat(goi: (m: string, url: string, body?: unknown) => Promise<{ ma: number; than: any }>, today: string,
   nguon = `export { PanelSauThi } from './web/src/modules/congViec/PanelSauThi.tsx'; export { useThiThat } from './web/src/modules/students/hoSo/useThiThat.ts';`) {
   const g = globalThis as any, { build } = await import('esbuild' as string);
-  const S = (g.__W40 = { h: [] as any[], i: 0, eff: [] as (() => void)[], doi: false, doc: new Map<string, any>(), can: new Set<string>(), cu: new Set<string>(), toast: null as any, bao: [] as { kind: string; chu: string }[], dang: 0, loi: (_m: string, _u: string): boolean => false, gui: [] as any[],
+  const S = (g.__W40 = { h: [] as any[], i: 0, eff: [] as (() => void)[], doi: false, doc: new Map<string, any>(), can: new Set<string>(), cu: new Set<string>(), quen: new Set<string>(), truoc: new Map<string, string>(), toast: null as any, bao: [] as { kind: string; chu: string }[], dang: 0, loi: (_m: string, _u: string): boolean => false, gui: [] as any[],
     phien: { demoDate: today, demoToday: today, homNay: today, today, user: { id: 1 } }, api: async (m: string, u: string, b?: unknown) => {
       if (m !== 'GET') S.gui.push({ m, u, b: b === undefined ? undefined : JSON.parse(JSON.stringify(b)) });
       if (S.loi(m, u)) throw new Error('Máy chủ hỏng');

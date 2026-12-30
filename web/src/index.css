@@ -2088,7 +2088,9 @@
   .btd-hoc > .btd-cu { margin-top: 4px; padding: 0 0 0 2px; }
   .btd-cu b { font-weight: 600; }
   [data-dang] .btd-cu { display: block; }
-  .btd-can { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 0; padding: 0 10px 8px; font-size: 13px; font-weight: 600; line-height: 20px; color: var(--danger); }
+  .btd-can { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 0; font-size: 13px; font-weight: 600; line-height: 20px; color: var(--danger); }
+  .btd-g .nx > .btd-can { padding: 0 10px 8px; }
+  .kv-nhom > .btd-can { padding: 0 14px 10px; }
   .btd-can span { min-width: 0; overflow-wrap: anywhere; }
   .btd-hoc > .btd-can { padding: 6px 0 0 2px; }
   .btd-g .hs { display: flex; flex: none; gap: 6px; font-size: 13px; white-space: nowrap; }
