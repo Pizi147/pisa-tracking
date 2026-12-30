@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên đang làm: `local_ac9044d2-8b31-44a3-a9d7-18dc390b5efd`. Tệp và git khác nhau thì tin git.
 
-Số kế tiếp: luật **N571** · **Đợt 72** · luật cứng **K32** · sổ tay **C24, F26**.
+Số kế tiếp: luật **N572** · **Đợt 73** · luật cứng **K32** · sổ tay **C24, F26**.
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -30,6 +30,7 @@ Remote Control: 28/12 chủ SP từ chối bật, nên không tự bật, chờ 
 0c. **Đợt 69** (N568, thang bậc vi phạm RF, `docs/superpowers/specs/2026-12-30-dot-69-bac-rf/ke-hoach.md`): một phiên con; xong thì PTA rà, kiểm, gộp (có thể ghép chung với Đợt 67).
 0d. **Đợt 70** (N569, Admin nhận tin và việc con Nhận thông tin, `docs/superpowers/specs/2026-12-30-dot-70-admin-nhan-tin/ke-hoach.md`): một phiên con, làm trên nhánh của 67b sau khi 67b đẩy.
 0e. **Đợt 71** (sửa lỗi của lượt rà toàn web, `docs/superpowers/specs/2026-12-30-dot-71-sua-loi-ra/ke-hoach.md`): 18 nhóm, 163 lỗi; 71a và 71b làm trước bằng trợ lý ở worktree `dot-71a`, `dot-71b`; nhóm khác chờ Đợt 67, 69, 70 vào main. Kết quả rà (json) chép ở thư mục ghi chú chung, `ra-68/`.
+0f. **Đợt 72** (N571, việc con tự đủ mô tả và tệp của việc chính, `docs/superpowers/specs/2026-12-30-dot-72-viec-con-du-thong-tin/ke-hoach.md`): một phiên con, nền là nhánh ghép Đợt 67.
 1. **Đợt 66** (N561, N562, 17 lỗi bấm thử theo vai Đợt 65) vào main 30/12, không migrate, chưa deploy. Mục "Để sau" và "Chưa bấm được" ở cuối `2026-12-30-dot-65/ke-hoach.md`; "Để sau" của Đợt 62, 63 chưa làm.
 2. Các chỗ chưa bấm tay: mục "Để bấm thử cuối" ở `ban-giao-63a.md` đến `63d.md`.
 
