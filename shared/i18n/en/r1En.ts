@@ -275,7 +275,6 @@ export const EN_R1_EN = {
   /* Tạo lớp */
   'Đã có lớp {ma}': 'Class {ma} already exists',
   'Lịch MT theo từng HV': 'MT schedule per student',
-  'Liên tục · Checkpoint mỗi {n} tuần': 'Rolling · Checkpoint every {n} weeks',
   'Progress Test tuần {n}': 'Progress Test week {n}',
   'Final Test tuần {n}': 'Final Test week {n}',
   'Đã tạo lớp {code}': 'Created class {code}',

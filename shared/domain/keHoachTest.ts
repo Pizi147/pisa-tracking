@@ -255,6 +255,17 @@ export function tomTatLopFT(i: { dangThi: number | null; chuaXep: { dot: number;
 /** K4-14, M9: đợt mới — 4 kỹ năng CÙNG tuần tới (thứ Hai sau thứ Hai tuần này). Hộp kỹ năng và ngăn Xếp lịch MT dùng chung. */
 export function tuanMacDinhDotMoi(homNay: string): string { return addDaysIso(mondayOfDate(homNay), 7); }
 
+/**
+ * N557: Checkpoint KẾ của một lớp liên tục, một hàm cho tự xếp lẫn đề xuất trên màn: tuần Checkpoint gần nhất của lớp + `mocLap` tuần, số nối tiếp. Lớp chưa có
+ * lượt nào (có tuần) → tuần học thứ `mocLap`. Không có khai giảng, hoặc tuần tính ra đã qua → tuần này. Lượt đang trống tuần vẫn giữ số.
+ */
+export function checkpointKe(i: { mocLap: number; khaiGiang: string | null; luot: readonly { no: number; tuan: string | null }[]; homNay: string }): { no: number; tuan: string } {
+  const gan = i.luot.map((l) => l.tuan ?? '').sort().pop();
+  const tuan = gan ? addDaysIso(gan, 7 * i.mocLap) : i.khaiGiang ? addDaysIso(i.khaiGiang, 7 * (i.mocLap - 1)) : '';
+  const nay = mondayOfDate(i.homNay);
+  return { no: 1 + Math.max(0, ...i.luot.map((l) => l.no)), tuan: tuan > nay ? tuan : nay };
+}
+
 /** `coTuan` (PR-MTb): kỹ năng đã có tuần thi — "MT mới" tìm đợt mà mọi kỹ năng bắt buộc còn chưa có tuần. */
 export type KnXep = { skill: KyNangKH; batBuoc: boolean; coDiem: boolean; daThi: boolean; huyPhan: boolean; choDuyet: boolean; coTuan: boolean };
 export type LuotXep = { no: number; huy: boolean; lichSu: boolean; kn: KnXep[] };

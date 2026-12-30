@@ -53,7 +53,7 @@ const doDai = (d: DongCo): string => {
 function chuMoc(d: DongCo, ngan = false): string {
   const tu = (n: number) => (ngan ? t('t{n}', { n }) : t('tuần {n}', { n }));
   if (d.loai === 'ct' && khongTestCua(d)) return [t('Không có Test'), d.ct.baoCaoPhTu ? t('Báo cáo PH') : null].filter(Boolean).join(' · ');
-  if (d.loai === 'ct' && d.ct.lapMoiTuan) return t('{ten} mỗi {n} tuần', { ten: d.ct.tenLap ?? ATTEMPT_KIND_SHORT.checkpoint, n: d.ct.lapMoiTuan });
+  if (d.loai === 'ct' && d.ct.lapMoiTuan) return t('{ten} cách {n} tuần', { ten: d.ct.tenLap ?? ATTEMPT_KIND_SHORT.checkpoint, n: d.ct.lapMoiTuan });
   if (d.loai === 'ft') return ngan ? `MT ${d.lt.lichMt.map(tu).join(' · ')}` : d.lt.lichMt.map((w, i) => t('MT{i} tuần {w}', { i: i + 1, w })).join(' · ');
   const dinh = (s: string) => s.replaceAll(' ', '\u00a0');   // tới 12 bài: xuống dòng giữa hai bài, không giữa "Unit 1", "tuần 8"
   if (d.ct.bai) return d.ct.bai.map((b) => (b.ten.length > 20 ? `${b.ten} ${dinh(tu(b.tuan!))}` : dinh(`${b.ten} ${tu(b.tuan!)}`))).join('\u00a0· ');

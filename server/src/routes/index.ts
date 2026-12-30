@@ -987,6 +987,21 @@ api.post('/ke-hoach-test/hang-loat', requireAuth, wrap((req) => {
   });
 }));
 
+/** N557 (lớp liên tục): công tắc "Tự xếp Checkpoint" của lớp; `dao` = Hoàn tác lần bật. */
+api.put('/ke-hoach-test/cp-tu-dong', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  const classId = toInt(req.body?.classId);
+  if (!classId || typeof req.body?.bat !== 'boolean') throw badRequest('Thiếu lớp.');
+  return keHoachSvc.datCpTuDong(principalOf(req), { classId, bat: req.body.bat, dao: toInt(req.body?.dao) });
+}));
+/** N557: "Xếp cả lớp theo đề xuất" của lớp liên tục; Hoàn tác ở `/ke-hoach-test/hoan-tac`. */
+api.post('/ke-hoach-test/cp-ca-lop', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  const classId = toInt(req.body?.classId);
+  if (!classId) throw badRequest('Thiếu lớp.');
+  return keHoachSvc.xepCaLopDeXuat(principalOf(req), classId);
+}));
+
 /* OV-15c: tìm lớp / học viên / email (C18), ghi chú lịch thi (C21), xuất Kế hoạch Test 13 cột (C17) + Xuất điểm Test. */
 api.get('/ke-hoach-test/tim', requireAuth, wrap((req) =>
   keHoachSvc.timKeHoach(principalOf(req), { q: String(req.query?.q ?? '').slice(0, 100), branchId: toInt(req.query?.branchId) })));

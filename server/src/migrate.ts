@@ -155,7 +155,7 @@ import { migratePrMiniTestCau } from './migrate/prMiniTestCau.ts';
 import { migratePrQuaHanChung } from './migrate/prQuaHanChung.ts';
 import { migratePrChuCaseLopMoi } from './migrate/prChuCaseLopMoi.ts';
 import { migratePrDonNguoiChamS } from './migrate/prDonNguoiChamS.ts';
-import { migratePrTatCp } from './migrate/prTatCp.ts';
+import { migratePrDot65c } from './migrate/prDot65c.ts';
 import { migratePrResetHanCase, themCotHanThemPa } from './migrate/prResetHanCase.ts';
 import { migratePrTd7a } from './migrate/prTd7a.ts';
 import { migratePrOv15d } from './migrate/prOv15d.ts';
@@ -513,6 +513,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
     buoc(() => migratePrLop(conn, applied));
     /* OV-6b1 (ngay sau PR-LOP, TRƯỚC mọi bước có thể xếp lịch MT): tuần MT lộ trình + ngưỡng đạt vào cấu hình, bản chụp cho mọi lớp cũ. */ buoc(() => migratePrOv6b1(conn, applied));
     /* OV-6b2 (ngay sau OV-6b1, TRƯỚC mọi bước gọi mã nghiệp vụ đọc `classes.moc_lap`): cột Checkpoint mỗi n tuần + chèn PET, KET. */ buoc(() => migratePrOv6b2(conn, applied));
+    /* Đợt 65c (N557, TRƯỚC mọi bước gọi mã nghiệp vụ): công tắc `classes.cp_tu_dong`. */ buoc(() => migratePrDot65c(conn, applied));
     /* PR-DUYET: hộp Chờ duyệt (bảng yeu_cau_duyet + thẻ từ hai luồng cũ), tasks.assignee_name, notifications.duong. */
     buoc(() => migratePrDuyet(conn, applied));
     /* PR-MT: cột lich_su (MT lịch sử, T34). */ buoc(() => migratePrMt(conn, applied));
@@ -628,7 +629,6 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
     /* MT0-THEO-EM (chủ SP 06/11): chỉ mục một phần idx_attempt_mt0 — lớp FT hiện MT0 của em (chỉ thêm chỉ mục, chạy lặp được). */ buoc(() => migratePrMt0Em(conn, applied));
     /* GIAM-DOC-0611: chỉ mục một phần idx_sca_cho — việc Trao đổi với PH về kết quả Test đang chờ thôi quét cả sos_coordination_actions (chỉ thêm chỉ mục, chạy lặp được). */ buoc(() => migratePrGiamDoc0611(conn, applied));
     /* GIAM-DOC-0611h: chỉ mục idx_student_branch — Case theo chi nhánh của em (listCases quyền chi nhánh) thôi quét cả students (chỉ thêm chỉ mục, chạy lặp được). */ buoc(() => migratePrGiamDoc0611h(conn, applied));
-    /* TAT-CHECKPOINT (chủ SP 06/11): công tắc Checkpoint tự sinh tắt → huỷ mềm Checkpoint chưa có điểm; bật → khôi phục (chạy MỖI lần, chạy lặp không đổi). */ buoc(() => migratePrTatCp(conn, applied));
     /* RESET-HAN-CASE (chủ SP 06/11): cột sos_cases.han_them_pa (mỗi lần) + việc tuyến Case quá hạn → hạn hôm nay + 7, nhật ký viec_han_lan (đổi dữ liệu MỘT lần, khoá demo_config). */ buoc(() => migratePrResetHanCase(conn, applied));
 
     conn.prepare("INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES ('case_engine_migrated_at', ?, ?)")

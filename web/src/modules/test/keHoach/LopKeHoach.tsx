@@ -10,6 +10,7 @@ import { LuoiKeHoach } from './LuoiKeHoach.tsx';
 import { KhungPanel } from '../../../ui/KhungPanel.tsx';
 import { PhanLichTest } from '../../classes/ClassProgressPanel.tsx';
 import { XepLichLop } from '../../classes/XepLichLop.tsx';
+import { baoXepCoHoanTac, lamMoiLich } from './hoanTacXep.ts';
 import type { LopKH, LuoiFTData, LuoiThuongData, SoLoc } from './kieu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -17,7 +18,7 @@ import { dich, t } from '@shared/i18n/index.ts';
  * MỘT LỚP TRONG KẾ HOẠCH TEST — hàng lớp TÁCH TRƯỜNG (U05, mockup V11 `.hl-kh`, 10.2 #9): ▸ · mã (→ hồ sơ lớp) · n HV · GVCN · đợt đang chạy
  * ("MT3 đang làm bài" / lớp thường "đang tuần 8/8") · ô số "Chưa đủ lịch MT · n em" + "Vắng · n em" (BPXL-2, mockup v22; bấm = lọc lớp đó) hoặc
  * "Chỉ xem"; đang lọc theo một số thì chỉ còn ô số đó; rồi lưới HV × đợt khi mở
- * (tải khi mở). Lớp thường còn em chưa có bài → nút nhỏ `Xếp cả lớp theo đề xuất`.
+ * (tải khi mở). Lớp thường còn em chưa có bài → nút nhỏ `Xếp cả lớp theo đề xuất`. Lớp liên tục (N557): công tắc `Tự xếp Checkpoint`, bật tắt ngay tại hàng.
  */
 export function LopKeHoach({ lop, mo, onToggle, onHienDien, loc = null, hvChon = null, cuonLop, onLocLop }: {
   lop: LopKH; mo: boolean; onToggle: () => void; onHienDien: (open: boolean) => void;
@@ -32,10 +33,18 @@ export function LopKeHoach({ lop, mo, onToggle, onHienDien, loc = null, hvChon =
 }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const coCp = lop.cpTuDong != null;
   const xepCaLop = async () => {
     if (busy) return;
     setBusy(true);
     try {
+      if (coCp) {
+        const r = await api.post<{ daLuu: number; dao?: number; dong: { loi: string | null }[] }>('/ke-hoach-test/cp-ca-lop', { classId: lop.id });
+        const loi = r.dong.filter((d) => d.loi).length;
+        baoXepCoHoanTac(toast, [r.dao], loi && !r.daLuu ? 'error' : 'ok', loi ? t('Đã xếp {n} HV, còn {m} HV lỗi.', { n: r.daLuu, m: loi }) : t('Đã xếp {n} HV.', { n: r.daLuu }), () => {});
+        lamMoiLich();
+        return;
+      }
       const r = await api.post<{ created: number }>(`/regular/classes/${lop.id}/plan`, {});
       toast.push('ok', t('Đã tạo {n} bài', { n: r.created }));
       invalidate('/ke-hoach-test'); invalidate('/attempts'); invalidate('/cham');
@@ -45,9 +54,24 @@ export function LopKeHoach({ lop, mo, onToggle, onHienDien, loc = null, hvChon =
       setBusy(false);
     }
   };
+  const datTuXep = async (bat: boolean, dao?: number) => {
+    if (busy) return;
+    setBusy(true);
+    const key = `cp-tu-dong-${lop.id}`;
+    try {
+      const r = await api.put<{ daXep: number; dao?: number }>('/ke-hoach-test/cp-tu-dong', { classId: lop.id, bat, dao });
+      if (dao) toast.push('ok', t('Đã hoàn tác'), { key });
+      else toast.hoanTac(!bat ? t('Đã tắt Tự xếp Checkpoint') : r.daXep ? t('Đã bật Tự xếp Checkpoint, xếp {n} HV', { n: r.daXep }) : t('Đã bật Tự xếp Checkpoint'), () => void datTuXep(!bat, r.dao), { key });
+      lamMoiLich();
+    } catch (e: any) {
+      toast.push('error', e?.message ?? t('Không lưu được — thử lại.'), { key });
+    } finally {
+      setBusy(false);
+    }
+  };
   const nutXep = lop.loai === 'thuong' && lop.hvChuaCoLich > 0 && !lop.chiXem ? (
     <button type="button" className="btn btn-sm min-h-[28px] font-normal" disabled={busy} onClick={(e) => { e.stopPropagation(); void xepCaLop(); }}
-      title={t('{n} HV chưa có Progress Test / Final Test', { n: lop.hvChuaCoLich })}>
+      title={coCp ? t('{n} HV chưa có Checkpoint', { n: lop.hvChuaCoLich }) : t('{n} HV chưa có Progress Test / Final Test', { n: lop.hvChuaCoLich })}>
       {busy ? t('Đang tạo…') : t('Xếp cả lớp theo đề xuất')}
     </button>
   ) : null;
@@ -69,6 +93,12 @@ export function LopKeHoach({ lop, mo, onToggle, onHienDien, loc = null, hvChon =
           {lop.vangTuanNay > 0 && (!loc || loc === 'vang') && (
             /* BPXL-2 (N38), Đợt 26 (cả lớp thường): em vắng tuần này — chỉ thông tin (đã dời / đã huỷ); bấm = lọc em vắng của lớp. */
             <button type="button" className="o-so" onClick={(e) => { e.stopPropagation(); onLocLop?.('vang'); }}>{t('Vắng · {n} HV', { n: lop.vangTuanNay })}</button>
+          )}
+          {coCp && !lop.chiXem && (
+            <label className="inline-flex items-center gap-2 whitespace-nowrap text-[13px]" onClick={(e) => e.stopPropagation()}>
+              <button type="button" role="switch" aria-checked={!!lop.cpTuDong} className="day-cong-tac !m-0" disabled={busy} onClick={() => void datTuXep(!lop.cpTuDong)} />
+              {t('Tự xếp Checkpoint')}
+            </label>
           )}
           {nutXep}
         </span>

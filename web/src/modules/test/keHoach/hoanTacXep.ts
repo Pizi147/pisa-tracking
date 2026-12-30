@@ -2,6 +2,9 @@ import { api, invalidate } from '../../../lib/api.ts';
 import type { useToast } from '../../../ui/Toast.tsx';
 import { t } from '@shared/i18n/index.ts';
 
+/** Mọi nơi đọc lịch Test: tải lại sau khi xếp / hoàn tác. */
+export const lamMoiLich = () => { for (const k of ['/ke-hoach-test', '/attempts', '/cham', '/cycles', '/my-work', '/classes', '/tong-quan']) invalidate(k); };
+
 /**
  * R2 C2: toast "Đã xếp … · Hoàn tác" sau lần lưu lịch nhiều em — máy chủ trả `dao` (bản chụp), Hoàn tác = `POST /ke-hoach-test/hoan-tac` (về y như trước;
  * đã đổi tiếp / quá 15 phút → câu lỗi của máy chủ). Không có `dao` (không em nào lưu) thì chỉ báo như cũ.
@@ -13,7 +16,7 @@ export function baoXepCoHoanTac(toast: ReturnType<typeof useToast>, dao: readonl
   toast.hoanTac(chu, async () => {
     try {
       await api.post('/ke-hoach-test/hoan-tac', { dao: ids });
-      invalidate('/ke-hoach-test'); invalidate('/attempts'); invalidate('/cham'); invalidate('/cycles'); invalidate('/my-work'); invalidate('/classes'); invalidate('/tong-quan');
+      lamMoiLich();
       lamMoi();
       toast.push('ok', t('Đã hoàn tác'), { key });
     } catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }

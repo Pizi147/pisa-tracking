@@ -128,7 +128,7 @@ export function ClassCreatePanel({ onClose, onDone, macDinh, moHoSo, khoa, quayL
   const lopSeCo = ct === 'FT'
     ? t('Lịch MT theo từng HV')
     : prog?.lapMoiTuan === 0 ? prog.weeks && t('{n} tuần', { n: prog.weeks })
-    : prog?.lapMoiTuan ? t('Liên tục · {ten} mỗi {n} tuần', { ten: docBaiTest(prog.baiTest).lap ?? ATTEMPT_KIND_SHORT.checkpoint, n: prog.lapMoiTuan })
+    : prog?.lapMoiTuan ? t('Liên tục · {ten} cách {n} tuần', { ten: docBaiTest(prog.baiTest).lap ?? ATTEMPT_KIND_SHORT.checkpoint, n: prog.lapMoiTuan })
     : [mau?.weeks && t('{n} tuần', { n: mau.weeks }), ...dsBai(docBaiTest(prog?.baiTest), moc('progress'), moc('final')).map((b) => t('{ten} tuần {n}', { ten: b.ten, n: b.tuan! }))]
       .filter(Boolean).join(' · ');
 

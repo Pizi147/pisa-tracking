@@ -500,7 +500,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
     theoLo(diTheo, (lo, ph) => conn.prepare(`UPDATE assessment_attempts SET class_id = ? WHERE id IN (${ph})`).run(d.toClassId, ...lo), THAM_SO_TOI_DA - 1);
     /* N315: lớp thường — Progress / Final chưa điểm theo tuần mốc lớp mới (qua mốc → huỷ). */
     theoLopMoiKhiChuyen(diTheo, d.toClassId, d.ngay, p.userId);
-    if (docBaiTest(toClass.bai_test).bai.length) taoBaiThuongMacDinh([curCycle.id], p.userId, d.ngay);   // Đợt 50b: bài của lớp mới mà HV chưa có
+    if (docBaiTest(toClass.bai_test).bai.length || toClass.moc_lap) taoBaiThuongMacDinh([curCycle.id], p.userId, d.ngay);   // Đợt 50b: bài của lớp mới mà HV chưa có; N557: cả Checkpoint sắp tới
     /* TD7b: lớp đích có thể chấm theo cách khác (bộ môn, band ↔ số câu đúng) → cờ "còn ô chờ" của các lượt vừa đổi lớp. */
     capNhatConOCho(diTheo);
     /* LO-TRINH-THEO-HV (chủ SP 11/11, thay OV-13l "đổi mã theo lớp"): lộ trình theo EM — FT → FT sang lớp khác lộ trình vẫn giữ LT1 / LT2 / RF của em;

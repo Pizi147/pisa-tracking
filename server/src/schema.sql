@@ -103,6 +103,7 @@ CREATE TABLE classes (
   nguong_dat REAL,
   moc_lap INTEGER,                    -- OV-6b2: lớp liên tục — Checkpoint mỗi n tuần (bản chụp `programmes.lap_moi_tuan`); NULL = lớp có số tuần
   bai_test TEXT,                      -- Đợt 50b: bản chụp `programmes.bai_test`; trống = tên như trước
+  cp_tu_dong INTEGER NOT NULL DEFAULT 0,   -- N557: lớp liên tục tự xếp Checkpoint kế (1 = bật)
 
   /*
    * LỚP NÀY HỌC TIẾP TỪ LỚP NÀO — chuỗi chuyển tiếp FOU → BE → FT.

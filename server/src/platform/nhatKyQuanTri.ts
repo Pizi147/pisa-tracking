@@ -92,7 +92,7 @@ export function giaTriDoc(k: string, v: string | null, entity: string): string |
   if (k === 'status' && LA_CHUONG_TRINH.has(entity)) return v === 'active' ? 'Có' : v === 'inactive' ? 'Không' : v;
   if (k === 'bat') return v === 'true' ? 'Có' : v === 'false' ? 'Không' : v;
   if (k === 'scoring' || k === 'scoringMode') return v === 'ratio' ? 'Đúng / tổng' : v === 'band' ? 'Band IELTS' : v;
-  if (k === 'lapMoiTuan') return /^\d+$/.test(v) ? `Checkpoint mỗi ${v} tuần` : v;
+  if (k === 'lapMoiTuan') return /^\d+$/.test(v) ? `Checkpoint cách ${v} tuần` : v;
   if (k === 'weeks') return /^\d+$/.test(v) ? `${v} tuần` : v;
   return v;
 }
