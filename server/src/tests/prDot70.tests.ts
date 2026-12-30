@@ -506,6 +506,20 @@ export async function runPrDot70Tests(t: any) {
     });
   });
 
+  await checkAsync('70-6h · Admin kiêm TVV, kiêm GV (hoặc cả hai) mở Công việc thấy việc "Nhận thông tin" của mình, số ở menu tính cả việc đó; xong thì hết và số giảm đúng một', async () => {
+    for (const kiem1 of [[], ['consultant'], ['teacher'], ['consultant', 'teacher']]) for (const kieu of ['HV mới', 'Chuyển lớp']) {
+      const c = cn(0), kep = nguoi(['office_admin', [c.ma]], ...kiem1.map((v): [string, string[]] => [v, [c.ma]])), nhan = `Admin kiêm ${kiem1.join(', ') || 'không'}, ${kieu}`; c.ad.push(kep);
+      const A = lop(c), B = lop(c); if (kiem1.includes('teacher')) lop(c, undefined, { gvcn: kep });   // đang dạy một lớp khác
+      let v!: any;
+      await vaoNgay(T6, async (goi) => { if (kieu === 'HV mới') nhap(c, A, 1); else await chuyen(goi, em(A), B, BA); kiem(c, [[1, 1]], nhan); v = mo(c)[0]; });
+      await vaoNgay(v.han, async (goi) => {
+        const docHet = async () => { const ra = []; for (const duong of ['/my-work', `/my-work?branchId=${c.id}`]) { const r = await goi(kep, duong); ra.push({ co: (r.dong as any[]).flatMap((x) => [x, ...(x.con ?? [])]).filter((x) => x.key === `mgmt:${v.id}`).map((x) => x.mine), so: r.summary.canLamNgay as number }); } return ra; };
+        const truoc = await docHet(); bang(truoc.map((x) => x.co), [[true], [true]], `${nhan}: việc của mình hiện một lần`);
+        xong(kep, v.id); const sau = await docHet(); bang(sau.map((x, k) => [x.co, truoc[k].so - x.so]), [[[], 1], [[], 1]], `${nhan}: số ở menu`);
+      });
+    }
+  });
+
   // ------------------------------------------------------------------ 7 · bấm tin mở panel công việc (N570)
   type SuKien = { lam: () => unknown; cns: Cn[]; /** Tuần hẹn. */ tuan?: string; lui?: () => unknown };
   const NGAY = { batDau: 'ngay', taoViec: true };
