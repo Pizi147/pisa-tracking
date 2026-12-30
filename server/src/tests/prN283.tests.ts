@@ -344,7 +344,7 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
       assert(bo(sau) === bo(truoc), 'người xem được Ý thức HV: phản hồi đổi');
     }
   }));
-  check('người chỉ nhận việc con của SOS: không mô tả sửa tay, kết quả, lịch sử, Overall của việc chính; GVCN / Head giữ nguyên', thu(() => {
+  check('người chỉ nhận việc con của SOS: Mô tả việc chính chỉ ở chính việc con mình giữ (N573); tuyến, kết quả, lịch sử, Overall của việc chính vẫn kín; GVCN / Head giữ nguyên', thu(() => {
     const k = { loai: 'phoi_hop', khoa: String(L.id) };
     sua(`INSERT INTO viec_mo_ta (loai, ref_id, noi_dung, sua_boi, sua_luc) VALUES ('sos', ?, 'Overall 5.0 BIMAT1', ?, '2026-12-01') ON CONFLICT DO UPDATE SET noi_dung = 'Overall 5.0 BIMAT1'`, L.id, P.admin.userId);
     sua(`INSERT INTO viec_ket_qua (loai, ref_id, noi_dung, sua_boi, sua_luc) VALUES ('sos', ?, 'BIMAT2', ?, '2026-12-01') ON CONFLICT DO UPDATE SET noi_dung = 'BIMAT2'`, L.id, P.admin.userId);
@@ -355,7 +355,9 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
       const t1 = doc(() => tuyen.dungTuyen(u, k));
       assert(t1.cha?.ten && t1.buoc.some((b: any) => b.viec?.id === id), `${o}: mất khung / việc chính`);
       khongLo(`${o} /tuyen`, t1, []);
-      khongLo(`${o} /mgmt-tasks`, doc(() => mg.mgmtTaskDetail(u, id)), []);
+      const { moTaChinh, ...ct } = doc(() => mg.mgmtTaskDetail(u, id));
+      khongLo(`${o} /mgmt-tasks`, ct, []);
+      assert((moTaChinh?.chu ?? null) === (chaLoai === 'sos' ? 'Overall 5.0 BIMAT1' : null), `${o}: Mô tả việc chính ${JSON.stringify(moTaChinh)}`);
       for (const b of t1.buoc.filter((x: any) => x.viec?.xem)) khongLo(`${o} xem ${b.viec.loai}`, doc(() => tuyen.xemViecQuaTuyen(u, k, b.viec.loai, b.viec.id)), []);
       /* Xoá một trong hai việc con: vẫn chỉ nhờ việc con kia. */
       const id2 = tao(P.admin, { chaLoai, chaId, assigneeUserId: u.userId });

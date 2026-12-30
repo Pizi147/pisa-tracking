@@ -73,3 +73,39 @@ Bỏ hẳn vì phần được kiểm không còn: tích sẵn nội dung (`prN2
 - `prDot55c` Đ55c-7d còn viết theo thẻ nội dung cũ, lượt Đợt 73 trước đó bỏ sót: đã sửa theo N572.
 - Chạy thêm 190 tệp phép kiểm có nhắc tới Trao đổi với PH, so với mã gốc: năm ca còn viết theo luật gộp cũ, đã sửa theo N572 (`prDot25d` 1e và 3c, `prDot28b1` HT-5, `prN283` N295 ㉑, `prSvYtTvv` K10). Các ca đỏ khác (PR-T, YT4, OV12c, OV13a, CK-7…) đỏ y hệt ở mã gốc khi chạy lẻ nhóm, không phải do đợt này.
 - `nhacNho` N301: ba nhắc nhở cũ là ba việc nên ba tin "Việc mới", trước là một.
+
+## Bổ sung N573: Mô tả việc chính ở việc con giao tay (30/12)
+
+Việc con tạo bằng "+ Việc con" có thêm một dòng "Mô tả việc chính", gập sẵn, đứng trước Mô tả việc con, dùng thanh gập của Case & phương án. Lúc gập ghi số tệp ("2 tệp"). Bấm mở: chữ và tệp của việc chính, chỉ xem. Có dòng này thì ô bên dưới tên là "Mô tả việc con".
+
+| Việc chính | Chữ | Tệp |
+|---|---|---|
+| Việc giao tay | Mô tả người giao gõ | tệp ở ô Mô tả, và tệp người giao đính lúc giao (📎). Tệp người làm đính là của Kết quả, không đưa sang |
+| SOS, Trao đổi với PH, họp, bàn giao, việc khung… | chữ gõ ở ô Mô tả | ảnh ở ô Mô tả |
+| Xử lý vi phạm | còn mở: chữ gõ ở việc; đã xong: chữ của lần xử lý | ảnh ở ô Mô tả |
+| Đã thực hiện | chữ gõ ở việc, hoặc ghi chú GVCN gõ ở lần xử lý | ảnh ở ô Mô tả |
+| Tình hình học tập | câu hỏi | ảnh câu hỏi |
+| Dòng nhắc (Khai bậc, Kỳ vọng…) | chữ gõ ở ô Mô tả | dòng nhắc không có tệp |
+
+- Không chữ, không tệp: không vẽ dòng. Câu máy điền không tính. Lồng nhiều tầng: lấy việc ngay trên nó. Việc con máy sinh không đổi.
+- Ai thấy: người đang giữ việc con, và người đọc được chính việc chính. Người chỉ theo dõi việc con mà không đọc được việc chính: không có dòng, không mở được tệp. Thôi giữ thì hết mở.
+
+**PTA cần biết**
+1. **Nới một luật kín cũ.** `prN283` (rà #3225) từng chặn người chỉ nhận việc con của SOS đọc Mô tả người gõ ở SOS. N573 cho người giữ đọc chữ đó ngay ở việc con của mình; tuyến, Kết quả, lịch sử, Overall của việc chính vẫn kín. Đã sửa ca theo vậy.
+2. **Việc chính máy sinh (Chuyển lớp, Đổi GV…):** Mô tả nằm chung ô với câu máy và không có dấu ai sửa, nên chữ người sửa thêm ở đó cũng không hiện. Tệp vẫn hiện.
+3. Danh sách: hai việc cùng loại, cùng hạn của một HV ra hai dòng con giống hệt nhau (ảnh `ds-hai-viec`), chỉ phân biệt khi mở. Đúng N572, chưa thêm gì.
+
+| Mã (K19) | Trả lời | Phép kiểm |
+|---|---|---|
+| B2, U5 | Không có gì để đọc thì không vẽ dòng; Quay lại việc chính, khối Tuyến giữ nguyên | D73-11, D73-14 |
+| D5 | Xử lý vi phạm đã xong: chữ của lần xử lý, câu máy tự ghi không tính | D73-12 |
+| F1, F3, F4 | Gọi thẳng đường tải: đúng tệp Mô tả của việc chính đó; tệp Kết quả, việc khác, người thôi giữ, người chỉ theo dõi: không | D73-13 |
+
+**Tốc độ:** chữ và tệp là một câu cho mọi loại (đo ở D73-12). Người xem không giữ việc con thì thêm câu kiểm quyền ở việc chính. Trần "thêm việc con dưới SOS" 51 lên 52. `tocDo.run` đạt.
+
+**Đã kiểm:** D73-11, 12 đỏ trước, đạt sau. D73-13 viết xong mới thấy đỏ: tắt riêng cửa mở tệp thì đỏ (403), bật lại thì đạt. 43 tệp phép kiểm liên quan: 743 ca đạt, hai ca đỏ là mục 1 và trần 51, đã sửa và chạy lại đạt. `tsc` máy chủ và web đạt. `kiem.mjs`: 7 mục "phải sửa" đều ở dòng có sẵn. Mở màn 1440 một lần, gập và mở, không lỗi console.
+
+**Để bấm thử cuối**
+- Head giao việc có Mô tả và tệp, thêm việc con cho người khác: người nhận mở việc con, bấm mở dòng, bấm được tệp.
+- Việc con dưới SOS giao cho người chi nhánh khác: đọc được chữ, mở được ảnh; đổi sang người khác thì hết mở.
+- Bàn phím: Tab tới dòng gập, Enter mở và đóng.

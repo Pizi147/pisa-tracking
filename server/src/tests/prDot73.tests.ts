@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { emailThu } from '../seed/emailThu.ts';
 
 export async function runPrDot73Tests(t: any) {
-  const { check, assert, conn, P, TODAY, addDays, classId } = t;
+  const { check, checkAsync, assert, conn, P, TODAY, addDays, classId } = t;
   console.log('\nĐợt 73 · Trao đổi với PH: mỗi lần một việc riêng (N572)');
   const intake: any = await import('../classes/intake.ts'), viol: any = await import('../yThuc/violations.ts'), xu: any = await import('../yThuc/xuLy.ts');
   const gv: any = await import('../worklist/giaoViec.ts'), ht: any = await import('../worklist/hoanThanh.ts'), bp: any = await import('../yThuc/baoPhTvv.ts');
@@ -192,5 +192,91 @@ export async function runPrDot73Tests(t: any) {
   check('D73-9 · Web: khung một nội dung, không thẻ, không ô tích; không gửi nhiều việc một lần', () => {
     const f = (p: string) => fs.readFileSync(`web/src/modules/congViec/${p}`, 'utf8');
     for (const p of ['PanelBaoPhTvv.tsx', 'PanelBaoPhNhieu.tsx', 'KhoiEmBaoPh.tsx']) assert(!/KhoiNoiDung|tichNoiDung|chiaTich|motNoiDung|ketQuaTu|cung:/.test(f(p)), p);
+  });
+  /* ---- N573: việc con giao tay mang Mô tả + tệp của việc chính, dòng gập sẵn. */
+  const mg: any = await import('../worklist/mgmttasks.ts'), att: any = await import('../platform/attachments.ts'), th: any = await import('../yThuc/tinhHinh.ts');
+  const mc: any = await import('../worklist/moTaChinh.ts');
+  const { soCauSql } = await import('../platform/nguCanhRequest.ts') as any;
+  const thuA = (fn: () => Promise<void>) => async () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); await fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const tep = (loai: string, id: number, ten: string, khoi: string | null, boi = P.admin.userId) => Number(conn.prepare(`INSERT INTO attachments (owner_type, owner_id, kind, url, display_name, uploaded_by, created_at, khoi) VALUES (?, ?, 'link', ?, ?, ?, ?, ?)`)
+    .run(loai, id, `https://example.com/${ten}`, ten, boi, new Date().toISOString(), khoi).lastInsertRowid);
+  const viecTay = (o: object, ai = P.admin) => doc(() => mg.createMgmtTask(ai, { title: 'Việc D73', due: TODAY, assigneeUserId: TVV, ...o }).id as number);
+  const mtc = (p: any, id: number) => { const m = doc(() => mg.mgmtTaskDetail(p, id)).moTaChinh; return m && [m.chu, m.tep.map((x: any) => x.displayName)]; };
+  const mo = async (p: any, id: number): Promise<number> => { xoaNho(); try { await att.openAttachment(p, id); return 200; } catch (e: any) { return e?.status ?? 500; } finally { xoaNho(); } };
+  const goMoTa = (ai: any, loai: string, id: number, noiDung: string) => doc(() => ht.suaKhoiChu(ai, loai, id, { khoi: 'mo_ta', noiDung, noiDungCu: null }));
+  let soNgoai = 0;
+  const ngoai = () => {
+    soNgoai += 1;
+    const cn = one(`SELECT code FROM branches WHERE code != 'MB' ORDER BY id`).code as string;
+    const id = tk.createAccount(P.admin, { email: `d73n.${soNgoai}${tk.EMAIL_SUFFIX}`, password: 'matkhau-dot73', fullName: `Thử D73 ${soNgoai}`, roles: [{ role: 'consultant', branches: [cn] }] }).userId as number;
+    xoaNho();
+    return loadPrincipal(id);
+  };
+
+  check('D73-11 · Việc chính giao tay (N573): việc con có đúng chữ người giao gõ + tệp ở Mô tả, không tệp Kết quả của người làm; không chữ không tệp, hoặc chữ máy điền → không có; việc cháu lấy việc ngay trên nó', thu(() => {
+    const cha = viecTay({ note: 'Chuẩn bị họp PH, xem tệp' }), con = viecTay({ parentTaskId: cha, assigneeUserId: TVV2 });
+    bang(mtc(loadPrincipal(TVV2), con), ['Chuẩn bị họp PH, xem tệp', []], 'chỉ có chữ');
+    tep('task', cha, 'anh-mo-ta', 'mo_ta'); tep('task', cha, 'giao-kem', null); tep('task', cha, 'nguoi-lam', null, TVV); tep('task', cha, 'anh-kq', 'ket_qua');
+    bang(mtc(loadPrincipal(TVV2), con), ['Chuẩn bị họp PH, xem tệp', ['anh-mo-ta', 'giao-kem']], 'chữ + tệp');
+    bang(mtc(P.admin, cha), null, 'việc chính không có dòng');
+    const chau = viecTay({ note: 'Gọi trước 17h' });
+    conn.prepare('UPDATE tasks SET parent_task_id = ? WHERE id = ?').run(con, chau);
+    bang(mtc(P.admin, chau), null, 'việc ngay trên nó không có chữ');
+    conn.prepare("UPDATE tasks SET note = 'Chữ của việc con' WHERE id = ?").run(con);
+    bang(mtc(P.admin, chau), ['Chữ của việc con', []], 'việc cháu');
+    const rong = viecTay({}), conRong = viecTay({ parentTaskId: rong });
+    bang(mtc(P.admin, conRong), null, 'không chữ, không tệp');
+    conn.prepare("UPDATE tasks SET source_type = 'tuyen', note = '**HV** · câu máy' WHERE id = ?").run(rong);
+    bang(mtc(P.admin, conRong), null, 'việc chính máy sinh: câu máy không tính');
+    conn.prepare("UPDATE tasks SET source_type = 'tuyen' WHERE id = ?").run(con);
+    bang(mtc(P.admin, con), null, 'việc con máy sinh không đổi');
+  }));
+
+  check('D73-12 · Mọi loại việc chính (N573): chữ người gõ, câu lập sẵn không tính; chữ + tệp không quá một câu SQL', thu(() => {
+    const { sid, a, ma } = hai(), s2 = em(), s3 = em();
+    const con = (chaLoai: string, chaId: number) => viecTay({ chaLoai, chaId });
+    const xlMo = (vp(s2, 'Thiếu bài c'), con('xu_ly', s2)), ph = con('bao_ph', a);
+    bang([mtc(P.admin, xlMo), mtc(P.admin, ph)], [null, null], 'câu lập sẵn');
+    goMoTa(gvcn, 'xu_ly', s2, 'Hẹn HV thứ Hai'); goMoTa(P.admin, 'bao_ph', a, 'Gọi buổi tối'); tep('gv_bao_ph', a, 'anh-ph', 'mo_ta'); tep('gv_bao_ph', a, 'kq-ph', 'ket_qua');
+    bang([mtc(P.admin, xlMo), mtc(P.admin, ph)], [['Hẹn HV thứ Hai', []], ['Gọi buổi tối', ['anh-ph']]], 'chữ người gõ');
+    bang(mtc(P.admin, con('xu_ly', sid)), ['Nhờ TVV báo PH', []], 'Xử lý vi phạm đã xong: chữ của lần xử lý');
+    const v3 = vp(s3, 'Thiếu bài d'), m3 = doc(() => xu.xacNhanXuLy(gvcn, s3, { violationIds: [v3], performedOn: TODAY, performerName: null, moTaTuyChon: true }).id as number);
+    bang(mtc(P.admin, con('xu_ly', s3)), null, `câu máy tự ghi ở lần xử lý (${one('SELECT note n FROM discipline_measures WHERE id = ?', m3).n})`);
+    const [t1] = doc(() => th.guiTinhHinh(tvv, { chieu: 'tvv_gvcn', studentIds: [sid], noiDung: 'HV học thế nào' })).ids;
+    bang(mtc(P.admin, con('tinh_hinh', t1)), ['HV học thế nào', []], 'tình hình');
+    const at = one(`SELECT attempt_id a FROM sos_coordination_actions WHERE attempt_id IS NOT NULL AND status = 'pending' AND attempt_id NOT IN (SELECT ref_id FROM viec_mo_ta WHERE loai = 'sos') ORDER BY id LIMIT 1`).a as number, sos = con('sos', at);
+    bang(mtc(P.admin, sos), null, 'SOS: câu lập sẵn');
+    tep('gv_sos', at, 'anh-sos', 'mo_ta');
+    bang(mtc(P.admin, sos), [null, ['anh-sos']], 'SOS: chỉ có tệp');
+    const kh = Number(conn.prepare(`INSERT INTO viec_khoa (loai, khoa, tao_luc) VALUES ('ky_vong', 'd73', ?)`).run(TODAY).lastInsertRowid), nhac = viecTay({});
+    conn.prepare(`INSERT INTO viec_mo_ta (loai, ref_id, noi_dung, sua_boi, sua_luc) VALUES ('k:ky_vong', ?, 'Chữ dòng nhắc', ?, ?)`).run(kh, P.admin.userId, TODAY);
+    conn.prepare(`UPDATE tasks SET cha_loai = 'khoa', cha_id = ? WHERE id = ?`).run(kh, nhac);
+    bang(mtc(tvv, nhac), ['Chữ dòng nhắc', []], 'dòng nhắc');
+    for (const [loai, id, dangMo] of [['van_hanh', nhac, true], ['xu_ly', sid, false], ['xu_ly', s2, true], ['da_thuc_hien', ma, true], ['sos', at, true], ['khoa', kh, true], ['bao_ph', a, true]] as const) {
+      const truoc = soCauSql(); mc.moTaChinhCua(loai, id, dangMo);
+      bang(soCauSql() - truoc, 1, `số câu ${loai}`);
+    }
+  }));
+
+  await checkAsync('D73-13 · Người giữ việc con ngoài phạm vi HV (N573): đọc chữ, mở đúng tệp Mô tả của việc chính đó; không tệp Kết quả, không việc khác; thôi giữ, chỉ theo dõi, người ngoài → không', thuA(async () => {
+    const { a, b } = hai(), n = ngoai(), x = ngoai();
+    goMoTa(P.admin, 'bao_ph', a, 'Gọi buổi tối'); goMoTa(P.admin, 'bao_ph', b, 'Việc kia');
+    const t = tep('gv_bao_ph', a, 'anh', 'mo_ta'), kq = tep('gv_bao_ph', a, 'kq', 'ket_qua'), kia = tep('gv_bao_ph', b, 'kia', 'mo_ta');
+    const id = viecTay({ chaLoai: 'bao_ph', chaId: a, assigneeUserId: n.userId, theoDoiIds: [x.userId] });
+    bang([mtc(n, id), await mo(n, t), await mo(n, kq), await mo(n, kia)], [['Gọi buổi tối', ['anh']], 200, 403, 403], 'người giữ');
+    bang([mtc(x, id), await mo(x, t)], [null, 403], 'người ngoài phạm vi chỉ theo dõi việc con');
+    conn.prepare('UPDATE tasks SET assignee_user_id = ? WHERE id = ?').run(TVV, id);
+    bang([await mo(n, t), mtc(tvv, id), await mo(tvv, t)], [403, ['Gọi buổi tối', ['anh']], 200], 'thôi giữ');
+    const at = one(`SELECT attempt_id a FROM sos_coordination_actions WHERE attempt_id IS NOT NULL AND status = 'pending' ORDER BY id LIMIT 1`).a as number, ts = tep('gv_sos', at, 'anh-sos', 'mo_ta');
+    bang(await mo(n, ts), 404, 'SOS: chưa giữ việc con');
+    const s = viecTay({ chaLoai: 'sos', chaId: at, assigneeUserId: n.userId, theoDoiIds: [x.userId] });
+    bang([mtc(n, s)?.[1], await mo(n, ts), mtc(x, s), await mo(x, ts)], [['anh-sos'], 200, null, 404], 'SOS');
+    const cha = viecTay({ note: 'Chữ việc chính' }), con = viecTay({ parentTaskId: cha, assigneeUserId: n.userId, theoDoiIds: [x.userId] }), tt = tep('task', cha, 'giao', 'mo_ta');
+    bang([mtc(n, con), await mo(n, tt), mtc(x, con), await mo(x, tt)], [['Chữ việc chính', ['giao']], 200, null, 403], 'việc chính giao tay');
+  }));
+
+  check('D73-14 · Web (N573): dòng gập sẵn, dùng thanh gập Case & phương án, đứng trước Mô tả việc con', () => {
+    const f = fs.readFileSync('web/src/modules/congViec/KhoiGiaoViec.tsx', 'utf8');
+    assert(/function MoTaChinhGap[\s\S]{0,120}useState\(false\)[\s\S]{0,400}className="cpa-dau" aria-expanded=\{mo\}/.test(f) && /moTaChinh=\{coChu && g\.moTaChinh \? <MoTaChinhGap key=\{g\.id\}/.test(f), 'dòng gập');
   });
 }

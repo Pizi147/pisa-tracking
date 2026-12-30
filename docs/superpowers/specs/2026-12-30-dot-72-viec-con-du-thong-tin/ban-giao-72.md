@@ -15,7 +15,7 @@ Nhánh `claude/dot-72-viec-con-69554e`, nền là Đợt 67. Không migrate. Kh�
 | Trao đổi với PH về tình hình học tập, TVV hỏi | câu trả lời của GVCN có sẵn | không | ảnh của câu trả lời (chiều GVCN gửi: bản ghi không nhận tệp) |
 | Nhắc nhở cũ (không còn sinh mới) | không có lần xử lý | không có danh sách vi phạm | có vi phạm và tệp; bản chép không còn việc nào nên chỉ có phép kiểm |
 | Xếp lịch họp (BPXL) | không | không | giữ nguyên, chờ chủ SP |
-| Việc con giao tay | **không hiện**, chỉ có "Quay lại việc chính" | không | giữ nguyên, xem [XM] 2 |
+| Việc con giao tay | **không hiện**, chỉ có "Quay lại việc chính" | không | N573: dòng gập sẵn, chữ và tệp (xem `ban-giao-73.md`) |
 
 ## Người xem
 - Người được giao tay ngoài phạm vi HV: khung việc trước đây **không có** Mô tả việc chính và vi phạm. Nay có, và mở được đúng các tệp đang hiện ở việc đó.
@@ -52,7 +52,7 @@ Khung việc thêm một câu (`/giao-viec/bao_ph`: 22 lên 23; L61: 25 lên 26;
 
 ## [XM]
 1. **Chủ SP chê việc còn gộp (30/12, nhắn ở phiên này):** "tôi đã bảo là những việc này đừng có gộp lại rồi mà?", kèm ảnh một HV có hai lần xử lý trong một việc Trao đổi với PH. Trái N374, N480 ②. Không làm ở đợt này vì đổi dòng, số đếm và Hoàn thành; đã nhắn PTA. Tệp đặt theo từng lần xử lý nên tách ra vẫn dùng được.
-2. Việc con giao tay không hiện Mô tả việc chính: có cho hiện không?
+2. Việc con giao tay không hiện Mô tả việc chính: chủ SP đã chốt N573, đã làm (`ban-giao-73.md`).
 
 ## Để bấm thử cuối
 - GVCN đính ảnh ở lần xử lý, TVV mở việc: thấy ảnh, bấm xem to, Esc về lại khung.

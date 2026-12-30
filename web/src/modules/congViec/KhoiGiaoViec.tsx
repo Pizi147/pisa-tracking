@@ -23,6 +23,7 @@ import { NutChon } from '../../ui/ui.tsx';
 import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 import { HangAnh, boAnhVuaDan, useAnhO, type AnhO, type TepO } from '../../ui/HangAnh.tsx';
 import { TepXem } from '../../ui/BangChung.tsx';
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { ChuDich, type NguonDich } from '../../ui/ChuDich.tsx';
 import { DauKhan, IconKhan } from '../../ui/BieuTuong.tsx';
 import { GiuChoKhanDong, NutKhanDong } from '../../ui/NutKhanDong.tsx';
@@ -90,6 +91,7 @@ export type KhoiGv = {
   /** PR-C: + việc con của Xử lý vi phạm (`xu_ly`, id = lần xử lý) — chữ GVCN; `khoa` = lý do chỉ đọc. */
   /** N296: `tinh_hinh` = chữ GV gửi (chỉ đọc). `sos` / `bac`: chip ngữ cảnh ở đầu panel (`chipNguon`). */
   viecChinh?: { loai: 'sos' | 'xu_ly' | 'tinh_hinh'; sos?: number | null; bac?: string | null; id: number; moTa: string | null; tuDong: boolean; coTheSua: boolean; khoa?: string | null; /** Đợt 72 (N571): tệp của việc chính, chỉ xem. */ tep?: TepO[] } | null;
+  /** N573: việc con giao tay — chữ người gõ + tệp của việc chính, dòng gập sẵn, chỉ xem. */ moTaChinh?: { chu: string | null; tep: TepO[] } | null;
   /** N204 ④ (L16): việc chính Chuyển lớp (khung) chứa việc — Trao đổi với PH · Nhận thông tin · Bàn giao · Bàn giao môn. */
   khungChinh?: TuyenCha | null;   // N212: + tuyến của việc chính (panel việc con vẽ khối Tuyến của việc chính)
   /** CV-M2 (N112): số việc con còn mở. */
@@ -490,11 +492,11 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
     <div ref={goc} className="relative">
       {gGoc.daGiaoCho && <HangDaGiao ten={gGoc.daGiaoCho} />}
       <KhuonThan {...o} dau={sauDau ? <>{dau}{sauDau}</> : dau} nhanXet={coVc && o.nhanXet} casePa={coVc && o.casePa}
-        moTaChinh={coChu && coVc && <><OMoTaChinh g={gGoc} vc={vc!} luu={luuChu} reload={reload} />
+        moTaChinh={coChu && g.moTaChinh ? <MoTaChinhGap key={g.id} m={g.moTaChinh} /> : coChu && coVc && <><OMoTaChinh g={gGoc} vc={vc!} luu={luuChu} reload={reload} />
           {vc!.loai !== 'sos' && !!gGoc.viPham?.length && <section aria-label={t('Vi phạm')} className="muc-pn">
             <DauMuc chu={t('Vi phạm')} phai={vc!.bac && <span className="vp-phai">{t('Xử lý')} <b>{bacDu(dich(vc!.bac))}</b></span>} />
             <ViPhamCuaViec ds={gGoc.viPham} hn={hn} onDoi={reload} moSan={gGoc.mo} /></section>}</>}
-        moTa={coChu && <>{/* Đợt 72 (N571): nhắc nhở cũ không có lần xử lý nên không có Mô tả việc chính — vẫn đủ vi phạm + tệp. */!coVc && gGoc.loai === 'bao_ph' && !!gGoc.viPham?.length && <section aria-label={t('Vi phạm')} className="muc-pn"><DauMuc chu={t('Vi phạm')} /><ViPhamCuaViec ds={gGoc.viPham} hn={hn} onDoi={reload} moSan={gGoc.mo} /></section>}<OMoTa g={gGoc} nhan={coVc ? t('Mô tả việc con') : t('Mô tả')} chuTep={chuTep} luu={luuChu} reload={reload} onXoa={onXoa} thanhThem={thanhThem} />{sauMoTa}{/* N293 ①, N323: việc chính thì Nhận xét GV, Case đứng sau Mô tả của nó */!coVc && <>{o.nhanXet}{o.casePa}</>}</>}
+        moTa={coChu && <>{/* Đợt 72 (N571): nhắc nhở cũ không có lần xử lý nên không có Mô tả việc chính — vẫn đủ vi phạm + tệp. */!coVc && gGoc.loai === 'bao_ph' && !!gGoc.viPham?.length && <section aria-label={t('Vi phạm')} className="muc-pn"><DauMuc chu={t('Vi phạm')} /><ViPhamCuaViec ds={gGoc.viPham} hn={hn} onDoi={reload} moSan={gGoc.mo} /></section>}<OMoTa g={gGoc} nhan={coVc || g.moTaChinh ? t('Mô tả việc con') : t('Mô tả')} chuTep={chuTep} luu={luuChu} reload={reload} onXoa={onXoa} thanhThem={thanhThem} />{sauMoTa}{/* N293 ①, N323: việc chính thì Nhận xét GV, Case đứng sau Mô tả của nó */!coVc && <>{o.nhanXet}{o.casePa}</>}</>}
         ketQua={coChu && g.hoanThanh && !g.khongDoc && <><OKetQua key={moKq} g={gGoc} moSan={moKq > 0} loiTu={chanHt ? idChan : undefined} ghiNgoai={kqGhi} chuTep={chuTep} luu={luuChu} reload={reload} thanhThem={thanhThem} />{sauKetQua}</>} />
     </div>
   );
@@ -524,6 +526,20 @@ function OMoTaChinh({ g, vc, luu, reload }: PropO & { vc: NonNullable<KhoiGv['vi
     <OChu nhan={t('Mô tả việc chính')} chu={vc.moTa} suaDuoc={vc.coTheSua} tran={TRAN_CHU_DAI} placeholder={t('Cần làm gì, lưu ý gì')} onLuu={luu('mo_ta_chinh', vc.tuDong ? '' : vc.moTa)} onTaiLai={reload}
       anh={sos ? { o: anh, coTheGo: () => vc.coTheSua } : undefined} dich={g.loai === 'van_hanh' ? undefined : { nguon: { bang: 'giao_viec_mo_ta_chinh', id: g.id, cot: g.loai } }}
       duoi={(vc.khoa || (!sos && !!vc.tep?.length)) && <>{!sos && <TepXem tep={vc.tep} tenO={t('Mô tả việc chính')} />}{vc.khoa && <p className="m-0 text-[13px] text-dim">{vc.khoa}</p>}</>} />
+  );
+}
+
+/** N573: Mô tả của việc chính ở việc con giao tay — thanh gập như Case & phương án, gập sẵn; mở ra chữ + tệp, chỉ xem. */
+function MoTaChinhGap({ m }: { m: NonNullable<KhoiGv['moTaChinh']> }) {
+  const [mo, setMo] = useState(false);
+  return (
+    <div className="cpa-bo"><section className={`cpa ${mo ? '' : 'gap'}`} aria-label={t('Mô tả việc chính')}>
+      <button type="button" className="cpa-dau" aria-expanded={mo} onClick={() => setMo(!mo)}>
+        <h4>{t('Mô tả việc chính')}</h4>{!mo && <span className="cpa-tom">{m.tep.length ? t('{n} tệp', { n: m.tep.length }) : ''}</span>}
+        <MuiChev noi nho mo={mo} cl="chev" />
+      </button>
+      {mo && <div className="grid gap-2 px-3.5 py-2.5 text-sm">{m.chu && <div><ChuNhe oDiem chu={m.chu} /></div>}<TepXem tep={m.tep} tenO={t('Mô tả việc chính')} /></div>}
+    </section></div>
   );
 }
 

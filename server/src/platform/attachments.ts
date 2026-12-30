@@ -137,7 +137,7 @@ export type AttachmentRow = {
   khoi: string | null;
 };
 
-function shape(r: any): AttachmentRow {
+export function shape(r: any): AttachmentRow {
   return {
     id: r.id, ownerType: r.owner_type, ownerId: r.owner_id, kind: r.kind,
     displayName: r.display_name,
@@ -148,6 +148,7 @@ function shape(r: any): AttachmentRow {
 }
 
 const SELECT = `SELECT a.*, u.full_name AS uploader_name FROM attachments a LEFT JOIN users u ON u.id = a.uploaded_by`;
+export { SELECT as TEP_SQL };
 
 export function listAttachments(p: Principal, ownerType: string, ownerId: number): AttachmentRow[] {
   ownerAccess(ownerType, ownerId).requireView(p);
@@ -317,7 +318,7 @@ export async function openAttachment(p: Principal, id: number): Promise<
   | { kind: 'file'; duLieu: Buffer; downloadName: string; mimeType: string }
   | { kind: 'link'; url: string }> {
   const r = load(id);
-  try { ownerAccess(r.owner_type, r.owner_id).requireView(p); } catch (e: any) { if (e?.status !== 403 || !docTepQuaViecCon(p, r)) throw e; }
+  try { ownerAccess(r.owner_type, r.owner_id).requireView(p); } catch (e: any) { if ((e?.status !== 403 && e?.status !== 404) || !docTepQuaViecCon(p, r)) throw e; }
   if (r.kind === 'link') return { kind: 'link', url: r.url };
   /* Tên lưu do máy chủ sinh; kho ổ đĩa vẫn tự khoá: khoá phải nằm trong thư mục tải lên (xem `khoTepODia`). */
   const duLieu = await khoTepHienTai(uploadsDir()).doc(r.url);

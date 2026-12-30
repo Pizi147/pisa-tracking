@@ -2132,8 +2132,11 @@ export function giaoViecOwnerAccess(loai: string, id: number) {
 /**
  * Đợt 72 (N571): tệp của việc chính (lần xử lý · vi phạm · SOS · tình hình) mở được khi đang GIỮ việc con hiện đúng tệp đó — kể cả người được giao tay ngoài phạm vi HV.
  * Hỏi lại chính khối của việc con (`xemGiaoViec`): tệp không hiện ở đó thì không mở. Chỉ gọi khi cửa thường (`ownerAccess`) từ chối.
+ * N573: + việc con giao tay — ảnh ô Mô tả của việc chính ngay trên nó (`moTaChinhCua`), không tệp Kết quả. Việc chính là việc giao tay: `quyenXem` đã cho người giữ việc con.
  */
-export function docTepQuaViecCon(p: Principal, tep: { id: number; owner_type: string; owner_id: number }): boolean {
+export function docTepQuaViecCon(p: Principal, tep: { id: number; owner_type: string; owner_id: number; khoi?: string | null }): boolean {
+  if (tep.owner_type.startsWith('gv_') && tep.khoi !== 'ket_qua' && db().prepare(`SELECT 1 FROM tasks WHERE cha_loai = ? AND cha_id = ? AND assignee_user_id = ? AND source_type IS NOT 'tuyen' AND tuyen_loai IS NULL LIMIT 1`)
+    .get(tep.owner_type.slice(3), tep.owner_id, p.userId)) return true;
   const viec = db().prepare(`WITH lan AS (SELECT ?2 AS id WHERE ?1 = 'discipline_measure' UNION SELECT measure_id FROM measure_violations WHERE ?1 = 'violation' AND violation_id = ?2),
       ph AS (SELECT id, phu_trach_id FROM sos_coordination_actions WHERE ?1 = 'gv_sos' AND attempt_id = ?2)
     SELECT 'bao_ph' AS loai, id FROM viec_bao_ph WHERE phu_trach_id = ?3 AND (measure_id IN (SELECT id FROM lan) OR bao_lai_cua IN (SELECT id FROM lan) OR phoi_hop_id IN (SELECT id FROM ph)

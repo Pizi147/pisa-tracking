@@ -719,6 +719,9 @@ export type ViPhamXuLy = { id: number; ngay: string; ten: string; moTa: string; 
   /** Đợt 72 (N571): tệp của vi phạm đi cùng việc con (trừ tệp GVCN đã bỏ khỏi lần) — có thì web không gọi `/attachments`. */ tep?: AttachmentRow[];
   /** N451: đã ghi nhận từ lâu rồi mới đưa vào lần xử lý → nhãn "Quá cũ"; đếm tới lúc đưa vào lần đầu nên không tự hiện thêm. */ quaCu?: true };
 /** L61: `ids` (vi phạm chưa vào lần xử lý — cụm của việc Xử lý vi phạm / vi phạm bị trả lại) thay cho `measureId` — cùng câu, cùng chữ. */
+/** Tên vi phạm như mọi danh sách (câu máy tự ghi kể đúng tên này). */
+export const tenMayViPham = (r: { ten: string; description: string | null; category: string }): string =>
+  tachTenMoTa(r.ten, r.description, r.category).ten || ((VIOLATION_CATEGORY_LABEL as Record<string, string>)[r.category] ?? String(r.category));
 export function viPhamXuLy(measureId: number | null, ids?: readonly number[]): ViPhamXuLy[] {
   if (ids ? !ids.length : !measureId) return [];
   /* TL-2 (mockup v22 T1 / T6b): người ghi + lúc ghi + "đã sửa" (GV sửa rồi gửi lại) đọc CÙNG câu — panel mở chi tiết vi phạm không cần request thêm. */
@@ -731,7 +734,7 @@ export function viPhamXuLy(measureId: number | null, ids?: readonly number[]): V
         : 'measure_violations mv JOIN violations x ON x.id = mv.violation_id LEFT JOIN users u ON u.id = x.reported_by WHERE mv.measure_id = ?'} ORDER BY x.occurred_on, x.id`,
   ).all(ids ? JSON.stringify(ids) : measureId) as any[]).map((r) => {
     const tm = tachTenMoTa(r.ten, r.description, r.category);   // VI-PHAM-MO: cùng chữ với các danh sách vi phạm khác; mô tả mở tại chỗ, không request thêm
-    return { id: r.id as number, ngay: r.occurred_on as string, ten: tm.ten || ((VIOLATION_CATEGORY_LABEL as Record<string, string>)[r.category] ?? String(r.category)), moTa: tm.moTa, skill: r.skill ?? null, skills: kyNangViPham(r), nhom: nhomViPham(r).join(','),   /* N82: mọi nhóm, dấu phẩy */
+    return { id: r.id as number, ngay: r.occurred_on as string, ten: tenMayViPham(r), moTa: tm.moTa, skill: r.skill ?? null, skills: kyNangViPham(r), nhom: nhomViPham(r).join(','),   /* N82: mọi nhóm, dấu phẩy */
      
       nguoiGhi: r.nguoi_ghi ?? null, ghiLuc: r.created_at ?? null, daSua: !!r.da_sua, soTep: r.so_tep as number, ...(r.vao_luc && laQuaCu(r.reported_on, ngayTheoGioVN(r.vao_luc)!) ? { quaCu: true as const } : {}) };
   });
