@@ -4310,7 +4310,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .anh-nguoi[data-co='72'] { width: 72px; height: 72px; font-size: 26px; }
   .nguoi-anh { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; vertical-align: middle; }
   /* N438 (mockup v71): hộp Theo dõi mỗi người một hàng. */
-  .hang-nguoi { list-style: none; margin: 0; padding: 8px; }
+  /* Quá 5 người thì cuộn, hở nửa hàng thứ 6 (chủ SP 31/12): hộp thấp, nút Thêm người luôn thấy. */
+  .hang-nguoi { list-style: none; max-height: 228px; margin: 0; padding: 8px; overflow-y: auto; overscroll-behavior: contain; }
   .hang-nguoi > li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto 32px; gap: 12px; align-items: center; min-height: 40px; padding-left: 8px; border-radius: var(--bo-7); font-size: 14px; }
   .hang-nguoi > li:hover { background: var(--surface-2); }
   .hang-nguoi .t { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }

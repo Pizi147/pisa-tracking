@@ -204,9 +204,10 @@ export function taoConLeLo(p: Boi, lo: readonly LoConLe[]): void {
   const luc = nowIso(), ds = lo.flatMap((x) => x.con.map(([ten, u, han]) => ({ x, ten, u, han })));
   if (!ds.length) return;
   const ma = maMoi(ds.length);
-  chenNhieuDong(`INSERT INTO tasks (code, title, kind, task_type, branch_id, assignee_user_id, due_date, progress, note, source_type, created_by, created_at, hang_muc, class_id, parent_task_id)`,
-    ds.map(({ x, ten, u, han }, i) => [ma[i], `${ten} · ${x.ai}`, 'branch_ops', 'long_term', x.lop.branch_id, u, han, 'not_started', x.moTa, 'tuyen', p.userId, luc, null, x.lop.id, x.cha]));
-  const ids = (db().prepare(`SELECT id, code, title, due_date AS han, assignee_user_id AS u FROM tasks WHERE code IN (${DS_JSON}) ORDER BY id`).all(J(ma)) as { id: number; code: string; title: string; han: string; u: number }[]).map((t) => ({ ...t, x: ds[ma.indexOf(t.code)].x }));
+  /* `RETURNING` = các việc vừa sinh, khỏi đọc lại; không hứa thứ tự nên sắp theo id. */
+  const ids = (db().prepare(`INSERT INTO tasks (code, title, kind, task_type, branch_id, assignee_user_id, due_date, progress, note, source_type, created_by, created_at, hang_muc, class_id, parent_task_id)
+      SELECT j.value ->> 0, j.value ->> 1, 'branch_ops', 'long_term', j.value ->> 2, j.value ->> 3, j.value ->> 4, 'not_started', j.value ->> 5, 'tuyen', ?2, ?3, NULL, j.value ->> 6, j.value ->> 7 FROM json_each(?1) j RETURNING id, code, title, due_date AS han, assignee_user_id AS u`)
+    .all(J(ds.map(({ x, ten, u, han }, i) => [ma[i], `${ten} · ${x.ai}`, x.lop.branch_id, u, han, x.moTa, x.lop.id, x.cha])), p.userId, luc) as { id: number; code: string; title: string; han: string; u: number }[]).sort((a, b) => a.id - b.id).map((t) => ({ ...t, x: ds[ma.indexOf(t.code)].x }));
   const hv = ids.flatMap((t) => t.x.hv.map((h) => [t.id, h.id, luc]));
   if (hv.length) chenNhieuDong('INSERT OR IGNORE INTO task_students (task_id, student_id, created_at)', hv);
   writeAuditLo(ids.map((t) => ({ actorUserId: p.userId, action: 'mgmt_task.create', entityType: 'task', entityId: t.id, entityLabel: t.title })));

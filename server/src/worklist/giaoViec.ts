@@ -2141,7 +2141,7 @@ export function docTepQuaViecCon(p: Principal, tep: { id: number; owner_type: st
     .get(tep.owner_type.slice(3), tep.owner_id, p.userId)) return true;
   const viec = db().prepare(`WITH lan AS (SELECT ?2 AS id WHERE ?1 = 'discipline_measure' UNION SELECT measure_id FROM measure_violations WHERE ?1 = 'violation' AND violation_id = ?2),
       ph AS (SELECT id, phu_trach_id FROM sos_coordination_actions WHERE ?1 = 'gv_sos' AND attempt_id = ?2)
-    SELECT 'bao_ph' AS loai, id FROM viec_bao_ph WHERE phu_trach_id = ?3 AND (measure_id IN (SELECT id FROM lan) OR bao_lai_cua IN (SELECT id FROM lan) OR phoi_hop_id IN (SELECT id FROM ph)
+    SELECT 'bao_ph' AS loai, id AS id FROM viec_bao_ph WHERE phu_trach_id = ?3 AND (measure_id IN (SELECT id FROM lan) OR bao_lai_cua IN (SELECT id FROM lan) OR phoi_hop_id IN (SELECT id FROM ph)
       OR (?1 = 'violation' AND nhac_nho_id = ?2) OR (?1 = 'gv_tinh_hinh' AND tinh_hinh_id = ?2))
     UNION ALL SELECT 'meeting', id FROM meeting_phan WHERE phu_trach_id = ?3 AND (xu_ly_id IN (SELECT id FROM lan) OR phoi_hop_id IN (SELECT id FROM ph))
     UNION ALL SELECT 'phoi_hop', id FROM ph WHERE phu_trach_id = ?3`).all(tep.owner_type, tep.owner_id, p.userId) as { loai: LoaiGiao; id: number }[];

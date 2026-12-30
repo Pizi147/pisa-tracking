@@ -11,7 +11,7 @@ export const HOAT_DONG_O = (uid: string, cn: string) => `EXISTS (SELECT 1 FROM u
     (phụ trách, người giao, theo dõi thêm tay); người MẶC ĐỊNH theo luật vẫn `HOAT_DONG_O`. (`ur_` = bí danh vai trong `HOAT_DONG_O`: so với chính nó → vai nào cũng đạt.) */
 export const CON_LAM = (uid: string) => HOAT_DONG_O(uid, 'ur_.branch_id');
 /** Câu con: chi nhánh liên quan của việc chính tuyến `v` (id): chi nhánh việc, chi nhánh việc con còn sống, chi nhánh lớp cũ và lớp đến của các HV còn trong lần chuyển (đã huỷ hết: của mọi HV). */
-const CN_VIEC_CHINH = (v: string) => `SELECT v_.branch_id FROM tasks v_ WHERE v_.id = ${v} UNION ALL SELECT v_.branch_id FROM tasks v_ WHERE v_.parent_task_id = ${v} AND v_.progress != 'stopped'
+const CN_VIEC_CHINH = (v: string) => `SELECT v_.branch_id AS cn FROM tasks v_ WHERE v_.id = ${v} UNION ALL SELECT v_.branch_id FROM tasks v_ WHERE v_.parent_task_id = ${v} AND v_.progress != 'stopped'
   UNION ALL SELECT c_.branch_id FROM tasks v_ JOIN lenh_chuyen_lop l_ ON l_.id IN ${LO_LENH_SQL('v_.tuyen_khoa')} JOIN classes c_ ON c_.id = l_.lop_dich_id WHERE v_.id = ${v} AND v_.tuyen_loai = 'chuyen_lop'
     AND (l_.trang_thai != 'huy' OR NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop k_ WHERE k_.id IN ${LO_LENH_SQL('v_.tuyen_khoa')} AND k_.trang_thai != 'huy'))
   UNION ALL SELECT c_.branch_id FROM tasks v_ CROSS JOIN task_students s_ ON s_.task_id = v_.id CROSS JOIN lenh_chuyen_lop l_ ON l_.student_id = s_.student_id AND l_.trang_thai = 'da_chuyen' AND l_.tao_luc <= v_.created_at
