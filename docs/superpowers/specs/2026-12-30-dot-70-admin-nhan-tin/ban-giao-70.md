@@ -112,7 +112,31 @@ Không câu nào của Admin theo số HV hay số lớp. Trần phải nâng; p
 
 **Máy kiểm giao diện:** 8 "phải sửa" (biểu tượng ⚠, viền focus đặt chung ở `index.css`, dòng bấm được) nằm ngoài phần đợt này sửa.
 
+## Sửa trên bản ghép (`39eb9ab38`, 13 ca đỏ của lượt kiểm đầy đủ)
+**Chủ SP nhắn thẳng 31/12:** hộp Theo dõi "cuộn được, không dài quá, cho gọn lại để phần thêm người rõ ràng". Danh sách cao tối đa năm hàng rưỡi rồi cuộn; hàng nút đứng yên, "+ Thêm người" là nút chính. Hộp dùng chung nên mọi panel đều đổi.
+
+- DTL1: đặt tên cột cho mọi vế của các câu gộp (Turso đòi).
+- GB-18, GD-8, GD-11 không do Admin: nhánh riêng `1474b4543` xanh. Mô tả việc chính (N573, Đợt 73) phải chờ kiểm quyền rồi mới đọc. Nay đọc cùng lượt, có trả ra hay không vẫn theo quyền. Về 20 · 31 · 18 lượt, **không nâng trần**.
+- Thêm 35 HV lớp FT, thêm 30 HV lớp thường: chèn việc con lấy luôn dòng vừa sinh, khỏi đọc lại. Về 87 · 81 câu, **không nâng trần**.
+- `/transition/lop-khac` về 15 câu, **không nâng trần**.
+- Chỗ PTA ghép tay `tinChuyenNgay`: đúng ý cả hai nhánh, không sửa. Tin cũ đọc cho mọi người nhưng `baoViecLuot` lọc theo từng người.
+
+Gộp ở đường có Admin: gỡ người hết liên quan chạy một lần mỗi lần lưu (trước hai, ba lần) · việc chính vừa sinh thì không đọc việc, tin của nó · người giữ phiếu Bàn giao đọc chung câu người liên quan · đổi GV đọc năm câu trong hai lượt.
+
+| Đường | Trần cũ → mới | Trước khi gộp → đo |
+|---|---|---|
+| Quyết định cả lớp sang FT | 119 → 133 câu | 140 → 133 |
+| Quyết định cả lớp kèm bổ trợ | 108 → 122 câu | 130 → 122 |
+| Đổi 10 HV lên lớp thành học lại | 98 → 108 câu | 113 → 108 |
+| Chuyển một HV tuần sau: ra mới · ghi đè · Hoàn tác | 72 → 84 · 65 → 74 · 56 → 66 câu | 91 · 78 · 75 → 84 · 74 · 66 |
+| Huỷ 8 quyết định | 176 → 177 câu | 179 → 177; Admin chạy một lần sau mọi lệnh, phần theo số lệnh là câu có từ trước |
+| Lưu phân công một lớp | 77 → 84 lượt mạng | 88 → 84 |
+| Hộp Chuyển lớp cả lớp | 51 → 52 câu, 280 → 281 dòng | 53 → 52 |
+
+Không theo số HV: 70-6d đo phần thêm vì Admin ở 1 và 30 HV, bằng nhau. Không theo số lớp: 70-4c.
+
 ## Để bấm thử cuối
+- Hộp Theo dõi có nhiều người: cuộn, bỏ một người ở cuối danh sách, bấm "+ Thêm người".
 - Admin: chuông có tin, bấm mở đúng việc; Hoàn thành; chuyển phụ trách cho BPXL rồi Hoàn tác.
 - Admin kiêm TVV, Admin kiêm GV: việc "Nhận thông tin" nằm ở mục nào của Công việc.
 - Head: Cuối khoá, chốt nhiều HV sang nhiều lớp, hộp báo có một dòng Admin; chuông Admin chỉ một tin.

@@ -80,6 +80,8 @@ const docGiao = (): { khung: Map<string, GiaoKhung>; sos: { luot: number; lop: n
 export const giaoKhung = (): Map<string, GiaoKhung> => docGiao().khung;
 /** N287: việc chính SOS đang mở giao cho `uid` (lượt + lớp của lượt). */
 export const sosGiaoCho = (uid: number): { luot: number; lop: number | null }[] => docGiao().sos.filter((s) => s.pt === uid);
+/** Câu SQL: người được giao phiếu Bàn giao của lớp `lop` (việc đang mở, người còn làm), như `giaoCua('ban_giao', lop)?.pt`. */
+export const GIAO_BG_SQL = (lop: string) => `(SELECT vb_.phu_trach_id FROM ${BANG_KHUNG.ban_giao} vb_ WHERE vb_.id = ${lop} AND vb_.trang_thai = 'mo' AND ${CON_LAM('vb_.phu_trach_id')})`;
 export const giaoCua = (loai: LoaiKhung, id: number | string): GiaoKhung | undefined => giaoKhung().get(khoa(loai, id));
 /** Q1 (N407): hạn đặt tay của việc Bàn giao một lớp chỉ cho các quyết định có trước lúc đặt; HV chuyển sau giữ hạn theo tuần chuyển của mình. */
 export const hanTayCho = (g: Pick<GiaoKhung, 'han' | 'hanLuc'> | undefined, lenhTaoLuc: string): string | null => (g?.han && !(g.hanLuc && lenhTaoLuc > g.hanLuc) ? g.han : null);

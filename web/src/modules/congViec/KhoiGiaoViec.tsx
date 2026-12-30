@@ -1018,7 +1018,7 @@ export function DongTheoDoi({ ds, dat, reload, thaoTac = thaoTacChung }: { ds: K
                 {ds1.length ? <ul className="hang-nguoi">{ds1.map((n) => <li key={n.id}><AnhNguoi id={n.id} ten={n.ten} /><span className="t">{n.ten ?? t('(đã xoá)')}</span><small>{vaiCua(n)}</small>{nutBo(n)}</li>)}</ul>
                   : <p className="m-0 px-4 py-3 text-sm text-faint">{t('Chưa có người theo dõi')}</p>}
                 <div className="flex justify-between gap-2 border-t px-4 py-2.5" style={{ borderColor: 'var(--line)' }}>
-                  {coThem && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[32px]" onClick={() => setMoHet(true)}>{t('+ Thêm người')}</button>}
+                  {coThem && <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-[32px]" onClick={() => setMoHet(true)}>{t('+ Thêm người')}</button>}
                   <button type="button" className="btn btn-sm ml-auto min-h-[44px] sm:min-h-[32px]" onClick={dong}>{t('Đóng')}</button>
                 </div>
               </>}

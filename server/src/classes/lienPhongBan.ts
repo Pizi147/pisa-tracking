@@ -72,6 +72,7 @@ type CachDongBo = {
   /** false: nơi gọi tự đồng bộ khung việc chính một lần cho cả lượt (`dongBoKhungChuyenLop` — huỷ nhiều lệnh). */ khung?: boolean;
   /** Có: gom khoá tin cần gỡ vào đây, nơi gọi gỡ MỘT lần cho cả lượt (`goTinGom`) — nhiều lệnh cùng nằm trong một tin lượt. */ gom?: TinGom;
   /** PR-84: Hoàn tác — việc chính về như trước mà không chuông. */ hoanTac?: boolean;
+  /** Nơi gọi tự gọi `tinLenhMoViecChinh` sau khi sửa tin "Sắp nhận". */ tinSau?: boolean;
   /** D27-10: Hoàn tác lượt lưu — HV về lại việc Nhận thông tin cũ thì hạn việc đó giữ, không tính từ hôm nay. */ giuHan?: boolean;
   /** PR-84: người vừa có tin riêng của thao tác này (`baoNguoiRaCu`; tin "không cần bàn giao" cộng thêm ở dưới) — không thêm tin "Dừng hẳn". */ daBao?: readonly number[];
   /** false: nơi gọi tự báo hẹn nghỉ một lần cho cả lô (`baoHenNghi`). */ henNghi?: boolean;
@@ -107,8 +108,8 @@ export function dongBoLienPhongLenh(lenhIds: readonly number[], boi: number | nu
   const lan = o.khung !== false ? viecChinhLenh(ls.map((l) => l.id), homNay, o.hoanTac ? null : boi ?? 0, [...(o.daBao ?? []), ...biet]) : null;
   const ltm = ls.filter((l) => l.ltm || l.co_gv).map((l) => ({ id: l.id, ltm: l.ltm, trang: trangLenh(l, homNay), chiLuu: l.han_gvcn == null }));
   if (ltm.length) dongBoGvcnMoi(ltm, boi, o.hoanTac);
-  if (lan) dongBoAdminChuyen([...lan.lan, ...lanNgay(lan.dong.filter((l) => ltmNgay.has(l.id)), boi, homNay)], boi, giuBanGiao, { hoanTac: o.hoanTac, coLuot: o.coLuot, vuaNgay: boi ? ls.filter((l) => trangLenh(l, homNay) === 'ngay').map((l) => l.id) : [], im: new Set([...(o.daBao ?? []), ...biet, ...tinNgay.map((x) => x.u)]) });
-  if (lan) tinLenhMoViecChinh(ls.map((l) => l.id));   // N570 ③: sau mọi tin của lần lưu
+  if (lan) dongBoAdminChuyen([...lan.lan, ...lanNgay(lan.dong.filter((l) => ltmNgay.has(l.id)), boi, homNay)], boi, { hoanTac: o.hoanTac, coLuot: o.coLuot, vuaNgay: boi ? ls.filter((l) => trangLenh(l, homNay) === 'ngay').map((l) => l.id) : [], im: new Set([...(o.daBao ?? []), ...biet, ...tinNgay.map((x) => x.u)]) });
+  if (lan && !o.tinSau) tinLenhMoViecChinh(ls.map((l) => l.id), !lan.lan.length || lan.lan.some((x) => !x.moi));   // N570 ③: sau mọi tin của lần lưu; việc chính vừa sinh thì chưa có ai để gỡ
   /* N255: lệnh vừa ra / huỷ thay (hoặc trả lại) lệnh cũ cùng HV + lớp nguồn → bước Bàn giao của lệnh cũ đổi → khung của lệnh cũ tính lại (tự xong; Hoàn tác thì trả về). Một câu. */
   const cu = (db().prepare(`SELECT DISTINCT o.id FROM lenh_chuyen_lop l JOIN lenh_chuyen_lop o ON o.student_id = l.student_id AND o.lop_nguon_id = l.lop_nguon_id AND o.id < l.id
       AND o.trang_thai != 'huy' WHERE l.id IN (${DS_JSON})`).all(J(ls.map((l) => l.id))) as { id: number }[]).map((r) => r.id);
@@ -181,7 +182,7 @@ function suaTinViecMoi(ds: readonly { lenh: number; viec: number }[], homNay: st
 export function dongBoKhungChuyenLop(lenhIds: readonly number[], /** null: không gửi tin. */ boi: number | null = 0, daBao?: readonly number[]): void {
   if (!lenhIds.length) return;
   const { lan } = viecChinhLenh(lenhIds, boi === null ? ngayCho(lenhIds) : demoToday(), boi, daBao);
-  dongBoAdminChuyen(lan, boi, giuBanGiao, { hoanTac: boi === null, im: new Set(daBao) });
+  dongBoAdminChuyen(lan, boi, { hoanTac: boi === null, im: new Set(daBao) });
 }
 /** Xét lại việc mà không ai đổi quyết định (Hoàn tác, xoá, khôi phục HV): quyết định hẹn đã tới tuần mà còn chờ vẫn là hẹn, không phải "làm ngay" → tính như ngày trước tuần sớm nhất. */
 const ngayCho = (lenhIds: readonly number[]): string => {
@@ -192,11 +193,9 @@ const ngayCho = (lenhIds: readonly number[]): string => {
 /** Sau khi đảo một lần "Ngay hôm nay" (Hoàn tác không chụp việc Admin đang có): việc, tin của Admin về đúng các quyết định đang chờ lại; Admin đã xong việc của HV khác thì HV trở lại có việc mới. */
 export function traAdminChuyen(lenhIds: readonly number[], boi: number): void {
   if (!lenhIds.length) return;
-  dongBoAdminChuyen(viecChinhLenh(lenhIds, ngayCho(lenhIds), null).lan, boi, giuBanGiao, { hoanTac: true });
+  dongBoAdminChuyen(viecChinhLenh(lenhIds, ngayCho(lenhIds), null).lan, boi, { hoanTac: true });
   tinLenhMoViecChinh(lenhIds);
 }
-/** Người giữ phiếu Bàn giao của lớp cũ: người được giao → GVCN → Head. */
-const giuBanGiao = (lop: number): number | null => giaoCua('ban_giao', lop)?.pt ?? phuTrachChinh([lop]).get(lop)?.id ?? null;
 /** Admin đang giữ việc còn mở của HV ở lần hẹn (quyết định này vừa đổi sang làm ngay). */
 const giuAdmin = (l: LenhAdmin): number | null => (db().prepare(`SELECT c.assignee_user_id AS u FROM tasks v JOIN tasks c ON c.parent_task_id = v.id JOIN task_students s ON s.task_id = c.id AND s.student_id = ?1
     WHERE v.tuyen_loai = 'chuyen_lop' AND v.tuyen_khoa IN ${LO_LENH_SQL('?2')} AND c.title LIKE '${DAU_ADMIN}%' AND c.progress NOT IN ('done', 'stopped') ORDER BY c.id DESC LIMIT 1`).get(l.student_id, l.id) as { u: number | null } | undefined)?.u ?? null;
@@ -299,7 +298,7 @@ function viecChinhLenh(lenhIds: readonly number[], homNay: string, boi: number |
   }
   datTheoCon(sua.map((x) => lai.get(x.kh!.id) ?? x.kh!), boi, false, buoc);
   const moi = con.filter((x) => !x.kh);
-  const cu = (x: (typeof con)[number], chinh: number | undefined): LanChuyen[] => (chinh ? [{ chinh, kh: x.kh, ds: emCua(x), cnn: x.ds[0].cnn, chu: 'Quyết định chuyển lớp đã huỷ hoặc đổi' }] : []);
+  const cu = (x: (typeof con)[number], chinh: number | undefined): LanChuyen[] => (chinh ? [{ chinh, moi: !x.kh, kh: x.kh, ds: emCua(x), cnn: x.ds[0].cnn, chu: 'Quyết định chuyển lớp đã huỷ hoặc đổi' }] : []);
   lan.push(...sua.flatMap((x) => cu(x, x.kh!.id)));
   const id = taoViecChinh('chuyen_lop', moi.map((x) => {
     const l = x.sinh[0];
@@ -576,7 +575,7 @@ export function seGiaoChuyenLop(sid: number, nguon: { id: number; ft: boolean; v
   const bgMon = [...new Set(capMon.map(([, u]) => u))];
   const ph = JSON.parse(lenh?.ph ?? '[]') as [string, string | null, string | null, number | null][];
   const giuPh = tvv ?? lead ?? head;
-  const adm = adminSeGiaoChuyen(nguon.id, [lopDich.branch_id], [bpxl, giaoBg?.pt ?? bg?.id, o.ltm ? phuTrachChinh([lopDich.id]).get(lopDich.id)?.id : null], o.boi).get(lopDich.branch_id ?? 0);   // N569
+  const adm = adminSeGiaoChuyen(nguon.id, [lopDich.branch_id], [bpxl, o.ltm ? phuTrachChinh([lopDich.id]).get(lopDich.id)?.id : null], o.boi, bg?.id).get(lopDich.branch_id ?? 0);   // N569
   const coNt = nt.find(([tt, m]) => !(m === ROI && tt === 'mo'));   // HV đã có trong việc của lớp đích: không việc mới, việc giữ hạn
   const hanNt = coNt ? (coNt[0] === 'mo' ? coNt[3] : null) : mo?.[0] ?? hanChuNhat(o.homNay);
   const ten = new Map((db().prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`).all(J([giuPh, bpxl, adm?.u, giaoBg?.pt, final?.[1], ...bgMon, ...ph.map((x) => x[3])].filter((x): x is number => x != null))) as { id: number; full_name: string }[]).map((u) => [u.id, u.full_name]));
@@ -635,8 +634,8 @@ export function nhanTinCacLop(lops: readonly { id: number; branchId: number | nu
     if (!dau.has(l.branchId)) dau.set(l.branchId, boChonNhanTin(new Map())(l.id, l.branchId));
     return dau.get(l.branchId)!;
   };
-  const bg = phuTrachChinh([nguon]).get(nguon)?.id, adm = adminSeGiaoChuyen(nguon, lops.map((l) => l.branchId), [giaoCua('ban_giao', nguon)?.pt ?? bg], boi);   // N569
-  const pc = docPhanCongLop([nguon, ...lops.map((l) => l.id)]), cung = cungGvTuPhanCong(lops.map((l) => ({ id: l.id, lop_nguon_id: nguon, lop_dich_id: l.id })), pc);
+  const pc = docPhanCongLop([nguon, ...lops.map((l) => l.id)]), adm = adminSeGiaoChuyen(nguon, lops.map((l) => l.branchId), [], boi, pc.get(nguon)?.rows.find((r) => r.is_core)?.user_id);   // N569
+  const cung = cungGvTuPhanCong(lops.map((l) => ({ id: l.id, lop_nguon_id: nguon, lop_dich_id: l.id })), pc);
   const cap = lops.map((l) => [l.id, uid(l), l.branchId] as const), ten = tenCacNguoi([...cap.map((x) => x[1]), ...[...adm.values()].map((x) => x.u)]);
   return new Map(cap.map(([id, u, cn]) => [id, { admin: ((a) => (a?.u ? { ten: ten.get(a.u) ?? '', han: a.han, tay: a.tay } : null))(adm.get(cn ?? 0)), nguoi: u ? ten.get(u) ?? null : null, tinNgay: u && u !== boi && !coTinVaoLop(u, { id, cn }, pc) ? ten.get(u) ?? null : null, hanChon: mo.get(id)?.han_chon ?? null, tuanMo: mo.get(id)?.tuan ?? null, monCungGv: [...(cung.get(id)?.mon ?? [])] }]));
 }

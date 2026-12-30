@@ -222,12 +222,14 @@ export function nguoiViecChinh(ids: readonly number[]): Map<number, { mo: boolea
  * HV trở lại chi nhánh cũ thì tin đã đọc của Admin ở đó (`goNguoiHetLienQuan` đã đổi đường) lại mở việc chính.
  * Hai câu, thêm hai câu khi có người chưa theo dõi.
  */
-export function tinMoViecChinh(ds: readonly (readonly [chinh: number, tu: string, den: string])[]): void {
-  if (!ds.length) return;
-  const conn = db(), r = conn.prepare(`SELECT n.id, n.user_id AS u, j.value ->> 0 AS chinh, (SELECT MAX(c.id) FROM tasks c WHERE c.parent_task_id = j.value ->> 0 AND c.assignee_user_id = n.user_id AND c.progress != 'stopped') AS con
-      FROM json_each(?) j CROSS JOIN notifications n WHERE n.dedup_key >= j.value ->> 1 AND n.dedup_key < j.value ->> 2 AND (n.read_at IS NULL OR n.duong = '/hoc-vien' AND n.dedup_key >= 'nt-ad:' AND n.dedup_key < 'nt-ad;'
-          AND NOT EXISTS (SELECT 1 FROM notifications m WHERE m.dedup_key >= j.value ->> 1 AND m.dedup_key < j.value ->> 2 AND m.user_id = n.user_id AND m.id > n.id AND m.title LIKE 'Đã huỷ%'))
-        AND (n.duong IS NULL OR n.duong = '/hoc-vien' AND n.title NOT LIKE 'Đã huỷ%' OR n.duong LIKE '/hoc-vien/%' OR n.duong = '/cong-viec?theo-doi=van_hanh:' || (j.value ->> 0))`).all(J(ds)) as { id: number; u: number; chinh: number; con: number | null }[];
+export function tinMoViecChinh(ds: readonly (readonly [chinh: number, tu: string, den: string])[] | { /** Câu SELECT chinh, tu, den; `?1` = `j`. */ sql: string; j: string }): void {
+  const tuCau = 'sql' in ds;
+  if (!tuCau && !ds.length) return;
+  const conn = db(), r = conn.prepare(`WITH j AS MATERIALIZED (${tuCau ? ds.sql : 'SELECT value ->> 0 AS chinh, value ->> 1 AS tu, value ->> 2 AS den FROM json_each(?1)'})
+      SELECT n.id, n.user_id AS u, j.chinh, (SELECT MAX(c.id) FROM tasks c WHERE c.parent_task_id = j.chinh AND c.assignee_user_id = n.user_id AND c.progress != 'stopped') AS con
+      FROM j CROSS JOIN notifications n WHERE n.dedup_key >= j.tu AND n.dedup_key < j.den AND (n.read_at IS NULL OR n.duong = '/hoc-vien' AND n.dedup_key >= 'nt-ad:' AND n.dedup_key < 'nt-ad;'
+          AND NOT EXISTS (SELECT 1 FROM notifications m WHERE m.dedup_key >= j.tu AND m.dedup_key < j.den AND m.user_id = n.user_id AND m.id > n.id AND m.title LIKE 'Đã huỷ%'))
+        AND (n.duong IS NULL OR n.duong = '/hoc-vien' AND n.title NOT LIKE 'Đã huỷ%' OR n.duong LIKE '/hoc-vien/%' OR n.duong = '/cong-viec?theo-doi=van_hanh:' || j.chinh)`).all(tuCau ? ds.j : J(ds)) as { id: number; u: number; chinh: number; con: number | null }[];
   if (!r.length) return;
   conn.prepare(`UPDATE notifications SET duong = (SELECT j.value ->> 1 FROM json_each(?1) j WHERE j.value ->> 0 = notifications.id) WHERE id IN (SELECT value ->> 0 FROM json_each(?1))`)
     .run(J(r.map((x) => [x.id, x.con ? duongTinViec('van_hanh', x.con, true, x.u) : duongTinViec('van_hanh', x.chinh, false)])));
@@ -237,14 +239,15 @@ export function tinMoViecChinh(ds: readonly (readonly [chinh: number, tu: string
       AND NOT EXISTS (SELECT 1 FROM viec_giao_lan g WHERE g.loai = 'van_hanh' AND g.ref_id = j.value ->> 0 AND g.truong = 'theo_doi' AND g.cu = CAST(j.value ->> 1 AS TEXT)) ON CONFLICT DO NOTHING`).run(J(them), nowIso());
 }
 /** `tinMoViecChinh` cho mọi tin của các quyết định chuyển lớp: Sắp nhận, Lộ trình mới, Cập nhật; Lộ trình mới làm ngay có việc chính riêng thì cả "chuyển vào lớp". */
-export function tinLenhMoViecChinh(lenh: readonly number[]): void {
+export function tinLenhMoViecChinh(lenh: readonly number[], /** false: việc chính vừa sinh, chưa có ai để gỡ. */ go = true): void {
   if (!lenh.length) return;
-  goNguoiHetLienQuan(lenh);
-  tinMoViecChinh((db().prepare(`SELECT v.id AS c, l.id, l.lop_dich_id AS dich, l.lop_nguon_id AS nguon, l.trang_thai = 'cho' AS cho, (SELECT MAX(e.id) FROM enrollments e WHERE e.student_id = l.student_id AND e.class_id = l.lop_dich_id) AS gd
-      FROM json_each(?) j JOIN lenh_chuyen_lop l ON l.id = j.value JOIN tasks v ON v.progress != 'stopped' AND (l.trang_thai = 'cho' AND v.tuyen_loai = 'chuyen_lop' AND v.tuyen_khoa IN ${LO_LENH_SQL('l.id')}
-        OR l.trang_thai = 'da_chuyen' AND v.tuyen_loai = 'lo_trinh_moi' AND v.created_at >= l.tao_luc AND v.tuyen_khoa = (SELECT y.id FROM learning_cycles y WHERE y.student_id = l.student_id ORDER BY y.seq DESC LIMIT 1))`)
-    .all(J(lenh)) as { c: number; id: number; dich: number; nguon: number; cho: number; gd: number | null }[])
-    .flatMap((x) => [...[`sap_nhan:${x.dich}:${x.nguon}`, `hen-cap-nhat:lenh:${x.id}`, `nt-ad:${x.c}`].map((k) => [x.c, `${k}:`, `${k};`] as const), ...[`cl-ltm:${x.id}`, `cl-ngay:${x.dich}:${x.id}`, ...(x.cho || !x.gd ? [] : [`transfer:${x.gd}`])].map((k) => [x.c, k, `${k}!`] as const)]));
+  if (go) goNguoiHetLienQuan(lenh);
+  const khoang = (k: string, dk = '') => `SELECT c, ${k} || ':', ${k} || ';' FROM l${dk}`, mot = (k: string, dk = '') => `SELECT c, ${k}, ${k} || '!' FROM l${dk}`;
+  tinMoViecChinh({ j: J(lenh), sql: `WITH l AS MATERIALIZED (SELECT v.id AS c, l.id AS id, l.lop_dich_id AS dich, l.lop_nguon_id AS nguon, l.trang_thai = 'cho' AS cho, (SELECT MAX(e.id) FROM enrollments e WHERE e.student_id = l.student_id AND e.class_id = l.lop_dich_id) AS gd
+      FROM json_each(?1) x JOIN lenh_chuyen_lop l ON l.id = x.value JOIN tasks v ON v.progress != 'stopped' AND (l.trang_thai = 'cho' AND v.tuyen_loai = 'chuyen_lop' AND v.tuyen_khoa IN ${LO_LENH_SQL('l.id')}
+        OR l.trang_thai = 'da_chuyen' AND v.tuyen_loai = 'lo_trinh_moi' AND v.created_at >= l.tao_luc AND v.tuyen_khoa = (SELECT y.id FROM learning_cycles y WHERE y.student_id = l.student_id ORDER BY y.seq DESC LIMIT 1)))
+    SELECT c AS chinh, 'sap_nhan:' || dich || ':' || nguon || ':' AS tu, 'sap_nhan:' || dich || ':' || nguon || ';' AS den FROM l UNION ${khoang(`'hen-cap-nhat:lenh:' || id`)} UNION ${khoang(`'nt-ad:' || c`)}
+    UNION ${mot(`'cl-ltm:' || id`)} UNION ${mot(`'cl-ngay:' || dich || ':' || id`)} UNION ${mot(`'transfer:' || gd`, ' WHERE NOT cho')}` });
 }
 /**
  * N570 ③, TRONG tx, sau khi lần chuyển đổi: người máy thêm vào Theo dõi mà không còn tin, không còn việc nào về HV còn trong lần chuyển thì rời ra, tin cũ của họ thôi dẫn tới việc chính (mở lớp, danh sách HV). Admin từng giữ việc ở chi nhánh đã hết liên quan (`ADMIN_ROI`) cũng vậy.

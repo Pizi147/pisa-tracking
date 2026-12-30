@@ -979,11 +979,19 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
     if (!t.cha_id || (!cha && t.cha_loai !== 'khoa')) return null;
     return giu || cha?.doc() ? moTaChinhCua(t.cha_loai, t.cha_id, cha?.mo) : null;
   };
+  /* Mô tả và quyền ở việc chính không chờ nhau: đọc cùng lượt với phần còn lại của khung, có trả ra hay không vẫn do `docMoTaChinh`. */
+  const docMoTaSom = () => {
+    const t = docTask(taskId);
+    if (!viecTayVh(t)) return;
+    if (t.parent_task_id) moTaChinhCua('van_hanh', t.parent_task_id);
+    else if (t.cha_id) moTaChinhCua(t.cha_loai, t.cha_id, t.cha_loai !== 'xu_ly' || docViec(docLoai('xu_ly'), t.cha_id).mo);
+  };
+  const docQuyenChinh = () => { const t = docTask(taskId); if (viecTayVh(t) && t.parent_task_id && t.assignee_user_id !== p.userId) quyenXem(p, docTask(t.parent_task_id)); };
   const docConXoa = () => (conn.prepare(`${CAY_VH('?1')} SELECT COUNT(*) AS n FROM cay_`).get(taskId) as { n: number }).n;
   const xoaDuoc = (t: any) => quyenXoaViec(p, t) && chanXoaViec(t) === null;
   const docHuyChuyen = (t: any) => (closed(t.progress) ? [] : lenhHuyDuoc(p, t));
   const viecDoc = [gioHanLo, cua, () => { const c = docTask(taskId).parent_task_id; return c && docCha(c); },
-    docSubs, docTd, docHist, docLanTd, docHv, docTep, docCapNhat, docCase, demoToday,
+    docSubs, docTd, docHist, docLanTd, docHv, docTep, docCapNhat, docCase, demoToday, docMoTaSom, docQuyenChinh,
     () => { const t = docTask(taskId), lan = docLanTd(); docTen(t, docSubs(), docHist(), lan, mdCua(t, docTd(), lan), docNguoiChinh(t, t.cha_loai && t.cha_id ? chaViecCua(p, t.cha_loai, t.cha_id) : null)); }, () => { const { t, q } = cua(); docMoTaChinh(t, q.phuTrach && t.assignee_user_id === p.userId, t.cha_loai && t.cha_id ? chaViecCua(p, t.cha_loai, t.cha_id) : null); }, () => docSubs().length && docConXoa(), () => xoaDuoc(docTask(taskId)), () => docHuyChuyen(docTask(taskId))];
   docTruocSauCong(cua, () => viecDoc);
   const gioHan = gioHanLo();
