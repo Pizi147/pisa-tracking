@@ -487,8 +487,8 @@ export async function runPrPaTests(t: YThucTestKit) {
   const nguoiChiSo = (iv: number) => metrics.metricSet(P.admin, 'pa-can-cap-nhat', {}).chiTiet?.get(iv)?.nguoi?.[0] ?? null;
   const KQ1 = { ...KQ, soBuoi: 1, nguoiDay: { performerName: 'Tutor ngoài' } };
 
-  check('PA11 · HV chuyển lớp → việc Kết quả về GVBM môn đó ở lớp MỚI: thấy ở Công việc (của mình), chỉ số cùng người, ghi được; GV lớp cũ không còn giữ; bảng kỹ năng + tab Việc cùng người', () => {
-    const { c, iv, b } = emChuyenLop('MOI', { chu: GV4[0], sauChuyen: (b) => { ganGv(b, GV4[1], 'listening'); ganGv(b, GV4[2], 'reading'); } });
+  check('PA11 · HV chuyển lớp, Case sang GVBM môn đó ở lớp MỚI (43b) → việc Kết quả theo người phụ trách Case (N556): thấy ở Công việc (của mình), chỉ số cùng người, ghi được; GV lớp cũ không còn giữ; bảng kỹ năng + tab Việc cùng người', () => {
+    const { c, iv, b } = emChuyenLop('MOI', { chu: GV4[1], sauChuyen: (b) => { ganGv(b, GV4[1], 'listening'); ganGv(b, GV4[2], 'reading'); } });
     const dong = dongKq(GV4[1], iv);
     assert(dong && dong.mine && dong.ownerId === GV4[1], `GVBM lớp mới: ${JSON.stringify(dong && { mine: dong.mine, ownerId: dong.ownerId })}`);
     assert(dong.href.startsWith('/hoc-vien/') && dong.reason === 'Tutor nghe chép 10 buổi', `GVBM xem được hồ sơ → href hồ sơ: ${dong.href} · ${dong.reason}`);
@@ -533,7 +533,7 @@ export async function runPrPaTests(t: YThucTestKit) {
     assert(maLoi(() => cases.caseDetail(loadPrincipal(GV4[1]), c)).status === 403, 'người ngoài xem được Case');
   });
 
-  check('PA13 · Case tong_hop → GVCN lớp hiện tại giữ việc (không phải GVBM môn); PA Bổ trợ nhiều môn (gk:{lượt}) → như PA thường (kỳ quá hạn: GVBM môn đó lúc hạn), GVCN vẫn ghi được (Đợt 11 · Việc 7); Bổ trợ miễn phí (mt:{lượt}) → Người dạy giữ, GVCN theo dõi + làm thay (GV-CU-BO-TRO)', () => {
+  check('PA13 · Case tong_hop → GVCN lớp hiện tại giữ việc (không phải GVBM môn); PA Bổ trợ nhiều môn (gk:{lượt}) → như PA thường (kỳ quá hạn vẫn của người phụ trách Case, N556), GVCN vẫn ghi được (Đợt 11 · Việc 7); Bổ trợ miễn phí (mt:{lượt}) → Người dạy giữ, GVCN theo dõi + làm thay (GV-CU-BO-TRO)', () => {
     {
       const { iv } = emChuyenLop('GVCN-MT', { chu: GV4[0], kind: 'bo_tro_mien_phi', nhom: 'mt:990013', sauChuyen: (b) => { ganGv(b, GV4[1], 'listening'); ganGv(b, GV4[2], 'reading'); ganGvcn(b, GV4[2]); } });
       const day = dongKq(GV4[0], iv), cn = dongKq(GV4[2], iv);
@@ -544,8 +544,8 @@ export async function runPrPaTests(t: YThucTestKit) {
     }
     {
       const { iv } = emChuyenLop('GVCN-GK', { chu: GV4[0], kind: 'bo_tro', nhom: 'gk:990013', sauChuyen: (b) => { ganGv(b, GV4[1], 'listening'); ganGv(b, GV4[2], 'reading'); ganGvcn(b, GV4[2]); } });
-      const chu = dongKq(GV4[1], iv);
-      assert(chu?.mine && chu.ownerId === GV4[1] && nguoiChiSo(iv) === GV4[1], `GK GVBM lúc hạn: ${JSON.stringify(chu && { mine: chu.mine, ownerId: chu.ownerId })} · chỉ số ${nguoiChiSo(iv)}`);
+      const chu = dongKq(GV4[0], iv);
+      assert(chu?.mine && chu.ownerId === GV4[0] && nguoiChiSo(iv) === GV4[0] && !dongKq(GV4[1], iv)?.mine, `GK người phụ trách Case: ${JSON.stringify(chu && { mine: chu.mine, ownerId: chu.ownerId })} · chỉ số ${nguoiChiSo(iv)}`);
       assert(!dongKq(GV4[2], iv)?.mine, 'GK: GVCN không giữ');
       cases.updateResult(loadPrincipal(GV4[2]), iv, KQ1);
       assert(fuCua(iv).length === 1, 'GK: GVCN chưa ghi được');
