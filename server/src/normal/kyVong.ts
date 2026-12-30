@@ -36,6 +36,7 @@ type EmKyVong = {
   goiY: GoiYKyVong | null; ketLuan: KetLuan | null;
   /** N22 ② (P9b): MT0 đã qua tuần muộn nhất (tuần 2 FT — `tuanMuonNhatMt0`) mà vẫn < 3 kỹ năng có band → QL tự đánh Đạt / Không đạt. */
   moTay: boolean;
+  /** Lệnh Lên FT mới nhất từ lớp này: HV có lệnh ở hai lớp cũ thì panel gom hai lớp chỉ giữ dòng của lệnh mới nhất. */ lenh: number;
 };
 
 const jsonMang = (s: string | null): string[] => { try { const v = JSON.parse(s ?? '[]'); return Array.isArray(v) ? v.map(String) : []; } catch { return []; } };
@@ -65,7 +66,7 @@ function emKyVong(o: { sc?: Scope; branchId?: number | null; classId?: number })
     const muonNhat = tuanMuonNhatMt0({ tuanBatDauFt: r.tuan_bat_dau ?? null, tuanCuoiKhoa: tienDo.get(r.lop_nguon_id)?.finalWeekStart ?? null });
     return {
       id: r.student_id, ma: r.student_code, ten: r.full_name, lopId: r.lop_nguon_id, lopCode: r.code, ct: r.programme_code,
-      daChuyen: r.trang_thai === 'da_chuyen', lopFtId: r.dich_id, lopFt: r.dich_code,
+      daChuyen: r.trang_thai === 'da_chuyen', lopFtId: r.dich_id, lopFt: r.dich_code, lenh: r.lenh,
       mt0: goiY ? { ...bands, overall: goiY.overall } : null, goiY, moTay: !goiY && !!muonNhat && homNay > addDays(muonNhat, 6),
       ketLuan: ketLuanKyVong(r.ky_vong_dat === null ? null
         : { dat: !!r.ky_vong_dat, nguyenNhan: r.ky_vong_nguyen_nhan ?? null, mon: jsonMang(r.ky_vong_mon), ghiChu: r.ky_vong_ghi_chu ?? null, tutor: r.ky_vong_tutor ?? null }, goiY),
@@ -161,11 +162,17 @@ function lopNguon(p: Principal, classId: number, doc = false): { id: number; cod
 export function panelKyVong(p: Principal, classId: number) {
   const lop = lopNguon(p, classId, true);
   const em = emKyVong({ classId });
+  /* K3-L03: kỹ năng trượt mà Lưu sẽ KHÔNG mở Case, đọc bằng chính phép lọc lúc tạo, để nút ghi đúng số Case. */
+  const truot = em.flatMap((e) => (e.daChuyen && e.lopFtId && e.goiY?.monTruot.length ? [{ sid: e.id, mon: e.goiY.monTruot }] : []));
+  const ftCua = truot.length ? loTrinhFt(truot.map((x) => x.sid)) : new Map<number, number>();
+  const seTao = locCaseSeTao(truot.flatMap((x) => (ftCua.has(x.sid) ? [{ ...x, ftCycleId: ftCua.get(x.sid)! }] : []))).moi;
+  const taoCua = new Map<number, RegularSkill[]>();
+  for (const y of seTao) taoCua.set(y.d.sid, [...(taoCua.get(y.d.sid) ?? []), y.mon]);
   const gv = phanCongDangHieuLuc([classId], demoToday());
   return {
     /* Đợt 3: người phụ trách / theo dõi (không quyền Head) chỉ xem — panel tắt ô chọn, không nút Lưu (PUT vẫn 403). */
     sua: can(p, PERMISSIONS.REQUEST_APPROVE, { classId }),
-    lop, nguong: NGUONG_KY_VONG[lop.ct], em,
+    lop, nguong: NGUONG_KY_VONG[lop.ct], em: em.map((e) => ({ ...e, seTao: taoCua.get(e.id) ?? [] })),
     lopFt: [...new Set(em.flatMap((e) => (e.lopFt ? [e.lopFt] : [])))].sort(),
     gvCu: Object.fromEntries(REGULAR_SKILLS.map((k) => [k, gv.get(`${classId}|${k}`)?.ten ?? null])) as Record<RegularSkill, string | null>,
   };
@@ -239,13 +246,19 @@ export function luuKyVong(p: Principal, classId: number, body: any): { luu: numb
 
 export type DongCaseKyVong = DongKyVong & { fromClassId: number; ftClassId: number; ftCycleId: number; ngay: string };
 
-/** Gắn lộ trình FT đang chạy (một câu mỗi lô); em chưa có lộ trình FT bỏ qua. */
-export function emDaSangFt(ds: readonly (DongKyVong & { fromClassId: number; ftClassId: number })[]): DongCaseKyVong[] {
-  const ngay = demoToday();
+/** HV → lộ trình FT đang chạy (một câu mỗi lô). */
+function loTrinhFt(sids: readonly number[]): Map<number, number> {
   const cyc = new Map<number, number>();
-  theoLo(ds.map((d) => d.sid), (lo, ph) => {
+  theoLo(sids, (lo, ph) => {
     for (const r of db().prepare(`SELECT id, student_id FROM learning_cycles WHERE status = 'active' AND route IS NOT NULL AND student_id IN (${ph})`).all(...lo) as any[]) cyc.set(r.student_id, r.id);
   });
+  return cyc;
+}
+
+/** Gắn lộ trình FT đang chạy; em chưa có lộ trình FT bỏ qua. */
+export function emDaSangFt(ds: readonly (DongKyVong & { fromClassId: number; ftClassId: number })[]): DongCaseKyVong[] {
+  const ngay = demoToday();
+  const cyc = loTrinhFt(ds.map((d) => d.sid));
   return ds.flatMap((d) => (cyc.has(d.sid) ? [{ ...d, ftCycleId: cyc.get(d.sid)!, ngay }] : []));
 }
 
@@ -255,6 +268,30 @@ const soBuoiTutor = () => mocThuong().khongDatKyVong.tutor;
 const MO_TA_TUTOR = 'Tutor · tính vào buổi Free, có lương GV';
 /** Số buổi PA Tutor của một dòng: Trung tâm = mốc cấu hình; Học viên = số Quản lý chọn (N163). */
 const buoiCua = (d: Pick<DongKyVong, 'nguyenNhan' | 'tutor'>) => (d.nguyenNhan === 'hoc_sinh' ? d.tutor ?? 0 : soBuoiTutor());
+
+/**
+ * Kỹ năng nào Lưu sẽ mở Case: bỏ kỹ năng đã có Case Kỳ vọng ở lộ trình này (bất kỳ trạng thái), rồi bỏ kỹ năng đang có Case mở cùng khoá (vd Case Mock).
+ * `o` = trước khi so Case đang mở, `moi` = sẽ mở, `coSan` = Case cùng khoá. Tối đa hai câu mỗi lô. Panel đếm và lúc tạo dùng CHUNG hàm này (K3-L03).
+ */
+function locCaseSeTao<D extends { sid: number; ftCycleId: number; mon: readonly RegularSkill[] }>(ds: readonly D[]) {
+  const conn = db();
+  const daCo = new Set<string>();
+  theoLo([...new Set(ds.map((d) => d.sid))], (lo, ph) => {
+    for (const r of conn.prepare(`SELECT student_id, cycle_id, category FROM sos_cases WHERE origin_kind = 'chuyen_cap' AND title LIKE 'Kỳ vọng đầu ra%' AND COALESCE(system_close_reason, '') != 'ky_vong_doi' AND student_id IN (${ph})`)
+      .all(...lo) as any[]) daCo.add(`${r.student_id}:${r.cycle_id}:${r.category}`);
+  });
+  /* Mọi đường ghi đều bắt ít nhất một kỹ năng (`kiemDongKyVong`); dòng ghi trước PR-KV có thể rỗng → không có kỹ năng để mở Case. */
+  const o = ds.flatMap((d) => d.mon.flatMap((m) => {
+    const skill = kyNangLopDich(m, true), category: string = categoryOf(skill) ?? skill;
+    if (daCo.has(`${d.sid}:${d.ftCycleId}:${category}`)) return [];
+    return [{ d, mon: m, skill, category, khoa: caseDedupKey({ category: category as any, studentId: d.sid, cycleId: d.ftCycleId })! }];
+  }));
+  const coSan = new Map<string, { id: number; status: string }>();
+  theoLo(o.map((y) => y.khoa), (lo, ph) => {
+    for (const r of conn.prepare(`SELECT id, status, dedup_key FROM sos_cases WHERE dedup_key IN (${ph})`).all(...lo) as any[]) coSan.set(r.dedup_key, { id: r.id, status: r.status });
+  });
+  return { o, coSan, moi: o.filter((y) => !coSan.has(y.khoa) || coSan.get(y.khoa)!.status === 'done') };
+}
 
 /**
  * Case "Kỳ vọng đầu ra chưa đạt…" ở lộ trình FT (T49, §3) — THEO LÔ, trong tx nơi gọi. Trung tâm: mỗi kỹ năng một Case + PA Tutor (số buổi cấu hình)
@@ -268,28 +305,9 @@ export function taoCaseKyVong(p: Principal, tatCa: readonly DongCaseKyVong[]): {
   const ds = tatCa.filter(coCaseKyVong);
   if (!ds.length) return { tao: 0, boQua: 0, ids: [] };
   const conn = db();
-  const daCo = new Set<string>();
-  theoLo([...new Set(ds.map((d) => d.sid))], (lo, ph) => {
-    for (const r of conn.prepare(`SELECT student_id, cycle_id, category FROM sos_cases WHERE origin_kind = 'chuyen_cap' AND title LIKE 'Kỳ vọng đầu ra%' AND COALESCE(system_close_reason, '') != 'ky_vong_doi' AND student_id IN (${ph})`)
-      .all(...lo) as any[]) daCo.add(`${r.student_id}:${r.cycle_id}:${r.category}`);
-  });
-  type O = { d: DongCaseKyVong; mon: RegularSkill; skill: string; category: string; khoa: string; title: string };
-  const o: O[] = ds.flatMap((d) => {
-    /* Mọi đường ghi đều bắt ít nhất một kỹ năng (`kiemDongKyVong`); dòng ghi trước PR-KV có thể rỗng → không có kỹ năng để mở Case. */
-    return d.mon.flatMap((m) => {
-      const skill = kyNangLopDich(m, true), category = categoryOf(skill) ?? skill;
-      if (daCo.has(`${d.sid}:${d.ftCycleId}:${category}`)) return [];
-      const title = `Kỳ vọng đầu ra chưa đạt · ${tenMon(null, skill)}`;
-      return [{ d, mon: m, skill, category, khoa: caseDedupKey({ category: category as any, studentId: d.sid, cycleId: d.ftCycleId })!, title }];
-    });
-  });
+  const { o, moi, coSan } = locCaseSeTao(ds);
   if (!o.length) return { tao: 0, boQua: 0, ids: [] };
   /* Khoá chống trùng: Case đang mở → giữ (bỏ qua); Case đã đóng → nhả khoá, Case mới nối `previous_case_id` (hiếm — từng câu). */
-  const coSan = new Map<string, { id: number; status: string }>();
-  theoLo(o.map((y) => y.khoa), (lo, ph) => {
-    for (const r of conn.prepare(`SELECT id, status, dedup_key FROM sos_cases WHERE dedup_key IN (${ph})`).all(...lo) as any[]) coSan.set(r.dedup_key, { id: r.id, status: r.status });
-  });
-  const moi = o.filter((y) => !coSan.has(y.khoa) || coSan.get(y.khoa)!.status === 'done');
   const boQua = new Set(o.filter((y) => !moi.includes(y)).map((y) => y.d.sid)).size;
   for (const y of moi) if (coSan.has(y.khoa)) conn.prepare('UPDATE sos_cases SET dedup_key = NULL, updated_at = ? WHERE id = ?').run(nowIso(), coSan.get(y.khoa)!.id);
   if (!moi.length) return { tao: 0, boQua, ids: [] };
@@ -302,7 +320,7 @@ export function taoCaseKyVong(p: Principal, tatCa: readonly DongCaseKyVong[]): {
   const caseCua = new Map<string, number>();
   const COT = 13;
   theoLo(moi, (lo) => {
-    const rows = lo.map((y) => [null, y.d.sid, y.d.ftCycleId, y.skill, y.category, 'chuyen_cap', y.d.ngay, 'in_progress', y.khoa, y.title,
+    const rows = lo.map((y) => [null, y.d.sid, y.d.ftCycleId, y.skill, y.category, 'chuyen_cap', y.d.ngay, 'in_progress', y.khoa, `Kỳ vọng đầu ra chưa đạt · ${tenMon(null, y.skill)}`,
       coSan.get(y.khoa)?.id ?? null, chuCase(y.d.ftClassId, y.category), nowIso()]);
     for (const r of conn.prepare(
       `INSERT INTO sos_cases (attempt_id, student_id, cycle_id, topic, category, origin_kind, detected_at, status, dedup_key, title, previous_case_id, owner_user_id, created_at)

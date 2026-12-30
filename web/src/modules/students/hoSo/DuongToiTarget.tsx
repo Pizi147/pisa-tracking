@@ -6,7 +6,7 @@ import { fmtBand } from '../../../lib/format.ts';
 import { useApi } from '../../../lib/useApi.ts';
 import { IconCo, IconGap } from '../../../ui/BieuTuong.tsx';
 import { NhanLich } from '../../../ui/Nhan.tsx';
-import { HopLich, type DongLichSu, type HangHien, type LuuBody } from '../HangLichThi.tsx';
+import { HopLich, type DongLichSu, type HangHien, type LuuBody, type TrangThaiLuu } from '../HangLichThi.tsx';
 import { thiThatCua, thiThatTruocCua, type LoTrinhD, type ThiThatD } from './duLieuKn.ts';
 
 /**
@@ -78,7 +78,7 @@ export function mocDuong(cy: LoTrinhMoc, attempts: readonly LuotMoc[], homNay: s
 
 /** Sửa lịch thi ngay tại đường (đã có lịch hay chưa): cùng hộp `HopLich` và đường lưu của trang Lịch thi. */
 function HopSuaLich({ cycleId, tenHv, cy, chuLich, homNay, onDong, onDaLuu }: { cycleId: number; tenHv: string; cy: LoTrinhMoc; chuLich: string | null; homNay: string; onDong: () => void; onDaLuu: () => void }) {
-  const [tt, setTt] = useState<HangHien['tt']>(undefined);
+  const [tt, setTt] = useState<TrangThaiLuu | undefined>(undefined);
   /* Hồ sơ không gửi ngày thi đã chốt và nơi thi → đọc dòng nhật ký gần nhất lúc bấm; ngày không khớp chữ đang hiện thì để trống. */
   const { data, error } = useApi<{ dong: DongLichSu[] }>(chuLich ? `/hoc-vien-lop/lich-thi/${cycleId}/lich-su` : null, [cycleId]);
   if (chuLich && !data && !error) return null;
@@ -91,7 +91,7 @@ function HopSuaLich({ cycleId, tenHv, cy, chuLich, homNay, onDong, onDaLuu }: { 
       .then(() => { setTt(undefined); onDong(); invalidate('/hoc-vien-lop'); invalidateGop('/my-work'); onDaLuu(); })
       .catch((e: any) => setTt({ kieu: 'loi', loi: e?.message ?? t('Không lưu được'), lai: () => luu(body) }));
   };
-  return <div className="ho-so-lich"><HopLich onHuy={onDong} onLuu={luu} r={{ ten: tenHv, noiThi: dong.find((x) => x.noiThi)?.noiThi ?? null, buoc: null, coNgay: !!ngayThi, tt,
+  return <div className="ho-so-lich"><HopLich onHuy={onDong} onLuu={luu} r={{ ten: tenHv, noiThi: dong.find((x) => x.noiThi)?.noiThi ?? null, buoc: null, coNgay: !!ngayThi, tt: { lich: tt },
     lichThi: { trangThai: ngayThi ? 'da-chot-ngay' : thang ? 'du-kien' : 'chua-co', ngay: ngayThi, thang } } as unknown as HangHien} /></div>;
 }
 

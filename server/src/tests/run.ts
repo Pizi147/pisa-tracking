@@ -10946,6 +10946,9 @@ await runPrDot66bTests({ check, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 66a: tin và việc chính khi quyết định Lộ trình mới đổi. */
 const { runPrDot66aTests } = bocTep('prDot66a', await import('./prDot66a.tests.ts'));
 await runPrDot66aTests({ checkAsync, assert, conn, P } as any);
+/* Đợt 71a: Lịch thi hai người cùng sửa, Xét kỳ vọng gom hai lớp cũ, lịch MT vướng ngày thi. */
+const { runPrDot71aTests } = bocTep('prDot71a', await import('./prDot71a.tests.ts'));
+await runPrDot71aTests({ checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

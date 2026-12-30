@@ -7,10 +7,10 @@
  * câu SELECT của danh sách; `audit_logs` chỉ còn là nhật ký. Không bước duyệt, không tạo việc ("Cần xác nhận" chỉ hiện ở dải đếm).
  * Dòng đọc Turso: MỘT câu em × lộ trình (lọc tháng ngay trong SQL — chỉ em có tháng chọn + em chưa có dự kiến).
  */
-import { DS_JSON, db, theoLo, theoLoJson } from '../db.ts';
+import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
 import { BO_MT_THEM_SQL,
   PERMISSIONS, chuanHoaMaLop, mondayOfDate, dsThangLichThi, ketLuanHienTai, suaLichTheoKetLuan, trangThaiLichThi, vaoLichThi, KET_LUAN_LICH_THI, laThangIso,
-  trangThaiSauThi, ketQuaThiThat, buocLichThi, nhanDotNgan,
+  trangThaiSauThi, ketQuaThiThat, buocLichThi, nhanDotNgan, gioVnHm, ngayNgan, nhanThang, tuanLich,
   type ExamPlan, type KetLuanLichThi, type KetQuaVao, type LichThi, type TrangThaiSauThi, type BuocLichThi,
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -320,14 +320,49 @@ export function lichSuLichThiMotEm(p: Principal, cycleId: number): DongLichSu[] 
   return lichSuLichThi([cycleId], 50).get(cycleId) ?? [];
 }
 
+/** Một ô Lịch thi viết gọn để so: ngày, không có thì tuần dự kiến (Thứ Hai), không thì tháng, trống = ''. Web gửi `cu.lich` cùng cách viết. */
+const oLich = (l: LichThi): string => l.ngay ?? l.tuan ?? l.thang ?? '';
+
+/** Lần đổi cuối của đúng một ô (chỉ đọc khi giá trị đã lệch). Ghi chú có sẵn cột người ghi; nơi thi và lịch lấy từ nhật ký. */
+function doiCuoi(cycleId: number, o: 'ghiChu' | 'noiThi' | 'lich'): { id: number | null; ten: string | null; luc: string } | undefined {
+  const conn = db();
+  if (o === 'ghiChu') return conn.prepare('SELECT u.id, u.full_name AS ten, cy.lich_thi_ghi_chu_luc AS luc FROM learning_cycles cy JOIN users u ON u.id = cy.lich_thi_ghi_chu_boi WHERE cy.id = ?').get(cycleId) as any;
+  const khac = (k: string) => `json_extract(a.after_json, '$.${k}') IS NOT json_extract(a.before_json, '$.${k}')`;
+  const dk = o === 'noiThi' ? `a.entity_type = 'lich_thi' AND a.action = 'lich_thi.luu' AND json_type(a.after_json, '$.noiThi') IS NOT NULL`
+    : `a.entity_type = 'learning_cycle' AND a.action = 'cycle.update' AND (${khac('exam_date')} OR ${khac('exam_month')} OR ${khac('exam_period_id')})`;
+  return conn.prepare(`SELECT ${NGUOI_NK} AS id, ${TEN_NK} AS ten, a.created_at AS luc FROM audit_logs a LEFT JOIN users u ON u.id = ${NGUOI_NK} WHERE a.entity_id = ? AND ${dk} ORDER BY a.id DESC LIMIT 1`).get(cycleId) as any;
+}
+
+/**
+ * Đợt 71a (K4-L01): `cu` = giá trị LÚC MỞ của ô sắp ghi. Bản đang lưu khác lúc mở và khác giá trị gửi, mà người đổi cuối không phải mình → 409, không ghi ô nào.
+ * `moi` = hàng lúc này (web hiện, rồi gửi lại làm `cu` khi người dùng chọn giữ chữ của mình); `truong` `ai` `chu` cùng dạng `boOKhongDoi` cho câu báo của Hoàn tác.
+ * Không gửi `cu` thì không so (hồ sơ HV, panel Chốt ngày thi). Không dùng thẳng `boOKhongDoi`: ở đây ô gửi lên luôn là ô người dùng vừa đổi, và mình tự sửa hai lần liền không bị hỏi.
+ */
+function chanNguoiKhacVuaDoi(p: Principal, cycleId: number, cu: unknown, gui: Record<string, string | undefined>, nay: ReturnType<typeof tinhLich>, homNay: string, moi: () => unknown) {
+  if (!cu || typeof cu !== 'object' || Array.isArray(cu)) return;
+  const l = nay.lichThi;
+  const hien = { ghiChu: (nay.luu?.ghiChu ?? '').trim(), noiThi: nay.noiThi ?? '', lich: oLich(l) };
+  for (const k of ['ghiChu', 'noiThi', 'lich'] as const) {
+    const luc = (cu as Record<string, unknown>)[k];
+    if (gui[k] === undefined || luc === undefined || String(luc ?? '').trim() === hien[k] || gui[k] === hien[k]) continue;
+    const ai = doiCuoi(cycleId, k);
+    if (ai?.id === p.userId) continue;
+    const ten = ai?.ten ?? 'Người khác', chu = k !== 'lich' ? hien[k] : l.ngay ? ngayNgan(l.ngay) : l.tuan ? tuanLich(l.tuan, homNay) : l.thang ? nhanThang(l.thang) : '';
+    const bao = !ai ? 'Ô này vừa có người sửa' : hien[k] ? '{nguoi} vừa sửa lúc {luc}' : '{nguoi} vừa xoá lúc {luc}';
+    throw loi(409, bao, { nguoi: ten, luc: gioVnHm(ai?.luc) },
+      { truong: k, hien: hien[k] || null, ai: ten, chu: chu || 'trống', moi: moi() });
+  }
+}
+
 /**
  * PUT /hoc-vien-lop/lich-thi/:cycleId — lưu MỘT kết luận và / hoặc ghi chú họp. Lỗi lịch (ngày sai, ngoài cận năm) do `updateCycle` báo 400;
- * lịch ghi xong mới ghi 5 cột `lich_thi_*` + nhật ký (lỗi giữa chừng → lưu lại là xong, ghi đè cùng giá trị). Trả hàng đã cập nhật để web đổi tại chỗ.
+ * lịch, 5 cột `lich_thi_*` và nhật ký ghi trong một giao dịch (lỗi giữa chừng → không ghi gì). Trả hàng đã cập nhật để web đổi tại chỗ.
  */
-export function luuLichThi(
-  p: Principal, cycleId: number,
-  i: { ketLuan?: unknown; ngay?: unknown; thang?: unknown; ghiChu?: unknown; boLich?: unknown; noiThi?: unknown; /** Hoàn tác về TUẦN dự kiến (kèm `chuyen-thang`): Thứ Hai của tuần, Đợt 40c-2. */ tuan?: unknown },
-): Pick<HangLichThi, 'duKien' | 'coNgay' | 'thangDuKien' | 'chuaCo' | 'lichThi' | 'ketLuan' | 'luu' | 'chot' | 'buoc' | 'sauThi' | 'kq' | 'buocTiep' | 'noiThi' | 'conKn'> {
+export const luuLichThi = (p: Principal, cycleId: number, i: ThanLuuLichThi) => tx(() => luuTrongTx(p, cycleId, i));
+
+type ThanLuuLichThi = { ketLuan?: unknown; ngay?: unknown; thang?: unknown; ghiChu?: unknown; boLich?: unknown; noiThi?: unknown; /** Hoàn tác về TUẦN dự kiến (kèm `chuyen-thang`): Thứ Hai của tuần, Đợt 40c-2. */ tuan?: unknown;
+    /** Giá trị lúc mở của ô sắp ghi: { ghiChu? noiThi? lich? } — xem `chanNguoiKhacVuaDoi`. */ cu?: unknown };
+function luuTrongTx(p: Principal, cycleId: number, i: ThanLuuLichThi): Pick<HangLichThi, 'duKien' | 'coNgay' | 'thangDuKien' | 'chuaCo' | 'lichThi' | 'ketLuan' | 'luu' | 'chot' | 'buoc' | 'sauThi' | 'kq' | 'buocTiep' | 'noiThi' | 'conKn'> {
   const c = cycleById(cycleId);
   if (!c) throw notFound('Không tìm thấy lộ trình');
   /* N108: bỏ việc giao "Chốt ngày thi" (LPB-1) — chỉ người sửa được hồ sơ em. */
@@ -335,7 +370,7 @@ export function luuLichThi(
   if (!coTheSua(p, c.student_id) && vaiViecMtEm(p.userId, c.student_id, ['du_kien_thi']) !== 'phu_trach') throw forbidden('Bạn không có quyền sửa dự kiến thi của HV này.');
   const doc = () => db().prepare(`SELECT cy.*, rp.week_start AS exam_week_start, ${cotSauThi('cy', 'rp')}, ${COT_LICH_THI_SQL} FROM learning_cycles cy
       LEFT JOIN report_periods rp ON rp.id = cy.exam_period_id LEFT JOIN users gu ON gu.id = cy.lich_thi_ghi_chu_boi WHERE cy.id = ?`).get(cycleId) as any;
-  const cu = luuTuCot(doc());
+  const dong = doc(), cu = luuTuCot(dong);
   const ghiChu = i.ghiChu === undefined ? undefined : String(i.ghiChu ?? '').trim();
   if (ghiChu !== undefined && ghiChu.length > GHI_CHU_TOI_DA) throw loi(400, 'Ghi chú tối đa {GHI_CHU_TOI_DA} ký tự.', { GHI_CHU_TOI_DA });
   const ketLuan = i.ketLuan === undefined || i.ketLuan === null ? null : String(i.ketLuan);
@@ -345,11 +380,16 @@ export function luuLichThi(
   /* LICH-THI-NOI-THI: nơi thi — chữ ngắn, '' = bỏ; quyền như sửa ngày thi (cùng `coTheSua`), nhật ký trong cùng dòng `lich_thi.luu`. */
   const noiThiGui = i.noiThi === undefined ? undefined : String(i.noiThi ?? '').trim().replace(/\s+/g, ' ');
   if (noiThiGui !== undefined && noiThiGui.length > NOI_THI_TOI_DA) throw loi(400, 'Nơi thi tối đa {NOI_THI_TOI_DA} ký tự.', { NOI_THI_TOI_DA });
-  const noiThiCu: string | null = (doc()?.noi_thi as string | null) || null;
+  const noiThiCu: string | null = (dong?.noi_thi as string | null) || null;
   const doiNoiThi = noiThiGui !== undefined && (noiThiGui || null) !== noiThiCu;
   if (ketLuan === null && ghiChu === undefined && !boLich && noiThiGui === undefined) throw badRequest('Chọn kết luận hoặc ghi chú.');
   const homNay = demoToday();
   const truoc = tinhLich(c, cu, homNay);
+  const hangNay = () => { const sau = doc(); return tinhLich(sau, luuTuCot(sau), homNay, chotNgayCua([{ id: cycleId, exam_date: sau.exam_date ?? null }]).get(cycleId) ?? null); };
+  if (i.cu !== undefined) {
+    const lichGui = boLich ? '' : ketLuan === 'chot-ngay' ? String(i.ngay ?? '') : ketLuan === 'chuyen-thang' ? String(i.tuan ?? i.thang ?? '') : undefined;
+    chanNguoiKhacVuaDoi(p, cycleId, i.cu, { ghiChu, noiThi: noiThiGui, lich: lichGui }, truoc, homNay, hangNay);
+  }
   let thangGhi: string | null = cu?.thang ?? null;
   if (boLich) { updateCycle(p, cycleId, { examDate: null, examPeriodId: null }); thangGhi = null; }   // Đợt 40c-2: xoá trắng ô = bỏ cả tuần suy từ ngày
   if (ketLuan) {
@@ -383,6 +423,5 @@ export function luuLichThi(
     before: cu || doiNoiThi ? { ketLuan: cu?.ketLuan ?? null, thang: cu?.thang ?? null, ghiChu: cu?.ghiChu ?? null, ...(doiNoiThi ? { noiThi: noiThiCu } : {}) } : null,
     after: { ...moi, ...(boLich ? { boLich: true } : {}), ...(doiNoiThi ? { noiThi: noiThiGui || null } : {}) },
   });
-  const sau = doc();
-  return tinhLich(sau, luuTuCot(sau), homNay, chotNgayCua([{ id: cycleId, exam_date: sau.exam_date ?? null }]).get(cycleId) ?? null);
+  return hangNay();
 }

@@ -16,7 +16,7 @@ export const useRef = (v) => S.h[o(() => ({ current: v }))];
 export const useMemo = (f) => { o(() => 0); return f(); }, useCallback = (f) => { o(() => 0); return f; };
 export const useEffect = (f, d) => { const k = o(() => null), cu = S.h[k]; if (!cu || !d || d.some((x, i) => !Object.is(x, cu[i]))) { S.h[k] = d ?? []; S.eff.push(f); } };
 export const useLayoutEffect = useEffect, useInsertionEffect = useEffect, useImperativeHandle = () => {}, useId = () => 'id' + o(() => 0), useSyncExternalStore = (_, g) => g();
-export const useContext = (c) => c.v ?? { session: S.phien }, createContext = (v) => ({ v, Provider: 'P', Consumer: 'C' });
+export const useContext = (c) => c.v ?? { session: S.phien, basename: '/', future: {}, navigator: {}, location: { pathname: '/', search: '', hash: '' } }, createContext = (v) => ({ v, Provider: 'P', Consumer: 'C' });
 export const forwardRef = (f) => f, memo = (f) => f, lazy = (f) => f, startTransition = (f) => f(), useTransition = () => [false, (f) => f()], useDeferredValue = (v) => v, createPortal = (x) => x, flushSync = (f) => f();
 export const Suspense = 'S', Fragment = 'F', version = '18.3.1';
 export const jsx = (type, props) => ({ type, props }), jsxs = jsx, createElement = (type, p, ...c) => ({ type, props: { ...p, children: c.length ? c : p?.children } });
@@ -27,20 +27,23 @@ export default { useState, useReducer, useRef, useMemo, useCallback, useEffect, 
 const API_GIA = `
 const S = globalThis.__W40;
 export const api = { get: (u) => S.api('GET', u), put: (u, b) => S.api('PUT', u, b), post: (u, b) => S.api('POST', u, b), del: (u) => S.api('DELETE', u) };
-export const invalidate = () => S.doc.clear(), invalidateGop = invalidate, invalidateDung = invalidate, LAM_MOI_VIEC_CHINH = [];
+export const invalidate = (p = '') => { for (const u of S.doc.keys()) if (u.startsWith(p)) S.cu.add(u); }, invalidateGop = invalidate, invalidateDung = invalidate, LAM_MOI_VIEC_CHINH = [];
 export class ApiError extends Error {}
 export const cauHetPhien = () => {}, datKhiHoanTac = () => {}, datKhiTuXong = () => {}, batHoanTac = () => {}, nkVuaTuXong = () => [], luGhiCuoi = () => 0, onInvalidate = () => () => {};
-export const useApi = (u) => { if (u && !S.doc.has(u)) S.can.add(u); return { data: u ? S.doc.get(u) ?? null : null, loading: !!u && !S.doc.has(u), error: null, reload() { S.doc.delete(u); S.doi = true; } }; };
+export const useApi = (u) => { if (u && (!S.doc.has(u) || S.cu.has(u))) S.can.add(u); return { data: u ? S.doc.get(u) ?? null : null, loading: !!u && !S.doc.has(u), error: null, reload() { S.doc.delete(u); S.doi = true; } }; };
 export const getChung = async () => null, ngheBanMoi = () => () => {};
-export const useToast = () => ({ push() {}, hoanTac: (chu, fn) => { S.toast = { chu, fn }; } });`;
-/** Khung Thi thật và hook của web, chạy thật (đóng gói bằng esbuild) với máy chủ thử: thân yêu cầu trong phép là thân web gửi. `loi(m, url)` true = lượt gọi đó hỏng. */
-async function napWebThiThat(goi: (m: string, url: string, body?: unknown) => Promise<{ ma: number; than: any }>, today: string) {
+export const cauHoanTacTrung = (e) => (e.details?.ai ? e.details.ai + ' vừa đổi thành ' + e.details.chu : e.message);
+export const useToast = () => ({ push(kind, chu) { S.bao.push({ kind, chu }); }, hoanTac: (chu, fn) => { S.toast = { chu, fn }; } });`;
+/** Khung Thi thật và hook của web (hoặc màn khác, `nguon` = câu export), chạy thật (đóng gói bằng esbuild) với máy chủ thử: thân yêu cầu trong phép là thân web gửi. `loi(m, url)` true = lượt gọi đó hỏng. */
+export async function napWebThiThat(goi: (m: string, url: string, body?: unknown) => Promise<{ ma: number; than: any }>, today: string,
+  nguon = `export { PanelSauThi } from './web/src/modules/congViec/PanelSauThi.tsx'; export { useThiThat } from './web/src/modules/students/hoSo/useThiThat.ts';`) {
   const g = globalThis as any, { build } = await import('esbuild' as string);
-  const S = (g.__W40 = { h: [] as any[], i: 0, eff: [] as (() => void)[], doi: false, doc: new Map<string, any>(), can: new Set<string>(), toast: null as any, loi: (_m: string, _u: string): boolean => false, gui: [] as any[],
-    phien: { demoToday: today, homNay: today, today, user: { id: 1 } }, api: async (m: string, u: string, b?: unknown) => {
+  const S = (g.__W40 = { h: [] as any[], i: 0, eff: [] as (() => void)[], doi: false, doc: new Map<string, any>(), can: new Set<string>(), cu: new Set<string>(), toast: null as any, bao: [] as { kind: string; chu: string }[], dang: 0, loi: (_m: string, _u: string): boolean => false, gui: [] as any[],
+    phien: { demoDate: today, demoToday: today, homNay: today, today, user: { id: 1 } }, api: async (m: string, u: string, b?: unknown) => {
       if (m !== 'GET') S.gui.push({ m, u, b: b === undefined ? undefined : JSON.parse(JSON.stringify(b)) });
       if (S.loi(m, u)) throw new Error('Máy chủ hỏng');
-      const r = await goi(m, u, b); if (r.ma !== 200) throw new Error(r.than?.error ?? String(r.ma)); return r.than;
+      S.dang++;
+      try { const r = await goi(m, u, b); if (r.ma !== 200) throw Object.assign(new Error(r.than?.error ?? String(r.ma)), { status: r.ma, details: r.than?.details }); return r.than; } finally { S.dang--; }
     } });
   const thay: Record<string, unknown> = { addEventListener() {}, removeEventListener() {}, location: { pathname: '/', search: '', href: 'http://x/' }, innerWidth: 1440, window: g, requestAnimationFrame: () => 0, matchMedia: () => ({ matches: false, addEventListener() {} }),
     document: { addEventListener() {}, removeEventListener() {}, querySelector: () => null, documentElement: {}, body: {} }, ...Object.fromEntries(['localStorage', 'sessionStorage'].map((k) => [k, { getItem: () => null, setItem() {}, removeItem() {} }])) };
@@ -50,7 +53,7 @@ async function napWebThiThat(goi: (m: string, url: string, body?: unknown) => Pr
   try {
     const goc = process.cwd().replace(/\\/g, '/');
     const ra = await build({
-      stdin: { resolveDir: goc, loader: 'ts', contents: `export { PanelSauThi } from './web/src/modules/congViec/PanelSauThi.tsx'; export { useThiThat } from './web/src/modules/students/hoSo/useThiThat.ts';` },
+      stdin: { resolveDir: goc, loader: 'ts', contents: nguon },
       bundle: true, write: false, format: 'esm', platform: 'node', jsx: 'automatic', logLevel: 'silent', define: { 'import.meta.env': '{}' }, loader: { '.css': 'empty', '.woff2': 'empty', '.svg': 'empty', '.png': 'empty' }, alias: { '@shared': `${goc}/shared` },
       plugins: [{ name: 'gia', setup(b: any) {
         b.onResolve({ filter: /^react(-dom)?(\/.*)?$/ }, () => ({ path: 'react', namespace: 'gia' }));
@@ -61,14 +64,14 @@ async function napWebThiThat(goi: (m: string, url: string, body?: unknown) => Pr
     const m = await import(`data:text/javascript;base64,${Buffer.from(ra.outputFiles[0].text).toString('base64')}`);
     /** Vẽ tới khi đứng yên (nạp đủ dữ liệu, chạy hết effect). */
     const mo = (f: (m: any) => any) => {
-      S.h = []; S.doc.clear(); S.gui = []; S.toast = null; S.loi = () => false;
+      S.h = []; S.doc.clear(); S.cu.clear(); S.gui = []; S.toast = null; S.bao = []; S.loi = () => false;
       return async () => {
         for (let n = 0; n < 40; n++) {
-          await new Promise((r) => setTimeout(r, 0));
+          do await new Promise((r) => setTimeout(r, 0)); while (S.dang);
           S.i = 0; S.eff = []; S.doi = false; S.can.clear();
           const r = f(m); S.eff.forEach((e) => e());
-          if (!S.can.size && !S.doi) return r;
-          for (const u of S.can) S.doc.set(u, (await goi('GET', u)).than);
+          if (!S.can.size && !S.doi && !S.dang) return r;
+          for (const u of S.can) { S.doc.set(u, (await goi('GET', u)).than); S.cu.delete(u); }
         }
         throw new Error('vẽ mãi không đứng yên');
       };
@@ -77,7 +80,7 @@ async function napWebThiThat(goi: (m: string, url: string, body?: unknown) => Pr
   } catch (e) { don(); throw e; }
 }
 /** Mọi phần tử khớp trong cây phần tử (cả `props.chan` của khung). */
-const timPt = (e: any, f: (y: any) => boolean, ds: any[] = []): any[] => { for (const y of [e].flat(9)) if (y && typeof y === 'object') { if (y.props && f(y)) ds.push(y); if (y.props) for (const v of Object.values(y.props)) if (v && typeof v === 'object') timPt(v, f, ds); } return ds; };
+export const timPt = (e: any, f: (y: any) => boolean, ds: any[] = []): any[] => { for (const y of [e].flat(9)) if (y && typeof y === 'object') { if (y.props && f(y)) ds.push(y); if (y.props) for (const v of Object.values(y.props)) if (v && typeof v === 'object') timPt(v, f, ds); } return ds; };
 
 export async function runPrDot40c2Tests(t: YThucTestKit) {
   const { check, checkAsync, assert, conn, TODAY, P, addDays } = t as any;

@@ -6,7 +6,7 @@ import { KhungPanel, NutTiep } from '../../ui/KhungPanel.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { Empty, ErrorState, SectionNote, Skeleton, Th } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { HangLichMt, sauNgayThi, type BangLichMt } from './HangLichMt.tsx';
+import { HangLichMt, daXoaMt, sauNgayThi, type BangLichMt } from './HangLichMt.tsx';
 import { t } from '@shared/i18n/index.ts';
 import { ngay, tuanLich } from '@shared/domain/index.ts';
 import { baoXepCoHoanTac } from '../test/keHoach/hoanTacXep.ts';
@@ -42,35 +42,37 @@ export function StudentPlanPanel({ cycleId, studentName, ratio, onSuaThongTin, o
   const applyPlan = async () => {
     setBusy(true);
     try {
-      const r = await api.post<{ created: number; moved: number; kept: number; dao?: number }>(
+      const r = await api.post<{ created: number; moved: number; kept: number; boThi: number; dao?: number }>(
         `/cycles/${cycleId}/apply-suggested-mocks`, {},
       );
       invalidate('/attempts'); invalidate('/classes'); invalidate('/students'); invalidateGop('/my-work');   // PTA 30/11: lịch MT xếp xong → việc "Xếp lịch MT" hết
       /* R2 C7: Hoàn tác — lượt vừa tạo / dời về như trước (máy chủ chụp `dao`). */
-      baoXepCoHoanTac(toast, [r.dao], 'ok',
+      const boThi = r.boThi ? t('{n} lượt vướng ngày thi', { n: r.boThi }) : null;
+      if (!r.created && !r.moved) toast.push('info', boThi ?? t('Lịch đã đúng'));
+      else baoXepCoHoanTac(toast, [r.dao], 'ok',
         t('Đã lên lịch: thêm {them} lượt, xếp {doi} lượt', { them: r.created, doi: r.moved })
-        + (r.kept ? t(', giữ nguyên {n} lượt đã có lịch', { n: r.kept }) : ''), () => { doiLich(); invalidate('/students'); invalidateGop('/my-work'); });
+        + (r.kept ? t(', giữ nguyên {n} lượt đã có lịch', { n: r.kept }) : '') + (boThi ? `, ${boThi}` : ''), () => { doiLich(); invalidate('/students'); invalidateGop('/my-work'); });
       sugg.reload(); onDone();
     } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
   };
 
-  const { homNay } = useNgayNghiepVu();
   const bang = sugg.data;
   const rows = bang?.hang ?? [];
   /* Có gì để áp không — cờ `apDuoc` của máy chủ (cùng luật với lúc Áp lịch): chỉ lượt chưa có lịch; lượt đã có lịch giữ nguyên (chủ SP 10/11). */
-  const actionable = rows.filter((r) => r.apDuoc).length;
+  const actionable = rows.filter((r) => r.apDuoc).length, vuongThi = rows.filter((r) => r.boThi).length;
   /* B5-10: lượt chưa thi đã xếp KHÁC tuần đề xuất (người dời, chuyển lớp…) — Áp lịch giữ nguyên (quyết định, không phải lỗi) nhưng không phải "Lịch đã đúng". */
-  const khacDeXuat = rows.filter((r) => r.luot && !r.luot.lichSu && (r.luot.trangThai === 'da-xep' || r.luot.trangThai === 'chua-xep')
+  const khacDeXuat = rows.filter((r) => r.luot && !r.luot.lichSu && !daXoaMt(r.luot) && (r.luot.trangThai === 'da-xep' || r.luot.trangThai === 'chua-xep')
     && r.periodId !== null && r.existingPeriodId !== null && r.existingPeriodId !== r.periodId).length;
   /* MT-QUA-THI (PTA 26/11): ngày thi cụ thể (thi thật đã nhập, không thì dự kiến — như `ngayThiSauThi`) ở đầu panel; Head dời MT về trước ngày này. */
   const ngayThi: string | null = (cycle.data?.thi_that_ngay ?? cycle.data?.exam_date ?? null)?.slice(0, 10) ?? null;
-  const soSauThi = rows.filter((r) => sauNgayThi(r.luot, ngayThi)).length;
+  const { homNay } = useNgayNghiepVu();
+  const soSauThi = rows.filter((r) => sauNgayThi(r.luot, ngayThi)).length, daThi = !!ngayThi && ngayThi < homNay;
   /* N130 (chủ SP 02/12): mỗi tuần MỘT lượt MT / HV — dữ liệu cũ còn hai lượt chưa thi cùng tuần → nói ở đầu bảng (việc QL "Xếp lại MT trùng tuần" mở panel này). */
   const trungTuan = (() => {
     const m = new Map<string, number[]>();
     for (const r of rows) {
       const l = r.luot;
-      if (!l || l.lichSu || (l.trangThai !== 'da-xep' && l.trangThai !== 'chua-xep')) continue;
+      if (!l || l.lichSu || daXoaMt(l) || (l.trangThai !== 'da-xep' && l.trangThai !== 'chua-xep')) continue;
       for (const w of new Set(l.kyNang.filter((k) => !k.daThi && k.weekStart).map((k) => k.weekStart!.slice(0, 10)))) m.set(w, [...(m.get(w) ?? []), r.attemptNo]);
     }
     return [...m].filter(([, a]) => a.length > 1).sort(([a], [b]) => a.localeCompare(b));
@@ -93,7 +95,7 @@ export function StudentPlanPanel({ cycleId, studentName, ratio, onSuaThongTin, o
               {ngayThi && (
                 <p className="mb-3 text-sm text-slate-300">
                   {t('Ngày thi')}: <span className="font-semibold tabular-nums text-slate-100">{ngay(ngayThi, homNay)}</span>
-                  {soSauThi > 0 && <span className="font-semibold text-late"> · {t('{n} MT xếp sau ngày thi — dời về trước hoặc xoá', { n: soSauThi })}</span>}
+                  {soSauThi > 0 && <span className="font-semibold text-late"> · {daThi ? t('{n} MT không cần nữa', { n: soSauThi }) : t('{n} MT xếp sau ngày thi — dời về trước hoặc xoá', { n: soSauThi })}</span>}
                 </p>
               )}
               <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
@@ -101,6 +103,7 @@ export function StudentPlanPanel({ cycleId, studentName, ratio, onSuaThongTin, o
                 {/* OV-11d (HV-22): không áp được thì nói lý do bằng chữ (không nút mờ). */}
                 {!bang?.coTheXep ? <span className="text-xs text-slate-400">{t('Head xếp lịch MT')}</span>
                   : actionable ? <button className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={applyPlan}>{t('Áp lịch cho {n} lượt', { n: actionable })}</button>
+                  : vuongThi ? <span className="text-xs text-slate-400">{t('{n} lượt vướng ngày thi', { n: vuongThi })}</span>
                   : !trungTuan.length && !soSauThi && <span className="text-xs text-slate-400">{khacDeXuat ? t('{n} lượt khác tuần đề xuất · giữ lịch đã xếp', { n: khacDeXuat }) : t('Lịch đã đúng')}</span>}
               </div>
               {trungTuan.map(([w, ds]) => (

@@ -4,6 +4,7 @@ import { fmtBand } from '../../lib/format.ts';
 import { taoOLuu, type TrangThaiO } from '../../lib/luuChac.ts';
 import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ChuDich } from '../../ui/ChuDich.tsx';
+import { HaiBan } from '../../ui/HaiBan.tsx';
 import { BoLocDoan } from '../../ui/ui.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
@@ -52,7 +53,7 @@ document.addEventListener('pointerdown', () => { dangNhan = true; }, true);
 for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { dangNhan = false; setTimeout(() => cho.splice(0).forEach((f) => f()), 0); }, true);
 const sauBam = (f: () => void) => { if (dangNhan) cho.push(f); else f(); };
 
-type Bao = { hv: number; chu: string; nut: [string, () => void][] };
+type Bao = { hv: number; chu: string; nut: [string, () => void][]; /** Người khác vừa sửa ô đang gõ. */ trung?: Parameters<typeof HaiBan>[0] };
 type DatBao = (khoa: string, x: Bao | null) => void;
 
 /**
@@ -85,9 +86,8 @@ function useO({ khoa, hv, ten, goc, gui, datBao }: { khoa: string; hv: number; t
   const chua = chu.trim() !== goc && tt.tt !== 'dang' && tt.tt !== 'xong';
   useEffect(() => {
     datBao(khoa, !chua ? null : {
-      hv, chu: xd ? `${tt.ly || t('Ô này vừa có người sửa')}: ${goc || t('để trống')}` : tt.tt === 'loi' ? tt.ly : '',
-      nut: xd ? [[t('Giữ của tôi'), () => { setXd(false); void o.luu(); }], [goc ? t('Dùng bản mới') : t('Để trống'), () => { setXd(false); go(goc); }]]
-        : tt.tt === 'loi' ? [[t('Thử lại'), () => void o.luu()]] : [],
+      hv, chu: tt.tt === 'loi' ? tt.ly : '', nut: tt.tt === 'loi' ? [[t('Thử lại'), () => void o.luu()]] : [],
+      trung: xd ? { bao: tt.ly || t('Ô này vừa có người sửa'), kia: goc, onGiu: () => { setXd(false); void o.luu(); }, onDung: () => { setXd(false); go(goc); } } : undefined,
     });
   }, [chua, xd, tt, goc]); // eslint-disable-line react-hooks/exhaustive-deps
   return { chu, go, tra: () => { setXd(false); go(goc); }, luu: (v: string) => { if (v !== chu) go(v); if (!xd) void o.luu(); } };
@@ -460,7 +460,7 @@ export function LuoiTienDo({ cot, ems, tenHv, bai, baiChung, truocBai, truocCode
                 </tr>
               )}
               {ems.map((em) => {
-                const cuaEm = bai.filter((d) => d.studentId === em.id), cu = truocBai.filter((d) => d.studentId === em.id), chon = tich.has(em.id), can = [...bao].filter(([, x]) => x.hv === em.id && x.chu);
+                const cuaEm = bai.filter((d) => d.studentId === em.id), cu = truocBai.filter((d) => d.studentId === em.id), chon = tich.has(em.id), can = [...bao].filter(([, x]) => x.hv === em.id && (x.chu || x.trung));
                 return (
                   <tr key={em.id} data-dong="" className={chon ? 'tich' : undefined}>
                     {s && <td className="o"><input type="checkbox" checked={chon} aria-label={t('Chọn {ten}', { ten: em.fullName })}
@@ -488,7 +488,7 @@ export function LuoiTienDo({ cot, ems, tenHv, bai, baiChung, truocBai, truocCode
                           <ONhanXet em={em} goc={gopNhanXet(cuaEm)} gui={guiNx(em)} datBao={datBao} />
                           <span className="hs" aria-live="polite">{vua?.o === `hv${em.id}` && <><span className="text-ok" role="img" aria-label={t('Đã lưu')}>✓</span><button type="button" className="link-nho" onClick={() => lui(vua.luot)}>{t('Hoàn tác')}</button></>}</span>
                         </div>
-                        {can.map(([khoa, x]) => <p key={khoa} className="btd-can" role="alert"><span>{x.chu}</span>{x.nut.map(([nhan, lam]) => <button key={nhan} type="button" className="link-nho" onMouseDown={(e) => e.preventDefault()} onClick={lam}>{nhan}</button>)}</p>)}
+                        {can.map(([khoa, x]) => (x.trung ? <HaiBan key={khoa} {...x.trung} /> : <p key={khoa} className="btd-can" role="alert"><span>{x.chu}</span>{x.nut.map(([nhan, lam]) => <button key={nhan} type="button" className="link-nho" onMouseDown={(e) => e.preventDefault()} onClick={lam}>{nhan}</button>)}</p>))}
                         {cu.length > 0 && <p className="btd-cu"><b>{truocCode}</b> <TomTat ds={cu} ngang /></p>}
                       </td>
                     )}
@@ -566,8 +566,8 @@ export function OHoc({ classId, tuan, cot, o, truoc, truocCode, datBao, onDoi }:
         </span>
       </div>
       {xd ? (
-        <p className="btd-can" role="alert"><span>{xd.bao}: {xd.o?.noiDung ?? t('để trống')}</span>
-          {nut(t('Giữ của tôi'), () => void ghi(chu.trim(), xd.moc, xd.o))}{nut(xd.o ? t('Dùng bản mới') : t('Để trống'), () => { setBo(chu); setChu(xd.o?.noiDung ?? ''); gocCu.current = xd.o?.noiDung ?? ''; onDoi(xd.o); setXd(null); })}</p>
+        <HaiBan bao={xd.bao} kia={xd.o?.noiDung ?? null} onGiu={() => void ghi(chu.trim(), xd.moc, xd.o)}
+          onDung={() => { setBo(chu); setChu(xd.o?.noiDung ?? ''); gocCu.current = xd.o?.noiDung ?? ''; onDoi(xd.o); setXd(null); }} />
       ) : loi && <p className="btd-can" role="alert"><span>{loi}</span>{nut(t('Thử lại'), luu)}</p>}
       {dongTruoc}
     </div>
