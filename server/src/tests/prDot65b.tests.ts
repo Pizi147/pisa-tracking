@@ -142,4 +142,32 @@ export async function runPrDot65bTests(t: any) {
     chay(`DELETE FROM notifications WHERE kind = 'nghi_chua_nguoi'`);
     xoaTk(nguoi()); bang(tin().length, 0, 'không có việc thì không tin');
   }));
+
+  // ------------------------------------------------------------------ câu 13 · HV nào còn trống ô nào ở Báo cáo PH
+  const bc: any = await import('../classes/baoCaoPh.ts');
+  const dotBc: any = await import('../classes/dotBaoCaoPh.ts');
+  /** Lớp BE: GVCN, GV Listening, hai HV; một đợt thêm mở hôm nay. */
+  const lopBc = () => {
+    const [cn, gv] = [nguoi(), nguoi()], l = lop('BE', W(-4)); gan(l, cn, null); gan(l, gv, 'listening');
+    const ss = lam(() => intake.commitIntake(P.admin, { classId: l, taoViec: false, rows: [1, 2].map((i) => ({ fullName: `Thu D65B BC${i}`, startWeek: W(-4), email: emailThu(), dob: '2012-01-01' })) })).studentIds as number[];
+    return { l, cn, gv, ss };
+  };
+  const themDot = (l: number, p: any = HEAD, o: object = {}) => lam(() => dotBc.doiDotBaoCaoPh(p, { viec: 'them', classIds: [l], ten: 'Đợt thử 65b', mo: TODAY, han: addDays(TODAY, 7), ...o })).ma[0].ma as string;
+  check('65b-13 · Báo cáo PH: có nhận xét là đủ như cũ; người viết và Head thấy HV nào còn trống ô nào; chưa viết gì thì không kể', thu(() => {
+    const x = lopBc(), ma = themDot(x.l), [a, b] = x.ss;
+    const luu = (u: number, phan: string, s: number, muc: object, chu: string) => lam(() => bc.luuBaoCaoPh(loadPrincipal(u), x.l, { dot: ma, phan, studentId: s, muc, datSan: [], chu, diemSua: null }));
+    const xem = (p: any) => lam(() => bc.trangBaoCaoPh(p, x.l, ma)), em = (p: any, s: number) => xem(p).em.find((e: any) => e.id === s);
+    luu(x.gv, 'listening', a, { c1: 'tot', c3: 'kha' }, 'Nghe tốt');
+    luu(x.cn, 'chung', a, { i1: 'tot' }, '');
+    for (const p of [HEAD, loadPrincipal(x.gv)]) {
+      bang([em(p, a).o.listening, em(p, a).o.chung, em(p, a).o.reading], ['du', 'nhap', null], 'cách tính đủ giữ nguyên');
+      bang(em(p, a).trong, { chung: ['i2', 'i3', 'ii1', 'ii2', 'ii3', 'ii4', 'chu'], listening: ['c2', 'c4'] }, 'ô còn trống');
+      bang(em(p, b).trong, {}, 'HV chưa viết gì');
+    }
+    const L = d.boPhanBc('BE').find((k: any) => k.khoa === 'listening'), C = d.boPhanBc('BE')[0];
+    bang(d.tenOTrong(L, ['c2', 'c4']), ['Nắm bắt các thông tin cụ thể trong bài', 'Nghe hiểu đại ý chung của bài'], 'tên ô');
+    bang([d.tenOTrong(L, ['c1', 'c2', 'c3', 'c4']), d.tenOTrong(C, ['chu'])], [['Cả 4 tiêu chí'], ['Nhận xét cho PH']], 'trống hết tiêu chí');
+    luu(x.gv, 'listening', a, { c1: 'tot', c2: 'tot', c3: 'kha', c4: 'kha' }, 'Nghe tốt');
+    bang(Object.keys(em(HEAD, a).trong), ['chung'], 'điền hết thì hết nhắc');
+  }));
 }

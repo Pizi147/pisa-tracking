@@ -22,7 +22,7 @@ import { khoaCuaNguoi, type VaiCuaViec } from '../worklist/viecKhoa.ts';
 import { doiDuoc } from '../worklist/ghiDe.ts';
 import { CON_LAM } from '../worklist/hieuLuc.ts';
 import {
-  MUC_BC, RATIO_PASS_THRESHOLD, khoaBai, nhanBai, addDaysIso, laLienTuc, khongCoTest, boPhanMon, mondayOfDate, nguoiVietO, owningMonthOf, VAI_XUAT_BC, boCuaDot, boPhanBc, docDiemSua, dotMacDinh, dotTruoc, dsDotLop, emDuDot, kieuLopBc, nhanDotBc, phanDu, tenTabBaoCaoPh, phanKhongCan, soNgayQuaHan,
+  MUC_BC, RATIO_PASS_THRESHOLD, khoaBai, nhanBai, addDaysIso, laLienTuc, khongCoTest, boPhanMon, mondayOfDate, nguoiVietO, owningMonthOf, VAI_XUAT_BC, boCuaDot, boPhanBc, docDiemSua, dotMacDinh, dotTruoc, oTrongBc, dsDotLop, emDuDot, kieuLopBc, nhanDotBc, phanDu, tenTabBaoCaoPh, phanKhongCan, soNgayQuaHan,
 
   tieuChiPhan, type BanGhiBc, type DiemGocBc, type DoiNguoiViet, type DotBc, type KhongCan, type MucBc, type NguoiViet, type PhanBc, type QuyetKyNang, type TuyChinhDot,
 } from '../../../shared/domain/index.ts';
@@ -693,21 +693,25 @@ export function trangBaoCaoPh(p: Principal, classId: number, dotMa?: string | nu
   /* BO-BAO-CAO-PH: em đã bỏ vẫn trả (`bo` = ai, lúc nào) — web hiện mờ cuối bảng, không đếm "n/N"; QL / Admin Khôi phục. Một câu người bỏ, chỉ khi có em bỏ. */
   const chi = hvXem(d.ma);   // Đợt 56: GV lớp cũ chỉ thấy HV của mình, không thấy cả lớp
   const em = emCuaDot(c, bo, d, homNay, true).filter((e) => !chi || chi.has(e.id));
-  const o = new Map<string, 'du' | 'nhap'>();
+  const o = new Map<string, 'du' | 'nhap'>(), giao = qv?.get(d.ma), cuaToi = q.cuaToi(d);
+  const trong = new Map<number, Record<string, string[]>>(em.map((e) => [e.id, {}]));   // Đợt 65b: ô còn trống của phần người xem mở được
   if (em.length) {
-    for (const r of db().prepare(`SELECT b.student_id, b.phan, b.du FROM bao_cao_ph b WHERE b.dot = ? AND b.student_id IN (${DS_JSON}) AND (b.du = 1 OR ${CO_NHAP_SQL('b')})`)
-      .all(d.ma, JSON.stringify(em.map((e) => e.id))) as any[]) o.set(`${r.student_id}:${r.phan}`, r.du ? 'du' : 'nhap');
+    for (const r of db().prepare(`SELECT b.* FROM bao_cao_ph b WHERE b.dot = ? AND b.student_id IN (${DS_JSON}) AND (b.du = 1 OR ${CO_NHAP_SQL('b')})`)
+      .all(d.ma, JSON.stringify(em.map((e) => e.id))) as any[]) {
+      o.set(`${r.student_id}:${r.phan}`, r.du ? 'du' : 'nhap');
+      const ph = bo.find((x) => x.khoa === r.phan), ds = ph && (q.xem || cuaToi.has(r.phan) || giao?.has(r.phan)) ? oTrongBc(ph, docBanGhi(r)) : [];
+      if (ds.length) trong.get(r.student_id)![r.phan] = ds;
+    }
   }
   const boBoi = new Map<number, { ten: string | null; luc: string }>();
   if (em.some((e) => e.bo)) {
     for (const r of db().prepare(`SELECT b.student_id, b.luc, u.full_name FROM bao_cao_ph_bo_em b LEFT JOIN users u ON u.id = b.nguoi WHERE b.dot = ? AND b.class_id = ? AND b.student_id IN (${DS_JSON})`)
       .all(d.ma, classId, JSON.stringify(em.filter((e) => e.bo).map((e) => e.id))) as any[]) boBoi.set(r.student_id, { ten: r.full_name ?? null, luc: r.luc });
   }
-  const giao = qv?.get(d.ma);
   const nv = nguoiVietDot(classId, d, homNay);
   return {
-    ...chungTrang, dot: d.ma, daBo: null, sapMo: null, dotDau: null, phan: phanCot(nv, q.cuaToi(d), giao, em),
-    em: em.map((e) => ({ id: e.id, ten: e.ten, dob: e.dob, nguoi: riengCuaHv(nv, e.id, p.userId), o: Object.fromEntries(bo.map((x) => [x.khoa, o.get(`${e.id}:${x.khoa}`) ?? null])),
+    ...chungTrang, dot: d.ma, daBo: null, sapMo: null, dotDau: null, phan: phanCot(nv, cuaToi, giao, em),
+    em: em.map((e) => ({ id: e.id, ten: e.ten, dob: e.dob, trong: Object.fromEntries(bo.flatMap((x) => { const ds = !e.khong[x.khoa] && trong.get(e.id)![x.khoa]; return ds ? [[x.khoa, ds]] : []; })), nguoi: riengCuaHv(nv, e.id, p.userId), o: Object.fromEntries(bo.map((x) => [x.khoa, o.get(`${e.id}:${x.khoa}`) ?? null])),
       bo: e.bo ? boBoi.get(e.id) ?? { ten: null, luc: '' } : null, khong: e.khong, khongHoc: e.khongHoc, ghiDe: e.quyet?.can.filter((k) => e.khongHoc.includes(k)) ?? [] })),
   };
 }
