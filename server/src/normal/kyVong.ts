@@ -252,7 +252,7 @@ export function luuKyVong(p: Principal, classId: number, body: any): { luu: numb
 /** Đợt 71a: HV mà người khác đã chốt khác đi từ lúc mở khung (`cu` của dòng ≠ bản đang lưu): không ghi, không tạo Case, web hiện hai bản để chọn. Không gửi `cu` (hồ sơ HV, chốt Cuối khoá, trang cũ) thì không so. */
 export type TrungKyVong = { sid: number; ai: string | null; luc: string };
 /** Một kết luận viết gọn để so; chưa ai chốt (trống, hoặc máy tự suy) = ''. */
-const khoaKetLuan = (k: any): string => (!k || typeof k !== 'object' || k.tuDong ? ''
+export const khoaKetLuan = (k: any): string => (!k || typeof k !== 'object' || k.tuDong ? ''
   : JSON.stringify(k.dat ? [true] : [false, k.nguyenNhan ?? null, [...(Array.isArray(k.mon) ? k.mon : [])].sort(), k.ghiChu ?? null, k.tutor ?? null]));
 const aiVuaChot = (classId: number, sids: number[]): TrungKyVong[] => {
   const co = new Map<number, TrungKyVong>();

@@ -229,14 +229,14 @@ function HopChot({ em, ct, neo, onDong, onXong }: { em: Em; ct: string; neo: HTM
     if (chon === 'hoc_sinh' && !phuongAn.trim()) { setLoi(t('Ghi phương án.')); return; }
     setBusy(true); setLoi(null);
     try {
-      const r: any = await api.put(`/students/${em.id}/ket-luan-ft`, chon === 'dat' ? { dat: true }
-        : { dat: false, nguyenNhan: chon, mon: chon === 'trung_tam' ? mon : [], ...(chon === 'hoc_sinh' ? { ghiChu: phuongAn.trim() } : {}) });
+      const r: any = await api.put(`/students/${em.id}/ket-luan-ft`, chon === 'dat' ? { dat: true, cu: k ?? null }
+        : { dat: false, cu: k ?? null, nguyenNhan: chon, mon: chon === 'trung_tam' ? mon : [], ...(chon === 'hoc_sinh' ? { ghiChu: phuongAn.trim() } : {}) });
       invalidate('/classes'); invalidate('/students'); invalidate('/cases'); invalidate('/my-work');
       hoanTacKetLuan(toast, em.id, k ? { dat: k.dat, nguyenNhan: k.nguyenNhan ?? null, mon: k.mon ?? [], ghiChu: k.ghiChu ?? null, tutor: (k as any).tutor ?? null } : null,
         r?.taoCaseTutor ? t('Đã lưu — tạo {n} Case', { n: r.taoCaseTutor }) : r?.huyCase ? t('Đã lưu · huỷ {n} Case chưa có ghi nhận', { n: r.huyCase }) : t('Đã lưu'), onXong, r?.dao);   // R2 C11 · VH3 #5 dao
       if (r?.luuY) toast.push('info', dich(r.luuY));
       onXong();
-    } catch (e: any) { setLoi(e.message); } finally { setBusy(false); }
+    } catch (e: any) { if (e?.huy) onXong(); else setLoi(e.message); } finally { setBusy(false); }
   };
   return (
     <HopNeo neo={ref} nhan={t('Kết quả đầu ra · {ten}', { ten: em.ten })} rong={380} mui onNgoai={() => { if (!daSua) onDong(); }}>

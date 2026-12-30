@@ -75,11 +75,11 @@ export function KetLuanKhoa({ studentId, studentName, lop, classId, ct, cuoiKhoa
   const danhDauDat = async () => {
     try {
       const truoc = cuoiKhoa.ketLuanFt;
-      const r: any = await api.put(`/students/${studentId}/ket-luan-ft`, { dat: true });
+      const r: any = await api.put(`/students/${studentId}/ket-luan-ft`, { dat: true, cu: truoc });
       invalidate('/students'); invalidate('/cases'); onDoi();
       hoanTacKetLuan(toast, studentId, truoc, r?.huyCase ? t('Đã ghi: đạt Kỳ vọng · huỷ {n} Case chưa có ghi nhận', { n: r.huyCase }) : t('Đã ghi: đạt Kỳ vọng'), onDoi, r?.dao);
       if (r?.luuY) toast.push('info', dich(r.luuY));
-    } catch (e: any) { toast.push('error', e.message); }
+    } catch (e: any) { if (e?.huy) onDoi(); else toast.push('error', e.message); }   // giữ bản người kia: tải lại để thấy
   };
   return (
     <section id="ket-luan-khoa" aria-label={t('Kết luận khoá')} className="card hs-the">
@@ -164,13 +164,13 @@ function PanelKhongDat({ studentId, studentName, lop, ct, monTruot, ban, onDong,
     setBusy(true);
     try {
       const r: any = await api.put(`/students/${studentId}/ket-luan-ft`, {
-        dat: false, nguyenNhan: nn, mon: nn === 'trung_tam' ? mon : [], ...(nn === 'hoc_sinh' ? { ghiChu: ghiChu.trim() } : {}),
+        dat: false, nguyenNhan: nn, mon: nn === 'trung_tam' ? mon : [], ...(nn === 'hoc_sinh' ? { ghiChu: ghiChu.trim() } : {}), cu: ban,
       });
       invalidate('/students'); invalidate('/cases'); invalidate('/my-work');
       hoanTacKetLuan(toast, studentId, ban, r?.taoCaseTutor ? t('Đã ghi — tạo {n} Case', { n: r.taoCaseTutor }) : t('Đã ghi Kỳ vọng'), onXong, r?.dao);
       if (r?.luuY) toast.push('info', dich(r.luuY));
       onXong();
-    } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
+    } catch (e: any) { if (e?.huy) onXong(); else toast.push('error', e.message); } finally { setBusy(false); }
   };
   return (
     <KhungPanel tieuDe={t('Không đạt Kỳ vọng')} hocVien={studentName} lop={lop} onDong={onDong}

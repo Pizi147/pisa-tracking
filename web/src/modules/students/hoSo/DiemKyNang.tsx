@@ -105,7 +105,7 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
   let thTr = '';
   for (const w of tuan) { const c = tuanLich(w).split(' ')[1]; if (c !== thTr) { dsThang.push(c); thTr = c; } thangCua.push(String(dsThang.length - 1)); }
   const nhieu = dsThang.length > 3;
-  const thangDoc = Number(thangCua[tuan.indexOf(mt.find((m) => m.khoa === dangDoc)?.tuan ?? lop.find((b) => b.khoa === dangDoc)?.tuan ?? '')] ?? thangCua[tuan.indexOf(mondayOfDate(den))] ?? dsThang.length - 1);   // điểm đang đọc nằm ngoài trục (đầu vào) → mở ở tháng này, không ở tháng của Mock Test sắp tới
+  const thangDoc = Number(thangCua[tuan.indexOf(mt.find((m) => m.khoa === dangDoc)?.tuan ?? lop.find((b) => b.khoa === dangDoc)?.tuan ?? '')] ?? thangCua[tuan.indexOf(mondayOfDate(den))] ?? (mondayOfDate(den) < dauTuan ? 0 : dsThang.length - 1));   // điểm đang đọc nằm ngoài trục (đầu vào) → mở ở tháng này, không ở tháng của Mock Test sắp tới
   const cuoi = Math.min(dsThang.length - 1, Math.max(2, thangCuoi ?? (thangDoc > dsThang.length - 4 ? dsThang.length - 1 : thangDoc + 1)));
   const tuanHien = !nhieu || toanBo ? tuan : tuan.filter((_, i) => Number(thangCua[i]) <= cuoi && Number(thangCua[i]) > cuoi - 3);
   if (cotDau && tuanHien[0] === tuan[0]) cotDau.cot = 'vao';
@@ -164,7 +164,7 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
 
   /* Chỉ những cột có dữ liệu: khoá thường hai lần Test thì hai cột, chưa ghi bài lớp thì không có cột Trên lớp. */
   const coLop = ds.some((r) => lopMoi(r.category));
-  const cot = ['minmax(0, 1fr)', ...baLan.map((_, i) => (i === cuoiLan ? '100px' : '50px')), ...(coLop ? ['74px'] : [])].join(' ');
+  const cot = ['minmax(0, 1fr)', ...baLan.map((_, i) => (i === cuoiLan ? '100px' : ratio ? '64px' : '50px')), ...(coLop ? ['74px'] : [])].join(' ');
   const congTac = (
     <span className="hs-doi" role="group" aria-label={t('Kiểu xem')}>
       {(['bieu', 'bang'] as const).map((k) => <button key={k} type="button" aria-pressed={xem === k} onClick={() => setXem(k)}>{k === 'bieu' ? t('Biểu đồ') : t('Bảng')}</button>)}

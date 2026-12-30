@@ -1,7 +1,7 @@
 import { db, docTruoc, theoLo } from '../db.ts';
 import { tachMaNhom } from '../cases/cases.ts';
 import { datNho } from '../platform/nguCanhRequest.ts';
-import { khongKyVong, laMtThem, daHuyThat, khongCoTest, xepLuot, monHocCua, ASSESSED_SKILLS, ROUTE_KHAC, tenKhac, BASELINE_SOURCE_LABEL, CYCLE_OUTCOME_LABEL, ENTRY_SKILLS, kyNangHuy, kyNangSosMt0, ketLuanKyVong, ASSESSED_SKILL_LABEL, INTERVENTION_KIND_LABEL, PERMISSIONS, caseHeadline, issueLabel, caseCategoryLabel, categoryOf, nhanLoTrinhMt, tenRoute, cauTomTat, ketQuaTestGanNhat, oHocThuat, oSapToi, oYThuc, trangThaiLichThi, tachNhanLichThi, bacHoacNgoaiThang, nhanLoaiXuLy, programmeOf, tenBacKe, tenMonNgan, mocKeTiep, LUOT_DA_XOA_SQL, LUOT_HUY_HET_SQL, studyWeekOf, tenMon, tuanHocTai, tuanLich, type AssessedSkill, type InterventionKind, kyNangXongThieu, kyThiCuaChuongTrinh, ketQuaKyThi, nhanBaiThuong, ATTEMPT_KIND_SHORT, laChuongTrinhGoc, laLienTuc, type ProgrammeCode, coONhapLienHe, docLayLai, duocDoiKck, chuMon, chuMonCt, type LienHe, locLienHe, boMonTheoLuot, daGhiLuot, huyVangKn, XEM_TOI_KHI_XONG, gopGvKyNang, khongChiaMon, monBanGiao } from '../../../shared/domain/index.ts';
+import { tuanDauLt, khongKyVong, laMtThem, daHuyThat, khongCoTest, xepLuot, monHocCua, ASSESSED_SKILLS, ROUTE_KHAC, tenKhac, BASELINE_SOURCE_LABEL, CYCLE_OUTCOME_LABEL, ENTRY_SKILLS, kyNangHuy, kyNangSosMt0, ketLuanKyVong, ASSESSED_SKILL_LABEL, INTERVENTION_KIND_LABEL, PERMISSIONS, caseHeadline, issueLabel, caseCategoryLabel, categoryOf, nhanLoTrinhMt, tenRoute, cauTomTat, ketQuaTestGanNhat, oHocThuat, oSapToi, oYThuc, trangThaiLichThi, tachNhanLichThi, bacHoacNgoaiThang, nhanLoaiXuLy, programmeOf, tenBacKe, tenMonNgan, mocKeTiep, LUOT_DA_XOA_SQL, LUOT_HUY_HET_SQL, studyWeekOf, tenMon, tuanHocTai, tuanLich, type AssessedSkill, type InterventionKind, kyNangXongThieu, kyThiCuaChuongTrinh, ketQuaKyThi, nhanBaiThuong, ATTEMPT_KIND_SHORT, laChuongTrinhGoc, laLienTuc, type ProgrammeCode, coONhapLienHe, docLayLai, duocDoiKck, chuMon, chuMonCt, type LienHe, locLienHe, boMonTheoLuot, daGhiLuot, huyVangKn, XEM_TOI_KHI_XONG, gopGvKyNang, khongChiaMon, monBanGiao } from '../../../shared/domain/index.ts';
 import { outcomeGroup } from '../cases/effectiveness.ts';
 import { demoToday } from '../demoConfig.ts';
 import { soHanGio } from '../../../shared/domain/hienThiNgay.ts';
@@ -18,6 +18,7 @@ import { lopHocCua } from '../classes/loTrinhTiep.ts';
 import { daiHocVien, lopTruocCua } from '../classes/daiChuyenLop.ts';
 import { cuoiKhoaTheoHocVien, docCuoiKhoaHv, emConMiniTest, emLenFtTu, miniTestCuaHocVien, quyenGhiMiniTest, type EmCuoiKhoa } from '../normal/cuoiKhoa.ts';
 import { mt0TheoLop } from '../normal/kyVong.ts';
+import { LUOT_XEM_DUOC } from '../yThuc/sosCha.ts';
 import { ensurePeriod, mondayOf } from '../platform/week.ts';
 import { boTaskCuaDong, lichGopCua, loadSkillRows, monLuotSql, tuanTheoId } from '../fasttrack/skillSchedule.ts';
 import { boMonThuong, duocDoiLoTrinh, duocDoiMon } from '../fasttrack/monDangKy.ts';
@@ -607,7 +608,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     ? conn
       .prepare(
         `SELECT a.*, c.code AS class_code, c.programme_code AS lop_ct, pr.code AS period_code, pr.week_start, pr.week_end AS period_end, (SELECT cy.route FROM learning_cycles cy WHERE cy.id = a.cycle_id) AS route, (SELECT cy.khong_cam_ket FROM learning_cycles cy WHERE cy.id = a.cycle_id) AS cy_kck,
-                ${LUOT_HUY_HET_SQL('a')} AS huyHet,
+                ${LUOT_HUY_HET_SQL('a')} AS huyHet, ${LUOT_XEM_DUOC} AS co_tuyen,
                 CASE WHEN a.kind = 'mtp' THEN (SELECT json_group_object(sc.skill, sc.band) FROM assessment_scores sc WHERE sc.attempt_id = a.id AND sc.band IS NOT NULL) END AS diem_mtp,
                 CASE WHEN a.kind = 'mtp' THEN (SELECT k.bo_task FROM attempt_skills k WHERE k.attempt_id = a.id AND k.skill = 'writing') END AS bo_task_mtp
            FROM assessment_attempts a
@@ -736,6 +737,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
       /* N383: tuần của từng kỹ năng thi ở tuần KHÁC tuần của lượt (kỹ năng cùng tuần không ghi). */
       tuanKyNang: Object.fromEntries((kyNangCua.get(a.id) ?? []).filter((k) => k.sit_status !== 'cancelled' && k.tuan && k.tuan !== a.week_start).map((k) => [k.skill, k.tuan])) as Record<string, string>,
       mode: t.mode,
+      /* K6-L01: lượt có tuyến Phối hợp SOS để mở. */ coTuyen: !!a.co_tuyen,
       caseId: c?.id ?? null, caseStatus: c?.status ?? null,
       /* PR-HSM (K4-33): kỹ năng từng dời do vắng / đang vắng · có phần bị huỷ mà lượt chưa huỷ. */
       doiKyNang: (kyNangCua.get(a.id) ?? []).filter((k) => k.absence_move_count > 0 || k.sit_status === 'absent').map((k) => k.skill as string),
@@ -1062,7 +1064,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
           monLop: boMonThuong(selected.programme_code).map((k) => ({ k, nhan: tenMonNgan(selected.programme_code, k) })), coTheDoiMon: selected.status === 'active' && duocDoiMon(p, { studentId }) } : {}),
         /** P13 KET-PET: kỳ thi Cambridge của lộ trình (KET / PET) — Target + thi thật theo thang này; null = không kỳ thi. */
         kyThi: !selected.route ? kyThiCuaChuongTrinh(selected.programme_code) : null,
-        target, khongCamKet: !!selected.khong_cam_ket, examPlan, startedAt: selected.started_at, endedAt: selected.ended_at,
+        target, khongCamKet: !!selected.khong_cam_ket, examPlan, tuanDau: tuanDauLt(startWeekSel?.week_start, selected.started_at, selected.ended_at), startedAt: selected.started_at, endedAt: selected.ended_at,
         /** N239: Số lượng MT HV mua — null = mặc định lộ trình, 0 = nhập HV để trống (thiếu thông tin). */
         soMt: selected.so_mt ?? null,
         status: selected.status,

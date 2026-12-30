@@ -7,7 +7,7 @@ import { THAM_SO_TOI_DA, db, theoLo } from '../db.ts';
 import { LOP_GAN_NHAT_ORDER } from '../yThuc/access.ts';
 import { soTenViet } from '../../../shared/domain/tenViet.ts';
 import { DA_HUY_THAT_SQL,
-  ASSESSED_SKILLS, MON_GOP, diemW12, HUONG_TIEP_TK_NHAN, LY_DO_DONG_NHAN, PERMISSIONS, chuKetQuaKyThi, ketQuaKyThi, ketQuaThiThat, type KetQuaKyThi, kyThiCuaChuongTrinh, khoangTuan, luotDaiDien, tenMonNgan, tuanLich,
+  ASSESSED_SKILLS, MON_GOP, diemW12, HUONG_TIEP_TK_NHAN, LY_DO_DONG_NHAN, PERMISSIONS, chuKetQuaKyThi, ketQuaKyThi, ketQuaThiThat, type KetQuaKyThi, kyThiCuaChuongTrinh, khoangTuan, tuanDauLt, luotDaiDien, tenMonNgan, tuanLich,
   type HuongTiepTk, type LyDoDong, ATTEMPT_KIND_LABEL, nhanBaiThuong, tenRoute, xepLuot } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notFound } from '../util.ts';
@@ -96,7 +96,7 @@ export function cacLoTrinh(p: Principal, studentId: number): DongCacLoTrinh[] {
   require_(p, PERMISSIONS.STUDENT_VIEW, { studentId }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
   const conn = db();
   const homNay = demoToday();
-  const cycles = conn.prepare('SELECT * FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC').all(studentId) as any[];
+  const cycles = conn.prepare('SELECT cy.*, (SELECT rp.week_start FROM report_periods rp WHERE rp.id = cy.start_period_id) AS tuan_lt FROM learning_cycles cy WHERE cy.student_id = ? ORDER BY cy.seq DESC').all(studentId) as any[];
   if (!cycles.length) return [];
   cycles.push(...cycles.splice(1).sort((a, b) => b.id - a.id));   // N558: lộ trình đã về lộ trình cũ có `seq` nhỏ hơn: các dòng sau xếp theo lúc mở
   const bc = new Map<number, any>();
@@ -129,12 +129,12 @@ export function cacLoTrinh(p: Principal, studentId: number): DongCacLoTrinh[] {
       const lopCuaLoTrinh = luot.filter((a) => a.cycle_id === c.id);
       return {
         id: c.id, ten: c.route ? `Fast Track · ${tenRoute(c)}` : ct?.name ?? 'Lộ trình', lop: lopDang?.code ?? null, batDau: c.started_at, ketThuc: null,
-        thoiGian: khoangTuan(c.started_at, null, homNay), dangHoc: c.status === 'active', lyDo: null,
+        thoiGian: khoangTuan(tuanDauLt(c.tuan_lt, c.started_at, null), null, homNay), dangHoc: c.status === 'active', lyDo: null,
         ketQua: ketQuaKyThiGon(c) ?? ketQuaSong(c, lopCuaLoTrinh, diem, lichGop), huong: null, buocTiep, gvcn: null,
       };
     }
     return {
-      id: c.id, ten: tenLoTrinh(b, c.route_ten), lop: b.class_code, batDau: b.bat_dau_ngay, ketThuc: b.dong_ngay, thoiGian: khoangTuan(b.bat_dau_ngay, b.dong_ngay, homNay),
+      id: c.id, ten: tenLoTrinh(b, c.route_ten), lop: b.class_code, batDau: b.bat_dau_ngay, ketThuc: b.dong_ngay, thoiGian: khoangTuan(tuanDauLt(c.tuan_lt, b.bat_dau_ngay, b.dong_ngay), b.dong_ngay, homNay),
       dangHoc: false, lyDo: b.ly_do, ketQua: ketQuaKyThiGon(c) ?? ketQuaBanChup(b), huong: nhanHuong(b.huong_tiep), buocTiep, gvcn: b.gvcn_ten ?? null,
       ...(suaLt && c.route ? { suaLt, route: c.route as string } : {}),
     };
@@ -175,7 +175,7 @@ const monKqdr = (x: string | null): string[] => { try { const v = JSON.parse(x ?
 
 export function tongKetLoTrinh(p: Principal, cycleId: number) {
   const conn = db();
-  const c = conn.prepare('SELECT * FROM learning_cycles WHERE id = ?').get(cycleId) as any;
+  const c = conn.prepare('SELECT cy.*, (SELECT rp.week_start FROM report_periods rp WHERE rp.id = cy.start_period_id) AS tuan_lt FROM learning_cycles cy WHERE cy.id = ?').get(cycleId) as any;
   if (!c) throw notFound('Không tìm thấy lộ trình');
   require_(p, PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
   if (c.status === 'active') throw notFound('Lộ trình chưa kết thúc');
@@ -205,7 +205,7 @@ export function tongKetLoTrinh(p: Principal, cycleId: number) {
     /** N264: nguồn đầu vào (`baseline_source`) — 'mt0' + lượt MT0 trong bảng → dòng MT0 là dòng Đầu vào. */
     dauVaoNguon: b.dau_vao_nguon as string | null,
     target: b.target as number | null, khongCamKet: !!b.khong_cam_ket,
-    thoiGian: khoangTuan(b.bat_dau_ngay, b.dong_ngay, homNay), lyDo: b.ly_do as LyDoDong, lyDoNhan: LY_DO_DONG_NHAN[b.ly_do as LyDoDong] ?? null,
+    thoiGian: khoangTuan(tuanDauLt(c.tuan_lt, b.bat_dau_ngay, b.dong_ngay), b.dong_ngay, homNay), lyDo: b.ly_do as LyDoDong, lyDoNhan: LY_DO_DONG_NHAN[b.ly_do as LyDoDong] ?? null,
     dich: { target: b.target as number | null, thiDuKien: b.thi_du_kien_nhan as string | null },
     /* P13 KET-PET: thang + kết quả thi thật Cambridge của khoá (đọc lộ trình, Đạt so Target lúc nhập). */
     ...(() => { const kt = !c.route ? kyThiCuaChuongTrinh(c.programme_code) : null;

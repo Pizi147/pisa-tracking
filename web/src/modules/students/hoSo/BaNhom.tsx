@@ -17,7 +17,7 @@ const chuThuong = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 /** `onSos` null = chỉ đọc (BPXL). Lớp thường không có ô SOS. */
 export function NhomSosPa({ attempts, homNay, ratio, bang, onSos, onCase }: {
   attempts: readonly LuotTomTat[]; homNay: string; ratio: boolean; bang: Parameters<typeof tomPa>[0];
-  onSos: ((luot: number) => void) | null; onCase: (caseId: number, paId: number) => void;
+  onSos: (() => void) | null; onCase: (caseId: number, paId: number) => void;
 }) {
   const nut = useRef<HTMLButtonElement>(null), [mo, setMo] = useState(false);
   const pa = tomPa(bang), g = ratio ? null : ketQuaTestGanNhat(attempts, homNay);
@@ -27,7 +27,7 @@ export function NhomSosPa({ attempts, homNay, ratio, bang, onSos, onCase }: {
   return (
     <dl className="hs-so">
       {muc > 0 ? <div><dt>SOS</dt><dd>{onSos
-        ? <button type="button" aria-haspopup="dialog" className={CHIP_TO} onClick={() => onSos(g!.attemptId)}>{chip}</button> : <span className={CHIP_TO}>{chip}</span>}</dd></div>
+        ? <button type="button" aria-haspopup="dialog" className={CHIP_TO} onClick={onSos}>{chip}</button> : <span className={CHIP_TO}>{chip}</span>}</dd></div>
         : khong && <div><dt>SOS</dt><dd className="text-dim">{t('Không SOS')}</dd></div>}
       {pa.so > 0 && <div><dt>PA</dt><dd>
         <button ref={nut} type="button" aria-haspopup="dialog" aria-expanded={mo} className="hs-o-bam" onClick={() => setMo(!mo)}><b>{pa.so}</b> {chuThuong(dich(pa.chu!))}<IconGap mo={mo} className="h-3 w-3 text-dim" /></button>

@@ -35,7 +35,7 @@ type DuLieu = { lop: { id: number; code: string }; lopThuong: boolean; kyThi?: K
 type XemTruoc = { rows: { studentId: number; issues: VanDeNhap[] }[]; mtSeDoi: MtSeDoi[]; monHoc?: { studentId: number; dong: string[] }[] };
 
 const COT: { key: Cot; nhan: string; rong: number; so?: boolean }[] = [
-  { key: 'fullName', nhan: t('Họ và tên'), rong: 210 },
+  { key: 'fullName', nhan: t('Họ và tên'), rong: 240 },
   /* P8 (mockup k5): Môn học ngay sau tên — thấy được không cần cuộn ngang. */
   { key: 'monDangKy', nhan: t('Môn học'), rong: 300 },
   { key: 'dob', nhan: t('Ngày sinh'), rong: 190 },

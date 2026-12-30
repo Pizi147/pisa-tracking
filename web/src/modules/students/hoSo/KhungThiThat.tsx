@@ -160,7 +160,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
   return (
     <>
       <KhungPanel rong="viec" tieuDe={dangNhap ? t('Nhập điểm thi thật') : t('Tổng kết')} phu={<b className="hs-tk-ten">{hv.ten}</b>}
-        dau={{ dong2: [tenLt, khoangTuan(cy.startedAt, dong ? cy.endedAt ?? null : null, hn)] }} daSua={daSua} nhapGiu={!!x.chon} onDong={onClose}
+        dau={{ dong2: [tenLt, khoangTuan(cy.tuanDau ?? cy.startedAt, dong ? cy.endedAt ?? null : null, hn)] }} daSua={daSua} nhapGiu={!!x.chon} onDong={onClose}
         chan={{ huyPhai: true,
           trai: x.san && (coLichSu(c) || b.chon) ? <button type="button" className="hs-nut-chu" onClick={() => x.setLichSu(true)}>{t('Lịch sử')}</button> : undefined,
           phu: tt.tt === 'loi' || (dangNhap && daNhap) ? <>{tt.tt === 'loi' && <ChuLuu tt="loi" loi={tt.loi} />}{dangNhap && daNhap && <button type="button" className="btn btn-ghost" onClick={huyNhap}>{t('Huỷ sửa')}</button>}</> : undefined, chinh: nutChinh }}>
@@ -410,7 +410,7 @@ function BangTongKet({ p, ten, hn, boThiThat }: { p: DiemLt; ten: string; hn: st
           <tr key={m.khoa} className={m.khoa === 'thi' ? 'ht-thi' : m.khoa === 'vao' ? 'ht-dk' : undefined}>
             <td className="td"><span className="hs-ht-ten"><i aria-hidden className={`hs-dm hs-m-${m.loai}${m.loai === 'mt' && !coDiem(m) ? ' rong' : ''}`} /><span>
               <b>{m.khoa === 'vao' ? t('Đầu vào') : m.khoa === 'thi' ? t('Thi thật') : m.loai === 'thi' ? t('Thi thật trước') : m.ten}</b>
-              {m.khoa === 'thi' ? (vao ? <em>{t('so với đầu vào')}</em> : null) : m.khoa === 'vao' ? (p.cy.startedAt ? <em>{tuanLich(p.cy.startedAt, hn)}</em> : null) : m.loai === 'thi' ? <em>{ngayHan(m.iso)}</em> : m.iso ? <em>{tuanLich(m.iso, hn)}</em> : null}
+              {m.khoa === 'thi' ? (vao ? <em>{t('so với đầu vào')}</em> : null) : m.khoa === 'vao' ? (p.cy.tuanDau ?? p.cy.startedAt ? <em>{tuanLich((p.cy.tuanDau ?? p.cy.startedAt)!, hn)}</em> : null) : m.loai === 'thi' ? <em>{ngayHan(m.iso)}</em> : m.iso ? <em>{tuanLich(m.iso, hn)}</em> : null}
             </span></span></td>
             {coDiem(m) ? o(m) : <td className="td k dau cuoi" colSpan={ks.length}><em>{ks.length === 1 ? '–' : m.cho ?? t('Chưa có điểm')}</em></td>}
           </tr>

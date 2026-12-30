@@ -1,7 +1,7 @@
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, theoLoJson, tx } from '../db.ts';
 import { CHO_BAN_GIAO_SQL, datLaiHanKhiChuyenLop, giuVaTha, goChuongNhanCu } from '../cases/hanChuyenLop.ts';
 import { LUOT_LO_TRINH_CUOI_SQL } from '../students/tamDung.ts';
-import { DA_HUY_THAT_SQL, nhanDot, tenMonNgan, type DiemHv, cauHinh, viecKhiChot, CASE_OUTCOME_LABEL, nguongMiniTest, PERMISSIONS, tuanMuonNhatMt0, laLanGhiCuoi, caseDedupKey, categoryOf, chuHopKetLuan, coBaoPhKhiChot, boTroKhiChot, duongHoSoHocVien, tuanLich, chuMonTruot, goiYCuoiKhoa, kyHieuLop, kyNangLopDich, lichBoTro, ngay, tenMon, hanKyGhiKetQua, type BoTroMienPhi, type GoiYCuoiKhoa, type RegularSkill, MON_GOP, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
+import { gioVnHm, DA_HUY_THAT_SQL, nhanDot, tenMonNgan, type DiemHv, cauHinh, viecKhiChot, CASE_OUTCOME_LABEL, nguongMiniTest, PERMISSIONS, tuanMuonNhatMt0, laLanGhiCuoi, caseDedupKey, categoryOf, chuHopKetLuan, coBaoPhKhiChot, boTroKhiChot, duongHoSoHocVien, tuanLich, chuMonTruot, goiYCuoiKhoa, kyHieuLop, kyNangLopDich, lichBoTro, ngay, tenMon, hanKyGhiKetQua, type BoTroMienPhi, type GoiYCuoiKhoa, type RegularSkill, MON_GOP, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, canXacNhan, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
 import { can, isCoreTeacherOf, laAdminCua, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -43,7 +43,7 @@ import { chotYeuCau } from '../duyet/yeuCau.ts';
 import { tuanFinalCacLop } from '../classes/schedule.ts';
 import { allProgrammes, evaluateRegular, kemTenBai, maCtCuaLuot, nguongDatLop, tenBaiLop, tenBaiTu } from './regular.ts';
 import { tuanFinalCuaKhoa } from '../fasttrack/mt0.ts';
-import { KHONG_DAT_KHI_DAT, emDaSangFt, huyCaseKyVongKhongCon, kiemDongKyVong, viecPhKetLuanFt, luuYGiuCaseKyVong, mt0TheoLop, taoCaseKyVong, type DongCaseKyVong } from './kyVong.ts';
+import { KHONG_DAT_KHI_DAT, emDaSangFt, huyCaseKyVongKhongCon, khoaKetLuan, kiemDongKyVong, viecPhKetLuanFt, luuYGiuCaseKyVong, mt0TheoLop, taoCaseKyVong, type DongCaseKyVong } from './kyVong.ts';
 
 /**
  * CUỐI KHOÁ LỚP THƯỜNG — MỘT CỬA phía máy chủ (T47, T49, §6.3). Luật thuần ở `shared/domain/cuoiKhoa.ts`; file này chỉ đọc dữ liệu
@@ -937,7 +937,7 @@ export function miniTestCuaHocVien(sids: readonly number[]): Map<number, { id: n
  * Ghi ở `lo_trinh_tiep_theo` (em × lớp BE/ELE cũ) — đánh dấu được cả SAU khi đã sang FT; lúc đó `trung_tam` tạo Case Tutor NGAY. Đổi từ `trung_tam`
  * sang khác sau khi đã tạo → KHÔNG xoá Case (GV tự xử lý) — `luuY` nói rõ.
  */
-export function ghiKetLuanFt(p: Principal, sid: number, input: { dat?: unknown; nguyenNhan?: unknown; mon?: unknown; ghiChu?: unknown; tutor?: unknown }) {
+export function ghiKetLuanFt(p: Principal, sid: number, input: { dat?: unknown; nguyenNhan?: unknown; mon?: unknown; ghiChu?: unknown; tutor?: unknown; /** Đợt 71h: kết luận lúc mở. */ cu?: unknown }) {
   const conn = db();
   if (!conn.prepare('SELECT 1 FROM students WHERE id = ?').get(sid)) throw notFound('Không tìm thấy học viên.');
   if (!can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: sid })) throw forbidden('Chỉ Head mới đánh được Kỳ vọng.');
@@ -960,6 +960,15 @@ export function ghiKetLuanFt(p: Principal, sid: number, input: { dat?: unknown; 
   ).get(sid, sid) as any;
   if (!nguon) throw badRequest('Chỉ HV lên FT từ lớp FOU/BE/ELE mới có Kỳ vọng.');
   const lopBeEle = nguon.class_id as number, ftClass = (nguon.ft_class ?? null) as number | null;
+  /** Đợt 71h: người khác đã chốt khác đi từ lúc mở (`cu` ≠ bản đang lưu) thì hỏi trước khi ghi đè; trang cũ và Hoàn tác không gửi `cu`. */
+  const hoiNeuTrung = (moi: unknown) => {
+    if (input.cu === undefined) return;
+    const r = conn.prepare(`SELECT lt.*, u.full_name AS ai FROM lo_trinh_tiep_theo lt LEFT JOIN users u ON u.id = lt.updated_by WHERE lt.student_id = ? AND lt.class_id = ?`).get(sid, lopBeEle) as any;
+    const kl = ketLuanCuaDong(r).ketLuanFt, nay = khoaKetLuan(kl && kl.dat !== null ? kl : null);
+    if (khoaKetLuan(input.cu) === nay || khoaKetLuan(moi) === nay) return;
+    const kq = !nay ? 'chưa chốt' : kl!.dat ? 'Đạt' : ['Không đạt', kl!.nguyenNhan === 'hoc_sinh' ? 'Học viên' : 'Trung tâm', kl!.ghiChu].filter(Boolean).join(' · ');
+    canXacNhan('{ten} vừa đổi Kỳ vọng lúc {luc}: {kq} — ghi đè bằng kết luận của bạn?', { ten: r?.ai ?? '—', luc: r ? gioVnHm(r.updated_at) : '', kq }, 'Ghi đè', { khong: 'Giữ bản đó' });
+  };
   /* R2 C11 (rà 24/11): `dat: null` = BỎ kết luận (về "chưa kết luận" như trước lần đánh đầu) — Hoàn tác của Đạt / Không đạt. Case Kỳ vọng đã tạo giữ nguyên (GV tự xử lý). */
   if (input.dat === null) {
     return tx(() => {
@@ -988,6 +997,7 @@ export function ghiKetLuanFt(p: Principal, sid: number, input: { dat?: unknown; 
   const dong = kiemDongKyVong({ sid, dat: input.dat, nguyenNhan: input.nguyenNhan, mon: coMon ? input.mon : goiY?.monTruot ?? [], lyDo: input.ghiChu, tutor: input.tutor }, 'Kỳ vọng');
   const { dat, nguyenNhan, mon } = dong, ghiChu = dong.lyDo;
   return tx(() => {
+    hoiNeuTrung({ dat, nguyenNhan, mon, ghiChu, tutor: dong.tutor ?? null });
     const now = nowIso();
     conn.prepare(
       `INSERT INTO lo_trinh_tiep_theo (student_id, class_id, huong, ky_vong_dat, ky_vong_nguyen_nhan, ky_vong_mon, ky_vong_ghi_chu, ky_vong_tutor, updated_by, created_at, updated_at)
