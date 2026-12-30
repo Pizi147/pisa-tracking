@@ -229,10 +229,24 @@ export async function runPrDot67aTests(t: any) {
     const lich = () => all('SELECT attempt_id, skill, planned_period_id FROM attempt_skills WHERE attempt_id IN (?, ?) ORDER BY 1, 2', ia, ic), truoc = JSON.stringify(lich());
     xongCu(ia); xongCu(ic);
     bang(cps(a, moi).map((x) => x.slice(0, 2)), [[3, 1]], 'gắn lượt 1'); bang(cot(moi), ['cp1', 'cp2'], 'cột');
-    bang(cps(c, khac).map(([n, l, w]) => (n === 1 ? [n, l] : [n, l, w])), [[1, 1], [2, 2, 9]], 'Đợt 71e: bài có điểm lấy lượt gần nhất, bài chưa thi dời lượt sau');
-    bang(one(`SELECT status, cancel_reason FROM assessment_attempts WHERE student_id = ? AND attempt_no = 3`, c), { status: 'cancelled', cancel_reason: regular.LY_DO_HUY_CHUYEN_LOP }, 'hết lượt thì huỷ');
-    bang(cot(khac), ['cp1', 'cp2', 'cp3'], 'lớp vẫn hai lượt (cột cuối là lượt kế chưa xếp)');
+    bang(cps(c, khac).map(([n, l, w]) => (n === 1 ? [n, l] : [n, l, w])), [[1, 3], [2, 1, 3], [3, 2, 9]], 'lớp không còn lượt sau: bài chưa thi còn nguyên, bài có điểm lấy lượt kế');
     bang(JSON.stringify(lich()), truoc, 'tuần bài có điểm giữ nguyên');
+  }));
+
+  check('71e-24 · bài có điểm về lớp mới: lớp còn lượt sau thì bài chưa thi dời sang; bài tuần này không dời; gõ "-" không đẩy bài nào; không bao giờ huỷ bài chưa thi', thu(() => {
+    const cu = lopKet(), khac = lopKet(), nay = lopKet(), mot = lopKet(), [a, c, d, e] = them(cu, 4), [k] = them(khac), [n] = them(nay), [m] = them(mot);
+    const rai = (s: number) => lam(() => keHoach.xepMoiThuong(P.mbManager, { classId: cu, studentId: s, kind: 'cp1', tuan: { ...deu(1), listening: ky(-1) }, force: true })).id as number;
+    const ghi = (id: number, o: object) => lam(() => regular.saveRegularScore(P.admin, id, 'listening', o, TODAY)), DIEM = { score: 20, total: 30 };
+    const ia = rai(a), ic = rai(c), id = rai(d), ie = rai(e);
+    xep(khac, k, 1, 3); xep(khac, k, 2, 9); xep(nay, n, 1, 0); xep(mot, m, 1, 9);
+    chuyen(a, cu, khac); chuyen(c, cu, khac); chuyen(d, cu, nay); chuyen(e, cu, mot);
+    xep(khac, k, 3, 15); xep(nay, n, 2, 9);
+    const bai = (s: number, lop: number) => cps(s, lop).map(([so, l, w]) => (so === 1 ? [so, l] : [so, l, w]));
+    ghi(ia, DIEM); bang(bai(a, khac), [[1, 1], [2, 2, 9], [3, 3, 15]], 'còn lượt sau: dời');
+    ghi(ic, { noShow: true }); bang(bai(c, khac).slice(1), [[2, 1, 3], [3, 2, 9]], 'gõ "-": bài chưa thi giữ nguyên');
+    ghi(id, DIEM); bang(bai(d, nay).slice(1), [[2, 1, 0]], 'bài tuần này giữ nguyên');
+    ghi(ie, DIEM); bang(bai(e, mot), [[1, 2], [2, 1, 9]], 'lớp chỉ một lượt: không huỷ');
+    bang(one(`SELECT COUNT(*) n FROM assessment_attempts WHERE student_id IN (?, ?, ?, ?) AND status = 'cancelled'`, a, c, d, e).n, 0, 'không bài nào bị huỷ');
   }));
 
   check('71e-22 · bài có điểm về lớp mới: lượt đang giữ đã có điểm thì không đẩy, lấy lượt kế; lớp chỉ có HV này thì bài chưa thi còn nguyên', thu(() => {
@@ -242,7 +256,7 @@ export async function runPrDot67aTests(t: any) {
     const ia = rai(a), ic = rai(c); xep(moi, b, 1, 2); xep(moi, b, 2, 9); chuyen(a, cu, moi); chuyen(c, cu, le);
     bang(cps(a, moi), [[2, 1, 2], [3, 2, 9]], 'giữ hai lượt');
     const i2 = one('SELECT id FROM assessment_attempts WHERE student_id = ? AND attempt_no = 2', a).id; lam(() => regular.saveRegularScore(P.admin, i2, 'listening', { score: 20, total: 30 }, TODAY));
-    xongCu(ia); bang(cps(a, moi).map((x) => x.slice(0, 2)), [[1, 2], [2, 1]], 'lượt 1 đã có điểm: không đẩy');
+    xongCu(ia); bang(cps(a, moi).map((x) => x.slice(0, 2)), [[1, 3], [2, 1], [3, 2]], 'lượt 1 đã có điểm, lớp hết lượt sau: không đẩy');
     const c2 = xep(le, c, 1, 3); xongCu(ic); bang([one('SELECT status FROM assessment_attempts WHERE id = ?', c2).status, cps(c, le).length], ['planned', 2], 'lớp một HV: không huỷ bài chưa thi');
   }));
 

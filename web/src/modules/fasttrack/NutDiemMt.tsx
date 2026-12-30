@@ -8,7 +8,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { OChuaCham } from '../../ui/Nhan.tsx';
 import { t } from '@shared/i18n/index.ts';
-import { HopNhapDiem, nguCanhChiTiet, XEM_O } from './HopNhapDiem.tsx';
+import { HopNhapDiem, nguCanhChiTiet, nguCanhTaskKia, XEM_O } from './HopNhapDiem.tsx';
 import { useSaveScore, type Cell } from './ScoreEntry.tsx';
 
 export function NutDiemMt({ attemptId, skill, nhan, onDaLuu, onDiem, children }: {
@@ -61,12 +61,11 @@ function HopTuLuot({ attemptId, skill, neo, onDong, onDaLuu, onDiem }: { attempt
   const cell = cells.find((c) => c.skill === skill);
   useEffect(() => { if (cell) onDiem?.(cell); }, [cell?.band, cell?.rawScore]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!data || !cell) return null;
-  const kia = skill === 'writing1' ? 'writing2' : skill === 'writing2' ? 'writing1' : null;
   /* PR-43: cú bấm trong hộp (kể cả qua portal) không nổi lên hàng bảng có lệnh mở lượt — hộp mở tại chỗ, lưu / Hoàn tác / lỗi lưu ở lại hồ sơ (K4, K5). */
   return (
     <span className="contents" onClick={(e) => e.stopPropagation()}>
       <HopNhapDiem cell={cell} anchor={neo} onDong={onDong} onSave={(p, x) => save(skill, p, x)}
-        ctx={{ ...nguCanhChiTiet(data), bandTaskKia: kia ? cells.find((c) => c.skill === kia)?.band ?? null : undefined }} />
+        ctx={{ ...nguCanhChiTiet(data), ...nguCanhTaskKia(skill, (k) => cells.find((c) => c.skill === k)) }} />
     </span>
   );
 }

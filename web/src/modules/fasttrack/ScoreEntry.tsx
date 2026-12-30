@@ -111,6 +111,8 @@ export type SavePatch = {
   nhomNguyenNhan?: string[];
   /** Chấm trùng (PTA 30/11): điểm ô lúc mở hộp (`diemLucMoCua`) — máy chủ hỏi khi người khác vừa nhập điểm khác. */
   diemLucMo?: (number | null)[];
+  /** Đợt 71e: ghi "-" ở một task Writing — điểm task kia lúc mở hộp. */
+  diemLucMoKia?: Record<string, (number | null)[]>;
   /** Đợt 71e: nhận xét lúc mở ô — người khác vừa sửa thì máy chủ trả 409 (`laTrungChu`). */
   nhanXetLucMo?: string | null;
   /** Đợt 9: phần đã huỷ — tuần HV thi thật (ISO), máy chủ xếp phần thi về tuần đó. */
@@ -319,7 +321,8 @@ const DongVang = ({ id, chu }: { id?: string; chu: string | null }) => (chu
 /** K5-02: rời trang (link, Back) khi ô còn chữ đang gõ chưa gửi — URL khác là mất chữ. Khai ngoài component (hàm ổn định). */
 type Cho = { pathname: string; search: string; state?: unknown };
 /* Đợt 71e (K8-L04): Lịch Test tự ghi tuần ĐANG XEM lên địa chỉ (`state.ghimTuan`) thì lưới giữ nguyên, không mất chữ đang gõ → không giữ lại. */
-export const cungUrl = (tu: Cho, den: Cho) => tu.pathname === den.pathname && (tu.search === den.search || !!(den.state as { ghimTuan?: boolean } | null | undefined)?.ghimTuan);
+/* Back về mục lịch sử mang `ghimTuan` là đổi trang thật → vẫn hỏi. */
+export const cungUrl = (tu: Cho, den: Cho, kieu?: string) => tu.pathname === den.pathname && (tu.search === den.search || (kieu !== 'POP' && !!(den.state as { ghimTuan?: boolean } | null | undefined)?.ghimTuan));
 function useBaoLoiNhap(cau: string | null, onLoiNhap?: (cau: string | null) => void) {
   const bao = useRef(onLoiNhap);
   bao.current = onLoiNhap;
@@ -508,8 +511,12 @@ export function ODiemThuong({
   useEffect(() => { setDauTam(null); }, [cell.dau, cell.tuanDoiTu]);
   const dau = dauTam ?? cell.dau;
   const daDoi = cell.tuanDoiTu !== null && !cell.khongDuThi;
+  /* Đợt 71e: điểm của ô ở phím ĐẦU TIÊN — hàng tải lại giữa lúc đang gõ thì vẫn so với bản người gõ đã thấy. */
+  const lucGo = useRef<(number | null)[] | null>(null);
+  const diemLucGo = () => (dirty && lucGo.current) || [cell.diem, cell.tong];
+  const batDauGo = () => { if (!dirty) lucGo.current = [cell.diem, cell.tong]; setDirty(true); };
   const doiDau = async (bat: boolean): Promise<boolean> => {
-    const ok = await onDau(bat, bat ? () => void doiDau(false) : undefined, [cell.diem, cell.tong]);
+    const ok = await onDau(bat, bat ? () => void doiDau(false) : undefined, diemLucGo());
     if (ok) setDauTam(bat);
     return ok;
   };
@@ -596,7 +603,7 @@ export function ODiemThuong({
     const total = tt === '' ? null : Number(tt);
     setCanhBao(null);
     if (score === cell.diem && total === cell.tong) { setDirty(false); return; }
-    return gui(() => onSave({ score, total, diemLucMo: [cell.diem, cell.tong] }, score === null && cell.diem !== null ? { xoaDiem: true } : undefined));
+    return gui(() => onSave({ score, total, diemLucMo: diemLucGo() }, score === null && cell.diem !== null ? { xoaDiem: true } : undefined));
   };
   const huy = () => { setDiem(diemDaLuu()); setTong(tongDaLuu()); setDirty(false); setCanhBao(null); goDiem.current = false; };
 
@@ -753,7 +760,7 @@ export function ODiemThuong({
           const v = e.target.value.trim();
           /* Dự phòng: "--" lọt vào ô (bàn phím ảo không cho chặn trước) → giữ "-", đi đúng đường gõ lại "-". */
           if (goLai.doi(v)) return;
-          setDiem(e.target.value); setDirty(true); goDiem.current = true; 
+          setDiem(e.target.value); batDauGo(); goDiem.current = true; 
           if (canhBao?.o === 'diem') setCanhBao(null);
         }} onKeyDown={phim} />
       <span className="text-slate-500">/</span>
@@ -763,7 +770,7 @@ export function ODiemThuong({
         aria-invalid={canhBao?.o === 'tong' ? true : undefined} aria-describedby={canhBao?.o === 'tong' ? idLoi : undefined}
         aria-label={t('{tenMon} — tổng số câu', { tenMon })}
         onFocus={() => setVao('tong')} onBlur={() => setVao(null)}
-        onChange={(e) => { setTong(e.target.value); setDirty(true); }} onKeyDown={phim} />
+        onChange={(e) => { setTong(e.target.value); batDauGo(); }} onKeyDown={phim} />
       {lon && <NutDau title={nutDauTitle} an={!!cell.khongDuThi || (daDoi && !!cell.chuaToiTuan)} tat={busy} onBam={bamVang} />}
     </span>
     {/* Bấm chuột giữ con trỏ ở ô (`onMouseDown` chặn mặc định) nên không kích lưu-khi-rời-ô. Nút Vắng ngoài thứ tự Tab: bàn phím gõ "-", Tab vẫn là điểm → tổng → ⋯. */}

@@ -11,7 +11,7 @@ import { NhanKq } from '../../ui/Nhan.tsx';
 import { ChipDuoiKck } from '../../ui/KetQuaDot.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { DeadlinePill, apDiemVuaLuu, suaDuoc, useSaveScore, type Cell } from '../fasttrack/ScoreEntry.tsx';
-import { ODiemMt, chuVangO, type HopProps, type KetThucHop } from '../fasttrack/HopNhapDiem.tsx';
+import { ODiemMt, chuVangO, nguCanhTaskKia, type HopProps, type KetThucHop } from '../fasttrack/HopNhapDiem.tsx';
 import { useThaoTacO } from './thaoTacO.tsx';
 import { usePhienCham, type OnHet } from './phienCham.ts';
 import { fmtBand, skillLabel, skillShort, sosLabel } from '../../lib/format.ts';
@@ -483,7 +483,7 @@ function SheetRow({ row, lop, active, cot, cc, hien, tuanDangXem, tuanXem, onRel
       {...(moS === s ? hop : null)} dauKq={soKyVong(cell.band, kyVong)}
       onSave={(p, x) => save(s, p, x)} gvMacDinh={s === 'speaking' ? gvMacDinh : null}
       ctx={{ tenHv: row.studentName, lop, luot: tenLuot, attemptId: row.attemptId, kyVong: row.result.expectation ?? null, mt0: !!row.mt0Sos, mtCu: !!row.lichSu,
-        bandTaskKia: s === 'writing1' ? cellOf('writing2')?.band ?? null : s === 'writing2' ? cellOf('writing1')?.band ?? null : undefined }} />
+        ...nguCanhTaskKia(s, cellOf) }} />
   );
   /* OV-1b: mọi phần thi đã huỷ / bỏ khỏi đợt — lượt không còn "Đã lên lịch". */
   const huyHet = row.cells.every((c) => !c.required || (c.progress === 'cancelled' && !c.huyQuaHan));
@@ -730,7 +730,7 @@ function TheHv({ row, lop, active, tuanDangXem, tuanXem, onReload, gvMacDinh, mo
                     <ODiemMt cell={cell} lon anVang={!!vangHang} mo={moS === s} onMo={(m) => onMo(m ? s : null)} onTiep={(d, v) => onTiep(s, d, v)} tuanXem={tuanXem} {...(moS === s ? hop : null)}
                       dauKq={soKyVong(cell.band, kyVong)} onSave={(p, x) => save(s, p, x)} gvMacDinh={s === 'speaking' ? gvMacDinh : null}
                       ctx={{ tenHv: row.studentName, lop, luot: tenLuot, attemptId: row.attemptId, kyVong, mt0: !!row.mt0Sos, mtCu: !!row.lichSu,
-                        bandTaskKia: s === 'writing1' ? cellOf('writing2')?.band ?? null : s === 'writing2' ? cellOf('writing1')?.band ?? null : undefined }} />
+                        ...nguCanhTaskKia(s, cellOf) }} />
                     <DauO tt={o[s]} loi={loi[s]} onLuuLai={() => luuLai(s)} lon />
                     {daChamKhacTuan(cell, tuanDangXem) && <DongTuanDaCham c={cell} />}
                   </>

@@ -23,7 +23,7 @@ import { Level } from '../../ui/ui.tsx';
 import {
   ChoNutDau, ODiemThuong, apDiemVuaLuu, useSaveScore, type Cell,
 } from '../fasttrack/ScoreEntry.tsx';
-import { NutNhanXet, ODiemMt } from '../fasttrack/HopNhapDiem.tsx';
+import { NutNhanXet, ODiemMt, nguCanhTaskKia } from '../fasttrack/HopNhapDiem.tsx';
 import { GOI_Y_COT_MT, NutGvCham, useGvChamCot } from './GvCham.tsx';
 import { DongThi, LuotChinhContext, nhanKyNangFt } from './DongThi.tsx';
 import { useThaoTacO } from './thaoTacO.tsx';
@@ -275,7 +275,7 @@ function DongFt({ row, k, nhieuMt, lop, active, onReload, gvMacDinh, mo, hop, ds
           <ODiemMt lon cell={c} mo={mo} onMo={onMo} onTiep={onTiep} onSave={(p, x) => save(k, p, x)} tuanXem={tuanXem} {...hop}
             gvMacDinh={k === 'speaking' ? gvMacDinh : null}
             ctx={{ attemptId: row.attemptId, tenHv: row.studentName, lop, luot: `MT${row.attemptNo}`, kyVong: kv, mt0: !!row.mt0Sos,
-              bandTaskKia: k === 'writing1' ? oCua(row, 'writing2')?.band ?? null : k === 'writing2' ? oCua(row, 'writing1')?.band ?? null : undefined }} />
+              ...nguCanhTaskKia(k, (x) => oCua(row, x)) }} />
         )}
       </div>
     </DongHv>

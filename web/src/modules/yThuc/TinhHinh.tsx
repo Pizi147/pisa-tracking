@@ -73,6 +73,10 @@ export type CheDoHop =
   | { loai: 'hoi'; em: { id: number; ten: string } | null; ds?: { id: number; ten: string; phu?: string }[]; gvcn: string | null }
   | { loai: 'sua'; x: TinhHinhView };
 
+/** Đợt 71e: câu vừa lưu, theo id: `cu` = chữ danh sách còn giữ. Mở lại trước khi danh sách tải lại thì lấy câu vừa lưu, không tự báo xung đột với mình. */
+const cauVuaLuu = new Map<number, { cu: string; moi: string }>();
+const cauDangCo = (x: { id: number; noiDung: string }) => { const v = cauVuaLuu.get(x.id); return v?.cu === x.noiDung ? v.moi : x.noiDung; };
+
 /**
  * HỘP NHỎ neo nút (việc ngắn → hộp, không panel): Báo tình hình (GV / QL → TVV, một hoặc nhiều em ≤ 8) · Hỏi tình hình (TVV / QL → GVCN) · Sửa.
  * Một ô chữ 10–500 ký tự có bộ đếm; lỗi lưu → ở lại hộp, giữ chữ. Gửi xong: toast Hoàn tác (≤ 2 phút máy chủ còn cho xoá hẳn).
@@ -81,7 +85,7 @@ export function HopTinhHinh({ neo, che, homNay, onDong, onXong }: {
   neo: RefObject<HTMLElement | null>; che: CheDoHop; homNay: string; onDong: () => void; onXong: () => void;
 }) {
   const toast = useToast(), moVuaSinh = useViecVuaSinh();
-  const [chu, setChu] = useState(che.loai === 'sua' ? che.x.noiDung : '');
+  const [chu, setChu] = useState(che.loai === 'sua' ? cauDangCo(che.x) : '');
   const [em, setEm] = useState<{ id: number; ten: string; tvv: string | null }[]>(che.loai === 'bao' ? che.em : che.loai === 'hoi' && che.em ? [{ ...che.em, tvv: null }] : []);
   /* Chọn em: Báo tình hình ≤ 8 em; Hỏi tình hình một em (từ hồ sơ lớp chưa có em). */
   const chonThem = che.loai === 'bao' ? che.chonThem : che.loai === 'hoi' && !che.em ? che.ds?.map((x) => ({ ...x, tvv: null })) : undefined;
@@ -91,7 +95,7 @@ export function HopTinhHinh({ neo, che, homNay, onDong, onXong }: {
   const [loi, setLoi] = useState<string | null>(null);
   const [hoiBo, setHoiBo] = useState(false);   // S4-GD: hộp chung "Bỏ chữ đang gõ?" thay hộp gốc trình duyệt
   /* Đợt 71e: câu hỏi lúc mở hộp, và bản người khác vừa ghi. */
-  const goc = useRef(che.loai === 'sua' ? che.x.noiDung : '');
+  const goc = useRef(che.loai === 'sua' ? cauDangCo(che.x) : '');
   const [trung, setTrung] = useState<{ bao: string; kia: string | null } | null>(null);
   const daDoi = chu.trim() !== goc.current;
   const chonEm = che.loai === 'bao' ? che.chonEm : undefined;
@@ -120,6 +124,7 @@ export function HopTinhHinh({ neo, che, homNay, onDong, onXong }: {
         return;
       }
       await api.patch(`/tinh-hinh/${che.x.id}`, { noiDung: chu.trim(), noiDungCu: goc.current });
+      cauVuaLuu.set(che.x.id, { cu: che.x.noiDung, moi: chu.trim() });
       toast.push('ok', t('Đã lưu'));
       lamMoi(); onXong(); onDong();
     } catch (e: any) {

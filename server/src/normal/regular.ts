@@ -659,27 +659,42 @@ function ghiLuotLop(ds: readonly any[], luot: ReadonlyMap<number, number>): void
 }
 /**
  * N564: Checkpoint đã có điểm tự về lớp HV đang học (`veLopDangHoc`, lớp đã ghi): gắn vào lượt của lớp gần tuần nhất, không đổi tuần.
- * Đợt 71e: lượt đó HV đang giữ bằng bài CHƯA thi (còn tới tuần) thì bài chưa thi dời sang lượt sau của lớp, hết lượt thì huỷ như lúc chuyển lớp; bài có điểm, đã qua tuần
- * thì không đẩy. Lượt chỉ mình HV này có (`chung` không thấy) cũng không đẩy: dời đi thì không còn lượt nào để về.
+ * Đợt 71e: lượt đó HV đang giữ bằng bài CHƯA thi ở tuần SAU thì bài chưa thi dời sang lượt sau của lớp. Mọi bài phải dời đều có chỗ, không bài nào sớm lên, thì mới dời;
+ * không thì để nguyên và bài có điểm lấy lượt kế: KHÔNG BAO GIỜ huỷ bài chưa thi ở đây. Bài về lớp mà chưa có điểm (gõ "-") không đẩy bài khác (N562).
+ * Lượt chỉ mình HV này có (`chung` không thấy) cũng không đẩy: dời đi thì không còn lượt nào để về.
  */
 export function ganLuotLop(ids: readonly number[], classId: number): void {
   if (!lopDayDu().get(classId)?.moc_lap) return;
-  const ds = db().prepare(`SELECT a.id, a.cycle_id, a.attempt_no, a.luot_lop, 1 AS co_diem, ${CUA_HV_SQL('a')} AS cua_hv FROM assessment_attempts a
+  const CO_DIEM = `EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL))`;
+  /* `co_diem` = 1 cho `xepLuotLop`: bài đã qua thì gắn lượt gần tuần nhất, không dời; `co_that` = có điểm thật. */
+  const ds = db().prepare(`SELECT a.id, a.cycle_id, a.attempt_no, a.luot_lop, 1 AS co_diem, ${CO_DIEM} AS co_that, ${CUA_HV_SQL('a')} AS cua_hv FROM assessment_attempts a
     WHERE a.id IN (${DS_JSON}) AND a.kind = 'checkpoint' AND a.attempt_no <= ${SO_TEST_GOC} ORDER BY a.attempt_no`).all(JSON.stringify(ids)) as any[];
   if (!ds.length) return;
-  const luot = new Map<number, number>(), homNay = demoToday();
-  const cho = db().prepare(`SELECT a.id, a.cycle_id, a.attempt_no, a.luot_lop, ${TUAN_CP_SQL('a')} AS tuan FROM assessment_attempts a
+  const homNay = demoToday(), lich = luotCheckpointLop([classId], ids).get(classId) ?? [], cuaHv = new Map(ds.map((a) => [a.id as number, a.cua_hv as string | null]));
+  const coThat = [...new Set(ds.filter((a) => a.co_that).map((a) => a.cycle_id as number))];
+  const cho = (coThat.length ? db().prepare(`SELECT a.id, a.cycle_id, a.attempt_no, a.luot_lop, ${TUAN_CP_SQL('a')} AS tuan FROM assessment_attempts a
     WHERE a.cycle_id IN (${DS_JSON}) AND a.class_id = ? AND a.kind = 'checkpoint' AND a.attempt_no <= ${SO_TEST_GOC} AND a.status = 'planned' AND a.id NOT IN (${DS_JSON})
-      AND NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL))`)
-    .all(JSON.stringify(ds.map((a) => a.cycle_id)), classId, JSON.stringify(ids)).filter((a: any) => conToi(a.tuan, homNay)) as any[];
+      AND NOT ${CO_DIEM} ORDER BY a.attempt_no`)
+    .all(JSON.stringify(coThat), classId, JSON.stringify(ids)).filter((a: any) => a.tuan && a.tuan > homNay) : []) as any[];
   const chung = new Set(cho.length ? (luotCheckpointLop([classId], [...ids, ...cho.map((a) => a.id)]).get(classId) ?? []).map((l) => l.no) : []);
-  const nhuong = new Set(cho.filter((a) => chung.has(luotLop(a))).map((a) => a.id as number));
-  for (const a of ds) a.cua_hv = JSON.stringify((JSON.parse(a.cua_hv ?? '[]') as [number, ...unknown[]][]).filter(([id]) => !nhuong.has(id)));
-  xepLuotLop(ds, luotCheckpointLop([classId], ids).get(classId) ?? [], classId, '', undefined, luot);
-  ghiLuotLop(ds, luot);
-  const lay = new Set(ds.map((a) => `${a.cycle_id}:${luot.get(a.id)}`));
-  const day = new Set(cho.filter((a) => nhuong.has(a.id) && lay.has(`${a.cycle_id}:${luotLop(a)}`)).map((a) => a.cycle_id));
-  if (day.size) theoLopMoiKhiChuyen(cho.filter((a) => day.has(a.cycle_id) && nhuong.has(a.id)).map((a) => a.id), classId, homNay, null);
+  let nhuong = cho.filter((a) => chung.has(luotLop(a)));
+  for (;;) {
+    const id = new Set(nhuong.map((a) => a.id as number)), luot = new Map<number, number>();
+    for (const a of ds) a.cua_hv = JSON.stringify((JSON.parse(cuaHv.get(a.id) ?? '[]') as [number, ...unknown[]][]).filter(([x]) => !id.has(x)));
+    xepLuotLop(ds, lich, classId, '', undefined, luot);
+    ghiLuotLop(ds, luot);
+    for (const a of ds) a.luot_lop = luot.get(a.id);   // vòng sau so với số vừa ghi
+    const lay = new Map(ds.map((a) => [`${a.cycle_id}:${luot.get(a.id)}`, !!a.co_that]));
+    const dung = nhuong.filter((a) => lay.has(`${a.cycle_id}:${luotLop(a)}`)), day = new Set(dung.map((a) => a.cycle_id as number));
+    if (!day.size) return;
+    /* Tính trước đúng như `theoLopMoiKhiChuyen` sẽ xếp. Lộ trình nào có bài hết chỗ, sớm lên, hoặc bị bài không điểm chiếm thì thôi dời, xếp lại từ đầu. */
+    const di = nhuong.filter((a) => day.has(a.cycle_id)), diId = di.map((a) => a.id as number);
+    const cua = new Map((db().prepare(`SELECT a.id, ${CUA_HV_SQL('a')} AS cua_hv FROM assessment_attempts a WHERE a.id IN (${DS_JSON})`).all(JSON.stringify(diId)) as any[]).map((r) => [r.id, r.cua_hv]));
+    const tuanMoi = xepLuotLop(di.map((a) => ({ ...a, co_diem: 0, cua_hv: cua.get(a.id) })), lichKemThem(classId, diId), classId, homNay, undefined, new Map());
+    const hong = new Set([...dung.filter((a) => !lay.get(`${a.cycle_id}:${luotLop(a)}`)), ...di.filter((a) => !((tuanMoi.get(a.id) ?? '') >= a.tuan))].map((a) => a.cycle_id as number));
+    if (!hong.size) { theoLopMoiKhiChuyen(diId, classId, homNay, null); return; }
+    nhuong = nhuong.filter((a) => !hong.has(a.cycle_id));
+  }
 }
 /**
  * N564 (phần của `theoLopMoiKhiChuyen`): gắn từng Checkpoint đi theo HV vào một lượt của lớp mới `cp` (ghi vào `luot`), trả tuần của lượt được dời; lượt không có tuần

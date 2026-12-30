@@ -17,7 +17,7 @@ import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { KetQuaDot } from '../../ui/KetQuaDot.tsx';
 import { Han } from '../../ui/Han.tsx';
 import { moDuoc, suaDuoc, type Cell, type SaveOpts, type SavePatch } from './ScoreEntry.tsx';
-import { HopNhapDiem, type KetThucHop, type NguCanhHop } from './HopNhapDiem.tsx';
+import { HopNhapDiem, nguCanhTaskKia, type KetThucHop, type NguCanhHop } from './HopNhapDiem.tsx';
 import { usePhienCham } from '../cham/phienCham.ts';
 import { t } from '@shared/i18n/index.ts';
 
@@ -66,7 +66,7 @@ type DaiProps = {
   mo: string | null; onMo: (k: string | null) => void;
   save: (skill: string, patch: SavePatch, opts?: SaveOpts) => Promise<boolean | 'trung'>;
   /** Đầu hộp: em · lớp · lượt; kỳ vọng; MT0. */
-  nguCanh: Omit<NguCanhHop, 'bandTaskKia'>;
+  nguCanh: Omit<NguCanhHop, 'bandTaskKia' | 'diemLucMoKia'>;
   /** R1-LUU-TIEP: trang mở từ một danh sách (lưới) → hết bài của lượt thì "Lưu · em tiếp ›" sang em kế, mở đúng kỹ năng. */
   emTiep?: ((kyNang: string) => void) | null;
   /** Không có danh sách nguồn: nút của trạng thái hết ("‹ Về {nguồn}"); null → Đóng. */
@@ -251,7 +251,7 @@ export function useODiem({ cells, lich, result, lichSu, homNay, mo, onMo: onMoCh
         <HopNhapDiem key={oMo.skill} cell={oMo} anchor={neoMo} onDong={() => onMo(null)} onSave={(p, x) => save(oMo.skill, p, x)}
           onTiep={tiep} nhanTiep={keMo ? skillLabel(keMo.kyNang) : null} tiepEm={!keMo && !!emTiep}
           ketThuc={phien.het ? { phamVi: `${nguCanh.tenHv} · ${nguCanh.luot}`, daLuu: phien.soDaLuu(), nut: ve } : null}
-          ctx={{ ...nguCanh, bandTaskKia: oMo.skill === 'writing1' ? oCua('writing2')?.band ?? null : oMo.skill === 'writing2' ? oCua('writing1')?.band ?? null : undefined }} />
+          ctx={{ ...nguCanh, ...nguCanhTaskKia(oMo.skill, oCua) }} />
   );
   return { o: oKyNang, overall, hop };
 }

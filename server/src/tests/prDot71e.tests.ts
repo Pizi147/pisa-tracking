@@ -161,6 +161,16 @@ export async function runPrDot71eTests(t: YThucTestKit) {
     assert(/đang chấm dở lúc .+: TA 5, CC 6 — ghi đè/.test(e.message), e.message);
   }));
 
+  check('71e-25 · gõ "-" ở W1: người khác vừa chấm W2 thì hỏi, không cất điểm; đã thấy điểm W2 hoặc trang cũ thì ghi như thường', thu(() => {
+    const aid = luotFt(), TRONG = [null, null, null, null, null, null], W2 = () => diemO(aid, 'writing2')?.band ?? null;
+    attempts.saveScore(HEAD, aid, 'writing2', { band: 6 }, HN);
+    const e = loi(() => attempts.saveScore(P.admin, aid, 'writing1', { noShow: true, diemLucMo: TRONG, diemLucMoKia: { writing2: TRONG } }, HN));
+    bang([e?.status, e?.details?.nut, W2()], [409, 'Ghi vắng', 6], 'hỏi');
+    bang(loi(() => attempts.saveScore(P.admin, aid, 'writing1', { noShow: true, diemLucMoKia: { writing2: 'x' } }, HN))?.status, 400, 'điểm lúc mở hỏng');
+    attempts.saveScore(P.admin, aid, 'writing1', { noShow: true, diemLucMo: TRONG, diemLucMoKia: { writing2: [null, 6, null, null, null, null] } }, HN);
+    bang(W2(), null, 'đã thấy điểm W2');
+  }));
+
   check('71e-15 · Lịch Test: Admin chi nhánh kiêm TVV vào là thấy cả chi nhánh; vẫn chọn được HV của mình; TVV thường như cũ', () => {
     const cham = t0Cham, tvv = { ...P.admin, roleKeys: ['consultant'] }, kiem = { ...P.admin, roleKeys: ['office_admin', 'consultant'] };
     bang([cham.tvvLoc(kiem, null), cham.tvvLoc(kiem, String(kiem.userId)), cham.tvvLoc(kiem, 'all'), cham.tvvLoc(tvv, null)], [null, kiem.userId, null, tvv.userId], 'lọc');
@@ -181,8 +191,8 @@ export async function runPrDot71eTests(t: YThucTestKit) {
       return { ma: r.status, than: await r.json().catch(() => null) };
     };
     const ok = async (...a: Parameters<typeof goi>) => { const r = await goi(...a); if (r.ma !== 200) throw new Error(`${a[1]} ${a[2]}: ${r.ma} ${JSON.stringify(r.than).slice(0, 300)}`); return r.than; };
-    web = await napWebThiThat((m, u, b) => goi(ngoi.la, m, u, b), TODAY, ['fasttrack/HopNhapDiemHop.tsx:HopNhanXetThuong,HopNhapDiem', 'fasttrack/NhanXet.tsx:ONhanXet', 'fasttrack/ScoreEntry.tsx:useSaveScore,HangLuoiCtx', 'cham/LuoiThuong.tsx:useLuuThuong',
-      'test/keHoach/HopSEx.tsx:HopSEx', 'yThuc/TinhHinh.tsx:HopTinhHinh', 'cham/DongThi.tsx:useGiuHang', 'cham/GvCham.tsx:useGvChamCot', 'fasttrack/ScoreEntry.tsx:cungUrl'].map((x) => { const [f, ten] = x.split(':'); return `export { ${ten} } from './web/src/modules/${f}';`; }).join('\n'));
+    web = await napWebThiThat((m, u, b) => goi(ngoi.la, m, u, b), TODAY, ['fasttrack/HopNhapDiemHop.tsx:HopNhanXetThuong,HopNhapDiem', 'fasttrack/HopNhapDiem.tsx:nguCanhTaskKia', 'fasttrack/NhanXet.tsx:ONhanXet', 'fasttrack/ScoreEntry.tsx:useSaveScore,HangLuoiCtx', 'cham/LuoiThuong.tsx:useLuuThuong',
+      'test/keHoach/HopSEx.tsx:HopSEx', 'yThuc/TinhHinh.tsx:HopTinhHinh', 'cham/DongThi.tsx:useGiuHang', 'cham/GvCham.tsx:useGvChamCot', 'fasttrack/ScoreEntry.tsx:cungUrl,ODiemThuong', 'test/keHoach/HopKyNang.tsx:diemLucMoLich'].map((x) => { const [f, ten] = x.split(':'); return `export { ${ten} } from './web/src/modules/${f}';`; }).join('\n'));
     web.mo((m) => { m.HangLuoiCtx.v = false; return null; })();   // khung giả thay ngữ cảnh trống bằng một vật: đây là lưu ngoài lưới
     const S = web.S, nghi = async () => { do await new Promise((r) => setTimeout(r, 0)); while (S.dang); };
     const chu = (x: any): string => (x == null || typeof x === 'boolean' ? '' : Array.isArray(x) ? x.map(chu).join('') : typeof x === 'object' ? chu(x.props?.children) : String(x));
@@ -297,8 +307,8 @@ export async function runPrDot71eTests(t: YThucTestKit) {
 
     await checkAsync('71e-17 · đang gõ điểm: trang tự ghi tuần lên địa chỉ thì không bị giữ; đổi tuần, đổi trang vẫn hỏi', async () => {
       let ra: any; await web!.mo((m) => { const u = (search: string, state?: unknown, pathname = '/test') => ({ pathname, search, state });
-        ra = [m.cungUrl(u(''), u('?periodId=5', { ghimTuan: true })), m.cungUrl(u(''), u('?periodId=5')), m.cungUrl(u(''), u('?periodId=5', { ghimTuan: true }, '/khac')), m.cungUrl(u('?a=1'), u('?a=1'))]; return null; })();
-      bang(ra, [true, false, false, true], 'cungUrl');
+        ra = [m.cungUrl(u(''), u('?periodId=5', { ghimTuan: true })), m.cungUrl(u(''), u('?periodId=5')), m.cungUrl(u(''), u('?periodId=5', { ghimTuan: true }, '/khac')), m.cungUrl(u('?a=1'), u('?a=1')), m.cungUrl(u(''), u('?periodId=5', { ghimTuan: true }), 'POP')]; return null; })();
+      bang(ra, [true, false, false, true, false], 'cungUrl');
     });
 
     await checkAsync('71e-18 · dời hạn chấm một môn, cả đợt: có Hoàn tác về đúng hạn và lý do cũ; người khác đổi tiếp thì không đè', async () => {
@@ -337,6 +347,40 @@ export async function runPrDot71eTests(t: YThucTestKit) {
         const x = kh.chiLich({ ...P.admin, grants: [], roleKeys: [], permissions: new Set() }, classId(lop), r);
         assert(x.hang.every((h: any) => !('dob' in h)), `${lop}: người chỉ xem lịch vẫn nhận ngày sinh`);
       }
+    });
+
+    await checkAsync('71e-26 · ô điểm lớp thường: hàng tải lại giữa lúc đang gõ thì vẫn gửi điểm lúc bắt đầu gõ, cả khi lưu điểm lẫn gõ "-"', async () => {
+      const o = { cell: { diem: null as number | null, tong: null as number | null, dau: false, tuanDoiTu: null, tuanHienTai: null }, luu: [] as any[], vang: [] as any[] };
+      const ve = web!.mo((m) => m.ODiemThuong({ cell: o.cell, tongCot: 40, canEdit: true, onSave: async (p: any) => { o.luu.push(p.diemLucMo); return true; }, onDau: async (_b: any, _h: any, l: any) => { o.vang.push(l); return true; } }));
+      const nhap = (v: any, i: number) => timPt(v, (y) => y.type === 'input')[i], enter = { key: 'Enter', preventDefault() {} };
+      go(nhap(await ve(), 0), '2'); go(nhap(await ve(), 1), '40');
+      o.cell = { ...o.cell, diem: 25, tong: 40 };
+      go(nhap(await ve(), 0), '20'); nhap(await ve(), 0).props.onKeyDown(enter); await nghi();
+      bang(o.luu, [[null, null]], 'lưu điểm');
+      await ve(); go(nhap(await ve(), 0), '-'); o.cell = { ...o.cell, diem: 30 }; nhap(await ve(), 0).props.onKeyDown(enter); await nghi();
+      bang(o.vang, [[25, 40]], 'gõ "-"');
+    });
+
+    await checkAsync('71e-27 · hộp MT, ô W1: ghi vắng gửi kèm điểm W2 lúc mở hộp; Kế hoạch Test chưa có điểm thì gửi ô trống', async () => {
+      const cell = (skill: string, band: number | null) => ({ skill, assessedSkill: 'writing', canEdit: true, required: true, rawScore: null, band, criteria: [null, null, null, null], nhanXet: null, nhomNguyenNhan: null, progress: 'due', weekStart: WS, vangRa: { kq: 'doi' } });
+      const gui: any[] = [], ds = [cell('writing1', null), cell('writing2', null)]; let kia: any, lich: any;
+      const ve = web!.mo((m) => { kia = m.nguCanhTaskKia('writing1', (k: string) => ds.find((c) => c.skill === k)); lich = [m.diemLucMoLich('ft', 'writing', { khoa: null }), m.diemLucMoLich('thuong', 'listening', { khoa: 'đã làm bài' }), m.diemLucMoLich('ft', 'writing', { khoa: 'đã có điểm' }) ?? null];
+        return m.HopNhapDiem({ cell: ds[0], anchor: {}, ctx: { tenHv: 'HV', lop: 'L', luot: 'MT1', ...kia }, onSave: async (p: any) => { gui.push(p); return true; }, onDong: () => {} }); });
+      await ve(); ds[1] = cell('writing2', 6); const v = await ve();
+      const nut = timPt(v, (y) => y.type === 'button' && /Vắng/.test(chu(y)))[0]; assert(nut, 'không thấy nút Vắng'); nut.props.onClick(); await nghi();
+      const T = [null, null, null, null, null, null];
+      bang([gui[0]?.noShow, gui[0]?.diemLucMoKia], [true, { writing2: T }], 'điểm W2 lúc mở');
+      bang(lich, [{ writing1: T, writing2: T }, [null, null], null], 'Kế hoạch Test');
+    });
+
+    await checkAsync('71e-28 · Sửa câu hỏi rồi mở lại hộp khi danh sách chưa tải lại: thấy bản vừa lưu, không báo người khác sửa', async () => {
+      const th: any = await import('../yThuc/tinhHinh.ts');
+      const hv = one(`SELECT s.id FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes c ON c.id = e.class_id AND c.code = 'MB FT 101' WHERE s.status = 'active' AND s.archived_at IS NULL ORDER BY s.id LIMIT 1 OFFSET 2`).id;
+      const id = th.guiTinhHinh(HEAD, { chieu: 'tvv_gvcn', studentIds: [hv], noiDung: 'Câu hỏi bản đầu tiên' }).ids[0] as number; xoaNho(); ngoi.la = HEAD.userId;
+      const mo = () => web!.mo((m) => m.HopTinhHinh({ neo: { current: null }, che: { loai: 'sua', x: { id, noiDung: 'Câu hỏi bản đầu tiên', chieu: 'tvv_gvcn' } }, homNay: TODAY, onDong: () => {}, onXong: () => {} }));
+      let ve = mo(); go(oChu(await ve()), 'Câu hỏi sửa lần một'); nutChinh(await ve()).props.onClick(); await nghi();
+      ve = mo(); bang(oChu(await ve()).props.value, 'Câu hỏi sửa lần một', 'mở lại'); go(oChu(await ve()), 'Câu hỏi sửa lần hai'); nutChinh(await ve()).props.onClick(); await nghi();
+      bang([!!haiBan(await ve()), one('SELECT noi_dung n FROM tinh_hinh_hoc_tap WHERE id = ?', id).n], [false, 'Câu hỏi sửa lần hai'], 'lưu lần hai');
     });
 
     await checkAsync('71e-21 · chọn GV chấm ở đầu cột mà lưu lỗi: về người cũ, báo "Không lưu được" kèm Thử lại', async () => {

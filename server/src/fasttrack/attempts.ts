@@ -2251,6 +2251,8 @@ export type ScorePatch = {
   nhomNguyenNhan?: string[] | null;
   /** Chấm trùng (PTA 30/11): điểm ô lúc người lưu MỞ — [số câu, band, 4 tiêu chí] (`kiemChamTrung`). Không gửi = không kiểm (đường máy). */
   diemLucMo?: unknown;
+  /** Đợt 71e: ghi "-" ở một task Writing cất cả điểm task kia: điểm task kia lúc mở, `{ writing2: [số câu, band, 4 tiêu chí] }`. Không gửi = không kiểm. */
+  diemLucMoKia?: Record<string, unknown>;
   /** Đợt 71e (K8-L01): nhận xét lúc người lưu MỞ ô (`kiemChuTrung`). Không gửi = không kiểm (trang cũ, đường máy). */
   nhanXetLucMo?: unknown;
   /** Đợt 9: "Thi tuần" — chỉ có nghĩa khi ghi điểm vào phần ĐÃ HUỶ: bỏ huỷ rồi xếp phần thi về tuần này (ngày bất kỳ trong tuần). Không gửi = giữ tuần cũ. */
@@ -2901,6 +2903,7 @@ function luuDiem(
           let kia = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, k) as ScoreRow | undefined;
           if (kia && (kia.band !== null || kia.raw_score !== null)) {
             const o = ENTRY_SKILL_SHORT[k as EntrySkill];
+            kiemTrungMt(p, kia, patch.diemLucMoKia?.[k], attemptId, k, today, true);
             daCat = true;
             try {
               saveScore(p, attemptId, k, { rawScore: null, criteria: [null, null, null, null], lyDo: 'Ghi vắng cả Writing' }, today);

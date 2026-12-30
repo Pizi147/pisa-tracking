@@ -49,6 +49,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const tc = tieuChiNganCua(cell.skill) ?? [];
   /* Chấm trùng (PTA 30/11): điểm ô LÚC MỞ hộp — máy chủ so với điểm hiện tại, người khác vừa nhập khác → hỏi Ghi đè / Giữ điểm. */
   const [diemLucMo, setDiemLucMo] = useState(() => diemLucMoCua(cell));
+  const [diemLucMoKia, setDiemLucMoKia] = useState(ctx.diemLucMoKia);
 
   /** Chữ trong ô điểm theo số trên máy chủ: ô một số · bốn tiêu chí · ô Band. */
   const chuT = () => {
@@ -155,7 +156,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
     if (choMay.current === null || choMay.current === oMay) return;
     choMay.current = null;
     const m = moc.current, may = { t: chuT(), vals: chuVals(), band: chuBand(), nx: cell.nhanXet ?? '', gv: gvCu ?? gvMacDinh };
-    setT0(may.t); setVals0(may.vals); setBand0(may.band); setDiemLucMo(diemLucMoCua(cell)); setLoi(null);
+    setT0(may.t); setVals0(may.vals); setBand0(may.band); setDiemLucMo(diemLucMoCua(cell)); setDiemLucMoKia(ctx.diemLucMoKia); setLoi(null);
     if (JSON.stringify([tho, vals, bandText]) === m.diem) { setT(may.t); setVals(may.vals); setBandText(may.band); setLyDo(''); }
     if (nx === m.nx) { setNx(may.nx); setGoNx(!may.nx.trim()); cm.mo.current = may.nx || null; }
     if (nhom.join() === m.nhom) setNhom(nhom0);
@@ -222,7 +223,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
     setDangLuu(nut); setLoi(null);
     try {
       for (const l of lenh) {
-        const r = await onSave({ ...l, diemLucMo }, { nem: true, hoi: hoiTaiO });
+        const r = await onSave({ ...l, diemLucMo, ...(l.noShow ? { diemLucMoKia } : {}) }, { nem: true, hoi: hoiTaiO });
         /* Lệnh cùng ô đang chạy (Lưu lại ở ô + Enter): không phải lỗi — nói rõ, chữ giữ, bấm lại sau. */
         if (r === 'trung') { setLoi({ cau: t('Ô này đang lưu — chờ một chút rồi bấm lại.'), o: null }); return; }
         if (!r) throw new Error(t('Không lưu được — thử lại.'));
