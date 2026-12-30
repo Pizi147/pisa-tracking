@@ -23,8 +23,6 @@ export const EN_DOT50B = {
   'Đã quá {n} phút, sửa trực tiếp ở bảng Chương trình.': 'More than {n} minutes have passed. Edit the Programmes table directly.',
   'Tuần {ten}': '{ten} week',
   'Tuần {ten} (tuần học)': '{ten} week (study week)',
-  '{ten} mỗi {n} tuần': '{ten} every {n} weeks',
-  'Liên tục · {ten} mỗi {n} tuần': 'Ongoing · {ten} every {n} weeks',
   '{ten} tuần {n}': '{ten} week {n}',
   '{ten} tuần này': '{ten} this week',
   'Tuần sau có {ten}': '{ten} next week',

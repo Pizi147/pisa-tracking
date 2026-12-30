@@ -70,6 +70,7 @@ const NHAN_NHAT_KY: Record<string, string> = {
   'discipline.bao_ph_han': 'Sửa hạn báo phụ huynh', 'sos_coordination.han': 'Sửa hạn việc phối hợp SOS',   // HAN-BAO-PH
   'ke_hoach.hang_loat': 'Xếp lịch Test hàng loạt',
   'ke_hoach.hoan_tac': 'Hoàn tác xếp lịch Test',
+  'ke_hoach.cp_tu_dong': 'Tự xếp Checkpoint của lớp',
   'measure.add_violations': 'Gom thêm vi phạm vào lần xử lý', 'measure.confirm': 'Xác nhận đã xử lý vi phạm', 'measure.create': 'Tạo lần xử lý vi phạm',
   'measure.delete': 'Xoá lần xử lý vi phạm', 'measure.edit': 'Sửa lần xử lý vi phạm', 'measure.note': 'Ghi chú lần xử lý vi phạm',
   'measure.remove_violation': 'Bỏ vi phạm khỏi PA',

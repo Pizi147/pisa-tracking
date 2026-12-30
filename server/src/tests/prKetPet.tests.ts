@@ -6,8 +6,6 @@
 export async function runPrKetPetTests(t: any) {
   const { check, assert, conn, P, TODAY, addDays } = t;
   const d: any = await import('../../../shared/domain/index.ts');
-  /* TAT-CHECKPOINT: tệp này kiểm Checkpoint TỰ SINH (công tắc bật = như cũ) — bật suốt tệp, trả về tắt ở cuối. */
-  d.CONG_TAC_CP.tuSinh = true;
   const intake: any = await import('../classes/intake.ts');
   const regular: any = await import('../normal/regular.ts');
   const week: any = await import('../platform/week.ts');
@@ -50,9 +48,16 @@ export async function runPrKetPetTests(t: any) {
   };
   const monCt = (ma: string) => all('SELECT skill FROM programme_skills WHERE programme_code = ? ORDER BY seq', ma).map((r) => r.skill).join();
   const monLuot = (id: number) => all('SELECT skill FROM attempt_skills WHERE attempt_id = ? ORDER BY skill', id).map((r) => r.skill).join();
+  /** N557: lớp bật "Tự xếp Checkpoint"; Head đã xếp lượt đầu ở tuần học 6 cho HV `sid` (HV vào sau có luôn). */
+  const batCp = (lop: number, sid: number) => {
+    conn.prepare('UPDATE classes SET cp_tu_dong = 1 WHERE id = ?').run(lop);
+    if (!one(`SELECT 1 FROM assessment_attempts WHERE class_id = ? AND kind = 'checkpoint'`, lop)) regular.taoCheckpointTay(lop, one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).id, sid, 1, addDays(khaiGiang, 35), null);
+    xoaNho();
+  };
   const them = (lop: number, ten: string) => {
     const r = intake.commitIntake(P.admin, { classId: lop, rows: [{ fullName: ten, startWeek: khaiGiang, email: emailThu(), dob: '2012-01-01' }] });
     assert(r.added === 1, `thêm ${ten}: ${JSON.stringify(r.failed)}`);
+    batCp(lop, r.studentIds[0]);
     return r.studentIds[0] as number;
   };
   const cps = (sid: number) => all(`SELECT id, attempt_no AS so FROM assessment_attempts WHERE student_id = ? AND kind = 'checkpoint' AND status != 'cancelled' ORDER BY attempt_no`, sid);
@@ -577,5 +582,4 @@ export async function runPrKetPetTests(t: any) {
     const dong = tongKet.cacLoTrinh(P.admin, c.student_id).find((x: any) => x.id === c.id);
     assert(dong?.ketQua?.kyThi?.tong === 159 && dong.ketQua.kyThi.grade === 'B', JSON.stringify(dong?.ketQua));
   }));
-  d.CONG_TAC_CP.tuSinh = false;
 }

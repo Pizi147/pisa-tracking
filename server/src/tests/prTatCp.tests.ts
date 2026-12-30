@@ -1,8 +1,9 @@
 /**
  * PHÉP KIỂM TAT-CHECKPOINT (chủ SP 06/11 khuya): "ghi là quá hạn nhưng không có gì để chấm? Tạm thời bỏ hết mặc định test checkpoint đi … để QL tự xếp".
- *  1. Công tắc `CONG_TAC_CP.tuSinh` tắt → vào lớp / quét / thứ Hai không sinh Checkpoint, không việc; bật → như cũ.
- *  2. Tắt → Kế hoạch Test có cột Checkpoint kế tiếp + QL xếp tay (đơn lẻ, hàng loạt); bật → chặn như cũ.
- *  3. Migrate `prTatCp`: tắt → ẩn (huỷ mềm) Checkpoint chưa điểm, giữ bài có điểm, chạy lặp không đổi; bật → hiện lại; xếp tay mở lại đúng lượt.
+ * Đợt 65c (N557): công tắc toàn hệ thống đổi thành công tắc từng lớp (`classes.cp_tu_dong`), migrate ẩn / hiện đã bỏ; ca còn đúng giữ ở đây.
+ *  1. Lớp tắt → vào lớp / quét / thứ Hai không sinh Checkpoint, không việc; bật mà chưa có lượt đầu → chờ Head.
+ *  2. Kế hoạch Test có cột Checkpoint kế + Head xếp tay (đơn lẻ, hàng loạt), tắt hay bật đều được.
+ *  3. Lượt đã ẩn từ 06/11: không việc Nhập điểm; Head xếp tay / Khôi phục mở lại đúng lượt; quét khi tắt không đụng.
  *  4. Việc Nhập điểm ⇔ panel có bài — mọi tài khoản trên seed, mọi loại Test (gốc lỗi: panel lọc `checkpoint:n` bằng `=== 'checkpoint'`).
  */
 export async function runPrTatCpTests(t: any) {
@@ -14,20 +15,18 @@ export async function runPrTatCpTests(t: any) {
   const mywork: any = await import('../worklist/mywork.ts');
   const canCham: any = await import('../cham/canCham.ts');
   const diemTheoLuot: any = await import('../cham/diemTheoLuot.ts');
-  const mig: any = await import('../migrate/prTatCp.ts');
   const attempts: any = await import('../fasttrack/attempts.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { emailThu } = await import('../seed/emailThu.ts');
   const d: any = await import('../../../shared/domain/index.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
-  console.log('\nTAT-CHECKPOINT · tắt Checkpoint tự sinh, QL xếp tay, việc Nhập điểm ⇔ panel có bài');
+  console.log('\nTAT-CHECKPOINT · tắt Checkpoint tự sinh, Head xếp tay, việc Nhập điểm ⇔ panel có bài');
 
-  const thu = <T>(fn: () => T, bat = false): T => {
-    const cu = d.CONG_TAC_CP.tuSinh;
-    d.CONG_TAC_CP.tuSinh = bat;
+  const thu = <T>(fn: () => T): T => {
     conn.exec('BEGIN IMMEDIATE');
-    try { return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); d.CONG_TAC_CP.tuSinh = cu; }
+    try { return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); }
   };
+  const bat = (lop: number) => { conn.prepare('UPDATE classes SET cp_tu_dong = 1 WHERE id = ?').run(lop); xoaNho(); };
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const MB = one(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
@@ -40,7 +39,7 @@ export async function runPrTatCpTests(t: any) {
   };
   const cpCua = (sid: number) => all(`SELECT id, attempt_no AS so, status, cancel_reason FROM assessment_attempts WHERE student_id = ? AND kind = 'checkpoint' ORDER BY attempt_no`, sid);
 
-  check('TAT-CP-1 · tắt: vào lớp KET, quét khi đọc, quét thứ Hai đều không sinh Checkpoint, không việc Nhập điểm; bật: Checkpoint 1 tuần học 6 như cũ', () => {
+  check('TAT-CP-1 · tắt: vào lớp KET, quét khi đọc, quét thứ Hai đều không sinh Checkpoint, không việc Nhập điểm; bật mà lớp chưa có lượt nào: chờ Head', () => {
     thu(() => {
       const { lop, sid } = taoLopKet();
       regular.quetCheckpoint(lop);
@@ -51,13 +50,14 @@ export async function runPrTatCpTests(t: any) {
       assert(viec.length === 0, `tắt: lớp không có việc Nhập điểm, có ${viec.length}`);
     });
     thu(() => {
-      const { sid } = taoLopKet();
-      const cp = cpCua(sid);
-      assert(cp.length === 1 && cp[0].so === 1 && cp[0].status === 'planned', `bật: phải có Checkpoint 1, có ${JSON.stringify(cp)}`);
-    }, true);
+      const { lop, sid } = taoLopKet();
+      bat(lop);
+      regular.quetCheckpoint(lop); regular.sinhCheckpointKeTiep(null, addDays(TODAY, 70));
+      assert(cpCua(sid).length === 0, `bật, chưa có lượt đầu: ${JSON.stringify(cpCua(sid))}`);
+    });
   });
 
-  check('TAT-CP-2 · tắt: Kế hoạch Test có cột Checkpoint kế tiếp (cpTay) — QL xếp tay đơn lẻ + hàng loạt tạo đúng Checkpoint n; bật: chặn như cũ', () => {
+  check('TAT-CP-2 · tắt: Kế hoạch Test có cột Checkpoint kế tiếp (cpTay) — Head xếp tay đơn lẻ + hàng loạt tạo đúng Checkpoint n; bật: vẫn xếp tay được', () => {
     thu(() => {
       const { lop, sid } = taoLopKet();
       const luoi = keHoach.luoiThuong(P.mbManager, lop);
@@ -81,54 +81,38 @@ export async function runPrTatCpTests(t: any) {
     });
     thu(() => {
       const { lop, sid } = taoLopKet();
-      assert(keHoach.luoiThuong(P.mbManager, lop).cpTay === false, 'bật: cpTay tắt');
-      let loi: any = null;
+      bat(lop);
+      assert(keHoach.luoiThuong(P.mbManager, lop).cpTay === true, 'bật: vẫn có ô xếp tay');
       const pid = week.ensurePeriod(addDays(week.mondayOf(TODAY), 42)).id;
-      try { keHoach.xepMoiThuong(P.mbManager, { classId: lop, studentId: sid, kind: 'cp2', tuan: { listening: pid, speaking: pid, reading: pid, writing: pid } }); } catch (e) { loi = e; }
-      assert(loi && /tự xếp/.test(loi.message), `bật: xếp tay Checkpoint phải chặn, có ${loi?.message}`);
-    }, true);
+      const tuan = { listening: pid, speaking: pid, reading: pid, writing: pid };
+      const xem = keHoach.xepHangLoat(P.mbManager, { classId: lop, kind: 'cp1', studentIds: [sid], tuan, xemTruoc: true });
+      assert(xem.dong[0].hanhDong === 'tao', `bật, hàng loạt: ${JSON.stringify(xem.dong[0])}`);
+      keHoach.xepMoiThuong(P.mbManager, { classId: lop, studentId: sid, kind: 'cp1', tuan });
+      assert(cpCua(sid).length === 1, `bật: xếp tay phải tạo Checkpoint 1: ${JSON.stringify(cpCua(sid))}`);
+    });
   });
 
-  check('TAT-CP-3 · migrate: tắt → ẩn Checkpoint TỰ SINH chưa điểm, giữ bài có điểm + lượt QL xếp tay, chạy lặp không đổi; xếp tay mở lại đúng lượt; bật → hiện lại', () => {
+  check('TAT-CP-3 · lượt đã ẩn từ 06/11: không việc Nhập điểm; quét khi tắt không đụng; Head xếp tay, Khôi phục lượt mở lại đúng lượt', () => {
     thu(() => {
-      /* Dữ liệu như bản chính: sinh khi còn bật — em A đủ điểm Checkpoint 1 (→ Checkpoint 2 tự sinh), em B chưa nhập. */
       const { lop, sid: a } = taoLopKet();
       const r = intake.commitIntake(P.admin, { classId: lop, rows: [{ fullName: 'HV Thử Tắt CP B', startWeek: khaiGiang, email: emailThu(), dob: '2012-01-01' }] });
       const b = r.studentIds[0] as number;
-      for (const mon of ['listening', 'speaking', 'reading', 'writing']) regular.saveRegularScore(P.admin, cpCua(a)[0].id, mon, { score: 25, total: 30 }, TODAY);   // KET-PET-4KN: KET L · S · R · W
-      xoaNho();
-      const [a1, a2] = cpCua(a), [b1] = cpCua(b);
-      assert(a2?.so === 2 && b1?.so === 1, `bật: A có Checkpoint 2, B có Checkpoint 1: ${JSON.stringify([cpCua(a), cpCua(b)])}`);
-      d.CONG_TAC_CP.tuSinh = false;
-      const ap: string[] = [];
-      mig.migratePrTatCp(conn, ap);
-      assert(ap.length === 1, `tắt: phải ẩn: ${ap}`);
+      const pid = week.ensurePeriod(week.mondayOf(TODAY)).id;
+      const tuan = { listening: pid, speaking: pid, reading: pid, writing: pid };
+      const xep = (sid: number) => keHoach.xepMoiThuong(P.mbManager, { classId: lop, studentId: sid, kind: 'cp1', tuan, force: true });
+      xep(a); xep(b);
+      const [a1] = cpCua(a), [b1] = cpCua(b);
+      conn.prepare(`UPDATE assessment_attempts SET status = 'cancelled', cancel_reason = ? WHERE id IN (?, ?)`).run(regular.LY_DO_TAT_CP, a1.id, b1.id); xoaNho();
       const st = (id: number) => one('SELECT status, cancel_reason FROM assessment_attempts WHERE id = ?', id);
-      assert(st(a1.id).status !== 'cancelled', 'bài có điểm (A · Checkpoint 1) phải giữ');
-      for (const x of [a2, b1]) assert(st(x.id).status === 'cancelled' && st(x.id).cancel_reason === mig.LY_DO_TAT_CP, `lượt ${x.id} chưa điểm phải ẩn`);
-      xoaNho();
+      regular.quetCheckpoint(lop, addDays(TODAY, 7)); regular.sinhCheckpointKeTiep(null, addDays(TODAY, 70));
+      assert(st(a1.id).status === 'cancelled' && st(b1.id).status === 'cancelled', 'tắt: lượt ẩn tự hiện lại');
       const viec = mywork.myWork(P.admin, { nguoi: 'tat-ca' }).items.filter((i: any) => i.group === 'score' && i.classId === lop);
       assert(viec.length === 0, `việc Nhập điểm của bài đã ẩn phải hết: ${viec.map((i: any) => i.key)}`);
-      /* QL xếp tay Checkpoint 1 của B → mở lại ĐÚNG lượt đã ẩn; migrate lần nữa không ẩn lại lượt QL đã xếp. */
-      const pid = week.ensurePeriod(week.mondayOf(TODAY)).id;
-      keHoach.xepMoiThuong(P.mbManager, { classId: lop, studentId: b, kind: 'cp1', tuan: { listening: pid, speaking: pid, reading: pid, writing: pid }, force: true });
-      assert(st(b1.id).status === 'planned' && st(b1.id).cancel_reason === null, `xếp tay phải mở lại lượt ${b1.id}: ${JSON.stringify(st(b1.id))}`);
-      const ap2: string[] = [];
-      mig.migratePrTatCp(conn, ap2);
-      assert(ap2.length === 0 && st(b1.id).status === 'planned', `chạy lặp không đổi, không ẩn lại lượt QL xếp: ${ap2}`);
-      /* RA-LOI-0711a: QL "Khôi phục lượt" (trang lượt, `reopenAttempt` ghi `reopened`) Checkpoint đã ẩn → deploy kế không được ẩn lại. */
-      attempts.reopenAttempt(P.mbManager, a2.id); xoaNho();
-      assert(st(a2.id).status === 'planned', `Khôi phục lượt ${a2.id} phải mở lại: ${JSON.stringify(st(a2.id))}`);
-      const apMo: string[] = [];
-      mig.migratePrTatCp(conn, apMo);
-      assert(apMo.length === 0 && st(a2.id).status === 'planned', `migrate không được ẩn lại lượt QL đã Khôi phục: ${apMo} ${JSON.stringify(st(a2.id))}`);
-      conn.prepare(`UPDATE assessment_attempts SET status = 'cancelled', cancel_reason = ? WHERE id = ?`).run(mig.LY_DO_TAT_CP, a2.id);   // về như trước để bước bật dưới đây giữ nguyên
-      /* Bật lại công tắc → lượt còn ẩn (A · Checkpoint 2) hiện lại. */
-      d.CONG_TAC_CP.tuSinh = true;
-      const ap3: string[] = [];
-      mig.migratePrTatCp(conn, ap3);
-      assert(ap3.length === 1 && st(a2.id).status === 'planned', `bật: lượt ${a2.id} phải hiện lại: ${ap3}`);
-    }, true);
+      xep(b);
+      assert(st(b1.id).status === 'planned' && st(b1.id).cancel_reason === null && cpCua(b).length === 1, `xếp tay phải mở lại lượt ${b1.id}: ${JSON.stringify(st(b1.id))}`);
+      attempts.reopenAttempt(P.mbManager, a1.id); xoaNho();
+      assert(st(a1.id).status === 'planned', `Khôi phục lượt ${a1.id} phải mở lại: ${JSON.stringify(st(a1.id))}`);
+    });
   });
 
   check('TAT-CP-4 · việc Nhập điểm ⇔ panel có bài: mọi tài khoản seed, Tất cả + Của tôi — panel tuần (chamSheet + thuongTheoBai + HV của việc) / panel lượt', () => {

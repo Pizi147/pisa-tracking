@@ -21,8 +21,6 @@ export async function runPrOv6b2Tests(t: YThucTestKit) {
   const week: any = await import('../platform/week.ts');
   const mig: any = await import('../migrate/prOv6b2.ts');
   const d: any = await import('../../../shared/domain/index.ts');
-  /* TAT-CHECKPOINT: tệp này kiểm Checkpoint TỰ SINH (công tắc bật = như cũ) — bật suốt tệp, trả về tắt ở cuối. */
-  d.CONG_TAC_CP.tuSinh = true;
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   console.log('\nPR-OV6b2 · chương trình mới (Liên tục, Checkpoint lặp, môn gộp) + PET / KET');
 
@@ -41,10 +39,17 @@ export async function runPrOv6b2Tests(t: YThucTestKit) {
   const taoLop = (ct: string, so: string) => intake.taoLopVaPhanCong(P.mbManager, {
     branchId: MB, chuongTrinh: ct, so, startPeriodId: week.ensurePeriod(khaiGiang).id,
   }) as { id: number; code: string };
+  /** N557: lớp bật "Tự xếp Checkpoint"; Head đã xếp lượt đầu ở tuần học 6 cho HV `sid` (HV vào sau có luôn). */
+  const batCp = (lop: number, sid: number) => {
+    conn.prepare('UPDATE classes SET cp_tu_dong = 1 WHERE id = ?').run(lop);
+    if (!one(`SELECT 1 FROM assessment_attempts WHERE class_id = ? AND kind = 'checkpoint'`, lop)) regular.taoCheckpointTay(lop, one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).id, sid, 1, addDays(khaiGiang, 35), null);
+    xoaNho();
+  };
   const them = (lop: number, ten: string) => {
     /* P13: lớp KET / PET nhận Target theo thang Cambridge (band 6.5 là lỗi) — thêm em không Target. */
     const r = intake.commitIntake(P.admin, { classId: lop, taoViec: false, rows: [{ fullName: ten, startWeek: khaiGiang, email: emailThu(), dob: '2010-01-01' }] });
     assert(r.added === 1, `thêm ${ten}: ${JSON.stringify(r.failed)}`);
+    batCp(lop, r.studentIds[0]);
     return r.studentIds[0] as number;
   };
   /** Checkpoint của em: số + tuần + trạng thái. */
@@ -168,7 +173,7 @@ export async function runPrOv6b2Tests(t: YThucTestKit) {
     assert(schedule.missingForClass(lop.id).items.some((m: any) => m.key === 'class_start_week'), 'thôi nhắc tuần bắt đầu');
   }));
 
-  check('OV6b2-5 · mã lạ không còn là FT: kỹ năng lớp KET = L · S · R · W (KET-PET-4KN); môn gộp vẫn đọc đúng; Điểm theo lớp + Kế hoạch Test có "Checkpoint 1"', () => thu(() => {
+  check('OV6b2-5 · mã lạ không còn là FT: kỹ năng lớp KET = L · S · R · W (KET-PET-4KN); môn gộp vẫn đọc đúng; Điểm theo lớp + Kế hoạch Test có "Checkpoint 1" + cột kế', () => thu(() => {
     assert(d.programmeOf('PET') === 'PET' && d.programmeOf('pet') === 'PET' && d.programmeOf('FOUND') === 'FOU', 'programmeOf');
     assert(d.boMonLich('PET', ['listening_speaking', 'reading_writing']).join() === 'listening_speaking,reading_writing', 'boMonLich');
     assert(d.kyNangPhuTrach('PET', 'reading_writing').join() === 'reading_writing', 'kyNangPhuTrach');
@@ -185,7 +190,7 @@ export async function runPrOv6b2Tests(t: YThucTestKit) {
     assert(bang.thuong.rows.length === 1 && bang.thuong.rows[0].studentId === sid, 'bảng cp:1');
     assert(loi(() => diemTheoLuot.bangTheoLuot(P.mbManager, lop.id, 'thuong:final', TODAY))?.status === 404, 'thuong:final không 404');
     const kh = keHoach.luoiThuong(P.mbManager, lop.id);
-    assert(kh.cot.length === 1 && kh.cot[0].kind === 'cp1' && kh.cot[0].nhan === 'Checkpoint 1' && kh.cot[0].deXuat === tuanHoc(6)
+    assert(kh.cot.map((c: any) => c.kind).join() === 'cp1,cp2' && kh.cot[1].deXuat === tuanHoc(12) && kh.cot[0].nhan === 'Checkpoint 1' && kh.cot[0].deXuat === tuanHoc(6)
       && kh.hang[0].dot.cp1.attemptId === cps(sid)[0].id, `kế hoạch: ${JSON.stringify(kh.cot)}`);
     assert(d.docMaLuot('cp:3')?.so === 3 && d.vietMaLuot({ loai: 'cp', so: 3 }) === 'cp:3' && d.nhanMaLuot({ loai: 'cp', so: 3 }) === 'Checkpoint 3', 'mã lượt cp');
     /* Lớp thường cũ giữ nguyên: BE vẫn Progress / Final. */
@@ -219,5 +224,4 @@ export async function runPrOv6b2Tests(t: YThucTestKit) {
     const chu = bang.rows.map((r: any) => r.chip?.chu ?? null);
     assert(bang.rows.length === 3 && chu.includes('Đạt') && chu.some((c: string | null) => c?.startsWith('SOS · ')), `demo: ${JSON.stringify(chu)}`);
   });
-  d.CONG_TAC_CP.tuSinh = false;
 }
