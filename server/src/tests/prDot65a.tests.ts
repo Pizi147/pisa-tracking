@@ -15,6 +15,8 @@ export async function runPrDot65aTests(t: YThucTestKit) {
   const { createApp }: any = await import('../app.ts');
   const { createSession, SESSION_COOKIE }: any = await import('../auth.ts');
   const mg: any = await import('../worklist/mgmttasks.ts'), gv: any = await import('../worklist/giaoViec.ts'), tl: any = await import('../worklist/tuyenLe.ts'), lpb: any = await import('../classes/lienPhongBan.ts');
+  const cases: any = await import('../cases/cases.ts'), yeuCau: any = await import('../duyet/yeuCau.ts'), q30: any = await import('../cham/baiQuaHan30.ts'), dn: any = await import('../worklist/doiNguoiCham.ts'), pc: any = await import('../classes/phanCongGv.ts'), d: any = await import('../../../shared/domain/index.ts');
+  const { voiXacNhan } = await import('../platform/nguCanhRequest.ts');
 
   const web = (f: string) => fs.readFileSync(path.join(REPO, 'web/src', f), 'utf8');
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -67,4 +69,22 @@ export async function runPrDot65aTests(t: YThucTestKit) {
       bang(xong(v, loadPrincipal(bp)), [HEAD.userId, theo].sort((x, y) => x - y), `${loai}: người tự bấm Theo dõi`);
     }
   }));
+
+  // ---------------------------------------------------------------- câu 5 · "Của BPXL" có việc giao tay của đội
+  await checkAsync('65a-5 · N560 ⑤, N141, N554: "Của BPXL" của Lead BPXL có việc giao tay của đội; tổng = tổng khi chọn từng người; việc tự giao, việc người ngoài đội, việc của Lead không vào; Lead làm thay được', async () => {
+    const lead = nguoi(['scheduler', []]), b1 = nguoi(['scheduler', ['MB']]), b2 = nguoi(['scheduler', ['CP']]), gvk = nguoi(['teacher', ['MB']]);
+    const viec = (p: any, ten: string, u: number, due = addDays(TODAY, -2)) => lam(() => mg.createMgmtTask(p, { title: `D65A ${ten}`, assigneeUserId: u, branchId: MB, due })).id as number;
+    const ids = [viec(HEAD, 'việc 1', b1), viec(HEAD, 'việc 2', b2, addDays(TODAY, 3)), viec(HEAD, 'GV', gvk), viec(HEAD, 'Lead', lead), viec(loadPrincipal(b1), 'tự giao', b1)];
+    try {
+      await goiHttp(async (goi) => {
+        const r = (await goi(lead, '/my-work?nguoi=tat-ca')).body, tay = r.dong.filter((d: any) => ids.includes(Number(/^mgmt:(\d+)$/.exec(d.key)?.[1])));
+        bang(tay.map((d: any) => [Number(d.key.slice(5)), d.ownerId, !!d.mine, !!d.lamThay]).sort((a: any, b: any) => a[0] - b[0]), [[ids[0], b1, false, true], [ids[1], b2, false, true], [ids[3], lead, true, false]], 'việc giao tay');
+        const { demDongViec }: any = await import('../../../shared/domain/index.ts');
+        const chon = (await goi(lead, '/my-work/nguoi-chon')).body.ds;
+        const cua = demDongViec(r.dong.filter((d: any) => !d.mine && d.ownerId != null), TODAY);
+        bang([cua.n, cua.quaHan], [chon.reduce((s: number, n: any) => s + n.viec, 0), chon.reduce((s: number, n: any) => s + n.quaHan, 0)], 'tổng "Của BPXL" = tổng từng người');
+      });
+    } finally { for (const id of ids) conn.prepare('DELETE FROM viec_theo_doi WHERE loai = ? AND ref_id = ?').run('van_hanh', id), conn.prepare('DELETE FROM task_history WHERE task_id = ?').run(id), conn.prepare('UPDATE tasks SET progress = ? WHERE id = ?').run('stopped', id); }
+  });
+
 }
