@@ -113,7 +113,7 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
         daoLich = (await api.post<{ dao?: number }>(`${goc}/week`, { periodId: tuan!.periodId, reason: lyDoGui ?? null, force, hoanTac: true }))?.dao;
         return `${tt === 'doi-lich' ? t('Đã dời lịch Test') : t('Đã lên lịch Test')} ${mon} ${tt === 'doi-lich' ? t('sang') : t('vào')} ${tuanLich(tuan!.weekStart, homNay)}`;
       case 'doi-han':
-        await api.post(`${goc}/deadline`, { deadline: han, reason: lyDoGui ?? null });
+        daoLich = (await api.post<{ dao?: number }>(`${goc}/deadline`, { deadline: han, reason: lyDoGui ?? null, hoanTac: true }))?.dao;
         return t('Đã dời hạn chấm {mon} tới {ngay}', { mon, ngay: ngay(han) });
       case 'bo-ky-nang':
         diemVua = !!(await api.post<{ daXoaDiem?: boolean }>(`${goc}/skip`, { skipped: true, reason: lyDoGui, xoaDiem }))?.daXoaDiem;
@@ -143,7 +143,7 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
   /* NHAP-DIEM-b (PTA 14/11): Vắng trên kỹ năng đã có điểm — máy chủ cất điểm (không hỏi) → Hoàn tác = Khôi phục (điểm về + bỏ vắng). */
   let catVua = false;
   let lapVang = false;   // máy chủ nhận lần gửi lặp, không ghi gì: không mời Hoàn tác
-  let daoLich: number | undefined;   // Đợt 63c: đặt / dời lịch có Hoàn tác (bản chụp máy chủ)
+  let daoLich: number | undefined;   // Đợt 63c: đặt / dời lịch, 71e: dời hạn chấm có Hoàn tác (bản chụp máy chủ)
   let diemVua = false;   // Xoá kỹ năng kèm xoá điểm
   const hoanTacVang = async () => {
     try {

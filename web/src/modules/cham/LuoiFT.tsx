@@ -16,7 +16,7 @@ import { useThaoTacO } from './thaoTacO.tsx';
 import { usePhienCham, type OnHet } from './phienCham.ts';
 import { fmtBand, skillLabel, skillShort, sosLabel } from '../../lib/format.ts';
 import { ENTRY_SKILLS, chipSosMt0, nhanKetQuaLuoi, duongHoSoHocVien, conThieuFt, oTrongTuanFt, gopVangHang, type NguCanhDs, type DinhNghiaCot, soKyVong, soLieuSos, chuOChuaLuu, dotGvCham, duongDotTest, ngay, nhanLuot, overallTam, tuanLich, type AssessedSkill, type NguoiChon, type TrangThaiLuuO } from '@shared/domain/index.ts';
-import { ChiOTrongContext, DongThi, LuotChinhContext, useTenGvCot, type GvCot } from './DongThi.tsx';
+import { ChiOTrongContext, DongThi, LuotChinhContext, useGiuHang, useTenGvCot, type GvCot } from './DongThi.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { GOI_Y_COT_MT, NutGvCham, useGvChamCot } from './GvCham.tsx';
 import { HopSEx } from '../test/keHoach/HopSEx.tsx';
@@ -194,6 +194,7 @@ export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuan
      cột tên lấy phần còn lại (index.css `.luoi-trong-panel`). */
   const trongPanel = useContext(OTrongPanel);
   const chiTrong = useContext(ChiOTrongContext);
+  const giuHang = useGiuHang(chiTrong ? tuanDangXem ?? '' : null);
   const tenGvCot = useTenGvCot(data.gvCot);
   /* Đợt 12 mục 7: lưới ĐỦ cột trong panel — HV 144 · ô gõ điểm 54 · W 42 · Kỳ vọng / Overall 64 · Kết quả 92 = 676, vừa khung 720 (index.css `.luoi-du`). */
   const du = trongPanel && !chiCot;
@@ -238,7 +239,7 @@ export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuan
   const rows = data.rows.filter((r) => !chiConHuy(r, tuanDangXem))
     .filter((r) => !lich || !tuanDangXem || r.cells.some((c) => c.required && (c.weekStart === tuanDangXem || nutTuanGoc(c))))
     /* Lịch Test › "Còn trống" (chủ SP 26/11): chỉ em có ô chưa điểm của đúng tuần đang xem. */
-    .filter((r) => !chiTrong || (!r.ngungHoc && r.cells.some((c) => oTrongTuanFt(c, tuanDangXem))));
+    .filter((r) => !chiTrong || giuHang(r.attemptId, !r.ngungHoc && r.cells.some((c) => oTrongTuanFt(c, tuanDangXem))));
   /* UI-LICH-TUAN (#31, như Kế hoạch Test #534): lớp dài ở Lịch tuần hiện 10 em đầu + "Hiện tất cả n"; mở từ việc / em (kn, hv) thì hiện hết. */
   const gonHv = lich && !hetHv && hv === null && !kn && rows.length > 12;
   const rowsHien = gonHv ? rows.slice(0, 10) : rows;

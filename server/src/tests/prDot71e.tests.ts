@@ -14,6 +14,7 @@ export async function runPrDot71eTests(t: YThucTestKit) {
   const ss: any = await import('../fasttrack/skillSchedule.ts');
   const sEx: any = await import('../cham/sExpert.ts');
   const week: any = await import('../platform/week.ts');
+  const t0Cham: any = await import('../cham/canCham.ts');
   const { demoToday } = await import('../demoConfig.ts');
   const { xoaNho, voiXacNhan, soCauSql }: any = await import('../platform/nguCanhRequest.ts');
   console.log('\nĐỢT 71e: hai người cùng sửa điểm và nhận xét, lưới Test giữ hàng, Hoàn tác hạn chấm');
@@ -160,6 +161,11 @@ export async function runPrDot71eTests(t: YThucTestKit) {
     assert(/đang chấm dở lúc .+: TA 5, CC 6 — ghi đè/.test(e.message), e.message);
   }));
 
+  check('71e-15 · Lịch Test: Admin chi nhánh kiêm TVV vào là thấy cả chi nhánh; vẫn chọn được HV của mình; TVV thường như cũ', () => {
+    const cham = t0Cham, tvv = { ...P.admin, roleKeys: ['consultant'] }, kiem = { ...P.admin, roleKeys: ['office_admin', 'consultant'] };
+    bang([cham.tvvLoc(kiem, null), cham.tvvLoc(kiem, String(kiem.userId)), cham.tvvLoc(kiem, 'all'), cham.tvvLoc(tvv, null)], [null, kiem.userId, null, tvv.userId], 'lọc');
+  });
+
   // ---------------------------------------------------------------- web nhóm 2
   const { createApp } = await import('../app.ts');
   const may = createApp().listen(0);
@@ -176,7 +182,7 @@ export async function runPrDot71eTests(t: YThucTestKit) {
     };
     const ok = async (...a: Parameters<typeof goi>) => { const r = await goi(...a); if (r.ma !== 200) throw new Error(`${a[1]} ${a[2]}: ${r.ma} ${JSON.stringify(r.than).slice(0, 300)}`); return r.than; };
     web = await napWebThiThat((m, u, b) => goi(ngoi.la, m, u, b), TODAY, ['fasttrack/HopNhapDiemHop.tsx:HopNhanXetThuong,HopNhapDiem', 'fasttrack/NhanXet.tsx:ONhanXet', 'fasttrack/ScoreEntry.tsx:useSaveScore,HangLuoiCtx', 'cham/LuoiThuong.tsx:useLuuThuong',
-      'test/keHoach/HopSEx.tsx:HopSEx', 'yThuc/TinhHinh.tsx:HopTinhHinh'].map((x) => { const [f, ten] = x.split(':'); return `export { ${ten} } from './web/src/modules/${f}';`; }).join('\n'));
+      'test/keHoach/HopSEx.tsx:HopSEx', 'yThuc/TinhHinh.tsx:HopTinhHinh', 'cham/DongThi.tsx:useGiuHang', 'cham/GvCham.tsx:useGvChamCot', 'fasttrack/ScoreEntry.tsx:cungUrl'].map((x) => { const [f, ten] = x.split(':'); return `export { ${ten} } from './web/src/modules/${f}';`; }).join('\n'));
     web.mo((m) => { m.HangLuoiCtx.v = false; return null; })();   // khung giả thay ngữ cảnh trống bằng một vật: đây là lưu ngoài lưới
     const S = web.S, nghi = async () => { do await new Promise((r) => setTimeout(r, 0)); while (S.dang); };
     const chu = (x: any): string => (x == null || typeof x === 'boolean' ? '' : Array.isArray(x) ? x.map(chu).join('') : typeof x === 'object' ? chu(x.props?.children) : String(x));
@@ -277,6 +283,66 @@ export async function runPrDot71eTests(t: YThucTestKit) {
       assert(haiBan(v), `chưa hiện hai bản: ${chu(v).slice(-160)} ${JSON.stringify(S.gui)}`);
       bang([haiBan(v)?.props.kia, nutChinh(v).props.disabled, nd()], ['Câu hỏi Admin vừa sửa', true, 'Câu hỏi Admin vừa sửa'], 'không đè');
       haiBan(v).props.onGiu(); await ve(); await nghi(); bang(nd(), 'Câu hỏi Head sửa lại', 'giữ của tôi');
+    });
+
+    // ---------------------------------------------------------------- nhóm 8
+    await checkAsync('71e-16 · lưới lọc "Còn trống": hàng đã hiện ở lại khi vừa đủ điểm; tắt lọc hoặc đổi tuần thì tính lại', async () => {
+      const o = { khoa: 'W1' as string | null }, ve = web!.mo((m) => m.useGiuHang(o.khoa));
+      let giu = await ve(); bang([giu(1, true), giu(2, false)], [true, false], 'mở lọc');
+      giu = await ve(); bang([giu(1, false), giu(2, false)], [true, false], 'vừa chấm xong');
+      o.khoa = 'W2'; giu = await ve(); bang(giu(1, false), false, 'đổi tuần');
+      giu(1, true); o.khoa = null; giu = await ve(); o.khoa = 'W2'; giu = await ve(); bang(giu(1, false), false, 'tắt rồi bật lọc');
+    });
+
+    await checkAsync('71e-17 · đang gõ điểm: trang tự ghi tuần lên địa chỉ thì không bị giữ; đổi tuần, đổi trang vẫn hỏi', async () => {
+      let ra: any; await web!.mo((m) => { const u = (search: string, state?: unknown, pathname = '/test') => ({ pathname, search, state });
+        ra = [m.cungUrl(u(''), u('?periodId=5', { ghimTuan: true })), m.cungUrl(u(''), u('?periodId=5')), m.cungUrl(u(''), u('?periodId=5', { ghimTuan: true }, '/khac')), m.cungUrl(u('?a=1'), u('?a=1'))]; return null; })();
+      bang(ra, [true, false, false, true], 'cungUrl');
+    });
+
+    await checkAsync('71e-18 · dời hạn chấm một môn, cả đợt: có Hoàn tác về đúng hạn và lý do cũ; người khác đổi tiếp thì không đè', async () => {
+      const aid = luotFt(), HAN = addDays(HN, 20), H = HEAD.userId;
+      const mon = () => { const r = one(`SELECT deadline_override h, deadline_override_reason l FROM attempt_skills WHERE attempt_id = ? AND skill = 'listening'`, aid); return [r.h, r.l]; };
+      const ca = () => { const r = one('SELECT deadline_override h, deadline_override_reason l FROM assessment_attempts WHERE id = ?', aid); return [r.h, r.l]; };
+      for (const [u, doc] of [[`/attempts/${aid}/skills/listening/deadline`, mon], [`/attempts/${aid}/deadline`, ca]] as const) {
+        await ok(H, 'POST', u, { deadline: HAN, reason: 'GV nghỉ' });
+        const r = await ok(H, 'POST', u, { deadline: addDays(HAN, 1), reason: 'Đổi', hoanTac: true }); assert(r.dao, `${u}: không có Hoàn tác`);
+        await ok(H, 'POST', '/ke-hoach-test/hoan-tac', { dao: [r.dao] }); bang(doc(), [HAN, 'GV nghỉ'], 'về hạn cũ');
+        const r2 = await ok(H, 'POST', u, { deadline: null, hoanTac: true });
+        await ok(P.mbManager.userId, 'POST', u, { deadline: addDays(HAN, 5), reason: 'Người khác' });
+        bang([(await goi(H, 'POST', '/ke-hoach-test/hoan-tac', { dao: [r2.dao] })).ma, doc()[0]], [409, addDays(HAN, 5)], 'không đè');
+        await ok(H, 'POST', u, { deadline: null });
+      }
+    });
+
+    await checkAsync('71e-19 · Xếp cả lớp theo đề xuất (lớp thường) có Hoàn tác: bài vừa tạo mất hết, bài cũ còn nguyên', async () => {
+      const lop = classId('MB FOU 12'), dem = () => one('SELECT COUNT(*) n, SUM(id) t FROM assessment_attempts WHERE class_id = ?', lop);
+      const boi = one(`SELECT a.id FROM assessment_attempts a ${HV_CON_HOC} WHERE a.class_id = ? AND a.kind = 'final' AND NOT EXISTS (SELECT 1 FROM assessment_scores x WHERE x.attempt_id = a.id) ORDER BY a.id LIMIT 1`, lop);
+      assert(boi, 'cần một bài Final chưa chấm');
+      const xoa = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(boi.id);
+      conn.prepare(`UPDATE assessment_attempts SET kind = 'mt0' WHERE id = ?`).run(boi.id); xoaNho();   // coi như HV chưa có Final
+      try {
+        const truoc = dem(), r = await ok(HEAD.userId, 'POST', `/regular/classes/${lop}/plan`, {});
+        assert(r.created > 0 && r.dao, `tạo ${r.created}, dao ${r.dao}`);
+        await ok(HEAD.userId, 'POST', '/ke-hoach-test/hoan-tac', { dao: [r.dao] }); bang(dem(), truoc, 'về như trước');
+      } finally { conn.prepare('UPDATE assessment_attempts SET kind = ? WHERE id = ?').run(xoa.kind, boi.id); xoaNho(); }
+    });
+
+    await checkAsync('71e-20 · Kế hoạch Test gửi ngày sinh để phân biệt HV trùng tên; người chỉ xem lịch thì không có', async () => {
+      const kh: any = await import('../keHoach/keHoachTest.ts');
+      for (const [lop, u] of [['MB FT 101', 'ft'], ['MB FOU 12', 'thuong']]) {
+        const r = await ok(HEAD.userId, 'GET', `/ke-hoach-test/${u}/${classId(lop)}`);
+        assert(r.hang.length && r.hang.every((h: any) => 'dob' in h), `${lop}: thiếu ngày sinh`);
+        const x = kh.chiLich({ ...P.admin, grants: [], roleKeys: [], permissions: new Set() }, classId(lop), r);
+        assert(x.hang.every((h: any) => !('dob' in h)), `${lop}: người chỉ xem lịch vẫn nhận ngày sinh`);
+      }
+    });
+
+    await checkAsync('71e-21 · chọn GV chấm ở đầu cột mà lưu lỗi: về người cũ, báo "Không lưu được" kèm Thử lại', async () => {
+      const ve = web!.mo((m) => m.useGvChamCot(classId('MB FT 101'), 'mt1', null));
+      S.loi = (m: string) => m === 'PUT'; (await ve())[1]({ kieu: 'ngoai', ten: 'GV ngoài' }); await nghi();
+      bang([(await ve())[0], S.bao.length, S.bao[0]?.kind], [null, 1, 'error'], 'lỗi'); S.loi = () => false;
+      (S.bao[0] as any).opts.hanhDong.onBam(); await nghi(); bang([(await ve())[0]?.ten, S.gui.length, S.bao.length], ['GV ngoài', 2, 1], 'thử lại');
     });
   } finally { web?.don(); may.close(); }
 }

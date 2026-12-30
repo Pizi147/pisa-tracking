@@ -1,3 +1,4 @@
+import { NgaySinh } from '../../classes/TenEm.tsx';
 import { MuiChev } from '../../../ui/HangNhom.tsx';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, invalidate } from '../../../lib/api.ts';
@@ -410,7 +411,7 @@ function HangEm({ h, homNay, cot, dot, d, chon, dangXem, rieng, thiLai, onTick, 
           )}
         </td>
         <td className="sticky left-[80px] z-[1] min-w-[150px] max-w-[220px] border-r max-sm:left-[48px] max-sm:min-w-[112px] max-sm:max-w-[112px] border-t px-2.5 py-1.5" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
-          <div className="ten-hv font-bold text-slate-100">{h.ten}</div>
+          <div className="ten-hv font-bold text-slate-100">{h.ten}<NgaySinh dob={h.dob} /></div>
         </td>
         <td className="whitespace-nowrap border-t px-2.5 py-1.5 text-slate-300" style={{ borderColor: 'var(--line)' }}>{h.classCode}</td>
         <td className="border-t px-2.5 py-1.5" style={{ borderColor: 'var(--line)' }}>

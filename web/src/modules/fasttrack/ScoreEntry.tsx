@@ -317,7 +317,9 @@ function DongLoiNhap({ id, cau }: { id: string; cau: string | null }) {
 const DongVang = ({ id, chu }: { id?: string; chu: string | null }) => (chu
   ? <span id={id} className="whitespace-nowrap text-xs leading-4 tabular-nums text-slate-400" data-phu-odiem="">{chu}</span> : null);
 /** K5-02: rời trang (link, Back) khi ô còn chữ đang gõ chưa gửi — URL khác là mất chữ. Khai ngoài component (hàm ổn định). */
-const cungUrl = (tu: { pathname: string; search: string }, den: { pathname: string; search: string }) => tu.pathname === den.pathname && tu.search === den.search;
+type Cho = { pathname: string; search: string; state?: unknown };
+/* Đợt 71e (K8-L04): Lịch Test tự ghi tuần ĐANG XEM lên địa chỉ (`state.ghimTuan`) thì lưới giữ nguyên, không mất chữ đang gõ → không giữ lại. */
+export const cungUrl = (tu: Cho, den: Cho) => tu.pathname === den.pathname && (tu.search === den.search || !!(den.state as { ghimTuan?: boolean } | null | undefined)?.ghimTuan);
 function useBaoLoiNhap(cau: string | null, onLoiNhap?: (cau: string | null) => void) {
   const bao = useRef(onLoiNhap);
   bao.current = onLoiNhap;

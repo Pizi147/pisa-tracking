@@ -61,7 +61,8 @@ export function tvvLoc(p: Principal, raw: string | null | undefined): number | n
   if (raw === 'all') return null;
   const id = raw ? Number(raw) : NaN;
   if (Number.isInteger(id) && id > 0) return chonTvvKhac(p) ? (tenTvvTrongPhamVi(p, id) != null ? id : null) : laVaiTvv(p) ? p.userId : null;
-  return laVaiTvv(p) && !chonTvvKhac(p) ? p.userId : null;
+  /* Đợt 71e (K8-L06, N484): Admin chi nhánh kiêm TVV vào là thấy cả chi nhánh; HV của mình thì chọn ở ô TVV. */
+  return laVaiTvv(p) && !chonTvvKhac(p) && !p.roleKeys.includes('office_admin') ? p.userId : null;
 }
 /** Em của một TVV — MỘT câu; nơi gọi lọc danh sách đã nạp (khối Quá hạn, S Ex, nhắc MT cũ, lưới lớp, ô quá hạn). */
 export const emCuaTvv = (tvv: number): Set<number> =>

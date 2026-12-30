@@ -34,7 +34,7 @@ export const quenBanXem = (p) => { for (const u of S.doc.keys()) if (u.startsWit
 export const useApi = (u) => { const d = u?.split('?')[0]; if (u && S.truoc.get(d) !== u) { S.truoc.set(d, u); if (S.quen.delete(u)) S.cu.add(u); } if (u && (!S.doc.has(u) || S.cu.has(u))) S.can.add(u); return { data: u ? S.doc.get(u) ?? null : null, loading: !!u && !S.doc.has(u), error: null, reload() { S.doc.delete(u); S.doi = true; } }; };
 export const getChung = async () => null, ngheBanMoi = () => () => {};
 export const cauHoanTacTrung = (e) => (e.details?.ai ? e.details.ai + ' vừa đổi thành ' + e.details.chu : e.message);
-export const useToast = () => ({ push(kind, chu) { S.bao.push({ kind, chu }); }, hoanTac: (chu, fn) => { S.toast = { chu, fn }; } });`;
+export const useToast = () => ({ push(kind, chu, opts) { S.bao.push({ kind, chu, ...(opts?.hanhDong ? { opts } : {}) }); }, hoanTac: (chu, fn) => { S.toast = { chu, fn }; } });`;
 /** Khung Thi thật và hook của web (hoặc màn khác, `nguon` = câu export), chạy thật (đóng gói bằng esbuild) với máy chủ thử: thân yêu cầu trong phép là thân web gửi. `loi(m, url)` true = lượt gọi đó hỏng. */
 export async function napWebThiThat(goi: (m: string, url: string, body?: unknown) => Promise<{ ma: number; than: any }>, today: string,
   nguon = `export { PanelSauThi } from './web/src/modules/congViec/PanelSauThi.tsx'; export { useThiThat } from './web/src/modules/students/hoSo/useThiThat.ts';`) {

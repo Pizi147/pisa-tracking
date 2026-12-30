@@ -1,3 +1,4 @@
+import { NgaySinh } from '../../classes/TenEm.tsx';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { lazyHop } from '../../../ui/lazyHop.tsx';
 import { Link } from 'react-router-dom';
@@ -173,6 +174,7 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
               {/* Q-d (chủ SP 03/11): bỏ "vào muộn" — lượt không áp dụng đã là "—" trong ô. Tên đủ, xuống dòng (ý 7). */}
               <td className="kh-td kh-td-giua sticky-col">
                 {chiLich ? <span className="ten-ho-so">{h.ten}</span> : <Link to={duongHoSoHocVien(h.studentId)} className="ten-ho-so">{h.ten}</Link>}
+                <NgaySinh dob={h.dob} />
                 {/* N239: lộ trình lệch thứ tự MT từ trước luật chặn — nhắc Head chỉnh một lần (lần chỉnh sau phải theo thứ tự). */}
                 {loai === 'ft' && (h as HangFT).lechThuTu && <span className="block text-xs font-semibold text-[color:var(--warn)]">{t('Lệch thứ tự MT')}</span>}
               </td>

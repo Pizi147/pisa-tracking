@@ -20,6 +20,7 @@ import { useLoiForm } from '../../ui/loiForm.tsx';
 import { TheYeuCau } from '../duyet/TheYeuCau.tsx';
 import { guiHuyDiem } from '../cham/huyDiem.ts';
 import { HopThaoTacMt } from './HopThaoTacMt.tsx';
+import { baoXepCoHoanTac } from '../test/keHoach/hoanTacXep.ts';
 import { DongThoiGianLuot, dongLuot, type DongLuot, type LichSuCase } from './DongThoiGianLuot.tsx';
 import {
   DeadlinePill, coDiemChinhThuc, diemLucMoCua, lyDoChiDoc, useSaveScore, type Cell, type SaveOpts, type SavePatch,
@@ -1197,10 +1198,10 @@ function DeadlineModal({ onClose, detail, onDone }: {
     if (value) { lf.bam(); if (loi.length) return; }
     setBusy(true); setLoiMay(null);
     try {
-      await api.post(`/attempts/${detail.id}/deadline`, { deadline: value, reason });
+      const r = await api.post<{ dao?: number }>(`/attempts/${detail.id}/deadline`, { deadline: value, reason, hoanTac: true });
       invalidate('/attempts'); invalidate('/tong-quan');
       onDone(); onClose();
-      toast.push('ok', value ? t('Đã dời hạn chấm cả đợt tới {fmtDate}', { fmtDate: fmtDate(value) }) : t('Đã quay lại hạn mặc định'));
+      baoXepCoHoanTac(toast, [r?.dao], 'ok', value ? t('Đã dời hạn chấm cả đợt tới {fmtDate}', { fmtDate: fmtDate(value) }) : t('Đã quay lại hạn mặc định'), onDone);
     } catch (e: any) { setLoiMay(e.message); } finally { setBusy(false); }
   };
 

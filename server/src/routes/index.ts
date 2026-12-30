@@ -1290,8 +1290,9 @@ api.post('/attempts/:id/skills/:skill/week', requireAuth, wrap((req) => {
 
 api.post('/attempts/:id/skills/:skill/deadline', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return skillScheduleSvc.setSkillDeadline(principalOf(req), pInt(req, 'id'), String(req.params.skill),
-    req.body?.deadline ?? null, req.body?.reason ?? null);
+  const p = principalOf(req), attemptId = pInt(req, 'id');
+  return hoanTacLichSvc.emCoHoanTac(p, req.body?.hoanTac, { attemptId }, () => skillScheduleSvc.setSkillDeadline(p, attemptId, String(req.params.skill),
+    req.body?.deadline ?? null, req.body?.reason ?? null));
 }));
 
 /*
@@ -1323,8 +1324,9 @@ api.post('/attempts/:id/skills/:skill/huy-diem', requireAuth, wrap((req) => {
 
 api.post('/attempts/:id/deadline', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return attemptSvc.setDeadlineOverride(principalOf(req), pInt(req, 'id'),
-    req.body?.deadline ?? null, req.body?.reason);
+  const p = principalOf(req), attemptId = pInt(req, 'id');
+  return hoanTacLichSvc.emCoHoanTac(p, req.body?.hoanTac, { attemptId }, () => attemptSvc.setDeadlineOverride(p, attemptId,
+    req.body?.deadline ?? null, req.body?.reason));
 }));
 
 
@@ -2466,7 +2468,8 @@ api.get('/regular/attempts/:id', requireAuth, wrap((req) => {
 /** Tạo hai bài kiểm tra của khoá theo đúng mốc TUẦN HỌC của chương trình. */
 api.post('/regular/classes/:classId/plan', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return regularSvc.planRegularTests(principalOf(req), pInt(req, 'classId'));
+  const p = principalOf(req), classId = pInt(req, 'classId');
+  return hoanTacLichSvc.lopCoHoanTac(p, classId, () => regularSvc.planRegularTests(p, classId));
 }));
 
 /** Nhập điểm một môn (cả điểm đạt và tổng), hoặc ghi/gỡ dấu "-" (C08 — môn đó tự dời sang tuần sau). */
