@@ -7,5 +7,5 @@ export const EN_DOT65B = {
   'Head làm thay': 'Head takes over', 'Chờ người mới': 'Waiting for a new owner', 'Người cùng vai': 'Others in the same role',
   '{n} việc chưa có người': '{n} unassigned tasks',
   'Tài khoản {ten} đã xoá, để lại {n} việc': 'Account {ten} was deleted, leaving {n} tasks',
-  'Đã viết, còn trống': 'Written, with blanks',
+  'Đã viết, còn trống': 'Written, with blanks', 'viết từ {ngay}': 'write from {ngay}',
 } satisfies Record<string, Dich>;

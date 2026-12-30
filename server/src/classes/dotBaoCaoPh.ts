@@ -261,7 +261,7 @@ const docDotThem = (ids: readonly number[]): DotThem[] => db().prepare(`SELECT d
 function chuTinThem(uid: number, ds: readonly DotThem[], homNay: string) {
   const [d] = ds, ma = `them:${d.id}`, sapMo = d.mo > homNay;
   return {
-    title: `Việc mới · Viết Báo cáo PH · ${nhanDotBc({ loai: 'them', mo: d.mo, ten: d.ten }, homNay)} · ${ds.map((x) => x.code).join(', ')}${sapMo ? ` · mở ${ngay(d.mo, homNay)}` : ''}`,
+    title: `Việc mới · Viết Báo cáo PH · ${nhanDotBc({ loai: 'them', mo: d.mo, ten: d.ten }, homNay)} · ${ds.map((x) => x.code).join(', ')}${sapMo ? ` · viết từ ${ngay(d.mo, homNay)}` : ''}`,
     han: ds.reduce((a, x) => (x.han < a ? x.han : a), d.han),
     duong: ds.length > 1 ? '/cong-viec?nguoi=toi&loai=bao_cao_ph' : sapMo ? `/hoc-vien/lop/${d.classId}?tab=bao-cao-ph&dot=${encodeURIComponent(ma)}`
       : `/cong-viec?viec=${encodeURIComponent(`bc-ph:${uid}:${d.classId}:${ma}`)}`,
