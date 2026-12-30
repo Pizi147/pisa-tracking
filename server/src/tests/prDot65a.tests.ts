@@ -105,6 +105,17 @@ export async function runPrDot65aTests(t: YThucTestKit) {
     for (const f of ['modules/classes/TeacherAssignPanel.tsx', 'modules/students/GocPhanCongGv.tsx']) assert(/hopCaseVanO\(ds, /.test(web(f)) && /san=\{hop\.san\}/.test(web(f)), `${f}: mở hộp`);
   }));
 
+  // ---------------------------------------------------------------- câu 9 · chân khung theo form đang gõ
+  check('65a-9 · N560 ⑨: hai form cùng mở trong một Case: nút lưu ở chân khung theo form vừa bấm, vừa gõ; bấm nút lưu tại chỗ của form kia không dời nút giữa cú bấm; form PA mới cũng đưa nút xuống chân; nhãn nói rõ lưu gì', () => {
+    const k = web('ui/KhungPanel.tsx'), cn = web('modules/cases/CapNhatTuan.tsx'), tt = web('modules/cases/ThaoTacCase.tsx');
+    assert(/h\.at\(-1\) === id \? h : \[\.\.\.h\.filter\(\(x\) => x !== id\), id\]/.test(k), 'form gọi sau cùng đứng cuối hàng, kể cả khi đã có trong hàng');
+    assert(/const SK = \['click', 'keyup', 'input'\] as const;/.test(k) && /closest\?\.\('footer, \[data-nut-form\]'\)\) return;/.test(k), 'nghe bấm và gõ, trừ hàng nút');
+    assert(/useKheChan\(useContext\(KhungTrongThe\), thanForm\)/.test(cn) && /ref=\{thanForm\}/.test(cn) && /nhieuForm && nhanLuu === t\('Lưu'\) \? t\('Lưu kết quả'\)/.test(cn), 'form Kết quả');
+    assert(/useKheChan\(useContext\(KhungTrongThe\), than\)/.test(tt) && /ref=\{than\}/.test(tt) && /createPortal\([\s\S]{0,120}\{nut\}<\/span>, kheNut\)/.test(tt), 'form PA mới');
+    assert(/hang-luu-dinh \$\{nhieuForm \? '!static'/.test(cn) && /hang-luu-dinh \$\{kheNgoai\?\.nhieu \? '!static'/.test(k), 'hai form: hàng nút tại chỗ không dính đáy, không chồng lên chân khung');
+    for (const [f, n] of [['modules/cases/CapNhatTuan.tsx', 1], ['modules/cases/ThaoTacCase.tsx', 1]] as const) bang((web(f).match(/data-nut-form/g) ?? []).length, n, `${f}: hàng nút tại chỗ có dấu`);
+  });
+
   // ---------------------------------------------------------------- câu 8 · Head từ chối xin Chốt Case: form có sẵn nội dung đã gửi
   check('65a-8 · N560 ⑧: Head từ chối xin Chốt Case: Case trả lý do, người từ chối, kết quả, kết luận, điểm đã gửi (cả điểm của lần ghi kết quả cuối); đang chờ, duyệt rồi thì không; sau lúc gửi có kết quả PA, điểm mới, người khác chốt rồi mở lại thì chỉ còn lý do; người không chốt được Case không thấy', thu(() => {
     const GV = P.lrTeacher, KL = 'HV nghe số đúng nhiều hơn', DIEM = [{ skill: 'listening', component: null, score: 6.5, total: null }], NGAY = addDays(TODAY, -1);
