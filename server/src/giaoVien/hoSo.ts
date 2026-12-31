@@ -46,7 +46,7 @@ export function viecCuaGv(p: Principal, gvId: number): { nhom: NhomViec; n: numb
  * AUDIT-1611 P1-03: chỉ việc CỦA GV đó (như badge / chuông, `dongCuaToi`) — dòng làm thay (việc của GV khác) không vào hồ sơ.
  */
 const dongViecGv = (p: Principal, gvId: number) => {
-  if (p.userId === gvId) return dongCuaToi(myWork(p).dong ?? []);
+  if (p.userId === gvId) return dongCuaToi(myWork(p, { monChuaGv: true }).dong ?? []);   // kèm bài của môn chưa phân công GV Head đang giữ, như người khác mở
   const w = viecCuaNguoi(p, gvId);
   return dongCuaToi(w.dong ?? [], (d) => w.cuaGv.has(d.key));
 };

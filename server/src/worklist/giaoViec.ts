@@ -290,7 +290,7 @@ export function docViec(loai: LoaiGiao, id: number): Viec {
   return ganTen(docViecMay(loai, id));
 }
 const dongViecBaoPh = (id: number): any => db().prepare(`SELECT v.*, ${NHAN_BP_SQL('v')} AS nhan_nay, s.full_name, s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS em_branch, m.status AS xu_ly_status,
-        m.kind AS mt_kind, m.custom_name AS mt_ten, m.note AS mt_note, ${MO_TA_TAY_SQL} AS mt_tay, (SELECT COALESCE(${TRA_LOI_TH_SQL('th')}, th.noi_dung) FROM tinh_hinh_hoc_tap th WHERE th.id = v.tinh_hinh_id) AS th_nd, (SELECT ${TRA_LOI_TH_SQL('th')} IS NOT NULL FROM tinh_hinh_hoc_tap th WHERE th.id = v.tinh_hinh_id) AS th_tl, ${CAU_PH_SQL('v')} AS md_cau,
+        m.kind AS mt_kind, m.custom_name AS mt_ten, m.note AS mt_note, ${MO_TA_TAY_SQL} AS mt_tay, (SELECT COALESCE(${TRA_LOI_TH_SQL('th')}, th.noi_dung) FROM tinh_hinh_hoc_tap th WHERE th.id = v.tinh_hinh_id) AS th_nd, (SELECT ${TRA_LOI_TH_SQL('th')} IS NOT NULL FROM tinh_hinh_hoc_tap th WHERE th.id = v.tinh_hinh_id) AS th_tl, (SELECT th.trang_thai = 'rut' AND th.rut_boi IS NOT NULL FROM tinh_hinh_hoc_tap th WHERE th.id = v.tinh_hinh_id) AS th_rut, ${CAU_PH_SQL('v')} AS md_cau,
         (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS attempt_id, (SELECT x.kind FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS ph_kind,
         (SELECT a.attempt_no FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = v.phoi_hop_id) AS ph_luot,
         ${LOP_EM_SQL('v.student_id')} AS md_lop, ${LENH_LOP_SQL('v.lenh_chuyen_id')} AS md_lenh, ${CHINH_CL_SQL('v.lenh_chuyen_id')} AS md_chinh FROM viec_bao_ph v
@@ -2938,12 +2938,12 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
     if (pvVh && !pvVh.none) {
       /* N203 #2, #3: việc "Chưa giao" (người giữ hết vai — `vanHanhHetHieuLuc`) hiện cả khi là việc con / việc Giao GV theo lớp — không thì không ai thấy. */
       const loc = ['t.assignee_user_id IS NOT ?', "t.progress NOT IN ('done','stopped')", `NOT ${TU_GIAO_SQL('t')}`,   // N226 L-VT3: việc tự giao của người khác không vào "Tất cả"
-        /* Đợt 71f: việc con mà việc chính không còn ở danh sách (đã xong, đã dừng, tự giao) cũng hiện; `moiCon` = mọi việc con (chỉ để đếm). */
+        /* Đợt 71f: việc con mà việc chính không còn ở danh sách (đã xong, đã dừng, người khác tự giao) cũng hiện; `moiCon` = mọi việc con (chỉ để đếm). */
         /* N204 H1: khung tuyến không là việc của ai — thay bằng các việc con giao tay của khung (không thì không ai thấy ở "Tất cả"). */
         `((t.kind = 'branch_ops' AND t.cha_loai IS NULL AND ((t.parent_task_id IS NULL AND NOT ${KHUNG_SQL('t')})
-          OR EXISTS (SELECT 1 FROM tasks k_ WHERE k_.id = t.parent_task_id AND (${KHUNG_SQL('k_')} OR k_.progress IN ('done', 'stopped') OR ${TU_GIAO_SQL('k_')}))))
+          OR EXISTS (SELECT 1 FROM tasks k_ WHERE k_.id = t.parent_task_id AND (${KHUNG_SQL('k_')} OR k_.progress IN ('done', 'stopped') OR (${TU_GIAO_SQL('k_')} AND k_.assignee_user_id IS NOT ?)))))
           OR (t.kind = 'branch_ops' AND ${o.moiCon ? '1' : `t.cha_loai IS NOT NULL AND ${CHA_XONG_SQL('t')}`} AND NOT ${KHUNG_SQL('t')}) OR (t.assignee_user_id IS NULL AND NOT ${KHUNG_SQL('t')}))`];
-      const ts: unknown[] = [p.userId];
+      const ts: unknown[] = [p.userId, p.userId];
       if (!pvVh.all) { loc.push(`(t.branch_id IS NULL OR t.branch_id IN (${DS_JSON}))`); ts.push(JSON.stringify(pvVh.branchIds)); }
       if (o.branchId) { loc.push('(t.branch_id IS NULL OR t.branch_id = ?)'); ts.push(o.branchId); }
       thamSo.push(...ts, ...(o.studentId ? [o.studentId] : []));

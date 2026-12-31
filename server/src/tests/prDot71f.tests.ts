@@ -10,7 +10,7 @@ export async function runPrDot71fTests(t: any) {
   const mw: any = await import('../worklist/mywork.ts'), mg: any = await import('../worklist/mgmttasks.ts'), gv: any = await import('../worklist/giaoViec.ts'), xem: any = await import('../worklist/xemViec.ts');
   const hs: any = await import('../giaoVien/hoSo.ts'), vte: any = await import('../classes/viecTheoEm.ts'), accounts: any = await import('../platform/accounts.ts');
   const intake: any = await import('../classes/intake.ts'), viol: any = await import('../yThuc/violations.ts'), xu: any = await import('../yThuc/xuLy.ts');
-  const D: any = await import('../../../shared/domain/index.ts');
+  const D: any = await import('../../../shared/domain/index.ts'), th: any = await import('../yThuc/tinhHinh.ts'), bph: any = await import('../yThuc/baoPhTvv.ts');
   const { loadPrincipal, can } = await import('../permissions.ts');
   const { PERMISSIONS } = await import('../../../shared/domain/index.ts');
   const { xoaNho, chayTrongRequest } = await import('../platform/nguCanhRequest.ts') as any;
@@ -82,6 +82,10 @@ export async function runPrDot71fTests(t: any) {
     conn.prepare("UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE id = ?").run(x.bp);
     bang(thay(head), { mo: false, tu: true, xong: true, dung: true, ph: true }, 'Head, việc Trao đổi với PH đã xong');
     assert(!tatCa(head).items.some((i: any) => i.key === `mgmt:${tu}`), 'việc tự giao của người khác vẫn không hiện (N226)');
+    /* Người xem chính là người tự giao: việc chính ở ngay danh sách nên việc con không thêm dòng. */
+    const cuaHead = viecTay(P.mbManager, { branchId: cn, assigneeUserId: head }), conHead = con({ parentTaskId: cuaHead }, P.mbManager);
+    const co = (u: number) => { const k = new Set(tatCa(u).items.map((i: any) => i.key)); return [k.has(`mgmt:${cuaHead}`), k.has(`mgmt:${conHead}`)]; };
+    bang([co(head), co(P.admin.userId)], [[true, false], [false, true]], 'Head tự giao rồi giao việc con');
   }));
 
   check('D71f-3 · GV đã thôi dạy lớp vẫn thấy Mô tả Case, Xác nhận Case, Xác nhận PA, Thêm PA của Case mình giữ (N140)', () => {
@@ -115,6 +119,44 @@ export async function runPrDot71fTests(t: any) {
     }
     assert(cap > 50 && kv > 0, `phải có đủ cặp và có việc Xét kỳ vọng (${cap}, ${kv})`);
     bang(lech, [], 'cặp lệch');
+  }));
+
+  check('D71f-13 · Quản trị kiêm CX mở việc của một GV: đủ việc học thuật như Quản trị (N141), số ở hộp khớp; trang "Tất cả" không đổi', thu(() => {
+    const qt = P.admin.userId as number, LOAI = ['score', 'cause', 'ghi_nhan_xet', 'xac_nhan_pa', 'action', 'no_plan'];
+    const g = GV.map((u) => ({ u, truoc: doc(() => mw.viecCuaNguoi(lay(qt), u, null)) as any })).filter((x) => x.truoc.items.some((i: any) => LOAI.includes(i.group))).slice(0, 4);
+    assert(g.length >= 2, 'dữ liệu mẫu cần GV có việc học thuật');
+    const hoSo = (u: number) => doc(() => hs.viecCuaGv(lay(qt), u)), hsTruoc = g.map((x) => hoSo(x.u));
+    conn.prepare("INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) SELECT ?, id, NULL, 'active', '2026-01-01' FROM roles WHERE key = 'cx'").run(qt);
+    const p = lay(qt); assert(p.roleKeys.includes('cx') && p.roleKeys.includes('system_admin'), 'mốc: Quản trị kiêm CX');
+    const hop = new Map((doc(() => mw.soViecNguoiChon(p, null)) as any[]).map((n) => [n.id, n.viec]));
+    for (const x of g) {
+      const sau = doc(() => mw.viecCuaNguoi(p, x.u, null)) as any;
+      bang(sau.items.map((i: any) => i.key).sort(), x.truoc.items.map((i: any) => i.key).sort(), `GV ${x.u}: danh sách`);
+      bang(hop.get(x.u), sau.summary.viec, `GV ${x.u}: số ở hộp`);
+    }
+    bang(g.map((x) => hoSo(x.u)), hsTruoc, 'Hồ sơ GV');
+    assert(!tatCa(qt).items.some((i: any) => !i.mine && ['cause', 'xac_nhan_pa'].includes(i.group)), '"Tất cả" của Quản trị kiêm CX giữ như cũ');
+  }));
+
+  check('D71f-14 · Head tự mở hồ sơ mình: cùng số việc như người khác mở, kể cả bài của môn chưa phân công GV', thu(() => {
+    let co = 0;
+    for (const h of nguoiVai('manager')) {
+      for (const lop of all("SELECT id FROM classes WHERE branch_id IN (SELECT branch_id FROM user_roles WHERE user_id = ? AND status = 'active') AND status = 'active' AND programme_code = 'FT' ORDER BY id LIMIT 2", h)) conn.prepare("DELETE FROM teacher_assignments WHERE class_id = ? AND skill = 'reading'").run(lop.id);
+      xoaNho();
+      const minh = doc(() => hs.viecCuaGv(lay(h), h)), khac = doc(() => hs.viecCuaGv(lay(P.admin.userId), h));
+      co += doc(() => mw.viecCuaNguoi(lay(P.admin.userId), h)).items.filter((i: any) => i.group === 'score').length;
+      bang(minh.map((x: any) => [x.nhom, x.n, x.quaHan]), khac.map((x: any) => [x.nhom, x.n, x.quaHan]), `Head ${h}`);
+    }
+    assert(co > 0, 'mốc: Head đang giữ bài của môn chưa phân công GV');
+  }));
+
+  check('D71f-15 · TVV bỏ việc báo PH rồi GV rút tin tình hình: dòng đọc của khung mang `th_rut`; GV hoàn tác rút thì hết', thu(() => {
+    const e = em(), T = nguoiMb('consultant'), tin = ghi(() => th.guiTinhHinh(P.coreTeacher, { chieu: 'gv_tvv', studentIds: [e.sid], noiDung: 'HV nghỉ hai buổi' })).ids[0] as number;
+    const v = one('SELECT id FROM viec_bao_ph WHERE tinh_hinh_id = ?', tin).id as number, rut = () => { xoaNho(); return !!gv.docViec('bao_ph', v).row.th_rut; };
+    ghi(() => bph.boViecBaoPh(lay(T), v, { lyDo: 'other', lyDoKhac: 'PH đã biết qua GVCN' }));
+    bang(rut(), false, 'chưa rút');
+    ghi(() => th.rutTinhHinh(P.coreTeacher, tin)); bang([rut(), gv.docViec('bao_ph', v).row.trang_thai], [true, 'bo'], 'đã rút');
+    ghi(() => th.boRutTinhHinh(P.coreTeacher, tin)); bang(rut(), false, 'hoàn tác rút');
   }));
 
   check('D71f-5 · Việc Xét kỳ vọng ở "Tất cả" mang người giữ là Head chi nhánh, "Của tôi" của Head không đổi', thu(() => {

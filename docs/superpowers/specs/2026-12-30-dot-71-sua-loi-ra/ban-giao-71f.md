@@ -71,3 +71,14 @@ Hộp Chọn người: một lần dựng "Tất cả" rồi chia cho từng ng�
 - Người vừa TVV vừa Admin: Công việc có đủ Trao đổi với PH.
 - GVCN: trang lớp, chip "Quá hạn của lớp" bằng số đỏ ở cột Công việc.
 - Giao việc con từ việc của một HV: người nhận thấy tên HV ở dòng và ở tin.
+
+## Sửa sau rà mã (31/12)
+| Lỗi | Sau khi sửa | Phép kiểm |
+|---|---|---|
+| P2-1 · Head tự giao việc rồi giao việc con | "Tất cả" của Head chỉ có việc chính, việc con không thêm dòng; người khác xem thì vẫn thấy việc con | D71f-2 |
+| P2-2 · Quản trị kiêm CX mở việc của một GV | đủ việc học thuật, số ở hộp và Hồ sơ GV khớp (N141); trang "Tất cả" giữ như trước 71f | D71f-13 |
+| P3 · Head tự mở hồ sơ mình | có bài của môn chưa phân công GV, như người khác mở | D71f-14 |
+| Thêm · TVV bỏ việc, GV rút tin | câu đọc của khung mang `th_rut`. Nhãn "Đã rút" và nút Hoàn thành chỉ đổi khi ghép với `daRutBaoPh` của 71k; đã chạy thử với đúng hàm đó: nút tắt, có nhãn | D71f-15 |
+| Thêm · chữ hạn ở `mywork.ts` | câu gợi ý Xác nhận Case đã theo N480 ① từ 71f; lượt này sửa nốt chú thích cũ. Mô tả Case, Xác nhận PA không ghi hạn ở câu gợi ý | D71f-12 |
+
+Đã kiểm: như phần "Sửa sau rà mã" ở `ban-giao-74.md` (một lượt chung).

@@ -341,8 +341,8 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
    * XÁC ĐỊNH NGUYÊN NHÂN (rulebook v3, S04) — Case tự tạo từ Mock Test FT và từ Giữa khoá lớp thường (PR-LT2a).
    *
    * Mock FT nay TỰ TẠO Case cho kỹ năng trượt kèm phương án điền sẵn, nên không còn tín hiệu nào để "xác minh". Việc còn lại của GVBM đúng kỹ năng có
-   * đúng hạn ba ngày: xác định nguyên nhân, hoặc đóng `Không cần theo dõi`. PA theo quy chế đã tự chạy từ lúc tạo (PR-N1, S4-1) — không còn vế
-   * "xác nhận PA gợi ý". Không có dòng này thì hạn ba ngày vô hình.
+   * hạn hết Chủ nhật tuần mở tuyến, tối thiểu 4 ngày (N480 ①): xác định nguyên nhân, hoặc đóng `Không cần theo dõi`. PA theo quy chế đã tự chạy từ lúc tạo (PR-N1, S4-1) — không còn vế
+   * "xác nhận PA gợi ý". Không có dòng này thì hạn vô hình.
    */
   cause: {
     label: 'Xác nhận Case',
@@ -2760,8 +2760,8 @@ export function soViecNguoiChon(p: Principal, branchId?: number | null) {
   /* Đợt 63b: số từng người của Lead BPXL lấy đúng nơi mở ra khi chọn người đó.
      ponytail: một lần dựng việc mỗi người (đội BPXL vài người); đội lớn thì gom một lượt. */
   if (!phamViXemViec(p) && laLeadBpxl(p)) return ds.map((n) => { const s = viecCuaNguoi(p, n.id, branchId).summary; return { ...n, viec: s.viec, quaHan: s.viecQuaHan }; });
-  const theoNguoi = new Map<number, WorkItem[]>(), thay = thayKhiChon(p);
-  for (const it of phamViXemViec(p) ? (myWork(p, { branchId, nguoi: 'tat-ca', moiCon: true }) as any).items as WorkItem[] ?? [] : []) if (it.ownerId !== null && thay(it)) (theoNguoi.get(it.ownerId) ?? theoNguoi.set(it.ownerId, []).get(it.ownerId)!).push(it);
+  const theoNguoi = new Map<number, WorkItem[]>(), thay = thayKhiChon(p), q = boCxCuaQt(p);
+  for (const it of phamViXemViec(p) ? (myWork(q, { branchId, nguoi: 'tat-ca', moiCon: true }) as any).items as WorkItem[] ?? [] : []) if (it.ownerId !== null && thay(it)) (theoNguoi.get(it.ownerId) ?? theoNguoi.set(it.ownerId, []).get(it.ownerId)!).push(it);
   /* Dựng dòng riêng cho từng người như khi mở họ: việc họp, việc con SOS không nằm lẫn trong dòng SOS của người khác. */
   return ds.map((n) => { const s = demSo(dungDong(theoNguoi.get(n.id) ?? []), (i) => i.ownerId === n.id); return { ...n, viec: s.viec, quaHan: s.viecQuaHan }; });
 }
@@ -2862,11 +2862,14 @@ export function gvDangXem(p: Principal, nguoi: number) {
   if (!xemViec) throw forbidden(q.grants.length < p.grants.length || coBoChonNguoi(p) ? 'Người này không thuộc đội / phạm vi bạn được xem.' : 'Bạn chỉ xem được việc của mình.');
   return { tuChon: false, xemViec, pv: phamViHoSoGv(q, nguoi), x: loadPrincipal(nguoi) };
 }
+/* N141: Quản trị xem việc của một người thì thấy đủ, kiêm CX cũng vậy (phần lọc CX chỉ áp cho trang "Tất cả"). */
+const boCxCuaQt = (p: Principal): Principal => (p.roleKeys.includes('system_admin') ? boVaiCx(p) : p);
 /**
  * Đợt 71f: việc nào của người đã chọn được thấy — một luật cho số ở hộp Chọn người và danh sách khi mở: chi nhánh của luật chọn (N549: lớp ở chi nhánh người xem chỉ dạy
  * thì ẩn) · người xem có vai CX, Lead TVV: thêm chi nhánh của vai đó, và không thấy việc học thuật ngoài chi nhánh mình làm Head, GĐCN (như "Tất cả", N522 ⑪).
  */
-function thayKhiChon(p: Principal): (it: WorkItem) => boolean {
+function thayKhiChon(nguoiXem: Principal): (it: WorkItem) => boolean {
+  const p = boCxCuaQt(nguoiXem);
   const cn = cnLuatChon(p), cx = coVaiCx(p) ? p.grants.filter((g) => g.roleKey === 'cx').map((g) => g.branchId) : null;
   return (it) => (cn == null || it.cn == null || cn.includes(it.cn) || !!cx?.some((b) => b === null || b === it.cn))
     && (!cx || !laViecHocThuat(it) || laHeadGdcnCua(p, it.cn ?? null));
