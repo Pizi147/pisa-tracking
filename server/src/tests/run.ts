@@ -11000,6 +11000,9 @@ await bocTep('prDot71g', await import('./prDot71g.tests.ts')).runPrDot71gTests({
 /* Đợt 75b: xác nhận cả phiếu bàn giao (N577). */
 const { runPrDot75bTests } = bocTep('prDot75b', await import('./prDot75b.tests.ts'));
 await runPrDot75bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+
+/* Đợt 71i: chữ, màu, con trỏ còn sót. */
+await bocTep('prDot71i', await import('./prDot71i.tests.ts')).runPrDot71iTests({ check, assert } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

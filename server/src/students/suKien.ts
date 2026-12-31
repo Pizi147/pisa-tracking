@@ -49,7 +49,7 @@ export function suKienHocVien(p: Principal, studentId: number, cycleId: number |
   const cuaLuot = (id: number) => cases.filter((c) => c.luot === id), coMoc = luot.filter((l) => l.co || (l.mock && l.sos && cuaLuot(l.id).length));
   /* K6-L13: Case nhập từ sổ cũ có ngày trước tuần thi của lượt: SOS không sớm hơn tuần thi. */
   const ngaySos = (l: (typeof luot)[number]) => { const n = [l.co && l.mo ? ngay(l.mo) : '', ...cuaLuot(l.id).map((c) => c.ngay)].filter(Boolean).sort()[0]; return n && l.thi && l.thi > n ? l.thi : n ?? ''; };
-  const tenSos = (l: (typeof luot)[number]) => `SOS${l.sos ? ` ${l.sos}` : ''} · MT ${l.so}`;
+  const tenSos = (l: (typeof luot)[number]) => `SOS${l.sos ? ` ${l.sos}` : ''} · MT${l.so}`;
   if (bpxl) return { moc: coMoc.filter((l) => l.mock).map((l) => ({ khoa: `sos:${l.id}`, loai: 'sos', ngay: ngaySos(l), luotId: l.id, ten: tenSos(l) })), khac: [] };
 
   const tuyen = new Map(dungTuyenLo(p, coMoc.filter((l) => l.co).map((l) => ({ loai: 'phoi_hop', khoa: String(l.id) }))).map((x) => [Number(x.khoa), x]));

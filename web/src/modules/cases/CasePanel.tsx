@@ -22,7 +22,7 @@ import { ONgay } from '../../ui/ONgay.tsx';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import {
-  FOLLOWUP_OUTCOMES, INTERVENTION_KIND_LABEL, chuPhanBietPa, conPaTuChoi, paCanThay, tomPaCase, ttBuocPa, KHAC_TOI_THIEU, LY_DO_KET_THUC_PA_TOI_THIEU, CHU_TOI_THIEU_CASE, NEXT_STEP_LABEL, OUTCOME_TONE, TRAN_CHU, TEN_PA_TOI_DA, MAU_KET_QUA_PA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuMotDong, chuThat, tachMau, abBuoi, type Mau, type DongBai,
+  FOLLOWUP_OUTCOMES, INTERVENTION_KIND_LABEL, chuPhanBietPa, conPaTuChoi, paCanThay, tomPaCase, ttBuocPa, KHAC_TOI_THIEU, LY_DO_KET_THUC_PA_TOI_THIEU, CHU_TOI_THIEU_CASE, NEXT_STEP_LABEL, CASE_OUTCOME_TONE, OUTCOME_TONE, TRAN_CHU, TEN_PA_TOI_DA, MAU_KET_QUA_PA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuMotDong, chuThat, tachMau, abBuoi, type Mau, type DongBai,
   chuAiLamDuoc, chuKhoangPa, coNguoiDay, datLaiNguoi, deadlineView, moTaPa, tenKhac, dongPhuPa, giaTriCuaPa, issuesForTopic, laKhac, laPaMacDinh, loiFormPa, nhanNguoiDay, nutDongPa, paCuoiHoanThanh, outcomeLabelFor,
   kyGhiKetQua, moGhiKqTu, tenMon, thanSuaPa, toiKyGhi, tuanLich,
   type GiaTriPa, type TrangThai,
@@ -639,7 +639,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
       <p className="muc-h">{t('Chốt Case')}</p>
       <dl className="fld">
         <dt>{t('Cả Case')}</dt>
-        <dd>{data.outcomeLabel ? <span className={`ket ${LOP_KET[OUTCOME_TONE[data.outcome as keyof typeof OUTCOME_TONE] ?? 'muted'] ?? 'cd'}`}>{dich(data.outcomeLabel)}</span> : <span>{t('Đã kết luận')}</span>}
+        <dd>{data.outcomeLabel ? <span className={`ket ${LOP_KET[CASE_OUTCOME_TONE[data.outcome as keyof typeof CASE_OUTCOME_TONE] ?? 'muted'] ?? 'cd'}`}>{dich(data.outcomeLabel)}</span> : <span>{t('Đã kết luận')}</span>}
           <span className="text-[13px] text-slate-300">{data.outcomeNote ? `“${data.outcomeNote}”` : ''}{data.closedAt ? ` · ${t('kết thúc theo dõi {tuanLich}', { tuanLich: tuanLich(data.closedAt, homNay) })}` : ''}</span></dd>
         {diemChot && <><dt>{t('Đánh giá sau Case')}</dt><dd className="diem-chot"><b className="font-bold">{t('Band')} {diemChot.band}</b>{diemChot.goc && <span className="text-[13px] text-slate-300">{dichDu(diemChot.goc)}</span>}</dd></>}
       </dl>

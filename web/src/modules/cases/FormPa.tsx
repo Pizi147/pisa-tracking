@@ -70,7 +70,7 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
 
   /* PA "Khác" (T13, Đợt 39b): Tên phương án ngay dưới Loại; máy chủ ghép "{tên} — {mô tả}" (Q9). */
   const oTen = (
-    <OKhac hien={v.kind === 'other_proposal'} value={v.ghiRo} onChange={(x) => dat({ ghiRo: x })} nhan={t('Tên phương án')} goiY={t('Ví dụ: Học kèm 1-1 với Tutor')} toiDa={TEN_PA_TOI_DA}
+    <OKhac hien={v.kind === 'other_proposal'} value={v.ghiRo} onChange={(x) => dat({ ghiRo: x })} nhan={t('Tên phương án')} goiY={t('Ví dụ: Học kèm 1-1 với GV')} toiDa={TEN_PA_TOI_DA}
       id={lf.oId(k('ghi-ro'))} onBlur={lf.roi(k('ghi-ro'))} khongBaoLoi={!loi.some((x) => x.khoa === k('ghi-ro'))} loi={lf.loiCua(loi, k('ghi-ro'))} />
   );
   const canDuyet = (kinds.proposals as readonly string[]).includes(v.kind);
@@ -95,7 +95,8 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
 
   const noiDung = v.kind && (
     <Truong nhan={t('Nội dung')} batBuoc as="div" loi={lf.loiCua(loi, k('noi-dung'))} dem={{ co: chuThat(v.description, MAU_NOI_DUNG_PA).length, can: toiThieu }}>
-      <OMau mau={MAU_NOI_DUNG_PA} soan={t('Nội dung')} {...lf.o(loi, k('noi-dung'))} value={v.description} onChange={(x) => dat({ description: x })} />
+      {/* L1-L08: Xác nhận PA đặt sẵn con trỏ; ô còn trống thì rời đi chưa báo lỗi (con trỏ không do người dùng đặt). */}
+      <OMau mau={MAU_NOI_DUNG_PA} soan={t('Nội dung')} autoFocus={xacNhan} {...lf.o(loi, k('noi-dung'))} {...(xacNhan && !chuThat(v.description, MAU_NOI_DUNG_PA).length && { onBlur: undefined })} value={v.description} onChange={(x) => dat({ description: x })} />
     </Truong>
   );
   const phuongAn = <>{loai}{noiDung}</>;

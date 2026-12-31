@@ -12,6 +12,7 @@ import { PhanLichTest } from '../../classes/ClassProgressPanel.tsx';
 import { XepLichLop } from '../../classes/XepLichLop.tsx';
 import { baoXepCoHoanTac, lamMoiLich } from './hoanTacXep.ts';
 import type { LopKH, LuoiFTData, LuoiThuongData, SoLoc } from './kieu.ts';
+import { GvcnLop } from '../../../ui/GvcnLop.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { loiXepTheoLyDo } from '@shared/domain/index.ts';
 
@@ -84,7 +85,7 @@ export function LopKeHoach({ lop, mo, onToggle, onHienDien, loc = null, hvChon =
         {lop.xemHoSo === false ? <span className="text-[14px] font-bold">{lop.code}</span>
           : <Link to={`/hoc-vien/lop/${lop.id}`} className="ten-ho-so text-[14px] font-bold" onClick={(e) => e.stopPropagation()}>{lop.code}</Link>}
         <span className="hl-kh-phu"><b className="tabular-nums">{lop.soHv}</b> {t('{n} HV', { n: lop.soHv }).replace(/^\d+\s*/, '')}</span>
-        <span className="hl-kh-phu">{lop.gvcn ? <>{t('GVCN')} <b>{lop.gvcn}</b></> : t('Chưa có GVCN')}</span>
+        <span className="hl-kh-phu">{lop.gvcn ? <GvcnLop name={lop.gvcn} /> : t('Chưa có GVCN')}</span>
         <span className="hl-kh-phu">{lop.dotChay ? dich(lop.dotChay) : lop.loai === 'thuong' ? dich(lop.tomTat) : ''}</span>
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           {lop.chiXem ? <span className={`${CHIP_TRON} !border-[var(--line-strong)] bg-[var(--surface)] text-dim`}>{t('Chỉ xem')}</span>

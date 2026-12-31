@@ -3,6 +3,7 @@
  * Giá trị `{…}` lấy từ dữ liệu panel đã nạp (không thêm request); thiếu thì dùng câu không có giá trị đó.
  */
 import { t } from '../i18n/index.ts';
+import { tenLoaiPa } from './cases.ts';
 import { chenHan } from './hanMacDinh.ts';
 import type { QuyChe } from './quyChe.ts';
 import { shortDate } from './display.ts';
@@ -99,7 +100,7 @@ export const quyCheChuyenLop = (o: { deXuat: boolean; ngayNay: boolean; tuan: st
  * "thứ Năm"); lệnh thi hành vào Thứ Hai của TUẦN BẮT ĐẦU đã chọn (`lenhChuyen.ts`), không phải luôn "Thứ Hai sau" → câu nói đúng như vậy.
  */
 export function quyCheChotLoTrinh(o: { trungTam: boolean; tutor: number; khacGoiY: boolean; hanChot: string | null; homNay: string | null }): QuyChe {
-  if (o.trungTam) return { chu: t('Do Trung tâm: Case + Tutor {n} buổi mỗi kỹ năng cho GV lớp FT', { n: o.tutor }) };
+  if (o.trungTam) return { chu: t('Do Trung tâm: Case + {pa} {n} buổi mỗi kỹ năng cho GV lớp FT', { pa: tenLoaiPa('tutor'), n: o.tutor }) };
   if (o.khacGoiY) return { chu: t('Khác gợi ý: cần lý do') };
   return {
     chu: o.hanChot && o.homNay ? t('Hạn {ngay} · tới Thứ Hai tuần bắt đầu hệ thống tự chuyển lớp', { ngay: shortDate(o.hanChot, o.homNay) })

@@ -12,7 +12,7 @@ import { ODiem } from '../../ui/ODiem.tsx';
 import { Bang, OBang, type CotBang } from '../../ui/Bang.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { NGUONG_KY_VONG, REGULAR_SKILLS, duongCase, mocThuong, tutorHvMacDinh, tenMon, tuanLich, type RegularSkill } from '@shared/domain/index.ts';
+import { tenLoaiPa, NGUONG_KY_VONG, REGULAR_SKILLS, duongCase, mocThuong, tutorHvMacDinh, tenMon, tuanLich, type RegularSkill } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { hoanTacKetLuan } from '../students/KetLuanKhoa.tsx';
@@ -112,7 +112,7 @@ export function BangKqdrLopFt({ classId, cachXem }: { classId: number; cachXem?:
   const oCase = (e: Em) => (e.case.length ? (
     <span className="inline-flex flex-wrap gap-1">
       {e.case.map((c) => <Link key={c.id} className="cv-kn" to={duongCase(e.id, c.id)} aria-label={`Case ${dich(tenMon(null, c.mon))} · ${e.ten}`}
-        title={`${e.kqdr?.nguyenNhan === 'trung_tam' ? t('Case Tutor') : 'Case'} · ${dich(tenMon(null, c.mon))}`}>{NGAN[c.mon] ?? c.mon}</Link>)}
+        title={`${e.kqdr?.nguyenNhan === 'trung_tam' ? `Case ${tenLoaiPa('tutor')}` : 'Case'} · ${dich(tenMon(null, c.mon))}`}>{NGAN[c.mon] ?? c.mon}</Link>)}
     </span>
   ) : <span className="text-faint">–</span>);
   const oBanGiao = (e: Em) => (e.banGiao
@@ -261,8 +261,8 @@ export function HopChot({ em, ct, neo, onDaSua, onDong, onXong }: { em: Em; ct: 
       <div role="radiogroup" aria-label={t('Kết quả đầu ra')} className="grid gap-2">
         {([
           ['dat', t('Đạt'), null],
-          ['trung_tam', t('Không đạt · Trung tâm'), t('Mỗi kỹ năng một Case + Tutor {n} buổi', { n: tutor })],
-          ['hoc_sinh', t('Không đạt · Học viên'), t('Ghi phương án · mỗi kỹ năng một Case + Tutor {n} buổi', { n: tutorHvMacDinh() })],
+          ['trung_tam', t('Không đạt · Trung tâm'), t('Mỗi kỹ năng một Case + {pa} {n} buổi', { pa: tenLoaiPa('tutor'), n: tutor })],
+          ['hoc_sinh', t('Không đạt · Học viên'), t('Ghi phương án · mỗi kỹ năng một Case + {pa} {n} buổi', { pa: tenLoaiPa('tutor'), n: tutorHvMacDinh() })],
         ] as const).map(([k, ten, phu]) => {
           const tat = k !== 'dat' && datMoc;
           return (
