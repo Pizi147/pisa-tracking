@@ -147,7 +147,7 @@ export async function runPrDot24bTests(t: any) {
     const bc = doc('web/src/modules/congViec/PanelTheoDoiBc.tsx');
     assert(!bc.includes("'GVCN · '") && bc.includes("? `${t('GVCN')}\\n` : ''"), 'GVCN một dòng, ngày một dòng');
     const tk = doc('web/src/modules/students/NganTongKet.tsx');
-    assert(!tk.includes('`SOS ${l.sos} · ${') && tk.includes('`SOS ${l.sos} ·\\u00a0${'), 'dấu · dính với kỹ năng đầu');
+    assert(!tk.includes('`SOS ${') && tk.includes('<NhanS muc={x.muc} /><KnSos kn={x.kn} />'), 'N589: S1 · S2 · S3 và ô kỹ năng riêng, không còn dấu "·" nối');
   });
 
   check('24B-23 · Mô tả máy tự ghi của Xử lý vi phạm đếm đúng số đang tích; hai câu dịch thừa đã bỏ', () => {

@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { Bang } from '../../ui/Bang.tsx';
 import { Han } from '../../ui/Han.tsx';
 import { MuiChev } from '../../ui/HangNhom.tsx';
-import { CHU_CHUYEN_LOP, coDoiNgay, duongHoSoHocVien, mondayOfDate, ngay, ngayNgan, nutBanGiao, shortDate, tenGon, thuNgay, tuanLich, type DaiHocVien, type DaiLop, type DinhNghiaCot } from '@shared/domain/index.ts';
+import { lopMuc } from '../../ui/TyLe.tsx';
+import { CHU_CHUYEN_LOP, coDoiNgay, duongHoSoHocVien, mondayOfDate, mucHan, mucTienDo, ngay, ngayNgan, nutBanGiao, shortDate, tenGon, thuNgay, tuanLich, type DaiHocVien, type DaiLop, type DinhNghiaCot } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
 /**
@@ -22,6 +23,10 @@ function Dai({ nhan, do: doHan, children, nut }: { nhan: string; do?: boolean; c
     </div>
   );
 }
+
+/** N590: "5/12 HV", xanh khi đủ, đỏ khi qua hạn mà chưa đủ; không có hạn thì chỉ xanh khi đủ. */
+const mauTd = (a: number, b: number, h: string, han?: string | null) => lopMuc(mucTienDo(a, b, !!han && !!h && mucHan(han, h) === 'qua'));
+const SoHv = ({ a, b, h, han }: { a: number; b: number; h: string; han?: string | null }) => <b className={`tabular-nums ${mauTd(a, b, h, han) || 'text-slate-100'}`}>{t('{a}/{b} HV', { a, b })}</b>;
 
 /** Mở panel Bàn giao ở hồ sơ lớp. `lop` = lớp nguồn (mặc định lớp đang xem) · `mon` = bảng GVBM của môn đó · `lenhId` = chọn sẵn HV · `viet` = lớp nguồn khác, mở để viết. */
 export type MoBanGiao = { lop?: number; mon?: string; sap?: boolean; lenhId?: number; viet?: boolean };
@@ -52,31 +57,31 @@ export function DaiLopChuyen({ dai, homNay, onChuyenTiep, onBanGiao, onBanGiaoGv
         /* HL-5 · CA2-6: hạn chốt bằng `<Han>` (quá hạn có chữ, không chỉ màu) như dải Bàn giao. */
         <Dai nhan={t('Chốt lộ trình')} do={lt.do}
           nut={<button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" onClick={onChuyenTiep}>{t('Cuối khoá ›')}</button>}>
-          <b className="tabular-nums text-slate-100">{t('{a}/{b} HV', { a: lt.daChot, b: lt.tong })}</b> {t('đã chốt')}{lt.hanChot && <> · <Han loai="viec-van-hanh" han={lt.hanChot} /></>}
+          <SoHv a={lt.daChot} b={lt.tong} h={h} han={lt.hanChot} /> {t('đã chốt')}{lt.hanChot && <> · <Han loai="viec-van-hanh" han={lt.hanChot} /></>}
         </Dai>
       )}
       {/* Đợt 42b: HV của dải đã nằm ở Sắp chuyển (trên bảng) hoặc có nhãn Mới vào thì dải không lặp lại (`gop`). */}
       {dai.banGiao && !dai.gop.banGiao && (v.laGvcn || v.xacNhanDuoc) && (
         <Dai nhan={t('Bàn giao')} nut={<button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onBanGiao({})}>{t('Mở phiếu')}</button>}>
-          <b className="tabular-nums text-slate-100">{t('{a}/{b} HV', { a: dai.banGiao.daXacNhan, b: dai.banGiao.tong })}</b> {t('đã xác nhận')}{dai.banGiao.hanGvcn && <> · <Han loai="viec-van-hanh" han={dai.banGiao.hanGvcn} /></>}
+          <SoHv a={dai.banGiao.daXacNhan} b={dai.banGiao.tong} h={h} han={dai.banGiao.hanGvcn} /> {t('đã xác nhận')}{dai.banGiao.hanGvcn && <> · <Han loai="viec-van-hanh" han={dai.banGiao.hanGvcn} /></>}
         </Dai>
       )}
       {dai.banGiao && !dai.gop.banGiao && !v.laGvcn && !v.xacNhanDuoc && v.coTheRaLenh && (
         <Dai nhan={t('Bàn giao')} nut={<button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onBanGiao({})}>{t('Xem')}</button>}>
-          {t('GVCN đang bàn giao')} · <b className="tabular-nums text-slate-100">{t('{a}/{b} HV', { a: dai.banGiao.daXacNhan, b: dai.banGiao.tong })}</b> {t('đã xác nhận')}{dai.banGiao.hanGvcn && <> · <Han loai="viec-van-hanh" han={dai.banGiao.hanGvcn} /></>}
+          {t('GVCN đang bàn giao')} · <SoHv a={dai.banGiao.daXacNhan} b={dai.banGiao.tong} h={h} han={dai.banGiao.hanGvcn} /> {t('đã xác nhận')}{dai.banGiao.hanGvcn && <> · <Han loai="viec-van-hanh" han={dai.banGiao.hanGvcn} /></>}
         </Dai>
       )}
       {/* BAN-GIAO-2: em đã chuyển, phiếu xác nhận đủ — người viết (GVCN, GVBM) và Quản lý vẫn mở / sửa phiếu 14 ngày (như dải hồ sơ HV). */}
       {dai.daChuyen && (
         <Dai nhan={t('Đã chuyển')} nut={<button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onBanGiao({})}>{t('Mở phiếu')}</button>}>
-          <b className="tabular-nums text-slate-100">{t('{a}/{b} HV', { a: dai.daChuyen.daXacNhan, b: dai.daChuyen.tong })}</b> {t('đã xác nhận')}
+          <SoHv a={dai.daChuyen.daXacNhan} b={dai.daChuyen.tong} h={h} /> {t('đã xác nhận')}
         </Dai>
       )}
       {!dai.gop.banGiao && dai.banGiaoMon.map((m) => (
         <Dai key={m.mon} nhan={t('Bàn giao môn {mon}', { mon: m.monNgan })} nut={<button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onBanGiao({ mon: m.mon })}>{t('Ghi bàn giao')}</button>}>
           {/* AUDIT-1611 A1-22: nhiều môn → số từng môn (cùng chữ dòng Công việc, cùng đếm panel) — không cộng ô thành "n em". */}
           {(m.tung ?? [{ monNgan: '', daGhi: m.daGhi, tong: m.tong }]).map((x, i) => (
-            <span key={x.monNgan || i}>{i > 0 && ' · '}{x.monNgan && `${x.monNgan} `}<b className="tabular-nums text-slate-100">{t('{a}/{b} HV', { a: x.daGhi, b: x.tong })}</b></span>
+            <span key={x.monNgan || i}>{i > 0 && ' · '}{x.monNgan && `${x.monNgan} `}<SoHv a={x.daGhi} b={x.tong} h={h} han={m.han} /></span>
           ))}{m.han && <> · <Han loai="viec-van-hanh" han={m.han} /></>}
         </Dai>
       ))}
@@ -93,7 +98,7 @@ export function DaiLopChuyen({ dai, homNay, onChuyenTiep, onBanGiao, onBanGiaoGv
             </span>
           ))}
           {/* Số của cả dải: nhiều tuần thì đứng dòng riêng, không đọc nhầm là của tuần cuối. */}
-          {!!dai.sapNhan.phieu && <span className={dai.sapNhan.dot.length > 1 ? 'block first-letter:uppercase' : 'before:content-["_·_"]'}>{t('bàn giao {a}/{b} đã xác nhận', { a: dai.sapNhan.daXacNhan, b: dai.sapNhan.phieu })}</span>}
+          {!!dai.sapNhan.phieu && <span className={dai.sapNhan.dot.length > 1 ? 'block first-letter:uppercase' : 'before:content-["_·_"]'}><span className={mauTd(dai.sapNhan.daXacNhan, dai.sapNhan.phieu, h)}>{t('bàn giao {a}/{b} đã xác nhận', { a: dai.sapNhan.daXacNhan, b: dai.sapNhan.phieu })}</span></span>}
         </Dai>
       )}
       {/* BAN-GIAO-2: em đã vào lớp ≤ 14 ngày — GV lớp mới đọc bàn giao (mỗi lớp cũ một nút; thường chỉ một). */}
@@ -104,7 +109,7 @@ export function DaiLopChuyen({ dai, homNay, onChuyenTiep, onBanGiao, onBanGiaoGv
               {dai.daNhan!.tuLop.length > 1 ? `${t('Đọc bàn giao')} · ${l.code}` : t('Đọc bàn giao')}
             </button>
           ))}</>}>
-          <b className="tabular-nums text-slate-100">{t('{n} HV', { n: dai.daNhan.n })}</b> {t('từ {lop} vào lớp từ {tuan} · bàn giao {a}/{b} đã xác nhận', { lop: dai.daNhan.tuLop.map((l) => l.code).join(', '), tuan: tuanLich(dai.daNhan.tuan, h), a: dai.daNhan.daXacNhan, b: dai.daNhan.n })}
+          <b className="tabular-nums text-slate-100">{t('{n} HV', { n: dai.daNhan.n })}</b> {t('từ {lop} vào lớp từ {tuan}', { lop: dai.daNhan.tuLop.map((l) => l.code).join(', '), tuan: tuanLich(dai.daNhan.tuan, h) })} · <span className={mauTd(dai.daNhan.daXacNhan, dai.daNhan.n, h)}>{t('bàn giao {a}/{b} đã xác nhận', { a: dai.daNhan.daXacNhan, b: dai.daNhan.n })}</span>
         </Dai>
       )}
     </div>
@@ -144,7 +149,7 @@ function DaiDoiGv({ dai, h, onMo }: { dai: DaiLop; h: string; onMo?: (id: number
         <Dai key={b.id} nhan={b.xong || b.vai === 'nhan' ? t('Bàn giao {mon} từ {ten}', { mon: b.monNgan.join(', '), ten: b.nguoiCu }) : t('Bàn giao {mon} cho {ten}', { mon: b.monNgan.join(', '), ten: b.nguoiMoi })}
           nut={b.xong || b.vai === 'nhan' ? onMo && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onMo(b.id)}>{t('Đọc bàn giao')}</button>
             : b.vai === 'viet' ? nutBg(b.id, b.du, b.tong) : onMo && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onMo(b.id)}>{t('Xem')}</button>}>
-          {b.xong ? t('Đã xác nhận') : b.vai === 'nhan' ? <span className="tabular-nums">{t('{a}/{b} HV đã xác nhận', { a: b.du, b: b.tong })}</span> : <><b className="tabular-nums text-slate-100">{t('{a}/{b} HV', { a: b.du, b: b.tong })}</b> · <Han loai="viec-van-hanh" han={b.han} /></>}
+          {b.xong ? t('Đã xác nhận') : b.vai === 'nhan' ? <span className={`tabular-nums ${mauTd(b.du, b.tong, h, b.han)}`}>{t('{a}/{b} HV đã xác nhận', { a: b.du, b: b.tong })}</span> : <><SoHv a={b.du} b={b.tong} h={h} han={b.han} /> · <Han loai="viec-van-hanh" han={b.han} /></>}
         </Dai>
       ))}
     </>

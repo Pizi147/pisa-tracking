@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LOAI_HAN_CUA_VIEC, NHOM_VIEC_LABEL, bacDu, chiaKhoi, chuDuTen, chuTenViec, demBai, demKhoi, dongKhoi, laCham, laChaSos, locKhoi, oLocKhoi, quaHanKhoi, tenViecDu, type LocKhoi, type NhomViec } from '@shared/domain/index.ts';
+import { CHU_VIEC, LOAI_HAN_CUA_VIEC, NHOM_VIEC_LABEL, bacDu, chiaKhoi, chuDuTen, chuTenViec, demBai, demKhoi, dongKhoi, laCham, laChaSos, locKhoi, oLocKhoi, quaHanKhoi, tenViecDu, type LocKhoi, type NhomViec } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useSession } from '../../lib/session.tsx';
 import { MuiChev } from '../../ui/HangNhom.tsx';
 import { DemViecPanel, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
-import { ChipHan } from '../../ui/Nhan.tsx';
+import { BadgeMo, BadgeTabSo, ChipHan } from '../../ui/Nhan.tsx';
+import { NutXemThem } from '../../ui/PhanTrang.tsx';
 import { OChonThuong } from '../../ui/OChonThuong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
@@ -58,8 +59,8 @@ export function CotViecLop({ classId, gvcn, onDoi }: { classId: number; gvcn: bo
   if (!viec) return <div className={thu ? 'lcv-dai' : 'lcv lcv-cho'} aria-busy="true" aria-label={t('Công việc')} />;
   if (!dong.length && !xong.length && chuaLam && !mo) return null;
 
-  const quaHan = quaHanKhoi(dong);
-  const ten = <><b>{t('Công việc')}</b><span>{demKhoi(dong)}</span>{quaHan > 0 && <span className="text-late">{t('{n} quá hạn', { n: quaHan })}</span>}</>;
+  const quaHan = quaHanKhoi(dong), soViec = demKhoi(dong);
+  const ten = <><b>{t('Công việc')}</b>{soViec > 0 && <BadgeMo so={soViec} />}<BadgeTabSo b={{ so: quaHan, n: soViec, quaHan, ganHan: 0 }} /></>;
   const haiNhom = gvcn && !!data?.cot && loc.nguoi === null;
   const cl = chiaKhoi(loai, { haiNhom, het, xong: locKhoi(xong, loc) });
   const TEN_NHOM = { '': '', 'Của bạn': t('Của bạn'), 'Người khác': t('Người khác'), 'Đã xong': t('Đã xong') };
@@ -113,13 +114,13 @@ export function CotViecLop({ classId, gvcn, onDoi }: { classId: number; gvcn: bo
               <option value="">{t('Người phụ trách')}</option>
               {oLoc.nguoi.map((x) => <option key={x.id} value={x.id}>{x.id === toiId ? t('Bạn') : x.ten ?? t('Chưa có người phụ trách')} · {x.so}</option>)}
             </OChonThuong>}
-            <label className="lcv-gat"><span>{t('Chưa làm')}</span>
-              <button type="button" role="switch" aria-checked={chuaLam} aria-label={t('Chưa làm')} className="day-cong-tac" onClick={() => { setHet(false); setChuaLam(!chuaLam); }} /></label>
+            <label className="lcv-gat"><span>{CHU_VIEC.chuaXong}</span>
+              <button type="button" role="switch" aria-checked={chuaLam} aria-label={CHU_VIEC.chuaXong} className="day-cong-tac" onClick={() => { setHet(false); setChuaLam(!chuaLam); }} /></label>
           </div>
-          {cl.nhom.map((n) => <div key={n.ten}>{n.ten && <h3>{TEN_NHOM[n.ten]}<b>{n.so}</b></h3>}<ul>{n.hien.map(veDong)}</ul></div>)}
+          {cl.nhom.map((n) => <div key={n.ten}>{n.ten && <h3>{TEN_NHOM[n.ten]}<BadgeMo so={n.so} /></h3>}<ul>{n.hien.map(veDong)}</ul></div>)}
           {!chuaLam && daXong.error && <p className="lcv-rong" role="alert">{t('Chưa tải được việc đã xong.')} <button type="button" className="link" onClick={daXong.reload}>{t('Thử lại')}</button></p>}
           {!cl.nhom.length && !(daXong.error && !chuaLam) && <p className="lcv-rong">{!chuaLam && daXong.loading ? t('Đang tải…') : t('Không có việc nào')}</p>}
-          {(cl.conLai > 0 || het) && <button type="button" className="lcv-them" aria-expanded={het} onClick={() => setHet(!het)}>{het ? t('Thu gọn') : t('Xem thêm {n}', { n: cl.conLai })}<MuiChev mo={het} /></button>}
+          {(cl.conLai > 0 || het) && <NutXemThem n={cl.conLai} mo={het} onBam={() => setHet(!het)} donVi={t('việc')} />}
         </section>
       )}
       {mo && (

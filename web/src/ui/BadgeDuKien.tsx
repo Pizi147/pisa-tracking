@@ -1,5 +1,9 @@
-import { bacDu, mauBac } from '@shared/domain/index.ts';
+import { bacDu, mauBac as mauBacMa } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
+
+/* Viết nguyên tên lớp ở đây: Tailwind chỉ đọc `web/src`, tên nằm ở shared thì luật màu bị bỏ. */
+const LOP_BAC = { rp: 'rp', wl: 'wl', '': '' };
+const mauBac = (nhan: string) => LOP_BAC[mauBacMa(nhan)];
 
 /**
  * N589: BẬC VI PHẠM ĐÃ CHỐT, một kiểu cả web — RP vàng, WL và Đình chỉ đỏ, chip vuông viền liền. Nét đứt CHỈ cho bậc dự kiến (`BadgeDuKien`);

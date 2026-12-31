@@ -3,7 +3,7 @@ import { lazyHop } from '../../ui/lazyHop.tsx';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
-import { OTrong, Nhan, O_CHIP_XUONG_DONG, type ToneNhan } from '../../ui/Nhan.tsx';
+import { KnSos, NhanS, OTrong, Nhan, O_CHIP_XUONG_DONG, type ToneNhan } from '../../ui/Nhan.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { lopMuc } from '../../ui/TyLe.tsx';
 import { O_TRONG, chuPhanTram, mucDiemThuong, mucTuDai, type DaiCuoiKhoa, type MucSo, NHAN_SAU_THI, chuGradeKyThi, chuWDauVao, oWDauVao, diemW12, duongHoSoHocVien, hienTargetKck, ngay, overallTam, tenKyNang, tenMt0DauVao, tuanLich, type KetQuaKyThi } from '@shared/domain/index.ts';
@@ -83,11 +83,11 @@ const Lon = ({ children, em }: { children: ReactNode; em?: string }) => (
 );
 
 /** Nhãn kết quả một lượt: FT Đạt / SOS n · kỹ năng dưới kỳ vọng; lớp thường % hoặc n/m môn. */
-function nhanLuot(l: Luot, ft: boolean): { tone: ToneNhan; chu: string; phu?: string } | null {
+function nhanLuot(l: Luot, ft: boolean): { tone: ToneNhan; chu: string; phu?: string } | { muc: number; kn: string[] } | null {
   if (l.trangThai === 'cancelled') return null;
   if (ft) {
     if (l.ketQua === 'dat') return { tone: 'doing', chu: t('Đạt') };
-    if (l.ketQua === 'chua_dat') return { tone: 'soon', chu: `SOS ${l.sos} ·\u00a0${l.kyNang.filter((k) => k.dat === false && k.k.length > 2 && !k.k.endsWith('1') && !k.k.endsWith('2')).map((k) => dich(k.nhan)).join(', ')}` };
+    if (l.ketQua === 'chua_dat') return { muc: l.sos ?? 1, kn: l.kyNang.filter((k) => k.dat === false && k.k.length > 2 && !k.k.endsWith('1') && !k.k.endsWith('2')).map((k) => dich(k.nhan)) };
     return null;
   }
   const dat = l.kyNang.filter((k) => k.dat === true).length;
@@ -96,6 +96,9 @@ function nhanLuot(l: Luot, ft: boolean): { tone: ToneNhan; chu: string; phu?: st
   const hong = l.kyNang.filter((k) => k.dat === false).map((k) => dich(k.nhan));
   return { tone: hong.length ? 'soon' : 'ok', chu: t('{a}/{b} môn đạt', { a: dat, b: l.kyNang.length }), phu: hong.length ? t('Không đạt: {ds}', { ds: hong.join(', ') }) : undefined };
 }
+
+/** Kết quả một lượt: Đạt, tỉ lệ = nhãn; dưới kỳ vọng = S1 · S2 · S3 + ô kỹ năng (N589). */
+const NhanLuot = ({ x }: { x: NonNullable<ReturnType<typeof nhanLuot>> }) => ('muc' in x ? <span className="inline-flex items-center gap-1.5"><NhanS muc={x.muc} /><KnSos kn={x.kn} /></span> : <Nhan tone={x.tone}>{x.chu}</Nhan>);
 
 /** Thẻ điểm một môn: lớp thường tô ba mức theo ngưỡng của lớp (N590); FT theo đạt / dưới kỳ vọng. */
 const THE_MUC: Record<MucSo, string> = { ok: 'bg-ok-bg text-ok', soon: 'bg-soon-bg text-soon', late: 'bg-late-bg text-late' };
@@ -186,7 +189,7 @@ function BangLuot({ luot, ft, dauVao, thiThat, dvMt0 = false }: { luot: Luot[]; 
                       </span>
                     ))}</td>
                   )}
-                  <td className="px-3 py-1.5 !whitespace-normal">{nl ? <span className={`inline-flex flex-wrap items-center gap-x-2 ${O_CHIP_XUONG_DONG}`}><Nhan tone={nl.tone}>{nl.chu}</Nhan>{nl.phu && <span className="text-[12px] text-slate-500">{nl.phu}</span>}</span> : laDv(l) ? null : <OTrong />}</td>
+                  <td className="px-3 py-1.5 !whitespace-normal">{nl ? <span className={`inline-flex flex-wrap items-center gap-x-2 ${O_CHIP_XUONG_DONG}`}><NhanLuot x={nl} />{'phu' in nl && nl.phu && <span className="text-[12px] text-slate-500">{nl.phu}</span>}</span> : laDv(l) ? null : <OTrong />}</td>
                 </tr>
               );
             })}
@@ -220,7 +223,7 @@ function BangLuot({ luot, ft, dauVao, thiThat, dvMt0 = false }: { luot: Luot[]; 
                   <b className="text-slate-100">{nhanCua(l)}</b>{tag(l) && <span className="ml-1.5 text-xs text-late">{tag(l)}</span>}
                   <div className="text-xs text-slate-500">{l.tuan ?? O_TRONG} · {l.lop ?? O_TRONG}</div>
                 </div>
-                {nl && <Nhan tone={nl.tone}>{nl.chu}</Nhan>}
+                {nl && <NhanLuot x={nl} />}
               </div>
               {!huy && (ft
                 ? <dl className="m-0 mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[13px]">
@@ -382,7 +385,7 @@ export function NganTongKet({ cycleId, onClose, onDoi }: { cycleId: number; onCl
                   {data.caseXong.map((c) => (
                     <li key={c.id} className="flex flex-wrap items-baseline gap-x-2 border-t px-3 py-2 first:border-t-0" style={{ borderColor: 'var(--line)' }}>
                       <b className="text-slate-100">{tenKyNang(c.ten)}</b>
-                      {c.mucSos ? <span className="tabular-nums text-slate-400">SOS {c.mucSos}</span> : null}
+                      {c.mucSos ? <NhanS muc={c.mucSos} /> : null}
                       {c.dongLuc && <span className="tabular-nums text-slate-500">{ngay(c.dongLuc, homNay)}</span>}
                       {c.ketQua && <span className="min-w-0 text-slate-300">{c.ketQua}</span>}
                     </li>

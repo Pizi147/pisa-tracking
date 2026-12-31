@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bang, OBang, type CotBang } from '../../../ui/Bang.tsx';
 import { NutLuat } from '../../../ui/NutLuat.tsx';
+import { NutXemThem } from '../../../ui/PhanTrang.tsx';
 import { hangTongHop, type DemGv, type GvPc, type HangTongHopPc } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
@@ -17,7 +18,7 @@ const CACH_DEM = 'Số môn đang dạy. Bấm tên GV để tô các ô của G
 /**
  * HAI BẢNG TỔNG HỢP (mockup v9 khu 1–2): Giảng dạy (số môn đang dạy) · GVCN (số lớp chủ nhiệm), cột GV · FT · Lớp thường · Tổng + dòng Tổng.
  * Một nguồn: `demPhanCong` của bảng lớp đã lưu (`dem`) và tính cả nháp (`demNhap`) — khác nhau thì ô hiện "cũ → mới". Tên GV = nút bật tô
- * (`aria-pressed`); "Xếp: Tổng ▾" ngoài tiêu đề bảng (G9). 375: 6 / 4 dòng đầu + "Xem đủ n GV".
+ * (`aria-pressed`); "Xếp: Tổng ▾" ngoài tiêu đề bảng (G9). 375: 6 / 4 dòng đầu + "Xem thêm n".
  */
 export function TongHopPc({ dem, demNhap, gv, to, onTo, gon }: {
   dem: Map<number, DemGv>; demNhap: Map<number, DemGv>; gv: GvPc[]; to: number | null; onTo: (id: number | null) => void; gon: boolean;
@@ -80,7 +81,7 @@ function BangTong({ loai, dem, demNhap, gv, to, onTo, toiDa }: {
           ) : undefined} />
       </div>
       {toiDa && rows.length > toiDa && (
-        <div className="pc-xem-du"><button type="button" className="btn btn-sm btn-ghost" onClick={() => setDu((v) => !v)}>{du ? t('Thu gọn') : t('Xem đủ {n} GV', { n: rows.length })}</button></div>
+        <NutXemThem n={rows.length - toiDa} mo={du} onBam={() => setDu((v) => !v)} donVi="GV" />
       )}
     </section>
   );

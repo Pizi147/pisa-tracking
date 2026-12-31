@@ -1,6 +1,7 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { nhomLopPc, oDongPc, rutGonThe, tenMonNgan, type ChonDongPc, type LopPc } from '@shared/domain/index.ts';
+import { BadgeMo } from '../../../ui/Nhan.tsx';
 import { t } from '@shared/i18n/index.ts';
 
 /**
@@ -76,16 +77,16 @@ export function TheLopPc({ lop, tong, chiXem, chon, ten, nghi, to, dangSua, phu,
     <>
       {n.ft.length > 0 && (
         <>
-          <div className="pc-nhom-1 gon">Fast Track <span className="pc-dem-n">{t('{n} lớp', { n: nt.ft.length })}</span></div>
+          <div className="pc-nhom-1 gon">Fast Track <BadgeMo so={nt.ft.length} /></div>
           {nhom('ft', n.ft, true)}
         </>
       )}
       {n.thuong.length > 0 && (
         <>
-          <div className="pc-nhom-1 gon">{t('Lớp thường')} <span className="pc-dem-n">{t('{n} lớp', { n: tong.filter((l) => !l.ft).length })}</span></div>
+          <div className="pc-nhom-1 gon">{t('Lớp thường')} <BadgeMo so={tong.filter((l) => !l.ft).length} /></div>
           {n.thuong.map((g) => (
             <Fragment key={g.ct}>
-              <div className="pc-nhom-2 gon">{g.ten} <span className="pc-dem-n">{t('{n} lớp', { n: nt.thuong.find((x) => x.ct === g.ct)?.lop.length ?? g.lop.length })}</span></div>
+              <div className="pc-nhom-2 gon">{g.ten} <BadgeMo so={nt.thuong.find((x) => x.ct === g.ct)?.lop.length ?? g.lop.length} /></div>
               {nhom(g.ct, g.lop, false)}
             </Fragment>
           ))}

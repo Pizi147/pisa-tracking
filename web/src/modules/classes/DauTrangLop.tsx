@@ -4,7 +4,7 @@ import { NhanGt } from '../../ui/NhanGt.tsx';
 import { moLuoiDiemLop } from '../cham/moLuoiDiemLop.ts';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { DaiChiXem } from '../../ui/ui.tsx';
-import { CHIP_SOS, ChipBadgeLop, lopSos } from '../../ui/Nhan.tsx';
+import { ChipBadgeLop, DemMuc } from '../../ui/Nhan.tsx';
 import { OSo } from '../../ui/OSo.tsx';
 import type { DongSoLieu } from '../../ui/SoLieu.tsx';
 import { MenuDong, NUT_BA_CHAM, NUT_DAU_HO_SO, type MucMenu } from '../../ui/MenuDong.tsx';
@@ -315,9 +315,7 @@ export function DauTrangLop({ data, oCuoiKhoa = false, onViec: onViecGoc, onBanG
               <div>
                 <dt>SOS</dt>
                 <dd><OSo giaTri={tomTat.sosDong.length} dong={tomTat.sosDong} khoa={`lop-${data.id}-sos`} tieuDe={`SOS · ${data.code}`} /> {t('{n} HV', { n: '' }).trim()}
-                  {tomTat.sos.map(([muc, n]) => (
-                    <span key={muc} className={`${CHIP_SOS} ${lopSos(muc)} tabular-nums`} title={t('SOS {muc}: {n} HV', { muc, n })}>S{muc} · {n}</span>
-                  ))}
+                  <DemMuc dem={Object.fromEntries(tomTat.sos)} />
                 </dd>
               </div>
             )}

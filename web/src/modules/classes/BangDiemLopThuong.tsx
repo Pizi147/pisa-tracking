@@ -13,7 +13,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { Empty, Skeleton, TargetText } from '../../ui/ui.tsx';
 import { MenuDong, NUT_BA_CHAM } from '../../ui/MenuDong.tsx';
-import { OTrong, ChipHan, Nhan, NhanKetPa } from '../../ui/Nhan.tsx';
+import { OTrong, BadgeMo, ChipHan, Nhan, NhanKetPa } from '../../ui/Nhan.tsx';
 import { TheDong, useDienThoai } from '../../ui/TheDong.tsx';
 import { NutXep } from '../../ui/Bang.tsx';
 import { SoTiLe, lopMuc } from '../../ui/TyLe.tsx';
@@ -189,7 +189,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
       <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-4 text-[14px] font-bold text-slate-100">
         <MuiChev noi mo={false} />
         {t('Đã chuyển · đang bổ trợ')}
-        <span className="inline-flex h-[22px] items-center rounded border px-1.5 text-xs font-bold tabular-nums" style={{ borderColor: 'var(--line-strong)' }}>{t('{n} HV', { n: boTro.length })}</span>
+        <BadgeMo so={boTro.length} chu={t('{n} HV', { n: boTro.length })} />
       </summary>
       <ul className="m-0 list-none p-0">
         {boTro.map((s) => (
@@ -553,7 +553,7 @@ function MoRongThuong({ s, moc, mon, khongTest, chot, ct, ds, homNay, coTheBaoCa
             const qua = cs.some((c) => c.quaHan);
             return (
               <button key={k} type="button" aria-pressed={kn === k} onClick={() => setChon(k)}
-                className={`grid gap-1 rounded-lg border px-2.5 py-2 text-left max-sm:justify-items-center max-sm:px-1 max-sm:py-1.5 ${kn === k ? 'bg-[color:var(--accent-soft)] shadow-[inset_0_0_0_1px_var(--accent)] [border-color:var(--accent)]' : 'bg-[color:var(--surface)] [border-color:var(--line)] hover:[border-color:var(--accent)]'}`}>
+                className={`grid gap-1 rounded-lg border px-2.5 py-2 text-left max-sm:justify-items-center max-sm:px-1 max-sm:py-1.5 ${kn === k ? 'bg-[color:var(--accent-soft)] [border-color:var(--accent)]' : 'bg-[color:var(--surface)] [border-color:var(--line)] hover:[border-color:var(--accent)]'}`}>
                 <span className={`text-[13px] font-bold ${qua ? 'text-late' : 'text-slate-100'}`} title={k === 'chung' ? hangChung?.tenDu : tenMon(ct, k)}>{k === 'chung' ? hangChung?.nhan : tenMonNgan(ct, k)}{qua && <span className="sr-only"> · {t('quá hạn')}</span>}</span>
                 {k !== 'chung' && !anDiem && <span className="text-[14px] font-bold tabular-nums">{truoc?.score != null && sau?.score != null && <span className="max-sm:hidden">{truoc.score} → </span>}<ODiemThuong o={sau} lu={moi?.lu} /></span>}
                 <span className={`text-xs max-sm:hidden ${qua ? 'font-semibold text-late' : 'text-dim'}`}>{!e ? (chot.data ? t('Không Case') : '…') : cs.length ? (cs.some((c) => c.pas.length > 0) ? t('Có Case · có PA') : t('Có Case')) : t('Không Case')}</span>

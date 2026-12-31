@@ -5,12 +5,13 @@ import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { Nhan } from '../../ui/Nhan.tsx';
+import { lopMuc } from '../../ui/TyLe.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ChuDich } from '../../ui/ChuDich.tsx';
 import { DauNhomBg, denHvBg, DongQuaHan, DuBg, HangHvBanGiao, hvThieuKe, ID_NUT_BG, KetQuaBg, KhoiBg, LoiBg, LuuBg, NoiBg, OChonBg, phimTabBg, toiHvBg, toiNutBg, TruongBg, baoXacNhanNhom, useDaLuu, useDoiChon, useHangLuu, useNhomBg, useXepThieuDau, type NhomBg } from './banGiaoChung.tsx';
 import { dongSauKhiLuu, theoLuot, type HangLuu } from '../../lib/luuChac.ts';
-import { O_TRONG, BUOC_CL, tenBuocTuyen, NHAN_XET_TOI_THIEU, TRAN_CHU_DAI, chuDiem, dauDiem, mucDiem, luuRoiTiep, nhanDocDiem, quyCheBanGiao, tuanLich, type DiemHv, type PhieuBanGiaoDto, type PhieuEm } from '@shared/domain/index.ts';
+import { O_TRONG, BUOC_CL, tenBuocTuyen, NHAN_XET_TOI_THIEU, TRAN_CHU_DAI, chuDiem, dauDiem, mucDiem, mucTienDo, luuRoiTiep, nhanDocDiem, quyCheBanGiao, tuanLich, type DiemHv, type PhieuBanGiaoDto, type PhieuEm } from '@shared/domain/index.ts';
 import { lopKq } from '../../ui/BieuTuong.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
@@ -470,7 +471,7 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
       /* N126 ⑩ (d17): dòng phụ CHỈ "GVCN · a/b HV đã xác nhận" — hạn ở khối đầu (không lặp tên HV + hạn). */
       /* VH3 (d17 · d18): dòng phụ qua `dau.dong2` — cùng cỡ + thẳng mép tiêu đề như mọi panel việc (ngCanh 12 px lệch trái). */
       /* PR-28 RC08 (một khái niệm một tên): tiêu đề = tên bước "GVCN bàn giao" trong Tuyến + số HV; lớp cũ → mới xuống dòng phụ (mockup v41 A2). */
-      dau={{ dong2: [<span key="lop">{t('Chuyển lớp')} · {nbsp(dto.lop.code)}{lopDich ? ` → ${nbsp(lopDich)}` : ''}</span>, ...(chiDoc || !dto.tong ? [] : [<span key="xn" className="tabular-nums">{t('GVCN')} · <b className="font-semibold text-slate-200">{t('{a}/{b} HV đã xác nhận', { a: dto.daXacNhan, b: dto.tong })}</b></span>])] }}
+      dau={{ dong2: [<span key="lop">{t('Chuyển lớp')} · {nbsp(dto.lop.code)}{lopDich ? ` → ${nbsp(lopDich)}` : ''}</span>, ...(chiDoc || !dto.tong ? [] : [<span key="xn" className="tabular-nums">{t('GVCN')} · <b className={`font-semibold ${lopMuc(mucTienDo(dto.daXacNhan, dto.tong, dto.ds.some(quaHan))) || 'text-slate-200'}`}>{t('{a}/{b} HV đã xác nhận', { a: dto.daXacNhan, b: dto.tong })}</b></span>])] }}
       chan={{
         tuLuu: true, daSua: daSuaNx,
         /* PTA rà #2449 (v30 mục 7 dòng 21): nút không mờ câm — bấm khi thiếu thì lý do ở chân + "Tới ô". */
@@ -494,7 +495,7 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
           {dau && <DauNhomBg nhom={n} n={dto.ds.filter((x) => nhomBg.nhomCua(x) === n).length} mo={moXong} onGap={n === 'xong' && !mot ? () => setGap(!moXong) : undefined}
             chu={n === 'xong' ? t('Đã xác nhận') : n === 'thieu' ? t('Thiếu nhận xét') : ghi && n === 'cho' ? t('Chờ bạn xác nhận') : choAi(dto.ds.filter((x) => nhomBg.nhomCua(x) === n))} />}
           {(n !== 'xong' || moXong) && <>
-          {d && <p className="bg-ds-nhom m-0 tabular-nums">{tuanLich(d.tuan, homNay)} · {d.daXacNhan}/{d.tong}</p>}
+          {d && <p className="bg-ds-nhom m-0 tabular-nums">{tuanLich(d.tuan, homNay)} · <span className={lopMuc(mucTienDo(d.daXacNhan, d.tong, false))}>{d.daXacNhan}/{d.tong}</span></p>}
           <HangHvBanGiao id={e.lenhId} ten={e.ten} ngaySinh={e.ngaySinh} phu={phuEm(e)} nhom={n} tt={ttEm(e)} mo={mo} mot={mot} onMo={() => setChon(mo ? null : e.lenhId)} onGo={nhomBg.onGo}
             vua={vua?.id === e.lenhId && <LuuBg onLui={() => void luiO()} />}
             onBo={suaPhieuCua(e) && !e.xacNhan ? () => void boPhieu(e) : undefined} khoaBo={busy}
@@ -760,7 +761,7 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
       quyChe={conThieu.length ? quyCheBanGiao(false, han, homNay) : null}
       /* PR-28 RC08: tên bước "GVBM bàn giao môn R" trong Tuyến (`tenBuocTuyen`) + số HV cần ghi; lớp cũ → mới xuống dòng phụ (mockup v41 A3). */
       tieuDe={`${dich(tenBuocTuyen(BUOC_CL.mon(mDs.map((x) => x.ngan).join(' + ')), 'GVBM', true))}${nDau ? ` · ${t('{n} HV', { n: nDau })}` : ''}`}
-      dau={{ dong2: [<span key="mon" className="tabular-nums">{t('Chuyển lớp')} · {dto.lop.code}{dsDichMon.length === 1 ? ` → ${dsDichMon[0]}` : ''}{canEm.length > 0 && <> · <b className="font-semibold text-slate-200">{t('{a}/{b} HV đã ghi', { a: daCoDu, b: canEm.length })}</b></>}</span>] }}
+      dau={{ dong2: [<span key="mon" className="tabular-nums">{t('Chuyển lớp')} · {dto.lop.code}{dsDichMon.length === 1 ? ` → ${dsDichMon[0]}` : ''}{canEm.length > 0 && <> · <b className={`font-semibold ${lopMuc(mucTienDo(daCoDu, canEm.length, dsQuaHan.length > 0)) || 'text-slate-200'}`}>{t('{a}/{b} HV đã ghi', { a: daCoDu, b: canEm.length })}</b></>}</span>] }}
       /* d18: dòng phụ không lặp hạn (hạn ở khối đầu); Đóng / ✕ chờ ô đang lưu. */
       chan={{
         tuLuu: true, daSua, huy: { nhan: t('Đóng'), onClick: dong },   // ô tự lưu: không "Huỷ thay đổi"

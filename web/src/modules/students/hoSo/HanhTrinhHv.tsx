@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { lopMuc } from '../../../ui/TyLe.tsx';
+import { BadgeMo, CaseMo } from '../../../ui/Nhan.tsx';
 import { chuPhanTram, chiaGiaiDoan, fmtBand, ngayNgan, tuanLich, type BuocMoc, type DongBai, type MocHv, type PhieuChuyen, type SuKienHv } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { useApi } from '../../../lib/useApi.ts';
@@ -42,7 +43,7 @@ function DongMoc({ m, mo }: { m: MocHv; mo: Mo }) {
     <li className={`hs-mh${m.dang ? ' dang' : ''}`}><em>{ngayNgan(m.ngay)}</em><i aria-hidden />
       <div className="hs-mh-h">
         {bam ? <button type="button" className="hs-mh-t" onClick={bam}>{chu}</button> : <span className="hs-mh-t">{chu}</span>}
-        {m.dang && (m.loai === 'sos' || m.loai === 'case') && <span className="hs-mh-dang">{t('Đang theo dõi')}</span>}
+        {m.dang && (m.loai === 'sos' || m.loai === 'case') && <CaseMo />}
         {(m.buoc?.length || m.bai) && <MuiTenMo nho mo={xo} onMo={() => setXo(!xo)} nhan={ten} doc={xo ? t('Thu gọn {ten}', { ten }) : t('Mở {ten}', { ten })} />}
       </div>
       {ttBg && (docBg ? <button type="button" className="hs-mh-bg" onClick={docBg}>{ttBg}</button> : <span className="hs-mh-bg">{ttBg}</span>)}
@@ -59,7 +60,7 @@ function CacMoc({ moc, khac, mo, homNay }: SuKienHv & { mo: Mo; homNay: string }
     <ul>
       {moc.map((m) => <DongMoc key={m.khoa} m={m} mo={mo} />)}
       {khac.length > 0 && <li className="hs-mh khac"><em /><i aria-hidden />
-        <button type="button" className="hs-mh-them" aria-expanded={xo} onClick={() => setXo(!xo)}>{t('Sự kiện khác · {n}', { n: khac.length })}<MuiChev noi nho mo={xo} /></button>
+        <button type="button" className="hs-mh-them" aria-expanded={xo} onClick={() => setXo(!xo)}>{t('Sự kiện khác')}<BadgeMo so={khac.length} /><MuiChev noi nho mo={xo} /></button>
         {xo && <ul className="hs-mh-khac">{khac.map((k) => {
           const mt = k.loai === 'mt_them', bam = mt ? () => mo.luot({ id: k.luotId, ten: k.ten }) : k.mo && mo.buoc(k.mo), chu = <><em>{mt ? tuanLich(k.ngay, homNay) : ngayNgan(k.ngay)}</em><span>{dichDu(k.ten)}</span><span className="text-dim">{k.loai === 'doi_gv' ? dich(k.phu ?? '') : dichDu(k.phu)}</span></>;
           return <li key={k.khoa}>{bam ? <button type="button" onClick={bam}>{chu}</button> : <div>{chu}</div>}</li>;

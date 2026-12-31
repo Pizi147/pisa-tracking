@@ -32,7 +32,7 @@ export async function runPrDot22cTests(t: any) {
 
   check('22C-11a · Tổng kết lộ trình: ô Kết quả tự xuống dòng khi chật (chip SOS, dòng "Không đạt"), không đẩy bảng tràn khung', () => {
     const s = doc('web/src/modules/students/NganTongKet.tsx');
-    const o = s.split('\n').find((x) => x.includes('<Nhan tone={nl.tone}>{nl.chu}</Nhan>{nl.phu')) ?? '';
+    const o = s.split('\n').find((x) => x.includes("<NhanLuot x={nl} />{'phu' in nl")) ?? '';
     assert(o.includes('!whitespace-normal') && o.includes('O_CHIP_XUONG_DONG') && !o.includes('whitespace-nowrap'), 'chip và dòng phụ phải được xuống dòng: ' + o.trim());
   });
 

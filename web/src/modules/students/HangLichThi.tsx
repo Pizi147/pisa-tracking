@@ -6,6 +6,7 @@ import { HaiBan } from '../../ui/HaiBan.tsx';
 import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { LoiTaiNho, TargetText } from '../../ui/ui.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
+import { NhanS } from '../../ui/Nhan.tsx';
 import { lucNgan } from '../../ui/LichSuThayDoi.tsx';
 import { fmtBand, skillShort } from '../../lib/format.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -304,7 +305,7 @@ export function VungMo({ r, bpxl, moCase }: { r: HangHien; bpxl: boolean; moCase
   const cases = !bpxl && !coKq && c.caseMo.length > 0 && (
     <Bang ten={t('Case đang mở')} khung={false} the375={false} deu cot={[{ key: 'kn', nhan: t('Case đang mở'), kieu: 'ten', rong: 96 }, { key: 'pa', nhan: t('Phương án'), kieu: 'chu', rong: 90 }, ...(moCase ? [{ key: 'mo', nhan: '', kieu: 'nut', rong: 24 } as CotBang] : [])]}
       hang={c.caseMo} khoa={(x) => x.id} onHang={moCase && ((x) => moCase(r.studentId, x.id))}
-      oCua={(x, k) => (k.key === 'kn' ? <><b>{x.kyNang ?? 'Case'}</b>{x.sos != null && <span className="text-dim"> SOS {x.sos}</span>}</> : k.key === 'pa' ? (x.soPa ? t('{n} PA', { n: x.soPa }) : <span className="text-bad">{t('Chưa có PA')}</span>) : <span aria-hidden className="text-dim">›</span>)} />
+      oCua={(x, k) => (k.key === 'kn' ? <><b>{x.kyNang ?? 'Case'}</b>{x.sos != null && <> <NhanS muc={x.sos} /></>}</> : k.key === 'pa' ? (x.soPa ? t('{n} PA', { n: x.soPa }) : <span className="text-bad">{t('Chưa có PA')}</span>) : <span aria-hidden className="text-dim">›</span>)} />
   );
   const lichSu = ls.length > 0 && (
     <div>

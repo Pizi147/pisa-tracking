@@ -8,7 +8,7 @@ import { api, ApiError, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { Modal } from '../../ui/Drawer.tsx';
 import { Empty, ErrorState, OKck, Skeleton } from '../../ui/ui.tsx';
-import { OTrong, DauQuaHan, LOP_MUC_HAN, Nhan } from '../../ui/Nhan.tsx';
+import { BadgeMo, OTrong, DauQuaHan, LOP_MUC_HAN, Nhan } from '../../ui/Nhan.tsx';
 import { IconKhoa } from '../../ui/BieuTuong.tsx';
 import { HopNeo } from '../../ui/HopNeo.tsx';
 import { lopMuc } from '../../ui/TyLe.tsx';
@@ -30,6 +30,7 @@ import { O_TRONG, chuPhanTram, tenLoaiPa,
   boTroKhiLen, ghepMucTieu, huongChung, mucHan, ngay, khacGoiY, kiemDongLenh, locSeChot, laChuyenNgay, maHocLai, mocLoTrinh, mocThuong, tutorHvMacDinh, nhanKetQuaThuong, shortDate, suaApChung, tachMucTieu, tacDongChot, tuanVaoLopMacDinh, coBaoPhKhiChot, coPhieu, conTrongCuoiKhoa, tenMonNgan,
   quyCheChotLoTrinh, duongHoSoHocVien, thuNgay, tuanLich, vaiXemHocVien, type GoiYCuoiKhoa, type HuongLenh, type MucTieuLenh, type ProgrammeCode, type RegularSkill,
   khoaViecSinh, tinChotLop, viecChotLop, type NguonChotLop, type NhanTinLop, type ViecSinh,
+  mucTienDo,
 } from '@shared/domain/index.ts';
 import { kemGiao, useHopGiaoViec } from '../../ui/HopGiaoViec.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -840,6 +841,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
   /* ------------------------------------------------------------------ đầu, công cụ, chân */
   /* Luật hạn (NHẸ HƠN): "hạn chốt dd/mm/yyyy" trong dòng meta — thường / vàng ≤ 2 ngày / đỏ + dấu khi quá hạn; không "quá hạn n ngày" ở đây. */
   const mucChot = laQl && moc && daChot < ds.length && h ? mucHan(moc.hanChot, h) : null;
+  const mauChot = lopMuc(mucTienDo(daChot, ds.length, mucChot === 'qua'));
   const chipHan = mucChot && moc && (
     <span title={t('hạn chốt {ngay}', { ngay: ngay(moc.hanChot) })} className={`whitespace-nowrap ${LOP_MUC_HAN[mucChot]}`}>{mucChot === 'qua' && <DauQuaHan />}{t('Hạn {ngay}', { ngay: ngay(moc.hanChot) })}</span>);
   const nxDoi = nxKhac(ds, nhanXet, nxDaGui.current).length;
@@ -1006,7 +1008,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
   const chieuK = laQl ? '3' : 'doc';
   const chip = (nhan: ReactNode, bat: boolean, onClick: () => void, key?: string) => (
     <button key={key} type="button" aria-pressed={bat} onClick={onClick}
-      className={`btn btn-sm min-h-[44px] rounded-full sm:min-h-0 ${bat ? 'border-[color:var(--accent)] bg-[color:var(--accent-soft)] text-[color:var(--accent)]' : ''}`}>{bat && <span aria-hidden>✓ </span>}{nhan}</button>
+      className={`btn btn-sm min-h-[44px] rounded-full sm:min-h-0 ${bat ? 'border-[color:var(--accent)] bg-[color:var(--accent-soft)] font-semibold text-[color:var(--accent)]' : ''}`}>{nhan}</button>
   );
   const tenHuong = (x: Dong) => NHOM.find((n) => n.k === x.huong && n.k)?.nhan ?? null;
   /** Hộp MT0 + Kỳ vọng FT của em Lên FT: MT0 (bấm xem từng kỹ năng, mốc chương trình) · Kỳ vọng (QL chốt khi MT0 đủ / quá hạn, còn lại chỉ trạng thái). */
@@ -1358,7 +1360,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
         <>
           {d.tuanCuoiKhoa && <b className="text-slate-100">Final {tuanLich(d.tuanCuoiKhoa, h)}</b>}
           <span>{t('{n} HV', { n: ds.length })}</span>
-          <span className={daChot === ds.length ? 'font-semibold text-kq-bang' : ''}>{daChot === ds.length ? '✓ ' : ''}{t('{a}/{b} HV đã chốt', { a: daChot, b: ds.length })}</span>
+          <span className={mauChot && `font-semibold ${mauChot}`}>{daChot === ds.length ? '✓ ' : ''}{t('{a}/{b} HV đã chốt', { a: daChot, b: ds.length })}</span>
           {chipHan}{!dauDuoi && kqDong}
           <span className="kqt-phai">
             {laQl && demNhom.some((n) => n.k && n.so > 1 && n.so < conMo) && <span className="ck-bar-loc"><span className="text-[12px] text-faint">{t('Chọn')}</span>
@@ -1380,7 +1382,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
   /* Đợt 25b b6 (K8): HV đã sang lớp mới — chốt xong mở lại vẫn thấy ai đi đâu. */
   const dsDaChuyen = !!d.daChuyen?.length && (
     <section aria-label={t('Đã chuyển')} className="overflow-clip rounded-[10px] border" style={{ borderColor: 'var(--line)' }}>
-      <h3 className="m-0 px-3.5 py-2 text-[13px] font-semibold text-dim" style={{ background: 'var(--surface-2)' }}>{t('Đã chuyển')} · {t('{n} HV', { n: d.daChuyen.length })}</h3>
+      <h3 className="m-0 px-3.5 py-2 text-[13px] font-semibold text-dim" style={{ background: 'var(--surface-2)' }}>{t('Đã chuyển')} <BadgeMo so={d.daChuyen.length} chu={t('{n} HV', { n: d.daChuyen.length })} /></h3>
       <ul className="m-0 list-none p-0">{d.daChuyen.map((x) => (
         <li key={x.id} className="grid min-h-[44px] grid-cols-[minmax(0,1fr)_minmax(0,1fr)_max-content] items-center gap-x-4 border-t px-3.5 py-1.5 text-sm" style={{ borderColor: 'var(--line)' }}>
           <Link className="min-w-0 font-semibold text-slate-100 di-trang" to={duongHoSoHocVien(x.id)}>{x.ten}</Link>
@@ -1460,7 +1462,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     return (
       <KhungPanel tieuDe={t('Chốt lộ trình')} onDong={panel.onDong} quyChe={quyChe}
         /* N126 ⑭ (v25 A1 + v30 d19): dòng phụ CHỈ "a/b HV đã chốt" — hạn ở khối đầu (không lặp), "Mở ở trang riêng" vào ⋯. */
-        dau={{ dong2: laQl && !ds.length ? [d.from.code] : laQl ? [d.from.code, <span key="dem" className="tabular-nums">{t('{a}/{b} HV đã chốt', { a: daChot, b: ds.length })}</span>]
+        dau={{ dong2: laQl && !ds.length ? [d.from.code] : laQl ? [d.from.code, <span key="dem" className={`tabular-nums ${mauChot}`}>{t('{a}/{b} HV đã chốt', { a: daChot, b: ds.length })}</span>]
           : [d.from.code, ...(d.nguoiChot ? [t('{ten} sẽ chốt', { ten: d.nguoiChot })] : [])],   /* N295 ⑯: việc giao cho người không chốt được — nói ai chốt */
           ghim: <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={[{ key: 'trang', nhan: t('Mở ở Hồ sơ Lớp'), onChon: () => navigate(`/hoc-vien/lop/${classId}?xem=cuoi-khoa`) }]} /> }}
         chan={chan ? { trai: <span className="min-w-0 text-[13px] text-slate-300">{chanTrai}</span>, chinh: <span className="flex items-center gap-2 max-sm:w-full max-sm:[&>button]:flex-1">{chanNut}</span>, dongTren: dt && chon.size > 0 ? apSheet : undefined } : {}}>
@@ -1479,7 +1481,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3.5 text-sm tabular-nums text-dim">
           {d.tuanCuoiKhoa && <b className="text-slate-100">Final {tuanLich(d.tuanCuoiKhoa, h)}</b>}
           <span>{t('{n} HV', { n: ds.length })}</span>
-          {laQl && ds.length > 0 && <span>{t('{a}/{b} HV đã chốt', { a: daChot, b: ds.length })}</span>}
+          {laQl && ds.length > 0 && <span className={mauChot}>{t('{a}/{b} HV đã chốt', { a: daChot, b: ds.length })}</span>}
           {chipHan}
         </div>
         <div className="grid gap-2.5 px-4 pb-4 max-sm:px-3">{!ds.length ? thanHet : than}</div>

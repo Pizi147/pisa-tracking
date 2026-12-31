@@ -11,7 +11,7 @@ import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { OChiNhanh, OMenuChon, docChiNhanhDaNho, nhoChiNhanh, type Branch } from '../../ui/Filters.tsx';
 import { MenuDong, type MucMenu } from '../../ui/MenuDong.tsx';
-import { CHIP_SOS, ChipBadgeLop, Nhan, lopSos } from '../../ui/Nhan.tsx';
+import { ChipBadgeLop, DemMuc, Nhan } from '../../ui/Nhan.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
 import { lamTaiCho } from '../congViec/lamTaiCho.ts';
 import { TenGiaoVien } from '../classes/TenGiaoVien.tsx';
@@ -800,13 +800,12 @@ function MenuLop({ lop, dsLop, onThemHocVien }: { lop: LopTrenTrang; dsLop: NguC
   );
 }
 
-/** Ô SOS của hàng lớp (khung v75 `.c-sosl`): mỗi mức có HV = chip "SOS n" + số HV, bấm → Đang SOS của lớp, đúng mức; không HV nào thì trống. */
+/** Ô SOS của hàng lớp (khung v75 `.c-sosl`): mỗi mức có HV = nhãn "S3" + số HV (N589), bấm → Đang SOS của lớp, đúng mức; không HV nào thì trống. */
 function OSosLop({ sos, lop, onSos }: { sos: readonly (number | null)[]; lop: string; onSos: (muc: number) => void }) {
+  const so = (m: number) => sos.filter((x) => x === m).length;
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-      {[3, 2, 1].map((m) => [m, sos.filter((x) => x === m).length] as const).filter(([, n]) => n > 0).map(([m, n]) => (
-        <button key={m} type="button" className="hvl-sosl" aria-label={`${t('SOS mức {m}: {n} HV', { m, n })} · ${lop}`} onClick={() => onSos(m)}><span className={`${CHIP_SOS} ${lopSos(m)}`}>SOS {m}</span><b>{n}</b></button>
-      ))}
+    <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-1">
+      <DemMuc dem={{ 1: so(1), 2: so(2), 3: so(3) }} onMuc={onSos} doc={(m, n) => `${t('SOS mức {m}: {n} HV', { m, n })} · ${lop}`} />
     </span>
   );
 }

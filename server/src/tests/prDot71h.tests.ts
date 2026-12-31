@@ -254,11 +254,13 @@ export async function runPrDot71hTests(t: YThucTestKit) {
       const viec = { key: 'bt:1', loai: 'buoc-tiep', tang: 'tvv', cuaBan: false, chinh: 'Chọn bước tiếp', nguoi: { id: 2, ten: 'TVV' }, han: null, gio: null, mo: null };
       let bam = 0;
       const ve = (o: object) => web!.mo((m) => m.CanChuY({ viec: null, em: { id: 1, ten: 'A', lopId: 1, lop: 'L' }, gvcn: false, dai: null, buocTiep: null, homNay: TODAY, onLam() {}, onBanGiao() {}, onBuocTiep() { bam++; }, ...o }))();
-      const so = (v: any) => timPt(v, (y) => y.props.className === 'so').map((y) => y.props.children)[0] ?? 0, dong = (v: any) => timPt(v, (y) => y.props['data-hd'] === 'hs-viec').length;
+      const so = (v: any) => timPt(v, (y) => 'so' in y.props).map((y) => y.props.so)[0] ?? 0, qua = (v: any) => timPt(v, (y) => 'b' in y.props)[0]?.props.b.so, dong = (v: any) => timPt(v, (y) => y.props['data-hd'] === 'hs-viec').length;
       const v = await ve({ viec: { cuaBan: [], nguoiKhac: [viec] }, buocTiep: { chon: null, coTheChon: true } });
       timPt(v, (y) => y.props.className === 'hs-v' && !!y.props.onClick)[0]?.props.onClick();
       const bg = (daXacNhan: boolean) => ve({ dai: { banGiao: { soMon: 4, daGhi: 1, mon: [], hanGvcn: null, daXacNhan }, nut: [], lopNguon: { id: 1, code: 'A' }, lopDich: null, loai: 'da' } });
       bang([so(v), dong(v), bam, so(await bg(false)), so(await bg(true))], [1, 1, 1, 1, 0], 'số, dòng, bấm, bàn giao dở, bàn giao xong');
+      /* N590: viên đỏ chỉ đếm việc quá hạn, không việc nào quá hạn thì không vẽ. */
+      bang([qua(v), qua(await ve({ viec: { cuaBan: [], nguoiKhac: [{ ...viec, han: addDays(TODAY, -1) }, { ...viec, key: 'bt:2', han: addDays(TODAY, 1) }] } }))], [0, 1], 'số quá hạn');
     });
   } finally { web?.don(); }
 }

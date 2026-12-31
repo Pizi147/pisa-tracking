@@ -5,10 +5,11 @@ import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { Han } from '../../ui/Han.tsx';
+import { lopMuc } from '../../ui/TyLe.tsx';
 import { BaoDuongCha, KhungPanel } from '../../ui/KhungPanel.tsx';
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import { useTrongKhung } from '../congViec/KhungViecChung.tsx';
-import { mondayOfDate, quyCheBanGiaoGv, tuanLich, type GopYGv, type PhieuBanGiaoGvDto } from '@shared/domain/index.ts';
+import { mondayOfDate, mucTienDo, quyCheBanGiaoGv, tuanLich, type GopYGv, type PhieuBanGiaoGvDto } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { DauNhomBg, denHvBg, DongQuaHan, DuBg, HangHvBanGiao, hvThieuKe, ID_NUT_BG, KetQuaBg, LoiBg, LuuBg, OChonBg, OGopY, baoXacNhanNhom, toiHvBg, toiNutBg, useDaLuu, useDoiChon, useHangLuu, useNhomBg, type NhomBg } from './banGiaoChung.tsx';
 import { dongSauKhiLuu } from '../../lib/luuChac.ts';
@@ -194,7 +195,7 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
 
   /* Dòng phụ dưới tiêu đề: "a/b HV đã xác nhận", cùng câu với Bàn giao chuyển lớp (Đợt 77c). */
   const dongPhu = [
-    <span key="hv" className="tabular-nums">{t('{a}/{b} HV đã xác nhận', { a: daXn, b: dto.tongHv })}</span>,
+    <span key="hv" className={`tabular-nums ${lopMuc(mucTienDo(daXn, dto.tongHv, quaHan))}`}>{t('{a}/{b} HV đã xác nhận', { a: daXn, b: dto.tongHv })}</span>,
     ...(cho && !trongKhung ? [<Han key="han" loai="viec-van-hanh" han={dto.han} />] : []),
     ...(dto.xacNhan ? [<span key="xn" className="tabular-nums">{t('xác nhận {ngay} bởi {ten}', { ngay: ngayHan(dto.xacNhan.luc), ten: dto.xacNhan.boi })}</span>] : []),
     <span key="hl" className="tabular-nums">{t('hiệu lực {tuan}', { tuan: hl })}</span>,

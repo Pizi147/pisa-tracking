@@ -1,8 +1,9 @@
-import { MuiChev } from '../../../ui/HangNhom.tsx';
+import { NutXemThem } from '../../../ui/PhanTrang.tsx';
+import { useNgayNghiepVu } from '../../../ui/ngayNghiepVu.ts';
 import { useState, type ReactNode } from 'react';
-import { LOAI_HAN_CUA_VIEC, bacDu, chuDuTen, ngayNgan, soHanGio, tenViecDu, tuanLich, type DaiHocVien } from '@shared/domain/index.ts';
+import { LOAI_HAN_CUA_VIEC, bacDu, chuDuTen, mucHan, ngayNgan, soHanGio, tenViecDu, tuanLich, type DaiHocVien } from '@shared/domain/index.ts';
 import { dichChu, t } from '@shared/i18n/index.ts';
-import { ChipHan } from '../../../ui/Nhan.tsx';
+import { BadgeMo, BadgeTabSo, ChipHan } from '../../../ui/Nhan.tsx';
 import { dongDiem, kyNangO } from '../../congViec/DanhSachViec.tsx';
 import { TenGon } from '../../congViec/TenGon.tsx';
 import { soCuaKhoa } from '../../congViec/lamTaiCho.ts';
@@ -39,6 +40,7 @@ export function CanChuY({ viec, em, gvcn, dai, buocTiep, homNay, dangMo, onLam, 
   /** Đứng chỗ này khi không có gì (Nhận xét cuối của khoá đã xong). */ thay?: ReactNode;
 }) {
   const [het, setHet] = useState(false);
+  const { gioNay } = useNgayNghiepVu();
   const the = dai?.banGiao ? dai : null;
   const tat = [...(viec?.cuaBan ?? []), ...(viec?.nguoiKhac ?? [])];
   const laBg = (x: Viec) => x.loai === 'ban-giao' || x.loai === 'ban-giao-mon';
@@ -65,10 +67,12 @@ export function CanChuY({ viec, em, gvcn, dai, buocTiep, homNay, dangMo, onLam, 
   ];
   if (!ds.length && !the) return <>{thay}</>;
   const so = ds.length + (the && (hien.length < tat.length || !the.banGiao!.daXacNhan) ? 1 : 0), cat = het ? ds : ds.slice(0, HIEN), con = ds.length - HIEN;
+  const qua = (han?: string | null, gio?: string | null) => !!han && !!homNay && mucHan(han, homNay, gio, gioNay) === 'qua';
+  const quaHan = ds.filter((d) => qua(d.han, d.gio)).length + (the && !the.banGiao!.daXacNhan && qua(the.banGiao!.hanGvcn) ? 1 : 0);
   const nhom = gvcn ? THU_TU_TANG.map((k) => cat.filter((d) => d.tang === k)).filter((x) => x.length) : cat.length ? [cat] : [];
   return (
     <section className="hs-chu-y" aria-label={t('Công việc')}>
-      <h2>{t('Công việc')}{so > 0 && <span className="so">{so}</span>}</h2>
+      <h2>{t('Công việc')}{so > 0 && <BadgeMo so={so} />}<BadgeTabSo b={{ so: quaHan, n: so, quaHan, ganHan: 0 }} /></h2>
       {the && <TheChuyenLop dai={the} homNay={homNay} onBanGiao={onBanGiao} />}
       {nhom.map((g) => <ul key={g[0].tang}>{g.map((d) => {
         const phu = d.phu.filter(Boolean), chu = <>
@@ -79,7 +83,7 @@ export function CanChuY({ viec, em, gvcn, dai, buocTiep, homNay, dangMo, onLam, 
         return <li key={d.khoa} data-hd="hs-viec" data-khoa={d.khoa}>
           {d.bam ? <button type="button" className="hs-v" title={d.title} aria-expanded={!!d.mo} onClick={d.bam}>{chu}</button> : <div className="hs-v" title={d.title}>{chu}</div>}{d.them}</li>;
       })}</ul>)}
-      {con > 0 && <button type="button" className="hs-them" aria-expanded={het} onClick={() => setHet(!het)}>{het ? t('Thu gọn') : t('Xem thêm {n}', { n: con })}<MuiChev mo={het} /></button>}
+      {con > 0 && <NutXemThem n={con} mo={het} onBam={() => setHet(!het)} donVi={t('việc')} />}
     </section>
   );
 }

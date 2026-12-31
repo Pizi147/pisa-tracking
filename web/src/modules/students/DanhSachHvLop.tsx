@@ -7,7 +7,9 @@ import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { MenuDong, type MucMenu } from '../../ui/MenuDong.tsx';
-import { OTrong, CHIP_SOS, ChipHan, lopSos } from '../../ui/Nhan.tsx';
+import { CaseMo, OTrong, ChipCham, ChipHan, NhanS } from '../../ui/Nhan.tsx';
+import { BacVp } from '../../ui/BadgeDuKien.tsx';
+import { DauMuc } from '../../ui/DauMuc.tsx';
 import { ODiem } from '../../ui/ODiem.tsx';
 import { ExamPlanText } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -18,7 +20,7 @@ import { type DongSos } from './BangSos.tsx';
 import { bamHang } from '../classes/TenEm.tsx';
 import { OPhuHuynh } from './HocVienTheoVai.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
-import { O_TRONG, GIAI_THICH_KCK, HIEN_PH, KCK, bacDu, chuDuTen, chuSauThi, chuTenViec, kyThiCuaChuongTrinh, chuPhuHuynh, mocTuNhan, dongTieuChi, duongHoSoHocVien, laViecCham, ngayNgan, nhanThang, shortDate, tenGon, tenMon, tenMonNgan, tenViecDu, tuanLich, type ExamPlan, type GiaiDoanSauThi, type HangHv, type LichThi, type LienHe, type NguCanhDs, type YThucDongHv } from '@shared/domain/index.ts';
+import { CHU_VIEC, O_TRONG, GIAI_THICH_KCK, HIEN_PH, KCK, bacDu, chuDuTen, chuSauThi, chuTenViec, kyThiCuaChuongTrinh, chuPhuHuynh, mocTuNhan, dongTieuChi, duongHoSoHocVien, laDuyetHanVh, laViecCham, ngayNgan, nhanThang, shortDate, tenGon, tenMon, tenMonNgan, tenViecDu, tuanLich, type ExamPlan, type GiaiDoanSauThi, type HangHv, type LichThi, type LienHe, type NguCanhDs, type YThucDongHv } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { fmtBand } from '../../lib/format.ts';
@@ -137,13 +139,12 @@ function HopNho({ nut, nhan, nutLop, children, rong }: { nut: ReactNode; nhan: s
 }
 
 /** Đợt 71i (U1-L01): viết nguyên tên lớp — ghép chữ lúc chạy (`vh-${tt}`) thì Tailwind bỏ luật, viên quá hạn hiện xám. */
-const LOP_VH = { qua: 'vh vh-qua', dang: 'vh vh-dang', cho: 'vh vh-cho', chua: 'vh vh-chua' } as const;
+const LOP_VH = { qua: 'vh vh-qua', cho: 'vh vh-cho', chua: 'vh vh-chua' } as const;
 /** Một việc của tôi: ô có khung — tên việc (bấm làm tại chỗ) + viên chấm màu + ngày hạn; quá hạn "30/10" đỏ (vòng 2 chủ SP 03/11 khuya). */
 function OMotViec({ x, onMo }: { x: ViecEm; onMo: (it: WorkItem) => void }) {
   const { homNay } = useNgayNghiepVu();
-  const nhan = dich(x.it.statusLabel);
-  const tt = x.quaHan ? 'qua' : nhan === t('Đang làm') ? 'dang' : nhan === t('Chờ duyệt') ? 'cho' : 'chua';
-  const ten = { qua: t('Quá hạn'), dang: t('Đang làm'), cho: t('Chờ duyệt'), chua: t('Chưa làm') }[tt];
+  const tt = x.quaHan ? 'qua' : laDuyetHanVh(x.it) ? 'cho' : 'chua';   // theo mã việc, không so chữ (đổi ngôn ngữ là lệch)
+  const ten = { qua: CHU_VIEC.quaHan, cho: t('Chờ duyệt'), chua: CHU_VIEC.chuaXong }[tt];
   const ngay = x.han ? shortDate(x.han, homNay) : null;
   return (
     <span className={`o-viec ${x.quaHan ? 'o-viec-qua' : ''}`}>
@@ -221,12 +222,12 @@ function DaiEm({ h, g, v, lop, onMoViec }: { h: HvGon; g: HangHv | undefined; v:
   const { homNay } = useNgayNghiepVu();
   const m = g?.mtGan, lt = g?.loTrinh, ph = h.yThuc?.hop.baoPh;
   const loTrinh = lt ? [lt.khacLop, lt.soMt ? `MT ${lt.mt}/${lt.soMt}` : null].filter(Boolean).join(' · ') : lop?.programmeName ? dich(lop.programmeName) : '';
-  const khoi = (ten: ReactNode, ruot: ReactNode) => <div className="hvl-dai-k"><span className="hvl-dai-t">{ten}</span><span className="text-sm tabular-nums">{ruot}</span></div>;
+  const khoi = (ten: ReactNode, ruot: ReactNode) => <div className="hvl-dai-k"><DauMuc cap="span" chu={ten} /><span className="text-sm tabular-nums">{ruot}</span></div>;
   return (
     <div className="hvl-dai">
       {m && g && (m.ovr != null || KN5.some((k) => m.kn[k] != null)) && (
         <div className="hvl-dai-k">
-          <span className="hvl-dai-t">{[`MT${m.mt}`, m.tuan ? tuanLich(m.tuan, homNay) : null].filter(Boolean).join(' · ')}{m.kyVong != null && <span className="text-faint"> · {t('kỳ vọng {kv}', { kv: chuSo(m.kyVong)! })}</span>}</span>
+          <DauMuc cap="span" chu={<span>{[`MT${m.mt}`, m.tuan ? tuanLich(m.tuan, homNay) : null].filter(Boolean).join(' · ')}{m.kyVong != null && <span className="font-medium text-faint"> · {t('kỳ vọng {kv}', { kv: chuSo(m.kyVong)! })}</span>}</span>} />
           <span className="hvl-dai-kn">
             {m.ovr != null && <span className="okn"><span className="okn-t">Overall</span><ODiem so={chuSo(m.ovr)} kq={kqOverall(m.ovr, m.kyVong)} kck={g.loTrinh.kck} nhan="Overall" /></span>}
             {KN5.map((k) => <OKn key={k} k={k} g={g} />)}
@@ -238,7 +239,7 @@ function DaiEm({ h, g, v, lop, onMoViec }: { h: HvGon; g: HangHv | undefined; v:
       {ph && khoi(t('Trao đổi với PH'), <>{t('lần {lan}', { lan: bacDu(dich(ph.lan)) })} <OBaoPh ph={ph} /></>)}
       {!!v?.length && (
         <div className="hvl-dai-k">
-          <span className="hvl-dai-t">{t('Việc của bạn')} · <span className="tabular-nums">{v.length}</span></span>
+          <DauMuc cap="span" chu={t('Việc của bạn')} so={v.length} />
           <ul className="hvl-dai-v">{v.map((x) => <li key={x.it.key}><OMotViec x={x} onMo={onMoViec} /></li>)}</ul>
         </div>
       )}
@@ -259,10 +260,9 @@ function OYThuc({ h, lop, onXuLy }: { h: HvGon; lop: LopGon | undefined; onXuLy:
   const y = h.yThuc.hop, chip = mocTuNhan(dich(h.yThuc.bac));   // N346: đủ tên bậc ("RP 2.1 + M")
   const cl = y.canLam;
   const tieu = t('Ý thức · {ten}', { ten: h.ten }), bac = h.yThuc.bac;
-  /* Màu theo thang ý thức: RP vàng, WL đỏ. Viền nét đứt = lần xử lý chưa đi hết tuyến (`dang`). */
-  const mau = /^(RP|REPARATION)/i.test(bac) ? 'rp' : /^(WL|WARNING|Đình chỉ)/i.test(bac) ? 'wl' : '';
   return (
-    <HopNho nutLop={`chip-bac ${mau} ${h.yThuc.dang ? 'dang' : ''}`} nhan={[tieu, chip, h.yThuc.dang && t('đang xử lý')].filter(Boolean).join(' · ')} rong nut={chip}>{(dong) => <>
+    <HopNho nutLop="nut-bac" nhan={[tieu, chip, h.yThuc.dang && t('đang xử lý')].filter(Boolean).join(' · ')} rong
+      nut={h.yThuc.dang ? <ChipCham tone="doing">{chip}</ChipCham> : <BacVp nhan={bac} />}>{(dong) => <>
       <b className="block text-[14px]">{tieu}</b>
       <dl className="hop-dl">
         <dt>{t('Cần làm')}</dt>
@@ -450,12 +450,12 @@ function TheEm({ h, mo, onMo, lop, viec, nguCanh, onMoViec, moXuLy, mucCua, vai,
 export const coPaQuaHan = (r: DongSos) => r.cases.some((c) => c.viecTiep?.quaHan);
 /** Chưa mở Case nào, hoặc còn Case chưa có phương án (khung v75 `doc().chua`). */
 export const chuaCoPa = (r: DongSos) => !r.cases.length || r.cases.some((c) => !c.done && !c.pa.length);
-/** Trạng thái Case · PA của một HV SOS: quá hạn · n chưa có PA · n chờ xác nhận · đang làm. */
-function trangThaiCase(r: DongSos): { chu: string; tone: 'qua' | 'cho' | 'lam' } {
+/** Trạng thái Case · PA của một HV SOS: quá hạn · n chưa có PA · n chờ xác nhận; còn lại "Đang mở" (null). */
+function trangThaiCase(r: DongSos): { chu: string; tone: 'qua' | 'cho' } | null {
   if (coPaQuaHan(r)) return { chu: t('Quá hạn'), tone: 'qua' };
   if (chuaCoPa(r)) { const n = r.cases.filter((c) => !c.done && !c.pa.length).length; return { chu: n < r.cases.length ? t('{n} chưa có PA', { n }) : t('Chưa có PA'), tone: 'qua' }; }
   const cho = r.cases.filter((c) => c.pa.some((p) => p.choXacNhan)).length;
-  return cho ? { chu: t('{n} chờ xác nhận', { n: cho }), tone: 'cho' } : { chu: t('Đang làm'), tone: 'lam' };
+  return cho ? { chu: t('{n} chờ xác nhận', { n: cho }), tone: 'cho' } : null;
 }
 
 /* CỘT CỦA ĐANG SOS (N493, khung v75 `c-1-sos.js`) — `rong` như `COT_HV`. */
@@ -492,7 +492,7 @@ export function BangSosGon({ nhom, hang, nguCanh, onMo, onTuyen, viec, onMoViec,
           <MuiTenMo mo={mo === r.attemptId} onMo={() => doiMo(r)} nhan={r.ten} aria-controls={`mo-${r.studentId}`} />
           <Link className="ten-hv ten-ho-so khong-mui min-w-0" to={`/hoc-vien/${r.studentId}`} state={{ ds: nguCanh }}>{r.ten}</Link>
         </span>);
-      case 'muc': return <span className={`${CHIP_SOS} ${lopSos(r.sosLevel, r.tam)}`}>SOS {r.sosLevel}{r.tam ? ` ${t('tạm')}` : ''}</span>;
+      case 'muc': return <NhanS muc={r.sosLevel} tam={r.tam} />;
       case 'kn': return <span className="hvl-kn">{r.kyNang.map((k) => <span key={k} className="cv-kn" title={r.ft ? undefined : tenMon(r.ct, k)}>{r.ft ? skillShort(k) : tenMonNgan(r.ct, k)}</span>)}</span>;
       case 'tu': return <span className="hvl-2d"><span>{tuanLich(r.tuan, homNay)}</span><small>{r.luot.replace(/ Test$/, '')}</small></span>;
       case 'ovr': {
@@ -508,7 +508,7 @@ export function BangSosGon({ nhom, hang, nguCanh, onMo, onTuyen, viec, onMoViec,
         return (
           <span className="hvl-2d">
             <b>{r.cases.length ? t('{c} Case · {p} PA', { c: r.cases.length, p: r.cases.reduce((s, x) => s + x.pa.length, 0) }) : t('Chưa mở Case')}</b>
-            <small className={`hvl-tt ${tt.tone}`}>{tt.chu}</small>
+            {tt ? <small className={`hvl-tt ${tt.tone}`}>{tt.chu}</small> : <CaseMo />}
           </span>);
       }
       case 'ph': return r.phoiHop ? <b className={r.phoiHop.xong >= r.phoiHop.tong ? 'text-ok' : ''}>{r.phoiHop.xong}/{r.phoiHop.tong}</b> : <span className="text-faint">–</span>;

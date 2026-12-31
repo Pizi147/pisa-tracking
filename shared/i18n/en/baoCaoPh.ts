@@ -82,7 +82,6 @@ export const EN_BAO_CAO_PH = {
   'Xuất lớp': 'Export class',
   'Phần của bạn': 'Your sections',
   'Viết {phan} · {n}/{tong}': 'Write {phan} · {n}/{tong}',
-  'Xem thêm {n} HV': 'Show {n} more',
   'Xuất báo cáo · {ten}': 'Export report · {ten}',
   'Tiếp:': 'Next:',
   'Báo cáo PH · viết': 'Parent report · write',

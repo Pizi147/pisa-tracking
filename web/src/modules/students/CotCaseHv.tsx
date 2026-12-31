@@ -6,12 +6,13 @@ import { DaiDaXoa } from '../cases/TaiCho.tsx';
 import { invalidate } from '../../lib/api.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { NhanTrangThai } from '../../ui/ui.tsx';
-import { DauQuaHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
+import { CaseMo, DauQuaHan, LOP_MUC_HAN, NhanS } from '../../ui/Nhan.tsx';
+import { NutXemThem } from '../../ui/PhanTrang.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { lopMuc } from '../../ui/TyLe.tsx';
-import { chuPhanTram, mucDiemThuong, type MucSo, deadlineView, luotMoCase, ngayNgan, tenBaiThuong, tuanLich, type DeadlineKind } from '@shared/domain/index.ts';
+import { CHU_CASE_MO, chuPhanTram, mucDiemThuong, type MucSo, deadlineView, luotMoCase, ngayNgan, tenBaiThuong, tuanLich, type DeadlineKind } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { LuotD } from './hoSo/duLieuKn.ts';
 
@@ -57,7 +58,7 @@ export function tinhCase(c: CaseCard, r: SkillBoardRow, { attempts, ratio, homNa
   const d = diemCase(c, r.category, attempts, ratio);
   const tuan = c.openedOn ? `${tuanLich(c.openedOn, homNay)} – ${dong(c) ? (c.closedOn ? tuanLich(c.closedOn, homNay) : '…') : t('nay')}` : '';
   const chuTt = dich(c.trangThaiV4.chu);
-  const tt = <NhanTrangThai cham t={dong(c) ? 'da-huy' : 'qua-han'} chu={chuTt.split(' · ')[0]} title={chuTt} />;   // mockup v57: đang mở = vàng, đã đóng = xám
+  const chuDau = chuTt.split(' · ')[0], tt = chuDau === CHU_CASE_MO ? <span title={chuTt}><CaseMo /></span> : <NhanTrangThai cham t={dong(c) ? 'da-huy' : 'qua-han'} chu={chuDau} title={chuTt} />;   // N589: chưa chốt = "Đang mở"; chờ = vàng, đã đóng = xám
   return { nguoi, chuHan, ten, lyDo, paHien, chuPa, phuPa, d, tuan, tt };
 }
 
@@ -121,7 +122,7 @@ export function CotCaseHv({ rows, attempts, ratio, tenKn, mo, hocVien, lop, onRe
           <span className="hs-ca-tt">{tt}</span>
           <span title={ten}>
             <span className="line-clamp-2">{lyDo}</span>
-            {(c.sosLevel || (d.mo && !d.sau)) && <em className="hs-ca-phu">{d.mo && !d.sau && <span>{d.mo.ten}: {d.mo.chu}</span>}{c.sosLevel ? <u className="hs-kem">SOS {c.sosLevel}</u> : null}</em>}
+            {(c.sosLevel || (d.mo && !d.sau)) && <em className="hs-ca-phu">{d.mo && !d.sau && <span>{d.mo.ten}: {d.mo.chu}</span>}{c.sosLevel ? <NhanS muc={c.sosLevel} /> : null}</em>}
           </span>
           <span title={paHien ? `${paHien.name} · ${dich(paHien.statusLabel).toLowerCase()}` : undefined}><span className={`line-clamp-2 ${paHien ? '' : 'mo-nhat'}`}>{chuPa}</span>{phuPa && <em>{phuPa}</em>}</span>
           {d.mo && d.sau ? (
@@ -153,7 +154,7 @@ export function CotCaseHv({ rows, attempts, ratio, tenKn, mo, hocVien, lop, onRe
   );
   const hangMo = dangMo.map(veDong);
   for (const v of [...vuaXoa].sort((a, b) => a.i - b.i)) hangMo.splice(Math.min(v.i, hangMo.length), 0, daiXoa(v));
-  const hienHet = moDong || daDongDs.length <= DONG_HIEN + 1 || daDongDs.some((x) => x.c.id === yeuCau?.caseId);
+  const gapDuoc = daDongDs.length > DONG_HIEN + 1 && !daDongDs.some((x) => x.c.id === yeuCau?.caseId), hienHet = moDong || !gapDuoc;
   const rong = !hangMo.length && !daDongDs.length;
   const pham = !tenKn ? null : mot ? tenKn : t('Tất cả kỹ năng');   // '' = trang không có chỗ đổi môn (Đợt 50a)
   return (
@@ -171,7 +172,7 @@ export function CotCaseHv({ rows, attempts, ratio, tenKn, mo, hocVien, lop, onRe
           {(hienHet ? daDongDs : daDongDs.slice(0, DONG_HIEN)).map(veDong)}
         </ul>
       )}
-      {!hienHet && <button type="button" className="hs-xem-them" onClick={() => setMoDong(true)}>{t('Xem thêm {n}', { n: daDongDs.length - DONG_HIEN })}</button>}
+      {gapDuoc && <NutXemThem n={daDongDs.length - DONG_HIEN} mo={moDong} onBam={() => setMoDong(!moDong)} donVi="Case" />}
     </section>
   );
 }

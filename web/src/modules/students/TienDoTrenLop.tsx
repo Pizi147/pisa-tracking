@@ -1,4 +1,5 @@
 import { MuiChev } from '../../ui/HangNhom.tsx';
+import { NutXemThem } from '../../ui/PhanTrang.tsx';
 import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { api, invalidate } from '../../lib/api.ts';
@@ -183,7 +184,7 @@ export function TienDoTrenLop({ studentId, lopNay, chon, ct, homNay, tenKn, anKh
         </ul>
       )}
       {ds.length > TOI_DA + 1 && (
-        <button type="button" className="hs-xem-them" aria-expanded={du} onClick={() => setDu(!du)}>{du ? t('Thu gọn') : t('Xem thêm {n}', { n: ds.length - TOI_DA })}</button>
+        <NutXemThem n={ds.length - TOI_DA} mo={du} onBam={() => setDu(!du)} />
       )}
     </section>
   );
