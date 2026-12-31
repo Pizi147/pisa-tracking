@@ -1211,6 +1211,7 @@
   /* 43b (khung v75 màn 11 `.a-bg-hv`): mỗi HV một hàng, bấm tên mở phiếu ngay dưới. */
   .bg-hv + .bg-hv, .bg-hv + .bg-ds-nhom { border-top: 1px solid var(--line); }
   .bg-hv-dau { display: flex; align-items: center; gap: 12px; min-height: 52px; font-size: 15px; }
+  .bg-hv-chon { display: grid; place-items: center; flex: none; width: 34px; height: 44px; margin: 0 -8px; }
   .bg-hv-ten { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 36px; padding: 0; border: 0; background: none; font-size: 16px; text-align: left; color: var(--text); }
   button.bg-hv-ten { cursor: pointer; }
   .bg-hv-ten > b { font-weight: 700; }

@@ -7,7 +7,7 @@ import { headCua } from '../worklist/nguoiNhan.ts';
 import { BO_MT_THEM_SQL,
   NHAN_XET_TOI_THIEU, PERMISSIONS, TRAN_CHU_DAI, dotBanGiao, hanBanGiaoLenh, hanLenhTinhLai, ngayNgan, ngayTheoGioVN, tuanDotBanGiao, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, CO_PHIEU_GOC_SQL, LENH_BI_THAY_SQL, LENH_TRUOC_QUAY_LAI_SQL, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
 } from '../../../shared/domain/index.ts';
-import { addDays, badRequest, chuTuDo, conflict, daHuy, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
+import { HttpError, addDays, badRequest, chuTuDo, conflict, daHuy, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
 import { GV_CON_DAY_SQL, bangLop, boVaiBpxl, boVaiCx, can, chiXemCaCn, phanCongDaNap, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addJourney, ghiNhatKy, notify, notifyLo, writeAudit } from '../platform/audit.ts';
@@ -507,11 +507,10 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
 
 // ==================================================================== ghi
 
+const LENH_PHIEU_SQL = `SELECT l.*, c.programme_code AS ct, c.code AS nguon_code, s.full_name, s.status AS hv_status, ${MDK_SQL('l')} AS mdk, ${XAC_NHAN_CU_SQL('l')} FROM lenh_chuyen_lop l
+       JOIN classes c ON c.id = l.lop_nguon_id JOIN students s ON s.id = l.student_id`;
 export function docLenhPhieu(id: number): any {
-  const l = db().prepare(
-    `SELECT l.*, c.programme_code AS ct, c.code AS nguon_code, s.full_name, s.status AS hv_status, ${MDK_SQL('l')} AS mdk, ${XAC_NHAN_CU_SQL('l')} FROM lenh_chuyen_lop l
-       JOIN classes c ON c.id = l.lop_nguon_id JOIN students s ON s.id = l.student_id WHERE l.id = ?`,
-  ).get(id);
+  const l = db().prepare(`${LENH_PHIEU_SQL} WHERE l.id = ?`).get(id);
   if (!l) throw notFound('Không tìm thấy quyết định chuyển lớp');
   return l;
 }
@@ -673,21 +672,71 @@ export function xacNhanBanGiao(p: Principal, lenhId: number, nhanXetChung: strin
   const cung = cungGvTheoLo([l]).get(l.id);
   /* Chủ SP 30/10 [PTA đoán]: GVCN lớp mới cũng là GVCN lớp cũ → nhận xét chung không bắt buộc. */
   if (!cung?.gvcn && nx.length < NHAN_XET_TOI_THIEU) throw loi(400, 'Nhận xét chung cần ít nhất {NHAN_XET_TOI_THIEU} ký tự.', { NHAN_XET_TOI_THIEU });
-  tx(() => {
-    const conn = db();
-    const tuDien = tuDienTheoLo({ id: l.lop_nguon_id, ct: l.ct }, [l]).get(l.id)!;
+  tx(() => { chotPhieu(p, [{ l, nx, q, cung }], mocNghiepVu()); });
+}
+
+/** TRONG tx: chốt các phiếu CÙNG lớp nguồn (đã kiểm quyền, nhận xét) — dùng chung cho một HV và cả nhóm (N577). */
+function chotPhieu(p: Principal, ds: { l: any; nx: string; q: ReturnType<typeof quyenBanGiao>; cung?: CungGv }[], luc: string): void {
+  const conn = db(), { lop_nguon_id: lop, ct } = ds[0].l;
+  const tuDienLo = tuDienTheoLo({ id: lop, ct }, ds.map((x) => x.l));
+  for (const { l, nx, q, cung } of ds) {
     const chuaBanGiao = chuaBanGiaoCua(l, cung);
-    const luc = mocNghiepVu();
     const r = conn.prepare(
       `UPDATE lenh_chuyen_lop SET nhan_xet_chung = ?, tu_dien = ?, xac_nhan_boi = ?, xac_nhan_luc = ?, xac_nhan_thay = ?, sua_luc = ?
         WHERE id = ? AND xac_nhan_luc IS NULL`,
-    ).run(nx || null, JSON.stringify({ tuDien, gvbmChuaBanGiao: chuaBanGiao, ...giuXacNhanCu(l.tu_dien) }), p.userId, luc, q.xacNhanThay ? 1 : 0, luc, lenhId);
+    ).run(nx || null, JSON.stringify({ tuDien: tuDienLo.get(l.id)!, gvbmChuaBanGiao: chuaBanGiao, ...giuXacNhanCu(l.tu_dien) }), p.userId, luc, q.xacNhanThay ? 1 : 0, luc, l.id);
     if (!r.changes) throw conflict('Phiếu vừa được xác nhận.');
-    if (q.quaGiaoGvcn) ghiNguoiLam(p, 'ban_giao', l.lop_nguon_id);   // rà #2280 P1-A
-    writeAudit({ actorUserId: p.userId, action: 'ban_giao.xac_nhan', entityType: 'student', entityId: l.student_id, entityLabel: l.full_name, after: { lenhId, thay: q.xacNhanThay, gvbmChuaBanGiao: chuaBanGiao } });
+    writeAudit({ actorUserId: p.userId, action: 'ban_giao.xac_nhan', entityType: 'student', entityId: l.student_id, entityLabel: l.full_name, after: { lenhId: l.id, thay: q.xacNhanThay, gvbmChuaBanGiao: chuaBanGiao } });
     baoBanGiao(p, l, nx);
     baoHeadXacNhan(p.userId, p.fullName ?? null, l, baoGvDich(p.userId, l, chuaBanGiao));   // N268 ③: Head cũng là GV lớp đích → chỉ một tin
-    dongBoViecChinh({ lenh: [lenhId] , boi: p.userId });   // S3 D1: việc con cuối xong → việc chính Chuyển lớp tự xong
+  }
+  if (ds.some((x) => x.q.quaGiaoGvcn)) ghiNguoiLam(p, 'ban_giao', lop);   // rà #2280 P1-A
+  dongBoViecChinh({ lenh: ds.map((x) => x.l.id as number), boi: p.userId });   // S3 D1: việc con cuối xong → việc chính Chuyển lớp tự xong
+}
+
+/** Danh sách id web gửi (N577): số nguyên dương, không trùng, 1–200. */
+export function docIds(x: unknown): number[] {
+  if (!Array.isArray(x) || !x.length || x.length > 200 || x.some((i) => !Number.isSafeInteger(i) || i <= 0)) throw badRequest('Danh sách HV không hợp lệ.');
+  return [...new Set(x as number[])];
+}
+
+/** N577: đọc các phiếu web gửi của MỘT lớp nguồn, kiểm quyền từng HV (GVCN cũ chỉ các quyết định ra lúc mình giữ lớp) TRƯỚC khi làm gì. */
+function docPhieuNhieu(p: Principal, lopId: number, x: unknown) {
+  const cam = () => forbidden('Chỉ GVCN lớp nguồn xác nhận bàn giao (Head xác nhận được khi lớp không có GVCN hoặc đã quá hạn).');
+  if (!quyenBanGiao(p, { lop_nguon_id: lopId }).xacNhan) throw cam();
+  const ids = docIds(x);
+  const ls = db().prepare(`${LENH_PHIEU_SQL} WHERE l.lop_nguon_id = ? AND l.id IN (${DS_JSON}) ORDER BY l.id`).all(lopId, JSON.stringify(ids)) as any[];
+  if (ls.length !== ids.length) throw notFound('Không tìm thấy quyết định chuyển lớp');
+  const theoNgay = new Map<string, ReturnType<typeof quyenBanGiao>>();   // quyền chỉ khác nhau theo ngày ra lệnh
+  for (const l of ls) if (!theoNgay.has(l.ngay_ra_lenh)) theoNgay.set(l.ngay_ra_lenh, quyenBanGiao(p, l, undefined, { ct: l.ct }));
+  if ([...theoNgay.values()].some((q) => !q.xacNhan)) throw cam();
+  return ls.map((l) => ({ l, q: theoNgay.get(l.ngay_ra_lenh)! }));
+}
+
+/**
+ * N577: xác nhận một lần mọi HV web chọn, theo nhận xét ĐÃ LƯU (`nhan_xet_chung`), không nhận chữ từ web. HV thiếu nhận xét, đã có người xác nhận, quyết định vừa huỷ
+ * thì bỏ qua, không chặn HV khác. `luc` = dấu của lần bấm, gửi lại cho {@link hoanTacXacNhanNhieu}.
+ */
+export function xacNhanNhieu(p: Principal, lopId: number, body: { ids?: unknown }): { xacNhan: number[]; thieu: number; daXong: number; luc: string } {
+  return tx(() => {
+    const ds = docPhieuNhieu(p, lopId, body?.ids), luc = mocNghiepVu();
+    const cho = ds.filter(({ l }) => !l.xac_nhan_luc && l.trang_thai !== 'huy' && coPhieu(l.huong) && l.han_gvcn);
+    const cung = cungGvTheoLo(cho.map((x) => x.l));
+    const du = cho.map((x) => ({ ...x, nx: String(x.l.nhan_xet_chung ?? '').trim(), cung: cung.get(x.l.id) })).filter((x) => x.cung?.gvcn || x.nx.length >= NHAN_XET_TOI_THIEU);
+    if (du.length) chotPhieu(p, du, luc);
+    return { xacNhan: du.map((x) => x.l.id as number), thieu: cho.length - du.length, daXong: ds.filter((x) => x.l.xac_nhan_luc).length, luc };
+  });
+}
+
+/** N577: Hoàn tác cả lần bấm — mở lại (như nút Mở lại) đúng các HV chính người này xác nhận ở lần `luc` và từ đó chưa ai sửa phiếu; còn lại giữ nguyên. */
+export function hoanTacXacNhanNhieu(p: Principal, lopId: number, body: { ids?: unknown; luc?: unknown }): { traLai: number; giu: number } {
+  return tx(() => {
+    const ds = docPhieuNhieu(p, lopId, body?.ids);
+    const cua = ds.filter(({ l }) => l.xac_nhan_boi === p.userId && l.xac_nhan_luc === body.luc && l.sua_luc === body.luc);
+    let traLai = 0;
+    /* HV vừa nghỉ, vừa quay lại học, quyết định vừa huỷ: `moLaiBanGiao` từ chối trước khi ghi — giữ HV đó, các HV khác vẫn trả lại. */
+    for (const { l } of cua) try { moLaiBanGiao(p, l.id); traLai += 1; } catch (e) { if (!(e instanceof HttpError)) throw e; }
+    return { traLai, giu: ds.length - traLai };
   });
 }
 
