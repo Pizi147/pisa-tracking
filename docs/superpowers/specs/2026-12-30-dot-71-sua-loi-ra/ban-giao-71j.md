@@ -23,7 +23,7 @@ Không mã nào đã hết nhờ 71f: 71f làm L01, L02, L03, L09, L12.
 - **K2-L14, chữ đậm nhạt:** "Phối hợp SOS" đậm, MT nhạt là đúng khung v75 (`a-4-sos.js`). Giữ.
 
 ## PTA cần biết
-1. **`tocDo.run` đang đỏ một mục ở `7ccdfd946`, có từ trước nhánh này.** TD4-a (ảnh chụp danh sách Công việc) lệch tám mã. Chạy ba bản trong cùng ngày: `38c82d2b1` đạt; `7ccdfd946` đỏ; nhánh này đỏ với đúng tám mã như `7ccdfd946`. Vậy lệch sinh ra khi ghép các nhánh, chưa tìm trường nào đổi. Cần xem rồi chụp lại mã ở nhánh gộp, nếu không `npm run check` sẽ đỏ.
+1. **TD4-a lệch ở nhánh ghép: đã rõ và đã chụp lại 8 mã.** So main `edc131bc8` với bản ghép ở mọi góc: không mất, thêm hay đổi chỗ việc nào. Chỉ khác ba trường: chữ gợi ý hạn Xác nhận Case (71f), quyền đổi người ở dòng HV thiếu MT (71g), số HV của Báo cáo PH (75a). Đảo ba trường đó thì hai bản trùng tuyệt đối. `tocDo.run` nay 99/99.
 2. **K2-L06:** ngày thi đã qua mà chưa ghi Đã thi thì không còn chip (trước còn hiện tới hết tháng). HV đang SOS vẫn chỉ có chip SOS, phần này chờ chủ SP.
 3. **K9-L10:** bước thêm tay sau khi mở tuyến cũng được tính, như ở Đổi bước. HV vào Lưu trữ hoặc MT mới thay thì giữ số đã chọn.
 
@@ -39,7 +39,7 @@ Không mã nào đã hết nhờ 71f: 71f làm L01, L02, L03, L09, L12.
 - Gõ tìm và đổi mục: đo trên màn, `/my-work` không gọi thêm lần nào.
 - Không thêm câu SQL; câu đọc lần chọn bước bớt hai cột.
 - Đổi người bị trùng: đọc lại hộp một lần và danh sách một lần. Mở việc đã giao đi: danh sách đọc lại một lần, chỉ khi nó còn ghi là của mình.
-- `tocDo.run`: 98 mục đạt, một mục đỏ có sẵn (mục 1 ở trên), không nâng trần nào.
+- `tocDo.run`: 99 mục đạt sau khi chụp lại mã (mục 1 ở trên), không nâng trần nào.
 
 ## Đã kiểm
 - `prDot71j` 9 ca và D71j-10 trong `prDot42a1`: đỏ trước khi sửa, nay đạt.
