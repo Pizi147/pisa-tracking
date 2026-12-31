@@ -98,7 +98,7 @@ export async function runPrDot40a2Tests(t: YThucTestKit) {
     const v = chan.indexOf('onClick={ghiVang}'), dg = chan.indexOf("t('Lưu · đóng')"), tiep = chan.indexOf("t('Lưu · bài tiếp ›')");
     assert(v > 0 && v < dg && dg < tiep && !than.includes('ghiVang'), `thứ tự chân hộp ${[v, dg, tiep]}`);
     assert(/nut-vang \$\{doiDiem \? 'invisible' : ''\}/.test(chan), 'đang gõ điểm: Vắng ẩn, giữ chỗ');
-    assert(chan.split('disabled={busy || trong}').length === 4 && /const trong = !daGo && !haiKieu && !nhap && !vang && !daLuu && !ketThuc && !cell\.noShow && !coDiemChinhThuc\(cell\);/.test(hop), 'hộp trống chưa gõ gì: hai nút Lưu mờ; bài đã có điểm vẫn bấm "Lưu · bài tiếp" để sang');
+    assert(chan.split('disabled={busy || trong}').length === 4 && /const trong = !!cm\.trung \|\| \(!daGo && !haiKieu && !nhap && !vang && !daLuu && !ketThuc && !cell\.noShow && !coDiemChinhThuc\(cell\)\);/.test(hop), 'hộp trống chưa gõ gì: hai nút Lưu mờ; bài đã có điểm vẫn bấm "Lưu · bài tiếp" để sang');
     assert(/key: 'huy-diem'[^\n]*\n\s*\.\.\.\(thaoTac\?\.boKyNang \? \[\{ key: 'bo-ky-nang', nhan: t\('Xoá \{mon\} khỏi \{dot\}'/.test(hop), 'mục Xoá sau Huỷ điểm');
     assert(/q\?\.boKyNang && tt !== 'khong-yeu-cau'/.test(tt), 'không cờ thì ẩn');
   });

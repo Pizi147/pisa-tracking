@@ -1,9 +1,10 @@
-import { useState, type ReactNode, type KeyboardEvent } from 'react';
+import { useRef, useState, type ReactNode, type KeyboardEvent, type MutableRefObject } from 'react';
 import { t } from '@shared/i18n/index.ts';
 import { CHU_TOI_THIEU, HAN_MEETING_CX_NGAY, VIEC_HAN_HOP_VI_PHAM, laKhac, soOMocCuaPa, type MocSos, type MucNguyenNhan, type MucPa, type NguyenNhan, type NhanhNN, type Viec } from '@shared/domain/index.ts';
 import type { DuLieuCauHinh, LuuDs } from '../CauHinhCaseSos.tsx';
 import { Bang, OBang, type CotBang } from '../../../ui/Bang.tsx';
 import { useDienThoai } from '../../../ui/TheDong.tsx';
+import { useGacSua, type Gac } from '../useGacSua.tsx';
 
 /** Cột chung (Bang): kéo · tên (linh hoạt) · đang dùng · nút. Tiêu đề chỉ chữ (G9). */
 const COT: CotBang[] = [
@@ -38,11 +39,18 @@ type Props<M extends MucChung> = {
 };
 
 const chuan = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
+/** Đang sửa mục nào — nhớ bằng MÃ (K10-L10: dời mục khác qua thì số thứ tự trỏ sai); `ma = null` = đang thêm mục mới. */
+type Sua<M> = { nhom: string; ma: string | null; m: M };
+/** Ô trống và khoá chưa có là một. */
+const khoaSua = (m: unknown) => JSON.stringify(m, (_k, v) => (v === '' ? undefined : v));
 
 export function BangDanhSach<M extends MucChung>(p: Props<M>) {
   const dt = useDienThoai();
   const cot = dt ? COT_DT : COT;
-  const [sua, setSua] = useState<{ nhom: string; idx: number | 'moi'; m: M } | null>(null);
+  const [sua, setSua] = useState<Sua<M> | null>(null);
+  const gacRef = useRef<Gac | null>(null);
+  /* Đóng ô đang sửa / mở mục khác: đã đổi chữ thì hỏi trước. */
+  const chuyen: Gac = (tiep) => (gacRef.current ? gacRef.current(tiep) : tiep());
   const [busy, setBusy] = useState(false);
   const [keo, setKeo] = useState<{ nhom: string; idx: number } | null>(null);
 
@@ -56,32 +64,29 @@ export function BangDanhSach<M extends MucChung>(p: Props<M>) {
     if (toi < 0 || toi >= cuoi || tu >= cuoi || tu === toi) return;
     const [m] = ds.splice(tu, 1);
     ds.splice(toi, 0, m);
-    const ok = await ghi(n.key, ds, t('Đã đổi thứ tự · {nhom}', { nhom: n.ten }));
-    /* Đang sửa đúng mục vừa dời → chỉ số đi theo (Lưu sau đó ghi đúng mục, không đè mục bên cạnh). */
-    if (ok) setSua((s) => (s && s.nhom === n.key && s.idx === tu ? { ...s, idx: toi } : s));
+    await ghi(n.key, ds, t('Đã đổi thứ tự · {nhom}', { nhom: n.ten }));
   };
-  const loiTen = (n: NhomDs<M>, m: M, idx: number | 'moi'): string | null => {
+  const loiTen = (n: NhomDs<M>, m: M, ma: string | null): string | null => {
     const ten = m.ten.trim();
     if (!ten) return t('Nhập tên.');
     if (ten.length > 60) return t('Tối đa {n} ký tự.', { n: 60 });
-    const trung = n.muc.find((x, i) => i !== idx && chuan(x.ten) === chuan(ten));
+    const trung = n.muc.find((x) => x.ma !== ma && chuan(x.ten) === chuan(ten));
     return trung ? t('Trùng tên với "{ten}" trong {nhom} — đổi tên khác.', { ten: trung.ten, nhom: n.ten }) : null;
   };
   const luuSua = async () => {
     if (!sua) return;
     const n = p.nhom.find((x) => x.key === sua.nhom)!;
-    if (loiTen(n, sua.m, sua.idx)) return;
+    if (loiTen(n, sua.m, sua.ma)) return;
     const m = { ...sua.m, ten: sua.m.ten.trim(), ...(sua.m.tenEn?.trim() ? { tenEn: sua.m.tenEn.trim() } : { tenEn: undefined }) } as M;
-    const ds = [...n.muc];
-    if (sua.idx === 'moi') ds.splice(ds.length && laKhac(ds[ds.length - 1].ma) ? ds.length - 1 : ds.length, 0, m);
-    else ds[sua.idx] = m;
-    const ok = await ghi(n.key, ds, sua.idx === 'moi' ? t('Đã thêm "{ten}"', { ten: m.ten }) : t('Đã lưu "{ten}"', { ten: m.ten }));
+    const ds = sua.ma === null ? [...n.muc] : n.muc.map((x) => (x.ma === sua.ma ? m : x));
+    if (sua.ma === null) ds.splice(ds.length && laKhac(ds[ds.length - 1].ma) ? ds.length - 1 : ds.length, 0, m);
+    const ok = await ghi(n.key, ds, sua.ma === null ? t('Đã thêm "{ten}"', { ten: m.ten }) : t('Đã lưu "{ten}"', { ten: m.ten }));
     if (ok) setSua(null);   // lỗi → ở lại, giữ chữ
   };
   const phim = (e: KeyboardEvent) => {
     /* Enter = Lưu chỉ khi đang gõ trong ô nhập (Enter trên nút ↑ ↓ / Thôi giữ việc của nút). */
     if (e.key === 'Enter' && !e.nativeEvent.isComposing && (e.target as HTMLElement).tagName === 'INPUT' && (e.target as HTMLInputElement).type !== 'checkbox') { e.preventDefault(); void luuSua(); }
-    if (e.key === 'Escape') { e.preventDefault(); setSua(null); }
+    if (e.key === 'Escape') { e.preventDefault(); chuyen(() => setSua(null)); }
   };
 
   return (
@@ -98,7 +103,7 @@ export function BangDanhSach<M extends MucChung>(p: Props<M>) {
                 </OBang>
               </tr>,
               ...n.muc.map((m, i) => {
-                if (sua && sua.nhom === n.key && sua.idx === i) return <DongSua key={m.ma} {...p} n={n} sua={sua} setSua={setSua} loi={loiTen(n, sua.m, i)} busy={busy} onLuu={luuSua} phim={phim} doiCho={(d) => void doiCho(n, i, i + d)} />;
+                if (sua && sua.nhom === n.key && sua.ma === m.ma) return <DongSua key={m.ma} {...p} n={n} goc={m} sua={sua} setSua={setSua} gacRef={gacRef} loi={loiTen(n, sua.m, m.ma)} busy={busy} onLuu={luuSua} phim={phim} doiCho={(d) => void doiCho(n, i, i + d)} />;
                 const khac = laKhac(m.ma), dung = p.dangDung[m.ma] ?? 0, khoa = p.khoaAn?.(m) ?? null;
                 const phu = p.phu(m);
                 return (
@@ -115,7 +120,7 @@ export function BangDanhSach<M extends MucChung>(p: Props<M>) {
                         ? <span className={`text-[14px] font-medium ${m.an ? 'line-through decoration-1' : 'text-slate-100'}`}>{m.ten}</span>
                         /* GD-17c (mockup ⑩ K6): tên nhóm là ô có viền (bấm là sửa) như Chi nhánh — thay chữ + ✎. */
                         : <button type="button" className="rounded-md border border-[color:var(--o-nhap-vien)] bg-[color:var(--o-nhap-nen)] px-2.5 py-1 text-left text-[14px] font-medium text-slate-100 hover:border-[color:var(--accent)] max-sm:min-h-[44px]"
-                            title={t('Sửa tên')} onClick={() => setSua({ nhom: n.key, idx: i, m: { ...m } })}>{m.ten}</button>}
+                            title={t('Sửa tên')} onClick={() => chuyen(() => setSua({ nhom: n.key, ma: m.ma, m: { ...m } }))}>{m.ten}</button>}
                       {phu && <div className="text-[13px] text-slate-400">{phu}</div>}
                       {/* Mục gốc: máy chủ không đếm (luôn coi là đang dùng, chỉ ẩn được) → để trống. */}
                       {(dung || !p.coDinh(m)) && <div className="text-[13px] text-slate-400 sm:hidden">{dung ? `${dung} ${p.donVi}` : t('Chưa dùng')}</div>}
@@ -136,12 +141,12 @@ export function BangDanhSach<M extends MucChung>(p: Props<M>) {
                   </tr>
                 );
               }),
-              sua && sua.nhom === n.key && sua.idx === 'moi'
-                ? <DongSua key={`moi-${n.key}`} {...p} n={n} sua={sua} setSua={setSua} loi={sua.m.ten ? loiTen(n, sua.m, 'moi') : null} busy={busy} onLuu={luuSua} phim={phim} />
+              sua && sua.nhom === n.key && sua.ma === null
+                ? <DongSua key={`moi-${n.key}`} {...p} n={n} goc={p.moi(n.key)} sua={sua} setSua={setSua} gacRef={gacRef} loi={sua.m.ten ? loiTen(n, sua.m, null) : null} busy={busy} onLuu={luuSua} phim={phim} />
                 : !p.chiXem && n.themChu && (
                   <tr key={`t-${n.key}`} className="border-b" style={{ borderColor: 'var(--line)' }}>
                     <OBang c={COT[0]} />
-                    <OBang c={COT[1]} colSpan={cot.length - 1} className="py-1.5"><button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setSua({ nhom: n.key, idx: 'moi', m: p.moi(n.key) })}>+ {n.themChu}</button></OBang>
+                    <OBang c={COT[1]} colSpan={cot.length - 1} className="py-1.5"><button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => chuyen(() => setSua({ nhom: n.key, ma: null, m: p.moi(n.key) }))}>+ {n.themChu}</button></OBang>
                   </tr>
                 ),
             ];
@@ -151,17 +156,19 @@ export function BangDanhSach<M extends MucChung>(p: Props<M>) {
 }
 
 function DongSua<M extends MucChung>(p: Props<M> & {
-  n: NhomDs<M>; sua: { nhom: string; idx: number | 'moi'; m: M }; setSua: (s: { nhom: string; idx: number | 'moi'; m: M } | null) => void;
+  n: NhomDs<M>; goc: M; sua: Sua<M>; setSua: (s: Sua<M> | null) => void; gacRef: MutableRefObject<Gac | null>;
   loi: string | null; busy: boolean; onLuu: () => void; phim: (e: KeyboardEvent) => void; doiCho?: (d: number) => void;
 }) {
   const { sua, setSua } = p;
   const dt = useDienThoai();
   const dat = (m: M) => setSua({ ...sua, m });
-  const moi = sua.idx === 'moi';
+  const moi = sua.ma === null;
+  const { gac, hop } = useGacSua(khoaSua(sua.m) !== khoaSua(p.goc), p.gacRef);
   return (
-    <tr className="border-b bg-[color:var(--surface-2)] shadow-[inset_3px_0_0_var(--accent)]" style={{ borderColor: 'var(--line)' }} onKeyDown={p.phim}>
+    <tr className="border-b bg-[color:var(--surface-2)] shadow-[inset_3px_0_0_var(--accent)]" style={{ borderColor: 'var(--line)' }} onKeyDown={(e) => { if (!hop) p.phim(e); }}>
       <OBang c={COT[0]} />
       <OBang c={COT[1]} colSpan={dt ? 2 : 3} className="!whitespace-normal py-3 pr-3.5">
+        {hop}
         <div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
           <label className="grid gap-1 text-[13px] font-medium text-slate-400">
             <span className="flex justify-between">{t('Tên')}<span className="tabular-nums text-slate-500">{sua.m.ten.length}/60</span></span>
@@ -180,7 +187,7 @@ function DongSua<M extends MucChung>(p: Props<M> & {
               </span>
             )}
             <span className="ml-auto flex gap-2">
-              <button type="button" className="btn btn-ghost min-h-[44px] sm:min-h-0" onClick={() => setSua(null)}>{t('Đóng')}</button>
+              <button type="button" className="btn btn-ghost min-h-[44px] sm:min-h-0" onClick={() => gac(() => setSua(null))}>{t('Đóng')}</button>
               <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={p.busy || !!p.loi || !sua.m.ten.trim()} onClick={p.onLuu}>
                 {p.busy ? t('Đang lưu…') : moi ? t('Thêm') : t('Lưu')}</button>
             </span>

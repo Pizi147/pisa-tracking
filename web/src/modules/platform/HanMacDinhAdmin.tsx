@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type MutableRefObject } from 'react';
 import { useApi } from '../../lib/useApi.ts';
 import { api, invalidate } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
@@ -6,6 +6,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { Card, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { NhatKyMuc } from './NhatKyChung.tsx';
+import { useGacSua, type Gac } from './useGacSua.tsx';
 import { ghepHanHien, truongHanHien, type HanMacDinh, type MaHan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
@@ -20,7 +21,6 @@ const ngay = (n: number) => t('{n} ngày', { n });
 const DONG: { ma: MaHan; nhom: string; viec: string; tu: string; ai: string; hien: (v: GiaTri) => string; luat?: string }[] = [
   { ma: 'cham_test', nhom: t('Test & điểm'), viec: t('Chấm Mock / Test lớp thường'), tu: t('tuần thi'), ai: t('GV chấm'), hien: (v) => `${THU[v.thu]} ${TUAN[v.tuanLech]}`, luat: t('T19 · cả Fast Track và lớp thường; MT0 cùng hạn.') },
   { ma: 'cham_final_len_ft', nhom: t('Test & điểm'), viec: t('Chấm Final lớp có HV lên FT'), tu: t('tuần thi'), ai: t('GV chấm'), hien: (v) => `${THU[v.thu]} ${TUAN[v.tuanLech]}` },
-  { ma: 'xac_nhan_case', nhom: t('Case & PA'), viec: t('Xác nhận Case'), tu: t('ngày phát hiện'), ai: t('GV phụ trách'), hien: (v) => t('{a} ngày · gấp {b}', { a: v.ngay, b: v.ngayGap }), luat: t('Gấp = Case gấp hoặc SOS 3. Progress Test lớp thường luôn theo hạn thường.') },
   { ma: 'xac_minh_tin_hieu', nhom: t('Case & PA'), viec: t('Xác nhận nguyên nhân Case'), tu: t('ngày Case chờ xác nhận nguyên nhân'), ai: t('GV phụ trách'), hien: (v) => ngay(v.ngay) },
   { ma: 'ql_duyet_pa', nhom: t('Case & PA'), viec: t('Head trả lời Chờ duyệt'), tu: t('ngày gửi'), ai: t('Head chi nhánh'), hien: (v) => ngay(v.ngay), luat: t('Đề xuất PA, xin ý kiến, đề xuất sửa thông tin, xử lý / thu hồi Ý thức, xin xoá, không cần theo dõi, đề xuất chuyển lớp — tính cả ngày gửi.') },
   { ma: 'giu_pa_gv', nhom: t('Case & PA'), viec: t('Head trả lời PA khác quy chế'), tu: t('ngày gửi'), ai: t('Head chi nhánh'), hien: (v) => t('{n} ngày sau ngày gửi', { n: v.ngay }), luat: t('Quá hạn Head chưa trả lời thì hệ thống chốt theo PA của GV.') },
@@ -49,6 +49,7 @@ export function HanMacDinhAdmin() {
   const quanTri = !!phien.session?.nav?.admin;
   const toast = useToast();
   const [sua, setSua] = useState<MaHan | null>(null);
+  const gacRef = useRef<Gac | null>(null);
   /* Bản vừa lưu (id + hạn) — lưu / Hoàn tác liền nhau không đợi GET tải lại (khỏi 409 giả với chính mình). */
   const vuaLuu = useRef<{ id: number; han: HanMacDinh } | null>(null);
   if (r.error) return <Card title={t('Hạn mặc định')}><ErrorState message={r.error.message} hint={r.error.hint} status={r.error.status} onRetry={r.reload} /></Card>;
@@ -102,9 +103,9 @@ export function HanMacDinhAdmin() {
                     <span className="text-[14px] text-slate-100">{q.viec}</span>
                     <span className="min-w-0">
                       {sua === q.ma ? (
-                        <SuaHan v={v} onThoi={() => setSua(null)} onLuu={async (moi) => { await luu(q.ma, moi); setSua(null); }} />
+                        <SuaHan v={v} gacRef={gacRef} onThoi={() => setSua(null)} onLuu={async (moi) => { await luu(q.ma, moi); setSua(null); }} />
                       ) : suaDuoc ? (
-                        <button type="button" aria-label={`${t('Sửa')} ${q.viec}`} onClick={() => setSua(q.ma)}
+                        <button type="button" aria-label={`${t('Sửa')} ${q.viec}`} onClick={() => (gacRef.current ? gacRef.current(() => setSua(q.ma)) : setSua(q.ma))}
                           className={`inline-flex min-h-[32px] items-center rounded-md border px-2.5 text-[14px] font-semibold hover:border-[color:var(--accent)] max-sm:min-h-[44px] ${khacGoc ? 'text-accent' : 'text-slate-100'}`}
                           style={{ borderColor: 'var(--line-strong)' }}>{q.hien(v)}</button>
                       ) : <span className={`text-[14px] font-semibold ${khacGoc ? 'text-accent' : 'text-slate-100'}`}>{q.hien(v)}</span>}
@@ -130,7 +131,7 @@ export function HanMacDinhAdmin() {
 }
 
 /** Ô sửa một hạn tại dòng: số ngày / tuần (ô số), thứ + tuần lệch (ô chọn). Enter lưu, Esc thôi (đã đổi thì hỏi một lần). Lỗi máy chủ giữ giá trị + báo tại ô. */
-function SuaHan({ v, onThoi, onLuu }: { v: GiaTri; onThoi: () => void; onLuu: (v: GiaTri) => Promise<void> }) {
+function SuaHan({ v, gacRef, onThoi, onLuu }: { v: GiaTri; gacRef: MutableRefObject<Gac | null>; onThoi: () => void; onLuu: (v: GiaTri) => Promise<void> }) {
   const [x, setX] = useState<GiaTri>({ ...v });
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
@@ -139,6 +140,7 @@ function SuaHan({ v, onThoi, onLuu }: { v: GiaTri; onThoi: () => void; onLuu: (v
   const khung = useRef<HTMLSpanElement>(null);
   useEffect(() => { if (!busy && loi) khung.current?.querySelector<HTMLElement>('input, select')?.focus(); }, [busy, loi]);
   const daDoi = JSON.stringify(x) !== JSON.stringify(v);
+  const { hop } = useGacSua(daDoi, gacRef);
   const ngoai = () => { if (busy) return; if (daDoi) setHoiBo(true); else onThoi(); };
   const luu = async () => {
     if (busy) return;
@@ -149,12 +151,14 @@ function SuaHan({ v, onThoi, onLuu }: { v: GiaTri; onThoi: () => void; onLuu: (v
     try { await onLuu(x); } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
   };
   const phim = (e: KeyboardEvent) => {
+    if (hop) return;   // hộp đang hỏi tự nghe Esc
     const o = (e.target as HTMLElement).tagName;
     if (e.key === 'Enter' && (o === 'INPUT' || o === 'SELECT')) { e.preventDefault(); void luu(); }   // Enter ở nút = bấm nút đó
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ngoai(); }
   };
   return (
     <span className="grid gap-1.5" onKeyDown={phim} ref={khung}>
+      {hop}
       <span className="flex flex-wrap items-center gap-1.5">
         {Object.keys(v).map((k, i) => (k === 'thu' || k === 'tuanLech' ? (
           <select key={k} autoFocus={i === 0} className="field w-auto max-sm:min-h-[44px]" aria-label={NHAN_TRUONG[k]} value={x[k]} disabled={busy}

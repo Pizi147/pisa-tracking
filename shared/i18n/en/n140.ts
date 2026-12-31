@@ -29,7 +29,6 @@ export const EN_N140 = {
   'Mở Case, đọc PA và kết quả GV cũ đã ghi.': 'Open the case and read the PAs and results the previous teacher recorded.',
   'Bấm <b>Tiếp tục</b> (bạn phụ trách) hoặc <b>Dừng hẳn…</b> (lý do không bắt buộc).': 'Click <b>Continue</b> (you take charge) or <b>Stop…</b> (reason optional).',
   'Tiếp tục: bạn phụ trách, hạn tính từ hôm nay; Dừng hẳn: Case đóng, PA đang chạy huỷ.': 'Continue: you take charge, due dates restart today; Stop: the case closes and running PAs are cancelled.',
-  'Như hạn Xác nhận Case: {han:xac_nhan_case} (SOS 3: {han:xac_nhan_case.ngayGap}).': 'Same as Confirm case: {han:xac_nhan_case} (SOS 3: {han:xac_nhan_case.ngayGap}).',
   'Bấm <b>Hoàn tác</b> trong 15 phút: Case về chờ nhận.': 'Click <b>Undo</b> within 15 minutes: the case goes back to awaiting takeover.',
   'Tiếp tục → ghi kết quả PA mỗi kỳ như Case của bạn.': 'Continue → record PA results each cycle as your own case.',
   /* web — panel Case (BanGiaoCase.tsx) */

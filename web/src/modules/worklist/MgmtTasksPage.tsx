@@ -22,7 +22,7 @@ import { useAnhO } from '../../ui/HangAnh.tsx';
 import { DauKhan } from '../../ui/BieuTuong.tsx';
 import { BaoDoiViec, HopXoaViec, KhoiGiaoViec, nguoiGhi, type KhoiGv, type ThaoTacKhoi } from '../congViec/KhoiGiaoViec.tsx';
 import { CoHangXong, HangHoanThanh, chanViec } from '../congViec/KhungViecChung.tsx';
-import { ThemViecCon, TuyenViecChinh, type TuyenCha, type ViecConBuoc } from '../congViec/MucViecCon.tsx';
+import { ThemViecCon, TuyenViecChinh, conCuaViec, type TuyenCha, type ViecConBuoc } from '../congViec/MucViecCon.tsx';
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import type { XemCon } from '../yThuc/viecCuaBuoc.ts';
 import { KhoiPtHan } from '../../ui/KhoiPtHan.tsx';
@@ -320,14 +320,14 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, xemC
                 {data.progress === 'stopped' && data.viewer.viecTay ? <DongBc k={t('Trạng thái')}>
                   <span className="text-sm">{t('Đã dừng (cũ)')}{data.stopReason && <span className="text-dim"> · {data.stopReason}</span>}</span>
                   {data.viewer.canMoLai && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-sm font-semibold sm:min-h-0" onClick={() => void moLai()}>{t('Mở lại')}</button>}
-                </DongBc> : (data.progress === 'paused' || data.progress === 'stopped') && <DongBc k={t('Trạng thái')}>
+                </DongBc> : data.progress === 'stopped' ? data.stopReason && <DongBc k={t('Lý do')}><span className="text-sm">{data.stopReason}</span></DongBc>   /* trạng thái "Đã dừng" đã ở khối đầu */
+                  : data.progress === 'paused' && <DongBc k={t('Trạng thái')}>
                   <NhanViec progress={data.progress} label={data.progressLabel} conMo={data.openSubTitles?.length ?? 0} />
-                  {data.progress === 'paused' && (data.stopReason || data.helpName || data.reviewOn) && (
+                  {(data.stopReason || data.helpName || data.reviewOn) && (
                     <span className="basis-full text-[13px] text-dim">
                       {data.stopReason}{data.helpName && ` · ${t('cần: {ten}', { ten: data.helpName })}`}{data.reviewOn && ` · ${t('hẹn xem lại {ngay}', { ngay: fmtDate(data.reviewOn) })}`}
                     </span>
                   )}
-                  {data.progress === 'stopped' && data.stopReason && <span className="basis-full text-[13px] text-dim">{t('Lý do dừng hẳn:')} {data.stopReason}</span>}
                 </DongBc>}
                 {/* PR-79: người nhận không đọc được việc chính (không nút Quay lại) → vẫn biết việc của HV nào. */}
                 {chaViec?.moDuoc === false && <DongBc k={t('Việc chính')}>{chaViec.ten}</DongBc>}
@@ -366,10 +366,10 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, xemC
                 {/* N212 (chủ SP 12/12): việc con → Tuyến của VIỆC CHÍNH (bước này nhấn); việc chính → tuyến của chính nó — cùng một khối. */}
                 <TuyenViecChinh cha={data.cha?.tuyen ?? (chaViec && coTuyenCha ? { id: chaViec.id, ten: chaViec.ten, tuyen: chaViec.tuyen, loai: chaViec.loai === 'sos_cha' ? 'phoi_hop' : chaViec.loai, giaoBoi: null, giaoLuc: null, lam: null, han: null, xong: false, ...chaViec.don, con: chaViec.con } : null) ?? { id: data.id, ten: data.title, tuyen: data.tuyen ?? null, giaoBoi: data.createdByName ?? null,
                   giaoLuc: data.createdAt ?? null,   /* PR-49 ⑧: ISO nguyên — khối Tuyến đổi ngày theo giờ VN (`ngayNgan`) */ lam: data.assigneeName ?? null, han: data.due ?? null, gio: data.gio ?? null, xong: dong(data.progress), dung: data.progress === 'stopped', xongLuc: data.xong?.ngay ?? null, xongBoi: data.xong?.nguoi ?? null,
-                  con: data.subtasks.map((x: any) => ({ id: x.id, ten: x.title, nguoi: x.assigneeName ?? null, han: x.due ?? null, gio: x.gio ?? null, tienDo: x.progress })) }}
+                  con: conCuaViec(data.subtasks) }}
                   dang={data.cha || coTuyenCha ? (b) => b.viec?.loai === 'mgmt' && b.viec.id === data.id : undefined}
                   /* PR-47 ①: panel việc con — việc cháu thụt dưới bước của việc này. */
-                  chau={(data.cha?.tuyen || coTuyenCha) && data.subtasks.length ? { id: data.id, ds: data.subtasks.map((x: any) => ({ id: x.id, ten: x.title, nguoi: x.assigneeName ?? null, han: x.due ?? null, gio: x.gio ?? null, tienDo: x.progress })) } : undefined} />
+                  chau={(data.cha?.tuyen || coTuyenCha) && data.subtasks.length ? { id: data.id, ds: conCuaViec(data.subtasks) } : undefined} />
               </MoViecBuoc.Provider>}
             /* PR-47 (d): form TẠI CHỖ, cùng form dưới SOS (`ThemViecCon`) — không panel đè. Giữ mục ⋯. */
             viecCon={data.viewer.canThemCon && (addingSub

@@ -72,7 +72,7 @@ export async function runPrMtChamTests(t: any) {
     const pv = fs.readFileSync(path.join(goc, 'modules/congViec/PanelViec.tsx'), 'utf8') + fs.readFileSync(path.join(goc, 'modules/congViec/PanelNhapDiemTuan.tsx'), 'utf8');   // NHẸ HƠN PR-4: panel tuần tách tệp riêng
     assert(/if \(it\.con \|\| it\.periodId\) return <PanelNhapDiemTuan/.test(pv), 'việc có tuần chưa mở panel tuần');
     assert(!/!laViecChamCheo\(it\) && \(it\.con \|\| it\.periodId\)/.test(pv), 'chấm chéo còn mở bảng cả lớp theo đợt');
-    assert(/emCoBaiTuan=\{!x\.kind \|\| laMtFt\(x\)\}/.test(pv), 'panel tuần chưa lọc HV có bài tuần');
+    assert(/emCoBaiTuan=\{\(!x\.kind \|\| laMtFt\(x\)\) && !laViecChamCheo\(x\)\}/.test(pv), 'panel tuần chưa lọc HV có bài tuần (chấm chéo: chỉ HV của mình, K3-L06)');
     const ln = fs.readFileSync(path.join(goc, 'modules/test/lichTest/LuoiNhung.tsx'), 'utf8');
     assert(/attemptCoBaiTuan\(data\.ft\.rows, tuanDangXem, chiCot\)/.test(ln), 'LuoiNhung chưa dùng attemptCoBaiTuan');
     const lc = fs.readFileSync(path.join(goc, 'modules/cham/LuoiChamLop.tsx'), 'utf8');

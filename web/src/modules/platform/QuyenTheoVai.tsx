@@ -6,6 +6,7 @@ import { api } from '../../lib/api.ts';
 import { Card, ErrorState, Skeleton, Th } from '../../ui/ui.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { ConfirmDialog } from '../../ui/Drawer.tsx';
+import { useGacSua } from './useGacSua.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { MO_TA_QUYEN, NHOM_QUYEN, lyDoCamVai } from '@shared/domain/index.ts';
@@ -39,6 +40,7 @@ export function QuyenTheoVai({ onDaLuu }: { onDaLuu: () => void }) {
   const [busy, setBusy] = useState(false);
   const [xacNhan, setXacNhan] = useState(false);
   const [soSanh, setSoSanh] = useState(false);
+  const { hop } = useGacSua(doi.size > 0);   // K10-L05: công tắc đã gạt, chưa lưu → rời tab thì hỏi
 
   if (mt.error) return <Card title={t('Quyền theo vai trò')}><ErrorState message={mt.error.message} hint={mt.error.hint} status={mt.error.status} onRetry={mt.reload} /></Card>;
   if (!mt.data) return <Card title={t('Quyền theo vai trò')}><Skeleton rows={8} /></Card>;
@@ -186,6 +188,7 @@ export function QuyenTheoVai({ onDaLuu }: { onDaLuu: () => void }) {
           </div>
         </div>
       )}
+      {hop}
       <ConfirmDialog open={xacNhan} onClose={() => setXacNhan(false)} onConfirm={luu} busy={busy}
         title={t('Lưu thay đổi quyền theo vai trò')} confirmLabel={t('Lưu {n} thay đổi', { n: doi.size })}
         body={

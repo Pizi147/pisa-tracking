@@ -50,7 +50,7 @@ export function CanChuY({ viec, em, gvcn, dai, buocTiep, homNay, dangMo, onLam, 
     return { khoa: x.key, tang: x.tang, ten: v ? v.viec : bacDu(chuViec(x)), dau: v?.dau, kn: w ? kyNangO(w, dongDiem(w)) : [], han: x.han, gio: x.gio, loaiHan: LOAI_HAN_CUA_VIEC[nhomPanel(x) ?? ''] ?? 'viec-van-hanh', mo: dangMo === x.key,
       title: [v ? chuDuTen(v) : chuViec(x), ...(x.the ?? []).map((y) => dichChu(y))].map(bacDu).join(' · '),
       phu: [gvcn && TEN_TANG[x.tang], !x.cuaBan && x.nguoi.ten !== TEN_TANG[x.tang] && (x.nguoi.id ? <TenGon ten={x.nguoi.ten} /> : t('Chưa có người phụ trách'))],
-      bam: x.mo ? () => onLam(x, gvcn ? hien.filter((y) => y.cuaBan === x.cuaBan) : hien) : undefined,
+      bam: x.mo ? () => onLam(x, gvcn ? hien.filter((y) => y.cuaBan === x.cuaBan) : hien) : x.loai === 'buoc-tiep' && buocTiep?.coTheChon ? onBuocTiep : undefined,
       them: x.loai === 'thi-that' && x.cuaBan && x.mo && cu ? <NutKhongThi cycleId={cu} className="btn btn-sm whitespace-nowrap" /> : null };
   };
   const dongBt = (khoa: string, o: Partial<Dong>): Dong => ({ khoa, tang: 'ban', ten: t('Bước tiếp'), phu: [], bam: onBuocTiep, ...o });
@@ -58,13 +58,13 @@ export function CanChuY({ viec, em, gvcn, dai, buocTiep, homNay, dangMo, onLam, 
   const coDongBt = tat.some((x) => x.loai === 'buoc-tiep'), chua = !!buocTiep && !buocTiep.chon;
   const ds: Dong[] = [
     ...(onBuocTiep && buocTiep?.chon && buocTiep.kqDaDoi && buocTiep.coTheChon ? [dongBt('xem-lai-buoc-tiep', { phu: [t('Kết quả đã đổi')] })] : []),
-    ...(onBuocTiep && chua && buocTiep!.coTheChon && !(viec?.cuaBan ?? []).some((x) => x.loai === 'buoc-tiep')
+    ...(onBuocTiep && chua && buocTiep!.coTheChon && !coDongBt
       ? [dongBt('chon-buoc-tiep', { ten: t('Chọn bước tiếp'), phu: [t('Đã thi')], han: buocTiep!.han, gio: buocTiep!.gio })] : []),
     ...hien.map(dongViec),
     ...(chua && !buocTiep!.coTheChon && buocTiep!.nguoiChon && !coDongBt ? [dongBt('cho-buoc-tiep', { tang: 'tvv', phu: [t('Chờ {ten} chọn', { ten: buocTiep!.nguoiChon })], bam: undefined })] : []),
   ];
   if (!ds.length && !the) return <>{thay}</>;
-  const so = ds.length + (tat.length - hien.length), cat = het ? ds : ds.slice(0, HIEN), con = ds.length - HIEN;
+  const so = ds.length + (the && (hien.length < tat.length || !the.banGiao!.daXacNhan) ? 1 : 0), cat = het ? ds : ds.slice(0, HIEN), con = ds.length - HIEN;
   const nhom = gvcn ? THU_TU_TANG.map((k) => cat.filter((d) => d.tang === k)).filter((x) => x.length) : cat.length ? [cat] : [];
   return (
     <section className="hs-chu-y" aria-label={t('Công việc')}>

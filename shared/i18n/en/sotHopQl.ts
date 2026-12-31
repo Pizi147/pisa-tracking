@@ -34,7 +34,6 @@ export const EN_SOT_HOP_QL = {
   'Lý do:': 'Reason:',
   'cần: {ten}': 'needs: {ten}',
   'hẹn xem lại {ngay}': 'review on {ngay}',
-  'Lý do dừng hẳn:': 'Reason for stopping:',
   'Cập nhật tiến độ': 'Update progress',
   '+ Việc con': '+ Sub-task',
   '{xong}/{tong} hoàn thành': '{xong}/{tong} completed',

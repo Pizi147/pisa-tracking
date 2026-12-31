@@ -309,10 +309,10 @@ export async function runPrDot24aTests(t: { check: any; checkAsync: any; assert:
   });
 
   /* ------------------------------------------------------------------ Mục 1 (chữ) · trễ trong ngày không ghi "0 ngày" */
-  check('D24a-1g · trễ trong ngày (0 ngày): "Làm muộn", "Chưa làm · quá hạn", cột Trễ "< 1 ngày"; từ 1 ngày như cũ; ba màn dùng chung; bản Anh', () => {
-    bang([chuTre.chuLamMuon(0), chuTre.chuChuaLam(0), chuTre.chuTre(0)], ['Làm muộn', 'Chưa làm · quá hạn', '< 1 ngày'], '0 ngày');
-    bang([chuTre.chuLamMuon(null), chuTre.chuLamMuon(2), chuTre.chuChuaLam(3), chuTre.chuTre(1)], ['Làm muộn', 'Làm muộn 2 ngày', 'Chưa làm · quá 3 ngày', '1 ngày'], 'từ 1 ngày');
-    bang([dichMau('en', 'Chưa làm · quá hạn'), dichMau('en', '< 1 ngày')], ['Not done · overdue', '< 1 day'], 'bản Anh');
+  check('D24a-1g · trễ trong ngày (0 ngày): "Làm muộn", "Quá hạn", cột Trễ "< 1 ngày"; từ 1 ngày như cũ; ba màn dùng chung; bản Anh', () => {
+    bang([chuTre.chuLamMuon(0), chuTre.chuChuaLam(0), chuTre.chuTre(0)], ['Làm muộn', 'Quá hạn', '< 1 ngày'], '0 ngày');
+    bang([chuTre.chuLamMuon(null), chuTre.chuLamMuon(2), chuTre.chuChuaLam(3), chuTre.chuTre(1)], ['Làm muộn', 'Làm muộn 2 ngày', 'Quá hạn 3 ngày', '1 ngày'], 'từ 1 ngày');
+    bang([dichMau('en', 'Quá hạn'), dichMau('en', '< 1 ngày')], ['Overdue', '< 1 day'], 'bản Anh');
     for (const [tep, ham] of [['phanTich/BangVanHanh.tsx', 'chuTre('], ['../ui/BangLuotPanel.tsx', 'chuLamMuon('], ['phanTich/xuatV2.ts', 'chuChuaLam(']] as const) {
       const ma = readFileSync(`web/src/modules/${tep}`, 'utf8');
       assert(ma.includes(ham) && !/Làm muộn \{n\} ngày|quá \{n\} ngày/.test(ma), `${tep} chưa dùng ${ham})`);

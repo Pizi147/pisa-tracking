@@ -1,4 +1,4 @@
-import { donViDem, HANG_MUC_CV, mucCuaViec, nhanTabCv, tabCuaViec, type DongDem } from './tongQuan.ts';
+import { donViDem, mucCuaViec, nhanMucCv, nhanTabCv, tabCuaViec, type DongDem } from './tongQuan.ts';
 import { laViecChamCheo } from './gopViec.ts';
 import { mucHan, type MucHan } from './hienThiNgay.ts';
 import { t } from '../i18n/index.ts';
@@ -39,9 +39,8 @@ export const loaiTq = (it: Parameters<typeof mucCuaViec>[0]): string => {
   const m = mucCuaViec(it);
   return m === 'cham-test' || m === 'cham-cheo' ? 'cham' : /^(?:khac|nhom:)/.test(m) ? tabCuaViec(it) : m;
 };
-const NHAN_MUC: Record<string, string> = Object.fromEntries(HANG_MUC_CV);
 export const nhanLoaiTq = (k: string): string =>
-  (k === 'cham' ? t('chấm') : k === 'bao-ph-test' ? t('Trao đổi với PH') : NHAN_MUC[k] ?? nhanTabCv(k));
+  (k === 'cham' ? t('chấm') : k === 'bao-ph-test' ? t('Trao đổi với PH') : nhanMucCv(k) !== k ? nhanMucCv(k) : nhanTabCv(k));
 
 export type NhomGv<T> = { ownerId: number | null; owner: string | null; viec: T[]; loai: [string, number][] };
 /** Gom theo người phụ trách: nhiều việc trước, loại nhiều trước; việc chưa ai giữ (`ownerId` null) đứng cuối. */

@@ -28,7 +28,7 @@ export type ChungDsDuyet = {
   onBam: (y: TheYeuCauDto) => void;
   onNut: (y: TheYeuCauDto, loai: LenhDong['loai']) => void;
   onXong: (id: number, chu?: string, huy?: boolean, soLichSu?: number) => void;
-  onO: (id: number, dang: boolean) => void;
+  onO: (id: number, dang: boolean, coChu: boolean) => void;
   onThemPa: (caseId: number) => void;
   /** 42c: danh sách ở cột trái (thẻ `dangXem` mở ở cột phải); không có = mở tại dòng. */
   dangXem?: number | null;
@@ -127,7 +127,7 @@ function DongYc({ y, nhom, lan, mo, dangO, nhanId, lenh, dangGui, toi, chon, onB
       </div>
       {loi?.get(y.id) && <LoiDong chu={loi.get(y.id)!} />}
       {dangMo && <>
-        <TheYeuCau yc={y} dong lenh={lenh?.id === y.id ? lenh : undefined} onXong={onXong} onO={(d) => onO(y.id, d)} onThemPa={onThemPa} />
+        <TheYeuCau yc={y} dong lenh={lenh?.id === y.id ? lenh : undefined} onXong={onXong} onO={(d, c) => onO(y.id, d, c)} onThemPa={onThemPa} />
         {(y.soLichSu ?? 0) > 0 && <div className="dyc-ct" style={{ paddingTop: 0, borderTop: 0 }}><LichSuYeuCau id={y.id} n={y.soLichSu ?? 0} className="mt-0" /></div>}
       </>}
     </div>

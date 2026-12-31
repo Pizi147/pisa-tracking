@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { api, invalidate } from '../../lib/api.ts';
@@ -7,6 +7,7 @@ import { Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { NhanKq } from '../../ui/Nhan.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { HopNeo } from '../../ui/HopNeo.tsx';
+import { HopBoChu } from '../../ui/Drawer.tsx';
 import { ODiem } from '../../ui/ODiem.tsx';
 import { Bang, OBang, type CotBang } from '../../ui/Bang.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
@@ -56,7 +57,10 @@ export function BangKqdrLopFt({ classId, cachXem }: { classId: number; cachXem?:
   const { data, loading, error, reload } = useApi<{ bang: Bang_[] }>(`/classes/${classId}/ket-qua-dau-ra`, [classId]);
   const { homNay } = useNgayNghiepVu();
   const dt = useDienThoai();
-  const [chot, setChot] = useState<{ em: Em; ct: string; neo: HTMLElement } | null>(null);
+  const [chot, setChot] = useState<MoChot | null>(null);
+  /* Hộp của HV này còn chữ chưa lưu mà bấm Chốt ở HV khác: hỏi trước khi sang. */
+  const [choChot, setChoChot] = useState<MoChot | null>(null);
+  const dangSua = useRef(false);
   const [xem, setXem] = useState<{ em: Em; neo: HTMLElement } | null>(null);
   /* Nút Cách xem ở đầu thẻ, còn cả khi đang tải, lỗi, hết đợt. */
   const the = (nd: ReactNode) => <section className="card bang-mt overflow-clip">{cachXem && <div data-khong-che="" className="px-4 py-2.5">{cachXem}</div>}{nd}</section>;
@@ -79,7 +83,7 @@ export function BangKqdrLopFt({ classId, cachXem }: { classId: number; cachXem?:
     : `${t('Không đạt')} · ${k.nguyenNhan === 'hoc_sinh' ? t('Học viên') : t('Trung tâm')}${k.mon.length ? ` · ${k.mon.map((m) => NGAN[m] ?? m).join(' ')}` : ''}`);
   const oKq = (e: Em, ct: string) => {
     const k = e.kqdr;
-    const mo = (ev: MouseEvent<HTMLElement>) => setChot({ em: e, ct, neo: ev.currentTarget });
+    const mo = (ev: MouseEvent<HTMLElement>) => { const x = { em: e, ct, neo: ev.currentTarget }; if (chot && chot.em.id !== e.id && dangSua.current) setChoChot(x); else setChot(x); };
     if (!k) {
       if (!e.mt0 && !e.moTay) return <span className="text-[13px] text-faint" title={t('MT0 cần ít nhất 3 kỹ năng có điểm')}>{t('Chờ MT0')}</span>;
       return e.chotDuoc
@@ -189,7 +193,9 @@ export function BangKqdrLopFt({ classId, cachXem }: { classId: number; cachXem?:
           </section>
         );
       })}
-      {chot && <HopChot em={chot.em} ct={chot.ct} neo={chot.neo} onDong={() => setChot(null)} onXong={() => { setChot(null); reload(); }} />}
+      {chot && <HopChot key={chot.em.id} em={chot.em} ct={chot.ct} neo={chot.neo} onDaSua={(d) => { dangSua.current = d; }} onDong={() => setChot(null)}
+        onXong={() => { setChot((c) => (c?.em.id === chot.em.id ? null : c)); reload(); }} />}
+      {choChot && <HopBoChu viec={t('Kết quả đầu ra')} nut={t('Bỏ chữ, đóng')} onO={() => setChoChot(null)} onBo={() => { dangSua.current = false; setChot(choChot); setChoChot(null); }} />}
       {xem && (
         <HopNeo neo={{ current: xem.neo }} nhan={t('Bàn giao từ GV cũ · {ten}', { ten: xem.em.ten })} rong={420} onNgoai={() => setXem(null)}>
           <b className="text-[14px] text-slate-100">{t('Bàn giao từ GV cũ')} · {xem.em.ten}</b>
@@ -201,6 +207,7 @@ export function BangKqdrLopFt({ classId, cachXem }: { classId: number; cachXem?:
   );
 }
 
+type MoChot = { em: Em; ct: string; neo: HTMLElement };
 type Chon = 'dat' | 'trung_tam' | 'hoc_sinh' | '';
 
 /**
@@ -208,9 +215,9 @@ type Chon = 'dat' | 'trung_tam' | 'hoc_sinh' | '';
  * Tutor n buổi theo cấu hình) · Không đạt · Học viên (phương án + Case Tutor `tutorHvMacDinh()` buổi — N163). MT0 đạt mốc → hai lựa chọn Không đạt tắt, có lý do (máy chủ cũng chặn).
  * Cùng đường hồ sơ HV (`ghiKetLuanFt`). Đã sửa mà bấm ngoài / Esc → giữ hộp (không mất chữ đang gõ); "Đóng" mới bỏ.
  */
-function HopChot({ em, ct, neo, onDong, onXong }: { em: Em; ct: string; neo: HTMLElement; onDong: () => void; onXong: () => void }) {
+export function HopChot({ em, ct, neo, onDaSua, onDong, onXong }: { em: Em; ct: string; neo: HTMLElement; onDaSua?: (daSua: boolean) => void; onDong: () => void; onXong: () => void }) {
   const toast = useToast();
-  const k = em.kqdr;
+  const [k] = useState(em.kqdr);   // bản lúc mở, như hồ sơ HV
   const dau: Chon = k ? (k.dat ? 'dat' : k.nguyenNhan ?? '') : '';
   const [chon, setChon] = useState<Chon>(dau);
   const [mon, setMon] = useState<string[]>(k && !k.dat && k.mon.length ? k.mon : em.mt0?.monTruot ?? []);
@@ -221,6 +228,8 @@ function HopChot({ em, ct, neo, onDong, onXong }: { em: Em; ct: string; neo: HTM
   const datMoc = !!em.mt0?.dat;
   const tutor = mocThuong().khongDatKyVong.tutor;
   const daSua = chon !== dau || phuongAn !== (k?.ghiChu ?? '') || (chon === 'trung_tam' && mon.join() !== (k?.mon ?? []).join());
+  useEffect(() => { onDaSua?.(daSua); }, [daSua]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => onDaSua?.(false), []);   // eslint-disable-line react-hooks/exhaustive-deps
   const lyDoTat = datMoc ? t('MT0 đã đạt mốc {ct} — Kết quả đầu ra là Đạt.', { ct }) : undefined;
   const luu = async () => {
     if (!daSua) { onDong(); return; }   // V12 ③: không đổi gì → đóng, không gọi máy chủ
@@ -229,14 +238,14 @@ function HopChot({ em, ct, neo, onDong, onXong }: { em: Em; ct: string; neo: HTM
     if (chon === 'hoc_sinh' && !phuongAn.trim()) { setLoi(t('Ghi phương án.')); return; }
     setBusy(true); setLoi(null);
     try {
-      const r: any = await api.put(`/students/${em.id}/ket-luan-ft`, chon === 'dat' ? { dat: true }
-        : { dat: false, nguyenNhan: chon, mon: chon === 'trung_tam' ? mon : [], ...(chon === 'hoc_sinh' ? { ghiChu: phuongAn.trim() } : {}) });
+      const r: any = await api.put(`/students/${em.id}/ket-luan-ft`, chon === 'dat' ? { dat: true, cu: k ?? null }
+        : { dat: false, cu: k ?? null, nguyenNhan: chon, mon: chon === 'trung_tam' ? mon : [], ...(chon === 'hoc_sinh' ? { ghiChu: phuongAn.trim() } : {}) });
       invalidate('/classes'); invalidate('/students'); invalidate('/cases'); invalidate('/my-work');
       hoanTacKetLuan(toast, em.id, k ? { dat: k.dat, nguyenNhan: k.nguyenNhan ?? null, mon: k.mon ?? [], ghiChu: k.ghiChu ?? null, tutor: (k as any).tutor ?? null } : null,
         r?.taoCaseTutor ? t('Đã lưu — tạo {n} Case', { n: r.taoCaseTutor }) : r?.huyCase ? t('Đã lưu · huỷ {n} Case chưa có ghi nhận', { n: r.huyCase }) : t('Đã lưu'), onXong, r?.dao);   // R2 C11 · VH3 #5 dao
       if (r?.luuY) toast.push('info', dich(r.luuY));
       onXong();
-    } catch (e: any) { setLoi(e.message); } finally { setBusy(false); }
+    } catch (e: any) { if (!e?.huy) setLoi(e.message); else if (e.details?.giu) onXong(); } finally { setBusy(false); }
   };
   return (
     <HopNeo neo={ref} nhan={t('Kết quả đầu ra · {ten}', { ten: em.ten })} rong={380} mui onNgoai={() => { if (!daSua) onDong(); }}>

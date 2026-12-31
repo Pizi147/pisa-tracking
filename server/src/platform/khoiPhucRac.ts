@@ -140,6 +140,9 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
 
 const TRAN_DS_RAC = 300;
 
+/** K10-L09 (N226): Đã xoá › Việc xét quyền từng việc CẢ với Quản trị — việc tự giao của người khác không hiện (dù đã khôi phục), lúc bấm cũng bị chặn. */
+const viecAn = (p: Principal, m: MucRac) => m.loai === 'viec' && !quyenXoaViec(p, dongGoc(m, 'tasks'));
+
 /** Quản trị › Đã xoá: mục trong `GIU_NGAY` ngày (cả đã khôi phục — lịch sử), mới trước; Quản trị thấy mọi mục, người khác chỉ mục mình khôi phục được. */
 export function danhSachRac(p: Principal, loaiVao?: MucRac['loai'] | readonly MucRac['loai'][] | null) {
   const loai = loaiVao == null ? null : typeof loaiVao === 'string' ? [loaiVao] : loaiVao;   // PR-03 (K3-10): một hoặc nhiều loại
@@ -156,6 +159,7 @@ export function danhSachRac(p: Principal, loaiVao?: MucRac['loai'] | readonly Mu
   const out = [];
   for (const m of ds) {
     if (out.length >= TRAN_DS_RAC) break;
+    if (quanTri && viecAn(p, m)) continue;
     const duoc = !m.khoi_phuc_luc && !m.het_han_luc && (quanTri || coQuyen(p, m));
     if (!duoc && !quanTri) continue;
     out.push({ id: m.id, loai: m.loai, nhan: m.nhan, hocVienId: m.hoc_vien_id, xoaBoi: m.ten_xoa, xoaLuc: m.xoa_luc,
@@ -183,10 +187,11 @@ export function ketQuaDaXoa(p: Principal, caseId: number, studentId: number | nu
   return docKetQuaDaXoa(studentId).flatMap((m) => { const f = dongGoc(m, 'case_followups'); return f?.case_id === caseId && coQuyen(p, m) ? [{ thungRacId: m.id, paId: f.intervention_id as number, ngay: f.observed_on as string }] : []; });
 }
 
-/** GD-16: số trên tab "Đã xoá" của Lưu trữ — CÙNG tập `danhSachRac` → số tab = số dòng tab. RA-2511: Quản trị (thấy mọi mục) đếm bằng MỘT câu, không xét quyền từng mục. `branchId` như ô chi nhánh của tab (web lọc trên 300 mục đã tải). */
+/** GD-16: số trên tab "Đã xoá" của Lưu trữ — CÙNG tập `danhSachRac` → số tab = số dòng tab. RA-2511: Quản trị đếm bằng MỘT câu; chỉ mục Việc xét quyền từng cái (`viecAn`). `branchId` như ô chi nhánh của tab (web lọc trên 300 mục đã tải). */
 export function demRac(p: Principal, loaiVao: MucRac['loai'] | readonly MucRac['loai'][], branchId?: number | null): { n: number } {
   const loai = typeof loaiVao === 'string' ? [loaiVao] : loaiVao;
   if (!can(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true })) return { n: danhSachRac(p, loai).filter((m) => !branchId || m.chiNhanh?.id === branchId).length };
-  return db().prepare(`SELECT COUNT(*) AS n FROM (SELECT branch_id FROM thung_rac WHERE xoa_luc >= ? AND loai IN (${loai.map(() => '?').join(',')}) ORDER BY id DESC LIMIT ${TRAN_DS_RAC})${branchId ? ' WHERE branch_id = ?' : ''}`)
-    .get(mocRac(), ...loai, ...(branchId ? [branchId] : [])) as { n: number };
+  const ds = db().prepare(`SELECT branch_id, loai, CASE WHEN loai = 'viec' THEN du_lieu END AS du_lieu FROM thung_rac WHERE xoa_luc >= ? AND loai IN (${loai.map(() => '?').join(',')}) ORDER BY id DESC LIMIT ${TRAN_DS_RAC}`)
+    .all(mocRac(), ...loai) as MucRac[];
+  return { n: ds.filter((m) => (!branchId || m.branch_id === branchId) && !viecAn(p, m)).length };
 }

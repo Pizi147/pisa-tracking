@@ -103,7 +103,7 @@ function NhapThuong({ d, onDoi, onLuu, onDong }: { d: DongQuaHan30; onDoi: () =>
     }}>
       <ODiemThuong cell={oThuong(ct.dong, d.skill, homNay).cell} tongCot={null} canEdit tenMon={tenMonNgan(d.ct, d.skill)} tenHv={d.ten}
         onSave={async (p, x) => { const ok = await luu.luu(d.skill, p, x); if (ok) onLuu(p.score === null ? null : `${p.score}/${p.total}`); return ok; }}
-        onDau={(bat, ht) => luu.dau(d.skill, bat, ht)} onLoiNhap={(c) => luu.loiNhap(d.skill, c)} />
+        onDau={(bat, ht, mo) => luu.dau(d.skill, bat, ht, mo)} onLoiNhap={(c) => luu.loiNhap(d.skill, c)} />
     </span>
   );
 }

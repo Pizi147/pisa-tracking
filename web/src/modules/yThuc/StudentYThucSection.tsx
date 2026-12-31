@@ -307,7 +307,7 @@ export function StudentYThucSection({ studentId, phan, loTrinh, thuong: thuongVa
         </TangVp>
         {can.length > 0 && <TangVp chinh ten={t('Cần xử lý')} so={can.length}><ul>
           <DauCan mot xem={!lamDuoc && !viecEm} />
-          <DongCan ten={d.ten} vp={can} phai={cauPhai(luat, d.hang.tuChoi?.nhan)} han={d.han ?? d.hanXem ?? can.flatMap((x) => x.han ?? []).sort()[0] ?? null} homNay={homNay} toi={toi} xem={!lamDuoc && !viecEm} tom={viecEm}
+          <DongCan ten={d.ten} vp={can} phai={cauPhai(luat, d.hang.tuChoi?.nhan)} han={d.han ?? d.hanXem ?? can.flatMap((x) => x.han ?? []).sort()[0] ?? null} choHead={d.deXuat?.status === 'cho_duyet'} homNay={homNay} toi={toi} xem={!lamDuoc && !viecEm} tom={viecEm}
             nut={lamDuoc && <NutCan ten={d.ten} luat={luat} ban={dangGn != null} onGhiNhan={() => void chiGhiNhan(studentId, d.ten)} onXuLy={() => mo({ loai: 'xu-ly', studentId, tick: [...can, ...(luat ? trong2.filter((x) => !x.traLai && !can.includes(x)) : [])].map((v) => v.id) })} />}
             onMo={moCan()} dangMo={vpMo?.id ?? null} onMoVp={moVp} />
         </ul></TangVp>}

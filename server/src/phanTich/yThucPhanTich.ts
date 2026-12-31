@@ -1,5 +1,5 @@
 import { db } from '../db.ts';
-import { ngayTheoGioVN,
+import { TU_TOAN_BO, ngayTheoGioVN,
   XU_LY_STATUS_LABEL, bacHoacNgoaiThang, khoaLoaiXuLy, nhanLoaiXuLy, tachTenMoTa, VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL,
   type DongViPham, type DongViPhamEm, type DongViPhamLop, type ChuongTrinh, type DongHvCanChuY, type DongLopViPham, type ViolationCategory, type YThucPhanTichKetQua,
   nhomViPham,
@@ -82,13 +82,16 @@ function tinh(p: Principal, f: FilterYThuc) {
   /* MỘT lần hỏi cửa trạng thái cho cả em có vi phạm trong kỳ lẫn em đang học (Học viên cần chú ý) — dùng lại ở bước 4. */
   const trangVp = trangThaiYThuc([...new Set([...vpKy.map((r) => r.student_id as number), ...tenHv.keys()])], homNay);
   const MO: ReadonlySet<string> = new Set(['moi', 'can_xu_ly', 'qua_han']);
+  /* K10-L08: Toàn bộ không có kỳ trước để so; kỳ đang chạy chỉ so cùng số ngày đã qua của kỳ trước. */
+  const toanBo = f.from <= TU_TOAN_BO;
+  const hetTruoc = addDays(tuTruoc, soNgay(f.from, f.to < homNay ? f.to : homNay) - 1);
   for (const r of vpKy) {
     const k = r.class_id ?? 0;
     if (!maLop.has(k)) maLop.set(k, r.class_code ?? 'Không rõ lớp');
     const l = lopMuc.get(k) ?? mucMoi(); lopMuc.set(k, l);
     /* N82: vi phạm nhiều nhóm vào hàng con của MỖI nhóm; hàng lớp đếm một lần. */
     const cs = nhomViPham(r).map((nh) => { const keCon = `${k}|${nh}`; const c = conMuc.get(keCon) ?? mucMoi(); conMuc.set(keCon, c); return c; });
-    if (r.occurred_on < f.from) { l.truoc += 1; for (const c of cs) c.truoc += 1; continue; }
+    if (r.occurred_on < f.from) { if (r.occurred_on <= hetTruoc) { l.truoc += 1; for (const c of cs) c.truoc += 1; } continue; }
     for (const m of [l, ...cs]) { m.vp.add(r.id); m.hv.add(r.student_id); }
   }
   /*
@@ -156,7 +159,7 @@ function tinh(p: Principal, f: FilterYThuc) {
   }
   hvRows.sort((a, c) => THU_TU_NHOM[a.nhom] - THU_TU_NHOM[c.nhom] || c.chuaXuLy - a.chuaXuLy || c.viPham - a.viPham || a.ten.localeCompare(c.ten));
 
-  return { hvRows, hvTap, lopMuc, conMuc, maLop, siSo, gvcn, bienPhapTheoLoai, trangVp, lopCuaHv, tenHv, scopeEmpty: scope.branchIds !== null && scope.branchIds.length === 0 };
+  return { toanBo, hvRows, hvTap, lopMuc, conMuc, maLop, siSo, gvcn, bienPhapTheoLoai, trangVp, lopCuaHv, tenHv, scopeEmpty: scope.branchIds !== null && scope.branchIds.length === 0 };
 }
 
 type Tinh = ReturnType<typeof tinh>;
@@ -174,12 +177,12 @@ function dongLop(r: Tinh, k: number): DongLopViPham {
     .map((x): DongLopViPham => ({
       khoa: `lop:${k}|${x.cat}`, classId: k || null, nhan: VIOLATION_CATEGORY_LABEL[x.cat as ViolationCategory],
       viPham: x.m!.vp.size, chuaXuLy: x.m!.chua.size, quaHan: x.m!.qua.size, hvCoViPham: x.m!.hv.size, siSo: null,
-      soVoiTruoc: x.m!.vp.size - x.m!.truoc, gvcn: null,
+      soVoiTruoc: r.toanBo ? null : x.m!.vp.size - x.m!.truoc, gvcn: null,
     }));
   return {
     khoa: `lop:${k}`, classId: k || null, nhan: r.maLop.get(k) ?? 'Không rõ lớp',
     viPham: m.vp.size, chuaXuLy: m.chua.size, quaHan: m.qua.size, hvCoViPham: m.hv.size, siSo: k ? (r.siSo.get(k) ?? null) : null,
-    soVoiTruoc: m.vp.size - m.truoc, gvcn: r.gvcn.get(k) ?? null, con,
+    soVoiTruoc: r.toanBo ? null : m.vp.size - m.truoc, gvcn: r.gvcn.get(k) ?? null, con,
   };
 }
 
@@ -194,7 +197,7 @@ export function yThucPhanTich(p: Principal, f: FilterYThuc): YThucPhanTichKetQua
   return {
     hvCanChuY: r.hvRows, lop: hien,
     gom: gomRows.length ? { soLop: gomRows.length, hang: gomRows } : null,
-    soVoiTruoc: [...hien, ...gomRows].reduce((s, x) => s + x.soVoiTruoc, 0),   // S3-1: Σ đúng các hàng bảng (gồm lớp chỉ kỳ trước)
+    soVoiTruoc: r.toanBo ? null : [...hien, ...gomRows].reduce((s, x) => s + x.soVoiTruoc!, 0),   // S3-1: Σ đúng các hàng bảng (gồm lớp chỉ kỳ trước)
     bienPhapTheoLoai: r.bienPhapTheoLoai, scopeEmpty: r.scopeEmpty,
   };
 }

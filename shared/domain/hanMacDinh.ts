@@ -84,7 +84,7 @@ export function hanTai<K extends MaHan>(ma: K, moc?: string | null): HanMacDinh[
 }
 
 /** N479: ô hết tác dụng với việc mới → ẩn ở màn Hạn mặc định; GIỮ khoá và số trong dữ liệu vì việc sinh trước ngày lên bản vẫn đọc. */
-const HAN_AN: Partial<Record<MaHan, readonly string[]>> = { bao_ph_khac: ['ngay'], sos_chinh: ['ngay'], ban_giao_doi_gv: ['ngay'] };
+const HAN_AN: Partial<Record<MaHan, readonly string[]>> = { bao_ph_khac: ['ngay'], sos_chinh: ['ngay'], ban_giao_doi_gv: ['ngay'], xac_nhan_case: ['ngay', 'ngayGap'] };
 export const truongHanHien = (ma: MaHan): string[] => Object.keys(HAN_MAC_DINH_GOC[ma]).filter((k) => !HAN_AN[ma]?.includes(k));
 /** Bản lưu của một hạn: ô đang hiện lấy ở `moi`, ô đã ẩn giữ số của bản đang có. */
 export const ghepHanHien = (ma: MaHan, cu: Record<string, number>, moi: Record<string, number>): Record<string, number> =>

@@ -18,7 +18,7 @@ export async function runPrSuaLoiATests(t: any) {
     assert(!src.includes('onClick={() => void tai()}>{t(\'Thử lại\')}'), 'Thử lại còn gọi cứng tai() (xuất danh sách)');
     assert(src.includes("setBuocLoi('dem')") && src.includes("setBuocLoi('bc')") && src.includes("setBuocLoi('ds')"), 'bước lỗi chưa ghi ở cả 3 nhánh');
     assert(src.includes("const thuLai = () => { if (buocLoi === 'dem') setDemLai((x) => x + 1); else void (buocLoi === 'bc' ? taiBc() : tai()); };")
-      && src.includes('}, [loai, thang, pham, demLai]);') && src.includes('onClick={thuLai}'), 'Thử lại đếm trước phải chạy lại đúng effect đếm (giữ tháng / phạm vi)');
+      && src.includes('}, [loai, thang, pham, demLai, dangDocCa]);') && src.includes('onClick={thuLai}'), 'Thử lại đếm trước phải chạy lại đúng effect đếm (giữ tháng / phạm vi)');
     assert(src.includes("if (loai !== 'bc' || !dsId.length) { setDem(null); setLoi(null); return undefined; }"), 'lỗi đếm treo khi đổi sang phạm vi 0 HV (PTA rà #2162)');
   });
 
@@ -26,7 +26,7 @@ export async function runPrSuaLoiATests(t: any) {
     const src = doc('web/src/modules/platform/Header.tsx');
     assert(src.includes('.then(([d, g]) => { if (!con) return;') && src.includes('.catch(() => { if (!con) return;')
       && src.includes('return () => { con = false; clearTimeout(t); };'), 'phản hồi cũ còn ghi đè kết quả');
-    assert(src.includes('const hits = daTim === q ? hitsDaTim : [];') && src.includes('const gvs = daTim === q ? gvsDaTim : [];'),
+    assert(src.includes('const hits = daTim === q ? hitsDaTim.slice(0, TIM_HV) : []') && src.includes('const gvs = daTim === q ? gvsDaTim : [];'),
       'chuột / mũi tên còn dùng kết quả của câu trước trong lúc chờ');
     assert(src.includes('onChange={(e) => { setQ(e.target.value); setMoTim(true); setDong(-1); }}'), 'đổi câu phải bỏ dòng đang sáng');
   });

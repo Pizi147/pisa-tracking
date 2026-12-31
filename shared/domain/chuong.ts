@@ -5,7 +5,7 @@
  */
 import { dich, t } from '../i18n/index.ts';
 import { donViDem, dongNhinThay, laDuyetHanVh, laGanHan, laKhan, tabCuaViec, nhanTabCv, TAB_CV, type DongDem } from './tongQuan.ts';
-import { laViecChamCheo } from './gopViec.ts';
+import { gopDeHien, laViecChamCheo, type ViecGopDuoc } from './gopViec.ts';
 import { ngayTheoGioVN } from './display.ts';
 import { mondayOfDate } from './week.ts';
 import { addDaysIso } from './sos.ts';
@@ -132,21 +132,24 @@ export function tenNhomNhac(d: { group: string; loaiBaoPh?: string | null; chonB
   if (!ten || (NHOM_THEO_LOAI.has(d.group) && !d.chonBuoc)) return NHAN_LOAI_VIEC[d.group] ?? d.group;
   return NHOM_THEO_DAU.has(d.group) ? chuTenViec(ten) : ten.viec;
 }
-/** Gom một mục theo loại việc: loại có hạn sớm nhất đứng trước, trong loại giữ thứ tự `xepNhacViec`. Không cắt bớt. */
-export function gomNhacViec<T extends DongNhacViec>(ds: readonly T[]): { ten: string; ds: T[] }[] {
+/** Gom một mục theo loại việc: loại có hạn sớm nhất đứng trước, trong loại giữ thứ tự `xepNhacViec`. Không cắt bớt. N578: có `homNay` thì Báo cáo PH cùng kỳ của nhiều lớp chung một dòng như Công việc. */
+export function gomNhacViec<T extends DongNhacViec>(ds: readonly T[], homNay?: string, xong?: ReadonlySet<string>): { ten: string; ds: T[] }[] {
   const ra = new Map<string, T[]>();
   for (const d of xepNhacViec([...ds])) { const k = tenNhomNhac(d); ra.set(k, [...(ra.get(k) ?? []), d]); }
-  return [...ra].map(([ten, x]) => ({ ten, ds: x }));
+  return [...ra].map(([ten, x]) => ({ ten, ds: homNay && x[0].group === 'bao_cao_ph' ? gopDeHien(x as unknown as ViecGopDuoc[], (g) => g, homNay, xong) as unknown as T[] : x }));
 }
 type EmNhac = { studentId?: number | null; studentName?: string | null };
 /**
  * Hai cột đầu của một dòng: `lop` (null = việc không theo lớp, việc giao tay: `chu` đứng cả hai cột) · `chu` = tên HV / "n HV" / phần chữ còn lại sau khi bỏ mã lớp ·
- * `ten` = tên các HV (rê chuột).
+ * `ten` = tên các HV (rê chuột). `xong` = việc vừa xong còn đứng lại (dòng là bản lúc chưa xong): Báo cáo PH ghi đủ HV.
  */
-export function dongNhac(d: EmNhac & { group: string; classCode?: string | null; ten?: string; title?: string; emIds?: readonly number[]; emTen?: readonly string[] | null; count?: number | null; emBoSung?: readonly { id: number; ten: string }[]; con?: readonly EmNhac[] | null }):
+export function dongNhac(d: EmNhac & { group: string; classCode?: string | null; ten?: string; title?: string; emIds?: readonly number[]; emTen?: readonly string[] | null; count?: number | null; emBoSung?: readonly { id: number; ten: string }[]; con?: readonly EmNhac[] | null; gopHien?: true; actionLabel?: string | null; hvBc?: { du: number; tong: number }; tenHv?: readonly string[] }, xong = false):
   { lop: string | null; chu: string; ten: string[] } {
+  /* N578: "2 lớp" | kỳ; một lớp: mã lớp | "3/10 HV" (còn một HV thì tên HV, như Công việc). */
+  if (d.gopHien && d.group === 'bao_cao_ph') { const x = tenViecDu(d as unknown as ViecCoTen); return { lop: (d.actionLabel ?? '').split(' · ').map((s) => dich(s)).join(' · '), chu: [x.dau, x.nhat].filter(Boolean).join(' · '), ten: [] }; }
   const lop = d.group === 'mgmt' ? null : d.classCode || null;
   if (!lop) return { lop, chu: d.studentName || d.ten || d.title || '', ten: [] };
+  if (d.hvBc) return { lop, chu: d.count === 1 && d.tenHv?.length === 1 ? d.tenHv[0] : t('{a}/{b} HV', { a: xong ? d.hvBc.tong : d.hvBc.du, b: d.hvBc.tong }), ten: [...(d.tenHv ?? [])] };
   const em = new Map<number, string>();
   for (const x of d.con?.length ? d.con : [d]) if (x.studentId != null) em.set(x.studentId, x.studentName ?? '');
   for (const x of d.emBoSung ?? []) em.set(x.id, x.ten);

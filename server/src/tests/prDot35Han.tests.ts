@@ -344,8 +344,8 @@ export async function runPrDot35HanTests(t: any) {
     assert(luat.includes(`bước GVCN, TVV hạn ${BON_NGAY}; Kết quả họp hạn Chủ nhật tuần sau`), 'luật SOS và Case');
   });
 
-  check('D35c-19 · Hạn mặc định: ẩn ô hết tác dụng, lưu hay "Về gốc" giữ nguyên số đã ẩn; Xác nhận Case và "còn xem" vẫn sửa được', thu(() => {
-    bang([d.truongHanHien('bao_ph_khac'), d.truongHanHien('sos_chinh'), d.truongHanHien('ban_giao_doi_gv'), d.truongHanHien('xac_nhan_case')], [[], [], ['xemNgay'], ['ngay', 'ngayGap']], 'ô còn hiện');
+  check('D35c-19 · Hạn mặc định: ẩn ô hết tác dụng, lưu hay "Về gốc" giữ nguyên số đã ẩn; "còn xem" vẫn sửa được (71m: ẩn thêm Xác nhận Case)', thu(() => {
+    bang([d.truongHanHien('bao_ph_khac'), d.truongHanHien('sos_chinh'), d.truongHanHien('ban_giao_doi_gv'), d.truongHanHien('xac_nhan_case')], [[], [], ['xemNgay'], []], 'ô còn hiện');
     bang(d.ghepHanHien('ban_giao_doi_gv', { ngay: 9, xemNgay: 7 }, { ngay: 5, xemNgay: 3 }), { ngay: 9, xemNgay: 3 }, 'ghép giữ ô ẩn');
     const ban = ch.xemHanMacDinh(P.admin), han = JSON.parse(JSON.stringify(ban.han));
     han.ban_giao_doi_gv.ngay = 9; han.bao_ph_khac.ngay = 6; han.sos_chinh.ngay = 8;
@@ -355,7 +355,7 @@ export async function runPrDot35HanTests(t: any) {
     const cuoi = ch.xemHanMacDinh(P.admin).han;
     bang([cuoi.ban_giao_doi_gv, cuoi.bao_ph_khac, cuoi.sos_chinh], [{ ngay: 9, xemNgay: 3 }, { ngay: 6 }, { ngay: 8 }], 'lưu qua máy chủ');
     const w = doc('web/src/modules/platform/HanMacDinhAdmin.tsx');
-    assert(!/ma: '(bao_ph_khac|sos_chinh)'/.test(w) && /ma: 'xac_nhan_case'/.test(w) && /ghepHanHien\(/.test(w), 'màn Hạn mặc định');
+    assert(!/ma: '(bao_ph_khac|sos_chinh|xac_nhan_case)'/.test(w) && /ghepHanHien\(/.test(w), 'màn Hạn mặc định');
   }));
 
   check('D35c-20 · Case & SOS: bước SOS không còn ô số ngày; dòng Meeting CX · HV giữ ô "Hạn Kết quả họp vi phạm" vì số đó đang quyết định hạn; danh mục lưu lại giữ số cũ', thu(() => {

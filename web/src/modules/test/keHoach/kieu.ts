@@ -48,7 +48,7 @@ export type CotMt0 = { deXuat: string | null; tuanFinalLop?: string | null };
 /** OV-15c (C21): ghi chú lịch thi hiện tại — chữ · ai · lúc. Khoá theo `khoaDot` (`mt4`, `progress`…). */
 export type GhiChuLich = { noiDung: string; ai: string | null; luc: string };
 export type HangFT = {
-  studentId: number; ten: string; ma: string; cycleId?: number | null; vaoMuon: boolean; dot: Record<number, DotFT>; soKeTiep: number;
+  studentId: number; ten: string; /** Đợt 71e: người chỉ xem lịch không có. */ dob?: string | null; ma: string; cycleId?: number | null; vaoMuon: boolean; dot: Record<number, DotFT>; soKeTiep: number;
   /** XEP-MT-NHAC (chủ SP 07/11): lộ trình thiếu MT (`thieuMt` máy chủ) — lọc "Chưa đủ MT". */
   thieuMt?: boolean;
   /** N239: tuần hoàn thành các MT không tăng dần (dữ liệu trước luật chặn) — nhãn "Lệch thứ tự MT" dưới tên. */
@@ -69,7 +69,7 @@ export type DotThuong = { attemptId: number | null; /** N564: tên bài theo s�
 export type KindThuong = string;
 export type CotThuong = { kind: KindThuong; nhan: string; /** Đợt 50b: tên riêng của bài. */ tenBai?: string; deXuat: string | null; nhanDeXuat: string | null; /** Đợt 50b-2: bài không còn trong lịch lớp, HV cũ còn lượt. */ bo?: true };
 export type HangThuong = {
-  studentId: number; ten: string; ma: string; dot: Partial<Record<KindThuong, DotThuong>>;
+  studentId: number; ten: string; /** Đợt 71e: người chỉ xem lịch không có. */ dob?: string | null; ma: string; dot: Partial<Record<KindThuong, DotThuong>>;
   /** PR-MT0, N340: MT0 của HV — cột riêng sau Final. */
   mt0?: DotMt0 | null;
   /** Đợt 26 (N410): HV vắng tuần này — cùng luật số "Vắng · n HV" của hàng lớp. */

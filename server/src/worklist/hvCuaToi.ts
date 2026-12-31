@@ -23,6 +23,9 @@ import { loTrinhChoKetQuaThi } from '../loTrinh/thiThat.ts';
 import { addDays, badRequest, forbidden } from '../util.ts';
 import { docTongQuanTvv, tongQuanTvv } from './tongQuanV5.ts';
 import { rowsFor, type MetricRow } from './metrics.ts';
+import { ganGio, ganKhan, viecGiaoChoToi } from './giaoViec.ts';
+import { phamViXemViec } from './xemViec.ts';
+import type { WorkItem } from './mywork.ts';
 import { t } from '../../../shared/i18n/index.ts';
 
 /** "Sắp thi" = dự kiến thi trong từng này tuần tới. "Mới" = trong 14 ngày gần nhất. */
@@ -139,9 +142,26 @@ export function oChoBuocTiep(p: Principal, f: { branchId?: number | null } = {})
   return { n: ids.length, unit: 'hoc-vien', tieuDe: t('{n} HV — chưa chốt bước tiếp', { n: ids.length }), rows: rowsFor('hoc-vien', ids, undefined, p) };
 }
 
-export function soHocVien(p: Principal, f: { branchId?: number | null } = {}): SoHocVien {
+/**
+ * Đợt 71c (L2-L05): ô "Meeting chờ kết quả" của CX đếm theo chi nhánh đang chọn như hai ô cạnh, không chỉ việc của người xem (từ N524 việc này về GĐCN trước).
+ * Cùng hàm, cùng quyền với dòng Kết quả họp ở Công việc › Tất cả.
+ */
+export function hopChoKetQua(p: Principal, f: { branchId?: number | null } = {}): WorkItem[] {
+  const ds = viecGiaoChoToi(p, { today: demoToday(), branchId: f.branchId ?? null, tatCa: true }).filter((x) => x.group === 'meeting_ket_qua')
+    .sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9') || a.key.localeCompare(b.key));
+  if (!ds.length) return ds;
+  /* Tên người phụ trách, giờ, Khẩn như dòng ở Công việc (`ganTenNguoi` nằm trong `mywork.ts`, không xuất ra ngoài): việc của người xem thì không ghi tên. */
+  const ten = new Map((db().prepare('SELECT id, full_name AS t FROM users WHERE id IN (SELECT value FROM json_each(?))')
+    .all(JSON.stringify([...new Set(ds.map((x) => x.ownerId).filter((x) => x !== null))])) as { id: number; t: string }[]).map((r) => [r.id, r.t]));
+  for (const x of ds) if (x.ownerId !== null) { x.mine = x.ownerId === p.userId || !!x.thayCho; x.owner = x.ownerId === p.userId ? null : ten.get(x.ownerId) ?? null; }
+  ganGio(ds, demoToday());
+  ganKhan(ds);
+  return ds;
+}
+
+export function soHocVien(p: Principal, f: { branchId?: number | null; hop?: boolean } = {}): SoHocVien & { hop?: WorkItem[] } {
   const { phamVi, tong, ids } = chipHocVien(p, f);
-  return { phamVi, tong, dem: Object.fromEntries(CHIP_HOC_VIEN.map((k) => [k, ids[k].length])) as Record<ChipHocVien, number> };
+  return { phamVi, tong, /* Việc của cả chi nhánh: chỉ người xem được hết việc (Head, CX…), như Công việc › Tất cả. */ ...(f.hop && phamViXemViec(p) === 'het' ? { hop: hopChoKetQua(p, f) } : {}), dem: Object.fromEntries(CHIP_HOC_VIEN.map((k) => [k, ids[k].length])) as Record<ChipHocVien, number> };
 }
 
 /**

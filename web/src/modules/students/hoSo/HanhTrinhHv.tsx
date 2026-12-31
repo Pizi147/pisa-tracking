@@ -69,7 +69,7 @@ function CacMoc({ moc, khac, mo, homNay }: SuKienHv & { mo: Mo; homNay: string }
 }
 
 export function HanhTrinhHv({ studentId, cy, attempts, mtThem, homNay, lichHien, mo }: {
-  studentId: number; cy: LoTrinhMoc & { id: number; startedAt?: string | null }; attempts: LuotMoc[]; mtThem: MtThem[]; homNay: string; /** Thi thật sắp tới, chữ máy chủ; null ở lộ trình cũ. */ lichHien: { nhan: string; gt: string } | null | undefined; mo: Mo;
+  studentId: number; cy: LoTrinhMoc & { id: number; tuanDau?: string | null }; attempts: LuotMoc[]; mtThem: MtThem[]; homNay: string; /** Thi thật sắp tới, chữ máy chủ; null ở lộ trình cũ. */ lichHien: { nhan: string; gt: string } | null | undefined; mo: Mo;
 }) {
   const { data, loading, error, reload } = useApi<SuKienHv>(`/students/${studentId}/su-kien?lo-trinh=${cy.id}`, [studentId, cy.id]);
   if (error) return <section className="card p-4"><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></section>;
@@ -103,7 +103,7 @@ export function HanhTrinhHv({ studentId, cy, attempts, mtThem, homNay, lichHien,
           {d.id != null && (d.v != null || d.rieng) ? <button type="button" className="hs-gd-t" onClick={() => mo.luot(d)}>{d.nhan}</button> : <span className="hs-gd-t">{d.nhan}</span>}{diem(d)}
         </div>{nSk(g)}</header><CacMoc moc={g.moc} khac={g.khac} mo={mo} homNay={homNay} /></div>;
       })}
-      <div className="hs-gd cuoi"><header><em>{cy.startedAt && tuanLich(cy.startedAt, homNay)}</em><i aria-hidden /><div><span className="hs-gd-t">{t('Bắt đầu lộ trình')}</span>{vao?.v != null && <span className="text-dim">{vao.nhan} {so(vao.v)}</span>}</div>{nSk(dau)}</header>
+      <div className="hs-gd cuoi"><header><em>{cy.tuanDau && tuanLich(cy.tuanDau, homNay)}</em><i aria-hidden /><div><span className="hs-gd-t">{t('Bắt đầu lộ trình')}</span>{vao?.v != null && <span className="text-dim">{vao.nhan} {so(vao.v)}</span>}</div>{nSk(dau)}</header>
         <CacMoc moc={dau.moc} khac={dau.khac} mo={mo} homNay={homNay} /></div>
     </section>
   );

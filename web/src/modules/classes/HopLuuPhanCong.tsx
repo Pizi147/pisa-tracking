@@ -303,13 +303,15 @@ export function HopChoDoi({ code, cho, nhanO, ten, neoEl, tamDuoi, onDong, onXon
 }) {
   const { homNay } = useNgayNghiepVu();
   const hn = homNay ?? '';
-  const [doiMoc, setDoiMoc] = useState(false);
+  /* K4-L07: lịch khác tuần là lịch khác — mỗi tuần một nhóm; Đổi ngày, Huỷ chỉ gửi mã của tuần đó. Một tuần: hộp như cũ, nút ở chân. */
+  const theoTuan = [...new Set(cho.map((c) => c.hieuLuc))].sort().map((moc) => ({ moc, ds: cho.filter((c) => c.hieuLuc === moc) }));
+  const nhieuTuan = theoTuan.length > 1;
+  const [doiMoc, setDoiMoc] = useState<string | null>(null);   // mốc đang đổi
   const [loai, setLoai] = useState<'hom-nay' | 'tuan'>('tuan');
-  const [tuan, setTuan] = useState(cho[0]?.hieuLuc ?? '');
+  const [tuan, setTuan] = useState('');
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
-  const ids = cho.map((c) => c.id);
-  const chay = async (viec: 'doi-moc' | 'huy') => {
+  const chay = async (viec: 'doi-moc' | 'huy', ids: number[]) => {
     setBusy(true); setLoi(null);
     try {
       const kq = viec === 'huy' ? await api.post<{ dao: number }>('/phan-cong/cho/huy', { ids })
@@ -318,6 +320,15 @@ export function HopChoDoi({ code, cho, nhanO, ten, neoEl, tamDuoi, onDong, onXon
     } catch (e: any) { if (!e?.huy) setLoi(e?.message ?? t('Không lưu được')); setBusy(false); }   // tự đóng hộp hỏi Mở lại lớp: không phải lỗi
   };
   const tieuDe = t('Chờ đổi · {lop}', { lop: code });
+  const nutTuan = (moc: string, ids: number[]) => (doiMoc === moc
+    ? <>
+        <button type="button" className="btn btn-sm" disabled={busy} onClick={() => setDoiMoc(null)}>{t('Quay lại')}</button>
+        <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => void chay('doi-moc', ids)}>{busy ? t('Đang lưu…') : t('Lưu')}</button>
+      </>
+    : <>
+        <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void chay('huy', ids)}>{t('Huỷ lịch đổi')}</button>
+        <button type="button" className="btn btn-sm" disabled={busy} onClick={() => { setDoiMoc(moc); setLoai('tuan'); setTuan(moc); }}>{t('Đổi ngày')}</button>
+      </>);
   return (
     <NoiNeo neo={neoEl} rong={556} tamDuoi={tamDuoi} nhan={tieuDe} onDong={() => { if (!busy) onDong(); }}>
       <div className="pc-hop-dau">
@@ -325,11 +336,16 @@ export function HopChoDoi({ code, cho, nhanO, ten, neoEl, tamDuoi, onDong, onXon
         <NutDongHop busy={busy} onDong={onDong} />
       </div>
       <div className="pc-hop-than">
-        <BangHop kieu="pc-b-doi" nhan={tieuDe} cot={cotDoi(false)}>
-          {cho.map((c) => <DongDoi key={c.id} o={nhanO(c.khoa)} cu={ten(c.nguoiCu)} moi={ten(c.nguoiMoi)} loi={c.loi && `⚠ ${t('chưa đổi được: {loi}', { loi: c.loi })}`} />)}
-        </BangHop>
-        {doiMoc ? <ChonHieuLuc loai={loai} tuan={tuan} homNay={hn} onLoai={setLoai} onTuan={setTuan} />
-          : <div className="pc-hl"><b>{t('Hiệu lực')}</b><span>{t('Từ {tuan}', { tuan: tuanLich(cho[0]?.hieuLuc, hn) })}</span></div>}
+        {theoTuan.map(({ moc, ds }) => (
+          <Fragment key={moc}>
+            <BangHop kieu="pc-b-doi" nhan={tieuDe} cot={cotDoi(false)}>
+              {ds.map((c) => <DongDoi key={c.id} o={nhanO(c.khoa)} cu={ten(c.nguoiCu)} moi={ten(c.nguoiMoi)} loi={c.loi && `⚠ ${t('chưa đổi được: {loi}', { loi: c.loi })}`} />)}
+            </BangHop>
+            {doiMoc === moc ? <ChonHieuLuc loai={loai} tuan={tuan} homNay={hn} onLoai={setLoai} onTuan={setTuan} />
+              : <div className="pc-hl"><b>{t('Hiệu lực')}</b><span>{t('Từ {tuan}', { tuan: tuanLich(moc, hn) })}</span></div>}
+            {nhieuTuan && <div className="pc-hop-chan">{nutTuan(moc, ds.map((c) => c.id))}</div>}
+          </Fragment>
+        ))}
         {/* Một dòng mỗi việc bàn giao đang mở (các cặp cùng GV cũ chung một việc). */}
         {cho.some((c) => c.banGiao) && (
           <BangHop cot={[t('Việc sẽ giao'), t('Người nhận'), t('Hạn')]}>
@@ -340,17 +356,7 @@ export function HopChoDoi({ code, cho, nhanO, ten, neoEl, tamDuoi, onDong, onXon
         )}
         {loi && <p className="pc-hop-p text-late" role="alert">{loi}</p>}
       </div>
-      <div className="pc-hop-chan">
-        {doiMoc
-          ? <>
-              <button type="button" className="btn btn-sm" disabled={busy} onClick={() => setDoiMoc(false)}>{t('Quay lại')}</button>
-              <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => void chay('doi-moc')}>{busy ? t('Đang lưu…') : t('Lưu')}</button>
-            </>
-          : <>
-              <button type="button" className="btn btn-sm" disabled={busy || !ids.length} onClick={() => void chay('huy')}>{t('Huỷ lịch đổi')}</button>
-              <button type="button" className="btn btn-sm" disabled={busy || !ids.length} onClick={() => setDoiMoc(true)}>{t('Đổi ngày')}</button>
-            </>}
-      </div>
+      {theoTuan.length === 1 && <div className="pc-hop-chan">{nutTuan(theoTuan[0].moc, theoTuan[0].ds.map((c) => c.id))}</div>}
     </NoiNeo>
   );
 }

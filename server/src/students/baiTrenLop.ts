@@ -29,6 +29,16 @@ function kyNangGhi(p: Principal, classId: number, today: string) {
 
 const lopCuaEm = (sid: number): number[] => (db().prepare('SELECT DISTINCT class_id FROM enrollments WHERE student_id = ? ORDER BY class_id').all(sid) as { class_id: number }[])
     .map((r) => r.class_id);
+/** K5-L16: lớp HV đã rời → tuần cuối (thứ Hai) còn ghi được cho lớp đó. Lớp còn học, Tạm dừng thì không có trong bảng. */
+const tuanCuoiLopCu = (sid: number): Map<number, string> => new Map((db().prepare(`SELECT class_id, substr(MAX(ended_at), 1, 10) AS roi FROM enrollments WHERE student_id = ?
+    GROUP BY class_id HAVING SUM(status IN ('active', 'paused')) = 0 AND MAX(ended_at) IS NOT NULL`).all(sid) as { class_id: number; roi: string }[]).map((r) => [r.class_id, mondayOf(r.roi)]));
+/** Tuần sau khi HV rời lớp: không ghi thêm được. Hoàn tác của chính người vừa xoá / sửa dòng ở tuần đó thì vẫn trả về được (nhật ký có bản cũ). */
+function kiemTuanLopCu(p: Principal, sid: number, c: { id: number; code: string }, tuan: string, today: string) {
+  const cuoi = tuanCuoiLopCu(sid).get(c.id);
+  if (!cuoi || tuan <= cuoi) return;
+  if (db().prepare(`SELECT 1 FROM audit_logs WHERE entity_type = 'student' AND action IN ('bai_tren_lop.xoa', 'bai_tren_lop.sua') AND entity_id = ? AND actor_user_id = ? AND json_extract(before_json, '$.tuan') = ? LIMIT 1`).get(sid, p.userId, tuan)) return;
+  throw loi(400, 'HV rời lớp {lop} từ {tuan}, chỉ ghi được tới tuần đó.', { lop: c.code, tuan: tuanLich(cuoi, today) });
+}
 const cauBai = (sid: number) => (db().prepare(
     `SELECT b.*, c.code AS lop, g.full_name AS ghi_ten, s.full_name AS sua_ten FROM bai_tren_lop b JOIN classes c ON c.id = b.class_id
        LEFT JOIN users g ON g.id = b.ghi_boi LEFT JOIN users s ON s.id = b.sua_boi
@@ -52,7 +62,7 @@ export function cuaBaiTrenLop(p: Principal, studentId: number): void {
 /** Đợt 28b (`docTruocSauCong`): câu đọc của `dsBaiTrenLop` không chờ nhau, khai sau khi qua `cuaBaiTrenLop`. ponytail: bốn lớp đầu của HV, lớp thứ năm trở đi đọc lẻ như cũ. */
 export function docBaiTrenLop(p: Principal, sid: number): (() => unknown)[] {
   const today = demoToday();
-  return [() => dsBaiTrenLop(p, sid), () => cauBai(sid), () => cauGopY(sid), () => { const l = lopCuaEm(sid); if (l.length) cauLopGhi(l); },
+  return [() => dsBaiTrenLop(p, sid), () => cauBai(sid), () => cauGopY(sid), () => tuanCuoiLopCu(sid), () => { const l = lopCuaEm(sid); if (l.length) cauLopGhi(l); },
     ...[0, 1, 2, 3].flatMap((i) => [() => { const l = lopCuaEm(sid)[i]; if (l) docLop(l); }, () => { const l = lopCuaEm(sid)[i]; if (l) gvCuaLopGopY(l, today); }])];
 }
 
@@ -61,9 +71,10 @@ export function dsBaiTrenLop(p: Principal, studentId: number) {
   cuaBaiTrenLop(p, studentId);
   const today = demoToday();
   const lopIds = lopCuaEm(studentId);
+  const cuoi = tuanCuoiLopCu(studentId);
   const lop = lopIds.map((id) => {
     const { c, cot } = kyNangGhi(p, id, today);
-    return { classId: id, code: c.code, kyNang: cot.filter((k) => k.ghiDuoc).map((k) => k.skill), nhan: Object.fromEntries(cot.map((k) => [k.skill, k.nhan])) };
+    return { classId: id, code: c.code, ...(cuoi.has(id) ? { denTuan: cuoi.get(id)! } : {}), kyNang: cot.filter((k) => k.ghiDuoc).map((k) => k.skill), nhan: Object.fromEntries(cot.map((k) => [k.skill, k.nhan])) };
   });
   const ghi = new Map(lop.map((l) => [l.classId, new Set(l.kyNang)]));
   const bai = cauBai(studentId).map((r) => ({
@@ -148,6 +159,7 @@ export function themBaiTrenLop(p: Principal, studentId: number, body: Record<str
   const t = docThan(body, today);
   const { c, nhan } = kiemGhi(p, classId, t.skill, today);
   if (!coLop(studentId, classId)) throw badRequest('Học viên không học lớp này.');
+  kiemTuanLopCu(p, studentId, { id: classId, code: c.code }, t.tuan, today);
   const luc = nowIso();
   return tx(() => {
     const id = Number(db().prepare(
@@ -174,6 +186,7 @@ export function suaBaiTrenLop(p: Principal, id: number, body: Record<string, unk
   const cuK = kiemGhi(p, cu.class_id, cu.skill, today);
   const t = docThan(body, today);
   const { c, nhan } = t.skill === cu.skill ? cuK : kiemGhi(p, cu.class_id, t.skill, today);
+  if (t.tuan !== cu.tuan) kiemTuanLopCu(p, cu.student_id, { id: cu.class_id, code: c.code }, t.tuan, today);
   const truoc = anh(tuDong(cu), cuK.nhan);
   const sau = anh(t, nhan);
   if (JSON.stringify(truoc) === JSON.stringify(sau)) return { id, doi: false };

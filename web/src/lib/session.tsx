@@ -10,6 +10,7 @@ import { datNguoiDungKhung } from '../ui/CongTacKhung.tsx';
 import { quaRoiNhap } from '../ui/chanRoiNhap.tsx';
 import { dongBoNgonNgu } from './ngonNgu.ts';
 import { datChuNhap, datNguonBand, datNguonHan, type BanHan, type BanPhienBan, type KyVongFt, type NavQuyen, type NguongThuong } from '@shared/domain/index.ts';
+import { useToast } from '../ui/Toast.tsx';
 import { t } from '@shared/i18n/index.ts';
 
 const khoPhien = () => { try { return window.sessionStorage; } catch { return null; } };
@@ -105,6 +106,7 @@ export const useSession = () => useContext(SessionCtx);
 const KHOA_CHU_PHIEN = 'pisa:chu-phien';
 
 export function SessionProvider({ children }: { children: ReactNode }) {
+  const { cat } = useToast();
   const [session, setSessionState] = useState<Session | null>(null);
   /* LUU-HET-PHIEN: `reload` so phiên mới với phiên ĐANG dùng — ref đặt cùng lúc (đăng xuất / đổi tài khoản đặt null trước khi tải lại). */
   const phienRef = useRef<Session | null>(null);
@@ -170,6 +172,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const switchAccount = useCallback((userId: number) => quaRoiNhap(async () => {
     await api.post('/demo/session', { userId });
+    cat();
     invalidateAll();          // dữ liệu của tài khoản cũ không được dùng lại cho phạm vi mới
     setSession(null);
     setLoading(true);
@@ -178,16 +181,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setSession(s);
     setLoading(false);
     navigate(s.landing ?? '/', { replace: true });
-  }), [navigate, setSession]);
+  }), [navigate, setSession, cat]);
 
   const signOut = useCallback(() => quaRoiNhap(async () => {
     await boDayKhiDangXuat();   // S5 PR 2: máy dùng chung không nhận tiếp chuông của người vừa ra
     await api.del('/demo/session');
+    cat();
     invalidateAll();
     setSession(null);
     await reload();
     navigate('/', { replace: true });
-  }), [navigate, reload, setSession]);
+  }), [navigate, reload, setSession, cat]);
 
   const doiGocNhin = useCallback((role: string | null) => quaRoiNhap(async () => {
     await api.put('/session/goc-nhin', { role });

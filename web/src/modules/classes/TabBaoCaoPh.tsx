@@ -157,7 +157,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
   const toiCon = phanToi.length && em.length ? em.reduce((n, e) => n + phanToi.filter((p) => oMinhViet(p, e, toiId) && thieuO(p, e)).length, 0) : null;
   const dotHien = data.dsDot.find((d) => d.ma === data.dot);
   const mo_ = (phan: PhanCot, emId: number) => setMo({ phan: phan.khoa, em: emId });   // N172 (chủ SP 08/12): mọi người mở cùng form; không viết được → form khoá chỉ đọc
-  const nhanO = (e: { ten: string }, p: PhanCot, o: OBc) => `${e.ten} · ${p.ngan} · ${o === 'du' ? t('Đủ') : o === 'nhap' ? t('Nháp') : t('Chưa viết')}`;
+  const nhanO = (e: { ten: string }, p: PhanCot, o: OBc) => `${e.ten} · ${p.ngan} · ${o === 'du' ? t('Đủ') : o === 'nhap' ? t('Thiếu nhận xét') : t('Chưa viết')}`;
   const nhanKhong = (k: 'khong_hoc' | 'bo') => (k === 'khong_hoc' ? t('Không học') : t('Không cần'));
   /* Số em cần phần `k` (mẫu số "n/N" từng cột). */
   const canPhan = (k: string) => em.filter((e) => can(e, k));
@@ -500,8 +500,10 @@ function VietTaiTab({ data, lopId, cot, phan, emDau, tk, tay, khong, oTick, onLu
   useEffect(() => {
     if (!sang.current || id === null) return;
     sang.current = false;
-    khung.current?.querySelector('textarea')?.focus({ preventScroll: true });
+    const o = khung.current?.querySelector('textarea');
+    o?.focus({ preventScroll: true });
     khung.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+    o?.scrollIntoView({ block: 'nearest' });   // sau cùng: ô nằm trọn trên thanh nút (`scroll-margin` ở `.bbc-viet textarea`)
   }, [id]);
   if (v.error) return <ErrorState message={v.error.message} hint={v.error.hint} status={v.error.status} onRetry={v.reload} />;
   if (v.loading || !v.data) return <div className="pt-4"><Skeleton rows={6} /></div>;
@@ -755,7 +757,7 @@ export function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, nguoiCua
   const chan = xong || !em || chiDoc ? { huy: { nhan: t('Đóng'), onClick: dongNut } } : {
     huy: { nhan: t('Đóng'), onClick: dongNut }, daSua: chuaLuu, tuHoi: false,
     /* CV-6 (mockup v30 d14 chân "còn 5 / 6 HV"): trái = trạng thái lưu + số HV còn; phải = "Lưu · HV tiếp ›" (HV kế ở title). */
-    trai: <span className="flex flex-wrap items-center gap-x-2 text-[13px] text-slate-400">{b?.xd && em
+    trai: <span className="flex flex-wrap items-center gap-x-2 text-[13px] text-slate-400">{b?.kia ? <span className="font-semibold text-bad">{t('Chưa lưu')}</span> : b?.xd && em
       ? <span role="alert" className="font-semibold text-bad">⚠ {b.loi} <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0"
           onMouseDown={(ev) => ev.preventDefault()} onClick={() => taiLaiEm(em.id)}>{t('Tải lại')}</button></span>
       : tt && <ChuLuu tt={tt} loi={b?.loi} luc={gio} gon />}

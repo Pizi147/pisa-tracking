@@ -455,6 +455,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
       return null;
     }
     const { xoa: thua, coViec } = keHoachCaseTam(attempt, failingMoi);
+    if (cu.size) tinTheoMuc(attempt.id, result.sosLevel);   // kỹ năng khác: `raiseSignal` ở vòng dưới ghi mức
     giuBuoc = coViec;
     xoaCaseTamThua(p.userId, attempt.id, attempt.student_id, thua);
     if (thua.length) goBuocKhoiThe(attempt.id);   // Đợt 41b: kỹ năng đang chờ Head duyệt bỏ mà nay đạt
@@ -804,9 +805,10 @@ export function taoCaseTuDong(p: Principal, x: {
  * KẾ HOẠCH CASE TẠM của một lượt Mock FT — CHỈ ĐỌC. `tao` = kỹ năng dưới kỳ vọng mà ô có điểm + nhận xét, chưa có Case
  * đang mở cùng hạng mục, tín hiệu chưa nối Case nào (vd Case đã "Không cần theo dõi"). `xoa` = Case tạm của lượt mà kỹ năng không còn thế (đạt, xoá điểm,
  * bỏ nhận xét) — lượt chưa chốt; lượt đã chốt cũng dọn đúng tập này (Case tạm còn lại thành Case thật ở `chotCaseTam`).
+ * `mucTin`: các mức SOS đang ghi ở tín hiệu còn hiệu lực, chỉ khi lượt đã có việc SOS hay Case thật (chưa có thì không màn nào đọc mức này, lúc chốt `raiseSignal` ghi lại), cùng câu.
  * `coViec` (N541): lượt đang mang việc của lượt đã chốt (bước chờ, thẻ xin bỏ, Case thật / chờ chọn) — hỏi trong cùng câu, lượt thường không thêm câu nào.
  */
-export function keHoachCaseTam(attempt: { id: number; student_id: number; cycle_id?: number | null }, failing: readonly string[]): { tao: string[]; xoa: number[]; coViec: boolean } {
+export function keHoachCaseTam(attempt: { id: number; student_id: number; cycle_id?: number | null }, failing: readonly string[]): { tao: string[]; xoa: number[]; coViec: boolean; mucTin: (number | null)[] } {
   const conn = db();
   /* SOS-TAM-PA (Q1, chủ SP 11/11): ô dưới kỳ vọng CÓ ĐIỂM là đủ (không cần nhận xét) — GV ghi mô tả thẳng ở Case tạm. */
   const coDiem = new Set(scoresOf(attempt.id).filter((r) => r.band != null || r.raw_score != null).map((r) => r.skill as string));   // TOC-PUT: điểm đã nhớ trong request
@@ -819,12 +821,14 @@ export function keHoachCaseTam(attempt: { id: number; student_id: number; cycle_
       SELECT 1 AS k, id AS id, category AS v FROM sos_cases WHERE student_id = ?2 AND COALESCE(cycle_id, 0) = ?3 AND status != 'done'
       UNION ALL SELECT 2 AS k, NULL AS id, skill AS v FROM case_signals WHERE attempt_id = ?1 AND status = 'linked' AND (case_id IS NOT NULL OR resolution_note = ?4)
       UNION ALL SELECT 3, NULL, NULL WHERE EXISTS (SELECT 1 FROM sos_coordination_actions WHERE attempt_id = ?1 AND preset = 1 AND (status = 'pending' OR (status = 'removed' AND remove_reason_code = '${LY_DO_CHO_DUYET_BO}')))
-        ${coCot ? `OR EXISTS (SELECT 1 FROM sos_cases WHERE attempt_id = ?1 AND status != 'done' AND (tam = 0 OR chon_sos IS NOT NULL))` : ''}`)
+        ${coCot ? `OR EXISTS (SELECT 1 FROM sos_cases WHERE attempt_id = ?1 AND status != 'done' AND (tam = 0 OR chon_sos IS NOT NULL))` : ''}
+      UNION ALL SELECT DISTINCT 4, sos_level, NULL FROM case_signals WHERE attempt_id = ?1 AND status != 'withdrawn'
+        AND (EXISTS (SELECT 1 FROM sos_coordination_actions WHERE attempt_id = ?1)${coCot ? ' OR EXISTS (SELECT 1 FROM sos_cases WHERE attempt_id = ?1 AND tam = 0)' : ''})`)
     .all(attempt.id, attempt.student_id, attempt.cycle_id ?? 0, TIN_HIEU_CASE_DA_XOA) as { k: number; id: number | null; v: string }[];
   const xoa = ba.filter((r) => r.k === 0 && !muon.includes(r.v)).map((r) => r.id as number);
   const mo = new Set(ba.filter((r) => r.k === 1 && !xoa.includes(r.id as number)).map((r) => r.v));
   const noi = new Set(ba.filter((r) => r.k === 2).map((r) => r.v));
-  return { tao: muon.filter((s) => !mo.has(categoryOf(s) as string) && !noi.has(s)), xoa, coViec: ba.some((r) => r.k === 3) };
+  return { tao: muon.filter((s) => !mo.has(categoryOf(s) as string) && !noi.has(s)), xoa, coViec: ba.some((r) => r.k === 3), mucTin: ba.filter((r) => r.k === 4).map((r) => r.id) };
 }
 
 const coPaSong = (caseId: number): boolean => !!db().prepare(`SELECT 1 FROM case_interventions WHERE case_id = ? AND status != 'cancelled' LIMIT 1`).get(caseId);
@@ -899,7 +903,7 @@ export function docChoCaseCuaO(p: Principal, attempt: any, skill: string): (() =
     ...ENTRY_SKILLS.map((_, i) => () => { const c = caseDangMo(attempt)[i]; return c && paSangKetQuaCuoi([c.id], '', null); }),
     () => ft() && syncSosCoordination(attempt, 0), () => ft() && dongViecLuotCu(attempt), () => ft() && khepLuotCu(attempt),
     /* Lượt vừa chốt SOS: phần việc chung mà việc phối hợp / việc TVV / PA hỏi tới. */
-    () => ft() && cauHinhDangDung('moc_sos'), () => ft() && VAI_THEO_DOI_BAO_PH('v', 's'), () => ft() && theoDoiCxMeeting({ studentIds: [attempt.student_id] }),
+    () => ft() && cauHinhDangDung('moc_sos'), () => ft() && hanXacNhan(demoToday()) /* mốc lên bản của hạn */, () => ft() && VAI_THEO_DOI_BAO_PH('v', 's'), () => ft() && theoDoiCxMeeting({ studentIds: [attempt.student_id] }),
     () => ft() && xetTuXongSos(), () => ft() && dongBoViecTvvLuot([attempt.id]),
     /* Việc phối hợp sắp thêm: đoán hai id kế (đang giữ khoá ghi). Câu này tự đọc lại sau mỗi lần thêm; đoán sai thì chỉ thừa một câu đọc. */
     ...[1, 2].map((k) => () => ft() && loadAction(((db().prepare('SELECT MAX(id) AS id FROM sos_coordination_actions').get() as any)?.id ?? 0) + k)),
@@ -930,6 +934,11 @@ function henVeTam(attemptId: number): void {
   if (!henTruocCommit(`sos-ve-tam:${attemptId}`, xet)) xet();
 }
 
+/** L2-L07: mức SOS là của cả lượt — điểm nhập / sửa sau làm mức đổi mà không thêm kỹ năng rớt thì tín hiệu cũ theo (dòng việc đọc tín hiệu, Mô tả tính từ điểm). */
+function tinTheoMuc(attemptId: number, muc: number | null): void {
+  if (muc) db().prepare(`UPDATE case_signals SET sos_level = ?1, updated_at = ?2 WHERE attempt_id = ?3 AND status != 'withdrawn' AND sos_level IS NOT ?1`).run(muc, nowIso(), attemptId);
+}
+
 /** Đồng bộ Case tạm của lượt chưa chốt (gọi từ `raiseSignalsForResult`): xoá Case tạm thừa, sinh Case tạm còn thiếu. Trả số Case tạm vừa sinh. */
 function dongBoCaseTam(actor: number | null, attempt: any, result: AttemptResult, failing: readonly string[], entry: EntryBands, detectedAt: string, rutViec = false): string[] {
   const k = keHoachCaseTam(attempt, failing);
@@ -946,6 +955,7 @@ function dongBoCaseTam(actor: number | null, attempt: any, result: AttemptResult
       attempt, category, skill, sosLevel: result.sosLevel, detectedAt, band, expectation: result.expectation, signalId: signal.id, kck: result.kckDuoi, tam: true,
     });
   }
+  if (k.mucTin.some((m) => m !== result.sosLevel)) tinTheoMuc(attempt.id, result.sosLevel);
   moTaCaseCuTuLuotTam(attempt, failing);
   return k.tao.map((s) => `${attempt.id}:${s}`);
 }

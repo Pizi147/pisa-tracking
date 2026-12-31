@@ -39,7 +39,8 @@ export const nutHoanTacDiem = (toast: { push: (kind: 'ok' | 'error', text: strin
   hanhDong: { nhan: t('Hoàn tác'), onBam: () => void api.post<{ score: any; /** N539 ⑦: Case đã có người làm tiếp nên giữ lại. */ giuCase?: string[] }>('/diem/hoan-tac', { dao }).then(
     (r) => { ['/attempts', '/tong-quan', '/classes', '/students', '/regular', '/my-work', '/cham/qua-30-ngay'].forEach((p) => invalidate(p)); sauKhi(r?.score);
       if (r?.giuCase?.length) toast.push('ok', t('Đã hoàn tác điểm · giữ {ds}: đã có người làm tiếp', { ds: r.giuCase.join(', ') }), { key, ms: 8000 }); else toast.push('ok', t('Đã hoàn tác'), { key }); },
-    (e: any) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key })) },
+    /* Đợt 71e (K8-L12): máy chủ từ chối (người khác đã sửa tiếp) → ô về số đang lưu. */
+    (e: any) => { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); if (e?.status >= 400 && e.status < 500) { ['/attempts', '/classes', '/regular'].forEach((p) => invalidate(p)); sauKhi(undefined); } }) },
 });
 
 /** Việc máy TỰ làm kèm một lần lưu điểm (máy chủ trả `tuDong`). */

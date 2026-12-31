@@ -21,8 +21,8 @@ const HIEN = 8, DU = 11;
  * THIẾU ĐIỂM (Đợt 40a-1, N484, N494; khung v75 `c-3-thieu.js`): một thanh ở đầu trang Test, gập sẵn mỗi lần vào. Theo lớp: mỗi lượt thi một dòng · Theo GV: mỗi GV
  * một dòng, mở ra từng lượt kèm tên HV. Bấm cả dòng lượt → đúng lớp, đúng tuần ngay trang này. Hết bài thiếu → một dòng "✓ Đã chấm đủ".
  */
-export function KhoiThieuDiem({ api, khung, qs, onToi }: {
-  api: Pick<ApiState<ThieuDiem>, 'data' | 'error' | 'reload'>; khung: 'ft' | 'thuong' | null; /** Chi nhánh, TVV đang lọc. */ qs: string; onToi: (duong: string) => void;
+export function KhoiThieuDiem({ api, khung, qs, tvv, onToi }: {
+  api: Pick<ApiState<ThieuDiem>, 'data' | 'error' | 'reload'>; khung: 'ft' | 'thuong' | null; /** Chi nhánh, TVV đang lọc. */ qs: string; /** TVV đang lọc (chính người xem: câu "đã đủ" nói rõ là HV của mình). */ tvv?: number | null; onToi: (duong: string) => void;
 }) {
   const { session } = useSession();
   const toi = session?.user?.id ?? null;
@@ -44,7 +44,7 @@ export function KhoiThieuDiem({ api, khung, qs, onToi }: {
 
   if (error && !data) return <LoiTaiNho chu={t('Không tải được Thiếu điểm.')} onRetry={reload} className="px-0 py-2.5" />;
   if (!g || !data) return <div className="td-cho" aria-busy="true"><span className="sr-only">{t('Đang tải…')}</span></div>;
-  if (!g.bai) return <div className="td-du-hang" data-hd="test-thieu-diem"><p className="td-du"><IconDat size={14} />{t('Đã chấm đủ')}</p>{nut30}</div>;
+  if (!g.bai) return <div className="td-du-hang" data-hd="test-thieu-diem"><p className="td-du"><IconDat size={14} />{tvv != null && tvv === toi ? t('HV của bạn đã đủ') : t('Đã chấm đủ')}</p>{nut30}</div>;
 
   const ten = (x: { gvId: number | null; ten: string }) => (x.gvId !== null && x.gvId === toi ? t('Bạn') : x.ten);
   const cat = <T,>(ds: T[]) => (het || ds.length <= DU ? ds : ds.slice(0, HIEN));

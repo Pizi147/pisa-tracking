@@ -140,7 +140,7 @@ export function DauTrangLop({ data, oCuoiKhoa = false, onViec: onViecGoc, onBanG
   const s = data.summary;
   const gvcn = data.coreTeachers[0] ?? null;
   const tomTat = useTomTatLop(data, homNay);
-  /* OV-13b · LOP-1-LOP: badge "n việc quá hạn" = `soQuaHanLop` của viec-theo-em (cùng danh sách việc `myWork` với Công việc, cùng `demDongViec` — S11 đếm dòng; GV chỉ việc
+  /* OV-13b · LOP-1-LOP: badge "n việc quá hạn" = `soQuaHanLop` của viec-theo-em (Đợt 71f: cùng danh sách và cách đếm với cột Công việc, `quaHanKhoi`; GV chỉ việc
      của mình) — cùng đường cột Công việc nên một GET; QL / QT thôi đọc `/my-work?nguoi=tat-ca` cả chi nhánh (GV vẫn có `/my-work` của khung App). */
   const viec = useViecLop(data.id);
   const soViecQuaHan = viec.data?.soQuaHanLop ?? 0;
@@ -262,7 +262,7 @@ export function DauTrangLop({ data, oCuoiKhoa = false, onViec: onViecGoc, onBanG
       {/* PR-DH (Q-0310-4): Quay lại + Lớp trước/sau theo danh sách vừa mở; mở thẳng bằng link thì theo các lớp cùng khung ở Học viên & Lớp. */}
       <ThanhTruocSau loai="lop" id={data.id} cha={trangCha('lop')} ten={t('Hồ sơ lớp {lop}', { lop: data.code })}
         chiTiet={CHE_DO_NHAN[sp.get('che-do') as CheDoHocVien] ?? (sp.get('tab') === 'bao-cao-ph' && data.baoCaoPh ? dich(data.baoCaoPh.tab) : TAB_HO_SO_LOP_NHAN[sp.get('tab') as TabHoSoLop])}
-        duong={(cid) => `/hoc-vien/lop/${cid}${sp.get('tab') ? `?tab=${sp.get('tab')}` : ''}`}
+        duong={(cid) => duongLopKe(cid, sp)}
         dsDuPhong={async () => {
           const r = await api.get<{ rows: { id: number; scoringMode: string | null }[] }>('/hoc-vien-lop/ids');   // PR-TD2-b: không tải cả trang
           return { ids: r.rows.filter((c) => khungCua(c.scoringMode) === (thuong ? 'thuong' : 'ft')).map((c) => c.id), nhan: thuong ? t('Lớp thường') : 'Fast Track' };
@@ -334,9 +334,15 @@ export function DauTrangLop({ data, oCuoiKhoa = false, onViec: onViecGoc, onBanG
   );
 }
 
+/** Lớp trước / lớp sau: giữ tab, cách xem, tuần đang xem; bộ lọc và panel là của lớp cũ thì bỏ. Lớp kế không có cách xem đó thì tự về Tổng hợp. */
+export const duongLopKe = (id: number, sp: URLSearchParams): string => {
+  const giu = new URLSearchParams(['tab', 'che-do', 'tuan'].flatMap((k) => (sp.get(k) ? [[k, sp.get(k)!]] : [])));
+  return `/hoc-vien/lop/${id}${giu.size ? `?${giu}` : ''}`;
+};
+
 /** 40a-1 (N484, khung v75 `.b-thieu`): "Thiếu điểm 6 HV · MT3 · 4 HV › …". Fast Track (42b): bấm thì mở bảng Mock Test, lọc đúng đợt; lớp thường: sang trang
  *  Test đúng lớp, đúng tuần. Đủ điểm thì không vẽ. */
-function DongThieuDiem({ classId, ft }: { classId: number; ft: boolean }) {
+export function DongThieuDiem({ classId, ft }: { classId: number; ft: boolean }) {
   const duong = `/cham/thieu-diem?classId=${classId}&tvv=all`;   // cả lớp, kể cả khi người xem còn là TVV
   const { data } = useApi<ThieuDiem>(duong);
   /* Lưu điểm ngay ở hồ sơ Lớp vô hiệu `/my-work` → số ở đây theo cùng nhịp gộp. */
@@ -350,6 +356,7 @@ function DongThieuDiem({ classId, ft }: { classId: number; ft: boolean }) {
     <p className="hsl-thieu">
       {ft ? <Link {...denLoc('thieu')} className="tong">{t('Thiếu điểm')} <b>{t('{n} HV', { n: x.hv })}</b></Link>
         : <span className="text-soon">{t('Thiếu điểm')} <b>{t('{n} HV', { n: x.hv })}</b></span>}
+      {x.chuyen > 0 && <span className="text-dim">{x.chuyen === x.hv ? t('đã chuyển lớp') : t('{n} HV đã chuyển lớp', { n: x.chuyen })}</span>}
       {/* Đợt 61: MT thêm (MT4.1) không ở Hồ sơ Lớp (Đợt 44) nên không lọc được ở bảng Mock Test: sang trang Test như lớp thường. */}
       {x.dot.map((d) => <Link key={d.dot} {...(ft && !d.dot.includes('.') ? denLoc(`thieu-${/\d+/.exec(d.dot)?.[0] ?? ''}`) : { to: duongLichTest({ classId, periodId: d.periodId }), className: 'di-trang' })}>{dichTenBai(d.dot)} · {t('{n} HV', { n: d.hv })} ›</Link>)}
       {x.tu2 > 0 && <span className="text-dim">{ft ? t('{n} HV thiếu từ 2 MT', { n: x.tu2 }) : t('{n} HV thiếu từ 2 đợt', { n: x.tu2 })}</span>}

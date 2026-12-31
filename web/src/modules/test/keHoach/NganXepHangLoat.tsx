@@ -1,3 +1,4 @@
+import { NgaySinh } from '../../classes/TenEm.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, invalidate } from '../../../lib/api.ts';
 import { baoXepCoHoanTac } from './hoanTacXep.ts';
@@ -28,7 +29,7 @@ const TONE_GHI_CHU: Record<BaiXemTruoc['ghiChu'], { tone: ToneNhan; chu: string 
 /** Lớp tự chọn khi mở panel, đổi cấp: còn học và có HV (K8-L15). */
 const lopTuChon = (ds: LopKH[]) => ds.find((l) => l.soHv > 0 && l.tomTat !== LOP_HET_KHOA) ?? null;
 
-type Hang = { studentId: number; ten: string; o: (d: DotChon) => { attemptId: number | null; kn: Parameters<typeof gomChip>[0] } };
+type Hang = { studentId: number; ten: string; dob?: string | null; o: (d: DotChon) => { attemptId: number | null; kn: Parameters<typeof gomChip>[0] } };
 
 /**
  * XẾP LỊCH TEST — KHUNG LỚP THƯỜNG (R9, mockup 14 (3); PR-XLMT K4-19, Q3: MỘT lớp mỗi lần) — `KhungPanel` rộng 720px: chip chương
@@ -58,7 +59,7 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
     .map(({ kind, tenBai }) => ({ loai: 'thuong' as const, kind, tenBai })), [th.data]);
 
   const hangs: Hang[] = useMemo(
-    () => (th.data?.hang ?? []).map((h) => ({ studentId: h.studentId, ten: h.ten, o: (d) => dotCuaEm({ loai: 'thuong', luoi: th.data!, hang: h }, d) })),
+    () => (th.data?.hang ?? []).map((h) => ({ studentId: h.studentId, ten: h.ten, dob: h.dob, o: (d) => dotCuaEm({ loai: 'thuong', luoi: th.data!, hang: h }, d) })),
     [th.data],
   );
   /* Đổi lớp: đợt, tick, xem trước làm lại từ đầu. */
@@ -265,7 +266,7 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
                           setDaChinh(true);
                           setTicked((s) => { const n = new Set(s); if (co) n.add(h.studentId); else n.delete(h.studentId); return n; });
                         }} />
-                      <span className="ten-hv min-w-0 flex-1">{h.ten}</span>
+                      <span className="ten-hv min-w-0 flex-1">{h.ten}<NgaySinh dob={h.dob} /></span>
                       <span className="shrink-0 text-xs text-slate-500">{tinhTrang}</span>
                     </label>
                     {loi && <div className="pb-1 pl-6 text-xs text-bad [overflow-wrap:anywhere]">{loi}</div>}

@@ -969,9 +969,12 @@ export function boRutYeuCau(p: Principal, id: number) {
     def?.hoanTacRut?.kiem?.(p, yc);
     /* PTA rà #2166: đối tượng đã không còn ý nghĩa (luật `chet` của loại — Case đóng, em thôi học / chuyển lớp…) hoặc có việc mới sau lúc rút → 409 có
        lý do, KHÔNG đưa thẻ về chờ rồi để lượt quét đóng lại. */
-    if (def?.chet && conn.prepare(`SELECT 1 FROM yeu_cau_duyet y WHERE y.id = ? AND (${def.chet.sql})`).get(id)) {
-      throw loi(409, '{lyDo} — không hoàn tác rút được; gửi yêu cầu mới nếu vẫn cần.', { lyDo: kem(def.chet.lyDo as Khoa) });   // lý do dịch theo khoá ở web
-    }
+    const kiemChet = () => {
+      if (def?.chet && conn.prepare(`SELECT 1 FROM yeu_cau_duyet y WHERE y.id = ? AND (${def.chet.sql})`).get(id)) {
+        throw loi(409, '{lyDo} — không hoàn tác rút được; gửi yêu cầu mới nếu vẫn cần.', { lyDo: kem(def.chet.lyDo as Khoa) });   // lý do dịch theo khoá ở web
+      }
+    };
+    if (!def?.hoanTacRut?.chetSau) kiemChet();
     const chan = def?.hoanTacRut?.chan?.(conn, yc, g.luc);
     if (chan) throw conflict(chan);
     if (conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = ? AND doi_tuong_loai = ? AND doi_tuong_id = ? AND trang_thai = 'cho' AND id != ?`)
@@ -979,6 +982,7 @@ export function boRutYeuCau(p: Principal, id: number) {
       throw conflict('Đã có yêu cầu mới đang chờ cho cùng việc này — không hoàn tác lần rút cũ được.');
     }
     daoLai(conn, g, p.userId);   // thẻ đã đổi sau khi rút (người khác xử lý / đã hoàn tác) → 409, không ghi gì
+    if (def?.hoanTacRut?.chetSau) kiemChet();   // ném trong giao dịch: phần vừa đảo cuộn lại
     def?.hoanTacRut?.sau?.(yc);
     writeAudit({ actorUserId: p.userId, action: 'request.withdraw_undo', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: metaCua(yc.loai).nhan,
       before: { trangThai: yc.trang_thai, lyDoDong: (yc as YeuCauRow & { ly_do_dong?: string | null }).ly_do_dong ?? null }, after: { trangThai: 'cho' } });
@@ -1040,6 +1044,13 @@ export function suaTraLoi(p: Principal, id: number, traLoi: unknown) {
       before: { traLoi: yc.tra_loi }, after: { traLoi: tl } });
     return { ok: true, id, trangThai: 'da_tra_loi' as const };
   });
+}
+
+/** Đợt 71c (K7-L14): đánh dấu đã đọc tin kết quả của thẻ `id` (Head quyết, trả lời, sửa trả lời). Chỉ thẻ do chính người gọi gửi (người khác: 404), chỉ tin của họ; cùng khoá với `traLoiChuaDoc`. */
+export function docTinKetQua(p: Principal, id: number): number {
+  if (!db().prepare('SELECT 1 FROM yeu_cau_duyet WHERE id = ? AND nguoi_xin = ?').get(id, p.userId)) throw notFound('Không tìm thấy yêu cầu này.');
+  return Number(db().prepare(`UPDATE notifications SET read_at = ?1 WHERE user_id = ?2 AND read_at IS NULL
+    AND (dedup_key = ?3 OR (dedup_key >= ?4 AND dedup_key < ?5))`).run(demoToday(), p.userId, `duyet_ket_qua:${id}`, `sua_tra_loi:${id}:`, `sua_tra_loi:${id};`).changes);
 }
 
 /** Duyệt hàng loạt — cùng MỘT loại có `hangLoat`. Mỗi thẻ một giao dịch: thẻ lỗi báo riêng (kèm mã HTTP — PR-GVb G7), thẻ khác vẫn xong. */

@@ -1,8 +1,9 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useRef, useState, type MutableRefObject } from 'react';
 import { t } from '@shared/i18n/index.ts';
-import { HANG_FT, RATIO_PASS_THRESHOLD, chenHan, khoangDai, type HangFt, type MocSos, type MocThuong, type MucSos, type OMoc } from '@shared/domain/index.ts';
+import { HANG_FT, RATIO_PASS_THRESHOLD, khoangDai, type HangFt, type MocSos, type MocThuong, type MucSos, type OMoc } from '@shared/domain/index.ts';
 import type { DuLieuCauHinh, LuuDs } from '../CauHinhCaseSos.tsx';
 import { DanhMucViec } from './BangDanhSach.tsx';
+import { useGacSua, type Gac } from '../useGacSua.tsx';
 import { Bang, OBang, type CotBang } from '../../../ui/Bang.tsx';
 
 /* Bảng chung (Bang) — tiêu đề chỉ chữ (G9); hàng tự vẽ (`hangRieng`) để mở khung sửa ngay dưới hàng. */
@@ -38,8 +39,8 @@ function NoiDungO({ o, moc, tenPa }: { o: OMoc; moc: MocSos; tenPa: (ma: string)
 }
 
 /** Khung sửa ô: PA quy chế (FT) + tick việc + "Cũng áp cho". `luu` nhận ô mới + các khoá ô áp cùng. */
-function KhungO({ tieuDe, o, moc, duLieu, coPa, cungAp, onThoi, onLuu, busy }: {
-  tieuDe: string; o: OMoc; moc: MocSos; duLieu: DuLieuCauHinh; coPa: boolean;
+function KhungO({ tieuDe, o, moc, duLieu, coPa, cungAp, onThoi, onLuu, busy, gacRef }: {
+  tieuDe: string; o: OMoc; moc: MocSos; duLieu: DuLieuCauHinh; coPa: boolean; gacRef: MutableRefObject<Gac | null>;
   cungAp?: { key: string; ten: string }[]; onThoi: () => void; onLuu: (o: OMoc, cung: string[]) => void; busy: boolean;
 }) {
   const [nhap, setNhap] = useState<OMoc>(o);
@@ -47,9 +48,11 @@ function KhungO({ tieuDe, o, moc, duLieu, coPa, cungAp, onThoi, onLuu, busy }: {
   const paGv = duLieu.phuong_an.du_lieu.muc.filter((m) => m.nhom === 'gv_tu_lam' && (!m.an || m.ma === o.pa?.loai));
   const viecChon = moc.viec.filter((v) => !v.an || o.viec.includes(v.ma));
   const doi = JSON.stringify(nhap) !== JSON.stringify(o) || cung.length > 0;
+  const { gac, hop } = useGacSua(doi, gacRef);
   return (
     <div className="grid gap-3.5 rounded-lg border bg-[color:var(--surface-2)] p-3.5" style={{ borderColor: 'var(--accent)' }}
-      onKeyDown={(e) => { if (e.key === 'Escape') onThoi(); }}>
+      onKeyDown={(e) => { if (e.key === 'Escape' && !hop) { e.preventDefault(); gac(onThoi); } }}>
+      {hop}
       <div className="text-[14px] font-bold text-slate-100">{tieuDe}</div>
       {coPa && (
         <div className="grid gap-2 sm:grid-cols-2">
@@ -90,7 +93,7 @@ function KhungO({ tieuDe, o, moc, duLieu, coPa, cungAp, onThoi, onLuu, busy }: {
       <div className="flex flex-wrap items-center gap-2">
         {doi && <span className="text-[13px] font-semibold text-soon">● {t('Chưa lưu · {n} ô', { n: 1 + cung.length })}</span>}
         <span className="ml-auto flex gap-2">
-          <button type="button" className="btn btn-ghost min-h-[44px] sm:min-h-0" onClick={onThoi}>{t('Đóng')}</button>
+          <button type="button" className="btn btn-ghost min-h-[44px] sm:min-h-0" onClick={() => gac(onThoi)}>{t('Đóng')}</button>
           <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={!doi || busy} onClick={() => onLuu(nhap, cung)}>
             {busy ? t('Đang lưu…') : t('Lưu {n} ô', { n: 1 + cung.length })}</button>
         </span>
@@ -103,6 +106,8 @@ export function MocSosFt({ duLieu, chiXem, luuDs }: ChungProps) {
   const moc = duLieu.moc_sos.du_lieu;
   const [chon, setChon] = useState<{ h: HangFt; s: MucSos } | null>(null);
   const [busy, setBusy] = useState(false);
+  const gacRef = useRef<Gac | null>(null);
+  const chuyen: Gac = (tiep) => (gacRef.current ? gacRef.current(tiep) : tiep());
   const tenPa = (ma: string) => duLieu.phuong_an.du_lieu.muc.find((m) => m.ma === ma)?.ten ?? ma;
   const luuO = async (o: OMoc, cung: string[]) => {
     if (!chon) return;
@@ -125,7 +130,7 @@ export function MocSosFt({ duLieu, chiXem, luuDs }: ChungProps) {
                     return (
                       <OBang key={s} c={COT_FT[i + 1]} className="!whitespace-normal border-l p-0 align-top" style={{ borderColor: 'var(--line)' }}>
                         {chiXem ? <div className="px-3 py-2.5">{noi}</div> : (
-                          <button type="button" aria-pressed={dang} aria-label={`${TEN_HANG[h]} · SOS ${s}`} onClick={() => setChon(dang ? null : { h, s })}
+                          <button type="button" aria-pressed={dang} aria-label={`${TEN_HANG[h]} · SOS ${s}`} onClick={() => chuyen(() => setChon(dang ? null : { h, s }))}
                             className={`block min-h-[96px] w-full px-3 py-2.5 text-left hover:bg-[color:var(--accent-soft)] ${dang ? 'bg-[color:var(--accent-soft)] shadow-[inset_3px_0_0_var(--accent)]' : ''}`}>{noi}</button>
                         )}
                       </OBang>
@@ -135,7 +140,7 @@ export function MocSosFt({ duLieu, chiXem, luuDs }: ChungProps) {
                 {chon?.h === h && (
                   <tr className="border-b" style={{ borderColor: 'var(--line)' }}>
                     <OBang c={COT_FT[0]} colSpan={4} className="!whitespace-normal p-3">
-                      <KhungO key={`${chon.h}-${chon.s}`} tieuDe={`${TEN_HANG[chon.h]} · SOS ${chon.s}`} o={moc.ft[chon.h][chon.s]} moc={moc} duLieu={duLieu} coPa busy={busy}
+                      <KhungO key={`${chon.h}-${chon.s}`} gacRef={gacRef} tieuDe={`${TEN_HANG[chon.h]} · SOS ${chon.s}`} o={moc.ft[chon.h][chon.s]} moc={moc} duLieu={duLieu} coPa busy={busy}
                         cungAp={HANG_FT.filter((x) => x !== chon.h).map((x) => ({ key: x, ten: TEN_HANG[x] }))} onThoi={() => setChon(null)} onLuu={luuO} />
                     </OBang>
                   </tr>
@@ -149,7 +154,7 @@ export function MocSosFt({ duLieu, chiXem, luuDs }: ChungProps) {
 
 type KhoaThuong = keyof MocThuong;
 const MOC_THUONG: { k: KhoaThuong; ten: string; phu: string; caseChu: string }[] = [
-  { k: 'progress', ten: 'Progress Test', phu: t('môn trượt · FOU, BE, ELE'), get caseChu() { return chenHan(t('Case mỗi môn trượt · xác nhận {han:xac_nhan_case}')); } },
+  { k: 'progress', ten: 'Progress Test', phu: t('môn trượt · FOU, BE, ELE'), caseChu: t('Case mỗi môn trượt · hạn Chủ nhật, tối thiểu 4 ngày') },
   /* QTV2-BAND (PTA XM-1): khoảng % đọc bản Ngưỡng lớp thường mới nhất (Band & ngưỡng) — getter: tính lúc vẽ, không lúc nạp mô-đun. */
   { k: 'final6069', get ten() { return `Final ${khoangDai('60_69', RATIO_PASS_THRESHOLD)}`; }, phu: t('lên'), caseChu: t('Case mỗi môn trượt') },
   { k: 'final5059Len', get ten() { return `Final ${khoangDai('50_59', RATIO_PASS_THRESHOLD)}`; }, phu: t('Head cho lên'), caseChu: t('Case mỗi môn trượt') },
@@ -174,6 +179,8 @@ export function MocSosThuong({ duLieu, chiXem, luuDs }: ChungProps) {
   const th = moc.thuong;
   const [chon, setChon] = useState<KhoaThuong | null>(null);
   const [busy, setBusy] = useState(false);
+  const gacRef = useRef<Gac | null>(null);
+  const chuyen: Gac = (tiep) => (gacRef.current ? gacRef.current(tiep) : tiep());
   const doi = (k: KhoaThuong, gt: Partial<MocThuong[KhoaThuong]>, chu: string) => luuDs('moc_sos', { ...moc, thuong: { ...th, [k]: { ...th[k], ...gt } } }, chu);
   const ten = (ma: string) => moc.viec.find((v) => v.ma === ma)?.ten ?? ma;
   const so = (k: KhoaThuong, truong: string, v: number, nhan: string) => <OSoSua v={v} chiXem={chiXem} nhan={nhan} onLuu={(n) => void doi(k, { [truong]: n } as any, t('Đã đổi {nhan}: {cu} → {moi}', { nhan, cu: v, moi: n }))} />;
@@ -198,7 +205,7 @@ export function MocSosThuong({ duLieu, chiXem, luuDs }: ChungProps) {
                   <OBang c={COT_THUONG[3]} className="border-l p-0" style={{ borderColor: 'var(--line)' }}>
                     {m.k === 'khongDatKyVong' || chiXem
                       ? <div className="px-3 py-3 text-[13px] text-slate-300">{th[m.k].viec.length ? th[m.k].viec.map(ten).join(' · ') : t('Không có việc')}</div>
-                      : <button type="button" aria-pressed={chon === m.k} onClick={() => setChon(chon === m.k ? null : m.k)}
+                      : <button type="button" aria-pressed={chon === m.k} onClick={() => chuyen(() => setChon(chon === m.k ? null : m.k))}
                           className={`block w-full px-3 py-3 text-left text-[13px] text-slate-300 hover:bg-[color:var(--accent-soft)] ${chon === m.k ? 'bg-[color:var(--accent-soft)] shadow-[inset_3px_0_0_var(--accent)]' : ''}`}>
                           {th[m.k].viec.length ? th[m.k].viec.map((x) => <span key={x} className="block">· {ten(x)}</span>) : t('Không có việc')} <span aria-hidden className="text-slate-500">›</span></button>}
                   </OBang>
@@ -206,7 +213,7 @@ export function MocSosThuong({ duLieu, chiXem, luuDs }: ChungProps) {
                 {chon === m.k && (
                   <tr className="border-b" style={{ borderColor: 'var(--line)' }}>
                     <OBang c={COT_THUONG[0]} colSpan={4} className="!whitespace-normal p-3">
-                      <KhungO key={m.k} tieuDe={`${m.ten} · ${m.phu}`} o={{ pa: null, viec: th[m.k].viec }} moc={moc} duLieu={duLieu} coPa={false} busy={busy}
+                      <KhungO key={m.k} gacRef={gacRef} tieuDe={`${m.ten} · ${m.phu}`} o={{ pa: null, viec: th[m.k].viec }} moc={moc} duLieu={duLieu} coPa={false} busy={busy}
                         onThoi={() => setChon(null)} onLuu={async (o) => { setBusy(true); const ok = await doi(m.k, { viec: o.viec }, t('Đã lưu việc · {moc}', { moc: m.ten })); setBusy(false); if (ok) setChon(null); }} />
                     </OBang>
                   </tr>

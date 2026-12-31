@@ -67,11 +67,10 @@ export function PanelChamSpeaking({ onDong, onDaLam, lop: lopUrl = null, onLop =
   };
   const tiep = onHet();
   const chinh = tiep ? <button type="button" className={hetLop || !hien ? 'btn btn-primary min-h-[44px] sm:min-h-0' : 'btn min-h-[44px] sm:min-h-0'} onClick={tiep.onClick}>{tiep.nhan}</button> : null;
-  /* CV-4 (mockup b2 chân "✓ Đã lưu · còn 3 HV"): số HV còn bài của lớp + dấu đã lưu khi có lần lưu trong lần mở này. */
-  const conHv = hien ? new Set(hien.rows.filter((r) => r.cho).map((r) => r.studentId)).size : 0;
+  /* CV-4 (mockup b2 chân): số bài còn của lớp (K3-L17: một HV thi hai lượt là hai ô, đếm bài cho khớp bảng) + dấu đã lưu khi có lần lưu trong lần mở này. */
   const demLuu = soLuu > 0 || (hien && !hetLop) ? (
     <span role="status" className="text-[13px]">{soLuu > 0 && <span className={`font-semibold ${LOP_DA_LUU}`}>✓ {t('Đã lưu {n} bài', { n: soLuu })}</span>}
-      {hien && !hetLop && <span className="tabular-nums text-dim">{soLuu > 0 ? ' · ' : ''}{t('còn {n} HV', { n: conHv })}</span>}</span>
+      {hien && !hetLop && <span className="tabular-nums text-dim">{soLuu > 0 ? ' · ' : ''}{t('còn {n} bài', { n: soCho(hien.rows) })}</span>}</span>
   ) : undefined;
   return (
     <KhungPanel hd="nhap-diem" tieuDe={t('Chấm Speaking')} dau={dau} loai={dau.loai} onDong={onDong}

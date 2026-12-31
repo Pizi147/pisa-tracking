@@ -79,7 +79,7 @@ const chiMt0Lop = (p: Principal, classId: number) => !can(p, PERMISSIONS.PLAN_WE
  * VAI-0 (N77, chủ SP 26/11 "Ẩn điểm, chỉ lịch"): BPXL xem / xếp Kế hoạch Test lớp chi nhánh KHÁC (không quyền xem lượt `attempt.view`) — máy chủ bỏ mọi trường điểm
  * (band từng kỹ năng, Overall, kỳ vọng, nhận xét — cả trong lượt S Ex) khỏi các dòng; chỉ còn lịch (tuần, lượt, trạng thái). Người xem được lượt: trả nguyên.
  */
-const KHOA_DIEM: ReadonlySet<string> = new Set(['diem', 'ovr', 'kyVong', 'nhanXet', 'band', 'overall']);   // S Ex: giữ lịch (tuần / ngày / trạng thái), bỏ điểm (PTA 26/11)
+const KHOA_DIEM: ReadonlySet<string> = new Set(['diem', 'ovr', 'kyVong', 'nhanXet', 'band', 'overall', 'dob']);   // S Ex: giữ lịch (tuần / ngày / trạng thái), bỏ điểm (PTA 26/11)
 const boDiem = (x: unknown): unknown => (Array.isArray(x) ? x.map(boDiem)
   : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([k]) => !KHOA_DIEM.has(k)).map(([k, v]) => [k, boDiem(v)])) : x);
 export function chiLich<T extends { hang: unknown }>(p: Principal, classId: number, kq: T): T {
@@ -429,7 +429,7 @@ export function luoiFT(p: Principal, classId: number, today: string = demoToday(
 
   const students = conn
     .prepare(
-      `SELECT s.id, s.full_name, s.student_code, s.status, e.started_at,
+      `SELECT s.id, s.full_name, s.dob, s.student_code, s.status, e.started_at,
               (SELECT cy.id FROM learning_cycles cy WHERE cy.student_id = s.id AND cy.status = 'active' ORDER BY cy.id DESC LIMIT 1) AS cycle_id,
               /* XEP-MT-NHAC: lộ trình cho cờ thieuMt — đã thi thật → NULL (không nhắc), như danhSachLop. */
               (SELECT CASE WHEN ${DA_THI_THAT_SQL('cy')} THEN NULL ELSE cy.route END FROM learning_cycles cy
@@ -542,7 +542,7 @@ export function luoiFT(p: Principal, classId: number, today: string = demoToday(
       }
     }
     return {
-      studentId: s.id as number, ten: s.full_name as string, ma: s.student_code as string,
+      studentId: s.id as number, ten: s.full_name as string, dob: (s.dob ?? null) as string | null, ma: s.student_code as string,
       /* PR-XTHV: lộ trình đang chạy — tab "Xếp theo học viên" đọc `/cycles/:id/suggested-mocks` (lịch gợi ý, kỳ vọng). */
       cycleId: (s.cycle_id ?? null) as number | null,
       vaoMuon: laVaoMuon(s.started_at ?? null, cls.start_date ?? null), dot,
@@ -1205,7 +1205,7 @@ export function luoiThuong(p: Principal, classId: number, today: string = demoTo
             AND x.attempt_no <= ${SO_BAI_GOC} AND (x.class_id = e.class_id OR x.student_id IN (SELECT y.student_id FROM enrollments y WHERE y.class_id = e.class_id AND y.status = 'active'))) AS test_cuoi` : '';
   const students = conn
     .prepare(
-      `SELECT s.id, s.full_name, s.student_code${testCuoi}
+      `SELECT s.id, s.full_name, s.dob, s.student_code${testCuoi}
          FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active'
         WHERE e.class_id = ? AND ${HV_DANG_HOC_SQL('s')}
         ORDER BY s.full_name`,
@@ -1300,7 +1300,7 @@ export function luoiThuong(p: Principal, classId: number, today: string = demoTo
       const a = theoEm.get(`${s.id}:${kind}`);
       dot[kind] = a ? dotCua(a) : { attemptId: null, kn: {} };
     }
-    return { studentId: s.id as number, ten: s.full_name as string, ma: s.student_code as string, dot, mt0: mt0Cua.get(s.id) ?? null, ...(hvVang.has(s.id) ? { vangTuan: true } : {}) };
+    return { studentId: s.id as number, ten: s.full_name as string, dob: (s.dob ?? null) as string | null, ma: s.student_code as string, dot, mt0: mt0Cua.get(s.id) ?? null, ...(hvVang.has(s.id) ? { vangTuan: true } : {}) };
   });
 
   const gc = docGhiChu(classId, students.map((s) => ({ id: s.id as number, cycleId: null })), false);   // OV-15c (C21)

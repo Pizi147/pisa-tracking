@@ -49,8 +49,8 @@ function Cuoi({ c }: { c: Dong['cuoiKhoa'] }) {
   return c.tyLe === null ? Gach : <Nhan tone={toneDai(c.dai)}>{`${Math.round(c.tyLe * 100)}%`}</Nhan>;
 }
 
-const So = ({ nhan, v, tone }: { nhan: string; v: number | undefined; tone?: 'dat' | 'chua' | 'warn' }) => (
-  <div className="min-w-[120px] rounded-khung border px-3 py-1.5 max-sm:min-w-0 max-sm:flex-1 max-sm:px-2.5" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
+const So = ({ nhan, v, tone, ten }: { nhan: string; v: number | undefined; tone?: 'dat' | 'chua' | 'warn'; ten?: string }) => (
+  <div title={ten} className="min-w-[120px] rounded-khung border px-3 py-1.5 max-sm:min-w-0 max-sm:flex-1 max-sm:px-2.5" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
     <small className="block text-xs text-slate-500">{nhan}</small>
     <strong className={`text-xl font-bold tabular-nums max-sm:text-base ${v && tone === 'dat' ? 'text-kq-bang' : v && tone === 'chua' ? 'text-kq-duoi' : v && tone === 'warn' ? 'text-soon' : 'text-slate-100'}`}>{v ?? 0}</strong>
   </div>
@@ -73,19 +73,24 @@ export function TabTongKetLop({ classId }: { classId: number }) {
     <Link className="link inline-flex min-h-[44px] items-center text-left font-bold sm:min-h-0" to={`/hoc-vien/${d.studentId}`} onClick={(e) => e.stopPropagation()}>{d.ten}</Link>
   );
   const moRong = data.dong.length === 0;
+  /* Đợt 71h: các ô cộng đủ số HV của lớp: HV học tới cuối mà không vào ô nào (không Target, không thi, chuyển đi…) và HV rời sớm. */
+  const khac = data.dong.filter((d) => !d.roiSom && !(ft ? d.ketLuan === 'reached' || d.ketLuan === 'not_reached' || (!!d.thiThat && !d.thiThat.khongThi && d.thiThat.ovr === null) : ['len_ft', 'len_lop', 'hoc_lai'].includes(d.huongKhoa ?? '')));
+  const roi = data.dong.filter((d) => d.roiSom), tenCac = (ds: Dong[]) => ds.map((d) => d.ten).join(', ');
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         {ft ? (
           <>
-            <So nhan={t('Học viên')} v={data.dai.hocVien} /><So nhan={t('Đạt Target')} v={data.dai.datTarget} tone="dat" />
+            <So nhan={t('Học viên')} v={data.dong.length} /><So nhan={t('Đạt Target')} v={data.dai.datTarget} tone="dat" />
             <So nhan={t('Chưa đạt')} v={data.dai.chuaDat} tone="chua" /><So nhan={t('Chờ kết quả')} v={data.dai.choKetQua} />
           </>
         ) : (
           <>
-            <So nhan={t('Học viên')} v={data.dai.hocVien} /><So nhan={t('Lên FT')} v={data.dai.lenFt} /><So nhan={t('Lên lớp')} v={data.dai.lenLop} /><So nhan={t('Học lại')} v={data.dai.hocLai} tone="warn" />
+            <So nhan={t('Học viên')} v={data.dong.length} /><So nhan={t('Lên FT')} v={data.dai.lenFt} /><So nhan={t('Lên lớp')} v={data.dai.lenLop} /><So nhan={t('Học lại')} v={data.dai.hocLai} tone="warn" />
           </>
         )}
+        {khac.length > 0 && <So nhan={t('Khác')} v={khac.length} ten={tenCac(khac)} />}
+        {roi.length > 0 && <So nhan={t('Rời sớm')} v={roi.length} ten={tenCac(roi)} />}
       </div>
       <section className="card overflow-clip">
         {moRong && <Empty title={t('Lớp chưa có học viên nào')} />}

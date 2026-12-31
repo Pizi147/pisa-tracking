@@ -40,7 +40,7 @@ export const LOAI_THEO_DOI_VIEC = ['cham', 'bc_ph', 'case'] as const;
  * Đợt 7 · Việc 1: + 4 dòng nhắc MT (ghi đè ở `ghiDe.ts`; Đợt 47 bỏ Nhập điểm MT cũ): Xếp lại MT trùng tuần · Xếp lại lịch · MT sau ngày thi ·
  * Nhập dự kiến thi (theo HV). Người của việc đọc / ghi Lịch MT qua `vaiViecMtEm` (Đợt 3).
  */
-export const LOAI_NHAC_MT = ['mt_trung', 'xep_lai_vang', 'mt_thi', 'du_kien_thi'] as const;
+export const LOAI_NHAC_MT = ['mt_trung', 'xep_lai_vang', 'mt_thi', 'thieu_mt', 'du_kien_thi'] as const;
 export const LOAI_NHAC = ['khai_bac', 'ky_vong', 'bc_ph_dot', 'no_owner', ...LOAI_NHAC_MT] as const;
 export type LoaiNhac = (typeof LOAI_NHAC)[number];
 /** Dòng nhắc có ghi đè người phụ trách (`ghiDe.ts`): Khai bậc · Kỳ vọng · 4 dòng MT. */
@@ -424,7 +424,7 @@ const BANG_NHAC = LOAI_NHAC.filter((l) => l !== 'no_owner').map((l) => `k:${l}`)
  */
 function loTrinhNhacMt(loai: string, khoa: string): number | null {
   const so = khoa.slice(khoa.indexOf(':') + 1).split(':');
-  const sql = loai === 'mt_thi' ? 'SELECT id AS cy FROM learning_cycles WHERE id = ?1'
+  const sql = loai === 'mt_thi' || loai === 'thieu_mt' ? 'SELECT id AS cy FROM learning_cycles WHERE id = ?1'
     : loai === 'xep_lai_vang' ? 'SELECT cycle_id AS cy FROM assessment_attempts WHERE id = ?1'
     : loai === 'du_kien_thi' ? 'SELECT a.cycle_id AS cy FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE iv.id = ?1'
     : loai === 'mt_trung' ? `SELECT MIN(a.cycle_id) AS cy FROM assessment_attempts a JOIN attempt_skills ask ON ask.attempt_id = a.id

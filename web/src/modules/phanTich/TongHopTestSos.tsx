@@ -22,7 +22,7 @@ import type { SheetDep } from '../../lib/xlsxDep.ts';
 import { NGON_NGU, dich, t } from '@shared/i18n/index.ts';
 import {
   CHUONG_TRINH_LABEL, GOI_Y_XU_LY, THEO_DONG, THEO_DONG_COT_DAU, THEO_DONG_DANH_TU,
-  NHAN_NHOM_CON, NHOM_COT, bangXuatTongHop, cotHienDaLuu, cotSoLieu, cotTheoDuLieu, cotTongHopFor, mauOKetQua, mondayOfDate, ngay, nhanKhoang, nhomCotHien, nhomCotLabel, nhomCotNhanNgan, oKhongApDung, bangXuatKyNangPa,
+  NHAN_NHOM_CON, NHOM_COT, bangXuatTongHop, cotHienDaLuu, cotSoLieu, cotTheoDuLieu, cotTongHopFor, mauOKetQua, tyLeDuDiem, mondayOfDate, ngay, nhanKhoang, nhomCotHien, nhomCotLabel, nhomCotNhanNgan, oKhongApDung, bangXuatKyNangPa,
   type ChuongTrinh, type CotTongHop, type KyNangPaKq, type DongTongHop, type KhoangNgay, type MauOKetQua, type NhomCot, type TheoDong, type TongHopKetQua,
 } from '@shared/domain/index.ts';
 
@@ -351,6 +351,8 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
   };
   const tong = data?.tong ?? {};
   const luot = tong.luot ?? 0;
+  const duDiem = luot - (tong.chuaDu ?? 0);
+  const phanTram = (k: string) => { const p = tyLeDuDiem(tong[k] ?? 0, tong); return p == null ? undefined : `${p} %`; };
   const quaHanTong = tong.choDuyetQuaHan ?? 0;
   /* PT-GON (M4): mức SOS bằng 0 không thành chip "SOS 3 · 0"; không mức nào → "0". */
   const chipSos = (['sos1', 'sos2', 'sos3'] as const).filter((k) => (tong[k] ?? 0) > 0).map((k): ReactNode => (
@@ -358,10 +360,10 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
   ));
   const chiSo: ChiSo[] = !data ? [] : [
     { ten: laThuong ? t('Bài kiểm tra') : t('Lượt MT'), ky: t('trong kỳ'), gt: soTong('luot'), mau: t('{n} HV', { n: data.soHv }) },   // PT-GON (M3): số tuần / lớp đã ở chip đầu bảng
-    /* V2 (đặc tả 9.7): mỗi mức SOS một ô — "n · x %" trên Lượt MT; tên ô là chip SOS (dáng V5), số bấm → panel đúng mức. Lớp thường: phần chưa đạt của Progress. */
-    ...(laThuong ? (['gk-1', 'gk-2'] as const).map((k): ChiSo => ({ ten: `Progress · ${dich(cotSo(k)?.nhan(ct) ?? k)}`, gt: soTong(k), nho: luot ? `${Math.round(((tong[k] ?? 0) * 100) / luot)} %` : undefined }))
+    /* V2 (đặc tả 9.7): mỗi mức SOS một ô — "n · x %" trên lượt đủ điểm (G30); tên ô là chip SOS (dáng V5), số bấm → panel đúng mức. Lớp thường: phần chưa đạt của Progress. */
+    ...(laThuong ? (['gk-1', 'gk-2'] as const).map((k): ChiSo => ({ ten: `Progress · ${dich(cotSo(k)?.nhan(ct) ?? k)}`, gt: soTong(k), nho: phanTram(k), mau: t('trên {n} bài đủ điểm', { n: duDiem }) }))
       : (['sos1', 'sos2', 'sos3'] as const).map((k, i): ChiSo => ({
-        ten: <span className={`${CHIP_VUONG} px-1.5 ${MAU_O[k]}`}>SOS {i + 1}</span>, gt: soTong(k), nho: luot ? `${Math.round(((tong[k] ?? 0) * 100) / luot)} %` : undefined, mau: t('trên lượt MT'),
+        ten: <span className={`${CHIP_VUONG} px-1.5 ${MAU_O[k]}`}>SOS {i + 1}</span>, gt: soTong(k), nho: phanTram(k), mau: t('trên {n} lượt đủ điểm', { n: duDiem }),
       }))),
     { ten: t('Thiếu điểm'), gt: soTong('chuaDu', 'text-soon'), mau: laThuong ? undefined : t('gồm SOS tạm') },
     /* PT-LOP-THUONG (mockup v13 B): lớp thường bỏ thẻ "Chưa chốt PA" — PA xem ở tab Hiệu quả PA. */

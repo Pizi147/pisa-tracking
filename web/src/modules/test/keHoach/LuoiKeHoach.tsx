@@ -1,3 +1,4 @@
+import { NgaySinh } from '../../classes/TenEm.tsx';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { lazyHop } from '../../../ui/lazyHop.tsx';
 import { Link } from 'react-router-dom';
@@ -161,7 +162,7 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
               </th>
             ))}
             {/* B23 (mockup V11): cột "+ MT ▾" có tiêu đề nhìn thấy "Thêm". */}
-            {loai === 'ft' && !chiXem && <th scope="col" className="kh-th">{t('Thêm')}</th>}
+            {loai === 'ft' && !chiXem && <th scope="col" className="kh-th kh-cot-them">{t('Thêm')}</th>}
             <th className="kh-th" aria-hidden></th>
           </tr>
         </thead>
@@ -173,6 +174,7 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
               {/* Q-d (chủ SP 03/11): bỏ "vào muộn" — lượt không áp dụng đã là "—" trong ô. Tên đủ, xuống dòng (ý 7). */}
               <td className="kh-td kh-td-giua sticky-col">
                 {chiLich ? <span className="ten-ho-so">{h.ten}</span> : <Link to={duongHoSoHocVien(h.studentId)} className="ten-ho-so">{h.ten}</Link>}
+                <NgaySinh dob={h.dob} />
                 {/* N239: lộ trình lệch thứ tự MT từ trước luật chặn — nhắc Head chỉnh một lần (lần chỉnh sau phải theo thứ tự). */}
                 {loai === 'ft' && (h as HangFT).lechThuTu && <span className="block text-xs font-semibold text-[color:var(--warn)]">{t('Lệch thứ tự MT')}</span>}
               </td>
@@ -237,7 +239,7 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
                 );
               })}
               {loai === 'ft' && !chiXem && (
-                <td className="kh-td kh-td-giua">
+                <td className="kh-td kh-td-giua kh-cot-them">
                   <div className="flex flex-col items-start gap-1">
                     {/* G1-09: hàng đã có ô "Xếp MT{n}" (MT kế tiếp còn trống) → "+ MT" không lặp mục MT{n}, chỉ còn S Ex. */}
                     <NutThemLuot hang={h as HangFT} themMt0={!data.cotMt0} coXep={cots.some((c) => c.dot.loai === 'ft' && c.dot.attemptNo === (h as HangFT).soKeTiep && o(h, c).attemptId === null && !o(h, c).huy)}
@@ -270,7 +272,7 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
                       </div>
                     </td>
                   ))}
-                  {!chiXem && <td className="kh-td" aria-hidden />}
+                  {!chiXem && <td className="kh-td kh-cot-them" aria-hidden />}
                   <td className="kh-td" aria-hidden />
                 </tr>
               );

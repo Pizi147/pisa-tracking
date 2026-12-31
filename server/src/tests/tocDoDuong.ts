@@ -47,6 +47,7 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Tổng quan QL', vai: ['QL', 'QT'], url: '/highlights' },
   { trang: 'Tổng quan TVV / CX', vai: ['TVV', 'CX', 'QT'], url: '/tong-quan/hoc-vien' },   // OV-10c: QT đi nhánh CX (mọi em) trên chi nhánh mẫu
   { trang: 'Tổng quan CX', vai: ['CX'], url: '/tong-quan/hoc-vien?branchId={cn}' },
+  { trang: 'Tổng quan CX', vai: ['CX'], url: '/tong-quan/hoc-vien?hop=1' }, { trang: 'Tổng quan CX', vai: ['CX'], url: '/tong-quan/hoc-vien?hop=1&branchId={cn}' },   // Đợt 71c (L2-L05): kèm việc Kết quả họp của chi nhánh đang chọn
   { trang: 'Tổng quan Admin', vai: ['ADMIN'], url: '/tong-quan/mock-test' },
   { trang: 'Tổng quan Admin', vai: ['ADMIN'], url: '/highlights' },
   { trang: 'Tổng quan QL', vai: ['QL', 'QT'], url: '/tong-quan/chi-nhanh' },
@@ -860,6 +861,7 @@ export const TRAN: Record<string, number> = {
   'TVV /my-work': 21,   // Đợt 10 (N326): +1 câu cố định — bảng giờ của hạn (`moc_he_thong`, nhớ theo mốc) · PR-63: +1 câu cố định — hạn phần Meeting đọc bản Case & SOS đang dùng (nhớ request, không theo số dòng) · MYWORK-TVV: đo 9 câu (seed, không kèm quét nền) → max(đo + 10, ⌈đo × 1,3⌉); bản chép TVV 66: 14–21 câu
   'TVV /tong-quan/tvv/em': 23,   // GD-8a: đo 13 câu (thay /tong-quan/hoc-vien 17 + /tong-quan/tvv 4) → max(đo + 10, ⌈đo × 1,3⌉)
   'TVV /tong-quan/hoc-vien': 25,   // TL-NEN: đo 54 (trước 68); RA-DOC-0611: đo 46 (trước 48); GIAM-DOC-0611: đo 16 (trước 46) — cờ Thiếu thông tin không dựng cả danh sách
+  'CX /tong-quan/hoc-vien?hop=1': 31, 'CX /tong-quan/hoc-vien?hop=1&branchId=1': 31,   // Đợt 71c (L2-L05): đo 21 (không hop 18) → max(đo + 10, ⌈đo × 1,3⌉)
   'CX /tong-quan/hoc-vien': 26,   // TL-NEN: đo 71 (trước 80); RA-DOC-0611: đo 60 (trước 62); GIAM-DOC-0611: đo 17 (trước 60) — cờ Thiếu thông tin không dựng cả danh sách
   'QT /tong-quan/hoc-vien': 25,   // TL-NEN: đo 70 (trước 81); RA-DOC-0611: đo 59 (trước 61); GIAM-DOC-0611: đo 16 (trước 59) — cờ Thiếu thông tin không dựng cả danh sách
   'CX /tong-quan/hoc-vien?branchId=1': 26,   // {cn} = Móng Bình; TL-NEN: đo 62 (trước 75); RA-DOC-0611: đo 52 (trước 54); GIAM-DOC-0611: đo 16 (trước 52) — cờ Thiếu thông tin không dựng cả danh sách
@@ -2567,6 +2569,8 @@ export const TRAN_DOI_LUOT_SAU = { luu: 121, kiemThem: 1 };   // Đợt 7 · Vi�
  *  N276 (PR-53): quay lại ngay khôi phục Case lần Tạm dừng bỏ vào Thùng rác (`khoiPhucMuc` sẵn có, như Hoàn tác Tạm dừng) — đo 172 → 207 (+35: 1 câu nhật ký + phần khôi phục Case / PA của HV seed). */
 export const TRAN_QUAY_LAI = { get: 94, hen: 45, sua: 33, ngay: 386 };   // Đợt 62i (N543): lưu hẹn giao việc, báo người ngay (đo 12 → 42), Hoàn tác hẹn đảo lại việc, tin (đo 9 → 30), không theo số HV; tới tuần không giao lần nữa · 43b: đo trong một request như lúc chạy thật, 380 — đổi lớp là Case đổi chủ ngay (chốt người vừa xong 23 câu + ghi lô 14 câu, trước đây chạy lúc GV mới bấm nhận), không theo số Case · Đợt 39b-3: 373 → 377, bốn câu cố định (mốc PA theo lịch MT vừa dời, hạn Thêm PA, kỳ PA khi đổi lớp, quyết định Bảo lưu / Dừng học), không theo số Case, số PA (prDot39b3 39b3-11) · Đợt 49a (N503): ngay 372 → 373 — gỡ tin vi phạm hỏi Head một lần khi lớp đích chưa có GVCN (cố định) · Đợt 37a (N489): quay lại ngay sang lớp khác chụp mọi bảng của HV để Hoàn tác — số câu đọc thêm cố định, đi vài lượt mạng nhờ `ghiGop` (đo N224-31: 223 → 369 câu; lượt mạng đo ở prDot37a 37a-13: 347 → 134) · Đợt 13 (N367): GET thêm việc sẽ giao của mọi lớp chọn được cho hộp báo — đọc theo lô, BPXL tra theo chi nhánh, không theo số lớp: đo 92 (trước 80) · Đợt 9 (N329): tin "chuyển vào lớp" gửi cả GV bộ môn + Head — câu đọc người nhận gộp một, thêm đúng một câu cố định, không theo số người: ngay 225 → 226 · Đợt 7 · Việc 2: + câu đọc ghi đè Nhập điểm (`ghiDeHieuLuc`, nhớ theo request), đọc lại sau mỗi lần ghi viec_khoa: ngay 222 → 225 · PR-90 (N301): ngay 215 → 222 — `chotHanXuLy` đối chiếu nhắc nhở và gỡ tin, 3 câu cố định mỗi lần chốt (đường này chốt hai lần), đo 221
 export const TRAN_CHIP_BC = 10;   // đo 9 (gồm đọc lớp, quyền, tiến độ, tuỳ chỉnh đợt) — không đổi theo số đợt
+/** Đợt 75b (N577): POST /classes/:id/ban-giao/xac-nhan · Hoàn tác · POST /ban-giao-gv/:id/xac-nhan-hv: không theo số HV (10 HV = 20 HV). Đo trong prDot75b 75b-11. */
+export const TRAN_XAC_NHAN_NHIEU = { chuyenLop: 38, hoanTac: 29, doiGv: 26 };   // đo 28 (xác nhận một HV 27) · 19 · 16 → max(đo + 10, ⌈đo × 1,3⌉)
 /** N71: `/my-work` của GV lớp đã kết thúc còn việc (Báo cáo PH, bàn giao, Ghi kết quả PA GV cũ) — đo ở prN71 (myWork trong request). */
 export const TRAN_DOI_NGUOI_CHAM = { post: 40, myWork: 66 };   // Đợt 7 · Việc 2: +2 — Nợ điểm đọc ghi đè Nhập điểm (`giaoCham` → `ghiDeHieuLuc`, một câu, đọc lại sau ghi) → đo 40 · N225 (PR-32): đo seed 15/12 POST 32 câu (cổng + `noDiemKemTuan` một lớp + chốt việc vừa xong + ghi + nhật ký + chuông) · /my-work người nhận có nhóm đã chuyển 60 → đo + 6. Bản chép thật (lớp 15 L, 23/11 → nay): POST 29 · /my-work 55 (main 52)
 export const TRAN_MY_WORK_GV_LOP_CU = 64;   // N167 tên ghi đè +1: `tenGhiDeMap` (nhớ theo bảng — nguội trong phép kiểm sau xoaNho; request thật 0 câu khi không ai đổi tên việc) · N154 PR2 +1: `ghiDeHieuLuc` (một câu mỗi request) → đo 63 · đo 54 (GV demo dạy ~15 lớp) · N140: +1 câu đọc Case giữ (`caseDangGiu`, nhớ theo bảng — một lần mỗi request) → đo 61 · N140 PR-A2: +1 câu dòng "Nhận Case" (chỉ khi có Case chờ nhận người xem thấy) → đo 62
@@ -2787,7 +2791,7 @@ export const TAI_TRANG: Record<string, { vai: Vai; urls: string[]; tran: number 
   },
   'CX trang Tổng quan': {
     vai: 'CX', tran: 80,   // NHẸ HƠN PR-3: `gon=1` + "Em cần chú ý" (sos23) — đo 61 (không đổi) ·   // CHUONG-V2: bỏ /notifications khỏi lượt mở trang — đo 61 → max(61 + 10, ⌈61 × 1,3⌉) ·   // RA-DOC-0611: đo 109 (trước 111) → max(109 + 10, ⌈109 × 1,3⌉)
-    urls: ['/demo/session', '/anh-nguoi', '/ref/branches', '/tong-quan/hoc-vien', '/tong-quan/v5?ct=ft&gon=1', '/my-work', '/tong-quan/chi-nhanh/sos23?ids={sos23}'],   // UI-TONG-QUAN: một GET · N52: + badge `/my-work` · NHẸ HƠN PR-3: + "Em cần chú ý" (panel SOS 2–3)
+    urls: ['/demo/session', '/anh-nguoi', '/ref/branches', '/tong-quan/hoc-vien?hop=1', '/tong-quan/v5?ct=ft&gon=1', '/my-work', '/tong-quan/chi-nhanh/sos23?ids={sos23}'],   // UI-TONG-QUAN: một GET · N52: + badge `/my-work` · NHẸ HƠN PR-3: + "Em cần chú ý" (panel SOS 2–3)
   },
   /* K7-06 (PR-17): tab Ý thức / SOS của Phân tích — ô Lớp + tên lớp đang chọn dùng CHUNG một `/ref/classes` của trang (trước: tab con gọi lại, 3 lần / tab). */
   'QL Phân tích · Ý thức': {

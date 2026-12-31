@@ -3,6 +3,7 @@ import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { thongBaoVang } from '../cham/thongBaoVang.ts';
 import { guiHuyDiem } from '../cham/huyDiem.ts';
+import { laGiuDiem } from './ScoreEntry.tsx';
 import { KhungPanel, Truong, useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
@@ -44,7 +45,8 @@ export type HopThaoTacProps = {
   quanLy: boolean;
   /** Chủ SP 28/10: GVCN lớp đó — dời kỹ năng tuần ĐÃ QUA sang tuần đã qua / tuần này (máy chủ `gvcnDoiMtCu`). */
   gvcn?: boolean;
-  row: { periodId: number | null; weekStart: string | null; deadline?: string | null; vangRa?: VangRa | null; /** Đợt 63c (N38): đã huỷ / đã vắng thì dời vào đúng tuần đó được. */ sit?: string | null };
+  row: { periodId: number | null; weekStart: string | null; deadline?: string | null; vangRa?: VangRa | null; /** Đợt 63c (N38): đã huỷ / đã vắng thì dời vào đúng tuần đó được. */ sit?: string | null;
+    /** Đợt 71e: điểm ô lúc mở — lớp thường [điểm, tổng]; MT theo ô { listening: [số câu, band, 4 tiêu chí] }. Người khác vừa chấm thì ghi vắng hỏi trước. */ diemLucMo?: (number | null)[] | Record<string, (number | null)[]> };
   /** Mở từ hộp xếp lịch nổi (`HopKyNang`, z-60): panel nằm trên hộp đó và không thay panel đang mở bên dưới (PR-LM). */
   trongHop?: boolean;
   /** Đợt 26 (mockup v65 k4): ô / nút vừa bấm — Vắng mở hộp nhỏ ngay dưới nó thay panel; không có thì vẫn panel. */
@@ -74,6 +76,7 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
   const [loiMay, setLoiMay] = useState<string | null>(null);
   /** PR-MTGON: Huỷ kỹ năng đã có điểm → máy chủ 409; hỏi "Xoá điểm và huỷ kỹ năng?", lần bấm sau gửi `xoaDiem`. */
   const [xoaDiem, setXoaDiem] = useState(false);
+  const [diemLucMo] = useState(row.diemLucMo);
   useBaoDangSua(!!neo && thaoTac === 'bao-vang' && !!lyDo.trim());   // hộp nhỏ mở từ lưới trong panel: đóng panel thì hỏi trước khi bỏ chữ
   if (!thaoTac) return null;
   const tt = thaoTac;
@@ -110,7 +113,7 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
         daoLich = (await api.post<{ dao?: number }>(`${goc}/week`, { periodId: tuan!.periodId, reason: lyDoGui ?? null, force, hoanTac: true }))?.dao;
         return `${tt === 'doi-lich' ? t('Đã dời lịch Test') : t('Đã lên lịch Test')} ${mon} ${tt === 'doi-lich' ? t('sang') : t('vào')} ${tuanLich(tuan!.weekStart, homNay)}`;
       case 'doi-han':
-        await api.post(`${goc}/deadline`, { deadline: han, reason: lyDoGui ?? null });
+        daoLich = (await api.post<{ dao?: number }>(`${goc}/deadline`, { deadline: han, reason: lyDoGui ?? null, hoanTac: true }))?.dao;
         return t('Đã dời hạn chấm {mon} tới {ngay}', { mon, ngay: ngay(han) });
       case 'bo-ky-nang':
         diemVua = !!(await api.post<{ daXoaDiem?: boolean }>(`${goc}/skip`, { skipped: true, reason: lyDoGui, xoaDiem }))?.daXoaDiem;
@@ -118,12 +121,12 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
       case 'bao-vang': {
         /* OV-11a (CA3-1): một câu thông báo cho mọi cổng ghi vắng — nói đúng hậu quả máy chủ trả (`cauDaGhiVang`). */
         if (laThuong) {
-          const r = await api.put<any>(`/regular/attempts/${attemptId}/scores/${encodeURIComponent(skill)}`, { noShow: true, lyDo: lyDoGui });
+          const r = await api.put<any>(`/regular/attempts/${attemptId}/scores/${encodeURIComponent(skill)}`, { noShow: true, lyDo: lyDoGui, diemLucMo });
           catVua = !!r?.daCat; lapVang = !!r?.lapVang;
           vangVua = r?.khongDuThi ? { kq: 'khong-du-thi' } : r?.moved ? { kq: 'doi', tuanMoi: r.tuanMoi } : { kq: 'cho-o-kia' };
           return cauDaGhiVang(mon, hocVien ?? undefined, vangVua);
         }
-        const r = await api.post<{ daDoi: boolean; tuanMoi: string | null; huyVang?: boolean; khongDuThi?: boolean; canhBao?: string | null; daCat?: boolean }>(`${goc}/bao-vang`, { lyDo: lyDoGui });
+        const r = await api.post<{ daDoi: boolean; tuanMoi: string | null; huyVang?: boolean; khongDuThi?: boolean; canhBao?: string | null; daCat?: boolean }>(`${goc}/bao-vang`, { lyDo: lyDoGui, diemLucMo });
         catVua = !!r.daCat;
         const kq: KetQuaVang | null = r.khongDuThi ? { kq: 'khong-du-thi' }
           : r.daDoi ? { kq: 'doi', tuanMoi: tuanLich(r.tuanMoi, homNay), canhBao: r.canhBao ?? null }
@@ -140,7 +143,7 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
   /* NHAP-DIEM-b (PTA 14/11): Vắng trên kỹ năng đã có điểm — máy chủ cất điểm (không hỏi) → Hoàn tác = Khôi phục (điểm về + bỏ vắng). */
   let catVua = false;
   let lapVang = false;   // máy chủ nhận lần gửi lặp, không ghi gì: không mời Hoàn tác
-  let daoLich: number | undefined;   // Đợt 63c: đặt / dời lịch có Hoàn tác (bản chụp máy chủ)
+  let daoLich: number | undefined;   // Đợt 63c: đặt / dời lịch, 71e: dời hạn chấm có Hoàn tác (bản chụp máy chủ)
   let diemVua = false;   // Xoá kỹ năng kèm xoá điểm
   const hoanTacVang = async () => {
     try {
@@ -180,6 +183,7 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
       /* T15: cảnh báo (hai đợt quá gần) cần người xác nhận lại — lần bấm sau gửi `force`. */
       if ((tt === 'doi-lich' || tt === 'dat-lich') && e.message.includes(t('{x} Xác nhận lại nếu vẫn muốn xếp vào tuần này.', { x: '' }).trim())) setCanhBao(e.message);
       else if (tt === 'bo-ky-nang' && e instanceof ApiError && e.status === 409) setXoaDiem(true);
+      else if (laGiuDiem(e)) { onDone(); dong(); }   // Đợt 71e: giữ điểm người kia vừa chấm
       else setLoiMay(e.message);
     } finally { setBusy(false); }
   };

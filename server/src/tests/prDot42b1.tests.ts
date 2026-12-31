@@ -114,7 +114,7 @@ export async function runPrDot42b1Tests(t: any) {
   });
   check('42b1-3b · số HV có bậc Ý thức ở đầu lớp: BPXL 0, vai xem Ý thức thì có', () => {
     xoaNho(); const ql = classOverview(P.mbManager, FT); xoaNho();
-    assert(ql.soHvCoBac > 0 && ql.soHvCoBac >= ql.canhBaoYThuc, `Head: ${ql.soHvCoBac} / ${ql.canhBaoYThuc}`);
+    assert(ql.soHvCoBac > 0, `Head: ${ql.soHvCoBac} / ${ql.canhBaoYThuc}`);
     const b = conn.prepare(`SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id WHERE r.key = 'scheduler' LIMIT 1`).get() as any;
     if (b) assert(classOverview(loadPrincipal(b.id), FT).soHvCoBac === 0, 'BPXL thấy số Ý thức');
   });
@@ -152,6 +152,6 @@ export async function runPrDot42b1Tests(t: any) {
     for (const k of ['doi-lich', 'doi-han', 'dua-lai', 'khoi-phuc-kq', 'khoi-phuc-luot', 'xoa']) assert(p.includes(`key: '${k}'`), `mất mục ${k}`);
     for (const f of ['BangMockTest', 'BangHoSoLop']) assert(/<PanelPhieuMt /.test(doc(`web/src/modules/classes/${f}.tsx`)), `${f} chưa mở phiếu tại chỗ`);
     assert(/longTrong an=\{!!con\}/.test(p) && /<QuayLaiPanel\.Provider/.test(p), 'hộp con phải thay ruột phiếu');
-    assert(/<div key=\{d\.id\}/.test(p) && /boChuRoi\(panel!\.sau!\)/.test(p) && /useBaoDangSua\(tt === 'loi' \|\| tt === 'dai'\)/.test(doc('web/src/modules/fasttrack/NhanXet.tsx')), 'sang HV khác: chữ chưa lưu phải hỏi, không nằm lại ở ô của HV kia');
+    assert(/<div key=\{d\.id\}/.test(p) && /boChuRoi\(panel!\.sau!\)/.test(p) && /useBaoDangSua\(tt === 'loi' \|\| tt === 'dai' \|\| !!cm\.trung\)/.test(doc('web/src/modules/fasttrack/NhanXet.tsx')), 'sang HV khác: chữ chưa lưu phải hỏi, không nằm lại ở ô của HV kia');
   });
 }

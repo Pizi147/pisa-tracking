@@ -186,6 +186,6 @@ export async function runPrRa20bTests(t: any) {
     assert(/t\('Về nhóm'\), giu: true/.test(fs.readFileSync('web/src/modules/congViec/PanelBaoPhNhieu.tsx', 'utf8')), 'nhóm Trao đổi PH → em: giữ "‹ Về nhóm"');
     assert(/dang=\{o\.dang \?\? \(g \? laBuocCua\(g\) : undefined\)\}/.test(fs.readFileSync('web/src/modules/congViec/MucViecCon.tsx', 'utf8')), 'TuyenViec: bước của chính việc không là link (mặc định theo g)');
     const bg = fs.readFileSync('web/src/modules/classes/BanGiaoGvPanel.tsx', 'utf8');
-    assert(/\{cho \? <span>\{t\('\{a\}\/\{b\} HV đủ góp ý'/.test(bg), 'RC16: Bàn giao đang chờ không lặp "n HV" cạnh "a/b HV đủ góp ý"');
+    assert(/cho \? <span [^>]*>\{t\('\{a\}\/\{b\} HV đủ góp ý'/.test(bg), 'RC16: Bàn giao đang chờ không lặp "n HV" cạnh "a/b HV đủ góp ý"');
   });
 }

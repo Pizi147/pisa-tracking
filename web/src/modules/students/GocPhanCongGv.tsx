@@ -323,7 +323,8 @@ export function GocPhanCongGv({ branchId, khung, chonKhung, q, onQ, coTheTaoLop,
   };
   const phuDong = (l: LopPc) => {
     if (coNhap(l)) return <span className="pc-nhan-nhap">{t('Nháp · {n} ô đổi', { n: soDoi(l) })}</span>;
-    if (l.cho.length) return <span className="pc-nhan-cho">{t('Chờ đổi · {tuan}', { tuan: tuanLich(l.cho[0].hieuLuc, homNay) })}{l.cho.some((c) => c.loi) && !chiXem ? ` · ⚠ ${t('chưa đổi được')}` : ''}</span>;
+    /* K4-L07: ghi đủ các tuần đang chờ, không chỉ tuần của lịch đầu; mỗi tuần một dòng (`whitespace-pre-line`) để không tràn sang cột bên. */
+    if (l.cho.length) return <span className="pc-nhan-cho whitespace-pre-line">{t('Chờ đổi · {tuan}', { tuan: [...new Set(l.cho.map((c) => c.hieuLuc))].sort().map((m) => tuanLich(m, homNay)).join(',\n') })}{l.cho.some((c) => c.loi) && !chiXem ? ` · ⚠ ${t('chưa đổi được')}` : ''}</span>;
     return <span className="pc-phu">{[l.ft ? l.route : l.tuan ? t('tuần {n}/{tong}', { n: l.tuan.n, tong: l.tuan.tong }) : null, t('{n} HV', { n: l.soHv })].filter(Boolean).join(' · ')}</span>;
   };
   const nutCuoi = (l: LopPc, the = false) => {

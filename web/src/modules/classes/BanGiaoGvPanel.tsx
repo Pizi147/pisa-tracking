@@ -10,7 +10,7 @@ import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import { useTrongKhung } from '../congViec/KhungViecChung.tsx';
 import { mondayOfDate, quyCheBanGiaoGv, tuanLich, type GopYGv, type PhieuBanGiaoGvDto } from '@shared/domain/index.ts';
 import { donViHv, t } from '@shared/i18n/index.ts';
-import { chuThieuBg, denHvBg, DongQuaHan, HangHvBanGiao, OGopY, TuDienEm, useHangLuu } from './banGiaoChung.tsx';
+import { chuThieuBg, denHvBg, DongQuaHan, HangHvBanGiao, OChonBg, OGopY, TuDienEm, baoXacNhanNhom, useDoiChon, useHangLuu } from './banGiaoChung.tsx';
 import { dongSauKhiLuu } from '../../lib/luuChac.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 
@@ -35,6 +35,9 @@ export function BanGiaoGvPanel({ id, onClose, onDone, quayLai, onTiep }: {
   return <Phieu dto={data} onClose={onClose} onDone={onDone} reload={reload} quayLai={quayLai} onTiep={onTiep} />;
 }
 
+/** N577: kết quả một lần xác nhận (`banGiaoGv.ts` KqXacNhanHv). */
+type KqXn = { xacNhan: number[]; daXong: number; conThieu: number; xong: boolean; luc: string };
+
 function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
   dto: PhieuBanGiaoGvDto; onClose: () => void; onDone?: () => void; reload: () => void; quayLai?: { nhan: string; onClick: () => void }; onTiep?: (() => void) | null;
 }) {
@@ -53,7 +56,8 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
     return moi !== undefined ? { noiDung: moi, nguoiGhi: cu?.nguoiGhi ?? '', ghiLuc: cu?.ghiLuc ?? '', dienThay: dto.nguoiXem.thay } : cu;
   };
   const tt = (sid: number) => {
-    if (dto.xacNhan) return { chu: t('✓ Xong {ngay}', { ngay: ngayHan(dto.xacNhan.luc) }), tone: 'xong' as const };
+    const luc = dto.em.find((e) => e.studentId === sid)?.xacNhan;
+    if (luc) return { chu: t('✓ Xong {ngay}', { ngay: ngayHan(luc) }), tone: 'xong' as const };
     const con = dto.cot.filter((c) => !gopY(sid, c.mon)).map((c) => ({ ten: c.ten, ngan: c.nhan }));
     return con.length ? { chu: chuThieuBg(con), tone: quaHan ? 'qua' as const : 'thieu' as const } : { chu: t('✓ Đủ'), tone: 'xong' as const };
   };
@@ -83,7 +87,12 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
     toast.push('error', t('Còn {n} ô chưa lưu được — chữ vẫn giữ. Rời ô để lưu lại; bấm Đóng lần nữa thì chữ ở ô lỗi sẽ mất.', { n }));
   };
   const dong = dongSauKhiLuu(hang, onClose, baoChuaLuu);
-  const lamMoi = () => { invalidate('/my-work'); invalidate('/classes'); invalidate('/giao-viec'); };   // `/giao-viec`: khối Hạn của khung đọc lại hạn mới
+  /* N577: từ hai HV đủ góp ý chưa xác nhận → một nút cho cả nhóm, HV thiếu để lại, bỏ chọn được từng HV; ít hơn thì nút như cũ. */
+  const doiChon = useDoiChon();
+  const sanXn = viet && cho ? ds.filter((e) => !e.xacNhan && !conThieu(e.id)) : [];
+  const nhom = sanXn.length > 1, chonXn = nhom ? sanXn.filter((e) => !doiChon.doi.has(e.id)) : [];
+  const caPhieu = !thieu.length && chonXn.length === sanXn.length;   // xác nhận xong là phiếu xong
+  const lamMoi = () => { invalidate('/my-work'); invalidate('/classes'); invalidate('/giao-viec'); invalidate('/tuyen'); };   // `/giao-viec`: khối Hạn của khung đọc lại hạn mới
   /* PR-38c (N251 mục 7): bàn giao đã xác nhận → Mở lại (về đang làm, góp ý giữ); Hoàn tác ngắn trả lại đúng bản đã xác nhận. */
   const moLai = async () => {
     setBusy(true);
@@ -103,30 +112,51 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
       await hang.xong();
       /* Không xác nhận bằng bản cũ khi chữ mới chưa lưu được (F01). Còn thiếu thật → máy chủ trả "Còn n em thiếu góp ý." (toast). */
       if (hang.chuaLuu.size) { baoChuaLuu(hang.chuaLuu.size); return; }
-      await api.post(`/ban-giao-gv/${dto.id}/xac-nhan`, {});
+      const r = await api.post<KqXn>(`/ban-giao-gv/${dto.id}/xac-nhan`, {});
       lamMoi();
-      /* PR-38c (K5): Hoàn tác xác nhận = Mở lại (góp ý giữ nguyên). */
+      /* PR-38c (K5): Hoàn tác xác nhận, góp ý giữ nguyên. Lần bấm này không chốt thêm HV nào (đã xác nhận hết từ trước) thì chỉ phiếu về đang làm. */
       toast.hoanTac(t('Đã xác nhận bàn giao {lop}', { lop: dto.lop.code }), async () => {
-        try { await api.post(`/ban-giao-gv/${dto.id}/mo-lai`, {}); lamMoi(); reload(); } catch (e: any) { toast.push('error', e.message); }
+        try { await lui(r); lamMoi(); reload(); } catch (e: any) { toast.push('error', e.message); }
       });
       onDone?.();
       if (diTiep && onTiep) onTiep(); else reload();
     } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
   };
+  const lui = (r: KqXn) => api.post<{ traLai: number; giu: number }>(`/ban-giao-gv/${dto.id}/xac-nhan-hv/hoan-tac`, { ids: r.xacNhan, luc: r.luc });
+  const xacNhanNhom = async (hv: readonly { id: number }[], diTiep = false) => {
+    setBusy(true);
+    try {
+      await hang.xong();
+      /* Nhận xét chung là của cả phiếu: chưa lưu được thì chưa xác nhận HV nào. */
+      if (hang.chuaLuu.has('chung')) { baoChuaLuu(hang.chuaLuu.size); return; }
+      /* Ô lưu lỗi: HV đó ở lại, chữ còn nguyên. */
+      const loi = hv.filter((e) => cot.some((m) => hang.chuaLuu.has(`${e.id}|${m}`))), ids = hv.filter((e) => !loi.includes(e)).map((e) => e.id);
+      if (hang.chuaLuu.size) baoChuaLuu(hang.chuaLuu.size);
+      if (!ids.length) return;
+      const r = await api.post<KqXn>(`/ban-giao-gv/${dto.id}/xac-nhan-hv`, { ids });
+      lamMoi();
+      baoXacNhanNhom(toast, r, r.conThieu ? t('còn {n} HV thiếu góp ý', { n: r.conThieu }) : null, async () => { const ht = await lui(r); lamMoi(); reload(); return ht; });
+      /* Phiếu xong theo máy chủ (người khác có thể vừa đổi). Còn ô chưa lưu được, kể cả của HV khác: ở lại phiếu. */
+      if (r.xong) { onDone?.(); if (diTiep && onTiep && !hang.chuaLuu.size) { onTiep(); return; } }
+      reload();
+      const con = ds.filter((e) => !e.xacNhan && !r.xacNhan.includes(e.id));
+      if (!hang.chuaLuu.size) setChon((con.find((e) => conThieu(e.id)) ?? con[0])?.id ?? null);
+    } catch (e: any) { toast.push('error', e.message); reload(); } finally { setBusy(false); }
+  };
+  const nutNhom = nhom && <button type="button" className={`btn ${caPhieu && onTiep ? '' : 'btn-primary '}min-h-[44px] sm:min-h-0`} onClick={() => void xacNhanNhom(chonXn)} disabled={busy || !chonXn.length}>{t('Xác nhận {n} HV', { n: chonXn.length })}</button>;
+
+  /* Dòng phụ dưới tiêu đề, cùng kiểu Bàn giao môn. RC16 (PR-20b): đang chờ → chỉ "a/b HV đủ góp ý" (đã có tổng số HV), không thêm "b HV" lặp. */
+  const dongPhu = [
+    cho ? <span key="hv" className="tabular-nums">{t('{a}/{b} HV đủ góp ý', { a: du, b: ds.length })}</span> : <span key="hv" className="tabular-nums"><b className="text-slate-100">{ds.length}</b> {donViHv(ds.length)}</span>,
+    ...(cho && !trongKhung ? [<Han key="han" loai="viec-van-hanh" han={dto.han} />] : []),
+    ...(dto.xacNhan ? [<span key="xn" className="tabular-nums">{t('xác nhận {ngay} bởi {ten}', { ngay: ngayHan(dto.xacNhan.luc), ten: dto.xacNhan.boi })}</span>] : []),
+    <span key="hl" className="tabular-nums">{t('hiệu lực {tuan}', { tuan: hl })}</span>,
+  ];
 
   return (
     <KhungPanel hd="ban-giao" quayLai={quayLai} loai={viet ? t('Việc · Bàn giao') : t('Bàn giao · đọc')} tieuDe={tieuDe} onDong={dong}
       quyChe={viet && cho ? quyCheBanGiaoGv(dto.han, dto.homNay) : null}
-      dau={{ dong2: [], su: [[t('Phụ trách'), dto.nguoiXem.lamThay?.ten ?? null]] }}
-      ngCanh={(
-        <span className="flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
-          {/* RC16 (PR-20b): đang chờ → chỉ "a/b HV đủ góp ý" (đã có tổng số HV), không thêm "b HV" lặp. */}
-          {cho ? <span>{t('{a}/{b} HV đủ góp ý', { a: du, b: ds.length })}</span> : <span><b className="text-slate-100">{ds.length}</b> {donViHv(ds.length)}</span>}
-          {cho && !trongKhung && <Han loai="viec-van-hanh" han={dto.han} />}
-          {dto.xacNhan && <span>{t('xác nhận {ngay} bởi {ten}', { ngay: ngayHan(dto.xacNhan.luc), ten: dto.xacNhan.boi })}</span>}
-          <span>{t('hiệu lực {tuan}', { tuan: hl })}</span>
-        </span>
-      )}
+      dau={{ dong2: dongPhu, su: [[t('Phụ trách'), dto.nguoiXem.lamThay?.ten ?? null]] }}
       chan={{
         tuLuu: true, daSua: hang.chuaLuu.size > 0,
         huy: { nhan: t('Đóng'), onClick: dongSauKhiLuu(hang, onClose, baoChuaLuu, true) },
@@ -138,11 +168,13 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
           </span>
         ),
         /* GD-4d (lời 36, ⓪ 40c): còn việc kế → "Đóng" · Xác nhận bàn giao · "Xác nhận · việc tiếp ›" (chính); lẻ → Xác nhận bàn giao (chính). */
-        phu: viet && cho && onTiep ? (
+        phu: nhom ? (caPhieu && onTiep ? nutNhom : undefined) : viet && cho && onTiep ? (
           <button type="button" className={`btn min-h-[44px] sm:min-h-0 ${thieu.length ? "opacity-50" : ""}`} onClick={() => void xacNhan()} disabled={busy}
             aria-disabled={thieu.length > 0} title={thieu.length ? t('Còn {n} HV thiếu góp ý', { n: thieu.length }) : undefined}>{t('Xác nhận bàn giao')}</button>
         ) : dto.nguoiXem.moLai ? <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => void moLai()} disabled={busy}>{t('Mở lại')}</button> : undefined,
-        chinh: viet && cho ? (
+        chinh: nhom ? (caPhieu && onTiep ? (
+          <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => void xacNhanNhom(chonXn, true)} disabled={busy}>{t('Xác nhận · việc tiếp ›')}</button>
+        ) : nutNhom) : viet && cho ? (
           <button type="button" className={`btn btn-primary min-h-[44px] sm:min-h-0 ${thieu.length ? "opacity-50" : ""}`} onClick={() => void xacNhan(!!onTiep)} disabled={busy}
             aria-disabled={thieu.length > 0} title={thieu.length ? t('Còn {n} HV thiếu góp ý', { n: thieu.length }) : undefined}>{busy ? t('Đang lưu…') : onTiep ? t('Xác nhận · việc tiếp ›') : t('Xác nhận bàn giao')}</button>
         ) : undefined,
@@ -167,8 +199,9 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
           <div className="bg-hv-ds">
             {ds.map((em) => (
               <HangHvBanGiao key={em.id} id={em.id} ten={em.ten} tt={docThoi && !cho && !dto.xacNhan ? null : tt(em.id)} mot={ds.length === 1} mo={ds.length === 1 || em.id === chon}
-                onMo={() => setChon(em.id === chon ? null : em.id)}>
-                <TuDienEm tuDien={em.tuDien} daChup={dto.trangThai === 'xong'} />
+                onMo={() => setChon(em.id === chon ? null : em.id)}
+                chon={nhom && <OChonBg ten={em.ten} co={sanXn.includes(em)} chon={!doiChon.doi.has(em.id)} khoa={busy} onDoi={() => doiChon.bam(em.id)} />}>
+                <TuDienEm tuDien={em.tuDien} daChup={!!em.xacNhan} />
                 {dto.cot.map((c) => {
                   const g = gopY(em.id, c.mon);
                   return (
@@ -178,6 +211,9 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
                       hang={hang} khoa={`${em.id}|${c.mon}`} onLuu={luuGop(em.id, c.mon)} />
                   );
                 })}
+                {sanXn.includes(em) && (nhom || thieu.length > 0) && (
+                  <div><button type="button" className="btn btn-ghost min-h-[44px] sm:min-h-0" onClick={() => void xacNhanNhom([em])} disabled={busy}>{t('Chỉ xác nhận HV này')}</button></div>
+                )}
               </HangHvBanGiao>
             ))}
           </div>

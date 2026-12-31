@@ -428,7 +428,7 @@ export function badgeTab(dong: readonly { urgency: string; key?: string; student
      CV-M1 (PTA 02/12): đếm theo đơn vị `donViDem` — dòng gộp mới không đổi số. K2-04 (PR-20a): `n` BỎ chấm chéo như `demDongViec` (tab = tổng các mục = badge);
      `tong` gồm chấm chéo — tab vẫn hiện khi chỉ có bài chấm chéo. */
   const dv = donViDem(dong.map((x) => ({ studentId: null, key: '', ...x })));
-  const tinh = dv.filter((x) => !(x.key && laViecChamCheo({ key: x.key })));
+  const tinh = dv.filter((x) => !(x.key && (laViecChamCheo({ key: x.key }) || laDuyetHanVh({ key: x.key }))));   // Đợt 71f: "Duyệt hạn" cũng bỏ, như `demDongViec`
   const quaHan = tinh.filter((x) => x.urgency === 'overdue').length, ganHan = tinh.filter((x) => laGanHan(x, homNay) && !(x.key && laTheoDoiBc({ key: x.key }))).length;   // N148, N234
   return { so: quaHan + ganHan, n: tinh.length, quaHan, ganHan, tong: dv.length };
 }

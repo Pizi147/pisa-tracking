@@ -12,6 +12,7 @@ export async function runPrN272Tests(t: { check: any; assert: any; conn: any; P:
   const { check, assert, conn, P, TODAY, addDays } = t;
   const kp: any = await import('../../../shared/domain/khoPanel.ts');
   const mt: any = await import('../worklist/mgmttasks.ts');
+  const hb: any = await import('../../../web/src/lib/haiBan.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   console.log('\nN272 · PR-52 lỗi N1 a1–a10');
   const doc = (f: string) => fs.readFileSync(path.join(REPO, f), 'utf8').replace(/\r/g, '');
@@ -21,7 +22,7 @@ export async function runPrN272Tests(t: { check: any; assert: any; conn: any; P:
     const s = doc('web/src/modules/congViec/KhoiGiaoViec.tsx');
     assert(/\[data-o=ketQua\] \[contenteditable\]/.test(s) && !/\[data-o=ketQua\] textarea/.test(s), 'bộ chọn ô đang gõ phải theo contenteditable của OSoan');
     assert(/kqDang\.current/.test(s) && /await kqDang\.current/.test(s), 'Hoàn thành phải chờ lần lưu Kết quả đang chạy');
-    assert(/chuTruoc/.test(s), 'OChu: chữ máy chủ đổi mà nháp chưa động → nháp theo chữ mới (không lưu "" đè)');
+    assert(/useGocO\(chu, nhap, setNhap/.test(s) && hb.soBan({ goc: null, nay: 'mới', nhap: '' }) === 'nhan' && hb.chuTheoBan({ goc: null, nay: 'mới', nhap: '' }) === 'mới', 'OChu: chữ máy chủ đổi mà nháp chưa động → nháp theo chữ mới (không lưu "" đè)');
   });
 
   check('N272 a2 · Mô tả Case: chọn nguyên nhân 2 ngay sau nguyên nhân 1 — lần lưu sau gửi nhóm mới nhất trước khi báo "Đã lưu"', () => {

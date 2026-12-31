@@ -31,9 +31,11 @@ const motLoai = (ds: readonly DongLuot[]) => { const l = new Set(ds.flatMap((d) 
 const tieuDe = (ds: readonly DongLuot[]) => `${motLoai(ds)?.ten ?? 'Chuyển lớp'} · ${ds.length === 1 ? ds[0].hv : `${ds.length} HV`}`;
 /** Mọi dòng cùng một việc → mở thẳng việc đó; nhiều việc → Công việc; tin trộn → null (giữ đường cũ). */
 const duongViec = (ds: readonly DongLuot[]) => {
-  const l = motLoai(ds);
+  /* Đợt 71h: tin "Ngay hôm nay" chỉ để biết, đi cùng một loại việc thì vẫn mở việc đó. */
+  const viec = ds.flatMap((d) => Object.keys(d.tin)).filter((k) => !k.startsWith(NGAY)), loai = new Set(viec.map(dauKhoa));
+  const l = loai.size === 1 ? VIEC[[...loai][0]] : null;
   if (!l) return null;
-  const id = new Set(ds.flatMap((d) => Object.keys(d.tin).map((k) => k.split(':')[1])));
+  const id = new Set(viec.map((k) => k.split(':')[1]));
   return id.size === 1 ? `/cong-viec?viec=${l.duong}${[...id][0]}` : '/cong-viec';
 };
 /** Tên việc ở đầu chữ chỉ khi tin trộn nhiều loại (một loại thì đã là nhãn của tin). */

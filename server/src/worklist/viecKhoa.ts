@@ -39,12 +39,13 @@ export function laNguoiCuaKhoa(uid: number, loai: string, khoa: string, kemTungG
 }
 
 /** Việc dữ liệu MT theo HV (ghi đè ở `ghiDe.ts`): Xếp lại MT trùng tuần · Xếp lại lịch · MT sau ngày thi · Nhập dự kiến thi. */
-export type LoaiViecMtEm = 'mt_trung' | 'xep_lai_vang' | 'mt_thi' | 'du_kien_thi';
+export type LoaiViecMtEm = 'mt_trung' | 'xep_lai_vang' | 'mt_thi' | 'thieu_mt' | 'du_kien_thi';
 /** HV của khoá khi dòng cũ chưa có `hv_id` (trước Việc 7): số đầu sau tiền tố → HV. */
 const HV_CUA_KHOA: Record<LoaiViecMtEm, string> = {
   mt_trung: 'SELECT ?1 AS sid',
   xep_lai_vang: 'SELECT student_id AS sid FROM assessment_attempts WHERE id = ?1',
   mt_thi: 'SELECT student_id AS sid FROM learning_cycles WHERE id = ?1',
+  thieu_mt: 'SELECT student_id AS sid FROM learning_cycles WHERE id = ?1',
   du_kien_thi: `SELECT COALESCE(sc.student_id, a.student_id) AS sid FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
     LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE iv.id = ?1`,
 };
@@ -54,9 +55,11 @@ const HV_CUA_KHOA: Record<LoaiViecMtEm, string> = {
  * nơi gọi chỉ gọi khi quyền sẵn có đã hỏng.
  * ponytail: quyền theo dòng `viec_khoa` còn trỏ tới người đó, không xét việc còn mở (như Nhập điểm / Khai bậc của Đợt 3) — đóng theo "còn việc" nếu cần chặt hơn.
  */
-export function vaiViecMtEm(uid: number, sid: number, loai: readonly LoaiViecMtEm[]): VaiCuaViec | null {
+export function vaiViecMtEm(uid: number, sid: number, hoi: readonly LoaiViecMtEm[]): VaiCuaViec | null {
+  /* Đợt 71g: Xếp lịch MT (HV thiếu MT) sửa cùng Lịch MT với MT sau ngày thi — nơi nào nhận việc kia thì nhận việc này. */
+  const loai: readonly LoaiViecMtEm[] = hoi.includes('mt_thi') ? [...hoi, 'thieu_mt'] : hoi;
   /* Danh sách gọi theo từng HV (`choSuaLichTest`): người không có dòng MT nào dừng ở một câu mỗi request. */
-  const co = nho(`co-mt:${uid}`, () => !!db().prepare(`SELECT 1 FROM viec_khoa k WHERE k.loai IN ('mt_trung', 'xep_lai_vang', 'mt_thi', 'du_kien_thi')
+  const co = nho(`co-mt:${uid}`, () => !!db().prepare(`SELECT 1 FROM viec_khoa k WHERE k.loai IN ('mt_trung', 'xep_lai_vang', 'mt_thi', 'thieu_mt', 'du_kien_thi')
       AND (k.phu_trach_id = ?1 OR EXISTS (SELECT 1 FROM viec_theo_doi t WHERE t.user_id = ?1 AND t.ref_id = k.id AND t.loai IN (k.loai, 'k:' || k.loai)) OR ${TUNG_GIU}) LIMIT 1`).get(uid));
   if (!co) return null;
   return nho(`vai-mt:${uid}:${sid}:${loai.join(',')}`, () => {

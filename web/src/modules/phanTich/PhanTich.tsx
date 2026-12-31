@@ -20,7 +20,7 @@ import { KheHangLoc, type PhamViPhanTich } from './dungChung.tsx';
 import { dich as dichGoc, t } from '@shared/i18n/index.ts';
 import {
   GOC_NHIN, PERMISSIONS, chuongTrinhTuThamSo, gocNhinTuThamSo, khoangChiNhanhMacDinh, khoangPhanTichMacDinh, khoangSosMacDinh, khoangTuUrl, nhanGocNhin, thamSoKhoang, thamSoXoaKhiDoiGoc,
-  type ChuongTrinh, type GocNhin, type KhoangNgay, tenVai, VAI_MO_TRANG,
+  type ChuongTrinh, type GocNhin, type KhoangNgay,
 } from '@shared/domain/index.ts';
 
 /**
@@ -43,12 +43,12 @@ export function PhanTich() {
   const { ct: ctTuLoaiLop, boThamSo, gocMoi } = doc;
   const goc = gocCo.includes(doc.goc) ? doc.goc : gocCo[0];
   const ct = chuongTrinhTuThamSo(params.get('ct'));
-  /* Phân tích V2 (E5, PTA chốt): link `?goc=` tới tab không có quyền (TVV / CX → Giáo viên) → về tab đầu + toast nói lý do, thay URL (không để lại tab ảo). */
+  /* Phân tích V2 (E5, PTA chốt) + K10-L14: link `?goc=` tới tab không có quyền → về tab đầu + toast (cùng câu với Quản trị), thay URL (không để lại tab ảo). */
   const toast = useToast();
   const chan = !!params.get('goc') && doc.goc !== goc && (GOC_NHIN as readonly string[]).includes(doc.goc);
   useEffect(() => {
     if (!chan || !session) return;
-    if (doc.goc === 'giao-vien' && !chiTestSos) toast.push('info', t('Tab Giáo viên chỉ {vai} xem — đang mở Chi nhánh', { vai: tenVai(VAI_MO_TRANG.tabGiaoVien) }), { key: 'pt-goc-chan' });
+    toast.push('info', t('Không xem được tab này — đang mở {tab}', { tab: dichGoc(nhanGocNhin(goc, chuongTrinhTuThamSo(params.get('ct')))) }), { key: 'tab-chan' });
     const next = new URLSearchParams(params);
     next.set('goc', goc);
     setParams(next, { replace: true });

@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useRef, type ReactNode } from 'react';
 import { dongThiHocVien, type DinhNghiaCot } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { skillShort } from '../../lib/format.ts';
@@ -28,6 +28,14 @@ export function useTenGvCot(gvCot: GvCot | undefined): ((c: DinhNghiaCot) => Rea
 
 /** Lịch Test › "Còn trống": lưới chỉ hiện em có ô chưa có điểm của đúng tuần đang xem (`oTrongTuanFt`). Nơi khác không bật. */
 export const ChiOTrongContext = createContext(false);
+/** Đợt 71e (K8-L10): đang lọc "Còn trống", hàng ĐÃ HIỆN mà vừa đủ điểm thì ở lại (còn "✓ Đã lưu · Hoàn tác", còn sửa được). `khoa` = tuần đang lọc, `null` = không lọc; đổi `khoa` thì tính lại.
+ *  `thu` = thứ tự lúc hiện lần đầu: máy chủ đưa lớp đã xong xuống cuối, danh sách đang lọc giữ nguyên chỗ. */
+export function useGiuHang(khoa: string | number | null | undefined) {
+  const nho = useRef({ khoa, ds: new Set<string | number>() });
+  if (nho.current.khoa !== khoa) nho.current = { khoa, ds: new Set() };
+  const { ds } = nho.current;
+  return Object.assign((id: string | number, trong: boolean): boolean => { if (trong) ds.add(id); return trong || ds.has(id); }, { thu: (id: string | number) => [...ds].indexOf(id) });
+}
 
 /** "W1 OCT" (lệch kỹ năng: "W1 OCT · S W2 OCT"; chưa có: "Chưa xếp tuần") — chữ nhỏ xám, không tô đậm / màu. OV-4b: `tienTo` "MT2 · W2 OCT". */
 export function DongThi({ muc, tienTo }: { muc: { nhan: string; weekStart: string | null }[]; tienTo?: string }) {

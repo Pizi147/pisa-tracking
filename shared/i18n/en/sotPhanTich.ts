@@ -56,7 +56,6 @@ export const EN_SOT_PHAN_TICH = {
   'tuần Test': 'test week',
   'đúng hạn': 'on time',
   'ô': 'cells',
-  'Trễ': 'Late',
   'Không tính:': 'Not counted:',
   'ô vắng đã xác nhận': 'confirmed absent cells',
   'ô chưa tới hạn và chưa nhập.': 'cells not yet due and not entered.',

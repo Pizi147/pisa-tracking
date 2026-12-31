@@ -179,12 +179,12 @@ export async function runPrCxBpxlTests(t: any) {
     assert(ma(() => htcn.hoanTacChuyenNgay(cx, c.sid, c.dao, 'students')) === null && c.tt() === 'active', 'CX đảo lệnh của mình');
   }));
 
-  check('N63 ⑤ (rà PTA #1950) · bảng HV lớp: BPXL không có nhãn / số Ý thức (canhBaoTheoHocVien rỗng, soEmCanXuLyYThuc 0); GVCN vẫn có', () => thu(() => {
+  check('N63 ⑤ (rà PTA #1950) · bảng HV lớp: BPXL không có nhãn / số Ý thức (canhBaoTheoHocVien rỗng, demYThucLop 0); GVCN vẫn có', () => thu(() => {
     const dhv: any = dongHv;
     const { sid } = moiEm();
     viol.recordViolation(P.w1Teacher, { studentId: sid, category: 'conduct', ten: 'Nói chuyện riêng trong giờ', occurredOn: addDays(TODAY, -1) });
     xoaNho();
-    assert(dhv.canhBaoTheoHocVien(bpxl, lop).size === 0 && dhv.soEmCanXuLyYThuc(bpxl, lop) === 0, 'BPXL thấy nhãn Ý thức');
+    assert(dhv.canhBaoTheoHocVien(bpxl, lop).size === 0 && Object.values(dhv.demYThucLop(bpxl, lop)).every((n) => n === 0), 'BPXL thấy nhãn Ý thức');
     assert(dhv.canhBaoTheoHocVien(P.coreTeacher, lop).size > 0, 'GVCN mất nhãn Ý thức');
   }));
 

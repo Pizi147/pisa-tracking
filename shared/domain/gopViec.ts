@@ -51,6 +51,7 @@ export type ViecGopDuoc = {
   /** CV-M1: trường riêng của dòng (`WorkItem`) — dòng gộp lấy chung / hợp của các việc. */
   ten?: string; kyNang?: string[]; bac?: string;
   gio?: string | null; choGvSua?: boolean; xuLyId?: number;
+  /** N578: việc Báo cáo PH — HV đã viết đủ phần của người giữ / tổng HV ("3/10 HV"). */ hvBc?: { du: number; tong: number };
   /** Đợt 25d (N409): dòng "n HV" chỉ để nhìn (`gopDeHien`) — bấm thì xổ `con`, không mở panel; dòng Chấm Test nhiều lớp thì sang trang Test (`moSangTest`). */
   gopHien?: true;
 };
@@ -213,6 +214,8 @@ function conCua<T extends ViecGopDuoc>(it: T): ConGop<T> {
 }
 
 /** Dựng dòng nhóm: `it` = trường nền · `nhom` = các việc tính số và hạn · `con` = các việc xổ ra. */
+/** N578: việc Báo cáo PH của một lớp (dòng nhóm mất `classId`, loại việc vẫn chung). */
+const laBcLop = (it: ViecGopDuoc): boolean => it.group === 'bao_cao_ph' && it.studentId === null;
 function dongNhom<T extends ViecGopDuoc>(it: T, nhom: readonly T[], con: ConGop<T>[], khoa: string, nhanLoai: string): DongGop<T> {
   /* Mức gấp của dòng = việc gấp nhất (theo hạn) — không theo việc đứng đầu khi con xếp theo lớp (XEP-CHAM-TEST). */
   const dau = [...nhom].sort(sapViec)[0];
@@ -222,11 +225,12 @@ function dongNhom<T extends ViecGopDuoc>(it: T, nhom: readonly T[], con: ConGop<
    */
   const laBai = it.group === 'score';
   const theoEm = !laBai && nhom.every((x) => x.studentId !== null);
-  const donVi = laBai ? 'bài' : theoEm ? 'HV' : 'việc';
-  const dem = (ds: readonly T[]) => (laBai ? ds.reduce((n, x) => n + (x.soBai ?? x.count ?? 1), 0) : theoEm ? new Set(ds.map((x) => x.studentId)).size : ds.length);
+  const theoLop = laBcLop(it);
+  const donVi = laBai ? 'bài' : theoEm ? 'HV' : theoLop ? 'lớp' : 'việc';
+  const dem = (ds: readonly T[]) => (laBai ? ds.reduce((n, x) => n + (x.soBai ?? x.count ?? 1), 0) : theoEm ? new Set(ds.map((x) => x.studentId)).size : theoLop ? new Set(ds.map((x) => x.classId)).size : ds.length);
   const so = dem(nhom);
   /* Plan mục 4: một em hai việc (hai PA) — "1 em · 2 việc", không mất số việc. */
-  const chuSo = theoEm && nhom.length > so ? `${so} HV · ${nhom.length} việc` : `${so} ${donVi}`;
+  const chuSo = (theoEm || theoLop) && nhom.length > so ? `${so} ${donVi} · ${nhom.length} việc` : `${so} ${donVi}`;
   const quaHan = dem(nhom.filter((x) => x.urgency === 'overdue'));
   const due = nhom.map((x) => x.due).filter((x): x is string => !!x).sort()[0] ?? null;
   const chung = [...new Set(nhom.map((x) => x.contextLabel))];
@@ -240,7 +244,7 @@ function dongNhom<T extends ViecGopDuoc>(it: T, nhom: readonly T[], con: ConGop<
     /* CV-M1 (mockup v30 `dongGop`): tên / bậc chung khi mọi việc giống nhau · kỹ năng hợp · mức SOS cao nhất. */
     ten: nhom.every((x) => x.ten === it.ten) ? it.ten : undefined, bac: nhom.every((x) => x.bac === it.bac) ? it.bac : undefined,
     kyNang: nhom.some((x) => x.kyNang?.length) ? [...new Set(nhom.flatMap((x) => x.kyNang ?? []))] : undefined,
-    sos: Math.max(0, ...nhom.map((x) => x.sos ?? 0)) || undefined,
+    sos: Math.max(0, ...nhom.map((x) => x.sos ?? 0)) || undefined, phanBiet: undefined,   // chữ phân biệt là của từng việc
     studentId: null, studentName: tuan ?? `Lớp ${it.classCode ?? ''}`.trim(),
     attemptId: null, attemptNo: null, caseId: null, level: null, nhac: undefined,
     tieuDe: `${nhanLoai} · ${tuan ?? it.classCode ?? ''} · ${chuSo}`,
@@ -285,7 +289,8 @@ export function gopViecTheoLop<T extends ViecGopDuoc>(items: readonly T[], nhan:
 
 /** Đợt 25d: khoá sáu điều của dòng "n HV" (lớp · loại việc · lý do · người phụ trách · khoảng hạn · Khẩn); việc đứng riêng → null. Mục (`mucCuaViec`) tách Meeting của vi phạm khỏi Meeting của SOS. */
 const khoaHien = (it: ViecGopDuoc & { con?: readonly { khan?: boolean }[] | null }, homNay: string): string | null =>
-  (it.classId === null || it.studentId === null || (it.con && !it.chonBuoc) || PANEL_CASE.has(it.group) || it.group === 'score' || it.group === 'mgmt' || (laChaSos(it) && !it.chonBuoc) || it.loaiBaoPh === 'chuyen_lop' || it.nhomChuyenLop ? null
+  (laBcLop(it) && it.classId !== null && !it.con ? `hien:bcph:u${it.ownerId ?? 0}|${(it.contextLabel ?? '').replace(/\s+/g, '_')}|${khoangHan(it, homNay)}|${laKhan(it) ? 'khan' : ''}`   // N578: cùng kỳ, nhiều lớp → "n lớp"
+    : it.classId === null || it.studentId === null || (it.con && !it.chonBuoc) || PANEL_CASE.has(it.group) || it.group === 'score' || it.group === 'mgmt' || (laChaSos(it) && !it.chonBuoc) || it.loaiBaoPh === 'chuyen_lop' || it.nhomChuyenLop ? null
     : `hien:${mucCuaViec(it)}:${it.chonBuoc ? 'chon_buoc' : it.group}:${it.classId}:u${it.ownerId ?? 0}|l${it.loaiBaoPh ?? ''}|n${tenViecDu(it).viec.replace(/\s+/g, '_')}|${khoangHan(it, homNay)}|${laKhan(it) ? 'khan' : ''}`);
 /** Đợt 39a-2: danh sách của chính người chấm → mỗi tuần thi một dòng Chấm Test (nhiều lớp). Lớp vừa chấm xong đứng riêng cuối mục: dòng này không xổ nên ẩn trong nhóm là mất dấu "Xong". */
 const khoaCham = (it: ViecGopDuoc, homNay: string, xong: ReadonlySet<string>): string | null =>
@@ -302,7 +307,7 @@ export function gopDeHien<T extends ViecGopDuoc>(items: readonly T[], nhan: (gro
   return items.flatMap((it, i): (T | DongGop<T>)[] => {
     const k = khoa[i], nhom = k ? theoKhoa.get(k)! : [it];
     const chua = nhom.filter((x) => !xong.has(x.key));
-    if (!k || nhom.length < 2 || !chua.length || (it.loaiBaoPh && new Set(nhom.map((x) => x.studentId)).size < 2)) return [it];   // N572: hai việc báo PH của một HV là hai dòng, không "1 HV · 2 việc"
+    if (!k || nhom.length < 2 || !chua.length || (it.loaiBaoPh && new Set(nhom.map((x) => x.studentId)).size < 2) || (laBcLop(it) && new Set(nhom.map((x) => x.classId)).size < 2)) return [it];   // N572: hai việc báo PH của một HV là hai dòng, không "1 HV · 2 việc"
     if (nhom[0] !== it) return [];
     const chung = { ...Object.fromEntries(Object.entries(it).filter(([ten, gt]) => nhom.every((x) => (x as Record<string, unknown>)[ten] === gt))), key: k } as T;
     /* Việc đang tạm dừng ("Chờ GV sửa") không quyết hạn của nhóm khi còn việc đang chạy. */

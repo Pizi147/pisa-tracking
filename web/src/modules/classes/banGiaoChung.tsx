@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Nhan, type ToneNhan } from '../../ui/Nhan.tsx';
 import { useBaoDangSua } from '../../ui/KhungPanel.tsx';
+import type { useToast } from '../../ui/Toast.tsx';
 import { tuanLich, type TuDien } from '@shared/domain/index.ts';
 import { MuiChev } from '../../ui/HangNhom.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -20,13 +21,14 @@ export function useXepThieuDau<T>(ds: T[], id: (x: T) => number, hang: (x: T) =>
  */
 
 /** 43b (khung v75 màn 11 `.a-bg-hv`): một HV một hàng, bấm tên thì mở phiếu ngay dưới. `mot` = phiếu một HV: luôn mở, không nút. `onBo` (N540 ③): ✕ bỏ bàn giao của HV. */
-export function HangHvBanGiao({ id, ten, phu, tt, mo, mot, onMo, onBo, khoaBo, children }: {
-  id: number; ten: string; phu?: ReactNode; tt?: { chu: string; tone: 'xong' | 'thieu' | 'qua' } | null; mo: boolean; mot: boolean; onMo: () => void; onBo?: () => void; khoaBo?: boolean; children: ReactNode;
+export function HangHvBanGiao({ id, ten, phu, tt, mo, mot, onMo, onBo, khoaBo, chon, children }: {
+  id: number; ten: string; phu?: ReactNode; tt?: { chu: string; tone: 'xong' | 'thieu' | 'qua' } | null; mo: boolean; mot: boolean; onMo: () => void; onBo?: () => void; khoaBo?: boolean; /** N577: ô chọn HV ({@link OChonBg}), khi phiếu có nút Xác nhận {n} HV. */ chon?: ReactNode; children: ReactNode;
 }) {
   const tenEl = <><b className="ten-hv">{ten}</b>{phu && <span className="bg-hv-phu">{phu}</span>}</>;
   return (
     <section className="bg-hv" aria-label={ten}>
       <div className="bg-hv-dau">
+        {chon}
         {mot ? <span id={idHvBg(id)} tabIndex={-1} className="bg-hv-ten">{tenEl}</span>
           : <button type="button" id={idHvBg(id)} className="bg-hv-ten" aria-expanded={mo} onClick={onMo}><MuiChev noi mo={mo} />{tenEl}</button>}
         {tt && <span className="bg-hv-tt" data-tone={tt.tone}>{tt.chu}</span>}
@@ -36,9 +38,35 @@ export function HangHvBanGiao({ id, ten, phu, tt, mo, mot, onMo, onBo, khoaBo, c
     </section>
   );
 }
+/** N577: ô chọn đầu hàng (kiểu ô chọn của việc nhiều HV). HV chưa xác nhận được thì để trống chỗ, tên vẫn thẳng cột. */
+export const OChonBg = ({ ten, co, chon, khoa, onDoi }: { ten: string; co: boolean; chon: boolean; khoa: boolean; onDoi: () => void }) => (co
+  ? <label className="bg-hv-chon"><input type="checkbox" className="lo-chon" checked={chon} disabled={khoa} onChange={onDoi} aria-label={t('Chọn {ten}', { ten })} /></label>
+  : <span className="bg-hv-chon" aria-hidden="true" />);
+/** N577: câu báo sau khi xác nhận cả nhóm (đã xác nhận mấy HV, còn mấy HV thiếu) + một Hoàn tác cho cả lần bấm. */
+export function baoXacNhanNhom(toast: ReturnType<typeof useToast>, r: { xacNhan: readonly number[]; daXong: number }, thieu: string | null, lui: () => Promise<{ traLai: number; giu: number }>) {
+  const duoi = [thieu, r.daXong ? t('{n} HV đã được xác nhận trước đó', { n: r.daXong }) : null].filter(Boolean).map((x) => ` · ${x}`).join('');
+  if (!r.xacNhan.length) { toast.push('info', `${t('Chưa xác nhận HV nào')}${duoi}`); return; }
+  toast.hoanTac(`${t('Đã xác nhận {n} HV', { n: r.xacNhan.length })}${duoi}`, async () => {
+    try {
+      const { traLai, giu } = await lui();
+      toast.push(giu ? 'info' : 'ok', giu ? t('Đã hoàn tác {a} HV · {b} HV vừa có thay đổi nên giữ nguyên', { a: traLai, b: giu }) : t('Đã hoàn tác'));
+    } catch (e: any) { toast.push('error', e.message); }
+  });
+}
+/** N577: HV người dùng đã bấm đổi ô chọn so với lúc mở phiếu (mặc định: tick sẵn). */
+export function useDoiChon() {
+  const [doi, dat] = useState<ReadonlySet<number>>(new Set());
+  return { doi, bam: (id: number) => dat((x) => { const m = new Set(x); if (!m.delete(id)) m.add(id); return m; }) };
+}
 const idHvBg = (id: number) => `bg-hv-${id}`;
-/** Sang HV khác bằng nút (Xác nhận, "Còn n HV…"): focus hàng vừa mở. */
-export const denHvBg = (id: number) => requestAnimationFrame(() => document.getElementById(idHvBg(id))?.focus());
+/** Sang HV khác bằng nút (Xác nhận, "Còn n HV…"): tên HV vừa mở nằm đầu khung, con trỏ vào ô còn trống đầu tiên. Nơi gọi chạy sau khi hàng cũ đã gập. */
+export const denHvBg = (id: number) => requestAnimationFrame(() => {
+  const dau = document.getElementById(idHvBg(id)), hang = dau?.closest('.bg-hv'), dangGo = document.activeElement;
+  if (dangGo?.tagName === 'TEXTAREA' && hang?.contains(dangGo)) return;   // đã tự sang gõ ở HV này trong lúc danh sách tải lại
+  const o = [...(hang?.querySelectorAll('textarea') ?? [])].find((x) => !x.readOnly && !x.disabled && !x.value.trim());
+  (o ?? dau)?.focus({ preventScroll: true });
+  hang?.scrollIntoView({ block: 'start' });
+});
 
 /** Trạng thái ở đầu hàng: tối đa hai mục thì đủ tên, nhiều hơn thì mã môn. */
 export const chuThieuBg = (ds: readonly { ten: string; ngan: string }[]) => t('Còn thiếu {ds}', { ds: ds.map((x) => (ds.length > 2 ? x.ngan : x.ten)).join(', ') });

@@ -65,14 +65,16 @@ function DongChiDoc({ d, n }: Dong) {
   );
 }
 
-export function PanelChuaLam({ nguon, tab: tabDau, tieuDe, ngCanh, onDong }: { nguon: string; tab: TabChuaLam; tieuDe: string; ngCanh: string; onDong: () => void }) {
+export function PanelChuaLam({ nguon, tab: tabDau, tieuDe, ngCanh, onDong, chi }: { nguon: string; tab: TabChuaLam; tieuDe: string; ngCanh: string; onDong: () => void;
+  /** K10-L07: bảng đang lọc theo người → panel chỉ những người đó (khớp số trên thẻ), bỏ nhóm S chéo chung. */
+  chi?: ReadonlySet<number> | null }) {
   /* AUDIT-1611 P1-05: tên GV → hồ sơ GV cùng kỳ của panel (`tu` / `den` trong `nguon`). */
   const qNguon = new URLSearchParams(nguon.split('?')[1] ?? '');
   const kyNguon = qNguon.get('tu') && qNguon.get('den') ? { tu: qNguon.get('tu')!, den: qNguon.get('den')! } : null;
   const { data, loading, error, reload } = useApi<{ rows: DongDs[] }>(nguon, [nguon]);
   const { homNay, ngan } = useNgayNghiepVu();
   const [tab, setTab] = useState<TabChuaLam>(tabDau);
-  const chua = (data?.rows ?? []).filter((r): r is DongDs & { dongViec: DongViecGon } => r.dongViec?.trangThai === 'chua');
+  const chua = (data?.rows ?? []).filter((r): r is DongDs & { dongViec: DongViecGon } => r.dongViec?.trangThai === 'chua' && (!chi || (r.gvId != null && chi.has(r.gvId) && !r.dongViec.sChung)));
   const theoTab = (k: TabChuaLam) => chua.filter((r) => (r.dongViec.tab === 'cham') === (k === 'cham'));
   const rieng = (ds: typeof chua) => ds.filter((r) => r.gvId != null && !r.dongViec.sChung);
   const ds = theoTab(tab);
@@ -102,7 +104,7 @@ export function PanelChuaLam({ nguon, tab: tabDau, tieuDe, ngCanh, onDong }: { n
   return (
     <KhungPanel tieuDe={tieuDe} loai={t('Số · Giáo viên')} rong="so" onDong={onDong} ngCanh={ngCanh}
       tabs={(
-        <HangTab ariaLabel={t('Chưa làm')} panelId="pt-chua-lam" value={tab} onChange={setTab}
+        <HangTab ariaLabel={t('Quá hạn')} panelId="pt-chua-lam" value={tab} onChange={setTab}
           tabs={[{ key: 'cham', label: t('Chấm Test'), so: data ? soTab('cham') : null }, { key: 'viec', label: t('Việc'), so: data ? soTab('viec') : null }]} />
       )}
       vungTab={{ id: 'pt-chua-lam', nhan: tab === 'cham' ? t('Chấm Test') : t('Việc') }}
@@ -113,9 +115,9 @@ export function PanelChuaLam({ nguon, tab: tabDau, tieuDe, ngCanh, onDong }: { n
           <div className="flex flex-col gap-3">
             <p className="m-0 flex items-center gap-1.5 text-[14px] font-bold text-[color:var(--text)]">
               {t('{n} {dv} · {g} GV', { n: soTab(tab), dv: donVi, g: nhomDs.length })}
-              <NutLuat label={t('Chưa làm')}>{t('Bài / việc có hạn trong kỳ đã qua hạn mà chưa làm, của từng người được phân công. S chéo chung (bài Speaking chấm chéo chưa ai nhận) để riêng cuối danh sách, không vào số và tỉ lệ của ai.')}</NutLuat>
+              <NutLuat label={t('Quá hạn')}>{t('Bài / việc có hạn trong kỳ đã qua hạn mà chưa xong, của từng người được phân công. S chéo chung (bài Speaking chấm chéo chưa ai nhận) để riêng cuối danh sách, không vào số và tỉ lệ của ai.')}</NutLuat>
             </p>
-            {!nhomDs.length && !sc.length && <p className="m-0 text-sm text-[color:var(--text-dim)]">{tab === 'cham' ? t('Không còn bài nào quá hạn chưa chấm.') : t('Không còn việc nào quá hạn chưa làm.')}</p>}
+            {!nhomDs.length && !sc.length && <p className="m-0 text-sm text-[color:var(--text-dim)]">{tab === 'cham' ? t('Không còn bài nào quá hạn chưa chấm.') : t('Không còn việc nào quá hạn.')}</p>}
             {nhomDs.map(([id, g]) => khoi(`gv:${id}`, <Link to={duongHoSoGv(id, kyNguon, qNguon.get('ct'))} className="ten-ho-so">{g.ten}</Link>, g.ds.length, g.ds, undefined, g.ten))}
             {sc.length > 0 && khoi('s-chung', <i className="font-bold">{t('S chéo chung')}</i>, sc.length, sc, t('chưa ai nhận · không vào tỉ lệ'))}
           </div>

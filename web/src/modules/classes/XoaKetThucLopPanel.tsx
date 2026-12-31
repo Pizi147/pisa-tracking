@@ -106,6 +106,7 @@ export function KetThucLopPanel({ classId, classCode, onClose, onDone, diTiep }:
             if (!r?.hen) await api.post(`/classes/${classId}/mo-lai`, {});
             if (em.length) await hoanTacHangLoat('ket-thuc', em);
             invalidate('/classes'); invalidate('/hoc-vien-lop'); invalidate('/students');
+            toast.push('ok', t('Đã hoàn tác'));
             onDone();
           } catch (e: any) { toast.push('error', e.message); }
         }, { key: `ket-thuc-lop:${classId}` });

@@ -101,6 +101,13 @@ function motEmCoHoanTac<T>(p: Principal, bat: unknown, em: { studentId?: number 
   return tx(() => (chupSos ? chupSosKem(p, sid, xep) : xep()));   // Đợt 35d: Xoá kỹ năng có thể làm máy chốt lượt, mở Case SOS
 }
 
+/** Đợt 71e (K8-L17): xếp cả lớp loại thường — chụp lịch mọi HV đang học của lớp, một giao dịch; không tạo gì thì không lưu bản chụp.
+ *  ponytail: HV chưa có lộ trình thì lộ trình vừa mở ở lại sau Hoàn tác (rỗng, lần xếp sau dùng lại); cần dọn cả nó thì chụp `learning_cycles` kiểu 'ca'. */
+export const lopCoHoanTac = <T extends { created: number }>(p: Principal, classId: number, fn: () => T): T & { dao?: number } => ghiGop(() => tx(() => {
+  const hv = (db().prepare(`SELECT student_id FROM enrollments WHERE class_id = ? AND status = 'active'`).all(classId) as { student_id: number }[]).map((r) => r.student_id);
+  return xepCoHoanTac(p, { bang: 'classes', id: classId }, hv, () => { const r = fn(); chayHenNgay(); return r; }, (r) => r.created > 0);
+}));
+
 /** PTA rà 25/12: bản ghi trả lại điểm đã xoá thì người Hoàn tác phải xoá được điểm đó (`duocBoKyNang`) — BPXL không đảo được lần xoá của Head / Admin. Người vừa Thi lại tự hoàn tác được. */
 function kiemQuyenTraDiem(p: Principal, g: BanGhiDao): void {
   if (g.nguoi === p.userId) return;

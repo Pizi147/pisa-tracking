@@ -452,6 +452,8 @@ export type PhieuEm = {
   suaDuoc: boolean;
   /** Chủ SP 30/10 [PTA đoán]: GVCN lớp mới = GVCN lớp cũ → nhận xét chung không bắt buộc. */
   gvcnCung: boolean;
+  /** N577: người xem xác nhận được phiếu này (GVCN cũ còn dạy một môn: chỉ phiếu ra lúc mình giữ lớp, N83). `cuaGvcnCu`: phần GVCN cũ, GVCN mới chọn được nhưng không tick sẵn. */
+  xacNhanDuoc: boolean; cuaGvcnCu: boolean;
   /** L05 c7 (PTA chốt 09/12): môn GVCN / QL đã bỏ khỏi bàn giao của em — dòng mờ "Khôi phục"; không trong `mon`, không đếm. */
   monBo: { ma: string; ten: string; ngan: string }[];
 };

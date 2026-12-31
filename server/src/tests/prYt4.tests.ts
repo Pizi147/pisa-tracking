@@ -502,12 +502,12 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const tat = (bd: any) => (Object.values(bd.nhom).flat() as any[]).map((x) => x.studentId);
     assert(tat(board.bangYThucLop(moi.gvcn, moi.id)).includes(sid) && !tat(board.bangYThucLop(cu.gvcn, cu.id)).includes(sid), 'đi theo HV');
   });
-  check('YT4 (3) · Huy hiệu tab Ý thức của lớp = số HV Quá hạn + Bắt buộc = số nhãn ở danh sách lớp', () => {
+  check('YT4 (3) · Danh sách lớp: nhãn cho HV Quá hạn + Bắt buộc; đầu trang đếm mọi HV ở tầng Cần xử lý, kể cả vi phạm mới (Đợt 71h)', () => {
     const lop = lopMoi('MB FT YT4HH');
     ba3(hv(lop.id)); ba3(hv(lop.id), addDays(TODAY, -12)); vpDb(hv(lop.id), addDays(TODAY, -9)); vpDb(hv(lop.id), TODAY);   // N246: chờ quyết quá 5 ngày = Quá hạn (có nhãn); ghi hôm nay thì chưa
     const ov = classesSvc.classOverview(P.admin, lop.id) as any;
     const roster = classesSvc.classRoster(P.admin, lop.id) as any[];
-    assert(ov.canhBaoYThuc === 3 && roster.filter((s) => s.canhBaoYThuc).length === 3, `${ov.canhBaoYThuc} · ${roster.filter((s) => s.canhBaoYThuc).length}`);
+    assert(ov.canhBaoYThuc === 4 && roster.filter((s) => s.canhBaoYThuc).length === 3, `${ov.canhBaoYThuc} · ${roster.filter((s) => s.canhBaoYThuc).length}`);
   });
   check('YT4 (3) · (PR-VAI-a) Tổng quan GV: Ý thức nằm ở việc yt_* của khối "Việc của tôi" — Quá hạn / Cần làm theo hạn, có hạn (K1-17)', () => {
     const q = hv(); ba3(q, addDays(TODAY, -12));   // LG-11: việc Ý thức quá hạn = Xử lý vi phạm quá hạn (Mới không còn việc)

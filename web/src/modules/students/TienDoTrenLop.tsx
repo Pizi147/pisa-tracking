@@ -27,7 +27,7 @@ export type Bai = {
 type GopY = { id: number; classId: number; lop: string; skill: string; noiDung: string; tuan: string; tuanMa: string; ghiBoi: string | null };
 /** S12: ô "Cả lớp" (`tien_do_lop`) của các lớp em học — chỉ đọc ở đây, sửa ở hồ sơ lớp (mockup v37 K7, [XM-2]). */
 type LopGhi = { id: number; classId: number; lop: string; skill: string; tuan: string; tuanMa: string; noiDung: string; nguoi: string | null };
-export type DsBai = { bai: Bai[]; gopY: GopY[]; lop: { classId: number; code: string; kyNang: string[] }[]; lopGhi?: LopGhi[] };
+export type DsBai = { bai: Bai[]; gopY: GopY[]; lop: { classId: number; code: string; kyNang: string[]; /** Lớp đã rời: tuần cuối còn ghi được. */ denTuan?: string }[]; lopGhi?: LopGhi[] };
 type Dong = ({ loai: 'bai' } & Bai) | ({ loai: 'gy' } & GopY) | ({ loai: 'lop' } & LopGhi);
 const THU_TU = { bai: 0, lop: 1, gy: 2 } as const;
 /** Hồ sơ lớp › Học viên › Tiến độ trên lớp, đúng tuần. */
@@ -212,13 +212,14 @@ export function FormTienDo({ duong, bai, lop, lopNay, knDau, ct, homNay, onHuy, 
   const lopDau = bai ? lop.find((l) => l.classId === bai.classId) : lopGhi.find((l) => l.classId === lopNay && (!knDau || l.kyNang.includes(knDau))) ?? lopGhi.find((l) => !knDau || l.kyNang.includes(knDau)) ?? lopGhi[0];
   const classId = lopDau?.classId ?? null;
   const kyNang = lopDau?.kyNang ?? [];
+  const denTuan = [ltCu?.den, lopDau?.denTuan].filter((x): x is string => !!x).sort()[0];
   const [skill, setSkill] = useState(bai?.skill ?? (knDau && kyNang.includes(knDau) ? knDau : kyNang[0] ?? ''));
   const [kieu, setKieu] = useState<KieuBai>(bai ? kieuBai(bai) : 'khong');
   const [tenBai, setTenBai] = useState(bai?.tenBai ?? '');
   const [diem, setDiem] = useState(bai?.diem != null ? so(bai.diem) : '');
   const [thang, setThang] = useState(bai?.thang ? so(bai.thang) : '10');
   const [band, setBand] = useState(bai?.band != null ? fmtBand(bai.band) : '');
-  const [tuan, setTuan] = useState(bai?.tuan ?? ltCu?.den ?? mondayOfDate(homNay));
+  const [tuan, setTuan] = useState(bai?.tuan ?? denTuan ?? mondayOfDate(homNay));
   const [nhanXet, setNhanXet] = useState(bai?.nhanXet ?? '');
   const [busy, setBusy] = useState(false);
   const dang = useRef(false);   // V12 ⑨: chống bấm đôi
@@ -292,7 +293,7 @@ export function FormTienDo({ duong, bai, lop, lopNay, knDau, ct, homNay, onHuy, 
           </Truong>
           <div className="min-w-[180px] flex-1">
             <Truong nhan={t('Tuần')} batBuoc loi={lf.loiCua(loiO, 'tuan')}>
-              <ONgay kieu="tuan" value={tuan} onChange={setTuan} toiThieu={ltCu?.tu} toiDa={ltCu?.den ?? homNay} id={lf.oId('tuan')} onBlur={lf.roi('tuan')} invalid={!!lf.loiCua(loiO, 'tuan')} />
+              <ONgay kieu="tuan" value={tuan} onChange={setTuan} toiThieu={ltCu?.tu} toiDa={denTuan ?? homNay} id={lf.oId('tuan')} onBlur={lf.roi('tuan')} invalid={!!lf.loiCua(loiO, 'tuan')} />
             </Truong>
           </div>
         </div>

@@ -68,8 +68,8 @@ export const DauCan = ({ mot, xem }: { mot?: boolean; xem: boolean }) => (
   <li aria-hidden className="vp4-can vp4-dauc" data-mot={mot || undefined} data-xem={xem || undefined}>{!mot && <span>{t('Học viên')}</span>}<span><i>{t('Ngày')}</i>{t('Vi phạm')}</span><span className="vp4-han">{t('Hạn')}</span>{!xem && <span />}</li>
 );
 /** Một HV: các vi phạm chờ xử lý, câu phải xử lý, hạn, nút. `tom` (Hồ sơ HV): mũi mở bung Tuyến. */
-export function DongCan({ id, ten, hv, vp, phai, han, homNay, nut, xem, toi, tom, onMo, dangMo, onMoVp, chon }: {
-  id?: string; ten: string; hv?: ReactNode; vp: VpDongTg[]; phai: ReactNode; han: string | null; homNay: string; nut: ReactNode; xem: boolean; toi: number | null;
+export function DongCan({ id, ten, hv, vp, phai, han, choHead, homNay, nut, xem, toi, tom, onMo, dangMo, onMoVp, chon }: {
+  id?: string; ten: string; hv?: ReactNode; vp: VpDongTg[]; phai: ReactNode; han: string | null; /** HV có lần xử lý đang chờ Head: vi phạm mới chưa có hạn. */ choHead?: boolean; homNay: string; nut: ReactNode; xem: boolean; toi: number | null;
   tom?: TomTuyen | null; onMo: (() => void) | null; dangMo: number | null; onMoVp: MoVp; chon?: boolean;
 }) {
   const [mo, setMo] = useState(false);
@@ -86,7 +86,7 @@ export function DongCan({ id, ten, hv, vp, phai, han, homNay, nut, xem, toi, tom
           ))}</ul>
           {phai && <p className="vp4-phai">{phai}</p>}
         </div>
-        <Han han={han} homNay={homNay} />
+        {!han && choHead ? <span className="vp4-han text-dim">{t('chờ Head')}</span> : <Han han={han} homNay={homNay} />}
         {!xem && <span className="vp4-nut">{nut}{tom && <MuiTenMo mo={mo} onMo={() => setMo((x) => !x)} nhan={t('Tuyến')} />}</span>}
       </div>
       {mo && tom && <div className="vp4-duoi"><TuyenTaiHs loai={tom.loai} khoa={tom.khoa} /></div>}

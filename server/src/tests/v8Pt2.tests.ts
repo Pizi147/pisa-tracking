@@ -123,10 +123,10 @@ export async function runV8Pt2Tests(t: YThucTestKit & { P: any }) {
       const f = { ct: null, from, to };
       const kq = yThucPhanTich(P.mbManager, f);
       const lop = [...kq.lop, ...(kq.gom?.hang ?? [])];
-      const tong = lop.reduce((s, x) => s + x.soVoiTruoc, 0);
+      const tong = lop.reduce((s, x) => s + x.soVoiTruoc!, 0);
       assert(tong === kq.soVoiTruoc, `${from}: Σ hàng ${tong} ≠ thẻ ${kq.soVoiTruoc}`);
       for (const x of kq.lop) {
-        const con = (x.con ?? []).reduce((s, c) => s + c.soVoiTruoc, 0);
+        const con = (x.con ?? []).reduce((s, c) => s + c.soVoiTruoc!, 0);
         assert(con === x.soVoiTruoc, `${from} ${x.nhan}: Σ nhóm ${con} ≠ hàng ${x.soVoiTruoc}`);
       }
       const coVp = lop.filter(d.coViPhamLop);
