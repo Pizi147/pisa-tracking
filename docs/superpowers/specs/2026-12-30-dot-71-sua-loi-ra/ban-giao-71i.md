@@ -15,13 +15,16 @@ Nhánh `claude/dot-71i-chu-mau` (từ `origin/claude/dot-71-lan-2`). Không đ�
 | L1-L08 | Ô soạn bỏ qua `autoFocus` | Xác nhận PA đặt con trỏ ở ô Nội dung, không cuộn panel; ô còn trống mà rời đi thì chưa báo lỗi | 71i-6 |
 | L2-L11 | Lịch mở ở tháng của hạn cũ | Ô Hạn đã qua: lịch mở ở tháng này. Ô ngày sinh, vi phạm, ngày thi giữ nguyên | 71i-6 |
 
+## Nhìn khác đi ngoài chữ
+- U1-L01 làm sống lại kiểu đã viết sẵn mà trước đây bị bỏ: ngày quá hạn ở "Việc của bạn" (mở dòng HV) nay chữ đỏ, không chấm (V22); trước là chấm xanh, chữ trắng.
+
 ## Cần phiên khác sửa (tệp bị cấm ở đợt này)
 - `web/src/modules/yThuc/StudentYThucSection.tsx:85`: còn `Mock Test ${r.attemptNo}` → `MT${r.attemptNo}` (U1-L12).
 
 ## Giữ nguyên có chủ ý
 - Chữ "Tutor" chỉ NGƯỜI dạy: Tutor part-time, ô chọn Tutor của dòng kết quả, "Số lượng Tutor", hạng mục Vận hành "Tutor", loại mục đã xoá "Tutor".
 - Câu báo lỗi "dòng Tutor" (`shared/domain/paDongBo.ts`, `server/src/cases/cases.ts`): "dòng Tutor" là dòng người dạy trong bảng kết quả.
-- PA cũ trong DB vẫn mang mô tả "Tutor · tính vào buổi Free, có lương GV" (không sửa dữ liệu).
+- PA cũ trong DB vẫn mang tên / mô tả đã lưu ("Tutor · đến MT2", "Tutor · tính vào buổi Free, có lương GV"): không sửa dữ liệu. PA mới theo quy chế đã tên "Kèm 1-1 · đến MT…" từ trước.
 
 ## Bảng thao tác TRƯỚC → SAU
 Không bỏ, không thêm thao tác. Khác duy nhất: mở form Xác nhận PA thì con trỏ đã nằm sẵn ở ô Nội dung.
@@ -30,6 +33,10 @@ Không bỏ, không thêm thao tác. Khác duy nhất: mở form Xác nhận PA 
 - GV mở Case có PA chờ xác nhận: gõ được ngay; panel không tự cuộn.
 - Người giao việc mở lịch Hạn của việc quá hạn: thấy tháng này.
 - Head: hộp Xét kỳ vọng, Cuối khoá: câu chữ "Kèm 1-1 với GV" không tràn.
+
+## Đã mở trên trình duyệt (bản chép DB)
+- Trước / sau 1440 tối: U1-L01, L02, L10 (và L12 thấy cùng ảnh L02).
+- L1-L08: con trỏ nằm ở ô Nội dung, rời đi không báo lỗi. L2-L11: hạn 06/12/26, hôm nay đặt 15/02/27 → lịch mở Tháng 2/2027.
 
 ## Máy kiểm
 `kiem-*` sạch. `kiem.mjs --tu 1280 --bo 63,19` chỉ còn các chỗ có sẵn ngoài dòng sửa (side-tab, ký tự ⚠, disabled bằng opacity…).

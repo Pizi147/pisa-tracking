@@ -26,10 +26,15 @@ export function OMau({ mau, value, onChange, autoFocus, kyNang, layLai, soan, ..
   useEffect(() => {
     if (!autoFocus) return;
     if (!soan) { o.current?.focus(); if (!value.trim()) veNhanDau(o.current); return; }
-    /* L1-L08: ô soạn — không cuộn panel (preventScroll), không giành con trỏ của ô đang gõ. */
-    if (document.activeElement?.matches('input, textarea, [contenteditable="true"]')) return;
-    khung.current?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus({ preventScroll: true });
-    window.getSelection()?.modify('move', 'forward', 'lineboundary');
+    /* L1-L08: ô soạn — đợi một khung hình (khung panel mở cùng lúc tự lấy focus sau ô con), không cuộn panel (preventScroll), không giành con trỏ của ô đang gõ. */
+    const h = requestAnimationFrame(() => {
+      if (document.activeElement?.matches('input, textarea, [contenteditable="true"]')) return;
+      const el = khung.current?.querySelector<HTMLElement>('[contenteditable="true"]');
+      if (!el) return;
+      el.focus({ preventScroll: true });
+      window.getSelection()?.modify('move', 'forward', 'lineboundary');
+    });
+    return () => cancelAnimationFrame(h);
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const hien = hienMau(value, go, mau);
   const veDau = () => {
