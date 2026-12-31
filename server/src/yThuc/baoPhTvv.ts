@@ -226,7 +226,7 @@ function baoDoiLich(ds: readonly { id: number; sid: number; luc: string; ve: str
   const viec = ds.flatMap((r) => { const u = r.pt ?? r.tvv ?? giuLuat(r.luat, r.cn); return u && u !== boi ? [{ ...r, u }] : []; });
   if (!viec.length) return;
   /* Mọi tin của người giữ về đúng việc đó: tin lẻ, tin chung nhiều HV của cùng lần lưu (khoá mang việc đầu tiên), dòng trong tin gộp; đi chỉ mục (người, khoá). */
-  const tin = db().prepare(`SELECT json_extract(j.value, '$[1]') AS id, n.dedup_key AS k, n.body, n.read_at AS doc, n.id AS nid FROM json_each(?1) j CROSS JOIN notifications n WHERE n.user_id = json_extract(j.value, '$[0]')
+  const tin = db().prepare(`SELECT json_extract(j.value, '$[1]') AS id, n.dedup_key AS k, n.body AS body, n.read_at AS doc, n.id AS nid FROM json_each(?1) j CROSS JOIN notifications n WHERE n.user_id = json_extract(j.value, '$[0]')
         AND n.dedup_key >= 'bao-ph-moi:' AND n.dedup_key < 'bao-ph-moi;' AND (instr(n.dedup_key, 'bao-ph-moi:' || json_extract(j.value, '$[1]') || ':') = 1
           OR (n.dedup_key LIKE '%:' || json_extract(j.value, '$[2]') AND EXISTS (SELECT 1 FROM json_each(COALESCE(n.hv, '[]')) h WHERE h.value = json_extract(j.value, '$[3]'))))
       UNION ALL SELECT json_extract(j.value, '$[1]'), n.dedup_key, n.body, n.read_at, n.id FROM json_each(?1) j CROSS JOIN notifications n WHERE n.user_id = json_extract(j.value, '$[0]')
