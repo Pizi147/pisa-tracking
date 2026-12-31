@@ -16,3 +16,15 @@
 **Dễ sai:** 69,6 % hiện "70 %" nhưng chưa đạt thì KHÔNG xanh · "—" là dấu câu trong câu chữ hoặc trong dữ liệu người dùng gõ thì KHÔNG đổi · dấu "-" ghi vắng (N410) giữ nguyên · "Đang theo dõi" ở nghĩa người theo dõi việc giữ nguyên, chỉ đổi khi nói Case · Case "Đang chờ" hay trạng thái khác không gộp vào "Đang mở" · tệp Excel xuất ra: phần trăm vẫn là số · bản tiếng Anh và phép kiểm so nguyên chuỗi.
 
 **Xong khi:** một lệnh `kiem-quy-uoc` chặn kiểu cũ quay lại; mỗi màn một cặp ảnh trước, sau ở 1440 và 1280 nền tối; `npm run check` đạt.
+
+## Chạy tiếp 01/01/2027 (N592, N593)
+
+Nền: `claude/dot-78b-so-thoi-gian`. Hai phần chạy cùng lúc, không chung tệp; PTA ghép, kiểm đầy đủ một lần, một PR; sau đó mới mở 76d.
+
+| Phần | Làm gì | Tệp được sửa | Model · effort |
+|---|---|---|---|
+| **78c + Overall tạm** | 51 chỗ của 78c, rồi N593 | `web/src/modules/{students,classes}/*`; riêng N593 thêm `server/src/loTrinh/dauVao.ts` và nơi gọi `dauVaoCua` cho Hồ sơ lớp, Hồ sơ HV | Opus · high |
+| **78d** | 68 chỗ của 78d; bỏ `--phan` ở `scripts/check.mjs` để PTA làm lúc ghép | các thư mục khác của `web/src/modules`, `shared/domain/trangThai.ts` | Sonnet · high |
+
+**N593, cách làm:** `overallTam` đã có, nay chỉ dùng khi `dv.mt0`. Mở rộng cho điểm nhập tay ở MỘT chỗ dùng chung, trả kèm cờ tạm và số kỹ năng có điểm; không thêm câu SQL, không migrate. Cách đã bỏ: ghi số tạm vào `baseline_score` (MT0 sẽ không còn nối vào lộ trình vì cột đã có số, và không phân biệt được số tạm với số thật).
+**Phép kiểm N593:** chỉ L, R · một kỹ năng · đủ bốn · thiếu nhưng có Overall nhập tay (giữ số nhập tay) · có MT0 (MT0 thắng) · lớp thường không đổi · kỳ vọng, SOS không đổi · Hồ sơ lớp và Hồ sơ HV cùng số.
