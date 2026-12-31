@@ -63,7 +63,7 @@ Không bác lỗi nào. Commit `832543104`.
 ## Kiểm
 - `prDot71h` 16 phép, `prDot71c` 14 phép: xanh. Trên mã gốc 71e, 15 phép 71h và 14 phép 71c đỏ; 71h-16 thêm sau, chưa chạy trên mã gốc.
 - Chạy 156 tệp phép kiểm đọc các tệp đã đổi. Bốn phép đỏ do đợt này đã sửa (`prDot42c`, `prRa20b`, `prSuaLoiA` so chữ mã cũ; `TheYeuCau.tsx` sai luật chữ). Mười bốn phép còn đỏ (`PR-T`, `PR-Rc2`, `SOS (7)`, `YT4`, `LG-12`, `UI-Y-THUC-LOP`) đỏ y hệt trên mã gốc khi chạy lẻ.
-- Sau rà mã: chạy lại 81 tệp phép kiểm liên quan, chỉ còn đúng 14 phép đỏ sẵn nói trên; `prDot71c` 19, `prDot71h` 19 phép xanh.
+- Sau rà mã: chạy lại 80 tệp phép kiểm liên quan, chỉ còn đúng 14 phép đỏ sẵn nói trên; `prDot71c` 19, `prDot71h` 19 phép xanh.
 - **Chưa chạy `npm run check`** (theo lời PTA).
 
 ## Tốc độ + compute
