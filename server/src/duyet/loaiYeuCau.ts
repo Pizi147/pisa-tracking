@@ -1288,7 +1288,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         ],
         neuDuyet: `Bậc HV đã tới thành ${ten(d.bac)} · lần xử lý kế tiếp: ${nhanLoaiXuLy(bacKeTiep(d.bac ?? 0, rf).kind)}.`,
         mo: yc.hoc_vien_id ? duongHoSoHocVien(yc.hoc_vien_id, { tab: 'y-thuc' }) : undefined,
-        truong: { ht: [ten(cu)], dn: [ten(d.bac), ...(d.thang ? [`${d.thang.length === 7 ? 'Tháng' : 'Ngày'} xử lý: ${hienONgay(d.thang, 'ngay-hoac-thang')}`] : [])], tuChoiThi: 'Giữ bậc đã khai.', quaHan: `bậc thành ${ten(d.bac)}` },
+        truong: { ht: [ten(cu)], dn: [ten(d.bac), ...(d.thang ? [`${d.thang.length === 7 ? 'Tháng' : 'Ngày'} xử lý: ${hienONgay(d.thang, 'ngay-hoac-thang')}`] : [])], tuChoiThi: 'Giữ bậc đang có.', quaHan: `bậc thành ${ten(d.bac)}` },
       };
     },
   },

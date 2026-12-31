@@ -293,9 +293,10 @@ export async function runPrDot3Tests(t: YThucTestKit) {
     ghiDe.doiGhiDe(P.mbManager, 'khai_bac', { khoa: `khai_bac:${lop}`, userId: ql.userId, phuTrachCu: null });
     xoaNho();
     assert(xl.yThucHocVien(ql, moKhai[0]).coTheKhai === true, 'panel HV: người được giao thấy nút khai');
-    assert(xl.khaiBac(ql, moKhai[0], { bac: 1 }).bac === 1, 'khai một em');
+    const co = (sid: number) => Math.max(1, xl.yThucHocVien(P.mbManager, sid).bac);   // N580: thấp hơn bậc đang có thì phải qua Head
+    assert(xl.khaiBac(ql, moKhai[0], { bac: co(moKhai[0]) }).bac === co(moKhai[0]), 'khai một em');
     assert(mot(`SELECT khai_boi AS u FROM y_thuc_khai_bac WHERE student_id = ? ORDER BY id DESC LIMIT 1`, moKhai[0]).u === ql.userId, 'người khai ghi đúng');
-    const kq = lo.loCapBac(ql, lop, { em: [{ studentId: moKhai[1], bac: 0 }] }).em[0];
+    const kq = lo.loCapBac(ql, lop, { em: [{ studentId: moKhai[1], bac: co(moKhai[1]) }] }).em[0];
     assert(kq.ok, `khai lô: ${JSON.stringify(kq)}`);
     assert(ma(() => xl.khaiBac(ql, svKhac, { bac: 1 })) === 403, 'HV lớp khác: 403');
     /* Người theo dõi (dòng `viec_theo_doi` cùng khoá — khối Theo dõi của dòng nhắc mở ở Việc 8). */

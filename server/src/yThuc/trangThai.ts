@@ -132,6 +132,13 @@ export const BAC_DANG_CO_SQL = (k: string, toi?: string): string => `MAX(${k}.ba
 /** `bacTheoThang` bằng SQL. `x` = biểu thức bậc, `rf` = điều kiện SQL. */
 export const BAC_RF_SQL = (x: string, rf: string): string => `(CASE WHEN ${rf} AND ${x} IN (2, 5) THEN ${x} - 1 ELSE ${x} END)`;
 
+/**
+ * N580: GVCN khai LẦN ĐẦU thấp hơn bậc HV đang có (bậc do lần xử lý) → thẻ Sửa cấp bậc chờ Head, thẻ cần một dòng khai để bám: dòng GIỮ CHỖ, bậc 0, `sua_luc` = mốc này (trước mọi lần xử lý)
+ * nên bậc vẫn do các lần xử lý quyết. Chỉ tính khi thẻ còn chờ; Head từ chối, GVCN rút, thẻ tự đóng thì HV lại là chưa khai (dòng ở lại để Hoàn tác rút, Huỷ quyết định dùng).
+ */
+export const MOC_GIU_CHO = '2000-01-01T00:00:00.000Z';
+const dongKhaiThat = (k: { sua_luc: string | null; cho?: string | null }): boolean => k.sua_luc !== MOC_GIU_CHO || !!k.cho;
+
 /** N70: thẻ sửa bậc đang chờ CÒN KHỚP dòng khai (cùng lộ trình, bậc lúc gửi = bậc hiện tại) — lệch (Head vừa sửa thẳng, HV vừa có thêm lần xử lý) thì coi như không còn chờ; quét đóng thẻ (`chet`). */
 function khaiCho(k: { chuoi_cycle_id: number; bac: number; cho?: string | null }, bacCo: number, rf: boolean): NonNullable<EmYThuc['khai']>['cho'] {
   if (!k.cho) return null;
@@ -339,7 +346,7 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
 
     /* Khai trỏ lộ trình đầu chuỗi lúc khai. N36: lớp thường → FT nay nối chuỗi — dòng khai ở lộ trình FT (đầu chuỗi theo luật cũ) vẫn tính; nhiều dòng
        trong một chuỗi (dữ liệu cũ) → dòng ở lộ trình MỚI nhất, đúng bậc em đang thấy trước N36. */
-    const khaiRow = (kb.get(sid) ?? []).filter((k) => trongChuoi.has(k.chuoi_cycle_id))
+    const khaiRow = (kb.get(sid) ?? []).filter((k) => trongChuoi.has(k.chuoi_cycle_id) && dongKhaiThat(k))
       .sort((a, b) => chuoi.indexOf(b.chuoi_cycle_id) - chuoi.indexOf(a.chuoi_cycle_id))[0] ?? null;
     /* Rà 11/11 G3-3: chỉ lần `done` là lần xử lý — đề xuất chờ duyệt / bị từ chối / đã duyệt chưa làm không khoá Khai cấp bậc. */
     const xongChuoi = xlChuoi.filter((m) => m.status === 'done');
@@ -377,11 +384,11 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
       nhanChuoi: !route ? 'lớp thường' : chuoi.length > 1 ? `lớp thường → ${route}` : route,
       rf, bac, keTiep: bacKeTiep(bac, rf),
       khai: khaiRow ? {
-        bac: bacTheoThang(khaiRow.bac, rf), bacGoc: khaiRow.bac, thang: khaiRow.thang ?? null, ghiChu: khaiRow.ghi_chu, boi: khaiRow.boi ?? null, luc: mocKhai!,
+        bac: bacTheoThang(khaiRow.bac, rf), bacGoc: khaiRow.bac, thang: khaiRow.thang ?? null, ghiChu: khaiRow.ghi_chu, boi: khaiRow.boi ?? null, luc: mocKhai === MOC_GIU_CHO ? khaiRow.khai_luc : mocKhai!,
         /* N50 (8) (chủ SP 16/11, A1-21): GVCN tự sửa bậc đã khai mọi lúc (lịch sử ở nhật ký) — thay "chỉ QL sửa sau khi có lần xử lý trên web". */
         coTheSua: true, cycleId: khaiRow.chuoi_cycle_id, moc: mocKhai!, cho: khaiCho(khaiRow, bac, rf),
       } : null,
-      tungKhai: (kb.get(sid) ?? []).length > 0,
+      tungKhai: (kb.get(sid) ?? []).some(dongKhaiThat),
       soXuLyChuoi: xongChuoi.length,
       viPham, dsViPham: dsVp, biTra, xuLy: dsXl, thuHoi: tatCaXl.filter((m) => m.status === 'thu_hoi'),
       nhom: nhomEm({ ds, coDeXuatCho: !!dx, xuLyGanNhat: xong }, homNay),

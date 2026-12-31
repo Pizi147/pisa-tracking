@@ -37,7 +37,7 @@ export function BangViec({ viec, homNay, tin = [] }: { viec: readonly ViecSeGiao
 
 type MoHop = {
   tieuDe: string; viec: readonly ViecSeGiao[]; /** N563: tên BPXL chỉ có tin. */ tin?: readonly string[];
-  /** Nút phụ "Chỉ …": lưu mà không giao việc. */ chi: string;
+  /** Nút phụ "Chỉ …": lưu mà không giao việc. Bỏ trống = việc máy luôn giao, không có lựa chọn này. */ chi?: string;
   /** Nút chính "… và giao việc". */ chinh: string;
   /** Lưu thật; ném lỗi → hộp ở lại, hiện `message`. */ luu: (giao: boolean) => Promise<void>;
   /** ✕ / Esc / nền: chưa lưu gì → nơi gọi trả ô về như cũ. */ huy?: () => void;
@@ -62,7 +62,7 @@ function HopGiaoViec({ tieuDe, viec, tin, chi, chinh, luu, huy, onDong }: MoHop 
   return (
     <Modal open onClose={() => { if (!ban.current) { huy?.(); onDong(); } }} title={tieuDe} width="max-w-[556px]" z="z-[70]"
       footer={<>
-        <button type="button" className="btn" disabled={dang !== null} onClick={() => void chay(false)}>{nhan(false, chi)}</button>
+        {chi && <button type="button" className="btn" disabled={dang !== null} onClick={() => void chay(false)}>{nhan(false, chi)}</button>}
         <button type="button" className="btn btn-primary nut-khoa-giay" disabled={con > 0 || dang !== null} onClick={() => void chay(true)}>{nhan(true, chinh)}{con > 0 && dang === null ? ` · ${con}s` : ''}</button>
       </>}>
       <div className="-m-5">

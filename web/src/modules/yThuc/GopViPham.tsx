@@ -35,10 +35,12 @@ export function GopViPham({ m, dangCho, het, tickThem, onDoi }: { m: XuLyView; d
   };
   const doi = (id: number) => setChon((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else if (n.size < con) n.add(id); return n; });
   const du = chon.size >= con;
+  /* K9-L18: mục đã ghi nhận hết (vừa bỏ tích ở form Xử lý) thì không còn là "mới". */
+  const tieuDe = het ? t('Vi phạm khác') : ds.every((v) => v.trangThai === 'da_ghi_nhan') ? t('Đã ghi nhận') : t('Vi phạm mới');
 
   return (
-    <section aria-label={t('Vi phạm mới')} className="muc-pn">
-      <DauMuc chu={het ? t('Vi phạm khác') : t('Vi phạm mới')} so={du ? `${m.viPham.length + chon.size}/${VI_PHAM_TOI_DA_LAN}` : ds.length} phai={
+    <section aria-label={tieuDe} className="muc-pn">
+      <DauMuc chu={tieuDe} so={du ? `${m.viPham.length + chon.size}/${VI_PHAM_TOI_DA_LAN}` : ds.length} phai={
         <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-[30px]" disabled={busy || !chon.size} onClick={() => void gop()}>
           {busy ? t('Đang lưu…') : t('Thêm · {n}', { n: chon.size })}
         </button>} />

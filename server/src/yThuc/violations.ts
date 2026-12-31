@@ -631,7 +631,7 @@ function chupKhungViec(chup: BoChup, loai: 'tra_lai' | 'bao_ph', bang: string, i
  *
  * Trả về số biện pháp đã bị gỡ vi phạm (để giao diện nói "đã gỡ khỏi n biện pháp").
  */
-export function deleteViolation(p: Principal, id: number): { ok: true; removedFromMeasures: number; thungRacId: number } {
+export function deleteViolation(p: Principal, id: number, /** Hoàn tác Khôi phục: mục Đã xoá mà chính người này vừa khôi phục ra vi phạm → mục mới giữ người xoá, giờ xoá cũ (30 ngày không tính lại). */ tuRac?: number): { ok: true; removedFromMeasures: number; thungRacId: number } {
   const row = loadRow(id);
   /* TL-1 (N61): người nhận việc "Vi phạm bị trả lại" sửa / xoá được đúng vi phạm đó dù không xem được cả hồ sơ em — quyền theo việc trước, xem sau. */
   if (!canEditViolation(p, row)) { requireViewStudent(p, row.student_id); throw forbidden(EDIT_VIOLATION_MESSAGE); }
@@ -681,6 +681,8 @@ export function deleteViolation(p: Principal, id: number): { ok: true; removedFr
     const thungRacId = ghiThungRac(db(), { loai: 'vi_pham', doiTuongId: id, nhan: [nhanNhomViPham(nhomViPham(row)), tenHv, row.student_code].filter(Boolean).join(' · '),
       hocVienId: row.student_id, classId: row.class_id ?? null, nguoi: p.userId, chup,
       phu: { ...(traLaiKhiXoa.mo.length ? { traLai: traLaiKhiXoa } : {}), ...(boSung.length ? { boSung } : {}) } });
+    if (tuRac) db().prepare(`UPDATE thung_rac SET xoa_boi = c.xoa_boi, xoa_luc = c.xoa_luc FROM thung_rac c WHERE thung_rac.id = ?1 AND c.id = ?2 AND c.loai = 'vi_pham' AND c.khoi_phuc_boi = ?3
+        AND EXISTS (SELECT 1 FROM audit_logs a WHERE a.entity_type = 'vi_pham' AND a.action = 'vi_pham.restore' AND a.entity_id = ?4 AND json_extract(a.after_json, '$.thungRacId') = c.id)`).run(thungRacId, tuRac, p.userId, id);
     writeAudit({
       actorUserId: p.userId, action: 'violation.delete', entityType: 'violation', entityId: id,
       entityLabel: `${row.student_code} · ${nhanNhomViPham(nhomViPham(row))}`,

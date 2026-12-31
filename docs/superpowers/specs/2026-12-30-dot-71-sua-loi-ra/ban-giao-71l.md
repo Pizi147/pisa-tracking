@@ -103,3 +103,21 @@ Mười lỗi rà đều đúng. Gốc chung: "PH đang tin gì" tính ở ba ch
 - **Dòng gộp ở Công việc** (`giaoViec.ts` 2865, tệp cấm) vẫn ghi lớp của quyết định vừa huỷ. Muốn khớp khung thì với `lenh_mau = 'huy'` lấy lớp như `PH_NGHE_SQL` ở `baoPhTvv.ts`.
 
 **Kết quả:** `prDot71l` 27/27, tám ca mới đều đỏ trước khi sửa. 160 tệp liên quan 0 đỏ. `tocDo.run` 99/99, không nâng trần. Chín `kiem-*` sạch. Mười HV trên bản chép thật (đã migrate, xoá sau): sáu bước cũ như trước, cùng số câu; bước thêm "quyết lại sang lớp khác Ngay hôm nay" mã cũ 0 việc, mã mới 10 "Báo lại". Việc của HV khác không đổi. Chưa chạy `npm run check`.
+
+## Sửa sau rà lần hai (31/12)
+
+| Chỗ | Trước | Sau | Phép kiểm |
+|---|---|---|---|
+| P2 · TVV mở lại hoặc ghi lại việc đã báo | Chỉ tính lại khi HV có quyết định đang chờ. Đã chuyển, sang lớp khác Ngay hôm nay, đã huỷ hẳn, hoặc chính quyết định đó đổi lớp thì còn việc sai hoặc hai việc trái nhau | Tính theo quyết định chưa huỷ mới nhất của HV ở lớp đi đó, không có thì chính nó: nhiều nhất một việc. Việc chính của quyết định mới nhất tính theo | 71l-16, 17 |
+| P3 · sửa sang Bảo lưu | "Báo lại · Huỷ" vẫn mở dù HV đang Bảo lưu | Đóng; huỷ lần nữa thì mở lại đúng việc đó | 71l-18 |
+| P3 · HV rời C khi "Báo lại C" còn mở | TVV báo sai lớp | Ngay hôm nay: đóng, một "Báo lại" sang lớp mới, về đúng lớp PH đã nghe thì không việc. Từ tuần: hai việc đúng tới lúc HV đi, đi rồi thì đóng việc cũ (lý do "HV đã sang lớp khác") | 71l-19 |
+| P3 · tin gộp nhiều HV | "Huỷ" của một HV mở lại xoá cả tin | Chỉ bớt HV đó, tin còn lại sang việc của HV kế | 71l-20 |
+| P3 · bỏ Cần bàn giao | TVV có "Báo lại" nhận hai tin | Một tin | 71l-21 |
+| P3 · hộp Chuyển lớp | Ghi cứng "không sinh việc Trao đổi với PH"; bỏ Bàn giao thì không kể "Báo lại" | Kể đúng việc sẽ sinh, cả một HV lẫn nhiều HV. Bỏ Bàn giao mà vẫn có việc thì hộp báo một nút, vì việc đó không tắt được | 71l-23 |
+| Nghi 409 · đúng | TVV báo xong "Báo lại C" thì Hoàn tác Ngay hôm nay bị chặn | Hoàn tác chạy, lần báo của TVV còn, có đúng một "Báo lại". Áp cả cho Hoàn tác Học tiếp, Lộ trình mới sang lớp khác | 71l-22 |
+
+Còn lại:
+- Duyệt đề xuất "Ngay hôm nay" rồi Huỷ quyết định đi qua `server/src/duyet/yeuCau.ts` (tệp cấm) nên vẫn bị chặn 409 như cũ. Sửa: bọc `daoLai` bằng `giuLanDaBao` như `hoanTacChuyenNgay.ts`.
+- HV rời lớp ba lần liền mà TVV chưa báo lần nào: vẫn một "Báo lại", kể cả khi HV về đúng lớp PH đã nghe (`canBaoKhiDi`, ghi ở mã).
+- Chưa mở màn thật hộp Chuyển lớp. Để bấm thử cuối: PH đã nghe lớp B, chuyển sang C Ngay hôm nay, có và không tích Bàn giao.
+- `doiTvv` 38 → 39 câu là của Đợt 71k (`goTinVeBaoPh`), trần nâng ở lần này.

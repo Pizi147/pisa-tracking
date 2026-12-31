@@ -85,12 +85,12 @@ function phat(dich: any, loai: string, them: Record<string, unknown> = {}) {
 }
 
 /** Đóng gói `nguon` (tsx, đứng ở `web/src`) với React thật rồi mở trong DOM giả. `api(m, url, body)` đứng sau `fetch` giả: trả thân JSON, `{ ma, than }` cho lỗi. `nhanh`: chia thời gian `setTimeout` của mã web. */
-export async function moDomGia(nguon: string, { api, nhanh = 1 }: { api?: (m: string, url: string, body?: any) => any; nhanh?: number } = {}) {
+export async function moDomGia(nguon: string, { api, nhanh = 1, toi = 7 }: { api?: (m: string, url: string, body?: any) => any; nhanh?: number; /** id người đang mở màn */ toi?: number } = {}) {
   const { build } = await import('esbuild' as string);
   const goi = await build({
     stdin: { resolveDir: path.join(GOC, 'web/src'), loader: 'tsx', contents: `export { createRoot } from 'react-dom/client'; export * as R from 'react';
       import { MemoryRouter } from 'react-router-dom'; import { SessionCtx } from './lib/session.tsx'; import { ToastProvider } from './ui/Toast.tsx';
-      export const Vo = ({ children }) => <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><SessionCtx.Provider value={{ session: { demoDate: '2026-12-30', user: { id: 7, fullName: 'Người Xem' } } }}><ToastProvider>{children}</ToastProvider></SessionCtx.Provider></MemoryRouter>;
+      export const Vo = ({ children }) => <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><SessionCtx.Provider value={{ session: { demoDate: '2026-12-30', user: { id: ${toi}, fullName: 'Người Xem' } } }}><ToastProvider>{children}</ToastProvider></SessionCtx.Provider></MemoryRouter>;
       ${nguon}` },
     bundle: true, write: false, platform: 'browser', format: 'cjs', jsx: 'automatic', logLevel: 'silent', define: { 'import.meta.env': '{}', 'process.env.NODE_ENV': '"production"' },
     loader: { '.css': 'empty', '.svg': 'dataurl', '.png': 'dataurl', '.woff2': 'empty', '.ttf': 'empty' }, alias: { '@shared': path.join(GOC, 'shared') },
