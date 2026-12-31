@@ -16,7 +16,7 @@ export const useRef = (v) => S.h[o(() => ({ current: v }))];
 export const useMemo = (f) => { o(() => 0); return f(); }, useCallback = (f) => { o(() => 0); return f; };
 export const useEffect = (f, d) => { const k = o(() => null), cu = S.h[k]; if (!cu || !d || d.some((x, i) => !Object.is(x, cu[i]))) { const m = [...(d ?? [])]; S.h[k] = m; S.eff.push(() => { cu?.don?.(); m.don = f(); }); } };
 export const useLayoutEffect = useEffect, useInsertionEffect = useEffect, useImperativeHandle = () => {}, useId = () => 'id' + o(() => 0), useSyncExternalStore = (_, g) => g();
-export const useContext = (c) => c.v ?? { session: S.phien, basename: '/', future: {}, navigator: {}, location: { pathname: '/', search: '', hash: '' } }, createContext = (v) => ({ v, Provider: 'P', Consumer: 'C' });
+export const useContext = (c) => c.v ?? Object.assign(() => {}, { session: S.phien, basename: '/', future: {}, navigator: {}, location: { pathname: '/', search: '', hash: '' } }), createContext = (v) => ({ v, Provider: 'P', Consumer: 'C' });
 export const forwardRef = (f) => f, memo = (f) => f, lazy = (f) => f, startTransition = (f) => f(), useTransition = () => [false, (f) => f()], useDeferredValue = (v) => v, createPortal = (x) => x, flushSync = (f) => f();
 export const Suspense = 'S', Fragment = 'F', version = '18.3.1';
 export const jsx = (type, props) => ({ type, props }), jsxs = jsx, createElement = (type, p, ...c) => ({ type, props: { ...p, children: c.length ? c : p?.children } });
@@ -26,15 +26,16 @@ export const PureComponent = Component;
 export default { useState, useReducer, useRef, useMemo, useCallback, useEffect, useLayoutEffect, useId, useContext, useSyncExternalStore, createContext, forwardRef, memo, lazy, createElement, isValidElement, cloneElement, Children, Component, PureComponent, Fragment, Suspense, version };`;
 const API_GIA = `
 const S = globalThis.__W40;
-export const api = { get: (u) => S.api('GET', u), put: (u, b) => S.api('PUT', u, b), post: (u, b) => S.api('POST', u, b), del: (u) => S.api('DELETE', u) };
+export const api = { get: (u) => S.api('GET', u), put: (u, b) => S.api('PUT', u, b), post: (u, b) => S.api('POST', u, b), patch: (u, b) => S.api('PATCH', u, b), del: (u) => S.api('DELETE', u) };
 export const invalidate = (p = '') => { for (const u of S.doc.keys()) if (u.startsWith(p)) S.cu.add(u); }, invalidateGop = invalidate, invalidateDung = invalidate, LAM_MOI_VIEC_CHINH = [];
 export class ApiError extends Error {}
 export const cauHetPhien = () => {}, datKhiHoanTac = () => {}, datKhiTuXong = () => {}, batHoanTac = () => {}, nkVuaTuXong = () => [], luGhiCuoi = () => 0, onInvalidate = () => () => {};
 export const quenBanXem = (p) => { for (const u of S.doc.keys()) if (u.startsWith(p)) S.quen.add(u); };
 export const useApi = (u) => { const d = u?.split('?')[0]; if (u && S.truoc.get(d) !== u) { S.truoc.set(d, u); if (S.quen.delete(u)) S.cu.add(u); } if (u && (!S.doc.has(u) || S.cu.has(u))) S.can.add(u); return { data: u ? S.doc.get(u) ?? null : null, loading: !!u && !S.doc.has(u), error: null, reload() { S.doc.delete(u); S.doi = true; } }; };
+export const lamMoiHoSoEm = () => {}, nhoBanXem = () => {}, khopTienTo = (u, p) => u.startsWith(p);
 export const getChung = async () => null, ngheBanMoi = () => () => {};
 export const cauHoanTacTrung = (e) => (e.details?.ai ? e.details.ai + ' vừa đổi thành ' + e.details.chu : e.message);
-export const useToast = () => ({ push(kind, chu) { S.bao.push({ kind, chu }); }, hoanTac: (chu, fn) => { S.toast = { chu, fn }; } });`;
+export const useToast = () => ({ push(kind, chu, opts) { S.bao.push({ kind, chu, ...(opts?.hanhDong ? { opts } : {}) }); }, hoanTac: (chu, fn) => { S.toast = { chu, fn }; } });`;
 /** Khung Thi thật và hook của web (hoặc màn khác, `nguon` = câu export), chạy thật (đóng gói bằng esbuild) với máy chủ thử: thân yêu cầu trong phép là thân web gửi. `loi(m, url)` true = lượt gọi đó hỏng. */
 export async function napWebThiThat(goi: (m: string, url: string, body?: unknown) => Promise<{ ma: number; than: any }>, today: string,
   nguon = `export { PanelSauThi } from './web/src/modules/congViec/PanelSauThi.tsx'; export { useThiThat } from './web/src/modules/students/hoSo/useThiThat.ts';`) {
@@ -55,7 +56,7 @@ export async function napWebThiThat(goi: (m: string, url: string, body?: unknown
     const goc = process.cwd().replace(/\\/g, '/');
     const ra = await build({
       stdin: { resolveDir: goc, loader: 'ts', contents: nguon },
-      bundle: true, write: false, format: 'esm', platform: 'node', jsx: 'automatic', logLevel: 'silent', define: { 'import.meta.env': '{}' }, loader: { '.css': 'empty', '.woff2': 'empty', '.svg': 'empty', '.png': 'empty' }, alias: { '@shared': `${goc}/shared` },
+      bundle: true, write: false, format: 'esm', platform: 'node', jsx: 'automatic', logLevel: 'silent', define: { 'import.meta.env': '{}' }, loader: { '.css': 'empty', '.woff2': 'empty', '.svg': 'empty', '.png': 'empty', '.ttf': 'empty' }, alias: { '@shared': `${goc}/shared` },
       plugins: [{ name: 'gia', setup(b: any) {
         b.onResolve({ filter: /^react(-dom)?(\/.*)?$/ }, () => ({ path: 'react', namespace: 'gia' }));
         b.onResolve({ filter: /(lib\/(api|useApi)\.ts|Toast\.tsx)$/ }, () => ({ path: 'api', namespace: 'gia' }));

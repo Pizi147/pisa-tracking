@@ -10984,6 +10984,15 @@ const { runPrDot71kTests } = bocTep('prDot71k', await import('./prDot71k.tests.t
 const { runPrDot71lTests } = bocTep('prDot71l', await import('./prDot71l.tests.ts'));
 await runPrDot71kTests({ check, checkAsync, assert, conn, P } as any);
 await runPrDot71lTests({ check, checkAsync, assert, conn, P } as any);
+/* Đợt 71e: hai người cùng sửa điểm, nhận xét; lưới Test giữ hàng; Checkpoint của HV chuyển lớp. */
+const { runPrDot71eTests } = bocTep('prDot71e', await import('./prDot71e.tests.ts'));
+await runPrDot71eTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 71c: Duyệt, Yêu cầu của tôi, Tổng quan, chuông. */
+const { runPrDot71cTests } = bocTep('prDot71c', await import('./prDot71c.tests.ts'));
+await runPrDot71cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 71h: trang Lớp, hồ sơ HV. */
+const { runPrDot71hTests } = bocTep('prDot71h', await import('./prDot71h.tests.ts'));
+await runPrDot71hTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

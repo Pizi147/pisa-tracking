@@ -16,9 +16,10 @@ type Ctx = {
   push: (kind: Toast['kind'], text: string, opts?: PushOpts) => void;
   /** PR-N1 C1: toast chung cho mọi thao tác hoàn tác được — 10 giây (`HOAN_TAC_MS`), nút "Hoàn tác (n)" đếm lùi. */
   hoanTac: (text: string, onHoanTac: () => void, opts?: { key?: string; ms?: number; phu?: HanhDong }) => void;
+  /** Đợt 71c (K1-L21): đăng xuất, đổi tài khoản: cất mọi hộp, "Hoàn tác" của người vừa ra không còn dùng được. */ cat: () => void;
 };
 
-const ToastCtx = createContext<Ctx>({ push: () => {}, hoanTac: () => {} });
+const ToastCtx = createContext<Ctx>({ push: () => {}, hoanTac: () => {}, cat: () => {} });
 export const useToast = () => useContext(ToastCtx);
 
 /** Esc của lớp phủ (panel, hộp thoại, menu, hộp chọn) thắng — toast chỉ nhận Esc khi không có lớp nào. */
@@ -114,7 +115,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const hoanTac = useCallback((text: string, onHoanTac: () => void, opts?: { key?: string; ms?: number; phu?: HanhDong }) => {
     push('ok', text, { ms: opts?.ms ?? HOAN_TAC_MS, key: opts?.key, phu: opts?.phu, demLui: true, hanhDong: { nhan: t('Hoàn tác'), onBam: onHoanTac } });
   }, [push]);
-  const value = useMemo(() => ({ push, hoanTac }), [push, hoanTac]);
+  const cat = useCallback(() => setItems([]), []);
+  const value = useMemo(() => ({ push, hoanTac, cat }), [push, hoanTac, cat]);
   const co = items.length > 0;
   useEffect(() => {
     if (!co) return undefined;

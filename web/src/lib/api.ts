@@ -139,10 +139,12 @@ export function datKhiTuXong(fn: (ds: ViecTuXong[]) => void): () => void {
   khiTuXong = fn;
   return () => { if (khiTuXong === fn) khiTuXong = null; };
 }
-let hoiXacNhan: ((cau: string, nut?: string, khong?: string) => Promise<boolean>) | null = null;
+/** `'giu'` = bấm nút không làm có tên riêng ("Giữ bản đó"); `false` = Đóng / Esc. */
+type TraLoiHoi = boolean | 'giu';
+let hoiXacNhan: ((cau: string, nut?: string, khong?: string) => Promise<TraLoiHoi>) | null = null;
 /* Một hộp một lúc: hai request cùng cần hỏi (gõ nhanh hai ô) → hỏi lần lượt, không hộp sau đè hộp trước (promise treo). */
 let hangHoi: Promise<unknown> = Promise.resolve();
-const hoiLanLuot = (cau: string, nut?: string, khong?: string): Promise<boolean> => {
+const hoiLanLuot = (cau: string, nut?: string, khong?: string): Promise<TraLoiHoi> => {
   const p = hangHoi.then(() => (hoiXacNhan ? hoiXacNhan(cau, nut, khong) : false));
   hangHoi = p.catch(() => undefined);
   return p;
@@ -153,7 +155,7 @@ export function datKhiDanhMucDoi(fn: () => void): () => void {
   khiDanhMucDoi = fn;
   return () => { if (khiDanhMucDoi === fn) khiDanhMucDoi = null; };
 }
-export function datHoiXacNhan(fn: (cau: string, nut?: string, khong?: string) => Promise<boolean>): () => void {
+export function datHoiXacNhan(fn: (cau: string, nut?: string, khong?: string) => Promise<TraLoiHoi>): () => void {
   hoiXacNhan = fn;
   return () => { if (hoiXacNhan === fn) hoiXacNhan = null; };
 }
@@ -225,9 +227,10 @@ async function guiRequest<T>(method: string, path: string, body: unknown, isForm
     const khong = typeof payload?.details?.khong === 'string' ? dich(payload.details.khong) : undefined;   // chấm trùng: "Giữ điểm"
     const ma = payload?.details?.canXacNhan && typeof payload.details.ma === 'string' ? payload.details.ma as string : null;
     if (res.status === 409 && ma && !xacNhan.includes(ma) && (hoi || hoiXacNhan)) {
-      if (await (hoi ?? hoiLanLuot)(cau, nut, khong)) return guiRequest<T>(method, path, body, isForm, [...xacNhan, ma], hoi);   // mỗi câu hỏi riêng — câu mới phát sinh sau thì hỏi tiếp
+      const traLoi = await (hoi ?? hoiLanLuot)(cau, nut, khong);
+      if (traLoi === true) return guiRequest<T>(method, path, body, isForm, [...xacNhan, ma], hoi);   // mỗi câu hỏi riêng — câu mới phát sinh sau thì hỏi tiếp
       /* Người dùng bấm Đóng / Esc = KHÔNG làm, không phải lỗi: dấu `huy` + câu trung tính; Toast bỏ qua, 409 xung đột thật vẫn là lỗi. */
-      throw new ApiError(res.status, cauHuy(), payload?.details, true);
+      throw new ApiError(res.status, cauHuy(), traLoi === 'giu' ? { ...payload.details, giu: true } : payload?.details, true);
     }
     if (res.status === 400 && payload?.details?.danhMucDoi && khiDanhMucDoi) {
       khiDanhMucDoi();

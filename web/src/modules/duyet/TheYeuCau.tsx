@@ -35,11 +35,14 @@ import { dich, t } from '@shared/i18n/index.ts';
 const ChuyenLopPanel = lazyTai(() => import('../students/ChuyenLopPanel.tsx').then((m) => ({ default: m.ChuyenLopPanel })));
 const DeXuatSuaPanel = lazyTai(() => import('./DeXuatSuaPanel.tsx').then((m) => ({ default: m.DeXuatSuaPanel })));
 
+/** Một tên cho đường mở Case (Đợt 71c, K7-L19): theo nơi đường dẫn tới, không theo thẻ còn mã Case hay không. */
+const nhanMoYc = (mo: string): string => (new URLSearchParams(mo.split('?')[1]).has('case') ? t('Hồ sơ Case ›') : t('Mở ›'));
+
 /** 42c: dòng phụ dưới tên thẻ: chip SOS · lớp · kỹ năng, bài Test · đường tới Case / hồ sơ. Dùng chung cột phải và `PanelDuyet`. */
 export const dongPhuYc = (yc: TheYeuCauDto): ReactNode[] => [
   yc.sos && <ChipSos muc={yc.sos.muc} kyNang={yc.sos.kyNang} tam={yc.sos.tam} dot={yc.diemHv?.luot} ten={yc.hocVien} />,
   yc.lop, ...tenTheYc(yc).slice(1).map((x) => dich(x)),
-  yc.mo && <Link to={yc.mo} className="link">{typeof yc.duLieu?.caseId === 'number' ? t('Hồ sơ Case ›') : t('Mở ›')}</Link>,
+  yc.mo && <Link to={yc.mo} className="link">{nhanMoYc(yc.mo)}</Link>,
 ].filter(Boolean);
 
 /**
@@ -79,7 +82,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
   dong?: boolean;
   lenh?: { loai: 'duyet' | 'tu-choi' | 'tra-loi'; n: number };
   /** Ô lý do / trả lời hay panel con (Xem phiếu, Sửa…) đang mở — dòng khoá nút và không gập, trang Duyệt giữ nguyên thẻ. */
-  onO?: (dang: boolean) => void;
+  onO?: (dang: boolean, /** Đợt 71c (K7-L08): có chữ chưa gửi (hoặc panel con đang mở): nơi gọi chỉ hỏi "Bỏ chữ?" khi có. */ coChu: boolean) => void;
   /** 42c: thẻ vừa rời danh sách chờ (đã quyết, đã rút, người khác xử lý) hoặc vừa về lại (huỷ quyết định): trang Duyệt mở thẻ kế / mở lại đúng thẻ. */
   onDoiCho?: (id: number, ve: boolean) => void;
   /** v26: Yêu cầu của tôi đã hiện phản hồi ở dòng phụ — phần mở không lặp lại hàng "Kết quả". */
@@ -91,9 +94,19 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
   const uid = useId();
   const [o, setO] = useState<O>(null);
   const [chu, setChu] = useState('');
+  const [chuGiu, setChuGiu] = useState<{ loai: NonNullable<O>['loai']; chu: string } | null>(null);   // Đợt 71c (K7-L09): Esc đóng ô mà giữ chữ, bấm lại cùng nút thì thấy
   /* 6c (lỗi 5): ô Từ chối / Trả lời / Sửa… đang gõ dở → panel chứa thẻ (Tổng quan "Chờ bạn duyệt") hỏi trước khi đóng. */
   const [oPhan, setOPhan] = useState<OPhan>(null);   // Đợt 62b: ô lý do từ chối của một phần
-  useBaoDangSua((!!o && chu.trim() !== (o.loai === 'sua' ? (yc.lyDo ?? '').trim() : '')) || !!oPhan?.chu.trim());
+  const [phanGiu, setPhanGiu] = useState<Readonly<Record<string, string>>>({});   // Đợt 71c: Esc ở ô của một phần cũng giữ chữ
+  const datPhan = (n: OPhan, giu = false) => {
+    const ma = (n ?? oPhan)?.ma;
+    if (ma) setPhanGiu(({ [ma]: _bo, ...con }) => (!n && giu && oPhan?.chu.trim() ? { ...con, [ma]: oPhan.chu } : con));
+    setOPhan(n);
+  };
+  const chuGoc = (loai: NonNullable<O>['loai']): string => (loai !== 'sua' ? loai === 'sua-tra-loi' ? yc.traLoi ?? '' : ''
+    : yc.loai === 'khong_theo_doi' ? (typeof yc.duLieu?.reasonText === 'string' ? yc.duLieu.reasonText : '') : yc.lyDo ?? '').trim();
+  const coChu = (!!o && chu.trim() !== chuGoc(o.loai)) || !!chuGiu || !!oPhan?.chu.trim() || Object.keys(phanGiu).length > 0;
+  useBaoDangSua(coChu);
   const [tuan, setTuan] = useState<string>(typeof yc.duLieu?.tuanDeNghi === 'string' ? (yc.duLieu.tuanDeNghi as string) : '');
   const [daBam, setDaBam] = useState(false);
   const [loiMay, setLoiMay] = useState<string | null>(null);
@@ -116,7 +129,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
   /* OV-7a: người gửi Sửa / Rút thẻ còn chờ; Quản lý sửa câu trả lời đã gửi. Máy chủ kiểm lại quyền. */
   const nguoiGuiSua = cho && yc.nguoiXinId != null && yc.nguoiXinId === session?.user?.id && LOAI_NGUOI_XIN_SUA.includes(yc.loai);
   /* N37: thẻ xin xoá Case / PA — người gửi chỉ Rút (lý do tuỳ chọn, không có gì để sửa). */
-  const chiRut = cho && yc.nguoiXinId != null && yc.nguoiXinId === session?.user?.id && (yc.loai === 'xin_xoa' || yc.loai === 'sua_khai_bac' || yc.loai === 'bo_buoc_sos' || yc.loai === 'ket_thuc_pa' || yc.loai === 'ket_thuc_case');   // C-3 (bảng kê 25/11): thẻ Sửa cấp bậc (N70) — người gửi Rút ngay trên thẻ (máy chủ khiRut đã cho); không vào LOAI_NGUOI_XIN_SUA vì không có khiSua
+  const chiRut = cho && yc.nguoiXinId != null && yc.nguoiXinId === session?.user?.id && (yc.loai === 'xin_xoa' || yc.loai === 'sua_khai_bac' || yc.loai === 'bo_buoc_sos' || yc.loai === 'ket_thuc_pa' || yc.loai === 'ket_thuc_case' || yc.loai === 'de_xuat_pa');   // C-3 (bảng kê 25/11): thẻ Sửa cấp bậc (N70) — người gửi Rút ngay trên thẻ (máy chủ khiRut đã cho); không vào LOAI_NGUOI_XIN_SUA vì không có khiSua
   const suaTraLoiDuoc = !!yc.suaTraLoiDuoc && !laNguoiXin;
   const [moPanelSua, setMoPanelSua] = useState(false);
   const [lyDoKtd, setLyDoKtd] = useState<string>('');
@@ -126,8 +139,9 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
     oNhap.current?.focus();
   }, [o]);   // eslint-disable-line react-hooks/exhaustive-deps
 
+  const datLaiO = (loai: NonNullable<O>['loai'], chuDau = '') => { setO({ loai }); setChu(chuGiu?.loai === loai ? chuGiu.chu : chuDau); setChuGiu(null); setDaBam(false); setLoiMay(null); };
   const moO = (loai: NonNullable<O>['loai'], nut: HTMLButtonElement | null, chuDau = '') => {
-    nutMo.current = nut; nutChu.current = nut?.textContent ?? nutChu.current; setO({ loai }); setChu(chuDau); setDaBam(false); setLoiMay(null);
+    nutMo.current = nut; nutChu.current = nut?.textContent ?? nutChu.current; datLaiO(loai, chuDau);
   };
   /* OV-7a: Sửa… — Đề xuất sửa / chuyển lớp mở lại đúng panel cũ; Không cần theo dõi / Ý thức sửa ngay trong thẻ (điền sẵn). */
   const moSua = (nut: HTMLButtonElement) => {
@@ -153,7 +167,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
     (nut2.find((x) => x.textContent === nutChu.current) ?? nut2[0]
       ?? document.querySelector<HTMLElement>('[data-the-id] button:not(:disabled)'))?.focus();
   }, 0);
-  const dongO = () => { setO(null); setLoiMay(null); traFocus(); };
+  const dongO = (giu = false) => { setChuGiu(giu && o && chu.trim() !== chuGoc(o.loai) ? { loai: o.loai, chu } : null); setO(null); setLoiMay(null); traFocus(); };
 
   const gui = async (duongDan: string, than: Record<string, unknown>, xongChu: string, put = false, phan?: PhanYc) => {
     if (busy) return;
@@ -172,7 +186,8 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
       else if (huyDuoc) toast.hoanTac(xongChu, () => { void huy(); }, { key: `yc-${yc.id}` });
       else if (kq?.coTheHoanTac && /\/rut$/.test(duongDan)) toast.hoanTac(xongChu, () => { void boRut(); }, { key: `yc-rut-${yc.id}` });
       else toast.push('ok', xongChu);
-      setO(null); setOPhan(null);
+      setO(null); setOPhan(null); setChuGiu(null);
+      setPhanGiu(({ [phan?.ma ?? '']: _bo, ...con }) => (phan ? con : {}));
       if (o) traFocus();
       if (phan && kq?.con) return onXong(yc.id);   // thẻ còn phần chờ: ở lại, chỉ tải lại
       if (/\/(duyet|tu-choi|tra-loi|rut|phan)$/.test(duongDan)) onDoiCho?.(yc.id, false);
@@ -180,7 +195,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
     } catch (e: any) {
       /* Người khác đã xử lý / thẻ tự đóng: nói rõ rồi làm mới — không để người dùng bấm lại vào một thẻ đã chết. */
       /* Chủ SP 07/11 (mục 7): báo trung tính, không đỏ — thẻ chết đã được máy chủ đóng (`dongNeuChet`). */
-      if (laDaXuLy(e)) { toast.push('info', e.message); onDoiCho?.(yc.id, false); onXong(yc.id); return; }   // PR-05 (B1-16): câu máy chủ ghi ai đã quyết, quyết gì, lúc nào
+      if (laDaXuLy(e)) { toast.push('info', e.message); setO(null); setOPhan(null); setChuGiu(null); setPhanGiu({}); onDoiCho?.(yc.id, false); onXong(yc.id); return; }   // PR-05 (B1-16): câu máy chủ ghi ai đã quyết, quyết gì, lúc nào
       /* Lỗi mạng (không phải câu của máy chủ): nói bằng tiếng Việt, chữ đang gõ giữ nguyên để bấm lại. */
       setLoiMay(e instanceof ApiError ? e.message : t('Mất kết nối, chưa lưu gì. Kiểm tra mạng rồi bấm lại — chữ bạn gõ vẫn còn.'));
     } finally { setBusy(false); }
@@ -210,10 +225,10 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
     if (!lenh || !cho) return;
     nutChu.current = lenh.loai === 'tu-choi' ? t('Từ chối') : lenh.loai === 'tra-loi' ? t('Trả lời') : t('Duyệt');
     if (lenh.loai === 'duyet') return duyet(null);
-    setO({ loai: lenh.loai }); setChu(''); setDaBam(false); setLoiMay(null);
+    datLaiO(lenh.loai);
   }, [lenh?.n]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { onO?.(!!o || !!oPhan || moChuyenLop || moPanelSua); }, [o, !!oPhan, moChuyenLop, moPanelSua]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => onO?.(false), []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onO?.(!!o || !!oPhan || moChuyenLop || moPanelSua, coChu || moChuyenLop || moPanelSua); }, [o, !!oPhan, moChuyenLop, moPanelSua, coChu]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => onO?.(false, false), []);   // eslint-disable-line react-hooks/exhaustive-deps
   const guiO = () => {
     setDaBam(true);
     if (!o) return;
@@ -223,7 +238,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
       if (!lyDoKtd || (reasonNeedsText(lyDoKtd) && kiemGhiRoKhac(chu))) return;
       return void gui(`/yeu-cau/${yc.id}`, { reasonCode: lyDoKtd, reasonText: reasonNeedsText(lyDoKtd) ? chu.trim() : undefined }, t('Đã lưu yêu cầu'), true);
     }
-    if (!chu.trim()) return;
+    if (loiO(o)) return;   // K7-L16: thiếu chữ thì báo tại ô, không gửi lên
     if (o.loai === 'sua') return void gui(`/yeu-cau/${yc.id}`, { note: chu.trim() }, t('Đã lưu đề xuất'), true);
     if (o.loai === 'sua-tra-loi') return void gui(`/yeu-cau/${yc.id}/sua-tra-loi`, { traLoi: chu.trim() }, t('Đã sửa câu trả lời — giáo viên được báo'));
     if (o.loai === 'tu-choi') return void gui(`/yeu-cau/${yc.id}/tu-choi`, { lyDo: chu.trim() }, t('Đã từ chối — người gửi nhận lý do'));
@@ -231,7 +246,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
     void gui(`/yeu-cau/${yc.id}/duyet`, { ghiChu: chu.trim() }, t('Đã duyệt: {tieuDe}', { tieuDe: yc.tieuDe }));
   };
   const phim = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dongO(); }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dongO(true); }
     if (e.key === 'Enter' && !e.shiftKey && o?.loai !== 'tuan' && (e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); guiO(); }
   };
   /* PR-LUI-a2: Huỷ quyết định bấm nhầm (Đề xuất PA quyết hôm nay, PA chưa ghi kết quả) — thẻ về Chờ duyệt, PA về như lúc gửi. */
@@ -285,11 +300,13 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
   const suaKtd = o?.loai === 'sua' && yc.loai === 'khong_theo_doi';
   /* Nút mở thêm một bước (chọn tuần / ghi chú) có dấu "…", như Từ chối… — Duyệt trơn là quyết ngay. */
   const duyetCoBuoc = yc.loai === 'lich_thi' || canGhiChu || !!yc.duLieu?.moPanelChuyenLop;
-  const loiChu = !daBam || !o || o.loai === 'tuan' || o.loai === 'rut' ? null
-    : suaKtd ? (!lyDoKtd ? t('Chọn một lý do') : reasonNeedsText(lyDoKtd) ? kiemGhiRoKhac(chu) : null)
+  const loiChu = !daBam || !o || o.loai === 'tuan' || o.loai === 'rut' ? null : loiO(o);
+  function loiO(o: NonNullable<O>): string | null {
+    return suaKtd ? (!lyDoKtd ? t('Chọn một lý do') : reasonNeedsText(lyDoKtd) ? kiemGhiRoKhac(chu) : null)
     : o.loai === 'tu-choi' ? loiLyDoTuChoi(chu)   // PR-05 (B1-09): N50 (6) — thay T7 (PR-MTa) "không tối thiểu"
     : !chu.trim() ? t('Chưa điền')
     : o.loai === 'sua' && !thuHoi && chu.trim().length < CHU_TOI_THIEU ? t('Mô tả cần ít nhất {n} ký tự', { n: CHU_TOI_THIEU }) : null;
+  }
   const btnO = dong || coDau ? 'btn min-h-[44px] sm:min-h-0' : 'btn btn-sm min-h-[44px] sm:min-h-0';
   const con = phanCon(yc);
   /* N367: duyệt thu hồi kèm việc Báo lại PH → nút chờ 5 giây; bỏ tích thì mở ngay. */
@@ -305,7 +322,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
       onClick={(e) => moO('tra-loi', e.currentTarget)}>{coDau ? t('Trả lời') : t('Trả lời…')}</button>
   );
   const nutO = o && <>
-    <button type="button" className={btnO} onClick={dongO} disabled={busy}>{dong || coDau || o.loai === 'rut' ? t('Huỷ') : o.loai !== 'tuan' && chu.trim() ? t('Huỷ thay đổi') : t('Đóng')}</button>
+    <button type="button" className={btnO} onClick={() => dongO()} disabled={busy}>{dong || coDau || o.loai === 'rut' ? t('Huỷ') : o.loai !== 'tuan' && chu.trim() ? t('Huỷ thay đổi') : t('Đóng')}</button>
     <button type="button" className={`${btnO} ${o.loai === 'rut' ? 'btn-danger' : 'btn-primary'}`} onClick={guiO} disabled={busy}>
       {busy ? t('Đang gửi…') : o.loai === 'tu-choi' ? t('Gửi từ chối') : o.loai === 'tra-loi' ? t('Gửi trả lời') : o.loai === 'tuan' ? t('Trả lời đề nghị dời')
         : o.loai === 'rut' ? t('Rút đề xuất') : o.loai === 'sua' || o.loai === 'sua-tra-loi' ? t('Lưu') : t('Duyệt')}
@@ -352,7 +369,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
   const chiDoc = !cho || !!laNguoiXin;
   const khung = (
     <KhungYeuCau yc={yc} chiDoc={chiDoc} cuoi={boKetQua ? null : loiKetQua(yc)}
-      phan={phanYc(yc).length > 1 ? <PhanYeuCau ds={phanYc(yc)} lam={chiDoc ? undefined : { khoa: busy || !!khoa || !!o, o: oPhan, datO: setOPhan, hoanTac: (x) => void hoanPhan(x),
+      phan={phanYc(yc).length > 1 ? <PhanYeuCau ds={phanYc(yc)} lam={chiDoc ? undefined : { khoa: busy || !!khoa || !!o, o: oPhan, datO: datPhan, giu: phanGiu, hoanTac: (x) => void hoanPhan(x),
         quyet: (x, dongY, lyDo) => void gui(`/yeu-cau/${yc.id}/phan`, { phan: x.ma, dongY, lyDo }, dongY ? t('Đồng ý bỏ: {ten}', { ten: x.ten }) : t('Từ chối: {ten}', { ten: x.ten }), false, x) }} /> : undefined}
       canCu={yThuc && !chiDoc ? <KhoiDuyetYThuc measureId={yc.doiTuongId as number} /> : undefined}
       dn={coDau && coNut && yc.loai === 'lich_thi' ? <ONgay id={`${uid}-tuan`} kieu="tuan" value={tuan || null} onChange={setTuan} toiThieu={homNay} ariaLabel={t('Tuần Test mới')} /> : undefined}
@@ -411,7 +428,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
           {(viecPhu || yc.mo) && (
             <div className="dyc-hang items-center">
               {viecPhu}
-              {yc.mo && <Link to={yc.mo} className="link text-[14px] font-semibold">{typeof yc.duLieu?.caseId === 'number' ? t('Hồ sơ Case ›') : t('Mở ›')}</Link>}
+              {yc.mo && <Link to={yc.mo} className="link text-[14px] font-semibold">{nhanMoYc(yc.mo)}</Link>}
             </div>
           )}
         </div>

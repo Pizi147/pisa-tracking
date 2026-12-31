@@ -15,7 +15,7 @@ import { choHuyKhoiPhucLichTest, choSuaLichTest, laBpxlXepLich, requireSuaLichTe
 import { demoToday } from '../demoConfig.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
 import { ensurePeriod, ensurePeriods, mondayOf, skillScoreDeadline } from '../platform/week.ts';
-import { chamBuBaiCu, oChamBu, scoresOf, chanKhoiPhucThuong, huyCua, kiemChamTrung, moLaiLuotNeuHuy, kckCuaLuot, lichSuCaseCua, lichSuLichCua, lopCuaLuot, nguoiLamCuaLuot, regularSkillViews, scoreHistoryOf, weekStartOf } from '../fasttrack/attempts.ts';
+import { chamBuBaiCu, oChamBu, scoresOf, chanKhoiPhucThuong, huyCua, kiemChamTrung, kiemNhanXetTrung, moLaiLuotNeuHuy, kckCuaLuot, lichSuCaseCua, lichSuLichCua, lopCuaLuot, nguoiLamCuaLuot, regularSkillViews, scoreHistoryOf, weekStartOf } from '../fasttrack/attempts.ts';
 import { giaoCham, giuOGhi, gvTheoCot, nguoiGiuO, oQuaHanCuaToi, vaiGiuBaiQuaHan } from '../worklist/scoreDebt.ts';
 import { coNho, nho, nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import { nhoThamChieu, thamChieuNhoDuoc } from '../platform/mocHeThong.ts';
@@ -657,15 +657,44 @@ function ghiLuotLop(ds: readonly any[], luot: ReadonlyMap<number, number>): void
   for (const a of ds) { const l = luot.get(a.id); if (l && l !== luotLop(a)) (theoLuot.get(l) ?? theoLuot.set(l, []).get(l)!).push(a.id); }
   for (const [l, id] of theoLuot) theoLo(id, (lo, ph) => { db().prepare(`UPDATE assessment_attempts SET luot_lop = NULLIF(?, attempt_no) WHERE id IN (${ph})`).run(l, ...lo); }, THAM_SO_TOI_DA - 1);
 }
-/** N564: Checkpoint tự về lớp HV đang học (`veLopDangHoc`, lớp đã ghi): gắn vào lượt của lớp gần tuần nhất mà HV chưa giữ, không đổi tuần. */
+/**
+ * N564: Checkpoint đã có điểm tự về lớp HV đang học (`veLopDangHoc`, lớp đã ghi): gắn vào lượt của lớp gần tuần nhất, không đổi tuần.
+ * Đợt 71e: lượt đó HV đang giữ bằng bài CHƯA thi ở tuần SAU thì bài chưa thi dời sang lượt sau của lớp. Mọi bài phải dời đều có chỗ, không bài nào sớm lên, thì mới dời;
+ * không thì để nguyên và bài có điểm lấy lượt kế: KHÔNG BAO GIỜ huỷ bài chưa thi ở đây. Bài về lớp mà chưa có điểm (gõ "-") không đẩy bài khác (N562).
+ * Lượt chỉ mình HV này có (`chung` không thấy) cũng không đẩy: dời đi thì không còn lượt nào để về.
+ */
 export function ganLuotLop(ids: readonly number[], classId: number): void {
   if (!lopDayDu().get(classId)?.moc_lap) return;
-  const ds = db().prepare(`SELECT a.id, a.cycle_id, a.attempt_no, a.luot_lop, 1 AS co_diem, ${CUA_HV_SQL('a')} AS cua_hv FROM assessment_attempts a
+  const CO_DIEM = `EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL))`;
+  /* `co_diem` = 1 cho `xepLuotLop`: bài đã qua thì gắn lượt gần tuần nhất, không dời; `co_that` = có điểm thật. */
+  const ds = db().prepare(`SELECT a.id, a.cycle_id, a.attempt_no, a.luot_lop, 1 AS co_diem, ${CO_DIEM} AS co_that, ${CUA_HV_SQL('a')} AS cua_hv FROM assessment_attempts a
     WHERE a.id IN (${DS_JSON}) AND a.kind = 'checkpoint' AND a.attempt_no <= ${SO_TEST_GOC} ORDER BY a.attempt_no`).all(JSON.stringify(ids)) as any[];
   if (!ds.length) return;
-  const luot = new Map<number, number>();
-  xepLuotLop(ds, luotCheckpointLop([classId], ids).get(classId) ?? [], classId, '', undefined, luot);
-  ghiLuotLop(ds, luot);
+  const homNay = demoToday(), lich = luotCheckpointLop([classId], ids).get(classId) ?? [], cuaHv = new Map(ds.map((a) => [a.id as number, a.cua_hv as string | null]));
+  const coThat = [...new Set(ds.filter((a) => a.co_that).map((a) => a.cycle_id as number))];
+  const cho = (coThat.length ? db().prepare(`SELECT a.id, a.cycle_id, a.attempt_no, a.luot_lop, ${TUAN_CP_SQL('a')} AS tuan FROM assessment_attempts a
+    WHERE a.cycle_id IN (${DS_JSON}) AND a.class_id = ? AND a.kind = 'checkpoint' AND a.attempt_no <= ${SO_TEST_GOC} AND a.status = 'planned' AND a.id NOT IN (${DS_JSON})
+      AND NOT ${CO_DIEM} ORDER BY a.attempt_no`)
+    .all(JSON.stringify(coThat), classId, JSON.stringify(ids)).filter((a: any) => a.tuan && a.tuan > homNay) : []) as any[];
+  const chung = new Set(cho.length ? (luotCheckpointLop([classId], [...ids, ...cho.map((a) => a.id)]).get(classId) ?? []).map((l) => l.no) : []);
+  let nhuong = cho.filter((a) => chung.has(luotLop(a)));
+  for (;;) {
+    const id = new Set(nhuong.map((a) => a.id as number)), luot = new Map<number, number>();
+    for (const a of ds) a.cua_hv = JSON.stringify((JSON.parse(cuaHv.get(a.id) ?? '[]') as [number, ...unknown[]][]).filter(([x]) => !id.has(x)));
+    xepLuotLop(ds, lich, classId, '', undefined, luot);
+    ghiLuotLop(ds, luot);
+    for (const a of ds) a.luot_lop = luot.get(a.id);   // vòng sau so với số vừa ghi
+    const lay = new Map(ds.map((a) => [`${a.cycle_id}:${luot.get(a.id)}`, !!a.co_that]));
+    const dung = nhuong.filter((a) => lay.has(`${a.cycle_id}:${luotLop(a)}`)), day = new Set(dung.map((a) => a.cycle_id as number));
+    if (!day.size) return;
+    /* Tính trước đúng như `theoLopMoiKhiChuyen` sẽ xếp. Lộ trình nào có bài hết chỗ, sớm lên, hoặc bị bài không điểm chiếm thì thôi dời, xếp lại từ đầu. */
+    const di = nhuong.filter((a) => day.has(a.cycle_id)), diId = di.map((a) => a.id as number);
+    const cua = new Map((db().prepare(`SELECT a.id, ${CUA_HV_SQL('a')} AS cua_hv FROM assessment_attempts a WHERE a.id IN (${DS_JSON})`).all(JSON.stringify(diId)) as any[]).map((r) => [r.id, r.cua_hv]));
+    const tuanMoi = xepLuotLop(di.map((a) => ({ ...a, co_diem: 0, cua_hv: cua.get(a.id) })), lichKemThem(classId, diId), classId, homNay, undefined, new Map());
+    const hong = new Set([...dung.filter((a) => !lay.get(`${a.cycle_id}:${luotLop(a)}`)), ...di.filter((a) => !((tuanMoi.get(a.id) ?? '') >= a.tuan))].map((a) => a.cycle_id as number));
+    if (!hong.size) { theoLopMoiKhiChuyen(diId, classId, homNay, null); return; }
+    nhuong = nhuong.filter((a) => !hong.has(a.cycle_id));
+  }
 }
 /**
  * N564 (phần của `theoLopMoiKhiChuyen`): gắn từng Checkpoint đi theo HV vào một lượt của lớp mới `cp` (ghi vào `luot`), trả tuần của lượt được dời; lượt không có tuần
@@ -849,6 +878,14 @@ export function sinhCheckpointKeTiep(classIds: readonly number[] | null, homNay:
   else lop.push(...(conn.prepare(cauLop).all() as any[]));
   if (!lop.length) return [];
   const lichCp = luotCheckpointLop(lop.map((c) => c.id as number));
+  /* Đợt 71e: lượt duy nhất toàn bài HV mang từ lớp cũ sang (tạo trước lúc vào lớp, từ đó chưa ai xếp, dời theo lớp này) thì lớp vẫn chưa có lượt nào.
+     ponytail: chỉ hỏi khi lớp có đúng một lượt (một câu); một HV mang hai bài dở sang thì chưa bắt, cần thì bỏ điều kiện `size`. */
+  const motLuot = [...lichCp].filter(([, l]) => l.length === 1).map(([id]) => id);
+  if (motLuot.length) for (const r of conn.prepare(`SELECT a.class_id AS id FROM assessment_attempts a
+      LEFT JOIN enrollments e ON e.student_id = a.student_id AND e.class_id = a.class_id AND e.status = 'active'
+     WHERE a.class_id IN (${DS_JSON}) AND a.kind = 'checkpoint' AND a.attempt_no <= ${SO_TEST_GOC} AND a.status != 'cancelled'
+     GROUP BY a.class_id HAVING MIN(COALESCE(a.created_at < e.created_at AND NOT EXISTS (SELECT 1 FROM attempt_schedule_history h
+        WHERE h.attempt_id = a.id AND h.created_at >= e.created_at AND h.action IN ('created', 'recreated', 'moved', 'restored', 'reopened', 'week_set', 'skill_week_set')), 0)) = 1`).all(JSON.stringify(motLuot)) as any[]) lichCp.delete(r.id);
   const lopId = new Map(lop.filter((c) => lichCp.has(c.id)).map((c) => [c.id as number, c]));   // lớp chưa có Checkpoint nào: chờ Head xếp lượt đầu
   if (!lopId.size) return [];
   const chon = cycleIds ? new Set(cycleIds) : null;
@@ -959,6 +996,10 @@ export function taoCheckpointTay(classId: number, cycleId: number, studentId: nu
 
 // ---------------------------------------------------------------- nhập điểm
 
+/** Chấm trùng ở ô lớp thường: so [điểm, tổng] lúc mở với dòng ô vừa đọc. */
+const kiemTrungThuong = (p: Principal, o: any, lucMo: unknown, today: string, vang = false): void =>
+  kiemChamTrung(p, o, lucMo, [o.raw_score ?? null, o.raw_total ?? null], `${o.raw_score ?? '—'}/${o.raw_total ?? '—'}`, today, { loai: 'assessment_score', id: o.id }, vang);
+
 /**
  * Nhập điểm một kỹ năng của bài kiểm tra lớp thường: SỐ CÂU ĐÚNG và TỔNG SỐ CÂU.
  *
@@ -973,6 +1014,8 @@ export function saveRegularScore(
     nhanXet?: string | null;
     /** Chấm trùng (PTA 30/11): [điểm, tổng] lúc mở (`kiemChamTrung`). */
     diemLucMo?: unknown;
+    /** Đợt 71e: nhận xét lúc mở (`kiemNhanXetTrung`). */
+    nhanXetLucMo?: unknown;
     /** Đợt 26: "-" này là Hoàn tác của lần Bỏ vắng vừa rồi (`lanBoVangVuaRoi`). */
     hoanTac?: boolean;
   },
@@ -985,7 +1028,7 @@ export function saveRegularScore(
   if (!a) throw notFound('Không tìm thấy lượt đánh giá');
   if (a.status === 'cancelled') { moLaiLuotNeuHuy(p, a); a = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId); }   // RKC
   /* PR-OV1a (lỗi 3.3): MT0 ở lớp thường chấm band — đúng/tổng hay dấu "-" tỷ lệ ghi vào đây làm hỏng lượt. */
-  if (a.kind === 'mt0') throw badRequest('MT0 chấm band — nhập ở Test › Điểm theo lớp › MT0.');
+  if (a.kind === 'mt0') throw badRequest('MT0 chấm band — nhập ở Test › Lịch Test tuần.');
 
   const prog = chuongTrinhCuaLuot(a);
   if (!prog || prog.scoringMode !== 'ratio') throw badRequest('Lượt này không thuộc lớp thường.');
@@ -999,7 +1042,7 @@ export function saveRegularScore(
     if (patch.score !== undefined || patch.total !== undefined) {
       throw badRequest('Một lần gửi chỉ làm một việc: nhập điểm, hoặc ghi/gỡ dấu "-".');
     }
-    return reportRegularNoShow(p, attemptId, skill, patch.noShow === true, today, patch.lyDo ?? undefined, patch.hoanTac === true);
+    return reportRegularNoShow(p, attemptId, skill, patch.noShow === true, today, patch.lyDo ?? undefined, patch.hoanTac === true, patch.diemLucMo);
   }
   /*
    * Cùng hai đường vào như lớp FT: giáo viên nhập kỹ năng MÌNH ĐƯỢC PHÂN CÔNG, còn Admin
@@ -1023,6 +1066,7 @@ export function saveRegularScore(
     if ('loi' in nx) throw badRequest(nx.loi);
     return tx(() => {
       const cu = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, skill) as any;
+      kiemNhanXetTrung(p, attemptId, skill, patch.nhanXetLucMo, cu?.comment, nx.gt, today);
       if (cu) conn.prepare('UPDATE assessment_scores SET comment = ? WHERE id = ?').run(nx.gt, cu.id);
       else conn.prepare('INSERT INTO assessment_scores (attempt_id, skill, comment) VALUES (?,?,?)').run(attemptId, skill, nx.gt);
       writeAudit({ actorUserId: p.userId, action: 'score.nhan_xet', entityType: 'assessment_attempt', entityId: attemptId,
@@ -1041,8 +1085,8 @@ export function saveRegularScore(
   let existing = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?')
     .get(attemptId, skill) as any;
   const before = existing ? { ...existing } : null;
-  /* Chấm trùng (PTA 30/11): điểm đè điểm người khác nhập sau lúc mở → hỏi trước (dòng ô đã đọc — 0 câu thêm). "-" lớp thường đi đường riêng (điểm cất, Khôi phục). */
-  if (existing) kiemChamTrung(p, existing, patch.diemLucMo, [existing.raw_score ?? null, existing.raw_total ?? null], `${existing.raw_score ?? '—'}/${existing.raw_total ?? '—'}`, today, { loai: 'assessment_score', id: existing.id });
+  /* Chấm trùng (PTA 30/11): điểm đè điểm người khác nhập sau lúc mở → hỏi trước (dòng ô đã đọc — 0 câu thêm). "-" kiểm trong `reportRegularNoShow`. */
+  if (existing) kiemTrungThuong(p, existing, patch.diemLucMo, today);
 
   const score = patch.score !== undefined ? patch.score : existing?.raw_score ?? null;
   const total = patch.total !== undefined ? patch.total : existing?.raw_total ?? null;
@@ -1201,6 +1245,8 @@ export function reportRegularNoShow(
   lyDo?: string,
   /** Đợt 26: Hoàn tác "Bỏ vắng" — trả bài về đúng tuần trước khi gỡ, không xét lại luật vắng (tuần cũ đã qua 2 tuần sẽ thành huỷ). */
   hoanTac = false,
+  /** Đợt 71e (K8-L02): [điểm, tổng] lúc mở. */
+  diemLucMo?: unknown,
 ): { moved: boolean; tuanCu: string | null; tuanMoi: string | null; result: RegularResult; giuLich?: boolean; khongDuThi?: boolean; daCat?: boolean; /** Gửi lặp ngay sau khi ghi: không ghi gì. */ lapVang?: true } {
   const conn = db();
   let a = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
@@ -1255,6 +1301,7 @@ export function reportRegularNoShow(
       if (!goVuaRoi) throw conflict('Không hoàn tác được nữa.');
     }
     if (bat && coDiem) {
+      kiemTrungThuong(p, existing, diemLucMo, today, true);
       /* NHAP-DIEM-a (thay hỏi RKC-B): cất điểm ("Khôi phục" một bấm) rồi ghi "-" — web báo kèm Hoàn tác. */
       saveRegularScore(p, attemptId, skill, { score: null, lyDo: 'Ghi vắng' }, today);
       return { ...reportRegularNoShow(p, attemptId, skill, bat, today, lyDo), daCat: true };   // NHAP-DIEM-b: web — Hoàn tác = Khôi phục (điểm về)

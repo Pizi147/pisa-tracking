@@ -166,6 +166,23 @@ export function useMoSoLieu(khoa: string): [boolean, (mo: boolean) => void] {
   }];
 }
 
+/**
+ * Đợt 71c (K1-L23): panel của trang nằm trên URL (`?{ten}=<khoá>`), cùng luật với `useMoSoLieu`: mở = thêm một mục lịch sử, đóng = lùi đúng mục đó, nút Quay lại của
+ * trình duyệt đóng panel. Bấm đúp ô mở panel: lần bấm thứ hai rơi vào nền mờ, bỏ qua trong 300 ms.
+ */
+export function useKhungUrl(ten: string): [string | null, (khoa: string) => void, () => void] {
+  const [sp, setSp] = useSearchParams();
+  const { state } = useLocation();
+  const navigate = useNavigate();
+  const luc = useRef(0);
+  const ghi = (v: string | null) => { const n = new URLSearchParams(sp); if (v) n.set(ten, v); else n.delete(ten); return n; };
+  return [sp.get(ten), (v) => { luc.current = Date.now(); setSp(ghi(v), { state: { panelSau: 1 } }); }, () => {
+    if (Date.now() - luc.current < 300 || !sp.get(ten)) return;
+    const lui = soMucPanel(state);
+    if (lui) navigate(-lui); else setSp(ghi(null), { replace: true });
+  }];
+}
+
 /** Dấu ngăn xếp panel trên mục lịch sử (`xem`, `panelSau`) — giữ qua mọi replace của panel; dấu khác (`veCha`) không mang theo như trước. */
 const giuDau = (st: unknown) => {
   const s = st as { xem?: unknown; panelSau?: unknown } | null;

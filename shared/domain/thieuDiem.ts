@@ -58,12 +58,13 @@ export function gomThieuDiem(ds: readonly DongThieu[], tuanNay: string): { hv: n
 }
 
 /** Dòng "Thiếu điểm" ở hồ sơ Lớp: HV còn thiếu ở các tuần trước, từng đợt (`periodId` = tuần gần nhất của đợt, đợt mới đứng trước), HV thiếu từ hai đợt. */
-export function tomTatThieuLop(ds: readonly DongThieu[], tuanNay: string): { hv: number; tu2: number; dot: { dot: string; hv: number; periodId: number }[] } {
-  const dot = new Map<string, { periodId: number; hv: Set<number> }>(), dem = new Map<number, Set<string>>();
+export function tomTatThieuLop(ds: readonly DongThieu[], tuanNay: string): { hv: number; /** Trong đó: HV nay học lớp khác. */ chuyen: number; tu2: number; dot: { dot: string; hv: number; periodId: number }[] } {
+  const dot = new Map<string, { periodId: number; hv: Set<number> }>(), dem = new Map<number, Set<string>>(), chuyen = new Set<number>();
   for (const d of ds.filter((x) => x.tuan < tuanNay).sort((a, b) => b.tuan.localeCompare(a.tuan))) for (const h of d.hv) {
     const ten = h.dot ?? d.dot;
     (dot.get(ten) ?? dot.set(ten, { periodId: d.periodId, hv: new Set() }).get(ten)!).hv.add(h.id);
+    if (h.lopNay) chuyen.add(h.id);
     (dem.get(h.id) ?? dem.set(h.id, new Set()).get(h.id)!).add(ten);
   }
-  return { hv: dem.size, tu2: [...dem.values()].filter((x) => x.size > 1).length, dot: [...dot].map(([ten, x]) => ({ dot: ten, hv: x.hv.size, periodId: x.periodId })) };
+  return { hv: dem.size, chuyen: chuyen.size, tu2: [...dem.values()].filter((x) => x.size > 1).length, dot: [...dot].map(([ten, x]) => ({ dot: ten, hv: x.hv.size, periodId: x.periodId })) };
 }

@@ -1,5 +1,5 @@
 import { Fragment, useState, type ReactNode } from 'react';
-import { NHAN_SO_SOS, dotSosCua, ngayNgan, soDotSos, soKyVong, tuanLich, type DinhNghiaCot, type DotSos, type NguCanhDs, type SoSos } from '@shared/domain/index.ts';
+import { NHAN_SO_SOS, chuChipSos, dotSosCua, ngayNgan, soDotSos, soKyVong, tuanLich, type DinhNghiaCot, type DotSos, type NguCanhDs, type SoSos } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { Bang, OBang } from '../../ui/Bang.tsx';
@@ -51,7 +51,7 @@ export function chiaSos(rows: readonly Hang[]): { sos: DongSosHv[]; khong: { r: 
 /** HV của một đợt SOS: dòng danh sách lớp, hoặc HV của hồ sơ. */
 type HvSos = Pick<Hang, 'id' | 'fullName'> & { timeline: readonly { id: number; kindLabel?: string; weekStart?: string | null }[]; standing?: Hang['standing'] | null };
 /** Các ô của một đợt SOS, chỗ mở đợt đó (tuyến, chưa có tuyến thì phiếu MT): hồ sơ lớp và hồ sơ HV dùng chung. */
-function useDotSos(tuyen: Readonly<Record<number, TomTuyen>>, homNay: string, onTuyen: MoTuyen) {
+export function useDotSos(tuyen: Readonly<Record<number, TomTuyen>>, homNay: string, onTuyen: MoTuyen) {
   const [phieu, setPhieu] = useState<{ hv: number; id: number; ten: string } | null>(null);
   const mtCua = (r: HvSos, x: DotSos) => {
     const l = r.timeline.find((y) => y.id === x.attemptId), s = r.standing;
@@ -71,7 +71,7 @@ function useDotSos(tuyen: Readonly<Record<number, TomTuyen>>, homNay: string, on
     const mt = mtCua(r, x);
     switch (k) {
       case 'mt': return <><b className="font-semibold">{mt.ten}</b>{mt.tuan && <small>{tuanLich(mt.tuan, homNay)}</small>}</>;
-      case 'muc': return <button type="button" aria-haspopup="dialog" className="sos-mo" aria-label={`SOS ${x.muc} · ${mt.ten} · ${r.fullName}`} onClick={() => moDot(r, x)}><ChipSos muc={x.muc} tinh /></button>;
+      case 'muc': return <button type="button" aria-haspopup="dialog" className="sos-mo" aria-label={`${chuChipSos({ muc: x.muc, tam: x.thieu })} · ${mt.ten} · ${r.fullName}`} onClick={() => moDot(r, x)}><ChipSos muc={x.muc} tam={x.thieu} tinh /></button>;
       case 'kn': return oKn(x.kn);
       case 'ovr': return oOvr(x.overall, x.kyVong);
       case 'kv': return x.kyVong !== null ? <span className="tabular-nums text-dim">{fmtBand(x.kyVong)}</span> : GACH;

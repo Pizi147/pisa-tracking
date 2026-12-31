@@ -37,8 +37,14 @@ export function HangHvBanGiao({ id, ten, phu, tt, mo, mot, onMo, onBo, khoaBo, c
   );
 }
 const idHvBg = (id: number) => `bg-hv-${id}`;
-/** Sang HV khác bằng nút (Xác nhận, "Còn n HV…"): focus hàng vừa mở. */
-export const denHvBg = (id: number) => requestAnimationFrame(() => document.getElementById(idHvBg(id))?.focus());
+/** Sang HV khác bằng nút (Xác nhận, "Còn n HV…"): tên HV vừa mở nằm đầu khung, con trỏ vào ô còn trống đầu tiên. Nơi gọi chạy sau khi hàng cũ đã gập. */
+export const denHvBg = (id: number) => requestAnimationFrame(() => {
+  const dau = document.getElementById(idHvBg(id)), hang = dau?.closest('.bg-hv'), dangGo = document.activeElement;
+  if (dangGo?.tagName === 'TEXTAREA' && hang?.contains(dangGo)) return;   // đã tự sang gõ ở HV này trong lúc danh sách tải lại
+  const o = [...(hang?.querySelectorAll('textarea') ?? [])].find((x) => !x.readOnly && !x.disabled && !x.value.trim());
+  (o ?? dau)?.focus({ preventScroll: true });
+  hang?.scrollIntoView({ block: 'start' });
+});
 
 /** Trạng thái ở đầu hàng: tối đa hai mục thì đủ tên, nhiều hơn thì mã môn. */
 export const chuThieuBg = (ds: readonly { ten: string; ngan: string }[]) => t('Còn thiếu {ds}', { ds: ds.map((x) => (ds.length > 2 ? x.ngan : x.ten)).join(', ') });

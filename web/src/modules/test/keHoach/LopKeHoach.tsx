@@ -46,9 +46,9 @@ export function LopKeHoach({ lop, mo, onToggle, onHienDien, loc = null, hvChon =
         lamMoiLich();
         return;
       }
-      const r = await api.post<{ created: number }>(`/regular/classes/${lop.id}/plan`, {});
-      toast.push('ok', t('Đã tạo {n} bài', { n: r.created }));
-      invalidate('/ke-hoach-test'); invalidate('/attempts'); invalidate('/cham');
+      const r = await api.post<{ created: number; dao?: number }>(`/regular/classes/${lop.id}/plan`, {});
+      baoXepCoHoanTac(toast, [r.dao], 'ok', t('Đã tạo {n} bài', { n: r.created }), () => {});
+      lamMoiLich();
     } catch (e: any) {
       toast.push('error', e.message ?? t('Không tạo được — thử lại.'));
     } finally {

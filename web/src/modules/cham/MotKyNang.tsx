@@ -23,7 +23,7 @@ import { Level } from '../../ui/ui.tsx';
 import {
   ChoNutDau, ODiemThuong, apDiemVuaLuu, useSaveScore, type Cell,
 } from '../fasttrack/ScoreEntry.tsx';
-import { NutNhanXet, ODiemMt } from '../fasttrack/HopNhapDiem.tsx';
+import { NutNhanXet, ODiemMt, nguCanhTaskKia } from '../fasttrack/HopNhapDiem.tsx';
 import { GOI_Y_COT_MT, NutGvCham, useGvChamCot } from './GvCham.tsx';
 import { DongThi, LuotChinhContext, nhanKyNangFt } from './DongThi.tsx';
 import { useThaoTacO } from './thaoTacO.tsx';
@@ -275,7 +275,7 @@ function DongFt({ row, k, nhieuMt, lop, active, onReload, gvMacDinh, mo, hop, ds
           <ODiemMt lon cell={c} mo={mo} onMo={onMo} onTiep={onTiep} onSave={(p, x) => save(k, p, x)} tuanXem={tuanXem} {...hop}
             gvMacDinh={k === 'speaking' ? gvMacDinh : null}
             ctx={{ attemptId: row.attemptId, tenHv: row.studentName, lop, luot: `MT${row.attemptNo}`, kyVong: kv, mt0: !!row.mt0Sos,
-              bandTaskKia: k === 'writing1' ? oCua(row, 'writing2')?.band ?? null : k === 'writing2' ? oCua(row, 'writing1')?.band ?? null : undefined }} />
+              ...nguCanhTaskKia(k, (x) => oCua(row, x)) }} />
         )}
       </div>
     </DongHv>
@@ -393,7 +393,7 @@ function DongThuongMot({ row, k, sheet, tongCot, active, onReload, inputRef, onK
         ) : (
           (() => {
             const o = <ODiemThuong lon tongLaySan cell={cell} tongCot={tongCot} canEdit={canEdit} tenMon={tenMonO} tenHv={row.studentName}
-              onSave={(p, o) => (huy && !s.huyQuaHan ? luuHuy : luu)(k, p, o)} onDau={(bat, ht) => dau(k, bat, ht)} onLoiNhap={(x) => loiNhap(k, x)}
+              onSave={(p, o) => (huy && !s.huyQuaHan ? luuHuy : luu)(k, p, o)} onDau={(bat, ht, mo) => dau(k, bat, ht, mo)} onLoiNhap={(x) => loiNhap(k, x)}
               inputRef={inputRef} onKeyDown={onKeyDown} />;
             /* PTA [XM] 22/11: môn đã huỷ — chip, bấm thành ô nhập; gõ điểm = tự khôi phục (Hoàn tác ở toast). */
             return huy ? <OHuyGo ly={lyHuy} chuaCham={s.huyQuaHan}>{o}</OHuyGo> : o;
@@ -404,7 +404,7 @@ function DongThuongMot({ row, k, sheet, tongCot, active, onReload, inputRef, onK
           {s && (s.nhanXetDuoc ?? canEdit) && !dung && (
             <NutNhanXet lon tenMon={tenMonO} giaTri={s.nhanXet ?? null}
               phu={[row.studentName, sheet.class.code, s.weekStart ? tuanLich(s.weekStart) : null].filter(Boolean).join(' · ')}
-              nguon={{ bang: 'assessment_scores', id: row.attemptId, cot: 'comment', kyNang: k }} onLuu={(v) => nhanXet(k, v)} />
+              nguon={{ bang: 'assessment_scores', id: row.attemptId, cot: 'comment', kyNang: k }} onLuu={(v, mo) => nhanXet(k, v, mo)} />
           )}
           {s && menuO(k, true)}
         </span>

@@ -14,7 +14,7 @@ import { ensurePeriod, mondayOf } from '../platform/week.ts';
 import {
   baoDoiLichMt, checkSkillWeekMove, laLuotMt, mtKhacCungTuan, ensureSkillRows, kiemVuot, logSchedule, recomputeCompletionWeek, scoringModeOf, tinhLaiMtCu, tuanCuoiSauKhiDoi,
 } from './skillSchedule.ts';
-import { chamBuBaiCu, luotChiGhiDiem, moLaiLuotNeuHuy, refreshOutcome, resultOf, saveScore, setSkillSkip } from './attempts.ts';
+import { chamBuBaiCu, kiemTrungMt, luotChiGhiDiem, moLaiLuotNeuHuy, refreshOutcome, resultOf, saveScore, setSkillSkip } from './attempts.ts';
 import { banMoCuaO, catDiemO, traDiemCat } from './ketQuaHuy.ts';
 import { refreshRegularOutcome, reportRegularNoShow } from '../normal/regular.ts';
 import { capNhatTinVang, tuanDauVang } from '../keHoach/tinVang.ts';
@@ -890,11 +890,12 @@ export function goVangDaChot(p: Principal, attemptId: number, skill: string, dau
  * T38 "Báo vắng" (PR-XLMT, K4-28, Q10): ghi "-" cho MỌI ô nhập của kỹ năng (W = W1 + W2) rồi CHỐT NGAY qua `settleGroup` — một luật với "-" ở
  * ô (N38): lần 1 dời tuần sau tuần thi, lần 2 huỷ; MT cũ của KỸ NĂNG (`laMtCuKyNang`) → Không dự thi (dấu `no_show_cu`), không chuông. GVCN / Quản lý.
  */
-export function baoVang(p: Principal, attemptId: number, skill: string, lyDo: string | null | undefined, today: string = demoToday()) {
+export function baoVang(p: Principal, attemptId: number, skill: string, lyDo: string | null | undefined, today: string = demoToday(),
+  /** Đợt 71e: điểm từng ô lúc mở `{ listening: [số câu, band, 4 tiêu chí] }`. */ diemLucMo?: Record<string, unknown>) {
   /* R1-L5: khôi phục lượt đã huỷ (hỏi RKC) + các bước kiểm + ghi vắng trong MỘT giao dịch — kiểm lỗi thì lượt không bị mở lại mà vắng không ghi. */
-  return tx(() => baoVangTrong(p, attemptId, skill, lyDo, today));
+  return tx(() => baoVangTrong(p, attemptId, skill, lyDo, today, diemLucMo));
 }
-function baoVangTrong(p: Principal, attemptId: number, skill: string, lyDo: string | null | undefined, today: string) {
+function baoVangTrong(p: Principal, attemptId: number, skill: string, lyDo: string | null | undefined, today: string, diemLucMo?: Record<string, unknown>) {
   const conn = db();
   let a = loadAttempt(attemptId);
   /* NHAP-DIEM-a (chủ SP 14/11 "GV nhập có quyền ghi vắng, bỏ vắng"): + người nhập được ô của kỹ năng — như gõ "-" ở ô. */
@@ -922,8 +923,10 @@ function baoVangTrong(p: Principal, attemptId: number, skill: string, lyDo: stri
   const chiGhi = luotChiGhiDiem(attemptId, entrySkillsOf(skill as AssessedSkill));   // N363
   /* NHAP-DIEM-b (PTA 14/11, thay hỏi RKC-B): ô của kỹ năng đã có điểm → cất điểm (Khôi phục được) rồi báo vắng — cùng giao dịch; web báo kèm Hoàn tác (= Khôi phục). */
   const coDiem = entrySkillsOf(skill as AssessedSkill).filter((k) => k !== boTask).filter((e) => {
-    const s = conn.prepare('SELECT band, raw_score FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, e) as any;
-    return s && ((s.band ?? null) !== null || (s.raw_score ?? null) !== null);
+    const s = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, e) as any;
+    const co = s && ((s.band ?? null) !== null || (s.raw_score ?? null) !== null);
+    if (co) kiemTrungMt(p, s, diemLucMo?.[e], attemptId, e, today, true);
+    return co;
   });
   return tx(() => {
     for (const e of coDiem) saveScore(p, attemptId, e, { rawScore: null, criteria: [null, null, null, null], lyDo: 'Báo vắng' });

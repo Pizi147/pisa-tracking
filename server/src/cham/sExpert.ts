@@ -16,6 +16,7 @@ import { badRequest, chuTuDo, forbidden, isIsoDate, notFound, nowIso, toInt } fr
 import { can, coTheXemLuotCham, grantGvNhapDiem, isCoreTeacherOf, laGvSpeaking, qlDiem, scoreEditPath, type Principal } from '../permissions.ts';
 import { dangMoSuaLichTest, requireSuaLichTest } from '../platform/moSuaLichTest.ts';
 import { writeAudit } from '../platform/audit.ts';
+import { kiemChuTrung } from '../fasttrack/attempts.ts';
 import { chanCuoiTuan } from '../fasttrack/skillSchedule.ts';
 import { mondayOf } from '../platform/week.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
@@ -165,9 +166,9 @@ export function themSEx(p: Principal, body: Record<string, unknown>) {
 
 /** Đọc lượt (gọi TRONG `tx`). `daXoa`: true = chỉ dòng đã xoá mềm (khôi phục), false = chỉ dòng còn. */
 function docLuot(id: number, daXoa = false) {
-  const r = db().prepare(`SELECT id, student_id, tuan, ngay, diem, nhan_xet FROM s_expert WHERE id = ? AND xoa_luc IS ${daXoa ? 'NOT ' : ''}NULL`).get(id) as any;
+  const r = db().prepare(`SELECT id, student_id, tuan, ngay, diem, nhan_xet, cham_boi, cham_luc FROM s_expert WHERE id = ? AND xoa_luc IS ${daXoa ? 'NOT ' : ''}NULL`).get(id) as any;
   if (!r) throw notFound('Không tìm thấy lượt S Expert.');
-  return { studentId: r.student_id as number, t: { tuan: r.tuan, ngay: r.ngay ?? null, diem: r.diem ?? null, nhanXet: r.nhan_xet ?? null } as Than };
+  return { studentId: r.student_id as number, cham: { ai: r.cham_boi as number | null, luc: r.cham_luc as string | null }, t: { tuan: r.tuan, ngay: r.ngay ?? null, diem: r.diem ?? null, nhanXet: r.nhan_xet ?? null } as Than };
 }
 
 /** Ghi đúng một dòng — không đổi được dòng nào (vừa bị xoá / khôi phục song song) thì 404, `tx` cuộn lại, không ghi nhật ký. */
@@ -177,13 +178,13 @@ function motDong(r: { changes: number | bigint }) {
 
 /**
  * PUT /s-expert/:id { ngay | tuan?, diem?, nhanXet? } — khoá có mặt mới đổi. Đổi ngày → QL / Admin; điểm / nhận xét → GV Speaking cùng chi nhánh
- * hoặc QL / Admin (ghi người chấm). Lưu y nguyên = không ghi.
+ * hoặc QL / Admin (ghi người chấm). Lưu y nguyên = không ghi. `diemLucMo`, `nhanXetLucMo` = bản lúc mở (`kiemChuTrung`).
  */
 export function suaSEx(p: Principal, id: number, body: Record<string, unknown>) {
   const today = demoToday();
   if (!coQuyenQl(p) && !grantGvNhapDiem(p).length) throw forbidden(CHAM_MSG);
   return tx(() => {
-    const { studentId, t: cu } = docLuot(id);
+    const { studentId, t: cu, cham } = docLuot(id);
     /* Kiểm quyền theo HV TRƯỚC mọi phản hồi khác ("lưu y nguyên", 400) — người ngoài phạm vi chỉ nhận 403. */
     if (!laQl(p, studentId) && !coQuyenSuaLich(p) && !chamDuoc(p, studentId)) throw forbidden(CHAM_MSG);
     const t = docThan(body, cu, today);
@@ -194,6 +195,13 @@ export function suaSEx(p: Principal, id: number, body: Record<string, unknown>) 
     if (doiLich && !t.tuDoi) requireSuaLichTest(p, { studentId }, QL_MSG);
     if (doiLich) chanCuoiTuan(p, { ...SEX, student_id: studentId }, [cu.tuan, t.tuan]);
     if (doiDiem && !chamDuoc(p, studentId)) throw forbidden(CHAM_MSG);
+    /* Đợt 71e (K8-L05): chỉ so ô có gửi. `cham` = người chấm cuối của cả lượt (bảng chỉ giữ một người cho band và nhận xét). */
+    const band = (v: unknown) => (typeof v === 'number' ? String(v) : v as string | null);
+    if ('diem' in body) {
+      if (typeof body.diemLucMo === 'string') throw badRequest('Bản lúc mở không hợp lệ.');
+      kiemChuTrung(p, { truong: 'diem', cu: band(body.diemLucMo), nay: band(cu.diem), moi: band(t.diem), cuoi: () => cham }, today);
+    }
+    if ('nhanXet' in body) kiemChuTrung(p, { truong: 'nhanXet', cu: body.nhanXetLucMo, nay: cu.nhanXet, moi: t.nhanXet, cuoi: () => cham }, today);
     const luc = nowIso();
     motDong(db().prepare(`UPDATE s_expert SET tuan = ?, ngay = ?, diem = ?, nhan_xet = ?, sua_boi = ?, sua_luc = ?
       ${doiDiem ? ', cham_boi = ?, cham_luc = ?' : ''} WHERE id = ? AND xoa_luc IS NULL`)

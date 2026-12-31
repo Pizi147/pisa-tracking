@@ -244,7 +244,7 @@ export function luuKyVong(p: Principal, classId: number, body: any): { luu: numb
     const { huy: huyCase, giu } = huyCaseKyVongKhongCon(p.userId, dong);   // VH3 #5
     viecPhKetLuanFt(p, classId, dong);   // N178
     writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.ky_vong_lop', entityType: 'class', entityId: classId, entityLabel: lop.code,
-      after: { dat: dong.filter((d) => d.dat).length, khongDat: dong.filter((d) => !d.dat).length, taoCase, boQua, huyCase, giuCase: giu } });
+      after: { hv: dong.map((d) => d.sid), dat: dong.filter((d) => d.dat).length, khongDat: dong.filter((d) => !d.dat).length, taoCase, boQua, huyCase, giuCase: giu } });
     return { luu: dong.length, taoCase, boQua, huyCase, luuY: luuYGiuCaseKyVong(giu), caseIds, trung };
   });
 }
@@ -252,7 +252,7 @@ export function luuKyVong(p: Principal, classId: number, body: any): { luu: numb
 /** Đợt 71a: HV mà người khác đã chốt khác đi từ lúc mở khung (`cu` của dòng ≠ bản đang lưu): không ghi, không tạo Case, web hiện hai bản để chọn. Không gửi `cu` (hồ sơ HV, chốt Cuối khoá, trang cũ) thì không so. */
 export type TrungKyVong = { sid: number; ai: string | null; luc: string };
 /** Một kết luận viết gọn để so; chưa ai chốt (trống, hoặc máy tự suy) = ''. */
-const khoaKetLuan = (k: any): string => (!k || typeof k !== 'object' || k.tuDong ? ''
+export const khoaKetLuan = (k: any): string => (!k || typeof k !== 'object' || k.tuDong ? ''
   : JSON.stringify(k.dat ? [true] : [false, k.nguyenNhan ?? null, [...(Array.isArray(k.mon) ? k.mon : [])].sort(), k.ghiChu ?? null, k.tutor ?? null]));
 const aiVuaChot = (classId: number, sids: number[]): TrungKyVong[] => {
   const co = new Map<number, TrungKyVong>();

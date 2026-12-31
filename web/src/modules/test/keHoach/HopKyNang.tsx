@@ -31,6 +31,14 @@ import { baoXepCoHoanTac } from './hoanTacXep.ts';
 type Dong = { tick: boolean; periodId: number | null; weekStart: string | null };
 
 /**
+ * Đợt 71e: điểm lúc mở của một kỹ năng để ghi vắng hỏi khi người khác vừa chấm. Lưới Kế hoạch Test chỉ có điểm dạng chữ, nên chỉ gửi khi ô CHƯA có điểm (mọi số trống).
+ * ponytail: ô đang hiện điểm thì không so; cần thì máy chủ gửi kèm số thô của ô.
+ */
+export const diemLucMoLich = (loai: 'ft' | 'thuong', k: KyNangKH, o?: Pick<OKyNang, 'khoa'> & { sit?: string | null }): (number | null)[] | Record<string, (number | null)[]> | undefined =>
+  (!o || o.khoa === 'đã có điểm' || o.sit === 'cancelled' ? undefined : loai === 'thuong' ? [null, null]
+    : Object.fromEntries((k === 'writing' ? ['writing1', 'writing2'] : [k]).map((x) => [x, [null, null, null, null, null, null]])));
+
+/**
  * HỘP MỘT ĐỢT (mockup test-MT 05/10 phần 2; trước là "hộp kỹ năng" mockup 14 (1), Q19) — hộp nhỏ NEO CẠNH chip vừa bấm (portal,
  * `position: fixed`, kẹp trong màn); 375px thì là tấm dưới đáy rộng hết màn. Dùng ở Kế hoạch Test và hồ sơ HV › Lộ trình.
  *   · đầu `{tên em} · MT{n}` + ✕ · hàng "Tuần chung" (đổi một lần cho mọi dòng còn hiệu lực — kể cả có điểm / đã thi, điểm giữ (luật 1, PR-HOP1) — trừ dòng đã "Đổi tuần" riêng, đã huỷ, vắng, chờ duyệt) ·
@@ -495,7 +503,7 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
       </div>
       {thaoTac && attemptId !== null && (
         <HopThaoTacMt key={`${thaoTac.t}:${thaoTac.k}`} thaoTac={thaoTac.t} attemptId={attemptId} skill={thaoTac.k} ct={ct} laThuong={loai === 'thuong'}
-          quanLy row={{ periodId: kn[thaoTac.k]?.periodId ?? null, weekStart: kn[thaoTac.k]?.tuan ?? null, vangRa: kn[thaoTac.k]?.vangRa, sit: kn[thaoTac.k]?.sit }}
+          quanLy row={{ periodId: kn[thaoTac.k]?.periodId ?? null, weekStart: kn[thaoTac.k]?.tuan ?? null, vangRa: kn[thaoTac.k]?.vangRa, sit: kn[thaoTac.k]?.sit, diemLucMo: diemLucMoLich(loai, thaoTac.k, kn[thaoTac.k]) }}
           trongHop neo={thaoTac.neo} hocVien={tieuDe}
           onClose={() => setThaoTac(null)} onDone={() => { onSaved(); onClose(); }} />
       )}

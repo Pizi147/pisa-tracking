@@ -210,6 +210,9 @@ export function diemW12(diemCua: (k: string) => number | null | undefined): { w1
 }
 
 /** 'W2 MAY – W3 SEP' · 'W1 JUN – nay'. */
+/** K6-L02: đầu khoảng tuần ghi trên màn: Tuần bắt đầu LT (thứ Hai) của lộ trình Fast Track (có `route`; lớp thường luôn từ ngày mở, HV vào giữa chừng không tính từ đầu khoá); chưa có, hoặc sau ngày đóng, thì ngày mở lộ trình. Chỉ để hiện, không dùng để cắt dữ liệu theo lộ trình. */
+export const tuanDauLt = (route: string | null | undefined, tuanLt: string | null | undefined, mo: string | null, dong: string | null): string | null => (route && tuanLt && (!dong || tuanLt <= dong.slice(0, 10)) ? tuanLt : mo);
+
 export function khoangTuan(batDau: string | null, ketThuc: string | null, homNay: string): string {
   if (!batDau) return '—';
   return `${tuanLich(batDau, homNay)} – ${ketThuc ? tuanLich(ketThuc, homNay) : 'nay'}`;

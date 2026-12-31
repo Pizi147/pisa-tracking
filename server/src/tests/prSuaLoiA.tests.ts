@@ -26,7 +26,7 @@ export async function runPrSuaLoiATests(t: any) {
     const src = doc('web/src/modules/platform/Header.tsx');
     assert(src.includes('.then(([d, g]) => { if (!con) return;') && src.includes('.catch(() => { if (!con) return;')
       && src.includes('return () => { con = false; clearTimeout(t); };'), 'phản hồi cũ còn ghi đè kết quả');
-    assert(src.includes('const hits = daTim === q ? hitsDaTim : [];') && src.includes('const gvs = daTim === q ? gvsDaTim : [];'),
+    assert(src.includes('const hits = daTim === q ? hitsDaTim.slice(0, TIM_HV) : []') && src.includes('const gvs = daTim === q ? gvsDaTim : [];'),
       'chuột / mũi tên còn dùng kết quả của câu trước trong lúc chờ');
     assert(src.includes('onChange={(e) => { setQ(e.target.value); setMoTim(true); setDong(-1); }}'), 'đổi câu phải bỏ dòng đang sáng');
   });

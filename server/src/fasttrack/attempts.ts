@@ -2,7 +2,7 @@ import { capNhatConOCho, lopDangHocCua } from './conOCho.ts';
 import { vaiViecMtEm } from '../worklist/viecKhoa.ts';
 import { docChoSoNghiaVu, ghiSoLuot } from '../phanTich/soNghiaVu.ts';
 import { DS_JSON, db, docGoi, docKhiMo, docNho, docTruocGhi, ghiGop, theoLo, theoLoJson, tx } from '../db.ts';
-import { laMtFt, luotLop, laMtThem, khongKyVong, MAU_MO_TA_CASE, gonMau, caseCategoryLabel, ASSESSED_SKILLS, ASSESSED_SKILL_LABEL, tenKhac, boMonDaBo, duongDotTest, ENTRY_SKILLS, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, NO_SHOW_OVERRIDDEN_NOTE, CHAM_CHEO, O_FT_XONG_SQL, addDaysIso, canChamCheo, dotGvCham, mondayOfDate, soSanhLop, LOI_MOT_KIEU, caHaiKieu, PERMISSIONS, awaitingScore, kyNangXongThieu, laChamCheo, cachHuyLuot, kiemBand, kiemTieuChi, LOI_TIEU_CHI_NGUYEN, kiemNhanXet, TRAN_CHU, kiemNhomNguyenNhan, kiemMt0Moi, kiemSoMtMoi, coMt0, nenCoNhanXetMt, canNhomNguyenNhan, docNhomNguyenNhan, issueLabel, thieuNhanXetMt, type ThieuNhanXet, daHuyThat, kyNangHuy, kyNangSosMt0, laMt0, laMtCu, laMtCuKyNang, ngay, dauTruCuaO, noShowText, pendingSkillsOf, soMtKeTiep, tenGvCham, tenMon, tuanHocCuaMt, tuanLich, vangSeRa, type VangRa, type CachHuy, CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, SYSTEM_CLOSE_REASON_LABEL, categoryOf, type CaseCategory, type InterventionKind, type AssessedSkill, type EntrySkill, CAU_DA_DOI_VANG, duocHoanTacVang, type KetQuaVang, type NoShowState, type PendingCell, type SkillProgress, type WorkScope, boMonTheoLuot, daGhiLuot, khoaBai, nhanBai, baiQuaHan30, viPhamThuTuMt } from '../../../shared/domain/index.ts';
+import { laMtFt, tieuChiNganCua, luotLop, laMtThem, khongKyVong, MAU_MO_TA_CASE, gonMau, caseCategoryLabel, ASSESSED_SKILLS, ASSESSED_SKILL_LABEL, tenKhac, boMonDaBo, duongDotTest, ENTRY_SKILLS, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, NO_SHOW_OVERRIDDEN_NOTE, CHAM_CHEO, O_FT_XONG_SQL, addDaysIso, canChamCheo, dotGvCham, mondayOfDate, soSanhLop, LOI_MOT_KIEU, caHaiKieu, PERMISSIONS, awaitingScore, kyNangXongThieu, laChamCheo, cachHuyLuot, kiemBand, kiemTieuChi, LOI_TIEU_CHI_NGUYEN, kiemNhanXet, TRAN_CHU, kiemNhomNguyenNhan, kiemMt0Moi, kiemSoMtMoi, coMt0, nenCoNhanXetMt, canNhomNguyenNhan, docNhomNguyenNhan, issueLabel, thieuNhanXetMt, type ThieuNhanXet, daHuyThat, kyNangHuy, kyNangSosMt0, laMt0, laMtCu, laMtCuKyNang, ngay, dauTruCuaO, noShowText, pendingSkillsOf, soMtKeTiep, tenGvCham, tenMon, tuanHocCuaMt, tuanLich, vangSeRa, type VangRa, type CachHuy, CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, SYSTEM_CLOSE_REASON_LABEL, categoryOf, type CaseCategory, type InterventionKind, type AssessedSkill, type EntrySkill, CAU_DA_DOI_VANG, duocHoanTacVang, type KetQuaVang, type NoShowState, type PendingCell, type SkillProgress, type WorkScope, boMonTheoLuot, daGhiLuot, khoaBai, nhanBai, baiQuaHan30, viPhamThuTuMt } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { giaoCham, giuOGhi, gvTheoCot, nguoiGiuO, oCuaToi, oQuaHanCuaToi, phanCongDangHieuLuc, vaiGiuBaiQuaHan } from '../worklist/scoreDebt.ts';
 import { docGvChamCot, docGvChamCotLo } from '../cham/gvChamCot.ts';
@@ -2251,6 +2251,10 @@ export type ScorePatch = {
   nhomNguyenNhan?: string[] | null;
   /** Chấm trùng (PTA 30/11): điểm ô lúc người lưu MỞ — [số câu, band, 4 tiêu chí] (`kiemChamTrung`). Không gửi = không kiểm (đường máy). */
   diemLucMo?: unknown;
+  /** Đợt 71e: ghi "-" ở một task Writing cất cả điểm task kia: điểm task kia lúc mở, `{ writing2: [số câu, band, 4 tiêu chí] }`. Không gửi = không kiểm. */
+  diemLucMoKia?: Record<string, unknown>;
+  /** Đợt 71e (K8-L01): nhận xét lúc người lưu MỞ ô (`kiemChuTrung`). Không gửi = không kiểm (trang cũ, đường máy). */
+  nhanXetLucMo?: unknown;
   /** Đợt 9: "Thi tuần" — chỉ có nghĩa khi ghi điểm vào phần ĐÃ HUỶ: bỏ huỷ rồi xếp phần thi về tuần này (ngày bất kỳ trong tuần). Không gửi = giữ tuần cũ. */
   tuanThi?: unknown;
 };
@@ -2262,12 +2266,14 @@ export type ScorePatch = {
  * Vẫn lưu / Giữ ô trống". Người đổi cuối là chính người lưu (lưới chưa tải lại sau lần lưu của mình) → không hỏi. Ghi đè: nhật ký ô có cả hai. FT + lớp thường.
  */
 export function kiemChamTrung(p: Principal, row: any, lucMo: unknown, hienTai: readonly (number | null)[], diem: string, today: string,
-  nhatKy: { loai: string; id: number; nhan?: string }): void {
+  nhatKy: { loai: string; id: number; nhan?: string }, /** Lần lưu là ghi vắng: điểm người kia sẽ bị cất. */ vang = false,
+  /** Đợt 71e (K8-L11): các tiêu chí đã chấm khi ô chưa có band ("TA 5, CC 5"). */ tieuChi = ''): void {
   if (lucMo === undefined || !row) return;
   if (!Array.isArray(lucMo) || lucMo.length !== hienTai.length || lucMo.some((v) => v !== null && typeof v !== 'number')) throw badRequest('Điểm lúc mở không hợp lệ.');
   if (lucMo.every((v, i) => v === hienTai[i])) return;
   const conn = db();
   const xoa = row.entered_by == null;
+  if (vang && xoa) return;   // không còn điểm nào để mất
   const cuoi = xoa
     ? conn.prepare(`SELECT actor_user_id AS ai, created_at AS luc FROM audit_logs WHERE entity_type = ? AND entity_id = ?${nhatKy.nhan ? ' AND entity_label = ?' : ''}
         ORDER BY id DESC LIMIT 1`).get(nhatKy.loai, nhatKy.id, ...(nhatKy.nhan ? [nhatKy.nhan] : [])) as any
@@ -2275,9 +2281,39 @@ export function kiemChamTrung(p: Principal, row: any, lucMo: unknown, hienTai: r
   if (cuoi?.ai == null || cuoi.ai === p.userId) return;
   const ten = (conn.prepare('SELECT full_name FROM users WHERE id = ?').get(cuoi.ai) as any)?.full_name ?? '—';
   const luc = thoiGianThongBao(cuoi.luc, today, false);
-  if (xoa) canXacNhan('Điểm đã bị {ten} xoá lúc {luc} — vẫn lưu điểm của bạn?', { ten, luc }, 'Vẫn lưu', { khong: 'Giữ ô trống', chamTrung: true });
+  if (tieuChi) canXacNhan(vang ? '{ten} đang chấm dở lúc {luc}: {diem} — vẫn ghi vắng?' : '{ten} đang chấm dở lúc {luc}: {diem} — ghi đè bằng điểm của bạn?', { ten, luc, diem: tieuChi }, vang ? 'Ghi vắng' : 'Ghi đè', { khong: 'Giữ điểm', chamTrung: true });
+  else if (vang) canXacNhan('{ten} vừa chấm {diem} lúc {luc} — vẫn ghi vắng?', { ten, luc, diem }, 'Ghi vắng', { khong: 'Giữ điểm', chamTrung: true });
+  else if (xoa) canXacNhan('Điểm đã bị {ten} xoá lúc {luc} — vẫn lưu điểm của bạn?', { ten, luc }, 'Vẫn lưu', { khong: 'Giữ ô trống', chamTrung: true });
   else canXacNhan('Đã chấm bởi {ten} lúc {luc}: {diem} — ghi đè bằng điểm của bạn?', { ten, luc, diem }, 'Ghi đè', { khong: 'Giữ điểm', chamTrung: true });
 }
+
+/** `kiemChamTrung` cho một ô MT: so [số câu, band, 4 tiêu chí] lúc mở với dòng ô vừa đọc. */
+export const kiemTrungMt = (p: Principal, o: any, lucMo: unknown, attemptId: number, skill: string, today: string, vang = false): void => {
+  const dangDo = o.band == null && o.raw_score == null ? (tieuChiNganCua(skill as EntrySkill) ?? []).flatMap((n, i) => (o[`c${i + 1}`] == null ? [] : [`${n} ${o[`c${i + 1}`]}`])).join(', ') : '';
+  kiemChamTrung(p, o, lucMo, [o.raw_score, o.band, o.c1, o.c2, o.c3, o.c4].map((v) => v ?? null), o.band != null ? fmtBand(o.band) : String(o.raw_score ?? '—'), today,
+    { loai: 'assessment_attempt', id: attemptId, nhan: skill }, vang, dangDo);
+};
+
+/**
+ * Đợt 71e (K8-L01, L05): CHỮ (hoặc band S Expert) của ô `truong` đã khác bản lúc mở `cu` mà người đổi cuối (`cuoi`, chỉ hỏi khi lệch) không phải mình → 409, không ghi.
+ * `details` đủ để web vẽ hai bản (`HaiBan`): bản đang lưu, ai, lúc nào. Không gửi `cu`, hoặc gửi đúng bản đang lưu → qua.
+ */
+export function kiemChuTrung(p: Principal, o: { truong: string; cu: unknown; nay: string | null | undefined; moi: string | null | undefined; cuoi: () => { ai: number | null; luc: string | null } | undefined }, today: string): void {
+  if (o.cu === undefined) return;
+  if (o.cu !== null && typeof o.cu !== 'string') throw badRequest('Bản lúc mở không hợp lệ.');
+  const gon = (v: string | null | undefined) => (v ?? '').trim(), nay = gon(o.nay);
+  if (gon(o.cu) === nay || gon(o.moi) === nay) return;
+  const c = o.cuoi();
+  if (c?.ai === p.userId) return;
+  const ai = (c?.ai != null && (db().prepare('SELECT full_name FROM users WHERE id = ?').get(c.ai) as any)?.full_name) || null, luc = c ? thoiGianThongBao(c.luc, today, false) : '';
+  throw loi(409, !ai ? 'Ô này vừa có người sửa' : nay ? '{nguoi} vừa sửa lúc {luc}' : '{nguoi} vừa xoá lúc {luc}', { nguoi: ai ?? '', luc }, { truong: o.truong, hien: nay || null, ai: ai ?? 'Người khác', luc, chu: nay || 'trống' });
+}
+/** `kiemChuTrung` cho nhận xét của một ô điểm (MT và lớp thường): người sửa chữ cuối ở nhật ký ô, không phải người chấm. */
+export const kiemNhanXetTrung = (p: Principal, attemptId: number, skill: string, cu: unknown, nay: string | null | undefined, moi: string | null | undefined, today: string,
+  /** Đợt 71c: khoá của chữ trong nhật ký; `nhanXetPhuTrach` = nhận xét GV phụ trách của ô S. */ khoa: 'comment' | 'nhanXetPhuTrach' = 'comment'): void =>
+  kiemChuTrung(p, { truong: 'nhanXet', cu, nay, moi, cuoi: () => db().prepare(`SELECT actor_user_id AS ai, created_at AS luc FROM audit_logs WHERE entity_label = ?2
+      AND ((entity_type = 'assessment_attempt' AND entity_id = ?1) OR (entity_type = 'assessment_score' AND entity_id = (SELECT id FROM assessment_scores WHERE attempt_id = ?1 AND skill = ?2)))
+      AND json_type(after_json, ?3) IS NOT NULL AND json_extract(after_json, ?3) IS NOT json_extract(before_json, ?3) ORDER BY id DESC LIMIT 1`).get(attemptId, skill, `$.${khoa}`) as any }, today);
 
 /**
  * OV-12b: nhóm nguyên nhân sẽ lưu (JSON hoặc NULL) — chỉ giữ khi band của ô dưới kỳ vọng. LUAT-NX-MT (chủ SP 22/10, `10` mục 7.2): thiếu nhận xét /
@@ -2314,11 +2350,12 @@ function gvChamHopLe(p: Principal, g: NonNullable<ScorePatch['gvCham']>, cheo = 
 function luuNhanXet(
   p: Principal, a: any, skill: string,
   nhanXet: string | null | undefined, gv: { userId: number | null; name: string | null } | null | undefined,
-  nhomGui: string[] | undefined,
+  nhomGui: string[] | undefined, lucMo: unknown, today: string,
 ) {
   const conn = db();
   const attemptId = a.id as number;
   const cu = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, skill) as ScoreRow | undefined;
+  if (nhanXet !== undefined) kiemNhanXetTrung(p, attemptId, skill, lucMo, cu?.comment, nhanXet, today);
   const comment = nhanXet !== undefined ? nhanXet : cu?.comment ?? null;
   const exUser = gv !== undefined ? gv?.userId ?? null : cu?.examiner_user_id ?? null;
   const exName = gv !== undefined ? gv?.name ?? null : cu?.examiner_name ?? null;
@@ -2547,7 +2584,7 @@ const gonNx = (x: string | null): string | null => (x && gonMau(x, MAU_MO_TA_CAS
  * buộc (`null` / rỗng = xoá); nhóm cùng luật ô MT (thứ tự chọn, ≥ 1 khi dưới kỳ vọng). SV-NX-CASE: KHÔNG hạ cờ `cho_phu_trach_xem` — việc chỉ hết khi Xác nhận Case.
  * Nhật ký `score.nhan_xet_phu_trach`; Case MT nguyên nhân đồng bộ lại (`dongBoNguyenNhanMt`).
  */
-export function luuNhanXetPhuTrach(p: Principal, attemptId: number, body: { nhanXetPhuTrach?: unknown; nhomNguyenNhan?: unknown }) {
+export function luuNhanXetPhuTrach(p: Principal, attemptId: number, body: { nhanXetPhuTrach?: unknown; nhomNguyenNhan?: unknown; /** Đợt 71c: nhận xét lúc mở ô. */ nhanXetLucMo?: unknown }) {
   const conn = db();
   const a = loadAttempt(attemptId);
   if (!quyenPhuTrachS(p, a.class_id)) throw forbidden('Chỉ GV phụ trách Speaking của lớp, GVCN hoặc Head ghi được nhận xét GV phụ trách.');   // PR-27 A8: phạm vi trước kiểu bài
@@ -2569,6 +2606,7 @@ export function luuNhanXetPhuTrach(p: Principal, attemptId: number, body: { nhan
     const band = cu.band ?? null;
     const nhomGui = nhomKiem && 'gt' in nhomKiem ? nhomKiem.gt : undefined;
     const chu = coNx ? (nx && 'gt' in nx ? gonNx(nx.gt) : null) : cu.nhan_xet_phu_trach ?? null;
+    if (coNx) kiemNhanXetTrung(p, attemptId, 'speaking', body.nhanXetLucMo, cu.nhan_xet_phu_trach, chu, demoToday(), 'nhanXetPhuTrach');
     const nhom = nhomSeLuu(a, { band, nhomGui, nhomCu: cu.nhom_nguyen_nhan });
     /* Lưu mà không đổi gì → người / lúc lưu và nhật ký giữ như cũ. */
     const doi = chu !== (cu.nhan_xet_phu_trach ?? null) || nhom !== (cu.nhom_nguyen_nhan ?? null);
@@ -2761,7 +2799,7 @@ function luuDiem(
   const nhomGui = nhomKiem && 'gt' in nhomKiem ? nhomKiem.gt : undefined;
   const chiNhanXet = (coNhanXet || coGvCham || coNhom) && patch.rawScore === undefined && patch.band === undefined && patch.rawTotal === undefined
     && patch.criteria === undefined && patch.noShow === undefined && patch.resultDate === undefined && patch.note === undefined;
-  if (chiNhanXet) return tx(() => luuNhanXet(p, a, skill, nxGt, gv, nhomGui));
+  if (chiNhanXet) return tx(() => luuNhanXet(p, a, skill, nxGt, gv, nhomGui, patch.nhanXetLucMo, today));
 
   docKhiMo([...docChoLuuDiem(p, a, skill, o.hang ?? null, today),
     ...(ghiDiem && !ltCu && doiVeTuanNayNeuChua(p, a, scheduleRow, today) ? [...docChoDoiVeTuan(attemptId, assessed, mondayOf(today), today), () => dongDiem(attemptId, skill)] : [])]);
@@ -2791,10 +2829,8 @@ function luuDiem(
       : dongDiem(attemptId, skill)) as ScoreRow | undefined;
     const before = existing ? { ...existing } : null;
     /* Chấm trùng: trong giao dịch (đọc ô = ghi ô) — điểm hay "-" đè điểm người khác vừa nhập → hỏi; Giữ = cuộn lại sạch. */
-    if (existing) {
-      kiemChamTrung(p, existing, patch.diemLucMo, [existing.raw_score, existing.band, existing.c1, existing.c2, existing.c3, existing.c4].map((v) => v ?? null),
-        existing.band != null ? fmtBand(existing.band) : String(existing.raw_score ?? '—'), today, { loai: 'assessment_attempt', id: attemptId, nhan: skill });
-    }
+    if (nxGt !== undefined) kiemNhanXetTrung(p, attemptId, skill, patch.nhanXetLucMo, existing?.comment, nxGt, today);
+    if (existing) kiemTrungMt(p, existing, patch.diemLucMo, attemptId, skill, today, patch.noShow === true);
 
     /*
      * DẤU '-' — một lệnh, không phải một điểm (PR-G). Trả về NGAY, không đụng tới điểm hay bài khác:
@@ -2867,6 +2903,7 @@ function luuDiem(
           let kia = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, k) as ScoreRow | undefined;
           if (kia && (kia.band !== null || kia.raw_score !== null)) {
             const o = ENTRY_SKILL_SHORT[k as EntrySkill];
+            kiemTrungMt(p, kia, patch.diemLucMoKia?.[k], attemptId, k, today, true);
             daCat = true;
             try {
               saveScore(p, attemptId, k, { rawScore: null, criteria: [null, null, null, null], lyDo: 'Ghi vắng cả Writing' }, today);

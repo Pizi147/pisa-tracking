@@ -113,7 +113,7 @@ export function examPlanOf(cycle: {
   /* T9: có NGÀY thi cụ thể → nhãn là chính ngày đó (15/01/2027), tuần suy từ ngày. */
   if (cycle.exam_date && isIsoDate(cycle.exam_date)) {
     return { confidence: 'week', periodId: cycle.exam_period_id ?? null, weekStart: mondayOfDate(cycle.exam_date),
-             month: cycle.exam_date.slice(0, 7), label: ngay(cycle.exam_date) };
+             month: cycle.exam_date.slice(0, 7), label: ngay(cycle.exam_date), ngay: cycle.exam_date };
   }
   if (cycle.exam_period_id) {
     const w = cycle.exam_week_code && cycle.exam_week_start

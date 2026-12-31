@@ -12,7 +12,7 @@ import { useDienThoai, useManHinh } from '../../ui/TheDong.tsx';
 import { CongTacKhung, phamViCoHaiKhung } from '../../ui/CongTacKhung.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useManHinhHep } from '../cham/LuoiChamLop.tsx';
-import { ChiOTrongContext } from '../cham/DongThi.tsx';
+import { ChiOTrongContext, useGiuHang } from '../cham/DongThi.tsx';
 import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
 import { CHAM_CHEO, DUONG_TAB_TEST, addDaysIso, chuOChuaLuu, mondayOfDate, conTrongLichTest, gopNoTheoLop, khungLichTestMacDinh, tenMucTuanTruoc, tuanLich } from '@shared/domain/index.ts';
 import { khoaHang, type DongNoLop, type LichTest, type LopLichTest } from './lichTest/kieu.ts';
@@ -100,10 +100,10 @@ export function LichTestTab() {
   };
   const { data, error, reload } = useApi<LichTest>(duongLich(periodParam), [], { giuCu: ghim !== null && periodParam === ghim });
 
-  const datThamSo = (doi: Record<string, string | null>) => {
+  const datThamSo = (doi: Record<string, string | null>, state?: { ghimTuan: true }) => {
     const next = new URLSearchParams(params);
     for (const [k, v] of Object.entries(doi)) { if (v) next.set(k, v); else next.delete(k); }
-    setParams(next, { replace: true });
+    setParams(next, { replace: true, state });
   };
   /* Đổi tuần, chi nhánh, phạm vi: thôi bám lớp trên đường dẫn. */
   const doiLoc = (doi: Record<string, string | null>) => { setGhim(null); datThamSo({ classId: null, kn: null, ...doi }); };
@@ -224,7 +224,8 @@ export function LichTestTab() {
   const lopKhung = theoKhung(data?.lop ?? []);
   /* "Còn trống": hàng lớp còn bài chưa chấm của tuần (`conBai` máy chủ: chưa điểm, chưa "-"; ô thi tuần khác không nằm trong hàng) — dùng dữ liệu đã tải. */
   const lopTrong = lopKhung.filter((l) => l.conBai > 0);
-  const lopLoc = chiTrong ? lopTrong : lopKhung;
+  const giuLop = useGiuHang(chiTrong && tuanId ? `${tuanId}|${branchId ?? ''}|${data?.phamVi ?? ''}|${tvvParam ?? ''}` : null);
+  const lopLoc = chiTrong ? lopKhung.filter((l) => giuLop(khoaHang(l), l.conBai > 0)).sort((a, b) => giuLop.thu(khoaHang(a)) - giuLop.thu(khoaHang(b))) : lopKhung;
   /* 40a-1: GV Speaking — hàng chỉ còn Speaking chưa ai nhận tách thành mục riêng; bài tuần trước của người xem còn phải chấm đứng dưới Tuần này. */
   const chuaNhan = (l: LopLichTest) => !!l.phan?.khac?.chamCheo && l.phan.khac.con > 0 && !(l.phan.toi?.con);
   const cu = theoKhung(data?.laTuanNay && data.coPhanCong ? data.chamTuanNay ?? [] : []);
@@ -270,7 +271,8 @@ export function LichTestTab() {
     if (data?.tuan && !periodParam) { nhoBanXem(duongLich(data.tuan.id), data); setGhim(data.tuan.id); }   // bản đang xem chép sang đường mới: đổi đường không gọi máy chủ
     taiLaiSauLuu();
   };
-  useEffect(() => { if (ghim && !urlPeriodId && !soOChuaLuu) datThamSo({ periodId: String(ghim) }); });
+  /* Đợt 71e (K8-L04): một lần cho mỗi lần ghim, không chạy lại sau mỗi lần vẽ; `ghimTuan` để ô đang gõ biết trang không đổi (`cungUrl`). */
+  useEffect(() => { if (ghim && !urlPeriodId && !soOChuaLuu) datThamSo({ periodId: String(ghim) }, { ghimTuan: true }); }, [ghim, urlPeriodId, soOChuaLuu]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* Bật "Còn trống": mở sẵn các hàng lớp còn trống để thấy ngay phần nào (L R W S…) chưa có điểm — như ô "đã chấm" (`bamSo`); lưới nạp lười theo khung nhìn. */
   const doiChiTrong = () => {
     if (!chiTrong) setEpMo((s) => new Set([...s, ...lopTrong.map(khoaHang)]));
@@ -382,7 +384,7 @@ export function LichTestTab() {
 
   return (
     <div className="space-y-4">
-      {data.coThieuDiem && <KhoiThieuDiem api={thieu} khung={loai} qs={String(qsThieu)} onToi={toiLuot} />}
+      {data.coThieuDiem && <KhoiThieuDiem api={thieu} khung={loai} qs={String(qsThieu)} tvv={data.tvv?.dang} onToi={toiLuot} />}
       {/* Hàng lọc đứng ngoài thẻ · mỗi mục một tiêu đề chữ + một thẻ (khung v75). Điện thoại: tuần + "Lọc". */}
         <div className="flex flex-wrap items-center gap-2">
           {tuanPicker}

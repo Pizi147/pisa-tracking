@@ -37,8 +37,9 @@ export function suKienHocVien(p: Principal, studentId: number, cycleId: number |
   const bpxl = chiQuaBpxl(p, studentId), xemCase = !bpxl && xemCaseHv(p, studentId), moc: MocHv[] = [], khac: MocHv[] = [];
 
   // ---------------------------------------------------------------- SOS và Case
-  const luot = conn.prepare(`SELECT a.id, a.attempt_no AS so, COALESCE(a.kind, 'mock') = 'mock' AS mock, ${sosLuotSql('a')} AS sos, ${LUOT_XEM_DUOC} AS co, (SELECT MIN(x.created_at) FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AS mo
-      FROM assessment_attempts a WHERE a.cycle_id = ? AND a.status != 'cancelled'`).all(cy.id) as { id: number; so: number; mock: number; sos: number | null; co: number; mo: string | null }[];
+  const luot = conn.prepare(`SELECT a.id, a.attempt_no AS so, COALESCE(a.kind, 'mock') = 'mock' AS mock, ${sosLuotSql('a')} AS sos, ${LUOT_XEM_DUOC} AS co, (SELECT MIN(x.created_at) FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AS mo,
+      (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS thi
+      FROM assessment_attempts a WHERE a.cycle_id = ? AND a.status != 'cancelled'`).all(cy.id) as { id: number; so: number; mock: number; sos: number | null; co: number; mo: string | null; thi: string | null }[];
   const cases: CaseMoc[] = (conn.prepare(`SELECT c.id, c.attempt_id, c.cycle_id, c.category, c.topic, c.status, c.created_at, c.closed_at, c.owner_user_id, u.full_name AS nguoi,
         (SELECT json_group_array(f.metrics) FROM case_followups f WHERE f.case_id = c.id AND f.metrics LIKE '%"bai"%') AS bai
       FROM sos_cases c LEFT JOIN users u ON u.id = c.owner_user_id WHERE c.student_id = ? AND c.tam = 0 ORDER BY c.id`).all(studentId) as any[])
@@ -46,7 +47,8 @@ export function suKienHocVien(p: Principal, studentId: number, cycleId: number |
     .map((c) => ({ id: c.id, luot: c.attempt_id, ten: `Case ${CASE_CATEGORY_LABEL[c.category as keyof typeof CASE_CATEGORY_LABEL] ?? tenMon(null, c.topic ?? c.category ?? '')}`, xong: c.status === 'done', ngay: ngay(c.created_at),
       dong: c.closed_at ? ngay(c.closed_at) : null, giu: c.owner_user_id, nguoi: c.nguoi, bai: (JSON.parse(c.bai) as string[]).flatMap(docBai) }));
   const cuaLuot = (id: number) => cases.filter((c) => c.luot === id), coMoc = luot.filter((l) => l.co || (l.mock && l.sos && cuaLuot(l.id).length));
-  const ngaySos = (l: (typeof luot)[number]) => [l.co && l.mo ? ngay(l.mo) : '', ...cuaLuot(l.id).map((c) => c.ngay)].filter(Boolean).sort()[0] ?? '';
+  /* K6-L13: Case nhập từ sổ cũ có ngày trước tuần thi của lượt: SOS không sớm hơn tuần thi. */
+  const ngaySos = (l: (typeof luot)[number]) => { const n = [l.co && l.mo ? ngay(l.mo) : '', ...cuaLuot(l.id).map((c) => c.ngay)].filter(Boolean).sort()[0]; return n && l.thi && l.thi > n ? l.thi : n ?? ''; };
   const tenSos = (l: (typeof luot)[number]) => `SOS${l.sos ? ` ${l.sos}` : ''} · MT ${l.so}`;
   if (bpxl) return { moc: coMoc.filter((l) => l.mock).map((l) => ({ khoa: `sos:${l.id}`, loai: 'sos', ngay: ngaySos(l), luotId: l.id, ten: tenSos(l) })), khac: [] };
 
