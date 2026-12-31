@@ -48,6 +48,10 @@ Không bác lỗi nào. Commit `832543104`.
 | P3 Câu hỏi đè | Người và giờ lấy ở nhật ký, có tên kỹ năng; chính mình vừa chốt thì không hỏi. Lưu cả lớp nay ghi kèm HV nào vào nhật ký; lần lưu cũ thì vẫn dùng người sửa dòng cuối | 71h-18 |
 | P3 Esc ở câu hỏi | Khung và chữ còn nguyên; chỉ nút "Giữ bản đó" mới đóng và tải lại | 71h-19 |
 | P3 (nghi) Bản lúc mở | Đúng là lỗi: hồ sơ tải lại giữa chừng thì mất câu hỏi. Nay giữ bản lúc mở, cả ở bảng lớp Fast Track | 71h-19 |
+| Rà lần hai, P2 có từ trước: hộp Chốt ở bảng lớp Fast Track mang lựa chọn và chữ của HV A sang HV B | Mỗi HV một hộp mới; đang có chữ chưa lưu thì hỏi trước khi sang. Lần lưu về muộn không đóng hộp của HV khác | 71h-20 |
+| Rà lần hai, P3: Hoàn tác lần chốt cả lớp, câu hỏi ghi giờ chốt | Ghi giờ hoàn tác | 71h-18 |
+
+Hộp cùng kiểu ở trang lớp thường (Cuối khoá: chốt, Bỏ chốt, điểm từng kỹ năng; lưới Tiến độ): xem mã, dữ liệu gắn theo HV hoặc hộp đã có `key`, không ghi nhầm người.
 
 Đếm trên bản chép dữ liệu thật (chỉ đọc): cách ghi trước khi sửa làm 72 HV lớp thường (76 / 330 lộ trình) đổi tuần đầu; nay cả 72 về ngày mở. Fast Track vẫn theo Tuần bắt đầu LT: 167 HV (168 / 891 lộ trình) khác ngày mở, đúng ý K6-L02.
 

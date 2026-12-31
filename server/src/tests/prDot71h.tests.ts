@@ -13,6 +13,7 @@ export async function runPrDot71hTests(t: YThucTestKit) {
   const { gomTinLuot }: any = await import('../classes/tinLuotChuyen.ts');
   const baiTrenLop: any = await import('../students/baiTrenLop.ts');
   const cuoiKhoa: any = await import('../normal/cuoiKhoa.ts');
+  const { hoanTacKyVong }: any = await import('../normal/kyVong.ts');
   const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
   console.log('\nĐỢT 71h: trang Lớp, hồ sơ HV');
 
@@ -163,16 +164,22 @@ export async function runPrDot71hTests(t: YThucTestKit) {
     const e = ghi(P.admin, { dat: true, cu: null }), h = one(`SELECT created_at AS l FROM audit_logs WHERE action = 'cuoi_khoa.ket_luan_ft' AND entity_id = ? ORDER BY id DESC LIMIT 1`, sid).l;
     assert(e?.status === 409 && e.message.includes(ten(HEAD.userId)) && e.message.includes(d.gioVnHm(h)) && e.message.includes(d.tenMonNgan(lop.ct, 'reading')), `câu hỏi: ${e?.message}`);
     bang(ghi(HEAD, { ...K, mon: ['reading', 'listening'], cu: null }), null, 'chính mình chốt');
+    /* Hoàn tác lần chốt cả lớp: câu hỏi ghi giờ hoàn tác. */
+    const g = { id: Number(conn.prepare(`INSERT INTO ghi_dao (loai, bang, doi_tuong_id, du_lieu, nguoi, luc) VALUES ('ky_vong.luu', 'classes', ?, ?, ?, ?)`).run(lop.id, JSON.stringify([{ k: 'sua', bang: 'lo_trinh_tiep_theo', truoc: [{ ...one('SELECT rowid AS __r, * FROM lo_trinh_tiep_theo WHERE student_id = ?', sid) }], sau: [{ ...one('SELECT rowid AS __r, * FROM lo_trinh_tiep_theo WHERE student_id = ?', sid) }] }]), HEAD.userId, new Date().toISOString()).lastInsertRowid) };
+    conn.prepare(`UPDATE audit_logs SET created_at = '2026-01-01T01:11:00.000Z' WHERE action = 'cuoi_khoa.ket_luan_ft' AND entity_id = ?`).run(sid);
+    hoanTacKyVong(HEAD, g.id); const ht = one(`SELECT created_at AS l FROM audit_logs WHERE action = 'cuoi_khoa.ky_vong_hoan_tac' ORDER BY id DESC LIMIT 1`).l, e2 = ghi(P.admin, { dat: true, cu: null });
+    assert(e2?.status === 409 && e2.message.includes(`lúc ${d.gioVnHm(ht)}`), `giờ hoàn tác: ${e2?.message}`);
     diem(8); bang(ghi(P.admin, { dat: true, cu: { dat: true, nguyenNhan: null, mon: [], ghiChu: null, tuDong: true } }), null, 'MT0 đạt mốc: người dùng đang thấy Đạt');
   }));
 
   const chu = (x: any): string => (x == null || typeof x === 'boolean' ? '' : Array.isArray(x) ? x.map(chu).join('') : typeof x === 'object' ? chu(x.props?.children) : String(x));
   let web: Awaited<ReturnType<typeof napWebThiThat>> | null = null;
+  let KQDR: any = null;
   const TK = { lop: { id: 1, code: 'L', loai: 'ft' }, dai: { hocVien: 3, datTarget: 1, chuaDat: 1, choKetQua: 0 }, dong: [
     { studentId: 1, ten: 'A', loTrinhId: 1, roiSom: false, ketLuan: 'reached', thiThat: { ovr: 7 } }, { studentId: 2, ten: 'B', loTrinhId: 2, roiSom: false, ketLuan: 'not_reached', thiThat: { ovr: 5 } },
     { studentId: 3, ten: 'C', loTrinhId: 3, roiSom: false, ketLuan: null, thiThat: { ovr: 6 } }, { studentId: 4, ten: 'D', loTrinhId: null, roiSom: true, ketLuan: null, thiThat: null }] };
   try {
-    web = await napWebThiThat(async () => ({ ma: 200, than: TK }), TODAY, ['classes/DauTrangLop.tsx:duongLopKe', 'classes/TabTongKetLop.tsx:TabTongKetLop', 'students/SuaCaLopPanel.tsx:chuBandO', 'yThuc/TangViPham.tsx:DongCan', 'yThuc/BangSosLop.tsx:useDotSos', 'students/hoSo/CanChuY.tsx:CanChuY', 'students/hoSo/DuongToiTarget.tsx:mocDuong', 'students/KetLuanKhoa.tsx:PanelKhongDat', 'classes/BangKqdrLopFt.tsx:HopChot']
+    web = await napWebThiThat(async (_m, u) => ({ ma: 200, than: u.includes('ket-qua-dau-ra') ? KQDR : TK }), TODAY, ['classes/DauTrangLop.tsx:duongLopKe', 'classes/TabTongKetLop.tsx:TabTongKetLop', 'students/SuaCaLopPanel.tsx:chuBandO', 'yThuc/TangViPham.tsx:DongCan', 'yThuc/BangSosLop.tsx:useDotSos', 'students/hoSo/CanChuY.tsx:CanChuY', 'students/hoSo/DuongToiTarget.tsx:mocDuong', 'students/KetLuanKhoa.tsx:PanelKhongDat', 'classes/BangKqdrLopFt.tsx:HopChot', 'classes/BangKqdrLopFt.tsx:BangKqdrLopFt']
       .map((x) => { const [tep, ten] = x.split(':'); return `export { ${ten} } from './web/src/modules/${tep}';`; }).join('\n'));
 
     await checkAsync('71h-5 · nút ‹ ›: sang lớp kế giữ tab, cách xem, tuần; bỏ bộ lọc và panel của lớp cũ', async () => {
@@ -226,6 +233,21 @@ export async function runPrDot71hTests(t: YThucTestKit) {
         const thuHoi = async (tl: unknown) => { const go = wa.datHoiXacNhan(async () => tl); try { await wa.api.put('/x', {}); return null; } catch (e: any) { return [e.huy, !!e.details.giu]; } finally { go(); } };
         bang([await thuHoi(false), await thuHoi('giu')], [[true, false], [true, true]], 'Esc và nút "Giữ bản đó" khác nhau');
       } finally { globalThis.fetch = F; }
+    });
+
+    await checkAsync('71h-20 · hộp Chốt: đang gõ cho HV A mà bấm Chốt ở HV B thì hỏi trước; chọn bỏ thì hộp của B dựng mới, không mang chữ của A', async () => {
+      const em = (id: number, ten: string) => ({ id, ten, lopCu: { id: 1, code: 'BE 1' }, final: null, finalDat: null, mt0: null, kqdr: null, case: [], banGiao: null, chotDuoc: true, moTay: true });
+      KQDR = ({ bang: [{ ct: 'BE', lop: [{ id: 1, code: 'BE 1' }], dot: [{ vao: TODAY, hienToi: null, em: [em(1, 'A'), em(2, 'B')] }] }] });
+      {
+        const ve = web!.mo((m) => m.BangKqdrLopFt({ classId: 1 })), hop = async () => timPt(await ve(), (y) => !!y.props.em && 'ct' in y.props && !!y.props.onXong)[0];
+        const hoi = async () => timPt(await ve(), (y) => typeof y.props.onBo === 'function' && !!y.props.nut)[0];
+        const bam = async (i: number) => { const b = timPt(await ve(), (y) => typeof y.props.hangRieng === 'function')[0]; timPt(b.props.hangRieng(b.props.hang[i]), (y) => chu(y) === 'Chốt…' && !!y.props.onClick)[0].props.onClick({ currentTarget: {} }); };
+        await bam(1); const a = await hop(); bang(a.props.em.id, 1, 'mở A');
+        await bam(2); const b0 = await hop(); bang([b0.props.em.id, b0.key !== a.key, !!(await hoi())], [2, true, false], 'chưa gõ thì sang luôn, hộp dựng mới');
+        b0.props.onDaSua?.(true); await bam(1); bang([(await hop()).props.em.id, !!(await hoi())], [2, true], 'đang gõ thì hỏi, hộp còn nguyên');
+        (await hoi()).props.onO(); bang([(await hop()).props.em.id, !!(await hoi())], [2, false], 'Ở lại');
+        await bam(1); (await hoi()).props.onBo(); bang([(await hop()).props.em.id, !!(await hoi())], [1, false], 'bỏ chữ'); b0.props.onXong(); bang((await hop())?.props.em.id, 1, 'lần lưu của B về muộn không đóng hộp của A');
+      }
     });
 
     await checkAsync('71h-15 · khối Công việc: Chọn bước tiếp của người khác chỉ một dòng, bấm được; Bàn giao chưa xong tính một việc', async () => {

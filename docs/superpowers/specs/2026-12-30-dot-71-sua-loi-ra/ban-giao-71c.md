@@ -50,6 +50,7 @@ Không bác lỗi nào. Commit `ce84d7549`; phần 71e ở commit riêng `7c356c
 | P3-5 Rút đề xuất đổi PA không Hoàn tác được, hai nút Rút | Có Hoàn tác, trả PA mới, PA gốc, Case, thẻ y như cũ; Case đã đóng hoặc có PA mới thì báo rõ, không ghi. Head tự gửi còn một nút Rút | 71c-20 (`prOv13b`) |
 | P3-6 Bàn giao giật con trỏ | Đang gõ ở HV kế thì con trỏ đứng yên | 71c-19 |
 | P3-7 (nghi) KET, PET hiện "140.0" | Đúng là lỗi; nay "140" | 71h-7 |
+| Rà lần hai, P3: bỏ chữ để đổi bộ lọc ở Duyệt mà thẻ bên phải còn chữ cũ, lần sau lại hỏi | Thẻ dựng lại, trống chữ, không hỏi lại | 71c-16 |
 
 ## Tốc độ
 `/tong-quan/hoc-vien` của CX: trước 18 câu, sau 21 câu (`?hop=1`), 0 lượt gọi thêm, trần 31. Sau rà mã, phần `hop` tốn 6 câu thay vì 3 (tên, giờ, Khẩn; đo riêng hàm này trên dữ liệu mẫu), vẫn trong trần, `tocDo.run` 99 / 99. Vai khác không xin `hop` nên không đổi. Mở dòng đã trả lời ở Yêu cầu của tôi gửi một lần `da-doc`.

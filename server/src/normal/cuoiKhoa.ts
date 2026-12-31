@@ -970,7 +970,7 @@ export function ghiKetLuanFt(p: Principal, sid: number, input: { dat?: unknown; 
     /* Người và giờ chốt đọc ở nhật ký: `updated_by` của dòng đổi cả khi sửa cột khác. Lần chốt cả lớp trước đợt này không ghi HV nào thì mới dùng `updated_by`. */
     const chot = conn.prepare(`SELECT a.actor_user_id AS id, a.created_at AS luc, u.full_name AS ai FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id
        WHERE (a.entity_type = 'student' AND a.entity_id = ?1 AND a.action IN ('cuoi_khoa.ket_luan_ft', 'cuoi_khoa.ky_vong_hoan_tac'))
-          OR (a.entity_type = 'class' AND a.entity_id = ?2 AND a.action = 'cuoi_khoa.ky_vong_lop' AND EXISTS (SELECT 1 FROM json_each(a.after_json, '$.hv') h WHERE h.value = ?1))
+          OR (a.entity_type = 'class' AND a.entity_id = ?2 AND a.action IN ('cuoi_khoa.ky_vong_lop', 'cuoi_khoa.ky_vong_hoan_tac') AND EXISTS (SELECT 1 FROM json_each(a.after_json, '$.hv') h WHERE h.value = ?1))
        ORDER BY a.id DESC LIMIT 1`).get(sid, lopBeEle) as { id: number | null; luc: string; ai: string | null } | undefined;
     if (chot?.id === p.userId) return;   // chính mình vừa chốt (ở tab khác)
     const kq = !nay ? 'chưa chốt' : kl!.dat ? 'Đạt' : ['Không đạt', kl!.nguyenNhan === 'hoc_sinh' ? 'Học viên' : 'Trung tâm', kl!.mon.map((k) => tenMonNgan(nguon.programme_code, k)).join(', '), kl!.ghiChu].filter(Boolean).join(' · ');
