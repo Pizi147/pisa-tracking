@@ -8,7 +8,8 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { IconNhom } from './DanhSachViec.tsx';
 import { lamTaiCho } from './lamTaiCho.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { NHOM_CV_TVV, NHOM_CV_TVV_LABEL, duongHoSoHocVien, nhomViecTvvCua, type NhomViecTvv, ngay, soTenViet } from '@shared/domain/index.ts';
+import { NHOM_CV_TVV, NHOM_CV_TVV_LABEL, duongHoSoHocVien, nhomViecTvvCua, type NhomViecTvv, daysBetween, ngay, soTenViet } from '@shared/domain/index.ts';
+import { boDau } from '@shared/huongDan/kieu.ts';
 import { t } from '@shared/i18n/index.ts';
 import { MuiChev } from '../../ui/HangNhom.tsx';
 
@@ -49,9 +50,20 @@ export function dungHvCuaToi(em: readonly EmTvv[], viec: readonly WorkItem[], ho
 }
 const xepHanNull = (a: WorkItem | undefined, b: WorkItem | undefined) => (a && b ? xepHan(a, b) : a ? -1 : b ? 1 : 0);
 
-/** [XM-9] Tình trạng — NHẸ HƠN PR-2a (v23 ③ vòng 3): MỘT chip / em, ưu tiên SOS → Đã thi · chờ KQ → Thi dd/mm/yyyy (ngày đã chốt trong tháng). */
+/** Đợt 71j (K2-L06): ngày thi đã chốt, còn 0 đến 21 ngày — so theo số ngày, không theo cùng tháng (30/12 vẫn thấy HV thi 02/01). */
+export const thiSapToi = (thi: EmTvv['thi'], homNay: string): string | null => {
+  const con = thi && 'ngay' in thi ? daysBetween(homNay, thi.ngay) : -1;
+  return con >= 0 && con <= 21 ? (thi as { ngay: string }).ngay : null;
+};
+/** Đợt 71j (K2-L07): tìm như ô tìm chính của trang: tên HV, mã lớp, không cần dấu. */
+export const khopHv = (e: EmTvv, chu: string): boolean => {
+  const q = boDau(chu).toLowerCase().trim();
+  return [e.ten, ...e.lop.map((l) => l.ma)].some((x) => boDau(x).toLowerCase().includes(q));
+};
+
+/** [XM-9] Tình trạng — NHẸ HƠN PR-2a (v23 ③ vòng 3): MỘT chip / em, ưu tiên SOS → Đã thi · chờ KQ → Thi dd/mm/yy (`thiSapToi`). */
 function tinhTrangCua(e: EmTvv, homNay: string) {
-  const thi = e.thi && 'ngay' in e.thi && e.thi.ngay.slice(0, 7) === homNay.slice(0, 7) ? e.thi.ngay : null;
+  const thi = thiSapToi(e.thi, homNay);
   if (e.sos) return <ChipSos muc={e.sos} hienKyNang={false} tinh />;
   if (e.choKq) return <NhanSauThi s={{ giaiDoan: 'da_thi_cho_kq', quaHan: false }} />;   // N153: cùng badge mọi nơi
   if (thi) return <NhanLich loai="co">{t('Thi {ngay}', { ngay: ngay(thi) })}</NhanLich>;
@@ -77,8 +89,7 @@ export function HvCuaToi({ em, viec, onMo, dangTai, loi }: {
   const [tim, setTim] = useState('');
   const [moKhac, setMoKhac] = useState(false);
   const dong = useMemo(() => dungHvCuaToi(em ?? [], viec, homNay), [em, viec, homNay]);
-  const q = tim.trim().toLocaleLowerCase('vi');
-  const khop = q ? dong.filter((d) => d.em.ten.toLocaleLowerCase('vi').includes(q)) : null;
+  const khop = tim.trim() ? dong.filter((d) => khopHv(d.em, tim)) : null;
   const chinh = khop ?? dong.filter((d) => d.chip.length || d.tinhTrang);
   const khac = khop ? [] : dong.filter((d) => !d.chip.length && !d.tinhTrang);
   /* Sĩ số nhóm = mọi em của TVV ở lớp đó (cả em gập ở "n em khác"). */

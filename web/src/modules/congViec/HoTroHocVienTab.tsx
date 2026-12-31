@@ -199,11 +199,13 @@ export function HoTroHocVienTab() {
   const dangTim = !!tim || !!lopLoc;
   /* Chữ đang gõ giữ tại chỗ, ghi `q=` sau 300 ms — không đổi địa chỉ / gọi máy chủ mỗi phím. */
   const [go, setGo] = useState(q);
+  const paramsMoi = useRef(params);   // K2-L04: hết giờ chờ thì ghi vào địa chỉ MỚI NHẤT — mục, bộ lọc, dòng vừa bấm trong lúc chờ còn nguyên
+  paramsMoi.current = params;
   useEffect(() => { setGo(q); }, [q]);   // địa chỉ đổi (Quay lại, Bỏ tìm) → ô theo
   useEffect(() => {
     if (go.trim() === q.trim()) return undefined;
     const h = setTimeout(() => {
-      const next = new URLSearchParams(params);
+      const next = new URLSearchParams(paramsMoi.current);
       if (go.trim()) next.set('q', go); else next.delete('q');
       setParams(next, { replace: true });
     }, 300);
@@ -753,6 +755,7 @@ export function HoTroHocVienTab() {
   const baoDoiViec = (v: DoiViec) => {
     const data = dataNay.current;
     const k = `${v.loai}:${v.id}`;
+    if (v.daGiao) { if (phang(data?.dong ?? []).some((y) => y.mine && (y.key === chon?.key || giaoCuaDong(y)?.join(':') === k))) invalidate('/my-work'); return; }   // K2-L11: danh sách còn ghi của tôi → tải lại lúc đóng khung (T8)
     const khop = phang(dsGoc).filter((y) => giaoCuaDong(y)?.join(':') === k).map((y) => y.key);
     setDoiTam((m) => new Map(m).set(khop.length || !chon ? k : `dong:${chon.key}`, { ...v, ban: data }));
     if (!v.moLai && !v.taiLai) return;
@@ -894,7 +897,7 @@ export function HoTroHocVienTab() {
   /* 42c: số của đúng danh sách đang lọc ở trang Duyệt; chưa tải xong thì dùng số của cột mục. */
   const [demYc, setDemYc] = useState<{ n: number; quaHan: number; daXuLy: boolean } | null>(null);
   const [khuLocTheo, setKhuLocTheo] = useState<HTMLDivElement | null>(null);
-  const [demTheo, setDemTheo] = useState<{ loc: number; tat: number; cn: number | null } | null>(null);   // số của Đang theo dõi — danh sách tự nạp nên báo lên đầu trang và cột mục; chưa mở lần nào thì cột không số
+  const [demTheo, setDemTheo] = useState<{ loc: number; tat: number; cn: number | null; bo: string } | null>(null);   // số của Đang theo dõi — danh sách tự nạp nên báo lên đầu trang và cột mục; chưa mở lần nào thì cột không số
   /* CV-1 (mockup v30 b10): "Vừa xong" — mục gập cuối nhóm (thay chip "✓ n xong hôm nay"); dòng còn dải "✓ Đã lưu" thì chưa vào.
      ponytail: việc đã lưu trong phiên này (`giu`), mất khi tải lại trang — đủ "7 ngày" cần máy chủ trả việc đã xong ([XM-2] khop-khac CV-1). */
   const vuaXong = useMemo(() => [...giu.values()].filter((x) => xong.has(x.key) && !dai.has(x.key) && !oLai.has(x.key) && trongTabK(x, tabVe)),
@@ -1186,8 +1189,10 @@ export function HoTroHocVienTab() {
     </span>
   );
   /* Số trên ô nhóm = số việc (dòng, cùng đơn vị đầu trang) trong phạm vi đang nhìn — chip Khẩn cấp bật thì theo chip; đỏ khi có quá hạn. */
+  const locTheo = `${tim}|${lopLoc ?? ''}`;   // K2-L10: lọc lớp / tìm thì số Đang theo dõi theo đúng bộ lọc danh sách vừa đếm; chưa đếm theo bộ lọc này thì không số
+  const soTheo = !demTheo || demTheo.cn !== (cnLoc ?? branchId) ? null : !dangTim ? demTheo.tat : demTheo.bo === locTheo ? demTheo.loc : null;
   const soO = (k: string, b: BadgeTab | null): { so: number | null; mau?: MauMuc; mo?: boolean } => {
-    if (k === 'theo-doi') return { so: demTheo && demTheo.cn === (cnLoc ?? branchId) ? demTheo.tat : null };
+    if (k === 'theo-doi') return { so: soTheo };
     if (k === 'duyet') return { so: b?.n ?? 0, mau: mauMuc(b) };
     if (k === 'yeu-cau') return { so: (demToi?.cuaToiCho ?? 0) + (demToi?.cuaToiTuChoi ?? 0), mau: demToi?.cuaToiTuChoi ? 'do' : null };
     if (!data) return { so: null };
@@ -1305,8 +1310,8 @@ export function HoTroHocVienTab() {
           {/* RA-LOI-0711i: tab đang hiện chính danh sách bài chấm chéo thì không ghi "không có việc" ngay trên danh sách đó. */}
           {chiCc && laViec && !trongTab.some(laViecChamCheo) && <p className="m-0 mb-3 text-sm text-slate-400">{t('Bạn không có việc đang mở.')}</p>}
           {tab === 'theo-doi' && <DsTheoDoi chon={theo} onMo={(d) => boChuRoi(() => moTheo(d))} onCo={(d) => { setTheoDong(d); if (khoaTheo(d) !== theo) setParam('theo', khoaTheo(d)); }} onThieu={moTheoDoiThieu} nho={uid != null ? `u${uid}:theo-doi` : undefined}
-            cn={cnLoc ?? branchId} khuLoc={khuLocTheo} onDem={(n) => setDemTheo(n && { ...n, cn: cnLoc ?? branchId })} onXoaLoc={xoaLoc} theoLop={laQuanLy && !laLeadBpxl} />}
-          {data && !data.scopeEmpty && laViec && mucHien.length === 0 && tt !== 'da' && !dxDangTai && (
+            cn={cnLoc ?? branchId} khuLoc={khuLocTheo} onDem={(n) => setDemTheo(n && { ...n, cn: cnLoc ?? branchId, bo: locTheo })} onXoaLoc={xoaLoc} theoLop={laQuanLy && !laLeadBpxl} />}
+          {data && !data.scopeEmpty && laViec && mucHien.length === 0 && tt !== 'da' && !dxDangTai && (cu ? <Card><Skeleton rows={8} /></Card> :   // K2-L05: bản đang có là của phạm vi trước, bản mới đang tải
             /* Tab "Việc quản lý" rỗng: một dòng + "Hạng mục…" (N128 ④: bảng giao việc riêng đã bỏ); "+ Task" đã ở đầu trang. */
             /* PTA 08/12 (v34 b6): hộp rỗng không viền — mẫu a6 / b6. v35 a4 (rà A): đang tìm — chỉ thẳng ô nhóm còn việc khớp, rồi việc đã hoàn thành khớp. */
             <Empty title={tim ? t('Không có việc đang làm khớp “{q}”', { q: q.trim() }) : coLoc ? (vuaXong.some((x) => theoKhung([x]).length > 0 && khopLocNhanh(x, loc, homNay)) ? t('Không còn việc đang mở') : t('Không có việc nào khớp bộ lọc'))

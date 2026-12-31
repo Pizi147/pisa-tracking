@@ -520,7 +520,7 @@ export async function runPrDot41bTests(t: any) {
       const x = xemT(p), k = x.kyNangBo?.[0];
       bang([x.kyNangBo?.length, k?.caseId, k?.ten, k?.trangThai, k?.lyDo, k?.han, k?.yc], [1, S, 'Speaking', 'cho', LY, t.han_duyet, t.id], ten);
       if (kp !== null) bang(k.khoiPhuc, kp, `${ten}: Khôi phục`);
-      bang(dauCua(x).chiTiet, `${KS.length + 1}/${KS.length + 2}`, `${ten}: bước đầu`);
+      bang(dauCua(x).chiTiet, `${KS.length + 2}/${KS.length + 3}`, `${ten}: bước đầu`);   // K9-L10: tính cả bước họp vừa thêm tay, như "Chọn a/b" ở Đổi bước
       assert(x.cha?.kyNangBo === undefined, 'kyNangBo chỉ ở tuyến');
     }
     const kin = () => { const x = xemT(bpxl); if (!x) return; const j = JSON.stringify(x); assert(!/Speaking|Listening|kyNangBo/.test(j) && !j.includes(LY), `BPXL thấy: ${j.slice(0, 900)}`); return true; };
