@@ -352,7 +352,7 @@ const qCn = (d: TongQuanV5Data, cot: string) => `/tong-quan/chi-nhanh/o?cot=${co
 const SO_TH = 'so-chinh';
 /** Hàng Tình hình có MỘT số bấm được: cả hàng bấm (`ca-o` + `so-chinh`, như ô Cần xử lý) — rê = nền nhạt. Hàng SOS có ba số → chỉ bấm từng số. */
 const CA_HANG = 'has-[.so-chinh:hover]:bg-[color:var(--accent-soft)]';
-const HANG_SOS = t('SOS');
+const HANG_SOS = 'SOS';
 function TinhHinh({ d, congTac }: { d: TongQuanV5Data; congTac: ReactNode }) {
   const ft = d.ct === 'ft';
   const muc: [string, ReactNode, ReactNode][] = [

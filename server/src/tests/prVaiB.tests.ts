@@ -275,7 +275,7 @@ export async function runPrVaiBTests(t: YThucTestKit) {
       { short: 'S', label: 'Speaking', category: 'speaking', missed: true, cases: [c({ trangThaiV4: { t: 'can-lam' }, viecTiep: { chu: 'Xác nhận Case' } })] },
     ]);
     assert(h.so === 2 && h.dong[0].kn === 'W2' && h.dong[0].nhan === 'Quá hạn' && h.dong[0].viec === 'kết quả'
-      && h.dong[1].kn === 'S' && h.dong[1].nhan === 'Cần làm' && h.dong[1].viec === 'xác nhận Case', JSON.stringify(h));
+      && h.dong[1].kn === 'S' && h.dong[1].nhan === 'Chưa xong' && h.dong[1].viec === 'xác nhận Case', JSON.stringify(h));
     assert(d.oHocThuat([{ short: 'L', label: 'L', category: 'listening', missed: false, cases: [] }]).phu === 'mọi kỹ năng đạt', 'không Case');
     /* OV-11d (HV-4, CA2-1): chưa hàng nào có điểm → "chưa có điểm"; có hàng chưa điểm + hàng đạt → "Không có Case mở" (không nói đạt khi chưa thi). */
     assert(d.oHocThuat([{ short: 'L', label: 'L', category: 'listening', missed: null, cases: [] }, { short: 'R', label: 'R', category: 'reading', missed: null, cases: [] }]).phu === 'chưa có điểm', 'chưa điểm');
