@@ -577,8 +577,8 @@ function PanelDiemAdmin({ diem, onDong }: { diem: Dong[]; onDong: () => void }) 
 type SoHv = { phamVi: 'cua-toi' | 'chi-nhanh' | 'tat-ca'; /** Đợt 71c (L2-L05): việc Kết quả họp còn mở của chi nhánh đang chọn, mọi người giữ. */ hop?: Dong[]; tong: number; dem: Record<'da-thi' | 'cho-buoc-tiep', number> };
 type HvChuY = { id: number; ten: string; lop: string | null; sos: { muc: number; tam: boolean }; tuan: string | null; thieu: BuocThieu[] };
 const COT_EM: readonly CotBang[] = [
-  { key: 'hv', nhan: t('Học viên'), kieu: 'ten', rong: 190 }, { key: 'lop', nhan: t('Lớp'), kieu: 'tuan', rong: 116 }, { key: 'sos', nhan: 'SOS', kieu: 'chip', rong: 104 },
-  { key: 'thieu', nhan: t('Đang thiếu'), kieu: 'chu', linhHoat: true }, { key: 'lam', nhan: t('Người phải làm'), kieu: 'ten', rong: 204 },
+  { key: 'hv', nhan: t('Học viên'), kieu: 'ten', rong: 176 }, { key: 'lop', nhan: t('Lớp'), kieu: 'tuan', rong: 102 }, { key: 'sos', nhan: 'SOS', kieu: 'chip', rong: 100 },
+  { key: 'thieu', nhan: t('Đang thiếu'), kieu: 'chu', linhHoat: true }, { key: 'lam', nhan: t('Người phải làm'), kieu: 'ten', rong: 158 },
 ];
 const COT_HOP: readonly CotBang[] = [{ key: 'ai', nhan: t('Người giữ'), kieu: 'ten', linhHoat: true }, { key: 'so', nhan: t('Buổi'), kieu: 'so', rong: 96 }];
 /** CX · HV cần chú ý (mẫu v80): HV SOS 2, 3 còn thiếu gì, ai phải làm; người phải làm là người của bước đầu trong "Đang thiếu". */
