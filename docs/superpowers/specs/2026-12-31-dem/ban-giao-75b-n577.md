@@ -1,6 +1,6 @@
 # Bàn giao Đợt 75b · Xác nhận cả phiếu bàn giao (N577)
 
-Nhánh `claude/dot-71c-duyet-tong-quan`, một commit "Đợt 75b: xác nhận cả phiếu bàn giao (N577)". Chưa mở PR, chưa chạy `npm run check`. **Không migrate, không đổi bố cục.**
+Nhánh `claude/dot-71c-duyet-tong-quan`, hai commit: "Đợt 75b: xác nhận cả phiếu bàn giao (N577)" và "Đợt 75b: sửa sau rà mã". Chưa mở PR, chưa chạy `npm run check`. **Không migrate, không đổi bố cục.**
 
 ## Trên màn đổi gì
 | | Trước | Sau |
@@ -21,26 +21,43 @@ Giữ: "Dùng cho {n} HV chưa ghi", "Mở lại", "Lưu", "Xác nhận · việ
 - Phiếu đổi GV: HV đã xác nhận nằm trong cột `ban_giao_gv.tu_dien` sẵn có (thêm `xn` = lúc, người) kể cả khi phiếu còn mở. Vì vậy sửa hai chỗ đọc cột đó: Hành trình (`suKien.ts`) chỉ coi là bản chụp khi phiếu đã xong; "Hoàn tác Mở lại" không đè phần vừa xác nhận thêm.
 
 ## Tốc độ + compute (số câu SQL)
-| Đường | Đo | Trần |
-|---|---|---|
-| Xác nhận 10 HV chuyển lớp (lẻ: 25 câu một HV) | 143 | 186 |
-| Hoàn tác 10 HV | 164 | 214 |
-| Xác nhận phiếu đổi GV, 2 HV và 12 HV | 14 | 24 |
+| Đường | Trước rà, 10 HV | 10 HV | 20 HV | Trần |
+|---|---|---|---|---|
+| Xác nhận chuyển lớp (một HV: 27) | 143 | 28 | 28 | 38 |
+| Hoàn tác chuyển lớp | 164 | 19 | 19 | 29 |
+| Xác nhận phiếu đổi GV (2 HV và 12 HV) | 14 | 16 | 16 | 26 |
 
-Trần ở `TRAN_XAC_NHAN_NHIEU` (`tocDoDuong.ts`). Đường đọc phiếu không thêm câu nào.
+Lượt mạng qua Turso giả: xác nhận 34 (10 HV), 29 (20 HV); hoàn tác 17 và 16. Đường đọc phiếu: chỉ GVCN cũ thêm câu kiểm quyền theo ngày ra quyết định.
+
+## Sửa sau rà mã
+| Mục | Nay | Phép kiểm |
+|---|---|---|
+| P1-1 nhận xét chung lưu lỗi | dừng, giữ chữ, không xác nhận, không sang việc kế; ô lỗi của HV khác cũng giữ lại phiếu | 75b-14 |
+| P1-2 câu SQL theo số HV | đọc, ghi một lần cho cả nhóm, đi giao dịch gộp; xác nhận và Mở lại một HV dùng chung hàm | 75b-11, 75b-20, 75b-22 |
+| P2-3 thêm môn sau khi xác nhận | `xn` giữ các môn lúc đó; thiếu môn thì HV về chưa xác nhận | 75b-15 |
+| P2-4 Hoàn tác khi không chốt thêm HV | chỉ mở phiếu, giữ mọi xác nhận; gửi `ids` rỗng + `luc` tới đường hoàn tác sẵn có | 75b-14, 75b-16 |
+| P2-5 GVCN cũ còn dạy một môn | phiếu trả `xacNhanDuoc` từng HV, HV khác không có ô chọn | 75b-17, 75b-21 |
+| P2-6 sang việc kế | máy chủ trả `xong`; web chỉ sang khi phiếu thật sự xong | 75b-14 |
+| HV phần GVCN cũ (N83) | `cuaGvcnCu`: GVCN mới có ô chọn, không tick sẵn | 75b-17, 75b-21 |
+| Chuông của Head | một dòng "… đã xác nhận bàn giao 3 HV"; vẫn mỗi HV một tin để Mở lại thu hồi đúng HV | 75b-18 |
+| HV vừa rời lớp (phiếu đổi GV) | bỏ qua; chưa từng ở lớp thì 404 | 75b-19 |
+
+Nút nhóm ở phiếu đổi GV không đóng phiếu khi lần bấm đó không chốt thêm HV nào.
+Câu chuông gộp nằm ở `shared/domain/cauTin.ts` (thêm một dòng): không thêm thì dòng gộp chỉ ghi tên một HV.
 
 ## Đã kiểm
-- `prDot75b.tests.ts` 16 phép (đỏ trước khi sửa): HV thiếu ở lại, bỏ chọn, chữ đang gõ và lưu lỗi, bấm đôi, hai người cùng làm, Hoàn tác, quyền, GVCN cũ, Hành trình, tốc độ.
+- `prDot75b.tests.ts` 24 phép (đỏ trước khi sửa): HV thiếu ở lại, bỏ chọn, chữ đang gõ và lưu lỗi, bấm đôi, hai người cùng làm, Hoàn tác, quyền, GVCN cũ, Hành trình, tốc độ.
 - 36 tệp liên quan xanh, trừ một phép `PR-27 A8 2`: chỉ còn `POST /yeu-cau/:id/da-doc`, đã sửa trên `main`. Bốn đường mới đều qua phép đó; xếp loại theo mẫu `/classes/:id`, `/ban-giao-gv/:id` sẵn có nên không phải thêm dòng.
-- `typecheck` sạch. Mở thật hai phiếu trên máy thử (tối, 1440), bấm xác nhận và Hoàn tác: đúng.
+- `typecheck` sạch. Mở thật hai phiếu trên máy thử (tối, 1440), bấm xác nhận và Hoàn tác: đúng. Ảnh và lượt mở này làm trước khi sửa sau rà mã; phần web của lần sửa chỉ kiểm bằng phép kiểm máy.
+- Bản chép dữ liệu thật (cuộn lại hết): đọc phiếu của 72 lớp, xác nhận rồi hoàn tác 17 HV đều đúng. 5 lớp chưa thử được vì bản chép chưa có cột `bai_test`.
 - Máy kiểm giao diện: 1 "phải sửa" (viền focus) là báo nhầm, viền nằm ở `index.css` chung.
 
-## Cần PTA quyết
-1. **HV còn thiếu môn do chính GVCN đang mở dạy vẫn tính vào n.** Làm theo tin sau ("đúng điều kiện máy chủ đang dùng"); mẫu v80 và tin trước thì không tính. Muốn theo v80: thêm một điều kiện vào `duNx` ở `BanGiaoPanel.tsx`.
-2. **GV mới vẫn chỉ đọc phiếu đổi GV khi cả phiếu xong**, chưa đọc được phần HV đã xác nhận trước. Mở ra là đổi quyền xem, phải hỏi chủ SP.
-3. **Chưa làm:** Tab ở ô nhận xét nhảy sang HV kế (có trong mẫu v80, tin sau không nhắc).
+## PTA đã quyết
+- HV còn thiếu môn do chính GVCN dạy vẫn tính vào n. Tab sang HV kế: để sau.
+- GV mới đọc sớm phiếu đổi GV: PTA hỏi chủ SP, chưa làm.
 
 ## Để bấm thử cuối
 - Phiếu chuyển lớp mở từ Công việc, còn việc kế: "Xác nhận · việc tiếp ›" khi mọi HV đủ.
 - Hai người mở cùng một phiếu, một người xác nhận trước.
 - Bản tiếng Anh của hai phiếu.
+- Mở phiếu bằng GVCN mới khi lớp còn HV của GVCN cũ: ô chọn không tick sẵn.

@@ -53,10 +53,10 @@ export function baoXacNhanNhom(toast: ReturnType<typeof useToast>, r: { xacNhan:
     } catch (e: any) { toast.push('error', e.message); }
   });
 }
-/** N577: HV người dùng đã bỏ chọn khỏi nút Xác nhận {n} HV (mặc định chọn hết). */
-export function useBoChon() {
-  const [bo, setBo] = useState<ReadonlySet<number>>(new Set());
-  return { bo, doi: (id: number) => setBo((x) => { const m = new Set(x); if (!m.delete(id)) m.add(id); return m; }) };
+/** N577: HV người dùng đã bấm đổi ô chọn so với lúc mở phiếu (mặc định: tick sẵn). */
+export function useDoiChon() {
+  const [doi, dat] = useState<ReadonlySet<number>>(new Set());
+  return { doi, bam: (id: number) => dat((x) => { const m = new Set(x); if (!m.delete(id)) m.add(id); return m; }) };
 }
 const idHvBg = (id: number) => `bg-hv-${id}`;
 /** Sang HV khác bằng nút (Xác nhận, "Còn n HV…"): tên HV vừa mở nằm đầu khung, con trỏ vào ô còn trống đầu tiên. Nơi gọi chạy sau khi hàng cũ đã gập. */

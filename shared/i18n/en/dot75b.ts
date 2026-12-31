@@ -10,6 +10,7 @@ export const EN_DOT75B = {
   'Chưa xác nhận HV nào': 'No students confirmed',
   '{n} HV đã được xác nhận trước đó': '{n} students were already confirmed',
   'Đã hoàn tác {a} HV · {b} HV vừa có thay đổi nên giữ nguyên': 'Undid {a} students · {b} students kept because they have since changed',
+  '**{x}** đã xác nhận bàn giao {n} HV': '**{x}** confirmed handover of {n} students',
   'Danh sách HV không hợp lệ.': 'Invalid student list.',
   'Xác nhận một phần bàn giao đổi GV': 'Confirm part of teacher-change handover',
   'Hoàn tác xác nhận bàn giao đổi GV': 'Undo teacher-change handover confirmation',

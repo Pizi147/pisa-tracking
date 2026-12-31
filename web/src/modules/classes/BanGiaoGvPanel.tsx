@@ -10,7 +10,7 @@ import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import { useTrongKhung } from '../congViec/KhungViecChung.tsx';
 import { mondayOfDate, quyCheBanGiaoGv, tuanLich, type GopYGv, type PhieuBanGiaoGvDto } from '@shared/domain/index.ts';
 import { donViHv, t } from '@shared/i18n/index.ts';
-import { chuThieuBg, denHvBg, DongQuaHan, HangHvBanGiao, OChonBg, OGopY, TuDienEm, baoXacNhanNhom, useBoChon, useHangLuu } from './banGiaoChung.tsx';
+import { chuThieuBg, denHvBg, DongQuaHan, HangHvBanGiao, OChonBg, OGopY, TuDienEm, baoXacNhanNhom, useDoiChon, useHangLuu } from './banGiaoChung.tsx';
 import { dongSauKhiLuu } from '../../lib/luuChac.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 
@@ -36,7 +36,7 @@ export function BanGiaoGvPanel({ id, onClose, onDone, quayLai, onTiep }: {
 }
 
 /** N577: kết quả một lần xác nhận (`banGiaoGv.ts` KqXacNhanHv). */
-type KqXn = { xacNhan: number[]; daXong: number; conThieu: number; luc: string };
+type KqXn = { xacNhan: number[]; daXong: number; conThieu: number; xong: boolean; luc: string };
 
 function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
   dto: PhieuBanGiaoGvDto; onClose: () => void; onDone?: () => void; reload: () => void; quayLai?: { nhan: string; onClick: () => void }; onTiep?: (() => void) | null;
@@ -88,9 +88,9 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
   };
   const dong = dongSauKhiLuu(hang, onClose, baoChuaLuu);
   /* N577: từ hai HV đủ góp ý chưa xác nhận → một nút cho cả nhóm, HV thiếu để lại, bỏ chọn được từng HV; ít hơn thì nút như cũ. */
-  const boChon = useBoChon();
+  const doiChon = useDoiChon();
   const sanXn = viet && cho ? ds.filter((e) => !e.xacNhan && !conThieu(e.id)) : [];
-  const nhom = sanXn.length > 1, chonXn = nhom ? sanXn.filter((e) => !boChon.bo.has(e.id)) : [];
+  const nhom = sanXn.length > 1, chonXn = nhom ? sanXn.filter((e) => !doiChon.doi.has(e.id)) : [];
   const caPhieu = !thieu.length && chonXn.length === sanXn.length;   // xác nhận xong là phiếu xong
   const lamMoi = () => { invalidate('/my-work'); invalidate('/classes'); invalidate('/giao-viec'); invalidate('/tuyen'); };   // `/giao-viec`: khối Hạn của khung đọc lại hạn mới
   /* PR-38c (N251 mục 7): bàn giao đã xác nhận → Mở lại (về đang làm, góp ý giữ); Hoàn tác ngắn trả lại đúng bản đã xác nhận. */
@@ -114,9 +114,9 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
       if (hang.chuaLuu.size) { baoChuaLuu(hang.chuaLuu.size); return; }
       const r = await api.post<KqXn>(`/ban-giao-gv/${dto.id}/xac-nhan`, {});
       lamMoi();
-      /* PR-38c (K5): Hoàn tác xác nhận, góp ý giữ nguyên. Lần bấm này không chốt thêm HV nào (đã xác nhận hết từ trước) thì lui = Mở lại. */
+      /* PR-38c (K5): Hoàn tác xác nhận, góp ý giữ nguyên. Lần bấm này không chốt thêm HV nào (đã xác nhận hết từ trước) thì chỉ phiếu về đang làm. */
       toast.hoanTac(t('Đã xác nhận bàn giao {lop}', { lop: dto.lop.code }), async () => {
-        try { if (r.xacNhan.length) await lui(r); else await api.post(`/ban-giao-gv/${dto.id}/mo-lai`, {}); lamMoi(); reload(); } catch (e: any) { toast.push('error', e.message); }
+        try { await lui(r); lamMoi(); reload(); } catch (e: any) { toast.push('error', e.message); }
       });
       onDone?.();
       if (diTiep && onTiep) onTiep(); else reload();
@@ -127,17 +127,20 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
     setBusy(true);
     try {
       await hang.xong();
+      /* Nhận xét chung là của cả phiếu: chưa lưu được thì chưa xác nhận HV nào. */
+      if (hang.chuaLuu.has('chung')) { baoChuaLuu(hang.chuaLuu.size); return; }
       /* Ô lưu lỗi: HV đó ở lại, chữ còn nguyên. */
       const loi = hv.filter((e) => cot.some((m) => hang.chuaLuu.has(`${e.id}|${m}`))), ids = hv.filter((e) => !loi.includes(e)).map((e) => e.id);
-      if (loi.length) baoChuaLuu(hang.chuaLuu.size);
+      if (hang.chuaLuu.size) baoChuaLuu(hang.chuaLuu.size);
       if (!ids.length) return;
       const r = await api.post<KqXn>(`/ban-giao-gv/${dto.id}/xac-nhan-hv`, { ids });
       lamMoi();
       baoXacNhanNhom(toast, r, r.conThieu ? t('còn {n} HV thiếu góp ý', { n: r.conThieu }) : null, async () => { const ht = await lui(r); lamMoi(); reload(); return ht; });
-      const con = ds.filter((e) => !e.xacNhan && !ids.includes(e.id));
-      if (!con.length && !loi.length) { onDone?.(); if (diTiep && onTiep) { onTiep(); return; } }
+      /* Phiếu xong theo máy chủ (người khác có thể vừa đổi). Còn ô chưa lưu được, kể cả của HV khác: ở lại phiếu. */
+      if (r.xong) { onDone?.(); if (diTiep && onTiep && !hang.chuaLuu.size) { onTiep(); return; } }
       reload();
-      if (!loi.length) setChon((con.find((e) => conThieu(e.id)) ?? con[0])?.id ?? null);
+      const con = ds.filter((e) => !e.xacNhan && !r.xacNhan.includes(e.id));
+      if (!hang.chuaLuu.size) setChon((con.find((e) => conThieu(e.id)) ?? con[0])?.id ?? null);
     } catch (e: any) { toast.push('error', e.message); reload(); } finally { setBusy(false); }
   };
   const nutNhom = nhom && <button type="button" className={`btn ${caPhieu && onTiep ? '' : 'btn-primary '}min-h-[44px] sm:min-h-0`} onClick={() => void xacNhanNhom(chonXn)} disabled={busy || !chonXn.length}>{t('Xác nhận {n} HV', { n: chonXn.length })}</button>;
@@ -197,7 +200,7 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
             {ds.map((em) => (
               <HangHvBanGiao key={em.id} id={em.id} ten={em.ten} tt={docThoi && !cho && !dto.xacNhan ? null : tt(em.id)} mot={ds.length === 1} mo={ds.length === 1 || em.id === chon}
                 onMo={() => setChon(em.id === chon ? null : em.id)}
-                chon={nhom && <OChonBg ten={em.ten} co={sanXn.includes(em)} chon={!boChon.bo.has(em.id)} khoa={busy} onDoi={() => boChon.doi(em.id)} />}>
+                chon={nhom && <OChonBg ten={em.ten} co={sanXn.includes(em)} chon={!doiChon.doi.has(em.id)} khoa={busy} onDoi={() => doiChon.bam(em.id)} />}>
                 <TuDienEm tuDien={em.tuDien} daChup={!!em.xacNhan} />
                 {dto.cot.map((c) => {
                   const g = gopY(em.id, c.mon);
