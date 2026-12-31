@@ -28,8 +28,8 @@ export async function napWeb(tep: string): Promise<any> {
 export const napDanhSach = async (): Promise<(props: any) => string> => (await napVe('DanhSachViec')).ve;
 /** `LopCuaToi.tsx`: hàm dựng chip + `ve` vẽ cả khối. */
 export const napLopCuaToi = (): Promise<any> => napVe('LopCuaToi');
-/** 42c: `thuMuc` cho khối ngoài Công việc. */
-export async function napVe(ten: string, thuMuc = 'congViec'): Promise<any> {
+/** 42c: `thuMuc` cho khối ngoài Công việc; `khoi` = thành phần `ve` vẽ khi khác tên tệp. */
+export async function napVe(ten: string, thuMuc = 'congViec', khoi = ten): Promise<any> {
   const { build } = await import('esbuild' as string);
   const phien = path.join(GOC, 'web/src/lib/session.tsx');
   const goi = await build({
@@ -39,7 +39,7 @@ export async function napVe(ten: string, thuMuc = 'congViec'): Promise<any> {
       import { SessionCtx } from './lib/session.tsx';
       import * as goc from './modules/${thuMuc}/${ten}.tsx';
       export * from './modules/${thuMuc}/${ten}.tsx';
-      const Khoi = goc.${ten};
+      const Khoi = goc.${khoi};
       export const ve = (p) => renderToStaticMarkup(<MemoryRouter><SessionCtx.Provider value={{ session: { demoDate: '${demoToday()}', user: { id: 7, fullName: 'Người Xem' } } }}><Khoi {...p} /></SessionCtx.Provider></MemoryRouter>);` },
     bundle: true, write: false, platform: 'node', external: ['react', 'react-dom'], format: 'cjs', jsx: 'automatic', logLevel: 'silent', define: { 'import.meta.env': '{}', 'process.env.NODE_ENV': '"production"' },
     loader: { '.css': 'empty', '.svg': 'dataurl', '.png': 'dataurl', '.woff2': 'empty', '.ttf': 'empty' }, alias: { '@shared': path.join(GOC, 'shared') },

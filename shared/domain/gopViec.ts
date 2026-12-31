@@ -289,7 +289,7 @@ export function gopViecTheoLop<T extends ViecGopDuoc>(items: readonly T[], nhan:
 
 /** Đợt 25d: khoá sáu điều của dòng "n HV" (lớp · loại việc · lý do · người phụ trách · khoảng hạn · Khẩn); việc đứng riêng → null. Mục (`mucCuaViec`) tách Meeting của vi phạm khỏi Meeting của SOS. */
 const khoaHien = (it: ViecGopDuoc & { con?: readonly { khan?: boolean }[] | null }, homNay: string): string | null =>
-  (laBcLop(it) && it.classId !== null && !it.con ? `hien:bcph:u${it.ownerId ?? 0}|${it.contextLabel}|${khoangHan(it, homNay)}|${laKhan(it) ? 'khan' : ''}`   // N578: cùng kỳ, nhiều lớp → "n lớp"
+  (laBcLop(it) && it.classId !== null && !it.con ? `hien:bcph:u${it.ownerId ?? 0}|${(it.contextLabel ?? '').replace(/\s+/g, '_')}|${khoangHan(it, homNay)}|${laKhan(it) ? 'khan' : ''}`   // N578: cùng kỳ, nhiều lớp → "n lớp"
     : it.classId === null || it.studentId === null || (it.con && !it.chonBuoc) || PANEL_CASE.has(it.group) || it.group === 'score' || it.group === 'mgmt' || (laChaSos(it) && !it.chonBuoc) || it.loaiBaoPh === 'chuyen_lop' || it.nhomChuyenLop ? null
     : `hien:${mucCuaViec(it)}:${it.chonBuoc ? 'chon_buoc' : it.group}:${it.classId}:u${it.ownerId ?? 0}|l${it.loaiBaoPh ?? ''}|n${tenViecDu(it).viec.replace(/\s+/g, '_')}|${khoangHan(it, homNay)}|${laKhan(it) ? 'khan' : ''}`);
 /** Đợt 39a-2: danh sách của chính người chấm → mỗi tuần thi một dòng Chấm Test (nhiều lớp). Lớp vừa chấm xong đứng riêng cuối mục: dòng này không xổ nên ẩn trong nhóm là mất dấu "Xong". */
