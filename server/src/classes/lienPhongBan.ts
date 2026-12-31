@@ -380,9 +380,9 @@ function canBaoPh<V extends ViecChuoi>(ds: readonly V[], lenh: number, mau: stri
 }
 const mayDong = (v: { trang_thai: string; bo_ly_do: string | null }): boolean => v.trang_thai === 'bo' && !!v.bo_ly_do && v.bo_ly_do in LY_DO_LENH;
 /** TRONG tx: TVV vừa mở lại hoặc ghi lại việc báo PH của quyết định ĐÃ HUỶ mà HV đang có quyết định khác chờ → việc tính lại theo quyết định đang chờ. */
-export function baoPhTheoLenhCho(lenhId: number | null): void {
-  const l = lenhId == null ? undefined : db().prepare(`SELECT l.id, l.student_id, l.lop_nguon_id, l.lop_dich_id, l.huong, l.tuan_bat_dau, l.trang_thai, l.nguoi_ra_lenh, l.han_gvcn, l.ngay_ra_lenh FROM lenh_chuyen_lop x
-      JOIN lenh_chuyen_lop l ON l.student_id = x.student_id AND l.lop_nguon_id = x.lop_nguon_id AND l.trang_thai = 'cho' WHERE x.id = ? AND x.trang_thai = 'huy'`).get(lenhId) as Lenh | undefined;
+export function baoPhTheoLenhCho(v: { lenh_chuyen_id: number | null; lc_tt?: string | null }): void {
+  const l = v.lenh_chuyen_id == null || v.lc_tt !== 'huy' ? undefined : db().prepare(`SELECT l.id, l.student_id, l.lop_nguon_id, l.lop_dich_id, l.huong, l.tuan_bat_dau, l.trang_thai, l.nguoi_ra_lenh, l.han_gvcn, l.ngay_ra_lenh FROM lenh_chuyen_lop x
+      JOIN lenh_chuyen_lop l ON l.student_id = x.student_id AND l.lop_nguon_id = x.lop_nguon_id AND l.trang_thai = 'cho' WHERE x.id = ? AND x.trang_thai = 'huy'`).get(v.lenh_chuyen_id) as Lenh | undefined;
   if (!l) return;
   const gom: TinGom = { khoa: [], ph: [] };
   dongBoBaoPh([l], demoToday(), gom);

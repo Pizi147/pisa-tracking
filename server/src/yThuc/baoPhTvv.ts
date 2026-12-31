@@ -841,7 +841,7 @@ export function moLaiBaoPh(p: Principal, id: number, o: { traVe?: boolean } = {}
     if (v.phoi_hop_id != null) traHanKhiMoLai(v.phoi_hop_id);   // PR-25 N179 ①: Xong lúc đề nghị bỏ đang chờ → Mở lại trả hạn tạm
     ghiLan('bao_ph', id, 'mo_lai', null, null, p.userId);
     boNguoiLucXong(`bao-ph:${id}`);   // XM-2
-    baoPhTheoLenhCho(v.lenh_chuyen_id);
+    baoPhTheoLenhCho(v);
     /* N279 ④: kết quả vừa rút lại → tin "Có kết quả" CHƯA đọc của nó gỡ (xong lại gửi một tin mới, không thành hai). Tin gộp nhiều việc mang id việc đầu. */
     db().prepare('DELETE FROM notifications WHERE read_at IS NULL AND dedup_key >= ? AND dedup_key < ?').run(`gv:bao_ph:${id}:ket_qua:`, `gv:bao_ph:${id}:ket_qua;`);
     rutTinVp(v.student_id, id);
@@ -1078,7 +1078,7 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
     /* B-6 (N24 ②): ghi lại lần liên hệ trên việc đã bỏ = việc mở lại / xong → xoá dấu "bỏ" (không vừa xong vừa mang lý do bỏ). */
     db().prepare('UPDATE viec_bao_ph SET trang_thai = ?, bo_ly_do = NULL, bo_ly_do_chu = NULL, bo_boi = NULL, bo_luc = NULL WHERE id = ?').run(sau, id);
     nguonTheoViecTvv(p, x, sau, { ngay, ghiChu });   // BAOPH-0: lượt Phối hợp / Xét lại đọc kết quả TVV
-    baoPhTheoLenhCho(x.lenh_chuyen_id);
+    baoPhTheoLenhCho(x);
     let tinGui: TinMoi | null = null;
     if (x.tinh_hinh_id != null) {
       /* TINH-HINH: kết quả về GV đã báo (chuông khi Đã báo PH). */
@@ -1167,7 +1167,7 @@ export function khoiPhucViecBaoPh(p: Principal, id: number): ViecBaoPhView {
     if (!r) nguonTheoViecTvv(p, x, 'mo');   // BAOPH-0: bản ghi đảo đã trả cả nguồn; cách cũ mở nguồn theo
     writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph_khoi_phuc', entityType: 'discipline_measure', entityId: x.measure_id,
       entityLabel: `${x.student_code} · khôi phục Trao đổi với PH · ${x.nhan}`, before: { trangThai: 'bo', lyDo: x.bo_ly_do, chu: x.bo_ly_do_chu ?? null }, after: { trangThai: 'mo' } });
-    baoPhTheoLenhCho(x.lenh_chuyen_id);
+    baoPhTheoLenhCho(x);
     dongBoViecChinh({ baoPh: [id] , boi: p.userId });   // S3 D1
   });
   return xemViecBaoPh(p, id);
