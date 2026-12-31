@@ -81,7 +81,8 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
   const quaHan = !gon && params.get('qua-han') === '1' && xem !== 'da-xu-ly';
   /* C-2 (bảng kê 25/11): đổi bộ lọc làm `url` đổi → gập mọi dòng, bỏ chọn, xoá lý do Từ chối nhiều. Còn ô lý do đang mở thì HỎI trước ("Bỏ chữ đang gõ?"), không mất chữ âm thầm. */
   const [choDoi, setChoDoi] = useState<{ chay: () => void; nut: string } | null>(null);
-  const hoiTruocKhiDoi = (chay: () => void, nut = t('Bỏ chữ, đổi bộ lọc')) => { if (dangChu.size > 0 || !!lyDoTc?.trim()) setChoDoi({ chay, nut }); else { if (dangO.size) setDangO(new Set()); chay(); } };   // K7-L08: hỏi khi có chữ, ô còn trống thì đi luôn
+  const [lanBo, setLanBo] = useState(0);   // bỏ chữ rồi thì thẻ bên phải dựng lại, dù danh sách mới vẫn còn thẻ đó
+  const hoiTruocKhiDoi = (chay: () => void, nut = t('Bỏ chữ, đổi bộ lọc')) => { if (dangChu.size > 0 || !!lyDoTc?.trim()) setChoDoi({ chay: () => { setDangO(new Set()); setDangChu(new Set()); setLanBo((n) => n + 1); chay(); }, nut }); else { if (dangO.size) setDangO(new Set()); chay(); } };   // K7-L08: hỏi khi có chữ, ô còn trống thì đi luôn
   const setParam = (k: string, v: string | null) => hoiTruocKhiDoi(() => {
     const next = new URLSearchParams(params);
     if (v) next.set(k, v); else next.delete(k);
@@ -490,7 +491,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
       </div>
       {theXem && (
         <div className="dyc2-phai">
-          <TheYeuCau key={theXem.id} cot yc={theXem} khoa={khoaNut} onXong={xong} onDoiCho={doiCho} onThemPa={setNgan} onO={(d, c) => datO(theXem.id, d, c)} />
+          <TheYeuCau key={`${theXem.id}:${lanBo}`} cot yc={theXem} khoa={khoaNut} onXong={xong} onDoiCho={doiCho} onThemPa={setNgan} onO={(d, c) => datO(theXem.id, d, c)} />
           {theXem.trangThai !== 'cho' && <button type="button" className="btn btn-sm mt-3" onClick={xemDaXuLy}>{t('Xem ở Đã xử lý')}</button>}
           {(theXem.soLichSu ?? 0) > 0 && <LichSuYeuCau id={theXem.id} n={theXem.soLichSu ?? 0} />}
         </div>

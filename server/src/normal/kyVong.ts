@@ -619,6 +619,8 @@ export function daoKyVong(p: Principal, g: BanGhiDao): void {
   tx(() => {
     conn.pragma('defer_foreign_keys = ON');
     daoLai(conn, g, p.userId);
-    writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.ky_vong_hoan_tac', entityType: g.bang === 'classes' ? 'class' : 'student', entityId: g.doi_tuong_id, after: { dao: g.id } });
+    /* `hv` như lần lưu cả lớp: câu hỏi trước khi đè (`ghiKetLuanFt`) tra được giờ hoàn tác theo HV. */
+    const hv = (JSON.parse(g.du_lieu) as { bang: string; truoc: { student_id: number }[] }[]).filter((m) => m.bang === 'lo_trinh_tiep_theo').flatMap((m) => m.truoc.map((d) => d.student_id));
+    writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.ky_vong_hoan_tac', entityType: g.bang === 'classes' ? 'class' : 'student', entityId: g.doi_tuong_id, after: { dao: g.id, hv } });
   });
 }

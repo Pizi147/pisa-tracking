@@ -19,7 +19,7 @@ export const useLayoutEffect = useEffect, useInsertionEffect = useEffect, useImp
 export const useContext = (c) => c.v ?? Object.assign(() => {}, { session: S.phien, basename: '/', future: {}, navigator: {}, location: { pathname: '/', search: '', hash: '' } }), createContext = (v) => ({ v, Provider: 'P', Consumer: 'C' });
 export const forwardRef = (f) => f, memo = (f) => f, lazy = (f) => f, startTransition = (f) => f(), useTransition = () => [false, (f) => f()], useDeferredValue = (v) => v, createPortal = (x) => x, flushSync = (f) => f();
 export const Suspense = 'S', Fragment = 'F', version = '18.3.1';
-export const jsx = (type, props) => ({ type, props }), jsxs = jsx, createElement = (type, p, ...c) => ({ type, props: { ...p, children: c.length ? c : p?.children } });
+export const jsx = (type, props, key) => ({ type, props, key }), jsxs = jsx, createElement = (type, p, ...c) => ({ type, props: { ...p, children: c.length ? c : p?.children } });
 export const isValidElement = (x) => !!x?.type, cloneElement = (e, p) => ({ ...e, props: { ...e.props, ...p } }), Children = { toArray: (x) => [x].flat(), map: (x, f) => [x].flat().map(f), count: (x) => [x].flat().length };
 export class Component {}
 export const PureComponent = Component;

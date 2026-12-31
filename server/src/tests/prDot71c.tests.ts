@@ -207,6 +207,13 @@ export async function runPrDot71cTests(t: YThucTestKit) {
         const dau = the(await ve()); assert(dau, 'không có thẻ bên phải'); const id = dau.props.yc.id; dau.props.onO(false, true);
         const oTim = timPt(await ve(), (y) => typeof y.props.onChange === 'function' && (y.type === 'input') && y.props.type !== 'checkbox')[0]; assert(oTim, 'không thấy ô tìm');
         oTim.props.onChange({ target: { value: 'zzz không ai khớp' } }); bang(the(await ve())?.props.yc.id, id, 'tìm không khớp');
+        /* Đổi bộ lọc, chọn bỏ chữ: thẻ bên phải dựng lại (mất chữ cũ), lần đổi sau không hỏi nữa. */
+        oTim.props.onChange({ target: { value: '' } }); const cuThe = the(await ve()), loc = async () => timPt(await ve(), (y) => typeof y.props.onChange === 'function' && Array.isArray(y.props.muc) && y.props.muc.some((m: any) => m.key === 'da-xu-ly'))[0].props.onChange('cho');
+        /* Khung giả không có điều hướng: lời gọi đổi địa chỉ sau khi bỏ chữ ném lỗi, bỏ qua đúng lỗi đó. */
+        const boQua = (e: any) => { if (!/is not a function/.test(e.message)) throw e; }, thuBo = (f: () => void) => { try { f(); } catch (e) { boQua(e); } };
+        const hoi = async () => timPt(await ve(), (y) => typeof y.props.onBo === 'function' && typeof y.props.onO === 'function' && !!y.props.nut)[0];
+        await loc(); const h = await hoi(); assert(h, 'không hỏi'); thuBo(() => h.props.onBo()); const moi = the(await ve()); assert(moi && moi.key !== cuThe.key, `thẻ không dựng lại: ${moi?.key}`);
+        await loc().catch(boQua); bang(!!(await hoi()), false, 'lần sau không hỏi');
       } finally { g.matchMedia = cu; ngoi.la = GV.userId; }
     });
 
