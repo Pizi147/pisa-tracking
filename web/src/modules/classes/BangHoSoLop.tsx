@@ -425,7 +425,7 @@ function MoRongEm({ r, kn, ca, ds, classId, coTheBaoCase, quaHan, onKn, onChiTie
                   {dienThoai ? <OBang c={c.get('w')!}>{oW.kieu === 'grammar' ? <span title={chuW}>G {oW.chu}</span> : chuW}</OBang>
                     : oW.kieu === 'w12' ? <><OBang c={c.get('w1')!}>{fmtBand(oW.w1)}</OBang><OBang c={c.get('w2')!}>{fmtBand(oW.w2)}</OBang></>
                     : <OBang c={c.get('w1')!} colSpan={2}>{chuW}</OBang>}
-                  <OBang c={c.get('s')!}>{fmtBand(dv!.speaking)}</OBang><OBang c={c.get('ovr')!}>{dvTam ? <span title={t('{du} kỹ năng', { du: dvTam })}><ODiem kieu="gon" so={fmtBand(soDauVao(r).v)} phu={dvTam} /></span> : fmtBand(dv!.overall)}</OBang>
+                  <OBang c={c.get('s')!}>{fmtBand(dv!.speaking)}</OBang><OBang c={c.get('ovr')!}>{fmtBand(soDauVao(r).v)}{dvTam && <span className="dong2" title={t('{du} kỹ năng', { du: dvTam })}>{dvTam}</span>}</OBang>
                   {!dienThoai && <OBang c={c.get('kv')!}>–</OBang>}
                 </tr>
               );
