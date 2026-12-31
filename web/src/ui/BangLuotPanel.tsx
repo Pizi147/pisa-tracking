@@ -564,7 +564,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   type HVc = (typeof tatVc)[number];
   const laBai = vk && goc.every((r) => r.dongViec?.tab === 'cham');
   const nhomChung = !chiSc && tabViec === 'chua' && tatVc.some((h) => h.sChung);
-  const nhanTabViec = (k: TrangThaiViec) => (k === 'chua' ? t('Chưa làm') : k === 'muon' ? t('Làm muộn') : t('Đúng hạn'));
+  const nhanTabViec = (k: TrangThaiViec) => (k === 'chua' ? t('Quá hạn') : k === 'muon' ? t('Làm muộn') : t('Đúng hạn'));
   const cotVc: DinhNghiaCot[] = [
     /* PT-a (mockup v19 khung 2a): Học viên đầu dòng, rồi Bài / Việc. RA-GD-0711: Lớp 120 — "MB FT RF 12", "MB Pre FOU 03" không cắt. */
     { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: 140 }, { key: 'viec', nhan: laBai ? t('Bài') : t('Việc'), kieu: 'chu', linhHoat: true },
@@ -576,7 +576,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
     const k = ttViec(h);
     return k === 'dung' ? <span className="font-semibold text-ok">✓ {t('Đúng hạn')}</span>
       : k === 'muon' ? <span className="font-semibold text-late">{chuLamMuon(h.treNgay)}</span>
-      : <span className="font-semibold text-late">{t('Chưa làm')}</span>;   // chủ SP 24/11: quá hạn nói bằng NGÀY tô đỏ ở cột Hạn, không "quá n ngày"
+      : <span className="font-semibold text-late">{t('Quá hạn')}</span>;   // chủ SP 24/11: quá hạn nói bằng NGÀY tô đỏ ở cột Hạn, không "quá n ngày"
   };
   const ngayLam = (h: HVc) => (h.ngayXong ? (laBai ? t('nhập {ngay}', { ngay: ddmm(h.ngayXong) }) : t('đã làm {ngay}', { ngay: ddmm(h.ngayXong) })) : null);
   const oVc = (h: HVc, c: DinhNghiaCot): ReactNode => {
@@ -736,7 +736,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
                           lopHang={(h) => (laNhom(h) ? 'hang-nhom-lop' : '')} khung={false} theRieng={(h) => (laNhom(h) ? nhanNhomLop(h) : theVc(h))}
                           /* KIEM-TAY-1011 (4): bấm cả dòng = bấm tên việc / bài (cùng `href`, mở đúng chỗ chấm / làm việc); link em, lớp giữ đích riêng. */
                           onHang={(h) => { if (!laNhom(h)) navigate(h.href); }} />
-                        : <p className="m-0 text-[14px] text-dim">{t('Không có bài chưa làm.')}</p>}
+                        : <p className="m-0 text-[14px] text-dim">{t('Không có bài quá hạn.')}</p>}
                     </section>
                   );
                 })

@@ -104,7 +104,7 @@ export function PanelChuaLam({ nguon, tab: tabDau, tieuDe, ngCanh, onDong, chi }
   return (
     <KhungPanel tieuDe={tieuDe} loai={t('Số · Giáo viên')} rong="so" onDong={onDong} ngCanh={ngCanh}
       tabs={(
-        <HangTab ariaLabel={t('Chưa làm')} panelId="pt-chua-lam" value={tab} onChange={setTab}
+        <HangTab ariaLabel={t('Quá hạn')} panelId="pt-chua-lam" value={tab} onChange={setTab}
           tabs={[{ key: 'cham', label: t('Chấm Test'), so: data ? soTab('cham') : null }, { key: 'viec', label: t('Việc'), so: data ? soTab('viec') : null }]} />
       )}
       vungTab={{ id: 'pt-chua-lam', nhan: tab === 'cham' ? t('Chấm Test') : t('Việc') }}
@@ -115,9 +115,9 @@ export function PanelChuaLam({ nguon, tab: tabDau, tieuDe, ngCanh, onDong, chi }
           <div className="flex flex-col gap-3">
             <p className="m-0 flex items-center gap-1.5 text-[14px] font-bold text-[color:var(--text)]">
               {t('{n} {dv} · {g} GV', { n: soTab(tab), dv: donVi, g: nhomDs.length })}
-              <NutLuat label={t('Chưa làm')}>{t('Bài / việc có hạn trong kỳ đã qua hạn mà chưa làm, của từng người được phân công. S chéo chung (bài Speaking chấm chéo chưa ai nhận) để riêng cuối danh sách, không vào số và tỉ lệ của ai.')}</NutLuat>
+              <NutLuat label={t('Quá hạn')}>{t('Bài / việc có hạn trong kỳ đã qua hạn mà chưa xong, của từng người được phân công. S chéo chung (bài Speaking chấm chéo chưa ai nhận) để riêng cuối danh sách, không vào số và tỉ lệ của ai.')}</NutLuat>
             </p>
-            {!nhomDs.length && !sc.length && <p className="m-0 text-sm text-[color:var(--text-dim)]">{tab === 'cham' ? t('Không còn bài nào quá hạn chưa chấm.') : t('Không còn việc nào quá hạn chưa làm.')}</p>}
+            {!nhomDs.length && !sc.length && <p className="m-0 text-sm text-[color:var(--text-dim)]">{tab === 'cham' ? t('Không còn bài nào quá hạn chưa chấm.') : t('Không còn việc nào quá hạn.')}</p>}
             {nhomDs.map(([id, g]) => khoi(`gv:${id}`, <Link to={duongHoSoGv(id, kyNguon, qNguon.get('ct'))} className="ten-ho-so">{g.ten}</Link>, g.ds.length, g.ds, undefined, g.ten))}
             {sc.length > 0 && khoi('s-chung', <i className="font-bold">{t('S chéo chung')}</i>, sc.length, sc, t('chưa ai nhận · không vào tỉ lệ'))}
           </div>

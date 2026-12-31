@@ -5,7 +5,7 @@ import { chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import { ngayTheoGioVN,
   CHO_TAO_PRE_FOU, ENTRY_SKILLS, PERMISSIONS, PROGRAMME_TEMPLATES, chuanHoaMaLop, ghepMaLop, khoaMaLopSql, kiemSoLop,
   moRongPhanCong, programmeOf, laLienTuc, type ProgrammeCode, TOI_DA_DONG_TAO_LOP, type LoiDong, type Route, type SlotPhanCong,
-  NGAY_SINH_TOI_THIEU, canNamGan, chuTargetKck, chuanOTarget, hienTargetKck, tachKck, docDongDan, docEmail, docNgayNhap, docTuanLich, laDongTieuDe, laMtCu, nhanCotNhap, mtDaThiChuaQua, tuanBatDauMacDinh, soMtCan, tuanHocCuaMt, tuanLich, type CachDoc, type VanDeNhap,
+  NGAY_SINH_TOI_THIEU, canNamGan, chuTargetKck, chuanOTarget, hienTargetKck, tachKck, docDongDan, COT_DIEM, docEmail, docNgayNhap, docTuanLich, laDongTieuDe, laMtCu, nhanCotNhap, mtDaThiChuaQua, tuanBatDauMacDinh, soMtCan, tuanHocCuaMt, tuanLich, type CachDoc, type VanDeNhap,
   docTargetKyThi, duocDoiKck, kyThiCuaChuongTrinh, ROUTE_KHAC, luuMonCt, maLoTrinhNgan, maLoTrinhNhap, tenMonNgan, tenRoute, TEN_LO_TRINH_TOI_DA, hanTheoNgay, HAN_KHAI_BAC_NGAY, type ViecSeGiao,
 } from '../../../shared/domain/index.ts';
 import { boMonThuong, docMon, duocDoiMon } from '../fasttrack/monDangKy.ts';
@@ -50,6 +50,8 @@ import { docGrammar, dsTvv, kiemTvvCungChiNhanh, wDauVao } from '../students/stu
  * cột thừa luôn được ai đó điền bừa. Target + Dự kiến thi thì có (04/10) — chỉ để theo dõi.
  */
 export type IntakeRow = {
+  /** 71n: điểm đọc theo vị trí từ bảng dán không tiêu đề, người nhập chưa soát. */
+  cotChuaChac?: boolean;
   fullName?: string;
   /**
    * Chỉ còn để ĐỌC file cũ. Bảng dán của các chi nhánh vẫn hay có cột "Lớp", và bỏ hẳn alias
@@ -177,7 +179,7 @@ export function laLopThuong(programmeCode: string | null): boolean {
  * Đọc TSV/CSV dán từ bảng tính. Có dòng tiêu đề → cột nhận THEO TÊN (YC-5.2), thứ tự tuỳ ý. PR-NT (04/10): KHÔNG bắt buộc tiêu đề — không
  * có thì đọc theo MẪU EXCEL CHUNG (`docDongDan`: thứ tự cột FT, lớp thường bỏ cột band — PR-SL 04/10), nên cần `classId`. `coTieuDe` = người dùng chọn cách đọc (bỏ đoán).
  */
-export function parsePaste(text: string, o: { classId?: number | null; coTieuDe?: boolean } = {}): { rows: IntakeRow[]; cotBoQua: string[]; cach: CachDoc | null } {
+export function parsePaste(text: string, o: { classId?: number | null; coTieuDe?: boolean; cotTruoc?: unknown } = {}): { rows: IntakeRow[]; cotBoQua: string[]; cach: CachDoc | null } {
   const lines = text.replace(/\r/g, '').split('\n').filter((l) => l.trim() !== '');
   if (!lines.length) return { rows: [], cotBoQua: [], cach: null };
   const split = (l: string) => (l.includes('\t') ? l.split('\t') : l.split(',')).map((c) => c.trim());
@@ -185,11 +187,15 @@ export function parsePaste(text: string, o: { classId?: number | null; coTieuDe?
   const lop = o.classId ? db().prepare('SELECT programme_code FROM classes WHERE id = ?').get(o.classId) as any : null;
   const laTieuDe = o.coTieuDe ?? laDongTieuDe(dong[0]);
   if (!laTieuDe && !lop) throw badRequest('Chọn lớp trước khi dán dữ liệu không có dòng tiêu đề — web đọc theo mẫu Excel chung (thứ tự cột Fast Track), lớp thường bỏ cột band.');
-  const { cot, batDau, cach } = docDongDan(dong, laLopThuong(lop?.programme_code ?? null), o.coTieuDe);
+  const { cot, batDau, cach, viTri } = docDongDan(dong, laLopThuong(lop?.programme_code ?? null), o.coTieuDe, o.cotTruoc);
   if (!cot.includes('fullName')) {
     throw badRequest('Dòng tiêu đề chưa có cột "Họ và tên". Thêm cột đó, hoặc bấm "Dòng đầu là học viên?" để đọc theo mẫu Excel chung.');
   }
   const homNay = demoToday();
+  /* 71n: đọc theo VỊ TRÍ (mẫu chung hay cột lần dán trước) mà vùng dán có ô ngoài Họ tên · Ngày sinh · Email thì không suy chắc được cột: cả LẦN DÁN chưa chắc,
+     kể cả HV để trống điểm — điểm có thể đã rơi vào Target, "Đã thi tới MT" hay cột lớp này bỏ, và từng dòng không cho biết bảng gốc xếp cột thế nào. */
+  const lechCot = (v: string, k: string) => (k === 'dob' || k === 'email' ? /^\d+([.,]\d+)?$/.test(v) : k !== 'fullName' && coDuLieu(v));   // một con số ở ô ngày sinh / email = điểm rơi nhầm
+  const chuaChac = !cach.coTieuDe && dong.some((d) => d.some((v, i) => lechCot(v, viTri[i] ?? '')));
   const rows: IntakeRow[] = [];
   for (const cells of dong.slice(batDau)) {
     const row: IntakeRow = {};
@@ -198,8 +204,9 @@ export function parsePaste(text: string, o: { classId?: number | null; coTieuDe?
     if (row.startWeek) { const w = docNgayNhap(docTuanLich(row.startWeek, homNay) ?? row.startWeek, homNay); if (w.iso) row.startWeek = mondayOf(w.iso); }
     /* Q29-1 + OV-9: '-' / "không cam kết" hiện thống nhất là KCK trên lưới; "6.5 kck" → "6.5 KCK" (Target + dấu KCK). */
     if (typeof row.target === 'string') row.target = chuanOTarget(row.target);
-    if (Object.keys(row).length) rows.push(row);
+    if (Object.keys(row).length) rows.push(chuaChac ? { ...row, cotChuaChac: true } : row);
   }
+  cach.chuaChac = chuaChac && rows.length > 0;
   return { rows, cotBoQua: cach.boQua, cach };
 }
 
@@ -332,8 +339,7 @@ export function previewIntake(
      * như MT (`wDauVao`), cột W cùng dòng bỏ qua có báo; chỉ W (phiếu IELTS) thì ghi W gộp. Target, Dự kiến thi — mọi lớp (chủ sản phẩm 04/10).
      */
     const band: Record<string, number | null> = {};
-    const COT_BAND = ['baselineScore', 'entryListening', 'entryReading', 'entryWriting', 'entryWriting1', 'entryWriting2', 'entrySpeaking'] as const;
-    for (const key of COT_BAND) {
+    for (const key of COT_DIEM) {
       const v = bandOf(r[key] as any);
       band[key] = null;
       if (ratio && key === 'baselineScore') { if (coDuLieu(r[key])) luuY(key, 'Bỏ qua — lớp thường không có Overall đầu vào'); }
@@ -343,6 +349,12 @@ export function previewIntake(
     if (band.entryWriting1 !== null && band.entryWriting2 !== null && band.entryWriting !== null) {
       luuY('entryWriting', 'Bỏ qua — đã có W1 + W2, W tính từ hai bài');
       band.entryWriting = null;
+    }
+    /* 71n: dòng đọc theo vị trí, chưa ai soát — nói rõ ô nào đang vào đâu; sửa ô điểm / "Đúng thứ tự cột" (web bỏ dấu) hoặc dán lại kèm tiêu đề. */
+    if (r.cotChuaChac) {
+      const co = ([...COT_DIEM, 'target', 'daThiToiMt', 'examDate', 'soMt', 'entryGrammar', 'startWeek'] as const).filter((k) => coDuLieu(r[k]));
+      loi(co[0] ?? 'fullName', co.length ? `Chưa chắc cột điểm. Đang đọc: ${co.map((k) => `${nhanCotNhap(k)} ${String(r[k]).trim()}`).join(' · ')}`
+        : 'Chưa chắc cột điểm. Chưa đọc được ô điểm nào.');
     }
     const grammar = docGrammar(r.entryGrammar);
     if (grammar.loi !== undefined) loi('entryGrammar', grammar.loi);

@@ -2417,6 +2417,7 @@ api.post('/intake/parse', requireAuth, wrap((req) => {
   return intakeSvc.parsePaste(text, {
     classId: Number(req.body?.classId) || null,
     coTieuDe: typeof req.body?.coTieuDe === 'boolean' ? req.body.coTieuDe : undefined,
+    cotTruoc: req.body?.cotTruoc,
   });
 }));
 

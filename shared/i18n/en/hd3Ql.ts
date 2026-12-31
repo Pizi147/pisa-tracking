@@ -89,7 +89,6 @@ export const EN_HD3_QL = {
   'Số của chi nhánh, bảng Người quá hạn và việc chờ bạn duyệt.': 'Branch numbers, the Overdue people table and what awaits your approval.',
   'Thống kê theo kỳ: chi nhánh, thi thật, SOS, giáo viên, Ý thức, Bảng vận hành.': 'Stats by period: branch, real exam, SOS, teachers, conduct, operations board.',
   'Sáu tab phân tích': 'Six analysis tabs',
-  '<b>Thi thật</b> (Đạt Target, Tổng thể; KCK chỉ ở danh sách) · <b>SOS</b> (lớp thường ghi <b>Test</b>) · <b>Giáo viên</b> (Hành chính | Học thuật) · <b>Ý thức</b> · <b>Bảng vận hành</b> (việc chưa làm, quá hạn theo người).': '<b>Real exam</b> (Target met, Overall; KCK only in lists) · <b>SOS</b> (regular classes show <b>Test</b>) · <b>Teacher</b> (Admin | Academic) · <b>Conduct</b> · <b>Operations board</b> (open and overdue tasks by person).',
   '<b>Của tôi · Của GV · Tất cả</b>; một GV: <b>Lọc thêm</b>.': '<b>Mine · Teachers\' · All</b>; one teacher: <b>More filters</b>.',
   'Công việc › Việc quản lý': 'Tasks › Management tasks',
   'Lưu: đợt về lịch mới; MT cuối tuần (T6–CN) hỏi lại, bấm <b>Vẫn đổi lịch</b>.': 'Save: the round moves to the new date; weekend MT (Fri–Sun) asks again, click <b>Change anyway</b>.',

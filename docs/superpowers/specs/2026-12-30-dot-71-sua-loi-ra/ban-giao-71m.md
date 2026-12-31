@@ -21,6 +21,42 @@ Ca kiểm ở `server/src/tests/prDot71m.tests.ts` (dữ liệu tên giả; ph�
 | L2-L07 dòng việc SOS 2, Mô tả SOS 3 | Nhập / sửa điểm thì tín hiệu còn hiệu lực của lượt theo mức mới | 71m-3 |
 | Chữ nút (71d thấy thêm) | "Tìm ở mọi chi nhánh" | `prDot24b` |
 
+## 71n · Thêm HV dán bảng không có dòng tiêu đề (PTA thêm, commit riêng)
+**Gốc:** không tiêu đề thì cột được gán theo VỊ TRÍ của mẫu chung (`Overall L R W S Target …`, W1 · W2 nằm cuối). Bảng `L R W1 W2 S` vào thành W1 → W, W2 → S, S → Target; band vẫn hợp lệ nên dòng "Sẵn sàng". Số cột và kiểu giá trị trùng hệt mẫu chung, máy không suy chắc được.
+
+| Tình huống | Bây giờ |
+|---|---|
+| Không tiêu đề, vùng dán có điểm | Mọi dòng có ô ngoài Họ tên · Ngày sinh · Email đều không "sẵn sàng", không được thêm. Câu của dòng: "Chưa chắc cột điểm. Đang đọc: Overall 6 · L 6 · R 5.5 · W 5 · S 6 · Target 6.5" (không ô nào đọc được: "Chưa đọc được ô điểm nào") |
+| Người nhập soát | Sửa một ô điểm / Target của dòng · bấm "Đúng thứ tự cột" (cả lưới) · dán lại kèm tiêu đề (dòng chưa chắc của cùng HV được thay) |
+| Không có điểm nào | Sẵn sàng như trước |
+| Lần dán sau không tiêu đề, đủ số cột và đúng kiểu với lần có tiêu đề | Đọc theo cột lần đó, **vẫn hỏi** (một lần "Đúng thứ tự cột"): "Đã đọc theo cột của lần dán trước: …", kèm "Theo mẫu chung" |
+
+- Tệp: `shared/domain/nhapHocVien.ts`, `server/src/classes/intake.ts`, `server/src/routes/index.ts` (một dòng), `IntakePanel.tsx`, `shared/i18n/en/dot71n.ts`. Không đổi bố cục, không migrate, không thêm request.
+- Phép kiểm `prDot71n.tests.ts`: 71n-1 (10 kiểu dán, đỏ trước), 3, 5 đỏ trước; 71n-2, 71n-4 giữ hành vi cũ.
+- **PTA xem lại:** thêm một nút ngoài hai đường đề bài nêu ("Đúng thứ tự cột"), vì người dùng đúng mẫu chung mà chỉ được "sửa ô hoặc dán lại" thì không có ô nào để sửa. Bỏ nút là bỏ một đoạn trong `IntakePanel.tsx`.
+- Cái giá: ai vẫn dán theo mẫu chung không tiêu đề nay phải bấm thêm một lần.
+- Bấm thử cuối: dán 2 dòng không tiêu đề có điểm → cả hai "1 lỗi" → "Đúng thứ tự cột" → "Sẵn sàng".
+
+### Sửa sau rà mã 71n (commit "Đợt 71n: sửa sau rà mã", nằm trên nhánh 75d)
+- P2-1: xét cả vùng dán — điểm rơi vào Target, "Đã thi tới MT" hay cột Overall mà lớp thường bỏ đều bị giữ lại. Ca 71n-6.
+- P2-2: dán lại kèm tiêu đề thay dòng chưa chắc **theo tên** (một đổi một); hai ngày sinh hoặc email đều đọc được mà khác nhau thì giữ cả hai. Ca 71n-7.
+- P2-3, P3-1: đọc theo cột lần trước vẫn giữ cờ; có "Theo mẫu chung"; dòng thiếu ô cuối, ô điểm sai không còn đẩy cả lần dán về mẫu chung. Ca 71n-3, 5 (hàm đọc thật).
+- P3-2 (tab còn bản web cũ): không sửa, theo PTA.
+- Kẽ hở "một dòng chỉ có ô S / Target" đã đóng ở lần sau.
+
+### Sửa sau rà lần hai (commit "Đợt 71n, 75d: sửa sau rà lần hai")
+- **Tính theo cả lần dán** (thay P2-1): không tiêu đề mà có ô ngoài Tên · Ngày sinh · Email thì mọi dòng chưa chắc, kể cả HV để trống điểm. Ca 71n-2, 6, 8.
+- **Thay dòng** (thay P2-2): bảng có tiêu đề thay dòng của mọi lần dán chưa chắc, một đổi một theo tên trong từng lần. Ô gõ tay mà bảng mới không có thì giữ. "Đã thay n dòng · Hoàn tác" trên lưới; Hoàn tác trả dòng cũ, giữ dòng mới. Ca 71n-11, 12, 13.
+- Ô ngày sinh "12/5", email gõ sai không còn làm cả lần dán lệch (ca 71n-9); câu "Đang đọc" tiếng Anh (ca 71n-10).
+
+### Sửa sau rà lần ba (commit "Đợt 71n: sửa sau rà lần ba")
+- A: ô Ngày sinh / Email là một con số thì cả lần dán cũng chưa chắc (ca 71n-14, 14b).
+- B: ghép một-một theo tên trên toàn lưới, dòng giống nhất trước; thay thêm bản ở lần dán khác chỉ khi nội dung dán giống hệt; cùng tên khác nội dung thì không chép ô gõ tay (ca 71n-15).
+- C: "Đúng thứ tự cột" chỉ gỡ lần dán chưa chắc gần nhất, ghi "Dòng n:" khi không phải lần dán đang tả ở dòng trên (ca 71n-16). D: đổi lớp bỏ "Hoàn tác" (71n-17). E: Hoàn tác bỏ dòng mới đã thế chỗ mà chưa ai sửa (71n-13, 18).
+- Đổi ở E so với lần hai: hai HV khác nhau trùng tên (một ở lần dán cũ, một ở bảng mới) thì Hoàn tác bỏ người mới; bấm "Đúng thứ tự cột" trước rồi dán thì giữ được cả hai.
+- 35 tệp liên quan: 1315 đạt, 0 lỗi; sau khi rút câu "Dòng n:" chạy lại 5 tệp: 465 đạt. `tsc`, 9 `scripts/kiem-*`, `kiem.mjs` (0 phải sửa) đạt. Ảnh `71n-hai-lan-1440-sau.png` chụp trước khi rút câu.
+- Còn: lần dán đã bấm "Đúng thứ tự cột" không bị thay (dán lại thì nối thêm); đổi cách đọc của chính một lần dán vẫn đọc lại từ đầu, mất ô đã sửa ở lần đó (như trước). Ô TVV chọn tay đi cùng đường giữ ô nhưng chưa có ca riêng.
+
 ## Tệp ngoài dòng "Tệp" của kế hoạch
 Không tệp nào nằm trong danh sách cấm.
 - `server/src/cases/hanChuyenLop.ts`: một dòng, để hạn Nhận Case giữ cách tính cũ (`hanNhanCase`).

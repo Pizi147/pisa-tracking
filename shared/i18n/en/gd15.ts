@@ -1,7 +1,5 @@
 /** GD-15 (Overhaul V6, Hồ sơ GV — mockup ⑧ H1–H7): chữ mới. Khoá = chữ Việt trên web. */
 export const EN_GD15 = {
-  'Chọn hai tuần bất kỳ; mặc định 4 tuần tới tuần này. % đúng hạn · Chưa làm: việc / bài Test có hạn trong kỳ (bấm % xem Đúng hạn · Làm muộn · Chưa làm). Tab Học thuật cũng theo kỳ.':
-    'Pick any two weeks; default is the 4 weeks up to this week. % on time · Not done: tasks / Test papers due in the period (click % for On time · Late · Not done). The Academic tab follows the period too.',
   'Nội dung hồ sơ giáo viên': 'Teacher profile content',
   'Việc & Case': 'Tasks & Cases',
   'Đúng hạn trong kỳ': 'On time in the period',
@@ -21,8 +19,6 @@ export const EN_GD15 = {
   'Yêu cầu quá hạn duyệt': 'Requests past the approval deadline',
   'Lớp chủ nhiệm': 'Homeroom classes',
   /* Hướng dẫn "?" — màn Hồ sơ giáo viên */
-  'Chọn <b>Từ tuần</b> → <b>Đến tuần</b>: dải <b>Việc</b> · <b>Chấm Test</b> (% đúng hạn · Chưa làm) theo khoảng đó; bấm số mở danh sách ngay tại trang.':
-    'Pick <b>From week</b> → <b>To week</b>: the <b>Tasks</b> · <b>Test marking</b> strip (% on time · Not done) follows that range; click a number for the list right on the page.',
   'GVCN: bấm mã lớp mở hồ sơ lớp; <b>Mở Công việc ›</b> sang Công việc.': 'Homeroom: click a class code for the class profile; <b>Open To do ›</b> goes to To do.',
   'Ba tab Lớp · Học thuật · Việc & Case': 'Three tabs Classes · Academic · Tasks & Cases',
   '<b>Lớp</b>: lớp đang dạy · lớp chủ nhiệm · HV đang bổ trợ (tên mở hồ sơ).': '<b>Classes</b>: classes taught · core-teacher classes · students in support (name opens the profile).',
@@ -36,6 +32,4 @@ export const EN_GD15 = {
     '<b>Tasks & Cases</b> tab: click a <b>Do first</b> row to do it now; the teacher\'s tasks button in the page header opens their To do.',
   'Chọn <b>Từ tuần</b> → <b>Đến tuần</b>: dải đúng hạn và tab <b>Học thuật</b> theo khoảng đó; tab <b>Lớp</b> · <b>Việc & Case</b> tính tới hôm nay.':
     'Pick <b>From week</b> → <b>To week</b>: the on-time strip and the <b>Academic</b> tab follow that range; the <b>Classes</b> · <b>Tasks & Cases</b> tabs count up to today.',
-  '<b>Từ tuần</b> → <b>Đến tuần</b>: dải Việc · Chấm Test (% đúng hạn · Chưa làm) theo khoảng đó; tab <b>Học thuật</b> · <b>Việc & Case</b>.':
-    '<b>From week</b> → <b>To week</b>: the Tasks · Test marking strip (% on time · Not done) follows that range; <b>Academic</b> · <b>Tasks & Cases</b> tabs.',
 };

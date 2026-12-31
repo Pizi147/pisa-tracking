@@ -136,7 +136,7 @@ export function HoSoGiaoVienPage() {
               </button>
             )}
             <NutLuat label={t('Kỳ xem')} phai>
-              {t('Chọn hai tuần bất kỳ; mặc định 4 tuần tới tuần này. % đúng hạn · Chưa làm: việc / bài Test có hạn trong kỳ (bấm % xem Đúng hạn · Làm muộn · Chưa làm). Tab Học thuật cũng theo kỳ.')}
+              {t('Chọn hai tuần bất kỳ; mặc định 4 tuần tới tuần này. % đúng hạn · Quá hạn: việc / bài Test có hạn trong kỳ (bấm % xem Đúng hạn · Làm muộn · Quá hạn). Tab Học thuật cũng theo kỳ.')}
               {!gv.laChinhMinh && data.phamVi.chiNhanh && <> {t('Head đang xem · chỉ tính lớp, Case, yêu cầu ở {cn}', { cn: data.phamVi.chiNhanh.join(', ') })}.</>}
             </NutLuat>
             {coNutViec && (
@@ -289,9 +289,9 @@ function DaiDungHan({ id, cs, ky, phamVi }: { id: number; cs: ApiCs; ky: string;
   const nhom = (ten: string, cot: 'viec-dung-han' | 'cham-diem', o: OPtGv | undefined) => [
     <ODai key={`${cot}-n`} nhom nhan={ten} phu={phamVi && cot === 'viec-dung-han' ? t('Phạm vi: {cn}', { cn: phamVi }) : undefined} />,
     <ODai key={`${cot}-pt`} nhan={t('% đúng hạn')}>{d ? <PhanTram gon x={tyLeGv(o)} nguon={nguonO(cot, 'dung')} tieuDe={`${ten} · ${t('% đúng hạn')}`} /> : <SoTinh n={cho} />}</ODai>,
-    <ODai key={`${cot}-chua`} nhan={t('Chưa làm')}>
+    <ODai key={`${cot}-chua`} nhan={t('Quá hạn')}>
       {!d ? <SoTinh n={cho} /> : o?.k === 'so'
-        ? <OSo giaTri={o.chua ?? 0} className={o.chua ? 'text-bad' : ''} nguon={nguonO(cot, 'chua')} tieuDe={`${ten} · ${t('Chưa làm')}`} />
+        ? <OSo giaTri={o.chua ?? 0} className={o.chua ? 'text-bad' : ''} nguon={nguonO(cot, 'chua')} tieuDe={`${ten} · ${t('Quá hạn')}`} />
         : <SoTinh n="—" />}
     </ODai>,
   ];

@@ -13,7 +13,6 @@ export const EN_PHAN_TICH_V2 = {
   'Dưới {n} PA ghi "Ít dữ liệu".': (b) => `Under ${b.n} plans: "Little data".`,
   'PA nào hiệu quả': 'Which PAs work',
   'có cải thiện': 'improved',
-  'trên lượt MT': 'of MT attempts',
   'trừ KCK': 'excl. no-commitment',
   '✓ đang xem': '✓ showing',
   'Tổng thể': 'Overall',
@@ -46,7 +45,6 @@ export const EN_PHAN_TICH_V2 = {
   'bài chưa có GV': 'tests without a teacher',
   '{a}/{b} bài': '{a}/{b} tests',
   '{a}/{b} việc': '{a}/{b} tasks',
-  'đã qua hạn': 'past due',
   /* 39c: Kỹ năng và phương án (Phân tích › SOS). */
   'Kỹ năng và phương án': 'Skills and interventions',
   'Môn và bổ trợ': 'Subjects and support',
@@ -90,7 +88,6 @@ export const EN_PHAN_TICH_V2 = {
     'Compares the last test before the PA started with the first test taken at least a week later. Students with no score after are not counted.',
   'chưa có GV': 'no teacher yet',
   'Thi thật theo GV': 'Real exam by teacher',
-  'Tỉ lệ = đúng hạn / (đúng hạn + muộn + chưa làm). S chéo chung: chưa ai nhận, không vào tỉ lệ.': 'Rate = on time / (on time + late + not done). Shared S cross-marking: not yet taken, not in the rate.',
   'Giáo viên — Chấm Test và Việc': 'Teachers — Marking and Tasks',
   'Bấm ▸ xem từng chi nhánh': 'Press ▸ to see each branch',
   '% đúng hạn': '% on time',

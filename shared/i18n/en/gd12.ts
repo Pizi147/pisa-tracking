@@ -2,12 +2,8 @@
 export const EN_GD12 = {
   'Số · Giáo viên': 'Figure · Teachers',
   '{n} {dv} · {g} GV': '{n} {dv} · {g} teachers',
-  'Bài / việc có hạn trong kỳ đã qua hạn mà chưa làm, của từng người được phân công. S chéo chung (bài Speaking chấm chéo chưa ai nhận) để riêng cuối danh sách, không vào số và tỉ lệ của ai.':
-    'Papers / tasks due in the period, past their deadline and not done, for each assigned person. Shared S (cross-marked Speaking papers nobody has taken) sits last, outside everyone\'s count and rate.',
   'Không còn bài nào quá hạn chưa chấm.': 'No overdue papers left to mark.',
-  'Không còn việc nào quá hạn chưa làm.': 'No overdue tasks left.',
   'chưa ai nhận · không vào tỉ lệ': 'not taken yet · outside the rate',
-  '{n} {dv} chưa làm — xem theo GV': '{n} {dv} not done — view by teacher',
   'bài S chéo chung': 'shared S papers',
   'Chương trình: thi thật chỉ có ở Fast Track': 'Programme: real exams are Fast Track only',
   'Chương trình: Ý thức gộp hai chương trình': 'Programme: Conduct combines both programmes',
@@ -29,8 +25,6 @@ export const EN_GD12 = {
   'Không HV nào sắp thi còn SOS.': 'No students with an upcoming exam are still SOS.',
   /* Hướng dẫn "?" */
   'Hàng lọc giống nhau ở mọi tab; ô không dùng ở tab đó mờ đi (điện thoại: ẩn).': 'The filter row is the same on every tab; a filter the tab does not use is greyed out (hidden on phones).',
-  'Giáo viên · Chưa làm': 'Teachers · Not done',
-  'Tab <b>Giáo viên</b>: bấm số ở ô <b>Chưa làm</b> xem bài / việc quá hạn theo GV.': '<b>Teachers</b> tab: click a number in <b>Not done</b> to see overdue tests / tasks by teacher.',
   '<b>Tìm GV</b>: gõ để lọc bảng, hoặc chọn một GV.': '<b>Find teacher</b>: type to filter the table, or pick one teacher.',
   'Thi thật · Sắp thi còn SOS': 'Real exams · Exam soon, still SOS',
   'Tab <b>Thi thật</b>: ô <b>Sắp thi · tới hết T… · còn SOS</b> = HV thi tháng này / tháng sau mà còn SOS.': '<b>Real exams</b> tab: <b>Exam soon · through M… · still SOS</b> = students sitting this month / next month who are still SOS.',

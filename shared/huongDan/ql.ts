@@ -456,11 +456,11 @@ const HD_QL_DAY: HuongDan = {
       dangO: { cau: 'Thống kê theo kỳ: chi nhánh, thi thật, SOS, giáo viên, Ý thức, Bảng vận hành.', truoc: { chu: 'Tổng quan', duong: '/' } },
       khongLam: [{ ten: 'Duyệt yêu cầu', den: { chu: 'Công việc › Chờ duyệt', duong: CV } }, { ten: 'Nhập bù, sửa điểm', den: { chu: 'Lịch Test tuần', duong: TEST } }],
       muc: [
-        { id: 'ql-pt-goc', viec: 'phan-tich', ten: 'Sáu tab phân tích', buoc: ['<b>Chi nhánh</b> (mặc định): số to để trình chiếu, bảng theo lớp; <b>In</b> ra A4 ngang.', '<b>Thi thật</b> (Đạt Target, Tổng thể; KCK chỉ ở danh sách) · <b>SOS</b> (lớp thường ghi <b>Test</b>) · <b>Giáo viên</b> (Hành chính | Học thuật) · <b>Ý thức</b> · <b>Bảng vận hành</b> (việc chưa làm, quá hạn theo người).'],
+        { id: 'ql-pt-goc', viec: 'phan-tich', ten: 'Sáu tab phân tích', buoc: ['<b>Chi nhánh</b> (mặc định): số to để trình chiếu, bảng theo lớp; <b>In</b> ra A4 ngang.', '<b>Thi thật</b> (Đạt Target, Tổng thể; KCK chỉ ở danh sách) · <b>SOS</b> (lớp thường ghi <b>Test</b>) · <b>Giáo viên</b> (Hành chính | Học thuật) · <b>Ý thức</b> · <b>Bảng vận hành</b> (việc chưa xong, quá hạn theo người).'],
           chi: { hd: 'pt-goc', duong: '/phan-tich', chu: 'Chọn tab ở hàng này.' } },
         { id: 'ql-pt-thoi-gian', ten: 'Khoảng thời gian', buoc: ['<b>Từ tuần</b> → <b>Đến tuần</b> cho mọi tab (Chi nhánh một tháng, SOS 3 tháng, tab khác 2 tuần), thêm <b>Toàn bộ</b> · <b>Chọn khoảng tuần</b>.', 'Hàng lọc giống nhau ở mọi tab; ô không dùng ở tab đó mờ đi (điện thoại: ẩn).', 'Bảng dài: 10 dòng một trang, chọn 20 / 50 ở đầu hoặc cuối bảng.'],
           chi: { hd: 'pt-thoi-gian', duong: '/phan-tich', chu: 'Đổi khoảng cho mọi tab ở đây.' } },
-        { id: 'ql-pt-chua-lam', ten: 'Giáo viên · Chưa làm', buoc: ['Tab <b>Giáo viên</b>: bấm số ở ô <b>Chưa làm</b> xem bài / việc quá hạn theo GV.', '<b>Tìm GV</b>: gõ để lọc bảng, hoặc chọn một GV.'] },
+        { id: 'ql-pt-chua-lam', ten: 'Giáo viên · Quá hạn', buoc: ['Tab <b>Giáo viên</b>: bấm số ở ô <b>Quá hạn</b> xem bài / việc theo GV.', '<b>Tìm GV</b>: gõ để lọc bảng, hoặc chọn một GV.'] },
         { id: 'ql-pt-sap-thi', ten: 'Thi thật · Sắp thi còn SOS', buoc: ['Tab <b>Thi thật</b>: ô <b>Sắp thi · tới hết T… · còn SOS</b> = HV thi tháng này / tháng sau mà còn SOS.', 'Bấm số hoặc chip <b>SOS 1 · 2 · 3</b>: danh sách HV (lớp · lịch thi · SOS · TVV) ngay tại trang.'] },
         { id: 'ql-pt-cach-tinh', ten: 'Cách tính', buoc: ['Bấm <b>ⓘ</b> ở đầu bảng: giải thích từng cột mở ngay dưới đầu bảng; <b>✕</b> hoặc Esc để đóng.'] },
       ],
