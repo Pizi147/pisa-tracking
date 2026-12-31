@@ -1,13 +1,13 @@
 # Bàn giao PTA Plan · 31/12/2026
 
-Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên đang làm: `local_ac9044d2-8b31-44a3-a9d7-18dc390b5efd`. Tệp và git khác nhau thì tin git.
+Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên đang làm: `local_48f934c6-86af-425f-83ee-397825924d99`. Tệp và git khác nhau thì tin git.
 
-Số kế tiếp: luật **N576** · **Đợt 75** · luật cứng **K32** · sổ tay **C24, F26**.
+Số kế tiếp: luật **N581** · **Đợt 76** · luật cứng **K32** · sổ tay **C24, F26**.
 
 ## Lời mở phiên (dán cho phiên mới)
 
 ```
-Bạn là PTA Plan, phiên planning mới của PISA Tracking (Opus bản mới nhất · high), nhận việc từ phiên local_ac9044d2-8b31-44a3-a9d7-18dc390b5efd. Tôi là Phong Đỗ, chủ SP, không biết code.
+Bạn là PTA Plan, phiên planning mới của PISA Tracking (Opus bản mới nhất · high), nhận việc từ phiên local_48f934c6-86af-425f-83ee-397825924d99. Tôi là Phong Đỗ, chủ SP, không biết code.
 
 Làm theo thứ tự:
 1. Đặt tên phiên này là "PTA Plan".
@@ -26,9 +26,9 @@ Remote Control: 28/12 chủ SP từ chối bật, nên không tự bật, chờ 
 Đợt 62 (#3696) và Đợt 63 (#3697) đã vào main 30/12, đều check đạt (11.160 và 11.208 phép); Đợt 64 (N556) cũng vào main 30/12, 11.210 phép. Chưa deploy cả ba. **Đợt 65 (N557 đến N560) vào main 30/12 (#3702), 11.285 phép, CÓ migrate một cột trống, chưa deploy; PTA rà hai lượt, sửa mười lỗi, ghi ở cuối `docs/superpowers/specs/2026-12-30-dot-65/ke-hoach.md`.** Máy đã dọn 30/12.
 
 0. **Đợt 67, 69, 70, 71a, 71b, 72, 73 vào main 31/12, một PR (#3716), kiểm đầy đủ đạt 11.500 phép, CÓ migrate (cột `luot_lop` của 67a; tên bậc RF của 69), chưa deploy.** Kế hoạch và bàn giao từng đợt ở `docs/superpowers/specs/2026-12-30-dot-67/`, `-dot-69-bac-rf/`, `-dot-70-admin-nhan-tin/`, `-dot-71-sua-loi-ra/`, `-dot-72-viec-con-du-thong-tin/`, `-dot-73-tach-viec-ph/`.
-0a. **Việc ĐẦU TIÊN: Đợt 74** (N574, bấm ô tròn trong Tuyến để hoàn thành việc con), kế hoạch viết xong: `docs/superpowers/specs/2026-12-30-dot-74-tick-trong-tuyen/ke-hoach.md`. Mở một phiên con, Opus · high. Làm kèm: một HV có hai việc Trao đổi với PH cùng hạn hiện hai dòng giống hệt nhau ở Công việc, thêm chữ ngắn để phân biệt (mẫu dòng việc sẵn có, không gộp, N572).
-0b. **Đợt 71, phần còn lại** (`docs/superpowers/specs/2026-12-30-dot-71-sua-loi-ra/ke-hoach.md`): 71c trở đi, thêm 71k, 71l, 71m ở mục "Phần thêm" cuối tệp. Thứ tự: 71k trước (hai lỗi nặng) → 71l → các phần khác → 71i sau cùng. Không phần nào còn phải chờ đợt khác, trừ các phần cùng tệp với Đợt 74 (`KhoiTuyen.tsx`, `tuyen.ts`).
-0c. **Đề xuất của lượt rà toàn web (Đợt 68, N567) chưa đưa chủ SP.** 53 mục: 25 cần vẽ hình, 13 duyệt chữ, 15 PTA tự làm được; 12 việc đưa trước; 15 câu hỏi. Tệp ở thư mục ghi chú chung `ra-68/GOM/`: `bang-chu-sp.md`, `hoi-chu-sp.md`, `tra-loi-8-muc.md`, `de-xuat-gom.json`. Vẽ hình, ba vai soi (C23), gửi chủ SP MỘT lần kèm mọi câu hỏi. Trước khi vẽ: mục G20 đối chiếu N494; "Báo cáo PH nhiều lớp" đối chiếu N374, N409, N572.
+0a. **Đêm 31/12 (N576): Đợt 74, 75a, 75b, 75d, cả Đợt 71 và N577 đến N580 vào main 31/12, ba PR: #3719, #3720, #3721 (`a97eab832`), kiểm đầy đủ đạt 11.819 phép, không migrate, chưa deploy.** Kế hoạch đêm: `docs/superpowers/specs/2026-12-31-dem/ke-hoach.md`; bàn giao từng phần `ban-giao-71*.md`. Chưa ai bấm thử theo vai (N399).
+0b. **Mười trang mẫu v80 chờ chủ SP xem** (`thiet-ke/v80/`), kèm `docs/superpowers/specs/2026-12-31-de-xuat-ra-web/gui-chu-sp.md`: trên màn đổi gì, PTA tự quyết gì, 28 câu cần chọn. Chưa duyệt thì không code bố cục mới. 17 việc cần vẽ khác còn để đó.
+0c. Việc nhỏ để sau: dòng "Việc để sau (31/12, đêm N576)" ở `plan.md`.
 0d. **Sót lại sau đợt này, chưa làm:** Hoàn tác Chốt ngày thi không đưa việc "Nhập dự kiến thi" trở lại (`sosAuto.ts`, xem luật mốc trước khi đổi) · Kết quả đầu ra ở hồ sơ HV (`ghiKetLuanFt`) hai người cùng sửa thì người sau đè · hai người cùng mở bảng cấp bậc cả lớp, cùng đổi tháng một HV thì người sau thắng, không báo · việc của BPXL vẫn mở khi xoá HV hoặc xoá lớp vừa tạo · đề xuất chuyển lớp "Ngay hôm nay" đã duyệt, Admin làm xong việc rồi thì Huỷ quyết định có thể báo "đã có thay đổi" · web chưa có thao tác huỷ hẹn kết thúc lớp.
 0e. **Bấm thử cuối theo vai** (K13, sau khi hết hàng): mục "Để bấm thử cuối" ở `ban-giao*.md` của từng đợt 63, 65, 67, 69, 70, 71, 73.
 1. **Đợt 66** (N561, N562, 17 lỗi bấm thử theo vai Đợt 65) vào main 30/12, không migrate, chưa deploy. Mục "Để sau" và "Chưa bấm được" ở cuối `2026-12-30-dot-65/ke-hoach.md`; "Để sau" của Đợt 62, 63 chưa làm.
