@@ -14,7 +14,7 @@ import { NhanMuc } from '../../ui/TyLe.tsx';
 const NganTongKet = lazyHop(() => import('../students/NganTongKet.tsx').then((x) => x.NganTongKet));
 
 type Dong = {
-  studentId: number; ten: string; loTrinhId: number | null; roiSom: boolean; dauVao: number | null; target: number | null; soLuot: number;
+  studentId: number; ten: string; loTrinhId: number | null; roiSom: boolean; dauVao: number | null; /** N593: Overall tạm khi đầu vào thiếu kỹ năng. */ dauVaoTam?: { v: number; du: string }; target: number | null; soLuot: number;
   luotCuoi: { nhan: string; overall: number | null; l: number | null; r: number | null; w: number | null; w1?: number | null; w2?: number | null; s: number | null } | null; luotCuoiHuy?: string | null;
   thiThat: { ovr: number | null; l?: number | null; r?: number | null; w?: number | null; s?: number | null; ngay: string | null; khongThi: boolean } | null; ketLuan: string | null; huongTiep: string | null; huongKhoa?: string;
   giuaKhoa: { dat: number; tong: number; tyLe: number | null; huy: boolean } | null;
@@ -117,7 +117,7 @@ export function TabTongKetLop({ classId }: { classId: number }) {
                       return (
                         <tr key={d.studentId} onClick={() => mot(d)} className={`h-11 cursor-pointer border-t hover:bg-[color:var(--accent-soft)] ${d.roiSom ? 'hang-mo' : ''}`} style={{ borderColor: 'var(--line)' }}>
                           <td className="px-3">{ten(d)}</td>
-                          <td className="px-3 text-center tabular-nums">{b1(d.dauVao)}</td><td className="px-3 text-center tabular-nums">{b1(d.target)}</td>
+                          <td className="px-3 text-center tabular-nums">{d.dauVaoTam ? <>{b1(d.dauVaoTam.v)}<span className="dong2 !mt-0 leading-4" title={t('{du} kỹ năng', { du: d.dauVaoTam.du })}>{d.dauVaoTam.du}</span></> : b1(d.dauVao)}</td><td className="px-3 text-center tabular-nums">{b1(d.target)}</td>
                           {[d.thiThat?.l, d.thiThat?.r, d.thiThat?.w, d.thiThat?.s].map((v, i) => <td key={i} className="px-3 text-center tabular-nums">{b1(v)}</td>)}
                           <td className="px-3 text-center font-semibold tabular-nums text-slate-100">{d.thiThat?.ovr != null && d.loTrinhId
                             /* TL-GV (v20, XM-3): bảng chỉ có OVR thi thật → OVR là ô hộp mở hộp tóm tắt 5 kỹ năng (GV nhiều tuần nhất · %). */

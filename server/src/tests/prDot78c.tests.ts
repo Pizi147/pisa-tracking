@@ -12,6 +12,7 @@ export async function runPrDot78cTests(t: any) {
   const d: any = await import('../../../shared/domain/index.ts');
   const intake: any = await import('../classes/intake.ts'), att: any = await import('../fasttrack/attempts.ts'), week: any = await import('../platform/week.ts');
   const cls: any = await import('../classes/classes.ts'), hvl: any = await import('../classes/hocVienLop.ts'), profile: any = await import('../students/profile.ts');
+  const tk: any = await import('../loTrinh/tongKet.ts'), banChup: any = await import('../loTrinh/banChup.ts');
   const { xoaNho }: any = await import('../platform/nguCanhRequest.ts'), { tx }: any = await import('../db.ts');
   const bang = (a: unknown, b: unknown, ten: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${ten}: ${JSON.stringify(a)}, cần ${JSON.stringify(b)}`);
   const HEAD = P.mbManager, FT = classId('MB FT 101'), T2 = week.mondayOf(TODAY) as string;
@@ -57,6 +58,30 @@ export async function runPrDot78cTests(t: any) {
     assert(lam(() => hvl.danhSachHocVienLop(HEAD, {})).hocVien.find((x: any) => x.id === h.sid).dauVaoMt0, 'nhãn MT0');
   }));
 
+  check('78c-6 · N593: bảng Tổng kết lớp hiện Overall đầu vào tạm cùng số với Tổng kết HV; số đã lưu, thứ tự và dải số không đổi; Overall nhập tay, lớp thường không có số tạm', thu(() => {
+    const b = one(`SELECT b.id, b.cycle_id AS cy, b.student_id AS sid, l.class_id AS lop FROM ban_chup_lo_trinh b JOIN ban_chup_luot l ON l.ban_chup_id = b.id JOIN classes c ON c.id = l.class_id
+      WHERE b.route IS NOT NULL AND c.is_fast_track = 1 AND b.lan = (SELECT MAX(x.lan) FROM ban_chup_lo_trinh x WHERE x.cycle_id = b.cycle_id) ORDER BY b.id LIMIT 1`) ?? (() => {
+      const a = one(`SELECT a.cycle_id AS cy, a.student_id AS sid, a.class_id AS lop FROM assessment_attempts a JOIN learning_cycles y ON y.id = a.cycle_id JOIN classes c ON c.id = a.class_id
+        WHERE y.status = 'active' AND y.route IS NOT NULL AND c.is_fast_track = 1 AND a.status = 'done' ORDER BY a.id LIMIT 1`);
+      lam(() => banChup.ghiBanChup(conn, [a.cy], { lyDo: 'chuyen_lop', ngay: TODAY }));
+      return { ...a, id: one('SELECT id FROM ban_chup_lo_trinh WHERE cycle_id = ? ORDER BY lan DESC LIMIT 1', a.cy).id };
+    })();
+    chay(`UPDATE classes SET status = 'finished' WHERE id = ?`, b.lop);
+    const luu = (x: Record<string, number>) => { const c = ['dau_vao', 'dau_vao_l', 'dau_vao_r', 'dau_vao_w', 'dau_vao_s', 'dau_vao_w1', 'dau_vao_w2']; chay(`UPDATE ban_chup_lo_trinh SET ${c.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`, ...c.map((k) => x[k] ?? null), b.id); };
+    const doc = () => { const r = lam(() => tk.tongKetLop(P.admin, b.lop)), d_ = r.dong.find((x: any) => x.studentId === b.sid); return { r, d: d_ }; };
+    const hv = () => { const r = lam(() => tk.tongKetLoTrinh(P.admin, b.cy)), k = r.dauVaoKn; return d.dauVaoXem({ overall: r.dauVao, listening: k.l, reading: k.r, writing: k.w, speaking: k.s, writing1: k.w1, writing2: k.w2 }); };
+    const khung = (r: any) => JSON.stringify([r.dai, r.dong.map((x: any) => { const { dauVaoTam: _, ...con } = x; return con; })]);
+    luu({}); const rong = doc();
+    bang([rong.d.dauVao, rong.d.dauVaoTam ?? null], [null, null], 'chưa có gì');
+    luu({ dau_vao_l: 5, dau_vao_r: 5.5 }); const tam = doc();
+    bang([tam.d.dauVao, tam.d.dauVaoTam, hv()], [null, { v: 5.5, du: '2/4' }, { v: 5.5, du: '2/4' }], 'chỉ L, R: số đã lưu vẫn trống');
+    bang(khung(tam.r), khung(rong.r), 'dải số, thứ tự, các cột khác');
+    luu({ dau_vao: 6, dau_vao_l: 5, dau_vao_r: 5.5 }); const tay = doc();
+    bang([tay.d.dauVao, tay.d.dauVaoTam ?? null], [6, null], 'có Overall nhập tay');
+    luu({ dau_vao_l: 5 }); chay('UPDATE ban_chup_lo_trinh SET route = NULL WHERE id = ?', b.id);
+    bang([doc().d.dauVao, doc().d.dauVaoTam ?? null], [null, null], 'lớp thường');
+  }));
+
   check('78c-3 · N593: lớp thường không có số tạm; kỳ vọng và SOS của HV Fast Track không đổi khi có đầu vào thiếu kỹ năng', thu(() => {
     const r = one(`SELECT cy.id, cy.student_id AS sid FROM learning_cycles cy JOIN enrollments e ON e.student_id = cy.student_id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
       WHERE cy.status = 'active' AND cy.route IS NULL AND c.is_fast_track = 0 AND c.status = 'active' ORDER BY cy.id LIMIT 1`);
@@ -95,9 +120,11 @@ export async function runPrDot78cTests(t: any) {
       import { TabTongKetLop } from './modules/classes/TabTongKetLop.tsx';
       import { lopTheMon, NhanLuot, nhanLuot } from './modules/students/NganTongKet.tsx';
       const luot = (tyLe, dai) => ({ kind: 'final', trangThai: 'done', tyLe, dai, nguong: 0.7, kyNang: [] });
+      const mon = (dat) => ({ kind: 'progress', trangThai: 'done', tyLe: null, kyNang: [true, dat, dat, dat].map((x, i) => ({ k: 'k' + i, nhan: 'M' + i, diem: 10, dat: x })) });
       export const Trang = () => <div>
         <div id="lop"><TabTongKetLop classId={1} /></div>
         <div id="hv">{[[0.8, 'dat'], [0.65, '60_69'], [0.4, 'duoi_50']].map(([a, b]) => <NhanLuot key={a} x={nhanLuot(luot(a, b), false)} />)}</div>
+        <div id="mon">{[true, false].map((x) => <NhanLuot key={String(x)} x={nhanLuot(mon(x), false)} />)}</div>
         <div id="the">{[16, 13, 8].map((diem) => <span key={diem} className={lopTheMon({ nguong: 0.7 }, { k: 'reading', nhan: 'Reading', diem, tong: 20, dat: diem === 16 })}>{diem}/20</span>)}</div>
       </div>;`, { api: async () => lop });
     await g.ve('Trang');
@@ -113,9 +140,20 @@ export async function runPrDot78cTests(t: any) {
     bang([mau('lop', '80'), mau('lop', '65'), mau('lop', '40')], ['ok', 'slate-100', 'late'], 'Tổng kết lớp');
     bang([mau('hv', '80'), mau('hv', '65'), mau('hv', '40')], ['ok', 'slate-100', 'late'], 'Tổng kết HV: nhãn lượt');
     bang([mau('the', '16'), mau('the', '13'), mau('the', '8/')], ['ok', 'slate-100', 'late'], 'Tổng kết HV: thẻ môn');
-    bang(['lop', 'hv', 'the'].map(vang), [false, false, false], 'không còn nền, viền vàng');
+    bang([mau('mon', '4/4'), mau('mon', '1/4')], ['ok', 'slate-100'], 'Tổng kết HV: số môn đạt');
+    bang(['lop', 'hv', 'mon', 'the'].map(vang), [false, false, false, false], 'không còn nền, viền vàng');
     const doc = (f: string) => fs.readFileSync(path.join(REPO, 'web/src/modules/students', f), 'utf8');
     assert(/muc === 'soon' \? 'muted'/.test(doc('StudentDetailPage.tsx')) && !/muc === 'soon' \? 'warn'/.test(doc('StudentDetailPage.tsx')), 'Kết quả Test: chip mức giữa trung tính');
     assert(/\(m\.muc \? m\.muc === 'late' : m\.duoi\) \? ' kem'/.test(doc('hoSo/BieuDoHaiDuong.tsx')), 'biểu đồ: số chỉ đỏ khi dưới "Học lại dưới"');
+  });
+
+  await checkAsync('78c-7 · N593: bảng Tổng kết lớp vẽ số tạm kèm "2/4"; HV có Overall chỉ có số', async () => {
+    const dong = (studentId: number, con: object) => ({ studentId, ten: `HV ${studentId}`, loTrinhId: null, roiSom: false, dauVao: null, target: 6.5, soLuot: 1, luotCuoi: null, thiThat: null, ketLuan: null, huongTiep: null, giuaKhoa: null, cuoiKhoa: null, ...con });
+    const g = await moDomGia(`import { TabTongKetLop } from './modules/classes/TabTongKetLop.tsx'; export const Trang = () => <TabTongKetLop classId={1} />;`,
+      { api: async () => ({ lop: { id: 1, code: 'L', loai: 'ft' }, dai: { hocVien: 3 }, dong: [dong(1, { dauVaoTam: { v: 5.5, du: '2/4' } }), dong(2, { dauVao: 6 }), dong(3, {})] }) });
+    await g.ve('Trang');
+    const o = g.go1('table')!.querySelectorAll('tbody')[0].querySelectorAll('tr').map((r: any) => r.querySelectorAll('td')[1]);
+    bang(o.map((x: any) => x.textContent), ['5.52/4', '6.0', '–'], 'cột Đầu vào');
+    bang(o[0].querySelectorAll('span').map((x: any) => x.getAttribute('title')).filter(Boolean), ['2/4 kỹ năng'], 'rê chuột');
   });
 }

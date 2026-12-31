@@ -381,14 +381,14 @@ function MoRongEm({ r, kn, ca, ds, classId, coTheBaoCase, quaHan, onKn, onChiTie
   /* N254 (chủ SP 16/12): em Học tiếp — dòng "Thi thật" (KQ thi gần nhất) làm mốc giữa các lượt MT, đúng thứ tự thời gian (`sau` lượt mới hơn đứng trên). */
   const tt = r.thiThat ?? null;
   const cotLuot: DinhNghiaCot[] = [
-    { key: 'luot', nhan: t('Lượt'), kieu: 'ten', rong: dienThoai ? 56 : 76 },
+    { key: 'luot', nhan: t('Lượt'), kieu: 'ten', rong: dienThoai ? 56 : 78 },
     ...(dienThoai ? (['l', 'r', 'w', 's'] as const).map((k) => ({ key: k, nhan: k.toUpperCase(), kieu: 'diem' as const, rong: 48 }))
-      : KN.map((k) => ({ key: k, nhan: NHAN_KN[k], kieu: 'diem' as const, rong: 52 }))),   // PR-43b (K9): 52 — tổng cột vừa khối ở 1280, "Kỳ vọng" không bị cắt
-    { key: 'ovr', nhan: 'OVR', kieu: 'diem', rong: dienThoai ? 48 : 52 },
-    ...(dienThoai ? [] : [{ key: 'kv', nhan: t('Kỳ vọng'), kieu: 'so' as const, rong: 64 }]),
+      : KN.map((k) => ({ key: k, nhan: NHAN_KN[k], kieu: 'diem' as const, rong: 43 }))),   // K9: tổng cột 386 = lòng khối khi hẹp nhất (416), OVR và "Kỳ vọng" không bị cắt; ô không đệm ngang
+    { key: 'ovr', nhan: 'OVR', kieu: 'diem', rong: dienThoai ? 48 : 43 },
+    ...(dienThoai ? [] : [{ key: 'kv', nhan: t('Kỳ vọng'), kieu: 'so' as const, rong: 50 }]),
   ];
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(416px,5fr)_minmax(0,7fr)]">
       <section className={KHOI} aria-label={t('Điểm theo lượt')}>
         <div className="flex items-center gap-3">
           <h3 className={MUC_H}>{t('Điểm theo lượt')}</h3>
@@ -397,7 +397,7 @@ function MoRongEm({ r, kn, ca, ds, classId, coTheBaoCase, quaHan, onKn, onChiTie
         </div>
         {ls.length || dv || tt ? (
           /* `Bang chat` (BANG-3: một bảng cho cả hệ) — hàng tự vẽ để dòng Đầu vào gộp ô W1 · W2 khi chỉ có W gộp (F09: có W1 / W2 thì tách). 375 (mockup B1): W gộp một cột, không Kỳ vọng. */
-          <div className="[&_tbody_tr:last-child>td]:!border-b-0 [&_th]:!bg-transparent [&_th]:!text-xs [&_th]:!text-faint max-sm:[&_td]:!px-1 max-sm:[&_th]:!px-1"><Bang chat deu khung={false} the375={false} ten={t('Điểm theo lượt')} cot={cotLuot} hang={[...ls.slice(0, tt?.sau ?? ls.length).map((h) => ({ h, dv: null, tt: false })), ...(tt ? [{ h: null, dv: null, tt: true }] : []),
+          <div className="[&_tbody_tr:last-child>td]:!border-b-0 [&_tbody_tr:last-child>td]:!shadow-none [&_th]:!bg-transparent [&_th]:!text-xs [&_th]:!text-faint max-sm:[&_td]:!px-1 max-sm:[&_th]:!px-1 sm:[&_td]:!px-0 sm:[&_th]:!px-0"><Bang chat deu khung={false} the375={false} ten={t('Điểm theo lượt')} cot={cotLuot} hang={[...ls.slice(0, tt?.sau ?? ls.length).map((h) => ({ h, dv: null, tt: false })), ...(tt ? [{ h: null, dv: null, tt: true }] : []),
               ...ls.slice(tt?.sau ?? ls.length).map((h) => ({ h, dv: null, tt: false })), ...(dv ? [{ h: null, dv, tt: false }] : [])]}
             khoa={(x) => x.h?.id ?? (x.tt ? 'tt' : 'dv')} hangRieng={(x) => {
               const c = new Map(cotLuot.map((k) => [k.key, k]));
@@ -420,7 +420,7 @@ function MoRongEm({ r, kn, ca, ds, classId, coTheBaoCase, quaHan, onKn, onChiTie
               const chuW = oW.kieu === 'w12' ? fmtBand(dv!.writing) : oW.kieu === 'w' ? fmtBand(oW.w) : oW.kieu === 'grammar' ? `Grammar ${oW.chu}` : fmtBand(null);
               if (!x.h) return (
                 <tr>
-                  <OBang c={c.get('luot')!}>{t('Đầu vào')}</OBang>
+                  <OBang c={c.get('luot')!}><span className="whitespace-nowrap">{t('Đầu vào')}</span></OBang>
                   <OBang c={c.get('l')!}>{fmtBand(dv!.listening)}</OBang><OBang c={c.get('r')!}>{fmtBand(dv!.reading)}</OBang>
                   {dienThoai ? <OBang c={c.get('w')!}>{oW.kieu === 'grammar' ? <span title={chuW}>G {oW.chu}</span> : chuW}</OBang>
                     : oW.kieu === 'w12' ? <><OBang c={c.get('w1')!}>{fmtBand(oW.w1)}</OBang><OBang c={c.get('w2')!}>{fmtBand(oW.w2)}</OBang></>

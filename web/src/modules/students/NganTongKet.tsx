@@ -83,7 +83,7 @@ const Lon = ({ children, em }: { children: ReactNode; em?: string }) => (
 );
 
 /** Nhãn kết quả một lượt: FT Đạt / SOS n · kỹ năng dưới kỳ vọng; lớp thường % hoặc n/m môn. */
-export function nhanLuot(l: Luot, ft: boolean): { tone: ToneNhan; chu: string; phu?: string } | { muc: number; kn: string[] } | { diem: MucSo | null; chu: string } | null {
+export function nhanLuot(l: Luot, ft: boolean): { tone: ToneNhan; chu: string; phu?: string } | { muc: number; kn: string[] } | { diem: MucSo | null; chu: string; phu?: string } | null {
   if (l.trangThai === 'cancelled') return null;
   if (ft) {
     if (l.ketQua === 'dat') return { tone: 'doing', chu: t('Đạt') };
@@ -94,11 +94,11 @@ export function nhanLuot(l: Luot, ft: boolean): { tone: ToneNhan; chu: string; p
   if (l.kind === 'final' && l.tyLe !== null) return { diem: l.dai ? mucTuDai(l.dai, l.nguong) : null, chu: chuPhanTram(l.tyLe * 100) };
   if (!l.kyNang.some((k) => k.diem !== null)) return null;
   const hong = l.kyNang.filter((k) => k.dat === false).map((k) => dich(k.nhan));
-  return { tone: hong.length ? 'soon' : 'ok', chu: t('{a}/{b} môn đạt', { a: dat, b: l.kyNang.length }), phu: hong.length ? t('Không đạt: {ds}', { ds: hong.join(', ') }) : undefined };
+  return { diem: hong.length ? 'soon' : 'ok', chu: t('{a}/{b} môn đạt', { a: dat, b: l.kyNang.length }), phu: hong.length ? t('Không đạt: {ds}', { ds: hong.join(', ') }) : undefined };
 }
 
 /** Kết quả một lượt: Đạt, tỉ lệ = nhãn; dưới kỳ vọng = S1 · S2 · S3 + ô kỹ năng (N589). */
-export const NhanLuot = ({ x }: { x: NonNullable<ReturnType<typeof nhanLuot>> }) => ('muc' in x ? <span className="inline-flex items-center gap-1.5"><NhanS muc={x.muc} /><KnSos kn={x.kn} /></span> : 'diem' in x ? <NhanMuc muc={x.diem}>{x.chu}</NhanMuc> : <Nhan tone={x.tone}>{x.chu}</Nhan>);
+export const NhanLuot = ({ x }: { x: NonNullable<ReturnType<typeof nhanLuot>> }) => ('muc' in x ? <span className="inline-flex items-center gap-1.5"><NhanS muc={x.muc} /><KnSos kn={x.kn} /></span> : 'diem' in x ? <NhanMuc muc={x.diem}><span className="whitespace-nowrap">{x.chu}</span></NhanMuc> : <Nhan tone={x.tone}>{x.chu}</Nhan>);
 
 /** Thẻ điểm một môn: lớp thường tô theo ngưỡng của lớp, mức giữa trung tính (N590, N594); FT theo đạt / dưới kỳ vọng. */
 const THE_MUC: Record<MucSo, string> = { ok: 'bg-ok-bg text-ok', soon: `bg-muted-bg ${MAU_MUC.soon}`, late: 'bg-late-bg text-late' };
@@ -150,7 +150,7 @@ function BangLuot({ luot, ft, dauVao, thiThat, dvMt0 = false }: { luot: Luot[]; 
     <>
       {/* ≥ sm: bảng, cuộn ngang trong khung (không cuộn trang) */}
       <div className="hidden overflow-x-auto rounded-khung border sm:block" style={{ borderColor: 'var(--line)' }}>
-        <table className="w-full min-w-[560px] text-[13px] [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap [&_td]:!px-2 [&_th]:!px-2 [&_td:first-child]:!pl-3 [&_th:first-child]:!pl-3 [&_td:last-child]:!pr-3 [&_th:last-child]:!pr-3">
+        <table className={`w-full min-w-[560px] text-[13px] [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap ${ft ? '[&_td]:!px-2 [&_th]:!px-2' : '[&_td]:!px-1.5 [&_th]:!px-1.5'} [&_td:first-child]:!pl-3 [&_th:first-child]:!pl-3 [&_td:last-child]:!pr-3 [&_th:last-child]:!pr-3`}>
           <thead>
             <tr className="text-left text-[12px] text-slate-400" style={{ background: 'var(--surface-2)' }}>
               <th className="px-3 py-2 font-semibold">{ft ? 'MT' : t('Bài')}</th><th className="px-3 py-2 font-semibold">{t('Lớp')}</th><th className="px-3 py-2 font-semibold">{t('Tuần')}</th>
@@ -187,7 +187,7 @@ function BangLuot({ luot, ft, dauVao, thiThat, dvMt0 = false }: { luot: Luot[]; 
                     </>
                   ) : (
                     <td className="px-3 py-1.5">{huy ? <OTrong /> : l.kyNang.map((k) => (
-                      <span key={k.k} className={`mr-1 inline-flex last:mr-0 rounded px-1.5 text-[12px] font-semibold tabular-nums ${lopTheMon(l, k)}`}>
+                      <span key={k.k} className={`mr-0.5 inline-flex last:mr-0 rounded px-1 text-[12px] font-semibold tabular-nums ${lopTheMon(l, k)}`}>
                         {dich(k.nhan)} {k.diem ?? O_TRONG}{k.tong ? `/${k.tong}` : ''}
                       </span>
                     ))}</td>
