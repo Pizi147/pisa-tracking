@@ -39,8 +39,8 @@ export function daiCuoiKhoa(tyLe: number, nguong: number = RATIO_PASS_THRESHOLD,
   return tyLe >= n.hocLai ? '50_59' : 'duoi_50';
 }
 /**
- * N590: MÀU điểm HV lớp thường (cả bài hay từng môn) — xanh từ "Đạt từ" của lớp (`nguong`), đỏ dưới "Học lại dưới", vàng ở giữa; cùng dải với Cuối khoá.
- * So trên tỉ lệ CHƯA làm tròn: 69,6 % hiện "70 %" vẫn vàng. `moc` = `created_at` của lượt, để lấy đúng bản ngưỡng (như `daiCuoiKhoa`).
+ * N590: MÀU điểm HV lớp thường (cả bài hay từng môn) — xanh từ "Đạt từ" của lớp (`nguong`), đỏ dưới "Học lại dưới", giữa để chữ thường (N594); cùng dải với Cuối khoá.
+ * So trên tỉ lệ CHƯA làm tròn: 69,6 % hiện "70 %" vẫn mức giữa. `moc` = `created_at` của lượt, để lấy đúng bản ngưỡng (như `daiCuoiKhoa`).
  * Ngưỡng 0 = chương trình chỉ ghi điểm, không xét đạt (Đợt 50a): không có mốc, không tô.
  */
 export function mucDiemThuong(tyLe: number | null | undefined, nguong: number | null | undefined, moc?: string | null): MucSo | null {

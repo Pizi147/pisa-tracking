@@ -109,9 +109,9 @@ export async function runPrDot62cTests(t: YThucTestKit) {
   }));
   check('D62c-2c · web: cột Đầu vào chỉ đọc số máy chủ chọn, kèm "MT0"; có dòng MT0 thì không vẽ dòng Đầu vào thứ hai; ô sửa là số nhập tay', () => {
     const lop = web('modules/classes/BangHoSoLop.tsx'), ds = web('modules/students/DanhSachHvLop.tsx'), form = web('modules/students/StudentManagePanel.tsx');
-    assert(/export const soDauVao = \(r: Hang\): number \| null => r\.dauVao\?\.overall \?\? null;/.test(lop) && /r\.dauVao\?\.mt0 && <span className="dong2 dong2-mt0"[^>]*>MT0/.test(lop), 'Hồ sơ lớp');
+    assert(/export const soDauVao = \(r: Hang\) => dauVaoXem\(r\.dauVao\);/.test(lop) && /<span className="dong2 dong2-mt0"[^>]*>\{\[r\.dauVao\?\.mt0 && 'MT0', du\]/.test(lop), 'Hồ sơ lớp');
     assert(/ls\.length < 3 && !ls\.some\(\(h\) => h\.kind === 'mt0'\) \? r\.dauVao/.test(lop), 'Hồ sơ lớp: một dòng');
-    assert(/h\.dauVaoMt0 \? <>\{chuSo\(h\.dauVao\)\}<span className="dong2 dong2-mt0"/.test(ds), 'Danh sách HV');
+    assert(/h\.dauVaoMt0 \|\| h\.dauVaoDu \? <>\{chuSo\(h\.dauVao\)\}<span className="dong2 dong2-mt0"/.test(ds), 'Danh sách HV');
     assert(/\.\.\.cycle\.baseline, \.\.\.cycle\.baseline\.nhap/.test(form), 'Sửa thông tin: ô là số nhập tay');
   });
   check('D62c-2b · chỉ có MT0 (không số nhập tay): mọi nơi lấy MT0, kể cả khi chưa nối vào lộ trình', thu(() => {

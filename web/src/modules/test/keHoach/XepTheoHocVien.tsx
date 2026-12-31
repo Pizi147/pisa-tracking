@@ -320,7 +320,7 @@ export function XepTheoHocVien({ lopDs, chon: lopDaChon, tabs, onClose, onDone }
               <div role="group" aria-label={tChu('Lọc học viên')} className="flex flex-wrap gap-1.5">
                 {([['tat', tChu('Tất cả')], ['chua', tChu('Chưa đủ lịch MT')], ['xep-lai', tChu('Vắng')]] as const).map(([k, nhan]) => (
                   <button key={k} type="button" aria-pressed={loc === k} onClick={() => setLoc(k)}
-                    className={`nut-loc tabular-nums ${loc === k ? 'border-doing-line bg-doing-bg text-doing' : ''}`}>{nhan} {dem[k]}</button>
+                    className="nut-loc tabular-nums">{nhan} {dem[k]}</button>
                 ))}
               </div>
               {!luoi.size ? <div className="text-xs text-slate-500">{tChu('Đang tải lớp…')}</div> : (

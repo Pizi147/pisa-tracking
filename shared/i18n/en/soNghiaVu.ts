@@ -6,7 +6,7 @@ const so = (n: unknown, mot: string, nhieu: string) => `${n} ${Number(n) === 1 ?
 export const EN_SO_NGHIA_VU = {
   '{n} đúng hạn': (b) => `${b.n} on time`,
   '{n} làm muộn': (b) => `${b.n} late`,
-  '{n} chưa làm': (b) => `${b.n} not done`,
+  '{n} chưa xong': (b) => `${b.n} not done`,
   '+ {n} S chéo chung': (b) => `+ ${b.n} shared S cross-marking`,
   'Làm muộn': 'Late',
   'S chéo chung': 'shared S cross-marking',

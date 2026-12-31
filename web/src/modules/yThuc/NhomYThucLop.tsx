@@ -5,7 +5,7 @@ import { TuyenTaiHs } from './DongTuyenHs.tsx';
 import type { TomTuyen } from './kieu.ts';
 import { bamHang } from '../classes/TenEm.tsx';
 import { gioNayCua } from '../../lib/dongHo.ts';
-import { DauQuaHan, GioHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
+import { DauQuaHan, GioHan, LOP_MUC_HAN, BadgeMo } from '../../ui/Nhan.tsx';
 
 /*
  * N246 · mockup v42 (chủ SP duyệt 16/12): mảnh vẽ của tab con Tình hình học tập ở hồ sơ lớp (nhóm, dòng một lượt, dòng SOS). Tầng vi phạm ở `TangViPham.tsx`.
@@ -14,12 +14,12 @@ import { DauQuaHan, GioHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 
 const VIEN = { borderColor: 'var(--line)' };
 
-/** Một nhóm: tiêu đề + "n HV" / "n lượt", thân là MỘT khối viền (nhóm rỗng: nơi gọi không vẽ — U5). */
-export function NhomLop({ tieu, dem, children }: { tieu: string; dem: string; children: ReactNode }) {
+/** Một nhóm: tiêu đề + viên số (N590), thân là MỘT khối viền (nhóm rỗng: nơi gọi không vẽ — U5). */
+export function NhomLop({ tieu, so, children }: { tieu: string; so: number; children: ReactNode }) {
   return (
     <section aria-label={tieu} className="pt-4 first:pt-1">
       <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 pb-2">
-        <h3 className="m-0 text-[14px] font-bold text-[color:var(--text)]">{tieu}</h3><span className="text-[13px] tabular-nums text-dim">{dem}</span>
+        <h3 className="m-0 text-[14px] font-bold text-[color:var(--text)]">{tieu}</h3><BadgeMo so={so} />
       </div>
       <div className="overflow-hidden rounded-khung border [container-type:inline-size]" style={{ ...VIEN, background: 'var(--surface)' }}>{children}</div>
     </section>

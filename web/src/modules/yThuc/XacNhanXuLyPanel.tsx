@@ -666,7 +666,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
           <Truong nhan={cach === 'vuot' ? t('Lên bậc') : cach === 'giu' ? t('Giữ bậc') : t('Loại')} batBuoc as="div" loi={lf.loiCua(loi, 'loai')}>
             <div className="grid gap-2">
               <div className="flex flex-wrap gap-1.5" id={lf.oId('loai')}>
-                {chipCua[cach].map((k) => <NutChon key={k} chon={loai === k} onClick={() => setLoai(k)}>{tenBac(k)}</NutChon>)}
+                {chipCua[cach].map((k) => <NutChon dau={null} key={k} chon={loai === k} onClick={() => setLoai(k)}>{tenBac(k)}</NutChon>)}
               </div>
               <OKhac hien={loai === 'other'} value={tenKhac} onChange={setTenKhac} goiY={t('Ví dụ: Gặp phụ huynh tại trung tâm')}
                 id={lf.oId('ghi-ro')} onBlur={lf.roi('ghi-ro')} loi={lf.hien('ghi-ro') ? kiemGhiRoKhac(tenKhac) : null} />

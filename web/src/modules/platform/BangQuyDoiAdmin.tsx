@@ -12,6 +12,7 @@ import { O_TRONG, BANG_IDP, BANG_QUY_DOI_GOC, kiemBangQuyDoi, type BangQuyDoi, t
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { t } from '@shared/i18n/index.ts';
+import { NutXemThem } from '../../ui/PhanTrang.tsx';
 
 type PhienBan = { id: number; luc: string | null; nguoi: string | null; lyDo: string | null; khoiPhucTu: number | null; doi: Record<string, [number, number]> };
 type DuLieu = { bang: BangQuyDoi; phienBan: PhienBan[]; suaDuoc: boolean; truoc?: number };
@@ -181,8 +182,7 @@ function DsDoi({ doi }: { doi: Record<string, [number, number]> }) {
   return (
     <span className="tabular-nums">
       {(het ? ds : ds.slice(0, 3)).join(' · ')}
-      {!het && ds.length > 3 && <> · <button type="button" className="border-0 bg-transparent p-0 text-xs tai-cho" style={{ color: ACCENT }}
-        onClick={() => setHet(true)}>{t('+{n} ô', { n: ds.length - 3 })}</button></>}
+      {ds.length > 3 && <> · <NutXemThem gon n={ds.length - 3} mo={het} donVi={t('ô')} onBam={() => setHet((x) => !x)} /></>}
     </span>
   );
 }

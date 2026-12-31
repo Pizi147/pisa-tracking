@@ -6,7 +6,7 @@ export const EN_DOT43A = {
   'Hành trình': 'Journey',
   'Chưa có mốc nào': 'No milestones yet',
   '{n} sự kiện': (x) => (Number(x.n) === 1 ? '1 event' : `${x.n} events`),
-  'Sự kiện khác · {n}': 'Other events · {n}',
+  'Sự kiện khác': 'Other events',
   'Bắt đầu lộ trình': 'Pathway started',
   'Còn chờ {ten}': 'Waiting on {ten}',
   '✓ Đã đủ': '✓ Complete',

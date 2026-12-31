@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { chuPhanTram, rateView, type MucSo } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
+import { Nhan } from './Nhan.tsx';
 
-/** N590: màu chữ của một mức — dùng chung với `ODiem`. */
-export const MAU_MUC: Record<MucSo, string> = { ok: 'text-ok', soon: 'text-soon', late: 'text-late' };
+/** N590: màu chữ của một mức — dùng chung với `ODiem`. N594 (chủ SP 01/01): điểm mức giữa để chữ thường, không vàng; `mucTienDo` không trả `soon` nên màu hạn không đổi. */
+export const MAU_MUC: Record<MucSo, string> = { ok: 'text-ok', soon: 'text-slate-100', late: 'text-late' };
 /** Lớp màu của một mức; không có mốc (null) thì không tô. */
 export const lopMuc = (muc: MucSo | null | undefined): string => (muc ? MAU_MUC[muc] : '');
 /**
@@ -19,6 +20,11 @@ export function SoTiLe({ pt, ti, muc }: { /** 0–100 */ pt?: number | null; ti?
     </span>
   );
 }
+
+/** N594: nhãn điểm lớp thường theo mức; mức giữa dáng trung tính, chữ thường. */
+export const NhanMuc = ({ muc, children }: { muc: MucSo | null; children: ReactNode }) => (
+  <Nhan tone={muc === 'soon' || !muc ? 'muted' : muc}>{muc === 'soon' ? <span className={MAU_MUC.soon}>{children}</span> : children}</Nhan>
+);
 
 /**
  * PHẦN TRĂM KHÔNG BAO GIỜ ĐỨNG MỘT MÌNH (HE_GIAO_DIEN §6, rule book §11).

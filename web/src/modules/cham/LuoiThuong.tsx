@@ -853,7 +853,7 @@ export function KetQua({ row, sheet, tuan = mondayOfDate(sheet.today), anCase = 
     : r.scored === 0
     ? <span className="px-2 text-xs text-slate-500">{r.required === 0 && r.daHuy?.length ? t('Đã huỷ') : kq.chinh}</span>   /* chữ thường trong cột chip lùi 8 px như chữ trong chip (index.css `th[data-kieu="chip"]`) */
     : (
-      <Level tone={(laTyLe || khongChiaMon) && mucTong ? (mucTong === 'soon' ? 'warn' : mucTong) : tone} title={chiTiet}>
+      <Level tone={(laTyLe || khongChiaMon) && mucTong ? (mucTong === 'soon' ? 'muted' : mucTong) : tone} title={chiTiet}>
         {/* PR-LT2b: Cuối khoá đủ điểm → tầng 1 là % tổng (hướng gợi ý ở dòng phụ); Giữa khoá giữ `n/4 môn đạt`. */}
         {laTyLe ? chuPhanTram(r.tyLeTong! * 100) : kq.chinh}
       </Level>

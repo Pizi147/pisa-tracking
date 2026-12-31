@@ -1247,11 +1247,11 @@ export function HoTroHocVienTab() {
   const hangDk = gonLoc ? <>{elTim}{elTtGon}{hopLoc}</> : <>{elTim}{elPhamVi}{elChonGv}{elLop}{elTt && coNhom && <span className="ml-auto min-[1360px]:hidden">{elTtGon}</span>}{elTt && <span className={`ml-auto ${coNhom ? 'max-[1359px]:hidden' : ''}`}>{elTt}</span>}</>;
   /* v35 a4 (rà A): đang tìm, nhóm đang xem không còn việc đang làm khớp — các ô nhóm khác còn việc khớp (số ô, đã có). */
   const nhomKhop = dangTim ? tabs.filter((x) => x.key !== tab && x.key !== 'tat-ca' && !KHONG_VIEC.has(x.key)).map((x) => ({ key: x.key, nhan: x.nhan, so: soO(x.key, x.badge).so ?? 0 })).filter((x) => x.so > 0) : [];
-  /* v35 (mockup a4): tìm ở Chưa xong mà có việc đã xong khớp (máy chủ đếm, 30 ngày) → "+ n việc đã xong khớp · Xem" sang Tất cả. */
+  /* v35 (mockup a4): tìm ở Chưa xong mà có việc đã xong khớp (máy chủ đếm, 30 ngày) → "n việc đã xong khớp · Xem ›" sang Tất cả. */
   const soXongKhop = tt === 'chua' && dangTim && coMucDx ? xongCuaTab(tabVe, demLocDx) ?? 0 : 0;
   const goiXong = soXongKhop > 0 ? (
     <button type="button" className="min-h-[44px] appearance-none border-0 bg-transparent px-1 text-[13px] font-semibold tai-cho text-[color:var(--accent-strong)] sm:min-h-[32px]"
-      onClick={() => boChuRoi(() => setParam('tt', trangThaiXem('tat', loc) === 'tat' ? 'tat' : 'da'))}>{t('+ {n} việc đã xong khớp · Xem', { n: soXongKhop })}</button>
+      onClick={() => boChuRoi(() => setParam('tt', trangThaiXem('tat', loc) === 'tat' ? 'tat' : 'da'))}>{t('{n} việc đã xong khớp · Xem ›', { n: soXongKhop })}</button>
   ) : tim && coMucDx && (tt === 'chua' ? demDx : dxRong) ? (
     /* v35 a4 · L24 (XM-10): tìm không khớp việc xong trong 30 ngày → sang Lưu trữ › Công việc, mang theo chữ tìm + nhóm (‹ Công việc quay lại đúng chỗ). */
     <Link to={duongLuuTru} className="inline-flex min-h-[44px] items-center px-1 text-[13px] font-semibold text-[color:var(--accent-strong)] di-trang no-underline sm:min-h-[32px]">{t('Tìm trong Lưu trữ ›')}</Link>
@@ -1288,7 +1288,7 @@ export function HoTroHocVienTab() {
               /* HD-CHI: < 1024 px khung "Lớp của tôi" ẩn sau nút này — "Chỉ cho tôi" khoanh nút (cùng `data-hd` với khung). */
               <button key={String(k)} type="button" aria-pressed={xemLop === k} onClick={() => setXemLop(k as boolean)} data-hd={k && laGv ? 'cv-lop-cua-toi' : undefined}
                 className={`flex-1 appearance-none border-0 text-[14px] ${i ? 'border-l' : ''} ${xemLop === k
-                  ? 'bg-[color:var(--accent-soft)] font-bold text-[color:var(--text)] shadow-[inset_0_-2px_0_var(--accent)]' : 'surface-2 font-medium text-dim'}`}
+                  ? 'bg-[color:var(--accent-soft)] font-bold text-[color:var(--text)] shadow-[inset_0_0_0_1px_var(--accent)]' : 'surface-2 font-medium text-dim'}`}
                 style={{ borderColor: 'var(--line-strong)' }}>{nhan as string}</button>
             ))}
           </div>
@@ -1479,7 +1479,7 @@ function DaBoQua({ ds, homNay, onKhoiPhuc }: { ds: ViecDaBoQua[]; homNay: string
   if (!ds.length) return null;
   return (
     <section className="card mt-3.5 overflow-clip p-0" aria-label={t('Đã bỏ qua')}>
-      <DaiNhom k="bo-qua" nhan={t('Đã bỏ qua')} chip={t('{n} việc', { n: ds.length })} mo={mo} onMo={() => setMo((x) => !x)} trungTinh />
+      <DaiNhom k="bo-qua" nhan={t('Đã bỏ qua')} so={ds.length} mo={mo} onMo={() => setMo((x) => !x)} trungTinh />
       {mo && (
         <ul className="m-0 list-none p-0">
           {ds.map((x) => (

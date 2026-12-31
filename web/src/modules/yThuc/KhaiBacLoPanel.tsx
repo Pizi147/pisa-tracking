@@ -5,7 +5,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { KhungPanel, NutTiep } from '../../ui/KhungPanel.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
-import { ErrorState, Skeleton } from '../../ui/ui.tsx';
+import { CHON, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { IconKhoa } from '../../ui/BieuTuong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { BAC_0_NHAN, CHU_TOI_THIEU, dsLoi, BAC_REPORT_TIEP, kindCuaBac, luuRoiTiep, nhanLoaiXuLy, thangCua, ngayNgan, quyCheKhaiBac, bacDu } from '@shared/domain/index.ts';
@@ -197,7 +197,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
   const soHa = gui.filter((e) => bacMoi[e.studentId] < e.bac).length;
   const nutLoc = (k: typeof loc, nhan: string, n: number) => (
     <button type="button" aria-pressed={loc === k} onClick={() => setLoc(k)}
-      className={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap border-0 px-3 text-[13px] sm:min-h-[32px] ${loc === k ? 'bg-[color:var(--accent-soft)] font-bold text-slate-100 shadow-[inset_0_-2px_0_var(--accent)]' : 'bg-transparent font-medium text-dim'}`}>
+      className={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap border-0 px-3 text-[13px] sm:min-h-[32px] ${loc === k ? 'bg-[color:var(--accent-soft)] font-bold text-slate-100 shadow-[inset_0_0_0_1px_var(--accent)]' : 'bg-transparent font-medium text-dim'}`}>
       {nhan} <span className="text-xs tabular-nums text-faint">{n}</span>
     </button>
   );
@@ -268,7 +268,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
               {t('{n} HV đã chọn', { n: tickDuoc })}
             </label>
             <span className="text-[13px] font-semibold text-dim">{t('Đặt bậc')}</span>
-            <span className="max-sm:w-full">{<ChipBac ds={bacChonChung(duoc.filter((e) => tick.has(e.studentId)))} chon={undefined} cu={null} onPick={datBac} nhan={t('Đặt bậc cho các HV đã chọn')} />}</span>
+            <span className="max-sm:w-full">{<ChonBac ds={bacChonChung(duoc.filter((e) => tick.has(e.studentId)))} chon={undefined} cu={null} onPick={datBac} nhan={t('Đặt bậc cho các HV đã chọn')} />}</span>
             <button type="button" className="link ml-auto min-h-[44px] border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0" onClick={() => setTick(new Set())}>{t('Bỏ chọn')}</button>
           </div>
         ) : (
@@ -323,7 +323,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
                     <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-faint" title={lyDoKhoa(e)}>
                       <IconKhoa />{lyDoKhoa(e)}
                     </span>
-                  ) : <ChipBac ds={bacChon(e.rf, e.bac)} chon={bacMoi[e.studentId]} cu={vuaLuu && !lv?.guiDuyet ? (lv?.bac ?? bacCo(e)) : bacCo(e)} onPick={(b) => chonMot(e, b)} nhan={t('Bậc khai của {ten}', { ten: e.ten })} />}
+                  ) : <ChonBac ds={bacChon(e.rf, e.bac)} chon={bacMoi[e.studentId]} cu={vuaLuu && !lv?.guiDuyet ? (lv?.bac ?? bacCo(e)) : bacCo(e)} onPick={(b) => chonMot(e, b)} nhan={t('Bậc khai của {ten}', { ten: e.ten })} />}
                 </span>
               </li>
             );
@@ -334,9 +334,9 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
   );
 }
 
-/** Hàng chip một bấm (`ds`: các bậc của thang HV) (MOCKUP-1111 màn 2): chưa chọn = chữ (viền khi rê / focus dòng, 375 luôn viền mảnh) · bậc đang có = nền nhạt · vừa chọn = nền đặc.
+/** Hàng chip một bấm (`ds`: các bậc của thang HV) (MOCKUP-1111 màn 2): chưa chọn = chữ (viền khi rê / focus dòng, 375 luôn viền mảnh) · bậc đang có = nền nhạt · vừa chọn = viền nhấn + chữ đậm (N589).
  *  Bấm lại chip đang chọn = bỏ đổi. Tên đủ ở `title` + tên đọc màn. */
-export function ChipBac({ ds, chon, cu, onPick, nhan, lon = false }: { ds: BacChon[]; chon: number | undefined | null; cu: number | null; onPick: (b: number) => void; nhan: string; lon?: boolean }) {
+export function ChonBac({ ds, chon, cu, onPick, nhan, lon = false }: { ds: BacChon[]; chon: number | undefined | null; cu: number | null; onPick: (b: number) => void; nhan: string; lon?: boolean }) {
   /* A1-21 (lời 36): panel một em (`lon`) — chip ghi nhãn bậc (N126 ③ — RP1 · WL1); bảng cả lớp giữ tên ngắn (MOCKUP-1111 màn 2). */
   return (
     /* L08 (T4): 375 — cột chia đều làm gãy chữ ("WL / 1", "RP4 / +M"); cột theo chữ (không xuống dòng), khoảng thừa chia đều. */
@@ -346,8 +346,8 @@ export function ChipBac({ ds, chon, cu, onPick, nhan, lon = false }: { ds: BacCh
         return (
           <button key={i} type="button" aria-pressed={dang} title={bacDu(ten)} aria-label={bacDu(ten)} onClick={() => onPick(i)}
             className={`min-h-[44px] whitespace-nowrap rounded-md border text-[13px] font-semibold tabular-nums transition-colors sm:min-w-[38px] ${lon ? 'px-1.5' : 'px-1 sm:px-1.5'} ${lon ? 'sm:h-9 sm:min-w-[44px] sm:px-2.5 sm:text-sm' : 'sm:h-[30px] sm:min-h-0'} ${
-              dang ? 'btn-primary'   /* nền đặc = nút chính (token `--nut-chinh-*`) */
-                : cu === i ? 'border-[color:var(--accent)] bg-[color:var(--accent-soft)] text-[color:var(--accent)]'
+              dang ? CHON
+                : cu === i ? 'border-transparent bg-[color:var(--accent-soft)] text-[color:var(--accent)]'
                 : `border-[color:var(--line)] text-slate-300 hover:border-[color:var(--accent)] ${lon ? '' : 'sm:border-transparent sm:group-hover/dong:border-[color:var(--line-strong)] sm:group-focus-within/dong:border-[color:var(--line-strong)]'}`}`}>
             {lon ? bacDu(ten) : i === 0 ? t('Không') : ten}
           </button>

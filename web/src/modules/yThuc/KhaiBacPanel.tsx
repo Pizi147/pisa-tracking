@@ -8,7 +8,7 @@ import { LOP_DA_LUU, TrangThaiLuu, dauViec } from '../../ui/KhuonViec.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { ErrorState } from '../../ui/ui.tsx';
-import { ChipBac, bacChon, nganBac, tenBacKhai } from './KhaiBacLoPanel.tsx';
+import { ChonBac, bacChon, nganBac, tenBacKhai } from './KhaiBacLoPanel.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useSession } from '../../lib/session.tsx';
 import { CHU_TOI_THIEU, bacKeTiep, dsLoi, duongThe, hienONgay, luuRoiTiep, nhanLoaiXuLy, quyCheKhaiBac, bacDu } from '@shared/domain/index.ts';
@@ -162,7 +162,7 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
       <Khoi tieuDe={t('Bậc HV đã tới')} luat={t('Dùng khi bậc trên web chưa đúng; lần xử lý cũ giữ.')}>
         {/* MOCKUP-1111 K5: cùng hàng chip một bấm với panel cả lớp (cỡ lớn); bậc đang có = chip nền nhạt. */}
         <div {...lf.o(loi, 'bac')}>
-          <ChipBac lon ds={bacChon(d.rf, d.bac)} chon={bac} cu={laSua && d.khai ? d.bac : null} onPick={setBac} nhan={t('Bậc đã xử lý')} />
+          <ChonBac lon ds={bacChon(d.rf, d.bac)} chon={bac} cu={laSua && d.khai ? d.bac : null} onPick={setBac} nhan={t('Bậc đã xử lý')} />
         </div>
         {lf.loiCua(loi, 'bac') && <p className="m-0 text-xs text-late">{chuaDoi ? t('Chưa đổi gì — chọn bậc hoặc ngày / tháng khác với hiện tại.') : t('Chọn bậc cao nhất HV đã bị xử lý')}</p>}
         {bac !== null && <p className="m-0 text-xs text-slate-500">{t('Lần xử lý kế tiếp của HV: {nhanLoaiXuLy}.', { nhanLoaiXuLy: bacDu(nhanLoaiXuLy(bacKeTiep(bac, d.rf).kind)) })}</p>}

@@ -10,7 +10,7 @@ import { ODiem } from '../../ui/ODiem.tsx';
 import { OTrong, NhanKq } from '../../ui/Nhan.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
-import { PhanTrang, usePhanTrang } from '../../ui/PhanTrang.tsx';
+import { NutXemThem, PhanTrang, usePhanTrang } from '../../ui/PhanTrang.tsx';
 import { dich, donViHv, t } from '@shared/i18n/index.ts';
 import { DaiChiSo, DauThe, NutXemToanBo, NutXuat, SoO as OSo, VaoHangLoc, thamSoLoc, type PhamViPhanTich } from './dungChung.tsx';
 import { ngayX, ptX, soX, xuatBaoCao } from './xuatV2.ts';
@@ -253,7 +253,7 @@ function BangGv({ gv, so }: { gv: DongGvThiWeb[]; so: So }) {
   const soCot = dienThoai ? 4 : 5;
   return (
     <Card bodyClass="p-0">
-      <DauThe ten={t('Theo GV')} dem={t('{n} GV', { n: nomTong(gv) })} phu={dienThoai ? undefined : `${t('trừ KCK')} · ${t('{n} GV / kỹ năng', { n: TOI_DA_GV_KN })}`} cachTinh={cachTinhGv} />
+      <DauThe ten={t('Theo GV')} dem={nomTong(gv)} phu={dienThoai ? undefined : `${t('trừ KCK')} · ${t('{n} GV / kỹ năng', { n: TOI_DA_GV_KN })}`} cachTinh={cachTinhGv} />
       {!nhom.length ? <p className="m-0 p-4 text-sm text-dim">{t('Chưa có phân công kỹ năng cho HV thi trong khoảng này.')}</p> : (
         <div className="table-scroll">
           <table className="w-full" style={{ tableLayout: 'fixed' }}>
@@ -264,7 +264,7 @@ function BangGv({ gv, so }: { gv: DongGvThiWeb[]; so: So }) {
               {!dienThoai && <th className="th text-center">{t('Điểm TB')}</th>}
             </tr></thead>
             {nhom.map((n, i) => {
-              const du = mo.has(n.kn), hien = du ? n.hang : n.hang.slice(0, TOI_DA_GV_KN), an = n.hang.length - hien.length;
+              const du = mo.has(n.kn), hien = du ? n.hang : n.hang.slice(0, TOI_DA_GV_KN);
               return (
                 <tbody key={n.kn} style={i > 0 ? { borderTop: '1px solid var(--line-strong)' } : undefined}>
                   {dienThoai && <tr><th colSpan={soCot + 1} scope="rowgroup" className="td bg-[color:var(--surface-2)] text-left text-[13px] font-bold">{NHAN_KN[n.kn]}</th></tr>}
@@ -279,8 +279,7 @@ function BangGv({ gv, so }: { gv: DongGvThiWeb[]; so: So }) {
                   ))}
                   {n.hang.length > TOI_DA_GV_KN && (
                     <tr><td colSpan={soCot + (dienThoai ? 1 : 2)} className="p-0">
-                      <button type="button" onClick={() => doi(n.kn)} aria-expanded={du} className="link w-full border-0 bg-transparent px-4 py-2.5 text-left text-[13px] max-sm:min-h-[44px]">
-                        {du ? t('Thu gọn') : t('+ {n} GV', { n: an })}</button>
+                      <NutXemThem n={n.hang.length - TOI_DA_GV_KN} mo={du} donVi={t('GV')} onBam={() => doi(n.kn)} />
                     </td></tr>
                   )}
                 </tbody>
@@ -320,7 +319,7 @@ function DanhSach({ rows, homNay, pt: phan }: { rows: DongThiThat[]; homNay: str
   );
   const ketQua = (r: DongThiThat) => <span className="inline-flex flex-col items-start gap-0.5">{chipMuc(r)}{r.thiLai && <span className="text-xs text-dim">{thiLai(r.thiLai)}</span>}</span>;
   const dau = (
-    <DauThe ten={t('Danh sách kết quả')} dem={t('{n} HV', { n: rows.length })} phu={t('theo lớp → ngày thi')}
+    <DauThe ten={t('Danh sách kết quả')} dem={rows.length} phu={t('theo lớp → ngày thi')}
       cachTinh={<>
         <p className="m-0">{t('OVR so Target lúc nhập: trên = Vượt · bằng = Đạt · dưới = Chưa đạt. KCK không vào %.')}</p>
         <p className="m-0 mt-1">{t('Bước tiếp chọn ở Sau thi (Công việc TVV / hồ sơ HV); ở đây chỉ xem.')}</p>
@@ -405,7 +404,7 @@ function KhoiKetQua({ tk, tongThe, onTongThe, so }: { tk: ThongKeThiThatWeb; ton
   const mau = (x: Dem3) => x.vuot + x.dat + x.chua;
   const o = (dang: boolean, ten: string, x: Dem3, chu: string, to: boolean, bam: () => void) => (
     <button type="button" aria-pressed={dang} onClick={bam}
-      className={`grid content-start gap-0.5 rounded-xl px-3.5 pb-3 pt-2.5 text-left ${dang ? 'border-2 border-[color:var(--accent)] bg-[color:var(--accent-soft)]' : 'border border-[color:var(--line-strong)] bg-[color:var(--surface-2)] hover:border-[color:var(--o-nhap-vien)]'}`}>
+      className={`grid content-start gap-0.5 rounded-xl px-3.5 pb-3 pt-2.5 text-left ${dang ? 'border border-[color:var(--accent)] bg-[color:var(--accent-soft)]' : 'border border-[color:var(--line-strong)] bg-[color:var(--surface-2)] hover:border-[color:var(--o-nhap-vien)]'}`}>
       <span className={`flex items-center gap-2 text-sm font-semibold ${dang ? 'text-[color:var(--text)]' : 'text-dim'}`}>
         {ten}
         <span className={`ml-auto inline-flex h-5 items-center rounded px-2 text-xs font-semibold ${dang ? 'border border-[color:var(--accent)] text-[color:var(--accent)]' : 'border border-[color:var(--o-nhap-vien)] text-dim'}`}>

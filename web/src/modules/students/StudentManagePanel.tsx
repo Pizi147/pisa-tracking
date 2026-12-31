@@ -576,7 +576,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student: hvNay, cycl
           {coLt ? (
             <div role="radiogroup" aria-label={t('Lộ trình đang học')} className="flex flex-wrap gap-1.5">
               {ROUTE_LO_TRINH_MOI.filter((k) => k !== ROUTE_KHAC).map((k) => (
-                <NutChon key={k} chon={lt === k} className="max-sm:flex-1" onClick={() => sua(setLt)(k)}>{k}</NutChon>
+                <NutChon dau={null} key={k} chon={lt === k} className="max-sm:flex-1" onClick={() => sua(setLt)(k)}>{k}</NutChon>
               ))}
             </div>
           ) : (

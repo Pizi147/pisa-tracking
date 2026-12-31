@@ -610,9 +610,9 @@ export async function runPrSosTests(t: YThucTestKit) {
     (new RegExp(`function ${ten}\\b[\\s\\S]*?(?=\\r?\\n(?:export )?function |$)`).exec(src) ?? [''])[0];
   check('SOS (8) · Hành trình: trangThaiHop nhãn §7.3 (K3-29); viecTiepPhuongAn có Chờ xác nhận / Ghi kết quả cuối', () => {
     const h = d.trangThaiHop({ caseMo: [{ mo: '2026-08-01', soPa: 1, choNguyenNhan: true }], coTungCase: true, diemCuoiChuaDat: null, xongGanNhat: null }, '2026-09-22');
-    assert(h?.chu === 'Cần làm · chờ xác nhận Case', JSON.stringify(h));
+    assert(h?.chu === 'Chưa xong · chờ xác nhận Case', JSON.stringify(h));
     const hn = d.trangThaiHop({ caseMo: [{ mo: '2026-08-01', soPa: 1, choNhanXet: true }], coTungCase: true, diemCuoiChuaDat: null, xongGanNhat: null }, '2026-09-22');
-    assert(hn?.chu === 'Cần làm · chờ mô tả Case', JSON.stringify(hn));
+    assert(hn?.chu === 'Chưa xong · chờ mô tả Case', JSON.stringify(hn));
     const pa = { status: 'planned', lastOutcome: null, preset: true, confirmedAt: null, pendingApproval: false, approvalDue: null, actionDue: null, actionOverdue: false, completedOn: null };
     assert(d.viecTiepPhuongAn({ ...pa, choXacNhan: true }).loai === 'cho-xac-nhan', 'chờ xác nhận');
     assert(d.viecTiepPhuongAn({ ...pa, status: 'started', lanCuoi: true, actionDue: '2026-09-28' }).text === 'Kết quả cuối', 'ghi cuối');

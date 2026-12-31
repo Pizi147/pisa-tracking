@@ -295,7 +295,7 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
             ]} />
             <section className="card overflow-clip">
               <div ref={pt.thanh.dauBang} />
-              <DauThe ten={tong ? t('Giáo viên · tất cả chi nhánh') : t('Giáo viên')} dem={t('{n} GV', { n: nguoi.length })}
+              <DauThe ten={tong ? t('Giáo viên · tất cả chi nhánh') : t('Giáo viên')} dem={nguoi.length}
                 phai={<Link to={lienKet} className="whitespace-nowrap text-sm font-semibold text-[color:var(--accent)] di-trang">{t('Thi thật theo GV')} ›</Link>}
                 cachTinh={t('Tỉ lệ = đúng hạn / (đúng hạn + làm muộn + quá hạn). S chéo chung: chưa ai nhận, không vào tỉ lệ.')} />
               <div className={`${chuaMo} [&_tbody_td]:h-[52px] [&_tfoot_td]:h-[52px] [&_thead_th]:whitespace-normal [&_thead_th[data-kieu=phan-tram]]:px-1 [&_thead_th]:align-bottom [&_th[data-co-nhom]]:border-l-2 [&_th[data-co-nhom]]:border-[color:var(--line-strong)] [&_th[data-co-nhom]]:text-[color:var(--text)] [&_th[data-co-nhom]]:shadow-none`}>

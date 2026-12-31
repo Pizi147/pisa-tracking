@@ -266,7 +266,7 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
               mau: tong.den ? t('{a}/{b} việc tới hạn · {m} làm muộn', { a: tong.tre, b: tong.den, m: tong.muon }) : t('0 việc tới hạn') },
           ]} />
           <section className="card overflow-clip">
-            <DauThe ten={t('Bảng vận hành')} phu={t('{n} người', { n: nguoi.length })} cachTinh={cachTinh} />
+            <DauThe ten={t('Bảng vận hành')} dem={nguoi.length} cachTinh={cachTinh} />
             {!coSo ? <RongDau chu={t('Chi nhánh chưa có bài / việc có hạn nào trong khung này.')} nut={<NutXemToanBo />} />
               : !nguoi.length && !hangChan ? (
                 <RongDau chu={vai ? t('Không có việc nào của {vai} trong {khung}.', { vai, khung: nhanKhung }) : t('Không ai khớp "{q}"', { q: tim || '' })}
@@ -330,7 +330,7 @@ function PanelVanHanh({ q, mo, nhomCa, gv, nhanKhung, cnTen, khoang, onDong }: {
   const tenNhom = (k: string) => (k ? k : t('Chưa có người giữ'));
   const nhanNhom = (k: string) => {
     const n = nhom.get(k)!.length, idNg = nhom.get(k)![0].nguoi;
-    return <>{ca && idNg && gv.has(idNg) ? <Link to={duongHoSoGv(idNg, khoang, null)} className="ten-ho-so">{k}</Link> : tenNhom(k)}<span className="ml-1.5 tabular-nums text-[color:var(--text-dim)]">{n}</span></>;
+    return <>{ca && idNg && gv.has(idNg) ? <Link to={duongHoSoGv(idNg, khoang, null)} className="ten-ho-so">{k}</Link> : tenNhom(k)}<span className="so-dem ml-1.5">{n}</span></>;
   };
 
   const tenViec = (r: ViecVh) => (

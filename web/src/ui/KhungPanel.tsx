@@ -842,7 +842,7 @@ export function Truong({ nhan, batBuoc, thieu, phu, phuNhan, luat, nutI, loi, de
   thieu?: boolean;
   nhan: string; batBuoc?: boolean; tuyChon?: boolean; phu?: string; loi?: string | null; dem?: { co: number; can?: number; toiDa?: number };
   /** GD-19 (mockup ⑪ K6a "Lý do * gửi Vũ Thu Lan"): chữ mờ CẠNH nhãn (khác `phu` — dưới ô). */
-  phuNhan?: string;
+  phuNhan?: ReactNode;
   /** AUDIT-1611 A3-20: giải thích tĩnh (luật nhập) → ⓘ cạnh nhãn, không chữ dưới ô. */
   luat?: ReactNode;
   /** c2d (v33): ⓘ dựng sẵn (vd `DongQuyChe kieu="i"` — giữ ngữ cảnh "?") cạnh nhãn, thay `luat`. */

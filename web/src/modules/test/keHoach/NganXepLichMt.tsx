@@ -274,9 +274,9 @@ function XepTheoTuan({ chiNhanhDau, lopDs, onClose, onDone, tabs, chon }: NganPr
 
       <Khoi so={1} tieuDe={t('Đợt')}>
         <div role="group" aria-label={t('Đợt')} className="flex flex-wrap gap-1.5">
-          <NutChon nho chon={dot === 'moi'} onClick={() => setDot('moi')}
+          <NutChon dau={null} nho chon={dot === 'moi'} onClick={() => setDot('moi')}
             title={t('Mỗi HV một đợt riêng: đợt nhỏ nhất chưa có lịch của HV; không có thì đợt kế tiếp.')}>{t('MT mới')}</NutChon>
-          {[0, ...cot].map((n) => <NutChon key={n} nho chon={dot === n} onClick={() => setDot(n)}>MT{n}</NutChon>)}
+          {[0, ...cot].map((n) => <NutChon dau={null} key={n} nho chon={dot === n} onClick={() => setDot(n)}>MT{n}</NutChon>)}
         </div>
       </Khoi>
 
@@ -379,7 +379,7 @@ function ChipDem({ tone, n, loc, onLoc, children }: { tone: ToneSeXep; n: number
   const ten = tone === 'ok' ? t('Sẽ xếp') : tone === 'soon' ? t('Cần xem') : t('Không xếp được');
   return (
     <button type="button" aria-pressed={loc === tone} onClick={() => onLoc(loc === tone ? null : tone)} title={t('Chỉ hiện nhóm "{ten}"', { ten })}
-      className={`nut-loc relative border-transparent tabular-nums ${mau} ${loc === tone ? 'ring-2 ring-current' : ''}`}>
+      className={`nut-loc relative tabular-nums ${mau} ${loc === tone ? '!border-[color:var(--accent)] font-bold' : 'border-transparent'}`}>
       {children}
     </button>
   );

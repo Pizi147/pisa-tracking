@@ -352,10 +352,10 @@ function SuaTenCase({ data, dangDo, onDoi, onDong }: { data: CaseDetail; dangDo:
         <dt className="font-semibold text-dim">{t('Kỹ năng')}</dt>
         <dd className="m-0 flex flex-wrap items-center gap-2">{data.viewer.khoaKyNang
           ? <><span>{topic ? tenMon(ct, topic) : O_TRONG}</span></>
-          : topics.map((k) => <NutChon key={k} nho chon={topic === k} title={tenMon(ct, k)} onClick={() => setTopic(k)}>{tenMonNgan(ct, k)}</NutChon>)}</dd>
+          : topics.map((k) => <NutChon dau={null} key={k} nho chon={topic === k} title={tenMon(ct, k)} onClick={() => setTopic(k)}>{tenMonNgan(ct, k)}</NutChon>)}</dd>
         <dt className="font-semibold text-dim">{t('Mức độ')}</dt>
         <dd className="m-0 flex flex-wrap items-center gap-2">{caseTay
-          ? URGENCY_LEVELS.map((u) => <NutChon key={u} nho chon={urgency === u} onClick={() => setUrgency(u)}>{URGENCY_LABEL[u]}</NutChon>)
+          ? URGENCY_LEVELS.map((u) => <NutChon dau={null} key={u} nho chon={urgency === u} onClick={() => setUrgency(u)}>{URGENCY_LABEL[u]}</NutChon>)
           : <>{data.sosLevel ? <ChipSos muc={data.sosLevel} tinh /> : O_TRONG}<span className="text-[13px] text-faint">{t('theo điểm Test')}</span></>}</dd>
       </dl>
       {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi}</p>}

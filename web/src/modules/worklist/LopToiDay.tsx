@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { Card, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { Bang, type CotBang } from '../../ui/Bang.tsx';
-import { DemDau, SosDem } from './TongQuanV5.tsx';
+import { SosDem } from './TongQuanV5.tsx';
 import { OSo } from '../../ui/OSo.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { type OPtGv } from '@shared/domain/index.ts';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
-import { OTrong } from '../../ui/Nhan.tsx';
+import { OTrong, BadgeMo } from '../../ui/Nhan.tsx';
 
 type DongDay = {
   classId: number; code: string; khung: 'ft' | 'thuong'; route: string | null; ct: string | null; kyNang: string[]; tuanHoc: string | null;
@@ -69,7 +69,7 @@ export function LopChuNhiem({ api }: { api: ApiHaiKhoi }) {
   const phuCn = (l: DongCn, c: CotBang): ReactNode => (c.key === 'lop' ? [t('{n} HV', { n: l.hocVien }), l.khung === 'ft' ? l.route : null].filter(Boolean).join(' · ') : null);
   return (
     <Card bodyClass="p-0"
-      title={<span className="inline-flex flex-wrap items-center gap-x-2">{ten}<DemDau n={chuNhiem.length} /><NutLuat label={ten}>{t('Số chủ nhiệm tách riêng, không cộng vào việc kỹ năng.')}</NutLuat></span>}>
+      title={<span className="inline-flex flex-wrap items-center gap-x-2">{ten}<BadgeMo so={chuNhiem.length} /><NutLuat label={ten}>{t('Số chủ nhiệm tách riêng, không cộng vào việc kỹ năng.')}</NutLuat></span>}>
       <Bang ten={ten} deu cot={chuNhiem.some((l) => l.khung === 'ft') ? COT_CN : COT_CN.filter((c) => c.key !== 'sos')} hang={chuNhiem} khoa={(l) => l.classId} oCua={oCn} phuCua={phuCn} khung={false} theLuoi />
     </Card>
   );

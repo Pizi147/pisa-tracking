@@ -19,7 +19,7 @@ import { O_TRONG,
 import { conThieuFt, dotGvCham, duongDotTest, duongHoSoHocVien, lyDoHuy, type NguCanhDs } from '@shared/domain/index.ts';
 import { OTrong, ChipDaHuy, OChuaCham } from '../../ui/Nhan.tsx';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
-import { Level } from '../../ui/ui.tsx';
+import { CHON, Level } from '../../ui/ui.tsx';
 import {
   ChoNutDau, ODiemThuong, apDiemVuaLuu, useSaveScore, type Cell,
 } from '../fasttrack/ScoreEntry.tsx';
@@ -80,7 +80,7 @@ function HangChip({ ds, chon, onChon, ct = null }: {
           <button key={k} type="button" aria-pressed={on} onClick={() => onChon(k)}
             title={t('{tenMon} — đã nhập {daNhap}/{tong}{x}', { tenMon: tenMon(ct, k), daNhap, tong, x: cuaMinh ? '' : `. ${KHONG_PHAN_CONG}` })}
             className={`inline-flex items-center gap-1 min-h-[44px] min-w-[44px] justify-center px-2 rounded-full border text-sm tabular-nums ${
-              on ? 'bg-[color:var(--accent-soft)] border-[color:var(--accent-line)] text-[color:var(--accent-strong)]'
+              on ? CHON
                 : cuaMinh ? 'border-[color:var(--line-strong)] text-slate-200'
                   : 'border-dashed border-[color:var(--line-strong)] text-slate-500'}`}>
             <span className="font-semibold">{tenMonNgan(ct, k)}</span>

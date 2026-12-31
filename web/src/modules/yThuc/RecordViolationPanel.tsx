@@ -447,7 +447,7 @@ function DongViPham({ d, k, nhieu, today, ct, boMon, defaultSkill, editing, sid,
               <div className="flex flex-wrap gap-1.5" role="group" aria-label={VIOLATION_CATEGORY_LABEL[nhom]}>
                 {GOI_Y_VI_PHAM[nhom].map((c) => {
                   const sau = batTatCau(d.ten, dich(c)), chon = coCau(d.ten, dich(c)), dai = !chon && sau.length > VI_PHAM_TEN_TOI_DA;
-                  return <NutChon key={c} nho className={CHIP} chon={chon} disabled={dai} title={dai ? t('Tối đa {n} ký tự', { n: VI_PHAM_TEN_TOI_DA }) : undefined} onClick={() => onSua({ ten: sau })}>{dich(c)}</NutChon>;
+                  return <NutChon dau="✓" key={c} nho className={CHIP} chon={chon} disabled={dai} title={dai ? t('Tối đa {n} ký tự', { n: VI_PHAM_TEN_TOI_DA }) : undefined} onClick={() => onSua({ ten: sau })}>{dich(c)}</NutChon>;
                 })}
               </div>
             </Fragment>

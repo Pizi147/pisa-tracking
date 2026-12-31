@@ -8,7 +8,7 @@ import { LOP_GAN_NHAT_ORDER } from '../yThuc/access.ts';
 import { soTenViet } from '../../../shared/domain/tenViet.ts';
 import { O_TRONG, chuPhanTram, DA_HUY_THAT_SQL,
   ASSESSED_SKILLS, MON_GOP, RATIO_PASS_THRESHOLD, daiCuoiKhoa, type DaiCuoiKhoa, diemW12, HUONG_TIEP_TK_NHAN, LY_DO_DONG_NHAN, PERMISSIONS, chuKetQuaKyThi, ketQuaKyThi, ketQuaThiThat, type KetQuaKyThi, kyThiCuaChuongTrinh, khoangTuan, tuanDauLt, luotDaiDien, tenMonNgan, tuanLich,
-  type HuongTiepTk, type LyDoDong, ATTEMPT_KIND_LABEL, nhanBaiThuong, tenRoute, xepLuot } from '../../../shared/domain/index.ts';
+  type HuongTiepTk, type LyDoDong, ATTEMPT_KIND_LABEL, dauVaoXem, nhanBaiThuong, tenRoute, xepLuot } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notFound } from '../util.ts';
 import { require_, type Principal } from '../permissions.ts';
@@ -263,10 +263,12 @@ export function tongKetLop(p: Principal, classId: number) {
     const luot = gomLuot(luotCua.get(b.id) ?? [], b, !!b.route, homNay);
     const goc = { studentId: h.id as number, ten: h.ten as string, loTrinhId: b.cycle_id as number | null, roiSom: false, dauVao: b.dau_vao as number | null, target: b.target as number | null };
     if (b.route) {
+      /* N593: đầu vào mới có vài kỹ năng thì gửi kèm Overall tạm, chỉ để vẽ; `dauVao` vẫn là số đã lưu. */
+      const vao = dauVaoXem({ overall: b.dau_vao, listening: b.dau_vao_l, reading: b.dau_vao_r, writing: b.dau_vao_w, writing1: b.dau_vao_w1, writing2: b.dau_vao_w2, speaking: b.dau_vao_s });
       const dd = luotDaiDien(luot.map((x) => ({ ...x, huy: x.trangThai === 'cancelled' })));
       const k = (n: string) => dd?.kyNang.find((x) => x.k === n)?.diem ?? null;
       const cuoi = luot.at(-1);
-      return { ...goc, soLuot: luot.filter((x) => x.trangThai !== 'cancelled').length, luotCuoiHuy: cuoi?.trangThai === 'cancelled' ? cuoi.nhan : null,
+      return { ...goc, ...(vao.du ? { dauVaoTam: vao } : {}), soLuot: luot.filter((x) => x.trangThai !== 'cancelled').length, luotCuoiHuy: cuoi?.trangThai === 'cancelled' ? cuoi.nhan : null,
         luotCuoi: dd ? { nhan: dd.nhan, overall: dd.overall, l: k('listening'), r: k('reading'), w: k('writing'), ...diemW12(k), s: k('speaking') } : null,
         thiThat: khongDiThi(b) ? null : { ovr: b.thi_that_ovr as number | null, l: b.thi_that_l as number | null, r: b.thi_that_r as number | null, w: b.thi_that_w as number | null, s: b.thi_that_s as number | null, ngay: b.thi_that_ngay as string | null, khongThi: !!b.thi_that_khong_thi },
         ketLuan: (khongDiThi(b) ? null : b.ket_luan) as string | null,

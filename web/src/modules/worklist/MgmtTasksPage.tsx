@@ -441,7 +441,7 @@ function UpdateDialog({ onClose, task, onDone }: { onClose: () => void; task: an
       <Field label={t('Trạng thái')} as="div">
         <div className="flex flex-wrap gap-1.5">
           {/* B3-12: nút "Hoàn thành" như Quy chế ("ghi Hoàn thành khi xong"). */}
-          {TASK_PROGRESS.filter((s) => s !== 'paused' || progress === 'paused').map((s) => <NutChon   /* CV-M2 (N100): bỏ Tạm ngưng (việc cũ đang Tạm ngưng vẫn hiện) */ key={s} nho chon={progress === s} onClick={() => setProgress(s)}>{s === 'done' ? t('Hoàn thành') : TASK_PROGRESS_LABEL[s]}</NutChon>)}
+          {TASK_PROGRESS.filter((s) => s !== 'paused' || progress === 'paused').map((s) => <NutChon dau={null}   /* CV-M2 (N100): bỏ Tạm ngưng (việc cũ đang Tạm ngưng vẫn hiện) */ key={s} nho chon={progress === s} onClick={() => setProgress(s)}>{s === 'done' ? t('Hoàn thành') : TASK_PROGRESS_LABEL[s]}</NutChon>)}
         </div>
       </Field>
       {needReason && (
@@ -477,8 +477,8 @@ function UpdateDialog({ onClose, task, onDone }: { onClose: () => void; task: an
 /** Ô "Loại việc" (V2): Trong kỳ │ Dài hạn — chip, chọn một. */
 const OLoaiViec = ({ value, onChange }: { value: string; onChange: (v: 'in_period' | 'long_term') => void }) => (
   <div role="group" aria-label={t('Loại việc')} className="flex flex-wrap gap-1.5">
-    <NutChon nho chon={value === 'in_period'} onClick={() => onChange('in_period')}>{t('Trong kỳ')}</NutChon>
-    <NutChon nho chon={value === 'long_term'} onClick={() => onChange('long_term')}>{t('Dài hạn')}</NutChon>
+    <NutChon dau={null} nho chon={value === 'in_period'} onClick={() => onChange('in_period')}>{t('Trong kỳ')}</NutChon>
+    <NutChon dau={null} nho chon={value === 'long_term'} onClick={() => onChange('long_term')}>{t('Dài hạn')}</NutChon>
   </div>
 );
 
@@ -494,7 +494,7 @@ function OLap({ value, onChange, id }: { value: LapForm; onChange: (v: LapForm) 
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2" id={id}>
       <span className="flex flex-wrap gap-1.5">
         {(['khong', 'tuan', 'thang'] as const).map((k) => (
-          <NutChon key={k} nho chon={value.kieu === k} onClick={() => onChange({ ...value, kieu: k })}>{k === 'khong' ? t('Không') : k === 'tuan' ? t('Hằng tuần') : t('Hằng tháng')}</NutChon>
+          <NutChon dau={null} key={k} nho chon={value.kieu === k} onClick={() => onChange({ ...value, kieu: k })}>{k === 'khong' ? t('Không') : k === 'tuan' ? t('Hằng tuần') : t('Hằng tháng')}</NutChon>
         ))}
       </span>
       {value.kieu === 'tuan' && (

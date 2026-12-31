@@ -113,12 +113,12 @@ export async function runPrCongViecMoiTests(t: YThucTestKit) {
     const r = d.demHop([y(quyet, '2026-12-21'), y(quyet, '2026-12-22'), y(quyet, '2026-12-24'), y(quyet, '2026-12-25'), y(quyet, null), y(biet, '2026-12-22')], '2026-12-22');
     assert(r.tong === 5 && r.quaHan === 1 && r.ganHan === 2, JSON.stringify(r));
   });
-  check('CVM-12 · N349 chỗ vẽ: Mọi việc và lọc Đã hoàn thành không tô; Hôm nay vàng cả chữ và số; mục khác chỉ số; Chờ duyệt cùng luật; Đang theo dõi chia mục nên màu chỉ ở ngày hạn từng dòng (khung v75)', () => {
+  check('CVM-12 · N349 chỗ vẽ: Mọi việc và lọc Đã hoàn thành không tô; Hôm nay vàng tên; viên số không tô vàng (N590); Đang theo dõi chia mục nên màu chỉ ở ngày hạn từng dòng (khung v75)', () => {
     const doc = (f: string) => readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
     const tab = doc('web/src/modules/congViec/HoTroHocVienTab.tsx'), ds = doc('web/src/modules/congViec/DanhSachViec.tsx'), td = doc('web/src/modules/congViec/TabTheoDoi.tsx'), yc = doc('web/src/modules/duyet/DsDuyet.tsx');
     assert(tab.includes("const mau = k === 'tat-ca' ? null : mauMuc(b);") && tab.includes("if (tt === 'da') return { so: xongK };"), 'cột mục');
-    assert(ds.includes("gan={mauMuc(d) !== 'vang' ? undefined : m.key === 'han-hom-nay' ? 'ca' : 'so'}") && ds.includes("gan === 'ca' ? 'text-soon'") && ds.includes("gan && i === 1 ? 'text-soon'"), 'đầu mục');
-    assert(!td.includes('gan={') && (td.match(/mucHan\(han, hn\)|mucHan\(d\.han, hn\)/g) ?? []).length === 4 && yc.includes('dyc-gan'), 'Đang theo dõi, Chờ duyệt');
+    assert(ds.includes("gan={m.key === 'han-hom-nay' && mauMuc(d) === 'vang'}") && ds.includes("gan ? 'text-soon'"), 'đầu mục');
+    assert(!td.includes('gan={') && (td.match(/mucHan\(han, hn\)|mucHan\(d\.han, hn\)/g) ?? []).length === 4 && !yc.includes('dyc-gan'), 'Đang theo dõi, Chờ duyệt');
     assert(/\.cv-m-so\.vang \{ color: var\(--warn\)/.test(doc('web/src/index.css')), 'màu vàng');
   });
 

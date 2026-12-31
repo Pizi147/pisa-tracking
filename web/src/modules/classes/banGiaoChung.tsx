@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Nhan, type ToneNhan } from '../../ui/Nhan.tsx';
+import { BadgeMo, Nhan, type ToneNhan } from '../../ui/Nhan.tsx';
 import { useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import type { useToast } from '../../ui/Toast.tsx';
 import { ngayNgan, tuanLich, viecDoNgoaiLe, type TuDien } from '@shared/domain/index.ts';
@@ -211,7 +211,7 @@ export function DsEmBanGiao<T extends { id: number; ten: string }>({ ds, chon, o
     <div className="min-w-0">
       {dau && <div className="mb-2 grid gap-2">{dau}</div>}
       <ul ref={ref} role="listbox" aria-label={nhan} onKeyDown={phim} className="bg-ds m-0 list-none p-0">
-        <li role="presentation" className="bg-ds-dau tabular-nums">{t('HV · {n}', { n: ds.length })}</li>
+        <li role="presentation" className="bg-ds-dau gap-2">{t('HV')} <BadgeMo so={ds.length} /></li>
         {ds.map((e) => {
           const tt = trangThai?.(e) ?? null;
           return (

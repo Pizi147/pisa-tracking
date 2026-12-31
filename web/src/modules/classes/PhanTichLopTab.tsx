@@ -133,7 +133,7 @@ function BangKyNangLop({ d, ft, tenKn, classId, daKetThuc, muon, onDaLuu }: { d:
       <>
         {s.dang + s.coPa + s.xong > 0 && (
           <tr className="knl-hv knl-case"><td colSpan={cot.length} className="td">
-            {([['dang-theo-doi', t('Case đang theo dõi'), s.dang], ['da-co-pa', t('Case đã có PA'), s.coPa], ['da-xong', t('Case đã xong'), s.xong]] as const).map(([k, ten, n]) => (
+            {([['dang-theo-doi', t('Case đang mở'), s.dang], ['da-co-pa', t('Case đã có PA'), s.coPa], ['da-xong', t('Case đã xong'), s.xong]] as const).map(([k, ten, n]) => (
               <span key={k} className="mr-6 inline-block">{ten} {soCase(h, n, k, ten)}</span>
             ))}
           </td></tr>

@@ -3,7 +3,7 @@ import { LOAI_HAN_CUA_VIEC, bacDu } from '@shared/domain/index.ts';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
-import { ChipBacNho } from '../yThuc/DongYt31.tsx';
+import { BacVp } from '../../ui/BadgeDuKien.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import type { KhoiGv } from './KhoiGiaoViec.tsx';
 
@@ -15,7 +15,7 @@ export type DauPanel = ReturnType<typeof dauViec>;
 /** PR-C (N293): chip ngữ cảnh của việc con trên dòng HV · lớp — "SOS 3" / "RP2"; theo việc chính máy chủ trả (BPXL không có việc chính → không chip). */
 export const chipNguon = (g: Pick<KhoiGv, 'viecChinh'> | null | undefined): ReactNode => {
   const c = g?.viecChinh;
-  return c?.sos ? <ChipSos muc={c.sos} tinh /> : c?.bac ? <ChipBacNho nhan={bacDu(c.bac)} /> : null;
+  return c?.sos ? <ChipSos muc={c.sos} tinh /> : c?.bac ? <BacVp nho nhan={c.bac} /> : null;
 };
 /* PR-20b B5-02: việc đã xong (`xong`, mở từ Đã hoàn thành) — không vẽ hạn ở đầu (ngày xong ở hàng Hoàn thành; khối Hạn vẽ xám). */
 export function dauTuViec(it: Pick<WorkItem, 'group' | 'due' | 'gio' | 'ky' | 'studentId' | 'studentName' | 'classCode' | 'xong'>, ngCanh?: ReactNode): DauPanel {

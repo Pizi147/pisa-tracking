@@ -3,15 +3,16 @@ import { VIOLATION_CATEGORIES, laMonRieng, tenMonNgan, VIOLATION_CATEGORY_LABEL,
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { api } from '../../lib/api.ts';
 import { gioNayCua } from '../../lib/dongHo.ts';
-import { BadgeDuKien } from '../../ui/BadgeDuKien.tsx';
+import { BadgeDuKien, BacVp } from '../../ui/BadgeDuKien.tsx';
 import { MuiChev, MuiTenMo } from '../../ui/HangNhom.tsx';
 import { DauQuaHan, GioHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { OTvvTaiDong } from '../congViec/OGanTvv.tsx';
 import { NhanDeXuat } from './DongViPham.tsx';
-import { BuocGon, ChipBacNho, DaThuHoi, KEP, KetQuaHopDong, NutKhoiPhucLan, NutKhoiPhucRut, nhanLanCho, tuNut } from './DongYt31.tsx';
+import { BuocGon, DaThuHoi, KEP, KetQuaHopDong, NutKhoiPhucLan, NutKhoiPhucRut, nhanLanCho, tuNut } from './DongYt31.tsx';
 import { TuyenTaiHs } from './DongTuyenHs.tsx';
 import { lamMoiYThucCua, type DongThoiGianYt, type TomTuyen, type YThucHocVien } from './kieu.ts';
+import { NutXemThem } from '../../ui/PhanTrang.tsx';
 
 /*
  * Đợt 40b (N494, khung `thiet-ke/v75` màn 7 và 6): VI PHẠM BỐN TẦNG, Cần xử lý · Đang chờ · Bậc · Lịch sử. Hồ sơ lớp và Hồ sơ HV dùng chung;
@@ -226,7 +227,7 @@ export function DsLichSu({ dong, tra, tenHv, canManage, nut, dangMo, onMoVp, onM
           {khacNgay && <small>{t('Vi phạm {ngay}', { ngay: ngayVp.map(ngayNgan).join(', ') })}</small>}{phu(daBaoPh(x.baoPh), !!x.soTep && t('{soTep} tệp', { soTep: x.soTep }))}
           {x.baoPh?.lan?.noiDung && <small>{t('Kết quả: {x}', { x: x.baoPh.lan.noiDung })}</small>}{x.ketQuaHop && <small><KetQuaHopDong kq={x.ketQuaHop} /></small>}</span>
         {nguoiGhi.length > 1 ? <span title={nguoiGhi.join(', ')}>{t('{n} người', { n: nguoiGhi.length })}</span> : <TenGon ten={nguoiGhi[0] ?? null} />}
-        <span className="vp4-cach">{x.status === 'thu_hoi' ? <DaThuHoi onMo={() => onMoXl(x.id)} /> : x.status === 'cho_duyet' ? <BadgeDuKien nhan={x.nhan} /> : <span className="flex" title={dich(x.nhan)}><ChipBacNho nhan={tenBac(x.nhan)} onMo={() => onMoXl(x.id)} /></span>}
+        <span className="vp4-cach">{x.status === 'thu_hoi' ? <DaThuHoi onMo={() => onMoXl(x.id)} /> : x.status === 'cho_duyet' ? <BadgeDuKien nhan={x.nhan} /> : <span className="flex"><BacVp nho nhan={x.nhan} title={dich(x.nhan)} doc={t('Xem lần xử lý · {nhan}', { nhan: tenBac(x.nhan) })} onMo={() => onMoXl(x.id)} /></span>}
           {phu(x.status === 'thu_hoi' || x.status === 'done' ? x.nguoi : dich(x.statusLabel))}</span>
         {cot['data-nut'] && <span className="vp4-nut">{nut(x)}</span>}
       </li>
@@ -248,7 +249,7 @@ export function DsLichSu({ dong, tra, tenHv, canManage, nut, dangMo, onMoVp, onM
       <li aria-hidden className="vp4-ls vp4-dauc" {...cot}><span>{t('Ngày')}</span>{tenHv && <span>{t('Học viên')}</span>}<span>{t('Vi phạm')}</span><span>{t('Người ghi')}</span><span>{t('Kết quả')}</span>{cot['data-nut'] && <span />}</li>
       {(het ? ds : ds.slice(0, TRANG)).map((x) => x.ve())}
     </ul>
-    {!het && ds.length > TRANG && <button type="button" className="vp4-them" onClick={() => setHet(true)}>{t('Xem thêm {n}', { n: ds.length - TRANG })}<MuiChev mo cl="shrink-0" /></button>}
+    {ds.length > TRANG && <NutXemThem n={ds.length - TRANG} mo={het} onBam={() => setHet((x) => !x)} />}
   </>;
 }
 

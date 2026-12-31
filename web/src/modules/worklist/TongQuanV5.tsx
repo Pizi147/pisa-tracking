@@ -6,7 +6,7 @@ import { OChiSo } from '../../ui/ui.tsx';
 import { OSo } from '../../ui/OSo.tsx';
 import { DaiChiSo as DaiChiSoMong, ODai, SoDen as SoDenDai, SoTinh } from '../../ui/DaiChiSo.tsx';
 import { LOP_OSO, VUNG_BAM_SO } from '../../ui/SoLieu.tsx';
-import { OTrong, CHIP_SOS, lopSos } from '../../ui/Nhan.tsx';
+import { OTrong, NhanS } from '../../ui/Nhan.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { O_TRONG, rateView, thamSoCt, tuanLich, type ChuongTrinh, type PhanTichGvKq, type OPtGv } from '@shared/domain/index.ts';
@@ -85,16 +85,16 @@ const SoDen = ({ n, to, className = '' }: { n: number; to: string; className?: s
 const tenDen = (ten: string, n: number) => (n > 0 ? `${ten} ›` : ten);   // không ngắt: 375 xuống dòng thì "›" đi cùng chữ cuối
 
 /**
- * SOS MỘT KIỂU (mockup v8: Lớp cần chú ý, Lớp tôi chủ nhiệm, đầu Hồ sơ lớp): chip mức (MAU-MUC) + ô số HV ngoài chip + "HV" chữ phụ, mỗi mức một cụm
+ * SOS MỘT KIỂU (N589): nhãn S3 · S2 · S1 (mức nặng trước) + ô số HV ngoài nhãn, mỗi mức một cụm
  * không xuống dòng; mức 0 không vẽ. 1440 một dòng, 375 xuống dòng giữa các cụm.
  */
 export function SosDem({ muc, o }: { muc: readonly number[]; o: (i: number, n: number) => ReactNode }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-x-3.5 gap-y-1.5 sm:flex-nowrap">
-      {muc.map((n, i) => n > 0 && (
+      {[2, 1, 0].map((i) => muc[i] > 0 && (
         <span key={i} className="inline-flex items-center gap-1.5 whitespace-nowrap">
-          {/* AUDIT-UI B1: đơn vị "HV" ở tiêu đề cột ("SOS hiện tại · HV"), ô chỉ còn chip + số. */}
-          <span className={`${CHIP_SOS} ${lopSos(i + 1)}`}>SOS {i + 1}</span>{o(i, n)}
+          {/* AUDIT-UI B1: đơn vị "HV" ở tiêu đề cột ("SOS hiện tại · HV"), ô chỉ còn nhãn + số. */}
+          <NhanS muc={i + 1} />{o(i, muc[i])}
         </span>
       ))}
     </span>
@@ -116,22 +116,22 @@ export function PhuSo3({ o }: { o: OPtGv | undefined }) {
     <>
       <span className="inline-flex flex-wrap justify-[inherit] gap-x-1 tabular-nums">
         {phan.map((x, i) => <span key={i} className="whitespace-nowrap">{x}{i < phan.length - 1 || (s.chua ?? 0) > 0 ? ' ·' : ''}</span>)}
-        {(s.chua ?? 0) > 0 && <span className="whitespace-nowrap font-semibold text-bad">{t('{n} chưa làm', { n: s.chua })}</span>}
+        {(s.chua ?? 0) > 0 && <span className="whitespace-nowrap font-semibold text-bad">{t('{n} chưa xong', { n: s.chua })}</span>}
       </span>
       {chung > 0 && <span className="block text-[12px] text-dim">{t('+ {n} S chéo chung', { n: chung })}</span>}
     </>
   );
 }
 /** Công tắc hai nút ngoài tiêu đề bảng (đầu thẻ). */
-/** `v8` (mockup v8 `.doan.nho`): khối liền cao 30 (375: 44 full bề rộng, chia đều), mục chọn đậm chữ chính + gạch đáy 2 px nhấn. */
+/** `v8` (mockup v8 `.doan.nho`): khối liền cao 30 (375: 44 full bề rộng, chia đều), mục chọn đậm chữ chính + viền nhấn 1 px bốn cạnh (N589). */
 export function CongTac<K extends string>({ value, onChange, muc, v8 }: { value: K; onChange: (k: K) => void; muc: [K, string][]; v8?: boolean }) {
   return (
     <span role="group" aria-label={t('Lọc')} className={`inline-flex overflow-hidden rounded-lg border ${v8 ? 'max-sm:w-full' : ''}`} style={{ borderColor: 'var(--line-strong)' }}>
       {muc.map(([k, nhan], i) => (
         <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)} style={v8 ? { borderColor: 'var(--line-strong)' } : undefined}
           className={v8 ? `min-h-[44px] whitespace-nowrap px-2.5 text-[13px] max-sm:flex-1 max-sm:text-sm sm:min-h-[28px] ${i ? 'border-l' : ''} ${value === k
-            ? 'bg-[color:var(--accent-soft)] font-bold text-slate-100 shadow-[inset_0_-2px_0_var(--accent)]' : 'font-medium text-slate-400 hover:text-slate-200'}`
-            : `min-h-[44px] px-3 text-[13px] sm:min-h-[30px] ${value === k ? 'bg-[color:var(--accent-soft)] font-semibold text-[color:var(--accent)]' : 'text-slate-400'}`}>{nhan}</button>
+            ? 'bg-[color:var(--accent-soft)] font-bold text-slate-100 shadow-[inset_0_0_0_1px_var(--accent)]' : 'font-medium text-slate-400 hover:text-slate-200'}`
+            : `min-h-[44px] px-3 text-[13px] sm:min-h-[30px] ${value === k ? 'bg-[color:var(--accent-soft)] font-semibold text-slate-100 shadow-[inset_0_0_0_1px_var(--accent)]' : 'text-slate-400'}`}>{nhan}</button>
       ))}
     </span>
   );
@@ -140,12 +140,6 @@ export function CongTac<K extends string>({ value, onChange, muc, v8 }: { value:
 export const kyChu = (k: { tu: string; den: string }) => `${tuanLich(k.tu)} – ${tuanLich(k.den)}`;
 /** Ô "Thi tháng này": định nghĩa vào ⓘ. */
 const LUAT_THI = t('HV có ngày thi thật đã chốt trong tháng này.');
-
-/** Số đếm đầu khối (⑤ G2): khung viền nhỏ cạnh tên khối — "Chờ duyệt 10", "Lớp cần chú ý 4". */
-export const DemDau = ({ n }: { n: number }) => (
-  <span className="ml-2 inline-flex h-[22px] min-w-[22px] items-center justify-center rounded border px-[7px] align-middle text-xs font-semibold tabular-nums text-[color:var(--text)]"
-    style={{ borderColor: 'var(--line-strong)', background: 'var(--surface)' }}>{n}</span>
-);
 
 export const tyLeGv = (o: OPtGv | undefined): TyLeV5 | null => (!o || o.k === 'na' ? null : o.k === 'rong' ? { dat: 0, mau: 0 } : { dat: o.dung, mau: o.tong, ...(o.pt != null ? { pt: o.pt } : {}) });
 export const gopKq = (kq: Record<string, OPtGv>): TyLeV5 | null => {
@@ -218,7 +212,7 @@ export function DaiChiSoTvv({ chiSo, em }: { chiSo: ChiSoTvv | undefined; em: re
     <DaiChiSoMong nhan={t('Chỉ số của tôi')}>
       <OViecCuaToi dai khongBam />
       <ODai nhan={t('Trao đổi với PH đúng hạn')} title={chiSo ? kyChu(chiSo.ky) : undefined} luat={t('Việc Trao đổi với PH đã báo trước hạn / việc Trao đổi với PH phát sinh trong kỳ.')}
-        phu={chiSo && chiSo.baoPh.treXong > 0 ? t('xong trễ {n}', { n: chiSo.baoPh.treXong }) : undefined}>
+        phu={chiSo && chiSo.baoPh.treXong > 0 ? t('làm muộn {n}', { n: chiSo.baoPh.treXong }) : undefined}>
         {!chiSo ? <SoTinh n="…" /> : chiSo.baoPh.tong ? <PhanTram x={{ dat: chiSo.baoPh.dung, mau: chiSo.baoPh.tong }} nguon="/tong-quan/tvv/o?o=bao-ph" tieuDe={t('Trao đổi với PH đúng hạn')} />
           : <span aria-label={t('Chưa có dữ liệu')}><SoTinh n={O_TRONG} /></span>}
       </ODai>

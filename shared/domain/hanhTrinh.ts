@@ -220,10 +220,10 @@ export function trangThaiHop(
   if (i.caseMo.length > 0) {
     const qh = i.caseMo.find((c) => c.quaHan);
     if (qh) return dung(qh.quaHan === 'xac-nhan-pa' ? t('Quá hạn · chờ xác nhận PA') : qh.choNhanXet ? t('Quá hạn · chờ mô tả Case') : t('Quá hạn · chờ xác nhận Case'), 'danger', 'qua-han');   // web tô đỏ (V22: không biểu tượng)
-    if (i.caseMo.some((c) => c.choNguyenNhan)) return dung(t('Cần làm · chờ xác nhận Case'), 'warn', 'can-lam');
-    if (i.caseMo.some((c) => c.choNhanXet)) return dung(t('Cần làm · chờ mô tả Case'), 'warn', 'can-lam');
+    if (i.caseMo.some((c) => c.choNguyenNhan)) return dung(t('Chưa xong · chờ xác nhận Case'), 'warn', 'can-lam');
+    if (i.caseMo.some((c) => c.choNhanXet)) return dung(t('Chưa xong · chờ mô tả Case'), 'warn', 'can-lam');
     if (i.caseMo.some((c) => c.choDuyet)) return dung(t('Chờ duyệt'), 'warn', 'cho-duyet');
-    if (i.caseMo.some((c) => c.soPa === 0)) return dung(t('Cần làm · chưa có PA'), 'warn', 'can-lam');
+    if (i.caseMo.some((c) => c.soPa === 0)) return dung(t('Chưa xong · chưa có PA'), 'warn', 'can-lam');
     const somNhat = i.caseMo.reduce((a, b) => (b.mo < a ? b.mo : a), i.caseMo[0].mo);
     return dung(t('Đang làm · {n} tuần', { n: soTuanTron(somNhat, homNay) }), 'warn', 'dang-lam');   // OV-11d (CA2-3): một màu như tab Học thuật
   }

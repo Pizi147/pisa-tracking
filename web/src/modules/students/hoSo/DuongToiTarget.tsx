@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { lopMuc } from '../../../ui/TyLe.tsx';
-import { chuPhanTram, mucDiemThuong, type MucSo, GIAI_THICH_KCK, KCK, kyNangThiLai, laMt0DauVao, mondayOfDate, ngay, overallTam, shortDate, soMoc, tenBaiThuong, tuanLich } from '@shared/domain/index.ts';
+import { chuPhanTram, mucDiemThuong, type MucSo, GIAI_THICH_KCK, KCK, dauVaoXem, kyNangThiLai, laMt0DauVao, mondayOfDate, ngay, overallTam, shortDate, soMoc, tenBaiThuong, tuanLich } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { invalidate, invalidateGop } from '../../../lib/api.ts';
 import { fmtBand } from '../../../lib/format.ts';
@@ -24,7 +24,7 @@ export type LuotMoc = {
   bands?: Record<string, number | null> | null; vangKn?: string[]; scored?: number; required?: number; tyLeTong?: number | null; nguongDat?: number; mocNguong?: string | null;
 };
 export type LoTrinhMoc = LoTrinhD & { khongCamKet?: boolean;
-  baseline?: { source: string; score: number | null; attemptId: number | null; note: string | null } | null };
+  baseline?: { source: string; score: number | null; attemptId: number | null; note: string | null; dauVao?: Parameters<typeof dauVaoXem>[0] } | null };
 type HangKn = { category: string; label: string; gap: number | null; score: number | null; total: number | null; tuLopTruoc?: string | null };
 
 const BO_MON = [['listening', 'L'], ['reading', 'R'], ['writing', 'W'], ['speaking', 'S']] as const;
@@ -76,8 +76,8 @@ export function mocDuong(cy: LoTrinhMoc, attempts: readonly LuotMoc[], homNay: s
   /* Lộ trình sau một lần thi thật: máy chủ ghi `note` "KQ thi thật dd/mm/yyyy" (`luatLoTrinh.ts`) → mốc đầu là lần thi đó, không phải Đầu vào. */
   const thiCu = b?.source === 'previous_cycle' ? /^KQ thi thật(?: (\d\d)\/(\d\d)\/(\d{4}))?/.exec(b.note ?? '') : null;
   const nhanVao = thiCu ? t('Thi thật') : t('Đầu vào');
-  const tamVao = b?.score == null ? overallTam(mt0?.bands) : null, vVao = b?.score ?? tamVao?.v ?? null;   // N539 ㉔: MT0 còn thiếu kỹ năng
-  const vao: Moc = { khoa: 'vao', loai: thiCu ? 'thi' : 'vao', v: vVao, du: tamVao?.du, ten: nhanVao, nhan: nhanVao, gon: nhanVao, iso: '', ngayTruoc: thiCu?.[1] ? `${thiCu[3]}-${thiCu[2]}-${thiCu[1]}` : undefined,
+  const { v: vVao, du: duVao } = dauVaoXem({ ...(cy.ratio ? null : b?.dauVao ?? mt0?.bands), overall: b?.score });   // N539 ㉔, N593: còn thiếu kỹ năng thì số tạm
+  const vao: Moc = { khoa: 'vao', loai: thiCu ? 'thi' : 'vao', v: vVao, du: duVao, ten: nhanVao, nhan: nhanVao, gon: nhanVao, iso: '', ngayTruoc: thiCu?.[1] ? `${thiCu[3]}-${thiCu[2]}-${thiCu[1]}` : undefined,
     tuan: thiCu?.[1] ? ngay(`${thiCu[3]}-${thiCu[2]}-${thiCu[1]}`, homNay) : mt0?.weekStart ? tuanLich(mt0.weekStart, homNay) : null, cho: vVao == null ? t('Chưa có điểm') : null };
   return vVao != null || (!cy.ratio && !ds.length) ? [vao, ...ds] : ds;
 }

@@ -182,8 +182,8 @@ export function PanelKhongDat({ studentId, studentName, lop, ct, monTruot, ban: 
         conThieu: lf.conThieu(loi), chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={luu}>{t('Lưu')}</button> }}>
       <Khoi tieuDe={t('Nguyên nhân')}>
         <div {...lf.o(loi, 'nguyen-nhan')} tabIndex={-1} role="radiogroup" aria-label={t('Nguyên nhân')} className="grid grid-cols-2 gap-2 outline-none">
-          <NutChon chon={nn === 'trung_tam'} onClick={() => setNn('trung_tam')} className="justify-center">{t('Trung tâm')}</NutChon>
-          <NutChon chon={nn === 'hoc_sinh'} onClick={() => setNn('hoc_sinh')} className="justify-center">{t('Học viên')}</NutChon>
+          <NutChon dau={null} chon={nn === 'trung_tam'} onClick={() => setNn('trung_tam')} className="justify-center">{t('Trung tâm')}</NutChon>
+          <NutChon dau={null} chon={nn === 'hoc_sinh'} onClick={() => setNn('hoc_sinh')} className="justify-center">{t('Học viên')}</NutChon>
         </div>
         {lf.loiCua(loi, 'nguyen-nhan') && <span className="mt-1 block text-xs text-late">{lf.loiCua(loi, 'nguyen-nhan')}</span>}
         <p className="m-0 mt-1 text-xs text-slate-500">

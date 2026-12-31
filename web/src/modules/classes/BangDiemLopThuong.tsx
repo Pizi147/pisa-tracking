@@ -13,7 +13,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { Empty, Skeleton, TargetText } from '../../ui/ui.tsx';
 import { MenuDong, NUT_BA_CHAM } from '../../ui/MenuDong.tsx';
-import { OTrong, ChipHan, Nhan, NhanKetPa } from '../../ui/Nhan.tsx';
+import { OTrong, BadgeMo, ChipHan, Nhan, NhanKetPa } from '../../ui/Nhan.tsx';
 import { TheDong, useDienThoai } from '../../ui/TheDong.tsx';
 import { NutXep } from '../../ui/Bang.tsx';
 import { SoTiLe, lopMuc } from '../../ui/TyLe.tsx';
@@ -189,7 +189,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
       <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-4 text-[14px] font-bold text-slate-100">
         <MuiChev noi mo={false} />
         {t('Đã chuyển · đang bổ trợ')}
-        <span className="inline-flex h-[22px] items-center rounded border px-1.5 text-xs font-bold tabular-nums" style={{ borderColor: 'var(--line-strong)' }}>{t('{n} HV', { n: boTro.length })}</span>
+        <BadgeMo so={boTro.length} chu={t('{n} HV', { n: boTro.length })} />
       </summary>
       <ul className="m-0 list-none p-0">
         {boTro.map((s) => (
@@ -494,7 +494,9 @@ function MoRongThuong({ s, moc, mon, khongTest, chot, ct, ds, homNay, coTheBaoCa
   const nguoiPa = c0?.pas.find((p) => p.nguoi)?.nguoi ?? null;
   const coPa = caKn.slice(0, 2).some((c) => c.pas.length > 0);
   return (
-    <div className={`grid items-start gap-4 ${anDiem ? '' : 'lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'}`}>
+    /* K9: khối trái đủ cho "Progress Test" 104 + mỗi môn 62 ("✗ 20/40" 58) + % 40 + Kỳ vọng 50 + đệm, viền khối 30. */
+    <div className={`grid items-start gap-4 ${anDiem ? '' : 'lg:grid-cols-[minmax(var(--trai),5fr)_minmax(0,7fr)]'}`}
+      style={{ '--trai': `${104 + 62 * mon.length + (coPt ? 40 : 0) + (khongTest ? 0 : 50) + 30}px` } as CSSProperties}>
       {!anDiem && <section className={KHOI} style={{ borderColor: 'var(--line)' }} aria-label={t('Điểm theo lượt')}>
         <div className="flex items-center gap-3">
           <h4 className={MUC_H}>{t('Điểm theo lượt')}</h4>
@@ -504,17 +506,17 @@ function MoRongThuong({ s, moc, mon, khongTest, chot, ct, ds, homNay, coTheBaoCa
         {coDiem.length || s.dauVao ? (
           <table className="w-full table-fixed text-sm">
             <thead><tr className="text-xs font-medium text-faint">
-              <th className="w-[30%] pb-1.5 text-left font-medium">{t('Lượt')}</th>
+              <th className="w-[30%] pb-1.5 text-left sm:w-[104px] font-medium">{t('Lượt')}</th>
               {mon.map((k) => <th key={k} className="pb-1.5 text-center font-medium"><abbr className="no-underline" title={tenMon(ct, k)}>{tenMonNgan(ct, k)}</abbr></th>)}
-              {coPt && <th className="pb-1.5 text-center font-medium">%</th>}
-              {!khongTest && <th className="pb-1.5 text-center font-medium max-sm:hidden">{t('Kỳ vọng')}</th>}
+              {coPt && <th className="pb-1.5 text-center font-medium sm:w-10">%</th>}
+              {!khongTest && <th className="w-[50px] whitespace-nowrap pb-1.5 text-center font-medium max-sm:hidden">{t('Kỳ vọng')}</th>}
             </tr></thead>
             <tbody>
               {[...coDiem].reverse().map((m, i) => (
                 <tr key={m.kind} className="border-t" style={{ borderColor: 'var(--line)' }}>
-                  <td className="py-2 pr-2">
-                    {/* QC-GAN: 375 cột Lượt hẹp — tên lượt xuống dòng, không dính ô điểm. */}
-                    <span className={`block text-slate-100 sm:whitespace-nowrap ${i === 0 ? 'font-bold' : 'font-normal'}`}>{m.nhan}</span>
+                  <td className="py-2 pr-2 sm:pr-0">
+                    {/* QC-GAN: cột Lượt hẹp — tên lượt dài xuống dòng, không dính ô điểm. */}
+                    <span className={`block text-slate-100 ${i === 0 ? 'font-bold' : 'font-normal'}`}>{m.nhan}</span>
                     {m.tuan && <small className="block whitespace-nowrap text-xs font-medium text-faint">{tuanLich(m.tuan, homNay)}</small>}
                   </td>
                   {mon.map((k) => <td key={k} className="py-2 text-center"><ODiemThuong o={m.o[k] ?? null} lu={m.lu} gon={dienThoai} /></td>)}
@@ -553,7 +555,7 @@ function MoRongThuong({ s, moc, mon, khongTest, chot, ct, ds, homNay, coTheBaoCa
             const qua = cs.some((c) => c.quaHan);
             return (
               <button key={k} type="button" aria-pressed={kn === k} onClick={() => setChon(k)}
-                className={`grid gap-1 rounded-lg border px-2.5 py-2 text-left max-sm:justify-items-center max-sm:px-1 max-sm:py-1.5 ${kn === k ? 'bg-[color:var(--accent-soft)] shadow-[inset_0_0_0_1px_var(--accent)] [border-color:var(--accent)]' : 'bg-[color:var(--surface)] [border-color:var(--line)] hover:[border-color:var(--accent)]'}`}>
+                className={`grid gap-1 rounded-lg border px-2.5 py-2 text-left max-sm:justify-items-center max-sm:px-1 max-sm:py-1.5 ${kn === k ? 'bg-[color:var(--accent-soft)] [border-color:var(--accent)]' : 'bg-[color:var(--surface)] [border-color:var(--line)] hover:[border-color:var(--accent)]'}`}>
                 <span className={`text-[13px] font-bold ${qua ? 'text-late' : 'text-slate-100'}`} title={k === 'chung' ? hangChung?.tenDu : tenMon(ct, k)}>{k === 'chung' ? hangChung?.nhan : tenMonNgan(ct, k)}{qua && <span className="sr-only"> · {t('quá hạn')}</span>}</span>
                 {k !== 'chung' && !anDiem && <span className="text-[14px] font-bold tabular-nums">{truoc?.score != null && sau?.score != null && <span className="max-sm:hidden">{truoc.score} → </span>}<ODiemThuong o={sau} lu={moi?.lu} /></span>}
                 <span className={`text-xs max-sm:hidden ${qua ? 'font-semibold text-late' : 'text-dim'}`}>{!e ? (chot.data ? t('Không Case') : '…') : cs.length ? (cs.some((c) => c.pas.length > 0) ? t('Có Case · có PA') : t('Có Case')) : t('Không Case')}</span>

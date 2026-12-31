@@ -33,7 +33,7 @@ export const KHOI_VANG = { borderColor: 'rgb(var(--soon-line-rgb))', background:
 /** OV-13l (mockup bước tiếp mục 4): lựa chọn ĐẦU của ô Tuần bắt đầu — "Ngay hôm nay · T5 15/10" = chuyển ngay khi lưu, không hoàn tác. */
 export function NutHomNay({ homNay, chon, onClick, nho }: { homNay: string | null; chon: boolean; onClick: () => void; nho?: boolean }) {
   if (!homNay) return null;
-  return <NutChon nho={nho} chon={chon} onClick={onClick}>{t('Ngay hôm nay')} <span className="tabular-nums text-slate-400">{ngay(homNay)}</span></NutChon>;
+  return <NutChon dau={null} nho={nho} chon={chon} onClick={onClick}>{t('Ngay hôm nay')} <span className="tabular-nums text-slate-400">{ngay(homNay)}</span></NutChon>;
 }
 
 /** Ô tuần chỉ nhận Thứ Hai từ TUẦN SAU trở đi (Q5) — `tuanChon` do máy chủ trả (`tuanChonDuoc`). `rong`: không chặn trên (tuần xem lại của Tạm dừng học (bảo lưu)). */
@@ -70,8 +70,8 @@ export function OTuanBatDau({ tuanChon, tuan, setTuan, homNay, oProps }: {
     <>
       <div {...oProps} tabIndex={-1} className="flex flex-wrap gap-1.5 outline-none">
         <NutHomNay homNay={homNay} chon={!!homNay && tuan === homNay && !khac} onClick={() => { if (homNay) setTuan(homNay); setKhac(false); }} />
-        {nut.map((t) => <NutChon key={t} chon={tuan === t && !khac} onClick={() => { setTuan(t); setKhac(false); }}>{tuanLich(t, homNay)}</NutChon>)}
-        <NutChon chon={ngoai} onClick={() => setKhac(true)}>{t('Chọn tuần')}</NutChon>
+        {nut.map((t) => <NutChon dau={null} key={t} chon={tuan === t && !khac} onClick={() => { setTuan(t); setKhac(false); }}>{tuanLich(t, homNay)}</NutChon>)}
+        <NutChon dau={null} chon={ngoai} onClick={() => setKhac(true)}>{t('Chọn tuần')}</NutChon>
       </div>
       {ngoai && (
         <div className="mt-2 max-w-[11rem]">

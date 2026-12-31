@@ -13,6 +13,8 @@ import { HaiBan } from '../../ui/HaiBan.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { ChuLuu, type TtLuu } from '../../ui/KhuonViec.tsx';
 import { ODiem } from '../../ui/ODiem.tsx';
+import { BacVp } from '../../ui/BadgeDuKien.tsx';
+import { BadgeMo } from '../../ui/Nhan.tsx';
 import { NgaySinh } from './TenEm.tsx';
 import { tenViet } from './NguoiVietBc.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
@@ -223,9 +225,6 @@ export function KhungThamKhao({ lopId, mo, onDong }: { lopId: number; mo: MoTham
 }
 
 
-/** Chip bậc: màu theo thang như Danh sách Học Viên (RP vàng, WL đỏ). */
-const ChipBac = ({ bac }: { bac: string }) => <span className={`chip-bac ${/^(RP|REPARATION)/i.test(bac) ? 'rp' : /^(WL|WARNING|Đình chỉ)/i.test(bac) ? 'wl' : ''}`}>{dich(bac)}</span>;
-
 function HangThamKhao({ phan, em, tk, ky, bo, onMo }: { phan: PhanBc; em: EmPhan; tk: ThamKhao; ky: string; /** Tên ngắn từng phần (hàng điểm). */ bo: ReadonlyMap<string, string>; onMo: (m: MoThamKhao) => void }) {
   const x = tk.em.get(em.id);
   if (phan.khoa !== 'chung') {
@@ -243,13 +242,13 @@ function HangThamKhao({ phan, em, tk, ky, bo, onMo }: { phan: PhanBc; em: EmPhan
   for (const [k, ten] of bo) { const g = x?.diem?.[k]; if (g) luot.set(g.luot, [...(luot.get(g.luot) ?? []), [ten, g]]); }
   return (
     <>
-      {tk.yThuc && <div className="bbc-hang"><span>{t('Ý thức')}</span><div className="bbc-dd">{x?.bac ? <ChipBac bac={x.bac} /> : <span>{t('Không có bậc')}</span>}</div></div>}
+      {tk.yThuc && <div className="bbc-hang"><span>{t('Ý thức')}</span><div className="bbc-dd">{x?.bac ? <BacVp nhan={x.bac} /> : <span>{t('Không có bậc')}</span>}</div></div>}
       {tk.yThuc && (
         <div className="bbc-hang"><span>{ky ? t('Vi phạm {ky}', { ky }) : t('Vi phạm')}</span>
           {vp.length ? <ul>{vp.map((v) => {
             const kq = nhanCachXuLy(v);
             return <li key={v.id}><button type="button" className="bbc-tk vp" title={v.chu} onClick={() => onMo({ loai: 'vi-pham', em: em.id, ten: em.ten })}>
-              <span className="d">{ngayNgan(v.ngay)}</span><b>{v.chu}</b>{v.ngay < tk.khoang.tu && v.xuLy?.ngay && <span className="phu">{t('xử lý {ngay}', { ngay: ngayNgan(v.xuLy.ngay) })}</span>}{kq.bac ? <ChipBac bac={kq.nhan} /> : <span className={kq.cho ? 'text-soon' : 'phu'}>{kq.nhan}</span>}</button></li>;
+              <span className="d">{ngayNgan(v.ngay)}</span><b>{v.chu}</b>{v.ngay < tk.khoang.tu && v.xuLy?.ngay && <span className="phu">{t('xử lý {ngay}', { ngay: ngayNgan(v.xuLy.ngay) })}</span>}{kq.bac ? <BacVp nhan={kq.nhan} /> : <span className={kq.cho ? 'text-soon' : 'phu'}>{kq.nhan}</span>}</button></li>;
           })}</ul> : <div className="bbc-dd"><span className="text-dim">{t('Không có')}</span></div>}
         </div>
       )}
@@ -268,7 +267,7 @@ const TIM_HV = <svg width="16" height="16" viewBox="0 0 16 16" fill="none" strok
 export function ConTrongBc({ ds, onMo }: { ds: readonly { id: number; ten: string; o: string }[]; onMo?: (id: number) => void }) {
   return !ds.length ? null : (
     <section className="bbc-trong" aria-label={t('Đã viết, còn trống')}>
-      <h4>{t('Đã viết, còn trống')} <span>{t('{n} HV', { n: ds.length })}</span></h4>
+      <h4>{t('Đã viết, còn trống')} <BadgeMo so={ds.length} chu={t('{n} HV', { n: ds.length })} /></h4>
       <ul>{ds.map((e) => <li key={e.id}>{onMo ? <button type="button" className="link-nho" onClick={() => onMo(e.id)}>{e.ten}</button> : <b>{e.ten}</b>}<span>{e.o}</span></li>)}</ul>
     </section>
   );

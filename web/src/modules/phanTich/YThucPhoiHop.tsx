@@ -240,13 +240,13 @@ export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) 
           <>
             {chiSo(data)}
             <div id="yt-hv" className="scroll-mt-24"><Card bodyClass="p-0">
-              <DauThe ten={t('Học viên cần chú ý')} dem={t('{n} HV', { n: data.hvCanChuY.length })} cachTinh={cachChon} />
+              <DauThe ten={t('Học viên cần chú ý')} dem={data.hvCanChuY.length} cachTinh={cachChon} />
               {data.hvCanChuY.length === 0
                 ? <RongDau chu={t('Không có học viên nào cần chú ý trong {ky}', { ky: nhanKy })} nut={<NutXemToanBo />} />
                 : <><div ref={ptHv.thanh.dauBang} />{dienThoai ? ptHv.cat(data.hvCanChuY).map(theHv) : bang1(ptHv.cat(data.hvCanChuY))}<div className="px-3"><PhanTrang {...ptHv.thanh} duoi /></div></>}
             </Card></div>
             <div id="yt-lop" className="scroll-mt-24"><Card bodyClass="p-0">
-              <DauThe ten={t('Lớp nhiều vi phạm')} dem={t('{n} lớp', { n: [...data.lop, ...(data.gom?.hang ?? [])].filter(coViPhamLop).length })} cachTinh={(
+              <DauThe ten={t('Lớp nhiều vi phạm')} dem={[...data.lop, ...(data.gom?.hang ?? [])].filter(coViPhamLop).length} cachTinh={(
                 <dl className="m-0 space-y-1">
                   <div>{t('xếp theo vi phạm chưa xử lý')}</div>
                   <div><dt className="inline font-semibold text-slate-200">{t('HV có vi phạm')}: </dt><dd className="m-0 inline">{t('Học viên có vi phạm / sĩ số lớp')}</dd></div>

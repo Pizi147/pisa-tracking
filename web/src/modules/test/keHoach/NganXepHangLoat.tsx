@@ -218,7 +218,7 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
         {dsCt.length > 1 && (
           <div className="flex flex-wrap gap-1.5">
             {dsCt.map((c) => (
-              <NutChon key={c} nho chon={ctChon === c} onClick={() => {
+              <NutChon dau={null} key={c} nho chon={ctChon === c} onClick={() => {
                 const cung = lopThuong.some((l) => l.id === classId && l.chuongTrinh === c);
                 if (cung) setCtChon(c); else doi(() => { setCtChon(c); setClassId(lopTuChon(lopThuong.filter((l) => l.chuongTrinh === c))?.id ?? null); });
               }}>{kyHieuLop(c, null) ?? c}</NutChon>
@@ -235,7 +235,7 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
               {dots.map((d) => {
                 const xong = dotXongCaLop(d);
                 return (
-                  <NutChon key={khoaDot(d)} disabled={xong} chon={!!dot && khoaDot(dot) === khoaDot(d)} className={xong ? 'opacity-50' : ''}
+                  <NutChon dau={null} key={khoaDot(d)} disabled={xong} chon={!!dot && khoaDot(dot) === khoaDot(d)} className={xong ? 'opacity-50' : ''}
                     title={xong ? t('Cả lớp đã xong đợt này') : undefined}
                     onClick={() => { if (khoaDot(d) !== dotKey) doi(() => setDot(d)); }}>{tenDot(d)}{xong && <span className="text-slate-400"> · {t('đã xong')}</span>}</NutChon>
                 );

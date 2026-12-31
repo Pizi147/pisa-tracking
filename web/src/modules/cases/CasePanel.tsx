@@ -29,7 +29,7 @@ import { O_TRONG,
 } from '@shared/domain/index.ts';
 import { DongXinYKien } from './DongXinYKien.tsx';
 import { DongBuoiTutor, coTraLoiTutor, tungBuoi } from './BuoiTutorO.tsx';
-import { docDiemChot, kieuDiemCua } from '@shared/domain/index.ts';
+import { CHU_VIEC, docDiemChot, kieuDiemCua } from '@shared/domain/index.ts';
 import type { BuoiTutor, DongDiem, PaKy, TheYeuCauDto } from '@shared/domain/index.ts';
 import type { CaseLuot } from '../yThuc/kieu.ts';
 import { nhatKyPa, ngay, ngayNgan, ngayTheoGioVN, quyCheMoTaCase, quyCheXacNhanS } from '@shared/domain/index.ts';
@@ -57,6 +57,7 @@ import { chuViDoi, DongDoiGv, KhoiBanGiao, type BanGiaoCase, type ViDoi } from '
 import { BinhLuanViec } from '../congViec/BinhLuanViec.tsx';
 import { useTimNguoi } from '../congViec/KhoiGiaoViec.tsx';
 import { GhiVaoLtCu } from '../students/hoSo/loTrinhCu.tsx';
+import { NutXemThem } from '../../ui/PhanTrang.tsx';
 /**
  * MỘT VẤN ĐỀ HỌC VỤ (PR-UX3, N-4, mockup 15 §3) — kể theo hai câu người đọc cần: VẤN ĐỀ gì, và ĐÃ LÀM GÌ (các PA, mỗi PA một
  * thẻ; kết quả các tuần trước ở "Lịch sử cập nhật" thu gọn).
@@ -561,7 +562,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   ) : (
     <div className="muc cs-buoc" data-tt={ttPa}>
       {/* N534: khung nhiều HV (thân ~340 px) thiếu chỗ thì cụm nút xuống hàng, không đẩy panel cuộn ngang. */}
-      <p className={`muc-h ${data.themPaChan && ttPa !== 'xong' ? 'max-sm:flex-wrap' : 'flex-wrap'}`}><span className="whitespace-nowrap">{soPa > 0 && !paThu ? t('Phương án · {n}', { n: soPa }) : t('Phương án')}</span>
+      <p className={`muc-h ${data.themPaChan && ttPa !== 'xong' ? 'max-sm:flex-wrap' : 'flex-wrap'}`}><span className="whitespace-nowrap">{t('Phương án')}</span>{soPa > 0 && !paThu && <span className="dem">{soPa}</span>}
         {paThu && <span className={`muc-phu ${tomRieng ? 'order-last !ml-0 basis-full' : 'min-w-0'}`} data-pa-thu>{tomPa}</span>}
         {!paThu && !!data.paChay?.n && !data.themPaChan && <span className="muc-phu whitespace-nowrap">{t('{n}/{toiDa} PA đang chạy', data.paChay)}</span>}   {/* N157: đủ thì lý do tại nút đã nói "Đủ 3 PA đang chạy" — không lặp */}
         {paChoMoTa && !vw.canEdit && <span className="muc-phu inline-flex items-center gap-1 whitespace-nowrap"><IconKhoa />{t('chờ Mô tả Case')}</span>}
@@ -1463,9 +1464,9 @@ const SO_KY_HIEN = 3;
 /** Các kỳ đã ghi của PA trong thẻ (khung v75), cũ trước mới sau; nhiều hơn ba thì gập kỳ cũ. PA Tutor dùng `KetQuaDaGhi` (có dòng tutor). */
 function KyDaGhi({ ds, homNay, ngan, toi, onSua, lamMoi }: { ds: any[]; homNay: string; ngan: (d: string | null | undefined) => string; toi: number | null; /** Không có = chỉ đọc. */ onSua?: (id: number) => void; lamMoi: () => void }) {
   const [het, setHet] = useState(false);
-  const hien = [...ds].reverse().slice(het ? 0 : -SO_KY_HIEN), an = ds.length - hien.length;
+  const hien = [...ds].reverse().slice(het ? 0 : -SO_KY_HIEN);
   return <>
-    {an > 0 && <button type="button" className="link-nho mt-3 min-h-[44px] sm:min-h-0" onClick={() => setHet(true)}>{t('Xem thêm {n}', { n: an })}</button>}
+    {ds.length > SO_KY_HIEN && <NutXemThem gon cl="mt-3" n={ds.length - SO_KY_HIEN} mo={het} onBam={() => setHet((x) => !x)} />}
     {hien.map((f) => {
       const chu: [string, string | null, string][] = [[f.id, f.note, 'note'], [f.id, f.remainingIssue, 'remaining_issue'], [f.id, f.decisionNote, 'decision_note']];
       return (
@@ -1874,7 +1875,7 @@ function buildLichSu(data: CaseDetail): MucLichSu[] {
   /* 43b: kỳ đang dở lúc đổi người. Nhiều PA cùng hạn một dòng. */
   for (const k of new Map((data.kyChuyen ?? []).map((x) => [`${x.ngay}|${x.han}|${x.no}`, x])).values()) {
     out.push({ key: `k${k.ngay}${k.han}`, on: k.ngay, tuanThi: null, tuanGoc: null, dot: null, tieuDe: t('Kỳ đến {ngay}', { ngay: ngay(k.han) }), ghiChu: null,
-      phai: <span className={`lsc-ket ${k.no ? 'ko' : 'cd'}`}>{k.no ? `${t('Chưa làm')} · ${k.ten}` : chuViDoi(k.vi)}</span> });
+      phai: <span className={`lsc-ket ${k.no ? 'ko' : 'cd'}`}>{k.no ? `${CHU_VIEC.chuaXong} · ${k.ten}` : chuViDoi(k.vi)}</span> });
   }
   for (const f of data.followups ?? []) {
     const iv = f.interventionId ? (data.interventions ?? []).find((x: any) => x.id === f.interventionId) : null;

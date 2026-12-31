@@ -55,7 +55,7 @@ export function TenLoTrinh({ d, onDoi }: { d: DongCacLoTrinh; onDoi: () => void 
         aria-expanded={mo} onClick={() => { setMo(!mo); setVua(null); }}>{ten}</button>
       {mo && (
         <span role="group" aria-label={t('Lộ trình')} className="flex flex-wrap gap-1.5" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); setMo(false); } }}>
-          {LT_CHON.map((k) => <NutChon key={k} nho chon={d.route === k} disabled={dang} onClick={() => void chon(k)}>{k}</NutChon>)}
+          {LT_CHON.map((k) => <NutChon dau={null} key={k} nho chon={d.route === k} disabled={dang} onClick={() => void chon(k)}>{k}</NutChon>)}
         </span>
       )}
       {vua != null && !mo && (

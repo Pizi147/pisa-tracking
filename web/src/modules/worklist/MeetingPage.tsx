@@ -195,7 +195,7 @@ export function MeetingBoard() {
             {([['da-nop', t('đơn vị đã nộp'), dem.daNop], ['nhap', t('đơn vị đang nhập'), dem.nhap], ['chua', t('đơn vị chưa báo cáo'), dem.chua]] as const).map(([ma, nhan, n]) => {
               const active = locTrangThai === ma;
               return (
-                <NutChon key={ma} nho chon={active} onClick={() => setLocTrangThai(active ? null : ma)}>
+                <NutChon dau={null} key={ma} nho chon={active} onClick={() => setLocTrangThai(active ? null : ma)}>
                   <strong className="tabular-nums text-sm text-slate-100">{n}</strong>
                   <span className={active ? 'text-slate-100' : 'text-slate-400'}>{nhan}</span>
                 </NutChon>
@@ -359,7 +359,7 @@ function NganBaoCao({ unit, cell, periodId, editable, editWindow, onClose, onSav
 
           <div className="flex gap-1.5">
             {UNIT_STATUSES.map((s) => (
-              <NutChon key={s} nho disabled={chiDoc} chon={status === s} onClick={() => setStatus(s)}>
+              <NutChon dau={null} key={s} nho disabled={chiDoc} chon={status === s} onClick={() => setStatus(s)}>
                 {unitStatusLabel(s)}
               </NutChon>
             ))}

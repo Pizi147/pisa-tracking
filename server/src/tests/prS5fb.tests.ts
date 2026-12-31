@@ -115,7 +115,7 @@ export async function runPrS5fbTests(t: YThucTestKit) {
       { status: 'open', trangThaiV4: { t: 'can-lam' }, viecTiep: { chu: 'Xác nhận Case' } },
       { status: 'open', trangThaiV4: { t: 'dang-lam' }, viecTiep: { chu: 'Kết quả PA Bổ trợ' } },
     ] }]);
-    assert(o.dong.map((x: any) => `${x.nhan}|${x.viec}`).join() === 'Cần làm|xác nhận Case,Đang làm|kết quả', `ô Học thuật tách chờ xác nhận Case / đang làm: ${JSON.stringify(o.dong)}`);
+    assert(o.dong.map((x: any) => `${x.nhan}|${x.viec}`).join() === 'Chưa xong|xác nhận Case,Đang làm|kết quả', `ô Học thuật tách chờ xác nhận Case / đang làm: ${JSON.stringify(o.dong)}`);
   });
 
   // ------------------------------------------------------------------ 7 · Dòng PA Bổ trợ có mã tuần

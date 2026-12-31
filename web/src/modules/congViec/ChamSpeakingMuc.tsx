@@ -6,8 +6,9 @@ import { t } from '@shared/i18n/index.ts';
 import { TenGon } from './TenGon.tsx';
 import { TinLop } from './TinLop.tsx';
 import { type DuLieu, type Lop, duongChamSpeaking, dsTenHv, dsTuanCuaLop, gom, hanSom, hvDoiLop, laMt0, locHaiO, lopNayChung, soCho, soEm, soQua, tenHvDong, tuanGon } from './chamSpeakingChung.ts';
+import { BadgeTabSo } from '../../ui/Nhan.tsx';
 
-type Dai = { nhan: string; chip?: string; phu?: ReactNode; luat?: ReactNode; mo: boolean; onMo: () => void; dk?: string };
+type Dai = { nhan: string; so?: number; phu?: ReactNode; luat?: ReactNode; mo: boolean; onMo: () => void; dk?: string };
 
 /**
  * TAB CHẤM SPEAKING — KHUÔN A (chủ SP 25/11; mockup `thiet-ke/v26/cham-speaking.html` phương án A): MỖI LỚP MỘT DÒNG "lớp · n em · thông tin · hạn" xếp theo hạn sớm nhất
@@ -91,7 +92,7 @@ export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, h
   return (
     <>
       <section data-muc="cham-cheo" className="card cvA-sub overflow-clip p-0" aria-label={ten}>
-        {veDai({ nhan: ten, chip: t('{n} việc', { n: d.viec }), phu: d.qua > 0 ? <span className="font-bold tabular-nums text-late">{d.qua} {t('quá hạn')}</span> : null, mo: !gapChinh, onMo: () => setGapChinh((x) => !x), dk: `${id}` })}
+        {veDai({ nhan: ten, so: d.viec, phu: d.qua > 0 ? <BadgeTabSo b={{ so: d.qua, n: d.viec, quaHan: d.qua, ganHan: 0 }} /> : null, mo: !gapChinh, onMo: () => setGapChinh((x) => !x), dk: `${id}` })}
         {/* CV-6 (PTA rà #2434): ô tìm chỉ lọc bài Speaking → nằm TRONG mục Speaking (trước: giữa các mục, như tìm cả danh sách). */}
         {!gapChinh && !!data && (data.rows.length > 0 || tim) && (
           <div className="relative border-b px-3 py-2" style={{ borderColor: 'var(--line)' }}>
@@ -114,14 +115,14 @@ export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, h
         )}
       </section>
       <section data-muc="cham-cheo-khac" className="card cvA-sub overflow-clip p-0" aria-label={t('Speaking CN khác')}>
-        {veDai({ nhan: t('Speaking CN khác'), chip: khac.data ? t('{n} việc', { n: dk.viec }) : undefined,
+        {veDai({ nhan: t('Speaking CN khác'), so: khac.data ? dk.viec : undefined,
           phu: <>
             {/* 375: hàng 2 dưới tên nhóm, thẳng mép chữ tên (mũi tên 28 + khe 10), "quá hạn" cạnh ô chi nhánh. */}
             {dsCn.length > 1 && (
               <span className="contents max-sm:block max-sm:pb-2 max-sm:pl-[38px]"><OMenuChon nhan={t('Chi nhánh')} ten={cn || t('Tất cả chi nhánh')} lop={cn ? 'o-cn-loc' : ''}
                 muc={[{ ten: '', n: null }, ...dsCn].map((x) => ({ key: x.ten || 'tat-ca', nhan: x.ten || t('Tất cả chi nhánh'), so: x.n ?? undefined, dangChon: x.ten === cn, onChon: () => setCn(x.ten) }))} /></span>
             )}
-            {khac.data && dk.qua > 0 && <span className="font-bold tabular-nums text-late">{dk.qua} {t('quá hạn')}</span>}
+            {khac.data && dk.qua > 0 && <BadgeTabSo b={{ so: dk.qua, n: dk.viec, quaHan: dk.qua, ganHan: 0 }} />}
           </>,
           mo: moKhac, onMo: () => setMoKhac((x) => !x), dk: `${id}-khac` })}
         {moKhac && (

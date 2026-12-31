@@ -2,6 +2,7 @@ import { Fragment, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Bang, OBang, type CotBang } from '../../../ui/Bang.tsx';
 import { cotLop, nhomLopPc, tenMon, type LopPc } from '@shared/domain/index.ts';
+import { BadgeMo } from '../../../ui/Nhan.tsx';
 import { t } from '@shared/i18n/index.ts';
 
 /** Phần vẽ theo dòng do góc cấp (trạng thái nháp / lưu / lỗi nằm ở `GocPhanCongGv`). */
@@ -70,17 +71,17 @@ export function BangLopPc({ lop, tong, chiXem, ve, duoiThe }: {
     <>
       {n.ft.length > 0 && (
         <>
-          <div className="pc-nhom-1">Fast Track <span className="pc-dem-n">{t('{n} lớp', { n: nt.ft.length })}</span></div>
+          <div className="pc-nhom-1">Fast Track <BadgeMo so={nt.ft.length} /></div>
           {bang(n.ft, 'Fast Track')}
         </>
       )}
       {n.thuong.length > 0 && (
         <>
-          <div className="pc-nhom-1">{t('Lớp thường')} <span className="pc-dem-n">{t('{n} lớp', { n: tong.filter((l) => !l.ft).length })}</span></div>
+          <div className="pc-nhom-1">{t('Lớp thường')} <BadgeMo so={tong.filter((l) => !l.ft).length} /></div>
           {n.thuong.map((g) => (
             <Fragment key={g.ct}>
               <div className="pc-nhom-2">{g.ten} <span className="ma-ct">{g.ct === 'PREFOU' ? 'Pre FOU' : g.ct}</span>
-                <span className="pc-dem-n">{t('{n} lớp', { n: nt.thuong.find((x) => x.ct === g.ct)?.lop.length ?? g.lop.length })}</span></div>
+                <BadgeMo so={nt.thuong.find((x) => x.ct === g.ct)?.lop.length ?? g.lop.length} /></div>
               {bang(g.lop, `${g.ten}`)}
             </Fragment>
           ))}

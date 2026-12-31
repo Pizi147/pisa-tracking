@@ -14,9 +14,10 @@ import { PanelViec } from '../congViec/PanelViec.tsx';
 import { duongDoiTrang, lamTaiCho } from '../congViec/lamTaiCho.ts';
 import { IC_DONG, ThanTin, chuCau } from './HopChuong.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { MUC_NHAC_VIEC, cauDong, chiaNhacViec, demNhacViec, dongNhac, gomNhacViec, gopTin, duongThongBao, laBiTraLai, laGanHan, laKhan, moDuocThongBao, ngayNgan,
+import { CHU_VIEC, MUC_NHAC_VIEC, cauDong, chiaNhacViec, demNhacViec, dongNhac, gomNhacViec, gopTin, duongThongBao, laBiTraLai, laGanHan, laKhan, moDuocThongBao, ngayNgan,
   type DemYeuCau, type DongTin, type MucNhacViec, type TinHien } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
+import { BadgeMo, BadgeTabSo } from '../../ui/Nhan.tsx';
 
 /*
  * NHẮC VIỆC (PR-TB3 B1 — N209 4.1 / 4.2; bố cục N327, mockup `thiet-ke/v51/nhac-viec-han.html`): nút tròn góc dưới phải (N268 ④) → hộp 3 tab: Quan trọng (ba mục Hôm nay ·
@@ -25,8 +26,8 @@ import { t } from '@shared/i18n/index.ts';
 export type TinMoi = { n: number; /** N235: dòng chưa đọc, đến sau lần mở chuông */ moi: number; /** N397: tin của bạn chưa đọc, mới nhất */ ds: TinHien[]; /** tin của bạn chưa đọc ngoài `ds` */ them?: number };
 type Dong = WorkItem & { mine: boolean; urgency: string };
 type Tab = 'qt' | 'nay' | 'muon';
-const TEN_TAB: Record<Tab, string> = { qt: t('Quan trọng'), nay: t('Hôm nay'), muon: t('Muộn') };
-const TEN_MUC: Record<MucNhacViec, string> = { nay: t('Hôm nay'), muon: t('Muộn'), toi: t('Sắp tới') };
+const TEN_TAB: Record<Tab, string> = { qt: t('Quan trọng'), nay: t('Hôm nay'), muon: CHU_VIEC.quaHan };
+const TEN_MUC: Record<MucNhacViec, string> = { nay: t('Hôm nay'), muon: CHU_VIEC.quaHan, toi: t('Sắp tới') };
 const DUONG_DUYET = '/cong-viec?nhom=duyet';
 const GIU_PU_MS = 6000;
 /** Tin góc màn: tối đa bấy nhiêu dòng, còn lại "+n tin nữa". */
@@ -195,11 +196,10 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
 
   if (!nav?.work || !dong) return null;
   const muon = so('muon'), daXong = new Set(xong.keys());
-  const sr = tong ? t('Nhắc việc, {n} việc', { n: tong }) + (muon ? t(', {n} muộn', { n: muon }) : '') : t('Nhắc việc, không có việc gấp');
+  const sr = tong ? t('Nhắc việc, {n} việc', { n: tong }) + (muon ? `, ${t('{n} quá hạn', { n: muon })}` : '') : t('Nhắc việc, không có việc gấp');
   const soTab: Record<Tab, number> = { qt: so('nay') + muon + so('toi'), nay: so('nay'), muon };
   /* Quan trọng = ba mục có đầu mục (mục rỗng ẩn); Hôm nay / Muộn = đúng mục đó, không đầu mục. */
   const hien = (tab === 'qt' ? MUC_NHAC_VIEC : [tab]).filter((m) => muc[m].length || duyet[m]);
-  const mauSo = (m: MucNhacViec) => (m === 'muon' ? 'text-late' : m === 'nay' || muc[m].some((x) => !xong.has(x.key) && laGanHan(x, homNay)) ? 'text-soon' : 'text-dim');
 
   return (
     <div className={`nv print:hidden${mo ? ' nv-mo' : ''}${viec ? ' nv-co-panel' : ''}`}>
@@ -212,7 +212,7 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
             if (!d.traiDuoc && !duongThongBao(d.ds[0])) return <div key={d.khoa} className="tbc-mo" title={chuCau(c)}><ThanTin d={d} c={c} gon={pu.ds.length > 1} /></div>;
             return <button key={d.khoa} type="button" className="tbc-mo" title={chuCau(c)} aria-label={chuCau(c)} onClick={() => { void moTin(d); }}><ThanTin d={d} c={c} gon={pu.ds.length > 1} /></button>;
           })}
-          {pu.them > 0 && <button type="button" className="tbc-nut-chu" onClick={moChuong}>{t('+{n} tin nữa', { n: pu.them })}</button>}
+          {pu.them > 0 && <button type="button" className="tbc-nut-chu" onClick={moChuong}>{t('Xem tất cả ›')}</button>}
           <button type="button" className="tbc-vuong" aria-label={t('Đóng')} title={t('Đóng')} onClick={() => setPu(null)}><Ic d={IC_DONG} /></button>
         </div>
       )}
@@ -239,7 +239,7 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
               <div className="nv-rong"><Ic d={IC_CHECK} /><span>{tab === 'qt' ? t('Không có việc trong 7 ngày tới') : t('Không có việc')}</span></div>
             ) : hien.map((m) => (
               <section key={m} aria-label={TEN_MUC[m]}>
-                {tab === 'qt' && <h3 className="nv-muc">{TEN_MUC[m]}<b className={mauSo(m)}>{so(m)}</b>{m === 'nay' && <span className="text-soon">{ngayNgan(homNay)}</span>}</h3>}
+                {tab === 'qt' && <h3 className="nv-muc">{TEN_MUC[m]}{m === 'muon' ? <BadgeTabSo b={{ so: so(m), n: so(m), quaHan: so(m), ganHan: 0 }} /> : <BadgeMo so={so(m)} />}{m === 'nay' && <span className="text-soon">{ngayNgan(homNay)}</span>}</h3>}
                 {duyet[m] > 0 && (
                   <div className="nv-nhom">
                     <h4>{t('Chờ bạn duyệt')}</h4>

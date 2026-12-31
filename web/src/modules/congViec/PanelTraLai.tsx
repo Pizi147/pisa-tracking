@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { ChipBacNho } from '../yThuc/DongYt31.tsx';
+import { BacVp } from '../../ui/BadgeDuKien.tsx';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel, Truong, useNhap, useXoaNhap } from '../../ui/KhungPanel.tsx';
 import { ChuLuu, dauViec, type TtLuu } from '../../ui/KhuonViec.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
-import { ChipHan } from '../../ui/Nhan.tsx';
+import { ChipHan, BadgeMo } from '../../ui/Nhan.tsx';
 import { BoLocDoan, ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -82,7 +82,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   const tieuDe = caLan && d ? t('Lần xử lý bị trả lại') : t('Sửa vi phạm');
   /* TUYEN-1: hạn chỉ ở khối Phụ trách · Hạn (đầu panel không lặp ngày; còn chip khi khối không tải được). */
   const dau = dauViec({ han: d && d.trangThai === 'mo' && !gv.g ? <ChipHan chuThuong loai="viec-van-hanh" han={d.han} gio={d.gio} /> : null, em: d ? { id: d.studentId, ten: d.tenEm } : null, lop,
-    ngCanh: caLan && d?.nhanXuLy ? <ChipBacNho nhan={bacDu(d.nhanXuLy)} /> : d?.lanXuLy ? <ChipBacNho nhan={bacDu(d.lanXuLy.nhan)} /> : null });
+    ngCanh: caLan && d?.nhanXuLy ? <BacVp nho nhan={d.nhanXuLy} /> : d?.lanXuLy ? <BacVp nho nhan={d.lanXuLy.nhan} /> : null });
   dau.loai = `${t('Việc')} · ${t('Ý thức')}`;
   if (error) return <KhungPanel hd="vi-pham" tieuDe={tieuDe} dau={dau} onDong={onDong}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
   if (!d) return <KhungPanel hd="vi-pham" tieuDe={tieuDe} dau={dau} onDong={onDong}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;
@@ -262,7 +262,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
               Sửa từng vi phạm mở ngay dưới dòng; tệp từ vi phạm; ghi chú GVCN (lần đã thực hiện). Không đổi trang. */}
           {c === 'sua' && caLan && (!lan ? (loiLanTai ? <ErrorState message={loiLanTai.message} hint={loiLanTai.hint} status={loiLanTai.status} onRetry={taiLan} /> : <Skeleton rows={3} />) : (
             <>
-              <Truong nhan={t('Vi phạm của lần · {n}', { n: vChon.length < VI_PHAM_TOI_DA_LAN ? vChon.length : `${vChon.length}/${VI_PHAM_TOI_DA_LAN}` })} as="div" batBuoc loi={lf.loiCua(loiO, 'vi-pham-lan')}>
+              <Truong nhan={t('Vi phạm của lần')} phuNhan={<BadgeMo so={vChon.length < VI_PHAM_TOI_DA_LAN ? vChon.length : `${vChon.length}/${VI_PHAM_TOI_DA_LAN}`} />} as="div" batBuoc loi={lf.loiCua(loiO, 'vi-pham-lan')}>
                 <DsViPham id={lf.oId('vi-pham-lan')}>
                   {dsVpLan.filter((v) => moCu || !cuGap.includes(v.id)).map((v) => {
                     const s = suaVp[v.id];

@@ -9,11 +9,12 @@ import { toneHuong } from '../students/CacLoTrinh.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { O_TRONG, chuPhanTram, mucTuDai, type DaiCuoiKhoa } from '@shared/domain/index.ts';
+import { NhanMuc } from '../../ui/TyLe.tsx';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
 const NganTongKet = lazyHop(() => import('../students/NganTongKet.tsx').then((x) => x.NganTongKet));
 
 type Dong = {
-  studentId: number; ten: string; loTrinhId: number | null; roiSom: boolean; dauVao: number | null; target: number | null; soLuot: number;
+  studentId: number; ten: string; loTrinhId: number | null; roiSom: boolean; dauVao: number | null; /** N593: Overall tạm khi đầu vào thiếu kỹ năng. */ dauVaoTam?: { v: number; du: string }; target: number | null; soLuot: number;
   luotCuoi: { nhan: string; overall: number | null; l: number | null; r: number | null; w: number | null; w1?: number | null; w2?: number | null; s: number | null } | null; luotCuoiHuy?: string | null;
   thiThat: { ovr: number | null; l?: number | null; r?: number | null; w?: number | null; s?: number | null; ngay: string | null; khongThi: boolean } | null; ketLuan: string | null; huongTiep: string | null; huongKhoa?: string;
   giuaKhoa: { dat: number; tong: number; tyLe: number | null; huy: boolean } | null;
@@ -40,12 +41,12 @@ const Gach = <OTrong />;
 
 function Giua({ g }: { g: Dong['giuaKhoa'] }) {
   if (!g) return Gach;
-  return g.huy ? <Nhan tone="done">{t('đã huỷ')}</Nhan> : <Nhan tone={g.dat === g.tong ? 'doing' : 'bad'}>{t('{a}/{b} môn', { a: g.dat, b: g.tong })}</Nhan>;
+  return g.huy ? <Nhan tone="done">{t('đã huỷ')}</Nhan> : <Nhan tone={g.dat === g.tong ? 'doing' : 'muted'}>{t('{a}/{b} môn', { a: g.dat, b: g.tong })}</Nhan>;
 }
 function Cuoi({ c }: { c: Dong['cuoiKhoa'] }) {
   if (!c) return Gach;
   if (c.huy) return <Nhan tone="done">{t('đã huỷ')}</Nhan>;
-  return c.tyLe === null ? Gach : <Nhan tone={(c.dai && mucTuDai(c.dai, c.nguong)) || 'muted'}>{chuPhanTram(c.tyLe * 100)}</Nhan>;
+  return c.tyLe === null ? Gach : <NhanMuc muc={c.dai ? mucTuDai(c.dai, c.nguong) : null}>{chuPhanTram(c.tyLe * 100)}</NhanMuc>;
 }
 
 const So = ({ nhan, v, tone, ten }: { nhan: string; v: number | undefined; tone?: 'dat' | 'chua' | 'warn'; ten?: string }) => (
@@ -116,7 +117,7 @@ export function TabTongKetLop({ classId }: { classId: number }) {
                       return (
                         <tr key={d.studentId} onClick={() => mot(d)} className={`h-11 cursor-pointer border-t hover:bg-[color:var(--accent-soft)] ${d.roiSom ? 'hang-mo' : ''}`} style={{ borderColor: 'var(--line)' }}>
                           <td className="px-3">{ten(d)}</td>
-                          <td className="px-3 text-center tabular-nums">{b1(d.dauVao)}</td><td className="px-3 text-center tabular-nums">{b1(d.target)}</td>
+                          <td className="px-3 text-center tabular-nums">{d.dauVaoTam ? <>{b1(d.dauVaoTam.v)}<span className="dong2 !mt-0 leading-4" title={t('{du} kỹ năng', { du: d.dauVaoTam.du })}>{d.dauVaoTam.du}</span></> : b1(d.dauVao)}</td><td className="px-3 text-center tabular-nums">{b1(d.target)}</td>
                           {[d.thiThat?.l, d.thiThat?.r, d.thiThat?.w, d.thiThat?.s].map((v, i) => <td key={i} className="px-3 text-center tabular-nums">{b1(v)}</td>)}
                           <td className="px-3 text-center font-semibold tabular-nums text-slate-100">{d.thiThat?.ovr != null && d.loTrinhId
                             /* TL-GV (v20, XM-3): bảng chỉ có OVR thi thật → OVR là ô hộp mở hộp tóm tắt 5 kỹ năng (GV nhiều tuần nhất · %). */

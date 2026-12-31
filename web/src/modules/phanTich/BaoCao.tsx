@@ -270,7 +270,7 @@ export function BaoCao(pv: PhamViPhanTich) {
         <div className="cot-so grid gap-3 max-lg:grid-cols-2 max-lg:[&>*:first-child]:col-span-2 max-lg:[&>*:nth-child(4)]:col-span-2 max-sm:gap-2">{cotTrai}</div>
         <div className="grid min-w-0 gap-3.5">
           <section className="card overflow-clip">
-            <DauThe ten={lop ? t('Theo lớp') : t('Theo chi nhánh')} dem={lop ? t('{n} lớp', { n: d.hang.length }) : t('{n} chi nhánh', { n: d.hang.length })}
+            <DauThe ten={lop ? t('Theo lớp') : t('Theo chi nhánh')} dem={d.hang.length}
               cachTinh={ft ? t('HV đang học: hiện tại. Đạt MT (HV), Tiến bộ (lượt kỹ năng), Thi thật (HV, trừ KCK): trong kỳ. Hàng tổng là tập gốc — một HV ở hai lớp tính một lần.')
                 : t('HV đang học: hiện tại. Đạt Test, Cuối khoá: bài trong kỳ, cùng ô của bảng Test lớp thường.')} />
             {bang}

@@ -625,7 +625,7 @@ export async function runPrDot77dTests({ check, checkAsync, assert, assertThrows
     const f = luu({ dvL: '', dvR: '', dvW1: '', dvW2: '', dvW: '' }, '77d-43d'); assert(f.baseline_source === null && f.baseline_listening === null, 'xoá hết');
   }));
 
-  check('77d-44 · điểm đầu vào thiếu kỹ năng, Overall trống: kỳ vọng, SOS, MT của HV không đổi một số nào; mọi nơi đọc đầu vào hiện đúng ô có điểm, Overall trống; MT0 có điểm vẫn thắng', thu(() => {
+  check('77d-44 · điểm đầu vào thiếu kỹ năng, Overall trống: kỳ vọng, SOS, MT của HV không đổi một số nào; mọi nơi đọc đầu vào hiện đúng ô có điểm, Overall đã lưu vẫn trống, Danh sách ghi số tạm "2/4" (N593); MT0 có điểm vẫn thắng', thu(() => {
     const h = hvCoDiem(); assert(h, 'cần HV có điểm MT, không MT0'); boDv(h.cid); xoaNho();
     const nap = () => {
       xoaNho(); const hs = studentProfile(P.admin, h.sid, h.cid), sos = dangSos(P.admin, {}), ds = danhSachHocVienLop(P.admin, {});
@@ -634,7 +634,7 @@ export async function runPrDot77dTests({ check, checkAsync, assert, assertThrows
     const a = nap();
     sua.luuSuaCaLop(P.admin, FT, { rows: [{ studentId: h.sid, dvL: '6', dvR: '6.5' }], idempotencyKey: '77d-44' }); const b = nap(), bl = b.hs.cycle.baseline;
     assert(a.luot === b.luot && a.sos === b.sos && json(a.hs.currentBands) === json(b.hs.currentBands), 'điểm đầu vào thiếu làm đổi kỳ vọng, SOS hoặc điểm MT');
-    assert(bl.score === null && bl.bands.listening === 6 && bl.bands.speaking === null && bl.dauVao.overall === null && b.ds.dauVao === null && !b.ds.dauVaoMt0 && b.ro.dauVao.listening === 6 && b.ro.dauVao.overall === null, json([bl, b.ds.dauVao, b.ro.dauVao]));
+    assert(bl.score === null && bl.bands.listening === 6 && bl.bands.speaking === null && bl.dauVao.overall === null && b.ds.dauVao === 6.5 && b.ds.dauVaoDu === '2/4' && !b.ds.dauVaoMt0 && b.ro.dauVao.listening === 6 && b.ro.dauVao.overall === null, json([bl, b.ds.dauVao, b.ro.dauVao]));
     assert(json(b.ro.missing) === json(a.ro.missing), 'cờ Thiếu thông tin vẫn như khi chưa có Overall');
     const x = xuatDanhSach(P.admin, { ids: [h.sid], mau: 'ket-qua-thi', cot: ['ten', 'dauVao'], boLoc: '', pham: 'chon', xemTruoc: true }); assert(!/NaN|undefined/.test(json(x)), json(x).slice(0, 400));
     /* Lộ trình mới từ lộ trình này: chép đúng phần có, không bịa Overall. */

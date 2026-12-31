@@ -152,7 +152,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(d.ghepKhac('Mượn máy', 'Mượn máy — lần 2') === 'Mượn máy — lần 2', 'không ghép hai lần khi sửa');
   });
   check('NEN (1) · 6 nhãn trạng thái (brainstorm C.2); Quá hạn luôn kèm số ngày khi biết', () => {
-    assert(d.TRANG_THAI.map((x: any) => d.NHAN_TRANG_THAI[x]).join(' · ') === 'Cần làm · Đang làm · Chờ duyệt · Quá hạn · Xong · Đã huỷ', 'nhãn');
+    assert(d.TRANG_THAI.map((x: any) => d.NHAN_TRANG_THAI[x]).join(' · ') === 'Chưa xong · Đang làm · Chờ duyệt · Quá hạn · Xong · Đã huỷ', 'nhãn');
     assert(d.chuTrangThai('qua-han', 2) === 'Quá hạn · 2 ngày' && d.chuTrangThai('qua-han') === 'Quá hạn' && d.chuTrangThai('xong', 3) === 'Xong', 'chữ');
     assert(d.trangThaiPhoiHop('pending') === 'can-lam' && d.trangThaiPhoiHop('done') === 'xong' && d.trangThaiPhoiHop('removed') === 'da-huy', 'phối hợp');
     assert(d.trangThaiCaseDong('done') === 'xong' && d.trangThaiCaseDong('no_plan') === 'can-lam' && d.trangThaiCaseDong('open') === 'can-lam' && d.trangThaiCaseDong('chua_xu_ly') === 'can-lam'
@@ -612,9 +612,10 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
   });
 
   check('KHONG-TRAN-CHU · chip chữ dài (mốc vi phạm "RP 2.1 + M", mức Cần hỗ trợ) xuống dòng TRONG khung: không cao cố định, ▾ giữ cuối; có công cụ quét DOM (chủ SP 15/11)', () => {
+    /* N589: bậc cạnh tên em là `BacVp` (nhãn gọn, không còn chip mốc dài tự dựng). */
     const bl = doc('web/src/modules/yThuc/BangLan.tsx');
-    const dauChip = bl.indexOf('export function ChipBac'); const chip = bl.slice(dauChip, bl.indexOf('{mo && (', dauChip));
-    assert(/inline-flex min-h-6 max-w-full/.test(chip) && !/[\s`"]h-6\b|max-sm:h-11/.test(chip) && /shrink-0 text-xs text-slate-500">▾/.test(chip), 'ChipBac: min-h, không h-6, ▾ shrink-0');
+    const dauChip = bl.indexOf('export function NutThangBac'); const chip = bl.slice(dauChip, bl.indexOf('{mo && (', dauChip));
+    assert(dauChip > 0 && /<BacVp /.test(chip) && !/<button/.test(chip), 'NutThangBac: dùng BacVp');
     assert(/inline-flex min-h-5 max-w-full items-center rounded border px-1\.5 py-px/.test(doc('web/src/modules/classes/BangCanHoTro.tsx')), 'chip mức Cần hỗ trợ: min-h, xuống dòng');
     assert(/KEO_DAI/.test(doc('scripts/kiem-tran-chu.mjs')) && /getClientRects/.test(doc('scripts/kiem-tran-chu.mjs')), 'scripts/kiem-tran-chu.mjs: đo khung chữ thật + chế độ ép chữ dài');
   });

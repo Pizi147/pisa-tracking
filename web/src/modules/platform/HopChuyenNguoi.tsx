@@ -10,6 +10,7 @@ import { useKhoaGiay } from '../../ui/khoaGiay.ts';
 import { ChonNguoi, type NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
+import { NutXemThem } from '../../ui/PhanTrang.tsx';
 
 export type CuaChuyen = 'xoa' | 'vai' | 'tvv' | 'gv';
 /** Lưu thật. Ném lỗi thì hộp ở lại, giữ lựa chọn. */
@@ -114,7 +115,7 @@ export function HopChuyenNguoi({ userId, cua, roles, san = null, an, onDong, luu
   const boEm = (ids: number[]) => { const em = { ...c.em }; for (const id of ids) delete em[id]; return em; };
   const lat = <T,>(s: ReadonlySet<T>, v: T) => { const n = new Set(s); if (!n.delete(v)) n.add(v); return n; };
 
-  const lopHien = het ? x.lopHv : x.lopHv.slice(0, LOP_DAU), an1 = x.lopHv.length - lopHien.length;
+  const lopHien = het ? x.lopHv : x.lopHv.slice(0, LOP_DAU);
   const hangLop = (l: LopHvChuyen) => {
     const k = khoaLopHv(l), co = k in c.lop && c.lop[k] !== null, chung = k in c.lop ? c.lop[k] : c.tat, coRieng = l.em.some((e) => c.em[e.id] !== undefined), mo = moLop.has(k), ma = l.code ?? t('Chưa xếp lớp');
     const nhan = l.em.map((e) => nguoiHv(x, c, l, e)), dem = demNguoi(nhan), tom = coRieng || dem.length > 1;
@@ -208,7 +209,7 @@ export function HopChuyenNguoi({ userId, cua, roles, san = null, an, onDong, luu
                 <div className="nn-h" role="row"><span role="columnheader">{t('Lớp')}</span><span role="columnheader">{t('HV')}</span><span role="columnheader">{t('TVV mới')}</span></div>
                 {lopHien.map(hangLop)}
               </div>
-              {an1 > 0 && <button type="button" className="link nn-them" onClick={() => setHet(true)}>{t('+ {n} lớp', { n: an1 })}</button>}
+              {x.lopHv.length > LOP_DAU && <NutXemThem n={x.lopHv.length - LOP_DAU} mo={het} donVi={t('lớp')} onBam={() => setHet((v) => !v)} />}
             </section>
           )}
           {soPhan > 0 && (

@@ -24,6 +24,7 @@ import { TvvLocContext } from './lichTest/LuoiNhung.tsx';
 import { dangMo, docMo, ghiMo } from './lichTest/moLop.ts';
 import { NganXuatTest } from './NganXuatTest.tsx';
 import { t } from '@shared/i18n/index.ts';
+import { BadgeMo } from '../../ui/Nhan.tsx';
 
 type Loai = 'ft' | 'thuong';
 /* PR-MT0: MT0 chấm band nhưng ở lớp thường → khung Lớp thường (cùng luật `khungDong` máy chủ). */
@@ -445,7 +446,7 @@ export function LichTestTab() {
               <NhomDau id="lich-test-truoc" mo={moKhoi.k2} onMo={() => thuKhoi('k2')} tieuDe={tenMucTuanTruoc(lopTruoc.map((l) => l.weekStart), homNay)} phu={tomTat(lopTruoc)}>{hangLop(lopTruoc)}</NhomDau>
             )}
             {lopChung.length > 0 && (
-              <NhomDau id="lich-test-chung" mo={moKhoi.chung} onMo={() => thuKhoi('chung')} tieuDe={t('Speaking chưa ai nhận')} phu={t('{n} bài', { n: lopChung.reduce((n, l) => n + (l.phan?.khac?.con ?? 0), 0) })}>
+              <NhomDau id="lich-test-chung" mo={moKhoi.chung} onMo={() => thuKhoi('chung')} tieuDe={t('Speaking chưa ai nhận')} phu={<BadgeMo so={lopChung.reduce((n, l) => n + (l.phan?.khac?.con ?? 0), 0)} />}>
                 {hangLop(lopChung)}
               </NhomDau>
             )}

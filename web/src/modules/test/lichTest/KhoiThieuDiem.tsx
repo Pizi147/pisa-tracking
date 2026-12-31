@@ -8,6 +8,7 @@ import { Han } from '../../../ui/Han.tsx';
 import { MuiChev } from '../../../ui/HangNhom.tsx';
 import { IconDat } from '../../../ui/BieuTuong.tsx';
 import { BoLocDoan, LoiTaiNho } from '../../../ui/ui.tsx';
+import { NutXemThem } from '../../../ui/PhanTrang.tsx';
 
 const PanelQuaHan30 = lazyHop(() => import('../../cham/PanelQuaHan30.tsx').then((x) => x.PanelQuaHan30));
 
@@ -48,9 +49,7 @@ export function KhoiThieuDiem({ api, khung, qs, tvv, onToi }: {
 
   const ten = (x: { gvId: number | null; ten: string }) => (x.gvId !== null && x.gvId === toi ? t('Bạn') : x.ten);
   const cat = <T,>(ds: T[]) => (het || ds.length <= DU ? ds : ds.slice(0, HIEN));
-  const nutDu = (n: number, chu: string) => n > DU && (
-    <button type="button" className="td-du-nut" onClick={() => setHet((x) => !x)}>{het ? t('Thu gọn') : chu}</button>
-  );
+  const nutDu = (n: number, donVi: string) => n > DU && <NutXemThem n={n - HIEN} mo={het} donVi={donVi} onBam={() => setHet((x) => !x)} />;
   const sang = (x: { classId: number; periodId: number }) => () => onToi(duongLichTest({ classId: x.classId, periodId: x.periodId }));
   const han = (h: string | null) => <span className="phai">{h ? <Han loai="nhap-diem" han={h} trongBang /> : null}</span>;
   const chip = (kn: string[], ct: string | null) => <span className="cv-kn-nhom">{kn.map((k) => <span key={k} className="cv-kn">{tenMonNgan(ct, k)}</span>)}</span>;
@@ -103,12 +102,12 @@ export function KhoiThieuDiem({ api, khung, qs, tvv, onToi }: {
           {goc === 'lop' ? (
             <>
               <div className="td-h td-lop td-cot"><span>{t('Lớp')}</span><span>{t('Tuần')}</span><span>{t('Đợt')}</span><span>{t('Thiếu')}</span><span className="phai">{t('Số bài')}</span><span className="phai">{t('Hạn gần nhất')}</span></div>
-              {cat(g.lop).map(dongLop)}{nutDu(g.lop.length, t('Còn {n} lớp', { n: g.lop.length - HIEN }))}
+              {cat(g.lop).map(dongLop)}{nutDu(g.lop.length, t('lớp'))}
             </>
           ) : (
             <>
               <div className="td-h td-gv td-cot"><span>{t('GV')}</span><span>{t('Lớp')}</span><span className="phai">{t('Số bài')}</span><span className="phai">{t('Chưa chấm')}</span><span className="phai">{t('Chấm thiếu')}</span><span className="phai">{t('Speaking tuần này')}</span><span className="phai">{t('Hạn gần nhất')}</span></div>
-              {cat(g.gv).map(dongGv)}{nutDu(g.gv.length, t('Còn {n} GV', { n: g.gv.length - HIEN }))}
+              {cat(g.gv).map(dongGv)}{nutDu(g.gv.length, t('GV'))}
             </>
           )}
           {nut30}

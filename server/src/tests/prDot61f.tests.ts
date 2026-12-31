@@ -198,7 +198,7 @@ export async function runPrDot61fTests(t: YThucTestKit) {
   }));
   check('D61-89 · Danh sách và Đang SOS vẽ mức SOS tạm như Hồ sơ Lớp (viền đứt, chữ "tạm")', () => {
     const w = web('modules/students/DanhSachHvLop.tsx');
-    bang([w.match(/tam=\{s\.tam\}/g)?.length, w.includes('lopSos(r.sosLevel, r.tam)')], [2, true], 'chip');
+    bang([w.match(/tam=\{s\.tam\}/g)?.length, w.includes('<NhanS muc={r.sosLevel} tam={r.tam} />')], [2, true], 'chip');
   });
 
   // ---------------------------------------------------------------- ý 86 · mức SOS sau khi sửa điểm

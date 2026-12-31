@@ -45,7 +45,7 @@ export function FormDoiPa({ d, lf, studentId, chuNgay }: {
         <span className="mb-1.5 block text-xs text-slate-400">{t('Thay cho {loai}', { loai: tenLoai(d.gocKind) })}</span>
         <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby={idLoai}>
           {loaiPaDoi().filter((k) => k !== d.gocKind).map((k) => (
-            <NutChon key={k} nho chon={d.v.kind === k} onClick={() => d.dat({ kind: k })} className="rounded-full px-3">{tenLoai(k)}</NutChon>
+            <NutChon dau={null} key={k} nho chon={d.v.kind === k} onClick={() => d.dat({ kind: k })} className="rounded-full px-3">{tenLoai(k)}</NutChon>
           ))}
         </div>
       </div>

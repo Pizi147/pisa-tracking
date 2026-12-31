@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { mondayOfDate, tuanLich } from '@shared/domain/index.ts';
+import { mondayOfDate, tuanLich, type MucSo } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /**
@@ -9,7 +9,7 @@ import { t } from '@shared/i18n/index.ts';
  */
 export type DauMt = {
   khoa: string; /** `vao` = cột đầu; `thi` = cột cuối; còn lại đứng ở tuần của mình. */ cot: 'vao' | 'thi' | null; loai: 'vao' | 'mt' | 'thi'; nhan: string; /** Thứ Hai của tuần. */ tuan: string;
-  v: number | null; kv: number | null; chu: string; duoi: boolean; /** "Vắng", "Đã huỷ"… khi không có điểm. */ khuyet?: string | null;
+  v: number | null; kv: number | null; chu: string; duoi: boolean; /** Lớp thường: chữ số chỉ đỏ khi dưới "Học lại dưới" (N594). */ muc?: MucSo | null; /** "Vắng", "Đã huỷ"… khi không có điểm. */ khuyet?: string | null;
 };
 export type DauLop = { khoa: string; tuan: string; /** Chỗ trên trục điểm; null = bài không có thang điểm, chỉ nằm ở hàng "Trên lớp". */ v: number | null; chu: string; ten: string; /** Ghi số câu đúng: ô viền, không nền xanh. */ cau?: boolean; /** S Ex: không nối vào đường. */ sex?: boolean };
 /** Đợt 44: MT thêm — chấm mờ, không nối đường, không ở hàng "Trên lớp"; bấm mở hộp nhỏ ngay dưới chấm. */
@@ -161,7 +161,7 @@ export function BieuDoHaiDuong({ ten, tuan, mt, lop, them = [], onThem, cases, t
                 <title>{`${m.nhan}, ${tuanLich(m.tuan, homNay)}${co ? `: ${m.chu}` : m.khuyet ? `: ${m.khuyet}` : ''}`}</title>
                 <circle className="hs-bat" cx={x} cy={cy} r="14" />
                 <rect className={!co ? 'hs-c-cho' : m.loai === 'thi' ? 'hs-c-thi' : m.loai === 'vao' ? 'hs-c-vao' : 'hs-c-mt'} x={x - a / 2} y={cy - a / 2} width={a} height={a} rx={m.loai === 'thi' ? 2 : a * 0.22} transform={co && m.loai === 'thi' ? `rotate(45 ${x} ${cy})` : undefined} />
-                {co && (m.cot || soMt.has(m) || m.khoa === chon) && <text className={`hs-t-mt${m.duoi ? ' kem' : ''}${m.cot ? ` ${m.cot}` : ''}`} x={x} y={m.cot === 'thi' ? cy - 15 : m.cot === 'vao' ? cy + (cat(diemMt, [x - 14, x + 14, cy - 26, cy - 10]) ? 24 : -12) : cy + (duoi(m) ? 24 : -13)} textAnchor="middle">{m.chu}</text>}
+                {co && (m.cot || soMt.has(m) || m.khoa === chon) && <text className={`hs-t-mt${(m.muc ? m.muc === 'late' : m.duoi) ? ' kem' : ''}${m.cot ? ` ${m.cot}` : ''}`} x={x} y={m.cot === 'thi' ? cy - 15 : m.cot === 'vao' ? cy + (cat(diemMt, [x - 14, x + 14, cy - 26, cy - 10]) ? 24 : -12) : cy + (duoi(m) ? 24 : -13)} textAnchor="middle">{m.chu}</text>}
                 {!co && m.khuyet && x - 96 > L && !cat(diemMt, [x - 90, x - 10, day - 24, day - 2]) && !daHien.some((n) => n !== m && n.v == null && xm(n) < x && xm(n) > x - 104) && <text className="hs-tcho" x={x - 12} y={day - 7.5} textAnchor="end">{m.khuyet}</text>}
               </g>
             );

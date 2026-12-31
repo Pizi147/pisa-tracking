@@ -6,7 +6,7 @@ import { fmtBand } from '../../lib/format.ts';
 import { Bang, OBang } from '../../ui/Bang.tsx';
 import { useXepCot } from '../../ui/xepCot.ts';
 import { OKhongHoc } from '../../ui/ODiem.tsx';
-import { CHIP_SOS, dangVangKn, lopSos, maHuyKn } from '../../ui/Nhan.tsx';
+import { NhanS, dangVangKn, maHuyKn } from '../../ui/Nhan.tsx';
 import { ChipDuoiKck } from '../../ui/KetQuaDot.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { lopKq } from '../../ui/BieuTuong.tsx';
@@ -102,7 +102,7 @@ export function BangMockTest({ lop, cachXem, daKetThuc }: { lop: HoSoLop; cachXe
     if (x.id === r.standing?.attemptId && loc.kq.has(r.id)) return <OKetQua r={r} h={{ kind: x.kind } as Parameters<typeof OKetQua>[0]['h']} kq={loc.kq.get(r.id)!} />;
     if (!x.evaluable || x.sosLevel == null) return <span className="whitespace-nowrap text-dim">{x.scoredRequired > 0 || x.cho?.length ? t('Chưa đủ điểm') : t('Chưa thi')}</span>;
     if (x.sosLevel === 0) return <span className="whitespace-nowrap font-semibold text-kq-bang"><span aria-hidden>{'✓ '}</span>{t('Đạt')}</span>;
-    return r.cycle?.khongCamKet ? <ChipDuoiKck /> : <span className={`${CHIP_SOS} ${lopSos(x.sosLevel)}`}>SOS {x.sosLevel}</span>;
+    return r.cycle?.khongCamKet ? <ChipDuoiKck /> : <NhanS muc={x.sosLevel} />;
   };
   const phieuCua = (r: Hang, x: Mt) => ({ hv: r.id, id: x.id, ten: `${r.fullName} · ${dich(x.kindLabel)}` });
   const tenMt = (r: Hang, x: Mt) => <button type="button" aria-haspopup="dialog" aria-label={`${dich(x.kindLabel)} · ${r.fullName}`} className={NUT_MT} onClick={() => setPhieu(phieuCua(r, x))}>{dich(x.kindLabel)}</button>;
@@ -111,7 +111,7 @@ export function BangMockTest({ lop, cachXem, daKetThuc }: { lop: HoSoLop; cachXe
       const kv = r.next as (typeof r.next & { expectation?: number | null; weekStart?: string | null }) | null, dv = soDauVao(r);
       switch (c.key) {
         case 'mt': return <span className="whitespace-nowrap text-dim">{t('Chưa có MT')}</span>;
-        case 'ovr': return dv !== null ? <><span className="tabular-nums">{fmtBand(dv)}</span><small>{t('Đầu vào')}</small></> : GACH;
+        case 'ovr': return dv.v !== null ? <><span className="tabular-nums">{fmtBand(dv.v)}</span><small title={dv.du && t('{du} kỹ năng', { du: dv.du })}>{t('Đầu vào')}{dv.du && ` · ${dv.du}`}</small></> : GACH;
         case 'kv': return kv?.expectation != null ? fmtBand(kv.expectation) : GACH;
         case 'kq': return kv ? <span className="text-dim">{dich(kv.kindLabel)} {kv.weekStart === tuanNay ? t('tuần này') : kv.weekStart && `· ${tuanLich(kv.weekStart, homNay)}`}</span> : GACH;
         default: return GACH;

@@ -9,7 +9,7 @@ import { Card, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { VUNG_BAM_SO } from '../../ui/SoLieu.tsx';
 import { OSo } from '../../ui/OSo.tsx';
-import { OTrong, CHIP_SOS, CHIP_VUONG, DauQuaHan, GioHan, LOP_MUC_HAN, lopSos } from '../../ui/Nhan.tsx';
+import { OTrong, CHIP_VUONG, DauQuaHan, GioHan, LOP_MUC_HAN, NhanS, BadgeMo, BadgeTabSo } from '../../ui/Nhan.tsx';
 import { DauViecCongViec, KhungPanel, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { PanelViec } from '../congViec/PanelViec.tsx';
@@ -23,6 +23,7 @@ import { O_TRONG, tiSo,
 } from '@shared/domain/index.ts';
 import { dich, donViHv, t } from '@shared/i18n/index.ts';
 import { lamTaiCho } from '../congViec/lamTaiCho.ts';
+import { NutXemThem } from '../../ui/PhanTrang.tsx';
 
 /**
  * NHẸ HƠN PR-3 — TỔNG QUAN "Hôm nay có gì bất thường?" (mockup `thiet-ke/v23/tong-quan.html` T1–T4 + đặc tả 2026-11-22 mục 3, 6.1–6.3).
@@ -141,7 +142,7 @@ function PanelDsViec({ tieuDe, phu, nhom: nhomSong, chan, onDong }: MoPanel & { 
         {nhom.map((g) => (
           <section key={g.khoa} className="overflow-hidden rounded-lg border" style={{ borderColor: 'var(--line)' }}>
             <h3 className="m-0 flex items-baseline gap-2 border-b px-3.5 py-2.5 text-base font-bold text-slate-100" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
-              {g.ten}<span className={`text-[13px] font-semibold ${g.viec.every((x) => x.urgency === 'overdue') ? 'text-late' : 'text-dim'}`}>{t('{n} việc', { n: g.viec.length })}</span>
+              {g.ten}{g.viec.every((x) => x.urgency === 'overdue') ? <BadgeTabSo b={{ so: g.viec.length, n: g.viec.length, quaHan: g.viec.length, ganHan: 0 }} /> : <BadgeMo so={g.viec.length} />}
             </h3>
             <ul className="m-0 list-none p-0">
               {g.viec.map((x) => {
@@ -250,8 +251,6 @@ function KhoiGiaoVien({ quaHan, tenCn, onMo }: { quaHan: Dong[]; tenCn: ((id: nu
   const nhom = useMemo(() => nhomTheoGv(quaHan), [quaHan]);
   const tenGv = useTenNguoi();
   const hien = hetGv ? nhom : nhom.slice(0, 6);
-  const an = nhom.slice(hien.length);
-  const anGv = an.filter((g) => g.ownerId !== null).length;
   const lopCua = (ds: Dong[]) => [...new Set(ds.map((x) => x.classCode).filter(Boolean))].slice(0, 3).join(' · ');
   const nav = useSession().session?.nav, moViec = !!(nav?.workOps || nav?.workCx || nav?.workChamDiem);
   const tenO = (g: (typeof nhom)[number], den: string | null) => (den ? <Link to={den} className="ten-ho-so font-semibold">{tenGv(g)}</Link> : <span className="font-semibold">{tenGv(g)}</span>);
@@ -280,9 +279,7 @@ function KhoiGiaoVien({ quaHan, tenCn, onMo }: { quaHan: Dong[]; tenCn: ((id: nu
               </>
             )} />
           {nhom.length > 6 && (
-            <button type="button" aria-expanded={hetGv} onClick={() => setHetGv(!hetGv)} className="link w-full border-0 border-t bg-transparent px-4 py-2.5 text-left text-[13px] max-sm:min-h-[44px]" style={{ borderColor: 'var(--line)' }}>
-              {/* Rà 25/11 PR 2: "+ n người" chỉ đếm người thật — nhóm "Chưa có người phụ trách" (ownerId null) ghi riêng. */}
-              {hetGv ? t('Thu gọn') : [anGv ? t('+ {n} người', { n: anGv }) : null, an.some((g) => g.ownerId === null) ? `+ ${t('Chưa có người phụ trách')}` : null].filter(Boolean).join(' · ')}</button>
+            <NutXemThem n={nhom.length - 6} mo={hetGv} onBam={() => setHetGv(!hetGv)} />
           )}
         </div>
       )}
@@ -324,7 +321,7 @@ function LopCanChuYC({ hang, cot, sos, sosCt, onMo, xemHet }: { hang: HangLop<Do
   const moO = (h: HangLop<Dong>, c: CotLop) => onMo(`lop.${h.classId}.${c}`);
   return (
     <Card bodyClass="p-0" className="flex h-full flex-col"
-      title={<span className="inline-flex items-baseline gap-2">{t('Lớp cần chú ý')}<span className="text-[13px] font-medium text-dim">{t('{n} lớp', { n: hang.length })}</span></span>}
+      title={<span className="inline-flex items-baseline gap-2">{t('Lớp cần chú ý')}<BadgeMo so={hang.length} /></span>}
       action={hang.length > 0 ? <Link to={xemHet} className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[color:var(--accent)] sm:min-h-0 di-trang">{t('Công việc')} ›</Link> : undefined}>
       {!ds.length ? <p className="m-0 px-4 py-6 text-sm text-dim">{t('✓ Không lớp nào có việc tới hạn.')}</p> : (
         <div data-hd="tq-lop-chu-y" className="max-sm:[&_th]:whitespace-normal max-sm:[&_th]:text-xs [&_td]:py-1.5">
@@ -339,8 +336,7 @@ function LopCanChuYC({ hang, cot, sos, sosCt, onMo, xemHet }: { hang: HangLop<Do
               return <OMaTran o={h.o[k]} cot={k} lop={h.classCode} onBam={() => moO(h, k)} />;
             }} />
           {hang.length > TOI_DA_LOP && (
-            <button type="button" aria-expanded={het} onClick={() => setHet(!het)} className="link w-full border-0 border-t bg-transparent px-4 py-2.5 text-left text-[13px] max-sm:min-h-[44px]" style={{ borderColor: 'var(--line)' }}>
-              {het ? t('Thu gọn') : t('+ {n} lớp', { n: hang.length - ds.length })}</button>
+            <NutXemThem n={hang.length - TOI_DA_LOP} mo={het} donVi={t('lớp')} onBam={() => setHet(!het)} />
           )}
         </div>
       )}
@@ -354,17 +350,17 @@ const qBc = (d: TongQuanV5Data, o: string) => `/phan-tich/bao-cao/o?${thamSoTq(d
 const qCn = (d: TongQuanV5Data, cot: string) => `/tong-quan/chi-nhanh/o?cot=${cot}&khoa=tong&chuY=1&${thamSoTq(d.branchId, d.ct)}`;
 /** Số Tình hình bấm được → panel giải thích (V11): màu nhấn như mọi ô số (`mauOSo`); SOS 2 / 3 giữ màu mức. */
 const SO_TH = 'so-chinh';
-/** Hàng Tình hình có MỘT số bấm được: cả hàng bấm (`ca-o` + `so-chinh`, như ô Cần xử lý) — rê = nền nhạt. Hàng SOS 1 · 2 · 3 có ba số → chỉ bấm từng số. */
+/** Hàng Tình hình có MỘT số bấm được: cả hàng bấm (`ca-o` + `so-chinh`, như ô Cần xử lý) — rê = nền nhạt. Hàng SOS có ba số → chỉ bấm từng số. */
 const CA_HANG = 'has-[.so-chinh:hover]:bg-[color:var(--accent-soft)]';
-const SOS3 = t('SOS 1 · 2 · 3');
+const HANG_SOS = 'SOS';
 function TinhHinh({ d, congTac }: { d: TongQuanV5Data; congTac: ReactNode }) {
   const ft = d.ct === 'ft';
   const muc: [string, ReactNode, ReactNode][] = [
     [t('Đạt MT'), ft ? (d.datMt?.mau ? `${d.datMt.dat}/${t('{n} HV', { n: d.datMt.mau })}` : null) : t('chỉ Fast Track'),
       ft ? <PhanTram x={d.datMt} nguon={qBc(d, 'dat-mt')} tieuDe={t('Đạt MT')} className={SO_TH} /> : <OTrong />],
-    [t('SOS 1 · 2 · 3'), t('HV hiện tại'), <span className="inline-flex items-baseline gap-1.5 tabular-nums">{d.sos.map((n, i) => (
-      <span key={i} className="inline-flex items-baseline gap-1.5">{i > 0 && <span className="text-faint" aria-hidden>·</span>}
-        <OSo giaTri={n} tieuDe={`SOS ${i + 1}`} nguon={qCn(d, `sos${i + 1}`)} className={`so-chinh ${i === 1 ? 'text-soon' : i === 2 ? 'text-late' : ''}`} /></span>))}</span>],
+    [HANG_SOS, t('HV hiện tại'), <span className="inline-flex flex-wrap items-center justify-end gap-x-3 gap-y-1 tabular-nums">{[2, 1, 0].map((i) => (
+      <span key={i} className="inline-flex items-center gap-1.5"><NhanS muc={i + 1} />
+        <OSo giaTri={d.sos[i]} tieuDe={`SOS ${i + 1}`} nguon={qCn(d, `sos${i + 1}`)} className="so-chinh" /></span>))}</span>],
     [t('Thi tháng này'), t('HV có ngày thi'), <OSo giaTri={d.thiThangNay} tieuDe={t('Thi tháng này')} nguon={qBc(d, 'thi-thang-nay')} className={SO_TH} />],
     [t('Đạt Target thi thật'), ft ? t('đã có kết quả') : t('chỉ Fast Track'),
       ft && d.thiThat?.mau ? <OSo giaTri={d.thiThat.mau} nhan={tiSo(d.thiThat.dat, d.thiThat.mau)} tieuDe={t('Đạt Target thi thật')} nguon={qBc(d, 'dat-target-thi')} className={SO_TH} />
@@ -375,7 +371,7 @@ function TinhHinh({ d, congTac }: { d: TongQuanV5Data; congTac: ReactNode }) {
       title={<span className="inline-flex flex-wrap items-baseline gap-2">{t('Tình hình')}<span className="text-[13px] font-medium text-dim">{kyChu(d.ky)}</span></span>} action={congTac}>
       <dl data-hd="tq-tinh-hinh" className="m-0 grid flex-1 grid-cols-2 lg:grid-cols-1">
         {muc.map(([ten, phu, so]) => (
-          <div key={ten} className={`${CA_HANG} flex min-h-[64px] flex-col gap-0.5 border-t px-4 py-2.5 max-lg:odd:border-r lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-3 ${ten !== SOS3 ? 'ca-o' : ''}`} style={{ borderColor: 'var(--line)' }}>
+          <div key={ten} className={`${CA_HANG} flex min-h-[64px] flex-col gap-0.5 border-t px-4 py-2.5 max-lg:odd:border-r lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-3 ${ten !== HANG_SOS ? 'ca-o' : ''}`} style={{ borderColor: 'var(--line)' }}>
             <dt className="text-sm font-semibold text-slate-100 lg:col-start-1 lg:row-start-1">{ten}</dt>
             <dd className="so-tinh-hinh m-0 text-[20px] font-bold tabular-nums text-slate-100 lg:col-start-2 lg:row-span-2 lg:row-start-1">{so}</dd>
             {phu && <dd className="m-0 text-xs text-dim lg:col-start-1 lg:row-start-2">{phu}</dd>}
@@ -486,7 +482,7 @@ export function TongQuanHead({ d, congTac }: { d: TongQuanV5Data; congTac: React
                 action={<Link to="/cong-viec?nhom=duyet" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[color:var(--accent)] sm:min-h-0 di-trang">{t('Công việc')} ›</Link>}>
                 <DongDuyet ds={hop.data.the.slice(0, 5)} onMo={(y) => moKhung(`duyet.${y.id}`)} />
                 {hop.data.the.length > 5 && <button type="button" className="link w-full border-0 border-t bg-transparent px-4 py-2.5 text-left text-[13px] max-sm:min-h-[44px]" style={{ borderColor: 'var(--line)' }}
-                  onClick={() => moKhung('duyet')}>{t('+ {n} yêu cầu', { n: hop.data.the.length - 5 })}</button>}
+                  onClick={() => moKhung('duyet')}>{t('Xem tất cả ›')}</button>}
               </Card>
             )}</div>}
             <div className="order-4"><TinhHinh d={d} congTac={congTac} /></div>
@@ -590,7 +586,7 @@ function KhoiHvChuY({ d, xemHet }: { d: TongQuanV5Data; xemHet: string }) {
   const { homNay } = useNgayNghiepVu();
   const url = `/tong-quan/hv-can-chu-y?${thamSoTq(d.branchId, d.ct)}`, n = d.sos[1] + d.sos[2];
   const em = useApi<{ chuaPa: number; rows: HvChuY[] }>(n ? url : null, [url, n]);
-  const chip = (r: HvChuY) => <span className={`${CHIP_SOS} ${lopSos(r.sos.muc, r.sos.tam)}`}>SOS {r.sos.muc}</span>;
+  const chip = (r: HvChuY) => <NhanS muc={r.sos.muc} tam={r.sos.tam} />;
   const tu = (r: HvChuY) => (r.tuan ? t('từ {tuan}', { tuan: tuanLich(r.tuan, homNay) }) : null);
   const trong = <OTrong />, lam = (x: BuocThieu) => x.ai ?? t('Chưa có người phụ trách');
   return (

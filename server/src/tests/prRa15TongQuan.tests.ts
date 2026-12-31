@@ -82,7 +82,7 @@ export async function runPrRa15TongQuanTests(t: any) {
     const doc = (f: string) => fs.readFileSync(path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..'), f), 'utf8') as string;
     const tq = doc('web/src/modules/worklist/TongQuanVai.tsx');
     assert(/const \[, s2, s3\] = d\.sos;/.test(tq) && /sos23\?\$\{thamSoTq\(d\.branchId, d\.ct\)\}&tong=1/.test(tq) && !/sos23Ids\.join|ids=\$\{ids\.join/.test(tq), 'ô SOS không theo Tình hình / còn gửi id tổng');
-    assert(!/t\('GV quá hạn'\)/.test(tq) && /<ChipVai/.test(tq) && /t\('\+ \{n\} lớp'/.test(tq), 'Người quá hạn / + n lớp');
+    assert(!/t\('GV quá hạn'\)/.test(tq) && /<ChipVai/.test(tq) && /<NutXemThem [^\n]*donVi=\{t\('lớp'\)\}/.test(tq), 'Người quá hạn / Xem thêm n lớp');
     assert(/chuDiem\(d\.overall, d\.donVi === '%'\)/.test(doc('web/src/ui/SoLieu.tsx')), 'Overall % còn fmtBand thô');
     assert(/phamVi=\{gv\.laChinhMinh \? null/.test(doc('web/src/modules/giaoVien/HoSoGiaoVienPage.tsx')), 'đúng hạn hồ sơ GV không ghi phạm vi');
   });
