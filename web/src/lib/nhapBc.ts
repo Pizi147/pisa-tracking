@@ -6,8 +6,11 @@ export type NhapBc = {
   form: BanGhiBc; /** Bản máy chủ đang có. */ daLuu: BanGhiBc; tt: TrangThaiO; loi: string;
   /** PR-11: `sua_luc` của bản đang thấy, gửi kèm mỗi lần lưu (so-và-đổi) · máy chủ báo người khác vừa lưu ô này (409). */ moc: string | null; xd: boolean;
   /** Form lúc mở HV, gồm mức đặt sẵn: Hoàn tác đổi chỗ với bản đang có. */ goc: BanGhiBc | null; /** Thao tác gần nhất là Hoàn tác. */ vuaLui: boolean;
-  o: { chuaLuu: () => boolean; go: (v: string) => void };
+  /** Bản người kia, về sau 409: chờ người viết chọn giữ bản nào. */ kia: { ban: BanGhiBc; sua: SuaBc } | null;
+  o: { chuaLuu: () => boolean; go: (v: string) => void; nhanGoc: (v: string) => unknown };
 };
+
+type SuaBc = { ten: string | null; luc: string } | null;
 
 export const rongBc = (): BanGhiBc => ({ muc: {}, datSan: [], chu: '', diemSua: null, boDiem: false });
 /** Bản đầu của form một HV: bản đã lưu, không có thì mức đặt sẵn như đợt trước (ô chữ luôn trống — đặc tả §6). */
@@ -26,6 +29,27 @@ export function suaNhapBc(b: NhapBc, doi: (f: BanGhiBc) => BanGhiBc): void {
 export function luiNhapBc(b: NhapBc): void {
   if (!b.goc) return;
   [b.form, b.goc] = [b.goc, b.form]; b.vuaLui = true; b.o.go(jsonBc(b.form));
+}
+
+const cungBc = (a: BanGhiBc, b: BanGhiBc) => a.chu.trim() === b.chu.trim() && a.diemSua === b.diemSua && !!a.boDiem === !!b.boDiem
+  && [...new Set([...Object.keys(a.muc), ...Object.keys(b.muc)])].every((k) => a.muc[k] === b.muc[k]);
+/** Lấy bản máy chủ làm mốc so lần lưu sau; form giữ nguyên. */
+const datMoc = (b: NhapBc, ban: BanGhiBc, sua: SuaBc) => {
+  b.moc = sua?.luc ?? null; b.daLuu = ban; b.xd = false; b.kia = null;
+  b.o.nhanGoc(jsonBc(ban)); b.o.go(jsonBc(b.form));
+};
+/** K5-L02: sau 409, bản mới của máy chủ về. Form đang gõ không đổi; hai bản giống nhau thì nhận luôn, khác thì chờ chọn. */
+export function nhanKiaBc(b: NhapBc, e: { banGhi: BanGhiBc | null; sua: SuaBc }): void {
+  const ban = e.banGhi ?? rongBc();
+  if (cungBc(ban, b.form)) { b.form = { ...ban }; datMoc(b, ban, e.sua); } else b.kia = { ban, sua: e.sua };
+}
+/** "Giữ của tôi": lần lưu kế tiếp ghi form này, so với bản mới. */
+export function giuCuaToiBc(b: NhapBc): void { if (b.kia) datMoc(b, b.kia.ban, b.kia.sua); }
+/** "Dùng bản mới": form theo bản người kia; chữ của mình còn ở `goc` cho Hoàn tác. */
+export function dungBanMoiBc(b: NhapBc): void {
+  if (!b.kia) return;
+  const { ban, sua } = b.kia;
+  b.goc = b.form; b.vuaLui = false; b.form = { ...ban }; datMoc(b, ban, sua);
 }
 
 /** N535: bấm một mức của tiêu chí `k`. Đang chọn đúng mức đó thì bỏ chọn: về mức đặt sẵn của kỳ trước (viền đứt), không có thì trống. */

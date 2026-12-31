@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LOAI_HAN_CUA_VIEC, NHOM_VIEC_LABEL, bacDu, chiaKhoi, chuDuTen, chuTenViec, demBai, demKhoi, donViDem, dongKhoi, laCham, laChaSos, locKhoi, oLocKhoi, tenViecDu, type LocKhoi, type NhomViec } from '@shared/domain/index.ts';
+import { LOAI_HAN_CUA_VIEC, NHOM_VIEC_LABEL, bacDu, chiaKhoi, chuDuTen, chuTenViec, demBai, demKhoi, dongKhoi, laCham, laChaSos, locKhoi, oLocKhoi, quaHanKhoi, tenViecDu, type LocKhoi, type NhomViec } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
@@ -58,7 +58,7 @@ export function CotViecLop({ classId, gvcn, onDoi }: { classId: number; gvcn: bo
   if (!viec) return <div className={thu ? 'lcv-dai' : 'lcv lcv-cho'} aria-busy="true" aria-label={t('Công việc')} />;
   if (!dong.length && !xong.length && chuaLam && !mo) return null;
 
-  const quaHan = donViDem(dong).filter((x) => x.urgency === 'overdue').length;
+  const quaHan = quaHanKhoi(dong);
   const ten = <><b>{t('Công việc')}</b><span>{demKhoi(dong)}</span>{quaHan > 0 && <span className="text-late">{t('{n} quá hạn', { n: quaHan })}</span>}</>;
   const haiNhom = gvcn && !!data?.cot && loc.nguoi === null;
   const cl = chiaKhoi(loai, { haiNhom, het, xong: locKhoi(xong, loc) });
@@ -84,9 +84,9 @@ export function CotViecLop({ classId, gvcn, onDoi }: { classId: number; gvcn: bo
     const ai = it.mine ? '' : it.owner ?? (it.ownerId == null ? t('Chưa có người phụ trách') : '');
     return (
       <li key={it.key}>
-        <button type="button" data-hd="lop-viec" data-khoa={it.key} className="lcv-v" title={[bacDu(chuDuTen(v)), ai].filter(Boolean).join(' · ')} aria-expanded={mor ? moRa : undefined} aria-current={mo?.it.key === it.key ? 'true' : undefined}
+        <button type="button" data-hd="lop-viec" data-khoa={it.key} className="lcv-v" title={[bacDu(chuDuTen(v)), it.phanBiet, ai].filter(Boolean).join(' · ')} aria-expanded={mor ? moRa : undefined} aria-current={mo?.it.key === it.key ? 'true' : undefined}
           onClick={() => (mor ? setXo((s) => { const n = new Set(s); if (!n.delete(it.key)) n.add(it.key); return n; }) : bam(it))}>
-          <span className="lcv-ten">{v.viec && bacDu(v.viec)}{v.dau && ` ${bacDu(v.dau)}`}{cham && v.nhat && ` · ${v.nhat}`}</span>
+          <span className="lcv-ten">{v.viec && bacDu(v.viec)}{v.dau && ` ${bacDu(v.dau)}`}{cham && v.nhat && ` · ${v.nhat}`}{it.phanBiet && <span className="lcv-pb"> · {it.phanBiet}</span>}</span>
           {it.xong ? <span className="lcv-xong"><span aria-hidden>✓</span> {ngayHan(it.xong)}</span> : <ChipHan loai={LOAI_HAN_CUA_VIEC[it.group] ?? 'viec-van-hanh'} han={it.due} gio={it.gio} />}
           <span className="lcv-phu">
             <span className="lcv-hv"><span>{doi}</span>{mor && <MuiChev mo={moRa} />}{kyNangO(it, dongDiem(it)).map((k) => <span key={k} className="cv-kn">{k}</span>)}</span>

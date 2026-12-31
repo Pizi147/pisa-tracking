@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
 import { useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { DauMuc } from '../../ui/DauMuc.tsx';
+import { HaiBan } from '../../ui/HaiBan.tsx';
+import { useGocO } from '../../ui/useGocO.ts';
 import { OLyDoBo } from '../../ui/OLyDoBo.tsx';
 import { ConfirmDialog } from '../../ui/Drawer.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
@@ -50,7 +52,7 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
   const toast = useToast();
   const [chu, setChu] = useState(em?.ketQua ?? em?.ketQuaCu ?? '');
   const [luu, setLuu] = useState<string | null>(em?.ketQua ?? null);
-  const [tt, setTt] = useState<{ k: 'dang' } | { k: 'da' } | { k: 'loi'; chu: string } | null>(null);
+  const [tt, setTt] = useState<{ k: 'dang' } | { k: 'da' } | { k: 'loi'; chu: string; /** 409, bản người kia chưa về. */ xd?: boolean } | null>(null);
   const [xong, setXong] = useState(em?.trangThai === 'xong');
   const [ngayBao, setNgayBao] = useState<string | null>(em?.ngayBao ?? null);
   const [dangXong, setDangXong] = useState(false);
@@ -63,19 +65,23 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
   useEffect(() => {
     if (!em) return;
     setLuu(em.ketQua ?? null); setXong(em.trangThai === 'xong'); setNgayBao(em.ngayBao ?? null);
-    setChu((c) => (c.trim() !== (luu ?? '').trim() ? c : em.ketQua ?? em.ketQuaCu ?? ''));
-  }, [em]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [em]);
+  /* L2-L03: ô chưa gõ gì theo bản mới; đang gõ mà người khác vừa sửa → `mocO.trung`, không tự lưu, hiện cả hai bản. */
+  const mocO = useGocO(luu, chu, setChu, em?.ketQuaCu), cho409 = tt?.k === 'loi' && !!tt.xd;
 
-  const ghi = (): Promise<boolean> => {
+  const ghi = (daChon = false): Promise<boolean> => {
     if (!doi) return Promise.resolve(true);
     if (dangLuu.current) return dangLuu.current;
+    if (!daChon && (mocO.trung || cho409)) return Promise.resolve(false);
     const noiDung = chu.trim();
     if (noiDung.length > TRAN_CHU_DAI) { setTt({ k: 'loi', chu: t('Quá {n} ký tự — bớt chữ để lưu', { n: noiDung.length - TRAN_CHU_DAI }) }); return Promise.resolve(false); }
     setTt({ k: 'dang' });
+    mocO.luuRoi(noiDung);
     const p = api.put(`/giao-viec/bao_ph/${viecId}/chu`, { khoi: 'ket_qua', noiDung, noiDungCu: luu ?? '' })
       .then(() => { setLuu(noiDung); setTt({ k: 'da' }); return true; })
       .catch((e: any) => {
-        setTt({ k: 'loi', chu: e?.status === 409 ? t('Người khác vừa sửa — đã tải lại. Chữ bạn gõ vẫn ở ô.') : e?.message ?? t('Không lưu được') });
+        mocO.luuRoi(null);
+        setTt({ k: 'loi', chu: e?.status === 409 ? t('Người khác vừa sửa') : e?.message ?? t('Không lưu được'), xd: e?.status === 409 });
         if (e?.status === 409) onDoi(false);
         return false;
       })
@@ -126,7 +132,9 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
       return { daCo: !!r?.daCo };   // daCo: người khác vừa xong — không đưa vào Hoàn tác của nhóm
     } catch (e: any) { return { loi: e?.message ?? t('Không lưu được') }; }
   };
-  return { chu, setChu: (v: string) => { setChu(v); if (tt?.k !== 'dang') setTt(null); }, doi, tt, ghi, xong, ngayBao, dangXong, loiXong, chan, datXong, xongChung };
+  /** Người khác vừa sửa: bản của họ và hai cách chọn. */
+  const trung = mocO.trung && tt?.k !== 'dang' ? { kia: luu, giu: () => { mocO.nhan(); void ghi(true); }, dung: () => { setChu(luu ?? ''); mocO.nhan(); setTt(null); } } : null;
+  return { trung, chu, setChu: (v: string) => { setChu(v); if (tt?.k !== 'dang' && !cho409) setTt(null); }, doi, tt, ghi, xong, ngayBao, dangXong, loiXong, chan, datXong, xongChung };
 }
 export type EmBaoPh = ReturnType<typeof useEmBaoPh>;
 
@@ -231,10 +239,10 @@ export function ThanEmBaoPh({ e, em, ten, viecId, goiY, oRef, onLe, onDaBo, dauL
           <textarea ref={oRef} id={id} className="field lo-o" rows={3} value={e.chu} placeholder={goiY} aria-invalid={e.tt?.k === 'loi' || undefined}
             onChange={(ev) => e.setChu(ev.target.value)} onBlur={() => void e.ghi()} />
         ) : <div id={id} className={`vb-nd ${e.chu ? '' : 'trong'}`}>{e.chu ? <ChuNhe chu={e.chu} /> : em.coThe ? t('Chưa có') : t('TVV chưa ghi')}</div>}
-        {e.tt?.k === 'loi' && (
+        {e.trung ? <HaiBan bao={t('Người khác vừa sửa')} kia={e.trung.kia && <ChuNhe chu={e.trung.kia} />} onGiu={e.trung.giu} onDung={e.trung.dung} /> : e.tt?.k === 'loi' && (e.doi || !e.tt.xd) && (
           <span role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-late-line bg-late-bg px-3 py-2 text-sm">
             <b className="text-late">{t('Chưa lưu.')}</b><span className="min-w-0 flex-1">{noiCau(e.tt.chu, t('Chữ còn nguyên.'))}</span>
-            <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onClick={() => void e.ghi()}>{t('Thử lại')}</button>
+            <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onClick={() => void e.ghi(true)}>{t('Thử lại')}</button>
           </span>
         )}
       </div>

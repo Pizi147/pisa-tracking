@@ -25,21 +25,21 @@ import { ghiNhanKhoa, trangThaiNhac } from './theoDoiViec.ts';
 import type { WorkGroupKey, WorkItem } from './mywork.ts';
 
 /** Đợt 47 (N500): bỏ `mt_cu` (Nhập điểm MT cũ) và `bc_ph_qh` (Báo cáo PH quá hạn) — dòng `viec_khoa` cũ của hai loại nằm yên trong DB, không còn hiệu lực (`ghiDeHieuLuc`). */
-export const LOAI_GHI_DE = ['khai_bac', 'ky_vong', 'bc_ph', 'mt_trung', 'xep_lai_vang', 'mt_thi', 'du_kien_thi', 'cham'] as const;
+export const LOAI_GHI_DE = ['khai_bac', 'ky_vong', 'bc_ph', 'mt_trung', 'xep_lai_vang', 'mt_thi', 'thieu_mt', 'du_kien_thi', 'cham'] as const;
 export type LoaiGhiDe = (typeof LOAI_GHI_DE)[number];
 
 /** Tiền tố khoá Công việc → loại + nhóm. */
 const TIEN_TO: readonly (readonly [string, LoaiGhiDe, WorkGroupKey])[] = [
   ['khai_bac:', 'khai_bac', 'khai_bac'], ['kyvong:', 'ky_vong', 'ky_vong_dau_ra'], ['bc-ph:', 'bc_ph', 'bao_cao_ph'],
   ['mt-trung:', 'mt_trung', 'missing_data'], ['xep-lai-vang:', 'xep_lai_vang', 'missing_data'],
-  ['mt-thi:', 'mt_thi', 'missing_data'], ['moc:', 'du_kien_thi', 'missing_data'],
+  ['mt-thi:', 'mt_thi', 'missing_data'], ['thieu-mt:', 'thieu_mt', 'missing_data'], ['moc:', 'du_kien_thi', 'missing_data'],
   /* Đợt 7 · Việc 2: Nhập điểm (lớp · bài · tuần thi · người giữ theo luật) — dòng `viec_khoa` loai `cham` dùng chung với Theo dõi Nhập điểm. */
   ['score:', 'cham', 'score'],
 ];
 const NHOM: Record<LoaiGhiDe, WorkGroupKey> = Object.fromEntries(TIEN_TO.map(([, l, g]) => [l, g])) as Record<LoaiGhiDe, WorkGroupKey>;
 export const TEN: Record<LoaiGhiDe, string> = {
   khai_bac: 'Xác nhận cấp bậc vi phạm', ky_vong: 'Kỳ vọng đầu ra', bc_ph: 'Viết Báo cáo PH',
-  mt_trung: 'Xếp lại MT trùng tuần', xep_lai_vang: 'Xếp lại lịch', mt_thi: 'MT sau ngày thi', du_kien_thi: 'Nhập dự kiến thi', cham: 'Nhập điểm',
+  mt_trung: 'Xếp lại MT trùng tuần', xep_lai_vang: 'Xếp lại lịch', mt_thi: 'MT sau ngày thi', thieu_mt: 'Xếp lịch MT', du_kien_thi: 'Nhập dự kiến thi', cham: 'Nhập điểm',
 };
 /** Khoá Nhập điểm giao được: theo đợt, không chấm chéo (`|cc`), không khoá lượt chưa xếp tuần. Nhóm: lớp · bài · đợt · người giữ theo luật (0 = chưa có). */
 export const KHOA_CHAM_GIAO = /^score:(\d+)\|([a-z0-9_]+)\|p(\d+)\|u(\d+)$/;
@@ -87,7 +87,7 @@ export function nguCanh(loaiVao: unknown, khoaVao: unknown): NguCanh {
     case 'bc_ph': return theoLop(so(1), so(0));
     case 'mt_trung': return theoEm('SELECT id AS sid FROM students WHERE id = ?', so(0));
     case 'xep_lai_vang': return theoEm('SELECT student_id AS sid FROM assessment_attempts WHERE id = ?', so(0));
-    case 'mt_thi': return theoEm('SELECT student_id AS sid FROM learning_cycles WHERE id = ?', so(0));
+    case 'mt_thi': case 'thieu_mt': return theoEm('SELECT student_id AS sid FROM learning_cycles WHERE id = ?', so(0));
     case 'du_kien_thi': return theoEm(`SELECT COALESCE(sc.student_id, a.student_id) AS sid FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
       LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE iv.id = ?`, so(0));
   }

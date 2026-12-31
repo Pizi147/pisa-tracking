@@ -193,11 +193,11 @@ const voiPh = <T,>(p: Principal, id: number, lam: () => T): T => { const vai = v
   return d;
 };
 import { metricResponse, metricSet, rowsFor, PA_CHUA_CO_KET_QUA } from '../worklist/metrics.ts';
-import { NHOM_VIEC_TVV, boQuaViec, demSo, gvDangXem, myWork, viecCuaNguoi, viecDoiBpxl, viecQuetCua, type WorkItem } from '../worklist/mywork.ts';
+import { NHOM_VIEC_TVV, boQuaViec, gvDangXem, myWork, soViecNguoiChon, viecCuaNguoi, viecDoiBpxl, viecQuetCua } from '../worklist/mywork.ts';
 import { datKhanDong, ganKhanDuoc } from '../worklist/khanDong.ts';
 import { bangGvChiNhanh, hoSoGiaoVien, oHoSoGv, viecHoSoGv } from '../giaoVien/hoSo.ts';
 import { timGiaoVien } from '../giaoVien/phamVi.ts';
-import { nguoiChonDuoc, nhinNhuQl, phamViXemViec } from '../worklist/xemViec.ts';
+import { nhinNhuQl, phamViXemViec } from '../worklist/xemViec.ts';
 import { emCuaTvv, oChoBuocTiep, soHocVien } from '../worklist/hvCuaToi.ts';
 import { tongQuanMt } from '../worklist/tongQuanMt.ts';
 import { gvTre } from '../worklist/gvTre.ts';   // M6 6b-4
@@ -761,23 +761,12 @@ api.get('/my-work', requireAuth, wrap((req) => {
 
 /**
  * N141 (mockup v34 a1): hộp "Chọn GV / TVV / BPXL / người" — người xem được chọn (luật `nguoiChonDuoc`) + số việc / quá hạn của mỗi người. Chỉ gọi khi MỞ hộp
- * (web giữ trong phiên). Số = dòng việc người đó giữ trong "Tất cả" của người xem (một lần dựng, cùng hàm đếm `demSo` như badge) — không dựng việc từng người.
+ * (web giữ trong phiên). Số ở `soViecNguoiChon`.
  */
 api.get('/my-work/nguoi-chon', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = principalOf(req);
-  const ds = nguoiChonDuoc(p);
-  if (!ds.length) return { ds };
-  /* Đợt 63b: số từng người của Lead BPXL lấy đúng nơi mở ra khi chọn người đó.
-     ponytail: một lần dựng việc mỗi người (đội BPXL vài người); đội lớn thì gom một lượt. */
-  if (!phamViXemViec(p) && giaoViecSvc.laLeadBpxl(p)) return { ds: ds.map((n) => { const s = viecCuaNguoi(p, n.id, qInt(req, 'branchId')).summary; return { ...n, viec: s.viec, quaHan: s.viecQuaHan }; }) };
-  const dong = phamViXemViec(p) ? (myWork(p, { branchId: qInt(req, 'branchId'), nguoi: 'tat-ca' }) as any).dong as WorkItem[] : [];
-  const theoNguoi = new Map<number, WorkItem[]>();
-  for (const d of dong) {
-    const ai = new Set([d.ownerId, ...(d.con ?? []).map((c: any) => c.ownerId)].filter((x): x is number => x != null));
-    for (const id of ai) (theoNguoi.get(id) ?? theoNguoi.set(id, []).get(id)!).push(d);
-  }
-  return { ds: ds.map((n) => { const s = demSo(theoNguoi.get(n.id) ?? [], (i) => i.ownerId === n.id); return { ...n, viec: s.viec, quaHan: s.viecQuaHan }; }) };
+  return { ds: soViecNguoiChon(p, qInt(req, 'branchId')) };
 }));
 /** GV-1 (N58): tab "Đang theo dõi" — việc tôi theo dõi còn mở + vừa xong 7 ngày, chia theo loại. Chỉ gọi khi mở tab (không vào /my-work, không số đếm). */
 api.get('/my-work/theo-doi', requireAuth, wrap((req) => {
@@ -2744,7 +2733,7 @@ api.get('/lenh-chuyen/ban-giao', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const lop = qInt(req, 'lop');
   if (!lop) throw badRequest('Cần lớp (lop).');
-  return banGiaoSvc.phieuBanGiao(principalOf(req), { lopNguonId: lop, mon: qStr(req, 'mon') ?? undefined, chon: qInt(req, 'lenh'), dich: qInt(req, 'dich'), sap: qStr(req, 'sap') === '1' });   // N261: `dich` = mở từ lớp đích   // BAN-GIAO-DOT: thêm đợt của em mở thẳng
+  return banGiaoSvc.phieuBanGiao(principalOf(req), { lopNguonId: lop, mon: qStr(req, 'mon') ?? undefined, chon: qInt(req, 'lenh'), chiDot: qStr(req, 'dot') === '1', dich: qInt(req, 'dich'), sap: qStr(req, 'sap') === '1' });   // N261: `dich` = mở từ lớp đích   // BAN-GIAO-DOT: thêm đợt của em mở thẳng
 }));
 api.get('/lenh-chuyen/:id/ban-giao', requireAuth, wrap((req) => {
   maybeSimulateReadError();

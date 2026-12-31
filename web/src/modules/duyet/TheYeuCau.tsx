@@ -533,5 +533,5 @@ function MucTuyen(p: { loai: string; khoa: number }) {
 function TuyenDuyet({ loai, khoa }: { loai: string; khoa: number }) {
   const { data, error, reload } = useApi<Tuyen>(`/tuyen/${loai}/${khoa}`, [loai, khoa]);
   if (error) return <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
-  return <KhoiTuyen tuyen={data} className="max-w-[880px]" anCha />;
+  return <KhoiTuyen tuyen={data} className="max-w-[880px]" anCha chiXem />;
 }

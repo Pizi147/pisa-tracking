@@ -3,6 +3,7 @@
  * import (access → giaoViec → phoiHop → metrics đọc hằng của phoiHop trước khi khởi tạo). `giaoViec.ts` xuất lại.
  */
 import { db } from '../db.ts';
+import { nho } from '../platform/nguCanhRequest.ts';
 
 /** Câu SQL: tài khoản `uid` đang hoạt động + có vai đang hiệu lực ở chi nhánh `cn` (hoặc vai toàn hệ thống). */
 export const HOAT_DONG_O = (uid: string, cn: string) => `EXISTS (SELECT 1 FROM users u_ JOIN user_roles ur_ ON ur_.user_id = u_.id WHERE u_.id = ${uid}
@@ -23,7 +24,8 @@ export const ADMIN_ROI = (c: string) => `(${c}.title LIKE '${DAU_ADMIN}%' AND ${
 /** Câu SQL (N570 ③): `uid` còn làm việc và có vai ở một chi nhánh liên quan của việc chính tuyến `v`. */
 export const O_VIEC_CHINH = (uid: string, v: string) => `EXISTS (SELECT 1 FROM users u_ JOIN user_roles ur_ ON ur_.user_id = u_.id WHERE u_.id = ${uid} AND u_.status = 'active' AND u_.deleted_at IS NULL AND ur_.status = 'active'
   AND (ur_.branch_id IS NULL OR ur_.branch_id IN (${CN_VIEC_CHINH(v)})))`;
-export const conLam = (uid: number) => (db().prepare(`SELECT ${CON_LAM('?')} AS ok`).get(uid) as any).ok === 1;
+/* Đợt 74: nhớ một request GET (hỏi cho từng bước của Tuyến), request ghi hỏi thẳng. */
+export const conLam = (uid: number): boolean => nho(`gv:con-lam:${uid}`, () => (db().prepare(`SELECT ${CON_LAM('?')} AS ok`).get(uid) as any).ok === 1);
 /** Câu SQL: chi nhánh HIỆN TẠI của em `sid` (lớp đang học, không có → hồ sơ) — như `CHI_NHANH_EM`, theo biểu thức id em. */
 export const CN_EM = (sid: string) => `COALESCE((SELECT c_.branch_id FROM enrollments e_ JOIN classes c_ ON c_.id = e_.class_id WHERE e_.student_id = ${sid} AND e_.status = 'active'
   ORDER BY e_.id DESC LIMIT 1), (SELECT s_.branch_id FROM students s_ WHERE s_.id = ${sid}))`;
@@ -36,6 +38,11 @@ export const LO_LENH_SQL = (l: string) => `(SELECT l2_.id FROM lenh_chuyen_lop l
 export const KHUNG_SQL = (t: string) => `(${t}.tuyen_loai IS NOT NULL AND ${t}.tuyen_loai != 'ket_luan_ft')`;
 /** N226 L-VT3: việc tay GỐC tự giao cho mình (người tạo = người nhận; không việc con, không việc máy) — chỉ người đó + người theo dõi thấy; không vào số người khác xem. */
 export const TU_GIAO_SQL = (t: string) => `(${t}.assignee_user_id IS NOT NULL AND ${t}.created_by IS ${t}.assignee_user_id AND ${t}.parent_task_id IS NULL AND ${t}.cha_loai IS NULL AND ${t}.tuyen_loai IS NULL)`;
+/** Đợt 71f: việc chính (`cha_loai`) của việc con `t` đã xong hoặc bỏ. ponytail: năm loại có trạng thái một cột; Xử lý vi phạm, SOS, việc khung tính lúc đọc nên không có ở đây
+ *  (việc con của chúng vẫn được đếm ở hộp Chọn người), thêm khi có người gặp. */
+export const CHA_XONG_SQL = (t: string) => `CASE ${t}.cha_loai WHEN 'bao_ph' THEN (SELECT x_.trang_thai != 'mo' FROM viec_bao_ph x_ WHERE x_.id = ${t}.cha_id)
+    WHEN 'meeting' THEN (SELECT x_.trang_thai != 'mo' FROM meeting_phan x_ WHERE x_.id = ${t}.cha_id) WHEN 'nhan_tin' THEN (SELECT x_.trang_thai != 'mo' FROM viec_nhan_tin x_ WHERE x_.id = ${t}.cha_id)
+    WHEN 'tinh_hinh' THEN (SELECT x_.trang_thai != 'mo' FROM tinh_hinh_hoc_tap x_ WHERE x_.id = ${t}.cha_id) WHEN 'phoi_hop' THEN (SELECT x_.status != 'pending' FROM sos_coordination_actions x_ WHERE x_.id = ${t}.cha_id) ELSE 0 END`;
 export const laTuGiao = (t: { created_by?: number | null; assignee_user_id?: number | null; parent_task_id?: number | null; cha_loai?: string | null; tuyen_loai?: string | null }) =>
   !!t.created_by && t.created_by === t.assignee_user_id && !t.parent_task_id && !t.cha_loai && !t.tuyen_loai;
 /** Người `uid` còn hoạt động + còn vai ở chi nhánh hiện tại của em — quyền KHÔNG đến từ việc được giao (người trả vi phạm, người lập nháp, người nhận theo luật). Người được giao / người giao: `conLam` (N287). */

@@ -39,7 +39,7 @@ const phanDoi = (p: Principal, loai: LoaiGiao, id: number, tu?: string, han = fa
   const h = han ? hanCua(v) : null;
   const { coKhan, ...phan } = phanHoanThanh(v, tu);
   return { loai, id, mo: v.mo, hoanThanh: { xong: laXong(v), coThe: coTheHoanThanh(p, v) && !daRutBaoPh(v.row), ...(daRutBaoPh(v.row) && { daRut: true as const }) }, ...phan, ...coTheoTrangThai(p, v, coKhan),
-    khungChinh: v.row.attempt_id ? null : khungChinh(loai, v), ...(h && { han: h.han, hanChon: h.chon }) };
+    khungChinh: v.row.attempt_id ? null : khungChinh(loai, v, p), ...(h && { han: h.han, hanChon: h.chon }) };
 };
 
 /** Đợt 28b: câu Kết quả / việc con / khẩn chỉ cần id — đi cùng lượt với câu dòng việc. */

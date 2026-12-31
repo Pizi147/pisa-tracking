@@ -26,7 +26,7 @@ export function TuyenTaiHs({ loai, khoa }: { loai: string; khoa: string }) {
   return (
     <MoCaseTaiCho.Provider value={moCase ?? setCaseId}>
       <KhoiTuyen tuyen={data} moSan={(b) => b.trangThai === 'dang' || b.trangThai === 'tam_dung' || b.khoa === xongCuoi} />
-      {caseId != null && <NganCase caseId={caseId} hocVien={data.em.ten} lop={data.em.lop} onClose={() => setCaseId(null)} onChanged={reload} />}
+      {caseId != null && <NganCase caseId={caseId} hocVien={data.em?.ten ?? ''} lop={data.em?.lop ?? null} onClose={() => setCaseId(null)} onChanged={reload} />}
     </MoCaseTaiCho.Provider>
   );
 }

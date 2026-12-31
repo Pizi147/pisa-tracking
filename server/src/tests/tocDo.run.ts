@@ -1450,6 +1450,8 @@ await checkAsync('TD6 (×3) · câu đã sửa không SCAN bảng lớn; migrate
  * 15/10 (OV-13b, chụp lại trên bản gộp OV-13c/d/h): GVCN / GVCN_THUONG toi, QL / QT tat-ca, QT tat-ca cn, QL gvcn — đổi có chủ ý: thêm trường
  * `ghiNhanh` của Kết quả PA (ghi nhanh trên dòng) và `pa.soBuoi` của Xác nhận PA cùng lúc (ô Số buổi Tutor, mockup §9); băm bỏ hai trường đó
  * trùng ảnh của main a4f9c00, đã kiểm.
+ * 31/12 Đợt 71g (K3-L10): chụp lại 'QL toi' / 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý: dòng Xếp lịch MT của HV thiếu MT (`thieu-mt:`) thêm `doiNguoi`
+ *   như MT sau ngày thi. Đã so hai bản trên mọi tài khoản của bộ demo: cùng dòng, cùng thứ tự, chỉ khác trường đó.
  * 17/12 PR-24 N268 ⑤: chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý: ngày dd/mm/yyyy → dd/mm/yy (đổi ngược về 4 số thì cả 96 kiểm tra khớp ảnh cũ).
  * 03/12 TUTOR-LO (góp ý GV B): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý: việc Ghi kết quả PA Tutor (không lần cuối, nháp gọn) nay `ghiNhanh: true` (tick lô được).
  * 21/11 SAU-THI-GON A3-13: chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý: phụ dòng "Chọn bước tiếp" bỏ "Đã xong · " (chỉ "OVR … · Đạt Target").
@@ -1515,6 +1517,9 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
   /* PR-B (30/10): chụp lại GVBM toi · QL / QT tat-ca · QT tat-ca cn · GVS toi — đổi CÓ CHỦ Ý (luật chủ SP 30/10 "Cùng GV · không cần bàn giao"): seed kịch bản 6
      MB FOU 23 → lớp đích cùng GV mọi môn, nên mất các việc "Bàn giao môn …" của GVBM và chữ "chờ môn …" ở việc GVCN. So JSON origin/main ↔ nhánh: lệch CHỈ các dòng đó. */
   const ANH: Record<string, string> = {
+    /* Đợt 71f: chụp lại 7 băm (QL / QT / ADMIN toi, GVBM toi giữ) — đổi CÓ CHỦ Ý CHỈ chữ gợi ý nhóm Xác nhận Case (hạn đúng N480 ①). So JSON ×3 c76808a57 ↔ nhánh, 11 góc:
+       `items`, `dong`, số đếm trùng từng trường, thứ tự giữ; lệch CHỈ `groups[].hint`.
+       Trước: GVCN toi, GVCN_THUONG toi bf993cc99c22165f · QL tat-ca 4339a1df8a8956d7 · QT tat-ca fb0d38589f62da38 · QT tat-ca cn 513dc4fed3751f5f · QL gvcn 507ad43130b6600d · GVS toi dcafd1308797ba9d */
     /* Đợt 62e (N551, chủ SP 29/12): chụp lại 4 băm (7 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ dòng theo dõi Báo cáo PH nhiều lớp: `studentName` "3 lớp" → trống, "Thiếu 3 lớp" → "Thiếu 3 / 3 lớp".
        Ô tên trống nên ở 'QT tat-ca' hai dòng Báo cáo PH cùng hạn 22/09 của hai chi nhánh đổi chỗ (cùng tập việc). Đã kiểm: trả `truongDongBc` về bản cũ trong bản build → cả 11 băm trùng ảnh trước.
        Trước: ADMIN toi c455a0fd7e160061, QL tat-ca a2697200fa0f1509, QT tat-ca f6b8b04e622d293d, QT tat-ca cn 0da38aa1efb8b52b */
@@ -1986,7 +1991,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        `nhomChuyenLop.chiTiet` (web ghi từ `khongTvv`) → chụp lại 4 băm QL / QT (chỉ đổi chuỗi đó). */
     /* Đợt 24b mục 11: dòng nhiều HV thêm `tenHv` (ô tìm); băm bỏ trường đó → 11 băm cũ trùng (không chụp lại). */
     /* Đợt 33d (N475): việc thêm `chuTim`, `lopTim` (chữ và lớp để tìm, không hiện); băm bỏ hai trường đó → 11 băm cũ trùng (không chụp lại). */
-    const bo = (k: string, v: any) => (k === 'tenHv' || k === 'chuTim' || k === 'lopTim' || k === 'kns' || k === 'knsQuaHan' || k === 'theSos' || k === 'lamThay' || k === 'chiXem' || k === 'cn' || k === 'chiNhanh' || k === 'cnAn' || k === 'khungViec' || k === 'khongTvv' ? undefined
+    /* N578: dòng Báo cáo PH thêm `hvBc` (đã đủ / tổng HV, từ số có sẵn); băm bỏ trường đó. */
+    const bo = (k: string, v: any) => (k === 'tenHv' || k === 'chuTim' || k === 'lopTim' || k === 'kns' || k === 'knsQuaHan' || k === 'theSos' || k === 'lamThay' || k === 'chiXem' || k === 'cn' || k === 'chiNhanh' || k === 'cnAn' || k === 'khungViec' || k === 'khongTvv' || k === 'hvBc' ? undefined
       : k === 'summary' && v ? Object.fromEntries(Object.entries(v).filter(([x]) => !MOI.has(x))) : v);
     const bam = chayTrongRequest('GET', () => createHash('sha256').update(JSON.stringify(fn(), bo)).digest('hex').slice(0, 16));
     if (ANH[ten] !== bam) sai.push(`'${ten}': '${bam}',`);
