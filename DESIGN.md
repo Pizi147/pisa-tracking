@@ -327,7 +327,8 @@ Chủ SP duyệt 31/12/2026, mẫu `thiet-ke/v80/quy-uoc.html`. Mới nhất, á
 - **Việc**: Chưa xong · Quá hạn (còn mở, qua hạn, đỏ) · Làm muộn (xong sau hạn). Không "Chưa làm", "Muộn", "Trễ n ngày".
 - **Thời gian**: ngày 28/12/26 luôn có năm · tuần W5 DEC · tháng 01/2027.
 - **Số** (N590): 67 % (có khoảng cách), 4/7 (viết liền); đứng cạnh nhau thì ngăn bằng dấu chấm giữa: 57 % · 4/7. Màu chữ theo mức CHỈ ở chỗ có mốc sẵn: điểm HV lớp thường (xanh từ "Đạt từ" của lớp, vàng ở giữa, đỏ dưới "Học lại dưới"; lấy từ cấu hình, không viết số cứng) · tiến độ việc (đủ = xanh, qua hạn chưa đủ = đỏ, còn hạn = thường) · Phân tích lớp (dưới một nửa HV đạt = đỏ). Không tô số của từng GV, số chỉ để xem; band Fast Track giữ màu theo Target.
-- **Ô chưa có số**: "–" mờ (N314). Ô nhập điểm để trống (N410).
+- **Ô chưa có số**: "–" mờ (N314). Ô nhập điểm để trống (N410). Tệp Excel xuất ra giữ "—".
+- **Số bấm vào sửa được trong biểu đồ** (Target ở Hồ sơ HV, 77b): gạch chấm dưới số, ngoại lệ duy nhất của kiểu gạch chấm.
 
 ## Luật đồng bộ (v60)
 
