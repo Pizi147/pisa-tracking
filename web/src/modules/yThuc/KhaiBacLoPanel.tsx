@@ -268,7 +268,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
               {t('{n} HV đã chọn', { n: tickDuoc })}
             </label>
             <span className="text-[13px] font-semibold text-dim">{t('Đặt bậc')}</span>
-            <span className="max-sm:w-full">{<ChipBac ds={bacChonChung(duoc.filter((e) => tick.has(e.studentId)))} chon={undefined} cu={null} onPick={datBac} nhan={t('Đặt bậc cho các HV đã chọn')} />}</span>
+            <span className="max-sm:w-full">{<ChonBac ds={bacChonChung(duoc.filter((e) => tick.has(e.studentId)))} chon={undefined} cu={null} onPick={datBac} nhan={t('Đặt bậc cho các HV đã chọn')} />}</span>
             <button type="button" className="link ml-auto min-h-[44px] border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0" onClick={() => setTick(new Set())}>{t('Bỏ chọn')}</button>
           </div>
         ) : (
@@ -323,7 +323,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
                     <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-faint" title={lyDoKhoa(e)}>
                       <IconKhoa />{lyDoKhoa(e)}
                     </span>
-                  ) : <ChipBac ds={bacChon(e.rf, e.bac)} chon={bacMoi[e.studentId]} cu={vuaLuu && !lv?.guiDuyet ? (lv?.bac ?? bacCo(e)) : bacCo(e)} onPick={(b) => chonMot(e, b)} nhan={t('Bậc khai của {ten}', { ten: e.ten })} />}
+                  ) : <ChonBac ds={bacChon(e.rf, e.bac)} chon={bacMoi[e.studentId]} cu={vuaLuu && !lv?.guiDuyet ? (lv?.bac ?? bacCo(e)) : bacCo(e)} onPick={(b) => chonMot(e, b)} nhan={t('Bậc khai của {ten}', { ten: e.ten })} />}
                 </span>
               </li>
             );
@@ -336,7 +336,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
 
 /** Hàng chip một bấm (`ds`: các bậc của thang HV) (MOCKUP-1111 màn 2): chưa chọn = chữ (viền khi rê / focus dòng, 375 luôn viền mảnh) · bậc đang có = nền nhạt · vừa chọn = viền nhấn + chữ đậm (N589).
  *  Bấm lại chip đang chọn = bỏ đổi. Tên đủ ở `title` + tên đọc màn. */
-export function ChipBac({ ds, chon, cu, onPick, nhan, lon = false }: { ds: BacChon[]; chon: number | undefined | null; cu: number | null; onPick: (b: number) => void; nhan: string; lon?: boolean }) {
+export function ChonBac({ ds, chon, cu, onPick, nhan, lon = false }: { ds: BacChon[]; chon: number | undefined | null; cu: number | null; onPick: (b: number) => void; nhan: string; lon?: boolean }) {
   /* A1-21 (lời 36): panel một em (`lon`) — chip ghi nhãn bậc (N126 ③ — RP1 · WL1); bảng cả lớp giữ tên ngắn (MOCKUP-1111 màn 2). */
   return (
     /* L08 (T4): 375 — cột chia đều làm gãy chữ ("WL / 1", "RP4 / +M"); cột theo chữ (không xuống dòng), khoảng thừa chia đều. */

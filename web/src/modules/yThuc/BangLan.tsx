@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
-import { O_TRONG, chuMotDong, laMonRieng, tenMonNgan, nhanMocViPham, ngayNgan } from '@shared/domain/index.ts';
+import { O_TRONG, chuMotDong, laMonRieng, tenMonNgan, bacDu, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { TenDich } from '../../ui/ChuDich.tsx';
 import { OTrong } from '../../ui/Nhan.tsx';
+import { BacVp } from '../../ui/BadgeDuKien.tsx';
 
 /**
  * Ý THỨC V2 (mockup `thiet-ke/2026-11-11-y-thuc-v2/y-thuc-v2.html`, chủ SP duyệt 11/11) — "MỘT LẦN = MỘT KHỐI, MỘT VI PHẠM = MỘT DÒNG".
@@ -223,16 +224,10 @@ export function TomLanXuLy({ ngayVp, gvcn, nhan, ngayXl, choHead }: {
   );
 }
 
-/** Mốc vi phạm dưới tên em (chủ SP 12/11): "RP1", "WL1"… (N126 ③), không "Đã tới"; chưa có → "Chưa có vi phạm". Cùng `bac` với thang. */
-export const chuMoc = (bac: number, coViPham = true): string => nhanMocViPham(bac, false, dich) ?? (coViPham ? t('Chưa có mốc') : t('Chưa có vi phạm'));   // PTA 12/11: có vi phạm mà chưa tới mốc → "Chưa có mốc"
-
-/** Chip mốc cạnh tên em → hộp nhỏ tại chỗ (thang, Khai bậc, Lịch sử của em). */
-export function ChipBac({ bac, ten, ngan, children }: { bac: number; ten: string; /** v31 a1: nhãn gọn ("RP1", "WL2" — WL nền đỏ nhạt), không ▾. */ ngan?: string; children: (dong: () => void) => ReactNode }) {
-  const nhan = ngan ?? chuMoc(bac);
-  const wl = !!ngan && /^WL/.test(ngan);
+/** Bậc cạnh tên em (N589: `BacVp`) → hộp nhỏ tại chỗ (thang, Khai bậc, Lịch sử của em). */
+export function NutThangBac({ ten, nhan, children }: { ten: string; /** Tên bậc máy chủ. */ nhan: string; children: (dong: () => void) => ReactNode }) {
   const [mo, setMo] = useState(false);
   const hop = useRef<HTMLSpanElement>(null);
-  const nut = useRef<HTMLButtonElement>(null);
   const noi = useRef<HTMLDivElement>(null);
   useBamNgoai(mo, () => setMo(false), hop, noi);
   useEffect(() => {
@@ -243,14 +238,9 @@ export function ChipBac({ bac, ten, ngan, children }: { bac: number; ten: string
   }, [mo]);
   return (
     <span ref={hop} className="relative inline-block max-w-full">
-      <button ref={nut} type="button" aria-expanded={mo} aria-haspopup="dialog" aria-label={`${t('Thang xử lý vi phạm')} · ${ten} · ${nhan}`} onClick={() => setMo((x) => !x)}
-        /* KHONG-TRAN-CHU (chủ SP 15/11): mốc dài ("REPORT 4 + MEETING CX/GĐCN") xuống dòng TRONG khung — cao tự giãn, căn trái, ▾ giữ cuối; không cao cố định. */
-        className={`inline-flex min-h-6 max-w-full items-center gap-1 rounded-md border px-2 py-[3px] text-left text-xs leading-snug appearance-none max-sm:min-h-11 ${wl ? 'font-bold text-late' : bac > 0 ? 'font-semibold text-slate-100' : 'font-medium text-slate-400'}`}
-        style={wl ? { borderColor: 'rgb(var(--bad-line-rgb))', background: 'rgb(var(--bad-bg-rgb))' } : { borderColor: 'var(--line-strong)', background: ngan ? 'var(--surface-2)' : 'transparent' }}>
-        <span className="min-w-0">{nhan}</span>{!ngan && <span aria-hidden className="shrink-0 text-xs text-slate-500">▾</span>}
-      </button>
+      <BacVp nhan={nhan} mo={mo} doc={`${t('Thang xử lý vi phạm')} · ${ten} · ${bacDu(dich(nhan))}`} onMo={() => setMo((x) => !x)} />
       {mo && (
-        <NoiTren ref={noi} neo={nut} cach={8} role="dialog" aria-label={t('Thang xử lý vi phạm')} className="grid w-[min(460px,85vw)] gap-2.5 rounded-khung border px-3.5 py-3 shadow-xl"
+        <NoiTren ref={noi} neo={hop} cach={8} role="dialog" aria-label={t('Thang xử lý vi phạm')} className="grid w-[min(460px,85vw)] gap-2.5 rounded-khung border px-3.5 py-3 shadow-xl"
           style={{ background: 'var(--surface)', borderColor: 'var(--line-strong)' }}>
           {children(() => setMo(false))}
         </NoiTren>

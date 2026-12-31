@@ -36,6 +36,7 @@ import { KhoiTheoDoiCase } from './KhoiTheoDoiCase.tsx';
 
 import { PanelTraLai } from './PanelTraLai.tsx';
 import { TenGon } from './TenGon.tsx';
+import { BacVp } from '../../ui/BadgeDuKien.tsx';
 /** `GET /my-work/theo-doi` (máy chủ `viecTheoDoi`). */
 /** VH-1: việc Vận hành (`van_hanh`) cũng có người theo dõi — không gắn học viên (`studentId` null), panel = panel Vận hành sẵn có. */
 /** PR Theo dõi việc: + việc chấm / Báo cáo PH / Case (máy chủ `nhomTheoDoiViec`, câu riêng). */
@@ -271,7 +272,7 @@ function DongTheoDoiViec({ d, chon, con = false, onMo }: { d: DongTd; chon: bool
       <span className={`cvA-lop ${con ? 'invisible' : ''}`}>{lop}</span>
       <span className="cvA-ai"><button type="button" className="cvA-ten" title={d.dotBc?.contextLabel || tenCot(d) || undefined} aria-current={chon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); onMo(); }}>
         {d.trangThai === 'xong' && <span aria-hidden className="cvA-dx-dau">✓</span>}<span>{laTen ? tenCot(d) : <TenGon ten={tenCot(d)} />}</span></button>{sos ? <NhanS muc={sos} /> : null}
-        {chuBac && <span className={`cv-nhan ${bac!.neu ? 'cv-nhan-dk' : 'cv-nhan-bac'}`} title={bac!.neu ? t('Bậc nếu xử lý') : t('Bậc vi phạm')}>{bac!.neu && <span className="sr-only">{t('Bậc nếu xử lý')} </span>}{chuBac}</span>}{d.khan && d.trangThai === 'mo' && <DauKhan />}</span>
+        {chuBac && (bac!.neu ? <span className="cv-nhan cv-nhan-dk" title={t('Bậc nếu xử lý')}><span className="sr-only">{t('Bậc nếu xử lý')} </span>{chuBac}</span> : <BacVp nho nhan={chuBac} title={t('Bậc vi phạm')} />)}{d.khan && d.trangThai === 'mo' && <DauKhan />}</span>
       <span className="cvA-ct" title={chuDuTen(viec) || undefined}><OViec ten={viec} kn={d.trangThai === 'mo' ? d.tuyen?.kns ?? [] : []}>{them && <span className="cv-them" data-giu="">{them}</span>}</OViec></span>
       <span className="cvA-pt" title={nguoi || undefined}>{nguoi === t('Chưa có TVV') || nguoi === t('TVV đã nghỉ') ? <span className="font-semibold text-soon">{nguoi}</span> : <TenGon ten={nguoi ?? ''} />}</span>
       <span className={`cvA-hn ${muc === 'xa' || choSua(d) ? '' : muc}`}>{choSua(d) ? <HanTamDung han={d.han} /> : d.trangThai === 'mo' && d.han ? <>{muc === 'qua' && <DauQuaHan />}<span>{ngayHan(d.han)}<GioHan gio={d.gio} /></span></> : d.xongLuc ? <span className="text-faint">{lucVn(d.xongLuc)}</span> : <span className="sr-only">{t('không hạn')}</span>}</span>

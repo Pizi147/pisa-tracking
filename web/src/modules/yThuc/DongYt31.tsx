@@ -32,16 +32,6 @@ export const DaThuHoi = ({ onMo, khoiPhuc }: { onMo: () => void; khoiPhuc?: Reac
   </span>
 );
 
-/** Chip bậc nhỏ (bảng lịch sử, dòng): WL nền đỏ nhạt, Report trung tính — cùng màu chip mốc của thang. */
-export function ChipBacNho({ nhan, onMo }: { nhan: string; /** Đợt 6: có thì chip là nút mở lần xử lý. */ onMo?: () => void }) {
-  const wl = /^(WL|WARNING)/i.test(nhan);
-  const lop = `inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded border px-1.5 text-xs font-bold ${wl ? 'text-late' : 'text-[color:var(--text)]'}`;
-  const style = wl ? { borderColor: 'rgb(var(--bad-line-rgb))', background: 'rgb(var(--bad-bg-rgb))' } : { borderColor: 'var(--line-strong)', background: 'var(--surface-2)' };
-  return onMo
-    ? <button type="button" className={`${lop} cursor-pointer appearance-none hover:border-[color:var(--text-dim)]`} style={style} aria-label={t('Xem lần xử lý · {nhan}', { nhan })} onClick={onMo}>{nhan}</button>
-    : <span className={lop} style={style}>{nhan}</span>;
-}
-
 export const KEP = <svg aria-hidden viewBox="0 0 16 16" className="h-[13px] w-[13px] shrink-0 fill-none stroke-current text-dim" strokeWidth={1.5}><path d="M10.5 4.5l-5 5a1.6 1.6 0 0 0 2.3 2.3l5.4-5.4a3 3 0 0 0-4.3-4.3L3.4 7.6a4.3 4.3 0 0 0 6.1 6.1l4-4" /></svg>;
 
 /** N298: kết quả Meeting CX / GĐCN của lần, ngay dưới bậc ở dòng Lịch sử. */

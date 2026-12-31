@@ -389,7 +389,7 @@ export async function runPanelUx3Tests(t: YThucTestKit) {
     /* Đợt 40b: hai hồ sơ dùng chung bảng Lịch sử (`DsLichSu`). Cả dòng bấm = bấm nút Vi phạm của dòng; bậc là badge bấm được. */
     const tang = docSach('web/src/modules/yThuc/TangViPham.tsx'), i = tang.indexOf('<li key={`x${x.id}`} className="vp4-ls"'), dong = tang.slice(i, tang.indexOf('</li>', i));
     assert(i > 0 && /^<li [^\n]*onClick=\{bamTen\}/.test(dong), 'bấm cả dòng phải mở lần xử lý');
-    assert(/className="tai-cho vp4-ten"[^\n]*onClick=\{\(\) => onMoXl\(x\.id\)\}/.test(dong) && /<ChipBacNho [^\n]*onMo=\{\(\) => onMoXl\(x\.id\)\}/.test(dong), 'vi phạm là nút, bậc là badge bấm được');
+    assert(/className="tai-cho vp4-ten"[^\n]*onClick=\{\(\) => onMoXl\(x\.id\)\}/.test(dong) && /<BacVp [^\n]*onMo=\{\(\) => onMoXl\(x\.id\)\}/.test(dong), 'vi phạm là nút, bậc là badge bấm được');
     const k = tang.indexOf('<li key={`v${x.id}`} className="vp4-ls"'), le = tang.slice(k, tang.indexOf('</li>', k));
     assert(k > 0 && le.includes('onMo={onMoVp}') && !le.includes('onMoXl'), 'vi phạm lẻ không có tuyến, giữ hộp chi tiết');
     assert(/const bamTen = [^\n]*!tuNut\(e\) && !window\.getSelection\(\)\?\.toString\(\)/.test(tang), 'bấm nút trong dòng hoặc bôi chữ không được mở');

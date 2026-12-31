@@ -16,13 +16,13 @@ import { ChipLoc } from './khoiYThuc.tsx';
 import { HopNeo } from '../../ui/HopNeo.tsx';
 import { NutLichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
-import { ChipBac } from './BangLan.tsx';
+import { NutThangBac } from './BangLan.tsx';
 import { BangSosLop, chiaSos, type MoTuyen } from './BangSosLop.tsx';
 import { TuyenTaiHs } from './DongTuyenHs.tsx';
 import { MoCaseTaiCho } from '../congViec/KhoiCasePa.tsx';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
 import type { Hang } from '../classes/BangHoSoLop.tsx';
-import { ChipBacNho, type HanGio } from './DongYt31.tsx';
+import { type HanGio } from './DongYt31.tsx';
 import { ChipLuot, DongLuot, DongSos, HanO, NhomLop } from './NhomYThucLop.tsx';
 import { DauCan, DauCho, DongCan, DongDangCho, DsLichSu, LichSuVp, NutCan, NutDongLs, TangVp, bamDong, cauPhai, tenBac, useChiGhiNhan, viPhamTheoId, type LuatCho, type VpDongTg, type XuLyDong } from './TangViPham.tsx';
 import { MuiChev, MuiTenMo } from '../../ui/HangNhom.tsx';
@@ -42,6 +42,7 @@ import { moBuocChung, type EmTuyen } from './moBuocChung.ts';
 import { useKhoiPhucLan } from './khoiPhucLan.ts';
 import { KhungPanel, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
 import { tenBoEm } from '../congViec/DanhSachViec.tsx';
+import { BacVp } from '../../ui/BadgeDuKien.tsx';
 const KhaiBacLoPanel = lazyHop(() => import('./KhaiBacLoPanel.tsx').then((x) => x.KhaiBacLoPanel));
 const PanelDuyet = lazyHop(() => import('../duyet/HopChoDuyet.tsx').then((x) => x.PanelDuyet));
 const PanelBaoPhTvv = lazyHop(() => import('../congViec/PanelBaoPhTvv.tsx').then((x) => x.PanelBaoPhTvv));
@@ -220,7 +221,7 @@ export function ClassYThucCard({ classId, phan, thuong = false }: { classId: num
   /* ---------------- Tên HV (link sang hồ sơ) · chip bậc (bấm: thang + Xác nhận / sửa cấp bậc) ---------------- */
   /* GV-CU-BO-TRO [XM-2]: người dạy bổ trợ chỉ xem lớp, HV không mở được hồ sơ (roster `xemHoSo: false`) là chữ thường, không link tới 403. */
   const tenHv = (sid: number) => (khongMo.has(sid) ? <span className="ten-hv">{tenEm(sid)}</span> : <Link className="di-trang ten-hv text-[color:inherit]" to={`/hoc-vien/${sid}?tab=y-thuc`}>{tenEm(sid)}</Link>);
-  const chipBac = (sid: number) => { const e = emLop.get(sid); return !!e && e.bac > 0 && (d.daKetThuc ? <ChipBacNho nhan={tenBac(e.bacNhan ?? '')} /> : <ChipBac bac={e.bac} ten={e.ten} ngan={tenBac(e.bacNhan ?? '')}>{(dong) => <ThangEm sid={sid} ten={e.ten} homNay={homNay} onKhai={() => { dong(); mo({ loai: 'khai', studentId: sid }); }} onLichSu={() => { dong(); moLichSu(sid); }} />}</ChipBac>); };
+  const chipBac = (sid: number) => { const e = emLop.get(sid); return !!e && e.bac > 0 && (d.daKetThuc ? <BacVp nho nhan={e.bacNhan ?? ''} /> : <NutThangBac ten={e.ten} nhan={e.bacNhan ?? ''}>{(dong) => <ThangEm sid={sid} ten={e.ten} homNay={homNay} onKhai={() => { dong(); mo({ loai: 'khai', studentId: sid }); }} onLichSu={() => { dong(); moLichSu(sid); }} />}</NutThangBac>); };
 
   const toms = d.chuoiTuyen ?? [];
   const tomCua = (khoa: string) => toms.find((x) => x.loai === 'vi_pham' && x.khoa === khoa) ?? null;
@@ -301,7 +302,7 @@ export function ClassYThucCard({ classId, phan, thuong = false }: { classId: num
       <li key={e.studentId} id={`yt-bac-${e.studentId}`} className="scroll-mt-24" data-chon={moHv === e.studentId || undefined}>
         <div className="vp4-bac" {...bamDong(() => batLs(e.studentId), t('Bậc và lịch sử · {ten}', { ten: e.ten }))} aria-expanded={dangMo}>
           <span className="flex min-w-0 items-center gap-2 font-semibold">{chonN.bat && <OChon chon={chonN} id={e.studentId} ten={e.ten} />}{tenHv(e.studentId)}</span>
-          <span className="flex"><ChipBacNho nhan={tenBac(e.bacNhan ?? '')} /></span>
+          <span className="flex"><BacVp nho nhan={e.bacNhan ?? ''} /></span>
           <span>{tenBac(e.bacKe)}</span>
           <span className="tabular-nums">{l ? ngayNgan(l.ngay) : '–'}</span>
           <span className="flex items-center justify-between gap-2">{l?.baoPh?.trangThai === 'mo' ? t('Đang báo PH') : l?.baoPh?.trangThai === 'xong' ? t('Đã báo PH') : '–'}<MuiTenMo nho mo={dangMo} onMo={() => batLs(e.studentId)} nhan={e.ten} /></span>

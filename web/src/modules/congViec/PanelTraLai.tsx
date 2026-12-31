@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChipBacNho } from '../yThuc/DongYt31.tsx';
+import { BacVp } from '../../ui/BadgeDuKien.tsx';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel, Truong, useNhap, useXoaNhap } from '../../ui/KhungPanel.tsx';
@@ -82,7 +82,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   const tieuDe = caLan && d ? t('Lần xử lý bị trả lại') : t('Sửa vi phạm');
   /* TUYEN-1: hạn chỉ ở khối Phụ trách · Hạn (đầu panel không lặp ngày; còn chip khi khối không tải được). */
   const dau = dauViec({ han: d && d.trangThai === 'mo' && !gv.g ? <ChipHan chuThuong loai="viec-van-hanh" han={d.han} gio={d.gio} /> : null, em: d ? { id: d.studentId, ten: d.tenEm } : null, lop,
-    ngCanh: caLan && d?.nhanXuLy ? <ChipBacNho nhan={bacDu(d.nhanXuLy)} /> : d?.lanXuLy ? <ChipBacNho nhan={bacDu(d.lanXuLy.nhan)} /> : null });
+    ngCanh: caLan && d?.nhanXuLy ? <BacVp nho nhan={d.nhanXuLy} /> : d?.lanXuLy ? <BacVp nho nhan={d.lanXuLy.nhan} /> : null });
   dau.loai = `${t('Việc')} · ${t('Ý thức')}`;
   if (error) return <KhungPanel hd="vi-pham" tieuDe={tieuDe} dau={dau} onDong={onDong}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
   if (!d) return <KhungPanel hd="vi-pham" tieuDe={tieuDe} dau={dau} onDong={onDong}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;

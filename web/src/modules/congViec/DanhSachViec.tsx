@@ -22,6 +22,7 @@ import { ODoiCham, nhomDoiCham } from './ODoiCham.tsx';
 import { TenGon } from './TenGon.tsx';
 import { MuiChev } from '../../ui/HangNhom.tsx';
 import { NutXemThem } from '../../ui/PhanTrang.tsx';
+import { BacVp } from '../../ui/BadgeDuKien.tsx';
 
 
 
@@ -638,7 +639,7 @@ function NhanDong({ it, daXong, laCon = false }: { it: WorkItem; daXong: boolean
     {/* N246 (PTA rà #3047): việc chờ GVCN quyết — bậc là bậc NẾU xử lý: viền đứt như "Dự kiến", bậc đang có viền liền. Dòng "n HV" (N409) hỏi các việc bên trong: chữ nút của nó là số HV. */}
     {it.bac && (it.group === 'yt_xu_ly' && (it.gopHien ? it.con! : [it]).every((x) => x.actionLabel === 'Ghi nhận / Xử lý')
       ? <span className="cv-nhan cv-nhan-dk" title={t('Bậc nếu xử lý')}><span className="sr-only">{t('Bậc nếu xử lý')} </span>{bacDu(it.bac)}</span>
-      : <span className="cv-nhan cv-nhan-bac" title={t('Bậc vi phạm')}>{bacDu(it.bac)}</span>)}
+      : <BacVp nho nhan={it.bac} title={t('Bậc vi phạm')} />)}
     {it.coNhap && <i className="cv-dau-nhap" role="img" aria-label={t('Có nháp')} title={t('Có nháp')} />}
   </>;
 }
