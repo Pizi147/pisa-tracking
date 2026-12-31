@@ -16,7 +16,7 @@ import { HOAN_TAC_PHUT, type GhiDao } from '../platform/ghiDao.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { CON_LAM } from '../worklist/hieuLuc.ts';
 import { addDays, badRequest, chuTuDo, conflict, daHuy, forbidden, loi, notFound, nowIso } from '../util.ts';
-import { tuDienTheoLo } from './banGiao.ts';
+import { docIds, tuDienTheoLo } from './banGiao.ts';
 import { coTheRaLenh } from './quyenChuyenLop.ts';
 import { phanLoaiNguoi } from './phanCongGv.ts';
 
@@ -238,10 +238,16 @@ function emDangHoc(classId: number, hieuLuc: string, taoLuc: string): { id: numb
   ).all(classId, hieuLuc, taoLuc) as any[]).map((r) => ({ id: r.id as number, ten: r.full_name as string })).sort((a, b) => soTenViet(a.ten, b.ten));   // L41 (N123)
 }
 
+/**
+ * N577: `ban_giao_gv.tu_dien` = { HV: bản chụp + `xn` (lần xác nhận HV đó) }. Phiếu còn mở: các HV đã xác nhận trước; xong: mọi HV. Bản chụp trước Đợt 75b không có `xn`.
+ */
+type Chup = Record<string, TuDien & { xn?: { luc: string; boi: number } }>;
+const chupCua = (b: any): Chup => (b.tu_dien ? JSON.parse(b.tu_dien) : {});
+
 /** Em của phiếu: đã xác nhận → đúng các em trong bản chụp (phiếu không đổi theo ghi danh sau đó); chưa → em đang học. */
 function emCuaPhieu(b: any): { ds: { id: number; ten: string }[]; chup: Record<string, TuDien> | null } {
-  if (!b.tu_dien) return { ds: emDangHoc(b.class_id, b.hieu_luc, b.tao_luc), chup: null };
-  const chup = JSON.parse(b.tu_dien) as Record<string, TuDien>;
+  if (b.trang_thai !== 'xong' || !b.tu_dien) return { ds: emDangHoc(b.class_id, b.hieu_luc, b.tao_luc), chup: null };   // N577: phiếu còn mở có thể đã chụp vài HV
+  const chup = chupCua(b);
   const ids = Object.keys(chup).map(Number);
   const ten = new Map<number, string>();
   theoLoJson(ids, (json) => {
@@ -274,6 +280,13 @@ const docDuoc = (p: Principal, b: any, q = quyenViec(p, b)): boolean => q.viet |
 export const tinhTrangBanGiaoGv = (p: Principal, ids: readonly number[]): Map<number, { cho: string[]; du: boolean; doc: boolean }> =>
   new Map(docViecLo(ids).map((b) => [b.id as number, { cho: b.trang_thai === 'mo' ? [(b.ten_lam as string | null) ?? 'Head'] : [], du: b.trang_thai === 'xong', doc: docDuoc(p, b) }]));
 
+/** N577: phần tự điền + lúc xác nhận của MỘT HV. Phiếu còn mở mà việc vừa thêm môn (`du` = false) thì HV đó coi như chưa xác nhận. */
+function docChup(x: Chup[string] | undefined, song: TuDien | undefined, b: any, du: boolean): { tuDien: TuDien | null; xacNhan: string | null } {
+  if (b.trang_thai !== 'xong' && !(x && du)) return { tuDien: song ?? null, xacNhan: null };
+  const { xn, ...tuDien } = x ?? ({} as Chup[string]);
+  return { tuDien: x ? tuDien as TuDien : null, xacNhan: xn?.luc ?? b.xong_luc };
+}
+
 /** ĐỌC PHIẾU (`GET /ban-giao-gv/:id`). Trước xác nhận: người viết + QL (+ GV cũ); sau: ai xem được học viên lớp đó. Số câu không theo số em. */
 export function phieuBanGiaoGv(p: Principal, id: number): PhieuBanGiaoGvDto {
   const b = docViec(id);
@@ -287,6 +300,7 @@ export function phieuBanGiaoGv(p: Principal, id: number): PhieuBanGiaoGvDto {
     `SELECT m.mon, m.nguoi_moi, u.full_name FROM ban_giao_gv_mon m JOIN users u ON u.id = m.nguoi_moi WHERE m.ban_giao_id = ? AND m.trang_thai = 'mo' ORDER BY m.mon = 'gvcn', m.id`,
   ).all(id) as any[]).map((r) => ({ mon: r.mon as string, nhan: nhanCotBg(ct, r.mon), ten: r.mon === 'gvcn' ? 'Chủ nhiệm' : tenMon(ct, r.mon), nguoiMoi: { id: r.nguoi_moi as number, ten: r.full_name as string } }));
   const { ds, chup } = emCuaPhieu(b);
+  const daChup = chupCua(b);
   const tuDien = chup ? null : tuDienTheoLo({ id: b.class_id, ct }, ds.map((e) => ({ id: e.id, student_id: e.id, lop_dich_id: null })));
   const gop = new Map<string, any>();
   for (const r of conn.prepare(
@@ -297,7 +311,7 @@ export function phieuBanGiaoGv(p: Principal, id: number): PhieuBanGiaoGvDto {
     homNay: demoToday(), nhanXetChung: b.nhan_xet_chung ?? null,
     xacNhan: b.xong_luc ? { boi: b.ten_xong ?? '', luc: b.xong_luc, thay: !!b.xong_thay } : null,
     em: ds.map((e) => ({
-      studentId: e.id, ten: e.ten, tuDien: chup ? chup[String(e.id)] ?? null : tuDien!.get(e.id) ?? null,
+      studentId: e.id, ten: e.ten, ...docChup(daChup[e.id], tuDien?.get(e.id), b, cot.every((c) => gop.has(`${e.id}|${c.mon}`))),
       gopY: Object.fromEntries(cot.map((c) => {
         const r = gop.get(`${e.id}|${c.mon}`);
         return [c.mon, r ? { noiDung: r.noi_dung, nguoiGhi: r.full_name, ghiLuc: r.ghi_luc, dienThay: !!r.dien_thay } : null];
@@ -360,27 +374,92 @@ export function ghiNhanXetChungGv(p: Principal, id: number, chu: unknown): void 
 }
 
 /** XÁC NHẬN (`POST /ban-giao-gv/:id/xac-nhan`): mọi em × mọi cột có góp ý; chụp tự điền; báo mỗi GV mới một lần. */
-export function xacNhanBanGiaoGv(p: Principal, id: number): void {
+export function xacNhanBanGiaoGv(p: Principal, id: number): KqXacNhanHv {
   const b = docViec(id);
   const q = quyenViec(p, b);
   if (b.trang_thai !== 'mo') throw conflict(b.trang_thai === 'xong' ? 'Bàn giao đã được xác nhận.' : 'Việc bàn giao đã huỷ.');
   if (!q.xacNhan) throw forbidden('Chỉ người được giao hoặc Head phụ trách xác nhận bàn giao.');
-  const conn = db();
-  const cot = conn.prepare(`SELECT mon, nguoi_moi FROM ban_giao_gv_mon WHERE ban_giao_id = ? AND trang_thai = 'mo'`).all(id) as any[];
-  const em = emDangHoc(b.class_id, b.hieu_luc, b.tao_luc);
-  const co = new Set((conn.prepare(`SELECT student_id, mon FROM ban_giao_gv_em WHERE ban_giao_id = ?`).all(id) as any[]).map((r) => `${r.student_id}|${r.mon}`));
-  const thieu = em.filter((e) => cot.some((c) => !co.has(`${e.id}|${c.mon}`))).length;
-  if (thieu) throw loi(400, 'Còn {n} HV thiếu góp ý.', { n: thieu });
-  const td = tuDienTheoLo({ id: b.class_id, ct: b.ct ?? null }, em.map((e) => ({ id: e.id, student_id: e.id, lop_dich_id: null })));
-  tx(() => {
-    const luc = nowIso();
-    const r = conn.prepare(`UPDATE ban_giao_gv SET trang_thai = 'xong', tu_dien = ?, xong_luc = ?, xong_boi = ?, xong_thay = ? WHERE id = ? AND trang_thai = 'mo'`)
-      .run(JSON.stringify(Object.fromEntries(em.map((e) => [e.id, td.get(e.id) ?? null]))), luc, p.userId, q.laNguoiLam ? 0 : 1, id);
-    if (!r.changes) throw conflict('Bàn giao vừa được xác nhận.');
-    /* N206 Q5 (PTA 13/12): không chuông "Đã có bàn giao" cho GV mới — bàn giao đọc ở trang lớp. */
-    writeAudit({ actorUserId: p.userId, action: 'ban_giao_gv.xac_nhan', entityType: 'class', entityId: b.class_id, after: { banGiaoId: id, thay: !q.laNguoiLam, soEm: em.length } });
-    dongBoViecChinh({ banGiaoGv: [id] , boi: p.userId });   // S3 D1: việc con cuối xong → việc chính Đổi GV tự xong
+  return tx(() => {
+    const { em, thieu } = tinhTrangEm(b);
+    if (thieu.size) throw loi(400, 'Còn {n} HV thiếu góp ý.', { n: thieu.size });
+    return chotEm(p, b, q, em, thieu, em);
   });
+}
+
+/** N577: `xacNhan` = HV vừa xác nhận ở lần này · `daXong` = HV gửi lên mà người khác đã xác nhận · `conThieu` = HV của phiếu còn thiếu góp ý · `luc` = dấu của lần bấm. */
+type KqXacNhanHv = { xacNhan: number[]; thieu: number; daXong: number; conThieu: number; luc: string };
+
+/** HV đang tính của phiếu còn mở và HV nào còn thiếu góp ý ở cột đang mở. */
+function tinhTrangEm(b: any): { em: number[]; thieu: Set<number> } {
+  const em = emDangHoc(b.class_id, b.hieu_luc, b.tao_luc).map((e) => e.id);
+  const cot = db().prepare(`SELECT mon FROM ban_giao_gv_mon WHERE ban_giao_id = ? AND trang_thai = 'mo'`).all(b.id) as { mon: string }[];
+  const co = new Set((db().prepare(`SELECT student_id, mon FROM ban_giao_gv_em WHERE ban_giao_id = ?`).all(b.id) as any[]).map((r) => `${r.student_id}|${r.mon}`));
+  return { em, thieu: new Set(em.filter((s) => cot.some((c) => !co.has(`${s}|${c.mon}`)))) };
+}
+
+/** TRONG tx: chụp tự điền các HV `chon` (đủ góp ý, chưa xác nhận); mọi HV của phiếu đã xác nhận thì phiếu xong. */
+function chotEm(p: Principal, b: any, q: ReturnType<typeof quyenViec>, em: readonly number[], thieu: ReadonlySet<number>, chon: readonly number[]): KqXacNhanHv {
+  const chup = chupCua(b), luc = nowIso(), moi = chon.filter((s) => !thieu.has(s) && !chup[s]);
+  const td = moi.length ? tuDienTheoLo({ id: b.class_id, ct: b.ct ?? null }, moi.map((s) => ({ id: s, student_id: s, lop_dich_id: null }))) : new Map<number, TuDien>();
+  for (const s of moi) chup[s] = { ...td.get(s)!, xn: { luc, boi: p.userId } };
+  const xong = em.every((s) => chup[s] && !thieu.has(s));
+  const kq = { xacNhan: moi, thieu: chon.filter((s) => thieu.has(s)).length, daXong: chon.filter((s) => !thieu.has(s)).length - moi.length, conThieu: thieu.size, luc };
+  if (!moi.length && !xong) return kq;
+  const r = db().prepare(`UPDATE ban_giao_gv SET tu_dien = ?${xong ? `, trang_thai = 'xong', xong_luc = ?, xong_boi = ?, xong_thay = ?` : ''} WHERE id = ? AND trang_thai = 'mo' AND tu_dien IS ?`)
+    .run(JSON.stringify(chup), ...(xong ? [luc, p.userId, q.laNguoiLam ? 0 : 1] : []), b.id, b.tu_dien);
+  if (!r.changes) throw conflict('Bàn giao vừa được xác nhận.');
+  /* N206 Q5 (PTA 13/12): không chuông "Đã có bàn giao" cho GV mới — bàn giao đọc ở trang lớp. */
+  writeAudit({ actorUserId: p.userId, action: xong ? 'ban_giao_gv.xac_nhan' : 'ban_giao_gv.xac_nhan_hv', entityType: 'class', entityId: b.class_id,
+    after: { banGiaoId: b.id, thay: !q.laNguoiLam, soEm: xong ? em.length : moi.length } });
+  if (xong) dongBoViecChinh({ banGiaoGv: [b.id], boi: p.userId });   // S3 D1: việc con cuối xong → việc chính Đổi GV tự xong
+  return kq;
+}
+
+/** N577: đọc phiếu, kiểm quyền rồi mới đọc danh sách HV web gửi. */
+function docViecSua(p: Principal, id: number) {
+  const b = docViec(id), q = quyenViec(p, b);
+  if (!q.viet) throw forbidden(b.trang_thai === 'huy' ? 'Việc bàn giao đã huỷ.' : 'Chỉ người được giao hoặc Head phụ trách xác nhận bàn giao.');
+  return { b, q };
+}
+
+/** XÁC NHẬN MỘT PHẦN (`POST /ban-giao-gv/:id/xac-nhan-hv`, N577): các HV web chọn đã đủ góp ý; HV thiếu, HV người khác vừa xác nhận thì bỏ qua. Phiếu xong khi đủ mọi HV. */
+export function xacNhanHvGv(p: Principal, id: number, body: { ids?: unknown }): KqXacNhanHv {
+  return tx(() => {
+    const { b, q } = docViecSua(p, id), ids = docIds(body?.ids);
+    if (b.trang_thai !== 'mo') throw conflict('Bàn giao đã được xác nhận.');
+    const { em, thieu } = tinhTrangEm(b);
+    if (!ids.every((s) => em.includes(s))) throw notFound('Học viên không thuộc phiếu bàn giao này.');
+    return chotEm(p, b, q, em, thieu, ids);
+  });
+}
+
+/**
+ * N577: Hoàn tác MỘT lần xác nhận (`POST /ban-giao-gv/:id/xac-nhan-hv/hoan-tac`) — bỏ xác nhận đúng các HV người này chốt ở lần `luc` mà chưa ai khác sửa góp ý từ đó;
+ * góp ý giữ nguyên, HV khác giữ nguyên. Phiếu đã xong thì về đang làm (hạn đã qua → hôm nay + 3, như Mở lại).
+ */
+export function hoanTacXacNhanHvGv(p: Principal, id: number, body: { ids?: unknown; luc?: unknown }): { traLai: number; giu: number } {
+  return tx(() => {
+    const { b } = docViecSua(p, id), ids = docIds(body?.ids), chup = chupCua(b);
+    const khacSua = new Set((db().prepare(`SELECT DISTINCT student_id AS s FROM ban_giao_gv_em WHERE ban_giao_id = ? AND ghi_luc > ? AND nguoi_ghi != ?`).all(id, String(body.luc), p.userId) as { s: number }[]).map((r) => r.s));
+    const cua = ids.filter((s) => chup[s]?.xn?.luc === body.luc && chup[s].xn!.boi === p.userId && !khacSua.has(s));
+    if (cua.length) {
+      for (const s of cua) delete chup[s];
+      const tuDien = Object.keys(chup).length ? JSON.stringify(chup) : null;
+      const r = b.trang_thai === 'xong'
+        ? db().prepare(`UPDATE ban_giao_gv SET trang_thai = 'mo', tu_dien = ?, xong_luc = NULL, xong_boi = NULL, xong_thay = 0, han = ?, han_chon = ? WHERE id = ? AND trang_thai = 'xong' AND tu_dien IS ?`).run(tuDien, ...hanMoLai(b), id, b.tu_dien)
+        : db().prepare(`UPDATE ban_giao_gv SET tu_dien = ? WHERE id = ? AND trang_thai = 'mo' AND tu_dien IS ?`).run(tuDien, id, b.tu_dien);
+      if (!r.changes) throw conflict('Bàn giao vừa đổi — tải lại rồi thử lại.');
+      writeAudit({ actorUserId: p.userId, action: 'ban_giao_gv.hoan_tac_xac_nhan', entityType: 'ban_giao_gv', entityId: id, entityLabel: b.code, before: { trangThai: b.trang_thai }, after: { soEm: cua.length } });
+      if (b.trang_thai === 'xong') dongBoViecChinh({ banGiaoGv: [id], boi: p.userId });
+    }
+    return { traLai: cua.length, giu: ids.length - cua.length };
+  });
+}
+
+/** Hạn khi phiếu đã xong về đang làm. Hạn hiệu lực = hạn người giao chọn (`han_chon`) ?? hạn luật, cùng nguồn với khối Hạn và Công việc. Đã qua → hôm nay + 3, bỏ hạn chọn cũ. */
+function hanMoLai(b: any): [string, string | null] {
+  const homNay = demoToday();
+  return (b.han_chon ?? b.han) < homNay ? [addDays(homNay, 3), null] : [b.han, b.han_chon];
 }
 
 /**
@@ -392,10 +471,7 @@ export function moLaiBanGiaoGv(p: Principal, id: number): void {
   const b = docViec(id);
   if (b.trang_thai !== 'xong') throw conflict(b.trang_thai === 'mo' ? 'Bàn giao chưa xác nhận.' : 'Việc bàn giao đã huỷ.');
   if (!quyenViec(p, b).viet) throw forbidden('Chỉ người được giao hoặc Head phụ trách mở lại bàn giao.');
-  /* Hạn hiệu lực = hạn người giao chọn (`han_chon`) ?? hạn luật — cùng nguồn với khối Hạn và Công việc. Đã qua → hôm nay + 3, bỏ hạn chọn cũ. */
-  const homNay = demoToday();
-  const qua = (b.han_chon ?? b.han) < homNay;
-  const han = qua ? addDays(homNay, 3) : b.han, hanChon = qua ? null : b.han_chon;
+  const [han, hanChon] = hanMoLai(b);
   tx(() => {
     const r = db().prepare(`UPDATE ban_giao_gv SET trang_thai = 'mo', tu_dien = NULL, xong_luc = NULL, xong_boi = NULL, xong_thay = 0, han = ?, han_chon = ? WHERE id = ? AND trang_thai = 'xong'`).run(han, hanChon, id);
     if (!r.changes) throw conflict('Bàn giao vừa đổi — tải lại rồi thử lại.');
@@ -410,7 +486,7 @@ export function hoanTacMoLaiBanGiaoGv(p: Principal, id: number): void {
   const b = docViec(id);
   const a = db().prepare(`SELECT actor_user_id, action, before_json, created_at FROM audit_logs WHERE entity_type = 'ban_giao_gv' AND entity_id = ? ORDER BY id DESC LIMIT 1`).get(id) as
     { actor_user_id: number; action: string; before_json: string; created_at: string } | undefined;
-  if (b.trang_thai !== 'mo' || a?.action !== 'ban_giao_gv.mo_lai') throw conflict('Bàn giao đã xác nhận lại hoặc không vừa mở lại — không còn gì để hoàn tác.');
+  if (b.trang_thai !== 'mo' || b.tu_dien || a?.action !== 'ban_giao_gv.mo_lai') throw conflict('Bàn giao đã xác nhận lại hoặc không vừa mở lại — không còn gì để hoàn tác.');
   if (a.actor_user_id !== p.userId) throw forbidden('Chỉ người vừa mở lại hoàn tác được — người khác dùng Xác nhận.');
   if (Date.now() - Date.parse(a.created_at) > HOAN_TAC_PHUT * 60_000) throw conflict('Đã quá thời gian hoàn tác — dùng Xác nhận bàn giao.');
   const cu = JSON.parse(a.before_json) as { tuDien: string | null; xongLuc: string; xongBoi: number | null; xongThay: number; han: string; hanChon?: string | null };

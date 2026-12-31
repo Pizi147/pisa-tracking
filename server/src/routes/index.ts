@@ -2770,6 +2770,15 @@ api.post('/lenh-chuyen/:id/xac-nhan', requireAuth, wrap((req) => {
   banGiaoSvc.xacNhanBanGiao(principalOf(req), pInt(req, 'id'), String(req.body?.nhanXetChung ?? ''));
   return { ok: true };
 }));
+/* N577: xác nhận một lần các HV `{ ids }` của lớp nguồn đã có nhận xét · Hoàn tác đúng lần bấm đó `{ ids, luc }`. */
+api.post('/classes/:id/ban-giao/xac-nhan', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return banGiaoSvc.xacNhanNhieu(principalOf(req), pInt(req, 'id'), req.body ?? {});
+}));
+api.post('/classes/:id/ban-giao/xac-nhan/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return banGiaoSvc.hoanTacXacNhanNhieu(principalOf(req), pInt(req, 'id'), req.body ?? {});
+}));
 /* OV-7a: sửa nhận xét chung của phiếu đã xác nhận (tới ngày thi hành lệnh; sau đó chỉ Quản lý). */
 api.put('/lenh-chuyen/:id/ban-giao', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
@@ -2821,8 +2830,16 @@ api.put('/ban-giao-gv/:id/nhan-xet', requireAuth, wrap((req) => {
 }));
 api.post('/ban-giao-gv/:id/xac-nhan', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  banGiaoGvSvc.xacNhanBanGiaoGv(principalOf(req), pInt(req, 'id'));
-  return { ok: true };
+  return { ok: true, ...banGiaoGvSvc.xacNhanBanGiaoGv(principalOf(req), pInt(req, 'id')) };
+}));
+/* N577: xác nhận một phần `{ ids }` · Hoàn tác đúng lần bấm đó `{ ids, luc }`. */
+api.post('/ban-giao-gv/:id/xac-nhan-hv', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return banGiaoGvSvc.xacNhanHvGv(principalOf(req), pInt(req, 'id'), req.body ?? {});
+}));
+api.post('/ban-giao-gv/:id/xac-nhan-hv/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return banGiaoGvSvc.hoanTacXacNhanHvGv(principalOf(req), pInt(req, 'id'), req.body ?? {});
 }));
 /* PR-38c (N251 mục 7): Mở lại bàn giao đã xác nhận · Hoàn tác Mở lại (người vừa mở, trong thời gian hoàn tác). */
 api.post('/ban-giao-gv/:id/mo-lai', requireAuth, wrap((req) => {
