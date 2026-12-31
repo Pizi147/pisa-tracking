@@ -313,6 +313,22 @@ trái (inset) của hàng nhóm / hàng chọn và vòng focus `0 0 0 3px var(--
 - Hai họ chip, cùng cỡ chữ 12 / 600, cao 22 px (NEN-V5): **chip tròn** (`CHIP_TRON`, bo tròn) cho tiến độ xử lý; **chip vuông** (`CHIP_VUONG`, bo 4 px, có viền) cho kết quả / mã (kỹ năng, tuần, điểm). Chip SOS `CHIP_SOS` cùng cỡ.
 - Nút lọc nhanh dạng viên (rounded-full, cao 32 px).
 
+## Quy ước chung (N589)
+
+Chủ SP duyệt 31/12/2026, mẫu `thiet-ke/v80/quy-uoc.html`. Mới nhất, áp mọi màn, thắng các dòng khác về cùng điều (T5 về RP, V4 và V21 về số đếm, chip SOS, NH4 về chữ "quá hạn"). Đưa vào mã ở Đợt 78.
+
+- **Mục đang chọn**: viền 1 px `--accent` đủ bốn cạnh, chữ đậm; chỗ chọn được nhiều mục thêm ✓. Bỏ gạch dưới, ô xám, tô đặc ở công tắc hai, ba mục (tab trang giữ gạch dưới).
+- **Mở thêm dòng**: "Xem thêm n" + mũi tên, mở tại chỗ, bấm nữa thì thu. Sang trang khác: "Xem tất cả ›".
+- **Số cạnh tiêu đề**: số trơn, chữ mờ. Viên đỏ chỉ cho việc quá hạn.
+- **Bậc vi phạm**: RP vàng, WL đỏ, chip vuông như Danh sách. Nét đứt CHỈ nghĩa "dự kiến, Head chưa duyệt"; đang xử lý dùng chip tròn có chấm.
+- **SOS của một HV**: S1 · S2 · S3 ngay sau tên, kỹ năng là ô riêng, chỉ ở chỗ cần.
+- **Số HV theo mức SOS**: "7 HV S3 1 S2 2 S1 4", mức nặng trước, số ngoài nhãn.
+- **Case chưa chốt**: "Đang mở", viền tròn 1 px `--accent`, chữ `--accent`, không nền, không chấm, cao 22. PA đang làm: "Đang chạy".
+- **Việc**: Chưa xong · Quá hạn (còn mở, qua hạn, đỏ) · Làm muộn (xong sau hạn). Không "Chưa làm", "Muộn", "Trễ n ngày".
+- **Thời gian**: ngày 28/12/26 luôn có năm · tuần W5 DEC · tháng 01/2027.
+- **Số**: 67 % (có khoảng cách) · 4/7 (viết liền).
+- **Ô chưa có số**: "–" mờ (N314). Ô nhập điểm để trống (N410).
+
 ## Luật đồng bộ (v60)
 
 Chủ SP duyệt 23/12/2026 (N372, N375), mockup `thiet-ke/v60/dong-bo.html` phương án ②. Áp cho mọi màn, hộp, menu. **Không áp trong panel** (`[data-pn]`): panel công việc giữ nguyên hình cũ, chỉ thêm điểm năm ô và nhận xét hai cột. Mục này thay các dòng cũ hơn về cùng điều.
