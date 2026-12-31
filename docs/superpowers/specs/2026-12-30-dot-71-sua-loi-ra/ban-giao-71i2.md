@@ -24,7 +24,7 @@ Lề đáy trang đã có sẵn 88 px, đủ cỡ nút tròn, nên cuối trang 
 
 ## Kiểm
 - Đo cột ở Danh sách học sinh bằng bốn vai (Head, GV, BPXL, TVV), 1440 và 1280: không ô nào tràn, nhãn việc không cụt, hàng không cao thêm quá 1 px.
-- `typecheck`, `kiem-css`, `kiem-hook`, `khuon-panel`, `hop-neo` đạt; 56 tệp phép kiểm có nhắc tới các tệp hoặc lớp vừa sửa đều EXIT 0. Không viết phép kiểm mới: kế hoạch nhóm 17 kiểm bằng ảnh.
+- `typecheck`, `kiem-css`, `kiem-hook`, `khuon-panel`, `hop-neo` đạt; 53 tệp phép kiểm có nhắc tới các tệp hoặc lớp vừa sửa đều EXIT 0. Không viết phép kiểm mới: kế hoạch nhóm 17 kiểm bằng ảnh.
 - `kiem.mjs --tu 1280 --bo 63,19`: 50 "phải sửa" trước và sau như nhau, đều có sẵn trong `index.css`.
 
 ## Còn thấy, chưa sửa
