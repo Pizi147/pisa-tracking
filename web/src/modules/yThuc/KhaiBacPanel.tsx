@@ -18,7 +18,7 @@ import { t } from '@shared/i18n/index.ts';
 /**
  * KHAI BẬC — "bậc em đã tới" (H5, T27; N66 chủ SP 24/11): khai / sửa MỌI LÚC, cả khi chuỗi đã có lần xử lý trên web (lần cũ giữ trong lịch sử).
  * Sửa (`sua`, OV-7a + N50 câu 8): GVCN / QL, có lịch sử (máy chủ quyết — `canSuaKhai`); gửi `bacCu` — người khác vừa sửa → 409, tải lại. Bậc kế đi tiếp từ bậc khai.
- * N70 (chủ SP 24/11): ô thời điểm nhận NGÀY hoặc THÁNG; khai LẦN ĐẦU áp ngay; GVCN SỬA bậc đã khai → "Gửi Head duyệt" (lý do bắt buộc, bậc cũ giữ) — có yêu cầu
+ * N70 (chủ SP 24/11): ô thời điểm nhận NGÀY hoặc THÁNG; khai LẦN ĐẦU áp ngay (N580: thấp hơn bậc đang có thì như Sửa); GVCN SỬA bậc đã khai → "Gửi Head duyệt" (lý do bắt buộc, bậc cũ giữ) — có yêu cầu
  * đang chờ thì dải "Đã gửi Head duyệt: R2 → R1 · hạn dd/mm/yyyy" + Rút, form điền sẵn nội dung đã gửi (gửi lại = thay nội dung). Head / Quản trị sửa áp ngay.
  * DUONG-LUI-2 (A1-21): tiêu đề như panel cả lớp "Khai / sửa cấp bậc vi phạm"; đầu panel theo khuôn chung (dòng loại · tên em · thang); chip bậc viết đủ (lời 36).
  */
@@ -48,21 +48,23 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
   /* PTA rà #2016: chuỗi đã có khai (kể cả người khác vừa khai → 409 rồi tải lại) thì là SỬA — mở từ Công việc không truyền `sua`. */
   const laSua = !!sua || !!d?.khai;
   /* N70: GVCN sửa bậc đã khai = gửi Head duyệt; `cho` = yêu cầu đang chờ (bậc trên web vẫn là bậc cũ). */
-  const canDuyet = laSua && !!d?.suaKhaiCanDuyet;
+  const suaDuyet = laSua && !!d?.suaKhaiCanDuyet;
+  /* N580: khai lần đầu mà chọn thấp hơn bậc đang có (nhờ lần xử lý) thì cũng qua Head. Giá trị gốc của form theo `suaDuyet`, không theo bậc đang chọn. */
+  const canDuyet = suaDuyet || (!laSua && !!d?.suaKhaiCanDuyet && bac !== null && bac < d.bac);
   const cho = d?.khai?.cho ?? null;
   /* Giá trị gốc của form: GVCN có yêu cầu đang chờ → nội dung đã gửi (gửi lại = thay nội dung), ô lý do của GVCN bắt đầu trống (ghi chú cũ không phải lý do).
      Đợt 69: chọn sẵn bậc ĐANG CÓ (dòng khai + lần xử lý sau đó), không phải bậc khai lúc đầu: bậc khai cũ mà lưu lại là mất các lần xử lý đã làm.
      PTA rà #2058: Head / Quản trị (áp ngay) LUÔN bắt đầu từ bậc đang có — không chọn sẵn bậc GVCN xin, kẻo bấm Lưu là áp nhầm và thẻ của GVCN tự đóng. */
-  const choCuaToi = canDuyet ? cho : null;
+  const choCuaToi = suaDuyet ? cho : null;
   const goc = {
     bac: choCuaToi ? choCuaToi.bac : laSua && d?.khai ? d.bac : null,
     thang: choCuaToi ? choCuaToi.thang ?? '' : laSua && d?.khai?.thang ? d.khai.thang : '',
-    ghiChu: choCuaToi ? choCuaToi.ghiChu : laSua && d?.khai && !canDuyet ? d.khai.ghiChu : '',
+    ghiChu: choCuaToi ? choCuaToi.ghiChu : laSua && d?.khai && !suaDuyet ? d.khai.ghiChu : '',
   };
   useEffect(() => {
     const chu = giuChu.current; giuChu.current = null;
     setBac(goc.bac); setThang(goc.thang); setGhiChu(chu ?? goc.ghiChu); lf.datLai();
-  }, [studentId, laSua, d?.bac, d?.khai?.bac, cho?.id, canDuyet]);
+  }, [studentId, laSua, d?.bac, d?.khai?.bac, cho?.id, suaDuyet]);
 
   /* N539 ⑯: máy chủ báo không khai, không sửa được (Admin mở việc đã xong của người khác) → chỉ đọc. */
   const chiDoc = !!d && !d.coTheKhai && !d.canSuaKhai;

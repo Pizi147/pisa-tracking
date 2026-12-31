@@ -700,7 +700,9 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const m1 = xl(gvcn, sid, [cho[0]]); const m2 = xl(gvcn, sid, [cho[1]]);
     conn.prepare(`UPDATE discipline_measures SET confirmed_at = '2026-01-01T00:00:00.000Z' WHERE id IN (?, ?)`).run(m1.id, m2.id);   // tách mốc rõ ràng (không phụ thuộc mili giây)
     assert(em(sid).bac === 2 && xuLy.yThucHocVien(gvcn, sid).coTheKhai === true, 'đã có RP 1.2 trên web: vẫn có nút khai');
-    xuLy.khaiBac(gvcn, sid, { bac: 1, ghiChu: 'Thực ra mới RP 1.1' });
+    const g66 = xuLy.khaiBac(gvcn, sid, { bac: 1, ghiChu: 'Thực ra mới RP 1.1' });
+    assert(g66.guiDuyet && em(sid).bac === 2, 'N580: GVCN khai thấp hơn → chờ Head, bậc giữ');
+    yc.duyetYeuCau(P.mbManager, g66.yeuCauId);
     assert(em(sid).bac === 1 && em(sid).keTiep.kind === 'report_2', `hạ: bậc ${em(sid).bac}`);
     assert(xuLy.yThucHocVien(gvcn, sid).canSuaKhai === true && xuLy.yThucHocVien(gvcn, sid).bac === 1, 'hồ sơ cùng bậc, có Sửa');
     /* N70: sửa bậc đã khai áp ngay chỉ với Head / Quản trị — phép tính bậc theo mốc (N66) giữ nguyên. */
@@ -1244,7 +1246,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const sid = hv(); const cho = [1, 2].map(() => ghiVp(gvbm, sid)); xl(gvcn, sid, [cho[0]]);   // N384: ghi trước mọi lần
     const d = deXuatGui(gvcn, sid, 'wl_1', [cho[1]]);
     conn.prepare(`UPDATE discipline_measures SET created_at = '2026-01-01T00:00:00.000Z' WHERE id = ?`).run(d.id);
-    xuLy.khaiBac(gvcn, sid, { bac: 0, ghiChu: 'Thực ra chưa xử lý lần nào' });
+    yc.duyetYeuCau(P.mbManager, xuLy.khaiBac(gvcn, sid, { bac: 0, ghiChu: 'Thực ra chưa xử lý lần nào' }).yeuCauId);   // N580: khai thấp hơn qua Head
     const l = loiCua(() => yc.duyetYeuCau(P.mbManager, theCho('y_thuc', d.id).id));
     const st = (conn.prepare('SELECT status FROM discipline_measures WHERE id = ?').get(d.id) as any).status;
     assert(l.status === 409 && /Bậc HV đã đổi/.test(l.msg) && st === 'cho_duyet' && em(sid).bac === 0, JSON.stringify({ l, st }));

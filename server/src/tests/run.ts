@@ -10972,9 +10972,11 @@ await runPrDot73Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, clas
 const { runPrDot71kTests } = bocTep('prDot71k', await import('./prDot71k.tests.ts'));
 const { runPrDot71lTests } = bocTep('prDot71l', await import('./prDot71l.tests.ts'));
 const { runPrDot71h2Tests } = bocTep('prDot71h2', await import('./prDot71h2.tests.ts'));
+const { runPrDot75bTests } = bocTep('prDot75b', await import('./prDot75b.tests.ts'));
 await runPrDot71kTests({ check, checkAsync, assert, conn, P } as any);
 await runPrDot71lTests({ check, checkAsync, assert, conn, P } as any);
 await runPrDot71h2Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+await runPrDot75bTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
