@@ -10,7 +10,7 @@ import { ODiem } from '../../ui/ODiem.tsx';
 import { OTrong, NhanKq } from '../../ui/Nhan.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
-import { PhanTrang, usePhanTrang } from '../../ui/PhanTrang.tsx';
+import { NutXemThem, PhanTrang, usePhanTrang } from '../../ui/PhanTrang.tsx';
 import { dich, donViHv, t } from '@shared/i18n/index.ts';
 import { DaiChiSo, DauThe, NutXemToanBo, NutXuat, SoO as OSo, VaoHangLoc, thamSoLoc, type PhamViPhanTich } from './dungChung.tsx';
 import { ngayX, ptX, soX, xuatBaoCao } from './xuatV2.ts';
@@ -264,7 +264,7 @@ function BangGv({ gv, so }: { gv: DongGvThiWeb[]; so: So }) {
               {!dienThoai && <th className="th text-center">{t('Điểm TB')}</th>}
             </tr></thead>
             {nhom.map((n, i) => {
-              const du = mo.has(n.kn), hien = du ? n.hang : n.hang.slice(0, TOI_DA_GV_KN), an = n.hang.length - hien.length;
+              const du = mo.has(n.kn), hien = du ? n.hang : n.hang.slice(0, TOI_DA_GV_KN);
               return (
                 <tbody key={n.kn} style={i > 0 ? { borderTop: '1px solid var(--line-strong)' } : undefined}>
                   {dienThoai && <tr><th colSpan={soCot + 1} scope="rowgroup" className="td bg-[color:var(--surface-2)] text-left text-[13px] font-bold">{NHAN_KN[n.kn]}</th></tr>}
@@ -279,8 +279,7 @@ function BangGv({ gv, so }: { gv: DongGvThiWeb[]; so: So }) {
                   ))}
                   {n.hang.length > TOI_DA_GV_KN && (
                     <tr><td colSpan={soCot + (dienThoai ? 1 : 2)} className="p-0">
-                      <button type="button" onClick={() => doi(n.kn)} aria-expanded={du} className="link w-full border-0 bg-transparent px-4 py-2.5 text-left text-[13px] max-sm:min-h-[44px]">
-                        {du ? t('Thu gọn') : t('+ {n} GV', { n: an })}</button>
+                      <NutXemThem n={n.hang.length - TOI_DA_GV_KN} mo={du} donVi={t('GV')} onBam={() => doi(n.kn)} />
                     </td></tr>
                   )}
                 </tbody>

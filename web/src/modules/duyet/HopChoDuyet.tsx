@@ -27,6 +27,7 @@ import {
   LOAI_YC_META, PHAN_LOAI_CAN_QUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, chiaLo, chonHet, chonMot, laPhanLoai, tomTatKetQuaHangLoat, tuChoiChungDuoc, laDaXuLy, tenTheYc, theDangXem, theKeTiep, locTimYeuCau, loiLyDoTuChoi, nhanThe, ngayNgan,
   type KhoaChip, type LoaiYeuCau, type TheYeuCauDto, type ViecSinh,
 } from '@shared/domain/index.ts';
+import { NutXemThem } from '../../ui/PhanTrang.tsx';
 
 type Hop = { the: TheYeuCauDto[]; theDaXuLy?: TheYeuCauDto | null; dem: Record<KhoaChip, number>; demBiet: number; homNay: string; lopDangLoc?: { id: number; code: string } | null; khacChiNhanh?: number };
 
@@ -148,7 +149,8 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
     setChon((s) => { const con = new Set([...s].filter((id) => cho.has(id))); return con.size === s.size ? s : con; });
     canDoiSoat.current = false;   // lỗi 7: đã đối soát với máy chủ — thẻ người khác vừa xử lý đã rời lựa chọn
   }, [data]);
-  const [soHien, setSoHien] = useState(gon ? 5 : 20);
+  const macDinh = gon ? 5 : 20;
+  const [soHien, setSoHien] = useState(macDinh);
   const loaiChon = useMemo(() => (ds.find((x) => chon.has(x.id))?.loai ?? null) as LoaiYeuCau | null, [ds, chon]);
   /* CV-LOI (A1-14): "Chọn hết" chỉ lấy thẻ ĐANG HIỆN — không duyệt thẻ chưa đọc sau "Xem thêm". */
   const dsChonHet = useMemo(() => catHien(ds, soHien), [ds, soHien]);   // PR-05 (B1-11): = thẻ đang hiện
@@ -474,13 +476,12 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
           onBam={haiCot ? bamCot : bamDong} onNut={bamNut} onXong={(id) => xongDong(id)} onThemPa={setNgan}
           onO={datO} />
       )}
-      {data && (ds.length > dsHien.length || (!!data.khacChiNhanh && !gon)) && (
+      {data && (ds.length > dsHien.length || dsHien.length > cat(macDinh).length || (!!data.khacChiNhanh && !gon)) && (
         /* V8-CV: chân danh sách — Xem thêm · n ở chi nhánh khác · Xem › (AUDIT-UI B6: bỏ "Mở hộp duyệt ›" — hộp là chính tab này). */
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[13px]">
-          {ds.length > dsHien.length && (
-            <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => setSoHien((n) => n + 10)}>
-              {t('Xem thêm {n} yêu cầu', { n: cat(soHien + 10).length - dsHien.length })}
-            </button>
+          {(ds.length > dsHien.length || dsHien.length > cat(macDinh).length) && (
+            <NutXemThem gon n={cat(soHien + 10).length - dsHien.length} mo={ds.length <= dsHien.length} donVi={t('yêu cầu')}
+              onBam={() => setSoHien((n) => (ds.length > dsHien.length ? n + 10 : macDinh))} />
           )}
           {!!data.khacChiNhanh && !gon && (
             <span className="text-dim">{t('{n} yêu cầu ở chi nhánh khác', { n: data.khacChiNhanh })} · <button type="button"

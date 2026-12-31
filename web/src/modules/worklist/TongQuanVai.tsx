@@ -23,6 +23,7 @@ import { O_TRONG, tiSo,
 } from '@shared/domain/index.ts';
 import { dich, donViHv, t } from '@shared/i18n/index.ts';
 import { lamTaiCho } from '../congViec/lamTaiCho.ts';
+import { NutXemThem } from '../../ui/PhanTrang.tsx';
 
 /**
  * NHẸ HƠN PR-3 — TỔNG QUAN "Hôm nay có gì bất thường?" (mockup `thiet-ke/v23/tong-quan.html` T1–T4 + đặc tả 2026-11-22 mục 3, 6.1–6.3).
@@ -250,8 +251,6 @@ function KhoiGiaoVien({ quaHan, tenCn, onMo }: { quaHan: Dong[]; tenCn: ((id: nu
   const nhom = useMemo(() => nhomTheoGv(quaHan), [quaHan]);
   const tenGv = useTenNguoi();
   const hien = hetGv ? nhom : nhom.slice(0, 6);
-  const an = nhom.slice(hien.length);
-  const anGv = an.filter((g) => g.ownerId !== null).length;
   const lopCua = (ds: Dong[]) => [...new Set(ds.map((x) => x.classCode).filter(Boolean))].slice(0, 3).join(' · ');
   const nav = useSession().session?.nav, moViec = !!(nav?.workOps || nav?.workCx || nav?.workChamDiem);
   const tenO = (g: (typeof nhom)[number], den: string | null) => (den ? <Link to={den} className="ten-ho-so font-semibold">{tenGv(g)}</Link> : <span className="font-semibold">{tenGv(g)}</span>);
@@ -280,9 +279,7 @@ function KhoiGiaoVien({ quaHan, tenCn, onMo }: { quaHan: Dong[]; tenCn: ((id: nu
               </>
             )} />
           {nhom.length > 6 && (
-            <button type="button" aria-expanded={hetGv} onClick={() => setHetGv(!hetGv)} className="link w-full border-0 border-t bg-transparent px-4 py-2.5 text-left text-[13px] max-sm:min-h-[44px]" style={{ borderColor: 'var(--line)' }}>
-              {/* Rà 25/11 PR 2: "+ n người" chỉ đếm người thật — nhóm "Chưa có người phụ trách" (ownerId null) ghi riêng. */}
-              {hetGv ? t('Thu gọn') : [anGv ? t('+ {n} người', { n: anGv }) : null, an.some((g) => g.ownerId === null) ? `+ ${t('Chưa có người phụ trách')}` : null].filter(Boolean).join(' · ')}</button>
+            <NutXemThem n={nhom.length - 6} mo={hetGv} onBam={() => setHetGv(!hetGv)} />
           )}
         </div>
       )}
@@ -339,8 +336,7 @@ function LopCanChuYC({ hang, cot, sos, sosCt, onMo, xemHet }: { hang: HangLop<Do
               return <OMaTran o={h.o[k]} cot={k} lop={h.classCode} onBam={() => moO(h, k)} />;
             }} />
           {hang.length > TOI_DA_LOP && (
-            <button type="button" aria-expanded={het} onClick={() => setHet(!het)} className="link w-full border-0 border-t bg-transparent px-4 py-2.5 text-left text-[13px] max-sm:min-h-[44px]" style={{ borderColor: 'var(--line)' }}>
-              {het ? t('Thu gọn') : t('+ {n} lớp', { n: hang.length - ds.length })}</button>
+            <NutXemThem n={hang.length - TOI_DA_LOP} mo={het} donVi={t('lớp')} onBam={() => setHet(!het)} />
           )}
         </div>
       )}
@@ -486,7 +482,7 @@ export function TongQuanHead({ d, congTac }: { d: TongQuanV5Data; congTac: React
                 action={<Link to="/cong-viec?nhom=duyet" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[color:var(--accent)] sm:min-h-0 di-trang">{t('Công việc')} ›</Link>}>
                 <DongDuyet ds={hop.data.the.slice(0, 5)} onMo={(y) => moKhung(`duyet.${y.id}`)} />
                 {hop.data.the.length > 5 && <button type="button" className="link w-full border-0 border-t bg-transparent px-4 py-2.5 text-left text-[13px] max-sm:min-h-[44px]" style={{ borderColor: 'var(--line)' }}
-                  onClick={() => moKhung('duyet')}>{t('+ {n} yêu cầu', { n: hop.data.the.length - 5 })}</button>}
+                  onClick={() => moKhung('duyet')}>{t('Xem tất cả ›')}</button>}
               </Card>
             )}</div>}
             <div className="order-4"><TinhHinh d={d} congTac={congTac} /></div>

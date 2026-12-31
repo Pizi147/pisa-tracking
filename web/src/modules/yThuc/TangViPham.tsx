@@ -12,6 +12,7 @@ import { NhanDeXuat } from './DongViPham.tsx';
 import { BuocGon, ChipBacNho, DaThuHoi, KEP, KetQuaHopDong, NutKhoiPhucLan, NutKhoiPhucRut, nhanLanCho, tuNut } from './DongYt31.tsx';
 import { TuyenTaiHs } from './DongTuyenHs.tsx';
 import { lamMoiYThucCua, type DongThoiGianYt, type TomTuyen, type YThucHocVien } from './kieu.ts';
+import { NutXemThem } from '../../ui/PhanTrang.tsx';
 
 /*
  * Đợt 40b (N494, khung `thiet-ke/v75` màn 7 và 6): VI PHẠM BỐN TẦNG, Cần xử lý · Đang chờ · Bậc · Lịch sử. Hồ sơ lớp và Hồ sơ HV dùng chung;
@@ -248,7 +249,7 @@ export function DsLichSu({ dong, tra, tenHv, canManage, nut, dangMo, onMoVp, onM
       <li aria-hidden className="vp4-ls vp4-dauc" {...cot}><span>{t('Ngày')}</span>{tenHv && <span>{t('Học viên')}</span>}<span>{t('Vi phạm')}</span><span>{t('Người ghi')}</span><span>{t('Kết quả')}</span>{cot['data-nut'] && <span />}</li>
       {(het ? ds : ds.slice(0, TRANG)).map((x) => x.ve())}
     </ul>
-    {!het && ds.length > TRANG && <button type="button" className="vp4-them" onClick={() => setHet(true)}>{t('Xem thêm {n}', { n: ds.length - TRANG })}<MuiChev mo cl="shrink-0" /></button>}
+    {ds.length > TRANG && <NutXemThem n={ds.length - TRANG} mo={het} onBam={() => setHet((x) => !x)} />}
   </>;
 }
 

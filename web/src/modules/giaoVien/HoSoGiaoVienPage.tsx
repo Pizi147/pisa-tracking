@@ -31,6 +31,7 @@ import { laGvThuan } from '../classes/ThanhViecLop.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { dich, donViHv, t } from '@shared/i18n/index.ts';
 import { lopKq } from '../../ui/BieuTuong.tsx';
+import { NutXemThem } from '../../ui/PhanTrang.tsx';
 
 /**
  * HỒ SƠ GIÁO VIÊN — GD-15 (Overhaul V6, mockup `thiet-ke/v21/ho-so-gv.html` H1–H7 + `tong-quan-ghi-chu.md` mục 1–3, 10 = lời 37):
@@ -373,7 +374,6 @@ function KhoiLop({ data, phu }: { data: HoSo; phu: Map<number, string> | null })
     </div>
   );
   const hang = dienThoai && !het ? data.lop.slice(0, LOP_375) : data.lop;
-  const an = data.lop.length - hang.length;
   return (
     <Card bodyClass="p-0"
       title={(
@@ -390,11 +390,7 @@ function KhoiLop({ data, phu }: { data: HoSo; phu: Map<number, string> | null })
         <>
           <Bang ten={t('Lớp đang dạy')} deu cot={COT} hang={hang} khoa={(l) => l.id} oCua={oCua} phuCua={(l, c) => (c.key === 'lop' ? phu?.get(l.id) ?? null : null)}
             khung={false} theRieng={the} />
-          {an > 0 && (
-            <div className="border-t px-4 py-3" style={{ borderColor: 'var(--line)' }}>
-              <button type="button" className="btn min-h-[44px] w-full justify-center" onClick={() => setHet(true)}>{t('+ {n} lớp', { n: an })}</button>
-            </div>
-          )}
+          {dienThoai && data.lop.length > LOP_375 && <NutXemThem n={data.lop.length - LOP_375} mo={het} donVi={t('lớp')} onBam={() => setHet((x) => !x)} />}
         </>
       )}
     </Card>

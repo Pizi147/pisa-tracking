@@ -57,6 +57,7 @@ import { chuViDoi, DongDoiGv, KhoiBanGiao, type BanGiaoCase, type ViDoi } from '
 import { BinhLuanViec } from '../congViec/BinhLuanViec.tsx';
 import { useTimNguoi } from '../congViec/KhoiGiaoViec.tsx';
 import { GhiVaoLtCu } from '../students/hoSo/loTrinhCu.tsx';
+import { NutXemThem } from '../../ui/PhanTrang.tsx';
 /**
  * MỘT VẤN ĐỀ HỌC VỤ (PR-UX3, N-4, mockup 15 §3) — kể theo hai câu người đọc cần: VẤN ĐỀ gì, và ĐÃ LÀM GÌ (các PA, mỗi PA một
  * thẻ; kết quả các tuần trước ở "Lịch sử cập nhật" thu gọn).
@@ -1463,9 +1464,9 @@ const SO_KY_HIEN = 3;
 /** Các kỳ đã ghi của PA trong thẻ (khung v75), cũ trước mới sau; nhiều hơn ba thì gập kỳ cũ. PA Tutor dùng `KetQuaDaGhi` (có dòng tutor). */
 function KyDaGhi({ ds, homNay, ngan, toi, onSua, lamMoi }: { ds: any[]; homNay: string; ngan: (d: string | null | undefined) => string; toi: number | null; /** Không có = chỉ đọc. */ onSua?: (id: number) => void; lamMoi: () => void }) {
   const [het, setHet] = useState(false);
-  const hien = [...ds].reverse().slice(het ? 0 : -SO_KY_HIEN), an = ds.length - hien.length;
+  const hien = [...ds].reverse().slice(het ? 0 : -SO_KY_HIEN);
   return <>
-    {an > 0 && <button type="button" className="link-nho mt-3 min-h-[44px] sm:min-h-0" onClick={() => setHet(true)}>{t('Xem thêm {n}', { n: an })}</button>}
+    {ds.length > SO_KY_HIEN && <NutXemThem gon cl="mt-3" n={ds.length - SO_KY_HIEN} mo={het} onBam={() => setHet((x) => !x)} />}
     {hien.map((f) => {
       const chu: [string, string | null, string][] = [[f.id, f.note, 'note'], [f.id, f.remainingIssue, 'remaining_issue'], [f.id, f.decisionNote, 'decision_note']];
       return (

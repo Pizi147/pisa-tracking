@@ -22,6 +22,7 @@ import { dich, t, type Khoa } from '@shared/i18n/index.ts';
 import { chiChoToi } from './chiChoToi.tsx';
 import { useVaiHd } from './MucHuongDan.tsx';
 import { useDaXemHd } from './daXemHd.ts';
+import { NutXemThem } from '../../ui/PhanTrang.tsx';
 
 /**
  * HD3-1 — PANEL HƯỚNG DẪN V3 (đặc tả `2026-11-13-overhaul-v6/15-huong-dan-v3.md` mục 4 + 8; mockup ⑭ `thiet-ke/v21/huong-dan.html`; tên tab theo lời 56):
@@ -391,11 +392,7 @@ function DsGioiHan({ ds }: { ds: ReactNode[] }) {
   return (
     <DsViec>
       {hien}
-      {ds.length > hien.length && (
-        <button type="button" className="flex min-h-10 w-full cursor-pointer items-center border-0 bg-transparent px-3 text-left text-[13px] font-semibold text-[color:var(--accent)] hover:bg-[color:var(--accent-soft)] max-sm:min-h-[44px]" onClick={() => setHet(true)}>
-          {t('+ {n} việc khác', { n: ds.length - hien.length })}
-        </button>
-      )}
+      {ds.length > TOI_DA_TANG_2 && <NutXemThem n={ds.length - TOI_DA_TANG_2} mo={het} donVi={t('việc')} onBam={() => setHet((x) => !x)} />}
     </DsViec>
   );
 }

@@ -21,6 +21,7 @@ import { OPtGhiDe } from './OPtGhiDe.tsx';
 import { ODoiCham, nhomDoiCham } from './ODoiCham.tsx';
 import { TenGon } from './TenGon.tsx';
 import { MuiChev } from '../../ui/HangNhom.tsx';
+import { NutXemThem } from '../../ui/PhanTrang.tsx';
 
 
 
@@ -257,12 +258,10 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
                 </li>
               ))}
             </ul>
-            {items.length > n && (
-              <div className="border-t px-5 py-2.5" style={{ borderColor: 'var(--line)' }}>
-                <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => hienThem(m.key)}>
-                  {t('Xem thêm {n} dòng', { n: Math.min(soHien, items.length - n) })}
-                </button>
-              </div>
+            {/* N589: hết dòng ẩn thì "Thu gọn"; mục còn lượt tải ở máy chủ (cụm `chiCuoi`) giữ nút của cụm, không thu. */}
+            {(items.length > n || ((them[m.key] ?? 0) > 0 && items.length > soHien && !(cum?.chiCuoi && m.key === mucXongCuoi?.key && cum.tai.tiep))) && (
+              <NutXemThem n={Math.min(soHien, items.length - n)} mo={items.length <= n} donVi={t('dòng')}
+                onBam={() => (items.length > n ? hienThem(m.key) : setThem((s) => ({ ...s, [m.key]: 0 })))} />
             )}
             </div>}
           </section>

@@ -267,12 +267,12 @@ export async function runPrDot25dTests(t: { check: any; assert: any; conn: any; 
     nhu([co({ muc: ['xong-het'], gap: ['xong-het'], tai: { ds: null, tiep: null } }, 'Đang tải'), co({ muc: ['xong-het'], gap: ['xong-het'], tai: { ds: null, tiep: null, loi: new Error('x') } }, 'Chưa tải được')], [true, true], 'đang tải, lỗi lần đầu');
     nhu(co({ muc: ['xong-het'], gap: ['xong-het'], chiCuoi: false }), true, 'cụm "Hoàn thành hơn 1 tuần" của tab khác không đổi');
     /* Một nút mỗi lúc. */
-    const nut = (o: Parameters<typeof htmlCum>[0]) => [...htmlCum(o).matchAll(/<button[^>]*>([^<]*(?:Xem thêm|Đang tải)[^<]*)<\/button>/g)].map((m) => m[1]);
+    const nut = (o: Parameters<typeof htmlCum>[0]) => [...htmlCum(o).matchAll(/<button[^>]*>([^<]*(?:Xem thêm|Đang tải)[^<]*)</g)].map((m) => m[1]);
     const X = { muc: ['xong-het'], luuTru: '/luu-tru' };
-    nhu([nut({ ...X, soViec: 13 }), nut({ ...X, soViec: 10 }), nut({ ...X, soViec: 13, tai: het })], [['Xem thêm 3 dòng'], ['Xem thêm'], ['Xem thêm 3 dòng']], 'còn dòng ẩn · hết dòng ẩn, còn lượt sau · còn dòng ẩn, hết lượt');
+    nhu([nut({ ...X, soViec: 13 }), nut({ ...X, soViec: 10 }), nut({ ...X, soViec: 13, tai: het })], [['Xem thêm 3'], ['Xem thêm'], ['Xem thêm 3']], 'còn dòng ẩn · hết dòng ẩn, còn lượt sau · còn dòng ẩn, hết lượt');
     nhu([co({ ...X, soViec: 13, tai: het }, LT), co({ ...X, soViec: 10, tai: het }, LT)], [false, true], 'dòng Lưu trữ chờ hiện hết dòng');
     const dangT = { ...X, soViec: 13, tai: { dangThem: true } }, loiT = { ...X, soViec: 13, tai: { loiThem: true } };
-    nhu([nut(dangT), co(dangT, 'Đang tải'), nut(loiT), co(loiT, 'Chưa tải được'), nut({ ...X, tai: { dangThem: true } })], [['Xem thêm 3 dòng'], true, ['Xem thêm 3 dòng'], true, ['Đang tải…']], 'đang tải thêm / lỗi vẫn thấy chữ báo');
+    nhu([nut(dangT), co(dangT, 'Đang tải'), nut(loiT), co(loiT, 'Chưa tải được'), nut({ ...X, tai: { dangThem: true } })], [['Xem thêm 3'], true, ['Xem thêm 3'], true, ['Đang tải…']], 'đang tải thêm / lỗi vẫn thấy chữ báo');
     const nguon = fs.readFileSync(path.join(GOC, 'web/src/modules/congViec/DanhSachViec.tsx'), 'utf8');
     assert(nguon.includes('hienThem(mucXongCuoi.key); cum.tai.xemThem();'), 'bấm "Xem thêm" của cụm phải hiện luôn lượt vừa tải');
     assert(nguon.includes('tai.tiep && !mucs.every((m) => gap.has(m.key))'), 'Lưu trữ › Công việc: mọi mục gập thì ẩn "Xem thêm"');
