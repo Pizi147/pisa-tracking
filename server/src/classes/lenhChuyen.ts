@@ -736,7 +736,7 @@ export function huyNhieuLenh(p: Principal, ids: unknown, lyDo: unknown, /** Dừ
       kiemConSuaDuoc(l);
       const gom = { khoa: [] as string[], ph: [] as string[], doi: [] as string[] };
       tx(() => { huyMotLenh(p, l, why); dongBoLienPhongLenh([l.id], p.userId, { khung: false, gom, henNghi: false }); });   // LPB-0 (rà PTA #2266): đồng bộ CÙNG giao dịch huỷ
-      kq.ok.push(id); daHuy.push(l); tinGo.khoa.push(...gom.khoa); tinGo.ph.push(...gom.ph);   // chỉ lệnh huỷ XONG: lệnh lỗi giữ nguyên tin
+      kq.ok.push(id); daHuy.push(l); tinGo.khoa.push(...gom.khoa); tinGo.ph.push(...gom.ph); tinGo.doi.push(...gom.doi);   // chỉ lệnh huỷ XONG: lệnh lỗi giữ nguyên tin
     } catch (e) {
       if (!(e instanceof HttpError)) throw e;
       kq.failed.push({ id, studentId: l?.student_id ?? 0, message: e.message });

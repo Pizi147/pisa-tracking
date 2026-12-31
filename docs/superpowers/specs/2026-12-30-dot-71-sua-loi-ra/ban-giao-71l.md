@@ -142,7 +142,7 @@ Ba lần vá trước đều sai ở HV đi qua hai lớp vì mỗi đường t�
 
 **Chuỗi ngẫu nhiên (71l-29):** 24 chuỗi, 14 bước, hạt giống cố định, ba lớp. ① và ② trong phép kiểm đọc thẳng từ lần ghi của TVV và ghi danh của HV, không qua mã đang kiểm. Mã cũ sai 36 trên 40 chuỗi. Mã mới đúng cả 300 chuỗi 20 bước (`SO_CHUOI=300 SO_BUOC=20`).
 
-**Cần PTA quyết**
+**PTA đã quyết (31/12): giữ theo ③**
 - **Ngay hôm nay và N73.** N73 ghi "Ngay hôm nay" không sinh việc. Theo ③, HV mà PH từng nghe một lần chuyển trước, nay sang lớp khác Ngay, thì TVV có việc "Chuyển lớp". PH chưa nghe lần nào và không còn nợ thì vẫn không có việc. Bản chép thật có 7 HV như vậy từ trước: việc chỉ sinh khi có người đụng tới quyết định hoặc việc báo của HV đó. Muốn giữ N73 trọn vẹn: khi PH đang tin đúng lớp HV rời, lần Ngay coi như PH đã biết.
 
 **Cần PTA biết**
@@ -155,3 +155,20 @@ Ba lần vá trước đều sai ở HV đi qua hai lớp vì mỗi đường t�
 **Kết quả:** `prDot71l` 42/42, `prDot71h2` 14/14. 151 tệp liên quan chạy một lượt, hai ca đỏ (CK-7, CK-8) đã sửa; các tệp chạm đường báo PH chạy lại trên mã cuối, 0 đỏ. Chín `kiem-*` và `tsc` máy chủ sạch. Bản chép thật (đã xoá): tính lại cho 359 HV tốn 13 câu, không HV nào có hai việc mở, chạy lần hai không đổi. Chưa chạy `npm run check`, chưa mở màn thật.
 
 **Nhánh riêng `claude/dot-71l-lan-3`:** từ main `042e57155`, chép đúng commit rà lần ba, không xung đột. `typecheck` sạch (web và máy chủ), `prDot71l` 42/42, `prDot71h2` 14/14, 97 tệp báo PH và chuyển lớp (có `fixDtlOmt`) 0 đỏ, `tocDo.run` 99/99. Chưa chạy `npm run check`, chưa mở PR.
+
+### Rà lần cuối (31/12)
+
+| Chỗ | Nay | Phép kiểm |
+|---|---|---|
+| P2 · "Báo lại · Huỷ" đang mở, ra quyết định mới Bảo lưu hoặc Dừng học | Việc giữ trong lúc quyết định còn chờ; huỷ quyết định nghỉ vẫn đúng việc đó. "Báo lại · Huỷ" của chính quyết định sửa sang nghỉ vẫn đóng (LOI-4) | 71l-31 |
+| P3 · Huỷ nhiều quyết định | Tin "Cập nhật" chưa đọc của cả lô gỡ | 71l-32 |
+| `prPR39` (N255) | Phép so chữ theo mã mới, vẫn đòi quyết định cũ có trong danh sách tính lại | prPR39 |
+
+Chuỗi 71l-29 thêm Bảo lưu, Dừng học, Tạm dừng rồi Quay lại học. Mã trước lần này sai 20 trên 300 chuỗi. Ngoài P2 còn lộ ba chỗ, đã sửa:
+- HV đã Quay lại học ở lớp cũ mà vẫn bị coi là đang nghỉ, nên TVV ghi báo lớp khác xong không có việc báo lại.
+- TVV bỏ việc, hoặc việc đóng vì Tạm dừng, rồi TVV ghi một lần báo mới: việc đã bỏ trước đó không còn chặn việc mới.
+- TVV mở lại việc khi HV đã về đúng lớp PH vẫn tin: hết việc ngay, không giữ rồi tự đóng ở lần sau.
+
+**Tạm dừng thật thì khác:** mọi việc báo PH của HV đóng, Quay lại học không mở lại (N539 ①, có từ trước). Nên HV về lớp A mà PH vẫn tin B thì chưa có việc, tới khi có quyết định mới hoặc TVV ghi một lần báo.
+
+**Kiểm trên mã cuối:** `typecheck` và chín `kiem-*` sạch; `prDot71l` 44/44, `prDot71h2` 14/14, `prPR39` 14/14; 81 tệp chuyển lớp, Tạm dừng, LOI4, LPB0 0 đỏ; 300 chuỗi 20 bước đúng; `tocDo.run` 99/99. Huỷ 8 quyết định một lần từng lên 178 câu (trần 177) vì P3: đã gộp hai câu đọc tin làm một, không nâng trần. Bản chép thật: 359 HV 13 câu, sinh 8 việc (7 việc Ngay hôm nay theo ③), chạy lần hai không đổi. Chưa chạy lại `npm run check`, chưa mở màn thật.

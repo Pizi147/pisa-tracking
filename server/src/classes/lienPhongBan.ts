@@ -83,7 +83,7 @@ type CachDongBo = {
 export const HOAN_TAC_BUOC_TIEP = 'Hoàn tác bước tiếp sau thi';
 type TinGom = { khoa: string[]; ph: string[]; doi: string[] };
 /** TRONG tx: gỡ tin của các lệnh — `khoa` cả tin lẻ lẫn dòng tin lượt, `ph` (Trao đổi với PH) chỉ dòng tin lượt, `doi` (tin "Cập nhật") chỉ tin chưa đọc. */
-export function goTinGom(g: TinGom): void { boDongLuot({ khoa: g.ph, chiLuot: true }); boDongLuot({ khoa: g.khoa }); boDongLuot({ khoa: g.doi, chuaDoc: true }); }
+export function goTinGom(g: TinGom): void { boDongLuot({ khoa: g.ph, chiLuot: true }); boDongLuot({ khoa: g.khoa, chuaDoc: g.doi }); }
 export function dongBoLienPhongLenh(lenhIds: readonly number[], boi: number | null, o: CachDongBo = {}): void {
   if (!lenhIds.length) return;
   /* Một câu đọc lệnh + cờ "đã có việc" — huỷ / sửa lệnh chưa từng sinh việc (Bảo lưu, Ngay hôm nay) dừng ở câu này. */
@@ -365,15 +365,16 @@ export function tachBaoPh(ids: readonly number[]): void {
   if (ids.length) db().prepare(`UPDATE viec_bao_ph SET lenh_chuyen_id = NULL, lenh_mau = NULL, nhan = REPLACE(nhan, '${GOP}', ''), han = MIN(han, ?2) WHERE id IN (SELECT value FROM json_each(?1))`).run(J(ids), hanBaoPh(demoToday(), 'test'));
 }
 /** Quyết định và việc báo PH của MỘT HV, đủ để trả lời "PH đang tin gì". `luc`: lúc quyết định thành sự thật (đã chuyển: lúc chạy; còn lại: lúc ra). `lan`: lần "đã báo" sau cùng của việc. */
-type QdPh = { id: number; nguon: number; dich: number | null; tuan: string; tt: string; bg: number; ra: string; luc: string; huy: string };
-type ViecPh = { id: number; lenh: number; trang_thai: string; bo_ly_do: string | null; lenh_mau: string | null; nhan: string; phoi_hop_id: number | null; tao_luc: string; pt: number | null; lan: number | null };
+type QdPh = { id: number; nguon: number; dich: number | null; tuan: string; tt: string; bg: number; ra: string; luc: string; huy: string; /** Bảo lưu, Dừng học đã chạy mà HV đã Quay lại học ở lớp đó. */ ve?: number };
+type ViecPh = { id: number; lenh: number; trang_thai: string; bo_ly_do: string | null; lenh_mau: string | null; nhan: string; phoi_hop_id: number | null; tao_luc: string; pt: number | null; lan: number | null; bo_luc: string | null; bao: string | null };
 /** MỘT câu cho cả lô HV. */
 function docPh(sids: readonly number[]): Map<number, { qd: QdPh[]; viec: ViecPh[] }> {
   return new Map((db().prepare(`SELECT s.value AS sid,
       (SELECT json_group_array(json_object('id', l.id, 'nguon', l.lop_nguon_id, 'dich', l.lop_dich_id, 'tuan', l.tuan_bat_dau, 'tt', l.trang_thai, 'bg', l.han_gvcn IS NOT NULL, 'ra', l.ngay_ra_lenh,
-        'luc', COALESCE(CASE WHEN l.trang_thai = 'da_chuyen' THEN l.thi_hanh_luc END, l.tao_luc), 'huy', COALESCE(l.huy_luc, l.tao_luc))) FROM lenh_chuyen_lop l WHERE l.student_id = s.value) AS qd,
+        'luc', COALESCE(CASE WHEN l.trang_thai = 'da_chuyen' THEN l.thi_hanh_luc END, l.tao_luc), 'huy', COALESCE(l.huy_luc, l.tao_luc),
+        've', l.lop_dich_id IS NULL AND l.trang_thai = 'da_chuyen' AND EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = l.student_id AND e.class_id = l.lop_nguon_id AND e.status = 'active'))) FROM lenh_chuyen_lop l WHERE l.student_id = s.value) AS qd,
       (SELECT json_group_array(json_object('id', v.id, 'lenh', v.lenh_chuyen_id, 'trang_thai', v.trang_thai, 'bo_ly_do', v.bo_ly_do, 'lenh_mau', v.lenh_mau, 'nhan', v.nhan, 'phoi_hop_id', v.phoi_hop_id, 'tao_luc', v.tao_luc, 'pt', v.phu_trach_id,
-        'lan', (SELECT MAX(n.id) FROM viec_bao_ph_lan n WHERE n.viec_id = v.id AND n.ket_qua = 'da_bao'))) FROM (SELECT * FROM viec_bao_ph WHERE student_id = s.value AND lenh_chuyen_id IS NOT NULL ORDER BY id) v) AS viec
+        'bo_luc', v.bo_luc, 'lan', (SELECT MAX(n.id) FROM viec_bao_ph_lan n WHERE n.viec_id = v.id AND n.ket_qua = 'da_bao'), 'bao', (SELECT MAX(n.ghi_luc) FROM viec_bao_ph_lan n WHERE n.viec_id = v.id AND n.ket_qua = 'da_bao'))) FROM (SELECT * FROM viec_bao_ph WHERE student_id = s.value AND lenh_chuyen_id IS NOT NULL ORDER BY id) v) AS viec
       FROM json_each(?) s`).all(J([...new Set(sids)])) as { sid: number; qd: string; viec: string }[]).map((r) => [r.sid, { qd: JSON.parse(r.qd), viec: JSON.parse(r.viec) }]));
 }
 type CanBao = { /** Việc dùng tiếp (đang mở, máy đã đóng, hoặc người dùng đã bỏ); không có thì sinh việc tên `nhan`. */ cu?: ViecPh; nhan: string; lenh: QdPh; mau: string };
@@ -389,8 +390,8 @@ function canBaoPh(qd: readonly QdPh[], moiViec: readonly ViecPh[], o: { vuaLuu?:
   const cuoi = thuTu.at(-1);
   if (!cuoi) return { trang: 'huy', id: null, can: null };
   const cho = cuoi.tt === 'cho' ? cuoi : undefined, chay = thuTu.filter((l) => l.tt === 'da_chuyen' && l.dich != null), vao = chay.at(-1);
-  /* Đang chờ hoặc vừa Bảo lưu, Dừng học: không báo gì mới (LOI-4), việc đang mở về lớp HV đang ở thì giữ. */
-  const nghi = cuoi.tt !== 'huy' && cuoi.dich == null;
+  /* Đang chờ hoặc đang Bảo lưu, Dừng học: không báo gì mới (LOI-4). Việc đang mở mà đúng lớp HV đang ở thì giữ, trừ "Báo lại · Huỷ" của chính quyết định vừa sửa sang nghỉ. */
+  const nghi = cuoi.tt !== 'huy' && cuoi.dich == null && !cuoi.ve;
   /* HV rời lớp đó bằng đường khác (không có quyết định) thì quyết định đã chạy không còn nói HV ở đâu. */
   const conO = vao && !thuTu.slice(vi(vao.id) + 1).some((l) => l.nguon !== vao.dich) ? vao : undefined;
   const d = cho?.dich != null ? cho : conO, trang: TrangLenh = nghi || !d ? 'huy' : d.tt === 'cho' ? (d.bg ? 'sinh' : 'tat') : 'ngay';   // tới tuần mà chưa chạy được: vẫn là đang chờ
@@ -403,18 +404,20 @@ function canBaoPh(qd: readonly QdPh[], moiViec: readonly ViecPh[], o: { vuaLuu?:
     const k = thuTu[vi(nghe.lenh)], o1 = k.tt === 'da_chuyen' ? k.dich : k.nguon, sau = thuTu[vi(k.id) + 1];
     if (lopNghe(nghe) === o1 && sau && sau.nguon !== o1) nghe = undefined;
   }
-  let no: number | null = null;
+  let no: number | null = null, veDung = false;   // veDung: HV đã về đúng lớp PH vẫn tin
   for (const k of chay) {
     const cua = viec.filter((v) => v.lenh === k.id && v.lenh_mau !== 'huy' && v.trang_thai !== 'xong'), sau = cua.at(-1);
-    if (cua.some((v) => (v.trang_thai === 'mo' && !(k === d && o.vuaLuu?.includes(k.id))) || v.bo_ly_do === 'system_lenh_da_chay')) no ??= k.nguon;
+    if (cua.some((v) => (v.trang_thai === 'mo' && !(k === d && o.vuaLuu?.includes(k.id))) || v.bo_ly_do === 'system_lenh_da_chay')) { no ??= k.nguon; veDung = false; }
+    if (k.dich === no) veDung = true;
     if (k.dich === no || (sau?.trang_thai === 'bo' && !mayDong(sau))) no = null;   // về đúng lớp PH tin · TVV tự bỏ việc
   }
-  if (trang === 'ngay' && viec.some((v) => v.id === o.viecMo && v.trang_thai === 'mo')) no ??= d!.nguon;
+  if (trang === 'ngay' && !veDung && viec.some((v) => v.id === o.viecMo && v.trang_thai === 'mo')) no ??= d!.nguon;
   const tin = nghe ? lopNghe(nghe) : no;
 
   /* ③ */
-  const dung = (ds: readonly ViecPh[]) => ds.filter((v) => v.trang_thai === 'mo').at(-1) ?? ds.at(-1);
-  const kq = (can: CanBao | null) => ({ trang, id: d?.id ?? null, can: nghi && !(can?.cu?.trang_thai === 'mo' && can.mau !== 'huy') ? null : can });
+  /* Việc bỏ (TVV bỏ, HV Tạm dừng) TRƯỚC lần báo sau cùng thì không còn trả lời cho điều PH vừa nghe. */
+  const dung = (ds: readonly ViecPh[]) => ds.filter((v) => v.trang_thai === 'mo').at(-1) ?? ds.filter((v) => mayDong(v) || !(v.bo_luc && nghe?.bao && v.bo_luc < nghe.bao)).at(-1);
+  const kq = (can: CanBao | null) => ({ trang, id: d?.id ?? null, can: nghi && !(can?.cu?.trang_thai === 'mo' && (can.mau !== 'huy' || can.cu.lenh !== cuoi.id)) ? null : can });
   const o2 = d?.dich ?? cuoi.nguon, mau = d ? `${d.dich}|${d.tuan}` : 'huy';
   if (trang === 'sinh' ? nghe?.lenh_mau === mau : tin == null || tin === o2) return kq(null);
   const kNghe = nghe && thuTu[vi(nghe.lenh)];

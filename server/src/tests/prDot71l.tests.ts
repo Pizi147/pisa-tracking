@@ -8,7 +8,7 @@ export async function runPrDot71lTests({ check, assert, conn, P }: any) {
   const accounts: any = await import('../platform/accounts.ts'), intake: any = await import('../classes/intake.ts'), week: any = await import('../platform/week.ts');
   const lenh: any = await import('../classes/lenhChuyen.ts'), ht: any = await import('../classes/hoanTacLenh.ts'), lpb: any = await import('../classes/lienPhongBan.ts');
   const tuyen: any = await import('../yThuc/tuyen.ts'), bp: any = await import('../yThuc/baoPhTvv.ts'), bt: any = await import('../loTrinh/buocTiep.ts'), pc: any = await import('../classes/phanCongGv.ts');
-  const cn: any = await import('../classes/hoanTacChuyenNgay.ts');
+  const cn: any = await import('../classes/hoanTacChuyenNgay.ts'), thv: any = await import('../students/trangThaiHv.ts');
   const { loadPrincipal }: any = await import('../permissions.ts');
   const { xoaNho, soCauSql }: any = await import('../platform/nguCanhRequest.ts');
   const { demoToday }: any = await import('../demoConfig.ts');
@@ -315,36 +315,66 @@ export async function runPrDot71lTests({ check, assert, conn, P }: any) {
     moLai(x, v); bang(dangMo(x), [[MOI, r.id, x.B]], 'mở lại'); lam(() => lpb.baoPhToiTuan([r.id])); bang(dangMo(x), [[MOI, r.id, x.B]], 'tính lại lần nữa'); lai(x, v); bang(mo(x), [], 'ghi lại');
     const y = dung(); ra(y); denTuan(y); chay(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = 'khac', bo_boi = ? WHERE student_id = ?`, y.tvv, y.sid); tiep(y, y.C, NAY); bang(mo(y), [], 'TVV đã tự bỏ việc B: PH coi như đã biết, Ngay không sinh việc');
   }));
+  /** Quyết định Bảo lưu / Dừng học ở lớp HV đang học: trả mã quyết định, `dao`. */
+  const nghi = (x: D, huong: string, tuan = HAI) => ra({ ...x, A: oLop(x) }, null as any, tuan, { huong, toClassId: null, lyDo: 'Nghỉ', ...(huong === 'bao_luu' ? { ngayXemLai: cong(T2, 90) } : {}) });
+  /** Quyết định Bảo lưu tới tuần, HV Tạm dừng, rồi Quay lại học. */
+  const nghiRoiVe = (x: D) => {
+    const l = oLop(x); chay(`UPDATE lenh_chuyen_lop SET tuan_bat_dau = ? WHERE student_id = ? AND trang_thai = 'cho'`, NAY, x.sid); lam(() => lenh.thiHanhLenhDenHan(NAY));
+    bang(one('SELECT status s FROM students WHERE id = ?', x.sid).s, 'inactive', 'dựng: Tạm dừng'); lam(() => thv.quayLaiHoc(P.mbManager, x.sid, { cach: 'hoc_tiep' })); bang(oLop(x), l, 'dựng: Quay lại học');
+  };
+  check('71l-31 · rà lần cuối P2: "Báo lại · Huỷ" đang mở mà ra quyết định mới Bảo lưu, Dừng học: việc giữ; huỷ quyết định nghỉ vẫn đúng việc đó. Tạm dừng thật thì việc đóng, Quay lại học không mở lại (N539 ①)', thu(() => {
+    for (const huong of ['bao_luu', 'dung_hoc']) {
+      const x = dung(), r = ra(x); bao(x); huy(r.id); const v = viec(x)[1].id, q = nghi(x, huong);
+      bang([mo(x), viec(x).length], [[HUY], 2], `${huong}: việc của quyết định trước giữ`); lam(() => lpb.dongBoLienPhongLenh([q.id], P.mbManager.userId)); bang(mo(x), [HUY], `${huong}: đồng bộ lại`);
+      huy(q.id); bang([mo(x), viec(x).at(-1).id], [[HUY], v], `${huong}: huỷ quyết định nghỉ`);
+    }
+    const y = dung(), r = ra(y); bao(y); huy(r.id); nghi(y, 'bao_luu'); nghiRoiVe(y); bang([mo(y), viec(y).at(-1).ly], [[], 'system_luu_tru'], 'Tạm dừng rồi Quay lại học');
+    const z = dung(), rz = ra(z); bao(z); huy(rz.id); const q2 = ra(z, z.C); huy(q2.id); bang(mo(z), [HUY], 'dựng'); nghi(z, 'bao_luu'); nghiRoiVe(z);
+    lai(z, viec(z).find((v) => v.lenh === q2.id).id); bang(mo(z), [HUY], 'Quay lại học rồi TVV ghi "đã báo C": HV ở A nên lại có việc báo');
+    ra(y, y.C); bang(mo(y), [LAI], 'quyết định sau vẫn báo đúng');
+    const w = dung(); ra(w); denTuan(w); const vw = bao(w); tiep(w, w.A, NAY); bao(w); moLai(w, viec(w).at(-1).id); moLai(w, vw); bang(mo(w), [], 'PH chưa nghe gì, HV đã về lại A: mở lại cũng không còn gì để báo');
+  }));
+  check('71l-32 · rà lần cuối P3: huỷ nhiều quyết định một lượt thì tin "Cập nhật" chưa đọc của cả lô gỡ', thu(() => {
+    const x = dung(), hv = [x, { ...x, sid: em(x.A, x.tvv) }], ds = hv.map((h) => ra(h)); chay('UPDATE notifications SET read_at = ? WHERE user_id = ?', NOW, x.tvv); for (const h of hv) ra(h, x.B, BA);
+    const co = () => one(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND read_at IS NULL AND (dedup_key LIKE 'bao-ph-moi:%:doi' OR body LIKE '%:doi"%')`, x.tvv).n; assert(co() > 0, 'dựng: có tin Cập nhật');
+    const kq = lam(() => lenh.huyNhieuLenh(P.mbManager, ds.map((r) => r.id), null)); bang([kq.ok.length, co()], [2, 0], 'sau khi huỷ cả lô');
+  }));
   /**
    * Chuỗi ngẫu nhiên, hạt giống cố định. Bất biến ③ soi từ dữ liệu, không qua mã đang kiểm: ① lần báo xong sau cùng · ② lớp HV đang học hoặc quyết định đang chờ · khác nhau thì đúng một việc mở nói đúng ②, giống nhau thì không.
+   * Đang chờ Bảo lưu, Dừng học: việc đang mở trước đó giữ nguyên, không việc mới (LOI-4). Đã Tạm dừng rồi Quay lại học: việc cũ thôi luôn (N539 ①) nên được không có việc, có thì phải nói đúng.
    * PH chưa nghe lần nào: đang chờ thì một việc; không thì theo `no` (lớp PH vẫn tin khi một lần Từ tuần đã chạy mà chưa báo), Ngay hôm nay không sinh việc (N73).
    */
   let tuChoi = 0;
   const chuoi = (hat: number, soBuoc: number) => {
     let h = hat; const rnd = (n: number) => { h = (h * 1103515245 + 12345) % 2147483648; return Math.floor((h / 2147483648) * n); }, chon = <T>(ds: T[]): T => ds[rnd(ds.length)];
     const x = dung(), lops = [x.A, x.B, x.C], ten = (c: unknown) => 'ABC'[lops.indexOf(Number(c))] ?? String(c), vet: string[] = [];
-    let no: number | null = null, daRut = false, tuan = 2, cuoi: { loai: string; dao: number; no: number | null; daRut: boolean } | null = null;
-    const cho = () => one(`SELECT id, lop_dich_id d, tuan_bat_dau t FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`, x.sid);
+    let no: number | null = null, daRut = false, daNghi = false, truocNghi: string | null = null, tuan = 2, cuoi: { loai: string; dao: number; no: number | null; daRut: boolean } | null = null;
+    const cho = () => one(`SELECT id, huong hg, lop_dich_id d, tuan_bat_dau t FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`, x.sid);
     const nghe = () => one(`SELECT v.lenh_mau m, l.lop_nguon_id ng FROM viec_bao_ph v JOIN lenh_chuyen_lop l ON l.id = v.lenh_chuyen_id WHERE v.student_id = ? AND v.trang_thai = 'xong' ORDER BY (SELECT MAX(n.id) FROM viec_bao_ph_lan n WHERE n.viec_id = v.id AND n.ket_qua = 'da_bao') DESC LIMIT 1`, x.sid);
     const lopCua = (m: string, ng: number) => (m === 'huy' ? ng : Number(m.split('|')[0]));
+    const dangMoId = () => JSON.stringify(viec(x).filter((v) => v.tt === 'mo').map((v) => v.id));
     const soi = () => {
       const c = cho(), o = oLop(x), n = nghe(), ds = all(`SELECT v.lenh_mau m, l.lop_nguon_id ng FROM viec_bao_ph v LEFT JOIN lenh_chuyen_lop l ON l.id = v.lenh_chuyen_id WHERE v.student_id = ? AND v.trang_thai = 'mo' AND v.lenh_chuyen_id IS NOT NULL`, x.sid);
       const noi = ds.map((v) => (c ? v.m : lopCua(v.m, v.ng))), dung2 = c ? `${c.d}|${c.t}` : o;
       const can = n ? (c ? n.m !== dung2 : lopCua(n.m, n.ng) !== o) : c ? true : no !== null;
-      if (!n && daRut && !c) assert(noi.length <= 1 && noi.every((v) => v === dung2), `${hat}: ${vet.join(' ')} → mở ${JSON.stringify(ds)}`);   // PH nghe rồi TVV rút: chỉ đòi không nói sai
+      if (c && c.d === null) { if (truocNghi !== null) assert(dangMoId() === truocNghi, `hạt ${hat}: ${vet.join(' ')} → trước ${truocNghi}, nay ${dangMoId()}`); else assert(ds.length <= 1 && ds.every((v) => lopCua(v.m, v.ng) === o), `hạt ${hat}: ${vet.join(' ')} → mở ${JSON.stringify(ds)}`); }
+      else if (((!n && daRut) || daNghi) && !c) assert(noi.length <= 1 && noi.every((v) => v === dung2), `${hat}: ${vet.join(' ')} → mở ${JSON.stringify(ds)}`);   // PH nghe rồi TVV rút: chỉ đòi không nói sai
       else assert(JSON.stringify(noi) === JSON.stringify(can ? [dung2] : []), `hạt ${hat}: ${vet.join(' ')} → PH nghe ${n ? ten(lopCua(n.m, n.ng)) : 'chưa'}, HV ở ${ten(o)}${c ? `, chờ sang ${ten(c.d)} ${c.t}` : ''}, mở ${JSON.stringify(ds.map((v) => [v.m === 'huy' ? 'huỷ' : ten(lopCua(v.m, v.ng)), v.m]))}`);
       const mat = one(`SELECT COUNT(*) n FROM viec_bao_ph v WHERE v.student_id = ? AND v.lenh_chuyen_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.id = v.lenh_chuyen_id)`, x.sid).n; bang(mat, 0, `${hat}: ${vet.join(' ')}: việc trỏ quyết định đã xoá`);
     };
     for (let i = 0; i < soBuoc; i++) try {
       const c = cho(), o = oLop(x), khac = lops.filter((l) => l !== o), moViec = viec(x).filter((v) => v.tt === 'mo'), xong = viec(x).filter((v) => v.tt === 'xong'), dong = viec(x).filter((v) => v.tt === 'bo');
-      const buoc: string = chon<string>(['quyet', 'quyet', 'ngay', 'ngay', ...(c ? ['huy', 'den', 'den'] : []), ...(moViec.length ? ['bao', 'bao', 'bao'] : []), ...(xong.length ? ['moLai'] : []), ...(dong.length ? ['ghiDong'] : []), ...(cuoi ? ['hoanTac', 'hoanTac'] : [])]);
-      if (buoc === 'quyet') { const d = chon(khac), t = c && rnd(2) ? c.t : cong(T2, 7 * tuan++); vet.push(`quyết ${ten(d)}`); cuoi = { loai: buoc, no, daRut, dao: ra({ ...x, A: o }, d, t, { lyDo: `Thử ${i}` }).dao }; }
+      const buoc: string = chon<string>(['quyet', 'quyet', 'ngay', 'ngay', 'nghi', ...(c && c.hg === 'bao_luu' ? ['ve', 've'] : []), ...(c ? ['huy', ...(c.d === null ? [] : ['den', 'den'])] : []), ...(moViec.length ? ['bao', 'bao', 'bao'] : []), ...(xong.length ? ['moLai'] : []), ...(dong.length ? ['ghiDong'] : []), ...(cuoi ? ['hoanTac', 'hoanTac'] : [])]);
+      if (!['bao', 'moLai', 'ghiDong'].includes(buoc)) truocNghi = null;
+      if (buoc === 'nghi') { const hg = chon(['bao_luu', 'dung_hoc']); vet.push(hg); if (!c) truocNghi = dangMoId(); cuoi = { loai: buoc, no, daRut, dao: nghi(x, hg, cong(T2, 7 * tuan++)).dao }; }
+      else if (buoc === 've') { vet.push('tạm dừng, quay lại'); nghiRoiVe(x); cuoi = null; no = null; daNghi = true; }
+      else if (buoc === 'quyet') { const d = chon(khac), t = c && rnd(2) ? c.t : cong(T2, 7 * tuan++); vet.push(`quyết ${ten(d)}`); cuoi = { loai: buoc, no, daRut, dao: ra({ ...x, A: o }, d, t, { lyDo: `Thử ${i}` }).dao }; }
       else if (buoc === 'ngay') { const d = chon(khac); vet.push(`ngay ${ten(d)}`); const truoc = { no, daRut }; cuoi = { loai: buoc, ...truoc, dao: ngayDao(x, d) }; if (no === d) no = null; }
       else if (buoc === 'huy') { vet.push('huỷ'); huy(c.id); cuoi = null; }
       else if (buoc === 'den') { vet.push(`tới tuần ${ten(c.d)}`); denTuan(x); if (!nghe() && no === null) no = o; else if (no === c.d) no = null; cuoi = null; }
-      else if (buoc === 'bao') { vet.push('báo'); lai(x, moViec[0].id); no = null; daRut = false; }
-      else if (buoc === 'moLai') { vet.push('mở lại'); moLai(x, chon(xong).id); if (!nghe()) daRut = true; }
-      else if (buoc === 'ghiDong') { const v = chon(dong); if (viec(x).some((y) => y.id === v.id && y.tt !== 'bo')) continue; vet.push('ghi việc đã đóng'); lai(x, v.id); no = null; daRut = false; }
+      else if (buoc === 'bao') { vet.push('báo'); lai(x, moViec[0].id); no = null; daRut = daNghi = false; truocNghi = null; }
+      else if (buoc === 'moLai') { vet.push('mở lại'); truocNghi = null; moLai(x, chon(xong).id); if (!nghe()) daRut = true; }
+      else if (buoc === 'ghiDong') { const v = chon(dong); if (viec(x).some((y) => y.id === v.id && y.tt !== 'bo')) continue; vet.push('ghi việc đã đóng'); lai(x, v.id); no = null; daRut = daNghi = false; truocNghi = null; }
       else if (cuoi) { vet.push(`Hoàn tác ${cuoi.loai}`); const k: { loai: string; dao: number; no: number | null; daRut: boolean } = cuoi; cuoi = null;
         /* TVV báo xong bước cuối làm việc chính tự xong thì Hoàn tác bị từ chối (có từ trước): không gì đổi, bất biến vẫn phải đúng. */
         try { lam(() => (k.loai === 'ngay' ? cn.hoanTacChuyenNgay(P.mbManager, x.sid, k.dao) : ht.hoanTacLenhTuanSau(P.mbManager, one('SELECT * FROM ghi_dao WHERE id = ?', k.dao)))); } catch (e) { if ((e as any).status !== 409) throw e; tuChoi++; vet.push('(từ chối)'); soi(); continue; }
