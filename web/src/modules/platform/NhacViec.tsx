@@ -14,7 +14,7 @@ import { PanelViec } from '../congViec/PanelViec.tsx';
 import { duongDoiTrang, lamTaiCho } from '../congViec/lamTaiCho.ts';
 import { IC_DONG, ThanTin, chuCau } from './HopChuong.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { MUC_NHAC_VIEC, cauDong, chiaNhacViec, demNhacViec, dongNhac, gomNhacViec, gopTin, duongThongBao, laBiTraLai, laGanHan, laKhan, moDuocThongBao, ngayNgan,
+import { CHU_VIEC, MUC_NHAC_VIEC, cauDong, chiaNhacViec, demNhacViec, dongNhac, gomNhacViec, gopTin, duongThongBao, laBiTraLai, laGanHan, laKhan, moDuocThongBao, ngayNgan,
   type DemYeuCau, type DongTin, type MucNhacViec, type TinHien } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { BadgeMo, BadgeTabSo } from '../../ui/Nhan.tsx';
@@ -26,8 +26,8 @@ import { BadgeMo, BadgeTabSo } from '../../ui/Nhan.tsx';
 export type TinMoi = { n: number; /** N235: dòng chưa đọc, đến sau lần mở chuông */ moi: number; /** N397: tin của bạn chưa đọc, mới nhất */ ds: TinHien[]; /** tin của bạn chưa đọc ngoài `ds` */ them?: number };
 type Dong = WorkItem & { mine: boolean; urgency: string };
 type Tab = 'qt' | 'nay' | 'muon';
-const TEN_TAB: Record<Tab, string> = { qt: t('Quan trọng'), nay: t('Hôm nay'), muon: t('Muộn') };
-const TEN_MUC: Record<MucNhacViec, string> = { nay: t('Hôm nay'), muon: t('Muộn'), toi: t('Sắp tới') };
+const TEN_TAB: Record<Tab, string> = { qt: t('Quan trọng'), nay: t('Hôm nay'), muon: CHU_VIEC.quaHan };
+const TEN_MUC: Record<MucNhacViec, string> = { nay: t('Hôm nay'), muon: CHU_VIEC.quaHan, toi: t('Sắp tới') };
 const DUONG_DUYET = '/cong-viec?nhom=duyet';
 const GIU_PU_MS = 6000;
 /** Tin góc màn: tối đa bấy nhiêu dòng, còn lại "+n tin nữa". */
@@ -196,7 +196,7 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
 
   if (!nav?.work || !dong) return null;
   const muon = so('muon'), daXong = new Set(xong.keys());
-  const sr = tong ? t('Nhắc việc, {n} việc', { n: tong }) + (muon ? t(', {n} muộn', { n: muon }) : '') : t('Nhắc việc, không có việc gấp');
+  const sr = tong ? t('Nhắc việc, {n} việc', { n: tong }) + (muon ? `, ${t('{n} quá hạn', { n: muon })}` : '') : t('Nhắc việc, không có việc gấp');
   const soTab: Record<Tab, number> = { qt: so('nay') + muon + so('toi'), nay: so('nay'), muon };
   /* Quan trọng = ba mục có đầu mục (mục rỗng ẩn); Hôm nay / Muộn = đúng mục đó, không đầu mục. */
   const hien = (tab === 'qt' ? MUC_NHAC_VIEC : [tab]).filter((m) => muc[m].length || duyet[m]);

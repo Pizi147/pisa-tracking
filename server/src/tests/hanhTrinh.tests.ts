@@ -175,16 +175,16 @@ export async function runHanhTrinhTests(t: YThucTestKit) {
     assert(late.tone === 'late' && late.dau === '▶' && late.day.includes('Quá hạn'), `Quá hạn cập nhật: ${JSON.stringify(late)}`);
   });
 
-  check('PR-Qb (1) → PR-SOS (K3-29) · trangThaiHop: nhãn §7.3 — Cần làm · chờ xác nhận Case / chờ ghi nhận xét (OV-12c) / Chờ duyệt / Cần làm · chưa có PA / Đang làm · n tuần / Xong dd/mm / Đã huỷ', () => {
+  check('PR-Qb (1) → PR-SOS (K3-29) · trangThaiHop: nhãn §7.3 — Chưa xong · chờ xác nhận Case / chờ ghi nhận xét (OV-12c) / Chờ duyệt / Chưa xong · chưa có PA / Đang làm · n tuần / Xong dd/mm / Đã huỷ', () => {
     const homNay = '2026-09-22';
     const choNn = d.trangThaiHop({ caseMo: [{ mo: '2026-08-01', soPa: 1, choNguyenNhan: true }], coTungCase: true, diemCuoiChuaDat: true, xongGanNhat: null }, homNay);
-    assert(choNn?.tone === 'warn' && choNn.chu === 'Cần làm · chờ xác nhận Case', `Chờ nguyên nhân: ${JSON.stringify(choNn)}`);
+    assert(choNn?.tone === 'warn' && choNn.chu === 'Chưa xong · chờ xác nhận Case', `Chờ nguyên nhân: ${JSON.stringify(choNn)}`);
     const choNx = d.trangThaiHop({ caseMo: [{ mo: '2026-08-01', soPa: 1, choNhanXet: true }], coTungCase: true, diemCuoiChuaDat: true, xongGanNhat: null }, homNay);
-    assert(choNx?.tone === 'warn' && choNx.chu === 'Cần làm · chờ mô tả Case', `Chờ ghi nhận xét: ${JSON.stringify(choNx)}`);
+    assert(choNx?.tone === 'warn' && choNx.chu === 'Chưa xong · chờ mô tả Case', `Chờ ghi nhận xét: ${JSON.stringify(choNx)}`);
     const choDuyet = d.trangThaiHop({ caseMo: [{ mo: '2026-08-01', soPa: 1, choDuyet: true }], coTungCase: true, diemCuoiChuaDat: null, xongGanNhat: null }, homNay);
     assert(choDuyet?.chu === 'Chờ duyệt', `Chờ duyệt: ${JSON.stringify(choDuyet)}`);
     const chuaCoPa = d.trangThaiHop({ caseMo: [{ mo: '2026-08-01', soPa: 0 }], coTungCase: true, diemCuoiChuaDat: null, xongGanNhat: null }, homNay);
-    assert(chuaCoPa?.tone === 'warn' && chuaCoPa.chu === 'Cần làm · chưa có PA', `Chưa có PA: ${JSON.stringify(chuaCoPa)}`);
+    assert(chuaCoPa?.tone === 'warn' && chuaCoPa.chu === 'Chưa xong · chưa có PA', `Chưa có PA: ${JSON.stringify(chuaCoPa)}`);
     const canHoTro = d.trangThaiHop({ caseMo: [{ mo: '2026-08-01', soPa: 2 }], coTungCase: true, diemCuoiChuaDat: true, xongGanNhat: null }, homNay);
     /* OV-11d (CA2-3): "Đang làm" một màu như tab Học thuật (chip `dang-lam`) — điểm chưa đạt không đổi màu nhãn Case. */
     assert(canHoTro?.t === 'dang-lam' && canHoTro.chu.startsWith('Đang làm · '), `Đang làm (điểm chưa đạt): ${JSON.stringify(canHoTro)}`);
@@ -358,7 +358,7 @@ export async function runHanhTrinhTests(t: YThucTestKit) {
   check('PR-UX5 (1) · trangThaiHop có `ngan` (phần trước " · ") cho cả 4 trạng thái', () => {
     const h = '2026-09-22';
     const ngan = (i: Parameters<typeof d.trangThaiHop>[0]) => d.trangThaiHop(i, h)?.ngan;
-    assert(ngan({ caseMo: [{ mo: '2026-08-01', soPa: 0 }], coTungCase: true, diemCuoiChuaDat: null, xongGanNhat: null }) === 'Cần làm', 'Cần làm');
+    assert(ngan({ caseMo: [{ mo: '2026-08-01', soPa: 0 }], coTungCase: true, diemCuoiChuaDat: null, xongGanNhat: null }) === 'Chưa xong', 'Chưa xong');
     assert(ngan({ caseMo: [{ mo: '2026-08-01', soPa: 1 }], coTungCase: true, diemCuoiChuaDat: true, xongGanNhat: null }) === 'Đang làm', 'Đang làm (chưa đạt)');
     assert(ngan({ caseMo: [{ mo: '2026-08-01', soPa: 1 }], coTungCase: true, diemCuoiChuaDat: false, xongGanNhat: null }) === 'Đang làm', 'Đang làm');
     assert(ngan({ caseMo: [], coTungCase: true, diemCuoiChuaDat: null, xongGanNhat: '2026-08-30' }) === 'Xong W4 AUG', 'Xong (mã tuần — VAI-b Q19)');

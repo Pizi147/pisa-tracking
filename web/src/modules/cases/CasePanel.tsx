@@ -29,7 +29,7 @@ import { O_TRONG,
 } from '@shared/domain/index.ts';
 import { DongXinYKien } from './DongXinYKien.tsx';
 import { DongBuoiTutor, coTraLoiTutor, tungBuoi } from './BuoiTutorO.tsx';
-import { docDiemChot, kieuDiemCua } from '@shared/domain/index.ts';
+import { CHU_VIEC, docDiemChot, kieuDiemCua } from '@shared/domain/index.ts';
 import type { BuoiTutor, DongDiem, PaKy, TheYeuCauDto } from '@shared/domain/index.ts';
 import type { CaseLuot } from '../yThuc/kieu.ts';
 import { nhatKyPa, ngay, ngayNgan, ngayTheoGioVN, quyCheMoTaCase, quyCheXacNhanS } from '@shared/domain/index.ts';
@@ -1875,7 +1875,7 @@ function buildLichSu(data: CaseDetail): MucLichSu[] {
   /* 43b: kỳ đang dở lúc đổi người. Nhiều PA cùng hạn một dòng. */
   for (const k of new Map((data.kyChuyen ?? []).map((x) => [`${x.ngay}|${x.han}|${x.no}`, x])).values()) {
     out.push({ key: `k${k.ngay}${k.han}`, on: k.ngay, tuanThi: null, tuanGoc: null, dot: null, tieuDe: t('Kỳ đến {ngay}', { ngay: ngay(k.han) }), ghiChu: null,
-      phai: <span className={`lsc-ket ${k.no ? 'ko' : 'cd'}`}>{k.no ? `${t('Chưa làm')} · ${k.ten}` : chuViDoi(k.vi)}</span> });
+      phai: <span className={`lsc-ket ${k.no ? 'ko' : 'cd'}`}>{k.no ? `${CHU_VIEC.chuaXong} · ${k.ten}` : chuViDoi(k.vi)}</span> });
   }
   for (const f of data.followups ?? []) {
     const iv = f.interventionId ? (data.interventions ?? []).find((x: any) => x.id === f.interventionId) : null;

@@ -1,7 +1,7 @@
 import { t } from '../i18n/index.ts';
 /**
  * NGỮ PHÁP TRẠNG THÁI §7.3 — một dòng một nhãn; màu điểm/SOS không mượn.
- * Sáu nhãn dùng chung cho việc, Case, phối hợp: Cần làm · Đang làm · Chờ duyệt · Quá hạn · Xong · Đã huỷ.
+ * Sáu nhãn dùng chung cho việc, Case, phối hợp: Chưa xong · Đang làm · Chờ duyệt · Quá hạn · Xong · Đã huỷ.
  */
 export const TRANG_THAI = ['can-lam', 'dang-lam', 'cho-duyet', 'qua-han', 'xong', 'da-huy'] as const;
 export type TrangThai = (typeof TRANG_THAI)[number];
@@ -16,7 +16,7 @@ export const TONE_BADGE_TRANG_THAI = TONE_TRANG_THAI;
 
 /** Có chữ ký chỉ mục `string` để chỗ gọi đọc được bằng mã trạng thái thô (mã lạ → `undefined` lúc chạy). */
 export const NHAN_TRANG_THAI: Readonly<Record<TrangThai, string>> & Readonly<Record<string, string>> = {
-  'can-lam': t('Cần làm'),
+  'can-lam': t('Chưa xong'),
   'dang-lam': t('Đang làm'),
   'cho-duyet': t('Chờ duyệt'),
   'qua-han': t('Quá hạn'),

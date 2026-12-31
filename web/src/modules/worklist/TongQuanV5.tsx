@@ -116,7 +116,7 @@ export function PhuSo3({ o }: { o: OPtGv | undefined }) {
     <>
       <span className="inline-flex flex-wrap justify-[inherit] gap-x-1 tabular-nums">
         {phan.map((x, i) => <span key={i} className="whitespace-nowrap">{x}{i < phan.length - 1 || (s.chua ?? 0) > 0 ? ' ·' : ''}</span>)}
-        {(s.chua ?? 0) > 0 && <span className="whitespace-nowrap font-semibold text-bad">{t('{n} chưa làm', { n: s.chua })}</span>}
+        {(s.chua ?? 0) > 0 && <span className="whitespace-nowrap font-semibold text-bad">{t('{n} chưa xong', { n: s.chua })}</span>}
       </span>
       {chung > 0 && <span className="block text-[12px] text-dim">{t('+ {n} S chéo chung', { n: chung })}</span>}
     </>
@@ -212,7 +212,7 @@ export function DaiChiSoTvv({ chiSo, em }: { chiSo: ChiSoTvv | undefined; em: re
     <DaiChiSoMong nhan={t('Chỉ số của tôi')}>
       <OViecCuaToi dai khongBam />
       <ODai nhan={t('Trao đổi với PH đúng hạn')} title={chiSo ? kyChu(chiSo.ky) : undefined} luat={t('Việc Trao đổi với PH đã báo trước hạn / việc Trao đổi với PH phát sinh trong kỳ.')}
-        phu={chiSo && chiSo.baoPh.treXong > 0 ? t('xong trễ {n}', { n: chiSo.baoPh.treXong }) : undefined}>
+        phu={chiSo && chiSo.baoPh.treXong > 0 ? t('làm muộn {n}', { n: chiSo.baoPh.treXong }) : undefined}>
         {!chiSo ? <SoTinh n="…" /> : chiSo.baoPh.tong ? <PhanTram x={{ dat: chiSo.baoPh.dung, mau: chiSo.baoPh.tong }} nguon="/tong-quan/tvv/o?o=bao-ph" tieuDe={t('Trao đổi với PH đúng hạn')} />
           : <span aria-label={t('Chưa có dữ liệu')}><SoTinh n={O_TRONG} /></span>}
       </ODai>

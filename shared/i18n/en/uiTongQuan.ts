@@ -45,7 +45,7 @@ export const EN_UI_TONG_QUAN = {
   "không việc nào quá hạn": "nothing overdue",
   "kết quả + hỗ trợ": "results + support",
   "việc của tôi": "my tasks",
-  "xong trễ {n}": "done late {n}",
+  "làm muộn {n}": "done late {n}",
   "{a} chờ KQ · {b} chưa chốt bước tiếp": "{a} awaiting result · {b} next step not set",
   "Điều hướng": "Navigate",
   "Đạt MT": "MT met",
