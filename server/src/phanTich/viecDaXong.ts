@@ -422,7 +422,7 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
   for (const r of conn.prepare(
     `SELECT k.hv, s.full_name AS ten, substr(s.created_at, 1, 10) AS tao, k.khai, ${gvLop('l.id', 'k.khai', null)} AS owner,
             l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_
-       FROM (SELECT student_id AS hv, substr(MIN(khai_luc), 1, 10) AS khai FROM y_thuc_khai_bac GROUP BY student_id) k JOIN students s ON s.id = k.hv
+       FROM (SELECT student_id AS hv, substr(MIN(khai_luc), 1, 10) AS khai FROM y_thuc_khai_bac WHERE sua_luc IS NOT '2000-01-01T00:00:00.000Z' GROUP BY student_id) k JOIN students s ON s.id = k.hv
        LEFT JOIN classes l ON l.id = ${lopEm('k.hv', 'NULL')}
       WHERE ${CUA_HV} AND (substr(s.created_at, 1, 10) BETWEEN date(?, '-7 day') AND ? OR substr(s.created_at, 1, 10) < ?) AND ${HV_TUNG_HOC_SQL('s')}${xongTrong('k.khai')}`,
   ).all(jHv, c.tu, c.cuoi, mocB !== '9999-12-31' ? mocB : '', ...tsXong) as any[]) {

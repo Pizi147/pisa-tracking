@@ -58,7 +58,7 @@ export const EN_DOT42C = {
   'Giữ nguyên.': 'No change.',
   'GVCN xử lý lại.': 'The core teacher handles it again.',
   'Lần cũ giữ nguyên.': 'The earlier handling stays.',
-  'Giữ bậc đã khai.': 'The recorded level stays.',
+  'Giữ bậc đang có.': 'The current level stays.',
   'Giữ như cũ.': 'Keep as before.',
   'HV ở lại lớp.': 'The student stays in the class.',
   'Hạn giữ nguyên.': 'The due date is unchanged.',

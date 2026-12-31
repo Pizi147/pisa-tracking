@@ -1,6 +1,6 @@
 # Bàn giao Đợt 75b · Xác nhận cả phiếu bàn giao (N577)
 
-Nhánh `claude/dot-71c-duyet-tong-quan`, hai commit: "Đợt 75b: xác nhận cả phiếu bàn giao (N577)" và "Đợt 75b: sửa sau rà mã". Chưa mở PR, chưa chạy `npm run check`. **Không migrate, không đổi bố cục.**
+Nhánh `claude/dot-71c-duyet-tong-quan`, ba commit: "Đợt 75b: xác nhận cả phiếu bàn giao (N577)", "Đợt 75b: sửa sau rà mã" và "Đợt 75b: ba chỗ ở chân phiếu". Chưa mở PR, chưa chạy `npm run check`. **Không migrate, không đổi bố cục.**
 
 ## Trên màn đổi gì
 | | Trước | Sau |
@@ -42,11 +42,12 @@ Lượt mạng qua Turso giả: xác nhận 34 (10 HV), 29 (20 HV); hoàn tác 1
 | Chuông của Head | một dòng "… đã xác nhận bàn giao 3 HV"; vẫn mỗi HV một tin để Mở lại thu hồi đúng HV | 75b-18 |
 | HV vừa rời lớp (phiếu đổi GV) | bỏ qua; chưa từng ở lớp thì 404 | 75b-19 |
 
+Chân phiếu chuyển lớp (75b-23 đến 75b-25): GVCN mới xác nhận hết HV của mình là xong việc, phần GVCN cũ chưa tick không giữ lại; chưa tick HV nào thì chân phiếu là nút của HV đang mở; HV không được xác nhận thì không có nút.
 Nút nhóm ở phiếu đổi GV không đóng phiếu khi lần bấm đó không chốt thêm HV nào.
 Câu chuông gộp nằm ở `shared/domain/cauTin.ts` (thêm một dòng): không thêm thì dòng gộp chỉ ghi tên một HV.
 
 ## Đã kiểm
-- `prDot75b.tests.ts` 24 phép (đỏ trước khi sửa): HV thiếu ở lại, bỏ chọn, chữ đang gõ và lưu lỗi, bấm đôi, hai người cùng làm, Hoàn tác, quyền, GVCN cũ, Hành trình, tốc độ.
+- `prDot75b.tests.ts` 27 phép (đỏ trước khi sửa): HV thiếu ở lại, bỏ chọn, chữ đang gõ và lưu lỗi, bấm đôi, hai người cùng làm, Hoàn tác, quyền, GVCN cũ, Hành trình, tốc độ.
 - 36 tệp liên quan xanh, trừ một phép `PR-27 A8 2`: chỉ còn `POST /yeu-cau/:id/da-doc`, đã sửa trên `main`. Bốn đường mới đều qua phép đó; xếp loại theo mẫu `/classes/:id`, `/ban-giao-gv/:id` sẵn có nên không phải thêm dòng.
 - `typecheck` sạch. Mở thật hai phiếu trên máy thử (tối, 1440), bấm xác nhận và Hoàn tác: đúng. Ảnh và lượt mở này làm trước khi sửa sau rà mã; phần web của lần sửa chỉ kiểm bằng phép kiểm máy.
 - Bản chép dữ liệu thật (cuộn lại hết): đọc phiếu của 72 lớp, xác nhận rồi hoàn tác 17 HV đều đúng. 5 lớp chưa thử được vì bản chép chưa có cột `bai_test`.

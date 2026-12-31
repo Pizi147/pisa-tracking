@@ -23,6 +23,8 @@ const VIEC: Record<string, { ten: string; /** tên các đợt trước, còn tr
   'cl-bg': { ten: 'Bàn giao · Chuyển lớp', tenCu: ['Bàn giao'], duong: 'ban_giao:' }, 'cl-nt': { ten: TEN_VIEC_NHAN_TIN.chuyen_lop, tenCu: ['Nhận thông tin', 'Chuyển lớp'], duong: 'nhan_tin:' }, 'bao-ph-moi': { ten: 'Trao đổi với PH', duong: 'bao-ph:' } };
 /** N563, N569: tin chuyển ngay của BPXL và Admin, chỉ để biết (không ở `VIEC`): `cl-ngay:{lớp đến}:{lệnh}`, chữ "A → B · Ngay hôm nay"; bỏ "Cần bàn giao" thì Admin có `cl-ngay:0:{lệnh}`. */
 const NGAY = 'cl-ngay:';
+/** Đuôi khoá `bao-ph-moi:{việc}:doi`: tin "Cập nhật" cho người đã đọc tin đầu rồi quyết định đổi lớp, tuần (N543 ③). */
+export const DOI = 'doi';
 const dauKhoa = (k: string) => k.slice(0, k.indexOf(':'));
 /** Cả tin chỉ một loại việc → loại đó (nhãn + đường mở việc của tin); trộn / tin báo chuyển lớp → null. */
 const motLoai = (ds: readonly DongLuot[]) => { const l = new Set(ds.flatMap((d) => Object.keys(d.tin).map(dauKhoa))); return l.size === 1 ? VIEC[[...l][0]] ?? null : null; };
@@ -58,7 +60,8 @@ export function gomTinLuot(boi: number, luot: string, sid: number, tu: string, l
       WHERE n.created_at >= ?1 AND n.dedup_key IN (SELECT 'cl-khong-bg:' || id FROM lenh_chuyen_lop WHERE student_id = ?2 UNION ALL SELECT 'cl-bg:' || lop_nguon_id || ':' || id FROM lenh_chuyen_lop WHERE student_id = ?2
         UNION ALL SELECT '${NGAY}' || lop_dich_id || ':' || id FROM lenh_chuyen_lop WHERE student_id = ?2 UNION ALL SELECT '${NGAY}0:' || id FROM lenh_chuyen_lop WHERE student_id = ?2
         UNION ALL SELECT 'cl-nt:' || d.viec_id || ':' || l.id FROM lenh_chuyen_lop l JOIN viec_nhan_tin_dong d ON d.lenh_id = l.id WHERE l.student_id = ?2
-        UNION ALL SELECT 'bao-ph-moi:' || id || ':' || tao_luc FROM viec_bao_ph WHERE student_id = ?2 AND lenh_chuyen_id IS NOT NULL UNION ALL SELECT 'transfer:' || id FROM enrollments WHERE student_id = ?2)
+        UNION ALL SELECT 'bao-ph-moi:' || id || ':' || tao_luc FROM viec_bao_ph WHERE student_id = ?2 AND lenh_chuyen_id IS NOT NULL UNION ALL SELECT 'bao-ph-moi:' || id || ':${DOI}' FROM viec_bao_ph WHERE student_id = ?2 AND lenh_chuyen_id IS NOT NULL
+        UNION ALL SELECT 'transfer:' || id FROM enrollments WHERE student_id = ?2)
     UNION ALL SELECT n.id, n.user_id, n.kind, n.title, n.body, n.dedup_key, 0 FROM lenh_chuyen_lop l
       JOIN notifications n ON n.dedup_key >= 'lenh_doi:' || l.id || ':' AND n.dedup_key < 'lenh_doi:' || l.id || ';' WHERE l.student_id = ?2 AND n.created_at >= ?1`)
     .all(tu, sid, lop.dich) as { id: number; u: number; kind: string; title: string; body: string | null; k: string; gvcn: number }[];
@@ -92,7 +95,7 @@ function ghiLuot(u: number, khoa: string, cu: readonly DongLuot[], moi: readonly
  * Đợt 25b (Q8, N408 ③): bấm từng HV mà người nhận còn tin CHƯA ĐỌC về đúng việc đó → thêm dòng vào tin cũ ("Bàn giao · 3 HV"), không thêm tin.
  */
 export type ViecLuot = { u: number; sid: number; hv: string; khoa: string; chu: string; lop: number; /** tin chưa đọc về cùng việc, đã đọc sẵn (`tinCuSql`) → không đọc lại */ cu?: readonly (TinCu & { u: number })[] };
-export function baoViecLuot(boi: number | null, ds: readonly ViecLuot[], /** có thể còn tin cũ của HV khác về cùng việc; false = không đọc tin cũ */ coTinCu: boolean): void {
+export function baoViecLuot(boi: number | null, ds: readonly ViecLuot[], /** có thể còn tin cũ của HV khác về cùng việc; false = không đọc tin cũ */ coTinCu: boolean, /** đuôi khoá tin gộp, khi một lần lưu gửi hai loại tin gộp */ duoi = ''): void {
   const theo = new Map<number, ViecLuot[]>(), luc = nowIso();
   for (const v of ds) if (v.u !== boi) (theo.get(v.u) ?? theo.set(v.u, []).get(v.u)!).push(v);
   const le: Parameters<typeof notifyLo>[0][number][] = [];
@@ -106,7 +109,7 @@ export function baoViecLuot(boi: number | null, ds: readonly ViecLuot[], /** có
     }
     const dong = new Map<number, DongLuot>();
     for (const v of vs) (dong.get(v.sid) ?? dong.set(v.sid, { sid: v.sid, hv: v.hv, luc, tin: {} }).get(v.sid)!).tin[v.khoa] = v.chu;
-    ghiLuot(u, `${DAU}${boi ?? 0}:${luc}`, [], [...dong.values()], luc, `/hoc-vien/lop/${vs[0].lop}`);
+    ghiLuot(u, `${DAU}${boi ?? 0}:${luc}${duoi}`, [], [...dong.values()], luc, `/hoc-vien/lop/${vs[0].lop}`);
   }
   notifyLo(le);
 }
@@ -114,6 +117,8 @@ export function baoViecLuot(boi: number | null, ds: readonly ViecLuot[], /** có
 /** Một HV, một tin: việc thì "Việc mới", chuyển ngay (N563) thì chỉ báo. */
 const tinLe = (v: ViecLuot, luc: string): Parameters<typeof notifyLo>[0][number] => {
   const chung = { userId: v.u, kind: 'giao_viec', body: v.chu, entityType: 'student', entityId: v.sid, dedupKey: v.khoa };
+  const [, viec, duoi] = v.khoa.split(':');
+  if (duoi === DOI) return { ...chung, nhom: 'viec', entityType: 'viec_bao_ph', entityId: Number(viec), title: `Cập nhật · ${VIEC['bao-ph-moi'].ten} · ${v.hv}`, duong: duongViec([{ sid: v.sid, hv: v.hv, luc, tin: { [v.khoa]: v.chu } }]) };
   return v.khoa.startsWith(NGAY) ? { ...chung, nhom: 'biet', title: `Chuyển lớp · ${v.hv} · ${v.chu.split(' · ')[0]}`, duong: duongHoSoHocVien(v.sid) }
     : { ...chung, nhom: 'viec', title: `Việc mới · ${VIEC[dauKhoa(v.khoa)].ten} · ${v.hv}`, duong: duongViec([{ sid: v.sid, hv: v.hv, luc, tin: { [v.khoa]: v.chu } }]) };
 };
@@ -156,7 +161,8 @@ export function suaChuLuot(chu: ReadonlyMap<string, string | ((cu: string) => st
   }
 }
 
-/** TRONG tx: Hoàn tác (`tu` = lúc lưu bị hoàn tác: mọi dòng của HV từ lúc đó; `hv` = cả lô, mỗi tin ghi một lần) hoặc gỡ một tin lẻ theo khoá. */
+/** TRONG tx: Hoàn tác (`tu` = lúc lưu bị hoàn tác: mọi dòng của HV từ lúc đó, `''` = mọi dòng; `hv` = cả lô, mỗi tin ghi một lần) hoặc gỡ một tin lẻ theo khoá. Hoàn tác chừa tin "Cập nhật" của việc Trao đổi với PH:
+ *  `baoDoiLich` cần biết người giữ đã đọc nó chưa rồi tự gỡ hoặc báo lại; việc đóng thì `dongBoBaoPh` gỡ. */
 export function boDongLuot(bo: { sid: number; tu: string } | { hv: readonly { sid: number; tu: string }[] } | { khoa: readonly string[]; /** chỉ bỏ dòng trong tin lượt, tin lẻ để yên */ chiLuot?: boolean }): void {
   const conn = db();
   const tuCua = new Map(('khoa' in bo ? [] : 'hv' in bo ? bo.hv : [bo]).map((x) => [x.sid, x.tu]));
@@ -168,8 +174,8 @@ export function boDongLuot(bo: { sid: number; tu: string } | { hv: readonly { si
   const het: number[] = [];
   for (const t of tins) {
     const cu = t.le ? [] : doc(t.body);
-    const ds = !('khoa' in bo) ? cu.filter((d) => !tuCua.has(d.sid) || d.luc < tuCua.get(d.sid)!)
-      : cu.map((d) => ({ ...d, tin: Object.fromEntries(Object.entries(d.tin).filter(([k]) => !bo.khoa.includes(k))) })).filter((d) => Object.keys(d.tin).length);
+    const bot = (d: DongLuot, giu: (k: string) => boolean) => ({ ...d, tin: Object.fromEntries(Object.entries(d.tin).filter(([k]) => giu(k))) });
+    const ds = cu.map((d) => ('khoa' in bo ? bot(d, (k) => !bo.khoa.includes(k)) : !tuCua.has(d.sid) || d.luc < tuCua.get(d.sid)! ? d : bot(d, (k) => !!tuCua.get(d.sid) && k.endsWith(`:${DOI}`)))).filter((d) => Object.keys(d.tin).length);
     if (!ds.length) het.push(t.id);
     else if (JSON.stringify(ds) !== JSON.stringify(cu)) {
       const [, loai, cuaBan, gop, hv] = loaiLuot(ds, t.k);   // người làm giữ như lúc gửi

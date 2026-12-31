@@ -19,6 +19,7 @@ import { LOAI_DOI_LOP, dongDaoLoTrinhMoi, theoViec } from '../classes/hoanTacChu
 import { dungChuyenLop } from '../classes/dungTuyen.ts';
 import { dongBoKhungChuyenLop, goTinGom } from '../classes/lienPhongBan.ts';
 import { boLenhCho, demLaiSapNhan } from '../classes/lenhChuyen.ts';
+import { DOI } from '../classes/tinLuotChuyen.ts';
 import { dongBoGvcnMoi } from '../classes/viecGvcnMoi.ts';
 import { lopHienTaiCua } from '../classes/luatLoTrinh.ts';
 import { goLoTrinhTrang, vuongGoLoTrinh } from '../students/students.ts';
@@ -190,8 +191,8 @@ function moChaSos(c: any, phoiHop: readonly number[]): void {
 function dungViecCu(p: Principal, c: any, g: GhiBuocTiep, moi: number): void {
   for (const khoa of [moi, khoaHenBuocTiep(c.id)]) dungTuyenLe('lo_trinh_moi', khoa, CHU, '', p.userId);
   const l = g.lenhId ? db().prepare(`SELECT l.id, l.student_id AS sid, l.lop_nguon_id AS nguon, c.code AS ma, l.lop_dich_id AS dich, (SELECT json_group_array(DISTINCT 'cl-nt:' || d.viec_id || ':' || l.id) FROM viec_nhan_tin_dong d WHERE d.lenh_id = l.id) AS nt,
-      (SELECT json_group_array('bao-ph-moi:' || v.id || ':' || v.tao_luc) FROM viec_bao_ph v WHERE v.lenh_chuyen_id = l.id) AS ph FROM lenh_chuyen_lop l JOIN classes c ON c.id = l.lop_nguon_id WHERE l.id = ?`).get(g.lenhId) as
-      { id: number; sid: number; nguon: number; ma: string; dich: number | null; nt: string; ph: string } | undefined : undefined;
+      (SELECT json_group_array('bao-ph-moi:' || v.id || ':' || v.tao_luc) FROM viec_bao_ph v WHERE v.lenh_chuyen_id = l.id) AS ph, (SELECT json_group_array('bao-ph-moi:' || v.id || ':${DOI}') FROM viec_bao_ph v WHERE v.lenh_chuyen_id = l.id) AS doi FROM lenh_chuyen_lop l JOIN classes c ON c.id = l.lop_nguon_id WHERE l.id = ?`).get(g.lenhId) as
+      { id: number; sid: number; nguon: number; ma: string; dich: number | null; nt: string; ph: string; doi: string } | undefined : undefined;
   if (!g.lenhId || !l) return;   // bấm Ngay: bản chụp đã gỡ cả quyết định
   dungChuyenLop(p, [g.lenhId]);
   const luc = nowIso();
@@ -202,8 +203,8 @@ function dungViecCu(p: Principal, c: any, g: GhiBuocTiep, moi: number): void {
   goTinChuyen(p, l);
 }
 /** Tin của quyết định cũ (đảo bản chụp chèn lại, hoặc còn từ lúc hẹn) không còn đúng: gỡ như lúc Huỷ quyết định. Tin chung với HV khác thì chỉ bớt HV này. */
-function goTinChuyen(p: Principal, l: { id: number; sid: number; nguon: number; ma: string; dich: number | null; nt: string; ph: string }): void {
-  goTinGom({ khoa: [`cl-bg:${l.nguon}:${l.id}`, `cl-ltm:${l.id}`, `cl-khong-bg:${l.id}`, `cl-ngay:${l.dich}:${l.id}`, ...JSON.parse(l.nt) as string[]], ph: JSON.parse(l.ph) });
+function goTinChuyen(p: Principal, l: { id: number; sid: number; nguon: number; ma: string; dich: number | null; nt: string; ph: string; doi: string }): void {
+  goTinGom({ khoa: [`cl-bg:${l.nguon}:${l.id}`, `cl-ltm:${l.id}`, `cl-khong-bg:${l.id}`, `cl-ngay:${l.dich}:${l.id}`, ...JSON.parse(l.nt) as string[], ...JSON.parse(l.doi) as string[]], ph: JSON.parse(l.ph) });
   if (!l.dich) return;
   demLaiSapNhan(p, { id: l.nguon, code: l.ma }, [{ lop: l.dich, lenh: l.id, sid: l.sid }], demoToday());
   db().prepare(`DELETE FROM notifications WHERE dedup_key >= ?1 AND dedup_key < ?2 AND entity_id = ?3`).run(`khong-toi:${l.id}:`, `khong-toi:${l.id};`, l.dich);   // "không chuyển tới nữa" nói cùng chuyện với tin "HV về lại"
