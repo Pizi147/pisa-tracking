@@ -149,7 +149,9 @@ Ba lần vá trước đều sai ở HV đi qua hai lớp vì mỗi đường t�
 - 71l-19 đổi: PH chưa nghe C, HV ở C hẹn tuần sang D thì chỉ còn việc sang D (trước là hai việc).
 - PH đã nghe đúng lớp nhưng tuần cũ, TVV chưa kịp báo lại tuần mới mà HV đã sang lớp: việc tự đóng lúc tới tuần.
 - TVV báo xong bước cuối làm việc chính tự xong thì Hoàn tác Ngay vẫn bị từ chối như trước (6 lần trong 300 chuỗi). Dữ liệu không đổi.
-- `TD4-a` của `tocDo.run` đỏ sẵn ở nền ghép `dot-71-lan-2`: chạy mã nền ra đúng các mã băm như vậy. Cần nhận ảnh chụp mới ở nhánh ghép.
+- `TD4-a` của `tocDo.run` từng đỏ ở nền ghép; main `042e57155` đã nhận ảnh chụp mới nên nay xanh.
 - Trần ghi: phép đo PR-84 vốn chọn trúng HV đi hai lớp. Nay HV thường là 85 câu (mã trước và sau như nhau), HV đi hai lớp có trần riêng 106 (mã trước 99, để việc chính treo mở). `bao_ph` vẫn 39.
 
 **Kết quả:** `prDot71l` 42/42, `prDot71h2` 14/14. 151 tệp liên quan chạy một lượt, hai ca đỏ (CK-7, CK-8) đã sửa; các tệp chạm đường báo PH chạy lại trên mã cuối, 0 đỏ. Chín `kiem-*` và `tsc` máy chủ sạch. Bản chép thật (đã xoá): tính lại cho 359 HV tốn 13 câu, không HV nào có hai việc mở, chạy lần hai không đổi. Chưa chạy `npm run check`, chưa mở màn thật.
+
+**Nhánh riêng `claude/dot-71l-lan-3`:** từ main `042e57155`, chép đúng commit rà lần ba, không xung đột. `typecheck` sạch (web và máy chủ), `prDot71l` 42/42, `prDot71h2` 14/14, 97 tệp báo PH và chuyển lớp (có `fixDtlOmt`) 0 đỏ, `tocDo.run` 99/99. Chưa chạy `npm run check`, chưa mở PR.
