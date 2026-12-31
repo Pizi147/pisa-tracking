@@ -114,4 +114,93 @@ export async function runPrDot75bTests({ check, checkAsync, assert, conn, P, TOD
     await chip('RP 1.1'); await g.go(g.doc.body.querySelectorAll('textarea')[0], LY); await g.bam('Gửi Head duyệt'); await g.yen(30);
     bang([guiDi.length, guiDi[0]?.[1].bac, the(x.sid)?.t], [1, 1, 'cho'], 'đã gửi'); assert(g.chu().includes('Đã gửi Head duyệt'), `câu báo: ${g.chu().slice(-300)}`);
   }));
+
+  // ---------------------------------------------------------------- N579 (gọi API thật: máy chủ cuộn lại giao dịch bỏ dở nên các ca này ghi thẳng, tệp có bản dữ liệu riêng)
+  const { createApp }: any = await import('../app.ts');
+  const { readFileSync }: any = await import('node:fs');
+  const CP = one(`SELECT id FROM branches WHERE code = 'CP'`).id as number;
+  const may = createApp().listen(0), goc = `http://127.0.0.1:${(may.address() as any).port}/api`;
+  const vao = async (userId: number) => (await fetch(`${goc}/demo/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId }) })).headers.get('set-cookie')?.split(';')[0] ?? '';
+  const goi = async (cookie: string, method: string, url: string, body?: unknown) => {
+    xoaNho(); const r = await fetch(goc + url, { method, headers: { cookie, ...(body === undefined ? {} : { 'content-type': 'application/json' }) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const chu = await r.text(); xoaNho(); let than: any = null; try { than = JSON.parse(chu); } catch { /* không phải JSON */ }
+    return { ma: r.status, chu, than };
+  };
+  /** HV ở lớp chi nhánh CP, TVV mới ở CP; TVV cũ (MB) còn giữ việc Trao đổi với PH của lần xử lý. `kia` = HV khác cùng lớp, không việc nào của TVV cũ. */
+  const dungBp = () => {
+    const cu = nguoi('consultant'), khac = nguoi('consultant'), moi = nguoi('consultant', 'CP'), gvcn = nguoi('teacher', 'CP'), l = lop(gvcn, CP), sid = em(l, moi, CP), kia = em(l, moi, CP), g = loadPrincipal(gvcn);
+    chay(`UPDATE students SET phone = '0900000751', parent_name = 'PH D75B', parent_relation = 'Mẹ', parent_phone = '0900000752' WHERE id = ?`, sid);
+    const m = xuLy(g, sid); xuLy(g, kia);
+    const viec = one(`SELECT id FROM viec_bao_ph WHERE measure_id = ? AND trang_thai = 'mo'`, m).id as number;
+    chay('UPDATE viec_bao_ph SET phu_trach_id = ? WHERE id = ?', cu, viec); xoaNho();
+    chay('UPDATE learning_cycles SET exam_date = ? WHERE student_id = ?', addDays(TODAY, 40), sid);
+    const vp = one('SELECT violation_id v FROM measure_violations WHERE measure_id = ?', m).v as number, ct = one('SELECT id FROM learning_cycles WHERE student_id = ?', sid).id as number;
+    return { cu, khac, moi, gvcn, l, sid, kia, m, viec, vp, ct };
+  };
+  const DOC = (x: any) => [`/students/${x.sid}`, `/students/${x.sid}/violations`, `/students/${x.sid}/y-thuc?pham-vi=tat-ca`, `/students/${x.sid}/lo-trinh`, `/students/${x.sid}/phoi-hop-sos`, `/students/${x.sid}/skill-board`,
+    `/students/${x.sid}/s-expert`, `/students/${x.sid}/bai-tren-lop`, `/students/${x.sid}/case-topics`, `/students/${x.sid}/hanh-trinh`, `/students/${x.sid}/su-kien`, `/cycles/${x.ct}`, `/cycles/${x.ct}/tuan-day`, `/violations/${x.vp}`, `/y-thuc/xu-ly/${x.m}`];
+  const maCua = async (ck: string, ds: string[]) => { const r: string[] = []; for (const u of ds) r.push(`${(await goi(ck, 'GET', u)).ma} ${u.replace(/\d+/g, 'n')}`); return r; };
+  const deu = (r: string[], ma: number, ten: string) => assert(r.every((x) => x.startsWith(`${ma} `)), `${ten}, cần ${ma} hết: ${r.filter((x) => !x.startsWith(`${ma} `)).join(' · ')}`);
+  try {
+    await checkAsync('75b-6 · N579: TVV cũ còn việc Trao đổi với PH mở: đọc được mọi phần của hồ sơ HV đó, nhãn Chỉ xem, không cờ sửa nào; TVV khác, HV khác, vai khác: 403', async () => {
+      const x = dungBp(), ck = await vao(x.cu); deu(await maCua(ck, DOC(x)), 200, 'TVV cũ');
+      const h = (await goi(ck, 'GET', `/students/${x.sid}`)).than; bang([h.viewer.chiXemCaCn, h.lienHe?.phone], [true, '0900000751'], 'nhãn Chỉ xem, SĐT HV');
+      const bat = Object.entries(h.viewer).filter(([k, v]) => v === true && /^(can|coThe|duoc|nhap|doi|sua|them|xoa)/i.test(k)).map(([k]) => k); assert(!bat.length, `cờ sửa còn bật: ${bat}`);
+      const y = (await goi(ck, 'GET', `/students/${x.sid}/y-thuc`)).than; bang([y.canManage, y.canRecord, y.coTheKhai, y.canSuaKhai, y.qlApThang, y.moHopDuyet], [false, false, false, false, false, false], 'cờ Ý thức');
+      deu(await maCua(await vao(x.khac), DOC(x)), 403, 'TVV khác');
+      const kia = { ...x, sid: x.kia, ct: one('SELECT id FROM learning_cycles WHERE student_id = ?', x.kia).id, m: one('SELECT id FROM discipline_measures WHERE student_id = ?', x.kia).id, vp: one('SELECT id FROM violations WHERE student_id = ?', x.kia).id };
+      deu(await maCua(ck, DOC(kia)), 403, 'HV khác cùng lớp');
+      for (const role of ['teacher', 'scheduler', 'office_admin', 'cx']) { const u = nguoi(role); chay('UPDATE viec_bao_ph SET phu_trach_id = ? WHERE id = ?', u, x.viec); bang((await goi(await vao(u), 'GET', `/students/${x.sid}`)).ma, 403, `vai ${role} giữ việc`); }
+      bang((await goi(ck, 'GET', `/students/${x.sid}`)).ma, 403, 'việc đã giao người khác');
+      /* Việc giao tay cho TVV chưa từng phụ trách HV: làm được việc, không mở được hồ sơ. TVV đang đứng tên HV thì giao tay vẫn xem được. */
+      const tay = (u: number, tvv: number) => { chay('UPDATE viec_bao_ph SET phu_trach_id = ?, giao_boi = ? WHERE id = ?', u, x.gvcn, x.viec); chay('UPDATE students SET consultant_user_id = ? WHERE id = ?', tvv, x.sid); };
+      tay(x.khac, x.moi); deu(await maCua(await vao(x.khac), DOC(x)), 403, 'TVV khác được giao tay');
+      tay(x.cu, x.cu); bang((await goi(ck, 'GET', `/students/${x.sid}`)).ma, 200, 'TVV còn đứng tên HV, việc giao tay');
+    });
+    await checkAsync('75b-7 · N579: việc xong, bỏ hoặc giao người khác thì hết quyền xem ngay ở mọi đường; mở lại thì xem được lại; TVV cũ hết vai thì không', async () => {
+      const x = dungBp(), ck = await vao(x.cu), ma = async () => (await goi(ck, 'GET', `/students/${x.sid}`)).ma;
+      const xong = await goi(ck, 'POST', `/giao-viec/bao_ph/${x.viec}/hoan-thanh`, { xong: true, ketQua: 'Đã gọi PH, PH hẹn nhắc HV nộp bài.' });
+      if (xong.ma !== 200) { await goi(ck, 'PUT', `/giao-viec/bao_ph/${x.viec}/chu`, { khoi: 'ket_qua', noiDung: 'Đã gọi PH, PH hẹn nhắc HV nộp bài.', noiDungCu: null }); const l2 = await goi(ck, 'POST', `/giao-viec/bao_ph/${x.viec}/hoan-thanh`, { xong: true }); bang(l2.ma, 200, `Hoàn thành: ${l2.chu.slice(0, 200)}`); }
+      bang(one('SELECT trang_thai t FROM viec_bao_ph WHERE id = ?', x.viec).t, 'xong', 'đã xong'); deu(await maCua(ck, DOC(x)), 403, 'việc xong');
+      bang([(await goi(ck, 'POST', `/giao-viec/bao_ph/${x.viec}/hoan-thanh`, { xong: false })).ma, await ma()], [200, 200], 'mở lại');
+      const dat = (sql: string, ...a: unknown[]) => { chay(sql, ...a); xoaNho(); };
+      dat(`UPDATE viec_bao_ph SET trang_thai = 'bo' WHERE id = ?`, x.viec); deu(await maCua(ck, DOC(x)), 403, 'việc bỏ');
+      dat(`UPDATE viec_bao_ph SET trang_thai = 'mo', phu_trach_id = ? WHERE id = ?`, x.moi, x.viec); deu(await maCua(ck, DOC(x)), 403, 'giao người khác');
+      dat('UPDATE viec_bao_ph SET phu_trach_id = ? WHERE id = ?', x.cu, x.viec); bang(await ma(), 200, 'giao lại');
+      dat(`UPDATE user_roles SET status = 'revoked' WHERE user_id = ?`, x.cu); assert([401, 403].includes(await ma()), 'hết vai TVV');
+    });
+    await checkAsync('75b-8 · N579: mọi đường ghi, danh sách, tìm, xuất Excel trả lời TVV cũ y như TVV không giữ việc nào; dữ liệu không đổi', async () => {
+      const x = dungBp(), ck = await vao(x.cu), ck2 = await vao(x.khac), n = one('SELECT full_name n FROM students WHERE id = ?', x.sid).n as string;
+      const than: Record<string, unknown> = { fullName: 'Đổi tên D75B', note: 'x', bac: 4, ghiChu: 'Hồ sơ giấy ghi WL1', lyDo: 'Thử ghi D75B', violationIds: [x.vp], kind: 'wl1', status: 'paused', targetScore: 7, toClassId: x.l, tuan: T2, skill: 'reading', nhanXet: 'x', maXacNhan: 'x' };
+      const duong = [...readFileSync('server/src/routes/index.ts', 'utf8').matchAll(/^api\.(post|put|patch|delete)\('(\/(?:students|cycles|violations|discipline-measures)\/:id[^']*)'/gm)].map((r: any) => [r[1].toUpperCase(), r[2]] as const);
+      assert(duong.length > 50, `đọc được ${duong.length} đường ghi`);
+      const chup = () => JSON.stringify(['students', 'learning_cycles', 'violations', 'discipline_measures', 'enrollments', 'yeu_cau_duyet', 'y_thuc_khai_bac'].map((b) => all(`SELECT * FROM ${b} WHERE ${b === 'students' ? 'id' : b === 'yeu_cau_duyet' ? 'hoc_vien_id' : 'student_id'} = ?`, x.sid)));
+      const truoc = chup(), lech: string[] = [];
+      for (const [m, u] of duong) {
+        const url = u.replace(':id', String(u.startsWith('/students') ? x.sid : u.startsWith('/cycles') ? x.ct : u.startsWith('/violations') ? x.vp : x.m)).replace(/:\w+/g, '1');
+        const [a, b] = [await goi(ck, m, url, than), await goi(ck2, m, url, than)];
+        if (a.ma !== b.ma || a.ma < 400) lech.push(`${m} ${u}: ${a.ma} | ${b.ma} ${a.chu.slice(0, 80)}`);
+      }
+      assert(!lech.length, lech.join('\n      ')); assert(chup() === truoc, 'dữ liệu HV đổi');
+      for (const [m, u, b] of [['PATCH', `/students/${x.sid}`, { phone: '0911111111' }], ['PATCH', `/students/${x.sid}`, { fullName: 'Đổi tên D75B' }], ['POST', `/students/${x.sid}/y-thuc/khai-bac`, { bac: 4 }], ['POST', `/students/${x.sid}/bai-tren-lop`, { ...than, classId: x.l }],
+        ['PATCH', `/violations/${x.vp}`, than], ['DELETE', `/violations/${x.vp}`, undefined]] as const) { const r = await goi(ck, m, u, b); assert(r.ma === 403, `${m} ${u}: ${r.ma} ${r.chu.slice(0, 120)}`); }
+      const xl = await goi(ck, 'POST', '/hoc-vien-lop/xuat', {}); assert(!xl.chu.includes(n), 'xuất Excel lộ HV');
+      for (const u of ['/students', '/students?gon=1', '/hoc-vien-lop', '/hoc-vien-lop/ids', `/tim/hoc-vien?q=${encodeURIComponent(n)}`, `/students?q=${encodeURIComponent(n)}`]) { const r = await goi(ck, 'GET', u); assert(!r.chu.includes(n), `${u}: lộ HV`); }
+      deu(await maCua(ck, [`/classes/${x.l}/overview`, `/students/${x.sid}/lich-su-sua`, `/students/${x.sid}/handover`, `/students/${x.sid}/xoa`]), 403, 'đường không mở');
+    });
+    await checkAsync('75b-9 · N579: một câu cho cả request, không theo số HV; quyền khác và người không bật cờ đọc không đổi', thuA(async () => {
+      const { can, moXemCaCn, khongQuyenTam, boLopCu }: any = await import('../permissions.ts'), { PERMISSIONS }: any = await import('../../../shared/domain/index.ts'), { chayTrongRequest, soCauSql }: any = await import('../platform/nguCanhRequest.ts');
+      const x = dungBp(), p = loadPrincipal(x.cu), mo = moXemCaCn(p), hoi = (q: string, ctx: any, ai: any) => lam(() => can(ai, q, ctx));
+      assert(hoi(PERMISSIONS.STUDENT_VIEW, { studentId: x.sid }, mo) && hoi(PERMISSIONS.ATTEMPT_VIEW, { studentId: x.sid, classId: x.l }, mo), 'có cờ: mở');
+      for (const [t, ai] of [['không cờ', p], ['quyền ghi', khongQuyenTam(mo)], ['danh sách', boLopCu(mo)]] as const) assert(!hoi(PERMISSIONS.STUDENT_VIEW, { studentId: x.sid }, ai), t);
+      assert(!hoi(PERMISSIONS.STUDENT_VIEW, { classId: x.l }, mo) && !hoi(PERMISSIONS.STUDENT_VIEW, { branchId: CP }, mo), 'chỉ theo HV');
+      const khac = Object.values(PERMISSIONS).filter((q: any) => q !== PERMISSIONS.STUDENT_VIEW && q !== PERMISSIONS.ATTEMPT_VIEW && hoi(q, { studentId: x.sid }, mo)); assert(!khac.length, `quyền khác: ${khac}`);
+      const { vaiPhVoiEm }: any = await import('../permissions.ts'), kia = em(x.l, x.moi, CP);
+      bang([mo, p, moXemCaCn(loadPrincipal(x.khac))].map((ai) => lam(() => vaiPhVoiEm(ai, x.sid))).concat([lam(() => vaiPhVoiEm(mo, kia))]), [['consultant'], [], [], []], 'thấy số PH: chỉ TVV còn việc, chỉ HV đó, chỉ đường đọc');
+      const hv = [x.sid, ...Array.from({ length: 12 }, () => em(x.l, x.moi, CP))];
+      const { napTruocPhamVi }: any = await import('../permissions.ts');
+      const dem = (ds: number[]) => chayTrongRequest('GET', () => { napTruocPhamVi(ds); const c = soCauSql(); for (const s of ds) can(mo, PERMISSIONS.STUDENT_VIEW, { studentId: s }); return soCauSql() - c; });
+      bang([dem(hv.slice(0, 1)), dem(hv)], [1, 1], 'số câu 1 HV, 13 HV');
+    }));
+  } finally { await new Promise((r) => may.close(r)); }
 }
