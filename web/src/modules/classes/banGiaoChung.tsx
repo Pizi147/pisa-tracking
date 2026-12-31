@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Nhan, type ToneNhan } from '../../ui/Nhan.tsx';
 import { useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import type { useToast } from '../../ui/Toast.tsx';
-import { tuanLich, type TuDien } from '@shared/domain/index.ts';
+import { ngayNgan, tuanLich, viecDoNgoaiLe, type TuDien } from '@shared/domain/index.ts';
 import { MuiChev } from '../../ui/HangNhom.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { taoHangLuu, type HangLuu, type TrangThaiO } from '../../lib/luuChac.ts';
@@ -20,22 +20,118 @@ export function useXepThieuDau<T>(ds: T[], id: (x: T) => number, hang: (x: T) =>
  * (`BanGiaoGvPanel`) cùng ba thành phần: hàng HV gập mở, phần tự điền chỉ đọc, ô góp ý lưu khi rời ô (không mất chữ).
  */
 
-/** 43b (khung v75 màn 11 `.a-bg-hv`): một HV một hàng, bấm tên thì mở phiếu ngay dưới. `mot` = phiếu một HV: luôn mở, không nút. `onBo` (N540 ③): ✕ bỏ bàn giao của HV. */
-export function HangHvBanGiao({ id, ten, phu, tt, mo, mot, onMo, onBo, khoaBo, chon, children }: {
-  id: number; ten: string; phu?: ReactNode; tt?: { chu: string; tone: 'xong' | 'thieu' | 'qua' } | null; mo: boolean; mot: boolean; onMo: () => void; onBo?: () => void; khoaBo?: boolean; /** N577: ô chọn HV ({@link OChonBg}), khi phiếu có nút Xác nhận {n} HV. */ chon?: ReactNode; children: ReactNode;
+/** `khac`: chờ NGƯỜI KHÁC xác nhận (phiếu Chuyển lớp: người xem không xác nhận được, hoặc phần của GVCN cũ). */
+export type NhomBg = 'thieu' | 'cho' | 'khac' | 'xong';
+const BAC: Record<NhomBg, number> = { thieu: 0, cho: 1, khac: 2, xong: 3 };
+/** Khung cuộn chứa `el`. */
+const khungCuon = (el: Element | null): HTMLElement | null => {
+  for (let x = el?.parentElement ?? null; x; x = x.parentElement) if (x.scrollHeight > x.clientHeight && /auto|scroll/.test(getComputedStyle(x).overflowY)) return x;
+  return null;
+};
+/**
+ * Đợt 77c (mẫu `thiet-ke/v80/ban-giao.html`): xếp HV theo ba nhóm Thiếu nhận xét · Chờ xác nhận · Đã xác nhận. HV chỉ sang nhóm khác khi con trỏ đã rời ô chữ
+ * của HV đó: không nhảy lúc đang gõ, không nhảy giữa cú bấm. HV đang mở đổi nhóm thì vẫn đứng nguyên chỗ trên màn.
+ */
+export function useNhomBg<T>(ds: readonly T[], id: (x: T) => number, nhom: (x: T) => NhomBg, mo: number | null) {
+  const hien = useRef(new Map<number, NhomBg>()).current;
+  const giu = useRef({ go: null as number | null, chuot: false, treo: false, neo: null as number | null }).current;
+  const [, ve] = useState(0);
+  giu.treo = false;
+  const doi = ds.filter((x) => {
+    const moi = nhom(x), cu = hien.get(id(x));
+    if (cu === moi) return false;
+    if (cu && moi !== 'xong' && cu !== 'xong' && (giu.chuot || giu.go === id(x))) { giu.treo = true; return false; }
+    return true;
+  });
+  const dau = mo === null ? null : () => document.querySelector(`#${idHvBg(mo)}`);
+  if (hien.size && doi.length && dau) giu.neo = dau()?.getBoundingClientRect().top ?? null;
+  for (const x of doi) hien.set(id(x), nhom(x));
+  useLayoutEffect(() => {
+    const cu = giu.neo, el = cu === null ? null : dau?.();
+    giu.neo = null;
+    const khung = el && khungCuon(el);
+    if (khung) khung.scrollTop += el.getBoundingClientRect().top - cu!;
+  });
+  useEffect(() => {
+    const xuong = () => { giu.chuot = true; };
+    const len = () => { setTimeout(() => { giu.chuot = false; if (giu.treo) ve((n) => n + 1); }); };   // sau cú bấm
+    document.addEventListener('pointerdown', xuong, true);
+    document.addEventListener('pointerup', len, true);
+    document.addEventListener('pointercancel', len, true);
+    return () => { document.removeEventListener('pointerdown', xuong, true); document.removeEventListener('pointerup', len, true); document.removeEventListener('pointercancel', len, true); };
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const nhomCua = (x: T) => hien.get(id(x))!;
+  return {
+    nhomCua, xep: [...ds].sort((x, y) => BAC[nhomCua(x)] - BAC[nhomCua(y)]),
+    /** Con trỏ vào / rời ô chữ của một HV. */
+    onGo: (k: number, dangGo: boolean) => { giu.go = dangGo ? k : null; if (giu.treo && !giu.chuot) ve((n) => n + 1); },
+  };
+}
+
+/** Đầu một nhóm HV. `onGap`: nhóm "Đã xác nhận" gập mở được. */
+export function DauNhomBg({ nhom, chu, n, mo = true, onGap }: { nhom: NhomBg; chu: string; n: number; mo?: boolean; onGap?: () => void }) {
+  const ruot = <><span>{chu}</span><b>{n}</b></>;
+  return <h3 className="bn-dau" data-nhom={nhom}>{onGap ? <button type="button" aria-expanded={mo} onClick={onGap}><MuiChev noi mo={mo} />{ruot}</button> : ruot}</h3>;
+}
+
+const TICK = <svg aria-hidden viewBox="0 0 16 16"><path d="M3.5 8.4l3 3 6-6.4" /></svg>;
+/** Đủ phần bắt buộc: ✓ xanh (K6: dấu nhìn trước, chữ sau). */
+export const DuBg = ({ chu }: { chu?: string }) => <span className="du">{TICK}{chu ?? t('Đủ nhận xét')}</span>;
+/** Ô của HV lưu lỗi (mất mạng…): chữ còn trong ô, chưa vào máy chủ. */
+export const LoiBg = () => <span className="text-late">{t('Không lưu được')}</span>;
+/** Các mục nối bằng "·", bỏ mục trống. */
+export const NoiBg = ({ ds }: { ds: readonly ReactNode[] }) => <>{ds.filter(Boolean).map((x, i) => <span key={i} className="muc">{x}</span>)}</>;
+
+/** Kết quả lần lưu, ngay tại ô (và ở hàng của HV vừa ghi khi đã sang HV kế). */
+export const LuuBg = ({ onLui }: { onLui?: (() => void) | null }) => (
+  <span className="nx-luu" role="status"><span className="text-ok">{t('✓ Đã lưu')}</span>{onLui && <button type="button" className="link-nho" onClick={onLui}>{t('Hoàn tác')}</button>}</span>
+);
+
+/** Một HV một hàng, bấm tên thì mở phiếu ngay dưới. `mot` = phiếu một HV: luôn mở, không nút. `onBo` (N540 ③): ✕ bỏ bàn giao của HV. */
+export function HangHvBanGiao({ id, ten, ngaySinh, phu, tt, nhom, vua, mo, mot, onMo, onBo, khoaBo, chon, onGo, children }: {
+  id: number; ten: string; ngaySinh?: string | null; phu?: ReactNode; tt?: ReactNode; nhom: NhomBg; /** Vừa lưu ở HV này, đã sang HV khác. */ vua?: ReactNode; mo: boolean; mot: boolean; onMo: () => void; onBo?: () => void; khoaBo?: boolean; /** N577: ô chọn HV ({@link OChonBg}). */ chon?: ReactNode;
+  onGo: (id: number, dangGo: boolean) => void; children: ReactNode;
 }) {
-  const tenEl = <><b className="ten-hv">{ten}</b>{phu && <span className="bg-hv-phu">{phu}</span>}</>;
+  const tenEl = <><b className="ten-hv">{ten}</b>{ngaySinh && <span className="ns" title={t('Ngày sinh')}>{ngayNgan(ngaySinh)}</span>}{phu && <span className="bg-hv-phu">{phu}</span>}</>;
+  const laO = (x: EventTarget | null) => (x as HTMLElement | null)?.tagName === 'TEXTAREA';
   return (
-    <section className="bg-hv" aria-label={ten}>
+    <section className="bg-hv" data-nhom={nhom} aria-label={ten} onFocus={(e) => { if (laO(e.target)) onGo(id, true); }}
+      onBlur={(e) => { if (laO(e.target) && !(laO(e.relatedTarget) && e.currentTarget.contains(e.relatedTarget as Node))) onGo(id, false); }}>
       <div className="bg-hv-dau">
         {chon}
         {mot ? <span id={idHvBg(id)} tabIndex={-1} className="bg-hv-ten">{tenEl}</span>
           : <button type="button" id={idHvBg(id)} className="bg-hv-ten" aria-expanded={mo} onClick={onMo}><MuiChev noi mo={mo} />{tenEl}</button>}
-        {tt && <span className="bg-hv-tt" data-tone={tt.tone}>{tt.chu}</span>}
+        <span className="bg-hv-tt">{!mo && vua}{tt}</span>
         {onBo && <button type="button" className="btn btn-sm btn-ghost bg-hv-bo" disabled={khoaBo} title={t('Bỏ bàn giao')} aria-label={t('Bỏ bàn giao {ten}', { ten })} onClick={onBo}>✕</button>}
       </div>
       {mo && <div className="bg-hv-than">{children}</div>}
     </section>
+  );
+}
+
+/** Một phần của phiếu HV: tiêu đề + các trường. */
+export const KhoiBg = ({ ten, phu, an, children }: { ten: string; phu?: ReactNode; /** Tên chỉ cho trình đọc màn hình. */ an?: boolean; children: ReactNode }) => (
+  <section className="bg-kh" aria-label={ten}>{!an && <h4>{ten}{phu && <span>{phu}</span>}</h4>}<dl>{children}</dl></section>
+);
+/** Một trường: nhãn nhạt · nội dung đậm · (ai viết, ngày). */
+export const TruongBg = ({ nhan, ai, bo, children }: { nhan: string; ai?: ReactNode; /** Môn đã bỏ khỏi bàn giao. */ bo?: boolean; children: ReactNode }) => (
+  <div className={`bg-tr${ai ? ' co-ai' : ''}${bo ? ' bo' : ''}`}><dt>{nhan}</dt><dd>{children}</dd>{ai && <dd className="bg-ai">{ai}</dd>}</div>
+);
+const hoaDau = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** Kết quả khoá: hệ thống tự điền, chỉ đọc. Lượt test đứng ở nhãn ("Final Test | Chờ điểm"); Việc dở và Case chỉ hiện khi có (`luonCase`: phiếu Đổi GV luôn nói). */
+export function KetQuaBg({ tuDien, daChup, ten, an, luonCase }: { tuDien: TuDien | null; daChup: boolean; ten: string; an?: boolean; luonCase?: boolean }) {
+  if (!tuDien) return null;
+  const kq = dich(tuDien.ketQua), tach = /^((?:Final|Progress) Test|MT\d+)(?: · |: )(.+)$/.exec(kq);
+  const yt = tuDien.yThuc.replace(/^Chưa có xử lý · /, ''), dang = viecDoNgoaiLe(tuDien.viecConDo);
+  return (
+    <KhoiBg ten={ten} an={an} phu={daChup && t('chụp lúc xác nhận')}>
+      <TruongBg nhan={tach ? tach[1] : t('Kết quả')}>{hoaDau(tach ? tach[2] : kq)}</TruongBg>
+      {(luonCase || tuDien.caseMo.length > 0) && <TruongBg nhan={t('Case đang mở')}>
+        {tuDien.caseMo.length ? <ul>{tuDien.caseMo.map((c) => <li key={c.id}>{dich(c.ten)}{c.nguoiNhan && <span>{t('người nhận gợi ý: {ten}', { ten: c.nguoiNhan })}</span>}</li>)}</ul> : t('Không có')}
+      </TruongBg>}
+      <TruongBg nhan={t('Ý thức')}>{hoaDau(dich(yt))}</TruongBg>
+      {dang && <TruongBg nhan={t('Việc dở')}>{hoaDau(dich(dang))}</TruongBg>}
+    </KhoiBg>
   );
 }
 /** N577: ô chọn đầu hàng (kiểu ô chọn của việc nhiều HV). HV chưa xác nhận được thì để trống chỗ, tên vẫn thẳng cột. */
@@ -63,13 +159,22 @@ const idHvBg = (id: number) => `bg-hv-${id}`;
 export const denHvBg = (id: number) => requestAnimationFrame(() => {
   const dau = document.getElementById(idHvBg(id)), hang = dau?.closest('.bg-hv'), dangGo = document.activeElement;
   if (dangGo?.tagName === 'TEXTAREA' && hang?.contains(dangGo)) return;   // đã tự sang gõ ở HV này trong lúc danh sách tải lại
-  const o = [...(hang?.querySelectorAll('textarea') ?? [])].find((x) => !x.readOnly && !x.disabled && !x.value.trim());
+  /* Ô Nhận xét trước, rồi ô môn còn trống. */
+  const trong = [...(hang?.querySelectorAll('textarea') ?? [])].filter((x) => !x.readOnly && !x.disabled && !x.value.trim()), o = trong.find((x) => x.dataset.nx !== undefined) ?? trong[0];
   (o ?? dau)?.focus({ preventScroll: true });
-  hang?.scrollIntoView({ block: 'start' });
+  (hang?.previousElementSibling ?? hang)?.scrollIntoView({ block: 'start' });   // thấy cả HV vừa ghi ("✓ Đã lưu")
+  o?.scrollIntoView({ block: 'nearest' });
 });
 
-/** Trạng thái ở đầu hàng: tối đa hai mục thì đủ tên, nhiều hơn thì mã môn. */
-export const chuThieuBg = (ds: readonly { ten: string; ngan: string }[]) => t('Còn thiếu {ds}', { ds: ds.map((x) => (ds.length > 2 ? x.ngan : x.ten)).join(', ') });
+/** Nút chính ở chân phiếu: Tab ở ô Nhận xét của HV cuối thì tới đây. */
+export const ID_NUT_BG = 'bg-nut-chinh';
+/** Hoàn tác xong thì nút vừa bấm biến mất: con trỏ về tên HV. */
+export const toiHvBg = (id: number) => requestAnimationFrame(() => document.getElementById(idHvBg(id))?.focus({ preventScroll: true }));
+export const toiNutBg = () => requestAnimationFrame(() => document.getElementById(ID_NUT_BG)?.focus());
+/** Tab ở ô Nhận xét: sang ô của HV thiếu kế. Shift + Tab như thường. */
+export const phimTabBg = (sang: () => void) => (e: KeyboardEvent<HTMLTextAreaElement>) => { if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); sang(); } };
+/** HV thiếu kế sau `nay` theo thứ tự đang hiện, hết thì vòng về đầu. */
+export const hvThieuKe = <T,>(xep: readonly T[], nay: T, thieu: (x: T) => boolean): T | undefined => { const i = xep.indexOf(nay); return [...xep.slice(i + 1), ...xep.slice(0, Math.max(i, 0))].find(thieu); };
 
 /** 43b: bàn giao quá hạn mà Case của HV đã sang GV mới (`tu` = ngày chuyển của HV). */
 export function DongQuaHan({ ds, homNay }: { ds: readonly { tuDien: TuDien | null; tu: string }[]; homNay: string }) {
@@ -126,30 +231,27 @@ export function DsEmBanGiao<T extends { id: number; ten: string }>({ ds, chon, o
   );
 }
 
-/** Phần "Tự điền · chỉ đọc" (kết quả, Case đang mở, ý thức, việc còn dở) — `daChup`: đọc bản chụp lúc xác nhận. */
-export function TuDienEm({ tuDien, daChup }: { tuDien: TuDien | null; daChup: boolean }) {
-  return (
-    <section aria-label={t('Hệ thống tự điền')} className="surface-2 rounded-lg p-3">
-      <h4 className="mb-2 mt-0 text-[12px] font-semibold text-slate-500">{t('Tự điền · chỉ đọc')}{daChup && ` · ${t('chụp lúc xác nhận')}`}</h4>
-      {tuDien ? (
-        <div className="grid grid-cols-[6.25rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
-          <span className="text-[13px] font-medium text-slate-500">{t('Kết quả')}</span><span className="text-slate-200">{dich(tuDien.ketQua)}</span>
-          <span className="text-[13px] font-medium text-slate-500">{t('Case đang mở')}</span>
-          {/* HAI-BEN (chủ SP 25/11): mỗi Case MỘT dòng (tên · người nhận gợi ý mờ) — không nối cả chuỗi thành một đoạn chữ chi chít. */}
-          {tuDien.caseMo.length ? (
-            <ul className="m-0 grid list-none gap-1 p-0 text-slate-200">
-              {tuDien.caseMo.map((c) => (
-                <li key={c.id}>{dich(c.ten)}{c.nguoiNhan && <span className="block text-[13px] text-slate-400">{t('người nhận gợi ý: {ten}', { ten: c.nguoiNhan })}</span>}</li>
-              ))}
-            </ul>
-          ) : <span className="text-slate-200">{t('Không có')}</span>}
-          <span className="text-[13px] font-medium text-slate-500">{t('Ý thức')}</span><span className="text-slate-200">{dich(tuDien.yThuc)}</span>
-          <span className="text-[13px] font-medium text-slate-500">{t('Việc còn dở')}</span><span className="text-slate-200">{dich(tuDien.viecConDo)}</span>
-        </div>
-      ) : <p className="m-0 text-sm text-slate-400">{t('Chưa có dữ liệu tự điền.')}</p>}
-    </section>
-  );
+/**
+ * Chữ vừa lưu ở phiếu đang mở (phiếu không tải lại sau mỗi ô, DOC-THUA). `nay(ô, bản đang có của phiếu)` trả chữ vừa lưu khi bản đó còn cũ hơn lần lưu; phiếu tải lại có chữ
+ * NGƯỜI KHÁC vừa sửa thì trả `undefined`: bản của phiếu thắng. `luc` = lúc ghi của bản đó, nếu có.
+ * ponytail: so theo chữ, nên người khác gõ lại đúng một câu cũ của mình ở ô không có `luc` thì chưa thấy tới khi mở lại; muốn đúng cả ca đó phải có số bản ở máy chủ.
+ */
+export function taoDaLuu() {
+  const kho = new Map<string, { goc: string; luc: string | null | undefined; cua: Set<string>; moi: string }>();
+  return {
+    dat(o: string, moi: string, goc: string, luc?: string | null) {
+      const x = kho.get(o);
+      if (x) { x.cua.add(x.moi); x.moi = moi; } else kho.set(o, { goc, luc, cua: new Set(), moi });
+    },
+    nay(o: string, chu: string, luc?: string | null): string | undefined {
+      const x = kho.get(o);
+      if (!x || (chu === x.goc && luc === x.luc) || (chu !== x.moi && x.cua.has(chu))) return x?.moi;
+      kho.delete(o);
+      return undefined;
+    },
+  };
 }
+export const useDaLuu = () => useState(taoDaLuu)[0];
 
 /** F01 (audit 03/11): hàng lưu của MỘT phiếu (`taoHangLuu`) — nơi dùng vẽ lại khi có ô lưu lỗi / hết lỗi. */
 export function useHangLuu(): HangLuu {
@@ -160,14 +262,14 @@ export function useHangLuu(): HangLuu {
 const LOI_LUU = () => t('Không lưu được — chữ vẫn giữ, thử lại khi rời ô.');
 
 /**
- * MỘT Ô GÓP Ý — lưu khi rời ô: "● Đang gõ · lưu khi rời ô" → "Đang lưu…" → "✓ Đã lưu"; lỗi giữ nguyên chữ + câu lỗi, rời ô lần sau thử lại.
+ * MỘT Ô GÓP Ý — lưu khi rời ô: "Đang lưu…" → "✓ Đã lưu · Hoàn tác" (`onLui`: nơi gọi nhớ chữ cũ); lỗi giữ nguyên chữ + câu lỗi, rời ô lần sau thử lại.
  * F01: lưu xếp lượt theo ô (`taoOLuu`) — gõ tiếp khi đang lưu thì phản hồi bản cũ KHÔNG báo "Đã lưu" cho chữ mới; rời ô lần nữa lưu tiếp bản mới.
- * `hang` + `khoa`: ô thuộc phiếu nhiều ô (xem `useHangLuu`). `docThoi`: chỉ đọc (chữ + "— người, ngày"). Ô 44 px chữ 16 ở 375 do `.field` chung (index.css OV-14b).
+ * `hang` + `khoa`: ô thuộc phiếu nhiều ô (xem `useHangLuu`). `docThoi`: chỉ đọc. `onTab`: Tab sang HV kế (ô cuối của HV). `nut`: nút dưới ô. Ô 44 px chữ 16 ở 375 do `.field` chung (index.css OV-14b).
  */
-export function OGopY({ id, nhan, ky, batBuoc, giaTri, docThoi, aiGhi, placeholder, rows = 5, hang, khoa = '', onLuu }: {
-  id?: string; nhan: string; ky?: string; batBuoc: boolean; giaTri: string; docThoi?: boolean; aiGhi?: string | null; placeholder?: string; rows?: number;
+export function OGopY({ id, nhan, batBuoc, giaTri, docThoi, aiGhi, placeholder, rows = 5, hang, khoa = '', onLuu, onGo, onLui, onTab, nut }: {
+  id?: string; nhan: string; batBuoc: boolean; giaTri: string; docThoi?: boolean; aiGhi?: string | null; placeholder?: string; rows?: number;
   hang?: HangLuu; khoa?: string;
-  onLuu: (chu: string) => Promise<void>;
+  onLuu: (chu: string) => Promise<void>; /** Mỗi lần gõ. */ onGo?: (chu: string) => void; onLui?: (() => void) | null; onTab?: () => void; nut?: ReactNode;
 }) {
   const rieng = useHangLuu();
   const h = hang ?? rieng;
@@ -190,42 +292,30 @@ export function OGopY({ id, nhan, ky, batBuoc, giaTri, docThoi, aiGhi, placehold
   });
   /* Bản máy chủ đổi (vừa lưu / tải lại / người khác sửa) → nhận khi chưa gõ dở; đang gõ dở hoặc lưu lỗi thì giữ chữ. Đổi em: nơi gọi đặt `key`. */
   useEffect(() => { const moi = o.nhanGoc(giaTri); if (moi !== null) setChu(moi); }, [giaTri]); // eslint-disable-line react-hooks/exhaustive-deps
-  const chuaLuu = o.chuaLuu() || (tt === 'loi');
+  const chuaLuu = o.chuaLuu();
   useBaoDangSua(chuaLuu);
-  const go = (v: string) => { setChu(v); o.go(v); };
+  const go = (v: string) => { setChu(v); o.go(v); onGo?.(v); };
   const luu = () => {
-    if (batBuoc && !chu.trim() && o.chuaLuu()) { setTt('loi'); setLoi(t('Viết góp ý cho HV này.')); return; }
+    /* Ô bắt buộc không lưu trống: trả câu đã lưu, nói lý do ngay dưới ô (như ô môn của phiếu Chuyển lớp). */
+    const cu = o.dangGui() ?? giaTri;
+    if (batBuoc && !chu.trim() && (cu.trim() || o.chuaLuu())) { if (cu.trim()) go(cu); setTt('loi'); setLoi(cu.trim() ? t('Cần một câu — đã giữ câu đã lưu.') : t('Viết góp ý cho HV này.')); return; }
     void o.luu();
   };
-  const hienTt = tt === 'dang' ? 'luu' : tt === 'loi' ? 'loi' : chuaLuu ? 'go' : tt === 'xong' ? 'da' : 'yen';
+  const loiHien = tt === 'loi' ? loi : null;
   const nhanEl = (
-    <span className="mb-1 flex flex-wrap items-baseline gap-x-2 text-sm font-semibold text-slate-200">
-      {ky && <span className="rounded bg-[color:var(--surface-2)] px-1.5 text-[12px] font-bold text-slate-300">{ky}</span>}
-      <span>{nhan}</span>
-      {batBuoc && !docThoi && <><span aria-hidden="true" className="text-late">*</span><span className="text-[12px] font-normal text-slate-500">{t('bắt buộc')}</span></>}
-    </span>
+    <span className="bg-lb"><span>{nhan}</span>{batBuoc && !docThoi && <><span aria-hidden="true" className="text-bad">*</span><span className="sr-only">{t('(bắt buộc)')}</span></>}{aiGhi && <span className="dem">{aiGhi}</span>}</span>
   );
-  if (docThoi) {
-    return (
-      <div className="min-w-0">
-        {nhanEl}
-        {giaTri ? <p className="m-0 whitespace-pre-wrap break-words rounded-lg surface-2 px-3 py-2 text-sm text-slate-200">{giaTri}{aiGhi && <span className="mt-1 block text-xs text-slate-500">— {aiGhi}</span>}</p>
-          : <p className="m-0 text-sm text-slate-500">{t('Chưa có')}</p>}
-      </div>
-    );
-  }
+  if (docThoi) return <div className="bg-o">{nhanEl}<p className="nd">{giaTri || <span className="chua">{t('Chưa viết')}</span>}</p></div>;
   return (
-    <label className="block min-w-0">
-      {nhanEl}
-      <textarea id={id} className="field w-full" rows={rows} value={chu} placeholder={placeholder}
-        aria-invalid={hienTt === 'loi'} aria-required={batBuoc}
-        onChange={(e) => go(e.target.value)} onBlur={luu} />
-      <span className="mt-0.5 flex items-center justify-between gap-2 text-xs" aria-live="polite">
-        <span className={hienTt === 'da' ? 'text-done' : hienTt === 'loi' ? 'text-late' : 'text-slate-500'}>
-          {hienTt === 'go' ? t('● Đang gõ · lưu khi rời ô') : hienTt === 'luu' ? t('Đang lưu…') : hienTt === 'da' ? t('✓ Đã lưu') : hienTt === 'loi' ? loi : ''}
-        </span>
-        {aiGhi && hienTt !== 'go' && <span className="text-slate-500">— {aiGhi}</span>}
-      </span>
-    </label>
+    <div className="bg-o">
+      <label className="block min-w-0">
+        {nhanEl}
+        <textarea id={id} data-nx className="field w-full" rows={rows} value={chu} placeholder={placeholder}
+          aria-invalid={!!loiHien} aria-required={batBuoc}
+          onChange={(e) => go(e.target.value)} onBlur={luu} onKeyDown={onTab && phimTabBg(() => { luu(); onTab(); })} />
+      </label>
+      {(nut || loiHien || tt === 'dang' || (onLui && !chuaLuu)) && <div className="bg-hang-nut">{nut}
+        {loiHien ? <span role="alert" className="nx-luu text-late">{loiHien}</span> : tt === 'dang' ? <span role="status" className="nx-luu text-dim">{t('Đang lưu…')}</span> : onLui && !chuaLuu && <LuuBg onLui={onLui} />}</div>}
+    </div>
   );
 }

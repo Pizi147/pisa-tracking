@@ -272,7 +272,7 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
     assert(tenBuocTuyen(BUOC_CL.tvv) === 'TVV trao đổi với PH' && tenBuocTuyen(BUOC_CL.bpxl) === 'BPXL nhận thông tin' && tenBuocTuyen(BUOC_CL.gvcn) === 'GVCN bàn giao'
       && tenBuocTuyen(BUOC_CL.mon('R'), 'GVBM', true) === 'GVBM bàn giao môn R' && tenBuocTuyen(BUOC_CL.tvv, 'Lead TVV') === 'Lead TVV trao đổi với PH', 'tên bước');
     const bg = nguon('classes/BanGiaoPanel.tsx');
-    assert(/tieuDe=\{`\$\{dich\(tenBuocTuyen\(BUOC_CL\.gvcn\)\)\} · /.test(bg) && /tenBuocTuyen\(BUOC_CL\.mon\(/.test(bg), 'Bàn giao GVCN / GVBM');
+    assert(/tieuDe=\{`\$\{dich\(tenBuocTuyen\(BUOC_CL\.gvcn\)\)\}\$\{[^\n]* · /.test(bg) && /tenBuocTuyen\(BUOC_CL\.mon\(/.test(bg), 'Bàn giao GVCN / GVBM');
     assert(/const tieuDe = `\$\{dich\(tenBuocTuyen\(BUOC_CL\.tvv\)\)\}/.test(nguon('congViec/PanelBaoPhNhieu.tsx')), 'lô Chuyển lớp: "TVV trao đổi với PH · n HV"');
     assert(/dich\(tenBuocTuyen\(BUOC_CL\.bpxl\)\)/.test(nguon('congViec/PanelNhanTin.tsx')), 'BPXL nhận thông tin · lớp · n HV');
     const tu = fs.readFileSync(new URL('../../../../server/src/yThuc/tuyen.ts', import.meta.url), 'utf8');

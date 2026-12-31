@@ -1,4 +1,5 @@
 import { MuiChev } from './HangNhom.tsx';
+import { BadgeMo } from './Nhan.tsx';
 import { Fragment, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DauMuc } from './DauMuc.tsx';
 import { api } from '../lib/api.ts';
@@ -154,14 +155,14 @@ export function LichSuGap({ so, tieuDe, phu, moSan, onMo, menu, muc, className, 
       <summary>{muc
         ? <><DauMuc cap="span" chu={ten} so={so} />{phu && <span className="truncate text-[13px] font-normal text-faint">{phu}</span>}
           <MuiChev noi mo={false} cl="ls-chev" /></>
-        : <DauLs chu={so === null ? ten : `${ten} · ${so}`} phu={phu} />}</summary>
+        : <DauLs chu={ten} so={so} phu={phu} />}</summary>
       {children}
     </details>
   );
 }
-const DauLs = ({ chu, phu, mo = false }: { chu: string; phu?: string; /** chỉ `NutLichSuGap`; trong `<summary>` CSS tự xoay. */ mo?: boolean }) => <>
+const DauLs = ({ chu, so, phu, mo = false }: { chu: string; /** N590: số = viên tròn; `null` = chưa biết. */ so: number | null; phu?: string; /** chỉ `NutLichSuGap`; trong `<summary>` CSS tự xoay. */ mo?: boolean }) => <>
   <svg className="ls-ic" viewBox="0 0 16 16" aria-hidden><circle cx="8" cy="8" r="5.5" /><path d="M8 5v3l2 1.5" /></svg>
-  <span>{chu}</span>{phu && <span className="truncate text-[13px] font-normal text-faint">{phu}</span>}
+  <span>{chu}</span>{so !== null && <BadgeMo so={so} />}{phu && <span className="truncate text-[13px] font-normal text-faint">{phu}</span>}
   <MuiChev noi nho mo={mo} cl="ls-chev" />
 </>;
 
@@ -173,7 +174,7 @@ export function NutLichSuGap({ so, mo, nhan, tieuDe, gon = false, onClick }: { /
   const ten = tieuDe ?? t('Lịch sử');
   return (
     <span className={`ls nut-ls ${gon ? 'gon' : ''}`} data-mo={mo ? '' : undefined}>
-      <button type="button" aria-expanded={mo} aria-label={`${ten} · ${nhan}`} onClick={onClick}><DauLs mo={mo} chu={so === null ? ten : `${ten} · ${so}`} /></button>
+      <button type="button" aria-expanded={mo} aria-label={`${ten} · ${nhan}`} onClick={onClick}><DauLs mo={mo} chu={ten} so={so} /></button>
     </span>
   );
 }

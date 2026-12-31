@@ -24,7 +24,7 @@ export async function runPrSosTheTests(t: YThucTestKit & { P: any }) {
     const chua = d.nhanDocTheSos({ luot: 'MT2', ovr: null, moc: 6, truot: ['R'], tam: true });
     assert(!/\d\.\d/.test(chua.replace('MT2', '')) && chua.includes('trượt R'), `chưa đủ bốn kỹ năng không dựng Overall: "${chua}"`);
     const thuong = d.nhanDocTheSos({ luot: 'Giữa khoá', ovr: 43, moc: 70, pt: true, truot: ['G+V'], tam: false });
-    assert(thuong.includes('43 %') && thuong.includes('70 %') && thuong.includes('trượt G+V'), `lớp thường: "${thuong}"`);
+    assert(thuong.includes(`✗ ${d.chuPhanTram(43)}`) && thuong.includes(d.chuPhanTram(70)) && thuong.includes('trượt G+V'), `lớp thường: "${thuong}"`);
   });
 
   check('S2 · PHOI-HOP-V2 (chủ SP 11/11: ô việc không điểm): dòng Phối hợp SOS (/my-work) không mang thẻ; thẻ của tab lớp = hồ sơ HV', () => {

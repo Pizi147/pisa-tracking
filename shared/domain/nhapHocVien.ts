@@ -61,8 +61,8 @@ export function docEmail(raw: unknown): { email: string | null; loi: string | nu
 export type CotNhap = 'fullName' | 'dob' | 'email' | 'baselineScore' | 'entryListening' | 'entryReading' | 'entryWriting'
   | 'entryWriting1' | 'entryWriting2' | 'entrySpeaking' | 'entryGrammar' | 'target' | 'examDate' | 'daThiToiMt' | 'soMt' | 'startWeek' | 'classCode' | 'route' | 'consultant';
 
-/** Tiêu đề cột đã chuẩn hoá (`chuanTieuDe`) → cột. `classCode`, `route` nhận diện để KHÔNG lệch cột rồi bỏ qua (K2-20). */
-const TIEU_DE: Record<CotNhap, string[]> = {
+/** Tiêu đề cột đã chuẩn hoá (`chuanTieuDe`) → cột; vùng dán đọc ở `danBang.ts`. */
+export const TIEU_DE_COT: Record<CotNhap, string[]> = {
   fullName: ['ho ten', 'ho va ten', 'hoten', 'ten', 'ten hoc vien', 'hoc vien', 'full name', 'name'],
   dob: ['ngay sinh', 'sinh ngay', 'dob', 'date of birth'],
   email: ['email', 'e mail', 'mail', 'gmail', 'dia chi email', 'thu dien tu'],
@@ -83,7 +83,6 @@ const TIEU_DE: Record<CotNhap, string[]> = {
   route: ['lo trinh', 'route'],
   consultant: ['tu van vien', 'tvv', 'consultant'],
 };
-const BO_QUA_IM = new Set(['', 'stt', 'so thu tu', 'tinh trang']);
 
 export const chuanTieuDe = (h: string) => h.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd')
   .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -171,23 +170,6 @@ export const hienTargetKck = (target: number | string | null | undefined, kck: b
   return kck ? `${so} · ${KCK}` : so;
 };
 
-const BANG_TIEU_DE = new Map<string, CotNhap>(Object.entries(TIEU_DE).flatMap(([k, ds]) => ds.map((a) => [a, k as CotNhap] as const)));
-
-/** YC-5.2: cột dán nhận THEO TIÊU ĐỀ, không theo thứ tự. Cột lạ/lặp → `boQua` (báo người dán); cột lặp lấy cột đầu. */
-export function nhanDangCot(dongDau: string[]): { cot: (CotNhap | null)[]; boQua: string[] } {
-  const bang = BANG_TIEU_DE;
-  const daCo = new Set<CotNhap>();
-  const boQua: string[] = [];
-  const cot = dongDau.map((h) => {
-    const c = chuanTieuDe(h);
-    const k = bang.get(c) ?? null;
-    if (!k || daCo.has(k)) { if (!BO_QUA_IM.has(c)) boQua.push(h.trim()); return null; }
-    daCo.add(k);
-    return k;
-  });
-  return { cot, boQua };
-}
-
 export type CotLuoi = { key: CotNhap; nhan: string; batBuoc?: boolean; so?: boolean };
 const COT_DAU: CotLuoi[] = [
   /* N365 ⓐ (thay dấu * của OV-13f): Email không bắt buộc — trống vẫn lưu, HV nằm trong Thiếu thông tin tới khi điền; trùng em khác thì máy chủ chặn dòng. */
@@ -225,74 +207,5 @@ export function tuanBatDauMacDinh(lop: { lopThuong: boolean; khaiGiang: string |
   return lop.lopThuong ? null : nay;
 }
 
-/**
- * PR-NT (yêu cầu bổ sung 04/10): dán từ Excel KHÔNG bắt buộc dòng tiêu đề. Dòng đầu là tiêu đề khi có ô khớp NGUYÊN Ô "Họ và tên" (hoặc
- * bí danh) HOẶC ≥ 2 ô khớp tên cột đã biết, VÀ không ô nào trông như dữ liệu (email, ngày/tháng, số). Chống mất dữ liệu: nghiêng về
- * "là học viên" — tên người ("Nguyễn Văn An", "Email Nguyễn") không khớp nguyên ô nên không bị nuốt; đoán sai thì người dùng đổi bằng một nút.
- */
-export function laDongTieuDe(o: string[]): boolean {
-  const ten = o.map((c) => BANG_TIEU_DE.get(chuanTieuDe(c)) ?? null);
-  const khop = ten.filter(Boolean).length;
-  if (!ten.includes('fullName') && khop < 2) return false;
-  return !o.some((c) => {
-    const s = c.trim();
-    return !!s && (!!docEmail(s).email || !!docNgayNhap(s, '2100-12-31', { choThang: true }).iso || /^\d+([.,]\d+)?$/.test(s));
-  });
-}
-
-/** Cách web đã đọc vùng dán — trả về để panel nói rõ và cho đổi. `thua`: số ô có dữ liệu dư ở dòng dài nhất (bị bỏ); `thieu`: số cột lưới
- *  không có ô ở dòng ngắn nhất (chỉ khi không tiêu đề). 71n: `cot` = cột theo vị trí (web gửi lại cho lần dán sau), `theoLanTruoc` = đã đọc theo cột đó,
- *  `chuaChac` = có dòng chưa chắc cột điểm. */
-export type CachDoc = { coTieuDe: boolean; daDoan: boolean; thuTu: CotNhap[]; boQua: string[]; thua: number; thieu: number;
-  cot: (CotNhap | null)[]; theoLanTruoc?: boolean; chuaChac?: boolean };
-
-/** 71n: cột điểm — đọc nhầm cột ở đây là sai điểm đầu vào mà không ai biết. */
+/** Cột điểm đầu vào của lưới Thêm HV. */
 export const COT_DIEM = ['baselineScore', 'entryListening', 'entryReading', 'entryWriting', 'entryWriting1', 'entryWriting2', 'entrySpeaking'] as const;
-
-/**
- * 71n: cột của lần dán CÓ tiêu đề ngay trước (web gửi lại) có đọc được vùng không tiêu đề này không: dòng dài nhất đủ số cột (dòng khác thiếu ô cuối vẫn
- * nhận), ô email / ngày sinh đúng kiểu, ô điểm không phải email hay ngày. Không khớp → null, đọc theo mẫu chung. Ô điểm sai số thì xem trước báo tại ô.
- */
-function theoCotTruoc(cotTruoc: unknown, dong: string[][]): (CotNhap | null)[] | null {
-  if (!Array.isArray(cotTruoc) || !cotTruoc.includes('fullName') || !cotTruoc.every((k) => k === null || Object.hasOwn(TIEU_DE, k))) return null;
-  const cot = cotTruoc as (CotNhap | null)[];
-  const hop = (k: CotNhap | null, v: string) => {
-    if (!k || TRONG.has(v.toLowerCase())) return true;
-    /* Ô gõ sai (ngày "12/5", email thiếu đuôi) vẫn đúng cột — xem trước báo tại ô; chỉ giá trị KHÁC KIỂU (số, tên) mới là lệch cột. */
-    if (k === 'email') return v.includes('@');
-    if (k === 'dob') return !!docNgayNhap(v, '2100-12-31').iso || /^\d{1,2}[/-]\d{1,4}([/-]\d{0,4})?$/.test(v);
-    return !(COT_DIEM as readonly string[]).includes(k) || (!docEmail(v).email && !docNgayNhap(v, '2100-12-31').iso);
-  };
-  return Math.max(...dong.map((d) => d.length)) === cot.length && dong.every((d) => cot.every((k, i) => hop(k, (d[i] ?? '').trim()))) ? cot : null;
-}
-
-/**
- * `coTieuDe`: undefined = tự đoán (`laDongTieuDe`); true/false = người dùng chọn. Có tiêu đề → khớp theo tên. Không tiêu đề mà hợp `cotTruoc` (71n,
- * chỉ khi tự đoán) → đọc theo cột lần dán trước.
- * MỘT MẪU EXCEL CHUNG (chủ sản phẩm 04/10, PR-SL): không tiêu đề → MỌI lớp đọc theo thứ tự cột Fast Track `cotLuoiNhap(false)`. Lớp thường
- * bỏ cột không dùng (Overall, Đã thi tới MT — N195: W1 · W2 · W lớp thường dùng) — tên cột vào `boQua`, một lưu ý cho cả lô.
- */
-const MOI_F09 = new Set<CotNhap>(['entryWriting1', 'entryWriting2', 'entryGrammar', 'soMt']);   // N239: Số lượng MT nối sau cùng (file cũ không lệch cột)
-export function docDongDan(dong: string[][], lopThuong: boolean, coTieuDe?: boolean, cotTruoc?: unknown): { cot: (CotNhap | null)[]; batDau: 0 | 1; cach: CachDoc;
-  /** 71n: cột theo VỊ TRÍ kể cả cột lớp này bỏ — để biết ô nào vốn là điểm. */ viTri: (CotNhap | null)[] } {
-  const laTieuDe = coTieuDe ?? laDongTieuDe(dong[0] ?? []);
-  const truoc = coTieuDe === undefined && !laTieuDe ? theoCotTruoc(cotTruoc, dong) : null;
-  const dung = new Set(cotLuoiNhap(lopThuong).map((c) => c.key));
-  /* F09: mẫu không tiêu đề GIỮ thứ tự 12 cột cũ (file Excel đang dùng không lệch cột); W1 · W2 · Grammar nối sau Tuần bắt đầu. */
-  const cu = cotLuoiNhap(false).filter((c) => !MOI_F09.has(c.key));
-  const mau = [...cu, ...cotLuoiNhap(false).filter((c) => MOI_F09.has(c.key))];
-  const batDau = laTieuDe ? 1 : 0;
-  /* Độ dài "thật" của dòng: tới ô cuối có chữ (Excel hay kèm tab trống ở cuối). */
-  const dai = dong.slice(batDau).map((d) => { let n = d.length; while (n > 0 && !d[n - 1].trim()) n -= 1; return n; });
-  const daiNhat = Math.max(0, ...dai);
-  const { cot, boQua } = laTieuDe ? nhanDangCot(dong[0] ?? [])   // N239: chỉ báo cột bỏ qua có mặt trong dòng (dòng 12 cột không báo "Số lượng MT")
-    : truoc ? { cot: truoc, boQua: [] }
-    : { cot: mau.map((c) => (dung.has(c.key) ? c.key : null)), boQua: mau.filter((c, i) => !dung.has(c.key) && i < daiNhat).map((c) => c.nhan) };
-  const thua = Math.max(0, ...dai.map((n) => n - cot.length));
-  /* Chỉ đếm cột lớp này DÙNG (lớp thường không báo thiếu cột band). */
-  const thieu = laTieuDe || truoc || !dai.length ? 0 : cot.slice(Math.min(...dai)).filter((k) => k && !MOI_F09.has(k)).length;   // file 12 cột cũ không báo thiếu W1 · W2 · Grammar
-  return {
-    cot, batDau, viTri: laTieuDe ? cot : truoc ?? mau.map((c) => c.key),
-    cach: { coTieuDe: laTieuDe, daDoan: coTieuDe === undefined, thuTu: cot.filter((k): k is CotNhap => !!k), boQua, thua, thieu, cot, ...(truoc ? { theoLanTruoc: true } : {}) },
-  };
-}

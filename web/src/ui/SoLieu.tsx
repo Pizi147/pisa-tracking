@@ -1,7 +1,7 @@
 import { Fragment, Suspense, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { OTuanDay, type KnHop } from './TuanDayGv.tsx';
 import { Link } from 'react-router-dom';
-import { INTERVENTION_KIND_LABEL, METRIC_UNIT_LABEL, caseTiep, chuDiem, ngay, dauDiem, mucDiem, deadlineView, duongHoSoHocVien, maView, metricById, nhanDocDiem, tenMonNgan, thamSoCt, tuanLich, BUOC_CASE, NHAN_BUOC_CASE, buocCuaDong, type BuocCase, type ChiSo, type ChuongTrinh, type DeadlineKind, type PaKy, type DiemHv, type NhomCaseChuaChot } from '@shared/domain/index.ts';
+import { INTERVENTION_KIND_LABEL, O_TRONG, METRIC_UNIT_LABEL, caseTiep, chuDiem, ngay, dauDiem, mucDiem, deadlineView, duongHoSoHocVien, maView, metricById, nhanDocDiem, tenMonNgan, thamSoCt, tuanLich, BUOC_CASE, NHAN_BUOC_CASE, buocCuaDong, type BuocCase, type ChiSo, type ChuongTrinh, type DeadlineKind, type PaKy, type DiemHv, type NhomCaseChuaChot } from '@shared/domain/index.ts';
 import { useApi } from '../lib/useApi.ts';
 import { XemCha, useThamSoUrl, useXem } from '../lib/quayLai.ts';
 import { api, invalidate, type ApiError } from '../lib/api.ts';
@@ -10,7 +10,7 @@ import { KhungPanel } from './KhungPanel.tsx';
 import { HangTab } from './HangTab.tsx';
 import { CanLam, DiemKq, NutChu, NutHoanTac } from './KhuonViec.tsx';
 import { lopKq } from './BieuTuong.tsx';
-import { CHIP_SOS, CHIP_VUONG, ChipHan, ChipSoQuaHan, lopSos } from './Nhan.tsx';
+import { CHIP_VUONG, ChipHan, ChipSoQuaHan, NhanS, OTrong } from './Nhan.tsx';
 import { XemThem, useXemThem } from './PhanTrang.tsx';
 import { Bang, OBang, type CotBang } from './Bang.tsx';
 import { BangSoPanel, type CotSo } from './BangSoPanel.tsx';
@@ -102,12 +102,12 @@ export function DongDiem({ d, knNhan, kck, rongLuot }: { d: DiemHv; knNhan?: str
             /* TL-GV (v20): dòng thi thật — ô điểm hộp → hộp Tuần dạy. */
             ? <OTuanDay kn={k.k.toLowerCase() as KnHop} cycleId={d.thiThat.cycleId} ten={d.thiThat.ten} target={d.soVoi?.v ?? null} nhan={`${k.k} ${so(k.v)}`}>
               <b aria-hidden className={mau(k.dat, k.v)}>{`${dauDiem(k.dat) ? `${dauDiem(k.dat)} ` : ''}${so(k.v)}`}</b></OTuanDay>
-            : <b aria-hidden className={mau(k.dat, k.v)}>{k.v === null ? '—' : `${dauDiem(k.dat) ? `${dauDiem(k.dat)} ` : ''}${so(k.v)}`}</b>}
+            : <b aria-hidden className={mau(k.dat, k.v)}>{k.v === null ? O_TRONG : `${dauDiem(k.dat) ? `${dauDiem(k.dat)} ` : ''}${so(k.v)}`}</b>}
         </span>
       ))}
       <span className="ov">
         {pt ? t('Tổng') : 'Overall'}
-        {d.overall == null ? <b className="font-medium text-faint">—</b> : <b className={mau(ovDat, d.overall)}>{ovDat === null ? '' : ovDat ? '✓ ' : '✗ '}{so(d.overall)}</b>}
+        {d.overall == null ? <b className="font-medium text-faint">{O_TRONG}</b> : <b className={mau(ovDat, d.overall)}>{ovDat === null ? '' : ovDat ? '✓ ' : '✗ '}{so(d.overall)}</b>}
         {d.soVoi && <span>/ {pt ? t('ngưỡng') : d.soVoi.nhan} {so(d.soVoi.v)}</span>}
       </span>
     </span>
@@ -179,7 +179,7 @@ function DaiBuoc({ hien, loc, soLoc, datLoc }: {
         <div className="relative col-span-2 mt-3 h-[18px] rounded-t-md border-x border-t-2" style={{ borderColor: 'var(--accent)' }}>
           <button type="button" aria-pressed={chuaPa} onClick={() => datLoc(chuaPa ? [] : [...dauHai])}
             className="absolute left-1/2 top-0 inline-flex min-h-[28px] -translate-x-1/2 -translate-y-1/2 appearance-none items-center gap-1.5 whitespace-nowrap rounded-md border-0 bg-[color:var(--surface)] px-2.5 text-[14px] font-bold text-[color:var(--accent)] max-sm:min-h-[44px]"
-            style={chuaPa ? { background: 'var(--accent-soft)' } : undefined}>
+            style={chuaPa ? { background: 'var(--accent-soft)', boxShadow: 'inset 0 0 0 1px var(--accent)' } : undefined}>
             {t('Chưa có PA')} · <span className="text-[16px] tabular-nums">{tong}</span>
           </button>
         </div>
@@ -189,7 +189,7 @@ function DaiBuoc({ hien, loc, soLoc, datLoc }: {
         {BUOC_CASE.map((b, i) => (
           <button key={b} type="button" aria-pressed={bat(b)} disabled={!so(b)} onClick={() => bam(b)}
             className={`flex min-h-[44px] min-w-0 appearance-none flex-col items-start justify-center gap-0.5 border-0 px-3 py-1.5 text-left disabled:opacity-50 sm:min-h-[52px] ${i % 2 ? 'max-sm:border-l' : ''} ${i > 0 ? 'sm:border-l' : ''} ${i > 1 ? 'max-sm:border-t' : ''}`}
-            style={{ borderColor: 'var(--line-strong)', background: bat(b) ? 'var(--accent-soft)' : 'transparent', boxShadow: bat(b) ? 'inset 0 -2px 0 var(--accent)' : undefined }}>
+            style={{ borderColor: 'var(--line-strong)', background: bat(b) ? 'var(--accent-soft)' : 'transparent', boxShadow: bat(b) ? 'inset 0 0 0 1px var(--accent)' : undefined }}>
             <span className="text-[13px] font-medium leading-tight text-slate-300">{NHAN_BUOC_CASE[b]}</span>
             <span className="text-[14px] font-bold tabular-nums text-slate-100">{so(b)}</span>
           </button>
@@ -379,11 +379,11 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
   const oHv = (r: DongSoLieu & { xong?: string }, c: CotSo): ReactNode => {
     const d = r.diemHv;
     if (c.key === 'hv') return <Link to={r.em ? duongHoSoHocVien(r.em.id) : r.href} className="font-semibold text-slate-100 di-trang">{r.em?.ten ?? r.title}</Link>;
-    if (c.key === 'lop') return <span className="text-dim">{r.lop ?? (r.sub.split(' · ')[0] || '—')}</span>;
-    if (c.key === 'thi') return r.ngayThi ? <span className="whitespace-nowrap tabular-nums">{ngay(r.ngayThi)}</span> : <span className="text-faint">—</span>;
-    if (c.key === 'tuan') { const n = r.khaiGiang ? tuanHocTu(r.khaiGiang, homNay) : null; return n ? <span>{t('Tuần {n}', { n })}</span> : <span className="text-faint">—</span>; }
+    if (c.key === 'lop') return <span className="text-dim">{r.lop ?? (r.sub.split(' · ')[0] || O_TRONG)}</span>;
+    if (c.key === 'thi') return r.ngayThi ? <span className="whitespace-nowrap tabular-nums">{ngay(r.ngayThi)}</span> : <OTrong />;
+    if (c.key === 'tuan') { const n = r.khaiGiang ? tuanHocTu(r.khaiGiang, homNay) : null; return n ? <span>{t('Tuần {n}', { n })}</span> : <OTrong />; }
     if (c.key === 'mt') { const chu = d ? [d.luot, d.tuan && tuanLich(d.tuan), d.tam && t('tạm')].filter(Boolean).join(' · ') : ''; return d ? <span className="block truncate" title={chu}>{d.luot}{d.tuan && <span className="text-dim"> · {tuanLich(d.tuan)}</span>}{d.tam && <span className="text-faint"> · {t('tạm')}</span>}</span> : <span className="text-faint">{t('Chưa có')}</span>; }
-    if (!d || d.overall == null) return <span className="text-faint">—</span>;
+    if (!d || d.overall == null) return <OTrong />;
     const dat = d.soVoi ? d.overall >= d.soVoi.v : null;
     return <span className="whitespace-nowrap"><span className={`font-semibold ${dat === false ? 'text-kq-duoi' : dat ? lopKq('dat') : ''}`}>{dat === null ? '' : dat ? '✓ ' : '✗ '}{chuDiem(d.overall, d.donVi === '%')}</span>{d.soVoi && <span className="text-dim"> / {chuDiem(d.soVoi.v, d.donVi === '%')}</span>}</span>;   // K1-05: 57,5 %, không 57.49999…
   };
@@ -450,13 +450,13 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
       <span className="flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-0.5" title={[r.deMuc, r.moTa].filter(Boolean).join(' — ') || undefined}>
         {(r.diemCase?.luot ?? r.luot) && <span className={`${CHIP_VUONG} shrink-0`} style={{ borderColor: 'var(--line-strong)' }}>{r.diemCase?.luot ?? r.luot}</span>}
         <span className="min-w-0">{r.kyNang ?? r.title}</span>
-        {r.sos && r.sos.muc > 0 && <span className={`${CHIP_SOS} ${lopSos(r.sos.muc, r.sos.tam)}`}>SOS {r.sos.muc}{r.sos.tam ? ` ${t('tạm')}` : ''}</span>}
+        {r.sos && r.sos.muc > 0 && <NhanS muc={r.sos.muc} tam={r.sos.tam} />}
         {(r.nhom === 'choDuyetPa' || r.nhom === 'khongTheoDoi') && <span className={CHIP_VUONG} style={{ borderColor: 'var(--line-strong)' }} title={t('Đề xuất đổi PA chờ Head duyệt')}>{t('chờ Head')}</span>}
       </span>
     );
     if (k === 'diem') return r.xong ? <b className="font-semibold text-ok">✓ {r.xong}</b>
       : r.diemCase ? <span className="whitespace-nowrap tabular-nums"><span className={r.diemCase.kyVong != null && r.diemCase.so < r.diemCase.kyVong ? 'font-semibold text-kq-duoi' : 'font-semibold'}>{fmtBand(r.diemCase.so)}</span>{r.diemCase.kyVong != null && <span className="text-dim"> / {fmtBand(r.diemCase.kyVong)}</span>}</span>
-      : <span className="text-faint">—</span>;
+      : <OTrong />;
     if (k === 'gv') return <span className="text-[13px]">{r.nguoiId != null && r.nguoiId === toi ? <b className="font-semibold">{t('Bạn')}</b> : r.nguoi ?? t('Chưa có người phụ trách')}</span>;
     const han = hanCua(r);
     return !r.xong && han ? <HanDong han={han} loai={v?.loaiHan ?? r.viec?.loaiHan} ky={v?.ky ?? r.viec?.ky} /> : null;
@@ -533,7 +533,7 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
           {r.href ? <Link to={r.em ? duongHoSoHocVien(r.em.id) : r.href} className="text-[14px] font-semibold text-slate-100 max-sm:-my-[11px] max-sm:py-[11px] di-trang">{ten}</Link>
             : <span className="text-[14px] font-semibold text-slate-100">{ten}</span>}
           {hienLop(tieuDe, lop) && <span className="whitespace-nowrap text-[13px] text-slate-400">{lop}</span>}
-          {r.sos && r.sos.muc > 0 && <span className={`${CHIP_SOS} ${lopSos(r.sos.muc, r.sos.tam)}`}>SOS {r.sos.muc}{r.sos.tam ? ` ${t('tạm')}` : ''}</span>}
+          {r.sos && r.sos.muc > 0 && <NhanS muc={r.sos.muc} tam={r.sos.tam} />}
           <span className="ml-auto inline-flex items-center gap-2">
             {r.xuHuong?.truoc && r.xuHuong.sau && <span className="doi">{r.xuHuong.truoc.luot} <b>{fmtBand(r.xuHuong.truoc.v)}</b> → {r.xuHuong.sau.luot} <b>{fmtBand(r.xuHuong.sau.v)}</b></span>}
             {chipHan}

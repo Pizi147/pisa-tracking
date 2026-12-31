@@ -124,12 +124,11 @@ export async function runPrOv8bTests(t: YThucTestKit) {
     }
   }));
 
-  check('OV8b-2 · Target: TVV có lý do → đổi + Hành trình trước → sau; thiếu lý do → 400; TVV chi nhánh khác → 403; CX, Admin (N499 ①) đổi được', () => {
+  check('OV8b-2 · Target: TVV có lý do → đổi + Hành trình trước → sau; TVV chi nhánh khác → 403; CX, Admin (N499 ①) đổi được', () => {
     thu(() => {
       const v = V();
       const c0 = cycles.cycleById(em.cycleId);
       const moi = c0.target_score === 7 ? 6.5 : 7;
-      assert(loi(() => cycles.reviseTarget(v.TVV, em.cycleId, { newTarget: moi, reason: '' }))?.status === 400, 'thiếu lý do phải 400');
       assert(loi(() => cycles.reviseTarget(v.TVVKhac, em.cycleId, { newTarget: moi, reason: 'x' }))?.status === 403, 'TVV chi nhánh khác phải 403');
       cycles.reviseTarget(v.TVV, em.cycleId, { newTarget: moi, reason: 'Gia đình đổi kế hoạch' });
       assert(cycles.cycleById(em.cycleId).target_score === moi, 'TVV đổi Target không ăn');

@@ -10,7 +10,7 @@ import { nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { hanNhanTin, tenMon, tuanLich } from '../../../shared/domain/index.ts';
 import { notifyLo } from '../platform/audit.ts';
-import { GV_CHINH_SQL, gvCacLop } from '../classes/lienPhongBan.ts';
+import { CHUA_GV_MOI, GV_CHINH_SQL, gvCacLop } from '../classes/lienPhongBan.ts';
 import { LY_DO_THE } from '../students/dongLuuTru.ts';
 import { baoTheoDoi, duongTinViec } from './giaoViec.ts';
 import { GIAO_BG_SQL } from './khungViec.ts';
@@ -359,8 +359,8 @@ export function dongBoAdminDoi(doiIds: readonly number[], boi: number | null, ho
     const { lop, code, cn, ct, v } = cap[0], con = cap.filter((x) => x.con), mon = (x: CapDoi) => (x.khoa === 'gvcn' ? 'GVCN' : tenMon(ct, x.khoa));
     const tuan = [...new Set(con.map((x) => x.tu))].sort(), cho = con.filter((x) => x.cho).map((x) => x.tu).sort()[0] ?? null;
     ds.push({ chinh: k, loai: 'doi_gv', kh: v ? chinh.get(v) : undefined, la: LA_DONG_DOI, chu: 'Lịch đổi GV đã huỷ', ma: code, duong: v ? undefined : `/hoc-vien/lop/${lop}`,
-      phan: !v || !con.length || cn == null ? [] : [{ cn, hv: [], tru: con.flatMap((x) => [x.giu, x.viet]), dung: () => ({ ai: code, lop, tuan: cho, dong: [`**${code}**`, ...con.map((x) => `- ${mon(x)}: ${x.cu ?? '—'} → ${x.moi ?? '—'} · từ ${tuanLich(x.tu, homNay)}`)] }) }],
-      tin: !con.length ? [] : [{ cn, ten: `${TEN.doi_gv} · ${code}`, hv: [], than: tuan.map((t) => `${con.filter((x) => x.tu === t).map((x) => `${mon(x)}: ${x.cu ?? '—'} → ${x.moi ?? '—'}`).join(', ')} · từ ${tuanLich(t, homNay)}`).join(' · ') }] });
+      phan: !v || !con.length || cn == null ? [] : [{ cn, hv: [], tru: con.flatMap((x) => [x.giu, x.viet]), dung: () => ({ ai: code, lop, tuan: cho, dong: [`**${code}**`, ...con.map((x) => `- ${mon(x)}: ${x.cu ?? '—'} → ${x.moi ?? CHUA_GV_MOI} · từ ${tuanLich(x.tu, homNay)}`)] }) }],
+      tin: !con.length ? [] : [{ cn, ten: `${TEN.doi_gv} · ${code}`, hv: [], than: tuan.map((t) => `${con.filter((x) => x.tu === t).map((x) => `${mon(x)}: ${x.cu ?? '—'} → ${x.moi ?? CHUA_GV_MOI}`).join(', ')} · từ ${tuanLich(t, homNay)}`).join(' · ') }] });
   }
   /* Người đã có tin về lần đổi này theo vai GV, BPXL. */
   const khoa = [...nhom].flatMap(([k, cap]) => cap.flatMap((x) => [...[`doi-gv:${x.lo}`, `phan_cong_moi:${x.id}`].map((d) => [k, d, `${d}!`] as const), ...['sap_day', 'thoi_day'].map((d) => [k, `${d}:${x.lop}:${x.tu}:`, `${d}:${x.lop}:${x.tu};`] as const)]));

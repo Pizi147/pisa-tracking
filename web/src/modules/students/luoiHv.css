@@ -1,0 +1,66 @@
+/* Đợt 77d (mẫu duyệt `thiet-ke/v80/luoi-hv.html`): lưới Thêm HV, Sửa cả lớp và bảng dán từ Excel. Chỉ dùng ở ba chỗ đó. */
+
+/* Ô phẳng: khung chỉ hiện khi rê, đang gõ, trống hoặc sai */
+.lh-phang :is(.field, .oc):not(.border-late, .border-soon, .loi) { border-color: transparent; background: transparent; }
+.lh-phang .field:is(:placeholder-shown, [value=""]):not(.border-late, .border-soon, :read-only) { border-color: var(--line-strong); }
+.lh-phang :is(.field, .oc):not(.border-late, .border-soon, .loi, :disabled, :read-only):hover { border-color: var(--line-strong); background: var(--o-nhap-nen); }
+.lh-phang .field:focus { border-color: var(--accent); background: var(--o-nhap-nen); }
+.lh-phang .field.border-late { border-color: rgb(var(--late-rgb)); }
+/* hàng gọn 46 px: ô 36 + đệm 5 */
+.lh-phang .td { padding-top: 5px; padding-bottom: 5px; }
+.lh-phang .oc { min-height: 36px; }
+/* ô số căn giữa thẳng dưới tên cột */
+.lh-phang .field.text-right { text-align: center; }
+/* nút lịch nằm trong ô ngày: ô ngày, ô tuần gọn một dòng */
+.lh-ngay { display: block; }
+.lh-ngay > span > span { position: relative; }
+.lh-ngay .field { padding-right: 30px; }
+.lh-ngay button.btn { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 28px; min-width: 0; min-height: 0; border: 0; background: transparent; color: var(--text-dim); opacity: .6; }
+.lh-ngay button.btn:is(:hover, :focus-visible), tr:hover .lh-ngay button.btn { opacity: 1; }
+.lh-ngay .field:disabled ~ button.btn { display: none; }
+/* môn của một HV: luôn một dòng, bật = nền sáng */
+.lh-mon [role="group"] { flex-wrap: nowrap; gap: 4px; }
+.lh-mon .btn { flex: 0 1 auto; min-width: 32px; min-height: 28px; height: 28px; padding: 0 5px; border: 0; border-radius: 6px; background: transparent !important; color: var(--text-faint); font-size: 13px; font-weight: 500; overflow: hidden; white-space: nowrap; }
+.lh-mon .btn > span[aria-hidden] { display: none; }
+.lh-mon .btn[aria-pressed="true"] { background: var(--accent-soft) !important; color: var(--text); font-weight: 600; }
+.lh-mon .btn:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+/* Thêm HV: TVV và Trạng thái đứng yên bên phải khi lưới cuộn ngang */
+.lh-them :is(th, td).lh-tt { position: sticky; right: 0; z-index: 4; background: var(--surface); }
+.lh-them :is(th, td).lh-tvv { position: sticky; right: 100px; z-index: 4; background: var(--surface); }
+.lh-them th:is(.lh-tt, .lh-tvv) { z-index: 14; background: var(--surface-2); }
+.lh-them td.lh-tvv:focus-within { z-index: 6; }
+
+/* Nhóm cột của Sửa cả lớp */
+.lh-nhom { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; }
+.lh-nhom button { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 120px; height: 40px; padding: 0 18px; border: 0; border-left: 1px solid var(--line-strong); background: transparent; color: var(--text-dim); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
+.lh-nhom button:first-child { border-left: 0; }
+.lh-nhom button:hover { color: var(--text); }
+.lh-nhom button[aria-pressed="true"] { background: var(--accent-soft); color: var(--text); font-weight: 700; box-shadow: inset 0 -2px 0 var(--accent); }
+.lh-nhom button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.lh-nhom b { font-size: 13px; font-weight: 600; color: var(--accent); }
+.lh-nhom b.loi { color: rgb(var(--late-rgb)); }
+
+/* Bảng dán: mỗi cột một ô chọn ở đầu, chữ dán ngay dưới */
+.lh-dan { border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.lh-dan .th { padding: 8px 6px; vertical-align: top; min-width: 96px; }
+.lh-dan .th:first-child { min-width: 40px; width: 40px; text-align: center; vertical-align: middle; }
+.lh-dan .th.lh-vao { vertical-align: middle; padding-left: 12px; }
+.lh-dan select { field-sizing: content; width: auto; height: 34px; min-width: 100%; padding: 0 6px; font-size: 14px; font-weight: 600; }
+.lh-dan .th small { display: block; max-width: 220px; margin: 5px 0 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 400; color: var(--text-dim); }
+.lh-dan .th.chua select { border-color: rgb(var(--soon-rgb)); background: rgb(var(--soon-bg-rgb)); color: rgb(var(--soon-rgb)); }
+.lh-dan .th.tat:not(.chua) select { border-color: transparent; background: transparent; color: var(--text-dim); font-weight: 500; }
+.lh-dan select option { color: var(--text); background: var(--surface); }
+.lh-dan .td { height: 38px; max-width: 250px; padding: 5px 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.lh-dan .td.cu { font-weight: 400; color: var(--text-dim); }
+.lh-dan .td.tat { font-weight: 400; color: var(--text-faint); }
+.lh-dan .td.sai { color: rgb(var(--late-rgb)); }
+.lh-dan .td small { margin-left: 8px; font-size: 13px; font-weight: 400; color: var(--text-dim); }
+.lh-dan .td.sai small { color: inherit; }
+.lh-dan .stt { min-width: 40px; padding: 5px 4px; text-align: center; font-size: 13px; font-weight: 400; color: var(--text-dim); }
+/* dòng không khớp gom một chỗ */
+.lh-le > div { display: grid; grid-template-columns: 40px minmax(0, 360px) 220px 240px; align-items: center; column-gap: 12px; min-height: 44px; border-top: 1px solid var(--line); font-size: 14px; }
+.lh-le b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* nút chữ dẫn tới ô sai (đỏ), cột chưa chắc (vàng) */
+button.lh-do { color: rgb(var(--late-rgb)); }
+button.lh-vang { color: rgb(var(--soon-rgb)); }

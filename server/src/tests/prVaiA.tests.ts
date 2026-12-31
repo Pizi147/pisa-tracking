@@ -650,7 +650,7 @@ export async function runPrVaiATests(t: YThucTestKit) {
     /* N373 phần 2: ô Target dời từ dòng thông tin sang mốc cuối của "Đường tới Target": người sửa được thấy "Điền Target", GV lớp thấy "Đề xuất sửa", người khác thấy "Chưa có". */
     const duong = fs.readFileSync(pathM.join(REPO, 'web/src/modules/students/hoSo/DuongToiTarget.tsx'), 'utf8');
     assert(/data\.viewer\.coTheDeXuatSua \? \(\) => setViecQuanLy\('de-xuat-sua'\)/.test(hs) && /chuDienTarget=\{data\.viewer\.coTheSuaThongTin \? t\('Điền Target'\) : t\('Đề xuất sửa'\)\}/.test(hs)
-      && duong.includes('T == null && onDienTarget ?') && duong.includes("!onDienTarget && t('Chưa có')"),
+      && duong.includes('const dien = st.duocSua ? st.mo : onDienTarget') && duong.includes("!dien && t('Chưa có')"),
       'hồ sơ HV: GV lớp thấy ô Target "Chưa có" + Đề xuất sửa');
     eq(['MB FT 10', 'MB FT 9'].sort((a, b) => d.soSanhLop({ code: a }, { code: b })), ['MB FT 9', 'MB FT 10'], 'soSanhLop');
   });

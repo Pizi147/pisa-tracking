@@ -74,7 +74,7 @@ export async function runPrHvLopViecTests(t: YThucTestKit) {
     assert(d.chuMiniKn(5.0, 6.0) === '✗ 5.0', String(d.chuMiniKn(5.0, 6.0)));
     assert(d.chuMiniKn(6.5, 6.5) === '✓ 6.5', String(d.chuMiniKn(6.5, 6.5)));
     assert(d.chuMiniKn(7.0, 6.5) === '✓ 7.0', 'vượt = đạt');
-    assert(d.chuMiniKn(null, 6.0) === '—', 'null');
+    assert(d.chuMiniKn(null, 6.0) === '–', 'null');
     assert(d.chuMiniKn(6.0, null) === '6.0', 'không kỳ vọng → không ký hiệu');
     assert(d.chuMiniKn(5.0, 6.0, true) === '5.0', 'KCK dưới kỳ vọng không tô / không ✗');
   });

@@ -36,7 +36,7 @@ const MIEN_TABLE: string[] = [
   'web/src/modules/platform/AccountsAdmin.tsx',
   'web/src/modules/platform/QuyenTheoVai.tsx',   // QTV2-QUYEN: ma trận quyền (chỉ đọc) chuyển từ AdminPage
   'web/src/modules/platform/CatalogAdmin.tsx',
-  'web/src/modules/platform/XoaTaiKhoanPanel.tsx',
+  'web/src/modules/students/BangDan.tsx',   // 77d: bảng dán từ Excel, số cột theo vùng dán (khung v80)
   'web/src/modules/students/IntakePanel.tsx',
   'web/src/modules/students/NganTongKet.tsx',
   'web/src/modules/students/StudentDetailPage.tsx',
@@ -62,7 +62,6 @@ const MIEN_CAN: string[] = [
   'web/src/modules/phanTich/YThucPhoiHop.tsx',
   'web/src/modules/platform/QuyenTheoVai.tsx',   // QTV2-QUYEN: ma trận quyền (chỉ đọc) chuyển từ AdminPage
   'web/src/modules/platform/CatalogAdmin.tsx',
-  'web/src/modules/platform/XoaTaiKhoanPanel.tsx',
   'web/src/modules/students/NganTongKet.tsx',
   'web/src/modules/students/XoaHocVienPanel.tsx',
   'web/src/modules/test/keHoach/NganXuatKeHoach.tsx',
@@ -71,6 +70,7 @@ const MIEN_CAN: string[] = [
 const MIEN_TH_DIEU_KHIEN: string[] = [
   'web/src/modules/classes/LuoiTienDo.tsx',   // 42d-1: bấm tên bài ở đầu cột để sửa bài, "Bỏ chọn" ở tên hàng (khung v75)
   'web/src/modules/platform/AccountsAdmin.tsx',
+  'web/src/modules/students/BangDan.tsx',   // 77d: ô chọn trường ở đầu mỗi cột dán (khung v80, N587)
   'web/src/modules/test/keHoach/NganXepLichMt.tsx',
 ];
 

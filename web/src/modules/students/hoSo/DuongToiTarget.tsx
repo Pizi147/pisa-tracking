@@ -10,6 +10,7 @@ import { useChanRoiNhap } from '../../../ui/chanRoiNhap.tsx';
 import { LoiTaiNho } from '../../../ui/ui.tsx';
 import { HopLich, type HangHien, type LuuBody, type TrangThaiLuu } from '../HangLichThi.tsx';
 import { useLuuLich, type LichNay } from '../luuLich.ts';
+import { useSuaTarget, type SuaTargetProps } from './SuaTarget.tsx';
 import { thiThatCua, thiThatTruocCua, type LoTrinhD, type ThiThatD } from './duLieuKn.ts';
 
 /**
@@ -94,17 +95,21 @@ export function HopSuaLich({ cycleId, tenHv, onDong, onDaLuu }: { cycleId: numbe
 
 const Dau = ({ loai, rong }: { loai: Moc['loai']; rong?: boolean }) => <i aria-hidden className={`hs-dm hs-m-${loai}${rong ? ' rong' : ''}`} />;
 
-export function DuongToiTarget({ cy, attempts, rows, homNay, cu, lichHien, lichThi, onDienTarget, chuDienTarget, onMoLuot, dotId, onChonKn, onPhieu, phu }: {
+export function DuongToiTarget({ cy, attempts, rows, homNay, cu, lichHien, lichThi, onDienTarget, chuDienTarget, suaTarget, onDeXuatTarget, onMoLuot, dotId, onChonKn, onPhieu, phu }: {
   cy: LoTrinhMoc; attempts: LuotMoc[]; rows: readonly HangKn[] | null | undefined; homNay: string;
   /** Lộ trình cũ: không có góc lịch thi. */ cu: boolean;
   /** Lịch thi sắp tới, chữ máy chủ (`dauHoSo.thongTin.thiDuKien`). */ lichHien: { nhan: string; gt: string } | null | undefined;
   /** Người sửa được lịch thi (máy chủ `coTheSuaThongTin`) — thiếu thì chỉ đọc. */ lichThi?: { cycleId: number; tenHv: string; onDaLuu: () => void };
   onDienTarget?: () => void; chuDienTarget: string;
+  /** N586: người đổi thẳng được Target sửa ngay tại chỗ. */ suaTarget?: SuaTargetProps;
+  /** Người chỉ được đề xuất: bấm số Target mở panel đề xuất. */ onDeXuatTarget?: () => void;
   onMoLuot: (id: number) => void; dotId?: number | null; onChonKn: (k: string) => void;
   /** Mở phiếu MT tại chỗ (Fast Track). */ onPhieu?: (id: number, ten: string) => void;
   /** Các nhóm sau dãy điểm (`BaNhom.tsx`), cùng hàng, ngăn bằng vạch. */ phu?: ReactNode;
 }) {
   const [moLich, setMoLich] = useState(false);
+  const st = useSuaTarget(cy.ratio ? undefined : suaTarget);
+  const dien = st.duocSua ? st.mo : onDienTarget, suaSo = st.duocSua ? st.mo : cy.ratio ? undefined : onDeXuatTarget;
   const ds = mocDuong(cy, attempts, homNay), nguong = attempts.find((a) => a.nguongDat != null)?.nguongDat ?? null;
   const T = cy.ratio ? nguong : cy.target, so = (x: number) => (cy.ratio ? pt(x) : fmtBand(x)!);
   const iNay = ds.reduce((a, d, k) => (d.v != null || d.rieng ? k : a), -1), nay = ds[iNay] as Moc | undefined;
@@ -173,13 +178,19 @@ export function DuongToiTarget({ cy, attempts, rows, homNay, cu, lichHien, lichT
       <ol className={`hs-moc${nhieu ? ' hs-m-nhieu' : ''}${cy.ratio ? ' hs-ten-dai' : ''}`}>
         {ds.map(moc)}
         <li className={`hs-m-dich${dat ? ' dat' : ''}`}>
-          <span className="hs-m-o">
-            <b>{T != null ? so(T) : ' '}</b>
-            <i aria-hidden className="hs-dm hs-m-co">{dat ? <svg viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8.4l3 3 6-6.4" /></svg> : <IconCo size={16} />}</i>
-            {T == null && onDienTarget ? <button type="button" className="hs-dien" onClick={onDienTarget}>{chuDienTarget}</button>
-              : <span>{cy.ratio ? t('Mức đạt') : 'Target'}{!cy.ratio && cy.khongCamKet && <> <abbr title={GIAI_THICH_KCK}>{KCK}</abbr></>}</span>}
-            <em>{T == null ? !onDienTarget && t('Chưa có') : dat ? <u>{t('Đã đạt')}</u> : chac != null && <u>-{hieu(T - chac)}</u>}</em>
-          </span>
+          {(() => {
+            const bam = !st.o && T != null && !!suaSo;
+            const trong = <>
+              {st.o ?? <b className={bam ? 'hs-dich' : undefined}>{T != null ? so(T) : ' '}</b>}
+              <i aria-hidden className="hs-dm hs-m-co">{dat ? <svg viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8.4l3 3 6-6.4" /></svg> : <IconCo size={16} />}</i>
+              {T == null && !st.o && dien ? <button type="button" ref={st.nutRef} className="hs-dien" onClick={dien}>{chuDienTarget}</button>
+                : <span>{cy.ratio ? t('Mức đạt') : 'Target'}{!cy.ratio && cy.khongCamKet && <> <abbr title={GIAI_THICH_KCK}>{KCK}</abbr></>}</span>}
+              <em>{T == null ? !dien && t('Chưa có') : dat ? <u>{t('Đã đạt')}</u> : chac != null && <u>-{hieu(T - chac)}</u>}</em>
+            </>;
+            return bam ? <button type="button" ref={st.nutRef} aria-label={`${t('Sửa')} Target ${so(T!)}`} onClick={suaSo}>{trong}</button>
+              : <span className="hs-m-o">{trong}</span>;
+          })()}
+          {st.daLuu}
         </li>
       </ol>
     </>}

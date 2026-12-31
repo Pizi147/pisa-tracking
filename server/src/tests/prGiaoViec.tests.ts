@@ -812,11 +812,12 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(!b.some((d) => d.startsWith('N67')), `chạy lại không đổi: ${b.join(' | ')}`);
   }));
 
-  await checkAsync('N69 + E-4 + E-5 + E-7 (mất vai một chi nhánh · xem trước nói đúng · Khôi phục ≤ 15 phút trả lại) · xoá tài khoản / gỡ hết vai → Case / PA / tín hiệu / lần xử lý người nghỉ đứng tên về người theo luật (lịch sử); đổi vai còn vai không chuyển; HV không đang học → để nguyên; Khôi phục không trả', () => thu(async () => {
+  await checkAsync('N69 + E-4 + E-5 + E-7 (mất vai một chi nhánh · xem trước nói đúng · Khôi phục ≤ 15 phút trả lại) · xoá tài khoản / gỡ hết vai → Case / PA / tín hiệu / lần xử lý người nghỉ đứng tên về Head, Case chờ người theo luật (lịch sử); đổi vai còn vai không chuyển; HV không đang học: tín hiệu, lần xử lý vẫn về Head; Khôi phục không trả', () => thu(async () => {
     const NOW = new Date().toISOString();
+    const { headCua } = await import('../worklist/nguoiNhan.ts');
     const gvL = mot(`SELECT user_id FROM teacher_assignments WHERE class_id = ? AND status = 'active' AND skill = 'listening' ORDER BY id LIMIT 1`, lop)?.user_id ?? null;
     const cn = mot(`SELECT user_id FROM teacher_assignments WHERE class_id = ? AND status = 'active' AND is_core = 1 ORDER BY id LIMIT 1`, lop).user_id as number;
-    const luat = gvL ?? cn;
+    const luat = gvL ?? cn, head = headCua(mot('SELECT branch_id b FROM classes WHERE id = ?', lop).b) as number;   // Đợt 76b (N581 câu 5): tín hiệu, lần xử lý về Head; Case vẫn chờ người theo luật nhận
     const tao = (nghi: number, sid: number) => {
       const caseId = Number(conn.prepare(`INSERT INTO sos_cases (student_id, topic, category, origin_kind, status, sos_level, title, detected_at, created_at, owner_user_id)
         VALUES (?, 'listening', 'listening', 'teacher_report', 'open', 1, 'N69', ?, ?, ?)`).run(sid, TODAY, NOW, nghi).lastInsertRowid);
@@ -832,8 +833,8 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     /* N140 PR-A2 (sửa N69 phần Case): Case + PA ở lại người nghỉ, Case CHỜ người theo luật nhận (`cho_nhan`); tín hiệu / lần xử lý chuyển ngay như cũ. */
     const choNhan = (caseId: number) => mot(`SELECT nguoi_moi m FROM viec_han_lan WHERE loai = 'cho_nhan' AND viec_id = ?`, caseId)?.m ?? null;
     const dung = (ids: ReturnType<typeof tao>, nghi: number, ten: string) => {
-      assert(JSON.stringify(chu(ids)) === JSON.stringify([nghi, nghi, luat, cn]) && choNhan(ids.caseId) === luat,
-        `${ten}: ${JSON.stringify(chu(ids))} ≠ ${JSON.stringify([nghi, nghi, luat, cn])} · chờ nhận ${choNhan(ids.caseId)} ≠ ${luat}`);
+      assert(JSON.stringify(chu(ids)) === JSON.stringify([nghi, nghi, head, head]) && choNhan(ids.caseId) === luat,
+        `${ten}: ${JSON.stringify(chu(ids))} ≠ ${JSON.stringify([nghi, nghi, head, head])} · chờ nhận ${choNhan(ids.caseId)} ≠ ${luat}`);
       assert(hang(`SELECT action FROM audit_logs WHERE entity_type = 'case_signal' AND entity_id = ? AND action = 'signal.owner_assign'`, ids.tinId).length === 1, `${ten}: nhật ký tín hiệu`);
     };
     /* Xoá tài khoản. */
@@ -867,7 +868,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     conn.prepare('UPDATE case_signals SET updated_at = ? WHERE id = ?').run('2099-01-01T00:00:00.000Z', iff.tinId);
     conn.prepare('UPDATE discipline_measures SET updated_at = ? WHERE id = ?').run('2099-01-01T00:00:00.000Z', iff.xlId);
     const trongHan: any = xoaTK.khoiPhucTaiKhoan(P.admin, f.userId);
-    assert(chu(iff)[0] === f.userId && chu(iff)[1] === f.userId && chu(iff)[2] === luat && chu(iff)[3] === cn && chu(iff2)[0] === f.userId && choNhan(iff2.caseId) === null, `E-7: việc chưa sửa trả lại, việc đã sửa giữ (Case chờ nhận chưa ai nhận — bỏ chờ): ${JSON.stringify([chu(iff), chu(iff2)])}`);
+    assert(chu(iff)[0] === f.userId && chu(iff)[1] === f.userId && chu(iff)[2] === head && chu(iff)[3] === head && chu(iff2)[0] === f.userId && choNhan(iff2.caseId) === null, `E-7: việc chưa sửa trả lại, việc đã sửa giữ (Case chờ nhận chưa ai nhận — bỏ chờ): ${JSON.stringify([chu(iff), chu(iff2)])}`);
     assert(trongHan.canhBao.some((c: string) => /đã được sửa tiếp/.test(c)), `E-7: báo việc giữ nguyên: ${trongHan.canhBao.join(' | ')}`);
     const g = taiKhoan('nghi8', 'teacher');
     const ig = tao(g.userId, moiEm());
@@ -917,13 +918,13 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     const ic = tao(c.userId, moiEm());
     voiXacNhan(() => accounts.setRoles(P.admin, c.userId, [{ role: 'consultant', branches: ['MB'] }]));
     assert(chu(ic).every((x) => x === c.userId), `còn vai: giữ ${JSON.stringify(chu(ic))}`);
-    /* Em không đang học (không ghi danh active) → không có người theo luật → để nguyên (= chưa có người). */
+    /* Em không đang học (không ghi danh active): không có người theo luật; Case, PA để nguyên, tín hiệu và lần xử lý về Head (Đợt 76b). */
     const d = taiKhoan('nghi4', 'teacher');
     const sid = moiEm();
     const id = tao(d.userId, sid);
     conn.prepare(`UPDATE enrollments SET status = 'paused' WHERE student_id = ? AND status = 'active'`).run(sid);
     xoaTK.xoaTaiKhoan(P.admin, d.userId);
-    assert(chu(id).every((x) => x === d.userId), `không ai: để nguyên ${JSON.stringify(chu(id))}`);
+    assert(JSON.stringify(chu(id)) === JSON.stringify([d.userId, d.userId, head, head]), `HV nghỉ học: ${JSON.stringify(chu(id))}`);
   }));
 
   await checkAsync('E-3 (N69) · gỡ hết vai (phân công lớp chưa đóng): người nghỉ không còn được chọn làm chủ Case mới của lớp', () => thu(async () => {

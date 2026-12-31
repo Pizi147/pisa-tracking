@@ -374,7 +374,7 @@ export type DaiLop = {
   /** OV-3c: lớp FT — số đợt em vào từ FOU/BE/ELE còn trong 4 tuần (cách xem "Kết quả đầu ra"); 0 = ẩn. */
   kqdrDot: number;
   /** PR-B: việc bàn giao đổi GV của lớp — đang mở (người viết `viet`, QL / GV cũ `doc`) và đã xong ≤ 14 ngày (GV mới, QL — `doc`). */
-  banGiaoGv: { id: number; monNgan: string[]; nguoiMoi: string; nguoiCu: string; du: number; tong: number; han: string; vai: 'viet' | 'doc'; xong: boolean }[];
+  banGiaoGv: { id: number; monNgan: string[]; nguoiMoi: string; nguoiCu: string; du: number; tong: number; han: string; /** `nhan` (Đợt 77c): GV nhận môn, phiếu còn dở; `du` = số HV đã xác nhận, đọc được. */ vai: 'viet' | 'doc' | 'nhan'; xong: boolean }[];
   /** PR-B: người xem là GV cũ chỉ xem lớp này (đã hết ô, còn hạn): `den` = "ít nhất tới"; `banGiao` = việc bàn giao còn mở của chính người đó. */
   xemTam: { /** Từng người nhận: các môn được giao, từ ngày nào (một người nhận khác ngày: mỗi ngày một mục). */ giao: { id: number; ten: string; monNgan: string[]; tu: string }[]; den: string; /** N550: còn việc cũ — xem tới khi xong, không theo `den`. */ conViec?: true; banGiao: { id: number; du: number; tong: number } | null } | null;
   /** N407 ②: người xem chưa dạy lớp, có lịch đổi GV đang chờ (chỉ xem): các ô của lần gần nhất. */
@@ -433,7 +433,7 @@ export type PhieuMon = {
   canGhi: boolean;
 };
 export type PhieuEm = {
-  lenhId: number; studentId: number; ten: string; maHv: string; huong: string; trangThaiLenh: string;
+  lenhId: number; studentId: number; ten: string; ngaySinh: string | null; maHv: string; huong: string; trangThaiLenh: string;
   lopDich: { id: number; code: string } | null; tuan: string; ngayXemLai: string | null;
   /** BAN-GIAO-DOT: đợt của em = Thứ Hai tuần chuyển (`tuanDotBanGiao`). */
   dot: string;
@@ -454,6 +454,8 @@ export type PhieuEm = {
   gvcnCung: boolean;
   /** N577: người xem xác nhận được phiếu này (GVCN cũ còn dạy một môn: chỉ phiếu ra lúc mình giữ lớp, N83). `cuaGvcnCu`: phần GVCN cũ, GVCN mới chọn được nhưng không tick sẵn. */
   xacNhanDuoc: boolean; cuaGvcnCu: boolean;
+  /** Đợt 77c: ai còn nợ xác nhận HV này (GVCN cũ giữ phiếu, người được giao tay…), tên ở nhóm "Chờ {tên} xác nhận". Đã xác nhận thì null. */
+  choTen: string | null;
   /** L05 c7 (PTA chốt 09/12): môn GVCN / QL đã bỏ khỏi bàn giao của em — dòng mờ "Khôi phục"; không trong `mon`, không đếm. */
   monBo: { ma: string; ten: string; ngan: string }[];
 };

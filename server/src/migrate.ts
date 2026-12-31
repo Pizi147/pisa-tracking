@@ -158,6 +158,7 @@ import { migratePrDonNguoiChamS } from './migrate/prDonNguoiChamS.ts';
 import { migratePrDot65c } from './migrate/prDot65c.ts';
 import { migratePrDot67a } from './migrate/prDot67a.ts';
 import { migratePrDot69 } from './migrate/prDot69.ts';
+import { migratePrDot76a } from './migrate/prDot76a.ts';
 import { migratePrResetHanCase, themCotHanThemPa } from './migrate/prResetHanCase.ts';
 import { migratePrTd7a } from './migrate/prTd7a.ts';
 import { migratePrOv15d } from './migrate/prOv15d.ts';
@@ -866,6 +867,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrDot62f(conn, applied));
   /* Đợt 69 (N568): lần xử lý của lộ trình RF mang mã thang RF; cột `kind_goc` + trigger đổi lộ trình. */
   buoc(() => migratePrDot69(conn, applied));
+  /* Đợt 76a (N582): bảng TVV đã từng phụ trách HV + trigger; bù một lần từ nhật ký. */
+  buoc(() => migratePrDot76a(conn, applied));
   /* Đợt 62g (N541): một lần — lượt đã hết chốt mà còn việc SOS về tạm (khoá demo_config). Xoá tin nên đứng sau mọi bước có thể sinh tin. */
   buoc(() => { migrateDot62g(conn, applied); });
 

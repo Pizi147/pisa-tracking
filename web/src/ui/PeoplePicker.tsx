@@ -8,7 +8,7 @@ import { ToKhop } from './ToKhop.tsx';
 import { NoiTren } from './NoiTren.tsx';
 import { useBamNgoai } from './useBamNgoai.ts';
 import { useDienThoai } from './TheDong.tsx';
-import { buocDanhSach, chotChuGo, docChuoiGanDay, locNguoiChon, skillShort, themGanDay, xepGanDay, type MucGanDay, type NguoiChon } from '@shared/domain/index.ts';
+import { O_TRONG, buocDanhSach, chotChuGo, docChuoiGanDay, locNguoiChon, skillShort, themGanDay, xepGanDay, type MucGanDay, type NguoiChon } from '@shared/domain/index.ts';
 import { useSession } from '../lib/session.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -126,7 +126,7 @@ export const phuTutor = (x: TutorChon) => x.loai === 'gv'
 /** `dạy L · R lớp này` · hoặc `vai · chi nhánh` cho một dòng kết quả tìm. */
 function nguoiContextOf(r: NguoiKetQua): string {
   if (r.cungLop && r.monDay.length) return t('dạy {mon} lớp này', { mon: r.monDay.map(skillShort).join(' · ') });
-  return [r.role, r.branches.join('/')].filter(Boolean).join(' · ') || (r.cungLop ? t('dạy lớp này') : '—');
+  return [r.role, r.branches.join('/')].filter(Boolean).join(' · ') || (r.cungLop ? t('dạy lớp này') : O_TRONG);
 }
 
 /** GD-5 (mockup ⑤ A2, A5): nhóm "liên quan trước" của `/ref/nguoi` — GV của lớp → cùng chi nhánh → chi nhánh khác (máy chủ đã xếp). */
@@ -426,7 +426,7 @@ export function ChonNguoi({
     else if (value?.kieu === 'tai_khoan') { chinh = value.ten; phu = value.phu ?? ''; }
     else if (value?.kieu === 'ngoai') { chinh = value.ten; phu = value.phu ?? t('ngoài hệ thống'); }
     else if (khongDoi !== undefined) { chinh = t('Không đổi · hiện: {gt}', { gt: khongDoi }); phu = ''; }
-    else { chinh = macDinhTrong ?? (disabled ? t('Chưa chọn') : '—'); phu = ''; }
+    else { chinh = macDinhTrong ?? (disabled ? t('Chưa chọn') : O_TRONG); phu = ''; }
     const coGt = !!value;
 
     return (
@@ -525,7 +525,7 @@ export function ChonNguoi({
         }}
       />
       {/* 375 toàn màn: số đếm ở đầu màn (mockup ⑤ A7), không lặp trong ô. ✕ xoá chữ luôn sát mép phải (#1602: lề 7, tâm = tâm ô). */}
-      {nhieu && !manMo && <span className={`dem-chon${day ? ' day' : ''}`}>{nhieu.chon.length} / {nhieu.toiDa}</span>}
+      {nhieu && !manMo && <span className={`dem-chon${day ? ' day' : ''}`}>{nhieu.chon.length}/{nhieu.toiDa}</span>}
       {term
         ? <button type="button" className="oc-bo" aria-label={t('Xoá chữ')} onMouseDown={(e) => e.preventDefault()}
             onClick={(e) => { e.stopPropagation(); setTerm(''); setOpen(true); inputRef.current?.focus(); }}>✕</button>
@@ -606,7 +606,7 @@ export function ChonNguoi({
           <div className="oc-man-dau">
             <button type="button" className="nut-lui" aria-label={t('Quay lại')} onClick={() => { roiO(); onBlur?.(); }}>‹</button>
             <h2>{ten}</h2>
-            {nhieu && <span className="dem-chon">{nhieu.chon.length} / {nhieu.toiDa}</span>}
+            {nhieu && <span className="dem-chon">{nhieu.chon.length}/{nhieu.toiDa}</span>}
           </div>
           <div className="oc-man-tim">{oGo}</div>
           {danhSach}

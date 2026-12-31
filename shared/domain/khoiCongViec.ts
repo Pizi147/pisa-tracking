@@ -4,12 +4,12 @@
  */
 import { gopDeHien, gopViecTheoLop, laChaSos, laViecChamCheo, longViecConSos, soSanhDongViec, type ViecGopDuoc } from './gopViec.ts';
 import { NHAN_LOAI_VIEC } from './chuong.ts';
-import { NHOM_VIEC, dongNhinThay, donViDem, nhomCuaViec, type NhomViec } from './tongQuan.ts';
+import { NHOM_VIEC, dongNhinThay, donViDem, locNhieuNguoi, nhomCuaViec, type NhomViec } from './tongQuan.ts';
 
 /** Việc máy chủ trả (chưa gộp) → dòng của khối, hạn gần trước: gộp và lồng như Công việc, HV cùng loại việc dưới một dòng "n HV", Chấm Test mỗi tuần một dòng. */
 export function dongKhoi<T extends ViecGopDuoc>(ds: readonly T[], homNay: string): T[] {
   const nhan = (g: string) => NHAN_LOAI_VIEC[g] ?? g;
-  const dong = dongNhinThay(longViecConSos(gopViecTheoLop(ds.filter((x) => !laViecChamCheo(x)), nhan) as T[]));
+  const dong = dongNhinThay(locNhieuNguoi(longViecConSos(gopViecTheoLop(ds.filter((x) => !laViecChamCheo(x)), nhan) as T[])));
   return gopDeHien(dong.sort(soSanhDongViec), nhan, homNay, undefined, true) as T[];
 }
 /** Số của khối = đơn vị đếm của trang Công việc (`donViDem`, HV × việc). Mọi số của khối đi qua đây. */

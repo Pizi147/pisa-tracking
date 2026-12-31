@@ -145,6 +145,11 @@ export function dongViecLuuTru(actorUserId: number | null, studentId: number, ng
     ...(giaoXuLy.length ? { giaoXuLy } : {}), ...(khung.length ? { khung } : {}), ...(viecTay.length ? { viecTay } : {}), ...(sosMo.length ? { sosMo } : {}) };
 }
 
+/** TRONG tx: Hoàn tác Học lại đưa HV về Kết thúc học → việc Trao đổi với PH mở từ lúc quay lại đóng như lúc vào Lưu trữ. */
+export function dongBaoPhLuuTru(studentId: number): void {
+  db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = '${MA}', bo_boi = NULL, bo_luc = ? WHERE student_id = ? AND trang_thai = 'mo'`).run(nowIso(), studentId);
+}
+
 /**
  * N273 c1: khôi phục Case mà lần Tạm dừng trước Đợt 62 bỏ vào Thùng rác — chỉ Hoàn tác Tạm dừng (N539 ①: Quay lại học không mở lại). Mục đã khôi phục / hết hạn / gốc đổi → bỏ qua
  * (mục vẫn ở Quản trị › Đã xoá). Trả id Case đã về. Gọi trong giao dịch của nơi gọi.

@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import { addDaysIso, deadlineView, fmtBand, lyDoHuyTuMa, mucHan, ngayNgan, nhanHan, nhanQuaHan, TONE_TRANG_THAI, type BadgeTab, type DeadlineKind, type PaKy } from '@shared/domain/index.ts';
+import { CHU_CASE_MO, O_TRONG, addDaysIso, chuNhanSos, deadlineView, fmtBand, lyDoHuyTuMa, mucHan, ngayNgan, nhanHan, nhanQuaHan, TONE_TRANG_THAI, type BadgeTab, type DeadlineKind, type PaKy } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from './ngayNghiepVu.ts';
 import { IconKhong } from './BieuTuong.tsx';
 import { t } from '@shared/i18n/index.ts';
@@ -46,7 +46,7 @@ export function QuaHan({ ngay, mo }: { ngay: number | null; /** Chỗ gọi cũ 
  *   1 · KẾT QUẢ HỌC TẬP (`NhanKq`, `CHIP_VUONG`): góc 4 px, viền 1 px màu nghĩa, nền thẻ, ✓ ✗ – đứng đầu.
  *   2 · LỊCH THI (`NhanLich`): nền xanh lơ đặc, góc 2 px, không viền màu kết quả — "Đã thi · chờ KQ" không thể nhầm Đạt.
  *   3 · TIẾN ĐỘ XỬ LÝ (`Nhan`, `CHIP_TRON`): viên tròn nền xám nhạt + chấm màu; sắp hạn / quá hạn: nền nhạt cùng họ (V22: chỉ màu, không biểu tượng).
- *   4 · MỨC SOS (`ChipSos`, `lopSos`): cùng họ góc 4 px với kết quả (C23); mức tách bằng độ đặc nền (rỗng · nền vừa · đặc) + chữ "SOS n".
+ *   4 · MỨC SOS (`NhanS`, `ChipSos`, `lopSos`): cùng họ góc 4 px với kết quả (C23); mức tách bằng độ đặc nền (rỗng · nền vừa · đặc) + chữ "S1 S2 S3" (N589).
  * Họ tròn viền trong suốt (tông có viền thì đè); tông viền đứt dùng `!border-current`.
  */
 /** GV-2 (mockup v22 G1 `.ntd`): chip NGƯỜI (theo dõi) 28 px — tên + vai nhỏ, ✕ tròn 22 px bên trong (`NUT_X_CHIP`; 375: 32 / 28). */
@@ -122,7 +122,29 @@ export function OKhongDiem({ huyKn, vangKn, k }: { huyKn?: Readonly<Record<strin
   if (ma !== undefined) return <OHuyTheoMa ma={ma} />;
   return dangVangKn(vangKn, k) ? <span className="text-dim">{t('Vắng')}</span> : <>{fmtBand(null)}</>;
 }
-/** Khung chip SOS (cùng họ góc 4 px với kết quả — C23). */
+/** N589: ô chưa có số, một kiểu cả web — "–" mờ. Chỗ cần chuỗi (không phải JSX): `O_TRONG` (shared). */
+export const OTrong = () => <span className="text-faint">{O_TRONG}</span>;
+/**
+ * N589: SOS CỦA MỘT HV — nhãn "S1 · S2 · S3" ngay sau tên, mọi màn (dáng dòng việc Công việc). Tạm = viền đứt + chữ "tạm".
+ * Kỹ năng là ô riêng, chỉ ở chỗ cần (`KnSos`). Cần hộp "Vì sao" thì dùng `ChipSos`.
+ */
+export const NhanS = ({ muc, tam }: { muc: number; tam?: boolean }) => (
+  <span className={`cv-nhan ${lopSos(muc, tam)} ${tam ? '!h-5' : ''}`}><span aria-hidden>{chuNhanSos(muc, tam)}</span><span className="sr-only">{tam ? t('SOS {n} tạm', { n: muc }) : `SOS ${muc}`}</span></span>
+);
+export const KnSos = ({ kn }: { kn: readonly string[] }) => (kn.length ? <span className="cv-kn-nhom">{kn.map((k) => <span key={k} className="cv-kn">{k}</span>)}</span> : null);
+/** N589: SỐ HV THEO MỨC SOS — "S3 1  S2 2  S1 4", mức nặng trước, số ngoài nhãn; mức 0 HV không hiện. `onMuc`: bấm lọc / mở danh sách. */
+export function DemMuc({ dem, onMuc, doc }: { dem: Readonly<Partial<Record<1 | 2 | 3, number>>>; onMuc?: (muc: 1 | 2 | 3) => void; /** Tên đọc của một mức, mặc định "SOS 3: 1 HV". */ doc?: (muc: 1 | 2 | 3, n: number) => string }) {
+  return <>{([3, 2, 1] as const).map((m) => {
+    const n = dem[m] ?? 0;
+    if (!n) return null;
+    const ten = doc?.(m, n) ?? t('SOS {muc}: {n} HV', { muc: m, n });
+    const than = <><span aria-hidden className="contents"><span className={`cv-nhan ${lopSos(m)}`}>S{m}</span><span>{n}</span></span><span className="sr-only">{ten}</span></>;
+    return onMuc ? <button key={m} type="button" className="sos-dem nut" title={ten} onClick={() => onMuc(m)}>{than}</button> : <span key={m} className="sos-dem" title={ten}>{than}</span>;
+  })}</>;
+}
+/** N589: CASE CHƯA CHỐT — "Đang mở" viền tròn, không nền, không chấm. Case "Đang chờ" và trạng thái khác dùng nhãn riêng của chúng. */
+export const CaseMo = () => <span className="case-mo">{CHU_CASE_MO}</span>;
+/** Khung chip SOS (cùng họ góc 4 px với kết quả — C23). N589: chữ mới dùng `NhanS` / `DemMuc`; lớp này còn cho chip kết quả "Đạt" cạnh cột SOS. */
 export const CHIP_SOS = 'inline-flex h-[22px] min-w-[30px] shrink-0 items-center justify-center whitespace-nowrap rounded px-2 text-xs font-semibold leading-none tabular-nums';
 
 /** Nhóm 1 — KẾT QUẢ HỌC TẬP: Đạt ✓ · Chưa đạt ✗ · Chưa đủ dữ liệu – (viền đứt). Ký hiệu đứng đầu, không chỉ màu. */
@@ -268,10 +290,9 @@ export const chuBadgeTab = (b: BadgeTab) => {
   const phan = [b.quaHan ? t('{n} quá hạn', { n: b.quaHan }) : null, b.ganHan ? t('{n} gần hạn', { n: b.ganHan }) : null].filter(Boolean).join(', ');
   return b.yeuCau ? t('{phan} trong {n} yêu cầu', { phan, n: b.n }) : t('{phan} trong {n} việc', { phan, n: b.n });
 };
-/** Badge tab MỜ (mockup v21 `.bd.mo`): viên tròn chỉ đếm — nền bề mặt 2, chữ mờ; dùng ở `HangTab` (`so`) và tab Chấm Speaking. */
+/** N590: SỐ CẠNH TIÊU ĐỀ / TAB — mỗi số một viên tròn nhỏ nền nhạt (cao 18), chỉ đếm; dùng ở `HangTab` (`so`), tiêu đề khối, tab Chấm Speaking. Quá hạn: `BadgeTabSo` (viên đỏ). Tên cũ giữ cho chỗ gọi. */
 export const BadgeMo = ({ so, chu }: { so: ReactNode; chu?: string }) => (
-  <span title={chu} className="inline-flex h-[22px] min-w-[22px] shrink-0 items-center justify-center gap-0.5 rounded-full border px-1.5 text-xs font-bold tabular-nums text-dim surface-2"
-    style={{ borderColor: 'var(--line-strong)' }}>{so}</span>
+  <span title={chu} className="so-dem">{so}</span>
 );
 const BADGE_TAB = 'inline-flex h-[22px] min-w-[22px] shrink-0 items-center justify-center rounded-full border px-1.5 text-xs font-bold tabular-nums';
 const BADGE_DO = 'border-[rgb(var(--late-line-rgb))] bg-late-bg text-late';

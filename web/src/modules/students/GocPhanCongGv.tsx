@@ -10,13 +10,14 @@ import { useDienThoai, useManHinh } from '../../ui/TheDong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import type { NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
 import { DongLuuO, HopChoDoi, HopLuuPhanCong, hopCaseVanO, luuThang, type LopLuuPc, type LuuTaiO } from '../classes/HopLuuPhanCong.tsx';
+import { HopDoiNguoi } from '../platform/HopChuyenNguoi.tsx';
 import { BangLopPc } from './phanCongGv/BangLopPc.tsx';
 import { ChonGvPc, OGv, type TrangThaiO } from './phanCongGv/OGv.tsx';
 import { DaiToPc, TongHopPc } from './phanCongGv/TongHopPc.tsx';
 import { TheLopPc } from './phanCongGv/TheLopPc.tsx';
 import { ThanhLuuPc } from './phanCongGv/ThanhLuuPc.tsx';
 import {
-  chonCuaLop, conTrongGocPc, demPhanCong, doiTheoO, duongHoSoGiaoVien, gopNhapBanMoi, kiemDongPc, laCapBanGiao, laVaiQuanLy, locLopPc, lopSauNhap, luuNgayDuoc, moRongPhanCong,
+  boDauPc, chonCuaLop, conTrongGocPc, demPhanCong, doiTheoO, duongHoSoGiaoVien, gopNhapBanMoi, kiemDongPc, laCapBanGiao, laVaiQuanLy, locLopPc, lopSauNhap, luuNgayDuoc, moRongPhanCong,
   nhanDayDuoc, oDongPc, oPhanCong, oThieuLop, oThieuPc, oTrongPc, slotsDongPc, tenMonNgan, tuanLich,
   type ChonDongPc, type DemGv, type DoiO, type GocNhapPc, type GvPc, type KetQuaLuuPc, type LopPc, type SlotPhanCong, type TrangPhanCongGv, type XemTruocLuu,
 } from '@shared/domain/index.ts';
@@ -72,6 +73,7 @@ export function GocPhanCongGv({ branchId, khung, chonKhung, q, onQ, coTheTaoLop,
   const [hopCho, setHopCho] = useState<{ classId: number; neo: HTMLElement | null } | null>(null);
   const [dangSuaThe, setDangSuaThe] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [thay, setThay] = useState<number | null>(null);
   const oRef = useRef(new Map<string, HTMLButtonElement>());
   const thanhLuu = useRef<HTMLButtonElement>(null);
 
@@ -397,6 +399,9 @@ export function GocPhanCongGv({ branchId, khung, chonKhung, q, onQ, coTheTaoLop,
         value={q} onChange={(e) => onQ(e.target.value)} />
     </span>
   );
+  /* Đợt 77e: ô tìm ra đúng một GV đang giữ lớp thì thay người đó ở mọi lớp một lần. Còn dòng nháp thì lưu nháp trước. */
+  const gvKhop = chiXem || !q.trim() || soLopNhap || !hien.length ? [] : gv.filter((g) => boDauPc(g.ten).includes(boDauPc(q)) && dem.has(g.id)), motGv = gvKhop.length === 1 ? gvKhop[0] : null;
+  const phanMotGv = motGv ? lop.reduce((n, l) => n + oDongPc(l).filter((k) => chonDong(l)[k] === motGv.id).length, 0) : 0;
   const nutThieu = oThieu === 0 && !thieu
     ? <span className="nut-loc nut-loc-tat" aria-disabled="true">{t('Thiếu GV')} <b className="tabular-nums">0</b></span>
     : <button type="button" className="nut-loc" aria-pressed={thieu} aria-label={t('Thiếu GV · {n} ô', { n: oThieu })} title={t('Ô Chưa có + ô của GV đã nghỉ')} onClick={() => setThieu((v) => !v)}>
@@ -422,6 +427,7 @@ export function GocPhanCongGv({ branchId, khung, chonKhung, q, onQ, coTheTaoLop,
           <div className="pc-cong-cu-2">
             <span aria-hidden className="vach-loc max-sm:hidden" />
             {nutThieu}
+            {motGv && <button type="button" className="btn h-9 whitespace-nowrap text-sm font-semibold" onClick={() => setThay(motGv.id)}>{t('Thay {ten} · {n} phần', { ten: motGv.ten, n: phanMotGv })}</button>}
             <span className="phai">
               <span><b>{lop.length}</b> {t('lớp')} · <b>{gv.length}</b> {t('GV')}{soNghi > 0 && !hep && <span className="pc-phu"> {t('({n} đã nghỉ)', { n: soNghi })}</span>}</span>
               {!hep && (
@@ -456,6 +462,7 @@ export function GocPhanCongGv({ branchId, khung, chonKhung, q, onQ, coTheTaoLop,
 
       <TongHopPc dem={dem} demNhap={demNhap} gv={gv} to={to} onTo={batTo} gon={dt} />
 
+      {thay !== null && <HopDoiNguoi userId={thay} cua="gv" onDong={() => setThay(null)} onXong={() => invalidate('/hoc-vien-lop/phan-cong')} />}
       {lopMo && mo && !chiXem && (
         <ChonGvPc neo={oRef.current.get(`${mo.classId}|${mo.khoa}`) ?? null} nhanO={`${nhanO(lopMo, mo.khoa)} ${lopMo.code}`} ds={dsChon(lopMo, mo.khoa)} tamDuoi={dt}
           onChon={(v) => setO(lopMo, mo.khoa, v)} onDong={() => setMo(null)} />

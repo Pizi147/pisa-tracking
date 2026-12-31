@@ -343,7 +343,7 @@ export async function runPrClTests(t: YThucTestKit) {
     const ca: [any, string[], boolean][] = [
       [{ dichFt: true, routeDich: 'LT1', mt0: { tuXep: 'W4 SEP' }, target: { giaTri: 6, nguon: 'gvcn' }, soCase: 2, dongCase: 'ft' },
         ['Đóng lộ trình FOU, mở lộ trình FT LT1', 'Huỷ bài chưa tới tuần', 'MT0 làm đầu vào, tự xếp W4 SEP', 'Target 6.0 (GVCN ghi)', 'Điểm đã có ở lại khoá cũ (xem ở hồ sơ)', '2 Case đang mở: tự đóng “Lên FT”'], false],
-      [{ dichFt: true, routeDich: 'LT2', mt0: { tuXep: null }, target: { giaTri: 'KCK', nguon: 'khoa' } }, ['Đóng lộ trình FOU, mở lộ trình FT LT2', 'Huỷ bài chưa tới tuần', 'MT0 làm đầu vào', 'Target — · KCK (khoá)', 'Điểm đã có ở lại khoá cũ (xem ở hồ sơ)'], false],   // OV-9: KCK chưa có Target → "— · KCK"
+      [{ dichFt: true, routeDich: 'LT2', mt0: { tuXep: null }, target: { giaTri: 'KCK', nguon: 'khoa' } }, ['Đóng lộ trình FOU, mở lộ trình FT LT2', 'Huỷ bài chưa tới tuần', 'MT0 làm đầu vào', `Target ${d.O_TRONG} · KCK (khoá)`, 'Điểm đã có ở lại khoá cũ (xem ở hồ sơ)'], false],   // OV-9: KCK chưa có Target → "– · KCK" (ô trống N589)
       [{ dichFt: true, routeDich: 'LT1' }, ['Đóng lộ trình FOU, mở lộ trình FT LT1', 'Huỷ bài chưa tới tuần', 'Điểm đã có ở lại khoá cũ (xem ở hồ sơ)'], false],
       [{ nguonFt: true, dichFt: true, khoa: 'giu', routeNguon: 'LT1', routeDich: 'LT1', soCase: 1 },   // 43b thay N140: Case sang GV mới kể ở khối "Case đổi GV"
         ['Giữ lộ trình FT LT1', 'MT chưa làm bài chuyển sang lớp mới'], false],

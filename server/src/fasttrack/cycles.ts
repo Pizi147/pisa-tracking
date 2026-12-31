@@ -457,8 +457,8 @@ export function updateCycle(p: Principal, cycleId: number, patch: any, o?: { /**
   /* PR-DUYET (T44): đổi target / lộ trình cần `cycle.edit` — chỉ khi giá trị THẬT SỰ đổi (panel gửi cả ô không sửa). Dự kiến thi giữ `student.edit` (Q7). */
   /* Q29-1: targetScore nhận cả KCK — `reviseTarget` ghi kèm `khong_cam_ket`. */
   /*
-   * PR-Dọn (Q15, VN25): MỘT đường đổi target — đổi thật thì đi qua `reviseTarget` (ghi `cycle_target_revisions` + Hành trình), bắt
-   * `lyDo`; câu UPDATE chung không còn ghi target.
+   * PR-Dọn (Q15, VN25): MỘT đường đổi target — đổi thật thì đi qua `reviseTarget` (ghi `cycle_target_revisions` + Hành trình); `lyDo`
+   * không bắt buộc (N586); câu UPDATE chung không còn ghi target.
    */
   let doiTarget = false;
   const targetGui = patch.targetScore;
@@ -471,7 +471,6 @@ export function updateCycle(p: Principal, cycleId: number, patch: any, o?: { /**
   const doiLoTrinh = patch.route !== undefined && (patch.route ?? null) !== (c.route ?? null);
   if (doiTarget && !giaoMo.includes('targetScore')) require_(p, PERMISSIONS.CYCLE_EDIT, { studentId: c.student_id }, CHI_QL_SUA);
   if (doiLoTrinh && !duocDoiLoTrinh(p, { studentId: c.student_id })) throw forbidden(CHI_QL_SUA);
-  if (doiTarget && !(typeof patch.lyDo === 'string' && patch.lyDo.trim())) throw badRequest('Ghi lý do đổi Target.');
   /*
    * RA-2511 (N6): PATCH lộ trình KHÔNG đổi trạng thái — `status` / `dongCaseKhiKetThuc` gửi lên bị bỏ qua (`map` không có khoá). Đóng lộ trình + Case
    * chỉ qua đường có luật riêng: Bước tiếp sau thi (`loTrinh/buocTiep.ts`), Tạm dừng / Kết thúc học, chuyển lớp — không để GVCN đóng mọi Case một bấm.
@@ -735,7 +734,7 @@ export function reviseTarget(p: Principal, cycleId: number, input: {
   const c = cycleById(cycleId);
   if (!c) throw notFound('Không tìm thấy lộ trình');
   /* `daDuyet`: chỉ quyết định chuyển lớp lúc thi hành truyền — lệnh đã được kiểm quyền lúc ra (như `applyTransition`). */
-  /* OV-8b: TVV / CX (`student.edit_more`) sửa thẳng như QL — cùng đường, cùng lý do bắt buộc, cùng nhật ký. */
+  /* OV-8b: TVV / CX (`student.edit_more`) sửa thẳng như QL — cùng đường, cùng nhật ký. N586: lý do không bắt buộc. */
   if (!o?.daDuyet && !duocSuaTarget(p, c)) require_(p, PERMISSIONS.CYCLE_EDIT, { studentId: c.student_id }, CHI_QL_SUA);   // LPB-1
   /* OV-6b2: lộ trình của chương trình liên tục không có Target — trừ KET / PET (P13: Target Cambridge, số nguyên trong thang, không KCK). */
   if (lienTucKhongKyThi(c)) throw badRequest(CAU_LIEN_TUC.target);
@@ -745,8 +744,7 @@ export function reviseTarget(p: Principal, cycleId: number, input: {
   if (chan) throw chan;
   const effectiveFrom = input.effectiveFrom ?? demoToday();
   if (!isIsoDate(effectiveFrom)) throw badRequest('Ngày hiệu lực không hợp lệ.');
-  const reason = chuTuDo(input.reason, 'Lý do', 2000) ?? '';   // rà Dọn-a P2 (Q4): kiểu + trần, không cắt ngầm
-  if (!reason) throw badRequest('Ghi lý do đổi Target.');
+  const reason = chuTuDo(input.reason, 'Lý do', 2000);   // rà Dọn-a P2 (Q4): kiểu + trần, không cắt ngầm · N586: để trống được (null)
 
   return tx(() => {
     const conn = db();

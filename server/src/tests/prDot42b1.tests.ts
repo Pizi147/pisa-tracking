@@ -98,11 +98,11 @@ export async function runPrDot42b1Tests(t: any) {
   } finally { may.close(); }
 
   // ---------------------------------------------------------------- Việc 2
-  check('42b1-3 · đầu lớp: TVV trước GVCN trong một thẻ; "HV" qua t(); Fast Track có Chấm Test, không gọi diem-theo-luot; Thiếu điểm lọc bảng Mock Test', () => {
+  check('42b1-3 · đầu lớp: người, bốn số trong một thẻ, không danh sách TVV (N585 ⑥); "HV" qua t(); Fast Track có Chấm Test, không gọi diem-theo-luot; Thiếu điểm lọc bảng Mock Test', () => {
     const s = doc('web/src/modules/classes/DauTrangLop.tsx'), ma = s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
     assert(!/ HV`/.test(ma) && !/<\/span> HV/.test(ma) && !/\/> HV\b/.test(ma), 'còn "HV" viết cứng');
     const nguoi = s.slice(s.indexOf('function DongNguoi('));
-    assert(nguoi.indexOf("<u>{t('TVV')}</u>") > 0 && nguoi.indexOf("<u>{t('TVV')}</u>") < nguoi.indexOf('gon.map('), 'TVV phải đứng trước GVCN');
+    assert(!/<u>\{t\('TVV'\)\}<\/u>/.test(ma) && nguoi.indexOf('gon.map(') > 0 && /<KhungBpxl/.test(s), 'đầu lớp: còn danh sách TVV hoặc thiếu BPXL');
     assert(/<section className="card hs-dau"[\s\S]*<DongNguoi[\s\S]*className="lop-so"[\s\S]*\{thieuDiem\}[\s\S]*<\/section>/.test(s), 'người, bốn số, Thiếu điểm cùng một thẻ');
     assert(/coTheXemDiem && !data\.isFastTrack \? duongDiemTheoLuot/.test(s), 'Fast Track còn gọi diem-theo-luot');
     assert(/data\.isFastTrack[\s\S]{0,420}duongLichTest\(\{ classId: data\.id, periodId: tomTat\?\.tuanCham \}\)[\s\S]{0,40}t\('Chấm Test'\)/.test(s), 'Chấm Test chưa mở đúng lớp, đúng tuần');

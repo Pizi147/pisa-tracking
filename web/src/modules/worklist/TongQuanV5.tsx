@@ -165,6 +165,9 @@ export const phuGv = (h: Pick<HangGv, 'mon'>) => h.mon || null;
  * tự gọi nên thường thành hai lời gọi `/my-work` mỗi lần mở trang). Cả ô là link Công việc (MO-TAT-CA 05/11).
  * Chưa có Công việc (không `workSupport`) → không ô.
  */
+/** Công việc "Của tôi", mọi khung: đúng tập badge đã đếm. */
+export const denViecToi = (nav: { workOps?: boolean; workChamDiem?: boolean } | null | undefined): string =>
+  (nav?.workOps || nav?.workChamDiem ? '/cong-viec?nguoi=toi&khung=tat-ca' : '/cong-viec?khung=tat-ca');
 /* `dai` — GD-4 e (⓪ dòng 22, trang-dau-tvv [XM-1]): ô của dải mỏng — số không bấm, giữ "m quá hạn"; nhãn "Việc ›" đổi trang Công việc. */
 export function OViecCuaToi({ dai, khongBam, lienKet }: { dai?: boolean; /** GD-8: đang ở Công việc — nhãn "Việc" không link ([XM-1]). */ khongBam?: boolean;
   /** NHẸ HƠN PR-3 ([XM-P3-5]): Tổng quan v23 không còn dải ô — "Việc của tôi · n ›" thành link gọn ở đầu trang (giữ thao tác XM 3, cùng số badge). */ lienKet?: boolean } = {}) {
@@ -184,7 +187,7 @@ export function OViecCuaToi({ dai, khongBam, lienKet }: { dai?: boolean; /** GD-
   const n = viec?.viec ?? null;
   const bam = !!session.nav.work && !!n;
   /* `khung=tat-ca`: không dùng khung đã nhớ ở Công việc — mở đúng tập đã đếm (mọi khung). */
-  const den = session.nav.workOps || session.nav.workChamDiem ? '/cong-viec?nguoi=toi&khung=tat-ca' : '/cong-viec?khung=tat-ca';
+  const den = denViecToi(session.nav);
   const qh = viec?.viecQuaHan ?? 0;
   if (lienKet) {
     if (!bam) return <span className="text-sm text-dim max-sm:min-h-[44px]">{t('Việc của tôi')} · <span className="tabular-nums">{n ?? '…'}</span></span>;

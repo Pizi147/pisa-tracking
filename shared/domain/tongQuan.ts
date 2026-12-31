@@ -49,7 +49,8 @@ export const nhomCuaViec = (it: { group: string; key?: string; hangMuc?: string 
  * được vẽ thành từng việc dưới tên em (`xepTheoEm`) nên đếm từng việc. Bài Speaking chấm chéo không là việc của ai (T03) → không đếm.
  * MỌI số việc (badge, Công việc, Tổng quan, hồ sơ GV / lớp) đi qua hàm này — cùng số mọi nơi. `canLamNgay` = quá hạn + gần hạn (N148 — badge, chuông, ô "Của tôi").
  */
-export type DongDem = { key: string; studentId: number | null; urgency: string; con?: readonly DongDem[] | null; /** Đợt 25d: dòng "n HV" chỉ để nhìn. */ gopHien?: true };
+export type DongDem = { key: string; studentId: number | null; urgency: string; con?: readonly DongDem[] | null; /** Đợt 25d: dòng "n HV" chỉ để nhìn. */ gopHien?: true;
+  /** Dòng SOS ở màn nhìn việc của nhiều người (`locNhieuNguoi`): việc con của ai cũng đếm. */ nhieuNguoi?: true };
 export const dongNhinThay = <T extends DongDem>(ds: readonly T[]): T[] =>
   ds.flatMap((d) => (d.con?.length && !laChaSos(d as { key?: unknown }) && d.con.every((c) => c.studentId !== null && c.studentId === d.con![0].studentId) ? (d.con as T[]) : [d]));   // YT-3: việc chính SOS giữ dòng
 /**
@@ -60,11 +61,19 @@ export const dongNhinThay = <T extends DongDem>(ds: readonly T[]): T[] =>
 const MOT_DONG_MOT_HV = new Set(['ghi_ket_qua_pa', 'xac_nhan_pa']);
 const MUC_PA = new Set(['no_plan', 'xac_nhan_pa', 'ghi_ket_qua_pa']);
 type DongDemDu = DongDem & { due?: string | null } & Partial<Parameters<typeof khoaDemCu>[0]>;
+const chuDong = (x: unknown): number | null => (x as { ownerId?: number | null }).ownerId ?? null;
+const laChonBuoc = (d: object): boolean => !!(d as { chonBuoc?: unknown }).chonBuoc;
 export function donViDem<T extends DongDem>(ds: readonly T[]): T[] {
   const nang = (u: string) => (u === 'overdue' ? 0 : u === 'today' ? 1 : 2);
   return ds.flatMap((d) => {
-    if (d.con?.length && d.gopHien) return [...d.con] as T[];   // Đợt 25d (N409): dòng "n HV" chỉ để nhìn — đếm từng việc như khi chưa chung dòng
-    if (!d.con?.length || laChaSos(d)) return [d];   // N139: việc chính SOS = MỘT dòng, đếm MỘT (việc con không hiện, không cộng)
+    if (d.con?.length && d.gopHien) return (d.con as readonly T[]).flatMap((c) => (laChaSos(c) ? donViDem([c]) : [c]));   // Đợt 25d (N409): dòng "n HV" chỉ để nhìn — đếm từng việc như khi chưa chung dòng
+    if (!d.con?.length) return [d];
+    /* N583 (thay cách đếm của N139): việc chính SOS và việc con là hai việc riêng — dòng vẫn MỘT, đếm việc chính + việc con CÙNG người giữ. Việc con của người khác
+       đếm ở danh sách của người đó, và ở màn nhìn nhiều người (`nhieuNguoi`). "Chọn bước SOS": việc con cùng người giữ chính là việc chọn, đếm một. */
+    if (laChaSos(d)) {
+      const con = d.con.filter((c) => (chuDong(c) === chuDong(d) ? !laChonBuoc(d) : !!d.nhieuNguoi));
+      return con.length ? [{ ...d, con: undefined }, ...(con as T[])] : [d];
+    }
     /* N269 ⑤ (chủ SP 18/12): dòng gộp của mục Phương án / Kết quả PA = MỘT — số đầu nhóm = số dòng đang hiện (như N266), không đếm theo việc (CV-M1). */
     if ((d.con as unknown as DongDemDu[]).every((c) => MUC_PA.has(c.group ?? ''))) return [[...d.con].sort((a, b) => nang(a.urgency) - nang(b.urgency) || ((a as DongDemDu).due ?? '9999').localeCompare((b as DongDemDu).due ?? '9999'))[0] as unknown as T];
     const nhom = new Map<string, T[]>();
@@ -74,6 +83,36 @@ export function donViDem<T extends DongDem>(ds: readonly T[]): T[] {
       : [[...g].sort((a, b) => nang(a.urgency) - nang(b.urgency) || ((a as DongDemDu).due ?? '9999').localeCompare((b as DongDemDu).due ?? '9999'))[0]]));
   });
 }
+
+/**
+ * Danh sách việc của NHIỀU NGƯỜI ("Tất cả", "Của GV", khối Công việc của lớp, bảng Người quá hạn): dòng SOS đếm việc chính và mọi việc con khớp `khop`, mỗi việc một lần.
+ * Việc chính không khớp thì từng việc con khớp đứng riêng một dòng (như `dongCuaToi`).
+ */
+export const locNhieuNguoi = <T extends DongDem>(ds: readonly T[], khop: (x: T) => boolean = () => true): T[] => ds.flatMap((d) => {
+  if (!laChaSos(d) || !d.con?.length) return khop(d) ? [d] : [];
+  const con = (d.con as readonly T[]).filter(khop);
+  return khop(d) ? [{ ...d, con, nhieuNguoi: true }] : con.filter((c) => !laChonBuoc(d) || chuDong(c) !== chuDong(d));
+});
+/** Việc quản lý riêng của Head / GĐCN / Quản trị (`ownerQl`): không đếm ở bảng Người quá hạn và "Của GV". N583: bước SOS, meeting của họ thì đếm. */
+const BUOC_TUYEN = new Set(['phoi_hop_sos', 'meeting_xep_lich', 'meeting_ket_qua']);
+export const laViecQlRieng = (x: { ownerQl?: boolean; group?: string }): boolean => !!x.ownerQl && !BUOC_TUYEN.has(x.group ?? '');
+
+/** Mức để XẾP CHỖ một dòng (mục "Quá hạn", lọc nhanh): dòng SOS lấy việc gấp nhất trong các việc nó đếm (N583) — việc con trễ không hiện dòng riêng (N139) nên phải tìm được qua dòng này. */
+export const mucDong = (x: { key?: string; urgency: string }): string => {
+  if (!laChaSos(x)) return x.urgency;
+  const u = donViDem([x as unknown as DongDem]).map((y) => y.urgency);
+  return ['overdue', 'today'].find((m) => u.includes(m)) ?? x.urgency;
+};
+/** Hạn GHI ở ô Hạn: màn nhiều người, dòng SOS nằm ở Quá hạn vì việc con trễ (việc chính chưa trễ) → hạn của việc con trễ sớm nhất. Chỗ khác: hạn của chính việc. */
+export const hanHien = (x: object): { due?: string | null; gio?: string | null } => {
+  const it = x as DongDemDu & { gio?: string | null }, han = { due: it.due, gio: it.gio };
+  if (!it.nhieuNguoi || it.urgency === 'overdue') return han;
+  const tre = (donViDem([it]) as (typeof it)[]).filter((y) => y.urgency === 'overdue' && y.due)
+    .sort((a, b) => a.due!.localeCompare(b.due!) || (a.gio ?? '99').localeCompare(b.gio ?? '99'))[0];
+  return tre ? { due: tre.due, gio: tre.gio } : han;
+};
+/** Dòng hiện ở Quá hạn: việc trễ, hoặc dòng SOS ghi hạn việc con trễ (`hanHien`) — để thứ tự dòng theo đúng ô Hạn. */
+export const treHien = (x: { key?: string; urgency: string; nhieuNguoi?: true }): boolean => x.urgency === 'overdue' || (!!x.nhieuNguoi && mucDong(x) === 'overdue');
 
 /**
  * AUDIT-1611 gói 13 (Turso — hồ sơ lớp của GV): việc CỦA TÔI ở MỘT lớp dựng từ `dong` của `/my-work` web ĐÃ NẠP (badge menu) — cùng tập
@@ -118,7 +157,7 @@ export function demDongViec(ds: readonly DongDem[], ngay = ''): DemDongViec {
 export type DongViecToi = DongDem & { mine?: boolean; con?: readonly DongViecToi[] | null };
 /** K2-14: bỏ việc vừa làm (khoá dòng hoặc việc con) khỏi dòng — dòng gộp chỉ giữ việc con còn lại; hết việc con thì bỏ dòng. */
 export const boVuaLam = <T extends DongViecToi>(ds: readonly T[], an: ReadonlySet<string>): T[] => (!an.size ? ds as T[] : ds.flatMap((d) => {
-  if (an.has(d.key)) return [];
+  if (an.has(d.key)) return laChaSos(d) ? (d.con ?? []).filter((c) => !an.has(c.key)) as T[] : [];   // N583: xong việc chính trước, việc con còn mở vẫn là việc
   if (!d.con?.length) return [d];
   const con = d.con.filter((c) => !an.has(c.key));
   return !con.length ? [] : con.length === d.con.length ? [d] : [{ ...d, con }];
@@ -380,7 +419,7 @@ export const cachTuan = (ngay: string, moc: string): number =>
   Math.round((Date.parse(mondayOfDate(ngay.slice(0, 10))) - Date.parse(mondayOfDate(moc.slice(0, 10)))) / (7 * 86_400_000));
 /** Khoảng hạn (`KHOANG_HAN`) của một dòng — mục ở "Mọi việc" và khoá chung dòng (`gopDeHien`). */
 export const khoangHan = (x: { key: string; urgency: string; due?: string | null }, homNay: string): string => {
-  if (x.urgency === 'overdue' || theoDoiQuaHan(x, homNay)) return 'han-qua';
+  if (mucDong(x) === 'overdue' || theoDoiQuaHan(x, homNay)) return 'han-qua';
   if (!x.due) return 'han-khong';
   if (x.due.slice(0, 10) <= homNay) return 'han-hom-nay';
   const n = cachTuan(x.due, homNay);

@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
-import { db, tx } from '../db.ts';
+import { DS_JSON, db, tx } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { cauHinhThu } from '../moiTruong.ts';
-import { ENTRY_SKILLS, PERMISSIONS, duocCapRieng, lyDoCamCapRieng, roleLabel, ROLE_LABEL, VAI_CN_TUY_CHON, VAI_DANG_KY, docSoDienThoai } from '../../../shared/domain/index.ts';
+import { VAI_LEAD_TVV, ENTRY_SKILLS, PERMISSIONS, duocCapRieng, lyDoCamCapRieng, roleLabel, ROLE_LABEL, VAI_CN_TUY_CHON, VAI_DANG_KY, docSoDienThoai } from '../../../shared/domain/index.ts';
 import { HttpError, badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso, padCode } from '../util.ts';
 import { laNgonNgu } from '../../../shared/i18n/index.ts';
 import { COT_PRINCIPAL, laGvSpeaking, principalTuDong, require_, type Principal } from '../permissions.ts';
@@ -10,8 +10,11 @@ import { writeAudit } from './audit.ts';
 import { boOKhongDoi } from './oVuaDoi.ts';
 import { dungMa, guiMa, kiemMa, thuMa } from './maXacNhan.ts';
 import { daXacNhan, voiXacNhan } from './nguCanhRequest.ts';
-import { xemViecKhiXoa } from './viecKhiXoa.ts';
-import { goTinVeBaoPh, veLeadBaoPh, viecBaoPhTheoLuat } from '../yThuc/baoPhTvv.ts';
+import { lopSeThieu, xemViecKhiXoa } from './viecKhiXoa.ts';
+import type { ChonNghi } from './xoaTaiKhoan.ts';
+import { apChia, traChia, type DaChia } from './chiaNghi.ts';
+import { baoLopMatGv, goBaoLopCoLaiGv, goBaoLopMatGv } from '../classes/lienPhongBan.ts';
+import { goTinVeBaoPh, veLeadBaoPh, veLeadMoi, viecBaoPhTheoLuat } from '../yThuc/baoPhTvv.ts';
 import { KHONG_TVV_SQL } from '../worklist/nguoiNhan.ts';
 import { VAI_THEO_DOI, donGiaoHetHieuLuc, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { HOAN_TAC_PHUT_NGUOI_NGHI, chuyenViecNguoiNghi, mucViecGiao, traLaiViecNguoiNghi, veLaiNguoiCu, type KqChuyen, type MucChuyen } from '../cases/owner.ts';
@@ -212,6 +215,7 @@ export function register(input: FormDangKy & { ma?: unknown }): LoginResult {
 function capVaiDangKy(conn: any, userId: number, role: string, codes: string[]) {
   grantRole(conn, userId, role, codes);
   if (VAI_THEO_DOI.has(role)) theoDoiVaiBaoPh({ userId });
+  if (role === VAI_LEAD_TVV) veLeadMoi(userId, null);
 }
 
 /** MH1: kỹ năng "phụ trách được" chỉ là 5 ô nhập L · R · W1 · W2 · S. Tên môn lớp thường (G+V, P…) là của Ô LỚP, không của người. */
@@ -331,7 +335,7 @@ const VAI_TOAN_HE_THONG = ['system_admin', ...VAI_CN_TUY_CHON];
  * OV-11b: kiểm danh sách vai gửi lên (createAccount / setRoles / approve) — mảng đối tượng `{ role, branches: string[] }`, sai dạng → 400
  * (không 500); mã chi nhánh viết hoa. QT-1: vai khác Quản trị / CX mà chưa chọn chi nhánh → 400, không bỏ im lặng.
  */
-function chuanVai(raw: unknown): { role: string; branches: string[] }[] {
+export function chuanVai(raw: unknown): { role: string; branches: string[] }[] {
   if (!Array.isArray(raw)) throw badRequest('Danh sách vai không hợp lệ.');
   return raw.map((r: any) => {
     if (!r || typeof r !== 'object' || typeof r.role !== 'string' || !r.role.trim()) throw badRequest('Vai không hợp lệ.');
@@ -413,6 +417,7 @@ export function createAccount(p: Principal, input: {
     const userId = Number(info.lastInsertRowid);
     for (const r of roles) grantRole(conn, userId, r.role, r.branches);
     if (roles.some((r) => VAI_THEO_DOI.has(r.role))) theoDoiVaiBaoPh({ userId });   // TD-HEAD-CX
+    if (roles.some((r) => r.role === VAI_LEAD_TVV)) veLeadMoi(userId, p.userId);
     if (input.skills?.length && !roles.some((r) => r.role === 'teacher')) throw loiKyNangKhongGv();
     setSkills(conn, userId, input.skills ?? []);
     writeAudit({
@@ -423,6 +428,8 @@ export function createAccount(p: Principal, input: {
   });
 }
 
+/** Vai đứng lớp: hết các vai này ở một chi nhánh thì lớp ở đó mất GV. */
+export const DUNG_LOP = new Set(['teacher', 'manager']);
 const CAU_DOI_VAI = 'Đổi vai sẽ chuyển việc của người này: {hv} HV không còn TVV, {viec} việc, {n} Case / PA. Vẫn lưu?';
 /** HV người này đang là TVV còn hiệu lực. */
 const soHvTvv = (userId: number) => (db().prepare(`SELECT COUNT(*) n FROM students s WHERE s.consultant_user_id = ? AND (s.archived_at IS NULL OR s.status = 'inactive') AND NOT ${KHONG_TVV_SQL('s')}`).get(userId) as { n: number }).n;
@@ -432,7 +439,7 @@ const soHvTvv = (userId: number) => (db().prepare(`SELECT COUNT(*) n FROM studen
  * OV-11b: chưa duyệt → 400 (QT-4, trước đây báo "Đã lưu" mà người đó vẫn không vào được); không tự gỡ vai Quản trị của mình, không gỡ
  * Quản trị cuối cùng (QT-2 — như Xoá tài khoản, `xoaTaiKhoan.ts`); tập vai không đổi → không đóng / chèn, không ghi nhật ký (QT-3).
  */
-export function setRoles(p: Principal, userId: number, roles: { role: string; branches: string[] }[]) {
+export function setRoles(p: Principal, userId: number, roles: { role: string; branches: string[] }[], o: ChonNghi = {}) {
   require_(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true }, 'Chỉ Quản trị hệ thống đổi được vai trò.');
   const conn = db();
   const user = conn.prepare('SELECT * FROM users WHERE id = ?').get(userId) as any;
@@ -475,13 +482,17 @@ export function setRoles(p: Principal, userId: number, roles: { role: string; br
   const chiNhanhThem = (them === null ? (conn.prepare('SELECT id, code FROM branches').all() as { id: number; code: string }[]).filter((b) => !cuMa.has(b.code))
     : them.length ? (conn.prepare(`SELECT id FROM branches WHERE code IN (${them.map(() => '?').join(',')})`).all(...them) as { id: number }[]) : []).map((b) => b.id);
   const chiNhanhMat = mat.length ? (conn.prepare(`SELECT id, name FROM branches WHERE code IN (${mat.map(() => '?').join(',')})`).all(...mat) as { id: number; name: string }[]) : [];
+  /* Đợt 76b (N581 câu 7): chi nhánh mà lần lưu này làm người đó hết vai đứng lớp (GV, Head). */
+  const matGv = [...new Set(cu.filter((g) => DUNG_LOP.has(g.key) && g.code).map((g) => g.code!))].filter((c) => !roles.some((r) => DUNG_LOP.has(r.role) && r.branches.includes(c)));
+  const coGv = [...new Set(roles.filter((r) => DUNG_LOP.has(r.role)).flatMap((r) => r.branches))].filter((c) => !cu.some((g) => DUNG_LOP.has(g.key) && g.code === c));
   const vaiTruoc = [...cu.reduce((m, g) => m.set(g.key, [...(m.get(g.key) ?? []), ...(g.code ? [g.code] : [])]), new Map<string, string[]>())].map(([role, branches]) => ({ role, branches }));
   const doi = () => {
+    const da = o.chia ? apChia(p, userId, o.chia, o.baoDoi !== false, true, roles) : null;   // Đợt 77e: phần đã chọn người nhận ghi trước khi gỡ vai
     const viecPh = viecBaoPhTheoLuat(userId);   // đọc trước khi gỡ vai
     conn.prepare("UPDATE user_roles SET status = 'ended' WHERE user_id = ? AND status = 'active'").run(userId);
     for (const r of roles) grantRole(conn, userId, r.role, r.branches ?? []);
     const roi: NonNullable<Parameters<typeof donGiaoHetHieuLuc>[0]['roi']> = [];
-    donGiaoHetHieuLuc({ userId, roi }, p.userId);   // GV-1 (N58, 2): hết vai ở chi nhánh của việc được giao → việc về người theo luật (có lịch sử)
+    donGiaoHetHieuLuc({ userId, roi, veHead: !o.theoLop, nhan: o.chia?.viec }, p.userId);   // GV-1 (N58, 2): hết vai ở chi nhánh của việc được giao → việc về người theo luật (có lịch sử)
     /* Đợt 71k (N76b): việc Trao đổi với PH người này vừa thôi giữ → Lead TVV của chi nhánh, trước khi đồng bộ người theo dõi. */
     const lead = veLeadBaoPh([...viecPh, ...roi.filter((r) => r.loai === 'bao_ph').map((r) => r.id)], { id: userId, ten: user.full_name }, p.userId);
     if ([...cu.map((g) => g.key), ...roles.map((r) => r.role)].some((k) => VAI_THEO_DOI.has(k))) theoDoiVaiBaoPh({ userId });   // TD-HEAD-CX: thôi / thành Head · CX → dòng theo dõi chuyển theo; không có vai này cả trước lẫn sau → bỏ qua
@@ -489,30 +500,34 @@ export function setRoles(p: Principal, userId: number, roles: { role: string; br
     const hvTvv = cu.some((g) => g.key === 'consultant') || roles.some((r) => r.role === 'consultant')
       ? (conn.prepare('SELECT id FROM students WHERE consultant_user_id = ?').all(userId) as { id: number }[]).map((r) => r.id) : [];
     theoDoiVaiBaoPh({ studentIds: [...new Set([...hvTvv, ...lead.map((m) => m.sid!)])] });
+    if (roles.some((r) => r.role === VAI_LEAD_TVV)) veLeadMoi(userId, p.userId);
     if (hvTvv.length && roles.some((r) => r.role === 'consultant')) goTinVeBaoPh();   // cấp lại vai TVV bằng tay
-    let chuyen: KqChuyen | null = roles.length ? (chiNhanhMat.length ? chuyenViecNguoiNghi(userId, p.userId, undefined, { chiNhanhIds: chiNhanhMat.map((b) => b.id) }) : null) : chuyenViecNguoiNghi(userId, p.userId);
+    let chuyen: KqChuyen | null = roles.length ? (chiNhanhMat.length ? chuyenViecNguoiNghi(userId, p.userId, undefined, { chiNhanhIds: chiNhanhMat.map((b) => b.id), theoLop: o.theoLop, phan: da?.phan }) : null) : chuyenViecNguoiNghi(userId, p.userId, undefined, { theoLop: o.theoLop, roi, phan: da?.phan });
     if (lead.length || roi.length) chuyen = { ...(chuyen ?? { soCase: 0, soPa: 0, soTinHieu: 0, soXuLy: 0, ds: [] }), ...(lead.length ? { soBaoPh: lead.length } : {}) };
     chuyen?.ds.push(...lead, ...mucViecGiao(roi));   // Đợt 63d: Hoàn tác đổi vai trả cả việc giao tay
     /* N140 PR-A2 (chủ SP 07/12): cấp lại vai → Case đang giữ / chờ nhận về lại người này. Rà #2689 (2): chỉ khi lần lưu THÊM vai ở chi nhánh trước đó không có,
        chỉ Case của HV ở các chi nhánh đó (lưu lại vai sẵn có không đụng dòng giữ). */
     if (chiNhanhThem.length) veLaiNguoiCu(userId, p.userId, undefined, { chiNhanhIds: chiNhanhThem });
+    const doiGv = matGv.length && o.baoDoi !== false ? baoLopMatGv(p.userId, userId, (conn.prepare(`SELECT ta.id FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id JOIN branches b ON b.id = c.branch_id
+        WHERE ta.user_id = ? AND ta.status = 'active' AND (ta.effective_to IS NULL OR ta.effective_to >= ?) AND b.code IN (${DS_JSON})`).all(userId, demoToday(), JSON.stringify(matGv)) as { id: number }[]).map((r) => r.id), da?.lo[0]) : [];
+    goBaoLopCoLaiGv(userId, coGv, p.userId);
     const nhatKyId = writeAudit({
       actorUserId: p.userId, action: 'user_roles_set', entityType: 'users', entityId: userId,
       entityLabel: user.full_name,
       before: { roles: vaiTruoc },
-      after: { note: roles.map((r) => `${r.role}:${(r.branches ?? []).join('/') || 'toàn hệ thống'}`).join(' · ') || 'gỡ hết vai', ...(chuyen ? { chuyen } : {}) },
+      after: { note: roles.map((r) => `${r.role}:${(r.branches ?? []).join('/') || 'toàn hệ thống'}`).join(' · ') || 'gỡ hết vai', ...(chuyen ? { chuyen } : {}), ...(doiGv.length ? { doiGv } : {}), ...(da ? { chia: da } : {}) },
     });
-    return { ok: true, nhatKyId, chuyen };   // E-5: web báo số đã chuyển · E-4: `nhatKyId` cho Hoàn tác
+    return { ok: true, nhatKyId, chuyen, ...(da ? { dem: da.dem } : {}) };   // E-5: web báo số đã chuyển · E-4: `nhatKyId` cho Hoàn tác
   };
   /* Đợt 71k (L2-L04): có vai ở một chi nhánh bị gỡ mà HV mất TVV hoặc việc đổi người → hỏi trước, kèm đúng bảng "việc này sang ai" của hộp Xoá (N565); chưa đồng ý thì chưa ghi gì. */
   const vaiSau = new Set(sau.split('|')), matVai = cu.some((g) => !vaiSau.has(`${g.key}:${g.code ?? ''}`) && !vaiSau.has(`${g.key}:`));
-  if (matVai && !daXacNhan(CAU_DOI_VAI)) {
+  if (matVai && !o.chia && !daXacNhan(CAU_DOI_VAI)) {   // Đợt 77e: có `chia` = đã xem hộp chuyển, không xem trước lần nữa
     const hvTruoc = soHvTvv(userId);
     let hv = 0;
-    const xem = xemViecKhiXoa(p, userId, true, () => { const kq = doi(); hv = hvTruoc - soHvTvv(userId); return kq; }, true);
+    const xem = xemViecKhiXoa(p, userId, true, () => { const kq = doi(); hv = hvTruoc - soHvTvv(userId); return kq; }, { hetVai: !roles.length });
     if (hv || xem.tong || xem.casePa.length) {
       const n = xem.casePa.reduce((a, x) => a + x.so, 0);
-      throw loi(409, CAU_DOI_VAI, { hv, viec: xem.tong, n }, { canXacNhan: true, ma: CAU_DOI_VAI, nut: 'Vẫn lưu', viec: { hv, ...xem } });
+      throw loi(409, CAU_DOI_VAI, { hv, viec: xem.tong, n }, { canXacNhan: true, ma: CAU_DOI_VAI, nut: 'Vẫn lưu', viec: { hv, ...xem, lopMat: matGv.length > 0 && !!conn.prepare(`SELECT 1 FROM branches WHERE id IN (${DS_JSON}) AND code IN (${DS_JSON})`).get(JSON.stringify(lopSeThieu(userId).map((l) => l.cn)), JSON.stringify(matGv)) } });
     }
   }
   return tx(doi);
@@ -522,7 +537,7 @@ export function setRoles(p: Principal, userId: number, roles: { role: string; br
  * E-4 (rà sâu): HOÀN TÁC đổi vai — chỉ CHÍNH người đổi, trong `HOAN_TAC_PHUT_NGUOI_NGHI` phút, một lần. Đọc ĐÚNG nhật ký `user_roles_set` (vai trước + việc đã chuyển — không tin web gửi):
  * cấp lại vai cũ rồi trả các việc đã chuyển mà chưa ai sửa tiếp (cùng `traLaiViecNguoiNghi` của Khôi phục tài khoản, E-7).
  */
-export function hoanTacDoiVai(p: Principal, userId: number, nhatKyId: unknown): { ok: true; traLai: number; giu: number; nhatKyIdMoi: number | null; chuyenMoi: ReturnType<typeof chuyenViecNguoiNghi> | null } {
+export function hoanTacDoiVai(p: Principal, userId: number, nhatKyId: unknown): { ok: true; traLai: number; giu: number; giuHv: number; giuLop: string[]; cau: string[]; nhatKyIdMoi: number | null; chuyenMoi: ReturnType<typeof chuyenViecNguoiNghi> | null } {
   require_(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true }, 'Chỉ Quản trị hệ thống đổi được vai trò.');
   const id = Number(nhatKyId);
   if (!Number.isInteger(id) || id <= 0) throw badRequest('Không tìm thấy lần đổi vai để hoàn tác.');
@@ -532,7 +547,7 @@ export function hoanTacDoiVai(p: Principal, userId: number, nhatKyId: unknown): 
   if (nk.actor_user_id !== p.userId) throw forbidden('Chỉ người đổi vai hoàn tác được lần đổi này.');
   if (Date.now() - Date.parse(nk.created_at) > HOAN_TAC_PHUT_NGUOI_NGHI * 60_000) throw conflict(`Đã quá ${HOAN_TAC_PHUT_NGUOI_NGHI} phút — cấp lại vai ở Sửa tài khoản, việc đã chuyển đổi lại ở từng Case.`);
   const truoc = (JSON.parse(nk.before_json ?? '{}').roles ?? []) as { role: string; branches: string[] }[];
-  const ds = (JSON.parse(nk.after_json ?? '{}').chuyen?.ds ?? []) as MucChuyen[];
+  const sau = JSON.parse(nk.after_json ?? '{}') as { chuyen?: { ds?: MucChuyen[] }; doiGv?: number[]; chia?: DaChia }, ds = sau.chuyen?.ds ?? [];
   return tx(() => {
     if (conn.prepare("SELECT 1 AS x FROM audit_logs WHERE entity_type = 'users' AND action = 'user_roles_hoan_tac' AND entity_id = ? AND json_extract(after_json, '$.nhatKyId') = ? LIMIT 1").get(userId, id)) throw badRequest('Lần đổi vai này đã hoàn tác rồi.');
     /* Vai đã đổi tiếp sau lần này (hoặc một Hoàn tác khác) → cấp lại vai cũ sẽ ghi đè lần đổi mới hơn. */
@@ -540,9 +555,11 @@ export function hoanTacDoiVai(p: Principal, userId: number, nhatKyId: unknown): 
     /* Cấp lại vai cũ có thể tự nó chuyển việc (vd lần đổi đó đã THÊM chi nhánh) — Quản trị đã bấm Hoàn tác nên không hỏi lại; trả `nhatKyIdMoi` + `chuyenMoi` để web nêu và cho Hoàn tác tiếp. */
     const lai = voiXacNhan(() => setRoles(p, userId, truoc)) as { nhatKyId?: number; chuyen?: ReturnType<typeof chuyenViecNguoiNghi> };
     const r = traLaiViecNguoiNghi(userId, p.userId, ds);
+    goBaoLopMatGv(sau.doiGv, p.userId);
+    const c = sau.chia ? traChia(p, userId, sau.chia) : null, giuLai = { giuHv: c?.giuHv ?? 0, giuLop: c?.giuLop ?? [], cau: c?.cau ?? [] };   // Đợt 77e: HV, lớp đã đổi tiếp nên giữ, web báo
     goTinVeBaoPh();
-    writeAudit({ actorUserId: p.userId, action: 'user_roles_hoan_tac', entityType: 'users', entityId: userId, after: { nhatKyId: id, ...r } });
-    return { ok: true as const, ...r, nhatKyIdMoi: lai.chuyen ? lai.nhatKyId ?? null : null, chuyenMoi: lai.chuyen ?? null };
+    writeAudit({ actorUserId: p.userId, action: 'user_roles_hoan_tac', entityType: 'users', entityId: userId, after: { nhatKyId: id, ...r, ...giuLai } });
+    return { ok: true as const, ...r, ...giuLai, nhatKyIdMoi: lai.chuyen ? lai.nhatKyId ?? null : null, chuyenMoi: lai.chuyen ?? null };
   });
 }
 

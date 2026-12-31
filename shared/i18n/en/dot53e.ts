@@ -45,8 +45,6 @@ export const EN_DOT53E = {
   'Khoảng ngày không hợp lệ.': 'Invalid date range.',
   'Danh sách phân công không hợp lệ.': 'Invalid assignment list.',
   'Chỉ Head chốt hướng — GVCN ghi Nhận xét.': 'Only a Head sets the direction — the core teacher writes the Comment.',
-  'Chọn lớp trước khi dán dữ liệu không có dòng tiêu đề — web đọc theo mẫu Excel chung (thứ tự cột Fast Track), lớp thường bỏ cột band.':
-    'Choose a class before pasting data without a header row — the web reads it in the common Excel layout (Fast Track column order); regular classes leave out the band columns.',
   'Chỉ người thêm nhóm này hoặc Head của lớp hoàn tác được.': 'Only the person who added this group or the class Head can undo it.',
   'Bạn không còn quyền thêm học viên ở lớp này — nhờ Head của lớp hoàn tác.': 'You can no longer add students to this class — ask the class Head to undo.',
   'Lớp {x} nằm ngoài phạm vi bạn được cấp quyền.': 'Class {x} is outside your access.',

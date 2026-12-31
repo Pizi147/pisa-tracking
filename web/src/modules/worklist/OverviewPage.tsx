@@ -65,5 +65,6 @@ export default function OverviewPage() {
         : vai === 'admin' ? <TongQuanAdmin d={d} congTac={congTac} />
           : <TongQuanHead d={d} congTac={congTac} />;
   /* [XM 4] chủ SP 11/11: CX giữ quyền sửa (+ Thêm học viên, + Lớp, Sửa thông tin) → đầu trang không ghi "chỉ xem". */
-  return trang(than, <><OViecCuaToi lienKet />{chiNhanh}</>);
+  /* Đợt 77e (mẫu v80/tong-quan): Head, CX có ô "Việc của tôi" ở hàng ô, không lặp ở đầu trang. */
+  return trang(than, <>{vai === 'admin' && <OViecCuaToi lienKet />}{chiNhanh}</>);
 }

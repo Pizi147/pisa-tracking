@@ -28,6 +28,7 @@ import { GocLichThi, khoangThang } from './GocLichThi.tsx';
 import { CotLoc } from './CotLoc.tsx';
 import { NganXuatDs } from './NganXuatDs.tsx';
 import { GocPhanCongGv } from './GocPhanCongGv.tsx';
+import { HopDoiNguoi } from '../platform/HopChuyenNguoi.tsx';
 import { useThaoTacDongHocVien } from '../classes/thaoTacDongHocVien.tsx';
 import { BangHvGon, BangSosGon, KHONG_QUYEN, TheHvGon, chuaCoPa, coPaQuaHan, type EmVai, type MoViec, type HvGon, type LopGon, type NhomLop, type NhomSos, type SosDong, type VaiBang, type ViecEm } from './DanhSachHvLop.tsx';
 import {
@@ -61,7 +62,7 @@ export type LopTrenTrang = {
 };
 type TrangHocVienLop = {
   rows: LopTrenTrang[]; scopeEmpty: boolean;
-  phamVi: { coThe: PhamVi[]; dangDung: PhamVi; chiNhanh: number | null; tvv: { dang: number | 'chua' | 'toi' | null; ds: { id: number; ten: string }[] } };
+  phamVi: { coThe: PhamVi[]; dangDung: PhamVi; chiNhanh: number | null; tvv: { dang: number | 'chua' | 'toi' | null; ds: { id: number; ten: string }[]; /** Đợt 77e: số HV của TVV đang lọc mà người xem đổi được TVV. */ doi: number } };
   dem: Record<LocHocVien, number>;
   hocVien: { id: number; classId: number; loc: LocHocVien[]; khung: 'ft' | 'thuong'; ten: string; ma: string; thieu?: string[]; them?: ThemEm; hang?: HangHv; tvv?: string | null; lich?: LichThi; choKq?: { cycleId: number; coTheNhap: boolean };
     ngaySinh?: string | null; dauVao?: number | null; target?: { so: number | null; kck: boolean }; yThuc?: YThucDongHv }[];
@@ -168,6 +169,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   /* + Thêm học viên: false = đóng · null = không lớp mặc định · lớp = mở từ ⋯ hàng lớp / dải lớp (lớp điền sẵn). */
   const [them, setThem] = useState<false | { id: number; code: string } | null>(false);
   const [taoLop, setTaoLop] = useState(false);
+  const [doiTvv, setDoiTvv] = useState<number | null>(null);
   const dienThoai = useDienThoai();
   /* 375 (B26): chip lọc gom vào nút "Lọc". */
   const [moLoc, setMoLoc] = useState(false);
@@ -533,7 +535,9 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   );
   const cotBang = { sosCua: oSos, xemYThuc: xemYThucTheoVai(session?.roles), anTvv: oPhamVi !== oXem && tvvDang === 'toi' };
   /* Khung v75: "HV của tôi" của TVV thì không cần ô TVV, cột TVV. */
-  const locGiua = <>{chonKhung}{locLop}{!cotBang.anTvv && oTvv}</>;
+  /* Đợt 77e (N585 ý 10): đang lọc một TVV thì đổi TVV cho cả nhóm HV đó, chia được cho nhiều người. */
+  const nutDoiTvv = !dienThoai && !!pv?.tvv.doi && <button type="button" className="btn h-9 whitespace-nowrap text-sm font-semibold" onClick={() => setDoiTvv(tvvDang as number)}>{t('Đổi TVV · {n} HV', { n: pv.tvv.doi })}</button>;
+  const locGiua = <>{chonKhung}{locLop}{!cotBang.anTvv && oTvv}{nutDoiTvv}</>;
   const nutLoc = dienThoai && <button type="button" className={`btn btn-sm min-h-[44px] ${moLoc || dangLoc ? 'nut-loc-dang' : ''}`} aria-expanded={moLoc} onClick={() => setMoLoc(!moLoc)}>{t('Lọc')}</button>;
   /** Hàng lọc của Tất cả và Đang SOS: Tìm · Loại lớp · Lớp · TVV … Mở tất cả. */
   const hangLoc = (phai: ReactNode) => (
@@ -743,6 +747,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
         <PanelMotEm key={panelEm.id} studentId={panelEm.id} caseMo={panelEm.caseMo} viecTrang={viecHien.get(panelEm.id)?.map((x) => x.it)} onClose={() => setPanelEm(null)}
           onDoi={lamMoi} />
       )}
+      {doiTvv !== null && <HopDoiNguoi userId={doiTvv} cua="tvv" onDong={() => setDoiTvv(null)} onXong={lamMoi} />}
       {taoLop && (
         <ClassCreatePanel onClose={() => setTaoLop(false)} cnDangXem={pv?.dangDung === 'chi-nhanh' ? pv.chiNhanh : null}
           onDone={() => { invalidate('/classes'); invalidate('/hoc-vien-lop'); trang.reload(); }} />

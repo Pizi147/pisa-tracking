@@ -47,14 +47,15 @@ export async function runPrDauVaoTests(t: YThucTestKit) {
     assert(ft?.id && thuong?.id && qlCua(ft.cn) && qlCua(thuong.cn), `ft ${JSON.stringify(ft)} thuong ${JSON.stringify(thuong)}`);
   });
 
-  check('DV-1 · FT: W1 + W2 → W = (W1 + 2·W2)/3 làm tròn 0.5 (cùng hàm MT), Overall tự tính; thiếu một bài + không W → cần Overall', () => {
+  check('DV-1 · FT: W1 + W2 → W = (W1 + 2·W2)/3 làm tròn 0.5 (cùng hàm MT), Overall tự tính; thiếu một bài + không W → lưu phần có, Overall trống', () => {
     thu(() => {
       const QL = loadPrincipal(qlCua(ft.cn));
       students.updateStudent(QL, ft.id, { dauVao: { listening: 6, reading: 6, writing1: 5, writing2: 6, speaking: 5.5 } });
       const c = cy(ft.cycleId);
       /* (5 + 12) / 3 = 5.67 → 5.5; Overall (6 + 6 + 5.5 + 5.5) / 4 = 5.75 → 6.0 */
       assert(c.baseline_writing1 === 5 && c.baseline_writing2 === 6 && c.baseline_writing === 5.5 && c.baseline_score === 6, `W1/W2: ${JSON.stringify(c)}`);
-      assert(loi(() => students.updateStudent(QL, ft.id, { dauVao: { listening: 6, reading: 6, writing1: 5, speaking: 6 } }))?.status === 400, 'thiếu W2, không Overall phải 400');
+      students.updateStudent(QL, ft.id, { dauVao: { listening: 6, reading: 6, writing1: 5, speaking: 6 } });   // chủ SP 31/12: "ít hơn cũng được"
+      const c1 = cy(ft.cycleId); assert(c1.baseline_listening === 6 && c1.baseline_writing1 === 5 && c1.baseline_writing === null && c1.baseline_score === null, `thiếu W2: ${JSON.stringify(c1)}`);
       students.updateStudent(QL, ft.id, { dauVao: { overall: 5.5, writing1: 5 } });
       const c2 = cy(ft.cycleId);
       assert(c2.baseline_writing1 === 5 && c2.baseline_writing2 === null && c2.baseline_writing === null && c2.baseline_score === 5.5, `một bài: ${JSON.stringify(c2)}`);

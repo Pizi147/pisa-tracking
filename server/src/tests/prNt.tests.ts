@@ -4,6 +4,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 export async function runPrNtTests(t: YThucTestKit) {
   const { check, assert, conn, P } = t;
   const d = await import('../../../shared/domain/index.ts');
+  const danBang = await import('../../../shared/domain/danBang.ts');
   const intake: any = await import('../classes/intake.ts');
   console.log('\nPR-NT · Target + Dự kiến thi lớp thường');
   /* MB FOU 12: lớp thường có GVCN riêng trong harness (`P.normalCoreTeacher`) — dùng cho việc "Thiếu Target" và quyền GVCN. */
@@ -122,47 +123,25 @@ export async function runPrNtTests(t: YThucTestKit) {
   // ------------------------------------------------------------------ NT-3: dán không cần tiêu đề
   const { assertThrows } = t;
   const ft = t.classId('MB FT 101');
-  check('NT-3 · có tiêu đề: đọc theo tên như cũ, thứ tự tuỳ ý', () => {
+  check('NT-3 · có tiêu đề: đọc theo tên, thứ tự tuỳ ý; đợt 77d: không tiêu đề thì đọc theo cột người dùng chọn (`prDot77d`)', () => {
     const r = intake.parsePaste('Email\tHọ và tên\tTarget\nx@y.vn\tAn\t6.5', { classId: thuong });
-    assert(r.cach.coTieuDe && r.cach.daDoan && r.rows.length === 1 && r.rows[0].fullName === 'An' && r.rows[0].target === '6.5', JSON.stringify(r));
-  });
-  check('NT-3 · không tiêu đề, lớp FT: theo thứ tự 12 cột lưới', () => {
-    const r = intake.parsePaste('Lê An\t12/05/2008\tan@x.vn\t5\t5\t5.5\t5\t5\t6.5\t05/2027\t0\t2026-10-05', { classId: ft });
-    assert(!r.cach.coTieuDe && r.cach.daDoan && r.rows.length === 1 && r.cach.thua === 0 && r.cach.thieu === 0, JSON.stringify(r.cach));
-    const x = r.rows[0];
-    assert(x.fullName === 'Lê An' && x.email === 'an@x.vn' && x.baselineScore === '5' && x.entryReading === '5.5' && x.target === '6.5'
-      && x.examDate === '05/2027' && x.daThiToiMt === '0', JSON.stringify(x));
-  });
-  check('NT-3 · không tiêu đề, lớp thường: mẫu Excel chung (thứ tự FT, PR-SL 04/10) — bỏ Overall / Đã thi tới MT, đọc Họ tên · Ngày sinh · Email · L · R · W · S · Target · Dự kiến thi · Tuần (+ W1 · W2 · Grammar sau cùng, F09 / N195; Số lượng MT, Đợt 36a)', () => {
-    const r = intake.parsePaste('Trần Bình\t01/02/2012\tb@x.vn\t\t\t\t\t\t5.5\t06/2027\nĐỗ Chi\t\tc@x.vn\t\t\t\t\t\tKCK\t', { classId: thuong });
-    assert(r.rows.length === 2 && r.rows[0].target === '5.5' && r.rows[0].examDate === '06/2027' && r.rows[1].target === 'KCK', JSON.stringify(r.rows));
-    assert(r.cach.thuTu.join(',') === 'fullName,dob,email,entryListening,entryReading,entryWriting,entrySpeaking,target,examDate,startWeek,entryWriting1,entryWriting2,entryGrammar,soMt', r.cach.thuTu.join(','));
+    assert(r.coTieuDe && r.rows.length === 1 && r.rows[0].fullName === 'An' && r.rows[0].target === '6.5', JSON.stringify(r));
+    assertThrows(() => intake.parsePaste('Lê An\t12/05/2008\tan@x.vn\t5\t5\t5.5', { classId: ft }), /Chọn cột/, 'đoán hộ cột điểm theo vị trí');
   });
   check('NT-3 · dòng đầu là tên người (kể cả "Họ Thị Tên", "Email Nguyễn", "Tên") không bị nuốt làm tiêu đề', () => {
-    for (const ten of ['Nguyễn Văn An', 'Họ Thị Tên', 'Email Nguyễn', 'Tên']) {
-      const r = intake.parsePaste(`${ten}\t\ta@x.vn\nBé Hai\t\tb@x.vn`, { classId: thuong });
-      assert(r.rows.length === 2 && r.rows[0].fullName === ten, `${ten}: ${JSON.stringify(r.rows)}`);
-    }
-    assert(!d.laDongTieuDe(['Họ và tên', 'Email', 'a@x.vn']) && d.laDongTieuDe(['STT', 'Họ và tên', 'Ngày sinh']) && d.laDongTieuDe(['Email', 'Target']),
-      'laDongTieuDe');
+    for (const ten of ['Nguyễn Văn An', 'Họ Thị Tên', 'Email Nguyễn', 'Tên']) assert(!danBang.coDongTieuDe([[ten, '', 'a@x.vn'], ['Bé Hai', '', 'b@x.vn']]), ten);
+    assert(!danBang.coDongTieuDe([['Họ và tên', 'Email', 'a@x.vn'], ['An', '', '']]) && danBang.coDongTieuDe([['STT', 'Họ và tên', 'Ngày sinh'], ['1', 'An', '']]), 'coDongTieuDe');
   });
-  check('NT-3 · người dùng ép cách đọc: coTieuDe=false giữ dòng đầu; coTieuDe=true bỏ dòng đầu', () => {
-    const txt = 'Họ và tên\tEmail\nAn\ta@x.vn';
+  check('NT-3 · người dùng chọn cách đọc: coTieuDe=false giữ dòng đầu; coTieuDe=true bỏ dòng đầu', () => {
+    const txt = 'Họ và tên\tEmail\nAn\ta@x.vn', cot = ['fullName', 'email'];
     assert(intake.parsePaste(txt, { classId: thuong }).rows.length === 1, 'tự đoán: có tiêu đề');
-    const ep = intake.parsePaste(txt, { classId: thuong, coTieuDe: false });
-    assert(ep.rows.length === 2 && !ep.cach.coTieuDe && !ep.cach.daDoan, 'ép không tiêu đề');
-    /* Tiêu đề có ô trông như dữ liệu ("2026") → tự đoán là học viên (chống mất dữ liệu); ép coTieuDe=true thì bỏ dòng đầu. */
-    const txt2 = 'Họ và tên\tEmail\t2026\nAn\ta@x.vn';
-    assert(intake.parsePaste(txt2, { classId: thuong }).rows.length === 2, 'tự đoán phải nghiêng về học viên');
-    const ep2 = intake.parsePaste(txt2, { classId: thuong, coTieuDe: true });
-    assert(ep2.rows.length === 1 && ep2.rows[0].fullName === 'An' && ep2.cach.coTieuDe && !ep2.cach.daDoan, JSON.stringify(ep2));
-    assertThrows(() => intake.parsePaste('An\t\ta@x.vn\nBình\t\tb@x.vn', { classId: thuong, coTieuDe: true }), /Họ và tên/, 'ép tiêu đề mà không có cột Họ tên');
-  });
-  check('NT-3 · số cột lệch lưới: thừa thì báo số ô bị bỏ, thiếu thì báo cột trống — không lặng lẽ', () => {
-    const thua = intake.parsePaste('An\t\ta@x.vn\t\t\t\t\t\t6\t05/2027\t\t2026-10-05\t\t\t\t\tô lạ\tô lạ 2', { classId: thuong });   // F09: 12 cột cũ + W1 · W2 · Grammar · N239: + Số lượng MT
-    assert(thua.cach.thua === 2 && thua.rows[0].fullName === 'An', JSON.stringify(thua.cach));
-    const thieu = intake.parsePaste('An\t\ta@x.vn\t\t', { classId: thuong });
-    assert(thieu.cach.thieu === 7 && thieu.rows[0].email === 'a@x.vn', JSON.stringify(thieu.cach));
+    assert(intake.parsePaste(txt, { classId: thuong, coTieuDe: false, cot }).rows.length === 2, 'không tiêu đề');
+    /* Tiêu đề có ô trông như dữ liệu ("2026") → tự đoán là học viên (chống mất dữ liệu); người dùng tích "Dòng đầu là tiêu đề" thì bỏ dòng đầu. */
+    const txt2 = 'Họ và tên\tEmail\t2026\nAn\ta@x.vn\t';
+    assert(intake.parsePaste(txt2, { classId: thuong, cot: [...cot, null] }).rows.length === 2, 'tự đoán phải nghiêng về học viên');
+    const ep = intake.parsePaste(txt2, { classId: thuong, coTieuDe: true });
+    assert(ep.rows.length === 1 && ep.rows[0].fullName === 'An', JSON.stringify(ep));
+    assertThrows(() => intake.parsePaste('An\t\ta@x.vn\nBình\t\tb@x.vn', { classId: thuong, coTieuDe: true }), /cột/, 'tích tiêu đề mà không nhận ra cột nào');
   });
   check('NT-3 · không tiêu đề và không có classId: báo rõ "Chọn lớp trước…"', () => {
     assertThrows(() => intake.parsePaste('An\t\ta@x.vn'), /Chọn lớp/, 'phải báo chọn lớp');
@@ -170,8 +149,7 @@ export async function runPrNtTests(t: YThucTestKit) {
 
   // ------------------------------------------------------------------ NT-4: Thông tin HV lớp thường — Target (lý do, cycle.edit) + Dự kiến thi
   const cyc: any = await import('../fasttrack/cycles.ts');
-  check('NT-4 · đổi Target lộ trình lớp thường: cần CYCLE_EDIT + lý do, ghi revision + Hành trình; GVCN bị chặn; không chụp target vào bài lớp thường', () => {
-    assertThrows(() => cyc.updateCycle(P.admin, em.cid, { targetScore: 6.5 }), /lý do/, 'thiếu lý do');
+  check('NT-4 · đổi Target lộ trình lớp thường: cần CYCLE_EDIT (lý do không bắt buộc, N586), ghi revision + Hành trình; GVCN bị chặn; không chụp target vào bài lớp thường', () => {
     assertThrows(() => cyc.updateCycle(P.normalCoreTeacher, em.cid, { targetScore: 6.5, lyDo: 'HV muốn thi sớm hơn dự kiến' }), /Head|quyền/i, 'GVCN không sửa Target');
     cyc.updateCycle(P.admin, em.cid, { targetScore: 6.5, lyDo: 'Phụ huynh đổi mục tiêu' });
     const rv = conn.prepare('SELECT * FROM cycle_target_revisions WHERE cycle_id = ? ORDER BY id DESC').get(em.cid) as any;

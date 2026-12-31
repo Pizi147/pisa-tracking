@@ -13,15 +13,17 @@
  * Việc đang giao (Q12 → Đợt 65b câu 12): bảng số việc theo loại, sang ai (`viecKhiXoa.ts`).
  */
 import { db, tx } from '../db.ts';
-import { PERMISSIONS, soSanhLop, tenMon } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, soSanhLop, tenMon, type Chia, type DaLuu, type ViecChuyen } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, canXacNhan, notFound, nowIso } from '../util.ts';
+import { apChia, cauHetVai, docChia, hvVeDuoc, traChia, type DaChia } from './chiaNghi.ts';
 import { require_, type Principal } from '../permissions.ts';
 import { writeAudit } from './audit.ts';
-import { baoHeadChuaNguoi, khoaTinXoa, lopSeThieu, viecCuaNguoi, xemViecKhiXoa, type ViecKhiXoa } from './viecKhiXoa.ts';
+import { baoHeadChuaNguoi, khoaTinXoa, lopSeThieu, viecCuaNguoi, xemViecKhiXoa, type LopThieu } from './viecKhiXoa.ts';
 import { donGiaoHetHieuLuc, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { xetLaiHen } from '../worklist/viecHen.ts';
-import { goTinVeBaoPh, leadConGiu, veLeadBaoPh, viecBaoPhTheoLuat } from '../yThuc/baoPhTvv.ts';
+import { baoLopMatGv, goBaoLopMatGv } from '../classes/lienPhongBan.ts';
+import { goTinVeBaoPh, leadConGiu, veLeadBaoPh, veLeadMoi, viecBaoPhTheoLuat } from '../yThuc/baoPhTvv.ts';
 import { HOAN_TAC_PHUT_NGUOI_NGHI, chuyenViecNguoiNghi, mucViecGiao, traLaiViecNguoiNghi, veLaiNguoiCu, type MucChuyen } from '../cases/owner.ts';
 
 const CHI_ADMIN = 'Chỉ Quản trị hệ thống mới xoá được tài khoản.';
@@ -160,7 +162,8 @@ export type XemXoaTaiKhoan = {
   /** Gộp theo nhãn, chỉ nhãn > 0, giảm dần. */
   chiTiet: { nhan: string; so: number }[];
   cach: 'mem'; chan: string | null; canhBao: string[];
-  viec: ViecKhiXoa;
+  /** Đợt 76b: có lớp đang chạy mất GV → hộp có ô tích "Báo BPXL, Admin". */ lopMat: boolean;
+  viec: ViecChuyen;
 };
 
 type Nguoi = {
@@ -189,7 +192,7 @@ export function docNguoi(userId: number, homNay: string): Nguoi {
   return u;
 }
 
-function lyDoChan(p: Principal, u: Nguoi): string | null {
+export function lyDoChan(p: Principal, u: Nguoi): string | null {
   if (u.id === p.userId) return 'Không tự xoá tài khoản của chính mình.';
   if (u.la_qt && u.status === 'active' && u.so_qt_khac === 0) return 'Đây là Quản trị hệ thống cuối cùng.';
   /* RKC-6 (chủ SP 07/11 "không chặn cứng"): đang là GVCN → cảnh báo + hỏi lúc xoá (lớp sẽ thiếu GVCN); chưa có email → gõ lại HỌ TÊN để xác nhận. */
@@ -243,8 +246,8 @@ export function xemXoaTaiKhoan(p: Principal, userId: number): XemXoaTaiKhoan {
     vai: u.vai ? u.vai.split(',') : [], chiNhanh: u.chi_nhanh ? u.chi_nhanh.split(',') : [],
     soDauVet: dv.tong,
     chiTiet: [...gop].map(([nhan, so]) => ({ nhan, so })).sort((a, b) => b.so - a.so),
-    cach: 'mem' as const, chan, canhBao,
-    viec: chan ? { tong: 0, loai: [], casePa: [] } : xemViecKhiXoa(p, userId, !!(dv.theoCot.get('sos_cases.owner_user_id') || dv.theoCot.get('case_interventions.performer_user_id')), () => xoaTaiKhoanTrongGd(u, homNay, p.userId)),
+    cach: 'mem' as const, chan, canhBao, lopMat: !chan && (mon.length > 0 || !!lopGvcnCua(u)) && lopSeThieu(userId).length > 0,
+    viec: chan ? { tong: 0, loai: [], casePa: [], theoHv: [] } : xemViecKhiXoa(p, userId, !!(dv.theoCot.get('sos_cases.owner_user_id') || dv.theoCot.get('case_interventions.performer_user_id')), () => xoaTaiKhoanTrongGd(u, homNay, p.userId, { baoDoi: false })),
   };
 }
 
@@ -252,23 +255,44 @@ export function xemXoaTaiKhoan(p: Principal, userId: number): XemXoaTaiKhoan {
  * POST /admin/accounts/:id/xoa — xoá mềm (G5-10), trong MỘT giao dịch. DUONG-LUI-2 (B1-11): không bắt gõ lại email / họ tên — xoá mềm có Hoàn tác +
  * Khôi phục ở Đã xoá (như Xoá học viên G5-12); panel vẫn nêu hậu quả (dấu vết, lớp thiếu GVCN — hỏi một câu).
  */
-export function xoaTaiKhoan(p: Principal, userId: number): { ok: true; cach: 'mem'; chuyen: ReturnType<typeof chuyenViecNguoiNghi> } {
+export function xoaTaiKhoan(p: Principal, userId: number, o: ChonNghi = {}): { ok: true; cach: 'mem'; chuyen: ReturnType<typeof chuyenViecNguoiNghi>; dem?: DaLuu } {
   require_(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true }, CHI_ADMIN);
   const homNay = demoToday();
   const u = docNguoi(userId, homNay);
   if (u.status === 'deleted') throw badRequest(DA_XOA);
   const chan = lyDoChan(p, u);
   if (chan) throw badRequest(chan);
-  if (lopGvcnCua(u)) canXacNhan('Người này đang là GVCN lớp {ds} — vẫn xoá? Lớp sẽ thiếu GVCN.', { ds: lopGvcnCua(u)! }, 'Vẫn xoá');
-  const viec = viecCuaNguoi(userId), lop = lopSeThieu(userId);
-  const kq = tx(() => xoaTaiKhoanTrongGd(u, homNay, p.userId));
+  const coNguoi = new Set(o.chia?.phan.some(([, k]) => k === 'gvcn') ? (db().prepare('SELECT code FROM classes WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(o.chia.phan.filter(([, k]) => k === 'gvcn').map(([l]) => l))) as { code: string }[]).map((c) => c.code) : []);
+  const thieuGvcn = lopGvcnCua(u)?.split(', ').filter((c) => !coNguoi.has(c)).join(', ');
+  if (thieuGvcn) canXacNhan('Người này đang là GVCN lớp {ds} — vẫn xoá? Lớp sẽ thiếu GVCN.', { ds: thieuGvcn }, 'Vẫn xoá');
+  const viec = viecCuaNguoi(userId);
+  let lop: LopThieu[] = [];
+  const kq = tx(() => xoaCoChia(p, u, homNay, o, () => { lop = lopSeThieu(userId); }));
   /* Đã xoá xong: lỗi lúc báo Head không được làm hỏng (hay báo sai) lần xoá. */
   try { baoHeadChuaNguoi(p, u, viec, lop); } catch (e) { console.error('[xoa-tai-khoan] báo Head lớp thiếu GV, việc chưa có người:', e); }
   return kq;
 }
 
-/** Lõi xoá mềm, chạy TRONG giao dịch của nơi gọi, KHÔNG xét quyền / điều kiện chặn. `boi` null = máy làm (N330, đóng chi nhánh). */
-export function xoaTaiKhoanTrongGd(u: Nguoi, homNay: string, boi: number | null): { ok: true; cach: 'mem'; chuyen: ReturnType<typeof chuyenViecNguoiNghi> } {
+/** Đợt 77e, TRONG tx: ghi phần người dùng đã chọn người nhận rồi mới xoá; `giua` chạy ở giữa (đọc lớp còn thiếu GV). */
+export function xoaCoChia(p: Principal, u: Nguoi, homNay: string, o: ChonNghi, giua?: () => void) {
+  const da = o.chia ? apChia(p, u.id, o.chia, o.baoDoi !== false) : null;
+  giua?.();
+  return { ...xoaTaiKhoanTrongGd(u, homNay, p.userId, o, da), ...(da ? { dem: da.dem } : {}) };
+}
+
+/** Đợt 76b: người dùng chọn gì lúc xoá, gỡ vai. `chia` (Đợt 77e): người nhận từng HV, từng phần của lớp, việc riêng; phần để trống về Head. `theoLop`: việc chia cho GV môn, GVCN của lớp thay vì về Head (N581 câu 5). `baoDoi` false: bỏ tích "Báo BPXL, Admin" (câu 7). */
+export type ChonNghi = { theoLop?: boolean; baoDoi?: boolean; chia?: Chia };
+/** Lựa chọn từ web: thiếu thì theo mặc định của hộp (về Head, có báo); không phải đúng / sai → 400. */
+export function docChonNghi(b: unknown): ChonNghi {
+  const v = (b ?? {}) as Record<string, unknown>, co = (k: string, macDinh: boolean): boolean => {
+    if (v[k] === undefined) return macDinh;
+    if (typeof v[k] !== 'boolean') throw badRequest('Lựa chọn không hợp lệ — tải lại trang rồi thử lại.');
+    return v[k] as boolean;
+  };
+  return { theoLop: co('theoLop', false), baoDoi: co('baoDoi', true), ...(v.chia === undefined ? {} : { chia: docChia(v.chia) }) };
+}
+/** Lõi xoá mềm, chạy TRONG giao dịch của nơi gọi, KHÔNG xét quyền / điều kiện chặn. `boi` null = máy làm (N330, đóng chi nhánh): việc giữ luật theo lớp, không về Head. */
+export function xoaTaiKhoanTrongGd(u: Nguoi, homNay: string, boi: number | null, o: ChonNghi = {}, da: DaChia | null = null): { ok: true; cach: 'mem'; chuyen: ReturnType<typeof chuyenViecNguoiNghi> } {
   const userId = u.id;
   const conn = db();
   const soDauVet = demDauVet(userId).tong;   // tính lại TRONG giao dịch (nhật ký): hai Quản trị bấm cùng lúc, hoặc người này vừa ghi gì đó
@@ -297,16 +321,17 @@ export function xoaTaiKhoanTrongGd(u: Nguoi, homNay: string, boi: number | null)
   conn.prepare(`UPDATE teacher_assignments SET status = 'ended', effective_to = ?2 WHERE user_id = ?1 AND status = 'active'`)
     .run(userId, homNay);
   const roi: NonNullable<Parameters<typeof donGiaoHetHieuLuc>[0]['roi']> = [];
-  donGiaoHetHieuLuc({ userId, roi }, boi);   // GV-1 (N58, 2): việc giao cho người bị xoá → về người theo luật (có lịch sử); dòng theo dõi giữ (Khôi phục), chuông bỏ người đã xoá
-  const chuyen = chuyenViecNguoiNghi(userId, boi as number);   // cột người làm nhận NULL (máy làm). N69: Case / PA / tín hiệu / lần xử lý người này đứng tên → người theo luật (Khôi phục trong 15 phút trả lại)
+  donGiaoHetHieuLuc({ userId, roi, veHead: boi !== null && !o.theoLop, nhan: o.chia?.viec }, boi);   // GV-1 (N58, 2): việc giao cho người bị xoá → về người theo luật (có lịch sử); dòng theo dõi giữ (Khôi phục), chuông bỏ người đã xoá
+  const chuyen = chuyenViecNguoiNghi(userId, boi as number, undefined, { theoLop: o.theoLop, roi, phan: da?.phan });   // cột người làm nhận NULL (máy làm). N69: Case / PA / tín hiệu / lần xử lý người này đứng tên → người theo luật (Khôi phục trong 15 phút trả lại)
   /* Đợt 71k (N76b): việc Trao đổi với PH người này giữ, kể cả việc giao tay vừa rời người → Lead TVV của chi nhánh. Đứng trước mục `v`: Hoàn tác trả Lead cũ rồi mới trả việc giao tay. */
   const lead = veLeadBaoPh([...baoPh, ...roi.filter((r) => r.loai === 'bao_ph').map((r) => r.id)], { id: userId, ten: u.full_name }, boi);
   chuyen.soBaoPh = lead.length;
   chuyen.ds.push(...lead, ...mucViecGiao(roi));
   theoDoiVaiBaoPh({ studentIds: [...new Set([...hvTvv, ...lead.map((m) => m.sid!)])] });
+  const doiGv = boi === null || o.baoDoi === false ? [] : baoLopMatGv(boi, userId, phanCong.filter((x) => !x.den || x.den >= homNay).map((x) => x.id as number), da?.lo[0]);
   writeAudit({
     actorUserId: boi, action: 'user.delete', entityType: 'users', entityId: userId, entityLabel: u.full_name,
-    before: { email: u.email, vai: u.vai ? u.vai.split(',') : [], roleIds, emailPhu, quyenRieng, phanCong, hvTvv }, after: { cach, soDauVet, chuyen },
+    before: { email: u.email, vai: u.vai ? u.vai.split(',') : [], roleIds, emailPhu, quyenRieng, phanCong, hvTvv }, after: { cach, soDauVet, chuyen, ...(doiGv.length ? { doiGv } : {}), ...(da ? { chia: da } : {}) },
   });
   return { ok: true as const, cach, chuyen };   // E-5: web báo "Đã chuyển n Case · m PA"
 }
@@ -320,7 +345,7 @@ export function xoaTaiKhoanTrongGd(u: Nguoi, homNay: string, boi: number | null)
 export function khoiPhucTaiKhoan(p: Principal, userId: number): { ok: true; canhBao: string[] } {
   require_(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true }, 'Chỉ Quản trị hệ thống mới khôi phục được tài khoản.');
   const conn = db();
-  const u = conn.prepare('SELECT id, full_name, email, status FROM users WHERE id = ?').get(userId) as any;
+  const u = conn.prepare('SELECT id, full_name, email, status, deleted_at FROM users WHERE id = ?').get(userId) as any;
   if (!u) throw notFound('Không tìm thấy tài khoản.');
   if (u.status !== 'deleted') throw badRequest('Tài khoản này chưa bị xoá.');
   const nk = conn.prepare(`SELECT before_json, after_json, created_at FROM audit_logs WHERE action = 'user.delete' AND entity_id = ? ORDER BY id DESC LIMIT 1`).get(userId) as any;
@@ -373,26 +398,49 @@ export function khoiPhucTaiKhoan(p: Principal, userId: number): { ok: true; canh
       if (coNguoi) { canhBao.push(`Lớp ${a.code}: ${a.is_core ? 'GVCN' : a.skill} đã có người khác — phân công lại ở hồ sơ lớp nếu cần.`); continue; }
       soPc += conn.prepare(`UPDATE teacher_assignments SET status = 'active', effective_to = ? WHERE id = ?`).run(pc.den ?? null, a.id).changes;
     }
-    /* N203 (C): HV lúc xoá bỏ trống TVV → trả lại người này (em đã có TVV khác thì giữ). */
-    const soHv = truoc.hvTvv?.length ? conn.prepare(`UPDATE students SET consultant_user_id = ? WHERE consultant_user_id IS NULL AND id IN (SELECT value FROM json_each(?))`)
-      .run(userId, JSON.stringify(truoc.hvTvv)).changes : 0;
-    if (truoc.hvTvv && soHv < truoc.hvTvv.length) canhBao.push(`${truoc.hvTvv.length - soHv} học viên đã có TVV khác — giữ nguyên.`);
+    /* N203 (C): HV lúc xoá bỏ trống TVV → trả lại người này (em đã có TVV khác thì giữ). Số HV dùng lại được: em tạo sau lúc xoá tài khoản là người khác, không tính. */
+    const hvCu = truoc.hvTvv?.length ? conn.prepare('SELECT id, full_name AS ten, consultant_user_id AS tvv FROM students WHERE created_at <= ? AND id IN (SELECT value FROM json_each(?))')
+      .all(u.deleted_at ?? nk.created_at, JSON.stringify(truoc.hvTvv)) as { id: number; ten: string; tvv: number | null }[] : [];
+    const trong = hvCu.filter((h) => h.tvv === null), duoc = hvVeDuoc(userId, trong.map((h) => h.id)), veLai = [...duoc], hetVaiHv = trong.filter((h) => !duoc.has(h.id)).map((h) => h.ten);   // Đợt 77e: HV đã sang chi nhánh khác thì không về
+    if (veLai.length) conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id IN (SELECT value FROM json_each(?))').run(userId, JSON.stringify(veLai));
+    let giuHv = hvCu.length - trong.length;
     /* E-7 (N69): trong 15 phút trả lại việc đã chuyển mà chưa ai sửa tiếp; quá hạn thì nói rõ việc giữ nguyên cho ai. */
-    let dsChuyen: MucChuyen[] = [];
-    try { dsChuyen = (JSON.parse(nk?.after_json ?? '{}')?.chuyen?.ds ?? []) as MucChuyen[]; } catch { dsChuyen = []; }
+    let sau: { chuyen?: { ds?: MucChuyen[] }; doiGv?: number[]; chia?: DaChia } = {};
+    try { sau = JSON.parse(nk?.after_json ?? '{}') ?? {}; } catch { /* nhật ký cũ hỏng: không có gì để trả */ }
+    const dsChuyen = sau.chuyen?.ds ?? [], trongHan = Date.now() - Date.parse(nk?.created_at) <= HOAN_TAC_PHUT_NGUOI_NGHI * 60_000;
+    goBaoLopMatGv(sau.doiGv, p.userId);
     if (dsChuyen.length) {
-      if (Date.now() - Date.parse(nk.created_at) <= HOAN_TAC_PHUT_NGUOI_NGHI * 60_000) {
+      if (trongHan) {
         const r = traLaiViecNguoiNghi(userId, p.userId, dsChuyen);
         if (r.giu) canhBao.push(`${r.giu} Case / PA / việc đã được sửa tiếp sau khi chuyển — giữ nguyên, đổi lại ở từng Case.`);
       } else {
-        const nguoi = [...new Set(dsChuyen.filter((m) => m.moi && m.k !== 'l').map((m) => m.moi))];   // `g` (N140): Case giữ, không chuyển — về lại qua `veLaiNguoiCu`; `n`: lời mời, không phải việc đã chuyển; `l`: báo riêng ở dưới
-        const ten = nguoi.length ? (conn.prepare(`SELECT full_name FROM users WHERE id IN (${nguoi.map(() => '?').join(',')})`).all(...nguoi) as any[]).map((u) => u.full_name).join(', ') : '';
+        const nguoi = [...new Set(dsChuyen.filter((m) => m.moi && m.k !== 'l' && m.k !== 'v').map((m) => m.moi))];   // `g` (N140): Case giữ, không chuyển — về lại qua `veLaiNguoiCu`; `n`: lời mời, không phải việc đã chuyển; `l`: báo riêng ở dưới
+        const tenCua = (ds: readonly number[]) => (ds.length ? (conn.prepare(`SELECT full_name FROM users WHERE id IN (${ds.map(() => '?').join(',')})`).all(...ds) as any[]).map((u) => u.full_name).join(', ') : '');
+        const ten = tenCua(nguoi), tenViec = tenCua([...new Set(dsChuyen.filter((m) => m.moi && m.k === 'v').map((m) => m.moi))]);
         if (ten) canhBao.push(`Case / PA đã chuyển cho ${ten} giữ nguyên — đổi lại ở từng Case.`);
+        if (tenViec) canhBao.push(`Việc được giao đã chuyển cho ${tenViec} giữ nguyên — giao lại ở từng việc.`);
         const lead = leadConGiu(dsChuyen.filter((m) => m.k === 'l')).join(', ');
         if (lead) canhBao.push(`Việc Trao đổi với PH đã chuyển cho ${lead} giữ nguyên — giao lại ở từng việc.`);
       }
     }
-    if (soHv) theoDoiVaiBaoPh({ studentIds: truoc.hvTvv });   // Đợt 71k: TVV giữ lại việc → Lead TVV, Head về theo dõi
+    /* Đợt 77e: phần đã chọn người nhận về lại trong 15 phút; quá hạn thì ở lại người nhận và nói ai. */
+    if (sau.chia && trongHan) {
+      const r = traChia(p, userId, sau.chia);
+      giuHv += r.giuHv;
+      hetVaiHv.push(...r.hetVai.hv);
+      canhBao.push(...cauHetVai(ten, { hv: [], lop: r.hetVai.lop }));
+      if (r.giuLop.length) canhBao.push(`Lớp ${r.giuLop.join(', ')}: đã đổi GV tiếp — giữ nguyên, phân công lại nếu cần.`);
+    } else if (sau.chia) {
+      const con = conn.prepare(`SELECT u.full_name AS ten, COUNT(*) AS hv FROM json_each(?) j JOIN students s ON s.id = j.value ->> 0 AND s.consultant_user_id = j.value ->> 1 JOIN users u ON u.id = s.consultant_user_id GROUP BY u.id ORDER BY 2 DESC`)
+        .all(JSON.stringify(sau.chia.hv)) as { ten: string; hv: number }[];
+      if (con.length) canhBao.push(`HV đã chuyển giữ nguyên: ${con.map((r) => `${r.ten} ${r.hv}`).join(', ')} — đổi lại ở Danh sách học sinh.`);
+      const lop = conn.prepare(`SELECT DISTINCT c.code FROM json_each(?) j JOIN classes c ON c.id = j.value ->> 0 ORDER BY 1`).all(JSON.stringify(sau.chia.phan)) as { code: string }[];
+      if (lop.length) canhBao.push(`Lớp ${lop.map((l) => l.code).join(', ')} đã có GV mới — giữ nguyên, phân công lại nếu cần.`);
+    }
+    canhBao.push(...cauHetVai(ten, { hv: hetVaiHv, lop: [] }));
+    if (giuHv) canhBao.push(`${giuHv} học viên đã có TVV khác — giữ nguyên.`);
+    if (veLai.length) theoDoiVaiBaoPh({ studentIds: veLai });   // Đợt 71k: TVV giữ lại việc → Lead TVV, Head về theo dõi
+    if (soVai) veLeadMoi(userId, p.userId);
     goTinVeBaoPh();
     xetLaiHen(p.userId);
     conn.prepare(`DELETE FROM notifications WHERE read_at IS NULL AND kind = 'nghi_chua_nguoi' AND dedup_key GLOB ? || '*'`).run(khoaTinXoa(userId));   // Đợt 65b

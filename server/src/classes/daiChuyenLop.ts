@@ -12,7 +12,7 @@ import { CON_LAM } from '../worklist/hieuLuc.ts';
 import type { DaiHocVien, DaiLop, LopTruoc, PhieuChuyen } from '../../../shared/domain/index.ts';
 import { mocKetKhoa, type TienDoMoc } from './schedule.ts';
 import { demChotTheoLop, khoaLenhNguoiKhac, quyenLenh } from './lenhChuyen.ts';
-import { EM_GV_CU_DA_DAY_SQL } from './banGiaoGv.ts';
+import { EM_GV_CU_DA_DAY_SQL, hvNguoiNhanDoc } from './banGiaoGv.ts';
 import { coTheRaLenh, duocChuyenLop, phanCongO } from './quyenChuyenLop.ts';
 import { EM_KQDR_FT_SQL, KQDR_HIEN_NGAY, laChiAdmin } from '../normal/kyVong.ts';
 import { TUAN_LUOT_SQL } from '../fasttrack/mt0.ts';
@@ -227,18 +227,21 @@ function daiBanGiaoGv(p: Principal, classId: number, ct: string | null, rows: an
   const gop = rows.filter((r) => r.k === 'bge');
   const tong = rows.find((r) => r.k === 'hv')?.a ?? 0;
   const banGiaoGv: DaiLop['banGiaoGv'] = [];
+  /* Đợt 77c (N581 câu 16): GV nhận môn thấy dải từ lúc có HV đã xác nhận. Chỉ người nhận mới thêm một câu. */
+  const nhan = hvNguoiNhanDoc(p, rows.filter((r) => r.k === 'bgv' && r.c === 'mo' && cot.some((x) => x.a === r.a && x.d === p.userId)).map((r) => r.a as number));
   for (const b of rows.filter((r) => r.k === 'bgv')) {
     const c = cot.filter((x) => x.a === b.a).sort((x, y) => Number(x.b === 'gvcn') - Number(y.b === 'gvcn'));   // kỹ năng trước, GVCN cuối (như phiếu)
     if (!c.length) continue;
     const mo = b.c === 'mo';
     const viet = mo && (b.e === p.userId || (ql && (b.e === null || homNay > b.d)));
     const thay = mo ? viet || ql || b.g === p.userId : ql || c.some((x) => x.d === p.userId);
-    if (!thay) continue;
     const em = new Map<number, Set<string>>();
     for (const x of gop.filter((y) => y.a === b.a)) em.set(x.c, (em.get(x.c) ?? new Set()).add(x.b));
+    const doc = thay ? 0 : [...em.keys()].filter((id) => nhan.get(b.a)?.has(id)).length;
+    if (!thay && !doc) continue;
     banGiaoGv.push({
       id: b.a, monNgan: c.map((x) => nhanCotBg(ct, x.b)), nguoiMoi: [...new Set(c.map((x) => x.c as string))].join(', '), nguoiCu: b.b,
-      du: mo ? [...em.values()].filter((s) => c.every((x) => s.has(x.b))).length : tong, tong: mo ? tong : 0, han: b.d, vai: viet ? 'viet' : 'doc', xong: !mo,
+      du: !thay ? doc : mo ? [...em.values()].filter((s) => c.every((x) => s.has(x.b))).length : tong, tong: mo ? tong : 0, han: b.d, vai: viet ? 'viet' : thay ? 'doc' : 'nhan', xong: !mo,
     });
   }
   /* Mỗi môn theo lần giao CUỐI của môn đó; cùng người, cùng ngày thì gộp một cụm (N388, Đợt 24a mục 8). */

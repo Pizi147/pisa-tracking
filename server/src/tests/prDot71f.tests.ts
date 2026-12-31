@@ -121,7 +121,7 @@ export async function runPrDot71fTests(t: any) {
     bang(lech, [], 'cặp lệch');
   }));
 
-  check('D71f-13 · Quản trị kiêm CX mở việc của một GV: đủ việc học thuật như Quản trị (N141), số ở hộp khớp; trang "Tất cả" không đổi', thu(() => {
+  check('D71f-13 · Quản trị kiêm CX mở việc của một GV: đủ việc học thuật như Quản trị (N141), số ở hộp khớp; trang "Tất cả" cũng đủ (Đợt 76c, N581 câu 13)', thu(() => {
     const qt = P.admin.userId as number, LOAI = ['score', 'cause', 'ghi_nhan_xet', 'xac_nhan_pa', 'action', 'no_plan'];
     const g = GV.map((u) => ({ u, truoc: doc(() => mw.viecCuaNguoi(lay(qt), u, null)) as any })).filter((x) => x.truoc.items.some((i: any) => LOAI.includes(i.group))).slice(0, 4);
     assert(g.length >= 2, 'dữ liệu mẫu cần GV có việc học thuật');
@@ -135,7 +135,7 @@ export async function runPrDot71fTests(t: any) {
       bang(hop.get(x.u), sau.summary.viec, `GV ${x.u}: số ở hộp`);
     }
     bang(g.map((x) => hoSo(x.u)), hsTruoc, 'Hồ sơ GV');
-    assert(!tatCa(qt).items.some((i: any) => !i.mine && ['cause', 'xac_nhan_pa'].includes(i.group)), '"Tất cả" của Quản trị kiêm CX giữ như cũ');
+    assert(tatCa(qt).items.some((i: any) => !i.mine && ['cause', 'xac_nhan_pa'].includes(i.group)), '"Tất cả" của Quản trị kiêm CX có việc học thuật của GV');
   }));
 
   check('D71f-14 · Head tự mở hồ sơ mình: cùng số việc như người khác mở, kể cả bài của môn chưa phân công GV', thu(() => {

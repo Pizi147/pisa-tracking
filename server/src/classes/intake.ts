@@ -5,9 +5,10 @@ import { chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import { ngayTheoGioVN,
   CHO_TAO_PRE_FOU, ENTRY_SKILLS, PERMISSIONS, PROGRAMME_TEMPLATES, chuanHoaMaLop, ghepMaLop, khoaMaLopSql, kiemSoLop,
   moRongPhanCong, programmeOf, laLienTuc, type ProgrammeCode, TOI_DA_DONG_TAO_LOP, type LoiDong, type Route, type SlotPhanCong,
-  NGAY_SINH_TOI_THIEU, canNamGan, chuTargetKck, chuanOTarget, hienTargetKck, tachKck, docDongDan, COT_DIEM, docEmail, docNgayNhap, docTuanLich, laDongTieuDe, laMtCu, nhanCotNhap, mtDaThiChuaQua, tuanBatDauMacDinh, soMtCan, tuanHocCuaMt, tuanLich, type CachDoc, type VanDeNhap,
+  NGAY_SINH_TOI_THIEU, canNamGan, chuTargetKck, chuanOTarget, hienTargetKck, tachKck, COT_DIEM, docEmail, docNgayNhap, docTuanLich, laMtCu, nhanCotNhap, mtDaThiChuaQua, tuanBatDauMacDinh, soMtCan, tuanHocCuaMt, tuanLich, type VanDeNhap,
   docTargetKyThi, duocDoiKck, kyThiCuaChuongTrinh, ROUTE_KHAC, luuMonCt, maLoTrinhNgan, maLoTrinhNhap, tenMonNgan, tenRoute, TEN_LO_TRINH_TOI_DA, hanTheoNgay, HAN_KHAI_BAC_NGAY, type ViecSeGiao,
 } from '../../../shared/domain/index.ts';
+import { CAU_DAN_QUA_LON, TOI_DA_COT_DAN, TOI_DA_DONG_DAN, coDongTieuDe, cotDanThem, danQuaLon, doanCot, docBang, loiBanDo, tachBang, type BoiCanhDan } from '../../../shared/domain/danBang.ts';
 import { boMonThuong, docMon, duocDoiMon } from '../fasttrack/monDangKy.ts';
 import { demoToday } from '../demoConfig.ts';
 import { TUYEN_LE, docTaoViec, dungTuyenLe, seGiaoTuyenLe, tuyenLe, tuyenLeLopMoi } from '../worklist/tuyenLe.ts';
@@ -25,7 +26,7 @@ import { taoMtMacDinhLo } from '../fasttrack/mtMacDinh.ts';
 import { lichMtCua } from './schedule.ts';
 import { cauEmailTrung, emailDangDung } from '../students/emailHocVien.ts';
 import { CHI_DAT_KCK } from '../fasttrack/cycles.ts';
-import { docGrammar, dsTvv, kiemTvvCungChiNhanh, wDauVao } from '../students/students.ts';
+import { docGrammar, dsTvv, kiemTvvCungChiNhanh, overallDauVao, wDauVao } from '../students/students.ts';
 
 /**
  * Thêm học viên hàng loạt.
@@ -50,8 +51,6 @@ import { docGrammar, dsTvv, kiemTvvCungChiNhanh, wDauVao } from '../students/stu
  * cột thừa luôn được ai đó điền bừa. Target + Dự kiến thi thì có (04/10) — chỉ để theo dõi.
  */
 export type IntakeRow = {
-  /** 71n: điểm đọc theo vị trí từ bảng dán không tiêu đề, người nhập chưa soát. */
-  cotChuaChac?: boolean;
   fullName?: string;
   /**
    * Chỉ còn để ĐỌC file cũ. Bảng dán của các chi nhánh vẫn hay có cột "Lớp", và bỏ hẳn alias
@@ -176,38 +175,26 @@ export function laLopThuong(programmeCode: string | null): boolean {
 }
 
 /**
- * Đọc TSV/CSV dán từ bảng tính. Có dòng tiêu đề → cột nhận THEO TÊN (YC-5.2), thứ tự tuỳ ý. PR-NT (04/10): KHÔNG bắt buộc tiêu đề — không
- * có thì đọc theo MẪU EXCEL CHUNG (`docDongDan`: thứ tự cột FT, lớp thường bỏ cột band — PR-SL 04/10), nên cần `classId`. `coTieuDe` = người dùng chọn cách đọc (bỏ đoán).
+ * Đợt 77d (N587): đọc vùng dán theo BẢN ĐỒ CỘT người dùng đã chọn ở bảng dán (`cot[j]` = trường của cột j, null = "Bỏ qua"); máy chủ tự kiểm lại bản đồ.
+ * Không gửi bản đồ thì chỉ đọc được bảng có dòng tiêu đề (theo tên cột). Không tiêu đề mà không có bản đồ → 400: vị trí không nói được điểm thuộc kỹ năng nào.
+ * Trả đủ mọi dòng theo đúng thứ tự (dòng trống = {}), chỉ các ô có chữ.
  */
-export function parsePaste(text: string, o: { classId?: number | null; coTieuDe?: boolean; cotTruoc?: unknown } = {}): { rows: IntakeRow[]; cotBoQua: string[]; cach: CachDoc | null } {
-  const lines = text.replace(/\r/g, '').split('\n').filter((l) => l.trim() !== '');
-  if (!lines.length) return { rows: [], cotBoQua: [], cach: null };
-  const split = (l: string) => (l.includes('\t') ? l.split('\t') : l.split(',')).map((c) => c.trim());
-  const dong = lines.map(split);
-  const lop = o.classId ? db().prepare('SELECT programme_code FROM classes WHERE id = ?').get(o.classId) as any : null;
-  const laTieuDe = o.coTieuDe ?? laDongTieuDe(dong[0]);
-  if (!laTieuDe && !lop) throw badRequest('Chọn lớp trước khi dán dữ liệu không có dòng tiêu đề — web đọc theo mẫu Excel chung (thứ tự cột Fast Track), lớp thường bỏ cột band.');
-  const { cot, batDau, cach, viTri } = docDongDan(dong, laLopThuong(lop?.programme_code ?? null), o.coTieuDe, o.cotTruoc);
-  if (!cot.includes('fullName')) {
-    throw badRequest('Dòng tiêu đề chưa có cột "Họ và tên". Thêm cột đó, hoặc bấm "Dòng đầu là học viên?" để đọc theo mẫu Excel chung.');
-  }
-  const homNay = demoToday();
-  /* 71n: đọc theo VỊ TRÍ (mẫu chung hay cột lần dán trước) mà vùng dán có ô ngoài Họ tên · Ngày sinh · Email thì không suy chắc được cột: cả LẦN DÁN chưa chắc,
-     kể cả HV để trống điểm — điểm có thể đã rơi vào Target, "Đã thi tới MT" hay cột lớp này bỏ, và từng dòng không cho biết bảng gốc xếp cột thế nào. */
-  const lechCot = (v: string, k: string) => (k === 'dob' || k === 'email' ? /^\d+([.,]\d+)?$/.test(v) : k !== 'fullName' && coDuLieu(v));   // một con số ở ô ngày sinh / email = điểm rơi nhầm
-  const chuaChac = !cach.coTieuDe && dong.some((d) => d.some((v, i) => lechCot(v, viTri[i] ?? '')));
-  const rows: IntakeRow[] = [];
-  for (const cells of dong.slice(batDau)) {
-    const row: IntakeRow = {};
-    cot.forEach((k, i) => { const v = cells[i]; if (k && v !== undefined && v !== '') (row as any)[k] = v; });
-    /* Ô tuần của lưới là ô ngày thống nhất (giá trị ISO) — đổi sẵn chữ dán đọc được; đọc không được thì giữ chữ để xem trước báo lỗi. */
-    if (row.startWeek) { const w = docNgayNhap(docTuanLich(row.startWeek, homNay) ?? row.startWeek, homNay); if (w.iso) row.startWeek = mondayOf(w.iso); }
-    /* Q29-1 + OV-9: '-' / "không cam kết" hiện thống nhất là KCK trên lưới; "6.5 kck" → "6.5 KCK" (Target + dấu KCK). */
-    if (typeof row.target === 'string') row.target = chuanOTarget(row.target);
-    if (Object.keys(row).length) rows.push(chuaChac ? { ...row, cotChuaChac: true } : row);
-  }
-  cach.chuaChac = chuaChac && rows.length > 0;
-  return { rows, cotBoQua: cach.boQua, cach };
+export function parsePaste(text: string, o: { classId?: number | null; coTieuDe?: boolean; cot?: unknown } = {}): { rows: IntakeRow[]; cotBoQua: string[]; coTieuDe: boolean } {
+  const raw = tachBang(text);
+  if (danQuaLon(raw)) throw loiHttp(400, CAU_DAN_QUA_LON, { dong: TOI_DA_DONG_DAN, cot: TOI_DA_COT_DAN });
+  if (!raw.length) return { rows: [], cotBoQua: [], coTieuDe: false };
+  const lop = o.classId ? db().prepare('SELECT programme_code, route, branch_id, is_fast_track FROM classes WHERE id = ?').get(o.classId) as any : null;
+  const thuong = laLopThuong(lop?.programme_code ?? null);
+  const bc: BoiCanhDan = { homNay: demoToday(), luoi: 'them', cot: cotDanThem(thuong, !thuong), tvv: lop ? dsTvv(null, lop.branch_id ?? null) : [], mon: null,
+    kyThi: lop ? kyThiCuaChuongTrinh(lop.programme_code) : null };
+  const coTieuDe = o.coTieuDe ?? coDongTieuDe(raw);
+  if (o.cot === undefined && !coTieuDe) throw badRequest(lop ? 'Chọn cột cho từng cột của vùng dán.' : 'Chọn lớp trước khi dán.');
+  const cot = o.cot === undefined ? doanCot(raw, true, bc).map((c) => c.f) : o.cot;
+  const xau = loiBanDo(cot, raw[0].length, bc);
+  if (xau) throw badRequest(xau);
+  const map = cot as (string | null)[];
+  const rows = docBang(raw, coTieuDe, map, bc).map((d) => Object.fromEntries(d.flatMap((x, j) => (x ? [[map[j]!, x.v]] : []))) as IntakeRow);
+  return { rows, cotBoQua: coTieuDe ? raw[0].filter((h, j) => h && !map[j]) : [], coTieuDe };
 }
 
 export function previewIntake(
@@ -350,11 +337,9 @@ export function previewIntake(
       luuY('entryWriting', 'Bỏ qua — đã có W1 + W2, W tính từ hai bài');
       band.entryWriting = null;
     }
-    /* 71n: dòng đọc theo vị trí, chưa ai soát — nói rõ ô nào đang vào đâu; sửa ô điểm / "Đúng thứ tự cột" (web bỏ dấu) hoặc dán lại kèm tiêu đề. */
-    if (r.cotChuaChac) {
-      const co = ([...COT_DIEM, 'target', 'daThiToiMt', 'examDate', 'soMt', 'entryGrammar', 'startWeek'] as const).filter((k) => coDuLieu(r[k]));
-      loi(co[0] ?? 'fullName', co.length ? `Chưa chắc cột điểm. Đang đọc: ${co.map((k) => `${nhanCotNhap(k)} ${String(r[k]).trim()}`).join(' · ')}`
-        : 'Chưa chắc cột điểm. Chưa đọc được ô điểm nào.');
+    /* N195: Fast Track đủ L R W S mà Overall trống → tự tính như Sửa thông tin; phiếu có ghi Overall thì giữ số của phiếu. */
+    if (!ratio && !coDuLieu(r.baselineScore)) {
+      band.baselineScore = overallDauVao([band.entryListening, band.entryReading, wDauVao(band.entryWriting1, band.entryWriting2, band.entryWriting), band.entrySpeaking]);
     }
     const grammar = docGrammar(r.entryGrammar);
     if (grammar.loi !== undefined) loi('entryGrammar', grammar.loi);
@@ -478,7 +463,7 @@ export function previewIntake(
       }
     } else if (coDuLieu(r.consultant)) {
       consultantUserId = tvvTheoTen.get(normalizeName(String(r.consultant).trim())) ?? null;
-      if (consultantUserId === null) luuY('consultantUserId', `Không có TVV "${String(r.consultant).trim()}" ở chi nhánh lớp — chọn ở ô TVV hoặc để trống`);
+      if (consultantUserId === null) loi('consultantUserId', `Không có TVV "${String(r.consultant).trim()}" ở chi nhánh lớp — chọn ở ô TVV hoặc để trống`);
     } else consultantUserId = tvvMacDinh;
 
     issues.push(...rowIssues);
@@ -730,8 +715,7 @@ export function commitIntake(
        * Nhờ vậy em nào cũng có chỗ để gắn target, tuần bắt đầu, lịch MT.
        *
        * OVR VÀ BỐN BAND LÀ HAI NGUỒN KHÁC NHAU (mục 12.1). OVR là con số trên phiếu điểm; bốn band là bốn con số cũng trên
-       * phiếu đó. Không suy cái này ra cái kia: thiếu vài môn thì để trống đúng những môn thiếu, và có đủ bốn môn cũng không tính
-       * lại OVR — làm tròn của IELTS không phải trung bình cộng.
+       * phiếu đó. Thiếu vài môn thì để trống đúng những môn thiếu. OVR trống mà đủ bốn môn thì xem trước đã tính (N195, `overallDauVao`).
        *
        * T9: dự kiến thi là NGÀY → lưu ngày + suy tháng, tuần; là THÁNG → chỉ tháng.
        */

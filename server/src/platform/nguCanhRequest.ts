@@ -120,10 +120,13 @@ export function daXacNhan(ma: string): boolean {
   return x === '*' || !!x?.has(ma);
 }
 
-/** RKC: chạy `fn` như mọi câu hỏi ĐÃ được đồng ý (phép kiểm gọi thẳng hàm). Giữ kho ngoài nếu có. */
+/** RKC: chạy `fn` (đồng bộ) như mọi câu hỏi ĐÃ được đồng ý. Dùng CHÍNH kho của request, không mở bản sao: câu ghi bên trong phải để dấu (`bangGhi`, `coGhi`) cho phần sau, không thì phần sau đọc giá trị đã nhớ từ trước khi ghi. */
 export function voiXacNhan<T>(fn: () => T): T {
   const s = kho.getStore();
-  return kho.run(s ? { ...s, xacNhan: '*' } : { nho: null, dem: demMoi(), xacNhan: '*' }, fn);
+  if (!s) return kho.run({ nho: null, dem: demMoi(), xacNhan: '*' }, fn);
+  const cu = s.xacNhan;
+  s.xacNhan = '*';
+  try { return fn(); } finally { s.xacNhan = cu; }
 }
 
 /** N239: request này coi câu `ma` là ĐÃ đồng ý từ đây về sau — người dùng đã đồng ý cảnh báo đó ở xem trước (vd Quản trị bấm "Vẫn xếp vào tuần này"

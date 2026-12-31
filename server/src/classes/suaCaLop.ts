@@ -1,6 +1,7 @@
 import { db, theoLo, tx } from '../db.ts';
 import {
   CHI_SUA_THONG_TIN, chuTargetKck, fmtBand, docEmail, PERMISSIONS, LO_LUU_SUA_CA_LOP, TOI_DA_LUU_SUA_CA_LOP, chiaLoSuaCaLop, ROI_LOP_SUA_CA_LOP, coONhapLienHe, locLienHe, NHAN_LIEN_HE, kyThiCuaChuongTrinh, type VanDeNhap, soTenViet, tenMonNgan, luuMon, luuMonCt } from '../../../shared/domain/index.ts';
+import { CAU_DAN_QUA_LON, TOI_DA_COT_DAN, TOI_DA_DONG_DAN, cotDanSua, danQuaLon, docBang, khoaODan, khopBang, loiBanDo, tachBang, type BoiCanhDan } from '../../../shared/domain/danBang.ts';
 import { demoToday } from '../demoConfig.ts';
 import { chanGiaoDichNeuSapHetGio } from '../platform/hanGio.ts';
 import { NGUOI_NK, TEN_NK, voiNguon, writeAudit } from '../platform/audit.ts';
@@ -176,6 +177,32 @@ export function duLieuSuaCaLop(p: Principal, classId: number) {
   };
 }
 
+/**
+ * Đợt 77d (N587): đọc vùng dán từ Excel theo cột người dùng đã chọn, ghép từng dòng với HV đang học của lớp. Không ghi gì: ô vào lưới rồi đi đường Lưu có sẵn (cả W: lưới biết W1, W2 vừa xoá hay chưa).
+ * Không tin web: bản đồ cột kiểm theo quyền của người này, ghép dòng tính lại trên dữ liệu đang lưu; khác với cái người dùng đã xem (`khop`) thì 409.
+ */
+export function docDanCaLop(p: Principal, classId: number, input: { text?: unknown; tieuDe?: unknown; cot?: unknown; tu?: unknown; gan?: unknown; khop?: unknown }) {
+  const d = duLieuSuaCaLop(p, classId);
+  const raw = tachBang(typeof input.text === 'string' ? input.text : '');
+  if (!raw.length) throw badRequest('Chưa có nội dung để đọc.');
+  if (danQuaLon(raw)) throw loiHttp(400, CAU_DAN_QUA_LON, { dong: TOI_DA_DONG_DAN, cot: TOI_DA_COT_DAN });
+  const bc: BoiCanhDan = { homNay: demoToday(), luoi: 'sua', cot: cotDanSua(d), tvv: d.tvv, mon: d.monLop, kyThi: d.kyThi };
+  const xau = loiBanDo(input.cot, raw[0].length, bc);
+  if (xau) throw badRequest(xau);
+  const cot = input.cot as (string | null)[], tieuDe = input.tieuDe === true, tu = Number.isInteger(input.tu) && (input.tu as number) >= 0 ? input.tu as number : 0;
+  const co = new Set(d.rows.map((r) => r.studentId));
+  const gan = Object.fromEntries(Object.entries(input.gan && typeof input.gan === 'object' ? input.gan : {}).filter(([, v]) => co.has(v as number))) as Record<number, number>;
+  const khop = khopBang(raw, tieuDe, cot, bc, d.rows.map((r) => ({ id: r.studentId, ten: r.fullName, dob: r.dob })), tu, gan).map((k) => k.id);
+  if (JSON.stringify(khop) !== JSON.stringify(input.khop)) throw loiHttp(409, 'Danh sách HV của lớp vừa đổi, đóng rồi mở lại để dán.');
+  const theo = new Map(d.rows.map((r) => [r.studentId, r]));
+  const rows = docBang(raw, tieuDe, cot, bc).flatMap((o, k) => {
+    const r = typeof khop[k] === 'number' ? theo.get(khop[k] as number) : undefined;
+    const ghi = r ? Object.fromEntries(o.flatMap((x, j) => (x && cot[j] !== 'fullName' && !khoaODan(d, r, cot[j]!) ? [[cot[j]!, x.v]] : []))) as Record<string, string> : {};
+    return r && Object.keys(ghi).length ? [{ studentId: r.studentId, o: ghi }] : [];
+  });
+  return { rows };
+}
+
 /** Kiểm cả lô, KHÔNG ghi gì. Ném 400 (dạng lô, em ngoài lớp) / 403 (quyền theo trường); lỗi dữ liệu từng ô → `issues`. */
 function kiemLo(p: Principal, classId: number, input: DauVao) {
   if (!Array.isArray(input?.rows) || input.rows.some((r) => !r || typeof r !== 'object' || Array.isArray(r))) {
@@ -283,7 +310,7 @@ function kiemLo(p: Principal, classId: number, input: DauVao) {
       dauVao = Object.fromEntries((Object.keys(DV) as ODv[]).map((k) => [DV[k], r[k] !== undefined ? r[k] : cu[k]]));
       if (Object.values(dauVao).every((v) => v == null || v === '')) dauVao = null;   // xoá hết = bỏ đầu vào (như Sửa thông tin một em)
       else if (!issues.some((i) => i.muc === 'loi')) {
-        const dv = thu(doiDv[0], () => docDauVao(dauVao, isRatioCycle(c)));   // lỗi cả bộ (FT thiếu kỹ năng mà không Overall) → ô vừa sửa đầu tiên
+        const dv = thu(doiDv[0], () => docDauVao(dauVao, isRatioCycle(c)));
         if (dv && !isRatioCycle(c) && dv.bands.every((b) => b !== null)) issues.push({ row: i + 1, field: 'baseline', message: `Overall tự tính ${fmtBand(dv.overall)}`, muc: 'luu_y' });
       }
     }
@@ -377,8 +404,7 @@ export function luuSuaCaLop(p: Principal, classId: number, input: DauVao & { ide
   const dau = loi?.issues.find((i) => i.muc === 'loi');
   if (loi && dau) throw badRequest(`${loi.s.full_name} · ${NHAN[dau.field] ?? dau.field}: ${dau.message}`,
     { rows: dong.filter(laLoi).map((x) => ({ studentId: x.s.id, issues: x.issues })) });
-  const lyDo = typeof input.lyDoTarget === 'string' ? input.lyDoTarget.trim() : '';
-  if (dong.some((x) => x.doiTarget) && !lyDo) throw badRequest('Ghi lý do đổi Target.');   // T7 (PR-MTa): không tối thiểu ký tự
+  const lyDo = typeof input.lyDoTarget === 'string' ? input.lyDoTarget.trim() : '';   // N586: để trống được
 
   /* OV-13j: mỗi dòng nhật ký của lô ghi kèm nguồn — Lịch sử sửa của em gộp thành MỘT khối "Sửa cả lớp {mã lớp}". */
   return voiNguon(`Sửa cả lớp ${cls.code}`, () => tx(() => {

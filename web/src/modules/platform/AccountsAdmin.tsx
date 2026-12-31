@@ -22,7 +22,7 @@ import {
 } from '@shared/domain/index.ts';
 import { HangNhom, MuiChev } from '../../ui/HangNhom.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
-import { BangDoiVai, XoaTaiKhoanPanel } from './XoaTaiKhoanPanel.tsx';
+import { XoaTaiKhoanPanel } from './XoaTaiKhoanPanel.tsx';
 import { OKyNangTaiDong, OVaiTaiDong, useLuuVai } from './SuaTaiDong.tsx';
 import { SuaVaiChiNhanh, capTuTaiKhoan, khoaVai, loiThieuChiNhanh, payloadVai, type CapVai } from './SuaVaiChiNhanh.tsx';
 import { CapQuyenRieng, khoaTapQuyen, quyenThieuPhamVi, type QuyenRieng } from './CapQuyenRieng.tsx';
@@ -64,7 +64,7 @@ export function AccountsAdmin() {
   const [editing, setEditing] = useState<Account | null>(null);
   /** PR-XOA: nút lọc trên bảng — mặc định "Đang dùng"; "Đã xoá" là tài khoản xoá mềm (còn dấu vết). */
   const [loc, setLoc] = useState<'dang-dung' | 'da-xoa'>('dang-dung');
-  const [xoaId, setXoaId] = useState<number | null>(null);
+  const [xoaTk, setXoaTk] = useState<Account | null>(null);
   const [suaTt, setSuaTt] = useState<Account | null>(null);
   const [duyetLai, setDuyetLai] = useState<Account | null>(null);
   /* PR-BC L3: bộ lọc nhớ trong URL (gửi link là mở đúng bộ lọc). Hook đặt TRƯỚC mọi `return` sớm (Rules of Hooks). */
@@ -130,7 +130,7 @@ export function AccountsAdmin() {
   );
   const nhom = nhomTheo ? nhomTaiKhoan(rows, nhomTheo, new Map((branches.data ?? []).map((b) => [b.code, b.name])), (r) => dich(roleLabel(r)), loc3) : null;
   const hang = (u: Account, key: string | number) => (
-    <HangTaiKhoan key={key} u={u} hienQuyenRieng={hienQuyenRieng} tai={taiDong} onSua={() => setEditing(u)} onSuaTt={() => setSuaTt(u)} onXoa={() => setXoaId(u.id)} onKhoiPhuc={() => void khoiPhuc(u)}
+    <HangTaiKhoan key={key} u={u} hienQuyenRieng={hienQuyenRieng} tai={taiDong} onSua={() => setEditing(u)} onSuaTt={() => setSuaTt(u)} onXoa={() => setXoaTk(u)} onKhoiPhuc={() => void khoiPhuc(u)}
       onDuyetLai={() => setDuyetLai(u)} />
   );
   const pending = accounts.data?.pending ?? [];
@@ -191,7 +191,7 @@ export function AccountsAdmin() {
   const soLocTam = [loc3.chiNhanh !== 'tat-ca', loc3.vai !== 'tat-ca', loc3.kyNang !== 'tat-ca', !!nhomTheo].filter(Boolean).length;
   const moDongNhom = (k: string) => setDongNhom((s0) => { const n = new Set(s0); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const theTk = (u: Account, key: string | number) => (
-    <TheTaiKhoan key={key} u={u} tai={taiDong} onSua={() => setEditing(u)} onSuaTt={() => setSuaTt(u)} onXoa={() => setXoaId(u.id)} onKhoiPhuc={() => void khoiPhuc(u)}
+    <TheTaiKhoan key={key} u={u} tai={taiDong} onSua={() => setEditing(u)} onSuaTt={() => setSuaTt(u)} onXoa={() => setXoaTk(u)} onKhoiPhuc={() => void khoiPhuc(u)}
       onDuyetLai={() => setDuyetLai(u)} />
   );
 
@@ -325,8 +325,8 @@ export function AccountsAdmin() {
           </ul>
         </KhungPanel>
       )}
-      {xoaId !== null && (
-        <XoaTaiKhoanPanel userId={xoaId} onClose={() => setXoaId(null)} onDone={() => { setXoaId(null); reload(); }} />
+      {xoaTk && (
+        <XoaTaiKhoanPanel userId={xoaTk.id} ten={xoaTk.fullName} onClose={() => setXoaTk(null)} onDone={() => { setXoaTk(null); reload(); }} />
       )}
     </div>
   );
@@ -608,7 +608,7 @@ export function AccountDialog({ account, branches, loiCn, onClose, onDone }: {
   /* Chân panel: chưa đổi gì thì "Đóng", đã đổi thì "Huỷ thay đổi" — nói rõ bấm vào là bỏ những gì vừa sửa. */
   const [vaiGoc, setVaiGoc] = useState(() => khoaVai(grants));
   const laMinh = !!account && account.id === session?.user?.id;
-  const { bang, luu: luuVai } = useLuuVai({ id: account?.id ?? 0, fullName: account?.fullName ?? '' }, branches, grants, (lai) => {
+  const { hop, luu: luuVai } = useLuuVai({ id: account?.id ?? 0, fullName: account?.fullName ?? '' }, branches, grants, (lai) => {
     setVaiGoc(lai ? vaiGoc : khoaVai(grants));
     invalidate('/admin/accounts');
     if (laMinh) void taiPhien();   // sửa tài khoản của chính mình → menu, Góc nhìn theo vai / quyền mới
@@ -650,7 +650,7 @@ export function AccountDialog({ account, branches, loiCn, onClose, onDone }: {
     let i = 0;
     setBusy(true);
     try {
-      for (; i < buoc.length; i++) if (await buoc[i][2]() === false) return;   // vai: đang hỏi bằng bảng trong hộp
+      for (; i < buoc.length; i++) if (await buoc[i][2]() === false) return;   // vai: đóng hộp chuyển mà chưa lưu
       if (buoc.length !== 1 || buoc[0][1] !== t('vai')) toast.push('ok', t('Đã lưu tài khoản'));   // chỉ đổi vai: đã có câu "Đã đổi vai … Hoàn tác"
       onDone();
     } catch (e: any) {
@@ -671,12 +671,13 @@ export function AccountDialog({ account, branches, loiCn, onClose, onDone }: {
     }), t('Đã tạo tài khoản'));
   };
 
-  return (
-    <KhungPanel tieuDe={editing ? t('Sửa tài khoản') : t('Tạo tài khoản')} hocVien={editing ? account!.fullName : null} rong="rong" onDong={onClose}
+  return (<>
+    {hop}
+    <KhungPanel an={!!hop} tieuDe={editing ? t('Sửa tài khoản') : t('Tạo tài khoản')} hocVien={editing ? account!.fullName : null} rong="rong" onDong={onClose}
       chan={{
         daSua: daDoi, huy: { onClick: onClose, disabled: busy },
         conThieu: lf.conThieu(loi),
-        chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={save} disabled={busy}>{busy ? t('Đang lưu…') : bang ? t('Vẫn lưu') : t('Lưu')}</button>,
+        chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={save} disabled={busy}>{busy ? t('Đang lưu…') : t('Lưu')}</button>,
       }}>
       <div className="space-y-4 pt-3">
         {!editing && (
@@ -723,7 +724,6 @@ export function AccountDialog({ account, branches, loiCn, onClose, onDone }: {
             {loiCn}
             <SuaVaiChiNhanh value={grants} onChange={setGrants} branches={branches} qtCuaMinh={qtCuaMinh}
               loiHang={(i) => lf.loiCua(loi, `vai-${i}`)} propsHang={(i) => lf.o(loi, `vai-${i}`)} />
-            {bang && <BangDoiVai viec={bang} />}
           </div>
         </div>
 
@@ -786,7 +786,7 @@ export function AccountDialog({ account, branches, loiCn, onClose, onDone }: {
         )}
       </div>
     </KhungPanel>
-  );
+  </>);
 }
 
 /**

@@ -62,7 +62,7 @@ export async function runPrGopTests(t: YThucTestKit) {
     /* CV-M1 (N109 ⑤, thay OV-13c / §7 Q1): Case cùng mục + lớp + người MỘT dòng — kể cả Case SOS FT khác mức SOS, Thêm PA, Case GV tạo tay. */
     for (const group of ['ghi_nhan_xet', 'xac_nhan_pa', 'no_plan']) {
       const ft = d.gopViecTheoLop([v({ key: 'a', group, khung: 'ft', caseSos: true, sos: 1 }), v({ key: 'b', group, khung: 'ft', caseSos: true, studentId: 2, sos: 2 })], nhan);
-      assert(ft.length === 1 && ft[0].con.length === 2 && ft[0].sos === 2, `${group} FT Case SOS khác mức SOS: một dòng, mức cao nhất`);
+      assert(ft.length === 1 && ft[0].con.length === 2 && ft[0].sos === undefined && JSON.stringify(ft[0].demSos) === '{"1":1,"2":1}', `${group} FT Case SOS khác mức SOS: một dòng, số HV từng mức (N585)`);
     }
     const tay = d.gopViecTheoLop([v({ key: 'a', group: 'no_plan', khung: 'ft', caseSos: false }), v({ key: 'b', group: 'no_plan', khung: 'ft', caseSos: false, studentId: 2 })], nhan);
     assert(tay.length === 1 && tay[0].con.length === 2, 'Thêm PA lớp FT, Case GV tạo tay: gộp');

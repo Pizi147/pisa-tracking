@@ -162,7 +162,7 @@ function goiYLo(yc: readonly YeuCauLichMt[], /** N351: xem trước — không t
 
 export type LuotMacDinh = { attemptId: number; attemptNo: number; weekStart: string; lichSu: boolean };
 export type KetQuaLichMacDinh = { created: LuotMacDinh[]; moved: { attemptNo: number; weekStart: string; /** Tuần trước khi dời (null = chưa có tuần). */ tuanCu: string | null }[]; kept: number;
-  /** Đợt 71a (K3-L02): số MT chưa có mà KHÔNG tạo vì tuần rơi từ tuần thi trở đi (N239). Không nằm trong `kept`: các lượt này chưa có lịch. */ boThi?: number[];
+  /** Đợt 71a (K3-L02): số MT chưa có mà KHÔNG tạo, và (N581) MT chưa có tuần mà KHÔNG xếp, vì tuần rơi từ tuần thi trở đi (N239). Không nằm trong `kept`: các lượt này chưa có lịch. */ boThi?: number[];
   /** N365: MT còn ở phía trước mà người xếp tay, tuần đề xuất đã khác — đứng yên khi "Dời MT theo". N539 ⑫: HV có MT dời thì gồm mọi MT đứng yên đang có tuần (đã thi, đã có điểm, xếp tay, đúng tuần sẵn). */ giuTay?: { attemptNo: number; tuanCu: string }[] };
 
 /** Ngày tạo lượt theo lịch nghiệp vụ — chuyển sang `skillSchedule.ts` (PR-LM, dùng chung với `tinhLaiLichSu`). */
@@ -247,6 +247,10 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
       const doi: { had: any; s: SuggestedMock }[] = [];
       const tuanCuCua = (x: any) => (x.tuan_cu ? mondayOf(String(x.tuan_cu).slice(0, 10)) : null);
       const moiCy: { s: SuggestedMock; lichSu: boolean }[] = [];
+      /* Mốc chặn = tuần của ngày thi cụ thể (thi thật / dự kiến), không xét tháng thi. */
+      const ngayThi = String(cy.thi_that_ngay ?? cy.exam_date ?? '');
+      const tuanThi = ngayThi.length === 10 ? mondayOf(ngayThi) : null;
+      const daThi = yc.find((y) => y.cycleId === cycleId)?.daThiToiMt ?? 0;
       for (const s of goiY) {
         const had = ds.find((x) => x.attempt_no === s.attemptNo);
         if (!had) {
@@ -267,6 +271,8 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
           if (o.chiXem && !had.coDiem && had.status === 'planned' && (had.plan_source === 'manual' || had.knTay) && w && w !== s.weekStart && w >= mondayOf(ngayTao)) (kq.giuTay ??= []).push({ attemptNo: s.attemptNo, tuanCu: w });
           continue;
         }
+        /* N581 câu 23: lượt chưa có tuần mà tuần đề xuất rơi từ tuần thi trở đi → không xếp, báo cùng nhóm vướng ngày thi. */
+        if (!had.tuan_cu && tuanThi && s.weekStart >= tuanThi && s.attemptNo > daThi) { (kq.boThi ??= []).push(s.attemptNo); continue; }
         doi.push({ had, s });
         cuoi.set(had.id, new Set([s.weekStart]));
       }
@@ -294,9 +300,6 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
       if (o.chiXem && doi.length) kq.giuTay = mtCon.filter((x) => tuanCuCua(x) && !doi.some((d) => d.had.id === x.id)).map((x) => ({ attemptNo: x.attempt_no as number, tuanCu: tuanCuCua(x)! }));
       /* N239: MT tạo mới đứng sau mọi MT số nhỏ hơn (tuần hoàn thành + 7); không tạo MT có tuần từ tuần ngày thi trở đi (trừ MT đã thi ngoài web) —
          việc "Xếp lịch MT" ghi lý do (`mocQuyChe`). Chỉ ngày thi cụ thể (thi thật / dự kiến), không xét tháng thi. */
-      const ngayThi = String(cy.thi_that_ngay ?? cy.exam_date ?? '');
-      const tuanThi = ngayThi.length === 10 ? mondayOf(ngayThi) : null;
-      const daThi = yc.find((y) => y.cycleId === cycleId)?.daThiToiMt ?? 0;
       let truocMoi = mtCon.reduce((m, x) => (tuanCuoi(x) && tuanCuoi(x)! > m ? tuanCuoi(x)! : m), '');
       /* Lượt TẠO mới: tuần gợi ý đã bận (lượt khác của HV, mọi lộ trình) → tuần trống kế tiếp (luật N130, ≤ 12 tuần). */
       const lech = o.tuTuan && moiCy.length ? daysBetween(moiCy[0].s.weekStart, o.tuTuan) : 0;

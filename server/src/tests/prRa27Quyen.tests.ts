@@ -118,6 +118,7 @@ export async function runPrRa27QuyenTests(t: YThucTestKit) {
     { re: /^\/tutors\/nhan-xet\/:id/, dt: 'tutorNx' },
     { re: /^\/tutors\/:id/, dt: 'tutor' },
     { re: /^\/admin\/accounts\/:id/, dt: 'taiKhoan' },
+    { re: /^\/chuyen-nguoi\/:id/, dt: 'gv' },   // Đợt 77e: thân rỗng → 400 như id không có; quyền từng cửa với thân đủ ở prDot77e
     { re: /^\/admin\/chi-nhanh\/:id/, dt: 'chiNhanh' },
     { re: /^\/thung-rac\/:id/, dt: 'thungRac' },
     { re: /^\/bao-cao-ph\/theo-doi\/:key\/lop\/:classId/, dt: 'lop' },

@@ -595,7 +595,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   const dem = useContext(DemViecPanel);
   const oDem = dem && dem.n > 1 && (
     <span className="mx-1 inline-flex h-[22px] shrink-0 items-center whitespace-nowrap rounded-full bg-[color:var(--surface-2)] px-2 text-xs font-semibold tabular-nums text-dim"
-      title={dem.nhan}><span className="sr-only">{dem.nhan}: </span>{dem.i} / {dem.n}</span>
+      title={dem.nhan}><span className="sr-only">{dem.nhan}: </span>{dem.i}/{dem.n}</span>
   );
   /* GD-4a: ✕ một dáng `NUT_DONG` (36 / 44), cùng ô với ⋯ (`dau.ghim`) và ⓘ quy chế — cùng tâm dọc trong hàng đầu. */
   /* L15: panel tại chỗ 375 phủ kín màn (che "?" thanh trên) → "?" Hướng dẫn trong đầu panel, chỉ khi việc có quy chế; ≥ 640 không có (thanh trên / "?" nổi). */
@@ -829,7 +829,7 @@ export function DemChu({ n, toiDa }: { n: number; toiDa: number }) {
   /* UI-CONG-VIEC (mockup U01 `.dem-chu`): panel việc ở Công việc luôn hiện "n / trần"; nơi khác từ 80 % trần. */
   const luon = useContext(NhanTruongDam);
   if (!luon && n < toiDa * 0.8) return null;
-  return <span className={`text-xs tabular-nums ${n > toiDa ? 'font-semibold text-bad' : 'font-normal text-slate-500'}`} aria-live="polite">{n} / {toiDa}</span>;
+  return <span className={`text-xs tabular-nums ${n > toiDa ? 'font-semibold text-bad' : 'font-normal text-slate-500'}`} aria-live="polite">{n}/{toiDa}</span>;
 }
 
 /**

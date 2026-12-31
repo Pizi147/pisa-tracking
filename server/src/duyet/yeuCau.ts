@@ -17,7 +17,7 @@ import { baoHeadDuyet, notify, notifyLo, writeAudit } from '../platform/audit.ts
 import { DA_GUI_LAI } from '../platform/thongBao.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import { quetGop, type ViecQuet } from '../platform/mocHeThong.ts';
-import { GhiDao, HOAN_TAC_PHUT, chupKhac, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
+import { GhiDao, HOAN_TAC_PHUT, chupKhac, daoDuoc, daoLai, luuGhiDao, timGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { tenLanXuLy,
   PERMISSIONS, HEAD_DA_HUY, LOAI_NGUOI_XIN_SUA, LOAI_YC_META, LY_DO_RUT, LY_DO_HET_HAN_BO, LY_DO_TU_CHOT_Y_THUC, LY_DO_TU_DUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, demHop, duongHoSoHocVien, hanDuyetChuyenLop, hanDuyetMacDinh, laPhanLoai, laTuDuyet, duongThe,
   nhanHanhDongNhatKy, nhanLoaiXuLy, nhomCuaLoai, sapThe, cnLamHead, CHU_TOI_THIEU,
@@ -37,6 +37,7 @@ import { diemTuEval } from '../worklist/diemDong.ts';
 import { diemHvKhiKiem } from '../worklist/metrics.ts';
 import { headCua as headNhan, nguoiO } from '../worklist/nguoiNhan.ts';
 import { CHUA_KIP_CHUYEN } from '../classes/lenhChuyen.ts';
+import { giuLanDaBao } from '../classes/lienPhongBan.ts';
 import { KHOA_TU_DUYET } from '../migrate/prDot10Han.ts';
 
 const P_DUYET = PERMISSIONS.REQUEST_APPROVE;
@@ -932,22 +933,24 @@ export function rutYeuCau(p: Principal, id: number) {
     const yc = theCuaNguoiGui(p, id, true);
     const def = dinhNghiaCua(yc.loai);
     /* Rà Hoàn tác 25/11: loại có `hoanTacRut` → chụp thẻ (+ dòng `khiRut` xoá) cùng giao dịch để `boRutYeuCau` trả về đúng như trước (hạn, người duyệt). */
-    const g = def?.hoanTacRut ? new GhiDao(db()) : null;
-    if (g) {
+    const rong = def?.hoanTacRut?.rong?.(yc);
+    let g = def?.hoanTacRut ? new GhiDao(db()) : null;
+    if (g && !rong) {
       g.sua('yeu_cau_duyet', 'id = ?', id);
       for (const d of def!.hoanTacRut!.xoa?.(yc) ?? []) g.xoa(d.bang, d.dk, ...d.args);
       for (const d of def!.hoanTacRut!.sua?.(yc) ?? []) g.sua(d.bang, d.dk, ...d.args);
     }
     const rut = () => { chotYeuCau(db(), doiTuongCua(yc), 'tu_dong', { nguoiDuyet: p.userId, lyDo: LY_DO_RUT }); def?.khiRut?.(p, yc, khoaTep); };
     const dao = def?.hoanTacRut?.dao?.(yc);
-    if (g && dao) { chupQuanh(g, dao, rut); g.xoaThat(); for (const b of new Set(dao.map((d) => d.bang))) g.boKhongDoi(b); }
+    if (rong) g = chupKhac(db(), [...dongHuy(yc), ...rong], () => { rut(); chayHenNgay(); }).g;
+    else if (g && dao) { chupQuanh(g, dao, rut); g.xoaThat(); for (const b of new Set(dao.map((d) => d.bang))) g.boKhongDoi(b); }
     else rut();
     writeAudit({ actorUserId: p.userId, action: 'request.withdraw', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: metaCua(yc.loai).nhan,
       before: { trangThai: 'cho', lyDo: yc.ly_do, duLieu: yc.du_lieu }, after: { trangThai: 'tu_dong', lyDoDong: LY_DO_RUT } });
     if (g) luuGhiDao(db(), { ...GD_RUT, id, nguoi: p.userId, ghi: g });
     return !!g;
   });
-  xoaTepSauGiaoDich(khoaTep);
+  if (!coTheHoanTac) xoaTepSauGiaoDich(khoaTep);   // còn Hoàn tác được: tệp giữ trong kho, `donGhiDao` dọn
   return { ok: true, id, trangThai: 'tu_dong' as const, coTheHoanTac };
 }
 
@@ -975,7 +978,7 @@ export function boRutYeuCau(p: Principal, id: number) {
       }
     };
     if (!def?.hoanTacRut?.chetSau) kiemChet();
-    const chan = def?.hoanTacRut?.chan?.(conn, yc, g.luc);
+    const chan = def?.hoanTacRut?.chan?.(conn, yc, g.luc, g);
     if (chan) throw conflict(chan);
     if (conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = ? AND doi_tuong_loai = ? AND doi_tuong_id = ? AND trang_thai = 'cho' AND id != ?`)
       .get(yc.loai, yc.doi_tuong_loai, yc.doi_tuong_id, id)) {
@@ -983,7 +986,7 @@ export function boRutYeuCau(p: Principal, id: number) {
     }
     daoLai(conn, g, p.userId);   // thẻ đã đổi sau khi rút (người khác xử lý / đã hoàn tác) → 409, không ghi gì
     if (def?.hoanTacRut?.chetSau) kiemChet();   // ném trong giao dịch: phần vừa đảo cuộn lại
-    def?.hoanTacRut?.sau?.(yc);
+    def?.hoanTacRut?.sau?.(yc, p, g);
     writeAudit({ actorUserId: p.userId, action: 'request.withdraw_undo', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: metaCua(yc.loai).nhan,
       before: { trangThai: yc.trang_thai, lyDoDong: (yc as YeuCauRow & { ly_do_dong?: string | null }).ly_do_dong ?? null }, after: { trangThai: 'cho' } });
     xoaNho();
@@ -1194,6 +1197,20 @@ export function huyQuyetDinh(p: Principal, id: number) {
     return { ...kq, coTheHoanTac: true };
   }));
 }
+/**
+ * Đợt 76a: quyết định chuyển lớp mà TVV đã báo PH thì không xoá khi đảo: dòng về "đã huỷ" như Huỷ quyết định ở lớp (`huyLenh`), lần báo còn gắn vào nó nên `giuLanDaBao` tính ra đúng việc
+ * "Báo lại · Huỷ chuyển lớp". Xoá thì không còn chỗ gắn, web quên mất PH đang tin HV sang lớp nào. Chưa ai báo: gỡ hẳn như trước. Một câu đọc.
+ */
+function giuQuyetDinhDaBao(r: BanGhiDao, nguoi: number): BanGhiDao {
+  type Muc = { k: string; bang: string; truoc: Record<string, unknown>[]; sau: Record<string, unknown>[] };
+  const muc = JSON.parse(r.du_lieu) as Muc[], moi = muc.filter((m) => m.k === 'tao' && m.bang === 'lenh_chuyen_lop').flatMap((m) => m.sau);
+  const daBao = new Set((db().prepare(`SELECT DISTINCT v.lenh_chuyen_id AS id FROM viec_bao_ph v JOIN viec_bao_ph_lan n ON n.viec_id = v.id AND n.ket_qua = 'da_bao' WHERE v.lenh_chuyen_id IN (${DS_JSON})`)
+    .all(JSON.stringify(moi.map((l) => l.id))) as { id: number }[]).map((x) => x.id));
+  if (!daBao.size) return r;
+  const luc = nowIso(), giu = moi.filter((l) => daBao.has(l.id as number));
+  return { ...r, du_lieu: JSON.stringify([...muc.map((m) => (m.k !== 'tao' || m.bang !== 'lenh_chuyen_lop' ? m : { ...m, truoc: m.truoc.filter((_, i) => !giu.includes(m.sau[i])), sau: m.sau.filter((l) => !giu.includes(l)) })),
+    { k: 'sua', bang: 'lenh_chuyen_lop', truoc: giu.map((l) => ({ ...l, trang_thai: 'huy', huy_boi: nguoi, huy_luc: luc, ly_do_huy: null, thi_hanh_luc: null, loi: null, sua_luc: luc })), sau: giu }]) };
+}
 function huyTrongTx(p: Principal, id: number, conn: any) {
     const yc = conn.prepare('SELECT * FROM yeu_cau_duyet WHERE id = ?').get(id) as any;
     const loi = lyDoKhongHuy(yc);
@@ -1219,8 +1236,11 @@ function huyTrongTx(p: Principal, id: number, conn: any) {
     } else {
       const r = timGhiDao(conn, GD.loai, GD.bang, id);
       const chan = r ? chanDao(conn, yc, r) : null;
-      if (r && !chan && daoDuoc(r)) {
-        daoLai(conn, r, p.userId);   // thẻ (đã chụp) về `cho` cùng dòng nguồn
+      /* Đợt 76a: TVV đã báo PH lần chuyển "Ngay hôm nay" → lần báo giữ nguyên, việc báo tính lại sau khi đảo (như Hoàn tác chuyển ngay). */
+      const giu = r && !chan && yc.loai === 'de_xuat_chuyen_lop' ? giuLanDaBao(giuQuyetDinhDaBao(r, p.userId)) : null, d = giu?.g ?? r;
+      if (d && !chan && daoDuoc(d)) {
+        daoLai(conn, d, p.userId);   // thẻ (đã chụp) về `cho` cùng dòng nguồn
+        giu?.sauDao();
         if ((conn.prepare('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?').get(id) as any)?.trang_thai !== 'cho') throw conflict('Yêu cầu này vừa đổi. Danh sách đã được làm mới.');
       } else if (def.huyThang && !(chan && def.huyThang.giuChan)) {
         /* RKC-3c (PTA 07/11): dữ liệu đã đổi sau quyết định / quyết định cũ không có bản ghi đảo → ĐI THẲNG (hỏi một câu), không chặn. */

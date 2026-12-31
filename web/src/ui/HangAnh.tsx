@@ -321,7 +321,7 @@ function XemTo({ o, i, setI, coTheGo, onDong, onGo }: {
         {o.anh.map((x, j) => (
           <button key={x.id} type="button" className="xem-to-anh-nho" aria-label={t('Ảnh {n}', { n: o.so[j] })} aria-current={j === i} onClick={() => di(j)}><img src={x.href} alt="" /></button>
         ))}
-        <span className="xem-to-so">{i + 1} / {o.anh.length}</span>
+        <span className="xem-to-so">{i + 1}/{o.anh.length}</span>
         <button type="button" className="xem-to-qua ve-phai" aria-label={t('Ảnh sau')} disabled={i === o.anh.length - 1} onClick={() => di(i + 1)}>{IC.phai}</button>
       </div>
     </div>,

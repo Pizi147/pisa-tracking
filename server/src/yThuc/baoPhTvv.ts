@@ -85,6 +85,7 @@ export const LY_DO_HE_THONG = { system_thu_hoi: 'Xử lý đã thu hồi', syste
   /* N203 (chủ SP 10/12): việc quá hạn > 30 ngày tự đóng (hàm đêm) · kịch bản dọn lúc deploy (`worklist/dongQuaHan30.ts`). */
   /* N301: nhắc nhở rời việc của TVV (`nhacNho.ts`) — hàng giữ lại, về thì mở lại. */
   system_nhac_roi: 'Nhắc nhở đã được xử lý hoặc đã rút', system_nhac_lo_trinh: 'HV đã sang lộ trình mới',
+  system_het_bac: 'HV hết cấp bậc vi phạm',   // Đợt 76b (N581 câu 20): Head sửa về chưa có bậc trước khi TVV báo; có bậc lại thì mở lại
   system_qua_han_30: 'Quá hạn > 30 ngày — tự đóng', system_don_qua_han: 'Dọn quá hạn > 30 ngày (10/12)' } as const;
 /** Phối hợp đóng vì lý do riêng của chính nó (Lưu trữ, quá hạn > 30 ngày) — việc Trao đổi với PH của TVV KHÔNG đóng theo. */
 const KHONG_THEO_PHOI_HOP: ReadonlySet<string> = new Set(['system_luu_tru', 'system_qua_han_30', 'system_don_qua_han']);
@@ -326,6 +327,24 @@ export function veLeadBaoPh(ids: readonly number[], cu: { id: number; ten?: stri
     title: n.lead ? `${n.viec} việc Trao đổi với PH của ${ten} về bạn` : `${n.hv.size} HV của ${ten} cần gán TVV` })));
   return chuyen.filter((r) => r.leadMoi).map((r) => ({ k: 'l', id: r.id, moi: r.leadMoi, luc, caseId: null, sid: r.sid, luat: r.luat ?? null }));
 }
+/**
+ * Đợt 76b (N581 câu 6): `lead` vừa thành Lead TVV thì việc Head giữ tạm (HV chưa có TVV, không Lead nào còn vai) mà chưa ghi lần báo, chưa giao tay sang Lead TVV của chi nhánh, một tin gộp. Thôi vai thì đọc tự về Head.
+ * Gọi khi đã cấp đủ vai và đã trả HV cho TVV.
+ */
+export function veLeadMoi(lead: number, boi: number | null): void {
+  const ds = (db().prepare(`SELECT v.id, v.student_id AS sid, v.nguoi_luat AS luat, ${CHI_NHANH_EM} AS cn, ${LEADS_SQL} AS leads
+      FROM viec_bao_ph v JOIN students s ON s.id = v.student_id
+      WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL AND ${KHONG_TVV_SQL('s')} AND NOT EXISTS (SELECT 1 FROM viec_bao_ph_lan l WHERE l.viec_id = v.id)
+        AND ${CHI_NHANH_EM} IN (SELECT ur.branch_id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND ur.status = 'active' AND r.key = 'lead_consultant') ORDER BY v.id`).all(lead) as any[])
+    .filter((r) => !conVaiO(r.luat, VAI_LEAD_TVV, r.cn));
+  if (!ds.length) return;
+  chotLead(ds);
+  const luc = nowIso(), theoLead = new Map<number, any[]>();
+  for (const r of ds) if (r.leadMoi) (theoLead.get(r.leadMoi) ?? theoLead.set(r.leadMoi, []).get(r.leadMoi)!).push(r);
+  notifyLo([...theoLead].filter(([u]) => u !== boi).map(([userId, v]) => ({ nhom: 'viec' as const, userId, kind: 'giao_viec', dedupKey: `bao-ph-ve:moi:${lead}:${luc}`, hv: [...new Set(v.map((r) => r.sid as number))],
+    duong: '/cong-viec', title: `${v.length} việc Trao đổi với PH về bạn` })));
+  theoDoiVaiBaoPh({ studentIds: [...new Set(ds.map((r) => r.sid as number))] });   // Head thành người theo dõi
+}
 /** Hoàn tác `veLeadBaoPh`: việc còn mở, chưa giao tay, vẫn đúng Lead đó. Một câu cho cả lô; trả các mục đã về. */
 export function traLeadBaoPh(ds: readonly MucChuyen[]): MucChuyen[] {
   if (!ds.length) return [];
@@ -333,8 +352,8 @@ export function traLeadBaoPh(ds: readonly MucChuyen[]): MucChuyen[] {
     .all(JSON.stringify(ds.map((m) => [m.id, m.luat ?? null, m.moi]))) as { id: number }[]).map((r) => r.id));
   return ds.filter((m) => ve.has(m.id));
 }
-/** Việc `v` của HV `s` đang ở Lead `lead` theo luật (HV không có TVV, chưa giao tay). */
-const O_LEAD_SQL = (lead: string) => `v.trang_thai = 'mo' AND v.phu_trach_id IS NULL AND v.nguoi_luat = ${lead} AND ${KHONG_TVV_SQL('s')}`;
+/** Việc `v` của HV `s` đang ở Lead `lead` theo luật (HV không có TVV, chưa giao tay, Lead còn vai ở chi nhánh HV). */
+const O_LEAD_SQL = (lead: string) => `v.trang_thai = 'mo' AND v.phu_trach_id IS NULL AND v.nguoi_luat = ${lead} AND ${KHONG_TVV_SQL('s')} AND ${lead} IN (SELECT value FROM json_each(${LEADS_SQL}))`;
 /** Tin gộp chưa đọc không còn đúng thì gỡ, gọi SAU khi vai, TVV, việc đã đổi xong. Giữ khi còn HV của tin chưa có TVV và: tin Lead thì Lead còn giữ việc của HV đó, tin Head (gán TVV) thì đủ. */
 export function goTinVeBaoPh(): void {
   db().prepare(`DELETE FROM notifications WHERE read_at IS NULL AND dedup_key >= 'bao-ph-ve:' AND dedup_key < 'bao-ph-ve;'
@@ -429,6 +448,35 @@ export function boSungBaoPh(m: { id: number; student_id: number; kind: string; c
     notify({ nhom: 'biet', userId: uid, kind: 'discipline_de_biet', title: `GVCN bỏ ${daBao.length} vi phạm khỏi ${nhanLoaiXuLy(em.kind, em.ten)} · ${em.full_name} · để biết`,
       body: viPhamXuLy(null, daBao).map((x) => x.ten).join(' · ').slice(0, 160) || null, entityType: 'discipline_measure', entityId: m.id,
       dedupKey: `sua-lan:${m.id}:${khoa}`, duong: duongHoSoHocVien(m.student_id, { tab: 'y-thuc' }) });
+  }
+}
+
+/**
+ * Đợt 76b (N581 câu 20) · TRONG tx, ngay sau khi bậc của HV đổi vì Sửa cấp bậc (`bac` = tên bậc mới, null = hết bậc) hoặc Hoàn tác lần sửa đó (`lui` = lúc sửa: chỉ mở lại việc chính lần đó dừng, giữ hạn cũ): việc Trao đổi với PH về lần xử lý mà TVV chưa ghi lần báo nào.
+ * Hết bậc → việc tự dừng, người giữ một tin; có bậc lại → mở lại việc của lần xử lý mới nhất, hạn tính từ hôm nay (hạn tự chọn còn tới thì giữ). Đổi bậc → người giữ một tin cho HV đó, thay tin chưa đọc của lần sửa trước. `khoa`: id nhật ký của lần sửa.
+ * Dòng "Bậc đã sửa thành …" của việc đọc từ dòng khai bậc (`CAU_PH_SQL`), không ghi ở đây.
+ */
+export function baoPhTheoBac(studentId: number, bac: string | null, boi: number | null, khoa: number, lui?: string): void {
+  const conn = db();
+  const ds = conn.prepare(`SELECT v.id, v.nguoi_luat AS luat, v.phu_trach_id AS pt, EXISTS (SELECT 1 FROM y_thuc_khai_bac k WHERE k.student_id = v.student_id AND k.sua_luc > v.tao_luc) AS sua FROM viec_bao_ph v JOIN discipline_measures m ON m.id = v.measure_id
+      WHERE v.student_id = ?1 AND (v.trang_thai = 'mo' OR (v.trang_thai = 'bo' AND v.bo_ly_do = 'system_het_bac' AND m.status IN ('done', 'cho_duyet', 'da_duyet')
+          AND CASE WHEN ?2 IS NULL THEN NOT EXISTS (SELECT 1 FROM discipline_measures n WHERE n.student_id = m.student_id AND n.id > m.id AND n.status IN ('done', 'cho_duyet', 'da_duyet')) ELSE v.bo_luc >= ?2 END))
+        AND NOT EXISTS (SELECT 1 FROM viec_bao_ph_lan l WHERE l.viec_id = v.id) ORDER BY v.id DESC`).all(studentId, lui ?? null) as { id: number; luat: number | null; pt: number | null; sua: number }[];
+  if (!ds.length) return;
+  const ids = JSON.stringify(ds.map((v) => v.id));
+  const cu = conn.prepare(`DELETE FROM notifications WHERE id IN (SELECT n.id FROM json_each(?1) j JOIN notifications n ON n.dedup_key >= 'bao-ph-moi:' || j.value || ':bac:' AND n.dedup_key < 'bao-ph-moi:' || j.value || ':bac;')
+      OR dedup_key IN (SELECT 'bao-ph-dong:' || value FROM json_each(?1)) RETURNING read_at`).all(ids) as { read_at: string | null }[];
+  const homNay = demoToday();
+  conn.prepare(bac ? `UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_boi = NULL, bo_luc = NULL${lui ? '' : ', han = ?2, han_chon = CASE WHEN han_chon >= ?3 THEN han_chon END'} WHERE trang_thai = 'bo' AND id IN (SELECT value FROM json_each(?1))`
+    : `UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = 'system_het_bac', bo_boi = ?2, bo_luc = ?3 WHERE trang_thai = 'mo' AND id IN (SELECT value FROM json_each(?1))`).run(ids, ...(!bac ? [boi, nowIso()] : lui ? [] : [hanBaoPh(homNay, 'vi_pham'), homNay]));
+  /* Hoàn tác về đúng như lúc sinh việc mà người giữ chưa đọc tin nào: không có gì để báo. */
+  if (lui && !ds[0].sua && !cu.some((t) => t.read_at)) return;
+  const nhan = new Map<number, number>();
+  for (const v of ds) { const u = v.pt ?? nguoiGiuBaoPh(studentId, v.luat)[0]; if (u && u !== boi && !nhan.has(u)) nhan.set(u, v.id); }
+  for (const [userId, id] of nhan) {
+    const r = docViecTin(id), viec = tenBaoPh(veGiBaoPh({ nhan: r.nhan, viPham: true }), r.ten);
+    notify(bac ? { nhom: 'viec', userId, kind: 'giao_viec', entityType: 'viec_bao_ph', entityId: id, dedupKey: `bao-ph-moi:${id}:bac:${khoa}`, han: r.han, title: `Nội dung mới · ${viec}`, body: `Bậc đã sửa thành ${bac}`, duong: duongTinViec('bao_ph', id, true) }
+      : { nhom: 'biet', userId, kind: 'discipline_de_biet', entityType: 'student', entityId: studentId, dedupKey: `bao-ph-dong:${id}`, title: `${LY_DO_HE_THONG.system_het_bac} · Trao đổi với PH · ${veGiBaoPh({ nhan: r.nhan, viPham: true })} · ${r.ten} · để biết`, duong: duongHoSoHocVien(studentId, { tab: 'y-thuc' }) });
   }
 }
 
@@ -1311,7 +1359,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
   const COT = `SELECT v.id, v.student_id, ${SUA_GVCN_COT}, ${CAU_PH_SQL('v')} AS cau, v.phu_trach_id, v.nguoi_luat, v.tra_lai_id, v.nhan, v.bao_lai_cua, v.vi_pham_them, v.phoi_hop_id, v.tinh_hinh_id, v.nhac_nho_id, m.kind AS m_kind, ${TEN_LAN_SQL('m')} AS m_ten, v.tao_luc, v.han, v.han_chon, s.full_name, s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS branch_id,
             e.class_id, c.code AS class_code, 
             ${SU_KIEN_TAM_DUNG_SQL('s.id')} AS dung,   -- rà 25/11 PR 2 (N34 ③): ĐỦ khoảng Tạm dừng như panel / bảng lớp (khoangTuSuKien), không ghép một khoảng
-            ph.kind AS ph_kind, pa.kind AS ph_a_kind, pa.attempt_no AS ph_luot, CASE WHEN ph.kind = 'talk_family' THEN ${sosLuotSql('pa')} END AS sos,   -- BAOPH-0: nguồn của việc TVV (Trao đổi gia đình · kết quả Progress / Final)
+            ph.kind AS ph_kind, pa.kind AS ph_a_kind, pa.attempt_no AS ph_luot, CASE WHEN ph.kind != 'bao_ph_tvv' THEN ${sosLuotSql('pa')} END AS sos,   -- BAOPH-0: nguồn của việc TVV (Trao đổi gia đình · kết quả Progress / Final)
             pa.class_id AS pa_class_id, (SELECT c5.code FROM classes c5 WHERE c5.id = pa.class_id) AS pa_class_code,   -- N215: dòng kết quả Test ghi lớp của bài
             CASE WHEN v.tinh_hinh_id IS NOT NULL THEN (SELECT tu.full_name FROM tinh_hinh_hoc_tap t2 JOIN users tu ON tu.id = t2.tra_loi_boi WHERE t2.id = v.tinh_hinh_id AND t2.chieu = 'tvv_gvcn') END AS th_tra_loi,
             v.lenh_chuyen_id, v.lenh_mau, (SELECT l.lop_nguon_id FROM lenh_chuyen_lop l WHERE l.id = v.lenh_chuyen_id) AS lc_nguon_id,   -- LPB-0
@@ -1385,7 +1433,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
         tieuDe: `Trao đổi với PH · Meeting CX/GĐCN · ${r.full_name}`, phu: null, actionLabel: 'Ghi KQ',
         href: r.class_id ? `/hoc-vien/lop/${r.class_id}?tab=y-thuc&sub=phoi-hop` : duongHoSoHocVien(r.student_id, { tab: 'y-thuc', sub: 'phoi-hop' }),
         ownerId, owner: null, mine: ownerId === p.userId,
-        due: han, statusLabel: CHUA_HT, viecId: r.id, ...kt, loaiBaoPh: loai,
+        due: han, statusLabel: CHUA_HT, viecId: r.id, ...(r.sos ? { sos: r.sos } : {}), ...kt, loaiBaoPh: loai,
       });
       continue;
     }

@@ -33,7 +33,7 @@ export async function runPrBangEmGonTests(t: YThucTestKit) {
     assert(!kq.includes('<NhanKq'), 'OKetQua còn chip NhanKq (Đạt / Chưa đủ phải là chữ)');
     assert(kq.includes("'✓ '") && kq.includes("t('Chưa đủ điểm')") && kq.includes("t('Chưa thi')") && /title=\{ly/.test(kq), 'OKetQua: ✓ Đạt / Chưa đủ điểm / Chưa thi, lý do ở title');
     assert(!than(bang, 'function OLichThi').includes('NhanLich'), 'OLichThi còn chip NhanLich');
-    assert(/nho \? `\$\{CHIP\} !h-5 !min-w-0 !px-1\.5`/.test(chip), 'ChipSos thiếu cỡ nhỏ (cao 20, đệm 6)');
+    assert(/<NhanS muc=\{muc\} tam=\{tam\} \/>/.test(chip) && !/nho \?/.test(chip), 'N589: ChipSos một cỡ, vẽ bằng NhanS');
   });
 
   /* HSL-GON (05/11, M3): TVV chính ghi một lần ở đầu hồ sơ lớp; dòng em chỉ ghi TVV KHÁC TVV chính (`tvvRieng`). HSL-LUU-TRU: TVV chính tính trên em chưa lưu trữ (`dangLuu`) như đầu trang. */

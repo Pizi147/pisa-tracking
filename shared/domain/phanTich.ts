@@ -236,8 +236,10 @@ const COT_SO_TRUOC: (CotTongHop & { khoa: KqSoTruoc })[] = [
 ];
 export const laSoTruoc = (cot: string): cot is KqSoTruoc => COT_SO_TRUOC.some((c) => c.khoa === cot);
 /** G30: % SOS (lớp thường: % môn trượt) chia cho lượt ĐÃ ĐỦ ĐIỂM — lượt "Thiếu điểm" chưa thể có kết quả; chưa lượt nào đủ điểm → null. */
+/** N581 câu 22: bài "chỉ ghi điểm" (chương trình không xét đạt, `chi-diem`) cũng không có kết quả đạt / trượt nên không vào mẫu số. */
+export const mauDuDiem = (o: Partial<Record<string, number>>): number => (o.luot ?? 0) - (o.chuaDu ?? 0) - (o['chi-diem'] ?? 0);
 export const tyLeDuDiem = (n: number, o: Partial<Record<string, number>>): number | null => {
-  const mau = (o.luot ?? 0) - (o.chuaDu ?? 0);
+  const mau = mauDuDiem(o);
   return mau > 0 ? Math.round((n * 100) / mau) : null;
 };
 export const MUC_SOS: Record<string, number> = { dat: 0, sos1: 1, sos2: 2, sos3: 3 };

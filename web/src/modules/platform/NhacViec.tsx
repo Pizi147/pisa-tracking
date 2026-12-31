@@ -114,20 +114,28 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
   }, [chia, xong]);
   const so = (m: MucNhacViec) => demNhacViec(m, muc[m].filter((x) => !xong.has(x.key))) + duyet[m];
 
-  /* N560 ⑯ (mockup v79): trang đã cuộn khỏi đầu → nút nép vào dải trống bên phải (`data-cuon`), không che dòng nào. */
+  /* N560 ⑯ (mockup v79), N581 câu 25: trang đã cuộn khỏi đầu HOẶC còn dòng bên dưới → nút nép vào dải trống bên phải (`data-cuon`), không che dòng nào.
+     Nội dung tải sau, khối mở / gập → đo lại (ResizeObserver: khung và các khối con). `coNut`: nút chỉ vẽ sau khi có danh sách việc. */
   const { pathname } = useLocation();
+  const coNut = !!nav?.work && !!dong;
   useEffect(() => {
+    const m = document.getElementById('noi-dung');
     const xet = () => {
-      const m = document.getElementById('noi-dung'), n = nut.current;
+      const n = nut.current;
       if (!m || !n) return;
-      n.toggleAttribute('data-cuon', m.scrollTop > 8);
+      n.toggleAttribute('data-cuon', m.scrollTop > 8 || m.scrollHeight - m.clientHeight > 8);
       n.style.setProperty('--rong-cuon', `${m.offsetWidth - m.clientWidth}px`);
     };
     xet();
+    const ro = m && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(xet) : null;
+    const theoDoi = () => { ro?.disconnect(); if (m) for (const x of [m, ...m.children]) ro?.observe(x); xet(); };
+    const mu = ro && new MutationObserver(theoDoi);
+    mu?.observe(m!, { childList: true });
+    theoDoi();
     document.addEventListener('scroll', xet, { capture: true, passive: true });
     window.addEventListener('resize', xet);
-    return () => { document.removeEventListener('scroll', xet, true); window.removeEventListener('resize', xet); };
-  }, [pathname]);
+    return () => { ro?.disconnect(); mu?.disconnect(); document.removeEventListener('scroll', xet, true); window.removeEventListener('resize', xet); };
+  }, [pathname, coNut]);
 
   const moHop = () => {
     setTab('qt'); setMo(true);

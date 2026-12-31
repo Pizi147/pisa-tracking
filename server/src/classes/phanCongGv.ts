@@ -105,10 +105,10 @@ type LopChuan = { classId: number; code: string; branchId: number; ct: string | 
  * hôm nay → áp ngay (`apDoiLop`); tuần sau → `cho`. Mọi dòng ghi chụp `ghi_dao` để Hoàn tác (`lo` = khoá).
  */
 /** Danh sách lớp gửi lên (lưu / xem trước): 1–8 lớp (`TOI_DA_LOP`), id nguyên dương không trùng, lớp có thật. */
-function docLopVao(body: { lop?: unknown }) {
+function docLopVao(body: { lop?: unknown }, may = false) {
   const vao = Array.isArray(body?.lop) ? (body.lop as LuuLopVao[]) : null;
   if (!vao?.length) throw badRequest('Chưa có lớp nào để lưu.');
-  if (vao.length > TOI_DA_LOP) throw loi(400, 'Mỗi lần lưu tối đa {n} lớp.', { n: TOI_DA_LOP });
+  if (!may && vao.length > TOI_DA_LOP) throw loi(400, 'Mỗi lần lưu tối đa {n} lớp.', { n: TOI_DA_LOP });
   const ids = vao.map((l) => Number(l?.classId));
   if (ids.some((id) => !Number.isInteger(id) || id <= 0) || new Set(ids).size !== ids.length) throw badRequest('Danh sách lớp không hợp lệ.');
   const cls = new Map((db().prepare(`SELECT id, code, branch_id, programme_code, status FROM classes WHERE id IN (${inHang(ids.length)})`).all(...ids) as any[]).map((c) => [c.id as number, c]));
@@ -120,8 +120,9 @@ function docLopVao(body: { lop?: unknown }) {
 
 /** Đợt 21 (N399): cả lần lưu đi giao dịch gộp (`ghiGop`, db.ts); luật và câu ghi ở `luuPhanCongGop`. */
 export const luuPhanCong = (...a: Parameters<typeof luuPhanCongGop>): KetQuaLuu => ghiGop(() => luuPhanCongGop(...a));
-function luuPhanCongGop(p: Principal, body: { lop?: unknown; hieuLuc?: HieuLucVao; phienBanBatBuoc?: boolean }): KetQuaLuu {
-  const { vao, ids, cls, progCua } = docLopVao(body);
+/** `may` (Đợt 77e, máy chủ tự gọi, không giới hạn số lớp). `nghi`: người cũ nghỉ nên không phiếu bàn giao, không cho xem lớp tạm (như `baoLopMatGv`), chỉ kiểm ô vừa đổi; `bao`: BPXL, Admin nhận việc và tin. */
+function luuPhanCongGop(p: Principal, body: { lop?: unknown; hieuLuc?: HieuLucVao; phienBanBatBuoc?: boolean }, may?: { nghi: boolean; bao: boolean }): KetQuaLuu {
+  const nghi = may?.nghi ? may : undefined, { vao, ids, cls, progCua } = docLopVao(body, !!may);
   const { ngay, homNay, hom } = ngayHieuLuc(body.hieuLuc);
   const conn = db();
 
@@ -158,7 +159,7 @@ function luuPhanCongGop(p: Principal, body: { lop?: unknown; hieuLuc?: HieuLucVa
        đổi môn chương trình — dòng giữ cho lượt cũ) là môn hợp lệ. */
     const monGopCo = [...new Set(cu.map((x) => x.skill).filter((k): k is string => !!k && !kyNang.includes(k)))];
     try {
-      kiemTruocPhanCong(classId, c.branch_id, ct, [...kyNang, ...monGopCo], slots, duocXepCua(xepNho, c.branch_id, slots.map((s) => s.userId)));
+      kiemTruocPhanCong(classId, c.branch_id, ct, [...kyNang, ...monGopCo], slots, duocXepCua(xepNho, c.branch_id, slots.map((s) => s.userId)), nghi && new Set(doi.map((d) => d.khoa)));
       /* Từ tuần: bức tranh LÚC HIỆU LỰC = hiện tại + lịch chờ khác tới hạn trước / cùng tuần + lần đổi này — hai lịch hợp lệ riêng mà sai khi gộp
          thì báo ngay, không đợi tới hạn mới lỗi. */
       if (!homNay) {
@@ -213,12 +214,12 @@ function luuPhanCongGop(p: Principal, body: { lop?: unknown; hieuLuc?: HieuLucVa
           .run(luc, p.userId, l.classId, ...khoa);
       }
       const rows: (DongDoi & { taoBanGiao: number })[] = l.doi.map((d) => {
-        const taoBanGiao = d.nguoiCu !== null && d.nguoiMoi !== null && (l.vao.banGiao?.[d.khoa] ?? !nham?.has(`${l.classId}|${d.khoa}|${d.nguoiCu}`)) ? 1 : 0;
+        const taoBanGiao = nghi ? (nghi.bao ? 1 : 0) : d.nguoiCu !== null && d.nguoiMoi !== null && (l.vao.banGiao?.[d.khoa] ?? !nham?.has(`${l.classId}|${d.khoa}|${d.nguoiCu}`)) ? 1 : 0;
         const id = Number(conn.prepare(
           `INSERT INTO doi_phan_cong (lo, class_id, khoa, nguoi_cu, nguoi_moi, hieu_luc, trang_thai, tao_ban_giao, xem_den, tao_boi, tao_luc, ap_luc)
            VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
         ).run(moi[0] ?? null, l.classId, d.khoa, d.nguoiCu, d.nguoiMoi, ngay, homNay ? 'da_ap' : 'cho', taoBanGiao,
-          homNay && laCapBanGiao(d) ? xemDen(ngay) : null, p.userId, luc, homNay ? luc : null).lastInsertRowid);
+          homNay && !nghi && laCapBanGiao(d) ? xemDen(ngay) : null, p.userId, luc, homNay ? luc : null).lastInsertRowid);
         moi.push(id);
         return { id, khoa: d.khoa, nguoi_cu: d.nguoiCu, nguoi_moi: d.nguoiMoi, taoBanGiao };
       });
@@ -226,12 +227,12 @@ function luuPhanCongGop(p: Principal, body: { lop?: unknown; hieuLuc?: HieuLucVa
       const bg = bgLo();
       viec += dongBoViecBanGiao(p, { classId: l.classId, ct: l.ct, slotsTruoc: sau.active.get(l.classId)!.map(slotCua), thay, duocXep: xepNho.get(l.branchId),
         san: { homNay: hom, cot: bg.cot.get(l.classId)!, viecMo: bg.viecMo.get(l.classId)! },
-        doi: rows.map((r) => ({ id: r.id, khoa: r.khoa, nguoiCu: r.nguoi_cu, nguoiMoi: r.nguoi_moi, hieuLuc: ngay, taoBanGiao: r.taoBanGiao === 1 })) }, g);
+        doi: rows.map((r) => ({ id: r.id, khoa: r.khoa, nguoiCu: r.nguoi_cu, nguoiMoi: r.nguoi_moi, hieuLuc: ngay, taoBanGiao: !nghi && r.taoBanGiao === 1 })) }, g);
       /* LPB-0 (N73 ②): cặp có tích "Tạo việc bàn giao · báo BPXL" → MỘT việc BPXL "Nhận thông tin · Đổi GV" của lớp (kể cả "Ngay hôm nay") · lịch chờ bị thay → việc cũ theo. */
       ntLo.push({ lop: { id: l.classId, branch_id: l.branchId, ct: l.ct }, doi: rows.filter((r) => r.taoBanGiao === 1).map((r) => ({ id: r.id, hieuLuc: ngay })) });
       ntThay.push(...thay);
       /* Luôn áp ở "hôm nay" (kể cả không ô nào đổi) — đúng đường cũ: dòng môn gộp cũ hết việc thì kết thúc như mọi lần lưu. */
-      const r = homNay ? apDoiLop(p, l.classId, rows, ngay, { g, duocXep: xepNho.get(l.branchId), via: l.full ? 'quan_ly' : 'gvcn', san: { lo: sanHn!, active: sau.active.get(l.classId)! },
+      const r = homNay ? apDoiLop(p, l.classId, rows, ngay, { g, duocXep: xepNho.get(l.branchId), via: l.full ? 'quan_ly' : 'gvcn', chiODoi: !!nghi, san: { lo: sanHn!, active: sau.active.get(l.classId)! },
         lop: { branch_id: l.branchId, code: l.code, ct: l.ct, kyNang: l.kyNang } }) : null;
       {
         /* GVCN đổi GV bộ môn (ngay hoặc lịch từ tuần sau) → QL chi nhánh biết ngay lúc lưu (để biết, không duyệt — G3). */
@@ -408,7 +409,7 @@ function loHetViec(cotCu: readonly { id: number; doi_id: number }[], ntDong: rea
  * theo việc còn mở của lần lưu đó (Huỷ lịch, lịch bị thay, Hoàn tác). `g`: chụp tin sắp gỡ / sửa cho Hoàn tác. Việc chưa có người viết (GV cũ, GVCN đều nghỉ) → Head chi nhánh.
  * `cotCu`: cột bàn giao đã có trước lần lưu (chỉ đổi người nhận B → C) → người viết đã có tin, không báo lại; cột của lịch chờ vừa bị thay thì tin cũ bị gỡ nên vẫn báo.
  */
-function dongBoTinDoiGv(los: readonly number[], boi: number, o: { gui?: boolean; g?: GhiDao; cotCu?: readonly number[] } = {}): void {
+export function dongBoTinDoiGv(los: readonly number[], boi: number, o: { gui?: boolean; g?: GhiDao; cotCu?: readonly number[] } = {}): void {
   if (!los.length) return;
   const conn = db(), khoa = (lo: number) => `doi-gv:${lo}`, dau = Math.min(...los), ds = JSON.stringify(los);
   const cu = conn.prepare(`SELECT id, user_id AS u, dedup_key AS k, title FROM notifications WHERE dedup_key IN (SELECT 'doi-gv:' || value FROM json_each(?))`).all(ds) as { id: number; u: number; k: string; title: string }[];
@@ -491,7 +492,7 @@ function theoDoiMoi<T>(g: GhiDao, bang: readonly string[], fn: () => T): T {
 export function apDoiLop(p: Principal, classId: number, rows: DongDoi[], ngay: string,
   o: { g?: GhiDao; duocXep?: DuocXep; via?: string; lop?: { branch_id: number; code: string; ct: string | null; kyNang: string[] };
     /** Lưu nhiều lớp: dữ liệu đã đọc cho cả lô (`sanLo`) + dòng phân công đang chạy của lớp (`rowid AS __r, *`). */
-    san?: { lo: SanLo; active: any[] }; /** Hiệu lực của lịch vừa tới hạn (`baoNhanLop`). */ toiHan?: string } = {}): { added: number; ended: number } {
+    san?: { lo: SanLo; active: any[] }; /** Hiệu lực của lịch vừa tới hạn (`baoNhanLop`). */ toiHan?: string; /** Chỉ kiểm ô vừa đổi (`kiemTruocPhanCong`). */ chiODoi?: boolean } = {}): { added: number; ended: number } {
   const conn = db();
   const c = o.lop ?? conn.prepare('SELECT branch_id, code FROM classes WHERE id = ?').get(classId) as any;
   const prog = o.lop ? null : programmeOfClass(classId);
@@ -500,7 +501,7 @@ export function apDoiLop(p: Principal, classId: number, rows: DongDoi[], ngay: s
   const cu = (o.san?.active ?? conn.prepare(`SELECT user_id, skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active'`).all(classId) as any[]).map(slotCua);
   const doi: DoiO[] = rows.map((r) => ({ khoa: r.khoa, nguoiCu: r.nguoi_cu, nguoiMoi: r.nguoi_moi }));
   const slots = moRongPhanCong(ct, kyNang, apDoi(cu, doi, kyNang));
-  kiemTruocPhanCong(classId, c.branch_id, ct, kyNang, slots, o.duocXep ?? duocXepCua(new Map(), c.branch_id, slots.map((s) => s.userId)));
+  kiemTruocPhanCong(classId, c.branch_id, ct, kyNang, slots, o.duocXep ?? duocXepCua(new Map(), c.branch_id, slots.map((s) => s.userId)), o.chiODoi ? new Set(doi.map((d) => d.khoa)) : undefined);
   /* Case / PA của GV cũ ở ô đổi → GV mới (A3). Chụp ĐÚNG các dòng sẽ ghi (+ Case thiếu chủ `ghiPhanCong` có thể gán) trước khi ghi. */
   const daDay = o.san?.lo.daDay ?? nhanTrongNgay([classId], ngay).daDay;
   const conDay = (u: number) => new Set(slots.filter((s) => s.userId === u && !s.isCore && s.skill).map((s) => s.skill!));

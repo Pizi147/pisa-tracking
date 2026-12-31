@@ -29,12 +29,14 @@ import { boDau } from '@shared/huongDan/kieu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
+import { CumThamKhao, type ChuThamKhaoBc } from './CumThamKhao.tsx';
 
 const YThucHv = lazyTai(() => import('../yThuc/StudentYThucSection.tsx').then((m) => ({ default: m.StudentYThucSection })));
 
 export type OBc = 'du' | 'nhap' | null;
 export type EmPhan = { id: number; ten: string; dob?: string | null; banGhi: BanGhiBc | null; du: boolean; mucTruoc: Record<string, MucBc> | null; goc: DiemGocBc | null; sua: { ten: string | null; luc: string } | null;
-  /** Đợt 32b: người viết riêng HV này (null = theo cột) · người xem viết được ô này. */ nguoi: NguoiViet | null; viet: boolean };
+  /** Đợt 32b: người viết riêng HV này (null = theo cột) · người xem viết được ô này. */ nguoi: NguoiViet | null; viet: boolean;
+  /** N588: số đếm cho dòng gập cụm Tham khảo (không có dữ liệu / không được xem điểm lớp = không gửi). */ tk?: { tuan: number; mt: string | null } };
 export type DuLieuPhan = { lop: { id: number; ma: string }; dot: { ma: string; nhan: string; han: string }; dotTruoc: string | null; phan: string; viet: boolean; vietHo: boolean; ft: boolean; em: EmPhan[] };
 
 type Form = BanGhiBc;
@@ -280,6 +282,9 @@ export function RuotVietBc({ v, lopId, dot, phan, nguoiCua, tenPhan, tk = null, 
   const dt = useDienThoai();
   const toiId = useSession().session?.user?.id ?? null;
   const [tim, setTim] = useState('');
+  /* N588: mở cụm Tham khảo một lần thì sang HV kế vẫn mở; chữ tải từ lần mở đầu, một lần cho cả lớp × đợt. */
+  const [moTk, setMoTk] = useState(false), [daMoTk, setDaMoTk] = useState(false);
+  const chuTk = useApi<ChuThamKhaoBc>(daMoTk ? `/classes/${lopId}/bao-cao-ph/tham-khao?dot=${encodeURIComponent(dot)}` : null, [lopId, dot, daMoTk]);
   const { data, homNay, ban, ds, em, b, i, setChon, chiDoc, duCua, doiForm, luuNgayEm, tt, gio, hoanTac, taiLaiEm, chonBan } = v;
   if (!data) return null;
   const kh = khong.find((e) => e.id === v.chon) ?? (em ? undefined : khong[0]);
@@ -337,6 +342,8 @@ export function RuotVietBc({ v, lopId, dot, phan, nguoiCua, tenPhan, tk = null, 
             {laTab && chiDoc && <p className="mb-3 mt-0 text-[13px] text-slate-400">{chiDoc}</p>}
             <FormEm key={em.id} chiDoc={!!chiDoc} em={em} phan={phan} form={b.form} dotTruoc={data.dotTruoc && dich(data.dotTruoc)} thang={data.ft} homNay={homNay} onDoi={doiForm} onRoiChu={() => void luuNgayEm(em.id)}
               thamKhao={tk && <HangThamKhao phan={phan} em={em} tk={tk} ky={data.ft ? thangCuaDot(data.dot.ma) : ''} bo={tenPhan} onMo={(m) => { v.xaHet(); onMo(m); }} />}
+              cum={em.tk && <CumThamKhao so={em.tk} mo={moTk} onMo={() => { setMoTk((x) => !x); setDaMoTk(true); }} data={chuTk.data} loi={chuTk.error?.message} onTaiLai={chuTk.reload}
+                emId={em.id} phan={phan.khoa} chu={b.form.chu} oId={`bc-chu-${em.id}`} khoa={`${lopId}:${dot}:${em.id}:${phan.khoa}`} homNay={homNay} />}
               luu={kia ? (
                 <HaiBan bao={kia.sua?.ten ? t('{nguoi} vừa sửa lúc {luc}', { nguoi: kia.sua.ten, luc: gioVnHm(kia.sua.luc) }) : t('Người khác vừa sửa')} kia={chuKia()} onGiu={() => chonBan(true)} onDung={() => chonBan(false)} />
               ) : laTab && !chiDoc && (
@@ -378,8 +385,8 @@ function DaiChon({ nhan, ds, chon, onChon }: { nhan: string; ds: { k: string; ch
 }
 
 /** Form MỘT em: Điểm → tiêu chí → ô chữ (ghi chú mockup mục 5). */
-function FormEm({ em, phan, form, dotTruoc, thang, homNay, onDoi, onRoiChu, thamKhao, luu, chiDoc = false }: {
-  em: EmPhan; phan: PhanBc; form: Form; dotTruoc: string | null; thang: boolean; homNay: string; /** Hàng tham khảo trên các tiêu chí. */ thamKhao?: ReactNode; /** Trạng thái lưu dưới ô chữ. */ luu?: ReactNode;
+function FormEm({ em, phan, form, dotTruoc, thang, homNay, onDoi, onRoiChu, thamKhao, cum, luu, chiDoc = false }: {
+  em: EmPhan; phan: PhanBc; form: Form; dotTruoc: string | null; thang: boolean; homNay: string; /** Hàng tham khảo trên các tiêu chí. */ thamKhao?: ReactNode; /** N587: cụm Tham khảo ngay trên ô nhận xét. */ cum?: ReactNode; /** Trạng thái lưu dưới ô chữ. */ luu?: ReactNode;
   /** N172: form khoá — mọi ô `disabled` (fieldset gốc), nhận xét là chữ đọc; không "Cả n tiêu chí". */ chiDoc?: boolean;
   onDoi: (doi: (f: Form) => Form) => void; onRoiChu: () => void;
 }) {
@@ -424,11 +431,12 @@ function FormEm({ em, phan, form, dotTruoc, thang, homNay, onDoi, onRoiChu, tham
         </div>
       )}
       </fieldset>
+      {!chiDoc && cum}
       <div className="bbc-viet">
         <label htmlFor={`bc-chu-${em.id}`}>{t('Nhận xét cho PH')}</label>
         {chiDoc ? <p id={`bc-chu-${em.id}`} className={form.chu ? '' : 'text-dim'}>{form.chu || t('Chưa viết')}</p>
           : <textarea id={`bc-chu-${em.id}`} className="field w-full" rows={4} value={form.chu} placeholder={phan.khoa === 'chung' ? t('Tình hình chung, gia đình cần giúp gì') : t('Cần cải thiện gì, ở nhà giúp thế nào')}
-              onChange={(ev) => { const chu = ev.target.value; onDoi((f) => ({ ...f, chu })); }} onBlur={onRoiChu} />}
+              onChange={(ev) => { const chu = ev.target.value; onDoi((f) => ({ ...f, chu })); }} onFocus={(ev) => { ev.target.dataset.tro = '1'; }} onBlur={onRoiChu} />}
         {luu}
         {/* N120: nút Dịch cho chữ ĐÃ LƯU (máy chủ đọc chữ trong DB) — đang gõ khác bản lưu thì ẩn, không dịch chữ cũ. */}
         {em.banGhi?.id && form.chu === em.banGhi.chu && (

@@ -4,7 +4,7 @@ export const EN_HD5 = {
   'Mở <b>Công việc</b>, mục <b>Điểm</b>: tìm lớp hoặc chọn ở <b>Mọi lớp</b>.': 'Open <b>Tasks</b>, <b>Scores</b>: search for a class or pick one in <b>All classes</b>.',
   'Ô tìm (HV, mã HV, lớp, tên việc) · <b>Mọi lớp</b> · <b>Trạng thái</b>; việc xong hơn 30 ngày ở <b>Lưu trữ ›</b>.': 'Search box (student, student code, class, task name) · <b>All classes</b> · <b>Status</b>; tasks done over 30 days ago are in <b>Archive ›</b>.',
   'Lead BPXL': 'Lead scheduler',
-  'Ô <b>Của tôi · Của BPXL · Tất cả</b>: xem việc của BPXL trong đội; một người: chọn ở ô cạnh đó.': 'The <b>Mine · Schedulers\' · All</b> box: see your schedulers\' tasks; one person: pick them in the box next to it.',
+  'Ô <b>Của tôi · Của CVXL · Tất cả</b>: xem việc của CVXL trong đội; một người: bấm tên ở cột <b>CVXL của nhóm</b>.': 'The <b>Mine · Schedulers\' · All</b> box: see your schedulers\' tasks; one person: click their name in the <b>team column</b>.',
   'Bấm <b>+ Task</b> để giao việc cho người khác hoặc cho mình.': 'Click <b>+ New task</b> to give a task to someone else or to yourself.',
   'Bấm <b>+ Task</b> (có menu thì chọn <b>Việc tuỳ chỉnh</b>), gõ <b>Tên việc</b>, chọn <b>Phụ trách</b> và <b>Hạn</b>.': 'Click <b>+ New task</b> (if a menu opens, pick <b>Custom task</b>), type the <b>Task name</b>, pick <b>In charge</b> and <b>Due</b>.',
   'Cần thì bật <b>Khẩn cấp</b>, chọn <b>Lặp lại</b>, thêm <b>+ Việc con</b>.': 'If needed, turn on <b>Urgent</b>, pick <b>Repeat</b>, add a <b>+ Sub-task</b>.',

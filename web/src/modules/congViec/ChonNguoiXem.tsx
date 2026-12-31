@@ -6,10 +6,17 @@ import { t } from '@shared/i18n/index.ts';
 
 /** N141: một người trong bộ chọn (`GET /my-work/nguoi-chon`). */
 export type NguoiChon = { id: number; ten: string; loai: 'gv' | 'tvv' | 'bpxl' | 'quan-ly'; moTa: string; viec: number; quaHan: number };
-const NHAN_LOAI: Record<NguoiChon['loai'], string> = { gv: t('GV'), tvv: t('TVV'), bpxl: 'BPXL', 'quan-ly': 'Head' };   // HEAD-2: vai manager tên "Head" (mockup a7 vẽ "Quản lý" trước đổi tên)
+const NHAN_LOAI: Record<NguoiChon['loai'], string> = { gv: t('GV'), tvv: t('TVV'), bpxl: 'CVXL', 'quan-ly': 'Head' };   // HEAD-2: vai manager tên "Head" (mockup a7 vẽ "Quản lý" trước đổi tên)
+
+/** ✕ thôi xem một người — cạnh nút Chọn người, và cạnh tên trang ở Công việc của Lead (N585). */
+export const NutBoXem = ({ lop, nhan, onBo }: { lop: string; nhan: string; onBo: () => void }) => (
+  <button type="button" className={`btn-icon grid shrink-0 place-items-center rounded-lg border-0 bg-transparent text-dim hover:text-[color:var(--text)] ${lop}`} aria-label={nhan} onClick={onBo}>
+    <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth={1.75} strokeLinecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+  </button>
+);
 
 /**
- * N141 (mockup v34 a1 · a7 · a8 · a12): "Chọn GV / TVV / BPXL / người" cạnh Của tôi · Của GV · Tất cả. MỘT request khi MỞ hộp (giữ trong phiên — `useApi`),
+ * N141 (mockup v34 a1 · a7 · a8 · a12): "Chọn người" cạnh Của tôi · Của GV · Tất cả. MỘT request khi MỞ hộp (giữ trong phiên — `useApi`),
  * gõ tên lọc tại máy. Đang xem một người: nút ghi tên + ✕ (thôi xem). Esc / bấm ngoài: đóng.
  */
 export function ChonNguoiXem({ nhan, chon, tenChon, branchId, onChon, san }: {
@@ -37,10 +44,7 @@ export function ChonNguoiXem({ nhan, chon, tenChon, branchId, onChon, san }: {
         <svg aria-hidden viewBox="0 0 16 16" className="h-3 w-3 rotate-90 fill-none stroke-current" strokeWidth={1.75}><path d="M6 3.5 10.5 8 6 12.5" /></svg>
       </button>
       {chon && (
-        <button type="button" className="btn-icon grid h-9 w-9 place-items-center rounded-lg border-0 bg-transparent text-dim hover:text-[color:var(--text)] max-sm:h-[46px] max-sm:w-[46px]"
-          aria-label={t('Bỏ xem {ten} — về việc của tôi', { ten: tenChon ?? '' })} onClick={() => onChon(null)}>
-          <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth={1.75} strokeLinecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>
-        </button>
+        <NutBoXem lop="h-9 w-9 max-sm:h-[46px] max-sm:w-[46px]" nhan={t('Bỏ xem {ten} — về việc của tôi', { ten: tenChon ?? '' })} onBo={() => onChon(null)} />
       )}
       {mo && (
         <HopNeo neo={neo} nhan={nhan} rong={380} onNgoai={dong} lop="grid gap-2 p-2">

@@ -165,14 +165,15 @@ export function panelKyVong(p: Principal, classId: number) {
   /* K3-L03: kỹ năng trượt mà Lưu sẽ KHÔNG mở Case, đọc bằng chính phép lọc lúc tạo, để nút ghi đúng số Case. */
   const truot = em.flatMap((e) => (e.daChuyen && e.lopFtId && e.goiY?.monTruot.length ? [{ sid: e.id, mon: e.goiY.monTruot }] : []));
   const ftCua = truot.length ? loTrinhFt(truot.map((x) => x.sid)) : new Map<number, number>();
-  const seTao = locCaseSeTao(truot.flatMap((x) => (ftCua.has(x.sid) ? [{ ...x, ftCycleId: ftCua.get(x.sid)! }] : []))).moi;
-  const taoCua = new Map<number, RegularSkill[]>();
-  for (const y of seTao) taoCua.set(y.d.sid, [...(taoCua.get(y.d.sid) ?? []), y.mon]);
+  const loc = locCaseSeTao(truot.flatMap((x) => (ftCua.has(x.sid) ? [{ ...x, ftCycleId: ftCua.get(x.sid)! }] : [])));
+  const taoCua = new Map<number, RegularSkill[]>(), dangCo = new Map<number, RegularSkill[]>();
+  for (const y of loc.moi) taoCua.set(y.d.sid, [...(taoCua.get(y.d.sid) ?? []), y.mon]);
+  for (const y of loc.o) if (!loc.moi.includes(y)) dangCo.set(y.d.sid, [...(dangCo.get(y.d.sid) ?? []), y.mon]);   // N581 câu 19
   const gv = phanCongDangHieuLuc([classId], demoToday());
   return {
     /* Đợt 3: người phụ trách / theo dõi (không quyền Head) chỉ xem — panel tắt ô chọn, không nút Lưu (PUT vẫn 403). */
     sua: can(p, PERMISSIONS.REQUEST_APPROVE, { classId }),
-    lop, nguong: NGUONG_KY_VONG[lop.ct], em: em.map((e) => ({ ...e, seTao: taoCua.get(e.id) ?? [] })),
+    lop, nguong: NGUONG_KY_VONG[lop.ct], em: em.map((e) => ({ ...e, seTao: taoCua.get(e.id) ?? [], dangCo: dangCo.get(e.id) ?? [] })),
     lopFt: [...new Set(em.flatMap((e) => (e.lopFt ? [e.lopFt] : [])))].sort(),
     gvCu: Object.fromEntries(REGULAR_SKILLS.map((k) => [k, gv.get(`${classId}|${k}`)?.ten ?? null])) as Record<RegularSkill, string | null>,
   };

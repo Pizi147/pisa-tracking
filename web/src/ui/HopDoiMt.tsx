@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { tuanLich } from '@shared/domain/index.ts';
+import { O_TRONG, tuanLich } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { Modal } from './Drawer.tsx';
 import { useKhoaGiay } from './khoaGiay.ts';
@@ -45,7 +45,7 @@ function HopDoiMt({ ds, onChon }: { ds: readonly MtSeDoi[]; onChon: (doi: boolea
           {dong.map((x) => (
             <li key={x.khoa} className="grid h-9 items-center whitespace-nowrap text-dim" style={{ gridTemplateColumns: `56px 112px 32px minmax(0, 1fr)${nhieu ? ' 64px' : ''}` }}>
               <b className="font-semibold text-[color:var(--text)]">MT{x.mt}</b>
-              <span><span className="sr-only">{t('Đang xếp')} </span>{x.tuanCu ? tuanLich(x.tuanCu, homNay) : '—'}</span>
+              <span><span className="sr-only">{t('Đang xếp')} </span>{x.tuanCu ? tuanLich(x.tuanCu, homNay) : O_TRONG}</span>
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M2 8h12M10 4l4 4-4 4" /></svg>
               <b className="font-semibold text-[color:var(--text)]"><span className="sr-only">{t('Dời sang')} </span>{tuanLich(x.tuan, homNay)}</b>
               {nhieu && <span className="justify-self-end">{t('{n} HV', { n: x.hv })}</span>}

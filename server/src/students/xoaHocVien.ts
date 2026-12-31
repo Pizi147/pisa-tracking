@@ -30,7 +30,7 @@ const CHI_QL = 'Chỉ Head của học viên này hoặc Quản trị hệ thố
 
 /** Bao đóng theo FK của `students` (41 bảng, PR-TK +2, PR-OV12g +1, OV-15c +1, SV-BAI-LOP +1, SV-YT-TVV +2, SV-S-EXPERT +1, UI-HO-SO-LOP +1, P9a XET-LAI +1) — phép kiểm X1 so bằng đúng với đồ thị dựng từ PRAGMA. */
 export const BANG_CUA_HOC_VIEN: readonly string[] = [
-  'students', 'enrollments', 'learning_cycles', 'lo_trinh_tiep_theo', 'lo_trinh_nhap', 'journey_events', 'teacher_estimates', 'cycle_target_revisions',
+  'students', 'hv_tvv_da_giu', 'enrollments', 'learning_cycles', 'lo_trinh_tiep_theo', 'lo_trinh_nhap', 'journey_events', 'teacher_estimates', 'cycle_target_revisions',
   'assessment_attempts', 'assessment_scores', 'attempt_skills', 'attempt_skill_skips', 'attempt_schedule_history', 'skill_move_requests',
   'sos_cases', 'case_interventions', 'case_followups', 'case_intervention_revisions', 'case_issues', 'case_sources', 'case_milestones',
   'sos_case_history', 'case_signals', 'task_students', 'task_case_links',
@@ -215,6 +215,8 @@ export const CAU_XOA_HOC_VIEN: readonly { bang: string; sql: string }[] = [
   { bang: 'ghi_chu_lich_thi', sql: `DELETE FROM ghi_chu_lich_thi WHERE student_id = ?1 OR cycle_id IN (${Y})` },   // OV-15c
   { bang: 'enrollments', sql: 'DELETE FROM enrollments WHERE student_id = ?1' },
   { bang: 'learning_cycles', sql: 'DELETE FROM learning_cycles WHERE student_id = ?1' },
+  /* Đợt 76a (N582): TVV đã từng phụ trách. Dòng của TVV đang phụ trách do trigger xoá, và trigger tạo lại khi khôi phục (chụp nữa thì trùng khoá). */
+  { bang: 'hv_tvv_da_giu', sql: 'DELETE FROM hv_tvv_da_giu WHERE student_id = ?1 AND user_id IS NOT (SELECT consultant_user_id FROM students WHERE id = ?1)' },
   { bang: 'students', sql: 'DELETE FROM students WHERE id = ?1' },
 ];
 

@@ -12,6 +12,7 @@ export const EN_HOAN_TAC_2511 = {
   'Hoàn tác rút yêu cầu': 'Undo request withdrawal',
   'Lần xử lý không còn để thu hồi': 'The handling no longer exists to withdraw',
   'PA quy chế hoặc PA của GV đã đổi': 'The rule action or the teacher action has changed',
+  'Vi phạm của đề xuất này đã được xử lý cách khác, không hoàn tác lần rút được. Gửi đề xuất mới nếu vẫn cần.': 'The incidents in this proposal have been handled another way, so the withdrawal cannot be undone. Send a new proposal if still needed.',
   '{lyDo} — không hoàn tác rút được; gửi yêu cầu mới nếu vẫn cần.': '{lyDo} — the withdrawal cannot be undone; send a new request if still needed.',
   'Case đã có PA hoặc mốc mới sau lúc rút — không hoàn tác được; gửi lại "Không cần theo dõi" nếu vẫn cần.': 'The Case has a new action or milestone since the withdrawal — cannot undo; send "No follow-up needed" again if still needed.',
   'Case đã có PA mới sau lúc rút, không hoàn tác được; gửi lại đề xuất nếu vẫn cần.': 'The Case has a new action since the withdrawal, so it cannot be undone; send the proposal again if still needed.',

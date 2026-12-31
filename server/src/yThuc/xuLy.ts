@@ -61,7 +61,7 @@ import { dongBoNhacNho, duongXuLy } from './nhacNho.ts';
 import { DA_KHOI_PHUC, hoanTacKhoiPhucRut, khoiPhucRut, lanKhoiPhucRut } from './khoiPhucRut.ts';
 import { donViec } from '../worklist/giaoViec.ts';
 import { dong as dongTraLai, dongBoTamDung, dongTheoDuongSanCo, ketQuaGuiLai, load as loadTraLai, moLaiTraLaiKhiHoanTacThuHoi, requireLam as requireLamTraLai, xoaTraLaiCuaXuLy } from './traLai.ts';
-import { MO_TA_TAY_SQL, boSungBaoPh, coTheGhi, docBoSungBaoPh, dongViecTheoXuLy, ghiChuNguoiGo, laLanKhongNang, tenLan, meetingDaGhi, moLaiViecTheoXuLy, moTaViPham, seGiaoBaoLai, sinhViecBaoPh, viPhamXuLy } from './baoPhTvv.ts';
+import { MO_TA_TAY_SQL, baoPhTheoBac, boSungBaoPh, coTheGhi, docBoSungBaoPh, dongViecTheoXuLy, ghiChuNguoiGo, laLanKhongNang, tenLan, meetingDaGhi, moLaiViecTheoXuLy, moTaViPham, seGiaoBaoLai, sinhViecBaoPh, viPhamXuLy } from './baoPhTvv.ts';
 import { DA_DOI_SAU, GhiDao, coNguoiGhi, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 
 /** PR-49 ⑦ (bấm thử PR-48): câu chặn chung nói đúng người làm được — trước kết bằng "giáo viên bộ môn chỉ đọc" cả khi người bị chặn là TVV / GVCN cũ; cổng có cả người được giao việc (`requireLamViecYThuc`). */
@@ -508,10 +508,13 @@ export function luuSuaKhai(p: { userId: number }, hv: { student_code: string }, 
     const chiThang = !lui && bacTheoThang(bac, em.rf) === em.bac && cu.suaLuc !== MOC_GIU_CHO;   // N580: dòng giữ chỗ chưa phải một lần khai, Head lưu đúng bậc đang có là chốt bậc đó
     db().prepare(`UPDATE y_thuc_khai_bac SET bac = ?, thang = ?, ghi_chu = ?, sua_boi = ?, sua_luc = ? WHERE student_id = ? AND chuoi_cycle_id = ?`)
       .run(chiThang ? em.khai.bacGoc : bac, thang, ghiChu, ...(lui ? [lui.suaBoi, lui.suaLuc] : chiThang ? [cu.suaBoi, cu.suaLuc] : [o.suaBoi ?? p.userId, nowIso()]), studentId, em.khai.cycleId);   // PR-05 (B1-17): áp từ thẻ → người SỬA = người gửi; người duyệt ở thẻ + nhật ký
-    writeAudit({ actorUserId: o.tuChot ? null : p.userId, action: o.hoanTac ? 'discipline.declare_level_undo' : 'discipline.declare_level_edit', entityType: 'student', entityId: studentId,
+    const nhatKy = writeAudit({ actorUserId: o.tuChot ? null : p.userId, action: o.hoanTac ? 'discipline.declare_level_undo' : 'discipline.declare_level_edit', entityType: 'student', entityId: studentId,
       entityLabel: `${hv.student_code} · ${o.hoanTac ? 'hoàn tác cấp bậc' : o.tuChot ? 'tự chốt vì hết hạn duyệt · sửa cấp bậc' : 'sửa cấp bậc'}`,
       /* Rà Hoàn tác 25/11: `before` đủ bậc · tháng · ghi chú · lộ trình — Hoàn tác lô đọc lại bản máy chủ ghi này (`banTruocCuaMinh`), không tin `truoc` web gửi. */
       before: { bac: em.khai.bacGoc, thang: em.khai.thang, ghiChu: em.khai.ghiChu, cycleId: em.khai.cycleId, bacDangCo: em.bac, ...cu }, after: { ...(chiThang ? { bac: em.khai.bacGoc, bacDangCo: em.bac } : { bac }), thang, ghiChu, ...(o.yeuCauId ? { yeuCauId: o.yeuCauId } : {}) } });
+    if (lui) xoaNho();
+    const moi = lui ? trangThaiYThuc([studentId], homNay).get(studentId)!.bac : bacTheoThang(bac, em.rf);
+    if (moi !== em.bac) baoPhTheoBac(studentId, moi ? nhanLoaiXuLy(kindCuaBac(moi, em.rf)) : null, o.tuChot ? null : p.userId, nhatKy, lui ? cu.suaLuc! : undefined);   // Đợt 76b (N581 câu 20)
     return { ok: true as const, bac };
   });
 }

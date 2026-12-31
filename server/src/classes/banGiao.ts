@@ -296,11 +296,12 @@ export const docPhiaDich = (l: { xacNhanLuc: string | null; trangThai: string },
   (l.xacNhanLuc || l.trangThai === 'da_chuyen' ? (xemLop ? 'du' : null) : l.trangThai === 'cho' && laGv ? 'truoc' : null);
 
 /** N532: ai còn nợ phần nào của phiếu, cùng người với việc Bàn giao (kể cả đã giao tay): khoá `{lệnh}:{môn}`, phần GVCN `gvcn:{HV}`. */
-function tenConNo(lopId: number, branchId: number | null): Map<string, string[]> {
-  const no = viecBanGiaoGoc(null, branchId, [lopId]).flatMap((v): [string, number][] => (v.loai === 'gvcn'
+function tenConNo(lopId: number, viec: readonly ViecBanGiao[], daBiet: ReadonlyMap<number, string>): Map<string, string[]> {
+  const no = viec.flatMap((v): [string, number][] => (v.loai === 'gvcn'
     ? v.emIds.map((sid) => [`gvcn:${sid}`, giaoCua('ban_giao', lopId)?.pt ?? v.userId])
     : v.lenhEm.map(([lenhId]) => [`${lenhId}:${v.mon}`, giaoCua('ban_giao_mon', `${lopId}:${v.mon}`)?.pt ?? v.userId])));
-  const ten = new Map((db().prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`).all(JSON.stringify([...new Set(no.map(([, u]) => u))])) as any[]).map((u) => [u.id as number, u.full_name as string]));
+  const ten = new Map(daBiet), la = [...new Set(no.map(([, u]) => u))].filter((u) => !ten.has(u));   // chỉ hỏi người không đang dạy lớp
+  if (la.length) for (const u of db().prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`).all(JSON.stringify(la)) as { id: number; full_name: string }[]) ten.set(u.id, u.full_name);
   const out = new Map<string, string[]>();
   for (const [k, u] of no) { const ds = out.get(k) ?? out.set(k, []).get(k)!; if (ten.has(u) && !ds.includes(ten.get(u)!)) ds.push(ten.get(u)!); }
   return out;
@@ -328,7 +329,7 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
   const ct = (nguon.programme_code ?? null) as string | null;
 
   const rows = (conn.prepare(
-    `SELECT l.*, ${MOC_HAN_LENH_SQL('l')} AS moc_han, s.full_name, s.student_code, d.code AS dich_code, xn.full_name AS xn_ten, ${MDK_SQL('l')} AS mdk, ${XAC_NHAN_CU_SQL('l')}
+    `SELECT l.*, ${MOC_HAN_LENH_SQL('l')} AS moc_han, s.full_name, s.student_code, s.dob, d.code AS dich_code, xn.full_name AS xn_ten, ${MDK_SQL('l')} AS mdk, ${XAC_NHAN_CU_SQL('l')}
        FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id
        LEFT JOIN classes d ON d.id = l.lop_dich_id LEFT JOIN users xn ON xn.id = l.xac_nhan_boi
       WHERE l.lop_nguon_id = ? AND l.trang_thai != 'huy' AND ${f.lenhId ? `${CO_PHIEU_GOC_SQL('l')} AND l.id = ?`
@@ -403,8 +404,9 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
   const cung = cungGvTheoLo(thay);
   /* PR-39 (chủ SP 16/12): em cần ghi từng môn = ĐÚNG tập của việc GVBM / Tuyến (cùng hàm) — một nguồn cho "a/b HV đã ghi" và "n HV chưa ghi". Chỉ phía nguồn. */
   const canGhiMon = new Map<string, Set<number>>();
-  const viecLop = q.doNguon && thay.length ? viecBanGiaoGoc(null, nguon.branch_id ?? null, [lopId], canGhiMon) : [];   // chi nhánh của lớp: vế GV cũ (N83) chỉ quét lớp cùng chi nhánh
-  const conNo = docTruoc.size ? tenConNo(lopId, nguon.branch_id ?? null) : null;
+  const conCho = thay.some((r) => !r.xac_nhan_luc);
+  const viecLop = thay.length && (q.doNguon || conCho) ? viecBanGiaoGoc(null, nguon.branch_id ?? null, [lopId], q.doNguon ? canGhiMon : undefined) : [];   // chi nhánh của lớp: vế GV cũ (N83) chỉ quét lớp cùng chi nhánh
+  const conNo = conCho ? tenConNo(lopId, viecLop, new Map(gv.map((r) => [r.user_id as number, r.full_name as string]))) : null;   // ai còn nợ, cùng nguồn với việc Bàn giao
   const chuaXacNhan = thay.filter((r) => !r.xac_nhan_luc && !docTruoc.has(r.id));   // đọc trước: không phần tự điền
   const stEm = new Map<number, Standing>();
   const diemCk = new Map<number, DiemHv>();
@@ -447,7 +449,8 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
   const hvCua = (toi: boolean) => new Set(viecLop.flatMap((v) => (v.loai === 'gvcn' && (v.userId === p.userId) === toi ? v.emIds : [])));
   const hvToi = hvCua(true), hvKhac = hvCua(false);
   const ds: (PhieuEm & { choGvcn?: string })[] = thay.map((r) => {
-    const choGvcn = docTruoc.has(r.id) ? conNo!.get(`gvcn:${r.student_id}`)?.[0] ?? tenGvcn ?? nguon.code as string : undefined;
+    const choTen = r.xac_nhan_luc ? null : conNo!.get(`gvcn:${r.student_id}`)?.[0] ?? tenGvcn ?? null;
+    const choGvcn = docTruoc.has(r.id) ? choTen ?? nguon.code as string : undefined;
     const dong = dongMon.get(r.id) ?? new Map();
     const bo = monBoCua(r);
     const monEm = monCuaLenh(ct, r.mdk, dong, tungXacNhan(r), bo);
@@ -466,7 +469,7 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
     const chup0 = r.tu_dien ? (JSON.parse(r.tu_dien) as { tuDien?: TuDien; gvbmChuaBanGiao: string[] }) : null;
     const chup = chup0?.tuDien ? (chup0 as { tuDien: TuDien; gvbmChuaBanGiao: string[] }) : null;   // ④c: phiếu mở lại chỉ còn `xacNhanCu` — đọc tự điền sống
     return {
-      lenhId: r.id, studentId: r.student_id, ten: r.full_name, maHv: r.student_code, huong: r.huong, trangThaiLenh: r.trang_thai,
+      lenhId: r.id, studentId: r.student_id, ten: r.full_name, ngaySinh: r.dob ?? null, maHv: r.student_code, huong: r.huong, trangThaiLenh: r.trang_thai,
       lopDich: r.lop_dich_id ? { id: r.lop_dich_id, code: r.dich_code } : null, tuan: r.tuan_bat_dau, ngayXemLai: r.ngay_xem_lai ?? null, dot: tuanDotBanGiao(r.tuan_bat_dau),
       hanGvbm: r.han_gvbm, hanGvcn: r.han_gvcn, hanMacDinh: hanMacDinhCua(r, r.han_gvcn),
       phieu: trangThaiPhieu({ soMonDaGhi: daGhi, soMon: mon.length, daXacNhan: !!r.xac_nhan_luc }), soMonDaGhi: daGhi, soMon: mon.length,
@@ -476,7 +479,7 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
       xacNhan: r.xac_nhan_luc ? { boi: r.xn_ten ?? null, luc: r.xac_nhan_luc, thay: !!r.xac_nhan_thay } : null,
       gvbmChuaBanGiao: chup?.gvbmChuaBanGiao ?? mon.filter((m) => (!m.noiDung || m.lamLai) && !m.cungGv).map((m) => m.ngan),
       suaDuoc: false, gvcnCung: !!cung.get(r.id)?.gvcn,
-      xacNhanDuoc: xnDuoc ? xnDuoc(r).xacNhan : q.xacNhan, cuaGvcnCu: q.laGvcn && !q.gvcnCu && hvKhac.has(r.student_id) && !hvToi.has(r.student_id),
+      choTen, xacNhanDuoc: xnDuoc ? xnDuoc(r).xacNhan : q.xacNhan, cuaGvcnCu: q.laGvcn && !q.gvcnCu && hvKhac.has(r.student_id) && !hvToi.has(r.student_id),
       /* L05 c7: môn đã bỏ (dòng mờ "Khôi phục") — chỉ môn em có ở lớp nguồn. */
       monBo: boMonBanGiaoCt(ct, r.mdk).filter((m) => bo.has(m)).map(monCua),
     };
@@ -579,9 +582,14 @@ function chuaBanGiaoCua(l: { id: number; lop_nguon_id: number; lop_dich_id: numb
   return monCuaLenh(l.ct, l.mdk, da, tungXacNhan(l), monBoCua(l)).filter((m) => !da.has(m) && !cung?.mon.has(m)).map((m) => tenMonNgan(l.ct, m));
 }
 
+/** Hoàn tác một ô (rà 77c): `vuaLuu` = chữ web vừa lưu ở ô đó. Bản đang lưu đã khác (người khác sửa tiếp) thì 409, giữ chữ mới. Lần lưu thường không gửi `vuaLuu`. */
+export function giuChuMoi(vuaLuu: unknown, dangLuu: string | null | undefined): void {
+  if (vuaLuu !== undefined && String(vuaLuu ?? '').trim() !== (dangLuu ?? '').trim()) throw conflict('Ô này vừa có người sửa, chữ mới được giữ.');
+}
+
 /** Một dòng môn (UPSERT). GVBM đúng môn ghi; GVCN (hoặc Quản lý khi thay được) điền thay → `dien_thay`. OV-7a / OV-13h: sau xác nhận vẫn sửa được, cả sau ngày chuyển lớp (chủ SP 15/10). */
 export const ghiMon = (...a: Parameters<typeof ghiMonGoc>): void => ghiGop(() => ghiMonGoc(...a));   // Đợt 28a (N437): giao dịch gộp (db.ts)
-function ghiMonGoc(p: Principal, lenhId: number, mon: string, noiDung: string): void {
+function ghiMonGoc(p: Principal, lenhId: number, mon: string, noiDung: string, vuaLuu?: unknown): void {
   docTruocGhi([() => docLenhPhieu(lenhId), () => { const x = docLenhPhieu(lenhId); quyenBanGiao(p, x, mon, { ct: x.ct }); }]);
   const l = docLenhPhieu(lenhId);
   const q = quyenBanGiao(p, l, mon, { ct: l.ct });
@@ -604,6 +612,7 @@ function ghiMonGoc(p: Principal, lenhId: number, mon: string, noiDung: string): 
     if (q.quaGiaoMon) ghiNguoiLam(p, 'ban_giao_mon', `${l.lop_nguon_id}:${mon}`);
     else if (q.quaGiaoGvcn) ghiNguoiLam(p, 'ban_giao', l.lop_nguon_id);
     const cu = docCu();
+    giuChuMoi(vuaLuu, cu?.noi_dung);
     db().prepare(
       `INSERT INTO ban_giao_mon (lenh_id, mon, noi_dung, nguoi_ghi, dien_thay, ghi_luc) VALUES (?,?,?,?,?,?)
        ON CONFLICT (lenh_id, mon) DO UPDATE SET noi_dung = excluded.noi_dung, nguoi_ghi = excluded.nguoi_ghi, dien_thay = excluded.dien_thay, ghi_luc = excluded.ghi_luc,
@@ -633,6 +642,8 @@ export function goMonVuaChen(p: Principal, lenhId: number, mon: string, noiDung:
   if (l.trang_thai === 'huy') throw badRequest('Quyết định chuyển lớp đã huỷ — không ghi bàn giao được.');
   const text = String(noiDung ?? '').trim();
   return tx(() => {
+    /* Rà 77c: câu đã có lúc phiếu được xác nhận thì không gỡ; câu viết sau xác nhận (việc GVBM, N80) vẫn gỡ được. */
+    if (db().prepare('SELECT 1 FROM lenh_chuyen_lop l JOIN ban_giao_mon b ON b.lenh_id = l.id AND b.mon = ? WHERE l.id = ? AND b.ghi_luc <= l.xac_nhan_luc').get(mon, lenhId)) throw conflict('HV đã được xác nhận, câu được giữ. Sửa ngay tại ô.');
     if (!text || !db().prepare('DELETE FROM ban_giao_mon WHERE lenh_id = ? AND mon = ? AND noi_dung = ?').run(lenhId, mon, text).changes) return false;
     const tuDien = (db().prepare('SELECT tu_dien FROM lenh_chuyen_lop WHERE id = ?').get(lenhId) as any).tu_dien as string | null;
     if (tuDien) db().prepare('UPDATE lenh_chuyen_lop SET tu_dien = ?, sua_luc = ? WHERE id = ?').run(JSON.stringify({ ...JSON.parse(tuDien), gvbmChuaBanGiao: chuaBanGiaoCua(l) }), mocNghiepVu(), lenhId);
@@ -903,20 +914,23 @@ export function hoanTacMoLaiBanGiao(p: Principal, lenhId: number): void {
 }
 
 /** PR-B: nhận xét chung của GVCN lưu NHÁP khi rời ô (chống mất chữ) — chỉ khi chưa xác nhận, KHÔNG kiểm ≥ 15 (Xác nhận vẫn kiểm). */
-export function luuNhapNhanXet(p: Principal, lenhId: number, chu: unknown): void {
+export function luuNhapNhanXet(p: Principal, lenhId: number, chu: unknown, vuaLuu?: unknown): void {
   const l = docLenhPhieu(lenhId);
   if (l.trang_thai === 'huy') throw badRequest('Quyết định chuyển lớp đã huỷ — không xác nhận bàn giao được.');
   const qn = quyenBanGiao(p, l, undefined, { ct: l.ct });
   if (!qn.xacNhan) throw forbidden('Chỉ GVCN lớp nguồn xác nhận bàn giao (Head xác nhận được khi lớp không có GVCN hoặc đã quá hạn).');
   const nx = chuTuDo(chu, 'Nhận xét chung', TRAN_CHU_DAI);   // N138
-  if (!db().prepare('UPDATE lenh_chuyen_lop SET nhan_xet_chung = ? WHERE id = ? AND xac_nhan_luc IS NULL').run(nx, lenhId).changes) throw badRequest('Phiếu đã xác nhận — dùng Sửa.');
+  tx(() => {
+    if (vuaLuu !== undefined) giuChuMoi(vuaLuu, (db().prepare('SELECT nhan_xet_chung AS nx FROM lenh_chuyen_lop WHERE id = ?').get(lenhId) as { nx: string | null }).nx);
+    if (!db().prepare('UPDATE lenh_chuyen_lop SET nhan_xet_chung = ? WHERE id = ? AND xac_nhan_luc IS NULL').run(nx, lenhId).changes) throw badRequest('Phiếu đã xác nhận — dùng Sửa.');
+  });
 }
 
 /**
  * OV-7a: SỬA phiếu đã xác nhận — GVCN lớp nguồn (hoặc Quản lý xác nhận thay), mọi lúc (OV-13h, chủ SP 15/10 — bỏ khoá ngày chuyển lớp). Lưu lại = nhận xét chung
  * mới + chụp lại phần tự điền; người / lúc xác nhận đầu giữ. Hành trình: sự kiện cũ đổi khoá (giữ làm lịch sử) rồi ghi sự kiện mới.
  */
-export function suaBanGiao(p: Principal, lenhId: number, nhanXetChung: string): void {
+export function suaBanGiao(p: Principal, lenhId: number, nhanXetChung: string, vuaLuu?: unknown): void {
   const l = docLenhPhieu(lenhId);
   if (l.trang_thai === 'huy') throw badRequest('Quyết định chuyển lớp đã huỷ — không sửa bàn giao được.');
   if (!l.xac_nhan_luc) throw badRequest('Phiếu chưa xác nhận — viết nhận xét chung rồi Xác nhận bàn giao.');
@@ -927,6 +941,7 @@ export function suaBanGiao(p: Principal, lenhId: number, nhanXetChung: string): 
   if (!cung?.gvcn && nx.length < NHAN_XET_TOI_THIEU) throw loi(400, 'Nhận xét chung cần ít nhất {NHAN_XET_TOI_THIEU} ký tự.', { NHAN_XET_TOI_THIEU });
   tx(() => {
     const conn = db();
+    if (vuaLuu !== undefined) giuChuMoi(vuaLuu, (conn.prepare('SELECT nhan_xet_chung AS nx FROM lenh_chuyen_lop WHERE id = ?').get(lenhId) as { nx: string | null }).nx);
     const tuDien = tuDienTheoLo({ id: l.lop_nguon_id, ct: l.ct }, [l]).get(l.id)!;
     conn.prepare('UPDATE lenh_chuyen_lop SET nhan_xet_chung = ?, tu_dien = ?, sua_luc = ? WHERE id = ?')
       .run(nx || null, JSON.stringify({ tuDien, gvbmChuaBanGiao: chuaBanGiaoCua(l, cung), ...giuXacNhanCu(l.tu_dien) }), mocNghiepVu(), lenhId);

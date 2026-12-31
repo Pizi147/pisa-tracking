@@ -1,6 +1,6 @@
 import { Fragment, useId, useState, type MouseEvent, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { GIAI_THICH_KCK, KCK, chuTrangThai, loaiHoSo, trangCha, type TrangThai } from '@shared/domain/index.ts';
+import { GIAI_THICH_KCK, KCK, O_TRONG, chuTrangThai, loaiHoSo, trangCha, type TrangThai } from '@shared/domain/index.ts';
 import { fmtBand } from '../lib/format.ts';
 import { useSession } from '../lib/session.tsx';
 import { useChongVe, useVe } from '../lib/quayLai.ts';
@@ -502,7 +502,7 @@ export function ExamPlanText({ plan }: { plan?: { confidence: string; label: str
     và một cảnh báo xuất hiện ở mọi hàng thì không còn là cảnh báo.
   */
   if (!plan || plan.confidence === 'none') {
-    return <span className="text-slate-500" title={t('Chưa có kế hoạch thi IELTS')}>—</span>;
+    return <span className="text-slate-500" title={t('Chưa có kế hoạch thi IELTS')}>{O_TRONG}</span>;
   }
   if (plan.confidence === 'month') {
     return <span className="text-slate-300" title={t('Chưa chốt tuần thi nên chưa đếm ngược')}>{plan.label}</span>;
@@ -510,13 +510,13 @@ export function ExamPlanText({ plan }: { plan?: { confidence: string; label: str
   return <span className="text-slate-100 font-medium">{plan.label}</span>;
 }
 
-/** ĐANG CHỌN (UX-B B3, HE §2 "Đang chọn"): viền nhấn + nền nhấn nhạt + ✓ nhỏ (OV-15a, bỏ teal) + aria-pressed — KHÁC nút chính (xanh đặc = Lưu).
+/** ĐANG CHỌN (N589, UX-B B3): viền nhấn 1 px + nền nhấn nhạt + chữ đậm; chỗ chọn được nhiều mục thêm ✓ (OV-15a, bỏ teal) + aria-pressed — KHÁC nút chính (xanh đặc = Lưu).
  * PR-KHUNG G2: nút CHỌN được xuống dòng (`.btn` nowrap chỉ cho nút thao tác); ✓ chỉ vẽ ở nút đang chọn — không chừa chỗ trống làm chữ tràn viền. */
 /* `!`: `.btn:hover:not(:disabled)` (index.css) mạnh hơn lớp Tailwind thường — không có `!` thì rê chuột là mất kiểu đang chọn. */
-export const CHON = '!border-[color:var(--accent)] !bg-[color:var(--accent-soft)] text-slate-100';
+export const CHON = '!border-[color:var(--accent)] !bg-[color:var(--accent-soft)] font-semibold text-slate-100';
 type NutChonProps = {
   chon: boolean; onClick: () => void; children: ReactNode; nho?: boolean; className?: string; disabled?: boolean; title?: string;
-  /** Dấu (chữ trong chip, trước tên) khi đang chọn — mặc định ✓; OV-12b: số thứ tự chọn (chip nhóm nguyên nhân, 1 = chính). */
+  /** Dấu (chữ trong chip, trước tên) khi đang chọn — mặc định ✓; OV-12b: số thứ tự chọn (chip nhóm nguyên nhân, 1 = chính). N589: nơi chỉ chọn MỘT truyền `null`. */
   dau?: ReactNode;
 };
 export function NutChon({ chon, onClick, children, nho, className = '', disabled, title, dau = '✓' }: NutChonProps) {
@@ -525,7 +525,7 @@ export function NutChon({ chon, onClick, children, nho, className = '', disabled
   return (
     <button type="button" aria-pressed={chon} onClick={onClick} disabled={disabled} title={title}
       className={`btn ${nho ? 'btn-sm' : ''} relative min-h-[44px] min-w-0 gap-1 whitespace-normal text-center leading-tight sm:min-h-0 ${chon ? CHON : ''} ${className}`}>
-      {chon && <span aria-hidden className="tabular-nums">{dau}</span>}{children}
+      {chon && dau != null && <span aria-hidden className="tabular-nums">{dau}</span>}{children}
     </button>
   );
 }
@@ -537,7 +537,7 @@ type BoLocDoanProps<K extends string> = {
     tat?: string }[]; value: K; onChange: (k: K) => void; ariaLabel: string;
   /** VIEC-NHO-2: nhóm giữ chỗ nhưng tắt (mờ 40 %, không bấm, không nút nào chọn) — chữ là lý do khi rê chuột. */
   tat?: string;
-  /** V8-HSL (mockup v8 `.doan`): khối liền cao 36 (375: 44, chia đều), chữ 14, mục chọn đậm + gạch đáy 2 px nhấn, không ✓. */
+  /** V8-HSL (mockup v8 `.doan`): khối liền cao 36 (375: 44, chia đều), chữ 14, mục chọn viền 1 px đủ bốn cạnh + chữ đậm (N589), không ✓. */
   v8?: boolean;
   /** v8: giữ số đếm ở 375 (mặc định ẩn) — UI-2 mockup K2 "Cần làm 6 · Lịch sử 8". */
   giuSo?: boolean;
@@ -553,7 +553,7 @@ export function BoLocDoan<K extends string>({ muc, value, onChange, ariaLabel, t
             <button key={m.key} type="button" aria-pressed={chon} aria-disabled={m.tat ? true : undefined} title={tat ? undefined : m.tat ?? m.title} disabled={!!tat}
               onClick={() => { if (!m.tat) onChange(m.key); }} style={{ borderColor: 'var(--line-strong)' }}
               className={`inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap px-3 text-sm disabled:pointer-events-none max-sm:flex-1 max-sm:justify-center max-sm:px-1 max-sm:text-[13px] ${i ? 'border-l' : ''} ${
-                m.tat ? 'cursor-not-allowed bg-transparent font-medium text-slate-400 opacity-40' : chon ?'bg-[color:var(--accent-soft)] font-bold text-slate-100 shadow-[inset_0_-2px_0_var(--accent)]' : 'bg-transparent font-medium text-slate-400 hover:text-slate-200'}`}>
+                m.tat ? 'cursor-not-allowed bg-transparent font-medium text-slate-400 opacity-40' : chon ? 'bg-[color:var(--accent-soft)] font-semibold text-slate-100 shadow-[inset_0_0_0_1px_var(--accent)]' : 'bg-transparent font-medium text-slate-400 hover:text-slate-200'}`}>
               <span className="min-w-0 truncate">{m.nhan}</span>
               {m.so != null && <span className={`text-[12px] font-semibold tabular-nums text-slate-500 ${giuSo ? '' : 'max-sm:hidden'}`}>{m.so}</span>}
             </button>

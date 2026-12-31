@@ -44,6 +44,7 @@ import { datChotTruoc } from '../cases/hanChuyenLop.ts';
 import { COT_LAN_THEM_PA, khoaLanThemPa, lanThemPa } from './lanThemPa.ts';
 import { giaoCuaDong, khoaCoKhan, laViecCase, nhomCuaViec } from '../../../shared/domain/tongQuan.ts';
 import { LOC_NHANH, khopLocNhanh, type LocNhanh } from '../../../shared/domain/congViec.ts';
+import { laViecQlRieng } from '../../../shared/domain/tongQuan.ts';
 import { tabAdminCua } from '../../../shared/domain/congViecNhe.ts';
 import { boDau } from '../../../shared/huongDan/kieu.ts';
 import { badRequest, forbidden } from '../util.ts';
@@ -862,7 +863,7 @@ export function daXongCua(x: Principal, o: LocDaXong) {
     }) as ViecXong)];
   }
   if (o.boTuGiao || o.ai) ds = ds.filter((v) => !(v as { tuGiao?: boolean }).tuGiao || (!o.boTuGiao && v.ownerId === x.userId));
-  if (o.boQl) { const ql = nguoiQuanLy(); ds = ds.filter((v) => !viecQuanLy(v, ql)); }
+  if (o.boQl) { const ql = nguoiQuanLy(); ds = ds.filter((v) => !laViecQlRieng({ group: v.group, ownerQl: viecQuanLy(v, ql) })); }
   /* Một phép lọc cho "Tất cả", "Của GV" và chọn một người (N549: cùng tập, cùng số đếm). Chi nhánh của dòng: lớp → `cn` → HV không còn lớp thì chi nhánh của HV (một câu, chỉ khi có dòng như vậy). */
   const chiCn = o.ai && o.chiCn === undefined ? [] : o.chiCn;   // xem nhiều người mà không nói chi nhánh nào: chỉ việc của mình
   const cuaToi = (v: ViecXong) => !!o.ai && v.mine !== false;   // `x` là người xem: việc của chính mình không lọc theo quyền

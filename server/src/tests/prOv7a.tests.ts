@@ -206,8 +206,8 @@ export async function runPrOv7aTests(t: YThucTestKit) {
     assert(demChuong(P.mbManager.userId) === chuongQl, 'sửa không chuông QL');
     assert(maLoi(() => yc.suaYeuCau(P.mbManager, g.the.id, { note: 'Head sửa thẻ người khác gửi' })) === 403 && maLoi(() => yc.rutYeuCau(gvbm, g.the.id)) === 403, 'không phải người gửi → 403');
     const chuongGv = demChuong(gvcn.userId);
-    /* Rà Hoàn tác 25/11 [XM]: rút đề xuất Ý thức xoá hẳn lần xử lý + tệp bằng chứng (web hỏi trước) — chưa có Hoàn tác. */
-    assert(yc.rutYeuCau(gvcn, g.the.id).coTheHoanTac === false, 'rút đề xuất Ý thức: không cờ Hoàn tác');
+    /* Rà Hoàn tác 25/11 [XM]: rút đề xuất Ý thức xoá lần xử lý + tệp bằng chứng (web hỏi trước). Đợt 76a: có Hoàn tác (`prDot76a` 76a-7). */
+    assert(yc.rutYeuCau(gvcn, g.the.id).coTheHoanTac === true, 'rút đề xuất Ý thức: có cờ Hoàn tác');
     const sau = get('SELECT * FROM yeu_cau_duyet WHERE id = ?', g.the.id);
     assert(sau.trang_thai === 'tu_dong' && sau.ly_do_dong === 'Người gửi đã rút', JSON.stringify(sau));
     assert(demChuong(gvcn.userId) === chuongGv && demChuong(P.mbManager.userId) === chuongQl, 'rút không chuông');

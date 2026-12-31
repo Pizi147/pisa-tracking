@@ -100,7 +100,7 @@ export const HD_GV: HuongDan = {
       khiCo: 'GV giữ Case đã nghỉ, kết quả PA đã ghi đủ.',
       buoc: ['Mở Case, đọc PA và kết quả GV cũ đã ghi.', 'Bấm <b>Tiếp tục</b> (bạn phụ trách) hoặc <b>Dừng hẳn…</b> (lý do không bắt buộc).'],
       xong: 'Tiếp tục: bạn phụ trách, hạn tính từ hôm nay; Dừng hẳn: Case đóng, PA đang chạy huỷ.',
-      han: '{han:xac_nhan_case}; SOS 3 hoặc gấp: {han:xac_nhan_case.ngayGap}.',
+      han: '{hang:cn_4}, mọi mức SOS.',
       sai: 'Bấm <b>Hoàn tác</b> trong 15 phút: Case về chờ nhận.',
       sau: 'Tiếp tục → ghi kết quả PA mỗi kỳ như Case của bạn.',
       tuKhac: ['nhận Case', 'bàn giao Case', 'take over Case'],
@@ -295,7 +295,7 @@ export const HD_GV: HuongDan = {
       id: 'them-hv', ten: 'Thêm học viên, dán Excel', nhom: 'hv', chiGvcn: true,
       loiChinh: { man: 'ho-so-lop', chu: 'Hồ sơ lớp › ⋯ › + Học viên' },
       loiTat: ['hoc-vien', 'p-them-hv'], cung: 'có nút + Thêm học viên.',
-      buoc: ['Hồ sơ lớp, bấm <b>⋯ › + Học viên</b>.', 'Gõ từng HV, hoặc dán danh sách từ Excel (dán Excel chỉ dùng để thêm học viên).', 'Xem lại các dòng, rồi lưu.'],
+      buoc: ['Hồ sơ lớp, bấm <b>⋯ › + Học viên</b>.', 'Gõ từng HV, hoặc dán bảng từ Excel, chọn cột rồi bấm <b>Dán</b>.', 'Xem lại các dòng, rồi lưu.'],
       tuKhac: ['thêm HV', 'excel', 'dán', 'nhập danh sách', 'add student'],
     },
     {
@@ -736,7 +736,7 @@ export const HD_GV: HuongDan = {
       id: 'p-them-hv', ten: 'Thêm học viên đang mở', duong: [], panel: 'them-hv', the: 'them-hv',
       dangO: { cau: 'Thêm HV mới vào lớp.' },
       khongLam: [{ ten: 'Xoá học viên', cua: 'việc của Head' }],
-      muc: [{ id: 'pth-them', viec: 'them-hv', ten: 'Thêm học viên, dán Excel', buoc: ['Gõ từng HV, hoặc dán danh sách từ Excel (chỉ ở đây).', 'Dòng lỗi báo tại ô; dòng trùng HV có sẵn được gợi ý, không tự gộp.', 'Lưu: các dòng đúng được thêm, dòng lỗi giữ lại để sửa.'] }],
+      muc: [{ id: 'pth-them', viec: 'them-hv', ten: 'Thêm học viên, dán Excel', buoc: ['Gõ từng HV, hoặc dán bảng từ Excel, chọn cột rồi bấm <b>Dán</b>.', 'Dòng lỗi báo tại ô; dòng trùng HV có sẵn được gợi ý, không tự gộp.', 'Lưu: các dòng đúng được thêm, dòng lỗi giữ lại để sửa.'] }],
     },
     {
       id: 'p-xuat-ds', ten: 'Xuất danh sách đang mở', duong: [], panel: 'xuat-ds', the: 'lich-thi',

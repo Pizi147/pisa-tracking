@@ -143,7 +143,7 @@ export const HD_ADMIN: HuongDan = {
       id: 'sua-hv', ten: 'Sửa thông tin học viên, đổi lộ trình', nhom: 'hv',
       loiChinh: { man: 'ho-so-hv', chu: 'Hồ sơ HV › ⋯ › Sửa thông tin' },
       loiTat: ['ho-so-lop', 'p-sua-thong-tin', 'p-sua-ca-lop'], cung: 'sửa cả lớp một lần.',
-      buoc: ['Ở hồ sơ HV, bấm <b>⋯ › Sửa thông tin</b>: họ tên, ngày sinh, liên hệ.', '<b>Lộ trình đang học</b> là của HV, không theo lớp: Admin đổi được (LT1 · LT2 · LT3 · RF).', 'Target (ghi <b>Lý do đổi Target</b>), <b>Môn học</b>, <b>Tuần bắt đầu LT</b> sửa ở cùng khung; KCK: nhờ Head / TVV.'],
+      buoc: ['Ở hồ sơ HV, bấm <b>⋯ › Sửa thông tin</b>: họ tên, ngày sinh, liên hệ.', '<b>Lộ trình đang học</b> là của HV, không theo lớp: Admin đổi được (LT1 · LT2 · LT3 · RF).', 'Target (ghi <b>Lý do đổi Target</b> nếu cần), <b>Môn học</b>, <b>Tuần bắt đầu LT</b> sửa ở cùng khung; KCK: nhờ Head / TVV.'],
       tuKhac: ['target', 'môn học', 'tuần bắt đầu', 'họ tên', 'ngày sinh', 'liên hệ', 'lộ trình', 'edit student'],
     },
     {
@@ -262,7 +262,7 @@ export const HD_ADMIN: HuongDan = {
       id: 'hoc-vien', ten: 'Danh sách học sinh', duong: [HV],
       dangO: { cau: 'Tìm HV, lớp trong chi nhánh; xem nhanh một HV.', sau: { chu: 'Lịch Test tuần', duong: TEST } },
       muc: [mucGv('hoc-vien', 'hv-tim'), { id: 'ad-hvl-goc', ten: 'Xem và lọc', buoc: ['Ô <b>Xem</b>: phạm vi chi nhánh của bạn; tab <b>Tất cả</b> · <b>Lịch thi</b> · <b>Phân công GV</b>.', 'Bấm dòng HV mở panel một HV.'], chi: { hd: 'hvl-goc', duong: HV, chu: 'Tab và lọc của trang ở hàng này.' } },
-        { id: 'ad-hvl-them', viec: 'them-hv', ten: 'Thêm lớp, thêm học viên', buoc: ['<b>+ Lớp</b>: chọn <b>Chi nhánh</b>, <b>Chương trình</b>, gõ <b>Số lớp</b>.', '<b>+ Thêm học viên</b>: dán vùng bảng từ Excel (chỉ chỗ này dán được) hoặc gõ từng HV.'] },
+        { id: 'ad-hvl-them', viec: 'them-hv', ten: 'Thêm lớp, thêm học viên', buoc: ['<b>+ Lớp</b>: chọn <b>Chi nhánh</b>, <b>Chương trình</b>, gõ <b>Số lớp</b>.', '<b>+ Thêm học viên</b>: gõ từng HV, hoặc dán bảng từ Excel, chọn cột rồi bấm <b>Dán</b>.'] },
         { id: 'ad-hvl-phan-cong', viec: 'doi-gv-lop', ten: 'Phân công GV', buoc: ['Tab <b>Phân công GV</b>: mọi lớp đang chạy của chi nhánh; bấm ô, chọn GV.', 'Ô trống: chọn là lưu. Đổi người: <b>Lưu</b> cuối dòng, chọn <b>Hôm nay</b> hoặc <b>Từ tuần</b>.', 'Ô <b>Chờ đổi</b>: <b>Đổi ngày</b> hoặc <b>Huỷ lịch đổi</b>.'] }],
     },
     {
@@ -359,7 +359,7 @@ export const HD_ADMIN: HuongDan = {
     {
       id: 'p-sua-thong-tin', ten: 'Sửa thông tin đang mở', duong: [], panel: 'sua-thong-tin', the: 'sua-hv',
       dangO: { cau: 'Sửa thông tin và lộ trình của một HV.' },
-      muc: [{ id: 'pst-sua', viec: 'sua-hv', ten: 'Sửa thông tin học viên, đổi lộ trình', buoc: ['Sửa họ tên, ngày sinh, liên hệ; <b>Lộ trình đang học</b> đổi được (LT1 · LT2 · LT3 · RF).', 'Đổi Target: ghi <b>Lý do đổi Target</b>, rồi <b>Lưu</b>.'] }],
+      muc: [{ id: 'pst-sua', viec: 'sua-hv', ten: 'Sửa thông tin học viên, đổi lộ trình', buoc: ['Sửa họ tên, ngày sinh, liên hệ; <b>Lộ trình đang học</b> đổi được (LT1 · LT2 · LT3 · RF).', 'Đổi Target: ghi <b>Lý do đổi Target</b> nếu cần, rồi <b>Lưu</b>.'] }],
     },
     {
       id: 'p-sua-ca-lop', ten: 'Sửa thông tin cả lớp đang mở', duong: [], panel: 'sua-ca-lop', the: 'sua-hv',
@@ -369,7 +369,7 @@ export const HD_ADMIN: HuongDan = {
     {
       id: 'p-them-hv', ten: 'Thêm học viên đang mở', duong: [], panel: 'them-hv', the: 'them-hv',
       dangO: { cau: 'Thêm một hoặc nhiều học viên vào lớp.' },
-      muc: [{ id: 'pth-them', viec: 'them-hv', ten: 'Thêm học viên', buoc: ['Chọn <b>Thêm vào lớp</b>, gõ từng HV hoặc <b>Dán vùng bảng từ Excel / Google Sheets</b> › <b>Đọc nội dung đã dán</b>.', 'Kiểm lại dòng đỏ, bấm nút <b>Thêm học viên</b>.'] }],
+      muc: [{ id: 'pth-them', viec: 'them-hv', ten: 'Thêm học viên', buoc: ['Chọn <b>Thêm vào lớp</b>, gõ từng HV hoặc dán bảng từ Excel / Google Sheets.', 'Hệ thống gợi ý cột. Chưa đúng thì chọn lại, rồi bấm <b>Dán</b>.', 'Kiểm lại dòng đỏ, bấm nút <b>Thêm học viên</b>.'] }],
     },
     {
       id: 'p-xuat-ds', ten: 'Xuất Excel học viên đang mở', duong: [], panel: 'xuat-ds', the: 'lich-thi',

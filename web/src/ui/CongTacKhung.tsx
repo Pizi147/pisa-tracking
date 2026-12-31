@@ -44,7 +44,7 @@ export function CongTacKhung({ trang, value, onChange, dem, coTatCa = false, kie
   kieu?: 'doan' | 'chon' | 'chip';
   /** `chon` không tiền tố "Loại lớp:" — mục đầu là chữ này (Công việc V8: "Mọi khung"), mục sau "Fast Track n". */
   chuTatCa?: string;
-  /** V8 (mockup v8 `.doan`): nút đoạn liền cao 36 (375: 44 full bề rộng), mục chọn đậm + gạch đáy — `BoLocDoan v8`. */
+  /** V8 (mockup v8 `.doan`): nút đoạn liền cao 36 (375: 44 full bề rộng), mục chọn viền + chữ đậm (N589) — `BoLocDoan v8`. */
   v8?: boolean;
   /** GD-11a (⑦ A6): 375 vẫn hiện số sau tên — Fast Track 1. */
   giuSo?: boolean;

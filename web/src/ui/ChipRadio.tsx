@@ -22,7 +22,7 @@ export function ChipRadio<K extends string>({ nhan, muc, value, onChange, disabl
     }}>
       {muc.map((m) => (
         <button key={m.k} data-k={m.k} type="button" role="radio" aria-checked={value === m.k} tabIndex={value === m.k ? 0 : -1} disabled={m.tat || disabled} onClick={() => onChange(m.k)} title={m.title}
-          className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full border px-3.5 text-[13px] font-semibold appearance-none disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[32px] ${value === m.k ? 'border-[color:var(--accent)] bg-[color:var(--accent-soft)] text-[color:var(--text)] shadow-[inset_0_0_0_1px_var(--accent)]' : 'border-[color:var(--line-strong)] text-dim hover:border-[color:var(--accent)]'}`}>
+          className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full border px-3.5 text-[13px] font-semibold appearance-none disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[32px] ${value === m.k ? 'border-[color:var(--accent)] bg-[color:var(--accent-soft)] text-[color:var(--text)]' : 'border-[color:var(--line-strong)] text-dim hover:border-[color:var(--accent)]'}`}>
           {m.chu}
         </button>
       ))}

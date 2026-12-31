@@ -372,7 +372,7 @@ export function tongHop(p: Principal, f: FilterTongHop, r = tinh(p, f), goc: Pri
   const ngoai = (cn: Iterable<number>) => !!that && !that.all && [...cn].some((id) => !that.branchIds.includes(id));
   /* OV-12d: `choDuyetQuaHan` đi kèm (⚠ n của cột Chờ duyệt), không phải cột riêng. */
   const cols = cotTongHopFor(r.ct).map((c) => c.khoa);
-  const oCols = [...cotExcel(r.ct).map((c) => c.khoa), 'choDuyetQuaHan'];   // PT-LOP-THUONG: tính cả cột Excel cũ (Checkpoint, Mini Test, Xử lý)   // cột ghép "HV - Case" mang hai số: hvCoCase và case
+  const oCols = [...cotExcel(r.ct).map((c) => c.khoa), 'choDuyetQuaHan', ...(r.ct === 'thuong' ? ['chi-diem'] : [])];   // `chi-diem`: chỉ để trừ mẫu số (`mauDuDiem`), không phải cột   // PT-LOP-THUONG: tính cả cột Excel cũ (Checkpoint, Mini Test, Xử lý)   // cột ghép "HV - Case" mang hai số: hvCoCase và case
   const gon = (d: DongRaw): DongTongHop => ({
     khoa: d.khoa, nhan: d.nhan, phu: d.phu, ...(d.tuanNay !== undefined ? { tuanNay: d.tuanNay } : {}), o: soCuaTap(d.tap, oCols), ...(r.ct === 'thuong' ? { coDot: d.coDot } : d.coMt2 ? {} : { chiMt1: true }), ...(ngoai(d.cn) ? { khongCase: true } : {}),
     con: (d as any).conSorted?.length ? (d as any).conSorted.map(gon) : undefined,

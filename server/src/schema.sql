@@ -3239,3 +3239,25 @@ BEGIN
     FROM v_sos_cha_dem d WHERE d.attempt_id = NEW.cha_id AND d.con_mo = 0 AND d.song AND NOT EXISTS (SELECT 1 FROM viec_sos_cha c WHERE c.attempt_id = NEW.cha_id AND c.xong_luc IS NOT NULL)
     ON CONFLICT(attempt_id) DO UPDATE SET xong_luc = excluded.xong_luc, xong_boi = NULL, ly_do = excluded.ly_do;
 END;
+-- Đợt 76a (N582): mỗi (HV, TVV đã từng đứng tên HV) một dòng, trigger ghi ở mọi đường gán, đổi, gỡ → quyền xem hồ sơ của TVV cũ (`permissions.ts` `tvvCuCo`). `user_id` không khai khoá ngoại: tài khoản chỉ xoá mềm,
+-- khôi phục thì vẫn nhớ. Giống migrate `prDot76a`.
+CREATE TABLE hv_tvv_da_giu (
+  student_id INTEGER NOT NULL REFERENCES students(id),
+  user_id INTEGER NOT NULL,
+  tu_luc TEXT NOT NULL,
+  PRIMARY KEY (student_id, user_id)
+);
+CREATE INDEX idx_hv_tvv_da_giu_user ON hv_tvv_da_giu(user_id, student_id);
+CREATE TRIGGER trg_hv_tvv_them AFTER INSERT ON students WHEN NEW.consultant_user_id IS NOT NULL
+BEGIN
+  INSERT INTO hv_tvv_da_giu (student_id, user_id, tu_luc) VALUES (NEW.id, NEW.consultant_user_id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) ON CONFLICT DO NOTHING;
+END;
+CREATE TRIGGER trg_hv_tvv_doi AFTER UPDATE OF consultant_user_id ON students WHEN NEW.consultant_user_id IS NOT OLD.consultant_user_id
+BEGIN
+  INSERT INTO hv_tvv_da_giu (student_id, user_id, tu_luc) SELECT NEW.id, u, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    FROM (SELECT OLD.consultant_user_id AS u UNION SELECT NEW.consultant_user_id) WHERE u IS NOT NULL ON CONFLICT DO NOTHING;
+END;
+CREATE TRIGGER trg_hv_tvv_xoa BEFORE DELETE ON students
+BEGIN
+  DELETE FROM hv_tvv_da_giu WHERE student_id = OLD.id;
+END;

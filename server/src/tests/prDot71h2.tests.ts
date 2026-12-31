@@ -135,7 +135,7 @@ export async function runPrDot71h2Tests({ check, checkAsync, assert, conn, P, TO
     assert(nhom.some((n: string) => n.startsWith('Lớp này')), `dựng: ${nhom} | ${g.chu().slice(0, 400)}`);
     assert(!nhom.some((n: string) => /(^|\s)0$/.test(n)), `còn số 0: ${nhom}`);
   }));
-  await checkAsync('71h2-6 · K9-L19: Rút sửa bậc, Khôi phục vi phạm đã xoá có Hoàn tác, bấm là về như trước; Rút đề xuất theo cờ máy chủ, không hứa Hoàn tác khi chưa đảo được', thuA(async () => {
+  await checkAsync('71h2-6 · K9-L19: Rút sửa bậc, Khôi phục vi phạm đã xoá có Hoàn tác, bấm là về như trước; Rút đề xuất cũng vậy (Đợt 76a), máy chủ báo chưa đảo được thì không hứa Hoàn tác', thuA(async () => {
     const mo = async (x: any, nguon: string, tenKhoi: string, props: any, them?: any) => {
       const mc = mayChu(x.g, them), g = await moDomGia(nguon, { api: mc.api, toi: x.gvcn });
       await g.ve(tenKhoi, { studentId: x.sid, onClose: () => {}, ...props }); await g.yen(30);
@@ -147,9 +147,11 @@ export async function runPrDot71h2Tests({ check, checkAsync, assert, conn, P, TO
     const x = dungYt(); lam(() => xu.deXuat(x.g, x.sid, { kind: 'meeting_cx', violationIds: ghi(x.sid), note: 'Cần họp với phụ huynh', taoMoi: true }));
     const lan = one('SELECT id FROM discipline_measures WHERE student_id = ? ORDER BY id DESC', x.sid).id; lam(() => xu.guiDeXuat(x.g, lan, { taoMoi: true }));
     const rutDx = async (them?: any) => { const g = await mo(x, `export { XuLyDaXong } from './modules/yThuc/XuLyDaXong.tsx';`, 'XuLyDaXong', { lan, lop: null }, them); await g.bam('Rút đề xuất'); await g.bam('Rút đề xuất'); await g.yen(30); return g; };
-    const co = await rutDx((_m: string, u: string) => (/\/rut$/.test(u) ? { ok: true, coTheHoanTac: true } : /hoan-tac$/.test(u) ? { ok: true } : undefined));
-    await hoan(co); bang(co.gui.map((r: any) => r[1].split('/').pop()), ['rut', 'hoan-tac'], 'máy chủ đảo được: có Hoàn tác');
-    const g = await rutDx(); bang(the(x.sid).t, 'tu_dong', 'đã rút'); assert(g.chu().includes('Đã rút đề xuất') && !nut(g).some((n: string) => /^Hoàn tác/.test(n)), 'chưa đảo được thì không có Hoàn tác');
+    const g = await rutDx((_m: string, u: string) => (/\/rut$/.test(u) ? { ok: true, coTheHoanTac: false } : undefined)); assert(g.chu().includes('Đã rút đề xuất') && !nut(g).some((n: string) => /^Hoàn tác/.test(n)), 'chưa đảo được thì không có Hoàn tác');
+    /* Đợt 76a: máy chủ thật đảo được lần rút đề xuất, bấm là về như trước. */
+    const chup = () => JSON.stringify([all('SELECT * FROM discipline_measures WHERE student_id = ? ORDER BY id', x.sid), all('SELECT * FROM violations WHERE student_id = ? ORDER BY id', x.sid), all('SELECT * FROM measure_violations WHERE measure_id = ? ORDER BY violation_id', lan), all('SELECT * FROM yeu_cau_duyet WHERE hoc_vien_id = ? ORDER BY id', x.sid)]);
+    const truoc = chup(), co = await rutDx(); bang([the(x.sid).t, one('SELECT COUNT(*) n FROM discipline_measures WHERE id = ?', lan).n], ['tu_dong', 0], 'đã rút');
+    await hoan(co); bang(co.gui.map((r: any) => r[1].split('/').pop()), ['rut', 'hoan-tac'], 'đường gọi'); bang(the(x.sid).t, 'cho', 'Hoàn tác rút đề xuất'); assert(chup() === truoc, 'chưa về như trước');
     /* Rút sửa bậc. */
     const y = dungYt(); lam(() => xu.khaiBac(y.g, y.sid, { bac: 4 })); lam(() => xu.suaKhaiBac(y.g, y.sid, { bac: 1, ghiChu: 'Hồ sơ giấy chỉ có RP1', bacCu: 4, bacDangCo: 4 }));
     const h = await mo(y, `export { KhaiBacPanel } from './modules/yThuc/KhaiBacPanel.tsx';`, 'KhaiBacPanel', { sua: true });

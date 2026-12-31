@@ -795,7 +795,7 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
     yc.duyetYeuCau(HEAD, c.id, {}); xoaNho(); ngay(cong(c.han, 1)); voiXacNhan(() => yc.huyQuyetDinh(HEAD, c.id)); xoaNho();
     bang([the(c.id).trang_thai, the(c.id).loi_tu_duyet], ['cho', null], 'thẻ gửi trước ngày áp dụng');
   });
-  check('Dot10-7g · việc chính SOS ở Công việc: hiện giờ, quá giờ là Muộn; việc con quá giờ cũng làm việc chính Muộn', () => trong(() => {
+  check('Dot10-7g · việc chính SOS ở Công việc: hiện giờ, quá giờ là Muộn; việc con quá giờ thì việc con Muộn, việc chính theo giờ của nó (N583)', () => trong(() => {
     const doc = (u: number) => (myWork(loadPrincipal(u), {}) as any).items as any[];
     const gvcn = nhieu(`SELECT DISTINCT user_id u FROM teacher_assignments WHERE is_core = 1 AND status = 'active' ORDER BY 1`).map((x) => x.u as number);
     let u = 0, a = 0, con: any = null;
@@ -806,14 +806,15 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
     conn.exec('SAVEPOINT g7');
     luc('08:00', () => suaHanCha(P.admin, a, { han: TODAY, hanCu: chaCuaLuot([a], P.admin).get(a).hanChon, gio: '09:00', gioCu: null }));
     bang([dong('09:00')[0], dong('09:01')[0]], ['09:00', '09:00'], 'hiện giờ');
-    /* Head giao việc chính cho người không giữ việc con nào: quá giờ theo chính nó (còn việc con thì theo việc con gấp nhất, luật cũ). */
+    /* Head giao việc chính cho người không giữ việc con nào. */
     const khac = gvcn.find((x) => x !== u && !lam(() => doc(x)).some((i) => i.attemptId === a))!;
     conn.prepare('UPDATE viec_sos_cha SET phu_trach_id = ? WHERE attempt_id = ?').run(khac, a); const cu = u; u = khac;
     bang([dong('09:00'), dong('09:01')], [['09:00', false], ['09:00', true]], 'giờ của việc chính'); u = cu;
     conn.exec('ROLLBACK TO g7'); conn.exec('RELEASE g7'); xoaNho();
     const [loai, id] = gv.giaoCuaDong(con);
     luc('08:00', () => gv.suaHan(P.admin, loai, id, { han: TODAY, hanCu: gv.xemGiaoViec(P.admin, loai, id).hanChon, gio: '09:00', gioCu: null }));
-    bang([dong('09:00')[1], dong('09:01')[1]], [false, true], 'giờ của việc con');
+    const muonCon = (gio: string) => luc(gio, () => doc(u).find((x) => x.key === con.key).urgency === 'overdue');
+    bang([muonCon('09:00'), muonCon('09:01'), dong('09:01')[1]], [false, true, false], 'giờ của việc con');
   }));
   cho6('Dot10-7h · huỷ lệnh chuyển lớp: việc Kết quả Final không giữ hạn xa của lớp mới', () => {
     const { nguon, dich } = dung5(), s = em5(nguon); final5(s, nguon);

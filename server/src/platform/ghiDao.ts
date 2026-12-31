@@ -3,6 +3,7 @@ import { boDongLuot } from '../classes/tinLuotChuyen.ts';
 import { conflict, loi, nowIso } from '../util.ts';
 import { demLaiNhanCase, tinNhanCaseCua } from '../cases/tinNhanCase.ts';
 import { LOAI_CUA_BANG, donViec } from '../worklist/giaoViec.ts';
+import { xoaTepSauGiaoDich } from './attachments.ts';
 import { dienKy4TuanBanChup } from '../migrate/prDot35Pa4Tuan.ts';
 
 /**
@@ -166,8 +167,9 @@ export function chupKhac<T>(conn: any, ds: readonly DongChup[], fn: () => T): { 
     const moi = new Map<unknown, Dong>();
     for (const d of ds) if (d.bang === bang && d.k !== 'sua') for (const r of doc(d)) if (!cu.has(r.__r)) moi.set(r.__r, r);
     const het = [...cu.values()];
-    /* N555: tin gỡ rồi tin khác dùng lại đúng rowid → gỡ + thêm, không phải "sửa" (tin thêm sau đó bị gộp, gỡ thì Hoàn tác vẫn chạy). */
-    const thay = new Set(bang === 'notifications' ? het.filter((r) => nay.has(r.__r) && nay.get(r.__r)!.dedup_key !== r.dedup_key).map((r) => r.__r) : []);
+    /* N555: tin gỡ rồi tin khác dùng lại đúng rowid → gỡ + thêm, không phải "sửa" (tin thêm sau đó bị gộp, gỡ thì Hoàn tác vẫn chạy). Đợt 76a: người theo dõi của việc vừa gỡ, việc mới dùng lại đúng số, cũng vậy. */
+    const laDong = (r: Dong) => (bang === 'notifications' ? r.dedup_key : bang === 'viec_theo_doi' ? `${r.loai}|${r.ref_id}|${r.user_id}` : null);
+    const thay = new Set(het.filter((r) => nay.has(r.__r) && laDong(nay.get(r.__r)!) !== laDong(r)).map((r) => r.__r));
     for (const r of thay) { moi.set(r, nay.get(r)!); nay.delete(r); }
     tao.push({ k: 'tao', bang, truoc: [...moi.values()], sau: [] });
     sua.push({ k: 'sua', bang, truoc: het.filter((r) => nay.has(r.__r) && JSON.stringify(r) !== JSON.stringify(nay.get(r.__r))), sau: [] });
@@ -236,6 +238,7 @@ const rowidTao = (muc: readonly Muc[]) => new Set(muc.filter((m) => m.k === 'tao
 /** PR-84: bảng không nơi nào trỏ vào `id`, dòng khác hay thêm → id của dòng đã xoá bị dùng lại KHÔNG phải xung đột: đảo chèn lại với id mới. */
 const ID_TU_DO = new Set(['viec_theo_doi', 'notifications', 'viec_binh_luan_cam_xuc', 'viec_han_lan', 'viec_han_gio',   // N360, Đợt 37c: bảng không cột id, rowid do SQLite cấp lại
   'attempt_skill_skips',   // Đợt 35d: bảng bỏ môn cũ, đọc theo (lượt, môn); id vừa trống có thể đã cấp cho HV khác
+  'attachments',   // Đợt 76a: tệp của đề xuất đã rút; nơi trỏ tới số tệp (`bang_chung` của thẻ) sửa theo sau khi đảo (`traBangChung`)
   'lo_trinh_nhap']);   // Đợt 61: nháp đọc theo (HV, lớp); chốt xong Head lưu nháp HV khác là dùng lại id vừa trống
 /** Dòng đã xoá chèn lại được không: id còn trống hoặc id tự do. `viec_han_lan`: id do dòng mới của CHÍNH việc đó dùng thì vẫn là xung đột (Đợt 32e). */
 const chenLaiDuoc = (m: Muc, i: number, nay: Dong | undefined) => !nay || (ID_TU_DO.has(m.bang) && !(m.bang === 'viec_han_lan' && nay.viec_id === m.truoc[i].viec_id));
@@ -367,5 +370,10 @@ export function daoDuocLuot(ds: readonly BanGhiDao[]): boolean {
 export const GIU_NGAY_DAO = 30;
 export function donGhiDao(homNayIso = nowIso()): number {
   const moc = new Date(Date.parse(homNayIso) - GIU_NGAY_DAO * 86_400_000).toISOString();
-  return db().prepare('DELETE FROM ghi_dao WHERE luc < ?').run(moc).changes as number;
+  /* Đợt 76a: rút đề xuất xử lý vi phạm giữ tệp trong kho để Hoàn tác được; hết hạn mà chưa Hoàn tác thì tệp đi theo (`xoaTepSauGiaoDich` giữ tệp còn bản ghi khác dùng). */
+  const tep = (db().prepare(`SELECT json_extract(d.value, '$.url') AS url FROM ghi_dao g, json_each(g.du_lieu) m, json_each(m.value, '$.truoc') d
+      WHERE g.luc < ? AND g.loai = 'rut' AND g.dao_luc IS NULL AND json_extract(m.value, '$.k') = 'xoa' AND json_extract(m.value, '$.bang') = 'attachments' AND json_extract(d.value, '$.kind') = 'file'`).all(moc) as { url: string }[]).map((r) => r.url);
+  const n = db().prepare('DELETE FROM ghi_dao WHERE luc < ?').run(moc).changes as number;
+  if (tep.length) xoaTepSauGiaoDich(tep);
+  return n;
 }

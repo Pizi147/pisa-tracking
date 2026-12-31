@@ -57,9 +57,9 @@ export async function runHocVienLopTests(t: YThucTestKit) {
 
   check('PR-Qa · G-6 ngày không tồn tại bị từ chối (31/02, 29/02 năm thường, tháng 13, giờ 25)', () => {
     for (const s of ['2026-02-31', '2026-02-29', '2026-13-01', '2026-00-10', '2026-09-31', '2026-09-22T25:00:00Z']) {
-      eq(d.ngay(s, '2026-09-22'), '—', `ngay ${s}`);
-      eq(d.shortDate(s, '2026-09-22'), '—', `shortDate ${s}`);
-      eq(d.tuanLich(s, '2026-09-22'), '—', `tuanLich ${s}`);
+      eq(d.ngay(s, '2026-09-22'), '–', `ngay ${s}`);
+      eq(d.shortDate(s, '2026-09-22'), '–', `shortDate ${s}`);
+      eq(d.tuanLich(s, '2026-09-22'), '–', `tuanLich ${s}`);
     }
     eq(d.ngay('2028-02-29', '2028-01-01'), '29/02/28', 'Năm nhuận 2028 có 29/02');
     eq(d.ngayTheoGioVN('2026-02-31'), null, 'ngayTheoGioVN từ chối 31/02');

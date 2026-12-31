@@ -13,7 +13,7 @@ import { CASE_THAT } from '../cases/sosState.ts';
 import { db, docTruoc, motLanTinh } from '../db.ts';
 import { PERMISSIONS, VIOLATION_CATEGORY_LABEL, dauNgayVnUtc, thangKeTiep, soTenViet } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
-import { boLopCu, can, laTvvCuaEm, napTruocPhamVi, type Principal } from '../permissions.ts';
+import { bangLop, boLopCu, can, laTvvCuaEm, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { mondayOf } from '../platform/week.ts';
 import { standingFor } from '../students/standing.ts';
 import { lan } from '../classes/dongHocVien.ts';
@@ -142,6 +142,12 @@ export function oChoBuocTiep(p: Principal, f: { branchId?: number | null } = {})
   return { n: ids.length, unit: 'hoc-vien', tieuDe: t('{n} HV — chưa chốt bước tiếp', { n: ids.length }), rows: rowsFor('hoc-vien', ids, undefined, p) };
 }
 
+/** Tên và mã vai đang có của người phụ trách, một câu. */
+export const tenVaVai = (ids: readonly (number | null)[]): Map<number, { ten: string; vai: string[] }> => new Map((db().prepare(
+  `SELECT u.id, u.full_name AS t, (SELECT group_concat(DISTINCT r.key) FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND ur.status = 'active') AS v
+     FROM users u WHERE u.id IN (SELECT value FROM json_each(?))`,
+).all(JSON.stringify([...new Set(ids.filter((x) => x !== null))])) as { id: number; t: string; v: string | null }[]).map((r) => [r.id, { ten: r.t, vai: r.v?.split(',') ?? [] }]));
+
 /**
  * Đợt 71c (L2-L05): ô "Meeting chờ kết quả" của CX đếm theo chi nhánh đang chọn như hai ô cạnh, không chỉ việc của người xem (từ N524 việc này về GĐCN trước).
  * Cùng hàm, cùng quyền với dòng Kết quả họp ở Công việc › Tất cả.
@@ -151,9 +157,9 @@ export function hopChoKetQua(p: Principal, f: { branchId?: number | null } = {})
     .sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9') || a.key.localeCompare(b.key));
   if (!ds.length) return ds;
   /* Tên người phụ trách, giờ, Khẩn như dòng ở Công việc (`ganTenNguoi` nằm trong `mywork.ts`, không xuất ra ngoài): việc của người xem thì không ghi tên. */
-  const ten = new Map((db().prepare('SELECT id, full_name AS t FROM users WHERE id IN (SELECT value FROM json_each(?))')
-    .all(JSON.stringify([...new Set(ds.map((x) => x.ownerId).filter((x) => x !== null))])) as { id: number; t: string }[]).map((r) => [r.id, r.t]));
-  for (const x of ds) if (x.ownerId !== null) { x.mine = x.ownerId === p.userId || !!x.thayCho; x.owner = x.ownerId === p.userId ? null : ten.get(x.ownerId) ?? null; }
+  const nguoi = tenVaVai(ds.map((x) => x.ownerId)), lop = bangLop();
+  for (const x of ds) x.cn = x.classId ? lop.get(x.classId)?.branchId ?? null : null;
+  for (const x of ds) if (x.ownerId !== null) { const n = nguoi.get(x.ownerId); x.mine = x.ownerId === p.userId || !!x.thayCho; x.owner = x.ownerId === p.userId ? null : n?.ten ?? null; x.ownerVai = n?.vai; }
   ganGio(ds, demoToday());
   ganKhan(ds);
   return ds;

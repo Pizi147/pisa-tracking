@@ -58,13 +58,13 @@ export async function runPrN274Tests(t: { check: any; assert: any; conn: any; P:
       '/my-work/da-xong nhận nguoi=tat-ca|gv, ngoài phạm vi → 403');
   }));
 
-  check('N274 · web Công việc: Trạng thái luôn hiện (cả nhóm chỉ có việc xong), Lưu trữ ở cột bên trái, "Của TVV" / "Của BPXL", Đã hoàn thành gửi nguoi', () => {
+  check('N274 · web Công việc: Trạng thái luôn hiện (cả nhóm chỉ có việc xong), Lưu trữ ở cột bên trái, "Của TVV" / "Của CVXL", Đã hoàn thành gửi nguoi', () => {
     const s = doc('web/src/modules/congViec/HoTroHocVienTab.tsx');
     assert(/const elTt = laViec && \(/.test(s), 'Trạng thái hiện mọi mục danh sách việc, cả khi đang tải / mất mạng (Luật V6), không phụ thuộc có việc xong');
     assert(!/coDaXong/.test(s), 'bỏ điều kiện coDaXong (Trạng thái biến mất khi chưa có việc xong)');
     assert(/key: 'luu-tru', nhan: t\('Lưu trữ'\), so: null, den: duongLuuTru/.test(s), 'N337: Lưu trữ là mục cuối của cột bên trái, mang bộ lọc đang xem');
     assert(/gonLoc \? <>\{elTim\}\{elTtGon\}\{hopLoc\}<\/>/.test(s), 'N338: hàng gọn vẫn hiện Trạng thái, không giấu trong Lọc');
-    assert(s.includes("t('Của TVV')") && s.includes("t('Của BPXL')"), 'Lead TVV "Của TVV", Lead BPXL "Của BPXL"');
+    assert(s.includes("t('Của TVV')") && s.includes("t('Của CVXL')"), 'Lead TVV "Của TVV", Lead BPXL "Của CVXL"');
     assert(/ownerVai\??\.includes\('consultant'\)/.test(s), 'Lead TVV "Của TVV" lọc theo vai người phụ trách');
     assert(/qsDx[\s\S]{0,400}nguoi/.test(s), 'Đã hoàn thành gửi bộ lọc người cho máy chủ');
     assert(/kemVai: laLeadTvv\(p\)/.test(doc('server/src/routes/index.ts')), '/my-work "Tất cả" của Lead TVV kèm vai người phụ trách');

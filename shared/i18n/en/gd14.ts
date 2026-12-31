@@ -20,7 +20,7 @@ export const EN_GD14 = {
   'Tổng quan › Người quá hạn': 'Home › Overdue people',
   'Bấm số ở cột <b>Quá hạn</b> của GV.': 'Click the number in the teacher’s <b>Overdue</b> column.',
   'Ở <b>Tổng quan</b>, bảng <b>Người quá hạn</b>: bấm số ở cột <b>Quá hạn</b> của GV.': 'In <b>Home</b>, table <b>Overdue people</b>: click the teacher’s number in the <b>Overdue</b> column.',
-  'Ba ô đầu trang: <b>Người quá hạn</b> · <b>Chờ duyệt</b> · <b>HV SOS cần chú ý</b>; số 0 không bấm.': 'Three tiles at the top: <b>Overdue people</b> · <b>Pending</b> · <b>SOS students to watch</b>; 0 is not clickable.',
+  'Ba ô đầu trang: <b>Việc của tôi</b> · <b>Chờ duyệt</b> · <b>HV SOS cần chú ý</b>; số 0 không bấm.': 'Three tiles at the top: <b>My tasks</b> · <b>Pending</b> · <b>SOS students to watch</b>; 0 is not clickable.',
   'Khối <b>Chờ duyệt</b>: bấm dòng mở panel, <b>Duyệt</b> hoặc <b>Từ chối</b>.': 'The <b>Pending</b> block: click a row to open the panel, <b>Approve</b> or <b>Decline</b>.',
   'Khối hiện 5 yêu cầu; <b>+ n yêu cầu</b> hoặc ô <b>Chờ duyệt</b> mở đủ ngay tại trang, <b>Công việc ›</b> mở trang Công việc.': 'The block shows 5 requests; <b>+ n requests</b> or the <b>Pending</b> tile opens them all on the page, <b>Tasks ›</b> opens the Tasks page.',
   '<b>Lớp cần chú ý</b>: <b>Case chưa PA</b> · <b>Điểm thiếu</b> · <b>Meeting</b> · <b>SOS 2–3</b>; 5 lớp cần chú ý nhất, bấm số mở danh sách.': '<b>Classes needing attention</b>: <b>Cases without action</b> · <b>Missing scores</b> · <b>Meeting</b> · <b>SOS levels 2–3</b>; top 5 classes, click a number for its list.',
@@ -28,7 +28,7 @@ export const EN_GD14 = {
   'Bấm số ở ô <b>Điểm chưa đủ</b> hoặc ở bảng <b>Lớp cần chú ý</b>: mở đúng việc.': 'Click the number in <b>Scores missing</b> or in the <b>Classes needing attention</b> table: it opens the right tasks.',
   '<b>Lịch sắp tới</b> (cột phải): <b>Kế hoạch Test ›</b> mở đúng tuần đang xem.': '<b>Coming up</b> (right column): <b>Test plan ›</b> opens the week you are looking at.',
   'Bấm số ở ô <b>Điểm chưa đủ</b>, hoặc số ở bảng <b>Lớp cần chú ý</b>.': 'Click the number in <b>Scores missing</b>, or one in the <b>Classes needing attention</b> table.',
-  '<b>HV cần chú ý</b>: tối đa 8 HV SOS 2–3, kèm việc còn treo và hạn; <b>Xem hết ›</b> mở cả danh sách.': '<b>Students to watch</b>: up to 8 students at SOS 2–3, with the open task and due date; <b>See all ›</b> opens the full list.',
+  '<b>HV cần chú ý</b>: tối đa 8 HV SOS 2–3, đang thiếu bước nào, ai phải làm; <b>Xem hết ›</b> mở cả danh sách.': '<b>Students to watch</b>: up to 8 students at SOS 2–3, what is missing and who has to do it; <b>See all ›</b> opens the full list.',
   '<b>Tình hình</b>: Đạt MT · SOS 1 · 2 · 3 · Thi tháng này · Đạt Target thi thật; bấm số mở danh sách.': '<b>Update</b>: MT met · SOS levels 1 · 2 · 3 · Exam this month · Real exam target met; click a number for its list.',
   'Link <b>Lịch thi ›</b> · <b>Báo cáo ›</b> (mở tab <b>Chi nhánh</b> của Phân tích).': 'Links <b>Exam schedule ›</b> · <b>Reports ›</b> (opens the <b>Branches</b> tab of Analysis).',
   /* TQ-SOS-CN: panel SOS 2–3 theo chi nhánh — câu lỗi máy chủ. */

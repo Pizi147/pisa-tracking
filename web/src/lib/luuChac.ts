@@ -20,6 +20,7 @@ export function taoOLuu(daLuu: string, gui: (v: string | null) => Promise<string
   let nhap = daLuu;
   let tt: TrangThaiO = 'idle';
   let dang: Promise<void> | null = null;
+  let dangGui: string | null = null;
   let xepLuot = false;
   const dat = (x: TrangThaiO, lyDo = '') => { tt = x; bao(x, lyDo); };
   const khac = () => nhap.trim() !== daLuu.trim();
@@ -27,9 +28,10 @@ export function taoOLuu(daLuu: string, gui: (v: string | null) => Promise<string
     if (dang) { xepLuot = true; return dang; }
     if (!khac()) { if (tt === 'loi') dat('idle'); return Promise.resolve(); }
     const v = nhap.trim();
+    dangGui = v;
     dat('dang');
     dang = gui(v || null).catch(() => '').then((loi) => {
-      dang = null;
+      dang = dangGui = null;
       const lai = xepLuot;
       xepLuot = false;
       if (loi !== null) return dat('loi', loi);
@@ -45,9 +47,11 @@ export function taoOLuu(daLuu: string, gui: (v: string | null) => Promise<string
     go: (v: string) => { nhap = v; if (tt !== 'dang') dat('idle'); },
     nhap: () => nhap,
     chuaLuu: khac,
-    /** Bản máy chủ mới (tải lại / vừa lưu): chưa gõ gì thì nhận và trả chữ mới cho ô; đang gõ dở thì giữ chữ, trả `null`. */
+    /** Chữ đang trên đường tới máy chủ; `null` = không có lượt lưu nào. Ô bắt buộc bị xoá trắng lúc này thì trả về chữ đó. */
+    dangGui: () => dangGui,
+    /** Bản máy chủ mới (tải lại / vừa lưu): chưa gõ gì (hoặc chữ đã lưu xong, chỉ dư dấu cách) thì nhận và trả chữ mới cho ô; đang gõ dở thì giữ chữ, trả `null`. */
     nhanGoc: (v: string): string | null => {
-      const sach = nhap === daLuu;
+      const sach = nhap === daLuu || (!khac() && nhap.trim() !== v.trim());
       daLuu = v;
       if (!sach) return null;
       nhap = v;

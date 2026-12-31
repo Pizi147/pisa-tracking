@@ -68,7 +68,7 @@ export const EN_HD3_TVV = {
   'Vừa chốt: <b>Hoàn tác</b>; về sau: hồ sơ HV, <b>Đổi</b>.': 'Just saved: <b>Undo</b>; later: student profile, <b>Change</b>.',
   '{han:bao_ph_vi_pham} tính cả ngày có việc; đổi được ở <b>Sửa hạn</b>.': '{han:bao_ph_vi_pham} counting the day the task starts; change it in <b>Edit deadline</b>.',
   '{han:buoc_tiep_sau_thi} từ ngày có kết quả; cần thêm ngày: <b>Gia hạn</b> ở dòng.': '{han:buoc_tiep_sau_thi} from the result date; need more days: <b>Extend</b> on the row.',
-  'Điền ô thiếu; đổi Target cần lý do.': 'Fill the missing fields; changing Target needs a reason.',
+  'Điền ô thiếu; đổi Target ghi lý do nếu cần.': 'Fill the missing fields; give a reason for a Target change if needed.',
   'Đổi TVV: việc đang mở sang TVV mới, hạn giữ nguyên.': 'Consultant change: open tasks move to the new consultant, deadlines kept.',
   'Đủ bốn kỹ năng, hoặc đã ghi Không thi.': 'All four skills, or No exam recorded.',
   'HV chưa có TVV: Lead TVV giữ, không có thì Head.': 'No consultant: the Lead consultant holds it, otherwise the Head.',

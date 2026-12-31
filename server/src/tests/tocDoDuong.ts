@@ -71,6 +71,8 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Tổng quan V5 v23', vai: ['CX'], url: '/tong-quan/v5?ct=ft&gon=1' },
   { trang: 'Tổng quan V5 · Công việc Tất cả', vai: ['ADMIN'], url: '/my-work?nguoi=tat-ca&branchId={cn}' },
   { trang: 'Tổng quan V5 · HV cần chú ý', vai: ['CX'], url: '/tong-quan/chi-nhanh/sos23?ids={sos23}' },
+  /* Đợt 77e: bảng "HV cần chú ý" của CX (đang thiếu gì, ai phải làm) — thay `sos23` lúc mở trang. */
+  { trang: 'Tổng quan CX · HV cần chú ý', vai: ['CX'], url: '/tong-quan/hv-can-chu-y?ct=ft' },
   /* PR-15 (K1-01 · K1-21): ô HV SOS cần chú ý / CX "HV cần chú ý" = SOS 2 + 3 của Tình hình — panel lọc `tong=1&ct=` (tập `hv-sos-hien-tai`), không id trên URL. */
   { trang: 'Tổng quan V5 · panel SOS 2–3 tổng', vai: ['QL', 'QT', 'CX'], url: '/tong-quan/chi-nhanh/sos23?branchId={cn}&ct=ft&tong=1' },
   { trang: 'Tổng quan V5 · panel SOS 2–3 tổng', vai: ['QT', 'CX'], url: '/tong-quan/chi-nhanh/sos23?ct=thuong&tong=1' },
@@ -143,7 +145,7 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Công việc vai mới', vai: ['GDCN', 'LEADTVV'], url: '/my-work' },
   { trang: 'Công việc vai mới', vai: ['GDCN', 'LEADTVV'], url: '/my-work?nguoi=tat-ca' },
   { trang: 'Công việc CX', vai: ['CX'], url: '/my-work?nguoi=tat-ca' },
-  /* N141 (v34): hộp chọn người — chỉ gọi khi mở hộp; một lần dựng "Tất cả" + hai câu danh sách người. Lead TVV: xem TVV đội. */
+  /* N141 (v34): hộp chọn người — chỉ gọi khi mở hộp; Lead TVV, Lead BPXL gọi khi mở trang (cột nhóm, N585); một lần dựng "Tất cả" + hai câu danh sách người. Lead TVV: xem TVV đội. */
   { trang: 'Công việc · chọn người', vai: ['QL', 'QT', 'GDCN', 'LEADTVV'], url: '/my-work/nguoi-chon' },
   /* N154 PR2: hộp Đổi người của việc tính lúc đọc — chỉ gọi khi bấm tên người phụ trách (người hiện tại + ứng viên). */
   { trang: 'Công việc · đổi người việc tính', vai: ['QL', 'QT'], url: '/ghi-de/khai_bac?khoa=khai_bac:{lopFT}' },
@@ -267,6 +269,7 @@ export const DUONG_DO: MucDo[] = [
   /* BAO-CAO-PH: tab Báo cáo PH (một lớp × một đợt) + panel một phần (em + bản ghi đợt này / đợt trước + điểm gốc một câu). */
   { trang: 'Hồ sơ lớp FT', vai: [...MOI_VAI, 'ADMIN', 'TVV'], url: '/classes/{lopFT}/bao-cao-ph' },   // B2-14: TVV mẫu nay cùng chi nhánh lớp (MB) → 200; TVV chi nhánh khác 403 ở `tocDo.run` B2-14
   { trang: 'Hồ sơ lớp FT', vai: MOI_VAI, url: '/classes/{lopFT}/bao-cao-ph/phan?phan=listening' },
+  { trang: 'Hồ sơ lớp FT', vai: MOI_VAI, url: '/classes/{lopFT}/bao-cao-ph/tham-khao' },   // N587: mở cụm Tham khảo lần đầu
   /* LG-13 (H1, H2): "Bạn đã ghi" cả lớp — chỉ gọi khi mở panel viết Báo cáo PH / bàn giao (4 câu, theo em của lớp). */
   { trang: 'Hồ sơ lớp FT', vai: [...MOI_VAI, 'TVV'], url: '/classes/{lopFT}/chu-da-ghi?tu=2026-06-01&den=2026-09-28' },   // B2-14: TVV MB → 200 (TVV chi nhánh khác 403: `tocDo.run` B2-14)
   { trang: 'Hồ sơ lớp thường', vai: ['QL', 'GVCN_THUONG'], url: '/classes/{lopThuong}/chu-da-ghi?tu=2026-06-01&den=2026-09-28' },
@@ -755,6 +758,7 @@ export const TRAN: Record<string, number> = {
   /* BAO-CAO-PH: tab + panel một phần — trần = max(đo + 10, ⌈đo × 1,3⌉), đo 06/11: FT tab 5 · panel 5; lớp thường (FOU, tính đợt từ tiến độ lớp) 7 · 7. */
   'QL /classes/3/bao-cao-ph': 14, 'GVCN /classes/3/bao-cao-ph': 15, 'GVBM /classes/3/bao-cao-ph': 15, 'GVCN_THUONG /classes/3/bao-cao-ph': 15, 'QT /classes/3/bao-cao-ph': 15, 'ADMIN /classes/3/bao-cao-ph': 15,
   'QL /classes/3/bao-cao-ph/phan?phan=listening': 15, 'GVCN /classes/3/bao-cao-ph/phan?phan=listening': 15, 'GVBM /classes/3/bao-cao-ph/phan?phan=listening': 15, 'GVCN_THUONG /classes/3/bao-cao-ph/phan?phan=listening': 15, 'QT /classes/3/bao-cao-ph/phan?phan=listening': 15,
+  'QL /classes/3/bao-cao-ph/tham-khao': 10, 'GVCN /classes/3/bao-cao-ph/tham-khao': 10, 'GVBM /classes/3/bao-cao-ph/tham-khao': 10, 'GVCN_THUONG /classes/3/bao-cao-ph/tham-khao': 10, 'QT /classes/3/bao-cao-ph/tham-khao': 10,   // Đợt 77b: cụm Tham khảo, một câu chữ (đo 6 câu)
   'QL /classes/6/bao-cao-ph': 16, 'QL /classes/6/bao-cao-ph/phan?phan=writing': 17, 'QT /classes/6/bao-cao-ph': 17, 'QT /classes/6/bao-cao-ph/phan?phan=writing': 17, 'GVCN_THUONG /classes/6/bao-cao-ph': 17, 'GVCN_THUONG /classes/6/bao-cao-ph/phan?phan=writing': 17,
   /* PT-PANEL (PR-1, 05/11): panel bảng có điểm — trần = max(đo + 10, ⌈đo × 1,3⌉). */
   'QL /phan-tich/y-thuc/o?dong=tong&cot=vi-pham': 20, 'QT /phan-tich/y-thuc/o?dong=tong&cot=vi-pham': 20, 'QL /phan-tich/giao-vien/o?cn=1&ct=ft&gv=7&cot=viec-dung-han': 72, 'QT /phan-tich/giao-vien/o?cn=1&ct=ft&gv=7&cot=viec-dung-han': 71,   // PT-VP-PA: đo 10 · 10 · 15 · 14
@@ -1387,6 +1391,7 @@ export const TRAN: Record<string, number> = {
   'QT /tong-quan/chi-nhanh/sos23?ct=thuong&tong=1': 18, 'CX /tong-quan/chi-nhanh/sos23?ct=thuong&tong=1': 18,
   'CX /tong-quan/hoc-vien?o=cho-buoc-tiep&branchId={cn}': 28, 'QT /tong-quan/hoc-vien?o=cho-buoc-tiep&branchId={cn}': 28,   // NHẸ HƠN PR-3: đo 16 · 8 → max(đo + 10, ⌈đo × 1,3⌉)
   'QL /tong-quan/v5?ct=ft&gon=1&kemViec=1': 94, 'QT /tong-quan/v5?ct=ft&gon=1&kemViec=1': 99, 'ADMIN /tong-quan/v5?ct=ft&gon=1&kemViec=1': 46, 'QL /tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0': 111, 'QT /tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0': 115, 'ADMIN /tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0': 48,   // TQ-QT-NHE A2: kèm "Của tôi" của badge — đo 89 · 91 · 39 (không kèm 73 · 77 · 35 + `/my-work` riêng 32 · 32 · 9) → max(đo + 10, ⌈đo × 1,3⌉)   // TOC-DO-2511c: Admin −3 câu lặp (việc giao, Báo cáo PH ×2 — `docNho`) → 51 − 3   // TOC-4: đo QL 73 → 72 (trần −1) · QT 75 → 74
+  'CX /tong-quan/hv-can-chu-y?ct=ft': 50,   // Đợt 77e: đo 38 → max(đo + 10, ⌈đo × 1,3⌉)
   'CX /tong-quan/v5?ct=ft&gon=1': 35,   // TQ-QT-NHE: đo QL 73 · QT 77 (trước 74 · 78) → max(đo + 10, ⌈đo × 1,3⌉) · NHẸ HƠN PR-3 (PTA rà #2002): đo 74 · 78 · 35 · 25 → max(đo + 10, ⌈đo × 1,3⌉)
   'QT /tong-quan/v5?ct=ft': 47,   // TL-TQ: đo 36 (trước 49)
   'QL /tong-quan/v5?ct=thuong': 35,   // DOC-PT: đo 25 (trước 29)
@@ -1662,6 +1667,7 @@ export const TRAN_DONG: Record<string, number> = {
   /* BAO-CAO-PH: trần = max(đo + 50, ⌈đo × 1,3⌉), đo 06/11 (MB FT 101 33 em, chưa có bản ghi): tab 38 · panel 52; FOU 12 (7 em): 15 · 11. Bản ghi đầy đủ: + em × phần (tab) / + 2 × em (panel). */
   'QL /classes/3/bao-cao-ph': 88, 'GVCN /classes/3/bao-cao-ph': 88, 'GVBM /classes/3/bao-cao-ph': 88, 'GVCN_THUONG /classes/3/bao-cao-ph': 88, 'QT /classes/3/bao-cao-ph': 88, 'ADMIN /classes/3/bao-cao-ph': 88,
   'QL /classes/3/bao-cao-ph/phan?phan=listening': 102, 'GVCN /classes/3/bao-cao-ph/phan?phan=listening': 102, 'GVBM /classes/3/bao-cao-ph/phan?phan=listening': 102, 'GVCN_THUONG /classes/3/bao-cao-ph/phan?phan=listening': 102, 'QT /classes/3/bao-cao-ph/phan?phan=listening': 102,
+  'QL /classes/3/bao-cao-ph/tham-khao': 56, 'GVCN /classes/3/bao-cao-ph/tham-khao': 56, 'GVBM /classes/3/bao-cao-ph/tham-khao': 56, 'GVCN_THUONG /classes/3/bao-cao-ph/tham-khao': 56, 'QT /classes/3/bao-cao-ph/tham-khao': 56,   // Đợt 77b: cụm Tham khảo, một câu chữ (đo 33 dòng)
   'QL /classes/6/bao-cao-ph': 65, 'QL /classes/6/bao-cao-ph/phan?phan=writing': 61, 'QT /classes/6/bao-cao-ph': 65, 'QT /classes/6/bao-cao-ph/phan?phan=writing': 61, 'GVCN_THUONG /classes/6/bao-cao-ph': 65, 'GVCN_THUONG /classes/6/bao-cao-ph/phan?phan=writing': 61,
   /* DOC-PT (05/11): Phân tích GV — trước chưa có trần dòng (đo 2 219 · 2 167 · 1 972 · 1 920 · 2 572 · 2 520). */
   'QL /phan-tich/giao-vien?cn=1&ct=ft': 2699, 'QT /phan-tich/giao-vien?cn=1&ct=ft': 2697,   // đo 1554 · 1502
@@ -2657,6 +2663,8 @@ export const TRAN_GHI_LO = {
   doiTuanBatDau: 36,   // đo 25 câu, 31 dòng (QL cùng đường 23 câu, 29 dòng) → max(25 + 10, ⌈25 × 1,3⌉) · N221: +1 câu đọc lộ trình trước (chỉ khi đổi tuần) — đo 26 → 36
   /** [XM-C1]: POST /classes/:id/sua-ca-lop { rows: [1 em, startWeek] } của TVV — kiểm lô + `updateCycle` + nhật ký lô; đo trong prOv13i OV13i-4. */
   doiTuanCaLop1Em: 58,   // đo 44 câu, 57 dòng (QL cùng lô 40 câu, 53 dòng) → max(44 + 10, ⌈44 × 1,3⌉) · N221: +1 câu (lộ trình trước ở `updateCycle`; xem trước dùng lộ trình đã nạp) — đo 42, trần giữ
+  /** Đợt 77d: POST /classes/:id/sua-ca-lop/dan — đọc vùng dán, không ghi; đo trong prDot77d 77d-18. */
+  danCaLop: 18,   // đo 8 câu, không tăng theo số HV → 8 + 10
   /** LO-TRINH-THEO-HV: POST /cycles/:id/lo-trinh/hoan-tac — daoLai một bản ghi + nhật ký. */
   /** PR-12 B5-07: PATCH /cycles/:id { startWeek } có Hoàn tác (Sửa thông tin) — đường `doiTuanBatDau` + chụp `ghi_dao` 6 bảng của MỘT lộ trình; đo trong prDoiMoc DM-7. */
   doiTuanBatDauHoanTac: 156,   // đo PR-12: 120 câu, 326 dòng (lớp mới, dời cả 3 MT; cùng ca không chụp 98 câu → chụp + 22) → max(120 + 10, ⌈120 × 1,3⌉)
@@ -2792,8 +2800,8 @@ export const TAI_TRANG: Record<string, { vai: Vai; urls: string[]; tran: number 
     urls: ['/demo/session', '/anh-nguoi', '/ref/branches', '/yeu-cau/dem?cuaToi=1', '/tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0', '/yeu-cau?hop=cho-duyet'],
   },
   'CX trang Tổng quan': {
-    vai: 'CX', tran: 80,   // NHẸ HƠN PR-3: `gon=1` + "Em cần chú ý" (sos23) — đo 61 (không đổi) ·   // CHUONG-V2: bỏ /notifications khỏi lượt mở trang — đo 61 → max(61 + 10, ⌈61 × 1,3⌉) ·   // RA-DOC-0611: đo 109 (trước 111) → max(109 + 10, ⌈109 × 1,3⌉)
-    urls: ['/demo/session', '/anh-nguoi', '/ref/branches', '/tong-quan/hoc-vien?hop=1', '/tong-quan/v5?ct=ft&gon=1', '/my-work', '/tong-quan/chi-nhanh/sos23?ids={sos23}'],   // UI-TONG-QUAN: một GET · N52: + badge `/my-work` · NHẸ HƠN PR-3: + "Em cần chú ý" (panel SOS 2–3)
+    vai: 'CX', tran: 136,   // Đợt 77e: bảng HV cần chú ý ghi thêm đang thiếu gì, ai phải làm — đo 104 → ⌈104 × 1,3⌉ · NHẸ HƠN PR-3: `gon=1` + "Em cần chú ý" (sos23) — đo 61 (không đổi) ·   // CHUONG-V2: bỏ /notifications khỏi lượt mở trang — đo 61 → max(61 + 10, ⌈61 × 1,3⌉) ·   // RA-DOC-0611: đo 109 (trước 111) → max(109 + 10, ⌈109 × 1,3⌉)
+    urls: ['/demo/session', '/anh-nguoi', '/ref/branches', '/tong-quan/hoc-vien?hop=1', '/tong-quan/v5?ct=ft&gon=1', '/my-work', '/tong-quan/hv-can-chu-y?ct=ft'],   // Đợt 77e: `hv-can-chu-y` thay `sos23` · UI-TONG-QUAN: một GET · N52: + badge `/my-work` · NHẸ HƠN PR-3: + "Em cần chú ý" (panel SOS 2–3)
   },
   /* K7-06 (PR-17): tab Ý thức / SOS của Phân tích — ô Lớp + tên lớp đang chọn dùng CHUNG một `/ref/classes` của trang (trước: tab con gọi lại, 3 lần / tab). */
   'QL Phân tích · Ý thức': {

@@ -480,7 +480,7 @@ check('TD-GHI · mọi CREATE TRIGGER chỉ ghi các bảng đã rà (giả đ�
   const tep = [path.join(src, 'schema.sql'), path.join(src, 'platform', 'cauHinh.ts'),
     ...fs.readdirSync(path.join(src, 'migrate')).filter((f) => f.endsWith('.ts')).map((f) => path.join(src, 'migrate', f))];
   /* N273 c2 / c19: trigger việc chính SOS ghi viec_sos_cha + viec_giao_lan — không giá trị nhớ request nào đọc hai bảng này. Đợt 55b: `trg_attempt_xoa_so` ghi nghia_vu, cũng vậy. Đợt 69: `trg_lo_trinh_rf_bac` ghi discipline_measures, cũng vậy. */
-  const DUOC = new Set(['attempt_skills', 'sos_cases', 'moc_he_thong', 'viec_sos_cha', 'viec_giao_lan', 'nghia_vu', 'discipline_measures']);
+  const DUOC = new Set(['attempt_skills', 'sos_cases', 'moc_he_thong', 'viec_sos_cha', 'viec_giao_lan', 'nghia_vu', 'discipline_measures', 'hv_tvv_da_giu']);
   const sai: string[] = [];
   let dem = 0;
   for (const f of tep) {
@@ -503,7 +503,7 @@ check('TD-GHI · mọi CREATE TRIGGER chỉ ghi các bảng đã rà (giả đ�
  * `moc_he_thong` → không giá trị nhớ request nào đọc (mốc đọc kèm câu phiên). Trigger mới ghi bảng khác / từ nguồn chưa khai → đỏ, buộc rà trước khi thêm.
  */
 check('TOC-PUT · trigger THẬT (sqlite_master): bảng đích đã khai, bảng nguồn nằm trong danh sách nguồn của nhớ request ghi đọc bảng đích', () => {
-  const KHAI: Record<string, readonly string[] | null> = { attempt_skills: NGUON_LICH_KN, sos_cases: ['sos_cases'], moc_he_thong: null, viec_sos_cha: null, viec_giao_lan: null, nghia_vu: null, discipline_measures: null };
+  const KHAI: Record<string, readonly string[] | null> = { attempt_skills: NGUON_LICH_KN, sos_cases: ['sos_cases'], moc_he_thong: null, viec_sos_cha: null, viec_giao_lan: null, nghia_vu: null, discipline_measures: null, hv_tvv_da_giu: null };
   const ds = conn.prepare(`SELECT name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger'`).all() as { name: string; tbl_name: string; sql: string }[];
   const sai: string[] = [];
   for (const t of ds) {
@@ -1517,6 +1517,10 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
   /* PR-B (30/10): chụp lại GVBM toi · QL / QT tat-ca · QT tat-ca cn · GVS toi — đổi CÓ CHỦ Ý (luật chủ SP 30/10 "Cùng GV · không cần bàn giao"): seed kịch bản 6
      MB FOU 23 → lớp đích cùng GV mọi môn, nên mất các việc "Bàn giao môn …" của GVBM và chữ "chờ môn …" ở việc GVCN. So JSON origin/main ↔ nhánh: lệch CHỈ các dòng đó. */
   const ANH: Record<string, string> = {
+    /* Đợt 76 (bản ghép 76a, 76b, 76c, 77b, 77d, 78a): chụp lại 4 băm (7 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ do 76b mục 4 (N581 câu 6): tài khoản đo Lead TVV MB tạo sau seed (`veLeadMoi`)
+       nên 4 việc Trao đổi với PH Head giữ tạm (HV chưa có TVV) sang Lead: rời 'QL toi' (2 dòng), ở ba góc "tat-ca" đổi người giữ, nút "Gán TVV" → "Ghi báo PH", câu "TVV báo PH" → "Lead TVV báo PH".
+       So JSON ×3 nền 03537e5c2 ↔ bản ghép, từng việc, từng trường: ngoài 4 việc đó `items`, `dong` trùng từng ký tự, đúng thứ tự; Công việc của Lead thêm đúng 4 việc ấy. Đã kiểm: tắt `veLeadMoi` trong
+       bản build → cả 11 băm trùng ảnh trước (76c N583, 78a N589 không đổi góc nào). Trước: QL toi b7423c8460880658 · QL tat-ca 113675241ee0f38c · QT tat-ca 806ad872b61b7e2d · QT tat-ca cn 070333bfb2c6cc60 */
     /* Đợt 71 lần 2 (bản ghép 71f + 71g với main): chụp lại 8 băm (QT / ADMIN / GVBM toi giữ) — đổi CÓ CHỦ Ý: chữ gợi ý nhóm Xác nhận Case (71f, N480 ①) và `doiNguoi` ở dòng `thieu-mt:` (71g, K3-L10).
        So JSON ×3 main edc131bc8 ↔ bản ghép, từng việc, từng trường: không mất, thêm, đổi chỗ việc nào; lệch CHỈ hai điều đó và `hvBc` (N578, băm bỏ); đảo ba trường → mọi góc trùng tuyệt đối.
        Trước: QL toi 0f5f1fd32c85c1d2 · GVCN toi accd089a2679eb78 · GVCN_THUONG toi accd089a2679eb78 · QL tat-ca 8d03b4b258e50f0a · QT tat-ca c7eba05016c94b30 · QT tat-ca cn ed70683fb152faf8 · QL gvcn 303817641813113f · GVS toi 24484d23c682e18f */
@@ -1816,7 +1820,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        lệch CHỈ mất dòng hai việc và số đếm của chúng. Trước: QL toi 2b189e6698f14735, GVCN toi ab6fe13f033d134c, GVCN_THUONG toi ab6fe13f033d134c, QL tat-ca 9182b5f8f132b4bc, QT tat-ca ce4f9e7d852c4c62, QT tat-ca cn e67d972ef2964de0, QL gvcn ab138e72f6660c3a */
     /* Đợt 39a-3 (N479–N515, `ten-viec.md`): chụp lại 8 băm, ba góc khác giữ. Đổi CÓ CHỦ Ý ở tên việc: Nhận thông tin ghi đầu việc và lớp cũ (thêm `lopCu`), Xếp lịch họp / Kết quả họp có `ten`, Kết quả họp bỏ `bac`
        "Meeting CX/GĐCN", việc con SOS có `attemptNo`, dòng Chuyển lớp gộp cả HV khác tuần vào (khoá bỏ `|t{ngày}`). Đã so JSON từng trường gốc e657056 ↔ nhánh trên dữ liệu mẫu, mọi tài khoản: không mất việc nào, không lệch trường khác. */
-    'QL toi': 'b7423c8460880658', 'QT toi': '22e838979d9b6730', 'GVCN toi': '6d01ec60cacd958d', 'GVBM toi': 'bb79cf04da037793',
+    'QL toi': 'adcc142c3e7aaa4e', 'QT toi': '22e838979d9b6730', 'GVCN toi': '111926b5440699f6', 'GVBM toi': 'e631f762cad57936',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
@@ -1868,8 +1872,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Trước: QL toi 0947db62e767fc33 · QL tat-ca 463c7240a17ca82a · QT tat-ca 17ecf6994070878e · QT tat-ca cn 06281fae9b366c62 */
     /* Đợt 39a-3 (PTA rà 27/12): chụp lại 3 băm (8 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ thêm `sos` (mức SOS) ở dòng Trao đổi với PH · SOS, theo khung v75. Đã kiểm: bỏ trường đó
        trong bản build → cả 11 băm trùng ảnh trước (tocDo EXIT 0). Trước: QL tat-ca 76d2e92973d58cb7 · QT tat-ca 9836c89b68db2c71 · QT tat-ca cn 0cd218a43edff850 */
-    'GVCN_THUONG toi': '6d01ec60cacd958d', 'ADMIN toi': 'e24729ec6f378843', 'QL tat-ca': '113675241ee0f38c', 'QT tat-ca': '806ad872b61b7e2d',
-    'QT tat-ca cn': '070333bfb2c6cc60', 'QL gvcn': '442e4caa4a658967', 'GVS toi': 'cf71680e0e88c919',
+    'GVCN_THUONG toi': '111926b5440699f6', 'ADMIN toi': 'e24729ec6f378843', 'QL tat-ca': '2c05eb7caa1d4187', 'QT tat-ca': '74647eeaff54b837',
+    'QT tat-ca cn': '52dadcbd6dbd5d6e', 'QL gvcn': 'f0142e5582103db7', 'GVS toi': '6f22ecfc4f40ff8d',
     /* Đợt 36c (N487 ⑥, chủ SP 25/12 "Phải gán TVV thôi"): chụp lại 4 băm (QL toi, QL / QT tat-ca, QT tat-ca cn; 7 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ `actionLabel` của việc báo PH Head giữ
        vì HV chưa có TVV: "Ghi báo PH" / "Ghi KQ" → "Gán TVV". Đã kiểm: bỏ đúng nhãn đó trong bản build → cả 11 băm trùng ảnh trước (TD4-a ✓).
        Trước: QL toi f213dd6f1d339479 · QL tat-ca 2848ef27e6abca89 · QT tat-ca 7d9769d8bd410bb5 · QT tat-ca cn 7dac9546a211db3f (giá trị mới thay tại chỗ ở các dòng băm phía trên)
@@ -1969,6 +1973,10 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* Đợt 71m (N480 ①): chụp lại 8 góc (QL / QT / ADMIN toi giữ) — đổi CÓ CHỦ Ý CHỈ `due` của Mô tả Case, Xác nhận PA, Xác nhận Case (16/09, 18/09 → Chủ nhật 20/09, bộ demo mở Case thứ Hai 14/09) và
        thứ tự theo hạn. Đã so JSON ×3 main 17b9ea181 ↔ nhánh từng trường, 11 góc: cùng tập việc, không trường nào khác lệch, các dòng không đổi hạn giữ nguyên thứ tự với nhau.
        Trước: GVCN toi bf993cc99c22165f · GVBM toi d6c82425a270c35e · GVCN_THUONG toi bf993cc99c22165f · QL tat-ca 4339a1df8a8956d7 · QT tat-ca fb0d38589f62da38 · QT tat-ca cn 513dc4fed3751f5f · QL gvcn 507ad43130b6600d · GVS toi dcafd1308797ba9d */
+    /* Đợt 77a (N585) và 76b (N581 câu 6): chụp lại 9 góc (QT / ADMIN toi giữ) — đổi CÓ CHỦ Ý, đã so JSON ×3 từng trường, 11 góc:
+       · 063f80394 → 77a: CHỈ nhãn mức — việc con Phối hợp SOS thêm `sos`; dòng gộp khác mức đổi `sos` cao nhất thành `demSos`. Tập việc, thứ tự, số đếm trùng.
+       · main 3e2ccbd9e → 76b (8c400ad26): CHỈ 4 việc Trao đổi với PH của HV chưa có TVV từ Head sang Lead TVV (ở QL toi và ba góc tat-ca).
+       Trước: GVBM toi bb79cf04da037793 · GVCN_THUONG toi 6d01ec60cacd958d · GVCN toi 6d01ec60cacd958d · GVS toi cf71680e0e88c919 · QL gvcn 442e4caa4a658967 · QL tat-ca 113675241ee0f38c · QL toi b7423c8460880658 · QT tat-ca 806ad872b61b7e2d · QT tat-ca cn 070333bfb2c6cc60 */
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [

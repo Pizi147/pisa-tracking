@@ -564,6 +564,8 @@ export const noteTheoTen = (note: string | null, ten: string): string | null =>
   note?.replace(/^\*\*([^*]+)\*\*(?= · |$)/, (cu, bac) => (cungTenBac(bacNgan(bac), ten) ? `**${ten}**` : cu)) ?? null;
 /** Chỗ HIỂN THỊ: như `bacNgan` + dấu cách không ngắt để "RP" và "1.1" không rời dòng. Dữ liệu, tệp xuất, phép so dùng `bacNgan`. */
 export const bacDu = (s: string | null | undefined): string => bacNgan(s).replace(/\bRP( ?)(\d+\.\d+|2(?= \+ M\b))( \+ M\b)?/g, (_, cach, so, m) => `RP${cach && '\u00A0'}${so}${m ? '\u00A0+\u00A0M' : ''}`);
+/** N589: màu bậc vi phạm, một luật cả web — RP vàng (`rp`), WL và Đình chỉ đỏ (`wl`); họp, tự đặt không màu. Nhận tên máy chủ hay tên gọn. */
+export const mauBac = (ten: string): 'rp' | 'wl' | '' => (/^(RP|REPORT|REPARATION)/i.test(ten) ? 'rp' : /^(WL|WARNING|Đình chỉ|SUSPEN)/i.test(ten) ? 'wl' : '');
 /** Nhãn cạnh tên HV: "RP 1.1", "WL2", "Đình chỉ"; cách xử lý ngoài thang (họp, tự đặt) không thành nhãn. */
 export const nhanBacGon = (ten: string): string | null => (/^(RP|WL)/.test(ten) ? bacDu(ten) : /^Đình chỉ/.test(ten) ? t('Đình chỉ') : null);
 /** Nhãn bậc đã có (đã dịch) → mốc dưới tên HV, viết hoa. */

@@ -19,7 +19,7 @@ export async function runKhungTests(t: YThucTestKit) {
     eq(d.fmtDateGioVn('2026-12-14T16:59:00.000Z'), '14/12/26 23:59', 'sát mốc 17:00Z');
     eq(d.fmtDateGioVn('2026-12-14'), '14/12/26', 'chỉ ngày: không đổi ngày, không giờ');
     eq(d.fmtDateGioVn('2026-12-14 18:30:00'), '15/12/26 01:30', 'dạng SQL không Z coi là UTC');
-    eq(d.fmtDateGioVn(null), '—', 'trống');
+    eq(d.fmtDateGioVn(null), '–', 'trống');
     eq(d.gioVnHm('abc'), '', 'chuỗi lạ');
   });
 
@@ -30,8 +30,8 @@ export async function runKhungTests(t: YThucTestKit) {
     eq(d.ngay('2026-09-22T18:30:00Z', '2026-01-01'), '23/09/26', 'Có giờ (UTC) đổi sang giờ Việt Nam rồi mới lấy ngày');
     eq(d.ngay('2027-01-04', '2026-09-22'), '04/01/27', 'Khác năm phải có năm');
     eq(d.ngay('2026-09-22'), '22/09/26', 'Không biết hôm nay thì ghi đủ năm');
-    eq(d.ngay(null, '2026-09-22'), '—', 'Trống');
-    eq(d.ngay('abc', '2026-09-22'), '—', 'Chuỗi lạ');
+    eq(d.ngay(null, '2026-09-22'), '–', 'Trống');
+    eq(d.ngay('abc', '2026-09-22'), '–', 'Chuỗi lạ');
     for (const s of ['2026-09-22', '2027-01-04', '2026-12-31T23:00:00Z']) {
       assert(!/\d{4}-\d{2}/.test(d.ngay(s, '2026-09-22')), `Lộ ISO: ${d.ngay(s, '2026-09-22')}`);
     }
@@ -61,7 +61,7 @@ export async function runKhungTests(t: YThucTestKit) {
     eq(d.tuanLich('2027-01-01', '2026-09-22'), 'W5 DEC', '01/01/27 vẫn thuộc W5 DEC 2026 — cùng năm với hôm nay');
     eq(d.tuanLich('2027-01-06', '2026-09-22'), 'W1 JAN 2027', 'Sang năm mới phải ghi năm');
     eq(d.tuanLich('2026-09-16'), 'W3 SEP', 'Không truyền hôm nay thì không ghi năm');
-    eq(d.tuanLich(undefined, '2026-09-22'), '—', 'Trống');
+    eq(d.tuanLich(undefined, '2026-09-22'), '–', 'Trống');
     assert(!/Tuần|T\d/.test(d.tuanLich('2026-09-16', '2026-09-22')), 'Không dùng "Tuần 36" hay "T5"');
   });
 
@@ -101,7 +101,7 @@ export async function runKhungTests(t: YThucTestKit) {
   check('PR-O · G-6 tuần học trong khoá: "tuần 8/8"', () => {
     assert(d.tuanKhoa(8, 8) === 'tuần 8/8', d.tuanKhoa(8, 8));
     assert(d.tuanKhoa(3, 10) === 'tuần 3/10', d.tuanKhoa(3, 10));
-    assert(d.tuanKhoa(0, 8) === '—' && d.tuanKhoa(3, 0) === '—' && d.tuanKhoa(2.5, 8) === '—', 'Số không hợp lệ phải ra "—"');
+    assert(d.tuanKhoa(0, 8) === '–' && d.tuanKhoa(3, 0) === '–' && d.tuanKhoa(2.5, 8) === '–', 'Số không hợp lệ phải ra "–"');
   });
 
   const nav = (over: Partial<import('../../../shared/domain/index.ts').NavQuyen>) => ({ ...d.NAV_RONG, ...over });

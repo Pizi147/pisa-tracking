@@ -19,7 +19,8 @@ export async function runPrDot39gTests(t: YThucTestKit) {
   const luat = [...css.matchAll(/([^{};]+)\{([^{}]*)\}/g)].map((m) => [m[1].trim(), m[2]] as const);
 
   check('D39g-1 · CSS: đứng yên không gạch chân, không gạch chấm; gạch chỉ ở luật :hover', () => {
-    const loi = luat.filter(([bo, than]) => /text-decoration(-line)?:[^;]*underline/.test(than) && !/:hover/.test(bo)).map(([bo]) => bo);
+    /* Một ngoại lệ theo mẫu đã duyệt sau T6 (N587, `thiet-ke/v80/ho-so-hv.html`): số Target bấm vào là sửa gạch chấm lúc đứng yên. */
+    const loi = luat.filter(([bo, than]) => /text-decoration(-line)?:[^;]*underline/.test(than) && !/:hover/.test(bo) && bo !== '.hs-dich').map(([bo]) => bo);
     assert(!loi.length, `còn gạch chân lúc đứng yên: ${loi.join(' | ')}`);
   });
 

@@ -90,7 +90,7 @@ export async function runV8Pt2Tests(t: YThucTestKit & { P: any }) {
   check('V8-PT-2 · dòng điểm: thang Cambridge in số nguyên ("140", không "140.0"), band vẫn một chữ số lẻ, lớp thường vẫn %', () => {
     assert(d.chuDiem(140) === '140' && d.chuDiem(100) === '100', `Cambridge: ${d.chuDiem(140)}`);
     assert(d.chuDiem(6.5) === '6.5' && d.chuDiem(6) === '6.0' && d.chuDiem(9) === '9.0', `band: ${d.chuDiem(6)}`);
-    assert(d.chuDiem(61.4, true) === '61 %', `%: ${d.chuDiem(61.4, true)}`);
+    assert(d.chuDiem(61.4, true) === '61\u00a0%', `%: ${d.chuDiem(61.4, true)}`);
     assert(d.chuDiem(12.5) === '12.5', 'số lẻ ngoài band không làm tròn mất');
     assert(d.nhanDocDiem({ k: 'R', v: 130, dat: false }, { nhan: 'Target', v: 140 }) === 'R ✗ 130, dưới Target 140', d.nhanDocDiem({ k: 'R', v: 130, dat: false }, { nhan: 'Target', v: 140 }));
     const dong = dongThiPanel({ cycleId: 1, studentId: 1, ten: 'A', classId: 1, lop: 'PET 1', ngayThi: '2026-09-05', khongThi: false, ovr: 150, l: 140, r: 150, w: 155, s: 155, target: '140.0', dat: true, buocTiep: null, buocTiepChu: null, buocTiepPhu: null, nguoiChon: null, ngayChon: null, coTheChon: false } as any).diemHv!;

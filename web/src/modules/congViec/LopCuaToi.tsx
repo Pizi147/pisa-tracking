@@ -150,7 +150,7 @@ export function LopCuaToi({ dong, onLoc, dangLoc, dangTai, loi }: {
   const { session } = useSession();
   const chuaPhanCong = !dangTai && !loi && !dong.length;
   return (
-    <section className="card overflow-clip p-0 [container-type:inline-size]" aria-labelledby="lop-cua-toi" data-hd="cv-lop-cua-toi">
+    <section className="card lct-sang overflow-clip p-0 [container-type:inline-size]" aria-labelledby="lop-cua-toi" data-hd="cv-lop-cua-toi">
       <h2 id="lop-cua-toi" className="m-0 flex min-h-[46px] items-center gap-2 border-b border-l-[3px] pl-[13px] pr-4 text-[16px] font-bold leading-snug text-[color:var(--text)] bg-[color:var(--surface-2)]"
         style={{ borderBottomColor: 'var(--line)', borderLeftColor: 'var(--accent)' }}>{t('Lớp của tôi')}</h2>
       {loi ? <div className="p-4">{loi}</div>
@@ -176,7 +176,6 @@ export function LopCuaToi({ dong, onLoc, dangLoc, dangTai, loi }: {
 
 function DongLop({ d, dau, onLoc, dangLoc }: { d: Dong; dau: boolean; onLoc: (tab: string, classId: number | null) => void; dangLoc?: DangLoc }) {
   const nhat = !d.chip.length && !d.test;
-  const day = [d.chuNhiem ? t('GVCN') : null, d.mon.map((m) => dich(m)).join(d.mon.some((m) => /\p{Ll}/u.test(m)) ? ' · ' : ' ')].filter(Boolean) as string[];
   return (
     <li className={`${COT} min-h-[44px] py-2 text-[13px] ${dau ? '' : 'border-t'} max-lg:[@container(max-width:359px)]:flex max-lg:[@container(max-width:359px)]:flex-wrap max-lg:[@container(max-width:359px)]:gap-x-2 max-lg:[@container(max-width:359px)]:gap-y-1 max-lg:[@container(max-width:359px)]:px-4`} style={{ borderColor: 'var(--line)' }}>
       <span className={`flex min-w-0 flex-col max-lg:[@container(max-width:359px)]:flex-row max-lg:[@container(max-width:359px)]:items-baseline max-lg:[@container(max-width:359px)]:gap-2`}>
@@ -184,8 +183,8 @@ function DongLop({ d, dau, onLoc, dangLoc }: { d: Dong; dau: boolean; onLoc: (ta
         {/* N71: nhãn mờ dưới mã lớp. */}
         {d.ketThuc && <span className="whitespace-nowrap text-xs text-faint" title={t('Kết thúc {ngay}', { ngay: fmtDate(d.ketThuc) })}>{t('Đã kết thúc')}</span>}
       </span>
-      {/* PTA 08/12: không cắt vai dạy — chật thì xuống dòng giữa các phần ("GVCN ·" / "Tổng hợp"), mỗi phần nguyên một khối. */}
-      <span className={`min-w-0 text-[color:var(--text)] ${nhat || d.tungDay ? '!text-dim' : ''}`}>{day.map((p, i) => <Fragment key={p}>{i > 0 && ' '}<span className={p.length > 16 ? '' : 'whitespace-nowrap'}>{p}{i < day.length - 1 && ' ·'}</span></Fragment>)}</span>
+      {/* N585: kỹ năng phụ trách là ô nổi, "GVCN" chữ thường; chật thì ô xuống dòng, không cắt chữ. */}
+      <span className={`min-w-0 text-[color:var(--text)] ${nhat || d.tungDay ? '!text-dim' : ''}`}><span className={`lct-day${d.tungDay ? ' cu' : ''}`}>{d.chuNhiem && <span className="whitespace-nowrap">{t('GVCN')}</span>}{d.mon.length > 0 && <span className="cv-kn-nhom">{d.mon.map((m) => <span key={m} className="cv-kn">{dich(m)}</span>)}</span>}</span></span>
       <span className={`min-w-0 ${d.test?.han && !d.tungDay ? 'text-[color:var(--text)]' : 'text-dim'} max-lg:[@container(max-width:359px)]:order-1 max-lg:[@container(max-width:359px)]:basis-full max-lg:[@container(max-width:359px)]:empty:hidden`}>{d.test?.chu.replace(/(W\d) /g, '$1\u00a0')}</span>
       {/* 375: chip thành hàng ngang dưới Test (máy tính, cột 320: chip vẫn dọc bên phải, `.lct` ở index.css), mép trái thẳng mã lớp (trước: chip xếp dọc bên phải, hàng cao 160 px). */}
       <span className={`lct-chip max-lg:[@container(max-width:359px)]:order-2 max-lg:[@container(max-width:359px)]:flex max-lg:[@container(max-width:359px)]:basis-full max-lg:[@container(max-width:359px)]:flex-wrap max-lg:[@container(max-width:359px)]:items-start max-lg:[@container(max-width:359px)]:gap-2 max-lg:[@container(max-width:359px)]:pt-1 max-lg:[@container(max-width:359px)]:empty:hidden`}>
@@ -200,9 +199,9 @@ function NutChipLop({ c, ngu, dang, onBam }: { c: ChipViec; ngu: string; dang: b
   return (
     <button type="button" onClick={onBam} aria-pressed={dang} title={c.doc} aria-label={[`${c.quaHan ? `${t('Quá hạn')}: ` : ''}${c.nhan} · ${c.so}`, ngu, c.doc].join(' · ')}
       className={`inline-flex h-6 items-center justify-between gap-1.5 whitespace-nowrap rounded border px-2 text-[12px] font-semibold max-sm:h-11 max-sm:px-3 ${c.quaHan
-        ? 'border-late-line bg-late-bg text-late hover:brightness-110' : 'bg-transparent text-dim hover:border-[color:var(--accent)] hover:bg-[color:var(--accent-soft)]'} aria-pressed:border-[color:var(--accent)] aria-pressed:shadow-[inset_0_0_0_1px_var(--accent)]`}
+        ? 'border-late-line bg-late-bg text-late hover:brightness-110' : 'bg-transparent text-[color:var(--text)] hover:border-[color:var(--accent)] hover:bg-[color:var(--accent-soft)]'} aria-pressed:border-[color:var(--accent)] aria-pressed:shadow-[inset_0_0_0_1px_var(--accent)]`}
       style={c.quaHan || dang ? undefined : { borderColor: 'var(--line-strong)' }}>
-      {c.nhan}<b className={`tabular-nums ${c.quaHan ? '' : 'text-[color:var(--text)]'}`}>{c.so}</b>
+      {c.nhan}<b className="tabular-nums">{c.so}</b>
     </button>
   );
 }

@@ -2,8 +2,8 @@
 export const EN_VAI1 = {
   'Đã bỏ nhận {lop}': 'Released {lop}', 'Đã nhận {lop}': 'Took {lop}', '{ten} xếp lịch {lop}': '{ten} schedules {lop}',
   '{n} việc Xếp lịch họp chuyển theo': '{n} meeting-scheduling task(s) moved along', 'Lớp vừa có người khác nhận.': 'Someone else just took this class.',
-  'đang nhận': 'current', 'Đổi người xếp lịch: {ten}': 'Change scheduler: {ten}', 'Chưa ai nhận': 'Not taken',
-  'Người xếp lịch {lop}': 'Scheduler of {lop}', 'Tìm người xếp lịch': 'Find a scheduler', 'Người xếp lịch': 'Scheduler', 'Bỏ người xếp lịch': 'Remove scheduler',
+  'đang nhận': 'current', 'Chưa ai nhận': 'Not taken',
+  'Người xếp lịch': 'Scheduler',
   'Bỏ nhận': 'Release', 'Nhận lại': 'Take over', 'Nhận lớp': 'Take class',
   'Lớp ở chi nhánh bạn không được gán: chỉ lịch, không có điểm.': 'Classes at branches you are not assigned to: schedule only, no scores.',
 } as const;

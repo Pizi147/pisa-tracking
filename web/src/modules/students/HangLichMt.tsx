@@ -36,7 +36,7 @@ export type HangMt = {
   } | null;
   /** PR-OV4a: số MT này chỉ có lượt đã huỷ — hàng "Đã huỷ", Quản lý Khôi phục. */
   huy?: { attemptId: number } | null;
-  /** Đợt 71a: chưa có, và Áp lịch không tạo vì tuần rơi từ tuần thi trở đi. */ boThi?: true;
+  /** Đợt 71a, 76c: chưa có hoặc chưa có tuần, và Áp lịch không tạo / xếp vì tuần rơi từ tuần thi trở đi. */ boThi?: true;
 };
 export type BangLichMt = { hang: HangMt[]; soKeTiep: number; classId: number | null; studentId: number; coTheXep: boolean; coTheKhoiPhuc?: boolean; /** RA-2511 (N57): false = chỉ xếp lịch nhờ vai BPXL ở lớp này — không Vắng / Huỷ điểm / thi lại / xoá MT có điểm (cờ theo lớp, không theo vai). */ diem: boolean; huy: boolean; han: boolean };
 
@@ -152,7 +152,7 @@ export function HangLichMt({ h, bang, hocVien, homNay, ngayThi = null, moDiem, o
           */}
           {!l && h.huy ? <Status kind="idle">{t('Đã huỷ')}</Status>
             : xoa ? <Status kind="idle">{t('Đã xoá')}</Status>
-            : l?.trangThai === 'chua-xep' ? <Status kind="waiting">{t('Chưa xếp lịch')}</Status>
+            : l?.trangThai === 'chua-xep' ? <Status kind="waiting">{h.boThi ? t('Vướng ngày thi') : t('Chưa xếp lịch')}</Status>
             : !l ? <Status kind="waiting">{h.boThi ? t('Vướng ngày thi') : t('Chưa có, sẽ tạo')}</Status>
             : sauThi ? <Status kind="waiting">{daThi ? t('Không cần nữa') : t('Cần dời')}</Status>   /* Đợt 8 · Việc 4: lượt sau ngày thi không phải "Đã đúng" */
             : !coDeXuat ? <Status kind="done">{t('Head đã xếp')}</Status>

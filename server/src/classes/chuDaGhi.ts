@@ -2,16 +2,13 @@ import { tuanKnSql } from '../fasttrack/mt0.ts';
 import { DS_JSON, db } from '../db.ts';
 import { type Principal } from '../permissions.ts';
 import { badRequest, forbidden, isIsoDate } from '../util.ts';
-import { chonDot, diemGocNhieu, docLop, napChung, quyenBc } from './baoCaoPh.ts';
+import { TOI_DA_NGAY, chonDot, diemGocNhieu, docLop, khoangCua, napChung, quyenBc } from './baoCaoPh.ts';
 import { banGiaoMoCuaToi } from './banGiaoGv.ts';
 import { tenBaiLop } from '../normal/regular.ts';
 import { trangThaiYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
 import { emXemYThuc } from './dongHocVien.ts';
 import { PA_DANG_CHAY } from '../cases/sosState.ts';
-import { TEN_LAN_SQL, nhanLoaiXuLy, noteTheoTen, BO_MT_THEM_SQL, addDaysIso, bacHoacNgoaiThang, chuTron, dotTruoc, nhanDot, type CachViPham, type ChuDaGhi, type ChuDaGhiEm, type DotBc, type DuLieuChuDaGhi, type PhanBc } from '../../../shared/domain/index.ts';
-
-/** Khoảng đọc tối đa — một đợt tháng / Progress + bàn giao cả khoá ngắn; chặn đọc cả lịch sử. */
-const TOI_DA_NGAY = 120;
+import { TEN_LAN_SQL, nhanLoaiXuLy, noteTheoTen, BO_MT_THEM_SQL, addDaysIso, bacHoacNgoaiThang, chuTron, nhanDot, type CachViPham, type ChuDaGhi, type ChuDaGhiEm, type DotBc, type DuLieuChuDaGhi, type PhanBc } from '../../../shared/domain/index.ts';
 
 /**
  * Khoảng của "Bạn đã ghi" theo đợt Báo cáo PH (GD-20a): FT "tháng này" = từ ngày 1 tháng của đợt tới hạn đợt; lớp thường / đợt thêm "đợt này" = từ ngày mở
@@ -20,8 +17,7 @@ const TOI_DA_NGAY = 120;
 function khoangDot(p: Principal, classId: number, dotMa: string): { tu: string; den: string; d: DotBc; bo: readonly PhanBc[] } {
   const { ds, homNay, bo } = napChung(p, classId);
   const d = chonDot(ds, dotMa, homNay);
-  const tu = d.loai === 'thang' ? `${d.mo.slice(0, 8)}01` : dotTruoc(d, ds)?.mo ?? addDaysIso(d.han, -TOI_DA_NGAY);
-  return { tu: [tu, addDaysIso(d.han, -TOI_DA_NGAY)].sort().at(-1)!, den: d.han, d, bo };
+  return { ...khoangCua(d, ds), d, bo };
 }
 
 /** Vi phạm đi tới đâu + lần xử lý nó nằm trong (xong mới nhất thắng, rồi chờ Head, rồi đã duyệt chưa thực hiện: thứ tự `trangThaiViPham`) — đọc từ `trangThaiYThuc`, 0 câu. */

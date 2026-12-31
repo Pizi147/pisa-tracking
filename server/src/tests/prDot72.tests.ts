@@ -169,7 +169,7 @@ export async function runPrDot72Tests(t: any) {
 
   }));
 
-  await checkAsync('D72-9 · Người ngoài phạm vi chỉ theo dõi: tệp nào hiện ở khung thì mở được, không mở được thì không hiện tên', thu(async () => {
+  await checkAsync('D72-9 · Người ngoài phạm vi chỉ theo dõi: tệp nào hiện ở khung thì mở được, không mở được thì không hiện tên; tệp Tình hình học tập mở được (Đợt 76b, N581 câu 11), không gỡ, không thêm', thu(async () => {
     const s = em(), n = ngoai(), [hoi] = doc(() => th.guiTinhHinh(tvv, { chieu: 'tvv_gvcn', studentIds: [s], noiDung: 'HV học ở lớp thế nào' })).ids;
     const a = await dan(gvcn, hoi, 'ket_qua', 'anh-tra-loi');
     doc(() => th.traLoiTinhHinh(gvcn, hoi, { traLoi: 'HV làm bài đủ' }));
@@ -182,7 +182,10 @@ export async function runPrDot72Tests(t: any) {
       const kq: number[] = []; for (const y of tep) kq.push(await mo(n, y.id));
       bang(kq.filter((k) => k !== 200), [], `${loai} ${id}: tên tệp hiện mà không mở được`);
     }
-    bang([await mo(n, a), khoi(n, 'bao_ph', b).viecChinh?.moTa, ten(khoi(tvv, 'bao_ph', b).viecChinh.tep)], [403, 'HV làm bài đủ', ['anh-tra-loi.png']], 'quyền không nới, chữ giữ như trước, TVV vẫn thấy tệp');
+    for (const p of [n, tvv]) bang([await mo(p, a), khoi(p, 'bao_ph', b).viecChinh?.moTa, ten(khoi(p, 'bao_ph', b).viecChinh.tep)], [200, 'HV làm bài đủ', ['anh-tra-loi.png']], 'chữ và tệp');
+    const cam = async (fn: () => unknown) => { try { await doc(fn); return 200; } catch (e: any) { return e.status; } };
+    bang([await cam(() => att.removeAttachment(n, a)), await cam(() => att.addLink(n, { ownerType: 'gv_tinh_hinh', ownerId: hoi, url: 'https://example.com/them', displayName: 'them' })), await mo(ngoai(), a)], [403, 403, 403], 'người theo dõi không gỡ, không thêm; người lạ không mở');
+    conn.prepare(`DELETE FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND user_id = ?`).run(b, n.userId); xoaNho(); bang(await mo(n, a), 403, 'thôi theo dõi thì thôi mở'); theoDoi('tinh_hinh', hoi, n); bang([await mo(n, a), await cam(() => att.removeAttachment(n, a))], [200, 403], 'theo dõi chính việc Tình hình học tập');
   }));
 
   await checkAsync('D72-7 · Web: tệp đi cùng khối, vẽ ở Mô tả việc chính và dòng vi phạm; dòng có tệp mở sẵn; không nút gỡ', async () => {

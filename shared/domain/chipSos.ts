@@ -1,11 +1,11 @@
 /**
- * CHIP SOS — MỘT MẪU CHỮ cho mọi màn (OV-15a, C08 + mục 6 chủ SP 19/10). Component `web/src/ui/ChipSos.tsx` chỉ vẽ;
+ * SOS CỦA MỘT HV — MỘT MẪU CHỮ cho mọi màn (N589): nhãn "S2" / "S2 tạm" ngay sau tên, kỹ năng là ô riêng. Component `web/src/ui/ChipSos.tsx` chỉ vẽ;
  * chữ trên chip và chữ trong hộp "Vì sao SOS n" (bấm chip mở — tiêu đề → kết luận đậm → số → việc) dựng ở đây để kiểm được.
  */
 import { t } from '../i18n/index.ts';
 import { skillShort, tenMonNgan } from './normal.ts';
 import type { KetQuaVao } from './hocVienLop.ts';
-import { fmtBand } from './display.ts';
+import { O_TRONG, fmtBand } from './display.ts';
 
 export type VaoChipSos = {
   muc: number;
@@ -20,7 +20,10 @@ export type VaoChipSos = {
   thuong?: boolean;
 };
 
-/** "SOS 2" · "SOS 2 · R, W" · "SOS 3 tạm". */
+/** N589: chữ trên nhãn sau tên HV — "S2" · "S2 tạm". Trong câu, tin nhắn, hướng dẫn vẫn viết "SOS 2". */
+export const chuNhanSos = (muc: number, tam = false): string => (tam ? t('S{n} tạm', { n: muc }) : `S${muc}`);
+
+/** Chữ đọc màn hình của nhãn: "SOS 2" · "SOS 2 · R, W" · "SOS 3 tạm". */
 export function chuChipSos(v: VaoChipSos): string {
   const goc = v.tam ? t('SOS {n} tạm', { n: v.muc }) : `SOS ${v.muc}`;
   return v.kyNang?.length ? `${goc} · ${v.kyNang.join(', ')}` : goc;
@@ -53,7 +56,7 @@ export function soLieuSos(r: { expectation: number | null; verdicts: { skill: st
     kyNang: v.filter((x) => x.passed === false).map((x) => skillShort(x.skill)),
     soLieu: [
       ...(r.expectation !== null ? [[dot ? t('Kỳ vọng {dot}', { dot }) : t('Kỳ vọng'), fmtBand(r.expectation)] as [string, string]] : []),
-      ...v.map((x) => [skillShort(x.skill), x.band === null ? '—' : fmtBand(x.band)] as [string, string]),
+      ...v.map((x) => [skillShort(x.skill), x.band === null ? O_TRONG : fmtBand(x.band)] as [string, string]),
     ],
   };
 }
