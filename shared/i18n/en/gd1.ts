@@ -9,7 +9,7 @@ export const EN_GD1 = {
   'Tiếp ›': 'Next ›',
   'Chưa được phân công lớp nào': 'No classes assigned yet',
   'Không có lớp nào đang mở.': 'No open classes.',
-  'chủ nhiệm': 'homeroom',
+  'chủ nhiệm': 'core teacher',
   '{n} bài chờ nhập điểm': '{n} tests awaiting scores',
   'Việc theo tab bên trái, Lớp của tôi bên phải.': 'Tasks by tab on the left, My classes on the right.',
   'Khung phải khi chưa chọn việc (điện thoại: nút <b>Lớp của tôi</b>): mỗi lớp một dòng — bạn dạy gì, Test, <b>Việc cần làm</b>.':

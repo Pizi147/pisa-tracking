@@ -30,7 +30,7 @@ export const EN_DOT53A = {
   'Tuần bắt đầu phải là hôm nay hoặc từ tuần sau trở đi': 'The start week must be today or from next week on',
   // loTrinh: kết quả thi thật, gia hạn, tổng kết
   '{x}: điểm từ 0 đến 9, bước 0.5.': '{x}: a score from 0 to 9, in steps of 0.5.',
-  'Chỉ GVCN lớp cuối, Head, TVV, CX hoặc Admin của chi nhánh nhập được kết quả thi thật.': 'Only the last class’s homeroom teacher, or a Head, consultant, CX or Admin of the branch can enter the real exam result.',
+  'Chỉ GVCN lớp cuối, Head, TVV, CX hoặc Admin của chi nhánh nhập được kết quả thi thật.': 'Only the last class’s core teacher, or a Head, consultant, CX or Admin of the branch can enter the real exam result.',
   'Chỉ lộ trình Fast Track có kết quả thi thật.': 'Only Fast Track pathways have a real exam result.',
   'Ngày thi không hợp lệ hoặc sau hôm nay.': 'Exam date is invalid or after today.',
   'Kỹ năng lấy điểm lần trước không hợp lệ.': 'Invalid skill for reusing the previous score.',

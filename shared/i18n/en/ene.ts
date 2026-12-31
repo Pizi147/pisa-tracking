@@ -16,15 +16,15 @@ export const EN_ENE = {
   '{n} HV của tôi': (b) => `${so(b.n, 'student', 'students')} of mine`,
   'Tìm học viên, mã, lớp…': 'Search student, ID, class…',
   'Chưa có học viên nào của bạn': 'No students assigned to you yet',
-  'Học viên có TVV là bạn sẽ hiện ở đây.': 'Students with you as counsellor show here.',
+  'Học viên có TVV là bạn sẽ hiện ở đây.': 'Students with you as consultant show here.',
   'Xem cả chi nhánh': 'View whole branch',
   'Đổi chip lọc, bỏ bớt từ khoá hoặc đổi phạm vi.': 'Change the filter chip, shorten the search or change scope.',
   'Target · thi': 'Target · exam',
   'Học viên theo lớp': 'Students by class',
   'nhóm chưa xếp lớp': 'group without class',
   /* Tên việc thống nhất (EN-e): "Kết quả PA" ở Công việc, tiêu đề panel, Tổng quan. */
-  'Kết quả PA · {ky}': 'PA result · {ky}',
-  'Kết quả PA · {ky} (ghi bù {soKy} kỳ)': 'PA result · {ky} (catching up {soKy} periods)',
+  'Kết quả PA · {ky}': 'Action result · {ky}',
+  'Kết quả PA · {ky} (ghi bù {soKy} kỳ)': 'Action result · {ky} (catching up {soKy} periods)',
   /* Meeting CX một tên (EN-e). */
   'Meeting CX/GĐCN (sau Mock): ghi chú nói rõ kết quả buổi gặp, ít nhất {n} ký tự.': 'Meeting CX/BD (after Mock): the note must state the meeting outcome, at least {n} characters.',
   'SOS 3 từ MT2 thêm <b>Meeting CX/GĐCN (sau Mock)</b> (MT3 có phụ huynh); GVCN xác nhận, hạn 5 ngày.': 'SOS 3 from MT2 adds <b>Meeting CX/BD (after Mock)</b> (MT3 with parents); the core teacher confirms, within 5 days.',
@@ -39,5 +39,5 @@ export const EN_ENE = {
   '{n} HV · đủ nháp, chưa chốt': (b) => `${so(b.n, 'student', 'students')} · all drafted, not confirmed`,
   '{n} HV chưa chốt': (b) => `${so(b.n, 'student', 'students')} not confirmed`,
   '{n} HV chờ duyệt đề xuất': (b) => `${so(b.n, 'student', 'students')} awaiting proposal approval`,
-  'PA theo quy chế chưa bắt đầu': 'rule-based PA not started',
+  'PA theo quy chế chưa bắt đầu': 'rule-based action not started',
 } satisfies Record<string, Dich>;

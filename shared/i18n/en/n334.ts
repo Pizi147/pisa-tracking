@@ -4,7 +4,7 @@ import type { Dich } from '../en.ts';
 export const EN_N334 = {
   'Tự duyệt vì quá hạn': 'Auto-approved after the deadline',
   'Tự duyệt · quá hạn': 'Auto-approved · overdue',
-  'Quá hạn Head chưa trả lời — chốt theo PA của GV': 'Head has not answered by the deadline — the teacher’s PA stands',
+  'Quá hạn Head chưa trả lời — chốt theo PA của GV': 'Head has not answered by the deadline — the teacher’s action stands',
   '{ai} chưa trả lời đến hết {ngay} thì làm theo yêu cầu này': 'If {ai} has not answered by the end of {ngay}, this request goes through',
   'Chưa làm theo được: {lyDo}': 'Could not go through: {lyDo}',
   'Đã làm theo yêu cầu': 'Request went through', 'Chưa làm theo được': 'Could not go through',

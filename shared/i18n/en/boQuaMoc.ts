@@ -3,7 +3,7 @@ import type { Dich } from '../en.ts';
 
 export const EN_BO_QUA_MOC = {
   'Bỏ qua: {viec}': 'Skip: {viec}',
-  'Ẩn việc này. Lịch, PA, Case giữ nguyên.': 'Hide this task. Schedule, PA and case stay unchanged.',
+  'Ẩn việc này. Lịch, PA, Case giữ nguyên.': 'Hide this task. Schedule, action and case stay unchanged.',
   'Đã bỏ qua: {viec}': 'Skipped: {viec}',
   'Chưa bỏ qua được — thử lại.': 'Could not skip — try again.',
   'Bỏ qua bởi {ai} · {ngay}': 'Skipped by {ai} · {ngay}',

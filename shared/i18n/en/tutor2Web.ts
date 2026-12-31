@@ -33,6 +33,6 @@ export const EN_TUTOR2_WEB = {
   'Feedback cho GV': 'Teacher feedback',
   'Nháp': 'Draft',
   'Điền <b>Nội dung</b>, <b>Bắt đầu</b>.': 'Fill <b>Content</b>, <b>Start</b>.',
-  'Điều chỉnh, kỳ cuối, PA Tutor: <b>Mở đầy đủ</b>.': 'Adjusting, final period, Tutor PA: <b>Open in full</b>.',
-  'PA học kèm; mỗi kỳ ghi số buổi đã học / dự kiến, tutor, nội dung.': 'Tutoring PA; each period record sessions attended / planned, tutor, content.',
+  'Điều chỉnh, kỳ cuối, PA Tutor: <b>Mở đầy đủ</b>.': 'Adjusting, final period, Tutor action: <b>Open in full</b>.',
+  'PA học kèm; mỗi kỳ ghi số buổi đã học / dự kiến, tutor, nội dung.': 'Tutoring action; each period record sessions attended / planned, tutor, content.',
 } satisfies Record<string, Dich>;

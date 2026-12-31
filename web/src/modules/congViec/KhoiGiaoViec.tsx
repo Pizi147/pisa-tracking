@@ -580,6 +580,8 @@ export function OKetQua({ g, chuTep, moSan, loiTu, ghiNgoai, luu, reload, thanhT
     placeholder={goiYKq(g)} onLuu={luu('ket_qua', chu)} ghiNgoai={ghiNgoai} onTaiLai={reload} anh={{ o: anh, coTheGo: () => !!(g.coTheSuaTep ?? g.coTheSuaKetQua) }} thanhThem={thanhThem} />;
 }
 
+/** `OChu` có prop tên `dich` che hàm dịch. */
+const dichCauMay = (s: string) => dich(s);
 /**
  * MỘT Ô CHỮ bấm-là-sửa (N97): xem = khối chữ viền nhạt (giữ xuống dòng); bấm → ô gõ tại chỗ; rời ô hoặc Ctrl + Enter = lưu, Esc = thôi. Trạng thái cạnh nhãn:
  * trống → Nháp → Đang lưu… → ✓ Đã lưu hh:mm; lỗi giữ nguyên chữ + Thử lại (không báo xong khi chưa lưu). Không quyền → chữ trơn.
@@ -614,7 +616,7 @@ export function OChu({ nhan, anNhan, duoi, chu, macDinh, suaDuoc, tran, placehol
   /* N129: mở sẵn (moSan) → kéo ô vào giữa màn (375: chân lưu che mép dưới). */
   useEffect(() => { if (!sua) return; const x = document.getElementById(id); x?.focus(); if (x) { const r = document.createRange(); r.selectNodeContents(x); r.collapse(false); const sl = window.getSelection(); sl?.removeAllRanges(); sl?.addRange(r); } if (moSan) x?.scrollIntoView({ block: 'center' }); }, [sua, id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const mo = () => { if (!suaDuoc) return; setNhap(chu ?? macDinh ?? ''); setSua(true); };
-  const hien = chu || dichDu(macDinh) || null;   // câu máy có bản Anh; ô sửa vẫn mở bằng chữ gốc
+  const hien = chu || (macDinh ? dichCauMay(macDinh) : null) || null;   // câu máy: dịch theo mẫu, tên người giữ nguyên; ô sửa vẫn mở bằng chữ gốc
   const ghi = async (daChon = false) => {
     if (!doi) { if (cho409) setTt(null); setSua(false); onXong?.(); anh?.o.chot(); return; }
     if (!daChon && (mocO.trung || cho409)) return;

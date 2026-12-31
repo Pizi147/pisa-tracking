@@ -3,10 +3,10 @@ import type { Dich } from '../en.ts';
 
 export const EN_OV15H1 = {
   'Chờ mô tả / nguyên nhân': 'Awaiting description / cause',
-  'PA chờ xác nhận': 'PA awaiting confirmation',
-  'PA chờ duyệt': 'PA awaiting approval',
-  'PA chờ duyệt đổi': 'PA change awaiting approval',   // OV-15i1: tên trong ? của Case chưa chốt PA (mockup OV-14 3)
-  'PA xong · chờ đóng Case': 'PA done · Case to close',
+  'PA chờ xác nhận': 'Action awaiting confirmation',
+  'PA chờ duyệt': 'Action awaiting approval',
+  'PA chờ duyệt đổi': 'Action change awaiting approval',   // OV-15i1: tên trong ? của Case chưa chốt PA (mockup OV-14 3)
+  'PA xong · chờ đóng Case': 'Action done · Case to close',
   'Chờ duyệt không theo dõi': 'Awaiting approval · no follow-up',
   'Bấm số HV hoặc Case để xử lý.': 'Press the student or Case number to act.',
   'Bấm số để xem danh sách': 'Press a number to see the list',
@@ -22,15 +22,15 @@ export const EN_OV15H1 = {
   'SOS hiện tại': 'Current SOS',
   'Trễ chấm · {ten}': (b) => `Late marking · ${b.ten}`,
   'trễ nhất {n} ngày': (b) => `oldest ${b.n} days late`,
-  '{n} Case của {hv} HV chưa có PA đang chạy.': (b) => `${b.n} Cases of ${b.hv} students have no running PA.`,
+  '{n} Case của {hv} HV chưa có PA đang chạy.': (b) => `${b.n} Cases of ${b.hv} students have no running action.`,
   '{n} bài': (b) => `${b.n} items`,
   'Ẩn {n} lớp không có việc': (b) => `${b.n} classes with nothing to do hidden`,
   'Lớp thường: Tổng quan › <b>Cần bạn quyết</b> › <b>Chốt lộ trình</b> (hạn trong 7 ngày; có thông báo) → nút <b>Chốt lộ trình</b> mở bảng lộ trình cả lớp ngay tại chỗ.':
     'Normal classes: Home › <b>Needs your decision</b> › <b>Set pathway</b> (due within 7 days; you get a notification) → <b>Set pathway</b> opens the whole-class pathway table in place.',
   'Dải đầu trang: <b>chưa điểm</b> · <b>HV · Case chưa chốt PA</b> (⚠ quá hạn) · <b>bài trễ chấm · n GV</b>.':
-    'Top strip: <b>no score</b> · <b>students · Cases without a set PA</b> (⚠ overdue) · <b>late marking · n teachers</b>.',
+    'Top strip: <b>no score</b> · <b>students · Cases without a set action</b> (⚠ overdue) · <b>late marking · n teachers</b>.',
   'Bấm một số để mở đúng danh sách.': 'Press a number to open its exact list.',
   '<b>Lớp cần chú ý</b>: Chưa điểm, SOS 1 · 2 · 3, <b>Case chưa chốt PA</b> (HV / Case; <b>?</b> chia theo trạng thái), Đã thi · chờ KQ; mặc định <b>Chỉ lớp có vấn đề</b>.':
-    '<b>Classes needing attention</b>: No score, SOS 1 · 2 · 3, <b>Cases without a set PA</b> (students / Cases; <b>?</b> splits by state), Sat · awaiting results; default <b>Only classes with issues</b>.',
+    '<b>Classes needing attention</b>: No score, SOS 1 · 2 · 3, <b>Cases without a set action</b> (students / Cases; <b>?</b> splits by state), Sat · awaiting results; default <b>Only classes with issues</b>.',
   'Mỗi lớp một hàng; bấm số để xử lý.': 'One row per class; press a number to act.',
 } satisfies Record<string, Dich>;

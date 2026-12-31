@@ -127,9 +127,9 @@ export async function runPrEnTests(t: any) {
     assert(i18n.dichSang('en', 'Hoàn tác {nhan}', { nhan: 'Target' }) === 'Undo Target', 't() vẫn dịch khoá đủ');
     assert(i18n.dichMau('en', 'Dời S · MT3 · lần 2 · Duyệt = S làm bài W4 SEP') === 'Move S · MT3 · time 2 · Approve = S sits W4 SEP', 'mẫu thẻ dời MT');
     /* DON-NHO-3: dòng "Nếu duyệt: …" thẻ Đề xuất PA / Đổi PA (`loaiYeuCau.ts` neuDuyet) — không còn chữ Việt ở EN. */
-    for (const [vi, en] of [['PA bắt đầu hôm nay · ghi kết quả hai tuần một lần · hạn đầu 28/09.', 'PA starts today · results every two weeks · first due 28/09.'],
-      ['Xếp tự học kết thúc (Đổi PA) · Học Tutor chạy từ ngày duyệt', 'Self-study ends (PA changed) · Tutoring runs from the approval date'],
-      ['Học Tutor chạy từ ngày duyệt · Xếp tự học bỏ (Đổi PA)', 'Tutoring runs from the approval date · Self-study dropped (PA changed)']]) {
+    for (const [vi, en] of [['PA bắt đầu hôm nay · ghi kết quả hai tuần một lần · hạn đầu 28/09.', 'Action starts today · results every two weeks · first due 28/09.'],
+      ['Xếp tự học kết thúc (Đổi PA) · Học Tutor chạy từ ngày duyệt', 'Self-study ends (action changed) · Tutoring runs from the approval date'],
+      ['Học Tutor chạy từ ngày duyệt · Xếp tự học bỏ (Đổi PA)', 'Tutoring runs from the approval date · Self-study dropped (action changed)']]) {
       assert(i18n.dichMau('en', vi) === en, `"${vi}" → "${i18n.dichMau('en', vi)}"`);
     }
   });
@@ -258,7 +258,7 @@ export async function runPrEnTests(t: any) {
       ['Ghi nhận từ buổi học tuần trước', 'Ghi nhận từ buổi học tuần trước'],
       ['Ghi nhận 14/10 09:30', 'Recorded 14/10 09:30'],
       ['Bỏ bước duyệt kế hoạch', 'Bỏ bước duyệt kế hoạch'],
-      ['Thêm PA học thuật Tổng hợp', 'Add PA Integrated'],
+      ['Thêm PA học thuật Tổng hợp', 'Add action Integrated'],
     ];
     const sai = mau.filter(([v, e]) => d(v) !== e).map(([v, e]) => `"${v}" → "${d(v)}" (cần "${e}")`);
     assert(sai.length === 0, sai.join(' · '));
@@ -516,7 +516,7 @@ export async function runPrEnTests(t: any) {
   check('EN-HOSO · kem / ghepChu: câu Việt giữ nguyên chữ, khoá lồng dịch đủ; chữ máy chủ không khoá dịch theo mẫu, tên người giữ nguyên', () => {
     const k = i18n.kem('Xác nhận PA {pa} · {kn}', { pa: 'Ôn bài', kn: 'Writing' });
     assert(k.chu === 'Xác nhận PA Ôn bài · Writing', `câu Việt: ${k.chu}`);
-    assert(i18n.dichSang('en', k.khoa!, k.bien) === 'Confirm PA Ôn bài · Writing', String(i18n.dichSang('en', k.khoa!, k.bien)));
+    assert(i18n.dichSang('en', k.khoa!, k.bien) === 'Confirm action Ôn bài · Writing', String(i18n.dichSang('en', k.khoa!, k.bien)));
     const ds = i18n.kem('{dau} và {cuoi}', { dau: 'Writing', cuoi: 'Speaking' });
     const ht = i18n.kem('đang hỗ trợ {ds}', { ds });
     const ghep = i18n.ghepChu('{dau}: {hoTro}', { dau: i18n.kem('{dau} SOS {sos} tạm thời', { dau: 'MT1', sos: 2 }), hoTro: ht });
@@ -532,10 +532,10 @@ export async function runPrEnTests(t: any) {
     const d = (s: string) => i18n.dichMau('en', s);
     for (const [vi, en] of [
       ['Hệ thống: Vắng — dấu "-" trong tuần Test · đề nghị W2 OCT', 'System: Absent — "-" in the test week · requested W2 OCT'],
-      ['Kết quả PA: Tiến bộ rõ', 'PA result: Clear progress'],
+      ['Kết quả PA: Tiến bộ rõ', 'Action result: Clear progress'],
       ['tuần', 'weeks'], ['Lịch', 'Schedule'], ['Tutor · đến lúc thi', 'Tutor · until the exam'],
     ]) assert(d(vi) === en, `"${vi}" → "${d(vi)}"`);
-    assert(d('Kết quả PA: Tiến bộ rõ — HV tự gõ') === 'PA result: Clear progress — HV tự gõ', 'chữ người gõ giữ nguyên');
+    assert(d('Kết quả PA: Tiến bộ rõ — HV tự gõ') === 'Action result: Clear progress — HV tự gõ', 'chữ người gõ giữ nguyên');
   });
 }
 

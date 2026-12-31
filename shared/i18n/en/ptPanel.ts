@@ -23,6 +23,6 @@ export const EN_PT_PANEL = {
   'mới nhất trước': 'newest first',
   'Trễ {n} ngày': (b) => `${b.n} days late`,
   'Số · Ý thức': 'Number · conduct',
-  'Số · Hiệu quả PA': 'Number · PA effectiveness',
+  'Số · Hiệu quả PA': 'Number · action effectiveness',
   'Đợt {n}': (b) => `Round ${b.n}`,
 } satisfies Record<string, Dich>;

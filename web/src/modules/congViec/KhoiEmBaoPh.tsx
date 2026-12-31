@@ -11,7 +11,7 @@ import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { TRAN_CHU_DAI, fmtBand, loiLyDoBo, moTaLapDauPanel, ngayNgan, noiCau } from '@shared/domain/index.ts';
-import { dichDu, t } from '@shared/i18n/index.ts';
+import { dich, t } from '@shared/i18n/index.ts';
 import type { CaseLuot, TrangThaiBuoc } from '../yThuc/kieu.ts';
 import { KhungCasePa } from './KhoiCasePa.tsx';
 import { lamMoiGiaoViec } from './KhoiGiaoViec.tsx';
@@ -179,7 +179,7 @@ export function MoTaEmBaoPh({ moTa, ten, phai, tran, boLap }: { moTa: MoTaBaoPh;
     <div className="vb lo-mota">
       {!tran && <div className="vb-dau"><span className="lo-mota-nhan">{t('Mô tả')}</span>{!boLap && <span className="min-w-0 truncate text-[13px] font-semibold">{ten}</span>}{phai && <span className="ml-auto shrink-0">{phai}</span>}</div>}
       <div className="vb-nd">
-        {!tran && !boLap && <div className="m-0"><ChuNhe chu={dichDu(moTa.cauDau)} /></div>}
+        {!tran && !boLap && <div className="m-0"><ChuNhe chu={dich(moTa.cauDau)} /></div>}
         <ul className="lo-mt-ds">
           {moTa.dong.filter((d) => d !== nx && d !== cs && !(boLap && d.nhan === 'Lớp')).map((d, i) => (
             <li key={i}><b>{d.nhan}:</b>{' '}

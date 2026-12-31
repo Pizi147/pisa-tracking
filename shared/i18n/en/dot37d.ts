@@ -15,7 +15,7 @@ export const EN_DOT37D = {
   'Kết quả "{kq}" chỉ kết thúc được bằng: {buoc}': 'Result "{kq}" can only end with: {buoc}',
   '{buoc} — cần kết thúc khác thì nhờ Head.': '{buoc} — for any other ending, ask a Head.',
   'Người dạy: chọn tài khoản hoặc ghi tên, không cả hai.': 'Taught by: pick an account or type a name, not both.',
-  'Chọn ít nhất một PA để thay.': 'Select at least one PA to replace.',
+  'Chọn ít nhất một PA để thay.': 'Select at least one action to replace.',
   'Vai trò của bạn không có khu Test.': 'Your role has no Test area.',
   'Vai trò của bạn không có khu Công việc.': 'Your role has no Work area.',
   'Thiếu khoá việc.': 'Missing task key.',

@@ -18,7 +18,7 @@ export const EN_OV13O = {
   'Head đang xem · chỉ tính lớp, Case, yêu cầu ở {cn}': 'Head view · only classes, cases and requests in {cn}',
   'Mở Công việc ›': 'Open Tasks ›',
   'Việc của {ten} ›': "{ten}'s tasks ›",
-  'Hiệu quả PA của {ten} ›': "{ten}'s PA results ›",
+  'Hiệu quả PA của {ten} ›': "{ten}'s action results ›",
   'Việc đang có': 'Current tasks',
   'Việc lấy từ Công việc. Bấm để mở đúng danh sách. Ý thức & Phối hợp: chỉ việc có hạn.': 'Tasks come from Tasks. Click to open the matching list. Conduct & SOS: only tasks with a deadline.',
   'hôm nay {ngay} · tuần': 'today {ngay} · week',

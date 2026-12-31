@@ -2,5 +2,5 @@
 import type { Dich } from '../en.ts';
 
 export const EN_DOT36C = {
-  'Gán TVV': 'Assign counsellor',
+  'Gán TVV': 'Assign consultant',
 } satisfies Record<string, Dich>;

@@ -2,7 +2,7 @@
 import type { Dich } from '../en.ts';
 
 export const EN_Y_THUC_V2 = {
-  'GVCN xử lý': 'Homeroom action',
+  'GVCN xử lý': 'Core teacher action',
   'TVV báo PH': 'Consultant → parent',
   'Xảy ra': 'Happened',
   'Bấm để mở · Sửa · Xoá': 'Click to open · Edit · Delete',
@@ -12,7 +12,7 @@ export const EN_Y_THUC_V2 = {
   'Head trả lời trước {ngay}': 'Head replies by {ngay}',
   'Trao đổi với PH sinh khi nào': 'When the parent-report task appears',
   'GVCN lưu xử lý (kể cả đề xuất chờ Head) → TVV của HV có việc Trao đổi với PH, hạn 5 ngày. TVV ghi Nội dung: đã báo gì, PH nói gì.':
-    'When the homeroom teacher saves an action (including a proposal awaiting the Head), the student\'s consultant gets a parent-report task due in 5 days. The consultant writes the Content: what was told and what the parent said.',
+    'When the core teacher saves an action (including a proposal awaiting the Head), the student\'s consultant gets a parent-report task due in 5 days. The consultant writes the Content: what was told and what the parent said.',
   'Xong · 7 ngày': 'Done · 7 days',
   'Thang · {ten}': 'Ladder · {ten}',
   'Không còn vi phạm nào cần làm': 'No incidents left to handle',
@@ -25,7 +25,7 @@ export const EN_Y_THUC_V2 = {
   'việc cho TVV của HV, hạn 5 ngày': 'a task for the student\'s consultant, due in 5 days',
   'Hồ sơ Ý thức của HV ›': 'Student\'s conduct profile ›',
   /* YT-b (mockup v19 B1–B5, chủ SP duyệt #1482): panel Phối hợp ở Công việc chỉ còn em cần làm. */
-  'GVCN gửi': 'Homeroom sent',
+  'GVCN gửi': 'Core teacher sent',
   'Không còn HV nào cần làm': 'No students left to do',
   'Xong việc này ở {lop}': (b) => `This task is done for ${b.lop}`,
   'Đã làm · hồ sơ lớp ›': 'Done · class profile ›',

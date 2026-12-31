@@ -4,8 +4,8 @@ import type { Dich } from '../en.ts';
 export const EN_DON_CHU = {
   'Hệ thống: {lyDo}': 'System: {lyDo}',
   'Giáo viên: {lyDo}': 'Teacher: {lyDo}',
-  'Kết quả PA: {kq} — {ghiChu}': 'PA result: {kq} — {ghiChu}',   // đứng trước khoá dưới: cùng số chữ cái, khoá trước khớp trước
-  'Kết quả PA: {kq}': 'PA result: {kq}',
+  'Kết quả PA: {kq} — {ghiChu}': 'Action result: {kq} — {ghiChu}',   // đứng trước khoá dưới: cùng số chữ cái, khoá trước khớp trước
+  'Kết quả PA: {kq}': 'Action result: {kq}',
   'đợt': 'rounds',
   'chi nhánh': 'branches',
 } satisfies Record<string, Dich>;

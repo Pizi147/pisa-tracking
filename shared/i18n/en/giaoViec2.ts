@@ -46,7 +46,7 @@ export const EN_GIAO_VIEC_2 = {
   'Xếp lịch họp CX/GĐCN': 'Schedule CX / Head meeting',
   'Kết quả meeting CX/GĐCN': 'CX / Head meeting result',
   'GĐCN/CX ghi kết quả họp': 'Branch director / CX records the meeting result',   // N164 ③
-  'ngày GVCN xác nhận Meeting': 'day the homeroom teacher confirmed the meeting',
+  'ngày GVCN xác nhận Meeting': 'day the core teacher confirmed the meeting',
   'BPXL': 'Scheduler',
   'N58 · ngày xác nhận là ngày 1 · chi nhánh chưa có BPXL thì TVV của HV.': 'N58 · the confirmation day is day 1 · branch without a scheduler: the student\'s consultant.',
   'N58 · ngày xác nhận là ngày 1 · chi nhánh chưa có CX thì Head.': 'N58 · the confirmation day is day 1 · branch without CX: the Head.',

@@ -274,7 +274,7 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     /* PR-C (N293): panel GVCN = thân chung — câu trả lời là ô Kết quả chung (khoá khi đang lưu, xem thì vẽ chữ máy chủ, Đóng khi còn chữ chưa lưu thì hỏi). */
     const oc = doc('web/src/modules/congViec/KhoiGiaoViec.tsx');
     assert(/<ThanViec gv=\{gv\}/.test(panel) && !/<textarea|<OSoan/.test(panel), 'panel: ô nhập riêng ngoài thân chung');
-    assert(/readOnly=\{tt\?\.k === 'dang'\}/.test(oc) && /const hien = chu \|\| dichDu\(macDinh\) \|\| null;/.test(oc) && /useBaoDangSua\(\(sua && doi\)/.test(oc), 'ô Kết quả chung: khoá khi đang lưu, vẽ chữ đã lưu, Đóng thì hỏi');
+    assert(/readOnly=\{tt\?\.k === 'dang'\}/.test(oc) && /const hien = chu \|\| \(macDinh \? dichCauMay\(macDinh\) : null\) \|\| null;/.test(oc) && /useBaoDangSua\(\(sua && doi\)/.test(oc), 'ô Kết quả chung: khoá khi đang lưu, vẽ chữ đã lưu, Đóng thì hỏi');
     assert(/const ngoai = \(\) => \{ if \(luu\) return;/.test(s), 'hộp: Đóng / Esc khi đang gửi');
   });
 

@@ -1,7 +1,7 @@
 /** BPXL-1 (N57, chủ SP 20/11) — vai Chuyên viên Xếp lịch + Hướng dẫn BPXL (`shared/huongDan/bpxl.ts`). */
 export const EN_BPXL = {
   'Chuyên viên Xếp lịch': 'Scheduling officer',
-  'BPXL làm / không làm': 'What BPXL does / does not do',
+  'BPXL làm / không làm': 'What Scheduling does / does not do',
   'Bấm dòng lớp xem lưới điểm (chỉ xem).': 'Click a class row to see its score grid (view only).',
   'Bấm tên HV hoặc lớp mở hồ sơ (chỉ xem).': 'Click a student or class name to open the profile (view only).',
   'Case, Ý thức': 'Cases, Discipline',

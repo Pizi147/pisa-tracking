@@ -10,6 +10,6 @@ export const EN_MO_SUA_LICH_TEST = {
   'Đang tắt': 'Off',
   'Bật bởi {nguoi} lúc {luc}': (b) => `Turned on by ${b.nguoi} at ${b.luc}`,
   'Mở: GVCN (lớp mình), Admin, Head sửa được lịch Test kể cả Thứ Sáu – CN.':
-    'Open: homeroom teachers (own class), Admins and Heads can edit the Test schedule, including Fri – Sun.',
+    'Open: core teachers (own class), Admins and Heads can edit the Test schedule, including Fri – Sun.',
   'Đang lưu…': 'Saving…',
 } satisfies Record<string, Dich>;

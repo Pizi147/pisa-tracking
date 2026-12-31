@@ -20,7 +20,7 @@ export const EN_UI_CHART_D = {
   'Hồ sơ lượt {mt} ›': '{mt} record ›',
   'Mở hồ sơ lượt ›': 'Open attempt record ›',
   'Ngưỡng đạt': 'Pass mark',
-  'PA': 'PA',
+  'PA': 'Action',
   'S Ex (không tính)': 'S Ex (not counted)',
   'Thi thật IELTS · {ngay}': 'IELTS exam · {ngay}',
   'Thi thật · dự kiến {thang}': 'Real exam · planned {thang}',

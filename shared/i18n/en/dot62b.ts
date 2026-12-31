@@ -2,7 +2,7 @@
 import type { Dich } from '../en.ts';
 
 export const EN_DOT62B = {
-  'Hết PA': 'No active PA left',
+  'Hết PA': 'No active action left',
   'Từng phần': 'Each item',
   'Đồng ý bỏ': 'Agreed to drop',
   'Đồng ý bỏ: {ten}': 'Agree to drop: {ten}',
