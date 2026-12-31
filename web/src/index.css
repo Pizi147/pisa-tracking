@@ -4574,6 +4574,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .nv-dong .han.ok { color: var(--ok); }
   .nv-dong.xong .l, .nv-dong.xong .h > span:first-child { color: var(--text-faint); text-decoration: line-through; }
   .nv-dong.xong .cv-kn-nhom { opacity: .55; }
+  .nv-con { background: color-mix(in srgb, var(--accent-soft) 70%, var(--surface)); }   /* N578: các lớp dưới dòng "n lớp" */
+  .nv-dong .mui-mo { display: inline-grid; vertical-align: middle; margin-block: -4px; }
   .nv-nhan { display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 6px; border: 1px solid; border-radius: 4px; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; }
   .nv-nhan .ic { width: 12px; height: 12px; }
   .nv-nhan.khan { color: var(--sos3-tren); background: var(--sos3-nen); border-color: var(--sos3-vien); }
