@@ -37,7 +37,7 @@ export async function runPrPanelMcTests(t: YThucTestKit & { P: any }) {
     assert(c.includes('5.0') && c.includes('6.0') && c.includes('✗'), `câu hụt: "${c}"`);
     assert(d.nhanDocDiem({ k: 'L', v: 6.5, dat: true }, { nhan: 'KV', v: 6 }) === 'L ✓ 6.5', 'câu đạt');
     assert(!/\d/.test(d.nhanDocDiem({ k: 'W', v: null, dat: null }, null)), 'chưa điểm không có số');
-    assert(d.nhanDocDiem({ k: 'G+V', v: 52, dat: false }, { nhan: 'ngưỡng', v: 60 }).includes('52 %'), 'lớp thường ghi %');
+    assert(d.nhanDocDiem({ k: 'G+V', v: 52, dat: false }, { nhan: 'ngưỡng', v: 60 }).includes(d.chuPhanTram(52)), 'lớp thường ghi %');
   });
 
   check('M1 · diemTuEval khớp standingFor cùng lượt (hai đường tính độc lập): ✓ / ✗ từng kỹ năng, Overall, kỳ vọng', () => {

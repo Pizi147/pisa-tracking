@@ -3,7 +3,6 @@ import type { Dich } from '../en.ts';
 
 export const EN_NH_PR3_TONG_QUAN = {
   'Báo cáo PH chưa đủ': 'Parent reports pending',
-  'Còn treo': 'Pending',
   'Bài Test': 'Test',
   'Người phụ trách · số bài': 'Owner · tests',
   'Công việc "Của GV"': 'Work "Teachers\'"',

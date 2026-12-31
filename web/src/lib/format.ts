@@ -42,11 +42,8 @@ export type Tone = 'ok' | 'warn' | 'danger' | 'info' | 'neutral' | 'muted';
 export function sosTone(level: number | null): 'ok' | 'muted' {
   return level === 0 ? 'ok' : 'muted';
 }
-/** Nhãn "SOS n" do máy chủ gửi kèm → mức để vẽ `<ChipSos>`; nhãn khác → null. */
-export function mucSosTheoNhan(text: string): number | null {
-  const m = /^SOS\s*([123])\b/.exec(text);
-  return m ? Number(m[1]) : null;
-}
+/** Nhãn "SOS n" do máy chủ gửi kèm → mức. Một hàm chung ở shared. */
+export { mucSosTheoNhan } from '@shared/domain/gopViec.ts';
 
 /**
  * Ô họp tuần là một KẾT QUẢ (ổn · cần theo dõi · có vấn đề), nên chỉ nhận bốn tông của họ

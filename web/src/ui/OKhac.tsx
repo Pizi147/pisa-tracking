@@ -29,7 +29,7 @@ export function OKhac({ hien, value, onChange, nhan = t('Ghi r√µ'), goiY = t('V√
       <span className="flex items-center gap-2.5">
         <input ref={o} id={id} className={`field w-full min-w-0${cau ? ' border-late ring-1 ring-late/40' : ''}`} maxLength={Math.max(toiDa ?? 200, value.length)} value={value} placeholder={goiY} aria-invalid={!!cau || undefined} aria-describedby={cau ? idLoi : undefined}
           onChange={(e) => onChange(e.target.value)} onBlur={() => { setDaRoi(true); onBlur?.(); }} />
-        {toiDa && <span aria-hidden className="min-w-[44px] shrink-0 text-right text-[14px] tabular-nums text-dim">{value.length} / {toiDa}</span>}
+        {toiDa && <span aria-hidden className="min-w-[44px] shrink-0 text-right text-[14px] tabular-nums text-dim">{value.length}/{toiDa}</span>}
       </span>
       {cau && <span id={idLoi} className="mt-1 block text-xs text-late">{cau}</span>}
     </label>

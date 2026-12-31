@@ -16,6 +16,7 @@ import { NORMAL_LADDER } from './fasttrack.ts';
 import type { ProgrammeCode } from './normal.ts';
 import { kyHieuLop } from './tenLop.ts';
 import { ngay } from './hienThiNgay.ts';
+import type { MucSo } from './display.ts';
 import { mondayOfDate } from './week.ts';
 import { nguongMiniTest, nguongThuongTai } from './bandNguong.ts';
 import { TRAN_BUOI_BO_TRO_LEN_FT, finalRoiMt0 } from './mt0.ts';
@@ -36,6 +37,17 @@ export function daiCuoiKhoa(tyLe: number, nguong: number = RATIO_PASS_THRESHOLD,
   if (tyLe >= n.len) return '60_69';
   return tyLe >= n.hocLai ? '50_59' : 'duoi_50';
 }
+/**
+ * N590: MÀU điểm HV lớp thường (cả bài hay từng môn) — xanh từ "Đạt từ" của lớp (`nguong`), đỏ dưới "Học lại dưới", vàng ở giữa; cùng dải với Cuối khoá.
+ * So trên tỉ lệ CHƯA làm tròn: 69,6 % hiện "70 %" vẫn vàng. `moc` = `created_at` của lượt, để lấy đúng bản ngưỡng (như `daiCuoiKhoa`).
+ * Ngưỡng 0 = chương trình chỉ ghi điểm, không xét đạt (Đợt 50a): không có mốc, không tô.
+ */
+export function mucDiemThuong(tyLe: number | null | undefined, nguong: number | null | undefined, moc?: string | null): MucSo | null {
+  if (tyLe == null || !Number.isFinite(tyLe) ) return null;
+  return mucTuDai(daiCuoiKhoa(tyLe, nguong ?? RATIO_PASS_THRESHOLD, moc), nguong);
+}
+/** Chỗ máy chủ đã trả sẵn dải (`dai`): đổi thẳng ra mức, không tính lại. Phải kèm ngưỡng của lớp: ngưỡng 0 thì dải luôn là `dat`, không tô. */
+export const mucTuDai = (dai: DaiCuoiKhoa, nguong: number | null | undefined): MucSo | null => (nguong === 0 ? null : dai === 'dat' ? 'ok' : dai === 'duoi_50' ? 'late' : 'soon');
 
 /**
  * SV-LOP (V5 `08` R3a): ĐÁNH GIÁ ĐẦU RA lớp thường — CHỈ khi bài Final đủ điểm mọi môn (`du`); trước đó `cho-final` ("Chờ Final"), không Đạt / Chưa đạt

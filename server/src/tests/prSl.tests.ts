@@ -24,22 +24,18 @@ export async function runPrSlTests(t: YThucTestKit) {
       assert(!doc(f).includes("? 'Huỷ thay đổi' : 'Đóng', onClick"), `${f}: còn tự viết nhãn, dùng chan.daSua`);
     }
   });
-  await checkAsync('SL-3 · một mẫu Excel chung: cùng một dòng FT dán (không tiêu đề) vào lớp FT và lớp thường ra cùng Họ tên / Ngày sinh / Email / Target / Dự kiến thi / Tuần', async () => {
+  await checkAsync('SL-3 · một mẫu Excel chung: cùng một dòng FT dán vào lớp FT và lớp thường, cùng cột đã chọn thì ra cùng Họ tên / Ngày sinh / Email / Target / Dự kiến thi / Tuần; lớp thường không có Overall, Đã thi tới MT', async () => {
     const intake: any = await import('../classes/intake.ts');
     const dong = 'Lê An\t12/05/2008\tan@x.vn\t5\t5\t5.5\t5\t5\t6.5\t05/2027\t0\t05/10/2026';
-    const a = intake.parsePaste(dong, { classId: t.classId('MB FT 101') });
-    const b = intake.parsePaste(dong, { classId: t.classId('MB FOU 12') });
-    for (const [ten, r] of [['FT', a], ['thường', b]] as const) {
-      const x = r.rows[0];
-      assert(r.rows.length === 1 && !r.cach.coTieuDe && r.cach.thua === 0 && x.fullName === 'Lê An' && x.dob === '12/05/2008' && x.email === 'an@x.vn'
+    const cot = ['fullName', 'dob', 'email', 'baselineScore', 'entryListening', 'entryReading', 'entryWriting', 'entrySpeaking', 'target', 'examDate', 'daThiToiMt', 'startWeek'];
+    const boThuong = cot.map((k) => (k === 'baselineScore' || k === 'daThiToiMt' ? null : k));
+    for (const [ten, lop, c] of [['FT', 'MB FT 101', cot], ['thường', 'MB FOU 12', boThuong]] as const) {
+      const r = intake.parsePaste(dong, { classId: t.classId(lop), coTieuDe: false, cot: c }), x = r.rows[0];
+      assert(r.rows.length === 1 && x.fullName === 'Lê An' && x.dob === '2008-05-12' && x.email === 'an@x.vn' && x.entryListening === '5.0'
         && x.target === '6.5' && x.examDate === '05/2027' && x.startWeek === '2026-10-05', `${ten}: ${JSON.stringify(r)}`);
     }
-    /* N195: lớp thường cùng ô band với FT (L R W1 W2 W S Grammar) — chỉ bỏ Overall + Đã thi tới MT. */
-    assert(b.cach.boQua.join(', ') === 'Overall, Đã thi tới MT' && b.rows[0].entryListening === '5' && b.rows[0].baselineScore === undefined && b.rows[0].daThiToiMt === undefined,
-      `lớp thường bỏ qua cột: ${JSON.stringify(b.cach)}`);
-    assert(a.cach.boQua.length === 0 && a.rows[0].baselineScore === '5', 'lớp FT giữ cột band');
-    const ngan = intake.parsePaste('An\t\ta@x.vn', { classId: t.classId('MB FOU 12') });
-    assert(ngan.rows[0].fullName === 'An' && ngan.rows[0].email === 'a@x.vn', JSON.stringify(ngan.rows));
+    let loi = ''; try { intake.parsePaste(dong, { classId: t.classId('MB FOU 12'), coTieuDe: false, cot }); } catch (e: any) { loi = e.message; }
+    assert(/cột/.test(loi), 'lớp thường nhận cột Overall');
   });
 
   check('SL-5 · I2 Tạo Case: mức độ mặc định "Bình thường" (#4 bản rà 11/11, thay I2), Nhóm nguyên nhân là hàng chip (S4-GD 20/11, thay ô thả "Chọn nhóm"), không hàng nút L R W S giả, Bắt đầu theo dõi chọn theo tuần', () => {
@@ -84,9 +80,9 @@ export async function runPrSlTests(t: YThucTestKit) {
     assert(/className="link appearance-none border-0 bg-transparent p-0 align-baseline max-sm:-my-3 max-sm:py-3" aria-expanded=\{xemTrung\}/.test(s), 'nút Xem');
   });
 
-  check('SL-2 · panel Sửa thông tin học viên: không dán Excel; vào từ ⋮ và nút ở tab Học viên; đóng khi đang sửa thì hỏi', () => {
+  check('SL-2 · panel Sửa thông tin học viên: dán Excel đi bảng chọn cột chung (đợt 77d, N587), không đường đọc của Thêm HV; vào từ ⋮ và nút ở tab Học viên; đóng khi đang sửa thì hỏi', () => {
     const pn = doc('web/src/modules/students/SuaCaLopPanel.tsx');
-    assert(!/<textarea/.test(pn) && !pn.includes('/intake/parse'), 'không được có ô dán Excel');
+    assert(pn.includes('<BangDan') && pn.includes('/sua-ca-lop/dan') && !pn.includes('/intake/parse'), 'dán Excel qua BangDan + đường riêng');
     assert(pn.includes('/sua-ca-lop/xem-truoc') && pn.includes('daSua: soEm > 0') && pn.includes('Bỏ những gì vừa sửa?'), 'xem trước + luật S3 + hỏi khi đóng');
     assert(pn.includes('if (busy) return;'), 'đang lưu thì Esc / nền / ✕ không đóng panel (chống mất lưới khi lưu lỗi)');
     assert(doc('shared/domain/hocVienLop.ts').includes("'Sửa thông tin học viên'"), 'mục ⋯ (PR-OV3a: menuHoSoLop)');
@@ -186,11 +182,12 @@ export async function runPrSlTests(t: YThucTestKit) {
       assert(r.status === 400 && /không hợp lệ/.test(r.json?.error ?? ''), `${r.status} ${JSON.stringify(r.json)}`);
     });
 
-    await checkAsync('SL-1 (3) · đổi Target thiếu lý do → 400 "Ghi lý do đổi Target."; có lý do → thêm dòng cycle_target_revisions hôm nay (ngày nghiệp vụ)', async () => {
+    await checkAsync('SL-1 (3) · N586: đổi Target không ghi lý do vẫn lưu, lịch sử có dòng với lý do trống; có lý do → thêm dòng cycle_target_revisions hôm nay (ngày nghiệp vụ)', async () => {
       const a = em[4];
       const moi = a.target_score === 7 ? 6.5 : 7;
-      const r0 = await luu(QL, ft, { idempotencyKey: khoa(), rows: [{ studentId: a.sid, target: moi }] });
-      assert(r0.status === 400 && r0.json.error === 'Ghi lý do đổi Target.', `${r0.status} ${JSON.stringify(r0.json)}`);
+      const r0 = await luu(QL, ft, { idempotencyKey: khoa(), rows: [{ studentId: em[3].sid, target: em[3].target_score === 7 ? 6.5 : 7 }] });
+      const rv0 = get('SELECT * FROM cycle_target_revisions WHERE cycle_id = ? ORDER BY id DESC LIMIT 1', em[3].cid);
+      assert(r0.status === 200 && rv0?.new_target === (em[3].target_score === 7 ? 6.5 : 7) && !rv0.reason, `${r0.status} ${JSON.stringify(r0.json)} ${JSON.stringify(rv0)}`);
       const r1 = await luu(QL, ft, { idempotencyKey: khoa(), lyDoTarget: 'HV tiến bộ nhanh', rows: [{ studentId: a.sid, target: moi }] });
       assert(r1.status === 200 && r1.json.daSua === 1, `${r1.status} ${JSON.stringify(r1.json)}`);
       const rev = get('SELECT * FROM cycle_target_revisions WHERE cycle_id = ? ORDER BY id DESC LIMIT 1', a.cid);

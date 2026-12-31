@@ -82,10 +82,10 @@ export async function runPrOv13iTests(t: YThucTestKit) {
       assert(soRev(b.cid) === rv + 1 && rev.new_target === tgMoi(b) && rev.reason === 'Phụ huynh đổi kế hoạch' && rev.actor_user_id === TVV, JSON.stringify(rev));
     });
 
-    await checkAsync('OV13i-3 · CX sửa Target (có lý do) → 200 + nhật ký; thiếu lý do → 400 "Ghi lý do đổi Target."', async () => {
+    await checkAsync('OV13i-3 · CX sửa Target → 200 + nhật ký; lý do trống vẫn lưu (N586)', async () => {
       const c = em[2];
-      const r0 = await luu(CX, { idempotencyKey: khoa(), rows: [{ studentId: c.sid, target: tgMoi(c) }] });
-      assert(r0.status === 400 && r0.json.error === 'Ghi lý do đổi Target.', `${r0.status} ${JSON.stringify(r0.json)}`);
+      const rv0 = soRev(em[4].cid), r0 = await luu(CX, { idempotencyKey: khoa(), rows: [{ studentId: em[4].sid, target: tgMoi(em[4]) }] });
+      assert(r0.status === 200 && soRev(em[4].cid) === rv0 + 1, `${r0.status} ${JSON.stringify(r0.json)}`);
       const rv = soRev(c.cid);
       const r1 = await luu(CX, { idempotencyKey: khoa(), lyDoTarget: 'HV xin đổi mục tiêu', rows: [{ studentId: c.sid, target: tgMoi(c), email: 'ov13i.cx@demo.test' }] });
       assert(r1.status === 200 && r1.json.daSua === 1 && soRev(c.cid) === rv + 1, `${r1.status} ${JSON.stringify(r1.json)}`);

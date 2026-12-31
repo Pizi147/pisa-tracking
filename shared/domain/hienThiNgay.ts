@@ -8,9 +8,9 @@
  *   tuần học      W{n}/{tổng} — "W8/8", tuần thứ n của một khoá lớp thường.
  *
  * Màn mới dùng ba hàm này; màn cũ chuyển dần ở các PR sau. Khoá dữ liệu (thứ Hai, mã tuần có năm) vẫn ở week.ts.
- * Chuỗi có giờ đổi sang giờ Việt Nam trước khi lấy ngày; ngày không tồn tại ra "—" (ngayTheoGioVN, display.ts).
+ * Chuỗi có giờ đổi sang giờ Việt Nam trước khi lấy ngày; ngày không tồn tại ra "–" (ngayTheoGioVN, display.ts).
  */
-import { HAN_GAN_NGAY, daysBetween, ngayTheoGioVN, shortDate } from './display.ts';
+import { HAN_GAN_NGAY, O_TRONG, daysBetween, ngayTheoGioVN, shortDate } from './display.ts';
 import { MONTH_CODE, mondayOfDate, owningMonthOf, weekNumberInMonthOf } from './week.ts';
 import { t } from '../i18n/index.ts';
 
@@ -65,7 +65,7 @@ export function mucHan(han: string, homNay: string, gio?: string | null, gioNay 
 
 export function tuanLich(d: string | null | undefined, homNay?: string | null): string {
   const s = ngayTheoGioVN(d);
-  if (!s) return '—';
+  if (!s) return O_TRONG;
   const start = mondayOfDate(s);
   const { year, month } = owningMonthOf(start);
   const ma = `W${weekNumberInMonthOf(start)} ${MONTH_CODE[month - 1]}`;
@@ -115,7 +115,7 @@ export function docTuanLich(text: string, homNay: string): string | null {
 }
 
 export function tuanKhoa(n: number, tong: number): string {
-  if (!Number.isInteger(n) || !Number.isInteger(tong) || n < 1 || tong < 1) return '—';
+  if (!Number.isInteger(n) || !Number.isInteger(tong) || n < 1 || tong < 1) return O_TRONG;
   return t('tuần {n}/{tong}', { n, tong });   // G1-10: tuần học = "tuần 5/8"; chữ "W" chỉ cho mã tuần (W2 SEP)
 }
 

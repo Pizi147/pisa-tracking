@@ -32,7 +32,8 @@ export async function runPrDot34Tests(t: { check: any; assert: any; conn: any; P
      WHERE r.key = 'teacher' AND ur.status = 'active' AND ur.branch_id = ? AND u.status = 'active' AND u.deleted_at IS NULL ORDER BY ur.user_id LIMIT 3`, MB)
     .map((r) => r.user_id as number);
   const NOW = new Date().toISOString();
-  const T1 = '2026-11-23', T2 = '2026-11-25', BD = '2026-10-20';
+  const T1 = '2026-11-23', T2 = '2026-11-25', T3 = '2026-11-26', BD = '2026-10-20';
+  /* N581 câu 12: hạn Nhận Case = Chủ nhật, tối thiểu 4 ngày → mời T1 và T2 cùng hạn 29/11, mời T3 hạn 06/12. */
   const HAN = d.hanKyGhiKetQua(BD, T1) as string;
   const NGAY_GOC = getConfig('demo_date');
   const ngay = (n: string) => { setConfig('demo_date', n); xoaNho(); };
@@ -220,7 +221,7 @@ export async function runPrDot34Tests(t: { check: any; assert: any; conn: any; P
       const lopY = () => lop([['W', B], [null, C]]), [x, daNhan, daGiao] = [hv(lop(W(A))), hv(lop(W(A))), hv(lop(W(A)))];
       for (const v of [x, daNhan, daGiao]) { chuyen(v, lopY(), T1); if (v !== daGiao) { ghiKyCuoi(v); choNhan(v, B, 'tiền đề'); } }
       const cu = giu(x.cid);
-      ngay(T2); nghi(B); quet();
+      ngay(T3); nghi(B); quet();
       choNhan(x, C, 'mời GVCN thay');
       assert(giu(x.cid).han_moi !== cu.han_moi, 'tiền đề: lời mời thay có hạn khác');
       nhan(C, daNhan.cid);

@@ -55,6 +55,7 @@ export type HoSoLop = {
   /** Lớp thường ở Cuối khoá / hết khoá: số em có đủ điểm bài Cuối khoá (null ở chặng khác). */
   cuoiKhoa: { du: number; tong: number; canQl?: number } | null;
   canhBaoYThuc: number;
+  /** N585 ⑥: BPXL phụ trách lớp — ai xem được lớp cũng thấy; null = chưa ai nhận. */ bpxl?: string | null;
   /** Đợt 42b: HV có bậc Ý thức (ô Ý thức của thẻ đầu lớp). */ soHvCoBac: number;
   /** BAO-CAO-PH: có tab "Báo cáo PH" (chương trình có mẫu + người xem có quyền) + chip đợt đang mở / vừa quá hạn. */
   baoCaoPh?: { coTab: true; /** N234 A2: tên tab theo loại lớp (`tenTabBaoCaoPh`). */ tab: string; dot: string | null; nhan: string | null; han: string | null; quaHan: number } | null;
@@ -257,7 +258,7 @@ export function DauTrangLop({ data, oCuoiKhoa = false, onViec: onViecGoc, onBanG
 
   return (
     /* Khung v75 màn 8 (N506): ① ‹ nguồn · mã lớp · ‹ n/N › · chương trình · HV · tuần │ Chấm Test · + Task · ⋯ ② một thẻ cùng dáng đầu Hồ sơ HV: người
-       (TVV đứng trước, GVCN, GV), bốn số, dòng Thiếu điểm; rồi dải lớp chuyển. Không mất nút / số / đích nào. */
+       (GVCN, GV, BPXL — N585 ⑥), bốn số, dòng Thiếu điểm; rồi dải lớp chuyển. Không mất nút / số / đích nào. */
     <header className="flex flex-col gap-2 pb-1">
       {/* PR-DH (Q-0310-4): Quay lại + Lớp trước/sau theo danh sách vừa mở; mở thẳng bằng link thì theo các lớp cùng khung ở Học viên & Lớp. */}
       <ThanhTruocSau loai="lop" id={data.id} cha={trangCha('lop')} ten={t('Hồ sơ lớp {lop}', { lop: data.code })}
@@ -295,9 +296,11 @@ export function DauTrangLop({ data, oCuoiKhoa = false, onViec: onViecGoc, onBanG
 
       <DongChoDoi cho={data.phanCongCho ?? []} ct={data.programme?.code ?? null} homNay={homNay} />
       <section className="card hs-dau" aria-label={t('Thông tin lớp')}>
-        <DongNguoi tvv={tomTat?.tvv ?? []} gon={nhomGon} du={nhomDu}
+        <DongNguoi gon={nhomGon} du={nhomDu}
           onDoi={onDoiGv && (data.viewer.canAssign || data.viewer.canAssignSubject) ? onDoiGv : undefined} doiGvcn={!!data.viewer.canAssign}>
-          <XepLichDau classId={data.id} code={data.code} hien={data.status !== 'finished' && (!!session?.roles?.includes('scheduler') || !!data.viewer.canGanXepLich)} />
+          {data.status !== 'finished' && (session?.roles?.includes('scheduler') || data.viewer.canGanXepLich
+            ? <XepLichDau classId={data.id} code={data.code} />
+            : data.bpxl !== undefined && <KhungBpxl><span className="nv"><u>BPXL</u><b className={data.bpxl ? undefined : 'trong'}>{data.bpxl ?? t('Chưa ai nhận')}</b></span></KhungBpxl>)}
         </DongNguoi>
         {coSo && (
           <dl className="lop-so" aria-label={t('Số của lớp')}>
@@ -407,34 +410,31 @@ function useTomTatLop(data: HoSoLop, homNay: string | null) {
   const tuanKe = ke.map((x) => x!.weekStart!).sort()[0];
   const dem = new Map<string, number>();
   for (const x of ke) if (x!.weekStart === tuanKe) dem.set(x!.kindLabel, (dem.get(x!.kindLabel) ?? 0) + 1);
-  const tvv = [...new Set(em.map((r) => r.tvv).filter((x): x is string => !!x))];
-  return { sos, sosDong, emTask, dat, tvv, tuanCham: data.isFastTrack ? tuanChamLop(roster.data) : null,
+  return { sos, sosDong, emTask, dat, tuanCham: data.isFastTrack ? tuanChamLop(roster.data) : null,
     ke: tuanKe ? { ten: dich([...dem].sort((a, b) => b[1] - a[1])[0][0]), tuan: tuanLich(tuanKe, homNayTuan) } : null, luot: l ? `${dichTenBai(l.nhan)} · ${tuanLich(l.tuanStart!, homNayTuan)}` : null };
 }
 
-/** VAI-1 (N77, mockup v29 V2): CVXL của lớp ở đầu hồ sơ — chỉ BPXL (Nhận lớp / Bỏ nhận) và người gán hộ được (Head / GĐCN / Quản trị — ô tên mở hộp chọn BPXL). */
-function XepLichDau({ classId, code, hien }: { classId: number; code: string; hien: boolean }) {
-  const x = useApi<{ xepLich: NguoiXepLich; ganHo: boolean; ungVien?: { id: number; ten: string; chiNhanh: string }[] }>(hien ? `/classes/${classId}/xep-lich` : null);
+/** N585 ⑥ (khung v80): BPXL phụ trách đứng cuối hàng người, sau một vạch. */
+const KhungBpxl = ({ children }: { children: ReactNode }) => <span className="xl"><span aria-hidden className="lop-vach" />{children}</span>;
+
+/** VAI-1 (N77): BPXL (Nhận lớp / Bỏ nhận) và người gán hộ được (Head / GĐCN / Quản trị / lead BPXL — bấm tên đổi). Người khác chỉ đọc tên ở gói đầu trang (N585 ⑥). */
+function XepLichDau({ classId, code }: { classId: number; code: string }) {
+  const x = useApi<{ xepLich: NguoiXepLich; ganHo: boolean; ungVien?: { id: number; ten: string; chiNhanh: string }[] }>(`/classes/${classId}/xep-lich`);
   if (!x.data) return null;
-  return (
-    <span className="inline-flex min-h-7 shrink-0 items-center">
-      <XepLichLop classId={classId} code={code} xepLich={x.data.xepLich} ganHo={x.data.ganHo} ungVien={x.data.ungVien} onDoi={() => x.reload()} />
-    </span>
-  );
+  return <KhungBpxl><XepLichLop classId={classId} code={code} xepLich={x.data.xepLich} ganHo={x.data.ganHo} ungVien={x.data.ungVien} onDoi={() => x.reload()} /></KhungBpxl>;
 }
 
 /**
- * HÀNG NGƯỜI CỦA THẺ ĐẦU LỚP (khung v75): TVV (gom từ roster) │ GVCN · môn │ GV từng môn, tên GV là link hồ sơ GV; không đủ chỗ thì xuống dòng.
+ * HÀNG NGƯỜI CỦA THẺ ĐẦU LỚP (khung v80, N585 ⑥: không còn danh sách TVV): GVCN · môn │ GV từng môn │ BPXL, tên GV là link hồ sơ GV; không đủ chỗ thì xuống dòng.
  * AUDIT-1611 B3-11 (thang G5 bậc 2): người đổi được phân công có nút mở bản đủ, nút "Đổi" cạnh từng người mở panel Phân công đang sửa đúng ô đó. GVCN chỉ đổi ô bộ môn.
  */
-function DongNguoi({ tvv, gon, du, onDoi, doiGvcn, children }: { tvv: string[]; gon: NhomGiaoVien[]; du: NhomGiaoVien[]; onDoi?: (khoa: string) => void; doiGvcn?: boolean; children?: ReactNode }) {
+function DongNguoi({ gon, du, onDoi, doiGvcn, children }: { gon: NhomGiaoVien[]; du: NhomGiaoVien[]; onDoi?: (khoa: string) => void; doiGvcn?: boolean; children?: ReactNode }) {
   const [mo, setMo] = useState(false);
   return (
     <>
       {/* Đợt 63d: nút mở và "Xếp lịch" luôn ở hàng đầu; thiếu chỗ thì tên GV xuống dòng trong khối bên trái. */}
       <div className="flex items-baseline gap-x-[18px] max-sm:flex-wrap">
         <div className="hs-tt min-w-0">
-          {tvv.length > 0 && <><span className="nv flex-wrap"><u>{t('TVV')}</u>{tvv.map((x) => <b key={x}>{x}</b>)}</span><span aria-hidden className="lop-vach" /></>}
           {gon.map((g, i) => (
             <span key={`${g.nhan}-${i}`} className="nv" title={g.title}><u>{g.nhan}</u><b>{g.id !== null ? <TenGiaoVien id={g.id} ten={g.ten} /> : <span className="text-soon">{g.ten}</span>}</b></span>
           ))}

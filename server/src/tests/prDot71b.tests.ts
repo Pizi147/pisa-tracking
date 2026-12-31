@@ -152,19 +152,21 @@ export async function runPrDot71bTests({ checkAsync, assert }: any) {
     assert(b.n() === 0 && dem(b.chu(), HOI) === 1, `đóng ${b.n()}, hộp ${dem(b.chu(), HOI)}`);
   });
 
-  await checkAsync('71b-6l · Thêm học viên: dán lần hai nối xuống dưới, đọc lại thì chỉ thay lần dán cuối; dòng nào cũng bỏ được, có Hoàn tác', async () => {
+  await checkAsync('71b-6l · Thêm học viên: dán lần hai nối xuống dưới, chọn lại cột thì chỉ thay lần dán cuối; dòng nào cũng bỏ được, có Hoàn tác', async () => {
     const g = await moDomGia(`export { IntakePanel } from './modules/students/IntakePanel.tsx';`, { nhanh: 50, api: (_m, u, b) => (u === '/ref/classes' ? [{ id: 1, code: 'MB FOU 1', programme_code: 'FOU', scoring_mode: 'ratio', branch_id: 1, start_date: '2026-12-07' }]
-      : u === '/intake/parse' ? { rows: (b.coTieuDe === undefined ? b.text.split('\n') : b.text.split('\n').slice(1)).map((x: string) => ({ fullName: x })), cotBoQua: [], cach: { coTieuDe: !!b.coTieuDe, boQua: [], thuTu: ['fullName'], thua: 0, thieu: 0 } }
+      : u === '/intake/parse' ? { rows: b.text.split('\n').slice(b.coTieuDe ? 1 : 0).map((x: string) => ({ fullName: x })), cotBoQua: [], coTieuDe: !!b.coTieuDe }
       : u === '/intake/preview' ? { rows: b.rows.map((_: any, i: number) => ({ row: i + 1, issues: [] })), issues: [], tvv: [] } : null) });
     await g.ve('IntakePanel', { defaultClass: { id: 1, code: 'MB FOU 1' }, onClose: () => {}, onDone: () => {} }); await g.yen(30);
     const ten = () => g.doc.body.querySelectorAll('input').filter((x: any) => /^Họ tên|^Họ và tên/.test(x.getAttribute('aria-label') ?? '')).map((x: any) => x.value).join(',');
-    const dan = (s: string) => g.phat(g.go1('textarea'), 'paste', { clipboardData: { getData: () => s } });
-    await dan('HV A\nHV B'); await g.yen(30); assert(ten() === 'HV A,HV B', `lần đầu: ${ten()}`);
+    const vao = async () => { await g.bam(/Dán 1 cột/); await g.yen(30); };   // Đợt 77d: dán → bảng chọn cột → Dán
+    const dan = async (s: string) => { if (!g.go1('textarea')) await g.bam('Dán thêm'); await g.phat(g.go1('textarea'), 'paste', { clipboardData: { getData: () => s } }); };
+    await dan('HV A\nHV B'); await vao(); assert(ten() === 'HV A,HV B', `lần đầu: ${ten()}`);
     await g.go(g.doc.body.querySelectorAll('input').find((x: any) => x.value === 'HV A'), 'HV A sửa');
-    await dan('Tên\nHV C'); await g.yen(30); assert(ten() === 'HV A sửa,HV B,Tên,HV C', `dán lần hai: ${ten()}`);
-    await g.bam('Dòng đầu là tiêu đề?'); await g.yen(30); assert(ten() === 'HV A sửa,HV B,HV C', `đọc lại lần dán cuối: ${ten()}`);
+    await dan('Tên\nHV C'); await vao(); assert(ten() === 'HV A sửa,HV B,HV C', `dán lần hai: ${ten()}`);
+    await g.bam('Chọn lại cột'); const oTd = g.doc.body.querySelectorAll('input').find((x: any) => x.getAttribute('type') === 'checkbox'); await g.tich(oTd); if (!g.tim('button', /Dán 1 cột/).length) await g.go(g.go1('select[aria-label="Cột 1: dán vào"]'), 'fullName'); await vao();
+    assert(ten() === 'HV A sửa,HV B,Tên,HV C', `chọn lại cho lần dán cuối: ${ten()}`); await g.bam('Bỏ dòng 3');
     await g.bam('Bỏ dòng 2'); assert(ten() === 'HV A sửa,HV C', `bỏ dòng sẵn sàng: ${ten()}`);
-    await g.bam(/Hoàn tác/); assert(ten() === 'HV A sửa,HV B,HV C', `Hoàn tác bỏ dòng: ${ten()}`);
+    await g.bam(/Hoàn tác \(/); assert(ten() === 'HV A sửa,HV B,HV C', `Hoàn tác bỏ dòng: ${ten()}`);
   });
 
   /* ------------------------------------------------------------------ Nhóm 10 · panel Case */

@@ -13,6 +13,7 @@ const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..
 const CUON_DUOC: Record<string, string> = {
   'students/SuaCaLopPanel.tsx': 'lưới sửa cả lớp, 18 cột theo HV, cột tên đứng yên',
   'students/IntakePanel.tsx': 'lưới dán danh sách HV, 18 cột: vừa khung ở 1440, 1280 còn cuộn, cột tên đứng yên',
+  'students/BangDan.tsx': 'vùng dán từ Excel, số cột theo người dùng dán, cột tên đứng yên',
   'test/keHoach/NganXuatKeHoach.tsx': 'xem trước đúng cột của tệp Excel',
   'test/keHoach/NganXepLichMt.tsx': 'vừa khung từ 1280, chỉ cuộn ở màn hẹp hơn 960',
   'test/keHoach/XepTheoHocVien.tsx': 'vừa khung từ 1280, chỉ cuộn ở màn hẹp hơn 860',

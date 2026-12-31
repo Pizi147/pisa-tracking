@@ -7,7 +7,7 @@ import { addDaysIso, laViecTvvBaoPh, theoHanDot35 } from './sos.ts';
 import { hanChuNhat, ngayTheoGioVN } from './display.ts';
 import { daQuaHan, tuanLich } from './hienThiNgay.ts';
 import { mondayOfDate } from './week.ts';
-import { BAC_CO_MEETING, KIND_THANG, MEASURE_KIND_LABEL, TEN_KHONG_NANG, bacNgan, laKhongNang, nhanLoaiXuLy } from './yThuc.ts';
+import { BAC_CO_MEETING, KIND_THANG, MEASURE_KIND_LABEL, TEN_KHONG_NANG, bacNgan, kindCuaBac, laKhongNang, nhanLoaiXuLy } from './yThuc.ts';
 
 
 /** Hạn từ lúc lưu (ngày `YYYY-MM-DD` hoặc ISO có giờ — đổi về ngày giờ VN trước, 23:30 VN không lệch sang ngày UTC). */
@@ -63,12 +63,15 @@ export const NHAN_BP_SQL = (v: string) => `COALESCE((SELECT CASE n_.kind ${(['re
   FROM discipline_measures n_ WHERE n_.id = COALESCE(${v}.measure_id, ${v}.bao_lai_cua) AND ${v}.nhan NOT LIKE '${TEN_KHONG_NANG}%'), ${v}.nhan)`;
 /** Dữ kiện của câu Mô tả việc Trao đổi với PH. Cờ 1 / 0 từ SQL. */
 export type CauPh = { loai: LoaiBaoPh; nhan?: string | null; /** MTn của lượt nguồn. */ luot?: number | null; kind?: string | null; ten?: string | null; khongNang?: unknown; /** Lần có việc họp thật (lần cũ trước N282 thì không); bỏ trống = theo bậc (form chưa lưu). */ hop?: unknown;
-  /** Báo lại vì thu hồi · báo bổ sung vi phạm thêm sau. */ lai?: unknown; them?: unknown; /** Tình hình học tập: TVV hỏi, GVCN trả lời (không phải GV gửi). */ hoi?: unknown; /** Lớp mới, tuần vào (thứ Hai) của lệnh chuyển lớp. */ lop?: string | null; tuan?: string | null };
+  /** Báo lại vì thu hồi · báo bổ sung vi phạm thêm sau. */ lai?: unknown; them?: unknown; /** Tình hình học tập: TVV hỏi, GVCN trả lời (không phải GV gửi). */ hoi?: unknown; /** Lớp mới, tuần vào (thứ Hai) của lệnh chuyển lớp. */ lop?: string | null; tuan?: string | null;
+  /** Đợt 76b (N581 câu 20): Head sửa cấp bậc sau khi có việc, trước lần báo đầu — [bậc mới, lộ trình RF]. */ sua?: [number, unknown] | null };
 /** `CauPh` của một hàng `viec_bao_ph` (bí danh `v`) dạng JSON — cột con trong câu đọc việc sẵn có, không thêm câu. */
 export const CAU_PH_SQL = (v: string) => `(SELECT json_object('loai', ${LOAI_BP_SQL(v)}, 'nhan', ${v}.nhan, 'luot', (SELECT a_.attempt_no FROM sos_coordination_actions x_ JOIN assessment_attempts a_ ON a_.id = x_.attempt_id WHERE x_.id = ${v}.phoi_hop_id),
   'kind', m_.kind, 'ten', m_.custom_name, 'khongNang', CASE WHEN m_.id IS NULL THEN 0 ELSE ${KHONG_NANG_SQL('m_')} END, 'hop', EXISTS (SELECT 1 FROM meeting_phan h_ WHERE h_.xu_ly_id = m_.id AND h_.trang_thai <> 'bo'), 'lai', ${v}.bao_lai_cua IS NOT NULL AND ${v}.vi_pham_them IS NULL, 'them', ${v}.vi_pham_them IS NOT NULL,
-  'hoi', (SELECT h_.chieu = 'tvv_gvcn' FROM tinh_hinh_hoc_tap h_ WHERE h_.id = ${v}.tinh_hinh_id), 'lop', (SELECT c_.code FROM classes c_ WHERE c_.id = l_.lop_dich_id), 'tuan', l_.tuan_bat_dau)
-  FROM (SELECT 1) LEFT JOIN discipline_measures m_ ON m_.id = COALESCE(${v}.measure_id, ${v}.bao_lai_cua) LEFT JOIN lenh_chuyen_lop l_ ON l_.id = ${v}.lenh_chuyen_id)`;
+  'hoi', (SELECT h_.chieu = 'tvv_gvcn' FROM tinh_hinh_hoc_tap h_ WHERE h_.id = ${v}.tinh_hinh_id), 'lop', (SELECT c_.code FROM classes c_ WHERE c_.id = l_.lop_dich_id), 'tuan', l_.tuan_bat_dau,
+  'sua', json(CASE WHEN k_.bac > 0 AND NOT EXISTS (SELECT 1 FROM viec_bao_ph_lan b_ WHERE b_.viec_id = ${v}.id AND b_.ghi_luc < k_.sua_luc) THEN json_array(k_.bac, (SELECT y_.route = 'RF' FROM learning_cycles y_ WHERE y_.student_id = ${v}.student_id ORDER BY y_.seq DESC LIMIT 1)) END))
+  FROM (SELECT 1) LEFT JOIN discipline_measures m_ ON m_.id = COALESCE(${v}.measure_id, ${v}.bao_lai_cua) LEFT JOIN lenh_chuyen_lop l_ ON l_.id = ${v}.lenh_chuyen_id
+    LEFT JOIN y_thuc_khai_bac k_ ON ${v}.measure_id IS NOT NULL AND k_.student_id = ${v}.student_id AND k_.sua_luc > ${v}.tao_luc ORDER BY k_.sua_luc DESC LIMIT 1)`;
 const CHI_NHAC = '**Chỉ nhắc nhở, không report.**';
 /**
  * N524 ② ③ (chủ SP 27/12): MỘT câu cho Mô tả việc Trao đổi với PH — khung việc, thẻ nội dung, danh sách, Tuyến, chuông, dòng TVV ở việc chính vi phạm. Nói ai báo gì với PH;
@@ -90,9 +93,10 @@ export function cauBaoPh(o: CauPh, homNay: string, ai = 'TVV'): string {
   if (o.lai) return nhac ? `${ai} báo lại PH: lần nhắc nhở đã thu hồi.` : bac ? `${ai} báo lại PH: ${bac} đã thu hồi.` : `${ai} báo lại PH các vi phạm của con.`;
   if (o.them) return `${ai} báo PH các vi phạm mới thêm của con.${nhac ? ` ${CHI_NHAC}` : ''}`;
   const xep = hop && !ai.startsWith('-') ? ' BPXL xếp lịch họp.' : '';
-  if (nhac) return `${ai} báo PH các vi phạm của con. ${CHI_NHAC}`;   // N525: không nâng bậc thì không họp
+  const sua = o.sua ? ` Bậc đã sửa thành ${nhanLoaiXuLy(kindCuaBac(o.sua[0], !!o.sua[1]))}.` : '';
+  if (nhac) return `${ai} báo PH các vi phạm của con. ${CHI_NHAC}${sua}`;   // N525: không nâng bậc thì không họp
   const xuLy = o.kind === 'meeting_cx' ? 'họp với CX' : [bac, hop && 'có họp với CX'].filter(Boolean).join(', ');
-  return `${ai} báo PH các vi phạm của con${xuLy ? `, xử lý lần này: ${xuLy}` : ''}.${xep}`;
+  return `${ai} báo PH các vi phạm của con${xuLy ? `, xử lý lần này: ${xuLy}` : ''}.${xep}${sua}`;
 }
 export function nguonBaoPh(r: { phKind?: string | null; phLuot?: number | null; nhan: string; lenh?: boolean; lopMoi?: { id: number; code: string } | null; tuan?: string | null }):
   { nguon: string; lop: { id: number; code: string } | null } | null {

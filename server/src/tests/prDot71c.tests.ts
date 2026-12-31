@@ -242,7 +242,7 @@ export async function runPrDot71cTests(t: YThucTestKit) {
     });
 
     await checkAsync('71c-19 · Bàn giao: đang gõ ở HV kế thì con trỏ không nhảy sang ô khác', async () => {
-      const g = globalThis as any, D = g.document, raf = g.requestAnimationFrame; let nhay = 0; const oThu = (value: string) => ({ value, readOnly: false, disabled: false, tagName: 'TEXTAREA', focus() { nhay++; } });
+      const g = globalThis as any, D = g.document, raf = g.requestAnimationFrame; let nhay = 0; const oThu = (value: string) => ({ value, readOnly: false, disabled: false, tagName: 'TEXTAREA', dataset: {}, scrollIntoView() {}, focus() { nhay++; } });
       const o1 = oThu('đang gõ'), o2 = oThu(''), hang: any = { querySelectorAll: () => [o1, o2], contains: (x: any) => x === o1 || x === o2, scrollIntoView() { nhay++; } };
       let den: any; await web!.mo((m) => { den = m.denHvBg; return null; })();
       try {

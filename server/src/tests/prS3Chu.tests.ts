@@ -201,7 +201,8 @@ export async function runPrS3ChuTests(t: YThucTestKit) {
     ['Hoàn thành case', /Hoàn thành case/],
     /* PR-PA (§8, mockup pa-dong-bo §7): nút lưu panel Kết quả là "Lưu kết quả" — bỏ khỏi danh sách cấm (D-047 cũ). */
     ['Chọn tuần…', /Chọn tuần…|Tuần khác…|xoá điểm/],
-  ], KY_THUAT);
+    /* Đợt 77d (N586, N587, khung `thiet-ke/v80/luoi-hv.html` chủ SP duyệt 31/12): "Thôi dán" = bỏ vùng vừa dán, về lại lưới; lưới vẫn mở, không phải nút thoát hộp. Chỉ đúng cụm này. */
+  ], [...KY_THUAT, ['web/src/modules/students/BangDan.tsx', "nhan: t('Thôi dán')"]]);
   check('S3 (4) · "Thêm PA" so khớp theo hằng CHU_THEM_PA (không so chuỗi hiển thị); KhungPanel / ConfirmDialog mặc định "Đóng"', () => {
     assert(/CHU_THEM_PA/.test(docNguon('server/src/students/viecHocVien.ts')) && /CHU_THEM_PA/.test(docNguon('web/src/modules/cases/QuickReport.tsx')) && /CHU_THEM_PA/.test(docNguon('shared/domain/sosV4.ts')), 'hằng CHU_THEM_PA');
     assert(/huy\.nhan \?\? \(chan\.daSua \? t\('Huỷ thay đổi'\) : t\('Đóng'\)\)/.test(docNguon('web/src/ui/KhungPanel.tsx')), 'KhungPanel');   // PR-SL I1: chưa sửa → "Đóng"

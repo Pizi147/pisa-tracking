@@ -68,9 +68,9 @@ export type Principal = {
   boTro?: { studentId: number; classId: number | null }[];
   /** N48 (rà bảo mật #1804): true = tắt quyền xem tạm GV lớp cũ (`lopCuTamCo`) và GVCN lớp sắp vào (`lopDenTamCo`, N295 ㉖), GV sắp nhận lớp (`sapNhanCo`, N407 ②). Dùng `khongQuyenTam(p)` / `boLopCu(p)`. */
   khongLopCu?: boolean;
-  /** N368 ④: GV xem hồ sơ HV cùng chi nhánh (`xemCaCnCo`); `xemBaoPh` (N579): TVV còn việc báo PH của HV (`baoPhCuCo`) — chỉ bật bằng `moXemCaCn(p)` ở từng đường GET của trang Hồ sơ HV (+ `POST /dich`: chỉ đọc chữ); mặc định đóng. */
+  /** N368 ④: GV xem hồ sơ HV cùng chi nhánh (`xemCaCnCo`); `xemTvvCu` (N582): TVV đã từng phụ trách HV (`tvvCuCo`) — chỉ bật bằng `moXemCaCn(p)` ở từng đường GET của trang Hồ sơ HV (+ `POST /dich`: chỉ đọc chữ); mặc định đóng. */
   xemCaCn?: boolean;
-  xemBaoPh?: boolean;
+  xemTvvCu?: boolean;
   /**
    * N71 · Q2 (chủ SP 25/11): phân công MÔN đã kết thúc (đổi GV / bỏ người) mà lớp còn bài thi TRƯỚC ngày kết thúc chưa chấm — GV cũ vẫn xem lớp + nhập
    * điểm môn đó (`giuOCu`) tới khi chấm xong; ô nào là việc của ai vẫn theo người lúc thi (`worklist/scoreDebt.ts` `nguoiGiuO`). Đọc cùng câu phiên.
@@ -86,8 +86,8 @@ export const khongQuyenTam = (p: Principal): Principal => ({ ...boXemConViec(p),
 /** N48: bỏ RIÊNG quyền xem tạm GV lớp cũ — danh sách / số đếm (HV của tôi, Lưu trữ, hồ sơ GV): lớp cũ chỉ mở hồ sơ một em, không vào danh sách. Bổ trợ giữ như cũ. */
 export const boLopCu = (p: Principal): Principal => ({ ...p, khongLopCu: true });
 /** N368 ④: bật quyền XEM hồ sơ HV cùng chi nhánh cho đúng một đường đọc. KHÔNG dùng ở đường ghi, danh sách, chuông, việc, xuất tệp, Lưu trữ. */
-export const moXemCaCn = (p: Principal): Principal => ({ ...p, xemCaCn: true, xemBaoPh: true });
-/** Chỉ cờ N368 ④, không kèm N579: danh sách hỏi "người xem mở được hồ sơ những HV nào" (`hvXemDuoc`). */
+export const moXemCaCn = (p: Principal): Principal => ({ ...p, xemCaCn: true, xemTvvCu: true });
+/** Chỉ cờ N368 ④, không kèm N582: danh sách hỏi "người xem mở được hồ sơ những HV nào" (`hvXemDuoc`). */
 export const moXemCaCnRieng = (p: Principal): Principal => ({ ...p, xemCaCn: true });
 
 export type Ctx = {
@@ -348,13 +348,13 @@ export const vaiVoiEm = (p: Pick<Principal, 'grants'>, studentId: number) => vai
 /**
  * PR-27 A1: vai cho luật xem PH (`locLienHe`) — như `vaiVoiEm` nhưng 0 câu khi kết quả không phụ thuộc chi nhánh: không vai nào nhập được liên hệ (GV, BPXL) → [];
  * có vai toàn hệ thống nhập được bất kể vai kèm (Quản trị, QL, TVV) → vai đó. Kết quả luôn bằng `coONhapLienHe(vaiVoiEm(…))`. Chỉ tài khoản nắm vai nhập được ở MỘT SỐ chi nhánh mới đọc chi nhánh em (nhớ theo request).
- * N579: TVV xem hồ sơ nhờ còn việc Trao đổi với PH (`baoPhCuCo`, chỉ đường đọc đã bật cờ) thấy PH như TVV của HV.
+ * N582: TVV xem hồ sơ nhờ đã từng phụ trách HV (`tvvCuCo`, chỉ đường đọc đã bật cờ) thấy PH như TVV của HV.
  */
 export const vaiPhVoiEm = (p: Pick<Principal, 'grants'> & Partial<Principal>, studentId: number): string[] => {
   const nhap = p.grants.filter((g) => g.roleKey !== 'granted' && coONhapLienHe([g.roleKey]));
   const tq = nhap.find((g) => g.branchId === null && (g.roleKey === 'system_admin' || g.roleKey === 'manager' || g.roleKey === 'consultant'));   // vai nhập được BẤT KỂ vai kèm (CX / Admin kiêm GV thì không — `vaiXemHocVien`)
   const vai = !nhap.length ? [] : tq ? [tq.roleKey] : vaiVoiEm(p, studentId);
-  return !coONhapLienHe(vai) && nhap.length && baoPhCuCo(p as Principal, PERMISSIONS.STUDENT_VIEW, { studentId }) ? ['consultant'] : vai;
+  return !coONhapLienHe(vai) && nhap.length && tvvCuCo(p as Principal, PERMISSIONS.STUDENT_VIEW, { studentId }) ? ['consultant'] : vai;
 };
 /**
  * N412 a4: Ghi chú của HV (`students.note`, lộ trình TVV đã tư vấn) — chỉ TVV và Lead TVV ở chi nhánh của em thấy và sửa; người nhiều vai có một vai đó là đủ.
@@ -824,20 +824,18 @@ function xemCaCnCo(p: Principal, permission: string, ctx: Ctx): boolean {
   return p.grants.some((g) => g.roleKey === 'teacher' && g.permissions.has(permission) && grantCovers(g, { studentId: ctx.studentId }));
 }
 /**
- * N579 (chủ SP 31/12): TVV còn GIỮ việc Trao đổi với PH đang mở của HV nay ở chi nhánh khác XEM được hồ sơ HV đó (để gọi PH). Khuôn `xemCaCnCo`, cùng cờ `moXemCaCn`: chỉ các đường đọc của trang
- * Hồ sơ HV, chỉ `ATTEMPT_VIEW` + `STUDENT_VIEW`, chỉ khi hỏi theo HV; đường ghi, danh sách, xuất Excel không bật cờ. Đọc thẳng việc nên xong, bỏ, giao người khác là hết ngay. Việc không giao tay thì người
- * giữ theo luật luôn có vai ở chi nhánh của HV (`nguoiGiuBaoPh`), quyền thật lo. Việc GIAO TAY (`giao_boi`) cho TVV chưa từng đứng tên HV thì không mở hồ sơ
- * (`tvvCuLamNot` để trống `giao_boi`). Một câu mỗi request cho mọi HV (chỉ mục `idx_viec_bao_ph_giao`).
+ * N582 (chủ SP 31/12, thay điều kiện của N579): TVV đã từng đứng tên HV XEM được hồ sơ HV đó, còn việc hay không, HV nay ở chi nhánh nào. Khuôn `xemCaCnCo`, cùng cờ `moXemCaCn`: chỉ các đường đọc của trang
+ * Hồ sơ HV, chỉ `ATTEMPT_VIEW` + `STUDENT_VIEW`, chỉ khi hỏi theo HV; đường ghi, danh sách, xuất Excel không bật cờ. Hết vai TVV thì hết xem. `hv_tvv_da_giu` do trigger ghi mỗi lần đổi TVV; được giao tay một việc
+ * mà chưa từng đứng tên thì không có dòng. Một câu mỗi request cho mọi HV (chỉ mục `idx_hv_tvv_da_giu_user`).
  */
-const hvConBaoPh = (uid: number): ReadonlySet<number> => nho('hv-bao-ph:' + uid, () => new Set((db().prepare(
-  `SELECT DISTINCT v.student_id AS id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.phu_trach_id = ? AND v.trang_thai = 'mo' AND (v.giao_boi IS NULL OR s.consultant_user_id = v.phu_trach_id)`).all(uid) as { id: number }[]).map((r) => r.id)));
-function baoPhCuCo(p: Principal, permission: string, ctx: Ctx): boolean {
-  if (!p.xemBaoPh || p.khongLopCu || !ctx.studentId || (permission !== PERMISSIONS.ATTEMPT_VIEW && permission !== PERMISSIONS.STUDENT_VIEW)) return false;
-  return p.grants.some((g) => laVaiThat(g, 'consultant') && g.permissions.has(permission)) && hvConBaoPh(p.userId).has(ctx.studentId);
+const hvTungGiu = (uid: number): ReadonlySet<number> => nho('hv-tvv-cu:' + uid, () => new Set((db().prepare('SELECT student_id AS id FROM hv_tvv_da_giu WHERE user_id = ?').all(uid) as { id: number }[]).map((r) => r.id)));
+function tvvCuCo(p: Principal, permission: string, ctx: Ctx): boolean {
+  if (!p.xemTvvCu || p.khongLopCu || !ctx.studentId || (permission !== PERMISSIONS.ATTEMPT_VIEW && permission !== PERMISSIONS.STUDENT_VIEW)) return false;
+  return p.grants.some((g) => laVaiThat(g, 'consultant') && g.permissions.has(permission)) && hvTungGiu(p.userId).has(ctx.studentId);
 }
-/** N368 ④, N579: người xem vào hồ sơ CHỈ nhờ cùng chi nhánh, hoặc nhờ còn việc Trao đổi với PH → nhãn "Chỉ xem". */
+/** N368 ④, N582: người xem vào hồ sơ CHỈ nhờ cùng chi nhánh, hoặc nhờ đã từng phụ trách HV → nhãn "Chỉ xem". */
 export function chiXemCaCn(p: Principal, studentId: number, classId: number | null): boolean {
-  return (xemCaCnCo(p, PERMISSIONS.STUDENT_VIEW, { studentId }) || baoPhCuCo(p, PERMISSIONS.STUDENT_VIEW, { studentId })) && !canGoc(boXemConViec(p), PERMISSIONS.ATTEMPT_VIEW, { classId, studentId })
+  return (xemCaCnCo(p, PERMISSIONS.STUDENT_VIEW, { studentId }) || tvvCuCo(p, PERMISSIONS.STUDENT_VIEW, { studentId })) && !canGoc(boXemConViec(p), PERMISSIONS.ATTEMPT_VIEW, { classId, studentId })
     && !lopCuXem(p, studentId) && !lopDenXem(p, studentId);
 }
 
@@ -967,7 +965,7 @@ function teacherAllowsGoc(p: Principal, permission: string, ctx: Ctx): boolean {
 export function can(p: Principal, permission: string, ctx: Ctx = {}): boolean {
   return canGoc(p, permission, ctx) || lopCuTamCo(p, permission, ctx) || lopDenTamCo(p, permission, ctx)   // N48, N295 ㉖: ngoại lệ lớp cũ / lớp sắp vào chỉ hỏi khi quyền thật không cho
     || sapNhanCo(p, permission, ctx)   // N407 ②: GV sắp nhận lớp
-    || xemCaCnCo(p, permission, ctx) || baoPhCuCo(p, permission, ctx);   // N368 ④, N579: chỉ đường GET đã bật cờ
+    || xemCaCnCo(p, permission, ctx) || tvvCuCo(p, permission, ctx);   // N368 ④, N582: chỉ đường GET đã bật cờ
 }
 /**
  * VAI-0 (N77, chủ SP 26/11 "cứ cho xếp hết toàn bộ"): quyền LỊCH của BPXL phủ MỌI chi nhánh — xem / xếp / dời lịch Test ở chi nhánh nào cũng được. Quyền khác của

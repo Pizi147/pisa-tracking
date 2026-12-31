@@ -54,12 +54,12 @@ export async function runPrTvvThemTests(t: any) {
     assert(ma(() => them(QL, { consultantUserId: 'abc' })) === 400, 'id lạ phải 400');
   }));
 
-  check('TVV-THEM-3 · cột chữ "TVV" (dán Excel) khớp tên TVV chi nhánh lớp → gán; không khớp → lưu ý, trống', () => thu(() => {
+  check('TVV-THEM-3 · cột chữ "TVV" (dán Excel) khớp tên TVV chi nhánh lớp → gán; không khớp → ô sai tới khi chọn lại hoặc để trống (đợt 77d)', () => thu(() => {
     const idTvv = tao('MB');
     const ten = (conn.prepare('SELECT full_name n FROM users WHERE id = ?').get(idTvv) as any).n as string;
     const sid = them(QL, { consultant: ten.toUpperCase() });
     assert(tvvCua(sid) === idTvv, `khớp tên: ${tvvCua(sid)}`);
     const pv = intake.previewIntake(QL, { classId: LOP, rows: [{ fullName: 'B', consultant: 'Không Ai Tên Này' }] });
-    assert(pv.rows[0].consultantUserId === null && pv.rows[0].issues.some((i: any) => i.field === 'consultantUserId' && i.muc === 'luu_y'), JSON.stringify(pv.rows[0].issues));
+    assert(pv.rows[0].consultantUserId === null && pv.rows[0].issues.some((i: any) => i.field === 'consultantUserId' && i.muc === 'loi'), JSON.stringify(pv.rows[0].issues));
   }));
 }

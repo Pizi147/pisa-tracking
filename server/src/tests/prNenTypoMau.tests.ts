@@ -78,6 +78,10 @@ export async function runPrNenTypoMauTests(t: YThucTestKit) {
       if (n === 17 && m[1].trim() === '.hvl-ma') continue;
       /* Bàn giao, Nhận Case, Chuyển lớp (Đợt 43b-2, khung v75 màn 11 `y/a-9.css` `.a-dong`, `.a-khoi li`, `.a-bg-hv>header`, chủ SP duyệt): dòng cảnh báo, dòng Case đổi GV, đầu mỗi HV 15. */
       if (n === 15 && ['.cs-dong', '.cl-case', '.bg-hv-dau'].includes(m[1].trim())) continue;
+      /* Đợt 77b (khung `thiet-ke/v80` `bao-cao-ph`, `khung-sos`, chủ SP duyệt 31/12, N587): dòng gập Tham khảo và dòng "Bạn cần làm" 15. */
+      if (n === 15 && ['.tk-dau', '.can-v'].includes(m[1].trim())) continue;
+      /* Phiếu Bàn giao ba nhóm (Đợt 77c, khung `thiet-ke/v80/ban-giao.html`, chủ SP duyệt 31/12, N585 ⑧): đầu nhóm, trường và ô nhận xét 15. Chỉ lớp `bn-`, `bg-`. */
+      if (n === 15 && ['.bn-dau', '.bg-tr', '.bg-tr > dd > .field', '.bg-o .nd', '.bg-kh .bg-o textarea.field'].includes(m[1].trim())) continue;
       /* Trang Duyệt (Đợt 42c, khung v75 màn 5 `y/a-9.css` `.a-khung-dy`, `.a-dy2-d>button`, `.a-dy2-ct>header h2`, chủ SP duyệt): khung thẻ, dòng danh sách, bảng Đã xử lý, hạn 15; ô chính 17; tên thẻ 18. */
       if (n === 15 && ['.dyk', '.dyc2-mo', '.dyc-bang > table', '.kgv .dyc-hn'].includes(m[1].trim())) continue;
       if ((n === 17 && m[1].trim() === '.dyk > div > dd > b:first-child') || (n === 18 && m[1].trim() === '.dyc2-ct > header h2')) continue;

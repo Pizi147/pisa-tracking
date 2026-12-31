@@ -436,10 +436,10 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     /* Sau merge GD-7 (#1653): CasePanel đã gập lịch sử + nhật ký PA bằng `LichSuGap` — giữ bản GD-7. */
     assert(/<LichSuGap so=\{lichSu\.length\}/.test(c) && /<LichSuGap so=\{soNhatKy\}/.test(c) && !/<details className="group">/.test(c), 'lịch sử Case / nhật ký PA chưa dùng LichSuGap');
   });
-  check('GD-6 → Đợt 42b (khung v75) · đầu trang: bốn số trong thẻ, badge lớp cạnh tên, TVV đứng trước GVCN; GV không badge "việc quá hạn của lớp"; tab Ý thức có thang vạch', () => {
+  check('GD-6 → Đợt 42b (khung v75) · đầu trang: bốn số trong thẻ, badge lớp cạnh tên, không danh sách TVV (N585 ⑥); GV không badge "việc quá hạn của lớp"; tab Ý thức có thang vạch', () => {
     const s = doc('web/src/modules/classes/DauTrangLop.tsx');
     assert(/<dl className="lop-so" aria-label=\{t\('Số của lớp'\)\}>/.test(s) && /\{bConLai\.hien\.map\(nutBadge\)\}/.test(s) && s.indexOf('{chipBadge}') > 0 && s.indexOf('{chipBadge}') < s.indexOf('<section className="card hs-dau"'), 'badge lớp phải ở hàng tên');
-    assert(/<DongNguoi tvv=\{tomTat\?\.tvv \?\? \[\]\}/.test(s), 'thiếu TVV ở thẻ đầu lớp (N506 thay lời 25)');
+    assert(/<DongNguoi /.test(s) && !/<DongNguoi tvv=/.test(s), 'thẻ đầu lớp còn danh sách TVV (N585 ⑥)');
     /* E-10: vai quản lý theo cờ máy chủ (Head / Quản trị / CX), GV vẫn không có badge. */
     assert(s.includes('const laQl = laVaiQuanLy(session?.roles)') && s.includes('soViecQuaHan: laQl ? soViecQuaHan : 0'), '[XM-2] GV còn badge "việc quá hạn của lớp"');
     /* NHẸ HƠN PR-6 (v23 ⑧ Y2): hộp thang tab lớp = thanh bước (`ThangYThuc`) + các lần xử lý — thay dòng thang vạch (lời 28, 36). */

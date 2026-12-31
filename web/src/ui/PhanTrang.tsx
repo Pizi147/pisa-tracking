@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type RefObject } from 'react';
 import { CO_TRANG, CO_TRANG_MAC_DINH, catTrang, laCoTrang, type CoTrang } from '@shared/domain/index.ts';
 import { useSession } from '../lib/session.tsx';
+import { MuiChev } from './HangNhom.tsx';
 import { t } from '@shared/i18n/index.ts';
 
 /**
@@ -68,10 +69,10 @@ export function PhanTrang({ duoi, ...p }: ThanhPhanTrang & { duoi?: boolean }) {
   return (
     <nav ref={duoi ? undefined : p.dauBang} aria-label={duoi ? t('Phân trang cuối bảng') : t('Phân trang')}
       className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 py-1.5 text-xs text-slate-400 print:hidden">
-      <span className="tabular-nums text-slate-300">{p.dau + 1}–{p.cuoi} / {p.tong} {p.donVi}</span>
+      <span className="tabular-nums text-slate-300">{p.dau + 1}–{p.cuoi}/{p.tong} {p.donVi}</span>
       <span className="flex items-center gap-0.5">
         <button type="button" className={`${nut} bg-transparent text-slate-300 disabled:opacity-40`} disabled={p.trang <= 1} onClick={() => doi(p.trang - 1)} aria-label={t('Trang trước')}>‹</button>
-        <span className="tabular-nums sm:hidden">{p.trang} / {p.soTrang}</span>
+        <span className="tabular-nums sm:hidden">{p.trang}/{p.soTrang}</span>
         {so.map((n, i) => (
           <span key={n} className="hidden items-center sm:inline-flex">
             {i > 0 && n - so[i - 1] > 1 && <span aria-hidden className="px-0.5">…</span>}
@@ -85,7 +86,7 @@ export function PhanTrang({ duoi, ...p }: ThanhPhanTrang & { duoi?: boolean }) {
         <span>{t('Mỗi trang')}</span>
         {CO_TRANG.map((n) => (
           <button key={n} type="button" aria-pressed={n === p.co} onClick={() => p.onCo(n)}
-            className={`${nut} ${n === p.co ? 'bg-[color:var(--accent-soft)] font-semibold text-slate-100' : 'bg-transparent text-slate-400 hover:text-slate-200'}`}>{n}</button>
+            className={`${nut} ${n === p.co ? 'bg-[color:var(--accent-soft)] font-semibold text-slate-100 shadow-[inset_0_0_0_1px_var(--accent)]' : 'bg-transparent text-slate-400 hover:text-slate-200'}`}>{n}</button>
         ))}
       </span>}
     </nav>
@@ -93,7 +94,7 @@ export function PhanTrang({ duoi, ...p }: ThanhPhanTrang & { duoi?: boolean }) {
 }
 
 /**
- * B13 (audit-ui 08/11) — PANEL SỐ: không phân trang, không chọn cỡ. Hiện 20 dòng đầu, cuối danh sách "Xem thêm n {đơn vị}" (mỗi lần thêm 20).
+ * B13 (audit-ui 08/11) — PANEL SỐ: không phân trang, không chọn cỡ. Hiện 20 dòng đầu, cuối danh sách "Xem thêm n" (mỗi lần thêm 20), hết thì "Thu gọn" (N589).
  * Danh sách đã nạp MỘT lần (cắt ở máy khách) → "Xem thêm" không gọi máy chủ. Đổi tab / bộ lọc (`khoa`) → về 20 dòng.
  *
  *   const xt = useXemThem(rows.length, khoaLoc);  …  xt.cat(rows).map(…)  …  <XemThem {...xt} donVi="Case" />
@@ -103,20 +104,31 @@ export function useXemThem(tong: number, khoa: string) {
   const [so, setSo] = useState(BUOC_XEM_THEM);
   useEffect(() => { setSo(BUOC_XEM_THEM); }, [khoa]);
   return {
-    so, con: Math.max(0, tong - so),
+    so, con: Math.max(0, tong - so), moThem: tong > BUOC_XEM_THEM && so > BUOC_XEM_THEM,
     them: () => setSo((s) => s + BUOC_XEM_THEM),
+    thu: () => setSo(BUOC_XEM_THEM),
     /** Dòng thứ `i` (0-based) đang bị ẩn → mở rộng tới nó (dòng `?dong=` về từ hồ sơ). */
     hienToi: (i: number) => setSo((s) => (i < s ? s : Math.ceil((i + 1) / BUOC_XEM_THEM) * BUOC_XEM_THEM)),
     cat: <T,>(ds: readonly T[]) => ds.slice(0, so),
   };
 }
 
-/** Nút "Xem thêm n {đơn vị}" cuối danh sách panel — hết dòng ẩn thì không hiện. */
-export function XemThem({ con, them, donVi }: { con: number; them: () => void; donVi: string }) {
-  if (con <= 0) return null;
+/**
+ * N589: MỞ THÊM DÒNG, một nút cả web — "Xem thêm 13" + mũi tên, mở tại chỗ, bấm nữa thì "Thu gọn". Sang trang khác thì ghi "Xem tất cả ›", không dùng nút này.
+ * `n` = số dòng sẽ hiện thêm · `donVi` chỉ vào tên đọc ("Xem thêm 13 HV") · `gon` = đứng trong dòng chữ, không chiếm hết bề ngang.
+ */
+export function NutXemThem({ n, mo, onBam, donVi, gon, cl = '' }: { n: number; mo: boolean; onBam: () => void; donVi?: string; gon?: boolean; cl?: string }) {
   return (
-    <div className="-mx-4 flex justify-center border-t px-4 py-3 print:hidden" style={{ borderColor: 'var(--line)' }}>
-      <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={them}>{t('Xem thêm {n} {dv}', { n: Math.min(con, BUOC_XEM_THEM), dv: donVi })}</button>
-    </div>
+    <button type="button" className={`xem-them print:hidden ${gon ? 'gon' : ''} ${cl}`} aria-expanded={mo} onClick={onBam}
+      aria-label={!mo && donVi ? t('Xem thêm {n} {dv}', { n, dv: donVi }) : undefined}>
+      {mo ? t('Thu gọn') : t('Xem thêm {n}', { n })}
+      <MuiChev noi nho mo={false} cl={mo ? '[&>svg]:-rotate-90' : '[&>svg]:rotate-90'} />
+    </button>
   );
+}
+
+/** `NutXemThem` cho danh sách nạp dần (`useXemThem`) — ít hơn một nấc thì không hiện. */
+export function XemThem({ con, moThem, them, thu, donVi, cl = '-mx-4' }: { con: number; moThem: boolean; them: () => void; thu: () => void; donVi: string; cl?: string }) {
+  if (con <= 0 && !moThem) return null;
+  return <div className={cl}><NutXemThem n={Math.min(con, BUOC_XEM_THEM)} mo={con <= 0} onBam={con <= 0 ? thu : them} donVi={donVi} /></div>;
 }

@@ -46,7 +46,7 @@ export async function runPrOv13cTests(t: YThucTestKit) {
   check('OV13c-1 · Case SOS FT cùng mục + lớp + người → MỘT dòng (khác MT / tuần / SOS); khác lớp → tách; Thêm PA gộp như mọi Case', () => {
     for (const group of ['xac_nhan_pa', 'ghi_nhan_xet', 'no_plan']) {
       const g = d.gopViecTheoLop([v({ group, key: `${group}:1` }), v({ group, key: `${group}:2`, studentId: 2, contextLabel: 'MT2', sos: 1, tuanThi: '2026-09-14' })], nhan);
-      assert(g.length === 1 && g[0].con.length === 2 && g[0].sos === 3, `${group}: phải gộp (${g.length} dòng)`);
+      assert(g.length === 1 && g[0].con.length === 2 && JSON.stringify([g[0].sos, g[0].demSos]) === '[null,{"1":1,"3":1}]' /* N585: khác mức → số HV từng mức */, `${group}: phải gộp (${g.length} dòng)`);
       assert(g[0].tieuDe === `${nhan(group)} · CP FT 139 · 2 HV`, `dòng: ${g[0].tieuDe}`);
       assert(d.gopViecTheoLop([v({ group, key: 'a' }), v({ group, key: 'b', studentId: 2, classId: 11 })], nhan).length === 2, `${group} khác lớp: tách`);
     }

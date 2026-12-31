@@ -63,8 +63,8 @@ export async function runPrOv9Tests(t: YThucTestKit) {
     assert(tach('7 kck') === JSON.stringify({ target: 7, kck: true }), tach('7 kck'));
     assert(tach('KCK') === JSON.stringify({ target: null, kck: true }) && tach('-') === tach('KCK'), tach('KCK'));
     assert(tach(6.5) === JSON.stringify({ target: 6.5, kck: false }) && tach('') === JSON.stringify({ target: null, kck: false }), tach(6.5));
-    assert(d.hienTargetKck(6.5, true) === '6.5 · KCK' && d.hienTargetKck(null, true) === '— · KCK'
-      && d.hienTargetKck(6.5, false) === '6.5' && d.hienTargetKck(null, false) === '—', 'hiện Target + KCK');
+    assert(d.hienTargetKck(6.5, true) === '6.5 · KCK' && d.hienTargetKck(null, true) === '– · KCK'
+      && d.hienTargetKck(6.5, false) === '6.5' && d.hienTargetKck(null, false) === '–', 'hiện Target + KCK');
     assert(d.chuTargetKck(6.5, true) === '6.5 KCK' && d.chuTargetKck(null, true) === 'KCK' && d.chuTargetKck(6, false) === '6.0', 'chữ ô Target');
   });
 
@@ -91,7 +91,7 @@ export async function runPrOv9Tests(t: YThucTestKit) {
     const rev = one('SELECT * FROM cycle_target_revisions WHERE cycle_id = ? ORDER BY id DESC', x.cid);
     assert(rev.old_target === null && rev.old_khong_cam_ket === 1 && rev.new_target === 6.5 && rev.new_khong_cam_ket === 1, JSON.stringify(rev));
     const ht = one(`SELECT title FROM journey_events WHERE ref_table = 'cycle_target_revisions' AND ref_id = ?`, rev.id);
-    assert(ht?.title === 'Đổi Target — · KCK → 6.5 · KCK', ht?.title);
+    assert(ht?.title === 'Đổi Target – · KCK → 6.5 · KCK', ht?.title);
     cycles.updateCycle(P.mbManager, x.cid, { targetScore: '7 KCK', lyDo: 'HV nâng Target' });
     assert(cy(x.sid).target_score === 7 && cy(x.sid).khong_cam_ket === 1, JSON.stringify(cy(x.sid)));
   });

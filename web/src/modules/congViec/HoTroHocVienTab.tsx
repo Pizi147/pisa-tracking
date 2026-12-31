@@ -57,14 +57,15 @@ import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
 import { ChonLop } from '../../ui/ChonLop.tsx';
-import { ChonNguoiXem } from './ChonNguoiXem.tsx';
+import { ChonNguoiXem, NutBoXem, type NguoiChon } from './ChonNguoiXem.tsx';
+import { CotNhom } from './CotNhom.tsx';
 import { useDaXong } from './useDaXong.ts';
 import { congDemPhien, datNhomXo, dongCuaViec, dongCuaViecKhac, dongMoCase, ghepMucXong, gopVuaXong, matNgoaiPhien, nhomDangXo, trangThaiTu, trangThaiXem, xepDeHien } from './vuaXong.ts';
 import { boDau } from '@shared/huongDan/kieu.ts';
 import {
   LOC_NHANH_LABEL, NHOM_VIEC_LABEL, demLocNhanh, donViDem, khoaGopCua, khopLocNhanh, nhomViecCua, nhomCuaViec, tabCuaLoai, tabTuThamSo, TAB_CV, tabCuaViec, nhanTabCv, dongTab, chiaMucTab, chiaMoiViec, chiaTuanXong, badgeTab,
   LOC_NHANH, viecTiepTheo, chenTheoViTri, choDaiVuaLuu, soMucPanel, type LocNhanh, type BadgeTab, type MauMuc, mauMuc, demDongViec, laViecChamCheo,
-  LOC_NGUOI_VIEC, LOC_NGUOI_VIEC_LABEL, LOAI_HAN_CUA_VIEC, INTERVENTION_KIND_LABEL, khopNguoiViec, boViecLacKhoiUrl, dongCuaToi, type DemYeuCau, type LocNguoiViec,
+  LOC_NGUOI_VIEC, LOC_NGUOI_VIEC_LABEL, LOAI_HAN_CUA_VIEC, INTERVENTION_KIND_LABEL, khopNguoiViec, locNhieuNguoi, boViecLacKhoiUrl, dongCuaToi, type DemYeuCau, type LocNguoiViec,
   NHAN_LOAI_VIEC, giaoCuaDong, type PaDangChay, viecGapCuaGv, tabCuaAdmin, tabAdminCua, NHAN_TAB_ADMIN, gopDiemAdmin, nguoiCoViecCham, addDaysIso, coDichLienKetCongViec,
   khoaDongGiao, khopTimViec, lopCuaCacViec, viecCuaLop,
   quaHanMuc,
@@ -215,7 +216,9 @@ export function HoTroHocVienTab() {
   const vaiGrant = (session?.grants ?? []).map((g) => ({ vai: g.vaiThat ?? g.role, cn: g.branchId }));
   const coVai = (v: string, cn?: 'co' | 'khong') => vaiGrant.some((g) => g.vai === v && (!cn || (cn === 'co') === (g.cn != null)));
   const nhanChon = !laQuanLy ? null : chiChamDiem || coVai('system_admin') || coVai('manager') || coVai('branch_director') ? t('Chọn người')
-    : coVai('lead_consultant', 'co') ? t('Chọn TVV') : coVai('scheduler', 'khong') ? t('Chọn BPXL') : null;
+    : null;
+  /* N585: Lead TVV, Lead BPXL chọn người ở cột phải (`CotNhom`), không có nút trên hàng lọc. */
+  const tenDoi = !laQuanLy || nhanChon ? null : coVai('lead_consultant', 'co') ? t('TVV') : coVai('scheduler', 'khong') ? t('CVXL') : null;
   const [tenNguoi, setTenNguoi] = useState<{ id: number; ten: string } | null>(null);
   /* KHUÔN A (25/11): Chấm Speaking — `lc=` lớp đang mở ở panel (mỗi lớp một dòng). */
   const lopCham = Number(params.get('lc')) || null;
@@ -298,16 +301,18 @@ export function HoTroHocVienTab() {
   /* N274 (PR-59): Lead TVV "Của TVV" — việc người phụ trách giữ vai TVV (`ownerVai`, máy chủ kèm cho Lead TVV). N561: "Của BPXL" của Lead BPXL = tổng từng người: không lọc theo hạn, không bỏ việc của người kiêm vai quản lý (`ownerQl`). */
   const khopNguoi = (it: WorkItem, ai: typeof nguoi) => (typeof ai === 'number' ? !chiChamDiem || it.ownerId === ai : ai === 'gv' && laLeadBpxl ? !it.mine : khopNguoiViec(it, ai)
     && (ai !== 'gv' || (viecGapCuaGv(it, homNay) && (!laLeadTvv || !!it.ownerVai?.includes('consultant')))));
-  const trongNguon = (it: WorkItem) => khopNguoi(it, nguoi)
-    /* Việc không gắn lớp (`cn` null) hiện ở mọi chi nhánh (như khung — không bao giờ giấu việc). */
-    && (cnLoc == null || it.cn == null || it.cn === cnLoc);
+  /* N583: xem việc của nhiều người thì lọc và đếm theo TỪNG VIỆC như Tổng quan (`locNhieuNguoi`). "Chưa có người" vẫn theo dòng, cùng số với tin chuông. */
+  const locNguoi = (ds: readonly WorkItem[], ai: typeof nguoi): WorkItem[] => (laQuanLy && (ai === 'gv' || ai === 'tat-ca') && loc !== 'chua-nguoi'
+    ? locNhieuNguoi(ds, (it) => khopNguoi(it, ai)) : ds.filter((it) => khopNguoi(it, ai)));
+  /* Việc không gắn lớp (`cn` null) hiện ở mọi chi nhánh (như khung — không bao giờ giấu việc). */
+  const trongCn = (it: WorkItem, cn: number | null) => cn == null || it.cn == null || it.cn === cn;
+  const trongNguon = (it: WorkItem) => trongCn(it, cnLoc) && locNguoi([it], nguoi).length > 0;
   /* PTA rà #2001 (v23 ④ A1): Admin — dòng Điểm gộp một lớp · đợt; panel lớp đọc lại dòng gốc (`dsGoc`). */
-  const tatCaViec = useMemo(() => { const ds = dsGoc.filter(trongNguon); return chiChamDiem && nguoi !== 'toi' ? gopDiemAdmin(ds) : ds; }, [dsGoc, nguoi, cnLoc, homNay, chiChamDiem]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const tatCaViec = useMemo(() => { const ds = locNguoi(dsGoc.filter((it) => trongCn(it, cnLoc)), nguoi); return chiChamDiem && nguoi !== 'toi' ? gopDiemAdmin(ds) : ds; }, [dsGoc, nguoi, cnLoc, homNay, chiChamDiem, loc]);   // eslint-disable-line react-hooks/exhaustive-deps
   const dsCn = laGvThuong ? data?.chiNhanh ?? [] : [];
   const maCn = useMemo(() => new Map(dsCn.map((b) => [b.id, b.code])), [dsCn]);
   /* RA-LOI-0711i: số trên dải chi nhánh = cùng bộ lọc với số đầu trang (người · khung · loại việc), chỉ khác chi nhánh — "Tất cả" = số đầu trang. */
-  const demCn = (id: number | null) => demDongViec(theoKhung(dsGoc.filter((it) => khopNguoi(it, nguoi)
-    && (id == null || it.cn == null || it.cn === id)))).n;
+  const demCn = (id: number | null) => demDongViec(theoKhung(locNguoi(dsGoc.filter((it) => trongCn(it, id)), nguoi))).n;
   /* S11: số trên công tắc khung đếm DÒNG (`demDongViec`), cùng đơn vị đầu nhóm. */
   const demKhung = useMemo(() => ({
     ft: demDongViec(tatCaViec.filter((it) => it.khung === 'ft')).n,
@@ -877,7 +882,7 @@ export function HoTroHocVienTab() {
   };
   const nutXoaLoc = <button type="button" className="btn btn-sm" onClick={xoaLoc}>{dangTim ? t('Bỏ tìm và lọc') : t('Xoá lọc')}</button>;
   /* N141: tên người đang xem — bộ chọn báo khi chọn; mở bằng địa chỉ thì lấy từ dòng việc đã nạp. */
-  const tenGvChon = typeof nguoi === 'number' ? ((tenNguoi?.id === nguoi ? tenNguoi.ten : null) ?? dsGoc.find((x) => x.ownerId === nguoi)?.owner ?? null) : null;
+  const tenGvDong = typeof nguoi === 'number' ? ((tenNguoi?.id === nguoi ? tenNguoi.ten : null) ?? dsGoc.find((x) => x.ownerId === nguoi)?.owner ?? null) : null;
   /* Chip bộ lọc đến từ link (Tổng quan, chuông): mỗi chip có ✕ (C10). */
   const chipLoc: { k: string; nhan: string; bo: () => void }[] = [
     /* CV-1 (N93): bỏ "Lọc thêm" — lọc hạn chỉ còn đến từ link (chip ✕); Khẩn cấp là chip bật / tắt trên hàng phạm vi. */
@@ -888,7 +893,7 @@ export function HoTroHocVienTab() {
     /* DEM-VIEC (chủ SP 18/11: Công việc "3 việc" trong khi Tổng quan "85 việc" — khung Fast Track nhớ trên máy, nằm kín trong "Lọc thêm"): bộ lọc phụ đang bật
        luôn hiện thành chip ✕ (kể cả khi "Lọc thêm" đóng) — số đầu trang theo đúng bộ lọc đang thấy. */
     ...(khung !== 'tat-ca' ? [{ k: 'khung', nhan: khung === 'ft' ? 'Fast Track' : t('Lớp thường'), bo: () => { nhoKhung('cong-viec', 'tat-ca'); setParam('khung', 'tat-ca'); } }] : []),
-    ...(typeof nguoi === 'number' && !nhanChon ? [{ k: 'gv', nhan: tenGvChon ?? t('một GV'), bo: () => setParam('nguoi', null) }] : []),   // N141: có bộ chọn thì ✕ cạnh tên
+    ...(typeof nguoi === 'number' && !nhanChon && !tenDoi ? [{ k: 'gv', nhan: tenGvDong ?? t('một GV'), bo: () => setParam('nguoi', null) }] : []),   // N141: có bộ chọn thì ✕ cạnh tên
   ];
   /* Chờ bạn duyệt — OV-15h1: đếm theo chi nhánh đang lọc (cùng `cn` hộp thẻ đọc); SUA-LOI-CV: đang xem việc MỘT GV thì không có (yêu cầu là của người xem). */
   const [khuDuyet, setKhuDuyet] = useState<HTMLDivElement | null>(null);
@@ -923,6 +928,9 @@ export function HoTroHocVienTab() {
   const dongLop = useMemo(() => (laGv ? dungLopCuaToi(session?.assignments ?? [], dsGoc, data?.testSapToi, moCaDong, data?.lopKetThuc, data?.lopTungDay) : []),
     [laGv, session?.assignments, dsGoc, data?.testSapToi, data?.lopKetThuc, data?.lopTungDay]);
   const [xemLop, setXemLop] = useState(false);
+  /* Phạm vi (Của tôi · Của TVV · Tất cả) đang xem trước khi mở một người: bấm lại người đó hay ✕ thì về đây. */
+  const pvTruoc = useRef<string>(nguoiMacDinh);
+  if (typeof nguoi !== 'number') pvTruoc.current = nguoi;
   /* GD-8 (mockup v21 ④, [XM-13]): trang đầu TVV — MỘT GET em + chỉ số (`/tong-quan/tvv/em`); việc từng em từ `/my-work` đã nạp. */
   const hvTvv = useApi<{ em: EmTvv[]; chiSo?: ChiSoTvv }>(laTvv ? '/tong-quan/tvv/em' : null, [laTvv]);
   /* N458 (chủ SP 25/12): MỘT nút "+ Task" cho mọi vai — khung có sẵn theo quyền trong phiên. TVV (GD-8 ④ R4.5): Hỏi tình hình chọn trong HV của tôi đã nạp. */
@@ -932,7 +940,7 @@ export function HoTroHocVienTab() {
   /* CV-1 (mockup b9): chip Khẩn cấp bật → đếm theo chip. */
   const tong = useMemo(() => { const ds = loc === 'khan' ? locItems : items; return soTheoHan(demDongViec(laQuanLy ? ds : dongCuaToi(ds))); }, [items, locItems, loc, laQuanLy]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* NHẸ HƠN PR-2a: số trên nút "Của GV" = số quá hạn của GV (cùng lọc quá hạn + sắp đến) — chỉ khi danh sách "tất cả" đã nạp (đang ở Của GV / Tất cả), +0 request. */
-  const soGvQuaHan = laQuanLy && data && nguoi !== 'toi' && typeof nguoi !== 'number' ? demDongViec(theoKhung(((ds) => (chiChamDiem ? gopDiemAdmin(ds) : ds))(dsGoc.filter((x) => khopNguoi(x, 'gv'))))).quaHan : null;
+  const soGvQuaHan = laQuanLy && data && nguoi !== 'toi' && typeof nguoi !== 'number' ? demDongViec(theoKhung(((ds) => (chiChamDiem ? gopDiemAdmin(ds) : ds))(locNguoi(dsGoc, 'gv')))).quaHan : null;
   const conViec = useMemo(() => demDongViec(tatCaViec).n > 0, [tatCaViec]);
   const chiCc = !conViec && tatCaViec.some(laViecChamCheo);
   /* brief 7: việc của người khác (QL xem GV / Tất cả) = theo dõi; `chiXem` = đang xem đúng một GV. Việc chưa có người (Phân công…) không phải của ai — làm được. */
@@ -981,7 +989,15 @@ export function HoTroHocVienTab() {
   const moGiaoViec = () => boChuRoi(() => { if (chon) dong(); if (theId) setParam('the', null); if (theoChon) setParam('theo', null); setGiaoViec(true); });
   const coPanel = !!(chon || theoChon || giaoViec);   // thẻ duyệt (`the=`) mở tại dòng (v24 H1) — không cột phải, đầu trang không co
   /* KHUÔN A (24/11): chưa mở panel: danh sách rộng hết khung (GV / TVV: cạnh khối phải 420 px); mở panel 720 → danh sách min(680 px, 100vw − 784 px), không co thêm. */
-  const coBen = (laGv || laTvv) && tab !== 'duyet' && tab !== 'theo-doi' && !data?.scopeEmpty;
+  const coBen = (laGv || laTvv || !!tenDoi) && tab !== 'duyet' && tab !== 'theo-doi' && !data?.scopeEmpty;
+  const coNhom = coBen && !!tenDoi;
+  /* N585: số của từng người trong nhóm (đường của hộp Chọn người). Chỉ tải khi cột đang hiện; cột ẩn (panel mở, Chờ duyệt, Đang theo dõi, màn hẹp đang xem Việc)
+     thì giữ đường cũ, làm mới hoãn tới lúc cột hiện lại. */
+  const manHep = useManHinh(MAN_HEP), duongNhom = useRef<string | null>(null);
+  const hienNhom = coNhom && !coPanel && !(viec && !data) && (!manHep || xemLop);   // mở thẳng một việc: đang tải thì chờ, panel sắp che cột
+  if (hienNhom) duongNhom.current = `/my-work/nguoi-chon${branchId ? `?branchId=${branchId}` : ''}`;
+  const nhomLead = useApi<{ ds: NguoiChon[] }>(duongNhom.current, [], { giuCu: true, hoanTaiLai: hienNhom ? null : 'an' });
+  const tenGvChon = tenGvDong ?? nhomLead.data?.ds.find((n) => n.id === nguoi)?.ten ?? null;
   const [thu, doiThu] = useThuCot(uid ?? null, coPanel);
   const moTheo = (d: DongTd) => { setTheoDong(d); const x = new URLSearchParams(params); x.delete('viec'); x.set('theo', khoaTheo(d)); setParams(x, { replace: true }); };   // bỏ `viec`: việc chỉ xem mở từ chuông không hiện lại khi đóng
   /* Mở từ link chuông: địa chỉ còn `theo-doi=` → bỏ cả hai, không thì panel tự mở lại. */
@@ -1017,7 +1033,7 @@ export function HoTroHocVienTab() {
   const coBaoMat = !!chiBl;
   const anTrenDienThoai = chon || theId || theoChon || coBaoMat || giaoViec ? 'max-lg:hidden' : '';
   /* GD-1 (mockup v21 K8): < 1024 px không có khung phải — công tắc "Việc · Lớp của tôi" thay hai cột. */
-  const xemLopHep = (laGv || laTvv) && xemLop && !chon && !theId;
+  const xemLopHep = (laGv || laTvv || coNhom) && xemLop && !chon && !theId;
   /* CV-1 (mockup v30 a1 · a3 · b9): hàng điều khiển dưới bảng nhóm — phạm vi (QL) · chip Khẩn cấp · chi nhánh (vai > 1 chi nhánh). Bỏ "Lọc thêm" (N93). */
   const coPhamVi = laQuanLy;   // Luật V6: đang tải, mất mạng — đầu trang và hàng lọc giữ nguyên
   /* N322 (mockup v49): Đang theo dõi / Chờ duyệt không theo phạm vi "của ai" — hàng 3 ở đó là bộ lọc riêng của danh sách ("Tất cả | Đã giao", loại yêu cầu). */
@@ -1092,31 +1108,33 @@ export function HoTroHocVienTab() {
     dsHoi={laTvv ? (hvTvv.data?.em ?? []).filter((e) => e.status === 'active').map((e) => ({ id: e.id, ten: e.ten, phu: phuHv(e.lop.map((l) => l.ma).join(', '), e.dob) })) : undefined} />;
   const elPhamVi = coPhamVi && laViec && (
     <span className="[&_button]:text-[14px] max-sm:w-full [&>div]:max-sm:flex [&>div>div]:max-sm:flex-1 [&_button]:max-sm:flex-1 [&_button]:max-sm:justify-center">
-      <BoLocDoan ariaLabel={t('Việc của ai')} value={typeof nguoi === 'number' ? (nhanChon ? '' : 'gv') : nguoi}
+      <BoLocDoan ariaLabel={t('Việc của ai')} value={typeof nguoi === 'number' ? (nhanChon || tenDoi ? '' : 'gv') : nguoi}
         onChange={(k) => boChuRoi(() => {
           nhoNguoi(uid, k);
           /* AUDIT-1611 A2-12: rời "Của tôi" khi đang ở Chờ duyệt → bỏ `nhom` để chọn lại tab mặc định (tab việc của GV). */
           const next = new URLSearchParams(params); next.set('nguoi', k);
           if (k !== 'toi' && next.get('nhom') === 'duyet') next.delete('nhom');
-          boViecLac(next, (x) => khopNguoi(x, thamSoNguoi(k)));
+          boViecLac(next, (x) => locNguoi([x], thamSoNguoi(k)).length > 0);
           setParams(next, { replace: true });
         })}
-        /* N274 (PR-59, thay VAI-1): Lead TVV "Của TVV", Lead BPXL "Của BPXL". NHẸ HƠN PR-2a: "Của GV · n" = số quá hạn. */
-        muc={LOC_NGUOI_VIEC.map((k) => ({ key: k, nhan: k === 'gv' && laLeadTvv ? t('Của TVV') : k === 'gv' && laLeadBpxl ? t('Của BPXL') : LOC_NGUOI_VIEC_LABEL[k], so: k === 'gv' ? soGvQuaHan || null : null, title: k === 'gv' && soGvQuaHan ? t('{n} quá hạn', { n: soGvQuaHan }) : undefined,
-          doc: k === 'gv' && soGvQuaHan ? `${laLeadTvv ? t('Của TVV') : laLeadBpxl ? t('Của BPXL') : LOC_NGUOI_VIEC_LABEL[k]}, ${t('{n} quá hạn', { n: soGvQuaHan })}` : undefined }))} />
+        /* N274 (PR-59, thay VAI-1): Lead TVV "Của TVV", Lead BPXL "Của CVXL". NHẸ HƠN PR-2a: "Của GV · n" = số quá hạn. */
+        muc={LOC_NGUOI_VIEC.map((k) => ({ key: k, nhan: k === 'gv' && laLeadTvv ? t('Của TVV') : k === 'gv' && laLeadBpxl ? t('Của CVXL') : LOC_NGUOI_VIEC_LABEL[k], so: k === 'gv' ? soGvQuaHan || null : null, title: k === 'gv' && soGvQuaHan ? t('{n} quá hạn', { n: soGvQuaHan }) : undefined,
+          doc: k === 'gv' && soGvQuaHan ? `${laLeadTvv ? t('Của TVV') : laLeadBpxl ? t('Của CVXL') : LOC_NGUOI_VIEC_LABEL[k]}, ${t('{n} quá hạn', { n: soGvQuaHan })}` : undefined }))} />
     </span>
   );
+  const chonNguoi = (id: number | null, ten?: string) => boChuRoi(() => {
+    const k = id == null ? (tenDoi ? pvTruoc.current : 'toi') : String(id);
+    if (id != null && ten) setTenNguoi({ id, ten });
+    nhoNguoi(uid, k);
+    const next = new URLSearchParams(params); next.set('nguoi', k);
+    if (next.get('nhom') === 'duyet') next.delete('nhom');   // a2: xem một người không có Chờ duyệt
+    boViecLac(next, (x) => locNguoi([x], thamSoNguoi(k)).length > 0);
+    setParams(next, { replace: true });
+    setXemLop(false);
+  });
   const elChonGv = coPhamVi && laViec && nhanChon && (
     <ChonNguoiXem nhan={nhanChon} san={chiChamDiem ? nguoiCoViecCham(dsGoc, uid ?? null) : undefined} chon={xemMotGv ? (nguoi as number) : null} tenChon={tenGvChon} branchId={branchId}
-      onChon={(id, ten) => boChuRoi(() => {
-        const k = id == null ? 'toi' : String(id);
-        if (id != null && ten) setTenNguoi({ id, ten });
-        nhoNguoi(uid, k);
-        const next = new URLSearchParams(params); next.set('nguoi', k);
-        if (next.get('nhom') === 'duyet') next.delete('nhom');   // a2: xem một người không có Chờ duyệt
-        boViecLac(next, (x) => khopNguoi(x, thamSoNguoi(k)));
-        setParams(next, { replace: true });
-      })} />
+      onChon={chonNguoi} />
   );
   /* N328 (mockup v52): ô chi nhánh đứng cạnh tên trang. CV-TAB b: GV có việc ở > 1 chi nhánh — lọc tại máy, số việc từng chi nhánh trong menu.
      QL / Admin: gửi máy chủ (tự ẩn khi quyền chỉ một chi nhánh — N93). */
@@ -1224,8 +1242,9 @@ export function HoTroHocVienTab() {
     boViecLac(next, (x) => (khan ? khopLocNhanh(x, 'khan', homNay) : trongTabK(x, k)) && viecCuaLop(x, lop ?? null));
     setParams(next, { replace: true });
   });
-  /* N338 (mockup v54): đủ chỗ — tìm · của ai · Chọn người · Mọi lớp · Trạng thái ba nút sát phải; gọn — tìm · Trạng thái (ô xổ) · Lọc. */
-  const hangDk = gonLoc ? <>{elTim}{elTtGon}{hopLoc}</> : <>{elTim}{elPhamVi}{elChonGv}{elLop}{elTt && <span className="ml-auto">{elTt}</span>}</>;
+  /* N338 (mockup v54): đủ chỗ — tìm · của ai · Chọn người · Mọi lớp · Trạng thái ba nút sát phải; gọn — tìm · Trạng thái (ô xổ) · Lọc.
+     N585: cạnh cột nhóm, màn dưới 1360 thì Trạng thái thu trước, "Của tôi · Của TVV · Tất cả" vẫn lộ. */
+  const hangDk = gonLoc ? <>{elTim}{elTtGon}{hopLoc}</> : <>{elTim}{elPhamVi}{elChonGv}{elLop}{elTt && coNhom && <span className="ml-auto min-[1360px]:hidden">{elTtGon}</span>}{elTt && <span className={`ml-auto ${coNhom ? 'max-[1359px]:hidden' : ''}`}>{elTt}</span>}</>;
   /* v35 a4 (rà A): đang tìm, nhóm đang xem không còn việc đang làm khớp — các ô nhóm khác còn việc khớp (số ô, đã có). */
   const nhomKhop = dangTim ? tabs.filter((x) => x.key !== tab && x.key !== 'tat-ca' && !KHONG_VIEC.has(x.key)).map((x) => ({ key: x.key, nhan: x.nhan, so: soO(x.key, x.badge).so ?? 0 })).filter((x) => x.so > 0) : [];
   /* v35 (mockup a4): tìm ở Chưa xong mà có việc đã xong khớp (máy chủ đếm, 30 ngày) → "+ n việc đã xong khớp · Xem" sang Tất cả. */
@@ -1248,6 +1267,7 @@ export function HoTroHocVienTab() {
           {/* N141 (mockup v34 a2): đang xem một người — tiêu đề ghi rõ là việc của ai; cột hẹp chỉ còn tên. */}
           <h1 className="m-0 min-w-0 truncate text-[20px] font-bold leading-9 text-slate-100" title={xemMotGv && tenGvChon ? t('Công việc của {ten}', { ten: tenGvChon }) : undefined}>
             {xemMotGv && tenGvChon ? <><span className="cv-ten-dai">{t('Công việc của {ten}', { ten: tenGvChon })}</span><span className="cv-ten-ngan">{tenGvChon}</span></> : t('Công việc')}</h1>
+          {tenDoi && xemMotGv && <NutBoXem lop="h-7 w-7" nhan={t('Bỏ xem {ten}', { ten: tenGvChon ?? '' })} onBo={() => chonNguoi(null)} />}
           {/* L15 (mockup v35 a5): trợ giúp đầu trang — "?" ngay sau tiêu đề (thay ⓘ sau số đếm). */}
           {!data?.scopeEmpty && <NutLuat hoi label={t('Đọc danh sách')}>
             {/* Chủ SP 09/12: hộp "?" chỉ 3 nhãn — bỏ mọi dòng luật bên dưới ở mọi tab. */}
@@ -1262,11 +1282,11 @@ export function HoTroHocVienTab() {
           <span className="cv-dau-phai">{nutTask}</span>
         </header>
         {/* GD-1 (mockup v21 K8a/b): < 1024 px — công tắc hai đoạn "Việc · Lớp của tôi" thay khung phải. */}
-        {(laGv || laTvv) && data && !data.scopeEmpty && (
+        {(laGv || laTvv || coNhom) && data && !data.scopeEmpty && (
           <div role="group" aria-label={t('Xem')} className="flex h-[46px] overflow-hidden rounded-lg border lg:hidden" style={{ borderColor: 'var(--line-strong)' }}>
-            {[[false, t('Việc')], [true, laTvv ? t('HV của tôi') : t('Lớp của tôi')]].map(([k, nhan], i) => (
+            {[[false, t('Việc')], [true, tenDoi ? t('{ten} của nhóm', { ten: tenDoi }) : laTvv ? t('HV của tôi') : t('Lớp của tôi')]].map(([k, nhan], i) => (
               /* HD-CHI: < 1024 px khung "Lớp của tôi" ẩn sau nút này — "Chỉ cho tôi" khoanh nút (cùng `data-hd` với khung). */
-              <button key={String(k)} type="button" aria-pressed={xemLop === k} onClick={() => setXemLop(k as boolean)} data-hd={k && !laTvv ? 'cv-lop-cua-toi' : undefined}
+              <button key={String(k)} type="button" aria-pressed={xemLop === k} onClick={() => setXemLop(k as boolean)} data-hd={k && laGv ? 'cv-lop-cua-toi' : undefined}
                 className={`flex-1 appearance-none border-0 text-[14px] ${i ? 'border-l' : ''} ${xemLop === k
                   ? 'bg-[color:var(--accent-soft)] font-bold text-[color:var(--text)] shadow-[inset_0_-2px_0_var(--accent)]' : 'surface-2 font-medium text-dim'}`}
                 style={{ borderColor: 'var(--line-strong)' }}>{nhan as string}</button>
@@ -1407,6 +1427,9 @@ export function HoTroHocVienTab() {
             /* GD-8 (mockup v21 ④ K1, R4.3): TVV chưa chọn việc → "HV của tôi" (em · lớp · tình trạng · chip Việc cần làm) thay ô "Chọn một việc". */
             <HvCuaToi em={hvTvv.data?.em} viec={dsGoc} dangTai={!hvTvv.error && !hvTvv.data} onMo={(x) => boChuRoi(() => mo(x))}
               loi={hvTvv.error ? <ErrorState message={hvTvv.error.message} hint={hvTvv.error.hint} status={hvTvv.error.status} onRetry={hvTvv.reload} /> : null} />
+          ) : coNhom ? (
+            <CotNhom ten={tenDoi!} ds={nhomLead.data?.ds} chon={xemMotGv ? (nguoi as number) : null} onChon={(n) => (n.id === nguoi ? chonNguoi(null) : chonNguoi(n.id, n.ten))}
+              loi={nhomLead.error ? <ErrorState message={nhomLead.error.message} hint={nhomLead.error.hint} status={nhomLead.error.status} onRetry={nhomLead.reload} /> : null} />
           ) : null}
         </div>
     </div>

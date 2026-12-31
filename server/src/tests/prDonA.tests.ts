@@ -432,10 +432,8 @@ export async function runPrDonATests(t: YThucTestKit) {
     } finally { conn.prepare('UPDATE classes SET start_date = ? WHERE id = ?').run(cu, lop); }
   });
 
-  check('Dọn-a (4e) · VN25 updateCycle đổi target: thiếu lyDo → 400; có lyDo → một dòng cycle_target_revisions + Hành trình target_change; GVCN → 403 (Q15)', () => {
+  check('Dọn-a (4e) · VN25 updateCycle đổi target: đổi được → một dòng cycle_target_revisions + Hành trình target_change; GVCN → 403 (Q15)', () => {
     const { sid, cy } = emMoi('MB FT 101');
-    const e = loiCua(() => cyclesSvc.updateCycle(P.mbManager, cy, { targetScore: 7 }));
-    assert(e?.status === 400 && /lý do/i.test(e.message), `thiếu lý do: ${e?.status} ${e?.message}`);
     assert(maLoi(() => cyclesSvc.updateCycle(P.coreTeacher, cy, { targetScore: 7, lyDo: 'Thử' })) === 403, 'GVCN');
     cyclesSvc.updateCycle(P.mbManager, cy, { targetScore: 7, lyDo: 'HV tiến bộ nhanh', note: 'ghi chú' });
     const rev = all('SELECT * FROM cycle_target_revisions WHERE cycle_id = ?', cy);

@@ -134,6 +134,7 @@ import * as hoanTacMonSvc from '../fasttrack/hoanTacMon.ts';
 import * as doiLoTrinhSvc from '../fasttrack/doiLoTrinh.ts';
 import * as xoaHocVienSvc from '../students/xoaHocVien.ts';
 import * as xoaTaiKhoanSvc from '../platform/xoaTaiKhoan.ts';
+import * as chiaNghiSvc from '../platform/chiaNghi.ts';
 import * as studentSvc from '../students/students.ts';
 import * as hangLoatSvc from '../students/hangLoat.ts';
 import * as trangThaiHvSvc from '../students/trangThaiHv.ts';
@@ -199,6 +200,7 @@ import { bangGvChiNhanh, hoSoGiaoVien, oHoSoGv, viecHoSoGv } from '../giaoVien/h
 import { timGiaoVien } from '../giaoVien/phamVi.ts';
 import { nhinNhuQl, phamViXemViec } from '../worklist/xemViec.ts';
 import { emCuaTvv, oChoBuocTiep, soHocVien } from '../worklist/hvCuaToi.ts';
+import { hvCanChuY } from '../worklist/hvCanChuY.ts';
 import { tongQuanMt } from '../worklist/tongQuanMt.ts';
 import { gvTre } from '../worklist/gvTre.ts';   // M6 6b-4
 import * as caseSvc from '../cases/cases.ts';
@@ -1412,6 +1414,11 @@ api.get('/classes/:classId/bao-cao-ph', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   return baoCaoPhSvc.trangBaoCaoPh(principalOf(req), pInt(req, 'classId'), typeof req.query.dot === 'string' ? req.query.dot : null);
 }));
+/** N587: chữ cụm "Tham khảo" ở ô viết từng kỹ năng — cả lớp cả kỳ, web gọi khi mở cụm lần đầu. */
+api.get('/classes/:classId/bao-cao-ph/tham-khao', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  return baoCaoPhSvc.thamKhaoBaoCaoPh(principalOf(req), pInt(req, 'classId'), typeof req.query.dot === 'string' ? req.query.dot : null);
+}));
 api.get('/classes/:classId/bao-cao-ph/phan', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   return baoCaoPhSvc.phanBaoCaoPh(principalOf(req), pInt(req, 'classId'), typeof req.query.dot === 'string' ? req.query.dot : null, String(req.query.phan ?? ''));
@@ -2394,6 +2401,8 @@ api.post('/classes/:id/sua-ca-lop/xem-truoc', requireAuth, wrap((req) => {
   const b = req.body ?? {};
   return suaCaLopSvc.xemTruocSuaCaLop(principalOf(req), pInt(req, 'id'), { rows: b.rows, lyDoTarget: b.lyDoTarget });
 }));
+/** Đợt 77d: đọc vùng dán từ Excel theo cột đã chọn, ghép với HV của lớp. Không ghi gì. */
+api.post('/classes/:id/sua-ca-lop/dan', requireAuth, wrap((req) => suaCaLopSvc.docDanCaLop(principalOf(req), pInt(req, 'id'), req.body ?? {})));
 /** Lưu: tất cả hoặc không gì, một giao dịch; khoá chống gửi trùng như Thêm học viên. */
 api.post('/classes/:id/sua-ca-lop', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
@@ -2407,11 +2416,11 @@ api.post('/classes/:id/sua-ca-lop', requireAuth, wrap((req) => {
 api.post('/intake/parse', requireAuth, wrap((req) => {
   const text = String(req.body?.text ?? '');
   if (!text.trim()) throw badRequest('Chưa có nội dung để đọc.');
-  /* PR-NT: không tiêu đề → đọc theo thứ tự cột lưới của lớp; `coTieuDe` = người dùng chọn cách đọc. Không ghi gì nên không cần quyền mới. */
+  /* Đợt 77d: `cot` = cột người dùng đã chọn ở bảng dán, máy chủ kiểm lại. Không ghi gì nên không cần quyền mới. */
   return intakeSvc.parsePaste(text, {
     classId: Number(req.body?.classId) || null,
     coTieuDe: typeof req.body?.coTieuDe === 'boolean' ? req.body.coTieuDe : undefined,
-    cotTruoc: req.body?.cotTruoc,
+    cot: req.body?.cot,
   });
 }));
 
@@ -2741,7 +2750,7 @@ api.get('/lenh-chuyen/:id/ban-giao', requireAuth, wrap((req) => {
 }));
 api.put('/lenh-chuyen/:id/ban-giao-mon', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  banGiaoSvc.ghiMon(principalOf(req), pInt(req, 'id'), String(req.body?.mon ?? ''), String(req.body?.noiDung ?? ''));
+  banGiaoSvc.ghiMon(principalOf(req), pInt(req, 'id'), String(req.body?.mon ?? ''), String(req.body?.noiDung ?? ''), req.body?.vuaLuu);   // `vuaLuu`: Hoàn tác, xem `giuChuMoi`
   return { ok: true };
 }));
 /** GD-20b: Hoàn tác "Chèn cho n em" — gỡ câu môn vừa chèn (chỉ khi câu còn đúng như vừa chèn). */
@@ -2772,7 +2781,7 @@ api.post('/classes/:id/ban-giao/xac-nhan/hoan-tac', requireAuth, wrap((req) => {
 /* OV-7a: sửa nhận xét chung của phiếu đã xác nhận (tới ngày thi hành lệnh; sau đó chỉ Quản lý). */
 api.put('/lenh-chuyen/:id/ban-giao', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  banGiaoSvc.suaBanGiao(principalOf(req), pInt(req, 'id'), String(req.body?.nhanXetChung ?? ''));
+  banGiaoSvc.suaBanGiao(principalOf(req), pInt(req, 'id'), String(req.body?.nhanXetChung ?? ''), req.body?.vuaLuu);
   return { ok: true };
 }));
 /* N540 ③: sửa hạn bàn giao của MỘT HV — { han: 'YYYY-MM-DD' | null (về hạn theo tuần chuyển), hanCu, hoanTac? } → { lan }: gửi lại ở `hoanTac` để Hoàn tác. */
@@ -2794,7 +2803,7 @@ api.post('/lenh-chuyen/:id/mo-lai/hoan-tac', requireAuth, wrap((req) => {
 /* PR-B: nhận xét chung của GVCN lưu nháp khi rời ô (chưa xác nhận) — Xác nhận vẫn kiểm ≥ 15 ký tự. */
 api.put('/lenh-chuyen/:id/nhan-xet-nhap', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  banGiaoSvc.luuNhapNhanXet(principalOf(req), pInt(req, 'id'), req.body?.nhanXetChung);
+  banGiaoSvc.luuNhapNhanXet(principalOf(req), pInt(req, 'id'), req.body?.nhanXetChung, req.body?.vuaLuu);
   return { ok: true };
 }));
 
@@ -2815,7 +2824,7 @@ api.put('/ban-giao-gv/:id/gop-y', requireAuth, wrap((req) => {
 }));
 api.put('/ban-giao-gv/:id/nhan-xet', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  banGiaoGvSvc.ghiNhanXetChungGv(principalOf(req), pInt(req, 'id'), req.body?.nhanXetChung);
+  banGiaoGvSvc.ghiNhanXetChungGv(principalOf(req), pInt(req, 'id'), req.body?.nhanXetChung, req.body?.vuaLuu);
   return { ok: true };
 }));
 api.post('/ban-giao-gv/:id/xac-nhan', requireAuth, wrap((req) => {
@@ -3092,6 +3101,12 @@ api.get('/tong-quan/chi-nhanh/o', requireAuth, wrap((req) => {
   });
 }));
 
+/** Đợt 77e: Tổng quan CX, bảng "HV cần chú ý" (8 HV đầu, còn thiếu gì, ai phải làm). */
+api.get('/tong-quan/hv-can-chu-y', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  attemptSvc.batDiemGon();
+  return hvCanChuY(principalOf(req), { branchId: qInt(req, 'branchId') ?? null, ct: chuongTrinhTuThamSo(qStr(req, 'ct')) });
+}));
 /** TQ-SOS-CN: em SOS 2–3 của một chi nhánh (ô bảng "Theo chi nhánh", Tổng quan QT / CX) — chỉ đọc khi bấm. */
 api.get('/tong-quan/chi-nhanh/sos23', requireAuth, wrap((req) => {
   maybeSimulateReadError();
@@ -4449,7 +4464,7 @@ api.post('/admin/accounts/:id/decline', requireAuth, wrap((req) => accountSvc.de
   principalOf(req), Number(req.params.id), String(req.body?.reason ?? ''),
 )));
 api.put('/admin/accounts/:id/roles', requireAuth, wrap((req) => accountSvc.setRoles(
-  principalOf(req), Number(req.params.id), Array.isArray(req.body?.roles) ? req.body.roles : [],
+  principalOf(req), Number(req.params.id), Array.isArray(req.body?.roles) ? req.body.roles : [], xoaTaiKhoanSvc.docChonNghi(req.body),
 )));
 api.post('/admin/accounts/:id/roles/hoan-tac', requireAuth, wrap((req) => accountSvc.hoanTacDoiVai(principalOf(req), Number(req.params.id), req.body?.nhatKyId)));   // E-4
 api.put('/admin/accounts/:id/skills', requireAuth, wrap((req) => accountSvc.setUserSkills(
@@ -4465,8 +4480,19 @@ api.post('/admin/accounts/:id/password', requireAuth, wrap((req) => accountSvc.r
 api.get('/admin/accounts/:id/xoa', requireAuth, wrap((req) => xoaTaiKhoanSvc.xemXoaTaiKhoan(principalOf(req), pInt(req, 'id'))));
 api.post('/admin/accounts/:id/xoa', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return xoaTaiKhoanSvc.xoaTaiKhoan(principalOf(req), pInt(req, 'id'));
+  return xoaTaiKhoanSvc.xoaTaiKhoan(principalOf(req), pInt(req, 'id'), xoaTaiKhoanSvc.docChonNghi(req.body));
 }));
+/** Đợt 77e (N585 ý 10): hộp chuyển HV, lớp, việc của một người: ai nhận được, việc nào theo HV, lớp nào; đọc một lần lúc mở, chỉ đọc. */
+api.post('/chuyen-nguoi/:id/xem', requireAuth, wrap((req) => chiaNghiSvc.xemChuyen(principalOf(req), pInt(req, 'id'), req.body ?? {})));
+api.post('/chuyen-nguoi/:id/doi-tvv', requireAuth, wrapViec((req) => {
+  maybeSimulateSaveFailure();
+  return chiaNghiSvc.doiTvv(principalOf(req), pInt(req, 'id'), req.body);
+}));
+api.post('/chuyen-nguoi/:id/thay-gv', requireAuth, wrapViec((req) => {
+  maybeSimulateSaveFailure();
+  return chiaNghiSvc.thayGv(principalOf(req), pInt(req, 'id'), req.body);
+}));
+api.post('/chuyen-nguoi/:id/hoan-tac', requireAuth, wrap((req) => chiaNghiSvc.hoanTacThay(principalOf(req), pInt(req, 'id'), req.body?.nhatKyId)));
 /** RKC-6 (PTA 8): Tài khoản › Đã xoá › Khôi phục — CHỈ Quản trị hệ thống. */
 api.post('/admin/accounts/:id/khoi-phuc', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

@@ -46,9 +46,9 @@ export const SQL_MOC = `SELECT iv.id, iv.case_id, iv.moc_quy_che, COALESCE(sc.st
  */
 export function lyDoHetTuan(n: number, r: { ngay_thi?: string | null; tuan_mt_cuoi?: string | null }): string | null {
   const ngayThi = String(r.ngay_thi ?? '');
-  return ngayThi.length === 10 && !!r.tuan_mt_cuoi && addDays(String(r.tuan_mt_cuoi).slice(0, 10), 7) >= mondayOf(ngayThi)
-    ? `MT${n} không còn tuần trước ngày thi ${ngayThi.slice(8, 10)}/${ngayThi.slice(5, 7)} — xếp tay sớm hơn hoặc giảm Số lượng MT` : null;
+  return ngayThi.length === 10 && !!r.tuan_mt_cuoi && addDays(String(r.tuan_mt_cuoi).slice(0, 10), 7) >= mondayOf(ngayThi) ? chuHetTuan(n, ngayThi) : null;
 }
+export const chuHetTuan = (n: number, ngayThi: string): string => `MT${n} không còn tuần trước ngày thi ${ngayThi.slice(8, 10)}/${ngayThi.slice(5, 7)} — xếp tay sớm hơn hoặc giảm Số lượng MT`;
 
 /** Chữ của việc `moc:` + `dau` = mốc đang thiếu (`mt{n}` | `thi`) — bỏ qua ghi mốc này; mốc khác thì việc hiện lại. */
 export function viecMoc(r: { moc_quy_che: string; attempt_no: number | null; full_name: string | null; ngay_thi?: string | null; tuan_mt_cuoi?: string | null }) {

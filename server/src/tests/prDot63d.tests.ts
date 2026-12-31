@@ -153,7 +153,7 @@ export async function runPrDot63dTests(t: any) {
   // ------------------------------------------------------------------ ý 4 · xoá tài khoản rồi khôi phục
   const xoa: any = await import('../platform/xoaTaiKhoan.ts');
   const giaoViec: any = await import('../worklist/giaoViec.ts');
-  check('63d-4 · Xoá tài khoản GV: việc giao tay chưa có người; Khôi phục trong 15 phút trả lại đúng người giao; việc đã có người nhận, đã sửa tiếp, đã xong thì giữ; quá 15 phút không trả; Hoàn tác gỡ hết vai như vậy', thu(() => {
+  check('63d-4 · Xoá tài khoản GV: việc Vận hành về Head (Đợt 76b), việc Trao đổi với PH chưa có người; Khôi phục trong 15 phút trả lại đúng người giao; việc đã có người nhận, đã sửa tiếp, đã xong thì giữ; quá 15 phút không trả; Hoàn tác gỡ hết vai như vậy', thu(() => {
     const x = chuyenLop(), a = nguoi(), b = nguoi();
     const tay = (ten: string) => lam(() => mgmt.createMgmtTask(HEAD, { title: ten, branchId: MB, assigneeUserId: a, due: addDays(TODAY, 5) })).id as number;
     const [vh, nhan, sua, xongRoi] = ['trả', 'nhận', 'sửa', 'xong'].map((k) => tay(`Thử 63d ${k}`));
@@ -166,18 +166,18 @@ export async function runPrDot63dTests(t: any) {
     bang(chupAll(), Array(6).fill(a), 'dựng');
     const luiGio = (ph: number) => chay(`UPDATE audit_logs SET created_at = ? WHERE action = 'user.delete' AND entity_id = ?`, new Date(Date.now() - ph * 60_000).toISOString(), a);
     lam(() => xoa.xoaTaiKhoan(P.admin, a));
-    bang(chupAll(), [null, null, null, a, null, null], 'xoá: việc còn mở chưa có người');
+    const h = HEAD.userId; bang(chupAll(), [h, h, h, a, null, null], 'xoá: việc còn mở về Head');
     chay(`UPDATE tasks SET updated_at = ? WHERE id IN (?, ?)`, new Date(Date.now() + 1000).toISOString(), nhan, sua);
     chay('UPDATE tasks SET assignee_user_id = ? WHERE id = ?', b, nhan);
     giao(bp2, b, null);
     const kq = lam(() => xoa.khoiPhucTaiKhoan(P.admin, a));
-    bang(chupAll(), [a, b, null, a, a, b], 'khôi phục');
+    bang(chupAll(), [a, b, h, a, a, b], 'khôi phục');
     bang(o(bp1), bp0, 'việc trao đổi: người, người giao, lúc giao như trước');
     assert(kq.canhBao.some((c: string) => /^3 .*việc đã được sửa tiếp/.test(c)), JSON.stringify(kq.canhBao));
     lam(() => xoa.xoaTaiKhoan(P.admin, a)); luiGio(16); lam(() => xoa.khoiPhucTaiKhoan(P.admin, a));
-    bang([pt(vh), o(bp1).p], [null, null], 'quá 15 phút: giữ nguyên');
+    bang([pt(vh), o(bp1).p], [h, null], 'quá 15 phút: giữ nguyên');
     chay('UPDATE tasks SET assignee_user_id = ? WHERE id = ?', a, vh);
-    const r = ngu.voiXacNhan(() => lam(() => accounts.setRoles(P.admin, a, []))); assert(pt(vh) === null, 'gỡ hết vai');
+    const r = ngu.voiXacNhan(() => lam(() => accounts.setRoles(P.admin, a, []))); assert(pt(vh) === h, 'gỡ hết vai');
     lam(() => accounts.hoanTacDoiVai(P.admin, a, r.nhatKyId)); assert(pt(vh) === a, 'Hoàn tác gỡ vai');
   }));
 }

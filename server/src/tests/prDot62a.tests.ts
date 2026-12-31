@@ -24,7 +24,7 @@ export async function runPrDot62aTests(t: any) {
   /* Nhật ký, lịch sử chỉ thêm dòng: không so. */
   const LICH_SU = ['audit_logs', 'ghi_dao', 'sos_case_history', 'task_history', 'viec_giao_lan', 'attempt_schedule_history', 'viec_han_lan', 'nghia_vu', 'ban_chup_lo_trinh', 'ban_chup_luot'];
   const bang = all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`).map((r) => r.name as string).filter((b) => !LICH_SU.includes(b));
-  const chup = () => new Map(bang.map((b) => [b, all(`SELECT rowid AS __r, * FROM "${b}" ORDER BY rowid`).map((d) => { for (const c of ['updated_at', 'sua_luc']) if (c in d) d[c] = 0; return JSON.stringify(d); })]));
+  const chup = () => new Map(bang.map((b) => [b, all(`SELECT rowid AS __r, * FROM "${b}" ORDER BY rowid`).map((d) => { for (const c of ['updated_at', 'sua_luc']) if (c in d) d[c] = 0; if (b === 'viec_bao_ph' && d.bo_ly_do === 'system_luu_tru') d.bo_luc = 0; return JSON.stringify(d); })]));   // Hoàn tác Quay lại: việc báo PH vừa mở lại đóng lần nữa, giờ đóng mới
   const nhuCu = (truoc: Map<string, string[]>, ten: string) => {
     const nay = chup(), d = bang.flatMap((x) => { const a = new Set(truoc.get(x)), b = new Set(nay.get(x)); return [...truoc.get(x)!.filter((r) => !b.has(r)).map((r) => `${x} − ${r.slice(0, 300)}`), ...nay.get(x)!.filter((r) => !a.has(r)).map((r) => `${x} + ${r.slice(0, 300)}`)]; });
     assert(!d.length, `${ten}: khác ${d.length} dòng:\n      ${d.slice(0, 10).join('\n      ')}`);
@@ -96,11 +96,16 @@ export async function runPrDot62aTests(t: any) {
     xoaNho();
     return [...ra].sort();
   };
-  const khongCon = (sid: number, luc: string) => { const v = viecCua(sid); assert(!v.length, `${luc}: còn ${v.length} việc:\n      ${v.slice(0, 20).join('\n      ')}`); };
+  /** `lenhCho`: quyết định chuyển lớp còn chờ sau khi quay lại → chỉ còn đúng việc báo PH của nó (Đợt 76b, N581 câu 28). */
+  const khongCon = (sid: number, luc: string, lenhCho?: number) => {
+    const v = viecCua(sid).filter((x) => !lenhCho || !/\|(bao-ph|theo-doi:bao_ph):/.test(x));
+    if (lenhCho) assert(JSON.stringify(all(`SELECT lenh_chuyen_id AS l FROM viec_bao_ph WHERE student_id = ? AND trang_thai = 'mo'`, sid)) === JSON.stringify([{ l: lenhCho }]), `${luc}: đúng một việc báo PH của quyết định đang chờ`);
+    assert(!v.length, `${luc}: còn ${v.length} việc:\n      ${v.slice(0, 20).join('\n      ')}`);
+  };
   const dungHv = (sid: number, date = TODAY) => { thv.doiTrangThai(HEAD, sid, { status: 'inactive', date, reason: 'Thử 62a' }); xoaNho(); };
 
   for (const kieu of ['cho', 'ngay'] as const) {
-    check(`62a-2 · [M] HV đủ loại việc mở (${kieu === 'cho' ? 'quyết định chuyển lớp chờ' : 'vừa chuyển lớp'}): Tạm dừng, Quay lại không còn việc nào; Hoàn tác Quay lại rồi Hoàn tác Tạm dừng trả đủ từng dòng`, thu(() => {
+    check(`62a-2 · [M] HV đủ loại việc mở (${kieu === 'cho' ? 'quyết định chuyển lớp chờ' : 'vừa chuyển lớp'}): Tạm dừng, Quay lại không còn việc nào ngoài việc báo PH của quyết định chờ; Hoàn tác Quay lại rồi Hoàn tác Tạm dừng trả đủ từng dòng`, thu(() => {
       const o = dung(kieu), viec0 = viecCua(o.sid);
       const loai = new Set(viec0.map((x) => x.split('|')[1].split(':')[0]));
       assert(['ban_giao_gv', 'yt_xu_ly'].every((l) => loai.has(l)) && viec0.length > 15, `tiền đề: HV nhiều loại việc (${viec0.length}: ${[...loai].join()})`);
@@ -109,7 +114,7 @@ export async function runPrDot62aTests(t: any) {
       assert(one('SELECT COUNT(*) AS n FROM task_students WHERE task_id = ? AND student_id = ?', o.chung, o.ban).n === 1 && one('SELECT progress AS p FROM tasks WHERE id = ?', o.chung).p === 'not_started', 'việc còn HV khác thì giữ');
       assert(!one(`SELECT 1 FROM sos_coordination_actions WHERE student_id = ? AND remove_reason_code = 'cho_duyet_bo'`, o.sid), 'bước SOS còn ghi Chờ duyệt bỏ');
       const dangDung = chup();
-      thv.quayLaiHoc(HEAD, o.sid, { cach: 'hoc_tiep' }); khongCon(o.sid, 'Quay lại học');
+      thv.quayLaiHoc(HEAD, o.sid, { cach: 'hoc_tiep' }); khongCon(o.sid, 'Quay lại học', kieu === 'cho' ? o.lenhId : undefined);
       const luc = thv.hoanTacQuayLai(HEAD, o.sid); xoaNho();
       assert(luc.status === 'inactive', 'Hoàn tác Quay lại: HV về Tạm dừng'); nhuCu(dangDung, 'Hoàn tác Quay lại'); khongCon(o.sid, 'Hoàn tác Quay lại');
       st.hoanTacTamDung(HEAD, o.sid); xoaNho();
@@ -117,10 +122,10 @@ export async function runPrDot62aTests(t: any) {
       const sau = viecCua(o.sid); assert(JSON.stringify(sau) === JSON.stringify(viec0), `việc sau Hoàn tác khác: ${viec0.filter((x) => !sau.includes(x)).join()} | ${sau.filter((x) => !viec0.includes(x)).join()}`);
     }));
   }
-  check('62a-2b · Quay lại bằng Lộ trình mới, hoặc sang lớp khác: không việc cũ nào sống lại; Hoàn tác hai bước trả đủ', () => {
+  check('62a-2b · Quay lại bằng Lộ trình mới, hoặc sang lớp khác: không việc cũ nào sống lại, trừ việc báo PH của quyết định còn chờ; Hoàn tác hai bước trả đủ', () => {
     for (const o of [{ cach: 'lo_trinh_moi', taoViec: false }, { cach: 'hoc_tiep', lopMoiId: lop('MB FT 102') }]) thu(() => {
       const x = dung('cho'), truoc = chup();
-      dungHv(x.sid); thv.quayLaiHoc(HEAD, x.sid, o); khongCon(x.sid, JSON.stringify(o));
+      dungHv(x.sid); thv.quayLaiHoc(HEAD, x.sid, o); khongCon(x.sid, JSON.stringify(o), one(`SELECT id FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`, x.sid)?.id);
       thv.hoanTacQuayLai(HEAD, x.sid); xoaNho(); st.hoanTacTamDung(HEAD, x.sid); xoaNho();
       nhuCu(truoc, JSON.stringify(o));
     })();

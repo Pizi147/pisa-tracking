@@ -16,7 +16,7 @@ import { HOAN_TAC_PHUT, type GhiDao } from '../platform/ghiDao.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { CON_LAM } from '../worklist/hieuLuc.ts';
 import { addDays, badRequest, chuTuDo, conflict, daHuy, forbidden, loi, notFound, nowIso } from '../util.ts';
-import { docIds, tuDienTheoLo } from './banGiao.ts';
+import { docIds, giuChuMoi, tuDienTheoLo } from './banGiao.ts';
 import { coTheRaLenh } from './quyenChuyenLop.ts';
 import { phanLoaiNguoi } from './phanCongGv.ts';
 
@@ -199,6 +199,8 @@ function docViecLo(ids: readonly number[]): any[] {
   return db().prepare(
     /* LPB-1 (N73 ⑤): người được giao (còn hiệu lực ở chi nhánh lớp) là người viết của việc — `nguoi_lam` đọc ra đã thay; người viết theo luật ở `nguoi_lam_luat`. */
     `SELECT b.*, b.nguoi_lam AS nguoi_lam_luat, COALESCE(CASE WHEN (b.trang_thai = 'mo' OR (b.trang_thai = 'xong' AND b.xong_boi = b.phu_trach_id)) AND b.phu_trach_id IS NOT NULL AND ${CON_LAM('b.phu_trach_id')} THEN b.phu_trach_id END, b.nguoi_lam) AS nguoi_lam,   -- rà #2280: xong → chỉ khi chính người được giao xác nhận (P1-A)
+            (SELECT json_group_array(json_array(m.mon, m.nguoi_moi)) FROM ban_giao_gv_mon m WHERE m.ban_giao_id = b.id AND m.trang_thai = 'mo') AS cot_mo,   -- câu 16 (emDaXacNhan)
+            CASE WHEN b.trang_thai = 'mo' AND b.tu_dien IS NOT NULL THEN (SELECT json_group_array(e.student_id || '|' || e.mon) FROM ban_giao_gv_em e WHERE e.ban_giao_id = b.id) END AS co_gop,
             c.code, c.programme_code AS ct, c.branch_id, uc.full_name AS ten_cu, ux.full_name AS ten_xong, ul.full_name AS ten_lam
        FROM ban_giao_gv b JOIN classes c ON c.id = b.class_id JOIN users uc ON uc.id = b.nguoi_cu LEFT JOIN users ux ON ux.id = b.xong_boi
        LEFT JOIN users ul ON ul.id = COALESCE(CASE WHEN (b.trang_thai = 'mo' OR (b.trang_thai = 'xong' AND b.xong_boi = b.phu_trach_id)) AND b.phu_trach_id IS NOT NULL AND ${CON_LAM('b.phu_trach_id')} THEN b.phu_trach_id END, b.nguoi_lam) WHERE b.id IN (${DS_JSON})`,
@@ -230,12 +232,13 @@ export const EM_GV_CU_DA_DAY_SQL = (e: string, hl: string, tao: string) => `subs
 const CO_LENH_CUOI_KHOA_SQL = (e: string) => `EXISTS (SELECT 1 FROM lenh_chuyen_lop lck WHERE lck.student_id = ${e}.student_id AND lck.lop_nguon_id = ${e}.class_id
   AND lck.trang_thai = 'cho' AND lck.boi_canh = 'cuoi-khoa' AND ${CO_PHIEU_SQL('lck')})`;
 
+type EmPhieu = { id: number; ten: string; ngaySinh: string | null };
 /** Em đang học lớp (lúc đọc) mà GV cũ đã dạy (vào lớp không sau `hieuLuc`) — một câu. */
-function emDangHoc(classId: number, hieuLuc: string, taoLuc: string): { id: number; ten: string }[] {
+function emDangHoc(classId: number, hieuLuc: string, taoLuc: string): EmPhieu[] {
   return (db().prepare(
-    `SELECT s.id, s.full_name FROM enrollments e JOIN students s ON s.id = e.student_id
+    `SELECT s.id, s.full_name, s.dob FROM enrollments e JOIN students s ON s.id = e.student_id
       WHERE e.class_id = ? AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')} AND ${EM_GV_CU_DA_DAY_SQL('e', '?', '?')} ORDER BY s.id`,
-  ).all(classId, hieuLuc, taoLuc) as any[]).map((r) => ({ id: r.id as number, ten: r.full_name as string })).sort((a, b) => soTenViet(a.ten, b.ten));   // L41 (N123)
+  ).all(classId, hieuLuc, taoLuc) as any[]).map((r) => ({ id: r.id as number, ten: r.full_name as string, ngaySinh: (r.dob ?? null) as string | null })).sort((a, b) => soTenViet(a.ten, b.ten));   // L41 (N123)
 }
 
 /**
@@ -246,15 +249,15 @@ const daXacNhan = (x: Chup[string] | undefined, cot: readonly string[]): boolean
 const chupCua = (b: any): Chup => (b.tu_dien ? JSON.parse(b.tu_dien) : {});
 
 /** Em của phiếu: đã xác nhận → đúng các em trong bản chụp (phiếu không đổi theo ghi danh sau đó); chưa → em đang học. */
-function emCuaPhieu(b: any): { ds: { id: number; ten: string }[]; chup: Record<string, TuDien> | null } {
+function emCuaPhieu(b: any): { ds: EmPhieu[]; chup: Record<string, TuDien> | null } {
   if (b.trang_thai !== 'xong' || !b.tu_dien) return { ds: emDangHoc(b.class_id, b.hieu_luc, b.tao_luc), chup: null };   // N577: phiếu còn mở có thể đã chụp vài HV
   const chup = chupCua(b);
   const ids = Object.keys(chup).map(Number);
-  const ten = new Map<number, string>();
+  const ten = new Map<number, { full_name: string; dob: string | null }>();
   theoLoJson(ids, (json) => {
-    for (const r of db().prepare(`SELECT id, full_name FROM students WHERE id IN (${DS_JSON})`).all(json) as any[]) ten.set(r.id, r.full_name);
+    for (const r of db().prepare(`SELECT id, full_name, dob FROM students WHERE id IN (${DS_JSON})`).all(json) as any[]) ten.set(r.id, r);
   });
-  return { ds: ids.map((id) => ({ id, ten: ten.get(id) ?? '' })).sort((a, c) => soTenViet(a.ten, c.ten)), chup };
+  return { ds: ids.map((id) => ({ id, ten: ten.get(id)?.full_name ?? '', ngaySinh: ten.get(id)?.dob ?? null })).sort((a, c) => soTenViet(a.ten, c.ten)), chup };
 }
 
 /**
@@ -274,12 +277,29 @@ export function banGiaoMoCuaToi(p: Principal, classId: number): { hieuLuc: strin
 /** S8 L5: vai không phải GV / BPXL (TVV, Lead TVV, GĐCN, Head…) — GV chưa xác nhận vẫn theo luật cũ (người mới đọc sau xác nhận). */
 const chiVaiQuanLyHv = (p: Principal): Principal => ({ ...p, roleKeys: p.roleKeys.filter((k) => k !== 'scheduler' && k !== 'teacher'), grants: p.grants.filter((g) => g.roleKey !== 'scheduler' && g.roleKey !== 'teacher') });
 
-/** Cửa đọc phiếu (`phieuBanGiaoGv`). BPXL không đọc (Case, PA, Ý thức; N57, N63 ⑤). */
-const docDuoc = (p: Principal, b: any, q = quyenViec(p, b)): boolean => q.viet || q.ql || (b.nguoi_cu === p.userId && b.trang_thai === 'mo')
+/** Cửa đọc CẢ phiếu (`phieuBanGiaoGv`). BPXL không đọc (Case, PA, Ý thức; N57, N63 ⑤). */
+const docHet = (p: Principal, b: any, q = quyenViec(p, b)): boolean => q.viet || q.ql || (b.nguoi_cu === p.userId && b.trang_thai === 'mo')
   || (b.trang_thai !== 'huy' && can(b.trang_thai === 'xong' ? boVaiBpxl(p) : chiVaiQuanLyHv(p), PERMISSIONS.STUDENT_VIEW, { classId: b.class_id }));
+/**
+ * N581 câu 16 (chủ SP 31/12): phiếu còn mở, người NHẬN môn của phiếu (và xem được HV lớp) đọc từng HV đã xác nhận đủ môn, đủ góp ý; HV khác và nhận xét chung chờ tới khi xong. null = không phải người nhận.
+ * Không thêm câu: môn đang mở và HV nào có góp ý đọc kèm `docViecLo`.
+ */
+function emDaXacNhan(p: Principal, b: any): Set<number> | null {
+  if (b.trang_thai !== 'mo') return null;
+  const cot = JSON.parse(b.cot_mo) as [string, number][];
+  if (!cot.some(([, moi]) => moi === p.userId) || !can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { classId: b.class_id })) return null;
+  const mon = cot.map(([m]) => m), chup = chupCua(b), gop = new Set<string>(JSON.parse(b.co_gop ?? '[]'));
+  return new Set(Object.keys(chup).filter((id) => daXacNhan(chup[id], mon) && mon.every((m) => gop.has(`${id}|${m}`))).map(Number));
+}
+/** Người xem mở được phiếu: cả phiếu, hoặc phần HV đã xác nhận. */
+const docDuoc = (p: Principal, b: any): boolean => docHet(p, b) || !!emDaXacNhan(p, b)?.size;
 /** Đợt 43a: dòng "Bàn giao" dưới mốc đổi GV ở Hành trình, theo lô: còn chờ ai (không có người viết thì Head), người xem mở được phiếu không. */
 export const tinhTrangBanGiaoGv = (p: Principal, ids: readonly number[]): Map<number, { cho: string[]; du: boolean; doc: boolean }> =>
   new Map(docViecLo(ids).map((b) => [b.id as number, { cho: b.trang_thai === 'mo' ? [(b.ten_lam as string | null) ?? 'Head'] : [], du: b.trang_thai === 'xong', doc: docDuoc(p, b) }]));
+
+/** Đợt 77c: dải ở Hồ sơ lớp cho người nhận môn: phiếu còn mở → các HV người đó đọc được. Một câu cho mọi phiếu. */
+export const hvNguoiNhanDoc = (p: Principal, ids: readonly number[]): Map<number, Set<number>> =>
+  new Map(ids.length ? docViecLo(ids).map((b) => [b.id as number, emDaXacNhan(p, b) ?? new Set<number>()]) : []);
 
 /** N577: phần tự điền + lúc xác nhận của MỘT HV. `du` = phiếu còn mở, HV đã xác nhận đủ các môn đang có. */
 function docChup(x: Chup[string] | undefined, song: TuDien | undefined, b: any, du: boolean): { tuDien: TuDien | null; xacNhan: string | null } {
@@ -288,37 +308,42 @@ function docChup(x: Chup[string] | undefined, song: TuDien | undefined, b: any, 
   return { tuDien: x ? tuDien as TuDien : null, xacNhan: xn?.luc ?? b.xong_luc };
 }
 
-/** ĐỌC PHIẾU (`GET /ban-giao-gv/:id`). Trước xác nhận: người viết + QL (+ GV cũ); sau: ai xem được học viên lớp đó. Số câu không theo số em. */
+/** ĐỌC PHIẾU (`GET /ban-giao-gv/:id`). Trước xác nhận: người viết + QL (+ GV cũ), GV mới chỉ HV đã xác nhận (`emDaXacNhan`); sau: ai xem được học viên lớp đó. Số câu không theo số em. */
 export function phieuBanGiaoGv(p: Principal, id: number): PhieuBanGiaoGvDto {
   const b = docViec(id);
   const q = quyenViec(p, b);
   /* GV cũ chỉ đọc việc CÒN MỞ của mình — việc huỷ không có bản chụp, đọc sẽ lộ dữ liệu em hiện tại (rà sâu #731). */
   /* S8 L5 (PTA 09/12): việc CÒN MỞ cũng đọc được (chỉ đọc) cho ai xem được HV lớp — Lead TVV thấy dòng / bước tuyến thì mở được, không 403; ghi vẫn `quyenViec`. */
-  if (!docDuoc(p, b, q)) throw b.trang_thai === 'huy' && (b.nguoi_cu === p.userId || q.laNguoiLam) ? daHuy('Việc bàn giao đã huỷ.') : forbidden('Bạn không có quyền đọc bàn giao này.');
+  const chi = docHet(p, b, q) ? null : emDaXacNhan(p, b);   // khác null: chỉ đọc các HV này
+  if (chi ? !chi.size : !docHet(p, b, q)) throw b.trang_thai === 'huy' && (b.nguoi_cu === p.userId || q.laNguoiLam) ? daHuy('Việc bàn giao đã huỷ.') : forbidden('Bạn không có quyền đọc bàn giao này.');
   const conn = db();
   const ct = (b.ct ?? null) as string | null;
   const cot = (conn.prepare(
     `SELECT m.mon, m.nguoi_moi, u.full_name FROM ban_giao_gv_mon m JOIN users u ON u.id = m.nguoi_moi WHERE m.ban_giao_id = ? AND m.trang_thai = 'mo' ORDER BY m.mon = 'gvcn', m.id`,
   ).all(id) as any[]).map((r) => ({ mon: r.mon as string, nhan: nhanCotBg(ct, r.mon), ten: r.mon === 'gvcn' ? 'Chủ nhiệm' : tenMon(ct, r.mon), nguoiMoi: { id: r.nguoi_moi as number, ten: r.full_name as string } }));
-  const { ds, chup } = emCuaPhieu(b);
+  const { ds: moi, chup } = emCuaPhieu(b), ds = chi ? moi.filter((e) => chi.has(e.id)) : moi;
   const daChup = chupCua(b);
   const tuDien = chup ? null : tuDienTheoLo({ id: b.class_id, ct }, ds.map((e) => ({ id: e.id, student_id: e.id, lop_dich_id: null })));
+  /* Tên người xác nhận từng HV; phiếu cũ không ghi riêng thì là người xác nhận cả phiếu. */
+  const boi = [...new Set(ds.flatMap((e) => daChup[e.id]?.xn?.boi ?? []))];
+  const tenBoi = new Map((boi.length ? conn.prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`).all(JSON.stringify(boi)) as any[] : []).map((r) => [r.id as number, r.full_name as string]));
   const gop = new Map<string, any>();
   for (const r of conn.prepare(
     `SELECT e.student_id, e.mon, e.noi_dung, e.dien_thay, e.ghi_luc, u.full_name FROM ban_giao_gv_em e JOIN users u ON u.id = e.nguoi_ghi WHERE e.ban_giao_id = ?`,
   ).all(id) as any[]) gop.set(`${r.student_id}|${r.mon}`, r);
   return {
-    id, lop: { id: b.class_id, code: b.code, ct }, nguoiCu: { id: b.nguoi_cu, ten: b.ten_cu }, cot, han: b.han_chon ?? b.han, hieuLuc: b.hieu_luc, trangThai: b.trang_thai,
-    homNay: demoToday(), nhanXetChung: b.nhan_xet_chung ?? null,
+    id, lop: { id: b.class_id, code: b.code, ct }, nguoiCu: { id: b.nguoi_cu, ten: b.ten_cu }, nguoiLam: b.ten_lam ?? null, cot, han: b.han_chon ?? b.han, hieuLuc: b.hieu_luc, trangThai: b.trang_thai,
+    homNay: demoToday(), nhanXetChung: chi ? null : b.nhan_xet_chung ?? null,
     xacNhan: b.xong_luc ? { boi: b.ten_xong ?? '', luc: b.xong_luc, thay: !!b.xong_thay } : null,
+    tongHv: moi.length,
     em: ds.map((e) => ({
-      studentId: e.id, ten: e.ten, ...docChup(daChup[e.id], tuDien?.get(e.id), b, cot.every((c) => gop.has(`${e.id}|${c.mon}`)) && daXacNhan(daChup[e.id], cot.map((c) => c.mon))),
+      studentId: e.id, ten: e.ten, ngaySinh: e.ngaySinh, ...docChup(daChup[e.id], tuDien?.get(e.id), b, cot.every((c) => gop.has(`${e.id}|${c.mon}`)) && daXacNhan(daChup[e.id], cot.map((c) => c.mon))), xacNhanBoi: tenBoi.get(daChup[e.id]?.xn?.boi ?? 0) ?? b.ten_xong ?? null,
       gopY: Object.fromEntries(cot.map((c) => {
         const r = gop.get(`${e.id}|${c.mon}`);
         return [c.mon, r ? { noiDung: r.noi_dung, nguoiGhi: r.full_name, ghiLuc: r.ghi_luc, dienThay: !!r.dien_thay } : null];
       })),
     })),
-    nguoiXem: { viet: q.viet, xacNhan: q.xacNhan, thay: q.viet && !q.laNguoiLam, lamThay: q.thay && b.trang_thai === 'mo' && b.ten_lam ? { ten: b.ten_lam } : null, moLai: q.viet && b.trang_thai === 'xong' },
+    nguoiXem: { viet: q.viet, xacNhan: q.xacNhan, thay: q.viet && !q.laNguoiLam, lamThay: q.thay && b.trang_thai === 'mo' && b.ten_lam ? { ten: b.ten_lam } : null, moLai: q.viet && b.trang_thai === 'xong', nhan: !!chi },
     viecChinh: (conn.prepare(`SELECT t.id, t.title AS ten FROM ban_giao_gv_mon m JOIN viec_nhan_tin_dong d ON d.doi_id = m.doi_id
         JOIN tasks t ON t.tuyen_loai = 'doi_gv' AND t.tuyen_khoa = d.viec_id WHERE m.ban_giao_id = ? ORDER BY t.id LIMIT 1`).get(id) as { id: number; ten: string } | undefined) ?? null,   // S8 L4 (L16): việc chính "Đổi GV · {lớp}"
   };
@@ -335,13 +360,16 @@ export function goGopYVuaChen(p: Principal, id: number, body: { studentId?: unkn
   if (!q.viet) throw forbidden(b.trang_thai === 'huy' ? 'Việc bàn giao đã huỷ.' : 'Chỉ người được giao hoặc Head phụ trách viết bàn giao.');
   const mon = String(body?.mon ?? ''), sid = Number(body?.studentId), chu = String(body?.noiDung ?? '').trim();
   return tx(() => {
+    /* Rà 77c: người khác đã xác nhận câu này thì không gỡ (đọc lại trong giao dịch). */
+    const nay = docViec(id);
+    if (nay.trang_thai === 'xong' || chupCua(nay)[sid]?.xn?.mon.includes(mon)) throw conflict('HV đã được xác nhận, câu được giữ. Sửa ngay tại ô.');
     if (!chu || !db().prepare('DELETE FROM ban_giao_gv_em WHERE ban_giao_id = ? AND student_id = ? AND mon = ? AND noi_dung = ?').run(id, sid, mon, chu).changes) return false;
     writeAudit({ actorUserId: p.userId, action: 'ban_giao_gv.go_chen', entityType: 'student', entityId: sid, before: { banGiaoId: id, mon, noiDung: chu } });
     return true;
   });
 }
 
-export function ghiGopYGv(p: Principal, id: number, body: { studentId?: unknown; mon?: unknown; noiDung?: unknown }): void {
+export function ghiGopYGv(p: Principal, id: number, body: { studentId?: unknown; mon?: unknown; noiDung?: unknown; /** {@link giuChuMoi} */ vuaLuu?: unknown }): void {
   const b = docViec(id);
   const q = quyenViec(p, b);
   if (!q.viet) throw forbidden(b.trang_thai === 'huy' ? 'Việc bàn giao đã huỷ.' : 'Chỉ người được giao hoặc Head phụ trách viết bàn giao.');
@@ -354,6 +382,7 @@ export function ghiGopYGv(p: Principal, id: number, body: { studentId?: unknown;
   if (!chu) throw badRequest('Viết góp ý cho HV này.');
   tx(() => {
     const cu = conn.prepare(`SELECT noi_dung FROM ban_giao_gv_em WHERE ban_giao_id = ? AND student_id = ? AND mon = ?`).get(id, sid, mon) as any;
+    giuChuMoi(body?.vuaLuu, cu?.noi_dung);
     conn.prepare(
       `INSERT INTO ban_giao_gv_em (ban_giao_id, student_id, mon, noi_dung, nguoi_ghi, dien_thay, ghi_luc) VALUES (?,?,?,?,?,?,?)
        ON CONFLICT (ban_giao_id, student_id, mon) DO UPDATE SET noi_dung = excluded.noi_dung, nguoi_ghi = excluded.nguoi_ghi, dien_thay = excluded.dien_thay, ghi_luc = excluded.ghi_luc`,
@@ -364,14 +393,17 @@ export function ghiGopYGv(p: Principal, id: number, body: { studentId?: unknown;
 }
 
 /** NHẬN XÉT CHUNG cả lớp (`PUT /ban-giao-gv/:id/nhan-xet`) — tuỳ chọn; rỗng = xoá. */
-export function ghiNhanXetChungGv(p: Principal, id: number, chu: unknown): void {
+export function ghiNhanXetChungGv(p: Principal, id: number, chu: unknown, vuaLuu?: unknown): void {
   const b = docViec(id);
   const qv = quyenViec(p, b);
   if (!qv.viet) throw forbidden('Chỉ người được giao hoặc Head phụ trách viết bàn giao.');
   const nx = chuTuDo(chu, 'Nhận xét chung', 2000);
-  db().prepare('UPDATE ban_giao_gv SET nhan_xet_chung = ? WHERE id = ?').run(nx, id);
-  writeAudit({ actorUserId: p.userId, action: 'ban_giao_gv.nhan_xet', entityType: 'class', entityId: b.class_id,
-    before: { banGiaoId: id, nhanXetChung: b.nhan_xet_chung }, after: { banGiaoId: id, nhanXetChung: nx } });
+  tx(() => {
+    if (vuaLuu !== undefined) giuChuMoi(vuaLuu, (db().prepare('SELECT nhan_xet_chung AS nx FROM ban_giao_gv WHERE id = ?').get(id) as { nx: string | null }).nx);
+    db().prepare('UPDATE ban_giao_gv SET nhan_xet_chung = ? WHERE id = ?').run(nx, id);
+    writeAudit({ actorUserId: p.userId, action: 'ban_giao_gv.nhan_xet', entityType: 'class', entityId: b.class_id,
+      before: { banGiaoId: id, nhanXetChung: b.nhan_xet_chung }, after: { banGiaoId: id, nhanXetChung: nx } });
+  });
 }
 
 /** XÁC NHẬN (`POST /ban-giao-gv/:id/xac-nhan`): mọi em × mọi cột có góp ý; chụp tự điền; báo mỗi GV mới một lần. */

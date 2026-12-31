@@ -26,6 +26,7 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
   const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const ma = async (fn: () => unknown) => { try { await fn(); return 200; } catch (e: any) { return e.status ?? 500; } };
   const MB = mot(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
+  const { headCua } = await import('../worklist/nguoiNhan.ts');
   const CP = mot(`SELECT id FROM branches WHERE code = 'CP'`).id as number;
   const ql = P.mbManager; const gvcn = P.coreTeacher;
   let soTk = 0;
@@ -170,7 +171,7 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     assert(att.listAttachments(cx, 'task', v.id).length === 0, 'người tạo xoá (vào thùng rác)');
   }));
 
-  await checkAsync('VH1-7 · N287: chuyển chi nhánh → giữ việc; hết mọi vai / xoá tài khoản → việc "Chưa giao" + lịch sử; id dùng lại không thừa hưởng người theo dõi', () => thu(async () => {
+  await checkAsync('VH1-7 · N287: chuyển chi nhánh → giữ việc; hết mọi vai → việc "Chưa giao" + lịch sử; xoá tài khoản → về Head; id dùng lại không thừa hưởng người theo dõi', () => thu(async () => {
     const tam = taiKhoan('tam', 'teacher');
     const v = tao(cx, { assigneeUserId: tam.userId });
     voiXacNhan(() => accounts.setRoles(P.admin, tam.userId, [{ role: 'teacher', branches: ['CP'] }]));
@@ -181,7 +182,7 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     const tam2 = taiKhoan('tam2', 'scheduler');
     const w = tao(cx, { assigneeUserId: tam2.userId });
     xoaTK.xoaTaiKhoan(P.admin, tam2.userId);
-    assert(mot('SELECT assignee_user_id FROM tasks WHERE id = ?', w.id).assignee_user_id === null, 'xoá tài khoản → không người phụ trách');
+    assert(mot('SELECT assignee_user_id FROM tasks WHERE id = ?', w.id).assignee_user_id === headCua(MB), 'xoá tài khoản → về Head chi nhánh (Đợt 76b)');
     /* Toàn hệ thống: người có vai ở chi nhánh nào cũng còn hiệu lực. */
     const tam3 = taiKhoan('tam3', 'teacher');
     const toan = mg.createMgmtTask(P.admin, { title: 'Việc toàn hệ thống VH1-7', assigneeUserId: tam3.userId });

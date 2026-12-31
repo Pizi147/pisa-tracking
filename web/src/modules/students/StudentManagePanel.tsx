@@ -157,7 +157,7 @@ type ChungViec = { studentId: number; studentName: string; lop?: string | null; 
  * SỬA THÔNG TIN (PR-OV2b, mockup overhaul-2 §6): Họ tên · Ngày sinh * · Email · TVV (chọn người) · Dự kiến thi · Target · Điểm đầu vào (FT);
  * QL / GVCN thêm Tuần bắt đầu + Ghi chú. Admin (`student.edit_info`): Target chỉ đọc, không Tuần bắt đầu / Ghi chú. OV-8b TVV / CX: thêm Ghi chú + Target;
  * [XM-C1] TVV chi nhánh em thêm Tuần bắt đầu; CX (N52), Admin (N499 ①) cũng vậy.
- * Target: `cycle.edit` / `student.edit_more` sửa thẳng kèm lý do (`target-revision`); GVCN cùng ô → Đề xuất sửa gửi QL duyệt (`de-xuat-sua`).
+ * Target: `cycle.edit` / `student.edit_more` sửa thẳng, lý do không bắt buộc (`target-revision`, N586); GVCN cùng ô → Đề xuất sửa gửi QL duyệt (`de-xuat-sua`).
  * Lưu một lần, ba phần theo thứ tự (hồ sơ + TVV + điểm đầu vào · lộ trình · Target): phần lỗi báo đúng phần, phần đã lưu nói rõ, panel còn mở.
  */
 function ThongTinPanel({ studentName, lop, onClose, onDone, student: hvNay, cycle: cyNay, quyen, onDeXuatSua, tiep }: ChungViec & {
@@ -281,11 +281,11 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student: hvNay, cycl
   if (doiTuan && cycle && !tuan && tuanCu) loi.push({ khoa: 'tuan', nhan: t('Tuần bắt đầu LT'), lyDo: t('Chưa chọn') });
   if (doiTarget && kt) { const d = docTargetKyThi(kt, target); if ('loi' in d) loi.push({ khoa: 'target', nhan: 'Target', lyDo: t('Số nguyên {min}–{max}', { min: kt.min, max: kt.max }) }); }
   else if (doiTarget && (target !== '' || !kck) && !laBand(target)) loi.push({ khoa: 'target', nhan: 'Target', lyDo: target ? t('Band từ 0 đến 9, bước 0.5') : t('Chưa điền — hoặc tích KCK') });
-  if (doiTarget) loi.push(...dsLoi([{ khoa: 'ly-do-target', nhan: t('Lý do đổi Target'), toiThieu: 1 }], { 'ly-do-target': lyDo }));
+  /* N586: đổi thẳng thì lý do không bắt buộc; GVCN gửi đề xuất vẫn ghi lý do cho Head đọc. */
+  if (doiTarget && targetDeXuat) loi.push(...dsLoi([{ khoa: 'ly-do-target', nhan: t('Lý do đổi Target'), toiThieu: 1 }], { 'ly-do-target': lyDo }));
   if (doiDauVao) {
     if (kn.some((x) => x !== '' && !laBand(x))) loi.push({ khoa: 'dau-vao', nhan: t('Điểm đầu vào'), lyDo: t('Band 0–9, bước 0.5') });
     else if (!thuong && !duKn && dv.o !== '' && !laBand(dv.o)) loi.push({ khoa: 'dau-vao', nhan: t('Điểm đầu vào'), lyDo: t('Overall: band 0–9, bước 0.5') });
-    else if (!thuong && !duKn && dv.o === '' && kn.some((x) => x !== '')) loi.push({ khoa: 'dau-vao', nhan: t('Điểm đầu vào'), lyDo: t('Nhập đủ L R W S hoặc nhập Overall') });
   }
   if (doiSoMt && soMt.trim() && !/^(?:[1-9]|1\d|20)$/.test(soMt.trim())) loi.push({ khoa: 'so-mt', nhan: t('Số lượng MT'), lyDo: t('Số nguyên 1–20') });
   if (doiMon && mon?.length === 0) loi.push({ khoa: 'mon', nhan: t('Môn học'), lyDo: t('Chọn ít nhất một môn.') });
@@ -503,7 +503,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student: hvNay, cycl
             </div>
           )}
           {doiTarget && (
-            <Truong nhan={t('Lý do đổi Target')} batBuoc loi={lf.loiCua(loi, 'ly-do-target')}
+            <Truong nhan={t('Lý do đổi Target')} batBuoc={targetDeXuat} loi={lf.loiCua(loi, 'ly-do-target')}
               phu={targetDeXuat ? t('Head đọc lý do này khi duyệt.') : undefined}>
               <input className="field w-full" maxLength={2000} {...lf.o(loi, 'ly-do-target')} value={lyDo}
                 onChange={(e) => setLyDo(e.target.value)} placeholder={t('Ví dụ: Gia đình đổi kế hoạch thi')} />

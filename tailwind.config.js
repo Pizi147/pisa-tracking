@@ -14,7 +14,7 @@ export default {
    * `scripts/kiem-css.mjs` (trong `npm run check`) báo chữ mới trùng tên lớp để thêm vào đây.
    */
   /* Đợt 42d-1: lớp lưới Tiến độ (.ngang .gv .nx .tich .nhom) và biến `chua` / `xd` trùng phủ định JS. */
-  blocklist: ['!canh', '!ngang', '!gv', '!nx', '!tich', '!nhom', '!chua', '!xd',
+  blocklist: ['!rieng', '!noi', '!giao', '!viec', '!can', '!canh', '!ngang', '!gv', '!nx', '!tich', '!nhom', '!chua', '!xd',
     '!bam', '!tran', '!cho', '!bao', '!chan', '!thu', '!bang', '!bc', '!san', '!du', '!cham', '!chon', '!ct', '!cu', '!cua', '!doi', '!dong', '!gon', '!h', '!k', '!loi', '!lu', '!moi', '!nhat', '!hai', '!nguon', '!nhap', '!p', '!pt',
     '!qua', '!rong', '!so', '!t', '!td', '!th', '!thieu', '!trong', '!tvv', '!ls', '!dau', '!cuoi',
     /* CASE-PA-UI: lớp mới của panel Case (v16) trùng phủ định JS. */ '!muc', '!dem', '!ban', '!chu', '!da', '!dang', '!mo', '!hang', '!ngay', '!nhan',

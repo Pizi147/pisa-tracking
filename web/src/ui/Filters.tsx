@@ -246,8 +246,8 @@ export function WeekPicker({ periodId, onPeriod, label = t('Tuần'), scope, cle
   );
 }
 
-/** Khoảng ngày của tuần (Thứ Hai `t2`): năm ghi một lần ở cuối khi cùng năm — "14/09 – 20/09/2026" (như nhãn khoảng `khoangThoiGian`). */
-const khoangTuan = (t2: string) => { const cn = addDaysStr(t2, 6); return `${t2.slice(0, 4) === cn.slice(0, 4) ? ngay(t2).slice(0, 5) : ngay(t2)} – ${ngay(cn)}`; };
+/** Khoảng ngày của tuần (Thứ Hai `t2`): "14/09/26 – 20/09/26" (N589: ngày luôn có năm). */
+const khoangTuan = (t2: string) => `${ngay(t2)} – ${ngay(addDaysStr(t2, 6))}`;
 
 /**
  * Chỉ chọn chi nhánh, không có tuần — dùng ở những màn nói về TÌNH TRẠNG HIỆN TẠI

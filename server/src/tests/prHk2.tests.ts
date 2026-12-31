@@ -430,7 +430,7 @@ export async function runPrHk2Tests(t: YThucTestKit) {
 
   check('C36 · NutChon (NUT-CHON-DAU-TRONG, chủ SP / PTA 15/11): ✓ là CHỮ trong chip trước tên — không ô góc absolute lòi ra ngoài viền; không padding / chừa chỗ theo `chon`; giữ min-w-0 whitespace-normal leading-tight', () => {
     const n = than(doc('web/src/ui/ui.tsx'), 'NutChon');
-    const v = /\{chon && <span([^>]*)>\{dau\}<\/span>\}\{children\}/.exec(n);
+    const v = /\{chon && dau != null && <span([^>]*)>\{dau\}<\/span>\}\{children\}/.exec(n);
     assert(v && !/absolute|-right-|-top-/.test(v[1]), `✓ phải là chữ trong chip: ${v?.[1]}`);
     assert(!/dauTrong/.test(doc('web/src/ui/ui.tsx')) && !tsx('web/src').some((f) => /<NutChon\b[^>]*dauTrong/.test(doc(f))), 'một dáng — không còn tuỳ chọn dauTrong');
     assert(!/\$\{chon \? '[^']*\bp[lrx]-/.test(n) && !/invisible/.test(n), 'chừa chỗ ✓ bằng padding / invisible');

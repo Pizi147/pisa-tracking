@@ -270,6 +270,9 @@ function HoSoHv() {
   const tuanCua = (x: LtTuan) => tuanLoTrinh(x, dsLt, homNay!), trong = (k: { tu: string; den: string }, w: string) => w >= k.tu && w <= k.den;
   const cuaLt = !cy || !homNay || dsLt.length < 2 ? undefined
     : laCu ? (w: string) => trong(tuanCua(cy), w) : (w: string) => !dsLt.some((x) => x.id !== cy.id && trong(tuanCua(x), w));
+  /* N586: bấm vào Target là sửa (`viewer.doiTarget`); người chỉ được đề xuất thì bấm mở panel như cũ. */
+  const suaTarget = !laCu && cy && data.viewer.doiTarget ? { cycleId: cy.id, studentId: data.id, target: cy.target ?? null, kck: !!cy.khongCamKet, kyThi: cy.kyThi ?? null, onDaLuu: reload } : undefined;
+  const deXuatTarget = !laCu && !data.viewer.doiTarget && data.viewer.coTheDeXuatSua ? () => setViecQuanLy(data.viewer.coTheSuaThongTin ? 'info' : 'de-xuat-sua') : undefined;
   const ltCu: LtCu | null = laCu && homNay ? { ten: tenLt(cy as LoTrinhCua, gLt ?? undefined), ...tuanCua(cy) } : null;
   const chonLt = (cid: number | null) => {
     const next = new URLSearchParams(params);
@@ -573,10 +576,11 @@ function HoSoHv() {
               lopTruoc={data.dauHoSo.lopTruoc} moiVao={data.dauHoSo.moiVao} onBanGiao={docBanGiao} onPhieu={setPhieuCl}
               cu={laCu ? { lop: gLt?.lop ?? null, lopId: lopLt, gvcn: gLt?.gvcn ?? null, onVe: () => chonLt(null) } : null}
               coDuong={!!cy && !!homNay}
+              key={data.id} suaTarget={suaTarget} onDeXuatTarget={deXuatTarget}
               phai={nutDau} />}
           <div className={`hs-luoi ${cy?.khongCoTest ? 'mot' : ''}`}>
             {(!cy || cy.khongCoTest) && nhomPhu && <div className="hs-nhom empty:hidden">{nhomPhu}</div>}
-            {cy && homNay && !cy.khongCoTest && <DuongToiTarget cy={cy} attempts={data.attempts} rows={skillRows} homNay={homNay} cu={laCu} lichHien={tt?.thiDuKien} dotId={p.dot} onMoLuot={moLuot} onChonKn={chonKn} phu={nhomPhu} onPhieu={cy.ratio ? undefined : (luot, ten) => setPhieuMt({ hv: data.id, id: luot, ten: `${data.fullName} · ${ten}` })}
+            {cy && homNay && !cy.khongCoTest && <DuongToiTarget key={cy.id} cy={cy} suaTarget={suaTarget} onDeXuatTarget={deXuatTarget} attempts={data.attempts} rows={skillRows} homNay={homNay} cu={laCu} lichHien={tt?.thiDuKien} dotId={p.dot} onMoLuot={moLuot} onChonKn={chonKn} phu={nhomPhu} onPhieu={cy.ratio ? undefined : (luot, ten) => setPhieuMt({ hv: data.id, id: luot, ten: `${data.fullName} · ${ten}` })}
               lichThi={data.viewer.coTheSuaThongTin ? { cycleId: cy.id, tenHv: data.fullName, onDaLuu: reload } : undefined}
               /* L6 / 2.3 (chủ SP 13/11): người không sửa thẳng Target (GV lớp) có "Đề xuất sửa" tại chỗ, không thành việc. */
               onDienTarget={laCu ? undefined : data.viewer.coTheSuaThongTin ? () => setViecQuanLy('info') : data.viewer.coTheDeXuatSua ? () => setViecQuanLy('de-xuat-sua') : undefined}

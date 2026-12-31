@@ -14,6 +14,7 @@ import { t } from '@shared/i18n/index.ts';
 type Em = {
   id: number; ten: string; lopId: number; lopFtId: number | null; lopFt: string | null; daChuyen: boolean; moTay: boolean; /** Lệnh Lên FT mới nhất từ lớp này. */ lenh: number;
   /** Kỹ năng trượt mà Lưu sẽ mở Case thật (máy chủ trừ kỹ năng đang có Case, `locCaseSeTao`). */ seTao: RegularSkill[];
+  /** Kỹ năng trượt mà Lưu bỏ qua vì đang có Case mở (không gồm kỹ năng đã có Case Kỳ vọng). */ dangCo: RegularSkill[];
   mt0: (Record<RegularSkill, number | null> & { overall: number | null }) | null;
   goiY: { overall: number | null; dat: boolean; monTruot: RegularSkill[] } | null;
   ketLuan: { dat: boolean; nguyenNhan: 'trung_tam' | 'hoc_sinh' | null; mon: string[]; ghiChu: string | null; tutor?: number | null; /** máy suy từ MT0, chưa ai lưu */ tuDong?: true } | null;
@@ -174,10 +175,13 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
                           {t('buổi')}
                         </label>
                       )}
-                      {coCase(false, c.nn, buoiSo(c)) && (!e.daChuyen || e.seTao.length > 0) && (
-                        <span className="text-[13px] text-dim">{e.daChuyen
-                          ? t('tạo {n} Case + PA {pa} {b} buổi: {kn}', { pa: tenLoaiPa('tutor'), n: e.seTao.length, b: c.nn === 'hoc_sinh' ? buoiSo(c)! : tutor, kn: e.seTao.map((k) => NHAN[k]).join(' · ') })
-                          : t('tạo Case khi HV vào lớp FT')}</span>
+                      {coCase(false, c.nn, buoiSo(c)) && (!e.daChuyen || e.seTao.length > 0 || e.dangCo.length > 0) && (
+                        <span className="flex flex-col text-[13px] text-dim">
+                          {(!e.daChuyen || e.seTao.length > 0) && <span>{e.daChuyen
+                            ? t('tạo {n} Case + PA {pa} {b} buổi: {kn}', { pa: tenLoaiPa('tutor'), n: e.seTao.length, b: c.nn === 'hoc_sinh' ? buoiSo(c)! : tutor, kn: e.seTao.map((k) => NHAN[k]).join(' · ') })
+                            : t('tạo Case khi HV vào lớp FT')}</span>}
+                          {e.dangCo.length > 0 && <span>{t('{kn} đang có Case', { kn: e.dangCo.map((k) => NHAN[k]).join(' · ') })}</span>}
+                        </span>
                       )}
                       {c.nn === 'hoc_sinh' && (
                         <input className="field min-w-0 basis-full" maxLength={2000} value={c.lyDo} disabled={xem} aria-label={t('Phương án của {ten}', { ten: e.ten })}

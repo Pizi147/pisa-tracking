@@ -28,6 +28,7 @@ import { KhuonThan } from './KhuonThan.tsx';
 import { chiXemAi } from './KhoiEmBaoPh.tsx';
 import { TuyenViec } from './MucViecCon.tsx';
 import { MoCaseTaiCho } from './KhoiCasePa.tsx';
+import { ThanhCanLam } from './ThanhCanLam.tsx';
 import { SosTruoc } from '../yThuc/DongTuyenHs.tsx';
 import { chiConCase } from '../yThuc/KhoiViecChinh.tsx';
 import type { ChaSos } from '../yThuc/kieu.ts';
@@ -540,7 +541,7 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
       <MucDoiBuoc d={doi} />
       <div className="pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={5} />
-          : cha ? <ThanViec gv={{ g: { ...khoiCuaCha(cha), conMo: soBuocConMo(data) }, dat: () => {}, reload }} hangMoi={vua} thaoTac={thaoTac} chaLoai="sos" tuyen={data} sauDau={cha.viecChon ? undefined : daiChoBo} sauMoTa={truoc} chon={cha.viecChon ? <>{truoc}<KhoiChonBuoc c={chon} tuyen={data} /></> : doi.dangMo ? <>{truoc}<KhoiDoiBuoc d={doi} tuyen={data} /></> : undefined} tenHv={tenHv || undefined} />
+          : cha ? <ThanViec gv={{ g: { ...khoiCuaCha(cha), conMo: soBuocConMo(data) }, dat: () => {}, reload }} hangMoi={vua} thaoTac={thaoTac} chaLoai="sos" tuyen={data} sauDau={cha.viecChon ? undefined : <>{daiChoBo}{!doi.dangMo && <ThanhCanLam tuyen={data} />}</>} sauMoTa={truoc} chon={cha.viecChon ? <>{truoc}<KhoiChonBuoc c={chon} tuyen={data} /></> : doi.dangMo ? <>{truoc}<KhoiDoiBuoc d={doi} tuyen={data} /></> : undefined} tenHv={tenHv || undefined} />
             : <KhuonThan tuyen={<TuyenViec g={null} tuyen={data} anCha />} />}
       </div>
     </KhungPanel>

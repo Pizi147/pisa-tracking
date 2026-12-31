@@ -121,7 +121,7 @@ export async function runPrDot65bTests(t: any) {
   const tay = (u: number, ten: string) => lam(() => mgmt.createMgmtTask(HEAD, { title: ten, branchId: MB, assigneeUserId: u, due: addDays(TODAY, 5) })).id as number;
   const cong = (ds: { so: number }[]) => ds.reduce((n, x) => n + x.so, 0);
   const chuaNguoi = (u: number, cn: number | null) => (lam(() => myWork(loadPrincipal(u), { nguoi: 'tat-ca', branchId: cn })).dong as any[]).filter((x) => d.khopLocNhanh(x, 'chua-nguoi', TODAY));
-  const xoaTk = (u: number) => ngu.voiXacNhan(() => lam(() => xoa.xoaTaiKhoan(P.admin, u)));
+  const xoaTk = (u: number, o?: object) => ngu.voiXacNhan(() => lam(() => xoa.xoaTaiKhoan(P.admin, u, o)));
   check('65b-12a · Hộp xoá tài khoản: tổng = số việc người đó đang có ở Công việc, mỗi loại ghi sang ai; xem trước không để lại gì; sau khi xoá đúng như đã ghi', thu(() => {
     const moi = nguoi(); tay(moi, 'Thử 65b A'); tay(moi, 'Thử 65b B');
     let coViec = 0;
@@ -144,22 +144,22 @@ export async function runPrDot65bTests(t: any) {
     }
     assert(coViec >= 2, 'dựng: người thử phải có việc');
     const v = lam(() => xoa.xemXoaTaiKhoan(P.admin, moi)).viec;
-    bang([v.tong, v.loai.flatMap((l: any) => l.den)], [2, [{ ai: 'Chưa có người', so: 2 }]], 'hai việc giao tay');
-    bang(lam(() => xoa.xemXoaTaiKhoan(P.admin, nguoi())).viec, { tong: 0, loai: [], casePa: [] }, 'không có việc');
+    bang([v.tong, v.loai.flatMap((l: any) => l.den)], [2, [{ ai: HEAD.fullName, so: 2 }]], 'hai việc giao tay (Đợt 76b: về Head)');
+    bang(lam(() => xoa.xemXoaTaiKhoan(P.admin, nguoi())).viec, { tong: 0, loai: [], casePa: [], theoHv: [] }, 'không có việc');
   }));
   check('65b-12b · Xoá xong Head chi nhánh nhận một tin; số trên tin = số việc ở danh sách mở ra; Khôi phục gỡ tin chưa đọc, giữ tin đã đọc; không có việc thì không tin', thu(() => {
     const u = nguoi(), h = headCua(MB) as number; for (const k of ['A', 'B', 'C']) tay(u, `Thử 65b ${k}`);
     const tin = () => all(`SELECT * FROM notifications WHERE kind = 'nghi_chua_nguoi' ORDER BY id`);
-    xoaTk(u);
+    xoaTk(u, { theoLop: true });   // Đợt 76b: chỉ khi chọn theo lớp thì việc Vận hành mới thành chưa có người
     const [n] = tin(), q = new URLSearchParams(String(n?.duong).split('?')[1]);
     bang([tin().length, n?.user_id, n?.cua_ban, q.get('nguoi'), q.get('loc'), q.get('cn')], [1, h, 1, 'tat-ca', 'chua-nguoi', String(MB)], 'tin');
     const ds = chuaNguoi(h, MB);
     assert(n.title.startsWith(`${d.demDongViec(ds).n} việc chưa có người`) && /3 việc/.test(n.body), `${n.title} | ${n.body} | danh sách ${d.demDongViec(ds).n}`);
     assert(['A', 'B', 'C'].every((k) => JSON.stringify(ds).includes(`Thử 65b ${k}`)), 'danh sách có đủ ba việc');
     lam(() => xoa.khoiPhucTaiKhoan(P.admin, u)); bang(tin().length, 0, 'Khôi phục gỡ tin chưa đọc');
-    xoaTk(u); chay(`UPDATE notifications SET read_at = ? WHERE kind = 'nghi_chua_nguoi'`, NOW);
+    xoaTk(u, { theoLop: true }); chay(`UPDATE notifications SET read_at = ? WHERE kind = 'nghi_chua_nguoi'`, NOW);
     lam(() => xoa.khoiPhucTaiKhoan(P.admin, u)); bang(tin().length, 1, 'giữ tin đã đọc');
-    xoaTk(u); bang(tin().map((r) => !r.read_at), [false, true], 'xoá lại sau khi Head đã đọc: có tin mới');
+    xoaTk(u, { theoLop: true }); bang(tin().map((r) => !r.read_at), [false, true], 'xoá lại sau khi Head đã đọc: có tin mới');
     chay(`DELETE FROM notifications WHERE kind = 'nghi_chua_nguoi'`);
     xoaTk(nguoi()); bang(tin().length, 0, 'không có việc thì không tin');
   }));

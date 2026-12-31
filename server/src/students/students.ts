@@ -27,6 +27,7 @@ import {
   apDungMotDong, danhSachLopDich, doiTg, lopDichHopLe, lopHienTaiCua, moLoTrinhMoi, thongBaoChuyenVao, type LoTrinhMoiSauThi,
   chuKqGan,
 } from '../classes/luatLoTrinh.ts';
+import { tinhLaiBaoPh } from '../classes/lienPhongBan.ts';
 import { moLaiLop } from '../classes/xoaKetThucLop.ts';
 import { rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { goTinVeBaoPh, veLeadBaoPh, viecBaoPhTheoLuat } from '../yThuc/baoPhTvv.ts';
@@ -612,6 +613,7 @@ export function hocLai(p: Principal, studentId: number, o: {
       before: { status: 'finished', finishedAt: s.finished_at, archivedAt: s.archived_at, branchId: s.branch_id, ...tgDoi.truoc },
       after: { ...tgDoi.sau, status: 'active', date, lyDo, classId: lopMoi?.id ?? enr.class_id, lopMoi: !!lopMoi, moLaiLop: !lopMoi && lopDaDong && !o.lopKetThucDuoc, soGhiDanh: khoiPhuc.length, ghiDanhKhoiPhuc, loTrinhKhoiPhuc, lopMoLai, moi, journeyId, ...(hanVp.length ? { hanVp } : {}), ...(dichLich.length ? { dichLich } : {}), ...(lenhBo ? { lenhBo } : {}), ...(o.tuTamDung ? { tuTamDung: true } : {}), ...(o.quayLai ? { quayLai: true } : {}), ...(o.baoDu ? { baoDu: true } : {}) },
     });
+    if (!o.quayLai) tinhLaiBaoPh([studentId]);   // Đợt 76b (N581 câu 28); `quayLai`: `quayLaiHoc` tính sau khi HV vào đúng lớp
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em đang học tại hạn đổi theo trạng thái
     /* S3 L32 (lộ trình mới) / L34 (học lại về lộ trình cũ): việc chính + GVCN · BPXL nhận thông tin, hoặc chỉ chuông. */
     /* N227: mô tả ghi lộ trình (+ trước) · Target · lớp trước (sang lớp mới) · tuần bắt đầu (mã tuần) · lý do. */
@@ -654,7 +656,7 @@ export function goLoTrinhTrang(cycleId: number): void {
  * Về lớp cũ: ghi danh / lộ trình mở lại đóng lại như cũ; lớp được mở cùng lúc đóng lại (nếu không còn ai đang học). Sang lớp mới / lộ trình mới: gỡ ghi danh, lộ trình, lịch mặc định và
  * chuông chuyển vào — CHỈ khi lộ trình mới chưa có điểm / dữ liệu nào (409, báo rõ, nếu đã có).
  */
-export function hoanTacHocLai(p: Principal, studentId: number, o: { daKiem?: boolean } = {}) {   // Học lại `tuTamDung` (Quay lại học › Lộ trình mới của em TD) → gỡ nốt Kết thúc nối, về Tạm dừng
+export function hoanTacHocLai(p: Principal, studentId: number, o: { daKiem?: boolean; /** Nơi gọi trả HV về đang học ngay sau đó (Lộ trình mới chọn lúc đang học): việc đang mở giữ. */ veDangHoc?: boolean } = {}) {   // Học lại `tuTamDung` (Quay lại học › Lộ trình mới của em TD) → gỡ nốt Kết thúc nối, về Tạm dừng
   if (!o.daKiem) p = quyenTamXuLy(p, studentId, 'Chỉ người xử lý Lưu trữ hoàn tác được việc Học lại.');   // N224: cùng cổng `hocLai` (⑥ `daKiem`: Hoàn tác Quay lại học đã kiểm)
   const conn = db();
   const s = conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId) as any;
@@ -709,6 +711,7 @@ export function hoanTacHocLai(p: Principal, studentId: number, o: { daKiem?: boo
     writeAudit({ actorUserId: p.userId, action: 'student.rejoin_undo', entityType: 'student', entityId: studentId, entityLabel: s.student_code, before: a,
       after: { status: 'finished', finishedAt: b.finishedAt, archivedAt: b.archivedAt, ...(kt && !kt.buocTiep ? { veKetThuc: { ghiDanhDong: kt.ghiDanhDong, actor: kt.actor } } : {}) } });
     const chuHoan = a.quayLai ? 'Hoàn tác Quay lại học' : 'Hoàn tác Học lại';
+    if (!o.veDangHoc) dongBaoPhLuuTru(studentId);
     if (moi.loTrinhId) dungTuyenLe('lo_trinh_moi', moi.loTrinhId, chuHoan, '', p.userId);
     if (!moi.loTrinhId || a.baoDu || a.quayLai) dungTuyenLe('quay_lai', studentId, chuHoan, cuoi.luc, p.userId);   // S3 L32 / L34
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em đang học tại hạn đổi theo trạng thái
@@ -1037,7 +1040,7 @@ function traThiMonQuayLai(p: Principal, studentId: number) {
 
 /* OV-13q: `coQuyenBuocTiep` chuyển sang permissions.ts (thiThat.ts dùng — tránh vòng import thiThat → students → buocTiep → thiThat). */
 import { coQuyenBuocTiep, grantPhiaTvv } from '../permissions.ts';
-import { dongViecLuuTru, moLaiViecLuuTru, type DongLuuTru } from './dongLuuTru.ts';
+import { dongBaoPhLuuTru, dongViecLuuTru, moLaiViecLuuTru, type DongLuuTru } from './dongLuuTru.ts';
 import { dichLichSauNghi, traLichSauNghi, type DichLich } from '../fasttrack/dichLichNghi.ts';
 import { duocGiao, ghiNguoiLam, truongDaLam } from '../worklist/khungViec.ts';
 import { truongGiaoLoTrinh, updateCycle } from '../fasttrack/cycles.ts';
@@ -1169,7 +1172,7 @@ export function chanDoiLienHe(p: Principal, vao: Record<string, unknown> | null 
 }
 
 /** PR-OV2b: tài khoản vai TVV còn hoạt động (đã duyệt, chưa xoá, vai chưa gỡ). */
-const TVV_SQL = `SELECT u.id, u.full_name, ur.branch_id, b.name AS cn FROM users u
+export const TVV_SQL = `SELECT u.id, u.full_name, ur.branch_id, b.name AS cn FROM users u
   JOIN user_roles ur ON ur.user_id = u.id AND ur.status = 'active' JOIN roles r ON r.id = ur.role_id AND r.key = 'consultant'
   LEFT JOIN branches b ON b.id = ur.branch_id
   WHERE u.status = 'active' AND u.approval_state = 'approved'`;
@@ -1210,7 +1213,7 @@ export function dsTvv(studentId: number | null, branchId?: number | null): { id:
 /**
  * ĐIỂM ĐẦU VÀO ở Sửa thông tin (PR-OV2b; F09 / N144 chủ SP 06/12). FT: L R W1 W2 S — đủ W1 + W2 thì W = `writingBand` (1:2, cùng hàm MT);
  * `writing` (W gộp cũ / phiếu IELTS) chỉ dùng khi không đủ W1 + W2 — không tự chia. Đủ L R W S → Overall tự tính (TB, làm tròn 0.5 như IELTS),
- * thiếu → phải có Overall. Lớp thường (`thuong`, N195): cùng ô L · R · W1 · W2 · W gộp · S, mọi ô tuỳ chọn, Overall tuỳ chọn (Grammar ghi qua `dauVaoGrammar`).
+ * thiếu → lưu phần đã có, Overall trống tới khi đủ (chủ SP 31/12 "ít hơn cũng được", như Thêm HV). Lớp thường (`thuong`, N195): cùng ô L · R · W1 · W2 · W gộp · S, mọi ô tuỳ chọn, Overall tuỳ chọn (Grammar ghi qua `dauVaoGrammar`).
  * `null` → xoá. Ghi vào `learning_cycles.baseline_*` của lộ trình hiện tại (cùng chỗ dòng "Đầu vào" đọc).
  */
 export function docDauVao(v: any, thuong: boolean): { overall: number | null; bands: (number | null)[]; w1: number | null; w2: number | null } | null {
@@ -1229,11 +1232,13 @@ export function docDauVao(v: any, thuong: boolean): { overall: number | null; ba
     const overall = band(v.overall, 'Overall');
     return [...bands, w1, w2].some((b) => b !== null) || overall !== null ? { overall, bands, w1, w2 } : null;
   }
-  const du = bands.every((b) => b !== null);
-  const overall = du ? roundToHalf((bands as number[]).reduce((a, b) => a + b, 0) / 4) : band(v.overall, 'Overall');
-  if (overall === null) throw badRequest('Điểm đầu vào: nhập đủ L R W S hoặc nhập Overall.');
-  return { overall, bands, w1, w2 };
+  const overall = overallDauVao(bands) ?? band(v.overall, 'Overall');
+  return [...bands, w1, w2, overall].some((b) => b !== null) ? { overall, bands, w1, w2 } : null;
 }
+
+/** N195: đủ L R W S → Overall đầu vào (TB, làm tròn 0.5 như IELTS); thiếu → null. Thêm HV và Sửa thông tin cùng hàm này. */
+export const overallDauVao = (bands: readonly (number | null)[]): number | null =>
+  (bands.every((b) => b !== null) ? roundToHalf((bands as number[]).reduce((a, b) => a + b, 0) / bands.length) : null);
 
 /** F09: W đầu vào — đủ W1 + W2 thì tính như MT (`writingBand`), không thì W gộp đã có (không chia ngược). */
 export function wDauVao(w1: number | null, w2: number | null, wGop: number | null): number | null {

@@ -160,7 +160,7 @@ export function caseVanOPc(lop: XemTruocLuu['lop']): { ai: number; n: number }[]
 /** Nháp của một dòng lớp: ô (`gvcn` | kỹ năng) → người (`''` = Chưa có). */
 export type ChonDongPc = Record<string, number | ''>;
 
-const boDauPc = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
+export const boDauPc = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
 const laMonLop = (l: LopPc, s: SlotPhanCong) => !s.isCore && !!s.skill && l.kyNang.includes(s.skill);
 
 /** Các ô của một dòng: `gvcn` + mỗi kỹ năng (Pre FOU chỉ `gvcn` — ô `tong_hop` đi theo GVCN). */

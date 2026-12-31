@@ -42,7 +42,7 @@ const LOAI_VAI: Record<string, LoaiNguoiChon> = {
   teacher: 'gv', consultant: 'tvv', scheduler: 'bpxl', manager: 'quan-ly', branch_director: 'quan-ly', cx: 'quan-ly', lead_consultant: 'quan-ly', office_admin: 'quan-ly',
 };
 const TEN_VAI: Record<string, string> = {
-  consultant: 'TVV', scheduler: 'BPXL', manager: 'Head', branch_director: 'GĐCN', cx: 'CX', lead_consultant: 'Lead TVV', office_admin: 'Admin',
+  consultant: 'TVV', scheduler: 'CVXL', manager: 'Head', branch_director: 'GĐCN', cx: 'CX', lead_consultant: 'Lead TVV', office_admin: 'Admin',
 };
 
 /**

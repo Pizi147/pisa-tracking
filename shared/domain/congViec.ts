@@ -12,7 +12,7 @@ import { ngay } from './hienThiNgay.ts';
 import { hanKyGhiKetQua, mondayOfDate, type PaKy } from './week.ts';
 import { paKyCua, type DongPaKy } from './kyPa.ts';
 import { TASK_GROUPS, TASK_PROGRESS_CLOSED, type TaskGroup, type TaskProgress } from './worklist.ts';
-import { demDongViec, laKhan, laTheoDoiBc, type DongDem } from './tongQuan.ts';
+import { demDongViec, laKhan, laTheoDoiBc, laViecQlRieng, mucDong, type DongDem } from './tongQuan.ts';
 import { laViecChamCheo } from './gopViec.ts';
 import { t } from '../i18n/index.ts';
 
@@ -84,8 +84,8 @@ export function khopLocNhanh(it: MucLocNhanh, loc: LocNhanh, homNay: string): bo
   if (loc === 'tat-ca') return true;
   if (loc === 'khan') return laKhan(it);
   if (loc === 'chua-nguoi') return it.ownerId === null && !viecCaLop(it) && !laTheoDoiBc({ key: it.key ?? '' }) && !laViecChamCheo({ key: it.key ?? '' });
-  if (loc === 'qua-han') return it.urgency === 'overdue';
-  if (loc === 'hom-nay') return it.urgency === 'today';
+  if (loc === 'qua-han') return mucDong(it) === 'overdue';
+  if (loc === 'hom-nay') return mucDong(it) === 'today';
   if (loc === 'den-het-tuan') return trongKhoiHomNay(it, homNay);
   if (!it.due) return false;
   const d = it.due.slice(0, 10);
@@ -98,7 +98,7 @@ export function khopLocNhanh(it: MucLocNhanh, loc: LocNhanh, homNay: string): bo
  * MỘT luật cho khối trên Tổng quan GV, chip "Đến hết tuần" ở Công việc và "Xem hết (n)" trên điện thoại.
  */
 export function trongKhoiHomNay(it: MucLocNhanh, homNay: string): boolean {
-  if (it.urgency === 'overdue') return true;
+  if (mucDong(it) !== 'normal') return true;
   if (!it.due) return false;
   const d = it.due.slice(0, 10);
   return d >= homNay && d <= addDaysIso(mondayOfDate(homNay), 6);
@@ -398,8 +398,8 @@ export type LocNguoiViec = (typeof LOC_NGUOI_VIEC)[number];
 export const LOC_NGUOI_VIEC_LABEL: Record<LocNguoiViec, string> = { toi: t('Của tôi'), gv: t('Của GV'), 'tat-ca': t('Tất cả') };
 /** "Của GV" = mọi việc không phải của người xem, kể cả việc chưa có người phụ trách (để Phân công). */
 /** "Của GV" = việc người khác không giữ vai Head / GĐCN / Quản trị (`ownerQl`, máy chủ) — cùng luật với Tổng quan "GV quá hạn" (`quaHanCuaGv`). */
-export const khopNguoiViec = (it: { mine: boolean; ownerQl?: boolean }, loc: LocNguoiViec): boolean =>
-  loc === 'tat-ca' || (loc === 'toi' ? it.mine : !it.mine && !it.ownerQl);
+export const khopNguoiViec = (it: { mine: boolean; ownerQl?: boolean; group?: string }, loc: LocNguoiViec): boolean =>
+  loc === 'tat-ca' || (loc === 'toi' ? it.mine : !it.mine && !laViecQlRieng(it));
 /**
  * S11 (chủ SP 05/11): ô "Của tôi" = số badge Công việc — dòng CỦA người xem cần làm ngay (quá hạn + gần hạn N148, `demDongViec`); 0 → không số.
  * "Của GV" / "Tất cả" không số. Máy chủ `demSo` (`summary.canLamNgay`) tính bằng cùng `demDongViec` (phép kiểm BCT-1 so hai bên).

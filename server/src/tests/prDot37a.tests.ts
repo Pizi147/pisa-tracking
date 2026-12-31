@@ -393,6 +393,7 @@ export async function runPrDot37aTests(t: any) {
     assert(!sai.length, sai.join('\n      '));
   });
 
+  const { suaTinBaoPh }: any = await import('../yThuc/baoPhTvv.ts');
   /** HV Tạm dừng ở `tu`, đang giữ quyết định chuyển lớp đã tới tuần. */
   const giuQuyetDinh = (tu: string, den: string, huong: string, boiCanh: string) => {
     const sid = emCua(tu), [t1] = tuanChonDuoc(TODAY);
@@ -400,7 +401,10 @@ export async function runPrDot37aTests(t: any) {
     const l = one(`SELECT id FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`, sid);
     assert(l, `tiền đề: có quyết định chờ ${JSON.stringify(r.failed)}`);
     thv.doiTrangThai(P.mbManager, sid, { status: 'inactive', date: addDays(TODAY, -7), reason: 'Thử 37a' });
-    conn.prepare('UPDATE lenh_chuyen_lop SET tuan_bat_dau = ? WHERE id = ?').run(addDays(TODAY, -7), l.id); xoaNho();
+    conn.prepare('UPDATE lenh_chuyen_lop SET tuan_bat_dau = ? WHERE id = ?').run(addDays(TODAY, -7), l.id);
+    /* Đợt 76b: việc báo PH của quyết định và tin của nó cũng ghi tuần đã dời, như dữ liệu thật. */
+    for (const v of all('SELECT id FROM viec_bao_ph WHERE lenh_chuyen_id = ?', l.id)) { conn.prepare(`UPDATE viec_bao_ph SET lenh_mau = ? || '|' || ? WHERE id = ?`).run(lop(den), addDays(TODAY, -7), v.id); suaTinBaoPh([v.id], TODAY); }
+    xoaNho();
     return { sid, lenhId: l.id as number };
   };
   for (const [tu, den, huong, boiCanh] of [['MB FT 101', 'MB FT 102', 'chuyen_lop', 'giua-khoa'], ['MB BE 03', 'MB FT 101', 'fast_track', 'cuoi-khoa'], ['MB FOU 12', 'MB BE 03', 'len_lop', 'cuoi-khoa']] as const) for (const cach of ['hoc_tiep', 'lo_trinh_moi'] as const) {

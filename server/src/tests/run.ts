@@ -1549,7 +1549,7 @@ console.log('\n12. Thêm học viên hàng loạt');
 check('Đọc được TSV dán từ bảng tính theo dòng tiêu đề; không tiêu đề mà chưa chọn lớp thì từ chối (YC-5.2; PR-NT 04/10)', () => {
   const withHeader = intake.parsePaste('Họ tên\tLớp\tNgày sinh\nNguyễn Văn A\tMB FT 101\t12/05/2008');
   assert(withHeader.rows.length === 1, 'Không nhận ra dòng tiêu đề');
-  assert(withHeader.rows[0].fullName === 'Nguyễn Văn A' && withHeader.rows[0].classCode === 'MB FT 101', 'Đọc sai cột');
+  assert(withHeader.rows[0].fullName === 'Nguyễn Văn A' && withHeader.rows[0].dob === '2008-05-12' && withHeader.cotBoQua.join() === 'Lớp', 'Đọc sai cột');   // Đợt 77d: cột Lớp bỏ qua, lớp chọn ở đầu panel
   assertThrows(() => intake.parsePaste('Trần Thị B\tMB FT 101\t01/02/2009'), /Chọn lớp trước/,
     'Bảng dán không tiêu đề mà chưa chọn lớp phải bị từ chối (không biết thứ tự cột)');
 });
@@ -7502,17 +7502,17 @@ check('PR-E · <TyLe>: mẫu số 0 ghi "Chưa có dữ liệu", KHÔNG BAO GI�
 });
 
 check('PR-E · <TyLe>: n/N đứng trước, phần trăm trong ngoặc đứng sau', () => {
-  assert(domain.rateText(12, 18, 'PA có cải thiện') === '12/18 PA có cải thiện (67%)',
+  assert(domain.rateText(12, 18, 'PA có cải thiện') === '12/18 PA có cải thiện (67\u00a0%)',
     `Đang ghi "${domain.rateText(12, 18, 'PA có cải thiện')}"`);
-  assert(domain.rateText(10, 15) === '10/15 (67%)', `Đang ghi "${domain.rateText(10, 15)}"`);
+  assert(domain.rateText(10, 15) === '10/15 (67\u00a0%)', `Đang ghi "${domain.rateText(10, 15)}"`);
   const t = domain.rateText(12, 18, 'PA có cải thiện');
   assert(t.indexOf('12/18') < t.indexOf('%'), 'Phần trăm không được đứng trước n/N');
 });
 
 check('PR-E · <TyLe>: mẫu dưới 5 vẫn có cờ smallSample nhưng không ghi chữ "mẫu nhỏ" (chủ SP 22/10)', () => {
-  assert(domain.rateText(1, 1) === '1/1 (100%)', `Đang ghi "${domain.rateText(1, 1)}"`);
-  assert(domain.rateText(3, 4) === '3/4 (75%)', `Đang ghi "${domain.rateText(3, 4)}"`);
-  assert(domain.rateText(4, 5) === '4/5 (80%)', `N=5 chưa phải mẫu nhỏ, đang ghi "${domain.rateText(4, 5)}"`);
+  assert(domain.rateText(1, 1) === '1/1 (100\u00a0%)', `Đang ghi "${domain.rateText(1, 1)}"`);
+  assert(domain.rateText(3, 4) === '3/4 (75\u00a0%)', `Đang ghi "${domain.rateText(3, 4)}"`);
+  assert(domain.rateText(4, 5) === '4/5 (80\u00a0%)', `N=5 chưa phải mẫu nhỏ, đang ghi "${domain.rateText(4, 5)}"`);
   assert(domain.rateView(1, 1).kind === 'value' && (domain.rateView(1, 1) as any).smallSample === true,
     'rateView phải báo smallSample để giao diện gắn nhãn');
 });
@@ -7820,7 +7820,7 @@ check('PR-F · Tỷ lệ có cải thiện là 2/3, KHÔNG phải 2/4: chưa xá
   assert(after.n === before.n + 2, `Tử số phải +2 (tiến bộ + một phần), đang ${before.n} → ${after.n}`);
   assert(after.numeratorIds.length === after.n && after.denominatorIds.length === after.N,
     'Số phải bằng độ dài của tập ID sinh ra nó');
-  assert(domain.rateText(after.n - before.n, after.N - before.N) === '2/3 (67%)',
+  assert(domain.rateText(after.n - before.n, after.N - before.N) === '2/3 (67\u00a0%)',
     `Câu hiển thị phải là 2/3, đang "${domain.rateText(after.n - before.n, after.N - before.N)}"`);
 });
 
@@ -10965,8 +10965,9 @@ await runPrDot71dTests({ checkAsync, assert, conn, P, TODAY } as any);
 const { runPrDot71mTests } = bocTep('prDot71m', await import('./prDot71m.tests.ts'));
 await runPrDot71mTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 
-const { runPrDot71nTests } = bocTep('prDot71n', await import('./prDot71n.tests.ts'));
-await runPrDot71nTests({ check, checkAsync, assert, conn, P, classId } as any);
+/* Đợt 77d: dán bảng từ Excel vào Thêm HV, Sửa cả lớp (thay prDot71n: đọc bảng không tiêu đề theo vị trí). */
+const { runPrDot77dTests } = bocTep('prDot77d', await import('./prDot77d.tests.ts'));
+await runPrDot77dTests({ check, checkAsync, assert, assertThrows, conn, P, classId, TODAY } as any);
 const { runPrDot75dTests } = bocTep('prDot75d', await import('./prDot75d.tests.ts'));
 await runPrDot75dTests({ check, checkAsync, assert } as any);
 /* Đợt 69 (N568): thang bậc vi phạm của lộ trình RF. */
@@ -11005,10 +11006,25 @@ const { runPrDot75bTests } = bocTep('prDot75b', await import('./prDot75b.tests.t
 await runPrDot75bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 await runPrDot71h2Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 await runPrDot75cTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+await bocTep('prDot76a', await import('./prDot76a.tests.ts')).runPrDot76aTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 76b: người nghỉ, việc báo PH (N581). */
+await bocTep('prDot76b', await import('./prDot76b.tests.ts')).runPrDot76bTests({ check, checkAsync, assert, conn, P } as any);
+/* Đợt 77e: Người quá hạn theo số việc; hộp người nghỉ chia từng HV. */
+await bocTep('prDot77e', await import('./prDot77e.tests.ts')).runPrDot77eTests({ check, checkAsync, assert, conn, P } as any);
+/* Đợt 77b: BPXL ở đầu Hồ sơ lớp, lý do đổi Target, cụm tham khảo Báo cáo PH. */
+const { runPrDot77bTests } = bocTep('prDot77b', await import('./prDot77b.tests.ts'));
+await runPrDot77bTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 77c: phiếu Bàn giao ba nhóm, ngày sinh HV, dải cho GV mới. */
+await bocTep('prDot77c', await import('./prDot77c.tests.ts')).runPrDot77cTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 
 /* Đợt 71i: chữ, màu, con trỏ còn sót. */
 await bocTep('prDot71i', await import('./prDot71i.tests.ts')).runPrDot71iTests({ check, assert } as any);
 await bocTep('prDot71i3', await import('./prDot71i3.tests.ts')).runPrDot71i3Tests({ check, assert } as any);
+await bocTep('prDot76c', await import('./prDot76c.tests.ts')).runPrDot76cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 77a: trang Công việc (N585). */
+await bocTep('prDot77a', await import('./prDot77a.tests.ts')).runPrDot77aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 78a: nền bộ quy ước chung (N589). */
+await bocTep('prDot78a', await import('./prDot78a.tests.ts')).runPrDot78aTests({ check, checkAsync, assert } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

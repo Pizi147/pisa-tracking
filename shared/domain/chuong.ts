@@ -5,7 +5,7 @@
  */
 import { dich, t } from '../i18n/index.ts';
 import { donViDem, dongNhinThay, laDuyetHanVh, laGanHan, laKhan, tabCuaViec, nhanTabCv, TAB_CV, type DongDem } from './tongQuan.ts';
-import { gopDeHien, laViecChamCheo, type ViecGopDuoc } from './gopViec.ts';
+import { gopDeHien, laChaSos, laViecChamCheo, type ViecGopDuoc } from './gopViec.ts';
 import { ngayTheoGioVN } from './display.ts';
 import { mondayOfDate } from './week.ts';
 import { addDaysIso } from './sos.ts';
@@ -66,7 +66,7 @@ export function gomViecTheoTab<T extends DongViecChuong>(dong: readonly T[], hom
     for (const u of donViDem([x])) { g.n++; if (u.urgency === 'overdue') g.quaHan++; else if (laGanHan(u, homNay)) g.ganHan++; }
     /* Phần mở hiện TỪNG việc (mockup ⑪ K1b: "Lớp · việc" + em): dòng gộp theo lớp trải `con` ra. */
     const con = (x as { con?: readonly T[] | null }).con;
-    g.gap.push(...(con?.length ? con : [x]));
+    g.gap.push(...(laChaSos(x) ? donViDem([x]) : con?.length ? con : [x]));
     ra.set(k, g);
   }
   const w = (u: string) => (u === 'overdue' ? 0 : u === 'today' ? 1 : 2);
@@ -80,7 +80,10 @@ export function gomViecTheoTab<T extends DongViecChuong>(dong: readonly T[], hom
  * (trang đó còn liệt kê việc LÀM THAY — `mine: false` — nhưng không đếm vào "n việc", cùng số chuông · Tổng quan "Việc của tôi" · `summary.viec`).
  */
 export const dongCuaToi = <T extends { mine: boolean; con?: readonly unknown[] | null }>(dong: readonly T[], cuaToi: (d: T) => boolean = (d) => d.mine): T[] =>
-  dong.filter((d) => cuaToi(d) || !!(d.con as readonly T[] | null | undefined)?.some(cuaToi));
+  dong.flatMap((d) => {
+    const con = ((d.con ?? []) as readonly T[]).filter(cuaToi);
+    return cuaToi(d) ? [d] : !con.length ? [] : laChaSos(d as { key?: unknown }) ? con : [d];   // N583: dòng SOS của người khác — chỉ việc con của tôi là của tôi
+  });
 
 /** Thứ tự dòng loại: có quá hạn → có gần hạn → nhiều việc (dòng thêm từ Chờ duyệt / thông báo xếp chung một luật). */
 export const xepLoaiViec = <L extends Pick<LoaiViecChuong, 'quaHan' | 'ganHan' | 'n'>>(ds: L[]): L[] =>
@@ -108,7 +111,7 @@ export function chiaNhacViec<T extends DongNhacViec>(dong: readonly T[], homNay:
   const ra: Record<MucNhacViec, T[]> = { nay: [], muon: [], toi: [] };
   const tuan = homNay && addDaysIso(homNay, 6);
   /* Dòng gộp đếm MỘT (PA của một HV) thì hiện một dòng như Công việc. */
-  for (const d of dongCuaToi(dong).flatMap((x) => (donViDem([x]).length === 1 ? [x] : dongNhinThay([x])))) {
+  for (const d of dongCuaToi(dong).flatMap((x) => { const dv = donViDem([x]); return dv.length === 1 ? [x] : laChaSos(x) ? dv : dongNhinThay([x]); })) {   // N583: việc chính, việc con SOS mỗi việc một dòng
     if (laViecChamCheo(d) || !(d.mine || (d.con as readonly T[] | null | undefined)?.some((c) => c.mine))) continue;
     if (d.urgency === 'overdue' || (d.urgency === 'today' && daQuaHan(d.due, d.gio, homNay, gioNay))) ra.muon.push(d);
     else if (d.urgency === 'today') ra.nay.push(d);

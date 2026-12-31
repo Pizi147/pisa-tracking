@@ -143,7 +143,6 @@ export const EN_R1_EN_LOI = {
   'Cần mã lớp.': 'Class code needed.',
   'Cần nội dung công việc.': 'Task content needed.',
   'Danh sách học viên theo vai chỉ dành cho TVV / CX.': 'The role-based student list is for consultants / CX only.',
-  'Dòng tiêu đề chưa có cột "Họ và tên". Thêm cột đó, hoặc bấm "Dòng đầu là học viên?" để đọc theo mẫu Excel chung.': 'The header row has no "Full name" column. Add it, or click "Is the first row a student?" to read with the standard Excel template.',
   'Dời hạn phải ghi lý do (tối đa 200 ký tự).': 'Extending a deadline needs a reason (max 200 characters).',
   'Dữ liệu nhập không hợp lệ — cần danh sách dòng.': 'Invalid input — a list of rows is needed.',
   'Dữ liệu sửa không hợp lệ — cần danh sách dòng.': 'Invalid edit data — a list of rows is needed.',

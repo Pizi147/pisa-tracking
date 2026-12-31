@@ -2,7 +2,7 @@ import { TheChoGv } from '../yThuc/TraLai.tsx';
 import { type CSSProperties, Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ErrorState, Level } from '../../ui/ui.tsx';
-import { DauHan, GioHan, NhanChoGv, lopSos } from '../../ui/Nhan.tsx';
+import { DauHan, DemMuc, GioHan, NhanChoGv, NhanS } from '../../ui/Nhan.tsx';
 import { useSession } from '../../lib/session.tsx';
 import type { DaXongTai } from './useDaXong.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -11,7 +11,7 @@ import { mucSosTheoNhan } from '../../lib/format.ts';
 import { ChamSpeakingMuc } from './ChamSpeakingMuc.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import {
-  CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, mucCuaViec, gopLuuTru, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacDu, nhanMucCv, deadlineView, laCham, laKhan, laViecChamCheo, viecCaLop, mucHanDong, tuanLich, type MucTab,
+  CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, mucCuaViec, gopLuuTru, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacDu, nhanMucCv, deadlineView, hanHien, laCham, laKhan, laViecChamCheo, viecCaLop, mucHanDong, tuanLich, type MucTab,
   mauMuc, tenMonNgan, tenViecDu, chuDuTen, type TenViecDu,
   TEN_GAN_TVV, tenGon,
 } from '@shared/domain/index.ts';
@@ -506,9 +506,10 @@ export function ThePhu({ ds, vien = [], xuong = false }: { ds: readonly string[]
  * Mỗi dòng MỘT lớp: bốn ô lớp · ai (tên em / "n em") · chi tiết · hạn, không cột nút. Cả dòng bấm được; "n em" có mũi tên mở ra từng em ngay dưới (cùng bộ cột).
  * Hạn luôn là ngày dd/mm/yyyy, chỉ tô màu chữ. Chi tiết ở `index.css` (`.cvA*`). Thao tác phụ (Hoàn thành · Gia hạn · Bỏ qua · Không thi · Xuất) vẫn có — một hàng nút nhỏ
  * ngay dưới dòng, không thành cột ([XM] khop-khac.md). */
-export function HanA({ it, daXong, xanh = false }: { it: WorkItem; daXong: boolean; /** v35 b1: dòng xong trong mục — ✓ + ngày màu xanh. */ xanh?: boolean }) {
+export function HanA({ it: goc, daXong, xanh = false }: { it: WorkItem; daXong: boolean; /** v35 b1: dòng xong trong mục — ✓ + ngày màu xanh. */ xanh?: boolean }) {
   const { homNay, gioNay } = useNgayNghiepVu();
   const ngayHan = useNgayHan();
+  const it: WorkItem = { ...goc, ...hanHien(goc) } as WorkItem;
   if (daXong && xanh) return (
     <span className="cvA-hn text-ok"><span className="sr-only">{t('Xong')} </span>{ngayHan(it.xong ?? homNay)}</span>);   // K2-19: một nhãn "Xong" cho mọi dòng đã xong (cùng nhánh dưới)
   /* PTA 08/12 (mockup v34 b2, thay v30 b10): dòng xong — ✓ một lần đầu tên, tên không gạch; cột này chỉ NGÀY XONG (máy chủ `xong`; vừa lưu trong phiên = hôm nay). */
@@ -628,16 +629,12 @@ export function OViec({ ten, kn, children }: { ten: TenViecDu; kn: readonly stri
     </span>
   );
 }
-/** Mức SOS cạnh tên HV — MỘT kiểu ở mọi danh sách Công việc (Mọi việc · Đang theo dõi). */
-export function NhanSos({ muc }: { muc: number }) {
-  return <span className={`cv-nhan ${lopSos(muc)}`} title={`SOS ${muc}`}><span className="sr-only">SOS {muc}</span><span aria-hidden>S{muc}</span></span>;
-}
 /** CV-1 (mockup v30): nhãn cạnh tên HV — mức SOS gọn "S1 / S2 / S3" (tên đọc màn đủ) · bậc vi phạm (RP2 · WL1…) · vòng vàng nét đứt = có nháp (N98). */
 function NhanDong({ it, daXong, laCon = false }: { it: WorkItem; daXong: boolean; laCon?: boolean }) {
   if (daXong) return null;
   const sos = it.sos ?? (it.level ? mucSosTheoNhan(it.level.text) : null) ?? 0;
   return <>
-    {sos > 0 && !laCon && <NhanSos muc={sos} />}
+    {it.demSos ? <DemMuc dem={it.demSos} /> : sos > 0 && !laCon && <NhanS muc={sos} />}
     {!sos && it.level && (it.level.tone as string) !== 'neutral' && !mucSosTheoNhan(it.level.text) && <Level tone={it.level.tone}>{dich(it.level.text)}</Level>}
     {/* N246 (PTA rà #3047): việc chờ GVCN quyết — bậc là bậc NẾU xử lý: viền đứt như "Dự kiến", bậc đang có viền liền. Dòng "n HV" (N409) hỏi các việc bên trong: chữ nút của nó là số HV. */}
     {it.bac && (it.group === 'yt_xu_ly' && (it.gopHien ? it.con! : [it]).every((x) => x.actionLabel === 'Ghi nhận / Xử lý')
@@ -705,7 +702,7 @@ function DongA({ it, muc, cha, ...dong }: ChungDong & { it: WorkItem; /** Tên �
     <div className="cvA-sub">
       <div data-hd="cv-dong" data-khoa={it.key} onClick={bam} title={bacDu(dich(it.reason))}
         className={`cvA-v ${tenViecKl || gomBc ? 'cvA-kl' : ''} ${gomBc ? 'cvA-gom' : ''} ${laTenViec || dotBc ? 'cvA-tv' : ''} ${dangChon ? 'dang-chon' : ''} ${daXong && dong.gach ? 'cvA-xong' : oLai ? 'cvA-o-lai' : ''} ${daXong ? 'cvA-dx' : ''}`}>
-        <span className="cvA-lop" title={maLopCham.length > 1 ? maLopCham.join(', ') : undefined}>{maLopCham.length > 2 ? t('{n} lớp', { n: maLopCham.length }) : maLopCham.length === 2 ? maLopCham.map((x) => <span key={x} className="block">{x}</span>) : lopChu}{coTheCn && <span className="ml-1.5 inline-flex h-[18px] items-center rounded-[5px] border px-1.5 align-[1px] text-xs font-semibold text-dim" style={{ borderColor: 'var(--line-strong)' }}>{theCn}</span>}</span>
+        <span className="cvA-lop" title={maLopCham.length > 1 ? maLopCham.join(', ') : lopChu ?? undefined}>{maLopCham.length > 2 ? t('{n} lớp', { n: maLopCham.length }) : maLopCham.length === 2 ? maLopCham.map((x) => <span key={x} className="block">{x}</span>) : lopChu}{coTheCn && <span className="ml-1.5 inline-flex h-[18px] items-center rounded-[5px] border px-1.5 align-[1px] text-xs font-semibold text-dim" style={{ borderColor: 'var(--line-strong)' }}>{theCn}</span>}</span>
         <span className="cvA-ai">
           <button type="button" className="cvA-ten" title={(gomBc && !nhomLop && it.contextLabel) || (motEm ? tenEm : tenNut) || undefined} aria-expanded={con && !laCha ? mo : undefined} aria-controls={con && mo ? maDs : undefined}
             aria-current={dangChon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); bam(); }}>

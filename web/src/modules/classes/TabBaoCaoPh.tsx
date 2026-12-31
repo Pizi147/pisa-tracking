@@ -516,11 +516,17 @@ function VietTaiTab({ data, lopId, cot, phan, emDau, tk, tay, khong, oTick, onLu
     else { sang.current = true; v.setChon(ke.em); }
   };
   return (
-    <div ref={khung}>
+    /* Ctrl / ⌘ + Enter = nút ở chân form (khung v80): lưu rồi sang HV kế. */
+    <div ref={khung} onKeyDown={(ev) => {
+      /* Phím từ khung mở bên cạnh (Case, Ý thức từ dòng tham khảo) không phải của form. */
+      if (ev.key !== 'Enter' || !(ev.ctrlKey || ev.metaKey) || ev.repeat || ev.nativeEvent.isComposing || v.chiDoc || !(ev.target as HTMLElement).closest('.bbc-form')) return;
+      ev.preventDefault();
+      void luuSang();
+    }}>
       <RuotVietBc v={v} lopId={lopId} dot={data.dot!} phan={phan} {...ruotCua(data, cot, lopId, toiId)} tk={tk} onMo={setMoTk} khong={khong} oTick={oTick} laTab
         chan={em && !v.chiDoc && (
-          <footer>{khongBc?.(em)}<span className="flex-1" />
-            <button type="button" className="btn btn-primary" onClick={() => void luuSang()}>{!ke ? t('Lưu') : ke.phan === phan.khoa ? t('Lưu, sang HV kế') : t('Lưu, sang {phan}', { phan: ke.phan === 'chung' ? t('Chung') : data.phan.find((p) => p.khoa === ke.phan)!.ten })}</button>
+          <footer>{khongBc?.(em)}<span className="flex-1" /><kbd>Ctrl Enter</kbd>
+            <button type="button" className="btn btn-primary" aria-keyshortcuts="Control+Enter" onClick={() => void luuSang()}>{!ke ? t('Lưu') : ke.phan === phan.khoa ? t('Lưu, sang HV kế') : t('Lưu, sang {phan}', { phan: ke.phan === 'chung' ? t('Chung') : data.phan.find((p) => p.khoa === ke.phan)!.ten })}</button>
           </footer>
         )} />
       {moTk && <KhungThamKhao lopId={lopId} mo={moTk} onDong={() => setMoTk(null)} />}

@@ -4,6 +4,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 export async function runPrNhapTests(t: YThucTestKit) {
   const { check, assert, conn, P } = t;
   const d = await import('../../../shared/domain/index.ts');
+  const danBang = await import('../../../shared/domain/danBang.ts');
   console.log('\nPR-NHAP · Thêm học viên, Thông tin HV');
 
   check('NHAP (1) · docNgayNhap: dd/mm/yyyy, ISO, tháng, ngày không có thật, cận', () => {
@@ -34,10 +35,11 @@ export async function runPrNhapTests(t: YThucTestKit) {
     assert(r.email === null && r.loi === null, 'dấu -');
   });
 
-  check('NHAP (1) · nhanDangCot theo tiêu đề (YC-5.2)', () => {
-    const r = d.nhanDangCot(['Họ và tên *', 'Ngày sinh', 'E-mail', 'Dự kiến thi', 'Ghi chú', 'STT', 'Lộ trình', 'Họ tên']);
-    assert(JSON.stringify(r.cot) === JSON.stringify(['fullName', 'dob', 'email', 'examDate', null, null, 'route', null]), JSON.stringify(r.cot));
-    assert(JSON.stringify(r.boQua) === JSON.stringify(['Ghi chú', 'Họ tên']), JSON.stringify(r.boQua));
+  check('NHAP (1) · gợi ý cột theo tiêu đề (YC-5.2; đợt 77d: `doanCot`)', () => {
+    const cot = danBang.cotDanThem(false, true), raw = [['Họ và tên *', 'Ngày sinh', 'E-mail', 'Dự kiến thi', 'Ghi chú', 'STT', 'Lộ trình', 'Họ tên'], ['An Thử', '', '', '', '', '', '', '']];
+    const r = danBang.doanCot(raw, true, { homNay: '2026-10-05', luoi: 'them', cot, tvv: [], mon: null, kyThi: null });
+    assert(JSON.stringify(r.map((x) => x.f)) === JSON.stringify(['fullName', 'dob', 'email', 'examDate', null, null, 'route', null]), JSON.stringify(r));
+    assert(!r[7].chac && r[4].chac && r[5].chac, 'cột Họ tên thứ hai phải tô vàng; Ghi chú, STT thì không');
   });
 
   check('NHAP (1) · cotLuoiNhap: lớp thường 14 cột (L R W1 W2 W S Grammar — N195; Số lượng MT — Đợt 36a), FT 16 cột (… Dự kiến thi · Đã thi tới MT · Số lượng MT (N239) · Tuần bắt đầu)', () => {

@@ -12,7 +12,7 @@ import { OTuanDay } from './TuanDayGv.tsx';
 import { HangTab } from './HangTab.tsx';
 import { XemThem, useXemThem } from './PhanTrang.tsx';
 import { ErrorState, Skeleton } from './ui.tsx';
-import { OHuyTheoMa, CHIP_SOS, DauQuaHan, LOP_MUC_HAN } from './Nhan.tsx';
+import { BadgeMo, OHuyTheoMa, OTrong, CHIP_SOS, DauQuaHan, LOP_MUC_HAN } from './Nhan.tsx';
 import { ChipSos } from './ChipSos.tsx';
 import { Han } from './Han.tsx';
 import { useNgayNghiepVu } from './ngayNghiepVu.ts';
@@ -20,7 +20,7 @@ import { useSession } from '../lib/session.tsx';
 import { fmtBand } from '../lib/format.ts';
 import type { ApiError } from '../lib/api.ts';
 import {
-  KN_LUOT_BANG, bacDu, NHAN_KN_LUOT, OUTCOME_MARK, TAB_VIEC_HAN, TAB_VIEC_HAN_LABEL, OUTCOME_TONE, dongTieuChi, duongDotTest, duongHoSoHocVien, khoangTuUrl, mucHan, nhanKhoang, ngay, NHOM_SO_TRUOC, nhomSoTruoc, outcomeLabelFor, tuanLich,
+  KN_LUOT_BANG, O_TRONG, bacDu, chuPhanTram, tiSo, NHAN_KN_LUOT, OUTCOME_MARK, TAB_VIEC_HAN, TAB_VIEC_HAN_LABEL, OUTCOME_TONE, dongTieuChi, duongDotTest, duongHoSoHocVien, khoangTuUrl, mucHan, nhanKhoang, ngay, NHOM_SO_TRUOC, nhomSoTruoc, outcomeLabelFor, tuanLich,
   type DinhNghiaCot, type DongBaiThuong, type DongPa, type DongViecHan, type TabViecHan, type DongViPham, type DongViPhamEm, type DongViPhamLop, type TrangThaiVp, type DongLuotDiem, type DongTangGiam, type DongThiThatBang, type KnThiBang, type EntrySkill, type KieuBangLuot, type KnLuot, type NhomSoTruoc, type ODiemLuot, type DongSoTruoc,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -212,12 +212,12 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   const lkHv = (id: number, ten: string) => (id ? <Link className={`font-semibold ${LINK}`} to={duongHoSoHocVien(id)}>{ten}</Link> : <b className="font-semibold">{dich(ten)}</b>);
   const lkLop = (classId: number | null, lop: string) => (classId ? <Link className="rounded-sm text-dim di-trang" to={`/hoc-vien/lop/${classId}`}>{lop}</Link> : <span className="text-dim">{lop}</span>);
   const lkMt = (attemptId: number, mt: number, dam = true) => <Link className={`${dam ? 'font-semibold' : ''} ${LINK}`} to={duongDotTest({ id: attemptId, kind: 'mock' })}>MT{mt}</Link>;
-  const kv = (v: number | null) => <span className="tabular-nums text-dim">{v === null ? '—' : fmtBand(v)}</span>;
+  const kv = (v: number | null) => <span className="tabular-nums text-dim">{v === null ? O_TRONG : fmtBand(v)}</span>;
 
   /* ---------- kiểu 'luot' ---------- */
   const tatL = loc.flatMap((r) => (r.luotDiem ? [{ id: r.id, ...r.luotDiem }] : []));
   type HL = (typeof tatL)[number];
-  const nhL = nhomHoa(tatL, (h) => h.lop || '—', (k) => k, (n) => t('{n} lượt', { n }));   // điểm MT: nhóm theo LỚP
+  const nhL = nhomHoa(tatL, (h) => h.lop || O_TRONG, (k) => k, (n) => t('{n} lượt', { n }));   // điểm MT: nhóm theo LỚP
   const hangL = nhL.chen(pt.cat(nhL.xep));
   const cotL: DinhNghiaCot[] = [
     /* Rộng cột theo mockup v13 A1 (panel 820, ô 14 — `day`, thang lưới điểm G13). */
@@ -247,7 +247,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   const theL = (h: HL) => (
     <div className="grid gap-1.5">
       <div className="flex items-baseline gap-2 text-[14px]">{lkHv(h.studentId, h.ten)}
-        <span className="ml-auto whitespace-nowrap text-[13px] text-dim">{t('Kỳ vọng')} <b className="text-[14px] font-semibold tabular-nums text-[color:var(--text)]">{h.kyVong === null ? '—' : fmtBand(h.kyVong)}</b></span>
+        <span className="ml-auto whitespace-nowrap text-[13px] text-dim">{t('Kỳ vọng')} <b className="text-[14px] font-semibold tabular-nums text-[color:var(--text)]">{h.kyVong === null ? O_TRONG : fmtBand(h.kyVong)}</b></span>
       </div>
       <div className="flex flex-wrap gap-x-3 text-[14px]">{lkLop(h.classId, h.lop)}<span className="whitespace-nowrap">{lkMt(h.attemptId, h.mt)} <span className="text-[13px] text-faint">{tuanLich(h.tuan, homNay)}</span></span></div>
       <div className="mt-1 grid grid-cols-6 gap-x-1.5">
@@ -272,7 +272,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   const tabT = tabTChon ?? (soT[tabT0] > 0 ? tabT0 : soT.tang ? 'tang' : soT.giu ? 'giu' : 'giam');
   const tatTHien = coTabT ? tatT.filter((h) => huongT(h) === tabT) : tatT;
   type HT = (typeof tatT)[number];
-  const nhT = nhomHoa(tatTHien, (h) => h.lop || '—', (k) => k, (n) => t('{n} lượt', { n }));   // Tiến bộ: nhóm theo LỚP
+  const nhT = nhomHoa(tatTHien, (h) => h.lop || O_TRONG, (k) => k, (n) => t('{n} lượt', { n }));   // Tiến bộ: nhóm theo LỚP
   const hangT = nhT.chen(pt.cat(nhT.xep));
   const cotT: DinhNghiaCot[] = [
     { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: 190 },
@@ -296,7 +296,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   const theT = (h: HT) => (
     <div className="grid gap-1">
       <div className="flex items-baseline gap-2 text-[14px]">{tenT(h)}
-        <span className="ml-auto whitespace-nowrap text-[13px] text-dim">{t('Kỳ vọng')} <b className="text-[14px] font-semibold tabular-nums text-[color:var(--text)]">{h.kyVong === null ? '—' : fmtBand(h.kyVong)}</b></span>
+        <span className="ml-auto whitespace-nowrap text-[13px] text-dim">{t('Kỳ vọng')} <b className="text-[14px] font-semibold tabular-nums text-[color:var(--text)]">{h.kyVong === null ? O_TRONG : fmtBand(h.kyVong)}</b></span>
       </div>
       <div className="text-[14px]">{lkLop(h.classId, h.lop)}{!knNhan && <> · <b className="font-semibold">{h.kn}</b></>}</div>
       <div className="flex flex-wrap items-baseline gap-x-2 text-[14px]">{oT(h, { key: 'truoc', nhan: '', kieu: 'chu' })}<span aria-hidden className="text-faint">→</span>{oT(h, { key: 'sau', nhan: '', kieu: 'chu' })}<span className="ml-auto">{chenh(h.chenh)}</span></div>
@@ -325,14 +325,14 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
       const lech = sau !== null && cu !== null ? sau - cu : null;
       return (
         <span className="whitespace-nowrap tabular-nums">
-          <span className="text-dim">{cu === null ? '—' : fmtBand(cu)} →</span>{' '}
-          <Link className={`font-bold ${LINK}`} to={duongDotTest({ id: h.attemptId, kind: 'mock' })} title={`MT${h.mt} · ${tuanLich(h.tuan, homNay)}`}>{sau === null ? '—' : fmtBand(sau)}</Link>
+          <span className="text-dim">{cu === null ? O_TRONG : fmtBand(cu)} →</span>{' '}
+          <Link className={`font-bold ${LINK}`} to={duongDotTest({ id: h.attemptId, kind: 'mock' })} title={`MT${h.mt} · ${tuanLich(h.tuan, homNay)}`}>{sau === null ? O_TRONG : fmtBand(sau)}</Link>
           {lech !== null && <span className={`ml-1.5 font-semibold ${lech > 0 ? 'text-kq-vuot' : lech < 0 ? 'text-kq-duoi' : 'text-faint'}`}>{lech > 0 ? '+' : lech < 0 ? '−' : ''}{lech ? fmtBand(Math.abs(lech)) : '0'}</span>}
         </span>
       );
     }
     if (c.key === 'kv') return kv(h.kyVong);
-    if (sau === null || h.kyVong === null) return <span className="text-faint">—</span>;
+    if (sau === null || h.kyVong === null) return <OTrong />;
     return h.kyVong > sau ? <span className="font-bold tabular-nums text-kq-duoi">{fmtBand(h.kyVong - sau)}</span> : <span className="text-faint">0</span>;
   };
   const nhanS = (h: NhomLop) => <span className="whitespace-nowrap text-[14px] font-semibold text-[color:var(--text)]">{h.nhomLop}<span className="ml-2 tabular-nums text-[color:var(--accent)]">{h.n}</span></span>;
@@ -371,22 +371,22 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   const chipKckH = (h: HH) => (h.wl2 ? <span className="inline-flex h-[22px] items-center rounded border border-soon-line bg-soon-bg px-[7px] text-xs font-semibold text-soon">WL2</span>
     : h.kck ? <span className="inline-flex h-[22px] items-center rounded border px-[7px] text-xs font-semibold text-dim" style={{ borderColor: 'var(--line-strong)' }}>KCK</span> : null);
   /* 2.1b: đầu panel chia sẵn theo lớp (không phải bấm thêm). */
-  const chiaLopH = (() => { const m = new Map<string, number>(); for (const h of tatH) m.set(h.lop || '—', (m.get(h.lop || '—') ?? 0) + 1); return m.size > 1 ? [...m] : []; })();
-  const tuanH = (h: HH) => (h.tuan ? <span className="whitespace-nowrap tabular-nums text-dim">{h.tuan.day}/{h.tuan.tong} · {h.tuan.tong ? Math.round((100 * h.tuan.day) / h.tuan.tong) : 0} %</span> : null);
+  const chiaLopH = (() => { const m = new Map<string, number>(); for (const h of tatH) m.set(h.lop || O_TRONG, (m.get(h.lop || O_TRONG) ?? 0) + 1); return m.size > 1 ? [...m] : []; })();
+  const tuanH = (h: HH) => (h.tuan ? <span className="whitespace-nowrap tabular-nums text-dim">{chuPhanTram(h.tuan.tong ? (100 * h.tuan.day) / h.tuan.tong : 0)} · {tiSo(h.tuan.day, h.tuan.tong)}</span> : null);
   const oH = (h: HH, c: DinhNghiaCot): ReactNode => {
     if (c.key === 'ten') return <span className="inline-flex items-center gap-1.5">{lkHv(h.studentId, h.ten)}{chipKckH(h)}</span>;
     if (c.key === 'lop') return lkLop(h.classId, h.lop);
-    if (c.key === 'ngay') return <span className="tabular-nums text-dim">{h.ngay ? ngay(h.ngay, homNay).slice(0, 5) : '—'}</span>;
-    if (c.key === 'tg') return <span className="tabular-nums text-dim">{h.kck ? 'KCK' : h.target === null ? '—' : fmtBand(h.target)}</span>;
+    if (c.key === 'ngay') return <span className="tabular-nums text-dim">{h.ngay ? ngay(h.ngay, homNay) : O_TRONG}</span>;
+    if (c.key === 'tg') return <span className="tabular-nums text-dim">{h.kck ? 'KCK' : h.target === null ? O_TRONG : fmtBand(h.target)}</span>;
     if (c.key === 'tuan') return tuanH(h);
     return oDiemH(h, c.key as KnThiBang | 'ovr');
   };
   const theH = (h: HH) => (
     <div className="grid gap-1.5">
       <div className="flex items-baseline gap-2 text-[14px]">{lkHv(h.studentId, h.ten)}{chipKckH(h)}
-        <span className="ml-auto whitespace-nowrap text-[13px] text-dim">Target <b className="text-[14px] font-semibold tabular-nums text-[color:var(--text)]">{h.kck ? 'KCK' : h.target === null ? '—' : fmtBand(h.target)}</b></span>
+        <span className="ml-auto whitespace-nowrap text-[13px] text-dim">Target <b className="text-[14px] font-semibold tabular-nums text-[color:var(--text)]">{h.kck ? 'KCK' : h.target === null ? O_TRONG : fmtBand(h.target)}</b></span>
       </div>
-      <div className="flex flex-wrap gap-x-3 text-[14px]">{lkLop(h.classId, h.lop)}<span className="tabular-nums text-dim">{h.ngay ? ngay(h.ngay, homNay).slice(0, 5) : '—'}</span>{tuanH(h)}</div>
+      <div className="flex flex-wrap gap-x-3 text-[14px]">{lkLop(h.classId, h.lop)}<span className="tabular-nums text-dim">{h.ngay ? ngay(h.ngay, homNay) : O_TRONG}</span>{tuanH(h)}</div>
       <div className="mt-1 grid grid-cols-5 gap-x-1.5">
         {[...KN4, 'ovr' as const].map((k) => (
           <span key={k} className={`grid gap-0.5 ${k !== 'ovr' && xetH(k) ? '-mx-1 -my-0.5 rounded-md bg-[color:var(--accent-soft)] px-1 py-0.5' : ''}`}>
@@ -423,7 +423,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
     if (c.key === 'ten') return lkHv(h.studentId, h.ten);
     if (c.key === 'lop') return lkLop(h.classId, h.lop);
     if (c.key === 'bai') return <span className="whitespace-nowrap"><Link className={`font-semibold ${LINK}`} to={duongDotTest({ id: h.attemptId, kind: h.bai })}>{dich(h.nhanBai)}</Link></span>;
-    if (c.key === 'tong') return h.tong === null ? <span className="text-faint">—</span> : <ODiem so={`${h.tong} %`} kq={h.datTong === null ? null : h.datTong ? 'bang' : 'duoi'} nhan={t('Tổng')} />;
+    if (c.key === 'tong') return h.tong === null ? <OTrong /> : <ODiem so={`${h.tong}\u00a0%`} kq={h.datTong === null ? null : h.datTong ? 'bang' : 'duoi'} nhan={t('Tổng')} />;
     const m = c.key.slice(4), o = h.mon[m];
     const d = <ODiem kieu="ti-le" so={o ? String(o.dung) : null} tong={o?.tong} tongCot={tongCot(hang, m)} kq={!o || o.dat === null ? null : o.dat ? 'bang' : 'duoi'} nhan={m} />;
     return h.monCua?.includes(m) ? <span className={CUA}>{d}</span> : d;
@@ -461,11 +461,11 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   const motEm = tatV.length > 0 && new Set(tatV.map((h) => h.studentId)).size === 1;
   const cotVHien = motEm ? cotV.filter((c) => c.key !== 'ten') : cotV;
   /* Vi phạm nhiều lớp → nhóm theo LỚP (mới nhất trước trong lớp); panel một em / một lớp không nhóm. */
-  const nhV = nhomHoa(tatV, (h) => h.lop || '—', (k) => k, (n) => t('{n} vi phạm', { n }));
+  const nhV = nhomHoa(tatV, (h) => h.lop || O_TRONG, (k) => k, (n) => t('{n} vi phạm', { n }));
   /* Chủ SP 24/11 (NH4): hạn chỉ là NGÀY tô màu — hạn thật ở cột "Hạn xử lý" (`Han` dùng chung, màu `mucHan`, trình đọc màn nghe "quá hạn").
      N126 ㉕ (chủ SP 02/12 "badge xấu quá sửa đi"): hạn đã đỏ thì BỎ badge "Quá hạn" lặp; cột Xử lý = trạng thái bằng DẤU NHÌN như N98, không khung / nền:
      ○ trống = chưa xử lý (Mới · Cần xử lý; quá hạn cũng "Cần xử lý" — hạn đỏ đã nói) · ◌ vàng nét đứt = đang chờ duyệt · ✓ = đã xong (xanh: đã xử lý + bậc ngắn RP1; mờ: Đã xem). */
-  const hanV = (h: HV): ReactNode => (h.han ? <Han loai="xu-ly-vi-pham" han={h.han} trongBang mo={h.trangThaiT === 'da_xu_ly'} /> : mo('—'));
+  const hanV = (h: HV): ReactNode => (h.han ? <Han loai="xu-ly-vi-pham" han={h.han} trongBang mo={h.trangThaiT === 'da_xu_ly'} /> : <OTrong />);
   /* Ô dấu 12 px + khe 6 px; vòng 10 px vẽ bằng viền (◌ nét đứt không phụ thuộc phông), đáy vòng trên đường chữ như ✓. */
   const O_DAU = 'mr-1.5 inline-block w-3 text-center';
   const VONG = 'ml-px mr-[7px] inline-block h-2.5 w-2.5 rounded-full';
@@ -485,7 +485,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
     if (c.key === 'lop') return lkLop(h.classId, h.lop);
     if (c.key === 'ngay') return <span className="tabular-nums">{ddmm(h.ngay)}</span>;
     if (c.key === 'vp') return <b className="cat-2d font-semibold" title={dich(h.nhom)}>{dich(h.nhom)}</b>;
-    if (c.key === 'nguoi') return h.nguoiGhi ?? mo('—');
+    if (c.key === 'nguoi') return h.nguoiGhi ?? <OTrong />;
     if (c.key === 'han') return hanV(h);
     return ttV(h);
   };
@@ -503,11 +503,11 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   ];
   const oVe = (h: HVe, c: DinhNghiaCot): ReactNode => {
     if (c.key === 'ten') return lkHv(h.studentId, h.ten);
-    if (c.key === 'lop') return h.lop ?? mo('—');
+    if (c.key === 'lop') return h.lop ?? <OTrong />;
     if (c.key === 'vp') return <span className="tabular-nums">{h.viPham}</span>;
     if (c.key === 'chua') return <span className={`tabular-nums ${h.chuaXuLy ? 'font-semibold text-bad' : 'text-faint'}`}>{h.chuaXuLy}</span>;
     if (c.key === 'bac') return h.bac ? bacDu(dich(h.bac)) : mo(t('Chưa xử lý lần nào'));
-    return h.lanXuLy ? bacDu(dich(h.lanXuLy)) : mo('—');
+    return h.lanXuLy ? bacDu(dich(h.lanXuLy)) : <OTrong />;
   };
   const cotVl: DinhNghiaCot[] = [
     { key: 'lop', nhan: t('Lớp'), kieu: 'ten', rong: 150 }, { key: 'gvcn', nhan: 'GVCN', kieu: 'chu', linhHoat: true },
@@ -515,7 +515,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   ];
   const oVl = (h: HVl, c: DinhNghiaCot): ReactNode => {
     if (c.key === 'lop') return h.classId ? <Link className={`font-semibold ${LINK}`} to={`/hoc-vien/lop/${h.classId}`}>{h.lop}</Link> : <b className="font-semibold">{dich(h.lop)}</b>;
-    if (c.key === 'gvcn') return h.gvcn ?? mo('—');
+    if (c.key === 'gvcn') return h.gvcn ?? <OTrong />;
     if (c.key === 'hv') return <span className="tabular-nums">{h.hvViPham}{h.siSo != null && <span className="text-faint">/{h.siSo}</span>}</span>;
     if (c.key === 'vp') return <span className="tabular-nums">{h.viPham}</span>;
     return <span className={`tabular-nums ${h.chuaXuLy ? 'font-semibold text-bad' : 'text-faint'}`}>{h.chuaXuLy}</span>;
@@ -524,7 +524,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   /* ---------- kiểu 'pa' (P-PA): PA · nghĩa vụ ghi kết quả (đợt, hạn, ngày ghi, đúng hạn) ---------- */
   const tatP = loc.flatMap((r) => (r.pa ? [{ ...r.pa, id: r.id }] : []));
   type HP = (typeof tatP)[number];
-  const nhP = nhomHoa(tatP, (h) => h.lop ?? '—', (k) => k, (n) => (tatP.some((h) => h.dot !== undefined) ? t('{n} việc', { n }) : t('{n} PA', { n })));   // PA: nhóm theo LỚP
+  const nhP = nhomHoa(tatP, (h) => h.lop ?? O_TRONG, (k) => k, (n) => (tatP.some((h) => h.dot !== undefined) ? t('{n} việc', { n }) : t('{n} PA', { n })));   // PA: nhóm theo LỚP
   const nghiaVu = tatP.some((h) => h.dot !== undefined);
   const MAU_KQ: Record<string, string> = { ok: 'text-ok', warn: 'text-soon', danger: 'text-bad', muted: 'text-faint' };
   const cotP: DinhNghiaCot[] = [
@@ -539,17 +539,17 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   const oP = (h: HP, c: DinhNghiaCot): ReactNode => {
     if (c.key === 'ten') return lkHv(h.studentId, h.ten);
     if (c.key === 'lop') return lkLop(h.classId, h.lop);
-    if (c.key === 'case') return h.kyNang ? <b className="font-semibold">{dich(h.kyNang)}</b> : mo('—');
+    if (c.key === 'case') return h.kyNang ? <b className="font-semibold">{dich(h.kyNang)}</b> : <OTrong />;
     if (c.key === 'pa') return <span>{dich(h.loaiPa)}{h.dot !== undefined && <span className="text-faint"> · {t('Đợt {n}', { n: h.dot })}</span>}</span>;
-    if (c.key === 'bd') return h.batDau ? tuanLich(h.batDau, homNay) : mo('—');
+    if (c.key === 'bd') return h.batDau ? tuanLich(h.batDau, homNay) : <OTrong />;
     if (c.key === 'kq') return h.ketQua
       ? <span className={`font-semibold ${MAU_KQ[OUTCOME_TONE[h.ketQua] ?? 'muted']}`}><span aria-hidden>{OUTCOME_MARK[h.ketQua]} </span>{dich(outcomeLabelFor(h.ketQua))}</span>
       : mo(t('Chờ kết quả'));
     if (c.key === 'han') return <span className="tabular-nums">{ddmm(h.han)}</span>;
     if (c.key === 'ghi') return h.ngayGhi ? <span className="tabular-nums">{ddmm(h.ngayGhi)}</span> : mo(t('Chưa ghi'));
     if (c.key === 'dung') return h.dungHan ? <span className="font-semibold text-ok">✓ {t('Đúng hạn')}</span>
-      : <span className="font-semibold text-late">{h.treNgay ? t('Trễ {n} ngày', { n: h.treNgay }) : t('Quá hạn')}</span>;
-    return h.nguoiPhuTrach ?? mo('—');
+      : <span className="font-semibold text-late">{t('Quá hạn')}</span>;
+    return h.nguoiPhuTrach ?? <OTrong />;
   };
   const theP = (h: HP) => (
     <div className="grid gap-1">
@@ -581,10 +581,10 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   const ngayLam = (h: HVc) => (h.ngayXong ? (laBai ? t('nhập {ngay}', { ngay: ddmm(h.ngayXong) }) : t('đã làm {ngay}', { ngay: ddmm(h.ngayXong) })) : null);
   const oVc = (h: HVc, c: DinhNghiaCot): ReactNode => {
     if (c.key === 'viec') return <Link className={`font-semibold ${LINK}`} to={h.href}>{dich(h.ten)}</Link>;
-    if (c.key === 'ten') return h.em ? lkHv(h.em.id, h.em.ten) : mo('—');
-    if (c.key === 'lop') return h.lop ? lkLop(h.lop.id, h.lop.ma) : mo('—');
+    if (c.key === 'ten') return h.em ? lkHv(h.em.id, h.em.ten) : <OTrong />;
+    if (c.key === 'lop') return h.lop ? lkLop(h.lop.id, h.lop.ma) : <OTrong />;
     /* Hạn = ngày dd/mm/yyyy tô màu (24/11): quá hạn đỏ · còn ≤ 2 ngày vàng; việc làm muộn đỏ; đúng hạn màu thường. */
-    if (c.key === 'han') return <span className={`tabular-nums ${ttViec(h) === 'chua' && homNay ? LOP_MUC_HAN[mucHan(h.han ?? '', homNay)] : ttViec(h) === 'muon' ? 'text-late' : ''}`}>{h.han && ttViec(h) === 'chua' && homNay && mucHan(h.han, homNay) === 'qua' && <DauQuaHan />}{h.han ? ngay(h.han, homNay) : '—'}</span>;
+    if (c.key === 'han') return <span className={`tabular-nums ${ttViec(h) === 'chua' && homNay ? LOP_MUC_HAN[mucHan(h.han ?? '', homNay)] : ttViec(h) === 'muon' ? 'text-late' : ''}`}>{h.han && ttViec(h) === 'chua' && homNay && mucHan(h.han, homNay) === 'qua' && <DauQuaHan />}{h.han ? ngay(h.han, homNay) : O_TRONG}</span>;
     return ttVc(h);
   };
   /* Dòng phụ: kỹ năng / tuần Test dưới tên việc; ngày làm (nhập điểm / ghi kết quả) dưới tình trạng. */
@@ -607,7 +607,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   const theoLop = (ds: HVc[], g: boolean | null): DongVc[] => {
     if (!laBai) return loaiVc(g).chen(ds) as DongVc[];
     const m = new Map<string, HVc[]>();
-    for (const h of ds) { const k = h.lop?.ma ?? '—'; (m.get(k) ?? m.set(k, []).get(k)!).push(h); }
+    for (const h of ds) { const k = h.lop?.ma ?? O_TRONG; (m.get(k) ?? m.set(k, []).get(k)!).push(h); }
     return [...m].flatMap(([lop, xs]): DongVc[] => [{ nhomLop: lop, n: xs.length, don: t('{n} bài', { n: xs.length }), id: `nhom:${lop}` }, ...xs]);
   };
   /* Cột Trạng thái là HẰNG SỐ (mỗi panel một loại: tên số đã nói) → bỏ; khuôn C1 = Học viên · Bài (+ tuần) · Hạn. */
@@ -631,12 +631,12 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   const hang720 = pt.cat(hangH720);
   const diemSo = (h: HH, k: KnThiBang | 'ovr', kyHieu: boolean) => {
     const o = k === 'ovr' ? h.ovr : h.kn[k];
-    if (!o) return <span className="text-faint">—</span>;
+    if (!o) return <OTrong />;
     if (k !== 'ovr' && h.layLai.includes(k)) return <span className="whitespace-nowrap text-faint" title={t('lấy từ lần thi trước')}><span aria-hidden>↺ </span><span className="sr-only">{t('lấy từ lần thi trước')} </span>{fmtBand(o.v)}</span>;
     const kq = h.kck && o.kq === 'duoi' ? null : o.kq;
     return <span className={`whitespace-nowrap font-semibold ${kq === 'duoi' ? 'text-kq-duoi' : kyHieu ? lopKq(kq) : ''}`}>{kyHieu && kq ? `${kq === 'duoi' ? '✗' : '✓'} ` : ''}{fmtBand(o.v)}</span>;
   };
-  const tgChu = (h: HH) => (h.kck ? 'KCK' : h.target === null ? '—' : fmtBand(h.target));
+  const tgChu = (h: HH) => (h.kck ? 'KCK' : h.target === null ? O_TRONG : fmtBand(h.target));
   const cot720: CotSo[] = [
     /* Bảng 8 cột (Tổng thể): cột tên 176 + cột ngày 104 vừa "15/08/2026", sáu cột còn lại chia đều — không để ngày đè sang ô L. */
     { key: 'ten', nhan: t('Học viên'), rong: !dienThoai && !knK ? 176 : undefined },
@@ -656,12 +656,12 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
         </span>
       );
     }
-    if (c.key === 'ngay') return <span className="text-dim">{h.ngay ? ngay(h.ngay, homNay) : '—'}</span>;
+    if (c.key === 'ngay') return <span className="text-dim">{h.ngay ? ngay(h.ngay, homNay) : O_TRONG}</span>;
     if (c.key === 'tg') return <span className="text-dim">{tgChu(h)}</span>;
-    if (c.key === 'tuan') return tuanH(h) ?? <span className="text-faint">—</span>;
+    if (c.key === 'tuan') return tuanH(h) ?? <OTrong />;
     if (c.key === 'lech') {
       const l = lechH(h);
-      return l === null ? <span className="text-faint">—</span> : <span className={`font-semibold ${l < 0 ? 'text-kq-duoi' : l > 0 ? 'text-kq-vuot' : ''}`}>{l > 0 ? '+' : l < 0 ? '−' : ''}{fmtBand(Math.abs(l))}</span>;
+      return l === null ? <OTrong /> : <span className={`font-semibold ${l < 0 ? 'text-kq-duoi' : l > 0 ? 'text-kq-vuot' : ''}`}>{l > 0 ? '+' : l < 0 ? '−' : ''}{fmtBand(Math.abs(l))}</span>;
     }
     return diemSo(h, c.key as KnThiBang | 'ovr', c.nen === true);
   };
@@ -677,7 +677,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
     : `${bt ? t('{n} bài', { n: soDong }) : t('{n} lượt', { n: soDong })} · ${t('{n} HV', { n: soHv })}`;
   const dong2 = [data && 'chiNhanh' in data ? data.chiNhanh ?? t('Tất cả chi nhánh') : null, tt ? t('Thi thật') : bt ? t('Lớp thường') : vpk || pak || vk ? null : 'Fast Track',
     bt && data?.nguong != null ? t('đạt từ {n} % mỗi môn', { n: data.nguong }) : null, vpk && tatV.length ? t('mới nhất trước') : null,
-    tg ? t('so mốc MT trước') : t('dữ liệu đến {ngay}', { ngay: ngay(homNay).slice(0, 5) }), tt && /^W[12]$/.test(knNhan ?? '') ? t('{kn} tính nửa W', { kn: knNhan! }) : null].filter(Boolean).join(' · ');
+    tg ? t('so mốc MT trước') : t('dữ liệu đến {ngay}', { ngay: ngay(homNay) }), tt && /^W[12]$/.test(knNhan ?? '') ? t('{kn} tính nửa W', { kn: knNhan! }) : null].filter(Boolean).join(' · ');
   /* Phạm vi của panel 720: chương trình · kỳ · chi nhánh (kỳ lấy từ chính đường nguồn — cùng bộ lọc của trang). */
   const phamVi720 = tt ? [t('Thi thật'), (() => { try { return nhanKhoang(khoangTuUrl(new URLSearchParams(nguon?.split('?')[1] ?? ''), homNay)).chinh; } catch { return null; } })(),
     data && 'chiNhanh' in data ? data.chiNhanh ?? t('Tất cả chi nhánh') : null,
@@ -730,7 +730,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
                   if (!hang.length && chung !== false) return null;
                   return (
                     <section key={String(chung)} className="grid gap-1.5" aria-label={nhom ?? tieuDe}>
-                      {nhom && <h3 className="m-0 text-[14px] font-semibold text-dim">{nhom} <span className="tabular-nums">{tatVc.filter((h) => !!h.sChung === chung).length}</span></h3>}
+                      {nhom && <h3 className="m-0 text-[14px] font-semibold text-dim">{nhom} <BadgeMo so={tatVc.filter((h) => !!h.sChung === chung).length} /></h3>}
                       {hang.length || !nhom ? <Bang<DongVc> deu day ten={nhom ? `${tieuDe} · ${nhom}` : tieuDe} cot={cotVcHien} hang={theoLop(hang, chung)} khoa={(h) => h.id}
                           oCua={(h, c) => (laNhom(h) ? (c.key === 'ten' ? nhanNhomLop(h) : null) : oVc(h, c))} phuCua={(h, c) => (laNhom(h) ? null : phuVc(h, c))}
                           lopHang={(h) => (laNhom(h) ? 'hang-nhom-lop' : '')} khung={false} theRieng={(h) => (laNhom(h) ? nhanNhomLop(h) : theVc(h))}

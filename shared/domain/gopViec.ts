@@ -14,7 +14,7 @@
  */
 import { tuanLich } from './hienThiNgay.ts';
 import { soSanhLop, soSanhLopCham } from './tenLop.ts';
-import { khoangHan, laKhan, mucCuaViec } from './tongQuan.ts';
+import { hanHien, khoangHan, laKhan, mucCuaViec, treHien } from './tongQuan.ts';
 import { dich, t } from '../i18n/index.ts';
 import { boDau } from '../huongDan/kieu.ts';
 import { soTenViet } from './tenViet.ts';
@@ -43,7 +43,7 @@ export type ViecGopDuoc = {
   /** Số bài quá hạn (Chấm Speaking, dòng gộp Nhập điểm) — thiếu thì việc quá hạn tính cả `soBai` (`demBai`). */
   baiQuaHan?: number;
   /** OV-13c: thứ Hai tuần thi (Case SOS FT, Nhập điểm) · mức SOS 1/2/3 của Case. */
-  tuanThi?: string | null; sos?: number | null;
+  tuanThi?: string | null; sos?: number | null; /** N585: dòng nhiều HV khác mức — số HV chưa xong ở từng mức SOS (cùng một mức thì `sos`). */ demSos?: DemSos;
   /** CV-M1: trường của mục (`mucCuaViec`) + thứ tự dòng (`soSanhDongViec`): loại bài · hạng mục việc tay · lô Chuyển lớp · chi nhánh lớp · Khẩn · việc chính. */
   kind?: string | null; hangMuc?: string | null; /** N427: mục tự thêm của việc tay. */ nhomViec?: { id: number; ten: string; thuTu: number } | null;
   /** Báo PH Chuyển lớp: `tuan` = thứ Hai của tuần vào (ISO) · `huy` = báo lại vì huỷ lệnh (không gộp). */
@@ -180,9 +180,9 @@ const nang = (u: ViecGopDuoc['urgency']) => (u === 'overdue' ? 0 : u === 'today'
  */
 type DongXep = { key: string; urgency: string; due: string | null; classCode?: string | null; cn?: number | null; khan?: boolean; con?: readonly { khan?: boolean }[] | null;
   studentName?: string | null };
-/** N135: Khẩn → quá hạn → hạn sớm (không hạn cuối) — phần đầu chung của mọi thứ tự dòng. */
+/** N135: Khẩn → quá hạn → hạn sớm (không hạn cuối) — phần đầu chung của mọi thứ tự dòng. Hạn = hạn ghi ở ô Hạn (`hanHien`). */
 const theoHan = (a: Pick<DongXep, 'urgency' | 'due' | 'khan' | 'con'>, b: Pick<DongXep, 'urgency' | 'due' | 'khan' | 'con'>) =>
-  Number(laKhan(b)) - Number(laKhan(a)) || Number(b.urgency === 'overdue') - Number(a.urgency === 'overdue') || (a.due ?? '9999').localeCompare(b.due ?? '9999');
+  Number(laKhan(b)) - Number(laKhan(a)) || Number(treHien(b)) - Number(treHien(a)) || (hanHien(a).due ?? '9999').localeCompare(hanHien(b).due ?? '9999');
 const lopXep = (a: DongXep, b: DongXep) => (a.classCode ? (b.classCode ? soSanhLop({ code: a.classCode, branchId: a.cn }, { code: b.classCode, branchId: b.cn }) : -1) : b.classCode ? 1 : 0);
 /** Hạn rồi lớp — phần đầu chung của `soSanhDongViec` và Mọi việc (`chiaMucHan` chen loại việc trước tên HV). */
 export const soSanhHanLop = (a: DongXep, b: DongXep): number =>
@@ -213,6 +213,22 @@ function conCua<T extends ViecGopDuoc>(it: T): ConGop<T> {
   return { ...it, conTen: [rieng || it.tieuDe, it.contextLabel].filter(Boolean).join(' · '), conPhu: phu };
 }
 
+export type DemSos = Partial<Record<1 | 2 | 3, number>>;
+/** Nhãn "SOS n" do máy chủ gửi kèm → mức; nhãn khác → null. */
+export function mucSosTheoNhan(text: string): number | null {
+  const m = /^SOS\s*([123])\b/.exec(text);
+  return m ? Number(m[1]) : null;
+}
+/** N585: mức SOS của các HV trong một dòng — mỗi HV tính một lần ở mức nặng nhất. Mọi HV cùng mức → `sos`; khác mức, hay chỉ vài HV có mức → `demSos`. */
+function mucSosNhom(ds: readonly ViecGopDuoc[]): Pick<ViecGopDuoc, 'sos' | 'demSos'> {
+  const theoHv = new Map<number, number>();
+  for (const x of ds) if (x.studentId !== null) theoHv.set(x.studentId, Math.max(theoHv.get(x.studentId) ?? 0, x.sos ?? mucSosTheoNhan((x as { level?: { text: string } | null }).level?.text ?? '') ?? 0));
+  const muc = [...theoHv.values()], dem: DemSos = {};
+  for (const m of muc) if (m) dem[m as 1 | 2 | 3] = (dem[m as 1 | 2 | 3] ?? 0) + 1;
+  if (!Object.keys(dem).length) return { sos: undefined, demSos: undefined };
+  return muc.every((m) => m === muc[0]) ? { sos: muc[0], demSos: undefined } : { sos: undefined, demSos: dem };
+}
+
 /** Dựng dòng nhóm: `it` = trường nền · `nhom` = các việc tính số và hạn · `con` = các việc xổ ra. */
 /** N578: việc Báo cáo PH của một lớp (dòng nhóm mất `classId`, loại việc vẫn chung). */
 const laBcLop = (it: ViecGopDuoc): boolean => it.group === 'bao_cao_ph' && it.studentId === null;
@@ -241,10 +257,10 @@ function dongNhom<T extends ViecGopDuoc>(it: T, nhom: readonly T[], con: ConGop<
   return {
     ...it,
     key: khoa, urgency: dau.urgency, due,
-    /* CV-M1 (mockup v30 `dongGop`): tên / bậc chung khi mọi việc giống nhau · kỹ năng hợp · mức SOS cao nhất. */
+    /* CV-M1 (mockup v30 `dongGop`): tên / bậc chung khi mọi việc giống nhau · kỹ năng hợp · mức SOS theo HV (N585). */
     ten: nhom.every((x) => x.ten === it.ten) ? it.ten : undefined, bac: nhom.every((x) => x.bac === it.bac) ? it.bac : undefined,
     kyNang: nhom.some((x) => x.kyNang?.length) ? [...new Set(nhom.flatMap((x) => x.kyNang ?? []))] : undefined,
-    sos: Math.max(0, ...nhom.map((x) => x.sos ?? 0)) || undefined, phanBiet: undefined,   // chữ phân biệt là của từng việc
+    ...mucSosNhom(nhom), phanBiet: undefined,   // chữ phân biệt là của từng việc
     studentId: null, studentName: tuan ?? `Lớp ${it.classCode ?? ''}`.trim(),
     attemptId: null, attemptNo: null, caseId: null, level: null, nhac: undefined,
     tieuDe: `${nhanLoai} · ${tuan ?? it.classCode ?? ''} · ${chuSo}`,
@@ -312,10 +328,10 @@ export function gopDeHien<T extends ViecGopDuoc>(items: readonly T[], nhan: (gro
     const chung = { ...Object.fromEntries(Object.entries(it).filter(([ten, gt]) => nhom.every((x) => (x as Record<string, unknown>)[ten] === gt))), key: k } as T;
     /* Việc đang tạm dừng ("Chờ GV sửa") không quyết hạn của nhóm khi còn việc đang chạy. */
     const chay = chua.filter((x) => !x.choGvSua);
-    const som = [...(chay.length ? chay : chua)].sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999') || (a.gio ?? '99').localeCompare(b.gio ?? '99'))[0];
+    const som = (chay.length ? chay : chua).map((x) => ({ ...x, ...hanHien(x) })).sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999') || (a.gio ?? '99').localeCompare(b.gio ?? '99'))[0];
     const con = [...chua, ...nhom.filter((x) => xong.has(x.key))].map((x) => conCua(x));
     return [{ ...dongNhom(chung, chua, con, k, it.chonBuoc ? t('Chọn bước SOS') : nhan(it.group)), due: som.due, gio: som.gio, gopHien: true,
-      sos: chung.sos, kyNang: nhom.every((x) => `${x.kyNang}` === `${it.kyNang}`) ? it.kyNang : undefined }];   // mức SOS, kỹ năng: giống hết mới lên dòng nhóm (không mức cao nhất, không hợp)
+      kyNang: nhom.every((x) => `${x.kyNang}` === `${it.kyNang}`) ? it.kyNang : undefined }];   // kỹ năng: giống hết mới lên dòng nhóm (không hợp)
   });
 }
 

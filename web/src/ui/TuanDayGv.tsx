@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { chuTuan, ngay, phanTramTron, soSanhDiem, tuanLich, type KhoangTuanDay, type KnDay, type KnTuanDay, type TuanDayKq } from '@shared/domain/index.ts';
+import { O_TRONG, chuPhanTram, chuTuan, ngay, phanTramTron, soSanhDiem, tuanLich, type KhoangTuanDay, type KnDay, type KnTuanDay, type TuanDayKq } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { useApi } from '../lib/useApi.ts';
 import { fmtBand } from '../lib/format.ts';
@@ -86,7 +86,7 @@ function NoiDung({ cycleId, ten, kn: knDau, onDong, ...p }: Props & { kn: KnHop 
       <h3>
         {kn ? <><span className="tabular-nums">{NHAN[kn]}</span><span className={`tabular-nums ${mauDiem(diem[kn])}`}>{fmtBand(diem[kn])}</span></>
           : <>{t('Tuần dạy theo kỹ năng')}{diem.ovr != null && <span className="text-[13px] font-medium text-dim">· OVR <b className="text-[color:var(--text)]">{fmtBand(diem.ovr)}</b></span>}</>}
-        {kh && kn && <span className="text-[13px] font-medium text-dim">· {data?.layLai.includes(kn) ? t('lấy KQ thi {ngay}', { ngay: ngay(kh.ngayThi, homNay).slice(0, 5) }) : t('thi thật {ngay}', { ngay: ngay(kh.ngayThi, homNay).slice(0, 5) })}</span>}
+        {kh && kn && <span className="text-[13px] font-medium text-dim">· {data?.layLai.includes(kn) ? t('lấy KQ thi {ngay}', { ngay: ngay(kh.ngayThi, homNay) }) : t('thi thật {ngay}', { ngay: ngay(kh.ngayThi, homNay) })}</span>}
       </h3>
       <span className="tg-phu">{ten}</span>
       <button type="button" className="tg-x" aria-label={t('Đóng')} onClick={onDong}>✕</button>
@@ -128,7 +128,7 @@ function NoiDung({ cycleId, ten, kn: knDau, onDong, ...p }: Props & { kn: KnHop 
             <button key={x} type="button" className="tg-kn" onClick={() => setKn(KN_CUA[x])}>
               <span className="k">{x.toUpperCase()} <span className={mauDiem(diem[KN_CUA[x]])}>{fmtBand(diem[KN_CUA[x]])}</span></span>
               <span className="ten"><b>{g ? g.ten : t('Chưa phân công')}</b>{phu && <span>{phu}</span>}</span>
-              <span className="pt">{g ? `${pt[0]} %` : '—'}</span>
+              <span className="pt">{g ? chuPhanTram(pt[0]) : O_TRONG}</span>
             </button>
           );
         })}
@@ -157,7 +157,7 @@ function NoiDung({ cycleId, ten, kn: knDau, onDong, ...p }: Props & { kn: KnHop 
               <div key={g.userId} role="listitem" className={`tg-dong${g.tuan === max ? ' cao' : ''}`}>
                 <span className="ten"><b>{g.ten}</b><span>{[g.lop.join(' · '), g.chung.length ? t('chung {tuan}', { tuan: g.chung.length === 1 ? tuan(g.chung[0]) : t('{n} tuần', { n: g.chung.length }) }) : null].filter(Boolean).join(' · ')}</span></span>
                 <span className="thanh" aria-hidden><i style={{ width: `${pt[i]}%` }} /></span>
-                <span className="tu">{chuTuan(g.tuan)}/{kh.tong} {t('tuần')}</span><span className="pt">{pt[i]} %</span>
+                <span className="tu">{chuTuan(g.tuan)}/{kh.tong} {t('tuần')}</span><span className="pt">{chuPhanTram(pt[i])}</span>
               </div>
             ))}
             {k.gv.length > 2 && <button type="button" className="link w-full border-0 bg-transparent px-3 py-2 text-left text-[13px] max-sm:min-h-[44px]" aria-expanded={hetGv} onClick={() => setHetGv((x) => !x)}>{hetGv ? t('Thu gọn') : t('+ {n} GV', { n: k.gv.length - 2 })}</button>}
@@ -165,7 +165,7 @@ function NoiDung({ cycleId, ten, kn: knDau, onDong, ...p }: Props & { kn: KnHop 
               <div role="listitem" className="tg-dong trong">
                 <span className="ten"><b>{t('Chưa phân công')}</b><span>{k.trong.lop.join(' · ')} · {k.trong.tuan === 1 ? tuan(k.trong.tu) : t('từ {tuan}', { tuan: tuan(k.trong.tu) })}</span></span>
                 <span className="thanh" aria-hidden><i style={{ width: `${pt[pt.length - 1]}%` }} /></span>
-                <span className="tu">{chuTuan(k.trong.tuan)}/{kh.tong} {t('tuần')}</span><span className="pt">{pt[pt.length - 1]} %</span>
+                <span className="tu">{chuTuan(k.trong.tuan)}/{kh.tong} {t('tuần')}</span><span className="pt">{chuPhanTram(pt[pt.length - 1])}</span>
               </div>
             )}
           </div>

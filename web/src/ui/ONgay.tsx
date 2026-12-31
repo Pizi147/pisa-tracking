@@ -1,5 +1,5 @@
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { canDongBoONgay, chotONgay, gioHienO, gioLuu, GIO_HET_NGAY, hienONgay, phuONgay, type KieuONgay, type LuatONgay } from '@shared/domain/index.ts';
+import { canDongBoONgay, chotONgay, docONgay, gioHienO, gioLuu, GIO_HET_NGAY, hienONgay, phuONgay, type KieuONgay, type LuatONgay } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from './ngayNghiepVu.ts';
 import { LichNho } from './LichNho.tsx';
 import { t } from '@shared/i18n/index.ts';
@@ -31,6 +31,8 @@ type Props = {
   invalid?: boolean;
   /** Đợt 61: câu lỗi khi vừa chốt chữ gõ (null = hết lỗi), gọi SAU `onChange` — nơi gọi tự vẽ lời báo (`gon`). */
   baoLoi?: (loi: string | null) => void;
+  /** Đợt 77d: ô có thể bị gỡ rồi vẽ lại (lưới đổi nhóm cột, mở bảng dán) → nơi gọi giữ chữ gõ sai: chữ sai báo qua `onSai` thay vì `onChange('')`, đưa lại qua `chuSai`. */
+  chuSai?: string | null; onSai?: (chu: string) => void;
   /** Trong lưới (Thêm học viên): không vẽ dòng phụ tuần và dòng lỗi dưới ô — hàng cao đều; hai dòng đó vào `title` của ô gõ. */
   gon?: boolean;
   /** V8-PT (mockup `.o-tuan`): nút lịch nằm TRONG ô (mép phải), ô cao 36 chữ 14 — hàng lọc Phân tích. */
@@ -59,11 +61,12 @@ const khungLuu = (e: Element | null): Element | null => {
   return k;
 };
 
-export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, goiY, disabled, ariaLabel, id, onBlur, invalid, baoLoi, gon, moTa, nutTrong, khongPhu, gio, onGio, khongNut, loc, laHan }: Props) {
+export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, goiY, disabled, ariaLabel, id, onBlur, invalid, baoLoi, chuSai, onSai, gon, moTa, nutTrong, khongPhu, gio, onGio, khongNut, loc, laHan }: Props) {
   const { homNay } = useNgayNghiepVu();
   const luat: LuatONgay = { toiThieu, toiDa, moc, catHomNay };
-  const [text, setText] = useState(hienONgay(value, kieu, homNay));
-  const [loi, setLoi] = useState<string | null>(null);
+  const loiSai = () => (chuSai ? docONgay(chuSai, kieu, homNay, luat).loi : null);
+  const [text, setText] = useState(chuSai || hienONgay(value, kieu, homNay));
+  const [loi, setLoi] = useState<string | null>(loiSai);
   const [mo, setMo] = useState(false);
   const nut = useRef<HTMLButtonElement>(null);
   const idTu = useId();
@@ -71,16 +74,20 @@ export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, 
   const bao = useContext(BaoOTrongNhan);
   useLayoutEffect(() => { bao?.(idO); return () => bao?.(null); }, [bao, idO]);
   /** Vừa báo '' vì gõ sai: nơi gọi đổi '' thành mặc định (hôm nay) thì chữ sai + lỗi vẫn ở lại. */
-  const vuaSai = useRef(false);
+  const vuaSai = useRef(false), saiTruoc = useRef(chuSai);
   /* Chỉ `value`/`kieu` đổi mới chạy; đọc `text` lúc đó để không xoá chữ gõ sai sau khi chính ô báo '' (chotONgay). */
   useEffect(() => {
+    const boSai = !!saiTruoc.current && !chuSai; saiTruoc.current = chuSai;
+    if (chuSai) { setText(chuSai); setLoi(loiSai()); return; }
+    if (boSai && !vuaSai.current) { setText(hienONgay(value, kieu, homNay)); setLoi(null); return; }   // nơi gọi bỏ chữ sai (Hoàn tác), kể cả về ô trống
     if (!vuaSai.current && canDongBoONgay(text, value, kieu, homNay, luat)) { setText(hienONgay(value, kieu, homNay)); setLoi(null); }
-  }, [value, kieu]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [value, kieu, chuSai]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { vuaSai.current = false; });
   const chot = () => {
     const c = chotONgay(text, value, kieu, homNay, luat);
     vuaSai.current = !!c.loi;
-    if (c.phat !== null) onChange(c.phat);
+    if (c.loi && onSai) onSai(text);
+    else if (c.phat !== null || chuSai) onChange(c.phat ?? value ?? '');
     setText(c.text); setLoi(c.loi);
     if (c.loi !== loi) baoLoi?.(c.loi);
   };

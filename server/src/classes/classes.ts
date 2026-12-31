@@ -40,6 +40,7 @@ import { luuPhanCong } from './phanCongGv.ts';
 import { theoGvcnCuaLop } from '../worklist/giaoViec.ts';
 import { xetLaiHen } from '../worklist/viecHen.ts';
 import { cotMoc, lenhVaMoc } from './mocChuyen.ts';
+import { CON_VAI_BPXL } from '../worklist/nguoiNhan.ts';
 
 /**
  * Màn Học viên lấy LỚP làm gốc.
@@ -834,7 +835,9 @@ function loTrinhDaChot(classId: number, ma: ProgrammeCode | null, ck: Map<number
 
 const docLopTongQuan = (classId: number) => db()
     .prepare(
+      /* N585 ⑥: `bpxl` = tên BPXL phụ trách còn vai (cùng luật `xemXepLich`) — đi chung câu lấy lớp, không thêm câu. */
       `SELECT c.*, b.code AS branch_code, b.name AS branch_name,
+              (SELECT ux.full_name FROM lop_xep_lich lx JOIN users ux ON ux.id = lx.user_id WHERE lx.class_id = c.id AND ${CON_VAI_BPXL('lx.user_id')}) AS bpxl,
               CASE WHEN c.moc_lap = 0 THEN EXISTS (SELECT 1 FROM assessment_attempts a WHERE a.class_id = c.id AND a.status != 'cancelled') END AS co_bai FROM classes c
          JOIN branches b ON b.id = c.branch_id WHERE c.id = ?`,
     )
@@ -965,6 +968,8 @@ function classOverviewThat(p: Principal, classId: number) {
       ...(cotBai ? { tenBai: Object.fromEntries(cotBai.map((b) => [b.khoa, b.ten])) } : {}),   // Đợt 50b
     } : null,
     status: cls.status as string, finishedAt: cls.finished_at ?? null,
+    /** N585 ⑥: ai xem được lớp cũng thấy BPXL phụ trách (đổi thì vẫn `ganXepLich`). */
+    bpxl: (cls.bpxl ?? null) as string | null,
     summary,
     skills: skills.map((s) => ({ skill: s.skill, sessionsPerWeek: s.sessions_per_week })),
     /** PR-D: ô có lịch đổi chờ — `loi` (lần áp trước bị chặn) chỉ người đổi được GV của lớp (`phanCongGvDuoc`) thấy. Lớp đã kết thúc: không. */
@@ -1261,12 +1266,14 @@ export function kiemTruocPhanCong(
   classId: number | null, branchId: number, chuongTrinh: string | null, kyNang: string[], slots: SlotPhanCong[],
   /** PC-GV-A: ứng viên đã đọc (→ null) + người giữ ô không còn là ứng viên (`nghi` | `ngoai-cn`). Không truyền = đọc ứng viên như cũ. */
   duocXep?: Map<number, 'nghi' | 'ngoai-cn' | null>,
+  /** Đợt 77e: chỉ kiểm các ô này (người nghỉ: ô vừa chọn người). Không truyền = mọi ô. */
+  chiO?: ReadonlySet<string>,
 ): void {
   const nhanCua = (khoa: string) => oPhanCong(chuongTrinh, kyNang).find((o) => o.khoa === khoa)?.nhan ?? tenMonNgan(chuongTrinh, khoa);
-  const loi = kiemPhanCong(chuongTrinh, kyNang, slots)[0];
+  const loi = kiemPhanCong(chuongTrinh, kyNang, slots).find((l) => !chiO || chiO.has(l.khoa));
   if (loi) throw badRequest(`${nhanCua(loi.khoa)}: ${loi.lyDo}`, { khoa: loi.khoa });
   const xep = duocXep ?? new Map(teacherCandidatesBranch(branchId, classId).map((u) => [u.id as number, null]));
-  const sai = slots.find((s) => xep.get(s.userId) !== null);
+  const sai = slots.find((s) => xep.get(s.userId) !== null && (!chiO || chiO.has(s.isCore ? 'gvcn' : s.skill!)));
   if (!sai) return;
   const khoa = sai.isCore || sai.skill === 'tong_hop' ? 'gvcn' : sai.skill!;
   if (xep.get(sai.userId) === 'nghi') {

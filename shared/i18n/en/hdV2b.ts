@@ -93,7 +93,7 @@ export const EN_HD_V2B = {
   'Sửa thông tin HV, đổi Target': 'Edit a student’s details, change Target',
   'sửa cả lớp một lần.': 'edits a whole class at once.',
   'Ở hồ sơ HV, bấm <b>⋯ › Sửa thông tin</b>.': 'On the student profile, press <b>⋯ › Edit details</b>.',
-  'Đổi Target: ghi <b>Lý do đổi Target</b>; GVCN sửa thì thành đề xuất chờ bạn quyết.': 'Changing Target: write a <b>Reason for Target change</b>; if the core teacher edits it becomes a proposal waiting for your decision.',
+  'Đổi Target: ghi <b>Lý do đổi Target</b> nếu cần; GVCN sửa thì thành đề xuất chờ bạn quyết.': 'Changing Target: write a <b>Reason for Target change</b> if needed; if the core teacher edits it becomes a proposal waiting for your decision.',
   'Cả lớp: hồ sơ lớp, tab <b>Học viên</b> › <b>Sửa thông tin</b>.': 'Whole class: class profile, <b>Students</b> tab › <b>Edit details</b>.',
   'Thêm lớp, thêm học viên': 'Add classes, add students',
   'Danh sách học sinh › + Lớp mới · + Học viên': 'Student list › + New class · + Student',

@@ -40,7 +40,7 @@ import { NHAN_TRUONG_DE_XUAT, TRUONG_TU_AP, hienTaiCua, kiemGiaTriDeXuat, lyDoDe
 import { CO_THE_KHONG_THEO_DOI, LY_DO_DU_PA, LA_CASE_MT, LY_DO_KHI_MO_LAI, NOT_UNCONFIRMED_PRESET, PA_DANG_CHAY, PA_DE_CHON, TOI_DA_PA_CHAY, dongBoTrangThaiCase, soPaDangChay } from '../cases/sosState.ts';
 import { phanHien } from './phanThe.ts';
 import { chotYeuCau } from './yeuCau.ts';
-import type { BanGhiDao } from '../platform/ghiDao.ts';
+import type { BanGhiDao, DongChup } from '../platform/ghiDao.ts';
 import { BAC_DANG_CO_SQL, BAC_RF_SQL, trangThaiYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
 import { dongBoNhacNho } from '../yThuc/nhacNho.ts';
 import { apDungDeXuatChuyenLop, kiemDeXuatChuyenLop } from '../classes/lenhChuyen.ts';
@@ -73,6 +73,20 @@ export function lyDoBaoLenYThuc(em: EmYThuc | undefined): { viec: 'yt_xu_ly' | '
     return { viec: 'yt_thuc_hien', viecId: qua.id, ngan: `${nhan} đã duyệt chưa thực hiện`, cau: `${nhan} Head đã duyệt, quá hạn chưa thực hiện` };
   }
   return null;
+}
+
+/**
+ * Đợt 76a, sau Hoàn tác Rút đề xuất xử lý vi phạm: số tệp vừa trống đã cấp cho tệp khác thì `daoLai` chèn lại tệp với số mới → `bang_chung` của thẻ trỏ theo. Số không đổi thì không ghi.
+ * Tệp cũ, mới khớp theo khoá kho, tên và giờ tải.
+ */
+function traBangChung(yc: YeuCauRow, g: BanGhiDao): void {
+  type Tep = { id: number; url: string; display_name: string; created_at: string };
+  const cu = (JSON.parse(g.du_lieu) as { k: string; bang: string; truoc: Tep[] }[]).filter((m) => m.k === 'xoa' && m.bang === 'attachments').flatMap((m) => m.truoc);
+  if (!cu.length) return;
+  const khoa = (t: Tep) => JSON.stringify([t.url, t.display_name, t.created_at]);
+  const nay = new Map((db().prepare(`SELECT id, url, display_name, created_at FROM attachments WHERE owner_type = 'discipline_measure' AND owner_id = ?`).all(yc.doi_tuong_id) as Tep[]).map((t) => [khoa(t), t.id]));
+  const moi = new Map(cu.map((t) => [t.id, nay.get(khoa(t)) ?? t.id])), the = db().prepare('SELECT bang_chung AS b FROM yeu_cau_duyet WHERE id = ?').get(yc.id) as { b: string | null };
+  if (the.b && cu.some((t) => moi.get(t.id) !== t.id)) db().prepare('UPDATE yeu_cau_duyet SET bang_chung = ? WHERE id = ?').run(JSON.stringify((JSON.parse(the.b) as number[]).map((id) => moi.get(id) ?? id)), yc.id);
 }
 
 export type YeuCauRow = {
@@ -144,15 +158,17 @@ export type DinhNghiaLoai = {
   /**
    * Rà Hoàn tác 25/11 (chủ SP "không khoá cứng"): có trường này thì Rút có Hoàn tác ngắn (`boRutYeuCau`) — hộp chụp thẻ + các dòng `khiRut` XOÁ (`xoa`);
    * `kiem` = kiểm quyền lại lúc hoàn tác (như `khiRut`); `chan` = câu chặn của loại (việc làm SAU lúc rút `luc` ở dòng ngoài ảnh chụp) — null = không chặn.
-   * Loại không có (Ý thức: rút xoá hẳn lần xử lý + tệp; Giữ PA GV: rút đổi PA) → không Hoàn tác.
+   * Loại không có (Giữ PA GV: rút đổi PA) → không Hoàn tác.
    */
   hoanTacRut?: { xoa?: (yc: YeuCauRow) => { bang: string; dk: string; args: unknown[] }[]; /** N179 ①: dòng `khiRut` SỬA — chụp để hoàn tác trả lại. */ sua?: (yc: YeuCauRow) => { bang: string; dk: string; args: unknown[] }[];
     kiem?: (p: Principal, yc: YeuCauRow) => void;
-    chan?: (conn: any, yc: YeuCauRow, luc: string) => string | null;
+    chan?: (conn: any, yc: YeuCauRow, luc: string, g: BanGhiDao) => string | null;
+    /** Đợt 76a: `khiRut` đụng nhiều bảng của HV (Ý thức) → chụp như Huỷ quyết định (`dongHuy`), thêm các dòng này. Tệp của dòng bị xoá giữ trong kho tới khi dọn bản ghi đảo (`donGhiDao`). */
+    rong?: (yc: YeuCauRow) => DongChup[];
     /** N434: `khiRut` còn THÊM dòng (bước chạy lại sinh việc con) — khai như `dao`. */
     dao?: (yc: YeuCauRow) => DongDao[];
     /** Chính `khiRut` làm đối tượng hết nghĩa (PA bị huỷ): xét `chet` SAU khi đảo xong thay vì trước. */ chetSau?: true;
-    /** Đợt 41b: ngay sau khi Hoàn tác Rút đảo xong — phần nguồn không chụp. */ sau?: (yc: YeuCauRow) => void };
+    /** Đợt 41b: ngay sau khi Hoàn tác Rút đảo xong — phần nguồn không chụp; quyền chỉ hỏi được khi đối tượng đã trở lại. */ sau?: (yc: YeuCauRow, p: Principal, g: BanGhiDao) => void };
   /** Điều kiện SQL "đối tượng không còn ý nghĩa" trên bí danh `y` (một biểu thức, không tham số) + lý do hiện trên thẻ. */
   chet?: { sql: string; lyDo: string;
     /** OV-13b: sau khi thẻ tự đóng — đảo bảng nguồn (thẻ đổi PA trả PA gốc). Trong giao dịch của `quetYeuCau`. */
@@ -783,6 +799,23 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       return { lyDo: m.lyDo, duLieu: { ...JSON.parse(yc.du_lieu ?? '{}'), soTep: m.soTep }, bangChung: m.bangChung };
     },
     khiRut: (p, yc, khoaTep) => { kiemNguoiGuiYThuc(p, yc.doi_tuong_id); rutDeXuatYThuc(p, yc.doi_tuong_id, khoaTep); },
+    /* Đợt 76a (K5): lần xử lý, vi phạm, tệp, việc theo nó về đúng như trước khi rút.
+       ponytail: `discipline_measures.id` không AUTOINCREMENT, lần xử lý khác tạo ngay sau khi rút nhận đúng số cũ → 409 "đã có thay đổi"; cần hết hẳn thì rút giữ dòng ở `rut` như đề xuất đổi bậc. */
+    hoanTacRut: {
+      rong: (yc) => [{ bang: 'attachments', dk: `owner_type = 'discipline_measure' AND owner_id IN (?1, (SELECT thay_cho FROM discipline_measures WHERE id = ?1))`, args: [yc.doi_tuong_id], k: 'ca' }],
+      chetSau: true,
+      chan: (conn, yc, luc, g) => {
+        const muc = JSON.parse(g.du_lieu) as { bang: string; truoc: Record<string, unknown>[] }[], dong = (bang: string) => muc.filter((m) => m.bang === bang).flatMap((m) => m.truoc);
+        const cu = dong('discipline_measures').find((d) => d.id === yc.doi_tuong_id)?.thay_cho ?? null, vp = JSON.stringify(dong('measure_violations').filter((d) => d.measure_id === yc.doi_tuong_id).map((d) => d.violation_id));
+        const SONG = `status IN ('done', 'cho_duyet', 'da_duyet')`;
+        return conn.prepare(`SELECT 1 WHERE EXISTS (SELECT 1 FROM discipline_measures d WHERE d.student_id = ?1 AND d.${SONG} AND d.id IS NOT ?2
+              AND (d.thay_cho = ?2 OR EXISTS (SELECT 1 FROM measure_violations mv WHERE mv.measure_id = d.id AND mv.violation_id IN (SELECT value FROM json_each(?3)))))
+            OR (?2 IS NOT NULL AND NOT EXISTS (SELECT 1 FROM discipline_measures d WHERE d.id = ?2 AND d.${SONG}))
+            OR EXISTS (SELECT 1 FROM json_each(?3) j LEFT JOIN violations v ON v.id = j.value WHERE v.id IS NULL OR v.rut_luc >= ?4 OR v.khong_xu_ly_luc >= ?4 OR v.ghi_nhan_luc >= ?4)`).get(yc.hoc_vien_id, cu, vp, luc)
+          ? 'Vi phạm của đề xuất này đã được xử lý cách khác, không hoàn tác lần rút được. Gửi đề xuất mới nếu vẫn cần.' : null;
+      },
+      sau: (yc, p, g) => { kiemNguoiGuiYThuc(p, yc.doi_tuong_id); traBangChung(yc, g); if (yc.hoc_vien_id) dongBoNhacNho([yc.hoc_vien_id]); },
+    },
     chet: {
       sql: `NOT EXISTS (SELECT 1 FROM discipline_measures m WHERE m.id = y.doi_tuong_id AND m.status = 'cho_duyet')
          OR EXISTS (SELECT 1 FROM students s WHERE s.id = y.hoc_vien_id AND s.archived_at IS NOT NULL)`,

@@ -1,4 +1,5 @@
 import { MuiChev } from '../../ui/HangNhom.tsx';
+import { useSuaTarget, type SuaTargetProps } from './hoSo/SuaTarget.tsx';
 import { useState, type ReactNode } from 'react';
 import { invalidate } from '../../lib/api.ts';
 import { Link } from 'react-router-dom';
@@ -52,17 +53,21 @@ const NUT_CHU = 'inline-flex min-h-[28px] appearance-none items-center gap-1 rou
  * `cu` = đang xem lộ trình cũ: lớp, thời gian lấy từ bản chụp lộ trình (dữ liệu `tt` luôn theo lớp đang học).
  */
 /** P8 (mockup k7): `mon` = "L · R · W2 · S" — chỉ khi em không học đủ 5 môn (null = đủ, không hiện). */
-export function DongThongTin({ tt, tvv, mon, coDuong, thoiGian, ten, cu, phai, khongTest = false, lopTruoc, moiVao, onBanGiao, onPhieu }: { tt: any; tvv?: string | null; mon?: string | null;
+export function DongThongTin({ tt, tvv, mon, coDuong, thoiGian, ten, cu, phai, suaTarget, onDeXuatTarget, khongTest = false, lopTruoc, moiVao, onBanGiao, onPhieu }: { tt: any; tvv?: string | null; mon?: string | null;
   /** "W1 MAR – nay". */ thoiGian?: string | null;
   /** Tên lộ trình bấm được để sửa nhãn ghi nhầm (N317 ⑥) — null khi không có quyền. */ ten?: ReactNode;
   cu?: { lop: string | null; lopId: number | null; /** GVCN lúc lộ trình đóng. */ gvcn: string | null; onVe?: () => void } | null;
   /** 43a: lớp trước cùng lộ trình, nhãn Mới vào (`dauHoSo`); bấm mở phiếu bàn giao tại chỗ. */
   lopTruoc: readonly LopTruoc[]; moiVao: { lenhId: number; phieu: boolean } | null; onBanGiao: (lenhId: number) => void; /** Lần chuyển không bàn giao: mở phiếu chuyển lớp. */ onPhieu: (x: PhieuChuyen) => void;
   /** Cuối dòng, sát phải (Liên hệ). */ phai?: ReactNode;
+  /** N586: bấm vào Target là sửa; người chỉ được đề xuất thì mở panel. */ suaTarget?: SuaTargetProps; onDeXuatTarget?: () => void;
   /** Đợt 50a: chương trình không có Test — không Target, luôn ghi môn. */ khongTest?: boolean;
   /** Khối Đường tới Target / mức đạt vẽ ngay dưới: Target (FT) và lịch thi đọc ở đó, dòng này không lặp. */ coDuong?: boolean }) {
+  const st = useSuaTarget(suaTarget);
+  const suaSo = st.duocSua ? st.mo : onDeXuatTarget;
+  const soTg = tt && <TargetText band={tt.target} kck={tt.kck} kyThi={tt.kyThi} />;
   const target = !tt || cu ? null : ((tt.target !== null && tt.target !== undefined) || (tt.kck && !tt.kyThi))   // OV-9: "6.5 · KCK" · "— · KCK"; P13: KET / PET số nguyên
-    ? <Nv key="tg" n="Target" g={<span className="tabular-nums"><TargetText band={tt.target} kck={tt.kck} kyThi={tt.kyThi} /></span>} />
+    ? <span key="tg" className="nv"><u>Target</u>{st.o ?? <b className="tabular-nums">{suaSo ? <button type="button" ref={st.nutRef} className="hs-dich" title={t('Sửa')} onClick={suaSo}>{soTg}</button> : soTg}</b>}{st.daLuu}</span>
     : null;
   /* P13 KET-PET: kết quả thi thật "159 · Grade B · B1" (máy tính khi hiện) — chưa đủ 4 điểm thì không hiện. */
   const thiThat = !cu && tt?.kyThi && tt.thiThat

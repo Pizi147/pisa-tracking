@@ -19,6 +19,8 @@ import { DA_DOI_SAU, HOAN_TAC_PHUT, chupKhac, daoLai, luuGhiDao, timGhiDao, type
 import { dongDaoChuyenNgay } from '../classes/hoanTacChuyenNgay.ts';
 import { LY_DO_HOAN_TAC, apThiMonQuayLai, docChoTrangThai, ghiVeTamDung, hoanTacQuayLai as hoanTacQuayLaiCu, hocLai, loTrinhDoKetThuc, nhatKyKetThucGanNhat, setStudentStatus, traHenQuayLai, transferStudent, viecTrangThaiCuoi } from './students.ts';
 import { docLenh, LOI_LENH_HEAD, huyLenh, khoaLenhNguoiKhac, khoiPhucLenh, quyenLenh, thiHanhLenhKhiQuayLai } from '../classes/lenhChuyen.ts';
+import { tinhLaiBaoPh } from '../classes/lienPhongBan.ts';
+import { suaTinBaoPh } from '../yThuc/baoPhTvv.ts';
 import { chuKqGan, danhSachLopDich, docTenKhac, lopDichHopLe } from '../classes/luatLoTrinh.ts';
 import { chanThemKck, docTarget, duocDatKck } from '../fasttrack/cycles.ts';
 import { coTheChonBuocTiep, docThiTiep, gonLtm, lopCua, oHen, tgChu, trangThaiBuocTiep } from '../loTrinh/buocTiep.ts';
@@ -465,7 +467,8 @@ function lamQuayLai(p: Principal, studentId: number, o: VaoQuayLai, date: string
   const theoLenh = chup && tamDung && !lopMoiId && tt.lopCu && tt.tuanLenh && tt.tuanLenh <= date ? [tt.lopCu.id, ...(tt.lenhCho?.lopId ? [tt.lenhCho.lopId] : [])] : null;
   /* Đợt 61: tin gửi trước khi thi hành quyết định (người nhận theo lớp cũ), chữ ghi lớp HV sẽ vào. ponytail: quyết định bị luật từ chối lúc thi hành (hiếm, người ra quyết định có tin lỗi) thì chữ vẫn ghi lớp đích. */
   const vaoLop = tamDung && !lopMoiId && tt.lenhCho && tt.lenhCho.tuan <= date ? tt.lenhCho.lopMa : null;
-  const ghiLopCu = <R>(fn: () => R): R => (theoLenh ? ghiGop(() => tx(() => chupDoiLop(p, studentId, theoLenh, fn))) : tx(fn));
+  const xong = <R>(fn: () => R) => (): R => { const r = fn(); tinhLaiBaoPh([studentId]); return r; };   // Đợt 76b (N581 câu 28): PH đang tin sai lớp thì đúng một việc báo
+  const ghiLopCu = <R>(fn: () => R): R => (theoLenh ? ghiGop(() => tx(() => chupDoiLop(p, studentId, theoLenh, xong(fn)))) : tx(xong(fn)));
   if (cach === 'lo_trinh_moi') {
     /* Rà PTA #2939 ⑦: em Tạm dừng — ngày quay lại không trước ngày Tạm dừng (như Học tiếp, `setStudentStatus`), kiểm TRƯỚC bước nối Kết thúc. */
     const ngayDung = tamDung ? (db().prepare(`SELECT MAX(event_date) d FROM journey_events WHERE student_id = ? AND event_type = 'pause'`).get(studentId) as any)?.d as string | null : null;
@@ -491,7 +494,7 @@ function lamQuayLai(p: Principal, studentId: number, o: VaoQuayLai, date: string
   }
   if (chiKiem) { kiemLopDen(p, studentId, lopMoiId); return daKiem(cach, lopMoiId, o); }
   if (!lopMoiId) {
-    if (!tamDung) return tx(() => { const r = hocLai(p, studentId, { date, lyDo: 'Quay lại học', daKiem: !nhomXuLy(p, studentId), quayLai: true, taoViec: o.taoViec }); apThiMonQuayLai(p, studentId, thiTiep, mon); return r; });
+    if (!tamDung) return tx(xong(() => { const r = hocLai(p, studentId, { date, lyDo: 'Quay lại học', daKiem: !nhomXuLy(p, studentId), quayLai: true, taoViec: o.taoViec }); apThiMonQuayLai(p, studentId, thiTiep, mon); return r; }));
     return ghiLopCu(() => {
       const s = setStudentStatus(p, studentId, 'active', date, 'Quay lại học'); tuyenLeHv(p, 'quay_lai', studentId, studentId, [...dong, ...dongXemMtThem(studentId, date)], o.taoViec, false, vaoLop); apThiMonQuayLai(p, studentId, thiTiep, mon);   // S3 L34
       thiHanhLenhKhiQuayLai(studentId, date);   // N273 c1: quyết định chuyển lớp đã tới tuần → vào lớp đích
@@ -509,7 +512,7 @@ function lamQuayLai(p: Principal, studentId: number, o: VaoQuayLai, date: string
     apThiMonQuayLai(p, studentId, thiTiep, mon);   // N224 ⑧: lộ trình đang chạy sau Chuyển lớp
     return db().prepare('SELECT * FROM students WHERE id = ?').get(studentId);
   };
-  return tx(() => (chup ? chupDoiLop(p, studentId, [tt.lopCu?.id, lopMoiId].filter((x): x is number => !!x), ghi) : ghi()));
+  return tx(() => (chup ? chupDoiLop(p, studentId, [tt.lopCu?.id, lopMoiId].filter((x): x is number => !!x), xong(ghi)) : xong(ghi)()));
 }
 
 /** Đợt 37a (N489): bản ghi đảo của lượt Quay lại học mà HV sang LỚP KHÁC (chọn lớp, hoặc theo quyết định chuyển lớp), ngay hôm nay. */
@@ -539,7 +542,7 @@ function chupDoiLop<T>(p: Principal, studentId: number, lopIds: readonly number[
 export function xepLopCoHoanTac<T>(p: Principal, studentId: number, lopMoiId: number, fn: () => T): T {
   const giu = db().prepare(`SELECT e.class_id AS id FROM enrollments e JOIN students s ON s.id = e.student_id AND s.status = 'inactive' WHERE e.student_id = ? AND e.status = 'paused' ORDER BY e.id DESC LIMIT 1`).get(studentId) as { id: number } | undefined;
   /* N539 ⑳: xếp lớp cho HV Tạm dừng cũng là quay lại học — GV, Head lớp mới có tin "chuyển vào lớp". */
-  return giu ? ghiGop(() => tx(() => chupDoiLop(p, studentId, [giu.id, lopMoiId], () => { const r = fn(); tuyenLeHv(p, 'quay_lai', studentId, studentId, [], false, true); return r; }))) : fn();
+  return giu ? ghiGop(() => tx(() => chupDoiLop(p, studentId, [giu.id, lopMoiId], () => { const r = fn(); tuyenLeHv(p, 'quay_lai', studentId, studentId, [], false, true); tinhLaiBaoPh([studentId]); return r; }))) : fn();
 }
 
 /** Case mới nằm trong lộ trình / lượt thi mà lần đảo vừa gỡ (`traLai` ở Thùng rác cũng kiểm bằng câu này). */
@@ -567,6 +570,9 @@ export function hoanTacQuayLai(p: Principal, studentId: number) {
     const conn = db();
     conn.pragma('defer_foreign_keys = ON');
     daoLai(conn, g, p.userId);
+    /* Tin việc báo PH ghi lại lớp, tuần, hạn cũ, như Hoàn tác chuyển ngay. */
+    suaTinBaoPh((JSON.parse(g.du_lieu) as { k: string; bang: string; truoc: any[]; sau: any[] }[]).filter((m) => m.bang === 'viec_bao_ph' && m.k === 'sua')
+      .flatMap((m) => m.truoc.filter((d, i) => (d.lenh_mau ?? null) !== (m.sau[i].lenh_mau ?? null)).map((d) => d.id as number)), demoToday());
     if (!quyenHoanTac(p, studentId, 'quay_lai', { action: 'student.status', actor: g.nguoi, after: null }, () => [])) throw forbidden(LY_DO_HOAN_TAC);
     const s = conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId) as any;
     const kt = s.status === 'finished' ? nhatKyKetThucGanNhat(studentId) : null;

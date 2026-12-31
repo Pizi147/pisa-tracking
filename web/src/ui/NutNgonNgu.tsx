@@ -10,7 +10,7 @@ export function NutNgonNgu({ kieu = 'menu', daDangNhap = true }: { kieu?: 'menu'
   const chon = (nn: NgonNgu) => () => { void doiNgonNgu(nn, daDangNhap); };
   const nut = (nn: NgonNgu, chu: string, lop: string, ten?: string) => (
     <button key={nn} type="button" aria-pressed={NGON_NGU === nn} onClick={chon(nn)} lang={nn} title={ten}
-      className={`${lop} border-0 ${NGON_NGU === nn ? 'bg-[color:var(--accent-soft)] font-semibold text-[color:var(--accent)]' : 'bg-transparent text-slate-400'}`}>{chu}</button>
+      className={`${lop} border-0 ${NGON_NGU === nn ? 'bg-[color:var(--accent-soft)] font-semibold text-slate-100 shadow-[inset_0_0_0_1px_var(--accent)]' : 'bg-transparent text-slate-400'}`}>{chu}</button>
   );
   if (kieu === 'to') {
     return (
@@ -18,7 +18,7 @@ export function NutNgonNgu({ kieu = 'menu', daDangNhap = true }: { kieu?: 'menu'
         {([['vi', 'Tiếng Việt'], ['en', 'English']] as const).map(([nn, chu]) => (
           <button key={nn} type="button" aria-pressed={NGON_NGU === nn} onClick={chon(nn)} lang={nn}
             className={`min-h-[56px] rounded-khung border text-[16px] font-semibold ${NGON_NGU === nn
-              ? 'border-[color:var(--accent)] bg-[color:var(--accent-soft)] text-[color:var(--accent)] shadow-[inset_0_0_0_1px_var(--accent)]'
+              ? 'border-[color:var(--accent)] bg-[color:var(--accent-soft)] text-[color:var(--accent)]'
               : 'border-[color:var(--line-strong)] bg-[color:var(--surface)] text-slate-200'}`}>{chu}</button>
         ))}
       </div>

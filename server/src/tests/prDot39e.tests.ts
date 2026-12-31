@@ -257,7 +257,7 @@ export async function runPrDot39eTests(t: any) {
       assert((await goi(P.mbManager.userId, 'GET', `/classes/${id}/xoa-ket-thuc`)).kq.coTheXoa === true, 'Head vẫn xoá được lớp trống');
     });
 
-    await checkAsync('D39e-8 · một HV (N499 ①): Admin đúng chi nhánh đổi Target (phải có lý do), Tuần bắt đầu (Hoàn tác được), môn, ghi chú lộ trình; dấu KCK vẫn chặn; chi nhánh khác, BPXL, vai kép 403', async () => {
+    await checkAsync('D39e-8 · một HV (N499 ①): Admin đúng chi nhánh đổi Target, Tuần bắt đầu (Hoàn tác được), môn, ghi chú lộ trình; dấu KCK vẫn chặn; chi nhánh khác, BPXL, vai kép 403', async () => {
       const sid = hv(lopTrong(MB), 'D39e Một HV');
       const cyId = one(`SELECT id FROM learning_cycles WHERE student_id = ?`, sid).id as number;
       const cy = () => one('SELECT target_score tg, khong_cam_ket kck, start_period_id bd, mon_dang_ky mon, note FROM learning_cycles WHERE id = ?', cyId);
@@ -269,7 +269,6 @@ export async function runPrDot39eTests(t: any) {
         assert(r.ma === 403, `${vai} · ${ten}: ${r.ma} ${r.loi}`);
       }
       assert(JSON.stringify(cy()) === JSON.stringify(cu), 'lần bị chặn vẫn ghi');
-      assert((await goi(ID.adminMb, 'POST', viec[0][2], { newTarget: 8 })).ma === 400, 'đổi Target thiếu lý do');
       let r = await goi(ID.adminMb, 'POST', viec[0][2], { newTarget: '7 KCK', reason: 'thử' });
       assert(r.ma === 403 && JSON.stringify(cy()) === JSON.stringify(cu), `dấu KCK: ${r.ma}`);
       const dao: Record<string, any> = {};

@@ -807,7 +807,7 @@ export async function runPrN434Tests(t: any) {
     return tab.n as number;
   };
 
-  check('N434-5a · số việc GVCN: tab = Tổng quan = chuông lúc chưa chọn, chờ duyệt, đã duyệt; mỗi lượt SOS một việc, bước của GVCN xong hết thì hết việc dù thẻ còn chờ', () => {
+  check('N434-5a · số việc GVCN: tab = Tổng quan = chuông lúc chưa chọn, chờ duyệt, đã duyệt; mỗi lượt SOS một dòng, đếm việc chính + từng bước của GVCN (N583), bước của GVCN xong hết thì hết việc dù thẻ còn chờ', () => {
     thu(() => {
       boThiThat(); xoaViec(luot.id);
       const nen = baSo();
@@ -818,12 +818,13 @@ export async function runPrN434Tests(t: any) {
       assert(r.due === d.addDaysIso(d.ngayTheoGioVN(dongChon().created_at), 1), `hạn dòng chưa chọn: ${r.due}`);
       assert(chonCua(luot.gvcn) === 1, 'GVCN không giữ việc chọn');
       const the = choDuyet();
-      assert(baSo() === nen + 1, `chờ duyệt: ${baSo()}`);
+      const buoc = buocGvcn().length;
+      assert(buoc > 0 && baSo() === nen + 1 + buoc, `chờ duyệt: ${baSo()} (nền ${nen}, ${buoc} bước)`);
       const [s] = dongSos(luot.gvcn);
       assert(!s.chonBuoc && s.tieuDe === `SOS · ${s.studentName}` && s.due === d.hanChuNhat(buocGvcn()[0].created_at, 4), `đã chọn: ${JSON.stringify([s.tieuDe, s.due, s.chonBuoc])}`);
       assert(chonCua(luot.gvcn) === 0, 'dòng chọn đã mở vẫn là việc');
       goi(() => yc.duyetYeuCau(head, the.id));
-      assert(baSo() === nen + 1 && chonCua(luot.gvcn) === 0, `đã duyệt: ${baSo()}`);
+      assert(baSo() === nen + 1 + buoc && chonCua(luot.gvcn) === 0, `đã duyệt: ${baSo()}`);
     });
     thu(() => {
       boThiThat(); xoaViec(luot.id);

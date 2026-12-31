@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChonNguoi } from './PeoplePicker.tsx';
-import { mondayOfDate } from '@shared/domain/index.ts';
+import { O_TRONG, mondayOfDate } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /**
@@ -37,7 +37,7 @@ export function ChonLop({ ds, value, onChange, ariaLabel, choTrong, tat, khongKh
   /* Bỏ chọn bằng ✕ / vừa thêm một lớp → ô gõ vẽ lại, focus + mở danh sách (không rơi focus về <body>). */
   const [lan, setLan] = useState(0);
   if (value !== null) {
-    const ma = chon?.ma ?? maCu ?? '—';
+    const ma = chon?.ma ?? maCu ?? O_TRONG;
     return (
       /* Mockup ⑤ A3 "đã chọn · focus": mã đậm · dòng phụ + ✕ (bỏ chọn). */
       <div className={`oc${gon ? ' gon dang' : ''}${invalid ? ' loi' : ''}${tat ? ' oc-tat' : ''} ${className ?? ''}`} onBlur={onBlur}>

@@ -21,11 +21,12 @@ export async function runPrDot71kTests({ check, checkAsync, assert, conn, P }: a
   const bang = (co: unknown, can: unknown, ten = '') => assert(JSON.stringify(co) === JSON.stringify(can), `${ten}: có ${JSON.stringify(co)}, cần ${JSON.stringify(can)}`);
   const lam = <T>(fn: () => T): T => { xoaNho(); try { return fn(); } finally { xoaNho(); } };
   const loiCua = (fn: () => unknown): any => { try { lam(fn); return null; } catch (e) { return e; } };
+  const { headCua }: any = await import('../worklist/nguoiNhan.ts');
   const NOW = new Date().toISOString(), MB = one(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
-  /* Chi nhánh MB không Lead TVV sẵn: ca nào cần thì tự tạo. */
+  /* Chi nhánh MB không Lead TVV, không việc Trao đổi với PH sẵn: ca nào cần thì tự tạo. */
   const thu = (fn: () => void) => () => {
     conn.exec('BEGIN IMMEDIATE');
-    try { chay(`UPDATE user_roles SET status = 'ended' WHERE role_id = (SELECT id FROM roles WHERE key = 'lead_consultant')`); xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); }
+    try { chay(`UPDATE user_roles SET status = 'ended' WHERE role_id = (SELECT id FROM roles WHERE key = 'lead_consultant')`); chay(`UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE trang_thai = 'mo'`); xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); }
   };
   let so = 0;
   type Vai = [role: string, ...branches: string[]];
@@ -58,7 +59,8 @@ export async function runPrDot71kTests({ check, checkAsync, assert, conn, P }: a
   /** Lớp có GVCN, một TVV giữ hai HV (ba việc), một HV chưa có TVV mà Head đang giữ việc từ trước. */
   const dung = (o: { lead?: number; khac?: Vai[] } = {}) => {
     const gv = nguoi(['teacher', 'MB']), tvv = nguoi(['consultant', 'MB'], ...(o.khac ?? [])), l = lop({ gvcn: gv });
-    const cu = em(l, null), vCu = viec(gv, cu).v;   // trước khi có Lead: Head giữ, không nhảy
+    const cu = em(l, null), vCu = viec(gv, cu).v;   // trước khi có Lead: Head giữ và đã ghi một lần báo nên không nhảy (Đợt 76b)
+    chay(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_boi, ghi_luc) VALUES (?, 'chua_lien_he', '2026-01-01', ?, ?)`, vCu, P.admin.userId, NOW);
     const leads = Array.from({ length: o.lead ?? 0 }, () => nguoi(['lead_consultant', 'MB']));
     const [a, b] = [em(l, tvv), em(l, tvv)], v = [viec(gv, a).v, viec(gv, a).v, viec(gv, b).v];
     return { gv, tvv, l, a, b, v, vCu, leads, head: giu(vCu) as number };
@@ -199,7 +201,7 @@ export async function runPrDot71kTests({ check, checkAsync, assert, conn, P }: a
     const chup = () => JSON.stringify([all('SELECT * FROM viec_bao_ph ORDER BY id'), all('SELECT * FROM user_roles WHERE user_id = ? ORDER BY id', tvv), one('SELECT COUNT(*) n FROM audit_logs').n, one('SELECT COUNT(*) n FROM notifications').n]);
     const truoc = chup(), e = loiCua(() => accounts.setRoles(P.admin, tvv, vai(['teacher', 'MB'])));
     assert(e?.status === 409 && e.details?.canXacNhan && e.details.viec, `phải hỏi kèm bảng: ${e?.status} ${e?.message}`);
-    bang([e.details.viec.hv, e.details.viec.loai.map((x: any) => [x.nhan, x.so, x.den])], [2, [['Trao đổi với PH', 3, [{ ai: ten(L), so: 3 }]], ['Bổ sung hồ sơ thiếu', 1, [{ ai: 'Chờ người mới', so: 1 }]]]], 'bảng');
+    bang([e.details.viec.hv, e.details.viec.loai.map((x: any) => [x.nhan, x.so, x.den])], [2, [['Trao đổi với PH', 3, [{ ai: ten(L), so: 3 }]], ['Bổ sung hồ sơ thiếu', 1, [{ ai: ten(L), so: 1 }]]]], 'bảng');
     assert(chup() === truoc, 'chưa đồng ý mà đã ghi');
     const kq = doiVai(tvv, ['teacher', 'MB']); bang([v.map(giu), kq.chuyen?.soBaoPh], [[L, L, L], 3], 'đồng ý');
   }));
@@ -215,7 +217,7 @@ export async function runPrDot71kTests({ check, checkAsync, assert, conn, P }: a
     const c = chay(`INSERT INTO sos_cases (student_id, category, topic, owner_user_id, status, created_at, origin_kind, tam) VALUES (?, 'reading', 'reading', ?, 'open', ?, 'teacher_report', 0)`, sid, gv, NOW);
     chay(`INSERT INTO case_interventions (case_id, kind, status, performer_user_id, created_at) VALUES (?, 'bo_tro', 'started', ?, ?)`, c, gv, NOW);
     const e = loiCua(() => accounts.setRoles(P.admin, gv, vai(['teacher', 'CP'])));
-    bang(e?.details?.viec?.casePa, [{ nhan: 'Case', so: 1, den: [{ ai: 'Head làm thay', so: 1 }] }, { nhan: 'PA', so: 1, den: [{ ai: ten(gvcn), so: 1 }] }], 'bảng Case, PA');
+    bang(e?.details?.viec?.casePa, [{ nhan: 'Case', so: 1, den: [{ ai: 'Head làm thay', so: 1 }] }, { nhan: 'PA', so: 1, den: [{ ai: ten(headCua(MB)), so: 1 }] }], 'bảng Case, PA (Đợt 76b: PA về Head)');
     bang(e.details.viec.hv, 0, 'HV mất TVV');
     const kq = doiVai(gv, ['teacher', 'CP']); bang([kq.chuyen.soCase, kq.chuyen.soCaseGiu, kq.chuyen.soPa], [0, 1, 1], 'lưu thật');
   }));
@@ -260,39 +262,45 @@ export async function runPrDot71kTests({ check, checkAsync, assert, conn, P }: a
   // ---------------------------------------------------------------- hộp Sửa tài khoản (component thật)
   const TK = { id: 5, code: 'NV-5', fullName: 'Người A', email: 'a.pisa@gmail.com', phone: null, title: null, status: 'active', approvalState: 'approved', roles: [{ role: 'consultant', roleName: 'TVV', branchCode: 'MB', branchName: 'Monbay' }, { role: 'teacher', roleName: 'GV', branchCode: 'MB', branchName: 'Monbay' }], skills: ['reading'], extra: [], extraEmails: [] };
   const CN = [{ code: 'MB', name: 'Monbay' }, { code: 'CP', name: 'Cẩm Phả' }];
-  const BANG = { hv: 2, tong: 3, loai: [{ nhan: 'Trao đổi với PH', so: 3, den: [{ ai: 'Lead B', so: 3 }] }], casePa: [] };
-  const hoi = { ma: 409, than: { error: 'Đổi vai làm việc đổi người, vẫn lưu?', details: { canXacNhan: true, ma: 'x', nut: 'Vẫn lưu', viec: BANG } } };
+  /** Đợt 77e: bớt vai thì hỏi `/chuyen-nguoi/:id/xem`, người đó đang giữ gì thì mở hộp chuyển. */
+  const XEM = { id: 5, ten: 'Người A', vai: ['TVV'], chiNhanh: ['Monbay'], chan: null, lopHv: [{ id: 1, code: 'MB FT 1', em: [{ id: 11, ten: 'HV 1', cn: 1 }, { id: 12, ten: 'HV 2', cn: 1 }] }], tvv: [{ id: 8, ten: 'TVV C', cn: [1], hv: 3 }], lopGv: [], gv: [], nguoi: [],
+    viec: { ds: [{ nhan: 'Trao đổi với PH', so: 3, tre: 0, cho: ['h:11'], san: 'Lead B' }], casePa: [], theoHv: [[11, 3]] }, seGiao: [] };
+  const KHONG = { ...XEM, lopHv: [], viec: { ds: [], casePa: [], theoHv: [] } };
+  /** Nút lưu của hộp chuyển khoá 5 giây: đẩy đồng hồ qua mốc rồi bấm. */
+  const bamLuuHop = async (g: any) => { const that = Date.now; Date.now = () => that() + 6000; try { await g.yen(260); } finally { Date.now = that; } await g.phat(g.go1('.nut-khoa-giay'), 'click'); await g.yen(20); };
   const moHop = async (api: (m: string, u: string, b: any, lan: number) => any) => {
     const gui: [string, string, any][] = []; let xong = 0;
     const g = await moDomGia(`export { AccountDialog } from './modules/platform/AccountsAdmin.tsx';`, { api: (m, u, b) => { if (m === 'GET') return []; gui.push([m, u, b]); return api(m, u, b, gui.filter((x) => x[1] === u).length); } });
     await g.ve('AccountDialog', { account: TK, branches: CN, onClose: () => {}, onDone: () => { xong++; } });
     return { ...g, gui, duong: () => gui.map((x) => x[1].split('/').pop()), xong: () => xong };
   };
-  await checkAsync('71k-10 · L2-L04, K10-L03: hộp Sửa gỡ vai TVV: hiện bảng việc trong hộp, chưa lưu; bấm Vẫn lưu mới lưu, có Hoàn tác vai; đổi lại vai thì bảng mất', async () => {
-    const g = await moHop((_m, u, _b, lan) => (u.endsWith('/roles') ? (lan < 3 ? hoi : { ok: true, nhatKyId: 77, chuyen: { soCase: 0, soPa: 0, soTinHieu: 0, soXuLy: 0, soBaoPh: 3, ds: [] } }) : { ok: true, traLai: 3, giu: 0 }));
+  await checkAsync('71k-10 · L2-L04, K10-L03, Đợt 77e: hộp Sửa gỡ vai TVV: mở hộp chuyển HV, việc, chưa lưu; lưu ở hộp mới lưu, có Hoàn tác vai; đóng hộp thì chưa lưu, lựa chọn còn', async () => {
+    const g = await moHop((_m, u) => (u.endsWith('/xem') ? XEM : u.endsWith('/roles') ? { ok: true, nhatKyId: 77, chuyen: { soCase: 0, soPa: 0, soTinHieu: 0, soXuLy: 0, soBaoPh: 3, ds: [] } } : { ok: true, traLai: 3, giu: 0 }));
     await g.bam('Gỡ', 0); await g.bam('Lưu'); await g.yen(20);
-    assert(g.chu().includes('2 HV không còn TVV') && g.chu().includes('Lead B') && g.xong() === 0, `bảng chưa hiện: ${g.chu().slice(-500)}`);
-    await g.bam('Vẫn lưu'); await g.yen(20);   // lượt đồng ý: api gửi, máy chủ hỏi, gửi lại kèm mã
-    assert(g.xong() === 1 && g.chu().includes('Hoàn tác') && g.chu().includes('Đã đổi vai Người A'), `chưa lưu, hoặc thiếu Hoàn tác: ${g.chu().slice(-300)}`);
+    assert(g.chu().includes('MB FT 1') && g.chu().includes('Lead B') && g.xong() === 0, `hộp chưa hiện: ${g.chu().slice(-500)}`); bang([g.duong(), g.gui[0][2].cua], [['xem'], 'vai'], 'chưa lưu');
+    await g.phat(g.go1('.nut-khoa-giay'), 'click'); bang(g.duong(), ['xem'], 'nút còn khoá');
+    await bamLuuHop(g);
+    bang([g.duong(), g.gui[1][2].chia, g.gui[1][2].baoDoi], [['xem', 'roles'], { hv: [], phan: [], viec: null, xem: { hv: [11, 12], phan: [] } }, true], 'gửi'); assert(g.xong() === 1 && g.chu().includes('Đã đổi vai Người A'), `chưa lưu: ${g.chu().slice(-300)}`);
     await g.bam('Hoàn tác (10)'); await g.yen(20);
     assert(g.gui.at(-1)![1].endsWith('/roles/hoan-tac') && g.gui.at(-1)![2].nhatKyId === 77, `Hoàn tác gọi ${JSON.stringify(g.gui.at(-1))}`);
-    const h = await moHop(() => hoi); await h.bam('Gỡ', 0); await h.bam('Lưu'); await h.yen(20); await h.bam('+ Thêm vai trò');
-    assert(!h.chu().includes('Lead B') && !h.chu().includes('Vẫn lưu'), 'vai đã đổi tiếp mà bảng cũ còn');
+    const h = await moHop(() => XEM); await h.bam('Gỡ', 0); await h.bam('Lưu'); await h.yen(20); await h.bam('Đóng', h.tim('button', 'Đóng').length - 1); await h.yen(20);
+    assert(!h.chu().includes('MB FT 1') && h.tim('button', 'Gỡ').length === 1 && h.xong() === 0, `đóng hộp: ${h.chu().slice(-300)}`); await h.bam('Lưu'); await h.yen(20); bang(h.duong(), ['xem', 'xem'], 'hỏi lại');
   });
-  await checkAsync('71k-17 · rà 6: ô Vai trò tại dòng: bỏ thay đổi rồi mở lại, gỡ đúng vai đó thì không hiện bảng cũ, phải hỏi lại', async () => {
-    const g = await moDomGia(`export { OVaiTaiDong } from './modules/platform/SuaTaiDong.tsx';`, { api: () => hoi });
+  await checkAsync('71k-17 · rà 6: ô Vai trò tại dòng: đóng hộp chuyển thì ô hiện lại với lựa chọn cũ; bỏ thay đổi rồi gỡ lại thì phải hỏi lại', async () => {
+    const g = await moDomGia(`export { OVaiTaiDong } from './modules/platform/SuaTaiDong.tsx';`, { api: () => XEM });
     await g.ve('OVaiTaiDong', { u: TK, branches: CN, laMinh: false, mat: 'Vai', onDaLuu: () => {} });
     const go = async () => { await g.bam('Vai✎'); await g.bam('Gỡ', 0); };
-    await go(); await g.bam('Lưu'); await g.yen(20); assert(g.chu().includes('Lead B') && g.chu().includes('Vẫn lưu'), `dựng: bảng chưa hiện ${g.chu().slice(-300)}`);
+    await go(); await g.bam('Lưu'); await g.yen(20); assert(g.chu().includes('Lead B') && !g.tim('button', 'Gỡ').length, `dựng: hộp chưa hiện ${g.chu().slice(-300)}`);
+    await g.bam('Đóng'); await g.yen(20); assert(!g.chu().includes('Lead B') && g.tim('button', 'Gỡ').length === 1, `ô chưa hiện lại: ${g.chu().slice(-300)}`);
     await g.bam('Huỷ thay đổi'); await g.bam('Bỏ thay đổi'); await go();
-    assert(!g.chu().includes('Lead B') && !g.chu().includes('Vẫn lưu'), `bảng cũ còn: ${g.chu().slice(-300)}`);
+    assert(!g.chu().includes('Lead B'), `hộp cũ còn: ${g.chu().slice(-300)}`);
   });
-  await checkAsync('71k-11 · K10-L02: lưu nửa chừng: nói rõ đã lưu gì, chưa lưu gì, tải lại bảng; Lưu lần nữa chỉ gửi phần chưa lưu', async () => {
-    const g = await moHop((_m, u, _b, lan) => (u.endsWith('/roles') ? { ok: true, nhatKyId: 9 } : u.endsWith('/skills') && lan === 1 ? { ma: 500, than: { error: 'Máy chủ hỏng' } } : { ok: true }));
+  await checkAsync('71k-11 · K10-L02: lưu nửa chừng: nói rõ đã lưu gì, chưa lưu gì, tải lại bảng; Lưu lần nữa chỉ gửi phần chưa lưu; không giữ gì thì không mở hộp chuyển', async () => {
+    const g = await moHop((_m, u, _b, lan) => (u.endsWith('/xem') ? KHONG : u.endsWith('/roles') ? { ok: true, nhatKyId: 9 } : u.endsWith('/skills') && lan === 1 ? { ma: 500, than: { error: 'Máy chủ hỏng' } } : { ok: true }));
     await g.bam('Gỡ', 0);
     await g.bam('L'); await g.bam('Lưu'); await g.yen(20);
-    bang([g.duong(), g.xong()], [['roles', 'skills'], 0], 'lần một'); assert(g.chu().includes('Đã lưu vai, chưa lưu kỹ năng') && g.chu().includes('Máy chủ hỏng'), `câu báo: ${g.chu().slice(-300)}`);
+    bang([g.duong(), g.xong()], [['xem', 'roles', 'skills'], 0], 'lần một'); assert(g.chu().includes('Đã lưu vai, chưa lưu kỹ năng') && g.chu().includes('Máy chủ hỏng'), `câu báo: ${g.chu().slice(-300)}`);
     await g.bam('Lưu'); await g.yen(20);
-    bang([g.duong(), g.xong()], [['roles', 'skills', 'skills'], 1], 'lần hai');
+    bang([g.duong(), g.xong()], [['xem', 'roles', 'skills', 'skills'], 1], 'lần hai');
   });
 }

@@ -30,6 +30,13 @@ export function chuTrangThai(tt: TrangThai, soNgayQuaHan?: number | null): strin
   return NHAN_TRANG_THAI[tt];
 }
 
+/** N589: ba chữ về hạn của việc, cả web. `quaHan` = còn mở, qua hạn (đỏ); `lamMuon` = xong sau hạn. Không "Chưa làm", "Muộn", "Trễ n ngày". */
+export const CHU_VIEC = { chuaXong: t('Chưa xong'), quaHan: t('Quá hạn'), lamMuon: t('Làm muộn') } as const;
+/** N589: Case chưa chốt (web vẽ bằng `CaseMo`). Case "Đang chờ" và trạng thái khác giữ chữ riêng. */
+export const CHU_CASE_MO = t('Đang mở');
+/** N589: PA đang làm. */
+export const CHU_PA_CHAY = t('Đang chạy');
+
 /** Trạng thái việc phối hợp SOS (`pending` | `done` | `removed`) → nhãn chung. */
 export function trangThaiPhoiHop(status: string | null | undefined): TrangThai {
   if (status === 'done') return 'xong';

@@ -95,6 +95,7 @@ export * from './nhanXet.ts';
 export * from './xuatMt.ts';
 export * from './chuyenLop.ts';
 export * from './viecSeGiao.ts';
+export * from './chuyenNguoi.ts';
 export * from './cuoiKhoa.ts';
 export * from './hoSoGiaoVien.ts';
 export * from './phanTichGv.ts';

@@ -118,7 +118,7 @@ export async function runPrN91Tests(t: any) {
     assert(con().every((n) => n === 0), `còn sót dữ liệu việc chính sau xoá HV: ${con()}`);
   }));
 
-  check('N91-5 · việc chính TỰ XONG khi mọi việc con xong / bỏ (lịch sử "Tự xong theo việc con"); YT-3 (PTA 02/12): dòng việc chính "SOS · {HV}" có khi GVCN còn việc con (N206 Q3), việc con của GVCN lồng dưới (`dong`, đếm theo việc con — không cộng đôi); không vào sổ nghĩa vụ', () => thu(() => {
+  check('N91-5 · việc chính TỰ XONG khi mọi việc con xong / bỏ (lịch sử "Tự xong theo việc con"); YT-3 (PTA 02/12): dòng việc chính "SOS · {HV}" có khi GVCN còn việc con (N206 Q3), việc con của GVCN lồng dưới (`dong`, đếm việc chính + việc con, N583); không vào sổ nghĩa vụ', () => thu(() => {
     const l = lenSos();
     const p = loadPrincipal(l.gvcn);
     const coCha = () => items(p).some((i) => i.key === `sos_cha:${l.id}` && i.mine);
@@ -128,7 +128,8 @@ export async function runPrN91Tests(t: any) {
       const w = myWork(p, {}) as any;
       const cha = w.dong.find((x: any) => x.key === `sos_cha:${l.id}`);
       assert(cha?.con?.some((c: any) => c.key === `phoi_hop_viec:${l.gm.id}`), `việc con của GVCN lồng dưới việc chính: ${JSON.stringify(cha?.con?.map((c: any) => c.key))}`);
-      assert(d.donViDem([cha]).length === 1, 'N139: việc chính SOS = MỘT dòng, đếm MỘT (việc con không cộng)');
+      const conCua = cha.con.filter((c: any) => c.ownerId === cha.ownerId).length;
+      assert(conCua > 0 && d.donViDem([cha]).length === 1 + conCua, 'N583 (thay N139): một dòng, đếm việc chính + từng việc con của GVCN');
       /* N139 (chủ SP 03/12): web không vẽ dòng việc con lồng dưới việc chính SOS — ô chi tiết gọn "MTn · W… · a/b"; badge / chuông đếm theo dòng (`donViDem`). */
       const web = nodeFsN139.readFileSync('web/src/modules/congViec/DanhSachViec.tsx', 'utf8');
       assert(web.includes('{con && mo && !laCha && (') && !web.includes("t('Bạn: {viec}'"), 'web còn lồng dòng việc con SOS / còn "Bạn: …" (chủ SP: gọn)');
@@ -295,7 +296,7 @@ export async function runPrN91Tests(t: any) {
     const ds = [v('sos_cha:11', { attemptId: 11, ownerId: 7 }), v('meeting_xep_lich:3', { phoiHopId: 30 }), v('bao-ph:4', { phoiHopId: 31 }), v('phoi_hop_viec:2', { chaSos: 11, ownerId: 7 }), v('vi_pham:1')];
     const r = d.longViecConSos(ds);
     assert(JSON.stringify(r.map((x: any) => x.key)) === JSON.stringify(['sos_cha:11', 'vi_pham:1']), `dòng: ${JSON.stringify(r.map((x: any) => x.key))}`);
-    assert(r[0].con.length === 3 && d.donViDem(r).length === 2, `con ${r[0].con.length} · đếm ${d.donViDem(r).length}`);
+    assert(r[0].con.length === 3 && d.donViDem(r).length === 3, `con ${r[0].con.length} · đếm ${d.donViDem(r).length}`);
     const vp = d.longViecConSos([...ds, v('meeting_ket_qua:8', { xuLyId: 60 })]);   // PR-78 (N282): Meeting của vi phạm không phải việc con SOS
     assert(vp.some((x: any) => x.key === 'meeting_ket_qua:8') && vp[0].con.length === 3, `Meeting vi phạm đứng riêng: ${JSON.stringify(vp.map((x: any) => x.key))}`);
     const le = d.longViecConSos(ds.slice(1));

@@ -160,12 +160,11 @@ export async function runPrOv2bTests(t: YThucTestKit) {
     });
   });
 
-  check('OV2b-6 · Target: QL có lý do → đổi ngay; thiếu lý do → 400; GVCN → Đề xuất sửa, Target chưa đổi; Admin sửa như QL (N499 ①; TVV: OV-8b)', () => {
+  check('OV2b-6 · Target: QL đổi → ăn ngay; GVCN → Đề xuất sửa, Target chưa đổi; Admin sửa như QL (N499 ①; TVV: OV-8b)', () => {
     thu(() => {
       const v = V();
       const c0 = cycles.cycleById(em.cycleId);
       const moi = c0.target_score === 7 ? 6.5 : 7;
-      assert(loi(() => cycles.reviseTarget(v.QL, em.cycleId, { newTarget: moi, reason: '' }))?.status === 400, 'thiếu lý do phải 400');
       cycles.reviseTarget(v.QL, em.cycleId, { newTarget: moi, reason: 'Gia đình đổi kế hoạch' });
       assert(cycles.cycleById(em.cycleId).target_score === moi, 'QL đổi Target không ăn');
       const lai = moi === 7 ? 6.5 : 7;
@@ -189,7 +188,8 @@ export async function runPrOv2bTests(t: YThucTestKit) {
       students.updateStudent(v.TVV, em.id, { dauVao: { overall: 4.5 } });
       c = cycles.cycleById(em.cycleId);
       assert(c.baseline_score === 4.5 && c.baseline_listening === null && c.baseline_speaking === null, `chỉ Overall: ${JSON.stringify(c)}`);
-      assert(loi(() => students.updateStudent(v.QL, em.id, { dauVao: { listening: 5 } }))?.status === 400, 'thiếu kỹ năng mà không có Overall phải 400');
+      students.updateStudent(v.QL, em.id, { dauVao: { listening: 5 } });   // chủ SP 31/12: thiếu kỹ năng vẫn lưu, Overall trống
+      c = cycles.cycleById(em.cycleId); assert(c.baseline_listening === 5 && c.baseline_score === null, `thiếu kỹ năng: ${JSON.stringify(c)}`);
       assert(loi(() => students.updateStudent(v.QL, em.id, { dauVao: { overall: 9.5 } }))?.status === 400, 'Overall ngoài 0–9 phải 400');
       assert(loi(() => students.updateStudent(v.QL, em.id, { dauVao: { overall: 5.3 } }))?.status === 400, 'Overall không bước 0.5 phải 400');
       students.updateStudent(v.QL, em.id, { dauVao: null });

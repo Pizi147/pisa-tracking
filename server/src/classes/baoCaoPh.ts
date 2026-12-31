@@ -9,7 +9,7 @@ import { DS_JSON, chenNhieuDong, db, docGoi, docKhiMo, docTruocGhi, ghiGop, theo
 import { soTenViet } from '../../../shared/domain/tenViet.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
-import { GV_CON_DAY_SQL, activeAt, lopDayDu, vaiTaiChiNhanh, type Principal } from '../permissions.ts';
+import { GV_CON_DAY_SQL, activeAt, can, lopDayDu, vaiTaiChiNhanh, type Principal } from '../permissions.ts';
 import { coNho, datNho, goiY, nho, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { kyVongCuaLuot } from '../fasttrack/attempts.ts';
 import { ghiNhatKy, writeAudit, writeAuditLo } from '../platform/audit.ts';
@@ -21,10 +21,10 @@ import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import { khoaCuaNguoi, type VaiCuaViec } from '../worklist/viecKhoa.ts';
 import { doiDuoc } from '../worklist/ghiDe.ts';
 import { CON_LAM } from '../worklist/hieuLuc.ts';
-import {
+import { fmtBand,
   MUC_BC, RATIO_PASS_THRESHOLD, khoaBai, nhanBai, addDaysIso, laLienTuc, khongCoTest, boPhanMon, mondayOfDate, nguoiVietO, owningMonthOf, VAI_XUAT_BC, boCuaDot, boPhanBc, docDiemSua, dotMacDinh, dotTruoc, oTrongBc, dsDotLop, emDuDot, kieuLopBc, nhanDotBc, phanDu, tenTabBaoCaoPh, phanKhongCan, soNgayQuaHan,
 
-  tieuChiPhan, type BanGhiBc, type DiemGocBc, type DoiNguoiViet, type DotBc, type KhongCan, type MucBc, type NguoiViet, type PhanBc, type QuyetKyNang, type TuyChinhDot,
+  PERMISSIONS, tieuChiPhan, chuTron, type BanGhiBc, type DiemGocBc, type DoiNguoiViet, type DotBc, type KhongCan, type MucBc, type NguoiViet, type PhanBc, type QuyetKyNang, type TuyChinhDot,
 } from '../../../shared/domain/index.ts';
 
 /** N324 (chủ SP 22/12): Admin viết hộ được như Head, chỉ quyền VIẾT; quyền giao / theo dõi việc vẫn là `qlViec`. */
@@ -753,6 +753,96 @@ export function diemGocNhieu(c: Lop, d: DotBc, phanKhoa: readonly string[], emId
   return out;
 }
 
+/** Khoảng đọc tối đa — một đợt tháng / Progress; chặn đọc cả lịch sử. */
+export const TOI_DA_NGAY = 120;
+/** Kỳ của một đợt Báo cáo PH: đợt tháng = từ ngày 1 tháng của đợt tới hạn; đợt khác = từ ngày mở đợt trước (không có: hạn − 120 ngày) tới hạn. Luôn ≤ 120 ngày. */
+export function khoangCua(d: DotBc, ds: readonly DotBc[]): { tu: string; den: string } {
+  const tu = d.loai === 'thang' ? `${d.mo.slice(0, 8)}01` : dotTruoc(d, ds)?.mo ?? addDaysIso(d.han, -TOI_DA_NGAY);
+  return { tu: [tu, addDaysIso(d.han, -TOI_DA_NGAY)].sort().at(-1)!, den: d.han };
+}
+
+type KyThamKhao = { den: string; tuanDau: string; tuanCuoi: string };
+/** Đợt tháng = đúng các tuần của tháng (tuần thuộc tháng theo thứ Năm), kể cả khi hạn được dời; đợt khác theo `khoangCua`. */
+function kyThamKhao(d: DotBc, ds: readonly DotBc[]): KyThamKhao {
+  const { tu, den } = khoangCua(d, ds), t = d.loai === 'thang' ? tuanCuaThang(d.ma.slice(6)) : null;
+  return { den, tuanDau: t?.[0] ?? mondayOfDate(tu), tuanCuoi: t?.at(-1) ?? den };
+}
+type DongThamKhao = { loai: 'lop' | 'mt'; student_id: number; skill: string; tuan: string | null; so: number | null; ten: string | null; diem: number | null; thang: number | null; band: number | null; chu: string | null };
+/**
+ * N587 / N588 — MỘT câu cho cả danh sách HV × kỹ năng: dòng Tiến độ trên lớp trong kỳ, ở mọi lớp HV học (mới nhất trước) + nhận xét của Mock Test GẦN NHẤT
+ * (Mock Test gần nhất chưa có nhận xét thì không lấy nhận xét cũ hơn). `kemChu = false`: chỉ đủ để đếm, không đọc chữ. Quyền: nơi gọi kiểm.
+ */
+function docThamKhao(emIds: readonly number[], kn: readonly string[], ky: KyThamKhao, kemChu: boolean): DongThamKhao[] {
+  const chu = (x: string) => (kemChu ? x : 'NULL');
+  const ids = JSON.stringify(emIds), mon = JSON.stringify(kn);
+  return db().prepare(
+    `SELECT 'lop' AS loai, b.student_id AS student_id, b.skill AS skill, b.tuan AS tuan, NULL AS so, ${chu('COALESCE(b.ten_bai, bc.ten)')} AS ten, ${chu('b.diem')} AS diem,
+            ${chu('b.thang')} AS thang, ${chu('b.band')} AS band, ${chu('b.nhan_xet')} AS chu, b.id AS id
+       FROM bai_tren_lop b LEFT JOIN bai_chung bc ON bc.id = b.bai_chung_id
+      WHERE b.student_id IN (${DS_JSON}) AND b.skill IN (${DS_JSON}) AND b.tuan BETWEEN ? AND ?
+        AND COALESCE(NULLIF(TRIM(b.ten_bai), ''), NULLIF(TRIM(bc.ten), ''), NULLIF(TRIM(b.nhan_xet), '')) IS NOT NULL
+     UNION ALL
+     SELECT 'mt', x.student_id, x.skill, NULL, x.attempt_no, NULL, NULL, NULL, NULL, ${chu('x.chu')}, x.id
+       FROM (SELECT a.student_id, s.skill, a.attempt_no, a.id, COALESCE(NULLIF(TRIM(s.nhan_xet_phu_trach), ''), NULLIF(TRIM(s.comment), '')) AS chu,
+                    ROW_NUMBER() OVER (PARTITION BY a.student_id, s.skill ORDER BY a.attempt_no DESC, a.id DESC) AS thu
+               FROM assessment_attempts a JOIN assessment_scores s ON s.attempt_id = a.id AND s.skill IN (${DS_JSON})
+               LEFT JOIN report_periods pr ON pr.id = ${tuanKnSql('a.id', 's.skill', 'a.planned_period_id', 'id')}
+              WHERE a.student_id IN (${DS_JSON}) AND a.kind IN ('mock', 'mt0') AND a.status != 'cancelled'
+                AND NOT (s.no_show_period_id IS NOT NULL AND s.band IS NULL AND s.raw_score IS NULL)
+                /* Số lượt đếm lại ở mỗi lộ trình: chỉ lấy Mock Test của lộ trình đang học trong đợt. */
+                AND a.cycle_id IS (SELECT cy.id FROM learning_cycles cy WHERE cy.student_id = a.student_id AND substr(cy.started_at, 1, 10) <= ? ORDER BY cy.seq DESC LIMIT 1)
+                /* Ghi nhận xét trước khi có điểm: xét theo tuần thi của lượt (chưa xếp tuần thì vẫn lấy). */
+                AND COALESCE(s.nhap_dau_ngay, pr.week_start, '') <= ?) x
+      WHERE x.thu = 1 AND x.chu IS NOT NULL
+     ORDER BY 4 DESC, 11 DESC`,
+  ).all(ids, mon, ky.tuanDau, ky.tuanCuoi, mon, ids, ky.den, ky.den) as DongThamKhao[];
+}
+
+/**
+ * Ai đọc được Tham khảo của HV × kỹ năng: người xem được điểm lớp này; hoặc người đang được giao viết đúng ô đó (N529: GV lớp cũ) và còn xem được một lớp HV đã học
+ * (người viết hộ chưa từng dạy HV thì không). Ghi danh của cả danh sách đọc MỘT câu, chỉ khi cần.
+ */
+function quyenThamKhao(p: Principal, classId: number, d: DotBc, q: ReturnType<typeof quyenBc>, qv: QuaViecBc | null, hvXem: (ma: string, phan?: string) => Set<number> | null, emIds: readonly number[]) {
+  const xemLop = can(p, PERMISSIONS.ATTEMPT_VIEW, { classId }), chi = new Map<string, Set<number> | null>();
+  let lop: Map<number, number[]> | undefined;
+  const tungDay = (hv: number): boolean => {
+    if (!lop) {
+      lop = new Map();
+      for (const r of db().prepare(`SELECT student_id AS hv, class_id AS lop FROM enrollments WHERE status != 'withdrawn' AND student_id IN (${DS_JSON})`)
+        .all(JSON.stringify(emIds)) as { hv: number; lop: number }[]) (lop.get(r.hv) ?? lop.set(r.hv, []).get(r.hv)!).push(r.lop);
+    }
+    return !!lop.get(hv)?.some((x) => can(p, PERMISSIONS.ATTEMPT_VIEW, { classId: x }));
+  };
+  return (hv: number, k: string): boolean => {
+    if (!chi.has(k)) chi.set(k, hvXem(d.ma, k));
+    if (chi.get(k)?.has(hv) === false) return false;
+    return xemLop || ((q.vietO(d, k, hv) || qv?.get(d.ma)?.get(k) === 'phu_trach') && tungDay(hv));
+  };
+}
+
+/**
+ * GET /classes/:id/bao-cao-ph/tham-khao?dot= — chữ của cụm "Tham khảo" (N587): cả lớp, cả kỳ, mọi kỹ năng người xem mở được, web gọi khi mở cụm lần đầu.
+ * Quyền theo từng HV × kỹ năng (`quyenThamKhao`) — không được thì nhận rỗng, không lỗi.
+ */
+export function thamKhaoBaoCaoPh(p: Principal, classId: number, dotMa: string | null | undefined) {
+  const { c, q, qv, hvXem, homNay, bo, ds } = napChung(p, classId, dotMa);
+  const d = chonDot(ds, dotMa, homNay);
+  const kn = bo.map((x) => x.khoa).filter((k) => k !== 'chung' && (q.xem || q.cuaToi(d).has(k) || qv?.get(d.ma)?.has(k)));
+  const em: Record<number, Record<string, { lop: { tuan: string; ten: string | null; kq: string | null; nx: string | null }[]; mt: { nhan: string; nx: string } | null }>> = {};
+  if (!kn.length) return { em };
+  const tatCa = emCuaDot(c, bo, d, homNay).map((e) => e.id), duoc = quyenThamKhao(p, classId, d, q, qv, hvXem, tatCa);
+  const ids = tatCa.filter((hv) => kn.some((k) => duoc(hv, k)));
+  const gon = (s: string | null) => chuTron(s ?? '').trim() || null;
+  for (const r of ids.length ? docThamKhao(ids, kn, kyThamKhao(d, ds), true) : []) {
+    if (!duoc(r.student_id, r.skill)) continue;
+    const x = ((em[r.student_id] ??= {})[r.skill] ??= { lop: [], mt: null });
+    if (r.loai === 'mt') x.mt = { nhan: `MT${r.so}`, nx: gon(r.chu) ?? '' };
+    else x.lop.push({ tuan: r.tuan!, ten: gon(r.ten), nx: gon(r.chu),
+      kq: r.diem != null ? (r.thang != null ? `${Number(r.diem)}/${Number(r.thang)}` : String(Number(r.diem))) : r.band != null ? fmtBand(r.band) : null });
+  }
+  return { em };
+}
+
 /** GET /classes/:id/bao-cao-ph/phan?dot=&phan= — panel một phần: em, bản ghi đợt này, mức đợt trước (đặt sẵn), điểm gốc, người sửa cuối. */
 export function phanBaoCaoPh(p: Principal, classId: number, dotMa: string | null | undefined, phanKhoa: string) {
   const { c, q, qv, hvXem, homNay, bo, ds } = napChung(p, classId, dotMa);
@@ -774,6 +864,16 @@ export function phanBaoCaoPh(p: Principal, classId: number, dotMa: string | null
     ).all(phanKhoa, d.ma, truoc?.ma ?? '', ids) as any[]) bg.set(`${r.dot}:${r.student_id}`, r);
   }
   const goc = ph.coDiem ? diemGoc(c, d, phanKhoa, em.map((e) => e.id)) : new Map();
+  /* N588: dòng gập "Tham khảo · n tuần trên lớp · nhận xét MT1" — chỉ đếm, không đọc chữ (chữ tải khi mở cụm: `thamKhaoBaoCaoPh`). */
+  const tk = new Map<number, [Set<string>, string | null]>();
+  const duoc = phanKhoa !== 'chung' ? quyenThamKhao(p, classId, d, q, qv, hvXem, em.map((e) => e.id)) : null;
+  const emTk = duoc ? em.map((e) => e.id).filter((hv) => duoc(hv, phanKhoa)) : [];
+  if (emTk.length) {
+    for (const r of docThamKhao(emTk, [phanKhoa], kyThamKhao(d, ds), false)) {
+      const x = tk.get(r.student_id) ?? tk.set(r.student_id, [new Set(), null]).get(r.student_id)!;
+      if (r.loai === 'mt') x[1] = `MT${r.so}`; else x[0].add(r.tuan!);
+    }
+  }
   /* Đợt 3 (N287 ③): người phụ trách việc viết được mọi ô của phần (cả khi xem được lớp) — hỏi khoá chỉ khi chưa viết được. Đợt 32b: còn lại theo từng HV. */
   const vietCua = new Set(em.filter((e) => q.vietO(d, ph.khoa, e.id)).map((e) => e.id));
   const vietHet = !q.vietHo && vietCua.size < em.length && (qv ?? quaViecBc(p.userId, c, homNay)).get(d.ma)?.get(ph.khoa) === 'phu_trach';
@@ -789,6 +889,7 @@ export function phanBaoCaoPh(p: Principal, classId: number, dotMa: string | null
         id: e.id, ten: e.ten, dob: e.dob, nguoi: riengCuaHv(nv, e.id, p.userId)[ph.khoa] ?? null, viet: q.vietHo || vietHet || vietCua.has(e.id), banGhi: r ? docBanGhi(r) : null, du: !!r?.du,
         mucTruoc: t ? docBanGhi(t).muc : null, goc: goc.get(e.id) ?? null,
         sua: r ? { ten: r.sua_ten ?? null, luc: r.sua_luc } : null,
+        ...(tk.has(e.id) && { tk: { tuan: tk.get(e.id)![0].size, mt: tk.get(e.id)![1] } }),
       };
     }),
   };

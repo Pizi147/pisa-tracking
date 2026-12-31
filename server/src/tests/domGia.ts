@@ -71,7 +71,9 @@ class ONhap extends PhanTu {
   get checked() { return this.tich; } set checked(v: boolean) { this.tich = v; }
 }
 class OVanBan extends PhanTu { gt = ''; disabled = false; selectionStart = 0; selectionEnd = 0; defaultValue = ''; type = 'textarea'; get value() { return this.gt; } set value(v: string) { this.gt = String(v); } }
-class OChon extends PhanTu { gt = ''; disabled = false; multiple = false; type = 'select-one'; get options() { return this.querySelectorAll('option'); } get value() { return this.gt; } set value(v: string) { this.gt = String(v); } }
+class OChon extends PhanTu { gt = ''; disabled = false; multiple = false; type = 'select-one'; get options() { return this.querySelectorAll('option'); }
+  get value() { return [...this.options].reverse().find((o) => o.selected)?.value ?? this.gt; } set value(v: string) { this.gt = String(v); for (const o of this.options) o.selected = o.value === this.gt; } }
+class OMuc extends PhanTu { chon = false; get selected() { return this.chon; } set selected(v: boolean) { if (v) for (const o of this.closest('select')?.options ?? []) o.chon = false; this.chon = v; } disabled = false; get value() { return this.getAttribute('value') ?? this.textContent; } }
 class KhungNhung extends PhanTu {}
 
 function phat(dich: any, loai: string, them: Record<string, unknown> = {}) {
@@ -102,7 +104,7 @@ export async function moDomGia(nguon: string, { api, nhanh = 1, toi = 7 }: { api
     } }],
   });
   const doc: any = new Nut(null, 9, '#document'); doc.ownerDocument = doc;
-  const tao = (ten: string) => { const k = ten.toLowerCase(); return new (k === 'input' ? ONhap : k === 'textarea' ? OVanBan : k === 'select' ? OChon : PhanTu)(doc, ten); };
+  const tao = (ten: string) => { const k = ten.toLowerCase(); return new (k === 'input' ? ONhap : k === 'textarea' ? OVanBan : k === 'select' ? OChon : k === 'option' ? OMuc : PhanTu)(doc, ten); };
   Object.assign(doc, { createElement: tao, createElementNS: (_: any, k: string) => tao(k), createTextNode: (s: string) => new Chu(doc, s), createComment: (s: string) => new Chu(doc, s), hidden: false, visibilityState: 'visible', cookie: '', oninput: null,
     querySelector: (c: string) => doc.documentElement.querySelector(c), querySelectorAll: (c: string) => doc.documentElement.querySelectorAll(c), getElementById: (id: string) => doc.documentElement.querySelector(`[id="${id}"]`), execCommand: () => false, getSelection: () => null });
   doc.documentElement = doc.appendChild(tao('html')); doc.body = doc.documentElement.appendChild(tao('body')); doc.activeElement = doc.body;

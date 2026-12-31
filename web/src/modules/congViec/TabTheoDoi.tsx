@@ -10,7 +10,7 @@ import { KhoiTuyen, MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import type { TrangThaiBuoc, Tuyen } from '../yThuc/kieu.ts';
 import { KhungPanel, MucDauNgoai, QuayLaiPanel, boChuRoi } from '../../ui/KhungPanel.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
-import { DauQuaHan, GioHan, NhanChoGv } from '../../ui/Nhan.tsx';
+import { DauQuaHan, GioHan, NhanChoGv, NhanS } from '../../ui/Nhan.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { Card, Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { ChonLop } from '../../ui/ChonLop.tsx';
@@ -19,7 +19,7 @@ import { MUC_THEO_DOI, choSuaCua, chuDuTen, gopLop, mucHan, mucTheoDoi, nhanBacG
 import { soHanGio } from '@shared/domain/hienThiNgay.ts';
 import { boDau } from '@shared/huongDan/kieu.ts';
 import { MuiChev } from '../../ui/HangNhom.tsx';
-import { DaiNhom, NhanSos, OViec, docGap, ghiGap, lopCh } from './DanhSachViec.tsx';
+import { DaiNhom, OViec, docGap, ghiGap, lopCh } from './DanhSachViec.tsx';
 import { DaiChiXem, duongGiaoViec, lamMoiGiaoViec, useGiaoViec, useHn, type LoaiGiao } from './KhoiGiaoViec.tsx';
 import { ThanViec, chanViec } from './KhungViecChung.tsx';
 import { PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
@@ -246,7 +246,7 @@ export function DongGop({ ds, bung, onBam, theoLop = false }: { ds: DongTd[]; bu
       <span className="cvA-ai"><button type="button" className="cvA-ten" aria-expanded={bung} onClick={(e) => { e.stopPropagation(); onBam(); }}>
         <span>{hv.has(null) && theoLop ? t('{n} việc', { n: ds.length }) : hv.size === 1 && ds[0].studentName ? <TenGon ten={ds[0].studentName} /> : t('{n} HV', { n: theoLop ? hv.size : ds.length })}</span><MuiChev noi nho mo={bung} /></button></span>
       {theoLop && khac < ds.length ? <span className="cvA-ct"><span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-dim">
-        {muSos.map(([m, n]) => <span key={m} className="inline-flex items-center gap-1.5 tabular-nums"><NhanSos muc={m} />{n}</span>)}
+        {muSos.map(([m, n]) => <span key={m} className="inline-flex items-center gap-1.5 tabular-nums"><NhanS muc={m} />{n}</span>)}
         {vp > 0 && <span className="tabular-nums">{t('Vi phạm {n}', { n: vp })}</span>}{khac > 0 && <span className="tabular-nums">{t('Việc khác {n}', { n: khac })}</span>}</span></span>
         : <span className="cvA-ct" title={chuDuTen(viec) || undefined}><OViec ten={viec} kn={[]} /></span>}
       <span className="cvA-pt" title={nguoi.join(', ') || undefined}><TenGon ten={pt} /></span>
@@ -270,7 +270,7 @@ function DongTheoDoiViec({ d, chon, con = false, onMo }: { d: DongTd; chon: bool
     <div data-khoa={khoaTd(d)} onClick={onMo} className={`cvA-v ${d.studentName || lop ? '' : 'cvA-kl'} ${gomBc ? 'cvA-gom' : ''} ${laTen ? 'cvA-tv' : ''} ${chon ? 'dang-chon' : ''}`}>
       <span className={`cvA-lop ${con ? 'invisible' : ''}`}>{lop}</span>
       <span className="cvA-ai"><button type="button" className="cvA-ten" title={d.dotBc?.contextLabel || tenCot(d) || undefined} aria-current={chon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); onMo(); }}>
-        {d.trangThai === 'xong' && <span aria-hidden className="cvA-dx-dau">✓</span>}<span>{laTen ? tenCot(d) : <TenGon ten={tenCot(d)} />}</span></button>{sos ? <NhanSos muc={sos} /> : null}
+        {d.trangThai === 'xong' && <span aria-hidden className="cvA-dx-dau">✓</span>}<span>{laTen ? tenCot(d) : <TenGon ten={tenCot(d)} />}</span></button>{sos ? <NhanS muc={sos} /> : null}
         {chuBac && <span className={`cv-nhan ${bac!.neu ? 'cv-nhan-dk' : 'cv-nhan-bac'}`} title={bac!.neu ? t('Bậc nếu xử lý') : t('Bậc vi phạm')}>{bac!.neu && <span className="sr-only">{t('Bậc nếu xử lý')} </span>}{chuBac}</span>}{d.khan && d.trangThai === 'mo' && <DauKhan />}</span>
       <span className="cvA-ct" title={chuDuTen(viec) || undefined}><OViec ten={viec} kn={d.trangThai === 'mo' ? d.tuyen?.kns ?? [] : []}>{them && <span className="cv-them" data-giu="">{them}</span>}</OViec></span>
       <span className="cvA-pt" title={nguoi || undefined}>{nguoi === t('Chưa có TVV') || nguoi === t('TVV đã nghỉ') ? <span className="font-semibold text-soon">{nguoi}</span> : <TenGon ten={nguoi ?? ''} />}</span>

@@ -193,7 +193,7 @@ async function than(t: any) {
   // ------------------------------------------------------------------ N565
   const xoa: any = await import('../platform/xoaTaiKhoan.ts');
   const tinThieu = (u?: number) => all(`SELECT * FROM notifications WHERE kind = 'nghi_chua_nguoi' ${u ? 'AND user_id = ?' : ''} ORDER BY id`, ...(u ? [u] : []));
-  const xoaTk = (u: number, p = P.admin) => { xoaNho(); voiXacNhan(() => xoa.xoaTaiKhoan(p, u)); xoaNho(); };
+  const xoaTk = (u: number, p = P.admin, o?: object) => { xoaNho(); voiXacNhan(() => xoa.xoaTaiKhoan(p, u, o)); xoaNho(); };
   const { headCua }: any = await import('../worklist/nguoiNhan.ts');
   const thu = async (fn: () => void) => cuon(() => { conn.prepare(`DELETE FROM notifications WHERE kind = 'nghi_chua_nguoi'`).run(); fn(); });
   await checkAsync('67b-8 · Xoá GV không còn việc nào: Head của lớp vẫn có một tin ghi lớp nào thiếu GVCN, GV môn nào và tên GV; bấm tin mở lớp; Khôi phục gỡ tin chưa đọc', async () => {
@@ -212,7 +212,7 @@ async function than(t: any) {
       cho(u, A.id, 1, null); cho(u, B.id, 0, 'listening'); cho(v, B.id, 0, 'listening'); cho(u, C.id, 1, null); cho(u, D.id, 0, 'speaking');
       conn.prepare(`UPDATE classes SET status = 'finished' WHERE id = ?`).run(C.id);
       mgmt.createMgmtTask(loadPrincipal(h), { title: 'Thử D67b việc tay', branchId: MB, assigneeUserId: u, due: cong(T2, 30) });
-      xoaTk(u);
+      xoaTk(u, P.admin, { theoLop: true });   // Đợt 76b: không chọn theo lớp thì việc về Head
       const [t1, ...khac] = tinThieu(h); bang(khac.length, 0, 'một tin');
       assert(/^2 lớp thiếu GV · \d+ việc chưa có người$/.test(t1.title), t1.title);
       assert(/đã xoá, để lại 1 việc · /.test(t1.body) && t1.body.includes(`${A.ma} thiếu GVCN`) && t1.body.includes(`${D.ma} thiếu GV Speaking`) && !t1.body.includes(B.ma) && !t1.body.includes(C.ma), t1.body);

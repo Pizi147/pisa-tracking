@@ -316,18 +316,19 @@ export async function runPrDot75bTests(t: YThucTestKit) {
     await checkAsync('75b-12 · web, chuyển lớp: nút ghi đúng số HV đủ nhận xét, bỏ chọn thì bớt và không gửi HV đó; ít hơn 2 HV thì nút như cũ', async () => {
       may.cl = cl([em(1), em(2), em(3), em(4, { nhanXetChung: 'ngắn' })]); may.traLoi = { xacNhan: [1, 3], thieu: 0, daXong: 0, luc: 'L' };
       const ve = moCl(); let v = await ve();
-      assert(nut(v, /^Xác nhận 3 HV$/), `nút 3 HV: ${chu(v.props.chan?.chinh)}`); bang(hang(v).map((h: any) => tich(h.props.chon).length), [1, 1, 1, 0], 'ô chọn: HV thiếu không có ô');
+      assert(nut(v, /^Xác nhận 3 HV$/), `nút 3 HV: ${chu(v.props.chan?.chinh)}`); bang(hang(v).map((h: any) => tich(h.props.chon).length), [0, 1, 1, 1], 'ô chọn: HV thiếu (nhóm đầu, Đợt 77c) không có ô');
       tich(hang(v).find((h: any) => h.props.id === 2).props.chon)[0].props.onDoi(); v = await ve();
       nut(v, /^Xác nhận 2 HV$/).props.onClick(); await nghi();
       bang(S.gui, [{ m: 'POST', u: '/classes/7/ban-giao/xac-nhan', b: { ids: [1, 3] } }], 'gửi');
       assert(/Đã xác nhận 2 HV/.test(JSON.stringify(S.toast)) && /còn 1 HV thiếu nhận xét/.test(JSON.stringify(S.toast)), `câu báo: ${JSON.stringify(S.toast)}`);
       may.cl = cl([em(1), em(4, { nhanXetChung: null })]); v = await moCl()();
-      assert(nut(v, /^Xác nhận · 1 HV$/) && !tich(v).length, 'một HV: nút như cũ');
+      assert(nut(v, /^Xác nhận 1 HV$/) && !tich(v).length, 'một HV: không ô chọn');
     });
 
     await checkAsync('75b-13 · web, chuyển lớp: chữ đang gõ lưu xong mới xác nhận; HV lưu lỗi ở lại, không gửi', async () => {
       may.cl = cl([em(1), em(2), em(3)]); may.traLoi = { xacNhan: [2, 3], thieu: 0, daXong: 0, luc: 'L' };
       const ve = moCl(); let v = await ve();
+      hang(v)[0].props.onMo(); v = await ve();   // Đợt 77c: HV nào cũng đủ nhận xét thì không mở sẵn
       const o = timPt(v, (y) => y.type === 'textarea')[0];
       o.props.onChange({ target: { value: `${NX} Thêm.` } }); v = await ve();
       may.hong = /nhan-xet-nhap/;
@@ -340,7 +341,8 @@ export async function runPrDot75bTests(t: YThucTestKit) {
 
     await checkAsync('75b-13b · web, chuyển lớp: phiếu còn nhóm chờ, mở HV đã xác nhận thì vẫn có Mở lại, sửa chữ thì có Lưu', async () => {
       may.cl = cl([em(1), em(2), em(3, { xacNhan: { boi: 'A', luc: NOW, thay: false }, suaDuoc: true })]);
-      const ve = moCl(); await ve(); hang(await ve()).find((h: any) => h.props.id === 3).props.onMo(); let v = await ve();
+      const ve = moCl(); timPt(await ve(), (y) => typeof y.props.onGap === 'function')[0].props.onGap();   // nhóm Đã xác nhận gập sẵn
+      hang(await ve()).find((h: any) => h.props.id === 3).props.onMo(); let v = await ve();
       assert(nut(v, /^Mở lại$/) && nut(v, /^Xác nhận 2 HV$/), 'Mở lại cạnh nút nhóm');
       timPt(v, (y) => y.type === 'textarea')[0].props.onChange({ target: { value: `${NX} Sửa.` } }); v = await ve();
       assert(nut(v, /^Mở lại$/) && nut(v, /^Lưu$/), 'Mở lại và Lưu');
@@ -352,12 +354,12 @@ export async function runPrDot75bTests(t: YThucTestKit) {
         em: ds, nguoiXem: { viet: true, xacNhan: true, thay: false, lamThay: null, moLai: false }, viecChinh: null });
       may.gv = phieu([e(1, 'a'), e(2, 'b'), e(3, null), e(4, 'd', NOW)]); may.traLoi = { xacNhan: [1, 2], thieu: 0, daXong: 0, conThieu: 1, luc: 'L' };
       const ve = moGv(); let v = await ve();
-      bang(hang(v).map((h: any) => tich(h.props.chon).length), [1, 1, 0, 0], 'ô chọn');
+      bang(hang(v).map((h: any) => tich(h.props.chon).length), [0, 1, 1], 'ô chọn');
       nut(v, /^Xác nhận 2 HV$/).props.onClick(); await nghi();
       bang(S.gui, [{ m: 'POST', u: '/ban-giao-gv/5/xac-nhan-hv', b: { ids: [1, 2] } }], 'gửi');
       assert(/còn 1 HV thiếu góp ý/.test(JSON.stringify(S.toast)), `câu báo: ${JSON.stringify(S.toast)}`);
       may.gv = phieu([e(1, 'a'), e(3, null)]); v = await moGv()();
-      assert(nut(v, /^Xác nhận bàn giao$/) && !tich(v).length, 'một HV đủ: nút như cũ');
+      assert(nut(v, /^Xác nhận 1 HV$/) && !tich(v).length, 'một HV đủ: không ô chọn');
 
       /* Sửa sau rà mã. */
       const oLoi = (cay: any) => timPt(cay, (y) => !!y.props.hang?.chuaLuu)[0].props.hang.chuaLuu as Map<string, string>;
@@ -404,7 +406,9 @@ export async function runPrDot75bTests(t: YThucTestKit) {
     await checkAsync('75b-24 · web, chuyển lớp: chưa tick HV nào thì chân phiếu là nút của HV đang mở, vẫn còn ô để tick', async () => {
       may.cl = cl([em(3, { cuaGvcnCu: true }), em(4, { cuaGvcnCu: true })]);
       const ve = moCl(); let v = await ve();
-      assert(!nut(v, /^Xác nhận 0 HV$/) && nut(v, /^Xác nhận · 1 HV$/) && tich(hang(v)[0].props.chon).length === 1, `chân: ${chu(v.props.chan?.chinh)}`);
+      assert(!nut(v, /^Xác nhận 0 HV$/) && nut(v, /^Xác nhận$/).props['aria-disabled'], 'chưa mở HV nào');
+      hang(v)[0].props.onMo(); v = await ve();
+      assert(nut(v, /^Xác nhận · 1 HV$/) && tich(hang(v)[0].props.chon).length === 1, `chân: ${chu(v.props.chan?.chinh)}`);
       tich(hang(v)[1].props.chon)[0].props.onDoi(); v = await ve();
       assert(nut(v, /^Xác nhận 1 HV$/), 'tick một HV');
     });

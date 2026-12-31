@@ -474,6 +474,7 @@ export async function runPrDot10bTests(t: YThucTestKit) {
       if (ten !== 'Khai giảng lớp FT') assert(giu(W(3)) === `true:3:${t3}`, `${ten}: đã qua, có điểm: ${giu(W(3))}`);
     });
   });
+  const { coDongTieuDe, doanCot, cotDanThem }: any = await import('../../../shared/domain/danBang.ts');
   check('Dot10-10h · hộp: khoá đủ 5 giây bằng `disabled`, "Không dời" nhận focus, hỏi trước mọi lần gửi; dán Excel nhận tên cột cũ và mới', () => {
     const hop = doc('web/src/ui/HopDoiMt.tsx');
     assert(/giay = 5\)/.test(doc('web/src/ui/khoaGiay.ts')) && /const con = useKhoaGiay\(\)/.test(hop) && /disabled=\{con > 0\} onClick=\{\(\) => onChon\(true\)\}/.test(hop) && /khong\.current\?\.focus\(\)/.test(hop) && /onClose=\{\(\) => onChon\(null\)\}/.test(hop), 'hộp');
@@ -481,10 +482,9 @@ export async function runPrDot10bTests(t: YThucTestKit) {
     truoc('web/src/modules/students/StudentManagePanel.tsx', 'doiMt = await hoiDoiMt()', /luuChiO\(doiMt\)|api\.patch/);
     truoc('web/src/modules/students/SuaCaLopPanel.tsx', 'const doiMt = await hoi(', /api\.post/);
     truoc('web/src/modules/classes/ClassProgressPanel.tsx', 'doiMt = await hoi(', /api\.patch/);
-    const { laDongTieuDe, docDongDan } = shared;
     for (const cot of ['Tuần bắt đầu', 'Tuần bắt đầu LT', 'Tuần bắt đầu học']) {
       const d = [['Họ tên', 'Ngày sinh', 'Email', cot], ['D10 A', '01/01/2010', 'a@example.com', 'W1 JAN']];
-      assert(laDongTieuDe(d[0]) && docDongDan(d, false).cot.includes('startWeek'), cot);
+      assert(coDongTieuDe(d) && doanCot(d, true, { homNay: '2026-12-01', luoi: 'them', cot: cotDanThem(false, true), tvv: [], mon: null, kyThi: null })[3].f === 'startWeek', cot);
     }
     const con = ['web/src', 'server/src', 'shared'].flatMap(tep).filter((f) => /cauMtSeDoi|canhBaoMt/.test(doc(f)));
     assert(!con.length, `còn câu cảnh báo cũ: ${con.join()}`);

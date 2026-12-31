@@ -471,6 +471,21 @@ export async function runPrDot71aTests(t: YThucTestKit) {
       bang([kl(y.em.A[0])?.[1], soCa(y.em.A[0]), k2.g.xong, !!y.viec()], ['hoc_sinh', 0, 1, false], 'dùng bản mới');
     });
 
+    await checkAsync('D76c-11 · HV có kỹ năng bị bỏ vì đang có Case: dòng HV ghi "W đang có Case"; HV khác không ghi; đã có Case Kỳ vọng thì không ghi', async () => {
+      const x = await haiLop(), [sid, khac] = x.em.A, cy = one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).id as number;
+      conn.prepare(`INSERT INTO sos_cases (student_id, cycle_id, topic, category, origin_kind, detected_at, status, dedup_key, title, created_at) VALUES (?,?, 'writing2', 'writing2', 'mock', ?, 'in_progress', ?, 'Case MT', ?)`)
+        .run(sid, cy, TODAY, dm.caseDedupKey({ category: 'writing2', studentId: sid, cycleId: cy }), NOW);
+      const k = await moKv(x.viec()); let c = await k.ve();
+      bang(chu(c).match(/[LRWS](?: · [LRWS])* đang có Case/g), ['W đang có Case'], 'đúng một dòng, đúng kỹ năng');
+      const doc = async () => (await ok(HEAD, 'GET', `/classes/${x.A}/ky-vong`)).em as any[], cua = (ds: any[], id: number) => { const e = ds.find((y) => y.id === id); return [e.dangCo, e.seTao.includes('writing')]; };
+      let ds = await doc();
+      bang([cua(ds, sid), cua(ds, khac)], [[['writing'], false], [[], true]], 'máy chủ');
+      c = await k.luu(c); ds = await doc();
+      bang([cua(ds, sid), cua(ds, khac)], [[['writing'], false], [[], false]], 'lưu xong: kỹ năng đã có Case Kỳ vọng không ghi "đang có Case"');
+      conn.prepare(`UPDATE sos_cases SET status = 'done', dedup_key = NULL WHERE student_id = ? AND title = 'Case MT'`).run(sid);
+      bang(cua(await doc(), sid), [[], true], 'Case kia đã xong: Lưu sẽ mở Case, không còn dòng chữ');
+    });
+
     await checkAsync('71a-9 · HV đang có Case cùng kỹ năng: nút ghi đúng số Case sẽ tạo, lưu xong nói HV nào không tạo thêm; máy chủ tạo đúng số đó', async () => {
       const x = await haiLop(), [sid] = x.em.A, cy = one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).id as number;
       conn.prepare(`INSERT INTO sos_cases (student_id, cycle_id, topic, category, origin_kind, detected_at, status, dedup_key, title, created_at) VALUES (?,?, 'writing2', 'writing2', 'mock', ?, 'in_progress', ?, 'Case MT', ?)`)
@@ -521,6 +536,64 @@ export async function runPrDot71aTests(t: YThucTestKit) {
       bang([soMt(x.cy), m.w.S.toast?.chu], [2, 'Đã lên lịch: thêm 1 lượt, xếp 0 lượt, giữ nguyên 1 lượt đã có lịch, 1 lượt vướng ngày thi'], 'câu báo');
       const y = hvMt([2, 3]), r = await ok(HEAD, 'POST', `/cycles/${y.cy}/apply-suggested-mocks`, {});
       bang([r.created, r.boThi, soMt(y.cy)], [2, 0, 3], 'không có ngày thi');
+    });
+
+    await checkAsync('D76c-13 · MT đã có nhưng CHƯA CÓ TUẦN mà đề xuất rơi từ tuần thi trở đi: Áp lịch không xếp, báo "vướng ngày thi"; tháng thi dự kiến không chặn; MT xếp tay giữ nguyên', async () => {
+      const boTuan = (id: number) => { conn.prepare('UPDATE assessment_attempts SET planned_period_id = NULL WHERE id = ?').run(id); conn.prepare('UPDATE attempt_skills SET planned_period_id = NULL WHERE attempt_id = ?').run(id); xoaNho(); };
+      const tuanCua = (id: number) => one('SELECT p.week_start w FROM assessment_attempts a LEFT JOIN report_periods p ON p.id = a.planned_period_id WHERE a.id = ?', id).w as string | null;
+      const x = hvMt([]), mt3 = x.w.get(3)!, ap = (cy: number) => ok(HEAD, 'POST', `/cycles/${cy}/apply-suggested-mocks`, {});
+      boTuan(mt3.id); x.thi(addDays(mt3.w, 2));
+      const h3 = (await ok(HEAD, 'GET', `/cycles/${x.cy}/suggested-mocks`)).hang.find((h: any) => h.attemptNo === 3);
+      bang([h3.boThi, h3.apDuoc], [true, false], 'bảng lịch');
+      const m = await moMt(x.cy), c = await m.ve();
+      assert(chu(c).includes('1 lượt vướng ngày thi') && !/Áp lịch cho/.test(chu(c)) && chu(m.hang(c, 3)).includes('Vướng ngày thi'), `màn: ${chu(c).slice(0, 300)} | ${chu(m.hang(c, 3))}`);
+      const r = await ap(x.cy);
+      bang([r.created, r.moved, r.kept, r.boThi, tuanCua(mt3.id)], [0, 0, 2, 1, null], 'Áp lịch');
+      /* Thi thật đã nhập ngày thắng ngày dự kiến. */
+      conn.prepare('UPDATE learning_cycles SET exam_date = ?, thi_that_ngay = ? WHERE id = ?').run(addDays(mt3.w, 30), addDays(mt3.w, 1), x.cy); xoaNho();
+      bang([(await ap(x.cy)).boThi, tuanCua(mt3.id)], [1, null], 'ngày thi thật');
+      /* Chỉ có tháng dự kiến: xếp như trước. */
+      conn.prepare('UPDATE learning_cycles SET exam_date = NULL, thi_that_ngay = NULL, exam_month = ? WHERE id = ?').run(mt3.w.slice(0, 7), x.cy); xoaNho();
+      const r2 = await ap(x.cy);
+      bang([r2.moved, r2.boThi, tuanCua(mt3.id)], [1, 0, mt3.w], 'chỉ có tháng');
+      /* MT xếp tay sau ngày thi: Áp lịch không đụng, không tính là vướng. */
+      const y = hvMt([]), tay = y.w.get(3)!;
+      conn.prepare("UPDATE assessment_attempts SET plan_source = 'manual' WHERE id = ?").run(tay.id); y.thi(addDays(tay.w, 2));
+      const r3 = await ap(y.cy);
+      bang([r3.moved, r3.boThi, r3.kept, tuanCua(tay.id)], [0, 0, 3, tay.w], 'xếp tay');
+    });
+
+    await checkAsync('D76c-18 · MT có sẵn chưa có tuần mà vướng ngày thi: Head có đúng một việc Xếp lịch MT nói rõ lý do, sau khi điền tuần bắt đầu lần đầu và sau khi đổi lộ trình; xếp tay, giảm Số lượng MT, bỏ ngày thi thì hết', async () => {
+      const boTuan = (id: number) => { conn.prepare('UPDATE assessment_attempts SET planned_period_id = NULL WHERE id = ?').run(id); conn.prepare('UPDATE attempt_skills SET planned_period_id = NULL WHERE attempt_id = ?').run(id); xoaNho(); };
+      const viec = (cy: number) => viecHead().filter((i) => /^(thieu-mt|mt-thi|moc):/.test(i.key) && i.cycleId === cy).map((i) => [i.key, i.reason]);
+      const sua = (cy: number, bo: string, ...a: unknown[]) => { conn.prepare(`UPDATE learning_cycles SET ${bo} WHERE id = ?`).run(...a, cy); xoaNho(); };
+      const chuMt = (n: number, d: string) => `MT${n} không còn tuần trước ngày thi ${d.slice(8, 10)}/${d.slice(5, 7)} — xếp tay sớm hơn hoặc giảm Số lượng MT`;
+      /* Điền tuần bắt đầu lần đầu. */
+      const x = hvMt([]), mt3 = x.w.get(3)!, thi = addDays(mt3.w, 2);
+      boTuan(mt3.id); sua(x.cy, 'start_period_id = NULL'); x.thi(thi);
+      bang(viec(x.cy), [], 'chưa có tuần bắt đầu: việc là Bổ sung hồ sơ');
+      await ok(HEAD, 'PATCH', `/cycles/${x.cy}`, { startWeek: T2 });
+      bang([one('SELECT planned_period_id p FROM assessment_attempts WHERE id = ?', mt3.id).p, viec(x.cy)], [null, [[`thieu-mt:${x.cy}`, chuMt(3, thi)]]], 'sau khi điền tuần');
+      sua(x.cy, 'so_mt = 2'); bang(viec(x.cy), [], 'giảm Số lượng MT');
+      sua(x.cy, 'so_mt = NULL, exam_date = NULL'); bang(viec(x.cy), [], 'bỏ ngày thi');
+      sua(x.cy, 'exam_date = ?', addDays(TODAY, -1)); bang(viec(x.cy).map(([k]) => k), [`mt-thi:${x.cy}`], 'đã thi: chỉ việc MT sau ngày thi');
+      sua(x.cy, 'exam_date = ?', addDays(mt3.w, 30)); bang(viec(x.cy), [], 'còn tuần: Áp lịch xếp được, không báo vướng');
+      sua(x.cy, 'exam_date = ?', thi);
+      conn.prepare("UPDATE assessment_attempts SET plan_source = 'manual', planned_period_id = (SELECT id FROM report_periods WHERE week_start < ? ORDER BY week_start DESC LIMIT 1) WHERE id = ?").run(week.mondayOf(thi), mt3.id); xoaNho();
+      bang(viec(x.cy), [], 'xếp tay');
+      /* HV còn PA chờ MT kế: đủ số MT nên không có việc của PA, vẫn báo MT vướng. */
+      const z = hvMt([]), z3 = z.w.get(3)!, zThi = addDays(z3.w, 2); boTuan(z3.id); z.thi(zThi);
+      const ca = Number(conn.prepare(`INSERT INTO sos_cases (student_id, cycle_id, attempt_id, topic, category, origin_kind, detected_at, status, dedup_key, title, created_at) VALUES (?,?,?, 'writing2', 'writing2', 'mock', ?, 'in_progress', ?, 'Case MT', ?)`)
+        .run(z.sid, z.cy, z.w.get(2)!.id, TODAY, `d76c-${z.sid}`, NOW).lastInsertRowid);
+      conn.prepare(`INSERT INTO case_interventions (case_id, kind, status, preset, moc_quy_che, created_at) VALUES (?, 'tutor', 'started', 1, 'until_next_mt', ?)`).run(ca, NOW); xoaNho();
+      bang(viec(z.cy), [[`thieu-mt:${z.cy}`, chuMt(3, zThi)]], 'có PA chờ MT kế');
+      /* Đổi lộ trình LT → RF. */
+      const y = hvMt([]), mt2 = y.w.get(2)!, RF = one("SELECT code FROM routes WHERE code LIKE 'RF%' ORDER BY code LIMIT 1").code as string;
+      boTuan(mt2.id); y.thi(addDays(y.w.get(1)!.w, 9));
+      await ok(HEAD, 'PATCH', `/cycles/${y.cy}`, { route: RF, lyDo: 'D76c' });
+      const v = viec(y.cy);
+      assert(one('SELECT planned_period_id p FROM assessment_attempts WHERE id = ?', mt2.id).p === null, 'dựng: MT2 phải còn trống tuần');
+      assert(v.length === 1 && (v[0][0] === `mt-thi:${y.cy}` || v[0][1].startsWith('MT2 không còn tuần trước ngày thi')), `sau khi đổi lộ trình: ${JSON.stringify(v)}`);
     });
 
     await checkAsync('71a-12 · HV đã thi, còn MT sau ngày thi: nói "không cần nữa", nút chính xoá đúng MT đó, việc hết, Hoàn tác trả lại; chưa thi thì vẫn là Dời lịch', async () => {

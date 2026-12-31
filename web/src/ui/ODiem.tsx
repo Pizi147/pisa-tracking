@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
+import { OTrong } from './Nhan.tsx';
 import { LOP_DA_LUU } from './KhuonViec.tsx';
 import { lopKq, type KqDiem } from './BieuTuong.tsx';
+import { MAU_MUC } from './TyLe.tsx';
+import type { MucSo } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { fmtBand } from '../lib/format.ts';
 
@@ -21,12 +24,14 @@ export const OverallTam = ({ v, du }: { v: number; du: string }) => (
  *   Thẻ `lon` (chủ SP 20/12): số dưới kỳ vọng màu trắng, không ✗; đỏ chỉ ở phần lệch "−2.0" (`lech`); tên đọc màn vẫn "Dưới kỳ vọng".
  * - Một dòng phụ 12 px (`phu`) dưới ô — ưu tiên "thiếu nhận xét" > "vắng lần n" > "n câu" do nơi gọi chọn.
  */
-export function ODiem({ kieu = 'doc', so, kq = null, kck, tong, tongCot, phu, luu, onBam, onLuuLai, nhan, kyVong, lech }: {
+export function ODiem({ kieu = 'doc', so, kq = null, muc, kck, tong, tongCot, phu, luu, onBam, onLuuLai, nhan, kyVong, lech }: {
   /** BANG-EM-GON: `gon` = 15 px — U03 (mockup `.da / .dd / .bg`, chủ SP 04/11): mọi số đậm 700 (trước: chỉ số hụt). Chỉ bảng hồ sơ lớp dùng. */
   kieu?: 'doc' | 'sua' | 'ti-le' | 'lon' | 'gon';
   /** Chữ số đã định dạng ("6.5", "17"); null = chưa có. */
   so: string | null;
   kq?: Kq;
+  /** N590: màu theo mức của điểm lớp thường (`mucDiemThuong`, nơi gọi tính) — thay màu của `kq`; ✓ / ✗ vẫn theo `kq`. Band Fast Track không truyền. */
+  muc?: MucSo | null;
   kck?: boolean;
   /** `ti-le`: tổng của bài này / tổng phổ biến của cột. */
   tong?: number; tongCot?: number;
@@ -40,14 +45,14 @@ export function ODiem({ kieu = 'doc', so, kq = null, kck, tong, tongCot, phu, lu
 }) {
   const kqHien: Kq = kck && kq === 'duoi' ? null : kq;
   const trang = kieu === 'lon' && kqHien === 'duoi';
-  const mau = trang ? '' : lopKq(kqHien);
+  const mau = trang ? '' : muc ? MAU_MUC[muc] : lopKq(kqHien);
   const ten = [nhan, so ?? t('Chưa có'), kq ? `— ${kck && kq === 'duoi' ? 'KCK' : chuKq(kq)}${kyVong ? ` ${fmtBand(kyVong)}` : ''}` : ''].filter(Boolean).join(' ');
   /* "✓ " / "✗ " trong cùng span với số (kế thừa cỡ, đậm, màu); không kết quả → giữ chỗ ẩn để số thẳng cột (trừ `lon`). */
   const kyHieu = so === null || trang ? null : kqHien
     ? <span aria-hidden className={kieu === 'lon' ? 'mr-0.5 text-[16px]' : undefined}>{kqHien === 'duoi' ? '✗' : '✓'} </span>
     : kieu === 'lon' ? null : <span aria-hidden className="invisible">✓ </span>;
   const deKhac = kieu === 'ti-le' && tong != null && tongCot != null && tong !== tongCot;
-  const so_ = so === null ? <span className="text-faint">—</span> : kieu === 'ti-le'
+  const so_ = so === null ? <OTrong /> : kieu === 'ti-le'
     ? <>
         <span className={`inline-block min-w-[2ch] whitespace-nowrap text-right text-[14px] font-bold ${mau}`}>{kyHieu}{so}</span>
         <span className={`inline-block min-w-[3ch] text-left text-[13px] font-normal ${deKhac ? 'text-soon' : 'text-faint'}`} title={deKhac ? t('Đề khác') : undefined}>/{tong}</span>

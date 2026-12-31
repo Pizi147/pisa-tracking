@@ -113,7 +113,7 @@ export function DaiLopChuyen({ dai, homNay, onChuyenTiep, onBanGiao, onBanGiaoGv
 
 /**
  * PR-B (mockup v9 khu 9): GV cũ CHỈ XEM — dải xám vạch trung tính "Chỉ xem · {môn} đã giao cho {GV mới} từ {ngày} · …" + nút việc "Bàn giao · n/N em";
- * việc bàn giao khi đổi GV của lớp: người viết "Bàn giao · n/N em", QL / GV mới "Xem" / "Đọc bàn giao".
+ * việc bàn giao khi đổi GV của lớp: người viết "Bàn giao · n/N em", QL "Xem"; GV mới "Đọc bàn giao" từ lúc có HV đã xác nhận (Đợt 77c).
  */
 function DaiDoiGv({ dai, h, onMo }: { dai: DaiLop; h: string; onMo?: (id: number) => void }) {
   const x = dai.xemTam;
@@ -141,10 +141,10 @@ function DaiDoiGv({ dai, h, onMo }: { dai: DaiLop; h: string; onMo?: (id: number
         </div>
       )}
       {dai.banGiaoGv.filter((b) => b.id !== x?.banGiao?.id).map((b) => (
-        <Dai key={b.id} nhan={b.xong ? t('Bàn giao {mon} từ {ten}', { mon: b.monNgan.join(', '), ten: b.nguoiCu }) : t('Bàn giao {mon} cho {ten}', { mon: b.monNgan.join(', '), ten: b.nguoiMoi })}
-          nut={b.xong ? onMo && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onMo(b.id)}>{t('Đọc bàn giao')}</button>
+        <Dai key={b.id} nhan={b.xong || b.vai === 'nhan' ? t('Bàn giao {mon} từ {ten}', { mon: b.monNgan.join(', '), ten: b.nguoiCu }) : t('Bàn giao {mon} cho {ten}', { mon: b.monNgan.join(', '), ten: b.nguoiMoi })}
+          nut={b.xong || b.vai === 'nhan' ? onMo && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onMo(b.id)}>{t('Đọc bàn giao')}</button>
             : b.vai === 'viet' ? nutBg(b.id, b.du, b.tong) : onMo && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onMo(b.id)}>{t('Xem')}</button>}>
-          {b.xong ? t('Đã xác nhận') : <><b className="tabular-nums text-slate-100">{t('{a}/{b} HV', { a: b.du, b: b.tong })}</b> · <Han loai="viec-van-hanh" han={b.han} /></>}
+          {b.xong ? t('Đã xác nhận') : b.vai === 'nhan' ? <span className="tabular-nums">{t('{a}/{b} HV đã xác nhận', { a: b.du, b: b.tong })}</span> : <><b className="tabular-nums text-slate-100">{t('{a}/{b} HV', { a: b.du, b: b.tong })}</b> · <Han loai="viec-van-hanh" han={b.han} /></>}
         </Dai>
       ))}
     </>

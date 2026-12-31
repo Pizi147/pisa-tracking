@@ -22,7 +22,7 @@ import type { SheetDep } from '../../lib/xlsxDep.ts';
 import { NGON_NGU, dich, t } from '@shared/i18n/index.ts';
 import {
   CHUONG_TRINH_LABEL, GOI_Y_XU_LY, THEO_DONG, THEO_DONG_COT_DAU, THEO_DONG_DANH_TU,
-  NHAN_NHOM_CON, NHOM_COT, bangXuatTongHop, cotHienDaLuu, cotSoLieu, cotTheoDuLieu, cotTongHopFor, mauOKetQua, tyLeDuDiem, mondayOfDate, ngay, nhanKhoang, nhomCotHien, nhomCotLabel, nhomCotNhanNgan, oKhongApDung, bangXuatKyNangPa,
+  NHAN_NHOM_CON, NHOM_COT, bangXuatTongHop, cotHienDaLuu, cotSoLieu, cotTheoDuLieu, cotTongHopFor, mauOKetQua, mauDuDiem, tyLeDuDiem, mondayOfDate, ngay, nhanKhoang, nhomCotHien, nhomCotLabel, nhomCotNhanNgan, oKhongApDung, bangXuatKyNangPa,
   type ChuongTrinh, type CotTongHop, type KyNangPaKq, type DongTongHop, type KhoangNgay, type MauOKetQua, type NhomCot, type TheoDong, type TongHopKetQua,
 } from '@shared/domain/index.ts';
 
@@ -351,7 +351,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
   };
   const tong = data?.tong ?? {};
   const luot = tong.luot ?? 0;
-  const duDiem = luot - (tong.chuaDu ?? 0);
+  const duDiem = mauDuDiem(tong);
   const phanTram = (k: string) => { const p = tyLeDuDiem(tong[k] ?? 0, tong); return p == null ? undefined : `${p} %`; };
   const quaHanTong = tong.choDuyetQuaHan ?? 0;
   /* PT-GON (M4): mức SOS bằng 0 không thành chip "SOS 3 · 0"; không mức nào → "0". */

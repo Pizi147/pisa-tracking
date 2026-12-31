@@ -2,7 +2,7 @@ import { createContext, type ReactNode } from 'react';
 import { ChipHan } from './Nhan.tsx';
 import { NutKhanDong } from './NutKhanDong.tsx';
 import { NguoiAnh } from './AnhNguoi.tsx';
-import type { DeadlineKind } from '@shared/domain/index.ts';
+import { O_TRONG, type DeadlineKind } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /**
@@ -21,7 +21,7 @@ export function KhoiPtHan({ pt, ptId, han, gio, loaiHan, theoDoi, oHan }: { /** 
   /** PR-89: ô Hạn panel tự vẽ (sửa được) thay chip. */ oHan?: ReactNode }) {
   return (
     <div role="group" aria-label={t('Phụ trách, hạn')} className="kgv">
-      <span className="kgv-o kgv-pt"><span className="kgv-nhan">{t('Phụ trách')}</span><span className="kgv-gt">{typeof pt === 'string' || !pt ? <NguoiAnh id={pt ? ptId : null} ten={(pt as string) || '—'} /> : pt}</span></span>
+      <span className="kgv-o kgv-pt"><span className="kgv-nhan">{t('Phụ trách')}</span><span className="kgv-gt">{typeof pt === 'string' || !pt ? <NguoiAnh id={pt ? ptId : null} ten={(pt as string) || O_TRONG} /> : pt}</span></span>
       {theoDoi && <span className="kgv-o kgv-theo">{theoDoi}</span>}
       <span className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span>
         <span className="kgv-gt">{oHan || (han ? <ChipHan loai={loaiHan} han={han} gio={gio} /> : <span className="text-faint">{t('Chưa có hạn')}</span>)}<NutKhanDong /></span></span>

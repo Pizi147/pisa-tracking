@@ -140,7 +140,7 @@ export const HD_BPXL: HuongDan = {
       dangO: { cau: 'Xếp lịch họp và việc được giao cho bạn.', truoc: { chu: 'Kế hoạch Test', duong: KH } },
       muc: [{ id: 'xl-cv', ten: 'Danh sách việc', buoc: ['Khi HV lên SOS: mở dòng <b>Xếp lịch họp</b>, hẹn xong thì bấm dấu tròn <b>Chưa hoàn thành</b>.', 'Lịch MT xếp ở Kế hoạch Test, không qua danh sách này.',
         'Cột trái, mục <b>Đang theo dõi</b>: việc Xếp lịch MT của chi nhánh đã giao cho người khác; chỉ xem.'] }, MUC_LOC_CV,
-        { id: 'xl-cv-lead', ten: 'Lead BPXL', buoc: ['Ô <b>Của tôi · Của BPXL · Tất cả</b>: xem việc của BPXL trong đội; một người: chọn ở ô cạnh đó.'] }],
+        { id: 'xl-cv-lead', ten: 'Lead BPXL', buoc: ['Ô <b>Của tôi · Của CVXL · Tất cả</b>: xem việc của CVXL trong đội; một người: bấm tên ở cột <b>CVXL của nhóm</b>.'] }],
     },
     {
       id: 'phan-tich', ten: 'Phân tích', duong: ['/phan-tich'],

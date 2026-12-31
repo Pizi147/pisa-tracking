@@ -588,7 +588,7 @@ export type HangLichMt = Omit<SuggestedMock, 'studyWeek' | 'periodId' | 'weekSta
   luot: LuotLichMt | null;
   /** PR-OV4a: số MT này chỉ có lượt ĐÃ HUỶ — hàng "MT2 · Đã huỷ", Quản lý bấm Khôi phục. */
   huy: { attemptId: number } | null;
-  /** Đợt 71a (K3-L02): chưa có, và Áp lịch không tạo vì tuần rơi từ tuần thi trở đi. */ boThi?: true;
+  /** Đợt 71a (K3-L02), 76c (N581): chưa có hoặc chưa có tuần, và Áp lịch không tạo / xếp vì tuần rơi từ tuần thi trở đi. */ boThi?: true;
 };
 
 /**
@@ -640,8 +640,8 @@ export function lichMtLoTrinh(cycleId: number, today: string = demoToday()): {
   const huyCua = (n: number) => tatCa.find((x) => x.attempt_no === n && x.status === 'cancelled' && x.kind === 'mock') ?? null;
   const so = [...new Set([...goiY.map((g) => g.attemptNo), ...tatCa.filter((a) => a.status !== 'cancelled' || a.kind === 'mock').map((a) => a.attempt_no as number)])]
     .sort((x, y) => x - y);
-  /* Đợt 71a: có ngày thi cụ thể mà còn lượt sẽ tạo → chạy thử đúng đường của Áp lịch, biết lượt nào bị bỏ vì ngày thi. Không thì 0 câu thêm. */
-  const boThi = String(cy.thi_that_ngay ?? cy.exam_date ?? '').length === 10 && goiY.some((g) => g.apDuoc && !g.existingAttemptId && !huyCua(g.attemptNo))
+  /* Đợt 71a: có ngày thi cụ thể mà còn lượt sẽ tạo / xếp → chạy thử đúng đường của Áp lịch, biết lượt nào bị bỏ vì ngày thi. Không thì 0 câu thêm. */
+  const boThi = String(cy.thi_that_ngay ?? cy.exam_date ?? '').length === 10 && goiY.some((g) => g.apDuoc && !huyCua(g.attemptNo))
     ? apLichMacDinhLo([{ cycleId }], null, { chiXem: true }).get(cycleId)?.boThi ?? [] : [];
   const hang: HangLichMt[] = so.map((n) => {
     const g = goiY.find((x) => x.attemptNo === n);

@@ -14,7 +14,8 @@ import { demoToday } from '../demoConfig.ts';
 import { kyNangHangMuc, addDaysIso, caseDedupKey, caseTopicLabel, hanBaoPh, hanKyGhiKetQua, hanPhanMeeting, hanPhoiHop, hanTuNgay, kyMoiTuNgay, mondayOfDate, paKyCua, tinhLai, type DongPaKy, type PaKy, hanSos, hanThemPa, ngayTheoGioVN, planDueDate, theoHanDot35, urgencyFromSos } from '../../../shared/domain/index.ts';
 import { COT_LOAI, cotLoai, DAT_LOAI, notify, writeAuditLo } from '../platform/audit.ts';
 import { baoNhanCaseLop, type HvNhanCase } from './tinNhanCase.ts';
-import { hanNhanCase, hanXacNhan } from '../../../shared/domain/sosV4.ts';
+import { hanXacNhan } from '../../../shared/domain/sosV4.ts';
+import { hanChuNhat } from '../../../shared/domain/display.ts';
 import { CHO_THEM_PA_HET_SQL, viecCaseQuaHan } from '../migrate/prResetHanCase.ts';
 import { BUOC_HAN, CHON_DA_MO, CHO_DOI_PA, CHUA_CHON, HET_PA_SQL, SOS_LUC, UNCONFIRMED_PRESET, hanCha } from './sosState.ts';
 import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
@@ -526,7 +527,7 @@ export function banGiaoCaseCho(caseIds?: readonly number[], luc = nowIso(), /** 
       bo.push(r.hid); if (k && !khoa.has(k)) khoa.set(k, r.case_id);
       n += 1; continue;
     }
-    nhan.push([r.hid, moi, hanNhanCase(homNay, { sosLevel: r.sos_level ?? null, urgency: r.urgency ?? null, thuong: !(r.ft_lop ?? r.ft) }), k]);   // rà #2689 (8): hạn chọn theo lớp em đang học, lớp của lượt khi không lớp
+    nhan.push([r.hid, moi, hanChuNhat(homNay, 4), k]);   // N581 câu 12: Chủ nhật, tối thiểu 4 ngày, mọi mức; lời mời đang mở giữ hạn đã ghi
     const tin = tinNhanCase(r.case_id, moi, r);
     bao.push([moi, tin.kind, tin.title, 'sos_case', r.case_id, tin.dedupKey, luc, ...cotLoai(tin)]);
     n += 1;

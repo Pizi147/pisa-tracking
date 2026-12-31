@@ -32,7 +32,7 @@ import { HttpError, addDays, badRequest, conflict, forbidden, isIsoDate, notFoun
 import { can, coQuyenBuocTiepEm, grantPhiaTvv, isCoreTeacherOf, laAdminCua, loadPrincipal, napTruocPhamVi, quyenTamXuLy, type Principal } from '../permissions.ts';
 import { archiveStudent, coQuyenBuocTiep, docChoTrangThai, goQuayLaiCuaBuocTiep, hoanTacHocLai, hoanTacKetThuc, hoanTacQuayLai, hoanTacTamDung, hocLai, ketThucSangTamDung, setStudentStatus, unarchiveStudent, viecTrangThaiCuoi } from '../students/students.ts';
 import { huyLenh, raLenh } from '../classes/lenhChuyen.ts';
-import { HOAN_TAC_BUOC_TIEP, giuLanDaBao, nhanTinCacLop, seGiaoChuyenLop } from '../classes/lienPhongBan.ts';
+import { HOAN_TAC_BUOC_TIEP, giuLanDaBao, nhanTinCacLop, seGiaoChuyenLop, tinhLaiBaoPh } from '../classes/lienPhongBan.ts';
 import { chuKqGan, dauVaoTuLoTrinh, docTenKhac, type LoTrinhMoiSauThi } from '../classes/luatLoTrinh.ts';
 import { lichMtCua } from '../classes/schedule.ts';
 import { mondayOf } from '../platform/week.ts';
@@ -605,7 +605,7 @@ export function hoanTac(p: Principal, c: any, /** Sửa một ô của chính l�
         huyLenh(p, g.lenhId, HOAN_TAC_BUOC_TIEP, true);
       }
     } else if (!((c.buoc_tiep === 'lo_trinh_moi' || c.buoc_tiep === 'hoc_tiep') && c.buoc_tiep_hen)) {   // hẹn chưa bắt đầu (Lộ trình mới · N254 Học tiếp): chưa đổi gì để gỡ
-      hoanTacHocLai(p, c.student_id);
+      hoanTacHocLai(p, c.student_id, { veDangHoc: !!g.ketThucHoc && !g.tuLuuTru });
       if (g.veHocLuc) dungTuyenLe('quay_lai', c.student_id, 'Hoàn tác Lộ trình mới', g.veHocLuc, p.userId);
       if (g.dongHan) conn.prepare(`UPDATE learning_cycles SET status = 'abandoned' WHERE id = ? AND status = 'completed'`).run(c.id);
       if (g.ketThucHoc) hoanTacKetThuc(p, c.student_id, { boMoc: !!g.tuTamDung });   // OV-11d: em còn ghi danh lúc chọn → trả về đang học như trước
@@ -703,6 +703,7 @@ function apHocTiep(q: Principal, p: Principal, c: any, homNay: string, ghi: GhiB
     /** Lịch thi người khác đã đổi sau lần Học tiếp trước (`co`) + lịch lần trước đặt (`dat`): giữ `co`, không ghi lại `thiTiep` cũ. */ giuLich?: { co: Record<string, unknown>; dat?: Record<string, unknown> } | null }) {
   const c2 = quayLaiDeHocTiep(q, c, homNay, ghi, o.lopMoiId);
   hocTiep(q, p, c2, { tg: o.tg, mucTieu: o.mucTieu, lopMoiId: o.lopMoiId, homNay, taoViec: o.taoViec }, ghi);
+  if (ghi.quayLaiTu) tinhLaiBaoPh([c.student_id]);   // Đợt 76b (N581 câu 28): như Quay lại học
   ghi.batDauTuan = mondayOf(homNay);   // N254: ô Bắt đầu đã lưu ghi tuần đã áp (hẹn: nơi gọi ghi đè bằng tuần hẹn)
   /* N126 ⑫: lần thi sau — lịch thi (ngày / tháng) + kỹ năng học; nhớ để Hoàn tác trả đúng. */
   if (o.giuLich) {

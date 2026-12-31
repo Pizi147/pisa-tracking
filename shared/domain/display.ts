@@ -16,6 +16,17 @@
 import { MONTH_CODE, dauKyKqPa, hanGhiBu, kyDai, mondayOfDate, owningMonthOf, soNgayKyCuaHan, tuanKetQuaCuaHan, weekNumberInMonthOf, type PaKy } from './week.ts';
 import { t } from '../i18n/index.ts';
 
+/** N589: ô chưa có số — "–" mờ ở mọi màn (N314). Ô nhập điểm để trống, dấu "-" ghi vắng là chuyện khác (N410). Tệp Excel giữ "—". */
+export const O_TRONG = '–';
+/** N589: `67 %` — tròn, có khoảng cách không ngắt dòng. `v` là 0–100; không có số → `O_TRONG`. */
+export const chuPhanTram = (v: number | null | undefined): string => (v == null || !Number.isFinite(v) ? O_TRONG : `${Math.round(v)}\u00a0%`);
+/** N589: tỉ số viết liền — `4/7`. */
+export const tiSo = (a: number, b: number): string => `${a}/${b}`;
+/** N590: mức của phần trăm / tỉ số → màu chữ (`TyLe`, `SoTiLe`). CHỈ đặt ở chỗ có mốc sẵn; `null` = để màu thường. Điểm HV lớp thường: `mucDiemThuong`. */
+export type MucSo = 'ok' | 'soon' | 'late';
+/** N590: tiến độ việc (Báo cáo PH đã viết, HV đã chốt cuối khoá, HV đã xác nhận bàn giao) — đủ = xanh, qua hạn chưa đủ = đỏ, còn hạn = thường. */
+export const mucTienDo = (xong: number, tong: number, quaHan: boolean): MucSo | null => (tong <= 0 ? null : xong >= tong ? 'ok' : quaHan ? 'late' : null);
+
 const DAY_MS = 86_400_000;
 const dayNumber = (iso: string) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) / DAY_MS;
 
@@ -86,7 +97,7 @@ export function ngayTep(iso: string | null | undefined): string {
 /** `dd/mm/yy` ("21/11/26") — một dạng cho cả web (N268 ⑤). */
 export function ngayNgan(iso: string | null | undefined): string {
   const s = ngayTheoGioVN(iso);
-  return s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(2, 4)}` : '—';
+  return s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(2, 4)}` : O_TRONG;
 }
 
 /** PR-14 (K4-11…): `HH:mm` giờ Việt Nam (UTC+7) từ ISO UTC; không có giờ / sai → `''`. */
@@ -99,7 +110,7 @@ export function gioVnHm(iso: string | null | undefined): string {
 /** PR-14: MỘT hàm ngày + giờ cho cả web — `dd/mm/yy HH:mm` giờ Việt Nam ("15/12/26 01:30"); chỉ ngày (không giờ) thì `dd/mm/yy`. */
 export function fmtDateGioVn(iso: string | null | undefined): string {
   const ngay = ngayNgan(iso);
-  if (ngay === '—') return ngay;
+  if (ngay === O_TRONG) return ngay;
   const gio = gioVnHm(iso);
   return gio ? `${ngay} ${gio}` : ngay;
 }
@@ -140,7 +151,7 @@ export function rateText(n: number, N: number, label?: string): string {
   const v = rateView(n, N);
   if (v.kind === 'no-data') return t('Chưa có dữ liệu');
   if (v.kind === 'invalid') return t('Số liệu không hợp lệ');
-  return `${v.n}/${v.N}${label ? ` ${label}` : ''} (${v.percent}%)`;
+  return `${tiSo(v.n, v.N)}${label ? ` ${label}` : ''} (${chuPhanTram(v.percent)})`;
 }
 
 // ====================================================================== <KetQuaDot>
@@ -504,13 +515,13 @@ export function thoiGianThongBao(iso: string | null | undefined, homNay: string,
 }
 
 /**
- * ĐIỂM BAND HIỂN THỊ (luật N53, chủ SP 18/11): luôn MỘT chữ số thập phân — "7.0", "6.5", không bao giờ "7". Trống = "—" (KHÁC điểm 0).
+ * ĐIỂM BAND HIỂN THỊ (luật N53, chủ SP 18/11): luôn MỘT chữ số thập phân — "7.0", "6.5", không bao giờ "7". Trống = "–" (KHÁC điểm 0).
  * Mọi chỗ hiện band / Target / Overall / kỳ vọng / đầu vào đi qua ĐÂY (web `lib/format.ts` re-export; máy chủ, PDF, Excel gọi thẳng).
  * Nhận số hoặc chuỗi số ("7" từ ô nhập). Giá trị > 9 (thang Cambridge KET / PET, vd 140) và chuỗi không phải số giữ nguyên.
  * Chỉ đổi PHẦN HIỂN THỊ; giá trị lưu DB / JSON không đổi.
  */
 export function fmtBand(n: number | string | null | undefined): string {
-  if (n === null || n === undefined || (typeof n === 'string' && n.trim() === '')) return '—';
+  if (n === null || n === undefined || (typeof n === 'string' && n.trim() === '')) return O_TRONG;
   const x = Number(n);
   if (!Number.isFinite(x)) return String(n);
   return x > 9 ? String(n).trim() : x.toFixed(1);

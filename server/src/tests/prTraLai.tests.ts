@@ -597,15 +597,18 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       for (const p of [gvcn, gvKhac, bpxl]) assert(CHU_CHAN_NHAP_DIEM(loadPrincipal(p.userId)) === 'Bạn chỉ nhập được điểm của kỹ năng mình được phân công.', `${p.fullName}`);
     });
 
-    await checkAsync('AU-2111 R1 · TVV của HV đã đổi vai sang chi nhánh khác: xem Trao đổi với PH (SĐT PH) · ghi KQ · sửa hạn · bỏ việc · trả lại · rút · Hoàn tác trả lại · sửa hạn trả lại → 403 và DB không đổi', () => thu(async () => {
+    await checkAsync('AU-2111 R1 · TVV của HV đã đổi vai sang chi nhánh khác: đọc được Trao đổi với PH nhưng không thấy tên, SĐT PH (N582), hết hẳn vai TVV → 403; ghi KQ · sửa hạn · bỏ việc · trả lại · rút · Hoàn tác trả lại · sửa hạn trả lại → 403 và DB không đổi', () => thu(async () => {
       const cu = taiKhoan('tvvcu', 'consultant');
       const sid = moiEm();
-      conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(cu.userId, sid);
+      const PH = { ten: 'Phụ Huynh Thử AU2111', sdt: '0900002111' };
+      conn.prepare(`UPDATE students SET consultant_user_id = ?, parent_name = ?, parent_relation = 'Mẹ', parent_phone = ? WHERE id = ?`).run(cu.userId, PH.ten, PH.sdt, sid);
       const { vids, bp } = xuLy(sid, 2);
       ck.set(cu.userId, await vao(cu.userId));
       const r0 = await tra(cu, { violationId: vids[0] });
       assert(r0.status === 200, `TVV còn vai trả lại được: ${r0.status} ${r0.json?.error}`);
       const id = r0.json.id as number;
+      const xem = () => goi(cu, 'GET', `/y-thuc/bao-ph/${bp}`);
+      assert((await xem()).json?.lienHe?.sdt === PH.sdt, 'tiền đề: còn vai thì thấy SĐT PH');
       voiXacNhan(() => accounts.setRoles(P.admin, cu.userId, [{ role: 'consultant', branches: ['CP'] }]));
       ck.set(cu.userId, await vao(cu.userId));
       const anh = () => JSON.stringify([
@@ -616,7 +619,6 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       const truoc = anh();
       const han = addDays(TODAY, 9);
       const ds: [string, string, unknown?][] = [
-        ['GET', `/y-thuc/bao-ph/${bp}`],
         ['POST', '/y-thuc/bao-ph/ghi', { viecIds: [bp], ketQua: 'da_bao', ghiChu: 'TVV đã đổi vai ghi thử kết quả' }],
         ['POST', `/y-thuc/bao-ph/${bp}/han`, { han, hanCu: null }],
         ['POST', `/y-thuc/bao-ph/${bp}/bo`, { lyDo: 'not_needed' }],
@@ -625,12 +627,21 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
         ['POST', `/y-thuc/tra-lai/${id}/hoan-tac`],
         ['POST', `/giao-viec/tra_lai/${id}/han`, { han, hanCu: null }],
       ];
+      /* N582: TVV cũ đọc được, không thấy liên hệ PH, không ghi được. */
+      const doc = await xem(), chu = JSON.stringify(doc.json);
+      assert(doc.status === 200 && doc.json.coTheGhi === false && JSON.stringify(doc.json.lienHe) === JSON.stringify({ ten: null, quanHe: null, sdt: null }), `đọc: ${doc.status} ${JSON.stringify([doc.json?.coTheGhi, doc.json?.lienHe])}`);
+      assert(!chu.includes(PH.sdt) && !chu.includes(PH.ten), 'lộ tên hoặc SĐT PH');
+      assert(anh() === truoc, 'đọc mà DB đổi');
       for (const [m, u, b] of ds) {
         const r = await goi(cu, m, u, b);
         assert(r.status === 403, `${m} ${u}: ${r.status} ${r.json?.error}`);
         assert(!JSON.stringify(r.json ?? {}).includes('lienHe'), `${u}: lộ liên hệ PH`);
         assert(anh() === truoc, `${m} ${u}: DB đã đổi dù trả ${r.status}`);
       }
+      voiXacNhan(() => accounts.setRoles(P.admin, cu.userId, [{ role: 'teacher', branches: ['CP'] }]));
+      ck.set(cu.userId, await vao(cu.userId));
+      const het = await xem();
+      assert(het.status === 403 && !JSON.stringify(het.json ?? {}).includes('lienHe'), `hết hẳn vai TVV: ${het.status}`);
     }));
 
     await checkAsync('TL-22 · (rà 4) người nhận hết vai ở chi nhánh → việc về GVCN (chuông, /my-work); người cũ không thấy, không làm được', () => thu(async () => {

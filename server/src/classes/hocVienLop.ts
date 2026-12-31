@@ -15,6 +15,7 @@ import { addDays } from '../util.ts';
 import { duocChuyenLop } from './quyenChuyenLop.ts';
 import { CON_VIEC_LOP_CU_SQL, bangLop, can, duocTaoLop, duocThemHv, editableSkills, hasAssignment, laAdminCua, laHeadHoacQt, lopXemTam, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, scopeFor, type Principal } from '../permissions.ts';
 import { coNho, nho } from '../platform/nguCanhRequest.ts';
+import { soHvDoiDuoc } from '../platform/chiaNghi.ts';
 import { listClassSummaries, lopKhopTim, lopTrongPhamVi, type ClassSummary } from './classes.ts';
 import { lichMtCua, missingForStudent } from './schedule.ts';
 import { caseMoTheoEm, standingFor, type Standing } from '../students/standing.ts';
@@ -55,7 +56,7 @@ export type TrangHocVienLop = {
   scopeEmpty: boolean;
   phamVi: { coThe: PhamVi[]; dangDung: PhamVi; chiNhanh: number | null;
     /** HV-LOC-TVV: ô "TVV ▾" — `dang`: 'toi' · id TVV · 'chua' (chưa có TVV) · null (tất cả); `ds`: TVV của chi nhánh đang xem. */
-    tvv: { dang: number | 'chua' | 'toi' | null; ds: { id: number; ten: string }[] } };
+    tvv: { dang: number | 'chua' | 'toi' | null; ds: { id: number; ten: string }[]; /** Số HV của TVV đang lọc mà người xem đổi được TVV. */ doi: number } };
   dem: Record<LocHocVien, number>;
   /** `khung`: Fast Track hay lớp thường của em — công tắc `Tất cả · Fast Track · Lớp thường` đếm chip bằng `demLoc(hocVien, khung)`. */
   hocVien: { id: number; classId: number; loc: LocHocVien[]; khung: 'ft' | 'thuong'; ten: string; ma: string; thieu?: string[]; ketThuc?: true; them?: ThemEm; hang?: HangHv;
@@ -289,7 +290,8 @@ export function danhSachHocVienLop(
   const hvChoKq = () => { const cho = new Map(loTrinhChoKetQuaThi(today).map((x) => [x.c.student_id as number, x.c])); return docHvKhop().flatMap((h) => cho.get(h.id) ?? []); };
   /* `docCase` rồi `demLuuTru` rồi HV chờ KQ: cả ba nạp phạm vi HV (`napTruocPhamVi` bỏ em đã nạp) nên nối nhau, không thì câu gửi trước lệch tập em. */
   const docPhamViHv = () => { docCase(); demLuuTruChiDem(p, chiNhanh); napTruocPhamVi(hvChoKq().map((c) => c.student_id as number)); };
-  docTruoc([...(kem.doc ?? []), () => kem.emSos?.(), () => q && lopKhopTim(q), napPhanCong, () => chiNhanhTaoLop(p), () => dsTvv(null, cnTvv), () => xt.length && docLopXt(), docTomTat, () => lopGon().length && docPhamViHv(),
+  const docDoi = lan(() => (typeof tvvDang === 'number' ? soHvDoiDuoc(p, tvvDang) : 0));   // Đợt 77e
+  docTruoc([...(kem.doc ?? []), docDoi, () => kem.emSos?.(), () => q && lopKhopTim(q), napPhanCong, () => chiNhanhTaoLop(p), () => dsTvv(null, cnTvv), () => xt.length && docLopXt(), docTomTat, () => lopGon().length && docPhamViHv(),
     () => lopGon().length && !phanCongDaNap() && docGvcn(lopGon().map((r) => r.id)), () => nhapDiemTheoEm(p, lopGon().map((r) => r.id), today, () => undefined),
     ...docViecTheoLop(p, docEmTheoLop, docCase), () => caseMoTheoEm(docHvKhop().map((h) => h.id)), docLuotHv, docStanding,
     /* Sau `docStanding`, trước `luotXuHuong`: ba nơi cùng nhớ lịch + điểm theo lượt, nơi sau chỉ hỏi lượt nơi trước chưa hỏi. */
@@ -305,7 +307,7 @@ export function danhSachHocVienLop(
    */
   const coTheTaoLop = chiNhanhTaoLop(p).length > 0;
   /* HV-LOC-TVV: ô "TVV ▾" — đang chọn + TVV của chi nhánh (`dsTvv`, cùng ô Lịch Test); MỘT câu. */
-  const phamVi = { coThe, dangDung, chiNhanh, tvv: { dang: tvvDang, ds: dsTvv(null, cnTvv).map(({ id, ten }) => ({ id, ten })) } };
+  const phamVi = { coThe, dangDung, chiNhanh, tvv: { dang: tvvDang, ds: dsTvv(null, cnTvv).map(({ id, ten }) => ({ id, ten })), doi: docDoi() } };
   const demLuuTru = demLuuTruChiDem(p, chiNhanh);   // N201: chỉ đếm · PR-18 (K4-02): theo chi nhánh đang xem = `?cn=` của link Lưu trữ
   /* N359 ③, N550: mục "Lớp từng dạy" cuối danh sách — số HV đang học + GVCN đọc ngay trong câu mã lớp. */
   const lopXt = new Map<number, any>(xt.length ? docLopXt().map((r) => [r.id, r]) : []);

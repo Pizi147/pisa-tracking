@@ -122,7 +122,7 @@ export const VIEC_TVV: ViecHd[] = [
     loiChinh: { man: 'cong-viec', chu: 'Công việc › Hồ sơ & lộ trình › Bổ sung hồ sơ', duong: CV },
     loiTat: ['hoc-vien', 'p-sua-thong-tin'], cung: 'mở cùng chỗ.',
     khiCo: 'HV của TVV thiếu Ngày sinh, Email, Tuần bắt đầu LT hoặc Target (FT).',
-    buoc: ['Bấm <b>Bổ sung</b> ở dòng: mở lần lượt từng HV.', 'Điền ô thiếu; đổi Target cần lý do.', 'Bấm <b>Lưu</b>; việc nhiều HV: <b>Lưu · HV tiếp ›</b> hoặc <b>Bỏ qua ›</b>.'],
+    buoc: ['Bấm <b>Bổ sung</b> ở dòng: mở lần lượt từng HV.', 'Điền ô thiếu; đổi Target ghi lý do nếu cần.', 'Bấm <b>Lưu</b>; việc nhiều HV: <b>Lưu · HV tiếp ›</b> hoặc <b>Bỏ qua ›</b>.'],
     xong: 'Mọi HV đủ bốn thông tin.',
     sai: 'Bấm <b>Hoàn tác</b> sau khi lưu; về sau sửa lại, xem <b>Lịch sử</b>.',
     khongDuoc: ['HV chưa có TVV: Lead TVV làm, không có thì Head.'],
@@ -133,7 +133,7 @@ export const VIEC_TVV: ViecHd[] = [
     id: 'sua-hv', ten: 'Sửa thông tin, đổi Target', nhom: 'hv',
     loiChinh: { man: 'ho-so-hv', chu: 'Hồ sơ HV › ⋯ › Sửa thông tin' },
     loiTat: ['hoc-vien', 'ho-so-lop', 'luu-tru', 'p-sua-thong-tin', 'p-sua-ca-lop'], tatThem: ['⋯ dòng HV'], cung: 'mở cùng chỗ.',
-    buoc: ['Ở hồ sơ HV, bấm <b>⋯ › Sửa thông tin</b> (liên hệ, Dự kiến thi, Target, ghi chú).', 'Đổi Target: ghi <b>Lý do đổi Target</b>.',
+    buoc: ['Ở hồ sơ HV, bấm <b>⋯ › Sửa thông tin</b> (liên hệ, Dự kiến thi, Target, ghi chú).', 'Đổi Target: ghi <b>Lý do đổi Target</b> nếu cần.',
       'Cả lớp: hồ sơ lớp › ⋯ <b>Thao tác khác</b> › <b>Sửa thông tin học viên</b>.'],
     tuKhac: ['target', 'liên hệ', 'họ tên', 'dự kiến thi', 'edit student', 'ghi chú'],
   },
@@ -171,8 +171,8 @@ export const VIEC_TVV: ViecHd[] = [
     id: 'them-hv', ten: 'Thêm lớp, thêm học viên', nhom: 'hv',
     loiChinh: { man: 'hoc-vien', chu: 'Danh sách học sinh › + Thêm học viên', duong: HV },
     loiTat: ['p-them-hv'], cung: 'mở cùng panel.',
-    buoc: ['Mở <b>Danh sách học sinh</b>: <b>+ Thêm học viên</b> (một HV, hoặc <b>Dán vùng bảng từ Excel / Google Sheets</b> rồi <b>Đọc nội dung đã dán</b>).',
-      'Lớp mới: nút <b>+ Lớp</b>. Ở một lớp: <b>⋯</b> › <b>+ Học viên</b> (lớp điền sẵn).', 'Dán Excel chỉ để thêm học viên. Phân công giáo viên do Head làm.'],
+    buoc: ['Mở <b>Danh sách học sinh</b> › <b>+ Thêm học viên</b>: gõ từng HV, hoặc dán bảng từ Excel, chọn cột rồi bấm <b>Dán</b>.',
+      'Lớp mới: nút <b>+ Lớp</b>. Ở một lớp: <b>⋯</b> › <b>+ Học viên</b> (lớp điền sẵn).', 'Bảng <b>Sửa thông tin học viên</b> của lớp cũng dán Excel được. Phân công giáo viên do Head làm.'],
     tuKhac: ['lớp mới', 'dán excel', 'import', 'new student', 'new class', 'thêm HV'],
   },
   {
@@ -521,7 +521,7 @@ export const manPanelTvvCx = (cx: boolean): ManHd[] => [
     id: 'p-sua-thong-tin', ten: 'Sửa thông tin đang mở', duong: [], panel: 'sua-thong-tin', the: 'sua-hv',
     dangO: { cau: cx ? 'Sửa thông tin một HV: liên hệ, Dự kiến thi, Target.' : 'Sửa thông tin một HV: liên hệ, Dự kiến thi, Target, lộ trình đang học.' },
     khongLam: [KHONG_GV],
-    muc: [{ id: 'pst-sua', viec: 'sua-hv', ten: 'Sửa thông tin, đổi Target', buoc: ['Sửa ô cần đổi; đổi Target thì ghi <b>Lý do đổi Target</b>.', '<b>Lưu</b>; hộp ghi <b>Lịch sử</b>.'] },
+    muc: [{ id: 'pst-sua', viec: 'sua-hv', ten: 'Sửa thông tin, đổi Target', buoc: ['Sửa ô cần đổi; đổi Target thì ghi <b>Lý do đổi Target</b> nếu cần.', '<b>Lưu</b>; hộp ghi <b>Lịch sử</b>.'] },
       ...chiTvvMuc(cx, [{ id: 'pst-lt', viec: 'doi-lo-trinh', ten: 'Đổi lộ trình, môn học', buoc: ['Khối <b>Lộ trình đang học</b>: chọn LT1, LT2, LT3 hoặc RF; ô <b>Môn học</b> chọn môn HV học.', 'MT đã có điểm giữ nguyên; MT chưa thi xếp lại; <b>Lưu</b>.'] },
         { id: 'pst-bs', viec: 'bo-sung', ten: 'Bổ sung hồ sơ thiếu', buoc: ['Điền phần còn thiếu, bấm <b>Lưu</b>; việc nhiều HV: <b>Lưu · HV tiếp ›</b> hoặc <b>Bỏ qua ›</b>.', 'Đổi <b>Tuần bắt đầu LT</b>: web hỏi <b>Dời MT theo</b> hay <b>Không dời</b>; MT đã có điểm giữ nguyên.'] }])],
   },
@@ -535,7 +535,7 @@ export const manPanelTvvCx = (cx: boolean): ManHd[] => [
     id: 'p-them-hv', ten: 'Thêm học viên đang mở', duong: [], panel: 'them-hv', the: 'them-hv',
     dangO: { cau: 'Thêm một hoặc nhiều học viên vào lớp.' },
     khongLam: [{ ten: 'Phân công giáo viên', cua: 'việc của Head' }],
-    muc: [{ id: 'pth-them', viec: 'them-hv', ten: 'Thêm học viên', buoc: ['Chọn <b>Thêm vào lớp</b>, gõ từng HV hoặc <b>Dán vùng bảng từ Excel / Google Sheets</b> › <b>Đọc nội dung đã dán</b>.', 'Kiểm lại dòng đỏ, bấm nút <b>Thêm học viên</b>.'] }],
+    muc: [{ id: 'pth-them', viec: 'them-hv', ten: 'Thêm học viên', buoc: ['Chọn <b>Thêm vào lớp</b>, gõ từng HV hoặc dán bảng từ Excel / Google Sheets.', 'Hệ thống gợi ý cột. Chưa đúng thì chọn lại, rồi bấm <b>Dán</b>.', 'Kiểm lại dòng đỏ, bấm nút <b>Thêm học viên</b>.'] }],
   },
   {
     id: 'p-xuat-ds', ten: 'Xuất Excel đang mở', duong: [], panel: 'xuat-ds', the: 'xuat-ds',
@@ -549,7 +549,7 @@ export const manPanelTvvCx = (cx: boolean): ManHd[] => [
 export const manHoSoVai = (cx: boolean): ManHd[] => [manHoSoLop(cx), manHoSoHv(cx), MAN_LUU_TRU, MAN_LUOT_TEST, MAN_HO_SO_GV, MAN_HO_SO_CA_NHAN, MAN_HUONG_DAN];
 
 export const LUAT_TVV: MucHd[] = [
-  { id: 'tvv-luat-target', ten: 'Đổi Target', buoc: ['TVV, CX, Head sửa thẳng; <b>Lý do đổi Target</b> bắt buộc.', 'Target mới tính từ hôm nay; kỳ vọng các lượt đã làm bài giữ nguyên.'] },
+  { id: 'tvv-luat-target', ten: 'Đổi Target', buoc: ['TVV, CX, Head sửa thẳng; <b>Lý do đổi Target</b> không bắt buộc.', 'Target mới tính từ hôm nay; kỳ vọng các lượt đã làm bài giữ nguyên.'] },
   { id: 'tvv-luat-tam-dung', ten: 'Tạm dừng', buoc: ['HV Tạm dừng: mọi hạn của HV dừng, việc ẩn, không quá hạn.', 'Bấm nhầm: <b>Hoàn tác</b> ngay trên thông báo.'] },
   { id: 'tvv-luat-thi-that', ten: 'Kết quả thi thật', buoc: ['Nhập được cả khi HV đã Lưu trữ.', 'Có kết quả → việc <b>Chọn bước tiếp</b>; TVV của HV, GVCN hoặc quản lý chọn. Hạn {han:buoc_tiep_sau_thi} từ ngày có kết quả (hoặc từ ngày thi nếu muộn hơn), đổi được ở ô <b>Hạn</b>.'] },
   { id: 'tvv-luat-bao-ph', ten: 'Trao đổi với PH về vi phạm', buoc: ['GVCN lưu Nâng 1 bậc hoặc Báo PH, không nâng bậc → có việc ngay; cách khác → có việc khi Head duyệt / hệ thống chốt. Hạn {han:bao_ph_vi_pham}, tính cả ngày lưu.',
