@@ -165,7 +165,8 @@ export async function runPrSuaQuyenTests(t: any) {
   });
 
   check(`SQ-5 · N66: Hoàn tác khai / sửa cấp bậc MỘT HV — khai mới → về chưa khai; Head sửa → về bậc trước (nhật ký máy chủ); GVCN gửi duyệt → rút thẻ; bậc lệch → 400; trần ${TRAN_GHI_LO.hoanTacCapBacEm} câu`, () => thu(() => {
-    const em = emFt('NOT EXISTS (SELECT 1 FROM y_thuc_khai_bac k WHERE k.student_id = s.id)');
+    /* N580: HV đã có bậc nhờ lần xử lý mà khai thấp hơn thì qua Head, nên ca này chọn HV chưa có lần xử lý nào. */
+    const em = emFt('NOT EXISTS (SELECT 1 FROM y_thuc_khai_bac k WHERE k.student_id = s.id) AND NOT EXISTS (SELECT 1 FROM discipline_measures m WHERE m.student_id = s.id)');
     assert(em, 'seed thiếu HV MB FT 101 chưa khai bậc');
     const gvcn = P.coreTeacher;
     const bac = () => one('SELECT bac FROM y_thuc_khai_bac WHERE student_id = ?', em.id)?.bac ?? null;

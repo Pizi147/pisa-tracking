@@ -141,15 +141,15 @@ export function gomNhacViec<T extends DongNhacViec>(ds: readonly T[], homNay?: s
 type EmNhac = { studentId?: number | null; studentName?: string | null };
 /**
  * Hai cột đầu của một dòng: `lop` (null = việc không theo lớp, việc giao tay: `chu` đứng cả hai cột) · `chu` = tên HV / "n HV" / phần chữ còn lại sau khi bỏ mã lớp ·
- * `ten` = tên các HV (rê chuột).
+ * `ten` = tên các HV (rê chuột). `xong` = việc vừa xong còn đứng lại (dòng là bản lúc chưa xong): Báo cáo PH ghi đủ HV.
  */
-export function dongNhac(d: EmNhac & { group: string; classCode?: string | null; ten?: string; title?: string; emIds?: readonly number[]; emTen?: readonly string[] | null; count?: number | null; emBoSung?: readonly { id: number; ten: string }[]; con?: readonly EmNhac[] | null; gopHien?: true; actionLabel?: string | null; hvBc?: { du: number; tong: number }; tenHv?: readonly string[] }):
+export function dongNhac(d: EmNhac & { group: string; classCode?: string | null; ten?: string; title?: string; emIds?: readonly number[]; emTen?: readonly string[] | null; count?: number | null; emBoSung?: readonly { id: number; ten: string }[]; con?: readonly EmNhac[] | null; gopHien?: true; actionLabel?: string | null; hvBc?: { du: number; tong: number }; tenHv?: readonly string[] }, xong = false):
   { lop: string | null; chu: string; ten: string[] } {
   /* N578: "2 lớp" | kỳ; một lớp: mã lớp | "3/10 HV" (còn một HV thì tên HV, như Công việc). */
   if (d.gopHien && d.group === 'bao_cao_ph') { const x = tenViecDu(d as unknown as ViecCoTen); return { lop: (d.actionLabel ?? '').split(' · ').map((s) => dich(s)).join(' · '), chu: [x.dau, x.nhat].filter(Boolean).join(' · '), ten: [] }; }
   const lop = d.group === 'mgmt' ? null : d.classCode || null;
   if (!lop) return { lop, chu: d.studentName || d.ten || d.title || '', ten: [] };
-  if (d.hvBc) return { lop, chu: d.count === 1 && d.tenHv?.length === 1 ? d.tenHv[0] : t('{a}/{b} HV', { a: d.hvBc.du, b: d.hvBc.tong }), ten: [...(d.tenHv ?? [])] };
+  if (d.hvBc) return { lop, chu: d.count === 1 && d.tenHv?.length === 1 ? d.tenHv[0] : t('{a}/{b} HV', { a: xong ? d.hvBc.tong : d.hvBc.du, b: d.hvBc.tong }), ten: [...(d.tenHv ?? [])] };
   const em = new Map<number, string>();
   for (const x of d.con?.length ? d.con : [d]) if (x.studentId != null) em.set(x.studentId, x.studentName ?? '');
   for (const x of d.emBoSung ?? []) em.set(x.id, x.ten);

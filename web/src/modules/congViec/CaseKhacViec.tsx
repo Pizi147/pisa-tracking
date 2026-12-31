@@ -19,7 +19,7 @@ export function TrongViecKhac({ cua, children }: { cua: number | string | null; 
   const vua = useMemo(() => (k && cua != null ? { ten, bao: (x: DaLuuPanel | null) => (x ? k.vua(cua, x) : k.lam(cua)) } : null), [k, cua, ten]);
   if (!k || cua == null) return <>{children}</>;
   return (
-    <ViecVuaLuu.Provider value={vua}><BaoHoanTac.Provider value={null}><BaoDoiViec.Provider value={() => k.lam(cua)}><BaoDaGiao.Provider value={k.taiLai}>
+    <ViecVuaLuu.Provider value={vua}><BaoHoanTac.Provider value={null}><BaoDoiViec.Provider value={(v) => { if (!v.daGiao) k.lam(cua); }}><BaoDaGiao.Provider value={k.taiLai}>
       {children}
     </BaoDaGiao.Provider></BaoDoiViec.Provider></BaoHoanTac.Provider></ViecVuaLuu.Provider>
   );

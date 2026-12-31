@@ -521,7 +521,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
             ${BAO_PH_JSON('b.phoi_hop_id = x.id')} AS bp,
             CASE WHEN x.status = 'pending' THEN (SELECT json_array(y.nguoi_xin, y.ly_do, y.han_duyet) FROM yeu_cau_duyet y WHERE y.loai = 'bo_phoi_hop' AND y.trang_thai = 'cho' AND y.doi_tuong_id = x.id
               AND (y.han_duyet IS NULL OR y.han_duyet >= ?2 OR date(y.tao_luc, '+7 hours') >= (SELECT value FROM demo_config WHERE key = '${KHOA_TU_DUYET}'))) END AS dn_bo,
-            CASE WHEN x.kind = '${KIND_CHON_BUOC}' THEN (SELECT json_array(l.cu, l.moi, l.boi, lu.full_name, l.luc) FROM viec_giao_lan l LEFT JOIN users lu ON lu.id = l.boi
+            CASE WHEN x.kind = '${KIND_CHON_BUOC}' THEN (SELECT json_array(l.boi, lu.full_name, l.luc) FROM viec_giao_lan l LEFT JOIN users lu ON lu.id = l.boi
               WHERE l.loai = 'sos' AND l.ref_id = x.attempt_id AND l.truong = 'chon_buoc' ORDER BY l.id DESC LIMIT 1) END AS lan_chon,
             CASE WHEN x.kind = '${KIND_CHON_BUOC}' AND x.status = 'pending' THEN (SELECT json_array(y.id, y.han_duyet, y.nguoi_xin, y.du_lieu) FROM yeu_cau_duyet y WHERE y.loai = 'bo_buoc_sos' AND y.trang_thai = 'cho' AND y.doi_tuong_loai = '${DOI_TUONG_BO}' AND y.doi_tuong_id = x.id) END AS the
        FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id JOIN students s ON s.id = x.student_id LEFT JOIN users tv ON tv.id = s.consultant_user_id
@@ -551,20 +551,20 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
     const the = chon?.the ? JSON.parse(chon.the) as [number, string | null, number, string] : null;
     const boCho = new Map((the ? JSON.parse(the[3]).buoc as BuocXinBo[] : []).map((b) => [b.id, b]));
     const choBo = (x: any) => x.status === 'removed' && x.remove_reason_code === LY_DO_CHO_DUYET_BO;
+    const viec = luot.filter((x) => !laChonBuoc(x.kind) || (x.status === 'removed' && !daMo)).filter((x) => x.status !== 'removed' || luuTru(x) || thiGan(x) || huyHop(x) || thayMt(x) || theoCha(x) || !String(x.remove_reason_code ?? '').startsWith('system'))
+      .sort((a, b) => THU_TU_VIEC(a.kind) - THU_TU_VIEC(b.kind) || a.id - b.id);
     if (chon && chon.status !== 'removed') {
       const g = giuGvcn(chon), k = { khoa: `x${chon.id}`, ten: tenViec(KIND_CHON_BUOC) };
       t.chonSos = { row: { ...chon, student_id: r0.sid }, dem: null, the: the && [the[0], the[1], the[2]] };
       if (!daMo) t.buoc.push({ ...buoc({ ...k, trangThai: 'dang', chiTiet: 'GV đang chọn', nguoi: g.nguoi, ids: g.ids, vai: g.vai, han: hanPhoiHop(chon.kind, chon.created_at, chon.han_chon, null), viec: { loai: 'phoi_hop', id: chon.id } }), pt: chon.phu_trach_id ? [chon.phu_trach_id] : [] });
       else {
-        const [cu, moi, boi, ten, luc] = chon.lan_chon ? JSON.parse(chon.lan_chon) as [string | null, string | null, number | null, string | null, string] : [null, null, null, null, chon.updated_at];
-        /* Tên bước có thể chứa " · " ("Meeting CX/GĐCN · HV") nên đếm theo bước của lượt, không cắt chuỗi. */
-        const n = (s: string | null) => luot.filter((x) => x.preset === 1 && !laChonBuoc(x.kind) && ` · ${(s ?? '').replace('· HV / PH', '· HV')} · `.includes(` · ${tenViec(x.kind, x.pb_moc ?? null)} · `)).length;
-        if (chon.lan_chon) t.chonSos.dem = [n(moi), n(moi) + n(cu)];
-        t.buoc.push(buoc({ ...k, trangThai: 'xong', chiTiet: chon.lan_chon ? `${n(moi)}/${n(moi) + n(cu)} bước` : null, nguoi: ten, ...(boi ? { ids: [boi], lam: [boi] } : { may: true }), ...moc(luc), khongDem: true }));
+        const [boi, ten, luc] = chon.lan_chon ? JSON.parse(chon.lan_chon) as [number | null, string | null, string] : [null, null, chon.updated_at];
+        /* K9-L10: đếm bước ĐANG CÓ (cùng `ttBuocDoi` với "Chọn a/b" ở Đổi bước), không theo lần chọn: Head từ chối bỏ, Đổi bước thì số đổi theo. Lưu trữ, MT mới thay: giữ số đã chọn. */
+        const dem = chon.lan_chon && viec.length ? [viec.filter((x) => luuTru(x) || thayMt(x) || ['mo', 'xong'].includes(ttBuocDoi(x))).length, viec.length] as [number, number] : null;
+        t.chonSos.dem = dem;
+        t.buoc.push(buoc({ ...k, trangThai: 'xong', chiTiet: dem ? `${dem[0]}/${dem[1]} bước` : null, nguoi: ten, ...(boi ? { ids: [boi], lam: [boi] } : { may: true }), ...moc(luc), khongDem: true }));
       }
     }
-    const viec = luot.filter((x) => !laChonBuoc(x.kind) || (x.status === 'removed' && !daMo)).filter((x) => x.status !== 'removed' || luuTru(x) || thiGan(x) || huyHop(x) || thayMt(x) || theoCha(x) || !String(x.remove_reason_code ?? '').startsWith('system'))
-      .sort((a, b) => THU_TU_VIEC(a.kind) - THU_TU_VIEC(b.kind) || a.id - b.id);
     t.hangSos = viec;
     t.veTam = luot.filter((x) => x.status === 'removed' && x.remove_reason_code === LY_DO_VE_TAM).map((x) => x.removed_at as string).sort().at(-1) ?? null;
     const song = viec.length > 1;
@@ -1285,6 +1285,9 @@ export function xemViecQuaTuyen(p: Principal, k: KhoaTuyen, loai: unknown, id: n
 /** N91: tuyến Phối hợp SOS (Mock) một tuyến → kèm việc chính (một câu + lô điểm cho mô tả lập sẵn); tuyến khác / Trao đổi với PH về kết quả Test lớp thường: không có. */
 /* K2-08 (rà 16/12, thay chủ SP 03/12): đầu Tuyến SOS "Xong n/m" đếm theo BƯỚC của tuyến đủ (`xuat`: mọi bước kể cả bước chờ) — khớp nhãn "Cùng lúc · m bước",
    mẫu số không đổi khi bước sau mới sinh. Bước máy "Máy báo SOS" không tính. */
+/** Trạng thái một bước SOS ở "Đổi bước" — cũng là cách đếm số bước ở dòng "Chọn bước SOS". */
+const ttBuocDoi = (x: any): BuocDoi['trangThai'] => (x.status === 'done' || x.remove_reason_code === 'system_theo_cha' ? 'xong'
+  : x.dn_bo || (x.status === 'removed' && x.remove_reason_code === LY_DO_CHO_DUYET_BO) ? 'cho' : x.status === 'removed' ? 'bo' : 'mo');
 /**
  * Đợt 42a: các bước của lượt SOS ở khung "Đổi bước" (đúng các bước tuyến đang hiện). `sua` = người xem tích / bỏ tích được, cùng quyền với đường ghi từng bước
  * (`doiBuocSos.ts` kiểm lại): bước đã xong thì không; Trao đổi với PH của TVV thì chỉ người ghi được việc đó; phần chờ duyệt bằng "Đề nghị bỏ" thì chỉ người gửi rút.
@@ -1292,7 +1295,7 @@ export function xemViecQuaTuyen(p: Principal, k: KhoaTuyen, loai: unknown, id: n
 function buocDoi(p: Principal, t: TuyenNoi): BuocDoi[] {
   return (t.hangSos ?? []).map((x) => {
     const cho = x.dn_bo ? JSON.parse(x.dn_bo) as [number, string | null, string | null] : null, choMo = x.status === 'removed' && x.remove_reason_code === LY_DO_CHO_DUYET_BO;
-    const trangThai: BuocDoi['trangThai'] = x.status === 'done' || x.remove_reason_code === 'system_theo_cha' ? 'xong' : choMo || cho ? 'cho' : x.status === 'removed' ? 'bo' : 'mo';
+    const trangThai = ttBuocDoi(x);
     const bp = laViecTvvBaoPh(x.kind) && x.preset ? (JSON.parse(x.bp ?? '[]') as any[]).find((b) => b?.id != null) ?? null : null;
     const lam = () => (bp ? coTheGhi(p, { consultant_user_id: t.tvv, student_id: t.em!.id, em_branch: t.cn, phu_trach_id: bp.pt ?? null }) : duocLamChon(p, { ...x, student_id: t.em!.id }));
     const moLaiDuoc = trangThai !== 'bo' || (COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(x.remove_reason_code) || x.remove_reason_code === THI_GAN;

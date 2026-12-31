@@ -151,7 +151,7 @@ export const BaoDaGiao = createContext<(() => void) | null>(null);
  */
 /** `khan` bỏ trống = không đổi cờ Khẩn của dòng (nơi báo không biết cờ, vd Bàn giao Mở lại). */
 /** `taiLai` (PR-48): Hoàn tác đổi trạng thái việc ngoài khối (hoàn tác thu hồi / lần lưu xử lý) — danh sách tải lại MỘT lần (ngoại lệ T8), bỏ giữ chỗ "✓". */
-export type DoiViec = { loai: string; id: number; khan?: boolean; han: string | null; gio?: string | null; moLai?: boolean; taiLai?: boolean };
+export type DoiViec = { loai: string; id: number; khan?: boolean; han: string | null; gio?: string | null; moLai?: boolean; taiLai?: boolean; /** K2-L11: máy chủ báo việc đã giao người khác — không đổi gì ở việc, chỉ để danh sách so lại. */ daGiao?: true };
 export const BaoDoiViec = createContext<((v: DoiViec) => void) | null>(null);
 
 /** Đọc khối + bản máy chủ vừa trả sau thao tác (`dat`) — không GET lại. */
@@ -205,6 +205,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   const setVuaGiao = (v: { chu: string; het: number } | null) => { if (v) VUA_GIAO.set(khoaVua, v); else VUA_GIAO.delete(khoaVua); datVua(v); };
   const [loi, setLoi] = useState<Loi | null>(null);
   const baoDoi = useContext(BaoDoiViec);
+  useEffect(() => { if (gGoc.daGiaoCho) baoDoi?.({ loai: gGoc.loai, id: gGoc.id, han: gGoc.han, daGiao: true }); }, [khoaVua, gGoc.daGiaoCho]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* KC-1: `onDaDoi` (nơi gọi = "đã làm", panel tải lại phần của nó) CHỈ khi đổi TRẠNG THÁI (Hoàn thành / mở lại); đổi thuộc tính chỉ báo danh sách áp vào dòng.
      Báo danh sách SAU `onDaDoi`: mở lại → dòng vừa bị giấu như "đã xong" hiện lại (cập nhật trạng thái chạy theo thứ tự). */
   const daDoi = (moi: KhoiGv, doiTrangThai = false) => {
@@ -438,7 +439,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
             const chu = moi.duocGiao ? t('Đã giao cho {ten}', { ten: tenMoi }) : t('Đã về người phụ trách mặc định');
             if (moi.duocGiao || moi.hoanTacDuoc) setVuaGiao({ chu, het: Date.now() + 10_000 });
             else toast.push('ok', chu);
-          }} onXungDot={reload} />
+          }} onXungDot={() => { reload(); invalidate('/my-work'); }} />
         </HopNho>
       )}
       {hoiHt && (

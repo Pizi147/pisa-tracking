@@ -554,7 +554,7 @@ export function ChonNguoi({
           <Fragment key={opt.kind === 'nguoi' ? `${opt.row.tutor ? 't' : 'u'}${opt.row.id}` : opt.kind}>
             {(opt.kind === 'ngoai' || (opt.kind === 'them' && !choNgoai)) && trangThai}
             {/* TU-a · GD-5: nhãn nhóm + số trước dòng đầu của mỗi nhóm (không bấm, mũi tên bỏ qua; dính đầu khi cuộn). */}
-            {dauNhom[i] !== undefined && <div role="presentation" className="oc-nhom">{nhomCua(opt)} {!(opt.kind === 'nguoi' && opt.row.anSoNhom) && <span className="so">{dauNhom[i]}</span>}</div>}
+            {dauNhom[i] !== undefined && <div role="presentation" className="oc-nhom">{nhomCua(opt)} {dauNhom[i] > 0 && !(opt.kind === 'nguoi' && opt.row.anSoNhom) && <span className="so">{dauNhom[i]}</span>}</div>}
             <button
               id={`${uid}-opt-${i}`}
               role="option"

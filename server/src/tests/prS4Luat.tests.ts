@@ -33,13 +33,13 @@ export async function runPrS4LuatTests(t: any) {
     return one('SELECT id FROM students WHERE full_name = ?', ten).id as number;
   };
 
-  check('S4-LUAT ③ · xử lý đúng bậc kế, Mô tả trống → 200 + máy ghi "{BẬC} · {vi phạm}"; có chữ < 8 → 400; đề xuất (Ngoài thang) trống → 400', () => thu(() => {
+  check('S4-LUAT ③ · xử lý đúng bậc kế, Mô tả trống → 200 + máy ghi "{BẬC} · {vi phạm}"; chữ ngắn vẫn lưu (K9-L11); đề xuất (Ngoài thang) trống → 400', () => thu(() => {
     const sid = emMoi();
     const ghi = (i: number) => viol.recordViolation(P.w1Teacher, { studentId: sid, category: 'homework', ten: `Không nộp bài số ${i}`, skill: 'writing1', occurredOn: d.addDaysIso(TODAY, -i) }).violation.id as number;
     const v1 = ghi(1), v2 = ghi(2);
     xoaNho();
-    const e0 = loiCua(() => xuLy.xacNhanXuLy(P.coreTeacher, sid, { violationIds: [v1], performedOn: TODAY, performerName: 'Cô Thu', note: 'ngắn' }));
-    assert(e0?.status === 400, `chữ ngắn: ${e0?.status} ${e0?.message}`);
+    conn.exec('SAVEPOINT ngan'); const e0 = loiCua(() => xuLy.xacNhanXuLy(P.coreTeacher, sid, { violationIds: [v1], performedOn: TODAY, performerName: 'Cô Thu', note: 'ngắn' }));
+    assert(!e0, `chữ ngắn: ${e0?.status} ${e0?.message}`); conn.exec('ROLLBACK TO ngan; RELEASE ngan'); xoaNho();
     const e1 = loiCua(() => xuLy.deXuat(P.coreTeacher, sid, { kind: 'wl_3', violationIds: [v2], note: '' }));
     assert(e1?.status === 400 && /Mô tả/.test(e1?.message ?? ''), `đề xuất trống: ${e1?.status} ${e1?.message}`);
     const kq = xuLy.xacNhanXuLy(P.coreTeacher, sid, { violationIds: [v1], performedOn: TODAY, performerName: 'Cô Thu', note: '' });

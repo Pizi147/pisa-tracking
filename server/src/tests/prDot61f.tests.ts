@@ -146,7 +146,7 @@ export async function runPrDot61fTests(t: YThucTestKit) {
   check('D61-78 · Đổi người trong panel hay trên dòng khi panel đang mở: danh sách đọc lại ngay (một chỗ: `BaoDaGiao`)', () => {
     const tab = web('modules/congViec/HoTroHocVienTab.tsx'), o = web('modules/congViec/OPtGhiDe.tsx');
     assert(/giaoDi\.current\.set\(chon\.key, chon\); reload\(\);/.test(tab) && /BaoDaGiao\.Provider value=\{viec \? reload : null\}/.test(tab), 'trang Công việc');
-    bang(o.match(/baoDaGiao\?\.\(\)/g)?.length, 2, 'đổi và Hoàn tác');
+    bang(o.match(/baoDaGiao\?\.\(\)/g)?.length, 3, 'đổi, Hoàn tác, người khác vừa đổi (K2-L11)');
   });
   check('D61-79 · Dòng chấm hai kỹ năng của một HV ghi tên; Đã xong: Xác nhận PA, Thêm PA ghi lượt, tuần, kỹ năng như Mô tả Case', thu(() => {
     assert(web('modules/congViec/DanhSachViec.tsx').includes('(!diem || it.con![0].studentId !== null)'), 'dòng chấm một HV');

@@ -1875,7 +1875,7 @@ api.patch('/violations/:id', requireAuth, wrap((req) => {
 /** XOÁ THẲNG (rulebook v3, V11′–V14′): không lý do, không "đánh dấu không chính xác". Trả số biện pháp đã bị gỡ vi phạm này. */
 api.delete('/violations/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return violationSvc.deleteViolation(principalOf(req), pInt(req, 'id'));
+  return violationSvc.deleteViolation(principalOf(req), pInt(req, 'id'), qInt(req, 'rac') ?? undefined);
 }));
 
 /** PR-LUI-a1: Sửa vi phạm của lần xử lý đã xác nhận / Xoá lần xử lý mới nhất của chuỗi (bậc tính lại). Quyền kiểm ở `xuLy.ts` (Q5). */

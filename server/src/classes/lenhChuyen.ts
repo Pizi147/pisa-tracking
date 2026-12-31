@@ -27,7 +27,7 @@ import { chayHenQuayLai, docHenQuayLai } from '../students/trangThaiHv.ts';
 import { viecQuetLopTrong } from './xoaKetThucLop.ts';
 import { dongBoMt0 } from '../fasttrack/mt0.ts';
 import { docNhomDoi, QUET_DOI, quetDoiDenHan } from './phanCongGv.ts';
-import { dongBoKhungChuyenLop, dongBoLienPhongLenh, goTinGom, lenhVuaLuu } from './lienPhongBan.ts';
+import { CON_BAO_PH_VAO_SQL, baoPhToiTuan, dongBoKhungChuyenLop, dongBoLienPhongLenh, goTinGom, lenhVuaLuu } from './lienPhongBan.ts';
 import { goNguoiHetLienQuan, gomChuongViecChinh, tinLenhMoViecChinh } from '../worklist/tuyenChinh.ts';
 import { khacQuyetDinh } from './hoanTacLenh.ts';
 import { LOAI_DOI_LOP, dongDaoLoTrinhMoi } from './hoanTacChuyenNgay.ts';
@@ -944,6 +944,7 @@ export function thiHanhLenhDenHan(homNay = demoToday(), /** Quét khi đọc: qu
         if (r.mat.length) kq.huy += r.mat.length;
         kq.daChuyen += r.con.length - r.loiDong.length;
         if (r.loiDong.length) traVeCho(r.loiDong, homNay);   // Q8: lệnh lỗi luật về 'cho' + cột loi — không chặn em khác
+        baoPhToiTuan(daDi(r));
         thongBaoNguoiRaLenh([
           ...r.mat.map((l) => ({ l, vi: 'huy' as const, msg: 'HV không còn học lớp nguồn lúc thi hành' })),
           ...r.loiDong.map((x) => ({ l: r.con.find((c) => c.id === x.id)!, vi: 'loi' as const, msg: x.loi })),
@@ -971,7 +972,7 @@ function thiHanhMotNhom(g: { lop_nguon_id: number; tuan_bat_dau: string; boi_can
     `SELECT l.*, e.id AS enr_id, EXISTS (SELECT 1 FROM enrollments p JOIN students s ON s.id = p.student_id WHERE p.student_id = l.student_id
          AND p.class_id = l.lop_nguon_id AND p.status = 'paused' AND s.status = 'inactive') AS tam_dung, (SELECT full_name FROM users WHERE id = l.nguoi_ra_lenh) AS ten_ra, ${LENH_TU_DUYET_SQL('l')} AS tu_duyet,
         (SELECT json_group_array(n.user_id) FROM notifications n WHERE n.dedup_key >= 'sap_nhan:' || l.lop_dich_id || ':' || l.lop_nguon_id || ':' AND n.dedup_key < 'sap_nhan:' || l.lop_dich_id || ':' || l.lop_nguon_id || ';'
-          AND n.title LIKE 'Sắp nhận%' AND EXISTS (SELECT 1 FROM json_each(n.hv) h WHERE h.value = l.student_id)) AS sap_nhan FROM lenh_chuyen_lop l
+          AND n.title LIKE 'Sắp nhận%' AND EXISTS (SELECT 1 FROM json_each(n.hv) h WHERE h.value = l.student_id)) AS sap_nhan, ${CON_BAO_PH_VAO_SQL('l')} AS con_bao_ph FROM lenh_chuyen_lop l
        LEFT JOIN enrollments e ON e.student_id = l.student_id AND e.class_id = l.lop_nguon_id AND e.status = 'active'
       WHERE l.trang_thai = 'cho' AND l.lop_nguon_id = ? AND l.tuan_bat_dau = ? AND l.boi_canh = ? AND (l.thu_ngay IS NULL OR l.thu_ngay < ?)
         ${sids ? `AND l.student_id IN (SELECT value FROM json_each(?))` : ''}`,
@@ -1011,6 +1012,7 @@ export function thiHanhLenhKhiQuayLai(sid: number, ngay: string): void {
   db().prepare(`UPDATE lenh_chuyen_lop SET tuan_bat_dau = ?, thu_ngay = NULL, loi = NULL, sua_luc = ? WHERE id = ?`).run(ngay, nowIso(), l.id);
   const r = theoHen(VIEC_HEN, () => thiHanhMotNhom({ lop_nguon_id: l.lop_nguon_id, tuan_bat_dau: ngay, boi_canh: l.boi_canh }, ngay, [sid]));
   if (r.loiDong.length) traVeCho(r.loiDong, ngay);
+  baoPhToiTuan(daDi(r));
   thongBaoNguoiRaLenh(r.loiDong.map((x) => ({ l: r.con.find((c) => c.id === x.id)!, vi: 'loi' as const, msg: x.loi })));
 }
 
@@ -1086,6 +1088,8 @@ function danhDau(ids: readonly number[], luc: string) {
   db().prepare(`UPDATE lenh_chuyen_lop SET trang_thai = 'da_chuyen', thi_hanh_luc = ?, loi = NULL WHERE trang_thai = 'cho' AND id IN (${inHang(ids)})`).run(luc, ...ids);
 }
 
+/** Quyết định vừa chạy được mà việc báo PH của lần HV vào lớp cũ còn mở (`baoPhToiTuan`). */
+const daDi = (r: { con: any[]; loiDong: { id: number }[] }): number[] => r.con.filter((l) => l.con_bao_ph && !r.loiDong.some((x) => x.id === l.id)).map((l) => l.id as number);
 function traVeCho(loi: { id: number; loi: string }[], homNay: string) {
   const conn = db();
   for (const x of loi) conn.prepare(`UPDATE lenh_chuyen_lop SET trang_thai = 'cho', thi_hanh_luc = NULL, loi = ?, thu_ngay = ? WHERE id = ?`).run(x.loi, homNay, x.id);

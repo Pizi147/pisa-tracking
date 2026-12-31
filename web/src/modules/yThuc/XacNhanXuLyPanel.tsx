@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, ApiError } from '../../lib/api.ts';
+import { api, ApiError, invalidateDung } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { KhungPanel, Truong, useNhap, useXoaNhap } from '../../ui/KhungPanel.tsx';
@@ -27,7 +27,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { KhoiTuyen } from './KhoiTuyen.tsx';
 import type { BuocTuyen, Tuyen } from './kieu.ts';
 import { TepTuViPham } from './TepTuViPham.tsx';
-import { BaoDoiViec, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
+import { BaoDoiViec, duongGiaoViec, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
 import { TuyenViec } from '../congViec/MucViecCon.tsx';
 import { KhuonThan } from '../congViec/KhuonThan.tsx';
 import { ThanViec, chanViec } from '../congViec/KhungViecChung.tsx';
@@ -130,7 +130,8 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const { data: d, error: loiTai, reload } = useApi<YThucHocVien>(studentId && !vaoLan ? duongYThucHv(studentId) : null, [studentId]);   // ㉖b: cùng URL hồ sơ
   /* TUYEN-1 (N72 ⑥, 4.6): khối Phụ trách · Hạn · Theo dõi của việc Xử lý vi phạm (id = em) — một GET song song; tuyến đi cùng `/students/:id/y-thuc`. */
   const gv = useGiaoViec('xu_ly', vaoLan ? null : studentId);
-  const lamMoi = () => lamMoiYThucTheo(DUONG_LAM_MOI_Y_THUC, { classId, studentIds: [studentId] });
+  /* K9-L18: khung sau khi lưu (`XuLyDaXong`) đọc cùng khối việc — bản cũ còn "mở" thì mất Phụ trách, Hạn. */
+  const lamMoi = () => { lamMoiYThucTheo(DUONG_LAM_MOI_Y_THUC, { classId, studentIds: [studentId] }); if (studentId) invalidateDung(duongGiaoViec('xu_ly', studentId)); };
   const traLai = useTraLaiViPham(() => { gv.reload(); lamMoi(); onDone?.(); });
   /* Một form (bỏ chế độ "Đề xuất QL duyệt" riêng): `cheDo` suy từ cách — Nâng 1 bậc = Xác nhận xử lý, cách khác = Đề xuất.
      N524 ⑤: HV chưa đủ 3 vi phạm / 2 tuần thì "Báo PH, không nâng bậc" cũng lưu ngay, không qua Head (máy chủ kiểm lại lúc lưu). */
@@ -298,8 +299,8 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
     { khoa: 'vi-pham', nhan: t('Vi phạm'), chon: true },
     ...(cheDo === 'de-xuat' ? [{ khoa: 'loai', nhan: t('Loại'), chon: true }] : []),
     ...(cheDo === 'de-xuat' && loai === 'other' ? [{ khoa: 'ghi-ro', nhan: t('Ghi rõ'), toiThieu: KHAC_TOI_THIEU }] : []),
-    /* N56 ③ (chủ SP 20/11): xử lý ĐÚNG BẬC KẾ — Mô tả để trống được (máy ghi "{BẬC} · {vi phạm}"); có chữ thì ≥ 8. Đề xuất (khác mặc định) giữ bắt buộc. */
-    { khoa: 'mo-ta', nhan: cheDo === 'xu-ly' ? t('Mô tả cho TVV') : t('Lý do'), toiThieu: cheDo === 'xu-ly' && !moTa.trim() ? undefined : MO_TA_MIN, toiDa: MO_TA_TOI_DA },
+    /* N56 ③ (chủ SP 20/11): xử lý ĐÚNG BẬC KẾ — Mô tả để trống được (máy ghi "{BẬC} · {vi phạm}"), ngắn mấy cũng lưu (K9-L11). Đề xuất (khác mặc định) giữ bắt buộc. */
+    { khoa: 'mo-ta', nhan: cheDo === 'xu-ly' ? t('Mô tả cho TVV') : t('Lý do'), toiThieu: cheDo === 'xu-ly' ? undefined : MO_TA_MIN, toiDa: MO_TA_TOI_DA },
   ], { 'vi-pham': coVpThat ? 'co' : '', loai, 'ghi-ro': tenKhac, 'mo-ta': moTa }).concat(
     /* N117 (chủ SP 02/12): tệp không bắt buộc — chỉ chặn tệp tải lỗi chưa bỏ. N146 (chủ SP 07/12): WL cần ≥ 1 tệp / liên kết RIÊNG (thư cảnh cáo) — tệp gộp từ vi phạm không tính. */
     tep.some((m) => m.loi && !m.daGui) ? [{ khoa: 'tep', nhan: t('Tệp'), lyDo: t('Bỏ tệp lỗi') }]
@@ -607,14 +608,14 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
      (chỉ sang việc kế khi máy chủ đã nhận và tệp tải xong). N305 ④: bỏ "Thôi", ra bằng "Đóng" / ✕ (chữ đang gõ còn ở nháp). */
   const hanh = (diTiep: boolean) => (cheDo === 'xu-ly' ? luuXuLy(diTiep) : guiDeXuat(diTiep));
   const luu = (diTiep: boolean) => { setBam(diTiep ? 'tiep' : 'luu'); void (diTiep && onTiep ? luuRoiTiep(() => hanh(true), onTiep) : hanh(false)); };
-  const nutChinh = <NutVaTiep coDong={false} busy={busy} bam={bam} luu={luu} tat={!coVpThat} tiep={onTiep ? { ten: null, lam: () => {} } : undefined} chuTiep={t('Lưu · việc tiếp ›')}
+  const nutChinh = <NutVaTiep coDong={false} busy={busy} bam={bam} luu={luu} tat={!coVpThat} tiep={onTiep ? { ten: null, lam: () => {} } : undefined} chuTiep={cheDo === 'xu-ly' || d.qlApThang ? t('Lưu · việc tiếp ›') : t('Gửi Head duyệt · việc tiếp ›')}
     chu={cheDo === 'xu-ly' || d.qlApThang ? t('Lưu xử lý · {n} vi phạm', { n: chon.size }) : t('Gửi Head duyệt · {n} vi phạm', { n: chon.size })} />;
   /* Lựa chọn bậc của từng cách (máy chủ kiểm lại `deXuatHopLe`). */
   const thangHv = thangCua(d.rf);   // N568: RF thang riêng
   const bacGiu = thangHv.filter((x) => x.bac <= d.bac).map((x) => x.kind).reverse();
   const bacVuot = thangHv.filter((x) => x.bac > d.keTiep.bac).map((x) => x.kind);
   const chipCua: Record<Exclude<Cach, 'nang'>, string[]> = { giu: bacGiu, vuot: bacVuot, ngoai: [...LOAI_DE_XUAT] };
-  const chonCach = (c: Cach) => { setCach(c); setLoai(c === 'nang' ? '' : chipCua[c][0] ?? ''); lf.datLai(); };
+  const chonCach = (c: Cach) => { setCach(c); setLoai(c === 'nang' || c === 'ngoai' ? '' : chipCua[c][0] ?? ''); lf.datLai(); };   // K9-L15: ngoài thang thì người bấm tự chọn loại
   /* N126 ③: nút chọn bậc / Bậc kế — nhãn ngắn ("WL1"). */
   const tenBac = (k: string) => bacDu(dich(MEASURE_KIND_LABEL[k as keyof typeof MEASURE_KIND_LABEL] ?? k));
   const soNgayQl = hanDuyetNgay(homNay);   // Hạn mặc định › QL trả lời Chờ duyệt — cùng số máy chủ dùng (`hanDuyetMacDinh`)

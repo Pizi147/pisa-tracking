@@ -26,7 +26,8 @@ import { LO_LENH_SQL } from '../worklist/hieuLuc.ts';
 import { TIN_ADMIN_SQL } from '../worklist/viecAdmin.ts';
 import { hoiBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { moLaiLop } from './xoaKetThucLop.ts';
-import { traAdminChuyen } from './lienPhongBan.ts';
+import { giuLanDaBao, traAdminChuyen } from './lienPhongBan.ts';
+import { suaTinBaoPh } from '../yThuc/baoPhTvv.ts';
 import { boDongLuot } from './tinLuotChuyen.ts';
 import { baoHenNghi, laNghi } from './henNghi.ts';
 import { LOAI_TUAN_SAU, goTinDeXuat, khacQuyetDinh, hoanTacLenhTuanSau, raLenhCoHoanTac } from './hoanTacLenh.ts';
@@ -324,7 +325,9 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
         .all(JSON.stringify(dsEm)) as { student_id: number; class_id: number }[]).map((r) => [r.student_id, r.class_id]));
       /* Đề xuất mới gửi ở lớp vừa rời (lớp đích) tự đóng trước — mỗi HV một đề xuất chờ. */
       if (x.deXuat.length) dongDeXuatCho(x.deXuat.map((y) => y.doi_tuong_id), p.userId);
-      daoLai(conn, x.g, p.userId);
+      const giu = giuLanDaBao(x.g);
+      daoLai(conn, giu.g, p.userId);
+      giu.sauDao();
       goTinDeXuat(x.deXuat);
       traAdminChuyen((JSON.parse(g.du_lieu) as { bang: string; truoc: any[] }[]).filter((m) => m.bang === 'lenh_chuyen_lop').flatMap((m) => m.truoc.filter((l) => l.trang_thai === 'cho').map((l) => l.id as number)), p.userId);   // N569
       /* Hẹn Tạm dừng / Kết thúc học chờ lại: ai mất tin hẹn chưa đọc vì lần này thì có lại. */
@@ -335,6 +338,9 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
           ...(lopDang.has(em) ? { before: { classId: lopDang.get(em) } } : {}), after: { classId: x.lopNguon, _hoan: true, _nguon: 'Hoàn tác chuyển ngay' } });
       }
     }
+    /* Việc Trao đổi với PH về lớp, tuần cũ: tin "Cập nhật" của lần chuyển gỡ, người giữ đã đọc nó thì có tin ghi lại lớp, tuần cũ (`baoDoiLich`). */
+    suaTinBaoPh(ds.flatMap((x) => (JSON.parse(x.g.du_lieu) as { k: string; bang: string; truoc: any[]; sau: any[] }[]).filter((m) => m.bang === 'viec_bao_ph' && m.k === 'sua')
+      .flatMap((m) => m.truoc.filter((d, i) => d.trang_thai === 'mo' && d.lenh_mau !== m.sau[i].lenh_mau).map((d) => d.id as number))), demoToday());
     boDongLuot({ hv: ds.flatMap((x) => x.lucLuu) });   // N295 ㉕ · Đợt 61: chốt cả lớp cũng gỡ tin lượt ("Bàn giao · Chuyển lớp · n HV"), một lần cho mọi lô
     /* BAOPH-0 (lộ ra khi em có việc Trao đổi với PH mới): người theo dõi nguồn `gvcn` của việc còn mở về GVCN lớp cũ — tính lại sau khi đảo (như Hoàn tác phân công). */
     if (ds.length) theoGvcnHienTai([...new Set(ds.flatMap((x) => x.ghiDanh.map((e) => e.student_id as number)))], true);

@@ -2,7 +2,7 @@
  * Ý THỨC NHIỀU EM CÙNG LÚC Ở MỨC LỚP (OV-13d — đặc tả OV-13 §0 Q5, §3 dòng 5; mockup OV-13 mục 4).
  *
  * Tab Ý thức của lớp chọn nhiều HV → Xác nhận cấp bậc (N374: xử lý vi phạm từng HV một, không còn đường xử lý chung).
- *   Xác nhận cấp bậc       bậc 0 "Chưa có xử lý vi phạm" … WL 2; N70 (chủ SP 24/11): em CHƯA khai lưu là áp ngay; em ĐÃ khai — Head / Quản trị áp ngay,
+ *   Xác nhận cấp bậc       bậc 0 "Chưa có xử lý vi phạm" … WL 2; N70 (chủ SP 24/11): em CHƯA khai lưu là áp ngay (N580: GVCN khai thấp hơn bậc đang có thì gửi Head); em ĐÃ khai — Head / Quản trị áp ngay,
  *                          GVCN thành yêu cầu chờ Head duyệt từng em (`guiSuaKhai`, kết quả `guiDuyet` + `ycId`; Hoàn tác lô = rút thẻ).
  *
  * Mỗi em đi qua ĐÚNG phần ghi của hàm một em (`luuKhai` / `luuSuaKhai`): mỗi em một giao dịch, luật tính lại trong giao dịch; lỗi em nào báo riêng
@@ -163,7 +163,11 @@ export function loCapBac(p: Principal, classId: number, v: { em?: unknown; thang
         return { nhan, truoc, bac: k.bac, guiDuyet: true as const, ycId: g.yeuCauId, ...(g.ghiDe ? { ghiDe: true as const } : {}) };
       }
       if (em.khai) luuSuaKhai(p, hv, sid, k, c.homNay, bacCu);
-      else luuKhai(p, hv, sid, k, c.homNay);
+      else {
+        /* N580: khai lần đầu thấp hơn bậc đang có cũng qua Head (`luuKhai` quyết), lý do = ghi chú chung người dùng gõ. */
+        const g = luuKhai(p, hv, sid, k.bac < em.bac ? { ...k, ghiChu: chung.ghiChu } : k, c.homNay, c.laQl);
+        if (g.guiDuyet) return { nhan, truoc, bac: k.bac, guiDuyet: true as const, ycId: g.yeuCauId };
+      }
       return { nhan, truoc, bac: k.bac };
     }),
   };

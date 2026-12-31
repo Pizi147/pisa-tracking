@@ -11,7 +11,15 @@ Nhánh `claude/dot-71f-cong-viec`. Phép kiểm `server/src/tests/prDot75a.tests
 - Máy chủ thêm `hvBc` (đã đủ / tổng) cho dòng Báo cáo PH, lấy từ số đã đếm sẵn, 0 câu SQL thêm.
 
 ## Khung Nhắc việc
-Phần gom và chữ của dòng đã xong ở `shared/domain/chuong.ts` (`gomNhacViec` nhận thêm ngày hôm nay, `dongNhac`), có phép kiểm D75a-5. Từng lớp ở khung đã ghi "3/10 HV". Phần vẽ dòng "n lớp" xổ được nằm ở `web/src/modules/platform/NhacViec.tsx`, thuộc thư mục cấm sửa: đã hỏi PTA, **chưa làm**.
+- Báo cáo PH cùng kỳ của nhiều lớp chung một dòng "2 lớp · Progress · W2 SEP", cùng phép gom với trang Công việc (`gomNhacViec` → `gopDeHien`). Bấm dòng thì xổ ra từng lớp ngay tại chỗ; bấm một lớp mở đúng panel viết của lớp đó, khung vẫn mở và đánh dấu lớp đang làm.
+- Dòng nhóm là nút thật (`aria-expanded`, `aria-controls`), lớp con nằm trong `.nv-con`. Hình theo bản Sau của `thiet-ke/v80/so-viec-menu.html`, chỉ phần dòng "n lớp"; các phần khác của mẫu chưa duyệt nên giữ như web.
+- Số ở khung không đổi: vẫn đếm từng lớp.
+
+## Sửa sau rà mã (31/12)
+| Lỗi | Sau khi sửa | Phép kiểm |
+|---|---|---|
+| P2 · lớp vừa viết xong vẫn ghi "3/10 HV" | ghi "10/10 HV", trong nhóm và khi đứng riêng, ở Công việc và Nhắc việc | D75a-4, 5, 6 |
+| P3 · khoá nhóm có dấu cách, làm hỏng `id` / `aria-controls` | thay bằng `_`, như khoá "n HV" | D75a-1, 6 |
 
 ## Bảng K19
 | Mã câu | Trả lời | Phép kiểm |
@@ -22,7 +30,7 @@ Phần gom và chữ của dòng đã xong ở `shared/domain/chuong.ts` (`gomNh
 | Mở, lưu riêng từng lớp | Có: dòng con là chính việc của lớp | D75a-4, ảnh `sau-mo-lop-1440` |
 
 ## Tốc độ + compute
-Không thêm request, không thêm câu SQL. `tocDo.run` 99 mục đạt; băm TD4-a bỏ trường mới `hvBc`, 11 băm cũ trùng (không chụp lại).
+Không thêm request, không thêm câu SQL. Mở khung Nhắc việc và xổ dòng "n lớp": 0 request (trước cũng 0), chuông không đổi. `tocDo.run` 99 mục đạt; băm TD4-a bỏ trường mới `hvBc`, 11 băm cũ trùng (không chụp lại).
 
 ## Kiểm
 - Phép kiểm liên quan: 77 tệp. Đỏ còn lại là bốn ca có sẵn khi chạy lẻ nhóm (`sosV3` ×3, `keHoachTest`), đỏ cả ở mã trước đợt này.
@@ -35,4 +43,6 @@ Không có chú thích mới.
 ## Để bấm thử cuối
 - GV nhiều lớp, cuối tháng: xổ dòng "n lớp", viết xong một lớp → lớp đó xuống cuối nhóm, số giảm một; Hoàn tác thì về lại.
 - Head xem "Của GV": hai GV cùng lớp là hai dòng riêng.
-- Khung Nhắc việc sau khi có phần vẽ.
+- Khung Nhắc việc: xổ "n lớp", viết xong một lớp ngay từ khung → lớp đó ghi "✓ Xong" ở cuối nhóm (mới có phép kiểm, chưa bấm hết luồng viết).
+
+**Lượt Nhắc việc (31/12):** 63 tệp phép kiểm liên quan; 14 ca đỏ đều có sẵn khi chạy lẻ nhóm (`sosV3` 3, `keHoachTest` 1, `prSos` 1, `prYt4` 9). `tocDo.run` 99 mục đạt, `typecheck` đạt, máy kiểm giao diện bằng đúng bản trước. Phép kiểm mới đỏ trước khi sửa (D75a-1, 4, 5, 6).

@@ -178,8 +178,16 @@ export function StudentYThucSection({ studentId, phan, loTrinh, thuong: thuongVa
   const khoiPhuc = async (x: XuLyDong) => { setDangKp(true); try { await khoiPhucLan({ id: x.id, studentId, nhan: x.nhan }); } finally { setDangKp(false); } };
   /* N406 ②: khôi phục vi phạm đã xoá (Thùng rác 30 ngày) — xoá lại được như mọi vi phạm. */
   const khoiPhucVp = async (x: NonNullable<YThucHocVien['daXoa']>[number]) => {
+    const moi = () => { lamMoiYThuc(); invalidate('/thung-rac'); };
     setDangKp(true);
-    try { await api.post(`/thung-rac/${x.thungRacId}/khoi-phuc`); lamMoiYThuc(); invalidate('/thung-rac'); toast.push('ok', t('Đã khôi phục')); }
+    try {
+      const { doiTuongId, xoaLaiDuoc } = await api.post<{ doiTuongId: number; xoaLaiDuoc?: boolean }>(`/thung-rac/${x.thungRacId}/khoi-phuc`);
+      moi();
+      if (!xoaLaiDuoc) { toast.push('ok', t('Đã khôi phục')); return; }
+      toast.hoanTac(t('Đã khôi phục'), () => void api.del(`/violations/${doiTuongId}?rac=${x.thungRacId}`)
+        .then(() => { moi(); toast.push('ok', t('Đã hoàn tác')); }, (e: any) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'))),
+      { key: `khoi-phuc-vp-${doiTuongId}` });
+    }
     catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); }
     finally { setDangKp(false); }
   };

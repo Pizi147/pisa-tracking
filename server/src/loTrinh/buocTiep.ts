@@ -32,7 +32,7 @@ import { HttpError, addDays, badRequest, conflict, forbidden, isIsoDate, notFoun
 import { can, coQuyenBuocTiepEm, grantPhiaTvv, isCoreTeacherOf, laAdminCua, loadPrincipal, napTruocPhamVi, quyenTamXuLy, type Principal } from '../permissions.ts';
 import { archiveStudent, coQuyenBuocTiep, docChoTrangThai, goQuayLaiCuaBuocTiep, hoanTacHocLai, hoanTacKetThuc, hoanTacQuayLai, hoanTacTamDung, hocLai, ketThucSangTamDung, setStudentStatus, unarchiveStudent, viecTrangThaiCuoi } from '../students/students.ts';
 import { huyLenh, raLenh } from '../classes/lenhChuyen.ts';
-import { HOAN_TAC_BUOC_TIEP, nhanTinCacLop, seGiaoChuyenLop } from '../classes/lienPhongBan.ts';
+import { HOAN_TAC_BUOC_TIEP, giuLanDaBao, nhanTinCacLop, seGiaoChuyenLop } from '../classes/lienPhongBan.ts';
 import { chuKqGan, dauVaoTuLoTrinh, docTenKhac, type LoTrinhMoiSauThi } from '../classes/luatLoTrinh.ts';
 import { lichMtCua } from '../classes/schedule.ts';
 import { mondayOf } from '../platform/week.ts';
@@ -1131,7 +1131,9 @@ function hoanTacDoiLopGop(p: Principal, cycleId: number, daoVao: unknown) {
   if (!conHanDao(g)) throw loiHttp(409, 'Đã quá {n} phút — dùng Chuyển lớp để đưa HV về lớp cũ.', { n: HOAN_TAC_PHUT });
   tx(() => {
     conn.pragma('defer_foreign_keys = ON');
-    daoLai(conn, g, p.userId);
+    const giu = giuLanDaBao(g);
+    daoLai(conn, giu.g, p.userId);
+    giu.sauDao();
     ghiNhatKy({ actorUserId: p.userId, action: 'cycle.buoc_tiep', entityType: 'learning_cycle', entityId: cycleId,
       before: { buocTiep: c.buoc_tiep ?? null }, after: { buocTiep: null, _hoan: true, _nguon: c.buoc_tiep === 'lo_trinh_moi' ? 'Hoàn tác Lộ trình mới đổi lớp' : 'Hoàn tác Học tiếp đổi lớp' } });
   });

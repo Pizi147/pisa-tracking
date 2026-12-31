@@ -141,7 +141,7 @@ export async function runPrOv7aTests(t: YThucTestKit) {
     assert(xu.yThucHocVien(P.mbManager, sid).bac === 1, 'bậc tính lại như Sửa vi phạm');
     assertThrows(() => xu.suaXuLy(gvbm, m.id, { note: 'GVBM sửa ghi chú lần xử lý' }), /chủ nhiệm/, 'GVBM 403');
     assert(maLoi(() => xu.suaXuLy(P.cpManager, m.id, { note: 'Head chi nhánh khác sửa lần xử lý' })) === 403, 'QL chi nhánh khác 403');
-    assert(maLoi(() => xu.suaXuLy(gvcn, m.id, { performedOn: addDays(TODAY, 2) })) === 400 && maLoi(() => xu.suaXuLy(gvcn, m.id, { note: 'ngắn' })) === 400, 'ngày tương lai / ghi chú ngắn 400');
+    assert(maLoi(() => xu.suaXuLy(gvcn, m.id, { performedOn: addDays(TODAY, 2) })) === 400 && maLoi(() => xu.suaXuLy(gvcn, m.id, { note: 'x'.repeat(100_000) })) === 400, 'ngày tương lai / ghi chú quá dài 400');
     xu.suaXuLy(P.mbManager, m.id, { note: 'Head sửa ghi chú lần xử lý' });
     /* PTA 03/12 (⑤): Mô tả để trống khi SỬA = như lúc tạo — không lỗi, máy ghi câu "{bậc} · {vi phạm}". */
     const tr = xu.suaXuLy(gvcn, m.id, { note: '' }) as any;

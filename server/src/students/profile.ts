@@ -6,7 +6,7 @@ import { outcomeGroup } from '../cases/effectiveness.ts';
 import { demoToday } from '../demoConfig.ts';
 import { soHanGio } from '../../../shared/domain/hienThiNgay.ts';
 import { addDays, diffDays, notFound } from '../util.ts';
-import { boVaiBpxl, can, scoreEditPath, chiXemLopCu, chiXemCaCn, chiXemLopDen, laAdminCua, napTruocPhamVi, require_, vaiVoiEm, xemGhiChuHv, type Principal } from '../permissions.ts';
+import { boVaiBpxl, can, scoreEditPath, chiXemLopCu, chiXemCaCn, chiXemLopDen, laAdminCua, napTruocPhamVi, require_, vaiPhVoiEm, vaiVoiEm, xemGhiChuHv, type Principal } from '../permissions.ts';
 import { diemCuaLuot, entryBandsOf, kckCuaLuot, routeCuaLuot, scoresOf, skipsOf, tuanVangCu } from '../fasttrack/attempts.ts';
 import { choSuaLichTest, laBpxlXepLich } from '../platform/moSuaLichTest.ts';
 import { assessedBands, boTaskTrong, evaluateAttempt, expectationFor, type EntryBands } from '../fasttrack/scoring.ts';
@@ -1004,7 +1004,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     consultantName: s.consultant_name,
     ...(xemGhiChuHv(p, studentId) ? { note: s.note } : {}),   // N412 a5: vai khác không nhận trường này
     /** OV-10b: liên hệ — mọi vai xem được (dòng Liên hệ đầu hồ sơ), không bắt buộc. */
-    lienHe: locLienHe({ phone: s.phone ?? null, parentName: s.parent_name ?? null, parentRelation: s.parent_relation ?? null, parentPhone: s.parent_phone ?? null } satisfies LienHe, vaiVoiEm(p, studentId)),   // PR-27 A1
+    lienHe: locLienHe({ phone: s.phone ?? null, parentName: s.parent_name ?? null, parentRelation: s.parent_relation ?? null, parentPhone: s.parent_phone ?? null } satisfies LienHe, vaiPhVoiEm(p, studentId)),   // PR-27 A1
     /** PR-OV2b: TVV = người (`consultant_user_id`); `consultantName` là chữ cũ, chỉ để đọc ("Ghi cũ: …"). */
     tvv: s.consultant_user_id ? docTvv() ?? null : null,
     /** Ô chọn TVV — chỉ khi người xem sửa được thông tin. */

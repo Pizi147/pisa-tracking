@@ -71,7 +71,6 @@ export const EN_DOT37B = {
   'Quá thời gian Hoàn tác — thu hồi lại lần xử lý nếu cần.': 'Undo time has passed — revoke the action again if needed.',
   'Lần xử lý này vừa được cập nhật — mở lại.': 'This action was just updated — reopen it.',
   'Lần xử lý này không còn để thu hồi. Danh sách đã được làm mới.': 'This action can no longer be revoked. The list has been refreshed.',
-  'Vi phạm của lần này đã nằm trong một lần xử lý mới hơn — rút các vi phạm đó khỏi lần mới (Sửa vi phạm ở lần đó) rồi huỷ quyết định.': 'This action’s incidents are now in a newer action — take them out of the newer one (Edit incident there), then cancel the decision.',
   'Lần xử lý này đã qua Head duyệt — không Hoàn tác nhanh được, dùng Thu hồi… ở lần xử lý.': 'This action was approved by a Head — quick Undo is not possible, use Revoke… on the action.',
   'Chỉ người vừa lưu lần xử lý Hoàn tác được — dùng Thu hồi… ở lần xử lý.': 'Only the person who just saved the action can undo it — use Revoke… on the action.',
   'Quá thời gian Hoàn tác — dùng Thu hồi… ở lần xử lý.': 'Undo time has passed — use Revoke… on the action.',
