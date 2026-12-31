@@ -97,7 +97,7 @@ export function PaDangChayKhoi({ ds, uid, onMo, chon }: { ds: readonly PaDangCha
   const doiGap = () => { setGap((g) => { nhoGap(uid, !g); return !g; }); };
   return (
     <section data-muc="pa-dang-chay" className="card cvA-sub overflow-clip p-0" aria-label={t('PA đang chạy')}>
-      <DaiNhom k="pa-chay" nhan={t('PA đang chạy')} chip={t('{n} PA', { n: ds.length })} mo={!gap} onMo={doiGap} trungTinh chevPhai />
+      <DaiNhom k="pa-chay" nhan={t('PA đang chạy')} so={ds.length} mo={!gap} onMo={doiGap} trungTinh chevPhai />
       {!gap && (
         <ul className="cvA-sub">
           {nhom.map((g) => {

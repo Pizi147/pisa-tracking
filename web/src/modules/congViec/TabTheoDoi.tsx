@@ -159,7 +159,7 @@ export function DsTheoDoi({ chon, onMo, onCo, onThieu, nho, cn, khuLoc, onDem, o
         const mo = moMuc(k), id = `td-${k}`;
         return (
           <section key={k} data-muc={k} className="card cvA-sub overflow-clip p-0" aria-label={dich(nhan)}>
-            <DaiNhom nhan={dich(nhan)} chip={String(ds.length)} mo={mo} onMo={() => doiMuc(k, !mo)} dieuKhien={mo ? id : undefined} />
+            <DaiNhom nhan={dich(nhan)} so={ds.length} mo={mo} onMo={() => doiMuc(k, !mo)} dieuKhien={mo ? id : undefined} />
             {mo && <ul id={id} className="cvA-sub">
               {k === 'da' ? ds.map((d) => dong(d))
                 : !theoLop || (k !== 'ph' && k !== 'case') ? <DsDong ds={ds} chon={chon} onMo={onMo} />

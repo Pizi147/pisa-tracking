@@ -253,7 +253,7 @@ function BangGv({ gv, so }: { gv: DongGvThiWeb[]; so: So }) {
   const soCot = dienThoai ? 4 : 5;
   return (
     <Card bodyClass="p-0">
-      <DauThe ten={t('Theo GV')} dem={t('{n} GV', { n: nomTong(gv) })} phu={dienThoai ? undefined : `${t('trừ KCK')} · ${t('{n} GV / kỹ năng', { n: TOI_DA_GV_KN })}`} cachTinh={cachTinhGv} />
+      <DauThe ten={t('Theo GV')} dem={nomTong(gv)} phu={dienThoai ? undefined : `${t('trừ KCK')} · ${t('{n} GV / kỹ năng', { n: TOI_DA_GV_KN })}`} cachTinh={cachTinhGv} />
       {!nhom.length ? <p className="m-0 p-4 text-sm text-dim">{t('Chưa có phân công kỹ năng cho HV thi trong khoảng này.')}</p> : (
         <div className="table-scroll">
           <table className="w-full" style={{ tableLayout: 'fixed' }}>
@@ -319,7 +319,7 @@ function DanhSach({ rows, homNay, pt: phan }: { rows: DongThiThat[]; homNay: str
   );
   const ketQua = (r: DongThiThat) => <span className="inline-flex flex-col items-start gap-0.5">{chipMuc(r)}{r.thiLai && <span className="text-xs text-dim">{thiLai(r.thiLai)}</span>}</span>;
   const dau = (
-    <DauThe ten={t('Danh sách kết quả')} dem={t('{n} HV', { n: rows.length })} phu={t('theo lớp → ngày thi')}
+    <DauThe ten={t('Danh sách kết quả')} dem={rows.length} phu={t('theo lớp → ngày thi')}
       cachTinh={<>
         <p className="m-0">{t('OVR so Target lúc nhập: trên = Vượt · bằng = Đạt · dưới = Chưa đạt. KCK không vào %.')}</p>
         <p className="m-0 mt-1">{t('Bước tiếp chọn ở Sau thi (Công việc TVV / hồ sơ HV); ở đây chỉ xem.')}</p>

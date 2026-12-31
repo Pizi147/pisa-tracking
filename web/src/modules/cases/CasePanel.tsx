@@ -562,7 +562,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   ) : (
     <div className="muc cs-buoc" data-tt={ttPa}>
       {/* N534: khung nhiều HV (thân ~340 px) thiếu chỗ thì cụm nút xuống hàng, không đẩy panel cuộn ngang. */}
-      <p className={`muc-h ${data.themPaChan && ttPa !== 'xong' ? 'max-sm:flex-wrap' : 'flex-wrap'}`}><span className="whitespace-nowrap">{soPa > 0 && !paThu ? t('Phương án · {n}', { n: soPa }) : t('Phương án')}</span>
+      <p className={`muc-h ${data.themPaChan && ttPa !== 'xong' ? 'max-sm:flex-wrap' : 'flex-wrap'}`}><span className="whitespace-nowrap">{t('Phương án')}</span>{soPa > 0 && !paThu && <span className="dem">{soPa}</span>}
         {paThu && <span className={`muc-phu ${tomRieng ? 'order-last !ml-0 basis-full' : 'min-w-0'}`} data-pa-thu>{tomPa}</span>}
         {!paThu && !!data.paChay?.n && !data.themPaChan && <span className="muc-phu whitespace-nowrap">{t('{n}/{toiDa} PA đang chạy', data.paChay)}</span>}   {/* N157: đủ thì lý do tại nút đã nói "Đủ 3 PA đang chạy" — không lặp */}
         {paChoMoTa && !vw.canEdit && <span className="muc-phu inline-flex items-center gap-1 whitespace-nowrap"><IconKhoa />{t('chờ Mô tả Case')}</span>}

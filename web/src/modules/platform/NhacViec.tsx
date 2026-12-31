@@ -17,6 +17,7 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import { MUC_NHAC_VIEC, cauDong, chiaNhacViec, demNhacViec, dongNhac, gomNhacViec, gopTin, duongThongBao, laBiTraLai, laGanHan, laKhan, moDuocThongBao, ngayNgan,
   type DemYeuCau, type DongTin, type MucNhacViec, type TinHien } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
+import { BadgeMo, BadgeTabSo } from '../../ui/Nhan.tsx';
 
 /*
  * NHẮC VIỆC (PR-TB3 B1 — N209 4.1 / 4.2; bố cục N327, mockup `thiet-ke/v51/nhac-viec-han.html`): nút tròn góc dưới phải (N268 ④) → hộp 3 tab: Quan trọng (ba mục Hôm nay ·
@@ -199,7 +200,6 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
   const soTab: Record<Tab, number> = { qt: so('nay') + muon + so('toi'), nay: so('nay'), muon };
   /* Quan trọng = ba mục có đầu mục (mục rỗng ẩn); Hôm nay / Muộn = đúng mục đó, không đầu mục. */
   const hien = (tab === 'qt' ? MUC_NHAC_VIEC : [tab]).filter((m) => muc[m].length || duyet[m]);
-  const mauSo = (m: MucNhacViec) => (m === 'muon' ? 'text-late' : m === 'nay' || muc[m].some((x) => !xong.has(x.key) && laGanHan(x, homNay)) ? 'text-soon' : 'text-dim');
 
   return (
     <div className={`nv print:hidden${mo ? ' nv-mo' : ''}${viec ? ' nv-co-panel' : ''}`}>
@@ -239,7 +239,7 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
               <div className="nv-rong"><Ic d={IC_CHECK} /><span>{tab === 'qt' ? t('Không có việc trong 7 ngày tới') : t('Không có việc')}</span></div>
             ) : hien.map((m) => (
               <section key={m} aria-label={TEN_MUC[m]}>
-                {tab === 'qt' && <h3 className="nv-muc">{TEN_MUC[m]}<b className={mauSo(m)}>{so(m)}</b>{m === 'nay' && <span className="text-soon">{ngayNgan(homNay)}</span>}</h3>}
+                {tab === 'qt' && <h3 className="nv-muc">{TEN_MUC[m]}{m === 'muon' ? <BadgeTabSo b={{ so: so(m), n: so(m), quaHan: so(m), ganHan: 0 }} /> : <BadgeMo so={so(m)} />}{m === 'nay' && <span className="text-soon">{ngayNgan(homNay)}</span>}</h3>}
                 {duyet[m] > 0 && (
                   <div className="nv-nhom">
                     <h4>{t('Chờ bạn duyệt')}</h4>

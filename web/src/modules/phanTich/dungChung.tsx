@@ -5,6 +5,7 @@ import { OSo } from '../../ui/OSo.tsx';
 import { NUT_DONG } from '../../ui/KhungPanel.tsx';
 import { t } from '@shared/i18n/index.ts';
 import type { ChuongTrinh, KhoangNgay } from '@shared/domain/index.ts';
+import { BadgeMo } from '../../ui/Nhan.tsx';
 
 /**
  * `OSo` trong ô bảng căn phải: ngăn danh sách (KhungPanel) nằm ngay dưới ô nên thừa hưởng `text-align: right` — bọc `text-left` để chữ trong
@@ -140,10 +141,7 @@ export function DauThe({ ten, doan, dem, phu, phai, cachTinh }: { ten: ReactNode
     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b px-4 py-3 max-sm:px-3" style={{ borderColor: 'var(--line)' }}>
       <h2 className="m-0 text-[14px] font-bold text-[color:var(--text)]">{ten}</h2>
       {doan}
-      {dem != null && (
-        <span className="inline-flex h-[22px] items-center whitespace-nowrap rounded border px-[7px] text-xs font-semibold tabular-nums text-[color:var(--text)]"
-          style={{ borderColor: 'var(--line-strong)', background: 'var(--surface)' }}>{dem}</span>
-      )}
+      {dem != null && <BadgeMo so={dem} />}
       {phu && <span className="text-[13px] text-[color:var(--text-dim)]">{phu}</span>}
       {(phai || cachTinh) && (
         <span className="ml-auto flex items-center gap-2">

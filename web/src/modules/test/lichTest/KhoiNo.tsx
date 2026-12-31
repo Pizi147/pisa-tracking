@@ -9,6 +9,7 @@ import { LuoiNhung } from './LuoiNhung.tsx';
 import { useManHinh } from '../../../ui/TheDong.tsx';
 import { COT_LICH_TEST, ColLichTest, DauCotLichTest, ODot, OConLai, TienDo, chuConCho } from './HangLop.tsx';
 import { dichTenBai, t } from '@shared/i18n/index.ts';
+import { BadgeMo, BadgeTabSo } from '../../../ui/Nhan.tsx';
 
 /** OV-11e (TE-7): số bài của người xem — người có phân công chỉ đếm phần của mình (dải số, badge khối, cột Còn cùng số). */
 const conCua = (d: DongNoLop) => (d.phan ? d.phan.toi?.con ?? 0 : d.conBai);
@@ -67,7 +68,7 @@ export function KhoiNo({ no, mo, onMo, dongMo, onMoDong, hep, onDaLuu, knUrl, ch
 
   return (
     <div id="lich-test-no">
-      <NhomDau id="lich-test-no-than" qua={soBai > 0} mo={mo} onMo={onMo} tieuDe={t('Quá hạn chấm')} phu={[...(no.some((d) => d.phan) ? [t('Bạn')] : []), t('{n} lớp', { n: soLop }), ...(soBai ? [t('còn {n} bài', { n: soBai })] : [])].join(' · ')}>
+      <NhomDau id="lich-test-no-than" qua={soBai > 0} mo={mo} onMo={onMo} tieuDe={t('Quá hạn chấm')} phu={<span className="inline-flex items-center gap-1.5">{no.some((d) => d.phan) && t('Bạn')}<BadgeMo so={soLop} chu={t('{n} lớp', { n: soLop })} />{soBai > 0 && <BadgeTabSo b={{ so: soBai, n: 0, quaHan: 0, ganHan: 0, bai: { n: soBai, quaHan: soBai } }} />}</span>}>
         {/* Cùng bộ cột với hàng lớp — các mục thẳng cột. Bấm cả hàng (hoặc mũi) mở lưới ngay dưới hàng. */}
         <table className="lt-bang lt-tach w-full text-sm bang-dinh" style={{ tableLayout: 'fixed' }}>
           {gon ? <colgroup><col /></colgroup> : <ColLichTest />}

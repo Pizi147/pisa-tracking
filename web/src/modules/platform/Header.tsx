@@ -287,7 +287,7 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
           {nhomTim.filter((n) => n.so > 0).map((n) => (
             <li key={n.key} role="none" className="contents">
               {/* GD-5 (R5.2 #57, mockup ⑤ A2): nhãn nhóm cùng dáng ô chọn có tìm chung (`.oc-nhom`: tên + số mờ, dính đầu khi cuộn). */}
-              <span aria-hidden className="oc-nhom">{n.ten} <span className="so">{n.tong ?? n.so}</span></span>
+              <span aria-hidden className="oc-nhom">{n.ten} <span className="so-dem">{n.tong ?? n.so}</span></span>
               <ul role="none" className="list-none m-0 p-0">{n.dong}</ul>
               {n.key === 'hv' && conHv && <Link to={`/hoc-vien?q=${encodeURIComponent(q.trim())}`} className="link flex min-h-[36px] items-center px-3 text-[13px]"
                 onMouseDown={(e) => e.preventDefault()} onClick={() => { setQ(''); setMoTim(false); setMoTimDt(false); }}>{t('Xem tất cả ›')}</Link>}

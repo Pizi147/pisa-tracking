@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
-import { DauQuaHan } from '../../ui/Nhan.tsx';
+import { DauQuaHan, BadgeMo, BadgeTabSo } from '../../ui/Nhan.tsx';
 import { TheYeuCau } from './TheYeuCau.tsx';
 import { phanCon } from './PhanYeuCau.tsx';
 import { LichSuYeuCau } from './LichSuYeuCau.tsx';
@@ -69,10 +69,9 @@ export function DsDuyet({ ds, tatCa, ...c }: { ds: readonly TheYeuCauDto[]; /** 
     <div className="dyc"><div className={cot ? 'dyc2-ds' : 'dyc-ds'} aria-label={t('Yêu cầu chờ duyệt')}>
       {nhom.map(([ten, the, du]) => {
         const qua = du.filter((y) => y.trangThai === 'cho' && !!y.hanDuyet && y.hanDuyet < homNay).length;
-        const gan = !qua && du.some((y) => y.trangThai === 'cho' && !!y.hanDuyet && mucHan(y.hanDuyet, homNay) === 'sap');   // N349
         return (
           <section key={ten} className="dyc-nhom" aria-label={ten}>
-            <div className="dyc-dau"><h3>{ten}</h3><span>{t('{n} yêu cầu', { n: du.length }).split(/(\d+)/).map((x, i) => (gan && i === 1 ? <b key={i} className="dyc-gan">{x}</b> : x))}{qua > 0 && <> · <span className="dyc-qua">{t('{quaHan} quá hạn', { quaHan: qua })}</span></>}</span></div>
+            <div className="dyc-dau"><h3>{ten}</h3><BadgeMo so={du.length} />{qua > 0 && <BadgeTabSo b={{ so: qua, n: du.length, quaHan: qua, ganHan: 0 }} />}</div>
             {the.map((y) => (cot ? <DongCot key={y.id} y={y} lan={lan.get(y.id)} {...c} /> : <DongYc key={y.id} y={y} nhom={ten} lan={lan.get(y.id)} {...c} />))}
           </section>
         );

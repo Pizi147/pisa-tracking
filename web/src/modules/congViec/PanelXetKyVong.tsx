@@ -10,6 +10,7 @@ import { tenLoaiPa, REGULAR_SKILLS, mocThuong, tutorHvMacDinh, skillShort as ten
 import { useXemViec } from './khoVuaSinh.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { t } from '@shared/i18n/index.ts';
+import { BadgeMo } from '../../ui/Nhan.tsx';
 
 type Em = {
   id: number; ten: string; lopId: number; lopFtId: number | null; lopFt: string | null; daChuyen: boolean; moTay: boolean; /** Lệnh Lên FT mới nhất từ lớp này. */ lenh: number;
@@ -132,7 +133,7 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
       {nap.loi ? <div className="pt-4"><ErrorState message={nap.loi.message} hint={nap.loi.hint} status={nap.loi.status} onRetry={() => void tai()} /></div>
         : !nap.ds ? <div className="pt-4"><Skeleton rows={6} /></div> : nhom.map(({ lop, nguong, sua, em }) => (
           <section key={lop.id} aria-label={lop.code}>
-          {nhom.length > 1 && <h3 className="mb-0 mt-4 text-sm font-semibold">{lop.code} · {t('{n} HV', { n: em.length })}</h3>}
+          {nhom.length > 1 && <h3 className="mb-0 mt-4 flex items-center gap-1.5 text-sm font-semibold">{lop.code} <BadgeMo so={em.length} /></h3>}
           <div className={`kv-bang ${nhom.length > 1 ? 'mt-2' : 'mt-4'}`} role="table" aria-label={t('Xét kỳ vọng')}>
             <div className="kv-hang kv-dau" role="row">
               <span role="columnheader">{t('HV')}</span>

@@ -1,6 +1,7 @@
 import { useApi } from '../../lib/useApi.ts';
 import { t } from '@shared/i18n/index.ts';
 import type { TepDinhKem } from './kieu.ts';
+import { BadgeMo } from '../../ui/Nhan.tsx';
 
 /**
  * TEP-XU-LY (N116 ③, mockup v31 a3c): "Từ vi phạm · n" — tệp của các vi phạm đang tick (`GET /students/:id/y-thuc/tep-vi-pham?ids=`, đọc lại khi đổi tick),
@@ -14,7 +15,7 @@ export function TepTuViPham({ studentId, ids, bo, onBo, khoa }: { studentId: num
   const doi = (id: number) => { const n = new Set(bo); if (n.has(id)) n.delete(id); else n.add(id); onBo(n); };
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-      <span className="text-xs font-semibold text-faint">{t('Từ vi phạm · {n}', { n: ds.filter((x) => !bo.has(x.id)).length })}</span>
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-faint">{t('Từ vi phạm')}<BadgeMo so={ds.filter((x) => !bo.has(x.id)).length} /></span>
       {ds.map((x) => {
         const da = bo.has(x.id);
         return (

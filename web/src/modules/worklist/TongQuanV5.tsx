@@ -141,12 +141,6 @@ export const kyChu = (k: { tu: string; den: string }) => `${tuanLich(k.tu)} – 
 /** Ô "Thi tháng này": định nghĩa vào ⓘ. */
 const LUAT_THI = t('HV có ngày thi thật đã chốt trong tháng này.');
 
-/** Số đếm đầu khối (⑤ G2): khung viền nhỏ cạnh tên khối — "Chờ duyệt 10", "Lớp cần chú ý 4". */
-export const DemDau = ({ n }: { n: number }) => (
-  <span className="ml-2 inline-flex h-[22px] min-w-[22px] items-center justify-center rounded border px-[7px] align-middle text-xs font-semibold tabular-nums text-[color:var(--text)]"
-    style={{ borderColor: 'var(--line-strong)', background: 'var(--surface)' }}>{n}</span>
-);
-
 export const tyLeGv = (o: OPtGv | undefined): TyLeV5 | null => (!o || o.k === 'na' ? null : o.k === 'rong' ? { dat: 0, mau: 0 } : { dat: o.dung, mau: o.tong, ...(o.pt != null ? { pt: o.pt } : {}) });
 export const gopKq = (kq: Record<string, OPtGv>): TyLeV5 | null => {
   const so = Object.values(kq).filter((o): o is Extract<OPtGv, { k: 'so' }> => o.k === 'so');

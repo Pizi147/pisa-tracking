@@ -13,7 +13,7 @@ import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { NutSaoChep } from '../../ui/NutSaoChep.tsx';
 import { fmtDate, skillLabel, skillShort } from '../../lib/format.ts';
-import { OTrong, BadgeMo, CHIP_VUONG, ChipKy } from '../../ui/Nhan.tsx';
+import { OTrong, BadgeMo, ChipKy } from '../../ui/Nhan.tsx';
 import { ChonKyNang } from './ProfilePage.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { O_TRONG, tiSo,
@@ -228,7 +228,7 @@ export function AccountsAdmin() {
           )}
         </div>
       )}
-      <Card title={dienThoai ? undefined : <>{t('Tài khoản')} <span className={`${CHIP_VUONG} ml-1`} style={{ borderColor: 'var(--line-strong)' }}>{dangLoc ? tiSo(rows.length, goc.length) : rows.length}</span></>} bodyClass="p-0"
+      <Card title={dienThoai ? undefined : <>{t('Tài khoản')} <span className="so-dem ml-1">{dangLoc ? tiSo(rows.length, goc.length) : rows.length}</span></>} bodyClass="p-0"
         action={dienThoai ? undefined : <span className="flex flex-wrap items-center gap-1.5">{doanDangDung}{nutTao}</span>}>
         {/* PR-BC L3: hàng lọc ngay dưới tiêu đề Card, trên bảng (≥ 640 px; điện thoại: hàng tìm + "Lọc" ở trên). */}
         {!dienThoai && (
@@ -253,7 +253,7 @@ export function AccountsAdmin() {
               <button type="button" aria-expanded={!dongNhom.has(g.key)} onClick={() => moDongNhom(g.key)}
                 className="flex min-h-[44px] w-full appearance-none items-center gap-2 border-0 border-t bg-[color:var(--surface-2)] px-4 text-left text-sm font-semibold text-slate-100 first:border-t-0"
                 style={{ borderColor: 'var(--line)' }}>
-                <MuiChev noi mo={!dongNhom.has(g.key)} />{g.nhan} <span className="font-normal tabular-nums text-slate-400">· {t('{n} người', { n: g.rows.length })}</span>
+                <MuiChev noi mo={!dongNhom.has(g.key)} />{g.nhan} <BadgeMo so={g.rows.length} />
               </button>
               {!dongNhom.has(g.key) && g.rows.map((u) => theTk(u, `${g.key}-${u.id}`))}
             </Fragment>
@@ -294,7 +294,7 @@ export function AccountsAdmin() {
                 <Fragment key={g.key}>
                   <HangNhom mo={!dongNhom.has(g.key)} nhan={g.nhan} soCotDau={soCot}
                     onMo={() => moDongNhom(g.key)}
-                    tieuDe={<span className="text-sm font-semibold text-slate-100">{g.nhan} <span className="font-normal tabular-nums text-slate-400">· {t('{n} người', { n: g.rows.length })}</span></span>} />
+                    tieuDe={<span className="text-sm font-semibold text-slate-100">{g.nhan} <BadgeMo so={g.rows.length} /></span>} />
                   {!dongNhom.has(g.key) && g.rows.map((u) => hang(u, `${g.key}-${u.id}`))}
                 </Fragment>
               )) : rows.map((u) => hang(u, u.id))}

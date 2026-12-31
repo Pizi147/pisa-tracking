@@ -10,7 +10,7 @@ import { useTheNhanManh } from './HopChoDuyet.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { DaiNhom } from '../congViec/DanhSachViec.tsx';
 import { TenGon } from '../congViec/TenGon.tsx';
-import { DauQuaHan } from '../../ui/Nhan.tsx';
+import { DauQuaHan, BadgeTabSo } from '../../ui/Nhan.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { mucHan, nhanThe, type TheYeuCauDto } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -100,8 +100,8 @@ export function DanhSach({ ds, nhanId, reload }: { ds: TheYeuCauDto[]; nhanId: n
         const dong = !!gap[g.k];
         return (
           <section key={g.k} data-muc={`yc-${g.k}`} className="card cvA-sub overflow-clip p-0" aria-label={g.nhan()}>
-            <DaiNhom k="pa-chay" nhan={g.nhan()} chip={`${the.length}${g.k === 'xl' ? ` · ${t('60 ngày')}` : ''}`} mo={!dong} onMo={() => boChuRoi(() => setGap((s) => ({ ...s, [g.k]: !s[g.k] })), t('Bỏ chữ, đóng'))} trungTinh={g.k === 'xl'} chevPhai
-              phuPhai={qua > 0 ? <span className="font-semibold text-late">{t('{n} quá hạn', { n: qua })}</span> : undefined} />
+            <DaiNhom k="pa-chay" nhan={g.nhan()} so={the.length} kem={g.k === 'xl' ? t('60 ngày') : undefined} mo={!dong} onMo={() => boChuRoi(() => setGap((s) => ({ ...s, [g.k]: !s[g.k] })), t('Bỏ chữ, đóng'))} trungTinh={g.k === 'xl'} chevPhai
+              phuPhai={qua > 0 ? <BadgeTabSo b={{ so: qua, n: the.length, quaHan: qua, ganHan: 0 }} /> : undefined} />
             {!dong && <ul className="cvA-sub">{the.map((y) => <DongYc key={y.id} y={y} mo={mo === y.id} nhan={nhanId === y.id} onBam={() => (mo === y.id ? boChuRoi(() => setMo(null), t('Bỏ chữ, đóng')) : boChuRoi(() => setMo(y.id)))} onXong={() => { setMo(null); reload(); }} />)}</ul>}
           </section>
         );

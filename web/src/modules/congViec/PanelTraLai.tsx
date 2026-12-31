@@ -5,7 +5,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel, Truong, useNhap, useXoaNhap } from '../../ui/KhungPanel.tsx';
 import { ChuLuu, dauViec, type TtLuu } from '../../ui/KhuonViec.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
-import { ChipHan } from '../../ui/Nhan.tsx';
+import { ChipHan, BadgeMo } from '../../ui/Nhan.tsx';
 import { BoLocDoan, ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -262,7 +262,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
               Sửa từng vi phạm mở ngay dưới dòng; tệp từ vi phạm; ghi chú GVCN (lần đã thực hiện). Không đổi trang. */}
           {c === 'sua' && caLan && (!lan ? (loiLanTai ? <ErrorState message={loiLanTai.message} hint={loiLanTai.hint} status={loiLanTai.status} onRetry={taiLan} /> : <Skeleton rows={3} />) : (
             <>
-              <Truong nhan={t('Vi phạm của lần · {n}', { n: vChon.length < VI_PHAM_TOI_DA_LAN ? vChon.length : `${vChon.length}/${VI_PHAM_TOI_DA_LAN}` })} as="div" batBuoc loi={lf.loiCua(loiO, 'vi-pham-lan')}>
+              <Truong nhan={t('Vi phạm của lần')} phuNhan={<BadgeMo so={vChon.length < VI_PHAM_TOI_DA_LAN ? vChon.length : `${vChon.length}/${VI_PHAM_TOI_DA_LAN}`} />} as="div" batBuoc loi={lf.loiCua(loiO, 'vi-pham-lan')}>
                 <DsViPham id={lf.oId('vi-pham-lan')}>
                   {dsVpLan.filter((v) => moCu || !cuGap.includes(v.id)).map((v) => {
                     const s = suaVp[v.id];

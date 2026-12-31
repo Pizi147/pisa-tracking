@@ -3,7 +3,7 @@ import { LOAI_HAN_CUA_VIEC, bacDu, tenViecDu, viecKhacCua } from '@shared/domain
 import { t } from '@shared/i18n/index.ts';
 import { MuiChev } from '../../ui/HangNhom.tsx';
 import { boChuRoi } from '../../ui/KhungPanel.tsx';
-import { ChipHan } from '../../ui/Nhan.tsx';
+import { ChipHan, BadgeMo } from '../../ui/Nhan.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { dongDiem, kyNangO } from './DanhSachViec.tsx';
 import { TenGon } from './TenGon.tsx';
@@ -19,7 +19,7 @@ export function ViecKhacHv({ it }: { it: WorkItem }) {
   if (!c || !ds.length) return null;
   return (
     <details className="vk-hv">
-      <summary>{t('Việc khác với HV này · {n}', { n: ds.length })}<MuiChev mo={false} /></summary>
+      <summary>{t('Việc khác với HV này')} <BadgeMo so={ds.length} /><MuiChev mo={false} /></summary>
       <ul>{ds.map((x) => {
         const v = tenViecDu(x);
         return <li key={x.key}><button type="button" data-khoa={x.key} onClick={() => boChuRoi(() => c.mo(x))}>

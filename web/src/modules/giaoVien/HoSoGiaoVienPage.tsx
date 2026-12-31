@@ -11,7 +11,7 @@ import { ChonKyNang } from '../platform/ProfilePage.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { useThamSoUrl } from '../../lib/quayLai.ts';
 import { Card, Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { OTrong, CHIP_TRON, ChipHan, ChipKy } from '../../ui/Nhan.tsx';
+import { OTrong, CHIP_TRON, ChipHan, ChipKy, BadgeMo } from '../../ui/Nhan.tsx';
 import { OSo } from '../../ui/OSo.tsx';
 import { DaiChiSo as DaiChiSoMong, ODai, SoTinh } from '../../ui/DaiChiSo.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
@@ -21,7 +21,7 @@ import { HangTab } from '../../ui/HangTab.tsx';
 import { DuongVe } from '../../ui/ThanhTruocSau.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { CongTac, DemDau, PhanTram, tuMau, tyLeGv, type TyLeV5 } from '../worklist/TongQuanV5.tsx';
+import { CongTac, PhanTram, tuMau, tyLeGv, type TyLeV5 } from '../worklist/TongQuanV5.tsx';
 import { TenCase } from '../cases/SkillBoard.tsx';
 import type { ViewCase } from '../cases/CasePanel.tsx';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
@@ -377,10 +377,10 @@ function KhoiLop({ data, phu }: { data: HoSo; phu: Map<number, string> | null })
   return (
     <Card bodyClass="p-0"
       title={(
-        <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">{t('Lớp đang dạy')}{data.lop.length > 0 && <DemDau n={data.lop.length} />}
+        <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">{t('Lớp đang dạy')}{data.lop.length > 0 && <BadgeMo so={data.lop.length} />}
           {data.lop.length > 0 && (
             <span className="text-[13px] font-normal text-slate-400">
-              {t('lớp')} · <OSo giaTri={data.tongHocVien} tieuDe={t('Học viên đang học')} nguon={nguon(id, 'cot=hoc-vien')} className={vung} /> {donViHv(data.tongHocVien)}
+              <OSo giaTri={data.tongHocVien} tieuDe={t('Học viên đang học')} nguon={nguon(id, 'cot=hoc-vien')} className={vung} /> {donViHv(data.tongHocVien)}
             </span>
           )}
           <NutLuat label={t('Lớp đang dạy')}>{t('Phân công đang hiệu lực. Chưa nhập · Quá hạn: bài Test của lớp chưa nhập điểm, tính tới hôm nay — bấm số xem từng bài và hạn.')}</NutLuat>
@@ -701,7 +701,7 @@ function KhoiBoTro({ ds }: { ds: BoTroHs[] }) {
     return x.hanMiniTest ? <ChipHan loai="mini-test" han={x.hanMiniTest} vien /> : <OTrong />;
   };
   return (
-    <Card title={<span className="inline-flex items-center">{t('HV đang bổ trợ')}<DemDau n={ds.length} /></span>} bodyClass="p-0">
+    <Card title={<span className="inline-flex items-center gap-2">{t('HV đang bổ trợ')}<BadgeMo so={ds.length} /></span>} bodyClass="p-0">
       <Bang ten={t('HV đang bổ trợ')} deu khung={false} khoa={(x) => x.hvId} hang={ds}
         cot={[
           { key: 'ten', nhan: t('Học viên'), kieu: 'ten', linhHoat: true, rong: 220 },

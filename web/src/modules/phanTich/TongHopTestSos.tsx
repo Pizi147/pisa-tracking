@@ -406,7 +406,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
   const ruot = error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
     : tai ? <div className="p-4"><Skeleton rows={dienThoai ? 4 : 8} /></div> : rong;
   const dauBang = (
-    <DauThe ten={t('Xem theo')} dem={!ruot && data ? demTheo(theo, data.hang.length) : undefined} cachTinh={cachTinh} doan={(
+    <DauThe ten={t('Xem theo')} dem={!ruot && data ? data.hang.length : undefined} cachTinh={cachTinh} doan={(
       <div role="group" aria-label={t('Xem theo')} className={DOAN}>
         {XEM_THEO.filter(([k]) => k !== 'cn' || !anCotChiNhanh || theo === 'cn').map(([k, nhan]) => (
           <button key={k} type="button" aria-pressed={theo === k} className={doanNut(theo === k)} onClick={() => theo !== k && setTheo(k)}>{nhan}</button>

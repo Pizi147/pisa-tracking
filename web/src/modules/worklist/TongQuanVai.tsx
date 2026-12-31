@@ -9,7 +9,7 @@ import { Card, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { VUNG_BAM_SO } from '../../ui/SoLieu.tsx';
 import { OSo } from '../../ui/OSo.tsx';
-import { OTrong, CHIP_SOS, CHIP_VUONG, DauQuaHan, GioHan, LOP_MUC_HAN, lopSos } from '../../ui/Nhan.tsx';
+import { OTrong, CHIP_SOS, CHIP_VUONG, DauQuaHan, GioHan, LOP_MUC_HAN, lopSos, BadgeMo, BadgeTabSo } from '../../ui/Nhan.tsx';
 import { DauViecCongViec, KhungPanel, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { PanelViec } from '../congViec/PanelViec.tsx';
@@ -142,7 +142,7 @@ function PanelDsViec({ tieuDe, phu, nhom: nhomSong, chan, onDong }: MoPanel & { 
         {nhom.map((g) => (
           <section key={g.khoa} className="overflow-hidden rounded-lg border" style={{ borderColor: 'var(--line)' }}>
             <h3 className="m-0 flex items-baseline gap-2 border-b px-3.5 py-2.5 text-base font-bold text-slate-100" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
-              {g.ten}<span className={`text-[13px] font-semibold ${g.viec.every((x) => x.urgency === 'overdue') ? 'text-late' : 'text-dim'}`}>{t('{n} việc', { n: g.viec.length })}</span>
+              {g.ten}{g.viec.every((x) => x.urgency === 'overdue') ? <BadgeTabSo b={{ so: g.viec.length, n: g.viec.length, quaHan: g.viec.length, ganHan: 0 }} /> : <BadgeMo so={g.viec.length} />}
             </h3>
             <ul className="m-0 list-none p-0">
               {g.viec.map((x) => {

@@ -444,8 +444,8 @@ export function ClassYThucCard({ classId, phan, thuong = false }: { classId: num
           </div>
         ) : (
           <div className="pb-4">
-            {(thToi.length > 0 || sosToi.length > 0) && <NhomLop tieu={tieuToi} dem={t('{n} lượt', { n: thToi.length + sosToi.length })}>{thToi.map(veTh)}{sosToi.map(veSos)}</NhomLop>}
-            {dsKhac.length > 0 && <NhomLop tieu={thToi.length || sosToi.length ? t('Các lượt khác') : t('Các lượt')} dem={t('{n} lượt', { n: dsKhac.length })}>{dsKhac}</NhomLop>}
+            {(thToi.length > 0 || sosToi.length > 0) && <NhomLop tieu={tieuToi} so={thToi.length + sosToi.length}>{thToi.map(veTh)}{sosToi.map(veSos)}</NhomLop>}
+            {dsKhac.length > 0 && <NhomLop tieu={thToi.length || sosToi.length ? t('Các lượt khác') : t('Các lượt')} so={dsKhac.length}>{dsKhac}</NhomLop>}
             {chuaCoLuot.length > 0 && <p className="m-0 mt-3 px-0.5 text-[13px] text-dim"><span className="text-faint">{t('Chưa có lượt:')}</span> {chuaCoLuot.map((e) => e.ten).join(', ')}</p>}
           </div>
         )

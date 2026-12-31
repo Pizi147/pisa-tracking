@@ -1479,7 +1479,7 @@ function DaBoQua({ ds, homNay, onKhoiPhuc }: { ds: ViecDaBoQua[]; homNay: string
   if (!ds.length) return null;
   return (
     <section className="card mt-3.5 overflow-clip p-0" aria-label={t('Đã bỏ qua')}>
-      <DaiNhom k="bo-qua" nhan={t('Đã bỏ qua')} chip={t('{n} việc', { n: ds.length })} mo={mo} onMo={() => setMo((x) => !x)} trungTinh />
+      <DaiNhom k="bo-qua" nhan={t('Đã bỏ qua')} so={ds.length} mo={mo} onMo={() => setMo((x) => !x)} trungTinh />
       {mo && (
         <ul className="m-0 list-none p-0">
           {ds.map((x) => (
