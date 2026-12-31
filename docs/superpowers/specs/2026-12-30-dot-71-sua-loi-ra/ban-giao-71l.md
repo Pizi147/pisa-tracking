@@ -118,6 +118,38 @@ Mười lỗi rà đều đúng. Gốc chung: "PH đang tin gì" tính ở ba ch
 
 Còn lại:
 - Duyệt đề xuất "Ngay hôm nay" rồi Huỷ quyết định đi qua `server/src/duyet/yeuCau.ts` (tệp cấm) nên vẫn bị chặn 409 như cũ. Sửa: bọc `daoLai` bằng `giuLanDaBao` như `hoanTacChuyenNgay.ts`.
-- HV rời lớp ba lần liền mà TVV chưa báo lần nào: vẫn một "Báo lại", kể cả khi HV về đúng lớp PH đã nghe (`canBaoKhiDi`, ghi ở mã).
 - Chưa mở màn thật hộp Chuyển lớp. Để bấm thử cuối: PH đã nghe lớp B, chuyển sang C Ngay hôm nay, có và không tích Bàn giao.
 - `doiTvv` 38 → 39 câu là của Đợt 71k (`goTinVeBaoPh`), trần nâng ở lần này.
+
+## Sửa sau rà lần ba (31/12)
+
+Ba lần vá trước đều sai ở HV đi qua hai lớp vì mỗi đường tính một kiểu. Nay chỉ còn `canBaoPh` (`lienPhongBan.ts`), tính từ mọi quyết định và mọi việc báo PH của HV, dùng cho: quyết, sửa, huỷ, Ngay, tới tuần, TVV mở lại hoặc ghi lại, Hoàn tác, hộp trước khi lưu. Đã bỏ `CHUOI_PH_SQL`, `LENH_VAO_SQL`, `canBaoKhiDi`.
+
+- ① PH đang tin HV ở lớp nào: lần báo xong sau cùng, theo thứ tự TVV ghi, trên mọi lớp đi. Chưa nghe lần nào thì là lớp trước quyết định đầu tiên còn nợ PH một lần báo.
+- ② HV ở hoặc sắp sang lớp nào: quyết định đang chờ, không có thì lớp HV đang ở.
+- ③ Khác nhau thì đúng một việc nói đúng ②, giống nhau thì không việc nào.
+
+| Lỗi rà | Nay | Phép kiểm |
+|---|---|---|
+| P2-6 | Mở lại việc B khi PH đã nghe C: không còn việc sang B. TVV ghi "đã báo C" sau khi HV về B: một việc sang B | 71l-24 |
+| P2-7 | A→B đã chạy mà chưa báo, rồi B→C: đúng một việc sang C, cả Ngay lẫn Từ tuần. Huỷ thì về việc sang B, về lại A thì hết việc | 71l-25 |
+| P2-8 | Việc của quyết định khác đổi thì việc chính của nó tính lại, một lần cho cả lô | 71l-26 |
+| P3-9 | "Huỷ" nghĩa là vẫn ở lớp đi; khung ghi đúng lớp PH nghe cuối | 71l-27 |
+| P3-10 | Lần báo gắn vào quyết định đã đưa HV vào lớp; không có thì bỏ liên kết | 71l-27 |
+| P3-3 | Chỉ gỡ tin "Cập nhật" chưa đọc | 71l-28 |
+| P3-4 | `?rac=` chỉ nhận trong 15 phút sau khi khôi phục | 71h2-14 |
+| Thấy thêm | Quyết định tới tuần mà chưa chạy được bị coi là Ngay nên đóng nhầm việc | 71l-30, CK-8 |
+
+**Chuỗi ngẫu nhiên (71l-29):** 24 chuỗi, 14 bước, hạt giống cố định, ba lớp. ① và ② trong phép kiểm đọc thẳng từ lần ghi của TVV và ghi danh của HV, không qua mã đang kiểm. Mã cũ sai 36 trên 40 chuỗi. Mã mới đúng cả 300 chuỗi 20 bước (`SO_CHUOI=300 SO_BUOC=20`).
+
+**Cần PTA quyết**
+- **Ngay hôm nay và N73.** N73 ghi "Ngay hôm nay" không sinh việc. Theo ③, HV mà PH từng nghe một lần chuyển trước, nay sang lớp khác Ngay, thì TVV có việc "Chuyển lớp". PH chưa nghe lần nào và không còn nợ thì vẫn không có việc. Bản chép thật có 7 HV như vậy từ trước: việc chỉ sinh khi có người đụng tới quyết định hoặc việc báo của HV đó. Muốn giữ N73 trọn vẹn: khi PH đang tin đúng lớp HV rời, lần Ngay coi như PH đã biết.
+
+**Cần PTA biết**
+- 71l-19 đổi: PH chưa nghe C, HV ở C hẹn tuần sang D thì chỉ còn việc sang D (trước là hai việc).
+- PH đã nghe đúng lớp nhưng tuần cũ, TVV chưa kịp báo lại tuần mới mà HV đã sang lớp: việc tự đóng lúc tới tuần.
+- TVV báo xong bước cuối làm việc chính tự xong thì Hoàn tác Ngay vẫn bị từ chối như trước (6 lần trong 300 chuỗi). Dữ liệu không đổi.
+- `TD4-a` của `tocDo.run` đỏ sẵn ở nền ghép `dot-71-lan-2`: chạy mã nền ra đúng các mã băm như vậy. Cần nhận ảnh chụp mới ở nhánh ghép.
+- Trần ghi: phép đo PR-84 vốn chọn trúng HV đi hai lớp. Nay HV thường là 85 câu (mã trước và sau như nhau), HV đi hai lớp có trần riêng 106 (mã trước 99, để việc chính treo mở). `bao_ph` vẫn 39.
+
+**Kết quả:** `prDot71l` 42/42, `prDot71h2` 14/14. 151 tệp liên quan chạy một lượt, hai ca đỏ (CK-7, CK-8) đã sửa; các tệp chạm đường báo PH chạy lại trên mã cuối, 0 đỏ. Chín `kiem-*` và `tsc` máy chủ sạch. Bản chép thật (đã xoá): tính lại cho 359 HV tốn 13 câu, không HV nào có hai việc mở, chạy lần hai không đổi. Chưa chạy `npm run check`, chưa mở màn thật.

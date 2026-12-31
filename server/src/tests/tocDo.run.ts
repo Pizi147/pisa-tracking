@@ -2819,12 +2819,19 @@ await checkAsync('PR-84 · POST /students/:id/transfer tuần sau (1 HV): ra m�
   const tuan = tuanChonDuoc(demoToday())[0];
   const lop = conn.prepare(`SELECT id FROM classes WHERE branch_id = ? AND is_fast_track = 1 AND status = 'active' ORDER BY id LIMIT 3`).all(CN) as { id: number }[];
   const em = conn.prepare(`SELECT e.student_id AS id FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND s.status = 'active'
-      AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = s.id AND l.trang_thai = 'cho') ORDER BY s.id DESC LIMIT 1`).get(lop[0].id) as { id: number };
+      AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = s.id) ORDER BY s.id DESC LIMIT 1`).get(lop[0].id) as { id: number };   // HV đi hai lớp mà PH chưa nghe lần đầu: đo riêng ở dưới
   const moi = await doGhi('QL', `/students/${em.id}/transfer`, { toClassId: lop[1].id, tuan, lyDo: 'Đo PR-84', banGiao: true });
   const de = await doGhi('QT', `/students/${em.id}/transfer`, { toClassId: lop[2].id, tuan, lyDo: 'Đo PR-84', banGiao: true });
   assert(moi.status === 200 && de.status === 200, `${moi.status} / ${de.status} ${JSON.stringify([moi.json, de.json]).slice(0, 300)}`);
   const hoan = await doGhi('QT', `/students/${em.id}/hoan-tac-chuyen-ngay`, { dao: de.json.dao });
   console.log(`      (đo: ra mới ${moi.n} câu · ghi đè ${de.n} câu · Hoàn tác ${hoan.n} câu, mã ${hoan.status})`);
+  /* Đợt 71l: việc báo PH của lần chuyển trước đóng → việc chính của lần đó tính lại, một lần. */
+  const hai = conn.prepare(`SELECT v.student_id AS id, l.lop_dich_id AS lop FROM viec_bao_ph v JOIN lenh_chuyen_lop l ON l.id = v.lenh_chuyen_id JOIN enrollments e ON e.student_id = v.student_id AND e.class_id = l.lop_dich_id AND e.status = 'active'
+      WHERE v.trang_thai = 'mo' AND l.trang_thai = 'da_chuyen' AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop o WHERE o.student_id = v.student_id AND o.id > l.id) ORDER BY v.id LIMIT 1`).get() as { id: number; lop: number } | undefined;
+  assert(hai, 'không có HV đi hai lớp để đo');
+  const x2 = await doGhi('QL', `/students/${hai!.id}/transfer`, { toClassId: lop.find((c) => c.id !== hai!.lop)!.id, tuan, lyDo: 'Đo 71l', banGiao: true });
+  console.log(`      (đo: HV đi hai lớp ${x2.n} câu)`);
+  assert(x2.status === 200 && x2.n <= TRAN_GHI_LO.chuyenTuanSauHaiLop, `HV đi hai lớp: ${x2.status} ${x2.n}`);
   assert(hoan.status === 200 && moi.n <= TRAN_GHI_LO.chuyenTuanSau && de.n <= TRAN_GHI_LO.chuyenTuanSauDe && hoan.n <= TRAN_GHI_LO.hoanTacTuanSau, `${moi.n} / ${de.n} / ${hoan.n}`);
 });
 

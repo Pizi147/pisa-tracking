@@ -16,6 +16,7 @@ import { writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { currentCycle } from '../fasttrack/cycles.ts';
 import { programmeOfClass } from '../normal/regular.ts';
 import { purgeAttachmentsOf } from '../platform/attachments.ts';
+import { HOAN_TAC_PHUT } from '../platform/ghiDao.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { baoNguoiGhi, dongKhiXoaViPham, traLaiCuaViPham } from './traLai.ts';
 import { donViec, dongDotXuLyCu } from '../worklist/giaoViec.ts';
@@ -681,8 +682,8 @@ export function deleteViolation(p: Principal, id: number, /** Hoàn tác Khôi p
     const thungRacId = ghiThungRac(db(), { loai: 'vi_pham', doiTuongId: id, nhan: [nhanNhomViPham(nhomViPham(row)), tenHv, row.student_code].filter(Boolean).join(' · '),
       hocVienId: row.student_id, classId: row.class_id ?? null, nguoi: p.userId, chup,
       phu: { ...(traLaiKhiXoa.mo.length ? { traLai: traLaiKhiXoa } : {}), ...(boSung.length ? { boSung } : {}) } });
-    if (tuRac) db().prepare(`UPDATE thung_rac SET xoa_boi = c.xoa_boi, xoa_luc = c.xoa_luc FROM thung_rac c WHERE thung_rac.id = ?1 AND c.id = ?2 AND c.loai = 'vi_pham' AND c.khoi_phuc_boi = ?3
-        AND EXISTS (SELECT 1 FROM audit_logs a WHERE a.entity_type = 'vi_pham' AND a.action = 'vi_pham.restore' AND a.entity_id = ?4 AND json_extract(a.after_json, '$.thungRacId') = c.id)`).run(thungRacId, tuRac, p.userId, id);
+    if (tuRac) db().prepare(`UPDATE thung_rac SET xoa_boi = c.xoa_boi, xoa_luc = c.xoa_luc FROM thung_rac c WHERE thung_rac.id = ?1 AND c.id = ?2 AND c.loai = 'vi_pham' AND c.khoi_phuc_boi = ?3 AND c.khoi_phuc_luc >= ?5
+        AND EXISTS (SELECT 1 FROM audit_logs a WHERE a.entity_type = 'vi_pham' AND a.action = 'vi_pham.restore' AND a.entity_id = ?4 AND json_extract(a.after_json, '$.thungRacId') = c.id)`).run(thungRacId, tuRac, p.userId, id, new Date(Date.now() - HOAN_TAC_PHUT * 60_000).toISOString());
     writeAudit({
       actorUserId: p.userId, action: 'violation.delete', entityType: 'violation', entityId: id,
       entityLabel: `${row.student_code} · ${nhanNhomViPham(nhomViPham(row))}`,
