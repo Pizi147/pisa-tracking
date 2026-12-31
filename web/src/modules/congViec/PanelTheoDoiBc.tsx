@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { boPhanBc, tenOTrong, cotMinhViet, daysBetween, ngayNgan } from '@shared/domain/index.ts';
+import { boPhanBc, tenOTrong, cotMinhViet, daysBetween, mucTienDo, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { invalidate } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
@@ -19,6 +19,7 @@ import { ConTrongBc, useThamKhao } from '../classes/VietBc.tsx';
 import { NgaySinh } from '../classes/TenEm.tsx';
 import { guiDotBc, lamMoiBaoCaoPh } from '../classes/HopDotBaoCaoPh.tsx';
 import { MuiChev } from '../../ui/HangNhom.tsx';
+import { lopMuc } from '../../ui/TyLe.tsx';
 
 /** Máy chủ `panelDotBc` (N234 PR-C). */
 type PhanThieu = { khoa: string; ngan: string; hv: number; ai: string[] };
@@ -158,7 +159,7 @@ function DongLop({ l, hanDau, homNay, onMo }: { l: LopDot; /** Hạn ở đầu 
   return (
     <button type="button" data-lop={l.id} className={`lop-d${l.du ? ' du' : ''}`} onClick={onMo}>
       <span className="l1"><b>{l.ma}</b>{l.gvcn && <span className="gvcn">{t('GVCN {ten}', { ten: l.gvcn })}</span>}</span>
-      <span className="du-ph"><Vach a={l.duPhan} b={l.tongPhan} /><span>{t('đủ {a}/{b} phần', { a: l.duPhan, b: l.tongPhan })}</span></span>
+      <span className="du-ph"><Vach a={l.duPhan} b={l.tongPhan} /><span className={lopMuc(mucTienDo(l.duPhan, l.tongPhan, homNay > l.han))}>{t('đủ {a}/{b} phần', { a: l.duPhan, b: l.tongPhan })}</span></span>
       {l.thieu.length > 0 && (
         <span className="thieu-ds">
           {l.thieu.map((p) => (
@@ -218,7 +219,7 @@ function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui
   }
   return (
     <KhungPanel tieuDe={lop.ma} rong="viec" onDong={onDong} quayLai={{ nhan: dich(d.ten), onClick: onLui }}
-      dau={{ loai: t('Việc'), dong2: [lop.gvcn ? t('GVCN {ten}', { ten: lop.gvcn }) : null, t('đủ {a}/{b} phần', { a: lop.duPhan, b: lop.tongPhan })] }}
+      dau={{ loai: t('Việc'), dong2: [lop.gvcn ? t('GVCN {ten}', { ten: lop.gvcn }) : null, <span className={lopMuc(mucTienDo(lop.duPhan, lop.tongPhan, d.homNay > lop.han))}>{t('đủ {a}/{b} phần', { a: lop.duPhan, b: lop.tongPhan })}</span>] }}
       chan={{ chinh: <Link className="btn min-h-[44px] sm:min-h-0" to={`/hoc-vien/lop/${lop.id}?tab=bao-cao-ph${lop.dot ? `&dot=${encodeURIComponent(lop.dot)}` : ''}`}>{t('Mở tab Báo cáo')} ›</Link> }}>
       <div ref={goc} className="pd flex flex-col gap-3 pt-4">
         <OHanKhoi><ChipHan loai="viec-van-hanh" han={d.han} /></OHanKhoi>
@@ -238,7 +239,7 @@ function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui
               cuoi={(
                 <tr className="hang-du">
                   <td className="td" data-kieu="ten">{t('Xong')}</td>
-                  {b.phan.map((p) => { const [x, c] = dem(p.khoa); return <td key={p.khoa} className="td" data-kieu="so">{x}/{c}</td>; })}
+                  {b.phan.map((p) => { const [x, c] = dem(p.khoa); return <td key={p.khoa} className="td" data-kieu="so"><span className={lopMuc(mucTienDo(x, c, d.homNay > lop.han))}>{x}/{c}</span></td>; })}
                 </tr>
               )} />
           </div>
@@ -248,7 +249,7 @@ function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui
             const con = em.filter((e) => can(e, p.khoa) && e.o[p.khoa] !== 'du');
             return (
               <div key={p.khoa} className="phan-k sm:hidden">
-                <div className="pk-dau"><b>{tenPhan(p)}</b><span className={`dem${x === c ? ' tot' : ''}`}>{x}/{c}</span><span className="p2">{tenCotBc(p)} · {t('hạn {ngay}', { ngay: ngayHien(lop.han) })}</span></div>
+                <div className="pk-dau"><b>{tenPhan(p)}</b><span className={`dem ${lopMuc(mucTienDo(x, c, d.homNay > lop.han))}`}>{x}/{c}</span><span className="p2">{tenCotBc(p)} · {t('hạn {ngay}', { ngay: ngayHien(lop.han) })}</span></div>
                 {con.map((e) => <div key={e.id} className="pk-em"><span>{e.ten}</span><OTt o={e.o[p.khoa]} /></div>)}
                 {x === c && <div className="pk-em"><span className="bc-tt xong"><span aria-hidden>✓</span>{t('Đủ {n} HV', { n: c })}</span></div>}
               </div>

@@ -11,7 +11,7 @@ import { mucSosTheoNhan } from '../../lib/format.ts';
 import { ChamSpeakingMuc } from './ChamSpeakingMuc.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import {
-  CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, mucCuaViec, gopLuuTru, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacDu, nhanMucCv, deadlineView, hanHien, laCham, laKhan, laViecChamCheo, viecCaLop, mucHanDong, tuanLich, type MucTab,
+  CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, mucCuaViec, gopLuuTru, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacDu, nhanMucCv, deadlineView, hanHien, laCham, laKhan, laViecChamCheo, viecCaLop, mucHanDong, mucTienDo, tuanLich, type MucTab,
   mauMuc, tenMonNgan, tenViecDu, chuDuTen, type TenViecDu,
   TEN_GAN_TVV, tenGon,
 } from '@shared/domain/index.ts';
@@ -23,6 +23,7 @@ import { TenGon } from './TenGon.tsx';
 import { MuiChev } from '../../ui/HangNhom.tsx';
 import { NutXemThem } from '../../ui/PhanTrang.tsx';
 import { BacVp } from '../../ui/BadgeDuKien.tsx';
+import { lopMuc } from '../../ui/TyLe.tsx';
 
 
 
@@ -651,6 +652,7 @@ const DauXong = ({ daXong }: { daXong: boolean; gach?: boolean }) => (daXong ? <
 
 /** MỘT DÒNG (mọi loại việc, mọi vai) — CV-1 (mockup v30 `.v`): Lớp · HV · Chi tiết · (Phụ trách) · Hạn. */
 function DongA({ it, muc, cha, ...dong }: ChungDong & { it: WorkItem; /** Tên đầu mục chứa dòng (null = mục theo hạn). */ muc: string | null; /** N409: dòng một HV trong nhóm "n HV" — chữ dòng nhóm đã ghi (tên việc, lý do, bậc) thì dòng này không ghi lại. */ cha?: readonly string[] }) {
+  const { homNay, gioNay } = useNgayNghiepVu();
   /* YT-3 (N91, mockup v30 b4): việc chính "SOS · {HV}" — việc con của người xem LỒNG SẴN dưới dòng (không bung / gập); bấm dòng mở panel việc chính. */
   const laCha = it.key.startsWith('sos_cha:');
   const [moDong, setMo] = useState(laCha);
@@ -678,8 +680,10 @@ function DongA({ it, muc, cha, ...dong }: ChungDong & { it: WorkItem; /** Tên �
   /* [XM7] #2070 (SUA-GOP-2511): một em → ô lớp + ô em ghi đúng lớp · tên em (máy chủ trả `emBoSung`); nhiều em giữ "n HV", panel ghi tên + lớp từng em. */
   const motBs = boSung && it.emBoSung?.length === 1 ? it.emBoSung[0] : null;
   const soEm = diem ? diem.n : gop ? emCon : chamS ? it.count ?? 0 : it.emTen?.length ? it.count ?? it.emTen.length : soTong || it.count || 0;
+  /* N590: tiến độ viết Báo cáo PH — đủ = xanh, quá hạn chưa đủ = đỏ. */
+  const tiSoBc = it.hvBc ? t('{a}/{b} HV', { a: daXong ? it.hvBc.tong : it.hvBc.du, b: it.hvBc.tong }) : null;
   const aiChu = cham ? t('{n} bài', { n: it.soBai ?? 0 }) : it.gopHien ? it.actionLabel!.split(' · ').map((x) => dich(x)).join(' · ')   // "3 HV" · "1 HV · 2 việc" (`gopDeHien`), chỉ đếm HV chưa xong
-    : motEm ? tenEm : it.gopLop && it.soBai ? t('{n} bài', { n: it.soBai }) : soEm === 1 && it.tenHv?.length === 1 ? it.tenHv[0] : it.hvBc ? t('{a}/{b} HV', { a: daXong ? it.hvBc.tong : it.hvBc.du, b: it.hvBc.tong }) : (it.group === 'bao_cao_ph' && !it.tenHv) || it.group === 'chot_len_ft' ? null /* việc của cả lớp, đếm 1: "n HV" là n việc (N409) */ : soEm ? it.group === 'score' && !daXong && (it.soBai || diem?.mon.length === 1) ? t('{n} bài', { n: it.soBai || soEm }) /* K2-L13: Chấm Test luôn đếm bài, một hay nhiều kỹ năng (khung v75) */ : t('{n} HV', { n: soEm }) : null;
+    : motEm ? tenEm : it.gopLop && it.soBai ? t('{n} bài', { n: it.soBai }) : soEm === 1 && it.tenHv?.length === 1 ? it.tenHv[0] : tiSoBc ? tiSoBc : (it.group === 'bao_cao_ph' && !it.tenHv) || it.group === 'chot_len_ft' ? null /* việc của cả lớp, đếm 1: "n HV" là n việc (N409) */ : soEm ? it.group === 'score' && !daXong && (it.soBai || diem?.mon.length === 1) ? t('{n} bài', { n: it.soBai || soEm }) /* K2-L13: Chấm Test luôn đếm bài, một hay nhiều kỹ năng (khung v75) */ : t('{n} HV', { n: soEm }) : null;
   /* N551: dòng đợt Báo cáo PH — một lớp: Lớp = mã lớp, HV = "Thiếu báo cáo"; nhiều lớp: "Thiếu 8 / 12 lớp" chiếm cả ô Lớp và ô HV (`gomBc`), mã lớp thiếu ở title. */
   const nhomLop = !!it.gopHien && it.group === 'bao_cao_ph';   // N578: "n lớp" chiếm ô Lớp + ô HV, xổ ra dòng từng lớp có mã lớp
   const dotBc = it.group === 'bc_ph_dot', gomBc = nhomLop || (dotBc && !it.studentName);
@@ -697,6 +701,7 @@ function DongA({ it, muc, cha, ...dong }: ChungDong & { it: WorkItem; /** Tên �
   const tenNut = dotBc ? dich(it.statusLabel) : tenViecKl ? bacDu(tenDu) : motBs ? motBs.ten : aiChu ?? (it.group === 'mgmt' ? it.hocVienLienQuan ?? tenDu : t('Cả lớp'));   // không HV, không số HV = việc của cả lớp
   /* Đợt 25 c10: ô HV đang ghi TÊN VIỆC → hiện đủ chữ (chiếm cả cột Việc khi cột đó trống, dài nữa thì xuống dòng), không rút như tên người. */
   const laTenViec = tenViecKl || (it.group === 'mgmt' && !aiChu && !it.hocVienLienQuan);
+  const mauTi = tiSoBc && aiChu === tiSoBc ? lopMuc(mucTienDo(daXong ? it.hvBc!.tong : it.hvBc!.du, it.hvBc!.tong, !daXong && mucHanDong({ ...it, ...hanHien(it) }, homNay, gioNay) === 'qua')) : '';
   const tenCha = chuO(it, null, dong.xong, daXong), chaChu = [tenCha.viec, tenCha.dau, tenCha.nhat, kt0, it.bac].filter((x): x is string => !!x);
   return (
     <div className="cvA-sub">
@@ -706,7 +711,7 @@ function DongA({ it, muc, cha, ...dong }: ChungDong & { it: WorkItem; /** Tên �
         <span className="cvA-ai">
           <button type="button" className="cvA-ten" title={(gomBc && !nhomLop && it.contextLabel) || (motEm ? tenEm : tenNut) || undefined} aria-expanded={con && !laCha ? mo : undefined} aria-controls={con && mo ? maDs : undefined}
             aria-current={dangChon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); bam(); }}>
-            <DauXong daXong={daXong} /><span>{laTenViec || dotBc ? tenNut : <TenGon ten={(motEm ? tenEm : tenNut) ?? ''} />}</span>{con && !laCha && <MuiChev noi nho mo={mo} />}
+            <DauXong daXong={daXong} /><span className={mauTi || undefined}>{laTenViec || dotBc ? tenNut : <TenGon ten={(motEm ? tenEm : tenNut) ?? ''} />}</span>{con && !laCha && <MuiChev noi nho mo={mo} />}
           </button>
           <NhanDong it={it.bac && cha?.includes(it.bac) ? { ...it, bac: undefined } : it} daXong={daXong} />
         </span>
