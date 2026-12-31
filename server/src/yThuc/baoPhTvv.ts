@@ -72,6 +72,7 @@ export const LY_DO_HE_THONG = { system_thu_hoi: 'Xử lý đã thu hồi', syste
   system_lenh_huy: 'Quyết định chuyển lớp đã huỷ', system_chuyen_ngay: 'Đã chuyển lớp ngay hôm nay', system_lenh_khoi_phuc: 'Quyết định chuyển lớp đã khôi phục',
   /* S3 L30 (chủ SP 07/12): bỏ tích "Cần bàn giao" — lệnh vẫn chạy, không tuyến việc; tích lại thì mở lại. */
   system_khong_ban_giao: 'Chuyển lớp không cần bàn giao',
+  system_lenh_da_chay: 'HV đã sang lớp khác',   // Đợt 71l
   system_dung_tuyen: 'Việc chính đã dừng',   // Đợt 63d (N167)
   /* N78 (chủ SP 28/11): việc Trao đổi gia đình chưa ai ghi — GVCN đưa việc của lượt về chờ xác nhận (Hoàn tác / Đưa lại) → đóng theo, GVCN xác nhận lại thì mở lại. */
   system_cho_buoc_dau: 'Chờ GVCN xác nhận lại',
@@ -171,6 +172,26 @@ function chuongViecMoi(ds: readonly any[]): void {
     han: n.han,
     title: `Việc mới · ${tenTin('bao_ph', tenBaoPh(n.ve, n.ten.size === 1 ? [...n.ten.values()][0] : `${n.ten.size} HV: ${[...n.ten.values()].join(', ')}`))}`.slice(0, 300), body: n.cau,
     duong: n.ten.size === 1 ? duongTinViec('bao_ph', n.id, true) : '/cong-viec' })));
+}
+
+/**
+ * TRONG tx: các việc `ids` sắp có tin mới → tin "Việc mới" cũ của chúng gỡ (đã đọc thì gửi lại không hiện); tin chung nhiều HV chỉ bớt HV đó, khoá và đường dẫn sang việc của HV còn lại.
+ * ponytail: đọc mọi tin `bao-ph-moi:` (chỉ lúc "Báo lại · Huỷ" mở lại, hiếm); nhiều tin quá thì lọc thêm theo người giữ.
+ */
+export function botTinBaoPh(ids: readonly number[]): void {
+  const bo = db().prepare(`SELECT id, student_id AS sid, tao_luc AS luc FROM viec_bao_ph WHERE id IN (${DS_JSON})`).all(JSON.stringify(ids)) as { id: number; sid: number; luc: string }[];
+  const tin = db().prepare(`SELECT n.id, n.dedup_key AS k, n.title, n.hv FROM notifications n WHERE n.dedup_key >= 'bao-ph-moi:' AND n.dedup_key < 'bao-ph-moi;' AND EXISTS (SELECT 1 FROM json_each(?) j
+      WHERE n.dedup_key LIKE '%:' || (j.value ->> 'luc') AND (n.dedup_key = 'bao-ph-moi:' || (j.value ->> 'id') || ':' || (j.value ->> 'luc') OR EXISTS (SELECT 1 FROM json_each(COALESCE(n.hv, '[]')) h WHERE h.value = j.value ->> 'sid')))`)
+    .all(JSON.stringify(bo)) as { id: number; k: string; title: string; hv: string | null }[];
+  for (const n of tin) {
+    const luc = n.k.split(':').slice(2).join(':'), con = (JSON.parse(n.hv ?? '[]') as number[]).filter((s) => !bo.some((b) => b.luc === luc && b.sid === s));
+    /* Việc của HV còn lại, cùng lần sinh. */
+    const viec = !con.length ? [] : db().prepare(`SELECT v.id, v.student_id AS sid, s.full_name AS ten FROM json_each(?) j JOIN viec_bao_ph v ON v.student_id = j.value AND v.tao_luc = ? JOIN students s ON s.id = v.student_id GROUP BY v.student_id ORDER BY j.key`).all(JSON.stringify(con), luc) as { id: number; sid: number; ten: string }[];
+    if (!viec.length) { db().prepare('DELETE FROM notifications WHERE id = ?').run(n.id); continue; }
+    const giu = viec.find((v) => n.k === `bao-ph-moi:${v.id}:${luc}`) ?? viec[0], mot = viec.length === 1;
+    db().prepare('UPDATE notifications SET dedup_key = ?, entity_id = ?, hv = ?, title = ?, duong = ? WHERE id = ?').run(`bao-ph-moi:${giu.id}:${luc}`, giu.id, JSON.stringify(viec.map((v) => v.sid)),
+      n.title.replace(/\d+ HV: [\s\S]*$/, () => (mot ? viec[0].ten : `${viec.length} HV: ${viec.map((v) => v.ten).join(', ')}`)).slice(0, 300), mot ? duongTinViec('bao_ph', giu.id, true) : '/cong-viec', n.id);
+  }
 }
 
 /** Vế nói lớp mới, tuần vào trong câu `cauBaoPh`. */
@@ -873,7 +894,7 @@ export function moLaiBaoPh(p: Principal, id: number, o: { traVe?: boolean } = {}
     if (v.phoi_hop_id != null) traHanKhiMoLai(v.phoi_hop_id);   // PR-25 N179 ①: Xong lúc đề nghị bỏ đang chờ → Mở lại trả hạn tạm
     ghiLan('bao_ph', id, 'mo_lai', null, null, p.userId);
     boNguoiLucXong(`bao-ph:${id}`);   // XM-2
-    baoPhTheoLenhCho(v.lenh_chuyen_id);
+    baoPhTheoLenhCho(v.lenh_chuyen_id, id, p.userId);
     /* N279 ④: kết quả vừa rút lại → tin "Có kết quả" CHƯA đọc của nó gỡ (xong lại gửi một tin mới, không thành hai). Tin gộp nhiều việc mang id việc đầu. */
     db().prepare('DELETE FROM notifications WHERE read_at IS NULL AND dedup_key >= ? AND dedup_key < ?').run(`gv:bao_ph:${id}:ket_qua:`, `gv:bao_ph:${id}:ket_qua;`);
     rutTinVp(v.student_id, id);
@@ -1110,7 +1131,7 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
     /* B-6 (N24 ②): ghi lại lần liên hệ trên việc đã bỏ = việc mở lại / xong → xoá dấu "bỏ" (không vừa xong vừa mang lý do bỏ). */
     db().prepare('UPDATE viec_bao_ph SET trang_thai = ?, bo_ly_do = NULL, bo_ly_do_chu = NULL, bo_boi = NULL, bo_luc = NULL WHERE id = ?').run(sau, id);
     nguonTheoViecTvv(p, x, sau, { ngay, ghiChu });   // BAOPH-0: lượt Phối hợp / Xét lại đọc kết quả TVV
-    baoPhTheoLenhCho(x.lenh_chuyen_id);
+    baoPhTheoLenhCho(x.lenh_chuyen_id, id, p.userId);
     let tinGui: TinMoi | null = null;
     if (x.tinh_hinh_id != null) {
       /* TINH-HINH: kết quả về GV đã báo (chuông khi Đã báo PH). */
@@ -1199,7 +1220,7 @@ export function khoiPhucViecBaoPh(p: Principal, id: number): ViecBaoPhView {
     if (!r) nguonTheoViecTvv(p, x, 'mo');   // BAOPH-0: bản ghi đảo đã trả cả nguồn; cách cũ mở nguồn theo
     writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph_khoi_phuc', entityType: 'discipline_measure', entityId: x.measure_id,
       entityLabel: `${x.student_code} · khôi phục Trao đổi với PH · ${x.nhan}`, before: { trangThai: 'bo', lyDo: x.bo_ly_do, chu: x.bo_ly_do_chu ?? null }, after: { trangThai: 'mo' } });
-    baoPhTheoLenhCho(x.lenh_chuyen_id);
+    baoPhTheoLenhCho(x.lenh_chuyen_id, id, p.userId);
     dongBoViecChinh({ baoPh: [id] , boi: p.userId });   // S3 D1
   });
   return xemViecBaoPh(p, id);

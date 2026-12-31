@@ -26,7 +26,7 @@ import { LO_LENH_SQL } from '../worklist/hieuLuc.ts';
 import { TIN_ADMIN_SQL } from '../worklist/viecAdmin.ts';
 import { hoiBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { moLaiLop } from './xoaKetThucLop.ts';
-import { traAdminChuyen } from './lienPhongBan.ts';
+import { giuLanDaBao, traAdminChuyen } from './lienPhongBan.ts';
 import { boDongLuot } from './tinLuotChuyen.ts';
 import { baoHenNghi, laNghi } from './henNghi.ts';
 import { LOAI_TUAN_SAU, goTinDeXuat, khacQuyetDinh, hoanTacLenhTuanSau, raLenhCoHoanTac } from './hoanTacLenh.ts';
@@ -324,7 +324,9 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
         .all(JSON.stringify(dsEm)) as { student_id: number; class_id: number }[]).map((r) => [r.student_id, r.class_id]));
       /* Đề xuất mới gửi ở lớp vừa rời (lớp đích) tự đóng trước — mỗi HV một đề xuất chờ. */
       if (x.deXuat.length) dongDeXuatCho(x.deXuat.map((y) => y.doi_tuong_id), p.userId);
-      daoLai(conn, x.g, p.userId);
+      const giu = giuLanDaBao(x.g);
+      daoLai(conn, giu.g, p.userId);
+      giu.sauDao();
       goTinDeXuat(x.deXuat);
       traAdminChuyen((JSON.parse(g.du_lieu) as { bang: string; truoc: any[] }[]).filter((m) => m.bang === 'lenh_chuyen_lop').flatMap((m) => m.truoc.filter((l) => l.trang_thai === 'cho').map((l) => l.id as number)), p.userId);   // N569
       /* Hẹn Tạm dừng / Kết thúc học chờ lại: ai mất tin hẹn chưa đọc vì lần này thì có lại. */
