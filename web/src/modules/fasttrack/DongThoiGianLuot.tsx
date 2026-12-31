@@ -1,5 +1,5 @@
 import { DsLichSu, lucNgan } from '../../ui/LichSuThayDoi.tsx';
-import { CHU_THAO_TAC, docTuanLich, tenMon, tuanLich } from '@shared/domain/index.ts';
+import { O_TRONG, CHU_THAO_TAC, docTuanLich, tenMon, tuanLich } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -45,7 +45,7 @@ export function DongThoiGianLuot({ history, scoreHistory, lichSuCase = [], ct = 
   const dong = dongSan ?? dongLuot({ history, scoreHistory, lichSuCase, ct, homNay });
   return (
     <DsLichSu gioiHan={gioiHan} dong={dong.map((d) => ({
-      key: d.key, gio: d.at ? lucNgan(d.at) : '—', ai: d.ai, viec: d.mon ? `${d.viec} · ${d.mon}` : d.viec, cu: d.cu, moi: d.moi,
+      key: d.key, gio: d.at ? lucNgan(d.at) : O_TRONG, ai: d.ai, viec: d.mon ? `${d.viec} · ${d.mon}` : d.viec, cu: d.cu, moi: d.moi,
       phu: [d.lyDo && t('Lý do: {lyDo}', { lyDo: dich(d.lyDo) })],
     }))} />
   );

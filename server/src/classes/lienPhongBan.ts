@@ -19,7 +19,7 @@
 import { DS_JSON, chenNhieuDong, db, tx } from '../db.ts';
 import type { BanGhiDao } from '../platform/ghiDao.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
-import { CHOT_NHAN_TIN_CU, LUAT_QUA_HAN, PERMISSIONS, TEN_VIEC_NHAN_TIN, CO_PHIEU_SQL, LENH_TRUOC_QUAY_LAI_SQL, dongBanGiao, hanBanGiaoLenh, hanBaoPh, hanChuNhat, hanNhanTin, hanTruocTuanVao, lenhDemHv, mondayOfDate, tenMon, tuanLich, tuanXemTruoc, type NguonChotLop, type NhanTinLop, type ViecSeGiao } from '../../../shared/domain/index.ts';
+import { O_TRONG, CHOT_NHAN_TIN_CU, LUAT_QUA_HAN, PERMISSIONS, TEN_VIEC_NHAN_TIN, CO_PHIEU_SQL, LENH_TRUOC_QUAY_LAI_SQL, dongBanGiao, hanBanGiaoLenh, hanBaoPh, hanChuNhat, hanNhanTin, hanTruocTuanVao, lenhDemHv, mondayOfDate, tenMon, tuanLich, tuanXemTruoc, type NguonChotLop, type NhanTinLop, type ViecSeGiao } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { DOI, baoViecLuot, boDongLuot, suaChuLuot, tinCuSql, type ViecLuot } from './tinLuotChuyen.ts';
 import { CO_VIEC_GVCN_SQL, LTM_SQL, dongBoGvcnMoi } from './viecGvcnMoi.ts';
@@ -1019,7 +1019,7 @@ function dongMoTaDoi(viec: readonly number[]): Map<number, { lop: string; ds: { 
   for (const c of db().prepare(`SELECT d.viec_id AS v, c.code AS lop, c.programme_code AS ct, p.khoa, uc.full_name AS cu, um.full_name AS moi, p.hieu_luc FROM viec_nhan_tin_dong d
       JOIN doi_phan_cong p ON p.id = d.doi_id JOIN classes c ON c.id = p.class_id LEFT JOIN users uc ON uc.id = p.nguoi_cu LEFT JOIN users um ON um.id = p.nguoi_moi
       WHERE d.viec_id IN (${DS_JSON}) ORDER BY d.id`).all(J([...viec])) as { v: number; lop: string; ct: string | null; khoa: string; cu: string | null; moi: string | null; hieu_luc: string }[]) {
-    const dau = `- ${tenO(c.ct, c.khoa)}: ${c.cu ?? '—'} → `;
+    const dau = `- ${tenO(c.ct, c.khoa)}: ${c.cu ?? O_TRONG} → `;
     (kq.get(c.v) ?? kq.set(c.v, { lop: c.lop, ds: [] }).get(c.v)!).ds.push({ dau, dong: `${dau}${c.moi ?? CHUA_GV_MOI} · từ ${tuanLich(c.hieu_luc, homNay)}` });
   }
   return kq;
@@ -1128,6 +1128,8 @@ export function goBaoLopMatGv(ids: readonly number[] | undefined, boi: number): 
   dongBoTinDoiGv([...new Set(ve.map((r) => r.lo))], boi);
   dongBoAdminDoi(vei, boi, true);
 }
+/** Mô tả lưu trước N589 ghi "—" ở ô chưa có GV cũ. */
+const khopDau = (l: string, dau: string) => l.startsWith(dau) || l.startsWith(dau.replace(`: ${O_TRONG} → `, ': — → '));
 /** Dòng cặp đổi máy viết trong mô tả việc chính Đổi GV. */
 const LA_DONG_DOI = /^- [^:]+: .+ → .+ · từ /;
 function suaMoTaChinh(id: number, sua: (dong: string[]) => string[]): void {
@@ -1160,9 +1162,9 @@ export function dongBoNhanTinDoi(doiIds: readonly number[], boi: number | null, 
     const moc = !x.doi_tt ? 'mat' : x.doi_tt === 'huy' || nay?.ve ? 'huy' : nay && nay.id !== x.nguoi_moi ? `${GV_NAY}${nay.id ?? ''}` : x.hieu_luc;
     if (moc === x.mau) continue;
     mau.push([x.id, moc]);
-    if (nay && !nay.ve) doiTen.push({ viec: x.viec_id, dau: `- ${tenO(x.ct, x.khoa)}: ${x.ten_cu ?? '—'} → `, ten: nay.ten ?? CHUA_GV_MOI });
+    if (nay && !nay.ve) doiTen.push({ viec: x.viec_id, dau: `- ${tenO(x.ct, x.khoa)}: ${x.ten_cu ?? O_TRONG} → `, ten: nay.ten ?? CHUA_GV_MOI });
     if (x.trang_thai === 'xong' && nay?.viecRieng) continue;   // lần đổi về đã có việc Nhận thông tin riêng
-    if (x.trang_thai === 'xong' && moc.startsWith(GV_NAY)) tinLo.them(x, `${x.khoa === 'gvcn' ? 'GVCN' : x.khoa}: ${x.ten_cu ?? '—'} → ${nay!.ten ?? '—'}`, `${x.id}:${moc}`);
+    if (x.trang_thai === 'xong' && moc.startsWith(GV_NAY)) tinLo.them(x, `${x.khoa === 'gvcn' ? 'GVCN' : x.khoa}: ${x.ten_cu ?? O_TRONG} → ${nay!.ten ?? O_TRONG}`, `${x.id}:${moc}`);
     else if (x.trang_thai === 'xong') tinLo.them(x, `${x.khoa === 'gvcn' ? 'GVCN' : x.khoa ?? 'Phân công'}: ${moc === 'huy' || moc === 'mat' ? 'lịch đổi GV đã huỷ' : `hiệu lực ${tuanLich(moc, demoToday())}`}`, `${x.id}:${moc}`);
   }
   tinLo.gui();
@@ -1187,9 +1189,9 @@ export function dongBoNhanTinDoi(doiIds: readonly number[], boi: number | null, 
     if (!doi.length && !giu) continue;
     suaMoTaChinh(c.id, (dong) => dong.filter((l) => {
       if (!giu || !LA_DONG_DOI.test(l)) return true;
-      const i = giu.findIndex((g) => l.startsWith(g.dau));
+      const i = giu.findIndex((g) => khopDau(l, g.dau));
       return i >= 0 && !!giu.splice(i, 1);
-    }).map((l) => { const d = doi.find((x) => l.startsWith(x.dau) && l.includes(' · từ ')); return d ? `${d.dau}${d.ten}${l.slice(l.lastIndexOf(' · từ '))}` : l; }));
+    }).map((l) => { const d = doi.find((x) => khopDau(l, x.dau) && l.includes(' · từ ')); return d ? `${d.dau}${d.ten}${l.slice(l.lastIndexOf(' · từ '))}` : l; }));
   }
   const tt = new Map((conn.prepare(`SELECT id, trang_thai FROM viec_nhan_tin WHERE id IN (${DS_JSON})`).all(viec) as { id: number; trang_thai: string }[]).map((r) => [r.id, r.trang_thai]));
   const ds = [...co.values()];

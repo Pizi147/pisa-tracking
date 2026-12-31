@@ -55,7 +55,7 @@ export function useXongViecCham(con: number | null | undefined, onDaLam: () => v
 }
 /** CV-4 (mockup d1 chân "✓ Đã lưu 15:40 · còn 5 / 11 bài"): chân trái — giờ lưu ô gần nhất (nếu có) + số bài còn của việc. */
 export const chanTraiCham = (luc: string | null, dem: { con: number; tong: number } | null) => (luc || dem ? (
-  <span className="text-[13px]">{luc && <ChuLuu tt="da" luc={luc} />}{dem && <span className="tabular-nums text-dim">{luc ? ' · ' : ''}{t('còn {con} / {tong} bài', dem)}</span>}</span>
+  <span className="text-[13px]">{luc && <ChuLuu tt="da" luc={luc} />}{dem && <span className="tabular-nums text-dim">{luc ? ' · ' : ''}{t('còn {con}/{tong} bài', dem)}</span>}</span>
 ) : null);
 export const hetViec = (onTiep: (() => void) | null | undefined) => () => (onTiep ? { nhan: t('Việc tiếp ›'), onClick: onTiep } : null);
 

@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { donViHv, t } from '@shared/i18n/index.ts';
-import { tuanLich, ngay } from '@shared/domain/index.ts';
+import { O_TRONG, nhanThang, tuanLich, ngay } from '@shared/domain/index.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { Bang, type CotBang } from '../../ui/Bang.tsx';
-import { CHIP_SOS, lopSos } from '../../ui/Nhan.tsx';
+import { OTrong, CHIP_SOS, lopSos } from '../../ui/Nhan.tsx';
 import { LOP_OSO } from '../../ui/SoLieu.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 
@@ -21,7 +21,7 @@ type DongSapThi = {
   lichThi: { ngay: string | null; thang: string }; sos: { muc: 1 | 2 | 3; kyNang: string[]; luot: string }; tvv: string | null;
 };
 
-const thang = (ym: string) => `T${Number(ym.slice(5, 7))}`;
+const thang = nhanThang;
 
 export function OSapThiSos({ so, nguon, ngCanh }: { so: SapThiSosSo; nguon: (o: string) => string; ngCanh: string }) {
   const [mo, setMo] = useState<string | null>(null);
@@ -64,12 +64,12 @@ function PanelSapThi({ nguon, tieuDe, ngCanh, so, onDong }: { nguon: string; tie
   const oCua = (r: DongSapThi, c: CotBang): ReactNode => {
     switch (c.key) {
       case 'em': return <Link to={r.href} className="ten-hv ten-ho-so font-semibold">{r.em.ten}</Link>;
-      case 'lop': return r.classId ? <Link to={`/hoc-vien/lop/${r.classId}`} className="text-[color:var(--text)] di-trang">{r.lop}</Link> : (r.lop ?? '—');
+      case 'lop': return r.classId ? <Link to={`/hoc-vien/lop/${r.classId}`} className="text-[color:var(--text)] di-trang">{r.lop}</Link> : (r.lop ?? O_TRONG);
       case 'lich': return r.lichThi.ngay
         ? <span className="grid leading-tight"><b className="font-semibold">{t('thi {ngay}', { ngay: ngay(r.lichThi.ngay) })}</b><small className="text-xs text-[color:var(--text-faint)]">{tuanLich(r.lichThi.ngay)}</small></span>
         : <span className="grid leading-tight"><b className="font-semibold">{t('dự kiến {thang}', { thang: thang(r.lichThi.thang) })}</b><small className="text-xs text-[color:var(--text-faint)]">{t('chưa chốt ngày')}</small></span>;
       case 'sos': return <span className={`${CHIP_SOS} ${lopSos(r.sos.muc)}`}>{[`SOS ${r.sos.muc}`, ...r.sos.kyNang].join(' · ')}</span>;
-      default: return r.tvv ?? <span className="text-faint">—</span>;
+      default: return r.tvv ?? <OTrong />;
     }
   };
   const phuCua = (r: DongSapThi, c: CotBang) => (c.key === 'sos' && r.sos.luot ? r.sos.luot : null);

@@ -312,7 +312,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
       chiXem: !!m.archived_at, buoc: [], luc: m.created_at, tvv: m.tvv ?? null, cn: m.cn ?? null, bac: { ten: nhan } };
     if (m.truoc) {
       const p = JSON.parse(m.truoc);
-      t.lanTruoc = `Lần trước: ${tenLanXuLy(p.kind, p.ten, p.kn)} · ${ngayNgan(p.ngay)}${p.bao ? ` · đã báo PH ${p.bao.slice(8, 10)}/${p.bao.slice(5, 7)}` : ''}`;
+      t.lanTruoc = `Lần trước: ${tenLanXuLy(p.kind, p.ten, p.kn)} · ${ngayNgan(p.ngay)}${p.bao ? ` · đã báo PH ${ngayNgan(p.bao)}` : ''}`;
     }
     const vp = ds(m.vp).sort((a, b) => a.ngay.localeCompare(b.ngay) || a.id - b.id);
     const nguoiGhi = [...new Set(vp.map((v) => v.boi as number))];

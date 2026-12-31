@@ -30,7 +30,7 @@ export async function runYThucGonTests(t: YThucTestKit) {
     assert(category.truong === 'Nhóm' && category.cu === 'BTVN' && category.moi === 'Chuyên cần', `category: ${JSON.stringify(category)}`);
 
     const skill = domain.nhanLichSuViPham({ id: 2, field: 'skill', oldValue: null, newValue: 'writing1', actorUserId: 1, actorName: null, createdAt: '2026-09-01T00:00:00Z' });
-    assert(skill.truong === 'Môn' && skill.cu === '—' && skill.moi === 'Writing Task 1', `skill: ${JSON.stringify(skill)}`);
+    assert(skill.truong === 'Môn' && skill.cu === '–' && skill.moi === 'Writing Task 1', `skill: ${JSON.stringify(skill)}`);
 
     const ngayRow = domain.nhanLichSuViPham(
       { id: 3, field: 'occurred_on', oldValue: '2026-09-01', newValue: '2026-09-05', actorUserId: 1, actorName: null, createdAt: '2026-09-01T00:00:00Z' },

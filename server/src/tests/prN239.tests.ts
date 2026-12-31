@@ -249,7 +249,7 @@ export async function runPrN239Tests(t: { check: any; assert: any; conn: any; P:
     assert((conn.prepare('SELECT exam_date FROM learning_cycles WHERE student_id = ?').get(sid) as any).exam_date === ngayThi, 'ngày thi');
     assert(mtCua(sid).length === 3, `MT4/5 rơi sau ngày thi không được tạo: ${JSON.stringify(mtCua(sid))}`);
     const v = moc.viecMoc({ moc_quy_che: 'until_next_mt', attempt_no: 3, full_name: 'X', ngay_thi: ngayThi, tuan_mt_cuoi: t.addDays(tuanNay, 7 * 16) });   // MT cuối ngay tuần trước tuần thi
-    assert(v.reason === `MT4 không còn tuần trước ngày thi ${ngayThi.slice(8, 10)}/${ngayThi.slice(5, 7)} — xếp tay sớm hơn hoặc giảm Số lượng MT`, v.reason);
+    assert(v.reason === `MT4 không còn tuần trước ngày thi ${ngayThi.slice(8, 10)}/${ngayThi.slice(5, 7)}/${ngayThi.slice(2, 4)} — xếp tay sớm hơn hoặc giảm Số lượng MT`, v.reason);
     const v2 = moc.viecMoc({ moc_quy_che: 'until_next_mt', attempt_no: 3, full_name: 'X', ngay_thi: t.addDays(tuanNay, 7 * 30), tuan_mt_cuoi: t.addDays(tuanNay, 7 * 15) });
     assert(/chưa có lịch/.test(v2.reason), 'còn tuần → câu cũ');
   }));

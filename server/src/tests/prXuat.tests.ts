@@ -103,7 +103,7 @@ export async function runPrXuatTests(t: YThucTestKit) {
 
   check('PR-XUAT (1) · dongXemTruoc theo mẫu M11; bangBoLoc + moTaBoLoc: đủ mục, lớp thường không nhắc SOS/Overall (T58)', () => {
     const x = d.dongXemTruoc(dong(), '2026-09-29');
-    assert(x === 'Nguyễn Minh An · MB FT 101 · MT3 · W3 SEP · L 6.0 · R 6.5 · W — · S — · SOS 2 tạm thời', x);
+    assert(x === 'Nguyễn Minh An · MB FT 101 · MT3 · W3 SEP · L 6.0 · R 6.5 · W – · S – · SOS 2 tạm thời', x);
     const f = d.docBoLocXuatMt({ tg: 'tuan', tu: '2026-09-07', den: '2026-09-28', cot: 'day-du' }) as import('../../../shared/domain/xuatMt.ts').BoLocXuatMt;
     const moTa = d.moTaBoLoc(f, { chiNhanh: ['Monbay'], lop: [] });
     const bl = d.bangBoLoc({ khung: 'ft', nguoiXuat: 'Nguyễn Khánh Vy', luc: '2026-09-29T03:05:00.000Z', moTa, soLuot: 312 });

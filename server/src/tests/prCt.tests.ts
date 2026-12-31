@@ -107,12 +107,12 @@ export async function runPrCtTests(t: YThucTestKit) {
     assert(cau.length === 2 && cau[0].includes('W2 OCT') && cau[1].includes('W3 OCT'), cau.join(' | '));
     assert(d.tomTatLenh([], HOM_NAY).length === 0, 'rỗng');
   });
-  check('CT (1m) · trangThaiPhieu: Đã xác nhận · Môn a/m · Chưa làm', () => {
+  check('CT (1m) · trangThaiPhieu: Đã xác nhận · Môn a/m · Chưa xong', () => {
     assert(d.trangThaiPhieu({ soMonDaGhi: 4, soMon: 4, daXacNhan: true }).nhan === 'Đã xác nhận', 'đã xác nhận (kể cả đủ môn)');
     const mon = d.trangThaiPhieu({ soMonDaGhi: 3, soMon: 4, daXacNhan: false });
     assert(mon.khoa === 'mon' && mon.nhan === 'Môn 3/4', JSON.stringify(mon));
     const chua = d.trangThaiPhieu({ soMonDaGhi: 0, soMon: 4, daXacNhan: false });
-    assert(chua.khoa === 'chua-lam' && chua.nhan === 'Chưa làm', JSON.stringify(chua));
+    assert(chua.khoa === 'chua-lam' && chua.nhan === 'Chưa xong', JSON.stringify(chua));
   });
 
   // ------------------------------------------------------------------ khối 2 · migrate cấu trúc (Task 2)

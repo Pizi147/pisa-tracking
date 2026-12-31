@@ -304,7 +304,7 @@ export async function runPrOv7aTests(t: YThucTestKit) {
     ck.ghiMiniTest(gv, mt.id, { tyLe: 80, ngay: addDays(TODAY, -1) });
     const r = get('SELECT * FROM mini_test WHERE id = ?', mt.id);
     assert(r.ty_le === 0.8 && r.ngay_lam === addDays(TODAY, -1), 'GVCN sửa được % + ngày');
-    assert(caseNhom(mt.nhom_bo_tro).every((c) => c.status === 'done' && c.outcome_note.startsWith('Mini Test 80%')), '≥ 70: Case Hoàn thành');
+    assert(caseNhom(mt.nhom_bo_tro).every((c) => c.status === 'done' && c.outcome_note.startsWith('Mini Test 80\u00a0%')), '≥ 70: Case Hoàn thành');
     ck.ghiMiniTest(gv, mt.id, { tyLe: 62, ngay: TODAY });
     assert(caseNhom(mt.nhom_bo_tro).every((c) => c.status !== 'done'), '≥ 70 → < 70: Case mở lại');
     assert(!theMt(mt.id).length, 'không thẻ Báo Head');
@@ -320,7 +320,7 @@ export async function runPrOv7aTests(t: YThucTestKit) {
     ck.ghiMiniTest(P.mbManager, mt.id, { tyLe: 90, ngay: TODAY });
     assert(caseNhom(mt.nhom_bo_tro).every((c) => c.status === 'done'), 'QL sửa vẫn được');
     ck.ghiMiniTest(P.mbManager, mt.id, { tyLe: 85, ngay: addDays(TODAY, -2) });
-    assert(caseNhom(mt.nhom_bo_tro).every((c) => c.status === 'done' && c.outcome_note === 'Mini Test 85% ≥ 70%'), '≥ 70 → ≥ 70: Case giữ Hoàn thành, chữ theo % mới');
+    assert(caseNhom(mt.nhom_bo_tro).every((c) => c.status === 'done' && c.outcome_note === 'Mini Test 85\u00a0% ≥ 70\u00a0%'), '≥ 70 → ≥ 70: Case giữ Hoàn thành, chữ theo % mới');
   }));
 
   await checkAsync('Rà chặn cứng ① · Mini Test có Hoàn tác: lần ghi đầu → về "chưa ghi" (PA không đổi, Case như trước); lần sửa → về số cũ; người khác 403', () => thu(() => {

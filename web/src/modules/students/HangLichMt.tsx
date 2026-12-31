@@ -14,7 +14,7 @@ import { khoiPhucMt, xoaMt } from '../test/keHoach/xoaMt.ts';
 import { DaiODiemLon, type LichKn } from '../fasttrack/ODiemLon.tsx';
 import { nguCanhChiTiet } from '../fasttrack/HopNhapDiem.tsx';
 import { useSaveScore } from '../fasttrack/ScoreEntry.tsx';
-import { duongDotTest, tuanLich, type KetQuaHuy, type KyNangKH, type OKyNang } from '@shared/domain/index.ts';
+import { duongDotTest, ngayNgan, tuanLich, type KetQuaHuy, type KyNangKH, type OKyNang } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
 const HopKyNang = lazyHop(() => import('../test/keHoach/HopKyNang.tsx').then((x) => x.HopKyNang));
@@ -41,7 +41,7 @@ export type HangMt = {
 export type BangLichMt = { hang: HangMt[]; soKeTiep: number; classId: number | null; studentId: number; coTheXep: boolean; coTheKhoiPhuc?: boolean; /** RA-2511 (N57): false = chỉ xếp lịch nhờ vai BPXL ở lớp này — không Vắng / Huỷ điểm / thi lại / xoá MT có điểm (cờ theo lớp, không theo vai). */ diem: boolean; huy: boolean; han: boolean };
 
 /** dd/mm — dòng phụ tuần (mã tuần ở dòng trên đã nói tháng / năm). */
-const ngayNgan = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+
 
 /** MT-QUA-THI: cùng luật việc Head (`mt-thi:`) — lượt chưa thi (chưa / đã xếp, không lịch sử), tuần bắt đầu sau ngày thi (yyyy-mm-dd). */
 export function sauNgayThi(l: HangMt['luot'], ngayThi: string | null): boolean {

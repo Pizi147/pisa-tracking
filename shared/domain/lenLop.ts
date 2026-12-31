@@ -2,7 +2,7 @@
  * LÊN LỚP, CHUYỂN LỚP — luật thuần dùng chung cho Lộ trình tiếp theo, Chuyển lớp một em, Chuyển tiếp cả lớp
  * (đặc tả 2026-09-22-ux-toan-web-truoc-deploy-design §3.9, kế hoạch 2026-09-23-pr-lt-len-lop-chuyen-lop.md).
  */
-import { ngayNgan } from './display.ts';   // N268 ⑤
+import { O_TRONG, ngayNgan } from './display.ts';   // N268 ⑤
 import { NORMAL_LADDER } from './fasttrack.ts';
 import type { ProgrammeCode } from './normal.ts';
 import { kyHieuLop } from './tenLop.ts';
@@ -43,7 +43,7 @@ export function huongTiepKhaDung(ma: ProgrammeCode | null, tap: readonly Huong[]
 
 type NguCanhNhan = { ma: ProgrammeCode | null; maKe: ProgrammeCode | null; ngayXemLai?: string | null };
 /** PR-K26: tên bậc hiện trên màn ("Pre FOU"), không mã thô ("PREFOU"). */
-const ten = (x: ProgrammeCode | null | undefined) => (x ? kyHieuLop(x, null) ?? x : '—');
+const ten = (x: ProgrammeCode | null | undefined) => (x ? kyHieuLop(x, null) ?? x : O_TRONG);
 function nhan(h: Huong, ctx: NguCanhNhan, ngan: boolean): string {
   const ma = ten(ctx.ma);
   const maKe = ten(ctx.maKe ?? NORMAL_LADDER[ctx.ma as ProgrammeCode]);
@@ -211,14 +211,14 @@ export function tomTatChuyenTiep(dongs: readonly DongTomTat[]): {
     baiChuaLam += d.baiChuaLam ?? 0;
     if (d.caseWillClose) caseDong += d.caseCount ?? 0; else caseDiTheo += d.caseCount ?? 0;
     if (d.huong === 'len_lop' || d.huong === 'hoc_lai') {
-      const ma = d.toClassCode ?? '—';
+      const ma = d.toClassCode ?? O_TRONG;
       theoLopMap.set(ma, (theoLopMap.get(ma) ?? 0) + 1);
       const nhom = d.huong === 'len_lop' ? cauLen : cauHocLai;
       const hien = nhom.find((x) => x.ma === ma);
       if (hien) hien.n += 1; else nhom.push({ ma, n: 1 });
     } else if (d.huong === 'fast_track') {
       sangFt += 1;
-      const ma = d.toClassCode ?? '—';
+      const ma = d.toClassCode ?? O_TRONG;
       const hien = cauFt.find((x) => x.ma === ma);
       if (hien) { hien.n += 1; hien.mucTieu = hien.mucTieu === d.mucTieu ? hien.mucTieu : null; }
       else cauFt.push({ ma, n: 1, mucTieu: d.mucTieu ?? null });

@@ -8,7 +8,7 @@ import { CHIP_VUONG } from '../../ui/Nhan.tsx';
 import { ConfirmDialog } from '../../ui/Drawer.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { fmtBand, fmtDateTime } from '../../lib/format.ts';
-import { BANG_IDP, BANG_QUY_DOI_GOC, kiemBangQuyDoi, type BangQuyDoi, type LoiTruong } from '@shared/domain/index.ts';
+import { O_TRONG, BANG_IDP, BANG_QUY_DOI_GOC, kiemBangQuyDoi, type BangQuyDoi, type LoiTruong } from '@shared/domain/index.ts';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { t } from '@shared/i18n/index.ts';
@@ -203,7 +203,7 @@ const cotCua = (key: string) => COT.find((c) => c.key === key)!;
 const OIdp = ({ b, k, n, lech, lop = '' }: { b: BangQuyDoi; k: Ky; n: number; lech: boolean; lop?: string }) => (
   <OBang c={cotCua(`${k}-idp`)} className={`text-[13px] ${lech ? 'bg-soon-bg font-semibold text-soon' : 'text-slate-500'} ${lop}`}
     title={lech ? t('IDP {idp} — bảng {bang}', { idp: fmtBand(BANG_IDP[k][n]), bang: fmtBand(b[k][n]) }) : undefined}>
-    {lech && <span aria-label={t('lệch IDP')}>≠ </span>}{BANG_IDP[k][n] === null ? '—' : fmtBand(BANG_IDP[k][n])}
+    {lech && <span aria-label={t('lệch IDP')}>≠ </span>}{BANG_IDP[k][n] === null ? O_TRONG : fmtBand(BANG_IDP[k][n])}
   </OBang>
 );
 

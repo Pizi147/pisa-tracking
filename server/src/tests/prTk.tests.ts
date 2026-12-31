@@ -60,7 +60,7 @@ export async function runPrTkTests(t: YThucTestKit) {
     assert(d.luotDaiDien(ls).attemptNo === 2, 'MT cuối có OVR, bỏ lượt huỷ');
     assert(d.luotDaiDien([ls[2]]).attemptNo === 3, 'không có OVR → MT cuối bất kỳ');
     assert(d.khoangTuan('2026-10-05', null, '2026-10-06') === 'W2 OCT – nay', d.khoangTuan('2026-10-05', null, '2026-10-06'));
-    assert(d.khoangTuan(null, null, '2026-10-06') === '—' && /^W\d [A-Z]{3} – W\d [A-Z]{3}$/.test(d.khoangTuan('2026-06-08', '2026-07-20', '2026-10-06')), 'khoảng');
+    assert(d.khoangTuan(null, null, '2026-10-06') === '–' && /^W\d [A-Z]{3} – W\d [A-Z]{3}$/.test(d.khoangTuan('2026-06-08', '2026-07-20', '2026-10-06')), 'khoảng');
   });
 
   // ------------------------------------------------------------------ dựng sẵn

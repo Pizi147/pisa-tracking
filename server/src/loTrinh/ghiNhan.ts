@@ -8,7 +8,7 @@
 import { db } from '../db.ts';
 import type { Principal } from '../permissions.ts';
 import { xemYThucHv } from '../yThuc/access.ts';
-import { BO_MT_THEM_SQL, mondayOfDate, tuanLich } from '../../../shared/domain/index.ts';
+import { O_TRONG, BO_MT_THEM_SQL, mondayOfDate, tuanLich } from '../../../shared/domain/index.ts';
 
 export type DongGhiNhan = { ngay: string; loai: 'y-thuc' | 'pa' | 'mt' | 'tinh-hinh' | 'phoi-hop' | 'gia-dinh'; noiDung: string; nguoi: string | null };
 export type NhomTuan = { tuan: string; tuNgay: string; ds: DongGhiNhan[] };
@@ -22,7 +22,7 @@ export function caseVaGhiNhanLoTrinh(p: Principal, studentId: number, cycleId: n
   const caseXong = (conn.prepare(
     `SELECT c.id, COALESCE(c.title, c.topic, c.category) AS ten, c.sos_level, c.closed_at, COALESCE(c.outcome_note, c.outcome) AS kq
        FROM sos_cases c WHERE c.cycle_id = ? AND c.status = 'done' ORDER BY COALESCE(c.closed_at, c.created_at), c.id`,
-  ).all(cycleId) as any[]).map((r) => ({ id: r.id as number, ten: gon(r.ten) || '—', mucSos: (r.sos_level as number | null) ?? null, dongLuc: r.closed_at ? String(r.closed_at).slice(0, 10) : null, ketQua: gon(r.kq) || null }));
+  ).all(cycleId) as any[]).map((r) => ({ id: r.id as number, ten: gon(r.ten) || O_TRONG, mucSos: (r.sos_level as number | null) ?? null, dongLuc: r.closed_at ? String(r.closed_at).slice(0, 10) : null, ketQua: gon(r.kq) || null }));
 
   const dong: DongGhiNhan[] = [];
   /* Khoảng ngày của lộ trình (bản chụp) — nguồn không có `cycle_id` lọc theo ngày; thiếu đầu / cuối = mở. */

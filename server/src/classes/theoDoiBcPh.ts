@@ -3,7 +3,7 @@
  * lớp FT / Checkpoint có hạn sửa riêng → dòng riêng `hanRieng`; lớp thường gom theo tuần, hạn = ngày muộn nhất. Không nút Hoàn thành: dòng tự xong khi mọi lớp đủ (CÙNG luật "đủ" `emDuDot` với tab Báo cáo / việc GV).
  * Lớp đợt "Không cần báo cáo" (`dotCuaLop` đã bỏ) / không còn em trong đợt → không vào dòng.
  */
-import { kieuLopBc, tenBaoCaoPh, tenDotBcPh, type DotBc } from '../../../shared/domain/index.ts';
+import { tiSo, kieuLopBc, tenBaoCaoPh, tenDotBcPh, type DotBc } from '../../../shared/domain/index.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { forbidden, notFound } from '../util.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
@@ -35,7 +35,7 @@ export function truongDongBc(d: DongBcPh) {
   return {
     key: d.key, group: 'bc_ph_dot' as const, urgency: 'normal' as const, studentId: null, studentName: mot ? d.lop[0].ma : '', classId: null, classCode: null,
     tieuDe: tenDotBcPh(d.ten), href: '', actionLabel: '', cn: d.chiNhanh, due: d.han, count: d.lop.length,
-    statusLabel: !d.thieu ? `Đủ ${d.lop.length} / ${d.lop.length} lớp` : mot ? 'Thiếu báo cáo' : `Thiếu ${d.thieu} / ${d.lop.length} lớp`,
+    statusLabel: !d.thieu ? `Đủ ${tiSo(d.lop.length, d.lop.length)} lớp` : mot ? 'Thiếu báo cáo' : `Thiếu ${tiSo(d.thieu, d.lop.length)} lớp`,
     contextLabel: thieu.length && !mot ? thieu.join(', ') : null,
     ...(d.hanRieng ? { hanRieng: true as const } : {}),
   };
@@ -151,7 +151,7 @@ export function tinTheoDoiBcPh(cn: number, homNay: string): number {
     const mau = {
       nhom: 'biet' as const, kind: 'bc_ph_dot', duong: `/cong-viec?viec=${encodeURIComponent(d.key)}`, han: d.han,
       ...(d.thieu ? { title: `${ten}: ${d.thieu} lớp thiếu`, body: ma.length ? ma.slice(0, 3).join(', ') + (ma.length > 3 ? ` +${ma.length - 3}` : '') : null, dedupKey: `bc_ph_dot:${d.key}:${homNay}` }
-        : { title: `${ten}: đủ ${d.lop.length} / ${d.lop.length} lớp`, body: null, dedupKey: `bc_ph_dot:xong:${d.key}` }),
+        : { title: `${ten}: đủ ${tiSo(d.lop.length, d.lop.length)} lớp`, body: null, dedupKey: `bc_ph_dot:xong:${d.key}` }),
     };
     return ai.map((userId) => ({ ...mau, userId }));
   });

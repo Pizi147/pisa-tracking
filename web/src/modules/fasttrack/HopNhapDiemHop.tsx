@@ -5,7 +5,7 @@
 import { LOP_DA_LUU } from '../../ui/KhuonViec.tsx';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { CAU_DA_DOI_VANG, MAU_MO_TA_CASE, dienMau, gonMau, CAU_THIEU_NHAN_XET, CHU_THAO_TAC, chuNutVang, LOI_SO_CAU, LOI_SO_CAU_KHOANG, NHAN_XET_TOI_DA, TRAN_CHU, bandTuSoCau, caHaiKieu, canNhomNguyenNhan, chuBoVang, criteriaPatchFrom, kiemTieuChi, bandWriting, mondayOfDate, LOI_MOT_KIEU, ngay, rawPatchFrom, soKyVong, thieuNhanXetMt, tieuChiNganCua, tuanLich, type BangQuyDoi, type NguoiChon } from '@shared/domain/index.ts';
+import { O_TRONG, CAU_DA_DOI_VANG, MAU_MO_TA_CASE, dienMau, gonMau, CAU_THIEU_NHAN_XET, CHU_THAO_TAC, chuNutVang, LOI_SO_CAU, LOI_SO_CAU_KHOANG, NHAN_XET_TOI_DA, TRAN_CHU, bandTuSoCau, caHaiKieu, canNhomNguyenNhan, chuBoVang, criteriaPatchFrom, kiemTieuChi, bandWriting, mondayOfDate, LOI_MOT_KIEU, ngay, rawPatchFrom, soKyVong, thieuNhanXetMt, tieuChiNganCua, tuanLich, type BangQuyDoi, type NguoiChon } from '@shared/domain/index.ts';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useApi } from '../../lib/useApi.ts';
@@ -331,7 +331,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
       {ctx.attemptId && coDiemChinhThuc(cell) && <LichSuO attemptId={ctx.attemptId} skill={cell.skill} />}
       {nguoiKhac && (
         <div role="note" className="rounded-lg border border-muted-line bg-muted-bg px-3 py-2 text-[13px] text-slate-200">
-          {t('Đã chấm bởi {ten} lúc {luc}', { ten: cell.enteredByName!, luc: cell.enteredAt ? lucNgan(cell.enteredAt, homNay) : '—' })}
+          {t('Đã chấm bởi {ten} lúc {luc}', { ten: cell.enteredByName!, luc: cell.enteredAt ? lucNgan(cell.enteredAt, homNay) : O_TRONG })}
         </div>
       )}
       {vang && (
@@ -402,7 +402,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
             <div className="mt-1.5 flex items-center gap-1.5 text-xs tabular-nums text-slate-500">
               <span className="inline-flex items-center gap-1">
                 {ctx.bandTaskKia == null ? t('Task {x} chưa có', { x: 3 - nTask })
-                  : `Task ${3 - nTask} ${fmtBand(ctx.bandTaskKia)} → Writing ${wSau === null ? '—' : fmtBand(wSau)}`}
+                  : `Task ${3 - nTask} ${fmtBand(ctx.bandTaskKia)} → Writing ${wSau === null ? O_TRONG : fmtBand(wSau)}`}
                 {kvHien !== null && <>{' · '}{t('kỳ vọng {kv}', { kv: fmtBand(kvHien) })}{ctx.bandTaskKia != null && <MuiTenKyVong kq={soKyVong(wSau, kvHien)} />}</>}
               </span>
               <NutLuat label={t('Cách tính Writing')}>{t('Band Writing = (Task 1 + Task 2 × 2) / 3, khi đủ hai task.')}</NutLuat>

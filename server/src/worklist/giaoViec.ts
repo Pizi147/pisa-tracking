@@ -2562,7 +2562,7 @@ export function dongPhanMeeting(phoiHopId: number): void {
 }
 
 const NGAY_GIO = /^(\d{4}-\d{2}-\d{2})(?: (\d{2}):(\d{2}))?$/;
-const chuNgayGio = (x: string) => `${x.slice(8, 10)}/${x.slice(5, 7)}${x.slice(10)}`;
+const chuNgayGio = (x: string) => `${ngayNgan(x.slice(0, 10))}${x.slice(10)}`;
 /**
  * Hoàn thành một phần (ô tuỳ chọn: ngày giờ họp — Xếp lịch; kết quả — cả hai). Phần đã xong lưu lại = sửa (có lịch sử). Ai bấm mà không phải người phụ trách
  * → "nhập hộ" (Kết quả meeting do TVV nhập hộ CX). Không phần nào chờ phần nào.
@@ -2922,7 +2922,7 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
               (SELECT a.attempt_no FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = v.phoi_hop_id) AS pb,
               (SELECT l.lop_dich_id FROM lenh_chuyen_lop l WHERE l.id = v.lenh_chuyen_id) AS tao,
               CASE WHEN v.lenh_chuyen_id IS NOT NULL THEN COALESCE((SELECT json_array(c.code, l.tuan_bat_dau, l.huong, (SELECT n.code FROM classes n WHERE n.id = l.lop_nguon_id), v.lenh_mau) FROM lenh_chuyen_lop l JOIN classes c ON c.id = l.lop_dich_id WHERE l.id = v.lenh_chuyen_id), '[]') END AS phan,
-              (SELECT CASE WHEN x.kind = 'talk_family' THEN ${sosLuotSql('a')} END FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = v.phoi_hop_id) AS vai_id, v.tao_luc AS tao_luc,   -- vai_id của vế bao_ph = mức SOS
+              (SELECT CASE WHEN x.kind != 'bao_ph_tvv' THEN ${sosLuotSql('a')} END FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = v.phoi_hop_id) AS vai_id, v.tao_luc AS tao_luc,   -- vai_id của vế bao_ph = mức SOS
                 -- N479: hạn khi HV quay lại học
               ${SU_KIEN_TAM_DUNG_SQL('v.student_id')} AS quay_lai,   -- rà 25/11 PR 2 (N34 ③): Trao đổi với PH = sự kiện Tạm dừng / Quay lại (JSON, khoangTuSuKien); Vận hành dùng cột này cho tên HV
               CASE WHEN v.tra_lai_id IS NOT NULL THEN CASE WHEN ${SUA_LA_GVCN_SQL('v.tra_lai_id', 'v.student_id')} THEN 'gvcn' ELSE 'gv' END END AS cho   -- N295 ⑭ (chữ, không trùng cho = 1 của Vận hành)

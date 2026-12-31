@@ -2,6 +2,7 @@
  * Đợt 10 · Việc 2 (N326): GIỜ của hạn. Cột hạn của từng loại việc vẫn là NGÀY; giờ nằm riêng ở `viec_han_gio` và chỉ có tác dụng khi `ngay` trùng hạn HIỆN TẠI của
  * việc — nơi nào dời hạn mà không biết giờ (mở lại, chuyển lớp, học tiếp…) thì giờ cũ tự thôi. `loai` = LoaiGiao · `van_hanh` (tasks) · `sos` (việc chính của lượt).
  */
+import { ngayNgan } from '../../../shared/domain/index.ts';
 import { db } from '../db.ts';
 import { badRequest, conflict, nowIso } from '../util.ts';
 import { nhoThamChieu } from '../platform/mocHeThong.ts';
@@ -49,5 +50,5 @@ export function datGioHan(loai: string, id: number, han: string | null | undefin
 
 /** Hạn + giờ thành một chuỗi cho lịch sử `task_history` / `viec_giao_lan` ("YYYY-MM-DD HH:MM", không giờ thì chỉ ngày) — web đọc bằng `ngayGioHop`. */
 export const hanKemGio = (han: string | null | undefined, gio: string | null): string | null => (han ? (gio ? `${han.slice(0, 10)} ${gio}` : han) : null);
-/** "24/12" / "24/12 14:00" — chữ hạn trong tin. */
-export const hanTin = (han: string, gio: string | null): string => `${han.slice(8, 10)}/${han.slice(5, 7)}${gio ? ` ${gio}` : ''}`;
+/** "24/12/26" / "24/12/26 14:00" — chữ hạn trong tin. */
+export const hanTin = (han: string, gio: string | null): string => `${ngayNgan(han)}${gio ? ` ${gio}` : ''}`;

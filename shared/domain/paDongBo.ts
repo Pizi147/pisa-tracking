@@ -10,7 +10,7 @@ import { MAU_KET_QUA_PA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuThat, type Mau } fr
 import { kiemTenPa, moTaPa, tenKhac } from './khac.ts';
 import { TRAN_CHU, TRAN_CHU_DAI } from './nhanXet.ts';
 import { CASE_OUTCOMES, CHU_TOI_THIEU_CASE, INTERVENTION_KINDS, INTERVENTION_KIND_LABEL, isProposalKind, mucPaCua } from './cases.ts';
-import { kyGhiKetQua, ngayTheoGioVN } from './display.ts';
+import { O_TRONG, kyGhiKetQua, ngayTheoGioVN } from './display.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { addDaysIso } from './sos.ts';
 import { soNgayKyCuaHan, type PaKy } from './week.ts';
@@ -368,8 +368,8 @@ export function nhapQdQuaTran(n: NhapQd | null): [string, number, number] | null
   const q = o.find(([, chu, tran]) => chu.length > tran);
   return q ? [q[0], q[2], q[1].length] : null;
 }
-/** TU2: "a / b buổi" (b trống → "a buổi"), không gãy dòng ở mọi ngôn ngữ. */
-export const abBuoi = (a: number, b: number | null | undefined): string => (b != null ? t('{a} / {b} buổi', { a, b }) : t('{n} buổi', { n: a })).replace(/ /g, '\u00a0');
+/** TU2: "a/b buổi" (b trống → "a buổi"), không gãy dòng ở mọi ngôn ngữ. */
+export const abBuoi = (a: number, b: number | null | undefined): string => (b != null ? t('{a}/{b} buổi', { a, b }) : t('{n} buổi', { n: a })).replace(/ /g, '\u00a0');
 
 const dongPaMoi = (x: LuaChonKq | '' | null) => x === 'thay' || x === 'de_xuat' || x === 'theo_doi';
 
@@ -465,8 +465,8 @@ export function nhatKyPa(pa: PaNhatKy, ketQua: readonly KetQuaNhatKy[], homNay: 
   for (const f of ketQua) {
     if (f.interventionId !== pa.id) continue;
     dong.push({
-      khoa: `kq-${f.id}`, ngay: f.observedOn, ai: f.observerName ?? '—',
-      chu: [t('Kết quả {x}', { x: f.cycleDue ? kyGhiKetQua(f.cycleDue, homNay, f.ky) : tuan(f.observedOn) }), f.soBuoi == null ? null : f.buoiDuKien != null ? t('dạy {a} / {b} buổi', { a: f.soBuoi, b: f.buoiDuKien }) : t('dạy {soBuoi} buổi', { soBuoi: f.soBuoi }),
+      khoa: `kq-${f.id}`, ngay: f.observedOn, ai: f.observerName ?? O_TRONG,
+      chu: [t('Kết quả {x}', { x: f.cycleDue ? kyGhiKetQua(f.cycleDue, homNay, f.ky) : tuan(f.observedOn) }), f.soBuoi == null ? null : f.buoiDuKien != null ? t('dạy {a}/{b} buổi', { a: f.soBuoi, b: f.buoiDuKien }) : t('dạy {soBuoi} buổi', { soBuoi: f.soBuoi }),
         f.nguoiDay && f.nguoiDay !== f.observerName ? t('người dạy {nguoiDay}', { nguoiDay: f.nguoiDay }) : null].filter(Boolean).join(' · '),
       hang: 1, id: f.id,
     });

@@ -327,7 +327,7 @@ export function ClassYThucCard({ classId, phan, thuong = false }: { classId: num
   const phaiTh = (x: TinhHinhView): ReactNode => {
     const choPh = x.buoc === 'bao_ph', l = x.baoPh?.lan;
     /* Chiều TVV hỏi: câu trả lời của GVCN đứng trên, kết quả báo PH đứng dưới (Đợt 42e). */
-    const traLoi = x.traLoi && choPh && <><span className="text-sm font-semibold text-ok">✓ {t('Đã trả lời · {ngay}', { ngay: ngayNgan(x.traLoiLuc).slice(0, 5) })}</span>
+    const traLoi = x.traLoi && choPh && <><span className="text-sm font-semibold text-ok">✓ {t('Đã trả lời · {ngay}', { ngay: ngayNgan(x.traLoiLuc) })}</span>
       <span className="whitespace-pre-line break-words text-dim">{x.traLoi}</span></>;
     if (x.trangThai === 'mo') {
       if (laCuaToiTh(x)) {
@@ -347,9 +347,9 @@ export function ClassYThucCard({ classId, phan, thuong = false }: { classId: num
     }
     if (x.trangThai === 'rut') return <span className="text-dim">{t('Đã rút')}</span>;
     if (x.trangThai === 'bo') return <>{traLoi}<span className="text-dim">{t('TVV bỏ việc')}</span></>;
-    if (l) return <>{traLoi}<span className="text-sm font-semibold text-ok">✓ {l.ketQua === 'da_bao' ? t('Đã báo PH · {ngay}', { ngay: ngayNgan(l.ngay).slice(0, 5) }) : t('Chưa liên hệ được · {ngay}', { ngay: ngayNgan(l.ngay).slice(0, 5) })}</span>
+    if (l) return <>{traLoi}<span className="text-sm font-semibold text-ok">✓ {l.ketQua === 'da_bao' ? t('Đã báo PH · {ngay}', { ngay: ngayNgan(l.ngay) }) : t('Chưa liên hệ được · {ngay}', { ngay: ngayNgan(l.ngay) })}</span>
       {l.noiDung && <span className="whitespace-pre-line break-words text-[color:var(--text)]">{l.noiDung}</span>}</>;
-    if (x.traLoi) return <><span className="text-sm font-semibold text-ok">✓ {t('Đã trả lời · {ngay}', { ngay: ngayNgan(x.traLoiLuc).slice(0, 5) })}</span>
+    if (x.traLoi) return <><span className="text-sm font-semibold text-ok">✓ {t('Đã trả lời · {ngay}', { ngay: ngayNgan(x.traLoiLuc) })}</span>
       <span className="whitespace-pre-line break-words text-dim">{x.traLoi}</span></>;
     return <span className="text-dim">{t('Xong')}</span>;
   };
@@ -357,7 +357,7 @@ export function ClassYThucCard({ classId, phan, thuong = false }: { classId: num
   const veTh = (x: TinhHinhView) => (
     <DongLuot key={`th${x.id}`} neo={`th-${x.studentId}`} ten={tenLink(x.studentId, tenEm(x.studentId))} onMo={() => moTuyenTh(x)}
       giua={<><button type="button" aria-haspopup="dialog" className="sos-mo" aria-label={`${t('Tình hình học tập')} · ${tenEm(x.studentId)}`} onClick={() => moTuyenTh(x)}><ChipLuot hoi={x.chieu === 'tvv_gvcn'} /></button><span className="text-[14px] text-[color:var(--text)]"><NoiDungTinhHinh chu={x.noiDung} /></span>
-        <span className="text-xs text-faint">{[x.nguoiGui, ngayNgan(x.taoLuc).slice(0, 5)].filter(Boolean).join(' · ')}</span></>}
+        <span className="text-xs text-faint">{[x.nguoiGui, ngayNgan(x.taoLuc)].filter(Boolean).join(' · ')}</span></>}
       phai={phaiTh(x)} />
   );
   const veSos = (r: CoordTurn) => {

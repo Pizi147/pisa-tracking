@@ -228,7 +228,7 @@ export function oCuoiKhoaChiNhanh(p: Principal, f: LocChiNhanh & { o: string; kh
   const tap = khoa === 'tong' ? r0.tongTap : r0.hang.find((h) => h.khoa === khoa)?.tap;
   if (!tap) throw badRequest('Không tìm thấy dòng này trong bảng — có thể bộ lọc vừa đổi.');
   const ids = cuoiKhoaTheoEm([tap])(tap)[dai];
-  const nhan = ['Từ 70%', '60–69%', '50–59%', 'Dưới 50%'][dai];
+  const nhan = ['Từ 70 %', '60–69 %', '50–59 %', 'Dưới 50 %'][dai];
   return panelBaiThuong(ids, `${ids.length} HV — Final Test (% tổng) · ${nhan}`, 'Mỗi HV một dòng: bài Final đủ môn mới nhất trong kỳ, xếp theo % tổng (Σ điểm / Σ câu các môn). Đạt từ 70 % · 60–69 % · 50–59 % · dưới 50 %.', f.branchId);
 }
 

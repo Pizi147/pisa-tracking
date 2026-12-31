@@ -2,7 +2,7 @@ import { DS_JSON, db, docKhiMo, docTruoc, docTruocGhi, docTruocSauCong, ghiGop, 
 import { CHA_TUYEN_COT, coTuyenDung, docTuyenCha, dongBoViecChinh, goTin, theoDoiViecChinh, tuyenCua, type NguoiViecChinh } from './tuyenChinh.ts';
 import { lucTuXong } from './tuXong.ts';
 import { daBoTheoLichSu, gvcnCuaLop, theoDoiMacDinh, type NguoiMacDinh } from './theoDoiMacDinh.ts';
-import {
+import { ngayNgan,
   PERMISSIONS, TRAN_CHU_DAI, TASK_PROGRESS, TASK_PROGRESS_CLOSED, TASK_PROGRESS_LABEL,
   TASK_PROGRESS_NEEDS_REASON, chuanHangMuc, chuanKhoaGui, facetVanHanh, laHangMucCv, locVanHanh, lonCuaHangMuc, mucNhoCua, ngayTheoGioVN,
   tenTin, tinRutViec, type DongVanHanh, type HangSo, type TaskGroup, type TaskProgress, type TrangThaiLoc,
@@ -1301,7 +1301,7 @@ export const baoSuaVh = (t: any, p: Principal, muc: string, /** Người nhận 
   return bao(t, p.userId, 'sua', null, khoa, `${dau}${ds.join(', ')}`, rieng);
 };
 export const vhDaXong = (taskId: number): any | null => { const t = docTask(taskId); return closed(t.progress) ? t : null; };
-const ngayNgan = (d: string | null) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : 'không hạn');
+const ngayHan = (d: string | null) => (d ? ngayNgan(d) : 'không hạn');
 
 /** A2-10 (AUDIT-2111): Mô tả việc Vận hành cùng trần với Mô tả việc của khối N58 (`TRAN_MO_TA` giaoViec). */
 const TRAN_MO_TA_VH = TRAN_CHU_DAI;   // N138
@@ -2320,7 +2320,7 @@ export function baoQuaHanViecTay(homNay = demoToday()): number {
   for (const x of tin) {
     if (co.has(`${x.u} ${x.k}`)) continue;
     n += 1;
-    notify({ nhom: x.nhom, userId: x.u, kind: 'qua_han', title: `Quá hạn · ${tenTin('van_hanh', x.ten)}`, body: x.con.length ? `Việc con: ${x.con.map((c) => tenTin('van_hanh', c)).join(', ')} · hạn ${ngayNgan(x.han)}` : `Hạn ${ngayNgan(x.han)}`,
+    notify({ nhom: x.nhom, userId: x.u, kind: 'qua_han', title: `Quá hạn · ${tenTin('van_hanh', x.ten)}`, body: x.con.length ? `Việc con: ${x.con.map((c) => tenTin('van_hanh', c)).join(', ')} · hạn ${ngayHan(x.han)}` : `Hạn ${ngayHan(x.han)}`,
       entityType: 'task', entityId: x.id, dedupKey: x.k, duong: `/cong-viec?viec=mgmt:${x.id}`, han: x.han });
   }
   return n;

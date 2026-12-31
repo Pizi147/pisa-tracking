@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { GIAI_THICH_KCK, KCK, kyNangThiLai, laMt0DauVao, mondayOfDate, ngay, overallTam, shortDate, soMoc, tenBaiThuong, tuanLich } from '@shared/domain/index.ts';
+import { lopMuc } from '../../../ui/TyLe.tsx';
+import { chuPhanTram, mucDiemThuong, type MucSo, GIAI_THICH_KCK, KCK, kyNangThiLai, laMt0DauVao, mondayOfDate, ngay, overallTam, shortDate, soMoc, tenBaiThuong, tuanLich } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { invalidate, invalidateGop } from '../../../lib/api.ts';
 import { fmtBand } from '../../../lib/format.ts';
@@ -20,7 +21,7 @@ import { thiThatCua, thiThatTruocCua, type LoTrinhD, type ThiThatD } from './duL
 
 export type LuotMoc = {
   id: number; attemptNo: number; kind: string; status: string; weekStart: string | null; overall: number | null; expectation: number | null;
-  bands?: Record<string, number | null> | null; vangKn?: string[]; scored?: number; required?: number; tyLeTong?: number | null; nguongDat?: number;
+  bands?: Record<string, number | null> | null; vangKn?: string[]; scored?: number; required?: number; tyLeTong?: number | null; nguongDat?: number; mocNguong?: string | null;
 };
 export type LoTrinhMoc = LoTrinhD & { khongCamKet?: boolean;
   baseline?: { source: string; score: number | null; attemptId: number | null; note: string | null } | null };
@@ -29,12 +30,13 @@ type HangKn = { category: string; label: string; gap: number | null; score: numb
 const BO_MON = [['listening', 'L'], ['reading', 'R'], ['writing', 'W'], ['speaking', 'S']] as const;
 type BoMon = (typeof BO_MON)[number][0];
 const TEN_BO_MON: Record<BoMon, string> = { listening: 'Listening', reading: 'Reading', writing: 'Writing', speaking: 'Speaking' };
-const pt = (x: number) => `${Math.round(x * 100)}%`;
+const pt = (x: number) => chuPhanTram(x * 100);
 
 export type Moc = {
   khoa: string; loai: 'vao' | 'mt' | 'thi'; v: number | null; ten: string; nhan: string; gon: string; tuan: string | null;
   /** Mốc xếp thứ tự (yyyy-mm-dd). */ iso: string; /** Số MT: hai MT cùng tuần xếp số nhỏ trước. */ so?: number; id?: number; kyVong?: number | null;
   /** "3/4" — Overall tạm, thiếu kỹ năng (N13: không so Kỳ vọng / Target). */ du?: string | null;
+  /** N590: màu % của lớp thường theo ngưỡng của lượt; thiếu môn, chưa có điểm, Fast Track thì không có. */ muc?: MucSo | null;
   /** Học lại 1–3 kỹ năng: điểm từng kỹ năng, không có Overall. */ rieng?: [BoMon, number][];
   /** Chữ thay điểm: "Chưa có điểm", "Vắng"… */ cho?: string | null;
   thiLai?: string | null;
@@ -58,7 +60,7 @@ export function mocDuong(cy: LoTrinhMoc, attempts: readonly LuotMoc[], homNay: s
     const ten = cy.ratio ? tenBaiThuong(attempts, a) : a.kind === 'mt0' ? 'MT0' : `MT${a.attemptNo}`;
     const coDiem = v != null || (hocLai && co.length > 0);
     return { khoa: `mt${a.id}`, loai: 'mt', v, ten, nhan: ten, gon: cy.ratio ? ten : String(a.attemptNo), tuan: tuanLich(a.weekStart!, homNay), iso: a.weekStart!, so: cy.ratio ? undefined : a.attemptNo, id: a.id,
-      kyVong: a.expectation, du: thieu, rieng: hocLai && co.length ? co : undefined,
+      kyVong: a.expectation, du: thieu, muc: cy.ratio && !thieu ? mucDiemThuong(v, a.nguongDat, a.mocNguong) : null, rieng: hocLai && co.length ? co : undefined,
       cho: coDiem ? null : a.vangKn?.length ? t('Vắng') : a.weekStart! < nay ? t('Chưa có điểm') : null };
   });
   const thi = (th: ThiThatD, iso: string, khoa: string): Moc => {
@@ -113,7 +115,7 @@ export function DuongToiTarget({ cy, attempts, rows, homNay, cu, lichHien, lichT
   const ds = mocDuong(cy, attempts, homNay), nguong = attempts.find((a) => a.nguongDat != null)?.nguongDat ?? null;
   const T = cy.ratio ? nguong : cy.target, so = (x: number) => (cy.ratio ? pt(x) : fmtBand(x)!);
   const iNay = ds.reduce((a, d, k) => (d.v != null || d.rieng ? k : a), -1), nay = ds[iNay] as Moc | undefined;
-  const hieu = (x: number) => (cy.ratio ? `${Math.round(x * 100)}%` : fmtBand(x)!);
+  const hieu = (x: number) => (cy.ratio ? pt(x) : fmtBand(x)!);
   /* Thiếu kỹ năng (Overall tạm) và học lại: không kết luận so với Kỳ vọng, Target (N13). */
   const chac = nay?.v != null && !nay.du ? nay.v : null;
   const dat = T != null && chac != null && chac >= T;
@@ -134,7 +136,7 @@ export function DuongToiTarget({ cy, attempts, rows, homNay, cu, lichHien, lichT
     const nhan = mot < 47 && d.loai === 'mt' && d !== mt[0] && d !== mt[mt.length - 1] ? d.gon : d.nhan;
     const doc = [d.ten, d.tuan, d.v != null ? so(d.v) : d.rieng?.map(([z, v]) => `${TEN_BO_MON[z]} ${fmtBand(v)}`).join(', ') ?? d.cho ?? t('Chưa thi'), d.du ? t('{n} kỹ năng', { n: d.du }) : null].filter(Boolean).join(', ');
     const trong: ReactNode = <>
-      <b>{d.v != null ? so(d.v) : ' '}</b><Dau loai={d.loai} rong={d.v == null && !d.rieng} />
+      <b className={lopMuc(d.muc)}>{d.v != null ? so(d.v) : ' '}</b><Dau loai={d.loai} rong={d.v == null && !d.rieng} />
       <span title={cy.ratio ? nhan : undefined}>{nhan}</span>
       <em>{hienTuan && d.tuan}
         {d.rieng?.map(([z, v]) => <u key={z}>{mot > 84 ? TEN_BO_MON[z] : BO_MON.find((x) => x[0] === z)![1]} {fmtBand(v)}</u>)}
@@ -155,7 +157,7 @@ export function DuongToiTarget({ cy, attempts, rows, homNay, cu, lichHien, lichT
   return <div className="min-w-0">
     <div className="hs-nhom"><dl className="hs-so">
       <div><dt>Overall</dt><dd>
-        <b>{nay?.v != null ? so(nay.v) : '–'}</b>
+        <b className={lopMuc(nay?.muc)}>{nay?.v != null ? so(nay.v) : '–'}</b>
         {nay && !nay.rieng && <span className="grid">
           {onPhieu && nay.id != null ? <button type="button" aria-haspopup="dialog" className="hs-luot" onClick={() => onPhieu(nay.id!, mtNay!)}>{[mtNay, nay.tuan].filter(Boolean).join(' · ')}</button>
             : <span className="flex items-center gap-2 whitespace-nowrap"><Dau loai={nay.loai} />{nay.ten}{nay.tuan && <span className="text-dim">{nay.tuan}</span>}</span>}

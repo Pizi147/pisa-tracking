@@ -10,6 +10,7 @@ import { tuanLich } from './hienThiNgay.ts';
 import { soKyVong } from './chipSos.ts';
 import { chuDiem } from './diemDong.ts';
 import { chuanMon, type MonVao } from './monDangKy.ts';
+import { nhanThang } from './lichThiOv15f.ts';
 
 /** Thang mọi tiêu chí (đặc tả §3; chủ SP 30/11 thêm "Trung bình" giữa Khá và Yếu → 5 nấc). Excel ghi "Khá (Sound)". */
 export const MUC_BC = ['xuat_sac', 'tot', 'kha', 'trung_binh', 'yeu'] as const;
@@ -224,7 +225,7 @@ export function keTiepBc(o: { phan: string; em: number }, phanToi: readonly stri
 }
 
 /** Đợt 42d-2: "T9" của đợt tháng 9, lấy từ chính đợt (hạn dời sang tháng sau vẫn là T9); đợt thêm, Progress, Final → ''. */
-export const thangCuaDot = (ma: string): string => { const m = /^thang:\d{4}-(\d{2})$/.exec(ma); return m ? `T${Number(m[1])}` : ''; };
+export const thangCuaDot = (ma: string): string => { const m = /^thang:(\d{4}-\d{2})$/.exec(ma); return m ? nhanThang(m[1]) : ''; };
 
 /** Đợt 32b (N459): một dòng `bao_cao_ph_nguoi` của đúng lớp × đợt. `hv` null = cả cột. Nơi đọc đã bỏ người nghỉ việc. */
 export type NguoiViet = { id: number; ten: string };
@@ -276,7 +277,7 @@ export function nhanDotBc(d: Pick<DotBc, 'loai' | 'mo'> & { ten?: string | null 
   if (d.loai === 'them') return d.ten?.trim() || t('Đợt {tuan}', { tuan: tuanLich(d.mo, homNay) });
   if (d.loai === 'thang') {
     const [y, m] = d.mo.split('-').map(Number);
-    return y === Number(homNay.slice(0, 4)) ? t('Tháng {m}', { m }) : t('Tháng {m}/{y}', { m, y });
+    return y === Number(homNay.slice(0, 4)) ? t('Tháng {m}', { m }) : t('Tháng {m}', { m: nhanThang(d.mo) });
   }
   return `${d.loai === 'progress' ? 'Progress' : 'Final'} · ${tuanLich(d.mo, homNay)}`;
 }

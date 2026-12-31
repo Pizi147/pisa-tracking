@@ -4,7 +4,7 @@ import { LOAI_CHO_SQL, PA_KHONG_THEO_CHU, baoNhanCase, boNguoiNhan, caseDangGiu,
 
 export { banGiaoCaseCho, giuVaTha, henChuyenCase, veLaiNguoiCu } from './hanChuyenLop.ts';
 import { demoToday } from '../demoConfig.ts';
-import { ngayTheoGioVN, CO_KY_NANG_HANG_MUC_SQL, kyNangHangMuc, MON_GOP, PERMISSIONS, caseThuocO, caseTopicLabel, categoryOf, laCapBanGiao, tenMonNgan, type DoiO, type SlotPhanCong } from '../../../shared/domain/index.ts';
+import { O_TRONG, ngayTheoGioVN, CO_KY_NANG_HANG_MUC_SQL, kyNangHangMuc, MON_GOP, PERMISSIONS, caseThuocO, caseTopicLabel, categoryOf, laCapBanGiao, tenMonNgan, type DoiO, type SlotPhanCong } from '../../../shared/domain/index.ts';
 import { can, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { notify, writeAudit, writeAuditLo } from '../platform/audit.ts';
@@ -651,7 +651,7 @@ export function chuyenViecKhiDoi(o: {
         .run(moi, o.luc, ...paCu, ...cu).changes !== paCu.length) throw conflict('PA vừa đổi người thực hiện — tải lại rồi lưu.');
       ghiLs(paCu.map((id) => {
         const x = v.cu.get(`p${id}`)!;
-        const tenCu = ten.get(x.u) ?? '—';
+        const tenCu = ten.get(x.u) ?? O_TRONG;
         return [x.caseId, 'pa_performer', tenCu, `${tenCu} → ${ten.get(moi) ?? ''} (phân công ${o.code} · ${nhan(khoa)})`, o.actorId, o.luc];
       }));
     }
@@ -724,7 +724,7 @@ export function chuyenViecNguoiNghi(userId: number, actorId: number, luc = nowIs
   };
   const head = o.theoLop || actorId == null ? null : headNhanViec(userId);
   const tenNho = new Map<number, string>();
-  const ten = (id: number) => tenNho.get(id) ?? (tenNho.set(id, (conn.prepare('SELECT full_name FROM users WHERE id = ?').get(id) as any)?.full_name ?? '—'), tenNho.get(id)!);
+  const ten = (id: number) => tenNho.get(id) ?? (tenNho.set(id, (conn.prepare('SELECT full_name FROM users WHERE id = ?').get(id) as any)?.full_name ?? O_TRONG), tenNho.get(id)!);
   let tenCuNho: string | null = null;
   const tenCu = () => (tenCuNho ??= ten(userId));
   const nhan = new Map<number, { c: number; p: number; t: number; x: number; v: number }>();
@@ -813,7 +813,7 @@ const ghiLichSuCase = (ds: readonly (readonly [number, string, string, string])[
 export const HOAN_TAC_PHUT_NGUOI_NGHI = 15;
 export function traLaiViecNguoiNghi(userId: number, actorId: number, ds: readonly MucChuyen[], luc = nowIso()): { traLai: number; giu: number } {
   const conn = db();
-  const ten = (id: number) => (conn.prepare('SELECT full_name FROM users WHERE id = ?').get(id) as any)?.full_name ?? '—';
+  const ten = (id: number) => (conn.prepare('SELECT full_name FROM users WHERE id = ?').get(id) as any)?.full_name ?? O_TRONG;
   const tenCache = new Map<number, string>();
   const tenCua = (id: number) => tenCache.get(id) ?? (tenCache.set(id, ten(id)), tenCache.get(id)!);
   let traLai = 0;

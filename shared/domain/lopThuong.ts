@@ -9,6 +9,7 @@ import { mocThuong } from './sos.ts';
 import { programmeOf, RATIO_PASS_THRESHOLD, tenMonNgan, nhanBaiThuong } from './normal.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { t } from '../i18n/index.ts';
+import { chuPhanTram, O_TRONG } from './display.ts';
 
 /** N1: FOU bổ trợ CHUNG 2 buổi/tuần cho mọi môn trượt; BE/ELE 1 buổi/tuần/môn. Pre FOU (và FT) không có Giữa khoá → null. */
 export function boTroGiuaKhoa(ct: string | null | undefined): { buoiMoiTuan: number; chung: boolean } | null {
@@ -70,13 +71,13 @@ export function nhanKetQuaThuong(r: {
   /** Đợt 50a: tổng điểm / tổng tối đa các môn đã chấm — chỉ hiện khi `nguong` = 0 ("18/25 · 72%"). */
   diem?: number | null; tong?: number | null;
 }): { chinh: string; phu: string | null; pct: string | null; dat: boolean | null } {
-  const pct = r.tyLeTong != null ? `${Math.round(r.tyLeTong * 100)}%` : null;
+  const pct = r.tyLeTong != null ? chuPhanTram(r.tyLeTong * 100) : null;
   if (r.nguong === 0) {   // Đợt 50a: chương trình không xét đạt — chỉ điểm
     const so = r.scored > 0 && r.diem != null && r.tong != null ? `${r.diem}/${r.tong}` : null;
-    return { chinh: [so, pct].filter(Boolean).join(' · ') || (r.scored > 0 ? t('{a}/{b} môn có điểm', { a: r.scored, b: r.required }) : '—'), phu: null, pct, dat: null };
+    return { chinh: [so, pct].filter(Boolean).join(' · ') || (r.scored > 0 ? t('{a}/{b} môn có điểm', { a: r.scored, b: r.required }) : O_TRONG), phu: null, pct, dat: null };
   }
-  if (r.khongChiaMon) return { chinh: pct ?? '—', phu: null, pct, dat: r.tyLeTong != null ? r.tyLeTong >= (r.nguong ?? RATIO_PASS_THRESHOLD) : null };
-  if (r.scored <= 0) return { chinh: '—', phu: null, pct: null, dat: null };
+  if (r.khongChiaMon) return { chinh: pct ?? O_TRONG, phu: null, pct, dat: r.tyLeTong != null ? r.tyLeTong >= (r.nguong ?? RATIO_PASS_THRESHOLD) : null };
+  if (r.scored <= 0) return { chinh: O_TRONG, phu: null, pct: null, dat: null };
   const truot = r.failedSkills.length;
   const thieu = r.scored < r.required;
   const chinh = r.kind === 'final' && pct ? pct
@@ -96,7 +97,7 @@ export function nhanKetQuaThuong(r: {
 export function noiDungBaoPh(x: { ketQua: string; monTruot: string[]; nguyenNhan: string[]; boTro: string }): [string, string, string, string] {
   return [
     t('**Thực trạng kết quả học tập:** {ketQua}', { ketQua: x.ketQua }),
-    t('**Kỹ năng đang gặp khó khăn:** {x}', { x: x.monTruot.join(', ') || '—' }),
+    t('**Kỹ năng đang gặp khó khăn:** {x}', { x: x.monTruot.join(', ') || O_TRONG }),
     t('**Nguyên nhân / đánh giá ban đầu của giáo viên:** {x}', { x: x.nguyenNhan.filter(Boolean).join(' · ') || `*${t('GVBM chưa xác nhận')}*` }),
     t('**Phương án hỗ trợ:** {boTro}. *Khả năng phải học lại level nếu không pass bài Final Test.*', { boTro: x.boTro }),
   ];

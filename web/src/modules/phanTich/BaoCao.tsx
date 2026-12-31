@@ -13,7 +13,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { napDanhSach, ptX, sheetDanhSachHoacLoi, soX, xuatBaoCao } from './xuatV2.ts';
 import type { OXlsx, SheetDep } from '../../lib/xlsxDep.ts';
 import { dich, donViHv, t } from '@shared/i18n/index.ts';
-import { nhanKhoang, tenMonNgan, type ChiNhanhV2Kq, type DongChiNhanhV2, type TyLeCn } from '@shared/domain/index.ts';
+import { O_TRONG, nhanKhoang, tenMonNgan, type ChiNhanhV2Kq, type DongChiNhanhV2, type TyLeCn } from '@shared/domain/index.ts';
 
 /**
  * BÁO CÁO CHI NHÁNH (Phân tích V2 — đặc tả `2026-11-12-phan-tich-v2-design.md` mục 3, 11, 12; mockup `thiet-ke/2026-11-12-phan-tich-v2/` A1–A6, chủ SP duyệt 12/11).
@@ -67,20 +67,21 @@ export function BaoCao(pv: PhamViPhanTich) {
   /* SL1: ô trong bảng `vung="bang"` — ô hàng Tổng cùng nguồn với dải số bên trái, khoá panel phải khác (không thì hai panel mở rồi tự đóng). */
   const phanTram = (x: TyLeCn | null, nguon: string, tieuDe: string, nho?: boolean) => {
     const v = pt(x);
-    if (v == null) return <span className="text-slate-500" title={t('Chưa có dữ liệu')}>—</span>;
-    return <OSo giaTri={x!.mau} nhan={`${v} %`} nguon={nguon} tieuDe={tieuDe} className={nho ? '' : 'so-chinh'} vung={nho ? 'bang' : undefined} />;
+    if (v == null) return <span className="text-slate-500" title={t('Chưa có dữ liệu')}>{O_TRONG}</span>;
+    return <OSo giaTri={x!.mau} nhan={`${v}\u00a0%`} nguon={nguon} tieuDe={tieuDe} className={nho ? '' : 'so-chinh'} vung={nho ? 'bang' : undefined} />;
   };
   /* PT-b (mockup v19 khung 3a): hộp % + phân số mờ cùng dòng, thẳng cột (`.cap-so`). */
-  const capTl = (x: TyLeCn | null, o: ReactNode) => (x && x.mau ? <span className="cap-so">{o}<span>{x.dat}/{x.mau}</span></span> : o);
+  const capTl = (x: TyLeCn | null, o: ReactNode) => (x && x.mau ? <span className="cap-so">{o}<span><span aria-hidden>· </span>{x.dat}/{x.mau}</span></span> : o);
   const mauSo = (x: TyLeCn | null, dv: string) => (x && x.mau ? <span className={`ml-1.5 text-xs font-normal tabular-nums ${MO}`}>{x.dat}/{x.mau}{dv && ` ${dv}`}</span> : null);
   const thi = (h: DongChiNhanhV2) => {
-    if (!h.thi) return <span className="text-slate-500" title={t('Không HV nào thi trong kỳ')}>—</span>;
+    if (!h.thi) return <span className="text-slate-500" title={t('Không HV nào thi trong kỳ')}>{O_TRONG}</span>;
     const o = (n: number, k: 'exceed' | 'dat' | 'fail', kq: 'vuot' | 'dat' | 'duoi', nhan: string) =>
       <OSo giaTri={n} nguon={nThi(h, `tong:${k}`)} tieuDe={`${t('Thi thật')} · ${nhan} · ${h.ten || d.tenChiNhanh || ''}`} className={n ? lopKq(kq) : ''} vung="bang" />;
     /* PTA rà #1681 (⑨ A6): thẻ 375 (ô hẹp) — ba số xuống dòng trong ô, bỏ dấu chấm ngăn; ≥ 640 một dòng như cũ. */
     return <span className="inline-flex items-baseline gap-2 tabular-nums max-sm:flex-wrap max-sm:gap-1 sm:whitespace-nowrap">{o(h.thi.vuot, 'exceed', 'vuot', t('Vượt'))}<span className={`${MO} max-sm:hidden`}>·</span>{o(h.thi.dat, 'dat', 'dat', t('Đạt'))}<span className={`${MO} max-sm:hidden`}>·</span>{o(h.thi.chuaDat, 'fail', 'duoi', t('Chưa đạt'))}</span>;
   };
-  const CK = [['Đạt', 'ck-dat', 'text-kq-vuot'], ['60–69 %', 'ck-60', 'text-soon'], ['50–59 %', 'ck-50', 'text-kq-thieu10'], ['< 50 %', 'ck-duoi50', 'text-kq-duoi']] as const;
+  const CK_XUAT = ['Đạt', '60–69 %', '50–59 %', '< 50 %'];   // nhãn trong tệp Excel giữ như cũ để lọc được
+  const CK = [['Đạt', 'ck-dat', 'text-kq-vuot'], ['60–69\u00a0%', 'ck-60', 'text-soon'], ['50–59\u00a0%', 'ck-50', 'text-kq-thieu10'], ['< 50\u00a0%', 'ck-duoi50', 'text-kq-duoi']] as const;
 
   /* ---- cột trái ---- */
   const soHv = (
@@ -165,7 +166,7 @@ export function BaoCao(pv: PhamViPhanTich) {
       default: {
         const i = CK.findIndex(([, k]) => k === c.key);
         if (i < 0) return null;
-        if (!h.cuoiKhoa) return <span className="text-slate-500" title={t('Không có bài Final trong kỳ')}>—</span>;
+        if (!h.cuoiKhoa) return <span className="text-slate-500" title={t('Không có bài Final trong kỳ')}>{O_TRONG}</span>;
         const n = h.cuoiKhoa[i];
         return <OSo giaTri={n} nguon={nMoi(c.key, h.khoa)} tieuDe={`${t('Cuối khoá')} · ${CK[i][0] === 'Đạt' ? t('Đạt') : CK[i][0]} · ${h.ten || d.tenChiNhanh || ''}`} className={n ? CK[i][2] : ''} vung="bang" />;
       }
@@ -189,7 +190,7 @@ export function BaoCao(pv: PhamViPhanTich) {
           ] : []),
         ] : [
           [t('Đạt Test'), t('trong kỳ · bài'), ...tyLe(d.datTest)],
-          ...CK.map(([nhan], i): OXlsx[] => [`${t('Cuối khoá')} · ${nhan === 'Đạt' ? t('Đạt') : nhan}`, t('trong kỳ · HV'), d.cuoiKhoa ? soX(d.cuoiKhoa[i], i ? 'chua-dat' : 'vuot') : '—',
+          ...CK_XUAT.map((nhan, i): OXlsx[] => [`${t('Cuối khoá')} · ${nhan === 'Đạt' ? t('Đạt') : nhan}`, t('trong kỳ · HV'), d.cuoiKhoa ? soX(d.cuoiKhoa[i], i ? 'chua-dat' : 'vuot') : '—',
             d.cuoiKhoa ? d.cuoiKhoa.reduce((a, b) => a + b, 0) : '', d.cuoiKhoa ? ptX(d.cuoiKhoa[i], d.cuoiKhoa.reduce((a, b) => a + b, 0)) : '']),
         ]),
       ];
@@ -203,7 +204,7 @@ export function BaoCao(pv: PhamViPhanTich) {
           dau: ft ? [[lop ? t('Lớp') : t('Chi nhánh'), t('HV đang học'), t('Đạt MT'), null, null, t('Tiến bộ'), null, null, t('Thi thật'), null, null],
             [null, null, t('Đạt'), t('HV'), '%', t('Tăng'), t('Lượt'), '%', t('Vượt'), t('Đạt'), t('Chưa đạt')]]
             : [[lop ? t('Lớp') : t('Chi nhánh'), t('HV đang học'), t('Đạt Test'), null, null, `${t('Cuối khoá')} · ${t('HV')}`, null, null, null],
-              [null, null, t('Đạt'), t('Bài'), '%', t('Đạt'), '60–69 %', '50–59 %', '< 50 %']] },
+              [null, null, t('Đạt'), t('Bài'), '%', t('Đạt'), ...CK_XUAT.slice(1)]] },
         ...(ft && d.tienBoKn ? [{ ten: t('Tiến bộ theo kỹ năng'), coDinhCot: false, dau: [[t('Kỹ năng'), t('Tăng'), t('Giữ nguyên'), t('Giảm'), t('Lượt'), `% ${t('Tăng')}`]],
           hang: d.tienBoKn.map((x): OXlsx[] => [tenMonNgan(null, x.skill), soX(x.tang, 'vuot'), x.tong - x.tang - x.giam, soX(x.giam, 'chua-dat'), x.tong, ptX(x.tang, x.tong)]) }] : []),
         sheetDanhSachHoacLoi(await napDanhSach(ft ? nBc(tong, 'dat-mt') : nTest(tong, 'dat-test'))),
@@ -299,7 +300,7 @@ function TienBo({ hang, nguon }: { hang: NonNullable<ChiNhanhV2Kq['tienBoKn']>; 
       : <span className="whitespace-nowrap"><b className="text-slate-100">{tenMonNgan(null, h.skill)}</b> <span className={`text-[13px] font-normal ${MO}`}>{t('{n} lượt', { n: h.tong })}</span></span>;
     const n = so(h, c.key);
     return <span className={h.tong ? 'cap-so cap-so-giua' : 'whitespace-nowrap'}><OSo giaTri={n} tieuDe={`${t('Tiến bộ {kn}', { kn: tenMonNgan(null, h.skill) })} · ${c.nhan}`} nguon={nguon(`tien-bo:${h.skill}:${c.key}`)}
-      className={!n ? '' : c.key === 'tang' ? 'text-kq-vuot' : c.key === 'giam' ? 'text-kq-duoi' : ''} />{h.tong ? <span>{Math.round((100 * n) / h.tong)} %</span> : null}</span>;
+      className={!n ? '' : c.key === 'tang' ? 'text-kq-vuot' : c.key === 'giam' ? 'text-kq-duoi' : ''} />{h.tong ? <span>{Math.round((100 * n) / h.tong)}&nbsp;%</span> : null}</span>;
   };
   return (
     <section className="card overflow-clip">

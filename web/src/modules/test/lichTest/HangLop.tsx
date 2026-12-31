@@ -35,7 +35,7 @@ export const TheChoDoi = ({ n }: { n: number }) => (n > 0 ? <span className="lt-
 /** Tiến độ "38 / 65 bài" + vạch bên dưới (khung v75 `.c3-tien`). */
 export const TienDo = ({ l }: { l: Pick<LopLichTest, 'tong' | 'daCham'> }) => (
   <span className="lt-td" title={t('Đã chấm {daCham} trong {tong} bài', { daCham: l.daCham, tong: l.tong })}>
-    {l.daCham} / {l.tong} {t('bài')}<i aria-hidden style={{ '--p': `${l.tong ? Math.round((100 * l.daCham) / l.tong) : 0}%` } as CSSProperties} />
+    {l.daCham}/{l.tong} {t('bài')}<i aria-hidden style={{ '--p': `${l.tong ? Math.round((100 * l.daCham) / l.tong) : 0}%` } as CSSProperties} />
   </span>
 );
 

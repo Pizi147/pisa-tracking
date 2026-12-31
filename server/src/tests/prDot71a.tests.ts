@@ -567,7 +567,7 @@ export async function runPrDot71aTests(t: YThucTestKit) {
       const boTuan = (id: number) => { conn.prepare('UPDATE assessment_attempts SET planned_period_id = NULL WHERE id = ?').run(id); conn.prepare('UPDATE attempt_skills SET planned_period_id = NULL WHERE attempt_id = ?').run(id); xoaNho(); };
       const viec = (cy: number) => viecHead().filter((i) => /^(thieu-mt|mt-thi|moc):/.test(i.key) && i.cycleId === cy).map((i) => [i.key, i.reason]);
       const sua = (cy: number, bo: string, ...a: unknown[]) => { conn.prepare(`UPDATE learning_cycles SET ${bo} WHERE id = ?`).run(...a, cy); xoaNho(); };
-      const chuMt = (n: number, d: string) => `MT${n} không còn tuần trước ngày thi ${d.slice(8, 10)}/${d.slice(5, 7)} — xếp tay sớm hơn hoặc giảm Số lượng MT`;
+      const chuMt = (n: number, d: string) => `MT${n} không còn tuần trước ngày thi ${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)} — xếp tay sớm hơn hoặc giảm Số lượng MT`;
       /* Điền tuần bắt đầu lần đầu. */
       const x = hvMt([]), mt3 = x.w.get(3)!, thi = addDays(mt3.w, 2);
       boTuan(mt3.id); sua(x.cy, 'start_period_id = NULL'); x.thi(thi);

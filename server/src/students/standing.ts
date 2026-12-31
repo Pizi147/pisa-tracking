@@ -2,7 +2,7 @@ import { DS_JSON, db, theoLoJson } from '../db.ts';
 import { coKhoa, coNho, datNho, nho, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { CASE_THAT } from '../cases/sosState.ts';
 import { demoToday } from '../demoConfig.ts';
-import { ASSESSED_SKILLS, khongChiaMon, PROGRAMME_TEMPLATES, SOS_LABEL, DUOI_KY_VONG_KCK, boMonLich, mocKeTiep, mondayOfDate, LUOT_HUY_HET_SQL, kyNangXongThieu, moiNhatTruoc, nhanBaiThuong, boMonTheoLuot, daGhiLuot, boMonDaBo, kyNangDaBo } from '../../../shared/domain/index.ts';
+import { chuPhanTram, ASSESSED_SKILLS, khongChiaMon, PROGRAMME_TEMPLATES, SOS_LABEL, DUOI_KY_VONG_KCK, boMonLich, mocKeTiep, mondayOfDate, LUOT_HUY_HET_SQL, kyNangXongThieu, moiNhatTruoc, nhanBaiThuong, boMonTheoLuot, daGhiLuot, boMonDaBo, kyNangDaBo } from '../../../shared/domain/index.ts';
 import { entryBandsOf, kckCuaLuot, loadBundle } from '../fasttrack/attempts.ts';
 import { evaluateAttempt, expectationFor } from '../fasttrack/scoring.ts';
 import { tuanFinalCacLop } from '../classes/schedule.ts';
@@ -85,6 +85,8 @@ export type Standing = {
   tyLeTong: number | null;
   /** OV-6b1: ngưỡng đạt của lớp của lượt đó (lớp thường). */
   nguong?: number;
+  /** QTV2-BAND: ngày của lượt — chọn bản "Ngưỡng lớp thường" (màu điểm, gợi ý Cuối khoá). */
+  mocNguong?: string | null;
   /** PANEL-MC: FT — lượt đó đã chốt (OV-1c); dòng điểm "tạm" khi `false` (cùng luật `diemTuEval`). Lớp thường: không có. */
   chot?: boolean;
   /** PANEL-MC: từng kỹ năng / môn của lượt đó — CÙNG kiểu `latestAttempts` (band FT · % lớp thường, đạt / dưới kỳ vọng) cho dòng điểm `DiemHv`. */
@@ -115,13 +117,13 @@ export function standingLine(s: Standing): string {
   if (s.kckDuoi) {
     head = `${s.attemptLabel}: ${DUOI_KY_VONG_KCK}`;   // OV-9: không SOS
   } else if (s.attemptId !== null && s.nguong === 0) {   // Đợt 50a: không xét đạt — chỉ có điểm
-    head = `${s.attemptLabel}: ${s.tyLeTong !== null ? `${Math.round(s.tyLeTong * 100)}%` : `${s.scored}/${s.required} môn có điểm`}`;
+    head = `${s.attemptLabel}: ${s.tyLeTong !== null ? chuPhanTram(s.tyLeTong * 100) : `${s.scored}/${s.required} môn có điểm`}`;
   } else if (s.sosLevel === null) {
     head = s.attemptId === null
       ? (ratio ? 'Chưa có kết quả trong khoá này' : 'Chưa có kết quả trong lộ trình này')
       : `${s.attemptLabel}: chưa đủ điểm để kết luận`;
   } else if (s.khongChiaMon && s.tyLeTong !== null) {
-    head = `${s.attemptLabel}: ${Math.round(s.tyLeTong * 100)}%`;   // MH7: Pre FOU chỉ % tổng
+    head = `${s.attemptLabel}: ${chuPhanTram(s.tyLeTong * 100)}`;   // MH7: Pre FOU chỉ % tổng
   } else if (ratio) {
     /* Lớp thường (đặc tả §2; PR-N1 A4): "3/4 môn đạt", không "đạt kỳ vọng". Mức SOS vẫn hiện vì hồ sơ cần nó (§3.10). */
     head = `${s.attemptLabel}: ${s.scored - (s.failed ?? 0)}/${s.required} môn đạt`;
@@ -136,7 +138,7 @@ export function standingLine(s: Standing): string {
   if (s.openCases > 0) {
     parts.push(s.handoverCases > 0 && s.handoverCases === s.openCases
       ? `${s.handoverCases} Case bàn giao`
-      : `còn ${s.openCases} Case đang theo dõi`);
+      : `còn ${s.openCases} Case đang mở`);
   }
   return parts.join(' · ');
 }
@@ -397,6 +399,7 @@ function tinhStanding(studentIds: number[], lopKetThuc?: number): Map<number, St
       s.failed = r.failedCount;
       s.tyLeTong = r.tyLeTong;
       s.nguong = r.passThreshold;
+      s.mocNguong = r.mocNguong;
       s.khongChiaMon = khongChiaMon(ct, r.skills.map((x) => x.skill));
       s.failedSkills = r.skills
         .filter((x) => x.outcome === 'fail' && x.score !== null && x.total !== null)

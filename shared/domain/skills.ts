@@ -1,3 +1,4 @@
+import { O_TRONG } from './display.ts';
 /** KỸ NĂNG — năm ô nhập của Fast Track và bốn môn của Normal. */
 
 // ---------------------------------------------------------------- Kỹ năng
@@ -49,5 +50,5 @@ export const tieuChiNganCua = (s: EntrySkill): readonly string[] | null =>
 export function dongTieuChi(s: EntrySkill, tc: readonly (number | null)[] | null | undefined): [string, string][] | null {
   const ten = tieuChiNganCua(s);
   if (!ten || !tc || tc.every((v) => v === null || v === undefined)) return null;
-  return ten.map((k, i) => [k, tc[i] === null || tc[i] === undefined ? '—' : String(tc[i])]);
+  return ten.map((k, i) => [k, tc[i] === null || tc[i] === undefined ? O_TRONG : String(tc[i])]);
 }

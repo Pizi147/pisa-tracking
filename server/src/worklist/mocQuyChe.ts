@@ -3,7 +3,7 @@
  * khung việc "Xếp lịch MT" (panel, quyền, quét ngày) đọc CÙNG câu, cùng luật với Công việc.
  */
 import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { BO_MT_THEM_SQL, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt } from '../../../shared/domain/index.ts';
+import { ngayNgan, BO_MT_THEM_SQL, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt } from '../../../shared/domain/index.ts';
 import { lichMtCua } from '../classes/schedule.ts';
 import { addDays } from '../util.ts';
 import { mondayOf } from '../platform/week.ts';
@@ -48,7 +48,7 @@ export function lyDoHetTuan(n: number, r: { ngay_thi?: string | null; tuan_mt_cu
   const ngayThi = String(r.ngay_thi ?? '');
   return ngayThi.length === 10 && !!r.tuan_mt_cuoi && addDays(String(r.tuan_mt_cuoi).slice(0, 10), 7) >= mondayOf(ngayThi) ? chuHetTuan(n, ngayThi) : null;
 }
-export const chuHetTuan = (n: number, ngayThi: string): string => `MT${n} không còn tuần trước ngày thi ${ngayThi.slice(8, 10)}/${ngayThi.slice(5, 7)} — xếp tay sớm hơn hoặc giảm Số lượng MT`;
+export const chuHetTuan = (n: number, ngayThi: string): string => `MT${n} không còn tuần trước ngày thi ${ngayNgan(ngayThi)} — xếp tay sớm hơn hoặc giảm Số lượng MT`;
 
 /** Chữ của việc `moc:` + `dau` = mốc đang thiếu (`mt{n}` | `thi`) — bỏ qua ghi mốc này; mốc khác thì việc hiện lại. */
 export function viecMoc(r: { moc_quy_che: string; attempt_no: number | null; full_name: string | null; ngay_thi?: string | null; tuan_mt_cuoi?: string | null }) {

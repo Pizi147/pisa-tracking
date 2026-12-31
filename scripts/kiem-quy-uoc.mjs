@@ -1,8 +1,8 @@
 // N589 (chủ SP 31/12) — BỘ QUY ƯỚC CHUNG: 11 thứ, mỗi thứ một kiểu cho cả web (`DESIGN.md` "Quy ước chung (N589)", mẫu `thiet-ke/v80/quy-uoc.html`).
 // Quét chuỗi, JSX và lớp CSS trong web/src, shared, server/src (không quét chú thích, phép kiểm, seed, trang mẫu `dev`); chỗ cố ý khác nằm ở NGOAI_LE kèm lý do.
-//   node scripts/kiem-quy-uoc.mjs              báo số chỗ còn lại, thoát 0 (chưa nối vào `npm run check`: 78b, 78c, 78d chưa xong)
+//   node scripts/kiem-quy-uoc.mjs              báo số chỗ còn lại, thoát 0
 //   … --chi-tiet [--phan 78b] [--thu o-trong]  từng chỗ `tệp:dòng · hàm · chữ`      … --md  bảng cho truy-vet.md
-//   … --chat                                    còn chỗ nào thì thoát 1 (nối vào check khi cả ba phần xong)
+//   … --chat [--phan 78a,78b]                   còn chỗ nào thì thoát 1 (check chặn phần đã xong; xong 78c, 78d thì bỏ `--phan`)
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
@@ -26,7 +26,7 @@ const THU = {
 const VIEC = 'nghĩa người theo dõi việc, không phải Case';
 const MOC = 'điểm so với kỳ vọng / Target / ngưỡng, không phải tỉ số';
 const NGOAI_LE = {
-  'o-trong|shared/domain/display.ts': 'ngày ghi vào tệp Excel (`ngayTep`)',
+  'o-trong|shared/domain/display.ts|ngayTep': 'ngày ghi vào tệp Excel (`ngayTep`)',
   'o-trong|shared/xlsxDep.ts': 'tệp Excel: căn giữa ô trống',
   'o-trong|server/src/classes/intake.ts': 'đọc dữ liệu người dùng dán vào, nhận mọi kiểu gạch',
   'o-trong|shared/domain/nhapHocVien.ts': 'đọc dữ liệu người dùng dán vào, nhận mọi kiểu gạch',
@@ -36,19 +36,31 @@ const NGOAI_LE = {
   'o-trong|web/src/modules/phanTich/BaoCao.tsx|xuatExcel': 'tệp Excel',
   'o-trong|web/src/modules/phanTich/PhanTichGiaoVien.tsx|xuatExcel': 'tệp Excel',
   'o-trong|server/src/ops/kiemDuLieuMt.ts': 'bảng in ở dòng lệnh, không lên web',
-  'o-trong|web/src/ui/DaiChiSo.tsx': 'nhận cả hai gạch tới khi 78d đổi hết chỗ gọi',
-  'phan-tram|web/src/ui/HopCatAnh.tsx': 'tên đọc của thanh kéo thu phóng ảnh',
+  'o-trong|web/src/modules/phanTich/BangVanHanh.tsx|xuatExcel': 'tệp Excel',
+  'o-trong|web/src/modules/phanTich/KetQuaThi.tsx|xuatExcel': 'tệp Excel',
+  'o-trong|web/src/modules/phanTich/YThucPhoiHop.tsx|xuatExcel': 'tệp Excel (cột ± kỳ trước)',
+  'o-trong|shared/domain/keHoachOv15c.ts|tuanNam': 'tệp Excel; màn dùng `tuanNamChu`',
+  'o-trong|server/src/worklist/viecHen.ts|baoCapNhatHen': 'đọc tin đã lưu trước N589',
+  'o-trong|shared/domain/danBang.ts': 'đọc dữ liệu người dùng dán vào, nhận mọi kiểu gạch',
+  'o-trong|web/src/modules/phanTich/TongHopTestSos.tsx|kn[0].goiY': 'cắt câu ở dấu gạch câu, không phải ô trống',
+  'phan-tram|shared/domain/xuatMt.ts|bangThuong': 'tên cột tệp Excel',
+  'phan-tram|web/src/ui/HopCatAnh.tsx|HopCatAnh': 'tên đọc của thanh kéo thu phóng ảnh',
   'phan-tram|server/src/ops/thuNhacViec.ts': 'kiểu dáng thư điện tử',
-  'phan-tram|server/src/yThuc/phoiHop.ts': 'mẫu tìm trong cơ sở dữ liệu',
+  'phan-tram|server/src/migrate.ts': 'nhật ký của lần chuyển dữ liệu đã chạy',
+  'phan-tram|server/src/yThuc/phoiHop.ts|monBoKhoiBaoPh': 'mẫu tìm trong cơ sở dữ liệu',
+  'ngay-thang|server/src/ops/suaLichMt.ts': 'so với ngày sinh "dd/mm" ở đuôi tên trong tệp',
+  'ngay-thang|shared/domain/khoangThoiGian.ts|ngayThang': 'khoảng "28/09 – 11/10/26": năm ở mốc cuối, thêm ở mốc đầu khi khác năm',
   'dang-chon|web/src/modules/yThuc/NhomYThucLop.tsx': 'vạch dưới của hàng đang mở, không phải mục trong bộ chọn',
   'dang-chon|web/src/modules/students/SuaCaLopPanel.tsx': '"Chọn tất cả" là ô đánh dấu nhiều, giữ ✓',
   'dang-chon|web/src/modules/platform/SuaVaiChiNhanh.tsx': 'mục của nhóm chọn nhiều, giữ ✓',
-  'ti-so|web/src/ui/SoLieu.tsx': MOC,
-  'ti-so|web/src/modules/yThuc/BangPhoiHop.tsx': MOC,
+  'ti-so|web/src/ui/SoLieu.tsx|DongDiem': MOC,
+  'ti-so|web/src/ui/SoLieu.tsx|<span className="text-dim"> / {chuDiem(d.soVoi.v': MOC,
+  'ti-so|web/src/ui/SoLieu.tsx|<span className="text-dim"> / {fmtBand(r.diemCase': MOC,
+  'ti-so|web/src/modules/yThuc/BangPhoiHop.tsx|DiemMotDong': MOC,
   'ti-so|web/src/modules/classes/PhanTichLopTab.tsx|<>{ft ? <NutDiemMt': MOC,
   'ti-so|web/src/modules/classes/LuoiTienDo.tsx|HopBai': 'ô nhập thang điểm sau dấu "/"',
-  'ti-so|web/src/modules/yThuc/CaseSosControls.tsx': MOC,
-  'ti-so|web/src/modules/yThuc/KhaiBacLoPanel.tsx': 'hai tên bậc của hai lộ trình, không phải tỉ số',
+  'ti-so|web/src/modules/yThuc/CaseSosControls.tsx|diemCase': MOC,
+  'ti-so|web/src/modules/yThuc/KhaiBacLoPanel.tsx|bacChonChung': 'hai tên bậc của hai lộ trình, không phải tỉ số',
   'case-mo|web/src/modules/congViec/HoTroHocVienTab.tsx': VIEC,
   'case-mo|web/src/modules/congViec/KhoiGiaoViec.tsx': VIEC,
   'case-mo|web/src/modules/congViec/PanelBaoPhTvv.tsx': VIEC,
@@ -103,8 +115,8 @@ export function soiTep(nguon, ten = 'x.tsx') {
       if (!boQua && gon) {
         /* "—" đứng một mình. `${a} — ${b}`, join(' — ') là dấu câu. */
         if ((chuoi && chu === '—') || (laJsx && gon === '—' && !n.parent.children.some((x) => x !== n && !(x.kind === K.JsxText && !x.getFullText(sf).trim()))) || (!manh && /^— ·|· —$/.test(gon))) them('o-trong', n, chuoi ? n.parent.getText(sf) : n.parent.getText(sf));
-        /* phần trăm viết liền: `${x}%`, `{x}%`, '{pt}%', 'Từ 70%' */
-        if ((manh && n.kind !== K.TemplateHead && /^%/.test(chu) && !/^`%/.test(manhCha(n))) || (laJsx && /^%/.test(chu) && n.parent.children?.indexOf(n) > 0) || (/\{\w+\}%|\d%/.test(chu) && /[\p{L}{]/u.test(chu)) || (chuoi && gon === '%' && ts.isBinaryExpression(n.parent) && n.parent.operatorToken.kind === K.PlusToken)) {
+        /* phần trăm viết liền: `${x}%`, `{x}%`, '{pt}%', 'Từ 70%'; hoặc cách bằng khoảng trắng thường (gãy dòng được): `${x} %`, `{x} %` */
+        if ((manh && n.kind !== K.TemplateHead && /^ ?%/.test(chu) && !/^`%/.test(manhCha(n))) || (laJsx && /^ ?%/.test(chu) && n.parent.children?.indexOf(n) > 0) || (/\{\w+\}%|\d%/.test(chu) && /[\p{L}{]/u.test(chu)) || (chuoi && gon === '%' && ts.isBinaryExpression(n.parent) && n.parent.operatorToken.kind === K.PlusToken)) {
           if (!laCss(n)) them('phan-tram', n, manh ? manhCha(n) : laJsx ? n.parent.getText(sf) : chu);
         }
         if ((manh && n.kind === K.TemplateMiddle && /^ \/ $/.test(chu)) || (laJsx && /^\s*\/\s+$|^\s+\/\s*$/.test(chu)) || /\{\w+\} \/ \{\w+\}/.test(chu)) { if (!laCss(n)) them('ti-so', n, laJsx ? n.parent.getText(sf) : manh ? n.parent.parent.getText(sf) : chu); }
@@ -122,6 +134,8 @@ export function soiTep(nguon, ten = 'x.tsx') {
       }
     }
     if (ts.isCallExpression(n) && /\.slice$/.test(n.expression.getText(sf)) && /^(ngay|ngayNgan|shortDate|fmtDate|ddmm)\(/.test(n.expression.getText(sf)) && n.arguments.map((a) => a.getText(sf)).join() === '0,5') them('ngay-thang', n, n.getText(sf));
+    /* tự cắt "dd/mm" không năm: `${d.slice(8, 10)}/${d.slice(5, 7)}` */
+    if ((ts.isTemplateExpression(n) || ts.isBinaryExpression(n)) && /slice\(8, 10\)[^,;]*\/[^,;]*slice\(5, 7\)/.test(n.getText(sf)) && !/slice\((0|2), 4\)/.test(n.getText(sf))) them('ngay-thang', n, n.getText(sf));
     if (laWeb && !trongUi) {
       if (ts.isIdentifier(n) && (n.text === 'CHIP_SOS' || n.text === 'lopSos') && !ts.isImportSpecifier(n.parent) && n.text === 'lopSos') them('sos', n, n.parent.parent?.parent?.parent?.getText(sf) ?? n.text);
       if ((ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) && /^ChipBac(Nho)?$/.test(n.tagName.getText(sf))) them('bac', n, n.getText(sf));
@@ -140,9 +154,9 @@ export function soiTep(nguon, ten = 'x.tsx') {
 // Tự kiểm: mỗi thứ bắt được kiểu cũ và bỏ qua kiểu đúng.
 const THU_NGHIEM = [
   ['o-trong', "const a = x ?? '—';", "const a = t('Không lưu được — thử lại'); const b = '–'; const c = '-'; const d = `${x} — ${y}`; const e = ds.join(' — ');"],
-  ['phan-tram', 'const a = `${n}%`; const b = t("Từ 70%");', 'const a = <i style={{ width: `${n}%` }} />; const b = `${n} %`; const c = `LIKE \'${q}%\'`;'],
+  ['phan-tram', 'const a = `${n}%`; const b = t("Từ 70%"); const c = `${n} %`;', 'const a = <i style={{ width: `${n}%` }} />; const b = `${n}\u00a0%`; const c = `LIKE \'${q}%\'`;'],
   ['ti-so', 'const a = <b>{x} / {y}</b>;', 'const a = <b>{x}/{y}</b>; const b = t("Đủ / thiếu");'],
-  ['ngay-thang', "const a = ngay(d, h).slice(0, 5); const b = t('dự kiến T{n}');", 'const a = ngay(d, h); const b = s.slice(0, 5); const c = `${d}T00:00:00Z`;'],
+  ['ngay-thang', "const a = ngay(d, h).slice(0, 5); const b = t('dự kiến T{n}'); const c = `${d.slice(8, 10)}/${d.slice(5, 7)}`;", 'const a = ngay(d, h); const b = s.slice(0, 5); const e = `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(2, 4)}`; const c = `${d}T00:00:00Z`;'],
   ['xem-them', "const a = <button>{t('+ {n} người')}</button>;", "const a = t('Xem tất cả ›'); const b = <NutXemThem n={3} />; const c = <i>{t('+{n} bước')}</i>; const d = t('Còn {n} HV thiếu góp ý');"],
   ['so-tieu-de', "const a = <p>{t('Vi phạm · {n}', { n })}</p>;", "const a = <button>{t('Thêm · {n}', { n })}</button>; const b = <DauMuc chu={t('Vi phạm')} so={n} />;"],
   ['bac', 'const a = <span className="cv-nhan cv-nhan-bac" />;', 'const a = <BacVp nhan="RP 1.1" />;'],
@@ -170,7 +184,7 @@ for (const d of ['web/src', 'shared', 'server/src']) for (const f of duyet(d)) {
 const thua = Object.keys(NGOAI_LE).filter((k) => !dung.has(k));
 if (thua.length) console.log(`kiem-quy-uoc: ngoại lệ không còn chỗ nào dùng: ${thua.join(' · ')}`);
 
-const loc = con.filter((x) => (!gt('--phan') || x.phan === gt('--phan')) && (!gt('--thu') || x.thu === gt('--thu')));
+const loc = con.filter((x) => (!gt('--phan') || gt('--phan').split(',').includes(x.phan)) && (!gt('--thu') || x.thu === gt('--thu')));
 if (co('--md')) for (const [k, [ten, dungGi]] of Object.entries(THU)) {
   const nhom = new Map();   // một dòng một hàm
   for (const x of loc.filter((c) => c.thu === k)) { const n = `${x.phan}|${x.tep}|${x.ham}`; nhom.set(n, [...(nhom.get(n) ?? []), x]); }
@@ -189,4 +203,4 @@ else {
   for (const [k, [ten]] of Object.entries(THU)) console.log(`${ten.padEnd(34)}${PHAN.map((p) => String(so(k, p)).padStart(6)).join('')}${String(so(k)).padStart(7)}`);
   console.log(`${'Tổng'.padEnd(34)}${PHAN.map((p) => String(so(null, p)).padStart(6)).join('')}${String(con.length).padStart(7)}`);
 }
-if (co('--chat') && con.length) { console.error(`kiem-quy-uoc: còn ${con.length} chỗ trái bộ quy ước chung (N589); xem bằng --chi-tiet`); process.exit(1); }
+if (co('--chat') && loc.length) { console.error(`kiem-quy-uoc: còn ${loc.length} chỗ trái bộ quy ước chung (N589); xem bằng --chi-tiet`); process.exit(1); }

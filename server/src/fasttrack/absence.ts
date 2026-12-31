@@ -1,7 +1,7 @@
 import { capNhatConOCho } from './conOCho.ts';
 import { tinhBaiNhieu } from '../phanTich/soNghiaVu.ts';
 import { db, tx } from '../db.ts';
-import { laMtFt, PERMISSIONS, CAU_DA_DOI_VANG, duocHoanTacVang, kiemLyDoThaoTac, laMtCuKyNang, baiQuaHan30, tenMon, tenMonNgan, tuanLich, type AssessedSkill } from '../../../shared/domain/index.ts';
+import { O_TRONG, laMtFt, PERMISSIONS, CAU_DA_DOI_VANG, duocHoanTacVang, kiemLyDoThaoTac, laMtCuKyNang, baiQuaHan30, tenMon, tenMonNgan, tuanLich, type AssessedSkill } from '../../../shared/domain/index.ts';
 import { assessedSkillOf, entrySkillsOf } from './scoring.ts';
 import { addDays, badRequest, canXacNhan, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { laLopKetThuc } from './hoanTat.ts';
@@ -170,7 +170,7 @@ export function tuanDichMacDinh(attemptId: number, skill: string, today: string)
 /** Chữ thẻ "Dời lịch MT lần 2" (tiêu đề thẻ Lịch thi ở hộp Chờ duyệt): `Dời S · MT3 · lần 2 · Duyệt = S thi W2 OCT`. Hàm thuần. */
 export function chuTheDoiLan2(o: { skill: string; attemptNo: number | null; moveNo: number; tuanDich: string | null; homNay: string; ct?: string | null }): string {
   const k = tenMonNgan(o.ct ?? null, o.skill);   // MH2: tên môn theo chương trình lớp (FOU G+V/P)
-  return `Dời ${k} · MT${o.attemptNo ?? '?'} · lần ${o.moveNo} · Duyệt = ${k} làm bài ${o.tuanDich ? tuanLich(o.tuanDich, o.homNay) : '—'}`;
+  return `Dời ${k} · MT${o.attemptNo ?? '?'} · lần ${o.moveNo} · Duyệt = ${k} làm bài ${o.tuanDich ? tuanLich(o.tuanDich, o.homNay) : O_TRONG}`;
 }
 
 export type MoveOutcome = {

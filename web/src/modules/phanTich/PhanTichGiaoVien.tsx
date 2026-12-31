@@ -1,7 +1,7 @@
 import { MuiTenMo } from '../../ui/HangNhom.tsx';
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { duongHoSoGv, rateView, tuanLich, type ChuongTrinh, type HangPtGv, type KhoangNgay, type KhungPtGv, type OPtGv, type PhanTichGvKq } from '@shared/domain/index.ts';
+import { O_TRONG, duongHoSoGv, rateView, tuanLich, type ChuongTrinh, type HangPtGv, type KhoangNgay, type KhungPtGv, type OPtGv, type PhanTichGvKq } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { OSo } from '../../ui/OSo.tsx';
@@ -18,6 +18,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useXepCot } from '../../ui/xepCot.ts';
 import { napDanhSach, ptX, sheetDanhSachHoacLoi, soX, xuatBaoCao } from './xuatV2.ts';
 import type { OXlsx } from '../../lib/xlsxDep.ts';
+import { OTrong } from '../../ui/Nhan.tsx';
 
 /**
  * BÁO CÁO GIÁO VIÊN (Phân tích V2 — đặc tả `2026-11-12-phan-tich-v2-design.md` mục 6; mockup #1400 D1–D4): "Thầy cô làm việc có đúng hạn, học trò có theo kịp không?"
@@ -71,7 +72,7 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
   const cong = (k: 'chamDiem' | 'viecDungHan', ds: readonly HangPtGv[] = nguoi) => ds.reduce((a, h) => { const x = so3(h[k]); return x ? { dung: a.dung + x.dung, muon: a.muon + x.muon, chua: a.chua + x.chua } : a; }, { dung: 0, muon: 0, chua: 0 });
   const bai = cong('chamDiem'), viec = cong('viecDungHan');
   const cpc = so3(data?.chuaPhanCong?.chamDiem)?.chua ?? 0;
-  const pct = (x: { dung: number; muon: number; chua: number }) => { const m = x.dung + x.muon + x.chua; return m ? `${Math.round((100 * x.dung) / m)} %` : '—'; };
+  const pct = (x: { dung: number; muon: number; chua: number }) => { const m = x.dung + x.muon + x.chua; return m ? `${Math.round((100 * x.dung) / m)}\u00a0%` : O_TRONG; };
 
   const dong: Dong[] = pt.cat(nguoi).flatMap((h): Dong[] => [
     { khoa: `gv:${h.id}`, h },
@@ -111,7 +112,7 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
     { key: 'v-chua', nhan: t('Quá hạn'), kieu: 'so', nhom: NHOM_V, rong: 96 }, { key: 'v-pt', nhan: t('% đúng hạn'), kieu: 'phan-tram', nhom: NHOM_V, rong: 96 },
     { key: 'dat', nhan: ft ? t('Đạt kỳ vọng Test') : t('Đạt Test'), dv: ft ? t('lượt') : t('bài'), kieu: 'so', rong: 184, tach: true },
   ];
-  const GACH = <span className="text-slate-500">—</span>;
+  const GACH = <OTrong />;
   const oCua = (d: Dong, c: CotBang): ReactNode => {
     const { h } = d;
     if (c.key === 'gv') {
@@ -132,9 +133,9 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
       const k = c.key.split('-')[1] as 'dung' | 'muon' | 'chua' | 'pt';
       /* Chưa phân công: số ở cột Chưa làm của Chấm Test (bài chưa có GV) — không cộng vào cột của người; cột % để trống. */
       if (h.id === ID_CHUA_PC) return k === 'pt' ? null : nhom !== 'chamDiem' || k !== 'chua' ? GACH : null;
-      if (!x) return <span className="text-slate-500" title={t('Chưa có dữ liệu')}>—</span>;
+      if (!x) return <span className="text-slate-500" title={t('Chưa có dữ liệu')}>{O_TRONG}</span>;
       const m = x.dung + x.muon + x.chua;
-      if (k === 'pt') return m ? <span className="text-lg font-semibold tabular-nums text-[color:var(--text)]">{Math.round((100 * x.dung) / m)} %</span> : GACH;
+      if (k === 'pt') return m ? <span className="text-lg font-semibold tabular-nums text-[color:var(--text)]">{Math.round((100 * x.dung) / m)}&nbsp;%</span> : GACH;
       /* PT-SO-LOI: `tt` = tab mở sẵn (Chưa làm · Làm muộn · Đúng hạn) — mỗi ô một khoá panel. PT-a: tiêu đề = người · nhóm (trạng thái ở tab). */
       const nguon = `${nguonO(h, nhom === 'chamDiem' ? 'cham-diem' : 'viec-dung-han', d.cn?.id)}&tt=${k}`;
       const tieuDe = `${d.cn ? `${h.ten} · ${d.cn.ten}` : h.ten} · ${nhom === 'chamDiem' ? t('Chấm Test') : t('Việc')}`;
@@ -146,13 +147,13 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
       /* Tất cả chi nhánh: panel đọc theo một chi nhánh — người một chi nhánh mở thẳng, nhiều chi nhánh thì ▸ rồi bấm từng dòng. */
       const cnMo = d.cn?.id ?? (tong ? (h.chiNhanh?.length === 1 ? h.chiNhanh[0].id : null) : undefined);
       const v = x ? rateView(x.dat, x.mau) : null;
-      if (!x || !v || v.kind !== 'value') return <span className="text-slate-500" title={t('Chưa có dữ liệu')}>—</span>;
+      if (!x || !v || v.kind !== 'value') return <span className="text-slate-500" title={t('Chưa có dữ liệu')}>{O_TRONG}</span>;
       /* PT-a: hộp % + phân số mờ cùng dòng (`.cap-so`: hộp căn phải, phân số căn trái — mọi dòng thẳng nhau). */
       return (
         <span className="cap-so">
-          {cnMo === null ? <span className="text-lg font-semibold tabular-nums">{v.percent} %</span>
-            : <OSo giaTri={x.mau} nhan={`${v.percent} %`} nguon={nguonO(h, ft ? 'dat-mt' : 'ket-qua', cnMo)} tieuDe={`${c.nhan} · ${d.cn ? `${h.ten} · ${d.cn.ten}` : h.ten}`} />}
-          <span>{x.dat}/{x.mau}</span>
+          {cnMo === null ? <span className="text-lg font-semibold tabular-nums">{v.percent}&nbsp;%</span>
+            : <OSo giaTri={x.mau} nhan={`${v.percent}\u00a0%`} nguon={nguonO(h, ft ? 'dat-mt' : 'ket-qua', cnMo)} tieuDe={`${c.nhan} · ${d.cn ? `${h.ten} · ${d.cn.ten}` : h.ten}`} />}
+          <span><span aria-hidden>· </span>{x.dat}/{x.mau}</span>
         </span>
       );
     }

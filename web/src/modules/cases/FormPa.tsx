@@ -6,7 +6,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import type { useLoiForm } from '../../ui/loiForm.tsx';
 import { OKhac } from '../../ui/OKhac.tsx';
 import { OMau } from '../../ui/OMau.tsx';
-import { CHU_TOI_THIEU_CASE,
+import { O_TRONG, CHU_TOI_THIEU_CASE,
   INTERVENTION_KIND_LABEL, TEN_PA_TOI_DA, MAU_NOI_DUNG_PA, chuThat,
   coNguoiDay, interventionKindsFor, khacNguoi, nguoiMacDinh, nhanNguoiDay, nhatKyPa,
   type GiaTriPa, type KetQuaNhatKy, type LoiTruong, type PaNhatKy,
@@ -186,7 +186,7 @@ export function NhatKyPa({ pa, ketQua }: { pa: PaNhatKy; ketQua: readonly KetQua
   return (
     <ol className="m-0 flex list-none flex-col gap-0.5 p-0 text-xs text-slate-500">
       {nhatKyPa(pa, ketQua, homNay).map((d) => (
-        <li key={d.khoa} className="break-words"><b className="font-semibold text-slate-300 tabular-nums">{d.ngay ? ngan(d.ngay) : '—'} · {d.ai}</b> · {dich(d.chu)}</li>
+        <li key={d.khoa} className="break-words"><b className="font-semibold text-slate-300 tabular-nums">{d.ngay ? ngan(d.ngay) : O_TRONG} · {d.ai}</b> · {dich(d.chu)}</li>
       ))}
     </ol>
   );

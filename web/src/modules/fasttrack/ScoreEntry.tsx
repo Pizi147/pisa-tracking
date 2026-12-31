@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { ODiem } from '../../ui/ODiem.tsx';
+import { lopMuc } from '../../ui/TyLe.tsx';
 import { api, invalidate, invalidateGop, type HoiTaiCho } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { SK_HOAN_TAC_DIEM, nutHoanTacDiem, thongBaoTuDong, thongBaoVang } from '../cham/thongBaoVang.ts';
@@ -12,7 +13,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { useXemViec } from '../congViec/khoVuaSinh.ts';
 import type { gvChamPayload } from '../cham/GvCham.tsx';
-import {
+import { chuPhanTram, type MucSo,
   chuNutVang, lenhDau, nutTaiO, oLuoiThuong, tuanLich, ENTRY_SKILL_SHORT, HOAN_TAC_VANG_MS, type EntrySkill, type ThieuNhanXet, type VangRa,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -418,7 +419,7 @@ export function DeadlinePill({ cell, mo }: { cell: Cell; mo?: boolean }) {
  * chủ trên số chính xác.
  */
 const phanTram = (r: number | null | undefined) =>
-  (r === null || r === undefined ? null : `${String(Math.round(r * 1000) / 10).replace('.', ',')}%`);
+  (r === null || r === undefined ? null : chuPhanTram(r * 100));
 
 /** "Đạt · 82,5%" / "Chưa đạt · 67,5%" — chữ kết quả đứng trước (bấm thử C10). Chưa có kết quả thì null. */
 export function datPhanTram(ketQua: 'pass' | 'fail' | 'missing' | 'chi-diem' | undefined, tiLe: number | null | undefined): string | null {
@@ -432,12 +433,12 @@ export function datPhanTram(ketQua: 'pass' | 'fail' | 'missing' | 'chi-diem' | u
  * tranh chỗ với "Quá hạn dd/mm" (chỉ hiện khi CHƯA có điểm). `leading-none` để ô hai dòng vẫn vừa hàng cao 56px — mọi
  * dòng của lưới cao bằng nhau (G-2). Màn điện thoại (`lon`) không vẽ dòng này dưới ô: câu đó nằm ở dòng phụ dưới tên em.
  */
-function DongDatPhanTram({ ketQua, tiLe, chiChu = false }: { ketQua?: 'pass' | 'fail' | 'missing' | 'chi-diem'; tiLe?: number | null; chiChu?: boolean }) {
+function DongDatPhanTram({ ketQua, tiLe, muc, chiChu = false }: { ketQua?: 'pass' | 'fail' | 'missing' | 'chi-diem'; tiLe?: number | null; muc?: MucSo | null; chiChu?: boolean }) {
   /* `chiChu`: chỉ "Đạt"/"Chưa đạt" (lưới Pre FOU: % đã ở cột Kết quả — không hiện hai lần). */
   const chu = chiChu ? datPhanTram(ketQua, tiLe)?.split(' · ')[0] ?? null : datPhanTram(ketQua, tiLe);
   if (!chu) return null;
   return (
-    <span className={`block text-xs leading-none mt-0.5 whitespace-nowrap tabular-nums ${ketQua === 'fail' ? 'text-rose-300' : 'text-slate-400'}`}>
+    <span className={`block text-xs leading-none mt-0.5 whitespace-nowrap tabular-nums ${lopMuc(muc) || 'text-slate-400'}`}>
       {chu}
     </span>
   );
@@ -474,7 +475,7 @@ export function ODiemThuong({
     /** Đợt 26: ô HIỆN "-" ở tuần đang xem (`oVang`). Ô ở tuần mới trống dù `tuanDoiTu` có tuần cũ. */
     dau: boolean; chuaToiTuan?: boolean;
     /** Đợt 26: chữ mờ dưới ô — "→ W3 SEP" ở tuần có "-", "vắng W2 SEP" ở tuần mới · ghi vắng bây giờ thì ra sao (nút nổi). */
-    vang?: string | null; vangRa?: VangRa; tiLe?: number | null; ketQua?: 'pass' | 'fail' | 'missing' | 'chi-diem';
+    vang?: string | null; vangRa?: VangRa; tiLe?: number | null; ketQua?: 'pass' | 'fail' | 'missing' | 'chi-diem'; /** N590: màu theo ngưỡng của lớp. */ muc?: MucSo | null;
     /** OV-11a (Q1): ô "-" ở tuần thi đã qua ≥ 2 tuần — Không dự thi (không dời). */
     khongDuThi?: boolean;
     /** NHAP-DIEM-b: lượt đã huỷ — ô chỉ đọc ghi đúng lý do. */
@@ -701,14 +702,14 @@ export function ODiemThuong({
           {lon ? (
             <>
               <span className="inline-flex items-center gap-1">
-                <span className={cell.ketQua === 'fail' ? 'text-kq-duoi' : ''}>{o.hien || `${cell.diem}/?`}</span>
+                <span className={lopMuc(cell.muc)}>{o.hien || `${cell.diem}/?`}</span>
                 <ChoNutDau />
               </span>
-              <DongDatPhanTram ketQua={cell.ketQua} tiLe={cell.tiLe} chiChu={chiChuKetQua} />
+              <DongDatPhanTram ketQua={cell.ketQua} tiLe={cell.tiLe} muc={cell.muc} chiChu={chiChuKetQua} />
             </>
           ) : (
             <ODiem kieu="ti-le" so={String(cell.diem)} tong={cell.tong ?? undefined} tongCot={tongCot ?? undefined} nhan={tenMon}
-              kq={cell.ketQua === 'pass' ? 'dat' : cell.ketQua === 'fail' ? 'duoi' : null} />
+              kq={cell.ketQua === 'pass' ? 'dat' : cell.ketQua === 'fail' ? 'duoi' : null} muc={cell.muc} />
           )}
         </span>
       );
@@ -748,7 +749,7 @@ export function ODiemThuong({
     <span ref={cap} className="inline-flex items-center justify-center gap-1"
       onBlur={(e) => { if (!cap.current?.contains(e.relatedTarget as Node)) void commit(); }}>
       <input ref={goLai.gan}
-        className={`${oSo} ${canhBao?.o === 'diem' ? 'border-rose-400/70' : ''} ${dangDau ? 'text-slate-400' : ''} ${coDiem && !dirty ? `font-bold ${cell.ketQua === 'fail' ? 'text-kq-duoi' : cell.ketQua === 'pass' ? 'text-kq-bang' : ''}` : ''}`}
+        className={`${oSo} ${canhBao?.o === 'diem' ? 'border-rose-400/70' : ''} ${dangDau ? 'text-slate-400' : ''} ${coDiem && !dirty ? `font-bold ${lopMuc(cell.muc)}` : ''}`}
         aria-invalid={canhBao?.o === 'diem' ? true : undefined} aria-describedby={[canhBao?.o === 'diem' ? idLoi : null, duoi ? idVang : null, moTaId].filter(Boolean).join(' ') || undefined}
         inputMode="numeric" value={diem} disabled={busy} title={titleDiem}
         /* NHAP-DIEM-b: ô đã có điểm — vào ô là chọn cả số, gõ là thay (như hộp sửa cũ); bấm chuột không bỏ chọn. */
@@ -787,7 +788,7 @@ export function ODiemThuong({
     )}
     </span>
     <DongVang id={idVang} chu={duoi} />
-    {lon && coDiem && <DongDatPhanTram ketQua={cell.ketQua} tiLe={cell.tiLe} chiChu={chiChuKetQua} />}
+    {lon && coDiem && <DongDatPhanTram ketQua={cell.ketQua} tiLe={cell.tiLe} muc={cell.muc} chiChu={chiChuKetQua} />}
     {cell.khongDuThi && dangDau && <span className="text-xs leading-4 text-slate-400" data-phu-odiem="">{t('Đã huỷ')}</span>}
     <DongLoiNhap id={idLoi} cau={canhBao?.cau ?? null} />
     </span>

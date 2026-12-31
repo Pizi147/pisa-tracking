@@ -1,6 +1,6 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import {
+import { O_TRONG,
   CHU_THEM_PA, NHOM_VIEC_LABEL, demViecTheoNhom, dongCuaToi, addDaysIso, tabCongViecHienThi, duongHieuQuaPaGv, duongHoSoHocVien, duongViecCuaGv, laVaiQuanLy, mondayOfDate, trangCha, tuanLich, viecTiepCuaEm,
   NHAN_TRANG_THAI, type ChipBanGiao, type ChiSoHoSoGv, type NhomViec, type OPtGv, type TrangThai, type ViecTiepCase,
 } from '@shared/domain/index.ts';
@@ -11,7 +11,7 @@ import { ChonKyNang } from '../platform/ProfilePage.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { useThamSoUrl } from '../../lib/quayLai.ts';
 import { Card, Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { CHIP_TRON, ChipHan, ChipKy } from '../../ui/Nhan.tsx';
+import { OTrong, CHIP_TRON, ChipHan, ChipKy } from '../../ui/Nhan.tsx';
 import { OSo } from '../../ui/OSo.tsx';
 import { DaiChiSo as DaiChiSoMong, ODai, SoTinh } from '../../ui/DaiChiSo.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
@@ -149,7 +149,7 @@ export function HoSoGiaoVienPage() {
         {kyLoi && <p className="m-0 mt-2 text-sm font-semibold text-bad" role="alert">⚠ {kyLoi}</p>}
         {/* H1 (dáng đầu hồ sơ ③ `.o-tin`): nhãn trên – giá trị dưới, vạch dọc ngăn ô; GVCN = mã lớp link (R8.4). */}
         <div className="o-tin mt-3 items-start max-sm:flex-col max-sm:[&>*]:border-0 max-sm:[&>*]:px-0">
-          <NhanDau nhan={t('Vai')}>{[gv.vai.map((v) => dich(v)).join(' · '), gv.chiNhanh.join(', ')].filter(Boolean).join(' · ') || '—'}</NhanDau>
+          <NhanDau nhan={t('Vai')}>{[gv.vai.map((v) => dich(v)).join(' · '), gv.chiNhanh.join(', ')].filter(Boolean).join(' · ') || O_TRONG}</NhanDau>
           <NhanDau nhan={t('Kỹ năng')}><KyNangGv gv={gv} onDaLuu={reload} /></NhanDau>
           {lopCn.length > 0 && (
             <NhanDau nhan={t('GVCN')}>
@@ -281,7 +281,7 @@ function DaiDungHan({ id, cs, ky, phamVi }: { id: number; cs: ApiCs; ky: string;
   const nhanDai = phamVi ? `${t('Đúng hạn trong kỳ')} · ${phamVi}` : t('Đúng hạn trong kỳ');
   /* PT-SO-LOI (PTA 12/11): `tt` = tab mở sẵn của panel (`BangLuotPanel` đọc từ nguồn). */
   const nguonO = (cot: string, tt: 'dung' | 'chua') => `/giao-vien/${id}/chi-so/o?cot=${cot}&${ky}&tt=${tt}`;
-  const cho = cs.loading ? '…' : '—';   // K4-L16: kỳ sai thì không tải gì — không giả vờ đang tải
+  const cho = cs.loading ? '…' : O_TRONG;   // K4-L16: kỳ sai thì không tải gì — không giả vờ đang tải
   if (cs.error) return <ErrorState message={cs.error.message} hint={cs.error.hint} status={cs.error.status} onRetry={cs.reload} />;
   if (d && d.viecDungHan.k !== 'so' && d.diemDungHan.k !== 'so') {
     return <DaiChiSoMong nhan={nhanDai}><ODai nhan={<span className="text-dim">{t('Chưa có số liệu trong kỳ')}</span>} /></DaiChiSoMong>;
@@ -292,7 +292,7 @@ function DaiDungHan({ id, cs, ky, phamVi }: { id: number; cs: ApiCs; ky: string;
     <ODai key={`${cot}-chua`} nhan={t('Quá hạn')}>
       {!d ? <SoTinh n={cho} /> : o?.k === 'so'
         ? <OSo giaTri={o.chua ?? 0} className={o.chua ? 'text-bad' : ''} nguon={nguonO(cot, 'chua')} tieuDe={`${ten} · ${t('Quá hạn')}`} />
-        : <SoTinh n="—" />}
+        : <SoTinh n={O_TRONG} />}
     </ODai>,
   ];
   return (
@@ -416,11 +416,11 @@ const Thanh = ({ p }: { p: number }) => (
  * Mẫu 0 → "—". Hàng Cộng: % không bấm (số đã bấm được ở dải).
  */
 function OTyLe({ x, nguon: ng, tieuDe, dam }: { x: TyLeV5 | null; nguon?: string; tieuDe: string; dam?: boolean }) {
-  if (!x || !x.mau) return <span className="text-slate-500" title={t('Chưa có dữ liệu')}>—</span>;
+  if (!x || !x.mau) return <span className="text-slate-500" title={t('Chưa có dữ liệu')}>{O_TRONG}</span>;
   const p = Math.round((100 * x.dat) / x.mau);
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-      <span className="w-[58px] shrink-0">{ng && !dam ? <PhanTram gon x={x} nguon={ng} tieuDe={tieuDe} /> : <b className="font-bold tabular-nums text-slate-100">{p} %</b>}</span>
+      <span className="w-[58px] shrink-0">{ng && !dam ? <PhanTram gon x={x} nguon={ng} tieuDe={tieuDe} /> : <b className="font-bold tabular-nums text-slate-100">{p}&nbsp;%</b>}</span>
       <Thanh p={p} />
       <span className="w-9 shrink-0 text-xs tabular-nums text-slate-500">{x.dat}/{x.mau}</span>
     </span>
@@ -478,7 +478,7 @@ function KhoiHocThuat({ data, cs, ky }: { data: HoSo; cs: ApiCs; ky: string }) {
   const ft = khung === 'ft';
   const kq = d ? d.ketQuaTheoKyNang.filter((x) => x.khung === khung).reduce<TyLeV5 | null>((a, x) => cong(a, x.o.k === 'so' ? { dat: x.o.dung, mau: x.o.tong } : null), null) : null;
   const thi = d && d.thiThat.k === 'so' ? d.thiThat : null;
-  const cho = cs.loading ? '…' : '—';   // K4-L16
+  const cho = cs.loading ? '…' : O_TRONG;   // K4-L16
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -554,7 +554,7 @@ function BangKyNang({ id, d, ky, khung }: { id: number; d: ChiSoHoSoGv; ky: stri
     /* Cột "chu" linh hoạt: chữ trong chip thẳng mép chữ tiêu đề (cùng cách `th[data-kieu=chip]` đệm 20 px). */
     if (c.key === 'kn') return <span className={dienThoai ? '' : '-ml-2 inline-flex'}><ChipKy k={dich(h.nhan)} /></span>;   // SUA-DO-KHUNG: chip min-w 24 canh giữa → chữ lùi ~8 px, bù 8 (g1)
     if (c.key === 'kq') return <OTyLe x={h.kq && { dat: h.kq.dung, mau: h.kq.tong }} nguon={nguonCs(cot)} tieuDe={`${c.nhan} · ${dich(h.nhan)}`} />;
-    if (!h.thi) return <span className="text-slate-500">—</span>;
+    if (!h.thi) return <OTrong />;
     return <BaThi gon={!dienThoai} motDong={!dienThoai} cot={`thi-that-ky:${h.skill}`} fail={h.thi.tong - h.thi.dung} pass={h.thi.dung} exceed={h.vuot} nguonCua={nguonCs} ten={`${t('Kết quả thi thật')} ${dich(h.nhan)}`} />;
   };
   return (
@@ -701,8 +701,8 @@ function KhoiBoTro({ ds }: { ds: BoTroHs[] }) {
   if (!ds.length) return null;
   const o = (x: BoTroHs, k: string): ReactNode => {
     if (k === 'ten') return <Link to={duongHoSoHocVien(x.hvId, { caseId: x.caseId, paId: x.paId })} className="ten-hv ten-ho-so">{x.ten}</Link>;
-    if (k === 'buoi') return <span className="tabular-nums text-slate-300">{x.soBuoi ? t('buổi {n}/{m}', { n: x.daDay, m: x.soBuoi }) : '—'}</span>;
-    return x.hanMiniTest ? <ChipHan loai="mini-test" han={x.hanMiniTest} vien /> : <span className="text-slate-500">—</span>;
+    if (k === 'buoi') return <span className="tabular-nums text-slate-300">{x.soBuoi ? t('buổi {n}/{m}', { n: x.daDay, m: x.soBuoi }) : O_TRONG}</span>;
+    return x.hanMiniTest ? <ChipHan loai="mini-test" han={x.hanMiniTest} vien /> : <OTrong />;
   };
   return (
     <Card title={<span className="inline-flex items-center">{t('HV đang bổ trợ')}<DemDau n={ds.length} /></span>} bodyClass="p-0">

@@ -7,7 +7,7 @@ export const EN_CV_6 = {
   'Chọn khác bậc kế tiếp: Head duyệt trước khi báo PH.': 'Choosing other than the next level: the Head approves before parents are told.',
   'Ngày vi phạm': 'Date of incident',
   'Mô tả vi phạm': 'Incident details',
-  'còn {con} / {tong} HV': '{con} / {tong} students left',
+  'còn {con}/{tong} HV': '{con}/{tong} students left',
   'HV · {n}': 'Students · {n}',
   'Phần báo cáo': 'Report part',
   /* N126 ⑲ */

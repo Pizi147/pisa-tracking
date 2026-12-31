@@ -15,7 +15,6 @@ export const EN_R1_EN = {
   'Không có đợt Test nào trong tuần này.': 'No Test rounds this week.',
   'Dự kiến thi IELTS': 'Planned IELTS exam',
   'Chưa xác định tuần': 'Week not set',
-  'tháng {m}/{y}': '{m}/{y}',
   /* Test › tìm lớp, chọn tuần */
   'Tìm lớp…': 'Search class…',
   'Tìm lớp': 'Search class',

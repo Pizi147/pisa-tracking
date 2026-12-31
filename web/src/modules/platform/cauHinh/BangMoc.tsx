@@ -1,10 +1,11 @@
 import { Fragment, useRef, useState, type MutableRefObject } from 'react';
 import { t } from '@shared/i18n/index.ts';
-import { tenLoaiPa, HANG_FT, RATIO_PASS_THRESHOLD, khoangDai, type HangFt, type MocSos, type MocThuong, type MucSos, type OMoc } from '@shared/domain/index.ts';
+import { O_TRONG, tenLoaiPa, HANG_FT, RATIO_PASS_THRESHOLD, khoangDai, type HangFt, type MocSos, type MocThuong, type MucSos, type OMoc } from '@shared/domain/index.ts';
 import type { DuLieuCauHinh, LuuDs } from '../CauHinhCaseSos.tsx';
 import { DanhMucViec } from './BangDanhSach.tsx';
 import { useGacSua, type Gac } from '../useGacSua.tsx';
 import { Bang, OBang, type CotBang } from '../../../ui/Bang.tsx';
+import { OTrong } from '../../../ui/Nhan.tsx';
 
 /* Bảng chung (Bang) — tiêu đề chỉ chữ (G9); hàng tự vẽ (`hangRieng`) để mở khung sửa ngay dưới hàng. */
 const COT_FT: CotBang[] = [
@@ -158,8 +159,8 @@ const MOC_THUONG: { k: KhoaThuong; ten: string; phu: string; caseChu: string }[]
   /* QTV2-BAND (PTA XM-1): khoảng % đọc bản Ngưỡng lớp thường mới nhất (Band & ngưỡng) — getter: tính lúc vẽ, không lúc nạp mô-đun. */
   { k: 'final6069', get ten() { return `Final ${khoangDai('60_69', RATIO_PASS_THRESHOLD)}`; }, phu: t('lên'), caseChu: t('Case mỗi môn trượt') },
   { k: 'final5059Len', get ten() { return `Final ${khoangDai('50_59', RATIO_PASS_THRESHOLD)}`; }, phu: t('Head cho lên'), caseChu: t('Case mỗi môn trượt') },
-  { k: 'final5059HocLai', get ten() { return `Final ${khoangDai('50_59', RATIO_PASS_THRESHOLD)}`; }, phu: t('học lại'), caseChu: '—' },
-  { k: 'finalDuoi50', get ten() { return `Final ${khoangDai('duoi_50', RATIO_PASS_THRESHOLD)}`; }, phu: t('học lại / lên'), caseChu: '—' },
+  { k: 'final5059HocLai', get ten() { return `Final ${khoangDai('50_59', RATIO_PASS_THRESHOLD)}`; }, phu: t('học lại'), caseChu: O_TRONG },
+  { k: 'finalDuoi50', get ten() { return `Final ${khoangDai('duoi_50', RATIO_PASS_THRESHOLD)}`; }, phu: t('học lại / lên'), caseChu: O_TRONG },
   { k: 'khongDatKyVong', ten: t('Lên FT'), phu: t('không đạt kỳ vọng · Trung tâm'), caseChu: t('Case mỗi kỹ năng') },
 ];
 
@@ -192,7 +193,7 @@ export function MocSosThuong({ duLieu, chiXem, luuDs }: ChungProps) {
       <span>{t('Bổ trợ miễn phí')} {so(k, 'tuan', th[k].tuan, t('Số tuần bổ trợ'))} {t('tuần × môn trượt → Mini Test')}</span>
       <span className="text-[13px] text-slate-400">Pre FOU {so(k, 'preFou', th[k].preFou, t('Bổ trợ Pre FOU, buổi'))} {t('buổi, chung')}</span></div>;
     if (k === 'khongDatKyVong') return <span>{tenLoaiPa('tutor')} {so(k, 'tutor', th.khongDatKyVong.tutor, `${tenLoaiPa('tutor')}: ${t('Số buổi')}`)} {t('buổi / kỹ năng · tính buổi Free')}</span>;
-    return <span className="text-slate-500">—</span>;
+    return <OTrong />;
   };
   return (
     <div className="grid gap-4">

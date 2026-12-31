@@ -7,7 +7,7 @@ import { Empty, Level, Status } from '../../ui/ui.tsx';
 import { Bang, DongTach, OBang } from '../../ui/Bang.tsx';
 import { ODiem, OKhongHoc } from '../../ui/ODiem.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
-import { NhanKq } from '../../ui/Nhan.tsx';
+import { OTrong, NhanKq } from '../../ui/Nhan.tsx';
 import { ChipDuoiKck } from '../../ui/KetQuaDot.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { DeadlinePill, apDiemVuaLuu, suaDuoc, useSaveScore, type Cell } from '../fasttrack/ScoreEntry.tsx';
@@ -15,7 +15,7 @@ import { ODiemMt, chuVangO, nguCanhTaskKia, type HopProps, type KetThucHop } fro
 import { useThaoTacO } from './thaoTacO.tsx';
 import { usePhienCham, type OnHet } from './phienCham.ts';
 import { fmtBand, skillLabel, skillShort, sosLabel } from '../../lib/format.ts';
-import { ENTRY_SKILLS, chipSosMt0, nhanKetQuaLuoi, duongHoSoHocVien, conThieuFt, oTrongTuanFt, gopVangHang, type NguCanhDs, type DinhNghiaCot, soKyVong, soLieuSos, chuOChuaLuu, dotGvCham, duongDotTest, ngay, nhanLuot, overallTam, tuanLich, type AssessedSkill, type NguoiChon, type TrangThaiLuuO } from '@shared/domain/index.ts';
+import { O_TRONG, ENTRY_SKILLS, chipSosMt0, nhanKetQuaLuoi, duongHoSoHocVien, conThieuFt, oTrongTuanFt, gopVangHang, type NguCanhDs, type DinhNghiaCot, soKyVong, soLieuSos, chuOChuaLuu, dotGvCham, duongDotTest, ngay, nhanLuot, overallTam, tuanLich, type AssessedSkill, type NguoiChon, type TrangThaiLuuO } from '@shared/domain/index.ts';
 import { ChiOTrongContext, DongThi, LuotChinhContext, useGiuHang, useTenGvCot, type GvCot } from './DongThi.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { GOI_Y_COT_MT, NutGvCham, useGvChamCot } from './GvCham.tsx';
@@ -531,12 +531,12 @@ function SheetRow({ row, lop, active, cot, cc, hien, tuanDangXem, tuanXem, onRel
       {/* HẠN SỚM NHẤT CÒN NỢ, kèm tên môn khi đợt tách tuần — một hạn, gọi đúng tên môn. */}
       {cot.han && (
         <OBang c={cc.han}>
-          {row.ngungHoc ? <span className="text-slate-500">—</span> : <DeadlineSummary cells={row.cells} />}
+          {row.ngungHoc ? <OTrong /> : <DeadlineSummary cells={row.cells} />}
         </OBang>
       )}
       {RAW_SKILLS.filter(hien).map((s) => {
         const cell = cellOf(s);
-        if (!cell) return <OBang key={s} c={cc[s]} className="text-slate-500">—</OBang>;   // OV-11i (P3-1): "—" = không có
+        if (!cell) return <OBang key={s} c={cc[s]} className="text-slate-500">{O_TRONG}</OBang>;   // OV-11i (P3-1): "—" = không có
         if (khacTuan(cell)) return oKhacTuan(s, cell);
         return (
           <OBang key={s} c={cc[s]} className={`relative ${o[s] === 'loi' ? VIEN_LOI : ''}`} data-kn={s}
@@ -561,7 +561,7 @@ function SheetRow({ row, lop, active, cot, cc, hien, tuanDangXem, tuanXem, onRel
           );
         }
         const cell = cellOf(s);
-        if (!cell) return <OBang key={s} c={cc[s]} className="text-slate-500">—</OBang>;
+        if (!cell) return <OBang key={s} c={cc[s]} className="text-slate-500">{O_TRONG}</OBang>;
         if (khacTuan(cell)) return oKhacTuan(s, cell);
         return (
           <OBang key={s} c={cc[s]} className={`relative ${o[s] === 'loi' ? VIEN_LOI : ''}`} data-kn={s}
@@ -852,7 +852,7 @@ function ChuGiaiKhongHoc() {
       <span className="grid gap-1.5" aria-label={t('Chú giải ô điểm')}>
         <span><b className="font-bold tabular-nums text-slate-200">-</b> {t('vắng')}</span>
         <span><OKhongHoc /> {t('HV không học môn này')}</span>
-        <span><span className="text-faint">—</span> {t('chưa có điểm')}</span>
+        <span><OTrong /> {t('chưa có điểm')}</span>
       </span>
     </NutLuat>
   );

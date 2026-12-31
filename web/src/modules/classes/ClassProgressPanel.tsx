@@ -10,7 +10,7 @@ import { Field, Skeleton } from '../../ui/ui.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { MOC_KIEM_TRA_NORMAL } from '../../ui/chu.ts';
-import { addDaysIso, kyHieuLop, tuanLich, type LoiTruong } from '@shared/domain/index.ts';
+import { O_TRONG, addDaysIso, kyHieuLop, tuanLich, type LoiTruong } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DongXem, PhanThongTin } from './ThongTinLopPanel.tsx';
 
@@ -174,7 +174,7 @@ export function PhanLichTest({ classId, tieuDe, suaDuoc, onDone, onChuyenTiep }:
     </div>
   );
   const tuanMoc = (tuan: number | null, ws: string | null, xepLai: boolean) => (
-    <span className="tabular-nums">{tuan ? t('tuần {n}', { n: tuan }) : '—'}{ws ? ` · ${tuanLich(ws, homNay)}` : ''}{xepLai ? ` · ${t('đã xếp lại')}` : ''}</span>
+    <span className="tabular-nums">{tuan ? t('tuần {n}', { n: tuan }) : O_TRONG}{ws ? ` · ${tuanLich(ws, homNay)}` : ''}{xepLai ? ` · ${t('đã xếp lại')}` : ''}</span>
   );
 
   return (
@@ -214,7 +214,7 @@ export function PhanLichTest({ classId, tieuDe, suaDuoc, onDone, onChuyenTiep }:
               {/* K2-23: Pre FOU chỉ có Cuối khoá — không vẽ ô Giữa khoá. */}
               {data.coGiuaKhoa && (
                 <Field label={t('Tuần {ten} (tuần học)', { ten: tenGiua })} loi={lf.loiCua(loi, 'giua-khoa')}
-                  hint={t('Mặc định của {ct}: tuần {tuan}. Để trống là dùng mặc định.', { ct: kyHieuLop(data.programmeCode, null) ?? data.programmeCode, tuan: data.progressWeekMacDinh ?? '—' })}>
+                  hint={t('Mặc định của {ct}: tuần {tuan}. Để trống là dùng mặc định.', { ct: kyHieuLop(data.programmeCode, null) ?? data.programmeCode, tuan: data.progressWeekMacDinh ?? O_TRONG })}>
                   <input type="number" min={1} max={data.totalWeeks ?? undefined} className="field w-full"
                     {...lf.o(loi, 'giua-khoa')} value={progressWeek} placeholder={String(data.progressWeekMacDinh ?? '')}
                     onChange={(e) => { setTouched(true); setProgressWeek(e.target.value); }} />

@@ -17,7 +17,7 @@ export async function runPrQtv2QuyenTests(t: { check: any; assert: any; assertTh
   const cp = () => conn.prepare(`SELECT id FROM branches WHERE code = 'CP'`).get() as any;
 
   check('GD-17a-NK · giá trị nhật ký là chữ người đọc (cùng chữ với ô): Đạt từ %, Còn dùng Có / Không', () => {
-    assert(nk.giaTriDoc('nguongDat', '0.65', 'programmes') === '65 %' && nk.giaTriDoc('nguongDat', '70', 'programmes') === '70 %', 'Đạt từ thô');
+    assert(nk.giaTriDoc('nguongDat', '0.65', 'programmes') === '65\u00a0%' && nk.giaTriDoc('nguongDat', '70', 'programmes') === '70\u00a0%', 'Đạt từ thô');
     assert(nk.giaTriDoc('status', 'inactive', 'routes') === 'Không' && nk.giaTriDoc('status', 'active', 'programmes') === 'Có', 'Còn dùng thô');
     assert(nk.giaTriDoc('bat', 'true', 'system_config') === 'Có' && nk.giaTriDoc('ten', null, 'x') === null, 'Mở / rỗng');
   });

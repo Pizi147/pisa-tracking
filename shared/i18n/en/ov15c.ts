@@ -42,7 +42,7 @@ export const EN_OV15C = {
   'Xuất điểm Test': 'Export test scores',
   'Xuất Excel · Kế hoạch Test': 'Export Excel · Test plan',
   'Theo bộ lọc đang xem: {boLoc}': 'From the current filter: {boLoc}',
-  'Xem trước · sheet “Kế hoạch Test” ({n} / {tong} hàng)': 'Preview · “Test plan” sheet ({n} / {tong} rows)',
+  'Xem trước · sheet “Kế hoạch Test” ({n}/{tong} hàng)': 'Preview · “Test plan” sheet ({n}/{tong} rows)',
   'Sheet “Thông tin xuất”': '“Export info” sheet',
   'Không có học viên nào — đổi bộ lọc.': 'No students — change the filter.',
   'Tải file .xlsx': 'Download .xlsx',

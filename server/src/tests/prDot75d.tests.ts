@@ -33,7 +33,7 @@ export async function runPrDot75dTests({ check, checkAsync, assert }: any) {
   await checkAsync('75d-2 · G30: ô SOS 3 của Fast Track ghi 44 % "trên 124 lượt đủ điểm", không còn 18 % "trên lượt MT"', async () => {
     const g = await veTongHop('ft', { luot: 294, chuaDu: 170, sos3: 54 });
     const chu = g.chu();
-    assert(chu.includes('44 %') && !chu.includes('18 %'), `tỉ lệ: ${chu.slice(0, 400)}`);
+    assert(chu.includes('44\u00a0%') && !chu.includes('18\u00a0%'), `tỉ lệ: ${chu.slice(0, 400)}`);
     assert(chu.includes('trên 124 lượt đủ điểm') && !chu.includes('trên lượt MT'), `mẫu số: ${chu.slice(0, 400)}`);
     await g.het();
   });
@@ -41,7 +41,7 @@ export async function runPrDot75dTests({ check, checkAsync, assert }: any) {
   await checkAsync('75d-3 · G30: lớp thường dùng cùng phép chia — "1 môn trượt" trên bài đủ điểm', async () => {
     const g = await veTongHop('thuong', { luot: 50, chuaDu: 30, 'gk-1': 5 });
     const chu = g.chu();
-    assert(chu.includes('25 %') && !chu.includes('10 %') && chu.includes('trên 20 bài đủ điểm'), chu.slice(0, 400));
+    assert(chu.includes('25\u00a0%') && !chu.includes('10\u00a0%') && chu.includes('trên 20 bài đủ điểm'), chu.slice(0, 400));
     await g.het();
   });
 

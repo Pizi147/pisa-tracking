@@ -4,7 +4,7 @@ import multer from 'multer';
 import { db, docTruoc, docTruocSauCong, isInitialised, motLanTinh, tx } from '../db.ts';
 import { cauHinhDay, cauHinhDich, laBanChinh, moDuongDemo } from '../moiTruong.ts';
 import { dangKyDay, docDangKy, huyDay } from '../platform/dayTin.ts';
-import {
+import { O_TRONG,
   CAU_PH_SQL, cauBaoPh, ENTRY_SKILLS, THEO_DONG, ghepMucTieu, tenMonNgan, canNamGan, docBoLocXuatMt, kiemGhiRoKhac, laKhac, soSanhLop, chuanHoaMaLop, transferReasonText,
   PERMISSIONS, ROLE_LABEL, coTheDoiGocNhin, vaiGocCua, WORK_SCOPES, chuongTrinhTuThamSo, ctTuyChon, khoangTuThamSo, thamSoNguoi, tuDauKhoang,
   khoangChiNhanhMacDinh, khoangTuUrl, loiKhoang, mondayOfDate,
@@ -2113,8 +2113,8 @@ api.get('/y-thuc/bao-ph-lo', requireAuth, wrap((req) => {
       cauDau: cauBaoPh(JSON.parse(r.cau), demoToday()),   // N524 ②
       luot: '', chuaDat: false,   // dòng 2 lô chuyển lớp = tuần vào lớp (`tuan`)
       dong: [
-        ...(f?.pct != null ? [{ nhan: 'Thực trạng', chu: `Final **${f.pct} %**${f.dat ? ', đạt' : f.dat === false ? ', chưa đạt' : ''}` }] : f?.dat ? [{ nhan: 'Thực trạng', chu: 'Đạt Final' }] : []),
-        { nhan: 'Lớp', chu: `**${l.lopCu ?? '—'} → ${l.lopMoi ?? '—'}**` },
+        ...(f?.pct != null ? [{ nhan: 'Thực trạng', chu: `Final **${f.pct}\u00a0%**${f.dat ? ', đạt' : f.dat === false ? ', chưa đạt' : ''}` }] : f?.dat ? [{ nhan: 'Thực trạng', chu: 'Đạt Final' }] : []),
+        { nhan: 'Lớp', chu: `**${l.lopCu ?? O_TRONG} → ${l.lopMoi ?? O_TRONG}**` },
         ...(l.tuan ? [{ nhan: 'Vào lớp', chu: `**${l.tuan}**${l.ngayVao ? ` (thứ Hai ${ngayDu(l.ngayVao)})` : ''}` }] : []),
         { nhan: 'GVCN lớp mới', chu: l.gvcnMoi ?? '*chưa phân công*' },
       ],

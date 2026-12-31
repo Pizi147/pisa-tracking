@@ -189,8 +189,8 @@ export async function runPrDot42d2Tests(t: any) {
     nb.luiNhapBc(b); assert(b.form.chu === 'B', 'bấm lần nữa thì về lại B');
     nb.luiNhapBc(b); go('C'); go('C2'); nb.luiNhapBc(b); assert(b.form.chu === 'A', `sau C phải về A, ra ${b.form.chu}`);
   });
-  check('42d2-10d · Tên kỳ lấy từ đợt, không theo hạn: tháng 9 dời hạn sang 03/10 vẫn T9; đợt thêm, Progress không có kỳ', () => {
-    assert(d.thangCuaDot('thang:2026-09') === 'T9' && d.thangCuaDot('thang:2026-12') === 'T12', d.thangCuaDot('thang:2026-09'));
+  check('42d2-10d · Tên kỳ lấy từ đợt, không theo hạn: tháng 9 dời hạn sang 03/10 vẫn 09/2026; đợt thêm, Progress không có kỳ', () => {
+    assert(d.thangCuaDot('thang:2026-09') === '09/2026' && d.thangCuaDot('thang:2026-12') === '12/2026', d.thangCuaDot('thang:2026-09'));
     assert(d.thangCuaDot('them:5') === '' && d.thangCuaDot('progress:2026-09-07') === '', 'đợt thêm / Progress');
     assert(/thangCuaDot\(data\.dot\.ma\)/.test(VB) && !/khoang\.den/.test(VB), 'web còn lấy tháng từ hạn');
   });

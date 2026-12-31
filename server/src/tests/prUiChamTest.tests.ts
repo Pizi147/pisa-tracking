@@ -54,7 +54,7 @@ export async function runPrUiChamTestTests(t: Kit) {
 
   check('UCT-6 (rà #534) · ô Kế hoạch Test ghi tuần "W4 AUG 2026" (tuanNamChu); tệp Excel giữ "W4 AUG/2026" (tuanNam, C17)', () => {
     assert(d.tuanNamChu('2026-08-24') === 'W4 AUG 2026', d.tuanNamChu('2026-08-24'));
-    assert(d.tuanNam('2026-08-24') === 'W4 AUG/2026' && d.tuanNamChu(null) === '—', 'tuanNam / trống');
+    assert(d.tuanNam('2026-08-24') === 'W4 AUG/2026' && d.tuanNamChu(null) === '–', 'tuanNam / trống');
   });
 
   /* N38 L3: "-" ở MT cũ là Không dự thi, không phải huỷ — `lyDoHuy` bỏ nhánh "vắng MT cũ". */

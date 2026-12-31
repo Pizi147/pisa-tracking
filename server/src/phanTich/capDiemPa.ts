@@ -27,7 +27,7 @@ export type CapDiem = {
   classId: number; branchId: number; thuong: boolean; truoc: DiemCap | null; sau: DiemCap | null; dat: boolean | null;
 };
 
-export type DiemKn = DiemCap & { dat: boolean | null };
+export type DiemKn = DiemCap & { dat: boolean | null; /** Lớp thường: bản "Học lại dưới" của lượt (màu điểm, N590). */ mocNguong?: string | null };
 /** Điểm từng kỹ năng của một lượt. FT: band + `danhGiaMon` (thiếu Overall → `dat` null). Lớp thường: % môn + ngưỡng đạt của lớp. */
 export function diemCuaMotLuot(a: any, thuong: boolean, bundle: AttemptBundle): Map<string, DiemKn> {
   const out = new Map<string, DiemKn>();
@@ -37,7 +37,7 @@ export function diemCuaMotLuot(a: any, thuong: boolean, bundle: AttemptBundle): 
     const ev = evaluateAttemptRow(a, bundle, allProgrammes());
     const lan = tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? (a.kind === 'checkpoint' ? nhanBai(khoaBai(a.kind, a.attempt_no)) : a.kind === 'final' ? 'Final' : 'Progress');
     for (const [mon, x] of Object.entries(ev.skills)) {
-      if (x.evaluable && x.v !== null) out.set(categoryOf(mon) ?? mon, { luot: a.id, lop: a.class_id ?? null, lan, tuan: tuanCua(mon), v: x.v, kv: ev.kyVong, dat: !x.under });
+      if (x.evaluable && x.v !== null) out.set(categoryOf(mon) ?? mon, { luot: a.id, lop: a.class_id ?? null, lan, tuan: tuanCua(mon), v: x.v, kv: ev.kyVong, dat: !x.under, mocNguong: ev.mocNguong });
     }
     return out;
   }

@@ -5,7 +5,7 @@ import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
 import { boTroCuaCase, quyenBoTro, type BoTroDto } from './boTro.ts';
 import { HV_CUA_CASE, MINI_TEST_CHO_SQL, khongLamMiniTestTrongTx, ghiMiniTestTrongTx, hoanThanhCaseMiniTestDaDat, kiemMiniTest, laNguoiGiuMiniTestCuaPa, quyenGhiMiniTest } from '../normal/cuoiKhoa.ts';
 import { TIN_HIEU_CASE_DA_XOA } from './signals.ts';
-import { BO_MT_THEM_SQL, TUAN_MT_KE_SQL, mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
+import { O_TRONG, BO_MT_THEM_SQL, TUAN_MT_KE_SQL, mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
   DISPOSITIONS, INTERVENTION_KINDS, SYSTEM_KINDS, INTERVENTION_KIND_LABEL, INTERVENTION_STATUSES, tenPaViecTiep,
   INTERVENTION_STATUS_LABEL, shortDate,
   FOLLOWUP_OUTCOMES, CASE_DECISIONS, CASE_OUTCOMES, ENTRY_SKILLS,
@@ -1622,7 +1622,7 @@ function loiCaseVuaDoi(caseId: number, laMt: boolean) {
   const iss = db().prepare(`SELECT taxonomy_code, observation FROM case_issues WHERE case_id = ? ORDER BY CASE role WHEN 'primary' THEN 0 ELSE 1 END, id`).all(caseId) as { taxonomy_code: string; observation: string | null }[];
   const ma = iss.map((x) => x.taxonomy_code);
   const bo = issuesForTopic(c.topic, ctCuaCase(c.goc_programme_code, c.eff_cycle_id), { giu: ma });
-  return loi(409, 'Case vừa được cập nhật lúc {luc} — xem lại rồi bấm Lưu lần nữa để ghi đè', { luc: gioVnHm(c.updated_at) || '—' }, {
+  return loi(409, 'Case vừa được cập nhật lúc {luc} — xem lại rồi bấm Lưu lần nữa để ghi đè', { luc: gioVnHm(c.updated_at) || O_TRONG }, {
     luc: c.updated_at ?? null, moTa: (laMt ? null : c.summary) || iss[0]?.observation || null, nhom: ma.map((code) => ({ code, label: bo.find((i) => i.code === code)?.label ?? code })),
   });
 }
@@ -1750,7 +1750,7 @@ function suaCaseGoc(p: Principal, caseId: number, input: {
         const soPa = cu === null ? 0 : conn.prepare(`UPDATE case_interventions SET performer_user_id = ?, performer_name = NULL, updated_at = ?
             WHERE case_id = ? AND status IN ('planned', 'started') AND closed_reason IS NULL AND performer_user_id = ?`).run(moi, luc, caseId, cu).changes as number;
         if (soPa) {
-          const ten = (id: number) => (conn.prepare('SELECT full_name FROM users WHERE id = ?').get(id) as any)?.full_name ?? '—';
+          const ten = (id: number) => (conn.prepare('SELECT full_name FROM users WHERE id = ?').get(id) as any)?.full_name ?? O_TRONG;
           ls.run(caseId, 'pa_performer', ten(cu!), `${ten(cu!)} → ${ten(moi)} (đổi kỹ năng Case · ${soPa} PA)`, p.userId, luc);
         }
         if (moi !== p.userId) {
@@ -3321,11 +3321,11 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
     /** 43b: người giữ nay nhận Case từ ai, hôm nào — chỉ khi lần đổi người gần nhất chính là lần đó (đổi tay sau đó → null). */
     nhanTu: (() => {
       const m = banGiao.filter((x) => x.loai === 'chuyen_lop:moc').at(-1);
-      return m && m.doi_cuoi === `${m.nguoi_cu}>${c.owner_user_id}` ? { ten: m.ten_cu ?? '—', ngay: m.ngay as string, vi: viSaoDoi(m) } : null;
+      return m && m.doi_cuoi === `${m.nguoi_cu}>${c.owner_user_id}` ? { ten: m.ten_cu ?? O_TRONG, ngay: m.ngay as string, vi: viSaoDoi(m) } : null;
     })(),
     /** 43b: kỳ Kết quả PA đang dở lúc đổi người; `no` = đã quá hạn lúc đó (nợ của người cũ). */
     kyChuyen: banGiao.filter((x) => x.loai === 'chuyen_lop:action_due' && x.han_cu && x.ngay).map((x) => ({ paId: x.viec_id as number, han: x.han_cu as string, ngay: x.ngay as string,
-      ten: (x.ten_cu ?? '—') as string, no: x.han_cu < x.ngay, vi: viSaoDoi(x) })),
+      ten: (x.ten_cu ?? O_TRONG) as string, no: x.han_cu < x.ngay, vi: viSaoDoi(x) })),
     /** 43b: lớp đang học chưa có GV môn của Case, GVCN giữ thay. */
     choGvMon: c.status !== 'done' && !!banGiao[0]?.thieu_gv_mon,
     /*
@@ -4862,7 +4862,7 @@ function updateResultGoc(p: Principal, interventionId: number, input: {
   if (!opts.khongTraCase && input.ky !== undefined) { kiemKy(input.ky); if (khep(iv) || (iv.cycle_no ?? 1) !== input.ky) throw conflict(CAU_DA_CHOT, { daChot: true }); }
   if (kyGhi.chan && !opts.boQuaKy && !gvCuCuoi && !ketThucSom && !conNoCuoi(iv) && iv.action_due && !toiKyGhi(iv.action_due, demoToday(), paKyCua(iv))) {   // không hạn (Case tạm, STP-2) → ghi được
     const mo = moGhiKqTu(iv.action_due, paKyCua(iv));
-    throw loi(409, 'Chưa tới kỳ ghi kết quả — mở từ {ngay}.', { ngay: `${mo.slice(8, 10)}/${mo.slice(5, 7)}` });
+    throw loi(409, 'Chưa tới kỳ ghi kết quả — mở từ {ngay}.', { ngay: ngayNgan(mo) });
   }
   const lanCuoi = gvCuCuoi || ketThucSom || laLanGhiCuoi({ duocThay: conNoCuoi(iv), preset: batBuoc, followupDue: iv.followup_due ?? null, actionDue: iv.action_due ?? null, mienPhi: iv.kind === 'bo_tro_mien_phi',
     /* N131: Bổ trợ miễn phí — lần cuối khi lần ghi này làm ĐỦ tổng buổi (số buổi kỳ này kiểm lại ở `chuKetQuaTuan`). */
@@ -5431,19 +5431,19 @@ function quyetDinhCuaLanGhi(f: any, iv: any): PlanDecision | null {
   return 'keep';   // continue · monitor (dòng cũ)
 }
 /** Đuôi `boSungYeuCau` nối vào thẻ Xin ý kiến đang chờ khi lần ghi này hỏi tiếp. */
-const duoiBoSung = (f: { observed_on: string; decision_note: string | null }) =>
-  `\nBổ sung ${f.observed_on.slice(8, 10)}/${f.observed_on.slice(5, 7)}: ${f.decision_note ?? ''}`;
+const duoiBoSung = (f: { observed_on: string; decision_note: string | null }, ngay = ngayNgan(f.observed_on)) =>
+  `\nBổ sung ${ngay}: ${f.decision_note ?? ''}`;
 /**
  * Phần của người khác còn lại trên thẻ khi bỏ câu của lần ghi `f` (null = thẻ chỉ có lần ghi này). `f` nối vào cuối thẻ · Đợt 53c: có người bấm Kết thúc sớm… SAU lần ghi
  * (`noiBoi`) thì câu của `f` nằm giữa, hoặc đứng đầu: khi đó `nguoiXin` = người nối kế, thẻ còn lại đứng tên họ.
  */
 function phanConLai(the: { ly_do: string | null; du_lieu: string | null }, f: any): { lyDo: string; nguoiXin?: number } | null {
-  const chu = String(the.ly_do ?? ''), duoi = duoiBoSung(f), NOI = '\nBổ sung ';
+  const chu = String(the.ly_do ?? ''), cu = duoiBoSung(f, ngayNgan(f.observed_on).replace(/\/\d\d$/, '')), duoi = chu.includes(cu) ? cu : duoiBoSung(f), NOI = '\nBổ sung ';   // `cu`: thẻ viết trước N589, ngày không năm
   if (chu !== f.decision_note && chu.endsWith(duoi)) return { lyDo: chu.slice(0, -duoi.length) };
   const giua = chu.lastIndexOf(duoi + NOI);
   if (giua > 0) return { lyDo: chu.slice(0, giua) + chu.slice(giua + duoi.length) };
   const nguoiXin = ((JSON.parse(the.du_lieu ?? '{}').noiBoi as number[] | undefined) ?? []).find((u) => u !== f.observer_user_id);
-  return nguoiXin && f.decision_note && chu.startsWith(f.decision_note + NOI) ? { lyDo: chu.slice(f.decision_note.length + 1).replace(/^Bổ sung \d\d\/\d\d: /, ''), nguoiXin } : null;
+  return nguoiXin && f.decision_note && chu.startsWith(f.decision_note + NOI) ? { lyDo: chu.slice(f.decision_note.length + 1).replace(/^Bổ sung \d\d\/\d\d(?:\/\d\d)?: /, ''), nguoiXin } : null;
 }
 /** Chữ trên thẻ khi lần ghi đổi Lý do thành `duoi` (đuôi nối) / `lyDo`: câu đứng đầu thì sửa tại chỗ, câu nối thì viết lại ở cuối. */
 const chuTheMoi = (x: { the: any; lyDoTruoc: string | null; nguoiXinSau: number | null; chinh: any }, moi: { observed_on: string; decision_note: string | null }): string | null =>

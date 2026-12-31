@@ -19,7 +19,7 @@ import { DS_JSON, chayHenNgay, db, docKhiMo, docTruocGhi, ghiGop, gapLoiTam, tx 
 import { HOAN_TAC_PHUT, chayCoChup, daoDuoc, daoLai, luuGhiDao, timGhiDao, type BanGhiDao, type DongChup } from '../platform/ghiDao.ts';
 import { LOAI_DOI_LOP, dongDaoLoTrinhMoi } from '../classes/hoanTacChuyenNgay.ts';
 import { coTheVe, maDaoVe } from './veLoTrinhCu.ts';
-import {
+import { O_TRONG,
   LOI_TUAN_BAT_DAU, LUA_CHON_SAU_THI, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, ghepMucTieu, kiemLopLoTrinhMoi, routeGoiYLoTrinhMoi, tenRoute, tenMonNgan, ngay, nhanThang, LUA_CHON_SAU_THI_CU, NHAN_SAU_THI, PERMISSIONS, chuTargetKck, duongHoSoHocVien, goiYSauThi, huongTiep, nhanDaXong, targetGoiYSauThi, trangThaiSauThi, tuanHopLe, tuanLich,
   type DongSauThi, type HuongSauThi, type LuaChonSauThi,
   chuMon, luuMon, tachKck, type MonVao, docNgayNhap, canNamGan,
@@ -385,7 +385,7 @@ export function xemTruocLoTrinhMoi(p: Principal, cycleId: number, input: ChonBuo
   const tenCu = tenRoute(c) ?? 'lộ trình cũ';
   const dong = [
     /* P8 (mockup k1, k3): môn học trong dòng đầu — "đủ 5 môn" · "chỉ S" · "L · R · W2 · S". */
-    `Mở ${ten} ở ${lt.lopDich?.code ?? '—'} từ ${batDau === homNay ? ngay(batDau, homNay) : `Thứ Hai ${ngay(batDau, homNay)}`}${!lt.lopDich?.is_fast_track ? '' : ` · ${!lt.monDangKy ? 'đủ 5 môn' : JSON.parse(lt.monDangKy).length === 1 ? `chỉ ${chuMon(lt.monDangKy)}` : chuMon(lt.monDangKy)}`}${tg ? ` · Target ${tg}` : ''}`,
+    `Mở ${ten} ở ${lt.lopDich?.code ?? O_TRONG} từ ${batDau === homNay ? ngay(batDau, homNay) : `Thứ Hai ${ngay(batDau, homNay)}`}${!lt.lopDich?.is_fast_track ? '' : ` · ${!lt.monDangKy ? 'đủ 5 môn' : JSON.parse(lt.monDangKy).length === 1 ? `chỉ ${chuMon(lt.monDangKy)}` : chuMon(lt.monDangKy)}`}${tg ? ` · Target ${tg}` : ''}`,
     lich.length ? `Tạo MT1–MT${lich.length}: ${lich.map((w) => tuanLich(addDays(t2, 7 * (w - 1)), homNay)).join(' · ')}` : 'Không tạo MT · thêm "+ MT" ở Kế hoạch Test khi cần',
     ...(dv && c.co_kq ? [dv.attemptId ? `Đầu vào = ${dv.nguon.split(' ')[0]} (Overall ${fmtBand(dv.score)}) — chưa có KQ thi thật`
       : `Đầu vào = KQ thi ${ngay(c.thi_that_ngay, homNay)}: L ${fmtBand(dv.l)} · R ${fmtBand(dv.r)} · W ${fmtBand(dv.w)} · S ${fmtBand(dv.s)}`] : []),

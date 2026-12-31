@@ -17,7 +17,7 @@ import { ONguoiViet, tenViet } from './NguoiVietBc.tsx';
 import { KhungThamKhao, LY_DO_CHI_DOC, RuotVietBc, useThamKhao, useVietBc, type EmKhong, type EmPhan, type MoThamKhao, type OBc, type ThamKhao, type VietBc } from './VietBc.tsx';
 import { HopDotBaoCaoPh, guiDotBc, lamMoiBaoCaoPh, tenSauDot } from './HopDotBaoCaoPh.tsx';
 import { OChon, ThanhChonNhieu, useChonNhieu } from '../students/chonNhieuHocVien.tsx';
-import { ChipHan, HanViecXong } from '../../ui/Nhan.tsx';
+import { OTrong, ChipHan, HanViecXong } from '../../ui/Nhan.tsx';
 import { DongHan } from '../../ui/DongHan.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -286,7 +286,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
   const congCu = (
     <div className="bbc-dau">
       <ChonDangNut aria-label={t('Đợt báo cáo')} value={data.dot ?? data.daBo?.ma ?? data.sapMo?.ma ?? ''} onChange={(ev) => doiDot(ev.target.value || null)}>
-        {!data.dot && !data.daBo && !data.sapMo && <option value="">—</option>}
+        {!data.dot && !data.daBo && !data.sapMo && <option value="">–</option>}
         {data.dsSapMo.length > 0 && <optgroup label={t('Sắp mở')}>{data.dsSapMo.map((d) => <option key={d.ma} value={d.ma}>{dich(d.nhan)} · {t('Sắp mở {ngay}', { ngay: ngay(d.mo, homNay) })}</option>)}</optgroup>}
         {data.dsDot.map((d) => <option key={d.ma} value={d.ma}>{dich(d.nhan)}</option>)}
         {data.dsBo.length > 0 && <optgroup label={t('Không báo cáo')}>{data.dsBo.map((d) => <option key={d.ma} value={d.ma}>{dich(d.nhan)}</option>)}</optgroup>}
@@ -767,7 +767,7 @@ export function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, nguoiCua
       ? <span role="alert" className="font-semibold text-bad">⚠ {b.loi} <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0"
           onMouseDown={(ev) => ev.preventDefault()} onClick={() => taiLaiEm(em.id)}>{t('Tải lại')}</button></span>
       : tt && <ChuLuu tt={tt} loi={b?.loi} luc={gio} gon />}
-      <span className="tabular-nums">{t('còn {con} / {tong} HV', { con, tong: dsViet.length })}</span></span>,
+      <span className="tabular-nums">{t('còn {con}/{tong} HV', { con, tong: dsViet.length })}</span></span>,
     chinh: <button type="button" className="btn btn-primary min-h-[44px] font-semibold max-sm:w-full sm:min-h-0" onClick={() => void luuTiep()}
       title={keTiep ? `${t('Tiếp:')} ${keTiep.ten}` : undefined}>
       {b?.tt === 'dang' ? t('Đang lưu…') : t('Lưu · HV tiếp ›')}</button>,

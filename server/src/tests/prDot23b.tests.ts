@@ -161,7 +161,7 @@ export async function runPrDot23bTests(t: YThucTestKit) {
   bang('case_dong gộp', [db('case_dong', LONG), db('case_dong', LONG)], '**2 Case** đã đóng');
   bang('bc_ph_dot thiếu', [db('bc_ph_dot', { kind: 'bc_ph_dot', title: 'Báo cáo PH · MT3 · W4 DEC: 5 lớp thiếu', body: 'FT 1, FT 2 +3 lớp' })], '**5 lớp** còn thiếu Báo cáo PH |  | MT3 · W4 DEC', 'dong_ho/do');
   for (const c of ['Báo cáo Checkpoint · Tháng 12', 'Báo cáo Checkpoint tháng 12']) bang(`bc_ph_dot ${c}`, [db('bc_ph_dot', { kind: 'bc_ph_dot', title: `${c}: 5 lớp thiếu` })], '**5 lớp** còn thiếu Báo cáo PH |  | Báo cáo Checkpoint tháng 12', 'dong_ho/do');
-  bang('bc_ph_dot đủ', [db('bc_ph_dot', { kind: 'bc_ph_dot', title: 'Báo cáo PH · MT3 · W4 DEC: đủ 8 / 8 lớp' })], 'Báo cáo PH đủ **8 / 8 lớp** |  | MT3 · W4 DEC', 'xong/la');
+  bang('bc_ph_dot đủ', [db('bc_ph_dot', { kind: 'bc_ph_dot', title: 'Báo cáo PH · MT3 · W4 DEC: đủ 8 / 8 lớp' })], 'Báo cáo PH đủ **8/8 lớp** |  | MT3 · W4 DEC', 'xong/la');
   bang('bc_ph_han', [db('bc_ph_han', { gop: null, kind: 'bc_ph_han', lop: 'FT 118', title: 'Báo cáo PH FT 118: hạn sớm hơn, 26/12/26', body: 'MT3 · trước là 30/12/26 · còn 4 HV' })], '**Hạn Báo cáo PH** sớm hơn |  | FT 118 · hạn 26/12/26 · MT3 · trước là 30/12/26 · còn 4 HV', 'dong_ho/vang');
   const vang = { soEm: 4, lop: 'FT 118', tuan: '2026-12-21', em: [1, 2, 3, 4].map((i) => ({ ten: `Em ${i}`, mt: 3, kn: ['listening'], huy: i === 4, tuanMoi: i === 4 ? null : '2026-12-28', luc: null })) };
   bang('vang_test', [db('vang_test', { gop: null, kind: 'vang_lop', title: '4 HV vắng · FT 118', body: JSON.stringify(vang) })], '**4 HV** vắng Test, 3 đã dời lịch, 1 đã huỷ |  | FT 118 · W4 DEC', 'nguoi_bo/vang');

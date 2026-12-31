@@ -35,7 +35,7 @@ import { NhanSEx } from '../cham/LuoiFT.tsx';
 import {
   attemptHref, attemptStatusLabel, fmtBand, fmtDate, progressLabel, skillLabel,
 } from '../../lib/format.ts';
-import { MAU_MO_TA_CASE,
+import { O_TRONG, MAU_MO_TA_CASE,
   tenLoaiBai, canNhomNguyenNhan, CHU_THAO_TAC, CHU_THEM_PA, chipSosMt0, docTuanLich, mondayOfDate, nhanLuot, skillShort, soKyVong, thaoTacKyNang, trangThaiTT, tuanDaQua, tuanLich,
   type AssessedSkill, type TheYeuCauDto, type ThaoTac, type LoiTruong,
   vaiXemHocVien, KY_NANG_KE_HOACH, type KyNangKH, khongDuThiTuO, oKyNangTuLich, type KetQuaHuy, trangCha,
@@ -376,7 +376,7 @@ export function PhieuMt({ id, kn: knUrl, onDoiLuot, emTiep, panel }: {
   const tam = d.result.overall === null && !d.result.khongDuBoMon ? overallTam(d.result.bands) : null;   // N539 ㉔
   const soOverall = d.result.overall !== null ? <ODiemOverall band={d.result.overall} kyVong={d.result.expectation} />
     : d.result.khongDuBoMon ? <NhanKq kq="thieu" title={t('HV không học đủ bốn kỹ năng ở lượt này')}>{t('Không đủ bộ môn')}</NhanKq>
-    : tam ? <OverallTam {...tam} /> : <span className="text-[26px] font-bold leading-none text-slate-600">—</span>;
+    : tam ? <OverallTam {...tam} /> : <span className="text-[26px] font-bold leading-none text-slate-600">{O_TRONG}</span>;
   const ketLuan = (
     <>
       {/* Rà #119: `sosLevel` (chặn trần 3) — `failedCount` 4 môn từng ra "SOS 4". PR-MT0: MT0 không có kỳ vọng — `MT0 ✓` / chip SOS. */}
@@ -918,7 +918,7 @@ export function dongKhoiPhucVang(history: Detail['history'], k: string, homNay: 
   const huy = history.slice(i + 1).find((x) => x.action === 'skill_cancelled_absence' && x.field === k);
   if (!huy?.oldValue) return null;
   const x = docTuanLich(huy.oldValue, homNay);
-  return t('đã vắng {tuan} · khôi phục {ngay}', { tuan: x ? tuanLich(x, homNay) : huy.oldValue, ngay: fmtDate(history[i].createdAt).slice(0, 5) });
+  return t('đã vắng {tuan} · khôi phục {ngay}', { tuan: x ? tuanLich(x, homNay) : huy.oldValue, ngay: fmtDate(history[i].createdAt) });
 }
 
 /**
@@ -1007,7 +1007,7 @@ function BangKetQuaLuot({ trongPanel, onDeNghi, onThaoTac, d, homNay, chiDoc, mo
           <div role="cell" data-cot="diem" className="min-w-0 justify-self-end md:order-none md:col-start-3 md:row-start-1 md:justify-self-auto">{o(k, true)}</div>
           <div data-nhom="lich" data-trong={gonLich || undefined} className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 md:contents">
             <div role="cell" className="text-sm md:col-start-2 md:row-start-1">
-              {!r.required ? <span className="text-slate-500 max-md:hidden">—</span> : r.periodCode ? (
+              {!r.required ? <span className="text-slate-500 max-md:hidden">{O_TRONG}</span> : r.periodCode ? (
                 <span className="tabular-nums">
                   <span className="font-semibold text-slate-200">{tuanLich(r.weekStart, homNay)}</span>
                   {vangBu ? vangBu.phu && <span className="block text-xs text-slate-500" title={vangBu.title ?? undefined}>{vangBu.phu}</span>
@@ -1030,7 +1030,7 @@ function BangKetQuaLuot({ trongPanel, onDeNghi, onThaoTac, d, homNay, chiDoc, mo
               {/* ĐANG CHỜ AI, ĐẾN NGÀY NÀO: không nói hạn thì người xem không biết còn bao lâu nữa phần thi bị huỷ. */}
               {r.pendingMove && (
                 <div className="text-xs text-amber-200" title={`${t('Đề nghị dời sang')} ${r.pendingMove.toWeek ?? t('tuần kế tiếp')} ${t('(lần {moveNo}) — Head cần trả lời trước', { moveNo: r.pendingMove.moveNo })} ${fmtDate(r.pendingMove.decideBy)}${r.huyVang ? '' : t(', quá hạn thì huỷ kỹ năng')}.`}>
-                  {t('Chờ Head duyệt dời lần {moveNo} · hạn {ngay}', { moveNo: r.pendingMove.moveNo, ngay: fmtDate(r.pendingMove.decideBy).slice(0, 5) })}
+                  {t('Chờ Head duyệt dời lần {moveNo} · hạn {ngay}', { moveNo: r.pendingMove.moveNo, ngay: fmtDate(r.pendingMove.decideBy) })}
                 </div>
               )}
               {/* LUOT-TEN-GV (khung: "Chờ điểm · hạn …" + tên): bài còn nợ mà người xem không nhập được — ai đang giữ việc. */}
@@ -1042,12 +1042,12 @@ function BangKetQuaLuot({ trongPanel, onDeNghi, onThaoTac, d, homNay, chiDoc, mo
           </div>
           <div data-nhom="nx" className="col-span-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm md:contents">
             <div role="cell" data-cot="nx" data-trong={!r.required || !coDiemCells.length || !(coDiemCells.every((c) => c.nhanXet) || cells.some((c) => c.thieuNhanXet)) ? '1' : undefined} className="min-w-0 md:col-start-5 md:row-start-1">
-              {!r.required || !coDiemCells.length ? <span className="text-slate-500 max-md:hidden">—</span>
+              {!r.required || !coDiemCells.length ? <span className="text-slate-500 max-md:hidden">{O_TRONG}</span>
                 : coDiemCells.every((c) => c.nhanXet) ? <span className="text-slate-300">{trongPanel ? <span className="line-clamp-2 whitespace-pre-line">{coDiemCells.map((c) => (coDiemCells.length > 1 ? `${skillShort(c.skill)}: ${c.nhanXet}` : c.nhanXet)).join('\n')}</span> : [t('Có'), ...nguoiNx].join(' · ')}</span>
-                : cells.some((c) => c.thieuNhanXet) ? <span className="font-semibold text-soon">{t('Chưa nhận xét')}</span> : <span className="text-slate-500 max-md:hidden">—</span>}
+                : cells.some((c) => c.thieuNhanXet) ? <span className="font-semibold text-soon">{t('Chưa nhận xét')}</span> : <span className="text-slate-500 max-md:hidden">{O_TRONG}</span>}
             </div>
             <div role="cell" data-cot="case" data-trong={!cs.length ? '1' : undefined} className="min-w-0 md:col-start-6 md:row-start-1">
-              {!cs.length ? <span className="text-slate-500 max-md:hidden">—</span> : (
+              {!cs.length ? <span className="text-slate-500 max-md:hidden">{O_TRONG}</span> : (
                 <span className="flex min-w-0 flex-col">
                   <b className="text-slate-100">Case {skillShort(k)}{cs.length > 1 && <span className="font-normal text-slate-400"> +{cs.length - 1}</span>}</b>
                   <span className="text-xs text-slate-400 max-md:hidden">{cs[0].pas.some((p) => !p.xong) ? t('PA đang làm') : cs[0].pas.length ? t('{n} PA xong · chờ Hoàn thành', { n: cs[0].pas.length }) : t('Chưa có PA')}</span>
@@ -1118,7 +1118,7 @@ export const MuiMoDong = ({ mo }: { mo: boolean }) => <MuiChev noi mo={mo} />;
 export function LopLucTest({ lop, nay, xem }: { lop: { id: number; code: string } | null; nay: { id: number; code: string } | null; xem: readonly number[] }) {
   return (
     <>
-      {lop && !xem.includes(lop.id) ? lop.code : lop ? <Link to={`/hoc-vien/lop/${lop.id}`} className="link no-underline">{lop.code}</Link> : '—'}
+      {lop && !xem.includes(lop.id) ? lop.code : lop ? <Link to={`/hoc-vien/lop/${lop.id}`} className="link no-underline">{lop.code}</Link> : O_TRONG}
       {nay && <span className="ml-1 text-xs font-medium text-slate-400">· {t('nay')} {xem.includes(nay.id) ? <Link to={`/hoc-vien/lop/${nay.id}`} className="link font-medium no-underline">{nay.code}</Link> : nay.code}</span>}
     </>
   );

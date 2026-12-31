@@ -9,7 +9,7 @@
 import { DS_JSON, db } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
-import { duongHoSoHocVien, hanNhanTin, tuanLich } from '../../../shared/domain/index.ts';
+import { ngayNgan, duongHoSoHocVien, hanNhanTin, tuanLich } from '../../../shared/domain/index.ts';
 import { notifyLo } from '../platform/audit.ts';
 import { LY_DO_THE } from '../students/dongLuuTru.ts';
 import { baoTheoDoi } from '../worklist/giaoViec.ts';
@@ -103,7 +103,7 @@ function dongBoViec(l: Lenh, dong: string[] | null, ngay: boolean, boi: number |
   }
   if (u !== v.u) goTin([v.id], 'giao', true);
   /* GVCN vừa thay trong lúc chờ (cùng lớp) không có tin "Sắp nhận": có "Việc mới". */
-  if (u && u !== boi && (u !== v.u || song) && !hoanTac && !daCoSapNhan(l, u, ngay)) baoTheoDoi('van_hanh', v.id, nguoiGiao.userId, { suKien: 'giao', nhan: 'Việc mới', tieuDe: v.title.replace(' · ', ' · Lộ trình mới · '), chiTiet: `hạn ${hanMoi!.slice(8, 10)}/${hanMoi!.slice(5, 7)}`, khoa: `ltm:${luc}` });
+  if (u && u !== boi && (u !== v.u || song) && !hoanTac && !daCoSapNhan(l, u, ngay)) baoTheoDoi('van_hanh', v.id, nguoiGiao.userId, { suKien: 'giao', nhan: 'Việc mới', tieuDe: v.title.replace(' · ', ' · Lộ trình mới · '), chiTiet: `hạn ${ngayNgan(hanMoi)}`, khoa: `ltm:${luc}` });
 }
 /** Việc chính của lần chuyển chứa quyết định này. */
 function khungCua(lenh: number): DongChinh | undefined {

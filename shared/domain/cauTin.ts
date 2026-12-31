@@ -5,7 +5,7 @@
  */
 import { dich, t } from '../i18n/index.ts';
 import { tenDotBcPh } from './baoCaoPh.ts';
-import { ngayTheoGioVN, ngayNgan, gioVnHm } from './display.ts';
+import { O_TRONG, ngayTheoGioVN, ngayNgan, gioVnHm } from './display.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { nhomNgayTin, truongTin } from './chuong.ts';
 import { tenMonNgan } from './normal.ts';
@@ -30,7 +30,7 @@ function hvCua(n: TinHien, homNay?: string): HvTin[] {
   if (n.kind === 'vang_lop') {
     const em = docThan(n).em;
     if (Array.isArray(em)) return em.map((e: any) => ({ khoa: e.ten, ten: e.ten, luc: e.luc, chu: `MT${e.mt} · ${e.huy ? t('vắng lần 2 · đã huỷ')
-      : t('{x} vắng · đã dời sang {tuan}', { x: (e.kn ?? []).map((k: string) => tenMonNgan(null, k)).join(' '), tuan: e.tuanMoi ? tuanLich(e.tuanMoi, homNay) : '—' })}` }));
+      : t('{x} vắng · đã dời sang {tuan}', { x: (e.kn ?? []).map((k: string) => tenMonNgan(null, k)).join(' '), tuan: e.tuanMoi ? tuanLich(e.tuanMoi, homNay) : O_TRONG })}` }));
   }
   if (n.kind === 'cl_luot') {
     const ds = docThan(n).ds;
@@ -269,10 +269,10 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
     case 'case_dong':
       return nhieu ? biet(t('**{n} Case** đã đóng', { n: d.ds.length })) : hv ? biet(t('**{x}** đã đóng Case', { x: hv })) : nguyenChu();
     case 'bc_ph_dot': {
-      const m = /^(.*): (?:(\d+) lớp thiếu|đủ (\d+ \/ \d+) lớp)$/.exec(n.title ?? '');
+      const m = /^(.*): (?:(\d+) lớp thiếu|đủ (\d+ ?\/ ?\d+) lớp)$/.exec(n.title ?? '');
       if (!m) return nguyenChu();
       const ten = mau_(...tenDotBcPh(m[1].replace(/^Báo cáo PH · /, '')).split(' · '));
-      return m[2] ? ra(t('**{n} lớp** còn thiếu Báo cáo PH', { n: Number(m[2]) }), null, ten) : ra(t('Báo cáo PH đủ **{so} lớp**', { so: m[3] }), null, ten, { bieuTuong: 'xong', mau: 'la' });
+      return m[2] ? ra(t('**{n} lớp** còn thiếu Báo cáo PH', { n: Number(m[2]) }), null, ten) : ra(t('Báo cáo PH đủ **{so} lớp**', { so: m[3].replace(/ /g, '') }), null, ten, { bieuTuong: 'xong', mau: 'la' });
     }
     case 'bc_ph_han': return h ? ra(t('**Hạn Báo cáo PH** sớm hơn'), null, [...mau_(n.lop), ...han, ...mau_(...manh)]) : nguyenChu();
     case 'vang_test': {

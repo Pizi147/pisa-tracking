@@ -6,7 +6,7 @@ import { api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { BoLocDoan, Card, Empty, ErrorState, Info, NutChon, Outcome, Skeleton, Status, Th } from '../../ui/ui.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
-import { CHIP_TRON } from '../../ui/Nhan.tsx';
+import { OTrong, CHIP_TRON } from '../../ui/Nhan.tsx';
 import { OMenuChon, WeekPicker, nhoChiNhanh, resolveWeek, useChiNhanhMacDinh, usePeriodWindow } from '../../ui/Filters.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -15,7 +15,7 @@ import { ManagerTaskList } from './ManagerTasks.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { fmtDate, fmtDateTime, unitStatusLabel, unitTone } from '../../lib/format.ts';
-import { UNIT_STATUSES, demTrangThaiDonVi, hienONgay, khopChiNhanhBaoCao, locDonViBaoCao, luaChonChiNhanhBaoCao } from '@shared/domain/index.ts';
+import { O_TRONG, UNIT_STATUSES, demTrangThaiDonVi, hienONgay, khopChiNhanhBaoCao, locDonViBaoCao, luaChonChiNhanhBaoCao } from '@shared/domain/index.ts';
 
 type LinkedTask = { id: number; code: string; title: string; progress: string; progressLabel: string; due: string | null; overdue: boolean };
 type TrangThaiO = { ma: 'da-nop' | 'nhap' | 'chua'; nhan: string; phu: string | null };
@@ -252,7 +252,7 @@ export function MeetingBoard() {
                             <OTaBang cell={c} thTutor={u.kind !== 'branch' ? (TUTOR_LABEL_NGAN[c.key] ?? dich(c.label)) : undefined} />
                           </td>
                         ))}
-                        {u.cells.length < COT_GIUA.length && Array.from({ length: COT_GIUA.length - u.cells.length }).map((_, i) => <td key={`pad-${i}`} className="td text-slate-600">—</td>)}
+                        {u.cells.length < COT_GIUA.length && Array.from({ length: COT_GIUA.length - u.cells.length }).map((_, i) => <td key={`pad-${i}`} className="td text-slate-600">{O_TRONG}</td>)}
                         <td className="td">
                           <Status kind={u.trangThai.ma === 'da-nop' ? 'done' : u.trangThai.ma === 'nhap' ? 'waiting' : 'idle'}>{dich(u.trangThai.nhan)}</Status>
                           {u.trangThai.phu && <div className="text-xs text-slate-500 mt-0.5">{dich(u.trangThai.phu)}</div>}
@@ -298,7 +298,7 @@ function useSignalCount(periodId: number | null, branchId: number | null): numbe
 
 /** Một ô của ma trận — mức + (nháp) + kỳ tháng "(từng …)". */
 function OTaBang({ cell, thTutor }: { cell: Cell; thTutor?: string }) {
-  if (!cell.status) return <span className="text-slate-500">—</span>;
+  if (!cell.status) return <OTrong />;
   const nhat = cell.trangThai === 'nhap';
   return (
     <span className={nhat ? 'opacity-70' : ''}>

@@ -124,15 +124,15 @@ export async function runPrDot50aTests(t: YThucTestKit) {
     assert(phoiHop.ketQuaLuotThuongLo([a.id]).get(a.id).dat === null, 'ketQuaLuotThuongLo vẫn kết luận');
     const st = standing.standingFor([a.sid]).get(a.sid);
     assert(st.attemptId === a.id && st.sosLevel === null && !st.failedSkills.length, JSON.stringify(st));
-    assert(standing.standingLine(st).startsWith('Progress Test: 20%'), standing.standingLine(st));
+    assert(standing.standingLine(st).startsWith('Progress Test: 20\u00a0%'), standing.standingLine(st));
     const kq = d.ketQuaGanNhat(st);
-    assert(kq.chinh === '20%' && !kq.dat && kq.sos === null && kq.dong2 === null, JSON.stringify(kq));
+    assert(kq.chinh === '20\u00a0%' && !kq.dat && kq.sos === null && kq.dong2 === null, JSON.stringify(kq));
     const dh = diemTuStanding(st);
     assert(dh.soVoi === null && dh.kn.every((k: any) => k.dat === null && k.v === 20), JSON.stringify(dh));
     const hs = profile.studentProfile(P.admin, a.sid);
     const chu = JSON.stringify(hs);
     assert(!/chưa đạt|môn đạt|Không đạt|chưa đủ điểm/i.test(chu.replace(/"(?:chuGoiY|goiY)":"[^"]*"/g, '')), chu.match(/.{80}(chưa đạt|môn đạt|Không đạt|chưa đủ điểm).{60}/i)?.[0] ?? '');
-    assert(/Progress Test 20%/.test(JSON.stringify(hs.dauHoSo ?? hs)), 'câu tóm tắt thiếu %');
+    assert(/Progress Test 20\u00a0%/.test(JSON.stringify(hs.dauHoSo ?? hs)), 'câu tóm tắt thiếu %');
     const ht = hanhTrinh.hanhTrinhHocVien(P.admin, a.sid, null);
     const g = JSON.stringify(ht).match(/"attemptId":\d+[^{}]*?"soDat":null/);
     assert(g, 'hành trình còn số môn đạt');
@@ -632,9 +632,9 @@ export async function runPrDot50aTests(t: YThucTestKit) {
     const { lop, hv } = lopToan(1);
     cham(xep(lop, hv[0], 'cp101'), { 'm:Toán': [5, 25], listening: [5, 25] });
     const m = d.chuoiDiem([{ gt: 5, tong: 25, chuaDat: false, nguong: 0, attemptNo: 101, kind: 'checkpoint' }], 'ratio', false)[0];
-    assert(m.title === 'Test · 20% (5/25)', m.title);
-    assert(d.chuoiDiem([{ gt: 20, tong: 25, chuaDat: false, nguong: 0.7 }], 'ratio', false)[0].title === '80% (20/25) · Đạt', 'lớp 70 %');
-    bang(tongKet.cacLoTrinh(P.admin, hv[0])[0].ketQua, { chinh: '20%', tone: 'muted' }, 'Các lộ trình');
+    assert(m.title === 'Test · 20\u00a0% (5/25)', m.title);
+    assert(d.chuoiDiem([{ gt: 20, tong: 25, chuaDat: false, nguong: 0.7 }], 'ratio', false)[0].title === '80\u00a0% (20/25) · Đạt', 'lớp 70 %');
+    bang(tongKet.cacLoTrinh(P.admin, hv[0])[0].ketQua, { chinh: '20\u00a0%', tone: 'muted' }, 'Các lộ trình');
   }));
   /* ---------------------------------------------------------------- 50a-9 · Quản trị, Tạo lớp (web) */
   const nguon = (rel: string) => fs.readFileSync(path.join(REPO, rel), 'utf8');
@@ -659,7 +659,7 @@ export async function runPrDot50aTests(t: YThucTestKit) {
     assert(!g.some((x) => x.ten === 'Đạt từ'), 'có dòng Đạt từ trống');
     taoCt({ code: 'LAP', name: 'Lặp', skills: ['listening'], lapMoiTuan: 6, nguongDat: 70 }); g = dong();
     bang(g.find((x) => x.ten === 'Mốc Test')?.moi, 'Checkpoint cách 6 tuần', 'lặp');
-    bang(g.find((x) => x.ten === 'Đạt từ')?.moi, '70 %', 'đạt từ');
+    bang(g.find((x) => x.ten === 'Đạt từ')?.moi, '70\u00a0%', 'đạt từ');
     taoCt({ code: 'KM', name: 'Kèm', skills: [] }); bang(dong().find((x) => x.moi === 'Không chia môn')?.cu, null, '0 môn');
   }));
   check('50a-10 · bản Anh: tên bài "Test" không qua từ điển ("Test" ở đó là tên trang → "Tests")', () => {

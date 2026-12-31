@@ -15,6 +15,7 @@ import { OChiNhanh } from '../../ui/Filters.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { OChon as OChonThuong } from '../phanTich/dungChung.tsx';
 import { t } from '@shared/i18n/index.ts';
+import { O_TRONG } from '@shared/domain/index.ts';
 
 type MucRac = {
   id: number; loai: 'case' | 'pa' | 'ket_qua_pa' | 'vi_pham' | 'tep' | 'hoc_vien' | 'lop' | 'xu_ly' | 'viec' | 'ban_giao' | 'tutor' | 'nhan_xet_tutor'; nhan: string; hocVienId: number | null;
@@ -76,7 +77,7 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
     { key: 'den', nhan: t('Giữ đến'), kieu: 'tuan', rong: 120 },
     { key: 'nut', nhan: '', kieu: 'nut', rong: loai ? 280 : 120 },
   ];
-  const chuKhoiPhuc = (m: MucRac) => t('Đã khôi phục · {ten} · {ngay}', { ten: m.khoiPhucBoi ?? '—', ngay: fmtDate(m.khoiPhucLuc) });
+  const chuKhoiPhuc = (m: MucRac) => t('Đã khôi phục · {ten} · {ngay}', { ten: m.khoiPhucBoi ?? O_TRONG, ngay: fmtDate(m.khoiPhucLuc) });
   const oCua = (m: MucRac, c: CotBang) => {
     if (c.key === 'loai') return <span className="whitespace-normal text-[13px] text-slate-400">{nhanLoai(m.loai)}</span>;
     if (c.key === 'muc') {
@@ -87,17 +88,17 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
       const chu = cat < 0 ? nhan : <>{nhan.slice(0, cat)}<span className="font-normal">{nhan.slice(cat)}</span></>;
       return m.hocVienId ? <Link className="ten-hv ten-ho-so" to={`/hoc-vien/${m.hocVienId}`}>{chu}</Link> : chu;
     }
-    if (c.key === 'lop') return m.lop ?? '—';
+    if (c.key === 'lop') return m.lop ?? O_TRONG;
     if (c.key === 'ai') return m.xoaBoi ?? t('Hệ thống');   // K8-11: máy xoá (vd SOS tự đóng) — cùng chữ với nhật ký
     if (c.key === 'luc') return <span className="tabular-nums">{fmtDateTime(m.xoaLuc)}</span>;
-    if (c.key === 'den') return <span className="tabular-nums">{m.khoiPhucLuc || m.hetHanLuc ? '—' : fmtDate(m.xoaHanLuc)}</span>;
+    if (c.key === 'den') return <span className="tabular-nums">{m.khoiPhucLuc || m.hetHanLuc ? O_TRONG : fmtDate(m.xoaHanLuc)}</span>;
     return m.khoiPhucDuoc ? (
       <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={dang !== null} onClick={() => void khoiPhuc(m)}>
         {dang === m.id ? t('Đang khôi phục…') : t('Khôi phục')}
       </button>
     ) : <span className="text-[13px] text-slate-500">{m.khoiPhucLuc
-      ? loai ? chuKhoiPhuc(m) : '—'   // Quản trị: dòng phụ dưới tên mục (cột nút 120 px)
-      : m.hetHanLuc ? t('Đã xoá hẳn') : '—'}</span>;
+      ? loai ? chuKhoiPhuc(m) : O_TRONG   // Quản trị: dòng phụ dưới tên mục (cột nút 120 px)
+      : m.hetHanLuc ? t('Đã xoá hẳn') : O_TRONG}</span>;
   };
 
   if (loai) {
@@ -158,7 +159,7 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
       </label>
   );
   const oCn = dsCn.length > 1 && <OChiNhanh branches={dsCn.map((b) => ({ id: b.id, name: b.ten }))} branchId={cnDung === 'tat-ca' ? null : Number(cnDung)} onBranch={(id) => setCnQt(id === null ? 'tat-ca' : String(id))} />;
-  const soKhop = dangLoc && <span className="text-[13px] text-dim"><b className="tabular-nums text-slate-100">{khop.length}</b> / <span className="tabular-nums">{tatCa.length}</span></span>;
+  const soKhop = dangLoc && <span className="text-[13px] text-dim"><b className="tabular-nums text-slate-100">{khop.length}</b>/<span className="tabular-nums">{tatCa.length}</span></span>;
   /* 375: ô tìm + nút "Lọc n" mở hộp chọn Loại / Chi nhánh (mẫu Quản trị › Tài khoản) — hàng chip không đẩy danh sách xuống. */
   const hangLoc = data && data.length > 0 && (dienThoai ? (
     <div className="space-y-2">

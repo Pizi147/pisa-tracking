@@ -9,7 +9,7 @@
  */
 import { DS_JSON, chenNhieuDong, db, docTruocGhi, henTruocCommit, tx } from '../db.ts';
 import { HttpError, nowIso } from '../util.ts';
-import { duongHoSoHocVien, hanNhanTin, tuanLich } from '../../../shared/domain/index.ts';
+import { ngayNgan, O_TRONG, duongHoSoHocVien, hanNhanTin, tuanLich } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notifyLo } from '../platform/audit.ts';
 import { chupKhac, daoLai, luuGhiDao, type BanGhiDao, type DongChup } from '../platform/ghiDao.ts';
@@ -119,7 +119,7 @@ export const vaoCuaHen = ({ loai, khoa, lop, tuan, tao, o, tuLop, quayLai, lopCu
 const chuHen = (h: HenVao) => h.o.filter(([n]) => n === LOP || n === 'Bắt đầu').map((x) => chuO(h, x)).join(' · ');
 
 type Doi = [nhan: string, cu: string, moi: string];
-const TRONG = '—';
+const TRONG = O_TRONG;
 /** Các ô khác nhau giữa hai bản của hẹn. */
 export function doiCua(cu: Pick<HenVao, 'o'>, moi: Pick<HenVao, 'o'>): Doi[] {
   const a = new Map(cu.o.map((x) => [x[0], x])), b = new Map(moi.o.map((x) => [x[0], x])), goc = (x?: OHen) => x?.[2] ?? x?.[1];
@@ -136,7 +136,7 @@ export function baoCapNhatHen(p: Boi, khoa: string, us: Iterable<number | null>,
     .all(...khoang(`hen-cap-nhat:${khoa}`), J(ds)) as { u: number; body: string | null }[]).map((r) => [r.u, r.body ?? '']));
   const luc = nowIso();
   notifyLo(ds.flatMap((userId) => {
-    const gop = new Map((cu.get(userId) ?? '').split('; ').map((x) => /^(.+?): (.*) → (.*)$/.exec(x)).filter((x) => !!x).map((x) => [x![1], [x![2], x![3]]]));
+    const gop = new Map((cu.get(userId) ?? '').split('; ').map((x) => /^(.+?): (.*) → (.*)$/.exec(x)).filter((x) => !!x).map((x) => [x![1], [x![2] === '—' ? TRONG : x![2], x![3]]]));   // tin trước N589 ghi "—"
     for (const [n, a, b] of doi) gop.set(n, [gop.get(n)?.[0] ?? sach(a), sach(b)]);
     const con = [...gop].filter(([n, [a, b]]) => !cungChu(n, a, b));
     return con.length ? [{ nhom: 'biet' as const, userId, kind: 'giao_viec', title: `Cập nhật · ${tieuDe}`, body: con.map(([n, [a, b]]) => `${n}: ${a} → ${b}`).join('; '),
@@ -208,7 +208,7 @@ function capNhat(p: Boi, sid: number, cu: ViecHen, moi: HenVao, vc: DongChinh | 
       if (o.hanLai) return bpxl ? hanNhanTin('BPXL', moi.tuan, homNay) : cn;
       return bpxl && x.han < cn ? x.han : cn;   // BPXL: dời tuần giữ hạn ngày giao (N430), không sau Chủ nhật trước tuần đó
     };
-    const chuHan = (h: string) => `hạn ${h.slice(8, 10)}/${h.slice(5, 7)}`;
+    const chuHan = (h: string) => `hạn ${ngayNgan(h)}`, hanCu = (h: string) => chuHan(h).slice(0, -3);   // `hanCu`: tin gửi trước N589, ngày không năm
     const baoGiao = (x: Con, h: string) => baoTheoDoi('van_hanh', x.id, p.userId, { suKien: 'giao', nhan: 'Việc mới', tieuDe: x.title.replace(' · ', ` · ${TEN[moi.loai]} · `), chiTiet: chuHan(h), khoa: `hen:${luc}` });
     for (const x of con) {
       /* HV đã sang lớp khác trong lúc chờ: việc theo lớp đó (`noiChuyenLopTuyenLe`), không theo lớp của hẹn. */
@@ -233,7 +233,7 @@ function capNhat(p: Boi, sid: number, cu: ViecHen, moi: HenVao, vc: DongChinh | 
       if (h && h !== x.han) {
         han[x.id] = h;
         /* Tin "Việc mới" chưa đọc ghi hạn của việc: hạn đổi thì chữ theo, không thêm tin. */
-        conn.prepare(`UPDATE notifications SET body = ? WHERE dedup_key >= ? AND dedup_key < ? AND read_at IS NULL AND body = ?`).run(chuHan(h), ...khoang(`gv:van_hanh:${x.id}:giao`), chuHan(x.han!));
+        conn.prepare(`UPDATE notifications SET body = ? WHERE dedup_key >= ? AND dedup_key < ? AND read_at IS NULL AND body IN (?, ?)`).run(chuHan(h), ...khoang(`gv:van_hanh:${x.id}:giao`), chuHan(x.han!), hanCu(x.han!));
       }
       if (o.song?.has(x.id)) { goTin([x.id], 'giao', true); baoGiao(x, h!); if (x.u) giuViec.add(x.u); continue; }
       if (x.u && x.tt !== 'stopped') { if (x.doc || x.tt === 'done') { bao.add(x.u); duong.set(x.u, duongTinViec('van_hanh', x.id, true, x.u)); } else giuViec.add(x.u); }

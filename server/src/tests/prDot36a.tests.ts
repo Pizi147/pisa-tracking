@@ -238,7 +238,7 @@ export async function runPrDot36aTests({ check, assert, conn, P }: { check: (t: 
     datNgay(NAY);
     const a = hvMt(lopFt());
     sua(a.cy, `exam_date = '2026-10-14'`);   // MT2 tuần 05/10, tuần kế là tuần thi
-    assert(xep(a.cy)[0]?.reason === 'MT3 không còn tuần trước ngày thi 14/10 — xếp tay sớm hơn hoặc giảm Số lượng MT', `lý do: ${JSON.stringify(xep(a.cy))}`);
+    assert(xep(a.cy)[0]?.reason === 'MT3 không còn tuần trước ngày thi 14/10/26 — xếp tay sớm hơn hoặc giảm Số lượng MT', `lý do: ${JSON.stringify(xep(a.cy))}`);
     sua(a.cy, `exam_date = '2026-10-21'`);
     assert(xep(a.cy)[0]?.reason === 'Còn thiếu 1 trong 3 MT', `còn tuần: ${xep(a.cy)[0]?.reason}`);
   }));

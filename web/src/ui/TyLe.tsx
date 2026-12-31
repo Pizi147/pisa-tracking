@@ -4,6 +4,8 @@ import { t } from '@shared/i18n/index.ts';
 
 /** N590: màu chữ của một mức — dùng chung với `ODiem`. */
 export const MAU_MUC: Record<MucSo, string> = { ok: 'text-ok', soon: 'text-soon', late: 'text-late' };
+/** Lớp màu của một mức; không có mốc (null) thì không tô. */
+export const lopMuc = (muc: MucSo | null | undefined): string => (muc ? MAU_MUC[muc] : '');
 /**
  * N590: PHẦN TRĂM · TỈ SỐ — "57 % · 4/7", hay một mình "4/7 lớp". `muc` do NƠI GỌI tính (`mucDiemThuong`, `mucTienDo`), chỉ ở chỗ có mốc sẵn; thiếu = màu thường.
  * Hai số đếm thì dùng `TyLe` (có chặn n > N); đây cho điểm lẻ ("12.5/20") và số đã tính sẵn.

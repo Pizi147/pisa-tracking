@@ -428,7 +428,7 @@ export async function runPrClTests(t: YThucTestKit) {
     for (const [nf, df, t, mong] of [[false, true, null, true], [false, true, 6, false], [false, true, 'KCK', false], [true, true, null, false], [false, false, null, false], [false, true, undefined, false]] as const) {
       assert(d.canHoiTarget(nf, df, t) === mong, `canHoiTarget(${nf}, ${df}, ${t})`);
     }
-    for (const [t, mong] of [[0.4996, '49 %'], [0.46, '46 %'], [0.57, '57 %'], [0.7, '70 %'], [0.72, '72 %'], [1, '100 %']] as const) {
+    for (const [t, mong] of [[0.4996, '49\u00a0%'], [0.46, '46\u00a0%'], [0.57, '57\u00a0%'], [0.7, '70\u00a0%'], [0.72, '72\u00a0%'], [1, '100\u00a0%']] as const) {
       assert(d.chuTyLeXetLai(t) === mong, `${t} → ${d.chuTyLeXetLai(t)}`);
     }
   });

@@ -28,8 +28,9 @@ import { NhanXetCuoi } from './hoSo/NhanXetCuoi.tsx';
 import { HangLoTrinh, loTrinhNay, tenLt, type LoTrinhCua } from './hoSo/HangLoTrinh.tsx';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
-import { Nhan, NhanLich } from '../../ui/Nhan.tsx';
-import { type DaiHocVien, CHU_DA_XONG, boCaseLoTrinhKhac, NHAN_VIEC_QUAN_LY, chuSauThi, chuTuanHoc, khoangTuan, bacDu, mucQuanLyHocVien, xemYThucTheoVai, soTenViet, tangCuaDong } from '@shared/domain/index.ts';
+import { OTrong, Nhan, NhanLich } from '../../ui/Nhan.tsx';
+import { lopMuc } from '../../ui/TyLe.tsx';
+import { O_TRONG, mucDiemThuong, type DaiHocVien, CHU_DA_XONG, boCaseLoTrinhKhac, NHAN_VIEC_QUAN_LY, chuSauThi, chuTuanHoc, khoangTuan, bacDu, mucQuanLyHocVien, xemYThucTheoVai, soTenViet, tangCuaDong } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { NutLienHe, baoPhGanNhat } from './hoSo/NutLienHe.tsx';
 import { DaiChoDuyet, DaiTamDung, DongThongTin, viecCoTen, viecSangPanel, type Viec } from './DauHoSo.tsx';
@@ -542,7 +543,7 @@ function HoSoHv() {
           : t('Học viên đã lưu trữ{ngay}', { ngay: data.archivedAt ? ` ${ngayNgan(data.archivedAt)}` : '' })}</DaiChiXem>
       )}
       {lopCu && <DaiChiXem>{(() => {
-        const p = { lop: lopCu.lopMoi ?? '—', tu: lopCu.tu ? ngayNgan(lopCu.tu) : '—', den: ngayNgan(lopCu.den), gvcn: lopCu.gvcn ?? '' };
+        const p = { lop: lopCu.lopMoi ?? O_TRONG, tu: lopCu.tu ? ngayNgan(lopCu.tu) : O_TRONG, den: ngayNgan(lopCu.den), gvcn: lopCu.gvcn ?? '' };
         if (!lopCu.den) return lopCu.gvcn ? t('Đã sang {lop} từ {tu} · GV lớp {lop}, GVCN {gvcn} làm việc', p) : t('Đã sang {lop} từ {tu} · GV lớp {lop} làm việc', p);
         return lopCu.gvcn ? t('Đã sang {lop} từ {tu} · bạn xem tới {den} · GV lớp {lop}, GVCN {gvcn} làm việc', p) : t('Đã sang {lop} từ {tu} · bạn xem tới {den} · GV lớp {lop} làm việc', p);
       })()}</DaiChiXem>}
@@ -844,12 +845,14 @@ function RatioAttempts({ attempts, dotId, homNay, onOpen, ct = null, khongTest =
   /* Chip điểm từng phần — dùng chung bảng và thẻ điện thoại. */
   const chipMon = (a: any) => (
     <span className="flex flex-wrap gap-1">
-      {(a.skills ?? []).map((s: any) => (
-        <Outcome key={s.skill} tone={s.outcome === 'missing' || s.outcome === 'chi-diem' ? 'muted' : s.outcome === 'pass' ? 'dat' : 'danger'}
-          title={dich(s.label)}>
-          {tenMonNgan(ct, s.skill)} {s.score !== null ? `${s.score}/${s.total}` : '—'}
-        </Outcome>
-      ))}
+      {(a.skills ?? []).map((s: any) => {
+        const muc = mucDiemThuong(s.ratio, a.nguongDat, a.mocNguong);
+        return (
+          <Outcome key={s.skill} tone={muc === 'ok' ? 'ok' : muc === 'soon' ? 'warn' : muc ? 'danger' : 'muted'} title={dich(s.label)}>
+            {tenMonNgan(ct, s.skill)} {s.score !== null ? `${s.score}/${s.total}` : O_TRONG}
+          </Outcome>
+        );
+      })}
     </span>
   );
   /* Ô Bài — liên kết tới bảng điểm đợt + nhãn; dùng chung bảng và thẻ điện thoại. */
@@ -878,13 +881,13 @@ function RatioAttempts({ attempts, dotId, homNay, onOpen, ct = null, khongTest =
             )}
             dong={[
               { nhan: t('Điểm từng phần'), noiDung: chipMon(a) },
-              { nhan: t('Lớp'), noiDung: a.classCode ?? '—' },
+              { nhan: t('Lớp'), noiDung: a.classCode ?? O_TRONG },
             ]} />
         ))}
       </div>
     );
   }
-  const coCotLop = new Set(attempts.map((a: any) => a.classCode ?? '—')).size > 1;   // như bảng Mock Test: cột toàn một lớp là thừa
+  const coCotLop = new Set(attempts.map((a: any) => a.classCode ?? O_TRONG)).size > 1;   // như bảng Mock Test: cột toàn một lớp là thừa
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm min-w-[640px]">
@@ -893,7 +896,7 @@ function RatioAttempts({ attempts, dotId, homNay, onOpen, ct = null, khongTest =
             <Th hint={khongTest ? t('Bấm để mở bảng điểm.') : t('Progress Test hay Final Test của khoá học. Bấm để mở bảng điểm đợt.')}>{t('Bài')}</Th>
             {coCotLop && <Th hint={t('Lớp HV học VÀO LÚC làm bài này — chuyển lớp không viết lại lịch sử.')}>{t('Lớp')}</Th>}
             <Th hint={t('Tuần kế hoạch của lượt này. Một lượt chỉ thuộc đúng một tuần — không có ngày thi cụ thể.')}>{t('Tuần')}</Th>
-            <Th hint={khongTest ? t('Số câu đúng / tổng số câu từng môn.') : t('Số câu đúng / tổng số câu từng môn. Đạt khi từ 70% trở lên.')}>{t('Điểm từng phần')}</Th>
+            <Th hint={khongTest ? t('Số câu đúng / tổng số câu từng môn.') : t('Số câu đúng / tổng số câu từng môn. Đạt khi từ 70 % trở lên.')}>{t('Điểm từng phần')}</Th>
             <Th hint={khongTest ? t('Tổng điểm các môn / tổng số câu — khi đủ mọi môn.') : t('Progress Test: số môn đạt trên tổng, kèm môn không đạt. Final Test: % tổng. Môn chưa có điểm không tính là chưa đạt.')}>{t('Kết quả')}</Th>
           </tr>
         </thead>
@@ -902,7 +905,7 @@ function RatioAttempts({ attempts, dotId, homNay, onOpen, ct = null, khongTest =
             <tr key={a.id} id={`dot-${a.id}`} className="bam cursor-pointer" onClick={() => onOpen(a)}
               style={a.id === dotId ? { background: 'var(--accent-soft)' } : undefined}>
               <td className="td whitespace-nowrap">{oBai(a, 'link')}</td>
-              {coCotLop && <td className="td text-slate-300">{a.classCode ?? '—'}</td>}
+              {coCotLop && <td className="td text-slate-300">{a.classCode ?? O_TRONG}</td>}
               <td className="td whitespace-nowrap">
                 {a.weekStart ? tuanLich(a.weekStart, homNay) : <Info pending>{t('Chưa có tuần')}</Info>}
               </td>
@@ -933,7 +936,7 @@ function KetQuaThuongO({ a, ct }: { a: any; ct: string | null }) {
   });
   /* Lượt đã xong (`done`) mà thiếu môn = môn bị huỷ phần, không còn chờ → nói kết quả các môn đã chấm. */
   if (!khongChiaMon ? a.scored < a.required && a.status !== 'done' : a.sosLevel === null && a.scored === 0) {
-    if (a.status === 'cancelled') return <span className="text-muted">—</span>;
+    if (a.status === 'cancelled') return <OTrong />;
     return (
       <>
         <span className="text-muted">{t('Chờ {n} môn', { n: a.required - a.scored })}</span>
@@ -944,7 +947,7 @@ function KetQuaThuongO({ a, ct }: { a: any; ct: string | null }) {
   return (
     <>
       <span className="inline-flex flex-wrap items-center gap-1">
-        <span className={`font-semibold ${kq.dat || a.sosLevel === 0 ? 'text-kq-bang' : ''}`}>{dich(kq.chinh)}</span>
+        <span className={`font-semibold ${(a.kind === 'final' || khongChiaMon) && a.tyLeTong != null ? lopMuc(mucDiemThuong(a.tyLeTong, a.nguongDat, a.mocNguong)) : kq.dat || a.sosLevel === 0 ? 'text-ok' : ''}`}>{dich(kq.chinh)}</span>
         {a.kind !== 'final' && !khongChiaMon && a.sosLevel > 0 && <ChipSos muc={a.sosLevel} thuong dot={a.tenBai ?? 'Progress Test'} ten={null} kyNang={(a.skills ?? []).filter((s: any) => s.outcome === 'fail').map((s: any) => tenMonNgan(ct, s.skill))} />}
       </span>
       {kq.phu && <div className="text-xs text-slate-400">{dich(kq.phu)}</div>}

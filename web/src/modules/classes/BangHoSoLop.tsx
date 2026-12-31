@@ -9,7 +9,7 @@ import { Bang, NutXep, OBang } from '../../ui/Bang.tsx';
 import { useXepCot } from '../../ui/xepCot.ts';
 import { ODiem, OKhongHoc } from '../../ui/ODiem.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
-import { Nhan, NhanKetPa, NhanKq, OKhongDiem, dangVangKn, maHuyKn } from '../../ui/Nhan.tsx';
+import { OTrong, Nhan, NhanKetPa, NhanKq, OKhongDiem, dangVangKn, maHuyKn } from '../../ui/Nhan.tsx';
 import { ChipDuoiKck } from '../../ui/KetQuaDot.tsx';
 import { ErrorState, Skeleton, TargetText } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -236,7 +236,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
       case 'target': return r.cycle?.khongCamKet
         ? <span className="whitespace-nowrap" title={GIAI_THICH_KCK}>{r.cycle.target != null && <>{fmtBand(r.cycle.target)} · </>}{KCK}</span>
         : <TargetText band={r.cycle?.target} kck={false} />;
-      case 'ph': return r.lienHe ? <OPhuHuynh l={r.lienHe} /> : <span className="text-faint">—</span>;
+      case 'ph': return r.lienHe ? <OPhuHuynh l={r.lienHe} /> : <OTrong />;
       case 'nut': return <MenuDong muc={mucHang(r)} lopNut={NUT_BA_TRAN} />;
       case 'vao': {
         const tam = r.dauVao?.mt0 && soDauVao(r) === null ? overallTam(r.dauVao) : null, v = soDauVao(r) ?? tam?.v ?? null;

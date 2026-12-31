@@ -98,7 +98,7 @@ export async function runPrSvBaiLopTests(t: any) {
     const ls = lichSu(P.mbManager, { loai: 'bai-lop', id: sid });
     const tom = ls.dong.map((d: any) => d.truong.map((x: any) => `${x.ten}:${x.cu ?? '∅'}>${x.moi ?? '∅'}`).join('|'));
     assert(ls.dong.length === 4, `4 mục (thêm W1, sửa, thêm L, xoá) ${JSON.stringify(tom)}`);
-    assert(tom[0].includes('Điểm:8 / 10>∅') && tom[2].includes('Điểm:7 / 10>8 / 10') && tom[2].includes('Nhận xét:Thiếu overview.>Đã có overview.'), `cũ → mới ${JSON.stringify(tom)}`);
+    assert(tom[0].includes('Điểm:8/10>∅') && tom[2].includes('Điểm:7/10>8/10') && tom[2].includes('Nhận xét:Thiếu overview.>Đã có overview.'), `cũ → mới ${JSON.stringify(tom)}`);
     assert(ls.dong[2].truong.every((x: any) => x.doiTuong.startsWith('MB FT 101 · ') && x.doiTuong.endsWith('Task 1 line graph')), 'đối tượng = lớp · tuần · kỹ năng · tên bài');
     assert(maLoi(() => lichSu(P.cpManager, { loai: 'bai-lop', id: sid })) === 403, 'lịch sử ngoài phạm vi → 403');
   }));

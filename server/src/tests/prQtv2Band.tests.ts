@@ -27,7 +27,7 @@ export async function runPrQtv2BandTests(t: { check: any; assert: any; assertThr
       && d.daiCuoiKhoa(0.7) === 'dat' && d.daiCuoiKhoa(0.72, 0.725) === '60_69', 'dải gốc');
     assert(d.nguongMiniTest() === 0.7 && d.nguongMiniTest('2026-01-01') === 0.7, 'Mini Test gốc');
     assert(ch.sqlNguongMiniTest('m.ngay_lam') === '0.7', `SQL gốc ${ch.sqlNguongMiniTest('m.ngay_lam')}`);
-    assert(d.khoangDai('50_59', 0.7) === '50–59%' && d.khoangDai('60_69', 0.7) === '60–69%' && d.khoangDai('duoi_50', 0.7) === '< 50%', 'nhãn dải gốc');
+    assert(d.khoangDai('50_59', 0.7) === '50–59\u00a0%' && d.khoangDai('60_69', 0.7) === '60–69\u00a0%' && d.khoangDai('duoi_50', 0.7) === '< 50\u00a0%', 'nhãn dải gốc');
   }));
 
   check('QTV2-B-2 · lưu: chỉ Quản trị; sai → 400 nêu trường; tuPhienBan cũ → 409; giống hệt → không thêm bản; nhật ký mục Band', () => thu(() => {

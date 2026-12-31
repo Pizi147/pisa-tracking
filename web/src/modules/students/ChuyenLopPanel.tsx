@@ -16,7 +16,7 @@ import { ClassCreatePanel } from '../classes/ClassCreatePanel.tsx';
 import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 import { hoanTacHangLoat } from './hangLoatEm.ts';
 import { dich as dichChu, t } from '@shared/i18n/index.ts';
-import {
+import { O_TRONG,
   CHU_CHUYEN_LOP, TOI_DA_NHIEU_EM, canHoiTarget, kindCuaBac, nhanLoaiXuLy, chonGuiNhieuEm, docOTarget, chuTuanHoc, chuTyLeXetLai, nguongThuongHienTai, dsLoi, hanBanGiaoLenh, hanTruocTuanVao, kyHieuLop, laChuyenNgay,
   CP_THEO_LOP_MOI, mondayOfDate, ngay, nhanTuanBatDau, phuLopDich, thuNgay, tomTatChuyenEm, tuanChonDuoc, tuanHopLe, tuanLich, tuanXemTruoc, khiChuyenTheoTuan, tuanVaoLopMacDinh, chiaTheoHan, gopViecSeGiao, nguoiNhan, xepViecSeGiao, type LoiTruong, type LuatTruong, type ViecSeGiao, type ViecSinh, type MucTieuLenh, bacDu, khoaViecSinh } from '@shared/domain/index.ts';
 import { hanDuyetNgay, quyCheChuyenLop, TEN_VIEC_NHAN_TIN, tenMon } from '@shared/domain/index.ts';
@@ -69,7 +69,7 @@ export const chuaRo = (e: any): boolean => !e?.status || e.status < 300 || e.sta
 /** N291 A: nhiều HV → mỗi người nhận một lần, kèm số HV khi người nhận khác nhau. */
 const gopNguoi = (ds: (string | null)[]): string | null => {
   const dem = new Map<string, number>();
-  for (const x of ds) dem.set(x ?? '—', (dem.get(x ?? '—') ?? 0) + 1);
+  for (const x of ds) dem.set(x ?? O_TRONG, (dem.get(x ?? O_TRONG) ?? 0) + 1);
   return dem.size > 1 ? [...dem].map(([x, n]) => `${x} (${t('{n} HV', { n })})`).join(', ') : ds[0];
 };
 
@@ -114,7 +114,7 @@ function SeGiao({ ds, thuc, ngayNay, hanVao, tao, onTao, disabled }: { ds: MotSe
                 {viec}
               </label>
             ) : viec}</dt>
-            <dd className={`m-0 min-w-0 ${nguoi === t('Không tạo') || nguoi === t('Không có việc mới') ? 'text-dim' : ''}`}>{nguoi ?? '—'}</dd>
+            <dd className={`m-0 min-w-0 ${nguoi === t('Không tạo') || nguoi === t('Không có việc mới') ? 'text-dim' : ''}`}>{nguoi ?? O_TRONG}</dd>
             <dd className="m-0 whitespace-nowrap text-right text-[13px] tabular-nums text-dim max-sm:col-start-2 max-sm:text-left">{han ? t('hạn {ngay}', { ngay: han }) : ''}</dd>
           </div>
         ))}

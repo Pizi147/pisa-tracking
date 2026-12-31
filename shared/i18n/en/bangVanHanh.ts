@@ -37,7 +37,7 @@ export const EN_BANG_VAN_HANH = {
   'Tới hạn': 'Due',
   'Việc hạn trong khung chưa xong + việc quá hạn từ trước khung còn mở. Số đỏ trong ngoặc = đã qua hạn.': 'Tasks due in the period not done + tasks overdue from before the period still open. Red number in brackets = past due.',
   '{ai}: {n} việc quá hạn': '{ai}: {n} overdue tasks',
-  '{a} / {b} việc tới hạn · {m} làm muộn': '{a} / {b} tasks due · {m} done late',
+  '{a}/{b} việc tới hạn · {m} làm muộn': '{a}/{b} tasks due · {m} done late',
   '{n} việc chưa có người giữ': '{n} tasks with no owner',
   '{n} việc quá hạn chưa có người giữ': '{n} overdue tasks with no owner',
   '{n} việc quá hạn — xem theo người': '{n} overdue tasks — view by person',

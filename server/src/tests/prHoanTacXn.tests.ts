@@ -437,7 +437,7 @@ export async function runPrHoanTacXnTests(t: YThucTestKit) {
     run('UPDATE case_interventions SET action_due = ? WHERE id = ?', addDays(TODAY, 10), pa.id); xoaNho();
     let loi = '';
     try { cases.updateResult(QL, pa.id, KQ); } catch (e: any) { loi = `${e?.status} ${e?.message}`; }
-    assert(/^409 Chưa tới kỳ ghi kết quả — mở từ \d\d\/\d\d\.$/.test(loi), `trước kỳ → 409 "mở từ": ${loi}`);
+    assert(/^409 Chưa tới kỳ ghi kết quả — mở từ \d\d\/\d\d\/\d\d\.$/.test(loi), `trước kỳ → 409 "mở từ": ${loi}`);
     assert(!/ghi_ket_qua_pa/.test(viec(c.id)), `trước kỳ: Công việc chưa có việc Kết quả PA — ${viec(c.id)}`);
     run('UPDATE case_interventions SET action_due = ? WHERE id = ?', addDays(TODAY, 2), pa.id); xoaNho();
     assert(/ghi_ket_qua_pa/.test(viec(c.id)), `tới kỳ: có việc Kết quả PA — ${viec(c.id)}`);

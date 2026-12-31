@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useGhiThamSoUrl } from '../../lib/quayLai.ts';
-import {
+import { O_TRONG, ngayNgan,
   NHOM_VIEC, NHOM_VIEC_LABEL, VAI_VH, duongHoSoGv, gopVh, maTuan, nhomRong, ptQuaHan, soTenViet, vaiCua,
   type BangVanHanhKq, type HangVh, type KhoangNgay, type NhomViec, type SoNhomVh, type SoVhGop, type VaiVh, type ViecVh,
 } from '@shared/domain/index.ts';
@@ -35,9 +35,9 @@ type NhomCa = { id: number; ten: string; s: { chuaLam: number; quaHan: number; n
 type MoPanel = { nguoi: number | null; ten: string; vai: VaiVh | null; tab: TabVh; nhom: NhomViec | null; vaiNhan?: string };
 type Dong = { khoa: string; h: HangVh; vai: VaiVh | null; con: boolean; s: SoVhGop };
 
-const ptChu = (s: Pick<SoVhGop, 'tre' | 'denHan'>) => { const p = ptQuaHan(s); return p == null ? null : `${Math.round(100 * p)} %`; };
-const dm = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '');
-const GACH = <span className="text-[color:var(--text-faint)]">—</span>;
+const ptChu = (s: Pick<SoVhGop, 'tre' | 'denHan'>) => { const p = ptQuaHan(s); return p == null ? null : `${Math.round(100 * p)}\u00a0%`; };
+const dm = (iso: string | null) => (iso ? ngayNgan(iso) : '');
+const GACH = <span className="text-[color:var(--text-faint)]">{O_TRONG}</span>;
 /** Tên nhóm ngắn ở thẻ 375 ("Case", "Ý thức"…). */
 const nhanNgan = (k: NhomViec) => NHOM_VIEC_LABEL[k].split(' &')[0];
 
@@ -262,8 +262,8 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
               mau: [t('{n} người', { n: nguoi.filter(({ s }) => s.chuaLam).length }), cg.chuaLam ? t('{n} chưa có người giữ', { n: cg.chuaLam }) : null].filter(Boolean).join(' · ') },
             { ten: t('Quá hạn'), ky: t('gồm việc cũ'), gt: soBamDai(tong.qh, true, t('{n} việc quá hạn — xem theo người', { n: tong.qh }), 'qh'), nho: t('việc'),
               mau: [t('{n} người', { n: nguoi.filter(({ s }) => s.quaHan).length }), qhCu ? t('{n} việc từ trước khoảng này', { n: qhCu }) : null].filter(Boolean).join(' · ') },
-            { ten: t('% quá hạn'), ky: t('trong khung'), gt: ptChu({ tre: tong.tre, denHan: tong.den }) ?? '—',
-              mau: tong.den ? t('{a} / {b} việc tới hạn · {m} làm muộn', { a: tong.tre, b: tong.den, m: tong.muon }) : t('0 việc tới hạn') },
+            { ten: t('% quá hạn'), ky: t('trong khung'), gt: ptChu({ tre: tong.tre, denHan: tong.den }) ?? O_TRONG,
+              mau: tong.den ? t('{a}/{b} việc tới hạn · {m} làm muộn', { a: tong.tre, b: tong.den, m: tong.muon }) : t('0 việc tới hạn') },
           ]} />
           <section className="card overflow-clip">
             <DauThe ten={t('Bảng vận hành')} phu={t('{n} người', { n: nguoi.length })} cachTinh={cachTinh} />

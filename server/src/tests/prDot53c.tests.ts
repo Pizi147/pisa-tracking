@@ -161,7 +161,7 @@ export async function runPrDot53cTests(t: any) {
 
   const the = (paId: number) => all(`SELECT id, trang_thai AS tt, nguoi_xin AS ai, ly_do, du_lieu FROM yeu_cau_duyet WHERE loai = 'ket_thuc_pa' AND doi_tuong_id = ? ORDER BY id`, paId);
   const GVCN = P.coreTeacher, GVBM = P.w1Teacher, paMoi = () => paQc(caseMoi('writing1', GVBM).id, false, GVBM), LY_GV = 'HV xin dừng tự học hẳn', LY_CN = 'HV đổi lịch, học Tutor thay';
-  const NOI = `Bổ sung ${TODAY.slice(8, 10)}/${TODAY.slice(5, 7)}: `;
+  const NOI = `Bổ sung ${TODAY.slice(8, 10)}/${TODAY.slice(5, 7)}/${TODAY.slice(2, 4)}: `;
   const gvXin = (pa: number) => { xong(cases.updateResult(GVBM, pa, { decision: 'xin_ket_thuc', outcome: 'worse', note: KL, decisionNote: LY_GV }, { boQuaKy: true })); return fCuoi(pa); };
   const cnXin = (pa: number, lyDo = LY_CN) => { xong(cases.ketThucPaQuyChe(GVCN, pa, { lyDo })); };
   check('53c-b · GV xin Kết thúc PA, GVCN bấm Kết thúc sớm sau đó: GV Hoàn tác, sửa kết quả thì phần GVCN xin còn nguyên và đứng tên GVCN; Hoàn tác lần sửa trả đủ', that(() => {
@@ -172,6 +172,11 @@ export async function runPrDot53cTests(t: any) {
     f = gvXin(pa); xong(cases.hoanTacKetQua(GVBM, f)); bang(the(pa).map((y) => [y.tt, y.ai, y.ly_do]), [['cho', GVCN.userId, LY_CN]], 'GV xin lại rồi hoàn tác');
     pa = paMoi(); cnXin(pa, 'HV nghỉ dài ngày'); f = gvXin(pa); cnXin(pa);
     xong(cases.hoanTacKetQua(GVBM, f)); bang(the(pa).map((y) => [y.tt, y.ai, y.ly_do]), [['cho', GVCN.userId, `HV nghỉ dài ngày\n${NOI}${LY_CN}`]], 'phần GV ở giữa');
+    /* Đợt 78b: thẻ viết trước N589 ghi ngày không năm ("Bổ sung 31/12: …") — GV ở đầu, ở giữa đều gỡ được phần mình. */
+    const kieuCu = (id: number) => chay("UPDATE yeu_cau_duyet SET ly_do = replace(ly_do, ?, ?) WHERE loai = 'ket_thuc_pa' AND doi_tuong_id = ?", NOI, NOI.replace(/\/\d\d: $/, ': '), id);
+    pa = paMoi(); f = gvXin(pa); cnXin(pa); kieuCu(pa); xong(cases.hoanTacKetQua(GVBM, f)); bang(the(pa).map((y) => [y.ai, y.ly_do]), [[GVCN.userId, LY_CN]], 'thẻ kiểu cũ, GV ở đầu');
+    pa = paMoi(); cnXin(pa, 'HV nghỉ dài ngày'); f = gvXin(pa); cnXin(pa); kieuCu(pa); xong(cases.hoanTacKetQua(GVBM, f));
+    assert(!the(pa)[0].ly_do.includes(LY_GV) && the(pa)[0].ly_do.includes(LY_CN), `thẻ kiểu cũ, GV ở giữa: ${the(pa)[0].ly_do}`);
     pa = paMoi(); f = gvXin(pa); cnXin(pa); const truoc = the(pa);
     xong(cases.suaKetQua(GVBM, f, { decision: 'keep', outcome: 'partial', note: KL }));
     bang(the(pa).map((y) => [y.tt, y.ai, y.ly_do]), [['cho', GVCN.userId, LY_CN]], 'GV sửa sang Tiếp tục');

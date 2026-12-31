@@ -44,7 +44,7 @@ export const EN_R1_EN_LOI = {
   'Mỗi lần lưu tối đa {GHI_CA_LOP_TOI_DA} HV.': 'Save at most {GHI_CA_LOP_TOI_DA} students at a time.',
   'Ngày học lại không được trước ngày kết thúc học ({x}).': 'The re-enrol date cannot be before the finish date ({x}).',
   'Ngày quay lại không được trước ngày tạm dừng ({x}).': 'The return date cannot be before the pause date ({x}).',
-  'Ngày tạm dừng không được trước lần quay lại học gần nhất ({x}/{x2}).': 'The pause date cannot be before the latest return ({x}/{x2}).',
+  'Ngày tạm dừng không được trước lần quay lại học gần nhất ({x}).': 'The pause date cannot be before the latest return ({x}).',
   'Nhận xét chung cần ít nhất {NHAN_XET_TOI_THIEU} ký tự.': 'The overall comment needs at least {NHAN_XET_TOI_THIEU} characters.',
   'Số buổi: {loi}.': 'Sessions: {loi}.',
   'Thang điểm phải lớn hơn 0 và không quá {BAI_LOP_THANG_TOI_DA}.': 'The scale must be above 0 and at most {BAI_LOP_THANG_TOI_DA}.',

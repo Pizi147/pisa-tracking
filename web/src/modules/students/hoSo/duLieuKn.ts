@@ -20,7 +20,7 @@ export type SEx = { diem: number; tuan: string; tuanMa: string };
 export type LuotD = Luot & {
   classId?: number | null; studentId?: number | null; mode?: string;
   diemKn?: Record<string, number | null>; bands?: Record<string, number | null> | null; nhanXet?: Record<string, string>; doiKyNang?: string[]; /** N314 */ huyKn?: Record<string, number>;
-  skills?: { skill: string; score: number | null; total: number | null }[] | null; /** 0 = không xét đạt (Đợt 50a). */ nguongDat?: number;
+  skills?: { skill: string; score: number | null; total: number | null }[] | null; /** 0 = không xét đạt (Đợt 50a). */ nguongDat?: number; /** Chọn bản "Học lại dưới" (màu điểm, N590). */ mocNguong?: string | null;
 };
 /** Phần lộ trình chart D đọc (`cycle` của hồ sơ). */
 export type LoTrinhD = {

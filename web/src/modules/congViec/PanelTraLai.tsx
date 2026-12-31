@@ -10,7 +10,7 @@ import { BoLocDoan, ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
-import { CHU_TOI_THIEU, TRAN_CHU_DAI, VI_PHAM_TEN_TOI_DA, VI_PHAM_TOI_DA_LAN, bacDu, monViPham, tenMonNgan } from '@shared/domain/index.ts';
+import { O_TRONG, CHU_TOI_THIEU, TRAN_CHU_DAI, VI_PHAM_TEN_TOI_DA, VI_PHAM_TOI_DA_LAN, bacDu, monViPham, tenMonNgan } from '@shared/domain/index.ts';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { boAnhVuaDan, useAnhO } from '../../ui/HangAnh.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -227,7 +227,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   const rieng = (
     <>
       <div className="grid gap-1.5">
-        <span className="text-[13px] font-semibold text-slate-300">{caLan ? t('{ten} trả lại cả lần xử lý', { ten: d.nguoiTra.ten ?? '—' }) : t('{ten} trả lại', { ten: d.nguoiTra.ten ?? '—' })}
+        <span className="text-[13px] font-semibold text-slate-300">{caLan ? t('{ten} trả lại cả lần xử lý', { ten: d.nguoiTra.ten ?? O_TRONG }) : t('{ten} trả lại', { ten: d.nguoiTra.ten ?? O_TRONG })}
           {' · '}<span className="tabular-nums">{lucVn(d.traLuc)}</span></span>
         <span className="whitespace-pre-line break-words rounded-khung border px-4 py-3 text-sm leading-relaxed text-slate-100" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>{d.lyDo}</span>
       </div>

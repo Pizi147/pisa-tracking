@@ -69,7 +69,7 @@ export async function runPrDot6Tests(t: any) {
     if (one('SELECT COUNT(*) n FROM case_interventions WHERE case_id = ?', r.cid).n) assert(b?.trangThai === 'cho_mo_ta', `chưa mô tả dù có PA: ${JSON.stringify(b)}`);
   }));
 
-  await check('Dot6-2 (SOS Mock): Mô tả Trao đổi với PH — Thiếu (cùng số "Máy báo SOS"), Overall · Target, Kỳ vọng tiếp theo, Case có người giữ, không "—"; nội dung nguồn chuông / Excel không đổi', () => thu(() => {
+  await check('Dot6-2 (SOS Mock): Mô tả Trao đổi với PH — Thiếu (cùng số "Máy báo SOS"), Overall · Target, Kỳ vọng tiếp theo, Case có người giữ, không "–"; nội dung nguồn chuông / Excel không đổi', () => thu(() => {
     const r = one(`SELECT x.id ph, x.attempt_id aid FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id AND COALESCE(a.kind, 'mock') = 'mock'
       JOIN case_signals g ON g.attempt_id = x.attempt_id AND g.status != 'withdrawn' JOIN sos_cases c ON c.id = g.case_id AND c.tam = 0 AND c.owner_user_id IS NOT NULL
       WHERE x.kind = 'talk_family' AND x.status != 'removed' ORDER BY x.id LIMIT 1`);
@@ -85,7 +85,7 @@ export async function runPrDot6Tests(t: any) {
       WHERE g.attempt_id = ? AND g.status != 'withdrawn' AND c.tam = 0`, r.aid).map((x) => x.t);
     const cs = d('Case')?.con ?? [];
     assert(cs.length && giu.every((t: string) => cs.some((c: string) => c.endsWith(` · ${t}`))), `Case có người giữ: ${JSON.stringify(cs)}`);
-    assert(!JSON.stringify(m.dong).includes('—'), `không "—" trong Mô tả: ${JSON.stringify(m.dong)}`);
+    assert(!JSON.stringify(m.dong).includes('–'), `không "–" trong Mô tả: ${JSON.stringify(m.dong)}`);
     const nx = all(`SELECT 1 FROM assessment_scores WHERE attempt_id = ? AND TRIM(COALESCE(comment, '')) != ''`, r.aid).length;
     if (!nx) assert(!d('Nhận xét GV'), 'không nhận xét → không dòng Nhận xét GV');
     const mot = phoiHop.noiDungNguonTvv(P.admin, r.ph);

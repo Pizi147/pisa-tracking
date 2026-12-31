@@ -290,7 +290,7 @@ export async function runPrDot63aTests(t: any) {
 
   // ------------------------------------------------------------------ 9 · hạn trong tin
   await checkAsync('D63a-9 · đổi tuần khi GVCN chưa đọc tin "Việc mới": tin ghi hạn mới, không thêm tin; Hoàn tác về hạn cũ; đã đọc thì tin cũ giữ, có Cập nhật', async () => {
-    const han = (n: string) => `hạn ${cong(n, -1).slice(8, 10)}/${cong(n, -1).slice(5, 7)}`;
+    const han = (n: string) => `hạn ${cong(n, -1).slice(8, 10)}/${cong(n, -1).slice(5, 7)}/${cong(n, -1).slice(2, 4)}`;
     for (const than of [LTM, HT]) {
       const L = lop(), x = emThi(L.id), y = emThi(L.id), viecMoi = (sid: number) => tin(sid, L.gvcn).filter((r: any) => r.title.startsWith('Việc mới')).map((r: any) => [r.body, !!r.read_at]);
       await vaoNgay(T6, async () => {

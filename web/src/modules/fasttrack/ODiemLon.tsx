@@ -10,7 +10,7 @@
  * `emTiep`) hoặc trạng thái hết + "‹ Về {nguồn}" / Đóng. W: dòng phụ là HAI nút W1 · W2 — hai hộp riêng, mỗi task lưu riêng (K4-31).
  */
 import { useRef, type ReactNode } from 'react';
-import { CHU_O_THIEU, ENTRY_SKILLS, chuDoiVang, conThieuFt, ngay, overallTam, skillShort, soKyVong, tuanLich } from '@shared/domain/index.ts';
+import { O_TRONG, CHU_O_THIEU, ENTRY_SKILLS, chuDoiVang, conThieuFt, ngay, overallTam, skillShort, soKyVong, tuanLich } from '@shared/domain/index.ts';
 import { OverallTam } from '../../ui/ODiem.tsx';
 import { DauKetQua, lopKq } from '../../ui/BieuTuong.tsx';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
@@ -126,7 +126,7 @@ export function useODiem({ cells, lich, result, lichSu, homNay, mo, onMo: onMoCh
         <span className="text-xs font-semibold text-slate-400">{nhan}</span>
         {kqT && <DauKetQua kq={kqT} />}
         <span className={`${gon ? 'text-xl' : 'text-[20px]'} font-bold leading-none tabular-nums ${c.band === null ? 'text-slate-600' : lopKq(kqT) || 'text-slate-100'}`}>
-          {c.band === null ? '—' : fmtBand(c.band)}
+          {c.band === null ? O_TRONG : fmtBand(c.band)}
         </span>
       </span>
     );
@@ -136,7 +136,7 @@ export function useODiem({ cells, lich, result, lichSu, homNay, mo, onMo: onMoCh
     /* N120: ô chỉ xem có điểm / nhận xét cũng mở CÙNG hộp (chế độ chỉ xem). */
     return moDuoc(c) ? (
       <button key={c.skill} type="button" aria-expanded={dangMo} aria-haspopup="dialog" ref={(el) => { neo.current[c.skill] = el; }}
-        aria-label={`${skillLabel(c.skill)} ${c.band === null ? '—' : fmtBand(c.band)}`} aria-description={thieuT ?? undefined}
+        aria-label={`${skillLabel(c.skill)} ${c.band === null ? O_TRONG : fmtBand(c.band)}`} aria-description={thieuT ?? undefined}
         title={[thieuT, nhapBoiT, suaDuoc(c) ? t('Bấm để nhập / sửa điểm tại chỗ.') : t('Chỉ xem')].filter(Boolean).join('\n')}
         className={`${lop} bam focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent-strong)]`} style={vien}
         onClick={() => onMo(dangMo ? null : c.skill)}>{noi}</button>
@@ -185,13 +185,13 @@ export function useODiem({ cells, lich, result, lichSu, homNay, mo, onMo: onMoCh
     const kq = band !== null && v && v.passed !== null ? soKyVong(band, result.expectation) ?? (v.passed ? 'bang' : 'duoi') : null;
     /* Ô gọn chưa có điểm: một chữ ngắn (Vắng · Không học · Đã huỷ) — câu trạng thái + hạn đã ở cột Trạng thái của bảng. */
     /* Chủ SP 06/11: kỹ năng ngoài đợt mà em vẫn học = "Đã xoá" (Khôi phục ở dòng); "Không học" chỉ cho môn đăng ký (`khongHoc`). */
-    const chuRong = !gon ? '—' : !l?.required ? (bai.some((c) => c.khongHoc) ? t('Không học') : t('Đã xoá'))
-      : l.sitStatus === 'absent' ? t('Vắng') : '—';
+    const chuRong = !gon ? O_TRONG : !l?.required ? (bai.some((c) => c.khongHoc) ? t('Không học') : t('Đã xoá'))
+      : l.sitStatus === 'absent' ? t('Vắng') : O_TRONG;
     const so = (
       /* NEN-TYPO-MAU: ✓ / ✗ đứng TRƯỚC số, số tô cùng màu kết quả (`lopKq`). */
       <span className={`flex items-center gap-1.5 ${gon ? '' : 'mt-0.5'}`}>
         {kq && <DauKetQua kq={kq} />}
-        <span className={`${gon ? (band === null && chuRong !== '—' ? 'text-sm font-semibold text-slate-300' : 'text-xl font-bold') : 'text-[26px] font-bold'} leading-none tabular-nums ${band === null ? (gon && chuRong !== '—' ? '' : 'text-slate-600') : lopKq(kq) || 'text-slate-100'}`}>
+        <span className={`${gon ? (band === null && chuRong !== O_TRONG ? 'text-sm font-semibold text-slate-300' : 'text-xl font-bold') : 'text-[26px] font-bold'} leading-none tabular-nums ${band === null ? (gon && chuRong !== O_TRONG ? '' : 'text-slate-600') : lopKq(kq) || 'text-slate-100'}`}>
           {band === null ? chuRong : fmtBand(band)}
         </span>
       </span>
@@ -223,7 +223,7 @@ export function useODiem({ cells, lich, result, lichSu, homNay, mo, onMo: onMoCh
       <div key={k} className={vienGon ? 'flex min-w-0 flex-col py-1.5' : vo} style={vienGon ? undefined : { borderColor: thieu.length ? 'rgb(var(--soon-rgb))' : 'var(--line)' }} title={[...thieu, nhapBoi].filter(Boolean).join('\n') || undefined}>{noiDung}</div>
     );
     /* 375: ô gọn chưa có gì để nói ("—") thì không vẽ — trông như nút thu ở góc thẻ. */
-    return gon ? <div key={k} className={`min-w-0 ${band === null && chuRong === '—' && !sua && !bai.some(suaDuoc) ? 'max-md:hidden' : ''}`}>{o}{band !== null && dongPhu}</div> : o;
+    return gon ? <div key={k} className={`min-w-0 ${band === null && chuRong === O_TRONG && !sua && !bai.some(suaDuoc) ? 'max-md:hidden' : ''}`}>{o}{band !== null && dongPhu}</div> : o;
   };
 
   const kqOverall = soKyVong(result.overall, result.expectation);
@@ -237,7 +237,7 @@ export function useODiem({ cells, lich, result, lichSu, homNay, mo, onMo: onMoCh
           <span className="mt-0.5 flex items-center gap-1.5">
             {kqOverall && <DauKetQua kq={kqOverall} />}
             {tam ? <OverallTam {...tam} /> : <span className={`text-[26px] font-bold leading-none tabular-nums ${result.overall === null ? 'text-slate-600' : lopKq(kqOverall) || 'text-slate-100'}`}>
-              {result.overall === null ? '—' : fmtBand(result.overall)}
+              {result.overall === null ? O_TRONG : fmtBand(result.overall)}
             </span>}
           </span>
           <span className="mt-1 block min-h-[1rem] truncate">

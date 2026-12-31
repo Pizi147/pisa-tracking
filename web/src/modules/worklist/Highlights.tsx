@@ -6,7 +6,7 @@ import { Card, Info, Skeleton } from '../../ui/ui.tsx';
 import { HangTab } from '../../ui/HangTab.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useDienThoai } from '../../ui/TheDong.tsx';
-import { DUONG_TAB_TEST, boMonLich, tenMonNgan, thamSoCt, tuanLich, type ChuongTrinh } from '@shared/domain/index.ts';
+import { DUONG_TAB_TEST, boMonLich, nhanThang, tenMonNgan, thamSoCt, tuanLich, type ChuongTrinh } from '@shared/domain/index.ts';
 import { donViHv, t } from '@shared/i18n/index.ts';
 
 /**
@@ -157,6 +157,5 @@ export function LichSapToi({ branchId, ct, duLieu }: { branchId: number | null; 
 }
 const MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
 function monthLabel(m: string): string {
-  const [y, mm] = m.split('-');
-  return MONTHS.includes(mm) ? t('tháng {m}/{y}', { m: Number(mm), y }) : m;
+  return MONTHS.includes(m.slice(5, 7)) ? t('tháng {thang}', { thang: nhanThang(m) }) : m;
 }

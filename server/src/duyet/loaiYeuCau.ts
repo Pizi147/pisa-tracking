@@ -10,7 +10,7 @@ import { chinhKyNangCho, xetXongPa } from '../cases/chonKyNang.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { sqlNguongMiniTest } from '../platform/cauHinh.ts';
 import type { Principal } from '../permissions.ts';
-import { laMtFt,
+import { chuPhanTram, laMtFt,
   BAC_0_NHAN, PERMISSIONS, ROUTE_KHAC, chuMotDong, chuTron, moTaPa, tenKhac, tenRoute, BAC_CO_MEETING, bacNgan, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, bacKeTiep, bacTheoThang, laLoaiThang, CASE_OUTCOME_LABEL, MAU_MO_TA_CASE, caseTopicLabel, chuThat, laWl, hanKyGhiKetQua, soNgayKyKqPa, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
   type CaseOutcome, type InterventionKind, type LoaiYeuCau, type TrangThaiYc,
   type TruongDeXuat, type TruongYeuCau,
@@ -1058,7 +1058,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
          FROM mini_test m JOIN students s ON s.id = m.student_id WHERE m.id IN (?)`)),
     moTa: (yc, ngu) => {
       const x = ngu.them.get(yc.id);
-      const pt = x?.ty_le != null ? `${Math.round(x.ty_le * 100)}%` : '';
+      const pt = x?.ty_le != null ? chuPhanTram(x.ty_le * 100) : '';
       const khong = x?.ty_le == null && x?.khong_lam ? String(x.khong_lam) : null;
       if (khong) return {
         tieuDe: 'Không làm Mini Test',
@@ -1070,7 +1070,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       return {
         tieuDe: `Mini Test chưa đạt${pt ? ` · ${pt}` : ''}`,
         phu: x?.ten_gv ?? null,   // OV-11c (CV-10): người giữ việc — tên em đã ở dòng phụ của thẻ
-        dong: [`Mini Test ${pt} ngày ${ngay(x?.ngay_lam, ngu)} (cần từ ${Math.round(nguongMiniTest(x?.ghi_luc ?? x?.ngay_lam) * 100)}%) — Case để mở, Head xử lý từng trường hợp.`],
+        dong: [`Mini Test ${pt} ngày ${ngay(x?.ngay_lam, ngu)} (cần từ ${chuPhanTram(nguongMiniTest(x?.ghi_luc ?? x?.ngay_lam) * 100)}) — Case để mở, Head xử lý từng trường hợp.`],
         mo: yc.hoc_vien_id ? duongHoSoHocVien(yc.hoc_vien_id, x?.case_id ? { caseId: x.case_id } : undefined) : undefined,
         duLieu: { tenGv: x?.ten_gv ?? null },
       };

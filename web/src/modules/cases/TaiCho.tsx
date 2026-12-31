@@ -194,7 +194,7 @@ export function OGoTuLuu({ dau, mau, toiThieu, toiDa, nhan, mot = false, placeho
           : chuaLuu && chan ? <span className="tt-luu nhap">{chan}</span>
           : tt === 'da' && !chuaLuu ? <span className="tt-luu da">✓ {t('Đã lưu')} {luc}</span>
           : goiY ? <span>{goiY}</span> : null}   {/* RC17 (PR-36): không chú thích tĩnh "Tự lưu khi ngừng gõ" — trạng thái lưu hiện khi có */}
-        {toiDa != null && <span className={`dem-chu ${dai ? 'qua' : n > toiDa * 0.9 ? 'gan' : ''}`}>{n} / {toiDa}</span>}
+        {toiDa != null && <span className={`dem-chu ${dai ? 'qua' : n > toiDa * 0.9 ? 'gan' : ''}`}>{n}/{toiDa}</span>}
       </div>
     </div>
   );

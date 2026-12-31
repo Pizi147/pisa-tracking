@@ -1,10 +1,10 @@
 import { DS_JSON, db, docKhiMo, docTruocGhi, theoLo, theoLoJson, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
-import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
+import { O_TRONG, fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
   COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL, loiLyDoBo, nhanLyDoBo,
   khongChiaMon, COORDINATION_SYNC_REVIVE_REASONS, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, LY_DO_VE_TAM, laChonBuoc, thiGanBoMeeting, LY_DO_THI_GAN, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, gopMaHop, maViecHop, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
   type CoordinationKind, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPh, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, tuanLich, dsNoiDung, tenNhomMon, datTheSos, nguongThuongTai, dongBiHuy } from '../../../shared/domain/index.ts';
-import { INTERVENTION_KIND_LABEL, PERMISSIONS, TRAN_CHU_DAI, daHuyThat } from '../../../shared/domain/index.ts';
+import { chuPhanTram, INTERVENTION_KIND_LABEL, PERMISSIONS, TRAN_CHU_DAI, daHuyThat } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, chiQuaBpxl, coTheXemLuotCham, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, conflict, forbidden, loi, isIsoDate, notFound, nowIso } from '../util.ts';
 import { demoToday, getConfig, gioNay, nowNghiepVu } from '../demoConfig.ts';
@@ -668,7 +668,7 @@ export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
     const vai = viecTheoVai.get(id);
     const tw = tuan.get(id);
     out.set(id, [`**${a.full_name}** đang ở trạng thái **SOS ${r.sosLevel ?? 0}${r.provisional || !r.chot ? ' (tạm)' : ''}** sau **MT${a.attempt_no}${ma(tw?.w)}**.`,
-      kn.length ? (r.overall != null ? `- Overall **${fmtBand(r.overall)}:** ${kn.join(' · ')}` : `- ${kn.join(' · ')}`) : `- Overall **${r.overall != null ? fmtBand(r.overall) : '—'}**`,   // PTA 21/12: không Overall thì không "Overall —:"
+      kn.length ? (r.overall != null ? `- Overall **${fmtBand(r.overall)}:** ${kn.join(' · ')}` : `- ${kn.join(' · ')}`) : `- Overall **${r.overall != null ? fmtBand(r.overall) : O_TRONG}**`,   // PTA 21/12: không Overall thì không "Overall —:"
       huy ? `- **${huy.nhan}:** ${huy.chu}` : null,
       kvKe != null ? `- Kỳ vọng tiếp theo: MT${a.attempt_no + 1}${ma(tw?.wn)} · **${fmtBand(kvKe)}**${a.target_at_attempt != null ? ` · Target **${fmtBand(a.target_at_attempt)}**` : ''}` : null,
       ...VAI_SOS.filter((k) => vai?.[k]?.size).map((k) => `- **${k}:** ${[...vai![k]!].join(' · ')}.`)].filter(Boolean).join('\n'));
@@ -1370,7 +1370,7 @@ export function docNguonTvv(p: Principal, v: { phoi_hop_id: number; ph_kind: str
 
 /** N156: nội dung máy điền theo lượt (Trao đổi gia đình) — danh sách, nhãn đậm: "- **MT2:** Overall **5.5** / kỳ vọng 6 *(tạm)*" · "- **Kỹ năng trượt:** …". */
 const noiDungLuot = (s: TheSosLuot) => dsNoiDung([
-  `**${s.luot}:** Overall **${s.ovr ?? '—'}**${s.moc != null ? ` / kỳ vọng ${s.moc}` : ''}${s.tam ? ' *(tạm)*' : ''}`,
+  `**${s.luot}:** Overall **${s.ovr ?? O_TRONG}**${s.moc != null ? ` / kỳ vọng ${s.moc}` : ''}${s.tam ? ' *(tạm)*' : ''}`,
   ...((h) => (h ? [`**${h.nhan}:** ${h.chu}`] : []))(dongBiHuy(s)),   // N314
   ...(s.truot.length ? [`**Kỹ năng trượt:** ${s.truot.join(', ')}`] : []),
 ]);
@@ -1432,7 +1432,7 @@ export function moTaBaoPhLo(p: Principal, ids: readonly number[]): Map<number, M
       const moTa: MoTaBaoPh = {
         cauDau: `**${t.studentName}** ${datTheSos(s) ? 'đạt' : 'chưa đạt'} kỳ vọng sau **${s.luot}${ma(w?.w)}**.`,
         luot: `${s.luot}${ma(w?.w)}`, chuaDat: !datTheSos(s),
-        dong: [{ nhan: 'Overall', chu: `**${s.ovr ?? '—'}**${s.moc != null ? ` / kỳ vọng ${s.moc}` : ''}${a?.target_at_attempt != null ? ` · Target ${fmtBand(a.target_at_attempt)}` : ''}${s.tam ? ' *(tạm)*' : ''}` },
+        dong: [{ nhan: 'Overall', chu: `**${s.ovr ?? O_TRONG}**${s.moc != null ? ` / kỳ vọng ${s.moc}` : ''}${a?.target_at_attempt != null ? ` · Target ${fmtBand(a.target_at_attempt)}` : ''}${s.tam ? ' *(tạm)*' : ''}` },
           ...((h) => (h ? [h] : []))(dongBiHuy(s)),   // N314: sau Overall, trước Thiếu
           ...(th.length ? [{ nhan: 'Thiếu', thieu: th }] : s.truot.length ? [{ nhan: 'Kỹ năng trượt', chu: s.truot.join(', ') }] : []),
           ...(a && kvKe != null ? [{ nhan: 'Kỳ vọng tiếp theo', chu: `MT${a.attempt_no + 1}${ma(w?.wn)} · **${fmtBand(kvKe)}**` }] : []),
@@ -1446,7 +1446,7 @@ export function moTaBaoPhLo(p: Principal, ids: readonly number[]): Map<number, M
     const { a, r } = c;
     const cts = a.programme_code ?? null;
     const xemNx = coTheXemLuotCham(p, { classId: a.class_id, studentId: a.student_id, kind: a.kind });
-    const pc = (x: number | null) => `${Math.round((x ?? 0) * 100)} %`;
+    const pc = (x: number | null) => chuPhanTram((x ?? 0) * 100);
     const kd = r.skills.filter((s) => s.outcome === 'fail');
     const datMon = { dat: r.skills.filter((s) => s.outcome === 'pass').length, tong: r.required, truot: c.truot.map((s) => tenMonNgan(cts, s)) };
     for (const x of t.actions) {

@@ -4,7 +4,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel, Truong, useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { useToast } from '../../ui/Toast.tsx';
-import { CHO_TAO_PRE_FOU, ghepMaLop, kiemSoLop, kyHieuLop, locSoLop, tachSoLop, type LoiTruong } from '@shared/domain/index.ts';
+import { O_TRONG, CHO_TAO_PRE_FOU, ghepMaLop, kiemSoLop, kyHieuLop, locSoLop, tachSoLop, type LoiTruong } from '@shared/domain/index.ts';
 import { PhanDoan } from './ClassCreatePanel.tsx';
 import { PhanPhanCong } from './TeacherAssignPanel.tsx';
 import { PhanLichTest } from './ClassProgressPanel.tsx';
@@ -179,8 +179,8 @@ function PhanLop({ lop, suaDuoc, doiDuoc, onDone }: {
       {!dangSua ? (
         <DongXem dong={[
           [t('Số lớp'), <span className="tabular-nums">{soCu ?? lop.code}</span>],
-          [t('Chương trình'), lop.programmeName ?? lop.programmeCode ?? '—'],
-          ...(lop.programmeCode === 'FT' ? [[t('Lịch MT mặc định'), lop.route ?? '—'] as [string, ReactNode]] : []),   // #9 (G4-16)
+          [t('Chương trình'), lop.programmeName ?? lop.programmeCode ?? O_TRONG],
+          ...(lop.programmeCode === 'FT' ? [[t('Lịch MT mặc định'), lop.route ?? O_TRONG] as [string, ReactNode]] : []),   // #9 (G4-16)
         ]} />
       ) : (
         <div className="space-y-3">

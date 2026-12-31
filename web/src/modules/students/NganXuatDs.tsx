@@ -4,7 +4,7 @@ import { useSession } from '../../lib/session.tsx';
 import { Khoi, KhungPanel } from '../../ui/KhungPanel.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { taiXlsx, type SheetXuat } from '../test/keHoach/taiXlsx.ts';
-import { gioVnHm, COT_THEO_MAU, COT_XUAT_DS, MAU_XUAT_DS, VAI_XUAT_BC, cotXuatDs, type KhoaCotXuatDs, type MauXuatDs } from '@shared/domain/index.ts';
+import { nhanThang, gioVnHm, COT_THEO_MAU, COT_XUAT_DS, MAU_XUAT_DS, VAI_XUAT_BC, cotXuatDs, type KhoaCotXuatDs, type MauXuatDs } from '@shared/domain/index.ts';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -82,7 +82,6 @@ export function NganXuatDs({ ids, ca, boLoc, macDinh, mauMacDinh, onDong }: {
       setBusy(false);
     }
   };
-  const nhanThang = (ym: string) => t('Tháng {m} · {y}', { m: Number(ym.slice(5, 7)), y: ym.slice(0, 4) });
   const soBc = dem ? dem.ft.hocVien + dem.thuong.hocVien : 0;
   const batCot = (k: KhoaCotXuatDs) => { setCot((c) => (c.includes(k) ? c.filter((x) => x !== k) : [...c, k])); setXong(null); };
   const cotThuTu = cotXuatDs(mau, cot);
@@ -137,8 +136,8 @@ export function NganXuatDs({ ids, ca, boLoc, macDinh, mauMacDinh, onDong }: {
           </select>
           <dl className="m-0 mt-3 text-sm">
             {[
-              [t('Lớp FT · đợt {thang}', { thang: t('Tháng {m}', { m: Number(thang.slice(5, 7)) }) }), dem && t('{l} lớp · {n} HV', { l: dem.ft.lop, n: dem.ft.hocVien })],
-              [t('Lớp thường · đợt có hạn trong tháng {m}', { m: Number(thang.slice(5, 7)) }), dem && t('{l} lớp · {n} HV', { l: dem.thuong.lop, n: dem.thuong.hocVien })],
+              [t('Lớp FT · đợt {thang}', { thang: nhanThang(thang) }), dem && t('{l} lớp · {n} HV', { l: dem.ft.lop, n: dem.ft.hocVien })],
+              [t('Lớp thường · đợt có hạn trong tháng {m}', { m: nhanThang(thang) }), dem && t('{l} lớp · {n} HV', { l: dem.thuong.lop, n: dem.thuong.hocVien })],
               [<span key="k" className="inline-flex items-center gap-1">{t('Không có đợt')}{dem && dem.khongDot.length > 0 && <NutLuat label={t('Lớp không có đợt')}>{dem.khongDot.join(', ')}</NutLuat>}</span>,
                 dem && t('{l} lớp', { l: dem.khongDot.length })],
               [t('HV đủ mọi phần'), dem && `${dem.emDu}/${dem.tong}`],

@@ -1003,11 +1003,11 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     for (const m of ['MAU_KET_QUA_PA', 'MAU_MO_TA_CASE', 'MAU_NOI_DUNG_PA']) assert(new RegExp(`<OMau mau=\\{${m}\\} soan=`).test(w), `${m} chưa dùng ô soạn`);
     assert(/<BangMau /.test(nguonWeb('modules/cases/CasePanel.tsx')), 'thẻ PA chưa hiện bảng Tập trung, Lưu ý');
   }));
-  await checkAsync('39b-12h · "1 / 4 buổi" không gãy dòng, cả bản Anh', async () => {
+  await checkAsync('39b-12h · "1/4 buổi" không gãy dòng, cả bản Anh', async () => {
     const { EN } = await import('../../../shared/i18n/en.ts') as any;
-    bang([d.abBuoi(1, 4), d.abBuoi(3, null)], ['1\u00a0/\u00a04\u00a0buổi', '3\u00a0buổi'], 'chuỗi hiện');
+    bang([d.abBuoi(1, 4), d.abBuoi(3, null)], ['1/4\u00a0buổi', '3\u00a0buổi'], 'chuỗi hiện');
     const nguon = fs.readFileSync(path.join(process.cwd(), 'shared/domain/paDongBo.ts'), 'utf8');
-    assert(EN['{a} / {b} buổi'] === '{a} / {b} sessions' && /abBuoi = [^\n]*\(b != null \? t\([^\n]*\)\)\.replace\(\/ \/g, /.test(nguon), 'bản Anh: thay khoảng trắng sau khi dịch');
+    assert(EN['{a}/{b} buổi'] === '{a}/{b} sessions' && /abBuoi = [^\n]*\(b != null \? t\([^\n]*\)\)\.replace\(\/ \/g, /.test(nguon), 'bản Anh: thay khoảng trắng sau khi dịch');
     assert(!/const abBuoi/.test(nguonWeb('modules/cases/CasePanel.tsx')), 'CasePanel dùng hàm chung');
   });
 }

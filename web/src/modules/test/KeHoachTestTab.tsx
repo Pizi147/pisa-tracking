@@ -12,7 +12,7 @@ import { NganXepHangLoat } from './keHoach/NganXepHangLoat.tsx';
 import { NganXepLichMt } from './keHoach/NganXepLichMt.tsx';
 import { LopKeHoach } from './keHoach/LopKeHoach.tsx';
 import { taiTruocLuoiFT, useGopTaiLaiLuoiFT } from './keHoach/luoiNhieuLop.ts';
-import { boMonLich, chuanHoaMaLop, kyHieuLop, mondayOfDate, tenMon, tenMonNgan, tuanLich } from '@shared/domain/index.ts';
+import { O_TRONG, boMonLich, chuanHoaMaLop, kyHieuLop, mondayOfDate, tenMon, tenMonNgan, tuanLich } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import type { Data as LichSapToiData } from '../worklist/Highlights.tsx';
 import { TimKeHoach, type KetQuaTim } from './keHoach/TimKeHoach.tsx';
@@ -220,7 +220,7 @@ export function KeHoachTestTab() {
               {n ? (
                 <button type="button" className="so-lang" aria-pressed={locSo === k} aria-label={`${NHAN_SO[k]} ${n}`}
                   onClick={() => doiSo(locSo === k ? null : k)}>{n}</button>
-              ) : <SoTinh n={n === null ? (tq.error ? '—' : '…') : 0} />}
+              ) : <SoTinh n={n === null ? (tq.error ? O_TRONG : '…') : 0} />}
             </ODai>
           ))}
         </DaiChiSo>

@@ -8,7 +8,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { IconNhom } from './DanhSachViec.tsx';
 import { lamTaiCho } from './lamTaiCho.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { NHOM_CV_TVV, NHOM_CV_TVV_LABEL, duongHoSoHocVien, nhomViecTvvCua, type NhomViecTvv, daysBetween, ngay, soTenViet } from '@shared/domain/index.ts';
+import { O_TRONG, NHOM_CV_TVV, NHOM_CV_TVV_LABEL, duongHoSoHocVien, nhomViecTvvCua, type NhomViecTvv, daysBetween, ngay, soTenViet } from '@shared/domain/index.ts';
 import { boDau } from '@shared/huongDan/kieu.ts';
 import { t } from '@shared/i18n/index.ts';
 import { MuiChev } from '../../ui/HangNhom.tsx';
@@ -146,7 +146,7 @@ function NhomLop({ ds, siSo, homNay, onMo, nhat = false }: {
 }) {
   const nhom = new Map<number, { id: number; ma: string; em: Dong[] }>();
   for (const d of ds) {
-    const l = d.em.lop[0] ?? { id: 0, ma: '—' };
+    const l = d.em.lop[0] ?? { id: 0, ma: O_TRONG };
     (nhom.get(l.id) ?? nhom.set(l.id, { id: l.id, ma: l.ma, em: [] }).get(l.id)!).em.push(d);
   }
   return (
@@ -186,7 +186,7 @@ function DongEm({ d, homNay, onMo, nhat = false }: { d: Dong; homNay: string; on
         ) : boSung ? (
           /* [XM-4] Bổ sung hồ sơ: một dòng tổng nhiều em — sang hồ sơ em (`?viec=bo-sung` mở sẵn panel). */
           <Link to={duongHoSoHocVien(e.id, { viec: 'bo-sung' })} className={lopSo} style={vien} title={chu} aria-label={`${chu} · ${e.ten}`}>›</Link>
-        ) : <span className="pr-1 text-faint" aria-hidden>—</span>}
+        ) : <span className="pr-1 text-faint" aria-hidden>{O_TRONG}</span>}
       </span>
     </li>
   );

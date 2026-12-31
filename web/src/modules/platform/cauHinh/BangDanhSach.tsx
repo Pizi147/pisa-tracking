@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode, type KeyboardEvent, type MutableRefObject } from 'react';
 import { t } from '@shared/i18n/index.ts';
-import { CHU_TOI_THIEU, HAN_MEETING_CX_NGAY, VIEC_HAN_HOP_VI_PHAM, laKhac, soOMocCuaPa, type MocSos, type MucNguyenNhan, type MucPa, type NguyenNhan, type NhanhNN, type Viec } from '@shared/domain/index.ts';
+import { O_TRONG, CHU_TOI_THIEU, HAN_MEETING_CX_NGAY, VIEC_HAN_HOP_VI_PHAM, laKhac, soOMocCuaPa, type MocSos, type MucNguyenNhan, type MucPa, type NguyenNhan, type NhanhNN, type Viec } from '@shared/domain/index.ts';
 import type { DuLieuCauHinh, LuuDs } from '../CauHinhCaseSos.tsx';
 import { Bang, OBang, type CotBang } from '../../../ui/Bang.tsx';
 import { useDienThoai } from '../../../ui/TheDong.tsx';
@@ -125,7 +125,7 @@ export function BangDanhSach<M extends MucChung>(p: Props<M>) {
                       {/* Mục gốc: máy chủ không đếm (luôn coi là đang dùng, chỉ ẩn được) → để trống. */}
                       {(dung || !p.coDinh(m)) && <div className="text-[13px] text-slate-400 sm:hidden">{dung ? `${dung} ${p.donVi}` : t('Chưa dùng')}</div>}
                     </OBang>
-                    {!dt && <OBang c={COT[2]} className="py-1.5 text-sm tabular-nums text-slate-400">{dung ? <><b className="font-semibold text-slate-100">{dung}</b> {p.donVi}</> : p.coDinh(m) ? null : '—'}</OBang>}
+                    {!dt && <OBang c={COT[2]} className="py-1.5 text-sm tabular-nums text-slate-400">{dung ? <><b className="font-semibold text-slate-100">{dung}</b> {p.donVi}</> : p.coDinh(m) ? null : O_TRONG}</OBang>}
                     <OBang c={COT[3]} className="py-1.5 pr-3.5">
                       {p.chiXem ? (m.an ? <span className="text-[12px] font-semibold text-slate-400">{t('Đang ẩn')}</span> : null)
                         : khac ? <span className="text-[13px] text-slate-500">{t('Luôn cuối')}</span>

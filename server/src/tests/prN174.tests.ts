@@ -29,14 +29,14 @@ export async function runPrN174Tests(t: YThucTestKit) {
     return { id: st.id as number, ten };
   };
   const viPham = (sid: number, ngay: number, description = '') => viol.recordViolation(P.w1Teacher, { studentId: sid, category: 'conduct', ten: 'Nói chuyện riêng trong giờ', description, occurredOn: addDays(TODAY, ngay) }).violation.id as number;
-  const dd = (n: number) => { const d = addDays(TODAY, n); return `${d.slice(8, 10)}/${d.slice(5, 7)}`; };
+  const dd = (n: number) => { const d = addDays(TODAY, n); return `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}`; };
 
   check('N174-1 · moTaViPham (N313 ①): một dòng "**bậc** · n vi phạm · ngày"; bậc kèm ngoặc chỉ đậm tên; ghi chú người gõ một dòng; không vi phạm → ghi chú', () => {
     const v = (ngay: string) => ({ ngay });
-    assert(bp.moTaViPham([v('2026-12-14'), v('2026-12-15')], 'RP 1.1') === '**RP 1.1** · 2 vi phạm · 14/12 – 15/12', 'nhiều');
-    assert(bp.moTaViPham([v('2026-12-08')], 'RP 1.1 (bậc kế)') === '**RP 1.1** (bậc kế) · 1 vi phạm · 08/12', 'bậc kế: chỉ đậm tên bậc');
-    assert(bp.moTaViPham([v('2026-12-08'), v('2026-12-08')], null) === '2 vi phạm · 08/12', 'cùng ngày, không bậc');
-    assert(bp.moTaViPham([v('2026-12-08')], 'RP 1.1', 'Gọi PH\n- hẹn lại') === '**RP 1.1** · 1 vi phạm · 08/12\n- **Ghi chú GVCN:** Gọi PH · hẹn lại', 'ghi chú người gõ');
+    assert(bp.moTaViPham([v('2026-12-14'), v('2026-12-15')], 'RP 1.1') === '**RP 1.1** · 2 vi phạm · 14/12/26 – 15/12/26', 'nhiều');
+    assert(bp.moTaViPham([v('2026-12-08')], 'RP 1.1 (bậc kế)') === '**RP 1.1** (bậc kế) · 1 vi phạm · 08/12/26', 'bậc kế: chỉ đậm tên bậc');
+    assert(bp.moTaViPham([v('2026-12-08'), v('2026-12-08')], null) === '2 vi phạm · 08/12/26', 'cùng ngày, không bậc');
+    assert(bp.moTaViPham([v('2026-12-08')], 'RP 1.1', 'Gọi PH\n- hẹn lại') === '**RP 1.1** · 1 vi phạm · 08/12/26\n- **Ghi chú GVCN:** Gọi PH · hẹn lại', 'ghi chú người gõ');
     /* Dữ liệu cũ (cột tên trống) mô tả dài có định dạng → tên cắt từ chữ trơn, không lộ ký hiệu; chữ thường như cũ. */
     const tm = tachTenMoTa(null, 'Em nói chuyện riêng nhiều lần trong giờ **Speaking**, đã nhắc hai lần nhưng không dừng\n- Dùng điện thoại', 'conduct');
     assert(!tm.ten.includes('**') && tm.ten.endsWith('…') && tm.moTa.includes('**Speaking**'), `tên cắt: ${tm.ten}`);

@@ -7,7 +7,7 @@ import { ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { DauViecCongViec, GiuNhapViec, KhungPanel, KhungTrongCot, QuayLaiPanel, useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { phimHangTab } from '../../ui/HangTab.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { FT_CASE_CATEGORIES, HIEN_PH, URGENCY_LABEL, URGENCY_LEVELS, caseTopicsFor, chuPhuHuynh, duongHoSoHocVien, tenMon, tenMonNgan, tuanLich, viewTuMa, type DeadlineKind } from '@shared/domain/index.ts';
+import { O_TRONG, FT_CASE_CATEGORIES, HIEN_PH, URGENCY_LABEL, URGENCY_LEVELS, caseTopicsFor, chuPhuHuynh, duongHoSoHocVien, tenMon, tenMonNgan, tuanLich, viewTuMa, type DeadlineKind } from '@shared/domain/index.ts';
 import { XemCha, useXem } from '../../lib/quayLai.ts';
 import { useSession } from '../../lib/session.tsx';
 import { TheoDoiDauViec } from '../../ui/KhoiPtHan.tsx';
@@ -351,12 +351,12 @@ function SuaTenCase({ data, dangDo, onDoi, onDong }: { data: CaseDetail; dangDo:
       <dl className="m-0 grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 text-sm">
         <dt className="font-semibold text-dim">{t('Kỹ năng')}</dt>
         <dd className="m-0 flex flex-wrap items-center gap-2">{data.viewer.khoaKyNang
-          ? <><span>{topic ? tenMon(ct, topic) : '—'}</span></>
+          ? <><span>{topic ? tenMon(ct, topic) : O_TRONG}</span></>
           : topics.map((k) => <NutChon key={k} nho chon={topic === k} title={tenMon(ct, k)} onClick={() => setTopic(k)}>{tenMonNgan(ct, k)}</NutChon>)}</dd>
         <dt className="font-semibold text-dim">{t('Mức độ')}</dt>
         <dd className="m-0 flex flex-wrap items-center gap-2">{caseTay
           ? URGENCY_LEVELS.map((u) => <NutChon key={u} nho chon={urgency === u} onClick={() => setUrgency(u)}>{URGENCY_LABEL[u]}</NutChon>)
-          : <>{data.sosLevel ? <ChipSos muc={data.sosLevel} tinh /> : '—'}<span className="text-[13px] text-faint">{t('theo điểm Test')}</span></>}</dd>
+          : <>{data.sosLevel ? <ChipSos muc={data.sosLevel} tinh /> : O_TRONG}<span className="text-[13px] text-faint">{t('theo điểm Test')}</span></>}</dd>
       </dl>
       {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi}</p>}
       <span className="flex justify-end gap-2">

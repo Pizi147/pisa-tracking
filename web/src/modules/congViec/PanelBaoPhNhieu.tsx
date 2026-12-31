@@ -19,6 +19,7 @@ import { ThanViec, chanViec } from './KhungViecChung.tsx';
 import { useKhungCua } from './MucViecCon.tsx';
 import { soHanGio } from '../../../../shared/domain/hienThiNgay.ts';
 import { MuiChev } from '../../ui/HangNhom.tsx';
+import { OTrong } from '../../ui/Nhan.tsx';
 type Con = NonNullable<WorkItem['con']>[number];
 /**
  * N171 (mockup v35 `bao-ph-lo`, chủ SP 08/12): TRAO ĐỔI VỚI PH CỦA MỘT LẦN CHUYỂN LỚP, nhiều HV (N374: mọi việc Trao đổi với PH khác mỗi HV một việc) — tiêu đề nói việc; Phụ trách · Hạn · Theo dõi MỘT lần cho lô (đổi = mọi HV chưa xong, [XM-1]);
@@ -226,7 +227,7 @@ function DongEm({ c, em, mo, dauLop, goiY, onMo, onDoi, onLe, onGan, hang, chon,
     : em.ganTvv ? <span className="lo-ngan">{em.ganTvv === 'da_nghi' ? t('TVV đã nghỉ') : t('Chưa có TVV')}</span>
     : bo ? <span className="lo-ngan">{t('Đã bỏ việc')}</span>
       : e.xong ? <span className="lo-ngan"><span className="text-dim">{e.ngayBao ? t('Đã báo {ngay}', { ngay: ngayNgan(e.ngayBao) }) : t('Đã báo PH')} ·</span> {e.chu}</span>
-        : <span className="lo-ngan">{em.tuan && <b className="lo-khac">{t('vào {tuan}', { tuan: em.tuan })} ·</b>}{e.chu.trim() || <span className="text-dim">—</span>}</span>;
+        : <span className="lo-ngan">{em.tuan && <b className="lo-khac">{t('vào {tuan}', { tuan: em.tuan })} ·</b>}{e.chu.trim() || <OTrong />}</span>;
   return (
     <li className={`lo-hv ${mo ? 'mo' : ''} ${e.xong ? 'xong' : ''}`}>
       <div className="lo-hang">

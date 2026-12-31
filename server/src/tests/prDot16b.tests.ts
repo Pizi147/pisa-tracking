@@ -15,7 +15,7 @@ export async function runPrDot16bTests(t: YThucTestKit) {
     const lo = doc('web/src/modules/congViec/CaseLo.tsx');
     assert(!existsSync('web/src/modules/congViec/XacNhanPaLo.tsx') && !lo.includes('XacNhanPaLo'), 'bảng ghi chung còn');
     assert(!/Xác nhận cả|Chọn cả|cheDo/.test(lo), 'nút hoặc chế độ cả nhóm còn');
-    for (const giu of ['<NganCase ', "t('HV tiếp ›')", "t('còn {n} / {m} HV'", 'nhoNhom.set(', 'boXongPa', 'boXongCase', '<DaiDaXoa ', "t('Chọn PA · {kn}'"]) assert(lo.includes(giu), `mất thao tác cũ: ${giu}`);
+    for (const giu of ['<NganCase ', "t('HV tiếp ›')", "t('còn {n}/{m} HV'", 'nhoNhom.set(', 'boXongPa', 'boXongCase', '<DaiDaXoa ', "t('Chọn PA · {kn}'"]) assert(lo.includes(giu), `mất thao tác cũ: ${giu}`);
   });
 
   check('D16b-3 · Máy chủ không còn đường ghi hay hoàn tác PA cho cả nhóm; đường từng PA còn đủ', () => {

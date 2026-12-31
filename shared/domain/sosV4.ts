@@ -19,6 +19,7 @@ import { mocChuBoTro } from './lopThuong.ts';
 import { t } from '../i18n/index.ts';
 import { CHU_TOI_THIEU } from './khac.ts';
 import { kemKy, type PaKy } from './week.ts';
+import { CHU_CASE_MO } from './trangThai.ts';
 
 type MucHan = { sosLevel?: number | null; urgency?: string | null; thuong?: boolean };
 /** Hạn theo số ngày (tính cả ngày đầu): 5 ngày ('2026-09-14' → '2026-09-18'); MT Gấp / SOS 3: 3 ngày (→ '2026-09-16'); Progress luôn 5. Còn dùng cho hạn Nhận Case. */
@@ -143,13 +144,13 @@ export function trangThaiCaseV4(c: CaseV4Input, homNay: string): { k: TrangThaiC
   if (c.status === 'done') return { k: 'xong', t: 'xong', chu: t('Xong'), han: null };
   if (c.tam) return { k: 'tam', t: 'dang-lam', chu: c.chonSos === 'cho' ? t('Chờ GVCN chọn') : c.chonSos === 'xin_bo' ? t('Chờ Head duyệt bỏ') : t('Chờ chốt SOS'), han: null };
   if (c.choDuyetKhongTheoDoi) return { k: 'cho-duyet-khong-theo-doi', t: 'cho-duyet', chu: t('Chờ Head duyệt · không theo dõi'), han: null };
-  if (theoBoTroFinal(c)) return { k: 'dang-lam', t: 'dang-lam', chu: t('Đang làm'), han: null };
+  if (theoBoTroFinal(c)) return { k: 'dang-lam', t: 'dang-lam', chu: CHU_CASE_MO, han: null };
   const tt: TrangThai = c.hanXacNhan && c.hanXacNhan < homNay ? 'qua-han' : 'can-lam';
   if (c.fromSos && !c.hasCause) return c.laMt ? { k: 'cho-nhan-xet', t: tt, chu: t('Chờ mô tả Case'), han: c.hanXacNhan }
     : { k: 'cho-nguyen-nhan', t: tt, chu: t('Chờ xác nhận Case'), han: c.hanXacNhan };
   if (c.fromSos && c.coPaChoXacNhan) return { k: 'cho-xac-nhan-pa', t: tt, chu: c.coPaChay ? t('Chờ chọn PA') : t('Chờ xác nhận PA'), han: c.hanXacNhan };
   if (c.fromSos && c.choDoiPa) return { k: 'cho-duyet-doi-pa', t: 'cho-duyet', chu: t('Chờ duyệt đổi PA'), han: null };
-  return { k: 'dang-lam', t: 'dang-lam', chu: t('Đang làm'), han: null };
+  return { k: 'dang-lam', t: 'dang-lam', chu: CHU_CASE_MO, han: null };
 }
 
 /**

@@ -1,10 +1,10 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { tenMon, type DeadlineKind } from '@shared/domain/index.ts';
+import { O_TRONG, tenMon, type DeadlineKind } from '@shared/domain/index.ts';
 import { fmtBand } from '@shared/domain/display.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { CaseLuot } from '../yThuc/kieu.ts';
 import { tenPa } from '../yThuc/KhoiChonPa.tsx';
-import { ChipHan } from '../../ui/Nhan.tsx';
+import { OTrong, ChipHan } from '../../ui/Nhan.tsx';
 import { ChuDich, ChuViecTiep } from '../../ui/ChuDich.tsx';
 import { MuiChev } from '../../ui/HangNhom.tsx';
 
@@ -65,8 +65,8 @@ export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuo
               onClick={() => setMo(bung ? null : c.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setMo(bung ? null : c.id); } }}>
               <span className="cp-kn"><b>{kn}</b>{thieu != null && <b className="so chua">−{fmtBand(thieu)}</b>}</span>
               <span className="cp-case">{c.nguyenNhan ? dich(c.nguyenNhan) : <span className="text-faint">{t('chưa mô tả')}</span>}</span>
-              <span className="cp-pa">{c.cacPa.length ? dsPa(false) : <span className="text-faint">—</span>}</span>
-              <span className="cp-ng">{c.nguoiGiu ?? <span className="text-faint">—</span>}</span>
+              <span className="cp-pa">{c.cacPa.length ? dsPa(false) : <OTrong />}</span>
+              <span className="cp-ng">{c.nguoiGiu ?? <OTrong />}</span>
               <span className={`cp-tt ${LOP_TT[tt.dau]}`}>{tt.dau === 'xong'
                 ? <svg className="cp-dau xong" viewBox="0 0 14 14" aria-hidden><path d="M2.5 7.5l3 3 6-6.5" /></svg>
                 : <i className={`cp-dau ${LOP_TT[tt.dau]}`} aria-hidden />}{tt.chu()}</span>
@@ -78,13 +78,13 @@ export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuo
               <div className="cp-ct">
                 {/* XM #2660 (e1b): dải điểm như panel Case (`cs-diem`): Điểm · Kỳ vọng · MT trước. */}
                 <div className="cs-diem">
-                  <span>{t('Điểm')} <b className={thieu != null ? 'xau' : ''}>{c.band != null ? fmtBand(c.band) : '—'}</b></span>
+                  <span>{t('Điểm')} <b className={thieu != null ? 'xau' : ''}>{c.band != null ? fmtBand(c.band) : O_TRONG}</b></span>
                   {c.kyVong != null && <span>{t('Kỳ vọng')} <b>{fmtBand(c.kyVong)}</b></span>}
                   {c.truoc != null && <span>{t('MT trước')} <b>{fmtBand(c.truoc)}</b></span>}
                 </div>
                 <div className="cp-kv">
                   <span className="lb">{t('Mô tả')}</span><span>{c.moTa ? <ChuDich chu={c.moTa} nguon={c.mtId != null ? { bang: 'case_issues', id: c.mtId, cot: 'observation' } : null} /> : <span className="text-faint">{t('chưa mô tả')}</span>}</span>
-                  <span className="lb">{t('Phương án')}</span><span>{c.cacPa.length ? dsPa(true) : '—'}</span>
+                  <span className="lb">{t('Phương án')}</span><span>{c.cacPa.length ? dsPa(true) : O_TRONG}</span>
                   {/* XM #2660 (e1b, N95): việc kế của Case · người · hạn — cùng luật việc tiếp với HV & Lớp, đến cùng lần gọi panel. */}
                   {c.viecTiep && <><span className="lb">{t('Việc tiếp')}</span><span><ChuViecTiep v={c.viecTiep} />{c.viecTiep.nguoi && ` · ${c.viecTiep.nguoi}`}
                     {c.viecTiep.han && c.viecTiep.loaiHan && <> · <ChipHan loai={c.viecTiep.loaiHan as DeadlineKind} han={c.viecTiep.han} ky={c.viecTiep.ky} /></>}</span></>}

@@ -2,7 +2,7 @@
  * OV-15c — LUẬT THUẦN CỦA KẾ HOẠCH TEST mới (kế hoạch `docs/superpowers/plans/2026-10-19-ov15-overhaul-6-pr.md` mục OV-15c, mockup 4 + 6):
  * tuần kèm năm (C20), ô lịch của tệp Kế hoạch Test 13 cột (C17), bảng Xuất điểm Test (mockup 6 khung 9), nút Xoá (mục 6). Không đọc DB.
  */
-import { ngayTheoGioVN } from './display.ts';
+import { O_TRONG, ngayTheoGioVN } from './display.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { mondayOfDate, owningMonthOf } from './week.ts';
 import { t } from '../i18n/index.ts';
@@ -15,7 +15,7 @@ export function tuanNam(d: string | null | undefined): string {
   return `${tuanLich(thuHai)}/${owningMonthOf(thuHai).year}`;
 }
 /** UI-CHAM-TEST (mockup V5 khu a, 08 mục 6): trên MÀN Kế hoạch Test ghi `W3 SEP 2026` (khoảng trắng); `tuanNam` "/" giữ cho tệp Excel (C17). */
-export const tuanNamChu = (d: string | null | undefined): string => tuanNam(d).replace('/', ' ');
+export const tuanNamChu = (d: string | null | undefined): string => (d ? tuanNam(d).replace('/', ' ') : O_TRONG);
 
 // ------------------------------------------------------------------ Xoá lịch (mục 6)
 

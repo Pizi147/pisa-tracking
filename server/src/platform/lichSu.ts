@@ -152,7 +152,7 @@ function tenTheoId(bang: 'users' | 'report_periods', ids: Iterable<number>): Map
 function baiLop(p: Principal, studentId: number, tiep: number | null): TrangLs {
   require_(p, PERMISSIONS.STUDENT_VIEW, { studentId }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
   const today = demoToday();
-  const diem = (x: Record<string, any>) => (x.khongLam ? 'Không làm bài' : x.diem == null ? null : `${x.diem} / ${x.thang}`);   // SV-BAI-LOP-2: điểm / thang trống được
+  const diem = (x: Record<string, any>) => (x.khongLam ? 'Không làm bài' : x.diem == null ? null : `${x.diem}/${x.thang}`);   // SV-BAI-LOP-2: điểm / thang trống được
   const tuan = (x: Record<string, any>) => (x.tuan ? tuanLich(x.tuan, today) : null);
   const r = docNhatKy(`a.entity_type = 'student' AND a.entity_id = ? AND a.action IN ('bai_tren_lop.them', 'bai_tren_lop.sua', 'bai_tren_lop.xoa')`, [studentId], tiep, null,
     ({ b, f, label }) => {

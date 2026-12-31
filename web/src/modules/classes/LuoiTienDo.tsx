@@ -9,7 +9,7 @@ import { BoLocDoan } from '../../ui/ui.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
 import { ketQuaBai, so } from '../students/TienDoTrenLop.tsx';
-import {
+import { O_TRONG,
   BAI_LOP_NHAN_XET_TOI_DA, BAI_LOP_TEN_TOI_DA, BAI_LOP_THANG_TOI_DA, chonDien, docDiemGo, gopNhanXet, kieuBai, mocO, type KieuBai, type NguonNhap,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -558,7 +558,7 @@ export function OHoc({ classId, tuan, cot, o, truoc, truocCode, datBao, onDoi }:
       <div>
         <b>{t('Học đến đâu')}</b>
         <textarea ref={hop} rows={1} maxLength={BAI_LOP_NHAN_XET_TOI_DA} value={chu} placeholder={t('Ghi cho cả lớp')} aria-label={t('Học đến đâu · {kn}', { kn: cot.nhan })} aria-invalid={!!loi || undefined}
-          title={o ? `${o.suaBoi ?? o.ghiBoi ?? '—'}` : undefined} onChange={(e) => { setChu(e.target.value); setXong(null); }} onBlur={luu}
+          title={o ? `${o.suaBoi ?? o.ghiBoi ?? O_TRONG}` : undefined} onChange={(e) => { setChu(e.target.value); setXong(null); }} onBlur={luu}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !dangGhepChu(e)) { e.preventDefault(); e.currentTarget.blur(); } }} />
         <span className="btd-bao" aria-live="polite">
           {xong && !dang && <><span className="text-ok">✓ {t('Đã lưu')}</span>{nut(t('Hoàn tác'), () => void ghi(xong.cu?.noiDung ?? '', xong.moc, null, true))}</>}

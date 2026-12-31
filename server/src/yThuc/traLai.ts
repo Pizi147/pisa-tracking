@@ -15,7 +15,7 @@
  *  · Không đổi bậc, luật 3 vi phạm / 2 tuần, việc `yt_xu_ly`. Lịch sử vi phạm: `violation_history` field `tra_lai*` (reason = `tra_lai:{id}`).
  */
 import { DS_JSON, db, tx } from '../db.ts';
-import { TEN_LAN_SQL, CHU_TOI_THIEU, NGAY_HOAN_VIEC_CON, PERMISSIONS, duongHoSoHocVien, hanBaoPhHieuLuc, hanTheoNgay, hanTraLai, nhanLoaiXuLy, tachTenMoTa } from '../../../shared/domain/index.ts';
+import { ngayNgan, TEN_LAN_SQL, CHU_TOI_THIEU, NGAY_HOAN_VIEC_CON, PERMISSIONS, duongHoSoHocVien, hanBaoPhHieuLuc, hanTheoNgay, hanTraLai, nhanLoaiXuLy, tachTenMoTa } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, coQuyenBuocTiep, laTvvCuaEm, type Principal } from '../permissions.ts';
 import { badRequest, canXacNhan, conflict, forbidden, notFound, nowIso } from '../util.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
@@ -294,7 +294,7 @@ function baoMoLaiBaoPh(b: GiuBaoPh & { id: number }, id: number, s: { student_id
 }
 /** Tin "bị trả lại" tới người nhận việc. */
 const baoBiTraLai = (userId: number, r: { id: number; violation_id: number | null; student_id: number; full_name: string; han: string; ly_do: string }) =>
-  notify({ nhom: 'viec', userId, kind: KIND, title: `${r.violation_id ? 'Vi phạm' : 'Lần xử lý'} bị trả lại · ${r.full_name} · hạn ${r.han.slice(8, 10)}/${r.han.slice(5, 7)}`, body: r.ly_do.slice(0, 160),
+  notify({ nhom: 'viec', userId, kind: KIND, title: `${r.violation_id ? 'Vi phạm' : 'Lần xử lý'} bị trả lại · ${r.full_name} · hạn ${ngayNgan(r.han)}`, body: r.ly_do.slice(0, 160),
     entityType: 'student', entityId: r.student_id, dedupKey: `tra-lai:${r.id}`, duong: duongTraLai(r.id), han: r.han });
 /**
  * Hoàn tác (người trả, ≤ 60 giây, còn chờ) → xoá hẳn: Trao đổi với PH bỏ tạm dừng (hạn như cũ), lịch sử + tin của lần trả gỡ.

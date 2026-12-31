@@ -28,7 +28,7 @@ import { CHU_TOI_THIEU_CASE, CASE_OUTCOMES, CASE_OUTCOME_LABEL, nhanNguoiDay,
 } from '@shared/domain/index.ts';
 import { diemGuiKhiLuu, oDiemKhop, oDiemTu, truocKhiLuu, type DongDiem, type KieuDiem } from '@shared/domain/index.ts';
 import { DanhGiaDiem, loiKhoiDiem } from './DanhGiaDiem.tsx';
-import { fmtDateGioVn, moGhiKqTu, nguongMiniTest, quyCheGhiKetQua, soNgayKyCuaHan, toiKyGhi, type PaKy } from '@shared/domain/index.ts';
+import { O_TRONG, fmtDateGioVn, moGhiKqTu, nguongMiniTest, quyCheGhiKetQua, soNgayKyCuaHan, toiKyGhi, type PaKy } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { chuPtMiniTest, tyLeMiniTest } from './miniTestCau.ts';
 
@@ -795,7 +795,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
                   <span>{t('câu')}</span>
                   {/* c2d (v33): ô % luôn có chỗ — "– %" khi chưa đủ số, % tự tính khi gõ. */}
                   <span className={`ml-1 whitespace-nowrap font-bold tabular-nums ${mtTi === null ? 'text-slate-400' : mtTi >= nguongMiniTest(homNay) ? 'text-slate-100' : 'text-soon'}`} aria-live="polite">
-                    {mtTi === null ? '– %' : <>{chuPtMiniTest(mtTi)} %{mtTi < nguongMiniTest(homNay) && <span className="font-semibold"> · {t('dưới {n} %', { n: Math.round(nguongMiniTest(homNay) * 100) })}</span>}</>}</span>
+                    {mtTi === null ? O_TRONG : <>{chuPtMiniTest(mtTi)}&nbsp;%{mtTi < nguongMiniTest(homNay) && <span className="font-semibold"> · {t('dưới {n} %', { n: Math.round(nguongMiniTest(homNay) * 100) })}</span>}</>}</span>
                 </span>
               </Truong>
               <Truong nhan={t('Ngày làm')} batBuoc loi={loiCua('mt-ngay')}>

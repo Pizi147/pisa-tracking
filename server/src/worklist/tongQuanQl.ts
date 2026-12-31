@@ -1,5 +1,5 @@
 import { DS_JSON, db, theoLoJson } from '../db.ts';
-import { PERMISSIONS, tachBaiId, tenMonNgan, soSanhLop, type ChuongTrinh } from '../../../shared/domain/index.ts';
+import { O_TRONG, PERMISSIONS, tachBaiId, tenMonNgan, soSanhLop, type ChuongTrinh } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import type { Principal } from '../permissions.ts';
 import { scopeFor } from '../permissions.ts';
@@ -52,7 +52,7 @@ export function treCham(p: Principal, branchId: number | null, ct: ChuongTrinh) 
   const homNay = demoToday();
   const dong: GvTre[] = [...baiCua].map(([khoa, ds]) => {
     const lop = new Map<string, number>();
-    for (const b of ds) { const c = luot.get(tachBaiId(b).attemptId)?.code ?? '—'; lop.set(c, (lop.get(c) ?? 0) + 1); }
+    for (const b of ds) { const c = luot.get(tachBaiId(b).attemptId)?.code ?? O_TRONG; lop.set(c, (lop.get(c) ?? 0) + 1); }
     const han = ds.flatMap((b) => r.chiTiet?.get(b)?.han ?? []);
     return {
       khoa, ten: khoa > 0 ? ten.get(khoa) ?? `#${khoa}` : khoa < 0 ? 'Speaking chấm chéo' : 'Chưa phân công', bai: ds.length,

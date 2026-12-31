@@ -111,7 +111,7 @@ function sheetXml(s: SheetDep, tieuDe: string, moTa: string, k: KieuO): string {
       const v = giaTri(x);
       const ob = x != null && typeof x === 'object' ? x : null;
       const fmt = typeof v !== 'number' ? 0 : ob?.dang === 'pt' ? 9 : ob?.dang === 'ngay' ? 164 : ob?.dang === 'band' ? 165 : Number.isInteger(v) ? 1 : 0;
-      const xf = k.lay({ dam: laTong || ob?.dam, mau: ob?.mau ? MAU[ob.mau] : undefined, fill: laTong ? 3 : 0, fmt, giua: c > 0 && (typeof v === 'number' || v === '—') });
+      const xf = k.lay({ dam: laTong || ob?.dam, mau: ob?.mau ? MAU[ob.mau] : undefined, fill: laTong ? 3 : 0, fmt, giua: c > 0 && (typeof v === 'number' || v === '—' || v === '–') });
       return o(c, r, v, xf);
     });
     dong.push(`<row r="${r + 1}">${cells.join('')}</row>`);

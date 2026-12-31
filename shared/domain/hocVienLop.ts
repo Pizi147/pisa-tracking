@@ -5,7 +5,7 @@
  * kiểm thử). Component React chỉ vẽ.
  */
 import { PROGRAMME_TEMPLATES, programmeOf, type ProgrammeCode, skillShort, tenMon, tenMonNgan } from './normal.ts';
-import { deadlineView } from './display.ts';
+import { chuPhanTram, O_TRONG, deadlineView } from './display.ts';
 import { goiYCuoiKhoa } from './cuoiKhoa.ts';
 import type { ViecTiepCase } from './sosV4.ts';
 import type { CotXuLy } from './phanTich.ts';
@@ -287,16 +287,16 @@ export function lyDoChuaDu(k: KetQuaVao | null): string | null {
 }
 
 export function ketQuaGanNhat(k: KetQuaVao | null): KetQuaHien {
-  if (!k || !k.attemptLabel) return { chinh: '—', lech: null, dat: false, sos: null, dong1: t('Chưa có kết quả'), dong2: null };
+  if (!k || !k.attemptLabel) return { chinh: O_TRONG, lech: null, dat: false, sos: null, dong1: t('Chưa có kết quả'), dong2: null };
   const ct = k.chuongTrinh ?? null;
   if (k.mode === 'ratio') {
     /* Cuối khoá (hoặc Pre FOU) đủ điểm → % tổng; còn lại "n/N môn đạt". OV-12c: Progress Test có môn trượt → chip SOS theo số môn trượt. */
     const thieuDiem = k.scored < k.required;
     if (k.nguong === 0) {   // Đợt 50a: không xét đạt — chỉ có điểm
-      return { chinh: k.tyLeTong != null ? `${Math.round(k.tyLeTong * 100)}%` : k.scored ? t('{a}/{b} môn có điểm', { a: k.scored, b: k.required }) : '—', lech: null, dat: false, sos: null, dong1: k.attemptLabel, dong2: null };
+      return { chinh: k.tyLeTong != null ? chuPhanTram(k.tyLeTong * 100) : k.scored ? t('{a}/{b} môn có điểm', { a: k.scored, b: k.required }) : O_TRONG, lech: null, dat: false, sos: null, dong1: k.attemptLabel, dong2: null };
     }
-    const chinh = (k.attemptKind === 'final' || k.khongChiaMon) && k.tyLeTong != null ? `${Math.round(k.tyLeTong * 100)}%`
-      : k.khongChiaMon || k.scored === 0 ? '—' : t('{a}/{b} môn đạt', { a: k.scored - (k.failed ?? 0), b: thieuDiem ? k.scored : k.required });
+    const chinh = (k.attemptKind === 'final' || k.khongChiaMon) && k.tyLeTong != null ? chuPhanTram(k.tyLeTong * 100)
+      : k.khongChiaMon || k.scored === 0 ? O_TRONG : t('{a}/{b} môn đạt', { a: k.scored - (k.failed ?? 0), b: thieuDiem ? k.scored : k.required });
     /* Pre FOU: đạt/không xét trên tỷ lệ chính xác ở máy chủ (`sosLevel === 0`); lớp thường khác: đủ môn và không môn nào trượt. */
     const dat = k.khongChiaMon ? k.sosLevel === 0 : k.sosLevel === 0 && !k.provisional && !thieuDiem;
     /* PR-UXF-a K2-01 (Q3): Cuối khoá đủ điểm → hậu tố hướng ở dòng 1 ("Cuối khoá → học lại"), cùng luật `goiYCuoiKhoa`; không dính vào số %. */
@@ -310,7 +310,7 @@ export function ketQuaGanNhat(k: KetQuaVao | null): KetQuaHien {
   }
   const sos = k.sosLevel !== null && k.sosLevel > 0 ? `SOS ${k.sosLevel}` : null;
   const sosTamThoi = sos !== null && k.provisional;
-  const chinh = k.overall !== null ? band1(k.overall) : '—';
+  const chinh = k.overall !== null ? band1(k.overall) : O_TRONG;
   const lech = k.overall !== null && k.expectation !== null && k.overall < k.expectation ? `−${band1(k.expectation - k.overall)}` : null;
   return {
     chinh, lech, dat: k.sosLevel === 0 && !k.provisional, sos,
@@ -333,7 +333,7 @@ export function khoaLopThuong(i: {
   maChuongTrinh: string | null; tuanHienTai: number | null; tongTuan: number | null;
   tuanKetThuc: string | null; tiepTheo: string | null; homNay: string; nhacLoTrinh?: boolean; choDuyetChuyen?: boolean;
 }): { chinh: string; phu: string | null } {
-  const ma = i.maChuongTrinh ?? '—';
+  const ma = i.maChuongTrinh ?? O_TRONG;
   let tuan: string | null = null;
   if (i.tuanHienTai !== null && i.tuanHienTai < 1) tuan = t('chưa khai giảng');
   else if (i.tuanHienTai !== null && i.tongTuan) tuan = tuanKhoa(Math.min(i.tuanHienTai, i.tongTuan), i.tongTuan);

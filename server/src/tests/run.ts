@@ -11023,6 +11023,8 @@ await bocTep('prDot71i3', await import('./prDot71i3.tests.ts')).runPrDot71i3Test
 await bocTep('prDot76c', await import('./prDot76c.tests.ts')).runPrDot76cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 77a: trang Công việc (N585). */
 await bocTep('prDot77a', await import('./prDot77a.tests.ts')).runPrDot77aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 78b: số, thời gian, màu điểm lớp thường (N590). Đứng TRƯỚC prDot78a: tệp đó bỏ nguồn ngưỡng của máy chủ ở cuối. */
+await bocTep('prDot78b', await import('./prDot78b.tests.ts')).runPrDot78bTests({ check, checkAsync, assert, conn, P, TODAY } as any);
 /* Đợt 78a: nền bộ quy ước chung (N589). */
 await bocTep('prDot78a', await import('./prDot78a.tests.ts')).runPrDot78aTests({ check, checkAsync, assert } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */

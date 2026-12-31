@@ -2,12 +2,13 @@ import { useState, type ReactNode } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
-import { Nhan, type ToneNhan } from '../../ui/Nhan.tsx';
+import { OTrong, Nhan, type ToneNhan } from '../../ui/Nhan.tsx';
 import { Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { OTuanDay } from '../../ui/TuanDayGv.tsx';
 import { toneHuong } from '../students/CacLoTrinh.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { fmtBand } from '../../lib/format.ts';
+import { O_TRONG, chuPhanTram, mucTuDai, type DaiCuoiKhoa } from '@shared/domain/index.ts';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
 const NganTongKet = lazyHop(() => import('../students/NganTongKet.tsx').then((x) => x.NganTongKet));
 
@@ -16,7 +17,7 @@ type Dong = {
   luotCuoi: { nhan: string; overall: number | null; l: number | null; r: number | null; w: number | null; w1?: number | null; w2?: number | null; s: number | null } | null; luotCuoiHuy?: string | null;
   thiThat: { ovr: number | null; l?: number | null; r?: number | null; w?: number | null; s?: number | null; ngay: string | null; khongThi: boolean } | null; ketLuan: string | null; huongTiep: string | null; huongKhoa?: string;
   giuaKhoa: { dat: number; tong: number; tyLe: number | null; huy: boolean } | null;
-  cuoiKhoa: { dat: number; tong: number; tyLe: number | null; huy: boolean; dai?: string | null } | null;
+  cuoiKhoa: { dat: number; tong: number; tyLe: number | null; huy: boolean; dai?: DaiCuoiKhoa | null; /** "Đạt từ" của lớp. */ nguong?: number | null } | null;
 };
 type TongKetLop = {
   lop: { id: number; code: string; loai: 'ft' | 'thuong'; /** Đợt 50b: tên riêng của bài giữa khoá / cuối khoá (`progress` null = lớp không có). */ tenMoc?: { progress: string | null; final: string | null } };
@@ -24,9 +25,7 @@ type TongKetLop = {
   dong: Dong[];
 };
 
-const b1 = (v: number | null | undefined) => (v === null || v === undefined ? '—' : fmtBand(v));
-/* MAU-THONG-NHAT (chủ SP 05/11): Đạt xanh dương · chưa đạt đỏ (trước: vàng). */
-const toneDai = (d: string | null | undefined): ToneNhan => (d === 'dat' ? 'doing' : d ? 'bad' : 'muted');
+const b1 = (v: number | null | undefined) => (v === null || v === undefined ? O_TRONG : fmtBand(v));
 
 /** Kết quả thi thật của một em FT: máy so OVR với Target lúc đóng (đã tính ở bản chụp). */
 function ketQuaThi(d: Dong): { tone: ToneNhan; chu: string } | null {
@@ -36,8 +35,8 @@ function ketQuaThi(d: Dong): { tone: ToneNhan; chu: string } | null {
   if (d.thiThat?.ovr != null) return null;   // có Overall (kết quả cũ) mà kết luận chưa rõ: không nhãn "Chờ"
   return { tone: 'muted', chu: d.thiThat?.khongThi ? t('Không thi') : t('Chờ kết quả thi thật') };
 }
-const Huong = ({ d }: { d: Dong }) => (d.huongTiep ? <Nhan tone={toneHuong(d.huongTiep)}>{dich(d.huongTiep)}</Nhan> : <span className="text-slate-500">—</span>);
-const Gach = <span className="text-slate-500">—</span>;
+const Huong = ({ d }: { d: Dong }) => (d.huongTiep ? <Nhan tone={toneHuong(d.huongTiep)}>{dich(d.huongTiep)}</Nhan> : <OTrong />);
+const Gach = <OTrong />;
 
 function Giua({ g }: { g: Dong['giuaKhoa'] }) {
   if (!g) return Gach;
@@ -46,7 +45,7 @@ function Giua({ g }: { g: Dong['giuaKhoa'] }) {
 function Cuoi({ c }: { c: Dong['cuoiKhoa'] }) {
   if (!c) return Gach;
   if (c.huy) return <Nhan tone="done">{t('đã huỷ')}</Nhan>;
-  return c.tyLe === null ? Gach : <Nhan tone={toneDai(c.dai)}>{`${Math.round(c.tyLe * 100)}%`}</Nhan>;
+  return c.tyLe === null ? Gach : <Nhan tone={(c.dai && mucTuDai(c.dai, c.nguong)) || 'muted'}>{chuPhanTram(c.tyLe * 100)}</Nhan>;
 }
 
 const So = ({ nhan, v, tone, ten }: { nhan: string; v: number | undefined; tone?: 'dat' | 'chua' | 'warn'; ten?: string }) => (
@@ -163,8 +162,8 @@ export function TabTongKetLop({ classId }: { classId: number }) {
                     <dl className="m-0 mt-1.5 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 text-[13px]">
                       {ft ? (
                         <>
-                          <dt className="text-slate-500">{t('Thi thật')}</dt><dd className="m-0 tabular-nums">{d.thiThat?.ovr != null ? <>L {b1(d.thiThat.l)} · R {b1(d.thiThat.r)} · W {b1(d.thiThat.w)} · S {b1(d.thiThat.s)} · OVR {d.loTrinhId ? <OTuanDay kn="ovr" cycleId={d.loTrinhId} ten={d.ten} nhan={`OVR ${b1(d.thiThat.ovr)}`}>{b1(d.thiThat.ovr)}</OTuanDay> : b1(d.thiThat.ovr)}</> : '—'}</dd>
-                          <dt className="text-slate-500">{t('Hướng tiếp')}</dt><dd className="m-0">{d.roiSom ? '—' : <Huong d={d} />}</dd>
+                          <dt className="text-slate-500">{t('Thi thật')}</dt><dd className="m-0 tabular-nums">{d.thiThat?.ovr != null ? <>L {b1(d.thiThat.l)} · R {b1(d.thiThat.r)} · W {b1(d.thiThat.w)} · S {b1(d.thiThat.s)} · OVR {d.loTrinhId ? <OTuanDay kn="ovr" cycleId={d.loTrinhId} ten={d.ten} nhan={`OVR ${b1(d.thiThat.ovr)}`}>{b1(d.thiThat.ovr)}</OTuanDay> : b1(d.thiThat.ovr)}</> : O_TRONG}</dd>
+                          <dt className="text-slate-500">{t('Hướng tiếp')}</dt><dd className="m-0">{d.roiSom ? O_TRONG : <Huong d={d} />}</dd>
                         </>
                       ) : (
                         <>

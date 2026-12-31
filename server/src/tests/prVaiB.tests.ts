@@ -197,7 +197,7 @@ export async function runPrVaiBTests(t: YThucTestKit) {
       const cn = get(`SELECT user_id FROM teacher_assignments WHERE class_id = ? AND status = 'active' AND is_core = 1 LIMIT 1`, lop).user_id;
       if (cn === x.nguoi.id) continue;
       const o = viecCua(loadPrincipal(cn), sid).nguoiKhac.find((y) => y.key === x.key);
-      assert(o && o.nguoi.id === x.nguoi.id && o.nguoi.ten && o.nguoi.ten !== '—', `việc của người khác thiếu ${x.key} hoặc sai tên: ${JSON.stringify(o)}`);
+      assert(o && o.nguoi.id === x.nguoi.id && o.nguoi.ten && o.nguoi.ten !== '–', `việc của người khác thiếu ${x.key} hoặc sai tên: ${JSON.stringify(o)}`);
       so++;
     }
     assert(so > 0, 'bộ demo phải có Case chờ nguyên nhân có người phụ trách');
@@ -570,7 +570,7 @@ export async function runPrVaiBTests(t: YThucTestKit) {
     assert(JSON.stringify(g({ cheDo: 'ielts', attemptNo: 3, soCoDiem: 0 })) === '["MT3",""]', 'FT chưa điểm');
     const giua = g({ cheDo: 'ratio', attemptNo: 1, soDat: 3 });
     const cuoi = g({ cheDo: 'ratio', attemptNo: 2, kind: 'final', soDat: 3, tyLe: 0.8 });
-    assert(JSON.stringify(giua) === '["Progress","3/4"]' && JSON.stringify(cuoi) === '["Final","80%"]', `lớp thường: ${giua} · ${cuoi}`);
+    assert(JSON.stringify(giua) === '["Progress","3/4"]' && JSON.stringify(cuoi) === '["Final","80\u00a0%"]', `lớp thường: ${giua} · ${cuoi}`);
     assert(!/MT|SOS/.test(JSON.stringify([giua, cuoi])), 'lớp thường có chữ MT/SOS');
   });
 

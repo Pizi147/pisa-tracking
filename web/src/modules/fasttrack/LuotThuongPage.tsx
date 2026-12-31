@@ -22,11 +22,12 @@ import { DuongVe } from '../../ui/ThanhTruocSau.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useManHinh } from '../../ui/TheDong.tsx';
 import { ChuDich } from '../../ui/ChuDich.tsx';
-import { BadgeHan, O_CHIP_XUONG_DONG } from '../../ui/Nhan.tsx';
+import { OTrong, BadgeHan, O_CHIP_XUONG_DONG } from '../../ui/Nhan.tsx';
 import { NhanGt } from '../../ui/NhanGt.tsx';
+import { lopMuc } from '../../ui/TyLe.tsx';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { TenCase, type CaseCard, type SkillBoardRow } from '../cases/SkillBoard.tsx';
-import { KetQua, diemThuongLucMo, mucThaoTacO, neoCuaO, oThuong, useLuuThuong, type ThuongSheet } from '../cham/LuoiThuong.tsx';
+import { KetQua, diemThuongLucMo, mucCua, mucThaoTacO, neoCuaO, oThuong, useLuuThuong, type ThuongSheet } from '../cham/LuoiThuong.tsx';
 import { DauO, VIEN_LOI } from '../cham/LuoiFT.tsx';
 import { NganLichSuBai } from '../cham/NganLichSuBai.tsx';
 import { HopThaoTacMt, THAO_TAC_CO_HOP } from './HopThaoTacMt.tsx';
@@ -37,7 +38,7 @@ import { CaseLuotKn } from './CaseLuotKn.tsx';
 import { dongLuot, type LichSuCase } from './DongThoiGianLuot.tsx';
 import { ChonDot, ConLaiLuot, Info, LichSuGon, LopLucTest, MuiMoDong, NUT_BA_CHAM_DONG, VungMoKn, dongKhoiPhucVang, tenNguoiLam, viecCaseLuot, type ViecConLai } from './PhieuMt.tsx';
 import { attemptHref, fmtDate } from '../../lib/format.ts';
-import {
+import { O_TRONG, chuPhanTram,
   CHU_THAO_TAC, CHU_THEM_PA, NAV_RONG, duongDotTest, duongNhapDiemCu, moDiemLopCu, ngay, tenMon, tenMonNgan, thaoTacKyNang, trangCha, trangThaiTT, tuanDaQua, tuanLich,
   vaiXemHocVien, type ThaoTac,
 } from '@shared/domain/index.ts';
@@ -206,7 +207,7 @@ export default function LuotThuongPage() {
                 ))}
               </span>
             )} />
-            {d.passThreshold > 0 && <NhanGt n={t('Đạt từ')} g={<span className="tabular-nums">{Math.round(d.passThreshold * 100)}%</span>} />}
+            {d.passThreshold > 0 && <NhanGt n={t('Đạt từ')} g={<span className="tabular-nums">{chuPhanTram(d.passThreshold * 100)}</span>} />}
           </div>
         </div>
         {nhapDiemLop && <Link className="btn min-h-[44px] no-underline sm:min-h-0" to={nhapDiemLop}>{t('Nhập điểm lớp ›')}</Link>}
@@ -220,9 +221,9 @@ export default function LuotThuongPage() {
           <span className="mt-1 block">
             {r.result.tyLeTong != null
               /* AUDIT-1611 A2-09 (G12): màu kết quả tô chính con số, "✗" trước số khi có môn chưa đạt — không lặp chip "52%" bên cạnh. */
-              ? <span className={`text-xl font-bold leading-none tabular-nums ${(r.result.failedCount ?? 0) > 0 ? 'text-kq-duoi' : 'text-slate-100'}`}>
-                {(r.result.failedCount ?? 0) > 0 && <span aria-label={t('Chưa đạt')}>✗ </span>}{Math.round(r.result.tyLeTong * 100)}%</span>
-              : <span className="text-sm text-slate-400">{huy ? '—' : r.result.required === 0 && r.result.daHuy?.length ? t('đã huỷ')
+              ? <span className={`text-xl font-bold leading-none tabular-nums ${lopMuc(mucCua(r, r.result.tyLeTong)) || 'text-slate-100'}`}>
+                {(r.result.failedCount ?? 0) > 0 && <span className="text-kq-duoi" aria-label={t('Chưa đạt')}>✗ </span>}{chuPhanTram(r.result.tyLeTong * 100)}</span>
+              : <span className="text-sm text-slate-400">{huy ? O_TRONG : r.result.required === 0 && r.result.daHuy?.length ? t('đã huỷ')
                 : t('chờ {x}', { x: r.result.skills.filter((x) => x.outcome === 'missing').map((x) => tenMonNgan(ct, x.skill)).join(', ') })}</span>}
           </span>
           {/* LG-9b (chủ SP 15/11 "Tính trên môn còn lại"): có môn đã huỷ → % tính trên các môn còn lại, ghi rõ. */}
@@ -378,7 +379,7 @@ function DongMon({ d, k, homNay, chiDoc, hep, luu, mo, thaoTac, caseChu, onMo, o
   const tt: { chu: string; kind: 'done' | 'idle' | 'doing' | 'waiting'; title?: string } = coDiem ? { chu: t('Đã có điểm'), kind: 'done' }
     : s.khongDuThi ? { chu: t('Đã huỷ'), kind: 'idle', title: t('Đã huỷ · không thi') }
     : dung ? { chu: chuDung!, kind: s.progress === 'absent' ? 'waiting' : 'idle' }
-    : s.progress === 'upcoming' ? { chu: t('Làm bài {tuan}', { tuan: s.weekStart ? tuanLich(s.weekStart, homNay) : '—' }), kind: 'waiting' }
+    : s.progress === 'upcoming' ? { chu: t('Làm bài {tuan}', { tuan: s.weekStart ? tuanLich(s.weekStart, homNay) : O_TRONG }), kind: 'waiting' }
     : { chu: t('Chờ điểm'), kind: 'doing' };
   const han = !coDiem && !dung && !s.khongDuThi && s.deadline ? (quaHan ?? t('hạn {ngay}', { ngay: ngay(s.deadline, homNay) })) : null;
   const cs = r.cases.filter((c) => c.skill === k);
@@ -401,7 +402,7 @@ function DongMon({ d, k, homNay, chiDoc, hep, luu, mo, thaoTac, caseChu, onMo, o
           <span className="inline-flex flex-col items-end gap-0.5 md:items-start">
             <span className="inline-flex flex-wrap items-center gap-1">
               {hep && dauO}
-              {dung && !(s.huyQuaHan && canEdit) ? <span className="text-xs text-slate-500">—</span> : (
+              {dung && !(s.huyQuaHan && canEdit) ? <OTrong /> : (
                 <ODiemThuong lon={hep} tongLaySan cell={cell} tongCot={null} canEdit={canEdit && !chiDoc} tenMon={ten} tenHv={r.studentName}
                   onSave={(p, o) => luu.luu(k, p, o)} onDau={(bat, ht, mo) => luu.dau(k, bat, ht, mo)} onLoiNhap={(x) => luu.loiNhap(k, x)} />
               )}
@@ -409,7 +410,7 @@ function DongMon({ d, k, homNay, chiDoc, hep, luu, mo, thaoTac, caseChu, onMo, o
             </span>
             {/* Kết quả bằng chữ, không chỉ màu (G12): "✗ Chưa đạt · 25%" — ô cỡ lớn (375) tự có "Chưa đạt · 25%" dưới hai số. */}
             {coDiem && !hep && datPhanTram(cell.ketQua, cell.tiLe) && (
-              <span className={`text-xs tabular-nums ${cell.ketQua === 'fail' ? 'text-kq-duoi' : 'text-slate-400'}`}>
+              <span className={`text-xs tabular-nums ${lopMuc(cell.muc) || 'text-slate-400'}`}>
                 {cell.ketQua === 'fail' ? '✗ ' : '✓ '}{datPhanTram(cell.ketQua, cell.tiLe)}
               </span>
             )}
@@ -438,10 +439,10 @@ function DongMon({ d, k, homNay, chiDoc, hep, luu, mo, thaoTac, caseChu, onMo, o
           <div role="cell" aria-colindex={5} className="min-w-0 md:col-start-5 md:row-start-1">
             {s.nhanXet ? <span className="text-slate-300">{[t('Có'), nguoiNhap].filter(Boolean).join(' · ')}</span>
               /* N8: lớp thường không bắt buộc nhận xét — chữ mờ, không màu nhắc như FT (V15). */
-              : coDiem ? <span className="text-slate-500">{t('Chưa nhận xét')}</span> : <span className="text-slate-500 max-md:hidden">—</span>}
+              : coDiem ? <span className="text-slate-500">{t('Chưa nhận xét')}</span> : <span className="text-slate-500 max-md:hidden">{O_TRONG}</span>}
           </div>
           <div role="cell" aria-colindex={6} className="min-w-0 md:col-start-6 md:row-start-1">
-            {!cs.length ? <span className="text-slate-500 max-md:hidden">—</span> : (
+            {!cs.length ? <span className="text-slate-500 max-md:hidden">{O_TRONG}</span> : (
               <span className="flex min-w-0 flex-col">
                 <b className="text-slate-100">Case {tenMonNgan(ct, k)}{cs.length > 1 && <span className="font-normal text-slate-400"> +{cs.length - 1}</span>}</b>
                 {caseChu && <span className="text-xs text-slate-400 max-md:hidden">{caseChu}</span>}

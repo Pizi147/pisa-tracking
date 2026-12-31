@@ -4,7 +4,7 @@ import { useSession, type Session } from '../../lib/session.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { IconDat, IconKhong } from '../../ui/BieuTuong.tsx';
 import type { useLoiForm } from '../../ui/loiForm.tsx';
-import { CHU_TOI_THIEU_CASE, TIEU_CHI_TUTOR, TRAN_CHU, type BuoiTutor, type LoiTruong, type NguoiChon } from '@shared/domain/index.ts';
+import { O_TRONG, CHU_TOI_THIEU_CASE, TIEU_CHI_TUTOR, TRAN_CHU, type BuoiTutor, type LoiTruong, type NguoiChon } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /** Dòng trên form: thêm chữ phụ của tên đã chọn (chỉ hiển thị). */
@@ -98,7 +98,7 @@ function BaNut({ i, b, ten, dat }: { i: number; b: BuoiTutor; ten: string; dat: 
       <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-3.5 text-[13px] font-semibold text-slate-200 sm:min-h-[40px] [&::-webkit-details-marker]:hidden">
         <MuiChev noi mo={false} />{t('Đánh giá tutor')}
         <span className="font-normal text-slate-500">· {t('tuỳ chọn')}</span>
-        {(soCo > 0 || b.danhGia != null) && <span className="ml-auto text-xs font-semibold tabular-nums text-slate-400">{[soCo ? `${soCo}/3` : null, b.danhGia != null ? `${b.danhGia} / 5` : null].filter(Boolean).join(' · ')}</span>}
+        {(soCo > 0 || b.danhGia != null) && <span className="ml-auto text-xs font-semibold tabular-nums text-slate-400">{[soCo ? `${soCo}/3` : null, b.danhGia != null ? `${b.danhGia}/5` : null].filter(Boolean).join(' · ')}</span>}
       </summary>
       <div className="flex min-h-[40px] items-center gap-2 border-y py-1 pl-3.5 pr-2 text-[13px] font-semibold text-slate-300" style={{ borderColor: 'var(--line)' }}>
         <span className="min-w-0 flex-1">{t('Về tutor')} <b className="font-semibold text-slate-100">{ten}</b></span>
@@ -174,7 +174,7 @@ export function DongBuoiTutor({ b, i, nhieu, cu, anChu = false }: { b: BuoiTutor
       <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
         <span>
           <b className="font-semibold text-slate-200">
-            {cu ? t('Buổi {x} · {tutor}', { x: i + 1, tutor: b.tutor || '—' }) : nhieu && b.soBuoi != null ? t('{tutor} · {n} buổi', { tutor: b.tutor || '—', n: b.soBuoi }) : b.tutor || '—'}
+            {cu ? t('Buổi {x} · {tutor}', { x: i + 1, tutor: b.tutor || O_TRONG }) : nhieu && b.soBuoi != null ? t('{tutor} · {n} buổi', { tutor: b.tutor || O_TRONG, n: b.soBuoi }) : b.tutor || O_TRONG}
           </b>
           {cu && b.hinhThuc && <span className="ml-1.5 rounded border px-1 text-[12px] text-slate-400" style={{ borderColor: 'var(--line)' }}>{b.hinhThuc === 'online' ? 'Online' : 'Offline'}</span>}
           {!anChu && <>: <span className="text-slate-300">{b.nhanXet}</span></>}
@@ -188,7 +188,7 @@ export function DongBuoiTutor({ b, i, nhieu, cu, anChu = false }: { b: BuoiTutor
               <span className="sr-only">: {b[k] ? t('Có') : t('Không')}</span>
             </span>
           ))}
-          {b.danhGia != null && <span className="inline-flex items-center gap-0.5 tabular-nums"><Sao day nho />{b.danhGia} / 5</span>}
+          {b.danhGia != null && <span className="inline-flex items-center gap-0.5 tabular-nums"><Sao day nho />{b.danhGia}/5</span>}
         </span>
       )}
       {b.nhanXetTutor && <span className="block text-slate-400">{t('Về tutor: {nx}', { nx: b.nhanXetTutor })}</span>}

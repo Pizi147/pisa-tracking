@@ -422,6 +422,17 @@ export async function runPrDot70Tests(t: any) {
     assert(nam - hai <= 6, `Hoàn tác 5 lớp ${nam} câu, 2 lớp ${hai} câu`);
   });
 
+  await checkAsync('70-4d · Đợt 78b: việc Đổi GV lưu trước N589 (ô chưa có GV cũ ghi "—") mà lịch không đổi thì Admin không nhận thêm tin', async () => {
+    const c = cn(), L = lopBa(c), gv = nguoi(['teacher', [c.ma]]), { dongBoAdminDoi } = await import('../worklist/viecAdmin.ts');
+    await vaoNgay(T6, async () => {
+      const dong = () => lam(() => dongBoAdminDoi(all('SELECT id FROM doi_phan_cong WHERE class_id = ?', L.id).map((r) => r.id as number), c.head));
+      luuGv(c, [{ L, mon: ['reading'], u: gv }]); conn.prepare('UPDATE doi_phan_cong SET nguoi_cu = NULL WHERE class_id = ?').run(L.id); dong();
+      const v = mo(c)[0]; assert(v.note.includes(': – → '), `tiền đề: ${v.note}`);
+      conn.prepare('UPDATE tasks SET note = ? WHERE id = ?').run(v.note.replaceAll(': – → ', ': — → '), v.id); conn.prepare('UPDATE notifications SET read_at = ? WHERE user_id = ?').run(NOW, v.u);
+      const truoc = chu(c); dong(); bang(chu(c), truoc, 'tin của Admin');
+    });
+  });
+
   // ------------------------------------------------------------------ 5 · chỉ tin
   await checkAsync('70-5a · Kết thúc lớp: mỗi Admin một tin "Lớp … đã kết thúc", bấm mở trang lớp; GV, BPXL không thêm tin; hệ thống tự đóng lớp: không tin; Mở lại lớp gỡ tin chưa đọc', async () => {
     const c = cn(), L = lop(c);

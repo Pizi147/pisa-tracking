@@ -15,7 +15,7 @@ import { HOC_TIEP_TRONG, KhoiDung, KhoiHocTiep, KhoiLoTrinhDaLuu, PanelLoTrinhMo
 import { kemGiao, useHopGiaoViec } from '../../ui/HopGiaoViec.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { CHU_DA_XONG, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, ROUTE_KHAC, chuMon, giuHocTiep, kemGio, tenRoute, tuanLich, type HuongSauThi, type LuaChonSauThi, type ViecSeGiao, type ViecSinh } from '@shared/domain/index.ts';
+import { O_TRONG, CHU_DA_XONG, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, ROUTE_KHAC, chuMon, giuHocTiep, kemGio, tenRoute, tuanLich, type HuongSauThi, type LuaChonSauThi, type ViecSeGiao, type ViecSinh } from '@shared/domain/index.ts';
 import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { HopGiaHan } from './HopGiaHan.tsx';
@@ -386,7 +386,7 @@ function PanelMotLoTrinh({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKetQua,
   const boChonBam = () => vaoHen ? void gui(() => api.del(`/cycles/${cycleId}/buoc-tiep`),
     { chu: t('Đã huỷ hẹn'), hoanTac: () => api.post(`/cycles/${cycleId}/buoc-tiep`, vaoHen).then(() => { lamMoi(); reload(); onDone?.(); }) }) : boChonCu();
   /* Một dòng trạng thái: hẹn bắt đầu (lớp mới) · hoặc ngày + người chọn — bỏ khi khung đã có hàng "Hoàn thành" (mở từ Đã hoàn thành). */
-  const dongChon = bt.hen ? t('Hẹn bắt đầu {tuan} · {lop}', { tuan: tuanLich(bt.hen, hn), lop: bt.henLop ?? '—' })
+  const dongChon = bt.hen ? t('Hẹn bắt đầu {tuan} · {lop}', { tuan: tuanLich(bt.hen, hn), lop: bt.henLop ?? O_TRONG })
     : bt.chon && !coHangXong ? [bt.luc ? ngayHan(bt.luc) : null, bt.boi].filter(Boolean).join(' · ') || null : null;
   const chan = daLuu && !moChon ? {
     trai: <span role="status" className="flex flex-wrap items-center gap-2"><span className={`font-semibold ${LOP_DA_LUU}`}>✓ {daLuu.x.chu} <span className="tabular-nums">{daLuu.luc}</span></span>

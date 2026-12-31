@@ -9,7 +9,7 @@
  * Chỉ học viên ĐANG HỌC lớp này (không lưu trữ), chỉ lộ trình đang chạy. Chưa có điểm KHÁC trượt: không vào mẫu số.
  * HSL-KET-THUC-SO: lớp ĐÃ KẾT THÚC — em từng học (không lưu trữ), chỉ lượt của CHÍNH lớp đó (cùng nguồn bảng Học viên + đầu trang, `standingFor(…, lớp)`).
  */
-import {
+import { chuPhanTram,
   ATTEMPT_KIND_SHORT, ENTRY_SKILLS, ENTRY_SKILL_SHORT, PERMISSIONS, type AttemptKind, type DiemHv, RATIO_PASS_THRESHOLD, REGULAR_SKILLS, categoryOf, tenKyNang, tenMon, tenMonNgan,
   caseCategoryLabel, khongChiaMon, khoaBai, nhanBai, boMonTheoLuot, daGhiLuot,
 } from '../../../shared/domain/index.ts';
@@ -139,7 +139,7 @@ function tinhMotLop(classId: number, prog: ProgrammeInfo | null, nguong: number,
       loai: 'thuong',
       dong: [
         /* Pre FOU không có dòng này: dòng "Tổng hợp" của nó đã là % tổng. */
-        ...(khongChia ? [] : [{ key: 'ca-bai', nhan: 'Cả bài', tenDayDu: `Cả bài — đạt khi % tổng ≥ ${Math.round(nguong * 100)}%`, category: '', moRong: false }]),
+        ...(khongChia ? [] : [{ key: 'ca-bai', nhan: 'Cả bài', tenDayDu: `Cả bài — đạt khi % tổng ≥ ${chuPhanTram(nguong * 100)}`, category: '', moRong: false }]),
         ...mon.map((k) => ({ key: k, nhan: tenMonNgan(prog?.code, k), tenDayDu: tenMon(prog?.code, k), category: categoryOf(k) ?? k })),
       ],
       /* K2-40, PF6: cột theo mốc của chương trình — Pre FOU chỉ Cuối khoá, một dòng Tổng hợp. */
@@ -233,7 +233,7 @@ export function oPhanTichLop(p: Principal, classId: number, category: string, co
   const mon = caseCategoryLabel(category);
   const caseCot: Record<string, [number[], string]> = {
     hv: [b.tong?.hvGapVanDe ?? [], 'học viên đang gặp vấn đề'], case: [b.tong?.caseTatCa ?? [], 'Case'],
-    'dang-theo-doi': [b.tong?.dangTheoDoi ?? [], 'Case đang theo dõi'], 'da-co-pa': [b.tong?.daCoPa ?? [], 'Case đã có PA'],
+    'dang-theo-doi': [b.tong?.dangTheoDoi ?? [], 'Case đang mở'], 'da-co-pa': [b.tong?.daCoPa ?? [], 'Case đã có PA'],
     'da-xong': [b.tong?.daXong ?? [], 'Case đã xong'], 'thanh-cong': [b.tong?.thanhCong ?? [], 'Case đã xong và thành công'],
   };
   const c = caseCot[cot];

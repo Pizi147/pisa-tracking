@@ -13,11 +13,11 @@
 import { NgaySinh } from '../classes/TenEm.tsx';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import {
+import { O_TRONG,
   ENTRY_SKILLS, tenMon, tenMonNgan, tuanLich, type NguoiChon,
 } from '@shared/domain/index.ts';
 import { conThieuFt, dotGvCham, duongDotTest, duongHoSoHocVien, lyDoHuy, type NguCanhDs } from '@shared/domain/index.ts';
-import { ChipDaHuy, OChuaCham } from '../../ui/Nhan.tsx';
+import { OTrong, ChipDaHuy, OChuaCham } from '../../ui/Nhan.tsx';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { Level } from '../../ui/ui.tsx';
 import {
@@ -267,7 +267,7 @@ function DongFt({ row, k, nhieuMt, lop, active, onReload, gvMacDinh, mo, hop, ds
       <div className={`shrink-0 flex items-center justify-end gap-1 rounded-md ${o[k] === 'loi' ? VIEN_LOI : ''}`} data-kn={k}
         data-trong={!row.ngungHoc && c && oTrongFt(c) && !khacTuanFt(c, tuanDangXem) ? '1' : undefined} data-luu={o[k]}>
         <DauO lon tt={o[k]} loi={loi[k]} onLuuLai={() => luuLai(k)} />
-        {!c ? <span className="text-slate-500">—</span>
+        {!c ? <OTrong />
           /* CA3-9: cùng điều kiện ô tuần khác của lưới máy tính (`LuoiFT` › `oKhacTuan`). */
           : khacTuanFt(c, tuanDangXem) && !nutTuanGoc(c) ? (
             <span className="text-xs tabular-nums text-slate-500">{c.daChot?.doiSang ? t('Đã dời sang {doiSang}', { doiSang: c.daChot.doiSang }) : tuanLich(c.weekStart)}</span>
@@ -334,7 +334,7 @@ function MotKyNangThuong({ data, onReload, kn, hv, anNutTao, tuanDangXem }: {
             {t('Tổng số câu của đề')}
           </span>
           <input className="field w-[60px] h-11 px-1 text-center tabular-nums text-base" inputMode="numeric"
-            value={chuTong} placeholder="—" aria-label={t('Tổng số câu chung của {tenMonChon}', { tenMonChon })}
+            value={chuTong} placeholder={O_TRONG} aria-label={t('Tổng số câu chung của {tenMonChon}', { tenMonChon })}
             onChange={(e) => setTongGo((t) => ({ ...t, [chon]: e.target.value }))} />
         </label>
       )}
@@ -385,7 +385,7 @@ function DongThuongMot({ row, k, sheet, tongCot, active, onReload, inputRef, onK
         : (dung && !canEdit) || !s ? (
           <span className="inline-flex items-center gap-1">
             <span className="text-xs text-slate-500" title={`${tenMonO}: ${chuDung ?? t('không có lịch')}`}>
-              {chuDung ?? '—'}
+              {chuDung ?? O_TRONG}
             </span>
             {/* Giữ chỗ nút "−" để chữ trạng thái thẳng cột với ô nhập của các dòng khác. */}
             <ChoNutDau />

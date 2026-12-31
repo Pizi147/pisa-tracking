@@ -3,7 +3,7 @@
  * N22 ①: GVCN không đề xuất hướng nữa (`de_xuat` cũ chỉ đọc) — không lệnh, không việc, không Case; Quản lý chốt ở trang Cuối khoá.
  * Kết quả Đạt / Chưa đạt KHÔNG lưu ở đây: máy tính từ bài Final (`danhGiaDauRa`, R3a "Chờ Final"). Mỗi lần lưu ghi `audit_logs` (`dau_ra.ghi`) = lịch sử.
  */
-import { PERMISSIONS } from '../../../shared/domain/index.ts';
+import { O_TRONG, PERMISSIONS } from '../../../shared/domain/index.ts';
 import { db, tx } from '../db.ts';
 import { boVaiCx, can, isCoreTeacherOf, require_, type Principal } from '../permissions.ts';
 import { badRequest, chuTuDo, forbidden, loi, notFound, nowIso } from '../util.ts';
@@ -77,7 +77,7 @@ export function ghiDanhGiaDauRa(p: Principal, classId: number, studentId: number
       'SELECT d.nhan_xet, d.de_xuat, d.sua_luc, u.full_name AS boi FROM danh_gia_dau_ra d LEFT JOIN users u ON u.id = d.sua_boi WHERE d.class_id = ? AND d.student_id = ?',
     ).get(classId, studentId) as any;
     if (input.luc !== undefined && (input.luc ?? null) !== (cu?.sua_luc ?? null)) {
-      throw loi(409, 'Đã có người sửa lúc {luc} ({ai}) — bấm Lưu lần nữa để ghi đè', { luc: gioNgay(cu?.sua_luc), ai: cu?.boi ?? '—' }, { luc: cu?.sua_luc ?? null });
+      throw loi(409, 'Đã có người sửa lúc {luc} ({ai}) — bấm Lưu lần nữa để ghi đè', { luc: gioNgay(cu?.sua_luc), ai: cu?.boi ?? O_TRONG }, { luc: cu?.sua_luc ?? null });
     }
     const deXuat = (cu?.de_xuat ?? null) as string | null;
     if (cu && cu.nhan_xet === nhanXet) return { nhanXet, deXuat, doi: false, luc: cu.sua_luc as string };
@@ -97,7 +97,7 @@ export function ghiDanhGiaDauRa(p: Principal, classId: number, studentId: number
 
 /** `HH:MM dd/mm` giờ Việt Nam — câu 409. */
 const gioNgay = (iso: string | null | undefined) => {
-  if (!iso) return '—';
+  if (!iso) return O_TRONG;
   const v = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hour12: false })
     .formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
   return `${v.hour}:${v.minute} ${v.day}/${v.month}`;

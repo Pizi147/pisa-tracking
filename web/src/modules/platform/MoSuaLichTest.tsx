@@ -7,6 +7,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { Card, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { t } from '@shared/i18n/index.ts';
+import { O_TRONG } from '@shared/domain/index.ts';
 
 type TrangThai = { bat: boolean; nguoi: string | null; luc: string | null };
 
@@ -50,7 +51,7 @@ export function MoSuaLichTest() {
         <NutLuat label={t('Mở sửa lịch Test')}>{t('Mở: GVCN (lớp mình), Admin, Head sửa được lịch Test kể cả Thứ Sáu – CN.')}</NutLuat></h2>
       {data.bat && (
         <span className="min-w-0 break-words text-sm text-slate-300" role="status">
-          {t('Bật bởi {nguoi} lúc {luc}', { nguoi: data.nguoi ?? '—', luc: data.luc ? fmtDateTime(data.luc) : '—' })}
+          {t('Bật bởi {nguoi} lúc {luc}', { nguoi: data.nguoi ?? O_TRONG, luc: data.luc ? fmtDateTime(data.luc) : O_TRONG })}
         </span>
       )}
       <button type="button" role="switch" aria-checked={data.bat} disabled={busy} aria-busy={busy || undefined}

@@ -1,4 +1,4 @@
-import { ngayTep } from '@shared/domain/index.ts';
+import { O_TRONG, ngayTep } from '@shared/domain/index.ts';
 import { Fragment, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
@@ -13,6 +13,7 @@ import { tenTepXuat } from './xuatV2.ts';
 import {
   COT_XUAT_HV_CAN_CHU_Y, KHOA_LOAI_XU_LY, THANG, nhanKhoang, duongHoSoHocVien, nhanLoaiXuLy, nhanSoVoiTruoc, ngay, coViPhamLop,
   type DongHvCanChuY, type DongLopViPham, type YThucPhanTichKetQua, bacDu, bacNgan } from '@shared/domain/index.ts';
+import { OTrong } from '../../ui/Nhan.tsx';
 
 /**
  * Ý THỨC (PR-UX4, mockup 16 §5; PR-YT4 K1-25) — HAI danh sách: "Học viên cần chú ý" (em Quá hạn · Bắt buộc xử lý · Chờ QL duyệt, kèm bậc
@@ -64,7 +65,7 @@ export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) 
         `${x.bienPhapGanNhat != null ? bacNgan(dich(x.bienPhapGanNhat)) : ''}${x.lanXuLyMoi ? ` ${t('(mới hơn: {ten} · {nhan})', { ten: bacNgan(dich(x.lanXuLyMoi.ten)), nhan: dich(x.lanXuLyMoi.nhan) })}` : ''}`, x.ngay ? ngay(x.ngay, demoDate) : '']),
     ];
     const dongLop = (x: DongLopViPham, thut: boolean): (string | number)[] => [
-      `${thut ? '  ' : ''}${dich(x.nhan)}`, x.viPham, x.chuaXuLy, x.hvCoViPham, x.siSo ?? '', nhanSoVoiTruoc(x.soVoiTruoc).chu, x.gvcn ?? '',
+      `${thut ? '  ' : ''}${dich(x.nhan)}`, x.viPham, x.chuaXuLy, x.hvCoViPham, x.siSo ?? '', x.soVoiTruoc === null ? '—' : nhanSoVoiTruoc(x.soVoiTruoc).chu, x.gvcn ?? '',
     ];
     const lop: (string | number)[][] = [
       [t('Lớp nhiều vi phạm · {moTa}', { moTa })], [],
@@ -124,11 +125,11 @@ export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) 
     <TheDong key={x.studentId}
       dau={<Link to={duongHoSoHocVien(x.studentId, { tab: 'y-thuc' })} className="ten-hv ten-ho-so min-w-0">{x.ten}</Link>}
       dong={[
-        { nhan: t('Lớp'), noiDung: x.lop ?? '—' },
+        { nhan: t('Lớp'), noiDung: x.lop ?? O_TRONG },
         { nhan: t('Vi phạm'), noiDung: <OSo giaTri={x.viPham} nguon={nguon(`hv:${x.studentId}`, 'vi-pham')} tieuDe={t('{ten} · vi phạm', { ten: x.ten })} /> },
         { nhan: t('Chưa xử lý'), noiDung: <OSo giaTri={x.chuaXuLy} nguon={nguon(`hv:${x.studentId}`, 'chua-xu-ly')} tieuDe={t('{ten} · chưa xử lý', { ten: x.ten })} className={mauCx(x)} /> },
         { nhan: t('Bậc'), noiDung: bac(x) },
-        { nhan: t('Lần gần nhất'), noiDung: <>{x.bienPhapGanNhat ? `${bacDu(dich(x.bienPhapGanNhat))}${x.ngay ? ` · ${ngay(x.ngay, demoDate)}` : ''}` : !x.lanXuLyMoi && <span className="text-faint">—</span>}
+        { nhan: t('Lần gần nhất'), noiDung: <>{x.bienPhapGanNhat ? `${bacDu(dich(x.bienPhapGanNhat))}${x.ngay ? ` · ${ngay(x.ngay, demoDate)}` : ''}` : !x.lanXuLyMoi && <OTrong />}
           {x.lanXuLyMoi && <div className="text-muted">{bacDu(dich(x.lanXuLyMoi.ten))} · {dich(x.lanXuLyMoi.nhan)}</div>}</> },
       ]} />
   );
@@ -174,7 +175,7 @@ export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) 
               <td className="td text-center tabular-nums"><OSo giaTri={x.chuaXuLy} nguon={nguon(`hv:${x.studentId}`, 'chua-xu-ly')} tieuDe={t('{ten} · chưa xử lý', { ten: x.ten })} className={mauCx(x)} /></td>
               <td className="td">{bac(x)}</td>
               <td className="td whitespace-normal text-slate-300">
-                {x.bienPhapGanNhat ? `${bacDu(dich(x.bienPhapGanNhat))}${x.ngay ? ` · ${ngay(x.ngay, demoDate)}` : ''}` : !x.lanXuLyMoi && <span className="text-faint">—</span>}
+                {x.bienPhapGanNhat ? `${bacDu(dich(x.bienPhapGanNhat))}${x.ngay ? ` · ${ngay(x.ngay, demoDate)}` : ''}` : !x.lanXuLyMoi && <OTrong />}
                 {x.lanXuLyMoi && <div className={x.bienPhapGanNhat ? 'text-xs text-muted' : ''}>{bacDu(dich(x.lanXuLyMoi.ten))} · {dich(x.lanXuLyMoi.nhan)}</div>}
               </td>
             </tr>

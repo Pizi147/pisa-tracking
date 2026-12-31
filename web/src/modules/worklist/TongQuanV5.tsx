@@ -6,10 +6,10 @@ import { OChiSo } from '../../ui/ui.tsx';
 import { OSo } from '../../ui/OSo.tsx';
 import { DaiChiSo as DaiChiSoMong, ODai, SoDen as SoDenDai, SoTinh } from '../../ui/DaiChiSo.tsx';
 import { LOP_OSO, VUNG_BAM_SO } from '../../ui/SoLieu.tsx';
-import { CHIP_SOS, lopSos } from '../../ui/Nhan.tsx';
+import { OTrong, CHIP_SOS, lopSos } from '../../ui/Nhan.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { rateView, thamSoCt, tuanLich, type ChuongTrinh, type PhanTichGvKq, type OPtGv } from '@shared/domain/index.ts';
+import { O_TRONG, rateView, thamSoCt, tuanLich, type ChuongTrinh, type PhanTichGvKq, type OPtGv } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /**
@@ -69,11 +69,11 @@ export function ChiSo({ ten, tenNgan, giaTri, mau, ky, luat }: { ten: string; /*
 /** % to gạch chân bấm mở panel đúng tập; mẫu 0 → "Chưa có dữ liệu" (T19), không "0 %". */
 export function PhanTram({ x, nguon, tieuDe, gon, vung, className }: { x: TyLeV5 | null; nguon: string; tieuDe: string; /** Ô bảng: mẫu 0 → "—" (chữ đầy đủ cho trình đọc màn). */ gon?: boolean; vung?: string;
   /** O-TQ-BAM: `so-chinh` = số chính của ô chỉ số — cả ô bấm mở panel này. */ className?: string }) {
-  if (!x) return <span className="text-slate-500">—</span>;
+  if (!x) return <OTrong />;
   const v = rateView(x.dat, x.mau);
-  if (v.kind !== 'value') return gon ? <span className="text-slate-500" title={t('Chưa có dữ liệu')} aria-label={t('Chưa có dữ liệu')}>—</span>
+  if (v.kind !== 'value') return gon ? <span className="text-slate-500" title={t('Chưa có dữ liệu')} aria-label={t('Chưa có dữ liệu')}>{O_TRONG}</span>
     : <ChuaCoDl />;
-  return <OSo giaTri={x.mau} nhan={`${x.pt ?? v.percent} %`} nguon={nguon} tieuDe={tieuDe} vung={vung} className={className} />;
+  return <OSo giaTri={x.mau} nhan={`${x.pt ?? v.percent}\u00a0%`} nguon={nguon} tieuDe={tieuDe} vung={vung} className={className} />;
 }
 /** V8-TQ (mockup `.chua-dl`): "– Chưa có dữ liệu" là viên viền đứt — cùng dáng "Chưa đủ dữ liệu", không chữ đậm trơn. */
 export const ChuaCoDl = () => (
@@ -220,7 +220,7 @@ export function DaiChiSoTvv({ chiSo, em }: { chiSo: ChiSoTvv | undefined; em: re
       <ODai nhan={t('Trao đổi với PH đúng hạn')} title={chiSo ? kyChu(chiSo.ky) : undefined} luat={t('Việc Trao đổi với PH đã báo trước hạn / việc Trao đổi với PH phát sinh trong kỳ.')}
         phu={chiSo && chiSo.baoPh.treXong > 0 ? t('xong trễ {n}', { n: chiSo.baoPh.treXong }) : undefined}>
         {!chiSo ? <SoTinh n="…" /> : chiSo.baoPh.tong ? <PhanTram x={{ dat: chiSo.baoPh.dung, mau: chiSo.baoPh.tong }} nguon="/tong-quan/tvv/o?o=bao-ph" tieuDe={t('Trao đổi với PH đúng hạn')} />
-          : <span aria-label={t('Chưa có dữ liệu')}><SoTinh n="—" /></span>}
+          : <span aria-label={t('Chưa có dữ liệu')}><SoTinh n={O_TRONG} /></span>}
       </ODai>
       <ODai nhan={t('Thi tháng này')} luat={LUAT_THI}>{chiSo ? <SoDenDai n={chiSo.thiThangNay} to="/hoc-vien?phamVi=cua-toi&thi=1" /> : <SoTinh n="…" />}</ODai>
       <ODai nhan={t('Chờ KQ')} title={t('Chờ KQ thi thật')}>{em ? <SoDenDai n={choKq} to={den('da-thi')} /> : <SoTinh n="…" />}</ODai>

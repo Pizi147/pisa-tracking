@@ -7,10 +7,10 @@ import { useNgayNghiepVu } from '../../../ui/ngayNghiepVu.ts';
 import { KhungPanel, Khoi, boChuRoi } from '../../../ui/KhungPanel.tsx';
 import { useLoiForm } from '../../../ui/loiForm.tsx';
 import { ChonLop } from '../../../ui/ChonLop.tsx';
-import { Nhan, type ToneNhan } from '../../../ui/Nhan.tsx';
+import { OTrong, Nhan, type ToneNhan } from '../../../ui/Nhan.tsx';
 import { useToast } from '../../../ui/Toast.tsx';
 import { NutChon } from '../../../ui/ui.tsx';
-import {
+import { O_TRONG,
   LOP_HET_KHOA, emGiuLaiSauLuu, gomBaiXemTruoc, gomChip, mondayOfDate, kyHieuLop, nhanTuanKhoa, tenMon, tenMonNgan, tomTatHangLoat, tuanLich, tuanMt0DienSan,
   type BaiXemTruoc, type DongHangLoat, type KyNangKH,
   dsLoi,
@@ -385,7 +385,7 @@ function DongXemTruoc({ d, ct }: { d: DongHangLoat; ct: string | null }) {
     return (
       <tr className="border-t" style={{ borderColor: 'var(--line)' }}>
         <td className="ten-hv py-1.5 pr-2 text-slate-200">{d.ten}</td>
-        <td className="py-1.5">—</td><td className="py-1.5">—</td>
+        <td className="py-1.5"><OTrong /></td><td className="py-1.5"><OTrong /></td>
         <td className="py-1.5"><Nhan tone="bad">{t('Chặn')}</Nhan> <span className="text-slate-400" title={d.loi ?? ''}>{d.loi}</span></td>
       </tr>
     );
@@ -398,7 +398,7 @@ function DongXemTruoc({ d, ct }: { d: DongHangLoat; ct: string | null }) {
           <tr key={i} className={i === 0 ? 'border-t' : ''} style={{ borderColor: 'var(--line)' }}>
             <td className="ten-hv py-1.5 pr-2 text-slate-200">{i === 0 ? d.ten : ''}</td>
             <td className="py-1.5 font-bold text-slate-300">{g.kyNang.map((k) => tenMonNgan(ct, k)).join(' ')}</td>
-            <td className="py-1.5 text-slate-300">{g.tu ? tuanLich(g.tu) : '—'} → {g.den ? tuanLich(g.den) : '—'}</td>
+            <td className="py-1.5 text-slate-300">{g.tu ? tuanLich(g.tu) : O_TRONG} → {g.den ? tuanLich(g.den) : O_TRONG}</td>
             <td className="min-w-0 py-1.5">
               <span className="flex min-w-0 items-center gap-1.5">
                 <Nhan tone={t.tone}>{t.chu}</Nhan>

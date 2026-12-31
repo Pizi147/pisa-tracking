@@ -1,6 +1,6 @@
 import { chuCaseTamTheoLop, oCuaHangMuc, phanCongCuaLuot, suggestCaseOwner } from './owner.ts';
 import { db, docTruocGhi, henTruocCommit } from '../db.ts';
-import { BO_MT_THEM_SQL,
+import { O_TRONG, BO_MT_THEM_SQL,
   ENTRY_SKILLS, ENTRY_SKILL_LABEL,
   DUOI_KY_VONG_KCK, LY_DO_CHO_DUYET_BO, SIGNAL_WITHDRAW_SCORE_FIXED, SOS_LABEL, SYSTEM_CLOSE_REASON_LABEL, caseDedupKey, categoryOf, hanXacNhan, khongKyVong, luotSinhViec,
   type CaseCategory, type EntrySkill, type MilestoneKind, type SosLevel,
@@ -606,7 +606,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
       title: `MT${attempt.attempt_no}: ${kck ? DUOI_KY_VONG_KCK : SOS_LABEL[result.sosLevel!]}`,
       detail: [
         result.overall !== null ? `Overall ${fmtBand(result.overall)}` : null,
-        `kỳ vọng ${result.expectation ?? '—'}`,
+        `kỳ vọng ${result.expectation ?? O_TRONG}`,
         failing.map((s) => ENTRY_SKILL_LABEL[s]).join(', '),
         result.provisional ? `mới có ${result.scoredRequired}/${result.required.length} kỹ năng` : null,
       ].filter(Boolean).join(' · '),

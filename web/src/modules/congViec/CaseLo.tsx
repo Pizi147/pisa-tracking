@@ -9,7 +9,7 @@ import { DaiDaXoa } from '../cases/TaiCho.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { gomTheoCase, khoaCaseLo, tenViecCaseTheoNhom, tenViecDu } from '@shared/domain/index.ts';
 import { tenKyNangViec } from '@shared/domain/index.ts';
-import { ChipHan } from '../../ui/Nhan.tsx';
+import { OTrong, ChipHan } from '../../ui/Nhan.tsx';
 import { LOAI_HAN_CUA_VIEC } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { CotDsHv } from '../../ui/CotDsHv.tsx';
@@ -185,7 +185,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
 
   const chan = {
     tuHoi: true,   // `dongPanel` đã hỏi tại đúng thân đang giữ chữ
-    trai: <span className="text-[13px] text-dim">{t('còn {n} / {m} HV', { n: conLai, m: hvs.length })}</span>,
+    trai: <span className="text-[13px] text-dim">{t('còn {n}/{m} HV', { n: conLai, m: hvs.length })}</span>,
     phu: <>{hvs.length > 1 && conLai > 0 && <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={sauHv}>{t('HV tiếp ›')}</button>}
       {onTiep && conLai === 0 && <NutTiep onClick={onTiep} />}</>,
   };
@@ -197,7 +197,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
       <div className="kgv mt-4">
         <div className="kgv-o kgv-pt"><span className="kgv-nhan">{t('Phụ trách')}</span><span className="kgv-gt"><NguoiAnh id={it.owner ? it.ownerId : toiId} ten={it.owner ?? (toi ? `${toi} (${t('bạn')})` : t('Bạn'))} /></span></div>
         {td.o && <div className="kgv-o kgv-theo">{td.o}</div>}
-        <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">{it.due ? <ChipHan loai={LOAI_HAN_CUA_VIEC[it.group] ?? 'viec-van-hanh'} han={it.due} ky={it.ky} /> : <span className="text-faint">—</span>}
+        <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">{it.due ? <ChipHan loai={LOAI_HAN_CUA_VIEC[it.group] ?? 'viec-van-hanh'} han={it.due} ky={it.ky} /> : <OTrong />}
           <KhanDongCtx.Provider value={khan}><NutKhanDong /></KhanDongCtx.Provider></span></div>
       </div>
       <div className="cs-lo pt-4">

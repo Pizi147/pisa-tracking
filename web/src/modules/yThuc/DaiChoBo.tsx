@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ngayNgan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { api, invalidate } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
@@ -21,7 +22,7 @@ export function DaiChoBo({ yc, han, lyDo, xin, nhan, nut = t('Rút lại'), onXo
   };
   return (
     <span className="cho-xoa w-full">
-      <span><b>{nhan}</b>{han ? ` · ${t('hết {ngay}', { ngay: `${han.slice(8, 10)}/${han.slice(5, 7)}` })}` : ''}{lyDo ? ` · ${lyDo}` : ''}</span>
+      <span><b>{nhan}</b>{han ? ` · ${t('hết {ngay}', { ngay: ngayNgan(han) })}` : ''}{lyDo ? ` · ${lyDo}` : ''}</span>
       {(onSua || (yc && nut && xin === toi)) && <span className="phai flex gap-3">
         {onSua && <button type="button" className="link-nho min-h-[44px] sm:min-h-0" onClick={onSua}>{t('Sửa')}</button>}
         {yc && nut && xin === toi && <button type="button" className="link-nho min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void rut()}>{busy ? t('Đang lưu…') : nut}</button>}</span>}

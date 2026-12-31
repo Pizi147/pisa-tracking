@@ -10,7 +10,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { ErrorState, NutChon } from '../../ui/ui.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { LuoiTaoLop, chuongTrinhThuong, dongMoi, type TrangThaiLuoi } from './LuoiTaoLop.tsx';
-import {
+import { O_TRONG,
   CHO_TAO_PRE_FOU, ENTRY_SKILLS, PROGRAMME_TEMPLATES,
   ATTEMPT_KIND_SHORT, chonKhiDoiTach, dienTheoGvcn, docBaiTest, dsBai, chuanHoaMaLop, dsLoi, ghepMaLop, kiemPhanCong, kiemSoLop, kyHieuLop, kyNangGoiY, locSoLop, nhanDayDuoc, oPhanCong, slotsTuO,
   type LoiPhanCong, type LoiTruong, type NguoiChon, type OPhanCong,
@@ -197,7 +197,7 @@ export function ClassCreatePanel({ onClose, onDone, macDinh, moHoSo, khoa, quayL
         {khoa ? (
           <div className="grid grid-cols-2 gap-2.5">
             <Truong nhan={t('Chương trình')}><input className="field w-full" value={kieu === 'FT' ? 'Fast Track' : kyHieuLop(ct, lt) ?? ct} disabled /></Truong>
-            <Truong nhan={t('Chi nhánh')}><input className="field w-full" value={branch?.name ?? (cnDangTai ? '…' : '—')} disabled /></Truong>
+            <Truong nhan={t('Chi nhánh')}><input className="field w-full" value={branch?.name ?? (cnDangTai ? '…' : O_TRONG)} disabled /></Truong>
             {kieu === 'FT' && (
               <div className="col-span-2"><Truong nhan={t('Lịch MT mặc định')} as="div">
                 <PhanDoan nhan={t('Lịch MT mặc định')} giaTri={loTrinh} onChon={setLoTrinh} muc={(routes.data ?? []).map((r) => ({ v: r.code, nhan: r.code, title: r.name }))} />

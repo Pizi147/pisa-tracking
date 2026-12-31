@@ -4,7 +4,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
-import { INTERVENTION_KIND_LABEL, tenKhac, tenMon, tuanLich } from '@shared/domain/index.ts';
+import { O_TRONG, INTERVENTION_KIND_LABEL, tenKhac, tenMon, tuanLich } from '@shared/domain/index.ts';
 import type { CaseDetail } from './CasePanel.tsx';
 
 /** `GET /cases/:id` → `banGiao` (máy chủ `caseDetail`, N140 PR-A2). */
@@ -24,7 +24,7 @@ export function DongDoiGv({ data }: { data: CaseDetail }) {
   return (
     <>
       {data.nhanTu && <p className="cs-dong"><b>{t('Nhận từ {ten}', { ten: data.nhanTu.ten })}</b><span className="tabular-nums">{tuanLich(data.nhanTu.ngay, homNay)} · {chuViDoi(data.nhanTu.vi)}</span></p>}
-      {cho ? <p className="cs-dong canh"><b>{t('Chờ phân công GV')}</b><span>{t('{ten} giữ Case tới khi {lop} có GV {mon}', { ten: cho.nguoiCu ?? '—', lop: cho.lop ?? '—', mon })}</span></p>
+      {cho ? <p className="cs-dong canh"><b>{t('Chờ phân công GV')}</b><span>{t('{ten} giữ Case tới khi {lop} có GV {mon}', { ten: cho.nguoiCu ?? O_TRONG, lop: cho.lop ?? O_TRONG, mon })}</span></p>
         : data.choGvMon && <p className="cs-dong canh"><b>{t('Chờ phân công GV {mon}', { mon })}</b></p>}
     </>
   );
@@ -90,7 +90,7 @@ export function KhoiBanGiao({ data, toi, onDoi }: { data: CaseDetail; toi: numbe
 
   if (bg.trangThai === 'giu') {
     const cuLaToi = data.ownerUserId != null && data.ownerUserId === toi;
-    const chuDong = cuLaToi ? t('Bạn giữ Case tới hết kỳ cuối') : t('Đang ở {ten} tới hết kỳ cuối', { ten: bg.nguoiCu ?? '—' });
+    const chuDong = cuLaToi ? t('Bạn giữ Case tới hết kỳ cuối') : t('Đang ở {ten} tới hết kỳ cuối', { ten: bg.nguoiCu ?? O_TRONG });
     /* Vá #2689: Head mở "Bàn giao ngay" → cùng khung viền hộp người nhận (việc làm, không phải dải chỉ xem). */
     if (mo) return (
       <div className={KHUNG} style={KHUNG_MAU}>
@@ -109,30 +109,30 @@ export function KhoiBanGiao({ data, toi, onDoi }: { data: CaseDetail; toi: numbe
     );
   }
 
-  const cu = bg.nguoiCu ?? '—';
+  const cu = bg.nguoiCu ?? O_TRONG;
   /* PTA 07/12: Dừng hẳn huỷ MỌI PA đang chạy (cả PA Bổ trợ GV khác giữ) — hộp nêu đúng PA + người giữ; Hoàn tác khôi phục cả PA. */
   const paHuy = (data.interventions ?? []).filter((x: any) => x.status === 'planned' || x.status === 'started')
     .map((x: any) => [tenKhac(x) || dichDu(x.description) || dich(INTERVENTION_KIND_LABEL[x.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? x.kind), x.performer].filter(Boolean).join(' · '));
   const han = ngan(bg.han);
-  if (!bg.coTheChon) return <p className="bao-chi-xem m-0 mt-4">{t('Chờ {ten} nhận Case từ {cu} · chọn trước {ngay}', { ten: bg.nguoiNhan ?? '—', cu, ngay: han })}</p>;
+  if (!bg.coTheChon) return <p className="bao-chi-xem m-0 mt-4">{t('Chờ {ten} nhận Case từ {cu} · chọn trước {ngay}', { ten: bg.nguoiNhan ?? O_TRONG, cu, ngay: han })}</p>;
   return (
     <div className={KHUNG} style={KHUNG_MAU}>
       <span className="text-[13px] font-semibold">{bg.laNguoiNhan ? t('Nhận Case từ {cu} · chọn trước {ngay}', { cu, ngay: han })
-        : t('{ten} nhận Case từ {cu} · chọn trước {ngay}', { ten: bg.nguoiNhan ?? '—', cu, ngay: han })}</span>
+        : t('{ten} nhận Case từ {cu} · chọn trước {ngay}', { ten: bg.nguoiNhan ?? O_TRONG, cu, ngay: han })}</span>
       {mo && paHuy.length > 0 && <div className="text-[13px] text-slate-200">{t('PA đang chạy sẽ huỷ:')}
         <ul className="m-0 mt-1 grid gap-0.5 pl-5">{paHuy.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
       {mo ? oLyDo(t('Lý do dừng (không bắt buộc)'), false, t('Dừng hẳn Case'),
         () => void gui('nhan', { chon: 'dung', lyDo: lyDo.trim() || undefined }, t('Đã dừng Case'), 'nhan/hoan-tac'), 'btn-danger') : (
         <span className="flex flex-wrap items-center gap-2">
           <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" disabled={busy}
-            onClick={() => void gui('nhan', { chon: 'tiep_tuc' }, bg.laNguoiNhan ? t('Đã nhận Case') : t('Đã giao Case cho {ten}', { ten: bg.nguoiNhan ?? '—' }), 'nhan/hoan-tac')}>
+            onClick={() => void gui('nhan', { chon: 'tiep_tuc' }, bg.laNguoiNhan ? t('Đã nhận Case') : t('Đã giao Case cho {ten}', { ten: bg.nguoiNhan ?? O_TRONG }), 'nhan/hoan-tac')}>
             {busy ? t('Đang lưu…') : t('Tiếp tục')}</button>
           <button ref={nutMo} type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => setMo(true)}>{t('Dừng hẳn…')}</button>
         </span>
       )}
       {/* Vá #2689 (chủ SP 07/12, L15: panel không nút giải thích): một câu hậu quả của Tiếp tục, ngay dưới lựa chọn. */}
       {!mo && <span className="text-[13px] text-slate-300">{bg.laNguoiNhan ? t('Bạn thành người phụ trách Case và nhận các PA đang chạy (PA Bổ trợ vẫn ở người dạy).')
-        : t('{ten} thành người phụ trách Case và nhận các PA đang chạy (PA Bổ trợ vẫn ở người dạy).', { ten: bg.nguoiNhan ?? '—' })}</span>}
+        : t('{ten} thành người phụ trách Case và nhận các PA đang chạy (PA Bổ trợ vẫn ở người dạy).', { ten: bg.nguoiNhan ?? O_TRONG })}</span>}
       {baoLoi}
     </div>
   );

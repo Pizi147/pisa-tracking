@@ -83,7 +83,7 @@ export function oThiThat(p: Principal, f: LocKetQuaThi & { o: string }): {
     const theoId = new Map(ds.map((x) => [x.kq.cycleId, x]));
     rows = (g?.ds ?? []).filter((x) => m[6] === 'hv' || x.muc === m[6]).map((x) => dong(theoId.get(x.cycleId)!));
     /* V2: "6 / 11 HV Chưa đạt" — số em của nhóm / em của dòng GV (không trọng số). */
-    if (g && m[6] !== 'hv') dem = t('{a} / {b} HV {nhan}', { a: rows.length, b: g.hv, nhan: NHAN_MUC[m[6] as 'fail'] });
+    if (g && m[6] !== 'hv') dem = t('{a}/{b} HV {nhan}', { a: rows.length, b: g.hv, nhan: NHAN_MUC[m[6] as 'fail'] });
     nhan = `${NHAN_MUC[m[6] as 'hv']} · ${NHAN_KN[kn]}`;
     knNhan = NHAN_KN[kn];
   }

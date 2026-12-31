@@ -11,7 +11,7 @@ import { useDaXemHd } from '../huongDan/daXemHd.ts';
 import { MO_CHUONG, MO_HD } from '../../lib/hdNgCanh.ts';
 import { datSoTab } from '../../lib/quayLai.ts';
 import { useManHinh } from '../../ui/TheDong.tsx';
-import { buocDanhSach, chuanHoaMaLop, chucDanhHien, ngayTheoGioVN, nhanPhamVi } from '@shared/domain/index.ts';
+import { tiSo, buocDanhSach, chuanHoaMaLop, chucDanhHien, ngayTheoGioVN, nhanPhamVi } from '@shared/domain/index.ts';
 import type { ViecChuong } from './HopChuong.tsx';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -227,7 +227,7 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
         </button>
       </li>
     )) }] : []),
-    { key: 'lop', ten: t('Lớp'), so: lops.length, tong: lopKhop.length > lops.length ? `${lops.length} / ${lopKhop.length}` : null, dong: lops.map((l, j) => (
+    { key: 'lop', ten: t('Lớp'), so: lops.length, tong: lopKhop.length > lops.length ? tiSo(lops.length, lopKhop.length) : null, dong: lops.map((l, j) => (
       <li key={`lop${l.id}`} role="none">
         <button {...nutMuc(hits.length + lopKhac.length + j)}>
           <span className="font-semibold text-slate-100">{l.code}</span>

@@ -1,5 +1,5 @@
 import { db } from '../db.ts';
-import { TU_TOAN_BO, ngayTheoGioVN,
+import { ngayNgan, O_TRONG, TU_TOAN_BO, ngayTheoGioVN,
   XU_LY_STATUS_LABEL, bacHoacNgoaiThang, khoaLoaiXuLy, nhanLoaiXuLy, tachTenMoTa, VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL,
   type DongViPham, type DongViPhamEm, type DongViPhamLop, type ChuongTrinh, type DongHvCanChuY, type DongLopViPham, type ViolationCategory, type YThucPhanTichKetQua,
   nhomViPham,
@@ -282,7 +282,7 @@ function dongViPham(r: Tinh, ids: readonly number[]): MetricRow[] {
     const viPham: DongViPham = {
       id, studentId: v.student_id, ten: v.full_name, classId: v.class_id ?? null, lop: v.lop ?? '', ngay: String(v.occurred_on).slice(0, 10),
       nhom: nhanNhomViPham(nhomViPham(v)), moTa: [tm.ten, chuMotDong(tm.moTa)].filter(Boolean).join(' — '),   // N174: bảng = chữ trơn một dòng
-      nguoiGhi: v.nguoi ?? null, trangThai: tt?.nhan ?? '—', trangThaiT: tt?.t ?? null, han: tt?.han ?? null,   // SUA-GOP-2511 (PTA rà #2150 P1): CÙNG hàm với nhãn Xử lý (`trangThaiViPham`) — dời mốc lớp / cấu hình hạn đổi theo
+      nguoiGhi: v.nguoi ?? null, trangThai: tt?.nhan ?? O_TRONG, trangThaiT: tt?.t ?? null, han: tt?.han ?? null,   // SUA-GOP-2511 (PTA rà #2150 P1): CÙNG hàm với nhãn Xử lý (`trangThaiViPham`) — dời mốc lớp / cấu hình hạn đổi theo
     };
     return { id, title: v.full_name, sub: '', href: `/hoc-vien/${v.student_id}`, viPham } as MetricRow;
   }).sort((a: any, b: any) => b.viPham.ngay.localeCompare(a.viPham.ngay) || a.id - b.id);
@@ -301,7 +301,7 @@ function dongViPhamEm(r: Tinh, ids: readonly number[], vpCua?: (sid: number) => 
     const viPhamEm: DongViPhamEm = {
       studentId: sid, ten: ten.get(sid) ?? `#${sid}`, lop: r.lopCuaHv.get(sid) ?? null, viPham: dem.vp.length, chuaXuLy: dem.chua.length,
       bac: h?.bac ?? (em ? bacHoacNgoaiThang(em.bac, em.xuLy, em.rf) : null),
-      lanXuLy: gan ? `${nhanLoaiXuLy(gan.kind, gan.customName)} · ${gan.performedOn!.slice(8, 10)}/${gan.performedOn!.slice(5, 7)}` : null,
+      lanXuLy: gan ? `${nhanLoaiXuLy(gan.kind, gan.customName)} · ${ngayNgan(gan.performedOn)}` : null,
     };
     return { id: sid, title: viPhamEm.ten, sub: '', href: `/hoc-vien/${sid}`, viPhamEm } as MetricRow;
   }).sort((a: any, b: any) => b.viPhamEm.chuaXuLy - a.viPhamEm.chuaXuLy || b.viPhamEm.viPham - a.viPhamEm.viPham || a.viPhamEm.ten.localeCompare(b.viPhamEm.ten, 'vi'));

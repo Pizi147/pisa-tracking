@@ -9,6 +9,7 @@ import { ngay } from './hienThiNgay.ts';
 import { TRANG_THAI_VP, type TrangThaiVp, VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, VIOLATION_SKILL_LABEL, type ViolationCategory } from './yThuc.ts';
 import { tenMon } from './normal.ts';
 import { t } from '../i18n/index.ts';
+import { O_TRONG } from './display.ts';
 
 // ---------------------------------------------------------------- Q8: đếm lần sửa + nhãn lịch sử vi phạm
 
@@ -58,7 +59,7 @@ export function nhanLichSuViPham(h: LichSuViPhamRow, homNay?: string | null): { 
   if (h.field === 'de_xuat_nang_bac') return { truong: '', cu: '', moi: h.newValue === '1' ? t('Đề xuất nâng bậc') : t('Bỏ đề xuất nâng bậc') };
   if (tl) return { truong: '', cu: '', moi: h.newValue ? `${tl} «${h.newValue}»` : tl };
   const dich = (v: string | null): string => {
-    if (v === null) return '—';
+    if (v === null) return O_TRONG;
     /* N82: nhiều nhóm / kỹ năng lưu "a,b" — dịch từng mã, nối " · ". */
     if (h.field === 'category') return v.split(',').map((x) => VIOLATION_CATEGORY_LABEL[x as ViolationCategory] ?? x).join(' · ');
     if (h.field === 'skill') return v.split(',').map((x) => VIOLATION_SKILL_LABEL[x] ?? tenMon(null, x)).join(' · ');
