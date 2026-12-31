@@ -28,3 +28,26 @@ Nền: `claude/dot-78b-so-thoi-gian`. Hai phần chạy cùng lúc, không chung
 
 **N593, cách làm:** `overallTam` đã có, nay chỉ dùng khi `dv.mt0`. Mở rộng cho điểm nhập tay ở MỘT chỗ dùng chung, trả kèm cờ tạm và số kỹ năng có điểm; không thêm câu SQL, không migrate. Cách đã bỏ: ghi số tạm vào `baseline_score` (MT0 sẽ không còn nối vào lộ trình vì cột đã có số, và không phân biệt được số tạm với số thật).
 **Phép kiểm N593:** chỉ L, R · một kỹ năng · đủ bốn · thiếu nhưng có Overall nhập tay (giữ số nhập tay) · có MT0 (MT0 thắng) · lớp thường không đổi · kỳ vọng, SOS không đổi · Hồ sơ lớp và Hồ sơ HV cùng số.
+
+## 78e · Lưới chấm lớp thường gọn lại (N594 ②, N595). CHỜ CHỦ SP CHỌN PHƯƠNG ÁN, chưa code
+
+Mẫu: `thiet-ke/v80/luoi-cham.html`. Năm phương án trên cùng khung cũ (cặp ô "25 / 40" giữa cột, viên Kết quả, ngày sinh dưới tên); PTA khuyên **B**.
+
+| | Ô điểm | Khác bản đang chạy |
+|---|---|---|
+| A | hai khung "25 / 40" | chỉ bớt chữ |
+| **B** | khung ở số câu đúng, "/ 40" chữ mờ, bấm vào vẫn sửa | bớt một khung mỗi ô |
+| C | hai số chung một khung | như trên |
+| D | như B, điểm đã có thì bỏ khung, rê vào mới hiện | còn khung là còn phải chấm |
+| E | chỉ số câu đúng, tổng ở đầu cột | xa bản cũ nhất, giống lưới Fast Track |
+
+**Chung cho mọi phương án**
+- Bỏ dưới ô: "vắng W3 DEC", "Quá hạn …" (hạn đã đỏ ở hàng lớp), tuần đã thi. Cả ba vào `title` của ô.
+- Kết quả: viên "2/3 môn đạt", bỏ nhãn Case và dòng "còn … chưa chấm · quá hạn"; Final giữ %. Chưa chấm đủ môn thì màu thường; đủ môn thì xanh khi đạt hết, đỏ khi không môn nào đạt và có môn dưới "Học lại dưới", còn lại màu thường (hai lượt soi ba vai cùng báo tô màu sớm làm TVV báo nhầm PH).
+- Đầu cột: "/40" chỉ còn ở phương án E.
+- Giữ: Vắng và "Đã lưu · Hoàn tác" đứng ở chỗ ô tổng khi con trỏ trong ô, ⋯, Nhận xét, Tổng số câu, gõ "-", Enter, mũi tên, chấm trùng, ô "W1 JAN" thi tuần khác, "Vắng", "Đã huỷ".
+- HV đã vắng một lần: nút ghi "Vắng → huỷ" (nay "Vắng → huỷ bài"), vì chữ "vắng W3 DEC" không còn trên mặt màn. Trong ô có chữ mờ "vắng", mất khi con trỏ vào (đề xuất, có công tắc trong mẫu); N410 bỏ dấu "-" vì GV không biết gõ tiếp thế nào, nên phải là chữ mờ, gõ đè được.
+- Tab đi thẳng ô điểm kế (B tới E); lưu xong con trỏ vẫn ở ô kế; bấm Hoàn tác ô trước thì chữ đang gõ ở ô khác phải được lưu trước; sai số thì Tab và Enter cùng đứng lại. Có phép kiểm cho cả ba. "✓ Hoàn tác" đứng sau tổng, không che. Người chỉ xem: số trơn như nay.
+
+**Tệp:** `web/src/modules/cham/LuoiThuong.tsx` (hàng, `KetQua`), `web/src/modules/fasttrack/ScoreEntry.tsx` (`ODiemThuong`), `index.css` (`.o-canh`, `.che-tong`). Lưới trong panel việc (`motDong`) và màn một kỹ năng dùng chung `ODiemThuong`, phải soi lại cả hai. Không đổi máy chủ, không thêm câu SQL. Làm sau khi 78d vào main vì chung tệp.
+
