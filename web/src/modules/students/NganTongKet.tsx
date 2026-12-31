@@ -5,7 +5,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { KnSos, NhanS, OTrong, Nhan, O_CHIP_XUONG_DONG, type ToneNhan } from '../../ui/Nhan.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { lopMuc } from '../../ui/TyLe.tsx';
+import { MAU_MUC, NhanMuc, lopMuc } from '../../ui/TyLe.tsx';
 import { O_TRONG, chuPhanTram, mucDiemThuong, mucTuDai, type DaiCuoiKhoa, type MucSo, NHAN_SAU_THI, chuGradeKyThi, chuWDauVao, oWDauVao, diemW12, duongHoSoHocVien, dauVaoXem, hienTargetKck, ngay, overallTam, tenKyNang, tenMt0DauVao, tuanLich, type KetQuaKyThi } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { toneHuong } from './CacLoTrinh.tsx';
@@ -61,7 +61,7 @@ const chuKqdr = (k: { dat: boolean; nguyenNhan: string | null; mon: string[] }) 
   : [t('Không đạt'), k.nguyenNhan === 'hoc_sinh' ? t('Học viên') : k.nguyenNhan === 'trung_tam' ? t('Trung tâm') : null, k.mon.map((m) => NGAN_KN[m] ?? m).join(' ') || null].filter(Boolean).join(' · '));
 /* QTV2-BAND (PTA 11/11): dải đã CHỤP theo bản lúc đó — nhãn theo TÊN dải, không kèm số % (bản mới có thể khác). */
 const DAI: Record<string, { nhan: string; tone: ToneNhan }> = {
-  dat: { nhan: 'Pass', tone: 'ok' }, '60_69': { nhan: t('Lên + bổ trợ'), tone: 'soon' }, '50_59': { nhan: t('Cân nhắc'), tone: 'soon' }, duoi_50: { nhan: t('Học lại'), tone: 'bad' },
+  dat: { nhan: 'Pass', tone: 'ok' }, '60_69': { nhan: t('Lên + bổ trợ'), tone: 'muted' }, '50_59': { nhan: t('Cân nhắc'), tone: 'muted' }, duoi_50: { nhan: t('Học lại'), tone: 'bad' },
 };
 const MUI = (
   <span className="flex items-center justify-center text-slate-600 max-sm:rotate-90" aria-hidden>
@@ -83,7 +83,7 @@ const Lon = ({ children, em }: { children: ReactNode; em?: string }) => (
 );
 
 /** Nhãn kết quả một lượt: FT Đạt / SOS n · kỹ năng dưới kỳ vọng; lớp thường % hoặc n/m môn. */
-function nhanLuot(l: Luot, ft: boolean): { tone: ToneNhan; chu: string; phu?: string } | { muc: number; kn: string[] } | null {
+export function nhanLuot(l: Luot, ft: boolean): { tone: ToneNhan; chu: string; phu?: string } | { muc: number; kn: string[] } | { diem: MucSo | null; chu: string } | null {
   if (l.trangThai === 'cancelled') return null;
   if (ft) {
     if (l.ketQua === 'dat') return { tone: 'doing', chu: t('Đạt') };
@@ -91,18 +91,18 @@ function nhanLuot(l: Luot, ft: boolean): { tone: ToneNhan; chu: string; phu?: st
     return null;
   }
   const dat = l.kyNang.filter((k) => k.dat === true).length;
-  if (l.kind === 'final' && l.tyLe !== null) return { tone: (l.dai && mucTuDai(l.dai, l.nguong)) || 'muted', chu: chuPhanTram(l.tyLe * 100) };
+  if (l.kind === 'final' && l.tyLe !== null) return { diem: l.dai ? mucTuDai(l.dai, l.nguong) : null, chu: chuPhanTram(l.tyLe * 100) };
   if (!l.kyNang.some((k) => k.diem !== null)) return null;
   const hong = l.kyNang.filter((k) => k.dat === false).map((k) => dich(k.nhan));
   return { tone: hong.length ? 'soon' : 'ok', chu: t('{a}/{b} môn đạt', { a: dat, b: l.kyNang.length }), phu: hong.length ? t('Không đạt: {ds}', { ds: hong.join(', ') }) : undefined };
 }
 
 /** Kết quả một lượt: Đạt, tỉ lệ = nhãn; dưới kỳ vọng = S1 · S2 · S3 + ô kỹ năng (N589). */
-const NhanLuot = ({ x }: { x: NonNullable<ReturnType<typeof nhanLuot>> }) => ('muc' in x ? <span className="inline-flex items-center gap-1.5"><NhanS muc={x.muc} /><KnSos kn={x.kn} /></span> : <Nhan tone={x.tone}>{x.chu}</Nhan>);
+export const NhanLuot = ({ x }: { x: NonNullable<ReturnType<typeof nhanLuot>> }) => ('muc' in x ? <span className="inline-flex items-center gap-1.5"><NhanS muc={x.muc} /><KnSos kn={x.kn} /></span> : 'diem' in x ? <NhanMuc muc={x.diem}>{x.chu}</NhanMuc> : <Nhan tone={x.tone}>{x.chu}</Nhan>);
 
-/** Thẻ điểm một môn: lớp thường tô ba mức theo ngưỡng của lớp (N590); FT theo đạt / dưới kỳ vọng. */
-const THE_MUC: Record<MucSo, string> = { ok: 'bg-ok-bg text-ok', soon: 'bg-soon-bg text-soon', late: 'bg-late-bg text-late' };
-const lopTheMon = (l: Luot, k: KyNang) => {
+/** Thẻ điểm một môn: lớp thường tô theo ngưỡng của lớp, mức giữa trung tính (N590, N594); FT theo đạt / dưới kỳ vọng. */
+const THE_MUC: Record<MucSo, string> = { ok: 'bg-ok-bg text-ok', soon: `bg-muted-bg ${MAU_MUC.soon}`, late: 'bg-late-bg text-late' };
+export const lopTheMon = (l: Luot, k: KyNang) => {
   const muc = l.nguong != null && k.diem != null && k.tong ? mucDiemThuong(k.diem / k.tong, l.nguong) : null;
   return muc ? THE_MUC[muc] : k.dat === false ? 'bg-bad-bg text-kq-duoi' : k.dat ? 'bg-doing-bg text-kq-bang' : 'bg-muted-bg text-slate-500';
 };
@@ -356,7 +356,7 @@ export function NganTongKet({ cycleId, onClose, onDoi }: { cycleId: number; onCl
                     </O>
                   ) : kq.tyLe === null
                     ? <O nho={kq.tenBai ?? 'Final Test'} cho><div className="text-sm font-semibold text-slate-400">{t('Chưa có điểm')}</div></O>
-                    : <O nho={kq.tenBai ?? 'Final Test'}><Lon><span className={kq.dai ? lopMuc(mucTuDai(kq.dai, kq.nguong)) : ''}>{chuPhanTram(kq.tyLe * 100)}</span></Lon>{kq.dai && DAI[kq.dai] && <div className="mt-1.5"><Nhan tone={DAI[kq.dai].tone}>{DAI[kq.dai].nhan}</Nhan></div>}</O>}
+                    : <O nho={kq.tenBai ?? 'Final Test'}><Lon><span className={kq.dai ? lopMuc(mucTuDai(kq.dai, kq.nguong)) : ''}>{chuPhanTram(kq.tyLe * 100)}</span></Lon>{kq.dai && DAI[kq.dai] && <div className="mt-1.5"><Nhan tone={DAI[kq.dai].tone}><span className={DAI[kq.dai].tone === 'muted' ? MAU_MUC.soon : undefined}>{DAI[kq.dai].nhan}</span></Nhan></div>}</O>}
                   {MUI}
                 </>
               )}

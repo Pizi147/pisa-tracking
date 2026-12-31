@@ -1,5 +1,10 @@
-/** PHÉP KIỂM ĐỢT 78c, phần N593 (chủ SP 31/12): điểm đầu vào Fast Track chỉ có vài kỹ năng thì hiện Overall tạm ở Danh sách, Hồ sơ lớp, Hồ sơ HV; chỉ để xem. Mỗi ca cuộn lại. */
+/** PHÉP KIỂM ĐỢT 78c: N593 (điểm đầu vào Fast Track chỉ có vài kỹ năng thì hiện Overall tạm; chỉ để xem, mỗi ca cuộn lại) · N594 (điểm lớp thường mức giữa chữ thường). */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { moDomGia } from './domGia.ts';
+
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 
 export async function runPrDot78cTests(t: any) {
   const { check, checkAsync, assert, conn, P, TODAY, addDays, classId } = t;
@@ -81,5 +86,36 @@ export async function runPrDot78cTests(t: any) {
       export const Trang = () => <p id="ra">{JSON.stringify(ra)}</p>;`, { api: async () => ({}) });
     await g.ve('Trang');
     bang(JSON.parse(g.go1('[id="ra"]')!.textContent!), [[5.5, '2/4'], [6, null], null, [[5.5, null, '2/4 kỹ năng'], [5, null, null], [5.5, null, null], [null, null, null]]], 'mốc, ô điểm');
+  });
+
+  await checkAsync('78c-5 · N594: điểm lớp thường mức giữa chữ thường, không vàng, ở Tổng kết lớp, Tổng kết HV, Kết quả Test, biểu đồ; đạt xanh, dưới "Học lại dưới" đỏ', async () => {
+    const dong = (studentId: number, tyLe: number, dai: string) => ({ studentId, ten: `HV ${studentId}`, loTrinhId: null, roiSom: false, dauVao: null, target: null, soLuot: 1, luotCuoi: null, thiThat: null, ketLuan: null, huongTiep: null, giuaKhoa: null, cuoiKhoa: { dat: 1, tong: 4, tyLe, huy: false, dai, nguong: 0.7 } });
+    const lop = { lop: { id: 1, code: 'L', loai: 'thuong' }, dai: { hocVien: 3 }, dong: [dong(1, 0.8, 'dat'), dong(2, 0.65, '60_69'), dong(3, 0.4, 'duoi_50')] };
+    const g = await moDomGia(`
+      import { TabTongKetLop } from './modules/classes/TabTongKetLop.tsx';
+      import { lopTheMon, NhanLuot, nhanLuot } from './modules/students/NganTongKet.tsx';
+      const luot = (tyLe, dai) => ({ kind: 'final', trangThai: 'done', tyLe, dai, nguong: 0.7, kyNang: [] });
+      export const Trang = () => <div>
+        <div id="lop"><TabTongKetLop classId={1} /></div>
+        <div id="hv">{[[0.8, 'dat'], [0.65, '60_69'], [0.4, 'duoi_50']].map(([a, b]) => <NhanLuot key={a} x={nhanLuot(luot(a, b), false)} />)}</div>
+        <div id="the">{[16, 13, 8].map((diem) => <span key={diem} className={lopTheMon({ nguong: 0.7 }, { k: 'reading', nhan: 'Reading', diem, tong: 20, dat: diem === 16 })}>{diem}/20</span>)}</div>
+      </div>;`, { api: async () => lop });
+    await g.ve('Trang');
+    const cay = (id: string) => { const ra: any[] = [], di = (n: any) => n.childNodes.forEach((x: any) => { if (x.nodeType === 1) { ra.push(x); di(x); } }); di(g.go1(`[id="${id}"]`)); return ra; };
+    /** Màu của chữ: lớp màu gần nhất từ trong ra. */
+    const mau = (id: string, chu: string) => {
+      let x: any = cay(id).filter((y: any) => y.textContent.includes(chu)).at(-1);
+      assert(!!x, `${id}: không thấy ${chu}: ${g.go1(`[id="${id}"]`)!.textContent.slice(0, 200)}`);
+      for (; x; x = x.parentNode) { const m = /text-(ok|soon|late|bad|kq-duoi|slate-100)(?![\w-])/.exec(x.getAttribute?.('class') ?? ''); if (m) return m[1]; }
+      return null;
+    };
+    const vang = (id: string) => cay(id).some((y: any) => /(text|bg|border)-soon/.test(y.getAttribute('class') ?? ''));
+    bang([mau('lop', '80'), mau('lop', '65'), mau('lop', '40')], ['ok', 'slate-100', 'late'], 'Tổng kết lớp');
+    bang([mau('hv', '80'), mau('hv', '65'), mau('hv', '40')], ['ok', 'slate-100', 'late'], 'Tổng kết HV: nhãn lượt');
+    bang([mau('the', '16'), mau('the', '13'), mau('the', '8/')], ['ok', 'slate-100', 'late'], 'Tổng kết HV: thẻ môn');
+    bang(['lop', 'hv', 'the'].map(vang), [false, false, false], 'không còn nền, viền vàng');
+    const doc = (f: string) => fs.readFileSync(path.join(REPO, 'web/src/modules/students', f), 'utf8');
+    assert(/muc === 'soon' \? 'muted'/.test(doc('StudentDetailPage.tsx')) && !/muc === 'soon' \? 'warn'/.test(doc('StudentDetailPage.tsx')), 'Kết quả Test: chip mức giữa trung tính');
+    assert(/\(m\.muc \? m\.muc === 'late' : m\.duoi\) \? ' kem'/.test(doc('hoSo/BieuDoHaiDuong.tsx')), 'biểu đồ: số chỉ đỏ khi dưới "Học lại dưới"');
   });
 }

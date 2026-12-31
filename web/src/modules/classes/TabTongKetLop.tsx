@@ -9,6 +9,7 @@ import { toneHuong } from '../students/CacLoTrinh.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { O_TRONG, chuPhanTram, mucTuDai, type DaiCuoiKhoa } from '@shared/domain/index.ts';
+import { NhanMuc } from '../../ui/TyLe.tsx';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
 const NganTongKet = lazyHop(() => import('../students/NganTongKet.tsx').then((x) => x.NganTongKet));
 
@@ -45,7 +46,7 @@ function Giua({ g }: { g: Dong['giuaKhoa'] }) {
 function Cuoi({ c }: { c: Dong['cuoiKhoa'] }) {
   if (!c) return Gach;
   if (c.huy) return <Nhan tone="done">{t('đã huỷ')}</Nhan>;
-  return c.tyLe === null ? Gach : <Nhan tone={(c.dai && mucTuDai(c.dai, c.nguong)) || 'muted'}>{chuPhanTram(c.tyLe * 100)}</Nhan>;
+  return c.tyLe === null ? Gach : <NhanMuc muc={c.dai ? mucTuDai(c.dai, c.nguong) : null}>{chuPhanTram(c.tyLe * 100)}</NhanMuc>;
 }
 
 const So = ({ nhan, v, tone, ten }: { nhan: string; v: number | undefined; tone?: 'dat' | 'chua' | 'warn'; ten?: string }) => (

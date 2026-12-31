@@ -37,7 +37,7 @@ export async function runPrDot78aTests(t: { check: (ten: string, fn: () => void)
   check('78a-8 · N590: màu điểm lớp thường theo ngưỡng của lớp, so trên tỉ lệ chưa làm tròn; đúng bản cấu hình', () => {
     const m = d.mucDiemThuong;
     bang([0.499, 0.5, 0.696, 0.699, 0.7, 0, 1].map((x) => m(x, 0.7)), ['late', 'soon', 'soon', 'soon', 'ok', 'late', 'ok'], 'mép 49,9 · 50 · 69,6 · 69,9 · 70');
-    bang(d.chuPhanTram(69.6), '70\u00a0%', '69,6 % hiện tròn lên mà vẫn vàng');
+    bang(d.chuPhanTram(69.6), '70\u00a0%', '69,6 % hiện tròn lên mà vẫn mức giữa');
     bang([m(0.7, 0.8), m(0.65, 0.65), m(0.7, null)], ['soon', 'ok', 'ok'], '"Đạt từ" riêng của lớp');
     bang([m(null, 0.7), m(undefined, 0.7), m(NaN, 0.7), m(0.9, 0), m(0.1, 0)], [null, null, null, null, null], 'chưa có điểm, hay lớp chỉ ghi điểm (ngưỡng 0) thì không màu');
     const gocNg = { ...d.NGUONG_THUONG_GOC };
@@ -74,8 +74,8 @@ export async function runPrDot78aTests(t: { check: (ten: string, fn: () => void)
     bang([thay('tl'), thay('tlm'), thay('ti')], ['57\u00a0%·4/7HV', '36\u00a0%·18/50', '7/7 lớp'], 'phần trăm · tỉ số');
     const lop = (id: string) => g.go1(`[id="${id}"]`)!.children[0].getAttribute('class') ?? '';
     assert(!/text-(ok|soon|late)/.test(lop('tl')) && /text-late/.test(lop('tlm')) && /text-ok/.test(lop('ti')), 'màu chỉ khi nơi gọi truyền mức');
-    const od = [...g.go1('[id="od"]')!.querySelectorAll('.whitespace-nowrap')].map((x: any) => /text-soon/.test(x.getAttribute('class')) ? 'soon' : /text-kq-duoi/.test(x.getAttribute('class')) ? 'duoi' : '');
-    bang([od, thay('od')], [['soon', 'duoi'], '✗ 55✗ 6.5'], 'ô điểm: lớp thường theo mức, band theo kỳ vọng');
+    const od = [...g.go1('[id="od"]')!.querySelectorAll('.whitespace-nowrap')].map((x: any) => /text-(slate-100|soon|kq-duoi)/.exec(x.getAttribute('class'))?.[1] ?? '');
+    bang([od, thay('od')], [['slate-100', 'kq-duoi'], '✗ 55✗ 6.5'], 'ô điểm: lớp thường mức giữa chữ thường (N594), vẫn ✗; band theo kỳ vọng');
     bang(lop('so').includes('so-dem'), true, 'số cạnh tiêu đề');
     assert(/\.muc-h \.dem, \.so-dem \{[^}]*border-radius: 999px;[^}]*var\(--surface-3\)/.test(doc('web/src/index.css')), 'viên tròn nền nhạt');
   });

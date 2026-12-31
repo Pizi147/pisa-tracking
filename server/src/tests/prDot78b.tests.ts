@@ -78,6 +78,6 @@ export async function runPrDot78bTests(t: any) {
         phanTich: [[65, 65, true], [69.6, 70, false], [45, 70, false], [45, 0, true]].map(([v, kv, dat]) => mauThuong({ v, kv, dat, mocNguong: null })) };
       export const Trang = () => <p id="ra">{JSON.stringify(ra)}</p>;`, { api: async () => ({}) });
     await g.ve('Trang');
-    bang(JSON.parse(g.go1('[id="ra"]')!.textContent!), { o: ['ok', 'soon', 'late', null], ca: ['ok', null], duong: ['ok', 'soon', null, null, null], lop: ['text-soon', ''], phanTich: ['text-ok', 'text-soon', 'text-late', ''] }, 'mức');
+    bang(JSON.parse(g.go1('[id="ra"]')!.textContent!), { o: ['ok', 'soon', 'late', null], ca: ['ok', null], duong: ['ok', 'soon', null, null, null], lop: ['text-slate-100', ''], phanTich: ['text-ok', 'text-slate-100', 'text-late', ''] }, 'mức');
   });
 }

@@ -1,4 +1,4 @@
-# Bàn giao Đợt 78c · Danh sách, Hồ sơ lớp, Hồ sơ HV (N589, N590) và N593
+# Bàn giao Đợt 78c · Danh sách, Hồ sơ lớp, Hồ sơ HV (N589, N590), N593 và N594
 
 Nhánh `claude/dot-78c-ho-so-lop-cb5a89`, nền `2ebf7bb71`. Chưa push, chưa chạy `npm run check` đầy đủ.
 
@@ -26,6 +26,15 @@ Hiện ở: Danh sách (cột Đầu vào) · Hồ sơ lớp (cột Đầu vào,
 - Tổng kết, Khung Thi thật: Overall thi thật không so tăng, giảm với số tạm. Áp dụng cả với MT0 thiếu kỹ năng, trước đây vẫn so.
 - **PTA quyết:** cột Đầu vào ở bảng Tổng kết lớp vẫn "–", trong khi Tổng kết HV đã hiện số tạm. Sửa ở `server/src/loTrinh/tongKet.ts` (ngoài danh sách tệp được giao), dòng đọc bản chụp đã lấy đủ cột nên không thêm câu SQL. Tệp Excel cũng giữ như cũ.
 
+## N594: điểm lớp thường mức giữa để chữ trắng
+Đạt vẫn xanh, dưới "Học lại dưới" vẫn đỏ, ✓ ✗ giữ nguyên, vàng ở hạn, SOS, cảnh báo không đổi. `mucDiemThuong`, `mucTuDai` giữ nguyên, chỉ đổi chỗ vẽ.
+- Màu chung ở `TyLe.tsx` (`MAU_MUC.soon`) nên mọi màn đổi cùng lúc, kể cả ô điểm `ODiem`, trang lượt Test và chữ phần trăm ở lưới Nhập điểm.
+- Nhãn, thẻ sang dáng trung tính, chữ trắng: Tổng kết lớp, Tổng kết HV (cả "Lên + bổ trợ", "Cân nhắc" cạnh điểm Final), chip điểm ở "Kết quả Test" của Hồ sơ HV.
+- Biểu đồ Hồ sơ HV: số mức giữa trước đỏ, nay trắng như bảng bên cạnh.
+- Chưa đổi: cột Kết quả của `LuoiThuong.tsx` còn vàng, để 78e. Nhãn đếm "1/4 môn đạt" ở Tổng kết HV còn vàng, vì là số môn đạt, không phải điểm. "Thiếu nhiều nhất Reading -2 %" ở đầu Hồ sơ HV còn đỏ. Chú thích dải "60–69 %" ở báo cáo Phân tích còn vàng.
+- `DESIGN.md` dòng "Số (N590)" đã sửa. `shared/domain/cuoiKhoa.ts` chỉ sửa chú thích.
+- Kiểm: ba phép đỏ trước (78a-5, 78b-4, 78c-5), nay 53 tệp phép kiểm có đọc các tệp này đạt; tsc sạch; chín `kiem-*` và `kiem-quy-uoc` đạt. Đo màu trong trình duyệt ở sáu màn, 1440 và 1280: không còn điểm nào vàng.
+
 ## Tệp chạm ngoài hai thư mục được giao
 78d cũng sửa hai tệp đầu, ở đoạn khác; để ý khi gộp.
 - `web/src/index.css`: bỏ luật không còn dùng do đợt này đổi, viền mục đang chọn 1 px, thêm `.nut-bac`.
@@ -50,4 +59,5 @@ Hiện ở: Danh sách (cột Đầu vào) · Hồ sơ lớp (cột Đầu vào,
 - TVV: mở Hồ sơ HV đó, bấm từng kỹ năng trên biểu đồ; kỹ năng chưa có điểm không có chấm đầu vào.
 - GVCN: cột Công việc ở Hồ sơ lớp, Xem thêm rồi Thu gọn; số trên viên đỏ khớp số dòng ngày đỏ.
 - Head: Danh sách, tab Đang SOS, mở một HV có mức "tạm".
+- GV, GVCN lớp thường: điểm dưới "Đạt từ" một chút là chữ trắng ở Hồ sơ lớp, Cuối khoá, Hồ sơ HV, Tổng kết; dưới "Học lại dưới" vẫn đỏ.
 - GVCN lớp thường: Báo cáo và Cuối khoá, màu "đã viết", "đã chốt" đổi khi làm xong.

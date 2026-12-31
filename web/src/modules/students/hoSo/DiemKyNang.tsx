@@ -79,7 +79,7 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
   const d = hang ? dl.get(kn)! : null;
   const mt: DauMt[] = moc.filter((m) => m.khoa === 'vao' || daDo.includes(m) || m.loai === 'mt').map((m) => {
     const x = o(kn, m);
-    return { khoa: m.khoa, cot: null, loai: m.loai, nhan: ngan(m), tuan: m.iso ? mondayOfDate(m.iso) : m.ngayTruoc ? mondayOfDate(m.ngayTruoc) : tu, v: x.v, kv: x.kv, chu: x.chu, duoi: x.duoi, khuyet: x.chuKhuyet ?? (m.iso > nay ? null : m.cho) } as DauMt;
+    return { khoa: m.khoa, cot: null, loai: m.loai, nhan: ngan(m), tuan: m.iso ? mondayOfDate(m.iso) : m.ngayTruoc ? mondayOfDate(m.ngayTruoc) : tu, v: x.v, kv: x.kv, chu: x.chu, duoi: x.duoi, muc: x.muc, khuyet: x.chuKhuyet ?? (m.iso > nay ? null : m.cho) } as DauMt;
   }).filter((m) => m.v != null || (m.loai !== 'vao' && m.khoa !== 'vao'));
   /* Cột riêng ở hai đầu: đầu vào, và lần thi thật chốt lộ trình (sau nó còn lượt khác thì đứng ở tuần của mình). */
   const cotDau = mt[0]?.khoa === 'vao' ? mt[0] : null, cotCuoi = mt.at(-1)?.khoa === 'thi' ? mt.at(-1)! : null, giua = mt.filter((m) => m !== cotDau && m !== cotCuoi);

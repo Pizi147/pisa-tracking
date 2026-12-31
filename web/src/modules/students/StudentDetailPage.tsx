@@ -848,8 +848,8 @@ function RatioAttempts({ attempts, dotId, homNay, onOpen, ct = null, khongTest =
       {(a.skills ?? []).map((s: any) => {
         const muc = mucDiemThuong(s.ratio, a.nguongDat, a.mocNguong);
         return (
-          <Outcome key={s.skill} tone={muc === 'ok' ? 'ok' : muc === 'soon' ? 'warn' : muc ? 'danger' : 'muted'} title={dich(s.label)}>
-            {tenMonNgan(ct, s.skill)} {s.score !== null ? `${s.score}/${s.total}` : O_TRONG}
+          <Outcome key={s.skill} tone={muc === 'ok' ? 'ok' : muc === 'soon' ? 'muted' : muc ? 'danger' : 'muted'} title={dich(s.label)}>
+            <span className={muc === 'soon' ? lopMuc(muc) : undefined}>{tenMonNgan(ct, s.skill)} {s.score !== null ? `${s.score}/${s.total}` : O_TRONG}</span>
           </Outcome>
         );
       })}
