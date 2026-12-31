@@ -269,10 +269,10 @@ const dongChaCuaLuot = (ids: readonly number[], kemCase: boolean): any[] => db()
             (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS tuan_thi,
             (SELECT ta.user_id FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.is_core = 1 AND ta.status = 'active'
                 AND ta.effective_from <= ?3 AND (ta.effective_to IS NULL OR ta.effective_to >= ?3) WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC, ta.id LIMIT 1) AS gvcn,
-            -- Đợt 71g: việc đã xong giữ người lúc xong (GVCN lớp ngày đó — HV nay tạm dừng, chuyển lớp cũng vậy); chỉ đọc khi đã xong
+            -- Đợt 71g: việc đã xong giữ người lúc xong (GVCN lớp HV học đúng ngày đó, như nguoiLucHan; ngày đó HV không còn lớp nào thì lớp của lượt); chỉ đọc khi đã xong
             CASE WHEN vc.xong_luc IS NOT NULL THEN (SELECT ta.user_id FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.is_core = 1 AND ta.status IN ('active', 'ended')
                 AND ta.effective_from <= date(vc.xong_luc, '+7 hours') AND (ta.effective_to IS NULL OR ta.effective_to >= date(vc.xong_luc, '+7 hours'))
-              WHERE e.student_id = s.id AND (e.status IN ('active', 'paused') OR e.class_id = a.class_id) ORDER BY e.status IN ('active', 'paused') DESC, e.id DESC, ta.id DESC LIMIT 1) END AS gvcn_xong,
+              WHERE e.student_id = s.id AND substr(e.started_at, 1, 10) <= date(vc.xong_luc, '+7 hours') AND (COALESCE(e.ended_at, '') = '' OR substr(e.ended_at, 1, 10) > date(vc.xong_luc, '+7 hours') OR e.class_id = a.class_id) ORDER BY COALESCE(NULLIF(e.ended_at, ''), '9999') DESC, e.id DESC, ta.id DESC LIMIT 1) END AS gvcn_xong,
             ${SOS_LUC} AS sos_luc, ${BUOC_HAN}, ${CHUA_CHON} AS chua_chon, ${CHON_LUU_TRU} AS chon_luu_tru,
             ${ROI_GOC} AS roi, (SELECT c_g.branch_id FROM classes c_g WHERE c_g.id = a.class_id) AS cn_goc,   -- N219 A3: HV rời lớp của lượt → người lớp đó giữ
             (SELECT value FROM demo_config WHERE key = '${KHOA_QUA_HAN_CHUNG}') AS moc_b,   -- PR-B (rà #2505 (2)): việc chính xong trước mốc giữ hạn cũ (+ 5)

@@ -79,3 +79,19 @@ Không có chú thích mới.
 - Đã xong › mở một việc con SOS: đầu panel có tên HV, bấm được.
 - GV chấm chéo: Đã xong › mở lại việc Chấm Speaking, chỉ thấy HV của mình.
 - Head giao Xếp lịch MT cho một GV: GV thấy việc, xếp được lịch của HV đó, không xếp được HV khác.
+
+## Sửa sau rà mã (31/12)
+Bốn lỗi PTA rà đều đúng, đã sửa cả bốn.
+
+| Lỗi | Sau khi sửa | Kiểm |
+|---|---|---|
+| P1 · ô Mô tả có câu máy, đang đóng mà hiện "vừa sửa · Giữ của tôi", bấm là xoá chữ vừa lưu | ô đóng luôn theo bản mới; nháp bắt đầu và sau Hoàn tác là chữ đang có hoặc câu máy; người chỉ xem không thấy hai nút | D71g-10; thử hai người: lưu rồi mở lại sau 11 giây, người khác sửa, người khác xoá, đang gõ, Hoàn tác về câu máy |
+| Cùng loại, tự soát thêm · Trao đổi với PH có chữ từ lần báo cũ | chữ cũ mất đi đúng lúc người khác ghi Kết quả, mình chưa gõ gì: theo bản mới, không hỏi | D71g-10 |
+| P2 · SOS xong ở lớp A rồi HV chuyển lớp B | Phụ trách, tin Xong và Dừng theo GVCN lớp HV học đúng ngày xong | D71g-12 |
+| P2 · Báo cáo PH, "Giữ của tôi" rồi Hoàn tác | về bản người kia, bấm nữa thì về bản mình; đổi HV rồi quay lại vẫn còn nút | D71g-11; thử hai người |
+| P3 · Kết quả từng HV: hai người ghi trùng chữ | hết báo xung đột, gõ tiếp thì lưu được | thử hai người |
+
+**Khác lời PTA một điểm:** ngày xong mà HV không còn học lớp nào (nghỉ đúng ngày máy đóng việc) thì giữ GVCN lớp của lượt SOS, thay vì nhảy sang Head.
+Tốc độ: không thêm request, không thêm câu SQL.
+
+Đã kiểm: 73 tệp phép kiểm liên quan; chỉ còn 4 ca đỏ có sẵn từ trước Đợt 74 (`sosV3` 3, `keHoachTest` 1). `prN272` sửa lời gọi hàm theo kiểu mới, luật giữ nguyên. `tocDo.run` 99 mục đạt. `tsc` hai phía đạt. Máy kiểm giao diện bằng đúng bản trước.

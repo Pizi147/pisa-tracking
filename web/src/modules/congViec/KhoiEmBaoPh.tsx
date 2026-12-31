@@ -68,9 +68,10 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
   }, [em]);
   /* L2-L03: ô chưa gõ gì theo bản mới; đang gõ mà người khác vừa sửa → `mocO.trung`, không tự lưu, hiện cả hai bản. */
   const mocO = useGocO(luu, chu, setChu, em?.ketQuaCu), cho409 = tt?.k === 'loi' && !!tt.xd;
+  useEffect(() => { if (!mocO.trung) setTt((x) => (x?.k === 'loi' && x.xd ? null : x)); }, [luu]);   // eslint-disable-line react-hooks/exhaustive-deps -- bản mới về, trùng chữ mình: hết xung đột
 
   const ghi = (daChon = false): Promise<boolean> => {
-    if (!doi) return Promise.resolve(true);
+    if (!doi) { if (cho409) setTt(null); return Promise.resolve(true); }
     if (dangLuu.current) return dangLuu.current;
     if (!daChon && (mocO.trung || cho409)) return Promise.resolve(false);
     const noiDung = chu.trim();
@@ -239,7 +240,7 @@ export function ThanEmBaoPh({ e, em, ten, viecId, goiY, oRef, onLe, onDaBo, dauL
           <textarea ref={oRef} id={id} className="field lo-o" rows={3} value={e.chu} placeholder={goiY} aria-invalid={e.tt?.k === 'loi' || undefined}
             onChange={(ev) => e.setChu(ev.target.value)} onBlur={() => void e.ghi()} />
         ) : <div id={id} className={`vb-nd ${e.chu ? '' : 'trong'}`}>{e.chu ? <ChuNhe chu={e.chu} /> : em.coThe ? t('Chưa có') : t('TVV chưa ghi')}</div>}
-        {e.trung ? <HaiBan bao={t('Người khác vừa sửa')} kia={e.trung.kia && <ChuNhe chu={e.trung.kia} />} onGiu={e.trung.giu} onDung={e.trung.dung} /> : e.tt?.k === 'loi' && (e.doi || !e.tt.xd) && (
+        {e.trung && em.coThe ? <HaiBan bao={t('Người khác vừa sửa')} kia={e.trung.kia && <ChuNhe chu={e.trung.kia} />} onGiu={e.trung.giu} onDung={e.trung.dung} /> : e.tt?.k === 'loi' && (e.doi || !e.tt.xd) && (
           <span role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-late-line bg-late-bg px-3 py-2 text-sm">
             <b className="text-late">{t('Chưa lưu.')}</b><span className="min-w-0 flex-1">{noiCau(e.tt.chu, t('Chữ còn nguyên.'))}</span>
             <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onClick={() => void e.ghi(true)}>{t('Thử lại')}</button>
