@@ -848,7 +848,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
           `${nguoiXin(yc, ngu)} đề xuất ${ngay(yc.tao_luc, ngu)}: “${yc.ly_do ?? ''}”`,
           ...(d.bacKe ? [`Bậc thang kế tiếp: ${d.bacKe}`] : []),
         ],
-        neuDuyet: `${nhanCu ? `${nhanCu} được thay bằng ${nhan} · TVV nhận việc báo PH bậc mới` : 'Xử lý xong ngay · TVV nhận việc báo PH'}${BAC_CO_MEETING.includes(d.kind ?? '') && cach !== 'khong_nang' ? ' · BPXL xếp lịch họp với PH · CX/GĐCN ghi kết quả họp' : ''}.`,   // N282
+        neuDuyet: `${nhanCu ? `${nhanCu} được thay bằng ${nhan} · TVV nhận việc báo PH bậc mới` : 'Xử lý xong ngay · TVV nhận việc báo PH'}${BAC_CO_MEETING.includes(d.kind ?? '') && cach !== 'khong_nang' ? ' · CVXL xếp lịch meeting với PH · CX/GĐCN ghi kết quả meeting' : ''}.`,   // N282
         mo: yc.hoc_vien_id ? duongHoSoHocVien(yc.hoc_vien_id, { tab: 'y-thuc' }) : undefined,
         duLieu: { cach, soTep: d.soTep ?? 0 },   // rà 25/11 (7b): hộp Rút nêu đúng số tệp sẽ mất (số đếm sống ở `nap`)
         truong: (() => {

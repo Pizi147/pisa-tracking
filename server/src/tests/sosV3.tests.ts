@@ -83,7 +83,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     assert(domain.COORDINATION_KINDS.includes('talk_student'), '"+ Thêm việc" vẫn có Trao đổi ngắn với HV');
   });
 
-  check('PR-T · T1 → N509: không dòng nào còn cx_meeting_family (mọi buổi họp SOS gặp HV)', () => {
+  check('PR-T · T1 → N509: không dòng nào còn cx_meeting_family (mọi meeting SOS meeting với HV)', () => {
     const hits: string[] = [];
     for (const mt of [1, 2, 3, 4, 5, 6]) for (const lv of SOS_LEVELS) {
       if (domain.sosCoordinationFor(mt, lv).includes('cx_meeting_family')) hits.push(`MT${mt}·SOS${lv}`);
@@ -96,7 +96,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     assert(JSON.stringify(domain.COORDINATION_KINDS) === JSON.stringify(
       ['talk_student', 'talk_family', 'gvcn_meeting', 'cx_meeting_student', 'cx_meeting_family', 'other', 'bao_ph_tvv']), `Loại sai: ${domain.COORDINATION_KINDS}`);
     assert(JSON.stringify(domain.COORDINATION_KINDS.slice(0, 6).map((k: string) => domain.COORDINATION_KIND_LABEL[k])) === JSON.stringify([
-      'Trao đổi ngắn với HV', 'Trao đổi với PH', 'GVCN meeting với HV', 'Meeting CX/GĐCN (sau Mock) · HV', 'Meeting CX/GĐCN (sau Mock) · HV', 'Khác']),
+      'Trao đổi ngắn với HV', 'Trao đổi với PH', 'GVCN meeting với HV', 'Meeting CX/GĐCN với HV (sau Mock)', 'Meeting CX/GĐCN với HV (sau Mock)', 'Khác']),
     'Nhãn sáu loại sai');
     assert(!domain.COORDINATION_KINDS.some((k: string) => /report|family_report/.test(k)), 'Không dùng Report cho gia đình');
   });
@@ -104,7 +104,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
   check('PR-T · T1 Lý do bỏ việc: bốn lý do chọn nhanh + `system_sos_changed` (chỉ hệ thống dùng); ba lý do đóng case `Không cần theo dõi`', () => {
     assert(JSON.stringify(domain.COORDINATION_USER_REMOVE_REASONS) === JSON.stringify(['not_needed', 'handled_otherwise', 'duplicate_measure', 'other']),
       `Bốn lý do sai: ${domain.COORDINATION_USER_REMOVE_REASONS}`);
-    assert(JSON.stringify(domain.COORDINATION_REMOVE_REASONS) === JSON.stringify(['not_needed', 'handled_otherwise', 'duplicate_measure', 'other', 'system_sos_changed', 'system_thay_mt', 'system_luot_huy', 'system_ket_qua_huy', 'system_bang_doi', 'system_ket_thuc_lo_trinh', 'system_luu_tru', 'system_huy_hop', 'system_thi_gan', 'system_qua_han_30', 'system_don_qua_han', 'system_roi_lop', 'system_theo_cha', 'system_ve_tam', 'cho_duyet_bo']), 'Các mã lý do (N541 thêm system_ve_tam: SOS về tạm rút việc; N331 thêm system_thay_mt — MT mới chốt đóng việc MT cũ chưa làm; N269 ① thêm system_theo_cha — việc chính SOS Hoàn thành tay khép việc con của người bấm; N215 thêm system_roi_lop — em rời lớp / lớp kết thúc rút Trao đổi với PH chưa làm; N203 thêm system_qua_han_30 / system_don_qua_han — tự đóng quá hạn > 30 ngày / dọn lúc deploy; N165/N170 thêm system_thi_gan — Meeting CX sinh sẵn Đã bỏ khi thi thật gần; PR-B thêm system_huy_hop — Huỷ họp Meeting CX; Lưu trữ 26/11 thêm system_luu_tru; PR-MT thêm system_luot_huy — huỷ cả lượt, T67; PR-MTa thêm system_ket_qua_huy — kết quả MT huỷ do dời vượt; OV-13n thêm system_bang_doi — bảng §5.3 đổi; Q-RL3 thêm system_ket_thuc_lo_trinh — Lộ trình mới đóng việc Phối hợp)');
+    assert(JSON.stringify(domain.COORDINATION_REMOVE_REASONS) === JSON.stringify(['not_needed', 'handled_otherwise', 'duplicate_measure', 'other', 'system_sos_changed', 'system_thay_mt', 'system_luot_huy', 'system_ket_qua_huy', 'system_bang_doi', 'system_ket_thuc_lo_trinh', 'system_luu_tru', 'system_huy_hop', 'system_thi_gan', 'system_qua_han_30', 'system_don_qua_han', 'system_roi_lop', 'system_theo_cha', 'system_ve_tam', 'cho_duyet_bo']), 'Các mã lý do (N541 thêm system_ve_tam: SOS về tạm rút việc; N331 thêm system_thay_mt — MT mới chốt đóng việc MT cũ chưa làm; N269 ① thêm system_theo_cha — việc chính SOS Hoàn thành tay khép việc con của người bấm; N215 thêm system_roi_lop — em rời lớp / lớp kết thúc rút Trao đổi với PH chưa làm; N203 thêm system_qua_han_30 / system_don_qua_han — tự đóng quá hạn > 30 ngày / dọn lúc deploy; N165/N170 thêm system_thi_gan — Meeting CX sinh sẵn Đã bỏ khi thi thật gần; PR-B thêm system_huy_hop — Huỷ meeting Meeting CX; Lưu trữ 26/11 thêm system_luu_tru; PR-MT thêm system_luot_huy — huỷ cả lượt, T67; PR-MTa thêm system_ket_qua_huy — kết quả MT huỷ do dời vượt; OV-13n thêm system_bang_doi — bảng §5.3 đổi; Q-RL3 thêm system_ket_thuc_lo_trinh — Lộ trình mới đóng việc Phối hợp)');
     assert(domain.COORDINATION_REMOVE_REASON_LABEL.not_needed === 'Không cần trong trường hợp này'
       && domain.COORDINATION_REMOVE_REASON_LABEL.handled_otherwise === 'Đã xử lý theo cách khác'
       && domain.COORDINATION_REMOVE_REASON_LABEL.duplicate_measure === 'Trùng với lần xử lý khác'
@@ -831,12 +831,12 @@ export async function runSosV3Tests(t: YThucTestKit) {
   check('PR-T · P02 Mức SOS TĂNG khi nhập thêm điểm → THÊM việc còn thiếu (MT2 SOS3 thêm CX/GĐCN meeting HS); việc đã có — kể cả đã xong — giữ nguyên', () => {
     const f = freshSos('P02');
     const td = rowOf(f.a.id, 'gvcn_meeting');   // BAOPH-0: việc GVCN
-    phoiHop.confirmCoordination(gvcn, td.id, { performedOn: addDays(TODAY, -1), note: 'Đã gặp HV sau buổi học' });
+    phoiHop.confirmCoordination(gvcn, td.id, { performedOn: addDays(TODAY, -1), note: 'Đã meeting với HV sau buổi học' });
     enter(P.admin, f.a, 'reading', 5);                                   // thêm một kỹ năng trượt → SOS3
     const rows = coordOf(f.a.id).filter((r) => r.status !== 'removed');
     assert(rows.map((r) => r.kind).join() === `${KINDS_SOS2},cx_meeting_student`, `Sau khi lên SOS3: ${rows.map((r) => r.kind)}`);
     const again = rowOf(f.a.id, 'gvcn_meeting');
-    assert(again.id === td.id && again.status === 'done' && again.performed_on === addDays(TODAY, -1) && again.note === 'Đã gặp HV sau buổi học', `Việc đã xong bị đổi: ${JSON.stringify(again)}`);
+    assert(again.id === td.id && again.status === 'done' && again.performed_on === addDays(TODAY, -1) && again.note === 'Đã meeting với HV sau buổi học', `Việc đã xong bị đổi: ${JSON.stringify(again)}`);
     assert(rowOf(f.a.id, 'cx_meeting_student').status === 'pending' && rowOf(f.a.id, 'cx_meeting_student').preset === 1, 'Việc mới thêm phải pending, điền sẵn');
   });
 
@@ -923,7 +923,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     /* BAOPH-0 (N72 ⑤): GVCN thôi bước Trao đổi gia đình (việc TVV) — chặn, nói bước tiếp. */
     assertThrows(() => phoiHop.confirmCoordination(gvcn, rowOf(f.a.id, 'talk_family').id, { performedOn: TODAY, note: 'Đã làm' }), /TVV báo phụ huynh/, 'GVCN xác nhận Trao đổi gia đình');
     phoiHop.addCoordination(gvcn, f.a.id, { kind: 'cx_meeting_student' });
-    phoiHop.confirmCoordination(gvcn, rowOf(f.a.id, 'cx_meeting_student').id, { performedOn: TODAY, note: 'Đã gặp HV, thống nhất lịch' });
+    phoiHop.confirmCoordination(gvcn, rowOf(f.a.id, 'cx_meeting_student').id, { performedOn: TODAY, note: 'Đã meeting với HV, thống nhất lịch' });
     assert(rowOf(f.a.id, 'gvcn_meeting').status === 'done' && rowOf(f.a.id, 'cx_meeting_student').status === 'done', 'Quản lý và GVCN thao tác được');
     assert((phoiHop.coordinationOfStudent(w1T, f.st.id) as any).canAct === false && (phoiHop.coordinationOfStudent(gvcn, f.st.id) as any).canAct === true, 'Cờ canAct cho giao diện ẩn nút');
   });
@@ -932,7 +932,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     const f = freshSos('P05');
     const add = (kind: string, customName?: string) => phoiHop.addCoordination(gvcn, f.a.id, { kind, customName });
     add('cx_meeting_student');
-    assertThrows(() => add('cx_meeting_family'), /đã có/, 'N509: hai mã họp là một');
+    assertThrows(() => add('cx_meeting_family'), /đã có/, 'N509: hai mã meeting là một');
     add('other', 'Gặp riêng phụ huynh'); add('other', 'Nhờ CS nhắc lịch học');
     assertThrows(() => add('other'), /tên|Ghi rõ/, '`Khác` không tên');
     assertThrows(() => add('other', 'Gặp riêng phụ huynh'), /đã có/, 'Trùng tên');
@@ -957,7 +957,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     assertThrows(() => phoiHop.removeCoordination(P.admin, fam, { reasonCode: 'other' }), /ghi rõ|chữ/i, '`Khác` không chữ');
     assertThrows(() => phoiHop.removeCoordination(P.admin, fam, { reasonCode: 'bay-ba' }), /lý do/, 'Mã lạ');
     phoiHop.addCoordination(gvcn, f.a.id, { kind: 'cx_meeting_student' });   // OV-13n: SOS2 chỉ còn 2 việc điền sẵn — thêm một cho đủ 3
-    phoiHop.confirmCoordination(gvcn, rowOf(f.a.id, 'cx_meeting_student').id, { performedOn: TODAY, note: 'Đã gặp HV, thống nhất lịch tự học' });
+    phoiHop.confirmCoordination(gvcn, rowOf(f.a.id, 'cx_meeting_student').id, { performedOn: TODAY, note: 'Đã meeting với HV, thống nhất lịch tự học' });
     assert((phoiHop.coordinationOfStudent(gvcn, f.st.id) as any).rows[0].summary.label === '1/3', 'Trước khi bỏ: 1/3');
     phoiHop.removeCoordination(P.admin, fam, { reasonCode: 'handled_otherwise' });
     const r = get('SELECT * FROM sos_coordination_actions WHERE id = ?', fam);

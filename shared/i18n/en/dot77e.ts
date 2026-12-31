@@ -28,7 +28,7 @@ export const EN_DOT77E = {
   'Đổi TVV, GV cho nhiều HV, lớp': 'Change consultant or teacher for several students or classes', 'Hoàn tác đổi TVV, GV cho nhiều HV, lớp': 'Undo change of consultant or teacher',
   'Chỉ người đổi hoàn tác được lần đổi này.': 'Only the person who made this change can undo it.', 'Lần đổi này đã hoàn tác rồi.': 'This change was already undone.', 'Đã quá 15 phút — đổi lại bằng tay.': 'More than 15 minutes ago — change it back by hand.',
   /* Tổng quan Head, CX (mẫu v80) */
-  'Đang thiếu': 'Missing', 'Người phải làm': 'Who has to act', 'Họp với HV': 'Meeting with student', 'không việc quá hạn': 'nothing overdue',
+  'Đang thiếu': 'Missing', 'Người phải làm': 'Who has to act', 'Meeting với HV': 'Meeting with student', 'không việc quá hạn': 'nothing overdue',
   '{n} SOS 3 chưa có phương án': '{n} at SOS 3 without an action', 'Không HV nào ở SOS 2 hoặc SOS 3.': 'No students at SOS 2 or SOS 3.', 'Không buổi nào chờ kết quả.': 'No meetings awaiting result.',
   '<b>Việc của tôi ›</b> mở Công việc; hai ô kia mở danh sách ngay tại trang.': '<b>My tasks ›</b> opens Tasks; the other two open their list on this page.',
   '<b>Meeting chờ kết quả</b>: số buổi của từng người giữ; bấm dòng mở các buổi đó.': '<b>Meetings awaiting result</b>: sessions per owner; click a row to open them.',

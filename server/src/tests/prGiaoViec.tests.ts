@@ -68,7 +68,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
         AND NOT ${LUOT_SAU_THI_SQL('a')} LIMIT 1`).id;
     const aid = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?, ?, 'cx_meeting_student', 1, 'pending', ?)`)
       .run(att, sid, new Date().toISOString()).lastInsertRowid);
-    ph.confirmCoordination(gvcn, aid, { performedOn: TODAY, note: 'Cần họp CX với HV' });
+    ph.confirmCoordination(gvcn, aid, { performedOn: TODAY, note: 'Cần meeting CX với HV' });
     gv.sinhKetQuaMeeting(aid, sid);   // N206 Q2: Kết quả sinh khi Xếp lịch xong — dựng thẳng (= Xếp lịch xong rồi Hoàn tác) để phép cũ thử hai phần
     const phan = hang('SELECT * FROM meeting_phan WHERE phoi_hop_id = ? ORDER BY phan', aid);
     return { aid, xep: phan.find((r) => r.phan === 'xep_lich'), kq: phan.find((r) => r.phan === 'ket_qua'), bpId: mot('SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ?', aid)?.id as number };
@@ -226,7 +226,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     const wCx = myWork(cx, {}) as any;
     assert(wCx.items.some((x: any) => x.key === `meeting_ket_qua:${kq.id}` && x.mine), 'CX có Kết quả meeting');
     const dongHop = wCx.items.find((x: any) => x.key === `meeting_ket_qua:${kq.id}`), lc = mot('SELECT a.kind, a.attempt_no FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = ?', aid), luot = (await import('../../../shared/domain/index.ts')).nhanDotNgan(lc.kind, lc.attempt_no);
-    assert(!!luot && dongHop.phu === luot, `Đợt 12 mục 30: dòng Kết quả họp ghi MT nào (hai lượt của một HV không nhìn giống nhau): ${dongHop.phu}`);
+    assert(!!luot && dongHop.phu === luot, `Đợt 12 mục 30: dòng Kết quả meeting ghi MT nào (hai lượt của một HV không nhìn giống nhau): ${dongHop.phu}`);
     assert(wCx.summary.total === wCx.dong.length && wCx.summary.mine === wCx.dong.filter((d: any) => d.mine).length && wCx.summary.viec >= 1, `CX thuần: summary khớp số dòng ${JSON.stringify(wCx.summary)}`);
     assert(!items(tvv, { chiNhom: NHOM_VIEC_TVV }).some((x) => x.key === `meeting_ket_qua:${kq.id}`), 'Kết quả meeting không phải việc của TVV');
     const td = theoDoi('meeting', kq.id);
@@ -246,7 +246,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
       const k2 = gv.xongPhanMeeting(tvv, xep.id, { ngayGio: `${TODAY} 15:00` });
       assert(k2.meeting.ngayGio === `${TODAY} 15:00` && k2.lichSu.some((l: any) => l.truong === 'sua'), 'sửa có lịch sử');
       const dongBp = items(tvv, { chiNhom: NHOM_VIEC_TVV }).find((x) => x.key === `bao-ph:${bpId}`);
-      assert(dongBp && !/họp \d|15:00/.test(dongBp.phu ?? ''), `N297: dòng Trao đổi với PH · Meeting của TVV không mang giờ họp: ${dongBp?.phu}`);
+      assert(dongBp && !/meeting \d|15:00/.test(dongBp.phu ?? ''), `N297: dòng Trao đổi với PH · Meeting của TVV không mang giờ meeting: ${dongBp?.phu}`);
       gv.moLaiPhanMeeting(tvv, xep.id);
       assert(mot('SELECT trang_thai FROM meeting_phan WHERE id = ?', xep.id).trang_thai === 'mo', 'Hoàn tác → chưa xong');
     }
@@ -262,13 +262,13 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(!items(cx).some((x) => x.key === `meeting_xep_lich:${xep.id}`), 'phần đã đóng rời /my-work');
   })));
 
-  await checkAsync('N67 + C-9 (mo-lai Xếp lịch khi Kết quả xong → 409) · Kết quả meeting xong → Xếp lịch họp tự xong (lịch sử, rời /my-work); Hoàn tác Kết quả → về như trước; Xếp lịch người làm đã Hoàn thành giữ; mở lại Meeting', () => thu(async () => {
+  await checkAsync('N67 + C-9 (mo-lai Xếp lịch khi Kết quả xong → 409) · Kết quả meeting xong → Xếp lịch meeting tự xong (lịch sử, rời /my-work); Hoàn tác Kết quả → về như trước; Xếp lịch người làm đã Hoàn thành giữ; mở lại Meeting', () => thu(async () => {
     const sid = moiEm();
     const { aid, xep, kq } = meeting(sid);
     const tt = () => mot('SELECT trang_thai, xong_boi, xong_luc, ngay_gio FROM meeting_phan WHERE id = ?', xep.id);
     const lan = () => hang(`SELECT truong FROM viec_giao_lan WHERE loai = 'meeting' AND ref_id = ? ORDER BY id`, xep.id).map((r) => r.truong);
     const coDong = () => items(ql, { nguoi: 'tat-ca' }).some((x) => x.key === `meeting_xep_lich:${xep.id}`);
-    assert(coDong(), 'trước: Xếp lịch họp là việc ở /my-work');
+    assert(coDong(), 'trước: Xếp lịch meeting là việc ở /my-work');
     gv.xongPhanMeeting(cx, kq.id, { ketQua: 'Gia đình đồng ý' });
     assert(tt().trang_thai === 'xong' && tt().xong_boi == null && tt().xong_luc, `tự xong: ${JSON.stringify(tt())}`);
     assert(lan().join() === 'tu_xong', `lịch sử: ${lan()}`);
@@ -325,7 +325,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(theoDoi('bao_ph', id).length === truoc.td && hang(`SELECT 1 FROM viec_giao_lan WHERE loai = 'bao_ph' AND ref_id = ?`, id).length === truoc.ls, 'khôi phục: theo dõi + lịch sử');
   }));
 
-  await checkAsync('GV1-10 · BPXL thuần (N57: không việc theo luật) được giao một việc Trao đổi với PH → thấy ở /my-work, ghi được; Xếp lịch họp ở chi nhánh có BPXL là của BPXL', () => thu(() => voiMeeting(async () => {
+  await checkAsync('GV1-10 · BPXL thuần (N57: không việc theo luật) được giao một việc Trao đổi với PH → thấy ở /my-work, ghi được; Xếp lịch meeting ở chi nhánh có BPXL là của BPXL', () => thu(() => voiMeeting(async () => {
     const bpxl = taiKhoan('bpxl', 'scheduler');
     const sid = moiEm(); const id = baoPhViPham(sid);
     giao(tvv, 'bao_ph', id, bpxl.userId);
@@ -337,8 +337,8 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     conn.prepare('INSERT OR REPLACE INTO lop_xep_lich (class_id, user_id, gan_luc) VALUES (?, ?, ?)').run(lop, bpxl.userId, '2026-01-01');
     const { xep } = meeting(moiEm());
     xoaNho();
-    assert(((myWork(bpxl, {}) as any).items as any[]).some((x) => x.key === `meeting_xep_lich:${xep.id}` && x.mine), 'BPXL có Xếp lịch họp');
-    assert(!items(tvv, { chiNhom: NHOM_VIEC_TVV }).some((x) => x.key === `meeting_xep_lich:${xep.id}`), 'có BPXL → TVV không giữ Xếp lịch họp');
+    assert(((myWork(bpxl, {}) as any).items as any[]).some((x) => x.key === `meeting_xep_lich:${xep.id}` && x.mine), 'BPXL có Xếp lịch meeting');
+    assert(!items(tvv, { chiNhom: NHOM_VIEC_TVV }).some((x) => x.key === `meeting_xep_lich:${xep.id}`), 'có BPXL → TVV không giữ Xếp lịch meeting');
   })));
 
   const yc: any = await import('../duyet/yeuCau.ts');
@@ -374,7 +374,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     };
     const { m, cau, dong } = doc();
     assert(m && m.xepLich && m.ketQua, `thiếu phần: ${JSON.stringify(m)}`);
-    assert(m.xepLich.nguoi === 'GIAOVIEC ADMIN' && m.xepLich.vai === (coBpxl ? 'BPXL' : 'TVV') && m.xepLich.trangThai === 'mo', `Xếp lịch: ${JSON.stringify(m.xepLich)}`);
+    assert(m.xepLich.nguoi === 'GIAOVIEC ADMIN' && m.xepLich.vai === (coBpxl ? 'CVXL' : 'TVV') && m.xepLich.trangThai === 'mo', `Xếp lịch: ${JSON.stringify(m.xepLich)}`);
     const luat = (phan: string) => gv.luatMeeting(phan, mbId, mot('SELECT nguoi_luat FROM meeting_phan WHERE phoi_hop_id = ? AND phan = ?', aid, phan)?.nguoi_luat, false)?.ten ?? null;   // VAI-0: một người
     assert(m.ketQua.nguoi === luat('ket_qua') && m.ketQua.nguoi && m.ketQua.vai === 'CX', `Kết quả: ${JSON.stringify(m.ketQua)}`);
     assert(cau <= TRAN_PHOI_HOP_MEETING.cau && dong <= TRAN_PHOI_HOP_MEETING.dong, `đường hồ sơ (1 Meeting): ${cau} câu / ${dong} dòng > trần ${TRAN_PHOI_HOP_MEETING.cau} / ${TRAN_PHOI_HOP_MEETING.dong}`);
@@ -532,11 +532,11 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     }
   }));
 
-  await checkAsync('GV2-3 · (chủ SP 22/11) hạn mặc định phần Meeting: Xếp lịch họp Chủ nhật tuần giao (N430) · Kết quả meeting Chủ nhật tuần sau (N479); không ghi han_chon; /my-work + panel + tab theo dõi cùng hạn; Sửa hạn rồi Về mặc định', () => thu(async () => {
+  await checkAsync('GV2-3 · (chủ SP 22/11) hạn mặc định phần Meeting: Xếp lịch meeting Chủ nhật tuần giao (N430) · Kết quả meeting Chủ nhật tuần sau (N479); không ghi han_chon; /my-work + panel + tab theo dõi cùng hạn; Sửa hạn rồi Về mặc định', () => thu(async () => {
     const { xep, kq } = meeting(moiEm());
     const { hanChuNhat, hanChuNhatSau } = await import('../../../shared/domain/index.ts');
     const gx = gv.xemGiaoViec(ql, 'meeting', xep.id), gk = gv.xemGiaoViec(ql, 'meeting', kq.id);
-    assert(gx.han === hanChuNhat(TODAY) && gx.hanMacDinh === gx.han && gx.hanChon === null, `Xếp lịch họp: ${gx.han} ≠ ${hanChuNhat(TODAY)}`);
+    assert(gx.han === hanChuNhat(TODAY) && gx.hanMacDinh === gx.han && gx.hanChon === null, `Xếp lịch meeting: ${gx.han} ≠ ${hanChuNhat(TODAY)}`);
     const hanKq = hanChuNhatSau(TODAY);
     assert(gk.han === hanKq && gk.hanChon === null, `Kết quả meeting: ${gk.han} ≠ ${hanKq}`);
     assert(mot('SELECT han_chon FROM meeting_phan WHERE id = ?', kq.id).han_chon === null, 'hạn mặc định không ghi vào han_chon');

@@ -147,7 +147,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   check('YT4 (1) · WL3 + ngoài thang cần QL (NGOAI_THANG); bậc trong thang và RP 3.1+ thì không; loại lạ → "Xử lý (loại cũ)"', () => {
     const ngoai = (k: string) => (d.NGOAI_THANG as readonly string[]).includes(k);
     assert(['wl_3', 'suspension', 'meeting_cx', 'other'].every(ngoai) && !['report_4_meeting', 'report_5', 'wl_2', 'report_8'].some(ngoai), 'ngoài thang');
-    assert(d.nhanLoaiXuLy('talk_short') === 'Xử lý (loại cũ)' && d.nhanLoaiXuLy('other', 'Gặp PH') === 'Gặp PH' && d.nhanLoaiXuLy('wl_2') === 'WL2', 'nhãn');
+    assert(d.nhanLoaiXuLy('talk_short') === 'Xử lý (loại cũ)' && d.nhanLoaiXuLy('other', 'Meeting với PH') === 'Meeting với PH' && d.nhanLoaiXuLy('wl_2') === 'WL2', 'nhãn');
   });
   check('YT4 (1) · nhomEm: vừa chờ duyệt vừa quá hạn → Quá hạn; đã xử lý 7 ngày gần nhất', () => {
     assert(d.nhomEm({ ds: ['cho_duyet', 'qua_han'], coDeXuatCho: true, xuLyGanNhat: null }, '2026-09-14') === 'qua_han', 'quá hạn thắng');
@@ -925,8 +925,8 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const s2 = hv(); ghiVp(gvbm, s2); ghiVp(gvbm, s2); const v2 = ghiYc(gvbm, s2);
     assert(loiCua(() => xuLy.khongXuLy(gvcn, v2.id, { lyDo: 'Đã nhắc riêng HV trên lớp' })).status === 400, 'đủ 3 → phải xử lý');
     assert(!(conn.prepare('SELECT khong_xu_ly_luc FROM violations WHERE id = ?').get(v2.id) as any).khong_xu_ly_luc && viecYt(gvcn, s2), 'không đổi gì');
-    assert(loiCua(() => xuLy.khongXuLy(P.mbManager, v2.id, { lyDo: 'Head đã gặp phụ huynh' })).status === 409, 'QL → hỏi');
-    voiXacNhan(() => xuLy.khongXuLy(P.mbManager, v2.id, { lyDo: 'Head đã gặp phụ huynh' }));
+    assert(loiCua(() => xuLy.khongXuLy(P.mbManager, v2.id, { lyDo: 'Head đã meeting với phụ huynh' })).status === 409, 'QL → hỏi');
+    voiXacNhan(() => xuLy.khongXuLy(P.mbManager, v2.id, { lyDo: 'Head đã meeting với phụ huynh' }));
     assert((conn.prepare('SELECT khong_xu_ly_luc FROM violations WHERE id = ?').get(v2.id) as any).khong_xu_ly_luc, 'QL vượt → đã ghi');
     const au = conn.prepare(`SELECT after_json a FROM audit_logs WHERE action = 'violation.khong_xu_ly' AND entity_id = ? ORDER BY id DESC LIMIT 1`).get(v2.id) as any;
     assert(JSON.parse(au.a).vuotLuat === true, `nhật ký vuotLuat: ${au?.a}`);
@@ -1068,9 +1068,9 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   });
   check('YT4 (5) · MA-QL-VIEC (PTA 16/11, thay Q-D): QL gửi đề xuất → áp thẳng một bước, không thẻ Chờ duyệt; đã duyệt, nhãn giữ', () => {
     const sid = hv();
-    const m = deXuatGui(P.mbManager, sid, 'other', [ghiVp(gvbm, sid)], { customName: 'Gặp phụ huynh tại trung tâm' });
+    const m = deXuatGui(P.mbManager, sid, 'other', [ghiVp(gvbm, sid)], { customName: 'Meeting với phụ huynh tại trung tâm' });
     const v = xuLy.xemXuLy(P.mbManager, m.id);
-    assert(!theCho('y_thuc', m.id) && v.status === 'done' && v.nhan === 'Gặp phụ huynh tại trung tâm', JSON.stringify(v));
+    assert(!theCho('y_thuc', m.id) && v.status === 'done' && v.nhan === 'Meeting với phụ huynh tại trung tâm', JSON.stringify(v));
   });
   check('YT4 (5) · N206 Q1: HV Quá hạn / Head đã duyệt chưa thực hiện quá 5 ngày → KHÔNG thẻ Báo Head (Head xem quá hạn ở Tổng quan); N246: chờ quyết quá 5 ngày = Quá hạn ở việc GVCN', () => {
     const sid0 = hv(); ba3(sid0, addDays(TODAY, -12));
@@ -1377,9 +1377,9 @@ export async function runPrYt4Tests(t: YThucTestKit) {
       && /const coNut = d\.canManage/.test(docW(`${YT}/ThangYThuc.tsx`)) && /\(hv\?\.coTheKhai \|\| hv\?\.canSuaKhai\) && <button/.test(s) && /d\.canManage && <button[^\n]*t\('Khai cấp bậc'\)/.test(s) && /d\.canManage && bacMo && [^\n]*chonN\.batTat/.test(s), 'ẩn theo quyền');
     assert(/d\.canRecord && <button[\s\S]{0,200}?t\('\+ Vi phạm'\)/.test(s), '+ Vi phạm');
   });
-  check('YT4 (9) · Phối hợp (K3-38): "Meeting CX/GĐCN (sau Mock)" — nhãn một chỗ', () => {
+  check('YT4 (9) · Phối hợp (K3-38): "Meeting CX/GĐCN với HV (sau Mock)" — nhãn một chỗ', () => {
     /* EN-e: nhãn ở MỘT chỗ — COORDINATION_KIND_LABEL (sos.ts). */
-    assert(/Meeting CX\/GĐCN \(sau Mock\)/.test(docW('shared/domain/sos.ts')) && !/Meeting CX\/GĐCN \(sau Mock\)/.test(boChuThich(docW(`${YT}/BangPhoiHop.tsx`))), 'nhãn');
+    assert(/Meeting CX\/GĐCN với HV \(sau Mock\)/.test(docW('shared/domain/sos.ts')) && !/Meeting CX\/GĐCN với HV \(sau Mock\)/.test(boChuThich(docW(`${YT}/BangPhoiHop.tsx`))), 'nhãn');
   });
   /* UI-Y-THUC-HV (mockup v7): thanh việc thay bằng dòng đầu khối vi phạm + dòng trạng thái; dòng thời gian vào Nhật ký gập. */
   check('UI-Y-THUC-HV · tab HV tự biết lớp thường khi không truyền `thuong` (panel Công việc yt_xem): "Phối hợp" không chữ SOS', () => {

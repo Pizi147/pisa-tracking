@@ -7,9 +7,9 @@ export const EN_CV_M1 = {
   'Xét kỳ vọng sau lên FT': 'Review expectations after FT',
   'Thực hiện xử lý': 'Carry out action',
   'Cấp bậc HV cũ': 'Existing student tier',
-  'Kết quả họp': 'Meeting result',
-  'Xếp lịch họp với HV': 'Schedule meeting with student', 'Xếp lịch họp với PH': 'Schedule meeting with parent',   // N509
-  'Kết quả họp với HV': 'Student meeting result', 'Kết quả họp với PH': 'Parent meeting result',
+  'Kết quả meeting': 'Meeting result',
+  'Xếp lịch meeting với HV': 'Schedule meeting with student', 'Xếp lịch meeting với PH': 'Schedule meeting with parent',   // N509
+  'Kết quả meeting với HV': 'Student meeting result', 'Kết quả meeting với PH': 'Parent meeting result',
   'Case tự tạo': 'Manual case',   // L55: Case GV / Head tạo tay
   'Tình hình học': 'Learning status',
   /* Đợt 39a-3 (`tenViecDu`): tên việc · đầu việc chính · mẩu nhạt. */

@@ -26,7 +26,7 @@ export const EN_DOT40A1 = {
   'Bạn không xem được bài còn thiếu của lớp này.': 'You cannot view missing scores for this class.',
   '{n} HV thiếu từ 2 MT': '{n} students missing 2+ MTs',
   '{n} HV thiếu từ 2 đợt': '{n} students missing 2+ rounds',
-  'Họp': 'Meeting',
+  'Meeting': 'Meeting',
   /* hướng dẫn */
   'Lớp chủ nhiệm còn thiếu điểm nào': 'Missing scores in your core class',
   'Xem lớp nào, GV nào còn thiếu điểm': 'See which classes and teachers have missing scores',

@@ -131,7 +131,7 @@ const HD_QL_DAY: HuongDan = {
       buoc: ['Mở <b>Công việc</b>, tab <b>Học thuật</b>, mục <b>Phối hợp SOS</b>: mỗi dòng một lớp; chọn <b>Tất cả</b> để thấy mọi GVCN.',
         'Mở việc của HV: gõ <b>Kết quả / ghi chú</b>, bấm dấu tròn <b>Chưa hoàn thành</b>; Head sửa được việc GVCN.',
         'Bước GVCN bỏ khi mở tuyến: <b>Duyệt</b> hoặc <b>Từ chối</b> ở <b>Chờ duyệt</b>; quá hạn chưa trả lời thì bước đó bỏ.',
-        'Meeting CX / GĐCN: GĐCN gặp HV, ghi kết quả họp (không có thì CX, rồi Head), TVV báo gia đình không chờ họp; bạn đọc ở cột Kết quả.'],
+        'Meeting CX / GĐCN: GĐCN meeting với HV, ghi kết quả meeting (không có thì CX, rồi Head), TVV báo gia đình không chờ meeting; bạn đọc ở cột Kết quả.'],
       tuKhac: ['phối hợp', 'sos', 'meeting', 'gvcn', 'coordination'],
     },
     /* ---------------------------------------------------------------- Học viên và lớp */
@@ -474,7 +474,7 @@ const HD_QL_DAY: HuongDan = {
         { id: 'hvl-xem-case', viec: 'xem-case', ten: 'Xem mọi Case của HV', buoc: ['Bấm dòng HV: panel một HV mở bên phải, không rời trang.', 'Khối <b>Case & phương án</b>: bấm Case để mở.'] },
         { id: 'ql-hvl-pham-vi', ten: 'Xem, lọc và Lưu trữ', buoc: ['Ô <b>Xem</b>: lớp tôi dạy, chi nhánh hoặc mọi chi nhánh; <b>Fast Track</b> / <b>Lớp thường</b>.', 'Tích ô ở cột <b>Lọc</b>: SOS, Ý thức, <b>Có việc</b>, <b>Quá hạn</b>, <b>Thi tháng này</b>, <b>Thi xong, chờ KQ</b>, <b>Chưa có lịch</b>.', '<b>Lưu trữ ›</b> ở đầu trang: lớp đã kết thúc, HV đã lưu trữ. Ô <b>Mọi lớp</b> và ô <b>TVV</b> (mặc định <b>Tất cả</b>): gõ để tìm.'],
           chi: { hd: 'hvl-goc', duong: HV, chu: 'Tab và lọc của trang ở hàng này.' } },
-        { id: 'ql-hvl-phan-cong', ten: 'Phân công GV', buoc: ['Tab <b>Phân công GV</b>: một bảng một chi nhánh, đổi ở ô <b>Xem</b>; bấm tên GV để tô ô của GV đó.', 'Bấm ô, gõ tên GV. Ô <b>Chưa có</b> hoặc GV đã nghỉ đếm ở chip <b>Thiếu GV</b>.', 'Ô trống: chọn là lưu. Đổi người: <b>Lưu</b> cuối dòng, chọn <b>Hôm nay</b> / <b>Từ tuần</b>; tích <b>Giao việc</b> thì GV cũ bàn giao, BPXL nhận thông tin. Lưu nhiều lớp chung một mốc; lớp cần mốc khác thì bấm Lưu ở dòng lớp đó.', 'GV cũ còn xem lớp ít nhất {han:ban_giao_doi_gv.xemNgay}; điểm đã chấm giữ tên GV cũ.', 'Ô <b>Chờ đổi</b>: <b>Đổi ngày</b> hoặc <b>Huỷ lịch đổi</b> (huỷ cả việc bàn giao, có Hoàn tác).'] },
+        { id: 'ql-hvl-phan-cong', ten: 'Phân công GV', buoc: ['Tab <b>Phân công GV</b>: một bảng một chi nhánh, đổi ở ô <b>Xem</b>; bấm tên GV để tô ô của GV đó.', 'Bấm ô, gõ tên GV. Ô <b>Chưa có</b> hoặc GV đã nghỉ đếm ở chip <b>Thiếu GV</b>.', 'Ô trống: chọn là lưu. Đổi người: <b>Lưu</b> cuối dòng, chọn <b>Hôm nay</b> / <b>Từ tuần</b>; tích <b>Giao việc</b> thì GV cũ bàn giao, CVXL nhận thông tin. Lưu nhiều lớp chung một mốc; lớp cần mốc khác thì bấm Lưu ở dòng lớp đó.', 'GV cũ còn xem lớp ít nhất {han:ban_giao_doi_gv.xemNgay}; điểm đã chấm giữ tên GV cũ.', 'Ô <b>Chờ đổi</b>: <b>Đổi ngày</b> hoặc <b>Huỷ lịch đổi</b> (huỷ cả việc bàn giao, có Hoàn tác).'] },
       ],
     },
     {
@@ -624,7 +624,7 @@ const HD_QL_DAY: HuongDan = {
     {
       id: 'p-phoi-hop', ten: 'Phối hợp SOS đang mở', duong: [], panel: 'phoi-hop-sos',
       dangO: { cau: 'Việc phối hợp theo mức SOS của các HV một lớp.' },
-      khongLam: [{ ten: 'Trao đổi với PH', cua: 'việc của TVV' }, { ten: 'Kết quả họp', cua: 'việc của GĐCN / CX' }],
+      khongLam: [{ ten: 'Trao đổi với PH', cua: 'việc của TVV' }, { ten: 'Kết quả meeting', cua: 'việc của GĐCN / CX' }],
       muc: [{ id: 'pp-xn', viec: 'phoi-hop-sos', ten: 'Phối hợp SOS', buoc: ['Cột Học viên · Đã làm · Kết quả.', 'Gõ <b>Kết quả / ghi chú</b>, bấm dấu tròn <b>Chưa hoàn thành</b>; cần đổi: bấm lại dấu tròn.', 'Không cần làm: <b>Bỏ việc…</b> (ghi lý do).'] }],
     },
     {
@@ -736,7 +736,7 @@ const HD_QL_DAY: HuongDan = {
     { id: 'ql-lo-trinh-hv', ten: 'Lộ trình theo học viên', buoc: ['Lộ trình (LT1 · LT2 · LT3 · RF) là của từng HV, không theo lớp: một lớp có HV LT1 lẫn LT2.', 'Luật MT theo lộ trình của HV; Head, Quản trị, GVCN lớp đang học, TVV, CX, Admin đổi được ở <b>⋯ › Sửa thông tin</b>.'] },
     { id: 'ql-buoc-tiep', ten: 'Bước tiếp sau thi', buoc: ['Đã thi → <b>Cập nhật kết quả thi thật</b> → <b>Chọn bước tiếp</b>; hạn {han:buoc_tiep_sau_thi} từ ngày có kết quả, đổi được ở ô <b>Hạn</b>.', 'TVV của HV hoặc quản lý (Head, GĐCN, Quản trị, CX, Lead TVV) chọn; GVCN chọn được cho HV lớp mình.', 'Lộ trình mới bắt đầu ngay: tuần này là tuần 1; lớp khác thì GV lớp cũ làm phiếu bàn giao.', 'Kết thúc: đóng lộ trình, mọi hạn dừng; sau này <b>Quay lại học</b> được.', 'Học tiếp: cùng lộ trình học tiếp, giữ lớp, Target, Case; đổi Target / lớp được. Lần thi sau ghi như thường, KQ lần này vào lịch sử.'] },
     { id: 'ql-y-thuc-bao', ten: 'Ý thức: Head nhận gì', buoc: ['Cần Head duyệt: Không nâng bậc VP khi HV đủ 3 vi phạm trong 2 tuần, Vượt bậc, cách ngoài thang (WL3, Meeting CX/GĐCN, Đình chỉ học tạm thời, Khác).', 'Để biết: nâng 1 bậc thì GVCN lưu là có hiệu lực (WL1, RP 2.1 + M, WL2); HV chưa đủ 3 vi phạm thì <b>Báo PH, không nâng bậc</b> cũng có hiệu lực ngay.', 'Thang của HV lộ trình RF: RP1 › WL1 › RP2 + M › WL2 › RP 3.1.'] },
-    { id: 'ql-ai-theo-doi', ten: 'Ai theo dõi việc', buoc: ['Việc của HV: GVCN, GV dạy lớp HV đang học, TVV, Head, GĐCN tự theo dõi; ai đang giữ một bước thì việc nằm ở <b>Của tôi</b>.', 'Việc vận hành lớp: thêm Admin. Xếp lịch MT: thêm BPXL của chi nhánh.', 'Case, PA, nhập điểm, Báo cáo PH, việc giao tay: chỉ người được thêm vào <b>Theo dõi</b>.'] },
+    { id: 'ql-ai-theo-doi', ten: 'Ai theo dõi việc', buoc: ['Việc của HV: GVCN, GV dạy lớp HV đang học, TVV, Head, GĐCN tự theo dõi; ai đang giữ một bước thì việc nằm ở <b>Của tôi</b>.', 'Việc vận hành lớp: thêm Admin. Xếp lịch MT: thêm CVXL của chi nhánh.', 'Case, PA, nhập điểm, Báo cáo PH, việc giao tay: chỉ người được thêm vào <b>Theo dõi</b>.'] },
     { id: 'ql-phoi-hop', ten: 'Phối hợp SOS: ai làm', buoc: ['Chỉ GVCN làm; Head theo dõi và sửa được (bấm dòng, không cần nút riêng).', 'TVV chỉ báo PH khi có Meeting CX / GĐCN.'] },
   ],
   tu: [

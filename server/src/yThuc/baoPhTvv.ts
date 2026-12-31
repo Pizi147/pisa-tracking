@@ -1163,7 +1163,7 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
     }
     /* PHOI-HOP-V2: kết quả buổi Meeting CX/GĐCN — luật ≥ 10 ký tự (OV-12h) chuyển từ bước GVCN sang bước TVV. */
     const toiThieu = x.phoi_hop_id != null && laMeetingCx(x.ph_kind) ? buocTvvViec({ kind: x.ph_kind, pb_moc: x.ph_pb ?? null })?.toiThieu ?? GHI_CHU_MEETING_TOI_THIEU : 0;   // CAU-HINH-CASE-SOS
-    if (ketQua === 'da_bao' && ghiChu.trim().length < toiThieu) throw badRequest(`Meeting CX/GĐCN: Nội dung ít nhất ${toiThieu} ký tự.`);
+    if (ketQua === 'da_bao' && ghiChu.trim().length < toiThieu) throw badRequest(`Meeting CX/GĐCN với HV: Nội dung ít nhất ${toiThieu} ký tự.`);
     const lanId = Number(db().prepare('INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_chu, ghi_boi, ghi_luc, khoa) VALUES (?,?,?,?,?,?,?)')
       .run(id, ketQua, ngay, ghiChu, p.userId, nowIso(), khoa ? `${khoa}:${id}` : null).lastInsertRowid);
     const sau = ketQua === 'da_bao' ? 'xong' : 'mo';
@@ -1430,7 +1430,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
         studentId: r.student_id, studentName: r.full_name, classId: r.class_id ?? null, classCode: r.class_code ?? null,
         attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: null, count: null,
         ...cau,
-        tieuDe: `Trao đổi với PH · Meeting CX/GĐCN · ${r.full_name}`, phu: null, actionLabel: 'Ghi KQ',
+        tieuDe: `Trao đổi với PH · Meeting CX/GĐCN với HV · ${r.full_name}`, phu: null, actionLabel: 'Ghi KQ',
         href: r.class_id ? `/hoc-vien/lop/${r.class_id}?tab=y-thuc&sub=phoi-hop` : duongHoSoHocVien(r.student_id, { tab: 'y-thuc', sub: 'phoi-hop' }),
         ownerId, owner: null, mine: ownerId === p.userId,
         due: han, statusLabel: CHUA_HT, viecId: r.id, ...(r.sos ? { sos: r.sos } : {}), ...kt, loaiBaoPh: loai,

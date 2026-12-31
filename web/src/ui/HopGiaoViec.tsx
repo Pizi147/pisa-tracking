@@ -14,12 +14,15 @@ export function BangHop({ kieu = '', cot, nhan, children }: { kieu?: '' | 'pc-b-
   );
 }
 
+/** `vai` là mã nơi gọi so (hạn, lọc): người của BPXL hiện ra là CVXL. */
+export const chuVaiNguoi = (vai: string): string => (vai === 'BPXL' ? 'CVXL' : vai);
+
 /** Dòng ba cột: việc · người (mỗi người một dòng, vai chữ nhạt) · hạn / thời gian / thay đổi. */
 export function DongHop3({ dau, nguoi, cuoi }: { dau: ReactNode; nguoi: readonly { vai?: string; ten: string }[]; cuoi: ReactNode }) {
   return (
     <div className="pc-r" role="row">
       <b role="cell">{dau}</b>
-      <span role="cell">{nguoi.map((n) => <span key={`${n.vai}|${n.ten}`} className="ng">{n.vai && <span className="mo">{dich(n.vai)} </span>}{dich(n.ten)}</span>)}</span>
+      <span role="cell">{nguoi.map((n) => <span key={`${n.vai}|${n.ten}`} className="ng">{n.vai && <span className="mo">{dich(chuVaiNguoi(n.vai))} </span>}{dich(n.ten)}</span>)}</span>
       <span role="cell" className="cuoi">{cuoi}</span>
     </div>
   );
@@ -30,7 +33,7 @@ export function BangViec({ viec, homNay, tin = [] }: { viec: readonly ViecSeGiao
   return (
     <BangHop cot={[t('Việc sẽ giao'), t('Người nhận'), t('Hạn')]}>
       {viec.map((v) => <DongHop3 key={`${v.viec}|${v.vai}|${v.han}`} dau={dich(v.viec)} nguoi={nguoiNhan(v)} cuoi={ngay(v.han, homNay)} />)}
-      {tin.length > 0 && <DongHop3 dau={dich(TEN_VIEC_NHAN_TIN.chuyen_lop)} nguoi={tin.map((ten) => ({ vai: 'BPXL', ten }))} cuoi={<span className="whitespace-nowrap">{t('Chỉ báo tin')}</span>} />}
+      {tin.length > 0 && <DongHop3 dau={dich(TEN_VIEC_NHAN_TIN.chuyen_lop)} nguoi={tin.map((ten) => ({ vai: 'CVXL', ten }))} cuoi={<span className="whitespace-nowrap">{t('Chỉ báo tin')}</span>} />}
     </BangHop>
   );
 }

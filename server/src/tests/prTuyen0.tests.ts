@@ -236,11 +236,11 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     const { att, ids } = luot(sid, ['cx_meeting_student']);
     /* N273 c4 (chủ SP 18/12): ba việc con sinh CÙNG LÚC khi lên SOS — không bước ○ "chờ GVCN xác nhận" / "sau kết quả họp" / "chờ xếp lịch họp". N164 ①: không dòng khung Meeting. */
     const a = tuyen(tvv, 'phoi_hop', att);
-    const BA = ['Kết quả họp với HV:dang', 'TVV trao đổi với PH:dang', 'Xếp lịch họp với HV:dang'];   // đã sort
+    const BA = ['Kết quả meeting với HV:dang', 'TVV trao đổi với PH:dang', 'Xếp lịch meeting với HV:dang'];   // đã sort
     assert(JSON.stringify(a.buoc.map((b: any) => `${b.ten}:${b.trangThai}`).sort()) === JSON.stringify(BA) && a.buoc.every((b: any) => !b.cha), `lên SOS: ${ten(a)}`);
-    assert(a.buoc.at(-1).ten === 'Kết quả họp với HV', `Kết quả cuối: ${ten(a)}`);
+    assert(a.buoc.at(-1).ten === 'Kết quả meeting với HV', `Kết quả cuối: ${ten(a)}`);
     const viecTvv = soViec(tvv); const viecBpxl = soViec(bpxl);
-    ph.confirmCoordination(gvcn, ids[0], { performedOn: TODAY, note: 'Cần họp CX với HV, PH đồng ý dự' });
+    ph.confirmCoordination(gvcn, ids[0], { performedOn: TODAY, note: 'Cần meeting CX với HV, PH đồng ý dự' });
     assert(soViec(bpxl) === viecBpxl, 'GVCN xác nhận không sinh thêm việc BPXL');
     const b = tuyen(gvcn, 'phoi_hop', att);
     const buoc = (x: any, t: string) => x.buoc.find((y: any) => y.ten === t);
@@ -253,24 +253,24 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     /* BPXL (giữ Xếp lịch họp): thấy khung; đọc được phần mình; KHÔNG đọc nội dung Trao đổi với PH. Chủ SP 27/11 (#2273 P1): đang giữ Xếp lịch họp còn mở → đọc PH của bước GVCN;
        LOI-4 (chủ SP 28/11): ghi chú GVCN gửi Meeting CHỈ người xem được Ý thức em — BPXL không (lượt này không có PH → bước không nội dung). */
     const baoPhId = buoc(b, 'TVV trao đổi với PH').viec.id;
-    bp.ghiKetQuaBaoPh(tvv, { viecIds: [baoPhId], ketQua: 'da_bao', ghiChu: 'Đã báo mẹ HV lịch họp' });
+    bp.ghiKetQuaBaoPh(tvv, { viecIds: [baoPhId], ketQua: 'da_bao', ghiChu: 'Đã báo mẹ HV lịch meeting' });
     const c = tuyen(bpxl, 'phoi_hop', att);
     const cTvv = buoc(c, 'TVV trao đổi với PH');
     assert(cTvv.trangThai === 'xong' && cTvv.khongQuyen && !('noiDung' in cTvv) && !cTvv.coNoiDung, `BPXL: Trao đổi với PH không noiDung: ${JSON.stringify(cTvv)}`);
     assert(!('nhanNd' in cTvv), 'BPXL: không nhận nhãn nội dung khi không đọc được nội dung');   // L14
-    assert(buoc(c, 'Xếp lịch họp với HV').laToi, `BPXL: Xếp lịch là của mình: ${ten(c)}`);
+    assert(buoc(c, 'Xếp lịch meeting với HV').laToi, `BPXL: Xếp lịch là của mình: ${ten(c)}`);
     /* BPXL ngoài tuyến (lượt khác) → 403. */
     const khac = luot(moiEm(), ['talk_student']);
     assert(ma(() => tuyen(bpxl, 'phoi_hop', khac.att)) === 404, 'BPXL ngoài tuyến → 404 (cùng mã "không có")');
     /* Xếp lịch họp xong → Kết quả meeting vẫn "đang"; Kết quả xong → tuyến xong. */
-    gv.xongPhanMeeting(ql, buoc(b, 'Xếp lịch họp với HV').viec.id, { ngayGio: `${TODAY} 15:00` });
+    gv.xongPhanMeeting(ql, buoc(b, 'Xếp lịch meeting với HV').viec.id, { ngayGio: `${TODAY} 15:00` });
     const e = tuyen(gvcn, 'phoi_hop', att);
-    assert(buoc(e, 'Xếp lịch họp với HV').trangThai === 'xong' && buoc(e, 'Kết quả họp với HV').trangThai === 'dang', `sau Xếp lịch: ${ten(e)}`);
-    gv.xongPhanMeeting(ql, buoc(e, 'Kết quả họp với HV').viec.id, { ketQua: 'HV hứa đi học đều' });
+    assert(buoc(e, 'Xếp lịch meeting với HV').trangThai === 'xong' && buoc(e, 'Kết quả meeting với HV').trangThai === 'dang', `sau Xếp lịch: ${ten(e)}`);
+    gv.xongPhanMeeting(ql, buoc(e, 'Kết quả meeting với HV').viec.id, { ketQua: 'HV hứa đi học đều' });
     const d = tuyen(gvcn, 'phoi_hop', att);
-    const dKq = buoc(d, 'Kết quả họp với HV');
+    const dKq = buoc(d, 'Kết quả meeting với HV');
     assert(d.ketThuc && dKq.noiDung === 'HV hứa đi học đều', `sau Kết quả: ${ten(d)}`);
-    assert(dKq.nhanNd === 'ket_qua', `nhãn Kết quả họp: ${dKq.nhanNd}`);   // L14
+    assert(dKq.nhanNd === 'ket_qua', `nhãn Kết quả meeting: ${dKq.nhanNd}`);   // L14
   }));
 
   await checkAsync('TUYEN0-7 · HV SOS 3 (Trao đổi gia đình + Meeting GĐCN): ĐÚNG MỘT bước Trao đổi với PH (TVV, BAOPH-0 C8) · Meeting không Trao đổi với PH riêng · Kết quả meeting dưới cùng', () => thu(() => {
@@ -284,20 +284,20 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     assert(baoPh0.length === 1 && /^TVV trao đổi với PH · Phối hợp SOS · MT\d+$/.test(baoPh0[0].ten) && baoPh0[0].trangThai === 'dang' && !baoPh0[0].cha,
       `N91 Trao đổi với PH đang ngay: ${ten(a)} · ${baoPh0[0].chiTiet}`);
     assert(!a.buoc.some((b: any) => b.ten.startsWith('Trao đổi với gia đình')), `GVCN không giữ Trao đổi gia đình: ${ten(a)}`);
-    assert(/^Kết quả họp với HV$/.test(a.buoc.at(-1).ten) && a.buoc.filter((b: any) => !b.cha && !b.ten.startsWith('TVV trao đổi với PH')).every((b: any) => b.cungLuc), `Kết quả cuối, các việc cùng lúc: ${ten(a)}`);
+    assert(/^Kết quả meeting với HV$/.test(a.buoc.at(-1).ten) && a.buoc.filter((b: any) => !b.cha && !b.ten.startsWith('TVV trao đổi với PH')).every((b: any) => b.cungLuc), `Kết quả cuối, các việc cùng lúc: ${ten(a)}`);
     /* GVCN xác nhận Meeting → hai phần Xếp lịch → Kết quả; vẫn không có Trao đổi với PH sau Meeting. */
-    ph.confirmCoordination(gvcn, ids[0], { performedOn: TODAY, note: 'Cần họp GĐCN với HV và phụ huynh' });
+    ph.confirmCoordination(gvcn, ids[0], { performedOn: TODAY, note: 'Cần meeting GĐCN với HV và phụ huynh' });
     ph.confirmCoordination(gvcn, ids[1], { performedOn: TODAY, note: 'Đã nói chuyện ngắn với HV' });
     const b = tuyen(gvcn, 'phoi_hop', att);
     const baoPh = b.buoc.filter((x: any) => x.ten.startsWith('TVV trao đổi với PH'));
     assert(baoPh.length === 1 && baoPh[0].trangThai === 'dang' && baoPh[0].nguoi === tvv.fullName, `GVCN xác nhận hết → việc TVV sinh: ${ten(b)}`);
-    assert(b.buoc.filter((x: any) => x.ten.startsWith('TVV trao đổi với PH')).length === 1 && /^Kết quả họp với HV$/.test(b.buoc.at(-1).ten) && b.buoc.some((x: any) => x.ten === 'Xếp lịch họp với HV' && x.trangThai === 'dang'),
+    assert(b.buoc.filter((x: any) => x.ten.startsWith('TVV trao đổi với PH')).length === 1 && /^Kết quả meeting với HV$/.test(b.buoc.at(-1).ten) && b.buoc.some((x: any) => x.ten === 'Xếp lịch meeting với HV' && x.trangThai === 'dang'),
       `sau xác nhận: ${ten(b)}`);
     /* TVV báo xong → bước Trao đổi với PH xong (người, nội dung). */
-    bp.ghiKetQuaBaoPh(tvv, { viecIds: [baoPh[0].viec.id], ketQua: 'da_bao', ghiChu: 'Đã báo mẹ HV kết quả và lịch họp GĐCN' });
+    bp.ghiKetQuaBaoPh(tvv, { viecIds: [baoPh[0].viec.id], ketQua: 'da_bao', ghiChu: 'Đã báo mẹ HV kết quả và lịch meeting GĐCN' });
     const c = tuyen(gvcn, 'phoi_hop', att);
     const x = c.buoc.find((y: any) => /^TVV trao đổi với PH · Phối hợp SOS · MT\d+$/.test(y.ten));
-    assert(x.trangThai === 'xong' && x.noiDung === 'Đã báo mẹ HV kết quả và lịch họp GĐCN', `TVV xong: ${JSON.stringify(x)}`);
+    assert(x.trangThai === 'xong' && x.noiDung === 'Đã báo mẹ HV kết quả và lịch meeting GĐCN', `TVV xong: ${JSON.stringify(x)}`);
   }));
 
   await checkAsync('N91-a (thay N78-1) · Phối hợp SOS: việc TVV Trao đổi gia đình có NGAY (TVV có dòng) · GVCN xác nhận / Hoàn tác việc của mình KHÔNG đóng / mở việc TVV · thêm việc GVCN mới giữ việc TVV', () => thu(() => {
@@ -323,7 +323,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     thu(() => {
       const sid = moiEm();
       const { att, ids } = luot(sid, ['cx_meeting_student', 'talk_student', 'talk_family']);
-      ph.confirmCoordination(gvcn, ids[0], { performedOn: TODAY, note: 'Cần họp CX với HV và phụ huynh' });
+      ph.confirmCoordination(gvcn, ids[0], { performedOn: TODAY, note: 'Cần meeting CX với HV và phụ huynh' });
       const bm = Number(conn.prepare(`INSERT INTO viec_bao_ph (measure_id, phoi_hop_id, student_id, nhan, han, trang_thai, tao_luc) VALUES (NULL, ?, ?, 'Meeting CX/GĐCN', ?, 'mo', ?)`)
         .run(ids[0], sid, TODAY, new Date().toISOString()).lastInsertRowid);   // Trao đổi với PH sau Meeting của TVV (luật trước BAOPH-0)
       mig.doiBaoPh0(conn);
@@ -375,12 +375,12 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     assert(tuyen(gvcn, 'vi_pham', b.mid).lanTruoc === t2.lanTruoc, 'GVCN cùng dòng');
   }));
 
-  await checkAsync('TUYEN2-1 · Meeting: BPXL mở panel chỉ nhận phần Xếp lịch (không lộ phần Kết quả, không 403); PH chỉ ở panel Xếp lịch họp (N164 ①: tuyến không dòng PH); việc TVV từ nguồn `nguonTvv`', () => thu(() => {
+  await checkAsync('TUYEN2-1 · Meeting: BPXL mở panel chỉ nhận phần Xếp lịch (không lộ phần Kết quả, không 403); PH chỉ ở panel Xếp lịch meeting (N164 ①: tuyến không dòng PH); việc TVV từ nguồn `nguonTvv`', () => thu(() => {
     const sid = moiEm();
     conn.prepare(`UPDATE students SET parent_name = 'Nguyễn Thu Hà', parent_relation = 'mẹ', parent_phone = '0912345678' WHERE id = ?`).run(sid);
     const { att, ids } = luot(sid, ['cx_meeting_family', 'talk_family']);
     bp.dongBoViecTvvLuot([att]);
-    ph.confirmCoordination(gvcn, ids[0], { performedOn: TODAY, note: 'Cần họp GĐCN với HV và phụ huynh' });
+    ph.confirmCoordination(gvcn, ids[0], { performedOn: TODAY, note: 'Cần meeting GĐCN với HV và phụ huynh' });
     gv.sinhKetQuaMeeting(ids[0], sid);   // N206 Q2: dựng Kết quả đã sinh (= Xếp lịch xong rồi Hoàn tác)
     xoaNho();
     /* (a) xemMeeting — BPXL giữ Xếp lịch họp: một phần, không phần Kết quả meeting (trước: 403 cả panel). GVCN: đủ hai phần. */
@@ -472,7 +472,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     const sid = moiEm();
     const { mid } = xuLy(sid);
     const { att, ids } = luot(sid, ['cx_meeting_student', 'talk_student']);
-    ph.confirmCoordination(gvcn, ids[0], { performedOn: TODAY, note: 'Cần họp CX với HV, PH đồng ý dự' });
+    ph.confirmCoordination(gvcn, ids[0], { performedOn: TODAY, note: 'Cần meeting CX với HV, PH đồng ý dự' });
     const doTrong = (fn: () => unknown) => { let c = 0; let d = 0; chayTrongRequest('GET', () => { const c0 = soCauSql(); const d0 = soDongSql(); fn(); c = soCauSql() - c0; d = soDongSql() - d0; }); return { c, d }; };
     const vp = doTrong(() => tu.dungTuyen(gvcn, { loai: 'vi_pham', khoa: String(mid) }));
     const pho = doTrong(() => tu.dungTuyen(gvcn, { loai: 'phoi_hop', khoa: String(att) }));

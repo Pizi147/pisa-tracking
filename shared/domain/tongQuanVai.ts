@@ -27,7 +27,7 @@ export const quaHanCuaGv = <T extends DongTq>(ds: readonly T[]): T[] =>
 
 /** PR-15 K1-02: nhãn vai ngắn của người phụ trách (tối đa hai, GV trước) — "GV" · "TVV" · "CX · Admin"… Không có vai → null. */
 const VAI_NGAN: [string, string][] = [['teacher', 'GV'], ['consultant', 'TVV'], ['lead_consultant', 'Lead TVV'], ['cx', 'CX'], ['office_admin', 'Admin'],
-  ['scheduler', 'BPXL'], ['manager', 'Head'], ['branch_director', 'GĐCN'], ['system_admin', 'QT']];
+  ['scheduler', 'CVXL'], ['manager', 'Head'], ['branch_director', 'GĐCN'], ['system_admin', 'QT']];
 export const nhanVaiNguoi = (vai: readonly string[] | null | undefined): string | null =>
   VAI_NGAN.filter(([k]) => vai?.includes(k)).slice(0, 2).map(([, n]) => n).join(' · ') || null;
 
@@ -66,7 +66,7 @@ type CaseThieu = { done: boolean; pa: readonly unknown[]; ownerName: string | nu
 type ViecThieu = { group: string; xuLyId?: number | null; loaiBaoPh?: string; ai: string | null; vai: string | null };
 export type BuocThieu = { chu: string; ai: string | null; vai: string | null };
 const PHUONG_AN = t('Phương án');
-const THU_TU_THIEU = [PHUONG_AN, t('Mô tả Case'), t('Xác nhận PA'), t('Thêm PA'), t('Kết quả PA'), t('Trao đổi với PH'), t('Họp với HV')];
+const THU_TU_THIEU = [PHUONG_AN, t('Mô tả Case'), t('Xác nhận PA'), t('Thêm PA'), t('Kết quả PA'), t('Trao đổi với PH'), t('Meeting với HV')];
 const buocCuaCase = (c: CaseThieu): string | null => (c.done ? null : !c.pa.length ? THU_TU_THIEU[0]
   : c.viecTiep?.loaiHan === 'xac-minh-sos' ? THU_TU_THIEU[c.viecTiep.paId ? 2 : 1] : c.viecTiep?.loaiHan === 'lap-pa' ? THU_TU_THIEU[3] : c.viecTiep?.loaiHan === 'cap-nhat-pa' ? THU_TU_THIEU[4] : null);
 /** `cases` null = không đọc được Case của HV (chưa rõ thì không nói thiếu). Mỗi bước một lần, người của việc gặp trước. Case, PA tính vai GV như bảng Người quá hạn. */

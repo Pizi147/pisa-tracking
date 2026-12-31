@@ -78,7 +78,7 @@ function lanDoCho(d: YThucHocVien): string {
   if (d.lanDo?.choHead) return t('chờ Head duyệt');
   if (d.lanDo?.status === 'da_duyet') return t('Head đã duyệt');
   const bao = x?.loai === 'xu-ly' && (x.baoPh?.trangThai === 'mo' || x.baoLai?.trangThai === 'mo'), hop = x?.loai === 'xu-ly' && x.hopMo;
-  return bao ? (hop ? t('TVV chưa báo PH, chờ họp') : t('TVV chưa báo PH')) : t('chờ họp');
+  return bao ? (hop ? t('TVV chưa báo PH, chờ meeting') : t('TVV chưa báo PH')) : t('chờ meeting');
 }
 
 

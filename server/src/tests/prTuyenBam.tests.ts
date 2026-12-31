@@ -43,10 +43,10 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
     assert(viecCuaBuoc<any>({ loai: 'xu_ly', id: 4 }, { em: null, lop }) === null, 'xu_ly em null → null');
   });
 
-  check('TB-2 · Admin Hoàn thành hộ Xếp lịch họp → bước Tuyến ghi người phụ trách (BPXL), "Bạn" chỉ với BPXL, không với Admin', () => thu(() => {
+  check('TB-2 · Admin Hoàn thành hộ Xếp lịch meeting → bước Tuyến ghi người phụ trách (BPXL), "Bạn" chỉ với BPXL, không với Admin', () => thu(() => {
     const r = mot(`SELECT mp.id, mp.phoi_hop_id, x.attempt_id FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id WHERE mp.phan = 'xep_lich'
       AND mp.trang_thai = 'mo' AND x.attempt_id IS NOT NULL ORDER BY mp.id LIMIT 1`);
-    assert(r, 'seed: cần Xếp lịch họp đang mở của lượt SOS');
+    assert(r, 'seed: cần Xếp lịch meeting đang mở của lượt SOS');
     const g = gv.xemGiaoViec(P.admin, 'meeting', r.id);
     const pt = g.phuTrach[0];
     assert(pt?.id && pt.id !== P.admin.userId, `phụ trách: ${JSON.stringify(g.phuTrach)}`);
@@ -161,7 +161,7 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
         ...(g.hoanThanh ? [['hoàn thành', () => hoanThanh.hoanThanhViec(p, v.loai, v.id, { xong: !g.hoanThanh.xong })],   // LOAI_HOAN_THANH: loại khác ghi kết quả trong luồng riêng
           ['kết quả', () => hoanThanh.suaKhoiChu(p, v.loai, v.id, { khoi: 'ket_qua', noiDung: 'x', noiDungCu: g.ketQua?.noiDung ?? null })]] as [string, () => unknown][] : []),
         ...(g.viecChinh ? [['mô tả việc chính', () => hoanThanh.suaKhoiChu(p, v.loai, v.id, { khoi: 'mo_ta_chinh', noiDung: 'x', noiDungCu: g.viecChinh.moTa ?? null })]] as [string, () => unknown][] : []),
-        ...(v.loai === 'meeting' ? [['xong phần họp', () => gv.xongPhanMeeting(p, v.id, {})], ['khôi phục họp', () => gv.khoiPhucHop(p, v.id)]] as [string, () => unknown][] : []),
+        ...(v.loai === 'meeting' ? [['xong phần meeting', () => gv.xongPhanMeeting(p, v.id, {})], ['khôi phục meeting', () => gv.khoiPhucHop(p, v.id)]] as [string, () => unknown][] : []),
       ];
       for (const [ten, f] of ghi) {
         soGhi++;
@@ -212,10 +212,10 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
 
   /* Rà bảo mật N152 (lỗi 1): bước "GVCN xác nhận" Meeting CX — BPXL giữ Xếp lịch họp đọc dòng PH của bước (`docEm`), KHÔNG đọc ghi chú GVCN. Panel chỉ đọc qua tuyến
      phải giữ đúng luật đó: không trả ghi chú (Kết quả của Phối hợp = `note`), mô tả, mô tả / kết quả việc chính SOS. */
-  check('TB-9 · N152 + N164 ①: BPXL giữ Xếp lịch họp — Tuyến không còn dòng khung Meeting (không mở được qua tuyến), không lộ ghi chú GVCN / chữ việc chính', () => thu(() => {
+  check('TB-9 · N152 + N164 ①: BPXL giữ Xếp lịch meeting — Tuyến không còn dòng khung Meeting (không mở được qua tuyến), không lộ ghi chú GVCN / chữ việc chính', () => thu(() => {
     const r = mot(`SELECT mp.id, mp.phoi_hop_id, x.attempt_id FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id WHERE mp.phan = 'xep_lich'
       AND mp.trang_thai = 'mo' AND x.attempt_id IS NOT NULL ORDER BY mp.id LIMIT 1`);
-    assert(r, 'seed: cần Xếp lịch họp đang mở của lượt SOS');
+    assert(r, 'seed: cần Xếp lịch meeting đang mở của lượt SOS');
     const pt = gv.xemGiaoViec(P.admin, 'meeting', r.id).phuTrach[0];
     conn.prepare(`UPDATE sos_coordination_actions SET status = 'done', performed_on = COALESCE(performed_on, '2026-01-01'), note = 'GHI CHÚ GVCN BÍ MẬT' WHERE id = ?`).run(r.phoi_hop_id);   // GVCN đã xác nhận, Xếp lịch họp còn mở
     conn.prepare(`UPDATE students SET parent_name = 'PH thử', parent_phone = '0900000000' WHERE id = (SELECT student_id FROM sos_coordination_actions WHERE id = ?)`).run(r.phoi_hop_id);
@@ -224,7 +224,7 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
     const k = { loai: 'phoi_hop', khoa: String(r.attempt_id) };
     const t = ty.dungTuyen(bp, k);
     assert(!t.buoc.some((x: any) => x.viec?.loai === 'phoi_hop' && x.viec.id === r.phoi_hop_id), 'N164 ①: dòng khung Meeting vẫn là bước của Tuyến');
-    assert(t.buoc.some((x: any) => x.viec?.loai === 'meeting' && x.viec.id === r.id), 'tiền đề: bước Xếp lịch họp của BPXL có trong Tuyến');
+    assert(t.buoc.some((x: any) => x.viec?.loai === 'meeting' && x.viec.id === r.id), 'tiền đề: bước Xếp lịch meeting của BPXL có trong Tuyến');
     assert(!JSON.stringify(t.buoc).includes('BÍ MẬT'), 'khối Tuyến lộ ghi chú GVCN');
     xoaNho();
     let loi = 0;
@@ -268,13 +268,13 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
     assert(/khung \? than : <BaoDuongCha\.Provider value=\{null\}>\{than\}<\/BaoDuongCha\.Provider>/.test(nh), 'lô khung Chuyển lớp giữ "Quay lại việc chính" (L16)');
   });
   /* PR-28 RC08 (PTA 16/12, một khái niệm một tên): tiêu đề panel TRÙNG tên bước trong Tuyến — cùng MỘT hàm `tenBuocTuyen` (shared) cho máy chủ + web. */
-  check('TB-13 · RC08: tiêu đề panel = tên bước Tuyến từ một hàm — "GVCN bàn giao" · "GVBM bàn giao môn R" · "TVV trao đổi với PH · n HV" · "BPXL nhận thông tin · {lớp} · n HV"', () => {
-    assert(tenBuocTuyen(BUOC_CL.tvv) === 'TVV trao đổi với PH' && tenBuocTuyen(BUOC_CL.bpxl) === 'BPXL nhận thông tin' && tenBuocTuyen(BUOC_CL.gvcn) === 'GVCN bàn giao'
+  check('TB-13 · RC08: tiêu đề panel = tên bước Tuyến từ một hàm — "GVCN bàn giao" · "GVBM bàn giao môn R" · "TVV trao đổi với PH · n HV" · "CVXL nhận thông tin · {lớp} · n HV"', () => {
+    assert(tenBuocTuyen(BUOC_CL.tvv) === 'TVV trao đổi với PH' && tenBuocTuyen(BUOC_CL.bpxl) === 'CVXL nhận thông tin' && tenBuocTuyen(BUOC_CL.gvcn) === 'GVCN bàn giao'
       && tenBuocTuyen(BUOC_CL.mon('R'), 'GVBM', true) === 'GVBM bàn giao môn R' && tenBuocTuyen(BUOC_CL.tvv, 'Lead TVV') === 'Lead TVV trao đổi với PH', 'tên bước');
     const bg = nguon('classes/BanGiaoPanel.tsx');
     assert(/tieuDe=\{`\$\{dich\(tenBuocTuyen\(BUOC_CL\.gvcn\)\)\}\$\{[^\n]* · /.test(bg) && /tenBuocTuyen\(BUOC_CL\.mon\(/.test(bg), 'Bàn giao GVCN / GVBM');
     assert(/const tieuDe = `\$\{dich\(tenBuocTuyen\(BUOC_CL\.tvv\)\)\}/.test(nguon('congViec/PanelBaoPhNhieu.tsx')), 'lô Chuyển lớp: "TVV trao đổi với PH · n HV"');
-    assert(/dich\(tenBuocTuyen\(BUOC_CL\.bpxl\)\)/.test(nguon('congViec/PanelNhanTin.tsx')), 'BPXL nhận thông tin · lớp · n HV');
+    assert(/dich\(tenBuocTuyen\(BUOC_CL\.bpxl\)\)/.test(nguon('congViec/PanelNhanTin.tsx')), 'CVXL nhận thông tin · lớp · n HV');
     const tu = fs.readFileSync(new URL('../../../../server/src/yThuc/tuyen.ts', import.meta.url), 'utf8');
     assert(/const coVai = tenBuocTuyen;/.test(tu) && /ten: BUOC_CL\.gvcn/.test(tu) && /ten: BUOC_CL\.bpxl/.test(tu) && /BUOC_CL\.tvv, tvvTen/.test(tu) && !/const VAI_BUOC/.test(tu), 'Tuyến dùng cùng hàm + cùng tên gốc');
   });

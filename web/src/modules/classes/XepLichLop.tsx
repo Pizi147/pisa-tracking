@@ -40,7 +40,7 @@ export function XepLichLop({ classId, code, xepLich, onDoi, ganHo, ungVien, dong
       onDoi(r.xepLich);
       invalidate('/ke-hoach-test'); invalidate('/my-work');
       const chu = (userId === null ? t('Đã bỏ nhận {lop}', { lop: code }) : userId === toi ? t('Đã nhận {lop}', { lop: code }) : t('{ten} xếp lịch {lop}', { ten: tenMoi, lop: code }))
-        + (r.soViec ? ` · ${t('{n} việc Xếp lịch họp chuyển theo', { n: r.soViec })}` : '');
+        + (r.soViec ? ` · ${t('{n} việc Xếp lịch meeting chuyển theo', { n: r.soViec })}` : '');
       const key = `xep-lich-lop-${classId}`;
       if (r.hoanTac === null) { toast.push('ok', chu, { key }); return; }
       const phu = xemViec(r.viecSinh);
@@ -60,7 +60,7 @@ export function XepLichLop({ classId, code, xepLich, onDoi, ganHo, ungVien, dong
   };
 
   const cuaToi = !!xepLich && xepLich.userId === toi;
-  const chuNhan = dong ? t('Xếp lịch') : 'BPXL';
+  const chuNhan = dong ? t('Xếp lịch') : 'CVXL';
   const nhan = (
     <span className="whitespace-nowrap">
       {chuNhan} {xepLich ? <b className="font-bold text-slate-100">{cuaToi ? t('Bạn') : xepLich.ten}</b> : null}
@@ -71,16 +71,16 @@ export function XepLichLop({ classId, code, xepLich, onDoi, ganHo, ungVien, dong
     const ds = (ungVien ?? []).map((u) => ({ id: u.id, ten: u.ten, phu: [u.chiNhanh, u.id === xepLich?.userId ? t('đang nhận') : ''].filter(Boolean).join(' · ') }));
     return (
       <span className="nv">
-        <u>BPXL</u>
+        <u>CVXL</u>
         <button ref={neo} type="button" className="xl-ten" aria-haspopup="dialog" aria-expanded={mo} disabled={busy}
-          aria-label={t('Đổi BPXL phụ trách: {ten}', { ten: xepLich?.ten ?? t('chưa ai nhận') })} onClick={() => setMo((v) => !v)}>
+          aria-label={t('Đổi CVXL phụ trách: {ten}', { ten: xepLich?.ten ?? t('chưa ai nhận') })} onClick={() => setMo((v) => !v)}>
           <b className={xepLich ? undefined : 'trong'}>{xepLich ? xepLich.ten : t('Chưa ai nhận')}</b>
           <MuiChev noi nho mo={mo} />
         </button>
         {mo && (
-          <HopNeo neo={neo} nhan={t('BPXL phụ trách {lop}', { lop: code })} rong={320} onNgoai={() => setMo(false)} lop="grid gap-2 p-3">
+          <HopNeo neo={neo} nhan={t('CVXL phụ trách {lop}', { lop: code })} rong={320} onNgoai={() => setMo(false)} lop="grid gap-2 p-3">
             <ChonNguoi value={null} onChange={(v) => { if (v?.kieu === 'tai_khoan' && v.id !== xepLich?.userId) void doi(v.id, v.ten); }} nhom="nhan_vien"
-              anh ds={ds} tinh tuMo choToi={false} choNgoai={false} placeholder={t('Tìm BPXL')} ariaLabel="BPXL" tieuDe="BPXL" />
+              anh ds={ds} tinh tuMo choToi={false} choNgoai={false} placeholder={t('Tìm CVXL')} ariaLabel="CVXL" tieuDe="CVXL" />
             {xepLich && <button type="button" className="btn btn-sm min-h-[44px] justify-self-start sm:min-h-[32px]" disabled={busy}
               onClick={() => void doi(null, '')}>{t('Bỏ người phụ trách')}</button>}
           </HopNeo>
@@ -91,7 +91,7 @@ export function XepLichLop({ classId, code, xepLich, onDoi, ganHo, ungVien, dong
   if (!laBpxl) return xepLich && !dong ? <span className="text-[13px] text-dim">{nhan}</span> : null;
   return (
     <span className={`${dong ? 'xl-dong' : 'inline-flex items-center gap-2.5'} text-[13px] text-dim`} onClick={(e) => e.stopPropagation()}>
-      {xepLich ? <span className="xl-ai">{nhan}</span> : <span className="xl-ai whitespace-nowrap">{!dong && 'BPXL '}<span className="text-faint">{t('Chưa ai nhận')}</span></span>}
+      {xepLich ? <span className="xl-ai">{nhan}</span> : <span className="xl-ai whitespace-nowrap">{!dong && 'CVXL '}<span className="text-faint">{t('Chưa ai nhận')}</span></span>}
       <button type="button" className={`btn btn-sm min-w-[92px] justify-center max-sm:min-h-[44px] ${xepLich ? '' : 'btn-primary'}`} disabled={busy}
         onClick={() => void doi(cuaToi ? null : toi ?? null, session?.user?.fullName ?? '')}>
         {busy ? t('Đang lưu…') : cuaToi ? t('Bỏ nhận') : xepLich ? t('Nhận lại') : t('Nhận lớp')}

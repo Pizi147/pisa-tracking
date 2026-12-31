@@ -57,7 +57,7 @@ export async function runPrDot37dTests({ check, checkAsync, assert }: any) {
     'Chọn chi nhánh cho công việc.',
     'Thiếu tên đang xem — mở lại việc rồi sửa.',
     'Thiếu tên mới (gửi chuỗi rỗng để về tên hệ thống đặt).',
-    'Kết quả họp đã xong nên Xếp lịch tự xong.',
+    'Kết quả meeting đã xong nên Xếp lịch tự xong.',
     'Chọn một việc Trao đổi với PH cần ghi.',
     'Thiếu nhóm việc — tải lại danh sách rồi thử lại.',
     'Bạn đang giữ việc này. Chọn người khác để theo dõi.',

@@ -15,6 +15,6 @@ export const EN_HAN_BAO_PH = {
   'Lúc lưu': 'Saved at',
   'Ghi chú GVCN': 'Core teacher note',
   /* YT-BAO-PH (rà 11/11 #7, [XM 1]). */
-  'PH dự họp — việc Trao đổi với PH của TVV tự xong': 'Parents attended — the consultant parent-call task closes itself',
+  'PH dự meeting — việc Trao đổi với PH của TVV tự xong': 'Parents attended — the consultant parent-call task closes itself',
   'Nhờ TVV báo lại PH': 'Ask the consultant to update parents',
 } satisfies Record<string, Dich>;

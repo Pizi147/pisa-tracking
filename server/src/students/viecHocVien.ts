@@ -262,7 +262,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   const coGio = <T extends Parameters<typeof ganGio>[0]>(x: T) => { ganGio(x, today); return x; };   // N326
   for (const v of coGio(nguon.baoPh())) {
     const tvv = v.group === 'phoi_hop_tvv';
-    ds.push({ key: v.key, goc: gocCua(v), loai: tvv ? 'phoi-hop-tvv' : 'bao-ph-yt', chu: tvv ? 'Trao đổi với PH · Meeting CX/GĐCN' : v.phu ?? v.tieuDe, kyNang: null, caseId: null, paId: null,
+    ds.push({ key: v.key, goc: gocCua(v), loai: tvv ? 'phoi-hop-tvv' : 'bao-ph-yt', chu: tvv ? 'Trao đổi với PH · Meeting CX/GĐCN với HV' : v.phu ?? v.tieuDe, kyNang: null, caseId: null, paId: null,
       viecId: v.viecId ?? undefined, han: v.due, gio: v.gio, tone: 'info', nguoiId: v.ownerId, nut: v.actionLabel === TEN_GAN_TVV ? TEN_GAN_TVV : tvv ? 'Ghi KQ' : 'Ghi báo PH', tamDung: !!v.choGvSua,
       mo: { loai: 'tab', tab: 'y-thuc', ...(tvv ? { sub: 'phoi-hop' as const } : {}) } });
   }

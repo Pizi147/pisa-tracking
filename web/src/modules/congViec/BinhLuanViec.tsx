@@ -49,7 +49,7 @@ function AnhDong({ d, onDoi, children }: { d: Dong; onDoi: () => void; children:
 }
 const goCuaToi = (d: Dong) => () => d.cuaToi;   // gỡ ảnh bình luận: chỉ người viết (máy chủ kiểm lại)
 
-const VAI_NGAN: Record<string, string> = { system_admin: t('Quản trị'), teacher: t('GV'), consultant: t('TVV'), scheduler: 'BPXL' };
+const VAI_NGAN: Record<string, string> = { system_admin: t('Quản trị'), teacher: t('GV'), consultant: t('TVV'), scheduler: 'CVXL' };
 const vaiNgan = (v: string | null) => (v ? VAI_NGAN[v] ?? ROLE_LABEL[v as Role] ?? '' : '');
 const luc = (iso: string) => {
   const s = lucVn(iso);

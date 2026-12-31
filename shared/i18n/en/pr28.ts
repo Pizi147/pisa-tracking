@@ -14,6 +14,7 @@ export const EN_PR28 = {
   'Lead TVV trao đổi với PH': 'Lead consultant talks with parents',
   'GĐCN': 'Branch director',
   'BPXL nhận thông tin': 'Scheduling receives info',
+  'CVXL nhận thông tin': 'Scheduler receives info',
   'GVCN bàn giao': 'Core teacher handover',
   'HV xong': 'students done',
   'Phần môn (GVBM ghi)': 'Subjects (written by subject teachers)',

@@ -46,7 +46,7 @@ export const EN_DOT37D = {
   'Chọn chi nhánh cho công việc.': 'Select a branch for the task.',
   'Thiếu tên đang xem — mở lại việc rồi sửa.': 'Missing the current name — reopen the task, then edit.',
   'Thiếu tên mới (gửi chuỗi rỗng để về tên hệ thống đặt).': 'Missing the new name (send an empty one to restore the automatic name).',
-  'Kết quả họp đã xong nên Xếp lịch tự xong.': 'The meeting result is done, so Scheduling is done automatically.',
+  'Kết quả meeting đã xong nên Xếp lịch tự xong.': 'The meeting result is done, so Scheduling is done automatically.',
   'Thiếu nhóm việc — tải lại danh sách rồi thử lại.': 'Missing task group — reload the list and try again.',
   'Bạn đang giữ việc này. Chọn người khác để theo dõi.': 'You are holding this task. Choose someone else to follow it.',
   'Ô "Tạo việc": giá trị không hợp lệ.': '"Create task" box: invalid value.',

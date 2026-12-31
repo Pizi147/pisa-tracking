@@ -17,7 +17,7 @@ const LOAI_CHIP = [
   ['case-hoc-thuat', t('Học thuật')], ['y-thuc', t('Ý thức & PH')], /* K2-04: tab có thì chip có */ ['ho-so', t('Hồ sơ')], ['van-hanh', t('Vận hành')],
 ] as const;
 /** Lỗi cẩm nang 03/12 (#2606 lệch 13, N63 ⑤): BPXL chỉ có Xếp lịch họp — chip gọi đúng tên việc, không tên hạng mục. */
-const nhanChip = (nhan: string, ds: readonly WorkItem[]) => (ds.length && ds.every((x) => x.group === 'meeting_xep_lich') ? t('Xếp lịch họp') : nhan);
+const nhanChip = (nhan: string, ds: readonly WorkItem[]) => (ds.length && ds.every((x) => x.group === 'meeting_xep_lich') ? t('Xếp lịch meeting') : nhan);
 const TEN_BAI: Record<string, string> = { mock: 'MT', mt0: 'MT0', progress: 'Progress', final: 'Final', checkpoint: 'Checkpoint' };
 const nang = (u: WorkItem['urgency']) => (u === 'overdue' ? 0 : u === 'today' ? 1 : 2);
 const xepHan = (a: WorkItem, b: WorkItem) => nang(a.urgency) - nang(b.urgency) || (a.due ?? '9999').localeCompare(b.due ?? '9999');

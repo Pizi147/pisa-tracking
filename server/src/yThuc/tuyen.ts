@@ -470,7 +470,7 @@ const MP_JSON = (where: string) => `json((SELECT json_group_array(json_object('i
               FROM meeting_phan mp LEFT JOIN users mpu ON mpu.id = mp.phu_trach_id LEFT JOIN users xu ON xu.id = mp.xong_boi WHERE ${where}))`;
 
 /** "**Họp 23/12/26 · 19:00**" từ `YYYY-MM-DD[ HH:MM]` (K7). */
-const chuHop = (s: string) => `**Họp ${ngayNgan(s.slice(0, 10))}${s.length > 10 ? ` · ${s.slice(11, 16)}` : ''}**`;
+const chuHop = (s: string) => `**Meeting ${ngayNgan(s.slice(0, 10))}${s.length > 10 ? ` · ${s.slice(11, 16)}` : ''}**`;
 /** Bước một phần Meeting (Xếp lịch họp · Kết quả meeting) — tuyến Phối hợp SOS và (N282) tuyến Vi phạm có Meeting. `r` = dòng JSON `MP_JSON`;
  *  chưa sinh (chờ GVCN xử lý / Head duyệt) → `{ phan }`, bước ○ ghi `boChu` ("sau khi …"). */
 function buocMeeting(t: TuyenNoi, r: any, kp: string, o: { tvvTen: string | null; homNay: string; cungLuc: boolean; dn: boolean; boChu: string }): BuocNoi {

@@ -20,7 +20,7 @@ export const EN_OV15F = {
   'Xem {n} HV chưa có dự kiến': (b) => `Show ${b.n} students with no plan`,
   'Lịch hiện tại': 'Current schedule',
   'Kết luận': 'Conclusion',
-  'Ghi chú họp': 'Meeting note',
+  'Ghi chú meeting': 'Meeting note',
   'Chưa có dự kiến thi': 'No planned exam',
   'Chốt': 'Set',
   'Dự kiến': 'Planned',

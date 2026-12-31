@@ -24,7 +24,7 @@ export async function runPrSosYtTests(t: any) {
   const mw: any = await import('../worklist/mywork.ts');
   const vch: any = await import('../phanTich/viecCoHan.ts');
   const { myWork } = mw;
-  console.log('\nSOS-YT · lỗi Ý thức / Họp + N92 (PTA 30/11)');
+  console.log('\nSOS-YT · lỗi Ý thức / Meeting + N92 (PTA 30/11)');
 
   const thu = (fn: () => void) => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -134,7 +134,7 @@ export async function runPrSosYtTests(t: any) {
     const aid = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?, ?, 'cx_meeting_student', 1, 'pending', ?)`)
       .run(att, sid, new Date().toISOString()).lastInsertRowid);
     xoaNho();
-    ph.confirmCoordination(P.admin, aid, { performedOn: TODAY, note: 'Cần họp CX với em' });
+    ph.confirmCoordination(P.admin, aid, { performedOn: TODAY, note: 'Cần meeting CX với em' });
     gv.sinhKetQuaMeeting(aid, sid);   // N206 Q2: Kết quả sinh khi Xếp lịch xong — dựng thẳng
     const phan = all('SELECT * FROM meeting_phan WHERE phoi_hop_id = ? ORDER BY phan', aid);
     let bpId = get('SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ?', aid)?.id as number | undefined;
@@ -142,13 +142,13 @@ export async function runPrSosYtTests(t: any) {
     const xep = phan.find((r) => r.phan === 'xep_lich'), kq = phan.find((r) => r.phan === 'ket_qua');
     xoaNho();
     gv.xongPhanMeeting(P.admin, xep.id, { ngayGio: addDays(TODAY, 5) + ' 09:00' });
-    bp.ghiKetQuaBaoPh(loadPrincipal(TVV), { viecIds: [bpId], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã báo PH lịch họp' });
+    bp.ghiKetQuaBaoPh(loadPrincipal(TVV), { viecIds: [bpId], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã báo PH lịch meeting' });
     conn.prepare(`UPDATE viec_bao_ph_lan SET ghi_luc = '2026-01-01T00:00:00.000Z' WHERE viec_id = ?`).run(bpId);   // lần báo PH trước lần đổi lịch
     xoaNho();
     return { sid, gvcn, aid, xep, kq, bpId };
   };
   const tin = (khoa: string) => all(`SELECT user_id FROM notifications WHERE dedup_key LIKE ?`, `${khoa}%`).map((r) => r.user_id as number);
-  check('SOSYT-4a · BPXL đổi lịch họp SAU khi TVV đã báo PH: không việc mới; TVV + GVCN nhận tin "Đổi kết quả" (N297); mở lại bằng nút trạng thái (CV-M2) (Hoàn tác được)', () => thu(() => {
+  check('SOSYT-4a · BPXL đổi lịch meeting SAU khi TVV đã báo PH: không việc mới; TVV + GVCN nhận tin "Đổi kết quả" (N297); mở lại bằng nút trạng thái (CV-M2) (Hoàn tác được)', () => thu(() => {
     const h = hop();
     const dem = () => get(`SELECT (SELECT COUNT(*) FROM viec_bao_ph WHERE student_id = ?1) + (SELECT COUNT(*) FROM meeting_phan WHERE phoi_hop_id = ?2) AS n`, h.sid, h.aid).n;
     const n0 = dem();
@@ -171,13 +171,13 @@ export async function runPrSosYtTests(t: any) {
     gv.xongPhanMeeting(P.admin, h.xep.id, { ngayGio: addDays(TODAY, 7) + ' 14:00', ketQua: 'Đã gọi PH xác nhận' });
     assert(soTin() === truoc + 1, 'lưu y nguyên không gửi tin');
   }));
-  check('SOSYT-4b · N312 ①: họp đã huỷ từ trước — hai phần Meeting "Đã bỏ · Huỷ họp" vẫn xem được (lý do), Khôi phục họp về như trước; không còn đường huỷ mới', () => thu(() => {
+  check('SOSYT-4b · N312 ①: meeting đã huỷ từ trước — hai phần Meeting "Đã bỏ · Huỷ meeting" vẫn xem được (lý do), Khôi phục meeting về như trước; không còn đường huỷ mới', () => thu(() => {
     const h = hop();
     hopDaHuy(conn, h.xep.id, P.admin.userId, 'PH bận, hẹn tuần sau');
     xoaNho();
     const k = gv.xemGiaoViec(P.admin, 'meeting', h.xep.id);
     const bo = tuyen.dungTuyen(P.admin, tuyen.khoaCuaViec('meeting', h.xep.id)).buoc.filter((b: any) => b.trangThai === 'bo');
-    assert(bo.length && JSON.stringify(bo).includes('Huỷ họp'), `PR-C: họp đã huỷ vẫn là bước ✕ trong Tuyến: ${JSON.stringify(bo)}`);
+    assert(bo.length && JSON.stringify(bo).includes('Huỷ meeting'), `PR-C: meeting đã huỷ vẫn là bước ✕ trong Tuyến: ${JSON.stringify(bo)}`);
     assert(k.meeting.trangThai === 'bo' && k.meeting.huy?.lyDo === 'PH bận, hẹn tuần sau' && k.meeting.coTheKhoiPhuc, `phần: ${JSON.stringify(k.meeting)}`);
     assert(all('SELECT trang_thai FROM meeting_phan WHERE phoi_hop_id = ?', h.aid).every((r) => r.trang_thai === 'bo'), 'phần còn mở');
     const kp = gv.khoiPhucHop(P.admin, h.xep.id);
@@ -194,7 +194,7 @@ export async function runPrSosYtTests(t: any) {
     assert(items(loadPrincipal(HEAD)).some((i) => i.key === `meeting_ket_qua:${h.kq.id}` && i.mine) && !items(loadPrincipal(head2)).some((i) => i.key === `meeting_ket_qua:${h.kq.id}` && i.mine), 'Của tôi: Head đầu có, Head sau không');
     const so = (nv.tinhViecChiNhanh(MB) as any[]).find((x) => x.khoa === `viec:meeting_ket_qua:${h.kq.id}`);
     assert(so?.nguoi === HEAD, `sổ: ${JSON.stringify(so)}`);
-    const b = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(get('SELECT attempt_id a FROM sos_coordination_actions WHERE id = ?', h.aid).a) }).buoc.find((x: any) => x.ten === 'Kết quả họp với HV');   // PTA 02/12: vai người đang giữ (không CX / GĐCN → Head)
+    const b = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(get('SELECT attempt_id a FROM sos_coordination_actions WHERE id = ?', h.aid).a) }).buoc.find((x: any) => x.ten === 'Kết quả meeting với HV');   // PTA 02/12: vai người đang giữ (không CX / GĐCN → Head)
     assert(b?.nguoi === get('SELECT full_name FROM users WHERE id = ?', HEAD).full_name, `Tuyến: ${JSON.stringify(b)}`);
   }));
 
@@ -207,7 +207,7 @@ export async function runPrSosYtTests(t: any) {
   });
 
   // ------------------------------------------------------------------ (6) N92 sổ nghĩa vụ: mọi việc có hạn + một người
-  check('SOSYT-6 · N92: nhóm có hạn + một người vào sổ — Đã thực hiện · Trả lại · Tình hình · Xếp lịch họp · Kết quả meeting · Nhận thông tin', () => {
+  check('SOSYT-6 · N92: nhóm có hạn + một người vào sổ — Đã thực hiện · Trả lại · Tình hình · Xếp lịch meeting · Kết quả meeting · Nhận thông tin', () => {
     const { VIEC_CO_HAN } = vch;
     for (const g of ['yt_thuc_hien', 'yt_tra_lai', 'yt_hoi_tinh_hinh', 'meeting_xep_lich', 'meeting_ket_qua', 'nhan_tin']) assert(VIEC_CO_HAN.has(g), `thiếu ${g}`);
   });
@@ -231,7 +231,7 @@ export async function runPrSosYtTests(t: any) {
     const dong = () => (nv.tinhViecChiNhanh(MB) as any[]).find((x) => x.khoa === `viec:${nhom}:${r.id}`);
     const a = dong();
     assert(a && a.nguoi && a.han && a.xongLuc === null, `mở: ${JSON.stringify(a)}`);
-    gv.xongPhanMeeting(P.admin, r.id, { ketQua: 'Đã họp, gia đình đồng ý' });
+    gv.xongPhanMeeting(P.admin, r.id, { ketQua: 'Đã meeting, gia đình đồng ý' });
     conn.prepare('UPDATE meeting_phan SET xong_luc = ? WHERE id = ?').run(`${TODAY}T03:00:00.000Z`, r.id);
     xoaNho();
     const b = dong();

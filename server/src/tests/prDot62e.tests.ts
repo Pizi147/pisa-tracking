@@ -105,26 +105,26 @@ async function than(t: any) {
     boLichTuTao(conn, cy); chay('UPDATE students SET consultant_user_id = ? WHERE id = ?', tvv, sid); xoaNho();
     return { sid, cy, l, ten };
   };
-  check('62e-19 · thu hồi lần xử lý có họp CHƯA xếp lịch: BPXL, người giữ Kết quả họp mỗi người một tin huỷ, TVV vẫn có tin; Hoàn tác gỡ, thu hồi lại báo lại; đã có kết quả họp thì thôi', thu(() => {
+  check('62e-19 · thu hồi lần xử lý có meeting CHƯA xếp lịch: BPXL, người giữ Kết quả meeting mỗi người một tin huỷ, TVV vẫn có tin; Hoàn tác gỡ, thu hồi lại báo lại; đã có kết quả meeting thì thôi', thu(() => {
     const G = P.coreTeacher, x = hvFt(nguoi('consultant'));
     const vp = lam(() => viol.recordViolation(P.subjectTeacher, { studentId: x.sid, category: 'homework', ten: 'Không làm bài D62E', occurredOn: addDays(TODAY, -1) })).violation.id;
     lam(() => xu.khaiBac(G, x.sid, { bac: 3, ghiChu: 'WL1 theo hồ sơ cũ' }));
     const mid = nhu(G.userId, () => xu.xacNhanXuLy(G, x.sid, { violationIds: [vp], performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV' })).id as number;
     const phan = all('SELECT id, phan FROM meeting_phan WHERE xu_ly_id = ? ORDER BY phan DESC', mid);
-    bang(phan.map((r) => r.phan), ['xep_lich', 'ket_qua'], 'dựng: hai phần họp');
+    bang(phan.map((r) => r.phan), ['xep_lich', 'ket_qua'], 'dựng: hai phần meeting');
     const giu = phan.map((r) => lam(() => gv.docViecBinhLuan(null, 'meeting', r.id)).pt[0] as number);
     const moc = mocTin(), thuHoi = () => nhu(G.userId, () => xu.thuHoiXuLy(G, mid, { lyDo: 'GVCN ghi nhầm bậc xử lý cho HV', baoLai: false }));
     thuHoi();
     bang(nhan(moc, /^hop-bo:yt:/), xep(giu), 'người nhận tin huỷ');
-    assert(tin(moc).filter((r) => r.k.startsWith('hop-bo:')).every((r) => r.title === `Huỷ họp · ${x.ten}`), JSON.stringify(tin(moc)));
+    assert(tin(moc).filter((r) => r.k.startsWith('hop-bo:')).every((r) => r.title === `Huỷ meeting · ${x.ten}`), JSON.stringify(tin(moc)));
     nhu(G.userId, () => xu.hoanTacThuHoi(G, mid));
     bang(nhan(moc, /^hop-bo:/), [], 'Hoàn tác gỡ');
     thuHoi();
     bang(nhan(moc, /^hop-bo:/), xep(giu), 'thu hồi lần nữa');
     nhu(G.userId, () => xu.hoanTacThuHoi(G, mid));
-    chay(`UPDATE meeting_phan SET trang_thai = 'xong', ket_qua = 'Đã họp', xong_luc = ? WHERE id = ?`, NOW, phan[1].id);
+    chay(`UPDATE meeting_phan SET trang_thai = 'xong', ket_qua = 'Đã meeting', xong_luc = ? WHERE id = ?`, NOW, phan[1].id);
     lam(() => gv.baoHopBo('xu_ly_id', mid, true));
-    bang(nhan(moc, /^hop-bo:/), [], 'đã có kết quả họp');
+    bang(nhan(moc, /^hop-bo:/), [], 'đã có kết quả meeting');
   }));
 
   // ---------------------------------------------------------------- ㉑ · Chuyển lớp, đổi GV
@@ -184,7 +184,7 @@ async function than(t: any) {
   const viecPh = (x: any) => get(`SELECT b.id FROM viec_bao_ph b JOIN sos_coordination_actions a ON a.id = b.phoi_hop_id WHERE a.attempt_id = ? AND b.trang_thai = 'mo'`, x.id).id as number;
   for (const [ten, bo] of [['ở Đang theo dõi (cả tuyến)', (u: number, x: any) => tuyen.boTheoDoiTuyen(loadPrincipal(u), { loai: 'phoi_hop', khoa: String(x.id) })],
     ['ở khung việc chính', (u: number, x: any) => cha.boTheoDoiCha(loadPrincipal(u), x.id, u)]] as const) {
-    check(`62e-22 · bỏ theo dõi tuyến SOS ${ten}: không còn tin nào của tuyến và việc con (báo PH, họp, bước GVCN, quá hạn, việc chính xong); người không bỏ vẫn nhận`, thu(() => {
+    check(`62e-22 · bỏ theo dõi tuyến SOS ${ten}: không còn tin nào của tuyến và việc con (báo PH, meeting, bước GVCN, quá hạn, việc chính xong); người không bỏ vẫn nhận`, thu(() => {
       const x = sosMau();
       assert(x.theoDoi.includes(x.gdcn) && x.theoDoi.includes(HEAD.userId) && x.chinh !== HEAD.userId, `dựng: theo dõi ${x.theoDoi}, chính ${x.chinh}`);
       lam(() => bo(x.gdcn, x));
@@ -194,12 +194,12 @@ async function than(t: any) {
       assert(nhan(moc, cuaTuyen).includes(HEAD.userId), `Head phải còn nhận: ${JSON.stringify(tin(moc))}`);
       bang(tin(moc, x.gdcn), [], 'báo PH xong');
       const hop = all(`SELECT m.id FROM meeting_phan m JOIN sos_coordination_actions a ON a.id = m.phoi_hop_id WHERE a.attempt_id = ? AND m.trang_thai = 'mo' ORDER BY m.phan DESC`, x.id);
-      for (const m of hop) nhu(HEAD.userId, () => gv.xongPhanMeeting(HEAD, m.id, { ketQua: 'Đã họp với HV' }));
+      for (const m of hop) nhu(HEAD.userId, () => gv.xongPhanMeeting(HEAD, m.id, { ketQua: 'Đã meeting với HV' }));
       for (const b of buocGv(x)) nhu(x.chinh, () => ph.confirmCoordination(loadPrincipal(x.chinh), b.id, { performedOn: TODAY, note: 'Đã trao đổi với HV, HV đồng ý kế hoạch' }));
       const giuHop = hop.some((m) => lam(() => gv.docViecBinhLuan(null, 'meeting', m.id)).pt.includes(x.gdcn));
-      assert(!giuHop, 'dựng: GĐCN không giữ họp');
+      assert(!giuHop, 'dựng: GĐCN không giữ meeting');
       bang(lam(() => cha.chaCuaLuot([x.id])).get(x.id).xongLuc != null, true, 'dựng: việc chính tự xong');
-      bang(tin(moc, x.gdcn), [], 'họp, bước GVCN, việc chính xong');
+      bang(tin(moc, x.gdcn), [], 'meeting, bước GVCN, việc chính xong');
       assert(tin(moc, HEAD.userId).length > 0 || tin(moc, x.tvv).some((r) => /xong/i.test(r.title)), 'người không bỏ vẫn có tin');
     }));
   }

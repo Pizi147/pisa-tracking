@@ -301,9 +301,9 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
   const cauViec = CAU_VIEC[d.loai];
   if (cauViec) {
     const hop = d.loai === 'hop_kq' || d.loai === 'hop_doi' || d.loai === 'hop_huy';
-    if (nhieu) return biet(cauViec(hop ? t('{n} cuộc họp', { n: d.ds.length }) : t('{n} việc', { n: d.ds.length })));
+    if (nhieu) return biet(cauViec(hop ? t('{n} meeting', { n: d.ds.length }) : t('{n} việc', { n: d.ds.length })));
     /* Đợt 71c (K1-L16): "Huỷ họp · {HV}" không có tên việc riêng. */
-    if (d.loai === 'hop_huy' && hv && /^Huỷ họp · /.test(n.title ?? '')) return biet(t('**Họp với {x}** đã huỷ', { x: hv }));
+    if (d.loai === 'hop_huy' && hv && /^Huỷ (?:họp|meeting) · /.test(n.title ?? '')) return biet(t('**Meeting với {x}** đã huỷ', { x: hv }));
     const r = biet(cauViec(x.viec || nguyen), [], {}, hv);
     return than && (d.loai === 'doi_nguoi' || d.loai === 'hop_doi') ? { ...r, duoi: [...r.duoi, ...mau_(than)] } : r;
   }

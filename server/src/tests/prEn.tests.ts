@@ -39,7 +39,7 @@ export async function runPrEnTests(t: any) {
     assert(i18n.dichSang('en', 'Đăng nhập') === 'Sign in', 'máy chủ vẫn có từ điển đầy đủ');
   });
 
-  const GIU = new Set<string>(['Tutor', 'Final Test', 'Progress Test', 'Case', 'PA', 'Case · PA', 'Head', 'Head{x}: {approvalNote}', 'Speaking', 'Progress / Final', 'Overall {x}', 'Target {x}']);   // S11: Overall / Target — thuật ngữ điểm giữ nguyên (bước Máy báo SOS)   // CV-M1: tên mục Chấm bài — thuật ngữ giữ   // AUDIT-UI A1: 'Case' thuật ngữ cố định (PRODUCT.md), tiêu đề khối Tạo Case;   // R1-EN-2: tên bài giữ (mẫu 'Final {ct}' khớp nhầm)   // EN-e: tên PA / nhãn ô — luật thuật ngữ 3 giữ nguyên
+  const GIU = new Set<string>(['Tutor', 'Final Test', 'Progress Test', 'Case', 'PA', 'Case · PA', 'Head', 'Head{x}: {approvalNote}', 'Speaking', 'Progress / Final', 'Overall {x}', 'Target {x}', 'meeting', 'meeting {ngay}', 'Meeting {gio}', 'Meeting']);   // S11: Overall / Target — thuật ngữ điểm giữ nguyên (bước Máy báo SOS)   // CV-M1: tên mục Chấm bài — thuật ngữ giữ   // AUDIT-UI A1: 'Case' thuật ngữ cố định (PRODUCT.md), tiêu đề khối Tạo Case;   // R1-EN-2: tên bài giữ (mẫu 'Final {ct}' khớp nhầm)   // EN-e: tên PA / nhãn ô — luật thuật ngữ 3 giữ nguyên
 
   check('EN-KHOA · mọi chữ có bản Anh không rỗng, cùng {biến}, không còn "{" sau khi thay; không chép nguyên chữ Việt', () => {
     const loi: string[] = [];
@@ -632,7 +632,7 @@ const CHO_PHEP_D: { file: string; text: RegExp }[] = [
   ...['KhaiBacPanel', 'StudentYThucSection', 'ThangYThuc', 'XacNhanXuLyPanel'].map((f) => ({ file: `web/src/modules/yThuc/${f}.tsx`, text: /^lớp thường$/ })),   // so với chuoi.nhan máy chủ gửi
   { file: 'web/src/modules/students/NganCase.tsx', text: /^(Xác nhận Case|Mô tả Case|Xác nhận PA|Kết quả cuối)$/ },
   { file: 'shared/domain/cases.ts', text: /^(Không còn hợp lệ do sửa điểm|Bỏ qua|Chỉnh khi xác nhận gợi ý tự động)$/ },   // hằng máy chủ ghi vào DB
-  { file: 'shared/domain/yThuc.ts', text: /^(\{[^}]*\} vi phạm|\{[^}]*\} \(bậc kế\)|- \*\*(Ghi chú GVCN|GVCN|TVV|BPXL|CX\/GĐCN):\*\* .+)$/ },   // câu Mô tả lập sẵn (N509: + mỗi vai một dòng), máy chủ gửi đúng câu này (nội dung, không phải nhãn)
+  { file: 'shared/domain/yThuc.ts', text: /^(\{[^}]*\} vi phạm|\{[^}]*\} \(bậc kế\)|- \*\*(Ghi chú GVCN|GVCN|TVV|CVXL|CX\/GĐCN):\*\* .+)$/ },   // câu Mô tả lập sẵn (N509: + mỗi vai một dòng), máy chủ gửi đúng câu này (nội dung, không phải nhãn)
   { file: 'web/src/modules/yThuc/ClassYThucCard.tsx', text: /^Chưa báo$/ },   // UI-Y-THUC-LOP: so với nhanTrangThai máy chủ gửi
 ];
 /** Câu lỗi máy chủ GV gặp trên đường Case / Ý thức (đợt d). */

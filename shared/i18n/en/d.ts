@@ -311,7 +311,7 @@ const EN_D_WEB = {
   'Lần xử lý này không còn chờ "Đã thực hiện" ({statusLabel}).': 'This action is no longer waiting to be marked done ({statusLabel}).',
   'Ngày thực hiện': 'Date done',
   'Người thực hiện': 'Done by',
-  'Ví dụ: Đã họp PH chiều 30/09, có biên bản': 'E.g. Met parents 30/09 afternoon, minutes taken',
+  'Ví dụ: Đã meeting PH chiều 30/09, có biên bản': 'E.g. Met parents 30/09 afternoon, minutes taken',
   '{n} vi phạm được xử lý': '{n} incidents handled',
   'Sửa cấp bậc vi phạm': 'Edit incident level',
   'Xác nhận cấp bậc vi phạm': 'Confirm incident level',
@@ -329,7 +329,7 @@ const EN_D_WEB = {
   'GVCN đã xem, không cần xử lý': 'Core teacher has seen it, no action needed',
 
   /* Phối hợp SOS */
-  'Meeting CX/GĐCN (sau Mock) · {x}': 'Meeting CX/BD (after Mock) · {x}',
+  'Meeting CX/GĐCN với HV (sau Mock)': 'Meeting CX/BD with student (after Mock)',
   'HV / PH': 'student / parent',
   '+ Thêm việc': '+ Add task',
   'Đã đưa lại Cần xử lý': 'Moved back to Action needed',
@@ -808,7 +808,7 @@ const EN_D_LOI = {
   '{label} quá dài (tối đa {max} ký tự).': '{label} is too long (max {max} characters).',
   'Chọn loại việc: {ds}.': 'Pick a task type: {ds}.',
   'Việc loại "Khác": {loi}.': 'Task "Other": {loi}.',
-  'Meeting CX / GĐCN: ghi chú nói rõ kết quả buổi gặp, ít nhất {n} ký tự.': 'Meeting CX / BD: the note must state the meeting outcome, at least {n} characters.',
+  'Meeting CX / GĐCN: ghi chú nói rõ kết quả meeting, ít nhất {n} ký tự.': 'Meeting CX / BD: the note must state the meeting outcome, at least {n} characters.',
   'Loại bản ghi "{ownerType}" không hợp lệ.': 'Invalid record type "{ownerType}".',
   'Loại bản ghi "{ownerType}" chưa hỗ trợ đính kèm.': 'Record type "{ownerType}" does not support attachments.',
   'Chọn từ 1 đến {n} bản ghi mỗi lần.': 'Pick 1 to {n} records at a time.',

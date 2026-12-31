@@ -54,9 +54,9 @@ export const VIEC_TVV: ViecHd[] = [
     tuKhac: ['báo phụ huynh', 'phụ huynh', 'gọi', 'vi phạm', 'ý thức', 'tình hình', 'parent', 'call', 'thu hồi', 'progress', 'final', 'kết quả test'],
   },
   {
-    id: 'bao-ph-meeting', ten: 'Trao đổi với PH · Kết quả họp', nhom: 'hv', tab: 'bao-ph', viecWeb: ['phoi_hop_tvv'],
+    id: 'bao-ph-meeting', ten: 'Trao đổi với PH · Kết quả meeting', nhom: 'hv', tab: 'bao-ph', viecWeb: ['phoi_hop_tvv'],
     tep: ['web/src/modules/yThuc/BangPhoiHop.tsx', 'web/src/modules/congViec/KhoiGiaoViec.tsx', 'server/src/worklist/mywork.ts', 'server/src/yThuc/baoPhTvv.ts'],
-    loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & PH › Trao đổi với PH', duong: CV, chi: { hd: 'cv-dong', duong: CV, chu: 'Bấm dòng <b>Trao đổi với PH · Kết quả họp</b>.' } },
+    loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & PH › Trao đổi với PH', duong: CV, chi: { hd: 'cv-dong', duong: CV, chu: 'Bấm dòng <b>Trao đổi với PH · Kết quả meeting</b>.' } },
     loiTat: ['p-phoi-hop'], cung: 'mở cùng bảng.',
     khiCo: 'HV lên SOS sau lượt Mock: việc đến khi GVCN mở tuyến, cùng lúc với việc của người khác.',
     buoc: ['Bấm dòng: panel mở bên phải.', 'Gọi PH, gõ <b>Kết quả / ghi chú</b>.', 'Bấm dấu tròn <b>Chưa hoàn thành</b>.'],
@@ -69,14 +69,14 @@ export const VIEC_TVV: ViecHd[] = [
   },
   {
     /* GV-1 (N58, B2): hai phần Meeting CX / GĐCN — BPXL xếp lịch, GĐCN/CX ghi kết quả họp; TVV xếp khi chi nhánh chưa có BPXL, nhập hộ CX. */
-    id: 'meeting-phan', ten: 'Xếp lịch họp, Kết quả họp', nhom: 'hv', tab: 'case-hoc-thuat', viecWeb: ['meeting_xep_lich', 'meeting_ket_qua'],
+    id: 'meeting-phan', ten: 'Xếp lịch meeting, Kết quả meeting', nhom: 'hv', tab: 'case-hoc-thuat', viecWeb: ['meeting_xep_lich', 'meeting_ket_qua'],
     loiChinh: { man: 'cong-viec', chu: 'Công việc › Học thuật › Phối hợp SOS', duong: CV },
     loiTat: ['p-phoi-hop'], cung: 'mở cùng bảng.',
     khiCo: 'HV lên SOS sau lượt Mock: việc đến khi GVCN mở tuyến, cùng lúc với việc của người khác.',
-    buoc: ['<b>Xếp lịch họp</b>: hẹn xong thì bấm dấu tròn <b>Chưa hoàn thành</b>.', '<b>Kết quả họp</b>: ghi kết quả rồi bấm dấu tròn; TVV cũng ghi hộ được.', 'Họp vi phạm: ở <b>Ý thức & PH › Vi phạm</b>.'],
+    buoc: ['<b>Xếp lịch meeting</b>: hẹn xong thì bấm dấu tròn <b>Chưa hoàn thành</b>.', '<b>Kết quả meeting</b>: ghi kết quả rồi bấm dấu tròn; TVV cũng ghi hộ được.', 'Meeting vi phạm: ở <b>Ý thức & PH › Vi phạm</b>.'],
     xong: 'Phần đó Hoàn thành; ba phần không chờ nhau.',
     sai: 'Bấm <b>Hoàn tác</b> hoặc sửa rồi lưu lại.',
-    khongDuoc: ['Chi nhánh chưa có BPXL: TVV của HV xếp lịch; chưa có GĐCN / CX: Head ghi kết quả.'],
+    khongDuoc: ['Chi nhánh chưa có CVXL: TVV của HV xếp lịch; chưa có GĐCN / CX: Head ghi kết quả.'],
     tuKhac: ['meeting', 'xếp lịch họp', 'kết quả meeting', 'kết quả họp', 'bpxl', 'cx', 'gđcn', 'họp'],
   },
   {
@@ -492,7 +492,7 @@ export const manPanelTvvCx = (cx: boolean): ManHd[] => [
     },
     {
       id: 'p-phoi-hop', ten: 'Phối hợp SOS đang mở', duong: [], panel: 'phoi-hop-sos', the: 'bao-ph-meeting',
-      dangO: { cau: 'Bảng Phối hợp SOS của một lớp: bạn chỉ ghi kết quả báo PH, không chờ họp CX/GĐCN.' },
+      dangO: { cau: 'Bảng Phối hợp SOS của một lớp: bạn chỉ ghi kết quả báo PH, không chờ meeting CX/GĐCN.' },
       khongLam: [{ ten: 'Thêm việc, đánh dấu đã làm', cua: 'việc của GVCN' }],
       muc: [{ id: 'pph-ghi', viec: 'bao-ph-meeting', ten: 'Ghi kết quả báo PH', buoc: ['Cột <b>Trao đổi với PH · kết quả</b>: <b>Ghi kết quả</b> ở HV chờ bạn.', 'Gõ <b>Nội dung</b>; <b>Hoàn thành</b>.'] }],
     },
@@ -555,7 +555,7 @@ export const LUAT_TVV: MucHd[] = [
   { id: 'tvv-luat-bao-ph', ten: 'Trao đổi với PH về vi phạm', buoc: ['GVCN lưu Nâng 1 bậc hoặc Báo PH, không nâng bậc → có việc ngay; cách khác → có việc khi Head duyệt / hệ thống chốt. Hạn {han:bao_ph_vi_pham}, tính cả ngày lưu.',
     'Chưa gọi được: việc vẫn mở, giữ hạn. Đổi hạn: TVV, GVCN lớp HV, Head; không trần, không xin duyệt.', 'GVCN thu hồi lần xử lý: lần báo của bạn giữ trong lịch sử; có nhờ báo lại thì có việc mới.'] },
   { id: 'tvv-luat-phoi-hop', ten: 'Phối hợp SOS', buoc: ['Phối hợp SOS chỉ GVCN làm; Head theo dõi và sửa được. TVV chỉ xem; CX sửa được phần TVV.',
-    'Meeting CX/GĐCN: BPXL xếp lịch, GĐCN gặp HV, ghi kết quả (không có thì CX, rồi Head), TVV báo PH — không chờ nhau. HV chưa có TVV: Lead TVV báo, không có thì Head gán TVV.'] },
+    'Meeting CX/GĐCN: CVXL xếp lịch, GĐCN meeting với HV, ghi kết quả (không có thì CX, rồi Head), TVV báo PH — không chờ nhau. HV chưa có TVV: Lead TVV báo, không có thì Head gán TVV.'] },
   { id: 'tvv-luat-lo-trinh', ten: 'Đổi lộ trình đang học', buoc: ['TVV, GVCN, Head, CX đổi. MT đã có điểm giữ nguyên, MT chưa thi xếp lại theo lộ trình mới.', 'Có nhật ký ở <b>Lịch sử</b>.',
     /* N317 ⑥ */ 'Lộ trình đã kết thúc: chỉ sửa tên (bấm tên ở dòng <b>Lộ trình</b> đầu hồ sơ); lịch, kỳ vọng, SOS giữ nguyên.'] },
   { id: 'tvv-luat-hoc-thuat', ten: 'Học thuật', buoc: ['Điểm, Case, PA, Ý thức: GV và Head ghi; TVV xem.'] },
@@ -568,7 +568,7 @@ export const TU_TVV: TuHd[] = [
   { ten: 'Sắp thi', nghia: 'HV thi IELTS trong 6 tuần tới.' },
   { ten: 'Thiếu thông tin', nghia: 'Hồ sơ chưa đủ để theo dõi; điền đủ là hết.' },
   { ten: 'Bước tiếp', nghia: 'Hướng sau thi thật: Lộ trình mới · Học tiếp · Kết thúc.' },
-  { ten: 'Phối hợp SOS', nghia: 'Việc GVCN làm với HV, gia đình khi HV SOS (trao đổi, meeting); TVV chỉ báo PH, không chờ họp CX/GĐCN.' },
+  { ten: 'Phối hợp SOS', nghia: 'Việc GVCN làm với HV, gia đình khi HV SOS (trao đổi, meeting); TVV chỉ báo PH, không chờ meeting CX/GĐCN.' },
 ];
 
 const THU_TU = ['xem-viec', 'xem-chuong', 'giao-viec', 'viec-duoc-giao', 'xem-thi-thang', 'bao-ph', 'bao-ph-meeting', 'meeting-phan', 'han-bao-ph', 'tra-lai-vi-pham', 'doi-nguoi-han', 'dang-theo-doi', 'chot-ngay-thi', 'bo-sung', 'thi-that', 'buoc-tiep', 'sua-hv', 'doi-lo-trinh', 'chuyen-lop', 'tam-dung', 'xem-case', 'lich-su',

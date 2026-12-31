@@ -16,8 +16,8 @@ import { gioNayCua } from '../../lib/dongHo.ts';
 /** PR-D (N280 ④): nhãn nhóm của một lần xử lý đang chờ — theo việc CÒN LẠI (PTA 20/12); dùng chung hồ sơ HV / lớp. */
 export const nhanLanCho = (x: Extract<DongThoiGianYt, { loai: 'xu-ly' }>): string =>
   x.status === 'da_duyet' ? t('Head đã duyệt')
-    : x.status !== 'cho_duyet' && (x.baoPh?.trangThai === 'mo' || x.baoLai?.trangThai === 'mo') ? (x.hopMo ? t('Chờ báo PH, họp') : t('Chờ báo PH'))
-    : x.status !== 'cho_duyet' && x.hopMo ? t('Chờ họp') : t('Chờ Head duyệt');
+    : x.status !== 'cho_duyet' && (x.baoPh?.trangThai === 'mo' || x.baoLai?.trangThai === 'mo') ? (x.hopMo ? t('Chờ báo PH, meeting') : t('Chờ báo PH'))
+    : x.status !== 'cho_duyet' && x.hopMo ? t('Chờ meeting') : t('Chờ Head duyệt');
 /** PR-D: badge tab con — số = MỌI dòng đang chờ, màu theo hạn (đỏ có quá hạn, vàng có gần hạn); không dòng nào tới hạn → null (viên mờ `so`). */
 export type HanGio = { han?: string | null; gio?: string | null } | null | undefined;
 export const badgeCho = (n: number, han: readonly HanGio[], homNay: string): BadgeTab | null => {
@@ -36,7 +36,7 @@ export const KEP = <svg aria-hidden viewBox="0 0 16 16" className="h-[13px] w-[1
 
 /** N298: kết quả Meeting CX / GĐCN của lần, ngay dưới bậc ở dòng Lịch sử. */
 export const KetQuaHopDong = ({ kq }: { kq: { ngay: string | null; noiDung: string; nguoi: string | null } }) => (
-  <span className="basis-full text-[13px] text-dim" title={kq.nguoi ?? undefined}>{[t('Đã họp'), kq.ngay ? ngayNgan(kq.ngay) : null].filter(Boolean).join(' ')}{kq.noiDung && `: ${kq.noiDung}`}</span>
+  <span className="basis-full text-[13px] text-dim" title={kq.nguoi ?? undefined}>{[t('Đã meeting'), kq.ngay ? ngayNgan(kq.ngay) : null].filter(Boolean).join(' ')}{kq.noiDung && `: ${kq.noiDung}`}</span>
 );
 /** N298: "Khôi phục" ngay ở dòng lần đã thu hồi. */
 export const NutKhoiPhucLan = ({ nhan, busy, onClick }: { nhan: string; busy: boolean; onClick: () => void }) => (

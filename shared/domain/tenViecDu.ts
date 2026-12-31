@@ -5,6 +5,7 @@
  */
 import { dich, t } from '../i18n/index.ts';
 import { tenDotBcPh } from './baoCaoPh.ts';
+import { chuHeThong } from './chuHeThong.ts';
 import { boTenEm, laChaSos } from './gopViec.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { tenLoaiBai } from './normal.ts';
@@ -49,7 +50,7 @@ const cacMt = (x: string | null | undefined): string | null => { const n = [...(
 /** Trao đổi với PH về gì — theo loại máy chủ trả (`loaiBaoPh`), chữ chi tiết lấy từ nhãn nguồn (`veGiBaoPh`). */
 function veBaoPh(it: ViecCoTen): [string | null, string | null] {
   const nhan = it.contextLabel || sauDau(it.phu || boTenEm(it.tieuDe, it.studentName));   // việc đã xong chỉ có `tieuDe`
-  if (it.group === 'phoi_hop_tvv' || it.loaiBaoPh === 'meeting') return [t('Kết quả họp'), null];
+  if (it.group === 'phoi_hop_tvv' || it.loaiBaoPh === 'meeting') return [t('Kết quả meeting'), null];
   if (it.loaiBaoPh === 'chuyen_lop' || (!it.loaiBaoPh && /(^| · )(Chuyển lớp|Huỷ chuyển lớp)$/.test(nhan) && !/^Kết quả/.test(nhan)))
     return [/Huỷ chuyển lớp$/.test(nhan) ? t('Huỷ chuyển lớp') : t('Chuyển lớp'), ghep(/^Báo lại/.test(nhan) && t('báo lại'), it.nhomChuyenLop?.chiTiet && dich(it.nhomChuyenLop.chiTiet))];
   if (it.loaiBaoPh === 'sos' || /^Phối hợp SOS/.test(nhan)) return ['SOS', cacMt(nhan)];
@@ -126,7 +127,7 @@ function motViec(it: ViecCoTen): [string, (string | null)?, (string | null)?] {
     return dau === 'tháng' && duoi ? [viec, dich(duoi)] : [viec, dau ? dich(dau.charAt(0).toUpperCase() + dau.slice(1)) : null, duoi ? dich(duoi) : null];
   }
   if (g === 'mgmt') {
-    const nt = /^(?:(GVCN|BPXL|Admin) nhận thông tin|(Trao đổi với PH|Gỡ lịch MT))(?: · |$)/.exec(it.tieuDe), sk = SU_KIEN.exec(it.contextLabel ?? '')?.[1];
+    const nt = /^(?:(GVCN|BPXL|CVXL|Admin) nhận thông tin|(Trao đổi với PH|Gỡ lịch MT))(?: · |$)/.exec(it.tieuDe), sk = SU_KIEN.exec(it.contextLabel ?? '')?.[1];
     if (nt && (sk || nt[1])) return [nt[1] ? t('Nhận thông tin') : dich(nt[2]), sk ? dich(sk) : null];
     if (/^Trao đổi với PH · kết luận FT(?: · |$)/.test(it.tieuDe)) return [t('Trao đổi với PH'), t('Kết luận FT')];
     const muc = mucCuaViec(it);
@@ -164,7 +165,7 @@ export function tenTin(loai: string, tieuDe: string): string {
   const [dau, ...sau] = tieuDe.split(' · '), ve = sau.slice(0, -1).join(' · ');
   if (!sau.length) return tieuDe;
   const ten = (group: string) => chuDuTen(tenViecDu({ key: '', group, tieuDe: dau, contextLabel: ve }));
-  if (loai === 'van_hanh') return tieuDe.replace(/^(?:GVCN|BPXL|Admin) nhận thông tin · /, 'Nhận thông tin · ').replace(/^Trao đổi với PH · kết luận FT · /, 'Trao đổi với PH · Kết luận FT · ');
+  if (loai === 'van_hanh') return tieuDe.replace(/^(?:GVCN|BPXL|CVXL|Admin) nhận thông tin · /, 'Nhận thông tin · ').replace(/^Trao đổi với PH · kết luận FT · /, 'Trao đổi với PH · Kết luận FT · ');
   if (loai === 'bao_ph' && dau === 'Trao đổi với PH') return VE_PH_MAY.test(ve) ? `${ten(ve ? 'bao_ph_yt' : 'phoi_hop_tvv')} · ${sau.at(-1)}` : tieuDe;
   return NHOM_TEN_MAY[dau] ? [ten(NHOM_TEN_MAY[dau]), ...sau].join(' · ') : tieuDe;
 }
@@ -190,13 +191,13 @@ function sangLop(con: string, lop?: string | null): string | null {
 }
 /** Bước đang ở của tuyến Vi phạm, chữ của danh sách việc: "Xử lý", "Trao đổi với PH", "Head duyệt"; tuyến xong thì trống. */
 const buocViPham = (x: { nhan?: string; gan?: { ten: string } }): string => {
-  const b = (x.gan?.ten ?? /^Đang ở ([^·—]+)/.exec(x.nhan ?? '')?.[1] ?? '').trim().replace(/^(?:GV cũ|GVCN|GVBM|GV|Lead TVV|TVV|BPXL|CX|GĐCN)\s+/, '');   // người giữ đã ở cột Phụ trách
+  const b = (x.gan?.ten ?? /^Đang ở ([^·—]+)/.exec(x.nhan ?? '')?.[1] ?? '').trim().replace(/^(?:GV cũ|GVCN|GVBM|GV|Lead TVV|TVV|BPXL|CVXL|CX|GĐCN)\s+/, '');   // người giữ đã ở cột Phụ trách
   return !b ? '' : b === 'Xử lý vi phạm' ? t('Xử lý') : dich(b.charAt(0).toUpperCase() + b.slice(1));
 };
 /** Tên ở Đang theo dõi (khung v75 màn 5): Vi phạm ghi bước đang ở + "Vi phạm", bậc ở nhãn cạnh tên HV; SOS "Phối hợp SOS MT2", chỉ còn Case thì "Case MT2"; tuyến khác đậm + một mẩu ("Chuyển lớp → MB BE 09"); việc lẻ cùng chữ với danh sách. Tên người dùng đặt lại (N167) không khớp mẫu của máy → giữ nguyên chữ. */
 export function tenTheoDoi(d: DongCoTen): TenViecDu {
   if (d.viec) return tenViecDu(d.viec);
-  const [dau, ...sau] = d.tieuDe.split(' · ').filter((x) => x !== d.studentName && x !== d.classCode), con = sau.join(' · ');
+  const [dau, ...sau] = chuHeThong(d.tieuDe).split(' · ').filter((x) => x !== d.studentName && x !== d.classCode), con = sau.join(' · ');
   const tuyen = (d.tuyen || d.khungTuyen) && /^(Vi phạm|Phối hợp SOS|Chuyển lớp|Đổi GV)$/.test(dau);
   if (d.tuyen?.bac && dau === 'Vi phạm') return { viec: buocViPham(d.tuyen), dau: t('Vi phạm'), nhat: nhanBacGon(d.tuyen.bac.ten) ? null : dich(bacNgan(d.tuyen.bac.ten)) || null };
   if (d.tuyen?.choSos === 'chon') return { viec: t('Chọn bước SOS'), dau: cacMt(con), nhat: null };
@@ -204,7 +205,7 @@ export function tenTheoDoi(d: DongCoTen): TenViecDu {
   if (tuyen) return { viec: '', dau: dich(dau), nhat: dau === 'Vi phạm' ? dich(bacNgan(con)) || null : dau === 'Phối hợp SOS' ? cacMt(con) : dau === 'Chuyển lớp' ? sangLop(con, d.classCode) : null };
   const it = (group: string, o: Partial<ViecCoTen> = {}): TenViecDu => tenViecDu({ key: `${d.loai}:`, group, tieuDe: d.tieuDe, studentName: d.studentName, classCode: d.classCode, ...o });
   if (dau === 'Trao đổi với PH bổ sung') return it('bao_ph_yt', { contextLabel: 'Vi phạm · bổ sung' });
-  if (dau === 'Trao đổi với PH' && d.loai !== 'van_hanh') return it(sau[0] === 'Meeting CX/GĐCN' ? 'phoi_hop_tvv' : 'bao_ph_yt', { contextLabel: con, ...(d.tuLop ? { nhomChuyenLop: { lopId: 0, chiTiet: d.tuLop } } : {}) });
+  if (dau === 'Trao đổi với PH' && d.loai !== 'van_hanh') return it(sau[0] === 'Meeting CX/GĐCN với HV' ? 'phoi_hop_tvv' : 'bao_ph_yt', { contextLabel: con, ...(d.tuLop ? { nhomChuyenLop: { lopId: 0, chiTiet: d.tuLop } } : {}) });
   if (d.loai === 'nhan_tin' && dau === 'Nhận thông tin') return it('nhan_tin', { phu: sau[0], lopCu: d.lopCu });
   if (d.loai === 'meeting') for (const viPham of [true, false]) for (const phan of ['xep_lich', 'ket_qua'] as const)
     if (dau === tenHop(phan, viPham)) return { viec: dich(dau), dau: viPham ? t('Vi phạm') : 'SOS', nhat: null };

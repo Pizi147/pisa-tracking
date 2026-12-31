@@ -6,7 +6,7 @@ export const EN_DOT18C = {
   'Đưa vào lần đang có': 'Add to current action', 'Tạo lần mới': 'Create new action',
   'Mở lần {ten}': 'Open action {ten}', 'Mở lần': 'Open action',
   'Đang có {n}': '{n} so far', 'Đã đủ {n}': 'Full, {n}', 'Chọn {n}/{m}': '{n}/{m} selected', 'Thêm {n}, thành {tong}/{m}': 'Adding {n}, makes {tong}/{m}',
-  'TVV chưa báo PH': 'parents not informed yet', 'TVV chưa báo PH, chờ họp': 'parents not informed yet, meeting pending', 'chờ họp': 'meeting pending',
+  'TVV chưa báo PH': 'parents not informed yet', 'TVV chưa báo PH, chờ meeting': 'parents not informed yet, meeting pending', 'chờ meeting': 'meeting pending',
   'Mất mạng, chưa đưa vào được.': 'Connection lost, not added yet.',
   'Đã ghi · vào {nhan}': 'Logged · added to {nhan}',
   '{cau} · {n} HV vào lần đang có': (b) => `${b.cau} · ${b.n} ${b.n === 1 ? 'student' : 'students'} added to a current action`,

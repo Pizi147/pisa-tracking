@@ -243,10 +243,10 @@ export const METRICS: readonly ChiSo[] = [
     thoiGian: 'phat-sinh-trong-ky', khuTrung: 'Mỗi lượt Test chỉ đếm 1 lần', drilldown: '/metrics/phoi-hop-hoan-thanh',
   },
   {
-    id: 'phoi-hop-qua-han', ten: 'Meeting CX/GĐCN (sau Mock) quá hạn xác nhận',
-    cauHoi: 'Có bao nhiêu lượt SOS có việc "Meeting CX/GĐCN (sau Mock)" đã quá hạn mà chưa xác nhận?',
+    id: 'phoi-hop-qua-han', ten: 'Meeting CX/GĐCN với HV (sau Mock) quá hạn xác nhận',
+    cauHoi: 'Có bao nhiêu lượt SOS có việc "Meeting CX/GĐCN với HV (sau Mock)" đã quá hạn mà chưa xác nhận?',
     donVi: 'luot-sos',
-    tapDuDieuKien: 'OV-12h: lượt Mock FT (chưa huỷ) có việc Meeting CX/GĐCN (sau Mock) với HV còn Cần xử lý, đã qua hạn (Chủ nhật tuần sau tuần mở tuyến; tuyến mở trước khi đổi hạn giữ hạn cũ). Người phụ trách: GVCN lớp HV đang học — cùng dòng Phối hợp SOS ở Công việc.',
+    tapDuDieuKien: 'OV-12h: lượt Mock FT (chưa huỷ) có việc Meeting CX/GĐCN với HV (sau Mock) còn Cần xử lý, đã qua hạn (Chủ nhật tuần sau tuần mở tuyến; tuyến mở trước khi đổi hạn giữ hạn cũ). Người phụ trách: GVCN lớp HV đang học — cùng dòng Phối hợp SOS ở Công việc.',
     thoiGian: 'hien-trang', khuTrung: 'Mỗi lượt Test chỉ đếm 1 lần', drilldown: '/metrics/phoi-hop-qua-han',
   },
   /* PR-VAI-a (K1-09, V8, K5-11, Q8): bốn việc "của Bạn" ở Cần xử lý — mỗi chỉ số gọi đúng hàm màn khác đang dùng. */

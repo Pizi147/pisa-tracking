@@ -8,7 +8,7 @@ export const EN_TB3_NHAC_VIEC = {
   'Trao đổi với PH về nhắc nhở': 'Notify parents of reminders',
   'Trao đổi với PH về tình hình học tập': 'Update parents on progress',
   'Trao đổi với PH về Phối hợp SOS': 'Contact parents about SOS support',
-  'Trao đổi với PH sau họp': 'Contact parents after the meeting',
+  'Trao đổi với PH sau meeting': 'Contact parents after the meeting',
   'Trao đổi với PH về chuyển lớp': 'Contact parents about the class transfer',
   'Mở Công việc': 'Open Tasks',
   'Bị trả lại': 'Returned',

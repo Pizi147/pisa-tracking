@@ -162,7 +162,7 @@ export async function runPrVaiMoiTests(t: any) {
     if (thuong) assert(duocSuaLichLop(a, thuong), 'lịch lớp thường CP');
   });
 
-  check('VM-7 · Nhận lớp: tự nhận chuyển Xếp lịch họp mở; nhận lại → tin người cũ; GV gán hộ 403; Head gán hộ được; Hoàn tác trả người cũ; bỏ nhận', () => thu(() => {
+  check('VM-7 · Nhận lớp: tự nhận chuyển Xếp lịch meeting mở; nhận lại → tin người cũ; GV gán hộ 403; Head gán hộ được; Hoàn tác trả người cũ; bỏ nhận', () => thu(() => {
     const { xep } = taoMeeting();
     const a = loadPrincipal(bpA); const b = loadPrincipal(bpB);
     const r1 = xl.ganXepLich(a, MB_FT, { userId: bpA, cu: null });
@@ -211,7 +211,7 @@ export async function runPrVaiMoiTests(t: any) {
     assert(co(loadPrincipal(leadMb))[0]?.khongTvv === 'da_nghi', 'da_nghi');
   }));
 
-  check('VM-9 · (rà C2) CVXL chi nhánh X nhận lớp MB → phần Xếp lịch họp của HV lớp đó ở /my-work của CVXL', () => thu(() => {
+  check('VM-9 · (rà C2) CVXL chi nhánh X nhận lớp MB → phần Xếp lịch meeting của HV lớp đó ở /my-work của CVXL', () => thu(() => {
     xl.ganXepLich(loadPrincipal(bpA), MB_FT, { userId: bpA, cu: null });
     const { xep } = taoMeeting();
     assert(xep.nguoi_luat === bpA, `nguoi_luat ${xep.nguoi_luat}`);
@@ -351,7 +351,7 @@ export async function runPrVaiMoiTests(t: any) {
     const kq = gv.vaiMeetingXemTruoc('ket_qua', MB, false);
     assert(kq?.ten === 'GĐCN' && kq.ids.includes(gdcnMb), JSON.stringify(kq));
     const xl0 = gv.vaiMeetingXemTruoc('xep_lich', X.id, false);
-    assert(xl0?.ten === 'BPXL' && xl0.ids.includes(bpA) && xl0.ids.includes(bpB) && !xl0.ids.includes(bpLead), JSON.stringify(xl0));
+    assert(xl0?.ten === 'CVXL' && xl0.ids.includes(bpA) && xl0.ids.includes(bpB) && !xl0.ids.includes(bpLead), JSON.stringify(xl0));
     assert(gv.vaiMeetingXemTruoc('ket_qua', null, false) === null, 'không chi nhánh');
   });
 

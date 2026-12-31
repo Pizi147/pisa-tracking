@@ -44,7 +44,7 @@ export const EN_HD_V3A = {
   'mở cùng bảng phối hợp.': 'opens the same coordination table.',
   'Mở <b>Công việc</b>, tab <b>Ý thức & Phối hợp</b>, mục <b>Phối hợp SOS</b>; bấm <b>Xác nhận</b> ở dòng lớp.': 'Open <b>Tasks</b>, tab <b>Conduct & SOS</b>, section <b>SOS coordination</b>; tap <b>Confirm</b> on the class row.',
   'Bảng mỗi HV một dòng: <b>Xác nhận</b> việc đã làm, ghi nội dung, <b>Lưu</b>; sai thì <b>Sửa</b>.': 'One row per student: <b>Confirm</b> what was done, write the content, <b>Save</b>; wrong: <b>Edit</b>.',
-  'Meeting CX / GĐCN: TVV của HV báo gia đình, sắp họp, ghi kết quả — bạn đọc ở cột <b>Kết quả</b>.': 'CX / branch director meeting: the student’s consultant tells the family, sets the meeting, records the result — you read it in the <b>Result</b> column.',
+  'Meeting CX / GĐCN: TVV của HV báo gia đình, sắp meeting, ghi kết quả — bạn đọc ở cột <b>Kết quả</b>.': 'CX / branch director meeting: the student’s consultant tells the family, sets the meeting, records the result — you read it in the <b>Result</b> column.',
   'Công việc › Hồ sơ & lộ trình › Chuyển lớp': 'Tasks › Profiles & pathways › Class transfer',
   'Mở <b>Công việc</b>, tab <b>Vận hành</b>, mục <b>Bàn giao</b>.': 'Open <b>Tasks</b>, tab <b>Operations</b>, section <b>Handover</b>.',
   'GV bộ môn: dòng <b>Bàn giao môn …</b> — một câu mỗi HV cho môn mình (dạy W1 + W2: một bảng hai cột).': 'Subject teacher: the <b>Handover …</b> row — one sentence per student for your subject (teaching W1 + W2: one table, two columns).',

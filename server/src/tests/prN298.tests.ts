@@ -85,11 +85,11 @@ export async function runPrN298Tests(t: any) {
   const thuHoi = (x: any) => nhu(gvcn.userId, () => xu.thuHoiXuLy(gvcn, x.mid, { lyDo: 'GVCN ghi nhầm bậc xử lý cho HV', baoLai: false }));
   const tinHop = (moc: number, dau: string) => all('SELECT * FROM notifications WHERE id > ? AND dedup_key LIKE ? ORDER BY user_id', moc, `${dau}:%`);
 
-  check('N295 ⑩ · chốt lần xử lý có họp: người xếp lịch và người ghi kết quả mỗi người một tin "Việc mới" mở đúng việc, không tên bậc; một người giữ hai phần → một tin; người bấm không có tin', thu(() => {
+  check('N295 ⑩ · chốt lần xử lý có meeting: người xếp lịch và người ghi kết quả mỗi người một tin "Việc mới" mở đúng việc, không tên bậc; một người giữ hai phần → một tin; người bấm không có tin', thu(() => {
     const x = lanHop();
     assert(x.bpxl !== x.gd, 'dữ liệu thử: hai người khác nhau');
     for (const [u, r] of [[x.bpxl, x.xep], [x.gd, x.kq]] as const) {
-      const ds = chuong(u, x.moc).filter((t) => /họp/i.test(t.title));
+      const ds = chuong(u, x.moc).filter((t) => /meeting/i.test(t.title));
       assert(ds.length === 1 && /^Việc mới · /.test(ds[0].title) && ds[0].title.includes(x.ten) && !/Report|RP ?4/.test(ds[0].title + (ds[0].body ?? '')), JSON.stringify(ds));
       assert(ds[0].duong === `/cong-viec?theo-doi=meeting:${r.id}`, ds[0].duong);   // link tin họp như mọi tin họp (TB3 B2)
       assert(congViec(u).some((v) => v.key === `meeting_${r === x.xep ? 'xep_lich' : 'ket_qua'}:${r.id}`), 'người nhận có dòng việc để tin mở');
@@ -103,12 +103,12 @@ export async function runPrN298Tests(t: any) {
     const ds = tinHop(x.moc, 'hop-moi');
     assert(ds.length === 1 && ds[0].user_id === x.bpxl, JSON.stringify(ds));
   }));
-  check('N295 ⑤ · thu hồi khi CHƯA xếp lịch: hai người giữ phần họp mỗi người một tin huỷ họp (N539 ⑲); tin "Việc mới" chưa đọc không hiện nữa, đã đọc giữ; Hoàn tác / Khôi phục / Hoàn tác khôi phục → đúng như trước', thu(() => {
+  check('N295 ⑤ · thu hồi khi CHƯA xếp lịch: hai người giữ phần meeting mỗi người một tin huỷ meeting (N539 ⑲); tin "Việc mới" chưa đọc không hiện nữa, đã đọc giữ; Hoàn tác / Khôi phục / Hoàn tác khôi phục → đúng như trước', thu(() => {
     const x = lanHop();
     doc(x.gd);
     const truoc = bangTin(x.moc);
     thuHoi(x);
-    assert(tinHop(x.moc, 'hop-bo').map((t) => t.user_id).join() === [x.bpxl, x.gd].sort((a, b) => a - b).join(), 'chưa có lịch: vẫn báo huỷ họp');
+    assert(tinHop(x.moc, 'hop-bo').map((t) => t.user_id).join() === [x.bpxl, x.gd].sort((a, b) => a - b).join(), 'chưa có lịch: vẫn báo huỷ meeting');
     assert(!chuong(x.bpxl, x.moc).some((t) => /Việc mới/.test(t.title)), 'tin Việc mới chưa đọc phải ẩn');
     assert(chuong(x.gd, x.moc).some((t) => /Việc mới/.test(t.title)), 'tin đã đọc giữ');
     tb.docHet(x.bpxl, TODAY);
@@ -123,62 +123,62 @@ export async function runPrN298Tests(t: any) {
     thuHoi(x);
     const ds = tinHop(x.moc, 'hop-bo');
     assert(ds.map((t) => t.user_id).join() === [x.bpxl, x.gd].sort((a, b) => a - b).join(), JSON.stringify(ds));
-    assert(ds.every((t) => t.title.startsWith('Huỷ họp · ') && t.title.includes(x.ten) && !/Report|RP ?4|nhầm bậc/.test(t.title + (t.body ?? ''))), JSON.stringify(ds));
+    assert(ds.every((t) => t.title.startsWith('Huỷ meeting · ') && t.title.includes(x.ten) && !/Report|RP ?4|nhầm bậc/.test(t.title + (t.body ?? ''))), JSON.stringify(ds));
     nhu(gvcn.userId, () => xu.hoanTacThuHoi(gvcn, x.mid));
     assert(bangTin(x.moc) === truoc, 'Hoàn tác: bảng tin như trước');
     thuHoi(x);
     doc(x.bpxl);
     const sauThu = bangTin(x.moc);
     nhu(gvcn.userId, () => xu.khoiPhucThuHoi(gvcn, x.mid));
-    assert(!tinHop(x.moc, 'hop-bo').length, 'Khôi phục gỡ tin huỷ họp');
+    assert(!tinHop(x.moc, 'hop-bo').length, 'Khôi phục gỡ tin huỷ meeting');
     nhu(gvcn.userId, () => xu.hoanTacKhoiPhucThuHoi(gvcn, x.mid));
     assert(bangTin(x.moc) === sauThu, `Hoàn tác khôi phục: ${bangTin(x.moc)}`);
   }));
-  check('N295 ⑤ · họp đã có kết quả: thu hồi không báo huỷ họp', thu(() => {
+  check('N295 ⑤ · meeting đã có kết quả: thu hồi không báo huỷ meeting', thu(() => {
     const x = lanHop();
-    gv.xongPhanMeeting(P.admin, x.kq.id, { ketQua: 'Đã họp với PH, HV cam kết' });
+    gv.xongPhanMeeting(P.admin, x.kq.id, { ketQua: 'Đã meeting với PH, HV cam kết' });
     thuHoi(x);
-    assert(!tinHop(x.moc, 'hop-bo').length, 'họp đã diễn ra');
+    assert(!tinHop(x.moc, 'hop-bo').length, 'meeting đã diễn ra');
   }));
-  check('N295 ⑤ · họp SOS: bỏ Meeting khi đã xếp lịch → hai người mỗi người một tin; chưa xếp → 0; đưa lại gỡ tin', thu(() => {
+  check('N295 ⑤ · meeting SOS: bỏ Meeting khi đã xếp lịch → hai người mỗi người một tin; chưa xếp → 0; đưa lại gỡ tin', thu(() => {
     const sos = all(`SELECT x.id, x.attempt_id, x.student_id FROM sos_coordination_actions x JOIN meeting_phan a ON a.phoi_hop_id = x.id AND a.phan = 'xep_lich' AND a.trang_thai = 'mo'
       JOIN meeting_phan k ON k.phoi_hop_id = x.id AND k.phan = 'ket_qua' AND k.trang_thai = 'mo' WHERE x.status = 'pending' ORDER BY x.id`);
-    assert(sos.length >= 2, `dữ liệu thử có ${sos.length} họp SOS còn mở`);
+    assert(sos.length >= 2, `dữ liệu thử có ${sos.length} meeting SOS còn mở`);
     for (const daXep of [false, true]) {
       const s = sos[daXep ? 1 : 0], hai = all('SELECT * FROM meeting_phan WHERE phoi_hop_id = ? ORDER BY phan DESC', s.id), nguoi = hai.map(giu);
       if (daXep) ht.hoanThanhViec(P.admin, 'meeting', hai[0].id, { xong: true });
       const moc = mocTin();
-      nhu(P.admin.userId, () => ph.ghiBo(P.admin, ph.kiemBo(P.admin, s.id), 'other', 'HV không cần họp nữa'));
+      nhu(P.admin.userId, () => ph.ghiBo(P.admin, ph.kiemBo(P.admin, s.id), 'other', 'HV không cần meeting nữa'));
       const nhan = [...new Set(nguoi)].filter((u) => u !== P.admin.userId).sort((a, b) => a - b);
       assert(tinHop(moc, 'hop-bo').map((t) => t.user_id).join() === (daXep ? nhan.join() : ''), `${daXep}: ${JSON.stringify(tinHop(moc, 'hop-bo'))} · ${nhan}`);
       nhu(P.admin.userId, () => ph.moLaiCoordination(P.admin, s.id));
-      assert(!tinHop(moc, 'hop-bo').length, 'đưa lại: gỡ tin huỷ họp');
+      assert(!tinHop(moc, 'hop-bo').length, 'đưa lại: gỡ tin huỷ meeting');
     }
   }));
-  check('N295 ⑥ · bình luận ở việc họp vi phạm: GVCN, TVV của HV và người giữ phần kia mỗi người một tin mở đúng việc; người viết không có tin; người tự bỏ theo dõi thôi', thu(() => {
+  check('N295 ⑥ · bình luận ở việc meeting vi phạm: GVCN, TVV của HV và người giữ phần kia mỗi người một tin mở đúng việc; người viết không có tin; người tự bỏ theo dõi thôi', thu(() => {
     const x = lanHop(), moc = mocTin();
     nhu(x.bpxl, () => bl.vietBinhLuan(loadPrincipal(x.bpxl), 'meeting', x.xep.id, { noiDung: 'PH rảnh sau 18:00' }));
     const ds = all('SELECT user_id, duong FROM notifications WHERE id > ? ORDER BY user_id', moc);
     assert(ds.map((t) => t.user_id).join() === [...new Set([gvcn.userId, x.tvv, x.gd])].sort((a, b) => a - b).join(), JSON.stringify(ds));
     assert(ds.every((t) => t.duong.startsWith(`/cong-viec?theo-doi=meeting:${x.xep.id}&bl=`)), JSON.stringify(ds));
   }));
-  check('Họp đã huỷ từ trước rồi Khôi phục: chưa đọc tin huỷ → gỡ, không tin mới; đã đọc → nhận "Khôi phục họp"', thu(() => {
+  check('Meeting đã huỷ từ trước rồi Khôi phục: chưa đọc tin huỷ → gỡ, không tin mới; đã đọc → nhận "Khôi phục meeting"', thu(() => {
     const x = lanHop(), moc = mocTin();
     hopDaHuy(conn, x.xep.id, P.admin.userId, 'PH xin dời', [gvcn.userId, x.tvv]);
     doc(gvcn.userId);
     nhu(P.admin.userId, () => gv.khoiPhucHop(P.admin, x.xep.id));
     const sau = tinHop(moc, 'gv:meeting');
-    assert(!sau.some((t) => /Huỷ họp/.test(t.title) && t.read_at == null), 'tin huỷ chưa đọc phải gỡ');
-    assert(sau.some((t) => t.user_id === gvcn.userId && /^Khôi phục họp/.test(t.title)), 'đã đọc tin huỷ: được báo họp trở lại');
+    assert(!sau.some((t) => /Huỷ meeting/.test(t.title) && t.read_at == null), 'tin huỷ chưa đọc phải gỡ');
+    assert(sau.some((t) => t.user_id === gvcn.userId && /^Khôi phục meeting/.test(t.title)), 'đã đọc tin huỷ: được báo meeting trở lại');
     assert(!sau.some((t) => t.user_id === x.tvv), `chưa đọc: không còn tin nào: ${JSON.stringify(sau.filter((t) => t.user_id === x.tvv))}`);
   }));
-  check('N312 ① · không còn đường Huỷ họp ở máy chủ, web; Xếp lịch họp chỉ có Kết quả + Hoàn thành', thu(() => {
+  check('N312 ① · không còn đường Huỷ meeting ở máy chủ, web; Xếp lịch meeting chỉ có Kết quả + Hoàn thành', thu(() => {
     const nguon = ['server/src/routes/index.ts', 'web/src/modules/congViec/PanelMeeting.tsx'].map((f) => fs.readFileSync(f, 'utf8')).join();
-    assert(!('huyHop' in gv) && !/huy-hop/.test(nguon) && /khoi-phuc-hop/.test(nguon), 'còn đường Huỷ họp / mất Khôi phục họp');
+    assert(!('huyHop' in gv) && !/huy-hop/.test(nguon) && /khoi-phuc-hop/.test(nguon), 'còn đường Huỷ meeting / mất Khôi phục meeting');
     const x = lanHop(), g = nhu(x.bpxl, () => gv.xemGiaoViec(loadPrincipal(x.bpxl), 'meeting', x.xep.id));
     assert(!('coTheHuy' in g.meeting) && !g.meeting.coTheKhoiPhuc && g.hoanThanh.coThe && g.coTheSuaKetQua, JSON.stringify(g.meeting));
   }));
-  check('N312 ② · BPXL Hoàn thành Xếp lịch họp vi phạm: người giữ Kết quả họp + GVCN mỗi người một tin mở được việc, TVV không, người bấm không; Hoàn tác gỡ tin chưa đọc; Hoàn thành lại → vẫn một tin', thu(() => {
+  check('N312 ② · BPXL Hoàn thành Xếp lịch meeting vi phạm: người giữ Kết quả meeting + GVCN mỗi người một tin mở được việc, TVV không, người bấm không; Hoàn tác gỡ tin chưa đọc; Hoàn thành lại → vẫn một tin', thu(() => {
     const x = lanHop(), moc = mocTin();
     const tin = () => tinHop(moc, `gv:meeting:${x.xep.id}:ket_qua`);
     /* Người theo dõi (CX) đã nhận tin này từ trước — không đổi. N524: CX giữ luôn Kết quả họp → vẫn một tin, mở việc của mình. */
@@ -197,7 +197,7 @@ export async function runPrN298Tests(t: any) {
     hoanTac();
     assert(tin().map((t) => t.user_id).join() === String(x.gd), 'Hoàn tác: tin đã đọc giữ, chưa đọc gỡ');
   }));
-  check('N312 ② · tin mang chữ BPXL vừa ghi; người giữ Kết quả họp đọc "Đến lượt bạn · Kết quả họp" (Đợt 3 · Việc 12); Kết quả họp đã xong → người giữ mở việc Xếp lịch họp như cũ', thu(() => {
+  check('N312 ② · tin mang chữ BPXL vừa ghi; người giữ Kết quả meeting đọc "Đến lượt bạn · Kết quả meeting" (Đợt 3 · Việc 12); Kết quả meeting đã xong → người giữ mở việc Xếp lịch meeting như cũ', thu(() => {
     const x = lanHop();
     let moc = mocTin();
     const xong = () => nhu(x.bpxl, () => gv.xongPhanMeeting(loadPrincipal(x.bpxl), x.xep.id, { ketQua: '19h thứ Tư 23/12, phòng 201' }));
@@ -206,8 +206,8 @@ export async function runPrN298Tests(t: any) {
     assert(cua()?.body === '19h thứ Tư 23/12, phòng 201' && cua().duong === `/cong-viec?theo-doi=meeting:${x.kq.id}`, JSON.stringify(cua()));
     /* Đợt 3 · Việc 12 (PTA 21/12): người giữ Kết quả họp đọc "Đến lượt bạn · Kết quả họp", GVCN giữ "Có kết quả". */
     const gv0 = tinHop(moc, `gv:meeting:${x.xep.id}:ket_qua`).find((t) => t.user_id === gvcn.userId);
-    assert(cua().title.startsWith('Đến lượt bạn · Kết quả họp') && gv0?.title.startsWith('Có kết quả · '), JSON.stringify([cua().title, gv0?.title]));
-    assert(/^Đến lượt bạn · Kết quả họp với (HV|PH) · [^·]+$/.test(cua().title) && !gv0!.title.includes('Meeting CX/GĐCN'), JSON.stringify([cua().title, gv0?.title]));   // N319 ②: một tên như dòng Công việc
+    assert(cua().title.startsWith('Đến lượt bạn · Kết quả meeting') && gv0?.title.startsWith('Có kết quả · '), JSON.stringify([cua().title, gv0?.title]));
+    assert(/^Đến lượt bạn · Kết quả meeting với (HV|PH) · [^·]+$/.test(cua().title) && !gv0!.title.includes('Meeting CX/GĐCN'), JSON.stringify([cua().title, gv0?.title]));   // N319 ②: một tên như dòng Công việc
     nhu(x.bpxl, () => ht.hoanThanhViec(loadPrincipal(x.bpxl), 'meeting', x.xep.id, { xong: false }));
     conn.prepare("UPDATE meeting_phan SET trang_thai = 'xong' WHERE id = ?").run(x.kq.id);
     moc = mocTin();
@@ -220,15 +220,15 @@ export async function runPrN298Tests(t: any) {
     xepXong(x);
     assert(!tinHop(moc, 'gv:meeting').some((t) => t.user_id === x.bpxl), 'người bấm không có tin');
   }));
-  check('N312 ② · chiều ngược lại (GĐCN / CX ghi Kết quả họp) không thêm tin cho BPXL', thu(() => {
+  check('N312 ② · chiều ngược lại (GĐCN / CX ghi Kết quả meeting) không thêm tin cho BPXL', thu(() => {
     const y = lanHop(), moc = mocTin();
-    nhu(y.gd, () => gv.xongPhanMeeting(loadPrincipal(y.gd), y.kq.id, { ketQua: 'Đã họp với PH' }));
-    assert(!tinHop(moc, 'gv:meeting').some((t) => t.user_id === y.bpxl), 'BPXL không nhận tin Kết quả họp');
+    nhu(y.gd, () => gv.xongPhanMeeting(loadPrincipal(y.gd), y.kq.id, { ketQua: 'Đã meeting với PH' }));
+    assert(!tinHop(moc, 'gv:meeting').some((t) => t.user_id === y.bpxl), 'BPXL không nhận tin Kết quả meeting');
   }));
-  check('N312 ② · họp SOS: Hoàn thành Xếp lịch họp → người giữ Kết quả họp có một tin mở việc họp; Hoàn tác gỡ', thu(() => {
+  check('N312 ② · meeting SOS: Hoàn thành Xếp lịch meeting → người giữ Kết quả meeting có một tin mở việc meeting; Hoàn tác gỡ', thu(() => {
     const h = one(`SELECT a.id xep, k.id kq FROM meeting_phan a JOIN meeting_phan k ON k.phoi_hop_id = a.phoi_hop_id AND k.phan = 'ket_qua' AND k.trang_thai = 'mo'
       JOIN sos_coordination_actions x ON x.id = a.phoi_hop_id AND x.status = 'pending' WHERE a.phan = 'xep_lich' AND a.trang_thai = 'mo' ORDER BY a.id`);
-    assert(h, 'dữ liệu thử có họp SOS còn mở');
+    assert(h, 'dữ liệu thử có meeting SOS còn mở');
     const gd = giu({ id: h.kq }), moc = mocTin();
     const tin = () => tinHop(moc, `gv:meeting:${h.xep}:ket_qua`);
     nhu(P.admin.userId, () => ht.hoanThanhViec(P.admin, 'meeting', h.xep, { xong: true }));
@@ -238,9 +238,9 @@ export async function runPrN298Tests(t: any) {
     nhu(P.admin.userId, () => ht.hoanThanhViec(P.admin, 'meeting', h.xep, { xong: false }));
     assert(!tin().length, 'Hoàn tác gỡ');
   }));
-  check('Kết quả họp vi phạm: tin của GVCN mở panel việc, không mở hồ sơ HV', thu(() => {
+  check('Kết quả meeting vi phạm: tin của GVCN mở panel việc, không mở hồ sơ HV', thu(() => {
     const x = lanHop(), moc = mocTin();
-    nhu(x.gd, () => gv.xongPhanMeeting(loadPrincipal(x.gd), x.kq.id, { ketQua: 'Đã họp với PH, HV cam kết' }));
+    nhu(x.gd, () => gv.xongPhanMeeting(loadPrincipal(x.gd), x.kq.id, { ketQua: 'Đã meeting với PH, HV cam kết' }));
     const ds = all('SELECT duong FROM notifications WHERE id > ? AND user_id = ?', moc, gvcn.userId);
     assert(ds.length === 1 && ds[0].duong === `/cong-viec?theo-doi=meeting:${x.kq.id}`, JSON.stringify(ds));
   }));

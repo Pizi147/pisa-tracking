@@ -488,7 +488,7 @@ export function phanMeetingCuaHanhDong(ids: readonly number[]): Map<number, { xe
     const g = nguoiMeeting(r.phan, r.cn_em ?? r.branch_id ?? null, r.nguoi_luat, r.tvv, false);   // QUYỀN-DÒNG: cùng hàm với Công việc / panel / Tuyến (CN HV)
     const luat = g.luat;
     const vaiTen = luat?.ten ?? null;
-    const vai = luat ? (xep ? 'BPXL' : luat.vai === 'branch_director' ? 'GĐCN' : 'CX') : g.laTvv ? 'TVV' : 'Head';
+    const vai = luat ? (xep ? 'CVXL' : luat.vai === 'branch_director' ? 'GĐCN' : 'CX') : g.laTvv ? 'TVV' : 'Head';
     const phan: PhanMeetingTom = { trangThai: r.trang_thai, ngayGio: r.ngay_gio ?? null, xongLuc: r.xong_luc ?? null,
       nguoi: r.trang_thai === 'xong' ? r.xong_ten ?? null : r.pt_ten ?? vaiTen ?? (g.laTvv ? r.tvv_ten ?? null : null), vai };
     const m = out.get(r.phoi_hop_id) ?? { xepLich: null, ketQua: null };
@@ -618,7 +618,7 @@ export function diemSosLuot(id: number): DiemSos | null {
   return { sos: r.sosLevel!, mt: a.attempt_no, overall: r.overall, kyVong: r.expectation, target: a.target_at_attempt ?? null, tam: r.provisional || !r.chot, thieu, huy: huyCuaLuot(k.rows, r) };
 }
 
-const VAI_SOS = ['GVCN', 'TVV', 'BPXL', 'GĐCN/CX'] as const;
+const VAI_SOS = ['GVCN', 'TVV', 'CVXL', 'GĐCN/CX'] as const;
 type VaiSos = (typeof VAI_SOS)[number];
 /** Lượt có bước Trao đổi với PH, kể cả bước người dùng đã bỏ (N524 ③). Máy rút vì mức SOS / bảng bước đổi thì không tính: chưa ai quyết định không gọi PH. */
 const CO_BUOC_PH_SQL = `g.kind = 'talk_family' AND NOT (g.status = 'removed' AND COALESCE(g.remove_reason_code, '') IN (${COORDINATION_SYNC_REVIVE_REASONS.map((x) => `'${x}'`).join(', ')}))`;
@@ -646,10 +646,10 @@ export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
     /* Chủ SP 03/12 (mockup v30 `MO_TA_SOS`): dòng vai là câu đủ ý — ai làm gì với ai (N509). */
     if (laViecTvvBaoPh(x.kind)) them('TVV', TVV_SOS);
     else if (laMeetingCx(x.kind)) {
-      if (x.status !== 'removed') { them('BPXL', 'xếp lịch để GĐCN/CX gặp HV'); them('GĐCN/CX', 'gặp HV để nắm nguyện vọng, khó khăn và thống nhất định hướng hỗ trợ, ghi kết quả họp'); }
+      if (x.status !== 'removed') { them('CVXL', 'xếp lịch để GĐCN/CX meeting với HV'); them('GĐCN/CX', 'meeting với HV để nắm nguyện vọng, khó khăn và thống nhất định hướng hỗ trợ, ghi kết quả meeting'); }
       if (!x.co_ph && buocTvvViec(x)) them('TVV', TVV_SOS);   // Đợt 61: cùng luật `dongBoViecTvv` — bước Trao đổi với PH đã bỏ thì TVV không có việc
     }
-    else if (!laChonBuoc(x.kind)) them('GVCN', x.kind === 'gvcn_meeting' ? `gặp HV về kết quả MT${x.attempt_no}` : x.kind === 'talk_student' ? ten.charAt(0).toLowerCase() + ten.slice(1) : ten);   // N434: bước chọn ở Tuyến, không phải việc phối hợp để mô tả
+    else if (!laChonBuoc(x.kind)) them('GVCN', x.kind === 'gvcn_meeting' ? `meeting với HV về kết quả MT${x.attempt_no}` : x.kind === 'talk_student' ? ten.charAt(0).toLowerCase() + ten.slice(1) : ten);   // N434: bước chọn ở Tuyến, không phải việc phối hợp để mô tả
     viecTheoVai.set(x.attempt_id, m);
   }
   const homNay = demoToday();
@@ -1222,7 +1222,7 @@ export function ghiXongPhoiHop(p: Principal, id: number, input: Parameters<typeo
   /* PHOI-HOP-V2: Nội dung bắt buộc / tuỳ chọn theo cấu hình mốc SOS (bản gốc: việc GVCN bắt buộc, Meeting CX tuỳ chọn — kết quả buổi họp TVV ghi ở bước TVV). */
   const toiThieu = toiThieuGhiChu(r.kind, r.pb_moc ?? null);   // CAU-HINH-CASE-SOS: theo bản chụp của việc
   if (note.length < toiThieu) {
-    throw laMeetingCx(r.kind) ? loi(400, 'Meeting CX/GĐCN (sau Mock): ghi chú nói rõ kết quả buổi gặp, ít nhất {n} ký tự.', { n: toiThieu })
+    throw laMeetingCx(r.kind) ? loi(400, 'Meeting CX/GĐCN với HV (sau Mock): ghi chú nói rõ kết quả meeting, ít nhất {n} ký tự.', { n: toiThieu })
       /* YT-3 rà PTA (7): `thieuNoiDung` — panel việc con chỉ chuyển lỗi NÀY thành "Ghi Kết quả trước khi Hoàn thành" (lỗi 400 khác hiện nguyên văn). */
       : toiThieu <= 1 ? badRequest('Ghi Nội dung: đã làm gì, HV / gia đình phản hồi gì.', { thieuNoiDung: true }) : loi(400, 'Cần ít nhất {n} ký tự để lưu', { n: toiThieu }, { thieuNoiDung: true });
   }

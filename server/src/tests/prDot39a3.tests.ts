@@ -39,7 +39,7 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
       ['PH SOS', ph('sos', 'Phối hợp SOS · MT2'), 'Trao đổi với PH | SOS | MT2'],
       ['PH Final', ph('test', 'Kết quả Final'), 'Trao đổi với PH | Kết quả Final | -'],
       ['PH Final kèm chuyển lớp', ph('test', 'Kết quả Final · Chuyển lớp'), 'Trao đổi với PH | Kết quả Final | kèm chuyển lớp'],
-      ['PH sau họp', { ...ph('meeting', null), group: 'phoi_hop_tvv', tieuDe: 'Trao đổi với PH · Meeting CX/GĐCN · Lê An' }, 'Trao đổi với PH | Kết quả họp | -'],
+      ['PH sau meeting', { ...ph('meeting', null), group: 'phoi_hop_tvv', tieuDe: 'Trao đổi với PH · Meeting CX/GĐCN với HV · Lê An' }, 'Trao đổi với PH | Kết quả meeting | -'],
       ['PH tình hình', ph('tinh_hinh', 'Tình hình học tập'), 'Trao đổi với PH | Tình hình học | -'],
       ['PH nhắc nhở', ph('nhac_nho', 'Nhắc nhở'), 'Trao đổi với PH | Nhắc nhở | -'],
       ['PH kết thúc học', tuyenLe('Kết thúc học', 'Trao đổi với PH'), 'Trao đổi với PH | Kết thúc học | -'],
@@ -49,11 +49,11 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
       ['Nhận TT chuyển lớp', { key: 'nhan_tin:1', group: 'nhan_tin', tieuDe: 'x', phu: 'Chuyển lớp', lopCu: ['MB FT 103'] }, 'Nhận thông tin | Chuyển lớp | từ MB FT 103'],
       ['Nhận TT hai lớp cũ', { key: 'nhan_tin:1', group: 'nhan_tin', tieuDe: 'x', phu: 'Chuyển lớp', lopCu: ['MB FT 103', 'MB FT 102'] }, 'Nhận thông tin | Chuyển lớp | từ 2 lớp'],
       ['Nhận TT đổi GV', { key: 'nhan_tin:1', group: 'nhan_tin', tieuDe: 'x', phu: 'Đổi GV', contextLabel: 'Đổi GV · Writing, Speaking' }, 'Nhận thông tin | Đổi GV | -'],
-      ...(['HV mới', 'Lộ trình mới', 'Quay lại học', 'Tạm dừng', 'Lớp mới'] as const).map((x): [string, any, string] => [`Nhận TT ${x}`, tuyenLe(x, x === 'Lớp mới' ? 'BPXL nhận thông tin' : 'GVCN nhận thông tin'), `Nhận thông tin | ${x} | -`]),
-      ['Xếp lịch họp vi phạm', { key: 'meeting_xep_lich:1', group: 'meeting_xep_lich', tieuDe: 'x', xuLyId: 3, phu: null, contextLabel: null }, 'Xếp lịch họp với PH | Vi phạm | -'],
-      ['Xếp lịch họp SOS', { key: 'meeting_xep_lich:1', group: 'meeting_xep_lich', tieuDe: 'x', phu: 'MT2' }, 'Xếp lịch họp với HV | SOS | MT2'],
-      ['Kết quả họp vi phạm', { key: 'meeting_ket_qua:1', group: 'meeting_ket_qua', tieuDe: 'x', xuLyId: 3, contextLabel: 'WL 3', bac: 'WL 3' }, 'Kết quả họp với PH | Vi phạm | -'],
-      ['Kết quả họp SOS', { key: 'meeting_ket_qua:1', group: 'meeting_ket_qua', tieuDe: 'x', phu: 'MT2' }, 'Kết quả họp với HV | SOS | MT2'],
+      ...(['HV mới', 'Lộ trình mới', 'Quay lại học', 'Tạm dừng', 'Lớp mới'] as const).map((x): [string, any, string] => [`Nhận TT ${x}`, tuyenLe(x, x === 'Lớp mới' ? 'CVXL nhận thông tin' : 'GVCN nhận thông tin'), `Nhận thông tin | ${x} | -`]),
+      ['Xếp lịch meeting vi phạm', { key: 'meeting_xep_lich:1', group: 'meeting_xep_lich', tieuDe: 'x', xuLyId: 3, phu: null, contextLabel: null }, 'Xếp lịch meeting với PH | Vi phạm | -'],
+      ['Xếp lịch meeting SOS', { key: 'meeting_xep_lich:1', group: 'meeting_xep_lich', tieuDe: 'x', phu: 'MT2' }, 'Xếp lịch meeting với HV | SOS | MT2'],
+      ['Kết quả meeting vi phạm', { key: 'meeting_ket_qua:1', group: 'meeting_ket_qua', tieuDe: 'x', xuLyId: 3, contextLabel: 'WL 3', bac: 'WL 3' }, 'Kết quả meeting với PH | Vi phạm | -'],
+      ['Kết quả meeting SOS', { key: 'meeting_ket_qua:1', group: 'meeting_ket_qua', tieuDe: 'x', phu: 'MT2' }, 'Kết quả meeting với HV | SOS | MT2'],
       ['Bàn giao chuyển lớp', { key: 'ban_giao:1', group: 'ban_giao', tieuDe: 'Bàn giao 2 HV · MB FOU 23', contextLabel: '→ MB BE 09' }, 'Bàn giao | Chuyển lớp | → MB BE 09'],
       ['Bàn giao ba lớp mới', { key: 'ban_giao:1', group: 'ban_giao', tieuDe: 'Bàn giao 3 HV · MB FOU 23', contextLabel: '→ MB BE 09 · MB BE 10 · MB FT 12' }, 'Bàn giao | Chuyển lớp | → 3 lớp'],
       ['Bàn giao nhiều lớp', { key: 'ban_giao:1', group: 'ban_giao', tieuDe: 'Bàn giao 2 HV · MB FOU 23', contextLabel: '2 HV' }, 'Bàn giao | Chuyển lớp | -'],
@@ -182,8 +182,8 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
     assert(v.dam === 'Vi phạm' && (v.chu.match(/WL/g) ?? []).length === 1, `bậc ghi một lần: ${v.chu}`);
     const s2 = mot(w('phoi_hop_viec:1', { group: 'phoi_hop_sos', tieuDe: 'Trao đổi ngắn với HV · Lê An', attemptNo: 2, sos: 2 }));
     assert(/Trao đổi ngắn với HV SOS MT2/.test(s2.chu) && s2.dam === 'SOS', s2.chu);
-    const h = mot(w('meeting_ket_qua:1', { group: 'meeting_ket_qua', tieuDe: 'Kết quả họp với PH · Lê An', xuLyId: 3, contextLabel: 'Meeting CX/GĐCN' }));
-    assert(!/Meeting CX/.test(h.chu) && /Kết quả họp với PH Vi phạm/.test(h.chu), h.chu);
+    const h = mot(w('meeting_ket_qua:1', { group: 'meeting_ket_qua', tieuDe: 'Kết quả meeting với PH · Lê An', xuLyId: 3, contextLabel: 'Meeting CX/GĐCN' }));
+    assert(!/Meeting CX/.test(h.chu) && /Kết quả meeting với PH Vi phạm/.test(h.chu), h.chu);
     const tay = mot(w('mgmt:1', { group: 'mgmt', tieuDe: 'In đề Final', studentId: null, studentName: null, classId: null, classCode: null, contextLabel: 'Công việc quản lý', nhomViec: { id: 1, ten: 'Giáo trình', thuTu: 1 } }));
     assert((tay.chu.match(/In đề Final/g) ?? []).length === 1, `việc không lớp không lặp tên: ${tay.chu}`);
   });
@@ -219,7 +219,7 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
 
   check('D39a3-7 · BPXL, Lead BPXL kín bậc và số vi phạm ở danh sách, Đang theo dõi, mở việc, panel, tuyến, chuông, thư; GVCN vẫn thấy WL3 (N298 ⑤)', thu(() => {
     const h = one(`SELECT mp.id, mp.xu_ly_id x, mp.nguoi_luat u FROM meeting_phan mp WHERE mp.phan = 'xep_lich' AND mp.xu_ly_id IS NOT NULL AND mp.trang_thai = 'mo'`);
-    assert(h, 'dữ liệu mẫu thiếu Xếp lịch họp vi phạm');
+    assert(h, 'dữ liệu mẫu thiếu Xếp lịch meeting vi phạm');
     conn.prepare("UPDATE discipline_measures SET kind = 'wl_3' WHERE id = ?").run(h.x); xoaNho();
     const BAC = /\b(WL|RP)\s?\d|\d+ vi phạm|vi phạm \d/i, khoa = `meeting_xep_lich:${h.id}`;
     const doc = (p: any, nhan: string) => {
@@ -229,7 +229,7 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
       const nguon: Record<string, unknown> = { 'my-work': ds, 'theo-doi': theoDoi(p), mo: moViec.moViecTheoKhoa(p, khoa), panel: giao.xemGiaoViec(p, 'meeting', h.id), tuyen: tuyen.dungTuyen(p, { loai: 'vi_pham', khoa: String(h.x) }),
         chuong: all('SELECT title, body FROM notifications WHERE user_id = ?', p.userId), thu: thuNhac.dongThu(ds) };
       for (const [k, v] of Object.entries(nguon)) { xoaNho(); const m = BAC.exec(JSON.stringify(v)); assert(!m, `${nhan} · ${k} lộ "${m?.[0]}"`); }
-      la3('Xếp lịch họp với PH | Vi phạm | -', chu(d.tenViecDu(it)), nhan);
+      la3('Xếp lịch meeting với PH | Vi phạm | -', chu(d.tenViecDu(it)), nhan);
     };
     doc(loadPrincipal(h.u), 'BPXL'); doc(lead(), 'Lead BPXL');
     const gvcn = theoDoi(P.coreTeacher).tuyen.find((x: any) => x.loai === 'vi_pham' && x.khoa === String(h.x));
@@ -252,8 +252,8 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
     assert(td.tenHv?.length === it.tenHv.length, `số HV: ${JSON.stringify(td.tenHv)}`);
     /* Nhắc việc tách nhóm theo đầu việc chính. */
     const n = (group: string, o: any) => d.tenNhomNhac({ key: `${group}:1`, group, tieuDe: 'x', ...o });
-    assert(n('meeting_xep_lich', { xuLyId: 3 }) === 'Xếp lịch họp với PH · Vi phạm' && n('meeting_xep_lich', {}) === 'Xếp lịch họp với HV · SOS', n('meeting_xep_lich', {}));
-    assert(n('meeting_ket_qua', {}) === 'Kết quả họp với HV · SOS' && n('nhan_tin', { phu: 'Đổi GV' }) === 'Nhận thông tin · Đổi GV', n('meeting_ket_qua', {}));
+    assert(n('meeting_xep_lich', { xuLyId: 3 }) === 'Xếp lịch meeting với PH · Vi phạm' && n('meeting_xep_lich', {}) === 'Xếp lịch meeting với HV · SOS', n('meeting_xep_lich', {}));
+    assert(n('meeting_ket_qua', {}) === 'Kết quả meeting với HV · SOS' && n('nhan_tin', { phu: 'Đổi GV' }) === 'Nhận thông tin · Đổi GV', n('meeting_ket_qua', {}));
     assert(d.tenNhomNhac({ key: 'ban_giao_gv:1', group: 'ban_giao', tieuDe: 'x' }) === 'Bàn giao · Đổi GV' && n('ban_giao', {}) === 'Bàn giao · Chuyển lớp', n('ban_giao', {}));
     /* Tin một lượt chuyển: chữ cũ trong thân tin vẫn đọc được, đầu tin theo tên mới. */
     const dp = (f: string) => fs.readFileSync(f, 'utf8');
@@ -292,8 +292,8 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
       [T('chuyen_lop', 'Chuyển lớp · MB FOU 22 → MB BE 09 · 4 HV', { khoaLo: ['1', '2'] }), ' | Chuyển lớp | → MB BE 09'], [T('chuyen_lop', 'Chuyển lớp · MB FOU 22 → MB FT 101'), ' | Chuyển lớp | từ MB FOU 22'],
       [T('doi_gv', 'Đổi GV · MB FT 101'), ' | Đổi GV | -'], [T('tinh_hinh', 'Tình hình học tập'), 'Tình hình học tập | - | -'],
       [L('bao_ph', 'Trao đổi với PH · Vi phạm · RP 1.1 · Lê An'), 'Trao đổi với PH | Vi phạm | RP 1.1'], [L('bao_ph', 'Trao đổi với PH bổ sung · Lê An'), 'Trao đổi với PH | Vi phạm | bổ sung'],
-      [L('bao_ph', 'Trao đổi với PH · Meeting CX/GĐCN · Lê An'), 'Trao đổi với PH | Kết quả họp | -'], [L('bao_ph', 'Trao đổi với PH · Kết quả Final · Chuyển lớp · Lê An'), 'Trao đổi với PH | Kết quả Final | kèm chuyển lớp'],
-      [L('meeting', 'Xếp lịch họp với PH · Lê An'), 'Xếp lịch họp với PH | Vi phạm | -'], [L('meeting', 'Kết quả họp với HV · Lê An'), 'Kết quả họp với HV | SOS | -'], [L('tra_lai', 'Vi phạm bị trả lại · Lê An'), 'Sửa vi phạm | - | -'],
+      [L('bao_ph', 'Trao đổi với PH · Meeting CX/GĐCN với HV · Lê An'), 'Trao đổi với PH | Kết quả meeting | -'], [L('bao_ph', 'Trao đổi với PH · Kết quả Final · Chuyển lớp · Lê An'), 'Trao đổi với PH | Kết quả Final | kèm chuyển lớp'],
+      [L('meeting', 'Xếp lịch meeting với PH · Lê An'), 'Xếp lịch meeting với PH | Vi phạm | -'], [L('meeting', 'Kết quả meeting với HV · Lê An'), 'Kết quả meeting với HV | SOS | -'], [L('tra_lai', 'Vi phạm bị trả lại · Lê An'), 'Sửa vi phạm | - | -'],
       [L('nhan_tin', 'Nhận thông tin · Đổi GV · MB FT 101', { studentName: null }), 'Nhận thông tin | Đổi GV | -'], [L('bao_ph', 'Gọi mẹ bạn An · Lê An'), 'Gọi mẹ bạn An | - | -'], [L('van_hanh', 'In đề Final', { studentName: null }), 'In đề Final | - | -'],
     ]) la3(mong, co, mong);
   });

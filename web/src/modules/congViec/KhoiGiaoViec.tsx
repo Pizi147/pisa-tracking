@@ -163,7 +163,7 @@ export function useGiaoViec(loai: LoaiGiao, id: number | null | undefined) {
 }
 
 /** GV-3 (PTA chốt): nhãn chip theo VAI máy chủ trả (`theoDoi[].vai`), không theo nguồn — dòng người dùng thêm cũng có nhãn. */
-const NHAN_VAI: Record<string, string> = { gvcn: 'GVCN', tvv: 'TVV', gv_ghi: 'GV ghi', head: 'Head', gdcn: ROLE_LABEL.branch_director, cx: 'CX', lead_tvv: ROLE_LABEL.lead_consultant, admin: 'Admin', qt: 'Quản trị', gv: 'GV', bpxl: 'BPXL',
+const NHAN_VAI: Record<string, string> = { gvcn: 'GVCN', tvv: 'TVV', gv_ghi: 'GV ghi', head: 'Head', gdcn: ROLE_LABEL.branch_director, cx: 'CX', lead_tvv: ROLE_LABEL.lead_consultant, admin: 'Admin', qt: 'Quản trị', gv: 'GV', bpxl: 'CVXL',
   giao: 'Người giao', viec_con: 'Việc con', nhac: 'được nhắc', tag: 'được nhắc' };   // N197: vào theo dõi vì được nhắc trong bình luận   // PR ① (L04a): người theo dõi mặc định
 /** Lỗi thao tác: 409 = người khác vừa đổi → báo tại chỗ + tải lại khối (thao tác người dùng không mất: hộp giữ lựa chọn). */
 type Loi = { chu: string; xungDot: boolean; /** Đợt 3 · Việc 12: máy chủ chặn theo luật (vd Xếp lịch tự xong theo Kết quả họp — N67), không phải lưu hỏng. */ tin?: boolean };
@@ -572,7 +572,7 @@ function OMoTa({ g, nhan, chuTep, luu, reload, onXoa, thanhThem }: PropO & { nha
 
 /** N293: gợi ý trong ô Kết quả theo người làm — chỉ chữ mờ, không lưu. */
 const goiYKq = (g: KhoiGv) => (g.loai === 'bao_ph' ? t('Đã báo PH gì, PH nói gì, hẹn gì')
-  : g.loai === 'meeting' ? (g.meeting?.phan === 'xep_lich' ? t('Họp ngày nào, mấy giờ, phòng nào') : g.meeting?.coPh ? t('PH nói gì, thống nhất gì') : t('HV nói gì, thống nhất gì')) : t('Ghi kết quả, ghi chú'));
+  : g.loai === 'meeting' ? (g.meeting?.phan === 'xep_lich' ? t('Meeting ngày nào, mấy giờ, phòng nào') : g.meeting?.coPh ? t('PH nói gì, thống nhất gì') : t('HV nói gì, thống nhất gì')) : t('Ghi kết quả, ghi chú'));
 export function OKetQua({ g, chuTep, moSan, loiTu, ghiNgoai, luu, reload, thanhThem }: PropO & { chuTep: string; moSan: boolean; loiTu?: string; ghiNgoai: { current: (() => void) | null } }) {
   const anh = useAnhO({ ownerType: chuTep, ownerId: g.id, khoi: 'ket_qua', tenO: t('Kết quả'), tep: g.tep, onDoi: reload });
   const chu = g.ketQua?.noiDung ?? null;
@@ -1133,8 +1133,8 @@ export function dongLichSuGiao(g: KhoiGv | null | undefined, hn: string, ten?: s
     /* N167 (L05): đổi tên việc — cũ → mới (null = tên máy đặt). */
     if (l.truong === 'ten') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Đổi tên việc')}`, phu: [`${l.cu ?? md} → ${l.moi ?? md}`] };
     /* PTA 30/11: Huỷ họp (lý do) · Khôi phục họp · Báo lại PH theo lịch họp mới (+ Hoàn tác). */
-    if (l.truong === 'huy_hop') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Huỷ họp')}`, phu: l.moi ? [l.moi] : [] };
-    if (l.truong === 'khoi_phuc_hop') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Khôi phục họp')}`, phu: [] };
+    if (l.truong === 'huy_hop') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Huỷ meeting')}`, phu: l.moi ? [l.moi] : [] };
+    if (l.truong === 'khoi_phuc_hop') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Khôi phục meeting')}`, phu: [] };
     if (l.truong === 'bao_lai' || l.truong === 'bao_lai_hoan_tac') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.truong === 'bao_lai' ? t('Báo lại PH') : t('Hoàn tác báo lại PH')}`, phu: l.moi ? [l.moi] : [] };
     /* N273 c2 · c9: việc chính SOS tự xong / mở lại theo việc con · thay bởi lượt SOS mới. */
     if (l.truong === 'tu_xong_con' || l.truong === 'tu_mo_lai_con') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.truong === 'tu_xong_con' ? t('Tự xong theo việc con') : t('Mở lại theo việc con')}`, phu: [] };
@@ -1146,7 +1146,7 @@ export function dongLichSuGiao(g: KhoiGv | null | undefined, hn: string, ten?: s
     if (l.truong === 'tu_xong' || l.truong === 'tu_mo_lai') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.truong === 'tu_xong' ? t('Tự xong theo Kết quả') : t('Mở lại theo Kết quả')}`, phu: l.moi ? [dich(l.moi)] : [] };
     /* N282: phần Meeting của lần xử lý vi phạm đóng / mở lại theo lần (thu hồi · từ chối · rút · huỷ thu hồi). */
     if (l.truong === 'he_thong_bo' || l.truong === 'he_thong_mo') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.truong === 'he_thong_bo' ? t('Đã bỏ theo lần xử lý') : t('Mở lại theo lần xử lý')}`, phu: l.moi ? [dich(l.moi)] : [] };
-    const kq = (() => { try { const x = JSON.parse(l.moi ?? 'null'); return x ? [x.ngayGio ? t('họp {ngay}', { ngay: ngayGioHop(x.ngayGio) }) : null, x.ketQua].filter(Boolean) as string[] : []; } catch { return []; } })();
+    const kq = (() => { try { const x = JSON.parse(l.moi ?? 'null'); return x ? [x.ngayGio ? t('meeting {ngay}', { ngay: ngayGioHop(x.ngayGio) }) : null, x.ketQua].filter(Boolean) as string[] : []; } catch { return []; } })();
     return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.truong === 'xong' ? t('Hoàn thành') : l.truong === 'sua' ? t('Sửa kết quả') : t('Hoàn tác hoàn thành')}`, phu: kq };
   });
 }

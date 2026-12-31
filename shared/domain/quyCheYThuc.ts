@@ -43,7 +43,7 @@ export const quyCheKhaiBac = (): QuyChe => ({ chu: t('Sửa được mọi lúc 
 /** Q53 / Q54 / Q55 (luat/2 C-21, mục 4; luat/3 Y-19): GVCN › Phối hợp SOS theo lựa chọn. */
 export const quyChePhoiHopSos = (chon: 'xac-nhan' | 'meeting' | 'bo', han: string | null): QuyChe => ({
   chu: chon === 'bo' ? t('Bỏ: chọn lý do · HV rời dòng')
-    : chon === 'meeting' ? (han ? t('Meeting: hạn {han} · xác nhận xong: BPXL xếp lịch · GĐCN/CX gặp HV, ghi kết quả · TVV báo PH', { han }) : t('Meeting: xác nhận xong: BPXL xếp lịch · GĐCN/CX gặp HV, ghi kết quả · TVV báo PH'))
+    : chon === 'meeting' ? (han ? t('Meeting: hạn {han} · xác nhận xong: CVXL xếp lịch · GĐCN/CX meeting với HV, ghi kết quả · TVV báo PH', { han }) : t('Meeting: xác nhận xong: CVXL xếp lịch · GĐCN/CX meeting với HV, ghi kết quả · TVV báo PH'))
     : t('Ghi ngày làm + nội dung · HV rời dòng'),
 });
 

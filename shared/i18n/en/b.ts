@@ -1795,7 +1795,7 @@ const EN_B_MAY = {
   'KCK, không hạn': 'KCK, no due date',
   'Bỏ bước duyệt kế hoạch — PA bổ trợ đã chạy': 'Plan approval step removed — the extra-class action is running',
   'Bàn giao {ten} → {lopDich}': 'Handover {ten} → {lopDich}',
-  'Gặp phụ huynh tại trung tâm': 'Parent meeting at the centre',
+  'Meeting với phụ huynh tại trung tâm': 'Parent meeting at the centre',
   'Chưa xử lý': 'Not started',
   'Đã xử lý': 'Done',
   /* Góp ý hàng tuần (OV-12g — hồ sơ lớp › Học viên) */

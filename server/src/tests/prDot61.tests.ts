@@ -112,14 +112,14 @@ export async function runPrDot61Tests(t: YThucTestKit) {
     goi(GVCN, () => yc.rutYeuCau(GVCN, theCho('bo_buoc_sos')));
     bang(viecTvv(), MOT, 'Rút');
   }));
-  check('D61-1c · Head bỏ thẳng lúc mở tuyến, rồi Khôi phục: 0 rồi 1; ghi Kết quả họp sau khi bỏ không sinh việc cho TVV', thu(() => {
+  check('D61-1c · Head bỏ thẳng lúc mở tuyến, rồi Khôi phục: 0 rồi 1; ghi Kết quả meeting sau khi bỏ không sinh việc cho TVV', thu(() => {
     cham();
     mo(HEAD, ['talk_family']);
     bang(viecTvv(), KHONG, 'Head bỏ thẳng');
     const kq = one(`SELECT id FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'ket_qua'`, buoc('cx_meeting_student').id).id as number;
-    ph.dongBoPhoiHopTheoKetQuaMeeting(buoc('cx_meeting_student').id, 'xong', { ngay: TODAY, ketQua: 'Đã gặp HV, thống nhất lịch học', boi: HEAD.userId });
-    assert(kq, 'có phần Kết quả họp');
-    bang(viecTvv(), KHONG, 'họp xong');
+    ph.dongBoPhoiHopTheoKetQuaMeeting(buoc('cx_meeting_student').id, 'xong', { ngay: TODAY, ketQua: 'Đã meeting với HV, thống nhất lịch học', boi: HEAD.userId });
+    assert(kq, 'có phần Kết quả meeting');
+    bang(viecTvv(), KHONG, 'meeting xong');
     goi(HEAD, () => cb.moLaiBuoc(HEAD, buoc('talk_family').id));
     bang(viecTvv(), MOT, 'Khôi phục');
   }));
@@ -188,7 +188,7 @@ export async function runPrDot61Tests(t: YThucTestKit) {
   check('D61-7 · bỏ Trao đổi với PH thì Mô tả việc chính SOS hết dòng TVV, như dòng GVCN; từ chối bỏ thì có lại; thẻ kỹ năng đã bỏ ở panel Case ghi như Tuyến', thu(() => {
     cham(); mo(GVCN, ['talk_family', 'gvcn_meeting']);
     const moTa = () => docTuyen(HEAD).cha.moTa as string;
-    assert(/BPXL:/.test(moTa()) && !/TVV:/.test(moTa()) && !/GVCN:/.test(moTa()), `chờ duyệt: ${moTa()}`);
+    assert(/CVXL:/.test(moTa()) && !/TVV:/.test(moTa()) && !/GVCN:/.test(moTa()), `chờ duyệt: ${moTa()}`);
     const y = theCho('bo_buoc_sos');
     goi(HEAD, () => yc.duyetYeuCau(HEAD, y)); assert(!/TVV:/.test(moTa()), 'đã bỏ');
     goi(HEAD, () => yc.huyQuyetDinh(HEAD, y)); goi(HEAD, () => yc.tuChoiYeuCau(HEAD, y, 'Vẫn cần gọi PH'));

@@ -26,7 +26,7 @@ export const caseVuaTao = (p: Principal, ids: readonly number[]): ViecSinh[] => 
 
 /** Việc Xếp lịch họp vừa đổi người theo lớp: một câu cho cả lô. */
 export const hopVuaChuyen = (p: Principal, ids: readonly number[]): ViecSinh[] => (!ids.length ? [] : anToan('meeting', () => raViec(p, 'meeting', db().prepare(
-  `SELECT mp.id, 'Xếp lịch họp' AS ten, mp.nguoi_luat AS u, u.full_name AS nguoi, ${EM} FROM meeting_phan mp JOIN students s ON s.id = mp.student_id LEFT JOIN users u ON u.id = mp.nguoi_luat
+  `SELECT mp.id, 'Xếp lịch meeting' AS ten, mp.nguoi_luat AS u, u.full_name AS nguoi, ${EM} FROM meeting_phan mp JOIN students s ON s.id = mp.student_id LEFT JOIN users u ON u.id = mp.nguoi_luat
     WHERE mp.id IN (${DS_JSON}) ORDER BY s.full_name, mp.id`).all(JSON.stringify(ids)) as Dong[])));
 
 /** Phần Báo cáo PH phải viết ở lớp đang đứng cho đợt vừa thêm. Đợt mở ngày sau chưa có việc nên trả []. `ma`: mã đợt của lớp đó. */

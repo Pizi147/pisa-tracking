@@ -82,7 +82,7 @@ export function cauBaoPh(o: CauPh, homNay: string, ai = 'TVV'): string {
   const chuyen = `chuyển ${o.lop ? `sang lớp ${o.lop}` : 'lớp'}${tuan}`;
   switch (o.loai) {
     case 'sos': return `${ai} báo PH điểm ${mt}của con và những gì trung tâm đang hỗ trợ.`;
-    case 'meeting': return `${ai} báo PH điểm ${mt}của con, kết quả buổi họp và những gì trung tâm đang hỗ trợ.`;
+    case 'meeting': return `${ai} báo PH điểm ${mt}của con, kết quả meeting và những gì trung tâm đang hỗ trợ.`;
     case 'test': return `${ai} báo PH kết quả ${/^Kết quả ([^·]+)/.exec(o.nhan ?? '')?.[1].trim() || 'Test'} của con${o.lop || o.tuan ? ` và việc ${chuyen}` : ''}.`;
     case 'tinh_hinh': return `${ai} báo PH tình hình học tập ${o.hoi ? 'GVCN trả lời' : 'GV đã gửi'}.`;
     case 'chuyen_lop': return /Huỷ chuyển lớp$/.test(o.nhan ?? '') ? `${ai} báo lại PH: con không chuyển lớp nữa.` : `${ai} ${/^Báo lại/.test(o.nhan ?? '') ? 'báo lại' : 'báo'} PH: con ${chuyen}.`;
@@ -92,10 +92,10 @@ export function cauBaoPh(o: CauPh, homNay: string, ai = 'TVV'): string {
   const bac = o.kind ? bacNgan(nhanLoaiXuLy(o.kind, o.ten ?? null)).replace(/ \+ M$/, '') : '';
   if (o.lai) return nhac ? `${ai} báo lại PH: lần nhắc nhở đã thu hồi.` : bac ? `${ai} báo lại PH: ${bac} đã thu hồi.` : `${ai} báo lại PH các vi phạm của con.`;
   if (o.them) return `${ai} báo PH các vi phạm mới thêm của con.${nhac ? ` ${CHI_NHAC}` : ''}`;
-  const xep = hop && !ai.startsWith('-') ? ' BPXL xếp lịch họp.' : '';
+  const xep = hop && !ai.startsWith('-') ? ' CVXL xếp lịch meeting.' : '';
   const sua = o.sua ? ` Bậc đã sửa thành ${nhanLoaiXuLy(kindCuaBac(o.sua[0], !!o.sua[1]))}.` : '';
   if (nhac) return `${ai} báo PH các vi phạm của con. ${CHI_NHAC}${sua}`;   // N525: không nâng bậc thì không họp
-  const xuLy = o.kind === 'meeting_cx' ? 'họp với CX' : [bac, hop && 'có họp với CX'].filter(Boolean).join(', ');
+  const xuLy = o.kind === 'meeting_cx' ? 'meeting với CX' : [bac, hop && 'có meeting với CX'].filter(Boolean).join(', ');
   return `${ai} báo PH các vi phạm của con${xuLy ? `, xử lý lần này: ${xuLy}` : ''}.${xep}${sua}`;
 }
 export function nguonBaoPh(r: { phKind?: string | null; phLuot?: number | null; nhan: string; lenh?: boolean; lopMoi?: { id: number; code: string } | null; tuan?: string | null }):
