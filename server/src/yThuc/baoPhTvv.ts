@@ -706,7 +706,8 @@ export const MO_TA_TAY_SQL = `(SELECT mt.noi_dung FROM viec_mo_ta mt LEFT JOIN v
 export const TRA_LOI_TH_SQL = (th: string) => `CASE WHEN ${th}.chieu = 'tvv_gvcn' THEN ${th}.tra_loi END`;
 /** Cột của panel Trao đổi với PH (`loadViec`). */
 /** "Báo lại · Huỷ": lớp và tuần PH nghe cuối (`lớp|tuần`), không phải lớp của quyết định vừa huỷ. */
-const PH_NGHE_SQL = `CASE WHEN v.lenh_mau = 'huy' THEN (SELECT o.lenh_mau FROM viec_bao_ph o JOIN lenh_chuyen_lop ok ON ok.id = o.lenh_chuyen_id AND ok.lop_nguon_id = lc.lop_nguon_id WHERE o.student_id = v.student_id AND o.id < v.id AND o.trang_thai = 'xong' AND o.lenh_mau != 'huy' ORDER BY o.id DESC LIMIT 1) END`;
+const PH_NGHE_SQL = `CASE WHEN v.lenh_mau = 'huy' THEN (SELECT o.lenh_mau FROM viec_bao_ph o WHERE o.student_id = v.student_id AND o.lenh_chuyen_id IS NOT NULL AND o.trang_thai = 'xong' AND o.lenh_mau != 'huy' AND (v.trang_thai != 'xong' OR o.id < v.id)
+    ORDER BY (SELECT MAX(n.id) FROM viec_bao_ph_lan n WHERE n.viec_id = o.id AND n.ket_qua = 'da_bao') DESC, o.id DESC LIMIT 1) END`;
 const CAU_VIEC = `SELECT v.*, ${SUA_GVCN_COT}, ${MO_TA_TAY_SQL} AS m_tay, s.full_name, s.student_code, s.consultant_user_id, s.parent_name, s.parent_relation, s.parent_phone, m.status AS xu_ly_status, ${CHI_NHANH_EM} AS em_branch,
             m.kind AS m_kind, m.custom_name AS m_custom, ${TEN_LAN_SQL('m')} AS m_ten, m.note AS m_note, m.created_at AS m_luc, (SELECT group_concat(violation_id) FROM (SELECT violation_id FROM measure_violations WHERE measure_id = m.id ORDER BY violation_id)) AS m_cap_nhat, m.performed_on AS m_ngay, mu.full_name AS m_nguoi, mc.code AS m_lop,
             ph.note AS ph_note, ph.performed_on AS ph_ngay, COALESCE(ph.performer_name, pu.full_name) AS ph_nguoi, ph.kind AS ph_kind, ph.pb_moc AS ph_pb, ph.preset AS ph_preset, ph.attempt_id AS ph_luot_id, (SELECT pa.attempt_no FROM assessment_attempts pa WHERE pa.id = ph.attempt_id) AS ph_luot,

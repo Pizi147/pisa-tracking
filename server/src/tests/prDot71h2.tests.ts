@@ -248,12 +248,15 @@ export async function runPrDot71h2Tests({ check, checkAsync, assert, conn, P, TO
     bang(loi(() => xu.khoiPhucThuHoi(x.g, m.id))?.message, `Vi phạm này đã ở lần Không nâng bậc VP ngày ${ngayNgan(TODAY)}. Thu hồi lần đó trước.`, 'câu');
   }));
   check('71h2-14 · rà P3: Hoàn tác khôi phục vi phạm: mục Đã xoá giữ người xoá, giờ xoá cũ (30 ngày không tính lại); mã mục của HV khác, người khác thì xoá như thường; người không sửa được thì máy chủ không cho Hoàn tác', thu(() => {
-    const x = dungYt(), [v] = ghi(x.sid), r = lam(() => viol.deleteViolation(x.g, v)).thungRacId, XOA = addDays(TODAY, -20) + 'T03:00:00.000Z';
+    const x = dungYt(), [v] = ghi(x.sid), r = lam(() => viol.deleteViolation(x.g, v)).thungRacId, XOA = new Date(Date.now() - 20 * 864e5).toISOString();   // giờ thật, như `ghiThungRac`
     chay('UPDATE thung_rac SET xoa_luc = ? WHERE id = ?', XOA, r);
-    const muc = () => { const m = lam(() => rac.viPhamDaXoa(P.admin, x.sid, null)); return m.map((y: any) => [y.xoaBoi, y.xoaLuc]); }, truoc = muc();
+    const muc = () => { const m = lam(() => rac.viPhamDaXoa(P.admin, x.sid, null)); return m.map((y: any) => [y.xoaBoi, y.xoaLuc]); }, truoc = muc(); bang(truoc.map((y: any) => y[1]), [XOA], 'dựng: có mục Đã xoá');
     const k = lam(() => rac.khoiPhucRac(P.admin, r)); bang(k.xoaLaiDuoc, true, 'Quản trị xoá lại được');
     const n = lam(() => viol.deleteViolation(P.admin, k.doiTuongId, r)).thungRacId; bang(muc(), truoc, 'mục Đã xoá y như trước');
     const k2 = lam(() => rac.khoiPhucRac(P.admin, n)); lam(() => viol.deleteViolation(x.g, k2.doiTuongId, n)); assert(muc()[0][1] !== XOA, 'người khác xoá sau đó: lần xoá mới');
+    /* Rà lần ba P3-4: chỉ trong hạn Hoàn tác. */
+    const z = dungYt(), [u] = ghi(z.sid), rz = lam(() => viol.deleteViolation(z.g, u)).thungRacId; chay('UPDATE thung_rac SET xoa_luc = ? WHERE id = ?', XOA, rz); const kz = lam(() => rac.khoiPhucRac(P.admin, rz));
+    chay('UPDATE thung_rac SET khoi_phuc_luc = ? WHERE id = ?', new Date(Date.now() - 864e5).toISOString(), rz); lam(() => viol.deleteViolation(P.admin, kz.doiTuongId, rz)); assert(lam(() => rac.viPhamDaXoa(P.admin, z.sid, null))[0].xoaLuc !== XOA, 'khôi phục từ hôm trước: lần xoá mới');
     const y = dungYt(), [w] = ghi(y.sid), ry = lam(() => viol.deleteViolation(y.g, w)).thungRacId; chay(`UPDATE teacher_assignments SET is_core = 0, skill = 'reading' WHERE user_id = ?`, y.gvcn);
     bang(lam(() => rac.khoiPhucRac(loadPrincipal(y.gvcn), ry)).xoaLaiDuoc, false, 'người xoá không còn là GVCN');
   }));
