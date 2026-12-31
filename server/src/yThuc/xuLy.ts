@@ -2011,7 +2011,7 @@ export function huyThuHoiYThuc(p: Principal, measureId: number, hoanTac = false)
   if (m.status !== 'thu_hoi') throw badRequest('Lần xử lý này không còn ở trạng thái Đã thu hồi.');
   const vIds = viPhamCua(measureId);
   const dung = vIds.length && db().prepare(
-    `SELECT x.kind, x.custom_name, x.status, COALESCE(x.performed_on, date(x.created_at, '+7 hours')) AS ngay FROM measure_violations mv JOIN discipline_measures x ON x.id = mv.measure_id
+    `SELECT x.kind, ${TEN_LAN_SQL('x')} AS custom_name, x.status, COALESCE(x.performed_on, date(x.created_at, '+7 hours')) AS ngay FROM measure_violations mv JOIN discipline_measures x ON x.id = mv.measure_id
       WHERE mv.violation_id IN (${vIds.map(() => '?').join(',')}) AND x.id != ? AND x.status IN ('done', 'cho_duyet', 'da_duyet') ORDER BY x.id DESC LIMIT 1`,
   ).get(...vIds, measureId) as { kind: string; custom_name: string | null; status: string; ngay: string } | undefined;
   /* PTA 03/12 (④a): giữ chặn (toàn vẹn dữ liệu — một vi phạm một lần xử lý) nhưng nói lần kia + bước tiếp. K9-L09: chặn TRƯỚC khi hỏi. */

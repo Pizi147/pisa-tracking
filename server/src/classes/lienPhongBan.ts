@@ -21,7 +21,7 @@ import type { BanGhiDao } from '../platform/ghiDao.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { CHOT_NHAN_TIN_CU, LUAT_QUA_HAN, PERMISSIONS, TEN_VIEC_NHAN_TIN, CO_PHIEU_SQL, LENH_TRUOC_QUAY_LAI_SQL, dongBanGiao, hanBanGiaoLenh, hanBaoPh, hanChuNhat, hanNhanTin, hanTruocTuanVao, lenhDemHv, mondayOfDate, tenMon, tuanLich, tuanXemTruoc, type NguonChotLop, type NhanTinLop, type ViecSeGiao } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
-import { baoViecLuot, boDongLuot, suaChuLuot, tinCuSql, type ViecLuot } from './tinLuotChuyen.ts';
+import { DOI, baoViecLuot, boDongLuot, suaChuLuot, tinCuSql, type ViecLuot } from './tinLuotChuyen.ts';
 import { CO_VIEC_GVCN_SQL, LTM_SQL, dongBoGvcnMoi } from './viecGvcnMoi.ts';
 import { CO_HEN_NGHI_SQL, baoHenNghi, laNghi } from './henNghi.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
@@ -516,6 +516,7 @@ function dongBoBaoPh(ls: Lenh[], homNay: string, gom: TinGom, { hoanTac, viecMo,
      Đợt 61: Hoàn tác thì tin lẻ cũng gỡ như tin Bàn giao, Nhận thông tin — việc này không mở lại, chốt lại là việc khác nên tin cũ sẽ hiện thành tin thứ hai. */
   const vuaDong = new Set(Object.values(dong).flat());
   (hoanTac ? gom.khoa : gom.ph).push(...[...viec, ...viecTruoc].filter((v) => vuaDong.has(v.id)).map((v) => `bao-ph-moi:${v.id}:${v.tao_luc}`));
+  gom.khoa.push(...[...vuaDong].map((id) => `bao-ph-moi:${id}:${DOI}`));   // tin "Cập nhật": lẻ hay gộp đều gỡ
   /* Mở lại: hạn ghi cùng mẫu ở câu sau (mốc mới ≥ hôm nay, không đỏ ngay). */
   if (moLai.length) conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_boi = NULL, bo_luc = NULL,
       han_chon = CASE WHEN han_chon >= ?2 THEN han_chon END WHERE trang_thai = 'bo' AND id IN (SELECT value FROM json_each(?1))`).run(J(moLai), homNay);

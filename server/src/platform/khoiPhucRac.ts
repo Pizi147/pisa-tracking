@@ -94,7 +94,7 @@ function kiemQuyen(p: Principal, m: MucRac): void {
 /** Gốc còn đúng + có quyền (danh sách chỉ đọc — lỗi nào cũng là "không khôi phục được"). */
 const coQuyen = (p: Principal, m: MucRac) => { try { kiemGoc(db(), duLieu(m)); kiemQuyen(p, m); return true; } catch { return false; } };
 
-export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string; doiTuongId: number; ghiChu?: string; maMoi?: string; /** Đợt 53c: kết quả về nhưng Case vẫn mở (đã có thay đổi sau lúc xoá). */ caseMo?: true } {
+export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string; doiTuongId: number; ghiChu?: string; maMoi?: string; /** Đợt 53c: kết quả về nhưng Case vẫn mở (đã có thay đổi sau lúc xoá). */ caseMo?: true; /** Vi phạm: người này xoá lại được (Hoàn tác khôi phục). */ xoaLaiDuoc?: boolean } {
   const m = docMucRac(id);
   if (!m.het_han_luc && !m.khoi_phuc_luc) {
     kiemGoc(db(), duLieu(m));   // trước quyền: quyền xét theo bản ghi cha — phải đúng bản ghi lúc xoá
@@ -135,7 +135,7 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
   /* PR-03 (PTA rà #2982): mã cũ đã có việc khác → việc về với mã mới (`traLai`) — báo mã mới. */
   const maCu = m.loai === 'viec' ? dongGoc(m, 'tasks')?.code as string | undefined : undefined;
   const maSau = maCu ? (db().prepare('SELECT code FROM tasks WHERE id = ?').get(moiId) as { code: string } | undefined)?.code : undefined;
-  return { ok: true, loai: m.loai, doiTuongId: moiId, ...(m.loai === 'xu_ly' ? { ghiChu: GHI_CHU_KHOI_PHUC_XU_LY } : {}), ...(maSau && maSau !== maCu ? { maMoi: maSau } : {}), ...(caseMo ? { caseMo: true as const } : {}) };
+  return { ok: true, loai: m.loai, doiTuongId: moiId, ...(m.loai === 'xu_ly' ? { ghiChu: GHI_CHU_KHOI_PHUC_XU_LY } : {}), ...(maSau && maSau !== maCu ? { maMoi: maSau } : {}), ...(caseMo ? { caseMo: true as const } : {}), ...(m.loai === 'vi_pham' ? { xoaLaiDuoc: canEditViolation(p, dongGoc(m, 'violations')) } : {}) };
 }
 
 const TRAN_DS_RAC = 300;

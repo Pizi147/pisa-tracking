@@ -51,11 +51,25 @@ Một agent đọc mã độc lập, không chạy thử. Không thấy đườn
 
 ## Để lại
 
-- **K9-L10** (số "6/7" ở dòng Chọn bước SOS): `yThuc/tuyen.ts` 555 đến 559, phải đếm theo các phần đang có thay vì theo `lan_chon`. Phiên dot-74 giữ tệp.
-- **K9-L19, phần Rút đề xuất:** loại `y_thuc` ở `duyet/loaiYeuCau.ts` (khoảng dòng 700) chưa có `hoanTacRut`. Màn đã đọc cờ của máy chủ, thêm vào là nút Hoàn tác tự hiện.
+- **K9-L10, PTA giao phiên dot-74** (số "6/7" ở dòng Chọn bước SOS): `yThuc/tuyen.ts` 555 đến 559, phải đếm theo các phần đang có thay vì theo `lan_chon`. Phiên dot-74 giữ tệp.
+- **K9-L19, phần Rút đề xuất:** loại `y_thuc` ở `duyet/loaiYeuCau.ts` (khoảng dòng 700) chưa có `hoanTacRut`. Màn đã đọc cờ của máy chủ, thêm vào là nút Hoàn tác tự hiện. Tới lúc đó Rút đề xuất chưa có Hoàn tác thật.
 - **71h, ý về `tinLuotChuyen.ts`** (tin gộp có cả HV vào ngay và HV vào sau thì bấm mở việc Nhận thông tin): ngoài hai ý được giao, chưa làm.
 
+## Sửa sau rà mã (31/12)
+
+| Lỗi rà | Nay | Phép kiểm |
+|---|---|---|
+| P2-1 · Hoàn tác đổi tuần sau khi TVV đã đọc tin gộp: không có tin, TVV báo PH tuần sai | Hoàn tác chừa tin "Cập nhật" để biết TVV đã đọc nó chưa: đã đọc thì có một tin ghi lại tuần cũ, chưa đọc thì gỡ. Hoàn tác "Ngay hôm nay" cũng vậy | 71h2-10 |
+| P2-2 · Huỷ cả nhóm, đổi sang Ngay, bỏ Cần bàn giao: tin gộp chưa đọc còn | Gỡ; huỷ một HV thì chỉ bớt HV đó. Về lộ trình cũ (`veLoTrinhCu.ts`) sửa cùng cách, chưa có ca riêng | 71h2-11 |
+| P2-3 · Đổi HV này sang đúng tuần của HV kia trong cùng tin gộp: không gửi | So đúng dòng của việc đó | 71h2-12 |
+| P3 · Câu chặn khôi phục gọi lần không nâng bậc là "RP …" | "Không nâng bậc VP" | 71h2-13 |
+| P3 · Hoàn tác khôi phục vi phạm tính lại 30 ngày, đổi người xoá, giờ xoá | Mục Đã xoá giữ người và giờ xoá cũ, chỉ khi chính người vừa khôi phục bấm. Người không sửa được vi phạm thì không có nút Hoàn tác | 71h2-6, 14 |
+
+Đường API: `DELETE /violations/:id` nhận thêm `?rac=` (mã mục Đã xoá), quyền như cũ. Trả lời của `POST /thung-rac/:id/khoi-phuc` thêm `xoaLaiDuoc` cho vi phạm. Quản trị › Đã xoá sẽ thấy hai mục: mục cũ "đã khôi phục" và mục mới mang người, giờ xoá cũ.
+
 ## Phép kiểm cũ đổi theo luật mới
+
+- **K9-L11:** thêm một ca sót ở `prS4Luat` (S4-LUAT ③): chữ ngắn vẫn lưu.
 
 - **K9-L11:** một ca ở `prOv7a`, một ca ở `prYt4`, từ "ngắn thì chặn" thành "quá dài thì chặn".
 - **N580:** hai ca N66 ở `prYt4` thêm bước Head duyệt. `prDot3` khai bằng bậc đang có. `prSuaQuyen` chọn HV chưa có lần xử lý.
@@ -85,3 +99,5 @@ Một agent đọc mã độc lập, không chạy thử. Không thấy đườn
 - Head: duyệt, từ chối, huỷ quyết định thẻ đó.
 - TVV cũ: mở hồ sơ HV đã sang chi nhánh khác từ việc Trao đổi với PH, đi hết các tab, hoàn thành việc rồi tải lại trang.
 - GVCN: Ngoài thang, Lưu rồi xem khung còn đủ Phụ trách, Hạn.
+
+**Kết quả sửa sau rà:** `prDot71h2` 14/14 (sáu ca đỏ trước khi sửa), `prDot71l` 35/35, khoảng 300 tệp liên quan 0 đỏ, `tocDo.run` 99/99 không nâng trần, chín `kiem-*` và `tsc` web sạch. Chưa chạy `npm run check`, chưa mở màn thật, lần này không thử trên bản chép thật.

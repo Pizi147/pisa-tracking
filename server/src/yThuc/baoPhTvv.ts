@@ -226,19 +226,22 @@ function baoDoiLich(ds: readonly { id: number; sid: number; luc: string; ve: str
   const viec = ds.flatMap((r) => { const u = r.pt ?? r.tvv ?? giuLuat(r.luat, r.cn); return u && u !== boi ? [{ ...r, u }] : []; });
   if (!viec.length) return;
   /* Mọi tin của người giữ về đúng việc đó: tin lẻ, tin chung nhiều HV của cùng lần lưu (khoá mang việc đầu tiên), dòng trong tin gộp; đi chỉ mục (người, khoá). */
-  const tin = db().prepare(`SELECT json_extract(j.value, '$[1]') AS id, n.dedup_key AS k, n.body, n.read_at AS doc FROM json_each(?1) j CROSS JOIN notifications n WHERE n.user_id = json_extract(j.value, '$[0]')
+  const tin = db().prepare(`SELECT json_extract(j.value, '$[1]') AS id, n.dedup_key AS k, n.body, n.read_at AS doc, n.id AS nid FROM json_each(?1) j CROSS JOIN notifications n WHERE n.user_id = json_extract(j.value, '$[0]')
         AND n.dedup_key >= 'bao-ph-moi:' AND n.dedup_key < 'bao-ph-moi;' AND (instr(n.dedup_key, 'bao-ph-moi:' || json_extract(j.value, '$[1]') || ':') = 1
           OR (n.dedup_key LIKE '%:' || json_extract(j.value, '$[2]') AND EXISTS (SELECT 1 FROM json_each(COALESCE(n.hv, '[]')) h WHERE h.value = json_extract(j.value, '$[3]'))))
-      UNION ALL SELECT json_extract(j.value, '$[1]'), n.dedup_key, n.body, n.read_at FROM json_each(?1) j CROSS JOIN notifications n WHERE n.user_id = json_extract(j.value, '$[0]')
-        AND n.dedup_key >= 'cl-luot:' AND n.dedup_key < 'cl-luot;' AND instr(n.body, '"bao-ph-moi:' || json_extract(j.value, '$[1]') || ':') ORDER BY doc`)
+      UNION ALL SELECT json_extract(j.value, '$[1]'), n.dedup_key, n.body, n.read_at, n.id FROM json_each(?1) j CROSS JOIN notifications n WHERE n.user_id = json_extract(j.value, '$[0]')
+        AND n.dedup_key >= 'cl-luot:' AND n.dedup_key < 'cl-luot;' AND instr(n.body, '"bao-ph-moi:' || json_extract(j.value, '$[1]') || ':') ORDER BY doc, nid`)
     .all(JSON.stringify(viec.map((r) => [r.u, r.id, r.luc, r.sid]))) as { id: number; k: string; body: string | null; doc: string | null }[];
   const khoa = (id: number) => `bao-ph-moi:${id}:${DOI}`, coDoi = (t: { id: number; k: string; body: string | null }) => t.k === khoa(t.id) || !!t.body?.includes(`"${khoa(t.id)}"`);
   const bo = [...new Set(tin.filter(coDoi).map((t) => khoa(t.id)))];
   if (bo.length) boDongLuot({ khoa: bo });
+  /** Phần của tin nói về đúng việc đó: tin gộp thì chỉ dòng của việc, không lẫn HV khác. */
+  const chuCua = (t?: { id: number; k: string; body: string | null }) => (t?.k.startsWith('cl-luot:') && t.body ? (JSON.parse(t.body).ds as { tin: Record<string, string> }[])
+    .flatMap((d) => Object.entries(d.tin).filter(([k]) => k.startsWith(`bao-ph-moi:${t.id}:`)).map(([, c]) => c)).join(' ') : t?.body);
   const canBao = viec.filter((r) => {
     const cua = tin.filter((t) => t.id === r.id && !t.k.includes(':them:')), doc = cua.filter((t) => t.doc);
     /* Chưa từng có tin đầu (Head tự ra quyết định rồi giữ việc) thì không có gì để cập nhật; giao tay báo bằng tin khác nên vẫn cập nhật. */
-    return (r.pt != null || doc.length > 0) && !cua.some((t) => !t.doc && !coDoi(t)) && !doc.at(-1)?.body?.includes(r.ve.slice(1, -1));
+    return (r.pt != null || doc.length > 0) && !cua.some((t) => !t.doc && !coDoi(t)) && !chuCua(doc.at(-1))?.includes(r.ve.slice(1, -1));
   });
   if (canBao.length) baoViecLuot(boi, canBao.map((r) => ({ u: r.u, sid: r.sid, hv: r.ten, lop: r.lop, khoa: khoa(r.id), chu: chuDau(r.ve.slice(0, -1)) })), false, ':ph');
 }

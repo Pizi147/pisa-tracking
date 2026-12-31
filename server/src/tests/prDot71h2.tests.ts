@@ -90,7 +90,7 @@ export async function runPrDot71h2Tests({ check, checkAsync, assert, conn, P, TO
           if ((r = /^\/yeu-cau\/(\d+)\/rut$/.exec(u))) return yc.rutYeuCau(p, Number(r[1]));
           if ((r = /^\/yeu-cau\/(\d+)\/rut\/hoan-tac$/.exec(u))) return yc.boRutYeuCau(p, Number(r[1]));
           if ((r = /^\/thung-rac\/(\d+)\/khoi-phuc$/.exec(u))) return rac.khoiPhucRac(p, Number(r[1]));
-          if ((r = /^\/violations\/(\d+)$/.exec(u)) && m === 'DELETE') return viol.deleteViolation(p, Number(r[1]));
+          if ((r = /^\/violations\/(\d+)$/.exec(u)) && m === 'DELETE') return viol.deleteViolation(p, Number(r[1]), Number(new URLSearchParams(url.split('?')[1]).get('rac')) || undefined);
           return [];
         });
       } catch (e: any) { return { ma: e.status ?? 500, than: { error: e.message, details: e.details } }; }
@@ -162,6 +162,11 @@ export async function runPrDot71h2Tests({ check, checkAsync, assert, conn, P, TO
     if (!k.tim('button', 'Khôi phục').length) await k.bam(/Lịch sử/);
     await k.bam('Khôi phục'); await k.yen(30); bang(con(), 1, 'đã khôi phục');
     await hoan(k); bang(con(), 0, 'Hoàn tác khôi phục');
+    /* Người xoá không còn sửa được vi phạm: khôi phục được, không có Hoàn tác (rà mã P3). */
+    chay(`UPDATE teacher_assignments SET is_core = 0, skill = 'reading' WHERE user_id = ?`, z.gvcn); z.g = loadPrincipal(z.gvcn);
+    const k3 = await mo(z, `export { StudentYThucSection } from './modules/yThuc/StudentYThucSection.tsx';`, 'StudentYThucSection', { studentId: z.sid });
+    if (!k3.tim('button', 'Khôi phục').length) await k3.bam(/Lịch sử/);
+    await k3.bam('Khôi phục'); await k3.yen(30); bang(con(), 1, 'khôi phục lần nữa'); assert(!nut(k3).some((n: string) => /^Hoàn tác/.test(n)), `còn nút: ${nut(k3)}`);
   }));
 
   // ---------------------------------------------------------------- 71h · tin chuyển ngay của BPXL
@@ -214,5 +219,42 @@ export async function runPrDot71h2Tests({ check, checkAsync, assert, conn, P, TO
     const dem = (k: number, daDoc = true) => { const t = nguoi('consultant'), L = lop(), hv = Array.from({ length: k }, () => em(L, t)); ra(L, hv, B, HAI); if (daDoc) doc(t); xoaNho(); const c = soCauSql(); ra(L, hv, B, BA); return soCauSql() - c; };
     const [it, nhieu, it0, nhieu0] = [dem(3), dem(12), dem(3, false), dem(12, false)]; console.log(`    · đổi tuần, đã đọc | chưa đọc: 3 HV ${it} | ${it0} câu, 12 HV ${nhieu} | ${nhieu0} câu`);
     assert(it - it0 === nhieu - nhieu0 && it - it0 <= 2, `phần tin Cập nhật tốn thêm: 3 HV ${it - it0}, 12 HV ${nhieu - nhieu0}`);
+  }));
+  /* Sửa sau rà mã. */
+  const lenhCua = (s: number) => one('SELECT MAX(id) id FROM lenh_chuyen_lop WHERE student_id = ?', s).id as number;
+  check('71h2-10 · rà P2-1: TVV đã đọc cả tin "Cập nhật" rồi Head Hoàn tác lần đổi tuần: có một tin Cập nhật ghi tuần cũ; chưa đọc tin Cập nhật thì chỉ gỡ', thu(() => {
+    const tvv = nguoi('consultant'), A = lop(), B = lop(), ds = [em(A, tvv), em(A, tvv), em(A, tvv)], W = (n: string) => tuanLich(n, TODAY) as string;
+    ra(A, ds, B, HAI); doc(tvv); const dao = ra(A, ds, B, BA); doc(tvv); hoanTac(dao);
+    const m = chuaDoc(tvv); bang(m.map((n) => n.title), ['Trao đổi với PH · 3 HV'], 'một tin'); const d = JSON.parse(m[0].body).ds; assert(d.length === 3 && d.every((x: any) => String(Object.values(x.tin)[0]).includes(W(HAI))), JSON.stringify(d));
+    const t2 = nguoi('consultant'), A2 = lop(), s = [em(A2, t2), em(A2, t2)]; ra(A2, s, B, HAI); doc(t2); const d2 = ra(A2, s, B, BA); hoanTac(d2); bang(chuaDoc(t2), [], 'chưa đọc tin Cập nhật: gỡ');
+  }));
+  check('71h2-11 · rà P2-2: đổi tuần cả nhóm rồi huỷ hết (hoặc đổi sang Ngay hôm nay): tin Cập nhật gộp chưa đọc gỡ; huỷ một HV thì chỉ bớt HV đó', thu(() => {
+    const doi = (tvv: number) => chuaDoc(tvv).filter((n) => String(n.k).startsWith('cl-luot:') || String(n.k).endsWith(':doi')).map((n) => (n.k.startsWith('cl-luot:') ? JSON.parse(n.body).ds.length : 1));
+    const dungDoi = () => { const tvv = nguoi('consultant'), A = lop(), B = lop(), ds = [em(A, tvv), em(A, tvv), em(A, tvv)]; ra(A, ds, B, HAI); doc(tvv); ra(A, ds, B, BA); bang(doi(tvv), [3], 'dựng'); return { tvv, A, B, ds }; };
+    const x = dungDoi(); lam(() => lenh.huyLenh(P.mbManager, lenhCua(x.ds[0]), null)); bang(doi(x.tvv), [2], 'huỷ một HV');
+    for (const s of x.ds.slice(1)) lam(() => lenh.huyLenh(P.mbManager, lenhCua(s), null)); bang(doi(x.tvv), [], 'huỷ hết');
+    const y = dungDoi(); lam(() => lenh.raLenh(P.mbManager, vao(y.A, y.ds, y.B, TODAY))); bang(doi(y.tvv), [], 'đổi sang Ngay hôm nay');
+    const z = dungDoi(); lam(() => lenh.raLenh(P.mbManager, { ...vao(z.A, z.ds, z.B, BA), dongs: vao(z.A, z.ds, z.B, BA).dongs.map((d) => ({ ...d, banGiao: false })) })); bang(doi(z.tvv), [], 'bỏ Cần bàn giao');
+  }));
+  check('71h2-12 · rà P2-3: hai HV hai tuần khác nhau trong một tin đã đọc: đổi HV này sang đúng tuần của HV kia vẫn có tin Cập nhật', thu(() => {
+    const tvv = nguoi('consultant'), A = lop(), B = lop(), [s1, s2] = [em(A, tvv), em(A, tvv)], BON = addDays(T2, 28);
+    ra(A, [s1, s2], B, HAI); doc(tvv);
+    ra(A, [s1], B, BA, { luot: 'luot-d71h2-3' }); ra(A, [s2], B, BON, { luot: 'luot-d71h2-3' }); bang(chuaDoc(tvv).map((n) => JSON.parse(n.body).ds.length), [2], 'dựng: một tin hai HV hai tuần'); doc(tvv);
+    ra(A, [s1], B, BON); const m = chuaDoc(tvv); bang(m.length, 1, 'có tin'); assert(m[0].body.includes(tuanLich(BON, TODAY)) && m[0].title.includes(ten(s1)), JSON.stringify(m[0]));
+  }));
+  check('71h2-13 · rà P3: câu chặn khôi phục gọi đúng tên lần không nâng bậc', thu(() => {
+    const x = dungYt(), v = ghi(x.sid), m = xuLy(x, v); lam(() => xu.thuHoiXuLy(x.g, m.id, { lyDo: 'Bấm nhầm bậc này' })); const m2 = xuLy(x, v);
+    chay(`INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, after_json, created_at) VALUES (?, 'discipline.apply', 'discipline_measure', ?, '{"cach":"khong_nang"}', ?)`, P.admin.userId, m2.id, NOW);
+    bang(loi(() => xu.khoiPhucThuHoi(x.g, m.id))?.message, `Vi phạm này đã ở lần Không nâng bậc VP ngày ${ngayNgan(TODAY)}. Thu hồi lần đó trước.`, 'câu');
+  }));
+  check('71h2-14 · rà P3: Hoàn tác khôi phục vi phạm: mục Đã xoá giữ người xoá, giờ xoá cũ (30 ngày không tính lại); mã mục của HV khác, người khác thì xoá như thường; người không sửa được thì máy chủ không cho Hoàn tác', thu(() => {
+    const x = dungYt(), [v] = ghi(x.sid), r = lam(() => viol.deleteViolation(x.g, v)).thungRacId, XOA = addDays(TODAY, -20) + 'T03:00:00.000Z';
+    chay('UPDATE thung_rac SET xoa_luc = ? WHERE id = ?', XOA, r);
+    const muc = () => { const m = lam(() => rac.viPhamDaXoa(P.admin, x.sid, null)); return m.map((y: any) => [y.xoaBoi, y.xoaLuc]); }, truoc = muc();
+    const k = lam(() => rac.khoiPhucRac(P.admin, r)); bang(k.xoaLaiDuoc, true, 'Quản trị xoá lại được');
+    const n = lam(() => viol.deleteViolation(P.admin, k.doiTuongId, r)).thungRacId; bang(muc(), truoc, 'mục Đã xoá y như trước');
+    const k2 = lam(() => rac.khoiPhucRac(P.admin, n)); lam(() => viol.deleteViolation(x.g, k2.doiTuongId, n)); assert(muc()[0][1] !== XOA, 'người khác xoá sau đó: lần xoá mới');
+    const y = dungYt(), [w] = ghi(y.sid), ry = lam(() => viol.deleteViolation(y.g, w)).thungRacId; chay(`UPDATE teacher_assignments SET is_core = 0, skill = 'reading' WHERE user_id = ?`, y.gvcn);
+    bang(lam(() => rac.khoiPhucRac(loadPrincipal(y.gvcn), ry)).xoaLaiDuoc, false, 'người xoá không còn là GVCN');
   }));
 }

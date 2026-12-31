@@ -181,9 +181,10 @@ export function StudentYThucSection({ studentId, phan, loTrinh, thuong: thuongVa
     const moi = () => { lamMoiYThuc(); invalidate('/thung-rac'); };
     setDangKp(true);
     try {
-      const { doiTuongId } = await api.post<{ doiTuongId: number }>(`/thung-rac/${x.thungRacId}/khoi-phuc`);
+      const { doiTuongId, xoaLaiDuoc } = await api.post<{ doiTuongId: number; xoaLaiDuoc?: boolean }>(`/thung-rac/${x.thungRacId}/khoi-phuc`);
       moi();
-      toast.hoanTac(t('Đã khôi phục'), () => void api.del(`/violations/${doiTuongId}`)
+      if (!xoaLaiDuoc) { toast.push('ok', t('Đã khôi phục')); return; }
+      toast.hoanTac(t('Đã khôi phục'), () => void api.del(`/violations/${doiTuongId}?rac=${x.thungRacId}`)
         .then(() => { moi(); toast.push('ok', t('Đã hoàn tác')); }, (e: any) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'))),
       { key: `khoi-phuc-vp-${doiTuongId}` });
     }
