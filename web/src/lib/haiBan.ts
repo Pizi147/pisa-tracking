@@ -8,7 +8,7 @@ const chuaGo = ({ goc, nhap, macDinh, macDinhCu = macDinh, mo = true }: OHaiBan)
  * 'y' máy chủ chưa đổi · 'nhan' nhận bản mới làm mốc (chưa gõ gì, gõ trùng, bản mới là của mình) · 'hai' phải hỏi người gõ: lưu ngay là đè chữ người kia.
  */
 export function soBan(o: OHaiBan): 'y' | 'nhan' | 'hai' {
-  if (bang(o.goc, o.nay)) return 'y';
+  if (bang(o.goc, o.nay)) return o.goc === null && o.nay === null && !bang(o.macDinh, o.macDinhCu ?? o.macDinh) && chuaGo(o) ? 'nhan' : 'y';   // câu máy đổi: không phải người sửa, không hỏi
   return chuaGo(o) || bang(o.nhap, o.nay) || (o.vuaLuu != null && bang(o.nay, o.vuaLuu)) ? 'nhan' : 'hai';
 }
 /** Ô chưa gõ gì thì theo bản mới; gõ rồi thì giữ. */

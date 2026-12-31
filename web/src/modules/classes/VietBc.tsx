@@ -6,7 +6,7 @@ import { quenBanXem, useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { lazyTai } from '../../lib/taiLaiManh.ts';
 import { taoHangLuu } from '../../lib/luuChac.ts';
-import { bamCa, bamMuc, dungBanMoiBc, formDauBc, giuCuaToiBc, jsonBc, luiNhapBc, nhanKiaBc, phimDai, rongBc, suaNhapBc, type NhapBc } from '../../lib/nhapBc.ts';
+import { bamCa, bamMuc, dungBanMoiBc, formDauBc, giuCuaToiBc, jsonBc, luiNhapBc, nhanKiaBc, phimDai, roiHvBc, rongBc, suaNhapBc, type NhapBc } from '../../lib/nhapBc.ts';
 import { HangTab } from '../../ui/HangTab.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { HaiBan } from '../../ui/HaiBan.tsx';
@@ -117,7 +117,7 @@ export function useVietBc({ lopId, dot, phan, emDau, cua = () => true, chiDoc: c
   const xaHet = () => { for (const id of [...hen.current.keys()]) void luuNgayEm(id); };
   const chuaLuu = [...ban.current.entries()].some(([id, b]) => b.tt !== 'dang' && ((b.o.chuaLuu() && !hen.current.has(id)) || b.tt === 'loi'));
   /* Đổi HV (`chon`) / đóng panel (gỡ) → đẩy ngay phần chờ; ẩn tab / rời trang → đẩy ngay, và nếu còn đang gửi / chưa lưu thì để trình duyệt hỏi (không mất chữ). */
-  useEffect(() => () => { xaHet(); for (const b of ban.current.values()) b.goc = null; }, [chon]);   // eslint-disable-line react-hooks/exhaustive-deps -- chỉ dùng ref
+  useEffect(() => () => { xaHet(); for (const b of ban.current.values()) roiHvBc(b); }, [chon]);   // eslint-disable-line react-hooks/exhaustive-deps -- chỉ dùng ref
   useEffect(() => {
     const an = () => { if (document.visibilityState === 'hidden') xaHet(); };
     const roi = (ev: BeforeUnloadEvent) => { xaHet(); if ([...ban.current.values()].some((b) => b.tt === 'dang' || b.tt === 'loi' || b.o.chuaLuu())) ev.preventDefault(); };

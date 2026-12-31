@@ -51,7 +51,7 @@ export function useHoanThanhBuoc(sid: number | null) {
       else if (!nhanh) toast.hoanTac(`${xong ? t('Hoàn thành') : t('Mở lại')} · ${ten}`, () => void gui(b, !xong, true), { key: `ht:${loai}:${id}` });
       lamMoi(b);
     } catch (e: any) {
-      if (xong && e instanceof ApiError && e.details?.thieuNoiDung) setMoKq({ khoa: b.khoa, loi: e.message });
+      if (xong && e instanceof ApiError && e.details?.thieuNoiDung && await luuO()) setMoKq({ khoa: b.khoa, loi: e.message });   // ô bước khác còn chữ chưa lưu được: ở lại, báo ở góc
       else { toast.push('error', e?.message ?? t('Không lưu được')); if (e instanceof ApiError && e.status === 409) lamMoi(b); }
     } finally { dang.current.delete(b.khoa); ve((n) => n + 1); }
   };
@@ -63,18 +63,21 @@ export function useHoanThanhBuoc(sid: number | null) {
     else if (await luuO()) setMoKq({ khoa: b.khoa });
   };
   const oKq = (b: BuocTuyen, ten: string): ReactNode => (moKq?.khoa === b.khoa
-    ? <KetQuaBuoc dong={oDang} loi={moKq.loi} loai={b.viec!.loai as LoaiGiao} id={b.viec!.id} ten={ten} dang={dang.current.has(b.khoa)} onHoanThanh={async () => { await gui(b, true); document.getElementById(idO(b))?.focus(); }} /> : null);
+    ? <KetQuaBuoc dong={oDang} loi={moKq.loi} onHetLoi={() => setMoKq((k) => (k?.khoa === b.khoa && k.loi ? { khoa: k.khoa } : k))} loai={b.viec!.loai as LoaiGiao} id={b.viec!.id} ten={ten} dang={dang.current.has(b.khoa)} onHoanThanh={async () => { await gui(b, true); document.getElementById(idO(b))?.focus(); }} /> : null);
   return { bam, oKq, idO, dangGui: (b: BuocTuyen) => dang.current.has(b.khoa), dangMo: (b: BuocTuyen) => moKq?.khoa === b.khoa };
 }
 
 /** Ô Kết quả của chính việc đó, mở ngay dưới dòng: chữ tự lưu như ở khung việc; Hoàn thành chờ chữ lưu xong (N129, N272 a1). */
-function KetQuaBuoc({ loai, id, ten, dang, loi, dong, onHoanThanh }: { loai: LoaiGiao; id: number; ten: string; dang: boolean; loi?: string; dong: { current: (() => Promise<unknown>) | null }; onHoanThanh: () => Promise<void> }) {
+function KetQuaBuoc({ loai, id, ten, dang, loi, onHetLoi, dong, onHoanThanh }: { loai: LoaiGiao; id: number; ten: string; dang: boolean; loi?: string; onHetLoi: () => void; dong: { current: (() => Promise<unknown>) | null }; onHoanThanh: () => Promise<void> }) {
   const { g, error, reload, dat } = useGiaoViec(loai, id);
   const luu = useRef<Promise<string> | null>(null), ghiNgoai = useRef<(() => void) | null>(null);
   const [thieu, setThieu] = useState(false);
   const [lan, setLan] = useState(0);   // bấm lúc trống: dựng lại ô để mở và đặt con trỏ; lưu xong thì không dựng lại
   const idThieu = useId();
   useEffect(() => { if (g?.ketQua?.noiDung?.trim()) setThieu(false); }, [g?.ketQua?.noiDung]);
+  /* Kết quả vừa đổi: câu lỗi của lần bấm trước không còn đúng. */
+  const chuCu = useRef<string | null>(null), chuNay = g ? g.ketQua?.noiDung ?? '' : null;
+  useEffect(() => { if (chuCu.current !== null && chuNay !== null && chuNay !== chuCu.current) onHetLoi(); chuCu.current = chuNay; }, [chuNay]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const f = () => choChuLuu(luu, ghiNgoai); dong.current = f; return () => { if (dong.current === f) dong.current = null; }; }, [dong]);
   if (error) return <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
   if (!g) return <Skeleton rows={2} />;

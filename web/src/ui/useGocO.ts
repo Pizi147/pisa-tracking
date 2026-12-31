@@ -14,6 +14,6 @@ export function useGocO(nay: string | null, nhap: string, setNhap: (f: (n: strin
   useLayoutEffect(() => {
     if (so !== 'nhan') return;
     setNhap((n) => chuTheoBan({ ...o, nhap: n })); nhan();
-  }, [so, nay]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [so, nay, macDinh]);   // eslint-disable-line react-hooks/exhaustive-deps
   return { trung: so === 'hai', nhan, luuRoi: (chu: string | null) => { vuaLuu.current = chu; }, cuaToi: () => vuaLuu.current !== null && vuaLuu.current === (nay ?? '').trim() };
 }

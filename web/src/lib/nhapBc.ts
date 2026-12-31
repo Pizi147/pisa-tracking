@@ -5,7 +5,7 @@ import type { TrangThaiO } from './luuChac.ts';
 export type NhapBc = {
   form: BanGhiBc; /** Bản máy chủ đang có. */ daLuu: BanGhiBc; tt: TrangThaiO; loi: string;
   /** PR-11: `sua_luc` của bản đang thấy, gửi kèm mỗi lần lưu (so-và-đổi) · máy chủ báo người khác vừa lưu ô này (409). */ moc: string | null; xd: boolean;
-  /** Form lúc mở HV, gồm mức đặt sẵn: Hoàn tác đổi chỗ với bản đang có. */ goc: BanGhiBc | null; /** Thao tác gần nhất là Hoàn tác. */ vuaLui: boolean;
+  /** Form lúc mở HV, gồm mức đặt sẵn: Hoàn tác đổi chỗ với bản đang có. */ goc: BanGhiBc | null; /** Thao tác gần nhất là Hoàn tác. */ vuaLui: boolean; /** Vừa chọn bản khi hai người cùng viết: `goc` là bản kia, đổi HV vẫn giữ. */ daChon?: boolean;
   /** Bản người kia, về sau 409: chờ người viết chọn giữ bản nào. */ kia: { ban: BanGhiBc; sua: SuaBc } | null;
   o: { chuaLuu: () => boolean; go: (v: string) => void; nhanGoc: (v: string) => unknown };
 };
@@ -47,14 +47,16 @@ export function nhanKiaBc(b: NhapBc, e: { banGhi: BanGhiBc | null; sua: SuaBc })
 export function giuCuaToiBc(b: NhapBc): void {
   if (!b.kia) return;
   const { ban, sua } = b.kia;
-  b.goc = { ...ban }; b.vuaLui = false; datMoc(b, ban, sua);
+  b.goc = { ...ban }; b.vuaLui = false; b.daChon = true; datMoc(b, ban, sua);
 }
 /** "Dùng bản mới": form theo bản người kia; chữ của mình còn ở `goc` cho Hoàn tác. */
 export function dungBanMoiBc(b: NhapBc): void {
   if (!b.kia) return;
   const { ban, sua } = b.kia;
-  b.goc = b.form; b.vuaLui = false; b.form = { ...ban }; datMoc(b, ban, sua);
+  b.goc = b.form; b.vuaLui = false; b.daChon = true; b.form = { ...ban }; datMoc(b, ban, sua);
 }
+/** Đổi sang HV khác: hết Hoàn tác của lần viết này, trừ HV vừa chọn giữa hai bản. */
+export function roiHvBc(b: NhapBc): void { if (!b.daChon) b.goc = null; }
 
 /** N535: bấm một mức của tiêu chí `k`. Đang chọn đúng mức đó thì bỏ chọn: về mức đặt sẵn của kỳ trước (viền đứt), không có thì trống. */
 export function bamMuc(f: BanGhiBc, k: string, m: MucBc, mucTruoc: Record<string, MucBc> | null): BanGhiBc {
