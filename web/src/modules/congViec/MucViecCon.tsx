@@ -72,10 +72,16 @@ export type TuyenCha = { id: number; ten: string; tuyen: { loai: string; khoa: s
  */
 /** N212: khung việc chính đang mở (Đang theo dõi) — panel bước mở TỪ khung dùng đúng khung đó (việc Nhận thông tin chung nhiều lô; máy chủ chỉ chọn một). `bao`: khung tự báo. */
 export const KhungNguon = createContext<{ cha: TuyenCha | null; bao: (c: TuyenCha) => void } | null>(null);
-/** Khung của việc `g`: khung vừa mở bước này, không thì khung máy chủ chọn (`khungChinh`). */
+/** Việc con trong câu trả của `/mgmt-tasks/:id` → bước Tuyến. */
+export const conCuaViec = (ds: readonly any[]): ViecConBuoc[] => ds.map((x) => ({ id: x.id, ten: x.title, nguoi: x.assigneeName ?? null, han: x.due ?? null, gio: x.gio ?? null, tienDo: x.progress, ht: x.ht }));
+/** `chup` = khung lúc mở bước, `may` = khung máy chủ chọn (tải lại theo việc), `con` = việc con đọc lại của `chup` khi hai khung khác nhau. Ô tròn phải theo bản mới. */
+export const ghepKhung = (chup: TuyenCha | null, may: TuyenCha | null, con: ViecConBuoc[] | null): TuyenCha | null =>
+  (!may || !chup ? may : chup.id === may.id ? { ...chup, ...may, ht: may.ht } : con ? { ...chup, con } : chup);
+/** Khung của việc `g`: khung vừa mở bước này, không thì khung máy chủ chọn (`khungChinh`). Việc chung nhiều lô (máy chủ chọn khung khác): đọc lại đúng khung đang mở. */
 export const useKhungCua = (g: Pick<KhoiGv, 'khungChinh'> | null | undefined): TuyenCha | null => {
-  const nguon = useContext(KhungNguon)?.cha;
-  return g?.khungChinh ? nguon ?? g.khungChinh : null;
+  const chup = useContext(KhungNguon)?.cha ?? null, may = g?.khungChinh ?? null;
+  const lai = useApi<{ subtasks: any[] }>(chup && may && chup.id !== may.id ? `/mgmt-tasks/${chup.id}` : null, [chup?.id, may?.id]).data;
+  return ghepKhung(chup, may, lai ? conCuaViec(lai.subtasks) : null);
 };
 export function TuyenViecChinh({ cha, dang, chau }: { cha: TuyenCha; dang?: (b: BuocTuyen) => boolean;
   /** PR-47 ①: panel việc con — việc con của CHÍNH việc đó (việc cháu) thụt dưới bước của nó (bấm "+ Việc con" thấy ngay bước mới).

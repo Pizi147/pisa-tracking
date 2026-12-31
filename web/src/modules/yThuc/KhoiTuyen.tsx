@@ -82,6 +82,8 @@ export function Dau({ tt }: { tt: TrangThaiBuoc }) {
   );
 }
 
+/** Bước của việc đang mở dùng nút Hoàn thành đầu khung, trừ bước gộp nhiều HV và dòng cũ "Chưa liên hệ được" (`:l…`): chỉ để xem, như `coO` ở máy chủ. */
+export const laNutDauKhung = (b: BuocTuyen): boolean => (b.viec?.cung?.length ?? 0) < 2 && !/:l\d+$/.test(b.khoa);
 /** Đợt 74 (N574): ô tròn bấm được — rê vào hiện ✓ mờ; đã xong bấm lại = mở lại. */
 function DauBam({ tt, xong, id, ten, dang, mo, onBam }: { tt: TrangThaiBuoc; xong: boolean; id: string; ten: string; dang: boolean; mo?: boolean; onBam: () => void }) {
   return (
@@ -206,7 +208,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang, chon, anDaiBo, ca
     const chiTiet = choBo ? t('Chờ Head duyệt bỏ') : chiTietGoc && dich(chiTietGoc);
     const tenBan = dich(tenB);
     /* Đợt 74: bước của việc đang mở = nút Hoàn thành đầu khung; bước khác theo cờ máy chủ `ht`. */
-    const cuaNay = nay(b) && (b.trangThai === 'dang' || b.trangThai === 'xong' || b.trangThai === 'tam_dung') ? htNay : null;
+    const cuaNay = nay(b) && laNutDauKhung(b) && (b.trangThai === 'dang' || b.trangThai === 'xong' || b.trangThai === 'tam_dung') ? htNay : null;
     const oBam = chiXem || chon || choBo ? null : cuaNay ? { ...cuaNay, onBam: cuaNay.bam, mo: undefined }
       : b.ht ? { xong: b.trangThai === 'xong', dang: htb.dangGui(b), onBam: () => htb.bam(b), mo: b.ht.kq && b.trangThai !== 'xong' ? htb.dangMo(b) : undefined } : null;
     const kq = oBam && !cuaNay ? htb.oKq(b, tenBan) : null;

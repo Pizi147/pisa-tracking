@@ -86,3 +86,20 @@ Không có.
 Bàn giao trên ghi "92 tệp liên quan, 0 lỗi" nhưng danh sách đó sót hai tệp đang đỏ vì Đợt 74. Chạy rộng hơn ở 71g mới thấy; trên mã trước Đợt 74 cả hai xanh.
 - `prDot28b1` HT-1: bấm Hoàn thành, Mở lại ở Hỏi tình hình và Nhắn tin tốn thêm một lượt đọc (33 > 32, 23 > 22). Nay quyền ô tròn đi cùng câu đọc việc chính, lớp của HV đi cùng câu quyền; về đúng trần cũ, không nới trần.
 - `fixDtlOmt` DTL1: phép quét không đọc được câu gộp vì chữ FROM nằm trong hàm ghép. Đưa FROM ra câu; câu chạy như cũ.
+
+## Sửa sau rà mã (31/12)
+Bảy lỗi PTA rà đều đúng, đã sửa cả bảy.
+
+| Lỗi | Trước | Sau | Kiểm |
+|---|---|---|---|
+| P2-1 · Lead TVV giữ việc của HV chưa có TVV | khung có nút Hoàn thành, ô tròn chỉ để xem | bấm được; Head chỉ gán TVV thì vẫn chỉ để xem | D74-14; D74-1 trừ theo đúng cờ của khung |
+| P2-2 · Kết quả ngắn hơn mức tối thiểu | bấm Hoàn thành, không báo gì | câu của máy chủ hiện ngay dưới ô | bấm thử (máy chủ giả trả 400) |
+| P2-3 · đang gõ mà mất mạng hoặc quá dài | bấm lại ô tròn hay mở bước khác là mất chữ | chờ lưu xong mới đóng; chưa lưu được thì ô ở lại, ghi "Chưa lưu · Thử lại" | D74-15; ngắt mạng thật, có mạng lại thì lưu rồi mở bước kia |
+| P2-4 · Đang theo dõi, bước mở từ khung Chuyển lớp | ô việc con đứng yên, bấm nữa thì 409 | đổi ngay, bấm lại được, kể cả việc Nhận thông tin chung nhiều lô | D74-16; bấm thử tài khoản BPXL, hai khung |
+| P3-1 · lưu xong ô dựng lại | mất "✓ Đã lưu · Hoàn tác", giật con trỏ | giữ nguyên | bấm thử |
+| P3-2 · bước của việc đang mở | dòng cũ "Chưa liên hệ được" và bước gộp nhiều HV bấm được | chỉ để xem | D74-17 |
+| P3-3 · bước họp | dòng Công việc biến mất ngay | đứng lại với ✓ như việc khác | D74-17 (khoá dòng); chưa xem trên màn |
+
+Tốc độ: chỉ khi việc chung nhiều lô mở từ khung khác với khung máy chủ chọn mới thêm một request đọc khung. Còn lại không thêm request, không thêm câu theo số bước.
+
+Đã kiểm: 279 tệp phép kiểm liên quan: 7.844 ca đạt. 18 ca đỏ (`sosV3` 3, `keHoachTest` 1, `prSos` 1, `prYt4` 9, `prOv12c` 2, `prOv13a` 2) là các ca đã đỏ khi chạy lẻ nhóm ở mã trước Đợt 74. `tocDo.run` 99 mục đạt, không nới trần. `tsc` hai phía đạt. Máy kiểm giao diện bằng đúng bản trước.

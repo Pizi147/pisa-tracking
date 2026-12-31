@@ -7,7 +7,7 @@ import { db } from '../db.ts';
 import type { Principal } from '../permissions.ts';
 import { laChonBuoc, laViecTvvBaoPh, toiThieuGhiChu } from '../../../shared/domain/index.ts';
 import { LUC_XONG_SQL } from '../phanTich/viecDaXong.ts';
-import { CHI_NHANH_EM, daRutBaoPh } from '../yThuc/baoPhTvv.ts';
+import { CHI_NHANH_EM, chiGanTvv, daRutBaoPh } from '../yThuc/baoPhTvv.ts';
 import { nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { lucHanCuaToi } from '../yThuc/phoiHop.ts';
 import type { BuocTuyen, Tuyen } from '../yThuc/tuyen.ts';
@@ -29,7 +29,7 @@ export const HT_VIEC_SQL = (): string => (nhanh ??= (() => {
       'kq', (SELECT k.noi_dung FROM viec_ket_qua k WHERE k.loai = '${loai}' AND k.ref_id = v.id)`;
   const em = `'student_id', s.id, 'consultant_user_id', s.consultant_user_id, 'em_branch', ${CHI_NHANH_EM},
       'lop', (SELECT e.class_id FROM enrollments e WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1)`;
-  return `SELECT 'bao_ph' AS loai, json_object(${chung('bao_ph', `'${DAU_KHOA_XONG.bao_ph}' || v.id`)}, ${em}, 'trang_thai', v.trang_thai, 'bo_ly_do', v.bo_ly_do, 'phoi_hop_id', v.phoi_hop_id, 'xu_ly_id', v.measure_id, 'xl_status', m.status,
+  return `SELECT 'bao_ph' AS loai, json_object(${chung('bao_ph', `'${DAU_KHOA_XONG.bao_ph}' || v.id`)}, ${em}, 'trang_thai', v.trang_thai, 'bo_ly_do', v.bo_ly_do, 'phoi_hop_id', v.phoi_hop_id, 'xu_ly_id', v.measure_id, 'xl_status', m.status, 'nguoi_luat', v.nguoi_luat, 'pt_goc', v.phu_trach_id,
         'kq_cu', (SELECT l.ghi_chu FROM viec_bao_ph_lan l WHERE l.viec_id = v.id ORDER BY l.id DESC LIMIT 1)) AS r, v.id AS id
       FROM ${tu('viec_bao_ph')} JOIN students s ON s.id = v.student_id LEFT JOIN discipline_measures m ON m.id = v.measure_id WHERE ${la('bao_ph')}
     UNION ALL SELECT 'phoi_hop', json_object(${chung('phoi_hop', `'${DAU_KHOA_XONG.phoi_hop}' || v.id`)}, ${em}, 'kind', v.kind, 'status', v.status, 'remove_reason_code', v.remove_reason_code, 'created_at', v.created_at, 'han_chon', v.han_chon,
@@ -85,10 +85,12 @@ const ganTu = (ht: Map<string, HtBuoc>) => <T extends { id: number }>(x: T): T &
 export const ganTuDong = (p: Principal, dong: readonly DongHt[]) => ganTu(tinhHt(p, dong));
 export const ganHtCha = (cha: TuyenCha, gan: ReturnType<typeof ganTuDong>): TuyenCha => ({ ...gan(cha), con: cha.con.map(gan) });
 
-/** Bước của một tuyến có ô bấm: việc đã sinh, chưa bỏ, không chờ duyệt bỏ, một việc (không gộp nhiều HV — N374), người xem mở được khung, không phải Head chỉ gán TVV; dòng cũ "Chưa liên hệ được" chỉ để đọc. */
-const coO = (b: BuocTuyen): boolean => !!b.viec && b.trangThai !== 'cho' && b.trangThai !== 'bo' && !b.viec.xem && (b.viec.cung?.length ?? 0) < 2 && !b.them?.choBo && !b.ganTvv && !/:l\d+$/.test(b.khoa);
+/** Bước của một tuyến có ô bấm: việc đã sinh, chưa bỏ, không chờ duyệt bỏ, một việc (không gộp nhiều HV — N374), người xem mở được khung; dòng cũ "Chưa liên hệ được" chỉ để đọc. */
+const coO = (b: BuocTuyen): boolean => !!b.viec && b.trangThai !== 'cho' && b.trangThai !== 'bo' && !b.viec.xem && (b.viec.cung?.length ?? 0) < 2 && !b.them?.choBo && !/:l\d+$/.test(b.khoa);
 export function ganHtTuyen<T extends Pick<Tuyen, 'buoc'>>(p: Principal, t: T, dong: readonly DongHt[]): T {
-  const co = new Set(t.buoc.filter(coO).map((b) => `${b.viec!.loai}:${b.viec!.id}`));
-  const ht = tinhHt(p, dong.filter((d) => co.has(`${d.loai}:${d.id}`)));
+  const co = new Map(t.buoc.filter(coO).map((b) => [`${b.viec!.loai}:${b.viec!.id}`, !!b.ganTvv]));
+  /* HV chưa có TVV: Head chỉ gán TVV (khung không mời báo PH); Lead TVV đang giữ thì bấm được. */
+  const chiGan = (d: DongHt): boolean => { const r = JSON.parse(d.r); return chiGanTvv(p, { ...r, khong_tvv: 1, phu_trach_id: r.pt_goc }); };
+  const ht = tinhHt(p, dong.filter((d) => { const gan = co.get(`${d.loai}:${d.id}`); return gan !== undefined && !(gan && d.loai === 'bao_ph' && chiGan(d)); }));
   return ht.size ? { ...t, buoc: t.buoc.map((b) => { const x = coO(b) ? ht.get(`${b.viec!.loai}:${b.viec!.id}`) : undefined; return x ? { ...b, ht: x } : b; }) } : t;
 }

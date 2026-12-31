@@ -10968,7 +10968,7 @@ const { runPrDot72Tests } = bocTep('prDot72', await import('./prDot72.tests.ts')
 await runPrDot72Tests({ checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 const { runPrDot73Tests } = bocTep('prDot73', await import('./prDot73.tests.ts'));
 await runPrDot73Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
-await bocTep('prDot74', await import('./prDot74.tests.ts')).runPrDot74Tests({ check, assert, conn, P, TODAY, addDays, classId } as any);
+await bocTep('prDot74', await import('./prDot74.tests.ts')).runPrDot74Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 await bocTep('prDot71f', await import('./prDot71f.tests.ts')).runPrDot71fTests({ check, assert, conn, P, TODAY, addDays, classId } as any);
 await bocTep('prDot75a', await import('./prDot75a.tests.ts')).runPrDot75aTests({ check, assert, conn, TODAY, addDays } as any);
 await bocTep('prDot71g', await import('./prDot71g.tests.ts')).runPrDot71gTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);

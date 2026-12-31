@@ -6,11 +6,11 @@ import { readFileSync } from 'node:fs';
 import { emailThu } from '../seed/emailThu.ts';
 
 export async function runPrDot74Tests(t: any) {
-  const { check, assert, conn, P, TODAY, addDays, classId } = t;
+  const { check, checkAsync, assert, conn, P, TODAY, addDays, classId } = t;
   console.log('\nĐợt 74 · Ô tròn trong Tuyến (N574)');
   const intake: any = await import('../classes/intake.ts'), viol: any = await import('../yThuc/violations.ts'), xu: any = await import('../yThuc/xuLy.ts');
   const gv: any = await import('../worklist/giaoViec.ts'), ht: any = await import('../worklist/hoanThanh.ts'), th: any = await import('../yThuc/tinhHinh.ts');
-  const tu: any = await import('../yThuc/tuyen.ts'), mg: any = await import('../worklist/mgmttasks.ts'), mw: any = await import('../worklist/mywork.ts');
+  const tu: any = await import('../yThuc/tuyen.ts'), bp: any = await import('../yThuc/baoPhTvv.ts'), accounts: any = await import('../platform/accounts.ts'), mg: any = await import('../worklist/mgmttasks.ts'), mw: any = await import('../worklist/mywork.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { boLichTuTao } = await import('./luotThu.ts');
   const { xoaNho, soCauSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts') as any;
@@ -49,7 +49,7 @@ export async function runPrDot74Tests(t: any) {
   const khung = (p: any, loai: string, id: number): { coThe: boolean; g: any } => {
     try {
       if (loai === 'mgmt') { const g = doc(() => mg.mgmtTaskDetail(p, id)); return { coThe: g.viewer.canXong, g }; }
-      const g = doc(() => gv.xemGiaoViec(p, loai, id)); return { coThe: !!g.hoanThanh?.coThe, g };
+      const g = doc(() => gv.xemGiaoViec(p, loai, id)); return { coThe: !!g.hoanThanh?.coThe, g: { ...g, chiGan: loai === 'bao_ph' && !!doc(() => bp.xemViecBaoPh(p, id)).ganTvv?.headGiu } };
     } catch { return { coThe: false, g: null }; }
   };
   const NGUOI: [string, any][] = [['admin', P.admin], ['head', P.mbManager], ['headKhac', P.cpManager], ['gvcn', gvcn], ['gvbm', P.subjectTeacher], ['s', P.sTeacher], ['tvv', tvv],
@@ -62,7 +62,7 @@ export async function runPrDot74Tests(t: any) {
     ...all("SELECT id FROM viec_nhan_tin WHERE loai = 'doi_gv' ORDER BY id DESC LIMIT 5").map((r) => ({ loai: 'doi_gv', khoa: String(r.id) }))];
   /** Bước không có ô bấm dù khung bấm được (kế hoạch mục Luật 2): chưa sinh việc, đã bỏ, chờ duyệt bỏ, bước gộp nhiều HV, Head chỉ gán TVV, GVCN chọn bước SOS,
    *  dòng cũ "Chưa liên hệ được", Xếp lịch họp đã tự xong, việc của lần xử lý không còn hiệu lực. */
-  const loaiTru = (b: any, g: any): string | null => (b.trangThai === 'cho' || b.trangThai === 'bo' ? 'trạng thái' : b.them?.choBo ? 'chờ duyệt bỏ' : (b.viec.cung?.length ?? 0) > 1 ? 'gộp' : b.ganTvv ? 'gán TVV'
+  const loaiTru = (b: any, g: any): string | null => (b.trangThai === 'cho' || b.trangThai === 'bo' ? 'trạng thái' : b.them?.choBo ? 'chờ duyệt bỏ' : (b.viec.cung?.length ?? 0) > 1 ? 'gộp' : g?.chiGan ? 'gán TVV'
     : g?.chonBuoc ? 'chọn bước' : /:l\d+$/.test(b.khoa) ? 'dòng cũ' : null);
   const soat = (dsKhoa: any[]) => {
     const dem = { bam: 0, khong: 0, loai: new Set<string>(), tru: {} as Record<string, number> }, sai: string[] = [];
@@ -217,6 +217,49 @@ export async function runPrDot74Tests(t: any) {
     const w = readFileSync('web/src/modules/congViec/DanhSachViec.tsx', 'utf8');
     assert(/function chuO\(.{0,900}it\.phanBiet/s.test(w), 'web ghi chữ này ở ô Việc');
   }));
+
+  check('D74-14 · HV chưa có TVV, Lead TVV đang giữ việc Trao đổi với PH: ô tròn của Lead bấm được như nút ở khung; Head giữ (chỉ gán TVV) thì ô chỉ để xem', thu(() => {
+    const x = xuLy();
+    const LEAD = ghi(() => accounts.createAccount(P.admin, { email: `d74.lead${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d74', fullName: 'Lead D74', roles: [{ role: 'lead_consultant', branches: ['MB'] }] }).userId as number), lead = loadPrincipal(LEAD);
+    const dat = (luat: number | null) => { conn.prepare('UPDATE students SET consultant_user_id = NULL WHERE id = ?').run(x.sid); conn.prepare('UPDATE viec_bao_ph SET nguoi_luat = ? WHERE id = ?').run(luat, x.bp); };
+    dat(LEAD);
+    assert(khung(lead, 'bao_ph', x.bp).coThe && buoc(lead, x.k, 'bao_ph', x.bp).ganTvv, 'mốc: Lead có nút Hoàn thành ở khung và gán được TVV');
+    bang(buoc(lead, x.k, 'bao_ph', x.bp).ht ?? null, { kq: true }, 'Lead đang giữ');
+    dat(null);
+    assert(doc(() => bp.xemViecBaoPh(P.mbManager, x.bp)).ganTvv?.headGiu, 'mốc: Head chỉ gán');
+    bang(buoc(P.mbManager, x.k, 'bao_ph', x.bp).ht ?? null, null, 'Head chỉ gán TVV');
+  }));
+
+  const htN: any = await (await import('./prDot25d.tests.ts')).napVe('hoanThanhBuoc'), vcN: any = await (await import('./prDot25d.tests.ts')).napVe('MucViecCon');
+  await checkAsync('D74-15 · Đóng ô Kết quả hoặc mở ô khác: chờ chữ lưu xong; mất mạng, quá dài, người khác vừa sửa thì giữ ô', async () => {
+    const o = (gui: null | (() => Promise<string>), dang: Promise<string> | null = null) => { const luu = { current: dang }; return htN.choChuLuu(luu, { current: gui && (() => { const p = gui(); luu.current = p; p.catch(() => {}); }) }); };
+    bang(await o(null), {}, 'không có gì chưa lưu');
+    bang(await o(async () => 'chữ mới'), { chu: 'chữ mới' }, 'lưu xong');
+    bang(await o(null, Promise.resolve('đang gửi')), { chu: 'đang gửi' }, 'đang gửi thì chờ');
+    bang(await o(() => Promise.reject(new Error('mất mạng'))), null, 'mất mạng');
+    bang(await htN.choChuLuu({ current: null }, { current: () => {} }), null, 'quá dài, hai người cùng sửa: ô không gửi');
+    const w = readFileSync('web/src/modules/congViec/hoanThanhBuoc.tsx', 'utf8');
+    assert(!/setMoKq\(null\)/.test(w), 'việc khác xong không được gỡ ô đang gõ');
+    assert(!/key=\{thieu\}/.test(w), 'lưu xong ô không dựng lại');
+  });
+
+  check('D74-16 · Đang theo dõi: bước mở từ khung Chuyển lớp vẽ việc con theo bản vừa tải lại, không theo bản chụp lúc mở', () => {
+    const con = (tienDo: string, pb: string) => ({ id: 5, ten: 'Gọi PH', nguoi: 'A', han: null, tienDo, ht: { pb } }), cha = (id: number, c: object, ten = 'Chuyển lớp') => ({ id, ten, con: [c], ht: { pb: 'cũ' } });
+    const chup = cha(1, con('doing', 'cũ'));
+    bang(vcN.ghepKhung(chup, { ...cha(1, con('done', 'mới')), ht: undefined }, null).con, [con('done', 'mới')], 'cùng khung: theo khối của việc');
+    bang(vcN.ghepKhung(chup, { ...cha(1, con('done', 'mới')), ht: undefined }, null).ht ?? null, null, 'cờ của khung cũng theo bản mới');
+    const khac = cha(2, con('doing', 'khác'), 'Lô khác');
+    bang([vcN.ghepKhung(chup, khac, null).ten, vcN.ghepKhung(chup, khac, null).con], ['Chuyển lớp', chup.con], 'máy chủ chọn lô khác: giữ khung đang mở');
+    bang(vcN.ghepKhung(chup, khac, [con('done', 'mới')]).con, [con('done', 'mới')], 'lô khác: việc con đọc lại của chính khung');
+    bang(vcN.ghepKhung(null, khac, null).id, 2, 'không mở từ khung');
+    bang(vcN.ghepKhung(chup, null, null), null, 'việc không thuộc khung nào');
+  });
+
+  check('D74-17 · Bước của việc đang mở: dòng cũ "Chưa liên hệ được" và bước gộp nhiều HV chỉ để xem; bước họp có khoá dòng Công việc', () => {
+    bang([htN.khoaDongBuoc('5:xep_lich', 'meeting', 9), htN.khoaDongBuoc('5:ket_qua', 'meeting', 9), htN.khoaDongBuoc('vc:3', 'mgmt', 3), htN.khoaDongBuoc('x', 'bao_ph', 4)], ['meeting_xep_lich:9', 'meeting_ket_qua:9', 'mgmt:3', 'bao-ph:4'], 'khoá dòng');
+    const b = (khoa: string, cung?: number[]) => ({ khoa, ten: `Bước ${khoa}`, trangThai: 'dang', viec: { loai: 'bao_ph', id: 1, ...(cung && { cung }) } });
+    bang([b('bp:1'), b('bp:1:l2'), b('bp:1', [1, 2]), b('bp:1', [1])].map((x) => tuyenN.laNutDauKhung(x)), [true, false, false, true], 'bước nào thành nút');
+  });
 
   check('D74-9 · Cờ chỉ ở đường đọc một tuyến; số câu đọc không tăng theo số bước', thu(() => {
     const x = xuLy();
