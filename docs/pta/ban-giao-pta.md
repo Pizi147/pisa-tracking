@@ -1,8 +1,8 @@
 # Bàn giao PTA Plan · 31/12/2026
 
-Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên đang làm: `local_48f934c6-86af-425f-83ee-397825924d99`. Tệp và git khác nhau thì tin git.
+Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên đang làm: `local_76ab9878-c676-4531-aa13-25d62d92b11f` (nhận 31/12 14:05; phiên cũ `local_48f934c6…` còn nối nên app chưa cho cất, thử lại). Tệp và git khác nhau thì tin git.
 
-Số kế tiếp: luật **N588** · **Đợt 78** · luật cứng **K32** · sổ tay **C24, F26**.
+Số kế tiếp: luật **N589** · **Đợt 78** · luật cứng **K32** · sổ tay **C24, F26**.
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -28,7 +28,10 @@ Remote Control: 28/12 chủ SP từ chối bật, nên không tự bật, chờ 
 0. **Đợt 67, 69, 70, 71a, 71b, 72, 73 vào main 31/12, một PR (#3716), kiểm đầy đủ đạt 11.500 phép, CÓ migrate (cột `luot_lop` của 67a; tên bậc RF của 69), chưa deploy.** Kế hoạch và bàn giao từng đợt ở `docs/superpowers/specs/2026-12-30-dot-67/`, `-dot-69-bac-rf/`, `-dot-70-admin-nhan-tin/`, `-dot-71-sua-loi-ra/`, `-dot-72-viec-con-du-thong-tin/`, `-dot-73-tach-viec-ph/`.
 0a. **Đêm 31/12 (N576): Đợt 74, 75a, 75b, 75d, cả Đợt 71 và N577 đến N580 vào main 31/12, ba PR: #3719, #3720, #3721 (`a97eab832`), kiểm đầy đủ đạt 11.819 phép, không migrate, chưa deploy.** Kế hoạch đêm: `docs/superpowers/specs/2026-12-31-dem/ke-hoach.md`; bàn giao từng phần `ban-giao-71*.md`. Chưa ai bấm thử theo vai (N399).
 0b. **VIỆC ĐẦU TIÊN: Đợt 76, 77**, kế hoạch viết xong: `docs/superpowers/specs/2026-12-31-dot-76/ke-hoach.md` (bảng chia việc, chỗ sửa, model, câu còn chờ). Luật N581 đến N585.
-   - Chủ SP đã duyệt mọi câu ở N581, nên 76a, 76b, 76c mở ngay: ba phiên code, không chung tệp, Opus · high.
+   - **Đang chạy từ 31/12 14:10, nền main `03537e5c2`, Opus · high, không push, PTA ghép:** 76a `local_76bb13c8-a0d9-4a59-83f3-d962cd20b90b` (nhánh `claude/dot-76a-quyen-xem-c69201`, chỗ làm `dot-70-admin-nhan-tin-e15b53`) · 76b `local_9af131bc-7eef-43e9-bb25-768ac2bdd2b7` (`claude/dot-76b-nguoi-nghi-b1996a`, `dot-65a-7788e3`) · 76c `local_3127e678-3009-45c5-a10b-927a961e81ff` (`claude/dot-76c-qua-han-a6aad9`, `dot-69-bac-rf-1547e3`).
+   - PTA chốt: bảng nhớ TVV cũ (76a) ghi bằng trigger trên `students`, nên 76a không đụng `xoaTaiKhoan.ts` của 76b.
+   - 77b, 77d chưa mở vì bộ nhớ trống 2,7 GB; mở khi một phiên Đợt 76 xong. Tách tệp: `SuaCaLopPanel.tsx`, `suaCaLop.ts` (cả bỏ dấu * ở lý do đổi Target) thuộc 77d; 77b không đụng hai tệp Bàn giao của 77c.
+   - Cụm tham khảo 17a đã duyệt (N588). Trợ lý của PTA đang vẽ mẫu bộ quy ước chung `thiet-ke/v80/quy-uoc.html`. Câu 26 xong 31/12: bản chép 25/12, xét 225 lộ trình, không thấy lô dán nào lệch cột W, chỉ 2 HV lớp UB FT 23 Overall không khớp, tệp đã gửi chủ SP; dòng không có Overall (như BC FT 50) không kiểm được.
    - Đợt 77: chủ SP DUYỆT mười trang mẫu 31/12 (N587), code được ngay theo bảng chia việc. Báo cáo PH thêm cụm tham khảo từng kỹ năng (mục 17a): vẽ thêm vào mẫu, gửi ảnh trước khi code riêng phần đó. Lưới dán HV làm đơn giản, ba bước (mục 23). Sửa Target có ô lý do, không bắt buộc (N586).
    - PTA tự làm song song: danh sách HV nghi sai điểm cột W (câu 26, tệp có tên HV để ngoài kho) · vẽ mẫu bộ quy ước chung (câu 10).
    - Người vẽ mẫu, `SendMessage` không gọi được từ phiên mới; nguồn dựng ở `C:/Users/Admin/AppData/Local/Temp/claude/s/871125321683/scratchpad/ve-a`, `ve-b`, `ve-c` (`build.mjs` / `dung.mjs`, chụp bằng `chup.mjs`).
