@@ -6,8 +6,8 @@
 import { THAM_SO_TOI_DA, db, theoLo } from '../db.ts';
 import { LOP_GAN_NHAT_ORDER } from '../yThuc/access.ts';
 import { soTenViet } from '../../../shared/domain/tenViet.ts';
-import { DA_HUY_THAT_SQL,
-  ASSESSED_SKILLS, MON_GOP, diemW12, HUONG_TIEP_TK_NHAN, LY_DO_DONG_NHAN, PERMISSIONS, chuKetQuaKyThi, ketQuaKyThi, ketQuaThiThat, type KetQuaKyThi, kyThiCuaChuongTrinh, khoangTuan, tuanDauLt, luotDaiDien, tenMonNgan, tuanLich,
+import { O_TRONG, chuPhanTram, DA_HUY_THAT_SQL,
+  ASSESSED_SKILLS, MON_GOP, RATIO_PASS_THRESHOLD, daiCuoiKhoa, type DaiCuoiKhoa, diemW12, HUONG_TIEP_TK_NHAN, LY_DO_DONG_NHAN, PERMISSIONS, chuKetQuaKyThi, ketQuaKyThi, ketQuaThiThat, type KetQuaKyThi, kyThiCuaChuongTrinh, khoangTuan, tuanDauLt, luotDaiDien, tenMonNgan, tuanLich,
   type HuongTiepTk, type LyDoDong, ATTEMPT_KIND_LABEL, nhanBaiThuong, tenRoute, xepLuot } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notFound } from '../util.ts';
@@ -25,7 +25,7 @@ type Tone = 'ok' | 'soon' | 'late' | 'muted';
 /** R1-EN-2: `ovr` = Overall thi thật FT — web ghép "Thi thật {ovr}" bằng t() (câu `chinh` giữ cho web cũ). */
 export type KetQuaGon = { chinh: string; tone: Tone; phu?: string; kyThi?: KetQuaKyThi; ovr?: number };
 
-const phanTram = (x: number) => `${Math.round(x * 100)}%`;
+const phanTram = (x: number) => chuPhanTram(x * 100);
 const nhanHuong = (h: string | null): string | null => (h && h !== 'khong_ro' ? HUONG_TIEP_TK_NHAN[h as HuongTiepTk] ?? null : null);
 /** P7: lộ trình "Khác" hiện tên đã ghi (`route_ten` ở lộ trình — bản chụp chỉ giữ mã). */
 const tenLoTrinh = (b: { route: string | null; programme_name: string | null }, routeTen?: string | null) => (b.route ? `Fast Track · ${tenRoute({ route: b.route, route_ten: routeTen })}` : b.programme_name ?? 'Lộ trình');
@@ -74,7 +74,7 @@ function ketQuaSong(c: any, attempts: any[], scores: Map<number, any[]>, lich: M
     const nguong = nguongDatLop(a.class_id, nc.maCt);
     const t = tinhLuot({ ...nc, nguong }, a, a.target_at_attempt ?? null, rows, [], false, lich.get(a.id));
     if (laFt) {
-      return { chinh: `MT${a.attempt_no} · ${t.overall !== null ? fmtBand(t.overall) : '—'}`, tone: t.sos && t.sos > 0 ? 'soon' : 'ok', phu: t.sos && t.sos > 0 ? `SOS ${t.sos}` : undefined };
+      return { chinh: `MT${a.attempt_no} · ${t.overall !== null ? fmtBand(t.overall) : O_TRONG}`, tone: t.sos && t.sos > 0 ? 'soon' : 'ok', phu: t.sos && t.sos > 0 ? `SOS ${t.sos}` : undefined };
     }
     if (t.tyLeTong !== null) return { chinh: phanTram(t.tyLeTong), tone: nguong === 0 ? 'muted' : t.tyLeTong >= nguong ? 'ok' : 'soon' };
   }
@@ -146,12 +146,16 @@ export type DongLuotTongKet = {
   attemptNo: number; kind: string; nhan: string; lop: string | null; tuan: string | null; trangThai: string; huyLyDo: string | null; huyPhan: boolean;
   kyNang: { k: string; nhan: string; diem: number | null; tong: number | null; dat: boolean | null }[];
   overall: number | null; kyVong: number | null; sos: number | null; tyLe: number | null; ketQua: string | null;
+  /** N590, lớp thường: "Đạt từ" của lớp của lượt · dải của bài Cuối khoá — để tô màu %. */ nguong: number | null; dai: DaiCuoiKhoa | null;
 };
 
 const NHAN_LUOT: Record<string, string> = ATTEMPT_KIND_LABEL;
 const KN_FT_BANG = [...ASSESSED_SKILLS, 'writing1', 'writing2'] as const;
 
-function gomLuot(rows: any[], maCt: string | null, laFt: boolean, homNay: string): DongLuotTongKet[] {
+/** Dòng `ban_chup_luot` kèm ngưỡng của lớp của lượt — cùng câu. */
+const LUOT_CHUP_SQL = 'SELECT l.*, (SELECT c.nguong_dat FROM classes c WHERE c.id = l.class_id) AS lop_nguong FROM ban_chup_luot l';
+function gomLuot(rows: any[], b: { programme_code: string | null; ty_le_cuoi_khoa: number | null; dai_cuoi_khoa: string | null }, laFt: boolean, homNay: string): DongLuotTongKet[] {
+  const maCt = b.programme_code;
   const theo = new Map<number, any[]>();
   for (const r of rows) { const k = r.attempt_id ?? -r.id; theo.set(k, [...(theo.get(k) ?? []), r]); }
   /* Rà 11/11 G4-19: lộ trình đã đóng — lượt CHƯA THI ở tương lai (còn `planned`, chưa điểm nào; vd mở Lộ trình mới) không phải kết quả của lộ trình → không liệt kê. */
@@ -162,11 +166,13 @@ function gomLuot(rows: any[], maCt: string | null, laFt: boolean, homNay: string
     const ds = theo.get(a.attempt_id ?? -a.id)!;
     /* Chủ SP 12/11: FT giữ cả dòng thô W1 · W2 của bản chụp (bảng MT tách W1 · W2); W gộp vẫn có cho kết luận / Tổng kết lớp. */
     const kn = ds.filter((r) => (laFt ? (KN_FT_BANG as readonly string[]).includes(r.ky_nang) : true));
+    const nguong = laFt ? null : a.class_id ? a.lop_nguong ?? RATIO_PASS_THRESHOLD : nguongDatLop(null, maCt);
     return {
       attemptNo: a.attempt_no, kind: a.kind, nhan: laFt ? `MT${a.attempt_no}` : tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? (a.kind === 'checkpoint' ? nhanBaiThuong(a.kind, a.attempt_no) : NHAN_LUOT[a.kind] ?? a.kind), lop: a.class_code, tuan: a.tuan_bat_dau ? tuanLich(a.tuan_bat_dau, homNay) : null,
       trangThai: a.trang_thai, huyLyDo: a.huy_ly_do, huyPhan: a.trang_thai !== 'cancelled' && kn.some((r) => r.bo_qua === 1),
       kyNang: kn.map((r) => ({ k: r.ky_nang, nhan: laFt ? (r.ky_nang === 'writing1' ? 'W1' : r.ky_nang === 'writing2' ? 'W2' : r.ky_nang[0].toUpperCase()) : tenMonNgan(maCt ?? '', r.ky_nang), diem: r.diem, tong: r.diem_tong, dat: r.dat === null ? null : !!r.dat })),
       overall: a.overall, kyVong: a.ky_vong, sos: a.sos, tyLe: a.ty_le_tong, ketQua: a.ket_qua,
+      nguong, dai: laFt || a.kind !== 'final' || a.ty_le_tong == null ? null : a.ty_le_tong === b.ty_le_cuoi_khoa && b.dai_cuoi_khoa ? b.dai_cuoi_khoa as DaiCuoiKhoa : daiCuoiKhoa(a.ty_le_tong, nguong!),
     };
   });
 }
@@ -184,7 +190,7 @@ export function tongKetLoTrinh(p: Principal, cycleId: number) {
   const hv = conn.prepare('SELECT id, full_name FROM students WHERE id = ?').get(c.student_id) as any;
   const homNay = demoToday();
   const laFt = !!b.route;
-  const luot = gomLuot(conn.prepare('SELECT * FROM ban_chup_luot WHERE ban_chup_id = ? ORDER BY attempt_no, id').all(b.id) as any[], b.programme_code, laFt, homNay);
+  const luot = gomLuot(conn.prepare(`${LUOT_CHUP_SQL} WHERE l.ban_chup_id = ? ORDER BY l.attempt_no, l.id`).all(b.id) as any[], b, laFt, homNay);
   /* OV-3c: Kết quả đầu ra QL chốt SAU khi đóng lộ trình (thường gặp: MT0 sau ngày chuyển) không có trong bản chụp → đọc dòng hiện tại, bản chụp làm dự phòng. */
   const kv = !laFt && b.class_id
     ? conn.prepare('SELECT ky_vong_dat, ky_vong_nguyen_nhan, ky_vong_mon FROM lo_trinh_tiep_theo WHERE student_id = ? AND class_id = ? AND ky_vong_dat IS NOT NULL').get(c.student_id, b.class_id) as any
@@ -217,7 +223,7 @@ export function tongKetLoTrinh(p: Principal, cycleId: number) {
           nhan: daCoKq ? (b.ket_luan === 'reached' ? 'Đạt Target' : b.ket_luan === 'not_reached' ? 'Chưa đạt Target' : '') : kq!.nhan, ketLuan: b.ket_luan as string | null,
           choNhap: !khongCoThi && !daCoKq && (kq!.nhan === 'Chờ kết quả thi thật' || kq!.nhan === 'Chờ đủ 4 kỹ năng'),
           coTheNhap: !khongCoThi && coTheNhapThiThat(p, { id: cycleId, student_id: c.student_id }) }
-      : { loai: 'thuong' as const, tyLe: b.ty_le_cuoi_khoa as number | null, dai: b.dai_cuoi_khoa as string | null, kyVongDat: kqdr ? kqdr.dat : null, kqdr, ...kemTenBai(b.class_id, 'final', null) },
+      : { loai: 'thuong' as const, tyLe: b.ty_le_cuoi_khoa as number | null, dai: b.dai_cuoi_khoa as string | null, nguong: luot.filter((x) => x.kind === 'final' && x.tyLe !== null).at(-1)?.nguong ?? null, kyVongDat: kqdr ? kqdr.dat : null, kqdr, ...kemTenBai(b.class_id, 'final', null) },
     huongTiep: { khoa: b.huong_tiep as string, nhan: nhanHuong(b.huong_tiep) },
     /** OV-8a: mục Bước tiếp (FT có kết quả thi thật) — null khi không có. */
     buocTiep: laFt ? trangThaiBuocTiep(p, cycleId) : null,
@@ -246,7 +252,7 @@ export function tongKetLop(p: Principal, classId: number) {
   }, THAM_SO_TOI_DA - 1);   // câu còn một tham số classId → ≤ 900
   const idBc = [...bcCua.values()].map((b) => b.id as number);
   theoLo(idBc, (lo, ph) => {
-    for (const l of conn.prepare(`SELECT * FROM ban_chup_luot WHERE ban_chup_id IN (${ph}) AND class_id = ? ORDER BY attempt_no, id`).all(...lo, classId) as any[]) {
+    for (const l of conn.prepare(`${LUOT_CHUP_SQL} WHERE l.ban_chup_id IN (${ph}) AND l.class_id = ? ORDER BY l.attempt_no, l.id`).all(...lo, classId) as any[]) {
       luotCua.set(l.ban_chup_id, [...(luotCua.get(l.ban_chup_id) ?? []), l]);
     }
   }, THAM_SO_TOI_DA - 1);
@@ -254,7 +260,7 @@ export function tongKetLop(p: Principal, classId: number) {
   const dong = hv.map((h) => {
     const b = bcCua.get(h.id);
     if (!b) return { studentId: h.id as number, ten: h.ten as string, loTrinhId: null as number | null, roiSom: true, dauVao: null, target: null, soLuot: 0, luotCuoi: null, thiThat: null, ketLuan: null, huongTiep: null, giuaKhoa: null, cuoiKhoa: null };
-    const luot = gomLuot(luotCua.get(b.id) ?? [], b.programme_code, !!b.route, homNay);
+    const luot = gomLuot(luotCua.get(b.id) ?? [], b, !!b.route, homNay);
     const goc = { studentId: h.id as number, ten: h.ten as string, loTrinhId: b.cycle_id as number | null, roiSom: false, dauVao: b.dau_vao as number | null, target: b.target as number | null };
     if (b.route) {
       const dd = luotDaiDien(luot.map((x) => ({ ...x, huy: x.trangThai === 'cancelled' })));
@@ -269,7 +275,7 @@ export function tongKetLop(p: Principal, classId: number) {
     const giua = luot.find((x) => x.kind === 'progress'); const cuoi = luot.find((x) => x.kind === 'final');
     const gon = (x: DongLuotTongKet | undefined) => (x && x.trangThai !== 'cancelled' ? { dat: x.kyNang.filter((m) => m.dat === true).length, tong: x.kyNang.length, tyLe: x.tyLe, huy: false } : x ? { dat: 0, tong: 0, tyLe: null, huy: true } : null);
     return { ...goc, soLuot: luot.filter((x) => x.trangThai !== 'cancelled').length, luotCuoi: null, thiThat: null, ketLuan: null,
-      huongTiep: nhanHuong(b.huong_tiep), huongKhoa: b.huong_tiep as string, giuaKhoa: gon(giua), cuoiKhoa: cuoi ? { ...gon(cuoi)!, dai: b.dai_cuoi_khoa as string | null } : null };
+      huongTiep: nhanHuong(b.huong_tiep), huongKhoa: b.huong_tiep as string, giuaKhoa: gon(giua), cuoiKhoa: cuoi ? { ...gon(cuoi)!, dai: b.dai_cuoi_khoa as string | null, nguong: cuoi.nguong } : null };
   }).sort((x, y) => Number(x.roiSom) - Number(y.roiSom) || soTenViet(x.ten, y.ten));   // L41 (N123)
   const dem = (f: (d: any) => boolean) => dong.filter((d) => !d.roiSom && f(d)).length;
   return {

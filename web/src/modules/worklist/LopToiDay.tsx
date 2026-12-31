@@ -9,6 +9,7 @@ import { useDienThoai } from '../../ui/TheDong.tsx';
 import { type OPtGv } from '@shared/domain/index.ts';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
+import { OTrong } from '../../ui/Nhan.tsx';
 
 type DongDay = {
   classId: number; code: string; khung: 'ft' | 'thuong'; route: string | null; ct: string | null; kyNang: string[]; tuanHoc: string | null;
@@ -56,7 +57,7 @@ export function LopChuNhiem({ api }: { api: ApiHaiKhoi }) {
     if (c.key === 'duoi') return o(l.khung, l.classId, 'duoiKyVong', l.duoiKyVong, `${l.code} · ${nhanDuoi}`);
     if (c.key === 'sos') {
       /* TQ-GON (M4): lớp thường không có SOS — 375 bỏ cả hàng "SOS hiện tại" trống của thẻ (Bang bỏ hàng riêng khi ô null). */
-      if (!l.sosMuc) return dienThoai ? null : <span className="text-slate-500">—</span>;
+      if (!l.sosMuc) return dienThoai ? null : <OTrong />;
       if (!l.sosMuc.some((n) => n > 0)) return <span className="tabular-nums text-slate-500">0</span>;
       /* SOS một kiểu (như Lớp cần chú ý QL): chip mức + số HV ngoài chip — bấm số → em của mức đó. */
       return <SosDem muc={l.sosMuc} o={(i, n) => o(l.khung, l.classId, `sos${i + 1}`, n, `${l.code} · SOS ${i + 1}`)} />;

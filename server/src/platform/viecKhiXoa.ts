@@ -4,7 +4,7 @@
  */
 import { db, tx } from '../db.ts';
 import type { KqChuyen } from '../cases/owner.ts';
-import { demDongViec, donViDem, dongCuaToi, khopLocNhanh, laDuyetHanVh, laViecChamCheo, soSanhLop, tenMon, type DongViecChuyen, type ViecChuyen } from '../../../shared/domain/index.ts';
+import { O_TRONG, demDongViec, donViDem, dongCuaToi, khopLocNhanh, laDuyetHanVh, laViecChamCheo, soSanhLop, tenMon, type DongViecChuyen, type ViecChuyen } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { nowIso } from '../util.ts';
 import { loadPrincipal, type Principal } from '../permissions.ts';
@@ -70,7 +70,7 @@ function casePaCua(kq: KqChuyen | null): DongViecChuyen[] {
   if (!kq) return [];
   const pa = kq.ds.filter((m) => m.k === 'p').map((m) => m.moi), moi = kq.ds.filter((m) => m.k === 'n').length;
   const ten = new Map((pa.length ? db().prepare('SELECT id, full_name FROM users WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(pa)) as any[] : []).map((u) => [u.id as number, u.full_name as string]));
-  const dem = [...new Set(pa)].map((id) => ({ ai: ten.get(id) ?? '—', so: pa.filter((x) => x === id).length })).sort((a, b) => b.so - a.so);
+  const dem = [...new Set(pa)].map((id) => ({ ai: ten.get(id) ?? O_TRONG, so: pa.filter((x) => x === id).length })).sort((a, b) => b.so - a.so);
   const den = [{ ai: 'Head làm thay', so: (kq.soCaseGiu ?? 0) - moi }, { ai: 'Chờ người mới', so: moi }].filter((x) => x.so > 0);
   return [{ nhan: 'Case', so: kq.soCaseGiu ?? 0, den }, { nhan: 'PA', so: pa.length, den: dem }].filter((x) => x.so > 0);
 }

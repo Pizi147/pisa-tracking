@@ -12,7 +12,7 @@ import { useLoiForm } from '../../ui/loiForm.tsx';
 import { ChuDich } from '../../ui/ChuDich.tsx';
 import { KhoaNho } from '../cases/FormPa.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { BAI_LOP_NHAN_XET_TOI_DA, BAI_LOP_TEN_TOI_DA, BAI_LOP_THANG_TOI_DA, kiemBand, kieuBai, type KieuBai, mondayOfDate, tenMon, tenMonNgan } from '@shared/domain/index.ts';
+import { O_TRONG, BAI_LOP_NHAN_XET_TOI_DA, BAI_LOP_TEN_TOI_DA, BAI_LOP_THANG_TOI_DA, kiemBand, kieuBai, type KieuBai, mondayOfDate, tenMon, tenMonNgan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { OVERALL, type ChonKn } from './hoSo/duLieuKn.ts';
 import { GhiVaoLtCu, LoTrinhCu } from './hoSo/loTrinhCu.tsx';
@@ -172,7 +172,7 @@ export function TienDoTrenLop({ studentId, lopNay, chon, ct, homNay, tenKn, anKh
                   <div className="hs-nx-mo">
                     {bai ? (bai.nhanXet ? <div className="hs-loi"><ChuDich chu={bai.nhanXet} nguon={{ bang: 'bai_tren_lop', id: bai.id, cot: 'nhan_xet' }} /></div> : <p className="mo-nhat">{t('Chưa có nhận xét')}</p>)
                       : <div className="hs-loi"><ChuDich chu={(d as GopY).noiDung} nguon={{ bang: 'gop_y_tuan', id: d.id, cot: 'noi_dung' }} /></div>}
-                    <p className="hs-doc-chan"><span>{(bai ? bai.suaBoi ?? bai.ghiBoi : d.ghiBoi) ?? '—'}</span>
+                    <p className="hs-doc-chan"><span>{(bai ? bai.suaBoi ?? bai.ghiBoi : d.ghiBoi) ?? O_TRONG}</span>
                       {bai?.sua && <button type="button" className="hs-nut-chu" onClick={() => setSuaBai(bai.id)}>{t('Sửa')}</button>}</p>
                   </div>
                 )}

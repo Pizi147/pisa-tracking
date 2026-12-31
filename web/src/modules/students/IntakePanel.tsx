@@ -15,7 +15,7 @@ import { Field, LoiTaiNho, Outcome, Th } from '../../ui/ui.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { NUT_DONG_NHO } from '../../ui/khungPanelChung.ts';
 import { ChonLop, phuLop, tuanHoc } from '../../ui/ChonLop.tsx';
-import {
+import { O_TRONG,
   chuanOTarget, cotLuoiNhap, docEmail, docNgayNhap, dsLoi, duongDotTest, hienONgay, nhanCotNhap, tuanBatDauMacDinh, type CotNhap, type VanDeNhap,
   kyThiCuaChuongTrinh, maLoTrinhNgan, maLoTrinhNhap, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, type CotLuoi, type ViecSeGiao,
 } from '@shared/domain/index.ts';
@@ -27,6 +27,7 @@ import type { ViecSinh } from '@shared/domain/index.ts';
 import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 import { cotDanThem, ngayGon, type BoiCanhDan, type HvDan, type KhopDan } from '@shared/domain/danBang.ts';
 import { BangDan, chotODangGo, chuDan, moVungDan, nhieuO, type VungDan } from './BangDan.tsx';
+import { OTrong } from '../../ui/Nhan.tsx';
 
 /** Một dòng của lưới: chữ thô như người nhập gõ/dán — máy chủ đọc và kiểm lại (ngày `dd/mm/yyyy`, email, band). */
 /** TVV-THEM: `consultantUserId` không có = theo máy chủ (cột chữ dán / người thêm là TVV); '' = để trống; số = TVV đã chọn. */
@@ -77,7 +78,7 @@ const GOI_Y_COT: Partial<Record<CotNhap, string>> = {
   fullName: t('HV đã có hồ sơ thì dùng Chuyển lớp, không tạo mới.'),
   baselineScore: t('Đủ L R W S thì Overall tự tính'),   // N195: đủ ô thì máy chủ tự tính (`docDauVao`)
   entryWriting: t('W gộp trên phiếu IELTS. Có đủ W1 + W2 thì W tính từ hai bài, ô này bỏ qua.'),
-  entryGrammar: t('Chữ tự do, tối đa 20 ký tự — vd 35/50, 70%. Không tính vào Overall.'),
+  entryGrammar: t('Chữ tự do, tối đa 20 ký tự — vd 35/50, 70 %. Không tính vào Overall.'),
   target: t('Band 0–9, bước 0,5. Không cam kết đầu ra: thêm KCK (vd 6.5 KCK) — có kỳ vọng MT, không SOS. Trống = chưa có Target. Lớp thường: chỉ theo dõi.'),
   examDate: t('Gõ dd/mm/yyyy nếu đã biết ngày, mm/yyyy nếu mới biết tháng.'),
   daThiToiMt: t('HV cũ đã thi tới MT mấy ngoài web — web tạo sẵn MT cũ để nhập bù. Trống = HV mới.'),
@@ -521,7 +522,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                                 {LO_TRINH_NHAP.map((k) => <option key={k} value={k}>{maLoTrinhNgan(k)}</option>)}
                               </select>
                             ) : c.key === 'soMt' && ltKhac ? (
-                              <span className="block text-right text-slate-500">—</span>
+                              <span className="block text-right text-slate-500">{O_TRONG}</span>
                             ) : c.key === 'startWeek' ? (   /* chữ gõ sai, dán sai nằm trong lưới (`chuSai`): mở bảng dán không mất, máy chủ vẫn chặn dòng đó */
                               <span className={phang ? 'lh-ngay' : undefined}><ONgay gon kieu="tuan" value={ISO_NGAY.test(giaTriTuan) ? giaTriTuan : ''} chuSai={ISO_NGAY.test(giaTriTuan) ? null : giaTriTuan} onSai={(v) => setCell(i, 'startWeek', v)} loc ariaLabel={nhan} invalid={loiO}
                                 onChange={(v) => setCell(i, 'startWeek', v === tuanChung ? '' : v)} /></span>
@@ -559,7 +560,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                           khongKhop={(go) => t('Không có tư vấn viên khớp “{go}”', { go })} />
                       </td>
                       <td className="td lh-tt px-2 py-1.5 whitespace-nowrap text-xs">
-                        {dongTrong(r) || !pv ? <span className="text-slate-500">—</span>
+                        {dongTrong(r) || !pv ? <OTrong />
                           : ds.length === 0 ? <span className="text-ok">✓ {t('Sẵn sàng')}</span>
                           : (
                             <button type="button" aria-expanded={mo} onClick={() => setMoDong(mo ? null : i)}

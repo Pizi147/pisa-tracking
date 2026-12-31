@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { t } from '@shared/i18n/index.ts';
-import { ChipHan, lopBadgeHan } from '../../ui/Nhan.tsx';
+import { OTrong, ChipHan, lopBadgeHan } from '../../ui/Nhan.tsx';
 import type { YThucHocVien } from './kieu.ts';
 
 /**
@@ -47,7 +47,7 @@ export function CanLamEm({ x, onXem, laQl = false }: {
   laQl?: boolean;
 }) {
   /* NH4 (chủ SP 24/11): hạn chỉ là NGÀY dd/mm/yyyy tô màu chữ — không badge nền, không "Quá hạn n ngày" / "Phải xử lý" / "còn n ngày". */
-  const hanChu = (h: string | null) => h ? <ChipHan loai="xu-ly-vi-pham" han={h} /> : <span className="text-slate-500">—</span>;
+  const hanChu = (h: string | null) => h ? <ChipHan loai="xu-ly-vi-pham" han={h} /> : <OTrong />;
   const o = (bv: ReactNode) => <span className="flex flex-col items-start gap-1.5">{bv}</span>;
   if (x.deXuat) {
     const dx = x.deXuat;
@@ -57,7 +57,7 @@ export function CanLamEm({ x, onXem, laQl = false }: {
     case 'qua_han': return o(hanChu(x.han ?? x.hanXem));
     case 'bat_buoc': return o(hanChu(x.han));
     case 'moi': return o(<><BadgeViec tong="xem">{t('Chờ xử lý')}</BadgeViec>{x.hanXem && <ChipHan loai="xu-ly-vi-pham" han={x.hanXem} />}</>);
-    default: return <span className="text-slate-500">—</span>;
+    default: return <OTrong />;
   }
 }
 

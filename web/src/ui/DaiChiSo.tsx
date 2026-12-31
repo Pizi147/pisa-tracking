@@ -35,4 +35,4 @@ export function SoDen({ n, to }: { n: number; to: string }) {
 }
 
 /** Số không bấm (0, đang tải "…", hay ô chỉ đếm như "Việc" ở trang đang là Công việc). */
-export const SoTinh = ({ n }: { n: ReactNode }) => <span className={n === 0 || n === O_TRONG || n === '—' ? 'dai-cs-0' : 'dai-cs-so'}>{n}</span>;
+export const SoTinh = ({ n }: { n: ReactNode }) => <span className={n === 0 || n === O_TRONG ? 'dai-cs-0' : 'dai-cs-so'}>{n}</span>;

@@ -10,7 +10,7 @@ import os from 'node:os';
 
 process.chdir(new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 const TSC = createRequire(import.meta.url).resolve('typescript/bin/tsc');
-const KIEM = ['esbuild', 'hook', 'band', 'ten-hv', 'chu-em', 'trao-doi-ph', 'css', 'hop-neo', 'khuon-panel'];
+const KIEM = ['esbuild', 'hook', 'band', 'ten-hv', 'chu-em', 'trao-doi-ph', 'css', 'hop-neo', 'khuon-panel', 'quy-uoc --chat --phan 78a,78b'];   // N589: xong 78c, 78d thì bỏ `--phan`
 const RAM_DU_GB = 3;
 const t0 = Date.now();
 const ket = [];
@@ -54,7 +54,7 @@ if (await buoc('build:server', TSC, '-p', 'tsconfig.build.json')) {
     if (coNhomCuoi) await buoc('sqld', 'dist-server/server/src/tests/sqld.run.js');
   };
   /* `kiem-*` chỉ đọc mã nguồn (không đọc dist-server, không ghi tệp) nên chạy cùng ai cũng được; để nối nhau cho nhẹ máy, vẫn xong trước tsc. */
-  const kiem = async () => { for (const t of KIEM) await buoc(`kiem-${t}`, `scripts/kiem-${t}.mjs`); };
+  const kiem = async () => { for (const [t, ...co] of KIEM.map((x) => x.split(' '))) await buoc(`kiem-${t}`, `scripts/kiem-${t}.mjs`, ...co); };
   const tscWeb = () => buoc('tsc web', TSC, '-p', 'tsconfig.web.json', '--noEmit');
 
   const ramGb = os.freemem() / 2 ** 30;

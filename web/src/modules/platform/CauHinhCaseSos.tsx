@@ -13,6 +13,7 @@ import { t } from '@shared/i18n/index.ts';
 import type { LoaiCauHinh, MocSos, NguyenNhan, PhuongAn, ThayDoi } from '@shared/domain/index.ts';
 import { BangNguyenNhan, BangPhuongAn } from './cauHinh/BangDanhSach.tsx';
 import { MocSosFt, MocSosThuong } from './cauHinh/BangMoc.tsx';
+import { O_TRONG } from '@shared/domain/index.ts';
 
 export type Ban<T> = { id: number; du_lieu: T };
 export type DongNhatKy = { id: number; loai: LoaiCauHinh; luc: string; nguoi: string | null; thayDoi: ThayDoi[]; khoiPhucTu: number | null };
@@ -126,7 +127,7 @@ export function CauHinhCaseSos() {
             {nk.slice(0, 8).map((d) => (
               <li key={d.id} className="grid gap-0.5 border-t py-2.5 first:border-t-0" style={{ borderColor: 'var(--line)' }}>
                 <span className="text-[12px] font-semibold text-slate-500">{d.khoiPhucTu !== null ? t('Khôi phục') : d.thayDoi.length > 1 ? t('{n} thay đổi', { n: d.thayDoi.length }) : t(VIEC_CHU[d.thayDoi[0]?.viec ?? 'sua'] as any)}</span>
-                <span className="text-sm text-slate-100">{d.thayDoi.map(chuDoi).join(' · ') || '—'}</span>
+                <span className="text-sm text-slate-100">{d.thayDoi.map(chuDoi).join(' · ') || O_TRONG}</span>
                 <span className="flex flex-wrap items-center gap-2 text-[13px] text-slate-400">
                   <span className="tabular-nums">{d.nguoi ?? t('Hệ thống')} · {fmtDateTime(d.luc)}</span>
                   {!chiXem && d.id !== data[loai].id && (

@@ -97,7 +97,7 @@ export async function runPrDot62kTests(t: YThucTestKit) {
     bang([lan(id).so_buoi, lan(id).buoi_du_kien], [2, 5], 'sửa chữ');
     cases.suaKetQua(QL, lan(id).id, kq({ outcome: 'improved', soBuoi: 3, buoi: [{ ...dong, soBuoi: 3 }] })); xoaNho();
     bang([lan(id).outcome, lan(id).so_buoi, lan(id).buoi_du_kien], ['improved', 3, 5], 'đổi lựa chọn');
-    bang(cases.caseDetail(QL, cid).followups.filter((f: any) => f.interventionId === id).map((f: any) => d.abBuoi(f.soBuoi, f.buoiDuKien)), ['3\u00a0/\u00a05\u00a0buổi'], 'Lịch sử');
+    bang(cases.caseDetail(QL, cid).followups.filter((f: any) => f.interventionId === id).map((f: any) => d.abBuoi(f.soBuoi, f.buoiDuKien)), ['3/5\u00a0buổi'], 'Lịch sử');
   }));
 
   check('D62k-7 · Bổ trợ miễn phí có tổng do hệ thống đặt: lần cuối vẫn theo số buổi đã ghi (web giữ phép so)', () => {

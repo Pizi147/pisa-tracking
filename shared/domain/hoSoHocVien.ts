@@ -9,7 +9,7 @@
  *   đếm vi phạm theo nhóm             → `demTheoNhomViPham`   (Task 4)
  *   tiến độ Case, việc tiếp của PA    → `tienDoCase`, `viecTiepPhuongAn` (Task 6)
  */
-import { ATTEMPT_SKILL_UNITS, CHUA_CO_HAN, deadlineView, type DeadlineKind } from './display.ts';
+import { chuPhanTram, ATTEMPT_SKILL_UNITS, CHUA_CO_HAN, deadlineView, type DeadlineKind } from './display.ts';
 import { NHAN_TRANG_THAI } from './trangThai.ts';
 import { ngay, tuanLich } from './hienThiNgay.ts';
 import { nhanLichThi, type LichThi } from './lichThiOv15f.ts';
@@ -283,7 +283,7 @@ export function cauTomTat(i: DauVaoCau): ManhCau[] {
   let m1: ManhCau | null = null;
   if (!k) m1 = hoTro ? { ...hoTro, tone: null } : null;
   else if (k.ratio) {
-    const dau = k.phanTram !== null ? { chu: `${k.dau} ${k.phanTram}%` }
+    const dau = k.phanTram !== null ? { chu: `${k.dau} ${chuPhanTram(k.phanTram)}` }
       : k.soDat === null ? kem('{dau} {a}/{b} môn có điểm', { dau: k.dau, a: k.coDiem ?? 0, b: k.soMon }) : kem('{dau} {dat}/{mon} môn đạt', { dau: k.dau, dat: k.soDat, mon: k.soMon });
     m1 = { ...(k.monTruot.length ? kem('{dau}: không đạt {ds}', { dau, ds: noiVaK(k.monTruot) }) : dau), tone: k.monTruot.length ? 'warn' : null };
   } else if (k.kck && k.kckDuoi) m1 = { ...voiHoTro(kem(kckRieng ? '{dau} dưới kỳ vọng' : '{dau} dưới kỳ vọng · KCK', { dau: k.dau })), tone: null };   // OV-9: không SOS, không màu; mảnh 0 đã nói KCK thì không lặp

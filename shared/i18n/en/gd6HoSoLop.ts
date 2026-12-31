@@ -3,7 +3,7 @@ import type { Dich } from '../en.ts';
 
 export const EN_GD6_HO_SO_LOP = {
   'Giáo viên của lớp': 'Class teachers',
-  'đạt từ {x} %': 'pass from {x} %',
+  'đạt từ {x}': 'pass from {x}',
   // XM-K6: Kết quả PA lớp thường
   'bạn còn': 'you have',
   'Cả lớp đủ': 'Class complete',

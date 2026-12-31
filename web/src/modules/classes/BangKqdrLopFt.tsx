@@ -4,7 +4,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { NhanKq } from '../../ui/Nhan.tsx';
+import { OTrong, NhanKq } from '../../ui/Nhan.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { HopNeo } from '../../ui/HopNeo.tsx';
 import { HopBoChu } from '../../ui/Drawer.tsx';
@@ -12,7 +12,7 @@ import { ODiem } from '../../ui/ODiem.tsx';
 import { Bang, OBang, type CotBang } from '../../ui/Bang.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { tenLoaiPa, NGUONG_KY_VONG, REGULAR_SKILLS, duongCase, mocThuong, tutorHvMacDinh, tenMon, tuanLich, type RegularSkill } from '@shared/domain/index.ts';
+import { chuPhanTram, mucDiemThuong, tenLoaiPa, NGUONG_KY_VONG, REGULAR_SKILLS, duongCase, mocThuong, tutorHvMacDinh, tenMon, tuanLich, type RegularSkill } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { hoanTacKetLuan } from '../students/KetLuanKhoa.tsx';
@@ -20,7 +20,7 @@ import { hoanTacKetLuan } from '../students/KetLuanKhoa.tsx';
 /** `GET /classes/:id/ket-qua-dau-ra` (server/src/normal/kyVong.ts → kqdrLopFt). Kết quả = giá trị QL đã chốt, hoặc tự Đạt theo MT0 (`tuDong`). */
 type KetQua = { dat: boolean; nguyenNhan: 'trung_tam' | 'hoc_sinh' | null; mon: string[]; ghiChu: string | null; tuDong?: true };
 type Em = {
-  id: number; ten: string; lopCu: { id: number; code: string }; final: number | null; finalDat: boolean | null;
+  id: number; ten: string; lopCu: { id: number; code: string }; final: number | null; finalDat: boolean | null; /** N590: mốc màu của % Final. */ nguong?: number | null; mocNguong?: string | null;
   mt0: (Record<RegularSkill, number | null> & { overall: number | null; dat: boolean; monTruot: string[] }) | null;
   kqdr: KetQua | null; case: { id: number; mon: string }[]; banGiao: string | null;
   /** QL / Quản trị chốt được · MT0 quá tuần 2 FT mà chưa đủ 3 kỹ năng → chốt tay. */
@@ -71,14 +71,14 @@ export function BangKqdrLopFt({ classId, cachXem }: { classId: number; cachXem?:
 
   const oBand = (e: Em, k: RegularSkill | 'overall', nguong: number) => {
     const m = e.mt0;
-    if (!m) return <span className="text-faint">—</span>;
+    if (!m) return <OTrong />;
     const v = m[k];
     /* Chỉ đỏ khi CHƯA đạt (chủ SP 14/11): đạt mốc thì kỹ năng màu thường, Overall ✓; chưa đạt thì kỹ năng dưới mốc ✗ + Overall ✗. */
     const kq = v === null ? null : k === 'overall' ? (m.dat ? 'dat' as const : 'duoi' as const) : !m.dat && m.monTruot.includes(k) ? 'duoi' as const : null;
     return <ODiem kieu="gon" so={b1(v)} kq={kq} nhan={k === 'overall' ? 'Overall' : NGAN[k]} kyVong={b1(nguong) ?? undefined} />;
   };
-  const oFinal = (e: Em) => (e.final === null ? <span className="text-faint">—</span>
-    : <ODiem kieu="gon" so={`${Math.round(e.final * 100)}%`} kq={e.finalDat ? 'dat' : 'duoi'} nhan="Final" />);
+  const oFinal = (e: Em) => (e.final === null ? <OTrong />
+    : <ODiem kieu="gon" so={chuPhanTram(e.final * 100)} kq={e.finalDat ? 'dat' : 'duoi'} muc={mucDiemThuong(e.final, e.nguong, e.mocNguong)} nhan="Final" />);
   const chuKq = (k: KetQua) => (k.dat ? t('Đạt')
     : `${t('Không đạt')} · ${k.nguyenNhan === 'hoc_sinh' ? t('Học viên') : t('Trung tâm')}${k.mon.length ? ` · ${k.mon.map((m) => NGAN[m] ?? m).join(' ')}` : ''}`);
   const oKq = (e: Em, ct: string) => {

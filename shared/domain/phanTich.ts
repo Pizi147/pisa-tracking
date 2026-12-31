@@ -16,6 +16,7 @@ import { type ChuongTrinh } from './tongQuan.ts';
 import type { TrangThaiCaseV4 } from './sosV4.ts';
 import { khoaBai, nhanBai, nhanBaiThuong } from './normal.ts';
 import { dich, t } from '../i18n/index.ts';
+import { O_TRONG } from './display.ts';
 
 // ------------------------------------------------------------------ góc nhìn (Q1, Q16)
 
@@ -263,14 +264,14 @@ export function soVoiLuotTruoc(luot: readonly { id: number; cycleId: number; att
  * Thiếu điểm; Σ ba nhóm đó = cột Bài. Mini Test đếm HỌC VIÊN, gắn dòng của bài Cuối khoá sinh ra nó (`tu_attempt_id`) — không cộng vào Bài.
  */
 const COT_KET_QUA_THUONG: CotTongHop[] = [
-  { khoa: 'gk-dat', nhom: 'ket-qua', nhomCon: 'giua', donVi: 'dot-test', nhan: () => 'Đạt hết', goiY: 'Bài Progress Test đủ điểm, mọi môn từ 70%.' },
-  { khoa: 'gk-1', nhom: 'ket-qua', nhomCon: 'giua', donVi: 'dot-test', nhan: () => '1 môn trượt', goiY: 'Bài Progress Test đủ điểm, đúng một môn dưới 70%.' },
-  { khoa: 'gk-2', nhom: 'ket-qua', nhomCon: 'giua', donVi: 'dot-test', nhan: () => '≥ 2 môn trượt', goiY: 'Bài Progress Test đủ điểm, từ hai môn dưới 70%.' },
+  { khoa: 'gk-dat', nhom: 'ket-qua', nhomCon: 'giua', donVi: 'dot-test', nhan: () => 'Đạt hết', goiY: 'Bài Progress Test đủ điểm, mọi môn từ 70 %.' },
+  { khoa: 'gk-1', nhom: 'ket-qua', nhomCon: 'giua', donVi: 'dot-test', nhan: () => '1 môn trượt', goiY: 'Bài Progress Test đủ điểm, đúng một môn dưới 70 %.' },
+  { khoa: 'gk-2', nhom: 'ket-qua', nhomCon: 'giua', donVi: 'dot-test', nhan: () => '≥ 2 môn trượt', goiY: 'Bài Progress Test đủ điểm, từ hai môn dưới 70 %.' },
   /* QTV2-BAND (PTA 11/11): mỗi bài theo bản ngưỡng của lớp nó ⇒ cột theo TÊN dải, không kèm số % (Quản trị › Band & ngưỡng). */
   { khoa: 'ck-duoi50', nhom: 'ket-qua', nhomCon: 'cuoi', donVi: 'dot-test', nhan: () => 'Học lại', goiY: 'Bài Final Test đủ điểm, % tổng dưới mức "Học lại dưới" — gợi ý học lại.' },
   { khoa: 'ck-50', nhom: 'ket-qua', nhomCon: 'cuoi', donVi: 'dot-test', nhan: () => 'Cân nhắc', goiY: 'Bài Final Test đủ điểm, % tổng từ "Học lại dưới" tới dưới "Lên từ" — Head cân nhắc.' },
   { khoa: 'ck-60', nhom: 'ket-qua', nhomCon: 'cuoi', donVi: 'dot-test', nhan: () => 'Lên + bổ trợ', goiY: 'Bài Final Test đủ điểm, % tổng từ "Lên từ" tới dưới "Đạt từ" — lên lớp kèm bổ trợ.' },
-  { khoa: 'ck-dat', nhom: 'ket-qua', nhomCon: 'cuoi', donVi: 'dot-test', nhan: () => 'Từ 70%', goiY: 'Bài Final Test đủ điểm, % tổng từ 70% — Pass.' },
+  { khoa: 'ck-dat', nhom: 'ket-qua', nhomCon: 'cuoi', donVi: 'dot-test', nhan: () => 'Từ 70 %', goiY: 'Bài Final Test đủ điểm, % tổng từ 70 % — Pass.' },
   /* OV-11h (PT-1): Checkpoint PET / KET — cùng luật đếm môn trượt như Progress Test, nhóm riêng (chỉ hiện khi bảng có Checkpoint: `cotTheoDuLieu`). */
   { khoa: 'cp-dat', nhom: 'ket-qua', nhomCon: 'checkpoint', donVi: 'dot-test', nhan: () => 'Đạt hết', goiY: 'Bài Checkpoint đủ điểm, mọi môn đạt.' },
   { khoa: 'cp-1', nhom: 'ket-qua', nhomCon: 'checkpoint', donVi: 'dot-test', nhan: () => '1 môn trượt', goiY: 'Bài Checkpoint đủ điểm, đúng một môn chưa đạt.' },
@@ -506,7 +507,7 @@ export type HvKnLop = {
   /** PTA 26/12: người xem không mở được hồ sơ HV (đã sang nơi khác) → tên chữ thường. */
   xemHoSo?: false;
   /** Lần thi mới nhất có điểm kỹ năng này và chấm được đạt / chưa (`danhGiaMon`), trừ lượt KCK. */
-  mt: { luot: number; lan: string; v: number; kv: number | null; dat: boolean } | null;
+  mt: { luot: number; lan: string; v: number; kv: number | null; dat: boolean; /** Lớp thường (N590). */ mocNguong?: string | null } | null;
   lanTruoc: { lan: string; v: number } | null;
   coCase: boolean; nhom: { ma: string; nhan: string } | null;
   /** `an`: điểm sau thi ở lớp khác mà người xem không có quyền xem HV — máy chủ bỏ điểm, số ở dòng vẫn đếm. `chuaChay`: PA mới lên kế hoạch, không được đo. */
@@ -552,7 +553,7 @@ export function gopKnLop(kn: string, hv: readonly HvKnLop[], soCase: SoCaseKn): 
 
 /** Chênh lệch "so với lần trước / kỳ trước": nhiều hơn = xấu (đỏ ↑), ít hơn = tốt (xanh ↓), bằng = xám. null → "—". */
 export function nhanSoVoiTruoc(d: number | null): { chu: string; tone: 'bad' | 'ok' | 'muted' } {
-  if (d === null) return { chu: '—', tone: 'muted' };
+  if (d === null) return { chu: O_TRONG, tone: 'muted' };
   if (d > 0) return { chu: `↑${d}`, tone: 'bad' };
   if (d < 0) return { chu: `↓${-d}`, tone: 'ok' };
   return { chu: '=', tone: 'muted' };
@@ -676,7 +677,7 @@ export function bangXuatTongHop(
   out.push([`${nhanGocNhin('tong-hop', kq.ct)} · ${moTaBoLoc}`]);
   out.push([]);
   out.push(['', ...cols.map((c) => (c.nhomCon ? NHAN_NHOM_CON[c.nhomCon] : nhomCotLabel(c.nhom, kq.ct)))]);
-  out.push([THEO_DONG_COT_DAU[kq.theo], ...cols.map((c) => c.nhan(kq.ct))]);
+  out.push([THEO_DONG_COT_DAU[kq.theo], ...cols.map((c) => c.nhan(kq.ct).replace(/(\d) %/g, '$1%'))]);   // tệp Excel giữ nhãn cột cũ
   const dong = (r: DongTongHop, thut: boolean) =>
     [`${thut ? '  ' : ''}${r.nhan}${r.phu ? ` · ${r.phu}` : ''}`, ...cols.map((c) => (oKhongApDung(c, r.coDot, r.chiMt1) ? '—' : r.o[c.khoa] ?? 0))];
   for (const r of kq.hang) {

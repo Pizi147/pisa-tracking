@@ -592,7 +592,7 @@ export function giaoCaseLo(ds: readonly CaseSang[], boi: number | null, luc: str
     doi.map((x) => [x.caseId, 'owner_user_id', String(x.cu), String(x.moi), boi, luc]));
   /* Tên người lấy ngay trong câu ghi: bớt một lượt mạng. */
   if (pas.length) conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at)
-      SELECT ${o(0)}, 'pa_performer', COALESCE(c.full_name, '—'), COALESCE(c.full_name, '—') || ' → ' || COALESCE(m.full_name, '—') || ${o(3)}, ?1, ?2
+      SELECT ${o(0)}, 'pa_performer', COALESCE(c.full_name, '–'), COALESCE(c.full_name, '–') || ' → ' || COALESCE(m.full_name, '–') || ${o(3)}, ?1, ?2
         FROM json_each(?3) j LEFT JOIN users c ON c.id = ${o(1)} LEFT JOIN users m ON m.id = ${o(2)} ORDER BY j.key`)
     .run(boi, luc, JSON.stringify(pas.map((pa) => { const x = cua.get(pa.case_id)!; return [x.caseId, x.cu, x.moi, ` (${viSao} · PA ${pa.id})`]; })));
   docTruocGhi([() => hanTruocKhiRoi(conn, doi, homNay), () => hanTheoLuat(conn, doi.map((x) => x.caseId), homNay)]);   // một lượt mạng

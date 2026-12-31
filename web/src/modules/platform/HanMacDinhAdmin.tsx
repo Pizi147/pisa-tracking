@@ -7,7 +7,7 @@ import { Card, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { NhatKyMuc } from './NhatKyChung.tsx';
 import { useGacSua, type Gac } from './useGacSua.tsx';
-import { ghepHanHien, truongHanHien, type HanMacDinh, type MaHan } from '@shared/domain/index.ts';
+import { O_TRONG, ghepHanHien, truongHanHien, type HanMacDinh, type MaHan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 type Xem = { id: number; han: HanMacDinh; goc: HanMacDinh; suaDuoc: boolean };
@@ -25,7 +25,7 @@ const DONG: { ma: MaHan; nhom: string; viec: string; tu: string; ai: string; hie
   { ma: 'ql_duyet_pa', nhom: t('Case & PA'), viec: t('Head trả lời Chờ duyệt'), tu: t('ngày gửi'), ai: t('Head chi nhánh'), hien: (v) => ngay(v.ngay), luat: t('Đề xuất PA, xin ý kiến, đề xuất sửa thông tin, xử lý / thu hồi Ý thức, xin xoá, không cần theo dõi, đề xuất chuyển lớp — tính cả ngày gửi.') },
   { ma: 'giu_pa_gv', nhom: t('Case & PA'), viec: t('Head trả lời PA khác quy chế'), tu: t('ngày gửi'), ai: t('Head chi nhánh'), hien: (v) => t('{n} ngày sau ngày gửi', { n: v.ngay }), luat: t('Quá hạn Head chưa trả lời thì hệ thống chốt theo PA của GV.') },
   { ma: 'ghi_kq_pa', nhom: t('Case & PA'), viec: t('Ghi kết quả PA'), tu: t('ngày bắt đầu PA'), ai: t('người làm PA'), hien: (v) => t('{n} tuần / lần · hết {thu}', { n: v.kyTuan, thu: THU[v.thu] }) },
-  { ma: 'ket_thuc_pa', nhom: t('Case & PA'), viec: t('PA quy chế "1 tháng"'), tu: t('ngày tạo PA'), ai: '—', hien: (v) => t('{n} ngày, tới CN', { n: v.ngay }) },
+  { ma: 'ket_thuc_pa', nhom: t('Case & PA'), viec: t('PA quy chế "1 tháng"'), tu: t('ngày tạo PA'), ai: O_TRONG, hien: (v) => t('{n} ngày, tới CN', { n: v.ngay }) },
   { ma: 'xu_ly_vi_pham', nhom: t('Ý thức'), viec: t('Xử lý vi phạm'), tu: t('ngày Head duyệt'), ai: t('GVCN'), hien: (v) => ngay(v.ngay) },
   { ma: 'bao_ph_vi_pham', nhom: t('Ý thức'), viec: t('Trao đổi với PH sau xử lý vi phạm'), tu: t('ngày GVCN lưu'), ai: t('TVV của HV'), hien: (v) => ngay(v.ngay), luat: t('N1, N2 · ngày lưu là ngày 1 · gồm T7, CN · hết 23:59.') },
   /* N479: `bao_ph_khac`, `sos_chinh`, số ngày của `ban_giao_doi_gv` hết tác dụng với việc mới → không hiện (`HAN_AN`), lưu vẫn giữ số. */

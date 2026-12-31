@@ -21,9 +21,10 @@ import { useSession } from '../../lib/session.tsx';
 import { ghiQuyCheMo } from '../../lib/hdNgCanh.ts';
 import { ChuDich } from '../../ui/ChuDich.tsx';
 import { CacTruong, LichSuGap, lucNgan, type Truong } from '../../ui/LichSuThayDoi.tsx';
-import {
+import { O_TRONG,
   INTERVENTION_KIND_LABEL, MUC_BC, DIEM_CHU_TOI_DA, chuBc, chuCuaPhan, docDiemSua, gioVnHm, kqDiemBc, nhanCachXuLy, nhanMucBc, nhanOChu, oTrongBc, phanDu, tenOTrong, thieuBc, quyCheBaoCaoPh, thangCuaDot, tieuChiPhan, trongBc, tuanLich,
   type BanGhiBc, type ChuDaGhi, type ChuDaGhiEm, type DiemGocBc, type DuLieuChuDaGhi, type InterventionKind, type MucBc, type NguoiViet, type PhanBc,
+  ngayNgan,
 } from '@shared/domain/index.ts';
 import { boDau } from '@shared/huongDan/kieu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -221,7 +222,7 @@ export function KhungThamKhao({ lopId, mo, onDong }: { lopId: number; mo: MoTham
   );
 }
 
-const ngayNgan = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
 /** Chip bậc: màu theo thang như Danh sách Học Viên (RP vàng, WL đỏ). */
 const ChipBac = ({ bac }: { bac: string }) => <span className={`chip-bac ${/^(RP|REPARATION)/i.test(bac) ? 'rp' : /^(WL|WARNING|Đình chỉ)/i.test(bac) ? 'wl' : ''}`}>{dich(bac)}</span>;
 
@@ -577,7 +578,7 @@ function LichSuO({ lopId, dot, phan, emId, luc }: { lopId: number; dot: string; 
               <li key={d.id}>
                 <time>{lucNgan(d.luc)}</time>
                 <div className="min-w-0 break-words">
-                  <span className="ai">{d.nguoi ?? '—'}</span>
+                  <span className="ai">{d.nguoi ?? O_TRONG}</span>
                   {d.kieu !== 'luu' && <span className="phu">{d.kieu === 'dat_nhanh' ? t('Đặt nhanh') : t('Hoàn tác đặt nhanh')}</span>}
                   <CacTruong ds={d.truong} />
                 </div>

@@ -7,7 +7,7 @@
  * Ghi kết quả PA, PA hiệu quả → người phụ trách Case. Phân công hiệu lực ở ngày d: `effective_from ≤ d ≤ effective_to` (ngày đổi: dòng mới thắng).
  */
 import { tenChiNhanhNho } from '../platform/mocHeThong.ts';
-import { BO_MT_THEM_SQL,
+import { ngayNgan, BO_MT_THEM_SQL,
   ratioResult, laMonRieng, kyNangDaBo, boMonDaBo, COT_KET_QUA_GV, PERMISSIONS, baiId, khoangPtGv, mondayOfDate, nhanDotNgan, oTuTap, oTuSo3, tenMonNgan, boMonLich, duongHoSoHocVien,
   KN_DAY, type KnDay, type ChiSoHoSoGv, type HangPtGv, type KhungPtGv, type OPtGv, type PhanTichGvKq, boMonTheoLuot, daGhiLuot, soTenViet } from '../../../shared/domain/index.ts';
 import { phamViHoSoGv } from '../giaoVien/phamVi.ts';
@@ -1240,7 +1240,7 @@ function oChiSoHoSoGvDu(p: Principal, gvId: number, q: QHoSoGv & { cot: string; 
       .sort((a, b) => Number(a.muc !== 'fail') - Number(b.muc !== 'fail') || (a.x.dong.ngayThi ?? '').localeCompare(b.x.dong.ngayThi ?? '') || soTenViet(a.x.dong.ten, b.x.dong.ten) || KN_DAY.indexOf(a.kn) - KN_DAY.indexOf(b.kn));
     const rows: MetricRow[] = ds.map((m, i) => {
       const { dong: x, kq } = m.x;
-      const ngay = x.ngayThi ? `${x.ngayThi.slice(8, 10)}/${x.ngayThi.slice(5, 7)}` : '';
+      const ngay = x.ngayThi ? ngayNgan(x.ngayThi) : '';
       const kn = KN_NGAN[m.kn];
       const soVoi = kq.target !== null ? { nhan: 'Target' as const, v: kq.target } : null;
       return {

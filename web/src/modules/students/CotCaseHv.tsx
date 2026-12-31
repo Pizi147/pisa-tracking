@@ -10,7 +10,8 @@ import { DauQuaHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { deadlineView, luotMoCase, ngayNgan, tenBaiThuong, tuanLich, type DeadlineKind } from '@shared/domain/index.ts';
+import { lopMuc } from '../../ui/TyLe.tsx';
+import { chuPhanTram, mucDiemThuong, type MucSo, deadlineView, luotMoCase, ngayNgan, tenBaiThuong, tuanLich, type DeadlineKind } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { LuotD } from './hoSo/duLieuKn.ts';
 
@@ -23,7 +24,7 @@ export const dong = (c: CaseCard) => c.status === 'done' || c.trangThaiV4.t === 
 
 /** Quá số này thì Case đã đóng gập bớt, bấm "Xem thêm". */
 const DONG_HIEN = 3;
-type DiemO = { ten: string; chu: string; thieu: string | null; tren: boolean; iso: string };
+type DiemO = { ten: string; chu: string; thieu: string | null; tren: boolean; iso: string; /** N590: lớp thường, theo ngưỡng của lượt. */ muc: MucSo | null };
 
 /** Điểm của kỹ năng lúc mở Case và ở lần đo mới nhất sau đó (Case đã đóng: tới ngày đóng). Case không gắn lượt nào thì không có. */
 function diemCase(c: CaseCard, kn: string, attempts: LuotD[], ratio: boolean): { mo: DiemO | null; sau: DiemO | null } {
@@ -33,7 +34,7 @@ function diemCase(c: CaseCard, kn: string, attempts: LuotD[], ratio: boolean): {
       const v = ratio ? (o?.score != null && o.total ? (100 * o.score) / o.total : null) : a.diemKn?.[kn] ?? null;
       if (v == null) return [];
       const kv = ratio ? (a.nguongDat ? a.nguongDat * 100 : null) : a.expectation ?? null, d = kv == null ? 0 : kv - v;
-      return [{ a, o: { ten: ratio ? tenBaiThuong(attempts, a) : `MT${a.attemptNo}`, chu: ratio ? `${Math.round(v)}%` : fmtBand(v)!, thieu: d > 0 ? `-${ratio ? `${Math.round(d)}%` : fmtBand(d)}` : null, tren: d < 0, iso: a.weekStart! } }];
+      return [{ a, o: { ten: ratio ? tenBaiThuong(attempts, a) : `MT${a.attemptNo}`, chu: ratio ? chuPhanTram(v) : fmtBand(v)!, thieu: d > 0 ? `-${ratio ? chuPhanTram(d) : fmtBand(d)}` : null, tren: d < 0, iso: a.weekStart!, muc: ratio ? mucDiemThuong(v / 100, a.nguongDat, a.mocNguong) : null } }];
     });
   const mo = luotMoCase(c), i = mo ? ds.findIndex(({ a }) => mo.attemptNo === a.attemptNo && mo.attemptKind === a.kind) : -1;
   if (i < 0) return { mo: null, sau: null };
@@ -124,7 +125,7 @@ export function CotCaseHv({ rows, attempts, ratio, tenKn, mo, hocVien, lop, onRe
           </span>
           <span title={paHien ? `${paHien.name} · ${dich(paHien.statusLabel).toLowerCase()}` : undefined}><span className={`line-clamp-2 ${paHien ? '' : 'mo-nhat'}`}>{chuPa}</span>{phuPa && <em>{phuPa}</em>}</span>
           {d.mo && d.sau ? (
-            <span className="hs-ca-kq"><span><b>{d.mo.chu} → {d.sau.chu}</b>{d.sau.thieu ? <u className="hs-kem">{d.sau.thieu}</u> : <u className="dat">{d.sau.tren ? t('trên kỳ vọng') : t('đúng kỳ vọng')}</u>}</span><em>{d.sau.ten}</em></span>
+            <span className="hs-ca-kq"><span><b><span className={lopMuc(d.mo.muc)}>{d.mo.chu}</span> → <span className={lopMuc(d.sau.muc)}>{d.sau.chu}</span></b>{d.sau.thieu ? <u className="hs-kem"><span className={lopMuc(d.sau.muc)}>{d.sau.thieu}</span></u> : <u className="dat"><span className={lopMuc(d.sau.muc)}>{d.sau.tren ? t('trên kỳ vọng') : t('đúng kỳ vọng')}</span></u>}</span><em>{d.sau.ten}</em></span>
           ) : <span className="mo-nhat">{dong(c) && c.outcomeLabel ? dich(c.outcomeLabel) : t('Chưa có')}</span>}
           <span>{nguoi && <span className="line-clamp-2 first-letter:uppercase" title={nguoi}>{nguoi}</span>}{dong(c) ? c.closedOn && <em>{t('đóng {tuan}', { tuan: tuanLich(c.closedOn, homNay) })}</em> : chuHan && <em>{t('hạn')} {chuHan}</em>}</span>
           <span className="hs-ca-mo">{moRa ? t('Gập') : t('Mở')}</span>

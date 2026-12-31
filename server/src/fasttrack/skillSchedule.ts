@@ -4,7 +4,7 @@ import { DS_JSON, THAM_SO_TOI_DA, db, theoLo, theoLoJson, tuanTheoKetNoi, tx } f
 import { laMtFt,
   ASSESSED_SKILLS, laTestTay, CHU_KY_NANG, tenMonNgan, MON_GOP, boMonTheoLuot, daGhiLuot, docBoMonLuot, CO_DIEM_SQL, DAU_KHONG_HOC, LY_DO_KHONG_HOC, dauBoMon, KY_NANG_KE_HOACH, PERMISSIONS, SIT_STATUSES, boMonLich, duongBangDiemThuong, duongDotTest,
   gvcnDoiMtCu, khoaCuoiTuan, khungTuanMt0, kiemTuanMt0, kiemTuanXep, laMtCu, nhanDot, tenMon, tuanLich, tuanMuonNhatMt0, viPhamThuTuMt, type MtTuanXong,
-  type AssessedSkill, type SitStatus, type SkillProgress, nhanBaiThuong, soThuTuLuot } from '../../../shared/domain/index.ts';
+  type AssessedSkill, type SitStatus, type SkillProgress, ngayNgan, nhanBaiThuong, soThuTuLuot } from '../../../shared/domain/index.ts';
 import { t, type Bien, type Khoa } from '../../../shared/i18n/index.ts';
 import { addDays, badRequest, canXacNhan, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
 import { can, explain, isCoreTeacherOf, loadPrincipal, require_, type Principal } from '../permissions.ts';
@@ -1170,7 +1170,7 @@ export function setSkillWeek(p: Principal, attemptId: number, skill: string, per
       .get(attemptId, row.skill) as any;
     if (waiting) {
       throw badRequest(
-        `${skill} đang có một đề nghị dời do vắng chờ Head trả lời (hạn ${waiting.decide_by}). `
+        `${skill} đang có một đề nghị dời do vắng chờ Head trả lời (hạn ${ngayNgan(waiting.decide_by)}). `
         + 'Trả lời đề nghị đó thay vì đổi lịch ở đây — nếu không, HV bị dời hai lần.',
       );
     }

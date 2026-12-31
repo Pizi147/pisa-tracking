@@ -3,7 +3,7 @@ import { O_CHO_TU_SQL, capNhatConOCho } from '../fasttrack/conOCho.ts';
 import { CHO_BAN_GIAO_SQL, datLaiHanKhiChuyenLop, giuVaTha, goChuongNhanCu, kyMoiKhiDoiLop } from '../cases/hanChuyenLop.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, tx } from '../db.ts';
-import {
+import { O_TRONG,
   CO_DIEM_SQL, PERMISSIONS, docBaiTest, khongCoTest, ROUTE_KHAC, coMt0, finalRoiMt0, khacGoiY, mocLoTrinh, xepLopDich, cungThangTarget, dongKhiChuyen, roundToHalf, ghepMucTieu, huongMotEm, kiemDongChuyenTiep, luatDoiLop, targetLenFt, tuanChonDuoc, tuanHocTai, tuanKhoa, tuanLich, tuanXemTruoc,
   type HuongLenh, type LoaiLop, type LuatDoiLop, type MucTieuLenh, type ProgrammeCode, tenRoute, TEN_LO_TRINH_TOI_DA
 } from '../../../shared/domain/index.ts';
@@ -426,7 +426,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
       thongBaoChuyenVao({
         sid: d.sid, tenHocVien: (conn.prepare('SELECT full_name FROM students WHERE id = ?').get(d.sid) as any).full_name,
         enrollmentMoiId: Number(insEnr.lastInsertRowid), actorUserId: p.userId,
-        tuMa: '—', tuChiNhanh: '—', lyDo: d.lyDo ?? null, chiGvcn: d.nhieu,
+        tuMa: O_TRONG, tuChiNhanh: O_TRONG, lyDo: d.lyDo ?? null, chiGvcn: d.nhieu,
         denLop: { id: d.toClassId, code: toClass.code, branchId: toClass.branch_id },
       });
       return { luat: null, toClassCode: toClass.code };

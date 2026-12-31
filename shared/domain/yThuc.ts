@@ -18,7 +18,7 @@ import { hanTheoNgay } from './cases.ts';
 import { NGAY_HOAN_VIEC_CON, cauBaoPh } from './baoPhTvv.ts';
 import { addDaysIso } from './sos.ts';
 import { mondayOfDate } from './week.ts';
-import { ngayTheoGioVN } from './display.ts';
+import { ngayNgan, ngayTheoGioVN } from './display.ts';
 import { tachKhac } from './khac.ts';
 import { chuMotDong } from './chuDinhDang.ts';
 import type { LoiTruong } from './loiForm.ts';
@@ -661,7 +661,7 @@ export function locCanLam<T extends { sid: number; cuaToi: boolean }, X extends 
  */
 export function moTaViPham(vp: readonly { ngay: string }[], bac: string | null, ghiChu?: string | null, kind?: string | null, khongNang?: unknown): string | null {
   if (!vp.length) return ghiChu?.trim() || null;
-  const ngay = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+  const ngay = (d: string) => ngayNgan(d);
   const tu = ngay(vp[0].ngay), den = ngay(vp[vp.length - 1].ngay);
   const dau = [bac?.replace(/^(.+?)( \([^)]*\))?$/, '**$1**$2'), `${vp.length} vi phạm`, tu === den ? tu : `${tu} – ${den}`].filter(Boolean).join(' · ');
   const chu = ghiChu ? ghiChu.split(/\r?\n/).map((l) => l.replace(/^\s*[-•]\s+/, '').trim()).filter(Boolean).join(' · ') : '';

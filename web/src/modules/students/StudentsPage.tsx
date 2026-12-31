@@ -31,7 +31,7 @@ import { GocPhanCongGv } from './GocPhanCongGv.tsx';
 import { HopDoiNguoi } from '../platform/HopChuyenNguoi.tsx';
 import { useThaoTacDongHocVien } from '../classes/thaoTacDongHocVien.tsx';
 import { BangHvGon, BangSosGon, KHONG_QUYEN, TheHvGon, chuaCoPa, coPaQuaHan, type EmVai, type MoViec, type HvGon, type LopGon, type NhomLop, type NhomSos, type SosDong, type VaiBang, type ViecEm } from './DanhSachHvLop.tsx';
-import {
+import { O_TRONG,
   NHAN_LOC_CASE, NHAN_LOC_KET_QUA, KIEU_KHOANG, TICH_SOS, THAM_SO_LOC_CU, badgeHienTheoVai, badgeLop, docLocThem, docTich, demTich, khopTich, nhomDangSos, nhomTatCa, catTheoNhom,
   khopLocThem, laViecCham, locThemBat, nhanKhoang, type BadgeLop, type KieuKhoang,
   PHAM_VI_NHAN, coDichLienKet, laVaiQuanLy, docGoc, docThamSoLoc, duongHocVienLop, khungCua, vaiXemHocVien, xemYThucTheoVai,
@@ -900,7 +900,7 @@ function DaiLop({ lop, vai, soViecQuaHan, dsLop, onThemHocVien, onBo }: {
   lop: LopTrenTrang; vai: VaiXemHocVien | null; soViecQuaHan: number; dsLop: NguCanhDs; onThemHocVien: () => void; onBo: () => void;
 }) {
   const thuong = lop.scoringMode === 'ratio';
-  const chuLop = [lop.programmeName ? dich(lop.programmeName) : '—', !thuong && lop.route ? lop.route : null, t('{n} HV', { n: lop.studentCount })].filter(Boolean).join(' · ');
+  const chuLop = [lop.programmeName ? dich(lop.programmeName) : O_TRONG, !thuong && lop.route ? lop.route : null, t('{n} HV', { n: lop.studentCount })].filter(Boolean).join(' · ');
   return (
     <div className="card flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2" aria-label={t('Lớp {lop}', { lop: lop.code })}>
       <Link to={`/hoc-vien/lop/${lop.id}`} state={{ ds: dsLop }} className="ten-ho-so khong-mui font-bold">{lop.code}</Link>

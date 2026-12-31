@@ -1,5 +1,5 @@
 import { db, docTruoc, motLanTinh } from '../db.ts';
-import { bacNgan, dauNgayVnUtc, LOAI_BP_SQL, NHAN_BP_SQL, hanBaoPhHieuLuc, khoangMacDinh, type ChuongTrinh, type LoaiBaoPh } from '../../../shared/domain/index.ts';
+import { ngayNgan, bacNgan, dauNgayVnUtc, LOAI_BP_SQL, NHAN_BP_SQL, hanBaoPhHieuLuc, khoangMacDinh, type ChuongTrinh, type LoaiBaoPh } from '../../../shared/domain/index.ts';
 import { dungHan, mocXong } from '../../../shared/domain/hienThiNgay.ts';
 import { t } from '../../../shared/i18n/index.ts';
 import { addDays, badRequest, forbidden } from '../util.ts';
@@ -173,7 +173,7 @@ export function oTongQuanTvv(p: Principal, o: string): { n: number; tieuDe: stri
   if (!p.roleKeys.includes('consultant')) throw forbidden('Trang này dành cho TVV.');
   if (o !== 'bao-ph') throw badRequest('Số này không có ở Tổng quan.');
   const ds = baoPhTrongKy(p, khoangMacDinh(demoToday())).sort((a, b) => Number(baoDungHan(a)) - Number(baoDungHan(b)) || a.han.localeCompare(b.han));
-  const dd = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+  const dd = (d: string) => ngayNgan(d);
   const tre = ds.filter((d) => d.trangThai === 'xong' && !baoDungHan(d)).length;
   return {
     n: ds.length,

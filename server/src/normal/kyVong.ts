@@ -439,7 +439,7 @@ export function kqdrLopFt(p: Principal, classId: number) {
     const muonNhat = tuanMuonNhatMt0({ tuanBatDauFt: r.tuan_lenh ?? r.vao, tuanCuoiKhoa: null });
     b.dot.set(r.vao, [...(b.dot.get(r.vao) ?? []), {
       id: r.student_id, ten: r.full_name, lopCu: { id: r.lop_id, code: r.code },
-      final: f?.tyLe ?? null, finalDat: f?.tyLe == null ? null : f.tyLe >= f.nguong,
+      final: f?.tyLe ?? null, finalDat: f?.tyLe == null ? null : f.tyLe >= f.nguong, nguong: f?.nguong ?? null, mocNguong: f?.mocNguong ?? null,
       mt0: goiY ? { ...bands, overall: goiY.overall, dat: goiY.dat, monTruot: goiY.monTruot } : null,
       kqdr, case: caseCua.get(r.student_id) ?? [], banGiao: r.ban_giao ?? null,
       /** KET-QUA-DAU-RA-b: người xem chốt / sửa được (QL, Quản trị) · chốt được khi chưa đủ MT0 (`moTay`). */

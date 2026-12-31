@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
-import { chuMotDong, laMonRieng, tenMonNgan, nhanMocViPham, ngayNgan } from '@shared/domain/index.ts';
+import { O_TRONG, chuMotDong, laMonRieng, tenMonNgan, nhanMocViPham, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { TenDich } from '../../ui/ChuDich.tsx';
+import { OTrong } from '../../ui/Nhan.tsx';
 
 /**
  * Ý THỨC V2 (mockup `thiet-ke/2026-11-11-y-thuc-v2/y-thuc-v2.html`, chủ SP duyệt 11/11) — "MỘT LẦN = MỘT KHỐI, MỘT VI PHẠM = MỘT DÒNG".
@@ -104,7 +105,7 @@ function TenVp({ v, homNay, mo, onMo }: { v: VpDong; homNay: string; mo: boolean
 
 /** Danh sách vi phạm của một lần: ngày · chip môn · tên (bấm → mở tại chỗ). */
 function DsVp({ ds, homNay, moId, onMo, chiTiet }: { ds: VpDong[]; homNay: string; moId: number | null; onMo: (id: number) => void; chiTiet: (v: VpDong) => ReactNode }) {
-  if (!ds.length) return <span className="text-slate-500">—</span>;
+  if (!ds.length) return <OTrong />;
   return (
     <ul className="m-0 list-none p-0">
       {ds.map((v) => (
@@ -153,7 +154,7 @@ export function KhoiLan({ id, hv, vp, gv, ph, tiep, nen, duoi, homNay, moVp, onM
         </div>
         <div className={`${o} ${vien} max-sm:px-3`} style={{ borderColor: 'var(--line)' }}>{nhan(t('GVCN xử lý'))}{gv}</div>
         {ph == null
-          ? <div className={`hidden ${o} ${vien} [@container(min-width:1220px)]:block`} style={{ borderColor: 'var(--line)' }}><span className="text-slate-500">—</span></div>
+          ? <div className={`hidden ${o} ${vien} [@container(min-width:1220px)]:block`} style={{ borderColor: 'var(--line)' }}><OTrong /></div>
           : <div className={`${o} ${vien} max-sm:px-3`} style={{ borderColor: 'var(--line)' }}>{nhan(t('TVV báo PH'))}{ph}</div>}
         <div className={`${o} pr-4 ${vien} max-sm:px-3`} style={{ borderColor: 'var(--line)' }}>{tiep}</div>
       </div>
@@ -297,7 +298,7 @@ export function KhoiEm({ id, ten, hv, mo, gon = false, children, cuoi }: { id: s
 
 /** Ô "Đã xử lý": GVCN rồi TVV, mỗi dòng có nhãn (gộp ② ③ của V2 — chủ SP duyệt XM-3). Chưa ai làm → "—". */
 export function ODaXuLy({ gv, tvv }: { gv?: ReactNode; tvv?: ReactNode }) {
-  if (!gv && !tvv) return <span className="text-slate-500" aria-label={t('Chưa xử lý')}>—</span>;
+  if (!gv && !tvv) return <span className="text-slate-500" aria-label={t('Chưa xử lý')}>{O_TRONG}</span>;
   return (
     <span className="grid grid-cols-[44px_minmax(0,1fr)] items-start gap-x-2.5 gap-y-2">
       {gv && <><span className="text-xs font-semibold leading-[22px] text-slate-500">{t('GVCN')}</span><span className="min-w-0">{gv}</span></>}

@@ -1,6 +1,6 @@
 import { chuKhung } from '../worklist/khungViec.ts';
 import { db } from '../db.ts';
-import { CHU_DA_XONG, CHU_THEM_PA, TEN_GAN_TVV, HAN_GAN_NGAY, PERMISSIONS, hanBanGiao, kyGhiKetQua, nhanLoaiXuLy, toiKyGhi, tenMon, type DaiHocVien, nhanBaiThuong } from '../../../shared/domain/index.ts';
+import { ngayNgan, O_TRONG, CHU_DA_XONG, CHU_THEM_PA, TEN_GAN_TVV, HAN_GAN_NGAY, PERMISSIONS, hanBanGiao, kyGhiKetQua, nhanLoaiXuLy, toiKyGhi, tenMon, type DaiHocVien, nhanBaiThuong } from '../../../shared/domain/index.ts';
 import { activeAt, bangLop, boVaiCx, can, coVaiCx, isCoreTeacherOf, lopCnHet30, type Principal } from '../permissions.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
 import { gioHanLo } from '../worklist/hanGio.ts';
@@ -322,7 +322,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   }
   for (const v of nguon.tinhHinh()) {
     const hoi = String(v.due ? addDays(v.due, -2) : '');   // hạn = ngày hỏi + 2 (`hanHoiTinhHinh`)
-    ds.push({ key: v.key, goc: gocCua(v), loai: 'tinh-hinh', chu: 'Trả lời tình hình', the: [{ chu: 'TVV hỏi' }, ...(hoi ? [{ chu: `${hoi.slice(8, 10)}/${hoi.slice(5, 7)}` }] : [])],
+    ds.push({ key: v.key, goc: gocCua(v), loai: 'tinh-hinh', chu: 'Trả lời tình hình', the: [{ chu: 'TVV hỏi' }, ...(hoi ? [{ chu: ngayNgan(hoi) }] : [])],
       kyNang: null, caseId: null, paId: null, han: v.due ?? null, tone: 'info', nguoiId: v.ownerId, nut: 'Trả lời',
       mo: v.viecId ? { loai: 'tinh-hinh', viecId: v.viecId, cauHoi: String(v.reason ?? '') } : { loai: 'duong', href: v.href } });
   }
@@ -386,7 +386,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
     const cuaBan = cuaBanTheoVai ?? (x.loai !== 'cho-duyet' && !!id && id === p.userId);
     return {
       ...x, ...(gio ? { gio } : {}), quaHanNgay, gap: tamDung ? 'chua' : gapCua(x.han, today, quaHan), tone: quaHanNgay !== null || quaHan ? 'danger' : x.tone,
-      nguoi: id ? { id, ten: nguoi.get(id)?.ten ?? '—', vai: vaiCua(id, x.kyNang) } : { id: null, ten: vaiChu ?? 'Chưa có người phụ trách', vai: null },
+      nguoi: id ? { id, ten: nguoi.get(id)?.ten ?? O_TRONG, vai: vaiCua(id, x.kyNang) } : { id: null, ten: vaiChu ?? 'Chưa có người phụ trách', vai: null },
       cuaBan, tang: cuaBan ? 'ban' : tangCua(x, id ?? null),
     };
   });

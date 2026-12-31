@@ -88,7 +88,7 @@ export function kyNangLop(classId: number, bai: BaiLop): KyNangLop {
       if (!ds.length && !cs && !pa.length) continue;
       const [cu, moi] = [ds.at(-2), ds.at(-1)];
       hv.push({
-        id, ten: t, roi: !dangHoc.has(id), ...(luuTru.has(id) ? { luuTru: true as const } : {}), mt: moi ? { luot: moi.luot, lan: moi.lan, v: moi.v, kv: moi.kv, dat: moi.dat! } : null,
+        id, ten: t, roi: !dangHoc.has(id), ...(luuTru.has(id) ? { luuTru: true as const } : {}), mt: moi ? { luot: moi.luot, lan: moi.lan, v: moi.v, kv: moi.kv, dat: moi.dat!, mocNguong: moi.mocNguong } : null,
         lanTruoc: cu ? { lan: cu.lan, v: cu.v } : null, coCase: !!cs, nhom: cs?.ma ? { ma: cs.ma, nhan: issueLabel(cs.ma, cs.ban as any) } : null, pa,
       });
     }

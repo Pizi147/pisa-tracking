@@ -6,20 +6,20 @@ import { hanTai } from './hanMacDinh.ts';
 import { addDaysIso } from './sos.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { t } from '../i18n/index.ts';
-import { fmtBand } from './display.ts';
+import { O_TRONG, fmtBand } from './display.ts';
 
 export const LY_DO_DONG = ['lo_trinh_moi', 'chuyen_lop', 'len_lop', 'hoc_lai', 'sang_ft', 'ket_thuc', 'tam_dung', 've_lo_trinh_cu', 'sua_tay', 'khong_ro'] as const;
 export type LyDoDong = (typeof LY_DO_DONG)[number];
 export const LY_DO_DONG_NHAN: Record<LyDoDong, string> = {
   lo_trinh_moi: 'Lộ trình mới', chuyen_lop: 'Chuyển lớp', len_lop: 'Lên lớp', hoc_lai: 'Học lại', sang_ft: 'Lên FT',
-  ket_thuc: 'Kết thúc học', tam_dung: 'Tạm dừng', ve_lo_trinh_cu: 'Đã về lộ trình cũ', sua_tay: 'Sửa tay', khong_ro: '—',
+  ket_thuc: 'Kết thúc học', tam_dung: 'Tạm dừng', ve_lo_trinh_cu: 'Đã về lộ trình cũ', sua_tay: 'Sửa tay', khong_ro: O_TRONG,
 };
 /** Tên có hậu tố TK: `HUONG_TIEP` đã là danh sách hướng của K26 (`lenLop.ts`). */
 export const HUONG_TIEP_TK = ['hoc_lai', 'len_lt2', 'len_lt3', 'ket_thuc', 'len_ft', 'len_lop', 'chuyen_lop', 'lo_trinh_moi', 'tam_dung', 've_lo_trinh_cu', 'khong_ro'] as const;
 export type HuongTiepTk = (typeof HUONG_TIEP_TK)[number];
 export const HUONG_TIEP_TK_NHAN: Record<HuongTiepTk, string> = {
   hoc_lai: 'Học lại', len_lt2: 'Lên LT2', len_lt3: 'Lên LT3', ket_thuc: 'Kết thúc', len_ft: 'Lên FT', len_lop: 'Lên lớp',
-  chuyen_lop: 'Chuyển lớp', lo_trinh_moi: 'Lộ trình mới', tam_dung: 'Tạm dừng', ve_lo_trinh_cu: 'Đã về lộ trình cũ', khong_ro: '—',
+  chuyen_lop: 'Chuyển lớp', lo_trinh_moi: 'Lộ trình mới', tam_dung: 'Tạm dừng', ve_lo_trinh_cu: 'Đã về lộ trình cũ', khong_ro: O_TRONG,
 };
 
 export function huongTiep(lyDo: LyDoDong, routeMoi: string | null): HuongTiepTk {
@@ -214,6 +214,6 @@ export function diemW12(diemCua: (k: string) => number | null | undefined): { w1
 export const tuanDauLt = (route: string | null | undefined, tuanLt: string | null | undefined, mo: string | null, dong: string | null): string | null => (route && tuanLt && (!dong || tuanLt <= dong.slice(0, 10)) ? tuanLt : mo);
 
 export function khoangTuan(batDau: string | null, ketThuc: string | null, homNay: string): string {
-  if (!batDau) return '—';
+  if (!batDau) return O_TRONG;
   return `${tuanLich(batDau, homNay)} – ${ketThuc ? tuanLich(ketThuc, homNay) : 'nay'}`;
 }

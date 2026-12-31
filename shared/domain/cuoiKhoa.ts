@@ -21,6 +21,7 @@ import { mondayOfDate } from './week.ts';
 import { nguongMiniTest, nguongThuongTai } from './bandNguong.ts';
 import { TRAN_BUOI_BO_TRO_LEN_FT, finalRoiMt0 } from './mt0.ts';
 import { dich as dichChuoi, dichChu, kem, t, type ChuKhoa } from '../i18n/index.ts';
+import { chuPhanTram, O_TRONG } from './display.ts';
 
 /** Đợt 35d (chủ SP 25/12): "Chốt" ở trang Cuối khoá chỉ gửi HV sẵn sàng (có hướng, đủ ô) MÀ ĐƯỢC TÍCH — không tích ai thì không gửi ai. */
 export const locSeChot = <T extends { e: { id: number } }>(guiDuoc: readonly T[], chon: ReadonlySet<number>): T[] => guiDuoc.filter((r) => chon.has(r.e.id));
@@ -60,7 +61,7 @@ export function danhGiaDauRa(e: { du: boolean; tyLe: number | null; scored: numb
 }
 
 /** "46 %" — làm tròn XUỐNG (tỷ lệ chưa làm tròn 0.4996 vẫn là "dưới 50 %"; ô Final ở Chuyển lớp nhiều em). */
-export const chuTyLeXetLai = (tyLe: number): string => `${Math.floor(tyLe * 100 + 1e-9)} %`;
+export const chuTyLeXetLai = (tyLe: number): string => `${Math.floor(tyLe * 100 + 1e-9)}\u00a0%`;
 
 export type BoTroMienPhi = { soBuoi: number; soTuan: number; theoMon: boolean; mon: string[] /* ô chuẩn của lớp CŨ */;
   /** N335: số buổi của CHÍNH từng môn (song song `mon`) — chỉ bộ bổ trợ trong tuần sau Final của HV lên FT; `soBuoi` là tổng. */ buoiMon?: number[] };
@@ -301,9 +302,9 @@ export function chuHopKetLuan(x: HopKetLuanVao): HopKetLuan {
   if (x.tyLe === null || !g || !ct) {
     return { chinh: `${x.tenBai ?? 'Final Test'} · ${x.required ? t('{a}/{b} môn có điểm', { a: x.scored, b: x.required }) : t('chưa có điểm')}`, phu: null, nhan: null, tone: 'muted', kyVong };
   }
-  const phu = x.mon.map((m) => `${tenMonNgan(ct, m.skill)} ${m.ratio === null ? '—' : Math.round(m.ratio * 100)}`).join(' · ');
-  const chinh = `${x.tenBai ?? 'Final Test'} ${Math.round(x.tyLe * 100)}%`;
-  const pct = `${Math.round(x.tyLe * 100)}%`;
+  const phu = x.mon.map((m) => `${tenMonNgan(ct, m.skill)} ${m.ratio === null ? O_TRONG : Math.round(m.ratio * 100)}`).join(' · ');
+  const chinh = `${x.tenBai ?? 'Final Test'} ${chuPhanTram(x.tyLe * 100)}`;
+  const pct = chuPhanTram(x.tyLe * 100);
   if (g.dai === 'dat') return { chinh, pct, phu, nhan: 'Pass', tone: 'ok', kyVong };
   if (g.dai === '60_69') return { chinh, pct, phu, nhan: nhanGoiY(g), tone: 'warn', kyVong };
   if (g.dai === 'duoi_50') return { chinh, pct, phu, nhan: t('{nhan} · Head báo PH kết quả Test', { nhan: nhanGoiY(g) }), tone: 'bad', kyVong };

@@ -7,7 +7,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { Card, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { lopKq } from '../../ui/BieuTuong.tsx';
 import { ODiem } from '../../ui/ODiem.tsx';
-import { NhanKq } from '../../ui/Nhan.tsx';
+import { OTrong, NhanKq } from '../../ui/Nhan.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { PhanTrang, usePhanTrang } from '../../ui/PhanTrang.tsx';
@@ -16,7 +16,7 @@ import { DaiChiSo, DauThe, NutXemToanBo, NutXuat, SoO as OSo, VaoHangLoc, thamSo
 import { ngayX, ptX, soX, xuatBaoCao } from './xuatV2.ts';
 import { OSapThiSos, type SapThiSosSo } from './SapThiSos.tsx';
 import type { MauXlsx, OXlsx } from '../../lib/xlsxDep.ts';
-import {
+import { O_TRONG, nhanThang,
   mucThi, ngay, nhanKhoang, soSanhDiem,
   type DongGvThiWeb, type DongThiThat, type KetQuaThiThatKq, type KnThiThat, type MucThi, type ThongKeThiThatWeb,
 } from '@shared/domain/index.ts';
@@ -39,7 +39,7 @@ const pt = (a: number, b: number) => (b > 0 ? Math.round((a * 100) / b) : 0);
 const THE_HV = 'grid gap-1 rounded-xl border px-3 py-2.5';
 const nenThe = { background: 'var(--surface)', borderColor: 'var(--line)' };
 const oLop = (lopMa: string | null, classId: number | null) => (lopMa && classId
-  ? <Link to={`/hoc-vien/lop/${classId}`} className="rounded-sm text-dim di-trang">{lopMa}</Link> : <span className="text-dim">{lopMa ?? '—'}</span>);
+  ? <Link to={`/hoc-vien/lop/${classId}`} className="rounded-sm text-dim di-trang">{lopMa}</Link> : <span className="text-dim">{lopMa ?? O_TRONG}</span>);
 const thiLai = (kn: string[]) => t('thi lại {kn}', { kn: kn.join(' · ') });
 /** Target số + KCK của một dòng danh sách (`target` "6.0" / "6.0 KCK" / "—"). */
 const targetCua = (r: DongThiThat) => ({ v: Number.parseFloat(r.target), kck: /KCK/.test(r.target) });
@@ -58,7 +58,7 @@ const chipMuc = (r: DongThiThat) => {
   const m = Number.isNaN(tg.v) || r.ovr === null ? null : mucThi(r.ovr, tg.v);
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      {m ? <NhanKq kq={m === 'exceed' ? 'vuot' : m === 'dat' ? 'dat' : 'chua-dat'}>{NHAN_MUC[m]}</NhanKq> : !chipKck(r) && <span className="text-faint">—</span>}
+      {m ? <NhanKq kq={m === 'exceed' ? 'vuot' : m === 'dat' ? 'dat' : 'chua-dat'}>{NHAN_MUC[m]}</NhanKq> : !chipKck(r) && <OTrong />}
       {chipKck(r)}
     </span>
   );
@@ -119,7 +119,7 @@ export function KetQuaThi(pv: PhamViPhanTich) {
   const dsCnTen = pv.branchId ? dsCn.data?.find((b) => b.id === pv.branchId)?.name ?? null : t('Tất cả chi nhánh');
   const oSapThi = data?.sapThi ? (
     <OSapThiSos so={data.sapThi} nguon={nguon}
-      ngCanh={[dsCnTen, t('lịch thi {a} – {b}', { a: `T${Number(homNay.slice(5, 7))}`, b: `T${Number(data.sapThi.den.slice(5, 7))}` }), t('hiện tại')].filter(Boolean).join(' · ')} />
+      ngCanh={[dsCnTen, t('lịch thi {a} – {b}', { a: nhanThang(homNay), b: nhanThang(data.sapThi.den) }), t('hiện tại')].filter(Boolean).join(' · ')} />
   ) : null;
   return (
     <>
@@ -199,11 +199,11 @@ function BangKyNang({ tk, so }: { tk: ThongKeThiThatWeb; so: So }) {
                   <td key={m} className="td text-center leading-tight">
                     {/* PT-b (mockup v19 khung 4a): hộp số em + % mờ cùng dòng, thẳng cột. */}
                     {/* PTA rà #1681 (⑨ C1): % mờ DƯỚI hộp số (bảng hẹp 430 px — cùng dòng thì tràn). */}
-                    {x[m] > 0 ? <span className={SO_TREN_PT}>{so(x[m], `kn:${k}:${m}`, `${NHAN_MUC[m]} · ${NHAN_KN[k]}`, MAU_MUC[m])}<span>{pt(x[m], x.hv)} %</span></span>
+                    {x[m] > 0 ? <span className={SO_TREN_PT}>{so(x[m], `kn:${k}:${m}`, `${NHAN_MUC[m]} · ${NHAN_KN[k]}`, MAU_MUC[m])}<span>{pt(x[m], x.hv)}&nbsp;%</span></span>
                       : so(x[m], `kn:${k}:${m}`, `${NHAN_MUC[m]} · ${NHAN_KN[k]}`, MAU_MUC[m])}
                   </td>
                 ))}
-                <td className="td text-center tabular-nums">{x.tb === null ? <span className="text-faint">—</span> : fmtBand(x.tb)}</td>
+                <td className="td text-center tabular-nums">{x.tb === null ? <OTrong /> : fmtBand(x.tb)}</td>
               </tr>
             );
           })}
@@ -225,7 +225,7 @@ const cachTinhGv = (
 /** V2 (đặc tả 11): một nhóm của dòng GV — SỐ EM là chữ chính; PT-b (mockup v19 khung 4a): % mờ cùng dòng (`.cap-so`); bấm → em của nhóm (số = số dòng). */
 const oPct = (g: DongGvThiWeb, m: MucThi, so: So) => {
   const o = so(g.so[m], `gv:${g.userId}:${g.kn}:${m}`, `${g.ten} · ${NHAN_KN[g.kn]} · ${NHAN_MUC[m]}`, MAU_MUC[m]);
-  return g.so[m] > 0 ? <span className={SO_TREN_PT}>{o}<span>{g[m]} %</span></span> : o;
+  return g.so[m] > 0 ? <span className={SO_TREN_PT}>{o}<span>{g[m]}&nbsp;%</span></span> : o;
 };
 
 /**
@@ -271,10 +271,10 @@ function BangGv({ gv, so }: { gv: DongGvThiWeb[]; so: So }) {
                   {hien.map((g, j) => (
                     <tr key={g.userId} className="[&>td]:h-12 [&>td]:py-1">
                       {!dienThoai && <td className="td font-bold">{j === 0 ? NHAN_KN[n.kn] : ''}</td>}
-                      <td className="td"><span className="font-semibold">{g.ten}</span>{dienThoai && <span className="block text-[13px] text-dim">TB {g.tb === null ? '—' : fmtBand(g.tb)}</span>}</td>
+                      <td className="td"><span className="font-semibold">{g.ten}</span>{dienThoai && <span className="block text-[13px] text-dim">TB {g.tb === null ? O_TRONG : fmtBand(g.tb)}</span>}</td>
                       <td className="td text-center">{so(g.hv, `gv:${g.userId}:${g.kn}:hv`, `${t('HV')} · ${g.ten} · ${NHAN_KN[g.kn]}`)}</td>
                       {MUC.map((m) => <td key={m} className="td text-center">{oPct(g, m, so)}</td>)}
-                      {!dienThoai && <td className="td text-center tabular-nums">{g.tb === null ? '—' : fmtBand(g.tb)}</td>}
+                      {!dienThoai && <td className="td text-center tabular-nums">{g.tb === null ? O_TRONG : fmtBand(g.tb)}</td>}
                     </tr>
                   ))}
                   {n.hang.length > TOI_DA_GV_KN && (
@@ -300,7 +300,7 @@ function DanhSach({ rows, homNay, pt: phan }: { rows: DongThiThat[]; homNay: str
   const nhom = [...new Set(hien.map((r) => r.lop ?? ''))];
   const diem0 = (r: DongThiThat, k: KnThiThat | 'ovr') => {
     const v = k === 'ovr' ? r.ovr : r[k];
-    if (v === null) return <span className="text-faint">—</span>;
+    if (v === null) return <OTrong />;
     if (k !== 'ovr' && r.thiLai && !r.thiLai.includes(k.toUpperCase())) return <span className="tabular-nums text-faint" title={t('lấy từ lần thi trước')}><span aria-hidden>↺ </span><span className="sr-only">{t('lấy từ lần thi trước')} </span>{fmtBand(v)}</span>;
     const tg = targetCua(r);
     return <ODiem so={fmtBand(v)} kq={tg.kck || Number.isNaN(tg.v) ? null : soSanhDiem(v, tg.v)} nhan={k === 'ovr' ? 'OVR' : NHAN_KN[k]} />;
@@ -369,12 +369,12 @@ function DanhSach({ rows, homNay, pt: phan }: { rows: DongThiThat[]; homNay: str
               return (
                 <Fragment key={lop}>
                   <tr className="hang-lon"><td colSpan={10} className="px-3 py-1.5">
-                    {lop && cuaLop[0]?.classId ? <Link to={`/hoc-vien/lop/${cuaLop[0].classId}`} className={LINK_CHU}>{lop}</Link> : lop || '—'} <span className="ml-1 text-[13px] font-normal text-dim">{t('{n} HV', { n: new Set(cuaLop.map((r) => r.studentId)).size })}</span>
+                    {lop && cuaLop[0]?.classId ? <Link to={`/hoc-vien/lop/${cuaLop[0].classId}`} className={LINK_CHU}>{lop}</Link> : lop || O_TRONG} <span className="ml-1 text-[13px] font-normal text-dim">{t('{n} HV', { n: new Set(cuaLop.map((r) => r.studentId)).size })}</span>
                   </td></tr>
                   {ds.map((r) => (
                     <tr key={r.cycleId} className="row-hover [&>td]:h-11">
                       <td className="td sticky-col"><Link to={`/hoc-vien/${r.studentId}`} className={`text-[14px] font-semibold ${LINK_CHU}`}>{r.ten}</Link></td>
-                      <td className="td text-dim">{r.khongThi ? '—' : <span className="tabular-nums">{ngay(r.ngayThi, homNay)}</span>}</td>
+                      <td className="td text-dim">{r.khongThi ? O_TRONG : <span className="tabular-nums">{ngay(r.ngayThi, homNay)}</span>}</td>
                       {KN4.map((k) => <td key={k} className="td text-center">{diem(r, k)}</td>)}
                       <td className="td text-center">{diem(r, 'ovr')}</td>
                       <td className="td text-center tabular-nums text-dim">{r.target}</td>
@@ -412,7 +412,7 @@ function KhoiKetQua({ tk, tongThe, onTongThe, so }: { tk: ThongKeThiThatWeb; ton
           {dang ? (dienThoai ? '✓' : t('✓ đang xem')) : (dienThoai ? '○' : t('Xem'))}
         </span>
       </span>
-      <span className={`font-bold leading-tight tabular-nums ${to ? 'text-[40px] max-sm:text-[26px]' : 'text-[26px] max-sm:text-[20px]'}`}>{mau(x) ? `${pt(x.vuot + x.dat, mau(x))} %` : '—'}</span>
+      <span className={`font-bold leading-tight tabular-nums ${to ? 'text-[40px] max-sm:text-[26px]' : 'text-[26px] max-sm:text-[20px]'}`}>{mau(x) ? `${pt(x.vuot + x.dat, mau(x))}\u00a0%` : O_TRONG}</span>
       <span className="text-[13px] text-dim">{mau(x) ? <><b className="font-semibold tabular-nums text-[color:var(--text)]">{x.vuot + x.dat}/{mau(x)}</b> {donViHv(mau(x))} · {chu}</> : t('chưa HV nào có KQ')}</span>
     </button>
   );
@@ -441,7 +441,7 @@ function KhoiKetQua({ tk, tongThe, onTongThe, so }: { tk: ThongKeThiThatWeb; ton
               className={`flex min-w-fit items-center justify-center gap-1.5 border px-2 text-sm font-semibold max-sm:flex-col max-sm:gap-0 max-sm:px-0.5 max-sm:text-xs ${nen} ${chu} ${i === 0 ? 'rounded-l-lg' : ''} ${i === arr.length - 1 ? 'rounded-r-lg' : ''}`}>
               <span className="whitespace-nowrap max-sm:order-2">{dau} {nhan}</span>
               <b className="text-[16px] max-sm:order-1">{so(x[k], tongThe ? `tong:tt-${o2}` : `tong:${o2}`, `${nhan} · ${ky}`, chu)}</b>
-              <span className="text-xs font-medium tabular-nums opacity-85 max-sm:hidden">{pt(x[k], tong)} %</span>
+              <span className="text-xs font-medium tabular-nums opacity-85 max-sm:hidden">{pt(x[k], tong)}&nbsp;%</span>
             </span>
           ))}
         </div>

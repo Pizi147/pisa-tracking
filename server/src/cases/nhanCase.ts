@@ -2,7 +2,7 @@ import { db, tx } from '../db.ts';
 import { badRequest, chuTuDo, conflict, forbidden, notFound, nowIso } from '../util.ts';
 import { can, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
-import { PERMISSIONS, TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
+import { O_TRONG, PERMISSIONS, TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 import { addJourney, writeAudit } from '../platform/audit.ts';
 import { GhiDao, HOAN_TAC_PHUT, chayCoChup, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { LOAI_CHO_SQL, banGiaoCaseCho, ctxLopNhan, dungLaiKhoa, giaoChuCase } from './hanChuyenLop.ts';
@@ -37,7 +37,7 @@ export function nhanCase(p: Principal, caseId: number, input: { chon?: unknown; 
     if (h.nguoi_moi !== p.userId && !can(p, PERMISSIONS.CASE_APPROVE, ctxLopNhan(c.eff_student_id))) {
       throw forbidden('Chỉ người nhận Case hoặc Head chọn được.');
     }
-    const ten = (u: number) => (conn.prepare('SELECT full_name FROM users WHERE id = ?').get(u) as any)?.full_name ?? '—';
+    const ten = (u: number) => (conn.prepare('SELECT full_name FROM users WHERE id = ?').get(u) as any)?.full_name ?? O_TRONG;
     const luc = nowIso(), homNay = demoToday();
     const g = new GhiDao(conn);
     g.sua('sos_cases', 'id = ?', caseId);

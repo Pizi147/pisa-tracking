@@ -38,9 +38,9 @@ export const EN_DOT50B = {
   'Bài đã có điểm tính lại đạt, chưa đạt.': 'Pass or not is recalculated for tests with scores.',
   'Đã lưu {ten}, áp cho {n} lớp đang chạy': 'Saved {ten}, applied to {n} running classes',
   'Học viên đã có bài này rồi. Đổi tuần thay vì xếp mới.': 'This student already has this test. Change its week instead of adding a new one.',
-  '{ten} {phanTram}% — bổ trợ miễn phí {soBuoi} buổi · Mini Test hạn {ngay}': '{ten} {phanTram}% — free extra class, {soBuoi} sessions · Mini Test due {ngay}',
-  '{ten} {phanTram}% — bạn ghi kết quả từng kỳ và Mini Test (hạn {ngay}).': '{ten} {phanTram}% — you record each period result and the Mini Test (due {ngay}).',
-  '{ten} {phanTram}% — Mini Test hạn {ngay}.': '{ten} {phanTram}% — Mini Test due {ngay}.',
-  '{ten} {phanTram}% — bổ trợ miễn phí': '{ten} {phanTram}% — free extra class',
+  '{ten} {phanTram} — bổ trợ miễn phí {soBuoi} buổi · Mini Test hạn {ngay}': '{ten} {phanTram} — free extra class, {soBuoi} sessions · Mini Test due {ngay}',
+  '{ten} {phanTram} — bạn ghi kết quả từng kỳ và Mini Test (hạn {ngay}).': '{ten} {phanTram} — you record each period result and the Mini Test (due {ngay}).',
+  '{ten} {phanTram} — Mini Test hạn {ngay}.': '{ten} {phanTram} — Mini Test due {ngay}.',
+  '{ten} {phanTram} — bổ trợ miễn phí': '{ten} {phanTram} — free extra class',
   'Bài {ten} chưa làm': '{ten}: not yet taken',
 } satisfies Record<string, Dich>;

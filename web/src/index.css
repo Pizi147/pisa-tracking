@@ -2565,7 +2565,7 @@
   .nn :is(.nn-hv, .nn-tich) input[type='checkbox'] { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
   .nn-them { appearance: none; border: 0; border-top: 1px solid var(--line); background: transparent; width: 100%; padding: 10px 0; text-align: left; font-size: 14px; cursor: pointer; }
   .nn-rong { margin: 0; font-size: 14px; color: var(--text-dim); }
-  .nn-tich { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; cursor: pointer; }
+  .nn-tich { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; cursor: pointer; }
   .nn-chan { display: grid; gap: 4px; padding: 10px 20px 2px; }
   .nn-chan p { margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
   .nn-tong { display: flex; flex-wrap: wrap; gap: 2px 22px; color: var(--text-dim); }
@@ -5470,7 +5470,7 @@ button.tcl:hover { border-color: var(--accent); }
 .bbc-tk > b { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bbc-tk > :not(b) { flex: none; }
 .bbc-tk.vp > b { flex: 1; font-weight: 500; }
-.bbc-hang .d { min-width: 48px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.bbc-hang .d { min-width: 66px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .bbc-hang .chip-bac { cursor: inherit; }
 .bbc-xl { padding: 7px 0; line-height: 22px; }
 .bbc-xl p { margin: 0; overflow-wrap: anywhere; }

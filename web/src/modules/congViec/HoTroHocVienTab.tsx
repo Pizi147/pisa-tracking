@@ -62,7 +62,7 @@ import { CotNhom } from './CotNhom.tsx';
 import { useDaXong } from './useDaXong.ts';
 import { congDemPhien, datNhomXo, dongCuaViec, dongCuaViecKhac, dongMoCase, ghepMucXong, gopVuaXong, matNgoaiPhien, nhomDangXo, trangThaiTu, trangThaiXem, xepDeHien } from './vuaXong.ts';
 import { boDau } from '@shared/huongDan/kieu.ts';
-import {
+import { O_TRONG,
   LOC_NHANH_LABEL, NHOM_VIEC_LABEL, demLocNhanh, donViDem, khoaGopCua, khopLocNhanh, nhomViecCua, nhomCuaViec, tabCuaLoai, tabTuThamSo, TAB_CV, tabCuaViec, nhanTabCv, dongTab, chiaMucTab, chiaMoiViec, chiaTuanXong, badgeTab,
   LOC_NHANH, viecTiepTheo, chenTheoViTri, choDaiVuaLuu, soMucPanel, type LocNhanh, type BadgeTab, type MauMuc, mauMuc, demDongViec, laViecChamCheo,
   LOC_NGUOI_VIEC, LOC_NGUOI_VIEC_LABEL, LOAI_HAN_CUA_VIEC, INTERVENTION_KIND_LABEL, khopNguoiViec, locNhieuNguoi, boViecLacKhoiUrl, dongCuaToi, type DemYeuCau, type LocNguoiViec,
@@ -1488,7 +1488,7 @@ function DaBoQua({ ds, homNay, onKhoiPhuc }: { ds: ViecDaBoQua[]; homNay: string
               <span className="grid min-w-0 gap-px">
                 <span className="break-words text-[14px] font-medium leading-snug text-dim">{dich(x.tieuDe)}</span>
                 <span className="break-words text-[13px] leading-snug text-faint">
-                  {[x.classCode, t('Bỏ qua bởi {ai} · {ngay}', { ai: x.boi ?? '—', ngay: ngayHan(x.luc) })].filter(Boolean).join(' · ')}
+                  {[x.classCode, t('Bỏ qua bởi {ai} · {ngay}', { ai: x.boi ?? O_TRONG, ngay: ngayHan(x.luc) })].filter(Boolean).join(' · ')}
                 </span>
               </span>
               <span className="hidden sm:block" />

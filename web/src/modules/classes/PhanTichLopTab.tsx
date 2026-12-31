@@ -8,8 +8,10 @@ import { NutLuat } from '../../ui/NutLuat.tsx';
 import { NutDiemMt } from '../fasttrack/NutDiemMt.tsx';
 import { NeedsEvaluation } from '../cases/NeedsEvaluation.tsx';
 import { RongDau, SoO } from '../phanTich/dungChung.tsx';
-import { NHOM_CHUA, caseCategoryLabel, duongHoSoHocVien, fmtBand, type DongKnLop, type HvKnLop, type KyNangLop } from '@shared/domain/index.ts';
+import { lopMuc } from '../../ui/TyLe.tsx';
+import { mucDiemThuong, NHOM_CHUA, caseCategoryLabel, duongHoSoHocVien, fmtBand, type DongKnLop, type HvKnLop, type KyNangLop } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
+import { OTrong } from '../../ui/Nhan.tsx';
 
 type PhanTich = {
   loai: 'ft' | 'thuong';
@@ -56,12 +58,15 @@ function BaOTraLoi({ d, ft, tenKn }: { d: KyNangLop; ft: boolean; tenKn: (k: str
   const o = (ten: string, lon: string | undefined, phu: string) => <div><h3>{ten}</h3><p>{lon ?? '–'}</p><span>{phu}</span></div>;
   return (
     <section className="card knl-ba" aria-label={t('Tóm tắt')}>
-      {o(t('Kỹ năng yếu nhất'), y && tenKn(y.kn), y ? t('{duoi} / {co} HV dưới kỳ vọng', { duoi: y.duoi, co: y.co }) : d.hang.some((h) => h.co) ? t('Không HV nào dưới kỳ vọng') : ft ? t('Chưa có điểm MT') : t('Chưa có điểm'))}
+      {o(t('Kỹ năng yếu nhất'), y && tenKn(y.kn), y ? t('{duoi}/{co} HV dưới kỳ vọng', { duoi: y.duoi, co: y.co }) : d.hang.some((h) => h.co) ? t('Không HV nào dưới kỳ vọng') : ft ? t('Chưa có điểm MT') : t('Chưa có điểm'))}
       {o(t('Nguyên nhân nhiều nhất'), d.nguyenNhan ? dich(d.nguyenNhan.nhan) : undefined, d.nguyenNhan ? `${t('{n} HV', { n: d.nguyenNhan.hv })} · ${tenKn(d.nguyenNhan.kn)}` : t('Chưa có Case'))}
-      {o(t('Phương án hiệu quả nhất'), d.paTot ? dich(d.paTot.nhan) : undefined, d.paTot ? t('{tang} / {sau} HV tăng điểm', { tang: d.paTot.tang, sau: d.paTot.sau }) : t('Chưa đủ 5 HV'))}
+      {o(t('Phương án hiệu quả nhất'), d.paTot ? dich(d.paTot.nhan) : undefined, d.paTot ? t('{tang}/{sau} HV tăng điểm', { tang: d.paTot.tang, sau: d.paTot.sau }) : t('Chưa đủ 5 HV'))}
     </section>
   );
 }
+
+/** Lớp thường: màu điểm theo mức của chính lớp (N590). `dat` máy chủ chấm trên tỉ lệ gốc; lớp chỉ ghi điểm (mốc 0) không tô. */
+export const mauThuong = (m: NonNullable<HvKnLop['mt']>) => lopMuc(m.dat && m.kv !== 0 ? 'ok' : mucDiemThuong(m.v / 100, m.kv === null ? null : m.kv / 100, m.mocNguong));
 
 function BangKyNangLop({ d, ft, tenKn, classId, daKetThuc, muon, onDaLuu }: { d: KyNangLop; ft: boolean; tenKn: (k: string) => string; classId: number; daKetThuc: boolean; muon: string | null; onDaLuu: () => void }) {
   const coDong = (kn: string | null) => d.hang.some((h) => h.kn === kn);
@@ -76,18 +81,18 @@ function BangKyNangLop({ d, ft, tenKn, classId, daKetThuc, muon, onDaLuu }: { d:
     { key: 'doi', nhan: ft ? t('So với MT trước') : t('So với bài trước'), kieu: 'chu', rong: 120 },
   ];
   const cho = ft ? t('Chờ MT') : t('Chờ điểm');
-  const diem = (v: number | null) => (v === null ? '–' : ft ? fmtBand(v) : `${Math.round(v)} %`);
+  const diem = (v: number | null) => (v === null ? '–' : ft ? fmtBand(v) : `${Math.round(v)}\u00a0%`);
   /** Hai loại nhiều HV nhất; phần còn lại xem ở từng HV. */
   const paNhieu = (h: DongKnLop) => [...h.pa].sort((a, b) => b.hv - a.hv).slice(0, 2);
   /** Mọi HV của loại này mới lên kế hoạch, chưa ai chạy. */
   const chuaChay = (h: DongKnLop, ma: string) => h.hv.every((v) => v.pa.every((p) => p.ma !== ma || p.chuaChay));
   /** Chênh band (một chữ số) hoặc điểm %; dấu trừ là "−". */
-  const chenh = (n: number) => { const x = ft ? Math.round(n * 10) / 10 : Math.round(n); return { x, chu: `${x < 0 ? '−' : x > 0 ? '+' : ''}${ft ? fmtBand(Math.abs(x)) : `${Math.abs(x)} %`}` }; };
+  const chenh = (n: number) => { const x = ft ? Math.round(n * 10) / 10 : Math.round(n); return { x, chu: `${x < 0 ? '−' : x > 0 ? '+' : ''}${ft ? fmtBand(Math.abs(x)) : `${Math.abs(x)}\u00a0%`}` }; };
   const ds = (x: ReactNode[]) => (x.length ? <ul className="knl-ds">{x.map((n, i) => <li key={i}>{n}</li>)}</ul> : TRONG);
 
   const oKn = (h: DongKnLop, c: string): ReactNode => {
     if (c === 'kn') { const ten = tenKn(h.kn); return <span className="inline-flex items-center gap-2 font-bold"><MuiTenMo mo={mo === h.kn} onMo={() => setMo(mo === h.kn ? null : h.kn)} nhan={ten} />{ten}</span>; }
-    if (c === 'duoi') return h.co ? <><b className={`knl-so ${h.duoi ? 'text-kq-duoi' : ''}`}>{h.duoi}</b> / {t('{n} HV', { n: h.co })}<span className="knl-ti" aria-hidden><i style={{ width: `${Math.round((h.duoi / h.co) * 100)}%` }} /></span></> : TRONG;
+    if (c === 'duoi') return h.co ? <><b className={`knl-so ${h.duoi ? 'text-kq-duoi' : ''}`}>{h.duoi}</b>/{t('{n} HV', { n: h.co })}<span className="knl-ti" aria-hidden><i style={{ width: `${Math.round((h.duoi / h.co) * 100)}%` }} /></span></> : TRONG;
     if (c === 'nhom') return ds(h.nhom.slice(0, 2).map((x) => <><span className={x.ma === NHOM_CHUA ? NHAT : ''}>{dich(x.nhan)}</span><b>{t('{n} HV', { n: x.hv })}</b></>));
     if (c === 'pa') return ds([...paNhieu(h).map((x) => <><span title={dich(x.nhan)}>{dich(x.nhan)}</span><b>{t('{n} HV', { n: x.hv })}</b></>), ...(h.pa.length > 2 ? [<span className={NHAT}>{t('+{n} loại', { n: h.pa.length - 2 })}</span>] : [])]);
     if (c === 'sau') return ds(paNhieu(h).map((x) => (x.sau ? <span className={x.tang ? 'text-kq-vuot' : ''}><b>{x.tang}/{x.sau}</b> {t('tăng')}</span> : <span className={NHAT}>{chuaChay(h, x.ma) ? t('Chưa bắt đầu') : cho}</span>)));
@@ -99,7 +104,7 @@ function BangKyNangLop({ d, ft, tenKn, classId, daKetThuc, muon, onDaLuu }: { d:
     if (c === 'kn') return <>{h.xemHoSo === false ? <span className="font-semibold">{h.ten}</span> : <Link className="ten-ho-so" to={duongHoSoHocVien(h.id)}>{h.ten}</Link>}{h.roi && <span className={`block text-[13px] ${NHAT}`}>{h.luuTru ? t('Lưu trữ') : t('Đã rời lớp')}</span>}</>;
     if (c === 'duoi') {
       if (!h.mt) return TRONG;
-      const so = <span className={`font-semibold ${h.mt.dat ? '' : 'text-kq-duoi'}`}>{ft ? fmtBand(h.mt.v) : Math.round(h.mt.v)}</span>;
+      const so = <span className={`font-semibold ${ft ? (h.mt.dat ? '' : 'text-kq-duoi') : mauThuong(h.mt)}`}>{ft ? fmtBand(h.mt.v) : Math.round(h.mt.v)}</span>;
       return <>{ft ? <NutDiemMt attemptId={h.mt.luot} skill={kn} nhan={`${tenKn(kn)} · ${h.ten} · ${h.mt.lan}: ${diem(h.mt.v)}`} onDaLuu={onDaLuu}>{so}</NutDiemMt> : so} / {diem(h.mt.kv)} <span className={NHAT}>{h.mt.lan}</span></>;
     }
     if (c === 'nhom') return h.nhom ? dich(h.nhom.nhan) : <span className={NHAT}>{h.coCase ? t('Chưa chọn nhóm') : h.pa.length ? '–' : t('Chưa có Case')}</span>;
@@ -161,11 +166,11 @@ function QuaCacMt({ data, classId, moSan }: { data: PhanTich; classId: number; m
   const ft = data.loai === 'ft';
   const goiY = ft
     ? `${t('Mỗi ô: số học viên đạt / số học viên đã có điểm kỹ năng đó ở lượt đủ Overall. Overall đạt kỳ vọng của đợt thì mọi kỹ năng tính đạt; chưa đạt thì xét từng kỹ năng (W1, W2 riêng).')} ${t('Dòng Overall: số học viên có Overall đạt kỳ vọng của đợt / số học viên đủ Overall, không tính HV KCK; dòng kỹ năng vẫn tính HV KCK nên mẫu số có thể khác. Kỳ vọng theo Target lúc thi lượt đó.')}`
-    : t('Mỗi ô: số học viên đạt (từ 70%) / số học viên đã có điểm môn đó.');
+    : t('Mỗi ô: số học viên đạt (từ 70 %) / số học viên đã có điểm môn đó.');
   const cot: CotBang[] = [{ key: 'dong', nhan: ft ? t('Kỹ năng') : t('Môn'), kieu: 'ten', rong: 220 }, ...data.cot.map((c) => ({ key: c.key, nhan: dich(c.nhan), kieu: 'so' as const, rong: ft ? 90 : 150 }))];
   const o = (d: PhanTich['dong'][number], c: string): ReactNode => {
     const x = data.o[`${d.key}|${c}`];
-    if (!x || x.tong === 0) return <span className={NHAT}>—</span>;
+    if (!x || x.tong === 0) return <OTrong />;
     const kem = x.dat * 2 < x.tong, chu = ft ? `${x.dat}/${x.tong}` : t('{dat}/{tong} HV đạt', { dat: x.dat, tong: x.tong });
     if (d.key === 'overall') {
       return <SoO giaTri={x.tong} nhan={`${kem ? '✗ ' : ''}${chu}`} tieuDe={`Overall · ${data.cot.find((y) => y.key === c)!.nhan}`}

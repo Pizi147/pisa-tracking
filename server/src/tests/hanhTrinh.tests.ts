@@ -205,7 +205,7 @@ export async function runHanhTrinhTests(t: YThucTestKit) {
     const ft = d.chuoiDiem([{ gt: 5.5, chuaDat: true }, { gt: 6, chuaDat: false }], 'ielts', true);
     assert(ft.length === 3 && ft[0].chu === '5.5' && ft[0].xau === true && ft[2].chu === '?' && ft[2].xau === false, `FT: ${JSON.stringify(ft)}`);
     const ratio = d.chuoiDiem([{ gt: 3, tong: 4, chuaDat: true }], 'ratio', false);
-    assert(ratio[0].chu === '75%' && ratio[0].xau === true, `Lớp thường %: ${JSON.stringify(ratio)}`);
+    assert(ratio[0].chu === '75\u00a0%' && ratio[0].xau === true, `Lớp thường %: ${JSON.stringify(ratio)}`);
     const nhieu = d.chuoiDiem([1, 2, 3, 4, 5, 6].map((n) => ({ gt: n, chuaDat: false })), 'ielts', false);
     assert(nhieu.length === 5 && nhieu[0].chu === '2.0' && nhieu[4].chu === '6.0', `Tối đa 5 mốc cuối: ${JSON.stringify(nhieu)}`);
   });
@@ -252,7 +252,7 @@ export async function runHanhTrinhTests(t: YThucTestKit) {
     const r = d.lechDiem(65, 74, 'ratio');
     assert(r.chu === 'Tăng 9', `Chênh %: ${JSON.stringify(r)}`);
     const m = d.chuoiDiem([{ gt: 13, tong: 20, chuaDat: true }, { gt: 14, tong: 19, chuaDat: false }], 'ratio', false);
-    assert(m[0].chu === '65%' && m[1].chu === '74%' && m[1].lech?.chu === 'Tăng 9', `Chuỗi: ${JSON.stringify(m)}`);
+    assert(m[0].chu === '65\u00a0%' && m[1].chu === '74\u00a0%' && m[1].lech?.chu === 'Tăng 9', `Chuỗi: ${JSON.stringify(m)}`);
     assert(d.lechDiem(70, 63, 'ratio').chu === 'Giảm 7', 'Xuống 7 điểm %');
   });
 
@@ -274,8 +274,8 @@ export async function runHanhTrinhTests(t: YThucTestKit) {
       { gt: 13, tong: 20, chuaDat: true, attemptNo: 1, kind: 'progress', maLop: 'MB FOU 03' },
       { gt: 16, tong: 20, chuaDat: false, attemptNo: 2, kind: 'final', maLop: 'MB FOU 03' },
     ], 'ratio', false);
-    assert(m[0].title === 'Progress Test MB FOU 03 · 65% (13/20) · Chưa đạt — ngưỡng 70%', `Title: ${m[0].title}`);
-    assert(m[1].title === 'Final Test MB FOU 03 · 80% (16/20) · Đạt', `Title đạt: ${m[1].title}`);
+    assert(m[0].title === 'Progress Test MB FOU 03 · 65\u00a0% (13/20) · Chưa đạt — ngưỡng 70\u00a0%', `Title: ${m[0].title}`);
+    assert(m[1].title === 'Final Test MB FOU 03 · 80\u00a0% (16/20) · Đạt', `Title đạt: ${m[1].title}`);
     for (const x of m) assert(!x.title.includes('kỳ vọng') && !x.title.includes('MT'), `Không "kỳ vọng"/"MT": ${x.title}`);
   });
 
@@ -312,7 +312,7 @@ export async function runHanhTrinhTests(t: YThucTestKit) {
     const g = d.nhanGhim({ ...base, kind: 'progress', sosLevel: 1, soDat: 3, soCoDiem: 4 });
     assert(g.chu === 'Progress · 3/4 môn đạt' && g.mau === 'sos1' && g.day === 'Progress Test MB FOU 03 · 3/4 môn đạt · 1 môn trượt', `Giữa: ${JSON.stringify(g)}`);
     const c = d.nhanGhim({ ...base, kind: 'final', sosLevel: 0, soDat: 4, soCoDiem: 4, tyLe: 0.64 });
-    assert(c.chu === 'Final · 64%' && c.mau === 'dat', `Cuối: ${JSON.stringify(c)}`);
+    assert(c.chu === 'Final · 64\u00a0%' && c.mau === 'dat', `Cuối: ${JSON.stringify(c)}`);
     const t = d.nhanGhim({ ...base, kind: 'final', sosLevel: 2, soDat: 2, soCoDiem: 3 });
     assert(t.chu === 'Final · tạm thời' && t.mau === 'tam' && t.day.includes('mới chấm 3/4 môn'), `Tạm thời: ${JSON.stringify(t)}`);
     const trong = d.nhanGhim({ ...base, kind: 'progress', sosLevel: null, soDat: null, soCoDiem: 0 });

@@ -1,7 +1,7 @@
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, theoLoJson, tx } from '../db.ts';
 import { CHO_BAN_GIAO_SQL, datLaiHanKhiChuyenLop, giuVaTha, goChuongNhanCu } from '../cases/hanChuyenLop.ts';
 import { LUOT_LO_TRINH_CUOI_SQL } from '../students/tamDung.ts';
-import { gioVnHm, ketLuanKyVong, DA_HUY_THAT_SQL, nhanDot, tenMonNgan, type DiemHv, cauHinh, viecKhiChot, CASE_OUTCOME_LABEL, nguongMiniTest, PERMISSIONS, tuanMuonNhatMt0, laLanGhiCuoi, caseDedupKey, categoryOf, chuHopKetLuan, coBaoPhKhiChot, boTroKhiChot, duongHoSoHocVien, tuanLich, chuMonTruot, goiYCuoiKhoa, kyHieuLop, kyNangLopDich, lichBoTro, ngay, tenMon, hanKyGhiKetQua, type BoTroMienPhi, type GoiYCuoiKhoa, type RegularSkill, MON_GOP, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
+import { O_TRONG, chuPhanTram, gioVnHm, ketLuanKyVong, DA_HUY_THAT_SQL, nhanDot, tenMonNgan, type DiemHv, cauHinh, viecKhiChot, CASE_OUTCOME_LABEL, nguongMiniTest, PERMISSIONS, tuanMuonNhatMt0, laLanGhiCuoi, caseDedupKey, categoryOf, chuHopKetLuan, coBaoPhKhiChot, boTroKhiChot, duongHoSoHocVien, tuanLich, chuMonTruot, goiYCuoiKhoa, kyHieuLop, kyNangLopDich, lichBoTro, ngay, tenMon, hanKyGhiKetQua, type BoTroMienPhi, type GoiYCuoiKhoa, type RegularSkill, MON_GOP, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, canXacNhan, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
 import { can, isCoreTeacherOf, laAdminCua, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -11,7 +11,7 @@ import { demoToday } from '../demoConfig.ts';
 export const MINI_TEST_TOI_LUOT_SQL = (m = 'm') => `${m}.ngay_du_kien <= ?`;
 
 /** % Mini Test để HIỆN — cắt xuống 0,1 (cùng `chuPtMiniTest` ở web): không làm tròn lên qua ngưỡng. */
-const chuPtMt = (r: number) => String(Math.floor(r * 1000 + 1e-9) / 10).replace('.', ',');
+const chuPtMt = (r: number) => `${String(Math.floor(r * 1000 + 1e-9) / 10).replace('.', ',')}\u00a0%`;
 
 /** N131 PR-2: Mini Test CÒN CHỜ = chưa có tỉ lệ VÀ không ghi "Không làm" — mọi nơi sinh việc / đếm treo dùng chung. */
 export const MINI_TEST_CHO_SQL = (m = 'm') => `${m}.ty_le IS NULL AND ${m}.khong_lam IS NULL`;
@@ -168,7 +168,7 @@ export type EmCuoiKhoa = {
   /** Đợt 50b: tên riêng của bài cuối. */ tenBai?: string;
   attemptId: number | null; tyLe: number | null; scored: number; required: number; monTruot: string[];
   /** SV-LOP (R3a): bài Final đủ điểm mọi môn + ngưỡng đạt của lớp — `danhGiaDauRa`. */
-  du: boolean; nguong: number | null;
+  du: boolean; nguong: number | null; /** N590: bản "Học lại dưới" của lượt (màu điểm). */ mocNguong?: string | null;
   mon: { skill: string; ratio: number | null }[];
   goiY: GoiYCuoiKhoa | null;
   /** Quản lý đã quyết khi thi hành chuyển lớp (`lo_trinh_tiep_theo.quyet_*`); `huong` = hướng đã ghi ở dòng đó. */
@@ -229,7 +229,7 @@ export function cuoiKhoaTheoHocVien(classId: number, sids?: readonly number[], o
     const t = attemptId ? tyLe.get(attemptId) : undefined;
     out.set(sid, {
       attemptId, tyLe: t?.tyLe ?? null, scored: t?.scored ?? 0, required: t?.required ?? 0, monTruot: t?.monTruot ?? [], mon: t?.mon ?? [],
-      du: t?.du ?? false, nguong: t?.nguong ?? null,
+      du: t?.du ?? false, nguong: t?.nguong ?? null, mocNguong: t?.mocNguong ?? null,
       goiY: t ? goiYCuaLuot(t, tuanFinalLop) : null,
       ...ketLuanCuaDong(dinhKem.get(sid)), ...ten,
     });
@@ -500,9 +500,9 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
       o.push({ x, soBuoi, moTa, mon, skill, category: categoryOf(skill) ?? skill, batDau, lich, phanTram, ten });
     }
     mtRows.push([x.sid, x.cycleId, x.luot.id, `mt:${x.luot.id}`, b.soBuoi, lich.ngayMiniTest, lich.hanMiniTest, sauFinal ? 1 : 0]);
-    nhatKy.push([x.sid, x.cycleId, 'intervention', x.ngay, `${ten} ${phanTram}% — bổ trợ miễn phí ${b.soBuoi} buổi · Mini Test hạn ${ngay(lich.hanMiniTest, x.ngay)}`, p.userId, nowIso(), `bo-tro-final:${x.sid}:${x.luot.id}`]);
+    nhatKy.push([x.sid, x.cycleId, 'intervention', x.ngay, `${ten} ${chuPhanTram(phanTram)} — bổ trợ miễn phí ${b.soBuoi} buổi · Mini Test hạn ${ngay(lich.hanMiniTest, x.ngay)}`, p.userId, nowIso(), `bo-tro-final:${x.sid}:${x.luot.id}`]);
     if (!sauFinal) for (const g of chuNhiem.get(x.toClassId) ?? []) {   // N335: bộ lên FT xong trước khi HV sang, không "Mang theo"
-      thongBao.push([g, 'bo_tro_mien_phi', 'Mang theo PA Bổ trợ miễn phí', `${ten} ${phanTram}% — Mini Test hạn ${ngay(lich.hanMiniTest, x.ngay)}.`, 'student', x.sid, `bo-tro-mien-phi:${x.luot.id}:${g}`, nowIso(), null]);
+      thongBao.push([g, 'bo_tro_mien_phi', 'Mang theo PA Bổ trợ miễn phí', `${ten} ${chuPhanTram(phanTram)} — Mini Test hạn ${ngay(lich.hanMiniTest, x.ngay)}.`, 'student', x.sid, `bo-tro-mien-phi:${x.luot.id}:${g}`, nowIso(), null]);
     }
     emCoBoTro.push(x.sid);
   }
@@ -539,7 +539,7 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
     const laMoi = caseMoi.includes(y);
     /* Case Giữa khoá đi theo em nhận PA mới: lịch sử Case vẫn có mốc Cuối khoá (PR-S5F-a) — `repeat` = trượt lại ở bài sau. */
     if (!daMo.has(khoa)) {
-      mocRows.push([caseId, laMoi ? 'opened' : 'repeat', y.x.luot.id, y.x.luot.attemptNo, y.x.ngay, `${y.ten} ${y.phanTram}% — bổ trợ miễn phí`, p.userId, nowIso(), `cuoi-khoa:${y.x.luot.id}:${caseId}`]);
+      mocRows.push([caseId, laMoi ? 'opened' : 'repeat', y.x.luot.id, y.x.luot.attemptNo, y.x.ngay, `${y.ten} ${chuPhanTram(y.phanTram)} — bổ trợ miễn phí`, p.userId, nowIso(), `cuoi-khoa:${y.x.luot.id}:${caseId}`]);
       if (!laMoi) canDongBo.push(caseId);
       daMo.add(khoa);
       if (y.x.daSangFt) canGiu.push({ caseId, nguoiCu: nguoiPhuTrach(y.x.ownerClassId, y.category) ?? dayCua(y), han: y.lich.hanMiniTest, ngay: y.x.ngay });
@@ -550,7 +550,7 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
       daBaoDay.add(`${y.x.luot.id}:${nguoiDay}`);
       /* PTA 22/12: lớp nhiều GV — tin của bộ lên FT nêu đúng kỹ năng người đó dạy và mở thẳng Case có PA của họ. */
       const mon = y.x.b.buoiMon ? ` · ${chuMonTruot(y.x.ct, o.filter((z) => z.x === y.x && dayCua(z) === nguoiDay).map((z) => z.mon))} · ` : ' — ';
-      thongBao.push([nguoiDay, 'bo_tro_mien_phi', 'Bạn dạy PA Bổ trợ miễn phí', `${y.ten} ${y.phanTram}%${mon}bạn ghi kết quả từng kỳ và Mini Test (hạn ${ngay(y.lich.hanMiniTest, y.x.ngay)}).`,
+      thongBao.push([nguoiDay, 'bo_tro_mien_phi', 'Bạn dạy PA Bổ trợ miễn phí', `${y.ten} ${chuPhanTram(y.phanTram)}${mon}bạn ghi kết quả từng kỳ và Mini Test (hạn ${ngay(y.lich.hanMiniTest, y.x.ngay)}).`,
         'student', y.x.sid, `bo-tro-mien-phi:${y.x.luot.id}:day:${nguoiDay}`, nowIso(), y.x.b.buoiMon ? duongHoSoHocVien(y.x.sid, { caseId }) : null]);
     }
     paRows.push({
@@ -792,13 +792,13 @@ export function ghiMiniTestTrongTx(conn: any, p: Principal, mt: any, x: { tyLe: 
     .run(x.tyLe, x.ngay, p.userId, luc, x.dung ?? null, x.tong ?? null, mt.id);
   const nguongMt = nguongMiniTest(luc);   // QTV2-BAND: bản tại lúc ghi (cùng `ghi_luc`)
   const dat = x.tyLe >= nguongMt;
-  const ptNguong = Math.round(nguongMt * 100);
+  const ptNguong = chuPhanTram(nguongMt * 100);
   const cases = (conn.prepare(
     `SELECT DISTINCT sc.id FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.nhom_bo_tro = ? AND sc.status != 'done' AND ${HV_CUA_CASE()} = ?`,
   ).all(mt.nhom_bo_tro, mt.student_id) as any[]).map((r) => r.id as number);
   const phanTram = chuPtMt(x.tyLe);   // rà #2542: cắt 0,1 như web (69,98 % → "69,9", không "70")
   if (dat) {
-    for (const id of cases) hoanThanhCaseMiniTest(conn, id, p, `Mini Test ${phanTram}% ≥ ${ptNguong}%`, x.ngay, mucPa);
+    for (const id of cases) hoanThanhCaseMiniTest(conn, id, p, `Mini Test ${phanTram} ≥ ${ptNguong}`, x.ngay, mucPa);
     chotYeuCau(conn, { loai: 'bao_len_mini_test', doiTuongLoai: 'mini_test', doiTuongId: mt.id }, 'tu_dong', { lyDo: 'Mini Test đã đạt' });
   }   // < ngưỡng: Case để mở (N206 Q1: bỏ thẻ Báo Head)
   writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.mini_test', entityType: 'student', entityId: mt.student_id, after: { miniTestId: mt.id, tyLe: x.tyLe, ngay: x.ngay, dat } });
@@ -809,7 +809,7 @@ export function ghiMiniTestTrongTx(conn: any, p: Principal, mt: any, x: { tyLe: 
 export function hoanThanhCaseMiniTestDaDat(conn: any, p: Principal, iv: { case_id: number; nhom_bo_tro: string }, sid: number, ngay: string, mucPa: string): void {
   const mt = conn.prepare('SELECT ty_le, ghi_luc, ngay_lam FROM mini_test WHERE nhom_bo_tro = ? AND student_id = ? AND ty_le IS NOT NULL').get(iv.nhom_bo_tro, sid) as any;
   const nguong = mt ? nguongMiniTest(mt.ghi_luc ?? mt.ngay_lam) : 1;
-  if (mt && mt.ty_le >= nguong) hoanThanhCaseMiniTest(conn, iv.case_id, p, `Mini Test ${chuPtMt(mt.ty_le)}% ≥ ${Math.round(nguong * 100)}%`, ngay, mucPa);
+  if (mt && mt.ty_le >= nguong) hoanThanhCaseMiniTest(conn, iv.case_id, p, `Mini Test ${chuPtMt(mt.ty_le)} ≥ ${chuPhanTram(nguong * 100)}`, ngay, mucPa);
 }
 
 /**
@@ -900,7 +900,7 @@ function daoCaseMiniTest(conn: any, p: Principal, mt: any, x: { tyLe: number; ng
   const now = nowIso();
   const nguongMt = nguongMiniTest(nowIso());   // sửa = ghi lại bây giờ
   if (x.tyLe >= nguongMt) {
-    const ghiChu = `Mini Test ${chuPtMt(x.tyLe)}% ≥ ${Math.round(nguongMt * 100)}%`;
+    const ghiChu = `Mini Test ${chuPtMt(x.tyLe)} ≥ ${chuPhanTram(nguongMt * 100)}`;
     for (const c of ds) {
       conn.prepare('UPDATE sos_cases SET outcome_note = ?, closed_at = ?, updated_at = ? WHERE id = ?').run(ghiChu, x.ngay, now, c.id);
       conn.prepare(`UPDATE case_milestones SET note = ?, occurred_on = ?, dedup_key = ? WHERE dedup_key = ?`)
@@ -913,7 +913,7 @@ function daoCaseMiniTest(conn: any, p: Principal, mt: any, x: { tyLe: number; ng
                    closed_by = NULL, closed_at = NULL, updated_at = ? WHERE id = ?`).run(now, c.id);
     conn.prepare(`UPDATE case_milestones SET dedup_key = dedup_key || ? WHERE case_id = ? AND kind = 'closed' AND dedup_key IS NOT NULL`).run(`:mo-lai:${now}`, c.id);
     conn.prepare(`INSERT INTO case_milestones (case_id, kind, occurred_on, note, created_by, created_at, dedup_key) VALUES (?, 'reopened', ?, ?, ?, ?, ?)`)
-      .run(c.id, demoToday(), `Mini Test sửa còn ${chuPtMt(x.tyLe)}%`, p.userId, now, `reopen:${c.id}:${now}`);
+      .run(c.id, demoToday(), `Mini Test sửa còn ${chuPtMt(x.tyLe)}`, p.userId, now, `reopen:${c.id}:${now}`);
     conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'status', 'done', 'open', ?, ?)`).run(c.id, p.userId, now);
   }
   dongBoTrangThaiCaseLo(ds.map((c) => c.id));
@@ -974,7 +974,7 @@ export function ghiKetLuanFt(p: Principal, sid: number, input: { dat?: unknown; 
        ORDER BY a.id DESC LIMIT 1`).get(sid, lopBeEle) as { id: number | null; luc: string; ai: string | null } | undefined;
     if (chot?.id === p.userId) return;   // chính mình vừa chốt (ở tab khác)
     const kq = !nay ? 'chưa chốt' : kl!.dat ? 'Đạt' : ['Không đạt', kl!.nguyenNhan === 'hoc_sinh' ? 'Học viên' : 'Trung tâm', kl!.mon.map((k) => tenMonNgan(nguon.programme_code, k)).join(', '), kl!.ghiChu].filter(Boolean).join(' · ');
-    canXacNhan('{ten} vừa đổi Kỳ vọng lúc {luc}: {kq} — ghi đè bằng kết luận của bạn?', { ten: (chot ?? r)?.ai ?? '—', luc: chot ? gioVnHm(chot.luc) : r ? gioVnHm(r.updated_at) : '', kq }, 'Ghi đè', { khong: 'Giữ bản đó' });
+    canXacNhan('{ten} vừa đổi Kỳ vọng lúc {luc}: {kq} — ghi đè bằng kết luận của bạn?', { ten: (chot ?? r)?.ai ?? O_TRONG, luc: chot ? gioVnHm(chot.luc) : r ? gioVnHm(r.updated_at) : '', kq }, 'Ghi đè', { khong: 'Giữ bản đó' });
   };
   /* R2 C11 (rà 24/11): `dat: null` = BỎ kết luận (về "chưa kết luận" như trước lần đánh đầu) — Hoàn tác của Đạt / Không đạt. Case Kỳ vọng đã tạo giữ nguyên (GV tự xử lý). */
   if (input.dat === null) {

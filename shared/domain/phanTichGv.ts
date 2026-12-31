@@ -4,6 +4,7 @@
  */
 import { addDaysIso } from './sos.ts';
 import { mondayOfDate, owningMonthOf } from './week.ts';
+import { chuPhanTram, O_TRONG } from './display.ts';
 
 /** Kiểu riêng của Pb2-b (Hợp đồng a↔b): gán được cho `ChuongTrinh` trước và sau Pb2-a. Vắng / lạ → Fast Track. */
 export type KhungPtGv = 'ft' | 'thuong';
@@ -112,9 +113,9 @@ export function khoangPtGv(q: { tu?: string | null; den?: string | null; thang?:
 export const phanTramGv = (dung: number, tong: number) => Math.round((100 * dung) / tong);
 /** Chữ một ô: "18/20" + "90%" · "—" không áp dụng · "Chưa có dữ liệu" áp dụng mà mẫu 0 (V5 T19 — không hiện 0 %). Không "mẫu nhỏ" (10, 22/10). */
 export function chuOPtGv(o: OPtGv): { so: string | null; phu: string } {
-  if (o.k === 'na') return { so: null, phu: '—' };
+  if (o.k === 'na') return { so: null, phu: O_TRONG };
   if (o.k === 'rong') return { so: null, phu: 'Chưa có dữ liệu' };
-  return { so: `${o.dung}/${o.tong}`, phu: `${o.pt ?? phanTramGv(o.dung, o.tong)}%` };
+  return { so: `${o.dung}/${o.tong}`, phu: chuPhanTram(o.pt ?? phanTramGv(o.dung, o.tong)) };
 }
 
 /** Ô từ 3 số của sổ nghĩa vụ (`dung` · `muon` · `chua`, + `sChung`). */

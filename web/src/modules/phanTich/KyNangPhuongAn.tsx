@@ -59,7 +59,7 @@ export function KyNangPhuongAn(props: PhamViPhanTich & { kyNang: TongHopKetQua['
   /** "4 / 6 · 67 %"; dưới 5 HV có điểm sau: "2 / 3" nhạt, không %. */
   const tiLe = (kn: string, dong: string, x: SoCap, ten: string) => {
     const pt = tiLeCap(x);
-    return x.sau ? <span className={GHEP}>{so(kn, dong, 'tang', x.tang, `${ten} · ${t('Tăng điểm')}`)}<span className={NHAT}>/ {x.sau}</span>{pt !== null && <span>· {pt} %</span>}</span>
+    return x.sau ? <span className={GHEP}>{so(kn, dong, 'tang', x.tang, `${ten} · ${t('Tăng điểm')}`)}<span className={NHAT}>/{x.sau}</span>{pt !== null && <span>· {pt}&nbsp;%</span>}</span>
       : <span className={NHAT}>{thuong ? t('Chưa có điểm sau') : t('Chưa có MT sau')}</span>;
   };
 
@@ -82,13 +82,13 @@ export function KyNangPhuongAn(props: PhamViPhanTich & { kyNang: TongHopKetQua['
     }
     if (c.key === 'duoi') {
       const x = kyNang?.[h.kn];
-      return x ? <span className={GHEP}>{so(h.kn, '', 'duoi', x.duoi, t('Dưới kỳ vọng'))}<span className={NHAT}>/ {x.co}</span></span> : <span className={NHAT}>0</span>;
+      return x ? <span className={GHEP}>{so(h.kn, '', 'duoi', x.duoi, t('Dưới kỳ vọng'))}<span className={NHAT}>/{x.co}</span></span> : <span className={NHAT}>0</span>;
     }
     if (c.key === 'nhom') { const x = nhomDung(h.nhom); return x && <>{dich(x.nhan)} <span className={`tabular-nums ${NHAT}`}>· {t('{n} HV', { n: x.hv })}</span></>; }
     if (c.key === 'pa') {
-      return h.totNhat ? <><b>{dich(h.totNhat.nhan)}</b> <span className="tabular-nums">· {tiLeCap(h.totNhat)} %</span></> : h.hv > 0 && <span className={NHAT}>{t('Chưa đủ 5 HV')}</span>;
+      return h.totNhat ? <><b>{dich(h.totNhat.nhan)}</b> <span className="tabular-nums">· {tiLeCap(h.totNhat)}&nbsp;%</span></> : h.hv > 0 && <span className={NHAT}>{t('Chưa đủ 5 HV')}</span>;
     }
-    if (c.key === 'tang') { const pt = tiLeCap(h); return <span className={GHEP}>{so(h.kn, '', 'tang', h.tang, c.nhan)}{pt !== null && <span>· {pt} %</span>}</span>; }
+    if (c.key === 'tang') { const pt = tiLeCap(h); return <span className={GHEP}>{so(h.kn, '', 'tang', h.tang, c.nhan)}{pt !== null && <span>· {pt}&nbsp;%</span>}</span>; }
     return so(h.kn, '', c.key as 'sau' | 'dat', h[c.key as 'sau' | 'dat'], c.nhan);
   };
 

@@ -6,7 +6,7 @@ import { viecKhiTraHen } from './trangThaiHv.ts';
 import { baoLopCuLtm, dongLoTrinh, gonLoTrinh, dongXemMtThem, dungTuyenLe, ghiKetThucHoc, tuyenLeHv, type HenVuaBo } from '../worklist/tuyenLe.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
-import { BO_MT_THEM_SQL, laVaiQuanLy, tuanHopLe, chuTargetKck, NO_HANDOVER_NOTE, PERMISSIONS, STUDENT_STATUSES, luatDoiLop, NGAY_SINH_TOI_THIEU, docEmail, docNgayNhap, type LoaiLop, type ProgrammeCode, CHI_SUA_THONG_TIN, LIEN_HE_TOI_DA, NHAN_LIEN_HE, docSoDienThoai, CAU_KET_THUC_CHUYEN_LOP, CAU_LO_TRINH_MOI_LUU_TRU, TRUONG_LIEN_HE, coONhapLienHe, soTenViet, tenRoute } from '../../../shared/domain/index.ts';
+import { O_TRONG, BO_MT_THEM_SQL, laVaiQuanLy, tuanHopLe, chuTargetKck, NO_HANDOVER_NOTE, PERMISSIONS, STUDENT_STATUSES, luatDoiLop, NGAY_SINH_TOI_THIEU, docEmail, docNgayNhap, type LoaiLop, type ProgrammeCode, CHI_SUA_THONG_TIN, LIEN_HE_TOI_DA, NHAN_LIEN_HE, docSoDienThoai, CAU_KET_THUC_CHUYEN_LOP, CAU_LO_TRINH_MOI_LUU_TRU, TRUONG_LIEN_HE, coONhapLienHe, soTenViet, tenRoute } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, kiemKieuO, normalizeName, notFound, nowIso, loi } from '../util.ts';
 import { ganChuCaseThieu } from '../cases/owner.ts';
@@ -367,7 +367,7 @@ export function setStudentStatus(
   /* PR-S6F-b: ngày Tạm dừng không trước lần Quay lại gần nhất — `khoangTamDung` ghép cặp theo ngày, ghi lùi thì mất khoảng đang dừng. */
   if (status === 'inactive') {
     const quayLai = ngayCuoi(studentId, 'resume');
-    if (quayLai && date < quayLai) throw loi(400, 'Ngày tạm dừng không được trước lần quay lại học gần nhất ({x}/{x2}).', { x: quayLai.slice(8, 10), x2: quayLai.slice(5, 7) });
+    if (quayLai && date < quayLai) throw loi(400, 'Ngày tạm dừng không được trước lần quay lại học gần nhất ({x}).', { x: ngayNgan(quayLai) });
   }
 
   const curEnr = lopGanNhat(studentId);
@@ -536,7 +536,7 @@ export function hocLai(p: Principal, studentId: number, o: {
   /* RKC (chủ SP 07/11): em kết thúc CHƯA TỪNG có lớp — Học lại sang lớp mới vẫn được (trước: "dùng Chuyển lớp" mà Chuyển lớp lại bắt Quay lại học trước —
      vòng lặp). "Lớp cũ" rỗng: không lớp để loại trừ, lộ trình mới theo luật như từ lớp thường, cùng nhật ký + Hoàn tác học lại. */
   if (!khoiPhuc[0] && !o.lopMoiId) throw badRequest('HV chưa có lớp cũ — chọn lớp mới để HV học lại.');
-  const enr = khoiPhuc[0] ?? { id: null, class_id: -1, code: '—', branch_name: '', branch_id: s.branch_id, programme_code: null, is_fast_track: 0, route: null, class_status: null };
+  const enr = khoiPhuc[0] ?? { id: null, class_id: -1, code: O_TRONG, branch_name: '', branch_id: s.branch_id, programme_code: null, is_fast_track: 0, route: null, class_status: null };
   const lopDong = [...new Map(khoiPhuc.filter((e) => e.class_status === 'finished').map((e) => [e.class_id, e])).values()];
   const lopDaDong = lopDong.length > 0;
 
@@ -1249,7 +1249,7 @@ export function wDauVao(w1: number | null, w2: number | null, wGop: number | nul
 export const GRAMMAR_TOI_DA = 20;
 export function docGrammar(v: unknown): { chu: string | null; loi?: undefined } | { loi: string } {
   if (v === undefined || v === null) return { chu: null };
-  if (typeof v !== 'string' && typeof v !== 'number') return { loi: 'Grammar: gõ chữ, ví dụ 35/50 hoặc 70%.' };
+  if (typeof v !== 'string' && typeof v !== 'number') return { loi: 'Grammar: gõ chữ, ví dụ 35/50 hoặc 70 %.' };
   const chu = String(v).trim();
   if (/[\r\n]/.test(chu)) return { loi: 'Grammar: một dòng.' };
   if (chu.length > GRAMMAR_TOI_DA) return { loi: `Grammar: tối đa ${GRAMMAR_TOI_DA} ký tự.` };

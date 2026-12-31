@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { chiaGiaiDoan, fmtBand, ngayNgan, tuanLich, type BuocMoc, type DongBai, type MocHv, type PhieuChuyen, type SuKienHv } from '@shared/domain/index.ts';
+import { lopMuc } from '../../../ui/TyLe.tsx';
+import { chuPhanTram, chiaGiaiDoan, fmtBand, ngayNgan, tuanLich, type BuocMoc, type DongBai, type MocHv, type PhieuChuyen, type SuKienHv } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { useApi } from '../../../lib/useApi.ts';
 import { MuiChev, MuiTenMo } from '../../../ui/HangNhom.tsx';
@@ -81,12 +82,12 @@ export function HanhTrinhHv({ studentId, cy, attempts, mtThem, homNay, lichHien,
     const coDiem = Object.keys(x.diem).length > 0;
     return { khoa: x.khoa, id: x.id, iso: x.iso, coDiem, them: { khoa: x.khoa, loai: 'mt_them' as const, luotId: x.id, ngay: x.iso, ten: x.nhan, phu: x.overall !== null ? fmtBand(x.overall) ?? undefined : coDiem ? 'Chưa đủ điểm' : 'Chưa có điểm' } };
   })], homNay, data);
-  const so = (x: number) => (cy.ratio ? `${Math.round(x * 100)}%` : fmtBand(x)), thi = lichHien && !luot.some((d) => d.khoa === 'thi' || d.nhan === dich(lichHien.nhan)) ? lichHien : null;
+  const so = (x: number) => (cy.ratio ? chuPhanTram(x * 100) : fmtBand(x)), thi = lichHien && !luot.some((d) => d.khoa === 'thi' || d.nhan === dich(lichHien.nhan)) ? lichHien : null;
   const nSk = (s: SuKienHv) => { const n = s.moc.length + s.khac.length; return n ? <span className="hs-gd-n">{t('{n} sự kiện', { n })}</span> : null; };
   const diem = (d: Moc): ReactNode => {
     const chac = d.loai === 'mt' && d.v != null && !d.du && d.kyVong != null ? d.v >= d.kyVong : null;
     return <>
-      {d.v != null && <b className="hs-gd-d">{so(d.v)}</b>}{d.rieng && <span>{d.rieng.map(([k, v]) => `${k[0].toUpperCase()} ${fmtBand(v)}`).join(' · ')}</span>}{d.du && <span className="text-dim">{t('{du} kỹ năng', { du: d.du })}</span>}
+      {d.v != null && <b className={`hs-gd-d ${lopMuc(d.muc)}`}>{so(d.v)}</b>}{d.rieng && <span>{d.rieng.map(([k, v]) => `${k[0].toUpperCase()} ${fmtBand(v)}`).join(' · ')}</span>}{d.du && <span className="text-dim">{t('{du} kỹ năng', { du: d.du })}</span>}
       {chac != null && <span className={`font-semibold ${chac ? 'text-kq-bang' : 'text-kq-duoi'}`}>{chac ? t('✓ Đạt kỳ vọng') : t('Dưới kỳ vọng {x}', { x: fmtBand(d.kyVong) })}</span>}
       {d.cho && <span className="text-dim">{d.cho}</span>}
     </>;

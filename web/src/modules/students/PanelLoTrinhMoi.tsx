@@ -14,6 +14,7 @@ import { ENTRY_SKILLS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, ROUT
 import { dich, t } from '@shared/i18n/index.ts';
 import { KhoiKhiLuu } from './HopTamDungKetThuc.tsx';
 import type { TrangThaiBuocTiep } from './PanelBuocTiep.tsx';
+import { OTrong } from '../../ui/Nhan.tsx';
 
 type LopDich = { id: number; code: string; ft: boolean; route: string | null; tenChuongTrinh: string | null; branchCode: string; siSo?: number };
 type XemTruoc = { routeGoiY: string; route: string; loi: string | null; dong: string[]; lopGiu: { id: number; code: string } | null; monDangKy?: string[] | null; viec?: ViecSeGiao[]; tinNgay?: string | null };
@@ -325,7 +326,7 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
         {buoc(3, 'Target', (
           <div className="flex flex-wrap items-center gap-2.5 text-[14px]">
             {boTarget
-              ? <b className="tabular-nums text-slate-100">—</b>
+              ? <b className="tabular-nums text-slate-100"><OTrong /></b>
               : <input className="field w-24 tabular-nums" inputMode="decimal" autoComplete="off" aria-label="Target" aria-invalid={!!loiTg || undefined} placeholder={t('Ví dụ: 6.5')} value={tg} onChange={(e) => setTg(e.target.value)} />}
             {!boTarget && loiTg && <span role="alert" className="text-sm text-bad">{loiTg}</span>}
             {!boTarget && bt.targetGoiY && tg.trim() === bt.targetGoiY && <span className="text-sm text-slate-500">{t('đã đạt {tg} · gợi ý +1.0', { tg: bt.target })}</span>}

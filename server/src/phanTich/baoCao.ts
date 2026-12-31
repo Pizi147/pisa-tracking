@@ -4,7 +4,7 @@
  * cùng nguồn với Tổng quan; Kết quả Mock đếm bằng `mockTrongKhoang` của tab Kết quả thi.
  */
 import { db, theoLo } from '../db.ts';
-import { xepLuot, COT_KQ_MT, LUOT_KQ_MT, NHAN_COT_KQ_MT, NHAN_LUOT_KQ_MT, addDaysIso, baiId, cotKqMt, khoangTruoc, luotKqMt, tachBaiId, tenMonNgan, tuanLich, type BaoCaoKq, type ChuongTrinh, type CotKqMt, type DongKqMt, type KetQuaMtKq, type DongMock, type DongSosBc, type GvQuaHanBc, type LuotKqMt, type DiemHv } from '../../../shared/domain/index.ts';
+import { ngayNgan, xepLuot, COT_KQ_MT, LUOT_KQ_MT, NHAN_COT_KQ_MT, NHAN_LUOT_KQ_MT, addDaysIso, baiId, cotKqMt, khoangTruoc, luotKqMt, tachBaiId, tenMonNgan, tuanLich, type BaoCaoKq, type ChuongTrinh, type CotKqMt, type DongKqMt, type KetQuaMtKq, type DongMock, type DongSosBc, type GvQuaHanBc, type LuotKqMt, type DiemHv } from '../../../shared/domain/index.ts';
 import { badRequest } from '../util.ts';
 import { t } from '../../../shared/i18n/index.ts';
 import type { Principal } from '../permissions.ts';
@@ -253,7 +253,7 @@ export function tapKqMt(p: Principal, f: LocBaoCao): Map<LuotKqMt, Map<number, E
   }
   out.set('thi', new Map([...thi].map(([s, r]) => {
     const target = loTrinh.get(r.cycleId)?.target ?? null;
-    const ngay = r.ngayThi ? `${r.ngayThi.slice(8, 10)}/${r.ngayThi.slice(5, 7)}` : '';
+    const ngay = r.ngayThi ? ngayNgan(r.ngayThi) : '';
     /* Đạt Target = kết luận lúc nhập (`outcome`, như tab Kết quả thi) — không so lại Target hiện tại; chưa đạt thì khoảng thiếu theo Target lộ trình. */
     const theoTarget = cotKqMt(r.ovr, target);
     const cot: CotKqMt = r.dat === true ? 'dat' : r.dat === false ? (theoTarget === 'dat' ? 'thieu-0.5' : theoTarget) : 'chua-du';
@@ -453,7 +453,7 @@ export function oBaoCao(p: Principal, f: LocBaoCao & { o: string }): { n: number
     const ids = [...tap.keys()].sort((a, b) => tap.get(a)!.localeCompare(tap.get(b)!) || a - b);
     /* PR-15 K1-10: `ngayThi` = cột Ngày thi của bảng HV (web cắt `sub` lấy lớp nên ngày trong `sub` bị mất); `unit` → đầu panel ghi "HV", không "mục". */
     const rows = rowsFor('hoc-vien', ids, undefined, p).map((row) => ({ ...row, ngayThi: tap.get(row.id)!,
-      sub: [row.sub, t('thi {ngay}', { ngay: `${tap.get(row.id)!.slice(8, 10)}/${tap.get(row.id)!.slice(5, 7)}` })].filter(Boolean).join(' · ') }));
+      sub: [row.sub, t('thi {ngay}', { ngay: ngayNgan(tap.get(row.id)) })].filter(Boolean).join(' · ') }));
     return { n: ids.length, unit: 'hoc-vien' as const, tieuDe: f.o === 'thi-dot-nay' ? t('{n} HV — thi trong kỳ', { n: ids.length }) : t('{n} HV — thi tháng này', { n: ids.length }), rows };
   }
   if (f.o === 'pa-co-ket-qua') {

@@ -18,7 +18,7 @@ import { DA_GUI_LAI } from '../platform/thongBao.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import { quetGop, type ViecQuet } from '../platform/mocHeThong.ts';
 import { GhiDao, HOAN_TAC_PHUT, chupKhac, daoDuoc, daoLai, luuGhiDao, timGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
-import { tenLanXuLy,
+import { ngayNgan, tenLanXuLy,
   PERMISSIONS, HEAD_DA_HUY, LOAI_NGUOI_XIN_SUA, LOAI_YC_META, LY_DO_RUT, LY_DO_HET_HAN_BO, LY_DO_TU_CHOT_Y_THUC, LY_DO_TU_DUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, demHop, duongHoSoHocVien, hanDuyetChuyenLop, hanDuyetMacDinh, laPhanLoai, laTuDuyet, duongThe,
   nhanHanhDongNhatKy, nhanLoaiXuLy, nhomCuaLoai, sapThe, cnLamHead, CHU_TOI_THIEU,
   type DemYeuCau, type LoaiYcMeta, type LoaiYeuCau, type PhanLoai, type TheYeuCauDto, type TruongYeuCau, type VaiNguoiXin,
@@ -148,7 +148,7 @@ export function boSungYeuCau(conn: any, doiTuong: { loai: LoaiYeuCau; doiTuongLo
   let cu: Record<string, unknown> = {};
   try { cu = r.du_lieu ? JSON.parse(r.du_lieu) : {}; } catch { cu = {}; }
   const them = v.lyDo?.trim();
-  const lyDo = them ? (r.ly_do ? `${r.ly_do}\nBổ sung ${v.ngay.slice(8, 10)}/${v.ngay.slice(5, 7)}: ${them}` : them) : r.ly_do;
+  const lyDo = them ? (r.ly_do ? `${r.ly_do}\nBổ sung ${ngayNgan(v.ngay)}: ${them}` : them) : r.ly_do;
   /* Phần nối bị bỏ (`boPhanNoi`) thì thẻ về đúng lần ghi trước. */
   const truoc = v.duLieu && 'followupId' in v.duLieu ? { followupTruoc: [...((cu.followupTruoc as unknown[]) ?? []), cu.followupId ?? null] }
     : v.nguoi && them ? { noiBoi: [...((cu.noiBoi as unknown[]) ?? []), v.nguoi] } : {};

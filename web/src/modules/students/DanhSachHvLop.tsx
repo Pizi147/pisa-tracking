@@ -7,7 +7,7 @@ import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { MenuDong, type MucMenu } from '../../ui/MenuDong.tsx';
-import { CHIP_SOS, ChipHan, lopSos } from '../../ui/Nhan.tsx';
+import { OTrong, CHIP_SOS, ChipHan, lopSos } from '../../ui/Nhan.tsx';
 import { ODiem } from '../../ui/ODiem.tsx';
 import { ExamPlanText } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -18,7 +18,7 @@ import { type DongSos } from './BangSos.tsx';
 import { bamHang } from '../classes/TenEm.tsx';
 import { OPhuHuynh } from './HocVienTheoVai.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
-import { GIAI_THICH_KCK, HIEN_PH, KCK, bacDu, chuDuTen, chuSauThi, chuTenViec, kyThiCuaChuongTrinh, chuPhuHuynh, mocTuNhan, dongTieuChi, duongHoSoHocVien, laViecCham, ngayNgan, nhanThang, shortDate, tenGon, tenMon, tenMonNgan, tenViecDu, tuanLich, type ExamPlan, type GiaiDoanSauThi, type HangHv, type LichThi, type LienHe, type NguCanhDs, type YThucDongHv } from '@shared/domain/index.ts';
+import { O_TRONG, GIAI_THICH_KCK, HIEN_PH, KCK, bacDu, chuDuTen, chuSauThi, chuTenViec, kyThiCuaChuongTrinh, chuPhuHuynh, mocTuNhan, dongTieuChi, duongHoSoHocVien, laViecCham, ngayNgan, nhanThang, shortDate, tenGon, tenMon, tenMonNgan, tenViecDu, tuanLich, type ExamPlan, type GiaiDoanSauThi, type HangHv, type LichThi, type LienHe, type NguCanhDs, type YThucDongHv } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { fmtBand } from '../../lib/format.ts';
@@ -53,7 +53,7 @@ export type VaiBang = { em: Map<number, EmVai>; coViec: boolean; onMoEm: (id: nu
 export type SosDong = { muc: number; kyNang: readonly string[]; tam?: boolean };
 
 const chuSo = (n: number | null | undefined) => (n == null ? null : fmtBand(n));
-const trong = <span className="text-faint">—</span>;
+const trong = <OTrong />;
 const KN5 = ['L', 'R', 'W1', 'W2', 'S'] as const;
 
 /** Mục ⋯ của một dòng: hook `useThaoTacDongHocVien` ở TRANG giữ panel, dòng chỉ gọi mở (Đợt 10 việc 8). */
@@ -266,7 +266,7 @@ function OYThuc({ h, lop, onXuLy }: { h: HvGon; lop: LopGon | undefined; onXuLy:
       <b className="block text-[14px]">{tieu}</b>
       <dl className="hop-dl">
         <dt>{t('Cần làm')}</dt>
-        <dd>{!cl ? '—' : (cl.han ?? null) ? <ChipHan loai="xu-ly-vi-pham" han={cl.han!} /> : t('Bắt buộc xử lý')}</dd>
+        <dd>{!cl ? O_TRONG : (cl.han ?? null) ? <ChipHan loai="xu-ly-vi-pham" han={cl.han!} /> : t('Bắt buộc xử lý')}</dd>
         {y.viPhamCho > 0 && <><dt>{t('Vi phạm chờ')}</dt><dd className="tabular-nums">{y.viPhamCho}</dd></>}
         <dt>{t('Mốc')}</dt><dd>{chip}</dd>
         <dt>{t('Lần này')}</dt><dd>{bacDu(dich(y.lanNay))}</dd>

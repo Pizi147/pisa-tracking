@@ -4,7 +4,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { BUOC_CL, duongHoSoHocVien, tenBuocTuyen, tenMon, tuanLich } from '@shared/domain/index.ts';
+import { O_TRONG, BUOC_CL, duongHoSoHocVien, tenBuocTuyen, tenMon, tuanLich } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { duongGiaoViec, useHn, type KhoiGv } from './KhoiGiaoViec.tsx';
 import { ThanViec, chanViec } from './KhungViecChung.tsx';
@@ -104,7 +104,7 @@ function BangGvMoi({ ds }: { ds: GvLopMoi[] }) {
  */
 function BangEm({ em, hn }: { em: DongEm[]; hn: string }) {
   if (!em.length) return <p className="m-0 text-sm text-dim">{t('Không còn HV nào trong việc này.')}</p>;
-  const nhom = [...em.reduce((m, e) => m.set(e.lopMoi?.code ?? '—', [...(m.get(e.lopMoi?.code ?? '—') ?? []), e]), new Map<string, DongEm[]>())];
+  const nhom = [...em.reduce((m, e) => m.set(e.lopMoi?.code ?? O_TRONG, [...(m.get(e.lopMoi?.code ?? O_TRONG) ?? []), e]), new Map<string, DongEm[]>())];
   const nhieuLopCu = new Set(em.map((e) => e.lopCu.id)).size > 1;
   const dong = (e: DongEm) => (
     <div key={e.lenhId} role="row" className={`grid min-h-[52px] items-center gap-x-4 gap-y-1 border-t px-3.5 py-1.5 ${LUOI_EM} ${e.trangThai === 'huy' || e.trangThai === 'roi' ? 'opacity-60' : ''}`} style={{ borderColor: 'var(--line)' }}>
@@ -149,7 +149,7 @@ function BangDoi({ doi, hn }: { doi: DongDoi[]; hn: string }) {
       {doi.map((d) => (
         <div key={d.doiId} role="row" className={`grid min-h-[48px] grid-cols-[minmax(0,1fr)_max-content] items-center gap-x-4 gap-y-0.5 border-t px-3.5 py-1.5 ${LUOI_3}`} style={{ borderColor: 'var(--line)' }}>
           <span role="cell" className="font-semibold">{d.khoa === 'gvcn' ? t('GVCN') : tenMon(null, d.khoa)}</span>
-          <span role="cell" className="min-w-0 max-sm:col-span-2 max-sm:row-start-2">{d.gvCu ?? '—'} <span aria-hidden className="text-dim">→</span><span className="sr-only">{t('sang')}</span> <b className="font-semibold">{d.gvMoi ?? '—'}</b></span>
+          <span role="cell" className="min-w-0 max-sm:col-span-2 max-sm:row-start-2">{d.gvCu ?? O_TRONG} <span aria-hidden className="text-dim">→</span><span className="sr-only">{t('sang')}</span> <b className="font-semibold">{d.gvMoi ?? O_TRONG}</b></span>
           <span role="cell" className="justify-self-end tabular-nums max-sm:col-start-2 max-sm:row-start-1">{d.trangThai === 'huy' ? t('đã huỷ') : tuanLich(d.hieuLuc, hn)}</span>
         </div>
       ))}

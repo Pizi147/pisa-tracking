@@ -4,12 +4,13 @@ import { api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { Han } from '../../ui/Han.tsx';
 import { Level, NutChon } from '../../ui/ui.tsx';
+import { lopMuc } from '../../ui/TyLe.tsx';
 import { Khoi, KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { chuPtMiniTest, tyLeMiniTest } from '../cases/miniTestCau.ts';
-import { tenLoaiPa, REGULAR_SKILLS, mocThuong, tutorHvMacDinh, nguongMiniTest, chuHopKetLuan, dsLoi, duongLoTrinhLop, ngay, tenMon, tenMonNgan, type GoiYCuoiKhoa } from '@shared/domain/index.ts';
+import { mucDiemThuong, tenLoaiPa, REGULAR_SKILLS, mocThuong, tutorHvMacDinh, nguongMiniTest, chuHopKetLuan, dsLoi, duongLoTrinhLop, ngay, tenMon, tenMonNgan, type GoiYCuoiKhoa } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
 /** `studentProfile().cuoiKhoa` — cùng hình với `EmCuoiKhoa` của máy chủ. */
@@ -17,6 +18,7 @@ export type CuoiKhoaEm = {
   /** Đợt 50b: tên riêng của bài cuối. */ tenBai?: string;
   attemptId: number | null; tyLe: number | null; scored: number; required: number; monTruot: string[];
   mon: { skill: string; ratio: number | null }[]; goiY: GoiYCuoiKhoa | null;
+  /** N590: "Đạt từ" của lớp và bản "Học lại dưới" (màu điểm). */ nguong?: number | null; mocNguong?: string | null;
   quyetDinh: { huong: string; luc: string } | null;
   ketLuanFt: { dat: boolean | null; nguyenNhan: 'trung_tam' | 'hoc_sinh' | null; mon: string[]; ghiChu: string | null; /** N163: số buổi Tutor (Học viên); null = trước N163 (không Case) */ tutor?: number | null } | null;
   /** PR-KV: gợi ý Kết quả đầu ra theo MT0 (FOU/BE/ELE) — kỹ năng điền sẵn ở "Không đạt". */
@@ -72,6 +74,7 @@ export function KetLuanKhoa({ studentId, studentName, lop, classId, ct, cuoiKhoa
   const [moKhongDat, setMoKhongDat] = useState(false);
   const toast = useToast();
   const h = chuHopKetLuan({ ct, ...cuoiKhoa, homNay });
+  const mau = (tyLe: number | null | undefined) => lopMuc(mucDiemThuong(tyLe, cuoiKhoa.nguong, cuoiKhoa.mocNguong)) || 'text-slate-100';
   const danhDauDat = async () => {
     try {
       const truoc = cuoiKhoa.ketLuanFt;
@@ -88,8 +91,8 @@ export function KetLuanKhoa({ studentId, studentName, lop, classId, ct, cuoiKhoa
       {/* PR-85 khung ⑥ (unslop 20/12): đủ điểm → bốn ô có nhãn (Final Test · Kỹ năng · Kỳ vọng · Lớp); "Pass" là badge cạnh %; nhãn hướng nằm bên phải. */}
       {h.pct ? (
         <div className="flex flex-wrap gap-x-10 gap-y-3">
-          <O nhan={cuoiKhoa.tenBai ?? t('Final Test')}><b className="text-lg font-bold tabular-nums text-slate-100">{h.pct}</b>{h.nhan === 'Pass' && <Level tone={TONE[h.tone]}>{h.nhan}</Level>}</O>
-          {h.phu && <O nhan={t('Kỹ năng')}>{h.phu.split(' · ').map((x) => { const i = x.lastIndexOf(' '); return <span key={x} className="whitespace-nowrap"><span className="text-slate-400">{x.slice(0, i)}</span> <b className="font-semibold tabular-nums text-slate-100">{x.slice(i + 1)}</b></span>; })}</O>}
+          <O nhan={cuoiKhoa.tenBai ?? t('Final Test')}><b className={`text-lg font-bold tabular-nums ${mau(cuoiKhoa.tyLe)}`}>{h.pct}</b>{h.nhan === 'Pass' && <Level tone={TONE[h.tone]}>{h.nhan}</Level>}</O>
+          {h.phu && <O nhan={t('Kỹ năng')}>{h.phu.split(' · ').map((x, k) => { const i = x.lastIndexOf(' '); return <span key={x} className="whitespace-nowrap"><span className="text-slate-400">{x.slice(0, i)}</span> <b className={`font-semibold tabular-nums ${mau(cuoiKhoa.mon[k]?.ratio)}`}>{x.slice(i + 1)}</b></span>; })}</O>}
           {h.kyVong && <O nhan={t('Kỳ vọng')}>{h.kyVong.kv} <span className={`tabular-nums ${h.kyVong.daDanhDau || h.kyVong.trangThai === t('Đạt') ? 'text-slate-100' : 'text-slate-500'}`}>{h.kyVong.trangThai === t('Đạt') ? `✓ ${h.kyVong.trangThai}` : h.kyVong.trangThai}</span>
             {coTheKetLuan && (
               <span className="flex gap-1.5">
@@ -249,7 +252,7 @@ function MiniTestDaGhi({ mt, onMoCase }: { mt: MiniTestEm & { tyLe: number }; on
     <div className="rounded-lg border px-3 py-2 text-sm" style={{ borderColor: 'var(--line)' }}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="font-semibold text-slate-100">Mini Test</span>
-        <span className="font-bold tabular-nums text-slate-100">{chuPtMiniTest(mt.tyLe)}%</span>
+        <span className="font-bold tabular-nums text-slate-100">{chuPtMiniTest(mt.tyLe)}&nbsp;%</span>
         {mt.dung != null && mt.tong != null && <span className="text-xs tabular-nums text-slate-400">{t('{d}/{n} câu', { d: mt.dung, n: mt.tong })}</span>}
         <span className="text-xs tabular-nums text-slate-400">{mt.ngayLam ? ngay(mt.ngayLam, homNay) : ''}</span>
         <Level tone={dat ? 'info' : 'danger'}>{dat ? t('Đạt') : t('Chưa đạt — đã báo Head')}</Level>
@@ -280,7 +283,7 @@ function SuaMiniTestCu({ mt, onXong }: { mt: MiniTestEm; onXong: () => void }) {
       const lamMoi = () => { invalidate('/students'); invalidate('/cases'); invalidate('/yeu-cau'); invalidate('/my-work'); };
       lamMoi();
       /* Rà chặn cứng ①: Hoàn tác ngắn — về đúng số cũ (Case / thẻ Báo Head về như trước), máy chủ đảo theo bản chụp `dao`. */
-      const chu = t('Đã lưu Mini Test {pt}%', { pt: chuPtMiniTest(ti) }), key = `mini-test-${mt.id}`;
+      const chu = t('Đã lưu Mini Test {pt} %', { pt: chuPtMiniTest(ti) }), key = `mini-test-${mt.id}`;
       if (r?.dao) {
         toast.hoanTac(chu, () => void api.post('/mini-test/hoan-tac', { dao: r.dao }).then(
           () => { lamMoi(); toast.push('ok', t('Đã hoàn tác'), { key }); },
@@ -296,7 +299,7 @@ function SuaMiniTestCu({ mt, onXong }: { mt: MiniTestEm; onXong: () => void }) {
           <input className="field w-16 text-center tabular-nums" inputMode="numeric" autoFocus aria-label={t('Số câu đúng')} value={dung} onChange={(e) => setDung(e.target.value)} />
           <span aria-hidden>/</span>
           <input className="field w-16 text-center tabular-nums" inputMode="numeric" aria-label={t('Tổng số câu')} value={tong} onChange={(e) => setTong(e.target.value)} />
-          <span>{t('câu')}</span>{ti !== null && <b className="tabular-nums">{chuPtMiniTest(ti)} %</b>}
+          <span>{t('câu')}</span>{ti !== null && <b className="tabular-nums">{chuPtMiniTest(ti)}&nbsp;%</b>}
         </span>
       </Truong>
       <Truong nhan={t('Ngày làm')} batBuoc>

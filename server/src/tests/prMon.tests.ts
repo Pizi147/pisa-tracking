@@ -52,7 +52,7 @@ export async function runPrMonTests(t: YThucTestKit) {
   });
   check('MON (1) · ketQuaThuong Pre FOU: % tổng, làm tròn chỉ để hiện', () => {
     const r = d.ketQuaThuong({ dat: 0, daCham: 1, tong: 1, thieu: [], tyLe: 0.675, khongChiaMon: true });
-    assert(r.chinh === '68%' && r.phu === null, JSON.stringify(r));
+    assert(r.chinh === '68\u00a0%' && r.phu === null, JSON.stringify(r));
     assert(d.ketQuaThuong({ dat: 3, daCham: 4, tong: 4, thieu: [] }).chinh === '3/4 môn đạt', 'lớp thường khác giữ nhãn');
   });
   check('MON (1) · oPhanCong FOU dùng tenMonNgan; LOI_CHUNG có Phát âm (K1-22)', () => {
@@ -331,8 +331,8 @@ export async function runPrMonTests(t: YThucTestKit) {
     const sid = (conn.prepare(`SELECT id FROM students WHERE student_code = (SELECT student_code FROM students WHERE full_name = 'Lê Minh Châu')`).get() as any).id;
     const st = standingMod.standingFor([sid]).get(sid);
     const k = d.ketQuaGanNhat(st);
-    assert(k.chinh === '52%' && k.sos === null, JSON.stringify(k));
-    assert(/: 52%/.test(standingMod.standingLine(st)) && !/SOS/.test(standingMod.standingLine(st)), standingMod.standingLine(st));
+    assert(k.chinh === '52\u00a0%' && k.sos === null, JSON.stringify(k));
+    assert(/: 52\u00a0%/.test(standingMod.standingLine(st)) && !/SOS/.test(standingMod.standingLine(st)), standingMod.standingLine(st));
   });
   // ------------------------------------------------------------------ Task 9 · hai khung FT / Lớp thường
   const chamMod: any = await import('../cham/canCham.ts');

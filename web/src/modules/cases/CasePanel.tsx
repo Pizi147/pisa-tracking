@@ -15,13 +15,13 @@ import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
-import { Nhan } from '../../ui/Nhan.tsx';
+import { OTrong, Nhan } from '../../ui/Nhan.tsx';
 import { LinkLuot, NhanTamDung, type LuotCase } from './SkillBoard.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
-import {
+import { O_TRONG,
   FOLLOWUP_OUTCOMES, INTERVENTION_KIND_LABEL, chuPhanBietPa, conPaTuChoi, paCanThay, tomPaCase, ttBuocPa, KHAC_TOI_THIEU, LY_DO_KET_THUC_PA_TOI_THIEU, CHU_TOI_THIEU_CASE, NEXT_STEP_LABEL, CASE_OUTCOME_TONE, OUTCOME_TONE, TRAN_CHU, TEN_PA_TOI_DA, MAU_KET_QUA_PA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuMotDong, chuThat, tachMau, abBuoi, type Mau, type DongBai,
   chuAiLamDuoc, chuKhoangPa, coNguoiDay, datLaiNguoi, deadlineView, moTaPa, tenKhac, dongPhuPa, giaTriCuaPa, issuesForTopic, laKhac, laPaMacDinh, loiFormPa, nhanNguoiDay, nutDongPa, paCuoiHoanThanh, outcomeLabelFor,
   kyGhiKetQua, moGhiKqTu, tenMon, thanSuaPa, toiKyGhi, tuanLich,
@@ -563,7 +563,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
       {/* N534: khung nhiều HV (thân ~340 px) thiếu chỗ thì cụm nút xuống hàng, không đẩy panel cuộn ngang. */}
       <p className={`muc-h ${data.themPaChan && ttPa !== 'xong' ? 'max-sm:flex-wrap' : 'flex-wrap'}`}><span className="whitespace-nowrap">{soPa > 0 && !paThu ? t('Phương án · {n}', { n: soPa }) : t('Phương án')}</span>
         {paThu && <span className={`muc-phu ${tomRieng ? 'order-last !ml-0 basis-full' : 'min-w-0'}`} data-pa-thu>{tomPa}</span>}
-        {!paThu && !!data.paChay?.n && !data.themPaChan && <span className="muc-phu whitespace-nowrap">{t('{n} / {toiDa} PA đang chạy', data.paChay)}</span>}   {/* N157: đủ thì lý do tại nút đã nói "Đủ 3 PA đang chạy" — không lặp */}
+        {!paThu && !!data.paChay?.n && !data.themPaChan && <span className="muc-phu whitespace-nowrap">{t('{n}/{toiDa} PA đang chạy', data.paChay)}</span>}   {/* N157: đủ thì lý do tại nút đã nói "Đủ 3 PA đang chạy" — không lặp */}
         {paChoMoTa && !vw.canEdit && <span className="muc-phu inline-flex items-center gap-1 whitespace-nowrap"><IconKhoa />{t('chờ Mô tả Case')}</span>}
         {thieuMoTa && !!vw.canEdit && <span className="ml-auto flex shrink-0 gap-2">
           <button type="button" className={`btn btn-sm ${!canDong ? '' : 'btn-primary'}`} onClick={vietMoTa}>{t('Viết Mô tả')}</button>
@@ -709,7 +709,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
         <div className="kgv mt-4">
           <div className="kgv-o kgv-pt"><span className="kgv-nhan">{t('Phụ trách')}</span><span className="kgv-gt"><PhuTrach data={data} toi={toi} onDoi={nhan} reload={reload} /></span></div>
           {tdDau?.theoDoi && <div className="kgv-o kgv-theo">{tdDau.theoDoi}</div>}
-          <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">{dauKhoi.han ?? <span className="text-faint">—</span>}<NutKhanDong /></span></div>
+          <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">{dauKhoi.han ?? <OTrong />}<NutKhanDong /></span></div>
         </div>
       )}
       <DongDoiGv data={data} />
@@ -954,7 +954,7 @@ function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, reload, onXong, tep,
       {daXn && <DaDoi chu={daXn} hoanTac={hoanTacS} onXong={() => setDaXn(null)} />}
       {s && (
         <div className="flex basis-full flex-col gap-2 rounded-lg border p-3" style={{ borderColor: 'var(--line-strong)', background: 'var(--surface-2)' }}>
-          <span className="text-[13px] font-semibold">{t('Nhận xét chấm chéo · {ai} · {luot}', { ai: s.nguoiCham ?? '—', luot: s.luot })}</span>
+          <span className="text-[13px] font-semibold">{t('Nhận xét chấm chéo · {ai} · {luot}', { ai: s.nguoiCham ?? O_TRONG, luot: s.luot })}</span>
           {s.nhanXet && <span className="text-sm leading-relaxed"><ChuDich ngoac chu={s.nhanXet} nguon={data.attemptId ? { bang: 'assessment_scores', id: data.attemptId, cot: 'comment', kyNang: 'speaking' } : null} /></span>}
           {/* GD-4b Q28 / Q29: dùng nhận xét người chấm (mặc định) · đang gõ mô tả của mình = viết khác. */}
           <DongQuyChe px="px-0" qc={quyCheXacNhanS(go || !s.nhanXet, s.nguoiCham, toiThieu)} />
@@ -1031,7 +1031,7 @@ function XoaCase({ data, toi, onXong, onDaXoa, ngoai = null }: { data: CaseDetai
     return (
       <div className="cuoi-case">
         {vw.canApprove ? <div className="w-full"><TheYeuCau gon yc={the} onXong={onXong} /></div> : (
-          <div className="cho-xoa w-full"><span><b>{t('Chờ Head duyệt xoá Case')}</b> · {t('gửi {ngay}', { ngay: (the.taoLuc ?? '').slice(8, 10) + '/' + (the.taoLuc ?? '').slice(5, 7) })}</span>
+          <div className="cho-xoa w-full"><span><b>{t('Chờ Head duyệt xoá Case')}</b> · {t('gửi {ngay}', { ngay: ngayNgan(the.taoLuc) })}</span>
             {the.nguoiXinId === toi && <span className="phai"><RutLai id={the.id} onXong={onXong} /></span>}</div>
         )}
       </div>
@@ -1326,7 +1326,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
       <dt>{t('Bắt đầu')}</dt>
       {/* RKC-2b: đổi Ngày bắt đầu cả khi đã có kết quả — máy chủ chỉ chặn ngày SAU lần ghi đầu (câu báo tại ô). */}
       <dd>{!nut.sua
-        ? <span className="tabular-nums">{iv.startedDate ? (iv.completedDate ? chuKhoangPa({ startedOn: iv.startedDate, completedOn: iv.completedDate }, homNay) : `${tuanLich(iv.startedDate, homNay)} · ${ngan(iv.startedDate)}`) : '—'}</span>
+        ? <span className="tabular-nums">{iv.startedDate ? (iv.completedDate ? chuKhoangPa({ startedOn: iv.startedDate, completedOn: iv.completedDate }, homNay) : `${tuanLich(iv.startedDate, homNay)} · ${ngan(iv.startedDate)}`) : O_TRONG}</span>
         : tt('batDau')
           ? <ONgay kieu="ngay" value={iv.startedDate ?? ''} ariaLabel={t('Bắt đầu')} onChange={(x) => { if (x && x !== iv.startedDate) void luuNgay(() => luuTruong({}, x)); }} />
           : <GiaTriSua kieu="go" nhan={t('Đổi ngày bắt đầu')} onClick={() => setSua('batDau')}><span className="tabular-nums">{iv.startedDate ? `${tuanLich(iv.startedDate, homNay)} · ${ngan(iv.startedDate)}` : t('Chưa đặt')}</span></GiaTriSua>}</dd>

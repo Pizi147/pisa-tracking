@@ -1,6 +1,6 @@
 /** CASE — hạng mục, nhóm nguyên nhân, phương án, phê duyệt và kết quả. */
 
-import { hanChuNhat, ngayTheoGioVN } from './display.ts';
+import { O_TRONG, hanChuNhat, ngayTheoGioVN } from './display.ts';
 import { hanTai, lechTuThuHai } from './hanMacDinh.ts';
 import { ENTRY_SKILLS } from './skills.ts';
 import { CHU_TOI_THIEU } from './khac.ts';
@@ -235,7 +235,7 @@ export function categoryOf(topic: string | null | undefined): CaseCategory | nul
 }
 
 export function caseCategoryLabel(category: string | null | undefined): string {
-  return CASE_CATEGORY_LABEL[category as CaseCategory] ?? (category ? tenMon(null, category) : '—');
+  return CASE_CATEGORY_LABEL[category as CaseCategory] ?? (category ? tenMon(null, category) : O_TRONG);
 }
 
 /**

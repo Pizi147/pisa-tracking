@@ -15,7 +15,7 @@ type Xem = { id: number; v: GiaTri; goc: GiaTri; suaDuoc: boolean };
 type Truong = { k: string; nhan: string; hien: (n: number) => string; min: number; max: number; buoc: number; donVi: string; luat?: string };
 
 const hienKyVong = (n: number) => (n === 0 ? '= Target' : `Target − ${fmtBand(n)}`);   // tên riêng + số: EN giống VI
-const pt = (n: number) => `${n} %`;
+const pt = (n: number) => `${n}\u00a0%`;
 
 const KY_VONG: Truong[] = [
   { k: 'mt1', nhan: 'MT1', hien: hienKyVong, min: 0, max: 3, buoc: 0.5, donVi: '' },
@@ -45,7 +45,7 @@ export function KyVongNguongAdmin() {
         apDung={t('Áp cho lớp mở từ nay')} giaiThich={t('Bài Final tạo một lần khi mở lớp, nên ngưỡng mới chỉ áp cho lớp mở từ lúc lưu; lớp đang học giữ ngưỡng cũ. Mini Test theo ngày làm. Xét lại và gợi ý sau Final dùng cùng bản.')}
         them={(v) => (
           <>
-            <DongChiXem nhan={t('Cân nhắc')} gia={`${v.hocLai}–${v.len - 1} %`} />
+            <DongChiXem nhan={t('Cân nhắc')} gia={`${v.hocLai}–${v.len - 1}\u00a0%`} />
             <DongChiXem nhan={t('Đạt từ')} gia={<Link to="/quan-tri?tab=catalog" className="di-trang text-accent">{t('theo chương trình')} ›</Link>} />
           </>
         )} />

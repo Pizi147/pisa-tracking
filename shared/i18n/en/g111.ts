@@ -4,5 +4,5 @@ import type { Dich } from '../en.ts';
 export const EN_G111 = {
   'Học viên · Kết quả': 'Student · Result',
   '% tổng: tổng điểm các môn / tổng số câu — khi đủ mọi môn.': 'Total %: sum of subject scores / total questions — once every subject is scored.',
-  '{n}% tổng': '{n}% total',
+  '{pt} tổng': '{pt} total',
 } satisfies Record<string, Dich>;

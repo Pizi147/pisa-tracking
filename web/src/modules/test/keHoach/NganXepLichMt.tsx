@@ -11,7 +11,7 @@ import { HangTab } from '../../../ui/HangTab.tsx';
 import { useToast } from '../../../ui/Toast.tsx';
 import { BoLocDoan, NutChon } from '../../../ui/ui.tsx';
 import { BranchFilter } from '../../../ui/Filters.tsx';
-import { Nhan } from '../../../ui/Nhan.tsx';
+import { OTrong, Nhan } from '../../../ui/Nhan.tsx';
 import { OMt } from '../../../ui/OMt.tsx';
 import {
   CAU_TUAN_DA_QUA, KY_NANG_KE_HOACH, demSeXep, mondayOfDate, nhanSeXep, tenMon, tenMonNgan, tomTatXepMt, tuanLich, tuanMacDinhDotMoi,
@@ -439,7 +439,7 @@ function HangEm({ h, homNay, cot, dot, d, chon, dangXem, rieng, thiLai, onTick, 
               {/* G1-14: bị chặn thì nói lý do tại chỗ (không chỉ `title` — 375 không rê chuột được). */}
               {nhan.tone === 'bad' && nhan.title && <span className="block whitespace-normal text-xs text-slate-400">{dichMay(nhan.title)}</span>}
             </>
-          ) : <span className="text-slate-500">—</span>}
+          ) : <OTrong />}
         </td>
       </tr>
       {hoiThiLai && <HopThiLai h={h} d={d!} onThiLai={onThiLai} onKhong={onKhong} />}

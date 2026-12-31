@@ -6,7 +6,7 @@ import { Card, ErrorState, Field, Forbidden, Info, Skeleton } from '../../ui/ui.
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { NoiTren } from '../../ui/NoiTren.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
-import { ATTEMPT_KIND_SHORT, MON_CHON, MON_GOI_Y, MON_GOP, MT_TOI_DA, dsBai, dsLoi, khoaMonNhap, kyHieuLop, maGoiY, oPhanCong, skillShort, tenMon as tenMonDu, tenMonNgan, thuTuKyHieu, type BaiTest, type LoiTruong } from '@shared/domain/index.ts';
+import { O_TRONG, ATTEMPT_KIND_SHORT, MON_CHON, MON_GOI_Y, MON_GOP, MT_TOI_DA, dsBai, dsLoi, khoaMonNhap, kyHieuLop, maGoiY, oPhanCong, skillShort, tenMon as tenMonDu, tenMonNgan, thuTuKyHieu, type BaiTest, type LoiTruong } from '@shared/domain/index.ts';
 import { ClassCreatePanel, PhanDoan } from '../classes/ClassCreatePanel.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { NhatKyMuc } from './NhatKyChung.tsx';
@@ -47,7 +47,7 @@ const soLop = (d: Dong) => (d.loai === 'moi' ? 0 : d.loai === 'ft' ? d.lt.lopDan
 const doDai = (d: DongCo): string => {
   if (d.loai === 'ct' && (d.ct.lapMoiTuan || (khongTestCua(d) && !d.ct.weeks))) return t('Liên tục');
   const n = d.loai === 'ft' ? d.lt.lichMt.at(-1) ?? null : d.ct.weeks;
-  return n !== null ? t('{n} tuần', { n }) : '—';
+  return n !== null ? t('{n} tuần', { n }) : O_TRONG;
 };
 /** "Progress tuần 5 · Final tuần 10" / "MT1 tuần 6 · MT2 tuần 12 · MT3 tuần 16"; `ngan` cho thẻ điện thoại: "Progress t5 · Final t10" / "MT t6 · t12 · t16". */
 function chuMoc(d: DongCo, ngan = false): string {
@@ -58,7 +58,7 @@ function chuMoc(d: DongCo, ngan = false): string {
   const dinh = (s: string) => s.replaceAll(' ', '\u00a0');   // tới 12 bài: xuống dòng giữa hai bài, không giữa "Unit 1", "tuần 8"
   if (d.ct.bai) return d.ct.bai.map((b) => (b.ten.length > 20 ? `${b.ten} ${dinh(tu(b.tuan!))}` : dinh(`${b.ten} ${tu(b.tuan!)}`))).join('\u00a0· ');
   const p = moc(d.ct, 'progress'); const f = moc(d.ct, 'final');
-  return [p !== null ? `Progress ${tu(p)}` : null, f !== null ? `Final ${tu(f)}` : null].filter(Boolean).join(' · ') || '—';
+  return [p !== null ? `Progress ${tu(p)}` : null, f !== null ? `Final ${tu(f)}` : null].filter(Boolean).join(' · ') || O_TRONG;
 }
 
 /**
@@ -127,8 +127,8 @@ export function CatalogAdmin() {
     return quanTri && sua ? <OCt d={d} o="mon" mat={chu} onDaLuu={() => daLuu(d)} /> : khoa(chu, d.loai === 'ct' && d.ct.khoaMon ? dich(d.ct.khoaMon) : undefined);
   };
   const oNguong = (d: DongCo) => {
-    if (d.loai === 'ft' || d.ct.scoringMode !== 'ratio' || khongTestCua(d)) return khoa('—');
-    const chu = d.ct.nguongDat != null ? `${d.ct.nguongDat} %` : '—';
+    if (d.loai === 'ft' || d.ct.scoringMode !== 'ratio' || khongTestCua(d)) return khoa(O_TRONG);
+    const chu = d.ct.nguongDat != null ? `${d.ct.nguongDat}\u00a0%` : O_TRONG;
     return quanTri ? <OCt d={d} o="nguong" mat={<span className="tabular-nums">{chu}</span>} onDaLuu={() => daLuu(d)} /> : chu;
   };
   const oDoDai = (d: DongCo) => {
@@ -401,7 +401,7 @@ function TruongCt({ o, form }: { o: TruongO; form: Form }) {
       </dl>
     );
     return ft && f.mt.length > 0
-      ? <p className="m-0 text-sm text-slate-400">{t('Độ dài')} <span className="tabular-nums text-slate-200">{t('{n} tuần', { n: f.mt.at(-1) || '—' })}</span> {t('· tới MT cuối')}</p> : null;
+      ? <p className="m-0 text-sm text-slate-400">{t('Độ dài')} <span className="tabular-nums text-slate-200">{t('{n} tuần', { n: f.mt.at(-1) || O_TRONG })}</span> {t('· tới MT cuối')}</p> : null;
   }
   /* o === 'moc' */
   if (!(ft || ct?.weeks || lapDuoc || suaCauTruc || f.khongTest)) return null;

@@ -2,9 +2,8 @@ import { db, theoLo } from '../db.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { t } from '../../../shared/i18n/index.ts';
 /** dd/mm — hạn cụ thể trên dòng panel. */
-const ngayNgan = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { TEN_LAN_SQL, laMtFt, luotLop, tenLoaiBai, hanGhiBu, kemKy, kyKqPaHieuLuc, paKyCua, type PaKy, quaHan30, mondayOfDate, khoaBai, nhanBai,chuViecChotLoTrinh, baiId, duongCase, duongDotTest, nhanLoaiXuLy, PERMISSIONS, VIOLATION_CATEGORY_LABEL, tachTenMoTa, metricById, nhanDot, tachBaiId, tenMon, tenMonNgan, tuanLich, vietMaLuot, CHU_THEM_PA, deMucRieng, NHOM_CASE_CHUA_CHOT, buocCase, type BuocCase, type NhomCaseChuaChot, type DeadlineKind, type ChiSo, type ChuongTrinh, type DiemHv, nhomViPham, nhanNhomViPham } from '../../../shared/domain/index.ts';
+import { ngayNgan, TEN_LAN_SQL, laMtFt, luotLop, tenLoaiBai, hanGhiBu, kemKy, kyKqPaHieuLuc, paKyCua, type PaKy, quaHan30, mondayOfDate, khoaBai, nhanBai,chuViecChotLoTrinh, baiId, duongCase, duongDotTest, nhanLoaiXuLy, PERMISSIONS, VIOLATION_CATEGORY_LABEL, tachTenMoTa, metricById, nhanDot, tachBaiId, tenMon, tenMonNgan, tuanLich, vietMaLuot, CHU_THEM_PA, deMucRieng, NHOM_CASE_CHUA_CHOT, buocCase, type BuocCase, type NhomCaseChuaChot, type DeadlineKind, type ChiSo, type ChuongTrinh, type DiemHv, nhomViPham, nhanNhomViPham } from '../../../shared/domain/index.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { KHOA_PR_RESET_HAN_CASE } from '../migrate/prResetHanCase.ts';
 import { bangLop, boVaiBpxl, can, classScopeSql, scopeFor, themLopCu, type Principal, type Scope } from '../permissions.ts';
@@ -433,7 +432,7 @@ export function rowsFor(unit: ChiSo['donVi'], ids: number[], metricId?: string, 
       ).all(...chunk) as any[]) {
         const cat = nhanNhomViPham(nhomViPham(r));   // N82
         byId.set(r.id, {
-          id: r.id, title: `${cat} · ${String(r.occurred_on).slice(8, 10)}/${String(r.occurred_on).slice(5, 7)}`,
+          id: r.id, title: `${cat} · ${ngayNgan(r.occurred_on)}`,
           sub: [r.full_name, tachTenMoTa(r.ten, r.description, r.category).ten].filter(Boolean).join(' · '), href: `/hoc-vien/${r.student_id}`,
         });
       }
@@ -444,7 +443,7 @@ export function rowsFor(unit: ChiSo['donVi'], ids: number[], metricId?: string, 
       ).all(...chunk) as any[]) {
         const name = nhanLoaiXuLy(r.kind, r.custom_name);
         /* PR-S3F #12: nói đúng trạng thái thật — không còn "đang chuẩn bị" chung cho cả đề xuất chờ duyệt lẫn đã duyệt. */
-        const state = r.status === 'done' ? `đã thực hiện ${String(r.performed_on ?? '').slice(8, 10)}/${String(r.performed_on ?? '').slice(5, 7)}`
+        const state = r.status === 'done' ? `đã thực hiện ${ngayNgan(r.performed_on)}`
           : r.status === 'cho_duyet' ? 'Chờ Head duyệt' : r.status === 'da_duyet' ? 'Đã duyệt · chờ thực hiện' : 'nháp';
         byId.set(r.id, { id: r.id, title: name, sub: [r.full_name, state].filter(Boolean).join(' · '), href: `/hoc-vien/${r.student_id}` });
       }
@@ -454,7 +453,7 @@ export function rowsFor(unit: ChiSo['donVi'], ids: number[], metricId?: string, 
         `SELECT t.id, t.title, t.due_date, b.name AS branch_name FROM tasks t LEFT JOIN branches b ON b.id = t.branch_id WHERE t.id IN (${ph})`,
       ).all(...chunk) as any[]) {
         byId.set(r.id, {
-          id: r.id, title: r.title, sub: [r.branch_name ?? 'Toàn hệ thống', r.due_date ? `hạn ${String(r.due_date).slice(8, 10)}/${String(r.due_date).slice(5, 7)}` : null].filter(Boolean).join(' · '), href: `/cong-viec/van-hanh?open=${r.id}`,
+          id: r.id, title: r.title, sub: [r.branch_name ?? 'Toàn hệ thống', r.due_date ? `hạn ${ngayNgan(r.due_date)}` : null].filter(Boolean).join(' · '), href: `/cong-viec/van-hanh?open=${r.id}`,
           /* OV-12e: việc Vận hành mở đúng ngăn Vận hành tại chỗ (chỉ số này chỉ Quản lý thấy; máy chủ kiểm lại khi lưu). */
           viec: { chu: t('Xử lý'), loai: 'van-hanh', loaiHan: 'viec-van-hanh', han: r.due_date ?? null, lam: !!p },
         });

@@ -60,8 +60,8 @@ const demTheo = (theo: TheoDong, n: number) =>
 /** Thẻ 375 (FT): Kết quả xếp lưới 3 × 2 như mockup — Lượt MT · Đạt · Thiếu điểm / SOS 1 · SOS 2 · SOS 3. */
 const DAU_THE_KQ = ['luot', 'dat', 'chuaDu'];
 
-/** Dòng phụ tuần dạng ngắn một dòng: "14/09/2026-20/09/2026 · tuần này" → "14/09 – 20/09 · tuần này" (đủ chữ ở title; không cắt "…"). */
-const ngayNganTuan = (x: string) => x.replace(/(\d\d\/\d\d)\/\d{2,4}\s*[-–]\s*(\d\d\/\d\d)\/\d{2,4}/, '$1 – $2');
+/** Dòng phụ tuần dạng ngắn một dòng: "14/09/2026-20/09/2026 · tuần này" → "14/09/26 – 20/09/26 · tuần này" (đủ chữ ở title; không cắt "…"). */
+const ngayNganTuan = (x: string) => x.replace(/(\d\d\/\d\d\/)(?:20)?(\d\d)\s*[-–]\s*(\d\d\/\d\d\/)(?:20)?(\d\d)/, '$1$2 – $3$4');
 
 export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
   branchId: number | null; ct: ChuongTrinh; khoang: KhoangNgay; classId: number | null; tenLop: string | null;
@@ -221,7 +221,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
     return <OSo giaTri={v} nguon={nguon} vung={vung} className={lop} nhan={nhan} tieuDe={`${col.nhomCon ? `${dich(NHAN_NHOM_CON[col.nhomCon])} · ` : ''}${col.nhom === 'ky-nang' ? `${dich(nhomCotNhanNgan('ky-nang', ct))} · ` : ''}${dich(col.nhan(ct))} · ${row.khoa === 'tong' && data ? demTheo(theo, data.hang.length) : row.nhan}`} />;   /* U08-2: ô Tổng → "SOS 2 · 2 tuần"; PT-PANEL (A1m): ô kỹ năng → "Dưới kỳ vọng · L · W5 OCT" */
   };
   const oCell = (row: DongTongHop, col: CotTongHop) => {
-    if (oKhongApDung(col, row.coDot, row.chiMt1)) return <span className="text-faint">—<span className="sr-only"> {col.nhom === 'so-truoc' ? t('MT1, chưa có MT trước') : t('Dòng này không có bài loại này')}</span></span>;
+    if (oKhongApDung(col, row.coDot, row.chiMt1)) return <span className="text-faint">–<span className="sr-only"> {col.nhom === 'so-truoc' ? t('MT1, chưa có MT trước') : t('Dòng này không có bài loại này')}</span></span>;
     /* Cột ghép "HV - Case" (PR-HK2 Q1): hai số, mỗi số một nguồn danh sách riêng; màu nhẹ theo token — HV xanh dương, Case xám, "-" mờ. */
     if (col.gop) {
       const [hv, cs] = cotSoLieu(ct).filter((c) => col.gop!.includes(c.khoa));
@@ -352,7 +352,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
   const tong = data?.tong ?? {};
   const luot = tong.luot ?? 0;
   const duDiem = mauDuDiem(tong);
-  const phanTram = (k: string) => { const p = tyLeDuDiem(tong[k] ?? 0, tong); return p == null ? undefined : `${p} %`; };
+  const phanTram = (k: string) => { const p = tyLeDuDiem(tong[k] ?? 0, tong); return p == null ? undefined : `${p}\u00a0%`; };
   const quaHanTong = tong.choDuyetQuaHan ?? 0;
   /* PT-GON (M4): mức SOS bằng 0 không thành chip "SOS 3 · 0"; không mức nào → "0". */
   const chipSos = (['sos1', 'sos2', 'sos3'] as const).filter((k) => (tong[k] ?? 0) > 0).map((k): ReactNode => (
@@ -390,7 +390,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
       {/* GD-12a (⑨ B5, R9.2): câu trước đây ở `title` của ô / tiêu đề cột. */}
       <div><dt className="inline font-semibold text-slate-200">{t('HV - Case')}: </dt><dd className="m-0 inline">{t('số học viên có Case · số Case — mỗi số mở danh sách riêng.')}</dd></div>
       <div><dt className="inline font-semibold text-slate-200">{t('Chờ duyệt · n')}: </dt><dd className="m-0 inline">{t('số sau dấu chấm (màu đỏ) là phần đã quá hạn duyệt.')}</dd></div>
-      <div><dt className="inline font-semibold text-slate-200">—: </dt><dd className="m-0 inline">{t('Dòng này không có bài loại này')}.</dd></div>
+      <div><dt className="inline font-semibold text-slate-200">–: </dt><dd className="m-0 inline">{t('Dòng này không có bài loại này')}.</dd></div>
     </dl>
   );
 

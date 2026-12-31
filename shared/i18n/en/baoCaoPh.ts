@@ -140,7 +140,7 @@ export const EN_BAO_CAO_PH = {
   'Một dòng mỗi đợt báo cáo phụ huynh của chi nhánh: các lớp còn thiếu và phần thiếu của ai. Chỉ để theo dõi — tự xong khi mọi lớp đủ, không tính quá hạn.':
     'One row per branch parent report round: which classes are still missing and whose sections. Tracking only — done by itself when every class is complete; never counted as overdue.',
   '{n} lớp thiếu': '{n} classes missing',
-  'Đủ {n} / {tong} lớp': '{n} / {tong} classes complete',
+  'Đủ {n}/{tong} lớp': '{n}/{tong} classes complete',
   '{n}/{tong} lớp chưa đủ Báo cáo PH': '{n}/{tong} classes have an incomplete parent report',
   'Báo cáo PH quá hạn': 'Overdue parent report',   // việc đã bỏ (Đợt 47) — tin và nhật ký cũ còn tên này
   /* BO-BAO-CAO-PH (chủ SP 26/11): bỏ báo cáo PH của một em trong một đợt. */
@@ -175,11 +175,11 @@ export const EN_BAO_CAO_PH = {
   'điểm gốc': 'original score',
   /* N234 PR-C: panel theo dõi Báo cáo PH (Admin). */
   'hạn sửa riêng': 'own deadline',
-  'Đủ {n} / {n} lớp': '{n} / {n} classes done',
+  'Đủ {n}/{n} lớp': '{n}/{n} classes done',
   'việc tự xong {ngay}': 'completed itself {ngay}',
   'lớp đủ': 'classes done',
   '{lop} — xem chi tiết lớp': '{lop} — view class details',
-  'đủ {a} / {b} phần': '{a} / {b} parts done',
+  'đủ {a}/{b} phần': '{a}/{b} parts done',
   'Mở tab Báo cáo': 'Open Report tab',
   '{n} không cần': '{n} not needed',
   'Đủ {n} HV': 'All {n} students done',

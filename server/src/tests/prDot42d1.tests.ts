@@ -113,7 +113,7 @@ export async function runPrDot42d1Tests(t: any) {
     assert(JSON.stringify(dong()) === truoc, `Hoàn tác ghi đè\n${JSON.stringify(dong())}\n${truoc}`);
     bang(loi(() => lui(GV, de.luot)).status, 409, 'Hoàn tác lần hai');
     const ls = lichSu(QL, { loai: 'bai-lop', id: muoi[1] }).dong.flatMap((x: any) => x.truong);
-    assert(ls.some((x: any) => x.ten === 'Điểm' && x.cu === '1 / 10' && x.moi === '9 / 10'), `Lịch sử HV ${JSON.stringify(ls.slice(0, 4))}`);
+    assert(ls.some((x: any) => x.ten === 'Điểm' && x.cu === '1/10' && x.moi === '9/10'), `Lịch sử HV ${JSON.stringify(ls.slice(0, 4))}`);
   }));
 
   check('42d1-3b · người khác sửa 1 HV giữa chừng → ghi 20, bỏ 1 kèm tên; một ô lệch mốc → 409 kèm số mới; Hoàn tác sau khi có người sửa → 409, không trả ô nào', thu(() => {

@@ -551,7 +551,7 @@ async function runTask6(t: YThucTestKit, d: any) {
     try {
       const r = addDays(TODAY, -7);
       assertThrows(() => setStudentStatus(P.mbManager, em.id, 'inactive', addDays(TODAY, -9)),
-        new RegExp(`trước lần quay lại học gần nhất \\(${r.slice(8, 10)}/${r.slice(5, 7)}\\)`), 'Tạm dừng lùi trước Quay lại');
+        new RegExp(`trước lần quay lại học gần nhất \\(${r.slice(8, 10)}/${r.slice(5, 7)}/${r.slice(2, 4)}\\)`), 'Tạm dừng lùi trước Quay lại');
       assert(get('SELECT status FROM students WHERE id = ?', em.id).status === 'active', 'bị chặn thì không đổi gì');
     } finally { conn.prepare(`DELETE FROM journey_events WHERE id IN (${ids.map(() => '?').join(',')})`).run(...ids); }
   });

@@ -148,7 +148,7 @@ export async function runPrSuaTutorP1Tests(t: any) {
   check('S1 P2-16/17 · nhật ký PA ghi "dạy a / b buổi"; PA Tutor quy chế SOS không có ô "Tổng số buổi" (giaTriCuaPa.quyCheSos)', () => {
     const dong = d.nhatKyPa({ id: 1, kind: 'tutor', performer: null, soBuoi: null, createdAt: '2026-09-01T03:00:00.000Z', startedDate: '2026-09-01' },
       [{ id: 9, interventionId: 1, observedOn: '2026-09-14', soBuoi: 2, buoiDuKien: 3 }, { id: 10, interventionId: 1, observedOn: '2026-09-15', soBuoi: 1 }], '2026-09-15');
-    assert(dong.some((x: any) => x.chu.includes('dạy 2 / 3 buổi')) && dong.some((x: any) => x.chu.includes('dạy 1 buổi')), JSON.stringify(dong.map((x: any) => x.chu)));
+    assert(dong.some((x: any) => x.chu.includes('dạy 2/3 buổi')) && dong.some((x: any) => x.chu.includes('dạy 1 buổi')), JSON.stringify(dong.map((x: any) => x.chu)));
     assert(d.giaTriCuaPa({ kind: 'tutor', soBuoi: 2, mocQuyChe: 'until_next_mt' }).quyCheSos === true, 'quy chế SOS');
     assert(!d.giaTriCuaPa({ kind: 'tutor', soBuoi: 10, mocQuyChe: null }).quyCheSos, 'PA thường');
   });

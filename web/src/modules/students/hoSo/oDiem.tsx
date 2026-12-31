@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { chuWDauVao, mondayOfDate, oWDauVao, tuanLoTrinh, type LtTuan } from '@shared/domain/index.ts';
+import { lopMuc } from '../../../ui/TyLe.tsx';
+import { chuPhanTram, mucDiemThuong, type MucSo, chuWDauVao, mondayOfDate, oWDauVao, tuanLoTrinh, type LtTuan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { attemptHref, fmtBand } from '../../../lib/format.ts';
 import { OKhongDiem, maHuyKn } from '../../../ui/Nhan.tsx';
@@ -19,10 +20,10 @@ type DauVao = { overall: number | null; listening: number | null; reading: numbe
 export type LoTrinhHs = LoTrinhMoc & { id: number; khongCoTest?: boolean; programmeCode?: string | null; startedAt: string | null; /** Đầu khoảng tuần ghi trên màn (Tuần bắt đầu LT). */ tuanDau?: string | null; endedAt?: string | null; baseline?: (NonNullable<LoTrinhMoc['baseline']> & { dauVao?: DauVao | null }) | null };
 export type LopQua = { id: number; classCode: string; startedAt: string; endedAt: string | null };
 /** Điểm một kỹ năng ở một lần đo. */
-export type O = { v: number | null; kv: number | null; chu: string; duoi: boolean; khuyet: ReactNode; chuKhuyet: string | null; d?: DongKn; phu?: string | null };
+export type O = { v: number | null; kv: number | null; chu: string; duoi: boolean; khuyet: ReactNode; chuKhuyet: string | null; d?: DongKn; phu?: string | null; /** N590: màu % của lớp thường. */ muc?: MucSo | null };
 
-export const pt = (v: number) => `${Math.round(v)}%`;
-export const chenhChu = (d: number, ratio: boolean) => (ratio ? `${Math.round(d)}%` : fmtBand(d)!);
+export const pt = (v: number) => chuPhanTram(v);
+export const chenhChu = (d: number, ratio: boolean) => (ratio ? chuPhanTram(d) : fmtBand(d)!);
 
 /** N450: kỹ năng thuộc lộ trình đang xem — có học (`monDangKy`), khoá thường, hoặc đã có điểm. Kỹ năng ngoài tập này không có dòng điểm nào để vẽ. */
 export const rowsCuaLoTrinh = (rows: readonly SkillBoardRow[], cy: { monDangKy?: readonly string[] | null }): SkillBoardRow[] =>
@@ -53,7 +54,7 @@ export function diemLoTrinh({ cy, attempts, rows, lopQua, loTrinhs, homNay, ketT
   const nguong = luot.find((a) => a.nguongDat != null)?.nguongDat;
   const mucDat = ratio && nguong ? nguong * 100 : null;
   const o = (k: ChonKn, m: Moc): O => {
-    if (k === OVERALL) return dung(m.v != null && ratio ? m.v * 100 : m.v, m.loai === 'thi' ? thiCua(m)?.target ?? null : m.loai === 'vao' || m.du ? null : ratio ? mucDat : m.kyVong ?? null, { phu: m.du ? t('{du} kỹ năng', { du: m.du }) : null, chuKhuyet: m.cho ?? null, khuyet: '–' });
+    if (k === OVERALL) return dung(m.v != null && ratio ? m.v * 100 : m.v, m.loai === 'thi' ? thiCua(m)?.target ?? null : m.loai === 'vao' || m.du ? null : ratio ? mucDat : m.kyVong ?? null, { phu: m.du ? t('{du} kỹ năng', { du: m.du }) : null, chuKhuyet: m.cho ?? null, khuyet: '–', muc: m.muc });
     if (m.loai === 'thi' && m.khoa !== 'vao') { const th = thiCua(m), c = KN_THI[k]; return dung(th?.diem[c] ?? null, th?.target ?? null, { phu: th && c && chuLanTruoc(th, c) ? t('Lần thi trước') : null }); }
     if (m.khoa === 'vao') {
       const w = k.startsWith('writing') && dv ? oWDauVao(dv) : null;
@@ -63,7 +64,7 @@ export function diemLoTrinh({ cy, attempts, rows, lopQua, loTrinhs, homNay, ketT
     const d = dl.get(k)?.diem.find((x) => x.a?.id === m.id), a = luotCua(m);
     if (!d || !a) return dung(null, null);
     const vang = d.loai === 'vang' && !a.huyKn?.[k];
-    return dung(d.v, d.kv, { d, chuKhuyet: d.loai === 'khong' ? t('Không học') : vang ? t('Vắng') : null, khuyet: d.loai === 'khong' ? t('Không học') : vang ? t('Vắng') : maHuyKn(a.huyKn, k) === 3 && !ratio ? <OChuaChamMt attemptId={a.id} skill={k} nhan={`${tenKn(ds.find((r) => r.category === k)!)} · ${m.nhan}`} />
+    return dung(d.v, d.kv, { d, muc: ratio && d.v != null ? mucDiemThuong(d.v / 100, a.nguongDat, a.mocNguong) : null, chuKhuyet: d.loai === 'khong' ? t('Không học') : vang ? t('Vắng') : null, khuyet: d.loai === 'khong' ? t('Không học') : vang ? t('Vắng') : maHuyKn(a.huyKn, k) === 3 && !ratio ? <OChuaChamMt attemptId={a.id} skill={k} nhan={`${tenKn(ds.find((r) => r.category === k)!)} · ${m.nhan}`} />
       : a.huyKn?.[k] ? <OKhongDiem huyKn={a.huyKn} vangKn={a.vangKn} k={k} /> : '–' });
   };
   const daDo = moc.filter((m) => m.v != null || (m.iso <= nay && (m.cho || m.rieng)) || (m.loai === 'mt' && ds.some((r) => o(r.category, m).v != null)));
@@ -72,7 +73,7 @@ export function diemLoTrinh({ cy, attempts, rows, lopQua, loTrinhs, homNay, ketT
     return l.flatMap((e, i) => (i && l[i - 1].classCode !== e.classCode && mondayOfDate(e.startedAt) > tu && mondayOfDate(e.startedAt) <= den ? [{ tuan: mondayOfDate(e.startedAt), chu: t('Chuyển sang lớp {code}', { code: e.classCode }) }] : []));
   })();
 
-  return { cy, ratio, mon, nay, ds, luot, moc, coOvr, tenKn, tu, den, dl, thNay, thiCua, luotCua, fmt, mucDat, o, daDo, chuyen };
+  return { cy, ratio, mon, nay, ds, luot, moc, coOvr, tenKn, tu, den, dl, thNay, thiCua, luotCua, fmt, mucDat, nguong, o, daDo, chuyen };
 }
 export type DiemLt = ReturnType<typeof diemLoTrinh>;
 
@@ -81,7 +82,7 @@ export function ODiem({ p, ten, k, m, lop = '' }: { p: DiemLt; ten: string; k: C
   const x = p.o(k, m);
   if (x.v == null) return <span className="hs-khuyet">{x.khuyet}</span>;
   const a = p.luotCua(m), th = m.loai === 'thi' ? p.thiCua(m) : null, nhan = `${k === OVERALL ? 'Overall' : p.tenKn(p.ds.find((r) => r.category === k)!)} · ${m.nhan}: ${x.chu}`;
-  const so = <b className={lop}>{x.chu}</b>;
+  const so = <b className={x.muc ? lopMuc(x.muc) : lop}>{x.chu}</b>;
   if (a && k !== OVERALL && !p.ratio) return <NutDiemMt attemptId={a.id} skill={k} nhan={nhan}>{so}</NutDiemMt>;
   if (th && k !== OVERALL) return <OTuanDay kn={KN_THI[k]} cycleId={p.cy.id} ten={ten} diem={th.diem} target={th.target} nhan={nhan}>{so}</OTuanDay>;
   return so;

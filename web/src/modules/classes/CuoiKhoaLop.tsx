@@ -8,9 +8,10 @@ import { api, ApiError, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { Modal } from '../../ui/Drawer.tsx';
 import { Empty, ErrorState, OKck, Skeleton } from '../../ui/ui.tsx';
-import { DauQuaHan, LOP_MUC_HAN, Nhan } from '../../ui/Nhan.tsx';
+import { OTrong, DauQuaHan, LOP_MUC_HAN, Nhan } from '../../ui/Nhan.tsx';
 import { IconKhoa } from '../../ui/BieuTuong.tsx';
 import { HopNeo } from '../../ui/HopNeo.tsx';
+import { lopMuc } from '../../ui/TyLe.tsx';
 import { ChonLop } from '../../ui/ChonLop.tsx';
 import { useDienThoai, useManHinh } from '../../ui/TheDong.tsx';
 import { KhungPanel, NUT_DONG } from '../../ui/KhungPanel.tsx';
@@ -24,8 +25,8 @@ import { NgaySinh } from './BangHoSoLop.tsx';
 import { ONhanXetKhoa } from './ONhanXetKhoa.tsx';
 import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 import { nhanXetKhac, thieuDeChot, type OThieu } from './dongKetQua.ts';
-import { tenLoaiPa,
-  KY_VONG_DAU_RA, LO_CHUYEN_NGAY_THUONG, NGUONG_KY_VONG, NORMAL_LADDER, REGULAR_SKILLS, addDaysIso, boMonLich, canLopDich, datFinalMon, datMt0Mon,
+import { O_TRONG, chuPhanTram, tenLoaiPa,
+  KY_VONG_DAU_RA, LO_CHUYEN_NGAY_THUONG, NGUONG_KY_VONG, NORMAL_LADDER, REGULAR_SKILLS, addDaysIso, boMonLich, canLopDich, datFinalMon, mucDiemThuong, type MucSo, datMt0Mon,
   boTroKhiLen, ghepMucTieu, huongChung, mucHan, ngay, khacGoiY, kiemDongLenh, locSeChot, laChuyenNgay, maHocLai, mocLoTrinh, mocThuong, tutorHvMacDinh, nhanKetQuaThuong, shortDate, suaApChung, tachMucTieu, tacDongChot, tuanVaoLopMacDinh, coBaoPhKhiChot, coPhieu, conTrongCuoiKhoa, tenMonNgan,
   quyCheChotLoTrinh, duongHoSoHocVien, thuNgay, tuanLich, vaiXemHocVien, type GoiYCuoiKhoa, type HuongLenh, type MucTieuLenh, type ProgrammeCode, type RegularSkill,
   khoaViecSinh, tinChotLop, viecChotLop, type NguonChotLop, type NhanTinLop, type ViecSinh,
@@ -46,8 +47,8 @@ type KetLuanKv = { dat: boolean; nguyenNhan: 'trung_tam' | 'hoc_sinh' | null; mo
 type Em = {
   id: number; fullName: string; dob?: string | null; target: number | null; kck: boolean;
   /** N36: bậc vi phạm hiện tại (0 = chưa bậc; chỉ Quản lý nhận). */ bacYThuc?: number;
-  cuoiKhoa: { tenBai?: string; tyLe: number | null; scored: number; required: number; nguong: number | null; mon: { skill: string; ratio: number | null; dung: number | null; tong: number | null }[]; goiY: GoiYCuoiKhoa | null } | null;
-  progress: { tuan: string | null; scored: number; required: number; monTruot: string[]; tyLe: number | null; mon?: { skill: string; ratio: number | null; dung: number | null; tong: number | null }[]; tenBai?: string } | null;
+  cuoiKhoa: { tenBai?: string; tyLe: number | null; scored: number; required: number; nguong: number | null; mocNguong?: string | null; mon: { skill: string; ratio: number | null; dung: number | null; tong: number | null }[]; goiY: GoiYCuoiKhoa | null } | null;
+  progress: { tuan: string | null; scored: number; required: number; monTruot: string[]; tyLe: number | null; mon?: { skill: string; ratio: number | null; dung: number | null; tong: number | null }[]; nguong?: number; mocNguong?: string | null; tenBai?: string } | null;
   /** N355: lượt MT0 đang có — tuần hiện ở ô MT0 khi chưa có điểm. */ mt0?: { tuan: string | null } | null;
   lenh: Lenh | null; nhap?: Nhap | null; nhanXet: string | null; nhanXetLuc: string | null;
   kqdr: { goiY: { overall: number | null; dat: boolean; monTruot: RegularSkill[] } | null; mt0: { overall: number | null } | null; moTay: boolean;
@@ -77,7 +78,7 @@ type Dong = { huong: ChonHuong; quayLai: boolean; lop: number | null; tuan: stri
 const NGAN: Record<RegularSkill, string> = { listening: 'L', reading: 'R', writing: 'W', speaking: 'S' };
 const huongLenh = (d: Pick<Dong, 'huong' | 'quayLai'>): HuongLenh | null => (d.huong === 'dung' ? (d.quayLai ? 'bao_luu' : 'dung_hoc') : d.huong || null);
 const chonCua = (h: HuongLenh | null | undefined): ChonHuong => (h === 'bao_luu' || h === 'dung_hoc' ? 'dung' : h === 'chuyen_lop' || !h ? '' : h);
-const b1 = (n: number | null) => (n === null ? '—' : fmtBand(n));   // KY-VONG-MT0: có kỹ năng Đã huỷ → không Overall
+const b1 = (n: number | null) => (n === null ? O_TRONG : fmtBand(n));   // KY-VONG-MT0: có kỹ năng Đã huỷ → không Overall
 /** Em có nhận xét đang gõ KHÁC bản máy chủ (so chữ đã cắt khoảng trắng) — một hàm cho số đổi chặn rời trang, chân và nút Lưu nhận xét. */
 /* PTA rà #2144 ②: chữ VỪA GỬI lưu xong (`daGui`, chờ tải lại) không còn tính là đổi — nút Lưu không gửi lại với `luc` cũ (409 tự đụng), rời trang không hỏi thừa. */
 const nxKhac = (ds: readonly Em[], nx: Record<number, string>, daGui?: ReadonlyMap<number, string>) =>
@@ -560,7 +561,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     const theoProgress = !coFinal && !dangCham && !!p && p.scored > 0;
     const monTrong = boMonLich(ma).map((skill) => ({ skill, ratio: null, dung: null, tong: null }));   // MON-CT-1311: bộ môn chương trình
     const dsMon = theoProgress ? (p!.mon?.length ? p!.mon : monTrong) : c?.mon.length ? c.mon : monTrong;
-    return { coFinal, dangCham, theoProgress, dsMon, nguong: c?.nguong ?? null, tyLe: coFinal ? c!.tyLe! : theoProgress ? p!.tyLe : null };
+    return { coFinal, dangCham, theoProgress, dsMon, nguong: (theoProgress ? p!.nguong : c?.nguong) ?? null, mocNguong: theoProgress ? p!.mocNguong : c?.mocNguong, tyLe: coFinal ? c!.tyLe! : theoProgress ? p!.tyLe : null };
   };
   /** Kỳ vọng FT của dòng (một hàm cho ô + dòng tóm tắt): chỉ em Lên FT có `kqdr` (MT0 tạo khi chốt Lên FT). */
   const kvTrang = (e: Em, x: Dong): 'dat' | 'khong' | 'can' | 'cho' | null => {
@@ -587,7 +588,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     const nhan = (chu: string) => t('Final {d} — xem điểm từng kỹ năng', { d: chu });
     if (s.coFinal) {
       const dat = datFinalMon(s.tyLe!, s.nguong);
-      return nutDiem(e, `${dat ? '✓' : '✗'} ${Math.round(s.tyLe! * 100)}`, dat, nhan(`${Math.round(s.tyLe! * 100)} %`), gon);
+      return nutDiem(e, <span className={lopMuc(mucDiemThuong(s.tyLe, s.nguong, s.mocNguong))}>{dat ? '✓' : '✗'} {chuPhanTram(s.tyLe! * 100)}</span>, dat, nhan(chuPhanTram(s.tyLe! * 100)), gon);
     }
     if (s.dangCham || s.theoProgress) return nutDiem(e, <span className="text-[13px] font-medium text-faint">{s.dangCham ? t('đang chấm') : t('chưa thi')}</span>, null, nhan(s.dangCham ? t('đang chấm') : t('chưa thi')), gon);
     return <span className="text-sm font-medium text-faint">{t('chưa thi')}</span>;   // NH9: cùng cỡ / độ đậm với "chưa thi" dạng nút
@@ -598,32 +599,32 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     if (k?.mt0 && k.goiY) return nutDiem(e, `${k.goiY.dat ? '✓' : '✗'} ${b1(k.mt0.overall)}`, k.goiY.dat, t('MT0 {d} — xem điểm từng kỹ năng', { d: b1(k.mt0.overall) }), gon);
     if (k?.bands && REGULAR_SKILLS.some((s) => k.bands![s] != null)) return nutDiem(e, <span className="text-[13px] font-medium text-faint">{t('đang chấm')}</span>, null, t('MT0 đang chấm — xem điểm từng kỹ năng'), gon);
     if (e.mt0?.tuan) return <span className="text-[13px] tabular-nums text-dim">{tuanLich(e.mt0.tuan, h)}</span>;
-    return <span className="text-faint">—</span>;
+    return <OTrong />;
   };
   const oKv = (e: Em, x: Dong) => {
     const k = kvTrang(e, x);
     return k === 'dat' ? <span className={`text-[13px] font-semibold ${panel ? 'text-ok' : 'text-kq-bang'}`}>✓ {t('Đạt')}</span>
       : k === 'khong' ? <span className="text-[13px] font-semibold text-late">✗ {t('Không đạt')}</span>
         : k === 'can' ? <span className="text-[13px] text-dim">{t('Head cân nhắc')}</span>
-          : k === 'cho' ? <span className="text-[13px] text-faint">{t('Chờ MT0')}</span> : <span className="text-faint">—</span>;
+          : k === 'cho' ? <span className="text-[13px] text-faint">{t('Chờ MT0')}</span> : <OTrong />;
   };
   /** Hộp điểm từng kỹ năng (bậc 2, `HopNeo`): Final / Progress L R W S tô theo ngưỡng lớp · MT0 Overall + từng kỹ năng tô theo mốc chương trình. */
   const hopDiemCua = (e: Em) => {
     const s = diemCua(e);
     const k = e.kqdr;
     const mocMt0 = NGUONG_KY_VONG[ma ?? ''];
-    const o = (key: string, ten: string, chu: string, dat: boolean | null) => (
+    const o = (key: string, ten: string, chu: string, dat: boolean | null, muc?: MucSo | null) => (
       <span key={key} className="grid justify-items-center gap-0.5 rounded-md border py-1.5 text-sm font-semibold tabular-nums"
-        style={dat === true ? VIEN_DAT : dat === false ? VIEN_TRUOT : { borderColor: 'var(--line)', color: 'var(--text-faint)' }}>
-        <small className="text-xs font-semibold text-faint">{ten}</small>{dat === null ? '—' : `${dat ? '✓' : '✗'} ${chu}`}</span>
+        style={muc ? { color: `rgb(var(--${muc}-rgb))`, borderColor: `rgb(var(--${muc}-line-rgb))` } : dat === true ? VIEN_DAT : dat === false ? VIEN_TRUOT : { borderColor: 'var(--line)', color: 'var(--text-faint)' }}>
+        <small className="text-xs font-semibold text-faint">{ten}</small>{dat === null ? O_TRONG : `${dat ? '✓' : '✗'} ${chu}`}</span>
     );
     const luot = s.theoProgress ? e.progress?.tenBai ?? 'Progress Test' : e.cuoiKhoa?.tenBai ?? 'Final';   // tên lượt tiếng Anh, giữ ở hai tiếng
     return (
       <>
-        <b className="text-sm">{luot} · {e.fullName}{s.tyLe != null ? ` · ${Math.round(s.tyLe * 100)} %` : ''}</b>
+        <b className="text-sm">{luot} · {e.fullName}{s.tyLe != null ? ` · ${Math.round(s.tyLe * 100)}\u00a0%` : ''}</b>
         <span className="grid grid-cols-4 gap-1.5">
-          {s.dsMon.map((m) => o(m.skill, tenMonNgan(ma, m.skill), m.dung != null && m.tong != null ? `${m.dung}/${m.tong}` : `${Math.round((m.ratio ?? 0) * 100)} %`,
-            m.ratio == null ? null : datFinalMon(m.ratio, s.nguong)))}
+          {s.dsMon.map((m) => o(m.skill, tenMonNgan(ma, m.skill), m.dung != null && m.tong != null ? `${m.dung}/${m.tong}` : `${Math.round((m.ratio ?? 0) * 100)}\u00a0%`,
+            m.ratio == null ? null : datFinalMon(m.ratio, s.nguong), mucDiemThuong(m.ratio, s.nguong, s.mocNguong)))}
         </span>
         {k && (
           <>
@@ -782,7 +783,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     const hl = huongLenh(x);
     if (!hl) return null;
     if (!canLopDich(hl)) return <span className="text-[13px] text-slate-500">{t('Không chuyển lớp')}</span>;
-    if (khoa(e)) return <b className="text-[13px] font-semibold text-slate-100">{e.lenh!.lopDichMa ?? lopCua.get(e.lenh!.lopDichId ?? 0)?.code ?? '—'}</b>;
+    if (khoa(e)) return <b className="text-[13px] font-semibold text-slate-100">{e.lenh!.lopDichMa ?? lopCua.get(e.lenh!.lopDichId ?? 0)?.code ?? O_TRONG}</b>;
     /* Em theo dải (v25): lớp / tuần thừa hưởng = chữ mờ cùng đường chữ với ô Bước tiếp, không khung; "Sửa" (hiện khi rê / tiêu điểm / cảm ứng) mở ô riêng cho em (ngoại lệ). */
     if (theoNhom(e, x)) {
       return (
@@ -834,7 +835,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
   const oNhanXet = (e: Em) => (laGvcn
     ? <input className="field w-full" placeholder={t('Nhận xét')} aria-label={t('Nhận xét · {ten}', { ten: e.fullName })} maxLength={2000}
         value={nhanXet[e.id] ?? e.nhanXet ?? ''} onChange={(ev) => setNhanXet((m) => ({ ...m, [e.id]: ev.target.value }))} />
-    : <span className="text-[13px] text-slate-300">{e.nhanXet ?? <span className="text-slate-500">—</span>}</span>);
+    : <span className="text-[13px] text-slate-300">{e.nhanXet ?? <OTrong />}</span>);
 
   /* ------------------------------------------------------------------ đầu, công cụ, chân */
   /* Luật hạn (NHẸ HƠN): "hạn chốt dd/mm/yyyy" trong dòng meta — thường / vàng ≤ 2 ngày / đỏ + dấu khi quá hạn; không "quá hạn n ngày" ở đây. */
@@ -848,7 +849,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     const theoLop = new Map<string, number>();
     for (const r of lenh) {
       const hl = huongLenh(r.x)!;
-      const k = canLopDich(hl) ? lopCua.get(r.x.lop!)?.code ?? '—' : t('Tạm dừng / Kết thúc học');
+      const k = canLopDich(hl) ? lopCua.get(r.x.lop!)?.code ?? O_TRONG : t('Tạm dừng / Kết thúc học');
       theoLop.set(k, (theoLop.get(k) ?? 0) + 1);
     }
     const tuan = [...new Set(lenh.map((r) => r.x.tuan))];
@@ -898,7 +899,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     const lenh = seChot.filter((r) => r.lenh);
     if (!lenh.length) return t('Chốt · {n} HV', { n: seChot.length });
     const coLop = lenh.filter((r) => canLopDich(huongLenh(r.x)!));
-    const maLop = [...new Set(coLop.map((r) => lopCua.get(r.x.lop!)?.code ?? '—'))];
+    const maLop = [...new Set(coLop.map((r) => lopCua.get(r.x.lop!)?.code ?? O_TRONG))];
     const tuan = [...new Set(coLop.map((r) => r.x.tuan))];
     const khongLop = lenh.length - coLop.length;
     if (!coLop.length) return t('Chốt {n} HV · {dich}', { n: seChot.length, dich: t('Không chuyển lớp') });
@@ -1057,8 +1058,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
           {laQl ? (
             <>
               <span className="ck-bt" role="cell">{oHuong(e, x)}</span>
-              {coCotLop && <span role="cell" className="ck-lop">{oLop(e, x) ?? <span className="text-faint">—</span>}</span>}
-              {coCotLop && <span role="cell" className="ck-tuan">{oTuanDong(e, x) ?? <span className="text-faint">—</span>}</span>}
+              {coCotLop && <span role="cell" className="ck-lop">{oLop(e, x) ?? <OTrong />}</span>}
+              {coCotLop && <span role="cell" className="ck-tuan">{oTuanDong(e, x) ?? <OTrong />}</span>}
             </>
           ) : (
             <><span className="ck-hd" role="cell">{oChiDoc(e)}</span><span className="ck-nx" role="cell">{oNhanXet(e)}</span></>
@@ -1179,7 +1180,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
   const mocMt0 = NGUONG_KY_VONG[ma ?? ''];
   /** Luật Kỳ vọng FT — gộp vào ⓘ (không còn dải đếm riêng). Chỉ khi lớp có em Lên FT. */
   const luatKvChu = kvTen && ds.some((e) => e.kqdr) ? t('{kv}: MT0 Overall ≥ {moc} = Đạt. Không đạt do Trung tâm → Case + {pa} {n} buổi / kỹ năng; do HV → ghi PA + Case {pa} {m} buổi / kỹ năng. Head chốt.',
-    { pa: tenLoaiPa('tutor'), kv: kvTen, moc: mocMt0 !== undefined ? fmtBand(mocMt0) : '—', n: mocThuong().khongDatKyVong.tutor, m: tutorHvMacDinh() }) : null;
+    { pa: tenLoaiPa('tutor'), kv: kvTen, moc: mocMt0 !== undefined ? fmtBand(mocMt0) : O_TRONG, n: mocThuong().khongDatKyVong.tutor, m: tutorHvMacDinh() }) : null;
 
   /* ------------------------------------------------------------------ thân dùng chung (panel và trang) */
   const datLoc = (v: string) => { setLocTam(null); setLoc(v); };
@@ -1263,7 +1264,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
   const trong = <span className="text-faint">–</span>;
   const dongTrang = (r: (typeof hien)[number]) => {
     const { e, x } = r;
-    const dk = khoa(e), diem = diemCua(e), dat = diem.coFinal ? datFinalMon(diem.tyLe!, diem.nguong) : null, chuDiem = diem.coFinal ? `${Math.round(diem.tyLe! * 100)}%` : '–';
+    const dk = khoa(e), diem = diemCua(e), dat = diem.coFinal ? datFinalMon(diem.tyLe!, diem.nguong) : null, chuDiem = chuPhanTram(diem.coFinal ? diem.tyLe! * 100 : null);
     const nh = (o: OThieu['o']) => nhac?.id === e.id && nhac.o === o && <span role="alert" className="kqt-nhac">⚠ {dich(nhac.chu)}</span>;
     const hl = dk ? e.lenh!.huong : null, goi = NHOM.find((n) => n.k && n.k === goiYHuong(e));
     const ft = hopFt(e, x), duoi = oDuoi(e, x), nhDuoi = nh('duoi');
@@ -1274,8 +1275,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
           <span role="cell">{oTenEm(e, x)}</span>
           <span className="kqt-fk">
             <span role="cell" className="kqt-fin">{diem.coFinal || diem.dangCham || diem.theoProgress
-              ? nutDiem(e, <span className={dat === null ? 'text-dim' : dat ? 'text-kq-bang' : 'text-kq-duoi'}>{chuDiem}</span>, null, t('Final {d} — xem điểm từng kỹ năng', { d: chuDiem }), true) : trong}</span>
-            <span role="cell" className={`kqt-kq ${dat === null ? 'text-dim' : dat ? 'font-bold text-kq-bang' : 'font-bold text-kq-duoi'}`}>{dat === null ? (diem.dangCham ? t('Đang chấm') : t('Chờ Final')) : dat ? `✓ ${t('Đạt')}` : t('Không đạt')}</span>
+              ? nutDiem(e, <span className={(diem.coFinal && lopMuc(mucDiemThuong(diem.tyLe, diem.nguong, diem.mocNguong))) || 'text-dim'}>{chuDiem}</span>, null, t('Final {d} — xem điểm từng kỹ năng', { d: chuDiem }), true) : trong}</span>
+            <span role="cell" className={`kqt-kq ${dat === null ? 'text-dim' : dat ? 'font-bold text-ok' : 'font-bold text-kq-duoi'}`}>{dat === null ? (diem.dangCham ? t('Đang chấm') : t('Chờ Final')) : dat ? `✓ ${t('Đạt')}` : t('Không đạt')}</span>
           </span>
           <span role="cell">{laGvcn ? <ONhanXetKhoa nhan={t('Nhận xét · {ten}', { ten: e.fullName })} daLuu={e.nhanXet} chu={nhanXet[e.id]} luu={(v, luc) => luuMotNhanXet(e, v, luc)} taiLai={kh.reload}
             onChu={(v) => setNhanXet((m) => { if (v !== undefined) return { ...m, [e.id]: v }; const { [e.id]: _, ...con } = m; return con; })} /> : e.nhanXet ? <span className="whitespace-pre-line break-words">{e.nhanXet}</span> : trong}</span>
@@ -1284,7 +1285,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
               {laQl && hl !== 'chuyen_lop' && <button type="button" className="link-nho ml-2" aria-label={t('Sửa quyết định · {ten}', { ten: e.fullName })} onClick={() => doi(e.id, { mo: true })}>{t('Sửa')}</button>}
               {laQl && hl === 'chuyen_lop' && <small className="block text-faint">{t('sửa ở ⋯ Chuyển lớp… của HV')}</small>}</>
           ) : laQl ? oHuong(e, x) : goi ? <>{goi.nhan}<small className="block text-faint">{t('gợi ý')}</small></> : trong}{nh('huong')}</span>
-          <span role="cell" data-o="lop">{hl ? (hl === 'bao_luu' ? t('Có thể quay lại học') : canLopDich(hl) ? e.lenh!.lopDichMa ?? '—' : trong)
+          <span role="cell" data-o="lop">{hl ? (hl === 'bao_luu' ? t('Có thể quay lại học') : canLopDich(hl) ? e.lenh!.lopDichMa ?? O_TRONG : trong)
             : !laQl ? trong : x.huong === 'dung' ? oQuayLai(e, x) : x.huong ? oLop(e, x) : oKhoaAp(t('Chọn'), t('Lớp · {ten}', { ten: e.fullName }))}{nh('lop')}</span>
           <span role="cell" data-o="tuan" className="tabular-nums">{hl ? (hl === 'bao_luu' && e.lenh!.ngayXemLai ? tuanLich(e.lenh!.ngayXemLai, h) : canLopDich(hl) ? (laChuyenNgay(e.lenh!.tuan, h) ? t('Hôm nay') : tuanLich(e.lenh!.tuan, h)) : trong)
             : !laQl ? trong : x.huong === 'dung' ? (x.quayLai ? oXemLai(e, x) : trong) : x.huong ? oTuanDong(e, x) : oKhoaAp(t('Chọn'), t('Tuần · {ten}', { ten: e.fullName }))}{nh('tuan')}</span>

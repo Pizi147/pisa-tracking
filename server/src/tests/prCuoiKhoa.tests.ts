@@ -408,7 +408,7 @@ export async function runPrCuoiKhoaTests(t: any) {
   });
   check('CK-14 · lỗi 5 · 6: Tạo / Mở lớp — chi nhánh lỗi có Thử lại, đang tải khoá ô; "đang sửa" so ảnh chụp lúc mở', () => {
     const src = fs.readFileSync(path.join(ROOT, 'web/src/modules/classes/ClassCreatePanel.tsx'), 'utf8') as string;
-    assert(src.includes('onRetry={branches.reload}') && src.includes('disabled={cnDangTai}') && src.includes("cnDangTai ? '…' : '—'"), 'chi nhánh lỗi / đang tải bị coi là "không có"');
+    assert(src.includes('onRetry={branches.reload}') && src.includes('disabled={cnDangTai}') && src.includes("cnDangTai ? '…' : O_TRONG"), 'chi nhánh lỗi / đang tải bị coi là "không có"');
     assert(src.includes('cnNgoaiQuyen') && !/setBranchId\(macDinh/.test(src), 'chi nhánh ngoài quyền phải báo, không tự đổi');
     assert(src.includes('JSON.stringify([branchId, kieu, loTrinh, chuongTrinh, so, startPeriodId,') && src.includes("filter(([, v]) => v !== '')"), 'ảnh chụp thiếu ô');
     /* PTA rà #2144 ④: gốc dựng từ MẶC ĐỊNH + hai ô máy tự điền (chi nhánh duy nhất, tuần neo lần đầu) — không chụp state đã sửa. */

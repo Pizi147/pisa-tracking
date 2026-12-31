@@ -23,7 +23,7 @@ export const EN_TUTOR2_WEB = {
   'sao, nhận xét về tutor': 'stars, comment on the tutor',
   'tên gõ tay': 'typed name',
   'tên gõ tay, chưa có trong danh bạ': 'typed name, not in the directory yet',
-  '{a} / {b} buổi': '{a} / {b} sessions',
+  '{a}/{b} buổi': '{a}/{b} sessions',
   '{tutor} · {n} buổi': '{tutor} · {n} sessions',
   'Đánh giá thêm': 'More feedback',
   'Đánh giá tutor dòng {n}': 'Tutor rating row {n}',

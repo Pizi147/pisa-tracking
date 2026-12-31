@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { oCuaLuot, nhanTuanKhoa, tenMonNgan, type KyNangKH, type MonGon, type OGon, type OKyNang } from '@shared/domain/index.ts';
+import { O_TRONG, oCuaLuot, nhanTuanKhoa, tenMonNgan, type KyNangKH, type MonGon, type OGon, type OKyNang } from '@shared/domain/index.ts';
 import { ODiem } from '../../../ui/ODiem.tsx';
 import { BadgeHan } from '../../../ui/Nhan.tsx';
 import { kqOverall } from '../../students/GocLichThi.tsx';
@@ -59,13 +59,13 @@ export function ODotGon({ o, kn, ct = null, nhan, ketQua, anDiem, khoa, chon, on
   const lop = `o-kh ${vien} ${o.huyHet ? 'o-kh-huy' : ''} ${chon ? 'o-kh-chon' : ''}`;
   const noi = (
     <>
-      {o.huyHet && <span className="o-kh-hang"><span className="o-kh-tuan text-faint">{o.tuan ?? '—'}</span></span>}
+      {o.huyHet && <span className="o-kh-hang"><span className="o-kh-tuan text-faint">{o.tuan ?? O_TRONG}</span></span>}
       {o.dong.map((d, i) => {
         const coMat = new Map(d.mon.map((m) => [m.k, m]));
         return (
           <span key={d.tuanDu ?? `chua-${i}`} className="o-kh-hang">
             {/* N204 ① (chủ SP 13/12): dòng kế hoạch (tuần gốc) chữ đậm, dòng làm bù chữ thường màu phụ. */}
-            <span className={`o-kh-tuan ${d.bu ? 'o-kh-tuan-bu' : d.tuan ? 'o-kh-tuan-goc' : ''}`}>{d.tuan ?? '—'}</span>
+            <span className={`o-kh-tuan ${d.bu ? 'o-kh-tuan-bu' : d.tuan ? 'o-kh-tuan-goc' : ''}`}>{d.tuan ?? O_TRONG}</span>
             <span className="o-kh-mon">
               {mon.map((k) => {
                 const m = coMat.get(k);
@@ -109,7 +109,7 @@ export function NutXepO({ chu, title, ke = false, lang = false, onMo, chan }: { 
 }
 
 /** Ô không có gì để làm (MT sau MT kế tiếp, Checkpoint em không có) — mockup `.okhong` "—". */
-export const OTrong = ({ title }: { title?: string }) => <span className="o-kh-khong" title={title}>—</span>;
+export const OTrong = ({ title }: { title?: string }) => <span className="o-kh-khong" title={title}>{O_TRONG}</span>;
 
 /**
  * Ô MT ĐÃ XOÁ (chủ SP 06/11 "đừng để nó xoá ẩn hẳn đi"): khung đứt mờ "Đã xoá" — bấm mở hộp như mọi ô (Dời từng môn, ⋯ Khôi phục MT) — và

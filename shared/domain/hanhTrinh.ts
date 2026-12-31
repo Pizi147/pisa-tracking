@@ -15,7 +15,7 @@ import { ASSESSED_SKILL_LABEL } from './skills.ts';
 import { mondayOfDate, owningMonthOf, weekNumberInMonthOf, MONTH_CODE } from './week.ts';
 import type { TrangThai } from './trangThai.ts';
 import { dich, kem, t, type ChuKhoa } from '../i18n/index.ts';
-import { fmtBand } from './display.ts';
+import { chuPhanTram, O_TRONG, fmtBand } from './display.ts';
 
 const DAY_MS = 86_400_000;
 const ngayThu = (iso: string) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) / DAY_MS;
@@ -343,14 +343,14 @@ export function chuoiDiem(
   const moc: MocDiem[] = lay.map((d) => {
     const phanTram = cheDo === 'ratio' && d.tong ? Math.round((d.gt / d.tong) * 100) : null;
     const gia = phanTram ?? d.gt;
-    const chu = phanTram !== null ? `${phanTram}%` : cheDo === 'ielts' ? fmtBand(d.gt) : String(d.gt);
+    const chu = phanTram !== null ? chuPhanTram(phanTram) : cheDo === 'ielts' ? fmtBand(d.gt) : String(d.gt);
     const nhan = d.attemptNo != null
       ? nhanDotTest({ cheDo, attemptNo: d.attemptNo, kind: d.kind ?? '', maLop: d.maLop, tenBai: d.tenBai })
       : null;
     let phan: (string | null)[];
     if (cheDo === 'ratio') {
       const cauDung = d.tong ? ` (${d.gt}/${d.tong})` : '';
-      phan = [nhan, `${chu}${cauDung}`, d.nguong === 0 ? null : d.chuaDat ? t('Chưa đạt — ngưỡng {pt}%', { pt: Math.round((d.nguong ?? RATIO_PASS_THRESHOLD) * 100) }) : t('Đạt')];
+      phan = [nhan, `${chu}${cauDung}`, d.nguong === 0 ? null : d.chuaDat ? t('Chưa đạt — ngưỡng {pt}', { pt: chuPhanTram((d.nguong ?? RATIO_PASS_THRESHOLD) * 100) }) : t('Đạt')];
     } else {
       const ky = d.kyVong != null ? (d.chuaDat ? t('dưới kỳ vọng {kv}', { kv: fmtBand(d.kyVong) }) : t('kỳ vọng {kv}', { kv: fmtBand(d.kyVong) })) : null;
       phan = [nhan, chu, ky];
@@ -420,7 +420,7 @@ export function nhanGhim(a: {
     if (a.soCoDiem < a.soYeuCau && !a.chot) {
       return { chu: t('{mt} · đang chấm', { mt }), gon: so, day: ghep(mt, tuan, t('đang chấm {a}/{b} kỹ năng', { a: a.soCoDiem, b: a.soYeuCau })), mau: 'tam', hai: [so, `${a.soCoDiem}/${a.soYeuCau}`] };
     }
-    const band = a.overall != null ? fmtBand(a.overall) : '—';
+    const band = a.overall != null ? fmtBand(a.overall) : O_TRONG;
     const overall = `Overall ${band}`;
     if (a.sosLevel == null) {
       return { chu: `${mt} · ${band}`, gon: `${so} ${band}`, day: ghep(mt, tuan, overall, t('chưa có kỳ vọng')), mau: 'tam', hai: [so, band] };
@@ -438,7 +438,7 @@ export function nhanGhim(a: {
   }
   if (a.chiDiem) {   // Đợt 50a: bài không xét đạt — tên bài + %, không "n/N môn đạt"
     const ten = a.nhanNgan ?? nhanBaiThuong(a.kind, a.attemptNo);
-    const pt = a.tyLe != null ? `${Math.round(a.tyLe * 100)}%` : null;
+    const pt = a.tyLe != null ? chuPhanTram(a.tyLe * 100) : null;
     const so = pt ?? (a.soCoDiem ? t('{a}/{b} môn có điểm', { a: a.soCoDiem, b: a.soYeuCau }) : null);
     return { chu: ghep(ten, so), gon: ten, day: ghep(a.maLop ? `${ten} ${a.maLop}` : ten, so), mau: 'tam', hai: [ten, pt ?? (a.soCoDiem ? `${a.soCoDiem}/${a.soYeuCau}` : '')] };
   }
@@ -447,7 +447,7 @@ export function nhanGhim(a: {
   const dai = a.maLop ? `${daiKind} ${a.maLop}` : daiKind;
   if (a.soCoDiem === 0) return { chu: ngan, gon: ngan, day: dai, mau: 'tam', hai: [ngan, ''] };
   if (a.khongChiaMon && a.tyLe != null) {
-    const pt = `${Math.round(a.tyLe * 100)}%`;
+    const pt = chuPhanTram(a.tyLe * 100);
     const dat = (a.sosLevel ?? 1) <= 0;
     return { chu: `${ngan} · ${pt}${a.goiY ? ` ${dich(a.goiY.nhanNgan)}` : ''}`, gon: ngan, day: ghep(dai, t('{pt} tổng', { pt }), (a.goiY ? nhanGoiY(a.goiY) : null) ?? (dat ? t('Đạt') : t('Chưa đạt'))), mau: dat ? 'dat' : 'sos1', hai: [ngan, pt] };
   }
@@ -460,7 +460,7 @@ export function nhanGhim(a: {
   const datMon = t('{a}/{b} môn đạt', { a: soDat, b: a.soYeuCau });
   /* PR-LT2a (T58): lớp thường KHÔNG có chữ SOS — Giữa khoá `2/4 môn đạt`, Cuối khoá `64%` (màu vẫn theo số môn trượt). */
   if (a.kind === 'final' && a.tyLe != null) {
-    const pt = `${Math.round(a.tyLe * 100)}%`;
+    const pt = chuPhanTram(a.tyLe * 100);
     return { chu: `${ngan} · ${pt}${a.goiY ? ` ${dich(a.goiY.nhanNgan)}` : ''}`, gon: ngan, day: ghep(dai, t('{pt} tổng', { pt }), (a.goiY ? nhanGoiY(a.goiY) : null) ?? datMon), mau: a.goiY?.dai === 'dat' ? 'dat' : mau, hai: [ngan, pt] };
   }
   /* Mockup 26 bản 2: ghim CHƯƠNG nói đủ chữ — "Giữa khoá · 3/4 môn" (trục giữ bản ngắn "Giữa · 3/4 môn đạt"). */

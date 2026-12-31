@@ -13,10 +13,10 @@ import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { NutSaoChep } from '../../ui/NutSaoChep.tsx';
 import { fmtDate, skillLabel, skillShort } from '../../lib/format.ts';
-import { BadgeMo, CHIP_VUONG, ChipKy } from '../../ui/Nhan.tsx';
+import { OTrong, BadgeMo, CHIP_VUONG, ChipKy } from '../../ui/Nhan.tsx';
 import { ChonKyNang } from './ProfilePage.tsx';
 import { useSession } from '../../lib/session.tsx';
-import {
+import { O_TRONG, tiSo,
   BO_LOC_TAI_KHOAN_TRONG, KY_NANG_TAI_KHOAN, PERMISSION_LABEL, PHAN_LOAI_TAI_KHOAN, ROLES, ROLE_LABEL, VAI_CN_TUY_CHON, coQuyenCapRieng, docBoLocTaiKhoan, dsLoi, duocCapRieng, loiSdtTaiKhoan,
   ghiBoLocTaiKhoan, locTaiKhoan, ngay, nhomTaiKhoan, phanLoaiTaiKhoan, roleLabel, type BoLocTaiKhoan, type LoiTruong, type Role,
 } from '@shared/domain/index.ts';
@@ -228,7 +228,7 @@ export function AccountsAdmin() {
           )}
         </div>
       )}
-      <Card title={dienThoai ? undefined : <>{t('Tài khoản')} <span className={`${CHIP_VUONG} ml-1`} style={{ borderColor: 'var(--line-strong)' }}>{dangLoc ? `${rows.length} / ${goc.length}` : rows.length}</span></>} bodyClass="p-0"
+      <Card title={dienThoai ? undefined : <>{t('Tài khoản')} <span className={`${CHIP_VUONG} ml-1`} style={{ borderColor: 'var(--line-strong)' }}>{dangLoc ? tiSo(rows.length, goc.length) : rows.length}</span></>} bodyClass="p-0"
         action={dienThoai ? undefined : <span className="flex flex-wrap items-center gap-1.5">{doanDangDung}{nutTao}</span>}>
         {/* PR-BC L3: hàng lọc ngay dưới tiêu đề Card, trên bảng (≥ 640 px; điện thoại: hàng tìm + "Lọc" ở trên). */}
         {!dienThoai && (
@@ -239,7 +239,7 @@ export function AccountsAdmin() {
         {/* AUDIT-UI C2: chip đếm 0 không lọc được gì → ẩn (đang chọn thì vẫn hiện để bỏ chọn); không còn gì thì bỏ cả hàng. */}
         {dienThoai && (dangLoc || PHAN_LOAI_TAI_KHOAN.some((k) => phanLoai[k])) && <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2" style={{ borderColor: 'var(--line)' }}>
           {/* Điện thoại không có tiêu đề thẻ "Tài khoản n / m" — số khớp hiện ở đây khi đang lọc. */}
-          {dangLoc && <span className="text-[13px] tabular-nums text-slate-400">{t('{n} / {m} tài khoản', { n: rows.length, m: goc.length })}</span>}
+          {dangLoc && <span className="text-[13px] tabular-nums text-slate-400">{t('{n}/{m} tài khoản', { n: rows.length, m: goc.length })}</span>}
           {chipLoc}
         </div>}
         {dienThoai ? (
@@ -377,7 +377,7 @@ function HangTaiKhoan({ u, hienQuyenRieng, tai, onSua, onSuaTt, onXoa, onDuyetLa
       {hienQuyenRieng && (
         <td className="td">
           <span className="flex flex-wrap gap-1">
-            {u.extra.length === 0 && <span className="text-xs text-slate-500">—</span>}
+            {u.extra.length === 0 && <OTrong />}
             {u.extra.map((x, i) => (
               <Info key={i}>{dich(x.name)}{x.branchCode ? ` · ${x.branchCode}` : ` · ${t('toàn hệ thống')}`}</Info>
             ))}
@@ -387,7 +387,7 @@ function HangTaiKhoan({ u, hienQuyenRieng, tai, onSua, onSuaTt, onXoa, onDuyetLa
       <td className="td text-xs text-slate-400">
         {/* AUDIT-UI QT4: chip ngắn L · R · W1 … (tên đủ ở title) — hàng cao đều; N431 A4: "Chấm S" cột riêng. */}
         <span className="flex flex-wrap items-center gap-1">
-          <OKyNang u={u} tai={tai}>{u.skills.length ? <ChipKyNang skills={u.skills} /> : '—'}</OKyNang>
+          <OKyNang u={u} tai={tai}>{u.skills.length ? <ChipKyNang skills={u.skills} /> : O_TRONG}</OKyNang>
         </span>
       </td>
       <td className="td text-sm text-dim">{u.chamSpeaking && <span role="img" aria-label={t('Chấm S')} title={CHU_CHAM_S}>✓</span>}</td>

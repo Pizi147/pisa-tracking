@@ -80,7 +80,7 @@ export async function runPrSvBaiLop2Tests(t: any) {
     assert(r.ten_bai === null && r.diem === null && r.thang === null && r.band === 6.5, `dòng ${JSON.stringify(r)}`);
     assert(maLoi(() => bai.suaBaiTrenLop(P.mbManager, id, nx({ nhanXet: '' }))) === 400, 'sửa thành rỗng hết → 400');
     const tom = lichSu(P.mbManager, { loai: 'bai-lop', id: sid }).dong[0].truong.map((x: any) => `${x.ten}:${x.cu ?? '∅'}>${x.moi ?? '∅'}`).join('|');
-    assert(tom.includes('Điểm:6 / 10>∅') && tom.includes('Band:∅>6.5') && tom.includes('Tên bài:Part 2>∅'), `lịch sử ${tom}`);
+    assert(tom.includes('Điểm:6/10>∅') && tom.includes('Band:∅>6.5') && tom.includes('Tên bài:Part 2>∅'), `lịch sử ${tom}`);
   }));
 
   check('SVBL2-6 · gopY[]: góp ý tuần cũ của HV ở MỌI lớp (mã lớp, người ghi, tuần, kỹ năng), mới trước; TVV đọc được; HV khác không lẫn', () => thu(() => {

@@ -41,10 +41,10 @@ export const nguongThuongHienTai = (): NguongThuong => ({ ...NGUONG_THUONG_GOC, 
 export function khoangDai(dai: string, nguongDat: number): string | null {
   const n = nguongThuongHienTai();
   const dat = Math.round(nguongDat * 100);
-  if (dai === 'duoi_50') return `< ${n.hocLai}%`;
-  if (dai === '50_59') return `${n.hocLai}–${n.len - 1}%`;
-  if (dai === '60_69') return `${n.len}–${dat - 1}%`;
-  return dai === 'dat' ? `≥ ${dat}%` : null;
+  if (dai === 'duoi_50') return `< ${n.hocLai}\u00a0%`;
+  if (dai === '50_59') return `${n.hocLai}–${n.len - 1}\u00a0%`;
+  if (dai === '60_69') return `${n.len}–${dat - 1}\u00a0%`;
+  return dai === 'dat' ? `≥ ${dat}\u00a0%` : null;
 }
 
 /** Tên trường cho nhật ký + màn Band & ngưỡng. */

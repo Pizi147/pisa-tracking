@@ -337,7 +337,7 @@ export function chuViecChotLoTrinh(x: DemChotLoTrinh): string {
 export function trangThaiPhieu(x: { soMonDaGhi: number; soMon: number; daXacNhan: boolean }): { khoa: 'da-xac-nhan' | 'mon' | 'chua-lam'; nhan: string } {
   if (x.daXacNhan) return { khoa: 'da-xac-nhan', nhan: 'Đã xác nhận' };
   if (x.soMonDaGhi > 0) return { khoa: 'mon', nhan: `Môn ${x.soMonDaGhi}/${x.soMon}` };
-  return { khoa: 'chua-lam', nhan: 'Chưa làm' };
+  return { khoa: 'chua-lam', nhan: 'Chưa xong' };
 }
 
 /**

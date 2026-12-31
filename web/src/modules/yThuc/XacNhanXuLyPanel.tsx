@@ -11,7 +11,7 @@ import { TepCho, taiTepCho, type TepChoMuc } from '../../ui/TepCho.tsx';
 import { OKhac } from '../../ui/OKhac.tsx';
 import { BoLocDoan, ErrorState, NutChon } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import {
+import { O_TRONG,
   CHU_TOI_THIEU, KHAC_TOI_THIEU, MEASURE_KIND_LABEL, duongHoSoHocVien, addDaysIso, mondayOfDate, QUY_CHE_KHONG_XU_LY, bacDu, luuRoiTiep, hanBaoPh, hanDuyetNgay, thangCua, dsLoi, hanTheoNgay, kiemGhiRoKhac, ngayNgan, quyCheXuLy,
   TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, laWl, chuTron, laChoXuLy, dotDaXong, TEN_GHI_NHAN_XU_LY, VI_PHAM_TOI_DA_LAN, moTaDangTich, TEN_KHONG_NANG,
   type ViecSinh,
@@ -624,7 +624,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const CACH: { k: Cach; ten: string; phu: string; tat?: boolean }[] = [
     { k: 'nang', ten: t('Nâng 1 bậc'), phu: bacKe ? `${d.bacNhan ? bacDu(dich(d.bacNhan)) : t('Chưa có')} → ${bacDu(dich(bacKe.nhan))}` : '' },
     { k: 'giu', ten: d.duBa ? t('Không nâng bậc VP') : t('Báo PH, không nâng bậc'), phu: d.bacNhan ? t('Giữ {nhan}', { nhan: bacDu(dich(d.bacNhan)) }) : t('Chưa có bậc'), tat: d.duBa && !bacGiu.length },
-    { k: 'vuot', ten: t('Vượt bậc'), phu: bacVuot.length ? t('Lên {nhan} trở lên', { nhan: tenBac(bacVuot[0]) }) : '—', tat: !bacVuot.length },
+    { k: 'vuot', ten: t('Vượt bậc'), phu: bacVuot.length ? t('Lên {nhan} trở lên', { nhan: tenBac(bacVuot[0]) }) : O_TRONG, tat: !bacVuot.length },
     { k: 'ngoai', ten: t('Ngoài thang'), phu: t('WL3 · Meeting · Đình chỉ · Khác') },
   ];
   /* N126 ⑲: lối "Không xử lý" chỉ có với vi phạm ĐƯỢC YÊU CẦU (máy chủ `khongXuLy`) — không có thì không chỉ tới nó. */
@@ -639,7 +639,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const quaHead = cheDo === 'de-xuat' && (
     <p role="note" className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 rounded-lg border border-soon-line bg-soon-bg px-3 py-2.5 text-sm leading-snug text-slate-100">
       <span aria-hidden className="font-bold text-soon">⚠</span>
-      <span><b className="font-semibold">{t('Khác mặc định → sẽ gửi Head duyệt.')}</b> {t('Head duyệt trong {n} ngày (tới {ngay}); quá hạn giữ: {nhan}.', { n: soNgayQl, ngay: ngayNgan(hanQl), nhan: loai ? (loai === 'other' && tenKhac.trim() ? tenKhac.trim() : tenBac(loai)) : '—' })}</span>
+      <span><b className="font-semibold">{t('Khác mặc định → sẽ gửi Head duyệt.')}</b> {t('Head duyệt trong {n} ngày (tới {ngay}); quá hạn giữ: {nhan}.', { n: soNgayQl, ngay: ngayNgan(hanQl), nhan: loai ? (loai === 'other' && tenKhac.trim() ? tenKhac.trim() : tenBac(loai)) : O_TRONG })}</span>
     </p>
   );
   const form = xl && (
@@ -700,7 +700,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
     <section aria-label={t('Vi phạm')} className="muc-pn grid grid-cols-[minmax(0,1fr)] gap-2.5 [&>.muc-h]:mb-0">
       {/* N251: việc đã xong / đã đóng — đầu khối là dòng trạng thái (có chữ, không chỉ màu), danh sách vi phạm vẫn hiện như lúc đang làm. */}
       <DauMuc chu={dotGn ? <span className="inline-flex gap-1.5"><span aria-hidden className="text-ok">✓</span>{t('Đã ghi nhận')}</span> : daDong ? t('Việc đã đóng') : t('Vi phạm')} so={dauKhoi?.length} phai={
-        xl ? <span aria-live="polite" className="vp-phai">{t('Đưa vào xử lý')} <b className="so">{chon.size}</b> / {du ? VI_PHAM_TOI_DA_LAN : cho.length + ghiCho.length + [...lichSu, ...(dotGn ?? [])].filter((v) => chon.has(v.id)).length}</span>
+        xl ? <span aria-live="polite" className="vp-phai">{t('Đưa vào xử lý')} <b className="so">{chon.size}</b>/{du ? VI_PHAM_TOI_DA_LAN : cho.length + ghiCho.length + [...lichSu, ...(dotGn ?? [])].filter((v) => chon.has(v.id)).length}</span>
           : dotGn ? (
             <span className="flex flex-wrap items-center justify-end gap-2">
               <span className="vp-phai">{[t('Chỉ ghi nhận'), ngayNgan(lucGn), boiGn].filter(Boolean).join(' · ')}</span>

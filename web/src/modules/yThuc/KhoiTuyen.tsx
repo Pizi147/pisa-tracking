@@ -2,7 +2,7 @@ import { MuiTenMo } from '../../ui/HangNhom.tsx';
 import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { DauQuaHan, GioHan } from '../../ui/Nhan.tsx';
-import { ENTRY_SKILLS, type EntrySkill, TEN_KHONG_NANG, bacDu, chuBiHuy, fmtBand, ngayGioHop, mucHan, tenMon } from '@shared/domain/index.ts';
+import { O_TRONG, ENTRY_SKILLS, type EntrySkill, TEN_KHONG_NANG, bacDu, chuBiHuy, fmtBand, ngayGioHop, mucHan, tenMon } from '@shared/domain/index.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { tenGon } from '@shared/domain/congViecNhe.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
@@ -64,7 +64,7 @@ const truongThem = ({ them: x, khoa }: BuocTuyen, ngay: (s: string) => string): 
     x.diem.target != null ? t('Target {x}', { x: fmtBand(x.diem.target) }) : null, x.diem.tam ? t('tạm') : null].filter(Boolean).join(' · ') : null],
   [t('Thiếu'), x?.thieu?.length ? x.thieu.map((k) => `${k.kn} −${fmtBand(k.x)}`).join(' · ') : null],
   [t('Bị huỷ'), x?.huy?.length ? chuBiHuy(x.huy) : null],
-  [t('Lịch họp'), x?.lichHop ? [ngayGioHop(x.lichHop.ngayGio), x.lichHop.doi && !khoa.endsWith(':ket_qua') ? t('đổi {luc} từ {tu}', { luc: ngay(x.lichHop.doi.luc), tu: x.lichHop.doi.tu ? ngayGioHop(x.lichHop.doi.tu) : '—' }) : null].filter(Boolean).join(' · ') : null],
+  [t('Lịch họp'), x?.lichHop ? [ngayGioHop(x.lichHop.ngayGio), x.lichHop.doi && !khoa.endsWith(':ket_qua') ? t('đổi {luc} từ {tu}', { luc: ngay(x.lichHop.doi.luc), tu: x.lichHop.doi.tu ? ngayGioHop(x.lichHop.doi.tu) : O_TRONG }) : null].filter(Boolean).join(' · ') : null],
 ];
 
 /** L14 (mockup c1): nhãn nội dung theo loại bước (máy chủ `nhanNd`) — Kết quả họp / PH, Ghi chú (cùng tên "Ghi chú GVCN" của panel), Lý do từ chối / thu hồi… */

@@ -313,7 +313,7 @@ function monThuong(ct: string | null): { ct: string | null; mon: readonly string
 
 /** Ô điểm một kỹ năng / môn của một lượt: FT `v` = band; lớp thường `v` = điểm đúng, `tong` = tổng, `kq` theo ngưỡng lớp (`evaluateRegular`). */
 export type ODiemGan = { v: number | null; tong: number | null; kq: 'pass' | 'fail' | null; /** N314: ô không điểm của kỹ năng bị huỷ — mã lý do. */ huy?: number };
-export type LuotGan = { id: number; nhan: string; kyVong: number | null; o: Record<string, ODiemGan> };
+export type LuotGan = { id: number; nhan: string; kyVong: number | null; /** Lớp thường: mốc tô màu điểm (N590). */ nguong?: number; mocNguong?: string | null; o: Record<string, ODiemGan> };
 /**
  * PR-30 (thiết kế 17/12 mục 6): điểm 2 lượt gần nhất của lộ trình đang xét (lượt `standing` + lượt có điểm liền trước), mới nhất trước, + Đầu vào khi
  * lộ trình < 3 lượt có điểm và không có MT0 (cùng luật bảng hồ sơ lớp `classRoster`). Lượt đọc từ `attemptsNewestFirst` (`standingFor` vừa nạp — 0 câu);
@@ -333,7 +333,7 @@ function diemGan(studentId: number, cycleId: number | null, attemptId: number, c
     const diem = bundle.scores.get(a.id) ?? [];
     if (ev.nguong !== undefined) {
       ratio = true;
-      return { id: a.id, nhan: tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? nhanLuot(a.kind, a.attempt_no), kyVong: ev.kyVong, o: Object.fromEntries(Object.entries(ev.skills).map(([k, s]) => {
+      return { id: a.id, nhan: tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? nhanLuot(a.kind, a.attempt_no), kyVong: ev.kyVong, nguong: ev.nguong, mocNguong: ev.mocNguong, o: Object.fromEntries(Object.entries(ev.skills).map(([k, s]) => {
         const r = diem.find((x) => x.skill === k);
         return [k, { v: r?.raw_score ?? null, tong: r?.raw_total ?? null, kq: s.under ? 'fail' : s.evaluable ? 'pass' : null }];
       })) };

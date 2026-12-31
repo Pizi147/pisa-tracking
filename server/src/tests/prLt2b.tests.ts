@@ -427,11 +427,11 @@ export async function runPrLt2bTests(t: YThucTestKit) {
   check('LT2b (8) · nhanGhim Final Test đủ điểm có hướng, không chữ SOS; màu Pass = dat; Pre FOU giữ % + hướng', () => {
     const g = d.goiYCuoiKhoa({ ct: 'BE', tyLe: 0.64, monTruot: ['reading'] })!;
     const gh = d.nhanGhim({ cheDo: 'ratio', attemptNo: 2, kind: 'final', overall: null, sosLevel: 1, soDat: 3, soYeuCau: 4, soCoDiem: 4, tyLe: 0.64, goiY: g, kyNangChuaDat: ['reading'], maLop: 'MB BE 08' });
-    assert(gh.chu === 'Final · 64% → lên + bổ trợ' && !/SOS/.test(`${gh.chu} ${gh.day}`) && gh.day.includes('Lên ELE'), JSON.stringify(gh));
+    assert(gh.chu === 'Final · 64\u00a0% → lên + bổ trợ' && !/SOS/.test(`${gh.chu} ${gh.day}`) && gh.day.includes('Lên ELE'), JSON.stringify(gh));
     const pass = d.nhanGhim({ cheDo: 'ratio', attemptNo: 2, kind: 'final', overall: null, sosLevel: 0, soDat: 4, soYeuCau: 4, soCoDiem: 4, tyLe: 0.78, goiY: d.goiYCuoiKhoa({ ct: 'BE', tyLe: 0.78, monTruot: [] })! });
-    assert(pass.mau === 'dat' && pass.chu === 'Final · 78% → Pass', JSON.stringify(pass));
+    assert(pass.mau === 'dat' && pass.chu === 'Final · 78\u00a0% → Pass', JSON.stringify(pass));
     const pf = d.nhanGhim({ cheDo: 'ratio', attemptNo: 1, kind: 'final', overall: null, sosLevel: 1, soDat: null, soYeuCau: 1, soCoDiem: 1, khongChiaMon: true, tyLe: 0.52, goiY: d.goiYCuoiKhoa({ ct: 'PREFOU', tyLe: 0.52, monTruot: [] })! });
-    assert(pf.chu === 'Final · 52% → Head cân nhắc', pf.chu);
+    assert(pf.chu === 'Final · 52\u00a0% → Head cân nhắc', pf.chu);
     assert(d.nhanGhim({ cheDo: 'ratio', attemptNo: 1, kind: 'progress', overall: null, sosLevel: 1, soDat: 2, soYeuCau: 4, soCoDiem: 4, goiY: null }).chu === 'Progress · 2/4 môn đạt', 'Progress Test không có hướng');
   });
   check('LT2b (8) · Excel lớp thường: cột "Hướng gợi ý" sau "% tổng", số cột khớp tiêu đề, Progress Test để trống', () => {
@@ -884,9 +884,9 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     const thieu = dung('BE', null, [70, 60, 66], []);
     assert(thieu.chinh === 'Final Test · 3/4 môn có điểm' && thieu.nhan === null && thieu.tone === 'muted', JSON.stringify(thieu));
     const pass = dung('BE', 0.78, [80, 75, 78, 79], []);
-    assert(pass.chinh === 'Final Test 78%' && pass.nhan === 'Pass' && pass.tone === 'ok', JSON.stringify(pass));
+    assert(pass.chinh === 'Final Test 78\u00a0%' && pass.nhan === 'Pass' && pass.tone === 'ok', JSON.stringify(pass));
     const len = dung('FOU', 0.64, [70, 58, 66, 62], ['reading', 'speaking']);
-    assert(len.chinh === 'Final Test 64%' && len.phu === 'L 70 · R 58 · G+V 66 · P 62' && /^Lên BE \+ bổ trợ miễn phí 2 buổi/.test(len.nhan!), JSON.stringify(len));
+    assert(len.chinh === 'Final Test 64\u00a0%' && len.phu === 'L 70 · R 58 · G+V 66 · P 62' && /^Lên BE \+ bổ trợ miễn phí 2 buổi/.test(len.nhan!), JSON.stringify(len));
     const cn = dung('BE', 0.55, [50, 60, 55, 55], ['listening']);
     assert(/^Head cân nhắc/.test(cn.nhan!) && cn.tone === 'warn', cn.nhan!);
     const qd = dung('BE', 0.55, [50, 60, 55, 55], ['listening'], { huong: 'len_lop', luc: `${NGAY_CHUYEN}T08:00:00Z` });

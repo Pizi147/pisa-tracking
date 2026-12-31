@@ -156,7 +156,7 @@ export function LichNho({ kieu, value, homNay, luat, neo, onChon, onDong, goNgay
     /* Ô nhận Tab: `tro` nếu nằm trong lưới đang xem, không thì ngày 1 của tháng. */
     const oTab = hang.flat().includes(tro) ? tro : `${chiThang}-01`;
     return (
-      <div role="group" aria-label={t('Tháng {thang}/{nam}', { thang: xem.thang, nam: xem.nam })}>
+      <div role="group" aria-label={t('Tháng {thang}/{nam}', { thang: p2(xem.thang), nam: xem.nam })}>
         <div className="grid grid-cols-7 gap-0.5 mb-1 text-[12px] font-semibold text-slate-500" aria-hidden>
           {THU.map((t) => <span key={t} className="text-center">{t}</span>)}
         </div>
@@ -209,7 +209,7 @@ export function LichNho({ kieu, value, homNay, luat, neo, onChon, onDong, goNgay
       setXem({ nam: th.year, thang: th.month });
     };
     return (
-      <div role="group" aria-label={t('Tháng {thang}/{nam}', { thang: xem.thang, nam: xem.nam })} className="flex flex-col gap-0.5">
+      <div role="group" aria-label={t('Tháng {thang}/{nam}', { thang: p2(xem.thang), nam: xem.nam })} className="flex flex-col gap-0.5">
         {tuan.map((m) => {
           const gt = giaTriO(m);
           const tat = ngoaiLuat(gt);
@@ -293,7 +293,7 @@ export function LichNho({ kieu, value, homNay, luat, neo, onChon, onDong, goNgay
       <div className="mb-2 flex items-center justify-between gap-2">
         <button type="button" className={NUT_DAU} onClick={() => doiThangXem(-1)} aria-label={laThang ? t('Năm trước') : t('Tháng trước')}><MuiTen lui /></button>
         <span className="text-[13px] font-semibold tabular-nums text-slate-200" aria-live="polite">
-          {laThang ? xem.nam : t('Tháng {thang}/{nam}', { thang: xem.thang, nam: xem.nam })}
+          {laThang ? xem.nam : t('Tháng {thang}/{nam}', { thang: p2(xem.thang), nam: xem.nam })}
         </span>
         <button type="button" className={NUT_DAU} onClick={() => doiThangXem(1)} aria-label={laThang ? t('Năm sau') : t('Tháng sau')}><MuiTen /></button>
       </div>

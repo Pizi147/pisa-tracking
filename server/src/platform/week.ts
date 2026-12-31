@@ -21,7 +21,7 @@ import { nho } from './nguCanhRequest.ts';
  * vẽ trục thời gian của hành trình, và hai bản cài đặt cho một quy ước thì sớm muộn hai chỗ
  * gọi cùng một tuần bằng hai cái tên. Ở đây chỉ còn phần đụng tới database.
  */
-import { MONTH_CODE, hanChamFinalLenFt, hanChamMt0, owningMonthOf, tuanLich, weekNumberInMonthOf } from '../../../shared/domain/index.ts';
+import { ngayNgan, MONTH_CODE, hanChamFinalLenFt, hanChamMt0, owningMonthOf, tuanLich, weekNumberInMonthOf } from '../../../shared/domain/index.ts';
 
 /* RA-2711: hàm thuần, gọi cho từng ô điểm (hạn chấm, mốc trễ, mã tuần) — nhớ theo ngày (vài nghìn ngày, cả tiến trình). */
 const THU_HAI = new Map<string, string>();
@@ -60,7 +60,7 @@ export function weekInfo(date: string): WeekInfo {
   const weekEnd = addDays(weekStart, 6);
   const { year, month } = owningMonth(weekStart);
   const weekNo = weekNumberInMonth(weekStart);
-  const f = (s: string) => `${s.slice(8, 10)}/${s.slice(5, 7)}`;
+  const f = (s: string) => ngayNgan(s);
   return {
     weekStart, weekEnd, year, month, weekNo,
     code: `W${weekNo} ${MONTH_CODE[month - 1]} ${year}`,

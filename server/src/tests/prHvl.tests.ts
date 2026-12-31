@@ -23,7 +23,7 @@ export async function runPrHvlTests(t: YThucTestKit) {
   check('PR-HVL (1) · T18 kết quả FT hai dòng: đủ điểm / thiếu điểm / không cam kết; lệch "−0.5", không "…"', () => {
     eq(d.ketQuaGanNhat(ft), { chinh: '6.5', lech: '−0.5', dat: false, sos: 'SOS 2', dong1: 'MT3 · kỳ vọng 7.0', dong2: 'Không đạt: L R W' }, 'Đủ điểm');
     const thieu = d.ketQuaGanNhat({ ...ft, scored: 3, provisional: true, overall: null });
-    eq([thieu.chinh, thieu.lech, thieu.dong1, thieu.sosTamThoi], ['—', null, 'MT3 · kỳ vọng 7.0 · 3/4 kỹ năng có điểm', true], 'Thiếu điểm');
+    eq([thieu.chinh, thieu.lech, thieu.dong1, thieu.sosTamThoi], ['–', null, 'MT3 · kỳ vọng 7.0 · 3/4 kỹ năng có điểm', true], 'Thiếu điểm');
     /* Target "không cam kết" (PR-KCK): không kỳ vọng, không SOS. */
     const kck = d.ketQuaGanNhat({ ...ft, expectation: null, sosLevel: null, belowSkills: [] });
     eq([kck.dong1, kck.sos, kck.lech, kck.dong2], ['MT3', null, null, null], 'Không cam kết: không "kỳ vọng", không SOS');
@@ -34,12 +34,12 @@ export async function runPrHvlTests(t: YThucTestKit) {
     eq(d.ketQuaGanNhat(thuong()), { chinh: '3/4 môn đạt', lech: null, dat: false, sos: 'SOS 1', dong1: 'Progress Test', dong2: 'Không đạt: G+V' }, 'FOU Progress Test (OV-12c: SOS theo số môn trượt)');
     const be = d.ketQuaGanNhat(thuong({ chuongTrinh: 'BE', attemptLabel: 'Final Test', attemptKind: 'final', tyLeTong: 0.58, failed: 2,
       failedSkills: [{ skill: 'reading', score: 10, total: 20 }, { skill: 'writing', score: 8, total: 20 }] }));
-    eq([be.chinh, be.dong1, be.dong2, be.sos], ['58%', 'Final Test → Head cân nhắc', 'Không đạt: R W', null], 'BE Final Test đủ điểm (PR-UXF-a K2-01: hậu tố hướng)');
+    eq([be.chinh, be.dong1, be.dong2, be.sos], ['58\u00a0%', 'Final Test → Head cân nhắc', 'Không đạt: R W', null], 'BE Final Test đủ điểm (PR-UXF-a K2-01: hậu tố hướng)');
     const pre = d.ketQuaGanNhat(thuong({ chuongTrinh: 'PREFOU', khongChiaMon: true, attemptLabel: 'Final Test', attemptKind: 'final', tyLeTong: 0.64, failed: 0, sosLevel: 0, failedSkills: [] }));
-    eq([pre.chinh, pre.dong1, pre.dong2, pre.dat], ['64%', 'Final Test → lên + bổ trợ', null, true], 'Pre FOU: không dòng 2 (PR-UXF-a K2-01: hậu tố hướng)');
+    eq([pre.chinh, pre.dong1, pre.dong2, pre.dat], ['64\u00a0%', 'Final Test → lên + bổ trợ', null, true], 'Pre FOU: không dòng 2 (PR-UXF-a K2-01: hậu tố hướng)');
     const thieu = d.ketQuaGanNhat(thuong({ attemptLabel: 'Final Test', attemptKind: 'final', scored: 2, failed: 0, sosLevel: null, failedSkills: [] }));
     eq([thieu.chinh, thieu.dong1], ['2/2 môn đạt', 'Final Test · 2/4 môn có điểm'], 'Final Test còn thiếu môn thì chưa có %');
-    eq(d.ketQuaGanNhat(thuong({ scored: 0, failed: 0, sosLevel: null, failedSkills: [] })).chinh, '—', 'chưa môn nào có điểm: không "0/0 môn đạt"');
+    eq(d.ketQuaGanNhat(thuong({ scored: 0, failed: 0, sosLevel: null, failedSkills: [] })).chinh, '–', 'chưa môn nào có điểm: không "0/0 môn đạt"');
     for (const k of [be, pre, thieu]) assert(!/SOS|…/.test(JSON.stringify(k)), `Có "SOS"/"…": ${JSON.stringify(k)}`);
     assert(!/…/.test(JSON.stringify(d.ketQuaGanNhat(thuong()))), 'Progress Test: không "…"');
     eq(d.ketQuaGanNhat(null).dong1, 'Chưa có kết quả', 'Chưa có');
@@ -582,7 +582,7 @@ export async function runPrHvlTests(t: YThucTestKit) {
   check('PR-HVL (6) · K2-40: lớp FOU có dòng đầu "Cả bài" (không mở rộng), n/N HV đạt theo % tổng ≥ ngưỡng chung; Pre FOU không có dòng này; lớp FT không có', () => {
     const fou = ptlMod.phanTichLop(P.admin, LOP_FOU);
     eq([fou.dong[0].key, fou.dong[0].nhan, fou.dong[0].moRong], ['ca-bai', 'Cả bài', false], 'dòng đầu');
-    assert(/70%/.test(fou.dong[0].tenDayDu), fou.dong[0].tenDayDu);
+    assert(/70\u00a0%/.test(fou.dong[0].tenDayDu), fou.dong[0].tenDayDu);
     eq(fou.dong.slice(1).map((x: any) => x.nhan), ['L', 'R', 'G+V', 'P'], 'các môn FOU');
     let coO = false;
     for (const k of Object.keys(fou.o).filter((x) => x.startsWith('ca-bai|'))) {
@@ -734,11 +734,11 @@ export async function runPrHvlDemoTests(t: YThucTestKit) {
     eq(nhanHang(d.hangCanHoTro({ ct: fou.ct, cases: linh.cases })), ['~Không có Case: L · R', 'G+V:1', 'P:1'], 'Hàng G+V và P');
     const vy = standingMod.standingFor([idHv('Nguyễn Thảo Vy')!]).get(idHv('Nguyễn Thảo Vy')!);
     const kq = d.ketQuaGanNhat(vy);
-    eq([kq.chinh, kq.sos, kq.dong1], ['58%', null, 'Final Test → Head cân nhắc'], 'H2 Final Test 58/100 (PR-UXF-a K2-01)');
+    eq([kq.chinh, kq.sos, kq.dong1], ['58\u00a0%', null, 'Final Test → Head cân nhắc'], 'H2 Final Test 58/100 (PR-UXF-a K2-01)');
     const pre = (conn.prepare(`SELECT s.id FROM students s JOIN enrollments e ON e.student_id = s.id JOIN classes c ON c.id = e.class_id
                                 WHERE c.code = 'MB Pre FOU 03' AND e.status = 'active'`).all() as any[]).map((r) => r.id as number);
     const chinhPre = [...standingMod.standingFor(pre).values()].map((s: any) => d.ketQuaGanNhat(s).chinh);
-    assert(chinhPre.includes('64%') && chinhPre.includes('52%'), `H3 Pre FOU: ${chinhPre}`);
+    assert(chinhPre.includes('64\u00a0%') && chinhPre.includes('52\u00a0%'), `H3 Pre FOU: ${chinhPre}`);
     const chi = idHv('Đoàn Khánh Chi')!;
     const rr = classesMod.classRoster(P.admin, LOP_FT).find((x: any) => x.id === chi);
     assert(rr && rr.history.length >= 2 && rr.history.every((h: any) => h.lichSu), 'H4: MT1–MT3 phải là MT lịch sử có điểm');

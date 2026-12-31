@@ -43,11 +43,11 @@ export async function runPrNhanTrangThaiTests(t: { check: any; checkAsync: any; 
     const a = dong(1, 1);
     assert(a.studentName === 'MB L1' && a.statusLabel === 'Thiếu báo cáo' && a.contextLabel === null && a.tieuDe === 'Báo cáo tháng 12', '1 lớp: ' + JSON.stringify(a));
     const b = dong(3, 2);
-    assert(b.studentName === '' && b.statusLabel === 'Thiếu 2 / 3 lớp' && b.contextLabel === 'MB L1, MB L2', 'nhiều lớp: ' + JSON.stringify(b));
+    assert(b.studentName === '' && b.statusLabel === 'Thiếu 2/3 lớp' && b.contextLabel === 'MB L1, MB L2', 'nhiều lớp: ' + JSON.stringify(b));
     const c = dong(6, 5);
-    assert(c.statusLabel === 'Thiếu 5 / 6 lớp' && c.contextLabel === 'MB L1, MB L2, MB L3, MB L4, MB L5', 'đủ mã ở title: ' + c.contextLabel);
+    assert(c.statusLabel === 'Thiếu 5/6 lớp' && c.contextLabel === 'MB L1, MB L2, MB L3, MB L4, MB L5', 'đủ mã ở title: ' + c.contextLabel);
     const d = dong(5, 0);
-    assert(d.studentName === '' && d.statusLabel === 'Đủ 5 / 5 lớp' && d.contextLabel === null, 'đủ hết: ' + JSON.stringify(d));
+    assert(d.studentName === '' && d.statusLabel === 'Đủ 5/5 lớp' && d.contextLabel === null, 'đủ hết: ' + JSON.stringify(d));
   });
 
   check('PR85-③ N298 ⑦: Đang theo dõi — các việc của MỘT lần xử lý gộp vào MỘT dòng tuyến; hai lần = hai dòng; số dòng khớp', () => {

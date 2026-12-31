@@ -20,7 +20,7 @@ import { ChipHan } from '../../ui/Nhan.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { ChonNhom } from '../fasttrack/NhanXet.tsx';
 import { skillShort } from '../../lib/format.ts';
-import { CHU_TOI_THIEU_CASE, MAU_KET_QUA_PA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, TRAN_CHU_DAI, chuThat, gonMau, tachMau,
+import { O_TRONG, CHU_TOI_THIEU_CASE, MAU_KET_QUA_PA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, TRAN_CHU_DAI, chuThat, gonMau, tachMau,
   CASE_DISMISS_REASONS, CASE_DISMISS_REASON_LABEL, HOAN_TAC_PA_MS, INTERVENTION_KIND_LABEL, TRAN_CHU,
   dsLoi, duongHoSoHocVien, kiemGhiRoKhac, tenMonNgan, tuanLich, reasonNeedsText,
   loiFormPa, nguoiCuaPa, nguoiMacDinh, paMoi, thanSuaPa, type GiaTriPa,
@@ -381,7 +381,7 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, chonDau = 
             [t('Nhận xét GV phụ trách'), nn[0]?.nhanXetPhuTrach ? <ChuDich chu={nn[0].nhanXetPhuTrach} nguon={data.attemptId ? { bang: 'assessment_scores', id: data.attemptId, cot: 'nhan_xet_phu_trach', kyNang: 'speaking' } : null} /> : null],
             [t('Theo lượt'), theoLuot.length > 1 ? (
               <ul className="m-0 list-none space-y-1 p-0 text-sm">
-                {theoLuot.map((x) => <li key={x.attemptId}><b className="font-semibold">{x.luot}</b>: {x.nhom.map((g) => g.label).join(' · ') || '—'}{x.nhanXet ? <> — “<ChuDich chu={x.nhanXet} nguon={oDich(x.attemptId, data.topic)} />”</> : ''}</li>)}
+                {theoLuot.map((x) => <li key={x.attemptId}><b className="font-semibold">{x.luot}</b>: {x.nhom.map((g) => g.label).join(' · ') || O_TRONG}{x.nhanXet ? <> — “<ChuDich chu={x.nhanXet} nguon={oDich(x.attemptId, data.topic)} />”</> : ''}</li>)}
               </ul>
             ) : null],
           ]} />

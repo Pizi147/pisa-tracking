@@ -197,7 +197,7 @@ export async function runPrSvSo2Tests(t: YThucTestKit) {
     const f = { branchId: null, ct: 'ft', tu: tuanNay, den: tuanNay };
     const p = bc.oBaoCao(P.mbManager, { ...f, o: 'thi-thang-nay' });
     assert(bc.baoCao(P.mbManager, f).chuY.thiThangNay === p.n && p.n === tap.size, 'số ≠ panel');
-    assert(p.rows.find((r: any) => r.id === co.sid)?.sub.endsWith(`thi 28/${D.slice(5, 7)}`), JSON.stringify(p.rows[0]));
+    assert(p.rows.find((r: any) => r.id === co.sid)?.sub.endsWith(`thi 28/${D.slice(5, 7)}/${D.slice(2, 4)}`), JSON.stringify(p.rows[0]));
   }));
 
   check('SVSO2 (rà #521-1) · GV có phân công đã kết thúc ở chi nhánh khác tự xem kỳ cũ → không 403; số = số QT thấy (Kết quả PA theo chủ Case, không theo phạm vi người xem)', () => thu(() => {

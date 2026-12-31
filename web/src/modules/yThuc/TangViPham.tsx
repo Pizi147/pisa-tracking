@@ -80,7 +80,7 @@ export function DongCan({ id, ten, hv, vp, phai, han, choHead, homNay, nut, xem,
         <div className="min-w-0">
           <ul className="vp4-ds">{vp.map((v) => (
             <li key={v.id}>
-              <NutVp x={v} dangMo={dangMo} onMo={onMoVp}><i>{ngayNgan(v.ngay).slice(0, 5)}</i><span><TenVpDu x={v} /></span></NutVp>
+              <NutVp x={v} dangMo={dangMo} onMo={onMoVp}><i>{ngayNgan(v.ngay)}</i><span><TenVpDu x={v} /></span></NutVp>
               <span className="vp4-phu"><Mon x={v} />{v.nguoiGhiId === toi ? t('Bạn ghi') : <TenGon ten={v.nguoiGhi} />}{!!v.soTep && <span role="img" aria-label={t('có tệp')}>{KEP}</span>}{v.deXuatNangBac && <NhanDeXuat />}</span>
             </li>
           ))}</ul>
@@ -124,7 +124,7 @@ export function useChiGhiNhan(sau: () => void, classId?: number) {
 /* ---------------------------------------------------------------- 2 · Đang chờ */
 
 const khoangNgay = (ds: readonly VpDongTg[]) => {
-  const n = ds.map((v) => v.ngay).sort(), g = (x: string) => ngayNgan(x).slice(0, 5);
+  const n = ds.map((v) => v.ngay).sort(), g = (x: string) => ngayNgan(x);
   return !n.length ? null : n[0] === n[n.length - 1] ? g(n[0]) : `${g(n[0])} – ${g(n[n.length - 1])}`;
 };
 export const DauCho = ({ mot }: { mot?: boolean }) => (
@@ -161,7 +161,7 @@ export function DongDangCho({ x, tra, bac, id, hv, tom, bung, xin, phu, homNay, 
             : tom?.dangO ? <BuocGon tom={tom} /> : nhanLanCho(x)}</span>
           <Han han={tom?.dangO?.han} gio={tom?.dangO?.gio} homNay={homNay} />
         </> : <>
-          <span className="vp4-cach"><NutVp x={x} dangMo={dangMo} onMo={onMoVp}>{x.viPham || dichDu(x.nhom)}</NutVp><small>{[x.viPham && x.viPham !== x.nhom ? dichDu(x.nhom) : null, ngayNgan(x.ngay).slice(0, 5), monCua(x)].filter(Boolean).join(' · ')}</small></span>
+          <span className="vp4-cach"><NutVp x={x} dangMo={dangMo} onMo={onMoVp}>{x.viPham || dichDu(x.nhom)}</NutVp><small>{[x.viPham && x.viPham !== x.nhom ? dichDu(x.nhom) : null, ngayNgan(x.ngay), monCua(x)].filter(Boolean).join(' · ')}</small></span>
           <span className="vp4-cach">{x.traLai ? t('Chờ GV sửa') : !x.chiNhac ? t('Đã ghi nhận') : x.nhacPh ? t('Đang trao đổi PH') : t('Nhắc nhở')}
             <small>{x.traLai ? [x.traLai.nguoi, x.traLai.lyDo].filter(Boolean).join(': ') : x.nguoiGhiId === toi ? t('Bạn ghi') : x.nguoiGhi && t('{ten} ghi', { ten: x.nguoiGhi })}</small></span>
           {hv ? <span className="vp4-nut">{nut}</span> : <span />}
@@ -169,7 +169,7 @@ export function DongDangCho({ x, tra, bac, id, hv, tom, bung, xin, phu, homNay, 
         {!hv && <span className="vp4-nut">{nut}{bung && tom && x.loai === 'xu-ly' && <MuiChev noi mo={mo} />}</span>}
       </div>
       {moVp && <ul className="vp4-ds vp4-duoi">{cacVp.map((v) => (
-        <li key={v.id}><NutVp x={v} dangMo={dangMo} onMo={onMoVp}><i>{ngayNgan(v.ngay).slice(0, 5)}</i><span><TenVpDu x={v} /></span></NutVp><span className="vp4-phu"><Mon x={v} />{v.nguoiGhiId === toi ? t('Bạn ghi') : <TenGon ten={v.nguoiGhi} />}{!!v.soTep && <span role="img" aria-label={t('có tệp')}>{KEP}</span>}</span></li>
+        <li key={v.id}><NutVp x={v} dangMo={dangMo} onMo={onMoVp}><i>{ngayNgan(v.ngay)}</i><span><TenVpDu x={v} /></span></NutVp><span className="vp4-phu"><Mon x={v} />{v.nguoiGhiId === toi ? t('Bạn ghi') : <TenGon ten={v.nguoiGhi} />}{!!v.soTep && <span role="img" aria-label={t('có tệp')}>{KEP}</span>}</span></li>
       ))}</ul>}
       {duoi}
       {mo && tom && <div className="vp4-duoi"><TuyenTaiHs loai={tom.loai} khoa={tom.khoa} /></div>}

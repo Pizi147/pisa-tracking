@@ -18,5 +18,5 @@ export const EN_QUY_CHE = {
   'Đủ 3 vi phạm trong 2 tuần: GVCN phải xử lý theo bậc.': '3 incidents within 2 weeks: the core teacher must act by level.',
   'Lưu vi phạm': 'Save incident',
   'Ghi ngày {ngay}': 'Recorded {ngay}',
-  'còn {con} / {tong} bài': '{con} / {tong} left',
+  'còn {con}/{tong} bài': '{con}/{tong} left',
 } as const;

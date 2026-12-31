@@ -1,7 +1,8 @@
 import { MuiChev } from '../../../ui/HangNhom.tsx';
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { bandTuSoCau, mondayOfDate, tuanLich, type BangQuyDoi, type LtTuan } from '@shared/domain/index.ts';
+import { lopMuc } from '../../../ui/TyLe.tsx';
+import { bandTuSoCau, mucDiemThuong, type MucSo, mondayOfDate, tuanLich, type BangQuyDoi, type LtTuan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { addDaysStr, attemptHref, fmtBand } from '../../../lib/format.ts';
 import { useApi } from '../../../lib/useApi.ts';
@@ -25,6 +26,8 @@ import { LoiLanDo, NhanXetLanDo, ODiem, chenhChu, diemLoTrinh, type LoTrinhHs, t
 const lam = (x: number) => Math.round(x * 100) / 100;
 const coKq = (b: Bai) => b.band != null || (b.diem != null && b.thang != null);
 const chuBai = (b: Bai) => (b.band != null ? fmtBand(b.band)! : b.diem != null && b.thang != null ? `${lam(b.diem)}/${lam(b.thang)}` : '');
+/** N590: chữ điểm lớp thường mang màu của mức; không có mức thì để nguyên màu của ô. */
+const toMau = (chu: string, muc: MucSo | null | undefined): ReactNode => (muc ? <span className={lopMuc(muc)}>{chu}</span> : chu);
 /** Khoá thường: "Progress Test" → "Progress" ở chỗ hẹp (tên đủ ở nhận xét và kiểu Bảng). */
 const ngan = (m: Moc) => m.nhan.replace(/ Test$/, '');
 /** Biểu đồ | Bảng nhớ trong phiên (đổi HV vẫn giữ). */
@@ -51,7 +54,9 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
   /* S Ex chỉ gọi khi đang xem Speaking (lộ trình chỉ học Speaking thì mở ra là Speaking). */
   const sEx = useApi<SEx[]>(chonTrang === 'speaking' || cy.monDangKy?.every((k) => k === 'speaking') ? `/students/${studentId}/s-expert` : null, [studentId, chonTrang, cy.id]);
   const p = diemLoTrinh({ cy, attempts, rows, lopQua, loTrinhs, homNay, ketThuc, sEx: sEx.data ?? [] });
-  const { ratio, mon, nay, ds, moc, coOvr, tenKn, tu, den, dl, thiCua, luotCua, fmt, mucDat, o, daDo, chuyen } = p;
+  const { ratio, mon, nay, ds, moc, coOvr, tenKn, tu, den, dl, thiCua, luotCua, fmt, mucDat, nguong, o, daDo, chuyen } = p;
+  /** Bài trên lớp của khoá thường: cùng ngưỡng với bài Test của lộ trình; chưa có bài Test nào thì chưa có mốc. */
+  const oBai = (b: Bai) => toMau(chuBai(b), ratio && nguong != null && b.diem != null && b.thang ? mucDiemThuong(b.diem / b.thang, nguong) : null);
   /* N450: kỹ năng trang đưa vào không có trong lộ trình (bấm Case của môn không học) → về Overall / môn đầu, không vẽ môn không có. */
   const kn = ds.some((r) => r.category === chonTrang) ? chonTrang : coOvr ? OVERALL : ds[0]?.category ?? OVERALL;
   const hang = kn === OVERALL ? null : ds.find((r) => r.category === kn) ?? null;
@@ -117,7 +122,7 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
     const thap = so.length ? Math.min(...so) : 4, cao = so.length ? Math.max(...so) : 7;
     return { lo: thap - 0.32, hi: Math.max(cao, Math.min(9, thap + 1.5)) + 0.32, buoc: 0.5 };   // ít nhất ba nấc để HV mới vẫn thấy có chỗ đi lên
   })();
-  const chenh = (x: O, m: Moc) => x.duoi && <em className="hs-kem" title={m.loai === 'thi' ? `Target ${fmt(x.kv!)}` : ratio ? t('Mức đạt {v}', { v: fmt(x.kv!) }) : t('Kỳ vọng {kv} ở {ten}', { kv: fmt(x.kv!), ten: m.ten })}>{chenhChu(x.v! - x.kv!, ratio)}</em>;
+  const chenh = (x: O, m: Moc) => x.duoi && <em className="hs-kem" title={m.loai === 'thi' ? `Target ${fmt(x.kv!)}` : ratio ? t('Mức đạt {v}', { v: fmt(x.kv!) }) : t('Kỳ vọng {kv} ở {ten}', { kv: fmt(x.kv!), ten: m.ten })}>{toMau(chenhChu(x.v! - x.kv!, ratio), x.muc)}</em>;
   /* ---- nhận xét của điểm đang đọc ---- */
   /* N468 ①: điểm, tuần, "so với Target" đã có ở dòng kỹ năng và biểu đồ → chỉ còn nhận xét (đầu dòng: kỹ năng, lượt) và hai nút. */
   const docMoc = (m: Moc, k: ChonKn) => {
@@ -152,7 +157,7 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
     return (
       <div className="hs-doc">
         <div className="hs-doc-dau">
-          <span>{tuanLich(b.tuan, homNay)}</span>{chuBai(b) && <span className={`hs-od ${b.band == null ? 'cau' : 'lop'}`}>{chuBai(b)}</span>}<h3>{b.tenBai ?? t('Bài trên lớp')}</h3>
+          <span>{tuanLich(b.tuan, homNay)}</span>{chuBai(b) && <span className={`hs-od ${b.band == null ? 'cau' : 'lop'}`}>{oBai(b)}</span>}<h3>{b.tenBai ?? t('Bài trên lớp')}</h3>
           {b === baiKn.at(-1) ? <span>{t('Bài lớp mới nhất')}</span> : <button type="button" className="hs-nut-chu ml-auto" onClick={() => setDoc(null)}>{t('Bài lớp mới nhất')}</button>}
         </div>
         {b.nhanXet && <div className="hs-loi"><ChuDich chu={b.nhanXet} nguon={{ bang: 'bai_tren_lop', id: b.id, cot: 'nhan_xet' }} /></div>}
@@ -178,9 +183,9 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
         {baLan.map((m, i) => {
           const x = !(k !== OVERALL && boHoc(k)) && o(k, m);
           return <span key={i} className={i === cuoiLan ? 'moi' : 'cu'} title={x && x.v != null ? `${m.ten}, ${m.tuan ?? ''}` : undefined}>{!x ? '' : x.v == null ? <span className="hs-khuyet" title={x.chuKhuyet ?? undefined}>{i < cuoiLan ? '–' : x.khuyet}</span>
-            : i === cuoiLan ? <><span className={`hs-od ${m.loai}`}>{x.chu}</span>{chenh(x, m)}</> : <b>{x.chu}</b>}</span>;
+            : i === cuoiLan ? <><span className={`hs-od ${x.muc ? 'vao' : m.loai}`}>{toMau(x.chu, x.muc)}</span>{chenh(x, m)}</> : <b>{toMau(x.chu, x.muc)}</b>}</span>;
         })}
-        {coLop && (k === OVERALL ? <span /> : <span className="lop">{l ? <><b>{chuBai(l)}</b><em>{tuanLich(l.tuan, homNay)}</em></> : <span className="hs-khuyet">{t('Chưa có')}</span>}</span>)}
+        {coLop && (k === OVERALL ? <span /> : <span className="lop">{l ? <><b>{oBai(l)}</b><em>{tuanLich(l.tuan, homNay)}</em></> : <span className="hs-khuyet">{t('Chưa có')}</span>}</span>)}
       </button></li>
     );
   };
@@ -278,7 +283,7 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
                 </td>
                 {dsCot.map((k) => {
                   const x = o(k, m), l = k === OVERALL || sap || !m.iso ? null : bai.filter((b) => khopKn(b.skill, k) && coKq(b) && b.tuan <= m.iso && b.tuan > (truoc?.iso ?? '')).at(-1);
-                  return <td key={k} className={lopO(k)}><span className="diem">{sap ? k === dsCot[0] && <span className="hs-khuyet">{t('Sắp tới')}</span> : <ODiem p={p} ten={ten} k={k} m={m} />}{chenh(x, m)}</span>{x.phu && <em className="du">{x.phu}</em>}{l && <span className="lop" title={l.tenBai ?? undefined}><i aria-hidden className="hs-g-cham" />{chuBai(l)}</span>}</td>;
+                  return <td key={k} className={lopO(k)}><span className="diem">{sap ? k === dsCot[0] && <span className="hs-khuyet">{t('Sắp tới')}</span> : <ODiem p={p} ten={ten} k={k} m={m} />}{chenh(x, m)}</span>{x.phu && <em className="du">{x.phu}</em>}{l && <span className="lop" title={l.tenBai ?? undefined}><i aria-hidden className="hs-g-cham" />{oBai(l)}</span>}</td>;
                 })}
               </tr>
               {mo && <tr><td className="td hang-doc" colSpan={dsCot.length + 1}><NhanXetLanDo p={p} ten={ten} m={m} ketQuaMt={ketQuaMt} ketQuaThi={ketQuaThi} /></td></tr>}

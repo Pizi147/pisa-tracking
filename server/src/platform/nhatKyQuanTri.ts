@@ -88,7 +88,7 @@ export function giaTriDoc(k: string, v: string | null, entity: string): string |
   if (k === 'lapMoiTuan' && v === '0') return 'Không có Test';
   if (k === 'mon' && v === 'Tổng hợp' && LA_CHUONG_TRINH.has(entity)) return 'Không chia môn';   // cùng chữ với bảng Chương trình
   if (k === 'baoCaoPhTu') return shortDate(v);
-  if (k === 'nguongDat') { const n = Number(v); return Number.isFinite(n) ? `${Math.round(n <= 1 ? n * 100 : n)} %` : v; }
+  if (k === 'nguongDat') { const n = Number(v); return Number.isFinite(n) ? `${Math.round(n <= 1 ? n * 100 : n)}\u00a0%` : v; }
   if (k === 'status' && LA_CHUONG_TRINH.has(entity)) return v === 'active' ? 'Có' : v === 'inactive' ? 'Không' : v;
   if (k === 'bat') return v === 'true' ? 'Có' : v === 'false' ? 'Không' : v;
   if (k === 'scoring' || k === 'scoringMode') return v === 'ratio' ? 'Đúng / tổng' : v === 'band' ? 'Band IELTS' : v;

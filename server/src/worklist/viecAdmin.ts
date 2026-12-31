@@ -8,7 +8,7 @@
 import { DS_JSON, chenNhieuDong, db, docTruocGhi } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
-import { hanNhanTin, tenMon, tuanLich } from '../../../shared/domain/index.ts';
+import { ngayNgan, O_TRONG, hanNhanTin, tenMon, tuanLich } from '../../../shared/domain/index.ts';
 import { notifyLo } from '../platform/audit.ts';
 import { CHUA_GV_MOI, GV_CHINH_SQL, gvCacLop } from '../classes/lienPhongBan.ts';
 import { LY_DO_THE } from '../students/dongLuuTru.ts';
@@ -38,7 +38,11 @@ type TinMoi = { u: number; d: LuotAdmin; t: LuotAdmin['tin'][number]; duong: str
 type CachLam = { homNay: string; im: ReadonlySet<number>; coTin: ReadonlySet<number>; hoanTac: boolean; coLuot: boolean; /** Tin lần đầu, việc mới, việc dừng (theo lý do): làm một lượt khi xong mọi việc chính, số câu không theo số lớp. */ dau: TinMoi[]; tao: (LoConLe & { giao: number })[]; dung: Map<string, Viec[]>; /** Tin gộp phải sửa (`suaGop`). */ gop: Map<number, Map<number, string | null>>; /** Chi nhánh → Admin vừa nhận việc trong lần này. */ lan: Map<number, number> };
 const GOP = 'nt-ad:gop:';
 const mo = (v: Viec) => v.progress !== 'done' && v.progress !== 'stopped';
-const chuHan = (h: string) => `hạn ${h.slice(8, 10)}/${h.slice(5, 7)}`;
+const chuHan = (h: string) => `hạn ${ngayNgan(h)}`;
+/** Mô tả, tin lưu trước N589 ghi "—" ở ô chưa có GV cũ: đổi trước khi so, không thì thành "vừa đổi". */
+const doiGach = (s: string) => s.replaceAll(': — → ', `: ${O_TRONG} → `);
+/** Chữ hạn của tin gửi trước N589 (không năm). */
+const hanCu = (h: string) => chuHan(h).slice(0, -3);
 /** Mô tả: dòng đầu và dòng của hệ thống thay tại chỗ, chữ người dùng thêm giữ nguyên. */
 function thayMoTa(note: string | null, moi: readonly string[], la: RegExp): string {
   const [dau, ...ds] = (note ?? '').split('\n'), i = ds.findIndex((d) => la.test(d)), con = ds.filter((d) => !la.test(d));
@@ -145,8 +149,8 @@ function motViecChinh(d: LuotAdmin, viec: readonly Viec[], tins: readonly Tin[],
       const cu = JSON.parse(v.hv) as number[], cuaNo = p.hv.filter((h) => cu.includes(h));
       if (v.u) giu.add(v.u);
       if (p.hv.length && !cuaNo.length) continue;
-      const note = thayMoTa(v.note, p.dung(cuaNo).dong, d.la);
-      if (note === v.note) continue;
+      const noteCu = v.note && doiGach(v.note), note = thayMoTa(noteCu, p.dung(cuaNo).dong, d.la);
+      if (note === noteCu) continue;
       coDoi = true;
       conn.prepare('UPDATE tasks SET note = ?, updated_at = ? WHERE id = ?').run(note, luc, v.id);
       if (v.u) doi.set(v.u, v.id);
@@ -165,10 +169,10 @@ function motViecChinh(d: LuotAdmin, viec: readonly Viec[], tins: readonly Tin[],
       giu.add(u); nhan.add(u); o.lan.set(p.cn, u);
       continue;
     }
-    const song = !mo(v), doiNguoi = u !== v.u, note = thayMoTa(v.note, x.dong, d.la), hanMoi = v.han_tay || !x.tuan ? v.han : han, title = `${DAU_ADMIN} · ${x.ai}`, hvCu = JSON.parse(v.hv) as number[];
+    const song = !mo(v), doiNguoi = u !== v.u, noteCu = v.note && doiGach(v.note), note = thayMoTa(noteCu, x.dong, d.la), hanMoi = v.han_tay || !x.tuan ? v.han : han, title = `${DAU_ADMIN} · ${x.ai}`, hvCu = JSON.parse(v.hv) as number[];
     giu.add(u); if (doiNguoi) nhan.add(u);
     if (song && d.kh) moLaiVaoThem(d.kh);
-    if (song || doiNguoi || note !== v.note || hanMoi !== v.han || title !== v.title || x.lop !== v.lop) {
+    if (song || doiNguoi || note !== noteCu || hanMoi !== v.han || title !== v.title || x.lop !== v.lop) {
       coDoi = true;
       conn.prepare(`UPDATE tasks SET title = ?, note = ?, class_id = ?, assignee_user_id = ?, due_date = ?, updated_at = ?${song ? `, progress = 'not_started', stop_reason = NULL` : ''} WHERE id = ?`).run(title, note, x.lop, u, hanMoi, luc, v.id);
       if (song) ghiSu.run(v.id, 'progress', 'stopped', 'not_started', 'he_thong', luc);
@@ -183,11 +187,11 @@ function motViecChinh(d: LuotAdmin, viec: readonly Viec[], tins: readonly Tin[],
       if (song) goTin([v.id], 'dung', !o.hoanTac);
       if (u !== boi && !(song && !doiNguoi && o.hoanTac && v.doc) && !o.im.has(u) && !o.coTin.has(u))
         baoTheoDoi('van_hanh', v.id, boi || 0, { suKien: 'giao', nhan: 'Việc mới', tieuDe: tenTinCua(x.ai), chiTiet: hanMoi ? chuHan(hanMoi) : null, khoa: `ad:${luc}` });
-    } else if (note !== v.note || hanMoi !== v.han) {
+    } else if (note !== noteCu || hanMoi !== v.han) {
       /* Tin giao việc chưa đọc: chữ theo việc, không thêm tin. */
       const cu = v.title.slice(DAU_ADMIN.length + 3);
-      if (!v.doc) conn.prepare(`UPDATE notifications SET title = replace(title, ?, ?), body = CASE WHEN body = ? THEN ? ELSE body END WHERE id IN (${DS_JSON})`)
-        .run(cu, x.ai, v.han ? chuHan(v.han) : '', hanMoi ? chuHan(hanMoi) : null, J(tins.filter((t) => t.giao && !t.doc && t.u === u).map((t) => t.id)));
+      if (!v.doc) conn.prepare(`UPDATE notifications SET title = replace(title, ?, ?), body = CASE WHEN body IN (?, ?) THEN ? ELSE body END WHERE id IN (${DS_JSON})`)
+        .run(cu, x.ai, v.han ? chuHan(v.han) : '', v.han ? hanCu(v.han) : '', hanMoi ? chuHan(hanMoi) : null, J(tins.filter((t) => t.giao && !t.doc && t.u === u).map((t) => t.id)));
       else doi.set(u, v.id);
     }
   }
@@ -213,7 +217,7 @@ function motViecChinh(d: LuotAdmin, viec: readonly Viec[], tins: readonly Tin[],
   for (const t of d.tin) for (const u of adminO(t.cn)) {
     if (da.has(u)) continue;
     da.add(u);
-    const cua = cuoi.get(u) ?? [], c = cua.at(-1), khac = (x: Tin) => boNhan(x.title) !== t.ten || (x.body ?? '') !== t.than || x.title.startsWith(NHAN_HUY);
+    const cua = cuoi.get(u) ?? [], c = cua.at(-1), khac = (x: Tin) => boNhan(x.title) !== t.ten || doiGach(x.body ?? '') !== t.than || x.title.startsWith(NHAN_HUY);
     if (u === boi || !c && d.phan.some((p) => p.cn === t.cn && p.ra === u)) { if (c && !c.giao && !c.doc && khac(c)) dat(c, '', t); continue; }   // việc mình làm: không thêm tin, tin cũ chưa đọc theo chữ mới
     if (!c) { if ((boi || d.ra) && !o.im.has(u) && !o.coTin.has(u)) o.dau.push({ u, d, t, duong: duongChinh }); continue; }
     if (c.giao ? !c.doc || !coDoi : !khac(c)) continue;   // từng giữ việc này: có tin khi nội dung việc đổi
@@ -359,8 +363,8 @@ export function dongBoAdminDoi(doiIds: readonly number[], boi: number | null, ho
     const { lop, code, cn, ct, v } = cap[0], con = cap.filter((x) => x.con), mon = (x: CapDoi) => (x.khoa === 'gvcn' ? 'GVCN' : tenMon(ct, x.khoa));
     const tuan = [...new Set(con.map((x) => x.tu))].sort(), cho = con.filter((x) => x.cho).map((x) => x.tu).sort()[0] ?? null;
     ds.push({ chinh: k, loai: 'doi_gv', kh: v ? chinh.get(v) : undefined, la: LA_DONG_DOI, chu: 'Lịch đổi GV đã huỷ', ma: code, duong: v ? undefined : `/hoc-vien/lop/${lop}`,
-      phan: !v || !con.length || cn == null ? [] : [{ cn, hv: [], tru: con.flatMap((x) => [x.giu, x.viet]), dung: () => ({ ai: code, lop, tuan: cho, dong: [`**${code}**`, ...con.map((x) => `- ${mon(x)}: ${x.cu ?? '—'} → ${x.moi ?? CHUA_GV_MOI} · từ ${tuanLich(x.tu, homNay)}`)] }) }],
-      tin: !con.length ? [] : [{ cn, ten: `${TEN.doi_gv} · ${code}`, hv: [], than: tuan.map((t) => `${con.filter((x) => x.tu === t).map((x) => `${mon(x)}: ${x.cu ?? '—'} → ${x.moi ?? CHUA_GV_MOI}`).join(', ')} · từ ${tuanLich(t, homNay)}`).join(' · ') }] });
+      phan: !v || !con.length || cn == null ? [] : [{ cn, hv: [], tru: con.flatMap((x) => [x.giu, x.viet]), dung: () => ({ ai: code, lop, tuan: cho, dong: [`**${code}**`, ...con.map((x) => `- ${mon(x)}: ${x.cu ?? O_TRONG} → ${x.moi ?? CHUA_GV_MOI} · từ ${tuanLich(x.tu, homNay)}`)] }) }],
+      tin: !con.length ? [] : [{ cn, ten: `${TEN.doi_gv} · ${code}`, hv: [], than: tuan.map((t) => `${con.filter((x) => x.tu === t).map((x) => `${mon(x)}: ${x.cu ?? O_TRONG} → ${x.moi ?? CHUA_GV_MOI}`).join(', ')} · từ ${tuanLich(t, homNay)}`).join(' · ') }] });
   }
   /* Người đã có tin về lần đổi này theo vai GV, BPXL. */
   const khoa = [...nhom].flatMap(([k, cap]) => cap.flatMap((x) => [...[`doi-gv:${x.lo}`, `phan_cong_moi:${x.id}`].map((d) => [k, d, `${d}!`] as const), ...['sap_day', 'thoi_day'].map((d) => [k, `${d}:${x.lop}:${x.tu}:`, `${d}:${x.lop}:${x.tu};`] as const)]));

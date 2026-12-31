@@ -1872,8 +1872,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Trước: QL toi 0947db62e767fc33 · QL tat-ca 463c7240a17ca82a · QT tat-ca 17ecf6994070878e · QT tat-ca cn 06281fae9b366c62 */
     /* Đợt 39a-3 (PTA rà 27/12): chụp lại 3 băm (8 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ thêm `sos` (mức SOS) ở dòng Trao đổi với PH · SOS, theo khung v75. Đã kiểm: bỏ trường đó
        trong bản build → cả 11 băm trùng ảnh trước (tocDo EXIT 0). Trước: QL tat-ca 76d2e92973d58cb7 · QT tat-ca 9836c89b68db2c71 · QT tat-ca cn 0cd218a43edff850 */
-    'GVCN_THUONG toi': '111926b5440699f6', 'ADMIN toi': 'e24729ec6f378843', 'QL tat-ca': '2c05eb7caa1d4187', 'QT tat-ca': '74647eeaff54b837',
-    'QT tat-ca cn': '52dadcbd6dbd5d6e', 'QL gvcn': 'f0142e5582103db7', 'GVS toi': '6f22ecfc4f40ff8d',
+    'GVCN_THUONG toi': '111926b5440699f6', 'ADMIN toi': 'b7c48c00b32fcd6f', 'QL tat-ca': '836175f9e4455e5b', 'QT tat-ca': '73b5ca71da36e2b9',
+    'QT tat-ca cn': '6aaac02cca195a61', 'QL gvcn': 'f0142e5582103db7', 'GVS toi': '6f22ecfc4f40ff8d',
     /* Đợt 36c (N487 ⑥, chủ SP 25/12 "Phải gán TVV thôi"): chụp lại 4 băm (QL toi, QL / QT tat-ca, QT tat-ca cn; 7 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ `actionLabel` của việc báo PH Head giữ
        vì HV chưa có TVV: "Ghi báo PH" / "Ghi KQ" → "Gán TVV". Đã kiểm: bỏ đúng nhãn đó trong bản build → cả 11 băm trùng ảnh trước (TD4-a ✓).
        Trước: QL toi f213dd6f1d339479 · QL tat-ca 2848ef27e6abca89 · QT tat-ca 7d9769d8bd410bb5 · QT tat-ca cn 7dac9546a211db3f (giá trị mới thay tại chỗ ở các dòng băm phía trên)
@@ -1976,7 +1976,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* Đợt 77a (N585) và 76b (N581 câu 6): chụp lại 9 góc (QT / ADMIN toi giữ) — đổi CÓ CHỦ Ý, đã so JSON ×3 từng trường, 11 góc:
        · 063f80394 → 77a: CHỈ nhãn mức — việc con Phối hợp SOS thêm `sos`; dòng gộp khác mức đổi `sos` cao nhất thành `demSos`. Tập việc, thứ tự, số đếm trùng.
        · main 3e2ccbd9e → 76b (8c400ad26): CHỈ 4 việc Trao đổi với PH của HV chưa có TVV từ Head sang Lead TVV (ở QL toi và ba góc tat-ca).
-       Trước: GVBM toi bb79cf04da037793 · GVCN_THUONG toi 6d01ec60cacd958d · GVCN toi 6d01ec60cacd958d · GVS toi cf71680e0e88c919 · QL gvcn 442e4caa4a658967 · QL tat-ca 113675241ee0f38c · QL toi b7423c8460880658 · QT tat-ca 806ad872b61b7e2d · QT tat-ca cn 070333bfb2c6cc60 */
+       Trước: GVBM toi bb79cf04da037793 · GVCN_THUONG toi 6d01ec60cacd958d · GVCN toi 6d01ec60cacd958d · GVS toi cf71680e0e88c919 · QL gvcn 442e4caa4a658967 · QL tat-ca 113675241ee0f38c · QL toi b7423c8460880658 · QT tat-ca 806ad872b61b7e2d · QT tat-ca cn 070333bfb2c6cc60
+       · c8d2c4c89 → 78b (N589): CHỈ chữ `statusLabel` ("Thiếu 3 / 3 lớp" → "Thiếu 3/3 lớp", "hạn 18/09" → "hạn 18/09/26"). Trước: ADMIN toi e24729ec6f378843 · QL tat-ca 2c05eb7caa1d4187 · QT tat-ca 74647eeaff54b837 · QT tat-ca cn 52dadcbd6dbd5d6e. */
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [

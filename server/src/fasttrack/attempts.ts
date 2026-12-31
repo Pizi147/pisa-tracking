@@ -2,7 +2,7 @@ import { capNhatConOCho, lopDangHocCua } from './conOCho.ts';
 import { vaiViecMtEm } from '../worklist/viecKhoa.ts';
 import { docChoSoNghiaVu, ghiSoLuot } from '../phanTich/soNghiaVu.ts';
 import { DS_JSON, db, docGoi, docKhiMo, docNho, docTruocGhi, ghiGop, theoLo, theoLoJson, tx } from '../db.ts';
-import { laMtFt, tieuChiNganCua, luotLop, laMtThem, khongKyVong, MAU_MO_TA_CASE, gonMau, caseCategoryLabel, ASSESSED_SKILLS, ASSESSED_SKILL_LABEL, tenKhac, boMonDaBo, duongDotTest, ENTRY_SKILLS, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, NO_SHOW_OVERRIDDEN_NOTE, CHAM_CHEO, O_FT_XONG_SQL, addDaysIso, canChamCheo, dotGvCham, mondayOfDate, soSanhLop, LOI_MOT_KIEU, caHaiKieu, PERMISSIONS, awaitingScore, kyNangXongThieu, laChamCheo, cachHuyLuot, kiemBand, kiemTieuChi, LOI_TIEU_CHI_NGUYEN, kiemNhanXet, TRAN_CHU, kiemNhomNguyenNhan, kiemMt0Moi, kiemSoMtMoi, coMt0, nenCoNhanXetMt, canNhomNguyenNhan, docNhomNguyenNhan, issueLabel, thieuNhanXetMt, type ThieuNhanXet, daHuyThat, kyNangHuy, kyNangSosMt0, laMt0, laMtCu, laMtCuKyNang, ngay, dauTruCuaO, noShowText, pendingSkillsOf, soMtKeTiep, tenGvCham, tenMon, tuanHocCuaMt, tuanLich, vangSeRa, type VangRa, type CachHuy, CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, SYSTEM_CLOSE_REASON_LABEL, categoryOf, type CaseCategory, type InterventionKind, type AssessedSkill, type EntrySkill, CAU_DA_DOI_VANG, duocHoanTacVang, type KetQuaVang, type NoShowState, type PendingCell, type SkillProgress, type WorkScope, boMonTheoLuot, daGhiLuot, khoaBai, nhanBai, baiQuaHan30, viPhamThuTuMt } from '../../../shared/domain/index.ts';
+import { ngayNgan, O_TRONG, laMtFt, tieuChiNganCua, luotLop, laMtThem, khongKyVong, MAU_MO_TA_CASE, gonMau, caseCategoryLabel, ASSESSED_SKILLS, ASSESSED_SKILL_LABEL, tenKhac, boMonDaBo, duongDotTest, ENTRY_SKILLS, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, NO_SHOW_OVERRIDDEN_NOTE, CHAM_CHEO, O_FT_XONG_SQL, addDaysIso, canChamCheo, dotGvCham, mondayOfDate, soSanhLop, LOI_MOT_KIEU, caHaiKieu, PERMISSIONS, awaitingScore, kyNangXongThieu, laChamCheo, cachHuyLuot, kiemBand, kiemTieuChi, LOI_TIEU_CHI_NGUYEN, kiemNhanXet, TRAN_CHU, kiemNhomNguyenNhan, kiemMt0Moi, kiemSoMtMoi, coMt0, nenCoNhanXetMt, canNhomNguyenNhan, docNhomNguyenNhan, issueLabel, thieuNhanXetMt, type ThieuNhanXet, daHuyThat, kyNangHuy, kyNangSosMt0, laMt0, laMtCu, laMtCuKyNang, ngay, dauTruCuaO, noShowText, pendingSkillsOf, soMtKeTiep, tenGvCham, tenMon, tuanHocCuaMt, tuanLich, vangSeRa, type VangRa, type CachHuy, CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, SYSTEM_CLOSE_REASON_LABEL, categoryOf, type CaseCategory, type InterventionKind, type AssessedSkill, type EntrySkill, CAU_DA_DOI_VANG, duocHoanTacVang, type KetQuaVang, type NoShowState, type PendingCell, type SkillProgress, type WorkScope, boMonTheoLuot, daGhiLuot, khoaBai, nhanBai, baiQuaHan30, viPhamThuTuMt } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { giaoCham, giuOGhi, gvTheoCot, nguoiGiuO, oCuaToi, oQuaHanCuaToi, phanCongDangHieuLuc, vaiGiuBaiQuaHan } from '../worklist/scoreDebt.ts';
 import { docGvChamCot, docGvChamCotLo } from '../cham/gvChamCot.ts';
@@ -255,7 +255,7 @@ export function loadBundle(attemptIds: number[], o: { boCase?: boolean } = {}): 
     bundle.cases.set(id, {
       id: r.id, status, sos_level: r.sos_level,
       followUp: r.last_done
-        ? `Đã hỗ trợ · ${String(r.last_done).slice(8, 10)}/${String(r.last_done).slice(5, 7)}`
+        ? `Đã hỗ trợ · ${ngayNgan(r.last_done)}`
         : null,
     });
   }
@@ -2279,7 +2279,7 @@ export function kiemChamTrung(p: Principal, row: any, lucMo: unknown, hienTai: r
         ORDER BY id DESC LIMIT 1`).get(nhatKy.loai, nhatKy.id, ...(nhatKy.nhan ? [nhatKy.nhan] : [])) as any
     : { ai: row.entered_by, luc: row.entered_at };
   if (cuoi?.ai == null || cuoi.ai === p.userId) return;
-  const ten = (conn.prepare('SELECT full_name FROM users WHERE id = ?').get(cuoi.ai) as any)?.full_name ?? '—';
+  const ten = (conn.prepare('SELECT full_name FROM users WHERE id = ?').get(cuoi.ai) as any)?.full_name ?? O_TRONG;
   const luc = thoiGianThongBao(cuoi.luc, today, false);
   if (tieuChi) canXacNhan(vang ? '{ten} đang chấm dở lúc {luc}: {diem} — vẫn ghi vắng?' : '{ten} đang chấm dở lúc {luc}: {diem} — ghi đè bằng điểm của bạn?', { ten, luc, diem: tieuChi }, vang ? 'Ghi vắng' : 'Ghi đè', { khong: 'Giữ điểm', chamTrung: true });
   else if (vang) canXacNhan('{ten} vừa chấm {diem} lúc {luc} — vẫn ghi vắng?', { ten, luc, diem }, 'Ghi vắng', { khong: 'Giữ điểm', chamTrung: true });
@@ -2290,7 +2290,7 @@ export function kiemChamTrung(p: Principal, row: any, lucMo: unknown, hienTai: r
 /** `kiemChamTrung` cho một ô MT: so [số câu, band, 4 tiêu chí] lúc mở với dòng ô vừa đọc. */
 export const kiemTrungMt = (p: Principal, o: any, lucMo: unknown, attemptId: number, skill: string, today: string, vang = false): void => {
   const dangDo = o.band == null && o.raw_score == null ? (tieuChiNganCua(skill as EntrySkill) ?? []).flatMap((n, i) => (o[`c${i + 1}`] == null ? [] : [`${n} ${o[`c${i + 1}`]}`])).join(', ') : '';
-  kiemChamTrung(p, o, lucMo, [o.raw_score, o.band, o.c1, o.c2, o.c3, o.c4].map((v) => v ?? null), o.band != null ? fmtBand(o.band) : String(o.raw_score ?? '—'), today,
+  kiemChamTrung(p, o, lucMo, [o.raw_score, o.band, o.c1, o.c2, o.c3, o.c4].map((v) => v ?? null), o.band != null ? fmtBand(o.band) : String(o.raw_score ?? O_TRONG), today,
     { loai: 'assessment_attempt', id: attemptId, nhan: skill }, vang, dangDo);
 };
 

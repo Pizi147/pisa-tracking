@@ -64,7 +64,7 @@ export function useDotSos(tuyen: Readonly<Record<number, TomTuyen>>, homNay: str
   const oOvr = (v: number | null, kv: number | null) => (v !== null ? <b className={`font-bold tabular-nums ${lopKq(soKyVong(v, kv))}`}>{fmtBand(v)}</b> : GACH);
   const oHan = (x: DotSos): ReactNode => {
     const tom = tuyen[x.attemptId], o = tom?.dangO;
-    if (tom?.ketThuc) return <span className="whitespace-nowrap text-[13px] text-dim">{tom.ketThucLuc ? t('xong {ngay}', { ngay: ngayNgan(tom.ketThucLuc).slice(0, 5) }) : t('xong')}</span>;
+    if (tom?.ketThuc) return <span className="whitespace-nowrap text-[13px] text-dim">{tom.ketThucLuc ? t('xong {ngay}', { ngay: ngayNgan(tom.ketThucLuc) }) : t('xong')}</span>;
     return o?.han ? <span title={[dich(o.ten), o.laToi ? t('Bạn') : o.nguoi].filter(Boolean).join(' · ')}><HanO han={o.han} gio={o.gio} homNay={homNay} /></span> : GACH;
   };
   const oDot = (r: HvSos, x: DotSos, truoc: DotSos | null, k: string): ReactNode => {

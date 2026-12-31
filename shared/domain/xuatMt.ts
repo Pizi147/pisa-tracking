@@ -5,7 +5,7 @@ import { kyHieuLop } from './tenLop.ts';
 import { ATTEMPT_KIND_SHORT } from './normal.ts';
 import { issueLabel } from './cases.ts';
 import { dichMau, type NgonNgu } from '../i18n/index.ts';
-import { fmtBand } from './display.ts';
+import { chuPhanTram, O_TRONG, fmtBand } from './display.ts';
 
 /**
  * XUẤT EXCEL KẾT QUẢ TEST (PR-XUAT · YC-13.9 · T40). LUẬT THUẦN: đọc + kiểm bộ lọc, bộ cột, dựng mảng hai chiều, tên tệp.
@@ -333,14 +333,14 @@ export function tenTepXuatMt(o: { khung: KhungXuat; chiNhanhTen: string[]; lopMa
 }
 const thuTuKhoa = (k: string) => (k === 'giua' ? 1000 : k === 'cuoi' ? 1001 : Number(k.slice(3)));
 
-const so1 = (n: number | null) => (n === null ? '—' : fmtBand(n));
+const so1 = (n: number | null) => (n === null ? O_TRONG : fmtBand(n));
 /** Một dòng xem trước — `Nguyễn Minh An · MB FT 101 · MT3 · W3 SEP · L 6.0 · R 6.5 · W — · S — · SOS 2 tạm thời`. */
 export function dongXemTruoc(d: DongFT, homNay?: string): string {
-  const sos = String(d.target ?? '').endsWith('KCK') ? 'KCK' : d.sos === null ? 'SOS —' : `SOS ${d.sos}${d.trangThai.includes('SOS tạm thời') ? ' tạm thời' : ''}`;
+  const sos = String(d.target ?? '').endsWith('KCK') ? 'KCK' : d.sos === null ? `SOS ${O_TRONG}` : `SOS ${d.sos}${d.trangThai.includes('SOS tạm thời') ? ' tạm thời' : ''}`;
   return `${d.ten} · ${d.lop} · MT${d.mt} · ${tuanLich(d.tuanBd, homNay)} · L ${so1(d.l)} · R ${so1(d.r)} · W ${so1(d.w)} · S ${so1(d.s)} · ${sos}`;
 }
 export function dongXemTruocThuong(d: DongThuong, homNay?: string): string {
-  return `${d.ten} · ${d.lop} · ${d.bai} · ${tuanLich(d.tuanBd, homNay)} · ${d.mon.map((m) => `${m.ten} ${m.pct === null ? '—' : `${m.pct}%`}`).join(' · ')}`;
+  return `${d.ten} · ${d.lop} · ${d.bai} · ${tuanLich(d.tuanBd, homNay)} · ${d.mon.map((m) => `${m.ten} ${chuPhanTram(m.pct)}`).join(' · ')}`;
 }
 
 /**

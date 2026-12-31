@@ -339,8 +339,8 @@ export async function runPrPb2bTests(t: YThucTestKit) {
     assert('loi' in d.khoangPtGv({ tu: '2026-09-14', den: '2026-09-07' }, '2026-09-14') && 'loi' in d.khoangPtGv({ tu: '2026-09-15', den: '2026-09-21' }, '2026-09-14'), 'ngược / không Thứ Hai');
   });
   check('Pb2b (4b) · chuOPtGv bốn dạng (V5 C08: không màu ngưỡng) · khungPtGvTuThamSo("ca-hai") = ft', () => {
-    assert(JSON.stringify(d.chuOPtGv({ k: 'so', dung: 18, tong: 20 })) === '{"so":"18/20","phu":"90%"}', 'số');
-    assert(d.chuOPtGv({ k: 'so', dung: 3, tong: 4 }).phu === '75%' && d.chuOPtGv({ k: 'na' }).phu === '—' && d.chuOPtGv({ k: 'rong' }).phu === 'Chưa có dữ liệu', 'ba dạng');
+    assert(JSON.stringify(d.chuOPtGv({ k: 'so', dung: 18, tong: 20 })) === '{"so":"18/20","phu":"90\u00a0%"}', 'số');
+    assert(d.chuOPtGv({ k: 'so', dung: 3, tong: 4 }).phu === '75\u00a0%' && d.chuOPtGv({ k: 'na' }).phu === '–' && d.chuOPtGv({ k: 'rong' }).phu === 'Chưa có dữ liệu', 'ba dạng');
     assert(d.khungPtGvTuThamSo('ca-hai') === 'ft' && d.khungPtGvTuThamSo(null) === 'ft' && d.khungPtGvTuThamSo('thuong') === 'thuong', 'khung');
   });
 

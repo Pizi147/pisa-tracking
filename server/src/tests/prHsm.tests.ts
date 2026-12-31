@@ -30,7 +30,7 @@ export async function runPrHsmTests(t: YThucTestKit) {
   });
 
   check('U03 · dongTieuChi: tên ngắn + số; ô chỉ có band / L / R → null', () => {
-    assert(JSON.stringify(d.dongTieuChi('speaking', [7, 6.5, 6, null])) === '[["FC","7"],["LR","6.5"],["GRA","6"],["P","—"]]', 'sai dòng S');
+    assert(JSON.stringify(d.dongTieuChi('speaking', [7, 6.5, 6, null])) === '[["FC","7"],["LR","6.5"],["GRA","6"],["P","–"]]', 'sai dòng S');
     assert(d.dongTieuChi('writing2', [null, null, null, null]) === null && d.dongTieuChi('writing1', null) === null, 'ô chỉ có band phải null');
     assert(d.dongTieuChi('listening', [30, null, null, null]) === null, 'L không có tiêu chí');
   });
@@ -212,7 +212,7 @@ export async function runPrHsmTests(t: YThucTestKit) {
     const se = docSach('web/src/modules/fasttrack/ScoreEntry.tsx');
     const hop = docSach('web/src/modules/fasttrack/HopNhapDiemHop.tsx');
     assert(!/CRITERIA\[|criteriaSetFor\(/.test(se + hop) && /tieuChiNganCua\(/.test(hop), 'còn CRITERIA / criteriaSetFor');
-    assert(!se.includes("'—'} ({"), 'còn kiểu "— (—)"');
+    assert(!/(O_TRONG|'[—–]')\} \(\{/.test(se), 'còn kiểu "— (—)"');
     assert(/aria-invalid/.test(se) && /aria-describedby/.test(se) && /role="alert"/.test(se), 'lỗi dưới ô thiếu aria');
     const nut = se.slice(se.indexOf('function NutDau'), se.indexOf('function NutDau') + 900);
     assert(/Vắng/.test(nut) && /thongBaoVang\(/.test(se) && !/hoanTac\(/.test(se), 'nút Vắng / thông báo ngắn, không Hoàn tác (PR-HK2 Q4 = B)');

@@ -10,7 +10,7 @@ import { chayHenNgay, db, docKhiMo, docTruocGhi, gapLoiTam, ghiGop, theoLo, tx }
 import { choSuaLichTest } from '../platform/moSuaLichTest.ts';
 import { khoangTamDung } from './tamDung.ts';
 import { dongXemMtThem, boChuongKetThuc, docTaoViec, gomKetThucHoc, khoaHenQuayLai, seGiaoTuyenLe, trongLuot, tuyenLe, tuyenLeHv } from '../worklist/tuyenLe.ts';
-import { LOI_TUAN_BAT_DAU, PERMISSIONS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, cungThangTarget, duongHoSoHocVien, luuMon, routeGoiYLoTrinhMoi, tachKck, targetLenFt, tenRoute, tuanHopLe, tuanLich, type MonVao, type ViecSeGiao, type MucTieuLenh } from '../../../shared/domain/index.ts';
+import { O_TRONG, LOI_TUAN_BAT_DAU, PERMISSIONS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, cungThangTarget, duongHoSoHocVien, luuMon, routeGoiYLoTrinhMoi, tachKck, targetLenFt, tenRoute, tuanHopLe, tuanLich, type MonVao, type ViecSeGiao, type MucTieuLenh } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { HttpError, badRequest, canXacNhan, chuTuDo, conflict, forbidden, notFound, loi, nowIso } from '../util.ts';
 import { can, coQuyenBuocTiepCtx, laAdminCua, loadPrincipal, nhomXuLy, quyenHoanTac, quyenTamXuLy, quyenTrangThai, require_, type Principal } from '../permissions.ts';
@@ -86,13 +86,13 @@ function dongTomTat(em: { status: string; lop: string | null; loTrinh: string | 
     const dung = em.filter((e) => e.status === 'active');
     return [
       `Đưa ${ten(dung.length)} vào Lưu trữ · Tạm dừng`,
-      mot ? `Giữ chỗ ở ${mot.lop ?? '—'}${mot.loTrinh ? ` · lộ trình ${mot.loTrinh} đứng yên` : ''}` : 'Giữ chỗ ở lớp · lộ trình đứng yên',
+      mot ? `Giữ chỗ ở ${mot.lop ?? O_TRONG}${mot.loTrinh ? ` · lộ trình ${mot.loTrinh} đứng yên` : ''}` : 'Giữ chỗ ở lớp · lộ trình đứng yên',
       ...(soCase ? [`Đóng ${soCase} Case`] : []),
     ];
   }
   return [
     `Đưa ${ten(em.length)} vào Lưu trữ · Kết thúc học`,
-    mot ? `Rời ${mot.lop ?? '—'}${mot.loTrinh ? ` · kết thúc lộ trình ${mot.loTrinh}` : ''}` : 'Rời lớp · kết thúc lộ trình',
+    mot ? `Rời ${mot.lop ?? O_TRONG}${mot.loTrinh ? ` · kết thúc lộ trình ${mot.loTrinh}` : ''}` : 'Rời lớp · kết thúc lộ trình',
     ...(soCase ? [`Đóng ${soCase} Case${soPa ? ` · huỷ ${soPa} PA đang chạy` : ''}`] : []),
   ];
 }

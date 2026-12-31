@@ -6,12 +6,12 @@ import { useNgayNghiepVu } from '../../../ui/ngayNghiepVu.ts';
 import { KhungPanel } from '../../../ui/KhungPanel.tsx';
 import { LichNho } from '../../../ui/LichNho.tsx';
 import { useToast } from '../../../ui/Toast.tsx';
-import { Nhan } from '../../../ui/Nhan.tsx';
+import { OTrong, Nhan } from '../../../ui/Nhan.tsx';
 import { useLoiForm } from '../../../ui/loiForm.tsx';
 import { ChonLop } from '../../../ui/ChonLop.tsx';
 import { NoiTren } from '../../../ui/NoiTren.tsx';
 import { useBamNgoai } from '../../../ui/useBamNgoai.ts';
-import {
+import { O_TRONG,
   KY_NANG_KE_HOACH, mondayOfDate, tenMon, tenMonNgan, thuTuLuuLuot, tuanLich,
   type BaiXemTruoc, type DongHangLoat, type KyNangKH, type LoiTruong, type OKyNang, soTenViet } from '@shared/domain/index.ts';
 import { useLuoiNhieuLop } from './luoiNhieuLop.ts';
@@ -413,14 +413,14 @@ function BangEm({ sid, ds, homNay, kiem, lf, loiO, onTuan, onBo }: {
       : doi.length ? gomTheoTuan(doi, (k) => d.nhap!.kn[k]!.weekStart).map(([t, kk]) => {
         const khoiPhuc = kk.some((k) => d.luot?.kn[k]?.sit === 'cancelled');
         return `${kk.map((k) => tenMonNgan(null, k)).join(' ')}: ${khoiPhuc ? `${tChu('Khôi phục')} → ` : ''}${tuanLich(t, homNay)}`;
-      }).join(' · ') : '—';
+      }).join(' · ') : O_TRONG;
     return { d, ks, tuanKn, chung, doi, seDoi, kq: kiem[`${sid}:${d.n}`] };
   });
   const oKn = (x: (typeof hang)[number], k: (typeof KY)[number]) => {
     const o = x.d.luot?.kn[k];
     if (!x.ks.includes(k)) {
-      if (!o || o.trangThai === 'khong-yeu-cau') return <span className="text-slate-500">—</span>;
-      return <span className="tabular-nums text-slate-400">{o.tuan ? tuanLich(o.tuan, homNay) : '—'}{o.diem ? ` · ${o.diem}` : ''}</span>;
+      if (!o || o.trangThai === 'khong-yeu-cau') return <OTrong />;
+      return <span className="tabular-nums text-slate-400">{o.tuan ? tuanLich(o.tuan, homNay) : O_TRONG}{o.diem ? ` · ${o.diem}` : ''}</span>;
     }
     return <OTuan t={x.tuanKn(k)} doi={x.doi.includes(k)} homNay={homNay} nhan={`${tenMon(null, k)} MT${x.d.n}`} onTuan={(t) => onTuan(x.d.n, [k], t)} />;
   };
@@ -488,7 +488,7 @@ function BangEm({ sid, ds, homNay, kiem, lf, loiO, onTuan, onBo }: {
                 </li>
               ))}
             </ul>
-            <div className="mt-1 text-xs text-slate-400">{x.seDoi !== '—' && x.seDoi}{cau(x)}</div>
+            <div className="mt-1 text-xs text-slate-400">{x.seDoi !== O_TRONG && x.seDoi}{cau(x)}</div>
           </div>
         ))}
       </div>

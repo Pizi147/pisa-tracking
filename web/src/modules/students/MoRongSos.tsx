@@ -4,6 +4,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { ODiem } from '../../ui/ODiem.tsx';
+import { mucDiemThuong } from '@shared/domain/index.ts';
 import { OHuyTheoMa, DauQuaHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 import { ChuPa, tenViecTiep } from '../../ui/ChuDich.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -16,7 +17,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 
 /** `GET /hoc-vien-lop/em/:id` → `diemGan` (máy chủ `hocVienSos.ts` `diemGan`): 2 lượt gần nhất (mới trước) + Đầu vào khi < 3 lượt. */
 type ODiemGan = { v: number | null; tong: number | null; kq: 'pass' | 'fail' | null; huy?: number };
-type LuotGan = { id: number; nhan: string; kyVong: number | null; o: Record<string, ODiemGan> };
+type LuotGan = { id: number; nhan: string; kyVong: number | null; nguong?: number; mocNguong?: string | null; o: Record<string, ODiemGan> };
 type DauVao = { listening: number | null; reading: number | null; writing: number | null; writing1?: number | null; writing2?: number | null; speaking: number | null };
 type DiemGan = { ratio: boolean; luot: LuotGan[]; dauVao: DauVao | null };
 
@@ -76,14 +77,14 @@ export function MoRongSos({ r, ds, coTheBaoCase, onChiTiet, onTuyen, onThemCase 
   /* Ô điểm của một thẻ ở một lượt / Đầu vào. */
   const oCua = (l: LuotGan | undefined, k: string) => l?.o[thuong ? k : BAND[k as Kn]] ?? null;
   const so = (v: number | null, tong: number | null) => (v == null ? '–' : tong != null ? `${v}/${tong}` : fmtBand(v));
-  const oDiem = (o: ODiemGan | null, kyVong: number | null) => {
+  const oDiem = (o: ODiemGan | null, l: LuotGan | undefined) => {
     if (o?.v == null && o?.huy !== undefined) return <OHuyTheoMa ma={o.huy} />;   // N314
     if (!o || o.v == null) return <span className="text-faint">–</span>;
     if (thuong) {
-      const kq = o.kq === 'pass' ? 'dat' : o.kq === 'fail' ? 'duoi' : null;
-      return o.tong == null ? <ODiem kieu="gon" so={String(o.v)} kq={kq} /> : <ODiem kieu="ti-le" so={String(o.v)} tong={o.tong} kq={kq} />;
+      const kq = o.kq === 'pass' ? 'dat' : o.kq === 'fail' ? 'duoi' : null, muc = mucDiemThuong(o.tong ? o.v / o.tong : null, l?.nguong, l?.mocNguong);
+      return o.tong == null ? <ODiem kieu="gon" so={String(o.v)} kq={kq} /> : <ODiem kieu="ti-le" so={String(o.v)} tong={o.tong} kq={kq} muc={muc} />;
     }
-    return <ODiem kieu="gon" so={fmtBand(o.v)} kq={soKyVong(o.v, kyVong)} />;
+    return <ODiem kieu="gon" so={fmtBand(o.v)} kq={soKyVong(o.v, l?.kyVong ?? null)} />;
   };
   /* Trước → mới: lượt trước, không có thì Đầu vào (FT, < 3 lượt — XM-5, khớp hồ sơ lớp). */
   const truocCua = (k: string): { nhan: string; o: ODiemGan } | null => {
@@ -99,7 +100,7 @@ export function MoRongSos({ r, ds, coTheBaoCase, onChiTiet, onTuyen, onThemCase 
     if (x.k === 'chung' || dg.error) return null;
     if (!diem) return <span className={`${SK} w-16`} aria-hidden />;
     const moi = oCua(diem.luot[0], x.k), truoc = truocCua(x.k);
-    return <span className="whitespace-nowrap">{truoc && moi?.v != null && <span className="text-dim" title={truoc.nhan}>{so(truoc.o.v, truoc.o.tong)} → </span>}{oDiem(moi, diem.luot[0]?.kyVong ?? null)}</span>;
+    return <span className="whitespace-nowrap">{truoc && moi?.v != null && <span className="text-dim" title={truoc.nhan}>{so(truoc.o.v, truoc.o.tong)} → </span>}{oDiem(moi, diem.luot[0])}</span>;
   };
 
   /* Mỗi Case một dòng, theo thứ tự kỹ năng. Case Writing cũ thuộc cả W1, W2 → một dòng, điểm của hai bài. */

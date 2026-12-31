@@ -6,7 +6,7 @@
  * Báo cáo (`baoCao.ts`) đếm Mock bằng CHÍNH `mockTrongKhoang` → số Đạt / Chưa đạt / Chưa đủ điểm = số hàng khi bấm.
  */
 import { DS_JSON, db, theoLo, theoLoJson } from '../db.ts';
-import {
+import { ngayNgan,
   KN_THI, NHAN_SAU_THI, docLayLai, kyNangThiLai, kyNangDaBo, boMonDaBo, PERMISSIONS, chuTargetKck, ketQuaMock, tuanLich, xepDongMock,
   type DongMock, type DongThiThat, type KqThi, type KetQuaMock, type KetQuaMockKq, type KetQuaThiThatKq, type LoaiThi, type LuaChonSauThi, type XepMock,
 } from '../../../shared/domain/index.ts';
@@ -100,14 +100,14 @@ export function mockTrongKhoang(p: Principal, f: LocKetQuaThi, o: { luot?: any[]
 }
 
 /** "05/09" từ ISO ngày thi (thẻ / panel thi thật). */
-const ngayNgan = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '');
+const ngayThi = (iso: string | null) => (iso ? ngayNgan(iso) : '');
 const dongMockPanel = (d: DongMock): MetricRow => ({
   id: d.attemptId, title: d.ten, sub: `${d.lop} · MT${d.mt} · ${tuanLich(d.tuan)}`, href: `/hoc-vien/${d.studentId}`, diemHv: diemTuMock(d),
 });
 export const dongThiPanel = (d: DongThiThat): MetricRow => {
   const target = d.target === null ? null : Number(d.target);
   return {
-    id: d.cycleId, title: d.ten, sub: [d.lop, d.khongThi ? tl('Không thi') : ngayNgan(d.ngayThi), d.buocTiepChu ?? tl('Bước tiếp chưa chọn')].filter(Boolean).join(' · '), href: `/hoc-vien/${d.studentId}`,
+    id: d.cycleId, title: d.ten, sub: [d.lop, d.khongThi ? tl('Không thi') : ngayThi(d.ngayThi), d.buocTiepChu ?? tl('Bước tiếp chưa chọn')].filter(Boolean).join(' · '), href: `/hoc-vien/${d.studentId}`,
     diemHv: {
       luot: tl('Thi thật'), tuan: d.ngayThi, tam: false, overall: d.ovr, soVoi: target === null || Number.isNaN(target) ? null : { nhan: 'Target', v: target },
       kn: ([['L', d.l], ['R', d.r], ['W', d.w], ['S', d.s]] as const).map(([k, v]) => ({ k, v, dat: null })), thiThat: { cycleId: d.cycleId, ten: d.ten },

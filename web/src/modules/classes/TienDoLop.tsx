@@ -7,7 +7,7 @@ import { ThanhTuan } from '../../ui/Filters.tsx';
 import { ChuDich } from '../../ui/ChuDich.tsx';
 import { Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { duongHoSoHocVien, dongTabHocVien, tenMon, mondayOfDate, type NguCanhDs } from '@shared/domain/index.ts';
+import { O_TRONG, duongHoSoHocVien, dongTabHocVien, tenMon, mondayOfDate, type NguCanhDs } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { LuoiTienDo, OHoc, TomTat, type BaiChung, type BaiLop, type Cot, type Em, type Kho, type KqGhi, type OLop } from './LuoiTienDo.tsx';
 
@@ -94,7 +94,7 @@ export function TienDoLop({ classId, ct, tuan, onTuan, cachXem, daKetThuc = fals
           <button type="button" className="btd-kn" aria-pressed={!dang} onClick={() => doiKn(MOI_KN)}><b>{t('Mọi kỹ năng')}</b><span className="gv">{t('{n} HV', { n: ems.length })}</span></button>
           {cotDs.map((c) => (
             <button key={c.skill} type="button" className="btd-kn" aria-pressed={c.skill === dang?.skill} onClick={() => doiKn(c.skill)}>
-              <b>{c.nhan}</b><span className="gv" title={c.gv.join(', ') || undefined}>{c.gv.map((g) => (g === ten ? t('Bạn') : g)).join(', ') || '—'}</span><span className="so">{daGhi(c.skill)}/{ems.length}</span>
+              <b>{c.nhan}</b><span className="gv" title={c.gv.join(', ') || undefined}>{c.gv.map((g) => (g === ten ? t('Bạn') : g)).join(', ') || O_TRONG}</span><span className="so">{daGhi(c.skill)}/{ems.length}</span>
             </button>
           ))}
         </div>
@@ -110,7 +110,7 @@ export function TienDoLop({ classId, ct, tuan, onTuan, cachXem, daKetThuc = fals
             <tbody>
               <tr className="lop">
                 <th scope="row">{t('Học đến đâu')}</th>
-                {cotDs.map((c) => { const o = data.lop.find((x) => x.skill === c.skill); return <td key={c.skill}>{o ? <><ChuDich chu={o.noiDung} nguon={{ bang: 'tien_do_lop', id: o.id, cot: 'noi_dung' }} /><span className="ai">{o.suaBoi ?? o.ghiBoi ?? '—'}</span></> : trong}</td>; })}
+                {cotDs.map((c) => { const o = data.lop.find((x) => x.skill === c.skill); return <td key={c.skill}>{o ? <><ChuDich chu={o.noiDung} nguon={{ bang: 'tien_do_lop', id: o.id, cot: 'noi_dung' }} /><span className="ai">{o.suaBoi ?? o.ghiBoi ?? O_TRONG}</span></> : trong}</td>; })}
               </tr>
               {ems.map((em) => (
                 <tr key={em.id}>

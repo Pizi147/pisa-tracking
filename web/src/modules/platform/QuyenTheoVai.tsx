@@ -9,7 +9,7 @@ import { ConfirmDialog } from '../../ui/Drawer.tsx';
 import { useGacSua } from './useGacSua.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
-import { MO_TA_QUYEN, NHOM_QUYEN, lyDoCamVai } from '@shared/domain/index.ts';
+import { O_TRONG, MO_TA_QUYEN, NHOM_QUYEN, lyDoCamVai } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
 type MaTran = {
@@ -169,7 +169,7 @@ export function QuyenTheoVai({ onDaLuu }: { onDaLuu: () => void }) {
                     className="flex min-h-[44px] w-full items-center gap-2 border-0 border-t bg-[color:var(--surface-2)] px-4 text-left text-[14px] font-bold text-slate-100 shadow-[inset_3px_0_0_var(--accent)] sm:min-h-[40px]"
                     style={{ borderColor: 'var(--line)' }}>
                     {g.ten}
-                    <span className="text-[13px] font-normal tabular-nums text-slate-400">{g.quyen.filter((x) => (vai === GVCN ? gvcn.has(x.key) || coSan('teacher', x.key) : co(vai, x.key))).length} / {g.quyen.length}</span>
+                    <span className="text-[13px] font-normal tabular-nums text-slate-400">{g.quyen.filter((x) => (vai === GVCN ? gvcn.has(x.key) || coSan('teacher', x.key) : co(vai, x.key))).length}/{g.quyen.length}</span>
                     {soDoi > 0 && <span className="text-xs font-semibold text-accent">{t('{n} đổi', { n: soDoi })}</span>}
                     <MuiChev noi mo={mo} cl="ml-auto" />
                   </button>
@@ -231,8 +231,8 @@ function MaTranChiDoc({ d, gvcn }: { d: MaTran; gvcn: Map<string, string> }) {
               {ds.map((q) => (
                 <tr key={q.key} className="row-hover">
                   <td className="td sticky-col min-w-[16rem] text-slate-100">{dich(q.ten)}</td>
-                  {d.vai.map((v) => <td key={v.key} className={`td text-center ${d.co[v.key]?.includes(q.key) ? 'text-slate-100' : 'text-slate-500'}`}>{d.co[v.key]?.includes(q.key) ? t('có') : '—'}</td>)}
-                  <td className="td text-center text-slate-400" title={gvcn.get(q.key)}>{gvcn.has(q.key) || d.co.teacher?.includes(q.key) ? t('có') : '—'}</td>
+                  {d.vai.map((v) => <td key={v.key} className={`td text-center ${d.co[v.key]?.includes(q.key) ? 'text-slate-100' : 'text-slate-500'}`}>{d.co[v.key]?.includes(q.key) ? t('có') : O_TRONG}</td>)}
+                  <td className="td text-center text-slate-400" title={gvcn.get(q.key)}>{gvcn.has(q.key) || d.co.teacher?.includes(q.key) ? t('có') : O_TRONG}</td>
                 </tr>
               ))}
             </tbody>

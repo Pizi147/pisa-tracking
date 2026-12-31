@@ -15,7 +15,8 @@ import { guiHuyDiem } from './huyDiem.ts';
 import { Empty, Level, Status } from '../../ui/ui.tsx';
 import { Bang, DongTach, OBang } from '../../ui/Bang.tsx';
 import { OTrongPanel } from '../../ui/LuoiTrongPanel.tsx';
-import { chuBoVang, chuNutVang, docBaiTest, lyDoHuy, nhanKetQuaLuoi, type DinhNghiaCot } from '@shared/domain/index.ts';
+import { lopMuc } from '../../ui/TyLe.tsx';
+import { O_TRONG, chuPhanTram, mucDiemThuong, chuBoVang, chuNutVang, docBaiTest, lyDoHuy, nhanKetQuaLuoi, type DinhNghiaCot } from '@shared/domain/index.ts';
 import { ChipDaHuy, OChuaCham } from '../../ui/Nhan.tsx';
 import { useTrangThaiLuuO } from '../../ui/SaveState.tsx';
 import { HangLuoiCtx, ODiemThuong, duongLopLuu, laGiuDiem, laTuChoi, thamSoHang, type SaveOpts } from '../fasttrack/ScoreEntry.tsx';
@@ -81,7 +82,7 @@ type Row = {
   goiY?: { dai: string; nhan: string; nhanNgan: string } | null;
   result: {
     skills: SkillResult[]; scored: number; required: number; complete: boolean;
-    failedCount: number | null; sosLevel: number | null; passThreshold: number;
+    failedCount: number | null; sosLevel: number | null; passThreshold: number; /** Chọn bản "Học lại dưới" (màu điểm, N590). */ mocNguong?: string | null;
     /** Σ điểm / Σ tổng — chỉ khi đủ mọi môn (K5-44). */
     tyLeTong?: number | null;
     /** LG-9b: môn đã huỷ — kết quả tính trên môn còn lại. */
@@ -115,6 +116,8 @@ export type ThuongSheet = {
 };
 
 export const lichCua = (r: Row, k: string) => r.skillSchedule.find((x) => x.skill === k);
+/** N590: màu của % cả bài hay từng môn trong một dòng, theo ngưỡng của lớp. */
+export const mucCua = (r: Row, tyLe: number | null | undefined) => mucDiemThuong(tyLe, r.result.passThreshold, r.result.mocNguong);
 export const ketQuaCua = (r: Row, k: string) => r.result.skills.find((x) => x.skill === k);
 /** Đợt 71e: [điểm, tổng] ô đang hiện — máy chủ so khi ghi vắng (`kiemChamTrung`). */
 export const diemThuongLucMo = (x: { score: number | null; total: number | null } | undefined): (number | null)[] => [x?.score ?? null, x?.total ?? null];
@@ -153,7 +156,7 @@ export function oThuong(r: Row, k: string, homNay: string, tuanXem: string | nul
     tuanHienTai: s?.weekStart ? tuanLich(s.weekStart, homNay) : null,
     chuaToiTuan: s?.progress === 'upcoming',
     luotHuy: r.status === 'cancelled',
-    tiLe: kq?.ratio ?? null, ketQua: kq?.outcome,
+    tiLe: kq?.ratio ?? null, ketQua: kq?.outcome, muc: mucCua(r, kq?.ratio),
   };
   return { s, kq, canEdit, trong, dung, chuDung, quaHan, cell };
 }
@@ -440,7 +443,7 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
   /* Đợt 40a-2: bảng nửa màn (677 px) — mọi cột môn cùng bề rộng (K9), tên nhận phần còn lại. Từ ba môn: ô gọn (`.o-gon`). */
   const oGon = skills.length > 2;
   const rongMon = [0, 240, laCp ? 160 : 170, laCp ? 112 : 129][skills.length] ?? 102;
-  const goiYKq = khongXet ? t('Tổng điểm các môn / tổng số câu — khi đủ mọi môn.') : t('Đạt từ 70% trở lên. Thiếu điểm khác chưa đạt: môn chưa chấm không bị tính là chưa đạt.');
+  const goiYKq = khongXet ? t('Tổng điểm các môn / tổng số câu — khi đủ mọi môn.') : t('Đạt từ 70 % trở lên. Thiếu điểm khác chưa đạt: môn chưa chấm không bị tính là chưa đạt.');
   const cotDs: DinhNghiaCot[] = gon ? [
     /* G1-11: tên + Kết quả một cột; môn 118 (sửa được) / 104 (chỉ đọc) → 200 + 4 × 118 = 672 ≤ thân panel 720. */
     { key: 'hv', nhan: t('Học viên · Kết quả'), kieu: 'ten', rong: COT_TEN_GON, goiY: laCp ? `${goiYKq} ${t('% tổng: tổng điểm các môn / tổng số câu — khi đủ mọi môn.')}` : goiYKq },
@@ -472,7 +475,7 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
           {monSua.map((k) => (
             <label key={k} className="inline-flex items-center gap-1 text-[13px] text-slate-300">
               {monSua.length > 1 && tenMonNgan(data.programme.code, k)}
-              <input className="field w-12 px-1 py-0.5 text-center tabular-nums [&:not([data-pn]_*)]:h-7" inputMode="numeric" value={chuTong(k)} placeholder="—"
+              <input className="field w-12 px-1 py-0.5 text-center tabular-nums [&:not([data-pn]_*)]:h-7" inputMode="numeric" value={chuTong(k)} placeholder={O_TRONG}
                 title={t('Tổng số câu của đề cả lớp làm — ô còn trống tổng lấy sẵn số này.')}
                 aria-label={t('Tổng số câu chung của cột {tenMon}', { tenMon: tenMon(data.programme.code, k) })}
                 onChange={(e) => setTongGo((x) => ({ ...x, [k]: e.target.value }))} />
@@ -642,7 +645,7 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
         {gon && (
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <KetQua row={row} sheet={sheet} tuan={tuanDangXem ?? undefined} />
-            {laCp && row.result.tyLeTong != null && <span className="text-xs tabular-nums text-slate-400">{t('{n}% tổng', { n: Math.round(row.result.tyLeTong * 100) })}</span>}
+            {laCp && row.result.tyLeTong != null && <span className={`text-xs tabular-nums ${lopMuc(mucCua(row, row.result.tyLeTong)) || 'text-slate-400'}`}>{t('{pt} tổng', { pt: chuPhanTram(row.result.tyLeTong * 100) })}</span>}
             {hopO}
             {lichSuO}
           </div>
@@ -752,8 +755,8 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
         );
       })}
       {!gon && laCp && (
-        <OBang c={cc.pt} className={`font-bold ${row.chip ? (row.chip.dat ? 'text-kq-bang' : 'text-kq-duoi') : 'text-slate-500'}`}>
-          {row.result.tyLeTong != null ? `${Math.round(row.result.tyLeTong * 100)}%` : '—'}
+        <OBang c={cc.pt} className={`font-bold ${lopMuc(mucCua(row, row.result.tyLeTong)) || 'text-slate-500'}`}>
+          {chuPhanTram(row.result.tyLeTong == null ? null : row.result.tyLeTong * 100)}
         </OBang>
       )}
       {gon && <td aria-hidden />}
@@ -837,21 +840,22 @@ export function KetQua({ row, sheet, tuan = mondayOfDate(sheet.today), anCase = 
       }
       : null;
 
-  const chiTiet = r.skills.map((s) => `${ngan(s.skill)} ${s.score === null ? '—' : `${s.score}/${s.total ?? '?'}`}`).join(' · ');
+  const chiTiet = r.skills.map((s) => `${ngan(s.skill)} ${s.score === null ? O_TRONG : `${s.score}/${s.total ?? '?'}`}`).join(' · ');
   /* OV-15a: màu SOS chỉ ở chip SOS (viền) — kết quả lớp thường: Đạt xanh lá · có môn trượt đỏ (chưa đạt) · chưa đủ điểm xám. */
   const tone = khongXet ? 'muted' : khongChiaMon ? (truot ? 'warn' : r.complete ? 'ok' : 'muted')
     : truot ? 'danger' : r.complete ? 'ok' : 'muted';
   const laTyLe = row.kind === 'final' && r.tyLeTong != null && !khongChiaMon;
+  const mucTong = mucCua(row, r.tyLeTong);
   /* Pre FOU (không chia môn): kết quả chính cũng là % tổng. */
   const chinh = anTyLe && r.tyLeTong != null && (laTyLe || khongChiaMon) && !row.chip ? null : row.chip
     /* OV-6b2: Checkpoint đủ điểm — chip "Đạt" / "SOS · L+S" (chưa đạt chỉ chip, không Case). Chữ nói kết quả, màu chỉ đi kèm. */
-    ? <Level tone={row.chip.dat ? 'info' : 'danger'} title={chiTiet}>{dich(row.chip.chu)}</Level>
+    ? <Level tone={row.chip.dat ? 'ok' : 'danger'} title={chiTiet}>{dich(row.chip.chu)}</Level>
     : r.scored === 0
     ? <span className="px-2 text-xs text-slate-500">{r.required === 0 && r.daHuy?.length ? t('Đã huỷ') : kq.chinh}</span>   /* chữ thường trong cột chip lùi 8 px như chữ trong chip (index.css `th[data-kieu="chip"]`) */
     : (
-      <Level tone={tone} title={chiTiet}>
+      <Level tone={(laTyLe || khongChiaMon) && mucTong ? (mucTong === 'soon' ? 'warn' : mucTong) : tone} title={chiTiet}>
         {/* PR-LT2b: Cuối khoá đủ điểm → tầng 1 là % tổng (hướng gợi ý ở dòng phụ); Giữa khoá giữ `n/4 môn đạt`. */}
-        {laTyLe ? `${Math.round(r.tyLeTong! * 100)}%` : kq.chinh}
+        {laTyLe ? chuPhanTram(r.tyLeTong! * 100) : kq.chinh}
       </Level>
     );
 
@@ -875,17 +879,17 @@ export function KetQua({ row, sheet, tuan = mondayOfDate(sheet.today), anCase = 
        < 640: chỉ dấu ✓ / ✗ / – (`.kq-ngan`). */
     const nhan = nhanKetQuaLuoi({ daCham: r.scored, du: r.complete || !!row.chip, dat: row.chip ? row.chip.dat : !truot });
     const dau = nhan === 'dat' ? '✓' : nhan === 'truot' ? '✗' : null;
-    const pt = (laTyLe || khongChiaMon) && r.tyLeTong != null ? ` ${Math.round(r.tyLeTong * 100)}%` : '';
+    const pt = dau && (laTyLe || khongChiaMon) && r.tyLeTong != null ? <span className={lopMuc(mucTong)}> {chuPhanTram(r.tyLeTong * 100)}</span> : null;
     const chu = nhan === 'chua-co' ? (r.required === 0 && r.daHuy?.length ? t('Đã huỷ') : t('Chưa có điểm'))
-      : dau === '✗' ? `✗ ${t('Chưa đạt')}${pt}` : dau === '✓' ? `✓ ${t('Đạt')}${pt}` : t('Chưa đủ điểm');
-    const mau = dau === '✓' ? 'text-kq-bang' : dau === '✗' ? 'text-kq-duoi' : 'text-faint';
+      : dau === '✗' ? `✗ ${t('Chưa đạt')}` : dau === '✓' ? `✓ ${t('Đạt')}` : t('Chưa đủ điểm');
+    const mau = dau === '✓' ? 'text-ok' : dau === '✗' ? 'text-kq-duoi' : 'text-faint';
     const tieuDe = [row.chip ? dich(row.chip.chu) : kq.chinh, phu?.title, chiTiet,
       ...cases.map((c) => `Case ${du(c.skill)} · ${dich(caseStatusLabel(c.status))}`)].filter(Boolean).join(' · ');
     return (
       <span className="kq-mot-dong inline-flex items-center whitespace-nowrap" title={tieuDe}>
         {/* ĐB-2 (N98, như lưới FT CV-4): chưa có / chưa đủ điểm → ô trống (ô điểm trống đã nói); "Đã huỷ" vẫn hiện. Tên đọc màn giữ chữ. */}
         <span aria-hidden className={`kq-ngan font-semibold ${mau}`}>{dau ?? ''}</span>
-        <span className={`kq-day text-[14px] ${dau ? `font-semibold ${mau}` : nhan === 'chua-co' && r.required === 0 && r.daHuy?.length ? 'font-medium text-faint' : 'sr-only'}`}>{chu}</span>
+        <span className={`kq-day text-[14px] ${dau ? `font-semibold ${mau}` : nhan === 'chua-co' && r.required === 0 && r.daHuy?.length ? 'font-medium text-faint' : 'sr-only'}`}>{chu}{pt}</span>
       </span>
     );
   }

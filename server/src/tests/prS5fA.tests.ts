@@ -175,7 +175,7 @@ export async function runPrS5fATests(t: YThucTestKit) {
     ).run(caseId, GV[1], GV[1], t.addDays(TODAY, -14), new Date().toISOString()).lastInsertRowid);
     lenh.raLenh(P.mbManager, { lopNguonId: nguon, boiCanh: 'cuoi-khoa', tuanChung: null, dongs: [dongCua(e, 'len_lop', dich)] });
     const td = bg.phieuBanGiao(P.mbManager, { lopNguonId: nguon }).ds[0].tuDien;
-    assert(/^Final Test 63%/.test(td.ketQua) && !/SOS/.test(td.ketQua), td.ketQua);
+    assert(/^Final Test 63\u00a0%/.test(td.ketQua) && !/SOS/.test(td.ketQua), td.ketQua);
     assert(/PA bổ trợ Progress Test .* chờ Kết quả cuối/.test(td.viecConDo), td.viecConDo);
     daChuyen(e, THU_HAI);
     /* 43b thay N140: Case sang GV đúng môn lớp mới ngay ngày chuyển, không mời nhận. */

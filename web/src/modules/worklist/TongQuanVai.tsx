@@ -9,7 +9,7 @@ import { Card, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { VUNG_BAM_SO } from '../../ui/SoLieu.tsx';
 import { OSo } from '../../ui/OSo.tsx';
-import { CHIP_SOS, CHIP_VUONG, DauQuaHan, GioHan, LOP_MUC_HAN, lopSos } from '../../ui/Nhan.tsx';
+import { OTrong, CHIP_SOS, CHIP_VUONG, DauQuaHan, GioHan, LOP_MUC_HAN, lopSos } from '../../ui/Nhan.tsx';
 import { DauViecCongViec, KhungPanel, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { PanelViec } from '../congViec/PanelViec.tsx';
@@ -18,7 +18,7 @@ import type { WorkItem } from './WorkList.tsx';
 import { PhanTram, ChuaCoDl, denViecToi, kyChu, thamSoTq, type TongQuanV5Data } from './TongQuanV5.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useCnLamHead } from '../../ui/chiNhanhMacDinh.ts';
-import {
+import { O_TRONG, tiSo,
   chuaCoPhuongAn, laViec, mucHan, ngay, phamViChoDuyet, tenMonNgan, tuanLich, loaiTq, maTranLop, nhanLoaiTq, duongNguoiQuaHan, nhanVaiNguoi, nhomTheoGv, quaHanCuaGv, locCongViecCua, CHUONG_TRINH_LABEL, type BuocThieu, type CotLop, type HangLop, type KhoaChip, type TheYeuCauDto,
 } from '@shared/domain/index.ts';
 import { dich, donViHv, t } from '@shared/i18n/index.ts';
@@ -360,15 +360,15 @@ const SOS3 = t('SOS 1 · 2 · 3');
 function TinhHinh({ d, congTac }: { d: TongQuanV5Data; congTac: ReactNode }) {
   const ft = d.ct === 'ft';
   const muc: [string, ReactNode, ReactNode][] = [
-    [t('Đạt MT'), ft ? (d.datMt?.mau ? `${d.datMt.dat} / ${t('{n} HV', { n: d.datMt.mau })}` : null) : t('chỉ Fast Track'),
-      ft ? <PhanTram x={d.datMt} nguon={qBc(d, 'dat-mt')} tieuDe={t('Đạt MT')} className={SO_TH} /> : <span className="text-dim">—</span>],
+    [t('Đạt MT'), ft ? (d.datMt?.mau ? `${d.datMt.dat}/${t('{n} HV', { n: d.datMt.mau })}` : null) : t('chỉ Fast Track'),
+      ft ? <PhanTram x={d.datMt} nguon={qBc(d, 'dat-mt')} tieuDe={t('Đạt MT')} className={SO_TH} /> : <OTrong />],
     [t('SOS 1 · 2 · 3'), t('HV hiện tại'), <span className="inline-flex items-baseline gap-1.5 tabular-nums">{d.sos.map((n, i) => (
       <span key={i} className="inline-flex items-baseline gap-1.5">{i > 0 && <span className="text-faint" aria-hidden>·</span>}
         <OSo giaTri={n} tieuDe={`SOS ${i + 1}`} nguon={qCn(d, `sos${i + 1}`)} className={`so-chinh ${i === 1 ? 'text-soon' : i === 2 ? 'text-late' : ''}`} /></span>))}</span>],
     [t('Thi tháng này'), t('HV có ngày thi'), <OSo giaTri={d.thiThangNay} tieuDe={t('Thi tháng này')} nguon={qBc(d, 'thi-thang-nay')} className={SO_TH} />],
     [t('Đạt Target thi thật'), ft ? t('đã có kết quả') : t('chỉ Fast Track'),
-      ft && d.thiThat?.mau ? <OSo giaTri={d.thiThat.mau} nhan={`${d.thiThat.dat} / ${d.thiThat.mau}`} tieuDe={t('Đạt Target thi thật')} nguon={qBc(d, 'dat-target-thi')} className={SO_TH} />
-        : ft ? <ChuaCoDl /> : <span className="text-dim">—</span>],
+      ft && d.thiThat?.mau ? <OSo giaTri={d.thiThat.mau} nhan={tiSo(d.thiThat.dat, d.thiThat.mau)} tieuDe={t('Đạt Target thi thật')} nguon={qBc(d, 'dat-target-thi')} className={SO_TH} />
+        : ft ? <ChuaCoDl /> : <OTrong />],
   ];
   return (
     <Card bodyClass="p-0" className="flex h-full flex-col"
@@ -546,7 +546,7 @@ function PanelDiemAdmin({ diem, onDong }: { diem: Dong[]; onDong: () => void }) 
     const m = new Map<string, HangDiem>();
     for (const x of diem) {
       const k = `${x.classId}:${x.luot ?? x.attemptId ?? x.key}`;
-      const h = m.get(k) ?? m.set(k, { khoa: k, classId: x.classId, lop: x.classCode ?? '—', bai: x.contextLabel || (x.tuanThi ? tuanLich(x.tuanThi) : dich(x.tieuDe)), thieu: 0, han: null, nguoi: [], viec: [] }).get(k)!;
+      const h = m.get(k) ?? m.set(k, { khoa: k, classId: x.classId, lop: x.classCode ?? O_TRONG, bai: x.contextLabel || (x.tuanThi ? tuanLich(x.tuanThi) : dich(x.tieuDe)), thieu: 0, han: null, nguoi: [], viec: [] }).get(k)!;
       h.viec.push(x); h.thieu += x.soBai ?? 0;
       if (x.due && (!h.han || x.due < h.han)) h.han = x.due;
       const ten = x.owner ?? t('Chưa phân công');
@@ -592,7 +592,7 @@ function KhoiHvChuY({ d, xemHet }: { d: TongQuanV5Data; xemHet: string }) {
   const em = useApi<{ chuaPa: number; rows: HvChuY[] }>(n ? url : null, [url, n]);
   const chip = (r: HvChuY) => <span className={`${CHIP_SOS} ${lopSos(r.sos.muc, r.sos.tam)}`}>SOS {r.sos.muc}</span>;
   const tu = (r: HvChuY) => (r.tuan ? t('từ {tuan}', { tuan: tuanLich(r.tuan, homNay) }) : null);
-  const trong = <span className="text-faint">—</span>, lam = (x: BuocThieu) => x.ai ?? t('Chưa có người phụ trách');
+  const trong = <OTrong />, lam = (x: BuocThieu) => x.ai ?? t('Chưa có người phụ trách');
   return (
     <Card bodyClass="p-0" title={<span className="inline-flex flex-wrap items-baseline gap-2">{t('HV cần chú ý')}{n > 0 && <span className="text-[13px] font-medium tabular-nums text-dim">
       {[t('{n} HV', { n }), em.data?.chuaPa ? t('{n} SOS 3 chưa có phương án', { n: em.data.chuaPa }) : null].filter(Boolean).join(' · ')}</span>}</span>}

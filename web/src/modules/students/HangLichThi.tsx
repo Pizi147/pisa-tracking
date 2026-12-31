@@ -9,7 +9,8 @@ import { ChipSos } from '../../ui/ChipSos.tsx';
 import { lucNgan } from '../../ui/LichSuThayDoi.tsx';
 import { fmtBand, skillShort } from '../../lib/format.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import {
+import { lopMuc } from '../../ui/TyLe.tsx';
+import { chuPhanTram, mucDiemThuong,
   GIAI_THICH_KCK, KCK,
   NHAN_SAU_THI, boLichTuONgay, datKv, laThangIso, ngayNgan, nhanThang, shortDate, tenMonNgan, tuanLich, thaoTacLichThi,
   type BuocLichThi, type ExamPlan, type KetLuanLichThi, type KetQuaVao, type LichThi, type ThaoTacLichThi, type TrangThaiSauThi,
@@ -284,8 +285,8 @@ export function VungMo({ r, bpxl, moCase }: { r: HangHien; bpxl: boolean; moCase
   const day = useApi<{ dong: DongLichSu[] }>(canDu ? `/hoc-vien-lop/lich-thi/${r.cycleId}/lich-su` : null, [canDu, r.cycleId]);
   const ls = canDu && day.data ? day.data.dong : c.lichSu;
   const kv = st?.expectation ?? null;
-  const mon = st?.mode !== 'ratio' || !st.attemptId ? [] : st.khongChiaMon ? (st.tyLeTong != null ? [{ k: t('Tổng'), v: st.tyLeTong * 100, dat: null as boolean | null }] : [])
-    : Object.entries(st.skills ?? {}).map(([k, x]) => ({ k: tenMonNgan(st.chuongTrinh, k), v: x.v, dat: x.evaluable ? !x.under : null }));
+  const mon = st?.mode !== 'ratio' || !st.attemptId ? [] : st.khongChiaMon ? (st.tyLeTong != null ? [{ k: t('Tổng'), v: st.tyLeTong * 100 as number | null }] : [])
+    : Object.entries(st.skills ?? {}).map(([k, x]) => ({ k: tenMonNgan(st.chuongTrinh, k), v: x.v }));
   const tenMt = <><b>{st?.attemptLabel}</b>{c.mtTuan && <span className="text-dim"> {tuanLich(c.mtTuan, homNay)}</span>}</>;
   const kq = r.kq;
   const diem = bpxl ? null : coKq ? kq && !kq.khongThi && kq.ovr != null && (
@@ -298,7 +299,7 @@ export function VungMo({ r, bpxl, moCase }: { r: HangHien; bpxl: boolean; moCase
         : x.key === 'Overall' ? (st?.overall == null ? '–' : <OvrDau v={st.overall} dat={datKv(st.overall, kv, r.kck)} />) : so(kn[x.key as 'L'], datKv(kn[x.key as 'L'], kv, r.kck)))} />
   ) : mon.length > 0 && (
     <Bang ten={t('MT gần nhất')} khung={false} the375={false} deu cot={[{ key: 'moc', nhan: t('MT gần nhất'), kieu: 'ten', rong: 116 }, ...mon.map((m): CotBang => ({ key: m.k, nhan: m.k, kieu: 'so', rong: 60 }))]}
-      hang={[mon]} khoa={() => 0} oCua={(ds, x) => { if (x.key === 'moc') return tenMt; const m = ds.find((y) => y.k === x.key)!; return <span className={m.dat === false ? 'text-bad' : ''}>{m.v == null ? '–' : `${Math.round(m.v)}%`}</span>; }} />
+      hang={[mon]} khoa={() => 0} oCua={(ds, x) => { if (x.key === 'moc') return tenMt; const m = ds.find((y) => y.k === x.key)!; return <span className={lopMuc(mucDiemThuong(m.v == null ? null : m.v / 100, st?.nguong, st?.mocNguong))}>{chuPhanTram(m.v)}</span>; }} />
   );
   const cases = !bpxl && !coKq && c.caseMo.length > 0 && (
     <Bang ten={t('Case đang mở')} khung={false} the375={false} deu cot={[{ key: 'kn', nhan: t('Case đang mở'), kieu: 'ten', rong: 96 }, { key: 'pa', nhan: t('Phương án'), kieu: 'chu', rong: 90 }, ...(moCase ? [{ key: 'mo', nhan: '', kieu: 'nut', rong: 24 } as CotBang] : [])]}

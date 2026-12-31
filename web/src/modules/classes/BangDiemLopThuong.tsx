@@ -13,16 +13,17 @@ import { useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { Empty, Skeleton, TargetText } from '../../ui/ui.tsx';
 import { MenuDong, NUT_BA_CHAM } from '../../ui/MenuDong.tsx';
-import { ChipHan, Nhan, NhanKetPa } from '../../ui/Nhan.tsx';
+import { OTrong, ChipHan, Nhan, NhanKetPa } from '../../ui/Nhan.tsx';
 import { TheDong, useDienThoai } from '../../ui/TheDong.tsx';
 import { NutXep } from '../../ui/Bang.tsx';
+import { SoTiLe, lopMuc } from '../../ui/TyLe.tsx';
 import { useXepCot } from '../../ui/xepCot.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { MissingBadge } from '../students/MissingBadge.tsx';
 import { CanhBaoYThuc } from './CanhBaoYThuc.tsx';
 import { nhapDiemCua, useThaoTacDongHocVien, type QuyenDong } from './thaoTacDongHocVien.tsx';
 import { OChon, OChonTatCa, type ChonNhieu } from '../students/chonNhieuHocVien.tsx';
-import { HIEN_PH, ATTEMPT_KIND_SHORT, khongChiaMon, kyThiCuaChuongTrinh, OUTCOME_TONE, outcomeLabelFor, GIAI_THICH_KCK, KCK, duongHoSoHocVien, dongTabHocVien, khoaBai, locCanHoTro, nhanBai, oChuanMon, oWDauVao, chuWDauVao, tenMon, tenMonNgan, tuanLich, type AttemptKind, type LienHe } from '@shared/domain/index.ts';
+import { O_TRONG, RATIO_PASS_THRESHOLD, chuPhanTram, mucDiemThuong, HIEN_PH, ATTEMPT_KIND_SHORT, khongChiaMon, kyThiCuaChuongTrinh, OUTCOME_TONE, outcomeLabelFor, GIAI_THICH_KCK, KCK, duongHoSoHocVien, dongTabHocVien, khoaBai, locCanHoTro, nhanBai, oChuanMon, oWDauVao, chuWDauVao, tenMon, tenMonNgan, tuanLich, type AttemptKind, type LienHe } from '@shared/domain/index.ts';
 import { OPhuHuynh } from '../students/HocVienTheoVai.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -31,6 +32,7 @@ type LuotThuong = {
   id: number; kind: string; kindLabel: string; myPending: string[]; overdueSkills: number; attemptNo: number; tenBai?: string;
   /** N564: lượt của lớp = cột của bảng; null = Checkpoint lớp cũ, không vào cột nào. */ luotLop?: number | null;
   ratios: Record<string, ODiem> | null; tuanMon: Record<string, string | null> | null; weekStart?: string | null; status?: string;
+  /** N590: "Đạt từ" của lớp · bản "Học lại dưới" của lượt — màu điểm. */ nguong?: number; mocNguong?: string | null;
 };
 type DongThuong = {
   id: number; studentCode: string; fullName: string; dob?: string | null; status: string; archived: boolean; moiVao?: boolean; skills: string[] | null;
@@ -223,7 +225,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   const moRong = (s: DongThuong) => (
     <MoRongThuong s={s} mon={mon} khongTest={khongTest} chot={chot} ct={chot.data?.ct ?? chuongTrinh} ds={ds} homNay={homNay}
       moc={BAI.map((b) => { const lu = luotCua(s, b.kind); return { kind: b.kind, nhan: b.nhan, tuan: Object.values(lu?.tuanMon ?? {}).find(Boolean) ?? null,
-        o: lu?.ratios ?? {}, pt: phanTram(s, b.kind, lu?.ratios?.[mon[0]] ?? null), coPt: cotPhu(b.kind).includes('%') }; })}
+        lu, o: lu?.ratios ?? {}, pt: phanTram(s, b.kind, lu?.ratios?.[mon[0]] ?? null), coPt: cotPhu(b.kind).includes('%') }; })}
       coTheBaoCase={quyen.coTheBaoCase} onThemCase={() => tt.moCase(s.id, s.fullName)} onMo={(n) => setNgan({ ...n, em: s.fullName })} />
   );
   const nganCase = ngan && (
@@ -267,7 +269,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
     ...BAI.map((b) => ({ key: `${b.kind}-%`, nhan: [b.nhan, b.tuan && tuanLich(b.tuan, homNay)].filter(Boolean).join(' · '), rong: 13, giua: true, xep: true, bai: true, o: (s: DongThuong) => <OBaiTest b={tongBai(s, luotCua(s, b.kind))} /> })),
     ...(coViPham ? [{ key: 'vi-pham', nhan: t('Vi phạm'), rong: coBai ? 9 : 11, giua: true, xep: true, o: (s: DongThuong) => so0(s.viPham ?? 0) }] : []),
     { key: 'case', nhan: 'Case', rong: coBai ? 8 : 10, giua: true, xep: true, o: (s) => so0(s.openCases) },
-    ...(cotPh ? [{ key: 'ph', nhan: t('Phụ huynh'), rong: 16, o: (s: DongThuong) => (s.lienHe ? <OPhuHuynh l={s.lienHe} /> : '—') }] : []),
+    ...(cotPh ? [{ key: 'ph', nhan: t('Phụ huynh'), rong: 16, o: (s: DongThuong) => (s.lienHe ? <OPhuHuynh l={s.lienHe} /> : O_TRONG) }] : []),
   ];
   const tongRong = 24 + 6 + cotRieng.reduce((n, c) => n + c.rong, 0);
 
@@ -289,7 +291,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
             ...(khongTest ? cotRieng.filter((c) => !c.bai).map((c) => ({ nhan: c.nhan, noiDung: <b className="font-semibold text-slate-100">{c.o(s)}</b> })) : []),
             ...(lienTuc ? [] : [{ nhan: 'Target', noiDung: <b className="font-semibold text-slate-100"><OTarget c={s.cycle} /></b> },
               { nhan: t('Lộ trình'), noiDung: <OLoTrinh lt={s.loTrinhChot ?? null} homNay={homNay} gon /> }]),
-            ...(cotPh ? [{ nhan: t('Phụ huynh'), noiDung: s.lienHe ? <OPhuHuynh l={s.lienHe} /> : <>—</> }] : []),
+            ...(cotPh ? [{ nhan: t('Phụ huynh'), noiDung: s.lienHe ? <OPhuHuynh l={s.lienHe} /> : <OTrong /> }] : []),
           ];
           return (
             <TheDong key={s.id} onClick={bamHang(() => moTen(s.id))} className={`grid cursor-pointer gap-2 !px-3.5 !py-3 ${mo === s.id ? 'dang-mo' : ''} ${lopHang(s)}`}
@@ -301,8 +303,8 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
                   return (
                     <Fragment key={b.kind}>
                       <span className="whitespace-nowrap pr-1 text-left text-xs font-semibold text-dim">{b.nhan.replace(/ Test$/, '')}</span>
-                      {cotMon.map((k) => <span key={k} className="text-sm"><ODiemThuong o={lu?.ratios?.[k] ?? null} gon /></span>)}
-                      {coPt && <span>{cotPhu(b.kind).includes('%') ? <OPhanTram v={phanTram(s, b.kind, lu?.ratios?.[mon[0]] ?? null)} /> : null}</span>}
+                      {cotMon.map((k) => <span key={k} className="text-sm"><ODiemThuong o={lu?.ratios?.[k] ?? null} lu={lu} gon /></span>)}
+                      {coPt && <span>{cotPhu(b.kind).includes('%') ? <OPhanTram v={phanTram(s, b.kind, lu?.ratios?.[mon[0]] ?? null)} lu={lu} /> : null}</span>}
                     </Fragment>
                   );
                 })}
@@ -349,17 +351,17 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
       return [
         ...monCua(b.kind).map((k, i) => (
           <td key={`${b.kind}-${k}`} className="td !px-1 text-center tabular-nums" style={i === 0 ? VACH : undefined}>
-            <ODiemThuong o={lu?.ratios?.[k] ?? null} />
+            <ODiemThuong o={lu?.ratios?.[k] ?? null} lu={lu} />
             {i === 0 && lu && cotCua(lu) !== lu.attemptNo && <span className="block whitespace-nowrap text-xs font-normal text-faint">{lu.kindLabel}</span>}
           </td>
         )),
         ...(cotPhu(b.kind).includes('%') ? [(
-          <td key={`${b.kind}-%`} className="td !px-1 text-center"><OPhanTram v={phanTram(s, b.kind, o)} /></td>
+          <td key={`${b.kind}-%`} className="td !px-1 text-center"><OPhanTram v={phanTram(s, b.kind, o)} lu={lu} /></td>
         )] : []),
       ];
     })}
     {!lienTuc && <td className="td" style={VACH}><OLoTrinh lt={s.loTrinhChot ?? null} homNay={homNay} /></td>}
-    {cotPh && <td className="td">{s.lienHe ? <OPhuHuynh l={s.lienHe} /> : '—'}</td>}
+    {cotPh && <td className="td">{s.lienHe ? <OPhuHuynh l={s.lienHe} /> : O_TRONG}</td>}
     <td className="td text-center">{nut}</td>
   </>);
   return (
@@ -442,19 +444,19 @@ function tongBai(s: DongThuong, lu: LuotThuong | null): TongBai | null {
   const co = o.filter((x) => x.score !== null && x.total), diem = co.reduce((n, x) => n + x.score!, 0), tong = co.reduce((n, x) => n + x.total!, 0);
   return { co: co.length, can: o.length, diem, tong, tyLe: co.length === o.length && tong ? diem / tong : null };
 }
-/** Ô một bài: "40/50 · 80%"; mới chấm một phần "1/2 môn"; chưa có điểm "–". Không màu đạt: chương trình không xét đạt. */
+/** Ô một bài: "80 % · 40/50"; mới chấm một phần "1/2 môn"; chưa có điểm "–". Không màu đạt: chương trình không xét đạt. */
 function OBaiTest({ b }: { b: TongBai | null }) {
   if (!b || !b.co) return <span className="text-faint">–</span>;
   if (b.tyLe === null) return <span className="whitespace-nowrap text-[13px] tabular-nums text-dim">{t('{a}/{b} môn', { a: b.co, b: b.can })}</span>;
-  return <span className="whitespace-nowrap tabular-nums text-slate-100">{b.diem}/{b.tong}<span className="ml-1.5 text-[13px] text-dim">{Math.round(b.tyLe * 100)}%</span></span>;
+  return <SoTiLe pt={b.tyLe * 100} ti={`${b.diem}/${b.tong}`} />;
 }
 
 /** N180 375: chữ môn / % trong thẻ bấm để xếp — vùng chạm rộng hơn chữ (thẻ vẫn bấm được ở phần còn lại). */
 const NUT_XEP_THE = "relative justify-items-center !px-0.5 !py-0 after:absolute after:-inset-x-1 after:-inset-y-3.5 after:content-['']";   // S8: vùng bấm 16 + 2×14 = 44 px (375)
 
 /** Một mốc của em trong phần mở rộng (cũ → mới do nơi gọi xếp): nhãn · tuần · ô theo môn · % (nếu mốc có). */
-type MocEm = { kind: string; nhan: string; tuan: string | null; o: Record<string, ODiem | null>; pt: number | null; coPt: boolean };
-const KY_VONG_THUONG = 0.7;   // đạt từ 70 % (`outcome` máy chủ, rule book lớp thường) — chỉ để ghi "đạt từ 70 %"
+type MocEm = { kind: string; nhan: string; tuan: string | null; lu: LuotThuong | null; o: Record<string, ODiem | null>; pt: number | null; coPt: boolean };
+const datTu = (lu: LuotThuong | null | undefined) => chuPhanTram((lu?.nguong ?? RATIO_PASS_THRESHOLD) * 100);   // "Đạt từ" của lớp của lượt
 
 /**
  * MỞ RỘNG MỘT EM · LỚP THƯỜNG (GD-6, mockup v21 ② K6, lời 25 ý 2 — CÙNG KHUNG FT `MoRongEm`, đơn vị là MÔN): trái "Điểm theo lượt" (mốc mới nhất đậm,
@@ -515,9 +517,9 @@ function MoRongThuong({ s, moc, mon, khongTest, chot, ct, ds, homNay, coTheBaoCa
                     <span className={`block text-slate-100 sm:whitespace-nowrap ${i === 0 ? 'font-bold' : 'font-normal'}`}>{m.nhan}</span>
                     {m.tuan && <small className="block whitespace-nowrap text-xs font-medium text-faint">{tuanLich(m.tuan, homNay)}</small>}
                   </td>
-                  {mon.map((k) => <td key={k} className="py-2 text-center"><ODiemThuong o={m.o[k] ?? null} gon={dienThoai} /></td>)}
-                  {coPt && <td className="py-2 text-center">{m.coPt ? <OPhanTram v={m.pt} /> : <span className="text-faint">–</span>}</td>}
-                  {!khongTest && <td className="py-2 text-center text-[13px] tabular-nums text-dim max-sm:hidden">{Math.round(KY_VONG_THUONG * 100)} %</td>}
+                  {mon.map((k) => <td key={k} className="py-2 text-center"><ODiemThuong o={m.o[k] ?? null} lu={m.lu} gon={dienThoai} /></td>)}
+                  {coPt && <td className="py-2 text-center">{m.coPt ? <OPhanTram v={m.pt} lu={m.lu} /> : <span className="text-faint">–</span>}</td>}
+                  {!khongTest && <td className="py-2 text-center text-[13px] tabular-nums text-dim max-sm:hidden">{datTu(m.lu)}</td>}
                 </tr>
               ))}
               {s.dauVao && (
@@ -553,7 +555,7 @@ function MoRongThuong({ s, moc, mon, khongTest, chot, ct, ds, homNay, coTheBaoCa
               <button key={k} type="button" aria-pressed={kn === k} onClick={() => setChon(k)}
                 className={`grid gap-1 rounded-lg border px-2.5 py-2 text-left max-sm:justify-items-center max-sm:px-1 max-sm:py-1.5 ${kn === k ? 'bg-[color:var(--accent-soft)] shadow-[inset_0_0_0_1px_var(--accent)] [border-color:var(--accent)]' : 'bg-[color:var(--surface)] [border-color:var(--line)] hover:[border-color:var(--accent)]'}`}>
                 <span className={`text-[13px] font-bold ${qua ? 'text-late' : 'text-slate-100'}`} title={k === 'chung' ? hangChung?.tenDu : tenMon(ct, k)}>{k === 'chung' ? hangChung?.nhan : tenMonNgan(ct, k)}{qua && <span className="sr-only"> · {t('quá hạn')}</span>}</span>
-                {k !== 'chung' && !anDiem && <span className="text-[14px] font-bold tabular-nums">{truoc?.score != null && sau?.score != null && <span className="max-sm:hidden">{truoc.score} → </span>}<ODiemThuong o={sau} /></span>}
+                {k !== 'chung' && !anDiem && <span className="text-[14px] font-bold tabular-nums">{truoc?.score != null && sau?.score != null && <span className="max-sm:hidden">{truoc.score} → </span>}<ODiemThuong o={sau} lu={moi?.lu} /></span>}
                 <span className={`text-xs max-sm:hidden ${qua ? 'font-semibold text-late' : 'text-dim'}`}>{!e ? (chot.data ? t('Không Case') : '…') : cs.length ? (cs.some((c) => c.pas.length > 0) ? t('Có Case · có PA') : t('Có Case')) : t('Không Case')}</span>
               </button>
             );
@@ -587,12 +589,12 @@ function MoRongThuong({ s, moc, mon, khongTest, chot, ct, ds, homNay, coTheBaoCa
                       {i > 0 && <span aria-hidden className="text-[13px] text-faint">→</span>}
                       <span className={`grid min-w-[52px] justify-items-center gap-px rounded-lg border px-2 py-1 ${i === a.length - 1 ? 'bg-[color:var(--surface-2)] [border-color:var(--line-strong)]' : '[border-color:var(--line)]'}`}>
                         <span className="whitespace-nowrap text-xs font-medium text-faint">{m.nhan.replace(/ Test$/, '')}</span>
-                        <b className="text-sm font-bold"><ODiemThuong o={m.o[kn]} /></b>
+                        <b className="text-sm font-bold"><ODiemThuong o={m.o[kn]} lu={m.lu} /></b>
                       </span>
                     </Fragment>
                   ))}
                 </div>
-                {!khongTest && <span className="text-[13px] text-dim">{t('đạt từ {x} %', { x: Math.round(KY_VONG_THUONG * 100) })}</span>}
+                {!khongTest && <span className="text-[13px] text-dim">{t('đạt từ {x}', { x: datTu(moi?.lu) })}</span>}
               </div>}
               <div className="grid content-start gap-1">
                 <span className={NH}>{t('Case · PA')}</span>
@@ -660,7 +662,7 @@ function KetQuaPaO({ c, homNay }: { c: CaseCua; homNay: string }) {
   const PHU = 'whitespace-nowrap text-[13px] tabular-nums text-dim';
   if (mt) return (
     <span className="grid justify-items-start gap-0.5">
-      {mt.tyLe == null ? <span className="text-faint">–</span> : <ODiem kieu="gon" so={`${Math.round(mt.tyLe * 100)} %`} kq={mt.dat ? 'dat' : 'duoi'} />}
+      {mt.tyLe == null ? <span className="text-faint">–</span> : <ODiem kieu="gon" so={`${Math.round(mt.tyLe * 100)}\u00a0%`} kq={mt.dat ? 'dat' : 'duoi'} />}
       <span className={PHU}>Mini Test {tuanLich(mt.ngay, homNay)}</span>
     </span>
   );
@@ -673,8 +675,8 @@ function KetQuaPaO({ c, homNay }: { c: CaseCua; homNay: string }) {
   return <span className="text-faint">–</span>;
 }
 
-function OPhanTram({ v }: { v: number | null }) {
-  return v === null ? <span className="text-faint">–</span> : <span className="text-sm font-medium tabular-nums text-slate-100">{Math.round(v * 100)}%</span>;
+function OPhanTram({ v, lu }: { v: number | null; lu?: LuotThuong | null }) {
+  return v === null ? <span className="text-faint">–</span> : <span className={`text-sm font-medium tabular-nums ${lopMuc(mucDiemThuong(v, lu?.nguong, lu?.mocNguong)) || 'text-slate-100'}`}>{chuPhanTram(v * 100)}</span>;
 }
 
 /** Target (như FT — AUDIT-UI HSL2): KCK không gạch chấm; chưa có Target thì chỉ "KCK"; nghĩa ở title. */
@@ -703,11 +705,11 @@ function OLoTrinh({ lt, homNay, gon = false }: { lt: LoTrinhChot | null; homNay:
   );
 }
 
-function ODiemThuong({ o, gon = false }: { o: ODiem | null; gon?: boolean }) {
+function ODiemThuong({ o, lu, gon = false }: { o: ODiem | null; lu?: LuotThuong | null; gon?: boolean }) {
   if (o && o.score !== null && o.total !== null) {
-    const kq = o.outcome === 'pass' ? 'dat' : o.outcome === 'fail' ? 'duoi' : null;
+    const kq = o.outcome === 'pass' ? 'dat' : o.outcome === 'fail' ? 'duoi' : null, muc = mucDiemThuong(o.total ? o.score / o.total : null, lu?.nguong, lu?.mocNguong);
     /* Chủ SP 04/11 (theo U03): "✓ / ✗ 14/20" — một mẫu ô điểm `ODiem` (dấu + màu, không chỉ màu). 375 (HSL-THUONG): bỏ "/tổng" — cột hẹp. */
-    return gon ? <ODiem kieu="gon" so={String(o.score)} kq={kq} /> : <ODiem kieu="ti-le" so={String(o.score)} tong={o.total} kq={kq} />;
+    return gon ? <ODiem kieu="gon" so={String(o.score)} kq={kq} muc={muc} /> : <ODiem kieu="ti-le" so={String(o.score)} tong={o.total} kq={kq} muc={muc} />;
   }
   /* HSL-GON (chủ SP 05/11): chưa có điểm → "–" (không ghi tuần Test / "Chưa có điểm" trong ô) — lịch Test và bài chưa nhập chỉ ở màn Test / Công việc. */
   return <span className="text-faint">–</span>;   // audit P3-1: "–" = không có, ≥ 4.5:1

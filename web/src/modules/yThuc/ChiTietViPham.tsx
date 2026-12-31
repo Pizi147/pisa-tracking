@@ -4,7 +4,7 @@ import { xoaViPham } from './DeleteViolationConfirm.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { demLanSua, nhanLichSuViPham } from '@shared/domain/index.ts';
+import { O_TRONG, demLanSua, nhanLichSuViPham } from '@shared/domain/index.ts';
 import { fmtDate } from '../../lib/format.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -120,7 +120,7 @@ export function ChiTietViPham({ violationId, chiXem, onSua, onDaXoa, onMoXuLy, o
                 return (
                   <li key={h.id}>
                     {nhan.truong ? `${nhan.truong}: ${nhan.cu} → ${nhan.moi}` : nhan.moi}
-                    {' · '}{h.actorName ?? '—'} · {fmtDate(h.createdAt)}
+                    {' · '}{h.actorName ?? O_TRONG} · {fmtDate(h.createdAt)}
                   </li>
                 );
               })}

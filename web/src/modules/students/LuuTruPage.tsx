@@ -5,7 +5,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { Card, Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { Nhan } from '../../ui/Nhan.tsx';
+import { OTrong, Nhan } from '../../ui/Nhan.tsx';
 import { HangTab } from '../../ui/HangTab.tsx';
 import { theoChiNhanh } from '../../ui/theoChiNhanh.ts';
 import { Bang, type CotBang } from '../../ui/Bang.tsx';
@@ -16,7 +16,7 @@ import { OChon, ThanhChonNhieu, useChonNhieu } from './chonNhieuHocVien.tsx';
 import { useQuayLaiHoc } from './QuayLaiHoc.tsx';
 import { HopQuayLaiNhieu } from './QuayLaiNhieu.tsx';
 import { NHAN_HOAN_TAC, hoanTacTrangThai, type LoaiHoanTac } from './hangLoatEm.ts';
-import { NHAN_VIEC_QUAN_LY, NHOM_VIEC, NHOM_VIEC_LABEL, duongHoSoHocVien, ngay, tuanLich, type NhomViec } from '@shared/domain/index.ts';
+import { O_TRONG, NHAN_VIEC_QUAN_LY, NHOM_VIEC, NHOM_VIEC_LABEL, duongHoSoHocVien, ngay, tuanLich, type NhomViec } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { NhomLuuTru } from './NhomLuuTru.tsx';
@@ -165,7 +165,7 @@ export default function LuuTruPage() {
   };
   /* GD-16 (lời 37): chia theo chi nhánh — dải "tên · n lớp / n em"; ô Xem một chi nhánh → chỉ dải đó (máy chủ đã lọc). Thứ tự trong dải GIỮ máy chủ. */
   const cnLop = theoChiNhanh(data?.lop ?? [], (l) => ({ id: l.branchId, ten: l.chiNhanh }));
-  const cnHv = theoChiNhanh(data?.hocVien ?? [], (s) => (s.branchId != null ? { id: s.branchId, ten: s.chiNhanh ?? '—' } : null));
+  const cnHv = theoChiNhanh(data?.hocVien ?? [], (s) => (s.branchId != null ? { id: s.branchId, ten: s.chiNhanh ?? O_TRONG } : null));
   const dauCn = (ten: string, dem: string) => (
     <h2 className="m-0 flex items-baseline gap-2 text-[14px] font-bold text-slate-100">{ten}<span className="text-[13px] font-normal tabular-nums text-slate-400">{dem}</span></h2>
   );
@@ -305,15 +305,15 @@ export default function LuuTruPage() {
                 oCua={(h, c) => {
                   if (laDai(h)) return c.key === 'lop' ? nhanDai(h) : null;
                   if (c.key === 'lop') return <Link to={`/hoc-vien/lop/${h.id}`} className="link font-bold">{h.code}</Link>;
-                  if (c.key === 'trinhDo') return h.tenChuongTrinh ?? h.ma ?? '—';
-                  if (c.key === 'gvcn') return h.gvcn ? <span className="text-slate-400">{h.gvcn}</span> : <span className="text-slate-500">—</span>;
+                  if (c.key === 'trinhDo') return h.tenChuongTrinh ?? h.ma ?? O_TRONG;
+                  if (c.key === 'gvcn') return h.gvcn ? <span className="text-slate-400">{h.gvcn}</span> : <OTrong />;
                   if (c.key === 'hv') return h.soHvTungHoc;
-                  if (c.key === 'ketThuc') return h.finishedAt ? ngay(h.finishedAt) : '—';
+                  if (c.key === 'ketThuc') return h.finishedAt ? ngay(h.finishedAt) : O_TRONG;
                   return nutLop(h);
                 }}
                 theRieng={(h) => (laDai(h) ? nhanDai(h) : (
                   <div className="grid gap-1.5">
-                    <div className="flex items-baseline gap-2"><Link to={`/hoc-vien/lop/${h.id}`} className="link text-[14px] font-bold">{h.code}</Link><span className="text-[13px] text-dim">{h.tenChuongTrinh ?? h.ma ?? ''}</span><span className="ml-auto text-[13px] tabular-nums text-dim">{h.finishedAt ? ngay(h.finishedAt) : '—'}</span></div>
+                    <div className="flex items-baseline gap-2"><Link to={`/hoc-vien/lop/${h.id}`} className="link text-[14px] font-bold">{h.code}</Link><span className="text-[13px] text-dim">{h.tenChuongTrinh ?? h.ma ?? ''}</span><span className="ml-auto text-[13px] tabular-nums text-dim">{h.finishedAt ? ngay(h.finishedAt) : O_TRONG}</span></div>
                     <div className="text-[13px] text-dim">{[h.gvcn, t('{n} HV', { n: h.soHvTungHoc })].filter(Boolean).join(' · ')}</div>
                     {nutLop(h)}
                   </div>
@@ -341,7 +341,7 @@ export default function LuuTruPage() {
                       if (laDai(h)) return c.key === 'hv' ? nhanDai(h) : null;
                       if (c.key === 'hv') return tenHv(h);
                       if (c.key === 'tt') return ttHv(h);
-                      if (c.key === 'lt') return h.loTrinh ? <span className="whitespace-normal">{`FT ${h.loTrinh}`}</span> : <span className="text-slate-500">—</span>;
+                      if (c.key === 'lt') return h.loTrinh ? <span className="whitespace-normal">{`FT ${h.loTrinh}`}</span> : <OTrong />;
                       if (c.key === 'tu') return <span className="tabular-nums">{ngay(h.archivedAt)}</span>;
                       return nutHv(h);
                     }}

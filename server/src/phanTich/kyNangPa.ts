@@ -3,7 +3,7 @@
  * Đếm HỌC VIÊN từ cặp điểm của `capDiemPa`. Khuôn như `hieuQuaPa.ts`: `tinh()` giữ tập cặp của từng ô, bảng đọc độ dài, `oKyNangPa()` mở danh sách bằng
  * chính `tinh()`. Quyền: `docLoc` (`analysis.view`, đúng chi nhánh) — Chuyên viên Xếp lịch, GV, TVV 403.
  */
-import {
+import { chuPhanTram,
   PERMISSIONS, fmtBand, INTERVENTION_KIND_LABEL, KN_LUOT_CUA, NHOM_CHUA, baiId, caseCategoryLabel, khongCoTest, kyNangTheoCt, paTotNhat, xepLoaiPa,
   type DongCap, type InterventionKind, type KyNangPaKq,
 } from '../../../shared/domain/index.ts';
@@ -70,7 +70,7 @@ export function kyNangPa(p: Principal, f: FilterHieuQuaPa): KyNangPaKq {
 
 const NHAN_COT: Record<string, string> = { hv: 'có PA', sau: 'có MT sau', tang: 'tăng điểm', dat: 'đạt kỳ vọng', duoi: 'dưới kỳ vọng' };
 const LOC_COT: Record<string, (c: CapDiem) => boolean> = { hv: () => true, sau: coMtSau, tang: laTang, dat: (c) => coMtSau(c) && c.dat === true };
-export const chuDiem = (d: { lan: string; v: number }, thuong: boolean) => `${d.lan} ${thuong ? `${Math.round(d.v)}%` : fmtBand(d.v)}`;
+export const chuDiem = (d: { lan: string; v: number }, thuong: boolean) => `${d.lan} ${thuong ? chuPhanTram(d.v) : fmtBand(d.v)}`;
 
 /** Danh sách HV của MỘT ô. `dong`: '' · `pa:<loại>` · `nhom:<mã>` · `khong-pa`; `cot`: hv · sau · tang · dat · duoi (chỉ dòng kỹ năng). */
 export function oKyNangPa(p: Principal, f: FilterHieuQuaPa & { kn: string; dong: string; cot: string }):

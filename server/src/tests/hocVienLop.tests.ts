@@ -116,10 +116,10 @@ export async function runHocVienLopTests(t: YThucTestKit) {
     eq(d.ketQuaGanNhat(ft), { chinh: '6.0', lech: '−0.5', dat: false, sos: 'SOS 1', dong1: 'MT2 · kỳ vọng 6.5', dong2: 'Không đạt: L' }, 'Đủ điểm');
     eq(d.ketQuaGanNhat({ ...ft, overall: null, scored: 2, sosLevel: 2, provisional: true,
       belowSkills: [{ skill: 'writing', band: 5.5 }, { skill: 'speaking', band: 6.0 }] }),
-      { chinh: '—', lech: null, dat: false, sos: 'SOS 2', dong1: 'MT2 · kỳ vọng 6.5 · 2/4 kỹ năng có điểm', dong2: 'Không đạt: W S', sosTamThoi: true }, 'Tạm thời');
+      { chinh: '–', lech: null, dat: false, sos: 'SOS 2', dong1: 'MT2 · kỳ vọng 6.5 · 2/4 kỹ năng có điểm', dong2: 'Không đạt: W S', sosTamThoi: true }, 'Tạm thời');
     eq(d.ketQuaGanNhat({ ...ft, overall: 6.5, expectation: 6.0, sosLevel: 0, belowSkills: [] }),
       { chinh: '6.5', lech: null, dat: true, sos: null, dong1: 'MT2 · kỳ vọng 6.0', dong2: null }, 'Đạt: chỉ ✓ nhỏ');
-    eq(d.ketQuaGanNhat(null), { chinh: '—', lech: null, dat: false, sos: null, dong1: 'Chưa có kết quả', dong2: null }, 'Chưa thi');
+    eq(d.ketQuaGanNhat(null), { chinh: '–', lech: null, dat: false, sos: null, dong1: 'Chưa có kết quả', dong2: null }, 'Chưa thi');
   });
 
   check('PR-Qa · §2/§3.6 Kết quả gần nhất lớp thường: "3/4 môn đạt", không "kỳ vọng", không "MT"', () => {

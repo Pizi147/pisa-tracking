@@ -10,7 +10,7 @@
  */
 import { DS_JSON, db, docNho, docKhiMo, docTruocGhi, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
-import { CHU_TOI_THIEU, HAN_HANG, TRAN_CHU_DAI, PERMISSIONS, addDaysIso, daQuaHan, duongHoSoHocVien, hanBaoPh, hanBaoPhHieuLuc } from '../../../shared/domain/index.ts';
+import { ngayNgan, CHU_TOI_THIEU, HAN_HANG, TRAN_CHU_DAI, PERMISSIONS, addDaysIso, daQuaHan, duongHoSoHocVien, hanBaoPh, hanBaoPhHieuLuc } from '../../../shared/domain/index.ts';
 import { can, lopCnHet30, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, conflict, forbidden, notFound, nowIso } from '../util.ts';
 import { coNguoiGhi } from '../platform/ghiDao.ts';
@@ -132,7 +132,7 @@ export function guiTinhHinh(p: Principal, v: { chieu?: unknown; studentIds?: unk
         const nhan = g.gvcn ? [g.gvcn] : [headCua(g.branchId ?? s.branch_id)].filter((u): u is number => !!u);   // N74: một Head — cùng người giữ việc
         for (const uid of nhan) {
           if (uid === p.userId) continue;
-          notify({ nhom: 'viec', userId: uid, kind: 'tinh_hinh', title: `TVV hỏi tình hình học tập · ${s.full_name} · hạn ${hanHoiTinhHinh(homNay).slice(8, 10)}/${hanHoiTinhHinh(homNay).slice(5, 7)}`,
+          notify({ nhom: 'viec', userId: uid, kind: 'tinh_hinh', title: `TVV hỏi tình hình học tập · ${s.full_name} · hạn ${ngayNgan(hanHoiTinhHinh(homNay))}`,
             entityType: 'student', entityId: s.id, dedupKey: `tinh-hinh-hoi:${id}`, duong: `/cong-viec?viec=${encodeURIComponent(`yt_hoi_tinh_hinh:${id}`)}`,
             han: hanHoiTinhHinh(homNay) });
         }

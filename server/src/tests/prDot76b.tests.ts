@@ -182,9 +182,9 @@ export async function runPrDot76bTests({ check, checkAsync, assert, conn, P }: a
       const n = nghiGv(), T = ten(n.x), kq = bo(n);
       bang(n.nt(), [[n.a, 'mo', 2]], 'việc Nhận thông tin');
       const [c] = n.chinh(), [v] = n.viecAd();
-      for (const t of [c, v]) assert(t && ['GVCN', 'Writing'].every((o) => t.note.includes(`- ${o}: `) && t.note.includes('→ chưa có GV mới')) && t.note.includes(T) && !t.note.includes('→ —'), `mô tả: ${t?.note}`);
+      for (const t of [c, v]) assert(t && ['GVCN', 'Writing'].every((o) => t.note.includes(`- ${o}: `) && t.note.includes('→ chưa có GV mới')) && t.note.includes(T) && !t.note.includes('→ –'), `mô tả: ${t?.note}`);
       bang([n.tin(n.ad).length, n.tin(n.bp).length], [1, 1], `tin Admin, BPXL: ${JSON.stringify([n.tin(n.ad), n.tin(n.bp)])}`);
-      assert(!n.tin(n.ad)[0].includes('→ —'), n.tin(n.ad)[0]);
+      assert(!n.tin(n.ad)[0].includes('→ –'), n.tin(n.ad)[0]);
       (tra as any)(n, kq);
       bang([n.nt().filter((r: any) => r[1] === 'mo').length, mo(n.chinh()), mo(n.viecAd()), n.tin(n.ad).length, n.tin(n.bp).length], [0, 0, 0, 0, 0], `trả lại: ${JSON.stringify([n.tin(n.ad), n.tin(n.bp)])}`);
     }));

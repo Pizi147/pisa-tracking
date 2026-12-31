@@ -99,7 +99,7 @@ export async function runPhanTichTests(t: YThucTestKit) {
     eq(d.nhanSoVoiTruoc(3), { chu: '↑3', tone: 'bad' }, '+3');
     eq(d.nhanSoVoiTruoc(-1), { chu: '↓1', tone: 'ok' }, '-1');
     eq(d.nhanSoVoiTruoc(0), { chu: '=', tone: 'muted' }, '0');
-    eq(d.nhanSoVoiTruoc(null), { chu: '—', tone: 'muted' }, 'null');
+    eq(d.nhanSoVoiTruoc(null), { chu: '–', tone: 'muted' }, 'null');
   });
 
   check('PR-Pb · nhanDot / khoaDot / thuTuDot: MT1…MT5, Progress Test, Final Test đúng thứ tự', () => {
