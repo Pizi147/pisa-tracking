@@ -47,7 +47,7 @@ export default function OverviewPage() {
     /* GD-14 (⑧ T1–T7): số bấm được trong bảng = hộp viền (`.o-so-hop`, như Phân tích); số to ô chỉ số giữ dáng chữ. */
     <div className="page tq-v8 o-so-hop space-y-4">
       <DauTrangTq ben={ben} ky={ky}
-        lienKet={lienKetTq(vai === 'ql' && v5.data && !v5.data.lop ? 'qt' : vai, { id: session?.user?.id, cn: branchId, ky: v5.data?.ky, motCn: !!v5.data?.lop })} />
+        lienKet={!v5.data && !v5.error ? [] : lienKetTq(vai === 'ql' && v5.data && !v5.data.lop ? 'qt' : vai, {   /* Đợt 71c (K1-L18): chưa biết một hay nhiều chi nhánh thì để trống, link không đổi dưới con trỏ */ id: session?.user?.id, cn: branchId, ky: v5.data?.ky, motCn: !!v5.data?.lop })} />
       {than}
     </div>
   );

@@ -24,7 +24,7 @@ import { tomTatLuotCuaLop } from '../cham/diemTheoLuot.ts';
 import { lopXemThieuDiem } from '../cham/thieuDiem.ts';
 import { chipBaoCaoPh } from './baoCaoPh.ts';
 import { classProgressMany, lichMtCua, missingForClasses, missingForStudent, mocKetKhoa, type TienDoMoc } from './schedule.ts';
-import { canhBaoTheoHocVien, docViecTheoLop, lan, nhapDiemTheoEm, soEmCanXuLyYThuc, viecHocVienTheoLop } from './dongHocVien.ts';
+import { canhBaoTheoHocVien, docViecTheoLop, lan, demYThucLop, nhapDiemTheoEm, viecHocVienTheoLop } from './dongHocVien.ts';
 import { tiepTheoTheoHocVien } from './loTrinhTiep.ts';
 import { emChuaCoLenh, emChoDuyetChuyenLop } from './lenhChuyen.ts';
 import { daiLop } from './daiChuyenLop.ts';
@@ -304,7 +304,10 @@ function hocVienCuaLop(p: Principal, classId: number, q?: string, ghiDanh?: numb
                FROM enrollments e
                JOIN students s ON s.id = e.student_id
                LEFT JOIN users tv ON tv.id = s.consultant_user_id   -- PANEL-MC (D): TVV dưới tên HV — cùng câu, thêm một cột
-               LEFT JOIN learning_cycles cy ON cy.student_id = s.id AND cy.status = 'active'
+               LEFT JOIN learning_cycles cy ON ${finished
+    /* Đợt 71h: lớp đã kết thúc đọc lộ trình HV học ở lớp này (có bài ở lớp, mới nhất), như Tổng kết lớp; không có bài nào thì lộ trình đang mở. */
+    ? `cy.id = COALESCE((SELECT MAX(x.cycle_id) FROM assessment_attempts x WHERE x.student_id = s.id AND x.class_id = e.class_id),
+                    (SELECT x.id FROM learning_cycles x WHERE x.student_id = s.id AND x.status = 'active'))` : `cy.student_id = s.id AND cy.status = 'active'`}
                LEFT JOIN report_periods sp ON sp.id = cy.start_period_id
                LEFT JOIN report_periods ep ON ep.id = cy.exam_period_id
               WHERE e.class_id = ?`;
@@ -860,7 +863,7 @@ function docTongQuan(p: Principal, classId: number, ckCu: () => unknown): (() =>
   const cuoiKhoa = () => { const s = tomTat(); return !!s && programmeOfClass(classId)?.scoringMode === 'ratio' && mocKetKhoa(s as TienDoMoc, homNay).tuCuoiKhoa && !!em().get(classId)!.length; };
   return [() => docLopTongQuan(classId), () => docPhanCongLop(classId), () => docKyNangLop(classId), () => docDoiChoVaGopY(classId), () => nhapDiemTheoEm(p, [classId], homNay, () => classId),
     /* Huy hiệu Ý thức gồm cả HV tạm dừng: đọc trước, việc của HV đang học dùng lại. */
-    ...docViecTheoLop(p, em, () => listCases(p, { classId }).rows, () => soEmCanXuLyYThuc(p, classId)), () => chipBaoCaoPh(p, classId), em,
+    ...docViecTheoLop(p, em, () => listCases(p, { classId }).rows, () => demYThucLop(p, classId)), () => chipBaoCaoPh(p, classId), em,
     ...(finished ? [() => classProgressMany([classId])] : [tomTat,
       () => { const s = tomTat(), l = lopDayDu().get(classId); return s && daiLop(p, classId, { pr: s as TienDoMoc, ft: l?.is_fast_track === 1, ct: l?.programme_code ?? null }); },
       () => { if (cuoiKhoa()) { ckCu(); cuoiKhoaTheoHocVien(classId, em().get(classId)!); } }, () => cuoiKhoa() && tomTatLuotCuaLop(classId)])];
@@ -945,6 +948,8 @@ function classOverviewThat(p: Principal, classId: number) {
     nhapDiemTheoEm: nhapDiemTheoEm(p, [classId], demoToday(), () => classId),
   });
 
+  const yThuc = demYThucLop(p, classId);
+
   return {
     id: cls.id, code: cls.code, kind: cls.kind, route: cls.route,
     isFastTrack: cls.is_fast_track === 1, startDate: cls.start_date, note: cls.note,
@@ -986,15 +991,15 @@ function classOverviewThat(p: Principal, classId: number) {
      */
     soCaseMo: caseCuaLop.filter((c) => c.status !== 'done' && !c.sauThi && c.studentId !== null && emDangHoc.includes(c.studentId)).length,   // D-01 (N46)
     /** B4: cùng hai số với hộp lớp ở trang Học viên & Lớp (`viecHocVienTheoLop`). */
-    /** Đợt 42b: HV có chip bậc Ý thức (cùng `yThucHop` của Danh sách HV); người không xem Ý thức thì 0. */
-    soHvCoBac: vl.yThucHop.size,
+    /** HV đang có bậc Ý thức (không tính HV chỉ có vi phạm chờ); người không xem Ý thức thì 0. */
+    soHvCoBac: yThuc.coBac,
     soChoDuyet: vl.soChoDuyet.get(classId) ?? 0, soEmQuaHan: vl.soEmQuaHan.get(classId) ?? 0,
     /** Lớp thường ở Cuối khoá / hết khoá: số em có đủ điểm bài Cuối khoá (null ở chặng khác và với FT). */
     cuoiKhoa,
     /** PR-CT: dải Kết thúc khoá / Bàn giao / Sắp nhận (mockup 20 — A, H). Lớp đã kết thúc: không dải. */
     dai: finished ? null : daiLop(p, classId, { pr: summary as TienDoMoc, ft: cls.is_fast_track === 1, ct: cls.programme_code ?? null }),
-    /** Số học viên có vi phạm chưa xử lý quá 5 ngày — dấu ⚠ trên tab Ý thức & Phối hợp (Q15). */
-    canhBaoYThuc: soEmCanXuLyYThuc(p, classId),
+    /** Đợt 71h: bằng số ở tầng Cần xử lý của tab Vi phạm. */
+    canhBaoYThuc: yThuc.canXuLy,
     /** P3 (PTA Plan 25/10): Góp ý hàng tuần gỡ khỏi giao diện — ⋯ › Lịch sử góp ý tuần chỉ hiện khi lớp có góp ý cũ. */
     coGopY: choVaGopY.some((r) => r.gy === 1),
     /** BAO-CAO-PH: tab "Báo cáo PH" + chip đợt (null = chương trình chưa có mẫu / người xem không có quyền) — tính từ lịch, đọc bảng báo cáo chỉ 7 ngày sau hạn. */

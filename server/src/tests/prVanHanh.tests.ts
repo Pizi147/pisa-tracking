@@ -21,7 +21,7 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
   const att: any = await import('../platform/attachments.ts');
   const xoaTK: any = await import('../platform/xoaTaiKhoan.ts');
   const { myWork } = await import('../worklist/mywork.ts');
-  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, voiXacNhan } = await import('../platform/nguCanhRequest.ts');
   const hang = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const ma = async (fn: () => unknown) => { try { await fn(); return 200; } catch (e: any) { return e.status ?? 500; } };
@@ -173,7 +173,7 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
   await checkAsync('VH1-7 · N287: chuyển chi nhánh → giữ việc; hết mọi vai / xoá tài khoản → việc "Chưa giao" + lịch sử; id dùng lại không thừa hưởng người theo dõi', () => thu(async () => {
     const tam = taiKhoan('tam', 'teacher');
     const v = tao(cx, { assigneeUserId: tam.userId });
-    accounts.setRoles(P.admin, tam.userId, [{ role: 'teacher', branches: ['CP'] }]);
+    voiXacNhan(() => accounts.setRoles(P.admin, tam.userId, [{ role: 'teacher', branches: ['CP'] }]));
     assert(mot('SELECT assignee_user_id FROM tasks WHERE id = ?', v.id).assignee_user_id === tam.userId, 'N287: chuyển sang CP → vẫn giữ việc');
     hetVai(tam.userId);
     assert(mot('SELECT assignee_user_id FROM tasks WHERE id = ?', v.id).assignee_user_id === null, 'hết mọi vai → không người phụ trách');
@@ -186,7 +186,7 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     const tam3 = taiKhoan('tam3', 'teacher');
     const toan = mg.createMgmtTask(P.admin, { title: 'Việc toàn hệ thống VH1-7', assigneeUserId: tam3.userId });
     conn.prepare('UPDATE tasks SET branch_id = NULL WHERE id = ?').run(toan.id);   // N226: việc mới luôn có chi nhánh — việc Toàn hệ thống cũ (dữ liệu trước N226)
-    accounts.setRoles(P.admin, tam3.userId, [{ role: 'teacher', branches: ['CP'] }]);
+    voiXacNhan(() => accounts.setRoles(P.admin, tam3.userId, [{ role: 'teacher', branches: ['CP'] }]));
     assert(mot('SELECT assignee_user_id FROM tasks WHERE id = ?', toan.id).assignee_user_id === tam3.userId, 'việc toàn hệ thống giữ người');
     /* id dùng lại (INTEGER PRIMARY KEY không AUTOINCREMENT): xoá dòng việc (đường ghi đảo dùng LOAI_CUA_BANG → donViec) rồi tạo lại cùng id. */
     assert(gv.LOAI_CUA_BANG.tasks === 'van_hanh', 'bảng tasks có loại van_hanh (ghi đảo gọi donViec)');
@@ -285,7 +285,7 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     mg.taoViecLap(addDays(TODAY, 2));
     const nguoi = (k: number) => mot('SELECT assignee_user_id u FROM tasks WHERE lap_goc_id = ? AND lap_ky = ?', goc.id, addDays(TODAY, k)).u;
     assert(nguoi(2) === x.userId, 'giao lại bản tuần này → chỉ kỳ đó; bản sau theo người của việc gốc');
-    accounts.setRoles(P.admin, y.userId, [{ role: 'teacher', branches: ['CP'] }]);
+    voiXacNhan(() => accounts.setRoles(P.admin, y.userId, [{ role: 'teacher', branches: ['CP'] }]));
     xongHet();
     mg.taoViecLap(addDays(TODAY, 3));
     assert(nguoi(3) === x.userId, 'người của việc gốc còn vai → vẫn người đó');
@@ -355,7 +355,7 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     const gvTam = taiKhoan('gvtam', 'teacher');
     const tt = Number(conn.prepare(`INSERT INTO tasks (code, title, kind, branch_id, assignee_user_id, progress, created_by, created_at) VALUES (?, 'Giao GV VH1-16', 'teacher_task', ?, ?, 'not_started', ?, ?)`)
       .run(mg.nextCode(conn), MB, gvTam.userId, ql.userId, new Date().toISOString()).lastInsertRowid);
-    accounts.setRoles(P.admin, gvTam.userId, [{ role: 'teacher', branches: ['CP'] }]);
+    voiXacNhan(() => accounts.setRoles(P.admin, gvTam.userId, [{ role: 'teacher', branches: ['CP'] }]));
     assert(mot('SELECT assignee_user_id u FROM tasks WHERE id = ?', tt).u === gvTam.userId, 'N287: chuyển chi nhánh → vẫn giữ teacher_task');
     hetVai(gvTam.userId);
     assert(mot('SELECT assignee_user_id u FROM tasks WHERE id = ?', tt).u === null, 'N203 #3: teacher_task của người hết vai về Chưa giao (như branch_ops)');
@@ -499,7 +499,7 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
       assert(r.status === 200, `N226 (L-VT1): mọi vai đọc Loại việc để giao việc tay: ${kq(r)}`);
       r = await goi(nhan, 'GET', '/mgmt-tasks');
       assert(r.status === 403, `danh sách Vận hành vẫn 403: ${kq(r)}`);
-      accounts.setRoles(P.admin, td.userId, [{ role: 'consultant', branches: ['CP'] }]);
+      voiXacNhan(() => accounts.setRoles(P.admin, td.userId, [{ role: 'consultant', branches: ['CP'] }]));
       await vao(td.userId);
       r = await goi(td, 'GET', `/mgmt-tasks/${v.id}`);
       assert(r.status === 200, `N287: người được thêm tay chuyển chi nhánh → vẫn mở: ${kq(r)}`);

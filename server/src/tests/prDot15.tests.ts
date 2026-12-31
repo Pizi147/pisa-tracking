@@ -7,7 +7,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 export async function runPrDot15Tests(t: YThucTestKit) {
   const { check, checkAsync, assert, conn, P } = t as any;
   const accounts: any = await import('../platform/accounts.ts');
-  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, voiXacNhan } = await import('../platform/nguCanhRequest.ts');
   const moiTruong: any = await import('../moiTruong.ts');
   /** Mô-đun chưa có → phép kiểm đỏ với câu nói rõ thiếu gì, không sập cả bộ (mẫu `anToan.tests.ts`). */
   const load = async (tep: string): Promise<any> => import(tep).catch((e) =>
@@ -364,7 +364,7 @@ export async function runPrDot15Tests(t: YThucTestKit) {
       thu(() => {
         const cu = tuyen('cu', ['MB', 'BC']); chiCon(cu, moi);
         assert(nhan('MB') === cu, `Head cũ giữ 2 chi nhánh phải giữ việc MB (đang ${nhan('MB')}, cũ ${cu}, mới ${moi})`);
-        accounts.setRoles(P.admin, cu, [{ role: 'manager', branches: ['BC'] }]);
+        voiXacNhan(() => accounts.setRoles(P.admin, cu, [{ role: 'manager', branches: ['BC'] }]));
         assert(nhan('MB') === moi && nhan('BC') === cu, 'gỡ MB khỏi Head cũ → Head mới nhận MB');
       });
       thu(() => {

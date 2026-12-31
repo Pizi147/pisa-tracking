@@ -7,7 +7,7 @@
  * riêng rồi gọi `listCases(p, {})` KHÔNG lọc phạm vi gì để lấy Case — quét mọi Case trong hệ thống, chậm hàng chục giây
  * trên Turso. Xem `.superpowers/sdd/2026-09-22-pr-qa-hoc-vien-lop/task-17-planning-fix-report.md`.
  */
-import { TEN_KHONG_NANG, laMtFt, tenLoaiBai, PERMISSIONS, bacHoacNgoaiThang, mondayOfDate, nhanLoaiXuLy, soThuTuLuot, nhomCuaLoai, vaoChamTest, viecTiepCuaEm, type CaseViec, type NhanYThucEm, type ViecTiepTheo } from '../../../shared/domain/index.ts';
+import { TEN_KHONG_NANG, laChoXuLy, laMtFt, tenLoaiBai, PERMISSIONS, bacHoacNgoaiThang, mondayOfDate, nhanLoaiXuLy, soThuTuLuot, nhomCuaLoai, vaoChamTest, viecTiepCuaEm, type CaseViec, type NhanYThucEm, type ViecTiepTheo } from '../../../shared/domain/index.ts';
 import { DS_JSON, db } from '../db.ts';
 import { activeAt, boVaiBpxl, can, giuOCu, isCoreTeacherOf, type Principal } from '../permissions.ts';
 import { emCoBaoPhChuaLam } from '../yThuc/phoiHop.ts';
@@ -35,9 +35,10 @@ export function canhBaoTheoHocVien(p: Principal, classId: number): Map<number, N
   return out;
 }
 
-/** Số em cần hành động Ý thức (Quá hạn + Bắt buộc) của lớp — huy hiệu ⚠ của tab. */
-export function soEmCanXuLyYThuc(p: Principal, classId: number): number {
-  return canhBaoTheoHocVien(p, classId).size;
+/** Ô Ý thức ở đầu hồ sơ lớp (Đợt 71h): số HV đang có bậc và số HV ở tầng Cần xử lý, cùng tập HV với tab Vi phạm (kể cả Tạm dừng). */
+export function demYThucLop(p: Principal, classId: number): { coBac: number; canXuLy: number } {
+  const em = can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { classId }) ? [...trangThaiYThuc(emCuaLop(classId)).values()] : [];
+  return { coBac: em.filter((x) => x.bac > 0).length, canXuLy: em.filter((x) => [...x.viPham].some(([id, v]) => laChoXuLy(v) && !x.biTra.has(id))).length };
 }
 
 /** `thuTu`: lượt còn nợ SỚM NHẤT (kind + số) — ⋯ dòng em mở panel Nhập điểm lớp đúng lượt (UI-HV-LOP). */

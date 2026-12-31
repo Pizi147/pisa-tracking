@@ -16,7 +16,7 @@ import { useLoiForm } from '../../ui/loiForm.tsx';
 import { NUT_DONG_NHO } from '../../ui/khungPanelChung.ts';
 import { ChonLop, phuLop, tuanHoc } from '../../ui/ChonLop.tsx';
 import {
-  chuanOTarget, cotLuoiNhap, dsLoi, duongDotTest, nhanCotNhap, tuanBatDauMacDinh, type CachDoc, type CotNhap, type VanDeNhap,
+  chuanOTarget, COT_DIEM, cotLuoiNhap, docEmail, docNgayNhap, dsLoi, duongDotTest, nhanCotNhap, tuanBatDauMacDinh, type CachDoc, type CotNhap, type VanDeNhap,
   kyThiCuaChuongTrinh, maLoTrinhNgan, maLoTrinhNhap, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, type CotLuoi, type ViecSeGiao,
 } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -29,9 +29,18 @@ import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 /** Một dòng của lưới: chữ thô như người nhập gõ/dán — máy chủ đọc và kiểm lại (ngày `dd/mm/yyyy`, email, band). */
 /** TVV-THEM: `consultantUserId` không có = theo máy chủ (cột chữ dán / người thêm là TVV); '' = để trống; số = TVV đã chọn. */
 /** N329: `routeTen` = tên lộ trình "Khác" (ô riêng dưới dòng). */
-type Row = Partial<Record<CotNhap | 'consultantUserId' | 'routeTen', string | number | null>> & { [LAN_DAN]?: number };
+type OLuoi = CotNhap | 'consultantUserId' | 'routeTen';
+type Row = Partial<Record<OLuoi, string | number | null>> & { [LAN_DAN]?: number; [CHUA_LAN]?: boolean; [GO_TAY]?: OLuoi[]; [GOC]?: string; cotChuaChac?: boolean };
 /** K4-L10: dòng thuộc lần dán thứ mấy, để "Dòng đầu là tiêu đề?" chỉ đọc lại lần dán cuối. Khoá ký hiệu: đi theo dòng khi sửa ô, không vào JSON gửi máy chủ. */
 const LAN_DAN = Symbol('lan-dan');
+/** 71n: dòng thuộc một lần dán CHƯA CHẮC (sửa từng ô không bỏ, chỉ "Đúng thứ tự cột") — dán lại kèm tiêu đề thì thay được. */
+const CHUA_LAN = Symbol('chua-lan');
+/** 71n: ô người dùng gõ tay — thay dòng thì giữ những ô bảng mới không có. */
+const GO_TAY = Symbol('go-tay');
+/** 71n: nội dung dòng đúng như lúc dán — hai dòng cũ có phải cùng một bản hay không. */
+const GOC = Symbol('goc');
+/** Một lần bảng có tiêu đề thay dòng: `cu` = dòng bị thay, `moi` = dòng mới đã thế chỗ. */
+type DaThay = { lan: number; cu: Row[]; moi: Row[] };
 type PreviewRow = { row: number; issues: VanDeNhap[]; consultantUserId?: number | null };
 type Preview = { rows: PreviewRow[]; issues: VanDeNhap[]; defaultStartWeek?: string | null; tvv?: NguoiTrongDs[]; tvvMacDinh?: number | null;
   monLop?: { k: string; nhan: string }[] | null; coTheDoiMon?: boolean;
@@ -49,7 +58,46 @@ const moiKhoa = () => `intake-${Date.now()}-${Math.random().toString(36).slice(2
 const nhanCot = (n: string) => (/[^\x00-\x7F]/.test(n) ? dich(n) : n);
 /** N239: luôn gửi ô Số lượng MT — trống = thiếu thông tin ở lớp FT, lớp thường thì không (máy chủ: không gửi khoá = mặc định, cho seed / script). Bản sao chỉ để gửi: `gui` giữ đối tượng lưới (RA-LUONG-13). */
 const coSoMt = (r: Row): Row => ({ ...r, soMt: r.soMt ?? '' });
+/** 71n: sửa một trong các ô này = đã soát cột của dòng. */
+const O_SOAT = new Set<keyof Row>([...COT_DIEM, 'target']);
+/** 71n: dán lại kèm tiêu đề thì thay dòng chưa chắc theo TÊN (ô đọc lệch làm ngày sinh / email sai) — trừ khi cả hai ngày sinh hay email đều đọc được mà khác nhau. */
+const tenCua = (r: Row) => String(r.fullName ?? '').trim().toLowerCase();
+const khacNguoi = (a: Row, b: Row, homNay: string) => [(r: Row) => docNgayNhap(r.dob, homNay).iso, (r: Row) => docEmail(r.email).email]
+  .some((doc) => { const x = doc(a), y = doc(b); return !!x && !!y && x !== y; });
 const dongTrong = (r: Row) => Object.values(r).every((v) => !String(v ?? '').trim());
+/** Số ô của dòng cũ có cùng giá trị ở dòng mới — đọc lệch cột thì giá trị vẫn còn, chỉ sai chỗ. */
+const soChung = (cu: Row, moi: Row) => {
+  const con = Object.values(moi).map(String);
+  return Object.values(cu).filter((v) => { const i = con.indexOf(String(v)); if (i >= 0) con.splice(i, 1); return i >= 0; }).length;
+};
+/** 71n: bảng CÓ tiêu đề thay dòng chưa chắc — ghép một-một theo tên trên TOÀN lưới (dòng giống nhất trước, hoà thì lần dán sau). Thay thêm bản ở lần dán khác
+ *  chỉ khi nội dung dán giống hệt. Ô gõ tay mà bảng mới không có thì chép sang; cùng tên mà khác nội dung thì không biết của ai — để trống cho người nhập thấy. */
+function thayDongChuaChac(giu: Row[], them: Row[], homNay: string): { moi: Row[]; cu: Row[]; theCho: Row[] } {
+  const moi = them.map((x) => ({ ...x })), thay = new Set<Row>();
+  const cho = giu.filter((x) => x[CHUA_LAN]).reverse();   // lần dán sau đứng trước
+  const hop = (x: Row, r: Row) => !thay.has(x) && tenCua(x) === tenCua(r) && !khacNguoi(x, r, homNay);
+  const khacNoiDung = new Set(cho.filter((x) => cho.some((y) => tenCua(y) === tenCua(x) && y[GOC] !== x[GOC])).map(tenCua));
+  const chep = (cu: Row, r: Row) => {
+    if (khacNoiDung.has(tenCua(cu))) return;
+    for (const k of cu[GO_TAY] ?? []) {
+      if (String(r[k] ?? '').trim() || (k === 'consultantUserId' && (r as Record<string, unknown>).consultant)) continue;
+      r[k] = cu[k];
+      r[GO_TAY] = [...(r[GO_TAY] ?? []), k];
+    }
+  };
+  const cap: [Row, Row][] = [];
+  for (const r of moi) {
+    const ds = cho.filter((x) => hop(x, r));
+    if (!ds.length) continue;
+    const cu = ds.reduce((a, b) => (soChung(b, r) > soChung(a, r) ? b : a));
+    thay.add(cu); cap.push([r, cu]); chep(cu, r);
+  }
+  for (const [r, cu] of cap) {
+    const lan = new Set([cu[LAN_DAN]]);
+    for (const x of cho) if (x[GOC] === cu[GOC] && !lan.has(x[LAN_DAN]) && hop(x, r)) { thay.add(x); lan.add(x[LAN_DAN]); chep(x, r); }
+  }
+  return { moi, cu: giu.filter((x) => thay.has(x)), theCho: cap.map(([r]) => r) };
+}
 
 /* Bề rộng cột theo M2 (px). Cột Tình trạng do panel vẽ, không nằm trong `cotLuoiNhap`. */
 const RONG: Partial<Record<CotNhap, number>> = {
@@ -142,8 +190,13 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
   const loiLo = dsLoi([{ khoa: 'lop', nhan: t('Thêm vào lớp'), chon: true }], { lop: classId });
   const [pasteText, setPasteText] = useState('');
   /* PR-NT: giữ nội dung vừa dán + cách đã đọc để đổi cách đọc (tiêu đề ↔ học viên) mà không phải dán lại. */
-  const [daDan, setDaDan] = useState<{ text: string; cach: CachDoc | null } | null>(null);
+  const [daDan, setDaDan] = useState<{ text: string; cach: CachDoc | null; lan: number } | null>(null);
   const lanDan = useRef(0);
+  /** 71n: dòng đã bị bảng có tiêu đề thay, theo lần dán đã thay chúng — "Đã thay n dòng · Hoàn tác" ngay trên lưới. */
+  const [daThay, setDaThay] = useState<DaThay[]>([]);
+  const thayNay = useRef(daThay); thayNay.current = daThay;
+  /** 71n: cột của lần dán CÓ tiêu đề gần nhất ở lớp này — lần sau dán không tiêu đề thì máy chủ đọc theo đó. */
+  const cotTruoc = useRef<CachDoc['cot'] | undefined>(undefined);
   // Khoá idempotency giữ nguyên trong một lần thêm (bấm hai lần / thử lại sau lỗi mạng không tạo trùng); thêm xong thì đổi khoá.
   const idempotencyKey = useRef(moiKhoa());
   /** N205 A05: các dòng ĐẦU TIÊN gửi theo khoá đang giữ — máy chủ báo lô đó đã lưu (409 `loTruoc`) thì bỏ đúng các dòng ấy khỏi lưới. */
@@ -172,17 +225,37 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
     doiLuoi((rs) => (rs.length > 1 ? rs.filter((_, j) => j !== i) : [{}])); setMoDong(null);
     if (!dongTrong(cu)) toast.hoanTac(t('Đã bỏ dòng {n}', { n: i + 1 }), () => doiLuoi((rs) => [...rs.slice(0, i), cu, ...rs.slice(i)]), { key: 'them-hv-bo-dong' });
   };
-  const setCell = (i: number, key: keyof Row, v: string) => doiLuoi((rs) => rs.map((r, j) => (j === i ? { ...r, [key]: v } : r)));
+  const setCell = (i: number, key: OLuoi, v: string) => doiLuoi((rs) => rs.map((r, j) => (j === i
+    ? { ...r, [key]: v, [GO_TAY]: [...new Set([...(r[GO_TAY] ?? []), key])], ...(O_SOAT.has(key) ? { cotChuaChac: undefined } : {}) } : r)));
+  /* 71n: dòng cũ trở lại; dòng mới đã thế chỗ mà chưa ai sửa (còn nguyên đối tượng) thì bỏ. */
+  const hoanThay = () => {
+    const bo = new Set(daThay.flatMap((x) => x.moi));
+    doiLuoi((rs) => [...daThay.flatMap((x) => x.cu), ...rs.filter((x) => !bo.has(x) && !dongTrong(x))]);
+    setDaThay([]); setMoDong(null);
+  };
+  /* 71n: nút "Đúng thứ tự cột" chỉ gỡ MỘT lần dán — lần chưa chắc gần nhất; còn lần khác thì nút hiện tiếp. */
+  const lanCho = Math.max(0, ...rows.filter((r) => r.cotChuaChac).map((r) => r[LAN_DAN] ?? 0));
+  const dongCho = rows.flatMap((r, i) => (r[LAN_DAN] === lanCho ? [i + 1] : []));
+  const noiLan = lanCho !== daDan?.lan || rows.some((r) => r.cotChuaChac && r[LAN_DAN] !== lanCho);
 
   const handlePaste = async (text: string, coTieuDe?: boolean) => {
     if (!text.trim()) return;
     try {
-      const r = await api.post<{ rows: Row[]; cotBoQua: string[]; cach: CachDoc | null }>('/intake/parse', { text, classId, coTieuDe });
+      const r = await api.post<{ rows: Row[]; cotBoQua: string[]; cach: CachDoc | null }>('/intake/parse', { text, classId, coTieuDe, cotTruoc: cotTruoc.current });
       if (!r.rows.length) { toast.push('error', t('Không đọc được dòng nào từ nội dung đã dán.')); return; }
       /* K4-L10: nối xuống dưới dòng đang có; đọc lại (`coTieuDe`) thì thay đúng các dòng của lần dán đó. */
       const lan = coTieuDe === undefined ? ++lanDan.current : lanDan.current;
-      doiLuoi((rs) => [...rs.filter((x) => !dongTrong(x) && x[LAN_DAN] !== lan), ...r.rows.map((x) => ({ ...x, [LAN_DAN]: lan }))]);
-      setMoDong(null); setKetQua(null); setPasteText(''); setDaDan({ text, cach: r.cach });
+      if (r.cach?.coTieuDe) cotTruoc.current = r.cach.cot; else if (coTieuDe === false) cotTruoc.current = undefined;
+      /* 71n: đọc lại chính lần dán này thì dòng nó đã thay trở lại trước, rồi mới xét thay tiếp. */
+      const traLai = thayNay.current.filter((x) => x.lan === lan).flatMap((x) => x.cu);
+      const giu = [...traLai, ...luoiNay.current.filter((x) => !dongTrong(x) && x[LAN_DAN] !== lan)];
+      const them: Row[] = r.rows.map((x) => ({ ...x, [LAN_DAN]: lan, [CHUA_LAN]: !!x.cotChuaChac, [GOC]: JSON.stringify(Object.entries(x).sort()) }));
+      const { moi, cu, theCho } = r.cach?.coTieuDe ? thayDongChuaChac(giu, them, homNay) : { moi: them, cu: [], theCho: [] };
+      const sau = [...giu.filter((x) => !cu.includes(x)), ...moi];
+      luoiNay.current = sau;
+      thayNay.current = [...thayNay.current.filter((x) => x.lan !== lan), ...(cu.length ? [{ lan, cu, moi: theCho }] : [])];
+      doiLuoi(() => sau); setDaThay(thayNay.current);
+      setMoDong(null); setKetQua(null); setPasteText(''); setDaDan({ text, cach: r.cach, lan });
     } catch (e: any) { toast.push('error', e.message); }
   };
   const cach = daDan?.cach ?? null;
@@ -235,7 +308,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
       doiLuoi((rs) => { const con = rs.filter((x) => !daThem.has(x)); return con.length ? con : [{}]; });
       setMoDong(null);
       setKetQua(r);
-      if (r.added > 0) { onDone(); setDaDan(null); classes.reload(); }   // A2-22: chip lớp đếm lại số em sau khi thêm
+      if (r.added > 0) { onDone(); setDaDan(null); setDaThay([]); classes.reload(); }   // A2-22: chip lớp đếm lại số em sau khi thêm
       /* R2 C5: thêm nhầm lô → Hoàn tác = cả lô vào Thùng rác; toast sau đó có Hoàn tác (khôi phục) như Xoá học viên. */
       if (r.added > 0 && r.nhap) {
         const key = `nhap-hv-${r.nhap}`;
@@ -261,7 +334,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
         const daThem = new Set(loDaGui.current.filter((_, j) => truoc.hangDaThem.includes(j + 1)));
         idempotencyKey.current = moiKhoa(); loDaGui.current = null;
         doiLuoi((rs) => { const con = rs.filter((x) => !daThem.has(x)); return con.length ? con : [{}]; });
-        if (truoc.added > 0) { onDone(); classes.reload(); }
+        if (truoc.added > 0) { onDone(); setDaThay([]); classes.reload(); }
         toast.push('info', t('Nhóm gửi trước đã lưu {n} học viên — kiểm lại lưới rồi bấm Thêm lần nữa.', { n: truoc.added }));
       } else if (giao !== undefined) throw e;   // hộp báo giao việc ở lại, hiện lỗi + Thử lại
       else toast.push('error', e.message);        // giữ nguyên lưới + khoá (lô có thể đã lưu): thử lại không tạo trùng
@@ -307,7 +380,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
             {classes.error && !classes.data ? <LoiTaiNho id={lf.oId('lop')} chu={t('Không tải được lớp.')} onRetry={classes.reload} className="" /> :
             <ChonLop ariaLabel={t('Thêm vào lớp')} {...lf.o(loiLo, 'lop')} value={classId} khongKhop={classes.data ? undefined : t('Đang tải…')}
               onChange={(id) => {
-                setClassId(id); setStartWeek(''); setKetQua(null); setPreview(null); setDaDan(null); setMon(null); setMonCfg(null);
+                setClassId(id); cotTruoc.current = undefined; setStartWeek(''); setKetQua(null); setPreview(null); setDaDan(null); setDaThay([]); setMon(null); setMonCfg(null);
                 /* TVV-THEM: đổi lớp = có thể đổi chi nhánh → bỏ TVV đã chọn, theo mặc định của lớp mới. */
                 setTvv({ ds: [], dong: [], macDinh: null }); doiLuoi((rs) => rs.map(({ consultantUserId: _bo, ...r }) => r));
               }}
@@ -355,6 +428,9 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
             <p className="m-0">
               {cach.coTieuDe
                 ? <>{t('Đã đọc theo dòng tiêu đề')}{cach.boQua.length ? ` · ${t('bỏ qua cột {ds}', { ds: cach.boQua.join(', ') })}` : ''}.</>
+                : cach.theoLanTruoc ? <>{t('Đã đọc theo cột của lần dán trước: {ds}.', { ds: cach.thuTu.map((k) => dich(nhanCotNhap(k))).join(' · ') })}{' '}
+                  <button type="button" className="link flex min-h-[44px] items-center appearance-none border-0 bg-transparent p-0 text-xs align-baseline sm:mr-3 sm:inline-flex sm:min-h-0"
+                    onClick={() => void handlePaste(daDan.text, false)}>{t('Theo mẫu chung')}</button></>
                 : <>{t('Đã đọc theo mẫu Excel chung: {ds}.', { ds: cach.thuTu.map((k) => dich(nhanCotNhap(k))).join(' · ') })}{cach.boQua.length ? ` ${t('Lớp thường bỏ qua cột {ds}.', { ds: cach.boQua.join(', ') })}` : ''}</>}
               {' '}
               <button type="button" className="link flex min-h-[44px] items-center appearance-none border-0 bg-transparent p-0 text-xs align-baseline sm:inline-flex sm:min-h-0"
@@ -365,6 +441,24 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
             {cach.thua > 0 && <p className="m-0 text-soon">{t('Mỗi dòng dư {n} ô ở cuối — đã bỏ. Kiểm lại thứ tự cột.', { n: cach.thua })}</p>}
             {cach.thieu > 0 && <p className="m-0 text-slate-400">{t('{n} cột cuối để trống — điền thêm trên lưới nếu cần.', { n: cach.thieu })}</p>}
           </div>
+        )}
+
+        {daThay.length > 0 && (
+          <p className="m-0 text-xs text-slate-300" role="status">
+            {t('Đã thay {n} dòng', { n: daThay.reduce((a, x) => a + x.cu.length, 0) })} ·{' '}
+            <button type="button" className="link flex min-h-[44px] items-center appearance-none border-0 bg-transparent p-0 text-xs align-baseline sm:inline-flex sm:min-h-0"
+              onClick={hoanThay}>{t('Hoàn tác')}</button>
+          </p>
+        )}
+
+        {/* 71n: dòng đọc theo vị trí mà có điểm — không "sẵn sàng" tới khi người nhập soát. */}
+        {lanCho > 0 && (
+          <p className="m-0 text-xs text-soon" role="status">
+            {noiLan && <>{t('Dòng {ds}', { ds: dongCho.length > 2 && dongCho[dongCho.length - 1] - dongCho[0] === dongCho.length - 1 ? `${dongCho[0]}–${dongCho[dongCho.length - 1]}` : dongCho.join(', ') })}: </>}
+            {t('Chưa chắc cột điểm — kiểm từng dòng, hoặc dán lại kèm dòng tiêu đề.')}{' '}
+            <button type="button" className="link flex min-h-[44px] items-center appearance-none border-0 bg-transparent p-0 text-xs align-baseline sm:inline-flex sm:min-h-0"
+              onClick={() => doiLuoi((rs) => rs.map((r) => (r[LAN_DAN] === lanCho ? { ...r, cotChuaChac: undefined, [CHUA_LAN]: false } : r)))}>{t('Đúng thứ tự cột')}</button>
+          </p>
         )}
 
         {ketQua && ketQua.added > 0 && (

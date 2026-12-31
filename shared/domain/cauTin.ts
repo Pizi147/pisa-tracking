@@ -85,7 +85,7 @@ const DAU: Record<LoaiTinChuong, [BieuTuongTin, MauTin]> = {
 const DAU_BO = new RegExp(`^(?:${['Việc mới', 'Đến lượt bạn', 'Mọi việc con đã xong', 'Đề nghị hạn mới', 'Quá hạn', 'Khẩn cấp', 'Sắp tới giờ hạn', 'Có kết quả', 'Xong', 'Dừng hẳn', 'Đã bỏ việc', 'Đổi người phụ trách', 'Đã hoàn tác giao việc', 'Việc về lại bạn',
   'Vi phạm mới', 'Nhắc nhở mới', 'Yêu cầu xử lý', 'Cần xử lý', 'Không xử lý vi phạm', 'Vi phạm bị trả lại', 'Lần xử lý bị trả lại', 'Cần làm lại bàn giao', 'HV mới', 'Nhận xét Speaking chấm chéo', 'TVV hỏi tình hình học tập',
   'GVCN đã trả lời tình hình học tập', 'GV đã sửa', 'GV đã trả lời', 'GV đã xoá vi phạm', 'GVCN đã thu hồi', 'TVV đã rút yêu cầu', 'GVCN đã rút yêu cầu', 'Gửi lại, không sửa',
-  '.+ (?:trả lời bình luận|bình luận|nhắc bạn trong bình luận|đã thả cảm xúc|đã sửa kết quả|đã bỏ hoàn thành|đã xong|đã xoá việc)'].join('|')})$`);
+  '.+ (?:trả lời bình luận|bình luận|nhắc bạn trong bình luận|đã thả cảm xúc|đã sửa kết quả(?: thi thật)?|đã bỏ hoàn thành|đã xong|đã xoá việc)'].join('|')})$`);
 const DOAN_HAN = /^(?:hạn|trước|ghi nhận hoặc xử lý trước) (?:\d{2}:\d{2} )?(?:T\d |CN )?\d{2}\/\d{2}/;
 
 type Tach = { dau: string; viec: string; hv: string | null; ghi: string | null };
@@ -94,7 +94,7 @@ function tach(n: TinHien, tieuDe = n.title ?? ''): Tach {
   const title = tieuDe.replace(/^Việc được giao cho bạn: /, 'Việc mới · ')   // tin gửi trước Đợt 25
     .replace(/^Phối hợp xong · SOS · /, 'Xong · Phối hợp SOS · ');   // Đợt 42a: hết bước mà còn Case → "Phối hợp SOS đã xong"
   const doan = title.split(' · '), dau = doan[0];
-  if (doan.length > 1 && DAU_BO.test(dau)) doan.shift();
+  if (doan.length > 1 && (DAU_BO.test(dau) || (n.loai === 'sua_xong' && / đã /.test(dau)))) doan.shift();   // Đợt 71c (K1-L06): "A đã sửa hạn, đổi phụ trách…" câu đầu đã nói
   let ghi: string | null = null;
   const con = doan.flatMap((d) => {
     if (DOAN_HAN.test(d) || /^ghi ["“]/.test(d) || d === n.ten_boi) return [];
@@ -171,6 +171,10 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
 
   /* N565: tên GV đã nghỉ, lớp nào thiếu đứng ngay hàng dưới, không để tên người xoá tài khoản chiếm chỗ. */
   if (n.kind === 'nghi_chua_nguoi') return ra(nguyen, null, mau_(than));
+
+  /* Đợt 71c (K1-L17): Case tự đóng khi HV Tạm dừng; tin gửi trước Đợt 62 ghi "vào Thùng rác". */
+  const dong = n.dedup_key?.startsWith('case-tam-dung:') && /^Case (.+?) (đã đóng|vào Thùng rác)(?: · |$)/.exec(n.title ?? '');
+  if (dong) return ra(dong[2] === 'đã đóng' ? t('**Case {x}** đã đóng, HV tạm dừng', { x: dich(dong[1]) }) : t('**Case {x}** vào Thùng rác, HV tạm dừng', { x: dich(dong[1]) }), hv, mau_(n.lop), { bieuTuong: 'dung', mau: 'vang' });
 
   switch (d.loai) {
     case 'giao': return cua(ai ? t('**{x}** giao bạn', { x: ai }) : t('Việc mới'));
@@ -285,6 +289,7 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
     }
     case 'sua_xong': {
       const m = /^(.+?) (đã .+)$/.exec(x.dau);
+      if (hv && m?.[2] === 'đã sửa kết quả thi thật') return ra(t('**{x}** · Sửa kết quả thi thật', { x: hv }), null, mau_(n.lop, ai ?? m[1]));
       return m && / · /.test(n.title) ? ra(`**${ai ?? m[1]}** ${dich(m[2])}`, null, mau_(viecHv)) : nguyenChu();
     }
   }
@@ -297,6 +302,8 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
   if (cauViec) {
     const hop = d.loai === 'hop_kq' || d.loai === 'hop_doi' || d.loai === 'hop_huy';
     if (nhieu) return biet(cauViec(hop ? t('{n} cuộc họp', { n: d.ds.length }) : t('{n} việc', { n: d.ds.length })));
+    /* Đợt 71c (K1-L16): "Huỷ họp · {HV}" không có tên việc riêng. */
+    if (d.loai === 'hop_huy' && hv && /^Huỷ họp · /.test(n.title ?? '')) return biet(t('**Họp với {x}** đã huỷ', { x: hv }));
     const r = biet(cauViec(x.viec || nguyen), [], {}, hv);
     return than && (d.loai === 'doi_nguoi' || d.loai === 'hop_doi') ? { ...r, duoi: [...r.duoi, ...mau_(than)] } : r;
   }

@@ -6,7 +6,7 @@ import { HopNeo } from '../../ui/HopNeo.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { ChonKyNang } from './ProfilePage.tsx';
-import { nhanDaChuyen } from './XoaTaiKhoanPanel.tsx';
+import { BangDoiVai, nhanDaChuyen, type ViecDoiVai } from './XoaTaiKhoanPanel.tsx';
 import { SuaVaiChiNhanh, capTuTaiKhoan, khoaVai, loiThieuChiNhanh, payloadVai, type CapVai } from './SuaVaiChiNhanh.tsx';
 import { roleLabel } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -19,7 +19,7 @@ type Branch = { code: string; name: string };
  * ≥ 640 px mở `HopNeo` ngay dưới ô, điện thoại mở `KhungPanel` toàn màn. Bấm ngoài / Esc: chưa đổi → đóng; đã đổi → hỏi một lần ngay trong hộp.
  * Lưu: chờ máy chủ, lỗi thì GIỮ hộp + lựa chọn, báo lỗi trong hộp; xong → toast Hoàn tác (gửi lại giá trị cũ).
  */
-export function SuaTaiDong({ nhan, tieuDe, ten, mat, daDoi, loiTruoc, onMo, onLuu, vien = false, phu, children }: {
+export function SuaTaiDong({ nhan, tieuDe, ten, mat, daDoi, loiTruoc, onMo, onLuu, vien = false, phu, nutLuu, children }: {
   nhan: string; tieuDe: string; ten: string; mat: ReactNode; daDoi: boolean;
   /** GD-17b (mockup ⑩ K2): "ô có viền = bấm là sửa" — viền luôn hiện (Chương trình, như Chi nhánh); không có thì viền khi rê. */
   vien?: boolean;
@@ -27,7 +27,9 @@ export function SuaTaiDong({ nhan, tieuDe, ten, mat, daDoi, loiTruoc, onMo, onLu
   phu?: ReactNode;
   /** Lỗi chặn trước khi gửi (vd vai thiếu chi nhánh) — có thì nút Lưu không gửi. */
   loiTruoc: boolean;
-  onMo: () => void; onLuu: () => Promise<void>; children: ReactNode;
+  /** `onLuu` trả `false`: chưa lưu, đang hỏi ngay trong hộp; `nutLuu` = chữ nút đồng ý. */
+  nutLuu?: string;
+  onMo: () => void; onLuu: () => Promise<void | boolean>; children: ReactNode;
 }) {
   const dienThoai = useDienThoai();
   const o = useRef<HTMLButtonElement>(null);
@@ -41,7 +43,7 @@ export function SuaTaiDong({ nhan, tieuDe, ten, mat, daDoi, loiTruoc, onMo, onLu
     if (busy || loiTruoc) return;
     if (!daDoi) { dong(); return; }
     setBusy(true); setLoi(null);
-    try { await onLuu(); dong(); } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
+    try { if (await onLuu() !== false) dong(); } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
   };
   const chan = (
     <div className="flex flex-wrap items-center gap-2 border-t pt-3" style={{ borderColor: 'var(--line)' }}>
@@ -52,7 +54,7 @@ export function SuaTaiDong({ nhan, tieuDe, ten, mat, daDoi, loiTruoc, onMo, onLu
       </>) : (<>
         <span className="flex-1" />
         <button type="button" className="btn btn-sm max-sm:min-h-[44px]" disabled={busy} onClick={ngoai}>{daDoi ? t('Huỷ thay đổi') : t('Đóng')}</button>
-        <button type="button" className="btn btn-sm btn-primary max-sm:min-h-[44px]" disabled={busy} onClick={luu}>{busy ? t('Đang lưu…') : t('Lưu')}</button>
+        <button type="button" className="btn btn-sm btn-primary max-sm:min-h-[44px]" disabled={busy} onClick={luu}>{busy ? t('Đang lưu…') : nutLuu ?? t('Lưu')}</button>
       </>)}
     </div>
   );
@@ -88,53 +90,76 @@ export function SuaTaiDong({ nhan, tieuDe, ten, mat, daDoi, loiTruoc, onMo, onLu
   );
 }
 
+type KqVai = { nhatKyId?: number; chuyen?: Parameters<typeof nhanDaChuyen>[0] };
+/**
+ * Lưu vai một tài khoản, dùng chung cho ô tại dòng và panel Sửa tài khoản (Đợt 71k). Việc đổi người thì máy chủ hỏi kèm bảng: `luu` trả `false`, hiện `bang`, bấm lần nữa
+ * mới lưu; vai đổi tiếp thì bảng cũ mất. Lưu xong có toast Hoàn tác. `daLuu` gọi sau khi lưu và sau khi hoàn tác (`lai` = đã về vai cũ).
+ */
+export function useLuuVai(u: { id: number; fullName: string }, branches: Branch[], ds: CapVai[], daLuu: (lai: boolean) => void) {
+  const toast = useToast();
+  const [hoi, setHoi] = useState<{ khoa: string; viec: ViecDoiVai } | null>(null);
+  const bang = hoi?.khoa === khoaVai(ds) ? hoi.viec : null;
+  /* K8-10: toast ghi TÊN chi nhánh như chip của bảng (không mã). */
+  const moTa = ds.map((g) => `${dich(roleLabel(g.role))}${g.branches.size ? ` · ${[...g.branches].map((c) => branches.find((b) => b.code === c)?.name ?? c).join(', ')}` : ''}`).join('; ') || t('không vai');
+  const luu = async (goc: CapVai[]): Promise<boolean> => {
+    let kq: KqVai;
+    try { kq = await api.put<KqVai>(`/admin/accounts/${u.id}/roles`, { roles: payloadVai(ds) }, { hoi: async () => !!bang }); }
+    catch (e: any) {
+      if (!e?.huy || !e.details?.viec) throw e;
+      setHoi({ khoa: khoaVai(ds), viec: e.details.viec });
+      return false;
+    }
+    setHoi(null);
+    daLuu(false);
+    const daChuyen = nhanDaChuyen(kq?.chuyen);   // E-5: gỡ hết vai → báo số Case / PA đã tự chuyển
+    const loi = (e: any) => toast.push('error', e?.message ?? t('Không hoàn tác được'));
+    /* E-4: có `nhatKyId` → Hoàn tác phía máy chủ: cấp lại vai cũ VÀ trả việc đã chuyển mà chưa ai sửa tiếp (≤ 15 phút). Nếu chính lần hoàn tác lại chuyển việc
+       (vd lần đổi đó đã THÊM chi nhánh) → nêu số đã chuyển và cho Hoàn tác tiếp. */
+    const hoanTac = (id: number): void => {
+      api.post<{ nhatKyIdMoi?: number | null; chuyenMoi?: KqVai['chuyen'] }>(`/admin/accounts/${u.id}/roles/hoan-tac`, { nhatKyId: id })
+        .then((r) => {
+          daLuu(true);
+          const moi = nhanDaChuyen(r?.chuyenMoi), nd = t('Đã hoàn tác vai {ten}', { ten: u.fullName });
+          if (moi && r?.nhatKyIdMoi) toast.hoanTac(`${nd} · ${moi}`, () => hoanTac(r.nhatKyIdMoi!), { key: `vai-${u.id}-${r.nhatKyIdMoi}` });
+          else toast.push('ok', moi ? `${nd} · ${moi}` : nd);
+        })
+        .catch(loi);
+    };
+    toast.hoanTac(`${t('Đã đổi vai {ten}: {vai}', { ten: u.fullName, vai: moTa })}${daChuyen ? ` · ${daChuyen}` : ''}`, () => {
+      if (kq?.nhatKyId) hoanTac(kq.nhatKyId);
+      else api.put(`/admin/accounts/${u.id}/roles`, { roles: payloadVai(goc) })
+        .then(() => { daLuu(true); toast.push('ok', t('Đã hoàn tác vai {ten}', { ten: u.fullName })); })
+        .catch(loi);
+    }, { key: `vai-${u.id}` });
+    return true;
+  };
+  return { bang, luu, boHoi: () => setHoi(null) };
+}
+
 /** Ô "Vai trò · chi nhánh" của một tài khoản — đổi tại dòng (`PUT /admin/accounts/:id/roles`, luật máy chủ cũ: không tự gỡ / gỡ Quản trị cuối). */
 export function OVaiTaiDong({ u, branches, loiCn, laMinh, mat, onDaLuu }: {
   u: TaiKhoan; branches: Branch[]; laMinh: boolean; mat: ReactNode; onDaLuu: () => void;
   /** Rà ngoài 01 B5: danh mục chi nhánh lỗi → lỗi + Thử lại ngay trên ô chọn chi nhánh (không hiện như "không có chi nhánh"). */
   loiCn?: ReactNode;
 }) {
-  const toast = useToast();
   const { reload: taiPhien } = useSession();
   /* Đổi vai của chính mình → tải lại phiên (menu, Góc nhìn theo vai mới) — không đợi F5. */
   const daLuu = () => { onDaLuu(); if (laMinh) void taiPhien(); };
   const [ds, setDs] = useState<CapVai[]>([]);
   const goc = capTuTaiKhoan(u.roles);
   const loi = loiThieuChiNhanh(ds);
-  /* K8-10: toast ghi TÊN chi nhánh như chip của bảng (không mã). */
-  const moTa = (x: CapVai[]) => x.map((g) => `${dich(roleLabel(g.role))}${g.branches.size ? ` · ${[...g.branches].map((c) => branches.find((b) => b.code === c)?.name ?? c).join(', ')}` : ''}`).join('; ') || t('không vai');
+  const { bang, luu, boHoi } = useLuuVai(u, branches, ds, daLuu);
   return (
     <SuaTaiDong nhan={t('Đổi vai trò · chi nhánh')} tieuDe={t('Vai trò · chi nhánh')} ten={u.fullName} mat={mat}
       daDoi={khoaVai(ds) !== khoaVai(goc)} loiTruoc={loi.length > 0}
-      onMo={() => setDs(capTuTaiKhoan(u.roles))}
-      onLuu={async () => {
-        const kq = await api.put<{ nhatKyId?: number; chuyen?: Parameters<typeof nhanDaChuyen>[0] }>(`/admin/accounts/${u.id}/roles`, { roles: payloadVai(ds) });
-        daLuu();
-        const daChuyen = nhanDaChuyen(kq?.chuyen);   // E-5: gỡ hết vai → báo số Case / PA đã tự chuyển
-        /* E-4: có `nhatKyId` → Hoàn tác phía máy chủ: cấp lại vai cũ VÀ trả việc đã chuyển mà chưa ai sửa tiếp (≤ 15 phút). Nếu chính lần hoàn tác lại chuyển việc
-           (vd lần đổi đó đã THÊM chi nhánh) → nêu số đã chuyển và cho Hoàn tác tiếp. */
-        const hoanTac = (id: number): void => {
-          api.post<{ nhatKyIdMoi?: number | null; chuyenMoi?: Parameters<typeof nhanDaChuyen>[0] }>(`/admin/accounts/${u.id}/roles/hoan-tac`, { nhatKyId: id })
-            .then((r) => {
-              daLuu();
-              const moi = nhanDaChuyen(r?.chuyenMoi), nd = t('Đã hoàn tác vai {ten}', { ten: u.fullName });
-              if (moi && r?.nhatKyIdMoi) toast.hoanTac(`${nd} · ${moi}`, () => hoanTac(r.nhatKyIdMoi!), { key: `vai-${u.id}-${r.nhatKyIdMoi}` });
-              else toast.push('ok', moi ? `${nd} · ${moi}` : nd);
-            })
-            .catch((e: any) => toast.push('error', e?.message ?? t('Không hoàn tác được')));
-        };
-        toast.hoanTac(`${t('Đã đổi vai {ten}: {vai}', { ten: u.fullName, vai: moTa(ds) })}${daChuyen ? ` · ${daChuyen}` : ''}`, () => {
-          if (kq?.nhatKyId) hoanTac(kq.nhatKyId);
-          else api.put(`/admin/accounts/${u.id}/roles`, { roles: payloadVai(goc) })
-            .then(() => { daLuu(); toast.push('ok', t('Đã hoàn tác vai {ten}', { ten: u.fullName })); })
-            .catch((e: any) => toast.push('error', e?.message ?? t('Không hoàn tác được')));
-        }, { key: `vai-${u.id}` });
-      }}>
+      onMo={() => { setDs(capTuTaiKhoan(u.roles)); boHoi(); }}
+      nutLuu={bang ? t('Vẫn lưu') : undefined} onLuu={() => luu(goc)}>
       {loiCn}
       <SuaVaiChiNhanh value={ds} onChange={setDs} branches={branches} qtCuaMinh={laMinh}
         loiHang={(i) => loi.find((x) => x.i === i)?.lyDo} />
       <button type="button" className="btn btn-sm justify-self-start max-sm:min-h-[44px]"
         onClick={() => setDs([...ds, { role: 'teacher', branches: new Set() }])}>{t('+ Thêm vai trò')}</button>
+      {bang && <BangDoiVai viec={bang} />}
     </SuaTaiDong>
   );
 }

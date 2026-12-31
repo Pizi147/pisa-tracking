@@ -103,10 +103,12 @@ export function HopBoChu({ viec, tieuDe, than, nut, onO, onBo }: { viec?: string
 }
 
 /** Xác nhận rõ ràng cho thao tác không dùng autosave (chuyển lớp, cảnh báo, import, đổi quyền). */
-export function ConfirmDialog({ open, onClose, onConfirm, title, body, confirmLabel = t('Xác nhận'), danger, busy, closeLabel = t('Đóng'), z, confirmDisabled, confirmTitle, daSua, busyLabel = t('Đang xử lý…'), khoa }: {
+export function ConfirmDialog({ open, onClose, onConfirm, title, body, confirmLabel = t('Xác nhận'), danger, busy, closeLabel = t('Đóng'), onKhong, z, confirmDisabled, confirmTitle, daSua, busyLabel = t('Đang xử lý…'), khoa }: {
   open: boolean; onClose: () => void; onConfirm: () => void; title: string;
   body: ReactNode; confirmLabel?: string; danger?: boolean; busy?: boolean;
   closeLabel?: string; z?: string;
+  /** Nút không làm có nghĩa riêng ("Giữ bản đó"), khác Esc / ✕ / nền. */
+  onKhong?: () => void;
   /** Nút xác nhận mờ (ví dụ ô lý do bắt buộc còn trống). */
   confirmDisabled?: boolean;
   /** Tooltip nút xác nhận — nói vì sao đang mờ (ví dụ câu lỗi của ô lý do). */
@@ -125,7 +127,7 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, body, confirmLa
     <Modal open={open} onClose={dong} title={title} width="max-w-md" z={z}
       footer={
         <>
-          <button className="btn min-h-[44px] sm:min-h-0" onClick={dong} disabled={busy}>{closeLabel}</button>
+          <button className="btn min-h-[44px] sm:min-h-0" onClick={onKhong ?? dong} disabled={busy}>{closeLabel}</button>
           <button className={`btn min-h-[44px] sm:min-h-0 ${danger ? 'btn-danger' : 'btn-primary'} ${khoa === undefined ? '' : 'nut-khoa-giay'}`} onClick={onConfirm} disabled={busy || confirmDisabled || !!khoa} title={confirmDisabled ? confirmTitle : undefined}>
             {busy ? busyLabel : confirmLabel}{khoa && !busy ? ` · ${khoa}s` : ''}
           </button>

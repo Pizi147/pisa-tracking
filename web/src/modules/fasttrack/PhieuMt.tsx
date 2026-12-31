@@ -20,9 +20,11 @@ import { useLoiForm } from '../../ui/loiForm.tsx';
 import { TheYeuCau } from '../duyet/TheYeuCau.tsx';
 import { guiHuyDiem } from '../cham/huyDiem.ts';
 import { HopThaoTacMt } from './HopThaoTacMt.tsx';
+import { baoXepCoHoanTac } from '../test/keHoach/hoanTacXep.ts';
 import { DongThoiGianLuot, dongLuot, type DongLuot, type LichSuCase } from './DongThoiGianLuot.tsx';
 import {
-  DeadlinePill, coDiemChinhThuc, lyDoChiDoc, useSaveScore, type Cell, type SaveOpts, type SavePatch,
+  DeadlinePill, coDiemChinhThuc, diemLucMoCua, lyDoChiDoc, useSaveScore, type Cell, type SaveOpts, type SavePatch,
+  laTrungChu,
 } from './ScoreEntry.tsx';
 import { KY_NANG_LON, useODiem, type KyNangLon, type LichKn } from './ODiemLon.tsx';
 import { nguCanhChiTiet, type KetThucHop } from './HopNhapDiem.tsx';
@@ -257,13 +259,14 @@ export function PhieuMt({ id, kn: knUrl, onDoiLuot, emTiep, panel }: {
   const passed: boolean | null = d.result.evaluable ? d.result.sosLevel === 0 : null;
 
   /* OV-13k: "Nhận xét GV phụ trách" / nhóm ô S — đường riêng, không đụng điểm hay nhận xét người chấm. */
-  const luuPhuTrach = async (body: { nhanXetPhuTrach?: string | null; nhomNguyenNhan?: string[] }): Promise<boolean> => {
+  const luuPhuTrach = async (body: { nhanXetPhuTrach?: string | null; nhanXetLucMo?: string | null; nhomNguyenNhan?: string[] }): Promise<boolean> => {
     try {
       await api.put(`/attempts/${d.id}/scores/speaking/phu-trach`, body);
       invalidate('/my-work'); invalidate('/cases'); invalidate('/students');
       reload();
       return true;
     } catch (e: any) {
+      if (laTrungChu(e)) throw e;   // Đợt 71c: người khác vừa sửa → ô hiện hai bản
       /* Câu lỗi của máy chủ (như `useSaveScore`); ô giữ chữ đang gõ + "Chưa lưu — thử lại". */
       toast.push('error', `${t('Nhận xét GV phụ trách')}: ${e?.message ?? t('Không lưu được')}`);
       return false;
@@ -554,7 +557,8 @@ export function PhieuMt({ id, kn: knUrl, onDoiLuot, emTiep, panel }: {
       {deadlineOpen && <DeadlineModal onClose={() => setDeadlineOpen(false)} detail={d} onDone={reload} />}
       {hopTt && (
         <HopThaoTacMt key={`${hopTt.t}:${hopTt.c.skill}`} thaoTac={hopTt.t} attemptId={d.id} skill={hopTt.r.skill} ct={null} laThuong={false}
-          quanLy={d.viewer.canPlanWeek} gvcn={d.viewer.laGvcn} row={{ periodId: hopTt.r.periodId, weekStart: hopTt.r.weekStart, deadline: hopTt.r.deadline, vangRa: hopTt.c.vangRa, sit: hopTt.r.sitStatus }}
+          quanLy={d.viewer.canPlanWeek} gvcn={d.viewer.laGvcn} row={{ periodId: hopTt.r.periodId, weekStart: hopTt.r.weekStart, deadline: hopTt.r.deadline, vangRa: hopTt.c.vangRa, sit: hopTt.r.sitStatus,
+            diemLucMo: Object.fromEntries(d.cells.filter((c) => c.assessedSkill === hopTt.r.skill).map((c) => [c.skill, diemLucMoCua(c)])) }}
           hocVien={d.student.name} lop={d.classCode} onClose={() => setHopTt(null)} onDone={reload} />
       )}
       {deNghi && <TraLoiDeNghiModal row={deNghi} detail={d} onClose={() => setDeNghi(null)} onDone={reload} />}
@@ -766,7 +770,7 @@ function knHop(d: Detail): KnO {
 function NhanXetKn({ k, attemptId, cells, save, phuTrach }: {
   k: KyNangLon; attemptId: number; cells: Cell[]; save: (skill: string, patch: SavePatch) => Promise<boolean | 'trung'>;
   /** OV-13k: người xem là GV phụ trách S / GVCN / QL — ghi "Nhận xét GV phụ trách", sửa nhóm ô S (đường riêng). */
-  phuTrach: ((body: { nhanXetPhuTrach?: string | null; nhomNguyenNhan?: string[] }) => Promise<boolean>) | null;
+  phuTrach: ((body: { nhanXetPhuTrach?: string | null; nhanXetLucMo?: string | null; nhomNguyenNhan?: string[] }) => Promise<boolean>) | null;
 }) {
   const toi = useSession().session?.user?.id;
   const o = (s: string) => cells.find((c) => c.skill === s);
@@ -780,7 +784,7 @@ function NhanXetKn({ k, attemptId, cells, save, phuTrach }: {
     if (sua(c) && !nhomSua) {
       return (
         <div key={c.skill} className="min-w-0 space-y-2.5">
-          <ONhanXet nhan={nhan} phu={phu(c)} kyNang={c.skill} toiDa={TRAN_CHU.nhanXetMt} giaTri={c.nhanXet ?? null} nenCo={nenCo(c)} mau={canNhom(c) ? MAU_MO_TA_CASE : null} onLuu={(v) => save(c.skill, { nhanXet: v }).then((r) => r === true)} />
+          <ONhanXet nhan={nhan} phu={phu(c)} kyNang={c.skill} toiDa={TRAN_CHU.nhanXetMt} giaTri={c.nhanXet ?? null} nenCo={nenCo(c)} mau={canNhom(c) ? MAU_MO_TA_CASE : null} onLuu={(v, mo) => save(c.skill, { nhanXet: v, nhanXetLucMo: mo }).then((r) => r === true)} />
           {canNhom(c) && <NhomTaiCho skill={c.skill} giaTri={c.nhomNguyenNhan ?? []} onLuu={(v) => save(c.skill, { nhomNguyenNhan: v }).then((r) => r === true)} />}
         </div>
       );
@@ -816,7 +820,7 @@ function NhanXetKn({ k, attemptId, cells, save, phuTrach }: {
   const pt = s.nhanXetPhuTrach ?? null;
   /* GV phụ trách TỰ chấm: nhận xét của họ là nhận xét người chấm — không có ô thứ hai. */
   const nxPt = ptXem ? (
-    <ONhanXet nhan={t('Nhận xét GV phụ trách')} phu={pt?.ten ?? null} toiDa={TRAN_CHU.nhanXetMt} giaTri={pt?.chu ?? null} mau={canNhom(s) ? MAU_MO_TA_CASE : null} onLuu={(v) => phuTrach!({ nhanXetPhuTrach: v })} />
+    <ONhanXet nhan={t('Nhận xét GV phụ trách')} phu={pt?.ten ?? null} toiDa={TRAN_CHU.nhanXetMt} giaTri={pt?.chu ?? null} mau={canNhom(s) ? MAU_MO_TA_CASE : null} onLuu={(v, mo) => phuTrach!({ nhanXetPhuTrach: v, nhanXetLucMo: mo })} />
   ) : pt ? (
     <div className="min-w-0">
       <div className="flex items-baseline gap-2 text-xs text-slate-400">
@@ -1196,10 +1200,10 @@ function DeadlineModal({ onClose, detail, onDone }: {
     if (value) { lf.bam(); if (loi.length) return; }
     setBusy(true); setLoiMay(null);
     try {
-      await api.post(`/attempts/${detail.id}/deadline`, { deadline: value, reason });
+      const r = await api.post<{ dao?: number }>(`/attempts/${detail.id}/deadline`, { deadline: value, reason, hoanTac: true });
       invalidate('/attempts'); invalidate('/tong-quan');
       onDone(); onClose();
-      toast.push('ok', value ? t('Đã dời hạn chấm cả đợt tới {fmtDate}', { fmtDate: fmtDate(value) }) : t('Đã quay lại hạn mặc định'));
+      baoXepCoHoanTac(toast, [r?.dao], 'ok', value ? t('Đã dời hạn chấm cả đợt tới {fmtDate}', { fmtDate: fmtDate(value) }) : t('Đã quay lại hạn mặc định'), onDone);
     } catch (e: any) { setLoiMay(e.message); } finally { setBusy(false); }
   };
 

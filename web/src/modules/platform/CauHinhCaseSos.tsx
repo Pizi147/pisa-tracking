@@ -7,6 +7,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { BoLocDoan, ErrorState, Forbidden, Skeleton } from '../../ui/ui.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { ConfirmDialog } from '../../ui/Drawer.tsx';
+import { boChuRoi } from '../../ui/khungPanelChung.ts';
 import { fmtDateTime } from '../../lib/format.ts';
 import { t } from '@shared/i18n/index.ts';
 import type { LoaiCauHinh, MocSos, NguyenNhan, PhuongAn, ThayDoi } from '@shared/domain/index.ts';
@@ -91,9 +92,9 @@ export function CauHinhCaseSos() {
     <div className="grid gap-4" data-hd="cau-hinh-case-sos">
       <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5">
         <h2 className="m-0 text-lg font-bold text-slate-100">Case &amp; SOS</h2>
-        <BoLocDoan v8 ariaLabel={t('Danh sách')} value={ds} onChange={setDs}
+        <BoLocDoan v8 ariaLabel={t('Danh sách')} value={ds} onChange={(v) => boChuRoi(() => setDs(v))}
           muc={[{ key: 'nn', nhan: t('Nguyên nhân') }, { key: 'pa', nhan: t('Phương án') }, { key: 'moc', nhan: t('Mốc SOS') }]} />
-        {ds !== 'pa' && <BoLocDoan v8 ariaLabel={t('Loại lớp')} value={ben} onChange={setBen}
+        {ds !== 'pa' && <BoLocDoan v8 ariaLabel={t('Loại lớp')} value={ben} onChange={(v) => boChuRoi(() => setBen(v))}
           muc={[{ key: 'ft', nhan: 'Fast Track' }, { key: 'thuong', nhan: t('Lớp thường') }]} />}
         <span className="flex items-center gap-1 text-[13px] text-slate-400 sm:ml-auto">
           {t('Áp cho Case / SOS sinh sau')}
@@ -111,7 +112,7 @@ export function CauHinhCaseSos() {
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0">
-          {ds === 'nn' && <BangNguyenNhan {...chung} ben={ben} />}
+          {ds === 'nn' && <BangNguyenNhan key={ben} {...chung} ben={ben} />}
           {ds === 'pa' && <BangPhuongAn {...chung} />}
           {ds === 'moc' && (ben === 'ft' ? <MocSosFt {...chung} /> : <MocSosThuong {...chung} />)}
         </div>

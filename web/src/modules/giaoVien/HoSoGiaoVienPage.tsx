@@ -136,7 +136,7 @@ export function HoSoGiaoVienPage() {
               </button>
             )}
             <NutLuat label={t('Kỳ xem')} phai>
-              {t('Chọn hai tuần bất kỳ; mặc định 4 tuần tới tuần này. % đúng hạn · Chưa làm: việc / bài Test có hạn trong kỳ (bấm % xem Đúng hạn · Làm muộn · Chưa làm). Tab Học thuật cũng theo kỳ.')}
+              {t('Chọn hai tuần bất kỳ; mặc định 4 tuần tới tuần này. % đúng hạn · Quá hạn: việc / bài Test có hạn trong kỳ (bấm % xem Đúng hạn · Làm muộn · Quá hạn). Tab Học thuật cũng theo kỳ.')}
               {!gv.laChinhMinh && data.phamVi.chiNhanh && <> {t('Head đang xem · chỉ tính lớp, Case, yêu cầu ở {cn}', { cn: data.phamVi.chiNhanh.join(', ') })}.</>}
             </NutLuat>
             {coNutViec && (
@@ -281,16 +281,17 @@ function DaiDungHan({ id, cs, ky, phamVi }: { id: number; cs: ApiCs; ky: string;
   const nhanDai = phamVi ? `${t('Đúng hạn trong kỳ')} · ${phamVi}` : t('Đúng hạn trong kỳ');
   /* PT-SO-LOI (PTA 12/11): `tt` = tab mở sẵn của panel (`BangLuotPanel` đọc từ nguồn). */
   const nguonO = (cot: string, tt: 'dung' | 'chua') => `/giao-vien/${id}/chi-so/o?cot=${cot}&${ky}&tt=${tt}`;
+  const cho = cs.loading ? '…' : '—';   // K4-L16: kỳ sai thì không tải gì — không giả vờ đang tải
   if (cs.error) return <ErrorState message={cs.error.message} hint={cs.error.hint} status={cs.error.status} onRetry={cs.reload} />;
   if (d && d.viecDungHan.k !== 'so' && d.diemDungHan.k !== 'so') {
     return <DaiChiSoMong nhan={nhanDai}><ODai nhan={<span className="text-dim">{t('Chưa có số liệu trong kỳ')}</span>} /></DaiChiSoMong>;
   }
   const nhom = (ten: string, cot: 'viec-dung-han' | 'cham-diem', o: OPtGv | undefined) => [
     <ODai key={`${cot}-n`} nhom nhan={ten} phu={phamVi && cot === 'viec-dung-han' ? t('Phạm vi: {cn}', { cn: phamVi }) : undefined} />,
-    <ODai key={`${cot}-pt`} nhan={t('% đúng hạn')}>{d ? <PhanTram gon x={tyLeGv(o)} nguon={nguonO(cot, 'dung')} tieuDe={`${ten} · ${t('% đúng hạn')}`} /> : <SoTinh n="…" />}</ODai>,
-    <ODai key={`${cot}-chua`} nhan={t('Chưa làm')}>
-      {!d ? <SoTinh n="…" /> : o?.k === 'so'
-        ? <OSo giaTri={o.chua ?? 0} className={o.chua ? 'text-bad' : ''} nguon={nguonO(cot, 'chua')} tieuDe={`${ten} · ${t('Chưa làm')}`} />
+    <ODai key={`${cot}-pt`} nhan={t('% đúng hạn')}>{d ? <PhanTram gon x={tyLeGv(o)} nguon={nguonO(cot, 'dung')} tieuDe={`${ten} · ${t('% đúng hạn')}`} /> : <SoTinh n={cho} />}</ODai>,
+    <ODai key={`${cot}-chua`} nhan={t('Quá hạn')}>
+      {!d ? <SoTinh n={cho} /> : o?.k === 'so'
+        ? <OSo giaTri={o.chua ?? 0} className={o.chua ? 'text-bad' : ''} nguon={nguonO(cot, 'chua')} tieuDe={`${ten} · ${t('Quá hạn')}`} />
         : <SoTinh n="—" />}
     </ODai>,
   ];
@@ -477,16 +478,17 @@ function KhoiHocThuat({ data, cs, ky }: { data: HoSo; cs: ApiCs; ky: string }) {
   const ft = khung === 'ft';
   const kq = d ? d.ketQuaTheoKyNang.filter((x) => x.khung === khung).reduce<TyLeV5 | null>((a, x) => cong(a, x.o.k === 'so' ? { dat: x.o.dung, mau: x.o.tong } : null), null) : null;
   const thi = d && d.thiThat.k === 'so' ? d.thiThat : null;
+  const cho = cs.loading ? '…' : '—';   // K4-L16
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <DaiChiSoMong nhan={t('Học thuật trong kỳ')} className="min-w-0 flex-1">
           <ODai nhan={ft ? t('Đạt kỳ vọng Test') : t('Đạt Test')} phu={tuMau(kq, t('lượt'))}>
-            {d ? <PhanTram gon x={kq} nguon={nguonCs(`ket-qua:${khung}`)} tieuDe={ft ? t('Đạt kỳ vọng Test') : t('Đạt Test')} /> : <SoTinh n="…" />}
+            {d ? <PhanTram gon x={kq} nguon={nguonCs(`ket-qua:${khung}`)} tieuDe={ft ? t('Đạt kỳ vọng Test') : t('Đạt Test')} /> : <SoTinh n={cho} />}
           </ODai>
           {ft && d?.tienBo.k !== 'na' && (
             <ODai nhan={t('Tiến bộ')} phu={tuMau(tyLeGv(d?.tienBo), t('lượt'))}>
-              {d ? <PhanTram gon x={tyLeGv(d.tienBo)} nguon={nguonCs('tien-bo')} tieuDe={t('HV tiến bộ')} /> : <SoTinh n="…" />}
+              {d ? <PhanTram gon x={tyLeGv(d.tienBo)} nguon={nguonCs('tien-bo')} tieuDe={t('HV tiến bộ')} /> : <SoTinh n={cho} />}
             </ODai>
           )}
           {/* GIỮ thao tác dải cũ (ô "Case có PA" · PA cải thiện n/m → panel `pa-hieu-qua`, theo kỳ, FT) — mockup không vẽ; đặt ở dải Học thuật (số theo kỳ). */}
@@ -514,7 +516,7 @@ function KhoiHocThuat({ data, cs, ky }: { data: HoSo; cs: ApiCs; ky: string }) {
           </NutLuat>
         </span>
       </div>
-      <Card bodyClass="p-0 o-so-hop">
+      {(d || cs.loading || cs.error) && <Card bodyClass="p-0 o-so-hop">
         {cs.error ? <ErrorState message={cs.error.message} hint={cs.error.hint} status={cs.error.status} onRetry={cs.reload} />
           : !d ? <Skeleton rows={3} className="p-4" />
           : (
@@ -523,7 +525,7 @@ function KhoiHocThuat({ data, cs, ky }: { data: HoSo; cs: ApiCs; ky: string }) {
               <BangLop data={data} d={d} ky={ky} khung={khung} />
             </div>
           )}
-      </Card>
+      </Card>}
     </div>
   );
 }

@@ -31,7 +31,7 @@ export async function runPrN287Tests(t: YThucTestKit) {
   const { giaoCuaDong, mondayOfDate, tuanChonDuoc } = await import('../../../shared/domain/index.ts') as any;
   const { LUOT_SAU_THI_SQL } = await import('../students/tamDung.ts');
   const { myWork } = await import('../worklist/mywork.ts') as any;
-  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, voiXacNhan } = await import('../platform/nguCanhRequest.ts');
   const ql = P.mbManager; const gvcn = P.coreTeacher; const lop = classId('MB FT 101');
   const MB = mot('SELECT branch_id AS b FROM classes WHERE id = ?', lop).b as number;
   const CP = mot("SELECT id FROM branches WHERE code = 'CP'").id as number;
@@ -164,7 +164,7 @@ export async function runPrN287Tests(t: YThucTestKit) {
       conn.prepare("UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE id = ?").run(id);
       conn.prepare('INSERT INTO viec_xong_nguoi (khoa, nguoi, xong, cn) VALUES (?, ?, ?, ?)').run(`bao-ph:${id}`, uid, TODAY, MB);
       giao(P.admin, 'bao_ph', id, xaBpxl.userId); xoaNho();
-      if (!tay) { accounts.setRoles(P.admin, uid, [{ role: 'consultant', branches: ['CP'] }]); xoaNho(); }
+      if (!tay) { voiXacNhan(() => accounts.setRoles(P.admin, uid, [{ role: 'consultant', branches: ['CP'] }])); xoaNho(); }
       const kq = await ma(() => bp.moLaiBaoPh(loadPrincipal(uid), id, { traVe: false }));
       assert(kq === (tay ? 200 : 403), `${tay ? 'chọn tay' : 'mặc định'}: ${kq}`);
     }
@@ -379,8 +379,8 @@ export async function runPrN287Tests(t: YThucTestKit) {
     xoaNho();
     const v = vh.createMgmtTask(ql, { title: 'NHDN việc giao', assigneeUserId: xaGv.userId, branchId: MB, due: addDays(TODAY, 2), theoDoiIds: [tvv.userId] });
     assert(dong(gd, 'van_hanh', v.id) && dong(tvv, 'van_hanh', v.id), 'cả hai đang theo dõi');
-    accounts.setRoles(P.admin, gd.userId, [{ role: 'branch_director', branches: ['CP'] }]);
-    accounts.setRoles(P.admin, tvv.userId, [{ role: 'consultant', branches: ['CP'] }]);
+    voiXacNhan(() => accounts.setRoles(P.admin, gd.userId, [{ role: 'branch_director', branches: ['CP'] }]));
+    voiXacNhan(() => accounts.setRoles(P.admin, tvv.userId, [{ role: 'consultant', branches: ['CP'] }]));
     assert(!dong(loadPrincipal(gd.userId), 'van_hanh', v.id), 'GĐCN đã chuyển: thôi theo dõi');
     assert(dong(loadPrincipal(tvv.userId), 'van_hanh', v.id), 'người thêm tay: vẫn thấy');
   }));
@@ -390,7 +390,7 @@ export async function runPrN287Tests(t: YThucTestKit) {
     const vai = taiKhoan('gdvai', 'branch_director', 'MB'); const tay = taiKhoan('tvvtay', 'consultant', 'MB');
     for (const [u, nguon] of [[vai, 'head'], [tay, 'tay']] as const) {
       conn.prepare("INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('phoi_hop', ?, ?, ?, NULL, ?)").run(id, u.userId, nguon, `${TODAY}T08:00:00.000Z`);
-      accounts.setRoles(P.admin, u.userId, [{ role: u === vai ? 'branch_director' : 'consultant', branches: ['CP'] }]);
+      voiXacNhan(() => accounts.setRoles(P.admin, u.userId, [{ role: u === vai ? 'branch_director' : 'consultant', branches: ['CP'] }]));
     }
     xoaNho();
     const doc = (u: any) => { const p = loadPrincipal(u.userId); return Promise.all([ma(() => tuyen.kiemXemTuyen(p, { loai: 'phoi_hop', khoa: String(luot) })), ma(() => bl.congBinhLuan(p, 'sos', luot))]); };
@@ -471,7 +471,7 @@ export async function runPrN287Tests(t: YThucTestKit) {
   /* PTA 20/12: mở chi nhánh chỉ cho người được CHỌN TAY; người từng làm bước rồi rời chi nhánh giữ như trước PR. */
   const docViet = (uid: number, luot: number) => { xoaNho(); const p = loadPrincipal(uid); const k = { loai: 'phoi_hop', khoa: String(luot) } as any;
     return Promise.all([ma(() => ty.dungTuyen(p, k)), ma(() => bl.congBinhLuan(p, 'sos', luot)), ma(() => bl.vietBinhLuan(p, 'sos', luot, { noiDung: 'NHDN thử' }))]); };
-  const roiMB = (uid: number, role: string) => accounts.setRoles(P.admin, uid, [{ role, branches: ['CP'] }]);
+  const roiMB = (uid: number, role: string) => voiXacNhan(() => accounts.setRoles(P.admin, uid, [{ role, branches: ['CP'] }]));
   const lamXong = (id: number, uid: number) => conn.prepare("UPDATE sos_coordination_actions SET status = 'done', performed_by = ?, performed_on = ?, updated_at = ? WHERE id = ?").run(uid, TODAY, `${TODAY}T08:00:00.000Z`, id);
   await checkAsync('N287-29 · người từng làm bước (không được giao tay) đã rời chi nhánh: không đọc tuyến, không đọc / viết bình luận; còn ở chi nhánh: đọc, viết được', () => thu(async () => {
     const { id, luot } = luotSos(); const cu = taiKhoan('tunglam', 'consultant', 'MB');

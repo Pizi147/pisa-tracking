@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useToast } from '../../ui/Toast.tsx';
 import { HangTab } from '../../ui/HangTab.tsx';
 import { invalidate } from '../../lib/api.ts';
 import { AccountsAdmin } from './AccountsAdmin.tsx';
@@ -53,6 +55,15 @@ export default function AdminPage() {
   const tab = tabs.find((x) => x.key === params.get('tab'))?.key ?? tabs[0].key;
   /* Đổi tab: bỏ bộ lọc của tab cũ (bộ lọc Tài khoản cũng ở URL), thêm một mục lịch sử để Quay lại về tab trước. */
   const setTab = (k: (typeof TABS)[number]['key']) => setParams(k === tabs[0].key ? {} : { tab: k });
+  /* K10-L14: địa chỉ trỏ tab không có quyền → báo, về tab đầu (cùng câu với Phân tích). */
+  const toast = useToast();
+  const biChan = tab !== params.get('tab') && TABS.some((x) => x.key === params.get('tab'));
+  useEffect(() => {
+    if (!biChan) return;
+    toast.push('info', t('Không xem được tab này — đang mở {tab}', { tab: tabs[0].label }), { key: 'tab-chan' });
+    setParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [biChan]);
 
   return (
     <div className="page space-y-4">

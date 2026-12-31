@@ -31,7 +31,7 @@ import { DongThoiGianLuot } from './DongThoiGianLuot.tsx';
 import { LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { DauKetQua, lopKq } from '../../ui/BieuTuong.tsx';
-import { lyDoChiDoc, moDuoc, suaDuoc, type Cell, type SaveOpts, type SavePatch } from './ScoreEntry.tsx';
+import { diemLucMoCua, lyDoChiDoc, moDuoc, suaDuoc, type Cell, type SaveOpts, type SavePatch } from './ScoreEntry.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { NguonDich } from '../../ui/ChuDich.tsx';
 
@@ -40,12 +40,20 @@ export type NguCanhHop = {
   tenHv: string; lop: string | null; luot: string; kyVong?: number | null; mt0?: boolean;
   /** Band của task Writing còn lại (ô W1 ↔ W2) — dòng "Task 2 chưa có". */
   bandTaskKia?: number | null;
+  /** Đợt 71e: điểm task kia — ghi "-" cất cả hai task, máy chủ hỏi khi người khác vừa chấm. */
+  diemLucMoKia?: Record<string, (number | null)[]>;
   /** UI-LICH-TUAN: lượt của ô — có thì ô đã có điểm hiện "Lịch sử" (ai nhập / sửa, lúc nào) ngay trong hộp. */
   attemptId?: number;
   /** L4 (13/11): lượt KHÔNG chấm chéo (Progress / Final…) — "Người chấm" S chọn được mọi nhân viên. Mặc định (lưới FT: Mock, MT0) = chấm chéo, chỉ GV có kỹ năng S — cùng nhóm máy chủ (`gvChamHopLe`) và nút "GV chấm S" đầu cột. */
   khongCheo?: boolean;
   /** AUDIT-1611 A1-16: lượt MT cũ — GVCN / QL nhập được mọi kỹ năng (T22); ô không phải kỹ năng mình dạy thì hộp ghi "Bạn nhập hộ". */
   mtCu?: boolean;
+};
+
+/** Phần của task Writing kia trong ngữ cảnh hộp; ô khác Writing → trống. */
+export const nguCanhTaskKia = (skill: string, oCua: (k: 'writing1' | 'writing2') => Cell | undefined): Pick<NguCanhHop, 'bandTaskKia' | 'diemLucMoKia'> => {
+  const kia = skill === 'writing1' ? 'writing2' : skill === 'writing2' ? 'writing1' : null, o = kia ? oCua(kia) : undefined;
+  return kia ? { bandTaskKia: o?.band ?? null, ...(o ? { diemLucMoKia: { [kia]: diemLucMoCua(o) } } : {}) } : {};
 };
 
 /**
@@ -305,7 +313,7 @@ export function NutNhanXet({ tenMon, phu, giaTri, lon = false, dau = false, onLu
   /** P14 DICH: ô của nhận xét (lượt × môn) — hộp có nút "Dịch" cho nhận xét đã lưu. */
   nguon?: NguonDich | null;
   /** Ném lỗi khi máy chủ từ chối — hộp hiện câu lỗi, giữ chữ đã gõ. */
-  onLuu: (v: string | null) => Promise<boolean>;
+  onLuu: (v: string | null, /** Đợt 71e: chữ lúc mở. */ lucMo: string | null) => Promise<boolean>;
 }) {
   const [neo, setNeo] = useState<HTMLButtonElement | null>(null);
   const [mo, setMo] = useState(false);

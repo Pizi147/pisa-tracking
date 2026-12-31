@@ -171,7 +171,7 @@ export function baoRoiLenh(p: Principal, sid: number, lenhId: number, luc: strin
   /* N569: Admin có tin "Đã huỷ" của lần chuyển vì chính lần này → một tin Cập nhật thay nó; Admin vừa nhận việc của hẹn thì chỉ có tin việc mới. */
   const cl = viecChinhCuaLenh(lenhId), chinh = docViecChinh(h.loai, [h.khoa]).get(h.khoa)?.id, giao = coTinTu(chinh, luc, true);
   const biet2 = new Set([...h.nhan, ...(chinh ? docCon(chinh).map((x) => x.u) : [])]);   // còn liên quan tới hẹn mới; người khác giữ tin "Đã huỷ", "Dừng hẳn"
-  const huy = !cl ? [] : (db().prepare(`DELETE FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND created_at >= ? AND title LIKE 'Đã huỷ%' AND user_id IN (SELECT value FROM json_each(?)) RETURNING user_id AS u`).all(...khoang(`nt-ad:${cl}`), luc, J([...biet2])) as { u: number }[]).map((r) => r.u);
+  const huy = !cl ? [] : (db().prepare(`DELETE FROM notifications WHERE (dedup_key >= ? AND dedup_key < ? OR dedup_key = ?) AND created_at >= ? AND title LIKE 'Đã huỷ%' AND user_id IN (SELECT value FROM json_each(?)) RETURNING user_id AS u`).all(...khoang(`nt-ad:${cl}`), `lenh_huy:${lenhId}`, luc, J([...biet2])) as { u: number }[]).map((r) => r.u);
   huy.push(...boTinDung(cl, luc, biet2));
   const coTin = new Set(docTin({ ...h, luc }).map((x) => x.u));
   baoCapNhatHen(p, khoaTin(h), [h.dat, ...biet, ...thay.map((r) => r.u), ...doiKhoaCapNhat(`lenh:${lenhId}`, khoaTin(h)), ...huy.filter((u) => !coTin.has(u))].filter((u) => !giao.has(u)), sid, `${TEN[h.loai]} · ${hocVien(sid).ten}`, doiCua(cu, h));

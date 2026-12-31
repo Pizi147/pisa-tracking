@@ -528,14 +528,14 @@ export async function runPrEnTests(t: any) {
     assert(i18n.dichMau('vi', 'quá hạn 3 ngày') === 'quá hạn 3 ngày', 'VI giữ nguyên');
   });
 
-  check('DON-CHU · tiền tố chữ máy chủ ghép từ dữ liệu ("Hệ thống: …", "Kết quả tuần: …") + đơn vị "tuần" / "Lịch" dịch đúng', () => {
+  check('DON-CHU · tiền tố chữ máy chủ ghép từ dữ liệu ("Hệ thống: …", "Kết quả PA: …") + đơn vị "tuần" / "Lịch" dịch đúng', () => {
     const d = (s: string) => i18n.dichMau('en', s);
     for (const [vi, en] of [
       ['Hệ thống: Vắng — dấu "-" trong tuần Test · đề nghị W2 OCT', 'System: Absent — "-" in the test week · requested W2 OCT'],
-      ['Kết quả tuần: Tiến bộ rõ', 'Weekly result: Clear progress'],
+      ['Kết quả PA: Tiến bộ rõ', 'PA result: Clear progress'],
       ['tuần', 'weeks'], ['Lịch', 'Schedule'], ['Tutor · đến lúc thi', 'Tutor · until the exam'],
     ]) assert(d(vi) === en, `"${vi}" → "${d(vi)}"`);
-    assert(d('Kết quả tuần: Tiến bộ rõ — HV tự gõ') === 'Weekly result: Clear progress — HV tự gõ', 'chữ người gõ giữ nguyên');
+    assert(d('Kết quả PA: Tiến bộ rõ — HV tự gõ') === 'PA result: Clear progress — HV tự gõ', 'chữ người gõ giữ nguyên');
   });
 }
 

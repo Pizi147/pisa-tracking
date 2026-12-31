@@ -19,6 +19,7 @@ import { isRatioCycle } from '../normal/regular.ts';
 import { cauEmailTrung, emailDangDung } from '../students/emailHocVien.ts';
 import { apMonDangKy, boMonThuong, duocDoiMon, type TomTatMon } from '../fasttrack/monDangKy.ts';
 import { trongLoTheoDoi } from '../worklist/giaoViec.ts';
+import { goTinVeBaoPh, veLeadBaoPh, viecBaoPhTheoLuat } from '../yThuc/baoPhTvv.ts';
 import { dauVaoCua, type DauVaoFt } from '../loTrinh/dauVao.ts';
 
 /**
@@ -393,11 +394,15 @@ export function luuSuaCaLop(p: Principal, classId: number, input: DauVao & { ide
     }
     const tu = (conn.prepare('SELECT COALESCE(MAX(id), 0) m FROM audit_logs').get() as any).m as number;   // OV-15i1: dòng nhật ký của lô nằm sau id này
     /* TD-HEAD-CX (rà PTA (3)): đổi TVV cả lớp → đồng bộ người theo dõi Head / CX MỘT lần cuối lô (không 2 câu mỗi em). */
+    /* Đợt 71k (N76b): HV bị gỡ TVV → việc Trao đổi với PH sang Lead TVV một lần cho cả lô, mỗi Lead một tin. */
+    const go = new Map<number, number[]>();
+    for (const { s, hoSo } of dong) if (hoSo.consultantUserId !== undefined && !hoSo.consultantUserId && s.consultant_user_id) go.set(s.consultant_user_id, [...(go.get(s.consultant_user_id) ?? []), s.id]);
+    const ve = [...go].map(([tvv, hv]) => ({ tvv, ids: viecBaoPhTheoLuat(tvv, hv) }));
     trongLoTheoDoi(() => { for (const { r, s, c, hoSo, doiTarget, monTom, dauVao } of dong) {
       /* Netlify cắt hàm sau 10 s, bị cắt giữa giao dịch là giữ khoá ghi Turso: sắp hết giờ thì dừng — cả lô cuộn lại, 503 "chưa lưu gì". */
       chanGiaoDichNeuSapHetGio();
       try {
-        if (Object.keys(hoSo).length) updateStudent(p, s.id, { ...hoSo, cu: {} }, roiEmail);   // lô đã so từng ô ở `kiemLo`
+        if (Object.keys(hoSo).length) updateStudent(p, s.id, { ...hoSo, cu: {} }, roiEmail, true);   // lô đã so từng ô ở `kiemLo`
         const ct = { ...(r.startWeek !== undefined ? { startWeek: r.startWeek } : {}), ...(r.examDate !== undefined ? { examDate: r.examDate } : {}) };
         if (Object.keys(ct).length) updateCycle(p, c.id, ct);
         if (doiTarget) reviseTarget(p, c.id, { newTarget: r.target ?? null, reason: lyDo });
@@ -411,7 +416,10 @@ export function luuSuaCaLop(p: Principal, classId: number, input: DauVao & { ide
         if (e instanceof HttpError) throw new HttpError(e.status, `${s.full_name}: ${e.message}`, { studentId: s.id });
         throw e;
       }
-    } });
+    }
+    for (const v of ve) veLeadBaoPh(v.ids, { id: v.tvv }, p.userId, 'hv');
+    if (dong.some((x) => x.hoSo.consultantUserId && x.hoSo.consultantUserId !== x.s.consultant_user_id)) goTinVeBaoPh();
+    });
     /* N351: "Dời MT theo" — một lần cho mọi lộ trình vừa đổi tuần của lô, sau khi các ô đã lưu. */
     let daoMt: number | null = null;
     const cyDoi = input.doiMt === true ? dong.filter(doiTuan) : [];

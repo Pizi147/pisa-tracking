@@ -13,6 +13,8 @@ import { NutChon } from '../../ui/ui.tsx';
 import { veNhanDau } from '../../ui/OMau.tsx';
 import { DemChu, useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
+import { HaiBan } from '../../ui/HaiBan.tsx';
+import { laTrungChu } from './ScoreEntry.tsx';
 
 /** OV-14b: chữ gợi ý ô nhận xét đúng kỹ năng — vấn đề HỌC THUẬT, không ý thức / chuyện ngoài bài (LUAT-NX-MT); hồ sơ Mock, hộp chấm, Case MT. */
 export function viDuNhanXet(kyNang: string | null | undefined): string {
@@ -28,12 +30,27 @@ export function viDuNhanXet(kyNang: string | null | undefined): string {
  * Ô nhận xét tại chỗ của hồ sơ Mock: tự cao theo chữ, lưu khi rời ô hoặc Ctrl+Enter, trạng thái lưu nhỏ bên phải nhãn.
  * Lỗi mạng: giữ chữ đã gõ, hiện "Chưa lưu — thử lại" (bấm để gửi lại).
  */
+/**
+ * Đợt 71e (K8-L01): nhận xét LÚC MỞ ô (`mo`, gửi kèm khi lưu) và bản người khác vừa ghi (`trung`, 409) — dùng chung cho hộp nhập điểm MT, hộp Nhận xét lớp thường
+ * và ô nhận xét ở hồ sơ. `nhan()` = đã xem bản mới (giữ chữ mình hay lấy chữ họ đều tính từ bản đó).
+ */
+export function useChuLucMo(giaTri: string | null | undefined) {
+  const mo = useRef<string | null>(giaTri ?? null);
+  const [trung, setTrung] = useState<{ bao: string; kia: string | null } | null>(null);
+  return {
+    mo, trung,
+    bat: (e: any): boolean => { if (!laTrungChu(e)) return false; setTrung({ bao: e.message, kia: e.details.hien ?? null }); return true; },
+    nhan: (): string => { const kia = trung?.kia ?? null; mo.current = kia; setTrung(null); return kia ?? ''; },
+  };
+}
+
 export function ONhanXet({ nhan, phu, giaTri, onLuu, nenCo = false, kyNang = null, toiDa = NHAN_XET_TOI_DA, mau = null }: {
   /** Đợt 39b: ô MT dưới kỳ vọng — bấm vào ô trống thì điền nhãn; rời ô mà chỉ có nhãn thì về trống, không gửi. */
   mau?: Mau | null;
   /** N35: trần ký tự — nhận xét MT (FT) `TRAN_CHU.nhanXetMt` (500); lớp thường giữ `NHAN_XET_TOI_DA`. Quá trần: không gửi, chữ giữ trong ô. */
   toiDa?: number;
-  nhan: string; phu?: string | null; giaTri: string | null; onLuu: (v: string | null) => Promise<boolean>;
+  nhan: string; phu?: string | null; giaTri: string | null;
+  /** `lucMo` = chữ lúc bắt đầu gõ. Ném lỗi 409 (`laTrungChu`) → hiện hai bản. */ onLuu: (v: string | null, lucMo: string | null) => Promise<boolean>;
   /** OV-14b: kỹ năng của ô — chữ gợi ý đúng kỹ năng (`viDuNhanXet`). */
   kyNang?: string | null;
   /** LUAT-NX-MT: ô MT đã có điểm — xoá / dưới 10 ký tự vẫn lưu, chỉ nhắc: viền vàng + tooltip / tên đọc màn, không chữ dưới ô (V15, SUA-CHAM-LAI L7). */
@@ -43,8 +60,9 @@ export function ONhanXet({ nhan, phu, giaTri, onLuu, nenCo = false, kyNang = nul
   const [tt, setTt] = useState<'idle' | 'dang' | 'xong' | 'loi' | 'dai'>('idle');
   const o = useRef<HTMLTextAreaElement>(null);
   const sua = useRef(false);
-  useBaoDangSua(tt === 'loi' || tt === 'dai');   // Đợt 42b: ở phiếu tại chỗ, chữ chưa lưu được thì sang HV khác / đóng phải hỏi
-  useEffect(() => { if (!sua.current) setNhap(giaTri ?? ''); }, [giaTri]);
+  const cm = useChuLucMo(giaTri);
+  useBaoDangSua(tt === 'loi' || tt === 'dai' || !!cm.trung);   // Đợt 42b: ở phiếu tại chỗ, chữ chưa lưu được thì sang HV khác / đóng phải hỏi
+  useEffect(() => { if (!sua.current) { setNhap(giaTri ?? ''); cm.mo.current = giaTri; } }, [giaTri]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const el = o.current;
     if (!el) return;
@@ -53,17 +71,23 @@ export function ONhanXet({ nhan, phu, giaTri, onLuu, nenCo = false, kyNang = nul
   }, [nhap]);
   const gui = mau ? gonMau(nhap, mau) : nhap.trim();
   const luu = async () => {
-    if (tt === 'dang') return;
+    if (tt === 'dang' || cm.trung) return;
     if (!gui) setNhap('');
-    if (gui === (mau ? gonMau(giaTri ?? '', mau) : (giaTri ?? '').trim())) { sua.current = false; return; }
+    const goc = cm.mo.current ?? '';
+    if (gui === (mau ? gonMau(goc, mau) : goc.trim())) { sua.current = false; return; }
     if (gui.length > toiDa) { setTt('dai'); return; }   // N35 (chữ cũ dài không đổi đã thoát ở dòng trên)
     setTt('dang');
-    const ok = await onLuu(gui || null);
+    let ok = false;
+    try { ok = await onLuu(gui || null, cm.mo.current); } catch (e) { if (cm.bat(e)) { setTt('idle'); return; } }
     setTt(ok ? 'xong' : 'loi');
-    if (ok) sua.current = false;
+    if (ok) { sua.current = false; cm.mo.current = gui || null; }
   };
+  /* "Giữ của tôi": lưu sau khi `trung` đã gỡ (cùng đường với rời ô). */
+  const [luuLai, setLuuLai] = useState(false);
+  useEffect(() => { if (luuLai) { setLuuLai(false); void luu(); } }, [luuLai]);   // eslint-disable-line react-hooks/exhaustive-deps
   const nhacNx = nenCo && chuThat(nhap, MAU_MO_TA_CASE).length < NHAN_XET_MT_TOI_THIEU;
   return (
+    <div className="min-w-0">
     <label className="block min-w-0">
       <span className="flex items-baseline gap-2 text-xs text-slate-400">
         <span className="shrink-0 whitespace-nowrap font-medium text-slate-300">{nhan}</span>
@@ -88,6 +112,8 @@ export function ONhanXet({ nhan, phu, giaTri, onLuu, nenCo = false, kyNang = nul
         onBlur={() => void luu()}
         onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void luu(); } }} />
     </label>
+    {cm.trung && <HaiBan {...cm.trung} onGiu={() => { cm.nhan(); setLuuLai(true); }} onDung={() => { sua.current = false; setNhap(cm.nhan()); }} />}
+    </div>
   );
 }
 

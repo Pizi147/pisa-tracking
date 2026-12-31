@@ -77,7 +77,7 @@ export async function runPrUiConLaiTests(t: any) {
     const the = fs.readFileSync(path.join(REPO, 'web/src/modules/duyet/TheYeuCau.tsx'), 'utf8');
     const ds = fs.readFileSync(path.join(REPO, 'web/src/modules/duyet/DsDuyet.tsx'), 'utf8');
     /* 42c (khung v75 màn 5): rộng ≥ 1100 px thì thẻ mở ở cột phải, một thẻ một lúc; hẹp hơn và panel Tổng quan mở tại dòng. */
-    assert(/<DsDuyet dangXem=\{haiCot \?/.test(h) && /const haiCot = !gon && xem === 'cho'/.test(h) && /<TheYeuCau key=\{theXem\.id\} cot /.test(h), 'hai cột');
+    assert(/<DsDuyet dangXem=\{haiCot \?/.test(h) && /const haiCot = !gon && xem === 'cho'/.test(h) && /<TheYeuCau key=\{`\$\{theXem\.id\}:\$\{lanBo\}`\} cot /.test(h), 'hai cột');
     assert(/onNut\(y, 'tu-choi'\)/.test(ds) && /onNut\(y, 'duyet'\)/.test(ds) && /onNut\(y, 'tra-loi'\)/.test(ds) && /t\('Mở ›'\)/.test(the), 'thao tác của dòng');
     assert(/huy-quyet-dinh/.test(h) && /toast\.hoanTac\(chu/.test(h), 'Hoàn tác');
     assert(/moSan === 'tu-choi' \|\| moSan === 'tra-loi'/.test(the) && /onXong\(yc\.id, xongChu(, huyDuoc(, kq\?\.soLichSu)?)?\)/.test(the), 'panel mở sẵn ô + câu kết quả');

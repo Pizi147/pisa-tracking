@@ -28,8 +28,8 @@ function docNho(uid: number | null): Nho {
  * Nhớ cột lần gần nhất (máy này). `macDinh` / `mauMacDinh` đặt sẵn cột của nơi gọi (Lịch thi: cột Kết luận + Ghi chú; Đang SOS: Theo dõi SOS).
  */
 export function NganXuatDs({ ids, ca, boLoc, macDinh, mauMacDinh, onDong }: {
-  /** `ca`: phạm vi rộng của trang (vd "Cả chi nhánh · 129") — có thì hiện lựa chọn thứ hai. */
-  ids: number[]; ca?: { nhan: string; ids: number[] }; boLoc: string; macDinh?: KhoaCotXuatDs[]; mauMacDinh?: MauXuatDs;
+  /** `ca`: phạm vi rộng của trang (vd "Cả chi nhánh · 129") — có thì hiện lựa chọn thứ hai. `ids: null` = đang đọc lại (K4-L02). */
+  ids: number[]; ca?: { nhan: string; ids: number[] | null; loi?: string; taiLai?: () => void }; boLoc: string; macDinh?: KhoaCotXuatDs[]; mauMacDinh?: MauXuatDs;
   onDong: () => void;
 }) {
   const toast = useToast();
@@ -47,7 +47,8 @@ export function NganXuatDs({ ids, ca, boLoc, macDinh, mauMacDinh, onDong }: {
   const [buocLoi, setBuocLoi] = useState<'dem' | 'bc' | 'ds'>('ds');
   const [demLai, setDemLai] = useState(0);
   const [xong, setXong] = useState<string | null>(null);
-  const dsId = pham === 'ca' && ca ? ca.ids : ids;
+  const dsId = pham === 'ca' && ca ? ca.ids ?? [] : ids;
+  const dangDocCa = pham === 'ca' && !!ca && ca.ids === null;
   /* BAO-CAO-PH b (mockup f1, ghi chú L1): khối Mẫu — "Danh sách" giữ nguyên ngăn cũ; "Báo cáo PH" thay khối Cột bằng ô Tháng + bảng đếm. */
   const [loai, setLoai] = useState<'ds' | 'bc'>('ds');
   const { homNay } = useNgayNghiepVu();
@@ -63,7 +64,7 @@ export function NganXuatDs({ ids, ca, boLoc, macDinh, mauMacDinh, onDong }: {
     setDem(null); setLoi(null);   // RA-LOI-0611: đổi tháng / phạm vi đếm lại được thì bỏ câu lỗi lần trước
     api.post<DemBc>('/hoc-vien-lop/xuat-bao-cao-ph', { ids: dsId, thang, xemTruoc: true }).then((r) => { if (con) setDem(r); }, (e) => { if (con) { setBuocLoi('dem'); setLoi(e.message); } });
     return () => { con = false; };
-  }, [loai, thang, pham, demLai]);   // eslint-disable-line react-hooks/exhaustive-deps -- dsId theo pham
+  }, [loai, thang, pham, demLai, dangDocCa]);   // eslint-disable-line react-hooks/exhaustive-deps -- dsId theo pham
   const taiBc = async () => {
     if (busy || !dsId.length) return;
     setBusy(true); setLoi(null); setXong(null);
@@ -112,7 +113,7 @@ export function NganXuatDs({ ids, ca, boLoc, macDinh, mauMacDinh, onDong }: {
           ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy || !dem || !soBc} onClick={() => void taiBc()}>
             {busy ? t('Đang tạo file…') : t('Xuất {n} HV', { n: soBc })}</button>
           : <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy || !dsId.length || !cotThuTu.length} onClick={() => void tai()}>
-          {busy ? t('Đang tạo file…') : t('Xuất {n} HV', { n: dsId.length })}</button>,
+          {busy ? t('Đang tạo file…') : t('Xuất {n} HV', { n: dangDocCa ? '…' : dsId.length })}</button>,
       }}>
       <p className="m-0 pt-3 text-sm text-slate-300">{t('Theo bộ lọc: {boLoc}', { boLoc })} · <b className="tabular-nums text-slate-100">{t('{n} HV', { n: ids.length })}</b></p>
       {/* "Danh sách" giữ mẫu theo góc trang (`mauMacDinh`) như cũ; vai không xuất được Báo cáo PH: không có khối Mẫu. */ coBc && (
@@ -126,7 +127,7 @@ export function NganXuatDs({ ids, ca, boLoc, macDinh, mauMacDinh, onDong }: {
       <Khoi tieuDe={t('Phạm vi')}>
         <div role="radiogroup" aria-label={t('Phạm vi')} className="flex flex-wrap gap-2">
           <Chon dang={pham === 'loc'} onChon={() => setPham('loc')} nhan={t('Bộ lọc hiện tại · {n}', { n: ids.length })} />
-          {ca && <Chon dang={pham === 'ca'} onChon={() => setPham('ca')} nhan={`${ca.nhan} · ${ca.ids.length}`} />}
+          {ca && <Chon dang={pham === 'ca'} onChon={() => setPham('ca')} nhan={`${ca.nhan} · ${ca.ids?.length ?? '…'}`} />}
         </div>
       </Khoi>
       {loai === 'bc' ? (
@@ -176,7 +177,8 @@ export function NganXuatDs({ ids, ca, boLoc, macDinh, mauMacDinh, onDong }: {
             {buocLoi === 'dem' ? t('Chưa đếm được.') : t('Chưa tạo được file.')} {loi} {t('Bộ lọc vẫn giữ.')} <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 sm:min-h-0" onClick={thuLai}>{t('Thử lại')}</button>
           </p>
         )}
-        {!dsId.length && <p className="m-0 text-slate-400">{t('Không có HV khớp bộ lọc.')}</p>}
+        {dangDocCa && ca?.loi && <p role="alert" className="m-0 text-bad">{t('Không đọc được')} · {ca.loi} <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 sm:min-h-0" onClick={ca.taiLai}>{t('Thử lại')}</button></p>}
+        {!dsId.length && !dangDocCa && <p className="m-0 text-slate-400">{t('Không có HV khớp bộ lọc.')}</p>}
       </div>
     </KhungPanel>
   );

@@ -7,7 +7,7 @@ export async function runPrLpb0Tests(t: any) {
   const { check, assert, conn, TODAY, P, addDays } = t;
   const d: any = await import('../../../shared/domain/index.ts');
   const { loadPrincipal } = await import('../permissions.ts');
-  const { xoaNho, soCauSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, voiXacNhan, soCauSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts');
   const lenh: any = await import('../classes/lenhChuyen.ts');
   const lpb: any = await import('../classes/lienPhongBan.ts');
   const pc: any = await import('../classes/phanCongGv.ts');
@@ -407,7 +407,7 @@ export async function runPrLpb0Tests(t: any) {
     const [la] = ra(nguon, dich, [em(nguon)]);
     const nt = ntCua(dich)[0];
     conn.prepare('UPDATE viec_nhan_tin SET nguoi_luat = ? WHERE id = ?').run(bpTam, nt.id);
-    accounts.setRoles(P.admin, bpTam, [{ role: 'teacher', branches: ['MB'] }]); xoaNho();
+    voiXacNhan(() => accounts.setRoles(P.admin, bpTam, [{ role: 'teacher', branches: ['MB'] }])); xoaNho();
     const sau = ntCua(dich)[0].nguoi_luat;
     assert(sau && sau !== bpTam, `chốt lại: ${sau}`);
     const khoi = gv.xemGiaoViec(P.mbManager, 'nhan_tin', nt.id);

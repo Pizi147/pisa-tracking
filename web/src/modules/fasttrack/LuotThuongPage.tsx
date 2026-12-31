@@ -26,11 +26,11 @@ import { BadgeHan, O_CHIP_XUONG_DONG } from '../../ui/Nhan.tsx';
 import { NhanGt } from '../../ui/NhanGt.tsx';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { TenCase, type CaseCard, type SkillBoardRow } from '../cases/SkillBoard.tsx';
-import { KetQua, mucThaoTacO, neoCuaO, oThuong, useLuuThuong, type ThuongSheet } from '../cham/LuoiThuong.tsx';
+import { KetQua, diemThuongLucMo, mucThaoTacO, neoCuaO, oThuong, useLuuThuong, type ThuongSheet } from '../cham/LuoiThuong.tsx';
 import { DauO, VIEN_LOI } from '../cham/LuoiFT.tsx';
 import { NganLichSuBai } from '../cham/NganLichSuBai.tsx';
 import { HopThaoTacMt, THAO_TAC_CO_HOP } from './HopThaoTacMt.tsx';
-import { ODiemThuong, datPhanTram, lyDoChiDoc } from './ScoreEntry.tsx';
+import { ODiemThuong, datPhanTram, laTrungChu, lyDoChiDoc } from './ScoreEntry.tsx';
 import { ONhanXet } from './NhanXet.tsx';
 import { boChuRoi } from '../../ui/KhungPanel.tsx';
 import { CaseLuotKn } from './CaseLuotKn.tsx';
@@ -288,7 +288,8 @@ export default function LuotThuongPage() {
       {hop && (
         <HopThaoTacMt key={`${hop.t}:${hop.k}`} thaoTac={hop.t} attemptId={r.attemptId} skill={hop.k} ct={ct} laThuong quanLy={d.canPlan} gvcn={!!d.laGvcn}
           neo={neoCuaO(document.getElementById(`kn-${hop.k}`)?.querySelector('[data-kn]'))}
-          row={{ periodId: null, weekStart: r.skillSchedule.find((s) => s.skill === hop.k)?.weekStart ?? null, deadline: r.skillSchedule.find((s) => s.skill === hop.k)?.deadline ?? null, vangRa: r.skillSchedule.find((s) => s.skill === hop.k)?.vangRa }}
+          row={{ periodId: null, weekStart: r.skillSchedule.find((s) => s.skill === hop.k)?.weekStart ?? null, deadline: r.skillSchedule.find((s) => s.skill === hop.k)?.deadline ?? null, vangRa: r.skillSchedule.find((s) => s.skill === hop.k)?.vangRa,
+            diemLucMo: diemThuongLucMo(r.result.skills.find((s) => s.skill === hop.k)) }}
           onClose={() => setHop(null)} onDone={reload} />
       )}
       {lichSuMon && <NganLichSuBai attemptId={r.attemptId} skill={lichSuMon} ct={ct} tenHv={r.studentName} onClose={() => setLichSuMon(null)} />}
@@ -402,7 +403,7 @@ function DongMon({ d, k, homNay, chiDoc, hep, luu, mo, thaoTac, caseChu, onMo, o
               {hep && dauO}
               {dung && !(s.huyQuaHan && canEdit) ? <span className="text-xs text-slate-500">—</span> : (
                 <ODiemThuong lon={hep} tongLaySan cell={cell} tongCot={null} canEdit={canEdit && !chiDoc} tenMon={ten} tenHv={r.studentName}
-                  onSave={(p, o) => luu.luu(k, p, o)} onDau={(bat, ht) => luu.dau(k, bat, ht)} onLoiNhap={(x) => luu.loiNhap(k, x)} />
+                  onSave={(p, o) => luu.luu(k, p, o)} onDau={(bat, ht, mo) => luu.dau(k, bat, ht, mo)} onLoiNhap={(x) => luu.loiNhap(k, x)} />
               )}
               {!hep && dauO}
             </span>
@@ -469,7 +470,7 @@ function DongMon({ d, k, homNay, chiDoc, hep, luu, mo, thaoTac, caseChu, onMo, o
               <h2 className="m-0 text-sm font-semibold text-slate-200">{t('Nhận xét')} {ten}</h2>
               {nhanXetDuoc ? (
                 <ONhanXet nhan={t('Nhận xét')} phu={nguoiNhap ? t('Người nhập điểm: {enteredByName}', { enteredByName: nguoiNhap }) : null} kyNang={k} giaTri={s.nhanXet ?? null}
-                  onLuu={(v) => luu.nhanXet(k, v).catch(() => false)} />
+                  onLuu={(v, mo) => luu.nhanXet(k, v, mo).catch((e) => { if (laTrungChu(e)) throw e; return false; })} />
               ) : s.nhanXet ? (
                 <p className="m-0 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-200">
                   <ChuDich chu={s.nhanXet} nguon={{ bang: 'assessment_scores', id: r.attemptId, cot: 'comment', kyNang: k }} />

@@ -21,9 +21,9 @@ export async function runPrMatChuTests(t: any) {
     assert(/<ThanViec\b/.test(m) && !/<textarea|<OSoan|<ONgay/.test(m), 'việc họp có ô nhập riêng ngoài thân chung');
     assert(/useBaoDangSua\(\(sua && doi\) \|\| !!anh\?\.o\.conDo\)/.test(s), 'ô chữ chung chưa báo chữ / ảnh chưa lưu');
   });
-  check('MC-2 · Chờ duyệt mở tại dòng: đổi bộ lọc có ô lý do đang mở thì hỏi HopBoChu', () => {
+  check('MC-2 · Chờ duyệt mở tại dòng: đổi bộ lọc khi ô lý do có chữ chưa gửi thì hỏi HopBoChu', () => {
     const s = doc('web/src/modules/duyet/HopChoDuyet.tsx');
-    assert(/const hoiTruocKhiDoi = \(chay: \(\) => void, nut = t\('Bỏ chữ, đổi bộ lọc'\)\) => \{ if \(dangO\.size > 0 \|\| !!lyDoTc\?\.trim\(\)\)/.test(s), 'chưa có cổng hỏi theo dangO / lyDoTc');
+    assert(/const hoiTruocKhiDoi = \(chay: \(\) => void, nut = t\('Bỏ chữ, đổi bộ lọc'\)\) => \{ if \(dangChu\.size > 0 \|\| !!lyDoTc\?\.trim\(\)\)/.test(s), 'chưa có cổng hỏi theo dangChu / lyDoTc');
     assert(/const setParam = \(k: string, v: string \| null\) => hoiTruocKhiDoi\(/.test(s), 'setParam chưa qua cổng hỏi');
     assert(/const chonLoc = \(x: typeof xem, p: KhoaChip \| null\) => hoiTruocKhiDoi\(/.test(s), 'chonLoc chưa qua cổng hỏi');
     assert(/<HopBoChu[^>]*nut=\{choDoi\.nut\}/.test(s.replace(/\n/g, ' ')), 'chưa vẽ HopBoChu');
@@ -41,7 +41,7 @@ export async function runPrMatChuTests(t: any) {
     assert(/daSua\?: boolean;/.test(d) && /const dong = hoi \? \(\) => \{\} : daSua \? \(\) => setHoi\(true\) : onClose;/.test(d), 'Modal chưa có đường đóng có hỏi');
     assert(/<KhungModal onClose=\{dong\}/.test(d) && /\{hoi && <HopBoChu/.test(d), 'nền / ✕ chưa qua dong có hỏi hoặc chưa vẽ HopBoChu');
     assert(/export function NutDongHop/.test(d), 'thiếu NutDongHop cho nút Đóng ở chân hộp');
-    assert(/daSua=\{!busy && \(nhanXet\.trim\(\)/.test(doc('web/src/modules/test/keHoach/HopSEx.tsx')), 'HopSEx chưa truyền daSua');
+    assert(/daSua=\{!busy && \(\(nxGui \?\? ''\) !== /.test(doc('web/src/modules/test/keHoach/HopSEx.tsx')), 'HopSEx chưa truyền daSua');
     assert(/daSua=\{!busy && !hop\.hop && !!lyDo\.trim\(\)\}/.test(doc('web/src/modules/students/HopTamDungKetThuc.tsx')), 'HopTamDungKetThuc chưa truyền daSua');
     assert(/daSua=\{!!lyDo\.trim\(\)\}/.test(doc('web/src/modules/test/keHoach/HopKhoiPhucKetQua.tsx')), 'HopKhoiPhucKetQua chưa truyền daSua');
   });

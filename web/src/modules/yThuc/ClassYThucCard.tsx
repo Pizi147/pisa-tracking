@@ -457,7 +457,7 @@ export function ClassYThucCard({ classId, phan, thuong = false }: { classId: num
             <TangVp chinh ten={t('Cần xử lý')} so={canHien.length}><ul>
               <DauCan xem={xem} />
               {canHien.map((x) => { const e = emLop.get(x.sid); return (
-                <DongCan key={x.sid} id={`yt-em-${x.sid}`} ten={tenEm(x.sid)} vp={x.vp} phai={cauPhai(x.luat, x.em?.tuChoi?.nhan)} han={x.han} homNay={homNay} toi={toi} xem={xem}
+                <DongCan key={x.sid} id={`yt-em-${x.sid}`} ten={tenEm(x.sid)} vp={x.vp} phai={cauPhai(x.luat, x.em?.tuChoi?.nhan)} han={x.han} choHead={x.em?.deXuat?.status === 'cho_duyet'} homNay={homNay} toi={toi} xem={xem}
                   hv={<>{tenHv(x.sid)}<span className="vp4-len">{chipBac(x.sid) || t('Chưa có bậc')} <span aria-hidden>→</span> <span title={t('Bậc kế')}>{e ? tenBac(e.bacKe) : ''}</span></span></>}
                   nut={lamDuoc(x.sid) && nutCho(x)} onMo={moDongCho(x.sid)} dangMo={vpMo?.id ?? null} onMoVp={moVp} chon={moHv === x.sid} />
               ); })}

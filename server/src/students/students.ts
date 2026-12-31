@@ -29,6 +29,7 @@ import {
 } from '../classes/luatLoTrinh.ts';
 import { moLaiLop } from '../classes/xoaKetThucLop.ts';
 import { rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
+import { goTinVeBaoPh, veLeadBaoPh, viecBaoPhTheoLuat } from '../yThuc/baoPhTvv.ts';
 import { ghiBanChup } from '../loTrinh/banChup.ts';
 import { moLaiMtLoTrinh } from '../fasttrack/mt0.ts';
 import { boQuyetDinhNghi, docQuyetDinhNghi, duocHuyLenh, traQuyetDinhNghi } from '../classes/lenhChuyen.ts';
@@ -1322,7 +1323,8 @@ function boOHoSoKhongDoi(p: Principal, patch: any, s: any) {
 }
 
 /** `emailRoiDi`: em cùng lô Sửa cả lớp đang bỏ email cũ (VN-1: hai em đổi email cho nhau) — không tính là đang dùng. */
-export function updateStudent(p: Principal, studentId: number, patch: any, emailRoiDi: readonly number[] = []) {
+export function updateStudent(p: Principal, studentId: number, patch: any, emailRoiDi: readonly number[] = [],
+  /** Đợt 71k: sửa cả lớp tự chuyển việc Trao đổi với PH sang Lead TVV một lần cho cả lô. */ trongLo = false) {
   const { cu, ...gui } = patch ?? {};
   patch = gui;
   /* LPB-1 (N73 ⑤): người được giao "Bổ sung hồ sơ thiếu" của em (không có vai sửa thông tin em) — chỉ Ngày sinh / Email khi CÒN THIẾU. */
@@ -1394,7 +1396,9 @@ export function updateStudent(p: Principal, studentId: number, patch: any, email
     kiemEmail();
     const doiTvv = patch.consultantUserId !== undefined && (patch.consultantUserId ?? null) !== (s.consultant_user_id ?? null);
     if (doiTvv) chotTruocDoiNguoi({ studentIds: [studentId] });   // XM-2 N142: việc TVV đã xong giữ người lúc xong
+    const tvvCu = !trongLo && doiTvv && !patch.consultantUserId ? s.consultant_user_id as number : null, baoPh = tvvCu ? viecBaoPhTheoLuat(tvvCu, [studentId]) : [];
     conn.prepare(`UPDATE students SET ${sets.join(', ')} WHERE id = ?`).run(...params);
+    if (tvvCu) veLeadBaoPh(baoPh, { id: tvvCu }, p.userId, 'hv');   // Đợt 71k (N76b)
     if (giaoHs) ghiNguoiLam(p, 'bo_sung_ho_so', studentId, Object.keys(patch).filter((k) => k === 'dob' || k === 'email'));   // rà #2280: đúng trường vừa lưu
     /* GV-1 (N58): đổi TVV → người theo dõi mặc định (TVV cũ) của việc còn mở chuyển sang TVV mới. */
     if (doiTvv) {
@@ -1402,7 +1406,9 @@ export function updateStudent(p: Principal, studentId: number, patch: any, email
       xetLaiHen(p.userId, { hv: [studentId] });
       /* Đợt 23 (N397, bật lại tin tắt ở N209): đổi TVV → tin để biết cho TVV MỚI, trừ khi chính họ bấm. TVV cũ không nhận. */
       const u = patch.consultantUserId;
-      hoanTvv = laHoanTvv(p.userId, studentId, s.consultant_user_id ?? null, u ?? null);
+      const x = xetDoiTvv(p.userId, studentId, s.consultant_user_id ?? null, u ?? null);
+      hoanTvv = x.hoan;
+      if (x.tinPh && !tvvCu && !trongLo) goTinVeBaoPh();   // Đợt 71k
       if (hoanTvv) conn.prepare('DELETE FROM notifications WHERE read_at IS NULL AND dedup_key >= ? AND dedup_key < ?').run(`doi-tvv:${studentId}:${s.consultant_user_id}:`, `doi-tvv:${studentId}:${s.consultant_user_id};`);
       else if (u && u !== p.userId) notify({ nhom: 'biet', userId: u, kind: 'doi_tvv', title: `HV mới về bạn · ${patch.fullName ?? s.full_name}`,
         entityType: 'student', entityId: studentId, hv: [studentId], dedupKey: `doi-tvv:${studentId}:${u}:${nowIso()}` });
@@ -1420,10 +1426,12 @@ export function updateStudent(p: Principal, studentId: number, patch: any, email
 /**
  * Đợt 61: Hoàn tác đổi TVV (web gửi lại TVV cũ) → tin "HV mới về bạn" chưa đọc của người gán nhầm gỡ, TVV cũ không nhận thêm tin (như Hoàn tác đổi người xếp lịch, `ganXepLich`).
  * Nhận ra bằng: lần đổi TVV gần nhất do chính người này làm, trong `HOAN_TAC_PHUT`, từ đúng TVV đó. Lần đó đã là Hoàn tác (`_hoan`) thì đây là gán lại thật.
+ * `tinPh`: đang có tin gộp "việc Trao đổi với PH về bạn" chưa đọc (`goTinVeBaoPh`), đọc cùng câu.
  */
-function laHoanTvv(boi: number, studentId: number, dang: number | null, ve: number | null): boolean {
-  return !!db().prepare(`SELECT 1 FROM (SELECT actor_user_id AS u, before_json AS b, after_json AS a, created_at AS luc FROM audit_logs WHERE entity_type = 'student' AND action = 'student.update' AND entity_id = ?1
+function xetDoiTvv(boi: number, studentId: number, dang: number | null, ve: number | null): { hoan: boolean; tinPh: boolean } {
+  const r = db().prepare(`SELECT EXISTS (SELECT 1 FROM notifications WHERE read_at IS NULL AND dedup_key >= 'bao-ph-ve:' AND dedup_key < 'bao-ph-ve;') AS tin_ph, EXISTS (SELECT 1 FROM (SELECT actor_user_id AS u, before_json AS b, after_json AS a, created_at AS luc FROM audit_logs WHERE entity_type = 'student' AND action = 'student.update' AND entity_id = ?1
       AND json_type(after_json, '$.consultant_user_id') IS NOT NULL ORDER BY id DESC LIMIT 1)
-    WHERE u = ?2 AND luc >= ?3 AND json_extract(b, '$.consultant_user_id') IS ?4 AND json_extract(a, '$.consultant_user_id') IS ?5 AND json_extract(a, '$._hoan') IS NULL`)
-    .get(studentId, boi, new Date(Date.now() - HOAN_TAC_PHUT * 60_000).toISOString(), ve, dang);
+    WHERE u = ?2 AND luc >= ?3 AND json_extract(b, '$.consultant_user_id') IS ?4 AND json_extract(a, '$.consultant_user_id') IS ?5 AND json_extract(a, '$._hoan') IS NULL) AS hoan`)
+    .get(studentId, boi, new Date(Date.now() - HOAN_TAC_PHUT * 60_000).toISOString(), ve, dang) as { hoan: number; tin_ph: number };
+  return { hoan: !!r.hoan, tinPh: !!r.tin_ph };
 }

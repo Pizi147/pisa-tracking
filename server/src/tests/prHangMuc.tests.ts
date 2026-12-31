@@ -24,7 +24,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
   const xu: any = await import('../yThuc/xuLy.ts');
   const d: any = await import('../../../shared/domain/index.ts');
   const { myWork } = await import('../worklist/mywork.ts');
-  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, voiXacNhan } = await import('../platform/nguCanhRequest.ts');
   const hang = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const ma = async (fn: () => unknown) => { try { await fn(); return 200; } catch (e: any) { return e.status ?? 500; } };
@@ -269,7 +269,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     const ls = gv.xemGiaoViec(P.admin, 'bao_ph', id).lichSu.filter((l: any) => l.truong === 'mo_ta');
     assert(ls.length === 1 && ls[0].moiTen === null, `mô tả "12" không thành tên người: ${JSON.stringify(ls)}`);
     assert(await ma(() => gv.suaMoTa(tvv, 'bao_ph', id, { moTaCu: '12' })) === 400, 'thiếu moTa → 400');
-    accounts.setRoles(P.admin, tvv.userId, [{ role: 'consultant', branches: ['CP'] }]);
+    voiXacNhan(() => accounts.setRoles(P.admin, tvv.userId, [{ role: 'consultant', branches: ['CP'] }]));
     assert(await ma(() => gv.suaMoTa(loadPrincipal(tvv.userId), 'bao_ph', id, { moTa: '12', moTaCu: '12' })) === 200, 'N287: người giao chuyển chi nhánh → vẫn sửa được');
     conn.prepare("UPDATE user_roles SET status = 'ended' WHERE user_id = ?").run(tvv.userId);
     assert(await ma(() => gv.suaMoTa(loadPrincipal(tvv.userId), 'bao_ph', id, { moTa: 'x', moTaCu: '12' })) === 403, 'người giao hết mọi vai → 403');

@@ -1290,8 +1290,9 @@ api.post('/attempts/:id/skills/:skill/week', requireAuth, wrap((req) => {
 
 api.post('/attempts/:id/skills/:skill/deadline', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return skillScheduleSvc.setSkillDeadline(principalOf(req), pInt(req, 'id'), String(req.params.skill),
-    req.body?.deadline ?? null, req.body?.reason ?? null);
+  const p = principalOf(req), attemptId = pInt(req, 'id');
+  return hoanTacLichSvc.emCoHoanTac(p, req.body?.hoanTac, { attemptId }, () => skillScheduleSvc.setSkillDeadline(p, attemptId, String(req.params.skill),
+    req.body?.deadline ?? null, req.body?.reason ?? null));
 }));
 
 /*
@@ -1310,7 +1311,8 @@ api.post('/attempts/:id/skills/:skill/restore', requireAuth, wrap((req) => {
 /** PR-XLMT (T38, K4-28) · N38: Báo vắng FT — ghi "-" mọi ô của kỹ năng + chốt ngay (lần 1 dời tuần sau tuần thi, lần 2 huỷ, MT cũ Không dự thi). */
 api.post('/attempts/:id/skills/:skill/bao-vang', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return absenceSvc.baoVang(principalOf(req), pInt(req, 'id'), String(req.params.skill), typeof req.body?.lyDo === 'string' ? req.body.lyDo : null);
+  return absenceSvc.baoVang(principalOf(req), pInt(req, 'id'), String(req.params.skill), typeof req.body?.lyDo === 'string' ? req.body.lyDo : null, undefined,
+    req.body?.diemLucMo && typeof req.body.diemLucMo === 'object' ? req.body.diemLucMo : undefined);   // Đợt 71e
 }));
 
 /** NHAP-DIEM-a/b: Huỷ điểm / Khôi phục MỘT kỹ năng — `{ huy: boolean (mặc định true), lyDo? }`, một đường cho Mock / MT0 / lớp thường (`huyDiemKn`). */
@@ -1322,8 +1324,9 @@ api.post('/attempts/:id/skills/:skill/huy-diem', requireAuth, wrap((req) => {
 
 api.post('/attempts/:id/deadline', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return attemptSvc.setDeadlineOverride(principalOf(req), pInt(req, 'id'),
-    req.body?.deadline ?? null, req.body?.reason);
+  const p = principalOf(req), attemptId = pInt(req, 'id');
+  return hoanTacLichSvc.emCoHoanTac(p, req.body?.hoanTac, { attemptId }, () => attemptSvc.setDeadlineOverride(p, attemptId,
+    req.body?.deadline ?? null, req.body?.reason));
 }));
 
 
@@ -1361,6 +1364,8 @@ api.put('/attempts/:id/scores/:skill', requireAuth, wrap((req) => {
     nhomNguyenNhan: b.nhomNguyenNhan,
     /* Chấm trùng (PTA 30/11): điểm ô lúc mở — `saveScore` kiểm kiểu, khác điểm người khác vừa nhập → hỏi. */
     diemLucMo: b.diemLucMo,
+    diemLucMoKia: b.diemLucMoKia && typeof b.diemLucMoKia === 'object' ? b.diemLucMoKia : undefined,
+    nhanXetLucMo: b.nhanXetLucMo,   // Đợt 71e
     tuanThi: b.tuanThi,   // Đợt 9: phần đã huỷ — tuần HV thi thật
   }, undefined, { hang: qInt(req, 'hang') ?? null, hoanTacXoa: true });   // TOC-PUT: `?hang=<lớp của lưới>` → trả kèm hàng lưới vừa lưu
   const viecSinh = sosVuaRa(p);
@@ -1374,7 +1379,7 @@ api.put('/cham/gv-cham-cot', requireAuth, wrap((req) => gvChamCotSvc.ghiGvChamCo
 api.put('/attempts/:id/scores/speaking/phu-trach', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = req.body ?? {};
-  return attemptSvc.luuNhanXetPhuTrach(principalOf(req), pInt(req, 'id'), { nhanXetPhuTrach: b.nhanXetPhuTrach, nhomNguyenNhan: b.nhomNguyenNhan });
+  return attemptSvc.luuNhanXetPhuTrach(principalOf(req), pInt(req, 'id'), { nhanXetPhuTrach: b.nhanXetPhuTrach, nhomNguyenNhan: b.nhomNguyenNhan, nhanXetLucMo: b.nhanXetLucMo });
 }));
 
 /**
@@ -2013,7 +2018,7 @@ api.post('/tinh-hinh', requireAuth, wrap((req) => {
 }));
 api.patch('/tinh-hinh/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return tinhHinhSvc.suaTinhHinh(principalOf(req), pInt(req, 'id'), { noiDung: yThucBody(req).noiDung });
+  return tinhHinhSvc.suaTinhHinh(principalOf(req), pInt(req, 'id'), { noiDung: yThucBody(req).noiDung, noiDungCu: typeof yThucBody(req).noiDungCu === 'string' ? yThucBody(req).noiDungCu as string : undefined });
 }));
 api.post('/tinh-hinh/:id/rut', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
@@ -2417,6 +2422,7 @@ api.post('/intake/parse', requireAuth, wrap((req) => {
   return intakeSvc.parsePaste(text, {
     classId: Number(req.body?.classId) || null,
     coTieuDe: typeof req.body?.coTieuDe === 'boolean' ? req.body.coTieuDe : undefined,
+    cotTruoc: req.body?.cotTruoc,
   });
 }));
 
@@ -2464,7 +2470,8 @@ api.get('/regular/attempts/:id', requireAuth, wrap((req) => {
 /** Tạo hai bài kiểm tra của khoá theo đúng mốc TUẦN HỌC của chương trình. */
 api.post('/regular/classes/:classId/plan', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return regularSvc.planRegularTests(principalOf(req), pInt(req, 'classId'));
+  const p = principalOf(req), classId = pInt(req, 'classId');
+  return hoanTacLichSvc.lopCoHoanTac(p, classId, () => regularSvc.planRegularTests(p, classId));
 }));
 
 /** Nhập điểm một môn (cả điểm đạt và tổng), hoặc ghi/gỡ dấu "-" (C08 — môn đó tự dời sang tuần sau). */
@@ -2475,6 +2482,7 @@ api.put('/regular/attempts/:id/scores/:skill', requireAuth, wrap((req) => {
     score: b.score, total: b.total, note: b.note, lyDo: b.lyDo, nhanXet: b.nhanXet,
     noShow: b.noShow === true ? true : b.noShow === false ? false : undefined, hoanTac: b.hoanTac === true,
     diemLucMo: b.diemLucMo,   // chấm trùng (PTA 30/11): [điểm, tổng] lúc mở
+    nhanXetLucMo: b.nhanXetLucMo,   // Đợt 71e
   }, undefined, { hang: qInt(req, 'hang') ?? null });   // TOC-PUT: `?hang=<lớp của lưới>` → trả kèm hàng lưới vừa lưu
 }));
 
@@ -2981,7 +2989,7 @@ api.get('/tong-quan/quan-ly', requireAuth, wrap((req) => {
 api.get('/tong-quan/hoc-vien', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   if (qStr(req, 'o') === 'cho-buoc-tiep') return oChoBuocTiep(principalOf(req), { branchId: qInt(req, 'branchId') ?? null });   // PR-15 K1-20: panel của ô
-  return soHocVien(principalOf(req), { branchId: qInt(req, 'branchId') ?? null });
+  return soHocVien(principalOf(req), { branchId: qInt(req, 'branchId') ?? null, hop: qStr(req, 'hop') === '1' });
 }));
 /* OV-10c: Tổng quan Admin — tab "Mock Test" (4 ô + GV chấm quá hạn); mỗi số từ hàm của màn ô đó mở. */
 api.get('/tong-quan/mock-test', requireAuth, wrap((req) => {
@@ -3516,6 +3524,8 @@ api.get('/yeu-cau', requireAuth, wrap((req) => {
 }));
 /* OV-15h1: `branchId` — "Chờ bạn duyệt" ở Công việc đếm theo chi nhánh đang lọc (badge menu không gửi: mọi chi nhánh). */
 api.get('/yeu-cau/dem', requireAuth, wrap((req) => yeuCauSvc.demYeuCau(principalOf(req), { branchId: qInt(req, 'branchId') ?? null, cuaToi: req.query.cuaToi === '1' })));
+/** Đợt 71c (K7-L14): người gửi mở dòng đã có kết quả ở Yêu cầu của tôi = đã đọc tin của yêu cầu đó. */
+api.post('/yeu-cau/:id/da-doc', requireAuth, wrap((req) => ({ daDoc: yeuCauSvc.docTinKetQua(principalOf(req), pInt(req, 'id')) })));
 api.post('/yeu-cau/duyet-nhieu', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return yeuCauSvc.duyetNhieu(principalOf(req), (req.body ?? {}).ids);

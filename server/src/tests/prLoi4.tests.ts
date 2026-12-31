@@ -249,14 +249,14 @@ export async function runPrLoi4Tests(t: any) {
     /* Dữ liệu cũ: việc "Báo lại · Huỷ chuyển lớp" đang mở, lệnh nay là Bảo lưu → migrate đóng; việc của lệnh huỷ giữ. */
     const cu = Number(conn.prepare(`INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc, lenh_chuyen_id, lenh_mau) VALUES (?, 'Báo lại · Huỷ chuyển lớp', ?, 'mo', ?, ?, 'huy')`)
       .run(a, TODAY, new Date().toISOString(), ls[0]).lastInsertRowid);
-    /* PTA rà #2300 P2-5: lệnh Bảo lưu rồi bị huỷ (không lớp đích) — code không báo lại → migrate cũng đóng. */
+    /* Đợt 71l: lệnh Bảo lưu rồi bị huỷ mà PH đã nghe là chuyển lớp → có báo lại, migrate không đóng. */
     const cu2 = Number(conn.prepare(`INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc, lenh_chuyen_id, lenh_mau) VALUES (?, 'Báo lại · Huỷ chuyển lớp', ?, 'mo', ?, ?, 'huy')`)
       .run(b, TODAY, new Date().toISOString(), ls[1]).lastInsertRowid);
     conn.prepare(`UPDATE lenh_chuyen_lop SET trang_thai = 'huy' WHERE id = ?`).run(ls[1]);
     const lan: string[] = [];
     migratePrLoi4(conn, lan);
     assert(get('SELECT trang_thai, bo_ly_do FROM viec_bao_ph WHERE id = ?', cu).trang_thai === 'bo' && lan.some((x) => /Báo lại/.test(x)), `migrate: ${JSON.stringify(get('SELECT * FROM viec_bao_ph WHERE id = ?', cu))} ${lan}`);
-    assert(get('SELECT trang_thai FROM viec_bao_ph WHERE id = ?', cu2).trang_thai === 'bo', 'migrate bỏ sót lệnh Bảo lưu đã huỷ');
+    assert(get('SELECT trang_thai FROM viec_bao_ph WHERE id = ?', cu2).trang_thai === 'mo', 'migrate đóng nhầm việc của lệnh Bảo lưu đã huỷ');
     assert(tvvCua(ls[2]).at(-1).trang_thai === 'mo', 'migrate đóng nhầm việc của lệnh huỷ');
     const lan2: string[] = [];
     migratePrLoi4(conn, lan2);

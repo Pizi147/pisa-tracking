@@ -2,7 +2,6 @@
 import type { Dich } from '../en.ts';
 
 export const EN_PR73 = {
-  '{han:xac_nhan_case} tính cả ngày Case ra đời; quá hạn: Head thấy ở Tổng quan.': '{han:xac_nhan_case} counting the day the Case starts; late: the Head sees it on Home.',
   '{han:xu_ly_vi_pham}; quá hạn: Head được báo.': '{han:xu_ly_vi_pham}; when late the Head is alerted.',
   '{han:xu_ly_vi_pham} từ ngày Head quyết; quá hạn: Head được báo.': '{han:xu_ly_vi_pham} from the Head\'s decision; when late the Head is alerted.',
   'Đã xác nhận bậc.': 'Level confirmed.',

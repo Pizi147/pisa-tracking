@@ -47,7 +47,7 @@ export const MO_TA_QUYEN: Record<PermissionKey, { nhom: NhomQuyenKey; moTa?: str
   'discipline.manage': { nhom: 'y_thuc',
     phamVi: 'GV: chỉ GVCN của lớp HV đang học.' },
   'discipline.stats': { nhom: 'y_thuc' },
-  'class.assign': { nhom: 'hv_lop', moTa: 'Phân công giáo viên vào lớp, kể cả đổi GVCN.' },
+  'class.assign': { nhom: 'hv_lop', moTa: 'Phân công giáo viên vào lớp, kể cả đổi GVCN; sửa kỹ năng giáo viên.' },
   'class.create': { nhom: 'hv_lop' },
   'class.assign_subject': { nhom: 'hv_lop',
     phamVi: 'Chỉ GVCN, chỉ lớp mình chủ nhiệm, không đổi được ô GVCN.' },

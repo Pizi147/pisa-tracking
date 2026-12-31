@@ -17,10 +17,10 @@ export async function runPrHanTests(t: YThucTestKit) {
   const { boLichTuTao, luotThu } = await import('./luotThu.ts');
   console.log('\nPR-HAN · hạn xác nhận 5 ngày (Gấp / SOS 3: 3 ngày)');
 
-  check('HAN1 · soNgayHanXacNhan + hanXacNhan: SOS 1, SOS 2, thường → 5 ngày; SOS 3, Gấp → 3 ngày (tính cả ngày đầu)', () => {
-    const h = (m: object) => d.hanXacNhan('2026-09-14', m);
-    assert(h({ sosLevel: 1 }) === '2026-09-18' && h({ sosLevel: 2 }) === '2026-09-18' && h({ sosLevel: null }) === '2026-09-18' && h({}) === '2026-09-18', 'SOS 1/2/thường ≠ 5 ngày');
-    assert(h({ sosLevel: 3 }) === '2026-09-16' && h({ urgency: 'urgent' }) === '2026-09-16' && h({ sosLevel: 1, urgency: 'urgent' }) === '2026-09-16', 'SOS 3/Gấp ≠ 3 ngày');
+  check('HAN1 · hanXacNhan (N480 ①): mọi mức cùng Chủ nhật tuần mở, tối thiểu 4 ngày; hạn Nhận Case (hanNhanCase) giữ 5 / 3 ngày', () => {
+    const h = (m: object) => d.hanXacNhan('2026-09-14', m), nc = (m: object) => d.hanNhanCase('2026-09-14', m);
+    assert([{ sosLevel: 1 }, { sosLevel: 2 }, { sosLevel: 3 }, { urgency: 'urgent' }, {}].every((m) => h(m) === '2026-09-20'), 'mọi mức cùng hạn Chủ nhật');
+    assert(nc({ sosLevel: 1 }) === '2026-09-18' && nc({}) === '2026-09-18' && nc({ sosLevel: 3 }) === '2026-09-16' && nc({ urgency: 'urgent' }) === '2026-09-16', 'Nhận Case giữ 5 / 3 ngày');
     assert(d.soNgayHanXacNhan({ urgency: 'attention' }) === 5 && d.soNgayHanXacNhan({ sosLevel: 3 }) === 3, 'soNgayHanXacNhan');
   });
   check('HAN2 · Case tạo tay (planDueDate): mọi mức gấp, mọi SOS cùng hạn Chủ nhật, tối thiểu 4 ngày (N479)', () => {
@@ -47,21 +47,20 @@ export async function runPrHanTests(t: YThucTestKit) {
       : skill === 'reading' ? { rawScore: scoring.READING_BY_RAW.indexOf(band) }
       : { criteria: tieuChiThu(band) });
   const han = (sid: number, cat: string) => get('SELECT han_xac_nhan h FROM sos_cases WHERE student_id = ? AND category = ? ORDER BY id DESC LIMIT 1', sid, cat).h;
-  const nam = addDays(TODAY, 4);
-  const ba = addDays(TODAY, 2);
+  const cn = d.hanChuNhat(TODAY, 4);   // N480 ①: mọi mức SOS một hạn
 
-  check('HAN3 · Case SOS FT: SOS 1 → 5 ngày · SOS 2 → 5 ngày · SOS 3 → 3 ngày (theo mức LÚC Case ra đời, như tên Case [SOS n] — nhập L trước thì Case L là SOS 1)', () => {
+  check('HAN3 · Case SOS FT: SOS 1, 2, 3 cùng hạn Chủ nhật, tối thiểu 4 ngày (N480 ①)', () => {
     const s1 = makeStudent('S1'); enter(mkAttempt(s1, 1), 'listening', 5);
-    assert(han(s1.id, 'listening') === nam, `SOS 1: ${han(s1.id, 'listening')}`);
+    assert(han(s1.id, 'listening') === cn, `SOS 1: ${han(s1.id, 'listening')}`);
     const s2 = makeStudent('S2'); const a2 = mkAttempt(s2, 1); enter(a2, 'listening', 5); enter(a2, 'reading', 5);
-    assert(han(s2.id, 'listening') === nam && han(s2.id, 'reading') === nam, `SOS 2: ${han(s2.id, 'listening')} ${han(s2.id, 'reading')}`);
+    assert(han(s2.id, 'listening') === cn && han(s2.id, 'reading') === cn, `SOS 2: ${han(s2.id, 'listening')} ${han(s2.id, 'reading')}`);
     const s3 = makeStudent('S3'); const a3 = mkAttempt(s3, 1); for (const k of ['listening', 'reading', 'speaking']) enter(a3, k, 5);
-    assert(han(s3.id, 'speaking') === ba && han(s3.id, 'listening') === nam && han(s3.id, 'reading') === nam,
+    assert(han(s3.id, 'speaking') === cn && han(s3.id, 'listening') === cn && han(s3.id, 'reading') === cn,
       `SOS 3: ${han(s3.id, 'listening')} ${han(s3.id, 'reading')} ${han(s3.id, 'speaking')}`);
   });
 
-  check('HAN4 · PA chờ xác nhận (trượt lại, Case đã có nguyên nhân): 5 ngày; Case Gấp → 3 ngày', () => {
-    for (const [ten, urgency, mong] of [['PA', 'attention', nam], ['PAgap', 'urgent', ba]] as const) {
+  check('HAN4 · PA chờ xác nhận (trượt lại, Case đã có nguyên nhân): Chủ nhật, tối thiểu 4 ngày, cả Case Gấp', () => {
+    for (const [ten, urgency, mong] of [['PA', 'attention', cn], ['PAgap', 'urgent', cn]] as const) {
       const st = makeStudent(ten); enter(mkAttempt(st, 1), 'listening', 5);
       const c = get(`SELECT id FROM sos_cases WHERE student_id = ? AND category = 'listening'`, st.id);
       conn.prepare(`INSERT INTO case_issues (case_id, role, taxonomy_code, created_at) VALUES (?, 'primary', ?, ?)`)
@@ -73,11 +72,11 @@ export async function runPrHanTests(t: YThucTestKit) {
     }
   });
 
-  check('HAN5 · Quay lại học (datLaiHanCase): hạn mới theo mức từng Case — SOS 3 → 3 ngày, SOS 1 → 5 ngày', () => {
+  check('HAN5 · Quay lại học (datLaiHanCase): hạn mới = Chủ nhật, tối thiểu 4 ngày, mọi mức', () => {
     const st = makeStudent('QL3'); const a = mkAttempt(st, 1); for (const k of ['listening', 'reading', 'speaking']) enter(a, k, 5);
     const s1 = makeStudent('QL1'); enter(mkAttempt(s1, 1), 'listening', 5);
     conn.prepare(`UPDATE sos_cases SET han_xac_nhan = ? WHERE student_id IN (?, ?)`).run(addDays(TODAY, -10), st.id, s1.id);
     sosAuto.datLaiHanCase(st.id, TODAY); sosAuto.datLaiHanCase(s1.id, TODAY);
-    assert(han(st.id, 'speaking') === ba && han(s1.id, 'listening') === nam, `${han(st.id, 'speaking')} ${han(s1.id, 'listening')}`);
+    assert(han(st.id, 'speaking') === cn && han(s1.id, 'listening') === cn, `${han(st.id, 'speaking')} ${han(s1.id, 'listening')}`);
   });
 }

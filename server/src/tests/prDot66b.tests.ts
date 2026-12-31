@@ -135,7 +135,7 @@ export async function runPrDot66bTests(t: any) {
     const u = nguoi(); chay(`UPDATE sos_cases SET owner_user_id = ? WHERE id = (SELECT MIN(id) FROM sos_cases WHERE status != 'done')`, u);
     bang(lam(() => xoa.xemXoaTaiKhoan(P.admin, u)).viec.casePa.map((r: any) => [r.nhan, r.den]), [['Case', [{ ai: 'Head làm thay', so: 1 }]]], 'một Case');
     bang(lam(() => xoa.xemXoaTaiKhoan(P.admin, nguoi())).viec, { tong: 0, loai: [], casePa: [] }, 'không có gì');
-    assert(/d\.viec\.casePa/.test(web('modules/platform/XoaTaiKhoanPanel.tsx')), 'hộp chưa vẽ');
+    assert(/viec\.casePa\.length/.test(web('modules/platform/XoaTaiKhoanPanel.tsx')), 'hộp chưa vẽ');
   }));
 
   // ---------------------------------------------------------------- 9 · ô GV của lớp

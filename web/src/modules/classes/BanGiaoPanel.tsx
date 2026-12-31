@@ -103,6 +103,9 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
   const [nhanXet, setNhanXet] = useState<Record<number, string>>({});
   const [daBam, setDaBam] = useState(false);
   const [busy, setBusy] = useState(false);
+  /* Đợt 71h: HV kế sau Xác nhận; đợi danh sách tải lại (HV vừa xác nhận đổi chỗ) rồi mới cuộn. */
+  const [den, setDen] = useState<number | null>(null);
+  useEffect(() => { if (den !== null) { denHvBg(den); setDen(null); } }, [dto]); // eslint-disable-line react-hooks/exhaustive-deps
   /* OV-7a: phiếu đã xác nhận — "Sửa" mở lại ô nhận xét (tới ngày thi hành lệnh; sau đó chỉ Quản lý). Câu từng môn sửa tại ô (N126 ⑩). */
   /* XM SVX A2 (chủ SP 09/12 "bấm vào chỗ nào thì sửa chỗ đấy"): phiếu đã xác nhận sửa THẲNG ô nhận xét — tự lưu khi rời ô + Hoàn tác, bỏ chế độ "Sửa" / "Huỷ thay đổi". */
   const [nxLuu, setNxLuu] = useState<'yen' | 'luu' | 'da' | 'loi'>('yen');
@@ -178,14 +181,14 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
       /* K5 (bấm thử N261): Hoàn tác = Mở lại (cùng đường nút "Mở lại", giữ nhận xét làm nháp). */
       const id = em.lenhId;
       toast.hoanTac(t('Đã xác nhận bàn giao {ten}', { ten: em.ten }), async () => {
-        try { await api.post(`/lenh-chuyen/${id}/mo-lai`, {}); invalidate('/lenh-chuyen'); invalidate('/classes'); invalidate('/my-work'); invalidate('/students'); invalidate('/giao-viec'); invalidate('/tuyen'); setChon(id); reload(); }
+        try { await api.post(`/lenh-chuyen/${id}/mo-lai`, {}); invalidate('/lenh-chuyen'); invalidate('/classes'); invalidate('/my-work'); invalidate('/students'); invalidate('/giao-viec'); invalidate('/tuyen'); setChon(id); reload(); toast.push('ok', t('Đã hoàn tác')); }
         catch (e: any) { toast.push('error', e.message); }
       });
       const con = dto.ds.filter((e) => !e.xacNhan && e.lenhId !== em.lenhId);
       /* Bấm thử N261: còn HV chờ thì việc chưa xong — không báo "vừa làm" cho dòng Công việc. */
       if (!con.length) onDone();
       reload();
-      if (con.length) { setChon(con[0].lenhId); denHvBg(con[0].lenhId); }
+      if (con.length) { setChon(con[0].lenhId); setDen(con[0].lenhId); }
       return true;
     } catch (e: any) { toast.push('error', e.message); return false; } finally { setBusy(false); }
   };
@@ -325,7 +328,7 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
   };
   /* d17 "Cần lưu ý chỉ ngoại lệ" (v30 mục 7 #22): không việc dở, không Case → không hiện khối. Case cùng đầu ("Final Test FOU · L không đạt", "… · R không đạt") gộp một dòng. */
   const viecDo = em?.tuDien && viecDoNgoaiLe(em.tuDien.viecConDo);
-  const caseGon = gopCase((em?.tuDien?.caseMo ?? []).map((c) => dich(c.ten)));
+  const caseMo = em?.tuDien?.caseMo ?? [], caseGon = gopCase(caseMo.filter((c) => c.ten !== 'Case').map((c) => dich(c.ten)));   // Case chưa có tên: nhãn "Case" là đủ
   /* Môn cùng GV ở lớp mới gộp MỘT hàng ("L + S · Cùng GV ở lớp mới"); môn còn lại mỗi môn một hàng (Viết / Sửa tại hàng). */
   const monCungGv = em ? em.mon.filter((m) => m.cungGv && !m.noiDung) : [];
 
@@ -376,12 +379,12 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
             )}
             {quaHan(em) && homNay && <DongQuaHan ds={[{ tuDien: em.tuDien, tu: em.tuan }]} homNay={homNay} />}
             {/* d17 + v30 mục 7 #22: "Cần lưu ý" CHỈ khi có ngoại lệ (việc dở / Case đang mở) — còn lại ở "Chi tiết" gập dưới. */}
-            {(viecDo || caseGon.length > 0) && (
+            {(viecDo || caseMo.length > 0) && (
               <section aria-label={t('Cần lưu ý')}>
                 <p className="cs-nhan !mt-0">{t('Cần lưu ý')}</p>
                 <div className="bg-luu-y">
                   {viecDo && <span><span className="bg-nhan">{t('Việc dở')}</span> {dich(viecDo)}</span>}
-                  {caseGon.length > 0 && <span><span className="bg-nhan">{t('Case')}</span> {caseGon.join(' · ')}</span>}
+                  {caseMo.length > 0 && <span><span className="bg-nhan">{t('Case')}</span> {caseGon.join(' · ') || t('chưa có tên')}</span>}
                 </div>
               </section>
             )}
@@ -434,7 +437,8 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
                           </span>
                         )}
                       </div>
-                      {boDuoc && !(m.noiDung && !m.lamLai) && !m.cungGv && s0?.tt !== 'xong' && (
+                      {/* Đang có chữ thì không có ✕: Tab đi thẳng sang ô môn kế, không rơi vào nút sắp mất khi lưu xong. */}
+                      {boDuoc && !(m.noiDung && !m.lamLai) && !m.cungGv && s0?.tt !== 'xong' && !(chuMon[kk] ?? '').trim() && (
                         <button type="button" className="btn btn-sm btn-ghost bg-mon-bo-nut" disabled={busy} title={t('Bỏ môn này khỏi bàn giao')}
                           aria-label={t('Bỏ môn {mon} khỏi bàn giao {ten}', { mon: m.ngan, ten: em.ten })} onClick={() => void boMon(em, m, true)}>✕</button>
                       )}

@@ -1,4 +1,4 @@
-import { t } from '../i18n/index.ts';
+import { dich, t } from '../i18n/index.ts';
 /** CON NGƯỜI — vai trò, quyền và bộ lọc học viên theo vai. */
 
 // ---------------------------------------------------------------- Quyền
@@ -250,6 +250,16 @@ export function nhanPhamVi(g: { role: string; permissions: readonly string[]; br
   const phamVi = g.branchName ?? t('Toàn hệ thống');
   if (g.role !== 'granted') return `${roleLabel(g.role)} · ${phamVi}`;
   return t('Cấp riêng: {quyen} · {phamVi}', { quyen: g.permissions.map((k) => PERMISSION_LABEL[k] ?? k).join(', '), phamVi });
+}
+
+/**
+ * Đợt 71c (K1-L07): chữ dưới tên ở menu Tài khoản và Hồ sơ cá nhân. Chức danh gõ tay trùng tên một vai thì theo vai đang có (đổi vai không đổi chức danh);
+ * chức danh riêng ("Trưởng bộ môn") giữ nguyên.
+ */
+export function chucDanhHien(title: string | null | undefined, grants: readonly { role: string }[] | null | undefined): string | null {
+  const vai = [...new Set((grants ?? []).filter((g) => g.role !== 'granted').map((g) => dich(roleLabel(g.role))))];
+  const cu = title ? dich(title) : null;
+  return cu && (!vai.length || !Object.values(ROLE_LABEL).some((x) => dich(x) === cu)) ? cu : vai.join(' · ') || null;
 }
 
 /** Sự kiện hành trình học viên. Bộ lọc chỉ có 3 lựa chọn, xem JOURNEY_FILTERS. */

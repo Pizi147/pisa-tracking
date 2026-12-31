@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { Card, Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { GacChuDo } from '../../ui/KhungPanel.tsx';
@@ -75,10 +76,19 @@ function DongYc({ y, mo, nhan, onBam, onXong }: { y: TheYeuCauDto; mo: boolean; 
   );
 }
 
-function DanhSach({ ds, nhanId, reload }: { ds: TheYeuCauDto[]; nhanId: number | null; reload: () => void }) {
+export function DanhSach({ ds, nhanId, reload }: { ds: TheYeuCauDto[]; nhanId: number | null; reload: () => void }) {
   const [mo, setMo] = useState<number | null>(null);
   const [gap, setGap] = useState<Record<string, boolean>>({});
   const { homNay } = useNgayNghiepVu();
+  /* Đợt 71c (K7-L14): mở dòng đã có câu trả lời = đã đọc tin của nó, chuông bớt theo; Head thôi Hoàn tác được. */
+  const daDoc = useRef(new Set<string>());   // theo bản trả lời: Head sửa câu trả lời thì đọc lại
+  useEffect(() => {
+    const y = ds.find((x) => x.id === mo);
+    const ban = y && `${y.id}|${y.xuLyLuc}|${y.traLoi}`;
+    if (!y || !ban || y.trangThai === 'cho' || daDoc.current.has(ban)) return;
+    daDoc.current.add(ban);
+    api.post<{ daDoc: number }>(`/yeu-cau/${y.id}/da-doc`).then((r) => { if (r.daDoc) invalidate('/notifications'); }, () => { daDoc.current.delete(ban); });
+  }, [mo, ds]);
   /* Chuông / `?the=`: mở sẵn đúng dòng. */
   useEffect(() => { if (nhanId != null && !coPanelDangSua()) setMo(nhanId); }, [nhanId]);
   return (
@@ -108,7 +118,7 @@ export function YeuCauCuaToi() {
   const ds = data?.the ?? [];
   if (!ds.length) {
     return <Card><Empty title={t('Bạn chưa gửi yêu cầu nào cho Head')}
-      hint={t('Đề xuất PA cần duyệt, Xin ý kiến ở Kết quả tuần, hoặc Đề xuất sửa ở ⋯ hồ sơ học viên — mọi yêu cầu đều hiện ở đây.')} /></Card>;
+      hint={t('Đề xuất PA cần duyệt, Xin ý kiến ở Kết quả PA, hoặc Đề xuất sửa ở Sửa thông tin của hồ sơ HV.')} /></Card>;
   }
   return <GacChuDo viec={t('Yêu cầu của tôi')}><DanhSach ds={ds} nhanId={nhan} reload={reload} /></GacChuDo>;
 }

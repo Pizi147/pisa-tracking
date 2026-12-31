@@ -213,6 +213,7 @@ export type ExamPlan = {
   weekStart: string | null;
   month: string | null;
   label: string;
+  /** Ngày thi đã chốt; chỉ có tuần hoặc tháng thì không gửi. */ ngay?: string;
 };
 
 /**

@@ -16,7 +16,7 @@ import { mocDuong, type LoTrinhMoc, type LuotMoc, type Moc } from './DuongToiTar
  */
 export type LuotHs = LuotD & LuotMoc & { classCode?: string | null; goc?: string | null; scopeNote?: string | null };
 type DauVao = { overall: number | null; listening: number | null; reading: number | null; writing: number | null; speaking: number | null; writing1: number | null; writing2: number | null; grammar: string | null };
-export type LoTrinhHs = LoTrinhMoc & { id: number; khongCoTest?: boolean; programmeCode?: string | null; startedAt: string | null; endedAt?: string | null; baseline?: (NonNullable<LoTrinhMoc['baseline']> & { dauVao?: DauVao | null }) | null };
+export type LoTrinhHs = LoTrinhMoc & { id: number; khongCoTest?: boolean; programmeCode?: string | null; startedAt: string | null; /** Đầu khoảng tuần ghi trên màn (Tuần bắt đầu LT). */ tuanDau?: string | null; endedAt?: string | null; baseline?: (NonNullable<LoTrinhMoc['baseline']> & { dauVao?: DauVao | null }) | null };
 export type LopQua = { id: number; classCode: string; startedAt: string; endedAt: string | null };
 /** Điểm một kỹ năng ở một lần đo. */
 export type O = { v: number | null; kv: number | null; chu: string; duoi: boolean; khuyet: ReactNode; chuKhuyet: string | null; d?: DongKn; phu?: string | null };

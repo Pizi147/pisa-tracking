@@ -13,6 +13,7 @@ import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { api } from '../../lib/api.ts';
+import { useToast } from '../../ui/Toast.tsx';
 import { t } from '@shared/i18n/index.ts';
 
 /** GV chấm đã lưu của một ô (máy chủ) → giá trị của ô chọn người. */
@@ -38,12 +39,16 @@ export function useGvChamCot(classId: number | null | undefined, dot: string | n
   const [gt, setGt] = useState<{ khoa: string | null; v: NguoiChon | null }>(() => ({ khoa, v: tuMayChu ?? null }));
   /* Đổi tuần/MT/lớp: giá trị máy chủ của đúng đợt mới. */
   const v = gt.khoa === khoa ? gt.v : tuMayChu ?? null;
+  const toast = useToast();
   const dat = (moi: NguoiChon | null) => {
     const cu = v;
     setGt({ khoa, v: moi });
     if (!classId || !dot) return;
     const gv = !moi ? null : moi.kieu === 'toi' ? { kieu: 'toi' } : moi.kieu === 'tai_khoan' ? { kieu: 'tai_khoan', id: moi.id } : { kieu: 'ngoai', ten: moi.ten };
-    api.put('/cham/gv-cham-cot', { classId, dot, gv }).catch(() => setGt({ khoa, v: cu }));
+    api.put('/cham/gv-cham-cot', { classId, dot, gv }).catch(() => {
+      setGt((g) => (g.khoa === khoa && g.v === moi ? { khoa, v: cu } : g));   // đã chọn người khác trong lúc chờ thì không đè
+      toast.push('error', t('Không lưu được'), { key: `gv-cham-cot-${khoa}`, hanhDong: { nhan: t('Thử lại'), onBam: () => dat(moi) } });   // Đợt 71e (K8-L18)
+    });
   };
   return [v, dat] as const;
 }

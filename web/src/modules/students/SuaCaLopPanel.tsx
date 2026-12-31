@@ -35,7 +35,7 @@ type DuLieu = { lop: { id: number; code: string }; lopThuong: boolean; kyThi?: K
 type XemTruoc = { rows: { studentId: number; issues: VanDeNhap[] }[]; mtSeDoi: MtSeDoi[]; monHoc?: { studentId: number; dong: string[] }[] };
 
 const COT: { key: Cot; nhan: string; rong: number; so?: boolean }[] = [
-  { key: 'fullName', nhan: t('Họ và tên'), rong: 210 },
+  { key: 'fullName', nhan: t('Họ và tên'), rong: 240 },
   /* P8 (mockup k5): Môn học ngay sau tên — thấy được không cần cuộn ngang. */
   { key: 'monDangKy', nhan: t('Môn học'), rong: 300 },
   { key: 'dob', nhan: t('Ngày sinh'), rong: 190 },
@@ -59,7 +59,9 @@ const O_LO_TRINH = new Set<Cot>(['startWeek', 'examDate', 'target', 'baseline', 
 const chuMonO = (v: readonly string[] | null) => (v === null ? '' : JSON.stringify(v));
 const monCuaO = (v: string): string[] | null => (v ? JSON.parse(v) : null);
 const moiKhoa = () => `suacalop-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-const chuGoc = (d: DongGoc, k: Cot) => (k === 'monDangKy' ? chuMonO(d.monDangKy ?? null) : d[k] === null || d[k] === undefined ? '' : String(d[k]));
+/** Band luôn một số lẻ như chỗ khác trong web ("7.0", "6.0 KCK"); thang KET / PET ("140") giữ số nguyên. */
+export const chuBandO = (v: string) => v.replace(/^\d(?![\d.,])/, '$&.0');
+const chuGoc = (d: DongGoc, k: Cot) => (k === 'monDangKy' ? chuMonO(d.monDangKy ?? null) : d[k] === null || d[k] === undefined ? '' : COT.find((c) => c.key === k)?.so ? chuBandO(String(d[k])) : String(d[k]));
 /** Ô số (Target, điểm đầu vào) nhận dấu phẩy; "6,50" = "6.5" (không tính là đã sửa). OV-9: Target "6,5 kck" = "6.5 KCK". */
 const chuan = (k: Cot, v: string) => {
   const t = v.trim();
