@@ -1046,9 +1046,12 @@ export function suaTraLoi(p: Principal, id: number, traLoi: unknown) {
   });
 }
 
-/** Đợt 71c (K7-L14): đánh dấu đã đọc tin kết quả của thẻ `id` (Head quyết, trả lời, sửa trả lời). Một câu, chỉ tin của người gọi; cùng khoá với `traLoiChuaDoc`. */
-export const docTinKetQua = (p: Principal, id: number): number => Number(db().prepare(`UPDATE notifications SET read_at = ?1 WHERE user_id = ?2 AND read_at IS NULL
+/** Đợt 71c (K7-L14): đánh dấu đã đọc tin kết quả của thẻ `id` (Head quyết, trả lời, sửa trả lời). Chỉ thẻ do chính người gọi gửi (người khác: 404), chỉ tin của họ; cùng khoá với `traLoiChuaDoc`. */
+export function docTinKetQua(p: Principal, id: number): number {
+  if (!db().prepare('SELECT 1 FROM yeu_cau_duyet WHERE id = ? AND nguoi_xin = ?').get(id, p.userId)) throw notFound('Không tìm thấy yêu cầu này.');
+  return Number(db().prepare(`UPDATE notifications SET read_at = ?1 WHERE user_id = ?2 AND read_at IS NULL
     AND (dedup_key = ?3 OR (dedup_key >= ?4 AND dedup_key < ?5))`).run(demoToday(), p.userId, `duyet_ket_qua:${id}`, `sua_tra_loi:${id}:`, `sua_tra_loi:${id};`).changes);
+}
 
 /** Duyệt hàng loạt — cùng MỘT loại có `hangLoat`. Mỗi thẻ một giao dịch: thẻ lỗi báo riêng (kèm mã HTTP — PR-GVb G7), thẻ khác vẫn xong. */
 type KqNhieu = { ok: number[]; loi: { id: number; loi: string; ma: number }[]; /** Đợt 61 ý 67: thẻ trong `ok` huỷ quyết định được — toast có Hoàn tác. */ huyDuoc: number[] };

@@ -161,14 +161,17 @@ export async function runPrDot71cTests(t: YThucTestKit) {
       bang([!!oChu(v), doi, S.bao.at(-1)?.kind, nut(v, 'Từ chối').props.disabled], [false, [[THE.id, false]], 'info', false], 'đóng ô');
     });
 
+    /* Đường /da-doc chỉ nhận thẻ do chính người gọi gửi (người khác 404): khung giả cần dòng thật cho mã yêu cầu của nó. */
+    const theThat = (id: number) => { conn.prepare(`INSERT INTO yeu_cau_duyet (id, loai, doi_tuong_loai, doi_tuong_id, nguoi_xin, tao_luc, trang_thai, ly_do, phan_loai) VALUES (?, 'xin_y_kien', 'case_interventions', 1, ?, ?, 'da_tra_loi', 'Hỏi', 'hoc-thuat')`).run(id, ngoi.la, new Date().toISOString()); return () => conn.prepare('DELETE FROM yeu_cau_duyet WHERE id = ?').run(id); };
     await checkAsync('71c-6 · Yêu cầu của tôi: Đổi PA đang chờ rút được ngay tại dòng; mở dòng đã trả lời thì báo đã đọc một lần, dòng đang chờ thì không', async () => {
       const cuaToi = { ...THE, loai: 'de_xuat_pa', nguoiXinId: 1, mo: '/hoc-vien/1?case=3' };
       assert(nut(await web!.mo((m) => m.TheYeuCau({ yc: cuaToi, dong: true, laNguoiXin: true, onXong: () => {} }))(), 'Rút'), 'có nút Rút');
+      const boThe = theThat(900002);
       const ds = [{ ...cuaToi, id: 900002, loai: 'xin_y_kien', trangThai: 'da_tra_loi', traLoi: 'x', nguoiDuyet: 'Head' }, cuaToi];
       const ve = web!.mo((m) => m.DanhSach({ ds, nhanId: null, reload: () => {} })), dong = async (id: number) => timPt(await ve(), (y) => y.props.y?.id === id)[0];
       (await dong(cuaToi.id)).props.onBam(); await ve(); bang(S.gui.length, 0, 'đang chờ');
       (await dong(900002)).props.onBam(); await ve(); await nghi(); (await dong(900002)).props.onBam(); await ve(); (await dong(900002)).props.onBam(); await ve(); await nghi();
-      bang(S.gui.map((x: any) => x.u), ['/yeu-cau/900002/da-doc'], 'một lần');
+      bang(S.gui.map((x: any) => x.u), ['/yeu-cau/900002/da-doc'], 'một lần'); boThe();
     });
 
     await checkAsync('71c-7 · Đã xử lý: yêu cầu người gửi tự rút không ghi tên họ ở Người duyệt; đường mở Case một tên', async () => {
@@ -230,11 +233,12 @@ export async function runPrDot71cTests(t: YThucTestKit) {
     });
 
     await checkAsync('71c-18 · Yêu cầu của tôi: Head sửa câu trả lời thì mở lại dòng báo đã đọc thêm một lần', async () => {
+      const boThe = theThat(900003);
       let ds: any[] = [{ ...THE, id: 900003, loai: 'xin_y_kien', trangThai: 'da_tra_loi', traLoi: 'x', nguoiDuyet: 'Head', xuLyLuc: '2026-09-14T03:00:00.000Z' }];
       const ve = web!.mo((m) => m.DanhSach({ ds, nhanId: null, reload: () => {} }));
       timPt(await ve(), (y) => y.props.y?.id === 900003)[0].props.onBam(); await ve(); await nghi(); await ve(); bang(S.gui.length, 1, 'lần đầu');
       ds = [{ ...ds[0] }]; await ve(); await nghi(); bang(S.gui.length, 1, 'tải lại, chữ cũ');
-      ds = [{ ...ds[0], traLoi: 'x sửa' }]; await ve(); await nghi(); bang(S.gui.length, 2, 'câu trả lời mới');
+      ds = [{ ...ds[0], traLoi: 'x sửa' }]; await ve(); await nghi(); bang(S.gui.length, 2, 'câu trả lời mới'); boThe();
     });
 
     await checkAsync('71c-19 · Bàn giao: đang gõ ở HV kế thì con trỏ không nhảy sang ô khác', async () => {
