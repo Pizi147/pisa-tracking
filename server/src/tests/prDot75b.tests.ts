@@ -115,6 +115,74 @@ export async function runPrDot75bTests({ check, checkAsync, assert, conn, P, TOD
     bang([guiDi.length, guiDi[0]?.[1].bac, the(x.sid)?.t], [1, 1, 'cho'], 'đã gửi'); assert(g.chu().includes('Đã gửi Head duyệt'), `câu báo: ${g.chu().slice(-300)}`);
   }));
 
+  // ---------------------------------------------------------------- Sửa sau rà N580, N579 (31/12)
+  /** Màn Sửa cấp bậc mở từ hồ sơ (`sua: true`), API nối thẳng hàm máy chủ. */
+  const moSua = async (x: any) => {
+    const goi: any[] = [];
+    const api = (m: string, url: string, b?: any) => {
+      const u = url.split('?')[0], r = u.match(/^\/yeu-cau\/(\d+)\/rut$/);
+      try {
+        return lam(() => (u === `/students/${x.sid}/y-thuc` ? { ...xu.yThucHocVien(x.g, x.sid), tuyen: null, daXoa: [] } : r ? yc.rutYeuCau(x.g, Number(r[1]))
+          : u === `/students/${x.sid}/y-thuc/khai-bac` ? (goi.push([m, b.bac]), m === 'PUT' ? xu.suaKhaiBac(x.g, x.sid, b) : xu.khaiBac(x.g, x.sid, b)) : []));
+      } catch (e: any) { return { ma: e.status ?? 500, than: { error: e.message } }; }
+    };
+    const g = await moDomGia(`export { KhaiBacPanel } from './modules/yThuc/KhaiBacPanel.tsx';`, { api, toi: x.gvcn });
+    await g.ve('KhaiBacPanel', { studentId: x.sid, sua: true, onClose: () => {} }); await g.yen(30);
+    const chip = async (ten: string) => { await g.phat(g.doc.body.querySelectorAll('button').find((b: any) => b.textContent.replace(/\s/g, ' ') === ten), 'click'); };
+    const nut = () => g.doc.body.querySelectorAll('button').map((b: any) => b.textContent as string);
+    return { g, goi, chip, nut };
+  };
+  await checkAsync('75b-10 · rà P2 màn: mở Sửa cấp bậc, Rút rồi chọn bậc cao hơn: lưu được ngay, không phải đóng mở panel', thuA(async () => {
+    const x = dung(); gui(x); const { g, goi, chip, nut } = await moSua(x);
+    await g.bam('Rút'); await g.yen(30); bang([the(x.sid).t, E(x.sid).khai], ['tu_dong', null], 'đã rút');
+    await chip('RP 2.1 + M'); assert(nut().includes('Xác nhận'), `nút: ${nut()}`); await g.bam('Xác nhận'); await g.yen(30);
+    bang([goi, bac(x.sid), E(x.sid).khai?.bac], [[['POST', 4]], 4, 4], 'lưu ngay');
+  }));
+  await checkAsync('75b-11 · rà P2 màn: Head từ chối lúc panel đang mở: lần bấm đầu báo và tải lại, chọn lại là lưu được', thuA(async () => {
+    const x = dung(), r = gui(x); const { g, goi, chip } = await moSua(x);
+    lam(() => yc.tuChoiYeuCau(head, r.yeuCauId, 'Hồ sơ trên web đúng rồi'));
+    await chip('RP 2.1 + M'); await g.bam('Lưu'); await g.yen(30); bang(bac(x.sid), 2, 'chưa lưu');
+    await chip('RP 2.1 + M'); await g.bam('Xác nhận'); await g.yen(30); bang([goi, bac(x.sid)], [[['PUT', 4], ['POST', 4]], 4], 'lưu được');
+  }));
+  await checkAsync('75b-12 · rà P3 màn: đang chờ Head, chọn bậc bằng hoặc cao hơn bậc đang có: nút Lưu, không đòi lý do; dải đang chờ và nút Rút giữ; chọn thấp hơn thì vẫn Gửi Head duyệt', thuA(async () => {
+    const x = dung(); gui(x); const { g, goi, chip, nut } = await moSua(x);
+    assert(nut().includes('Gửi Head duyệt') && nut().includes('Rút'), `mở: ${nut()}`);
+    await chip('RP 2.1 + M'); assert(nut().includes('Lưu') && !nut().includes('Gửi Head duyệt') && nut().includes('Rút'), `cao hơn: ${nut()}`);
+    await chip('RP 1.2'); await g.go(g.doc.body.querySelectorAll('textarea')[0], ''); await g.bam('Lưu'); await g.yen(30);
+    bang([goi, bac(x.sid), E(x.sid).khai?.bac, the(x.sid).t], [[['PUT', 2]], 2, 2, 'tu_dong'], 'lưu ngay');
+  }));
+  check('75b-13 · rà P3: thẻ đang chờ đã lệch bậc (vừa thu hồi, thêm lần xử lý) mà web chưa quét: HV là chưa khai ngay, khai lại được', thu(() => {
+    const x = dung(); gui(x); lam(() => xu.thuHoiXuLy(x.g, x.lan[1], { lyDo: 'Bấm nhầm bậc này' }));
+    bang([the(x.sid).t, bac(x.sid), E(x.sid).khai, E(x.sid).tungKhai, lam(() => xu.yThucHocVien(x.g, x.sid)).coTheKhai], ['cho', 1, null, false, true], 'thẻ lệch');
+    bang(lam(() => xu.khaiBac(x.g, x.sid, { bac: 4 })).guiDuyet ?? false, false, 'khai lại'); quet(); bang([bac(x.sid), the(x.sid).t], [4, 'tu_dong'], 'thẻ cũ tự đóng');
+  }));
+  check('75b-14 · rà P3: đang chờ Head mà GVCN chọn bậc bằng hoặc cao hơn: đóng thẻ, lưu ngay, không cần lý do; Hoàn tác đưa thẻ về chờ y như cũ; thấp hơn vẫn thay nội dung thẻ', thu(() => {
+    for (const k of [2, 4]) {
+      const x = dung(), r = gui(x), truoc = one('SELECT * FROM yeu_cau_duyet WHERE id = ?', r.yeuCauId), kq = lam(() => xu.suaKhaiBac(x.g, x.sid, { bac: k, bacCu: 0, bacDangCo: 2 }));
+      quet(); bang([kq.guiDuyet ?? false, bac(x.sid), E(x.sid).khai?.bac, E(x.sid).khai?.cho, the(x.sid).t], [false, k, k, null, 'tu_dong'], `chọn ${k}`);
+      lam(() => lo.hoanTacCapBacEm(x.g, x.sid, { bac: k })); quet();
+      bang([one('SELECT * FROM yeu_cau_duyet WHERE id = ?', r.yeuCauId), bac(x.sid), E(x.sid).khai?.cho?.id], [truoc, 2, r.yeuCauId], `Hoàn tác ${k}`);
+      lam(() => yc.duyetYeuCau(head, r.yeuCauId)); bang(bac(x.sid), 1, 'Head vẫn duyệt được');
+    }
+    const y = dung(), r = gui(y), g2 = lam(() => xu.suaKhaiBac(y.g, y.sid, { bac: 0, ghiChu: LY, bacCu: 0, bacDangCo: 2 })); bang([g2.yeuCauId, E(y.sid).khai?.cho?.bac, bac(y.sid)], [r.yeuCauId, 0, 2], 'thấp hơn');
+    /* GVCN mới đóng thẻ của GVCN cũ: người gửi có một tin; Hoàn tác vẫn trả thẻ. */
+    const m = nguoi('teacher'); chay('UPDATE teacher_assignments SET user_id = ? WHERE class_id = ?', m, y.l); const gm = loadPrincipal(m); lam(() => xu.suaKhaiBac(gm, y.sid, { bac: 4, bacCu: 0, bacDangCo: 2 }));
+    bang([the(y.sid).t, one(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND dedup_key = ?`, y.gvcn, `duyet_ket_qua:${r.yeuCauId}`).n], ['tu_dong', 1], 'thẻ của GVCN cũ');
+    lam(() => lo.hoanTacCapBacEm(gm, y.sid, { bac: 4 })); bang([the(y.sid).t, bac(y.sid)], ['cho', 2], 'Hoàn tác thẻ của GVCN cũ');
+    /* Sau lần lưu ngay lại gửi thẻ mới: Hoàn tác lần đầu báo rõ, không đè thẻ mới. */
+    lam(() => xu.suaKhaiBac(gm, y.sid, { bac: 4, bacCu: 0, bacDangCo: 2 })); lam(() => xu.suaKhaiBac(gm, y.sid, { bac: 1, ghiChu: LY, bacCu: 4, bacDangCo: 4 }));
+    bang([loi(() => lo.hoanTacCapBacEm(gm, y.sid, { bac: 4 }))?.status, E(y.sid).khai?.cho?.bac], [400, 1], 'đã có thẻ mới');
+  }));
+  check('75b-15 · rà P3 cả lớp: HV đang chờ chọn bậc cao hơn thì lưu ngay, không đòi lý do, Hoàn tác trả thẻ', thu(() => {
+    const x = dung(); const r = gui(x), dong = (s: number) => lam(() => lo.loYThucLop(x.g, x.l)).em.find((k: any) => k.studentId === s);
+    bang([dong(x.sid).capBac.khai, dong(x.sid).capBac.cho?.id], [null, r.yeuCauId], 'dòng đang chờ: chưa khai, có thẻ');
+    const kq = lam(() => lo.loCapBac(x.g, x.l, { em: [{ studentId: x.sid, bac: 4, luc: dong(x.sid).capBac.luc, bacDangCo: 2 }] })).em[0]; bang([kq.ok, !!kq.guiDuyet, bac(x.sid), the(x.sid).t], [true, false, 4, 'tu_dong'], `cả lớp ${JSON.stringify(kq.loi ?? null)}`);
+    const h = lam(() => lo.loHoanTacCapBac(x.g, x.l, { em: [{ studentId: x.sid, bac: 4, truoc: kq.truoc ?? null }] })).em[0]; bang([h.ok, the(x.sid).t, bac(x.sid)], [true, 'cho', 2], `Hoàn tác ${JSON.stringify(h.loi ?? null)}`);
+  }));
+  check('75b-17 · rà P3: Head khai cả lớp, để trống ghi chú: HV thấp hơn bậc đang có vẫn có câu tự điền', thu(() => {
+    const y = dung(), x = y; lam(() => lo.loCapBac(head, x.l, { em: [{ studentId: y.sid, bac: 1, luc: null, bacDangCo: 2 }] })); bang([bac(y.sid), E(y.sid).khai?.ghiChu], [1, `Xác nhận theo lớp ${one('SELECT code c FROM classes WHERE id = ?', x.l).c}`], 'Head để trống ghi chú');
+  }));
+
   // ---------------------------------------------------------------- N579 (gọi API thật: máy chủ cuộn lại giao dịch bỏ dở nên các ca này ghi thẳng, tệp có bản dữ liệu riêng)
   const { createApp }: any = await import('../app.ts');
   const { readFileSync }: any = await import('node:fs');
@@ -188,6 +256,12 @@ export async function runPrDot75bTests({ check, checkAsync, assert, conn, P, TOD
       for (const u of ['/students', '/students?gon=1', '/hoc-vien-lop', '/hoc-vien-lop/ids', `/tim/hoc-vien?q=${encodeURIComponent(n)}`, `/students?q=${encodeURIComponent(n)}`]) { const r = await goi(ck, 'GET', u); assert(!r.chu.includes(n), `${u}: lộ HV`); }
       deu(await maCua(ck, [`/classes/${x.l}/overview`, `/students/${x.sid}/lich-su-sua`, `/students/${x.sid}/handover`, `/students/${x.sid}/xoa`]), 403, 'đường không mở');
     });
+    await checkAsync('75b-16 · rà P3: quyền xem của N579 chỉ cho hồ sơ HV: danh sách kỹ năng của lớp cũ, Phân tích kỹ năng vẫn coi là không mở được hồ sơ; GV cùng chi nhánh như cũ', thuA(async () => {
+      const { hvXemDuoc }: any = await import('../phanTich/kyNangPa.ts'), { can, moXemCaCn }: any = await import('../permissions.ts'), { PERMISSIONS }: any = await import('../../../shared/domain/index.ts');
+      const x = dungBp(), gv = loadPrincipal(nguoi('teacher', 'CP')), cu = loadPrincipal(x.cu);
+      bang([[...lam(() => hvXemDuoc(cu, [x.sid, x.kia]))], [...lam(() => hvXemDuoc(gv, [x.sid, x.kia]))]], [[], [x.sid, x.kia]], 'mở được hồ sơ');
+      assert(lam(() => can(moXemCaCn(cu), PERMISSIONS.STUDENT_VIEW, { studentId: x.sid })), 'hồ sơ HV vẫn mở');
+    }));
     await checkAsync('75b-9 · N579: một câu cho cả request, không theo số HV; quyền khác và người không bật cờ đọc không đổi', thuA(async () => {
       const { can, moXemCaCn, khongQuyenTam, boLopCu }: any = await import('../permissions.ts'), { PERMISSIONS }: any = await import('../../../shared/domain/index.ts'), { chayTrongRequest, soCauSql }: any = await import('../platform/nguCanhRequest.ts');
       const x = dungBp(), p = loadPrincipal(x.cu), mo = moXemCaCn(p), hoi = (q: string, ctx: any, ai: any) => lam(() => can(ai, q, ctx));

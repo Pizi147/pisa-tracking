@@ -68,8 +68,9 @@ export type Principal = {
   boTro?: { studentId: number; classId: number | null }[];
   /** N48 (rà bảo mật #1804): true = tắt quyền xem tạm GV lớp cũ (`lopCuTamCo`) và GVCN lớp sắp vào (`lopDenTamCo`, N295 ㉖), GV sắp nhận lớp (`sapNhanCo`, N407 ②). Dùng `khongQuyenTam(p)` / `boLopCu(p)`. */
   khongLopCu?: boolean;
-  /** N368 ④: GV xem hồ sơ HV cùng chi nhánh (`xemCaCnCo`); N579: TVV còn việc báo PH của HV (`baoPhCuCo`) — chỉ bật bằng `moXemCaCn(p)` ở từng đường GET của trang Hồ sơ HV (+ `POST /dich`: chỉ đọc chữ); mặc định đóng. */
+  /** N368 ④: GV xem hồ sơ HV cùng chi nhánh (`xemCaCnCo`); `xemBaoPh` (N579): TVV còn việc báo PH của HV (`baoPhCuCo`) — chỉ bật bằng `moXemCaCn(p)` ở từng đường GET của trang Hồ sơ HV (+ `POST /dich`: chỉ đọc chữ); mặc định đóng. */
   xemCaCn?: boolean;
+  xemBaoPh?: boolean;
   /**
    * N71 · Q2 (chủ SP 25/11): phân công MÔN đã kết thúc (đổi GV / bỏ người) mà lớp còn bài thi TRƯỚC ngày kết thúc chưa chấm — GV cũ vẫn xem lớp + nhập
    * điểm môn đó (`giuOCu`) tới khi chấm xong; ô nào là việc của ai vẫn theo người lúc thi (`worklist/scoreDebt.ts` `nguoiGiuO`). Đọc cùng câu phiên.
@@ -85,7 +86,9 @@ export const khongQuyenTam = (p: Principal): Principal => ({ ...boXemConViec(p),
 /** N48: bỏ RIÊNG quyền xem tạm GV lớp cũ — danh sách / số đếm (HV của tôi, Lưu trữ, hồ sơ GV): lớp cũ chỉ mở hồ sơ một em, không vào danh sách. Bổ trợ giữ như cũ. */
 export const boLopCu = (p: Principal): Principal => ({ ...p, khongLopCu: true });
 /** N368 ④: bật quyền XEM hồ sơ HV cùng chi nhánh cho đúng một đường đọc. KHÔNG dùng ở đường ghi, danh sách, chuông, việc, xuất tệp, Lưu trữ. */
-export const moXemCaCn = (p: Principal): Principal => ({ ...p, xemCaCn: true });
+export const moXemCaCn = (p: Principal): Principal => ({ ...p, xemCaCn: true, xemBaoPh: true });
+/** Chỉ cờ N368 ④, không kèm N579: danh sách hỏi "người xem mở được hồ sơ những HV nào" (`hvXemDuoc`). */
+export const moXemCaCnRieng = (p: Principal): Principal => ({ ...p, xemCaCn: true });
 
 export type Ctx = {
   branchId?: number | null;
@@ -829,7 +832,7 @@ function xemCaCnCo(p: Principal, permission: string, ctx: Ctx): boolean {
 const hvConBaoPh = (uid: number): ReadonlySet<number> => nho('hv-bao-ph:' + uid, () => new Set((db().prepare(
   `SELECT DISTINCT v.student_id AS id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.phu_trach_id = ? AND v.trang_thai = 'mo' AND (v.giao_boi IS NULL OR s.consultant_user_id = v.phu_trach_id)`).all(uid) as { id: number }[]).map((r) => r.id)));
 function baoPhCuCo(p: Principal, permission: string, ctx: Ctx): boolean {
-  if (!p.xemCaCn || p.khongLopCu || !ctx.studentId || (permission !== PERMISSIONS.ATTEMPT_VIEW && permission !== PERMISSIONS.STUDENT_VIEW)) return false;
+  if (!p.xemBaoPh || p.khongLopCu || !ctx.studentId || (permission !== PERMISSIONS.ATTEMPT_VIEW && permission !== PERMISSIONS.STUDENT_VIEW)) return false;
   return p.grants.some((g) => laVaiThat(g, 'consultant') && g.permissions.has(permission)) && hvConBaoPh(p.userId).has(ctx.studentId);
 }
 /** N368 ④, N579: người xem vào hồ sơ CHỈ nhờ cùng chi nhánh, hoặc nhờ còn việc Trao đổi với PH → nhãn "Chỉ xem". */

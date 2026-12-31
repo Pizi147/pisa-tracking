@@ -45,12 +45,12 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
   const [daLuu, setDaLuu] = useState<string | null>(null);
   /* N66: 409 (người khác vừa sửa) → tải lại bậc mới nhưng GIỮ chữ ghi chú đang gõ. */
   const giuChu = useRef<string | null>(null);
-  /* PTA rà #2016: chuỗi đã có khai (kể cả người khác vừa khai → 409 rồi tải lại) thì là SỬA — mở từ Công việc không truyền `sua`. */
-  const laSua = !!sua || !!d?.khai;
+  /* PTA rà #2016: chuỗi đã có khai (kể cả người khác vừa khai → 409 rồi tải lại) thì là SỬA — mở từ Công việc không truyền `sua`. Rút hoặc Head từ chối lần khai đầu (N580) thì về chưa khai: `sua` chỉ dùng lúc chưa tải. */
+  const laSua = d ? !!d.khai : !!sua;
   /* N70: GVCN sửa bậc đã khai = gửi Head duyệt; `cho` = yêu cầu đang chờ (bậc trên web vẫn là bậc cũ). */
   const suaDuyet = laSua && !!d?.suaKhaiCanDuyet;
-  /* N580: khai lần đầu mà chọn thấp hơn bậc đang có (nhờ lần xử lý) thì cũng qua Head. Giá trị gốc của form theo `suaDuyet`, không theo bậc đang chọn. */
-  const canDuyet = suaDuyet || (!laSua && !!d?.suaKhaiCanDuyet && bac !== null && bac < d.bac);
+  /* N580: khai lần đầu, kể cả lúc thẻ khai đầu đang chờ, chỉ bậc thấp hơn bậc đang có mới qua Head. Giá trị gốc của form theo `suaDuyet`, không theo bậc đang chọn. */
+  const canDuyet = laSua && !d?.khai?.giuCho ? suaDuyet : !!d?.suaKhaiCanDuyet && bac !== null && bac < d.bac;
   const cho = d?.khai?.cho ?? null;
   /* Giá trị gốc của form: GVCN có yêu cầu đang chờ → nội dung đã gửi (gửi lại = thay nội dung), ô lý do của GVCN bắt đầu trống (ghi chú cũ không phải lý do).
      Đợt 69: chọn sẵn bậc ĐANG CÓ (dòng khai + lần xử lý sau đó), không phải bậc khai lúc đầu: bậc khai cũ mà lưu lại là mất các lần xử lý đã làm.
@@ -84,7 +84,7 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
   const chuaDoi = canDuyet && !!d.khai && bac === d.bac && thang === (d.khai.thang ?? '');
   const loi = dsLoi([{ khoa: 'bac', nhan: t('Bậc'), chon: true }, ...(canDuyet ? [{ khoa: 'ghiChu', nhan: t('Lý do sửa'), toiThieu: CHU_TOI_THIEU }] : [])],
     { bac: bac === null || chuaDoi ? '' : 'co', ghiChu });
-  const lamMoi = () => { onDone?.(); lamMoiYThucCua({ studentIds: [studentId] }); if (canDuyet) { invalidate('/yeu-cau'); invalidate('/my-work'); } };
+  const lamMoi = () => { onDone?.(); lamMoiYThucCua({ studentIds: [studentId] }); if (canDuyet || suaDuyet) { invalidate('/yeu-cau'); invalidate('/my-work'); } };
   const rut = async () => {
     if (!cho) return;
     setBusy(true); setLoiLuu(null);
@@ -141,12 +141,12 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
         /* N70: yêu cầu sửa bậc đang chờ — bậc cũ → bậc xin · hạn duyệt; người gửi Rút được, Head mở thẳng thẻ ở Chờ duyệt. */
         <p role="status" className="m-0 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-soon-line bg-soon-bg px-3 py-2.5 text-sm leading-snug text-slate-100">
           <span className="min-w-0 flex-1">
-            <b className="font-semibold">{canDuyet ? t('Đã gửi Head duyệt') : t('GVCN đã gửi duyệt')}:</b>{' '}
+            <b className="font-semibold">{suaDuyet ? t('Đã gửi Head duyệt') : t('GVCN đã gửi duyệt')}:</b>{' '}
             <span className="whitespace-nowrap tabular-nums">{nganBac(d.bac, d.rf)} → {nganBac(cho.bac, d.rf)}</span>
             {cho.han && <span className="whitespace-nowrap text-dim"> · {t('hạn {ngay}', { ngay: hienONgay(cho.han, 'ngay') })}</span>}
           </span>
           {/* PTA rà lần 2 #2058: máy chủ chỉ cho NGƯỜI GỬI rút — GVCN khác của lớp vẫn thấy dải, không có nút (khỏi bấm ra 403). */}
-          {canDuyet
+          {suaDuyet
             ? (cho.nguoiXin != null && cho.nguoiXin === session?.user?.id
               ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void rut()}>{t('Rút')}</button> : null)
             : d.moHopDuyet ? <Link className="link whitespace-nowrap font-semibold" to={duongThe(cho.id, 'duyet')}>{t('Mở Chờ duyệt')} ›</Link> : null}
