@@ -177,6 +177,11 @@ export function tenTinDong(it: ViecCoTen & { studentId?: number | null }): strin
 }
 
 /** Dòng Đang theo dõi (`GET /my-work/theo-doi`): `tuyen` = dòng một tuyến; `khungTuyen` = việc chính máy tạo của tuyến người xem không mở được. */
+/** Đợt 71g (L2-L08): việc đang chờ GV / GVCN sửa vi phạm (nhãn máy chủ "Đang ở GVCN sửa · {tên}") → chữ ở ô Việc; việc khác → null. */
+export const choSuaCua = (nhan: string): string | null => {
+  const m = /^(?:Đang ở|Chờ) (GVCN|GV) sửa(?: · |$)/.exec(nhan);
+  return m ? (m[1] === 'GVCN' ? t('Chờ GVCN sửa') : t('Chờ GV sửa')) : null;
+};
 export type DongCoTen = { loai: string; tieuDe: string; studentName?: string | null; classCode?: string | null; tuyen?: { loai: string; /** Đợt 42a: "Đang ở {bước} · {người}", bậc (đã ở nhãn cạnh tên HV), trạng thái tuyến SOS. */ nhan?: string; gan?: { ten: string }; bac?: { ten: string }; chiConCase?: true; choSos?: 'chon' | 'duyet' } | null; khungTuyen?: string; lopCu?: readonly string[]; tuLop?: string | null; viec?: ViecCoTen };
 /** "A → B": ghi "→ B"; HV đã ở B (cột Lớp đang là B) thì ghi "từ A", không lặp mã lớp. */
 function sangLop(con: string, lop?: string | null): string | null {

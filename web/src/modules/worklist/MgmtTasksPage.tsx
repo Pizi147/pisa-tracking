@@ -320,14 +320,14 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, xemC
                 {data.progress === 'stopped' && data.viewer.viecTay ? <DongBc k={t('Trạng thái')}>
                   <span className="text-sm">{t('Đã dừng (cũ)')}{data.stopReason && <span className="text-dim"> · {data.stopReason}</span>}</span>
                   {data.viewer.canMoLai && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-sm font-semibold sm:min-h-0" onClick={() => void moLai()}>{t('Mở lại')}</button>}
-                </DongBc> : (data.progress === 'paused' || data.progress === 'stopped') && <DongBc k={t('Trạng thái')}>
+                </DongBc> : data.progress === 'stopped' ? data.stopReason && <DongBc k={t('Lý do')}><span className="text-sm">{data.stopReason}</span></DongBc>   /* trạng thái "Đã dừng" đã ở khối đầu */
+                  : data.progress === 'paused' && <DongBc k={t('Trạng thái')}>
                   <NhanViec progress={data.progress} label={data.progressLabel} conMo={data.openSubTitles?.length ?? 0} />
-                  {data.progress === 'paused' && (data.stopReason || data.helpName || data.reviewOn) && (
+                  {(data.stopReason || data.helpName || data.reviewOn) && (
                     <span className="basis-full text-[13px] text-dim">
                       {data.stopReason}{data.helpName && ` · ${t('cần: {ten}', { ten: data.helpName })}`}{data.reviewOn && ` · ${t('hẹn xem lại {ngay}', { ngay: fmtDate(data.reviewOn) })}`}
                     </span>
                   )}
-                  {data.progress === 'stopped' && data.stopReason && <span className="basis-full text-[13px] text-dim">{t('Lý do dừng hẳn:')} {data.stopReason}</span>}
                 </DongBc>}
                 {/* PR-79: người nhận không đọc được việc chính (không nút Quay lại) → vẫn biết việc của HV nào. */}
                 {chaViec?.moDuoc === false && <DongBc k={t('Việc chính')}>{chaViec.ten}</DongBc>}

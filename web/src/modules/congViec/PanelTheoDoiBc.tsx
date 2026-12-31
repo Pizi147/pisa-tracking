@@ -78,7 +78,7 @@ export function PanelTheoDoiBc({ it, onDong, onTiep }: { it: WorkItem; onDong: (
     <KhungPanel tieuDe={ten} rong="viec" onDong={onDong}
       dau={{ loai: t('Việc'), dong2: d ? [t('{n} lớp', { n: d.lop.length }), d.chiNhanh, d.hanRieng ? <span className="text-dim">{t('hạn sửa riêng')}</span> : null] : [],
         han: d?.xong ? <span className="text-[13px] font-semibold text-ok">✓ {t('xong {ngay}', { ngay: ngayNgan(d.xong) })}</span> : undefined }}   // PR-38c: hạn ở khối Phụ trách · Hạn chỉ xem
-      chan={chanViec({ onDong, onTiep, trai: d && !d.xong ? <span className="pd-tu"><span aria-hidden>✓</span>{t('Tự xong khi đủ {n} lớp', { n: d.lop.length })}</span> : undefined })}>
+      chan={chanViec({ onDong, onTiep, trai: d && !d.xong ? <span className="text-dim">{t('Xong khi đủ {n} lớp', { n: d.lop.length })}</span> : undefined })}>
       <div ref={goc} className="pd flex flex-col gap-3 pt-4">
         {oHan && <OHanKhoi>{oHan}</OHanKhoi>}
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !d ? <Skeleton rows={5} /> : <>
@@ -88,13 +88,13 @@ export function PanelTheoDoiBc({ it, onDong, onTiep }: { it: WorkItem; onDong: (
           {thieu.length > 0 && (
             <div className="ds-lop">
               <div className="ds-lop-dau">{t('Thiếu')} <span className="so">{t('{a} / {b} lớp', { a: thieu.length, b: d.lop.length })}</span></div>
-              {thieu.map((l) => <DongLop key={l.id} l={l} homNay={d.homNay} onMo={() => moLop(l)} />)}
+              {thieu.map((l) => <DongLop key={l.id} l={l} hanDau={d.han} homNay={d.homNay} onMo={() => moLop(l)} />)}
             </div>
           )}
           {du.length > 0 && (
             <details className="ds-lop gap" open={!thieu.length}>
               <summary className="ds-lop-dau">{t('Đủ')} <span className="so">{du.length}</span><MuiChev noi nho mo={false} cl="ml-auto" /></summary>
-              {du.map((l) => <DongLop key={l.id} l={l} homNay={d.homNay} onMo={() => moLop(l)} />)}
+              {du.map((l) => <DongLop key={l.id} l={l} hanDau={d.han} homNay={d.homNay} onMo={() => moLop(l)} />)}
             </details>
           )}
         </>}
@@ -149,7 +149,7 @@ function useSuaHanDong(d: PanelDot | null, onPanel: (tu: string, p: PanelDot) =>
   return <DongHan gon noi toiThieu={toiThieu} han={d.han} hanMacDinh={hanGoc} hanChon={hanGoc ? d.han : null} xong={!!d.xong} suaDuoc onLuu={luu} onTaiLai={() => onTaiLai(nayO.current)} />;
 }
 
-function DongLop({ l, homNay, onMo }: { l: LopDot; homNay: string; onMo: () => void }) {
+function DongLop({ l, hanDau, homNay, onMo }: { l: LopDot; /** Hạn ở đầu panel — lớp cùng hạn không ghi lại ở từng phần. */ hanDau: string | null; homNay: string; onMo: () => void }) {
   const ngayHien = useNgayHan();
   const n = daysBetween(homNay, l.han);
   /* N292 ② + N308 + Q1 (21/12): hạn = NGÀY tô màu — không "còn / quá n ngày", không biểu tượng. */
@@ -163,7 +163,7 @@ function DongLop({ l, homNay, onMo }: { l: LopDot; homNay: string; onMo: () => v
         <span className="thieu-ds">
           {l.thieu.map((p) => (
             <span key={p.khoa}><span className="phan">{p.khoa === 'chung' ? t('Nhận xét chung') : p.ngan}</span><span className="ai">{p.ai.join(', ') || t('Chưa phân công')}</span>
-              <span className="em">{t('thiếu {n} HV', { n: p.hv })}</span><span className="qh">{qh}</span></span>
+              <span className="em">{t('thiếu {n} HV', { n: p.hv })}</span>{l.han !== hanDau && <span className="qh">{qh}</span>}</span>
           ))}
         </span>
       )}

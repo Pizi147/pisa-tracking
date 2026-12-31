@@ -82,7 +82,7 @@ const DAU: Record<LoaiTinChuong, [BieuTuongTin, MauTin]> = {
 };
 
 /** Đoạn đầu tiêu đề chỉ nói lại loại tin (câu đã nói) → bỏ. Đoạn lạ thì giữ, thà thừa chữ còn hơn mất. */
-const DAU_BO = new RegExp(`^(?:${['Việc mới', 'Đến lượt bạn', 'Mọi việc con đã xong', 'Đề nghị hạn mới', 'Quá hạn', 'Khẩn cấp', 'Sắp tới giờ hạn', 'Có kết quả', 'Xong', 'Dừng hẳn', 'Đã bỏ việc', 'Đổi người phụ trách', 'Đã hoàn tác giao việc', 'Việc về lại bạn',
+const DAU_BO = new RegExp(`^(?:${['Việc mới', 'Đến lượt bạn', 'Mọi việc con đã xong', 'Đề nghị hạn mới', 'Quá hạn', 'Khẩn cấp', 'Sắp tới giờ hạn', 'Có kết quả', 'Xong', 'Dừng', 'Dừng hẳn', 'Đã bỏ việc', 'Đổi người phụ trách', 'Đã hoàn tác giao việc', 'Việc về lại bạn',
   'Vi phạm mới', 'Nhắc nhở mới', 'Yêu cầu xử lý', 'Cần xử lý', 'Không xử lý vi phạm', 'Vi phạm bị trả lại', 'Lần xử lý bị trả lại', 'Cần làm lại bàn giao', 'HV mới', 'Nhận xét Speaking chấm chéo', 'TVV hỏi tình hình học tập',
   'GVCN đã trả lời tình hình học tập', 'GV đã sửa', 'GV đã trả lời', 'GV đã xoá vi phạm', 'GVCN đã thu hồi', 'TVV đã rút yêu cầu', 'GVCN đã rút yêu cầu', 'Gửi lại, không sửa',
   '.+ (?:trả lời bình luận|bình luận|nhắc bạn trong bình luận|đã thả cảm xúc|đã sửa kết quả|đã bỏ hoàn thành|đã xong|đã xoá việc)'].join('|')})$`);
@@ -92,7 +92,7 @@ type Tach = { dau: string; viec: string; hv: string | null; ghi: string | null }
 /** Tiêu đề máy chủ → đoạn đầu (nguyên chữ) + việc + HV. `truongTin` tách HV và lớp; ở đây chỉ bỏ các đoạn câu đã nói. */
 function tach(n: TinHien, tieuDe = n.title ?? ''): Tach {
   const title = tieuDe.replace(/^Việc được giao cho bạn: /, 'Việc mới · ')   // tin gửi trước Đợt 25
-    .replace(/^Phối hợp xong · SOS · /, 'Xong · Phối hợp SOS · ');   // Đợt 42a: hết bước mà còn Case → "Phối hợp SOS đã xong"
+    .replace(/^Phối hợp (?:xong|dừng) · SOS · /, 'Xong · Phối hợp SOS · ');   // Đợt 42a: hết bước mà còn Case → "Phối hợp SOS đã xong"
   const doan = title.split(' · '), dau = doan[0];
   if (doan.length > 1 && DAU_BO.test(dau)) doan.shift();
   let ghi: string | null = null;

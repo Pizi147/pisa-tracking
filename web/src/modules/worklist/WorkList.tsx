@@ -86,7 +86,7 @@ export type WorkItem = {
   /** OV-13q: Cập nhật kết quả thi thật · Chọn bước tiếp — lộ trình (nút Gia hạn) + hạn đã gia hạn. */
   cycleId?: number; daGiaHan?: boolean;
   /** UI-CV-TVV: Trao đổi với PH — id việc (`viec_bao_ph`) · số lần "Chưa liên hệ được". */
-  viecId?: number; soLanThu?: number;
+  viecId?: number; soLanThu?: number; /** Đợt 71g: HV của việc con SOS đã xong (chỉ cho đầu panel; `studentId` trống). */ hvXem?: number;
   /** LPB-1 (N73 ⑤): việc có khung (Phụ trách · Hạn · Theo dõi · Việc con) — panel bọc `KhungViecChung` (LPB-3). */
   khungViec?: { loai: LoaiKhung; id: number | null };
   /** LPB-0 / LPB-2b: Trao đổi với PH · Chuyển lớp — lớp NGUỒN của lệnh + mã tuần vào lớp mới (dòng "Chuyển lớp · vào W3 SEP"). */

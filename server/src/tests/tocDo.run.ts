@@ -1450,6 +1450,8 @@ await checkAsync('TD6 (×3) · câu đã sửa không SCAN bảng lớn; migrate
  * 15/10 (OV-13b, chụp lại trên bản gộp OV-13c/d/h): GVCN / GVCN_THUONG toi, QL / QT tat-ca, QT tat-ca cn, QL gvcn — đổi có chủ ý: thêm trường
  * `ghiNhanh` của Kết quả PA (ghi nhanh trên dòng) và `pa.soBuoi` của Xác nhận PA cùng lúc (ô Số buổi Tutor, mockup §9); băm bỏ hai trường đó
  * trùng ảnh của main a4f9c00, đã kiểm.
+ * 31/12 Đợt 71g (K3-L10): chụp lại 'QL toi' / 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý: dòng Xếp lịch MT của HV thiếu MT (`thieu-mt:`) thêm `doiNguoi`
+ *   như MT sau ngày thi. Đã so hai bản trên mọi tài khoản của bộ demo: cùng dòng, cùng thứ tự, chỉ khác trường đó.
  * 17/12 PR-24 N268 ⑤: chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý: ngày dd/mm/yyyy → dd/mm/yy (đổi ngược về 4 số thì cả 96 kiểm tra khớp ảnh cũ).
  * 03/12 TUTOR-LO (góp ý GV B): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý: việc Ghi kết quả PA Tutor (không lần cuối, nháp gọn) nay `ghiNhanh: true` (tick lô được).
  * 21/11 SAU-THI-GON A3-13: chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý: phụ dòng "Chọn bước tiếp" bỏ "Đã xong · " (chỉ "OVR … · Đạt Target").
@@ -1811,7 +1813,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        lệch CHỈ mất dòng hai việc và số đếm của chúng. Trước: QL toi 2b189e6698f14735, GVCN toi ab6fe13f033d134c, GVCN_THUONG toi ab6fe13f033d134c, QL tat-ca 9182b5f8f132b4bc, QT tat-ca ce4f9e7d852c4c62, QT tat-ca cn e67d972ef2964de0, QL gvcn ab138e72f6660c3a */
     /* Đợt 39a-3 (N479–N515, `ten-viec.md`): chụp lại 8 băm, ba góc khác giữ. Đổi CÓ CHỦ Ý ở tên việc: Nhận thông tin ghi đầu việc và lớp cũ (thêm `lopCu`), Xếp lịch họp / Kết quả họp có `ten`, Kết quả họp bỏ `bac`
        "Meeting CX/GĐCN", việc con SOS có `attemptNo`, dòng Chuyển lớp gộp cả HV khác tuần vào (khoá bỏ `|t{ngày}`). Đã so JSON từng trường gốc e657056 ↔ nhánh trên dữ liệu mẫu, mọi tài khoản: không mất việc nào, không lệch trường khác. */
-    'QL toi': '0f5f1fd32c85c1d2', 'QT toi': '22e838979d9b6730', 'GVCN toi': '0009bfd2a83db40d', 'GVBM toi': 'd6c82425a270c35e',
+    'QL toi': 'b7423c8460880658', 'QT toi': '22e838979d9b6730', 'GVCN toi': '0009bfd2a83db40d', 'GVBM toi': 'd6c82425a270c35e',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
@@ -1863,8 +1865,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Trước: QL toi 0947db62e767fc33 · QL tat-ca 463c7240a17ca82a · QT tat-ca 17ecf6994070878e · QT tat-ca cn 06281fae9b366c62 */
     /* Đợt 39a-3 (PTA rà 27/12): chụp lại 3 băm (8 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ thêm `sos` (mức SOS) ở dòng Trao đổi với PH · SOS, theo khung v75. Đã kiểm: bỏ trường đó
        trong bản build → cả 11 băm trùng ảnh trước (tocDo EXIT 0). Trước: QL tat-ca 76d2e92973d58cb7 · QT tat-ca 9836c89b68db2c71 · QT tat-ca cn 0cd218a43edff850 */
-    'GVCN_THUONG toi': '0009bfd2a83db40d', 'ADMIN toi': 'e24729ec6f378843', 'QL tat-ca': '30bf0eef51cfc35a', 'QT tat-ca': '8cc7a16bafb7eb4a',
-    'QT tat-ca cn': '56aae8b985ac5861', 'QL gvcn': 'e93fe89fd2a66f7e', 'GVS toi': 'd69931cc3808ca09',
+    'GVCN_THUONG toi': '0009bfd2a83db40d', 'ADMIN toi': 'e24729ec6f378843', 'QL tat-ca': 'da2a6ea18262211d', 'QT tat-ca': '53f705e31b9b0789',
+    'QT tat-ca cn': '42c825f530424993', 'QL gvcn': 'e93fe89fd2a66f7e', 'GVS toi': 'd69931cc3808ca09',
     /* Đợt 36c (N487 ⑥, chủ SP 25/12 "Phải gán TVV thôi"): chụp lại 4 băm (QL toi, QL / QT tat-ca, QT tat-ca cn; 7 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ `actionLabel` của việc báo PH Head giữ
        vì HV chưa có TVV: "Ghi báo PH" / "Ghi KQ" → "Gán TVV". Đã kiểm: bỏ đúng nhãn đó trong bản build → cả 11 băm trùng ảnh trước (TD4-a ✓).
        Trước: QL toi f213dd6f1d339479 · QL tat-ca 2848ef27e6abca89 · QT tat-ca 7d9769d8bd410bb5 · QT tat-ca cn 7dac9546a211db3f (giá trị mới thay tại chỗ ở các dòng băm phía trên)

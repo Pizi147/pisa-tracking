@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, invalidate, onInvalidate } from '../../lib/api.ts';
 import { BocThanPanel, NutTiep } from '../../ui/KhungPanel.tsx';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
@@ -15,7 +15,7 @@ import { useNgayHan } from '../../ui/hanNgan.ts';
 import { KhoiPtHan } from '../../ui/KhoiPtHan.tsx';
 import { DiemLuot } from '../../ui/ChuDinhDang.tsx';
 import { Skeleton } from '../../ui/ui.tsx';
-import { tenMonNgan, tenViecCase, type DeadlineKind, type ViecSinh } from '@shared/domain/index.ts';
+import { ngayTheoGioVN, tenMonNgan, tenViecCase, type DeadlineKind, type ViecSinh } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { useSession } from '../../lib/session.tsx';
 
@@ -47,6 +47,7 @@ export function OHanKhoi({ children }: { children: ReactNode }) {
 export type KhungCuaViec = { loai: LoaiKhung; id: number | null; lopId?: number | null; mon?: string | null };
 /** PR-38c (N251, chủ SP 16/12 chỉ xem): việc chưa có bản ghi giao việc — Phụ trách · Hạn (· Theo dõi) chỉ xem từ dòng Công việc, + Bình luận / Nhật ký khi có. */
 export type ChiXem = { pt: ReactNode; ptId?: number | null; han: string | null; gio?: string | null; loaiHan: DeadlineKind; bl?: { loai: string; id: number } | null; theoDoi?: ReactNode; nhatKy?: ReactNode;
+  /** Đợt 71g: Tuyến của việc đã xong không còn khung riêng. */ tuyen?: ReactNode;
   /** Đợt 3 · Việc 8 (N294 ③): dòng nhắc — khuôn đủ theo khoá (`KhungKhoa`): Theo dõi · Mô tả · Nhật ký · việc con; Phụ trách · Hạn vẫn từ dòng. */ khoa?: NguonKhoa | null };
 
 /** N153 ③: `onXoa` — việc vừa xoá: đóng panel (danh sách Công việc tải lại khi đóng, T8). */
@@ -120,6 +121,10 @@ function KhungViecChung({ k, onXoa, children }: { k: KhungCuaViec; onXoa?: () =>
     rieng={<KheCuoi.Provider value={setCuoi}>{children}</KheCuoi.Provider>} /></div>;
 }
 
+/** Lần Hoàn thành đang có hiệu lực: người · giờ bấm của phần Meeting, không có → lần Hoàn thành cuối trong lịch sử việc (tự xong theo việc con thì không có người). */
+const lanXongCuoi = (g: KhoiGv): { luc: string; nguoi: string | null } | null => (g.meeting?.xongLuc ? { luc: g.meeting.xongLuc, nguoi: g.meeting.xongBoi }
+  : g.lichSu.filter((l) => l.truong === 'xong' || l.truong === 'tu_xong_con').reduce<{ luc: string; nguoi: string | null } | null>((a, l) => (!a || l.luc > a.luc ? { luc: l.luc, nguoi: l.nguoi } : a), null));
+
 /**
  * PR-C (N293): thân MỌI panel việc có bản ghi giao — lấy các ô chung (Tuyến · + Việc con · Bình luận · Nhật ký · Case) từ dữ liệu máy chủ rồi đưa vào khuôn;
  * panel chỉ truyền phần làm riêng (`rieng`). `tuyen`: tuyến máy chủ của panel (không truyền → tuyến đi cùng khối / tự dựng).
@@ -134,6 +139,10 @@ export function ThanViec({ gv, hangMoi, tuyen, khongTuyen, chon, mon, chaLoai, d
   /** Dòng Nhật ký riêng của panel gộp cùng lịch sử giao. */ nhatKy?: DongNk[]; /** Đổi việc con → panel đọc lại phần của nó. */ onDoi?: () => void;
 } & Omit<Parameters<typeof KhoiGiaoViec>[0], 'g' | 'dat' | 'reload' | 'tuyen' | 'viecCon' | 'binhLuan' | 'nhatKy' | 'casePa'>) {
   const g = gv.g, t1 = khongTuyen ? null : tuyen ?? g?.tuyen ?? null, moi = useBuocMoi(t1, hangMoi), toiId = useSession().session?.user?.id;
+  /* Đợt 71g (K3-L14): việc đã xong từ TRƯỚC khi mở mà dòng mở không mang ngày · người (mở từ tuyến, chuông, hồ sơ) → lấy từ khối việc. Vừa bấm Hoàn thành thì không chèn hàng dưới tay. */
+  const coHangXong = useContext(CoHangXong), xongSan = useRef<boolean | null>(null);
+  if (g && xongSan.current === null) xongSan.current = !!g.hoanThanh?.xong;
+  const lanXong = xongSan.current && !coHangXong && g?.hoanThanh?.xong ? lanXongCuoi(g) : null;
   if (!g) return null;
   const doi = () => { gv.reload(); onDoi?.(); };
   const cases = khongTuyen ? null : tuyen?.cha?.cases ?? g.tuyen?.cha?.cases ?? null;
@@ -143,6 +152,7 @@ export function ThanViec({ gv, hangMoi, tuyen, khongTuyen, chon, mon, chaLoai, d
   /* 43c: Kỹ năng vừa mở cùng tuyến SOS = việc của người giữ Case (`tenViecCase`); Case có PA đang chạy thì không ai có việc mới. */
   for (const c of cases ?? []) { const viec = hangMoi?.kyNang?.includes(c.id) && tenViecCase(c.trangThai, cungLoaiPa(c.cacPa)); if (viec) sinh.push({ loai: 'case', id: c.id, ten: `${viec} · ${tenMonNgan(null, c.kyNang)}`, nguoi: c.nguoiGiu ?? null, laToi: c.nguoiGiuId != null && c.nguoiGiuId === toiId, han: c.viecTiep?.han ?? null, em: t1?.em ?? null }); }
   return <BuocVuaChay.Provider value={moi}><DiemLuot.Provider value={(tuyen ?? g.tuyen)?.buoc.find((b) => b.khoa === 'len_sos')?.them?.diem ?? null}>
+    {lanXong && <div className="-mt-4 pb-4"><HangHoanThanh xong={ngayTheoGioVN(lanXong.luc)} nguoi={lanXong.nguoi} /></div>}
     {(sinh.length > 0 || hangMoi) && <HangVuaSinh m={{ ...hangMoi, ds: sinh }} />}<KhoiGiaoViec {...o} {...(chon && { sauMoTa: chon })} g={g} dat={gv.dat} reload={doi}
     casePa={chaLoai !== 'sos' && !!cases?.length && <KhoiCasePa cases={cases} nhanLuot={null} gapSan />}
     tuyen={chon ? null : khongTuyen ? !!g.viecCon?.length && <TuyenCuaViec g={g} mon={mon} /> : tuyen ? <TuyenViec g={g} tuyen={tuyen} anCha anDaiBo={!!o.sauDau} dang={laToi} /> : <TuyenCuaViec g={g} mon={mon} />}
@@ -165,7 +175,7 @@ function KhungChiXem({ x, children }: { x: ChiXem; children: ReactNode }) {
   const [oHan, setOHan] = useState<ReactNode>(null);
   return <div className="pt-4"><KhuonThan dau={<KhoiPtHan pt={x.pt} ptId={x.ptId} han={x.han} gio={x.gio} loaiHan={x.loaiHan} theoDoi={x.theoDoi} oHan={oHan} />}
     rieng={<KheHan.Provider value={setOHan}><KheCuoi.Provider value={setCuoi}>{children}</KheCuoi.Provider></KheHan.Provider>}
-    binhLuan={x.bl && <BinhLuanViec loai={x.bl.loai} id={x.bl.id} />} nhatKy={x.nhatKy} cuoi={cuoi} /></div>;
+    tuyen={x.tuyen} binhLuan={x.bl && <BinhLuanViec loai={x.bl.loai} id={x.bl.id} />} nhatKy={x.nhatKy} cuoi={cuoi} /></div>;
 }
 
 /**

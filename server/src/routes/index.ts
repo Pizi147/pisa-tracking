@@ -2725,7 +2725,7 @@ api.get('/lenh-chuyen/ban-giao', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const lop = qInt(req, 'lop');
   if (!lop) throw badRequest('Cần lớp (lop).');
-  return banGiaoSvc.phieuBanGiao(principalOf(req), { lopNguonId: lop, mon: qStr(req, 'mon') ?? undefined, chon: qInt(req, 'lenh'), dich: qInt(req, 'dich'), sap: qStr(req, 'sap') === '1' });   // N261: `dich` = mở từ lớp đích   // BAN-GIAO-DOT: thêm đợt của em mở thẳng
+  return banGiaoSvc.phieuBanGiao(principalOf(req), { lopNguonId: lop, mon: qStr(req, 'mon') ?? undefined, chon: qInt(req, 'lenh'), chiDot: qStr(req, 'dot') === '1', dich: qInt(req, 'dich'), sap: qStr(req, 'sap') === '1' });   // N261: `dich` = mở từ lớp đích   // BAN-GIAO-DOT: thêm đợt của em mở thẳng
 }));
 api.get('/lenh-chuyen/:id/ban-giao', requireAuth, wrap((req) => {
   maybeSimulateReadError();

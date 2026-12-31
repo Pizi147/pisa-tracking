@@ -34,9 +34,9 @@ import { hoanTacXoa } from '../../lib/thungRac.ts';
  * Lối vào: Công việc › việc Bàn giao · hồ sơ lớp › dải Bàn giao / Sắp nhận · hồ sơ học viên › dải Sắp chuyển (mở thẳng em đó — `lenhId`).
  * BAN-GIAO-NHAN (chủ SP 05/11): `docLenh` — hồ sơ HV (dải Đã chuyển, thẻ chương, chuông) mở MỘT phiếu theo lệnh, không cần quyền xem lớp cũ.
  */
-export function BanGiaoPanel({ classId, docLenh, dich, sap, mon, lenhId, onClose, onDone, quayLai, onTiep = null }: {
+export function BanGiaoPanel({ classId, docLenh, dich, sap, mon, lenhId, chiDot, onClose, onDone, quayLai, onTiep = null }: {
   /** N261: `dich` = mở từ lớp đích (dải Đã nhận / Sắp nhận — `sap`) — máy chủ chỉ trả em vào lớp này, đúng dải. */
-  classId?: number; docLenh?: number; dich?: number | null; sap?: boolean; mon?: string | null; lenhId?: number | null; onClose: () => void; onDone: () => void;
+  classId?: number; docLenh?: number; dich?: number | null; sap?: boolean; mon?: string | null; lenhId?: number | null; /** Đợt 71g: việc đã xong — chỉ HV của lần chuyển chứa `lenhId`. */ chiDot?: boolean; onClose: () => void; onDone: () => void;
   /** Việc kế ở danh sách Công việc (GD-4d) — GVCN: "Xác nhận · việc tiếp ›" ở em cuối; GVBM: "Việc tiếp ›". */
   onTiep?: (() => void) | null;
   /** OV-15h1: mở thay panel Lộ trình ở Tổng quan — "‹ Lộ trình" về lại panel đó. */
@@ -44,7 +44,7 @@ export function BanGiaoPanel({ classId, docLenh, dich, sap, mon, lenhId, onClose
 }) {
   const { data, loading, error, reload } = useApi<PhieuBanGiaoDto>(
     /* BAN-GIAO-DOT: `lenh` — em mở thẳng (Cuối khoá, hồ sơ HV) thuộc đợt đã xong vẫn có trong panel (máy chủ thêm đúng đợt đó). */
-    docLenh ? `/lenh-chuyen/${docLenh}/ban-giao` : `/lenh-chuyen/ban-giao?lop=${classId}${dich ? `&dich=${dich}${sap ? '&sap=1' : ''}` : ''}${mon ? `&mon=${encodeURIComponent(mon)}` : ''}${lenhId ? `&lenh=${lenhId}` : ''}`, [docLenh, classId, dich, sap, mon, lenhId]);
+    docLenh ? `/lenh-chuyen/${docLenh}/ban-giao` : `/lenh-chuyen/ban-giao?lop=${classId}${dich ? `&dich=${dich}${sap ? '&sap=1' : ''}` : ''}${mon ? `&mon=${encodeURIComponent(mon)}` : ''}${lenhId ? `&lenh=${lenhId}${chiDot ? '&dot=1' : ''}` : ''}`, [docLenh, classId, dich, sap, mon, lenhId, chiDot]);
   if (error) {
     return (
       <KhungPanel hd="ban-giao" quayLai={quayLai} tieuDe={t('Bàn giao')} onDong={onClose} chan={{ huy: { nhan: t('Đóng'), onClick: onClose } }}>

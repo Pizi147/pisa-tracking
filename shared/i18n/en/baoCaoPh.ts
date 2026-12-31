@@ -175,7 +175,6 @@ export const EN_BAO_CAO_PH = {
   'điểm gốc': 'original score',
   /* N234 PR-C: panel theo dõi Báo cáo PH (Admin). */
   'hạn sửa riêng': 'own deadline',
-  'Tự xong khi đủ {n} lớp': 'Completes itself when all {n} classes are done',
   'Đủ {n} / {n} lớp': '{n} / {n} classes done',
   'việc tự xong {ngay}': 'completed itself {ngay}',
   'lớp đủ': 'classes done',

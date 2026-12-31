@@ -310,8 +310,8 @@ function tenConNo(lopId: number, branchId: number | null): Map<string, string[]>
  */
 /** MON-CT-1311 PR 2: một bộ nhớ cho cả lượt gọi (cả NGOÀI request) — bộ môn chương trình (`boMonCt`) đọc một lần, không một câu mỗi lệnh / em. */
 /** `chon` (BAN-GIAO-DOT): lệnh người dùng mở thẳng trong panel cả lớp — panel hiện thêm đúng đợt của lệnh đó (Sửa phiếu đã xác nhận của em đợt cũ). */
-export function phieuBanGiao(p: Principal, f: { lopNguonId?: number; lenhId?: number; mon?: string; chon?: number | null; dich?: number | null; sap?: boolean }): PhieuBanGiaoDto { return trongBoNho(() => phieuBanGiaoGoc(p, f)); }
-function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number; mon?: string; chon?: number | null; dich?: number | null; sap?: boolean }): PhieuBanGiaoDto {
+export function phieuBanGiao(p: Principal, f: { lopNguonId?: number; lenhId?: number; mon?: string; chon?: number | null; chiDot?: boolean; dich?: number | null; sap?: boolean }): PhieuBanGiaoDto { return trongBoNho(() => phieuBanGiaoGoc(p, f)); }
+function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number; mon?: string; chon?: number | null; /** Đợt 71g: việc đã xong — chỉ HV của lần chuyển chứa `chon`. */ chiDot?: boolean; dich?: number | null; sap?: boolean }): PhieuBanGiaoDto {
   const conn = db();
   let lopId = f.lopNguonId ?? 0;
   if (f.lenhId) {
@@ -393,6 +393,8 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
   const monXet = f.mon ? f.mon.split(',') : !q.laGvcn && !q.qlThay ? boMonBanGiaoCt(ct).filter((m) => kyNangPhuTrach(ct, m).some((k) => q.kyNang.has(k))) : [];
   const thieuMon = (r: any) => conViecGvbm(r) && monXet.some((m) => boMonBanGiaoCt(ct, r.mdk).includes(m) && !monBoCua(r).has(m) && (!dongMon.get(r.id)?.get(m) || !!dongMon.get(r.id)!.get(m).lam_lai));
   if (q.doNguon && !f.lenhId && !f.dich) thay = dotBanGiao(thay, f.chon, monXet.length ? (r) => !r.xac_nhan_luc || thieuMon(r) : undefined);
+  const lanChon = f.chiDot && f.chon ? thay.find((r) => r.id === f.chon)?.ngay_ra_lenh : null;
+  if (lanChon) thay = thay.filter((r) => r.ngay_ra_lenh === lanChon);
   thay = [...thay].sort((a, b) => tuanDotBanGiao(b.tuan_bat_dau).localeCompare(tuanDotBanGiao(a.tuan_bat_dau)));
 
   const cung = cungGvTheoLo(thay);
