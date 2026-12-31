@@ -309,8 +309,8 @@ export async function runPrDot75bTests(t: YThucTestKit) {
       tong: ds.length, daXacNhan: 0, dot: [{ tuan: T2, tong: ds.length, daXacNhan: 0 }], hanGvcn: null, hanGvcnEm: null, theoMon: [], ds });
     /** Khung giả chỉ vẽ một lớp: gọi thẳng thân phiếu (thành phần con của panel) với props của nó. */
     const than = (goc: any) => { const p = [goc].flat()[0]; return p.props?.dto ? p.type(p.props) : p; };
-    const moCl = () => web!.mo((m) => than(m.BanGiaoPanel({ classId: 7, onClose() {}, onDone() {} })));
     const di: string[] = [];
+    const moCl = (tiep = false) => web!.mo((m) => than(m.BanGiaoPanel({ classId: 7, onClose() {}, onDone() { di.push('xong'); }, ...(tiep ? { onTiep() { di.push('tiep'); } } : {}) })));
     const moGv = (tiep = false) => web!.mo((m) => than(m.BanGiaoGvPanel({ id: 5, onClose() {}, onDone() { di.push('xong'); }, ...(tiep ? { onTiep() { di.push('tiep'); } } : {}) })));
 
     await checkAsync('75b-12 · web, chuyển lớp: nút ghi đúng số HV đủ nhận xét, bỏ chọn thì bớt và không gửi HV đó; ít hơn 2 HV thì nút như cũ', async () => {
@@ -384,6 +384,34 @@ export async function runPrDot75bTests(t: YThucTestKit) {
       tich(hang(v).find((h: any) => h.props.id === 4).props.chon)[0].props.onDoi(); v = await ve();
       nut(v, /^Xác nhận 3 HV$/).props.onClick(); await nghi();
       bang(S.gui[0].b, { ids: [1, 2, 4] }, 'gửi');
+    });
+
+    await checkAsync('75b-23 · web, chuyển lớp: GVCN mới xác nhận hết HV của mình là xong việc, phần GVCN cũ chưa tick không giữ lại, không tự mở; HV của mình chưa tick thì còn giữ', async () => {
+      const cu = { cuaGvcnCu: true };
+      may.cl = cl([em(1), em(2), em(3, cu), em(4, { ...cu, nhanXetChung: null })]); may.traLoi = { xacNhan: [1, 2], thieu: 0, daXong: 0, luc: 'L' };
+      const ve = moCl(true); di.length = 0; let v = await ve();
+      nut(v, /^Xác nhận · việc tiếp ›$/).props.onClick(); await nghi(); v = await ve();
+      bang([di, hang(v).filter((h: any) => h.props.mo).length], [['xong', 'tiep'], 0], 'nhóm');
+      may.cl = cl([em(1), em(3, cu)]); di.length = 0; v = await moCl(true)();
+      nut(v, /^Xác nhận · việc tiếp ›$/).props.onClick(); await nghi();
+      bang(di, ['xong', 'tiep'], 'một HV');
+      may.cl = cl([em(1), em(2), em(5)]); di.length = 0; const f = moCl(true); v = await f();
+      tich(hang(v).find((h: any) => h.props.id === 5).props.chon)[0].props.onDoi(); v = await f();
+      assert(!nut(v, /việc tiếp/), 'còn HV của mình chưa tick'); nut(v, /^Xác nhận 2 HV$/).props.onClick(); await nghi();
+      bang([di, hang(await f()).filter((h: any) => h.props.mo).map((h: any) => h.props.id)], [[], [5]], 'ở lại, mở HV của mình');
+    });
+
+    await checkAsync('75b-24 · web, chuyển lớp: chưa tick HV nào thì chân phiếu là nút của HV đang mở, vẫn còn ô để tick', async () => {
+      may.cl = cl([em(3, { cuaGvcnCu: true }), em(4, { cuaGvcnCu: true })]);
+      const ve = moCl(); let v = await ve();
+      assert(!nut(v, /^Xác nhận 0 HV$/) && nut(v, /^Xác nhận · 1 HV$/) && tich(hang(v)[0].props.chon).length === 1, `chân: ${chu(v.props.chan?.chinh)}`);
+      tich(hang(v)[1].props.chon)[0].props.onDoi(); v = await ve();
+      assert(nut(v, /^Xác nhận 1 HV$/), 'tick một HV');
+    });
+
+    await checkAsync('75b-25 · web, chuyển lớp: HV người xem không được xác nhận thì chân phiếu không có nút xác nhận', async () => {
+      may.cl = cl([em(1, { xacNhanDuoc: false })]);
+      for (const tiep of [false, true]) assert(!nut(await moCl(tiep)(), /xác nhận/i), `việc kế ${tiep}`);
     });
   } finally { web?.don(); }
 }
