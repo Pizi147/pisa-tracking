@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên đang làm: `local_48f934c6-86af-425f-83ee-397825924d99`. Tệp và git khác nhau thì tin git.
 
-Số kế tiếp: luật **N581** · **Đợt 76** · luật cứng **K32** · sổ tay **C24, F26**.
+Số kế tiếp: luật **N586** · **Đợt 78** · luật cứng **K32** · sổ tay **C24, F26**.
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -27,7 +27,13 @@ Remote Control: 28/12 chủ SP từ chối bật, nên không tự bật, chờ 
 
 0. **Đợt 67, 69, 70, 71a, 71b, 72, 73 vào main 31/12, một PR (#3716), kiểm đầy đủ đạt 11.500 phép, CÓ migrate (cột `luot_lop` của 67a; tên bậc RF của 69), chưa deploy.** Kế hoạch và bàn giao từng đợt ở `docs/superpowers/specs/2026-12-30-dot-67/`, `-dot-69-bac-rf/`, `-dot-70-admin-nhan-tin/`, `-dot-71-sua-loi-ra/`, `-dot-72-viec-con-du-thong-tin/`, `-dot-73-tach-viec-ph/`.
 0a. **Đêm 31/12 (N576): Đợt 74, 75a, 75b, 75d, cả Đợt 71 và N577 đến N580 vào main 31/12, ba PR: #3719, #3720, #3721 (`a97eab832`), kiểm đầy đủ đạt 11.819 phép, không migrate, chưa deploy.** Kế hoạch đêm: `docs/superpowers/specs/2026-12-31-dem/ke-hoach.md`; bàn giao từng phần `ban-giao-71*.md`. Chưa ai bấm thử theo vai (N399).
-0b. **Mười trang mẫu v80 chờ chủ SP xem** (`thiet-ke/v80/`), kèm `docs/superpowers/specs/2026-12-31-de-xuat-ra-web/gui-chu-sp.md`: trên màn đổi gì, PTA tự quyết gì, 28 câu cần chọn. Chưa duyệt thì không code bố cục mới. 17 việc cần vẽ khác còn để đó.
+0b. **VIỆC ĐẦU TIÊN: Đợt 76, 77**, kế hoạch viết xong: `docs/superpowers/specs/2026-12-31-dot-76/ke-hoach.md` (bảng chia việc, chỗ sửa, model, câu còn chờ). Luật N581 đến N585.
+   - Chủ SP đã duyệt mọi câu ở N581, nên 76a, 76b, 76c mở ngay: ba phiên code, không chung tệp, Opus · high.
+   - Đợt 77 chờ chủ SP duyệt lại mười trang mẫu đã sửa (gửi lại 31/12 chiều, `thiet-ke/v80/`) và trả lời câu A (sửa Target có phải ghi lý do không). Trang nào chủ SP nói được thì làm trang đó, sửa đúng ý, không soi lại theo vai (N494).
+   - PTA tự làm song song: danh sách HV nghi sai điểm cột W (câu 26, tệp có tên HV để ngoài kho) · vẽ mẫu bộ quy ước chung (câu 10).
+   - Người vẽ mẫu, `SendMessage` không gọi được từ phiên mới; nguồn dựng ở `C:/Users/Admin/AppData/Local/Temp/claude/s/871125321683/scratchpad/ve-a`, `ve-b`, `ve-c` (`build.mjs` / `dung.mjs`, chụp bằng `chup.mjs`).
+   - Ghi chú đêm: `C:/Users/Admin/AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/side-session-notes/local_ac9044d2-8b31-44a3-a9d7-18dc390b5efd/tien-do.md`; công cụ gộp và gỡ xung đột cùng thư mục (`go-en.py`, `go-run.py`, `go-trung.py`), `gop-code.sh`, `quet-ten.py` ở `…/local_cb1f6a4a-a5ef-47ba-a567-4c9277106b51/do-nghe/`.
+   - Không còn phiên con nào chạy. Chỗ làm `dot-65a`, `dot-69`, `dot-70`, `dot-72` sạch, đã vào main, dùng lại hoặc gỡ được. Giữ `giao-dien-dong-bo`.
 0c. Việc nhỏ để sau: dòng "Việc để sau (31/12, đêm N576)" ở `plan.md`.
 0d. **Sót lại sau đợt này, chưa làm:** Hoàn tác Chốt ngày thi không đưa việc "Nhập dự kiến thi" trở lại (`sosAuto.ts`, xem luật mốc trước khi đổi) · Kết quả đầu ra ở hồ sơ HV (`ghiKetLuanFt`) hai người cùng sửa thì người sau đè · hai người cùng mở bảng cấp bậc cả lớp, cùng đổi tháng một HV thì người sau thắng, không báo · việc của BPXL vẫn mở khi xoá HV hoặc xoá lớp vừa tạo · đề xuất chuyển lớp "Ngay hôm nay" đã duyệt, Admin làm xong việc rồi thì Huỷ quyết định có thể báo "đã có thay đổi" · web chưa có thao tác huỷ hẹn kết thúc lớp.
 0e. **Bấm thử cuối theo vai** (K13, sau khi hết hàng): mục "Để bấm thử cuối" ở `ban-giao*.md` của từng đợt 63, 65, 67, 69, 70, 71, 73.
@@ -42,10 +48,9 @@ Remote Control: 28/12 chủ SP từ chối bật, nên không tự bật, chờ 
 
 ## Đang chờ chủ SP
 
-2. **Kết quả câu tra ở Turso** (N546): 28/12 có HV nào bị mất hẹn Lộ trình mới, Học tiếp không (dòng "Mất hẹn").
-3. Lớp, môn của HV mà chủ SP hỏi 29/12 (vụ lịch sử bị sửa, tên ở chat) (lớp UB FT 16): chủ SP tự sửa, PTA không sửa dữ liệu thật.
-4. Hai hồ sơ cùng tên ở lớp MB FT RF 14 có trùng không.
-5. Log Netlify 24 giờ và ảnh Turso Top Queries cho lượt cuối Đợt 48.
+1. Duyệt lại mười trang mẫu v80 (đã sửa theo N585).
+2. Câu A: bấm Target ở hồ sơ HV để sửa có phải ghi lý do không. Khuyến nghị: người có quyền sửa thì không bắt buộc, GVCN đề xuất thì vẫn ghi.
+3. Ảnh Turso Top Queries: chủ SP gửi sau (N581, câu 27). Ba việc cũ khác ở câu 27 đã xong.
 
 Mười câu chờ đã trả lời hết (N517).
 

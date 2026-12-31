@@ -1163,8 +1163,6 @@ fieldset:disabled .hang-thang .ten > [role='img']{ display: none; }
 /* ---- thêm cho mẫu v80 ---- */
 html, body { height: 100%; margin: 0; }
 #root { height: calc(100vh - 44px); }
-.cvA-v > .cvA-ghi { grid-column: 2 / -2; min-width: 0; margin-top: -7px; padding-bottom: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; color: var(--text-dim); }
-@container (max-width: 640px) { .cvA-v > .cvA-ghi { grid-column: 2 / -1; grid-row: 3; margin-top: 2px; padding-bottom: 0; } }
 .cvA-ai:has(> .sos-dem) { gap: 6px; }
 @container (min-width: 641px) and (max-width: 899px) { .cv-trang .cvA:not(.co-pt):has(.sos-dem ~ .sos-dem ~ .sos-dem) { grid-template-columns: minmax(99px, max-content) minmax(212px, 1fr) minmax(0, 1.6fr) var(--cot-han, 118px); } }
  .cvA-ai:has(> .sos-dem) .cvA-ten { flex: none; }
@@ -1176,8 +1174,6 @@ html, body { height: 100%; margin: 0; }
 #thanh button { min-height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 #thanh button:hover { background: #d5dae6; } #thanh button[aria-pressed="true"] { background: #1a2238; color: #fff; }
 #thanh button:focus-visible { outline: 2px solid #2f5fd0; outline-offset: 1px; }
-.hv-thi { min-height: 54px; row-gap: 3px; }
-.hv-thi-2 { grid-column: 1 / 3; grid-row: 2; display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; }
 /* cột "TVV của nhóm" */
 .nhom-cot { display: grid; grid-template-columns: minmax(0, 1fr) 36px 66px; }
 .nhom-cot > * { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; padding: 0 8px; }
@@ -1199,9 +1195,7 @@ html, body { height: 100%; margin: 0; }
 .hop-cn { top: 40px; left: 0; width: 220px; }
 .lct-thuong { border-color: var(--line-strong); color: var(--text); }
 .nv-dong .han .mui-mo { display: inline-grid; vertical-align: middle; }
-@container (min-width: 641px) and (max-width: 899px) { .cv-trang .cvA.co-pt { grid-template-columns: minmax(99px, max-content) minmax(0, 1fr) minmax(0, 1.5fr) 120px 84px; column-gap: 12px; } }
-.chip-thi { flex: none; font-variant-numeric: tabular-nums; } .chip-thi:not(.cv-nhan-bac) { border-color: var(--line-strong); color: var(--text-dim); }
-.cvA-ghi > .chip-thi { margin-right: 6px; vertical-align: top; }
+@container (min-width: 641px) and (max-width: 899px) { .cv-trang .cvA.co-pt { grid-template-columns: minmax(99px, max-content) minmax(0, 1fr) minmax(0, 1.75fr) 104px 76px; column-gap: 12px; } }
 /* bấm một người: một hàng, + Task đứng yên; hẹp thì chỉ còn tên */
 .cv-trang:not(.co-pn) .cv-dau { flex-wrap: nowrap; }
 @container cv-cot (max-width: 760px) { .cv-cua { display: none; } }
@@ -1211,6 +1205,10 @@ html, body { height: 100%; margin: 0; }
 .bbc-tc.co-vien .thang-bc > button[aria-checked="true"] { border-color: var(--accent); }
 .bc-phim { font: 500 13px/1 "Be Vietnam Pro", sans-serif; color: var(--text-dim); }
 .thieu-nx { margin-left: 6px; font-weight: 600; color: rgb(var(--soon-rgb)); }
+/* khối Lớp của tôi: nền như bảng việc, môn dạy là badge */
+.cv-trang.co-ben > .cv-phai:has(> .lct-sang) { align-self: stretch; background: var(--surface); }
+.lct-day { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding-block: 4px; }
+.lct-day .cv-kn { min-width: 26px; height: 22px; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; }
 </style></head>
 <body><div id="thanh"></div><div id="root"></div>
 <script>
@@ -1252,28 +1250,19 @@ function gop(ds) {
   }
   return ra.map((g) => (g.con && g.con.length === 1 ? g.con[0] : g.con ? { ...g.con[0], hv: null, ghi: null, han: g.con.map((c) => c.han).sort()[0], nhat: g.con.every((c) => c.nhat === g.con[0].nhat) ? g.con[0].nhat : null, k: g.k, kieu: g.kieu, con: g.con, xong: g.con.every((c) => c.xong) } : g));
 }
-/* HV thi trong 21 ngày: chip "Thi dd/mm/yy" trên dòng việc và ở cột HV của tôi. Trang TVV gán `thiCua`. */
-const NGAY_THI = 21;
-let thiCua = () => undefined;
-const sapThi = (ten) => { const d = moi() && ten ? thiCua(ten) : undefined; return d && d >= NAY && d <= congNgay(NAY, NGAY_THI) ? d : undefined; };
-const chipThi = (d, dau = 'Thi') => `<span class="cv-nhan chip-thi ${d <= congNgay(NAY, 7) ? 'cv-nhan-bac' : ''}">${dau} ${dmy(d)}</span>`;
-function thiNhom(con) { const d = conLam(con).map((c) => sapThi(c.hv)).filter(Boolean).sort(); return d.length ? chipThi(d[0], `${d.length} HV thi${d.length > 1 ? ' từ' : ''}`) : ''; }
+/* N585: trang Lead để danh sách y như cũ, trang TVV để Nhắc việc y như cũ. */
+let demMuc = () => moi(), nvMoi = () => moi();
 /** Báo cáo PH của một lớp: số HV đã viết đủ. */
 const soBc = (x) => (moi() ? `${x.da ?? 0}/${x.nHv} HV` : 'Cả lớp');
 const demHv = (con) => new Set(conLam(con).map((c) => c.hv)).size;
 
 const oViec = (x, bo) => `<span class="cv-kt">${bo ? '' : `<span class="cv-ten-viec">${esc(x.viec)}</span>${x.dau ? `<b class="cv-luot">${esc(x.dau)}</b>` : ''}`}${x.nhat && !bo ? `<span class="${/^W\d /.test(x.nhat) ? 'cv-tuan' : 'cv-them'}">${esc(x.nhat)}</span>` : ''}${x.phu ? `<span class="cv-them">${esc(x.phu)}</span>` : ''}${!bo && x.kn ? `<span class="cv-kn-nhom">${x.kn.map((k) => `<span class="cv-kn">${k}</span>`).join('')}</span>` : ''}</span>`;
 const oHan = (x) => (x.xong ? `<span class="cvA-hn text-ok"><span class="sr-only">Xong </span>${dmy(NAY)}</span>` : x.han ? `<span class="cvA-hn ${laQua(x) ? 'qua' : gap(x) ? 'sap' : ''}">${x.khan ? '<b class="cv-nhan-khan">Khẩn</b>' : ''}<span class="sr-only">${laQua(x) ? 'quá hạn ' : 'hạn '}</span><span>${dmy(x.han)}</span></span>` : '<span class="cvA-hn"></span>');
-/** Câu vừa ghi ở ô Kết quả của việc còn mở: một dòng mờ, dài thì "…" (đủ chữ ở title và khung việc). */
-const oGhi = (x) => {
-  const thi = !x.xong && sapThi(x.hv), ghi = moi() && x.ghi && !x.xong;
-  return thi || ghi ? `<span class="cvA-ghi" ${ghi ? `title="${esc(x.ghi.chu)}"` : ''}>${thi ? chipThi(thi) : ''}${ghi ? `<span class="tabular-nums">${dmy(x.ghi.ngay)}</span> · ${esc(x.ghi.chu)}` : ''}</span>` : '';
-};
 function mucSos(con) {
   const m = [3, 2, 1].map((s) => [s, con.filter((c) => !c.xong && c.sos === s).length]).filter(([, n]) => n);
   const tong = conLam(con).length;
   if (m.length === 1 && m[0][1] === tong) return nhanSos(m[0][0]);   // cả nhóm một mức: như nay
-  return moi() ? m.map(([s, n]) => `<span class="sos-dem">${nhanSos(s)}<span>${n}</span></span>`).join('') : '';
+  return demMuc() ? m.map(([s, n]) => `<span class="sos-dem">${nhanSos(s)}<span>${n}</span></span>`).join('') : '';
 }
 function dong(x, coPt, laCon) {
   const chon = S.viec === x.k, pt = coPt ? `<span class="cvA-pt" title="${esc(x.pt)}">${TEN2(x.pt)}</span>` : '';
@@ -1281,25 +1270,23 @@ function dong(x, coPt, laCon) {
   if (x.con) {
     const mo = S.xo.has(x.k), nLop = x.kieu === 'lop', con = conLam(x.con);
     const n = nLop ? `${con.length} lớp` : `${demHv(x.con)} HV`;
-    const daGhi = moi() && !mo ? con.filter((c) => c.ghi).length : 0;
-    const thi = moi() && !mo && !nLop ? thiNhom(x.con) : '';
     const ma = `con-${esc(x.k)}`.replace(/\s/g, '_');
     return `<li class="cvA-sub"><div class="cvA-sub"><div data-bam="xo" data-k="${esc(x.k)}" class="${lopDong} ${nLop ? 'cvA-gom' : ''}">
       <span class="cvA-lop">${nLop ? '' : TEN_LOP(x.lop)}</span>
       <span class="cvA-ai"><button type="button" class="cvA-ten" data-fk="xo-${esc(x.k)}" aria-expanded="${mo}"${mo ? ` aria-controls="${ma}"` : ''}>${x.xong ? '<span aria-hidden="true" class="cvA-dx-dau">✓</span>' : ''}<span>${n}</span>${chev(mo)}</button>${nLop ? '' : mucSos(x.con)}${x.bac ? `<span class="cv-nhan cv-nhan-bac">${x.bac}</span>` : ''}</span>
-      <span class="cvA-ct">${oViec(x)}</span>${pt}${oHan(x)}${daGhi || thi ? `<span class="cvA-ghi">${thi}${thi && daGhi ? ' ' : ''}${daGhi ? `${daGhi} HV đã ghi` : ''}</span>` : ''}</div>
+      <span class="cvA-ct">${oViec(x)}</span>${pt}${oHan(x)}</div>
       ${mo ? `<ul id="${ma}" class="cvA-sub cvA-con ${nLop ? 'con-lop' : ''}">${x.con.map((c) => dong({ ...c, bac: null }, coPt, x)).join('')}</ul>` : ''}</div></li>`;
   }
   const tv = x.viec === 'Việc được giao', ten = tv ? esc(x.ten) : x.hv ? TEN2(x.hv) : soBc(x);
   return `<li class="cvA-sub"><div class="cvA-sub"><div data-bam="mo" data-k="${esc(x.k)}" class="${lopDong} ${tv ? 'cvA-kl cvA-tv' : ''}">
     <span class="cvA-lop">${x.lop && !(laCon && laCon.kieu === 'hv') ? TEN_LOP(x.lop) : ''}</span>
     <span class="cvA-ai"><button type="button" class="cvA-ten" data-fk="mo-${esc(x.k)}" ${chon ? 'aria-current="true"' : ''} title="${esc(x.ten || x.hv || soBc(x))}">${x.xong ? '<span aria-hidden="true" class="cvA-dx-dau">✓</span>' : ''}<span>${ten}</span></button>${x.sos && !x.xong ? nhanSos(x.sos) : ''}${x.bac ? `<span class="cv-nhan cv-nhan-bac">${x.bac}</span>` : ''}</span>
-    <span class="cvA-ct">${tv ? '<span class="cv-kt"></span>' : laCon ? `<span class="cv-kt">${!laCon.nhat && x.nhat ? `<span class="cv-them">${esc(x.nhat)}</span>` : ''}</span>` : oViec(x)}</span>${pt}${oHan(x)}${oGhi(x)}</div></div></li>`;
+    <span class="cvA-ct">${tv ? '<span class="cv-kt"></span>' : laCon ? `<span class="cv-kt">${!laCon.nhat && x.nhat ? `<span class="cv-them">${esc(x.nhat)}</span>` : ''}</span>` : oViec(x)}</span>${pt}${oHan(x)}</div></div></li>`;
 }
 const LOP_H2 = "relative m-0 flex min-h-[46px] items-center gap-x-2 pl-1.5 pr-5 text-[13px] font-medium leading-snug bg-[color:var(--surface-2)] hover:bg-[color:var(--accent-soft)] has-[:focus-visible]:shadow-[inset_0_0_0_2px_var(--accent)]";
 function danhSach(ds, coPt, rong = 'Không còn việc đang mở') {
   const q = S.tim.trim().toLowerCase();
-  const loc = ds.filter((x) => !(moi() && x.xong && x.viec === 'Báo cáo PH') && (S.nhom === 'tat-ca' || (S.nhom === 'khan' ? x.khan : x.nhom === S.nhom)) && (!q || `${x.hv || ''} ${x.lop || ''} ${x.viec} ${x.ten || ''} ${moi() && x.ghi && !x.xong ? x.ghi.chu : ''}`.toLowerCase().includes(q)));
+  const loc = ds.filter((x) => !(moi() && x.xong && x.viec === 'Báo cáo PH') && (S.nhom === 'tat-ca' || (S.nhom === 'khan' ? x.khan : x.nhom === S.nhom)) && (!q || `${x.hv || ''} ${x.lop || ''} ${x.viec} ${x.ten || ''}`.toLowerCase().includes(q)));
   if (!loc.length) return `<div class="flex flex-col items-center justify-center gap-2 py-10 px-6 text-center"><div class="text-slate-300 font-medium">${q ? `Không có việc đang làm khớp “${esc(S.tim)}”` : rong}</div></div>`;
   const mucs = ['qua', 'nay', 'tuan', 'sau', 'khong'].map((m) => [m, loc.filter((x) => mucCua(x) === m).sort((a, b) => (a.han || '9').localeCompare(b.han || '9'))]).filter(([, v]) => v.length);
   return `<div class="cvA-cq"><div class="cvA ${coPt ? 'co-pt' : ''} cvA-mot" style="--lop-ch: 11;"><div class="cv-cot-dau" aria-hidden="true"><span>Lớp</span><span>HV</span><span>Việc</span>${coPt ? '<span>Phụ trách</span>' : ''}<span>Hạn</span></div>
@@ -1345,7 +1332,7 @@ const NUT_X = 'grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-l
 function nhacViec(ds, duyet = { qua: 0, nay: 0 }) {
   const con = conLam(ds), m = { nay: con.filter((x) => mucCua(x) === 'nay'), muon: con.filter(laQua), toi: con.filter((x) => x.han && x.han > NAY && x.han <= congNgay(NAY, 6)) };
   const d = { nay: duyet.nay, muon: duyet.qua, toi: 0 }, toiGap = m.toi.filter(gap).length;
-  const soNut = m.nay.length + m.muon.length + d.nay + d.muon + (moi() ? toiGap : 0), so = { qt: moi() ? soNut : soNut + m.toi.length, nay: m.nay.length + d.nay, muon: m.muon.length + d.muon };
+  const soNut = m.nay.length + m.muon.length + d.nay + d.muon + (nvMoi() ? toiGap : 0), so = { qt: nvMoi() ? soNut : soNut + m.toi.length, nay: m.nay.length + d.nay, muon: m.muon.length + d.muon };
   const TEN = { nay: 'Hôm nay', muon: 'Muộn', toi: 'Sắp tới' }, tab = S.nvTab, hien = (tab === 'qt' ? ['nay', 'muon', 'toi'] : [tab]).filter((k) => m[k].length || d[k]);
   const tabNut = (k, ten, n, mau) => `<button type="button" role="tab" data-bam="nv-tab" data-k="${k}" data-fk="nv-${k}" aria-selected="${tab === k}" class="-mb-px inline-flex min-h-[44px] shrink-0 cursor-pointer appearance-none items-center whitespace-nowrap border-0 border-b-2 border-solid bg-transparent gap-2 py-3 text-sm font-semibold sm:gap-2 sm:px-3.5 sm:pb-3 sm:pt-[11px] ${tab === k ? 'border-[color:var(--accent)] text-[color:var(--text)]' : 'border-transparent text-dim hover:text-[color:var(--text)]'}">${ten}${n ? `<span class="inline-flex h-[22px] min-w-[22px] shrink-0 items-center justify-center rounded-full border px-1.5 text-xs font-bold tabular-nums ${mau}">${n}</span>` : ''}</button>`;
   const dNv = (x, k, laCon) => {
@@ -1358,7 +1345,7 @@ function nhacViec(ds, duyet = { qua: 0, nay: 0 }) {
   };
   const nhom = (v, k) => { const g = new Map(); for (const x of gop(v)) { if (!g.has(x.viec)) g.set(x.viec, []); g.get(x.viec).push(x); } return [...g].map(([ten, y]) => `<div class="nv-nhom"><h4>${ten}</h4><ul>${y.map((x) => dNv(x, k)).join('')}</ul></div>`).join(''); };
   const xa = m.toi.length - toiGap;
-  const dauMuc = (k) => `<h3 class="nv-muc">${TEN[k]}${k === 'toi' && moi() ? `${toiGap ? `<b class="text-soon">${toiGap}</b>` : ''}${xa ? `<span class="text-dim">${xa} việc sau ${dmy(congNgay(NAY, 2))}</span>` : ''}` : `<b class="${k === 'muon' ? 'text-late' : k === 'nay' || toiGap ? 'text-soon' : 'text-dim'}">${m[k].length + d[k]}</b>${k === 'nay' ? `<span class="text-soon">${dmy(NAY)}</span>` : ''}`}</h3>`;
+  const dauMuc = (k) => `<h3 class="nv-muc">${TEN[k]}${k === 'toi' && nvMoi() ? `${toiGap ? `<b class="text-soon">${toiGap}</b>` : ''}${xa ? `<span class="text-dim">${xa} việc sau ${dmy(congNgay(NAY, 2))}</span>` : ''}` : `<b class="${k === 'muon' ? 'text-late' : k === 'nay' || toiGap ? 'text-soon' : 'text-dim'}">${m[k].length + d[k]}</b>${k === 'nay' ? `<span class="text-soon">${dmy(NAY)}</span>` : ''}`}</h3>`;
   const cu = (x) => (x.han || '9');
   return `<div class="nv ${S.nv ? 'nv-mo' : ''} ${S.nv && S.viec ? 'nv-co-panel' : ''}"><button type="button" class="nv-nut" data-bam="nv" data-fk="nv" aria-expanded="${S.nv}" aria-label="Nhắc việc, ${soNut} việc" title="Nhắc việc">${IC_NV}${soNut ? `<span class="nv-so ${so.muon ? 'do' : ''}" aria-hidden="true">${soNut}</span>` : ''}</button>${S.nv ? `<div class="nv-hop" role="dialog" aria-label="Nhắc việc"><div class="nv-dau"><h2>Nhắc việc</h2><button type="button" class="${NUT_X} ml-auto" data-bam="nv" aria-label="Đóng">✕</button></div><div role="tablist" aria-label="Nhắc việc" class="relative flex gap-1 border-b overflow-x-auto overflow-y-hidden nv-tabs" style="border-color: var(--line);">${tabNut('qt', 'Quan trọng', so.qt, 'text-dim surface-2')}${tabNut('nay', 'Hôm nay', so.nay, 'border-soon-line bg-soon-bg text-soon')}${tabNut('muon', 'Muộn', so.muon, 'border-[rgb(var(--late-line-rgb))] bg-late-bg text-late')}</div><div role="tabpanel" class="nv-than" data-cuon="nv">${hien.length ? hien.map((k) => `<section aria-label="${TEN[k]}">${tab === 'qt' ? dauMuc(k) : ''}${d[k] ? `<div class="nv-nhom"><h4>Chờ bạn duyệt</h4><button type="button" class="nv-dong tay"><span class="h"><span>${d[k]} yêu cầu</span></span>${k === 'muon' ? '<span class="han text-late">quá hạn</span>' : ''}</button></div>` : ''}${nhom([...m[k]].sort((a, b) => cu(a).localeCompare(cu(b))), k)}</section>`).join('') : `<div class="nv-rong"><svg aria-hidden="true" class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>${tab === 'qt' ? 'Không có việc trong 7 ngày tới' : 'Không có việc'}</span></div>`}</div></div>` : ''}</div>`;
 }
@@ -1499,10 +1486,13 @@ function panelBc(x) {
   <div class="bbc-cq"><div class="bbc-hai"><div class="bbc-ds"><ul aria-label="Học viên">${ds.map((t, i) => `<li><button type="button" data-bam="bc-hv" data-k="${i}" ${i === b.i ? 'aria-current="true"' : ''}><span class="ten"><b>${esc(t)}</b><span class="block whitespace-nowrap text-xs font-normal leading-4 tabular-nums text-faint">${NS(t)}${thieu(b, i) ? ` <b class="thieu-nx">${thieu(b, i)}</b>` : ''}</span></span>${b.xong.has(i) ? '<span class="text-ok" aria-label="Đủ">✓</span>' : ''}</button></li>`).join('')}</ul></div><section class="bbc-form" aria-label="Báo cáo của ${esc(hv)}"><header><h3>${esc(hv)}<span class="block whitespace-nowrap text-xs font-normal leading-4 tabular-nums text-faint">${NS(hv)}</span></h3><span class="tabular-nums text-dim">${b.i + 1}/${ds.length}</span></header><div class="bbc-ruot"><div class="bbc-tc ${moi() ? 'co-vien' : ''}"><div>${TC.map((tc) => `<div class="hang-thang grid gap-1.5 py-1.5"><span class="ten text-sm leading-[1.45] text-slate-100">${tc}</span>${thang(tc)}</div>`).join('')}</div></div><div class="bbc-viet"><label for="bc-chu">Nhận xét cho PH</label><textarea id="bc-chu" class="field w-full" rows="4" placeholder="Cần cải thiện gì, ở nhà giúp thế nào">${esc(b.chu[b.i] || '')}</textarea>${moi() ? `<div class="bbc-luu" aria-live="polite">${thieu(b, b.i) ? `<span class="text-soon font-semibold">${thieu(b, b.i)}</span>` : b.xong.has(b.i) ? '<span class="text-ok">✓ Đã lưu</span>' : ''}</div>` : ''}</div></div></section></div></div></div>`;
   return thanPanel({ ten: `Báo cáo PH · ${x.lop} · Speaking`, phu: [`${x.dau}${x.nhat ? ` · ${x.nhat}` : ''}`], than, chan: `<button type="button" data-bam="dong" class="btn min-h-[44px] sm:min-h-0">Đóng</button><span class="chan-trai flex-1 text-[13px] text-dim tabular-nums">${x.xong ? '<span class="text-ok">✓ Đã xong</span> · <button type="button" class="link-nho" data-bam="bc-ht" data-fk="bc-ht">Hoàn tác</button>' : `còn ${con} / ${ds.length} HV`}</span>${x.xong ? '<button type="button" data-bam="bc-tiep" data-fk="bc-luu" class="btn btn-primary min-h-[44px] sm:min-h-0">Việc tiếp ›</button>' : `${moi() ? '<kbd class="bc-phim">Ctrl Enter</kbd>' : ''}<button type="button" data-bam="bc-luu" data-fk="bc-luu" ${moi() ? 'aria-keyshortcuts="Control+Enter"' : ''} class="btn btn-primary min-h-[44px] sm:min-h-0">${con === 1 && !b.xong.has(b.i) ? 'Lưu' : 'Lưu · HV tiếp ›'}</button>`}` });
 }
+/* môn GV dạy ở từng lớp: Trước là chữ, Sau là badge */
+const DAY = [['S'], ['L', 'S'], ['S'], ['W1', 'W2', 'S'], ['S'], ['R', 'S'], ['S'], ['L', 'R', 'S'], ['S'], ['S'], ['W1', 'S'], ['S']], CHU_NHIEM = new Set([1, 7]);
+const day = (l, i) => (moi() ? `<span class="lct-day">${CHU_NHIEM.has(i) ? '<span class="whitespace-nowrap">GVCN</span>' : ''}<span class="cv-kn-nhom">${DAY[i].map((k) => `<span class="cv-kn">${k}</span>`).join('')}</span></span>` : `<span class="whitespace-nowrap">${CHU_NHIEM.has(i) ? 'GVCN · ' : ''}${DAY[i].join(' ')}</span>`);
 /* cột Lớp của tôi: như web hiện nay, số theo từng lớp vẫn đếm riêng */
 function lopCuaToi() {
   const chip = (t, ds) => (ds.length ? `<span class="inline-flex h-6 items-center justify-between gap-1.5 whitespace-nowrap rounded border px-2 text-[12px] font-semibold ${ds.some(laQua) ? 'border-late-line bg-late-bg text-late' : 'lct-thuong'}">${t}<b class="tabular-nums">${ds.length}</b></span>` : '');
-  return `<section class="card overflow-clip p-0 [container-type:inline-size]" aria-labelledby="lop-cua-toi"><h2 id="lop-cua-toi" class="m-0 flex min-h-[46px] items-center gap-2 border-b border-l-[3px] pl-[13px] pr-4 text-[16px] font-bold leading-snug text-[color:var(--text)] bg-[color:var(--surface-2)]" style="border-bottom-color: var(--line); border-left-color: var(--accent);">Lớp của tôi</h2><div class="lct"><div class="col-span-full grid grid-cols-subgrid items-center px-[var(--ben-dem,16px)] min-h-[32px] border-b text-xs font-semibold text-faint [@container(max-width:359px)]:hidden" aria-hidden="true" style="border-color: var(--line);"><span>Lớp</span><span>Dạy · Test</span><span class="text-right">Việc cần làm</span></div><ul class="col-span-full grid grid-cols-subgrid m-0 list-none p-0">${LOP12.map((l, i) => { const c = conLam(VIEC).filter((y) => y.lop === l); return `<li class="col-span-full grid grid-cols-subgrid items-center px-[var(--ben-dem,16px)] min-h-[44px] py-2 text-[13px] ${i ? 'border-t' : ''}" style="border-color: var(--line);"><span class="flex min-w-0 flex-col"><a href="#" class="whitespace-nowrap font-semibold tabular-nums leading-snug di-trang no-underline !text-[color:var(--text)]">${l}</a></span><span class="min-w-0 text-[color:var(--text)]"><span class="whitespace-nowrap">S</span></span><span class="min-w-0 text-[color:var(--text)]">MT${1 + (i % 4)} · W${1 + (i % 4)} JAN</span><span class="lct-chip">${chip('Học thuật', c.filter((y) => y.nhom === 'case-hoc-thuat'))}${chip('Vận hành', c.filter((y) => y.nhom === 'van-hanh'))}</span></li>`; }).join('')}</ul></div></section>`;
+  return `<section class="card overflow-clip p-0 [container-type:inline-size] ${moi() ? 'lct-sang' : ''}" aria-labelledby="lop-cua-toi"><h2 id="lop-cua-toi" class="m-0 flex min-h-[46px] items-center gap-2 border-b border-l-[3px] pl-[13px] pr-4 text-[16px] font-bold leading-snug text-[color:var(--text)] bg-[color:var(--surface-2)]" style="border-bottom-color: var(--line); border-left-color: var(--accent);">Lớp của tôi</h2><div class="lct"><div class="col-span-full grid grid-cols-subgrid items-center px-[var(--ben-dem,16px)] min-h-[32px] border-b text-xs font-semibold text-faint [@container(max-width:359px)]:hidden" aria-hidden="true" style="border-color: var(--line);"><span>Lớp</span><span>Dạy · Test</span><span class="text-right">Việc cần làm</span></div><ul class="col-span-full grid grid-cols-subgrid m-0 list-none p-0">${LOP12.map((l, i) => { const c = conLam(VIEC).filter((y) => y.lop === l); return `<li class="col-span-full grid grid-cols-subgrid items-center px-[var(--ben-dem,16px)] min-h-[44px] py-2 text-[13px] ${i ? 'border-t' : ''}" style="border-color: var(--line);"><span class="flex min-w-0 flex-col"><a href="#" class="whitespace-nowrap font-semibold tabular-nums leading-snug di-trang no-underline !text-[color:var(--text)]">${l}</a></span><span class="min-w-0 text-[color:var(--text)]">${day(l, i)}</span><span class="min-w-0 text-[color:var(--text)]">MT${1 + (i % 4)} · W${1 + (i % 4)} JAN</span><span class="lct-chip">${chip('Học thuật', c.filter((y) => y.nhom === 'case-hoc-thuat'))}${chip('Vận hành', c.filter((y) => y.nhom === 'van-hanh'))}</span></li>`; }).join('')}</ul></div></section>`;
 }
 const giuChu = () => { const o = document.getElementById('bc-chu'), b = BC[S.viec]; if (o && b) b.chu[b.i] = o.value; };
 const cuaToi = (x) => x.cua === 'toi', trongCn = (x) => S.cn === 'tat' || cnCua(x) === S.cn;
