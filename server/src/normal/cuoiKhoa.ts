@@ -1,7 +1,7 @@
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, theoLoJson, tx } from '../db.ts';
 import { CHO_BAN_GIAO_SQL, datLaiHanKhiChuyenLop, giuVaTha, goChuongNhanCu } from '../cases/hanChuyenLop.ts';
 import { LUOT_LO_TRINH_CUOI_SQL } from '../students/tamDung.ts';
-import { gioVnHm, DA_HUY_THAT_SQL, nhanDot, tenMonNgan, type DiemHv, cauHinh, viecKhiChot, CASE_OUTCOME_LABEL, nguongMiniTest, PERMISSIONS, tuanMuonNhatMt0, laLanGhiCuoi, caseDedupKey, categoryOf, chuHopKetLuan, coBaoPhKhiChot, boTroKhiChot, duongHoSoHocVien, tuanLich, chuMonTruot, goiYCuoiKhoa, kyHieuLop, kyNangLopDich, lichBoTro, ngay, tenMon, hanKyGhiKetQua, type BoTroMienPhi, type GoiYCuoiKhoa, type RegularSkill, MON_GOP, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
+import { gioVnHm, ketLuanKyVong, DA_HUY_THAT_SQL, nhanDot, tenMonNgan, type DiemHv, cauHinh, viecKhiChot, CASE_OUTCOME_LABEL, nguongMiniTest, PERMISSIONS, tuanMuonNhatMt0, laLanGhiCuoi, caseDedupKey, categoryOf, chuHopKetLuan, coBaoPhKhiChot, boTroKhiChot, duongHoSoHocVien, tuanLich, chuMonTruot, goiYCuoiKhoa, kyHieuLop, kyNangLopDich, lichBoTro, ngay, tenMon, hanKyGhiKetQua, type BoTroMienPhi, type GoiYCuoiKhoa, type RegularSkill, MON_GOP, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, canXacNhan, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
 import { can, isCoreTeacherOf, laAdminCua, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -964,10 +964,17 @@ export function ghiKetLuanFt(p: Principal, sid: number, input: { dat?: unknown; 
   const hoiNeuTrung = (moi: unknown) => {
     if (input.cu === undefined) return;
     const r = conn.prepare(`SELECT lt.*, u.full_name AS ai FROM lo_trinh_tiep_theo lt LEFT JOIN users u ON u.id = lt.updated_by WHERE lt.student_id = ? AND lt.class_id = ?`).get(sid, lopBeEle) as any;
-    const kl = ketLuanCuaDong(r).ketLuanFt, nay = khoaKetLuan(kl && kl.dat !== null ? kl : null);
+    /* So với cái người dùng đang thấy: MT0 đạt mốc thì là Đạt, dù bản lưu cũ ghi Không đạt. */
+    const luu = ketLuanCuaDong(r).ketLuanFt, kl = ketLuanKyVong(luu && luu.dat !== null ? luu : null, goiY), nay = khoaKetLuan(kl);
     if (khoaKetLuan(input.cu) === nay || khoaKetLuan(moi) === nay) return;
-    const kq = !nay ? 'chưa chốt' : kl!.dat ? 'Đạt' : ['Không đạt', kl!.nguyenNhan === 'hoc_sinh' ? 'Học viên' : 'Trung tâm', kl!.ghiChu].filter(Boolean).join(' · ');
-    canXacNhan('{ten} vừa đổi Kỳ vọng lúc {luc}: {kq} — ghi đè bằng kết luận của bạn?', { ten: r?.ai ?? '—', luc: r ? gioVnHm(r.updated_at) : '', kq }, 'Ghi đè', { khong: 'Giữ bản đó' });
+    /* Người và giờ chốt đọc ở nhật ký: `updated_by` của dòng đổi cả khi sửa cột khác. Lần chốt cả lớp trước đợt này không ghi HV nào thì mới dùng `updated_by`. */
+    const chot = conn.prepare(`SELECT a.actor_user_id AS id, a.created_at AS luc, u.full_name AS ai FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id
+       WHERE (a.entity_type = 'student' AND a.entity_id = ?1 AND a.action IN ('cuoi_khoa.ket_luan_ft', 'cuoi_khoa.ky_vong_hoan_tac'))
+          OR (a.entity_type = 'class' AND a.entity_id = ?2 AND a.action = 'cuoi_khoa.ky_vong_lop' AND EXISTS (SELECT 1 FROM json_each(a.after_json, '$.hv') h WHERE h.value = ?1))
+       ORDER BY a.id DESC LIMIT 1`).get(sid, lopBeEle) as { id: number | null; luc: string; ai: string | null } | undefined;
+    if (chot?.id === p.userId) return;   // chính mình vừa chốt (ở tab khác)
+    const kq = !nay ? 'chưa chốt' : kl!.dat ? 'Đạt' : ['Không đạt', kl!.nguyenNhan === 'hoc_sinh' ? 'Học viên' : 'Trung tâm', kl!.mon.map((k) => tenMonNgan(nguon.programme_code, k)).join(', '), kl!.ghiChu].filter(Boolean).join(' · ');
+    canXacNhan('{ten} vừa đổi Kỳ vọng lúc {luc}: {kq} — ghi đè bằng kết luận của bạn?', { ten: (chot ?? r)?.ai ?? '—', luc: chot ? gioVnHm(chot.luc) : r ? gioVnHm(r.updated_at) : '', kq }, 'Ghi đè', { khong: 'Giữ bản đó' });
   };
   /* R2 C11 (rà 24/11): `dat: null` = BỎ kết luận (về "chưa kết luận" như trước lần đánh đầu) — Hoàn tác của Đạt / Không đạt. Case Kỳ vọng đã tạo giữ nguyên (GV tự xử lý). */
   if (input.dat === null) {

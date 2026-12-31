@@ -1064,7 +1064,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
           monLop: boMonThuong(selected.programme_code).map((k) => ({ k, nhan: tenMonNgan(selected.programme_code, k) })), coTheDoiMon: selected.status === 'active' && duocDoiMon(p, { studentId }) } : {}),
         /** P13 KET-PET: kỳ thi Cambridge của lộ trình (KET / PET) — Target + thi thật theo thang này; null = không kỳ thi. */
         kyThi: !selected.route ? kyThiCuaChuongTrinh(selected.programme_code) : null,
-        target, khongCamKet: !!selected.khong_cam_ket, examPlan, tuanDau: tuanDauLt(startWeekSel?.week_start, selected.started_at, selected.ended_at), startedAt: selected.started_at, endedAt: selected.ended_at,
+        target, khongCamKet: !!selected.khong_cam_ket, examPlan, tuanDau: tuanDauLt(selected.route, startWeekSel?.week_start, selected.started_at, selected.ended_at), startedAt: selected.started_at, endedAt: selected.ended_at,
         /** N239: Số lượng MT HV mua — null = mặc định lộ trình, 0 = nhập HV để trống (thiếu thông tin). */
         soMt: selected.so_mt ?? null,
         status: selected.status,

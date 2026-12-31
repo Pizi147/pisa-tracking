@@ -244,7 +244,7 @@ export function luuKyVong(p: Principal, classId: number, body: any): { luu: numb
     const { huy: huyCase, giu } = huyCaseKyVongKhongCon(p.userId, dong);   // VH3 #5
     viecPhKetLuanFt(p, classId, dong);   // N178
     writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.ky_vong_lop', entityType: 'class', entityId: classId, entityLabel: lop.code,
-      after: { dat: dong.filter((d) => d.dat).length, khongDat: dong.filter((d) => !d.dat).length, taoCase, boQua, huyCase, giuCase: giu } });
+      after: { hv: dong.map((d) => d.sid), dat: dong.filter((d) => d.dat).length, khongDat: dong.filter((d) => !d.dat).length, taoCase, boQua, huyCase, giuCase: giu } });
     return { luu: dong.length, taoCase, boQua, huyCase, luuY: luuYGiuCaseKyVong(giu), caseIds, trung };
   });
 }

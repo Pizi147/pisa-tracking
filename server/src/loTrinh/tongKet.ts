@@ -129,12 +129,12 @@ export function cacLoTrinh(p: Principal, studentId: number): DongCacLoTrinh[] {
       const lopCuaLoTrinh = luot.filter((a) => a.cycle_id === c.id);
       return {
         id: c.id, ten: c.route ? `Fast Track · ${tenRoute(c)}` : ct?.name ?? 'Lộ trình', lop: lopDang?.code ?? null, batDau: c.started_at, ketThuc: null,
-        thoiGian: khoangTuan(tuanDauLt(c.tuan_lt, c.started_at, null), null, homNay), dangHoc: c.status === 'active', lyDo: null,
+        thoiGian: khoangTuan(tuanDauLt(c.route, c.tuan_lt, c.started_at, null), null, homNay), dangHoc: c.status === 'active', lyDo: null,
         ketQua: ketQuaKyThiGon(c) ?? ketQuaSong(c, lopCuaLoTrinh, diem, lichGop), huong: null, buocTiep, gvcn: null,
       };
     }
     return {
-      id: c.id, ten: tenLoTrinh(b, c.route_ten), lop: b.class_code, batDau: b.bat_dau_ngay, ketThuc: b.dong_ngay, thoiGian: khoangTuan(tuanDauLt(c.tuan_lt, b.bat_dau_ngay, b.dong_ngay), b.dong_ngay, homNay),
+      id: c.id, ten: tenLoTrinh(b, c.route_ten), lop: b.class_code, batDau: b.bat_dau_ngay, ketThuc: b.dong_ngay, thoiGian: khoangTuan(tuanDauLt(c.route, c.tuan_lt, b.bat_dau_ngay, b.dong_ngay), b.dong_ngay, homNay),
       dangHoc: false, lyDo: b.ly_do, ketQua: ketQuaKyThiGon(c) ?? ketQuaBanChup(b), huong: nhanHuong(b.huong_tiep), buocTiep, gvcn: b.gvcn_ten ?? null,
       ...(suaLt && c.route ? { suaLt, route: c.route as string } : {}),
     };
@@ -205,7 +205,7 @@ export function tongKetLoTrinh(p: Principal, cycleId: number) {
     /** N264: nguồn đầu vào (`baseline_source`) — 'mt0' + lượt MT0 trong bảng → dòng MT0 là dòng Đầu vào. */
     dauVaoNguon: b.dau_vao_nguon as string | null,
     target: b.target as number | null, khongCamKet: !!b.khong_cam_ket,
-    thoiGian: khoangTuan(tuanDauLt(c.tuan_lt, b.bat_dau_ngay, b.dong_ngay), b.dong_ngay, homNay), lyDo: b.ly_do as LyDoDong, lyDoNhan: LY_DO_DONG_NHAN[b.ly_do as LyDoDong] ?? null,
+    thoiGian: khoangTuan(tuanDauLt(c.route, c.tuan_lt, b.bat_dau_ngay, b.dong_ngay), b.dong_ngay, homNay), lyDo: b.ly_do as LyDoDong, lyDoNhan: LY_DO_DONG_NHAN[b.ly_do as LyDoDong] ?? null,
     dich: { target: b.target as number | null, thiDuKien: b.thi_du_kien_nhan as string | null },
     /* P13 KET-PET: thang + kết quả thi thật Cambridge của khoá (đọc lộ trình, Đạt so Target lúc nhập). */
     ...(() => { const kt = !c.route ? kyThiCuaChuongTrinh(c.programme_code) : null;

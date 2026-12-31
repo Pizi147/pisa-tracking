@@ -106,7 +106,11 @@ type Profile = any;
 /** GD-7: em của hồ sơ — điền sẵn cho "+ Task" và panel việc (lớp đang học, Tạm dừng thì lớp giữ chỗ). */
 const emCuaHoSo = (data: any) => ({ id: data.id as number, ten: data.fullName as string, lopId: (data.currentClass?.id ?? data.dauHoSo?.thongTin?.lopId ?? null) as number | null, lop: (data.currentClass?.code ?? data.dauHoSo?.thongTin?.lop ?? null) as string | null });
 
+/** Mỗi HV một trang riêng: sang HV khác thì mở mới, lỗi (không có quyền, không tìm thấy) hiện ngay thay vì đứng ở khung chờ. */
 export default function StudentDetailPage() {
+  return <HoSoHv key={useParams().id} />;
+}
+function HoSoHv() {
   const { id } = useParams();
   const navigate = useNavigate();
   const homNay = useNgayNghiepVu().homNay || null;
@@ -114,9 +118,8 @@ export default function StudentDetailPage() {
   /* R7/R8c/Q9/Q10 (PR-Qb): MỘT hàm đọc mọi tham số của hồ sơ — không còn đọc lẻ từng khoá. */
   const p = docThamSoHoSo((k) => params.get(k));
   const q = p.loTrinh ? `?cycleId=${p.loTrinh}` : p.dot != null ? `?attemptId=${p.dot}` : '';
-  /* K6-L07: đổi lộ trình, bấm mốc Test của cùng HV thì giữ trang đang xem tới khi có bản mới; sang HV khác vẫn hiện khung chờ. */
-  const { data: banTai, loading, error, reload } = useApi<Profile>(id ? `/students/${id}${q}` : null, [p.loTrinh, p.dot], { giuCu: true });
-  const data = banTai && String(banTai.id) === id ? banTai : null;
+  /* K6-L07: đổi lộ trình, bấm mốc Test của cùng HV thì giữ trang đang xem tới khi có bản mới. */
+  const { data, loading, error, reload } = useApi<Profile>(id ? `/students/${id}${q}` : null, [p.loTrinh, p.dot], { giuCu: true });
   const toast = useToast();
   /* GD-7 (③ K8a): 375 mở Case bằng Ngăn Case toàn màn, không bung trong cột. */
   const dienThoai = useDienThoai();

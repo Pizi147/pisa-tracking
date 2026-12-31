@@ -142,12 +142,13 @@ function O({ nhan, children }: { nhan: string; children: ReactNode }) {
 }
 
 /** Ô "Không đạt Kỳ vọng": nguyên nhân Trung tâm / Học viên · kỹ năng · phương án (Học viên, bắt buộc, không Case — N17) — cùng luật trang Cuối khoá. */
-function PanelKhongDat({ studentId, studentName, lop, ct, monTruot, ban, onDong, onXong }: {
+export function PanelKhongDat({ studentId, studentName, lop, ct, monTruot, ban: banNay, onDong, onXong }: {
   studentId: number; studentName: string; lop: string | null; ct: string | null; monTruot: string[];
   ban: CuoiKhoaEm['ketLuanFt']; onDong: () => void; onXong: () => void;
 }) {
   const toast = useToast();
   const lf = useLoiForm();
+  const [ban] = useState(banNay);   // bản lúc mở: hồ sơ tải lại giữa chừng thì vẫn so được là người khác đã đổi
   const [nn, setNn] = useState<'trung_tam' | 'hoc_sinh' | ''>(ban?.dat === false ? ban.nguyenNhan ?? '' : '');
   const [mon, setMon] = useState<string[]>(ban?.mon?.length ? ban.mon : monTruot);
   const [ghiChu, setGhiChu] = useState(ban?.ghiChu ?? '');
@@ -170,7 +171,7 @@ function PanelKhongDat({ studentId, studentName, lop, ct, monTruot, ban, onDong,
       hoanTacKetLuan(toast, studentId, ban, r?.taoCaseTutor ? t('Đã ghi — tạo {n} Case', { n: r.taoCaseTutor }) : t('Đã ghi Kỳ vọng'), onXong, r?.dao);
       if (r?.luuY) toast.push('info', dich(r.luuY));
       onXong();
-    } catch (e: any) { if (e?.huy) onXong(); else toast.push('error', e.message); } finally { setBusy(false); }
+    } catch (e: any) { if (!e?.huy) toast.push('error', e.message); else if (e.details?.giu) onXong(); } finally { setBusy(false); }
   };
   return (
     <KhungPanel tieuDe={t('Không đạt Kỳ vọng')} hocVien={studentName} lop={lop} onDong={onDong}

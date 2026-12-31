@@ -85,7 +85,8 @@ export async function runPrDot71hTests(t: YThucTestKit) {
     const w = mondayOf(addDays(TODAY, -140)); conn.prepare('UPDATE learning_cycles SET start_period_id = ? WHERE id = ?').run(ensurePeriod(w).id, c.id); xoaNho();
     const hs = studentProfile(HEAD, c.sid); xoaNho();
     bang([hs.cycle.tuanDau, cacLoTrinh(HEAD, c.sid).find((x: any) => x.id === c.id).thoiGian], [w, `${tuanSo(w)} – nay`], 'đang học'); xoaNho();
-    const b = one(`SELECT b.cycle_id AS id, b.bat_dau_ngay AS mo, b.dong_ngay AS dong FROM ban_chup_lo_trinh b JOIN learning_cycles c ON c.id = b.cycle_id WHERE c.status != 'active' AND b.dong_ngay IS NOT NULL LIMIT 1`);
+    const b = one(`SELECT b.cycle_id AS id, b.bat_dau_ngay AS mo, b.dong_ngay AS dong FROM ban_chup_lo_trinh b JOIN learning_cycles c ON c.id = b.cycle_id WHERE c.status != 'active' AND b.dong_ngay IS NOT NULL ORDER BY c.route IS NULL LIMIT 1`);
+    conn.prepare('UPDATE learning_cycles SET route = COALESCE(route, (SELECT route FROM learning_cycles WHERE id = ?)) WHERE id = ?').run(c.id, b.id);   // chỉ lộ trình Fast Track ghi theo Tuần bắt đầu LT (lớp thường: 71h-17)
     const dat = (x: string) => { conn.prepare('UPDATE learning_cycles SET start_period_id = ? WHERE id = ?').run(ensurePeriod(x).id, b.id); xoaNho(); const r = tongKetLoTrinh(P.admin, b.id).thoiGian; xoaNho(); return r.split(' – ')[0]; };
     const som = mondayOf(addDays(b.mo.slice(0, 10), -21));
     bang([dat(som), dat(mondayOf(addDays(b.dong.slice(0, 10), 14)))], [tuanSo(som), tuanSo(b.mo)], 'đã đóng');
@@ -139,13 +140,39 @@ export async function runPrDot71hTests(t: YThucTestKit) {
     bang([one('SELECT ky_vong_dat AS v FROM lo_trinh_tiep_theo WHERE student_id = ? AND ky_vong_dat IS NOT NULL', sid).v, ghi(HEAD, { ...k, cu: DAT }), ghi(HEAD, { dat: true })], [1, null, null], 'không đè; đúng bản thì lưu; không gửi thì lưu');
   }));
 
+  check('71h-17 · lộ trình lớp thường: vào giữa chừng thì khoảng tuần vẫn từ ngày mở, không từ Tuần bắt đầu của khoá', thu(() => {
+    const c = one(`SELECT id, student_id AS sid, started_at AS mo FROM learning_cycles WHERE status = 'active' AND route IS NULL AND started_at IS NOT NULL LIMIT 1`);
+    conn.prepare('UPDATE learning_cycles SET start_period_id = ? WHERE id = ?').run(ensurePeriod(mondayOf(addDays(c.mo.slice(0, 10), -35))).id, c.id); xoaNho();
+    const tuan = cacLoTrinh(P.admin, c.sid).find((x: any) => x.id === c.id).thoiGian; xoaNho();
+    bang([studentProfile(P.admin, c.sid, c.id).cycle.tuanDau, tuan], [c.mo, `${tuanSo(c.mo)} – nay`], 'lớp thường');
+  }));
+
+  check('71h-18 · hỏi trước khi đè Kết quả đầu ra: đúng người, giờ chốt và tên kỹ năng; chính mình chốt thì không hỏi; MT0 đã đạt mốc thì không hỏi', thu(() => {
+    const lop = one(`SELECT c.id, c.programme_code AS ct FROM classes c WHERE c.programme_code = 'BE' AND c.branch_id = (SELECT branch_id FROM classes WHERE id = ?) LIMIT 1`, FT);
+    const sid = one(`SELECT e.student_id AS sid FROM enrollments e WHERE e.class_id = ? AND e.status = 'active' AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = e.student_id) AND NOT EXISTS (SELECT 1 FROM lo_trinh_tiep_theo l WHERE l.student_id = e.student_id) LIMIT 1`, FT).sid;
+    conn.prepare(`INSERT INTO lo_trinh_tiep_theo (student_id, class_id, huong, da_ap_dung_luc, updated_by, created_at, updated_at) VALUES (?, ?, 'fast_track', ?, 1, ?, ?)`).run(sid, lop.id, `${TODAY}T03:00:00.000Z`, TODAY, TODAY);
+    const cy = one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).id;
+    const diem = (b: number) => { conn.prepare(`DELETE FROM assessment_scores WHERE attempt_id = ?`).run(mt0); for (const k of ['listening', 'reading', 'writing', 'speaking']) conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, band, entered_by, entered_at) VALUES (?, ?, ?, 1, ?)`).run(mt0, k, b, TODAY); };
+    conn.prepare(`DELETE FROM assessment_attempts WHERE student_id = ? AND kind = 'mt0'`).run(sid);
+    const mt0 = Number(conn.prepare(`INSERT INTO assessment_attempts (student_id, cycle_id, class_id, kind, attempt_no, status, created_at, updated_at) VALUES (?, ?, ?, 'mt0', 0, 'completed', ?, ?)`).run(sid, cy, lop.id, TODAY, TODAY).lastInsertRowid);
+    diem(2);
+    const ghi = (p: any, b: object) => { xoaNho(); return loiCua(() => cuoiKhoa.ghiKetLuanFt(p, sid, b)); }, ten = (id: number) => one('SELECT full_name AS t FROM users WHERE id = ?', id).t;
+    const K = { dat: false, nguyenNhan: 'trung_tam', mon: ['reading'] };
+    bang(ghi(HEAD, { ...K, cu: null }), null, 'lần đầu');
+    conn.prepare('UPDATE lo_trinh_tiep_theo SET updated_by = 1, updated_at = ? WHERE student_id = ?').run(`${TODAY}T23:59:00.000Z`, sid);   // người khác sửa cột khác của dòng
+    const e = ghi(P.admin, { dat: true, cu: null }), h = one(`SELECT created_at AS l FROM audit_logs WHERE action = 'cuoi_khoa.ket_luan_ft' AND entity_id = ? ORDER BY id DESC LIMIT 1`, sid).l;
+    assert(e?.status === 409 && e.message.includes(ten(HEAD.userId)) && e.message.includes(d.gioVnHm(h)) && e.message.includes(d.tenMonNgan(lop.ct, 'reading')), `câu hỏi: ${e?.message}`);
+    bang(ghi(HEAD, { ...K, mon: ['reading', 'listening'], cu: null }), null, 'chính mình chốt');
+    diem(8); bang(ghi(P.admin, { dat: true, cu: { dat: true, nguyenNhan: null, mon: [], ghiChu: null, tuDong: true } }), null, 'MT0 đạt mốc: người dùng đang thấy Đạt');
+  }));
+
   const chu = (x: any): string => (x == null || typeof x === 'boolean' ? '' : Array.isArray(x) ? x.map(chu).join('') : typeof x === 'object' ? chu(x.props?.children) : String(x));
   let web: Awaited<ReturnType<typeof napWebThiThat>> | null = null;
   const TK = { lop: { id: 1, code: 'L', loai: 'ft' }, dai: { hocVien: 3, datTarget: 1, chuaDat: 1, choKetQua: 0 }, dong: [
     { studentId: 1, ten: 'A', loTrinhId: 1, roiSom: false, ketLuan: 'reached', thiThat: { ovr: 7 } }, { studentId: 2, ten: 'B', loTrinhId: 2, roiSom: false, ketLuan: 'not_reached', thiThat: { ovr: 5 } },
     { studentId: 3, ten: 'C', loTrinhId: 3, roiSom: false, ketLuan: null, thiThat: { ovr: 6 } }, { studentId: 4, ten: 'D', loTrinhId: null, roiSom: true, ketLuan: null, thiThat: null }] };
   try {
-    web = await napWebThiThat(async () => ({ ma: 200, than: TK }), TODAY, ['classes/DauTrangLop.tsx:duongLopKe', 'classes/TabTongKetLop.tsx:TabTongKetLop', 'students/SuaCaLopPanel.tsx:chuBandO', 'yThuc/TangViPham.tsx:DongCan', 'yThuc/BangSosLop.tsx:useDotSos', 'students/hoSo/CanChuY.tsx:CanChuY', 'students/hoSo/DuongToiTarget.tsx:mocDuong']
+    web = await napWebThiThat(async () => ({ ma: 200, than: TK }), TODAY, ['classes/DauTrangLop.tsx:duongLopKe', 'classes/TabTongKetLop.tsx:TabTongKetLop', 'students/SuaCaLopPanel.tsx:chuBandO', 'yThuc/TangViPham.tsx:DongCan', 'yThuc/BangSosLop.tsx:useDotSos', 'students/hoSo/CanChuY.tsx:CanChuY', 'students/hoSo/DuongToiTarget.tsx:mocDuong', 'students/KetLuanKhoa.tsx:PanelKhongDat', 'classes/BangKqdrLopFt.tsx:HopChot']
       .map((x) => { const [tep, ten] = x.split(':'); return `export { ${ten} } from './web/src/modules/${tep}';`; }).join('\n'));
 
     await checkAsync('71h-5 · nút ‹ ›: sang lớp kế giữ tab, cách xem, tuần; bỏ bộ lọc và panel của lớp cũ', async () => {
@@ -176,6 +203,29 @@ export async function runPrDot71hTests(t: YThucTestKit) {
       const thu5 = addDays(d.mondayOfDate(TODAY), 3), thi = async (ke: object, nay: string) => (await web!.mo((m) => m.mocDuong({ ratio: false, target: 6, baseline: null, thiThat: null, examPlan: ke }, [], nay))()).some((x: any) => x.khoa === 'thi');
       const ke = examPlanOf({ exam_date: thu5 }), tuan = { ...ke, ngay: undefined };
       bang([await thi(ke, addDays(thu5, -1)), await thi(ke, thu5), await thi(tuan, addDays(thu5, -1))], [false, true, true], 'đã thi');
+    });
+
+    await checkAsync('71h-19 · Kết quả đầu ra: Esc ở câu hỏi thì khung và chữ còn nguyên; "Giữ bản đó" thì đóng và tải lại; danh sách tải lại lúc đang mở vẫn gửi bản lúc mở', async () => {
+      const S = web!.S as any, cu = S.api, CU = { dat: false, nguyenNhan: 'hoc_sinh', mon: [], ghiChu: 'Bản lúc mở', tutor: 3 }, MOI = { ...CU, ghiChu: 'Bản người khác' };
+      let xong = 0, giu = false, gui: any[] = [], ban: any = CU;
+      const luu = async (ve: () => Promise<any>) => { const v = await ve(); const b = v.props.chan?.chinh ?? timPt(v, (y) => chu(y) === 'Lưu' && !!y.props.onClick)[0]; b.props.onClick(); await new Promise((r) => setTimeout(r, 5)); await ve(); };
+      const goChu = async (ve: () => Promise<any>) => timPt(await ve(), (y) => y.type === 'textarea')[0].props.onChange({ target: { value: 'Chữ của tôi' } });
+      try {
+        S.api = async (_m: string, _u: string, b: any) => { gui.push(b); throw Object.assign(new Error('Đã huỷ'), { status: 409, huy: true, details: { giu } }); };
+        for (const [ten, ve] of [['hồ sơ', web!.mo((m) => m.PanelKhongDat({ studentId: 1, studentName: 'A', lop: 'L', ct: 'BE', monTruot: [], ban, onDong() {}, onXong() { xong++; } }))],
+          ['bảng lớp', null]] as const) {
+          const v = ve ?? web!.mo((m) => m.HopChot({ em: { id: 1, ten: 'A', mt0: null, kqdr: ban }, ct: 'BE', neo: null, onDong() {}, onXong() { xong++; } }));
+          xong = 0; giu = false; gui = []; ban = CU;
+          await goChu(v); ban = MOI; await luu(v); bang([xong, gui[0]?.cu, timPt(await v(), (y) => y.type === 'textarea')[0]?.props.value], [0, CU, 'Chữ của tôi'], `${ten}: Esc`);
+          giu = true; await luu(v); bang(xong, 1, `${ten}: Giữ bản đó`);
+        }
+      } finally { S.api = cu; }
+      const wa: any = await import('../../../web/src/lib/api.ts'), F = globalThis.fetch;
+      try {
+        globalThis.fetch = (async () => new Response(JSON.stringify({ error: 'Hỏi', details: { canXacNhan: true, ma: 'Hỏi', khong: 'Giữ bản đó' } }), { status: 409 })) as any;
+        const thuHoi = async (tl: unknown) => { const go = wa.datHoiXacNhan(async () => tl); try { await wa.api.put('/x', {}); return null; } catch (e: any) { return [e.huy, !!e.details.giu]; } finally { go(); } };
+        bang([await thuHoi(false), await thuHoi('giu')], [[true, false], [true, true]], 'Esc và nút "Giữ bản đó" khác nhau');
+      } finally { globalThis.fetch = F; }
     });
 
     await checkAsync('71h-15 · khối Công việc: Chọn bước tiếp của người khác chỉ một dòng, bấm được; Bàn giao chưa xong tính một việc', async () => {
