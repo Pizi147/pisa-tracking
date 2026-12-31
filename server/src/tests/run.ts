@@ -11027,6 +11027,8 @@ await bocTep('prDot77a', await import('./prDot77a.tests.ts')).runPrDot77aTests({
 await bocTep('prDot78b', await import('./prDot78b.tests.ts')).runPrDot78bTests({ check, checkAsync, assert, conn, P, TODAY } as any);
 /* Đợt 78c: Overall đầu vào tạm (N593). */
 await bocTep('prDot78c', await import('./prDot78c.tests.ts')).runPrDot78cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 79c: sửa lỗi bấm thử (dán Excel, chuyển người, bàn giao, lịch sử). */
+await bocTep('prDot79c', await import('./prDot79c.tests.ts')).runPrDot79cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 76d: một chữ "meeting", CVXL (N584, N592 ⑦). */
 await bocTep('prDot76d', await import('./prDot76d.tests.ts')).runPrDot76dTests({ check, assert, conn, P } as any);
 /* Đợt 78a: nền bộ quy ước chung (N589). */

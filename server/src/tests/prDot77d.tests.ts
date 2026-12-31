@@ -122,7 +122,7 @@ export async function runPrDot77dTests({ check, checkAsync, assert, assertThrows
     for (const bc of [bcThem(), bcSua()]) {
       const b = bc.luoi === 'them' ? 'baselineScore' : 'baseline';
       assert(D.loiBanDo(['fullName', b], 2, bc) === null && D.loiBanDo([null, b], 2, bc) === null, 'bản đồ đúng bị chặn');
-      for (const xau of [['fullName'], ['fullName', 'fullName'], ['fullName', 'xoa'], [null, null], 'fullName', undefined]) assert(D.loiBanDo(xau, 2, bc), `nhận ${json(xau)}`);
+      for (const xau of [['fullName'], [b, b], ['fullName', 'xoa'], [null, null], 'fullName', undefined]) assert(D.loiBanDo(xau, 2, bc), `nhận ${json(xau)}`);
     }
     assert(D.loiBanDo(['fullName'], 1, bcSua()) && !D.loiBanDo(['fullName'], 1, bcThem()), 'Sửa cả lớp: chỉ có Họ và tên thì không có gì để dán');
   });
@@ -439,7 +439,7 @@ export async function runPrDot77dTests({ check, checkAsync, assert, assertThrows
       assert(x.raw[1][1] === 'Trần An Thử' && x.raw[2][1] === 'Bình', json(x.raw));
     }
     la(bang(['Tên', 'Họ', 'Target'], ['Thử', 'Trần An', 7]), bc, 'fullName? -? target');
-    la(bang(['Họ và tên', '', 'Target'], ['Trần An', 'Thử', 7]), bc, 'fullName? -? target');
+    la(bang(['Họ và tên', '', 'Target'], ['Trần An', 'Thử', 7]), bc, 'fullName? fullName? target');   // Đợt 79c: ghép hai cột
     la(bang(['Họ và tên', '', 'Target'], ['Họ', 'Tên', ''], ['Trần An', 'Thử', 7]), bc, 'fullName target');
   }));
 
