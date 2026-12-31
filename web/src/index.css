@@ -3347,11 +3347,10 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cvA-v.cvA-xong .cvA-lop, .cvA-v.cvA-xong .cvA-ai { color: var(--text-faint); font-weight: 500; }
   /* N176 ① (chủ SP 08/12): việc đã xong (mục cuối + dòng vừa xong) mờ MỘT tông — chữ chính về màu phụ; ✓ + ngày xanh ở ô hạn giữ nguyên (không opacity cả dòng). */
   .cvA-v.cvA-dx:not(.cvA-xong) :is(.cvA-ai, .cv-ten-viec, .cv-luot) { color: var(--text-faint); }
-  /* Nhãn trên dòng (mockup v30): Khẩn ở ô hạn · S1–S3 · bậc vi phạm — cùng họ, cao 18, chữ 11 / 700. */
+  /* Nhãn trên dòng (mockup v30): Khẩn ở ô hạn · S1–S3 — cùng họ, cao 18, chữ 11 / 700. */
   .cv-nhan-khan, .cv-nhan { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border: 1px solid; border-radius: 4px; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; }
   .cv-nhan-khan { border-color: rgb(var(--bad-line-rgb)); background: rgb(var(--bad-bg-rgb)); color: var(--danger); }
   .cv-nhan { min-width: 0; padding: 0 5px; }
-  .cv-nhan-bac { border-color: rgb(var(--soon-line-rgb)); background: rgb(var(--soon-bg-rgb)); color: var(--warn); }
   .cv-nhan-dk { border-style: dashed; border-color: var(--line-strong); color: var(--text-dim); font-weight: 600; }
   .cv-dau-nhap { display: inline-block; flex: none; width: 14px; height: 14px; border: 2px dashed var(--warn); border-radius: 50%; }
   /* Chi tiết (mockup `.kt`): tên ngắn · lượt đậm · tuần mờ chữ số · ô kỹ năng. */

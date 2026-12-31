@@ -41,7 +41,7 @@ const Gach = <OTrong />;
 
 function Giua({ g }: { g: Dong['giuaKhoa'] }) {
   if (!g) return Gach;
-  return g.huy ? <Nhan tone="done">{t('đã huỷ')}</Nhan> : <Nhan tone={g.dat === g.tong ? 'doing' : 'bad'}>{t('{a}/{b} môn', { a: g.dat, b: g.tong })}</Nhan>;
+  return g.huy ? <Nhan tone="done">{t('đã huỷ')}</Nhan> : <Nhan tone={g.dat === g.tong ? 'doing' : 'muted'}>{t('{a}/{b} môn', { a: g.dat, b: g.tong })}</Nhan>;
 }
 function Cuoi({ c }: { c: Dong['cuoiKhoa'] }) {
   if (!c) return Gach;

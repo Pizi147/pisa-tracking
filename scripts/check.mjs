@@ -10,7 +10,7 @@ import os from 'node:os';
 
 process.chdir(new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 const TSC = createRequire(import.meta.url).resolve('typescript/bin/tsc');
-const KIEM = ['esbuild', 'hook', 'band', 'ten-hv', 'chu-em', 'trao-doi-ph', 'css', 'hop-neo', 'khuon-panel', 'quy-uoc --chat --phan 78a,78b'];   // N589: xong 78c, 78d thì bỏ `--phan`
+const KIEM = ['esbuild', 'hook', 'band', 'ten-hv', 'chu-em', 'trao-doi-ph', 'css', 'hop-neo', 'khuon-panel', 'quy-uoc --chat'];
 const RAM_DU_GB = 3;
 const t0 = Date.now();
 const ket = [];

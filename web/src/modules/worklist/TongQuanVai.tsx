@@ -321,7 +321,7 @@ function LopCanChuYC({ hang, cot, sos, sosCt, onMo, xemHet }: { hang: HangLop<Do
   const moO = (h: HangLop<Dong>, c: CotLop) => onMo(`lop.${h.classId}.${c}`);
   return (
     <Card bodyClass="p-0" className="flex h-full flex-col"
-      title={<span className="inline-flex items-baseline gap-2">{t('Lớp cần chú ý')}<span className="text-[13px] font-medium text-dim">{t('{n} lớp', { n: hang.length })}</span></span>}
+      title={<span className="inline-flex items-baseline gap-2">{t('Lớp cần chú ý')}<BadgeMo so={hang.length} /></span>}
       action={hang.length > 0 ? <Link to={xemHet} className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[color:var(--accent)] sm:min-h-0 di-trang">{t('Công việc')} ›</Link> : undefined}>
       {!ds.length ? <p className="m-0 px-4 py-6 text-sm text-dim">{t('✓ Không lớp nào có việc tới hạn.')}</p> : (
         <div data-hd="tq-lop-chu-y" className="max-sm:[&_th]:whitespace-normal max-sm:[&_th]:text-xs [&_td]:py-1.5">

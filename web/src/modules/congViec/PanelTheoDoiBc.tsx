@@ -88,7 +88,7 @@ export function PanelTheoDoiBc({ it, onDong, onTiep }: { it: WorkItem; onDong: (
           ) : null /* PR-85 khung ③ (unslop 20/12): bỏ "n / N lớp đủ" + vạch — nhóm "Thiếu n / N lớp" nói một lần. */}
           {thieu.length > 0 && (
             <div className="ds-lop">
-              <div className="ds-lop-dau">{t('Thiếu')} <span className={`so-dem ${!d.xong && d.homNay > d.han ? '!bg-late-bg !text-late' : ''}`}>{thieu.length}/{d.lop.length}</span></div>
+              <div className="ds-lop-dau">{t('Thiếu')} <span className={`so-dem ${!d.xong && d.homNay > d.han ? 'bg-late-bg text-late' : ''}`}>{thieu.length}/{d.lop.length}</span></div>
               {thieu.map((l) => <DongLop key={l.id} l={l} hanDau={d.han} homNay={d.homNay} onMo={() => moLop(l)} />)}
             </div>
           )}
