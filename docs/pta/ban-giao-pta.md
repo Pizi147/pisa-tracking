@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên đang làm: `local_48f934c6-86af-425f-83ee-397825924d99`. Tệp và git khác nhau thì tin git.
 
-Số kế tiếp: luật **N586** · **Đợt 78** · luật cứng **K32** · sổ tay **C24, F26**.
+Số kế tiếp: luật **N588** · **Đợt 78** · luật cứng **K32** · sổ tay **C24, F26**.
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -29,7 +29,7 @@ Remote Control: 28/12 chủ SP từ chối bật, nên không tự bật, chờ 
 0a. **Đêm 31/12 (N576): Đợt 74, 75a, 75b, 75d, cả Đợt 71 và N577 đến N580 vào main 31/12, ba PR: #3719, #3720, #3721 (`a97eab832`), kiểm đầy đủ đạt 11.819 phép, không migrate, chưa deploy.** Kế hoạch đêm: `docs/superpowers/specs/2026-12-31-dem/ke-hoach.md`; bàn giao từng phần `ban-giao-71*.md`. Chưa ai bấm thử theo vai (N399).
 0b. **VIỆC ĐẦU TIÊN: Đợt 76, 77**, kế hoạch viết xong: `docs/superpowers/specs/2026-12-31-dot-76/ke-hoach.md` (bảng chia việc, chỗ sửa, model, câu còn chờ). Luật N581 đến N585.
    - Chủ SP đã duyệt mọi câu ở N581, nên 76a, 76b, 76c mở ngay: ba phiên code, không chung tệp, Opus · high.
-   - Đợt 77 chờ chủ SP duyệt lại mười trang mẫu đã sửa (gửi lại 31/12 chiều, `thiet-ke/v80/`) và trả lời câu A (sửa Target có phải ghi lý do không). Trang nào chủ SP nói được thì làm trang đó, sửa đúng ý, không soi lại theo vai (N494).
+   - Đợt 77: chủ SP DUYỆT mười trang mẫu 31/12 (N587), code được ngay theo bảng chia việc. Báo cáo PH thêm cụm tham khảo từng kỹ năng (mục 17a): vẽ thêm vào mẫu, gửi ảnh trước khi code riêng phần đó. Lưới dán HV làm đơn giản, ba bước (mục 23). Sửa Target có ô lý do, không bắt buộc (N586).
    - PTA tự làm song song: danh sách HV nghi sai điểm cột W (câu 26, tệp có tên HV để ngoài kho) · vẽ mẫu bộ quy ước chung (câu 10).
    - Người vẽ mẫu, `SendMessage` không gọi được từ phiên mới; nguồn dựng ở `C:/Users/Admin/AppData/Local/Temp/claude/s/871125321683/scratchpad/ve-a`, `ve-b`, `ve-c` (`build.mjs` / `dung.mjs`, chụp bằng `chup.mjs`).
    - Ghi chú đêm: `C:/Users/Admin/AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/side-session-notes/local_ac9044d2-8b31-44a3-a9d7-18dc390b5efd/tien-do.md`; công cụ gộp và gỡ xung đột cùng thư mục (`go-en.py`, `go-run.py`, `go-trung.py`), `gop-code.sh`, `quet-ten.py` ở `…/local_cb1f6a4a-a5ef-47ba-a567-4c9277106b51/do-nghe/`.
@@ -48,9 +48,7 @@ Remote Control: 28/12 chủ SP từ chối bật, nên không tự bật, chờ 
 
 ## Đang chờ chủ SP
 
-1. Duyệt lại mười trang mẫu v80 (đã sửa theo N585).
-2. Câu A: bấm Target ở hồ sơ HV để sửa có phải ghi lý do không. Khuyến nghị: người có quyền sửa thì không bắt buộc, GVCN đề xuất thì vẫn ghi.
-3. Ảnh Turso Top Queries: chủ SP gửi sau (N581, câu 27). Ba việc cũ khác ở câu 27 đã xong.
+1. Ảnh Turso Top Queries: chủ SP gửi sau (N581, câu 27). Ba việc cũ khác ở câu 27 đã xong.
 
 Mười câu chờ đã trả lời hết (N517).
 
