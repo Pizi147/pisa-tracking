@@ -584,11 +584,14 @@ const TU_CHINH: Partial<Record<LoaiGiao, string>> = {
 const GC_SQL = Object.fromEntries(Object.entries(TU_CHINH).map(([k, tu]) => [k, `SELECT t.assignee_user_id AS u, ${MO_CHINH} AS mo ${tu}`])) as Partial<Record<LoaiGiao, string>>;
 /** N204 ④ (L16): khung việc chính của việc — còn mở trước, mới nhất. Một câu, chỉ loại có tuyến dựng sẵn (Trao đổi với PH: chỉ khi của lệnh chuyển lớp). */
 /* N212: + tuyến của việc chính (`CHA_TUYEN_COT`, cùng câu) — panel việc con vẽ khối Tuyến của việc chính. */
-export function khungChinh(loai: LoaiGiao, v: Viec): TuyenCha | null {
+/* `p`: kèm ô tròn (Đợt 74) của việc con giao tay, cùng câu — câu trả của nút Hoàn thành. */
+export function khungChinh(loai: LoaiGiao, v: Viec, p?: Principal): TuyenCha | null {
   /* N212: cả Bàn giao Đổi GV (nút Quay lại panel tự báo — `BanGiaoGvPanel` `viecChinh`; khối Tuyến của việc chính cần dữ liệu này). */
   const tu = loai === 'bao_ph' && v.row.lenh_chuyen_id == null ? undefined : TU_CHINH[loai];
-  const r = tu ? db().prepare(`SELECT t.id, t.title AS ten, ${CHA_TUYEN_COT('t')} ${tu} ORDER BY t.progress IN ('done', 'stopped'), t.id DESC LIMIT 1`).get(v.id) as any : undefined;
-  return r ? docTuyenCha(r.id, r.ten, r) : null;
+  const ht = p ? `, (SELECT json_group_array(${HT_TAY_SQL('vh_', 'u_.u')}) FROM (SELECT ? AS u) u_ CROSS JOIN tasks vh_ WHERE vh_.parent_task_id = t.id) AS cha_ht` : '';
+  const r = tu ? db().prepare(`SELECT t.id, t.title AS ten, ${CHA_TUYEN_COT('t')}${ht} ${tu} ORDER BY t.progress IN ('done', 'stopped'), t.id DESC LIMIT 1`).get(...(p ? [p.userId, v.id] : [v.id])) as any : undefined;
+  const cha = r ? docTuyenCha(r.id, r.ten, r) : null;
+  return cha && p ? ganHtCha(cha, ganTuDong(p, JSON.parse(r.cha_ht).map((x: { id: number }) => ({ loai: 'mgmt', id: x.id, r: JSON.stringify(x) })))) : cha;
 }
 /**
  * N167 (PTA chốt 08/12): người giữ việc chính của tuyến chứa việc — SOS (việc của lượt): GVCN / Head của HV (cùng cờ `chaCuaLuot.coTheSua`);

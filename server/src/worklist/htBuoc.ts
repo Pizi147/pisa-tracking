@@ -23,23 +23,24 @@ export type HtBuoc = { kq?: true; pb?: string | null; /** Việc giao tay chưa 
 let nhanh: string | null = null;
 /** Năm loại việc có nút Hoàn thành: `?1` = JSON [loại, id][], `?2` = người xem. Cột `loai`, `r`. */
 export const HT_VIEC_SQL = (): string => (nhanh ??= (() => {
-  const tu = (bang: string) => `FROM json_each(?1) j CROSS JOIN ${bang} v ON v.id = json_extract(j.value, '$[1]')`;
+  const tu = (bang: string) => `json_each(?1) j CROSS JOIN ${bang} v ON v.id = json_extract(j.value, '$[1]')`;
   const la = (loai: string) => `json_extract(j.value, '$[0]') = '${loai}'`;
   const chung = (loai: string, khoa: string) => `'id', v.id, 'phu_trach_id', CASE WHEN ${CON_LAM('v.phu_trach_id')} THEN v.phu_trach_id END, 'lx', ${LUC_XONG_SQL(khoa, '?2', `'${loai}'`, 'v.id')},
       'kq', (SELECT k.noi_dung FROM viec_ket_qua k WHERE k.loai = '${loai}' AND k.ref_id = v.id)`;
-  const em = `'student_id', s.id, 'consultant_user_id', s.consultant_user_id, 'em_branch', ${CHI_NHANH_EM}`;
+  const em = `'student_id', s.id, 'consultant_user_id', s.consultant_user_id, 'em_branch', ${CHI_NHANH_EM},
+      'lop', (SELECT e.class_id FROM enrollments e WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1)`;
   return `SELECT 'bao_ph' AS loai, json_object(${chung('bao_ph', `'${DAU_KHOA_XONG.bao_ph}' || v.id`)}, ${em}, 'trang_thai', v.trang_thai, 'bo_ly_do', v.bo_ly_do, 'phoi_hop_id', v.phoi_hop_id, 'xu_ly_id', v.measure_id, 'xl_status', m.status,
         'kq_cu', (SELECT l.ghi_chu FROM viec_bao_ph_lan l WHERE l.viec_id = v.id ORDER BY l.id DESC LIMIT 1)) AS r, v.id AS id
-      ${tu('viec_bao_ph')} JOIN students s ON s.id = v.student_id LEFT JOIN discipline_measures m ON m.id = v.measure_id WHERE ${la('bao_ph')}
+      FROM ${tu('viec_bao_ph')} JOIN students s ON s.id = v.student_id LEFT JOIN discipline_measures m ON m.id = v.measure_id WHERE ${la('bao_ph')}
     UNION ALL SELECT 'phoi_hop', json_object(${chung('phoi_hop', `'${DAU_KHOA_XONG.phoi_hop}' || v.id`)}, ${em}, 'kind', v.kind, 'status', v.status, 'remove_reason_code', v.remove_reason_code, 'created_at', v.created_at, 'han_chon', v.han_chon,
-        'pb_moc', v.pb_moc, 'note', v.note), v.id ${tu('sos_coordination_actions')} JOIN students s ON s.id = v.student_id WHERE ${la('phoi_hop')}
+        'pb_moc', v.pb_moc, 'note', v.note), v.id FROM ${tu('sos_coordination_actions')} JOIN students s ON s.id = v.student_id WHERE ${la('phoi_hop')}
     UNION ALL SELECT 'tinh_hinh', json_object(${chung('tinh_hinh', `'${DAU_KHOA_XONG.tinh_hinh}' || v.id`)}, ${em}, 'trang_thai', v.trang_thai, 'han', v.han, 'tra_loi', v.tra_loi, 'chieu', v.chieu), v.id
-      ${tu('tinh_hinh_hoc_tap')} JOIN students s ON s.id = v.student_id WHERE ${la('tinh_hinh')}
+      FROM ${tu('tinh_hinh_hoc_tap')} JOIN students s ON s.id = v.student_id WHERE ${la('tinh_hinh')}
     UNION ALL SELECT 'meeting', json_object(${chung('meeting', `CASE v.phan WHEN 'xep_lich' THEN 'meeting_xep_lich:' ELSE 'meeting_ket_qua:' END || v.id`)}, ${em}, 'trang_thai', v.trang_thai, 'phan', v.phan, 'nguoi_luat', v.nguoi_luat,
         'branch_id', v.branch_id, 'xu_ly_id', v.xu_ly_id, 'xl_status', m.status, 'ket_qua', v.ket_qua, 'tu_xong', v.phan = 'xep_lich' AND EXISTS (SELECT 1 FROM meeting_phan k WHERE k.phan = 'ket_qua' AND k.trang_thai = 'xong'
           AND k.phoi_hop_id IS v.phoi_hop_id AND k.xu_ly_id IS v.xu_ly_id)), v.id
-      ${tu('meeting_phan')} LEFT JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id LEFT JOIN discipline_measures m ON m.id = v.xu_ly_id JOIN students s ON s.id = COALESCE(x.student_id, v.student_id) WHERE ${la('meeting')}
-    UNION ALL SELECT 'nhan_tin', json_object(${chung('nhan_tin', `'nhan_tin:' || v.id`)}, 'trang_thai', v.trang_thai, 'branch_id', v.branch_id, 'nguoi_luat', v.nguoi_luat), v.id ${tu('viec_nhan_tin')} WHERE ${la('nhan_tin')}`;
+      FROM ${tu('meeting_phan')} LEFT JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id LEFT JOIN discipline_measures m ON m.id = v.xu_ly_id JOIN students s ON s.id = COALESCE(x.student_id, v.student_id) WHERE ${la('meeting')}
+    UNION ALL SELECT 'nhan_tin', json_object(${chung('nhan_tin', `'nhan_tin:' || v.id`)}, 'trang_thai', v.trang_thai, 'branch_id', v.branch_id, 'nguoi_luat', v.nguoi_luat), v.id FROM ${tu('viec_nhan_tin')} WHERE ${la('nhan_tin')}`;
 })());
 /** Việc giao tay `v` (dòng `tasks`): cột `coTheXongVh` cần. */
 export const HT_TAY_SQL = (v: string, uid: string): string => `json_object('id', ${v}.id, 'kind', ${v}.kind, 'branch_id', ${v}.branch_id, 'parent_task_id', ${v}.parent_task_id, 'cha_loai', ${v}.cha_loai, 'cha_id', ${v}.cha_id, 'created_by', ${v}.created_by,
@@ -56,6 +57,7 @@ const tinhHt = (p: Principal, ds: readonly DongHt[]): Map<string, HtBuoc> => tro
   const dong = ds.map((d) => ({ loai: d.loai, r: JSON.parse(d.r) }));
   const tay = dong.find((d) => d.loai === 'mgmt');
   if (tay) nho(`gv:con-lam:${p.userId}`, () => tay.r.cl === 1);   // khoá của `conLam`: đã đọc cùng câu
+  for (const { r } of dong) if (r.student_id != null) nho(`lop-dang-hoc:${r.student_id}`, () => r.lop ?? null);   // khoá của `activeClassOf`: đã đọc cùng câu
   const phoiHop = dong.filter((d) => d.loai === 'phoi_hop').map((d) => d.r);
   const lucHan = phoiHop.length ? lucHanCuaToi(p, phoiHop) : null;
   for (const { loai, r } of dong) {
@@ -78,9 +80,6 @@ function viecCua(loai: LoaiGiao, r: any): Viec {
   return { loai, id: r.id, row: r, studentId: r.student_id ?? null, tenEm: '', tvv, gvcn: null, branchId, mo: r.trang_thai === 'mo' || r.status === 'pending', tieuDe: '', pt, macDinh, phuTrach: pt ? [pt] : macDinh };
 }
 
-/** Việc chính giao tay `cha` (bước Thực hiện) và việc con của nó — câu trả của nút Hoàn thành, một câu. Việc chính có tuyến dựng sẵn (Chuyển lớp, Đổi GV) không vẽ bước Thực hiện. */
-export const htViecTay = (p: Principal, cha: TuyenCha) => ganTuDong(p, db().prepare(`SELECT 'mgmt' AS loai, v.id, ${HT_TAY_SQL('v', '?2')} AS r FROM tasks v WHERE v.id IN (SELECT value FROM json_each(?1))`)
-  .all(JSON.stringify([...(cha.tuyen ? [] : [cha.id]), ...cha.con.map((x) => x.id)]), p.userId) as DongHt[]);
 const ganTu = (ht: Map<string, HtBuoc>) => <T extends { id: number }>(x: T): T & { ht?: HtBuoc } => { const h = ht.get(`mgmt:${x.id}`); return h ? { ...x, ht: h } : x; };
 /** Trả hàm gắn cờ vào từng việc giao tay web tự ghép thành bước; nơi gọi đã đọc `HT_TAY_SQL` cùng câu của mình. */
 export const ganTuDong = (p: Principal, dong: readonly DongHt[]) => ganTu(tinhHt(p, dong));

@@ -81,3 +81,8 @@ Không có.
 - Mở lại một việc Trao đổi với PH đã xong từ tuần trước rồi bấm Hoàn tác: ngày báo cũ giữ nguyên.
 - Mất mạng lúc bấm: báo lỗi, ô không đổi.
 - Một HV có hai việc Trao đổi với PH cùng nguồn: hai dòng đọc khác nhau, mở ra đúng việc.
+
+## Sửa thêm 31/12 (commit riêng trên nhánh `claude/dot-71f-cong-viec`)
+Bàn giao trên ghi "92 tệp liên quan, 0 lỗi" nhưng danh sách đó sót hai tệp đang đỏ vì Đợt 74. Chạy rộng hơn ở 71g mới thấy; trên mã trước Đợt 74 cả hai xanh.
+- `prDot28b1` HT-1: bấm Hoàn thành, Mở lại ở Hỏi tình hình và Nhắn tin tốn thêm một lượt đọc (33 > 32, 23 > 22). Nay quyền ô tròn đi cùng câu đọc việc chính, lớp của HV đi cùng câu quyền; về đúng trần cũ, không nới trần.
+- `fixDtlOmt` DTL1: phép quét không đọc được câu gộp vì chữ FROM nằm trong hàm ghép. Đưa FROM ra câu; câu chạy như cũ.
