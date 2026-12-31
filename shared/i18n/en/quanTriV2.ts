@@ -118,7 +118,7 @@ export const EN_QUAN_TRI_V2 = {
   "{n} ngày, tới CN": (b) => `${b.n} days, to Sunday`,
   "{n} tuần / lần · hết {thu}": (b) => `every ${b.n} weeks · by ${b.thu}`,
   "Trao đổi với PH việc khác": "Parent call, other tasks",
-  "Xếp lịch họp vi phạm": "Schedule incident meeting",
+  "Xếp lịch meeting vi phạm": "Schedule incident meeting",
   "{ten}: số nguyên từ {a} đến {b}": (b) => `${b.ten}: whole number ${b.a}–${b.b}`,
   "Đã lưu hạn {viec}": (b) => `Saved deadline: ${b.viec}`,
   "Các tab của Quản trị hệ thống ở hàng này.": 'The System admin tabs are in this row.',

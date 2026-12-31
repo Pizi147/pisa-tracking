@@ -274,7 +274,7 @@ export function BangPhuongAn({ duLieu, chiXem, luuDs }: ChungProps) {
 
 /** N479: hạn của bước theo Chủ nhật → `hanNgay`, `buocTvv.hanNgay` không hiện, GIỮ trong bản lưu (việc sinh trước ngày lên bản vẫn đọc).
  *  Riêng dòng `VIEC_HAN_HOP_VI_PHAM`: số đó còn quyết định hạn Kết quả họp vi phạm → vẫn hiện, vẫn sửa. */
-export const tomTatViec = (v: Viec) => [v.ma === VIEC_HAN_HOP_VI_PHAM ? t('họp vi phạm {n} ngày', { n: v.hanNgay ?? HAN_MEETING_CX_NGAY }) : '',
+export const tomTatViec = (v: Viec) => [v.ma === VIEC_HAN_HOP_VI_PHAM ? t('meeting vi phạm {n} ngày', { n: v.hanNgay ?? HAN_MEETING_CX_NGAY }) : '',
   v.ghiChu === 'bat_buoc' ? t('ghi chú ≥ {n}', { n: v.toiThieu ?? 1 }) : '', v.buocTvv ? t('→ TVV') : ''].filter(Boolean).join(' · ');
 
 export function DanhMucViec({ duLieu, chiXem, luuDs }: ChungProps) {
@@ -289,7 +289,7 @@ export function DanhMucViec({ duLieu, chiXem, luuDs }: ChungProps) {
       oThem={(v, dat) => (
         <div className="grid gap-2 text-[13px] text-slate-400 sm:col-span-2 sm:grid-cols-2">
           {v.ma === VIEC_HAN_HOP_VI_PHAM && (
-            <label className="grid gap-1 font-medium">{t('Hạn Kết quả họp vi phạm (ngày)')}
+            <label className="grid gap-1 font-medium">{t('Hạn Kết quả meeting vi phạm (ngày)')}
               <input className="field" inputMode="numeric" placeholder={String(HAN_MEETING_CX_NGAY)} value={v.hanNgay ?? ''} onChange={(e) => dat({ ...v, hanNgay: e.target.value.trim() ? Number(e.target.value) : null })} /></label>)}
           <label className="grid gap-1 font-medium">{t('Ghi chú khi xác nhận')}
             <span className="flex items-center gap-2">

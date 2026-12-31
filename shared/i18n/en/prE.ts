@@ -13,6 +13,6 @@ export const EN_PR_E = {
   'Chờ Head duyệt · gửi {ngay}: “{lyDo}”': 'Awaiting Head · sent {ngay}: “{lyDo}”',
   'Chờ Head duyệt đổi sang {nhan}': 'Awaiting Head to change to {nhan}',
   'Dự kiến {nhan}': 'Pending {nhan}',
-  'Đã họp': 'Met',
+  'Đã meeting': 'Met',
   'Khôi phục lần xử lý {nhan}': 'Restore action {nhan}',
 };

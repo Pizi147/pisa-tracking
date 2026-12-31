@@ -1,4 +1,5 @@
 // N589 (chủ SP 31/12) — BỘ QUY ƯỚC CHUNG: 11 thứ, mỗi thứ một kiểu cho cả web (`DESIGN.md` "Quy ước chung (N589)", mẫu `thiet-ke/v80/quy-uoc.html`).
+// Thêm N584 (chủ SP 31/12): một chữ "meeting", không còn "họp" / "gặp" (nghĩa buổi gặp mặt).
 // Quét chuỗi, JSX và lớp CSS trong web/src, shared, server/src (không quét chú thích, phép kiểm, seed, trang mẫu `dev`); chỗ cố ý khác nằm ở NGOAI_LE kèm lý do.
 //   node scripts/kiem-quy-uoc.mjs              báo số chỗ còn lại, thoát 0
 //   … --chi-tiet [--phan 78b] [--thu o-trong]  từng chỗ `tệp:dòng · hàm · chữ`      … --md  bảng cho truy-vet.md
@@ -21,6 +22,7 @@ const THU = {
   'phan-tram': ['Phần trăm', '`chuPhanTram` ("67 %"); cạnh tỉ số: `SoTiLe` ("57 % · 4/7")', true],
   'ti-so': ['Tỉ số', '`tiSo` ("4/7"); cạnh phần trăm: `SoTiLe`', true],
   'o-trong': ['Ô chưa có số', '`O_TRONG` / `<OTrong />`', true],
+  'meeting': ['Một chữ "meeting"', '"meeting", ghi ai với ai ("Xếp lịch meeting với PH")', true],
 };
 /** `thu|tệp[|hàm, hoặc chuỗi bắt đầu bằng]` → lý do. Không ghi số dòng: tệp đổi vẫn đúng. */
 const VIEC = 'nghĩa người theo dõi việc, không phải Case';
@@ -71,9 +73,12 @@ const NGOAI_LE = {
   'case-mo|web/src/modules/yThuc/KhoiTuyen.tsx': 'tên đọc của bước trong Tuyến, không phải Case',
   'case-mo|shared/domain/trangThai.ts': 'nhãn chung cho việc, phối hợp; Case dùng `CHU_CASE_MO`',
   'viec|server/src/ops/kiemOLop.ts': 'bảng in ở dòng lệnh, không lên web',
+  'meeting|web/src/modules/yThuc/XacNhanXuLyPanel.tsx|Ví dụ: Gặp phụ huynh': 'chữ mẫu cho câu người dùng tự gõ, "gặp" là động từ',
 };
 const BO_QUA = /[\\/](tests|node_modules|dist|migrate|seed|dev)[\\/]|\.tests?\.|[\\/]i18n[\\/]|\.d\.ts$/;   // i18n: khoá bản Anh đi theo chuỗi `t()`, đổi cùng lúc với chỗ gọi
 const LA_CSS = /calc\(|gradient|translate|minmax|px\b|rem\b|var\(--|color-mix|\[[^\]]*%|SELECT|LIKE|WHERE/;
+/** N584: chữ cũ của buổi meeting. "Họp đơn vị", "kỳ họp", "họp tuần" là họp quản lý; "gặp khó khăn / lỗi" không phải buổi gặp mặt. */
+const CHU_CU_MEETING = /(?<!\p{L})(?:(?<![Kk]ỳ )(?:[Hh]ọp|HỌP)(?! đơn vị| tuần)|buổi gặp|[Gg]ặp (?:HV|PH|phụ huynh|học viên|GVCN|CX|GĐCN)|[Gg]ặp $)(?!\p{L})|Trao đổi với PH · Meeting CX\/GĐCN(?! với HV)|Meeting CX\/GĐCN \(sau Mock\)/u;
 const CO_KIEU = /^(style|className|cl|d|points|transform|sizes|width|height|left|right|top|bottom|flex|flexBasis|minWidth|maxWidth|backgroundSize|rong)$/;
 
 const phanCua = (f, thu) => (!f.startsWith('web/src/modules/') || THU[thu][2] ? (f.startsWith('web/src/ui/') || f === 'web/src/index.css' ? '78a' : '78b') : /^web\/src\/modules\/(students|classes)\//.test(f) ? '78c' : '78d');
@@ -113,6 +118,9 @@ export function soiTep(nguon, ten = 'x.tsx') {
       const tho = laJsx ? n.getFullText(sf) : n.text, chu = tho.normalize('NFC'), gon = chu.trim();
       const boQua = ts.isImportDeclaration(n.parent) || ts.isLiteralTypeNode(n.parent);
       if (!boQua && gon) {
+        /* Chú thích trong câu SQL bỏ qua; `tuKhac` là từ khoá tìm trợ giúp, giữ chữ người dùng hay gõ. */
+        const tuKhac = ts.isArrayLiteralExpression(n.parent) && ts.isPropertyAssignment(n.parent.parent) && n.parent.parent.name.getText(sf) === 'tuKhac';
+        if (!tuKhac && CHU_CU_MEETING.test(chu.replace(/--.*|\/\*[\s\S]*?\*\//g, ''))) them('meeting', n, chu);
         /* "—" đứng một mình. `${a} — ${b}`, join(' — ') là dấu câu. */
         if ((chuoi && chu === '—') || (laJsx && gon === '—' && !n.parent.children.some((x) => x !== n && !(x.kind === K.JsxText && !x.getFullText(sf).trim()))) || (!manh && /^— ·|· —$/.test(gon))) them('o-trong', n, chuoi ? n.parent.getText(sf) : n.parent.getText(sf));
         /* phần trăm viết liền: `${x}%`, `{x}%`, '{pt}%', 'Từ 70%'; hoặc cách bằng khoảng trắng thường (gãy dòng được): `${x} %`, `{x} %` */
@@ -153,6 +161,7 @@ export function soiTep(nguon, ten = 'x.tsx') {
 
 // Tự kiểm: mỗi thứ bắt được kiểu cũ và bỏ qua kiểu đúng.
 const THU_NGHIEM = [
+  ['meeting', "const a = t('Xếp lịch họp'); const b = `${ai} gặp ${x}`; const c = t('Trao đổi với PH · Meeting CX/GĐCN');", "const a = t('Họp đơn vị'); const b = t('HV gặp khó khăn'); const c = t('Meeting CX/GĐCN với HV (sau Mock)'); const d = { tuKhac: ['họp'] };"],
   ['o-trong', "const a = x ?? '—';", "const a = t('Không lưu được — thử lại'); const b = '–'; const c = '-'; const d = `${x} — ${y}`; const e = ds.join(' — ');"],
   ['phan-tram', 'const a = `${n}%`; const b = t("Từ 70%"); const c = `${n} %`;', 'const a = <i style={{ width: `${n}%` }} />; const b = `${n}\u00a0%`; const c = `LIKE \'${q}%\'`;'],
   ['ti-so', 'const a = <b>{x} / {y}</b>;', 'const a = <b>{x}/{y}</b>; const b = t("Đủ / thiếu");'],

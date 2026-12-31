@@ -290,8 +290,8 @@ function KhoiGiaoVien({ quaHan, tenCn, onMo }: { quaHan: Dong[]; tenCn: ((id: nu
 /* ───────────── Lớp cần chú ý — ma trận C ───────────── */
 
 /** < 640 px: đầu cột một dòng (tên đủ ở `title` của đầu cột, `goiY`). */
-const NHAN_NGAN: Record<CotLop | 'sos', string> = { case: 'Case', diem: t('Điểm'), meeting: t('Họp'), sos: 'SOS' };
-const NHAN_COT: Record<CotLop | 'sos', string> = { case: t('Case chưa PA'), diem: t('Điểm thiếu'), meeting: t('Họp'), sos: t('SOS 2–3') };
+const NHAN_NGAN: Record<CotLop | 'sos', string> = { case: 'Case', diem: t('Điểm'), meeting: t('Meeting'), sos: 'SOS' };
+const NHAN_COT: Record<CotLop | 'sos', string> = { case: t('Case chưa PA'), diem: t('Điểm thiếu'), meeting: t('Meeting'), sos: t('SOS 2–3') };
 /* Meeting: số ở ô = số VIỆC (mỗi việc là một phần meeting của lớp, có nhiều em) — ghi "em" làm ô "4 em" lệch 4 dòng việc (4 + 6 + 8 + 3 em). */
 const DON_VI: Record<CotLop, (n: number) => string> = { case: (n) => t('{n} HV', { n }), diem: (n) => t('{n} bài', { n }), meeting: (n) => t('{n} việc', { n }) };
 const TOI_DA_LOP = 5;
@@ -577,8 +577,8 @@ function PanelDiemAdmin({ diem, onDong }: { diem: Dong[]; onDong: () => void }) 
 type SoHv = { phamVi: 'cua-toi' | 'chi-nhanh' | 'tat-ca'; /** Đợt 71c (L2-L05): việc Kết quả họp còn mở của chi nhánh đang chọn, mọi người giữ. */ hop?: Dong[]; tong: number; dem: Record<'da-thi' | 'cho-buoc-tiep', number> };
 type HvChuY = { id: number; ten: string; lop: string | null; sos: { muc: number; tam: boolean }; tuan: string | null; thieu: BuocThieu[] };
 const COT_EM: readonly CotBang[] = [
-  { key: 'hv', nhan: t('Học viên'), kieu: 'ten', rong: 190 }, { key: 'lop', nhan: t('Lớp'), kieu: 'tuan', rong: 116 }, { key: 'sos', nhan: 'SOS', kieu: 'chip', rong: 104 },
-  { key: 'thieu', nhan: t('Đang thiếu'), kieu: 'chu', linhHoat: true }, { key: 'lam', nhan: t('Người phải làm'), kieu: 'ten', rong: 204 },
+  { key: 'hv', nhan: t('Học viên'), kieu: 'ten', rong: 176 }, { key: 'lop', nhan: t('Lớp'), kieu: 'tuan', rong: 102 }, { key: 'sos', nhan: 'SOS', kieu: 'chip', rong: 100 },
+  { key: 'thieu', nhan: t('Đang thiếu'), kieu: 'chu', linhHoat: true }, { key: 'lam', nhan: t('Người phải làm'), kieu: 'ten', rong: 158 },
 ];
 const COT_HOP: readonly CotBang[] = [{ key: 'ai', nhan: t('Người giữ'), kieu: 'ten', linhHoat: true }, { key: 'so', nhan: t('Buổi'), kieu: 'so', rong: 96 }];
 /** CX · HV cần chú ý (mẫu v80): HV SOS 2, 3 còn thiếu gì, ai phải làm; người phải làm là người của bước đầu trong "Đang thiếu". */

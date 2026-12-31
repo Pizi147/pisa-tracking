@@ -249,7 +249,7 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
   });
 
   /* Chủ SP 03/12: "xếp lịch họp với HV thôi nhé không phải với PH" — N509: cả hai mã họp SOS đều gặp HV, ở Mô tả SOS + việc Meeting. */
-  check('CVM2b-12 · Meeting CX/GĐCN theo loại: Mô tả SOS "BPXL xếp lịch để GĐCN/CX gặp HV", cả mã cũ (N509); việc Meeting mang cờ `coPh`; web không còn câu cứng "HV / PH"', () => {
+  check('CVM2b-12 · Meeting CX/GĐCN theo loại: Mô tả SOS "CVXL xếp lịch để GĐCN/CX meeting với HV", cả mã cũ (N509); việc Meeting mang cờ `coPh`; web không còn câu cứng "HV / PH"', () => {
     const gv: any = gvMod;
     for (const [kind, voi, coPh] of [['cx_meeting_student', 'HV', false], ['cx_meeting_family', 'HV', false]] as const) {   // N509
       const x = conn.prepare(`SELECT x.id, x.attempt_id FROM sos_coordination_actions x JOIN students s ON s.id = x.student_id AND s.archived_at IS NULL
@@ -257,12 +257,12 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
       if (!x) continue;
       xoaNho();
       const s = ph.moTaSosTuDong([x.attempt_id]).get(x.attempt_id) as string;
-      assert(s.includes(`- **GĐCN/CX:** gặp ${voi} để nắm nguyện vọng`) && s.includes(`- **BPXL:** xếp lịch để GĐCN/CX gặp ${voi}.`), `${kind}: dòng họp sai:\n${s}`);
+      assert(s.includes(`- **GĐCN/CX:** meeting với ${voi} để nắm nguyện vọng`) && s.includes(`- **CVXL:** xếp lịch để GĐCN/CX meeting với ${voi}.`), `${kind}: dòng meeting sai:\n${s}`);
       const m = conn.prepare('SELECT id FROM meeting_phan WHERE phoi_hop_id = ? ORDER BY id LIMIT 1').get(x.id) as any;
       if (m) assert(gv.xemGiaoViec(P.admin, 'meeting', m.id).meeting?.coPh === coPh, `${kind}: coPh phải ${coPh}`);
     }
     const web = nodeFs.readFileSync('web/src/modules/congViec/PanelMeeting.tsx', 'utf8');
-    assert(!web.includes('HV / PH'), 'PanelMeeting: không câu cứng (N296: câu họp đọc ở Mô tả việc chính)');
+    assert(!web.includes('HV / PH'), 'PanelMeeting: không câu cứng (N296: câu meeting đọc ở Mô tả việc chính)');
   });
 
   check('CVM2b-11 · web Vừa xong (PTA chốt XM): cột Hạn dòng xong = NGÀY XONG (✓ một lần ở đầu tên — v34 b2) (dd/mm/yy — N176, không chữ "Đã lưu"); tab hết việc mở vẫn có mục Vừa xong 7 ngày', () => {
@@ -286,16 +286,16 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     for (const p of Object.values(P) as any[]) { const c = [...sc.chaCuaLuot(ids, p).values()].find((x: any) => x.coTheSua); if (c) { nguoi = p; aid = c.attemptId; break; } }
     assert(nguoi, 'seed: không ai sửa được việc chính SOS');
     assert(sc.chaCuaLuot([aid], nguoi).get(aid).ketQua === null, 'chưa có Kết quả');
-    const { x: r, n } = dem(() => ht.suaKetQuaRieng(nguoi, 'sos', aid, { khoi: 'ket_qua', noiDung: '  Đã gọi PH, hẹn họp thứ Năm  ', noiDungCu: '' }));
-    assert(r.ketQua?.noiDung === 'Đã gọi PH, hẹn họp thứ Năm' && r.lichSuMoi.length === 1, JSON.stringify(r));
+    const { x: r, n } = dem(() => ht.suaKetQuaRieng(nguoi, 'sos', aid, { khoi: 'ket_qua', noiDung: '  Đã gọi PH, hẹn meeting thứ Năm  ', noiDungCu: '' }));
+    assert(r.ketQua?.noiDung === 'Đã gọi PH, hẹn meeting thứ Năm' && r.lichSuMoi.length === 1, JSON.stringify(r));
     assert(n <= TRAN_HOAN_THANH.chuRieng, `ghi Kết quả SOS ${n} câu > ${TRAN_HOAN_THANH.chuRieng}`);
     const c = sc.chaCuaLuot([aid], nguoi).get(aid);
-    assert(c.ketQua?.noiDung === 'Đã gọi PH, hẹn họp thứ Năm' && c.lichSu.some((l: any) => l.truong === 'ket_qua'), 'đọc lại + lịch sử');
+    assert(c.ketQua?.noiDung === 'Đã gọi PH, hẹn meeting thứ Năm' && c.lichSu.some((l: any) => l.truong === 'ket_qua'), 'đọc lại + lịch sử');
     assert(ma(() => ht.suaKetQuaRieng(nguoi, 'sos', aid, { khoi: 'ket_qua', noiDung: 'Khác', noiDungCu: '' })) === 409, 'chữ cũ lệch → 409');
     assert(ma(() => ht.suaKetQuaRieng(nguoi, 'sos', aid, { khoi: 'mo_ta', noiDung: 'x', noiDungCu: '' })) === 400, 'khối khác → 400');
     const ngoai = (Object.values(P) as any[]).find((p) => !sc.chaCuaLuot([aid], p).get(aid)?.coTheSua);
-    assert(ngoai && ma(() => ht.suaKetQuaRieng(ngoai, 'sos', aid, { khoi: 'ket_qua', noiDung: 'x', noiDungCu: 'Đã gọi PH, hẹn họp thứ Năm' })) === 403, 'người không sửa được → 403');
-    const xoa = ht.suaKetQuaRieng(nguoi, 'sos', aid, { khoi: 'ket_qua', noiDung: '', noiDungCu: 'Đã gọi PH, hẹn họp thứ Năm' });
+    assert(ngoai && ma(() => ht.suaKetQuaRieng(ngoai, 'sos', aid, { khoi: 'ket_qua', noiDung: 'x', noiDungCu: 'Đã gọi PH, hẹn meeting thứ Năm' })) === 403, 'người không sửa được → 403');
+    const xoa = ht.suaKetQuaRieng(nguoi, 'sos', aid, { khoi: 'ket_qua', noiDung: '', noiDungCu: 'Đã gọi PH, hẹn meeting thứ Năm' });
     assert(xoa.ketQua === null && sc.chaCuaLuot([aid], nguoi).get(aid).ketQua === null, 'xoá chữ → không còn Kết quả');
     console.log(`    ghi Kết quả việc chính SOS: ${n} câu`);
   }));

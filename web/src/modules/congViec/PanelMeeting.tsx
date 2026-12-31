@@ -37,7 +37,7 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   /* N287: mở từ chuông / link — dòng không mang HV, lớp → lấy từ tuyến của lượt (cùng request). */
   const em = data?.tuyen?.em;
   /* Đợt 3 · e (PTA 22/12): đầu panel Kết quả họp ghi giờ họp (phần Xếp lịch). */
-  const gio = g?.meeting?.phan === 'ket_qua' && g.meeting.gioHop ? t('Họp {gio}', { gio: ngayGioHop(g.meeting.gioHop) }) : null;
+  const gio = g?.meeting?.phan === 'ket_qua' && g.meeting.gioHop ? t('Meeting {gio}', { gio: ngayGioHop(g.meeting.gioHop) }) : null;
   const dau = dauTuViec(it.studentName || !em ? it : { ...it, studentId: em.id, studentName: em.ten, classCode: it.classCode ?? em.lop ?? null }, chipNguon(g) ?? tenViecDu(it).dau);   // N493: không có mức SOS / bậc thì ghi họp về việc gì
   if (gio) dau.dong2.push(gio);
   if (g) dau.han = null;   // hạn ở khối đầu, không lặp trên dòng HV
@@ -52,11 +52,11 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
     try {
       const moi = await api.post<KhoiGv>(`${duongGiaoViec('meeting', g.id)}/khoi-phuc-hop`);
       setBan(moi); baoDoi?.({ loai: 'meeting', id: moi.id, han: moi.han, moLai: true, taiLai: true }); lamMoiGiaoViec(g.studentId); reload();
-      toast.push('ok', t('Đã khôi phục họp'));
+      toast.push('ok', t('Đã khôi phục meeting'));
     } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); reload(); }
   };
-  const muc = m.coTheKhoiPhuc ? [{ key: 'khoi-phuc-hop', nhan: t('Khôi phục họp'), onChon: () => void khoiPhuc() }] : [];
-  const xem = m.huy ? [t('Đã huỷ họp'), m.huy.lyDo, m.huy.nguoi, lucVn(m.huy.luc)].filter(Boolean).join(' · ')
+  const muc = m.coTheKhoiPhuc ? [{ key: 'khoi-phuc-hop', nhan: t('Khôi phục meeting'), onChon: () => void khoiPhuc() }] : [];
+  const xem = m.huy ? [t('Đã huỷ meeting'), m.huy.lyDo, m.huy.nguoi, lucVn(m.huy.luc)].filter(Boolean).join(' · ')
     : m.trangThai === 'bo' ? (m.hetHieuLuc ? t('Lần xử lý không còn hiệu lực') : t('Meeting đã đưa về Cần xử lý'))
     : g.hoanThanh?.coThe ? null : chiXemAi(g);
   return (

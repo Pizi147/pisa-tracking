@@ -41,10 +41,10 @@ export async function runPrDot35HanTests(t: any) {
     bang([d.hanDuyetChuyenLop('2027-01-11', T6), d.hanDuyetChuyenLop('2027-01-11', T7), d.hanDuyetChuyenLop('2027-01-11', CN)], ['2027-01-10', '2027-01-10', '2027-01-10'], 'Head duyệt');
   });
 
-  check('D35c-3 · mốc 06/01: tạo 05/01 giữ hạn cũ, tạo 06/01 hạn mới — Kết quả họp, bước GVCN, Thêm PA', thu(() => {
+  check('D35c-3 · mốc 06/01: tạo 05/01 giữ hạn cũ, tạo 06/01 hạn mới — Kết quả meeting, bước GVCN, Thêm PA', thu(() => {
     datMoc(T4);
     const L = (n: string) => `${n}T03:00:00.000Z`, KHUYA = '2027-01-05T17:30:00.000Z';   // 00:30 ngày 06/01 giờ VN
-    bang([T3, T4].map((n) => d.hanPhanMeeting('ket_qua', n, false)), ['2027-01-10', '2027-01-17'], 'Kết quả họp (trước mốc: không trước Xếp lịch họp, Đợt 34)');
+    bang([T3, T4].map((n) => d.hanPhanMeeting('ket_qua', n, false)), ['2027-01-10', '2027-01-17'], 'Kết quả meeting (trước mốc: không trước Xếp lịch meeting, Đợt 34)');
     for (const k of ['gvcn_meeting', 'other']) bang([L(T3), L(T4), KHUYA].map((n) => d.hanPhoiHop(k, n)), [cong(T3, 4), '2027-01-10', '2027-01-10'], `bước ${k}`);
     bang([L(T3), L(T4)].map((n) => d.hanPhoiHop('gvcn_meeting', n, '2027-02-01')), ['2027-02-01', '2027-02-01'], 'hạn sửa tay thắng');
     const c = (n: string, o: object = {}) => d.hanThemPa({ detected_at: '2026-12-20', created_at: L(n), urgency: null, sos_level: 1, kck: 0, han_them_pa: null, ...o });
@@ -57,7 +57,7 @@ export async function runPrDot35HanTests(t: any) {
     bang([d.hanPhanMeeting('ket_qua', T3, false), d.hanPhoiHop('gvcn_meeting', `${T3}T03:00:00.000Z`)], ['2027-01-10', cong(T3, 4)], 'chưa có mốc');
   }));
 
-  check('D35c-4 · việc không đổi: Xếp lịch họp, họp vi phạm, Chọn bước, Trao đổi với PH về vi phạm và nhắc nhở', thu(() => {
+  check('D35c-4 · việc không đổi: Xếp lịch meeting, meeting vi phạm, Chọn bước, Trao đổi với PH về vi phạm và nhắc nhở', thu(() => {
     const doc = () => TUAN.map((n) => [d.hanPhanMeeting('xep_lich', n, false), d.hanPhanMeeting('xep_lich', n, true), d.hanPhanMeeting('ket_qua', n, true), d.hanPhoiHop('chon_buoc_sos', n), d.hanBaoPh(n, 'vi_pham'), d.hanBaoPh(n, 'nhac_nho')]);
     datMoc('9999-12-31'); const cu = doc();
     datMoc(''); bang(doc(), cu, 'trước và sau mốc');
@@ -220,7 +220,7 @@ export async function runPrDot35HanTests(t: any) {
   };
   const buoc = (kind: string) => mot('SELECT * FROM sos_coordination_actions WHERE attempt_id = ? AND kind = ?', luot.id, kind);
 
-  check('D35c-10 · Trao đổi với PH sau họp: cùng hanBaoPh, lúc sinh và lúc mở lại', chon(() => {
+  check('D35c-10 · Trao đổi với PH sau meeting: cùng hanBaoPh, lúc sinh và lúc mở lại', chon(() => {
     moTuyen(['talk_family']);
     const v = () => mot('SELECT * FROM viec_bao_ph WHERE phoi_hop_id = ?', buoc(MEETING).id);
     /* Đợt 61 ý 1: bỏ Trao đổi với PH thì Meeting không sinh việc TVV thay. Hạn sau họp chỉ còn ở lượt chưa từng có bước đó. */
@@ -243,11 +243,11 @@ export async function runPrDot35HanTests(t: any) {
   const bon4 = (h: string | null) => [h, h, h, h];
   const SAU = d.hanChuNhatSau(TODAY), phCuaTvv = () => mot('SELECT v.* FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE x.attempt_id = ? ORDER BY v.id', luot.id);
 
-  check('D35c-13 · việc chính cùng một hạn ở panel, Công việc, Tuyến: bước muộn nhất = Kết quả họp; bỏ họp → về bước còn lại; Khôi phục → trở lại; sửa hạn TVV / việc chính → theo', chon(() => {
+  check('D35c-13 · việc chính cùng một hạn ở panel, Công việc, Tuyến: bước muộn nhất = Kết quả meeting; bỏ meeting → về bước còn lại; Khôi phục → trở lại; sửa hạn TVV / việc chính → theo', chon(() => {
     moTuyen();
     bang(hanCha(), bon4(SAU), 'mở tuyến');
-    ph.removeCoordination(P.admin, buoc(MEETING).id, { reasonCode: 'other', reasonText: 'Gia đình không họp được' });
-    bang([buoc(MEETING).status, hanCha()], ['removed', bon4(moi4)], 'bỏ họp');
+    ph.removeCoordination(P.admin, buoc(MEETING).id, { reasonCode: 'other', reasonText: 'Gia đình không meeting được' });
+    bang([buoc(MEETING).status, hanCha()], ['removed', bon4(moi4)], 'bỏ meeting');
     ph.moLaiCoordination(P.admin, buoc(MEETING).id);
     bang(hanCha(), bon4(SAU), 'Khôi phục');
     gvc.suaHan(P.admin, 'bao_ph', phCuaTvv().id, { han: cong(TODAY, 20), hanCu: null });
@@ -259,8 +259,8 @@ export async function runPrDot35HanTests(t: any) {
 
   check('D35c-14 · bước đã xong vẫn tính; việc con giao tay còn mở tính, đã dừng thì không', chon(() => {
     moTuyen();
-    gvc.xongPhanMeeting(P.admin, mot(`SELECT id FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'ket_qua'`, buoc(MEETING).id).id, { ketQua: 'Đã họp, thống nhất kế hoạch học bù' });
-    bang(hanCha(), bon4(SAU), 'họp xong');
+    gvc.xongPhanMeeting(P.admin, mot(`SELECT id FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'ket_qua'`, buoc(MEETING).id).id, { ketQua: 'Đã meeting, thống nhất kế hoạch học bù' });
+    bang(hanCha(), bon4(SAU), 'meeting xong');
     const id = conn.prepare(`INSERT INTO tasks (code, title, kind, task_type, branch_id, assignee_user_id, due_date, progress, source_type, created_by, created_at, updated_at, cha_loai, cha_id)
       VALUES ('D35C-1', 'Gọi lại gia đình', 'branch_ops', 'in_period', ?, ?, ?, 'in_progress', 'manual', ?, ?, ?, 'sos', ?)`).run(luot.cn, luot.gvcn, cong(TODAY, 30), P.admin.userId, `${TODAY}T03:00:00.000Z`, `${TODAY}T03:00:00.000Z`, luot.id).lastInsertRowid;
     bang(hanCha(), bon4(cong(TODAY, 30)), 'việc con tay');
@@ -302,7 +302,7 @@ export async function runPrDot35HanTests(t: any) {
     }
   }));
 
-  check('D35c-21 · Học tiếp mà tuyến chỉ còn họp: Xếp lịch họp, Kết quả họp và việc chính cùng tính lại từ ngày Học tiếp; Hoàn tác về như trước; họp trước mốc giữ hạn', chon(() => {
+  check('D35c-21 · Học tiếp mà tuyến chỉ còn meeting: Xếp lịch meeting, Kết quả meeting và việc chính cùng tính lại từ ngày Học tiếp; Hoàn tác về như trước; meeting trước mốc giữ hạn', chon(() => {
     moTuyen(buocBang(luot, MUC).filter((k) => k !== MEETING));
     const ba = (x: string) => [x, x, null, x];   // N206 Q3: GVCN hết bước của mình → việc chính rời "Của tôi"
     const sau = cong(TODAY, 30), chonHop = () => nhieu(`SELECT han_chon h FROM meeting_phan WHERE phoi_hop_id = ? ORDER BY phan DESC`, buoc(MEETING).id).map((x) => x.h);
@@ -317,7 +317,7 @@ export async function runPrDot35HanTests(t: any) {
     datMoc(cong(TODAY, 1));
     conn.prepare(`UPDATE meeting_phan SET han_chon = NULL WHERE phoi_hop_id = ?`).run(buoc(MEETING).id);
     hcl.datLaiHanKhiHocTiep(luot.student_id, luot.cycle_id, sau, P.admin.userId, 'd35c-5');
-    bang(chonHop(), [null, null], 'họp sinh trước mốc giữ hạn cũ');
+    bang(chonHop(), [null, null], 'meeting sinh trước mốc giữ hạn cũ');
   }));
 
   /* ---- Việc 8: chữ hiện hạn, màn Hạn mặc định */
@@ -326,7 +326,7 @@ export async function runPrDot35HanTests(t: any) {
   const doc = (f: string) => fs.readFileSync(f, 'utf8');
   const BON_NGAY = 'Chủ nhật, tối thiểu 4 ngày';
 
-  check('D35c-18 · chữ hạn: Thêm PA, Trao đổi với PH, Kết quả họp, bàn giao nói hạn mới; không câu nào còn chèn số ngày cũ', () => {
+  check('D35c-18 · chữ hạn: Thêm PA, Trao đổi với PH, Kết quả meeting, bàn giao nói hạn mới; không câu nào còn chèn số ngày cũ', () => {
     bang(['cn_4', 'cn_3', 'cn_sau', 'chu_nhat', 'cn_doi_gv'].map((m) => d.chenHan(`{hang:${m}}`)),
       [BON_NGAY, 'Chủ nhật, tối thiểu 3 ngày', 'Chủ nhật tuần sau', 'Chủ nhật trước tuần HV vào lớp, tối thiểu 3 ngày', 'Chủ nhật trước tuần GV mới dạy, tối thiểu 3 ngày'], 'mã chữ');
     bang([d.quyCheThemPa(false).chu, d.quyCheThemPa(false, '04/01').chu, d.quyCheBaoCase(20).chu, d.quyCheBaoTinhHinh().chu, d.quyChePhoiHopTvv('04/01').chu, d.quyChePhoiHopTvv(null).chu],
@@ -341,7 +341,7 @@ export async function runPrDot35HanTests(t: any) {
     const han = (vai: string, id: string) => d.chenHan(hd.HUONG_DAN[vai].lam.find((x: any) => x.id === id).han);
     bang([han('gv', 'them-pa'), han('tvv', 'bao-ph-meeting')], [`${BON_NGAY}, tính từ ngày tạo Case.`, `${BON_NGAY}, tính từ lúc GVCN mở tuyến.`], 'thẻ hướng dẫn');
     const luat = hd.HUONG_DAN.gv.luat.find((x: any) => x.id === 'sos-case').buoc.map(d.chenHan).join(' ');
-    assert(luat.includes(`bước GVCN, TVV hạn ${BON_NGAY}; Kết quả họp hạn Chủ nhật tuần sau`), 'luật SOS và Case');
+    assert(luat.includes(`bước GVCN, TVV hạn ${BON_NGAY}; Kết quả meeting hạn Chủ nhật tuần sau`), 'luật SOS và Case');
   });
 
   check('D35c-19 · Hạn mặc định: ẩn ô hết tác dụng, lưu hay "Về gốc" giữ nguyên số đã ẩn; "còn xem" vẫn sửa được (71m: ẩn thêm Xác nhận Case)', thu(() => {
@@ -358,15 +358,15 @@ export async function runPrDot35HanTests(t: any) {
     assert(!/ma: '(bao_ph_khac|sos_chinh|xac_nhan_case)'/.test(w) && /ghepHanHien\(/.test(w), 'màn Hạn mặc định');
   }));
 
-  check('D35c-20 · Case & SOS: bước SOS không còn ô số ngày; dòng Meeting CX · HV giữ ô "Hạn Kết quả họp vi phạm" vì số đó đang quyết định hạn; danh mục lưu lại giữ số cũ', thu(() => {
+  check('D35c-20 · Case & SOS: bước SOS không còn ô số ngày; dòng Meeting CX · HV giữ ô "Hạn Kết quả meeting vi phạm" vì số đó đang quyết định hạn; danh mục lưu lại giữ số cũ', thu(() => {
     const w = ['BangDanhSach', 'BangMoc'].map((f) => doc(`web/src/modules/platform/cauHinh/${f}.tsx`)).join('\n');
     assert(!/value=\{v\.buocTvv\.hanNgay|n: v\.(buocTvv\.)?hanNgay \}|không hạn/.test(w), 'còn hiện số ngày của bước SOS');
     assert(/dat\(\{ \.\.\.v, buocTvv: \{ \.\.\.v\.buocTvv!, toiThieu/.test(w), 'sửa ô còn lại phải trải bản đang có');
-    assert(w.split('value={v.hanNgay').length === 2 && /v\.ma === VIEC_HAN_HOP_VI_PHAM && \(?\s*<label[^\n]*Hạn Kết quả họp vi phạm \(ngày\)'\)\}\s*<input[^\n]*value=\{v\.hanNgay/.test(w), 'ô hạn họp vi phạm: đúng một ô, ở đúng dòng');
-    assert(/v\.ma === VIEC_HAN_HOP_VI_PHAM \? t\('họp vi phạm \{n\} ngày', \{ n: v\.hanNgay \?\? HAN_MEETING_CX_NGAY \}\)/.test(w), 'dòng tóm tắt');
+    assert(w.split('value={v.hanNgay').length === 2 && /v\.ma === VIEC_HAN_HOP_VI_PHAM && \(?\s*<label[^\n]*Hạn Kết quả meeting vi phạm \(ngày\)'\)\}\s*<input[^\n]*value=\{v\.hanNgay/.test(w), 'ô hạn meeting vi phạm: đúng một ô, ở đúng dòng');
+    assert(/v\.ma === VIEC_HAN_HOP_VI_PHAM \? t\('meeting vi phạm \{n\} ngày', \{ n: v\.hanNgay \?\? HAN_MEETING_CX_NGAY \}\)/.test(w), 'dòng tóm tắt');
     /* Số ở đúng ô đó đổi hạn họp vi phạm, không đổi họp SOS. */
     const han = () => [d.hanPhanMeeting('ket_qua', T2, true), d.hanPhanMeeting('ket_qua', T2, false)];
-    datMoc(''); bang(han(), [cong(T2, 6), '2027-01-17'], 'số gốc 5: không trước hạn Xếp lịch họp');
+    datMoc(''); bang(han(), [cong(T2, 6), '2027-01-17'], 'số gốc 5: không trước hạn Xếp lịch meeting');
     const ds = JSON.parse(JSON.stringify(d.cauHinh('moc_sos').du_lieu));
     ds.viec.find((x: any) => x.ma === d.VIEC_HAN_HOP_VI_PHAM).hanNgay = 9;
     try { cs.luuCauHinh(P.admin, 'moc_sos', { duLieu: ds, tuPhienBan: d.cauHinh('moc_sos').id }); bang(han(), [cong(T2, 8), '2027-01-17'], 'đổi 5 → 9'); }

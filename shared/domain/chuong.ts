@@ -17,13 +17,13 @@ import { chuTenViec, tenViecDu, type ViecCoTen } from './tenViecDu.ts';
 /** Tên loại việc — CÙNG chữ `GROUP_META.label` của máy chủ (`mywork.ts`; phép kiểm CHUONG-V2-1 so hai bảng). */
 export const NHAN_LOAI_VIEC: Record<string, string> = {
   cause: t('Xác nhận Case'), ghi_nhan_xet: t('Mô tả Case'), xac_nhan_pa: t('Xác nhận PA'), xem_nx_s: t('Xác nhận Case Speaking'), nhan_case: t('Nhận Case'),
-  phoi_hop: t('Trao đổi với PH về kết quả Test'), phoi_hop_sos: t('Phối hợp SOS'), phoi_hop_tvv: t('Trao đổi với PH · Meeting CX/GĐCN'), khai_bac: t('Xác nhận cấp bậc vi phạm HV cũ'), ky_vong_dau_ra: t('Xét kỳ vọng sau lên FT'),
+  phoi_hop: t('Trao đổi với PH về kết quả Test'), phoi_hop_sos: t('Phối hợp SOS'), phoi_hop_tvv: t('Trao đổi với PH · Meeting CX/GĐCN với HV'), khai_bac: t('Xác nhận cấp bậc vi phạm HV cũ'), ky_vong_dau_ra: t('Xét kỳ vọng sau lên FT'),
   thi_that: t('Cập nhật kết quả thi thật'), buoc_tiep: t('Chọn bước tiếp'), bo_sung_ho_so: t('Bổ sung hồ sơ thiếu'), mini_test: t('Ghi Mini Test'),
   score: t('Nhập điểm'), no_plan: t('Thiếu PA học thuật'), ghi_ket_qua_pa: t('Kết quả PA'), no_owner: t('Chưa có người phụ trách'),
   chot_len_ft: t('Chốt lộ trình'), missing_data: t('Thiếu dữ liệu đánh giá'), yt_xu_ly: t('Xử lý vi phạm'),
   bao_ph_yt: t('Trao đổi với PH'), yt_hoi_tinh_hinh: t('Tình hình học tập'), yt_tra_lai: t('Sửa vi phạm'), yt_thuc_hien: t('Thực hiện xử lý'), ban_giao: t('Bàn giao'),
   bao_cao_ph: t('Viết Báo cáo PH'), bc_ph_dot: t('Theo dõi Báo cáo PH'), mgmt: t('Việc được giao'),
-  meeting_xep_lich: t('Xếp lịch họp'), meeting_ket_qua: t('Kết quả họp'),   // GV-1 (N58)
+  meeting_xep_lich: t('Xếp lịch meeting'), meeting_ket_qua: t('Kết quả meeting'),   // GV-1 (N58)
   nhan_tin: t('Nhận thông tin'),   // LPB-0 (N73)
 };
 
@@ -123,7 +123,7 @@ export function chiaNhacViec<T extends DongNhacViec>(dong: readonly T[], homNay:
 /** Tên nhóm trong khung = tên loại việc; Trao đổi với PH ghi rõ về việc gì (`loaiBaoPh`). */
 const TEN_BAO_PH: Record<LoaiBaoPh, string> = {
   test: t('Trao đổi với PH về kết quả Test'), vi_pham: t('Trao đổi với PH về vi phạm'), nhac_nho: t('Trao đổi với PH về nhắc nhở'), tinh_hinh: t('Trao đổi với PH về tình hình học tập'),
-  sos: t('Trao đổi với PH về Phối hợp SOS'), meeting: t('Trao đổi với PH sau họp'), chuyen_lop: t('Trao đổi với PH về chuyển lớp'),
+  sos: t('Trao đổi với PH về Phối hợp SOS'), meeting: t('Trao đổi với PH sau meeting'), chuyen_lop: t('Trao đổi với PH về chuyển lớp'),
 };
 /** N493: tên nhóm = tên việc ở danh sách (`tenViecDu`); bốn loại này tách thêm theo đầu việc chính ("Nhận thông tin · Chuyển lớp"). */
 const NHOM_THEO_DAU: ReadonlySet<string> = new Set(['nhan_tin', 'meeting_xep_lich', 'meeting_ket_qua', 'ban_giao']);

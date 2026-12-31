@@ -300,7 +300,7 @@ export function DauTrangLop({ data, oCuoiKhoa = false, onViec: onViecGoc, onBanG
           onDoi={onDoiGv && (data.viewer.canAssign || data.viewer.canAssignSubject) ? onDoiGv : undefined} doiGvcn={!!data.viewer.canAssign}>
           {data.status !== 'finished' && (session?.roles?.includes('scheduler') || data.viewer.canGanXepLich
             ? <XepLichDau classId={data.id} code={data.code} />
-            : data.bpxl !== undefined && <KhungBpxl><span className="nv"><u>BPXL</u><b className={data.bpxl ? undefined : 'trong'}>{data.bpxl ?? t('Chưa ai nhận')}</b></span></KhungBpxl>)}
+            : data.bpxl !== undefined && <KhungBpxl><span className="nv"><u>CVXL</u><b className={data.bpxl ? undefined : 'trong'}>{data.bpxl ?? t('Chưa ai nhận')}</b></span></KhungBpxl>)}
         </DongNguoi>
         {coSo && (
           <dl className="lop-so" aria-label={t('Số của lớp')}>

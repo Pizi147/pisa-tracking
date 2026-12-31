@@ -26,8 +26,8 @@ export const EN_UI_Y_THUC_HV = {
   // PR-D (N280 ④, N289): hồ sơ HV / lớp — Vi phạm đang chờ · Tình hình học tập
   'Vi phạm đang chờ': 'Open incidents',
   'Không có vi phạm đang chờ': 'No open incidents',
-  'Chờ báo PH, họp': 'Awaiting parent report, meeting',
-  'Chờ họp': 'Awaiting meeting',
+  'Chờ báo PH, meeting': 'Awaiting parent report, meeting',
+  'Chờ meeting': 'Awaiting meeting',
   'xin thu hồi': 'withdrawal requested',
   'Tình hình đang mở': 'Open updates',
   'Không có tình hình đang mở': 'No open updates',

@@ -79,12 +79,12 @@ export async function runPrDot71cTests(t: YThucTestKit) {
   check('71c-9 · Tổng quan: Nhận Case, Lịch MT, MT sau ngày thi ghi tên, không ghi mã; loại khác giữ tên cũ', () => {
     bang(['nhan-case', 'lich-mt', 'mt-thi', 'mo-ta', 'cham', 'bao-ph-test'].map(d.nhanLoaiTq), ['Nhận Case', 'Lịch MT', 'MT sau ngày thi', 'Mô tả Case', 'chấm', 'Trao đổi với PH'], 'tên');
   });
-  check('71c-10 · chuông: sửa kết quả thi thật thấy tên HV, không lặp câu; việc khác bỏ đoạn "A đã sửa hạn"; huỷ họp một chữ "huỷ"; Case đóng vì Tạm dừng có dấu dừng và tiếng Anh', () => {
+  check('71c-10 · chuông: sửa kết quả thi thật thấy tên HV, không lặp câu; việc khác bỏ đoạn "A đã sửa hạn"; huỷ meeting một chữ "huỷ"; Case đóng vì Tạm dừng có dấu dừng và tiếng Anh', () => {
     const cau = (n: any) => { const c = d.cauDong(d.gopTin([{ id: 1, kind: 'giao_viec', body: null, dedup_key: null, created_at: `${TODAY}T03:00:00Z`, read_at: null, danh_dau: 0, ten_hv: 'An', student_id: 5, lop: 'L1', ...n }], true)[0], TODAY, '10:00');
       return [c.dau.map((x: any) => x.chu).join(''), c.viec, c.duoi.map((x: any) => x.chu).join(' · '), c.bieuTuong]; };
     bang(cau({ loai: 'sua_xong', ten_boi: 'Lan', title: 'Lan đã sửa kết quả thi thật · Kết quả thi thật · An' }), ['An · Sửa kết quả thi thật', null, 'L1 · Lan', 'quay'], 'thi thật');
     const han = cau({ loai: 'sua_xong', ten_boi: 'Lan', title: 'Lan đã sửa hạn, sửa mô tả · Báo cáo PH · An' }); bang([han[0], /Lan/.test(han[2]), /An/.test(han[2])], ['Lan đã sửa hạn, sửa mô tả', false, true], 'sửa hạn');
-    bang(cau({ loai: 'hop_huy', title: 'Huỷ họp · An' })[0], 'Họp với An đã huỷ', 'huỷ họp');
+    bang(cau({ loai: 'hop_huy', title: 'Huỷ meeting · An' })[0], 'Meeting với An đã huỷ', 'huỷ meeting');
     for (const chu of ['đã đóng', 'vào Thùng rác']) bang(cau({ loai: 'khac', kind: 'case_giao', dedup_key: 'case-tam-dung:9:1', title: `Case Reading ${chu} · An · HV Tạm dừng` }), [`Case Reading ${chu}, HV tạm dừng`, 'An', 'L1', 'dung'], chu);
   });
   check('71c-11 · chữ dưới tên theo vai đang có; chức danh riêng giữ nguyên; chưa có vai thì giữ chữ cũ', () => {
@@ -93,7 +93,7 @@ export async function runPrDot71cTests(t: YThucTestKit) {
       ['Tư vấn viên', 'Trưởng bộ môn', 'Giáo viên · Head', 'Giáo viên', 'CX'], 'chức danh');
   });
   const MB = one('SELECT branch_id AS b FROM classes WHERE id = ?', classId('MB FT 101')).b;
-  check('71c-12 · Tổng quan CX: ô Meeting chờ kết quả = đúng các việc Kết quả họp ở Công việc › Tất cả, theo chi nhánh đang chọn; không xin thì không trả', thu(() => {
+  check('71c-12 · Tổng quan CX: ô Meeting chờ kết quả = đúng các việc Kết quả meeting ở Công việc › Tất cả, theo chi nhánh đang chọn; không xin thì không trả', thu(() => {
     const hv: any = one(`SELECT s.id, COALESCE(c.branch_id, s.branch_id) AS b FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes c ON c.id = e.class_id WHERE s.status = 'active' AND s.archived_at IS NULL AND c.branch_id = ? LIMIT 1`, MB);
     const xl = Number(conn.prepare(`INSERT INTO discipline_measures (student_id, kind, status, created_by, created_at) VALUES (?, 'meeting_cx', 'approved', 1, ?)`).run(hv.id, new Date().toISOString()).lastInsertRowid);
     conn.prepare(`INSERT INTO meeting_phan (xu_ly_id, student_id, branch_id, phan, trang_thai, tao_luc) VALUES (?, ?, ?, 'ket_qua', 'mo', ?)`).run(xl, hv.id, hv.b, new Date().toISOString()); xoaNho();
@@ -102,11 +102,11 @@ export async function runPrDot71cTests(t: YThucTestKit) {
     for (const b of [null, MB, khac]) {
       const cv = myWork(cx, { branchId: b, nguoi: 'tat-ca' }).dong.flatMap((x: any) => [x, ...(x.con ?? [])]).filter((x: any) => x.group === 'meeting_ket_qua').map(gon).sort(); xoaNho();
       const o = soHocVien(cx, { branchId: b, hop: true }).hop.map(gon).sort(); xoaNho();
-      bang(o, cv, `chi nhánh ${b}`); assert(b === khac || o.length > 0, 'có việc họp');
+      bang(o, cv, `chi nhánh ${b}`); assert(b === khac || o.length > 0, 'có việc meeting');
     }
     assert(!('hop' in soHocVien(cx, {})), 'không xin');
     const tvv = loadPrincipal(one(`SELECT ur.user_id AS u FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN students s ON s.consultant_user_id = ur.user_id WHERE r.key = 'consultant' AND NOT EXISTS (SELECT 1 FROM user_roles x WHERE x.user_id = ur.user_id AND x.role_id != ur.role_id) LIMIT 1`).u); xoaNho();
-    assert(!('hop' in soHocVien(tvv, { hop: true })), 'TVV không nhận việc họp của cả chi nhánh');
+    assert(!('hop' in soHocVien(tvv, { hop: true })), 'TVV không nhận việc meeting của cả chi nhánh');
   }));
 
   const { createApp } = await import('../app.ts');

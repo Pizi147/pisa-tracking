@@ -122,11 +122,11 @@ export async function runPrN170Tests(t: any) {
     const tvv = loadPrincipal(get('SELECT consultant_user_id u FROM students WHERE id = ?', luot.student_id).u);
     assert([403, 400].includes(ma(() => dnb.deNghiBo(tvv, v.id, BO))), 'TVV gửi đề nghị bỏ việc của GVCN');
     xoaNho();
-    const view = dnb.deNghiBo(gv, v.id, { reasonCode: 'other', reasonText: 'Gia đình đã gặp GVCN tuần trước' });
+    const view = dnb.deNghiBo(gv, v.id, { reasonCode: 'other', reasonText: 'Gia đình đã meeting với GVCN tuần trước' });
     xoaNho();
     const the = theCho(v.id);
     assert(the?.trang_thai === 'cho' && the.han_duyet > TODAY, `thẻ: ${JSON.stringify(the)}`);
-    assert(the.nguoi_xin === gv.userId && /Gia đình đã gặp/.test(the.ly_do) && view.deNghiBo?.id === the.id && view.boThang === false, `view: ${JSON.stringify({ dn: view.deNghiBo, bt: view.boThang })}`);
+    assert(the.nguoi_xin === gv.userId && /Gia đình đã meeting/.test(the.ly_do) && view.deNghiBo?.id === the.id && view.boThang === false, `view: ${JSON.stringify({ dn: view.deNghiBo, bt: view.boThang })}`);
     assert(get('SELECT status FROM sos_coordination_actions WHERE id = ?', v.id).status === 'pending', 'việc đổi khi mới đề nghị');
     assert(ma(() => dnb.deNghiBo(gv, v.id, BO)) === 409, 'gửi lần hai');
     const bDn = (tuyen.dungTuyen(gv, { loai: 'phoi_hop', khoa: String(luot.id) }).buoc as any[]).find((b) => b.viec?.loai === 'phoi_hop' && b.viec.id === v.id);
@@ -134,7 +134,7 @@ export async function runPrN170Tests(t: any) {
     yc.duyetYeuCau(ql, the.id);
     xoaNho();
     const sau = get('SELECT * FROM sos_coordination_actions WHERE id = ?', v.id);
-    assert(sau.status === 'removed' && sau.remove_reason_code === 'other' && sau.removed_by === ql.userId && /Gia đình đã gặp/.test(sau.remove_reason_text), `sau duyệt: ${JSON.stringify(sau)}`);
+    assert(sau.status === 'removed' && sau.remove_reason_code === 'other' && sau.removed_by === ql.userId && /Gia đình đã meeting/.test(sau.remove_reason_text), `sau duyệt: ${JSON.stringify(sau)}`);
     assert(theCho(v.id).trang_thai === 'duyet', 'thẻ chưa duyệt');
     ph.moLaiCoordination(gv, v.id);
     xoaNho();
@@ -147,7 +147,7 @@ export async function runPrN170Tests(t: any) {
     const ql = taiKhoan('manager');
     dnb.deNghiBo(gv, v.id, BO);
     xoaNho();
-    yc.tuChoiYeuCau(ql, theCho(v.id).id, 'Vẫn cần họp với gia đình');
+    yc.tuChoiYeuCau(ql, theCho(v.id).id, 'Vẫn cần meeting với gia đình');
     xoaNho();
     assert(get('SELECT status FROM sos_coordination_actions WHERE id = ?', v.id).status === 'pending', 'từ chối mà việc đổi');
     assert(get("SELECT 1 x FROM notifications WHERE user_id = ? AND kind = 'duyet_tu_choi' AND entity_id = ?", gv.userId, theCho(v.id).id), 'thiếu chuông từ chối');
@@ -275,7 +275,7 @@ export async function runPrN170Tests(t: any) {
     }
   }));
 
-  check('N164-1 · Tuyến: KHÔNG dòng khung Meeting CX/GĐCN; bước Meeting không thụt, cùng lúc; bước Kết quả "Kết quả họp" (Đợt 3 · Việc 11); có GĐCN chi nhánh → Kết quả giao GĐCN (N58: GĐCN → CX → Head)', () => thu(() => {
+  check('N164-1 · Tuyến: KHÔNG dòng khung Meeting CX/GĐCN; bước Meeting không thụt, cùng lúc; bước Kết quả "Kết quả meeting" (Đợt 3 · Việc 11); có GĐCN chi nhánh → Kết quả giao GĐCN (N58: GĐCN → CX → Head)', () => thu(() => {
     lenSos(); coKetQua();
     const cx = meetingCx();
     const buoc = tuyen.dungTuyen(gv, { loai: 'phoi_hop', khoa: String(luot.id) }).buoc as any[];
@@ -283,24 +283,24 @@ export async function runPrN170Tests(t: any) {
     assert(!buoc.some((b) => /chọn phối hợp/i.test(b.ten ?? '')), 'còn bước Chọn phối hợp');
     const mt = buoc.filter((b) => b.viec?.loai === 'meeting');
     assert(mt.length === 2 && mt.every((b) => !b.cha && b.cungLuc), `bước Meeting: ${JSON.stringify(mt.map((b) => [b.ten, b.cha, b.cungLuc]))}`);
-    assert(/^Kết quả họp với HV$/.test(mt[1].ten), `tên bước Kết quả: ${mt[1].ten}`);
+    assert(/^Kết quả meeting với HV$/.test(mt[1].ten), `tên bước Kết quả: ${mt[1].ten}`);
     const gd = taiKhoan(d.VAI_GDCN);
     taiKhoan('cx');
     lenSos(); coKetQua();
     const b2 = (tuyen.dungTuyen(gv, { loai: 'phoi_hop', khoa: String(luot.id) }).buoc as any[]).filter((b) => b.viec?.loai === 'meeting');
-    assert(b2[1].ten === 'Kết quả họp với HV', `có GĐCN: ${b2[1].ten}`);
+    assert(b2[1].ten === 'Kết quả meeting với HV', `có GĐCN: ${b2[1].ten}`);
     const kq = get(`SELECT phu_trach_id pt, nguoi_luat nl FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'ket_qua'`, meetingCx().id);
     const laGd = (u: number) => !!get(`SELECT 1 x FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.key = ? AND ur.status = 'active'`, u, d.VAI_GDCN);
-    assert(laGd(kq.nl ?? kq.pt) && gd.userId, `Kết quả họp mặc định chưa là GĐCN: ${JSON.stringify(kq)}`);
+    assert(laGd(kq.nl ?? kq.pt) && gd.userId, `Kết quả meeting mặc định chưa là GĐCN: ${JSON.stringify(kq)}`);
   }));
 
-  check('N164-2 · đổi người ghi kết quả họp: CHỈ GĐCN / Head / Quản trị của chi nhánh; N287: sang bất kì ai; Xếp lịch họp giữ luật chung', () => thu(() => {
+  check('N164-2 · đổi người ghi kết quả meeting: CHỈ GĐCN / Head / Quản trị của chi nhánh; N287: sang bất kì ai; Xếp lịch meeting giữ luật chung', () => thu(() => {
     lenSos(); coKetQua();
     const cx = meetingCx();
     const kq = get(`SELECT id, phu_trach_id pt FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'ket_qua'`, cx.id);
     const gd = taiKhoan(d.VAI_GDCN), cxU = taiKhoan('cx'), ql = taiKhoan('manager'), gdKhac = taiKhoan(d.VAI_GDCN, cn.code === 'MB' ? 'CP' : 'MB');
     const doi = (p: any, u: number) => ma(() => { xoaNho(); giao.doiPhuTrach(p, 'meeting', kq.id, { userId: u, phuTrachCu: get('SELECT phu_trach_id pt FROM meeting_phan WHERE id = ?', kq.id).pt }); });
-    assert(doi(gv, cxU.userId) === 403, 'GVCN đổi được người ghi kết quả họp');
+    assert(doi(gv, cxU.userId) === 403, 'GVCN đổi được người ghi kết quả meeting');
     assert(doi(cxU, gd.userId) === 403, 'CX đổi được');
     assert(doi(gdKhac, cxU.userId) === 403, 'GĐCN chi nhánh khác đổi được');
     assert(doi(ql, gv.userId) === 0, 'N287: Head → GVCN');
@@ -309,10 +309,10 @@ export async function runPrN170Tests(t: any) {
     assert(doi(gd, gd.userId) === 0, 'GĐCN → GĐCN');
     assert(doi(P.admin, cxU.userId) === 0, 'Quản trị → CX');
     const xl = get(`SELECT id FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'xep_lich'`, cx.id).id;
-    assert(ma(() => { xoaNho(); giao.doiPhuTrach(ql, 'meeting', xl, { userId: gv.userId, phuTrachCu: get('SELECT phu_trach_id pt FROM meeting_phan WHERE id = ?', xl).pt }); }) === 0, 'Xếp lịch họp: luật chung đổi sang GVCN');
+    assert(ma(() => { xoaNho(); giao.doiPhuTrach(ql, 'meeting', xl, { userId: gv.userId, phuTrachCu: get('SELECT phu_trach_id pt FROM meeting_phan WHERE id = ?', xl).pt }); }) === 0, 'Xếp lịch meeting: luật chung đổi sang GVCN');
     /* N287: ô chọn người Kết quả họp không lọc vai / chi nhánh. */
     const ds = (timNguoi(ql, { q: '', moiVai: true, chiNhanh: cn.id }) as any[]).map((x) => x.id as number);
-    assert(ds.includes(gd.userId) && ds.includes(cxU.userId) && ds.includes(ql.userId), `ô chọn Kết quả họp: ${ds}`);
+    assert(ds.includes(gd.userId) && ds.includes(cxU.userId) && ds.includes(ql.userId), `ô chọn Kết quả meeting: ${ds}`);
   }));
 
   check('N170-mig · migrate: lượt có bước "Chọn phối hợp" (N160) → xoá bước, phương án "Không chọn" hồi, sinh đủ việc + hai phần Meeting; lượt khác không đụng; chạy một lần', () => thu(() => {
@@ -554,7 +554,7 @@ export async function runPrN170Tests(t: any) {
     const bM = (tuyen.dungTuyen(gv, { loai: 'phoi_hop', khoa: String(luot.id) }).buoc as any[]).find((b) => b.viec?.loai === 'meeting' && b.viec.id === mp.id);
     assert(bM?.trangThai === 'tam_dung' && bM.han === null, `Tuyến phần Meeting: ${JSON.stringify(bM)}`);
     conn.prepare('UPDATE yeu_cau_duyet SET du_lieu = ? WHERE id = ?').run(JSON.stringify({ ...dl, ngayDung: d.addDaysIso(TODAY, -2) }), the.id);
-    yc.tuChoiYeuCau(ql, the.id, 'Vẫn cần họp'); xoaNho();
+    yc.tuChoiYeuCau(ql, the.id, 'Vẫn cần meeting'); xoaNho();
     assert(hcp() === d.addDaysIso(goc, 2), `từ chối sau 2 ngày: ${hcp()} (gốc ${goc})`);
     yc.huyQuyetDinh(ql, the.id); xoaNho();
     assert(hcp() === dl.phu[0].hanDung && theCho(m.id).trang_thai === 'cho', `Huỷ quyết định từ chối: ${hcp()}`);
@@ -576,8 +576,8 @@ export async function runPrN170Tests(t: any) {
     const sau = ht.suaKhoiChu(P.admin, 'meeting', kq, { khoi: 'ket_qua', noiDung: '', noiDungCu: cu }); xoaNho();
     assert(!sau.ketQua?.noiDung && !giao.xemGiaoViec(P.admin, 'meeting', kq).ketQua?.noiDung, `chữ hiện lại: ${JSON.stringify(sau.ketQua)}`);
     assert(get('SELECT ket_qua FROM meeting_phan WHERE id = ?', kq).ket_qua == null && get('SELECT note FROM sos_coordination_actions WHERE id = ?', m.id).note == null, 'chữ cũ còn ở phần / dòng Meeting');
-    ht.suaKhoiChu(P.admin, 'meeting', kq, { khoi: 'ket_qua', noiDung: 'Họp lại: gia đình xin dời', noiDungCu: '' }); xoaNho();
-    assert(get('SELECT note FROM sos_coordination_actions WHERE id = ?', m.id).note === 'Họp lại: gia đình xin dời', 'sửa lại chữ không tới dòng Meeting');
+    ht.suaKhoiChu(P.admin, 'meeting', kq, { khoi: 'ket_qua', noiDung: 'Meeting lại: gia đình xin dời', noiDungCu: '' }); xoaNho();
+    assert(get('SELECT note FROM sos_coordination_actions WHERE id = ?', m.id).note === 'Meeting lại: gia đình xin dời', 'sửa lại chữ không tới dòng Meeting');
   }));
 
   check('B5-04 · migrate: bản Mốc SOS thiếu Trao đổi với PH ở SOS3 → bản mới thêm (đầu ô); bản gốc / đã đủ không đổi; khoá một lần (Quản trị bỏ lại không bị bật lại)', () => thu(() => {

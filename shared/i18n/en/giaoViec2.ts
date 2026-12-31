@@ -41,14 +41,14 @@ export const EN_GIAO_VIEC_2 = {
   'Xong: {viec}': 'Done: {viec}',
   'Lần xử lý không còn hiệu lực': 'Action no longer in effect',
   'Meeting đã đưa về Cần xử lý': 'Meeting moved back to To do',
-  'họp': 'meeting',
-  'họp {ngay}': 'meeting {ngay}',
-  'Xếp lịch họp CX/GĐCN': 'Schedule CX / Head meeting',
+  'meeting': 'meeting',
+  'meeting {ngay}': 'meeting {ngay}',
+  'Xếp lịch meeting CX/GĐCN': 'Schedule CX / Head meeting',
   'Kết quả meeting CX/GĐCN': 'CX / Head meeting result',
-  'GĐCN/CX ghi kết quả họp': 'Branch director / CX records the meeting result',   // N164 ③
+  'GĐCN/CX ghi kết quả meeting': 'Branch director / CX records the meeting result',   // N164 ③
   'ngày GVCN xác nhận Meeting': 'day the core teacher confirmed the meeting',
   'BPXL': 'Scheduler',
-  'N58 · ngày xác nhận là ngày 1 · chi nhánh chưa có BPXL thì TVV của HV.': 'N58 · the confirmation day is day 1 · branch without a scheduler: the student\'s consultant.',
+  'N58 · ngày xác nhận là ngày 1 · chi nhánh chưa có CVXL thì TVV của HV.': 'N58 · the confirmation day is day 1 · branch without a scheduler: the student\'s consultant.',
   'N58 · ngày xác nhận là ngày 1 · chi nhánh chưa có CX thì Head.': 'N58 · the confirmation day is day 1 · branch without CX: the Head.',
   'Lên SOS {n}': 'Reached SOS {n}', 'Hệ thống báo SOS {n}': 'System flagged SOS {n}', 'Overall {x}': 'Overall {x}', 'kỳ vọng MT{mt} {x}': 'expected MT{mt} {x}', 'Target {x}': 'Target {x}', 'đổi {luc} từ {tu}': 'moved {luc} from {tu}',   // S11: bước đầu Tuyến SOS (mockup v35 c1)
   'GV ghi': 'Recording teacher', 'Head': 'Head', 'Người giao': 'Assigner',
@@ -71,8 +71,8 @@ export const EN_GIAO_VIEC_2 = {
   'Đã gửi đề nghị bỏ — chờ Head duyệt': 'Drop request sent — waiting for the Head', 'Đã rút đề nghị bỏ': 'Drop request withdrawn',
   'Chờ Head duyệt bỏ': 'Waiting for Head to approve the drop', 'Tạm dừng · chờ Head duyệt bỏ': 'Paused · waiting for Head to approve the drop', 'hết {ngay}': 'expires {ngay}',
   'Đề nghị bỏ bước': 'Request to drop a step', 'Hết hạn duyệt, bước chạy lại': 'Approval expired — the step resumes',
-  'Huỷ họp': 'Cancel meeting', 'Khôi phục họp': 'Restore meeting', 'Đã huỷ họp': 'Meeting cancelled', 'Đã khôi phục họp': 'Meeting restored',
-  'Lịch họp': 'Meeting time',
+  'Huỷ meeting': 'Cancel meeting', 'Khôi phục meeting': 'Restore meeting', 'Đã huỷ meeting': 'Meeting cancelled', 'Đã khôi phục meeting': 'Meeting restored',
+  'Lịch meeting': 'Meeting time',
   /* N91: việc chính SOS (chữ máy chủ dịch theo mẫu) */
   'SOS · {ten}': 'SOS case · {ten}', 'Việc chính · còn {n} việc con của bộ phận khác': 'Main task · {n} sub-tasks still open with other teams', 'Việc con đang chạy': 'Sub-tasks in progress',
   'Tự xong theo việc con': 'Done with its sub-tasks', 'Còn {n} việc con': '{n} sub-tasks open', 'Hạn việc chính': 'Main task due date',
@@ -104,5 +104,5 @@ export const EN_GIAO_VIEC_2 = {
   'Chỉ người vừa xong việc con cuối để mở được việc chính.': 'Only the person who finished the last sub-task can keep the main task open.', 'Chưa chọn việc chính để mở.': 'No main task selected.',
   'Việc chính vừa được người khác cập nhật.': 'Someone else just updated the main task.',
   /* N293 · N294 (PR-C): một khuôn panel */
-  'Hoàn thành luôn?': 'Complete it now?', 'Chỉ lưu': 'Just save', 'Họp ngày nào, mấy giờ, phòng nào': 'Meeting date, time and room', 'HV nói gì, thống nhất gì': 'What the student said, what was agreed', 'PH nói gì, thống nhất gì': 'What the parents said, what was agreed',
+  'Hoàn thành luôn?': 'Complete it now?', 'Chỉ lưu': 'Just save', 'Meeting ngày nào, mấy giờ, phòng nào': 'Meeting date, time and room', 'HV nói gì, thống nhất gì': 'What the student said, what was agreed', 'PH nói gì, thống nhất gì': 'What the parents said, what was agreed',
 } as const;

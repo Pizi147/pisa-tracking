@@ -666,7 +666,7 @@ export function moTaViPham(vp: readonly { ngay: string }[], bac: string | null, 
   const dau = [bac?.replace(/^(.+?)( \([^)]*\))?$/, '**$1**$2'), `${vp.length} vi phạm`, tu === den ? tu : `${tu} – ${den}`].filter(Boolean).join(' · ');
   const chu = ghiChu ? ghiChu.split(/\r?\n/).map((l) => l.replace(/^\s*[-•]\s+/, '').trim()).filter(Boolean).join(' · ') : '';
   return [dau, chu && `- **Ghi chú GVCN:** ${chu}`, ...(kind === undefined ? [] : ['- **GVCN:** xử lý vi phạm với HV, chọn bậc.', cauBaoPh({ loai: 'vi_pham', kind, ten: kind === 'other' ? bac : null, khongNang }, '', '- **TVV:**'),
-    ...(BAC_CO_MEETING.includes(kind ?? '') && !khongNang ? ['- **BPXL:** xếp lịch để CX/GĐCN gặp PH.', '- **CX/GĐCN:** gặp PH, ghi kết quả họp.'] : [])])].filter(Boolean).join('\n');
+    ...(BAC_CO_MEETING.includes(kind ?? '') && !khongNang ? ['- **CVXL:** xếp lịch để CX/GĐCN meeting với PH.', '- **CX/GĐCN:** meeting với PH, ghi kết quả meeting.'] : [])])].filter(Boolean).join('\n');
 }
 
 /** Cùng câu của {@link moTaViPham}, đếm theo các vi phạm ĐANG TÍCH ở panel Xử lý (`ngay` bất kì thứ tự). */

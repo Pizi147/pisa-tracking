@@ -119,7 +119,7 @@ export type CoordinationKind = (typeof COORDINATION_KINDS)[number];
 /** N509 (chủ SP 26/12): mọi buổi họp SOS gặp HV. Mã cũ `cx_meeting_family` chỉ còn trong dữ liệu: so, đọc cấu hình và hiện như `cx_meeting_student`. */
 export const maViecHop = (kind: string): string => (kind === 'cx_meeting_family' ? 'cx_meeting_student' : kind);
 /** N509: tên hai phần của buổi họp, một nguồn cho mọi nơi ghi tên việc / tên bước — họp SOS gặp HV, họp vi phạm gặp PH. Tên nhóm và bộ lọc giữ "Xếp lịch họp", "Kết quả họp". */
-const TEN_HOP = { xep_lich: [t('Xếp lịch họp với HV'), t('Xếp lịch họp với PH')], ket_qua: [t('Kết quả họp với HV'), t('Kết quả họp với PH')] } as const;
+const TEN_HOP = { xep_lich: [t('Xếp lịch meeting với HV'), t('Xếp lịch meeting với PH')], ket_qua: [t('Kết quả meeting với HV'), t('Kết quả meeting với PH')] } as const;
 export const tenHop = (phan: 'xep_lich' | 'ket_qua', viPham: boolean): string => TEN_HOP[phan][viPham ? 1 : 0];
 export const gopMaHop = (ds: readonly string[]): string[] => [...new Set(ds.map(maViecHop))];
 /** N434: việc GVCN "Chọn bước SOS" lúc SOS chốt — KHÔNG thuộc `COORDINATION_KINDS` (không phải bước, không chọn được ở "+ Thêm việc"). */
@@ -137,8 +137,8 @@ export const NHAN_VIEC_GOC: Record<CoordinationKind, string> = {
   talk_family: t('Trao đổi với PH'),   // N126 ⑰: một tên; nguồn "Phối hợp SOS · MTn" ở `veGiBaoPh`
   gvcn_meeting: t('GVCN meeting với HV'),
   /* EN-e: cùng tên ở Công việc (K3-38: "sau Mock" tách khỏi Meeting CX/GĐCN của Ý thức). */
-  cx_meeting_student: t('Meeting CX/GĐCN (sau Mock) · {x}', { x: 'HV' }),
-  cx_meeting_family: t('Meeting CX/GĐCN (sau Mock) · {x}', { x: 'HV' }),   // N509
+  cx_meeting_student: t('Meeting CX/GĐCN với HV (sau Mock)'),
+  cx_meeting_family: t('Meeting CX/GĐCN với HV (sau Mock)'),   // N509
   other: t('Khác'),
   bao_ph_tvv: t('Trao đổi với PH về kết quả Test'),
 };
@@ -317,7 +317,7 @@ export const COORDINATION_REMOVE_REASON_LABEL: Record<CoordinationRemoveReason, 
   system_bang_doi: t('Luật mới: SOS 2–3 không còn việc này'),
   system_ket_thuc_lo_trinh: t('Kết thúc lộ trình'),   // Q-RL3
   system_luu_tru: t('Học viên vào Lưu trữ'),   // chủ SP 26/11
-  system_huy_hop: t('Huỷ họp'),   // PR-B: Meeting CX/GĐCN — khung theo hai phần Meeting
+  system_huy_hop: t('Huỷ meeting'),   // PR-B: Meeting CX/GĐCN — khung theo hai phần Meeting
   system_thi_gan: t('Thi thật trong 21 ngày'),   // N165 + N170: GVCN Khôi phục = thêm tay
   system_qua_han_30: t('Quá hạn > 30 ngày — tự đóng'),   // N203
   system_don_qua_han: t('Dọn quá hạn > 30 ngày (10/12)'),   // N203

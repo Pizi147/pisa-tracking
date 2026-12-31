@@ -243,7 +243,7 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
   check('N126 ⑪ · một việc không ghi hai lần cùng một chữ ("Tình hình học  Tình hình học tập"); "vào {tuần}" không cụt', () => {
     const chu = (it: any) => shared.chuDuTen(shared.tenViecDu({ key: 'x:1', studentName: 'Lê An', ...it }));
     assert(chu({ group: 'yt_hoi_tinh_hinh', tieuDe: 'Tình hình học tập · Lê An', contextLabel: 'Tình hình học tập' }) === 'Tình hình học tập', 'tình hình học tập');
-    assert(chu({ group: 'meeting_xep_lich', tieuDe: 'Xếp lịch họp CX/GĐCN · Lê An', phu: 'MT2' }) === 'Xếp lịch họp với HV · SOS · MT2', 'xếp lịch họp');
+    assert(chu({ group: 'meeting_xep_lich', tieuDe: 'Xếp lịch meeting CX/GĐCN · Lê An', phu: 'MT2' }) === 'Xếp lịch meeting với HV · SOS · MT2', 'xếp lịch meeting');
     const s = doc('web/src/modules/congViec/DanhSachViec.tsx');
     /* ⑪ (rà 10 vai × mọi nhóm): "vào W4 SEP" không bị tách tuần thành mẩu cụt "vào" (dòng Nhận thông tin · Chuyển lớp). */
     assert(s.includes('const vao = /^(?:vào|từ|from) (W[1-5] [A-Z]{3}(?: \\d{4})?(?:, W[1-5]'), 'xepTin tách "vào {tuần}" thành mẩu cụt / lặp tuần');

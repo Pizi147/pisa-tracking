@@ -384,16 +384,16 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   },
   /* B5-04 (N237 ⑤): việc sinh khi GĐCN/CX ghi kết quả họp (lượt không có Trao đổi với PH riêng) — TVV báo PH kết quả buổi họp. */
   phoi_hop_tvv: {
-    label: 'Trao đổi với PH · Meeting CX/GĐCN',
-    hint: 'Meeting CX/GĐCN (sau Mock) đã có kết quả — báo PH kết quả buổi họp và ghi lại. HV chưa có TVV thì Lead TVV chi nhánh báo; không có Lead TVV thì Head gán TVV.',   // N164: GVCN không báo PH (N72 ⑤, N76b)
+    label: 'Trao đổi với PH · Meeting CX/GĐCN với HV',
+    hint: 'Meeting CX/GĐCN với HV (sau Mock) đã có kết quả — báo PH kết quả meeting và ghi lại. HV chưa có TVV thì Lead TVV chi nhánh báo; không có Lead TVV thì Head gán TVV.',   // N164: GVCN không báo PH (N72 ⑤, N76b)
   },
   meeting_xep_lich: {
-    label: 'Xếp lịch họp',
-    hint: 'Xếp lịch để GĐCN/CX gặp HV (SOS) hoặc CX/GĐCN gặp PH (vi phạm), ghi kết quả rồi bấm Hoàn thành. Chi nhánh chưa có BPXL thì TVV của HV xếp.',
+    label: 'Xếp lịch meeting',
+    hint: 'Xếp lịch để GĐCN/CX meeting với HV (SOS) hoặc CX/GĐCN meeting với PH (vi phạm), ghi kết quả rồi bấm Hoàn thành. Chi nhánh chưa có CVXL thì TVV của HV xếp.',
   },
   meeting_ket_qua: {
-    label: 'Kết quả họp',
-    hint: 'Ghi kết quả buổi họp rồi bấm Hoàn thành. Họp SOS với HV: mặc định GĐCN, rồi CX. Họp vi phạm với PH: mặc định CX toàn hệ thống, rồi CX chi nhánh, rồi GĐCN. GĐCN / Head / Quản trị đổi được sang GĐCN hoặc CX. TVV cũng ghi được. Chi nhánh chưa có GĐCN / CX thì Head ghi.',   // N164 ③
+    label: 'Kết quả meeting',
+    hint: 'Ghi kết quả meeting rồi bấm Hoàn thành. Meeting SOS với HV: mặc định GĐCN, rồi CX. Meeting vi phạm với PH: mặc định CX toàn hệ thống, rồi CX chi nhánh, rồi GĐCN. GĐCN / Head / Quản trị đổi được sang GĐCN hoặc CX. TVV cũng ghi được. Chi nhánh chưa có GĐCN / CX thì Head ghi.',   // N164 ③
   },
   nhan_tin: {
     label: 'Nhận thông tin',

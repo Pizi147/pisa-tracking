@@ -1517,6 +1517,9 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
   /* PR-B (30/10): chụp lại GVBM toi · QL / QT tat-ca · QT tat-ca cn · GVS toi — đổi CÓ CHỦ Ý (luật chủ SP 30/10 "Cùng GV · không cần bàn giao"): seed kịch bản 6
      MB FOU 23 → lớp đích cùng GV mọi môn, nên mất các việc "Bàn giao môn …" của GVBM và chữ "chờ môn …" ở việc GVCN. So JSON origin/main ↔ nhánh: lệch CHỈ các dòng đó. */
   const ANH: Record<string, string> = {
+    /* Đợt 76d (N584, N592 ⑦): chụp lại 4 băm (7 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ chữ: "họp" → "meeting", "Meeting CX/GĐCN (sau Mock) · HV" → "Meeting CX/GĐCN với HV (sau Mock)", người làm "BPXL" → "CVXL".
+       So JSON ×3 nền 83928f5b4 ↔ nhánh, 11 góc: cùng khoá, cùng dòng, cùng thứ tự; đổi ngược các chữ đó thì trùng từng dòng.
+       Trước: QL toi adcc142c3e7aaa4e · QL tat-ca 836175f9e4455e5b · QT tat-ca 73b5ca71da36e2b9 · QT tat-ca cn 6aaac02cca195a61 */
     /* Đợt 76 (bản ghép 76a, 76b, 76c, 77b, 77d, 78a): chụp lại 4 băm (7 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ do 76b mục 4 (N581 câu 6): tài khoản đo Lead TVV MB tạo sau seed (`veLeadMoi`)
        nên 4 việc Trao đổi với PH Head giữ tạm (HV chưa có TVV) sang Lead: rời 'QL toi' (2 dòng), ở ba góc "tat-ca" đổi người giữ, nút "Gán TVV" → "Ghi báo PH", câu "TVV báo PH" → "Lead TVV báo PH".
        So JSON ×3 nền 03537e5c2 ↔ bản ghép, từng việc, từng trường: ngoài 4 việc đó `items`, `dong` trùng từng ký tự, đúng thứ tự; Công việc của Lead thêm đúng 4 việc ấy. Đã kiểm: tắt `veLeadMoi` trong
@@ -1820,7 +1823,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        lệch CHỈ mất dòng hai việc và số đếm của chúng. Trước: QL toi 2b189e6698f14735, GVCN toi ab6fe13f033d134c, GVCN_THUONG toi ab6fe13f033d134c, QL tat-ca 9182b5f8f132b4bc, QT tat-ca ce4f9e7d852c4c62, QT tat-ca cn e67d972ef2964de0, QL gvcn ab138e72f6660c3a */
     /* Đợt 39a-3 (N479–N515, `ten-viec.md`): chụp lại 8 băm, ba góc khác giữ. Đổi CÓ CHỦ Ý ở tên việc: Nhận thông tin ghi đầu việc và lớp cũ (thêm `lopCu`), Xếp lịch họp / Kết quả họp có `ten`, Kết quả họp bỏ `bac`
        "Meeting CX/GĐCN", việc con SOS có `attemptNo`, dòng Chuyển lớp gộp cả HV khác tuần vào (khoá bỏ `|t{ngày}`). Đã so JSON từng trường gốc e657056 ↔ nhánh trên dữ liệu mẫu, mọi tài khoản: không mất việc nào, không lệch trường khác. */
-    'QL toi': 'adcc142c3e7aaa4e', 'QT toi': '22e838979d9b6730', 'GVCN toi': '111926b5440699f6', 'GVBM toi': 'e631f762cad57936',
+    'QL toi': 'cf597417b8680a87', 'QT toi': '22e838979d9b6730', 'GVCN toi': '111926b5440699f6', 'GVBM toi': 'e631f762cad57936',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
@@ -1872,8 +1875,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Trước: QL toi 0947db62e767fc33 · QL tat-ca 463c7240a17ca82a · QT tat-ca 17ecf6994070878e · QT tat-ca cn 06281fae9b366c62 */
     /* Đợt 39a-3 (PTA rà 27/12): chụp lại 3 băm (8 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ thêm `sos` (mức SOS) ở dòng Trao đổi với PH · SOS, theo khung v75. Đã kiểm: bỏ trường đó
        trong bản build → cả 11 băm trùng ảnh trước (tocDo EXIT 0). Trước: QL tat-ca 76d2e92973d58cb7 · QT tat-ca 9836c89b68db2c71 · QT tat-ca cn 0cd218a43edff850 */
-    'GVCN_THUONG toi': '111926b5440699f6', 'ADMIN toi': 'b7c48c00b32fcd6f', 'QL tat-ca': '836175f9e4455e5b', 'QT tat-ca': '73b5ca71da36e2b9',
-    'QT tat-ca cn': '6aaac02cca195a61', 'QL gvcn': 'f0142e5582103db7', 'GVS toi': '6f22ecfc4f40ff8d',
+    'GVCN_THUONG toi': '111926b5440699f6', 'ADMIN toi': 'b7c48c00b32fcd6f', 'QL tat-ca': 'e1df2d7288f85381', 'QT tat-ca': '4bb46c2312054e44',
+    'QT tat-ca cn': '6f46951be61e5852', 'QL gvcn': 'f0142e5582103db7', 'GVS toi': '6f22ecfc4f40ff8d',
     /* Đợt 36c (N487 ⑥, chủ SP 25/12 "Phải gán TVV thôi"): chụp lại 4 băm (QL toi, QL / QT tat-ca, QT tat-ca cn; 7 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ `actionLabel` của việc báo PH Head giữ
        vì HV chưa có TVV: "Ghi báo PH" / "Ghi KQ" → "Gán TVV". Đã kiểm: bỏ đúng nhãn đó trong bản build → cả 11 băm trùng ảnh trước (TD4-a ✓).
        Trước: QL toi f213dd6f1d339479 · QL tat-ca 2848ef27e6abca89 · QT tat-ca 7d9769d8bd410bb5 · QT tat-ca cn 7dac9546a211db3f (giá trị mới thay tại chỗ ở các dòng băm phía trên)

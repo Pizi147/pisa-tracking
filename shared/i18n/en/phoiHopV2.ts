@@ -6,8 +6,8 @@ export const EN_PHOI_HOP_V2 = {
   'Ghi': 'Record',
   'Ghi KQ': 'Record result',
   'Mở việc của {ten}': 'Open the task for {ten}',
-  'Trao đổi với PH · Meeting CX/GĐCN': 'Parent call · CX/Head meeting',
-  'Trao đổi với PH · Kết quả họp': 'Parent call · Meeting result',
+  'Trao đổi với PH · Meeting CX/GĐCN với HV': 'Parent call · CX/Head meeting with student',
+  'Trao đổi với PH · Kết quả meeting': 'Parent call · Meeting result',
   '{n} HV cần báo': '{n} students to inform',
   '{n} HV cần làm': '{n} students to do',
   'GVCN xác nhận': 'Core teacher confirmed',
@@ -20,7 +20,6 @@ export const EN_PHOI_HOP_V2 = {
   'Cần báo gia đình gì': 'What to tell the family',
   'Đã trao đổi gì, HV / gia đình phản hồi gì, hẹn gì': 'What was discussed, how the student / family responded, what was agreed',
   'Nội dung ít nhất {n} ký tự.': 'Content: at least {n} characters.',
-  'Meeting CX/GĐCN (sau Mock)': 'CX/Head meeting (after Mock)',
   'Sửa hạn…': 'Change due date…',
   'Chờ bạn báo PH': 'Waiting for your parent call',
 } satisfies Record<string, Dich>;

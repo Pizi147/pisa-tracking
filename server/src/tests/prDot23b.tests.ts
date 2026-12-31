@@ -68,15 +68,15 @@ export async function runPrDot23bTests(t: YThucTestKit) {
 
   // ---------------------------------------------------------------- cauDong: tin của bạn
   const cb = (loai: string, o: Record<string, unknown>) => tin({ loai, cua_ban: 1, ...o });
-  bang('giao', [cb('giao', { ...HAN, ...MQ, lop: 'FT 214', title: 'Việc mới · Ghi kết quả họp · Trần Gia Hân · hạn 24/12' })], '**Minh Quân** giao bạn | Ghi kết quả họp · Trần Gia Hân | FT 214 · hạn hôm nay(hom-nay)', 'cong/nhan');
-  bang('giao, hạn có giờ hôm nay', [cb('giao', { ...HAN, ...MQ, title: 'Việc mới · Ghi kết quả họp · Trần Gia Hân', body: 'hạn 17:00 24/12/26' })], '**Minh Quân** giao bạn | Ghi kết quả họp · Trần Gia Hân | hạn 17:00 hôm nay(hom-nay)');
-  bang('giao, không rõ người giao', [cb('giao', { ...HAN, title: 'Việc mới · Ghi kết quả họp · Trần Gia Hân' })], 'Việc mới | Ghi kết quả họp · Trần Gia Hân');
+  bang('giao', [cb('giao', { ...HAN, ...MQ, lop: 'FT 214', title: 'Việc mới · Ghi kết quả meeting · Trần Gia Hân · hạn 24/12' })], '**Minh Quân** giao bạn | Ghi kết quả meeting · Trần Gia Hân | FT 214 · hạn hôm nay(hom-nay)', 'cong/nhan');
+  bang('giao, hạn có giờ hôm nay', [cb('giao', { ...HAN, ...MQ, title: 'Việc mới · Ghi kết quả meeting · Trần Gia Hân', body: 'hạn 17:00 24/12/26' })], '**Minh Quân** giao bạn | Ghi kết quả meeting · Trần Gia Hân | hạn 17:00 hôm nay(hom-nay)');
+  bang('giao, không rõ người giao', [cb('giao', { ...HAN, title: 'Việc mới · Ghi kết quả meeting · Trần Gia Hân' })], 'Việc mới | Ghi kết quả meeting · Trần Gia Hân');
   bang('viec_moi', [cb('viec_moi', { ...ANH, ...MQ, lop: 'FT 214', han: '2026-12-26', title: 'Việc mới · Trao đổi với PH · Vũ Đức Anh' })], 'Việc mới | Trao đổi với PH · Vũ Đức Anh | FT 214 · hạn 26/12/26', 'cong/nhan');
   bang('viec_moi, hạn đã qua', [cb('viec_moi', { ...ANH, han: '2026-12-23', title: 'Việc mới · Trao đổi với PH · Vũ Đức Anh' })], 'Việc mới | Trao đổi với PH · Vũ Đức Anh | hạn 23/12/26(qua)');
-  bang('den_luot', [cb('den_luot', { ...HAN, title: 'Đến lượt bạn · Kết quả họp · Trần Gia Hân' })], 'Đến lượt bạn | Kết quả họp · Trần Gia Hân', 'cong/nhan');
-  bang('den_luot, chốt', [cb('den_luot', { title: 'Bạn sẽ chốt: Họp lớp FT 214' })], 'Đến lượt bạn | Họp lớp FT 214');
+  bang('den_luot', [cb('den_luot', { ...HAN, title: 'Đến lượt bạn · Kết quả meeting · Trần Gia Hân' })], 'Đến lượt bạn | Kết quả meeting · Trần Gia Hân', 'cong/nhan');
+  bang('den_luot, chốt', [cb('den_luot', { title: 'Bạn sẽ chốt: Meeting lớp FT 214' })], 'Đến lượt bạn | Meeting lớp FT 214');
   bang('con_xong', [cb('con_xong', { ...LONG, title: 'Mọi việc con đã xong · SOS 2 · Phạm Bảo Long' })], 'Việc con đã xong | SOS 2 · Phạm Bảo Long', 'cong/nhan');
-  bang('xin_han', [cb('xin_han', { ...HAN, ...LP, title: 'Đề nghị hạn mới · Ghi kết quả họp · Trần Gia Hân', body: 'PH bận tuần này' })], '**Lan Phương** đề nghị hạn mới | Ghi kết quả họp · Trần Gia Hân |  | «PH bận tuần này»');
+  bang('xin_han', [cb('xin_han', { ...HAN, ...LP, title: 'Đề nghị hạn mới · Ghi kết quả meeting · Trần Gia Hân', body: 'PH bận tuần này' })], '**Lan Phương** đề nghị hạn mới | Ghi kết quả meeting · Trần Gia Hân |  | «PH bận tuần này»');
   bang('qua_han_toi', [cb('qua_han_toi', { ...HAN, title: 'Quá hạn · Gọi PH · Trần Gia Hân' })], 'Quá hạn từ hôm nay | Gọi PH · Trần Gia Hân', 'dong_ho/do');
   bang('hv_vao', [cb('hv_vao', { ...NAM, lop: 'FT 214', kind: 'transfer_in', title: 'Hoàng Nhật Nam chuyển vào lớp FT 214', body: 'Từ FT 109 · Học tiếp sau thi' })], 'HV mới vào lớp | Hoàng Nhật Nam | Từ FT 109 · FT 214 · Học tiếp sau thi', 'nguoi/nhan');
   bang('sap_nhan', [cb('sap_nhan', { kind: 'sap_nhan', title: 'Sắp nhận 2 HV vào lớp FT 214', body: 'Từ FT 109 · vào lớp từ W5 DEC', hv: [NAM.hv[0], ANH.hv[0]] })], 'HV sắp chuyển tới | Hoàng Nhật Nam, Vũ Đức Anh | Từ FT 109 · vào FT 214 · W5 DEC', 'nguoi/nhan');
@@ -120,15 +120,15 @@ export async function runPrDot23bTests(t: YThucTestKit) {
   const ph = (h: any, o = {}) => db('bao_ph', { ...h, ...TH, lop: 'FT 214', title: `Có kết quả · Trao đổi với PH · Vi phạm · Report 1 · ${h.ten_hv}`, body: 'PH đã nhận thông tin', ...o });
   bang('bao_ph một HV', [ph(HAN)], '**Trần Gia Hân** đã trao đổi với PH |  | Thu Hà · FT 214', 'xong/la');
   bang('bao_ph gộp', [ph(HAN), ph(LONG)], '**2 HV** đã trao đổi với PH |  | Thu Hà · FT 214', 'xong/la');
-  const xg = (h: any, o = {}) => db('xong', { ...h, ...TH, lop: 'FT 214', title: `Xong · BPXL nhận thông tin · ${h.ten_hv}`, ...o });
-  bang('xong một', [xg(HAN)], '**BPXL nhận thông tin** đã xong |  | Thu Hà · Trần Gia Hân · FT 214', 'xong/la');
+  const xg = (h: any, o = {}) => db('xong', { ...h, ...TH, lop: 'FT 214', title: `Xong · CVXL nhận thông tin · ${h.ten_hv}`, ...o });
+  bang('xong một', [xg(HAN)], '**CVXL nhận thông tin** đã xong |  | Thu Hà · Trần Gia Hân · FT 214', 'xong/la');
   bang('xong gộp đếm việc', [xg(HAN), xg(HAN), xg(LONG, { lop: 'FT 118', ...MQ })], '**3 việc** đã xong |  | 2 người · 2 lớp');
   bang('dung một', [db('dung', { ...HAN, ...TH, lop: 'FT 214', title: 'Dừng hẳn · Trao đổi với PH · Trần Gia Hân' })], '**Trao đổi với PH** đã dừng |  | Thu Hà · Trần Gia Hân · FT 214', 'dung/vang');
   bang('doi_nguoi gộp', [db('doi_nguoi', { ...HAN, title: 'Đổi người phụ trách · Gọi PH · Trần Gia Hân' }), db('doi_nguoi', { ...LONG, title: 'Đổi người phụ trách · Gọi PH · Phạm Bảo Long' })], '**2 việc** đổi người phụ trách', 'doi/nhan');
-  bang('hop_kq một', [db('hop_kq', { ...LONG, ...LP, lop: 'FT 118', title: 'Có kết quả · Họp phụ huynh · Phạm Bảo Long' })], '**Họp phụ huynh** đã có kết quả |  | Lan Phương · Phạm Bảo Long · FT 118', 'lich/nhan');
-  bang('hop_kq gộp', [db('hop_kq', { ...LONG }), db('hop_kq', { ...HAN })], '**2 cuộc họp** đã có kết quả');
-  bang('hop_doi gộp', [db('hop_doi', { ...LONG }), db('hop_doi', { ...HAN })], '**2 cuộc họp** đổi lịch');
-  bang('hop_huy gộp', [db('hop_huy', { ...LONG }), db('hop_huy', { ...HAN })], '**2 cuộc họp** đã huỷ');
+  bang('hop_kq một', [db('hop_kq', { ...LONG, ...LP, lop: 'FT 118', title: 'Có kết quả · Meeting phụ huynh · Phạm Bảo Long' })], '**Meeting phụ huynh** đã có kết quả |  | Lan Phương · Phạm Bảo Long · FT 118', 'lich/nhan');
+  bang('hop_kq gộp', [db('hop_kq', { ...LONG }), db('hop_kq', { ...HAN })], '**2 meeting** đã có kết quả');
+  bang('hop_doi gộp', [db('hop_doi', { ...LONG }), db('hop_doi', { ...HAN })], '**2 meeting** đổi lịch');
+  bang('hop_huy gộp', [db('hop_huy', { ...LONG }), db('hop_huy', { ...HAN })], '**2 meeting** đã huỷ');
   const qh = (h: any) => db('qua_han', { ...h, kind: 'qua_han', title: `Việc quá hạn ≥ 7 ngày · ${h.ten_hv}`, body: 'Việc vẫn của người giữ — đã vào Đang theo dõi của bạn.' });
   bang('qua_han gộp', [qh(HAN), qh(LONG)], '**2 việc** quá hạn, đã vào Đang theo dõi', 'dong_ho/do');
   bang('qua_han ở tab Đang theo dõi', [qh(HAN), qh(LONG)], '**2 việc** quá hạn', undefined, true);
@@ -207,7 +207,7 @@ export async function runPrDot23bTests(t: YThucTestKit) {
   bang('bao_ph một HV, tin TVV đã báo PH', [ph(HAN, { title: `TVV đã báo PH vi phạm · RP 1.1 · ${HAN.ten_hv}` })], '**Trần Gia Hân** đã trao đổi với PH |  | Thu Hà · FT 214', 'xong/la');
   check('D23b trải · khác lớp thì ghi lớp; một tin nhiều HV ra nhiều hàng, chỉ hàng đầu có nút đánh dấu', () => {
     const r = hangTrai(gopTin([xg(HAN), xg(LONG, { lop: 'FT 118' })], true)[0]);
-    assert(r.some((x: any) => x.chu === 'BPXL nhận thông tin · FT 118'), JSON.stringify(r.map((x: any) => x.chu)));
+    assert(r.some((x: any) => x.chu === 'CVXL nhận thông tin · FT 118'), JSON.stringify(r.map((x: any) => x.chu)));
     const v = hangTrai(gopTin([vp(LONG, { hv: [LONG.hv[0], HAN.hv[0]] })], true)[0]);
     assert(v.length === 2 && v[0].dau && !v[1].dau && new Set(v.map((x: any) => x.khoa)).size === 2, JSON.stringify(v.map((x: any) => [x.ten, x.dau])));
   });

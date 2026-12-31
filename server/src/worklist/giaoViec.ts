@@ -525,7 +525,7 @@ export const vaiQuanLyLam = (p: Principal, branchId: number | null, giu: readonl
   || (branchId !== null && laLeadTvvO(p, branchId) && giu.some((u) => !!u && tvvConVai(u, branchId)));
 const laLeadTvvO = (p: Principal, branchId: number | null) => p.grants.some((g) => laVaiThat(g, VAI_LEAD_TVV) && (g.branchId === null || g.branchId === branchId));
 /** Lý do 403 khi Lead TVV bị chặn (thay câu chung — nói đúng luật N141). */
-export const LY_DO_LEAD_TVV = 'Lead TVV chỉ làm thay việc của TVV trong chi nhánh mình — việc của GV, BPXL hoặc Head nhờ Head chi nhánh.';
+export const LY_DO_LEAD_TVV = 'Lead TVV chỉ làm thay việc của TVV trong chi nhánh mình — việc của GV, CVXL hoặc Head nhờ Head chi nhánh.';
 export const lyDoChan = (p: Principal, branchId: number | null, chung: string) => (p.grants.some((g) => laVaiThat(g, VAI_LEAD_TVV)) && !vaiHeadQt(p, branchId) ? LY_DO_LEAD_TVV : chung);
 /** Head / GĐCN (roleKey manager) / Quản trị có grant ở chi nhánh của việc — không CX, Lead TVV. */
 export const vaiHeadQt = (p: Principal, branchId: number | null) =>
@@ -932,7 +932,7 @@ export function donViec(loai: LoaiTheoDoi, ids: readonly number[]): void {
 export type SuKien = 'giao' | 'han' | 'ket_qua' | 'bo' | 'tien_do' | 'xong' | 'dung' | 'khan' | 'doi_ket_qua' | 'khoi_phuc_hop' | 'huy_cha' | 'sua' | 'binh_luan';
 const NHAN_SU_KIEN: Record<SuKien, string> = { giao: 'Đổi người phụ trách', han: 'Đổi hạn', ket_qua: 'Có kết quả', bo: 'Đã bỏ việc',
   tien_do: 'Cập nhật tiến độ', xong: 'Xong', dung: 'Dừng hẳn', khan: 'Khẩn cấp',   // VH-1: ba sự kiện của việc Vận hành
-  doi_ket_qua: 'Đổi kết quả', khoi_phuc_hop: 'Khôi phục họp',
+  doi_ket_qua: 'Đổi kết quả', khoi_phuc_hop: 'Khôi phục meeting',
   huy_cha: 'Việc chính đã huỷ', sua: 'Đã sửa', binh_luan: 'Bình luận' };
 /**
  * PR-TB2 (N209 mục 4.4): nhóm tin theo sự kiện — [người phụ trách, người theo dõi]. Đổi hạn / tiến độ chỉ là nhật ký với người theo dõi.
@@ -1310,7 +1310,7 @@ export function doiPhuTrach(p: Principal, loai: LoaiGiao, id: number, body: { us
   const v = docViec(loai, id);
   requireDoc(p, v);   // rà #2792 P2: cổng đọc TRƯỚC khi ghi
   if (!conSua(v)) throw badRequest('Việc đã bỏ — khôi phục việc trước khi đổi người phụ trách.');
-  if (!coTheDoiNguoi(p, v)) throw forbidden(lyDoChan(p, v.branchId, laKetQuaHop(v) ? 'Chỉ GĐCN, Head hoặc Quản trị của chi nhánh đổi được người ghi kết quả họp.'
+  if (!coTheDoiNguoi(p, v)) throw forbidden(lyDoChan(p, v.branchId, laKetQuaHop(v) ? 'Chỉ GĐCN, Head hoặc Quản trị của chi nhánh đổi được người ghi kết quả meeting.'
     : 'Chỉ người đang phụ trách, Head, Quản trị hoặc CX của chi nhánh đổi được người phụ trách.'));
   const CHAM = 'Người phụ trách vừa được người khác đổi — mở lại việc để xem.';
   if ((body.phuTrachCu == null || body.phuTrachCu === '' ? null : Number(body.phuTrachCu)) !== v.pt) throw conflict(CHAM);
@@ -2548,7 +2548,7 @@ export function baoHopBo(cot: CotHop, id: number, chuaXep = false): void {
   for (const x of ds) {
     const v = docViec('meeting', x.id);
     for (const u of v.phuTrach) if (u !== boi && !tin.has(u)) {
-      tin.set(u, { nhom: 'biet', userId: u, kind: 'giao_viec', title: `Huỷ họp · ${v.row.full_name}`, body: xep.ngay_gio ? `Lịch đã xếp: ${chuNgayGio(xep.ngay_gio)}` : null,
+      tin.set(u, { nhom: 'biet', userId: u, kind: 'giao_viec', title: `Huỷ meeting · ${v.row.full_name}`, body: xep.ngay_gio ? `Lịch đã xếp: ${chuNgayGio(xep.ngay_gio)}` : null,
         entityType: 'student', entityId: v.studentId, dedupKey: khoaHopBo(cot, id), duong: duongTinViec('meeting', x.id, true) });
     }
   }
@@ -2571,15 +2571,15 @@ export function xongPhanMeeting(p: Principal, id: number, body: { ngayGio?: unkn
   const v = o.v ?? docViec('meeting', id);
   requireDoc(p, v);   // AU-2111 P0-01: TRƯỚC khi ghi (TVV của em đã đổi vai vẫn qua `coTheGhi`)
   if (v.row.trang_thai === 'bo' && buocVeTam(v.row.phoi_hop_id)) throw loiVeTam();
-  if (v.row.trang_thai === 'bo') throw badRequest(v.row.xu_ly_id ? 'Họp đã huỷ hoặc lần xử lý không còn hiệu lực — phần này chỉ xem.' : 'Meeting đã đưa về Cần xử lý — phần này chỉ xem.');
-  if (!coTheLamMeeting(p, v)) throw forbidden(lyDoChan(p, v.branchId, v.row.phan === 'ket_qua' ? 'Chỉ GĐCN, CX, TVV của HV hoặc Head ghi được kết quả họp.' : 'Chỉ BPXL, người được giao hoặc Head xếp được lịch họp.'));
+  if (v.row.trang_thai === 'bo') throw badRequest(v.row.xu_ly_id ? 'Meeting đã huỷ hoặc lần xử lý không còn hiệu lực — phần này chỉ xem.' : 'Meeting đã đưa về Cần xử lý — phần này chỉ xem.');
+  if (!coTheLamMeeting(p, v)) throw forbidden(lyDoChan(p, v.branchId, v.row.phan === 'ket_qua' ? 'Chỉ GĐCN, CX, TVV của HV hoặc Head ghi được kết quả meeting.' : 'Chỉ BPXL, người được giao hoặc Head xếp được lịch meeting.'));
   const ketQua = chuTuDo(body.ketQua, 'Kết quả', TRAN_CHU_DAI);
   /* Đợt 3 · e (PTA 22/12): Kết quả họp theo mẫu Trao đổi với PH — không xong khi chưa ghi Kết quả (chữ web: "Còn thiếu Kết quả ↑"). */
   if (v.row.phan === 'ket_qua' && !(ketQua ?? v.row.ket_qua ?? '').trim()) throw badRequest('Còn thiếu Kết quả.');
   let ngayGio: string | null = body.ngayGio === undefined ? v.row.ngay_gio ?? null : null;   // PR-C: panel không còn ô Ngày / Giờ — không gửi thì giữ lịch đã có
   if (v.row.phan === 'xep_lich' && body.ngayGio != null && body.ngayGio !== '') {
     const m = NGAY_GIO.exec(String(body.ngayGio).trim());
-    if (!m || !isIsoDate(m[1]) || (m[2] && (Number(m[2]) > 23 || Number(m[3]) > 59))) throw badRequest('Ngày giờ họp không hợp lệ (ngày YYYY-MM-DD, giờ HH:MM).');
+    if (!m || !isIsoDate(m[1]) || (m[2] && (Number(m[2]) > 23 || Number(m[3]) > 59))) throw badRequest('Ngày giờ meeting không hợp lệ (ngày YYYY-MM-DD, giờ HH:MM).');
     ngayGio = m[0];
   }
   const sua = v.row.trang_thai === 'xong';
@@ -2600,7 +2600,7 @@ export function xongPhanMeeting(p: Principal, id: number, body: { ngayGio?: unkn
     if (!sua) {
       /* N312 ②: người giữ Kết quả họp cũng nhận tin; việc đó còn mở → tin mở thẳng việc của họ, không thì việc Xếp lịch họp. */
       const kq = v.row.phan === 'xep_lich' ? phanHop(v, 'ket_qua') : null;
-      baoTheoDoi('meeting', id, p.userId, { suKien: 'ket_qua', tieuDe: v.tieuDe, chiTiet: [ngayGio ? `Họp ${chuNgayGio(ngayGio)}` : null, ketQua].filter(Boolean).join(' · ') || 'Hoàn thành',
+      baoTheoDoi('meeting', id, p.userId, { suKien: 'ket_qua', tieuDe: v.tieuDe, chiTiet: [ngayGio ? `Meeting ${chuNgayGio(ngayGio)}` : null, ketQua].filter(Boolean).join(' · ') || 'Hoàn thành',
         khoa: aid, studentId: v.studentId, them: [...(kq?.phuTrach ?? []), ...(v.row.phan === 'ket_qua' ? themMacDinh(v) : [])],   // N312 ②: Xếp lịch họp xong chỉ báo người giữ Kết quả họp + GVCN
         ...(kq?.row.trang_thai === 'mo' ? { duongNguoi: new Map(kq.phuTrach.map((u) => [u, duongTinViec('meeting', kq.id, true, u)])),
           tieuNguoi: new Map(kq.phuTrach.map((u) => [u, `Đến lượt bạn · ${kq.tieuDe}`])) } : {}),   // Đợt 3 · Việc 12: không đọc như "Có kết quả" của việc mình
@@ -2641,13 +2641,13 @@ function phanHop(v: Viec, phan: PhanMeeting): Viec | null {
 export function khoiPhucHop(p: Principal, id: number): KhoiGiaoViec {
   const v = docViec('meeting', id);
   requireDoc(p, v);
-  if (!coTheLamMeeting(p, v)) throw forbidden(lyDoChan(p, v.branchId, 'Chỉ BPXL, người được giao hoặc Head khôi phục được họp.'));
-  if (hetHieuLuc(v.row)) throw conflict('Lần xử lý không còn hiệu lực — không khôi phục họp được.');   // như `khoiPhucViecBaoPh`
+  if (!coTheLamMeeting(p, v)) throw forbidden(lyDoChan(p, v.branchId, 'Chỉ BPXL, người được giao hoặc Head khôi phục được meeting.'));
+  if (hetHieuLuc(v.row)) throw conflict('Lần xử lý không còn hiệu lực — không khôi phục meeting được.');   // như `khoiPhucViecBaoPh`
   const ds = db().prepare(`SELECT mp.id, (SELECT l.cu FROM viec_giao_lan l WHERE l.loai = 'meeting' AND l.ref_id = mp.id AND l.truong = 'huy_hop'
       AND l.id = (SELECT MAX(l2.id) FROM viec_giao_lan l2 WHERE l2.loai = 'meeting' AND l2.ref_id = mp.id AND l2.truong IN ('huy_hop', 'khoi_phuc_hop'))) AS cu
     FROM meeting_phan mp WHERE mp.${CAP_MP.replace(' AND ', ' AND mp.')} AND mp.trang_thai = 'bo'`).all(...capMp(v.row)) as { id: number; cu: string | null }[];
   const lai = ds.filter((x) => x.cu);
-  if (!lai.length) throw conflict('Họp không ở trạng thái huỷ — mở lại để xem.');
+  if (!lai.length) throw conflict('Meeting không ở trạng thái huỷ — mở lại để xem.');
   tx(() => {
     ghiLamThay(p, v);
     for (const x of lai) {
@@ -2672,11 +2672,11 @@ export function moLaiPhanMeeting(p: Principal, id: number, o: { traVe?: boolean 
   requireDoc(p, v);
   if (v.row.trang_thai !== 'xong') throw conflict('Phần này chưa hoàn thành — không có gì để hoàn tác.');
   if (!coTheLamMeeting(p, v) && !lucXongCuaToi(p, v)) throw forbidden('Bạn không hoàn tác được phần này.');
-  if (hetHieuLuc(v.row)) throw conflict('Lần xử lý không còn hiệu lực — không mở lại phần họp được.');   // như `khoiPhucHop`
+  if (hetHieuLuc(v.row)) throw conflict('Lần xử lý không còn hiệu lực — không mở lại phần meeting được.');   // như `khoiPhucHop`
   /* ponytail: N206 Q2 — Hoàn tác Xếp lịch GIỮ phần Kết quả meeting đã sinh (không gỡ việc người khác đang giữ); gỡ khi có ca thật cần.
      C-9 (N67): Kết quả meeting đã xong thì Xếp lịch họp luôn xong (tự xong) — không mở lại để khỏi hiện lại việc / quá hạn. */
   if (v.row.phan === 'xep_lich' && db().prepare(`SELECT 1 FROM meeting_phan WHERE ${CAP_MP} AND phan = 'ket_qua' AND trang_thai = 'xong'`).get(...capMp(v.row))) {
-    throw conflict('Kết quả họp đã xong nên Xếp lịch tự xong.', { tuXong: true });   // Đợt 3 · Việc 12 (PTA 21/12): đúng N67, không phải lỗi — web báo nhẹ, không "Chưa lưu."
+    throw conflict('Kết quả meeting đã xong nên Xếp lịch tự xong.', { tuXong: true });   // Đợt 3 · Việc 12 (PTA 21/12): đúng N67, không phải lỗi — web báo nhẹ, không "Chưa lưu."
   }
   tx(() => {
     ghiLamThay(p, v);
@@ -2710,7 +2710,7 @@ export type BoiCanhMeeting = { sos: number | null; ngay: string | null; gvcn: st
 /** N282: `theo` = cột neo — dòng phối hợp SOS (`phoi_hop_id`) hoặc lần xử lý vi phạm (`xu_ly_id`). */
 export function xemMeeting(p: Principal, refId: number, theo: 'phoi_hop_id' | 'xu_ly_id' = 'phoi_hop_id'): { phoiHopId: number | null; xuLyId: number | null; phan: KhoiGiaoViec[]; baoPhId: number | null; boiCanh: BoiCanhMeeting } {
   const ids = db().prepare(`SELECT id FROM meeting_phan WHERE ${theo} = ? ORDER BY CASE phan WHEN 'xep_lich' THEN 0 ELSE 1 END`).all(refId) as any[];
-  if (!ids.length) throw notFound('Meeting này chưa có phần Xếp lịch họp / Kết quả meeting.');
+  if (!ids.length) throw notFound('Meeting này chưa có phần Xếp lịch meeting / Kết quả meeting.');
   const phoiHopId = theo === 'phoi_hop_id' ? refId : null;
   /* Meeting vi phạm: Trao đổi với PH của lần là bước riêng của tuyến — panel Meeting không kèm. */
   const bp = phoiHopId ? db().prepare('SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ?').get(phoiHopId) as { id: number } | undefined : undefined;
@@ -2875,7 +2875,7 @@ export const nguoiGiuHop = (ds: string, cn: number | null, tvv: number | null | 
  * RA-2711 (rà #2290): phần Meeting CHƯA SINH (bước ○ của Tuyến) — VAI giữ phần ở chi nhánh em theo thứ tự của phần (`BAC_PHAN`) + mọi
  * người của bậc đầu còn người. Không đoán tên: người cụ thể chọn lúc sinh theo ít việc (`chonNguoiLuat`). Không ai → null (nơi gọi lùi như cũ).
  */
-export const TEN_VAI_PHAN: Record<string, string> = { [VAI_BPXL]: 'BPXL', [VAI_GDCN]: 'GĐCN', cx: 'CX' };
+export const TEN_VAI_PHAN: Record<string, string> = { [VAI_BPXL]: 'CVXL', [VAI_GDCN]: 'GĐCN', cx: 'CX' };
 export function vaiMeetingXemTruoc(phan: string, cn: number | null, viPham: boolean): { ids: number[]; ten: string } | null {
   const m = nguoiGiuVai();
   for (const k of BAC_PHAN(phan, viPham, cn)) { const ds = (m.get(k.vai) ?? []).filter((y) => y.b === k.cn); if (ds.length) return { ids: [...new Set(ds.map((y) => y.u))], ten: TEN_VAI_PHAN[k.vai] ?? k.vai }; }
@@ -3237,7 +3237,7 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
       ...(r.phan != null ? { nhomChuyenLop: nhomChuyenLopCua({ lopId: r.tao, ma: lopMoi, tuan, huong, nguon: lopCu, mau }, today) } : {}),   // Đợt 16: gộp như dòng theo luật
       key: `bao-ph:${r.id}`, group: meeting ? 'phoi_hop_tvv' : 'bao_ph_yt', urgency: r.cho ? 'normal' : urgencyOf(han, today),   /* `quaHanBaoPh`: đang chờ GV sửa không quá hạn */ contextLabel: meeting ? null : ve,
       ...dongCauPh(cau, today, aiBaoPh(ownerId, null, true)),
-      tieuDe: meeting ? `Trao đổi với PH · Meeting CX/GĐCN · ${r.full_name}` : `Trao đổi với PH · ${ve} · ${r.full_name}`, phu: meeting ? null : `Trao đổi với PH · ${ve}`,
+      tieuDe: meeting ? `Trao đổi với PH · Meeting CX/GĐCN với HV · ${r.full_name}` : `Trao đổi với PH · ${ve} · ${r.full_name}`, phu: meeting ? null : `Trao đổi với PH · ${ve}`,
       actionLabel: meeting ? 'Ghi KQ' : 'Ghi báo PH', href: duongHoSoHocVien(r.student_id, { tab: 'y-thuc', ...(meeting ? { sub: 'phoi-hop' } : {}) }),
       due: han, statusLabel: r.cho ? nhanChoSua(r.cho === 'gvcn') : CHUA_HT, viecId: r.id, ...(r.vai_id ? { sos: r.vai_id } : {}), ...(r.cho ? { choGvSua: true } : {}),
     };
@@ -3280,7 +3280,7 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
   const sos = r.so_lan == null ? null : Number(r.so_lan);
   return { ...chung, key: `${xep ? 'meeting_xep_lich' : 'meeting_ket_qua'}:${r.id}`, group: xep ? 'meeting_xep_lich' : 'meeting_ket_qua', urgency: urgencyOf(han, today),
     /* PR-E (N63 ⑤, N298 ⑤): Meeting vi phạm — Xếp lịch họp (BPXL) không mang tên bậc ở trường nào; ghi kết quả (GĐCN / CX) có nhãn bậc. */
-    attemptId: null, contextLabel: !r.th_id ? tenViec(r.kind) : xep ? null : nhanLoaiXuLy(r.kind, r.ten), ...(r.th_id && !xep && /^(RP|WL)/.test(nhanLoaiXuLy(r.kind, r.ten)) ? { bac: nhanLoaiXuLy(r.kind, r.ten) } : {}), level: sos ? { tone: sos >= 3 ? 'danger' : sos === 2 ? 'warn' : 'info', text: `SOS ${sos}` } : null, reason: xep ? 'Xếp lịch họp, ghi kết quả rồi bấm Hoàn thành' : 'Ghi kết quả buổi họp rồi bấm Hoàn thành',
+    attemptId: null, contextLabel: !r.th_id ? tenViec(r.kind) : xep ? null : nhanLoaiXuLy(r.kind, r.ten), ...(r.th_id && !xep && /^(RP|WL)/.test(nhanLoaiXuLy(r.kind, r.ten)) ? { bac: nhanLoaiXuLy(r.kind, r.ten) } : {}), level: sos ? { tone: sos >= 3 ? 'danger' : sos === 2 ? 'warn' : 'info', text: `SOS ${sos}` } : null, reason: xep ? 'Xếp lịch meeting, ghi kết quả rồi bấm Hoàn thành' : 'Ghi kết quả meeting rồi bấm Hoàn thành',
     tieuDe: `${tenHop(r.phan, r.th_id != null)} · ${r.full_name}`, actionLabel: xep ? 'Hoàn thành' : 'Ghi KQ',
     /* Đợt 12 mục 30: hai lượt Test của một HV → hai dòng họp phải khác nhau (`nhan` = loại lượt, `bl` = số lượt; Meeting vi phạm không có lượt). */
     phu: chuLuotHop(r.nhan, r.bl),
@@ -3590,10 +3590,10 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
       /* LPB-0: việc của lớp — người theo luật chốt lúc sinh (một người). */
       tt = r.nt_tt; han = r.nt_han; luc = r.nt_luc; r.class_code = r.nt_lop; r.full_name = null;
       tieuDe = `${TEN_VIEC_NHAN_TIN[r.nt_loai as LoaiNhanTin]} · ${r.nt_lop}`; nhan = tt === 'xong' ? DA_HT : tt === 'bo' ? 'Đã đóng' : CHUA_HT;
-      ptLuat = r.nt_nl_ten ?? 'BPXL chi nhánh'; luatLaToi = r.nt_nl === p.userId;
+      ptLuat = r.nt_nl_ten ?? 'CVXL chi nhánh'; luatLaToi = r.nt_nl === p.userId;
     } else if (loai === 'bao_ph') {
       tt = r.b_tt; han = tt === 'mo' ? hanBaoPhHieuLuc(r.b_han, r.b_loai, khoangTuSuKien(r.b_dung), r.b_hc, r.b_tao) : r.b_hc ?? r.b_han; luc = tt === 'bo' ? r.b_bo : r.b_xong;
-      tieuDe = r.b_vpt ? `Trao đổi với PH bổ sung · ${r.full_name}` : r.b_ph && laMeetingCx(r.b_ph_kind ?? '') ? `Trao đổi với PH · Meeting CX/GĐCN · ${r.full_name}` : `Trao đổi với PH · ${veGiBaoPh({ phKind: r.b_ph_kind, phLuot: r.b_luot, nhan: r.b_nhan, viPham: r.b_xl != null || r.b_bl != null })} · ${r.full_name}`;   // N126 ⑰b
+      tieuDe = r.b_vpt ? `Trao đổi với PH bổ sung · ${r.full_name}` : r.b_ph && laMeetingCx(r.b_ph_kind ?? '') ? `Trao đổi với PH · Meeting CX/GĐCN với HV · ${r.full_name}` : `Trao đổi với PH · ${veGiBaoPh({ phKind: r.b_ph_kind, phLuot: r.b_luot, nhan: r.b_nhan, viPham: r.b_xl != null || r.b_bl != null })} · ${r.full_name}`;   // N126 ⑰b
       /* BAOPH-0 (N72 ⑤): em chưa có TVV → Head ở mọi nguồn (Meeting thôi về GVCN). */
       nhan = tt === 'xong' ? DA_HT : tt === 'bo' ? 'Đã bỏ' : r.b_cho ? dangSua(r) : CHUA_HT; ptLuat = r.tvv_ten ?? 'Head chi nhánh';
       luatLaToi = r.tvv ? laTvvCuaEm(p, { consultant_user_id: r.tvv, student_id: r.student_id, em_branch: r.em_branch ?? undefined }) : giu(r.em_branch);
@@ -3618,7 +3618,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
     } else {
       tt = r.mp_tt; han = r.mp_hc ?? (r.mp_phan ? hanPhanMeeting(r.mp_phan, ngayMeeting(r.mp_ngay), r.mp_xl != null) : null); luc = r.mp_luc;
       tieuDe = `${tenHop(r.mp_phan, r.mp_xl != null)} · ${r.full_name}`; nhan = tt === 'xong' ? DA_HT : tt === 'bo' ? 'Đã bỏ' : CHUA_HT;
-      ptLuat = r.mp_phan === 'xep_lich' ? (r.mp_vai ? 'BPXL chi nhánh' : r.mp_tvv ? r.tvv_ten ?? 'TVV' : 'Head chi nhánh') : r.mp_vai ? (r.mp_vai_key === VAI_GDCN ? 'GĐCN chi nhánh' : 'CX chi nhánh') : 'Head chi nhánh';
+      ptLuat = r.mp_phan === 'xep_lich' ? (r.mp_vai ? 'CVXL chi nhánh' : r.mp_tvv ? r.tvv_ten ?? 'TVV' : 'Head chi nhánh') : r.mp_vai ? (r.mp_vai_key === VAI_GDCN ? 'GĐCN chi nhánh' : 'CX chi nhánh') : 'Head chi nhánh';
       if (r.mp_vai) ptIds = [r.mp_vai];
       luatLaToi = r.mp_giu === p.userId;
     }

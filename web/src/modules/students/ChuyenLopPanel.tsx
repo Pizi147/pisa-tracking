@@ -92,14 +92,14 @@ function SeGiao({ ds, thuc, ngayNay, hanVao, tao, onTao, disabled }: { ds: MotSe
     /* Tắt Bàn giao: hai người này chỉ nhận tin, không có việc (chủ SP 07/12, máy chủ `baoKhongBanGiao`). */
     ...(ngayNay ? hangPh() : ([
       ['Trao đổi với PH', ({ g }) => (g.baoPh.ten ? `${g.baoPh.vai} ${g.baoPh.ten}` : null), () => hanVao],
-      [TEN_VIEC_NHAN_TIN.chuyen_lop, ({ g }) => (g.nhanTin ? `BPXL ${g.nhanTin}` : null), ({ g, viec }) => viec?.find((v) => v.viec === TEN_VIEC_NHAN_TIN.chuyen_lop)?.han ?? g.hanNhanTin],
+      [TEN_VIEC_NHAN_TIN.chuyen_lop, ({ g }) => (g.nhanTin ? `CVXL ${g.nhanTin}` : null), ({ g, viec }) => viec?.find((v) => v.viec === TEN_VIEC_NHAN_TIN.chuyen_lop)?.han ?? g.hanNhanTin],
     ] as [string, (x: MotSeGiao) => string | null, (x: MotSeGiao) => string | null][]).flatMap(([viec, ai, han]): [string, string | null, string | null][] => {
       if (tao) return dongHan(viec, ds.map((x) => ({ x, ai: ai(x), han: han(x) })));
       const chiTin = viec === 'Trao đổi với PH' ? cuaPh.filter(({ v }) => !v).map(({ x }) => x) : ds, nguoi = chiTin.length ? gopNguoi(chiTin.map(ai)) : null;
       return [...(viec === 'Trao đổi với PH' ? hangPh() : []), ...(chiTin.length ? [[dichChu(viec), nguoi && t('Chỉ báo tin: {ten}', { ten: nguoi }), null] as [string, string | null, null]] : [])];
     })),
   ];
-  const tin = ngayNay ? gopNguoi(ds.map(({ g }) => (g.tinNgay ? `BPXL ${g.tinNgay}` : null))) : null;
+  const tin = ngayNay ? gopNguoi(ds.map(({ g }) => (g.tinNgay ? `CVXL ${g.tinNgay}` : null))) : null;
   if (tin) hang.push([dichChu(TEN_VIEC_NHAN_TIN.chuyen_lop), t('Chỉ báo tin: {ten}', { ten: tin }), null]);
   return (
     <section className="mt-3.5 rounded-khung border px-3.5 py-3" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
@@ -119,7 +119,7 @@ function SeGiao({ ds, thuc, ngayNay, hanVao, tao, onTao, disabled }: { ds: MotSe
           </div>
         ))}
       </dl>
-      {ngayNay && <p className="mb-0 mt-2 text-[13px] text-dim">{cuaPh.some(({ v }) => v) ? t('Chuyển hôm nay: không sinh việc Chuyển lớp (BPXL).') : t('Chuyển hôm nay: không sinh việc Trao đổi với PH, Chuyển lớp (BPXL).')}</p>}
+      {ngayNay && <p className="mb-0 mt-2 text-[13px] text-dim">{cuaPh.some(({ v }) => v) ? t('Chuyển hôm nay: không sinh việc Chuyển lớp (CVXL).') : t('Chuyển hôm nay: không sinh việc Trao đổi với PH, Chuyển lớp (CVXL).')}</p>}
     </section>
   );
 }

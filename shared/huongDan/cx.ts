@@ -36,8 +36,8 @@ const VIEC_CX: ViecHd[] = [
   {
     id: 'meeting', ten: 'Theo dõi meeting CX/GĐCN', nhom: 'hv',
     loiChinh: { man: 'ho-so-hv', chu: 'Hồ sơ HV › Tình hình học tập - SOS' },
-    buoc: ['GVCN giữ Meeting khi mở tuyến thì BPXL xếp lịch, GĐCN/CX gặp HV, ghi kết quả họp, TVV trao đổi với PH.',
-      'Xem tiến độ: hồ sơ HV › tab <b>Tình hình học tập - SOS</b> › <b>Phối hợp SOS</b>; cột báo PH ghi “Chờ TVV” hoặc kết quả.', '<b>Kết quả họp</b> ở <b>Công việc › Học thuật</b>: họp SOS mặc định GĐCN, rồi CX; họp vi phạm mặc định CX toàn hệ thống, rồi CX chi nhánh, rồi GĐCN; không có ai thì Head; GĐCN / Head đổi được người; ghi kết quả rồi bấm dấu tròn.', 'Họp SOS: GĐCN/CX gặp HV; họp vi phạm: CX/GĐCN gặp PH, ở <b>Ý thức & PH › Vi phạm</b>.'],
+    buoc: ['GVCN giữ Meeting khi mở tuyến thì CVXL xếp lịch, GĐCN/CX meeting với HV, ghi kết quả meeting, TVV trao đổi với PH.',
+      'Xem tiến độ: hồ sơ HV › tab <b>Tình hình học tập - SOS</b> › <b>Phối hợp SOS</b>; cột báo PH ghi “Chờ TVV” hoặc kết quả.', '<b>Kết quả meeting</b> ở <b>Công việc › Học thuật</b>: meeting SOS mặc định GĐCN, rồi CX; meeting vi phạm mặc định CX toàn hệ thống, rồi CX chi nhánh, rồi GĐCN; không có ai thì Head; GĐCN / Head đổi được người; ghi kết quả rồi bấm dấu tròn.', 'Meeting SOS: GĐCN/CX meeting với HV; meeting vi phạm: CX/GĐCN meeting với PH, ở <b>Ý thức & PH › Vi phạm</b>.'],
     tuKhac: ['sos 3', 'ý thức', 'gđcn', 'họp', 'rp 2.1', 'report 4', 'meeting'],
   },
   {
@@ -110,9 +110,9 @@ const HD_CX_DAY: HuongDan = {
     },
     {
       id: 'cong-viec', ten: 'Công việc', duong: [CV],
-      dangO: { cau: 'Mọi việc trong phạm vi của bạn — xem, sửa khi cần; GĐCN/CX ghi kết quả họp và việc được giao cho bạn là của bạn.', truoc: { chu: 'Tổng quan', duong: '/' } },
+      dangO: { cau: 'Mọi việc trong phạm vi của bạn — xem, sửa khi cần; GĐCN/CX ghi kết quả meeting và việc được giao cho bạn là của bạn.', truoc: { chu: 'Tổng quan', duong: '/' } },
       muc: [{ id: 'cx-vh', ten: 'Giao việc, theo dõi', buoc: ['Tab <b>Vận hành</b> › <b>Tất cả</b>: việc giao tay của mọi người; <b>+ Task</b> › <b>Việc tuỳ chỉnh</b> ở đầu trang.', 'Bấm dòng mở việc tại chỗ: <b>Hạn</b>, <b>Phụ trách</b>, <b>Khẩn cấp</b>, việc con.', '<b>Hạng mục…</b>: thêm, đổi tên, sắp ▲▼, ẩn hạng mục của chi nhánh.'] }, { id: 'cx-cv', ten: 'Xem, sửa việc', buoc: ['<b>Của tôi · Của GV · Tất cả</b> (Lead TVV: <b>Của TVV</b>); chi nhánh mặc định <b>Tất cả chi nhánh</b>.',
-        'Bấm dòng mở việc ngay tại trang; lưu là xong — lịch sử ghi tên bạn, việc vẫn của người giữ.', 'Bạn làm: <b>Kết quả họp</b> và việc được giao ở tab <b>Vận hành</b> của Công việc.'] }, MUC_LOC_CV],
+        'Bấm dòng mở việc ngay tại trang; lưu là xong — lịch sử ghi tên bạn, việc vẫn của người giữ.', 'Bạn làm: <b>Kết quả meeting</b> và việc được giao ở tab <b>Vận hành</b> của Công việc.'] }, MUC_LOC_CV],
     },
     { id: 'yeu-cau', ten: 'Yêu cầu của tôi', duong: [`${CV}/yeu-cau`], dangO: { cau: 'Đề nghị bạn đã gửi và kết quả.', truoc: { chu: 'Công việc', duong: CV } },
       muc: [{ id: 'cx-yc', ten: 'Xem yêu cầu đã gửi', buoc: ['Mỗi dòng một đề nghị: trạng thái <b>Chờ</b> · <b>Đã duyệt</b> · <b>Từ chối</b>; bấm dòng xem chi tiết.'] }] },
@@ -128,7 +128,7 @@ const HD_CX_DAY: HuongDan = {
   ],
   tu: [
     ...TU_TVV.filter((x) => x.ten !== 'HV của tôi'),
-    { ten: 'Meeting CX/GĐCN', nghia: 'SOS 3: Giám đốc chi nhánh hoặc CX gặp HV. Vi phạm RP 2.1 + M, RP2 + M (lộ trình RF): CX hoặc Giám đốc chi nhánh gặp phụ huynh.' },
+    { ten: 'Meeting CX/GĐCN', nghia: 'SOS 3: Giám đốc chi nhánh hoặc CX meeting với HV. Vi phạm RP 2.1 + M, RP2 + M (lộ trình RF): CX hoặc Giám đốc chi nhánh meeting với phụ huynh.' },
   ],
 };
 

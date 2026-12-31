@@ -25,7 +25,7 @@ export const EN_DOT23 = {
   '**{n} Case** đã đóng': (b) => `**${so(b.n, 'Case', 'Cases')}** closed`, '**{x}** đã đóng Case': '**{x}** Case closed',
   '**{n} lớp** còn thiếu Báo cáo PH': (b) => `**${so(b.n, 'class', 'classes')}** missing Parent reports`, 'Báo cáo PH đủ **{so} lớp**': 'Parent reports complete for **{so} classes**', '**Hạn Báo cáo PH** sớm hơn': '**Parent report due date** moved earlier',
   '{n} đã dời lịch': '{n} rescheduled', '**{n} HV** vắng Test': (b) => `**${so(b.n, 'student', 'students')}** missed the Test`, '**{x}** và {n} người khác thả cảm xúc': (b) => `**${b.x}** and ${so(b.n, 'other', 'others')} reacted`, '**{x}** thả cảm xúc': '**{x}** reacted',
-  '{n} cuộc họp': (b) => so(b.n, 'meeting', 'meetings'),
+  '{n} meeting': (b) => so(b.n, 'meeting', 'meetings'),
   // hộp chuông, tin góc màn
   'Chưa tải được thông báo': 'Notifications did not load', 'Kiểm tra mạng rồi thử lại.': 'Check your connection and try again.',
   'Rê vào một tin rồi bấm Đánh dấu để giữ lại ở đây.': 'Hover a notification and press Bookmark to keep it here.', 'Việc mới và người nhắc bạn sẽ hiện ở đây.': 'New tasks and mentions will show here.',

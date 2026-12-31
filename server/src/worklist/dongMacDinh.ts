@@ -48,9 +48,9 @@ function chuNgu(v: NguonDong): string {
     : loai === 'phoi_hop' || loai === 'ban_giao' ? (u === v.gvcn ? 'GVCN' : undefined)
     : loai === 'tra_lai' ? (u === v.gvcn ? 'GVCN' : giaoTay ? undefined : vaiCua(u, cn, ['consultant', 'cx', 'manager']) ?? 'GV')
     : loai === 'ban_giao_mon' ? (giaoTay || coVai(u, 'manager', cn) ? undefined : u === v.gvcn ? 'GVCN' : `GV ${tenMon(r.ct, r.mon)}`)
-    : loai === 'nhan_tin' || (loai === 'meeting' && r.phan === 'xep_lich') ? (coVai(u, 'scheduler') ? 'BPXL' : !giaoTay && u === v.tvv ? 'TVV' : undefined)
+    : loai === 'nhan_tin' || (loai === 'meeting' && r.phan === 'xep_lich') ? (coVai(u, 'scheduler') ? 'CVXL' : !giaoTay && u === v.tvv ? 'TVV' : undefined)
     : loai === 'meeting' ? vaiCua(u, cn, r.xu_ly_id != null ? ['cx', 'branch_director'] : ['branch_director', 'cx'])
-    : loai === 'xep_lich_mt' || loai === 'chot_lo_trinh' ? (coVai(u, 'manager', cn) ? 'Head' : coVai(u, 'scheduler') ? 'BPXL' : undefined)
+    : loai === 'xep_lich_mt' || loai === 'chot_lo_trinh' ? (coVai(u, 'manager', cn) ? 'Head' : coVai(u, 'scheduler') ? 'CVXL' : undefined)
     : u === v.tvv ? 'TVV' : vaiCua(u, cn, ['consultant', 'lead_consultant']);
   return vai ?? (giaoTay && v.tenGiu ? v.tenGiu : loai === 'bao_ph' ? 'TVV' : 'Head');
 }
@@ -62,8 +62,8 @@ export function dongMacDinh(v: NguonDong): string | null {
   const ai = chuNgu(v);
   switch (v.loai) {
     case 'phoi_hop': {
-      if (r.kind === 'gvcn_meeting') return `${ai} gặp HV về ${s}.`;
-      if (laMeetingCx(r.kind)) return `GĐCN/CX gặp HV về ${s}.`;   // dòng khung của hai phần họp
+      if (r.kind === 'gvcn_meeting') return `${ai} meeting với HV về ${s}.`;
+      if (laMeetingCx(r.kind)) return `GĐCN/CX meeting với HV về ${s}.`;   // dòng khung của hai phần họp
       const ten = r.kind === 'other' && r.custom_name ? r.custom_name : tenViec(r.kind, r.pb_moc ?? null);
       if (r.kind === 'talk_student' || laChonBuoc(r.kind)) return `${ai} ${thuong(ten)} về ${s}.`;
       return `${ai}: ${ten}${/về kết quả/i.test(ten) ? '' : ` về ${s}`}.`;
@@ -74,8 +74,8 @@ export function dongMacDinh(v: NguonDong): string | null {
     }
     case 'meeting': {
       const vp = r.xu_ly_id != null;
-      if (r.phan === 'xep_lich') return `${ai} xếp lịch để ${vp ? 'CX/GĐCN gặp PH về vi phạm' : `GĐCN/CX gặp HV về SOS${sauMt}`}.`;   // BPXL không nhận bậc / số vi phạm
-      return `${ai} gặp ${vp ? `PH về ${viPham}${v.bac ? `, xử lý ${bacNgan(v.bac)}` : ''}` : `HV về ${s}`}, ghi kết quả họp.`;
+      if (r.phan === 'xep_lich') return `${ai} xếp lịch để ${vp ? 'CX/GĐCN meeting với PH về vi phạm' : `GĐCN/CX meeting với HV về SOS${sauMt}`}.`;   // BPXL không nhận bậc / số vi phạm
+      return `${ai} meeting với ${vp ? `PH về ${viPham}${v.bac ? `, xử lý ${bacNgan(v.bac)}` : ''}` : `HV về ${s}`}, ghi kết quả meeting.`;
     }
     case 'tra_lai': {
       const tra = r.nguoi_tra === v.gvcn ? 'GVCN' : vaiCua(r.nguoi_tra, v.cn) ?? 'người trả';   // N504: TVV, GVCN, CX, Head đều trả lại được

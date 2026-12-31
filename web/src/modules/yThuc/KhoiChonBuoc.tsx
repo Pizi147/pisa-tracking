@@ -21,8 +21,8 @@ type DsChon = { updatedAt: string | null; buoc: BuocChon[]; kyNang: KyNangChon[]
 /** Một dòng có ô tích: bước phối hợp (`b:{kind}`; Đổi bước: `b:{id}`) hoặc kỹ năng (`k:{caseId}`). */
 type Muc = { khoa: string; ten: string; tichSan: boolean; /** Bỏ mà không cần lý do. */ mienLyDo: boolean };
 
-/** Đợt 42a (khung v75 màn 5): tên bước ở khung chọn, "Meeting CX/GĐCN (sau Mock) · HV" xuống hai dòng nên ghi gọn. */
-const tenBuoc = (ten: string): string => (/^Meeting CX\/GĐCN \(sau Mock\)/.test(ten) ? t('Meeting CX / GĐCN') : dich(ten));
+/** Đợt 42a (khung v75 màn 5): tên bước ở khung chọn, "Meeting CX/GĐCN với HV (sau Mock)" xuống hai dòng nên ghi gọn. */
+const tenBuoc = (ten: string): string => (/^Meeting CX\/GĐCN (?:với HV )?\(sau Mock\)/.test(ten) ? t('Meeting CX / GĐCN') : dich(ten));
 /** Nháp ô tích và lý do bỏ — chung cho Chọn bước và Đổi bước. */
 function useNhapTich(muc: Muc[], bat: boolean) {
   const [tich, setTich] = useState<Record<string, boolean>>({});

@@ -381,7 +381,7 @@ export async function runPrDot77eTests(t: any) {
   });
 
   // ---------------------------------------------------------------- Mẫu v80/tong-quan: ô "Việc của tôi", trang CX
-  check('77e-21 · CX, "Đang thiếu": chưa có PA đứng đầu; PA chờ xác nhận, kết quả PA, Trao đổi với PH, Họp với HV theo sau, mỗi loại một lần kèm người làm; Case xong thì không thiếu', () => {
+  check('77e-21 · CX, "Đang thiếu": chưa có PA đứng đầu; PA chờ xác nhận, kết quả PA, Trao đổi với PH, Meeting với HV theo sau, mỗi loại một lần kèm người làm; Case xong thì không thiếu', () => {
     const c = (o: any) => ({ done: false, pa: [{}], ownerName: 'Giữ', viecTiep: null, ...o }), vt = (loaiHan: string | null, nguoi: string, paId: number | null = null) => ({ loaiHan, nguoi, paId });
     const gon = (x: any[]) => x.map((y) => [y.chu, y.ai, y.vai]);
     bang(gon(D.thieuCuaHv([], [])), [['Phương án', null, null]], 'chưa có Case');
@@ -389,7 +389,7 @@ export async function runPrDot77eTests(t: any) {
     bang(gon(D.thieuCuaHv([c({ done: true, pa: [] })], [])), [], 'Case xong');
     bang(gon(D.thieuCuaHv([c({ viecTiep: vt('cap-nhat-pa', 'A', 1) }), c({ viecTiep: vt('cap-nhat-pa', 'B', 2) }), c({ viecTiep: vt('xac-minh-sos', 'C', 3) }), c({ pa: [] })],
       [{ group: 'meeting_ket_qua', ai: 'E', vai: 'GĐCN' }, { group: 'bao_ph_yt', loaiBaoPh: 'sos', ai: 'D', vai: 'TVV' }, { group: 'meeting_xep_lich', xuLyId: 9, ai: 'X', vai: 'Head' }, { group: 'bao_ph_yt', loaiBaoPh: 'vi_pham', ai: 'Y', vai: 'TVV' }])),
-      [['Phương án', 'Giữ', 'GV'], ['Xác nhận PA', 'C', 'GV'], ['Kết quả PA', 'A', 'GV'], ['Trao đổi với PH', 'D', 'TVV'], ['Họp với HV', 'E', 'GĐCN']], 'đủ loại');
+      [['Phương án', 'Giữ', 'GV'], ['Xác nhận PA', 'C', 'GV'], ['Kết quả PA', 'A', 'GV'], ['Trao đổi với PH', 'D', 'TVV'], ['Meeting với HV', 'E', 'GĐCN']], 'đủ loại');
     bang(gon(D.thieuCuaHv([c({ viecTiep: vt('xac-minh-sos', 'C') }), c({ viecTiep: vt('lap-pa', 'C') }), c({ viecTiep: vt(null, 'C') })], [])), [['Mô tả Case', 'C', 'GV'], ['Thêm PA', 'C', 'GV']], 'mô tả, thêm PA');
   });
   check('77e-22 · CX, HV cần chú ý: SOS 3 trước; trong mức thì chưa có phương án, còn thiếu, không thiếu; cùng nhóm thì SOS lâu hơn trước', () => {
@@ -398,7 +398,7 @@ export async function runPrDot77eTests(t: any) {
   });
   const { hvCanChuY }: any = await import('../worklist/hvCanChuY.ts'), { hopChoKetQua }: any = await import('../worklist/hvCuaToi.ts'), sosHv: any = await import('../classes/hocVienSos.ts'), v5: any = await import('../worklist/tongQuanV5.ts');
   const cxId = one(`SELECT ur.user_id AS u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'cx' AND ur.branch_id IS NULL AND ur.status = 'active' LIMIT 1`).u;
-  check('77e-23 · CX, HV cần chú ý: số HV = SOS 2 + SOS 3 của Tình hình; "SOS 3 chưa có phương án" không tính HV còn Case tạm (chưa chấm đủ) hay Case ẩn sau thi thật; tối đa 8 dòng; người giữ buổi họp ra đúng tên; GV thì 403', thu(() => {
+  check('77e-23 · CX, HV cần chú ý: số HV = SOS 2 + SOS 3 của Tình hình; "SOS 3 chưa có phương án" không tính HV còn Case tạm (chưa chấm đủ) hay Case ẩn sau thi thật; tối đa 8 dòng; người giữ meeting ra đúng tên; GV thì 403', thu(() => {
     const cx = loadPrincipal(cxId), dang = new Map(trongBoNho(() => sosHv.dangSos(cx, { phamVi: 'tat-ca' })).rows.map((r: any) => [r.studentId, r])); xoaNho();
     const chua = (d: any) => (d.cases.length ? d.cases.some((c: any) => !c.done && !c.pa.length) : !one(`SELECT id FROM sos_cases WHERE student_id = ? AND status != 'done'`, d.studentId));
     for (const ct of ['ft', 'thuong']) for (const b of [null, one(`SELECT branch_id AS b FROM classes WHERE code = 'MB FT 101'`).b]) {
@@ -414,12 +414,12 @@ export async function runPrDot77eTests(t: any) {
     assert(hvCanChuY(cx, { branchId: null, ct: 'ft' }).chuaPa <= chuaTruoc, 'Case tạm không phải chưa có phương án'); conn.prepare('UPDATE sos_cases SET tam = 0 WHERE student_id = ?').run(coCase.studentId); xoaNho();
     const dau = hvCanChuY(cx, { branchId: null, ct: 'ft' }).rows[0]; xoaNho();
     const cn = one('SELECT branch_id AS b FROM classes WHERE code = ?', dau.lop).b, ph = chay(`INSERT INTO meeting_phan (phoi_hop_id, student_id, branch_id, phan, trang_thai, tao_luc) SELECT id, ?, ?, 'ket_qua', 'mo', ? FROM sos_coordination_actions ORDER BY id LIMIT 1`, dau.id, cn, NOW); xoaNho();
-    assert(ph != null, 'có buổi họp'); const giu = hopChoKetQua(cx, {}).find((x: any) => x.studentId === dau.id); xoaNho();
-    const sau = hvCanChuY(cx, { branchId: null, ct: 'ft' }).rows.find((x: any) => x.id === dau.id), hop = sau.thieu.find((x: any) => x.chu === 'Họp với HV');
+    assert(ph != null, 'có meeting'); const giu = hopChoKetQua(cx, {}).find((x: any) => x.studentId === dau.id); xoaNho();
+    const sau = hvCanChuY(cx, { branchId: null, ct: 'ft' }).rows.find((x: any) => x.id === dau.id), hop = sau.thieu.find((x: any) => x.chu === 'Meeting với HV');
     bang([hop.ai, hop.vai, giu.cn], [ten(giu.ownerId), D.nhanVaiNguoi(giu.ownerVai), one('SELECT branch_id AS b FROM classes WHERE id = ?', giu.classId).b], 'người giữ, chi nhánh');
     bang([ma(() => hvCanChuY(P.subjectTeacher, { branchId: null, ct: 'ft' }))[0]], [403], 'GV');
   }));
-  check('77e-24 · màn: Head và CX có ô "Việc của tôi" đứng đầu, số từ menu Công việc; bỏ link trùng ở đầu trang, Admin giữ; hộp mọi người quá hạn, mọi buổi họp mở từ số ở đầu bảng', () => {
+  check('77e-24 · màn: Head và CX có ô "Việc của tôi" đứng đầu, số từ menu Công việc; bỏ link trùng ở đầu trang, Admin giữ; hộp mọi người quá hạn, mọi meeting mở từ số ở đầu bảng', () => {
     const doc = (f: string) => fs.readFileSync(path.join(REPO, f), 'utf8'), s = doc('web/src/modules/worklist/TongQuanVai.tsx'), than = (a: string, b: string) => s.slice(s.indexOf(a), s.indexOf(b));
     const head = than('export function TongQuanHead', 'export function TongQuanAdmin'), cx = s.slice(s.indexOf('export function TongQuanCx')), admin = than('export function TongQuanAdmin', 'function PanelDiemAdmin');
     for (const [ten1, x] of [['Head', head], ['CX', cx]]) assert(/<HangO n=\{3\}>\s*<OViecToi \/>/.test(x), `${ten1}: ô đầu`);

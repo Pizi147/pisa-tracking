@@ -26,9 +26,9 @@ export const EN_ENE = {
   'Kết quả PA · {ky}': 'Action result · {ky}',
   'Kết quả PA · {ky} (ghi bù {soKy} kỳ)': 'Action result · {ky} (catching up {soKy} periods)',
   /* Meeting CX một tên (EN-e). */
-  'Meeting CX/GĐCN (sau Mock): ghi chú nói rõ kết quả buổi gặp, ít nhất {n} ký tự.': 'Meeting CX/BD (after Mock): the note must state the meeting outcome, at least {n} characters.',
+  'Meeting CX/GĐCN với HV (sau Mock): ghi chú nói rõ kết quả meeting, ít nhất {n} ký tự.': 'Meeting CX/BD with student (after Mock): the note must state the meeting outcome, at least {n} characters.',
   'SOS 3 từ MT2 thêm <b>Meeting CX/GĐCN (sau Mock)</b> (MT3 có phụ huynh); GVCN xác nhận, hạn 5 ngày.': 'SOS 3 from MT2 adds <b>Meeting CX/BD (after Mock)</b> (MT3 with parents); the core teacher confirms, within 5 days.',
-  'lượt có Meeting CX/GĐCN (sau Mock) quá hạn xác nhận': 'Meeting CX/BD (after Mock) overdue for confirmation',
+  'lượt có Meeting CX/GĐCN với HV (sau Mock) quá hạn xác nhận': 'Meeting CX/BD with student (after Mock) overdue for confirmation',
   /* Lỗi máy chủ của Đang SOS / panel một em (`hocVienSos.ts`) — web dịch bằng `dich` ở `api.ts`. */
   'Đang SOS dành cho người theo dõi Case.': 'In SOS is only for Case followers.',
   'Tuần Test không hợp lệ.': 'Invalid test week.',

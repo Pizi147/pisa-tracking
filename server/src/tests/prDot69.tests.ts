@@ -108,16 +108,16 @@ export async function runPrDot69Tests(t: { check: any; assert: any; conn: any; P
     }
     bang(ra, ['rp_1:RP1', 'wl_1:WL1', 'rp_2_meeting:RP2 + M', 'wl_2:WL2', 'report_7:RP 3.1', 'report_8:RP 3.2'], 'các lần');
   }));
-  check('Đ69-4 · RP2 + M sinh Xếp lịch họp + Kết quả họp với PH như RP 2.1 + M; mô tả của TVV, GVCN nói đúng tên bậc', thu(() => {
+  check('Đ69-4 · RP2 + M sinh Xếp lịch meeting + Kết quả meeting với PH như RP 2.1 + M; mô tả của TVV, GVCN nói đúng tên bậc', thu(() => {
     const [a, b] = [emMoi('RF'), emMoi('LT1')];
     for (const s of [a, b]) lam(() => xu.khaiBac(gvcn, s, { bac: 3, ghiChu: 'WL1 theo hồ sơ cũ' }));
     ghiVp(a); const xem = lam(() => gv.xemGiaoViec(gvcn, 'xu_ly', a)).moTaTuDong as string;
-    assert(/RP2 \+ M\*\* \(bậc kế\)/.test(xem) && /xếp lịch để CX\/GĐCN gặp PH/.test(xem) && /RP2, có họp với CX/.test(xem), xem);
+    assert(/RP2 \+ M\*\* \(bậc kế\)/.test(xem) && /xếp lịch để CX\/GĐCN meeting với PH/.test(xem) && /RP2, có meeting với CX/.test(xem), xem);
     const [ma, mb] = [nang(a), nang(b)];
     const phan = (m: any) => all('SELECT phan, trang_thai FROM meeting_phan WHERE xu_ly_id = ? ORDER BY phan', m.id);
-    bang(phan(ma), phan(mb), 'phần họp'); assert(phan(ma).length === 2, 'đủ hai phần');
+    bang(phan(ma), phan(mb), 'phần meeting'); assert(phan(ma).length === 2, 'đủ hai phần');
     const v = one('SELECT id FROM viec_bao_ph WHERE measure_id = ?', ma.id).id, tvv = loadPrincipal(TVV);
-    assert(/xử lý lần này: RP2, có họp với CX\. BPXL xếp lịch họp\.$/.test(lam(() => gv.xemGiaoViec(tvv, 'bao_ph', v)).moTaTuDong), 'mô tả TVV');
+    assert(/xử lý lần này: RP2, có meeting với CX\. CVXL xếp lịch meeting\.$/.test(lam(() => gv.xemGiaoViec(tvv, 'bao_ph', v)).moTaTuDong), 'mô tả TVV');
     const viec = (lam(() => myWork(tvv, {})).items as any[]).find((x) => x.key.includes(`${v}`) && x.studentId === a);
     assert(viec && /Vi phạm · RP2 \+ M/.test(viec.tieuDe), JSON.stringify(viec?.tieuDe));
   }));
@@ -158,7 +158,7 @@ export async function runPrDot69Tests(t: { check: any; assert: any; conn: any; P
     const g2 = lam(() => gv.xemGiaoViec(tvv, 'bao_ph', v0.id)); assert(/RP1/.test(g2.moTaTuDong) && !/RP 1\.2/.test(JSON.stringify(g2)), JSON.stringify(g2));
     const cd = JSON.stringify(lam(() => hs(b, head))); assert(!/RP 1\.[12]/.test(cd), cd.slice(0, 1500));
   }));
-  check('Đ69-5c · Đổi lộ trình đang học sang RF rồi Hoàn tác: tên lần xử lý đi theo lộ trình, về đúng như trước; RF sang LT cũng vậy; không sinh việc báo PH, họp', thu(() => {
+  check('Đ69-5c · Đổi lộ trình đang học sang RF rồi Hoàn tác: tên lần xử lý đi theo lộ trình, về đúng như trước; RF sang LT cũng vậy; không sinh việc báo PH, meeting', thu(() => {
     const kinds = (s: number) => all('SELECT kind, kind_goc FROM discipline_measures WHERE student_id = ? ORDER BY id', s), dem = () => [one('SELECT COUNT(*) n FROM viec_bao_ph').n, one('SELECT COUNT(*) n FROM meeting_phan').n];
     const cy = (s: number) => one("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'", s).id;
     const a = emMoi('LT1'); for (const k of ['report_1', 'report_2', 'report_5']) lanCu(a, k); const t0 = kinds(a), n0 = dem();
@@ -373,18 +373,18 @@ export async function runPrDot69Tests(t: { check: any; assert: any; conn: any; P
   }));
 
   // ---------------------------------------------------------------- qua Head
-  check('Đ69-9 · Vượt bậc và Không nâng bậc của RF qua Head: bậc kế (WL1) không phải vượt, RP2 + M là vượt; mã thang thường bị từ chối; thẻ, họp, bậc đúng', thu(() => {
+  check('Đ69-9 · Vượt bậc và Không nâng bậc của RF qua Head: bậc kế (WL1) không phải vượt, RP2 + M là vượt; mã thang thường bị từ chối; thẻ, meeting, bậc đúng', thu(() => {
     const a = emMoi(); nang(a); const vp = ghiVp(a, 3), dx = (kind: string, ds: number[]) => xu.deXuat(gvcn, a, { kind, violationIds: ds, note: 'Vi phạm nặng, xin xử lý khác', taoMoi: true });
     for (const k of ['wl_1', 'report_1', 'report_2', 'report_4_meeting']) assert(/^400 /.test(loi(() => dx(k, vp))), `${k}: ${loi(() => dx(k, vp))}`);
     const n = lam(() => dx('rp_1', vp)); assert(n.nhan === d.TEN_KHONG_NANG, n.nhan);
     lam(() => xu.guiDeXuat(gvcn, n.id, { taoMoi: true }));
     const the = (id: number) => lam(() => yc.hopChoDuyet(head, {})).the.find((x: any) => x.doiTuongId === id || x.id === one("SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ? ORDER BY id DESC", id).id);
     const t1 = the(n.id); assert(/Giữ RP1/.test(JSON.stringify(t1.truong)) && /WL1/.test(JSON.stringify(t1.truong)), JSON.stringify(t1));
-    lam(() => yc.duyetYeuCau(head, t1.id)); bang([hs(a).bacNhan, one('SELECT COUNT(*) n FROM meeting_phan WHERE xu_ly_id = ?', n.id).n], ['RP1', 0], 'không nâng: giữ RP1, không họp');
+    lam(() => yc.duyetYeuCau(head, t1.id)); bang([hs(a).bacNhan, one('SELECT COUNT(*) n FROM meeting_phan WHERE xu_ly_id = ?', n.id).n], ['RP1', 0], 'không nâng: giữ RP1, không meeting');
     const vp2 = ghiVp(a, 3), v = lam(() => dx('rp_2_meeting', vp2)); lam(() => xu.guiDeXuat(gvcn, v.id, { taoMoi: true }));
-    const t2 = the(v.id); assert(/^Vượt bậc · RP2 \+ M$/.test(t2.tieuDe) && /BPXL xếp lịch họp với PH/.test(t2.neuDuyet), JSON.stringify(t2));
+    const t2 = the(v.id); assert(/^Vượt bậc · RP2 \+ M$/.test(t2.tieuDe) && /CVXL xếp lịch meeting với PH/.test(t2.neuDuyet), JSON.stringify(t2));
     lam(() => yc.duyetYeuCau(head, t2.id));
-    bang([hs(a).bacNhan, hs(a).keTiep.nhan, one('SELECT COUNT(*) n FROM meeting_phan WHERE xu_ly_id = ?', v.id).n], ['RP2 + M', 'WL2', 2], 'vượt: lên RP2 + M, có họp');
+    bang([hs(a).bacNhan, hs(a).keTiep.nhan, one('SELECT COUNT(*) n FROM meeting_phan WHERE xu_ly_id = ?', v.id).n], ['RP2 + M', 'WL2', 2], 'vượt: lên RP2 + M, có meeting');
   }));
   check('Đ69-10 · Đổi bậc của lần đã xử lý: RF chỉ đổi trong thang RF', thu(() => {
     const a = emMoi(), m = nang(a), l = lan(m.id), vp = all('SELECT violation_id v FROM measure_violations WHERE measure_id = ?', m.id).map((x) => x.v);

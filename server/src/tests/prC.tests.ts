@@ -28,7 +28,7 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
   const { boLichTuTao } = await import('./luotThu.ts');
   const { LUOT_SAU_THI_SQL } = await import('../students/tamDung.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts') as any;
-  console.log('\nPR-C · N293: một khuôn panel — Mô tả việc chính, BPXL, Đã rút, lịch họp');
+  console.log('\nPR-C · N293: một khuôn panel — Mô tả việc chính, BPXL, Đã rút, lịch meeting');
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -169,7 +169,7 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
   }));
 
   // ------------------------------------------------------------------ BPXL + họp
-  check('PRC-6 · BPXL xếp lịch họp vi phạm: khối việc, tuyến không có tên vi phạm, bậc, chữ GVCN; Kết quả họp (GĐCN / CX) có đủ', thu(() => {
+  check('PRC-6 · CVXL xếp lịch meeting vi phạm: khối việc, tuyến không có tên vi phạm, bậc, chữ GVCN; Kết quả meeting (GĐCN / CX) có đủ', thu(() => {
     const x = lanHop();
     const bpxl = nguoi('scheduler');
     conn.prepare('UPDATE meeting_phan SET phu_trach_id = ? WHERE id = ?').run(bpxl.userId, x.xep.id);
@@ -179,14 +179,14 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
       const chu = JSON.stringify(o);
       for (const cam of ['Không làm bài PRC', 'RP 2.1', 'RP 2.1', CHU]) assert(!chu.includes(cam), `${ten} lộ "${cam}"`);
     }
-    assert(k.viecChinh === null && k.viPham === null && k.moTaTuDong === 'BPXL xếp lịch để CX/GĐCN gặp PH về vi phạm.', JSON.stringify([k.viecChinh, k.viPham, k.moTaTuDong]));
+    assert(k.viecChinh === null && k.viPham === null && k.moTaTuDong === 'CVXL xếp lịch để CX/GĐCN meeting với PH về vi phạm.', JSON.stringify([k.viecChinh, k.viPham, k.moTaTuDong]));
     const q = khoi(P.admin, 'meeting', x.kq.id);
-    assert(q.viecChinh?.loai === 'xu_ly' && q.viecChinh.moTa === CHU && q.viPham.length === 1 && q.viecChinh.bac && /^(CX|GĐCN|Head) gặp PH về 1 vi phạm, xử lý RP 2\.1 \+ M, ghi kết quả họp\.$/.test(q.moTaTuDong), JSON.stringify([q.viecChinh, q.moTaTuDong]));
+    assert(q.viecChinh?.loai === 'xu_ly' && q.viecChinh.moTa === CHU && q.viPham.length === 1 && q.viecChinh.bac && /^(CX|GĐCN|Head) meeting với PH về 1 vi phạm, xử lý RP 2\.1 \+ M, ghi kết quả meeting\.$/.test(q.moTaTuDong), JSON.stringify([q.viecChinh, q.moTaTuDong]));
   }));
 
-  check('PRC-7 · N297: Hoàn thành không gửi giờ → giữ `ngay_gio` đã có; sửa Kết quả việc họp ĐÃ XONG → mỗi người MỘT tin "Đổi kết quả" (TVV, GVCN, người giữ Kết quả họp; không gửi người sửa); chưa xong → không tin', thu(() => {
+  check('PRC-7 · N297: Hoàn thành không gửi giờ → giữ `ngay_gio` đã có; sửa Kết quả việc meeting ĐÃ XONG → mỗi người MỘT tin "Đổi kết quả" (TVV, GVCN, người giữ Kết quả meeting; không gửi người sửa); chưa xong → không tin', thu(() => {
     const x = lanHop();
-    const tin = () => all("SELECT user_id u FROM notifications WHERE title LIKE 'Đổi kết quả%' OR title LIKE '%Lịch họp%'");
+    const tin = () => all("SELECT user_id u FROM notifications WHERE title LIKE 'Đổi kết quả%' OR title LIKE '%Lịch meeting%'");
     const n0 = tin().length;
     doc(() => ht.suaKhoiChu(P.admin, 'meeting', x.xep.id, { khoi: 'ket_qua', noiDung: 'Thứ 5 tuần sau, 9h, phòng 2', noiDungCu: '' }));
     assert(tin().length === n0, 'chưa xong: không tin');
@@ -209,7 +209,7 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
     doc(() => ht.hoanThanhViec(P.admin, 'meeting', x.kq.id, { xong: true }));
     const id1 = one('SELECT MAX(id) m FROM notifications').m;
     doc(() => ht.suaKhoiChu(P.admin, 'meeting', x.kq.id, { khoi: 'ket_qua', noiDung: 'PH xin học bù', noiDungCu: 'PH đồng ý kèm thêm' }));
-    for (const u of [TVV, gvcn.userId]) assert(moi(id1).filter((r) => r.u === u && r.title.startsWith('Đổi kết quả') && r.body.includes('PH xin học bù')).length === 1, `sửa kết quả họp: ${JSON.stringify(moi(id1))}`);
+    for (const u of [TVV, gvcn.userId]) assert(moi(id1).filter((r) => r.u === u && r.title.startsWith('Đổi kết quả') && r.body.includes('PH xin học bù')).length === 1, `sửa kết quả meeting: ${JSON.stringify(moi(id1))}`);
   }));
 
   // ------------------------------------------------------------------ một dòng Mô tả mặc định
@@ -338,7 +338,7 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
   }));
 
   // ------------------------------------------------------------------ N296: panel việc con không pha phần của bước khác
-  check('PRC-14 · N296: việc TVV (mới · xong · báo lại · bổ sung · chỉ ghi nhận không chữ · hai việc) và việc họp vi phạm có Mô tả việc chính + danh sách vi phạm', thu(() => {
+  check('PRC-14 · N296: việc TVV (mới · xong · báo lại · bổ sung · chỉ ghi nhận không chữ · hai việc) và việc meeting vi phạm có Mô tả việc chính + danh sách vi phạm', thu(() => {
     const co = (ten: string, k: any, n: number) => assert(k.viecChinh?.loai === 'xu_ly' && k.viecChinh.moTa && k.viecChinh.bac && k.viPham?.length === n && k.viPham.every((x: any) => x.ten && x.nguoiGhi), `${ten}: ${JSON.stringify([k.viecChinh, k.viPham])}`);
     const x = lan1(); co('TVV mới', khoi(tvv, 'bao_ph', x.bp), 1);
     kq(x.bp); doc(() => ht.hoanThanhViec(tvv, 'bao_ph', x.bp, { xong: true })); co('TVV xong', khoi(tvv, 'bao_ph', x.bp), 1);
@@ -350,7 +350,7 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
     co('bổ sung', khoi(tvv, 'bao_ph', bs), 1);
     assert(khoi(tvv, 'bao_ph', bs).viPham[0].id === them, 'bổ sung: chỉ vi phạm thêm');
     const sid = emMoi(); const y = xuLy(sid, [ghiVp(sid), ghiVp(sid, 'Quên sách PRC')], ''); co('GVCN không viết chữ', khoi(tvv, 'bao_ph', y.bp), 2);
-    const h = lanHop(); co('họp vi phạm', khoi(P.admin, 'meeting', h.kq.id), 1);
+    const h = lanHop(); co('meeting vi phạm', khoi(P.admin, 'meeting', h.kq.id), 1);
     /* Hai lần xử lý = hai việc (N572): mỗi khung vi phạm của lần mình. */
     const z = xuLy(sid, [ghiCho(sid, y.mid, 'Đi muộn PRC')], CHU);
     co('việc thứ hai', khoi(tvv, 'bao_ph', z.bp), 1); co('việc thứ nhất', khoi(tvv, 'bao_ph', y.bp), 2);
@@ -369,17 +369,17 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
     assert(one('SELECT noi_dung n FROM tinh_hinh_hoc_tap WHERE id = ?', id).n === 'HV vắng nhiều, cần báo PH', 'chữ GV còn nguyên');
   }));
 
-  check('PRC-16 · N296: đổi lịch họp → panel việc TVV không có phần riêng ngoài khối Tuyến; tin và Nhật ký việc họp vẫn ghi', thu(() => {
+  check('PRC-16 · N296: đổi lịch meeting → panel việc TVV không có phần riêng ngoài khối Tuyến; tin và Nhật ký việc meeting vẫn ghi', thu(() => {
     const h = lanHop();
     const ghi = (chu: string) => doc(() => ht.suaKhoiChu(P.admin, 'meeting', h.xep.id, { khoi: 'ket_qua', noiDung: chu, noiDungCu: khoi(P.admin, 'meeting', h.xep.id).ketQua?.noiDung ?? '' }));
-    ghi('Họp 09:00 thứ hai, phòng 3'); doc(() => ht.hoanThanhViec(P.admin, 'meeting', h.xep.id, { xong: true }));
+    ghi('Meeting 09:00 thứ hai, phòng 3'); doc(() => ht.hoanThanhViec(P.admin, 'meeting', h.xep.id, { xong: true }));
     const id0 = one('SELECT MAX(id) m FROM notifications').m;
-    ghi('Họp 15:00 thứ năm, phòng 5');
+    ghi('Meeting 15:00 thứ năm, phòng 5');
     assert(all('SELECT 1 FROM notifications WHERE id > ? AND user_id = ?', id0, TVV).length === 1, 'TVV nhận tin Đổi kết quả');
-    assert(khoi(P.admin, 'meeting', h.xep.id).lichSu.some((l: any) => `${l.moi}`.includes('15:00')), 'Nhật ký việc họp');
+    assert(khoi(P.admin, 'meeting', h.xep.id).lichSu.some((l: any) => `${l.moi}`.includes('15:00')), 'Nhật ký việc meeting');
     const { tuyen: _t, ...than } = khoi(tvv, 'bao_ph', h.bp);
     /* Cấm cả câu, không cấm riêng giờ: khối có mốc `luc`, chạy đúng phút :09:00 / :15:00 thì trùng. */
-    for (const cam of ['Họp 15:00 thứ năm', 'Họp 09:00 thứ hai']) assert(!JSON.stringify(than).includes(cam), `khối việc TVV lộ ${cam}`);
+    for (const cam of ['Meeting 15:00 thứ năm', 'Meeting 09:00 thứ hai']) assert(!JSON.stringify(than).includes(cam), `khối việc TVV lộ ${cam}`);
   }));
 
   // ------------------------------------------------------------------ lỗi bấm thử
@@ -416,9 +416,9 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
     assert(dong().t === 'xong', 'Đang làm thường: không mở lại yêu cầu');
   }));
 
-  check('PRC-21 · N296 ③: danh sách vi phạm ở việc họp GĐCN / CX chỉ đọc, ở việc TVV trả lại được; bước đã huỷ không đếm vào n/m', thu(() => {
+  check('PRC-21 · N296 ③: danh sách vi phạm ở việc meeting GĐCN / CX chỉ đọc, ở việc TVV trả lại được; bước đã huỷ không đếm vào n/m', thu(() => {
     const h = lanHop();
-    assert(khoi(P.admin, 'meeting', h.kq.id).viPham.every((v: any) => v.coTheTraLai === false), 'việc họp chỉ đọc');
+    assert(khoi(P.admin, 'meeting', h.kq.id).viPham.every((v: any) => v.coTheTraLai === false), 'việc meeting chỉ đọc');
     assert(khoi(tvv, 'bao_ph', h.bp).viPham.some((v: any) => v.coTheTraLai === true), 'việc TVV trả lại được');
     const dem = () => { const t = doc(() => tuyen.dungTuyen(tvv, tuyen.khoaCuaViec('bao_ph', h.bp))); return { tong: t.tong, dung: t.buoc.filter((b: any) => !(b.cha && b.cungLuc) && b.trangThai !== 'bo').length, bo: t.buoc.filter((b: any) => b.trangThai === 'bo').length }; };
     hopDaHuy(conn, h.xep.id, P.admin.userId);
@@ -435,7 +435,7 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
     assert(/roi\(e\.currentTarget, \(\) => boChuRoi\(onClick\)\)/.test(fs.readFileSync('web/src/ui/KhungPanel.tsx', 'utf8')), 'NutTiep hỏi giữ chữ');
   }));
 
-  check('PRC-23 · Đợt 3 · e: Kết quả họp chưa ghi Kết quả → Hoàn thành 400 "Còn thiếu Kết quả."; ghi rồi thì xong; đầu panel có giờ họp của phần Xếp lịch', thu(() => {
+  check('PRC-23 · Đợt 3 · e: Kết quả meeting chưa ghi Kết quả → Hoàn thành 400 "Còn thiếu Kết quả."; ghi rồi thì xong; đầu panel có giờ meeting của phần Xếp lịch', thu(() => {
     const x = lanHop();
     conn.prepare('UPDATE meeting_phan SET ngay_gio = ? WHERE id = ?').run(`${addDays(TODAY, 2)} 09:30`, x.xep.id);
     const g = khoi(P.admin, 'meeting', x.kq.id).meeting;

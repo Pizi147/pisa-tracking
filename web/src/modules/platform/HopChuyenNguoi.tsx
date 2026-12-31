@@ -10,6 +10,7 @@ import { useKhoaGiay } from '../../ui/khoaGiay.ts';
 import { ChonNguoi, type NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
+import { chuVaiNguoi } from '../../ui/HopGiaoViec.tsx';
 import { NutXemThem } from '../../ui/PhanTrang.tsx';
 
 export type CuaChuyen = 'xoa' | 'vai' | 'tvv' | 'gv';
@@ -252,7 +253,7 @@ export function HopChuyenNguoi({ userId, cua, roles, san = null, an, onDong, luu
                   <div className="nn-h" role="row"><span role="columnheader">{t('Việc')}</span><span role="columnheader">{t('Người nhận')}</span><span role="columnheader">{t('Hạn')}</span></div>
                   {xepViecSeGiao(seGiao).map((v) => (
                     <div key={`${v.viec}|${v.vai}|${v.han}`} className="nn-r" role="row"><b role="cell">{dich(v.viec)}</b>
-                      <span role="cell">{nguoiNhan(v).map((n) => <span key={`${n.vai}|${n.ten}`} className="ng">{n.vai && <span className="mo">{dich(n.vai)} </span>}{dich(n.ten)}</span>)}</span><span role="cell" className="so">{ngay(v.han)}</span></div>
+                      <span role="cell">{nguoiNhan(v).map((n) => <span key={`${n.vai}|${n.ten}`} className="ng">{n.vai && <span className="mo">{dich(chuVaiNguoi(n.vai))} </span>}{dich(n.ten)}</span>)}</span><span role="cell" className="so">{ngay(v.han)}</span></div>
                   ))}
                 </div>
               )}

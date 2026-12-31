@@ -50,12 +50,12 @@ export async function runPrDot39a1Tests(t: YThucTestKit) {
     for (const n of d.NHOM_VIEC) assert(d.MUC_CV.filter(([k, , x]: any) => x === n && /^khac(-|$)/.test(k)).length === 1, `${n} phải có đúng một "Khác"`);
   });
 
-  check('D39a1-1 cây · mỗi loại việc ra đúng một mục có trong cây; họp của lần xử lý vi phạm vẫn ở Vi phạm', () => {
+  check('D39a1-1 cây · mỗi loại việc ra đúng một mục có trong cây; meeting của lần xử lý vi phạm vẫn ở Vi phạm', () => {
     const co = new Set(d.MUC_CV.map(([k]: any) => k));
     for (const g of LOAI) assert(co.has(d.mucCuaViec(viecGia(g))) && d.NHOM_VIEC.includes(d.tabCuaViec(viecGia(g))), `${g} → ${d.mucCuaViec(viecGia(g))}`);
     for (const kind of ['mock', 'mt0', 'progress', 'final', 'checkpoint']) assert(d.mucCuaViec(viecGia('score', { kind })) === 'cham-test', `score ${kind} → ${d.mucCuaViec(viecGia('score', { kind }))}`);
     assert(d.mucCuaViec(viecGia('yt_hoi_tinh_hinh')) === 'tinh-hinh' && d.mucCuaViec(viecGia('phoi_hop_sos')) === 'phoi-hop', 'SOS, tình hình');
-    assert(d.tabCuaViec(viecGia('meeting_ket_qua', { xuLyId: 5 })) === 'y-thuc' && d.tabCuaViec(viecGia('meeting_ket_qua')) === HT, 'họp vi phạm ở Ý thức, họp SOS ở Học thuật');
+    assert(d.tabCuaViec(viecGia('meeting_ket_qua', { xuLyId: 5 })) === 'y-thuc' && d.tabCuaViec(viecGia('meeting_ket_qua')) === HT, 'meeting vi phạm ở Ý thức, meeting SOS ở Học thuật');
   });
 
   check('D39a1-1 cây · /my-work của GVCN, Head: tổng các hạng mục = Mọi việc, không dòng nào ngoài cây; Học thuật có cả việc chấm', thu(() => {
@@ -121,7 +121,7 @@ export async function runPrDot39a1Tests(t: YThucTestKit) {
     assert(sos.filter((x) => x.ownerId).every(ql) && cs.some(ql), 'Head làm thay SOS và Case');
     assert(!sos.some(gvbm), 'GV bộ môn không làm thay SOS');
     for (const g of LOAI) assert(d.laViecYThucLop(viecGia(g)) === (NHOM_TRUOC[g] === 'y-thuc'), `khối Ý thức của lớp: ${g}`);
-    assert(d.laViecYThucLop(viecGia('meeting_ket_qua', { xuLyId: 3 })) && !d.laViecYThucLop(viecGia('bao_ph_yt', { nhomChuyenLop: { lopId: 1 } })), 'họp vi phạm có, báo PH Chuyển lớp không');
+    assert(d.laViecYThucLop(viecGia('meeting_ket_qua', { xuLyId: 3 })) && !d.laViecYThucLop(viecGia('bao_ph_yt', { nhomChuyenLop: { lopId: 1 } })), 'meeting vi phạm có, báo PH Chuyển lớp không');
   }));
 
   check('D39a1-3 nơi suy từ nhóm · Vận hành: bài chấm cộng vào Học thuật, tổng "Chưa làm" không đổi; "Việc đúng hạn" đủ tab; Tổng quan ghi "chấm"', () => {
@@ -169,7 +169,7 @@ export async function runPrDot39a1Tests(t: YThucTestKit) {
     assert(moViec.timDongTheoKhoa([th], 'gop:bao-ph:yt_hoi_tinh_hinh:8:u3') === undefined, 'lớp khác không khớp');
   });
 
-  check('D39a1-4 link Tổng quan · họp nằm ở hai tab: link "Meeting" và ô của Head mở Mọi việc, không sót họp vi phạm; "Case chưa PA" chỉ mở việc đặt PA', () => {
+  check('D39a1-4 link Tổng quan · meeting nằm ở hai tab: link "Meeting" và ô của Head mở Mọi việc, không sót meeting vi phạm; "Case chưa PA" chỉ mở việc đặt PA', () => {
     const sos = viecGia('meeting_ket_qua'), vp = viecGia('meeting_ket_qua', { xuLyId: 5 });
     assert(d.tabCuaLoai('meeting_ket_qua') === 'tat-ca' && d.tabCuaLoai('meeting_xep_lich') === 'tat-ca' && d.tabCuaLoai('no_plan') === HT, 'tab của `loai=`');
     assert(d.locCongViecCua('meeting', [sos, vp]) === 'nhom=tat-ca', `hai tab: ${d.locCongViecCua('meeting', [sos, vp])}`);
@@ -211,9 +211,9 @@ export async function runPrDot39a1Tests(t: YThucTestKit) {
     assert(ra([...cham, cs, cheo]) === 'Học thuật 3', ra([...cham, cs, cheo]));
     assert(lct.chipViecLop([...cham, cs], 7)[0].doc === '3 việc', `rê chuột: ${lct.chipViecLop([...cham, cs], 7)[0].doc}`);
     assert(ra([cs, v('yt_xu_ly', 1), v('ban_giao', 1), v('bao_cao_ph', null)]) === 'Học thuật 1 | Ý thức & PH 1 | Hồ sơ 1 | Vận hành 1', ra([cs, v('yt_xu_ly', 1), v('ban_giao', 1), v('bao_cao_ph', null)]));
-    assert(ra([v('meeting_xep_lich', 1)]) === 'Xếp lịch họp 1', 'BPXL giữ tên việc');
+    assert(ra([v('meeting_xep_lich', 1)]) === 'Xếp lịch meeting 1', 'BPXL giữ tên việc');
     const vp = v('meeting_xep_lich', 2, { xuLyId: 5 });
-    assert(ra([vp]) === 'Xếp lịch họp 1' && lct.chipViecEm([vp])[0].nhan === 'Xếp lịch họp', `họp vi phạm: ${ra([vp])}`);
+    assert(ra([vp]) === 'Xếp lịch meeting 1' && lct.chipViecEm([vp])[0].nhan === 'Xếp lịch meeting', `meeting vi phạm: ${ra([vp])}`);
     assert(ra([vp, v('yt_xu_ly', 1)]) === 'Ý thức & PH 2', `lẫn việc khác: ${ra([vp, v('yt_xu_ly', 1)])}`);
   });
 

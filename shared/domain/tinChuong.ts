@@ -2,6 +2,7 @@
  * Đợt 23 (N397): một tin của chuông là LOẠI gì, có phải của riêng người nhận không, gộp với tin nào. Máy chủ ghi ba điều này lúc gửi (`platform/audit.ts`), web chỉ đọc.
  * Khoá tin thắng `kind`, `kind` thắng chữ; khoá dài hơn thắng khoá ngắn hơn. Tin không nhận ra → `khac`: giữ nguyên chữ, không gộp.
  */
+import { chuHeThong } from './chuHeThong.ts';
 import { laTinViec } from './chuong.ts';
 
 export type LoaiTinChuong =
@@ -93,7 +94,7 @@ const SU_KIEN: Record<string, (n: TinXep, viec: string) => LoaiTinChuong> = {
   giao: (n) => (giaoHoacDoi as (n: TinXep) => LoaiTinChuong)(n),
   pt: (n) => (giaoHoacDoi as (n: TinXep) => LoaiTinChuong)(n),
   ket_qua: (n, v) => (v === 'bao_ph' ? 'bao_ph' : n.title.startsWith('Đến lượt bạn') ? 'den_luot' : v === 'meeting' ? 'hop_kq' : 'xong'),
-  doi_ket_qua: (n, v) => (v === 'bao_ph' ? 'bao_ph' : v !== 'meeting' ? 'xong' : n.title.includes('Xếp lịch họp') ? 'hop_doi' : 'hop_kq'),
+  doi_ket_qua: (n, v) => (v === 'bao_ph' ? 'bao_ph' : v !== 'meeting' ? 'xong' : chuHeThong(n.title).includes('Xếp lịch meeting') ? 'hop_doi' : 'hop_kq'),
   xong: (n, v) => (n.title.startsWith('Mọi việc con đã xong') ? 'con_xong' : /^(?:Phối hợp d|D)ừng · /.test(n.title) ? 'dung' : v === 'bao_ph' ? 'bao_ph' : 'xong'),
   dung: (n) => (n.title.startsWith('Đã huỷ · ') ? 'khac' : 'dung'), bo: () => 'dung', huy_cha: () => 'dung', huy_hop: () => 'hop_huy', khan: () => 'khan', sua: () => 'sua_xong', binh_luan: () => 'binh_luan',
 };
