@@ -725,7 +725,7 @@ export function huyNhieuLenh(p: Principal, ids: unknown, lyDo: unknown, /** Dừ
   const ds = docDanhSachLenh(ids, toiDa);
   const why = String(lyDo ?? '').trim().slice(0, 2000) || null;   // #8: lý do không bắt buộc
   const kq: KetQuaLenhNhieu = { ok: [], failed: [] };
-  const daHuy: any[] = [], tinGo = { khoa: [] as string[], ph: [] as string[] };
+  const daHuy: any[] = [], tinGo = { khoa: [] as string[], ph: [] as string[], doi: [] as string[] };
   let ngoaiQuyen = 0;
   let loiQuyen: HttpError | null = null;   // cả lô ngoài quyền → ném đúng câu (quyết định Head chốt: nhờ Head, không nói sai là thiếu vai)
   gomChuongViecChinh(() => { for (const id of ds) {   // S5: chuông việc chính Dừng hẳn của cả lượt — một lần, không theo số quyết định
@@ -734,7 +734,7 @@ export function huyNhieuLenh(p: Principal, ids: unknown, lyDo: unknown, /** Dừ
       l = docLenh(id);
       if (!quyenLenh(p, l)) { ngoaiQuyen += 1; throw (loiQuyen = khoaLenhNguoiKhac(p, l) ? forbidden(LOI_LENH_HEAD) : chanChuyenLop()); }   // N63 ①: lệnh Cuối khoá — CX không
       kiemConSuaDuoc(l);
-      const gom = { khoa: [] as string[], ph: [] as string[] };
+      const gom = { khoa: [] as string[], ph: [] as string[], doi: [] as string[] };
       tx(() => { huyMotLenh(p, l, why); dongBoLienPhongLenh([l.id], p.userId, { khung: false, gom, henNghi: false }); });   // LPB-0 (rà PTA #2266): đồng bộ CÙNG giao dịch huỷ
       kq.ok.push(id); daHuy.push(l); tinGo.khoa.push(...gom.khoa); tinGo.ph.push(...gom.ph);   // chỉ lệnh huỷ XONG: lệnh lỗi giữ nguyên tin
     } catch (e) {

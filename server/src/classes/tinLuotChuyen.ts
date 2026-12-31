@@ -163,14 +163,15 @@ export function suaChuLuot(chu: ReadonlyMap<string, string | ((cu: string) => st
 
 /** TRONG tx: Hoàn tác (`tu` = lúc lưu bị hoàn tác: mọi dòng của HV từ lúc đó, `''` = mọi dòng; `hv` = cả lô, mỗi tin ghi một lần) hoặc gỡ một tin lẻ theo khoá. Hoàn tác chừa tin "Cập nhật" của việc Trao đổi với PH:
  *  `baoDoiLich` cần biết người giữ đã đọc nó chưa rồi tự gỡ hoặc báo lại; việc đóng thì `dongBoBaoPh` gỡ. */
-export function boDongLuot(bo: { sid: number; tu: string } | { hv: readonly { sid: number; tu: string }[] } | { khoa: readonly string[]; /** chỉ bỏ dòng trong tin lượt, tin lẻ để yên */ chiLuot?: boolean }): void {
+export function boDongLuot(bo: { sid: number; tu: string } | { hv: readonly { sid: number; tu: string }[] } | { khoa: readonly string[]; /** chỉ bỏ dòng trong tin lượt, tin lẻ để yên */ chiLuot?: boolean; /** chỉ tin chưa đọc */ chuaDoc?: boolean }): void {
   const conn = db();
   const tuCua = new Map(('khoa' in bo ? [] : 'hv' in bo ? bo.hv : [bo]).map((x) => [x.sid, x.tu]));
   const tim = 'khoa' in bo ? bo.khoa.map((k) => `"${k}"`) : [...tuCua.keys()].map((sid) => `"sid":${sid},`);
   if (!tim.length) return;
+  const chuaDoc = 'khoa' in bo && bo.chuaDoc ? ' AND read_at IS NULL' : '';
   /* `khoa`: tin lẻ (chuyển một HV) mang đúng khoá đó cũng gỡ — một câu đọc cho cả hai, không có gì thì không ghi. */
-  const tins = conn.prepare(`SELECT id AS id, body AS body, 0 AS le, dedup_key AS k FROM notifications WHERE dedup_key >= '${DAU}' AND dedup_key < 'cl-luot;' AND EXISTS (SELECT 1 FROM json_each(?1) j WHERE instr(body, j.value))
-    UNION ALL SELECT id, NULL, 1, dedup_key FROM notifications WHERE dedup_key IN (SELECT value FROM json_each(?2))`).all(JSON.stringify(tim), JSON.stringify('khoa' in bo && !bo.chiLuot ? bo.khoa : [])) as (Tin & { le: number; k: string })[];
+  const tins = conn.prepare(`SELECT id AS id, body AS body, 0 AS le, dedup_key AS k FROM notifications WHERE dedup_key >= '${DAU}' AND dedup_key < 'cl-luot;' AND EXISTS (SELECT 1 FROM json_each(?1) j WHERE instr(body, j.value))${chuaDoc}
+    UNION ALL SELECT id, NULL, 1, dedup_key FROM notifications WHERE dedup_key IN (SELECT value FROM json_each(?2))${chuaDoc}`).all(JSON.stringify(tim), JSON.stringify('khoa' in bo && !bo.chiLuot ? bo.khoa : [])) as (Tin & { le: number; k: string })[];
   const het: number[] = [];
   for (const t of tins) {
     const cu = t.le ? [] : doc(t.body);
