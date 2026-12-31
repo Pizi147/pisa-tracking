@@ -9,7 +9,7 @@ Nhánh `claude/dot-71i2-cot`, tách từ `origin/claude/dot-71-lan-2` (`c1eaa324
 | K5-L08 | Đã sửa | Phân tích lớp ở 1280: bảng 1.000 trong khung 908 → vừa 908 |
 | K1-L14 | **Chưa hết** | Xem dưới |
 | K1-L15 | Đã sửa | Hộp Nhắc việc dài: đỉnh 80, đè thanh đầu (đáy 101) → 125. Chỉ xảy ra khi có dải báo cạnh thanh đầu: bản demo, mất kết nối, góc nhìn |
-| K4-L14 | Đã sửa | "SOS 3 tạm · L, R, W" hiện đủ ở 1440 và 1280 |
+| K4-L14 | Đã sửa | "SOS 3 tạm · L, R, W" hiện đủ ở 1440 và 1280; bảng ở 1280 hết rộng hơn khung 6 px |
 | K4-L15 | Đã sửa | Phương án dài: tối đa hai dòng, trạng thái ở dòng dưới, cách cột GV; hết thanh cuộn ngang ở 1280 |
 | K6-L08 | Đã sửa | Chú giải cách mép dưới thẻ 1 px → 21 px khi không có phần đọc điểm |
 
@@ -23,12 +23,11 @@ Lề đáy trang đã có sẵn 88 px, đủ cỡ nút tròn, nên cuối trang 
 - Bề rộng cột ở Danh sách học sinh đặt bằng CSS vì `DanhSachHvLop.tsx` đang do phiên 71d sửa. Khi 71d xong có thể chuyển vào `COT_HV` cho gọn.
 
 ## Kiểm
-- Đo cột ở Danh sách học sinh bằng bốn vai (Head, GV, BPXL, TVV), 1440 và 1280: không ô nào tràn, nhãn việc không cụt, hàng không cao thêm quá 1 px.
+- Đo cột ở Danh sách học sinh bằng bốn vai (Head, GV, BPXL, TVV), 1440 và 1280: không ô nào tràn, nhãn việc không cụt, chiều cao hàng như trước. Dấu ··· của hàng HV và hàng lớp trùng tâm (lệch 0 px); vai BPXL là nút chữ, trùng mép phải.
 - `typecheck`, `kiem-css`, `kiem-hook`, `khuon-panel`, `hop-neo` đạt; 53 tệp phép kiểm có nhắc tới các tệp hoặc lớp vừa sửa đều EXIT 0. Không viết phép kiểm mới: kế hoạch nhóm 17 kiểm bằng ảnh.
 - `kiem.mjs --tu 1280 --bo 63,19`: 50 "phải sửa" trước và sau như nhau, đều có sẵn trong `index.css`.
 
 ## Còn thấy, chưa sửa
-- Danh sách học sinh ở 1280, vai có cột Ý thức và TVV: bảng rộng hơn khung 6 px nên cuộn ngang được. Có từ trước, ngoài tám mã.
 - BPXL: HV SOS tạm đủ bốn kỹ năng (L, R, W, S) vẫn thiếu khoảng 11 đến 14 px. Dữ liệu mẫu chưa có HV nào như vậy, đo bằng cách thêm chữ.
 
 ## Ảnh (giao diện tối, trước / sau, 1440 và 1280)

@@ -1576,9 +1576,11 @@
   .bang-hv section > .space-y-2 > * > .bang > thead > tr > th:not(#_), .bang-hv .table-scroll > .bang > thead > tr > th:not(#_) { background: var(--tang-con); }   /* đầu cột cùng tầng dòng HV (khung v75), thắng luật chung */
   .bang-hv .bang > tbody > tr > td { height: 44px; padding: 5px 8px; background-color: var(--tang-con); font-size: 14px; line-height: 1.35; vertical-align: middle; }
   /* "SOS 3 tạm · L, R, W" đủ chữ: gom chỗ thừa của các cột quanh nó, tổng bề rộng giữ nguyên. Dòng đầu cho vai không có cột Ý thức (cột cuối là nút chữ). */
-  .bang-hv colgroup:has(> [data-cot='sos'] + [data-cot='viec']) { > [data-cot='thi'] { width: 88px !important; } > [data-cot='sos'] { width: 157px !important; } }
-  .bang-hv colgroup:has(> [data-cot='y'] + [data-cot='sos'] + [data-cot='viec']) { > [data-cot='thi'] { width: 94px !important; } > [data-cot='y'] { width: 88px !important; } > [data-cot='sos'] { width: 166px !important; } > [data-cot='viec'] { width: 216px !important; } > [data-cot='nut'] { width: 42px !important; } }
-  @container hvl-bang (max-width: 1149.98px) { .bang-hv colgroup:not(:has(> [data-cot='y'])):has(> [data-cot='sos'] + [data-cot='viec']) > [data-cot='ten'] { width: 181px !important; } }
+  .bang-hv colgroup:has(> [data-cot='sos'] + [data-cot='viec']) { > [data-cot='sos'] { width: 157px !important; } }
+  .bang-hv colgroup:has(> [data-cot='y'] + [data-cot='sos'] + [data-cot='viec']) { > [data-cot='y'] { width: 86px !important; } > [data-cot='sos'] { width: 166px !important; } > [data-cot='viec'] { width: 216px !important; } > [data-cot='nut'] { width: 44px !important; } }
+  .bang-hv .bang:has(> colgroup > [data-cot='tvv'] + [data-cot='y'] + [data-cot='sos'] + [data-cot='viec']) { min-width: 1030px !important; }   /* vừa khung ở 1280 */
+  .bang-hv .bang:has(> colgroup > [data-cot='sos'] + [data-cot='viec']) > tbody > tr > td[data-kieu='nut'] { padding-left: 0; text-align: right; }   /* ⋯ thẳng với ⋯ của hàng lớp */
+  @container hvl-bang (max-width: 1149.98px) { .bang-hv colgroup:not(:has(> [data-cot='y'])):has(> [data-cot='sos'] + [data-cot='viec']) > [data-cot='ten'] { width: 181px !important; } .bang-hv colgroup:has(> [data-cot='sos'] + [data-cot='viec']) > [data-cot='thi'] { width: 88px !important; } }
   .bang-hv .bang > :is(thead, tbody) > tr > :first-child { padding-left: 16px; }
   .bang-hv .bang > :is(thead, tbody) > tr > :last-child { padding-right: 12px; }
   .bang-hv .bang > tbody > tr.hang-dai > td { height: auto; padding: 4px 16px 14px 50px; }
