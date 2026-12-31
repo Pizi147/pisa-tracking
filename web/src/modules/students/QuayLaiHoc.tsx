@@ -186,7 +186,7 @@ export function OQuayLai({ tt, v, doi, busy, daBam, khoa }: { tt: ThongTin; v: L
           <div role="radiogroup" aria-label={t('Cách quay lại')} className="grid grid-cols-2 gap-2">
             {(['hoc_tiep', 'lo_trinh_moi'] as const).map((k) => {
               const c = k === 'hoc_tiep' ? tt.hocTiep : tt.loTrinhMoi;
-              return <NutChon key={k} chon={v.cach === k} disabled={!c.duoc || busy} title={c.lyDo ? dich(c.lyDo) : undefined} onClick={() => doi({ cach: k })}>{t(NHAN_CACH[k])}</NutChon>;
+              return <NutChon dau={null} key={k} chon={v.cach === k} disabled={!c.duoc || busy} title={c.lyDo ? dich(c.lyDo) : undefined} onClick={() => doi({ cach: k })}>{t(NHAN_CACH[k])}</NutChon>;
             })}
           </div>
           {/* Cách bị tắt: lý do hiện thành chữ (màn 375 không rê chuột được). */}
@@ -211,7 +211,7 @@ export function OQuayLai({ tt, v, doi, busy, daBam, khoa }: { tt: ThongTin; v: L
         {!tt.cycleId && moi && ft && (
           <Truong nhan={t('Lộ trình')} as="div">
             <div role="radiogroup" aria-label={t('Lộ trình')} className="flex flex-wrap gap-1.5">
-              {ROUTE_LO_TRINH_MOI.map((k) => <NutChon key={k} chon={route === k} disabled={busy} className="max-sm:flex-1" onClick={() => doi({ route: k })}>{k === ROUTE_KHAC ? ROUTE_NAME.KHAC : k}</NutChon>)}
+              {ROUTE_LO_TRINH_MOI.map((k) => <NutChon dau={null} key={k} chon={route === k} disabled={busy} className="max-sm:flex-1" onClick={() => doi({ route: k })}>{k === ROUTE_KHAC ? ROUTE_NAME.KHAC : k}</NutChon>)}
             </div>
           </Truong>
         )}

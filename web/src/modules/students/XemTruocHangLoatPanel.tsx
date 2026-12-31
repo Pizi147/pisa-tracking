@@ -138,8 +138,8 @@ export function XemTruocHangLoatPanel({ viec, ids, maLop, onClose, onDone }: {
             {viec === 'hoc-lai' && (
               <>
                 <span role="group" aria-label={t('Học lại')} className="flex flex-wrap gap-1.5">
-                  <NutChon chon={dich === 'cu'} onClick={() => setDich('cu')}>{t('Về lớp cũ')}</NutChon>
-                  <NutChon chon={dich === 'moi'} onClick={() => setDich('moi')}>{t('Sang lớp mới')}</NutChon>
+                  <NutChon dau={null} chon={dich === 'cu'} onClick={() => setDich('cu')}>{t('Về lớp cũ')}</NutChon>
+                  <NutChon dau={null} chon={dich === 'moi'} onClick={() => setDich('moi')}>{t('Sang lớp mới')}</NutChon>
                 </span>
                 {soChuaCoLop > 0 && <p role="status" className="m-0 text-xs text-late">{t('{n} HV chưa có lớp cũ — chọn "Sang lớp mới" để các HV học lại.', { n: soChuaCoLop })}</p>}
                 {dich === 'moi' && (

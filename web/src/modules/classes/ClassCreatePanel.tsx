@@ -366,7 +366,7 @@ export function PhanDoan({ nhan, giaTri, onChon, muc }: {
   return (
     <div className="flex flex-wrap gap-1.5" role="group" aria-label={nhan}>
       {muc.map((m) => (
-        <NutChon key={m.v} nho chon={m.v === giaTri} disabled={m.tat} title={m.title} className="disabled:opacity-40"
+        <NutChon dau={null} key={m.v} nho chon={m.v === giaTri} disabled={m.tat} title={m.title} className="disabled:opacity-40"
           onClick={() => onChon(m.v)}>{m.nhan}</NutChon>
       ))}
     </div>
