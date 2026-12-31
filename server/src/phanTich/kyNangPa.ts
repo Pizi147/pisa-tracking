@@ -7,7 +7,7 @@ import {
   PERMISSIONS, fmtBand, INTERVENTION_KIND_LABEL, KN_LUOT_CUA, NHOM_CHUA, baiId, caseCategoryLabel, khongCoTest, kyNangTheoCt, paTotNhat, xepLoaiPa,
   type DongCap, type InterventionKind, type KyNangPaKq,
 } from '../../../shared/domain/index.ts';
-import { can, lopDayDu, moXemCaCn, napTruocPhamVi, type Principal } from '../permissions.ts';
+import { can, lopDayDu, moXemCaCnRieng, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { addDays, badRequest } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { historicStudentsOf, inAttribution } from '../cases/effectiveness.ts';
@@ -18,11 +18,11 @@ import { demChuaGhi, docLoc, type FilterHieuQuaPa } from './hieuQuaPa.ts';
 import { dongBaiThuongCua, oTongHop, tinhTongHop } from './tongHop.ts';
 
 /**
- * PTA 26/12 (39c [XM] 1): người xem mở được hồ sơ những HV nào — cùng quyền trang Hồ sơ HV (GV xem HV cùng chi nhánh, N368 ④). Không mở được: tên không là link,
+ * PTA 26/12 (39c [XM] 1): người xem mở được hồ sơ những HV nào — cùng quyền trang Hồ sơ HV (GV xem HV cùng chi nhánh, N368 ④; quyền xem tạm của TVV cũ N579 không tính, chỉ cho hồ sơ HV). Không mở được: tên không là link,
  * điểm thi ở lớp khác lớp làm PA không trả về.
  */
 export function hvXemDuoc(p: Principal, hv: readonly number[]): Set<number> {
-  const xem = moXemCaCn(p);
+  const xem = moXemCaCnRieng(p);
   napTruocPhamVi(hv);
   return new Set(hv.filter((studentId) => can(xem, PERMISSIONS.STUDENT_VIEW, { studentId })));
 }

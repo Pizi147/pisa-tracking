@@ -101,3 +101,21 @@ Một agent đọc mã độc lập, không chạy thử. Không thấy đườn
 - GVCN: Ngoài thang, Lưu rồi xem khung còn đủ Phụ trách, Hạn.
 
 **Kết quả sửa sau rà:** `prDot71h2` 14/14 (sáu ca đỏ trước khi sửa), `prDot71l` 35/35, khoảng 300 tệp liên quan 0 đỏ, `tocDo.run` 99/99 không nâng trần, chín `kiem-*` và `tsc` web sạch. Chưa chạy `npm run check`, chưa mở màn thật, lần này không thử trên bản chép thật.
+
+## N580, N579: sửa sau rà mã (31/12)
+
+| Lỗi rà | Nay | Phép kiểm |
+|---|---|---|
+| P2 · Sửa cấp bậc: Rút xong chọn bậc nào cũng bị từ chối | Rút xong là khai lần đầu, lưu được ngay. Head từ chối lúc panel đang mở: lần bấm đầu báo và tự tải lại, chọn lại là lưu được (máy chủ trả 409 thay 400) | 75b-10, 11 |
+| P3 · Thẻ đã lệch bậc, web chưa quét, HV vẫn bị coi là đã khai | Dòng giữ chỗ chỉ tính khi thẻ còn khớp bậc | 75b-13 |
+| P3 · Đang chờ Head, GVCN chọn bậc bằng hoặc cao hơn | Đóng thẻ, lưu ngay, không cần lý do; nút là "Lưu". Khai cả lớp cũng vậy. Hoàn tác đưa thẻ về chờ y như cũ, cả thẻ do GVCN cũ gửi (người đó có tin thẻ đã đóng; Hoàn tác không gỡ tin này) | 75b-12, 14, 15 |
+| P3 · Head khai cả lớp, để trống ghi chú, HV thấp hơn mất câu tự điền | Có "Xác nhận theo lớp …" | 75b-17 |
+| P3 · Cờ N579 mở cả danh sách kỹ năng lớp cũ | Tách cờ (`xemBaoPh`); `hvXemDuoc` chỉ dùng cờ N368 ④ | 75b-16 |
+
+**Cần PTA biết:** bảng HV cũ của lớp (`hvCuCuaLop`, `classes.ts` 355) cũng dùng `moXemCaCn`, chỉ để quyết tên HV có là link không, không lộ thêm điểm. Chưa đổi: TVV cũ bấm link đó thì mở được hồ sơ thật. Muốn bỏ link thì đổi sang `moXemCaCnRieng`.
+
+**Phép kiểm cũ đổi:** `prDonA` (6f) dò nguyên văn dòng `laSua` của panel, sửa chữ dò theo mã mới.
+
+**Kết quả:** `prDot75b` 17/17 (tám ca mới đều đỏ trước khi sửa), 71 tệp liên quan 0 đỏ, `tocDo.run` 99/99 không nâng trần, chín `kiem-*` và `tsc` sạch. Chưa chạy `npm run check`, chưa mở màn thật, chưa thử trên bản chép thật.
+
+**Để bấm thử cuối:** GVCN gửi khai thấp hơn, mở lại Sửa cấp bậc: Rút rồi khai cao hơn; gửi lại rồi chọn bậc cao hơn, Lưu, Hoàn tác.

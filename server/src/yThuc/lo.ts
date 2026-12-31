@@ -22,7 +22,7 @@ import { writeAudit } from '../platform/audit.ts';
 import { requireViewClass } from './access.ts';
 import { laNguoiCuaKhoa } from '../worklist/viecKhoa.ts';
 import { emCuaLop, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
-import { MANAGE_MESSAGE, guiSuaKhai, khoiPhucSuaKhai, kiemKhai, luuKhai, luuSuaKhai } from './xuLy.ts';
+import { MANAGE_MESSAGE, guiSuaKhai, khoiPhucSuaKhai, kiemKhai, luuKhai, luuSuaKhai, traTheKhaiNgay } from './xuLy.ts';
 import { rutYeuCau } from '../duyet/yeuCau.ts';
 
 /** Một lô tối đa — một lớp đông nhất ~40 em; chặn thân request quá lớn. */
@@ -82,7 +82,7 @@ export function loYThucLop(p: Principal, classId: number): BangLo {
       studentId: sid, ten: hv.get(sid)?.full_name ?? '', nhom: e.nhom,
       rf: e.rf, bac: e.bac, bacNhan: e.bac > 0 ? nhanLoaiXuLy(kindCuaBac(e.bac, e.rf)) : null,
       keTiep: { nhan: nhanLoaiXuLy(e.keTiep.kind), bac: e.keTiep.bac },
-      capBac: { duoc: !lc && (quanLy || vaiViec === 'phu_trach'), lyDo: lc, khai: e.khai ? e.khai.bac : null, luc: e.khai ? e.khai.luc : null,
+      capBac: { duoc: !lc && (quanLy || vaiViec === 'phu_trach'), lyDo: lc, khai: e.khai && !e.khai.giuCho ? e.khai.bac : null, luc: e.khai ? e.khai.luc : null,
         cho: e.khai?.cho ? { id: e.khai.cho.id, bac: e.khai.cho.bac, han: e.khai.cho.han } : null },
     };
   }).sort((a, b) => soTenViet(a.ten, b.ten));
@@ -153,19 +153,20 @@ export function loCapBac(p: Principal, classId: number, v: { em?: unknown; thang
       const k = kiemKhai({
         bac: x.bac,
         thang: x.thang !== undefined ? x.thang : chung.thang ?? em.khai?.thang ?? null,
-        ghiChu: chung.ghiChu || (em.khai ? em.khai.ghiChu : `Xác nhận theo lớp ${c.cls.code}`),
+        ghiChu: chung.ghiChu || (em.khai && !em.khai.giuCho ? em.khai.ghiChu : `Xác nhận theo lớp ${c.cls.code}`),
       }, false, em);
       const truoc: BacKhai | null = em.khai ? { bac: em.khai.bac, thang: em.khai.thang, ghiChu: em.khai.ghiChu } : null;
       const nhan = k.bac > 0 ? nhanLoaiXuLy(kindCuaBac(k.bac, em.rf)) : BAC_0_NHAN;
       /* N70 (chủ SP 24/11): em ĐÃ KHAI mà người lưu không phải người duyệt (GVCN) → gửi Head duyệt từng em, bậc cũ giữ; lý do = ghi chú chung (bắt buộc). */
       if (em.khai && !c.laQl) {
-        const g = guiSuaKhai(p, hv, sid, { ...k, ghiChu: chung.ghiChu }, c.homNay, bacCu);
+        const g = guiSuaKhai(p, hv, sid, em.khai.giuCho && k.bac >= em.bac ? k : { ...k, ghiChu: chung.ghiChu }, c.homNay, bacCu);
+        if (!('guiDuyet' in g)) return { nhan, truoc: null, bac: k.bac };   // N580: đang chờ Head mà chọn bậc bằng hoặc cao hơn → đã lưu ngay
         return { nhan, truoc, bac: k.bac, guiDuyet: true as const, ycId: g.yeuCauId, ...(g.ghiDe ? { ghiDe: true as const } : {}) };
       }
       if (em.khai) luuSuaKhai(p, hv, sid, k, c.homNay, bacCu);
       else {
         /* N580: khai lần đầu thấp hơn bậc đang có cũng qua Head (`luuKhai` quyết), lý do = ghi chú chung người dùng gõ. */
-        const g = luuKhai(p, hv, sid, k.bac < em.bac ? { ...k, ghiChu: chung.ghiChu } : k, c.homNay, c.laQl);
+        const g = luuKhai(p, hv, sid, !c.laQl && k.bac < em.bac ? { ...k, ghiChu: chung.ghiChu } : k, c.homNay, c.laQl);
         if (g.guiDuyet) return { nhan, truoc, bac: k.bac, guiDuyet: true as const, ycId: g.yeuCauId };
       }
       return { nhan, truoc, bac: k.bac };
@@ -178,7 +179,8 @@ export function loCapBac(p: Principal, classId: number, v: { em?: unknown; thang
  * không xoá được bậc người khác đã khai / bậc khai từ trước (rà KHAI-BAC-LO, bảo mật).
  */
 const CHI_HOM_NAY = 'Chỉ hoàn tác được lần lưu của chính bạn trong hôm nay.';
-function chiLanKhaiCuaMinh(p: Principal, sid: number, em: EmYThuc, homNay: string) {
+/** Trả thẻ mà lần khai đó đã đóng (`theDong`, N580), nếu có. */
+function chiLanKhaiCuaMinh(p: Principal, sid: number, em: EmYThuc, homNay: string): number | null {
   const r = db().prepare(`SELECT k.*, (SELECT a.after_json FROM audit_logs a WHERE a.entity_type = 'student' AND a.entity_id = k.student_id AND a.action = 'discipline.declare_level' ORDER BY a.id DESC LIMIT 1) AS goc
     FROM y_thuc_khai_bac k WHERE k.student_id = ? AND k.chuoi_cycle_id = ?`).get(sid, em.khai?.cycleId ?? em.chuoi[0]) as any;
   /* N70: chỉ khi dòng còn như lúc khai — dòng đã qua Head duyệt / tự chốt không xoá rồi khai lại để né duyệt. Đợt 69: chỉ đổi tháng, ghi chú thì `sua_luc` giữ → so với nhật ký lúc khai. */
@@ -188,6 +190,7 @@ function chiLanKhaiCuaMinh(p: Principal, sid: number, em: EmYThuc, homNay: strin
   /* N66: lần lưu mới ghi giờ thật (`nowIso`) → so ngày VN với hôm nay thật; dòng cũ ghi ngày nghiệp vụ → so `homNay` như trước. */
   const homNayCuaLuc = luc && luc.length > 10 ? ngayTheoGioVN(luc) === todayInBusinessTz() : luc === homNay;
   if (!r || boi !== p.userId || !homNayCuaLuc) throw badRequest(CHI_HOM_NAY);
+  return goc?.theDong ?? null;
 }
 
 /**
@@ -242,8 +245,9 @@ export function loHoanTacCapBac(p: Principal, classId: number, v: { em?: unknown
       tx(() => {
         const lai = trangThaiYThuc([sid], c.homNay).get(sid)!;
         if (!lai.khai || lai.khai.bac !== sau) throw badRequest('Bậc của HV đã đổi sau lần lưu này — không hoàn tác HV này.');
-        chiLanKhaiCuaMinh(p, sid, lai, c.homNay);
-        db().prepare('DELETE FROM y_thuc_khai_bac WHERE student_id = ? AND chuoi_cycle_id = ?').run(sid, lai.khai.cycleId);
+        const theDong = chiLanKhaiCuaMinh(p, sid, lai, c.homNay);
+        if (theDong) traTheKhaiNgay(p, sid, theDong);
+        else db().prepare('DELETE FROM y_thuc_khai_bac WHERE student_id = ? AND chuoi_cycle_id = ?').run(sid, lai.khai.cycleId);
         writeAudit({ actorUserId: p.userId, action: 'discipline.declare_level_undo', entityType: 'student', entityId: sid,
           entityLabel: `${hv.student_code} · hoàn tác cấp bậc`, before: { bac: sau }, after: null });
       });
