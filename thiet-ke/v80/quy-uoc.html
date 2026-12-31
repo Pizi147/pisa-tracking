@@ -214,12 +214,15 @@ tr:is(.dang-mo, .row-active) > td:first-child, .hang-da-thi:not(tr):is(.dang-mo,
 :is(.pc-hang-nut, .pc-hai-nut, .pc-thanh-luu) .btn[aria-disabled="true"]{ opacity: 0.45; cursor: not-allowed; }
 :is(.pc-b, .pc-hl) :is(input[type='checkbox'], input[type='radio']){ width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .dd{ --so-kn: 4; --rong-kn: 64px; --rong-lu: 132px; display: grid; grid-template-columns: minmax(var(--rong-lu), max-content) repeat(var(--so-kn), var(--rong-kn)) minmax(0, 1fr); align-items: baseline; -moz-column-gap: 4px; column-gap: 4px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.dd.pt{ --rong-kn: 84px; }
 .dd .k{ white-space: nowrap; color: var(--text-dim); }
 .dd .k i{ margin-right: 4px; font-size: 12px; font-weight: 500; font-style: normal; color: var(--text-faint); }
 .dd .k b{ font-weight: 500; }
 .dd .k.h b{ font-weight: 700; }
 @media (max-width: 639px){.dd{ grid-template-columns: repeat(var(--so-kn), minmax(0, 1fr)); row-gap: 2px; }
 .dd .k{ grid-row: 2; }
+.dd.pt{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dd.pt .k{ grid-row: auto; }
 }
 @keyframes lt-sang{ 0%, 50% { opacity: 1; } 100% { opacity: 0; } }
 .cv-nhan-khan, .cv-nhan{ display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border: 1px solid; border-radius: 4px; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; }
@@ -401,14 +404,14 @@ html, body { height: 100%; margin: 0; }
 .qu-nhom > * { padding-block: 34px 2px; }
 .qu-nhom h2 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 700; white-space: nowrap; }
 .qu h3 { margin: 0; padding-top: 30px; padding-right: 20px; text-wrap: balance; font-size: 16px; line-height: 24px; font-weight: 600; }
-.qu-nay { display: grid; grid-template-columns: repeat(auto-fill, minmax(204px, 1fr)); gap: 22px 20px; align-items: start; padding-right: 28px; }
+.qu-nay { display: grid; grid-template-columns: repeat(auto-fill, minmax(204px, 1fr)); gap: 22px 20px; align-items: start; align-content: start; padding-right: 28px; }
 .qu-chung { display: grid; gap: 14px; align-content: start; }
 .qu-chung .y2 { margin: 0; font-size: 15px; line-height: 22px; color: var(--text-dim); text-wrap: balance; }
 .mau { display: grid; gap: 8px; justify-items: start; min-width: 0; margin: 0; }
 .mau.rong { grid-column: span 2; }
 .mau > .ve { zoom: 1.25; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 30px; max-width: 100%; font-size: 14px; }
 .mau figcaption { font-size: 15px; line-height: 22px; color: var(--text-faint); }
-.nghia { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 5px 14px; align-items: center; margin: 0; }
+.nghia:has(.pt) { grid-template-columns: 138px minmax(0, 1fr) !important; } .nghia { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 5px 14px; align-items: center; margin: 0; }
 
 .nghia dt { min-height: 37px; display: flex; align-items: center; } .nghia dt > .ve { zoom: 1.25; font-size: 14px; display: flex; align-items: center; gap: 6px; } .nghia dd { margin: 0; font-size: 15px; line-height: 22px; color: var(--text-dim); }
 .ten { font-weight: 600; white-space: nowrap; } .mo { color: var(--text-dim); } .so { font-variant-numeric: tabular-nums; }
@@ -421,6 +424,10 @@ html, body { height: 100%; margin: 0; }
 .qu section:last-child > .qu-hang:last-child > * { padding-bottom: 64px; }
 /* chủ SP 31/12: viền tròn, không nền, không chấm; khác chip vuông (kỹ năng, tuần) và chip tròn có nền (tiến độ) */
 .dang-mo { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent); font-size: 12px; line-height: 1; font-weight: 600; white-space: nowrap; }
+
+/* chủ SP 31/12: số cạnh tiêu đề là viên nhỏ; phần trăm · tỉ số */
+.dem-nho { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 18px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: var(--surface-3); color: var(--text); font-size: 12px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pt { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; } .pt b { font-weight: 700; } .pt i { font-style: normal; color: var(--text-faint); }
 </style></head>
 <body><div id="thanh"></div><div id="root"></div>
 <script>
@@ -438,6 +445,7 @@ const o = (v) => `<span class="o-mau"><span>Listening</span><span>6.5</span><spa
 /* mau(vẽ, tên màn, rộng hai cột) */
 const mau = (ve, man, rong) => `<figure class="mau ${rong ? 'rong' : ''}"><div class="ve">${ve}</div><figcaption>${man}</figcaption></figure>`;
 const chung = (ve, y) => `<div class="mau"><div class="ve">${ve}</div></div>${y ? `<p class="y2">${y}</p>` : ''}`;
+const pt = (p, t, m) => `<span class="pt so"${m ? ` style="color:rgb(var(--${m}-rgb))"` : ''}>${p ? `<b>${p}</b><i>·</i>` : ''}<span>${t}</span></span>`;
 const nghia = (ds) => `<dl class="nghia">${ds.map(([a, b]) => `<dt><span class="ve">${a}</span></dt><dd>${b}</dd>`).join('')}</dl>`;
 const T = { chon: 0, mo: false };
 
@@ -462,7 +470,7 @@ const NHOM = () => [
       mau('<b>Đã xoá</b><span class="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full border px-1.5 text-xs font-bold tabular-nums text-dim surface-2" style="border-color:var(--line-strong)">88</span>', 'Quản trị, Lưu trữ: viên tròn'),
       mau('<span class="muc-h" style="margin:0">Học viên<span class="dem">12</span></span>', 'Khung việc: ô nhỏ'),
       mau('<span class="hvl-dai-t">Việc của bạn · 2</span>', 'Danh sách: dấu chấm giữa'),
-    ], chung('<b>Giáo viên</b><span class="so mo text-[13px] font-medium">83</span>', 'Số trơn, chữ mờ, như tab Danh sách.')
+    ], chung('<b>Giáo viên</b><span class="dem-nho">83</span>') + chung('<span class="mo">GV</span><span class="dem-nho">24</span><span class="mo" style="margin-left:6px">HV</span><span class="dem-nho">310</span>', 'Mỗi số một viên tròn nhỏ, nền nhạt.')
       + chung('<b>Việc</b><span class="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full border px-1.5 text-xs font-bold tabular-nums border-[rgb(var(--late-line-rgb))] bg-late-bg text-late">3</span>', 'Viên đỏ chỉ dành cho việc quá hạn.')],
   ]],
   ['Người và HV', [
@@ -514,7 +522,8 @@ const NHOM = () => [
       mau('<span class="so">67%</span>', 'Hồ sơ HV, điểm lớp thường'),
       mau('<span class="so">4/7</span>', 'Danh sách, Trang lớp'),
       mau('<span class="so">4 / 7</span>', 'Lịch Test, Báo cáo PH'),
-    ], chung('<span class="le so"><b class="font-semibold">67 %</b><b class="font-semibold">4/7</b></span>', 'Phần trăm cách một khoảng, tỉ số viết liền.')],
+    ], chung(pt('57 %','4/7'), 'Dấu chấm giữa ngăn hai số.')
+      + nghia([[pt('82 %','41/50','ok'),'HV đạt mức đề ra'],[pt('58 %','29/50','soon'),'gần đạt'],[pt('36 %','18/50','late'),'chưa đạt'],[pt('','7/7 lớp','ok'),'đã làm đủ'],[pt('','4/7 lớp'),'đang làm, còn hạn'],[pt('','4/7 lớp','late'),'đã qua hạn'],[pt('64 %','32/50'),'số chỉ để xem']])],
     ['Ô chưa có số', [
       mau(o('—'), 'Phân tích, Hồ sơ GV: gạch dài'),
       mau(o('–'), 'Hồ sơ HV: gạch ngắn'),
