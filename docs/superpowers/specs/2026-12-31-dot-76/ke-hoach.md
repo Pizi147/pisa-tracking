@@ -51,7 +51,7 @@ Mọi phần: phép kiểm đỏ trước · một câu cho cả lô, không vò
 10. **Câu 13, Quản trị kiêm CX thấy việc học thuật ở "Tất cả".** Điều kiện `coVaiCx && tatCa` ở `mywork.ts` khoảng 2558: có vai `system_admin` thì không cắt. Admin (`office_admin`) kiêm CX giữ như nay.
 11. **Câu 19, "W đang có Case" ở dòng HV của Xét kỳ vọng.** `panelKyVong` trả thêm kỹ năng bị loại vì đang có Case mở (không ghi khi đã có Case Kỳ vọng); `PanelXetKyVong.tsx` khoảng 177 hiện chữ.
 12. **Câu 22, bài "chỉ ghi điểm" không vào mẫu số phần trăm trượt.** `tongHop.ts` khoảng 277, `TongHopTestSos.tsx` khoảng 354, `tyLeDuDiem`, xuất Excel. `chiNhanh.ts` và `phanTichLop.ts` đã đúng.
-13. **Câu 23, Áp lịch MT không xếp MT vào sau ngày thi thật.** `apLichMacDinhLo` (`schedule.ts` khoảng 196): MT chưa có tuần mà đề xuất rơi sau ngày thi (`ngayThiSauThi`) thì bỏ qua, báo cùng nhóm "vướng ngày thi". Đọc `goiYLo` trước: nhánh đề xuất có thể chưa cắt. Mốc: ngày thi đã chốt; chỉ có tháng dự kiến thì không chặn. MT đã xếp tay giữ nguyên.
+13. **Câu 23, Áp lịch MT không xếp MT vào sau ngày thi thật.** `apLichMacDinhLo` (`schedule.ts` khoảng 196): MT chưa có tuần mà đề xuất rơi sau ngày thi (`ngayThiSauThi`) thì bỏ qua, báo cùng nhóm "vướng ngày thi". Đọc `goiYLo` trước: nhánh đề xuất có thể chưa cắt. Mốc: ngày thi có ngày cụ thể (thật hoặc dự kiến), chặn cả tuần thi như Đợt 71a; chỉ có tháng dự kiến thì không chặn. MT đã xếp tay giữ nguyên.
 
 Không cần code: câu 3 (21 ngày, web đã có), 4 (việc GV cũ ở lại GV cũ), 15 (nằm trong N582), 17, 24 (giữ như đang chạy).
 
