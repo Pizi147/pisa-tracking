@@ -382,7 +382,7 @@ function RegisterForm({ info, email, setEmail, onDangNhap, onQuen }: OEmail & { 
       <Field as="div" label={t('Vai trò')}>
         <div className="flex flex-wrap gap-2">
           {VAI_DANG_KY.map((r) => (
-            <NutChon key={r} nho chon={role === r} onClick={() => setRole(r)}>{ROLE_LABEL[r]}</NutChon>
+            <NutChon dau={null} key={r} nho chon={role === r} onClick={() => setRole(r)}>{ROLE_LABEL[r]}</NutChon>
           ))}
         </div>
       </Field>

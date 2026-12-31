@@ -338,7 +338,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
       ) : suaKtd ? (
         <div className="space-y-1.5">
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('Lý do không cần theo dõi')}>
-            {CASE_DISMISS_REASONS.map((r) => <NutChon key={r} nho chon={lyDoKtd === r} onClick={() => setLyDoKtd(r)}>{CASE_DISMISS_REASON_LABEL[r]}</NutChon>)}
+            {CASE_DISMISS_REASONS.map((r) => <NutChon dau={null} key={r} nho chon={lyDoKtd === r} onClick={() => setLyDoKtd(r)}>{CASE_DISMISS_REASON_LABEL[r]}</NutChon>)}
           </div>
           <OKhac hien={reasonNeedsText(lyDoKtd)} value={chu} onChange={setChu} goiY={t('Ví dụ: HV ốm cả tuần Test')} loi={daBam ? loiChu : null} />
           {daBam && !lyDoKtd && <p className="m-0 text-[12px] text-late">{loiChu}</p>}

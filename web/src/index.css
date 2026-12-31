@@ -3285,7 +3285,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .kn-tabs button b, .cs-lo-tab-o b { font-size: 14px; font-weight: 700; color: var(--text); }
   .kn-tabs button:hover, .cs-lo-tab-o:hover { border-color: var(--accent); }
   .kn-tabs button:focus-visible, .cs-lo-tab-o:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .kn-tabs button[aria-selected='true'], .cs-lo-tab-o[aria-selected='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+  .kn-tabs button[aria-selected='true'], .cs-lo-tab-o[aria-selected='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); font-weight: 700; }
   @media (max-width: 639px) { .kn-tabs, .cs-lo-tab { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .cvA-cq { container-type: inline-size; }
   /* N307 (mockup v45 `danh-sach-viec-3-rong`): MỘT khuôn cho mọi loại việc — Lớp 96 · HV 5fr · Việc 7fr · (Phụ trách 3fr) · Hạn 112. */
@@ -4189,7 +4189,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
 .c-vg-ds span { font-size: 13px; line-height: 17px; color: var(--text-dim); }
 .c-vg-ds button:hover { border-color: var(--accent); }
 .c-vg-ds button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.c-vg-ds [aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent); }
+.c-vg-ds [aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
 .c-vg-khoi { margin: 14px 0 12px; scroll-margin-top: 14px; }
 .c-vg-khoi + .pt-4 { padding-top: 0; }
 .pt-4 > .c-vg-khoi:first-child { margin-top: -2px; }

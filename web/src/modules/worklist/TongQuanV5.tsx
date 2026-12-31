@@ -123,15 +123,15 @@ export function PhuSo3({ o }: { o: OPtGv | undefined }) {
   );
 }
 /** Công tắc hai nút ngoài tiêu đề bảng (đầu thẻ). */
-/** `v8` (mockup v8 `.doan.nho`): khối liền cao 30 (375: 44 full bề rộng, chia đều), mục chọn đậm chữ chính + gạch đáy 2 px nhấn. */
+/** `v8` (mockup v8 `.doan.nho`): khối liền cao 30 (375: 44 full bề rộng, chia đều), mục chọn đậm chữ chính + viền nhấn 1 px bốn cạnh (N589). */
 export function CongTac<K extends string>({ value, onChange, muc, v8 }: { value: K; onChange: (k: K) => void; muc: [K, string][]; v8?: boolean }) {
   return (
     <span role="group" aria-label={t('Lọc')} className={`inline-flex overflow-hidden rounded-lg border ${v8 ? 'max-sm:w-full' : ''}`} style={{ borderColor: 'var(--line-strong)' }}>
       {muc.map(([k, nhan], i) => (
         <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)} style={v8 ? { borderColor: 'var(--line-strong)' } : undefined}
           className={v8 ? `min-h-[44px] whitespace-nowrap px-2.5 text-[13px] max-sm:flex-1 max-sm:text-sm sm:min-h-[28px] ${i ? 'border-l' : ''} ${value === k
-            ? 'bg-[color:var(--accent-soft)] font-bold text-slate-100 shadow-[inset_0_-2px_0_var(--accent)]' : 'font-medium text-slate-400 hover:text-slate-200'}`
-            : `min-h-[44px] px-3 text-[13px] sm:min-h-[30px] ${value === k ? 'bg-[color:var(--accent-soft)] font-semibold text-[color:var(--accent)]' : 'text-slate-400'}`}>{nhan}</button>
+            ? 'bg-[color:var(--accent-soft)] font-bold text-slate-100 shadow-[inset_0_0_0_1px_var(--accent)]' : 'font-medium text-slate-400 hover:text-slate-200'}`
+            : `min-h-[44px] px-3 text-[13px] sm:min-h-[30px] ${value === k ? 'bg-[color:var(--accent-soft)] font-semibold text-slate-100 shadow-[inset_0_0_0_1px_var(--accent)]' : 'text-slate-400'}`}>{nhan}</button>
       ))}
     </span>
   );

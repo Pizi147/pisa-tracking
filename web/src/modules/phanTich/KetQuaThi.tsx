@@ -405,7 +405,7 @@ function KhoiKetQua({ tk, tongThe, onTongThe, so }: { tk: ThongKeThiThatWeb; ton
   const mau = (x: Dem3) => x.vuot + x.dat + x.chua;
   const o = (dang: boolean, ten: string, x: Dem3, chu: string, to: boolean, bam: () => void) => (
     <button type="button" aria-pressed={dang} onClick={bam}
-      className={`grid content-start gap-0.5 rounded-xl px-3.5 pb-3 pt-2.5 text-left ${dang ? 'border-2 border-[color:var(--accent)] bg-[color:var(--accent-soft)]' : 'border border-[color:var(--line-strong)] bg-[color:var(--surface-2)] hover:border-[color:var(--o-nhap-vien)]'}`}>
+      className={`grid content-start gap-0.5 rounded-xl px-3.5 pb-3 pt-2.5 text-left ${dang ? 'border border-[color:var(--accent)] bg-[color:var(--accent-soft)]' : 'border border-[color:var(--line-strong)] bg-[color:var(--surface-2)] hover:border-[color:var(--o-nhap-vien)]'}`}>
       <span className={`flex items-center gap-2 text-sm font-semibold ${dang ? 'text-[color:var(--text)]' : 'text-dim'}`}>
         {ten}
         <span className={`ml-auto inline-flex h-5 items-center rounded px-2 text-xs font-semibold ${dang ? 'border border-[color:var(--accent)] text-[color:var(--accent)]' : 'border border-[color:var(--o-nhap-vien)] text-dim'}`}>

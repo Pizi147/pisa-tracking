@@ -265,7 +265,7 @@ export function HoanThanhCasePanel({ caseId, category, ratio, paGanNhat, ketLuan
           phu={paGanNhat ? t('PA gần nhất: {paGanNhat}', { paGanNhat }) : undefined}>
           <div className="grid grid-cols-2 gap-2 outline-none sm:grid-cols-4" role="group" id={lf.oId('muc')} tabIndex={-1}>
             {CASE_OUTCOMES.map((o) => (
-              <NutChon key={o} chon={outcome === o} className="justify-center" onClick={() => setOutcome(o)}>
+              <NutChon dau={null} key={o} chon={outcome === o} className="justify-center" onClick={() => setOutcome(o)}>
                 {CASE_OUTCOME_LABEL[o]}
               </NutChon>
             ))}

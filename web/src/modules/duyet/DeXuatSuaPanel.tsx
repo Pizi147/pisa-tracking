@@ -88,7 +88,7 @@ export function DeXuatSuaPanel({ studentId, studentName, lop, truongDau, hienTai
         <Truong nhan={t('Thông tin cần sửa')} batBuoc loi={lf.loiCua(loi, 'truong')}>
           <div className="flex flex-wrap gap-1.5" {...lf.o(loi, 'truong')}>
             {TRUONG.filter((x) => !(boLoTrinh && x.key === 'lo-trinh' && sua?.truong !== 'lo-trinh')).map((x) => (
-              <NutChon key={x.key} nho chon={truong === x.key} disabled={!!sua && sua.truong !== x.key}
+              <NutChon dau={null} key={x.key} nho chon={truong === x.key} disabled={!!sua && sua.truong !== x.key}
                 title={sua && sua.truong !== x.key ? t('Đề xuất này sửa {truong} — gửi đề xuất mới cho thông tin khác', { truong: dich(TRUONG.find((y) => y.key === sua.truong)?.nhan ?? '') }) : undefined} onClick={() => setTruong(x.key)}>{dich(x.nhan)}</NutChon>
             ))}
           </div>
@@ -108,7 +108,7 @@ export function DeXuatSuaPanel({ studentId, studentName, lop, truongDau, hienTai
             ) : truong === 'lo-trinh' ? (
               <div className="flex flex-wrap gap-1.5" {...lf.o(loi, 'moi')}>
                 {(routes.data ?? []).filter((r) => r.code !== hienTai?.route).map((r) => (
-                  <NutChon key={r.code} nho chon={moi === r.code} onClick={() => setMoi(r.code)} title={r.name}>{r.code}</NutChon>
+                  <NutChon dau={null} key={r.code} nho chon={moi === r.code} onClick={() => setMoi(r.code)} title={r.name}>{r.code}</NutChon>
                 ))}
                 {hienTai?.route && <span className="self-center text-xs text-slate-400">{t('đang là {route}', { route: hienTai.tenLoTrinh ?? hienTai.route })}</span>}
               </div>

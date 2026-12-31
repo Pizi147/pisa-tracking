@@ -446,8 +446,8 @@ export function QuickReport({
           {d.detectedAt && <span className="text-slate-400"> {t('Mở {tuanLich}{x}.', { tuanLich: tuanLich(d.detectedAt, homNay), x: d.soPa > 0 ? ` · ${d.soPa} PA` : t(' · chưa có PA') })}</span>}
         </p>
         <div className="mt-2 grid gap-2 sm:grid-cols-2" role="group" aria-label={t('Case đang có')}>
-          <NutChon chon={gop === 'ghi-vao'} className="justify-center" onClick={() => sua(kn, { gop: 'ghi-vao' })}>{t('Ghi vào Case đang có')}</NutChon>
-          <NutChon chon={gop === 'rieng'} className="justify-center" onClick={() => sua(kn, { gop: 'rieng' })}>{t('Vấn đề khác, mở Case riêng')}</NutChon>
+          <NutChon dau={null} chon={gop === 'ghi-vao'} className="justify-center" onClick={() => sua(kn, { gop: 'ghi-vao' })}>{t('Ghi vào Case đang có')}</NutChon>
+          <NutChon dau={null} chon={gop === 'rieng'} className="justify-center" onClick={() => sua(kn, { gop: 'rieng' })}>{t('Vấn đề khác, mở Case riêng')}</NutChon>
         </div>
       </div>
     );
@@ -492,7 +492,7 @@ export function QuickReport({
     <Truong nhan={t('Mức độ')} as="div" loi={loiCua('muc-do')}>
       <div className="grid grid-cols-2 gap-2 outline-none" {...o('muc-do')} tabIndex={-1}>
         {URGENCY_LEVELS.map((u) => (
-          <NutChon key={u} chon={urgency === u} className="justify-center" onClick={() => setUrgency(u)}>
+          <NutChon dau={null} key={u} chon={urgency === u} className="justify-center" onClick={() => setUrgency(u)}>
             {URGENCY_LABEL[u]}
           </NutChon>
         ))}
@@ -662,7 +662,7 @@ export function QuickReport({
                           <span className="mb-1 block text-xs text-slate-400">{t('Kết quả PA')} <span aria-hidden className="text-bad">*</span></span>
                           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                             {FOLLOWUP_OUTCOMES.filter((k) => k !== 'insufficient').map((k) => (
-                              <NutChon key={k} nho chon={a.ketQua === k} className="justify-center"
+                              <NutChon dau={null} key={k} nho chon={a.ketQua === k} className="justify-center"
                                 onClick={() => setBfActions(bfActions.map((x, j) => (j === i ? { ...x, ketQua: k } : x)))}>
                                 {outcomeLabelFor(k)}
                               </NutChon>
@@ -712,7 +712,7 @@ export function QuickReport({
             <Truong nhan={t('Kết quả cuối')} batBuoc as="div" loi={loiCua('ket-qua')}>
               <div {...o('ket-qua')} tabIndex={-1} className="grid grid-cols-2 gap-2 outline-none sm:grid-cols-4">
                 {CASE_OUTCOMES.map((o) => (
-                  <NutChon key={o} chon={bfOutcome === o} className="justify-center" onClick={() => setBfOutcome(o)}>
+                  <NutChon dau={null} key={o} chon={bfOutcome === o} className="justify-center" onClick={() => setBfOutcome(o)}>
                     {CASE_OUTCOME_LABEL[o]}
                   </NutChon>
                 ))}

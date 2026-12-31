@@ -488,7 +488,7 @@ export function KhongTheoDoiForm({ caseId, onClose, onDone }: { caseId: number; 
       <p className="m-0 text-xs text-slate-300">{t('Không cần theo dõi Case này vì:')}</p>
       <div className="flex flex-wrap gap-1.5">
         {CASE_DISMISS_REASONS.map((r) => (
-          <NutChon key={r} nho chon={reason === r} onClick={() => setReason(r)}>
+          <NutChon dau={null} key={r} nho chon={reason === r} onClick={() => setReason(r)}>
             {CASE_DISMISS_REASON_LABEL[r as CaseDismissReason]}
           </NutChon>
         ))}

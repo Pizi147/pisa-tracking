@@ -70,7 +70,7 @@ export function ChipLoc<K extends string>({ muc, value, onChange, ariaLabel }: {
         return (
           <button key={m.key} type="button" aria-pressed={chon} onClick={() => onChange(m.key)}
             className={`inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-lg border px-3 text-sm max-sm:h-11 ${chon
-              ? 'border-[color:var(--accent)] bg-[color:var(--accent-soft)] font-bold text-[color:var(--accent)] shadow-[inset_0_0_0_1px_var(--accent)]'
+              ? 'border-[color:var(--accent)] bg-[color:var(--accent-soft)] font-bold text-[color:var(--accent)]'
               : 'border-[color:var(--o-nhap-vien)] bg-[color:var(--o-nhap-nen)] font-medium text-slate-100'}`}>
             {m.nhan} <span className="tabular-nums">{m.so}</span>
           </button>

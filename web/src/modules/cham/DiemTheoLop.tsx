@@ -14,7 +14,7 @@ import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { OHaiTang } from '../../ui/LuoiTrongPanel.tsx';
 import { BaoDangLuuContext } from '../../ui/SaveState.tsx';
-import { Card, Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
+import { Card, CHON, Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import {
   ENTRY_SKILLS, HOI_DOI_LUOT_RONG, buocHoiDoiLuot, cauChanDoiLuot, dongPhuLuot, duongHoSoHocVien, hangThuongConTrong, oTrongLuotFt,
   nhanLuotTuan, yeuCauDoiLuot, type HoiDoiLuot, type TomTatLuot,
@@ -284,7 +284,7 @@ function ChonMon({ b, mon, onMon }: { b: BangTheoLuot; mon: string | null; onMon
     <div role="group" aria-label={t('Môn')} className="flex flex-wrap gap-1.5">
       {ds.map((x) => (
         <button key={x.k ?? 'tat-ca'} type="button" aria-pressed={mon === x.k} onClick={() => onMon(x.k)}
-          className={`btn btn-sm min-h-[44px] sm:min-h-0 ${mon === x.k ? 'border-[color:var(--accent-line)] bg-[color:var(--accent-soft)] text-[color:var(--accent-strong)]' : ''}`}>
+          className={`btn btn-sm min-h-[44px] sm:min-h-0 ${mon === x.k ? CHON : ''}`}>
           {x.nhan}
         </button>
       ))}

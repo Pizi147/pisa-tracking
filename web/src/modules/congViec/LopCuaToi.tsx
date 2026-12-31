@@ -199,7 +199,7 @@ function NutChipLop({ c, ngu, dang, onBam }: { c: ChipViec; ngu: string; dang: b
   return (
     <button type="button" onClick={onBam} aria-pressed={dang} title={c.doc} aria-label={[`${c.quaHan ? `${t('Quá hạn')}: ` : ''}${c.nhan} · ${c.so}`, ngu, c.doc].join(' · ')}
       className={`inline-flex h-6 items-center justify-between gap-1.5 whitespace-nowrap rounded border px-2 text-[12px] font-semibold max-sm:h-11 max-sm:px-3 ${c.quaHan
-        ? 'border-late-line bg-late-bg text-late hover:brightness-110' : 'bg-transparent text-[color:var(--text)] hover:border-[color:var(--accent)] hover:bg-[color:var(--accent-soft)]'} aria-pressed:border-[color:var(--accent)] aria-pressed:shadow-[inset_0_0_0_1px_var(--accent)]`}
+        ? 'border-late-line bg-late-bg text-late hover:brightness-110' : 'bg-transparent text-[color:var(--text)] hover:border-[color:var(--accent)] hover:bg-[color:var(--accent-soft)]'} aria-pressed:border-[color:var(--accent)]`}
       style={c.quaHan || dang ? undefined : { borderColor: 'var(--line-strong)' }}>
       {c.nhan}<b className="tabular-nums">{c.so}</b>
     </button>
