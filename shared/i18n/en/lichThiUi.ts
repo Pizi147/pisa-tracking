@@ -8,8 +8,8 @@ export const EN_LICH_THI_UI = {
   '{n} cần làm': '{n} to do',
   '⚠ {n} quá hạn': '⚠ {n} overdue',
   'Chưa chốt ngày': 'Date not set',
-  'Chưa có TVV': 'No counsellor yet',
-  'Mọi TVV': 'All counsellors',
+  'Chưa có TVV': 'No consultant yet',
+  'Mọi TVV': 'All consultants',
   'Chữ vẫn giữ.': 'Your text is kept.',
   'Có KQ': 'Has result',
   'HV chưa có lịch luôn ở danh sách này; hiện không còn HV nào. Đổi khoảng tháng ở trên để xem tháng khác.':

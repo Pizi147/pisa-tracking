@@ -8,7 +8,7 @@ export async function runPrLuiA1Tests(t: YThucTestKit) {
   console.log('\nPR-LUI-a1 · Ý thức');
 
   check('LUIa1-1 · kiemTenViPham: trống / < 3 / > 60 báo lỗi, 3–60 qua', () => {
-    assert(d.kiemTenViPham('') === 'Ghi vi phạm', d.kiemTenViPham(''));
+    assert(d.kiemTenViPham('') === 'Nhập vi phạm', d.kiemTenViPham(''));
     assert(d.kiemTenViPham(' ab ') === 'Cần ít nhất 3 ký tự (đang có 2)', d.kiemTenViPham(' ab '));
     assert(d.kiemTenViPham('x'.repeat(61)) === 'Tối đa 60 ký tự (đang có 61)', 'trần');
     assert(d.kiemTenViPham('Không nộp BTVN Reading') === null && d.VI_PHAM_TEN_TOI_DA === 60, 'qua');
@@ -144,7 +144,7 @@ export async function runPrLuiA1Tests(t: YThucTestKit) {
   check('LUIa1-12 · dsLoiGhiViPham: lỗi đúng chữ, đúng khoá ô theo từng dòng', () => {
     const l = d.dsLoiGhiViPham({ hocVien: [], dong: [{ nhom: '', ten: '' }, { nhom: 'homework', ten: 'ab' }] });
     assert(l.map((x: any) => x.khoa).join() === 'hoc-vien,nhom-1,ten-1,ten-2', l.map((x: any) => x.khoa).join());
-    assert(l[0].lyDo === 'Chọn ít nhất một học viên' && l[1].lyDo === 'Chọn Nhóm' && l[2].lyDo === 'Ghi vi phạm' && l[3].lyDo === 'Cần ít nhất 3 ký tự (đang có 2)', JSON.stringify(l));
+    assert(l[0].lyDo === 'Chọn ít nhất một học viên' && l[1].lyDo === 'Chọn Nhóm' && l[2].lyDo === 'Nhập vi phạm' && l[3].lyDo === 'Cần ít nhất 3 ký tự (đang có 2)', JSON.stringify(l));
     assert(d.dsLoiGhiViPham({ hocVien: [7], dong: [{ nhom: 'homework', ten: 'Quên vở' }] }).length === 0, 'hợp lệ');
   });
 

@@ -13,7 +13,7 @@ export const EN_KET_QUA_DAU_RA_B = {
   'Final và MT0': 'Final and MT0',
   'Bàn giao từ GV cũ · {ten}': 'Handover from previous teacher · {ten}',
   'MT0 đã đạt mốc {ct} — Kết quả đầu ra là Đạt.': 'MT0 meets the {ct} mark — the exit result is Met.',
-  'Ghi phương án.': 'Write the PA.',
+  'Ghi phương án.': 'Write the action.',
   'Đã lưu — tạo {n} Case': 'Saved — {n} cases created',
   'Kết quả đầu ra · {ten}': 'Exit result · {ten}',
   'MT0 Overall {ov} · mốc {ct} {n}': 'MT0 Overall {ov} · {ct} mark {n}',
@@ -23,15 +23,15 @@ export const EN_KET_QUA_DAU_RA_B = {
   'Không đạt · Học viên': 'Not met · Student',
   'Lưu: mỗi kỹ năng một Case + Tutor {n} buổi.': 'Saving opens one case per skill + Tutor {n} sessions.',
   '→ Case + Tutor {n} buổi/kỹ năng': '→ Case + Tutor {n} sessions/skill',
-  'Sau khi HV sang Fast Track: mỗi kỹ năng một Case + PA Tutor {n} buổi.': 'After moving to Fast Track: one case per skill + {n}-session tutor PA.',
+  'Sau khi HV sang Fast Track: mỗi kỹ năng một Case + PA Tutor {n} buổi.': 'After moving to Fast Track: one case per skill + {n}-session tutor action.',
   'Chốt Kết quả đầu ra (lên FT)': 'Decide exit result (to FT)',
   'Công việc › Vận hành › Kỳ vọng': 'Work › Operations › Expectation',
   'mở cùng bảng Kết quả đầu ra.': 'opens the same Exit result table.',
   'Việc <b>Kỳ vọng · lớp FT · n HV</b> mở thẳng hồ sơ lớp FT, cách xem <b>Kết quả đầu ra</b>.': 'The <b>Expectation · FT class · n students</b> task opens the FT class profile, <b>Exit result</b> view.',
-  'Ô <b>Kết quả đầu ra</b>: bấm <b>Chốt…</b> — chọn <b>Đạt</b>, <b>Không đạt · Trung tâm</b> (kỹ năng, mỗi kỹ năng một Case + Tutor) hoặc <b>Không đạt · Học viên</b> (phương án). Đã chốt: bấm chip để sửa.': 'In the <b>Exit result</b> cell tap <b>Decide…</b> — choose <b>Met</b>, <b>Not met · Centre</b> (skills; one case + Tutor per skill) or <b>Not met · Student</b> (PA). Already decided: tap the chip to edit.',
+  'Ô <b>Kết quả đầu ra</b>: bấm <b>Chốt…</b> — chọn <b>Đạt</b>, <b>Không đạt · Trung tâm</b> (kỹ năng, mỗi kỹ năng một Case + Tutor) hoặc <b>Không đạt · Học viên</b> (phương án). Đã chốt: bấm chip để sửa.': 'In the <b>Exit result</b> cell tap <b>Decide…</b> — choose <b>Met</b>, <b>Not met · Centre</b> (skills; one case + Tutor per skill) or <b>Not met · Student</b> (action). Already decided: tap the chip to edit.',
   'MT0 đạt mốc chương trình (FOU 4 · BE 4 · ELE 4.5) thì HV <b>tự Đạt</b>, không cần chốt; Không đạt bị tắt.': 'When MT0 meets the programme mark (FOU 4 · BE 4 · ELE 4.5) the student is <b>met automatically</b>, no decision needed; Not met is disabled.',
   'Mỗi kỹ năng một Case + Tutor {n} buổi': 'One case per skill + Tutor {n} sessions',
-  'Ghi phương án · mỗi kỹ năng một Case + Tutor {n} buổi': 'Write a PA · one case per skill + Tutor {n} sessions',   // N163
+  'Ghi phương án · mỗi kỹ năng một Case + Tutor {n} buổi': 'Write an action · one case per skill + Tutor {n} sessions',   // N163
   'Kết quả đầu ra lên FT': 'Exit result to FT',
   'Lớp FT › <b>Học viên</b> › <b>Kết quả đầu ra</b>: bấm <b>Chốt…</b> ở ô Kết quả đầu ra.': 'FT class › <b>Students</b> › <b>Exit result</b>: tap <b>Decide…</b> in the Exit result cell.',
 };

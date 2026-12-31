@@ -2,9 +2,9 @@
 import type { Dich } from '../en.ts';
 
 export const EN_DOT49B = {
-  'đề xuất PA': 'PA proposal',
+  'đề xuất PA': 'Action proposal',
   'xin ý kiến': 'Ask Head',
-  'kết thúc PA': 'PA end request',
+  'kết thúc PA': 'Action end request',
   'chốt Case': 'Case close request',
   'dời lịch Test lần 2': '2nd test move',
   'đề xuất sửa': 'change request',
@@ -18,6 +18,6 @@ export const EN_DOT49B = {
   'đề nghị bỏ bước': 'request to drop a step',
   'bỏ bước SOS': 'drop SOS step',
   'Trao đổi với PH mở lại': 'Parent talk reopened',
-  'GVCN trả lại vi phạm': 'homeroom teacher returned an incident',
+  'GVCN trả lại vi phạm': 'core teacher returned an incident',
   'Chuông báo từng yêu cầu mới; hoặc tab <b>Chờ duyệt</b>: bấm dòng.': 'The bell reports each new request; or the <b>Pending</b> tab: click the row.',
 } satisfies Record<string, Dich>;

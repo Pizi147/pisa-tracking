@@ -30,8 +30,8 @@ export const EN_OV15H2 = {
   'Xuất các HV đã chọn': 'Export selected students',
   'Có Case mở': 'Has open Case',
   'Không Case': 'No Case',
-  'Case trống PA': 'Case without PA',
-  'PA chờ xác nhận / duyệt': 'PA awaiting confirmation / approval',
-  'PA đang chạy': 'PA running',
-  'PA xong · chờ đóng': 'PA done · to close',
+  'Case trống PA': 'Case without action',
+  'PA chờ xác nhận / duyệt': 'Action awaiting confirmation / approval',
+  'PA đang chạy': 'Action running',
+  'PA xong · chờ đóng': 'Action done · to close',
 } satisfies Record<string, Dich>;

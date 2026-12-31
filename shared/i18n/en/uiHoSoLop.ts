@@ -10,7 +10,7 @@ export const EN_UI_HO_SO_LOP = {
   'Chờ Final': 'Awaiting Final',
   'Dừng học hẳn': 'Stop studying',
   'GVCN đề xuất, Head chốt': 'Core teacher proposes, Head decides',
-  'Ghi KQ PA': 'Record PA result',
+  'Ghi KQ PA': 'Record action result',
   'Hạn ghi KQ': 'Result due',
   'Học viên lớp {lop}': 'Students of class {lop}',
   'Không có học viên nào': 'No students',

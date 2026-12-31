@@ -16,8 +16,8 @@ export const EN_R1_NO_CU = {
   'Hồ sơ HV ›': 'Student profile ›',
   'Đổi người phụ trách Case': 'Change case owner',
   'Mở Case → <b>Đổi người…</b> ở dải đầu → chọn GV dạy kỹ năng của Case hoặc GVCN → <b>Lưu · đóng</b>.':
-    'Open the case → <b>Change owner…</b> in the top strip → pick a teacher of the case’s skill or the homeroom teacher → <b>Save & close</b>.',
+    'Open the case → <b>Change owner…</b> in the top strip → pick a teacher of the case’s skill or the core teacher → <b>Save & close</b>.',
   'Việc <b>Chọn người phụ trách</b> ở Công việc mở đúng hộp này.': 'The <b>Pick an owner</b> task in Tasks opens this same box.',
   'GVCN lớp HV: mở Case → <b>Đổi người…</b> ở dải đầu → chọn GV dạy kỹ năng của Case hoặc GVCN → <b>Lưu · đóng</b>.':
-    'Homeroom teacher of the student’s class: open the case → <b>Change owner…</b> in the top strip → pick a teacher of the case’s skill or the homeroom teacher → <b>Save & close</b>.',
+    'Core teacher of the student’s class: open the case → <b>Change owner…</b> in the top strip → pick a teacher of the case’s skill or the core teacher → <b>Save & close</b>.',
 } satisfies Record<string, Dich>;

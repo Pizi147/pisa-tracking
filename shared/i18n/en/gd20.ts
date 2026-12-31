@@ -17,5 +17,5 @@ export const EN_GD20 = {
   'Không tải được chữ đã ghi': "Couldn't load what was written",
   'Đang tải chữ đã ghi…': 'Loading what was written…',
   'Dưới ô chữ: <b>Bạn đã ghi tháng này</b> (lớp thường: đợt này) — nhận xét Test, kết quả PA, vi phạm bạn và GV khác đã ghi. <b>Chèn</b> đưa câu vào cuối ô rồi sửa; <b>Hoàn tác chèn</b> trong 10 giây. Ô không tự điền. Chữ tự lưu khi rời ô; <b>Lưu · HV tiếp ›</b> sang HV kế. Admin xuất gửi phụ huynh.':
-    'Below the text box: <b>Written this month</b> (regular classes: this round) — Test comments, PA results, incidents you and other teachers wrote. <b>Insert</b> adds the sentence to the end of the box, then edit it; <b>Undo insert</b> within 10 seconds. The box is never filled for you. Text saves when you leave the field; <b>Save & next student ›</b> moves on. Admin exports it for parents.',
+    'Below the text box: <b>Written this month</b> (regular classes: this round) — Test comments, action results, incidents you and other teachers wrote. <b>Insert</b> adds the sentence to the end of the box, then edit it; <b>Undo insert</b> within 10 seconds. The box is never filled for you. Text saves when you leave the field; <b>Save & next student ›</b> moves on. Admin exports it for parents.',
 } as const;

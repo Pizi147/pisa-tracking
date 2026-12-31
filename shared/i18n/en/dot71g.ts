@@ -7,6 +7,6 @@ export const EN_DOT71G = {
   'Phối hợp dừng': 'Coordination stopped',
   'Hệ thống đóng việc con': 'System closed the subtasks',
   'GV sửa vi phạm': 'Teacher fixes violation',
-  'GVCN sửa vi phạm': 'Homeroom teacher fixes violation',
+  'GVCN sửa vi phạm': 'Core teacher fixes violation',
   'Xong khi đủ {n} lớp': 'Done when all {n} classes are done',
 } satisfies Record<string, Dich>;

@@ -14,9 +14,9 @@ export const EN_DOT71M = {
   '{hang:cn_4}, tính từ ngày mở tuyến.': '{hang:cn_4}, counted from the day the route opens.',
   'Mọi mức SOS cùng một hạn.': 'Every SOS level has the same deadline.',
   'Progress Test lớp thường: Xác nhận Case cũng theo hạn này.': 'Regular-class Progress Test: Confirm Case has the same deadline.',
-  'Hạn {han} · lưu xong bạn xác nhận PA': 'Due {han} · after saving you confirm the PA',
-  'Hạn {hang:cn_4} · lưu xong bạn xác nhận PA': 'Due {hang:cn_4} · after saving you confirm the PA',
-  'Hạn {han} · lưu xong PA Bổ trợ chạy · quá hạn báo Head': 'Due {han} · support PA runs once saved · overdue alerts Head',
-  'Hạn {hang:cn_4} · lưu xong PA Bổ trợ chạy · quá hạn báo Head': 'Due {hang:cn_4} · support PA runs once saved · overdue alerts Head',
+  'Hạn {han} · lưu xong bạn xác nhận PA': 'Due {han} · after saving you confirm the action',
+  'Hạn {hang:cn_4} · lưu xong bạn xác nhận PA': 'Due {hang:cn_4} · after saving you confirm the action',
+  'Hạn {han} · lưu xong PA Bổ trợ chạy · quá hạn báo Head': 'Due {han} · support action runs once saved · overdue alerts Head',
+  'Hạn {hang:cn_4} · lưu xong PA Bổ trợ chạy · quá hạn báo Head': 'Due {hang:cn_4} · support action runs once saved · overdue alerts Head',
   'Case mỗi môn trượt · hạn Chủ nhật, tối thiểu 4 ngày': 'One Case per failed subject · due Sunday, at least 4 days',
 } satisfies Record<string, Dich>;

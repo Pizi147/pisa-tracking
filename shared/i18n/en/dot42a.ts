@@ -18,7 +18,7 @@ export const EN_DOT42A = {
   'Mở kết quả {ten}': 'Expand {ten} results',
   'Quy chế SOS {n}': 'SOS {n} rule',
   'Nhận xét kỳ này': 'Comment for this period',
-  'Đổi phương án': 'Change PA',
+  'Đổi phương án': 'Change action',
   'Không đổi nữa': 'Keep the plan',
   'Xác nhận, chạy tiếp tới {mt}': 'Confirm, continue to {mt}',
   'Xác nhận, chạy tiếp': 'Confirm, continue',
@@ -42,5 +42,5 @@ export const EN_DOT42A = {
   'Đã quá thời gian hoàn tác. Mở Đổi bước để sửa lại.': 'The time to undo has passed. Open Change steps to edit again.',
   'Tuyến tự đóng khi hết bước và hết Case.': 'The flow closes by itself when no step and no Case is left.',
   'Tuyến đã có bước mới từ lúc mở lại nên không hoàn tác được. Làm hoặc bỏ bước đó thì tuyến tự đóng.': 'The flow has a new step since it was reopened, so this cannot be undone. Finish or drop that step and the flow closes by itself.',
-  'GV xác nhận PA chạy tiếp': 'Teacher confirmed the PA continues',
+  'GV xác nhận PA chạy tiếp': 'Teacher confirmed the action continues',
 } satisfies Record<string, Dich>;

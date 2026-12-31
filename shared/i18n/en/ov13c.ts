@@ -4,7 +4,7 @@ import type { Dich } from '../en.ts';
 const em = (n: unknown) => `${n} ${Number(n) === 1 ? 'student' : 'students'}`;
 
 export const EN_OV13C = {
-  'Xác nhận PA cùng lúc': 'Confirm PAs together',
+  'Xác nhận PA cùng lúc': 'Confirm actions together',
   'Nội dung / hướng dẫn': 'Content / guidance',
   'bỏ tick': 'unticked',
   'Nhập điểm · {tuan}': 'Enter scores · {tuan}',

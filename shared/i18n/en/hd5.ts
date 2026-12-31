@@ -28,7 +28,7 @@ export const EN_HD5 = {
   'Tab <b>Vận hành</b> › <b>Tất cả</b>: việc giao tay của mọi người; <b>+ Task</b> › <b>Việc tuỳ chỉnh</b> ở đầu trang.': '<b>Operations</b> tab › <b>All</b>: everyone\'s assigned tasks; <b>+ New task</b> › <b>Custom task</b> at the top of the page.',
   '<b>Của tôi · Của GV · Tất cả</b> (Lead TVV: <b>Của TVV</b>); chi nhánh mặc định <b>Tất cả chi nhánh</b>.': '<b>Mine · Teachers\' · All</b> (Lead consultant: <b>Consultants\'</b>); branch defaults to <b>All branches</b>.',
   '<b>Lưu vi phạm</b>: GVCN có việc <b>Xử lý vi phạm</b> (GVCN tự ghi thì không có việc).': '<b>Save incident</b>: the core teacher gets a <b>Handle incident</b> task (none when they log it themselves).',
-  'GV khác ghi vi phạm cho HV lớp bạn chủ nhiệm.': 'Another teacher logs an incident for a student in your homeroom.',
+  'GV khác ghi vi phạm cho HV lớp bạn chủ nhiệm.': 'Another teacher logs an incident for a student in your core class.',
   'GV khác ghi sai: bấm <b>Trả lại</b>.': 'Recorded wrongly by another teacher: click <b>Return</b>.',
   'Đã Chỉ ghi nhận hoặc lưu xử lý.': 'Just noted, or the handling is saved.',
   'Bấm <b>Hoàn tác</b>; đổi ý sau đó: <b>Xử lý vi phạm</b> ở việc đã xong.': 'Click <b>Undo</b>; changing your mind later: <b>Handle incident</b> on the done task.',

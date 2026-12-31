@@ -28,10 +28,10 @@ export const EN_DOT40A1 = {
   '{n} HV thiếu từ 2 đợt': '{n} students missing 2+ rounds',
   'Họp': 'Meeting',
   /* hướng dẫn */
-  'Lớp chủ nhiệm còn thiếu điểm nào': 'Missing scores in your homeroom class',
+  'Lớp chủ nhiệm còn thiếu điểm nào': 'Missing scores in your core class',
   'Xem lớp nào, GV nào còn thiếu điểm': 'See which classes and teachers have missing scores',
   'Bấm <b>Thiếu điểm</b> đầu trang <b>Test</b>: từng lớp hoặc từng GV.': 'Click <b>Missing scores</b> at the top of <b>Tests</b>: by class or by teacher.',
   'Bấm một dòng: mở đúng lớp, đúng tuần.': 'Click a row to open that class and week.',
-  'Bài lớp bạn chủ nhiệm còn thiếu ở đây.': 'Missing scores in your homeroom class are here.',
+  'Bài lớp bạn chủ nhiệm còn thiếu ở đây.': 'Missing scores in your core class are here.',
   'Bài còn thiếu của chi nhánh ở đây.': 'Missing scores in the branch are here.',
 } satisfies Record<string, Dich>;

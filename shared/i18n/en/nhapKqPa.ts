@@ -13,7 +13,7 @@ export const EN_NHAP_KQ_PA = {
   'Dùng bản mới': 'Use newer version',
   'Lưu bản của tôi': 'Save my version',
   'Vẫn lưu bản của tôi': 'Save my version anyway',
-  'Phương án này đã khép — không lưu nháp được.': 'This PA is closed — cannot save a draft.',
+  'Phương án này đã khép — không lưu nháp được.': 'This action is closed — cannot save a draft.',
   'Kết quả kỳ này đã được lưu — tải lại để xem, cần đổi thì bấm Sửa': 'This period’s result is already saved — reload to see it; use Edit to change it',
   'Có bản nháp mới hơn — bản của bạn chưa lưu.': 'A newer draft exists — your version was not saved.',
   'Kỳ không hợp lệ.': 'Invalid period.',

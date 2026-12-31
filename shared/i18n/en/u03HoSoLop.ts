@@ -7,7 +7,7 @@ export const EN_U03_HO_SO_LOP = {
   'Điểm theo lượt': 'Scores by round',
   'Chưa có điểm.': 'No scores yet.',
   'Lượt tới': 'Next round',
-  'Có Case · có PA': 'Case · has PA',
+  'Có Case · có PA': 'Case · has action',
   'Có Case': 'Has case',
   'phụ trách': 'owner',
   'Xem chi tiết': 'View details',

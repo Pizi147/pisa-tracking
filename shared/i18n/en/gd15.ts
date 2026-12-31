@@ -17,9 +17,9 @@ export const EN_GD15 = {
   'Case quá hạn': 'Overdue cases',
   'Bị từ chối · 60 ngày qua': 'Rejected · last 60 days',
   'Yêu cầu quá hạn duyệt': 'Requests past the approval deadline',
-  'Lớp chủ nhiệm': 'Homeroom classes',
+  'Lớp chủ nhiệm': 'Core classes',
   /* Hướng dẫn "?" — màn Hồ sơ giáo viên */
-  'GVCN: bấm mã lớp mở hồ sơ lớp; <b>Mở Công việc ›</b> sang Công việc.': 'Homeroom: click a class code for the class profile; <b>Open To do ›</b> goes to To do.',
+  'GVCN: bấm mã lớp mở hồ sơ lớp; <b>Mở Công việc ›</b> sang Công việc.': 'Core teacher: click a class code for the class profile; <b>Open To do ›</b> goes to To do.',
   'Ba tab Lớp · Học thuật · Việc & Case': 'Three tabs Classes · Academic · Tasks & Cases',
   '<b>Lớp</b>: lớp đang dạy · lớp chủ nhiệm · HV đang bổ trợ (tên mở hồ sơ).': '<b>Classes</b>: classes taught · core-teacher classes · students in support (name opens the profile).',
   '<b>Học thuật</b>: Đạt kỳ vọng Test · Tiến bộ · Kết quả thi thật, bảng Theo kỹ năng · Theo lớp; công tắc Fast Track / Lớp thường.':

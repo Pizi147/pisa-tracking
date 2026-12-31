@@ -13,7 +13,7 @@ export const EN_NHE_HON_Y_THUC = {
   '{n} lần · mới nhất {ngay} {nhan}': '{n} times · latest {ngay} {nhan}',
   '{n} vi phạm chưa xử lý': '{n} incidents not actioned',
   'Chờ:': 'Waiting:',
-  'GVCN · chưa xác nhận': 'Homeroom · not confirmed',
+  'GVCN · chưa xác nhận': 'Core teacher · not confirmed',
   'Tiến độ: đã xong {a}; chờ {b}': 'Progress: done {a}; waiting {b}',
   'đã xếp lịch': 'scheduled',
   'chờ {ds}': 'waiting on {ds}',

@@ -8,6 +8,6 @@ export const EN_MON_CT_1311 = {
     '{n} running classes · {m} unscored Tests will switch subjects · teachers need reassigning in {k} classes. Recorded Tests keep the old subjects. Save the new subjects?',
   'Lưu môn mới': 'Save new subjects',
   'Fast Track giữ L · R · W1 · W2 · S.': 'Fast Track keeps L · R · W1 · W2 · S.',
-  'Pre FOU một ô Tổng hợp, GVCN dạy luôn — không đổi môn.': 'Pre FOU has one Overall box taught by the homeroom teacher — subjects cannot change.',
+  'Pre FOU một ô Tổng hợp, GVCN dạy luôn — không đổi môn.': 'Pre FOU has one Overall box taught by the core teacher — subjects cannot change.',
   'Đưa {mon} lên trước': 'Move {mon} earlier',
 } satisfies Record<string, Dich>;

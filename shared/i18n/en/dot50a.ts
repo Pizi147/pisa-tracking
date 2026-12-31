@@ -10,7 +10,7 @@ export const EN_DOT50A = {
   'Lớp không có Progress / Final Test, xếp ở cột Test mới.': 'This class has no Progress / Final Test. Use the New test column.',
   'Lớp không có Progress / Final Test.': 'This class has no Progress / Final Test.',
   'Lớp này không có bài Test đó.': 'This class does not have that test.',
-  'Lớp không chia môn, chỉ có GVCN': 'This class has no separate subjects, homeroom teacher only',
+  'Lớp không chia môn, chỉ có GVCN': 'This class has no separate subjects, core teacher only',
   'Tên môn 1 đến 20 ký tự, không dùng dấu , | : ".': 'Subject name: 1 to 20 characters, without , | : ".',
   'Tên môn này không dùng được, đặt tên khác.': 'This subject name cannot be used. Choose another name.',
   'Báo cáo PH mỗi tháng chỉ có ở chương trình không có Test.': 'Monthly parent reports are only for programmes without tests.',

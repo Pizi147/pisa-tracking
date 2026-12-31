@@ -9,7 +9,7 @@ export const EN_DOT13 = {
   'Vi phạm của lộ trình cũ: chỉ GVCN hoặc Head ghi được.': 'Incidents of a past pathway: only the core teacher or Head can record.',
   'Lộ trình không phải của học viên này.': 'This pathway does not belong to this student.',
   'Ghi vào lộ trình cũ: một học viên mỗi lần.': 'Past pathway: record one student at a time.',
-  'Viết Mô tả Case trước rồi mới chọn PA.': 'Write the case description first, then choose a PA.',
+  'Viết Mô tả Case trước rồi mới chọn PA.': 'Write the case description first, then choose an action.',
   'Viết Mô tả': 'Write description',
   '{ds} giữ nguyên': '{ds} unchanged',
   'chưa chọn lớp thì web không tự duyệt': 'no class chosen, so it will not auto-approve',

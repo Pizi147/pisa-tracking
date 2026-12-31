@@ -40,3 +40,29 @@ Không bỏ, không thêm thao tác. Khác duy nhất: mở form Xác nhận PA 
 
 ## Máy kiểm
 `kiem-*` sạch. `kiem.mjs --tu 1280 --bo 63,19` chỉ còn các chỗ có sẵn ngoài dòng sửa (side-tab, ký tự ⚠, disabled bằng opacity…).
+
+---
+
+# Đợt 71i3 · nhóm 18 "Bản tiếng Anh"
+
+Nhánh `claude/dot-71i3-tieng-anh` (từ nhánh trên + `claude/dot-71j-trang-cong-viec`). Phép kiểm `server/src/tests/prDot71i3.tests.ts`.
+
+## Đã sửa
+| Mã | Gốc | Sửa | Phép kiểm |
+|---|---|---|---|
+| K9-L12 | Câu máy viết ở Mô tả thiếu bản Anh; mẫu một dòng nuốt cả đoạn nhiều dòng; web bỏ cả câu khi còn tên người tiếng Việt | `en/dot71i3.ts`; bộ dịch: mẫu một dòng không khớp chuỗi nhiều dòng, đoạn nhiều dòng dịch từng dòng; ô Mô tả và câu đầu Trao đổi với PH dùng `dich` | 71i3-1, 2, 3 |
+| K9-L12 | Một vai hai tên | GVCN = "Core teacher" (hết "homeroom"), TVV = "Consultant" (hết "Counsellor" / "Counselor"), lớp chủ nhiệm = "core class" | 71i3-4 |
+| K5-L15 | Tên bước và mô tả Bàn giao môn chưa có bản Anh | Thêm mẫu câu | 71i3-1, 3 |
+| K7-L24 | "PA" lẫn "action" | Mọi câu tiếng Anh dùng "action" | 71i3-4 |
+| K9-L16 | Câu báo ô trống trùng tên nút "Ghi vi phạm" | "Nhập vi phạm" (EN "Enter the incident"); **chữ tiếng Việt cũng đổi** | 71i3-5 |
+
+## Nhìn khác đi
+Chỉ đổi chữ ở bản tiếng Anh (và câu báo "Nhập vi phạm" ở cả hai tiếng). Bảng "GV lớp mới" của việc Nhận thông tin: nhãn "GVCN" nay dịch thành "Core teacher". Không bỏ, không thêm thao tác.
+
+## Đã mở trên trình duyệt (bản chép DB, 1440, tối, tiếng Anh)
+Panel việc Vi phạm (GVCN) và Nhận thông tin chuyển lớp (BPXL): Mô tả ra tiếng Anh trọn câu.
+
+## Còn lại (không sửa)
+- `web/src/modules/yThuc/KhoiViecChinh.tsx:66-73` (thư mục cấm): Mô tả việc chính in thẳng `cha.moTa`, chưa qua `dich` → bản EN còn tiếng Việt khi là câu máy (`cha.moTaTuDong`).
+- Dòng danh sách Công việc bản EN in "1 incidents" (số ít), ngoài nhóm 18.
+- Chữ người gõ giữ nguyên tiếng Việt: "Ghi chú GVCN" trong mô tả vi phạm (nhãn đã dịch), tên việc Vận hành.

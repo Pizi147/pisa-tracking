@@ -5,8 +5,8 @@ export const EN_LPB2B = {
   'Sau khi lưu · việc tự giao': 'After saving · tasks created',
   'thứ Hai {ngay}': (b) => `Monday ${b.ngay}`,
   'GV bộ môn': 'Subject teachers',
-  'Chuyển hôm nay: không sinh việc Trao đổi với PH, Chuyển lớp (BPXL).': 'Moving today: no Talk with parents or Class transfer (BPXL) task is created.',
-  'Chuyển hôm nay: không sinh việc Chuyển lớp (BPXL).': 'Moving today: no Class transfer (BPXL) task is created.',
+  'Chuyển hôm nay: không sinh việc Trao đổi với PH, Chuyển lớp (BPXL).': 'Moving today: no Talk with parents or Class transfer (Scheduling) task is created.',
+  'Chuyển hôm nay: không sinh việc Chuyển lớp (BPXL).': 'Moving today: no Class transfer (Scheduling) task is created.',
   'HV đã sang lớp khác': 'The student has moved to another class',
   /* N153 ① (chủ SP 08/12): nhãn sau thi thật — một hàm `chuSauThi`. */
   'Thi thật xong · chờ KQ': 'Exam done · awaiting result',

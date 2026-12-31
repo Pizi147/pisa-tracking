@@ -2,7 +2,7 @@
 import type { Dich } from '../en.ts';
 export const EN_SOT_LE = {
   'Ghi báo PH': 'Log parent call',
-  'Hoàn thành được sau khi PA theo quy chế kết thúc': 'Can close after the rule-based PA ends',
+  'Hoàn thành được sau khi PA theo quy chế kết thúc': 'Can close after the rule-based action ends',
   'Lịch MT mặc định': 'Default MT schedule',
   'Không có giáo viên nào chấm quá hạn.': 'No teacher is overdue on marking.',
   'Đang tải (skeleton)': 'Loading (skeleton)',

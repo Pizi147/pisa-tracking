@@ -37,7 +37,7 @@ export const EN_BAN_GIAO_GV = {
   'HV tiếp: {ten} ↓': 'Next: {ten} ↓',
   'Tự điền · chỉ đọc': 'Auto-filled · read only',
   'bắt buộc': 'required',
-  'Chủ nhiệm': 'Homeroom',
+  'Chủ nhiệm': 'Core teacher',
   'Tình hình chung, phụ huynh, ý thức…': 'Overall, parents, conduct…',
   '● Đang gõ · lưu khi rời ô': '● Typing · saves when you leave the box',
   '✓ Đã lưu': '✓ Saved',

@@ -5,6 +5,6 @@ export const EN_N71 = {
   'Kết thúc {ngay}': (b) => `Finished ${b.ngay}`,
   'Hồ sơ lớp ›': 'Class profile ›',
   'chỉ xem; việc còn của bạn vẫn làm được': 'view only; your open tasks can still be done',
-  'Lưu là Case hoàn thành — không thêm PA, không chuyển việc.': 'Saving completes the Case — no more PAs, no handover.',
-  'Lưu là PA kết thúc': 'Saving ends this PA',
+  'Lưu là Case hoàn thành — không thêm PA, không chuyển việc.': 'Saving completes the Case — no more actions, no handover.',
+  'Lưu là PA kết thúc': 'Saving ends this action',
 } satisfies Record<string, Dich>;
