@@ -14,4 +14,5 @@ export const EN_HOAN_TAC_2511 = {
   'PA quy chế hoặc PA của GV đã đổi': 'The rule PA or the teacher PA has changed',
   '{lyDo} — không hoàn tác rút được; gửi yêu cầu mới nếu vẫn cần.': '{lyDo} — the withdrawal cannot be undone; send a new request if still needed.',
   'Case đã có PA hoặc mốc mới sau lúc rút — không hoàn tác được; gửi lại "Không cần theo dõi" nếu vẫn cần.': 'The Case has a new PA or milestone since the withdrawal — cannot undo; send "No follow-up needed" again if still needed.',
+  'Case đã có PA mới sau lúc rút, không hoàn tác được; gửi lại đề xuất nếu vẫn cần.': 'The Case has a new PA since the withdrawal, so it cannot be undone; send the proposal again if still needed.',
 } as const;

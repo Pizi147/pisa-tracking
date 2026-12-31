@@ -35,8 +35,24 @@ Nhánh `claude/dot-71c-duyet-tong-quan`, xếp trên `claude/dot-71e-diem-cd400f
 
 **Không làm: K1-L22 (mã thừa `PanelGvTre`, `worklist/gvTre.ts`, `/tong-quan/gv-tre`).** Người dùng không thấy, mà tám tệp phép kiểm đang gọi. Đề xuất gỡ ở một lượt dọn mã riêng.
 
+## Sửa sau rà mã
+
+Không bác lỗi nào. Commit `ce84d7549`; phần 71e ở commit riêng `7c356c7fb`.
+
+| Lỗi | Sau khi sửa | Phép kiểm |
+|---|---|---|
+| P2-1 Khung Tổng quan ẩn việc mới lưu một phần | Dòng chỉ ẩn tới khi có bản dữ liệu mới; việc còn mở thì hiện lại | 71c-15 |
+| P2-2 Việc họp của CX thiếu tên người phụ trách | Đủ tên, giờ, Khẩn như dòng ở Công việc. `ganTenNguoi` nằm trong tệp cấm nên tên điền tại `hvCuaToi.ts` | 71c-12 |
+| P3-1 `hop=1` trả cho người không xem hết việc | Chỉ trả khi xem được hết việc; TVV không nhận | 71c-12 |
+| P3-2 Chữ vừa Esc mất khi tìm hoặc kéo hẹp cửa sổ | Giữ đúng thẻ, giữ kiểu cột | 71c-16 (tìm); kéo cửa sổ: xem mã |
+| P3-3 Esc ở lý do của một phần mất chữ | Giữ chữ theo từng phần; Huỷ mới bỏ | 71c-17 |
+| P3-4 Head sửa câu trả lời thì không báo đã đọc lại | Đọc lại theo từng bản trả lời | 71c-18 |
+| P3-5 Rút đề xuất đổi PA không Hoàn tác được, hai nút Rút | Có Hoàn tác, trả PA mới, PA gốc, Case, thẻ y như cũ; Case đã đóng hoặc có PA mới thì báo rõ, không ghi. Head tự gửi còn một nút Rút | 71c-20 (`prOv13b`) |
+| P3-6 Bàn giao giật con trỏ | Đang gõ ở HV kế thì con trỏ đứng yên | 71c-19 |
+| P3-7 (nghi) KET, PET hiện "140.0" | Đúng là lỗi; nay "140" | 71h-7 |
+
 ## Tốc độ
-`/tong-quan/hoc-vien` của CX: trước 18 câu, sau 21 câu (`?hop=1`), 0 lượt gọi thêm, trần 31. Vai khác không xin `hop` nên không đổi. Mở dòng đã trả lời ở Yêu cầu của tôi gửi một lần `da-doc`.
+`/tong-quan/hoc-vien` của CX: trước 18 câu, sau 21 câu (`?hop=1`), 0 lượt gọi thêm, trần 31. Sau rà mã, phần `hop` tốn 6 câu thay vì 3 (tên, giờ, Khẩn; đo riêng hàm này trên dữ liệu mẫu), vẫn trong trần, `tocDo.run` 99 / 99. Vai khác không xin `hop` nên không đổi. Mở dòng đã trả lời ở Yêu cầu của tôi gửi một lần `da-doc`.
 
 ## Để bấm thử cuối
 - Chuông với tin thật của từng vai; Tổng quan ở màn 1280.
