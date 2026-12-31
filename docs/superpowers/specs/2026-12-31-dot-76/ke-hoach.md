@@ -14,7 +14,7 @@ Số dòng dưới đây đo ở `a97eab832`, có thể lệch: tìm theo tên h
 | **76b** Người nghỉ, việc báo PH | mục 3 đến 7 | `srv/cases/owner.ts`, `srv/worklist/giaoViec.ts`, `srv/platform/{xoaTaiKhoan,accounts,attachments}.ts`, `srv/classes/lienPhongBan.ts`, `srv/students/trangThaiHv.ts`, `srv/yThuc/{xuLy,lo,baoPhTvv}.ts`, `web/platform/XoaTaiKhoanPanel.tsx` | ngay | Opus · high |
 | **76c** Quá hạn, hạn, số liệu | mục 8 đến 13 | `srv/worklist/{mywork,tongQuan}.ts`, `shared/domain/tongQuanVai.ts`, `srv/cases/hanChuyenLop.ts`, `srv/normal/kyVong.ts`, `web/congViec/PanelXetKyVong.tsx`, `srv/phanTich/tongHop.ts`, `web/phanTich/*`, `srv/classes/schedule.ts` | ngay | Opus · high |
 | **77a** Trang Công việc | mục 14 đến 16 | `web/congViec/DanhSachViec.tsx` và cột phải, `srv/worklist/mywork.ts` | 76c vào nhánh gộp | Opus · medium |
-| **77b** Báo cáo PH, Hồ sơ lớp, Hồ sơ HV, khung SOS, nút Nhắc việc | mục 17 đến 21 | `web/classes/*`, `web/students/hoSo/DuongToiTarget.tsx`, khung việc SOS, `web/platform/NhacViec.tsx` | ngay (đã duyệt, N587); riêng mục 17a chờ ảnh | Sonnet · high |
+| **77b** Báo cáo PH, Hồ sơ lớp, Hồ sơ HV, khung SOS, nút Nhắc việc | mục 17 đến 21 | `web/classes/*`, `web/students/hoSo/DuongToiTarget.tsx`, khung việc SOS, `web/platform/NhacViec.tsx` | ngay (đã duyệt, N587; mục 17a duyệt ở N588) | Sonnet · high |
 | **77c** Phiếu Bàn giao | mục 22 | panel Bàn giao, `srv/classes/banGiaoGv.ts` | 76a vào nhánh gộp | Opus · medium |
 | **77d** Lưới HV và dán bảng | mục 23 | `web/students/IntakePanel.tsx`, lưới Sửa cả lớp, `srv/classes/intake.ts`, `shared/domain/nhapHocVien.ts` | ngay (đã duyệt, N587) | Opus · high |
 | **77e** Tổng quan, Người nghỉ | mục 24, 25 | `web/worklist/TongQuanVai.tsx`, `web/platform/XoaTaiKhoanPanel.tsx`, `srv/platform/xoaTaiKhoan.ts` | 76b và 76c vào nhánh gộp | Opus · high |
@@ -64,7 +64,7 @@ Mỗi màn: hình theo mẫu, giữ mọi thao tác cũ (K11), một cặp ảnh
 16. **`so-viec-menu`:** "Lớp của tôi" nền như bảng việc, kỹ năng phụ trách thành badge. Phần số việc và "12 lớp" đã ở web.
 17. **`bao-cao-ph`:** mép phải nút Lưu thẳng mép ô nhập; bàn phím Ctrl + Enter như mẫu.
 17a. **Báo cáo PH, cụm tham khảo ở mỗi kỹ năng (N587, MỚI, chưa có trong mẫu).** Ở từng kỹ năng của từng HV có một cụm nhỏ, mặc định gập, bấm mở ra: ① tiến độ trên lớp của ĐÚNG kỹ năng đó, từng tuần trong kỳ báo cáo (dữ liệu đã có ở tab "Tiến độ trên lớp" của Hồ sơ lớp); ② mô tả, nhận xét của Mock Test gần nhất ở kỹ năng đó. Mỗi dòng có nút "Chèn": đưa chữ vào ô nhận xét tại chỗ con trỏ, không ghi đè chữ đang có, có Hoàn tác, GV sửa tiếp được. Không có dữ liệu thì không hiện cụm.
-    - Vẽ thêm hai tình huống vào `bao-cao-ph.html` (gập, mở), gửi chủ SP ảnh, chủ SP gật thì code. Các chỗ khác của trang này đã duyệt, không chờ.
+    - **Đã duyệt (N588)**, vẽ ở `bao-cao-ph.html`, tình huống "Tham khảo gập", "Tham khảo mở". Không hiện "Học đến đâu" của cả lớp. Mở một lần thì sang HV kế vẫn mở; phần Chung không có cụm; nút Chèn đổi thành "✓ Hoàn tác", chỉ gỡ đúng câu đó; chữ chèn không kèm mã tuần.
     - Đọc một câu cho cả lớp cả kỳ, tải khi mở cụm lần đầu. Chữ chèn là bản chép, sửa nhận xét MT sau đó không đổi báo cáo. Người viết báo cáo chỉ thấy nhận xét MT mà người đó có quyền xem.
 18. **Đầu Hồ sơ lớp:** bỏ danh sách tên TVV (`DauTrangLop.tsx`, `DongNguoi`; chỗ khác còn dùng thì giữ), để GVCN và GV từng kỹ năng, tên BPXL phụ trách ai xem được lớp cũng thấy (nay chỉ BPXL và người gán được thấy; đổi quyền xem theo N585 mục 6); người có `canGanXepLich` bấm vào tên là đổi được (đã có `XepLichDau`, `POST /classes/:id/xep-lich`).
 19. **`ho-so-hv`:** chỉ thêm bấm vào Target là sửa. `DuongToiTarget.tsx` nay chỉ bấm được khi chưa có Target. `POST /cycles/:id/target-revision` đang bắt lý do: **N586, có ô lý do cạnh ô số nhưng để trống vẫn lưu được**; bỏ kiểm bắt buộc ở `reviseTarget` và ở lưới sửa cả lớp ("Lý do đổi Target" bỏ dấu *); người chỉ được đề xuất (GVCN) thì gửi đề xuất như hiện nay. Người không có quyền không thấy nút.
@@ -86,4 +86,4 @@ Mỗi màn: hình theo mẫu, giữ mọi thao tác cũ (K11), một cặp ảnh
 - Sau hết Đợt 77: bấm thử theo vai một lượt chung (N399).
 
 ## Câu còn chờ chủ SP
-Không còn câu nào chặn việc. Chủ SP đã duyệt mười trang mẫu (N587) và câu Target (N586). Còn gửi chủ SP: ảnh cụm tham khảo ở Báo cáo PH (mục 17a), mẫu bộ quy ước chung (câu 10), danh sách điểm cột W (câu 26).
+Không còn câu nào chặn việc. Chủ SP đã duyệt mười trang mẫu (N587) và câu Target (N586). Cụm tham khảo Báo cáo PH đã duyệt (N588), danh sách điểm cột W (câu 26) đã gửi. Còn gửi chủ SP: mẫu bộ quy ước chung (câu 10).
