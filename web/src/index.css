@@ -4620,7 +4620,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 700; color: var(--text); }
   .nv-than > section:first-child .nv-muc { border-top: 0; }
   .nv-muc span { font-variant-numeric: tabular-nums; }
-  .nv-muc span { margin-left: auto; font-size: 13px; font-weight: 600; }
+  .nv-muc > span.text-soon { margin-left: auto; font-size: 13px; font-weight: 600; }
   .nv-nhom { padding: 10px 0 6px; }
   .nv-nhom + .nv-nhom { border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
   .nv-nhom h4 { margin: 0; padding: 0 16px 2px; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--text); }
