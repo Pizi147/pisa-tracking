@@ -95,3 +95,21 @@ Bốn lỗi PTA rà đều đúng, đã sửa cả bốn.
 Tốc độ: không thêm request, không thêm câu SQL.
 
 Đã kiểm: 73 tệp phép kiểm liên quan; chỉ còn 4 ca đỏ có sẵn từ trước Đợt 74 (`sosV3` 3, `keHoachTest` 1). `prN272` sửa lời gọi hàm theo kiểu mới, luật giữ nguyên. `tocDo.run` 99 mục đạt. `tsc` hai phía đạt. Máy kiểm giao diện bằng đúng bản trước.
+
+## Sửa sau rà lần hai (31/12)
+Các lỗi PTA rà đều đúng, đã sửa hết. Hàng P2 ở "Sửa sau rà mã" phía trên thay bằng hàng đầu bảng này.
+
+| Lỗi | Sau khi sửa | Kiểm |
+|---|---|---|
+| P2 · SOS của lớp A, HV sang B trước hạn, GVCN A làm nốt | Phụ trách và người nhận tin = người đang giữ ở ngày xong (`nguoiGiuCha` tính tại ngày đó, chỉ tính lần rời lớp đã có lúc ấy); hàm không trả ai mới lấy GVCN lớp HV học ngày đó. "Đã hoàn thành" và Phân tích cùng người với panel | D71g-12 |
+| P3 · ghi danh cũ hoàn thành mà thiếu ngày kết thúc | xếp sau ghi danh còn hiệu lực, rồi lấy lớp vào sau cùng | D71g-13 |
+| P3 · câu máy đổi khi Mô tả còn trống | chưa gõ thì ô theo câu mới, rời ô không lưu câu cũ; đã gõ thì giữ, không hỏi | D71g-10 |
+| P3 · Báo cáo PH, "Giữ của tôi" rồi đổi HV | quay lại vẫn còn Hoàn tác | D71g-11; bấm thử |
+| P3 · Đợt 74, câu đỏ "Cần ít nhất n ký tự" | tự hết khi Kết quả đổi | bấm thử |
+| P3 · Đợt 74, ô bước A còn chữ chưa lưu được | ô A ở lại, lỗi của bước B báo ở góc màn | bấm thử (mất mạng) |
+
+**Làm thêm, cùng loại:** "Mô tả việc chính" mang câu máy như chữ của người: câu máy đổi lúc đang gõ thì hỏi "người khác vừa sửa", Hoàn tác thì lưu câu máy thành chữ người. Nay dùng chung cách với ô Mô tả. "Dùng bản mới" ở Báo cáo PH cũng giữ Hoàn tác khi đổi HV, vì chữ của mình chỉ còn ở đó.
+**Giữ nguyên:** quyền sửa việc SOS đã xong vẫn tính theo hôm nay, không rộng thêm. Người giữ lúc đó nay đã nghỉ việc thì ra Head chi nhánh lớp gốc, đúng như `nguoiGiuCha`.
+Tốc độ: panel không thêm câu SQL (người giữ hôm nay và ở ngày xong đi chung một câu). "Đã hoàn thành" đọc thêm một lô, chỉ khi có SOS đã xong mà HV đã rời lớp của lượt.
+
+Đã kiểm: 136 tệp phép kiểm liên quan; chỉ còn 4 ca đỏ có sẵn từ trước Đợt 74 (`sosV3` 3, `keHoachTest` 1). `tocDo.run` 99 mục đạt, không nới trần. `tsc` hai phía đạt. Máy kiểm giao diện bằng đúng bản trước.

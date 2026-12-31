@@ -33,6 +33,8 @@ export async function runPrDot71gTests(t: any) {
     nhu(so('', { mo: true }), ['hai', ''], 'đang mở, đã xoá hết chữ');
     nhu(so('Câu máy, thêm', { mo: true }), ['hai', 'Câu máy, thêm'], 'đang mở, đã gõ');
     nhu(hb.chuTheoBan({ goc: 'A', nay: null, nhap: 'A', macDinh: 'Câu máy', mo: false }), 'Câu máy', 'người khác xoá: về câu máy');
+    const may = (nhap: string, mo: boolean) => { const o = { goc: null, nay: null, nhap, macDinh: 'Máy hai', macDinhCu: 'Máy một', mo }; return [hb.soBan(o), hb.chuTheoBan(o)]; };
+    nhu([may('Máy một', true), may('Máy một', false), may('Máy một, thêm', true)], [['nhan', 'Máy hai'], ['nhan', 'Máy hai'], ['y', 'Máy một, thêm']], 'câu máy đổi, chưa có Mô tả: chưa gõ thì theo câu mới, đã gõ thì giữ và không hỏi');
   });
 
   /** Một ô Báo cáo PH như `useVietBc` dựng: hàng lưu thật, `may` = máy chủ giả so mốc. */
@@ -64,12 +66,16 @@ export async function runPrDot71gTests(t: any) {
     for (const doiHv of [false, true]) {
       const may = { ban: ban('Gốc'), luc: 'm1' }, { b } = oBc(may);
       nb.suaNhapBc(b, (f: any) => ({ ...f, chu: 'Tôi' })); may.ban = ban('Hà'); may.luc = 'm2'; await b.o.luu();
-      if (doiHv) b.goc = null;   // `VietBc` xoá chỗ về khi đổi HV
+      if (doiHv) nb.roiHvBc(b);
       nb.nhanKiaBc(b, kiaCua(may)); nb.giuCuaToiBc(b); await b.o.luu();
+      if (doiHv) nb.roiHvBc(b);
       nhu([may.ban.chu, b.goc?.chu], ['Tôi', 'Hà'], 'giữ của tôi');
       nb.luiNhapBc(b); await b.o.luu();
       nhu([b.form.chu, may.ban.chu], ['Hà', 'Hà'], 'Hoàn tác');
     }
+    const { b: thuong } = oBc({ ban: ban('Gốc'), luc: 'm1' });
+    nb.suaNhapBc(thuong, (f: any) => ({ ...f, chu: 'Tôi' })); nb.roiHvBc(thuong);
+    nhu(thuong.goc, null, 'không có xung đột: đổi HV thì hết Hoàn tác như cũ');
   });
   await checkAsync('D71g-3 · gõ lại đúng bản cũ rồi "Giữ của tôi" vẫn gửi; hai bên viết trùng nhau thì thôi hỏi', async () => {
     const may = { ban: ban('Gốc'), luc: 'm1' }, { b, gui } = oBc(may);
@@ -120,11 +126,11 @@ export async function runPrDot71gTests(t: any) {
     assert(cha.chaCuaLuot([c.attemptId]).get(c.attemptId).phuTrach?.id !== c.phuTrach.id, 'việc còn mở: HV không còn lớp thì Head giữ như cũ');
   }));
 
-  check('D71g-12 · SOS xong ở lớp A rồi HV chuyển sang lớp B: Phụ trách vẫn là GVCN lớp A; xong sau ngày chuyển thì GVCN lớp B; nghỉ đúng ngày xong thì vẫn GVCN lớp gốc', thu(() => {
-    const c = luotMo(), gd = one("SELECT e.* FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.is_core = 1 AND ta.status = 'active' AND ta.user_id = ? WHERE e.student_id = ? AND e.status = 'active'", c.phuTrach.id, c.studentId);
+  check('D71g-12 · SOS xong ở lớp A rồi HV chuyển sang lớp B: Phụ trách vẫn là GVCN lớp A; chuyển trước hạn, GVCN lớp A làm nốt thì vẫn A, Phân tích cùng người; rời lớp quá 30 ngày mới xong thì GVCN lớp B; nghỉ đúng ngày xong thì vẫn GVCN lớp gốc', thu(() => {
+    const HAN = addDays(TODAY, 3), c = luotMo(), gd = one("SELECT e.* FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.is_core = 1 AND ta.status = 'active' AND ta.user_id = ? WHERE e.student_id = ? AND e.status = 'active'", c.phuTrach.id, c.studentId);
     const b = one("SELECT ta.class_id AS id, ta.user_id AS cn FROM teacher_assignments ta JOIN classes k ON k.id = ta.class_id WHERE ta.is_core = 1 AND ta.status = 'active' AND ta.effective_to IS NULL AND ta.effective_from <= ? AND ta.user_id != ? AND ta.class_id != ? ORDER BY ta.id LIMIT 1", addDays(TODAY, -3), c.phuTrach.id, gd.class_id);
     assert(b, 'seed: cần lớp khác có GVCN khác');
-    const xong = (ngay: string) => { conn.prepare('INSERT INTO viec_sos_cha (attempt_id, xong_luc, xong_boi) VALUES (?, ?, ?) ON CONFLICT(attempt_id) DO UPDATE SET xong_luc = excluded.xong_luc').run(c.attemptId, `${ngay}T02:00:00Z`, c.phuTrach.id); xoaNho(); return cha.chaCuaLuot([c.attemptId]).get(c.attemptId).phuTrach?.id; };
+    const xong = (ngay: string) => { conn.prepare('INSERT INTO viec_sos_cha (attempt_id, xong_luc, han_chon) VALUES (?, ?, ?) ON CONFLICT(attempt_id) DO UPDATE SET xong_luc = excluded.xong_luc, han_chon = excluded.han_chon').run(c.attemptId, `${ngay}T02:00:00Z`, HAN); xoaNho(); return cha.chaCuaLuot([c.attemptId]).get(c.attemptId).phuTrach?.id; };
     const chuyen = addDays(TODAY, -1);
     conn.prepare("UPDATE enrollments SET started_at = MIN(started_at, ?) WHERE id = ?").run(addDays(TODAY, -5), gd.id);
     conn.prepare("UPDATE teacher_assignments SET effective_from = MIN(effective_from, ?) WHERE class_id = ? AND is_core = 1 AND user_id = ?").run(addDays(TODAY, -5), gd.class_id, c.phuTrach.id);
@@ -132,7 +138,20 @@ export async function runPrDot71gTests(t: any) {
     nhu(xong(chuyen), c.phuTrach.id, 'nghỉ đúng ngày xong, không có lớp khác');
     const cot = Object.keys(gd).filter((k) => k !== 'id'), moi: any = { ...gd, class_id: b.id, started_at: chuyen, ended_at: null, status: 'active' };
     conn.prepare(`INSERT INTO enrollments (${cot.join(', ')}) VALUES (${cot.map(() => '?').join(', ')})`).run(...cot.map((k) => moi[k]));
-    nhu([xong(addDays(TODAY, -2)), xong(TODAY)], [c.phuTrach.id, b.cn], 'xong trước, sau ngày chuyển');
+    nhu([xong(addDays(TODAY, -2)), xong(TODAY)], [c.phuTrach.id, c.phuTrach.id], 'xong trước, sau ngày chuyển');
+    const dongCua = (ai: number) => { xoaNho(); return (vx.viecXongCua(P.admin, { tu: addDays(TODAY, -7), den: TODAY }, [ai]) as any[]).filter((x) => x.key === `sos_cha:${c.attemptId}`).map((x) => x.ownerId); };
+    nhu([dongCua(c.phuTrach.id), dongCua(b.cn)], [[c.phuTrach.id], []], 'Phân tích, Đã hoàn thành: dòng của GVCN lớp A');
+    conn.prepare('UPDATE enrollments SET started_at = ?, ended_at = ? WHERE id = ?').run(addDays(TODAY, -90), addDays(TODAY, -40), gd.id);
+    conn.prepare("UPDATE enrollments SET started_at = ? WHERE student_id = ? AND status = 'active'").run(addDays(TODAY, -40), c.studentId);
+    nhu([xong(TODAY), dongCua(b.cn), dongCua(c.phuTrach.id)], [b.cn, [b.cn], []], 'rời lớp đã quá 30 ngày');
+  }));
+  check('D71g-13 · ghi danh cũ đã hoàn thành mà thiếu ngày kết thúc: Phụ trách của SOS đã xong vẫn theo lớp HV đang học', thu(() => {
+    const c = luotMo(), gd = one("SELECT e.* FROM enrollments e WHERE e.student_id = ? AND e.status = 'active' ORDER BY e.id DESC LIMIT 1", c.studentId);
+    const b = one("SELECT ta.class_id AS id FROM teacher_assignments ta WHERE ta.is_core = 1 AND ta.status = 'active' AND ta.effective_to IS NULL AND ta.effective_from <= ? AND ta.user_id != ? AND ta.class_id != ? ORDER BY ta.id LIMIT 1", TODAY, c.phuTrach.id, gd.class_id);
+    const cot = Object.keys(gd).filter((k) => k !== 'id'), cu: any = { ...gd, class_id: b.id, started_at: addDays(gd.started_at.slice(0, 10), -60), ended_at: null, status: 'completed' };
+    conn.prepare(`INSERT INTO enrollments (${cot.join(', ')}) VALUES (${cot.map(() => '?').join(', ')})`).run(...cot.map((k) => cu[k]));
+    conn.prepare('INSERT INTO viec_sos_cha (attempt_id, xong_luc) VALUES (?, ?) ON CONFLICT(attempt_id) DO UPDATE SET xong_luc = excluded.xong_luc').run(c.attemptId, `${TODAY}T02:00:00Z`); xoaNho();
+    nhu(cha.chaCuaLuot([c.attemptId]).get(c.attemptId).phuTrach?.id, c.phuTrach.id, 'phụ trách');
   }));
 
   check('D71g-6 · L1-L02: máy đóng việc con vì HV tạm dừng → tin "Dừng · SOS", dòng dưới "HV tạm dừng", câu chuông "đã dừng"; người làm xong việc con cuối thì vẫn "Xong"', thu(() => {

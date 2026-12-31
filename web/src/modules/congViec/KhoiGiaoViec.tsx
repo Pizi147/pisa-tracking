@@ -508,7 +508,7 @@ function OMoTaChinh({ g, vc, luu, reload }: PropO & { vc: NonNullable<KhoiGv['vi
   const sos = vc.loai === 'sos';
   const anh = useAnhO({ ownerType: 'gv_sos', ownerId: sos ? vc.id : 0, khoi: 'mo_ta', tenO: t('Mô tả việc chính'), tep: sos ? vc.tep : [], onDoi: reload });
   return (
-    <OChu nhan={t('Mô tả việc chính')} chu={vc.moTa} suaDuoc={vc.coTheSua} tran={TRAN_CHU_DAI} placeholder={t('Cần làm gì, lưu ý gì')} onLuu={luu('mo_ta_chinh', vc.tuDong ? '' : vc.moTa)} onTaiLai={reload}
+    <OChu nhan={t('Mô tả việc chính')} chu={vc.tuDong ? null : vc.moTa} macDinh={vc.tuDong ? vc.moTa : null} suaDuoc={vc.coTheSua} tran={TRAN_CHU_DAI} placeholder={t('Cần làm gì, lưu ý gì')} onLuu={luu('mo_ta_chinh', vc.tuDong ? '' : vc.moTa)} onTaiLai={reload}
       anh={sos ? { o: anh, coTheGo: () => vc.coTheSua } : undefined} dich={g.loai === 'van_hanh' ? undefined : { nguon: { bang: 'giao_viec_mo_ta_chinh', id: g.id, cot: g.loai } }}
       duoi={(vc.khoa || (!sos && !!vc.tep?.length)) && <>{!sos && <TepXem tep={vc.tep} tenO={t('Mô tả việc chính')} />}{vc.khoa && <p className="m-0 text-[13px] text-dim">{vc.khoa}</p>}</>} />
   );
