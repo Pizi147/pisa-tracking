@@ -132,7 +132,7 @@ export function DongHan({ han, gio, hanMacDinh, hanChon, xong, suaDuoc: suaDuocG
   const NUT_CHU = 'link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0';
   /* N326 (mockup v51 k=4): bấm ngày = lịch nổi ngay ở ngày, cột giờ bên phải, chân lịch là ô gõ ngày · giờ. */
   const oSua = sua && hn && (
-    <LichNho kieu="ngay" value={nhap.han || null} homNay={hn} luat={{ toiThieu }} neo={nutSua} gio={nhap.gio}
+    <LichNho laHan kieu="ngay" value={nhap.han || null} homNay={hn} luat={{ toiThieu }} neo={nutSua} gio={nhap.gio}
       onChon={(iso) => { doi({ han: iso }); if (!coGio) dong(); }}
       onGio={coGio ? (g) => { if (!o.current.han) { chuaNgay(); return; } doi({ gio: g }); dong(); } : undefined}
       onDong={(esc) => { if (esc) { boGo.current = true; dong(); } else thoi(); }}

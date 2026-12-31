@@ -136,6 +136,8 @@ function HopNho({ nut, nhan, nutLop, children, rong }: { nut: ReactNode; nhan: s
   );
 }
 
+/** Đợt 71i (U1-L01): viết nguyên tên lớp — ghép chữ lúc chạy (`vh-${tt}`) thì Tailwind bỏ luật, viên quá hạn hiện xám. */
+const LOP_VH = { qua: 'vh vh-qua', dang: 'vh vh-dang', cho: 'vh vh-cho', chua: 'vh vh-chua' } as const;
 /** Một việc của tôi: ô có khung — tên việc (bấm làm tại chỗ) + viên chấm màu + ngày hạn; quá hạn "30/10" đỏ (vòng 2 chủ SP 03/11 khuya). */
 function OMotViec({ x, onMo }: { x: ViecEm; onMo: (it: WorkItem) => void }) {
   const { homNay } = useNgayNghiepVu();
@@ -146,7 +148,7 @@ function OMotViec({ x, onMo }: { x: ViecEm; onMo: (it: WorkItem) => void }) {
   return (
     <span className={`o-viec ${x.quaHan ? 'o-viec-qua' : ''}`}>
       <button type="button" className="o-viec-ten" onClick={() => onMo(x.it)}>{bacDu(chuTenViec(tenViecDu(x.it)))}</button>
-      <span className={`vh vh-${tt}`} role="img" aria-label={[ten, ngay ? t('hạn {ngay}', { ngay }) : null].filter(Boolean).join(', ')}>{ngay}</span>
+      <span className={LOP_VH[tt]} role="img" aria-label={[ten, ngay ? t('hạn {ngay}', { ngay }) : null].filter(Boolean).join(', ')}>{ngay}</span>
     </span>
   );
 }

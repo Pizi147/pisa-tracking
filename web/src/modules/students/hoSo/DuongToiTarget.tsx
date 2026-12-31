@@ -54,9 +54,9 @@ export function mocDuong(cy: LoTrinhMoc, attempts: readonly LuotMoc[], homNay: s
     const v = cy.ratio ? a.tyLeTong ?? null : hocLai ? null : a.overall ?? tam?.v ?? null;
     const thieu = cy.ratio ? v != null && (a.scored ?? 0) < (a.required ?? 0) ? `${a.scored}/${a.required}` : null
       : tam?.du ?? null;
-    const ten = cy.ratio ? tenBaiThuong(attempts, a) : a.kind === 'mt0' ? 'MT0' : `Mock Test ${a.attemptNo}`;
+    const ten = cy.ratio ? tenBaiThuong(attempts, a) : a.kind === 'mt0' ? 'MT0' : `MT${a.attemptNo}`;
     const coDiem = v != null || (hocLai && co.length > 0);
-    return { khoa: `mt${a.id}`, loai: 'mt', v, ten, nhan: cy.ratio ? ten : `MT ${a.attemptNo}`, gon: cy.ratio ? ten : String(a.attemptNo), tuan: tuanLich(a.weekStart!, homNay), iso: a.weekStart!, so: cy.ratio ? undefined : a.attemptNo, id: a.id,
+    return { khoa: `mt${a.id}`, loai: 'mt', v, ten, nhan: ten, gon: cy.ratio ? ten : String(a.attemptNo), tuan: tuanLich(a.weekStart!, homNay), iso: a.weekStart!, so: cy.ratio ? undefined : a.attemptNo, id: a.id,
       kyVong: a.expectation, du: thieu, rieng: hocLai && co.length ? co : undefined,
       cho: coDiem ? null : a.vangKn?.length ? t('Vắng') : a.weekStart! < nay ? t('Chưa có điểm') : null };
   });
@@ -145,7 +145,7 @@ export function DuongToiTarget({ cy, attempts, rows, homNay, cu, lichHien, lichT
     );
   };
 
-  const mtNay = nay?.ten.replace('Mock Test ', 'MT');
+  const mtNay = nay?.ten;
 
   return <div className="min-w-0">
     <div className="hs-nhom"><dl className="hs-so">

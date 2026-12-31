@@ -101,7 +101,7 @@ export function HopDotBaoCaoPh({ kieu, lopId, lopMa, chiNhanh, ft, dot, sua, onC
           </Truong>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Truong nhan={t('Mở từ')} batBuoc><ONgay kieu="ngay" value={moHien} onChange={setMo} ariaLabel={t('Mở từ')} /></Truong>
-            <Truong nhan={t('Hạn')} batBuoc loi={lf.loiCua(loi, 'han')}><ONgay kieu="ngay" value={hanHien} onChange={setHan} toiThieu={moHien} ariaLabel={t('Hạn')} id={lf.oId('han')} onBlur={lf.roi('han')} invalid={!!lf.loiCua(loi, 'han')} /></Truong>
+            <Truong nhan={t('Hạn')} batBuoc loi={lf.loiCua(loi, 'han')}><ONgay laHan kieu="ngay" value={hanHien} onChange={setHan} toiThieu={moHien} ariaLabel={t('Hạn')} id={lf.oId('han')} onBlur={lf.roi('han')} invalid={!!lf.loiCua(loi, 'han')} /></Truong>
           </div>
         </Khoi>
       )}

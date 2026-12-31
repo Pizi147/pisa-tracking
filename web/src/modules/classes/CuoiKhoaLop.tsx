@@ -24,7 +24,7 @@ import { NgaySinh } from './BangHoSoLop.tsx';
 import { ONhanXetKhoa } from './ONhanXetKhoa.tsx';
 import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 import { nhanXetKhac, thieuDeChot, type OThieu } from './dongKetQua.ts';
-import {
+import { tenLoaiPa,
   KY_VONG_DAU_RA, LO_CHUYEN_NGAY_THUONG, NGUONG_KY_VONG, NORMAL_LADDER, REGULAR_SKILLS, addDaysIso, boMonLich, canLopDich, datFinalMon, datMt0Mon,
   boTroKhiLen, ghepMucTieu, huongChung, mucHan, ngay, khacGoiY, kiemDongLenh, locSeChot, laChuyenNgay, maHocLai, mocLoTrinh, mocThuong, tutorHvMacDinh, nhanKetQuaThuong, shortDate, suaApChung, tachMucTieu, tacDongChot, tuanVaoLopMacDinh, coBaoPhKhiChot, coPhieu, conTrongCuoiKhoa, tenMonNgan,
   quyCheChotLoTrinh, duongHoSoHocVien, thuNgay, tuanLich, vaiXemHocVien, type GoiYCuoiKhoa, type HuongLenh, type MucTieuLenh, type ProgrammeCode, type RegularSkill,
@@ -674,7 +674,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
                       onClick={() => doi(e.id, { kv: { ...kv, mon: kv.mon.includes(s) ? kv.mon.filter((m) => m !== s) : REGULAR_SKILLS.filter((m) => m === s || kv.mon.includes(m)) } })}>{NGAN[s]}</button>
                   ))}
                 </span>
-                <span className="text-slate-400">{t('→ Case + Tutor {n} buổi/kỹ năng', { n: mocThuong().khongDatKyVong.tutor })}</span>
+                <span className="text-slate-400">{t('→ Case + {pa} {n} buổi/kỹ năng', { pa: tenLoaiPa('tutor'), n: mocThuong().khongDatKyVong.tutor })}</span>
               </>
             )}
             {kv.nn === 'hoc_sinh' && (
@@ -868,7 +868,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
       ...(choFinal ? [t('Bổ trợ Final và Xét lại lộ trình tự sinh khi có Final')] : []),
       ...(td.caseBoTro ? [t('Tạo {n} Case bổ trợ Final', { n: td.caseBoTro })] : []),
       ...(td.baoPh ? [`${t('{n} việc Trao đổi với PH về kết quả Test', { n: td.baoPh })}${baoPh.length ? ` (${baoPh.join(', ')})` : ''}`] : []),
-      ...(td.caseTutor ? [t('{n} Case Tutor FT', { n: td.caseTutor })] : []),
+      ...(td.caseTutor ? [t('{n} Case FT · {pa}', { n: td.caseTutor, pa: tenLoaiPa('tutor') })] : []),
     ];
     /* Nâng cấp (b): số còn thiếu bấm được — lọc đúng các em đó + con trỏ vào ô cần điền đầu tiên. */
     /* Bảng mới: chỉ nói HV đang tích (dòng khác có nút Chốt tự nhắc). */
@@ -1178,8 +1178,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
   const daChonHet = tatCaQl.length > 0 && tatCaQl.every((e) => chon.has(e.id));
   const mocMt0 = NGUONG_KY_VONG[ma ?? ''];
   /** Luật Kỳ vọng FT — gộp vào ⓘ (không còn dải đếm riêng). Chỉ khi lớp có em Lên FT. */
-  const luatKvChu = kvTen && ds.some((e) => e.kqdr) ? t('{kv}: MT0 Overall ≥ {moc} = Đạt. Không đạt do Trung tâm → Case + Tutor {n} buổi / kỹ năng; do HV → ghi PA + Case Tutor {m} buổi / kỹ năng. Head chốt.',
-    { kv: kvTen, moc: mocMt0 !== undefined ? fmtBand(mocMt0) : '—', n: mocThuong().khongDatKyVong.tutor, m: tutorHvMacDinh() }) : null;
+  const luatKvChu = kvTen && ds.some((e) => e.kqdr) ? t('{kv}: MT0 Overall ≥ {moc} = Đạt. Không đạt do Trung tâm → Case + {pa} {n} buổi / kỹ năng; do HV → ghi PA + Case {pa} {m} buổi / kỹ năng. Head chốt.',
+    { pa: tenLoaiPa('tutor'), kv: kvTen, moc: mocMt0 !== undefined ? fmtBand(mocMt0) : '—', n: mocThuong().khongDatKyVong.tutor, m: tutorHvMacDinh() }) : null;
 
   /* ------------------------------------------------------------------ thân dùng chung (panel và trang) */
   const datLoc = (v: string) => { setLocTam(null); setLoc(v); };

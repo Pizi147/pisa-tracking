@@ -381,7 +381,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     assert(cs.map((c) => c.category).sort().join() === 'reading,writing2', `Case FT: ${cs.map((c) => c.category)}`);
     assert(cs.every((c) => c.origin_kind === 'chuyen_cap' && /^Kỳ vọng đầu ra chưa đạt · /.test(c.title)), JSON.stringify(cs.map((c) => c.title)));
     const tutor = conn.prepare(`SELECT * FROM case_interventions WHERE case_id = ?`).all(cs[0].id) as any[];
-    assert(tutor.length === 1 && tutor[0].kind === 'tutor' && tutor[0].preset === 0 && tutor[0].so_buoi === 10 && tutor[0].description === 'Tutor · tính vào buổi Free, có lương GV', JSON.stringify(tutor));
+    assert(tutor.length === 1 && tutor[0].kind === 'tutor' && tutor[0].preset === 0 && tutor[0].so_buoi === 10 && tutor[0].description === 'Kèm 1-1 với GV · tính vào buổi Free, có lương GV', JSON.stringify(tutor));
     const cb = caseCuaEm(b, cycleMoi(b));
     assert(cb.length === 4 && cb.every((c) => (conn.prepare(`SELECT so_buoi FROM case_interventions WHERE case_id = ?`).get(c.id) as any)?.so_buoi === 5), `Học viên (N163 mặc định 5 buổi): ${cb.map((c) => c.category)}`);
     assert(caseCuaEm(c2, cycleMoi(c2)).length === 0, 'chưa đánh dấu → không Case');

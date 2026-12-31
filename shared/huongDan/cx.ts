@@ -57,7 +57,7 @@ const VIEC_CX: ViecHd[] = [
     'Lớp mới: nút <b>+ Lớp</b>, mọi chi nhánh; Dán Excel chỉ để thêm học viên; phân công giáo viên do Head làm.'] },
   { ...tvv('xuat-ds'), buoc: ['Mở <b>Danh sách học sinh</b>, đặt bộ lọc, bấm <b>Xuất Excel</b>.', 'Ngăn xuất đúng danh sách đang lọc; khối <b>Mẫu</b> có <b>Báo cáo PH</b> theo tháng.'] },
   { ...tvv('phan-tich'), buoc: ['Mở <b>Phân tích</b>; chi nhánh của bạn; tab <b>Chi nhánh</b> · <b>Thi thật</b> · <b>SOS</b> (lớp thường: <b>Test</b>) · <b>Giáo viên</b> · <b>Ý thức</b>.',
-    'Kỳ: <b>Toàn bộ</b> hoặc <b>Chọn khoảng tuần</b>; Chi nhánh mặc định một tháng, SOS 3 tháng, tab khác 2 tuần.', 'Bấm số mở danh sách tại trang; <b>Xuất Excel</b> ở hàng lọc.'] },
+    'Kỳ: <b>Toàn bộ</b> hoặc <b>Chọn khoảng tuần</b>; Chi nhánh, Thi thật mặc định một tháng; SOS 3 tháng; tab khác 2 tuần.', 'Bấm số mở danh sách tại trang; <b>Xuất Excel</b> ở hàng lọc.'] },
 ];
 
 const THU_TU = ['xem-so', 'xem-chuong', 'giao-viec', 'viec-duoc-giao', 'loc-hv', 'thi-that', 'meeting', 'tra-lai-vi-pham', 'doi-nguoi-han', 'dang-theo-doi', 'sua-hv', 'tam-dung', 'xem-case', 'lich-su', 'them-hv', 'tim-kiem', 'luu-tru', 'xuat-ds', 'phan-tich'];

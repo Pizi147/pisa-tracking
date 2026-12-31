@@ -54,13 +54,15 @@ function congThang(nam: number, thang: number, n: number): { nam: number; thang:
   return { nam: Math.floor(k / 12), thang: (k % 12) + 1 };
 }
 
-export function LichNho({ kieu, value, homNay, luat, neo, onChon, onDong, goNgay, gio, onGio, chan }: {
+export function LichNho({ kieu, value, homNay, luat, neo, onChon, onDong, goNgay, gio, onGio, chan, laHan = !!onGio }: {
   kieu: KieuONgay; value: string | null; homNay: string; luat: LuatONgay;
   neo: RefObject<HTMLElement>; onChon: (iso: string) => void; onDong: (/** đóng bằng phím Esc */ esc?: boolean) => void; goNgay?: boolean;
   gio?: string | null; onGio?: (gio: string | null) => void; chan?: ReactNode;
+  /** L2-L11: ô Hạn (mặc định: ô có giờ) — hạn đã qua thì lịch mở ở tháng này, không ở tháng của hạn cũ. */ laHan?: boolean;
 }) {
   /* Ô khởi đầu: ngày đang chọn (tháng → ngày 1 của tháng đó), không có thì hôm nay. */
-  const goc = value && NGAY.test(value) ? value : value && THANG.test(value) ? `${value}-01` : homNay;
+  const dangChon = value && NGAY.test(value) ? value : value && THANG.test(value) ? `${value}-01` : homNay;
+  const goc = laHan && dangChon < homNay ? homNay : dangChon;
   const [tro, setTro] = useState(goc);
   /* K7-14: kiểu tuần mở đúng tháng chứa tuần đang chọn (tháng của thứ Năm — `owningMonthOf`), không theo ngày Thứ Hai (W1 DEC = 30/11 → Tháng 12). */
   const [xem, setXem] = useState(() => (kieu === 'tuan' && NGAY.test(goc) ? (({ year, month }) => ({ nam: year, thang: month }))(owningMonthOf(mondayOfDate(goc)))

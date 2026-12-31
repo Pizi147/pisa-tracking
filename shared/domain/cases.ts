@@ -347,6 +347,8 @@ export const CASE_OUTCOME_LABEL: Record<CaseOutcome, string> = {
   unchanged: t('Không tiến bộ'),
   worse: t('Kém hơn'),
 };
+/** U1-L02: cùng tên thì cùng màu với kết quả PA (`OUTCOME_TONE`, khoá khác: `improved` ở đây là "Tiến bộ một phần"). */
+export const CASE_OUTCOME_TONE: Record<CaseOutcome, 'ok' | 'warn' | 'danger'> = { much_better: 'ok', improved: 'warn', unchanged: 'warn', worse: 'danger' };
 
 /** Sau khi đã chấm mức độ thành công thì Case đi đâu. */
 export const CASE_DECISIONS = ['end', 'extend'] as const;
