@@ -43,7 +43,7 @@ import { CN_EM, SUA_LA_GVCN_SQL } from '../worklist/hieuLuc.ts';
 export { SUA_LA_GVCN_SQL };
 import { coTheTraLai, dongTheoDuongSanCo, traLaiDangMo } from './traLai.ts';
 import { baoPhTheoLenhCho, gopFinalVaoChuyenLop } from '../classes/lienPhongBan.ts';
-import { suaChuLuot } from '../classes/tinLuotChuyen.ts';
+import { DOI, baoViecLuot, boDongLuot, suaChuLuot } from '../classes/tinLuotChuyen.ts';
 import { dsTvv } from '../students/students.ts';
 import { giuChinhSos, goTinTuXongSos, mocTuXongSos, sosLuotSql } from './sosCha.ts';
 import { docTuyen, khoaCuaViec, type KhoaTuyen } from './tuyen.ts';
@@ -138,6 +138,15 @@ export function chotLeadBaoPh(ids: readonly number[], theo: 'id' | 'measure_id' 
   chuongViecMoi(ds);
 }
 
+/** Không TVV, không Lead TVV vừa chốt → Lead TVV ghi sẵn / Head: tra MỘT lần mỗi (người, chi nhánh) — câu không theo số HV của lô, kể cả ngoài request (LC-i). */
+const traGiuLuat = () => {
+  const daTra = new Map<string, number | null>();
+  return (luat: number | null, cn: number | null): number | null => {
+    const k = `${luat}|${cn}`;
+    if (!daTra.has(k)) daTra.set(k, conVaiO(luat, VAI_LEAD_TVV, cn) ? luat : headCua(cn));
+    return daTra.get(k)!;
+  };
+};
 /**
  * N279 ① (chủ SP 19/12), N572: việc Trao đổi với PH MỚI → người giữ nhận một tin "Việc mới", kể cả khi HV còn việc khác đang mở. Chỉ khi người giữ không phải người vừa thao tác (`nguoiLam`). Lô (chuyển lớp cả lớp) → một tin mỗi người giữ × loại; HV có việc thứ hai trong lô thì việc đó tin riêng (tin một HV ẩn theo đúng việc của nó). Mở lại việc cũ không đi qua đây.
  * Gọi ở đuôi `chotLeadBaoPh` — mọi chỗ sinh việc đều qua đó, sau khi người giữ đã chốt. Chỉ thêm MỘT câu ghi cho cả lô (chi nhánh không Lead TVV: + tập người giữ vai, nhớ request).
@@ -145,13 +154,7 @@ export function chotLeadBaoPh(ids: readonly number[], theo: 'id' | 'measure_id' 
 function chuongViecMoi(ds: readonly any[]): void {
   if (laNangCap()) return;
   const boi = nguoiLam(), homNay = demoToday();   // ngày đọc một lần: lượt ghi không nhớ `demoToday`, đọc trong vòng lặp là một câu mỗi HV
-  /* Không TVV, không Lead TVV vừa chốt → Lead TVV ghi sẵn / Head: tra MỘT lần mỗi (người, chi nhánh) — câu không theo số HV của lô, kể cả ngoài request (LC-i). */
-  const daTra = new Map<string, number | null>();
-  const giuLuat = (luat: number | null, cn: number | null) => {
-    const k = `${luat}|${cn}`;
-    if (!daTra.has(k)) daTra.set(k, conVaiO(luat, VAI_LEAD_TVV, cn) ? luat : headCua(cn));
-    return daTra.get(k)!;
-  };
+  const giuLuat = traGiuLuat();
   const nhom = new Map<string, { u: number; id: number; luc: string; ve: string; han: string; ten: Map<number, string>; /** N524 ②: câu Mô tả; nhiều HV mà câu khác nhau → không ghi. */ cau: string | null }>(), dem = new Map<string, number>();
   for (const r of ds) {
     if (r.trang_thai !== 'mo') continue;
@@ -172,16 +175,17 @@ function chuongViecMoi(ds: readonly any[]): void {
 
 /** Vế nói lớp mới, tuần vào trong câu `cauBaoPh`. */
 const VE_CHUYEN = /chuyển (?:sang )?lớp[^.]*\./;
-/** TRONG tx: quyết định chuyển lớp vừa đổi lớp / tuần → tin CHƯA ĐỌC của các việc `ids` ghi lớp, tuần, hạn mới (cả dòng trong tin một lượt). Tin chung nhiều HV mà nay mỗi HV một tuần thì bỏ câu, như lúc gửi. */
+/** TRONG tx: quyết định chuyển lớp vừa đổi lớp / tuần → tin CHƯA ĐỌC của các việc `ids` ghi lớp, tuần, hạn mới (cả dòng trong tin một lượt); người giữ đã đọc thì có tin "Cập nhật" (`baoDoiLich`). Tin chung nhiều HV mà nay mỗi HV một tuần thì bỏ câu, như lúc gửi. */
 export function suaTinBaoPh(ids: readonly number[], homNay: string): void {
   if (!ids.length) return;
   /* + việc sinh cùng lần lưu của cùng lần chuyển: có thể chung một tin với việc vừa đổi. Tin lẻ đọc kèm, một câu; `luot` = có dòng trong tin một lượt. */
   const ds = (db().prepare(`SELECT v.id, v.student_id AS sid, v.tao_luc AS luc, v.han, ${CAU_PH_SQL('v')} AS cau, v.id IN (${DS_JSON}) AS doi, n.id AS tin, n.body AS than, n.hv,
+      v.trang_thai = 'mo' AS mo, v.phu_trach_id AS pt, v.nguoi_luat AS luat, ${CHI_NHANH_EM} AS cn, CASE WHEN ${KHONG_TVV_SQL('s')} THEN NULL ELSE s.consultant_user_id END AS tvv, s.full_name AS ten, lc.lop_nguon_id AS lop,
       EXISTS (SELECT 1 FROM notifications q WHERE q.read_at IS NULL AND q.dedup_key >= 'cl-luot:' AND q.dedup_key < 'cl-luot;' AND instr(q.body, '"bao-ph-moi:' || v.id || ':' || v.tao_luc || '"')) AS luot
-    FROM viec_bao_ph v LEFT JOIN notifications n ON n.dedup_key = 'bao-ph-moi:' || v.id || ':' || v.tao_luc AND n.read_at IS NULL WHERE v.id IN (${DS_JSON})
+    FROM viec_bao_ph v JOIN students s ON s.id = v.student_id LEFT JOIN lenh_chuyen_lop lc ON lc.id = v.lenh_chuyen_id LEFT JOIN notifications n ON n.dedup_key = 'bao-ph-moi:' || v.id || ':' || v.tao_luc AND n.read_at IS NULL WHERE v.id IN (${DS_JSON})
       OR (v.lenh_chuyen_id IN (SELECT y.id FROM viec_bao_ph c JOIN lenh_chuyen_lop x ON x.id = c.lenh_chuyen_id JOIN lenh_chuyen_lop y ON y.lop_nguon_id = x.lop_nguon_id AND y.ngay_ra_lenh = x.ngay_ra_lenh WHERE c.id IN (${DS_JSON}))
         AND v.tao_luc IN (SELECT tao_luc FROM viec_bao_ph WHERE id IN (${DS_JSON})))`).all(...Array(4).fill(JSON.stringify(ids))) as
-      { id: number; sid: number; luc: string; han: string; cau: string; doi: number; tin: number | null; than: string | null; hv: string | null; luot: number }[])
+      { id: number; sid: number; luc: string; han: string; cau: string; doi: number; tin: number | null; than: string | null; hv: string | null; luot: number; mo: number; pt: number | null; luat: number | null; cn: number | null; tvv: number | null; ten: string; lop: number }[])
     .map((r) => ({ ...r, chung: (JSON.parse(r.hv ?? '[]') as number[]).length > 1 ? JSON.parse(r.hv!) as number[] : null, ve: VE_CHUYEN.exec(cauBaoPh(JSON.parse(r.cau), homNay))?.[0] ?? '' }));
   const sua = (r: (typeof ds)[number], cu: string) => (r.chung && new Set(ds.filter((x) => x.luc === r.luc && r.chung!.includes(x.sid)).map((x) => x.ve)).size > 1 ? '' : r.ve ? cu.replace(VE_CHUYEN, r.ve) : cu);
   const le = ds.filter((r) => r.tin && (r.doi || r.chung));
@@ -189,7 +193,35 @@ export function suaTinBaoPh(ids: readonly number[], homNay: string): void {
     .run(JSON.stringify(le.map((r) => [r.tin, sua(r, r.than ?? '') || null, r.chung ? null : r.han])));
   const luot = ds.filter((r) => r.doi && r.luot);
   if (luot.length) suaChuLuot(new Map(luot.map((r) => [`bao-ph-moi:${r.id}:${r.luc}`, (cu: string) => sua(r, cu)])));
+  baoDoiLich(ds.filter((r) => r.doi && r.mo && r.ve));
 }
+/**
+ * N543 ③: quyết định đổi lớp / tuần mà người giữ việc đã đọc tin → một tin "Cập nhật" ghi lớp, tuần mới (nhiều HV một lần lưu: một tin gộp). Còn tin chưa đọc (đã sửa chữ), hoặc tin đã đọc sau
+ * cùng nói đúng điều này rồi (Hoàn tác về như cũ) thì không gửi. Mỗi việc nhiều nhất một tin "Cập nhật", ghi lần đổi mới nhất.
+ */
+function baoDoiLich(ds: readonly { id: number; sid: number; luc: string; ve: string; pt: number | null; luat: number | null; cn: number | null; tvv: number | null; ten: string; lop: number }[]): void {
+  if (!ds.length || laNangCap()) return;
+  const boi = nguoiLam(), giuLuat = traGiuLuat();
+  const viec = ds.flatMap((r) => { const u = r.pt ?? r.tvv ?? giuLuat(r.luat, r.cn); return u && u !== boi ? [{ ...r, u }] : []; });
+  if (!viec.length) return;
+  /* Mọi tin của người giữ về đúng việc đó: tin lẻ, tin chung nhiều HV của cùng lần lưu (khoá mang việc đầu tiên), dòng trong tin gộp; đi chỉ mục (người, khoá). */
+  const tin = db().prepare(`SELECT json_extract(j.value, '$[1]') AS id, n.dedup_key AS k, n.body, n.read_at AS doc FROM json_each(?1) j CROSS JOIN notifications n WHERE n.user_id = json_extract(j.value, '$[0]')
+        AND n.dedup_key >= 'bao-ph-moi:' AND n.dedup_key < 'bao-ph-moi;' AND (instr(n.dedup_key, 'bao-ph-moi:' || json_extract(j.value, '$[1]') || ':') = 1
+          OR (n.dedup_key LIKE '%:' || json_extract(j.value, '$[2]') AND EXISTS (SELECT 1 FROM json_each(COALESCE(n.hv, '[]')) h WHERE h.value = json_extract(j.value, '$[3]'))))
+      UNION ALL SELECT json_extract(j.value, '$[1]'), n.dedup_key, n.body, n.read_at FROM json_each(?1) j CROSS JOIN notifications n WHERE n.user_id = json_extract(j.value, '$[0]')
+        AND n.dedup_key >= 'cl-luot:' AND n.dedup_key < 'cl-luot;' AND instr(n.body, '"bao-ph-moi:' || json_extract(j.value, '$[1]') || ':') ORDER BY doc`)
+    .all(JSON.stringify(viec.map((r) => [r.u, r.id, r.luc, r.sid]))) as { id: number; k: string; body: string | null; doc: string | null }[];
+  const khoa = (id: number) => `bao-ph-moi:${id}:${DOI}`, coDoi = (t: { id: number; k: string; body: string | null }) => t.k === khoa(t.id) || !!t.body?.includes(`"${khoa(t.id)}"`);
+  const bo = [...new Set(tin.filter(coDoi).map((t) => khoa(t.id)))];
+  if (bo.length) boDongLuot({ khoa: bo });
+  const canBao = viec.filter((r) => {
+    const cua = tin.filter((t) => t.id === r.id && !t.k.includes(':them:')), doc = cua.filter((t) => t.doc);
+    /* Chưa từng có tin đầu (Head tự ra quyết định rồi giữ việc) thì không có gì để cập nhật; giao tay báo bằng tin khác nên vẫn cập nhật. */
+    return (r.pt != null || doc.length > 0) && !cua.some((t) => !t.doc && !coDoi(t)) && !doc.at(-1)?.body?.includes(r.ve.slice(1, -1));
+  });
+  if (canBao.length) baoViecLuot(boi, canBao.map((r) => ({ u: r.u, sid: r.sid, hv: r.ten, lop: r.lop, khoa: khoa(r.id), chu: chuDau(r.ve.slice(0, -1)) })), false, ':ph');
+}
+const chuDau = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** N303: vi phạm thêm vào việc Trao đổi với PH ĐANG mở → người đang giữ (kể cả giao tay) một tin "Nội dung mới" ghi tên vi phạm. `tru`: người đã có tin khác của cùng lần lưu.
  *  Khoá chung tiền tố `bao-ph-moi:{việc}:` → việc bị bỏ thì tin ẩn, việc bị xoá thì tin đi theo. Đuôi khoá = id vi phạm (`boTinNoiDungThem` đọc). */

@@ -89,7 +89,9 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
     try {
       await api.post(`/yeu-cau/${cho.id}/rut`);
       lamMoi(); reload();
-      toast.push('ok', t('Đã rút — Head không còn thấy yêu cầu này'));
+      toast.hoanTac(t('Đã rút — Head không còn thấy yêu cầu này'), () => void api.post(`/yeu-cau/${cho.id}/rut/hoan-tac`)
+        .then(() => { lamMoi(); reload(); toast.push('ok', t('Đã hoàn tác')); }, (e: any) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'))),
+      { key: `khai-bac-${studentId}` });
     } catch (e: any) { setLoiLuu(e.message); reload(); } finally { setBusy(false); }
   };
   const luu = async (): Promise<boolean> => {

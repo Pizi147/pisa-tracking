@@ -23,7 +23,7 @@ import { ngayTheoGioVN,
   TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, CHU_WL_DUYET_THIEU, laWl, laQuaCu, viPhamDangCho, VI_PHAM_TOI_DA_LAN, chuDuBa, TEN_KHONG_NANG, KHONG_NANG_SQL, TEN_LAN_SQL, tenLanXuLy, laKhongNang,
 } from '../../../shared/domain/index.ts';
 import { boVaiCx, can, duyetYThuc, napTruocPhamVi, type Principal } from '../permissions.ts';
-import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
+import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, loi, notFound, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notify, notifyLo, quanLyCua, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
@@ -156,8 +156,8 @@ export function moTa(v: unknown, cu?: string | null): string {
   /* N138 (thay TINH-HINH / N35 trần 500): trần kỹ thuật — quá thì không lưu, chữ giữ ở ô (trước: cắt lặng ở 2000); chữ cũ dài gửi lại nguyên văn thì giữ. */
   return chuTuDo(s, 'Mô tả', MO_TA_TOI_DA, cu) ?? s;
 }
-/** N56 ③ (chủ SP 20/11): Xác nhận xử lý ĐÚNG BẬC KẾ — Mô tả để trống được (`luuXuLy` tự ghi); có chữ thì kiểm như cũ. Đề xuất (khác mặc định) vẫn `moTa`. */
-const moTaTuyChon = (v: unknown): string => (String(v ?? '').trim() ? moTa(v) : '');
+/** N56 ③ (chủ SP 20/11): Xác nhận xử lý ĐÚNG BẬC KẾ — Mô tả để trống được (`luuXuLy` tự ghi), ngắn mấy cũng nhận (K9-L11). Đề xuất (khác mặc định) vẫn `moTa`. */
+const moTaTuyChon = (v: unknown, cu?: string | null): string => chuTuDo(v, 'Mô tả', MO_TA_TOI_DA, cu) ?? '';
 /**
  * N56 ③: Mô tả máy tự ghi "{bậc} · {vi phạm}" — ĐÚNG câu nút "Chèn" ở web (`cauChen`); bậc viết ĐỦ ("Report 2") vì mô tả là văn bản TVV đọc cho PH (PTA LH6, N126 ③); tên vi phạm = `tachTenMoTa(...).ten` (như danh sách vi phạm web hiện),
  * theo thứ tự các vi phạm được chọn, bỏ trùng. Một câu theo khoá chính, chỉ khi Mô tả trống (`em.dsViPham` không mang tên — thêm cột vào câu chung
@@ -521,8 +521,8 @@ export function suaXuLy(p: Principal, measureId: number, v: { note?: unknown; pe
   if (m.status !== 'done') throw badRequest('Chỉ sửa ngày / người / mô tả của lần xử lý đã thực hiện — đề xuất đang chờ thì sửa ở thẻ Chờ duyệt.');
   chanKhiChoDoiBac(m);
   /* PTA 03/12 (⑤): Mô tả lần xử lý — tạo KHÔNG bắt buộc (`moTaTuyChon`, máy tự ghi) thì sửa cũng không: để trống → câu máy tự ghi như lúc tạo. */
-  const note = v.note === undefined ? m.note : String(v.note ?? '').trim() ? moTa(v.note, m.note)
-    : moTaTuDong((db().prepare('SELECT violation_id FROM measure_violations WHERE measure_id = ? ORDER BY violation_id').all(measureId) as any[]).map((x) => x.violation_id as number), m.kind, undefined, m.custom_name);
+  const note = v.note === undefined ? m.note : moTaTuyChon(v.note, m.note)
+    || moTaTuDong((db().prepare('SELECT violation_id FROM measure_violations WHERE measure_id = ? ORDER BY violation_id').all(measureId) as any[]).map((x) => x.violation_id as number), m.kind, undefined, m.custom_name);
   const performedOn = v.performedOn !== undefined ? ngayThucHien(v.performedOn) : m.performed_on;
   hoiNgayTruocDuyet(m, performedOn);
   const nguoi = v.performerSelf || v.performerUserId !== undefined || v.performerName !== undefined ? nguoiThucHien(p, v) : { by: m.performed_by ?? null, ten: m.performer_name ?? null };
@@ -595,7 +595,7 @@ export function suaMoTaLan(p: Principal, measureId: number, body: { moTa?: unkno
   const cuGui = body.moTaCu == null || body.moTaCu === '' ? null : String(body.moTaCu);
   const CHAM = 'Mô tả vừa được người khác sửa — mở lại để xem.';
   if (cuGui !== cu) throw conflict(CHAM);
-  const moi = String(body.moTa ?? '').trim() ? moTa(body.moTa, cu) : null;
+  const moi = !String(body.moTa ?? '').trim() ? null : m.status === 'done' ? moTaTuyChon(body.moTa, cu) : moTa(body.moTa, cu);
   if (moi === cu) return;
   const hv = hocVien(m.student_id);
   const vc = docViec('xu_ly', m.student_id);
@@ -1579,7 +1579,7 @@ export function suaLanXuLy(p: Principal, measureId: number, v: {
   const moi = dsViPhamGui(v.violationIds);
   if (!coViPhamThat(moi)) throw badRequest(CAN_MOT_VI_PHAM);
   const xong = m.status === 'done';
-  let note = !xong || v.note === undefined ? m.note ?? null : String(v.note ?? '').trim() ? moTa(v.note, m.note) : moTaTuDong(moi, m.kind, undefined, m.custom_name);
+  let note = !xong || v.note === undefined ? m.note ?? null : moTaTuyChon(v.note, m.note) || moTaTuDong(moi, m.kind, undefined, m.custom_name);
   const performedOn = xong && v.performedOn !== undefined ? ngayThucHien(v.performedOn) : m.performed_on ?? null;
   if (performedOn !== (m.performed_on ?? null)) hoiNgayTruocDuyet(m, performedOn!);
   const nguoi = xong && (v.performerSelf || v.performerUserId !== undefined || v.performerName !== undefined) ? nguoiThucHien(p, v)
@@ -1588,6 +1588,7 @@ export function suaLanXuLy(p: Principal, measureId: number, v: {
   const kind = v.kind === undefined || v.kind === null || v.kind === '' ? m.kind : String(v.kind);
   const customName = kind !== 'other' ? null : kind === m.kind && v.customName === undefined ? m.custom_name ?? null : tenKhac(v.customName);
   if (kind !== m.kind || customName !== (m.custom_name ?? null)) {
+    if (xong && String(v.note ?? '').trim()) moTa(v.note, m.note);   // chữ này Head đọc
     return guiThayThe(p, m, hv, r, { luc, kind, customName, moi, note, performedOn, nguoi, tepBo: v.tepBo });
   }
   tx(() => {
@@ -1999,14 +2000,17 @@ export function duyetThuHoiYThuc(p: Principal, measureId: number, lyDo: string, 
 export function huyThuHoiYThuc(p: Principal, measureId: number, hoanTac = false): void {
   const m = loadXuLy(measureId, true);   // Hoàn tác / Khôi phục của người gửi đã qua `loadXuLy` chặn ở hàm gọi
   if (m.status !== 'thu_hoi') throw badRequest('Lần xử lý này không còn ở trạng thái Đã thu hồi.');
-  hoiLanSau(m, false);
   const vIds = viPhamCua(measureId);
   const dung = vIds.length && db().prepare(
-    `SELECT 1 FROM measure_violations mv JOIN discipline_measures x ON x.id = mv.measure_id
-      WHERE mv.violation_id IN (${vIds.map(() => '?').join(',')}) AND x.id != ? AND x.status IN ('done', 'cho_duyet', 'da_duyet') LIMIT 1`,
-  ).get(...vIds, measureId);
-  /* PTA 03/12 (④a): giữ chặn (toàn vẹn dữ liệu — một vi phạm một lần xử lý) nhưng nói lần kia + bước tiếp. */
-  if (dung) throw badRequest('Vi phạm của lần này đã nằm trong một lần xử lý mới hơn — rút các vi phạm đó khỏi lần mới (Sửa vi phạm ở lần đó) rồi huỷ quyết định.');
+    `SELECT x.kind, x.custom_name, x.status, COALESCE(x.performed_on, date(x.created_at, '+7 hours')) AS ngay FROM measure_violations mv JOIN discipline_measures x ON x.id = mv.measure_id
+      WHERE mv.violation_id IN (${vIds.map(() => '?').join(',')}) AND x.id != ? AND x.status IN ('done', 'cho_duyet', 'da_duyet') ORDER BY x.id DESC LIMIT 1`,
+  ).get(...vIds, measureId) as { kind: string; custom_name: string | null; status: string; ngay: string } | undefined;
+  /* PTA 03/12 (④a): giữ chặn (toàn vẹn dữ liệu — một vi phạm một lần xử lý) nhưng nói lần kia + bước tiếp. K9-L09: chặn TRƯỚC khi hỏi. */
+  if (dung) {
+    const bien = { ten: nhanLoaiXuLy(dung.kind, dung.custom_name), ngay: ngayNgan(dung.ngay) };
+    throw dung.status === 'cho_duyet' ? loi(400, 'Vi phạm này đã ở đề xuất {ten} ngày {ngay}. Rút đề xuất đó trước.', bien) : loi(400, 'Vi phạm này đã ở lần {ten} ngày {ngay}. Thu hồi lần đó trước.', bien);
+  }
+  hoiLanSau(m, false);
   /* RKC-3a: đã khai cấp bậc sau khi thu hồi → vẫn huỷ được (bậc = max(lần xử lý, bậc khai), không đếm hai lần) — trước đây chặn. */
   /* N278 ②: lần Head đã duyệt là đã xử lý — thu hồi lần `da_duyet` cũ (trước migrate) cũng về đã xử lý, ngày = ngày duyệt. */
   const doi = db().prepare(`UPDATE discipline_measures SET status = 'done', performed_on = COALESCE(performed_on, date(quyet_luc, '+7 hours')), updated_at = ? WHERE id = ? AND status = 'thu_hoi'`)

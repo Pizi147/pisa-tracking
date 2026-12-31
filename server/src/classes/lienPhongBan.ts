@@ -62,6 +62,8 @@ const mauLenh = (l: Lenh) => `${l.lop_dich_id}|${l.tuan_bat_dau}`;
 export const ROI = 'x';
 /** Câu SQL: dòng còn trong bảng của việc (bí danh `d`). */
 export const CON_DONG = (d: string) => `COALESCE(${d}.mau, '') != '${ROI}'`;
+/** Dòng đã rời bảng của việc không còn mở (`v`): người giữ việc chưa từng nhận HV này, coi như không có dòng (như `dongBoNhanTinLenh`). */
+const DONG_THAT = (d: string, v: string) => `(${CON_DONG(d)} OR ${v}.trang_thai = 'mo')`;
 const J = (x: unknown) => JSON.stringify(x);
 
 /**
@@ -135,7 +137,7 @@ function tinChuyenNgay(lenhIds: readonly number[], coViec: ReadonlySet<number>, 
   if (!lenhIds.length || laNangCap()) return [];
   const ds = db().prepare(`SELECT l.id, l.student_id AS sid, s.full_name AS hv, cn.code AS nguon, cn.branch_id AS cnn, cd.id AS lop, cd.code AS dich, cd.branch_id AS cn,
       (SELECT json_array(v.trang_thai, COALESCE(v.phu_trach_id, v.nguoi_luat)) FROM viec_nhan_tin_dong d JOIN viec_nhan_tin v ON v.id = d.viec_id
-        WHERE d.lenh_id = l.id AND v.trang_thai != 'bo' AND COALESCE(d.lop_dich_id, v.class_id) = l.lop_dich_id ORDER BY d.id LIMIT 1) AS cua,
+        WHERE d.lenh_id = l.id AND v.trang_thai != 'bo' AND ${DONG_THAT('d', 'v')} AND COALESCE(d.lop_dich_id, v.class_id) = l.lop_dich_id ORDER BY d.id LIMIT 1) AS cua,
       (SELECT COALESCE(v.phu_trach_id, v.nguoi_luat) FROM viec_nhan_tin v WHERE v.loai = 'chuyen_lop' AND v.trang_thai = 'mo'
         AND (v.class_id = l.lop_dich_id OR EXISTS (SELECT 1 FROM viec_nhan_tin_dong d WHERE d.viec_id = v.id AND d.lop_dich_id = l.lop_dich_id)) ORDER BY v.id DESC LIMIT 1) AS mo,
       (SELECT x.user_id FROM lop_xep_lich x WHERE x.class_id = l.lop_dich_id AND ${CON_VAI_BPXL('x.user_id')} LIMIT 1) AS cv,
@@ -595,7 +597,7 @@ export function seGiaoChuyenLop(sid: number, nguon: { id: number; ft: boolean; v
   /* PR-08 (rà 16/12 B3-11): mở lại lệnh đang chờ CÙNG lớp đích → việc đã sinh là nguồn: BPXL = người đang giữ việc Nhận thông tin (có thể đã giao lại), Bàn giao đã xác nhận nói rõ. */
   const lenh = db().prepare(`SELECT l.id, l.xac_nhan_luc AS xn, l.lop_dich_id AS dich, l.huong, l.han_gvcn AS han,
       (SELECT json_group_array(json_array(v.trang_thai, d.mau, COALESCE(v.phu_trach_id, v.nguoi_luat), COALESCE(v.han_chon, v.han))) FROM viec_nhan_tin_dong d JOIN viec_nhan_tin v ON v.id = d.viec_id
-        WHERE d.lenh_id = l.id AND v.trang_thai != 'bo' AND COALESCE(d.lop_dich_id, v.class_id) = ?2) AS nt
+        WHERE d.lenh_id = l.id AND v.trang_thai != 'bo' AND ${DONG_THAT('d', 'v')} AND COALESCE(d.lop_dich_id, v.class_id) = ?2) AS nt
     FROM lenh_chuyen_lop l WHERE l.student_id = ?1 AND l.trang_thai = 'cho' AND l.id != ?3`).get(sid, lopDich.id, o.boLenh ?? 0) as { id: number; xn: string | null; dich: number | null; huong: string; han: string | null; nt: string } | undefined;
   /* `mo` = việc Nhận thông tin đang mở nhận lớp đích (kể cả việc gộp — câu `mo` ở `dongBoNhanTinLenh`): HV vào việc đó. `final` = Kết quả Final đang mở: Trao đổi với PH nhập vào (`dongBoBaoPh`). */
   const s = db().prepare(`SELECT s.consultant_user_id AS tvv, c.branch_id AS cn, (SELECT lc.mon_dang_ky FROM learning_cycles lc WHERE lc.student_id = s.id ORDER BY lc.seq DESC LIMIT 1) AS mdk,
