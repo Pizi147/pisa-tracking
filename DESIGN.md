@@ -319,14 +319,14 @@ Chủ SP duyệt 31/12/2026, mẫu `thiet-ke/v80/quy-uoc.html`. Mới nhất, á
 
 - **Mục đang chọn**: viền 1 px `--accent` đủ bốn cạnh, chữ đậm; chỗ chọn được nhiều mục thêm ✓. Bỏ gạch dưới, ô xám, tô đặc ở công tắc hai, ba mục (tab trang giữ gạch dưới).
 - **Mở thêm dòng**: "Xem thêm n" + mũi tên, mở tại chỗ, bấm nữa thì thu. Sang trang khác: "Xem tất cả ›".
-- **Số cạnh tiêu đề**: số trơn, chữ mờ. Viên đỏ chỉ cho việc quá hạn.
+- **Số cạnh tiêu đề** (N590): mỗi số một viên tròn nhỏ, cao 18, nền `--surface-3`, không viền, chữ 12 / 600. Viên đỏ chỉ cho việc quá hạn.
 - **Bậc vi phạm**: RP vàng, WL đỏ, chip vuông như Danh sách. Nét đứt CHỈ nghĩa "dự kiến, Head chưa duyệt"; đang xử lý dùng chip tròn có chấm.
 - **SOS của một HV**: S1 · S2 · S3 ngay sau tên, kỹ năng là ô riêng, chỉ ở chỗ cần.
 - **Số HV theo mức SOS**: "7 HV S3 1 S2 2 S1 4", mức nặng trước, số ngoài nhãn.
 - **Case chưa chốt**: "Đang mở", viền tròn 1 px `--accent`, chữ `--accent`, không nền, không chấm, cao 22. PA đang làm: "Đang chạy".
 - **Việc**: Chưa xong · Quá hạn (còn mở, qua hạn, đỏ) · Làm muộn (xong sau hạn). Không "Chưa làm", "Muộn", "Trễ n ngày".
 - **Thời gian**: ngày 28/12/26 luôn có năm · tuần W5 DEC · tháng 01/2027.
-- **Số**: 67 % (có khoảng cách) · 4/7 (viết liền).
+- **Số** (N590): 67 % (có khoảng cách), 4/7 (viết liền); đứng cạnh nhau thì ngăn bằng dấu chấm giữa: 57 % · 4/7. Màu chữ theo mức CHỈ ở chỗ có mốc sẵn: điểm HV lớp thường (xanh từ "Đạt từ" của lớp, vàng ở giữa, đỏ dưới "Học lại dưới"; lấy từ cấu hình, không viết số cứng) · tiến độ việc (đủ = xanh, qua hạn chưa đủ = đỏ, còn hạn = thường) · Phân tích lớp (dưới một nửa HV đạt = đỏ). Không tô số của từng GV, số chỉ để xem; band Fast Track giữ màu theo Target.
 - **Ô chưa có số**: "–" mờ (N314). Ô nhập điểm để trống (N410).
 
 ## Luật đồng bộ (v60)

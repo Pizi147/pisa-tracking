@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên đang làm: `local_76ab9878-c676-4531-aa13-25d62d92b11f` (nhận 31/12 14:05; phiên cũ `local_48f934c6…` còn nối nên app chưa cho cất, thử lại). Tệp và git khác nhau thì tin git.
 
-Số kế tiếp: luật **N590** · **Đợt 79** · luật cứng **K32** · sổ tay **C24, F26**.
+Số kế tiếp: luật **N591** · **Đợt 79** · luật cứng **K32** · sổ tay **C24, F26**.
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -33,7 +33,7 @@ Remote Control: 28/12 chủ SP từ chối bật, nên không tự bật, chờ 
    - Mở 31/12 chiều, nền `fbe3d86cb`: 77b `local_4b79dca1-2bd5-48a0-a59f-2e0f45897c2e` (Sonnet · high, có cả 17a) · 77d `local_668d3251-4115-4b04-a0f7-bc1bc89b5cae` (Opus · high; xong thì giao trợ lý khác thử bằng Excel thật).
    - Phần nối tiếp nhắn cho phiên cũ cùng mạch, không mở phiên mới: 76c xong → 77a · 76a xong → 77c · 76b và 76c vào nhánh gộp → 77e (phiên 76b).
    - Tách tệp: `SuaCaLopPanel.tsx`, `suaCaLop.ts` (cả bỏ dấu * ở lý do đổi Target) thuộc 77d; 77b không đụng hai tệp Bàn giao của 77c.
-   - Cụm tham khảo 17a đã duyệt (N588). Bộ quy ước chung ĐÃ DUYỆT (N589): Đợt 78, `docs/superpowers/specs/2026-12-31-dot-78-quy-uoc/ke-hoach.md`, mở sau Đợt 77, trước 76d. Câu 26 xong 31/12: bản chép 25/12, xét 225 lộ trình, không thấy lô dán nào lệch cột W, chỉ 2 HV lớp UB FT 23 Overall không khớp, tệp đã gửi chủ SP; dòng không có Overall (như BC FT 50) không kiểm được.
+   - Cụm tham khảo 17a đã duyệt (N588). Bộ quy ước chung ĐÃ DUYỆT (N589): Đợt 78, `docs/superpowers/specs/2026-12-31-dot-78-quy-uoc/ke-hoach.md`, mở sau Đợt 77, trước 76d; chủ SP xác nhận cả bộ ("Muộn" thành "Quá hạn", S1 S2 S3 mọi màn). Phần nền 78a mở sớm 31/12 vì chỉ đụng `web/src/ui`, `index.css`, `shared/domain`; nhánh `claude/dot-78a-…`, ra `truy-vet.md` cho 78b đến 78d. Câu 26 xong 31/12: bản chép 25/12, xét 225 lộ trình, không thấy lô dán nào lệch cột W, chỉ 2 HV lớp UB FT 23 Overall không khớp, tệp đã gửi chủ SP; dòng không có Overall (như BC FT 50) không kiểm được.
    - Đợt 77: chủ SP DUYỆT mười trang mẫu 31/12 (N587), code được ngay theo bảng chia việc. Báo cáo PH thêm cụm tham khảo từng kỹ năng (mục 17a): vẽ thêm vào mẫu, gửi ảnh trước khi code riêng phần đó. Lưới dán HV làm đơn giản, ba bước (mục 23). Sửa Target có ô lý do, không bắt buộc (N586).
    - PTA tự làm song song: danh sách HV nghi sai điểm cột W (câu 26, tệp có tên HV để ngoài kho) · vẽ mẫu bộ quy ước chung (câu 10).
    - Người vẽ mẫu, `SendMessage` không gọi được từ phiên mới; nguồn dựng ở `C:/Users/Admin/AppData/Local/Temp/claude/s/871125321683/scratchpad/ve-a`, `ve-b`, `ve-c` (`build.mjs` / `dung.mjs`, chụp bằng `chup.mjs`).
