@@ -6,7 +6,7 @@ import { OChiSo } from '../../ui/ui.tsx';
 import { OSo } from '../../ui/OSo.tsx';
 import { DaiChiSo as DaiChiSoMong, ODai, SoDen as SoDenDai, SoTinh } from '../../ui/DaiChiSo.tsx';
 import { LOP_OSO, VUNG_BAM_SO } from '../../ui/SoLieu.tsx';
-import { OTrong, CHIP_SOS, lopSos } from '../../ui/Nhan.tsx';
+import { OTrong, NhanS } from '../../ui/Nhan.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { O_TRONG, rateView, thamSoCt, tuanLich, type ChuongTrinh, type PhanTichGvKq, type OPtGv } from '@shared/domain/index.ts';
@@ -85,16 +85,16 @@ const SoDen = ({ n, to, className = '' }: { n: number; to: string; className?: s
 const tenDen = (ten: string, n: number) => (n > 0 ? `${ten} ›` : ten);   // không ngắt: 375 xuống dòng thì "›" đi cùng chữ cuối
 
 /**
- * SOS MỘT KIỂU (mockup v8: Lớp cần chú ý, Lớp tôi chủ nhiệm, đầu Hồ sơ lớp): chip mức (MAU-MUC) + ô số HV ngoài chip + "HV" chữ phụ, mỗi mức một cụm
+ * SOS MỘT KIỂU (N589): nhãn S3 · S2 · S1 (mức nặng trước) + ô số HV ngoài nhãn, mỗi mức một cụm
  * không xuống dòng; mức 0 không vẽ. 1440 một dòng, 375 xuống dòng giữa các cụm.
  */
 export function SosDem({ muc, o }: { muc: readonly number[]; o: (i: number, n: number) => ReactNode }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-x-3.5 gap-y-1.5 sm:flex-nowrap">
-      {muc.map((n, i) => n > 0 && (
+      {[2, 1, 0].map((i) => muc[i] > 0 && (
         <span key={i} className="inline-flex items-center gap-1.5 whitespace-nowrap">
-          {/* AUDIT-UI B1: đơn vị "HV" ở tiêu đề cột ("SOS hiện tại · HV"), ô chỉ còn chip + số. */}
-          <span className={`${CHIP_SOS} ${lopSos(i + 1)}`}>SOS {i + 1}</span>{o(i, n)}
+          {/* AUDIT-UI B1: đơn vị "HV" ở tiêu đề cột ("SOS hiện tại · HV"), ô chỉ còn nhãn + số. */}
+          <NhanS muc={i + 1} />{o(i, muc[i])}
         </span>
       ))}
     </span>

@@ -12,6 +12,7 @@ export const EN_V35_CONG_VIEC = {
   "{h} HV": "{h} students",
   "Việc khác với HV này": "Other tasks for this student",
   "Từ vi phạm": "From violation",
+  "SOS": "SOS",
   "Đọc danh sách": "Reading the list",
   "việc khẩn cấp": "urgent task",
   "nền xanh: đã xong": "green background: done",

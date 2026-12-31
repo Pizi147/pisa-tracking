@@ -6,7 +6,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { Bang, type CotBang } from '../../ui/Bang.tsx';
-import { OTrong, CHIP_SOS, lopSos } from '../../ui/Nhan.tsx';
+import { DemMuc, KnSos, NhanS, OTrong } from '../../ui/Nhan.tsx';
 import { LOP_OSO } from '../../ui/SoLieu.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 
@@ -38,12 +38,8 @@ export function OSapThiSos({ so, nguon, ngCanh }: { so: SapThiSosSo; nguon: (o: 
         <small className="text-[13px] font-medium text-[color:var(--text-dim)]">{donViHv(so.n)}</small>
       </span>
       {so.n > 0 && (
-        <span className="flex flex-wrap gap-1.5">
-          {so.sos.map((n, i) => n > 0 && (
-            <button key={i} type="button" className={`${CHIP_SOS} ${lopSos(i + 1)} cursor-pointer gap-1 border-0`} aria-haspopup="dialog" onClick={() => setMo(`sap-thi:${i + 1}`)}>
-              SOS {i + 1} · {n}
-            </button>
-          ))}
+        <span className="flex flex-wrap gap-2.5">
+          <DemMuc dem={demSos(so.sos)} onMuc={(m) => setMo(`sap-thi:${m}`)} />
         </span>
       )}
       <span className="text-xs text-[color:var(--text-faint)]">{t('hiện tại')}</span>
@@ -52,6 +48,8 @@ export function OSapThiSos({ so, nguon, ngCanh }: { so: SapThiSosSo; nguon: (o: 
   );
 }
 
+/** [SOS 1, SOS 2, SOS 3] → đếm theo mức cho `DemMuc`. */
+const demSos = (ds: readonly number[]) => ({ 1: ds[0], 2: ds[1], 3: ds[2] });
 function PanelSapThi({ nguon, tieuDe, ngCanh, so, onDong }: { nguon: string; tieuDe: string; ngCanh: string; so: SapThiSosSo; onDong: () => void }) {
   const { data, loading, error, reload } = useApi<{ n: number; rows: DongSapThi[]; dem: string }>(nguon, [nguon]);
   const cot: CotBang[] = [
@@ -68,7 +66,7 @@ function PanelSapThi({ nguon, tieuDe, ngCanh, so, onDong }: { nguon: string; tie
       case 'lich': return r.lichThi.ngay
         ? <span className="grid leading-tight"><b className="font-semibold">{t('thi {ngay}', { ngay: ngay(r.lichThi.ngay) })}</b><small className="text-xs text-[color:var(--text-faint)]">{tuanLich(r.lichThi.ngay)}</small></span>
         : <span className="grid leading-tight"><b className="font-semibold">{t('dự kiến {thang}', { thang: thang(r.lichThi.thang) })}</b><small className="text-xs text-[color:var(--text-faint)]">{t('chưa chốt ngày')}</small></span>;
-      case 'sos': return <span className={`${CHIP_SOS} ${lopSos(r.sos.muc)}`}>{[`SOS ${r.sos.muc}`, ...r.sos.kyNang].join(' · ')}</span>;
+      case 'sos': return <span className="inline-flex flex-wrap items-center gap-1"><NhanS muc={r.sos.muc} /><KnSos kn={r.sos.kyNang} /></span>;
       default: return r.tvv ?? <OTrong />;
     }
   };
@@ -83,7 +81,7 @@ function PanelSapThi({ nguon, tieuDe, ngCanh, so, onDong }: { nguon: string; tie
             <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] font-bold text-[color:var(--text)]">
               {t('{n} HV', { n: data.n })}
               {/* ⑨ C5: dòng chip chia SOS (mức có em) + "đã chốt ngày n · dự kiến n" — chỉ đọc. */}
-              {so.sos.map((n, i) => n > 0 && <span key={i} className="inline-flex h-7 items-center rounded-full border px-3 text-[13px] font-medium" style={{ borderColor: 'var(--line-strong)' }}>SOS {i + 1} <b className="ml-1.5 tabular-nums">{n}</b></span>)}
+              <DemMuc dem={demSos(so.sos)} />
               <span className="inline-flex h-7 items-center rounded-full border px-3 text-[13px] font-medium" style={{ borderColor: 'var(--line-strong)' }}>{data.dem}</span>
             </p>
             <Bang ten={tieuDe} cot={cot} hang={data.rows} khoa={(r) => r.id} oCua={oCua} phuCua={phuCua} khung={false}
