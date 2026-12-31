@@ -13,6 +13,8 @@ export async function runPrDot75bTests(t: YThucTestKit) {
   const bg: any = await import('../classes/banGiao.ts');
   const gv: any = await import('../classes/banGiaoGv.ts');
   const pc: any = await import('../classes/phanCongGv.ts');
+  const { headCua }: any = await import('../worklist/nguoiNhan.ts');
+  const { gopTin, cauDong }: any = await import('../../../shared/domain/cauTin.ts');
   const { suKienHocVien }: any = await import('../students/suKien.ts');
   const { loadPrincipal }: any = await import('../permissions.ts');
   const { chayTrongRequest, soCauSql, xoaNho }: any = await import('../platform/nguCanhRequest.ts');
@@ -180,16 +182,112 @@ export async function runPrDot75bTests(t: YThucTestKit) {
     bang(x.sid.map((s) => { xoaNho(); return suKienHocVien(HEAD, s, null).moc.some((m: any) => m.loai === 'doi_gv' && m.banGiao); }), [true, true], 'dòng Bàn giao của từng HV');
   }));
 
-  check('75b-11 · tốc độ: xác nhận 10 HV không tốn hơn 10 lần xác nhận lẻ, đổi GV không tăng theo số HV', thu(() => {
-    const m = dungCl([NX]), x = dungCl(Array.from({ length: 10 }, () => NX)), a = dungGv([true, true, false]), b = dungGv([...Array.from({ length: 12 }, () => true), false]);
+  check('75b-11 · tốc độ: số câu không tăng theo số HV, cả xác nhận lẫn hoàn tác, hai loại phiếu', thu(() => {
+    const m = dungCl([NX]), x = dungCl(Array.from({ length: 10 }, () => NX)), y = dungCl(Array.from({ length: 20 }, () => NX)), a = dungGv([true, true, false]), b = dungGv([...Array.from({ length: 12 }, () => true), false]);
     const le = dem(() => bg.xacNhanBanGiao(m.G, m.id[0], NX));
     let r: any; const nhieu = dem(() => { r = bg.xacNhanNhieu(x.G, x.X, { ids: x.id }); });
     const lui = dem(() => bg.hoanTacXacNhanNhieu(x.G, x.X, { ids: r.xacNhan, luc: r.luc }));
+    const nhieu20 = dem(() => { r = bg.xacNhanNhieu(y.G, y.X, { ids: y.id }); });
+    let ht: any; const lui20 = dem(() => { ht = bg.hoanTacXacNhanNhieu(y.G, y.X, { ids: r.xacNhan, luc: r.luc }); });
+    bang([r.xacNhan.length, ht.traLai], [20, 20], 'đủ 20 HV');
     const g3 = dem(() => gv.xacNhanHvGv(a.A, a.id, { ids: a.sid.slice(0, 2) })), g12 = dem(() => gv.xacNhanHvGv(b.A, b.id, { ids: b.sid.slice(0, 12) }));
-    console.log(`    (lẻ ${le} · 10 HV ${nhieu} · hoàn tác ${lui} · đổi GV 2 HV ${g3}, 12 HV ${g12})`);
-    assert(nhieu < le * 10 && nhieu <= TRAN_XAC_NHAN_NHIEU.chuyenLop && lui <= TRAN_XAC_NHAN_NHIEU.hoanTac, `chuyển lớp: lẻ ${le}, 10 HV ${nhieu}, hoàn tác ${lui}`);
+    console.log(`    (lẻ ${le} · 10 HV ${nhieu} · 20 HV ${nhieu20} · hoàn tác ${lui}, ${lui20} · đổi GV 2 HV ${g3}, 12 HV ${g12})`);
+    assert(nhieu20 - nhieu <= 2 && lui20 - lui <= 2, `chuyển lớp tăng theo số HV: ${nhieu} → ${nhieu20}, hoàn tác ${lui} → ${lui20}`);
+    assert(nhieu20 <= TRAN_XAC_NHAN_NHIEU.chuyenLop && lui20 <= TRAN_XAC_NHAN_NHIEU.hoanTac, `chuyển lớp: 20 HV ${nhieu20}, hoàn tác ${lui20}`);
     assert(g12 === g3 && g12 <= TRAN_XAC_NHAN_NHIEU.doiGv, `đổi GV: ${g3}, ${g12}`);
   }));
+
+  // ---------------------------------------------------------------- sửa sau rà mã
+  check('75b-15 · đổi GV: đã xác nhận rồi việc thêm môn thì HV đó về chưa xác nhận, kể cả khi góp ý môn mới đã ghi; xác nhận lại có dấu lần bấm để hoàn tác', thu(() => {
+    const x = dungGv([true, true]);
+    gv.xacNhanHvGv(x.A, x.id, { ids: [x.sid[0]] }); xoaNho();
+    pc.luuPhanCong(HEAD, { lop: [{ classId: x.X, slots: [{ userId: x.A.userId, skill: null, isCore: true }, { userId: x.A.userId, skill: 'speaking', isCore: false }, { userId: x.B.userId, skill: 'reading', isCore: false }, { userId: x.B.userId, skill: 'listening', isCore: false }] }] }); xoaNho();
+    bang(all(`SELECT mon FROM ban_giao_gv_mon WHERE ban_giao_id = ? AND trang_thai = 'mo' ORDER BY mon`, x.id).map((r) => r.mon), ['listening', 'reading'], 'tiền đề: một phiếu hai môn');
+    for (const s of x.sid) { gv.ghiGopYGv(x.A, x.id, { studentId: s, mon: 'reading', noiDung: 'Đọc chậm.' }); xoaNho(); }
+    bang(x.da(), [false, false], 'thêm môn thì chưa xác nhận');
+    const r = gv.xacNhanHvGv(x.A, x.id, { ids: x.sid }); xoaNho();
+    bang([[...r.xacNhan].sort(), x.tt().tt], [[...x.sid].sort(), 'xong'], 'xác nhận lại cả hai');
+    gv.hoanTacXacNhanHvGv(x.A, x.id, { ids: r.xacNhan, luc: r.luc });
+    bang([x.tt().tt, x.da()], ['mo', [false, false]], 'hoàn tác');
+  }));
+
+  check('75b-16 · đổi GV: mọi HV đã xác nhận từ trước rồi mới đóng phiếu, Hoàn tác chỉ mở phiếu, giữ xác nhận của từng người; người khác, lần khác không lui được', thu(() => {
+    const x = dungGv([true, true, false]);
+    gv.xacNhanHvGv(HEAD, x.id, { ids: [x.sid[0]] }); xoaNho(); gv.xacNhanHvGv(x.A, x.id, { ids: [x.sid[1]] }); xoaNho();
+    conn.prepare(`UPDATE enrollments SET status = 'ended' WHERE student_id = ?`).run(x.sid[2]); xoaNho();
+    bang([gv.xacNhanHvGv(x.A, x.id, { ids: x.sid.slice(0, 2) }).xacNhan, x.tt().tt], [[], 'mo'], 'nút nhóm không đóng phiếu khi không chốt thêm HV nào');
+    const r = gv.xacNhanBanGiaoGv(x.A, x.id); xoaNho();
+    bang([r.xacNhan, x.tt().tt], [[], 'xong'], 'đóng phiếu');
+    bang([ma(() => gv.hoanTacXacNhanHvGv(HEAD, x.id, { ids: [], luc: r.luc })), ma(() => gv.hoanTacXacNhanHvGv(x.A, x.id, { ids: [], luc: 'khác' }))], [409, 409], 'không phải lần bấm của mình'); xoaNho();
+    gv.hoanTacXacNhanHvGv(x.A, x.id, { ids: [], luc: r.luc });
+    bang([x.tt(), x.da().slice(0, 2)], [{ tt: 'mo', luc: null }, [true, true]], 'giữ xác nhận');
+  }));
+
+  check('75b-17 · chuyển lớp: phiếu ghi HV nào người xem xác nhận được; GVCN cũ còn dạy một môn chỉ được HV của mình, GVCN mới không tick sẵn phần GVCN cũ', thu(() => {
+    const x = dungCl([NX, NX]), moi = nguoi();
+    conn.prepare(`UPDATE teacher_assignments SET status = 'ended', effective_to = ? WHERE class_id = ? AND is_core = 1`).run(TODAY, x.X);
+    conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,NULL,1,?,'active',?), (?,?,'listening',0,'2026-01-01','active',?)`).run(moi.userId, x.X, TODAY, NOW, x.G.userId, x.X, NOW);
+    conn.prepare('UPDATE lenh_chuyen_lop SET ngay_ra_lenh = ? WHERE id = ?').run(addDays(TODAY, -3), x.id[0]);
+    const doc = (u: number) => { xoaNho(); const ds = bg.phieuBanGiao(loadPrincipal(u), { lopNguonId: x.X }).ds; return x.id.map((i) => { const e = ds.find((y: any) => y.lenhId === i); return [e.xacNhanDuoc, e.cuaGvcnCu]; }); };
+    bang(doc(x.G.userId), [[true, false], [false, false]], 'GVCN cũ');
+    bang(doc(moi.userId), [[true, true], [true, false]], 'GVCN mới');
+    bang(doc(HEAD.userId), [[true, false], [true, false]], 'Head');
+  }));
+
+  check('75b-18 · Head: xác nhận nhiều HV một lần thành MỘT dòng chuông ghi đủ số HV; một HV thì câu như cũ', thu(() => {
+    const x = dungCl([NX, NX, NX]);
+    bg.xacNhanNhieu(x.G, x.X, { ids: x.id });
+    const head = headCua(MB), code = one('SELECT code FROM classes WHERE id = ?', x.X).code;
+    const tin = all(`SELECT n.*, s.full_name AS ten_hv, s.id AS student_id, u.full_name AS ten_boi, NULL AS lop, NULL AS hv FROM notifications n JOIN students s ON s.id = n.entity_id LEFT JOIN users u ON u.id = ? WHERE n.user_id = ? AND n.dedup_key LIKE 'ban_giao_xn:%' AND n.dedup_key IN (${x.id.map((i) => `'ban_giao_xn:${i}'`)})`, x.G.userId, head);
+    const dong = gopTin(tin, true), cau = (d: any) => cauDong(d, TODAY, '10:00').dau.map((y: any) => y.chu).join('');
+    bang([tin.length, dong.length, cau(dong[0])], [3, 1, `${x.G.fullName} đã xác nhận bàn giao 3 HV`], 'gộp');
+    assert(cau(gopTin([tin[0]], true)[0]) === tin[0].title && tin[0].title.endsWith(code), 'một HV');
+  }));
+
+  check('75b-19 · đổi GV: HV vừa rời lớp thì bỏ qua, HV khác vẫn xác nhận; HV chưa từng ở lớp thì 404', thu(() => {
+    const x = dungGv([true, true, true]), y = dungGv([true]);
+    conn.prepare(`UPDATE enrollments SET status = 'ended' WHERE student_id = ?`).run(x.sid[1]); xoaNho();
+    bang(ma(() => gv.xacNhanHvGv(x.A, x.id, { ids: [x.sid[0], y.sid[0]] })), 404, 'HV lớp khác');
+    bang(gv.xacNhanHvGv(x.A, x.id, { ids: x.sid.slice(0, 2) }).xacNhan, [x.sid[0]], 'HV còn ở lớp');
+  }));
+
+  check('75b-20 · chuyển lớp: hoàn tác rồi xác nhận, hoàn tác lại thì tin "mở lại" không lặp tên HV', thu(() => {
+    const x = dungCl([NX, NX]);
+    for (let i = 0; i < 2; i++) { const r = bg.xacNhanNhieu(HEAD, x.X, { ids: x.id }); xoaNho(); bg.hoanTacXacNhanNhieu(HEAD, x.X, { ids: x.id, luc: r.luc }); xoaNho(); }
+    const t = all(`SELECT title FROM notifications WHERE dedup_key GLOB ?`, `gv:ban_giao:${x.X}:sua:*`).map((y) => y.title as string);
+    assert(t.length > 0 && t.every((s) => (s.match(/mở lại bàn giao/g) ?? []).length === 2), `tin: ${JSON.stringify(t)}`);
+    bang(one(`SELECT COUNT(*) n FROM journey_events WHERE ref_table = 'lenh_chuyen_lop' AND ref_id IN (${x.id}) AND dedup_key GLOB 'ban_giao:*:mo_lai:*'`).n, 4, 'Hành trình cũ giữ làm lịch sử');
+    bang(one(`SELECT COUNT(*) n FROM notifications WHERE dedup_key IN (${x.id.flatMap((i) => [`'ban_giao_xn:${i}'`, `'ban_giao_xong:${i}'`])})`).n, 0, 'tin đã thu hồi');
+  }));
+
+  await checkAsync('75b-22 · chuyển lớp qua Turso giả: gửi gộp ghi đúng như gửi từng câu, cả xác nhận lẫn hoàn tác; số lượt mạng không theo số HV', async () => {
+    const { moKhungGhiGop }: any = await import('./khungGhiGop.ts');
+    const { createSession, datGocNhin }: any = await import('../auth.ts');
+    const [lopTu, lopDen] = all(`SELECT c.id FROM classes c WHERE c.branch_id = ? AND c.status = 'active' ORDER BY (SELECT COUNT(*) FROM enrollments e WHERE e.class_id = c.id AND e.status = 'active') DESC, c.id LIMIT 2`, MB).map((r) => r.id as number);
+    const hvs = all(`SELECT s.id FROM students s WHERE s.branch_id = ? AND s.status = 'active' ORDER BY s.id LIMIT 30`, MB).map((r) => r.id as number);
+    assert(hvs.length === 30, 'tiền đề: đủ 30 HV');
+    const ai = createSession(HEAD.userId); datGocNhin(ai, 'manager');
+    const k = await moKhungGhiGop(t, 'dot75b');
+    try {
+      const dau = one('SELECT COALESCE(MAX(id), 0) + 1000 AS n FROM lenh_chuyen_lop').n as number;
+      for (const b of [k.moi, k.cu]) hvs.forEach((s, i) => b.tep.prepare(`INSERT INTO lenh_chuyen_lop (id, student_id, lop_nguon_id, lop_dich_id, huong, boi_canh, tuan_bat_dau, nguoi_ra_lenh, ngay_ra_lenh, trang_thai, han_gvcn, han_gvbm, tao_luc, nhan_xet_chung)
+        VALUES (?,?,?,?,'chuyen_lop','giua_khoa',?,?,?,'cho',?,?,?,?)`).run(dau + i, s, lopTu, lopDen, addDays(T2, 14), HEAD.userId, TODAY, addDays(TODAY, 5), addDays(TODAY, 5), NOW, NX));
+      const luot: number[] = [], so: number[] = [];
+      const { sai, ma } = await k.chayDoi(async (lam: any) => {
+        for (const ids of [hvs.slice(0, 10), hvs.slice(10)].map((ds, i) => ds.map((_, j) => dau + i * 10 + j))) {
+          const url = `/classes/${lopTu}/ban-giao/xac-nhan`, [a, b] = await lam({ ai, method: 'POST', url, body: { ids } });
+          const kq = [a, b].map((r: any) => JSON.parse(r.than));
+          /* Dấu lần bấm mỗi bản một khác: hoàn tác gọi riêng từng bản. */
+          const ht = [await k.goi(k.moi, { ai, method: 'POST', url: `${url}/hoan-tac`, body: { ids, luc: kq[0].luc } }), await k.goi(k.cu, { ai, method: 'POST', url: `${url}/hoan-tac`, body: { ids, luc: kq[1].luc } })];
+          so.push(kq[0].xacNhan?.length, JSON.parse(ht[0].than).traLai, JSON.parse(ht[1].than).traLai);
+          luot.push(a.luot, ht[0].luot);
+        }
+      });
+      console.log(`      lượt mạng: 10 HV ${luot[0]}, hoàn tác ${luot[1]} · 20 HV ${luot[2]}, hoàn tác ${luot[3]}`);
+      bang([sai, ma, so], [[], { 200: 2 }, [10, 10, 10, 20, 20, 20]], 'hai đường ghi');
+      assert(luot[2] - luot[0] <= 2 && luot[3] - luot[1] <= 2, `lượt mạng tăng theo số HV: ${luot}`);
+    } finally { k.dong(); }
+  });
 
   // ---------------------------------------------------------------- web
   let web: Awaited<ReturnType<typeof napWebThiThat>> | null = null;
@@ -206,13 +304,14 @@ export async function runPrDot75bTests(t: YThucTestKit) {
     const hang = (cay: any) => timPt(cay, (y) => typeof y.props.ten === 'string' && typeof y.props.onMo === 'function');
     const tich = (cay: any) => timPt(cay, (y) => typeof y.props.co === 'boolean' && typeof y.props.onDoi === 'function').filter((y) => y.props.co);
     const em = (id: number, o: object = {}) => ({ lenhId: id, studentId: id, ten: `HV ${id}`, maHv: '', huong: 'chuyen_lop', trangThaiLenh: 'cho', lopDich: { id: 2, code: 'Y' }, tuan: T2, ngayXemLai: null, dot: T2, hanGvbm: null, hanGvcn: addDays(TODAY, 5), hanMacDinh: addDays(TODAY, 5),
-      phieu: { khoa: 'dang' }, soMonDaGhi: 0, soMon: 0, tuDien: null, tuDienDaChup: false, mon: [], writingCu: null, nhanXetChung: NX, diemMon: null, xacNhan: null, gvbmChuaBanGiao: [], suaDuoc: false, gvcnCung: false, monBo: [], ...o });
+      phieu: { khoa: 'dang' }, soMonDaGhi: 0, soMon: 0, tuDien: null, tuDienDaChup: false, mon: [], writingCu: null, nhanXetChung: NX, diemMon: null, xacNhan: null, gvbmChuaBanGiao: [], suaDuoc: false, gvcnCung: false, monBo: [], xacNhanDuoc: true, cuaGvcnCu: false, ...o });
     const cl = (ds: any[]) => ({ lop: { id: 7, code: 'X', ct: 'FT', ft: true, mon: [] }, homNay: TODAY, nguoiXem: { gvcn: true, qlThay: false, monGhi: [], monDay: [], xacNhan: true, xemTuNguon: true, ql: false, suaPhieu: false, lamThay: null },
       tong: ds.length, daXacNhan: 0, dot: [{ tuan: T2, tong: ds.length, daXacNhan: 0 }], hanGvcn: null, hanGvcnEm: null, theoMon: [], ds });
     /** Khung giả chỉ vẽ một lớp: gọi thẳng thân phiếu (thành phần con của panel) với props của nó. */
     const than = (goc: any) => { const p = [goc].flat()[0]; return p.props?.dto ? p.type(p.props) : p; };
     const moCl = () => web!.mo((m) => than(m.BanGiaoPanel({ classId: 7, onClose() {}, onDone() {} })));
-    const moGv = () => web!.mo((m) => than(m.BanGiaoGvPanel({ id: 5, onClose() {}, onDone() {} })));
+    const di: string[] = [];
+    const moGv = (tiep = false) => web!.mo((m) => than(m.BanGiaoGvPanel({ id: 5, onClose() {}, onDone() { di.push('xong'); }, ...(tiep ? { onTiep() { di.push('tiep'); } } : {}) })));
 
     await checkAsync('75b-12 · web, chuyển lớp: nút ghi đúng số HV đủ nhận xét, bỏ chọn thì bớt và không gửi HV đó; ít hơn 2 HV thì nút như cũ', async () => {
       may.cl = cl([em(1), em(2), em(3), em(4, { nhanXetChung: 'ngắn' })]); may.traLoi = { xacNhan: [1, 3], thieu: 0, daXong: 0, luc: 'L' };
@@ -259,6 +358,32 @@ export async function runPrDot75bTests(t: YThucTestKit) {
       assert(/còn 1 HV thiếu góp ý/.test(JSON.stringify(S.toast)), `câu báo: ${JSON.stringify(S.toast)}`);
       may.gv = phieu([e(1, 'a'), e(3, null)]); v = await moGv()();
       assert(nut(v, /^Xác nhận bàn giao$/) && !tich(v).length, 'một HV đủ: nút như cũ');
+
+      /* Sửa sau rà mã. */
+      const oLoi = (cay: any) => timPt(cay, (y) => !!y.props.hang?.chuaLuu)[0].props.hang.chuaLuu as Map<string, string>;
+      const tiep = async (chuan: (v: any) => void) => { di.length = 0; S.gui.length = 0; const f = moGv(true); v = await f(); chuan(v); nut(v, /^Xác nhận · việc tiếp ›$/).props.onClick(); await nghi(); };
+      may.gv = phieu([e(1, 'a'), e(2, 'b')]); may.traLoi = { xacNhan: [1, 2], thieu: 0, daXong: 0, conThieu: 0, xong: true, luc: 'L' };
+      await tiep((cay) => oLoi(cay).set('chung', 'chữ chưa lưu'));
+      bang([S.gui, di], [[], []], 'nhận xét chung chưa lưu được: dừng, không gửi, không sang việc kế');
+      await tiep((cay) => oLoi(cay).delete('chung'));
+      bang(di, ['xong', 'tiep'], 'phiếu xong thì sang việc kế');
+      may.traLoi = { xacNhan: [1], thieu: 1, daXong: 0, conThieu: 1, xong: false, luc: 'L' };
+      await tiep(() => {});
+      bang(di, [], 'máy chủ báo còn HV thiếu: ở lại');
+      may.gv = phieu([e(1, 'a', NOW), e(2, 'b', NOW)]); may.traLoi = { xacNhan: [], thieu: 0, daXong: 2, conThieu: 0, xong: true, luc: 'L' };
+      await tiep(() => {});
+      S.gui.length = 0; await S.toast.fn(); await nghi();
+      bang(S.gui.filter((g: any) => g.m === 'POST'), [{ m: 'POST', u: '/ban-giao-gv/5/xac-nhan-hv/hoan-tac', b: { ids: [], luc: 'L' } }], 'Hoàn tác không gọi Mở lại');
+    });
+
+    await checkAsync('75b-21 · web, chuyển lớp: HV không được xác nhận thì không có ô chọn, không gửi; HV phần GVCN cũ có ô nhưng không tick sẵn, tick thì gửi', async () => {
+      may.cl = cl([em(1), em(2), em(3, { xacNhanDuoc: false }), em(4, { cuaGvcnCu: true })]); may.traLoi = { xacNhan: [1, 2, 4], thieu: 0, daXong: 0, luc: 'L' };
+      const ve = moCl(); let v = await ve();
+      bang(hang(v).map((h: any) => tich(h.props.chon).map((o) => o.props.chon)), [[true], [true], [], [false]], 'ô chọn');
+      assert(nut(v, /^Xác nhận 2 HV$/), 'không đếm HV chưa tick');
+      tich(hang(v).find((h: any) => h.props.id === 4).props.chon)[0].props.onDoi(); v = await ve();
+      nut(v, /^Xác nhận 3 HV$/).props.onClick(); await nghi();
+      bang(S.gui[0].b, { ids: [1, 2, 4] }, 'gửi');
     });
   } finally { web?.don(); }
 }

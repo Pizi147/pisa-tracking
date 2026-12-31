@@ -239,9 +239,10 @@ function emDangHoc(classId: number, hieuLuc: string, taoLuc: string): { id: numb
 }
 
 /**
- * N577: `ban_giao_gv.tu_dien` = { HV: bản chụp + `xn` (lần xác nhận HV đó) }. Phiếu còn mở: các HV đã xác nhận trước; xong: mọi HV. Bản chụp trước Đợt 75b không có `xn`.
+ * N577: `ban_giao_gv.tu_dien` = { HV: bản chụp + `xn` (lần xác nhận HV đó, các môn lúc đó; việc thêm môn thì HV về chưa xác nhận) }. Phiếu còn mở: các HV đã xác nhận trước; xong: mọi HV. Bản chụp trước Đợt 75b không có `xn`.
  */
-type Chup = Record<string, TuDien & { xn?: { luc: string; boi: number } }>;
+type Chup = Record<string, TuDien & { xn?: { luc: string; boi: number; mon: string[] } }>;
+const daXacNhan = (x: Chup[string] | undefined, cot: readonly string[]): boolean => !!x?.xn && cot.every((m) => x.xn!.mon.includes(m));
 const chupCua = (b: any): Chup => (b.tu_dien ? JSON.parse(b.tu_dien) : {});
 
 /** Em của phiếu: đã xác nhận → đúng các em trong bản chụp (phiếu không đổi theo ghi danh sau đó); chưa → em đang học. */
@@ -280,9 +281,9 @@ const docDuoc = (p: Principal, b: any, q = quyenViec(p, b)): boolean => q.viet |
 export const tinhTrangBanGiaoGv = (p: Principal, ids: readonly number[]): Map<number, { cho: string[]; du: boolean; doc: boolean }> =>
   new Map(docViecLo(ids).map((b) => [b.id as number, { cho: b.trang_thai === 'mo' ? [(b.ten_lam as string | null) ?? 'Head'] : [], du: b.trang_thai === 'xong', doc: docDuoc(p, b) }]));
 
-/** N577: phần tự điền + lúc xác nhận của MỘT HV. Phiếu còn mở mà việc vừa thêm môn (`du` = false) thì HV đó coi như chưa xác nhận. */
+/** N577: phần tự điền + lúc xác nhận của MỘT HV. `du` = phiếu còn mở, HV đã xác nhận đủ các môn đang có. */
 function docChup(x: Chup[string] | undefined, song: TuDien | undefined, b: any, du: boolean): { tuDien: TuDien | null; xacNhan: string | null } {
-  if (b.trang_thai !== 'xong' && !(x && du)) return { tuDien: song ?? null, xacNhan: null };
+  if (b.trang_thai !== 'xong' && !du) return { tuDien: song ?? null, xacNhan: null };
   const { xn, ...tuDien } = x ?? ({} as Chup[string]);
   return { tuDien: x ? tuDien as TuDien : null, xacNhan: xn?.luc ?? b.xong_luc };
 }
@@ -311,7 +312,7 @@ export function phieuBanGiaoGv(p: Principal, id: number): PhieuBanGiaoGvDto {
     homNay: demoToday(), nhanXetChung: b.nhan_xet_chung ?? null,
     xacNhan: b.xong_luc ? { boi: b.ten_xong ?? '', luc: b.xong_luc, thay: !!b.xong_thay } : null,
     em: ds.map((e) => ({
-      studentId: e.id, ten: e.ten, ...docChup(daChup[e.id], tuDien?.get(e.id), b, cot.every((c) => gop.has(`${e.id}|${c.mon}`))),
+      studentId: e.id, ten: e.ten, ...docChup(daChup[e.id], tuDien?.get(e.id), b, cot.every((c) => gop.has(`${e.id}|${c.mon}`)) && daXacNhan(daChup[e.id], cot.map((c) => c.mon))),
       gopY: Object.fromEntries(cot.map((c) => {
         const r = gop.get(`${e.id}|${c.mon}`);
         return [c.mon, r ? { noiDung: r.noi_dung, nguoiGhi: r.full_name, ghiLuc: r.ghi_luc, dienThay: !!r.dien_thay } : null];
@@ -380,30 +381,30 @@ export function xacNhanBanGiaoGv(p: Principal, id: number): KqXacNhanHv {
   if (b.trang_thai !== 'mo') throw conflict(b.trang_thai === 'xong' ? 'Bàn giao đã được xác nhận.' : 'Việc bàn giao đã huỷ.');
   if (!q.xacNhan) throw forbidden('Chỉ người được giao hoặc Head phụ trách xác nhận bàn giao.');
   return tx(() => {
-    const { em, thieu } = tinhTrangEm(b);
-    if (thieu.size) throw loi(400, 'Còn {n} HV thiếu góp ý.', { n: thieu.size });
-    return chotEm(p, b, q, em, thieu, em);
+    const tt = tinhTrangEm(b);
+    if (tt.thieu.size) throw loi(400, 'Còn {n} HV thiếu góp ý.', { n: tt.thieu.size });
+    return chotEm(p, b, q, tt, tt.em, true);
   });
 }
 
-/** N577: `xacNhan` = HV vừa xác nhận ở lần này · `daXong` = HV gửi lên mà người khác đã xác nhận · `conThieu` = HV của phiếu còn thiếu góp ý · `luc` = dấu của lần bấm. */
-type KqXacNhanHv = { xacNhan: number[]; thieu: number; daXong: number; conThieu: number; luc: string };
+/** N577: `xacNhan` = HV vừa xác nhận ở lần này · `daXong` = HV gửi lên mà người khác đã xác nhận · `conThieu` = HV của phiếu còn thiếu góp ý · `xong` = phiếu vừa xong · `luc` = dấu của lần bấm. */
+type KqXacNhanHv = { xacNhan: number[]; thieu: number; daXong: number; conThieu: number; xong: boolean; luc: string };
 
 /** HV đang tính của phiếu còn mở và HV nào còn thiếu góp ý ở cột đang mở. */
-function tinhTrangEm(b: any): { em: number[]; thieu: Set<number> } {
+function tinhTrangEm(b: any): { em: number[]; thieu: Set<number>; cot: string[] } {
   const em = emDangHoc(b.class_id, b.hieu_luc, b.tao_luc).map((e) => e.id);
-  const cot = db().prepare(`SELECT mon FROM ban_giao_gv_mon WHERE ban_giao_id = ? AND trang_thai = 'mo'`).all(b.id) as { mon: string }[];
+  const cot = (db().prepare(`SELECT mon FROM ban_giao_gv_mon WHERE ban_giao_id = ? AND trang_thai = 'mo'`).all(b.id) as { mon: string }[]).map((r) => r.mon);
   const co = new Set((db().prepare(`SELECT student_id, mon FROM ban_giao_gv_em WHERE ban_giao_id = ?`).all(b.id) as any[]).map((r) => `${r.student_id}|${r.mon}`));
-  return { em, thieu: new Set(em.filter((s) => cot.some((c) => !co.has(`${s}|${c.mon}`)))) };
+  return { em, cot, thieu: new Set(em.filter((s) => cot.some((m) => !co.has(`${s}|${m}`)))) };
 }
 
-/** TRONG tx: chụp tự điền các HV `chon` (đủ góp ý, chưa xác nhận); mọi HV của phiếu đã xác nhận thì phiếu xong. */
-function chotEm(p: Principal, b: any, q: ReturnType<typeof quyenViec>, em: readonly number[], thieu: ReadonlySet<number>, chon: readonly number[]): KqXacNhanHv {
-  const chup = chupCua(b), luc = nowIso(), moi = chon.filter((s) => !thieu.has(s) && !chup[s]);
+/** TRONG tx: chụp tự điền các HV `chon` (đủ góp ý, chưa xác nhận); mọi HV của phiếu đã xác nhận thì phiếu xong. `caPhieu` = nút Xác nhận cả phiếu: đóng phiếu cả khi không còn HV nào để chốt thêm. */
+function chotEm(p: Principal, b: any, q: ReturnType<typeof quyenViec>, { em, thieu, cot }: ReturnType<typeof tinhTrangEm>, chon: readonly number[], caPhieu = false): KqXacNhanHv {
+  const chup = chupCua(b), luc = nowIso(), moi = chon.filter((s) => !thieu.has(s) && !daXacNhan(chup[s], cot));
   const td = moi.length ? tuDienTheoLo({ id: b.class_id, ct: b.ct ?? null }, moi.map((s) => ({ id: s, student_id: s, lop_dich_id: null }))) : new Map<number, TuDien>();
-  for (const s of moi) chup[s] = { ...td.get(s)!, xn: { luc, boi: p.userId } };
-  const xong = em.every((s) => chup[s] && !thieu.has(s));
-  const kq = { xacNhan: moi, thieu: chon.filter((s) => thieu.has(s)).length, daXong: chon.filter((s) => !thieu.has(s)).length - moi.length, conThieu: thieu.size, luc };
+  for (const s of moi) chup[s] = { ...td.get(s)!, xn: { luc, boi: p.userId, mon: cot } };
+  const xong = (caPhieu || moi.length > 0) && em.every((s) => !thieu.has(s) && daXacNhan(chup[s], cot));
+  const kq = { xacNhan: moi, thieu: chon.filter((s) => thieu.has(s)).length, daXong: chon.filter((s) => !thieu.has(s)).length - moi.length, conThieu: thieu.size, xong, luc };
   if (!moi.length && !xong) return kq;
   const r = db().prepare(`UPDATE ban_giao_gv SET tu_dien = ?${xong ? `, trang_thai = 'xong', xong_luc = ?, xong_boi = ?, xong_thay = ?` : ''} WHERE id = ? AND trang_thai = 'mo' AND tu_dien IS ?`)
     .run(JSON.stringify(chup), ...(xong ? [luc, p.userId, q.laNguoiLam ? 0 : 1] : []), b.id, b.tu_dien);
@@ -427,22 +428,24 @@ export function xacNhanHvGv(p: Principal, id: number, body: { ids?: unknown }): 
   return tx(() => {
     const { b, q } = docViecSua(p, id), ids = docIds(body?.ids);
     if (b.trang_thai !== 'mo') throw conflict('Bàn giao đã được xác nhận.');
-    const { em, thieu } = tinhTrangEm(b);
-    if (!ids.every((s) => em.includes(s))) throw notFound('Học viên không thuộc phiếu bàn giao này.');
-    return chotEm(p, b, q, em, thieu, ids);
+    const tt = tinhTrangEm(b), ngoai = ids.filter((s) => !tt.em.includes(s));
+    /* HV vừa rời lớp: bỏ qua, HV khác vẫn xác nhận. Chưa từng ở lớp này: từ chối cả lần gửi. */
+    if (ngoai.length && (db().prepare(`SELECT COUNT(DISTINCT student_id) AS n FROM enrollments WHERE class_id = ? AND student_id IN (${DS_JSON})`).get(b.class_id, JSON.stringify(ngoai)) as { n: number }).n !== ngoai.length) throw notFound('Học viên không thuộc phiếu bàn giao này.');
+    return chotEm(p, b, q, tt, ids.filter((s) => tt.em.includes(s)));
   });
 }
 
 /**
  * N577: Hoàn tác MỘT lần xác nhận (`POST /ban-giao-gv/:id/xac-nhan-hv/hoan-tac`) — bỏ xác nhận đúng các HV người này chốt ở lần `luc` mà chưa ai khác sửa góp ý từ đó;
- * góp ý giữ nguyên, HV khác giữ nguyên. Phiếu đã xong thì về đang làm (hạn đã qua → hôm nay + 3, như Mở lại).
+ * góp ý giữ nguyên, HV khác giữ nguyên. `ids` rỗng = lần bấm chỉ đóng phiếu (mọi HV đã xác nhận từ trước): mở lại phiếu, giữ mọi xác nhận. Phiếu đã xong thì về đang làm (hạn đã qua → hôm nay + 3, như Mở lại).
  */
 export function hoanTacXacNhanHvGv(p: Principal, id: number, body: { ids?: unknown; luc?: unknown }): { traLai: number; giu: number } {
   return tx(() => {
-    const { b } = docViecSua(p, id), ids = docIds(body?.ids), chup = chupCua(b);
+    const { b } = docViecSua(p, id), chiDong = Array.isArray(body?.ids) && !body.ids.length, ids = chiDong ? [] : docIds(body?.ids), chup = chupCua(b);
+    if (chiDong && !(b.trang_thai === 'xong' && b.xong_luc === body.luc && b.xong_boi === p.userId)) throw conflict('Bàn giao vừa đổi — tải lại rồi thử lại.');
     const khacSua = new Set((db().prepare(`SELECT DISTINCT student_id AS s FROM ban_giao_gv_em WHERE ban_giao_id = ? AND ghi_luc > ? AND nguoi_ghi != ?`).all(id, String(body.luc), p.userId) as { s: number }[]).map((r) => r.s));
     const cua = ids.filter((s) => chup[s]?.xn?.luc === body.luc && chup[s].xn!.boi === p.userId && !khacSua.has(s));
-    if (cua.length) {
+    if (cua.length || chiDong) {
       for (const s of cua) delete chup[s];
       const tuDien = Object.keys(chup).length ? JSON.stringify(chup) : null;
       const r = b.trang_thai === 'xong'

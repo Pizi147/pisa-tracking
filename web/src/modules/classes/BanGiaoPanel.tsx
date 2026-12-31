@@ -9,7 +9,7 @@ import { Nhan } from '../../ui/Nhan.tsx';
 import { KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ChuDich } from '../../ui/ChuDich.tsx';
-import { chuThieuBg, denHvBg, DongQuaHan, HangHvBanGiao, OChonBg, TuDienEm, baoXacNhanNhom, useBoChon, useHangLuu, useXepThieuDau } from './banGiaoChung.tsx';
+import { chuThieuBg, denHvBg, DongQuaHan, HangHvBanGiao, OChonBg, TuDienEm, baoXacNhanNhom, useDoiChon, useHangLuu, useXepThieuDau } from './banGiaoChung.tsx';
 import { dongSauKhiLuu, theoLuot, type HangLuu } from '../../lib/luuChac.ts';
 import { BUOC_CL, tenBuocTuyen, CHU_CHUYEN_LOP, NHAN_XET_TOI_THIEU, TRAN_CHU_DAI, chuDiem, dauDiem, mucDiem, luuRoiTiep, nhanDocDiem, quyCheBanGiao, tuanLich, gopCase, viecDoNgoaiLe, type DiemHv, type PhieuBanGiaoDto, type PhieuEm } from '@shared/domain/index.ts';
 import { lopKq } from '../../ui/BieuTuong.tsx';
@@ -194,9 +194,10 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
   };
   /* N577: từ hai HV chưa xác nhận đã có nhận xét (đúng điều kiện máy chủ) → một nút cho cả nhóm, bỏ chọn được từng HV; ít hơn thì nút như cũ. */
   const duNx = (e: PhieuEm) => e.gvcnCung || (nhanXet[e.lenhId] ?? e.nhanXetChung ?? '').trim().length >= NHAN_XET_TOI_THIEU;
-  const boChon = useBoChon();
-  const sanXn = ghi ? dto.ds.filter((e) => !e.xacNhan && e.trangThaiLenh !== 'huy' && !!e.hanGvcn && duNx(e)) : [];
-  const nhom = sanXn.length > 1, chonXn = nhom ? sanXn.filter((e) => !boChon.bo.has(e.lenhId)) : [];
+  const doiChon = useDoiChon();
+  const daChon = (e: PhieuEm) => doiChon.doi.has(e.lenhId) === e.cuaGvcnCu;   // phần của GVCN cũ (N83): không tick sẵn
+  const sanXn = ghi ? dto.ds.filter((e) => !e.xacNhan && e.xacNhanDuoc && e.trangThaiLenh !== 'huy' && !!e.hanGvcn && duNx(e)) : [];
+  const nhom = sanXn.length > 1, chonXn = nhom ? sanXn.filter(daChon) : [];
   const xacNhanNhom = async (): Promise<boolean> => {
     if (!chonXn.length) return false;
     setBusy(true);
@@ -212,13 +213,14 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
       const r = await api.post<{ xacNhan: number[]; thieu: number; daXong: number; luc: string }>(url, { ids });
       const lamMoi = () => { lamMoiViec(); invalidate('/yeu-cau'); };
       lamMoi();
-      const con = dto.ds.filter((e) => !e.xacNhan && !r.xacNhan.includes(e.lenhId)), thieuNx = con.filter((e) => !duNx(e));
+      const con = dto.ds.filter((e) => !e.xacNhan && e.xacNhanDuoc && !r.xacNhan.includes(e.lenhId)), thieuNx = con.filter((e) => !duNx(e));
       baoXacNhanNhom(toast, r, thieuNx.length + r.thieu ? t('còn {n} HV thiếu nhận xét', { n: thieuNx.length + r.thieu }) : null, async () => {
         const ht = await api.post<{ traLai: number; giu: number }>(`${url}/hoan-tac`, { ids: r.xacNhan, luc: r.luc });
         lamMoi(); reload();
         return ht;
       });
-      const het = con.length === r.daXong;
+      /* Còn câu môn chưa lưu được (kể cả của HV khác): ở lại phiếu. */
+      const het = con.length === r.daXong && ![...oMon.values()].some((o) => o.chuaLuu());
       if (het) onDone();
       reload();
       const ke = loi[0] ?? thieuNx[0] ?? con.find((e) => !ids.includes(e.lenhId));
@@ -229,7 +231,7 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
   };
   /* GD-4d (lời 36, dòng 40c ⓪): em CUỐI chưa xác nhận + còn việc kế → Xác nhận · "Xác nhận · việc tiếp ›"; em khác còn chờ thì Xác nhận tự sang em kế trong panel. */
   const gopTiep = !!onTiep && ghi && !!em && !em.xacNhan && dsXn === 1;
-  const nhomTiep = nhom && !!onTiep && chonXn.length === dsXn;   // nhóm là phần còn lại của việc
+  const nhomTiep = nhom && !!onTiep && chonXn.length === dto.ds.filter((e) => !e.xacNhan && e.xacNhanDuoc).length;   // nhóm là phần còn lại của việc
   const nutNhom = nhom && <button type="button" className={`btn ${nhomTiep ? '' : 'btn-primary '}min-h-[44px] sm:min-h-0`} onClick={() => void xacNhanNhom()} disabled={busy || !chonXn.length}>{t('Xác nhận {n} HV', { n: chonXn.length })}</button>;
   /* XM SVX A2: ô nhận xét phiếu đã xác nhận khác bản đã lưu. */
   const doiNx = suaPhieu && !!em && nhanXet[em.lenhId] !== undefined && nhanXet[em.lenhId].trim() !== (em.nhanXetChung ?? '').trim();
@@ -409,7 +411,7 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
           {d && <p className="bg-ds-nhom m-0 tabular-nums">{tuanLich(d.tuan, homNay)} · {d.daXacNhan}/{d.tong}</p>}
           <HangHvBanGiao id={e.lenhId} ten={e.ten} phu={phuEm(e)} tt={ttEm(e)} mo={mo} mot={mot} onMo={() => setChon(mo ? null : e.lenhId)}
             onBo={suaPhieuCua(e) && !e.xacNhan ? () => void boPhieu(e) : undefined} khoaBo={busy}
-            chon={nhom && <OChonBg ten={e.ten} co={sanXn.includes(e)} chon={!boChon.bo.has(e.lenhId)} khoa={busy} onDoi={() => boChon.doi(e.lenhId)} />}>
+            chon={nhom && <OChonBg ten={e.ten} co={sanXn.includes(e)} chon={daChon(e)} khoa={busy} onDoi={() => doiChon.bam(e.lenhId)} />}>
           {em && mo && <>
             {!trongKhung && suaPhieuCua(em) && !em.xacNhan && (
               <p className="bg-hv-han m-0"><span className="text-slate-400">{t('Hạn')}</span>
