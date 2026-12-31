@@ -598,14 +598,14 @@ export function OChu({ nhan, anNhan, duoi, chu, macDinh, suaDuoc, tran, placehol
 }) {
   const id = useId();
   const [sua, setSua] = useState(!!moSan);
-  const [nhap, setNhap] = useState(chu ?? '');
+  const [nhap, setNhap] = useState(chu ?? macDinh ?? '');
   /* N272 a1: chữ máy chủ đổi lúc ô đang mở mà nháp chưa động (vd lần lưu trước vừa về) → ô theo chữ mới; không bao giờ lưu "" đè chữ vừa lưu.
      K3-L04: nháp đã động mà người khác vừa sửa → `mocO.trung`: không tự lưu nữa, hiện cả hai bản cho chọn. */
-  const mocO = useGocO(chu, nhap, setNhap, macDinh);
   const [tt, setTt] = useState<{ k: 'dang' } | { k: 'da'; luc: string; cu: string; /** Ảnh dán trong lượt vừa lưu — Hoàn tác gỡ cùng (N244 ③). */ anh: number[] } | { k: 'loi'; chu: string; xungDot: boolean } | null>(null);
+  const mocO = useGocO(chu, nhap, setNhap, macDinh, sua || tt?.k === 'dang' || tt?.k === 'loi');
   const doi = nhap.trim() !== (chu ?? macDinh ?? '').trim();
   useEffect(() => { if (xong) setTt((x) => (x?.k === 'da' ? null : x)); }, [xong]);
-  useEffect(() => { if (!mocO.cuaToi()) setTt((x) => (x?.k === 'da' ? null : x)); }, [chu]);   // eslint-disable-line react-hooks/exhaustive-deps -- người khác vừa sửa: "Hoàn tác" cũ sẽ đè chữ họ
+  useEffect(() => { if (!mocO.cuaToi()) setTt((x) => (x?.k === 'da' || (x?.k === 'loi' && x.xungDot && !mocO.trung) ? null : x)); }, [chu]);   // eslint-disable-line react-hooks/exhaustive-deps -- người khác vừa sửa: "Hoàn tác" cũ sẽ đè chữ họ; bản mới trùng chữ mình thì hết xung đột
   /** Máy chủ vừa báo 409 mà bản mới chưa về: chưa biết người kia viết gì thì chưa lưu đè. */
   const cho409 = tt?.k === 'loi' && tt.xungDot;
   const qua = vuotTran(nhap, tran, chu ?? macDinh);   // N171 ①: chữ cũ / chữ máy điền giữ nguyên không bao giờ báo "Quá" — chỉ chặn khi đã sửa mà vẫn dài
@@ -631,7 +631,7 @@ export function OChu({ nhan, anNhan, duoi, chu, macDinh, suaDuoc, tran, placehol
   /* PR-25 (K5 "✓ Đã lưu · Hoàn tác" tại ô): trả chữ trước lần lưu vừa rồi (xoá hết chữ cũng lấy lại được) — cùng đường lưu, kiểm xung đột như lưu thường. */
   const hoanTac = async (cu: string, anhVua: number[]) => {
     setTt({ k: 'dang' });
-    try { mocO.luuRoi(cu); await onLuu(cu); await boAnhVuaDan(anhVua); setNhap(cu); setTt(null); if (anhVua.length) onTaiLai(); }
+    try { mocO.luuRoi(cu); await onLuu(cu); await boAnhVuaDan(anhVua); setNhap(cu || macDinh || ''); setTt(null); if (anhVua.length) onTaiLai(); }
     catch (e: any) { mocO.luuRoi(null); const l = loiCua(e); setTt({ k: 'loi', chu: l.chu, xungDot: l.xungDot }); if (l.xungDot) { setNhap(cu); setSua(true); onTaiLai(); } }
   };
   const nhanTt = tt?.k === 'dang' ? <span role="status" className="vb-tt">{t('Đang lưu…')}</span>
@@ -662,9 +662,9 @@ export function OChu({ nhan, anNhan, duoi, chu, macDinh, suaDuoc, tran, placehol
           onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); mo(); } }}>{hien ? <ChuNhe oDiem chu={hien} /> : placeholder}{anh && <HangAnh o={anh.o} coTheGo={anh.coTheGo} />}</div>
       ) : <div className={`vb-nd ${hien ? '' : 'trong'}`}>{hien ? <ChuNhe oDiem chu={hien} /> : !anh?.o.coAnh && t('Chưa có')}{anh && <HangAnh o={anh.o} coTheGo={anh.coTheGo} />}</div>}
       {!sua && hien && dich && <div className="text-sm empty:hidden"><ChuDich chu={hien} nguon={dich.nguon} doan={dich.doan} anGoc /></div>}
-      {mocO.trung && tt?.k !== 'dang' ? (
+      {mocO.trung && suaDuoc && tt?.k !== 'dang' ? (
         <HaiBan bao={boi && luc ? t('{nguoi} vừa sửa lúc {luc}', { nguoi: boi, luc: lucVn(luc).slice(-5) }) : t('Người khác vừa sửa')} kia={chu && <ChuNhe chu={chu} />}
-          onGiu={() => { mocO.nhan(); void ghi(true); }} onDung={() => { setTt({ k: 'da', luc: lucVn(luc ?? new Date().toISOString()).slice(-5), cu: nhap.trim(), anh: [] }); setNhap(chu ?? ''); mocO.nhan(); setSua(false); }} />
+          onGiu={() => { mocO.nhan(); void ghi(true); }} onDung={() => { setTt({ k: 'da', luc: lucVn(luc ?? new Date().toISOString()).slice(-5), cu: nhap.trim(), anh: [] }); setNhap(chu ?? macDinh ?? ''); mocO.nhan(); setSua(false); }} />
       ) : tt?.k === 'loi' && (doi || !cho409) && (
         <span role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-late-line bg-late-bg px-3 py-2 text-sm">
           <b className="text-late">{t('Chưa lưu.')}</b>

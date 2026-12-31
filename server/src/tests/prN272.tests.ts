@@ -22,7 +22,7 @@ export async function runPrN272Tests(t: { check: any; assert: any; conn: any; P:
     const s = doc('web/src/modules/congViec/KhoiGiaoViec.tsx');
     assert(/\[data-o=ketQua\] \[contenteditable\]/.test(s) && !/\[data-o=ketQua\] textarea/.test(s), 'bộ chọn ô đang gõ phải theo contenteditable của OSoan');
     assert(/kqDang\.current/.test(s) && /await kqDang\.current/.test(s), 'Hoàn thành phải chờ lần lưu Kết quả đang chạy');
-    assert(/useGocO\(chu, nhap, setNhap/.test(s) && hb.soBan({ goc: null, nay: 'mới', nhap: '' }) === 'nhan' && hb.chuTheoBan('', null, 'mới') === 'mới', 'OChu: chữ máy chủ đổi mà nháp chưa động → nháp theo chữ mới (không lưu "" đè)');
+    assert(/useGocO\(chu, nhap, setNhap/.test(s) && hb.soBan({ goc: null, nay: 'mới', nhap: '' }) === 'nhan' && hb.chuTheoBan({ goc: null, nay: 'mới', nhap: '' }) === 'mới', 'OChu: chữ máy chủ đổi mà nháp chưa động → nháp theo chữ mới (không lưu "" đè)');
   });
 
   check('N272 a2 · Mô tả Case: chọn nguyên nhân 2 ngay sau nguyên nhân 1 — lần lưu sau gửi nhóm mới nhất trước khi báo "Đã lưu"', () => {

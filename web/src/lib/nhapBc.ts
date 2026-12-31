@@ -43,8 +43,12 @@ export function nhanKiaBc(b: NhapBc, e: { banGhi: BanGhiBc | null; sua: SuaBc })
   const ban = e.banGhi ?? rongBc();
   if (cungBc(ban, b.form)) { b.form = { ...ban }; datMoc(b, ban, e.sua); } else b.kia = { ban, sua: e.sua };
 }
-/** "Giữ của tôi": lần lưu kế tiếp ghi form này, so với bản mới. */
-export function giuCuaToiBc(b: NhapBc): void { if (b.kia) datMoc(b, b.kia.ban, b.kia.sua); }
+/** "Giữ của tôi": lần lưu kế tiếp ghi form này, so với bản mới; Hoàn tác về bản người kia. */
+export function giuCuaToiBc(b: NhapBc): void {
+  if (!b.kia) return;
+  const { ban, sua } = b.kia;
+  b.goc = { ...ban }; b.vuaLui = false; datMoc(b, ban, sua);
+}
 /** "Dùng bản mới": form theo bản người kia; chữ của mình còn ở `goc` cho Hoàn tác. */
 export function dungBanMoiBc(b: NhapBc): void {
   if (!b.kia) return;
