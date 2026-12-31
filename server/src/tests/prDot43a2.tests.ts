@@ -85,7 +85,7 @@ export async function runPrDot43a2Tests(t: any) {
     const s1 = sos(sid, X, 1, addDays(T2, -42));
     const doc = () => { const m = cua(sk(a, sid), 'sos'); assert(m.length === 1, `số mốc SOS: ${JSON.stringify(m)}`); return m[0]; };
     const m = doc();
-    bang([m.ten, m.luotId, m.ngay, m.dang, m.buoc.length, m.mo], ['SOS 2 · MT 1', s1.a, addDays(T2, -40), true, 5, { loai: 'sos_cha', id: s1.a }], 'mốc SOS');
+    bang([m.ten, m.luotId, m.ngay, m.dang, m.buoc.length, m.mo], ['SOS 2 · MT1', s1.a, addDays(T2, -40), true, 5, { loai: 'sos_cha', id: s1.a }], 'mốc SOS');
     bang(m.buoc.slice(3).map((b: any) => [b.ten, b.viec, b.trangThai]), [['Case Listening', { loai: 'case', id: s1.cases[0] }, 'dang'], ['Case Reading', { loai: 'case', id: s1.cases[1] }, 'dang']], 'dòng Case');
     bang(cua(sk(a, sid), 'case'), [], 'Case của lượt không đứng riêng');
     xongBuoc(s1.a); chay(`UPDATE sos_cases SET status = 'done', closed_at = ? WHERE id = ?`, NOW, s1.cases[0]);
@@ -152,7 +152,7 @@ export async function runPrDot43a2Tests(t: any) {
     bang(cua(sk(b, sid), 'viec_tay').length, 0, 'người không liên quan không nhận số đếm');
     const s1 = sos(sid, X, 1, addDays(T2, -28)); them(`INSERT INTO discipline_measures (student_id, cycle_id, class_id, kind, status, performed_on, created_at, created_by) VALUES (?,?,?, 'report_1', 'done', ?, ?, ?)`, sid, cyCua(sid), X, TODAY, NOW, QL.userId);
     them(`INSERT INTO case_interventions (case_id, kind, description, status, created_at) VALUES (?, 'tutor', 'PA RIENG', 'started', ?)`, s1.cases[0], NOW);
-    bang(sk(bp, sid), { moc: [{ khoa: `sos:${s1.a}`, loai: 'sos', ngay: addDays(T2, -26), luotId: s1.a, ten: 'SOS 2 · MT 1' }], khac: [] }, 'BPXL');
+    bang(sk(bp, sid), { moc: [{ khoa: `sos:${s1.a}`, loai: 'sos', ngay: addDays(T2, -26), luotId: s1.a, ten: 'SOS 2 · MT1' }], khac: [] }, 'BPXL');
     const chu = JSON.stringify(sk(bp, sid)); for (const x of ['Case', 'RP', 'REPORT', 'PA RIENG', ten(a), ten(b), 'VIEC']) assert(!chu.includes(x), `BPXL thấy "${x}"`);
     const ngoai = accounts.createAccount(P.admin, { email: `d43a2.${++seq}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d43a2', fullName: 'GV chi nhánh khác', roles: [{ role: 'teacher', branches: [get(`SELECT code FROM branches WHERE id != ? AND code != 'HO' LIMIT 1`, MB).code] }] }).userId;
     bang(ma(() => sk(ngoai, sid)), 403, 'GV chi nhánh khác');

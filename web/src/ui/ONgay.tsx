@@ -43,6 +43,8 @@ type Props = {
   khongNut?: boolean;
   /** N224 ⑨: không dòng phụ đọc lại giá trị dưới ô (dòng lỗi vẫn có). */
   khongPhu?: boolean;
+  /** L2-L11: ô Hạn không có giờ (ô có giờ tự nhận) — xem `LichNho`. */
+  laHan?: boolean;
   /** Ô lọc của trang: gõ sai thì giữ bộ lọc cũ, không chặn nút nào. */
   loc?: boolean;
 };
@@ -57,7 +59,7 @@ const khungLuu = (e: Element | null): Element | null => {
   return k;
 };
 
-export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, goiY, disabled, ariaLabel, id, onBlur, invalid, baoLoi, gon, moTa, nutTrong, khongPhu, gio, onGio, khongNut, loc }: Props) {
+export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, goiY, disabled, ariaLabel, id, onBlur, invalid, baoLoi, gon, moTa, nutTrong, khongPhu, gio, onGio, khongNut, loc, laHan }: Props) {
   const { homNay } = useNgayNghiepVu();
   const luat: LuatONgay = { toiThieu, toiDa, moc, catHomNay };
   const [text, setText] = useState(hienONgay(value, kieu, homNay));
@@ -126,7 +128,7 @@ export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, 
       {phu && !gon && <span id={`${idO}-phu`} className="mt-1 block truncate text-[12px] tabular-nums text-slate-400">{phu}</span>}
       {loi && !gon && <span id={`${idO}-loi`} data-loi-o className="mt-1 block text-xs text-late" role="alert">{loi}</span>}
       {loiGio && <span id={`${idO}-loig`} data-loi-o className="mt-1 block text-xs text-late" role="alert">{loiGio}</span>}
-      {mo && <LichNho kieu={kieu} value={value || null} homNay={homNay} luat={luat} neo={nut}
+      {mo && <LichNho laHan={laHan} kieu={kieu} value={value || null} homNay={homNay} luat={luat} neo={nut}
         onChon={(iso) => { if (iso !== value) onChange(iso); setText(hienONgay(iso, kieu, homNay)); setLoi(null); baoLoi?.(null); if (onGio) return; setMo(false); nut.current?.focus(); }} onDong={() => setMo(false)}
         gio={gio} onGio={onGio && ((g) => { onGio(g); setMo(false); nut.current?.focus(); })} />}
     </span>

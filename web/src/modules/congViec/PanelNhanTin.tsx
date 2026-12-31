@@ -89,7 +89,7 @@ function BangGvMoi({ ds }: { ds: GvLopMoi[] }) {
             {nhieu && <div role="row" className={`flex min-h-[36px] items-center px-3.5 text-[13px] font-bold ${i ? 'border-t' : ''}`} style={{ borderColor: 'var(--line)', background: 'color-mix(in srgb, var(--surface-2) 60%, transparent)' }}><span role="cell">{l.lop.code}</span></div>}
             {l.gv.length ? l.gv.map((g, j) => (
               <div key={`${g.mon}:${g.ten}`} role="row" className={`grid min-h-[44px] items-center gap-x-4 px-3.5 py-1.5 ${LUOI_GV} ${i || j || nhieu ? 'border-t' : ''}`} style={{ borderColor: 'var(--line)' }}>
-                <span role="cell" className="font-semibold">{g.mon}</span><span role="cell" className="min-w-0 break-words">{g.ten}</span>
+                <span role="cell" className="font-semibold">{dich(g.mon)}</span><span role="cell" className="min-w-0 break-words">{g.ten}</span>
               </div>
             )) : <div role="row" className={`flex min-h-[44px] items-center px-3.5 text-dim ${i || nhieu ? 'border-t' : ''}`} style={{ borderColor: 'var(--line)' }}><span role="cell">{t('Lớp chưa có GV')}</span></div>}
           </div>

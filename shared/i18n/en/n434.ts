@@ -36,7 +36,7 @@ export const EN_N434 = {
   'Rút lại {n} bước': 'Withdraw {n} steps',
   'HV lên SOS sau lượt Mock: việc đến khi GVCN mở tuyến, cùng lúc với việc của người khác.': 'A student reaches SOS after a Mock: the task arrives when the core teacher opens the route, alongside the others\' tasks.',
   '{hang:cn_4}, tính từ lúc GVCN mở tuyến.': '{hang:cn_4}, counted from when the core teacher opens the route.',
-  'GVCN giữ Meeting khi mở tuyến thì BPXL xếp lịch, GĐCN/CX gặp HV, ghi kết quả họp, TVV trao đổi với PH.': 'When the core teacher keeps the meeting on opening the route, scheduling sets the time, BD/CX meets the student and records the result and the counselor talks with parents.',
+  'GVCN giữ Meeting khi mở tuyến thì BPXL xếp lịch, GĐCN/CX gặp HV, ghi kết quả họp, TVV trao đổi với PH.': 'When the core teacher keeps the meeting on opening the route, scheduling sets the time, BD/CX meets the student and records the result and the consultant talks with parents.',
   'HV mới lên SOS: bỏ tích bước không cần, ghi lý do, rồi bấm <b>Mở tuyến</b>.': 'New SOS student: untick the steps you do not need, write a reason, then click <b>Open route</b>.',
   'Tuyến SOS: bước GVCN, TVV hạn {hang:cn_4}; Kết quả họp hạn {hang:cn_sau}; việc chính theo bước muộn nhất.': 'SOS route: core teacher and consultant steps are due {hang:cn_4}; Meeting result is due {hang:cn_sau}; the main task follows the latest step.',
   'Chọn bước: hết hôm sau, quá hạn hệ thống mở đủ bước.': 'Choosing steps: by the end of the next day; after that the system opens all steps.',

@@ -14,7 +14,7 @@ export const EN_DOT40C = {
   'Xếp HV': 'Sort students',
   'Mọi HV {cn}': 'All {cn} students',
   'Chưa có lớp nào': 'No classes yet',
-  '{n} chưa có PA': '{n} without a PA',
+  '{n} chưa có PA': '{n} without an action',
   '{n} chờ xác nhận': '{n} awaiting confirmation',
   'tiếp': 'continued',
   'Thêm {n} việc': '{n} more tasks',

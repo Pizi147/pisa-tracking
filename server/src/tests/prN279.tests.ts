@@ -294,7 +294,7 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
     const ds = dongEmTab(x.tvv, x.sid);
     assert(ds.length === 1 && ds[0].loai === 'bao_ph' && ds[0].refId === x.viec && ds[0].giuCho === true && !ds[0].quaHan, `tab: ${JSON.stringify(ds)}`);
     assert(ds[0].nhanTrangThai === `Đang ở GVCN sửa · ${tenGv()}`, ds[0].nhanTrangThai);
-    assert(dichMau('en', ds[0].nhanTrangThai) === `With homeroom teacher to fix · ${tenGv()}`, dichMau('en', ds[0].nhanTrangThai));
+    assert(dichMau('en', ds[0].nhanTrangThai) === `With core teacher to fix · ${tenGv()}`, dichMau('en', ds[0].nhanTrangThai));
     xoaNho(); tl.giuNguyenTraLai(gvcn, id, { traLoi: 'Đã kiểm tra lại, ngày giờ đúng như mô tả' });
     assert(coViec(x.tvv, x.viec).length === 1 && !trongTab(x.tvv, x.viec).length, 'GVCN gửi lại → về Cần làm');
   }));

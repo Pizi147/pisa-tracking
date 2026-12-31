@@ -103,7 +103,7 @@ export const EN_BAO_CAO_PH = {
   'Lần sửa cuối': 'Last edited',
   'Viết báo cáo PH': 'Wrote parent report',
   'Xuất báo cáo PH': 'Export parent report',
-  'Xuất báo cáo PH: chỉ Head, Admin, Tư vấn viên.': 'Parent report export: Heads, admins and counsellors only.',
+  'Xuất báo cáo PH: chỉ Head, Admin, Tư vấn viên.': 'Parent report export: Heads, admins and consultants only.',
   'Tháng không hợp lệ': 'Invalid month',
   'Không có lớp nào có đợt báo cáo PH trong tháng này': 'No class has a parent report round in this month',
   'Đã tạo {tep}': 'Created {tep}',
@@ -175,7 +175,6 @@ export const EN_BAO_CAO_PH = {
   'điểm gốc': 'original score',
   /* N234 PR-C: panel theo dõi Báo cáo PH (Admin). */
   'hạn sửa riêng': 'own deadline',
-  'Tự xong khi đủ {n} lớp': 'Completes itself when all {n} classes are done',
   'Đủ {n} / {n} lớp': '{n} / {n} classes done',
   'việc tự xong {ngay}': 'completed itself {ngay}',
   'lớp đủ': 'classes done',

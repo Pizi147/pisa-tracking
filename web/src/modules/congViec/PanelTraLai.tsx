@@ -101,7 +101,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   /* ponytail: chương trình lấy từ mã lớp "{CN} {MÃ} {số}" (ViolationView chưa có mã chương trình) — sai mã thì về 5 ô FT. */
   const ct = vp?.classCode?.split(' ')[1] ?? null;
   /* N1: lỗi dưới ô (useLoiForm) — một ô bắt buộc theo lựa chọn. */
-  const loiChu = c === 'sua' && vp ? (!vTen.trim() ? t('Ghi vi phạm') : vTen.trim().length > VI_PHAM_TEN_TOI_DA ? t('Tối đa {VI_PHAM_TEN_TOI_DA} ký tự (đang có {n})', { VI_PHAM_TEN_TOI_DA, n: vTen.trim().length }) : null)
+  const loiChu = c === 'sua' && vp ? (!vTen.trim() ? t('Nhập vi phạm') : vTen.trim().length > VI_PHAM_TEN_TOI_DA ? t('Tối đa {VI_PHAM_TEN_TOI_DA} ký tự (đang có {n})', { VI_PHAM_TEN_TOI_DA, n: vTen.trim().length }) : null)
     : c === 'giu' ? loiLyDo(traLoi) : c === 'thu_hoi' ? loiLyDo(lyDoTh) : null;
   const khoaO = c === 'sua' ? 'ten' : c === 'giu' ? 'tra-loi' : 'ly-do';
   /* N187 cả lần: giá trị đang thấy = chữ đã gõ, chưa gõ thì của lần xử lý. */
@@ -115,7 +115,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   const dsVpLan = lan ? [...lan.viPham, ...lan.chuaXuLy].map((v) => banNen(v, daLuu)).sort((a, b) => a.occurredOn.localeCompare(b.occurredOn) || a.id - b.id) : [];
   /** N451: vi phạm quá cũ chưa vào lần này — gập, mở ra mới tích được. */
   const cuGap = !lan ? [] : dsVpLan.filter((v) => v.quaCu && !lan.viPham.some((x) => x.id === v.id) && !chonLan?.includes(v.id)).map((v) => v.id);
-  const loiTenVp = (s: SuaVp) => (!s.ten.trim() ? t('Ghi vi phạm') : s.ten.trim().length > VI_PHAM_TEN_TOI_DA ? t('Tối đa {VI_PHAM_TEN_TOI_DA} ký tự (đang có {n})', { VI_PHAM_TEN_TOI_DA, n: s.ten.trim().length }) : null);
+  const loiTenVp = (s: SuaVp) => (!s.ten.trim() ? t('Nhập vi phạm') : s.ten.trim().length > VI_PHAM_TEN_TOI_DA ? t('Tối đa {VI_PHAM_TEN_TOI_DA} ký tự (đang có {n})', { VI_PHAM_TEN_TOI_DA, n: s.ten.trim().length }) : null);
   const vpLoi = suaLan ? Object.entries(suaVp).find(([, s]) => loiTenVp(s)) : undefined;
   const loiO = [
     ...(loiChu ? [{ khoa: khoaO, nhan: c === 'sua' ? t('Vi phạm') : c === 'giu' ? t('Trả lời {ten}', { ten: nguoiTra }) : t('Lý do thu hồi'), lyDo: loiChu }] : []),

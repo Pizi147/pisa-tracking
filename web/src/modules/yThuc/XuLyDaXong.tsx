@@ -99,9 +99,13 @@ export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai,
     const nhan = bacDu(dich(m.nhan));
     try {
       if (rutDuoc) {
-        await api.post(`/yeu-cau/${the!.id}/rut`);
-        lamMoiYThuc(); invalidate('/yeu-cau'); onDone?.();
-        toast.push('ok', t('Đã rút đề xuất {nhan}', { nhan }));
+        const kq = await api.post<{ coTheHoanTac?: boolean }>(`/yeu-cau/${the!.id}/rut`), chu = t('Đã rút đề xuất {nhan}', { nhan });
+        const moi = () => { lamMoiYThuc(); invalidate('/yeu-cau'); onDone?.(); };
+        moi();
+        if (!kq?.coTheHoanTac) toast.push('ok', chu);   // rút đề xuất xoá cả lần xử lý: máy chủ chưa đảo được thì không hứa
+        else toast.hoanTac(chu, () => void api.post(`/yeu-cau/${the!.id}/rut/hoan-tac`)
+          .then(() => { moi(); toast.push('ok', t('Đã hoàn tác')); }, (e: any) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'))),
+        { key: `rut-${the!.id}` });
         onClose();
         return;
       }

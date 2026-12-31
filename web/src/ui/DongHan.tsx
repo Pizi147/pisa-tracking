@@ -52,7 +52,7 @@ export function DongHan({ han, gio, hanMacDinh, hanChon, xong, suaDuoc: suaDuocG
   /** N281: hạn sớm nhất (ngày mở đợt) — lịch mờ ngày trước đó; máy chủ vẫn kiểm. */
   toiThieu?: string | null;
   /** GV-2 / PR-2b: trong khối `KhoiGiaoViec` — nơi gọi dựng cụm từ (giá trị). */
-  khoi?: (giaTri: ReactNode) => ReactNode;
+  khoi?: (giaTri: ReactNode, /** "✓ Đã lưu · Hoàn tác": nơi gọi đặt dưới ngày, không nới cột (K3-L16). */ daLuu: ReactNode) => ReactNode;
 }) {
   const { homNay, gioNay } = useNgayNghiepVu();
   const hn = homNay ?? '';
@@ -132,7 +132,7 @@ export function DongHan({ han, gio, hanMacDinh, hanChon, xong, suaDuoc: suaDuocG
   const NUT_CHU = 'link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0';
   /* N326 (mockup v51 k=4): bấm ngày = lịch nổi ngay ở ngày, cột giờ bên phải, chân lịch là ô gõ ngày · giờ. */
   const oSua = sua && hn && (
-    <LichNho kieu="ngay" value={nhap.han || null} homNay={hn} luat={{ toiThieu }} neo={nutSua} gio={nhap.gio}
+    <LichNho laHan kieu="ngay" value={nhap.han || null} homNay={hn} luat={{ toiThieu }} neo={nutSua} gio={nhap.gio}
       onChon={(iso) => { doi({ han: iso }); if (!coGio) dong(); }}
       onGio={coGio ? (g) => { if (!o.current.han) { chuaNgay(); return; } doi({ gio: g }); dong(); } : undefined}
       onDong={(esc) => { if (esc) { boGo.current = true; dong(); } else thoi(); }}
@@ -177,7 +177,7 @@ export function DongHan({ han, gio, hanMacDinh, hanChon, xong, suaDuoc: suaDuocG
             className="inline-flex min-h-[44px] cursor-pointer items-center appearance-none border-0 bg-transparent p-0 text-sm text-faint sm:min-h-0 tai-cho">{t('Chưa có hạn')}</button>
           : <span className="text-sm text-faint">{t('Chưa có hạn')}</span>}
       {tinh && <span className="text-[13px] tabular-nums">{tinh}</span>}
-      {!noi && !sua && daLuu}
+      {!noi && !khoi && !sua && daLuu}
       {oSua}
     </span>
   );
@@ -187,7 +187,7 @@ export function DongHan({ han, gio, hanMacDinh, hanChon, xong, suaDuoc: suaDuocG
     </span>
   );
   if (gon) return giaTri;
-  if (khoi) return khoi(giaTri);
+  if (khoi) return khoi(giaTri, !sua && daLuu);
   return (
     <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-x-3 border-b pb-3 max-sm:grid-cols-1 max-sm:gap-y-1.5" style={{ borderColor: 'var(--line)' }}>
       <span className="text-[13px] font-medium text-slate-400">{t('Hạn')}</span>

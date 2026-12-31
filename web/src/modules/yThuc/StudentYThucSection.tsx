@@ -28,6 +28,7 @@ import { duongYThucHv, lamMoiYThuc, lamMoiYThucCua, type BaoPhLan, type DongThoi
 import { dich, t } from '@shared/i18n/index.ts';
 import { HanNgan } from '../../ui/hanNgan.ts';
 import { moBuocChung } from './moBuocChung.ts';
+import { xoaViPham } from './DeleteViolationConfirm.tsx';
 import { useKhoiPhucLan } from './khoiPhucLan.ts';
 const BangSosCu = lazyTai(() => import('./BangSosLop.tsx').then((x) => ({ default: x.BangSosCu })));   // chỉ tải khi mở thanh
 const PanelBaoPhTvv = lazyHop(() => import('../congViec/PanelBaoPhTvv.tsx').then((x) => x.PanelBaoPhTvv));
@@ -82,7 +83,7 @@ function KhoiPhoiHop({ coord, ten, truoc }: {
         cuoi={!tom ? <span>{t('{label} việc xong', { label: r.summary.label })}</span>
           : xong ? <span>{lan ? t('Đã báo PH {ngay}', { ngay: ngayNgan(lan.ngay) }) : <ChuBuoc tom={tom} dau />}</span>
           : <><span><ChuBuoc tom={tom} dau /></span><NutBuoc tom={tom} /></>}>
-        <b>{r.nhanDot ?? `Mock Test ${r.attemptNo}`}</b>
+        <b>{r.nhanDot ?? `MT${r.attemptNo}`}</b>
         <span className="hs-yt-hai">
           <span className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1">{vi}{r.sosLevel !== null && <ChipSos muc={r.sosLevel} kyNang={r.kyNangNgan} hienKyNang={false} dot={`MT${r.attemptNo}`} ten={r.studentName} tinh />}</span>
           {lan?.ghiChu && <em>{t('Kết quả: {x}', { x: lan.ghiChu })}</em>}
@@ -178,8 +179,16 @@ export function StudentYThucSection({ studentId, phan, loTrinh, thuong: thuongVa
   const khoiPhuc = async (x: XuLyDong) => { setDangKp(true); try { await khoiPhucLan({ id: x.id, studentId, nhan: x.nhan }); } finally { setDangKp(false); } };
   /* N406 ②: khôi phục vi phạm đã xoá (Thùng rác 30 ngày) — xoá lại được như mọi vi phạm. */
   const khoiPhucVp = async (x: NonNullable<YThucHocVien['daXoa']>[number]) => {
+    const moi = () => { lamMoiYThuc(); invalidate('/thung-rac'); };
     setDangKp(true);
-    try { await api.post(`/thung-rac/${x.thungRacId}/khoi-phuc`); lamMoiYThuc(); invalidate('/thung-rac'); toast.push('ok', t('Đã khôi phục')); }
+    try {
+      const { doiTuongId, xoaLaiDuoc } = await api.post<{ doiTuongId: number; xoaLaiDuoc?: boolean }>(`/thung-rac/${x.thungRacId}/khoi-phuc`);
+      moi();
+      if (!xoaLaiDuoc) { toast.push('ok', t('Đã khôi phục')); return; }
+      toast.hoanTac(t('Đã khôi phục'), () => void xoaViPham(toast, doiTuongId, true, x.thungRacId)
+        .then(() => { moi(); toast.push('ok', t('Đã hoàn tác')); }, (e: any) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'))),
+      { key: `khoi-phuc-vp-${doiTuongId}` });
+    }
     catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); }
     finally { setDangKp(false); }
   };

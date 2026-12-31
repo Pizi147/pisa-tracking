@@ -10,14 +10,15 @@ import { KhoiTuyen, MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import type { TrangThaiBuoc, Tuyen } from '../yThuc/kieu.ts';
 import { KhungPanel, MucDauNgoai, QuayLaiPanel, boChuRoi } from '../../ui/KhungPanel.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
-import { DauQuaHan, GioHan } from '../../ui/Nhan.tsx';
+import { DauQuaHan, GioHan, NhanChoGv } from '../../ui/Nhan.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { Card, Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { ChonLop } from '../../ui/ChonLop.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
-import { MUC_THEO_DOI, chuDuTen, gopLop, mucHan, mucTheoDoi, nhanBacGon, soTheoDoi, tenTheoDoi, tenViecNhom, xepTheoDoi, type MucTd, type TenViecDu } from '@shared/domain/index.ts';
+import { MUC_THEO_DOI, choSuaCua, chuDuTen, gopLop, mucHan, mucTheoDoi, nhanBacGon, soTheoDoi, tenTheoDoi, tenViecNhom, xepTheoDoi, type MucTd, type TenViecDu } from '@shared/domain/index.ts';
 import { soHanGio } from '@shared/domain/hienThiNgay.ts';
 import { boDau } from '@shared/huongDan/kieu.ts';
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { DaiNhom, NhanSos, OViec, docGap, ghiGap, lopCh } from './DanhSachViec.tsx';
 import { DaiChiXem, duongGiaoViec, lamMoiGiaoViec, useGiaoViec, useHn, type LoaiGiao } from './KhoiGiaoViec.tsx';
 import { ThanViec, chanViec } from './KhungViecChung.tsx';
@@ -96,7 +97,7 @@ export function DsTheoDoi({ chon, onMo, onCo, onThieu, nho, cn, khuLoc, onDem, o
   const muc = MUC_THEO_DOI.map(([k, nhan]) => ({ k, nhan, ds: hien.filter((d) => mucCua(d) === k)
     .sort(k === 'da' ? (a, b) => (b.xongLuc ?? '').localeCompare(a.xongLuc ?? '') : (a, b) => xepTheoDoi({ ...a, sos: a.tuyen?.sos }, { ...b, sos: b.tuyen?.sos })) })).filter((m) => m.ds.length > 0);
   const soLoc = data ? soTheoDoi(hien.map(mucCua)) : null, soTat = data ? soTheoDoi(trongCn.map(mucCua)) : null;
-  useEffect(() => { onDem(soLoc === null || soTat === null ? null : { loc: soLoc, tat: soTat }); }, [soLoc, soTat]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onDem(soLoc === null || soTat === null ? null : { loc: soLoc, tat: soTat }); }, [soLoc, soTat, cn, lopLoc, tim]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* Mục mở sẵn nhớ là GẬP, mục gập sẵn nhớ là MỞ (`+`). Đang tìm / lọc lớp: mở hết, gập mở lúc đó chỉ sống theo bộ lọc. Lớp: lớp đầu của Đang phối hợp mở sẵn (chốt ở lần nạp đầu). */
   const khoa = nho ? `pisa.cv.gap.${nho}` : null;
   const [gap, setGap] = useState(() => docGap(khoa));
@@ -185,8 +186,11 @@ function chuDong(d: DongTd): { viec: TenViecDu; nguoi: string; them: string } {
   const ten = soHv(d) || d.classCode || d.dotBc ? tenTheoDoi(d) : { viec: '', dau: null, nhat: null };
   return { viec: d.trangThai === 'bo' ? { ...ten, nhat: [ten.nhat, dich(d.nhanTrangThai)].filter(Boolean).join(' · ') } : ten,
     nguoi: giu.length ? (giu.length > 1 ? t('{n} GV', { n: giu.length }) : giu[0]) : nguoi.join(' · ') || x?.gan?.nguoi || (d.phuTrach && d.trangThai === 'mo' ? dich(d.phuTrach) : ''),
-    them: x?.choSos === 'duyet' ? t('Chờ Head duyệt') : x?.tien && !x.chiConCase && !x.choSos ? `${x.tien.xong}/${x.tien.tong}` : '' };
+    them: choSua(d) ?? (x?.choSos === 'duyet' ? t('Chờ Head duyệt') : x?.tien && !x.chiConCase && !x.choSos ? `${x.tien.xong}/${x.tien.tong}` : '') };
 }
+/** L2-L08: việc đang chờ sửa vi phạm — hạn tạm dừng như ở danh sách Công việc (`DanhSachViec`). */
+const choSua = (d: DongTd): string | null => (d.trangThai === 'mo' && !d.quaHan ? choSuaCua(d.nhanTrangThai) : null);
+const HanTamDung = ({ han }: { han: string | null }) => { const ngayHan = useNgayHan(); return <NhanChoGv title={han ? t('hạn {ngay}', { ngay: ngayHan(han) }) : undefined}>{t('tạm dừng')}</NhanChoGv>; };
 /** Tên HV · "n HV" của lô, của việc cả lớp; không biết HV nào → null. */
 const soHv = (d: DongTd): string | null => d.studentName ?? (d.tenHv?.length === 1 ? d.tenHv[0] : d.tenHv?.length ? t('{n} HV', { n: d.tenHv.length })
   : d.viec?.count ? t('{n} HV', { n: d.viec.count }) : d.tuyen?.khoaLo || d.khungTuyen ? dich(/\d+ HV$/.exec(d.tieuDe)?.[0] ?? '') || null : null);
@@ -222,14 +226,15 @@ function DsDong({ ds, chon, onMo }: { ds: DongTd[]; chon: string | null; onMo: (
   return <>{ra}</>;
 }
 
-/** Dòng gộp "n HV": lớp · "n HV" ˅ · tên việc · người (nhiều người → "n người") · hạn sớm nhất (quá hạn nếu có em quá hạn). `theoLop`: cả lớp, cột Việc ghi số HV mỗi mức SOS, số vi phạm. */
-function DongGop({ ds, bung, onBam, theoLop = false }: { ds: DongTd[]; bung: boolean; onBam: () => void; theoLop?: boolean }) {
+/** Dòng gộp "n HV" (mọi việc của MỘT HV: tên HV, K2-L14): lớp · "n HV" › · tên việc · người (nhiều người → "n người") · hạn sớm nhất (quá hạn nếu có em quá hạn). `theoLop`: cả lớp, cột Việc ghi số HV mỗi mức SOS, số vi phạm. */
+export function DongGop({ ds, bung, onBam, theoLop = false }: { ds: DongTd[]; bung: boolean; onBam: () => void; theoLop?: boolean }) {
   const hn = useHn();
   const ngayHan = useNgayHan();
   const chuEm = ds.map(chuDong), viec = tenViecNhom(chuEm.map((c) => c.viec));
   const nguoi = [...new Set(ds.flatMap((x, i) => (x.trangThai === 'mo' && x.tuyen?.nguoiGiu?.length ? x.tuyen.nguoiGiu : [chuEm[i].nguoi])).filter(Boolean))];
   const pt = nguoi.length > 1 ? t('{n} người', { n: nguoi.length }) : nguoi[0] ?? '';
-  const { han, gio } = ds.reduce((a, x) => (soHanGio(x.han, x.gio, a.han, a.gio) < 0 ? x : a));   // N326
+  const conHan = ds.filter((x) => !choSua(x)), dung = !conHan.length;   // mọi HV đang chờ sửa → cả dòng tạm dừng
+  const { han, gio } = (dung ? ds : conHan).reduce((a, x) => (soHanGio(x.han, x.gio, a.han, a.gio) < 0 ? x : a));   // N326
   const qua = ds.some((x) => x.quaHan);
   const hv = new Set(ds.map((x) => x.studentId ?? x.studentName)), dem = (f: (x: DongTd) => boolean) => ds.filter(f).length;
   const vp = dem((x) => x.tuyen?.loai === 'vi_pham'), muSos = [3, 2, 1].map((m) => [m, dem((x) => x.tuyen?.sos === m)] as const).filter(([, n]) => n > 0);
@@ -239,14 +244,13 @@ function DongGop({ ds, bung, onBam, theoLop = false }: { ds: DongTd[]; bung: boo
     <div onClick={onBam} className="cvA-v">
       <span className="cvA-lop">{ds[0].classCode}</span>
       <span className="cvA-ai"><button type="button" className="cvA-ten" aria-expanded={bung} onClick={(e) => { e.stopPropagation(); onBam(); }}>
-        {theoLop && hv.has(null) ? t('{n} việc', { n: ds.length }) : t('{n} HV', { n: theoLop ? hv.size : ds.length })}
-        <svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3 fill-none stroke-current" strokeWidth={1.6}><path d={bung ? 'M3 7.5L6 4.5 9 7.5' : 'M3 4.5L6 7.5 9 4.5'} /></svg></button></span>
+        <span>{hv.has(null) && theoLop ? t('{n} việc', { n: ds.length }) : hv.size === 1 && ds[0].studentName ? <TenGon ten={ds[0].studentName} /> : t('{n} HV', { n: theoLop ? hv.size : ds.length })}</span><MuiChev noi nho mo={bung} /></button></span>
       {theoLop && khac < ds.length ? <span className="cvA-ct"><span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-dim">
         {muSos.map(([m, n]) => <span key={m} className="inline-flex items-center gap-1.5 tabular-nums"><NhanSos muc={m} />{n}</span>)}
         {vp > 0 && <span className="tabular-nums">{t('Vi phạm {n}', { n: vp })}</span>}{khac > 0 && <span className="tabular-nums">{t('Việc khác {n}', { n: khac })}</span>}</span></span>
         : <span className="cvA-ct" title={chuDuTen(viec) || undefined}><OViec ten={viec} kn={[]} /></span>}
       <span className="cvA-pt" title={nguoi.join(', ') || undefined}><TenGon ten={pt} /></span>
-      <span className={`cvA-hn ${muc === 'xa' ? '' : muc}`}>{han ? <>{muc === 'qua' && <DauQuaHan />}<span>{ngayHan(han)}<GioHan gio={gio} /></span></> : <span className="sr-only">{t('không hạn')}</span>}</span>
+      <span className={`cvA-hn ${dung || muc === 'xa' ? '' : muc}`}>{dung ? <HanTamDung han={han} /> : han ? <>{muc === 'qua' && <DauQuaHan />}<span>{ngayHan(han)}<GioHan gio={gio} /></span></> : <span className="sr-only">{t('không hạn')}</span>}</span>
     </div>
   );
 }
@@ -270,7 +274,7 @@ function DongTheoDoiViec({ d, chon, con = false, onMo }: { d: DongTd; chon: bool
         {chuBac && <span className={`cv-nhan ${bac!.neu ? 'cv-nhan-dk' : 'cv-nhan-bac'}`} title={bac!.neu ? t('Bậc nếu xử lý') : t('Bậc vi phạm')}>{bac!.neu && <span className="sr-only">{t('Bậc nếu xử lý')} </span>}{chuBac}</span>}{d.khan && d.trangThai === 'mo' && <DauKhan />}</span>
       <span className="cvA-ct" title={chuDuTen(viec) || undefined}><OViec ten={viec} kn={d.trangThai === 'mo' ? d.tuyen?.kns ?? [] : []}>{them && <span className="cv-them" data-giu="">{them}</span>}</OViec></span>
       <span className="cvA-pt" title={nguoi || undefined}>{nguoi === t('Chưa có TVV') || nguoi === t('TVV đã nghỉ') ? <span className="font-semibold text-soon">{nguoi}</span> : <TenGon ten={nguoi ?? ''} />}</span>
-      <span className={`cvA-hn ${muc === 'xa' ? '' : muc}`}>{d.trangThai === 'mo' && d.han ? <>{muc === 'qua' && <DauQuaHan />}<span>{ngayHan(d.han)}<GioHan gio={d.gio} /></span></> : d.xongLuc ? <span className="text-faint">{lucVn(d.xongLuc)}</span> : <span className="sr-only">{t('không hạn')}</span>}</span>
+      <span className={`cvA-hn ${muc === 'xa' || choSua(d) ? '' : muc}`}>{choSua(d) ? <HanTamDung han={d.han} /> : d.trangThai === 'mo' && d.han ? <>{muc === 'qua' && <DauQuaHan />}<span>{ngayHan(d.han)}<GioHan gio={d.gio} /></span></> : d.xongLuc ? <span className="text-faint">{lucVn(d.xongLuc)}</span> : <span className="sr-only">{t('không hạn')}</span>}</span>
     </div>
   );
 }

@@ -1,10 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useSession } from '../../lib/session.tsx';
 import { api, invalidate } from '../../lib/api.ts';
 import { MO_CHUONG } from '../../lib/hdNgCanh.ts';
 import { DauViecCongViec } from '../../ui/KhungPanel.tsx';
 import { NUT_DONG } from '../../ui/khungPanelChung.ts';
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { HangTab } from '../../ui/HangTab.tsx';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -41,10 +42,24 @@ const IC_CHECK = 'M3.5 8.5 6.5 11.5 12.5 4.5';
 
 const kyNangCua = (it: WorkItem) => [...new Set((it.con?.length ? it.con : [it]).flatMap((x) => x.kyNang ?? []))];
 
+type PropNhom = { ds: readonly Dong[]; loai: string; muc: MucNhacViec; chon: string | null; xong: ReadonlySet<string>; xo: ReadonlySet<string>; onXo: (khoa: string) => void; onMo: (it: Dong) => void; onDi: () => void };
+/** Các dòng dưới một tên loại. N578: Báo cáo PH cùng kỳ của nhiều lớp = một dòng "n lớp" (`gomNhacViec`), bấm xổ ra từng lớp tại chỗ. */
+export function NhomNhac({ ds, con = false, ...p }: PropNhom & { con?: boolean }) {
+  const { loai, muc, chon, xong, xo, onXo, onMo, onDi } = p;
+  const dong = ds.map((x) => {
+    const lop = x.gopHien ? x.con as readonly Dong[] : null, khoa = `${muc}:${x.key}`, mo = xo.has(khoa);
+    return (
+      <DongViec key={x.key} it={x} loai={loai} muc={muc} chon={chon === x.key} xong={xong.has(x.key)} onMo={() => onMo(x)} onDi={onDi}
+        nhom={lop ? { mo, id: `nv-xo-${khoa}`, onXo: () => onXo(khoa), ds: <NhomNhac {...p} ds={lop} con /> } : undefined} />
+    );
+  });
+  return con ? <>{dong}</> : <ul>{dong}</ul>;
+}
+
 /** Một việc: lớp · HV · kỹ năng · hạn. `loai` = tên nhóm (trình đọc màn hình nghe đủ dòng). Mục Hôm nay chỉ hiện giờ (ngày ở đầu mục). */
-function DongViec({ it, loai, muc, chon, xong, onMo, onDi }: { it: Dong; loai: string; muc: MucNhacViec; chon: boolean; xong: boolean; onMo: () => void; onDi: () => void }) {
+function DongViec({ it, loai, muc, chon, xong, nhom, onMo, onDi }: { it: Dong; loai: string; muc: MucNhacViec; chon: boolean; xong: boolean; /** Dòng "n lớp": bấm là xổ. */ nhom?: { mo: boolean; id: string; onXo: () => void; ds: ReactNode }; onMo: () => void; onDi: () => void }) {
   const { homNay, gioNay } = useNgayNghiepVu();
-  const { lop: ma, chu, ten } = dongNhac(it);
+  const { lop: ma, chu, ten } = dongNhac(it, xong);
   const kn = kyNangCua(it);
   const khan = laKhan(it), tra = !khan && laBiTraLai(it);
   const mau = muc === 'muon' ? 'text-late' : laGanHan(it, homNay) ? 'text-soon' : 'text-dim';
@@ -58,12 +73,14 @@ function DongViec({ it, loai, muc, chon, xong, onMo, onDi }: { it: Dong; loai: s
         {tra && <span className="nv-nhan tra"><Ic d={IC_TRA} />{t('Bị trả lại')}</span>}
       </span>
       {kn.length > 0 && <span className="cv-kn-nhom">{kn.map((k) => <span key={k} className="cv-kn">{k}</span>)}</span>}
-      {xong ? <span className="han ok">✓ {t('Xong')}</span> : it.due && (
+      {nhom && <span className={muc === 'nay' && !it.gio ? 'han' : 'cv-kn-nhom'}><MuiChev noi nho mo={nhom.mo} /></span>}
+      {xong ? <span className="han ok">✓ {t('Xong')}</span> : it.due && !(nhom && muc === 'nay' && !it.gio) && (
         <span className={`han ${mau}`}>{muc === 'nay' ? it.gio : <>{ngayNgan(it.due)}{it.gio && <small>{it.gio}</small>}</>}</span>
       )}
     </>
   );
   const lop = `nv-dong${ma ? '' : ' tay'}${chon ? ' chon' : ''}${xong ? ' xong' : ''}`;
+  if (nhom) return <li><button type="button" className={lop} aria-expanded={nhom.mo} aria-controls={nhom.mo ? nhom.id : undefined} onClick={nhom.onXo}>{than}</button>{nhom.mo && <ul id={nhom.id} className="nv-con">{nhom.ds}</ul>}</li>;
   /* Làm tại chỗ → panel ngay trên trang; còn lại → trang của việc (cùng luật Công việc — `duongDoiTrang`). */
   if (lamTaiCho(it)) return <li><button type="button" className={lop} aria-current={chon || undefined} onClick={onMo}>{than}</button></li>;
   return <li><Link to={duongDoiTrang(it)} className={lop} onClick={onDi}>{than}</Link></li>;
@@ -78,6 +95,9 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
   const [viec, setViec] = useState<Dong | null>(null);
   /** Việc vừa làm xong trong lần mở hộp: dòng giữ chỗ "✓ Xong" (danh sách mới đã bỏ nó) tới khi đóng hộp. */
   const [xong, setXong] = useState<Map<string, { it: Dong; muc: MucNhacViec }>>(new Map());
+  /** Dòng "n lớp" đang xổ (`{mục}:{khoá dòng}`). */
+  const [xo, setXo] = useState<ReadonlySet<string>>(new Set());
+  const doiXo = (k: string) => setXo((s) => { const m = new Set(s); if (!m.delete(k)) m.add(k); return m; });
   const nut = useRef<HTMLButtonElement>(null);
   const hop = useRef<HTMLDivElement>(null);
   const idTab = useId();
@@ -166,7 +186,7 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
   };
 
   if (!nav?.work || !dong) return null;
-  const muon = so('muon');
+  const muon = so('muon'), daXong = new Set(xong.keys());
   const sr = tong ? t('Nhắc việc, {n} việc', { n: tong }) + (muon ? t(', {n} muộn', { n: muon }) : '') : t('Nhắc việc, không có việc gấp');
   const soTab: Record<Tab, number> = { qt: so('nay') + muon + so('toi'), nay: so('nay'), muon };
   /* Quan trọng = ba mục có đầu mục (mục rỗng ẩn); Hôm nay / Muộn = đúng mục đó, không đầu mục. */
@@ -221,14 +241,10 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
                     </Link>
                   </div>
                 )}
-                {gomNhacViec(muc[m]).map((g) => (
+                {gomNhacViec(muc[m], homNay, daXong).map((g) => (
                   <div key={g.ten} className="nv-nhom">
                     <h4>{g.ten}</h4>
-                    <ul>
-                      {g.ds.map((x) => (
-                        <DongViec key={x.key} it={x} loai={g.ten} muc={m} chon={viec?.key === x.key} xong={xong.has(x.key)} onMo={() => setViec(x)} onDi={() => dongHop(false)} />
-                      ))}
-                    </ul>
+                    <NhomNhac ds={g.ds} loai={g.ten} muc={m} chon={viec?.key ?? null} xong={daXong} xo={xo} onXo={doiXo} onMo={setViec} onDi={() => dongHop(false)} />
                   </div>
                 ))}
               </section>

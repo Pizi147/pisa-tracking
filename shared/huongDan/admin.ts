@@ -269,7 +269,7 @@ export const HD_ADMIN: HuongDan = {
       id: 'ho-so-lop', ten: 'Hồ sơ lớp', duong: ['/hoc-vien/lop'],
       dangO: { cau: 'Một lớp: HV, điểm Mock Test của lớp, Báo cáo PH.', truoc: { chu: 'Danh sách học sinh', duong: HV } },
       muc: [
-        { id: 'ad-lop-xem', ten: 'Xem lớp', buoc: ['Tab <b>Học viên</b>: bảng HV của lớp.', 'Cuối trang: <b>Điểm Mock Test của lớp</b>.'] },
+        { id: 'ad-lop-xem', ten: 'Xem lớp', buoc: ['Tab <b>Học viên</b>: bảng HV của lớp.', 'Cuối trang: <b>Điểm Test của lớp</b> (lớp thường); lớp Fast Track xem tab <b>Mock Test</b>.'] },
         { id: 'ad-lop-sua-lich', viec: 'sua-lich-lop', ten: 'Sửa thông tin, lịch lớp', buoc: ['<b>⋯ › Thông tin lớp</b>: số lớp, chương trình, tuần khai giảng; lớp thường thêm Progress, Final.'] },
         { id: 'ad-lop-them-hv', viec: 'them-hv', ten: 'Thêm học viên', buoc: ['<b>⋯ › + Học viên</b>: thêm HV vào lớp (dán Excel được).'] },
         { id: 'ad-lop-sua', viec: 'sua-hv', ten: 'Sửa thông tin cả lớp', buoc: ['<b>⋯ › Sửa thông tin học viên</b>: bảng cả lớp, sửa nhiều HV một lần.'] },

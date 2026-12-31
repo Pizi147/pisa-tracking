@@ -40,7 +40,7 @@ export const EN_DOT37B = {
   'Lần xử lý không còn hiệu lực — chỉ xem.': 'This action is no longer in effect — view only.',
   'Lần xử lý đã thu hồi — chỉ xem.': 'This action was withdrawn — view only.',
   'Chỉ sửa ngày / người / mô tả của lần xử lý đã thực hiện — đề xuất đang chờ thì sửa ở thẻ Chờ duyệt.': 'Only the date / person / description of a completed action can be edited — edit a pending proposal on its Approvals card.',
-  'Chỉ GVCN của học viên, người giữ việc Xử lý vi phạm hoặc Head sửa được mô tả này.': 'Only the student’s homeroom teacher, the holder of the incident-handling task or a Head can edit this description.',
+  'Chỉ GVCN của học viên, người giữ việc Xử lý vi phạm hoặc Head sửa được mô tả này.': 'Only the student’s core teacher, the holder of the incident-handling task or a Head can edit this description.',
   'Danh sách tệp bỏ không hợp lệ.': 'The list of files to remove is invalid.',
   'Một tệp bỏ không thuộc vi phạm trong đợt — mở lại panel.': 'A file to remove does not belong to these incidents — reopen the panel.',
   'Không tìm thấy lộ trình của học viên này': 'This student’s pathway was not found',
@@ -58,7 +58,7 @@ export const EN_DOT37B = {
   'Đề xuất này không còn chờ Head duyệt.': 'This proposal is no longer waiting for Head approval.',
   'Đề xuất này không còn chờ Head duyệt — mở lại.': 'This proposal is no longer waiting for Head approval — reopen it.',
   'Chỉ xoá được đề xuất chưa gửi.': 'Only unsent proposals can be deleted.',
-  'Bậc HV đã đổi sau khi gửi đề xuất (GVCN sửa cấp bậc) — từ chối để GVCN đề xuất lại theo bậc mới.': 'The student’s level changed after the proposal was sent (the homeroom teacher edited it) — reject it so they can propose again from the new level.',
+  'Bậc HV đã đổi sau khi gửi đề xuất (GVCN sửa cấp bậc) — từ chối để GVCN đề xuất lại theo bậc mới.': 'The student’s level changed after the proposal was sent (the core teacher edited it) — reject it so they can propose again from the new level.',
 
   // Thu hồi, Hoàn tác lần xử lý
   'Quá thời gian Hoàn tác — sửa lại lần xử lý.': 'Undo time has passed — edit the action instead.',
@@ -71,7 +71,6 @@ export const EN_DOT37B = {
   'Quá thời gian Hoàn tác — thu hồi lại lần xử lý nếu cần.': 'Undo time has passed — revoke the action again if needed.',
   'Lần xử lý này vừa được cập nhật — mở lại.': 'This action was just updated — reopen it.',
   'Lần xử lý này không còn để thu hồi. Danh sách đã được làm mới.': 'This action can no longer be revoked. The list has been refreshed.',
-  'Vi phạm của lần này đã nằm trong một lần xử lý mới hơn — rút các vi phạm đó khỏi lần mới (Sửa vi phạm ở lần đó) rồi huỷ quyết định.': 'This action’s incidents are now in a newer action — take them out of the newer one (Edit incident there), then cancel the decision.',
   'Lần xử lý này đã qua Head duyệt — không Hoàn tác nhanh được, dùng Thu hồi… ở lần xử lý.': 'This action was approved by a Head — quick Undo is not possible, use Revoke… on the action.',
   'Chỉ người vừa lưu lần xử lý Hoàn tác được — dùng Thu hồi… ở lần xử lý.': 'Only the person who just saved the action can undo it — use Revoke… on the action.',
   'Quá thời gian Hoàn tác — dùng Thu hồi… ở lần xử lý.': 'Undo time has passed — use Revoke… on the action.',
@@ -87,14 +86,14 @@ export const EN_DOT37B = {
   'Chọn một vi phạm hoặc một lần xử lý để trả lại.': 'Pick an incident or an action to send back.',
   'Vi phạm / lần xử lý không hợp lệ.': 'Invalid incident / action.',
   'Chỉ TVV, CX hoặc Head của HV trả lại được cả lần xử lý.': 'Only the student’s consultant, CX or Head can send a whole action back.',
-  'Chỉ GVCN, TVV, CX hoặc Head của HV trả lại được vi phạm.': 'Only the student’s homeroom teacher, consultant, CX or Head can send an incident back.',
+  'Chỉ GVCN, TVV, CX hoặc Head của HV trả lại được vi phạm.': 'Only the student’s core teacher, consultant, CX or Head can send an incident back.',
   'Vi phạm này do bạn ghi: sửa hoặc xoá trực tiếp.': 'You recorded this incident: edit or delete it directly.',
   'Người ghi vi phạm này không còn làm ở chi nhánh: sửa hoặc xoá trực tiếp.': 'The person who recorded this incident no longer works at the branch: edit or delete it directly.',
   'Yêu cầu đã được rút — mở lại để xem.': 'The request was withdrawn — reopen it to see.',
   'Quá thời gian Hoàn tác — dùng Rút yêu cầu.': 'Undo time has passed — use Withdraw request.',
   'Yêu cầu vừa được cập nhật — mở lại để xem.': 'The request was just updated — reopen it to see.',
   'Chỉ người gửi, TVV, CX hoặc Head của HV rút được yêu cầu.': 'Only the sender, the student’s consultant, CX or Head can withdraw the request.',
-  'Chỉ người nhận việc, GVCN lớp HV đang học hoặc Head xử lý được yêu cầu trả lại.': 'Only the assignee, the student’s homeroom teacher or a Head can handle a send-back request.',
+  'Chỉ người nhận việc, GVCN lớp HV đang học hoặc Head xử lý được yêu cầu trả lại.': 'Only the assignee, the student’s core teacher or a Head can handle a send-back request.',
 
   // Tình hình học tập
   'Chỉ TVV hoặc Head của HV hỏi được tình hình học tập.': 'Only the student’s consultant or Head can ask for a learning update.',
@@ -116,7 +115,7 @@ export const EN_DOT37B = {
   // Đề nghị bỏ việc
   'Chỉ đề nghị bỏ được việc Trao đổi với PH đang mở.': 'Only an open parent call task can be requested to drop.',
   'Việc đã xong — đề nghị bỏ không còn hiệu lực.': 'The task is done — the drop request no longer applies.',
-  'Bước đã đổi sau khi duyệt — không huỷ quyết định được; GVCN Khôi phục ở việc nếu cần.': 'The step changed after approval — the decision cannot be cancelled; the homeroom teacher can Restore it on the task if needed.',
+  'Bước đã đổi sau khi duyệt — không huỷ quyết định được; GVCN Khôi phục ở việc nếu cần.': 'The step changed after approval — the decision cannot be cancelled; the core teacher can Restore it on the task if needed.',
   'Bước đã đổi sau khi từ chối — không huỷ quyết định được.': 'The step changed after rejection — the decision cannot be cancelled.',
   'Hạn bước đã sửa sau khi từ chối — sửa hạn trực tiếp ở việc.': 'The step’s due date was edited after rejection — change it directly on the task.',
 } satisfies Record<string, Dich>;

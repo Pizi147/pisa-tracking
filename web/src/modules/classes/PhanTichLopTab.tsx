@@ -68,12 +68,12 @@ function BangKyNangLop({ d, ft, tenKn, classId, daKetThuc, muon, onDaLuu }: { d:
   const [mo, setMo] = useState<string | null>(coDong(muon) ? muon : d.yeuNhat);
   useEffect(() => { if (coDong(muon)) document.getElementById(`pt-lop-${muon}`)?.scrollIntoView({ block: 'center' }); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const cot: CotBang[] = [
-    { key: 'kn', nhan: ft ? t('Kỹ năng') : t('Môn'), kieu: 'ten', rong: 173 },
-    { key: 'duoi', nhan: t('Dưới kỳ vọng'), kieu: 'chu', rong: ft ? 113 : 125 },
-    { key: 'nhom', nhan: t('Nhóm nguyên nhân'), kieu: 'chu', rong: ft ? 242 : 230 },
-    { key: 'pa', nhan: t('Phương án'), kieu: 'chu', rong: 217 },
-    { key: 'sau', nhan: t('Kết quả sau PA'), kieu: 'chu', rong: 125 },
-    { key: 'doi', nhan: ft ? t('So với MT trước') : t('So với bài trước'), kieu: 'chu', rong: 130 },
+    { key: 'kn', nhan: ft ? t('Kỹ năng') : t('Môn'), kieu: 'ten', rong: 157 },
+    { key: 'duoi', nhan: t('Dưới kỳ vọng'), kieu: 'chu', rong: ft ? 107 : 119 },
+    { key: 'nhom', nhan: t('Nhóm nguyên nhân'), kieu: 'chu', rong: ft ? 214 : 202 },
+    { key: 'pa', nhan: t('Phương án'), kieu: 'chu', rong: 189 },
+    { key: 'sau', nhan: t('Kết quả sau PA'), kieu: 'chu', rong: 115 },
+    { key: 'doi', nhan: ft ? t('So với MT trước') : t('So với bài trước'), kieu: 'chu', rong: 120 },
   ];
   const cho = ft ? t('Chờ MT') : t('Chờ điểm');
   const diem = (v: number | null) => (v === null ? '–' : ft ? fmtBand(v) : `${Math.round(v)} %`);

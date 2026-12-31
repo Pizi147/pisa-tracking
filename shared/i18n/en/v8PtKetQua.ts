@@ -17,8 +17,8 @@ export const EN_V8_PT_KET_QUA = {
   'KV': 'Exp.',
   'Lượt thi': 'Exam attempts',
   'Bước tiếp chưa chọn': 'Next step not chosen',
-  'chọn ở Sau thi (TVV)': 'chosen in After exam (counsellor)',
+  'chọn ở Sau thi (TVV)': 'chosen in After exam (consultant)',
   'theo lớp → ngày thi': 'by class → exam date',
   'Đạt Target: OVR ≥ Target, tính lúc nhập kết quả.': 'Target reached: OVR ≥ Target, worked out when the result is entered.',
-  'Bước tiếp chọn ở Sau thi (Công việc TVV / hồ sơ HV); ở đây chỉ xem.': 'The next step is chosen in After exam (counsellor Tasks / student profile); view only here.',
+  'Bước tiếp chọn ở Sau thi (Công việc TVV / hồ sơ HV); ở đây chỉ xem.': 'The next step is chosen in After exam (consultant Tasks / student profile); view only here.',
 } satisfies Record<string, Dich>;

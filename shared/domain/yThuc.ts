@@ -82,7 +82,7 @@ export const TOI_DA_EM_GHI_VI_PHAM = 60;
 
 export function kiemTenViPham(text: unknown): string | null {
   const n = String(text ?? '').trim().length;
-  if (n === 0) return t('Ghi vi phạm');
+  if (n === 0) return t('Nhập vi phạm');   // Đợt 71i3: câu báo, không trùng tên nút "Ghi vi phạm"
   if (n < VI_PHAM_TEN_TOI_THIEU) return t('Cần ít nhất {VI_PHAM_TEN_TOI_THIEU} ký tự (đang có {n})', { VI_PHAM_TEN_TOI_THIEU, n });
   if (n > VI_PHAM_TEN_TOI_DA) return t('Tối đa {VI_PHAM_TEN_TOI_DA} ký tự (đang có {n})', { VI_PHAM_TEN_TOI_DA, n });
   return null;

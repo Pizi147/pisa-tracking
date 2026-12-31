@@ -97,7 +97,10 @@ function mau(): Mau[] {
     });
 }
 function theoMau(s: string): string | null {
+  const nhieuDong = s.includes('\n');
   for (const m of mau()) {
+    /* Đợt 71i3: mẫu một dòng không được nuốt cả đoạn nhiều dòng ("{ai} báo PH …" ăn luôn các gạch đầu dòng phía trên). */
+    if (nhieuDong && !m.khoa.includes('\n')) continue;
     const r = m.re.exec(s);
     if (!r) continue;
     const b: Bien = {};
@@ -116,7 +119,7 @@ function dichTho(s: string): string {
   if (typeof e === 'string') return e;
   const co = daDich.get(s);
   if (co !== undefined) return co;
-  const ra = typeof e === 'function' ? e({}) : theoMau(s) ?? tach(s, ' · ') ?? (RE_DAU.test(s) ? tach(s, ' — ') : null) ?? s;
+  const ra = typeof e === 'function' ? e({}) : theoMau(s) ?? tach(s, '\n') ?? tach(s, ' · ') ?? (RE_DAU.test(s) ? tach(s, ' — ') : null) ?? s;
   daDich.set(s, ra);
   return ra;
 }

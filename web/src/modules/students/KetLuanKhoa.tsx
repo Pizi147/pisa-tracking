@@ -9,7 +9,7 @@ import { useLoiForm } from '../../ui/loiForm.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { chuPtMiniTest, tyLeMiniTest } from '../cases/miniTestCau.ts';
-import { REGULAR_SKILLS, mocThuong, tutorHvMacDinh, nguongMiniTest, chuHopKetLuan, dsLoi, duongLoTrinhLop, ngay, tenMon, tenMonNgan, type GoiYCuoiKhoa } from '@shared/domain/index.ts';
+import { tenLoaiPa, REGULAR_SKILLS, mocThuong, tutorHvMacDinh, nguongMiniTest, chuHopKetLuan, dsLoi, duongLoTrinhLop, ngay, tenMon, tenMonNgan, type GoiYCuoiKhoa } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
 /** `studentProfile().cuoiKhoa` — cùng hình với `EmCuoiKhoa` của máy chủ. */
@@ -184,8 +184,8 @@ export function PanelKhongDat({ studentId, studentName, lop, ct, monTruot, ban: 
         </div>
         {lf.loiCua(loi, 'nguyen-nhan') && <span className="mt-1 block text-xs text-late">{lf.loiCua(loi, 'nguyen-nhan')}</span>}
         <p className="m-0 mt-1 text-xs text-slate-500">
-          {nn === 'trung_tam' ? t('Sau khi HV sang Fast Track: mỗi kỹ năng một Case + PA Tutor {n} buổi.', { n: mocThuong().khongDatKyVong.tutor })
-            : nn === 'hoc_sinh' ? t('Sau khi HV sang Fast Track: mỗi kỹ năng một Case + PA Tutor {n} buổi.', { n: tutorHvMacDinh() }) :t('Trung tâm chưa dạy đủ hay học viên chưa theo kịp?')}
+          {nn === 'trung_tam' ? t('Sau khi HV sang Fast Track: mỗi kỹ năng một Case + PA {pa} {n} buổi.', { pa: tenLoaiPa('tutor'), n: mocThuong().khongDatKyVong.tutor })
+            : nn === 'hoc_sinh' ? t('Sau khi HV sang Fast Track: mỗi kỹ năng một Case + PA {pa} {n} buổi.', { pa: tenLoaiPa('tutor'), n: tutorHvMacDinh() }) :t('Trung tâm chưa dạy đủ hay học viên chưa theo kịp?')}
         </p>
       </Khoi>
       {nn === 'trung_tam' && (

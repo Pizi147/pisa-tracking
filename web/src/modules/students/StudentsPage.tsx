@@ -15,6 +15,7 @@ import { CHIP_SOS, ChipBadgeLop, Nhan, lopSos } from '../../ui/Nhan.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
 import { lamTaiCho } from '../congViec/lamTaiCho.ts';
 import { TenGiaoVien } from '../classes/TenGiaoVien.tsx';
+import { GvcnLop } from '../../ui/GvcnLop.tsx';
 import { chuDen } from '../classes/HvCu.tsx';
 import { PhanTrang, usePhanTrang } from '../../ui/PhanTrang.tsx';
 import { ChonLop, nhomLopToi, phuLop } from '../../ui/ChonLop.tsx';
@@ -821,7 +822,7 @@ function nhoKhung(k: Khung) { try { sessionStorage.setItem(KHOA_KHUNG, k); } cat
 const tenNgan = (ten: string) => { const w = ten.trim().split(/\s+/); return w.length < 2 ? ten : `${w.slice(0, -1).map((x) => `${x[0]}.`).join(' ')} ${w[w.length - 1]}`; };
 
 /** Chủ SP 29/12: nhãn GVCN đậm, tên GV viết gọn, màu nhẹ (tên đủ khi rê chuột). */
-const GvcnLop = ({ id, name }: { id: number | null; name: string }) => <span className="gvcn-lop" title={name}><b>{t('GVCN')}</b> <TenGiaoVien id={id} ten={tenGon(name)} /></span>;
+const GvcnCoHoSo = ({ id, name }: { id: number | null; name: string }) => <GvcnLop name={name}><TenGiaoVien id={id} ten={tenGon(name)} /></GvcnLop>;
 
 /**
  * HÀNG LỚP (khung v75, N494 mục 9 ②): chỉ thông tin căn bản — mã lớp (link Hồ sơ Lớp) · n HV (đang lọc: "3/7 HV") · GVCN · SOS · thiếu gì của lớp · Chờ duyệt (người duyệt) · ⋯.
@@ -840,7 +841,7 @@ function DauLop({ lop, ten, n, sos, tiep, vai, dsLop, onThemHocVien, onSos }: {
         : <span className="hvl-ma">{ten ?? t('Chưa xếp lớp')}</span>}</span>
       <span className="hl-o whitespace-nowrap tabular-nums">{day && n < day.studentCount ? `${n}/${t('{n} HV', { n: day.studentCount })}` : t('{n} HV', { n })}{tiep && <i> {t('tiếp')}</i>}</span>
       <span className="hl-o">{day?.gvcn && <>
-        <span className="hvl-gvcn max-sm:hidden"><GvcnLop {...day.gvcn} /></span>
+        <span className="hvl-gvcn max-sm:hidden"><GvcnCoHoSo {...day.gvcn} /></span>
         {/* 375 (mockup): "7 HV · N. H. Dũng" — họ, đệm viết tắt. */}
         <span className="sm:hidden [&_.ten-ho-so]:font-normal">· <TenGiaoVien id={day.gvcn.id} ten={tenNgan(day.gvcn.name)} /></span>
       </>}</span>
@@ -879,7 +880,7 @@ function LopTungDay({ ds }: { ds: TrangHocVienLop['lopChiXem'] }) {
           <span className="hl-o" />
           <span className="hl-o"><Link to={`/hoc-vien/lop/${l.id}`} className="ten-ho-so khong-mui text-[14px]">{l.code}</Link></span>
           <span className="hl-o whitespace-nowrap text-[13px] tabular-nums">{t('{n} HV', { n: l.soHv })}</span>
-          <span className="hl-o text-[13px]">{l.gvcn && <GvcnLop {...l.gvcn} />}</span>
+          <span className="hl-o text-[13px]">{l.gvcn && <GvcnCoHoSo {...l.gvcn} />}</span>
           <span className="hl-o whitespace-nowrap text-[13px] tabular-nums">{chuDen(l.den)}</span>
         </div>
       ))}
@@ -899,7 +900,7 @@ function DaiLop({ lop, vai, soViecQuaHan, dsLop, onThemHocVien, onBo }: {
     <div className="card flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2" aria-label={t('Lớp {lop}', { lop: lop.code })}>
       <Link to={`/hoc-vien/lop/${lop.id}`} state={{ ds: dsLop }} className="ten-ho-so khong-mui font-bold">{lop.code}</Link>
       <span className="min-w-0 text-xs text-slate-400">
-        {chuLop}{lop.gvcn && <> · <GvcnLop {...lop.gvcn} /></>}
+        {chuLop}{lop.gvcn && <> · <GvcnCoHoSo {...lop.gvcn} /></>}
       </span>
       <NhanLop lop={lop} vai={vai} soViecQuaHan={soViecQuaHan} />
       <span className="ml-auto flex items-center gap-2">

@@ -8,7 +8,7 @@ export const EN_LO_TRINH_HV = {
   'Lớp thường đi theo chương trình — đổi bằng Chuyển lớp.': 'Regular classes follow their programme — change it with Transfer class.',
   'Lộ trình đã kết thúc — không đổi lộ trình.': 'This pathway has ended — it cannot be changed.',
   'Lộ trình "Khác" mở ở Bước tiếp › Lộ trình mới.': 'The "Other" pathway is opened from Next step › New pathway.',
-  'Chỉ Head, Admin, GVCN hoặc TVV của HV đổi được lộ trình.': "Only Heads, Admins, the student's homeroom teacher or consultant can change the pathway.",
+  'Chỉ Head, Admin, GVCN hoặc TVV của HV đổi được lộ trình.': "Only Heads, Admins, the student's core teacher or consultant can change the pathway.",
   /* #9 lộ trình theo HV tới cùng (bản rà 11/11). */
   'Lịch MT': 'MT schedule',
   'Bước tiếp…': 'Next step…',

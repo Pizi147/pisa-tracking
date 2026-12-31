@@ -232,7 +232,7 @@ const HD_QL_DAY: HuongDan = {
       xong: 'Mọi HV có kết quả.',
       sai: 'Bấm kết quả đã chốt, <b>Sửa</b>.',
       khongDuoc: ['MT0 đạt mốc: HV tự Đạt.'],
-      sau: 'Không đạt · Trung tâm: mỗi kỹ năng một Case + Tutor.',
+      sau: 'Không đạt · Trung tâm: mỗi kỹ năng một Case + Kèm 1-1 với GV.',
       tuKhac: ['kỳ vọng', 'kết quả đầu ra', 'mt0', 'exit result', 'lên ft'],
     },
     {
@@ -339,7 +339,7 @@ const HD_QL_DAY: HuongDan = {
     {
       id: 'phan-tich', ten: 'Xem thống kê theo kỳ, xuất Excel', nhom: 'khac',
       loiChinh: { man: 'phan-tich', chu: 'Phân tích', duong: '/phan-tich', chi: { hd: 'pt-goc', duong: '/phan-tich', chu: 'Chọn tab ở hàng này.' } },
-      buoc: ['Mở <b>Phân tích</b>, chọn tab: <b>Chi nhánh</b> (mặc định một tháng) · <b>Thi thật</b> · <b>SOS</b> (mặc định 3 tháng) · <b>Giáo viên</b> · <b>Ý thức</b> (mặc định 2 tuần).',
+      buoc: ['Mở <b>Phân tích</b>, chọn tab: <b>Chi nhánh</b> (mặc định một tháng) · <b>Thi thật</b> (mặc định một tháng) · <b>SOS</b> (mặc định 3 tháng) · <b>Giáo viên</b> · <b>Ý thức</b> (mặc định 2 tuần) · <b>Bảng vận hành</b> (mặc định một tháng).',
         'Đổi khoảng ở <b>Từ tuần</b> → <b>Đến tuần</b> hoặc <b>Toàn bộ</b>; bấm số mở danh sách tại trang.',
         '<b>Xuất Excel</b> ở mọi tab (file đã định dạng sẵn); <b>In</b> ra A4 ngang ở tab Chi nhánh.'],
       tuKhac: ['thống kê', 'báo cáo', 'in', 'excel', 'kck', 'thi thật', 'analytics', 'report'],
@@ -458,7 +458,7 @@ const HD_QL_DAY: HuongDan = {
       muc: [
         { id: 'ql-pt-goc', viec: 'phan-tich', ten: 'Sáu tab phân tích', buoc: ['<b>Chi nhánh</b> (mặc định): số to để trình chiếu, bảng theo lớp; <b>In</b> ra A4 ngang.', '<b>Thi thật</b> (Đạt Target, Tổng thể; KCK chỉ ở danh sách) · <b>SOS</b> (lớp thường ghi <b>Test</b>) · <b>Giáo viên</b> (Hành chính | Học thuật) · <b>Ý thức</b> · <b>Bảng vận hành</b> (việc chưa xong, quá hạn theo người).'],
           chi: { hd: 'pt-goc', duong: '/phan-tich', chu: 'Chọn tab ở hàng này.' } },
-        { id: 'ql-pt-thoi-gian', ten: 'Khoảng thời gian', buoc: ['<b>Từ tuần</b> → <b>Đến tuần</b> cho mọi tab (Chi nhánh một tháng, SOS 3 tháng, tab khác 2 tuần), thêm <b>Toàn bộ</b> · <b>Chọn khoảng tuần</b>.', 'Hàng lọc giống nhau ở mọi tab; ô không dùng ở tab đó mờ đi (điện thoại: ẩn).', 'Bảng dài: 10 dòng một trang, chọn 20 / 50 ở đầu hoặc cuối bảng.'],
+        { id: 'ql-pt-thoi-gian', ten: 'Khoảng thời gian', buoc: ['<b>Từ tuần</b> → <b>Đến tuần</b> cho mọi tab (Chi nhánh, Thi thật, Bảng vận hành một tháng; SOS 3 tháng; tab khác 2 tuần), thêm <b>Toàn bộ</b> · <b>Chọn khoảng tuần</b>.', 'Hàng lọc giống nhau ở mọi tab; ô không dùng ở tab đó mờ đi (điện thoại: ẩn).', 'Bảng dài: 10 dòng một trang, chọn 20 / 50 ở đầu hoặc cuối bảng.'],
           chi: { hd: 'pt-thoi-gian', duong: '/phan-tich', chu: 'Đổi khoảng cho mọi tab ở đây.' } },
         { id: 'ql-pt-chua-lam', ten: 'Giáo viên · Quá hạn', buoc: ['Tab <b>Giáo viên</b>: bấm số ở ô <b>Quá hạn</b> xem bài / việc theo GV.', '<b>Tìm GV</b>: gõ để lọc bảng, hoặc chọn một GV.'] },
         { id: 'ql-pt-sap-thi', ten: 'Thi thật · Sắp thi còn SOS', buoc: ['Tab <b>Thi thật</b>: ô <b>Sắp thi · tới hết T… · còn SOS</b> = HV thi tháng này / tháng sau mà còn SOS.', 'Bấm số hoặc chip <b>SOS 1 · 2 · 3</b>: danh sách HV (lớp · lịch thi · SOS · TVV) ngay tại trang.'] },
@@ -490,7 +490,7 @@ const HD_QL_DAY: HuongDan = {
         { id: 'lop-luu-tru', viec: 'luu-tru', ten: 'Tạm dừng, kết thúc nhiều HV', buoc: ['<b>Chọn nhiều học viên</b> › <b>Tạm dừng / Kết thúc học</b>.', 'Xem lại ở <b>Danh sách học sinh</b> › <b>Lưu trữ ›</b> (đầu trang).'] },
         { id: 'lop-lich-su', viec: 'lich-su', ten: 'Xem Lịch sử', buoc: ['<b>⋯ › Lịch sử</b>: thông tin lớp, tiến độ, phân công; <b>⋯ › Lịch sử góp ý tuần</b>: góp ý cũ.', 'Mỗi lần lưu một mục: ai · lúc · nguồn · lý do · trước → sau.'] },
         { id: 'lop-ky-vong', viec: 'ky-vong', ten: 'Kết quả đầu ra lên FT', buoc: ['Lớp FT › <b>Học viên</b> › <b>Kết quả đầu ra</b>: bấm <b>Chốt…</b> ở ô Kết quả đầu ra.', 'MT0 đạt mốc chương trình (FOU 4 · BE 4 · ELE 4.5) thì HV <b>tự Đạt</b>, không cần chốt; Không đạt bị tắt.'] },
-        { id: 'lop-chot', viec: 'chot-lo-trinh', ten: 'Cuối khoá lớp thường', buoc: ['<b>⋯ › Cuối khoá…</b>: chọn Bước tiếp, Lớp mới, Tuần rồi bấm <b>Chốt</b> ở dòng HV. Tích HV cần chốt một lần rồi bấm <b>Chốt</b> ở hàng đầu; HV không tích thì vẫn Chưa chốt.', 'Chốt trước Final được. Bổ trợ Final và Xét lại lộ trình tự sinh khi có Final.', 'Lên FT (Final từ 04/01/27): điền sẵn vào FT tuần thứ hai sau Final. MT0 ở tuần trước tuần vào FT; vào ngay tuần sau Final thì cùng tuần.', 'Lên FT: không đạt MT0 do Trung tâm → Case + Tutor; do HV → ghi PA + Case Tutor.', 'Lớp cũ có phiếu bàn giao; lớp tự vào Lưu trữ khi hết HV, đủ Báo cáo PH và điểm.'] },
+        { id: 'lop-chot', viec: 'chot-lo-trinh', ten: 'Cuối khoá lớp thường', buoc: ['<b>⋯ › Cuối khoá…</b>: chọn Bước tiếp, Lớp mới, Tuần rồi bấm <b>Chốt</b> ở dòng HV. Tích HV cần chốt một lần rồi bấm <b>Chốt</b> ở hàng đầu; HV không tích thì vẫn Chưa chốt.', 'Chốt trước Final được. Bổ trợ Final và Xét lại lộ trình tự sinh khi có Final.', 'Lên FT (Final từ 04/01/27): điền sẵn vào FT tuần thứ hai sau Final. MT0 ở tuần trước tuần vào FT; vào ngay tuần sau Final thì cùng tuần.', 'Lên FT: không đạt MT0 do Trung tâm → Case + Kèm 1-1 với GV; do HV → ghi PA + Case Kèm 1-1 với GV.', 'Lớp cũ có phiếu bàn giao; lớp tự vào Lưu trữ khi hết HV, đủ Báo cáo PH và điểm.'] },
         { id: 'lop-vi-pham', viec: 'vi-pham', ten: 'Ghi vi phạm', buoc: ['Tab <b>Ý thức - Vi phạm</b> › <b>+ Vi phạm</b>, hoặc <b>⋯</b> ở dòng HV.', 'Chọn HV, điền từng dòng, <b>Lưu vi phạm</b>.'] },
         { id: 'lop-xu-ly', viec: 'xu-ly-vi-pham', ten: 'Xử lý vi phạm', buoc: ['Tab <b>Ý thức - Vi phạm</b>, bảng <b>Cần làm</b>: bấm HV cần xử lý.', 'Hoặc <b>⋯</b> ở dòng HV › <b>Xác nhận xử lý</b>.'] },
         { id: 'lop-ban-giao', viec: 'ban-giao', ten: 'Bàn giao khi HV chuyển lớp', buoc: ['Dải <b>Bàn giao</b> trên đầu hồ sơ lớp → <b>Mở phiếu</b>.', 'GVCN lớp cũ viết nhận xét chung, GVBM mỗi môn một dòng; Head viết được.'] },

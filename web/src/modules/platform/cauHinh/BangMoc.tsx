@@ -1,6 +1,6 @@
 import { Fragment, useRef, useState, type MutableRefObject } from 'react';
 import { t } from '@shared/i18n/index.ts';
-import { HANG_FT, RATIO_PASS_THRESHOLD, khoangDai, type HangFt, type MocSos, type MocThuong, type MucSos, type OMoc } from '@shared/domain/index.ts';
+import { tenLoaiPa, HANG_FT, RATIO_PASS_THRESHOLD, khoangDai, type HangFt, type MocSos, type MocThuong, type MucSos, type OMoc } from '@shared/domain/index.ts';
 import type { DuLieuCauHinh, LuuDs } from '../CauHinhCaseSos.tsx';
 import { DanhMucViec } from './BangDanhSach.tsx';
 import { useGacSua, type Gac } from '../useGacSua.tsx';
@@ -191,7 +191,7 @@ export function MocSosThuong({ duLieu, chiXem, luuDs }: ChungProps) {
     if (k === 'final6069' || k === 'final5059Len') return <div className="grid gap-1">
       <span>{t('Bổ trợ miễn phí')} {so(k, 'tuan', th[k].tuan, t('Số tuần bổ trợ'))} {t('tuần × môn trượt → Mini Test')}</span>
       <span className="text-[13px] text-slate-400">Pre FOU {so(k, 'preFou', th[k].preFou, t('Bổ trợ Pre FOU, buổi'))} {t('buổi, chung')}</span></div>;
-    if (k === 'khongDatKyVong') return <span>Tutor {so(k, 'tutor', th.khongDatKyVong.tutor, t('Số buổi Tutor'))} {t('buổi / kỹ năng · tính buổi Free')}</span>;
+    if (k === 'khongDatKyVong') return <span>{tenLoaiPa('tutor')} {so(k, 'tutor', th.khongDatKyVong.tutor, `${tenLoaiPa('tutor')}: ${t('Số buổi')}`)} {t('buổi / kỹ năng · tính buổi Free')}</span>;
     return <span className="text-slate-500">—</span>;
   };
   return (

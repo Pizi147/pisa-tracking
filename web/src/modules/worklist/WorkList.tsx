@@ -4,6 +4,7 @@ import type { XemCon } from '../yThuc/viecCuaBuoc.ts';
 import type { PaKy } from '../../../../shared/domain/index.ts';
 
 export type WorkItem = {
+  /** Đợt 74: mấy chữ nội dung, khi một HV có nhiều việc Trao đổi với PH cùng nguồn. */ phanBiet?: string;
   key: string; group: string; urgency: 'overdue' | 'today' | 'normal';
   studentId: number | null; studentName: string;
   classId: number | null; classCode: string | null;
@@ -61,6 +62,8 @@ export type WorkItem = {
   emIds?: number[];
   /** Tên các HV của `emIds` — cho ô tìm (`khopTimViec`). */
   tenHv?: string[];
+  /** N578: Báo cáo PH — HV đã viết đủ / tổng. */
+  hvBc?: { du: number; tong: number };
   /** N475: chữ tìm thêm, không hiện trên dòng (`khopTimViec`). */
   chuTim?: string[];
   /** N475: việc Chấm Speaking — các lớp để tìm / lọc (`viecCuaLop`). */
@@ -83,7 +86,7 @@ export type WorkItem = {
   /** OV-13q: Cập nhật kết quả thi thật · Chọn bước tiếp — lộ trình (nút Gia hạn) + hạn đã gia hạn. */
   cycleId?: number; daGiaHan?: boolean;
   /** UI-CV-TVV: Trao đổi với PH — id việc (`viec_bao_ph`) · số lần "Chưa liên hệ được". */
-  viecId?: number; soLanThu?: number;
+  viecId?: number; soLanThu?: number; /** Đợt 71g: HV của việc con SOS đã xong (chỉ cho đầu panel; `studentId` trống). */ hvXem?: number;
   /** LPB-1 (N73 ⑤): việc có khung (Phụ trách · Hạn · Theo dõi · Việc con) — panel bọc `KhungViecChung` (LPB-3). */
   khungViec?: { loai: LoaiKhung; id: number | null };
   /** LPB-0 / LPB-2b: Trao đổi với PH · Chuyển lớp — lớp NGUỒN của lệnh + mã tuần vào lớp mới (dòng "Chuyển lớp · vào W3 SEP"). */

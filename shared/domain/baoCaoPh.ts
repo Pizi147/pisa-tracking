@@ -148,6 +148,12 @@ export function tenOTrong(p: PhanBc, o: readonly string[]): string[] {
   return [...(thieu.length > 1 && thieu.length === tc.length ? [t('Cả {n} tiêu chí', { n: tc.length })] : thieu.map(chuBc)), ...(o.includes('chu') ? [t('Nhận xét cho PH')] : [])];
 }
 
+/** Đợt 71g: HV đã viết dở ở một phần còn thiếu gì, một câu ngắn cho dòng HV; đủ cả hoặc chưa viết → null. Mức không bắt buộc (`phanDu`), chỉ nhắc. */
+export const thieuBc = (p: PhanBc, b: BanGhiBc | null | undefined): string | null => {
+  const o = oTrongBc(p, b);
+  return o.includes('chu') ? t('Thiếu nhận xét') : o.length ? t('Thiếu mức') : null;
+};
+
 /** Đợt 61 (ý 56): bản ghi không có gì do người viết đặt (mức đặt sẵn từ đợt trước không tính) → như chưa viết, không phải "Nháp". Máy chủ: `CO_NHAP_SQL`. */
 export const trongBc = (b: BanGhiBc | null | undefined): boolean => !b || (!b.chu.trim() && b.diemSua == null && !b.boDiem && Object.keys(b.muc).every((k) => b.datSan.includes(k)));
 

@@ -198,7 +198,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
         trai: !lo || du ? null
           : dangChung ? <span role="status">{t('Đang lưu…')}</span>
           : soLoiChung ? <span role="alert" className="font-semibold text-bad">⚠ {t('{n} HV chưa lưu', { n: soLoiChung })}</span>
-          : coThe ? <span role="status">{t('Còn {n} HV chưa báo', { n: tong - daBao })}</span> : <span className="text-dim">{chiXemAi(gv.g)}</span> })}>
+          : coThe ? <span role="status">{t('Còn {n} HV', { n: tong - daBao })}</span> : <span className="text-dim">{chiXemAi(gv.g)}</span> })}>
       <div className="pt-4">
         {/* PR-20b (N242): lô nhiều HV không có MỘT việc chính — khối dùng việc của HV đầu, không báo "Việc chính: SOS" (chữ thừa, không bấm được). */}
         {/* PR-28 [XM-A7] (L16): lô của khung Chuyển lớp — mọi HV chung một việc chính (khung) → giữ "‹ Quay lại việc chính"; lô khác giữ PR-20b (không nút). */}

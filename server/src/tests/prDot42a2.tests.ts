@@ -197,7 +197,7 @@ export async function runPrDot42a2Tests(t: any) {
     const w = ma('web/src/modules/congViec/TabTheoDoi.tsx'), h = ma('web/src/modules/congViec/HoTroHocVienTab.tsx');
     assert(!/t\('Đã giao'\)|aria-pressed/.test(w) && w.includes("params.get('loc') === 'da-giao'") && w.includes("if (muc.some((m) => m.k === 'giao') && !moMuc('giao')) doiMuc('giao', true);"), 'link cũ');
     bang([(w.match(/soTheoDoi\(/g) ?? []).length, /(useApi|api\.get)[^\n]*my-work\/theo-doi/.test(h)], [2, false], 'số');
-    assert(h.includes('demTheo.cn === (cnLoc ?? branchId) ? demTheo.tat : null'), 'cột mục: chưa nạp hoặc khác chi nhánh thì không số');
+    assert(h.includes('!demTheo || demTheo.cn !== (cnLoc ?? branchId) ? null : !dangTim ? demTheo.tat'), 'cột mục: chưa nạp hoặc khác chi nhánh thì không số');
   });
   check('42a2-9d · bậc vi phạm trên dòng: GVBM, Head nhận; BPXL không', thu(() => {
     viPham(sid);

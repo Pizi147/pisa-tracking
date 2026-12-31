@@ -2,7 +2,7 @@
 import type { Dich } from '../en.ts';
 
 export const EN_PR85 = {
-  'Chờ GVCN sửa': 'Waiting for homeroom teacher',
+  'Chờ GVCN sửa': 'Waiting for core teacher',
   'Chưa hoàn thành · {n} nội dung': 'Not completed · {n} items',
   'sắp tới hạn': 'due soon',
   'Sửa được tới {ngay}': 'Editable until {ngay}',

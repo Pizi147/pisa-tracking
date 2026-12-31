@@ -1,0 +1,68 @@
+/** Đợt 71i3 (nhóm 18): câu máy viết ở Mô tả (`dongMacDinh`, `moTaViPham`) và tên bước Tuyến còn thiếu bản Anh. */
+import type { Dich } from '../en.ts';
+
+const hv = (n: unknown) => `${n} ${Number(n) === 1 ? 'student' : 'students'}`;
+const mon = (n: unknown) => `${n} ${Number(n) === 1 ? 'subject' : 'subjects'}`;
+const vp = (n: unknown) => `${n} ${Number(n) === 1 ? 'incident' : 'incidents'}`;
+type B = Record<string, unknown>;
+
+export const EN_DOT71I3 = {
+  'Nhập vi phạm': 'Enter the incident',
+  'GĐCN/CX': 'BD/CX',
+  'CX/GĐCN': 'CX/BD',
+  'SOS sau MT{mt}': 'SOS after MT{mt}',
+  'SOS {so} sau MT{mt}': 'SOS {so} after MT{mt}',
+  '{ai} gặp HV về {sos}.': '{ai} meets the student about {sos}.',
+  '{ai} trao đổi ngắn với HV về {sos}.': '{ai} has a short talk with the student about {sos}.',
+  '{ai} chọn bước SOS về {sos}.': '{ai} picks the SOS steps for {sos}.',
+  '{ai} xếp lịch để CX/GĐCN gặp PH về vi phạm.': '{ai} books the CX/BD meeting with the parents about the incidents.',
+  '{ai} xếp lịch để GĐCN/CX gặp HV về SOS.': '{ai} books the BD/CX meeting with the student about SOS.',
+  '{ai} xếp lịch để GĐCN/CX gặp HV về SOS sau MT{mt}.': '{ai} books the BD/CX meeting with the student about SOS after MT{mt}.',
+  '{ai} gặp HV về {sos}, ghi kết quả họp.': '{ai} meets the student about {sos} and records the meeting result.',
+  '{ai} gặp PH về vi phạm, ghi kết quả họp.': '{ai} meets the parents about the incidents and records the meeting result.',
+  '{ai} gặp PH về vi phạm, xử lý {bac}, ghi kết quả họp.': '{ai} meets the parents about the incidents (action: {bac}) and records the meeting result.',
+  '{ai} gặp PH về {n} vi phạm, ghi kết quả họp.': (b: B) => `${b.ai} meets the parents about ${vp(b.n)} and records the meeting result.`,
+  '{ai} gặp PH về {n} vi phạm, xử lý {bac}, ghi kết quả họp.': (b: B) => `${b.ai} meets the parents about ${vp(b.n)} (action: ${b.bac}) and records the meeting result.`,
+  '{ai} sửa lần xử lý bị trả lại, gửi lại {tra}.': '{ai} fixes the returned handling and sends it back to {tra}.',
+  '{ai} sửa vi phạm bị trả lại, gửi lại {tra}.': '{ai} fixes the returned incident and sends it back to {tra}.',
+  'người trả': 'whoever returned it',
+  '{ai} nắm thông tin đổi GV của **{lop}**: {n} môn.': (b: B) => `${b.ai} takes note of the teacher change in **${b.lop}**: ${mon(b.n)}.`,
+  '{ai} nắm thông tin đổi GV của **{lop}**: {n} môn · từ {tuan}.': (b: B) => `${b.ai} takes note of the teacher change in **${b.lop}**: ${mon(b.n)} · from ${b.tuan}.`,
+  '{ai} nắm thông tin chuyển lớp của **{lop}**: {n} HV.': (b: B) => `${b.ai} takes note of the class move for **${b.lop}**: ${hv(b.n)}.`,
+  '{ai} nắm thông tin chuyển lớp của **{lop}**: từ {tu} · {n} HV.': (b: B) => `${b.ai} takes note of the class move for **${b.lop}**: from ${b.tu} · ${hv(b.n)}.`,
+  '{ai} nắm thông tin chuyển lớp của **{lop}**: từ {tu} · {n} HV · vào {tuan}.': (b: B) => `${b.ai} takes note of the class move for **${b.lop}**: from ${b.tu} · ${hv(b.n)} · joining ${b.tuan}.`,
+  '{ai} bàn giao HV lớp {lop} cho GVCN lớp {dich}.': '{ai} hands over the students of {lop} to the core teacher of {dich}.',
+  '{ai} bàn giao HV lớp {lop} cho GVCN lớp mới.': '{ai} hands over the students of {lop} to the new class’s core teacher.',
+  '{ai} bàn giao phần {mon} lớp {lop} cho GV lớp {dich}.': '{ai} hands over {mon} of {lop} to the teacher of {dich}.',
+  '{ai} bàn giao phần {mon} lớp {lop} cho GV lớp mới.': '{ai} hands over {mon} of {lop} to the new class’s teacher.',
+  '{ai} bàn giao lớp {lop}: {ds} cho GV lớp {dich}.': '{ai} hands over {lop}: {ds} to the teacher of {dich}.',
+  '{ai} bàn giao lớp {lop}: {ds} cho GV lớp mới.': '{ai} hands over {lop}: {ds} to the new class’s teacher.',
+  '{mon} cho GV lớp {dich}': '{mon} to the teacher of {dich}',
+  '{ai} bàn giao lớp {lop} cho {gv}.': '{ai} hands over {lop} to {gv}.',
+  '{ai} chốt bước tiếp với HV sau thi thật.': '{ai} agrees the next step with the student after the real exam.',
+  '{ai} ghi kết quả thi thật của HV.': '{ai} records the student’s real exam result.',
+  '{ai} chốt lộ trình lớp {lop}.': '{ai} finalises the pathway of {lop}.',
+  '{ai} bổ sung thông tin còn thiếu của HV.': '{ai} fills in the student’s missing details.',
+  '{ai} xếp lịch MT{mt} cho HV.': '{ai} schedules MT{mt} for the student.',
+  '{ai} nhập dự kiến thi của HV.': '{ai} enters the student’s planned exam date.',
+  /* Mô tả vi phạm nhiều dòng (dịch từng dòng). */
+  '**Không nâng bậc VP**': '**No level change**',
+  '{bac} (bậc kế)': '{bac} (next level)',
+  '{bac} (Nâng bậc)': '{bac} (level up)',
+  '{bac} (Thu hồi)': '{bac} (withdrawn)',
+  '- **GVCN:** xử lý vi phạm với HV, chọn bậc.': '- **Core teacher:** handle the incidents with the student and pick the level.',
+  '- **BPXL:** xếp lịch để CX/GĐCN gặp PH.': '- **Scheduler:** book the CX/BD meeting with the parents.',
+  '- **CX/GĐCN:** gặp PH, ghi kết quả họp.': '- **CX/BD:** meet the parents and record the result.',
+  '- **TVV:**': '- **Consultant:**',
+  '- **Ghi chú GVCN:** {chu}': '- **Core teacher note:** {chu}',
+  '{bac}, có họp với CX': '{bac}, with a CX meeting',
+  /* Tên bước, dòng phụ của Tuyến. */
+  'GVBM bàn giao môn {mon}': 'Subject teacher hands over {mon}',
+  'GVBM bàn giao môn': 'Subject teacher handover',
+  'GV cũ bàn giao': 'Previous teacher hands over',
+  'Head lưu phân công': 'Head saves the assignment',
+  'TVV chuyển lớp': 'Consultant moves the class',
+  'Đã chuyển lớp ngay hôm nay': 'Moved class today',
+  'sau khi xử lý': 'after handling',
+  'đề xuất {bac}': 'proposes {bac}',
+} satisfies Record<string, Dich>;

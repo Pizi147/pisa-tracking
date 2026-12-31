@@ -1,7 +1,7 @@
 /** Rà Hoàn tác 25/11: Hoàn tác Rút yêu cầu · tự thêm lại theo dõi · Hoàn tác cấp bậc theo bản máy chủ ghi. Khoá = chữ Việt trên web / máy chủ. */
 export const EN_HOAN_TAC_2511 = {
-  'Quá hạn Head chưa duyệt — giữ quyết định GVCN': 'Head has not reviewed by the deadline — the homeroom teacher’s decision stands',
-  'Quá 5 ngày Head chưa duyệt — giữ quyết định GVCN': 'Head has not reviewed within 5 days — the homeroom teacher’s decision stands',   // thẻ tự chốt trước Đợt 10 còn lưu câu này
+  'Quá hạn Head chưa duyệt — giữ quyết định GVCN': 'Head has not reviewed by the deadline — the core teacher’s decision stands',
+  'Quá 5 ngày Head chưa duyệt — giữ quyết định GVCN': 'Head has not reviewed within 5 days — the core teacher’s decision stands',   // thẻ tự chốt trước Đợt 10 còn lưu câu này
   'Đã hoàn tác · quyết định giữ như trước': 'Undone · decision restored',
   'Đã hoàn tác · yêu cầu về Chờ duyệt': 'Undone · request back to Pending',
   'Mất kết nối, chưa hoàn tác được. Kiểm tra mạng rồi bấm lại.': 'Connection lost, not undone. Check your network and try again.',
@@ -11,8 +11,8 @@ export const EN_HOAN_TAC_2511 = {
   'Đã có yêu cầu mới đang chờ cho cùng việc này — không hoàn tác lần rút cũ được.': 'A newer request for the same item is pending — the old withdrawal cannot be undone.',
   'Hoàn tác rút yêu cầu': 'Undo request withdrawal',
   'Lần xử lý không còn để thu hồi': 'The handling no longer exists to withdraw',
-  'PA quy chế hoặc PA của GV đã đổi': 'The rule PA or the teacher PA has changed',
+  'PA quy chế hoặc PA của GV đã đổi': 'The rule action or the teacher action has changed',
   '{lyDo} — không hoàn tác rút được; gửi yêu cầu mới nếu vẫn cần.': '{lyDo} — the withdrawal cannot be undone; send a new request if still needed.',
-  'Case đã có PA hoặc mốc mới sau lúc rút — không hoàn tác được; gửi lại "Không cần theo dõi" nếu vẫn cần.': 'The Case has a new PA or milestone since the withdrawal — cannot undo; send "No follow-up needed" again if still needed.',
-  'Case đã có PA mới sau lúc rút, không hoàn tác được; gửi lại đề xuất nếu vẫn cần.': 'The Case has a new PA since the withdrawal, so it cannot be undone; send the proposal again if still needed.',
+  'Case đã có PA hoặc mốc mới sau lúc rút — không hoàn tác được; gửi lại "Không cần theo dõi" nếu vẫn cần.': 'The Case has a new action or milestone since the withdrawal — cannot undo; send "No follow-up needed" again if still needed.',
+  'Case đã có PA mới sau lúc rút, không hoàn tác được; gửi lại đề xuất nếu vẫn cần.': 'The Case has a new action since the withdrawal, so it cannot be undone; send the proposal again if still needed.',
 } as const;

@@ -1,6 +1,6 @@
 import { fmtBand, gioVnHm } from '../../../shared/domain/display.ts';
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, tx } from '../db.ts';
-import { DA_HUY_THAT_SQL, mocThuong, tutorHvMacDinh, NGUONG_KY_VONG, PERMISSIONS, REGULAR_SKILLS, caseDedupKey, categoryOf, goiYKyVong, ketLuanKyVong, kyNangHuy, kyNangLopDich, programmeOf, tenMon, tenTin, hanKyGhiKetQua, tuanMuonNhatMt0, type GoiYKyVong, type RegularSkill, soTenViet, hanChuNhat } from '../../../shared/domain/index.ts';
+import { DA_HUY_THAT_SQL, mocThuong, tutorHvMacDinh, tenLoaiPa, NGUONG_KY_VONG, PERMISSIONS, REGULAR_SKILLS, caseDedupKey, categoryOf, goiYKyVong, ketLuanKyVong, kyNangHuy, kyNangLopDich, programmeOf, tenMon, tenTin, hanKyGhiKetQua, tuanMuonNhatMt0, type GoiYKyVong, type RegularSkill, soTenViet, hanChuNhat } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { HOAN_TAC_PHUT, chayCoChup, daoLai, luuGhiDao, type BanGhiDao, type DongChup } from '../platform/ghiDao.ts';
 import { closeCasesBySystem } from '../cases/systemClose.ts';
@@ -204,7 +204,7 @@ export function kiemDongKyVong(x: any, ten: string): DongKyVong {
   /* N163 (chủ SP 08/12, PTA chốt): Học viên — số buổi Tutor / kỹ năng trượt, số nguyên 0…mốc Trung tâm; không gửi = mặc định 5 (`tutorHvMacDinh`); chỉ 0 rõ ràng mới không Case. */
   const moc = soBuoiTutor();
   const tutor = x.nguyenNhan === 'hoc_sinh' ? (x.tutor ?? tutorHvMacDinh()) : null;
-  if (tutor !== null && !(Number.isInteger(tutor) && tutor >= 0 && tutor <= moc)) throw loi(400, '{ten}: số buổi Tutor là số nguyên từ 0 đến {n}.', { ten, n: moc });
+  if (tutor !== null && !(Number.isInteger(tutor) && tutor >= 0 && tutor <= moc)) throw loi(400, '{ten}: số buổi {pa} là số nguyên từ 0 đến {n}.', { ten, pa: tenLoaiPa('tutor'), n: moc });
   return { sid: Number(x.sid), dat: false, nguyenNhan: x.nguyenNhan, mon: mon as RegularSkill[], lyDo: x.nguyenNhan === 'hoc_sinh' ? lyDo : null, tutor };
 }
 
@@ -283,7 +283,7 @@ export function emDaSangFt(ds: readonly (DongKyVong & { fromClassId: number; ftC
 /* CAU-HINH-CASE-SOS: số buổi Tutor Quản trị đặt (bản gốc 10); PA đã tạo giữ số. */
 const soBuoiTutor = () => mocThuong().khongDatKyVong.tutor;
 /* N547: không ghi số buổi — số nằm ở cột `so_buoi`. */
-const MO_TA_TUTOR = 'Tutor · tính vào buổi Free, có lương GV';
+const moTaKem = () => `${tenLoaiPa('tutor')} · tính vào buổi Free, có lương GV`;
 /** Số buổi PA Tutor của một dòng: Trung tâm = mốc cấu hình; Học viên = số Quản lý chọn (N163). */
 const buoiCua = (d: Pick<DongKyVong, 'nguyenNhan' | 'tutor'>) => (d.nguyenNhan === 'hoc_sinh' ? d.tutor ?? 0 : soBuoiTutor());
 
@@ -351,7 +351,7 @@ export function taoCaseKyVong(p: Principal, tatCa: readonly DongCaseKyVong[]): {
   for (const y of moi) {
     const caseId = caseCua.get(y.khoa)!;
     pa.push({
-      caseId, kind: 'tutor', description: MO_TA_TUTOR, soBuoi: buoiCua(y.d), performerUserId: gvCu.get(y.d.ngay)?.get(`${y.d.fromClassId}|${y.mon}`)?.userId ?? null,
+      caseId, kind: 'tutor', description: moTaKem(), soBuoi: buoiCua(y.d), performerUserId: gvCu.get(y.d.ngay)?.get(`${y.d.fromClassId}|${y.mon}`)?.userId ?? null,
       recordedBy: p.userId, status: 'started', startedDate: y.d.ngay, confirmedBy: p.userId, confirmedAt: nowIso(),
       cycleStartedOn: y.d.ngay, actionDue: hanKyGhiKetQua(y.d.ngay, null, buoiCua(y.d)),   // N131 ①: một buổi → kỳ 1 tuần
     });

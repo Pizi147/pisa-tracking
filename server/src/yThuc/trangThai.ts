@@ -49,6 +49,7 @@ export type EmYThuc = {
   bac: number; keTiep: ReturnType<typeof bacKeTiep>;
   /** `cycleId` = lộ trình dòng khai trỏ tới (sửa / hoàn tác ghi đúng dòng này — N36: chuỗi nối dài thì dòng khai có thể không còn ở đầu chuỗi). */
   khai: { bac: number; /** Bậc ghi ở dòng khai; khác `bac` khi HV RF khai RP 1.2, RP 2.2 từ trước N568. */ bacGoc: number; thang: string | null; ghiChu: string; boi: string | null; luc: string; coTheSua: boolean; cycleId: number;
+    /** N580: dòng giữ chỗ của thẻ khai lần đầu đang chờ Head, HV chưa khai thật. */ giuCho: boolean;
     /** N66: mốc lưu gần nhất (sửa, không thì khai) — lần xử lý xong sau mốc này mới đẩy bậc. */ moc: string;
     /** N70: yêu cầu SỬA bậc của GVCN đang chờ Head (thẻ `sua_khai_bac`, còn khớp bậc lúc gửi) — bậc ở trên vẫn là bậc cũ. */
     cho: { id: number; bac: number; thang: string | null; ghiChu: string; han: string | null; nguoiXin: number | null } | null } | null;
@@ -131,6 +132,12 @@ export const BAC_DANG_CO_SQL = (k: string, toi?: string): string => `MAX(${k}.ba
   WHERE dc_.student_id = ${k}.student_id AND dc_.status = 'done' AND dc_.cycle_id >= ${k}.chuoi_cycle_id AND COALESCE(dc_.confirmed_at, dc_.created_at) > COALESCE(${k}.sua_luc, ${k}.khai_luc)${toi ? ` AND COALESCE(dc_.confirmed_at, dc_.created_at) <= ${toi}` : ''}), 0))`;
 /** `bacTheoThang` bằng SQL. `x` = biểu thức bậc, `rf` = điều kiện SQL. */
 export const BAC_RF_SQL = (x: string, rf: string): string => `(CASE WHEN ${rf} AND ${x} IN (2, 5) THEN ${x} - 1 ELSE ${x} END)`;
+
+/**
+ * N580: GVCN khai LẦN ĐẦU thấp hơn bậc HV đang có (bậc do lần xử lý) → thẻ Sửa cấp bậc chờ Head, thẻ cần một dòng khai để bám: dòng GIỮ CHỖ, bậc 0, `sua_luc` = mốc này (trước mọi lần xử lý)
+ * nên bậc vẫn do các lần xử lý quyết. Chỉ tính khi thẻ còn chờ VÀ còn khớp (`khaiCho`); Head từ chối, GVCN rút, thẻ tự đóng thì HV lại là chưa khai (dòng ở lại để Hoàn tác rút, Huỷ quyết định dùng).
+ */
+export const MOC_GIU_CHO = '2000-01-01T00:00:00.000Z';
 
 /** N70: thẻ sửa bậc đang chờ CÒN KHỚP dòng khai (cùng lộ trình, bậc lúc gửi = bậc hiện tại) — lệch (Head vừa sửa thẳng, HV vừa có thêm lần xử lý) thì coi như không còn chờ; quét đóng thẻ (`chet`). */
 function khaiCho(k: { chuoi_cycle_id: number; bac: number; cho?: string | null }, bacCo: number, rf: boolean): NonNullable<EmYThuc['khai']>['cho'] {
@@ -337,14 +344,16 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
     const choGvSua = dangCho.length > 0 && dangCho.every((v) => biTra.has(v.id));
     if (choGvSua) for (const v of dangCho) viPham.set(v.id, trangThaiViPham(v, bb.get(v.id) ?? null, { ...n, tamDung: true }));
 
-    /* Khai trỏ lộ trình đầu chuỗi lúc khai. N36: lớp thường → FT nay nối chuỗi — dòng khai ở lộ trình FT (đầu chuỗi theo luật cũ) vẫn tính; nhiều dòng
-       trong một chuỗi (dữ liệu cũ) → dòng ở lộ trình MỚI nhất, đúng bậc em đang thấy trước N36. */
-    const khaiRow = (kb.get(sid) ?? []).filter((k) => trongChuoi.has(k.chuoi_cycle_id))
-      .sort((a, b) => chuoi.indexOf(b.chuoi_cycle_id) - chuoi.indexOf(a.chuoi_cycle_id))[0] ?? null;
     /* Rà 11/11 G3-3: chỉ lần `done` là lần xử lý — đề xuất chờ duyệt / bị từ chối / đã duyệt chưa làm không khoá Khai cấp bậc. */
     const xongChuoi = xlChuoi.filter((m) => m.status === 'done');
+    /* Khai trỏ lộ trình đầu chuỗi lúc khai. N36: lớp thường → FT nay nối chuỗi — dòng khai ở lộ trình FT (đầu chuỗi theo luật cũ) vẫn tính; nhiều dòng
+       trong một chuỗi (dữ liệu cũ) → dòng ở lộ trình MỚI nhất, đúng bậc em đang thấy trước N36. */
+    const rf = hienTai?.route === 'RF', bacXuLy = bacTheoThang(bacHienTai(xongChuoi, null), rf);
+    const dongKhaiThat = (k: any): boolean => k.sua_luc !== MOC_GIU_CHO || (trongChuoi.has(k.chuoi_cycle_id) && !!khaiCho(k, bacXuLy, rf));
+    const khaiRow = (kb.get(sid) ?? []).filter((k) => trongChuoi.has(k.chuoi_cycle_id) && dongKhaiThat(k))
+      .sort((a, b) => chuoi.indexOf(b.chuoi_cycle_id) - chuoi.indexOf(a.chuoi_cycle_id))[0] ?? null;
     const mocKhai: string | null = khaiRow ? khaiRow.sua_luc ?? khaiRow.khai_luc : null;
-    const rf = hienTai?.route === 'RF', bac = bacTheoThang(bacHienTai(xongChuoi, khaiRow?.bac ?? null, mocKhai), rf);
+    const bac = bacTheoThang(bacHienTai(xongChuoi, khaiRow?.bac ?? null, mocKhai), rf);
 
     /* PR-S3F #7: V4-9 cho đề xuất bất cứ lúc nào nên có thể hai đề xuất cùng lúc — đã duyệt (sớm nhất) thắng, rồi mới tới chờ duyệt (mới nhất). */
     /* N273 c14: em vào lớp đang học sau ngày Head duyệt (chuyển lớp) → hạn "Đã thực hiện" tính lại từ ngày vào lớp (GVCN mới nhận). */
@@ -377,11 +386,11 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
       nhanChuoi: !route ? 'lớp thường' : chuoi.length > 1 ? `lớp thường → ${route}` : route,
       rf, bac, keTiep: bacKeTiep(bac, rf),
       khai: khaiRow ? {
-        bac: bacTheoThang(khaiRow.bac, rf), bacGoc: khaiRow.bac, thang: khaiRow.thang ?? null, ghiChu: khaiRow.ghi_chu, boi: khaiRow.boi ?? null, luc: mocKhai!,
+        bac: bacTheoThang(khaiRow.bac, rf), bacGoc: khaiRow.bac, thang: khaiRow.thang ?? null, ghiChu: khaiRow.ghi_chu, boi: khaiRow.boi ?? null, luc: mocKhai === MOC_GIU_CHO ? khaiRow.khai_luc : mocKhai!,
         /* N50 (8) (chủ SP 16/11, A1-21): GVCN tự sửa bậc đã khai mọi lúc (lịch sử ở nhật ký) — thay "chỉ QL sửa sau khi có lần xử lý trên web". */
-        coTheSua: true, cycleId: khaiRow.chuoi_cycle_id, moc: mocKhai!, cho: khaiCho(khaiRow, bac, rf),
+        coTheSua: true, cycleId: khaiRow.chuoi_cycle_id, moc: mocKhai!, giuCho: mocKhai === MOC_GIU_CHO, cho: khaiCho(khaiRow, bac, rf),
       } : null,
-      tungKhai: (kb.get(sid) ?? []).length > 0,
+      tungKhai: (kb.get(sid) ?? []).some(dongKhaiThat),
       soXuLyChuoi: xongChuoi.length,
       viPham, dsViPham: dsVp, biTra, xuLy: dsXl, thuHoi: tatCaXl.filter((m) => m.status === 'thu_hoi'),
       nhom: nhomEm({ ds, coDeXuatCho: !!dx, xuLyGanNhat: xong }, homNay),

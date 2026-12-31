@@ -15,7 +15,7 @@ export const EN_LUAT5 = {
   'Chờ Head duyệt thu hồi · gửi {ngay}: “{lyDo}”': (b) => `Awaiting Head to revoke · sent ${b.ngay}: “${b.lyDo}”`,
   '{x} từ chối thu hồi {ngay}: “{lyDo}”': (b) => `${b.x} declined the revoke ${b.ngay}: “${b.lyDo}”`,
   'Đã thu hồi {ngay} · {x} duyệt: “{lyDo}”': (b) => `Revoked ${b.ngay} · approved by ${b.x}: “${b.lyDo}”`,
-  'Chờ Head duyệt thu hồi · gửi {ngay} · quá {han} tự chốt theo GVCN: “{lyDo}”': (b) => `Awaiting Head to revoke · sent ${b.ngay} · after ${b.han} it takes effect as the homeroom teacher asked: “${b.lyDo}”`,
+  'Chờ Head duyệt thu hồi · gửi {ngay} · quá {han} tự chốt theo GVCN: “{lyDo}”': (b) => `Awaiting Head to revoke · sent ${b.ngay} · after ${b.han} it takes effect as the core teacher asked: “${b.lyDo}”`,
   'Đã thu hồi {ngay} · tự chốt vì hết hạn duyệt: “{lyDo}”': (b) => `Revoked ${b.ngay} · finalised when the approval deadline passed: “${b.lyDo}”`,
   'Không tăng bậc': 'Keep level',
 } satisfies Record<string, Dich>;

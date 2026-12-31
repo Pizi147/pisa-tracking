@@ -9,7 +9,7 @@ import { Nhan } from '../../ui/Nhan.tsx';
 import { KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ChuDich } from '../../ui/ChuDich.tsx';
-import { chuThieuBg, denHvBg, DongQuaHan, HangHvBanGiao, TuDienEm, useHangLuu, useXepThieuDau } from './banGiaoChung.tsx';
+import { chuThieuBg, denHvBg, DongQuaHan, HangHvBanGiao, OChonBg, TuDienEm, baoXacNhanNhom, useDoiChon, useHangLuu, useXepThieuDau } from './banGiaoChung.tsx';
 import { dongSauKhiLuu, theoLuot, type HangLuu } from '../../lib/luuChac.ts';
 import { BUOC_CL, tenBuocTuyen, CHU_CHUYEN_LOP, NHAN_XET_TOI_THIEU, TRAN_CHU_DAI, chuDiem, dauDiem, mucDiem, luuRoiTiep, nhanDocDiem, quyCheBanGiao, tuanLich, gopCase, viecDoNgoaiLe, type DiemHv, type PhieuBanGiaoDto, type PhieuEm } from '@shared/domain/index.ts';
 import { lopKq } from '../../ui/BieuTuong.tsx';
@@ -34,9 +34,9 @@ import { hoanTacXoa } from '../../lib/thungRac.ts';
  * Lối vào: Công việc › việc Bàn giao · hồ sơ lớp › dải Bàn giao / Sắp nhận · hồ sơ học viên › dải Sắp chuyển (mở thẳng em đó — `lenhId`).
  * BAN-GIAO-NHAN (chủ SP 05/11): `docLenh` — hồ sơ HV (dải Đã chuyển, thẻ chương, chuông) mở MỘT phiếu theo lệnh, không cần quyền xem lớp cũ.
  */
-export function BanGiaoPanel({ classId, docLenh, dich, sap, mon, lenhId, onClose, onDone, quayLai, onTiep = null }: {
+export function BanGiaoPanel({ classId, docLenh, dich, sap, mon, lenhId, chiDot, onClose, onDone, quayLai, onTiep = null }: {
   /** N261: `dich` = mở từ lớp đích (dải Đã nhận / Sắp nhận — `sap`) — máy chủ chỉ trả em vào lớp này, đúng dải. */
-  classId?: number; docLenh?: number; dich?: number | null; sap?: boolean; mon?: string | null; lenhId?: number | null; onClose: () => void; onDone: () => void;
+  classId?: number; docLenh?: number; dich?: number | null; sap?: boolean; mon?: string | null; lenhId?: number | null; /** Đợt 71g: việc đã xong — chỉ HV của lần chuyển chứa `lenhId`. */ chiDot?: boolean; onClose: () => void; onDone: () => void;
   /** Việc kế ở danh sách Công việc (GD-4d) — GVCN: "Xác nhận · việc tiếp ›" ở em cuối; GVBM: "Việc tiếp ›". */
   onTiep?: (() => void) | null;
   /** OV-15h1: mở thay panel Lộ trình ở Tổng quan — "‹ Lộ trình" về lại panel đó. */
@@ -44,7 +44,7 @@ export function BanGiaoPanel({ classId, docLenh, dich, sap, mon, lenhId, onClose
 }) {
   const { data, loading, error, reload } = useApi<PhieuBanGiaoDto>(
     /* BAN-GIAO-DOT: `lenh` — em mở thẳng (Cuối khoá, hồ sơ HV) thuộc đợt đã xong vẫn có trong panel (máy chủ thêm đúng đợt đó). */
-    docLenh ? `/lenh-chuyen/${docLenh}/ban-giao` : `/lenh-chuyen/ban-giao?lop=${classId}${dich ? `&dich=${dich}${sap ? '&sap=1' : ''}` : ''}${mon ? `&mon=${encodeURIComponent(mon)}` : ''}${lenhId ? `&lenh=${lenhId}` : ''}`, [docLenh, classId, dich, sap, mon, lenhId]);
+    docLenh ? `/lenh-chuyen/${docLenh}/ban-giao` : `/lenh-chuyen/ban-giao?lop=${classId}${dich ? `&dich=${dich}${sap ? '&sap=1' : ''}` : ''}${mon ? `&mon=${encodeURIComponent(mon)}` : ''}${lenhId ? `&lenh=${lenhId}${chiDot ? '&dot=1' : ''}` : ''}`, [docLenh, classId, dich, sap, mon, lenhId, chiDot]);
   if (error) {
     return (
       <KhungPanel hd="ban-giao" quayLai={quayLai} tieuDe={t('Bàn giao')} onDong={onClose} chan={{ huy: { nhan: t('Đóng'), onClick: onClose } }}>
@@ -119,7 +119,6 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
   /* Chủ SP 30/10 [PTA đoán]: GVCN lớp mới cũng là GVCN lớp cũ → nhận xét chung không bắt buộc. */
   const canNx = !!em && !em.gvcnCung;
   const thieu = canNx && nhap.trim().length < NHAN_XET_TOI_THIEU;
-  const dsXn = dto.ds.filter((e) => !e.xacNhan).length;
   const oNx = useRef(new Map<number, ReturnType<HangLuu['o']>>()).current;
   const oMon = useRef(new Map<string, ReturnType<HangLuu['o']>>()).current;
   const daLuuMon = useRef(new Map<string, string>()).current;   // câu môn máy chủ vừa nhận (phiếu không tải lại khi lưu — DOC-THUA)
@@ -184,7 +183,7 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
         try { await api.post(`/lenh-chuyen/${id}/mo-lai`, {}); invalidate('/lenh-chuyen'); invalidate('/classes'); invalidate('/my-work'); invalidate('/students'); invalidate('/giao-viec'); invalidate('/tuyen'); setChon(id); reload(); toast.push('ok', t('Đã hoàn tác')); }
         catch (e: any) { toast.push('error', e.message); }
       });
-      const con = dto.ds.filter((e) => !e.xacNhan && e.lenhId !== em.lenhId);
+      const con = conViec.filter((e) => e.lenhId !== em.lenhId);
       /* Bấm thử N261: còn HV chờ thì việc chưa xong — không báo "vừa làm" cho dòng Công việc. */
       if (!con.length) onDone();
       reload();
@@ -192,8 +191,49 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
       return true;
     } catch (e: any) { toast.push('error', e.message); return false; } finally { setBusy(false); }
   };
+  /* N577: từ hai HV chưa xác nhận đã có nhận xét (đúng điều kiện máy chủ) → một nút cho cả nhóm, bỏ chọn được từng HV; ít hơn thì nút như cũ. */
+  const duNx = (e: PhieuEm) => e.gvcnCung || (nhanXet[e.lenhId] ?? e.nhanXetChung ?? '').trim().length >= NHAN_XET_TOI_THIEU;
+  const doiChon = useDoiChon();
+  const daChon = (e: PhieuEm) => doiChon.doi.has(e.lenhId) === e.cuaGvcnCu;   // phần của GVCN cũ (N83): không tick sẵn
+  const sanXn = ghi ? dto.ds.filter((e) => !e.xacNhan && e.xacNhanDuoc && e.trangThaiLenh !== 'huy' && !!e.hanGvcn && duNx(e)) : [];
+  const nhom = sanXn.length > 1, chonXn = nhom ? sanXn.filter(daChon) : [];
+  const conViec = dto.ds.filter((e) => !e.xacNhan && e.xacNhanDuoc && (!e.cuaGvcnCu || daChon(e)));   // phần còn lại của việc người xem: phần GVCN cũ chỉ tính khi đã tick
+  const xacNhanNhom = async (): Promise<boolean> => {
+    if (!chonXn.length) return false;
+    setBusy(true);
+    try {
+      await theoLuot(chonXn.filter((e) => oNx.get(e.lenhId)?.chuaLuu()), 3, (e) => oCua(e).luu());
+      await hang.xong();
+      /* Ô nhận xét hoặc ô môn lưu lỗi: HV đó ở lại, chữ còn nguyên. */
+      const loi = chonXn.filter((e) => oNx.get(e.lenhId)?.chuaLuu() || e.mon.some((m) => oMon.get(kMon(e, m.ma))?.chuaLuu()));
+      if (loi.length) { toast.push('error', t('{n} HV chưa lưu được nhận xét — mở HV đó để ghi.', { n: loi.length })); setChon(loi[0].lenhId); }
+      const ids = chonXn.filter((e) => !loi.includes(e)).map((e) => e.lenhId);
+      if (!ids.length) return false;
+      const url = `/classes/${dto.lop.id}/ban-giao/xac-nhan`;
+      const r = await api.post<{ xacNhan: number[]; thieu: number; daXong: number; luc: string }>(url, { ids });
+      const lamMoi = () => { lamMoiViec(); invalidate('/yeu-cau'); };
+      lamMoi();
+      const con = conViec.filter((e) => !r.xacNhan.includes(e.lenhId)), thieuNx = con.filter((e) => !duNx(e));
+      baoXacNhanNhom(toast, r, thieuNx.length + r.thieu ? t('còn {n} HV thiếu nhận xét', { n: thieuNx.length + r.thieu }) : null, async () => {
+        const ht = await api.post<{ traLai: number; giu: number }>(`${url}/hoan-tac`, { ids: r.xacNhan, luc: r.luc });
+        lamMoi(); reload();
+        return ht;
+      });
+      /* Còn câu môn chưa lưu được (kể cả của HV khác): ở lại phiếu. */
+      const het = con.length === r.daXong && ![...oMon.values()].some((o) => o.chuaLuu());
+      if (het) onDone();
+      reload();
+      const ke = loi[0] ?? thieuNx[0] ?? con.find((e) => !ids.includes(e.lenhId));
+      setChon(ke?.lenhId ?? null);
+      if (ke) setDen(ke.lenhId);
+      return het;
+    } catch (e: any) { toast.push('error', e.message); reload(); return false; } finally { setBusy(false); }
+  };
   /* GD-4d (lời 36, dòng 40c ⓪): em CUỐI chưa xác nhận + còn việc kế → Xác nhận · "Xác nhận · việc tiếp ›"; em khác còn chờ thì Xác nhận tự sang em kế trong panel. */
-  const gopTiep = !!onTiep && ghi && !!em && !em.xacNhan && dsXn === 1;
+  const gopTiep = !!onTiep && ghi && !!em && !em.xacNhan && em.xacNhanDuoc && conViec.every((e) => e === em);
+  const nhomTiep = !!chonXn.length && !!onTiep && chonXn.length === conViec.length;   // nhóm là phần còn lại của việc
+  /* Chưa tick HV nào: nút của HV đang mở như cũ. */
+  const nutNhom = chonXn.length > 0 && <button type="button" className={`btn ${nhomTiep ? '' : 'btn-primary '}min-h-[44px] sm:min-h-0`} onClick={() => void xacNhanNhom()} disabled={busy}>{t('Xác nhận {n} HV', { n: chonXn.length })}</button>;
   /* XM SVX A2: ô nhận xét phiếu đã xác nhận khác bản đã lưu. */
   const doiNx = suaPhieu && !!em && nhanXet[em.lenhId] !== undefined && nhanXet[em.lenhId].trim() !== (em.nhanXetChung ?? '').trim();
   const dangLuuSua = useRef(false);   // rời ô rồi bấm "Lưu" cùng lượt: một lần PUT
@@ -233,6 +273,7 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
       setDaBam(false); reload();
     } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
   };
+  const nutMoLai = <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => void moLai()} disabled={busy} title={t('Về chưa xác nhận — nhận xét giữ nguyên; việc GVBM không mở lại')}>{t('Mở lại')}</button>;
   /*
    * L05 c7 (PTA chốt 09/12): GVCN lớp nguồn / QL bỏ (✕) môn chưa ghi khỏi bàn giao của em — cả phiếu đã xác nhận. Lui = Hoàn tác ngắn hoặc dòng mờ "Khôi phục"
    * (câu đã ghi giữ nguyên). Việc GVBM của môn đó tự bớt em (hết em thì hết việc) — máy chủ tính lại, không chuông.
@@ -348,13 +389,13 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
           <span className="text-[13px] font-semibold text-late" role="status">{t('Thiếu nhận xét')} · <button type="button" className="border-0 bg-transparent p-0 font-semibold text-[color:var(--accent)] tai-cho"
             onClick={() => { const o = document.getElementById('o-nhan-xet'); o?.scrollIntoView({ block: 'center' }); o?.focus(); }}>{t('Tới ô')}</button></span>
         ) : (ghi && em && !em.xacNhan) || suaPhieu ? <span className="text-[13px] text-dim">{t('Tự lưu khi rời ô')}</span> : undefined,
-        phu: gopTiep ? <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => void xacNhan()} disabled={busy}>{dich(CHU_CHUYEN_LOP.banGiao)}</button>
-          : suaPhieu ? (
-            <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => void moLai()} disabled={busy} title={t('Về chưa xác nhận — nhận xét giữ nguyên; việc GVBM không mở lại')}>{t('Mở lại')}</button>
-          ) : undefined,
-        chinh: gopTiep && onTiep ? (
+        phu: nhomTiep ? <>{suaPhieu && nutMoLai}{nutNhom}</> : gopTiep ? <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => void xacNhan()} disabled={busy}>{dich(CHU_CHUYEN_LOP.banGiao)}</button>
+          : suaPhieu ? nutMoLai : undefined,
+        chinh: nutNhom && !(suaPhieu && doiNx) ? (nhomTiep && onTiep ? (
+          <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => void luuRoiTiep(xacNhanNhom, onTiep)} disabled={busy}>{t('Xác nhận · việc tiếp ›')}</button>
+        ) : nutNhom) : gopTiep && onTiep ? (
           <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => void luuRoiTiep(xacNhan, onTiep)} disabled={busy}>{t('Xác nhận · việc tiếp ›')}</button>
-        ) : ghi && em && !em.xacNhan ? (
+        ) : ghi && em && !em.xacNhan && em.xacNhanDuoc ? (
           <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={xacNhan} disabled={busy} title={dich(CHU_CHUYEN_LOP.banGiao)}>{t('Xác nhận · {n} HV', { n: 1 })}</button>
         ) : suaPhieu && doiNx ? (
           <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={luuSua} disabled={busy}>{busy ? t('Đang lưu…') : t('Lưu')}</button>
@@ -370,7 +411,8 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
           <Fragment key={e.lenhId}>
           {d && <p className="bg-ds-nhom m-0 tabular-nums">{tuanLich(d.tuan, homNay)} · {d.daXacNhan}/{d.tong}</p>}
           <HangHvBanGiao id={e.lenhId} ten={e.ten} phu={phuEm(e)} tt={ttEm(e)} mo={mo} mot={mot} onMo={() => setChon(mo ? null : e.lenhId)}
-            onBo={suaPhieuCua(e) && !e.xacNhan ? () => void boPhieu(e) : undefined} khoaBo={busy}>
+            onBo={suaPhieuCua(e) && !e.xacNhan ? () => void boPhieu(e) : undefined} khoaBo={busy}
+            chon={nhom && <OChonBg ten={e.ten} co={sanXn.includes(e)} chon={daChon(e)} khoa={busy} onDoi={() => doiChon.bam(e.lenhId)} />}>
           {em && mo && <>
             {!trongKhung && suaPhieuCua(em) && !em.xacNhan && (
               <p className="bg-hv-han m-0"><span className="text-slate-400">{t('Hạn')}</span>
@@ -480,8 +522,11 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
                 {!canNx && nxLuu === 'yen' && t('GVCN lớp mới là bạn — nhận xét chung không bắt buộc.')}
               </p>
             )}
-            {chuaGhi.length > 0 && (
-              <button type="button" className="btn btn-ghost -mt-2 min-h-[44px] sm:min-h-0" onClick={() => void chepNx()} disabled={busy}>{t('Dùng cho {n} HV chưa ghi', { n: chuaGhi.length })}</button>
+            {(chuaGhi.length > 0 || (nutNhom && sanXn.includes(em))) && (
+              <div className="-mt-2 flex flex-wrap gap-2">
+                {chuaGhi.length > 0 && <button type="button" className="btn btn-ghost min-h-[44px] sm:min-h-0" onClick={() => void chepNx()} disabled={busy}>{t('Dùng cho {n} HV chưa ghi', { n: chuaGhi.length })}</button>}
+                {nutNhom && sanXn.includes(em) && <button type="button" className="btn btn-ghost min-h-[44px] sm:min-h-0" onClick={() => void xacNhan()} disabled={busy}>{t('Chỉ xác nhận HV này')}</button>}
+              </div>
             )}
             {/* P14 DICH: dịch nhận xét ĐÃ LƯU (chưa gõ đổi) — bản dịch hiện dưới ô, không vào ô; ngoài <label> để nút không bấm nhầm vào ô. */}
             {!docThoi && em.nhanXetChung && nhap === em.nhanXetChung && (

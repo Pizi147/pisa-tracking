@@ -37,7 +37,7 @@ export const EN_N246 = {
   'Chờ bạn': 'Waiting on you',
   'Chờ bạn trao đổi với PH': 'Waiting on you to contact parents',
   'Chờ bạn trả lời': 'Waiting on your reply',
-  'Chờ TVV': 'Waiting on counsellor',
+  'Chờ TVV': 'Waiting on consultant',
   '{n} vi phạm chờ xử lý': (b) => `${so(b.n, 'incident', 'incidents')} awaiting handling`,
   '{n} đã ghi nhận trong 2 tuần': '{n} noted in 2 weeks',
   'Thêm 1 vi phạm trong 2 tuần → phải xử lý': '1 more incident in 2 weeks → must be handled',

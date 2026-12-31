@@ -47,7 +47,7 @@ export const EN_HD_CHU_2111 = {
   'Công việc › Đang theo dõi': 'To do › Following',
   '<b>Công việc</b>, cột trái, mục <b>Đang theo dõi</b>: việc người khác làm cho HV của bạn, việc bạn được thêm vào <b>Theo dõi</b>; chỉ xem.': '<b>Tasks</b>, left column, <b>Tracking</b>: tasks others do for your students and tasks where you were added to <b>Follow-up</b>; view only.',
   'Tin <b>Cập nhật</b> ở chuông báo khi việc đổi người, đổi hạn, có kết quả.': '<b>Update</b> news in the bell tells you when a task changes owner or deadline, or gets a result.',
-  'Học thuật (điểm, Case, PA) và Cuối khoá: CX chỉ xem, Head chốt.': 'Academics (scores, Cases, PAs) and End of course: CX can only view; Head confirms.',
+  'Học thuật (điểm, Case, PA) và Cuối khoá: CX chỉ xem, Head chốt.': 'Academics (scores, Cases, actions) and End of course: CX can only view; Head confirms.',
   /* LPB-0 (N73): thẻ BPXL "Nhận thông tin". */
   'Nhận thông tin chuyển lớp, đổi GV': 'Receive class transfer / teacher change info',
   'Công việc › Hồ sơ & lộ trình › Chuyển lớp': 'Tasks › Profiles & pathways › Class transfer',
@@ -62,5 +62,5 @@ export const EN_HD_CHU_2111 = {
   'Cột trái, mục <b>Đang theo dõi</b>: việc Xếp lịch MT của chi nhánh đã giao cho người khác; chỉ xem.': 'Left column, <b>Tracking</b>: branch MT scheduling tasks given to others; view only.',
   'Việc của HV: GVCN, GV dạy lớp HV đang học, TVV, Head, GĐCN tự theo dõi; ai đang giữ một bước thì việc nằm ở <b>Của tôi</b>.': 'Student tasks: the core teacher, teachers of the student\'s current class, the consultant, the Head and the branch director follow automatically; whoever holds a step sees it under <b>Mine</b>.',
   'Việc vận hành lớp: thêm Admin. Xếp lịch MT: thêm BPXL của chi nhánh.': 'Class operations: plus Admin. MT scheduling: plus the branch\'s schedulers.',
-  'Case, PA, nhập điểm, Báo cáo PH, việc giao tay: chỉ người được thêm vào <b>Theo dõi</b>.': 'Case, PAs, score entry, parent reports and manually assigned tasks: only people added to <b>Followers</b>.',
+  'Case, PA, nhập điểm, Báo cáo PH, việc giao tay: chỉ người được thêm vào <b>Theo dõi</b>.': 'Case, actions, score entry, parent reports and manually assigned tasks: only people added to <b>Followers</b>.',
 } as const;

@@ -11,7 +11,7 @@ export const EN_HD3_TVV = {
   'Bấm <b>Hoàn tác</b>; về sau: hồ sơ HV, <b>⋯ › Kết quả thi thật</b>.': 'Click <b>Undo</b>; later: student profile, <b>⋯ › Real exam result</b>.',
   'Bấm lại dấu tròn để mở việc, sửa rồi bấm xong.': 'Click the circle again to reopen, edit, then finish.',
   'Bấm <b>Thử lại</b>; đừng đóng trình duyệt khi còn chưa lưu.': 'Click <b>Retry</b>; do not close the browser while something is unsaved.',
-  'CX không có việc của mình; học thuật (điểm, Case, PA) chỉ xem.': 'CX has no tasks of their own; academic items (scores, Cases, PAs) are view only.',
+  'CX không có việc của mình; học thuật (điểm, Case, PA) chỉ xem.': 'CX has no tasks of their own; academic items (scores, Cases, actions) are view only.',
   'Case, điểm, Ý thức, Phối hợp SOS: bạn chỉ xem, trừ ghi Trao đổi với PH.': 'Cases, scores, conduct, SOS coordination: view only, except recording parent calls.',
   'Lịch Test: Head; điểm, Case: GV; vi phạm, Phối hợp: GVCN.': 'Test schedule: Head; scores, Cases: teacher; incidents, coordination: core teacher.',
   'Chân panel báo không lưu được, chữ đang gõ vẫn giữ.': 'The panel footer says not saved and keeps your typing.',

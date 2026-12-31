@@ -46,7 +46,7 @@ export function OPtGhiDe({ it, ten, onDoi }: { it: Pick<WorkItem, 'doiNguoi' | '
 function HopGhiDe({ loai, khoa, dangLam, onDong, onDoi, onId }: { loai: string; khoa: string; dangLam: number | null; onDong: () => void; onId: (id: number | null, khoa: string) => void; onDoi?: DoiXong }) {
   const toast = useToast();
   const baoDaGiao = useContext(BaoDaGiao);
-  const { data, error, reload } = useApi<Hop>(duong(loai, khoa), [loai, khoa]);
+  const { data, error } = useApi<Hop>(duong(loai, khoa), [loai, khoa]);
   const [chon, setChon] = useState<Nguoi | null>(null);
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
@@ -65,8 +65,16 @@ function HopGhiDe({ loai, khoa, dangLam, onDong, onDoi, onId }: { loai: string; 
       }, { key });
       onDong();
     } catch (e: any) {
+      if (e instanceof ApiError && e.status === 409) {   // K2-L11: người khác vừa đổi → dòng ra người mới ngay, không bắt mở lại hộp
+        const h = loai === 'bc_ph' ? null : await api.get<Hop>(duong(loai, khoa)).catch(() => null);   // khoá Báo cáo PH mang người viết cũ: người mới chỉ có ở danh sách
+        invalidate('/my-work');
+        if (h) { onId(h.phuTrach?.id ?? h.macDinh?.id ?? null, h.khoa); onDoi?.(h.phuTrach?.ten ?? null, h.macDinh?.ten, h.khoa); }
+        baoDaGiao?.();
+        toast.push('error', h?.phuTrach?.ten ? t('Vừa đổi sang {ten}', { ten: h.phuTrach.ten }) : t('Người khác vừa đổi người phụ trách'));
+        onDong();
+        return;
+      }
       setLoi(e?.message ?? t('Không lưu được'));
-      if (e instanceof ApiError && e.status === 409) reload();
     } finally { setDang(false); }
   };
   /* Bỏ người đang làm (được giao hoặc theo luật) — chọn lại chính họ không đổi gì. */

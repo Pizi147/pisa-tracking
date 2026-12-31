@@ -18,7 +18,7 @@ import { t } from '@shared/i18n/index.ts';
 /**
  * KHAI BẬC — "bậc em đã tới" (H5, T27; N66 chủ SP 24/11): khai / sửa MỌI LÚC, cả khi chuỗi đã có lần xử lý trên web (lần cũ giữ trong lịch sử).
  * Sửa (`sua`, OV-7a + N50 câu 8): GVCN / QL, có lịch sử (máy chủ quyết — `canSuaKhai`); gửi `bacCu` — người khác vừa sửa → 409, tải lại. Bậc kế đi tiếp từ bậc khai.
- * N70 (chủ SP 24/11): ô thời điểm nhận NGÀY hoặc THÁNG; khai LẦN ĐẦU áp ngay; GVCN SỬA bậc đã khai → "Gửi Head duyệt" (lý do bắt buộc, bậc cũ giữ) — có yêu cầu
+ * N70 (chủ SP 24/11): ô thời điểm nhận NGÀY hoặc THÁNG; khai LẦN ĐẦU áp ngay (N580: thấp hơn bậc đang có thì như Sửa); GVCN SỬA bậc đã khai → "Gửi Head duyệt" (lý do bắt buộc, bậc cũ giữ) — có yêu cầu
  * đang chờ thì dải "Đã gửi Head duyệt: R2 → R1 · hạn dd/mm/yyyy" + Rút, form điền sẵn nội dung đã gửi (gửi lại = thay nội dung). Head / Quản trị sửa áp ngay.
  * DUONG-LUI-2 (A1-21): tiêu đề như panel cả lớp "Khai / sửa cấp bậc vi phạm"; đầu panel theo khuôn chung (dòng loại · tên em · thang); chip bậc viết đủ (lời 36).
  */
@@ -45,24 +45,26 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
   const [daLuu, setDaLuu] = useState<string | null>(null);
   /* N66: 409 (người khác vừa sửa) → tải lại bậc mới nhưng GIỮ chữ ghi chú đang gõ. */
   const giuChu = useRef<string | null>(null);
-  /* PTA rà #2016: chuỗi đã có khai (kể cả người khác vừa khai → 409 rồi tải lại) thì là SỬA — mở từ Công việc không truyền `sua`. */
-  const laSua = !!sua || !!d?.khai;
+  /* PTA rà #2016: chuỗi đã có khai (kể cả người khác vừa khai → 409 rồi tải lại) thì là SỬA — mở từ Công việc không truyền `sua`. Rút hoặc Head từ chối lần khai đầu (N580) thì về chưa khai: `sua` chỉ dùng lúc chưa tải. */
+  const laSua = d ? !!d.khai : !!sua;
   /* N70: GVCN sửa bậc đã khai = gửi Head duyệt; `cho` = yêu cầu đang chờ (bậc trên web vẫn là bậc cũ). */
-  const canDuyet = laSua && !!d?.suaKhaiCanDuyet;
+  const suaDuyet = laSua && !!d?.suaKhaiCanDuyet;
+  /* N580: khai lần đầu, kể cả lúc thẻ khai đầu đang chờ, chỉ bậc thấp hơn bậc đang có mới qua Head. Giá trị gốc của form theo `suaDuyet`, không theo bậc đang chọn. */
+  const canDuyet = laSua && !d?.khai?.giuCho ? suaDuyet : !!d?.suaKhaiCanDuyet && bac !== null && bac < d.bac;
   const cho = d?.khai?.cho ?? null;
   /* Giá trị gốc của form: GVCN có yêu cầu đang chờ → nội dung đã gửi (gửi lại = thay nội dung), ô lý do của GVCN bắt đầu trống (ghi chú cũ không phải lý do).
      Đợt 69: chọn sẵn bậc ĐANG CÓ (dòng khai + lần xử lý sau đó), không phải bậc khai lúc đầu: bậc khai cũ mà lưu lại là mất các lần xử lý đã làm.
      PTA rà #2058: Head / Quản trị (áp ngay) LUÔN bắt đầu từ bậc đang có — không chọn sẵn bậc GVCN xin, kẻo bấm Lưu là áp nhầm và thẻ của GVCN tự đóng. */
-  const choCuaToi = canDuyet ? cho : null;
+  const choCuaToi = suaDuyet ? cho : null;
   const goc = {
     bac: choCuaToi ? choCuaToi.bac : laSua && d?.khai ? d.bac : null,
     thang: choCuaToi ? choCuaToi.thang ?? '' : laSua && d?.khai?.thang ? d.khai.thang : '',
-    ghiChu: choCuaToi ? choCuaToi.ghiChu : laSua && d?.khai && !canDuyet ? d.khai.ghiChu : '',
+    ghiChu: choCuaToi ? choCuaToi.ghiChu : laSua && d?.khai && !suaDuyet ? d.khai.ghiChu : '',
   };
   useEffect(() => {
     const chu = giuChu.current; giuChu.current = null;
     setBac(goc.bac); setThang(goc.thang); setGhiChu(chu ?? goc.ghiChu); lf.datLai();
-  }, [studentId, laSua, d?.bac, d?.khai?.bac, cho?.id, canDuyet]);
+  }, [studentId, laSua, d?.bac, d?.khai?.bac, cho?.id, suaDuyet]);
 
   /* N539 ⑯: máy chủ báo không khai, không sửa được (Admin mở việc đã xong của người khác) → chỉ đọc. */
   const chiDoc = !!d && !d.coTheKhai && !d.canSuaKhai;
@@ -82,14 +84,16 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
   const chuaDoi = canDuyet && !!d.khai && bac === d.bac && thang === (d.khai.thang ?? '');
   const loi = dsLoi([{ khoa: 'bac', nhan: t('Bậc'), chon: true }, ...(canDuyet ? [{ khoa: 'ghiChu', nhan: t('Lý do sửa'), toiThieu: CHU_TOI_THIEU }] : [])],
     { bac: bac === null || chuaDoi ? '' : 'co', ghiChu });
-  const lamMoi = () => { onDone?.(); lamMoiYThucCua({ studentIds: [studentId] }); if (canDuyet) { invalidate('/yeu-cau'); invalidate('/my-work'); } };
+  const lamMoi = () => { onDone?.(); lamMoiYThucCua({ studentIds: [studentId] }); if (canDuyet || suaDuyet) { invalidate('/yeu-cau'); invalidate('/my-work'); } };
   const rut = async () => {
     if (!cho) return;
     setBusy(true); setLoiLuu(null);
     try {
       await api.post(`/yeu-cau/${cho.id}/rut`);
       lamMoi(); reload();
-      toast.push('ok', t('Đã rút — Head không còn thấy yêu cầu này'));
+      toast.hoanTac(t('Đã rút — Head không còn thấy yêu cầu này'), () => void api.post(`/yeu-cau/${cho.id}/rut/hoan-tac`)
+        .then(() => { lamMoi(); reload(); toast.push('ok', t('Đã hoàn tác')); }, (e: any) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'))),
+      { key: `khai-bac-${studentId}` });
     } catch (e: any) { setLoiLuu(e.message); reload(); } finally { setBusy(false); }
   };
   const luu = async (): Promise<boolean> => {
@@ -137,12 +141,12 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
         /* N70: yêu cầu sửa bậc đang chờ — bậc cũ → bậc xin · hạn duyệt; người gửi Rút được, Head mở thẳng thẻ ở Chờ duyệt. */
         <p role="status" className="m-0 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-soon-line bg-soon-bg px-3 py-2.5 text-sm leading-snug text-slate-100">
           <span className="min-w-0 flex-1">
-            <b className="font-semibold">{canDuyet ? t('Đã gửi Head duyệt') : t('GVCN đã gửi duyệt')}:</b>{' '}
+            <b className="font-semibold">{suaDuyet ? t('Đã gửi Head duyệt') : t('GVCN đã gửi duyệt')}:</b>{' '}
             <span className="whitespace-nowrap tabular-nums">{nganBac(d.bac, d.rf)} → {nganBac(cho.bac, d.rf)}</span>
             {cho.han && <span className="whitespace-nowrap text-dim"> · {t('hạn {ngay}', { ngay: hienONgay(cho.han, 'ngay') })}</span>}
           </span>
           {/* PTA rà lần 2 #2058: máy chủ chỉ cho NGƯỜI GỬI rút — GVCN khác của lớp vẫn thấy dải, không có nút (khỏi bấm ra 403). */}
-          {canDuyet
+          {suaDuyet
             ? (cho.nguoiXin != null && cho.nguoiXin === session?.user?.id
               ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void rut()}>{t('Rút')}</button> : null)
             : d.moHopDuyet ? <Link className="link whitespace-nowrap font-semibold" to={duongThe(cho.id, 'duyet')}>{t('Mở Chờ duyệt')} ›</Link> : null}

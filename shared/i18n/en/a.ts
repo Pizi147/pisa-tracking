@@ -60,7 +60,7 @@ export const EN_A = {
   'Quản trị hệ thống': 'System admin',
   'Head': 'Head',
   'Giáo viên': 'Teacher',
-  'Tư vấn viên': 'Counsellor',
+  'Tư vấn viên': 'Consultant',
   'Toàn hệ thống': 'All branches',
   '{n} chi nhánh của bạn': 'Your {n} branches',
   'Cấp riêng: {quyen} · {phamVi}': 'Granted: {quyen} · {phamVi}',
@@ -423,12 +423,12 @@ export const EN_A = {
   'Xem thêm': 'See more',
 
   /* OV-12d — Tổng hợp nhóm Xử lý 3 cột · ô Tổng quan "Case chờ duyệt" · hồ sơ MT khối Case & phương án */
-  'Case chưa có PA': 'Cases without PA',
-  'Case chưa chốt PA': 'Case without confirmed PA',
-  'Chưa chốt PA': 'PA not confirmed',
+  'Case chưa có PA': 'Cases without action',
+  'Case chưa chốt PA': 'Case without confirmed action',
+  'Chưa chốt PA': 'Action not confirmed',
   'Cách tính nhóm Xử lý': 'How the Handling columns are counted',
   'HV - Case: học viên có Case - số Case sinh từ các lượt trong dòng (kể cả Case đã xong / huỷ). Chưa chốt PA: Case chưa có PA đang theo dõi — chưa có PA, PA chờ xác nhận / chờ Head duyệt, PA Bổ trợ chưa chạy, PA đã xong hết nhưng chưa Chốt Case, "Không cần theo dõi" chờ Head, Case Mock Test chờ mô tả Case, Case Progress Test chờ Xác nhận Case; số đỏ = quá hạn. Đang xử lý: Case có PA đang theo dõi. Tính theo hôm nay, không phải lúc chấm.':
-    'Students - Cases: students with a case - number of cases from the tests in this row (including closed / cancelled cases). PA not confirmed: cases with no PA being followed — no PA yet, PA awaiting confirmation / Head approval, support PA not started, all PAs finished but case not closed, "No follow-up needed" awaiting the Head, Mock Test case awaiting a case description, Progress Test case awaiting Confirm case; red number = overdue. In progress: cases with a PA being followed. As of today, not at marking time.',
-  'Case & phương án': 'Cases & PAs',
+    'Students - Cases: students with a case - number of cases from the tests in this row (including closed / cancelled cases). Action not confirmed: cases with no action being followed — no action yet, action awaiting confirmation / Head approval, support action not started, all actions finished but case not closed, "No follow-up needed" awaiting the Head, Mock Test case awaiting a case description, Progress Test case awaiting Confirm case; red number = overdue. In progress: cases with an action being followed. As of today, not at marking time.',
+  'Case & phương án': 'Cases & actions',
   'lặp từ MT{n}': 'repeat from MT{n}',
 } satisfies Record<string, Dich>;

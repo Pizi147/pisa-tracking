@@ -2,8 +2,8 @@
 export const EN_SV_SO2 = {
   'Việc đúng hạn': 'Tasks on time',
   'Điểm đúng hạn': 'Scores on time',
-  'Kết quả PA đúng hạn': 'PA results on time',
-  'PA hiệu quả': 'Effective PAs',
+  'Kết quả PA đúng hạn': 'Action results on time',
+  'PA hiệu quả': 'Effective actions',
   'HV tiến bộ': 'Students improving',
   'Đúng hạn': 'On time',
   '{nhan} · {ai} · {dung}/{tong} việc': '{nhan} · {ai} · {dung}/{tong} tasks',

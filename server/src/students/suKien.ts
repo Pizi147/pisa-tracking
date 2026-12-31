@@ -49,7 +49,7 @@ export function suKienHocVien(p: Principal, studentId: number, cycleId: number |
   const cuaLuot = (id: number) => cases.filter((c) => c.luot === id), coMoc = luot.filter((l) => l.co || (l.mock && l.sos && cuaLuot(l.id).length));
   /* K6-L13: Case nhập từ sổ cũ có ngày trước tuần thi của lượt: SOS không sớm hơn tuần thi. */
   const ngaySos = (l: (typeof luot)[number]) => { const n = [l.co && l.mo ? ngay(l.mo) : '', ...cuaLuot(l.id).map((c) => c.ngay)].filter(Boolean).sort()[0]; return n && l.thi && l.thi > n ? l.thi : n ?? ''; };
-  const tenSos = (l: (typeof luot)[number]) => `SOS${l.sos ? ` ${l.sos}` : ''} · MT ${l.so}`;
+  const tenSos = (l: (typeof luot)[number]) => `SOS${l.sos ? ` ${l.sos}` : ''} · MT${l.so}`;
   if (bpxl) return { moc: coMoc.filter((l) => l.mock).map((l) => ({ khoa: `sos:${l.id}`, loai: 'sos', ngay: ngaySos(l), luotId: l.id, ten: tenSos(l) })), khac: [] };
 
   const tuyen = new Map(dungTuyenLo(p, coMoc.filter((l) => l.co).map((l) => ({ loai: 'phoi_hop', khoa: String(l.id) }))).map((x) => [Number(x.khoa), x]));
@@ -88,7 +88,7 @@ export function suKienHocVien(p: Principal, studentId: number, cycleId: number |
   /* GV đổi lúc HV đang học lớp đó (đi từ lớp của HV, không từ khoảng ngày của cả trung tâm). Bàn giao chỉ tính khi phiếu có HV này (đã xác nhận: có trong bản chụp; chưa: luật `emDangHoc`). */
   const doi = conn.prepare(`SELECT DISTINCT d.id, d.class_id AS lop, c.code, c.programme_code AS ct, d.khoa, d.hieu_luc AS ngay, uc.full_name AS cu, um.full_name AS moi,
         (SELECT b.id FROM ban_giao_gv_mon m JOIN ban_giao_gv b ON b.id = m.ban_giao_id WHERE m.doi_id = d.id AND m.trang_thai = 'mo' AND b.trang_thai != 'huy'
-          AND CASE WHEN b.tu_dien IS NOT NULL THEN json_type(b.tu_dien, '$."' || e.student_id || '"') IS NOT NULL ELSE e.status = 'active' AND ${EM_GV_CU_DA_DAY_SQL('e', 'b.hieu_luc', 'b.tao_luc')} END LIMIT 1) AS bg
+          AND CASE WHEN b.trang_thai = 'xong' AND b.tu_dien IS NOT NULL THEN json_type(b.tu_dien, '$."' || e.student_id || '"') IS NOT NULL ELSE e.status = 'active' AND ${EM_GV_CU_DA_DAY_SQL('e', 'b.hieu_luc', 'b.tao_luc')} END LIMIT 1) AS bg
       FROM enrollments e CROSS JOIN doi_phan_cong d ON d.class_id = e.class_id AND d.trang_thai = 'da_ap' AND d.nguoi_cu IS NOT d.nguoi_moi JOIN classes c ON c.id = d.class_id
       LEFT JOIN users uc ON uc.id = d.nguoi_cu LEFT JOIN users um ON um.id = d.nguoi_moi
      WHERE e.student_id = ?1 AND substr(e.started_at, 1, 10) <= d.hieu_luc AND (e.ended_at IS NULL OR substr(e.ended_at, 1, 10) > d.hieu_luc) AND d.hieu_luc >= ?2 AND d.hieu_luc < ?3 ORDER BY d.id`).all(studentId, tu, den) as any[];

@@ -6,7 +6,6 @@ export const EN_N171 = {
   'Chỉ xem · người phụ trách, Head, GĐCN hoặc QT làm': 'View only · the assignee, a Head, a BD or an Admin does this',
   'Chỉ xem · {ten}, Head, GĐCN hoặc QT làm': 'View only · {ten}, a Head, a BD or an Admin does this',
   'Chữ còn nguyên.': 'Your text is kept.',
-  'Còn {n} HV chưa báo': '{n} students not yet informed',
   'Ghi kết quả rồi bấm Xong': 'Write the result, then click Done',
   'Còn thiếu Kết quả ↑': 'Result missing ↑',
   'Còn thiếu Kết quả': 'Result missing',

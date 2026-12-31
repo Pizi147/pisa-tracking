@@ -21,6 +21,7 @@ export async function runPrDot42a1Tests(t: any) {
   const { chayHenNgay, tx }: any = await import('../db.ts');
   const { tieuChiThu } = await import('../seed/tieuChiThu.ts');
   const { emailThu } = await import('../seed/emailThu.ts');
+  const ycd: any = await import('../duyet/yeuCau.ts');
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const one = (sql: string, ...a: unknown[]) => all(sql, ...a)[0];
   const chay = (sql: string, ...a: unknown[]) => conn.prepare(sql).run(...a);
@@ -103,6 +104,18 @@ export async function runPrDot42a1Tests(t: any) {
     const truoc = anh('viec_sos_cha', 'viec_giao_lan');
     dongCase('S', false); bang(tt(GVCN), ['tu_xong', 1, false], 'mở lại S');
     assert(anh('viec_sos_cha', 'viec_giao_lan') === truoc, 'mở lại Case mà bảng việc chính đổi');
+  }));
+  check('D71j-10 · số ở dòng "Chọn bước SOS" đếm theo bước đang có, bằng "Chọn a/b" ở Đổi bước: chờ duyệt, Head từ chối, Head duyệt, bỏ thêm ở Đổi bước, HV vào Lưu trữ', thu(() => {
+    cham(MT1, 0);
+    const KS = cb.xemChon(GVCN, chonId()).buoc.map((b: any) => b.kind) as string[];
+    const so = () => { const x = doc(GVCN), c = x.cha.cases.length, doi = (x.doiBuoc ?? []) as any[]; return [x.buoc.find((b: any) => b.khoa === `x${chonId()}`).chiTiet, `${doi.filter((b) => ['mo', 'xong'].includes(b.trangThai)).length + c}/${doi.length + c + (x.kyNangBo?.length ?? 0)}`]; };
+    const the = () => one(`SELECT id FROM yeu_cau_duyet WHERE loai = 'bo_buoc_sos' AND trang_thai = 'cho' AND doi_tuong_id = ?`, chonId()).id as number;
+    const tong = KS.length + 2, hai = (a: number) => [`${a}/${tong}`, `${a}/${tong}`];
+    chay('SAVEPOINT a'); mo(GVCN, [KS[0]], ['S']); goi(HEAD, () => ycd.tuChoiYeuCau(HEAD, the(), 'Vẫn cần làm đủ')); bang(so(), hai(tong), 'Head từ chối'); chay('ROLLBACK TO a'); chay('RELEASE a');
+    mo(GVCN, [KS[0]], ['S']); goi(HEAD, () => ycd.duyetYeuCau(HEAD, the())); bang(so(), hai(tong - 2), 'Head duyệt');
+    const con = buoc().find((x) => x.status === 'pending' && x.preset === 1);
+    chay("UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'other', remove_reason_text = 'Đã làm ở MT trước', removed_at = ? WHERE id = ?", `${TODAY}T03:00:00Z`, con.id); bang(so(), hai(tong - 3), 'bỏ thêm một bước');
+    chay("UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'system_luu_tru' WHERE attempt_id = ? AND status = 'pending'", MT1); bang(so()[0], `${tong - 3}/${tong}`, 'HV vào Lưu trữ: giữ số đã chọn');
   }));
   check('42a1-1b · Case đi tiếp sang MT sau: tuyến MT cũ đóng, dòng Case ghi "Tiếp ở MT…"; tuyến MT mới đếm Case đó', thu(() => {
     t1(); dongCase('S');

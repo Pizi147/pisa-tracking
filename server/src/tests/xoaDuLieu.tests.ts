@@ -837,7 +837,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     } finally { conn.exec('ROLLBACK'); }
   });
 
-  check('PR-XOA T11 · Số câu SQL: xem trước ≤ 34, xoá mềm (có / chưa có dấu vết) ≤ 55 (Đợt 71k +1 câu việc Trao đổi với PH người đó giữ · S5 PR 2 +1 câu xoá đăng ký đẩy · LPB-1 +1 câu việc Head hết quyền · LPB-0 +1 câu chốt lại việc Nhận thông tin của người hết vai · #1418: +3 câu chụp email phụ / quyền / phân công · N69 +1 câu đọc việc đứng tên)', () => {
+  check('PR-XOA T11 · Số câu SQL: xem trước ≤ 34, xoá mềm (có / chưa có dấu vết) ≤ 57 (Đợt 71f +2 câu Case người đó giữ ở lớp đã thôi dạy · Đợt 71k +1 câu việc Trao đổi với PH người đó giữ · S5 PR 2 +1 câu xoá đăng ký đẩy · LPB-1 +1 câu việc Head hết quyền · LPB-0 +1 câu chốt lại việc Nhận thông tin của người hết vai · #1418: +3 câu chụp email phụ / quyền / phân công · N69 +1 câu đọc việc đứng tên)', () => {
     const han = taoTK('demhan');
     const mem = taoTK('demmem');
     conn.prepare(`INSERT INTO audit_logs (actor_user_id, action, entity_type, created_at) VALUES (?, 'thu', 'thu', ?)`).run(mem.id, new Date().toISOString());
@@ -848,7 +848,8 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     /* XOA-b: câu đếm dấu vết chia nhóm ≤ 20 vế cho Turso — mỗi nhóm thêm là một câu (xem/xoá đều đếm dấu vết một lần). */
     const them = xoaTK.CAU_DAU_VET.length - 1;
     /* Đợt 65b câu 12: +một lượt đọc Công việc của người bị xoá (~25 câu, thao tác hiếm của Quản trị); không có việc thì không mô phỏng, không báo Head. */
-    assert(nXem <= 34 + them && nMem <= 55 + them && nHan <= 55 + them,   // 62i (N543): +1 câu tra hẹn chưa tới tuần theo người hết vai (`xetLaiHen`) · N203 (C): +1 câu HV người này là TVV (đặt trống, nhớ để Khôi phục) · PR-B: +1 câu người viết Bàn giao đổi GV hết vai (`banGiaoGvHetVai`) · LPB-1: +1 câu việc Head giao cho người hết quyền chốt / xếp lịch (`khungHetQuyen`)
+    /* Đợt 71f: +2 câu — lượt đọc Công việc đó gồm Case người bị xoá đang giữ ở lớp đã thôi dạy (N140). */
+    assert(nXem <= 34 + them && nMem <= 57 + them && nHan <= 57 + them,   // 62i (N543): +1 câu tra hẹn chưa tới tuần theo người hết vai (`xetLaiHen`) · N203 (C): +1 câu HV người này là TVV (đặt trống, nhớ để Khôi phục) · PR-B: +1 câu người viết Bàn giao đổi GV hết vai (`banGiaoGvHetVai`) · LPB-1: +1 câu việc Head giao cho người hết quyền chốt / xếp lịch (`khungHetQuyen`)
       `xem ${nXem}, mềm ${nMem}, chưa dấu vết ${nHan} (thêm ${them} câu vì chia nhóm)`);
   });
 

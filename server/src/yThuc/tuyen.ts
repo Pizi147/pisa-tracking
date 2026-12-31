@@ -38,6 +38,7 @@ import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
 import { conVaiO as giuVaiO, coTvvO, headCua } from '../worklist/nguoiNhan.ts';
 import { gvcnCuaLop, theoDoiMacDinh } from '../worklist/theoDoiMacDinh.ts';
 import { CON_LAM, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
+import { HT_TAY_SQL, HT_VIEC_SQL, ganHtTuyen, type DongHt, type HtBuoc } from '../worklist/htBuoc.ts';
 import { DAU_ADMIN, DAU_GVCN } from '../worklist/tuyenLe.ts';
 import { HAN_TAY_BG_SQL } from '../worklist/khungViec.ts';
 import { caseMoLo, caseTrongDong, chaChoKhung, chaCuaLuot, docChaCuaLuot, xemCaseHv, type ChaSos } from './sosCha.ts';
@@ -77,6 +78,7 @@ export type BuocTuyen = {
   /** N434: không tính vào "Xong x/y" (bước Chọn bước SOS đã xong, bước bỏ chờ duyệt) · `may`: máy mở tuyến hộ (web ghi "Máy"). */ khongDem?: true; may?: true;
   /** S11 (mockup v35 c1, L14): trường riêng theo loại bước — web hiện ở phần ˅ (chỉ điều dòng chưa ghi). Cùng quyền đọc nội dung của bước; không có thì không gửi. */
   them?: TruongBuoc;
+  /** Đợt 74 (N574): người xem bấm Hoàn thành / Mở lại ngay ở ô tròn của bước. Chỉ đường đọc MỘT tuyến. */ ht?: HtBuoc;
 };
 export type NhanNd = 'ket_qua' | 'ghi_chu' | 'ly_do' | 'tra_loi' | 'vi_pham';
 /** "Máy báo SOS": Điểm (`diem`) · Thiếu (`thieu`, kỹ năng −x) · Xếp lịch họp / GĐCN ghi kết quả / TVV trao đổi với PH của lượt: Lịch họp (`lichHop`, `doi` = lần dời gần nhất). */
@@ -138,6 +140,7 @@ type BuocNoi = Omit<BuocTuyen, 'laToi' | 'coNoiDung' | 'khongQuyen' | 'noiDung' 
 type TuyenNoi = Omit<Tuyen, 'buoc' | 'xong' | 'tong' | 'soDang' | 'dangO' | 'ketThuc' | 'ketThucLuc' | 'head' | 'lop' | 'phuTrachChinh'> & { buoc: BuocNoi[]; luc: string | null; tvv: number | null; cn: number | null;
   /** Đợt 41b: dòng chọn của lượt SOS (`dungPhoiHop`): số bước chạy / tổng lúc mở tuyến, thẻ `bo_buoc_sos` đang chờ. */ chonSos?: { row: any; dem: [number, number] | null; the: [number, string | null, number] | null };
   /** N541: SOS về tạm, ngày rút việc. */ veTam?: string | null;
+  /** Đợt 74: dữ liệu quyền Hoàn thành của mọi việc trong tuyến (`themViecCon` cho một người xem). */ ht?: DongHt[];
   /** Đợt 42a: các dòng việc của lượt SOS mà tuyến đang hiện (khung "Đổi bước", `buocDoi`). */ hangSos?: any[]; /** Số MT, mức SOS của lượt (dòng Đang theo dõi). */ luotSos?: { mt: number; sos: number | null }; /** Bậc vi phạm của tuyến; `neu` = bậc nếu xử lý, GVCN chưa quyết (dòng Đang theo dõi). */ bac?: { ten: string; neu?: true };
   lop?: Tuyen['lop']; /** N204: mã lớp đích (Chuyển lớp — gộp khung lô). */ dich?: string | null;
   /** N204 H1: dựng theo lô (`dungChuyenLop` `theoLo`) — lệnh neo của khung + hạn bàn giao môn của lệnh. */ neo?: number; hanGvbm?: string | null; /** LPB-0: phụ trách chính (có mặt cả tuyến). */ chinh?: { id: number; ten: string } | null; /** LPB-0: khoá lô chuyển lớp (lớp nguồn × ngày ra lệnh) — Đang theo dõi một dòng mỗi lô. */ lo?: string;
@@ -290,7 +293,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
             ${MP_JSON('mp.xu_ly_id = m.id')} AS mp, ${KHONG_NANG_SQL('m')} AS khong_nang,
             json((SELECT json_group_array(json_object('id', t.id, 'tt', t.trang_thai, 'lyDo', t.ly_do, 'tra', t.nguoi_tra, 'traTen', tu.full_name, 'luc', t.tra_luc, 'han', COALESCE(t.han_chon, t.han),
                 'pt', t.phu_trach_id, 'nhan', COALESCE(t.phu_trach_id, t.nguoi_nhan), 'nhanTen', nu.full_name, 'kq', t.ket_qua, 'traLoi', t.tra_loi, 'xongBoi', t.xong_boi, 'xongTen', xb.full_name, 'xongLuc', t.xong_luc,
-                'vp', t.violation_id, 'cuaLan', CASE WHEN t.trang_thai = 'mo' AND t.violation_id IS NOT NULL THEN ${XL_CUA_VI_PHAM('t.violation_id', 't.tra_luc')} = m.id END))
+                'vp', t.violation_id, 'gvcn', ${SUA_LA_GVCN_SQL('t.id', 't.student_id')}, 'cuaLan', CASE WHEN t.trang_thai = 'mo' AND t.violation_id IS NOT NULL THEN ${XL_CUA_VI_PHAM('t.violation_id', 't.tra_luc')} = m.id END))
               FROM vi_pham_tra_lai t LEFT JOIN users tu ON tu.id = t.nguoi_tra LEFT JOIN users nu ON nu.id = COALESCE(t.phu_trach_id, t.nguoi_nhan) LEFT JOIN users xb ON xb.id = t.xong_boi
               WHERE t.measure_id = m.id OR t.rut_khoi_id = m.id
                 OR (t.violation_id IN (SELECT mv2.violation_id FROM measure_violations mv2 WHERE mv2.measure_id = m.id) AND t.tra_luc >= m.created_at))) AS tl,
@@ -338,7 +341,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
        (`cha` = 'bao_ph') khi lần đã có việc đó; chưa có (trả lại trước khi sinh việc) thì đứng riêng như cũ. */
     const tlBuoc: BuocNoi[] = [];
     for (const r of ds(m.tl).sort((a, b) => String(a.luc).localeCompare(String(b.luc)))) {
-      const ten = r.vp ? 'Vi phạm bị trả lại' : 'Lần xử lý bị trả lại';
+      const ten = r.vp ? 'Vi phạm bị trả lại' : 'Lần xử lý bị trả lại', vaiTen = r.vp && r.gvcn ? 'GVCN' : undefined;   // K3-L18: cùng vai với dòng "Chờ GVCN sửa" của TVV
       const ids2 = [r.tra, r.nhan, r.xongBoi].filter(Boolean) as number[];
       const nd = [`**${r.traTen ?? 'TVV'} trả lại:** ${r.lyDo}`, r.traLoi ? `**Trả lời:** ${r.traLoi}` : null].filter(Boolean).join('\n');   // N156: nhãn đậm
       const viec: ViecBuoc = { loai: 'tra_lai', id: r.id };
@@ -347,9 +350,9 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
       const heThongRut = r.tt === 'rut' && !r.xongBoi;
       const may = r.tt === 'xong' && !r.xongBoi && (r.kq === 'tu_rut' || r.kq === 'thu_hoi');   // máy rút / máy thu hồi vì GV không phản hồi
       tlBuoc.push(r.tt === 'mo' && (xlCon || r.cuaLan)
-        ? buoc({ khoa: `tl${r.id}`, ten, trangThai: 'dang', chiTiet: `${r.traTen ?? 'TVV'} trả`, nguoi: r.nhanTen ?? null, han: r.han ?? null,
+        ? buoc({ khoa: `tl${r.id}`, ten, vaiTen, trangThai: 'dang', chiTiet: `${r.traTen ?? 'TVV'} trả`, nguoi: r.nhanTen ?? null, han: r.han ?? null,
             ids: r.nhan ? [r.nhan] : [], nd, viec })   // #2607 lệch 1: người GIỮ bước = người nhận (GV ghi); người trả chỉ đọc (`docRieng`) — không "Bạn"
-        : buoc({ khoa: `tl${r.id}`, ten, trangThai: r.tt === 'xong' && !may ? 'xong' : 'bo',
+        : buoc({ khoa: `tl${r.id}`, ten, vaiTen, trangThai: r.tt === 'xong' && !may ? 'xong' : 'bo',
           chiTiet: may ? (r.kq === 'tu_rut' ? NHAN_KET_QUA.tu_rut : NHAN_MAY_THU_HOI) : r.tt === 'xong' ? (r.kq === 'giu_nguyen' ? 'Giữ nguyên' : r.kq === 'khong_sua' ? NHAN_KET_QUA.khong_sua : r.kq === 'da_xoa' ? 'Đã xoá vi phạm' : r.kq === 'thu_hoi' ? 'Đã thu hồi' : r.kq === 'tvv_da_bao' ? NHAN_KET_QUA.tvv_da_bao : 'Đã gửi lại')
             : r.tt === 'mo' ? 'Lần xử lý đã đóng' : heThongRut ? 'Hệ thống rút (Lưu trữ)' : 'Đã rút',
           nguoi: r.tt === 'xong' ? r.xongTen ?? null : heThongRut ? null : r.traTen ?? null, ...moc(r.xongLuc ?? r.luc), ids: ids2, lam: r.xongBoi ? [r.xongBoi] : [], nd, viec }));
@@ -518,7 +521,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
             ${BAO_PH_JSON('b.phoi_hop_id = x.id')} AS bp,
             CASE WHEN x.status = 'pending' THEN (SELECT json_array(y.nguoi_xin, y.ly_do, y.han_duyet) FROM yeu_cau_duyet y WHERE y.loai = 'bo_phoi_hop' AND y.trang_thai = 'cho' AND y.doi_tuong_id = x.id
               AND (y.han_duyet IS NULL OR y.han_duyet >= ?2 OR date(y.tao_luc, '+7 hours') >= (SELECT value FROM demo_config WHERE key = '${KHOA_TU_DUYET}'))) END AS dn_bo,
-            CASE WHEN x.kind = '${KIND_CHON_BUOC}' THEN (SELECT json_array(l.cu, l.moi, l.boi, lu.full_name, l.luc) FROM viec_giao_lan l LEFT JOIN users lu ON lu.id = l.boi
+            CASE WHEN x.kind = '${KIND_CHON_BUOC}' THEN (SELECT json_array(l.boi, lu.full_name, l.luc) FROM viec_giao_lan l LEFT JOIN users lu ON lu.id = l.boi
               WHERE l.loai = 'sos' AND l.ref_id = x.attempt_id AND l.truong = 'chon_buoc' ORDER BY l.id DESC LIMIT 1) END AS lan_chon,
             CASE WHEN x.kind = '${KIND_CHON_BUOC}' AND x.status = 'pending' THEN (SELECT json_array(y.id, y.han_duyet, y.nguoi_xin, y.du_lieu) FROM yeu_cau_duyet y WHERE y.loai = 'bo_buoc_sos' AND y.trang_thai = 'cho' AND y.doi_tuong_loai = '${DOI_TUONG_BO}' AND y.doi_tuong_id = x.id) END AS the
        FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id JOIN students s ON s.id = x.student_id LEFT JOIN users tv ON tv.id = s.consultant_user_id
@@ -548,20 +551,20 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
     const the = chon?.the ? JSON.parse(chon.the) as [number, string | null, number, string] : null;
     const boCho = new Map((the ? JSON.parse(the[3]).buoc as BuocXinBo[] : []).map((b) => [b.id, b]));
     const choBo = (x: any) => x.status === 'removed' && x.remove_reason_code === LY_DO_CHO_DUYET_BO;
+    const viec = luot.filter((x) => !laChonBuoc(x.kind) || (x.status === 'removed' && !daMo)).filter((x) => x.status !== 'removed' || luuTru(x) || thiGan(x) || huyHop(x) || thayMt(x) || theoCha(x) || !String(x.remove_reason_code ?? '').startsWith('system'))
+      .sort((a, b) => THU_TU_VIEC(a.kind) - THU_TU_VIEC(b.kind) || a.id - b.id);
     if (chon && chon.status !== 'removed') {
       const g = giuGvcn(chon), k = { khoa: `x${chon.id}`, ten: tenViec(KIND_CHON_BUOC) };
       t.chonSos = { row: { ...chon, student_id: r0.sid }, dem: null, the: the && [the[0], the[1], the[2]] };
       if (!daMo) t.buoc.push({ ...buoc({ ...k, trangThai: 'dang', chiTiet: 'GV đang chọn', nguoi: g.nguoi, ids: g.ids, vai: g.vai, han: hanPhoiHop(chon.kind, chon.created_at, chon.han_chon, null), viec: { loai: 'phoi_hop', id: chon.id } }), pt: chon.phu_trach_id ? [chon.phu_trach_id] : [] });
       else {
-        const [cu, moi, boi, ten, luc] = chon.lan_chon ? JSON.parse(chon.lan_chon) as [string | null, string | null, number | null, string | null, string] : [null, null, null, null, chon.updated_at];
-        /* Tên bước có thể chứa " · " ("Meeting CX/GĐCN · HV") nên đếm theo bước của lượt, không cắt chuỗi. */
-        const n = (s: string | null) => luot.filter((x) => x.preset === 1 && !laChonBuoc(x.kind) && ` · ${(s ?? '').replace('· HV / PH', '· HV')} · `.includes(` · ${tenViec(x.kind, x.pb_moc ?? null)} · `)).length;
-        if (chon.lan_chon) t.chonSos.dem = [n(moi), n(moi) + n(cu)];
-        t.buoc.push(buoc({ ...k, trangThai: 'xong', chiTiet: chon.lan_chon ? `${n(moi)}/${n(moi) + n(cu)} bước` : null, nguoi: ten, ...(boi ? { ids: [boi], lam: [boi] } : { may: true }), ...moc(luc), khongDem: true }));
+        const [boi, ten, luc] = chon.lan_chon ? JSON.parse(chon.lan_chon) as [number | null, string | null, string] : [null, null, chon.updated_at];
+        /* K9-L10: đếm bước ĐANG CÓ (cùng `ttBuocDoi` với "Chọn a/b" ở Đổi bước), không theo lần chọn: Head từ chối bỏ, Đổi bước thì số đổi theo. Lưu trữ, MT mới thay: giữ số đã chọn. */
+        const dem = chon.lan_chon && viec.length ? [viec.filter((x) => luuTru(x) || thayMt(x) || ['mo', 'xong'].includes(ttBuocDoi(x))).length, viec.length] as [number, number] : null;
+        t.chonSos.dem = dem;
+        t.buoc.push(buoc({ ...k, trangThai: 'xong', chiTiet: dem ? `${dem[0]}/${dem[1]} bước` : null, nguoi: ten, ...(boi ? { ids: [boi], lam: [boi] } : { may: true }), ...moc(luc), khongDem: true }));
       }
     }
-    const viec = luot.filter((x) => !laChonBuoc(x.kind) || (x.status === 'removed' && !daMo)).filter((x) => x.status !== 'removed' || luuTru(x) || thiGan(x) || huyHop(x) || thayMt(x) || theoCha(x) || !String(x.remove_reason_code ?? '').startsWith('system'))
-      .sort((a, b) => THU_TU_VIEC(a.kind) - THU_TU_VIEC(b.kind) || a.id - b.id);
     t.hangSos = viec;
     t.veTam = luot.filter((x) => x.status === 'removed' && x.remove_reason_code === LY_DO_VE_TAM).map((x) => x.removed_at as string).sort().at(-1) ?? null;
     const song = viec.length > 1;
@@ -1100,8 +1103,9 @@ const khongPhaiCon = (b: Pick<BuocNoi, 'viec'>) => b.viec?.loai !== 'mgmt';
  * PR-79 (N137, N212): việc con giao tay (`tasks.cha_loai` × `cha_id`) là bước dưới bước của việc chính — mọi panel của tuyến cùng các hàng, cùng số; người nhận ngoài lớp
  * có mặt trong tuyến (thấy HV, việc chính). MỘT câu cả lô (`idx_task_cha`). Không bọc `viecMoCuaTuyen` / `nguoiCuaTuyen`: tự xong + quyền bình luận giữ nguyên.
  * Bỏ qua `ban_giao_mon` (id bước = lớp nguồn, `cha_id` = dòng `viec_ban_giao_mon`); việc con của khung Vận hành (`parent_task_id`) web ghép từ `cha.con`.
+ * Đợt 74: `nguoi` (đọc MỘT tuyến) → cùng câu mang dữ liệu quyền Hoàn thành của mọi việc trong tuyến với người đó (`ht`); `chiTay` = chỉ của việc con giao tay.
  */
-function themViecCon(ts: TuyenNoi[]): TuyenNoi[] {
+function themViecCon(ts: TuyenNoi[], nguoi?: number, chiTay = false): TuyenNoi[] {
   const noi = new Map<string, { t: TuyenNoi; khoa: string | null }[]>();
   const ghi = (t: TuyenNoi, loai: string, id: number, khoa: string | null) => {
     const k = `${loai}:${id}`, ds1 = noi.get(k) ?? noi.set(k, []).get(k)!;
@@ -1120,11 +1124,13 @@ function themViecCon(ts: TuyenNoi[]): TuyenNoi[] {
       UNION ALL SELECT 'xu_ly', m.student_id, 'xu_ly_xong', m.id FROM json_each(?1) j JOIN discipline_measures m ON m.id = json_extract(j.value, '$[1]')
         WHERE json_extract(j.value, '$[0]') = 'xu_ly_xong' AND m.id = (SELECT MAX(x.id) FROM discipline_measures x WHERE x.student_id = m.student_id AND x.status != 'nhap')
           AND NOT EXISTS (SELECT 1 FROM viec_xu_ly v WHERE v.id = m.student_id AND v.trang_thai = 'mo'))
-    SELECT k.kl || ':' || k.ki AS k, t.id, t.title AS ten, t.progress AS tt, t.due_date AS han, t.assignee_user_id AS u, u.full_name AS nguoi
+    SELECT k.kl || ':' || k.ki AS k, t.id, t.title AS ten, t.progress AS tt, t.due_date AS han, t.assignee_user_id AS u, u.full_name AS nguoi, 'mgmt' AS loai, ${nguoi ? HT_TAY_SQL('t', '?2') : 'NULL'} AS r
       FROM k CROSS JOIN tasks t ON t.cha_loai = k.l AND t.cha_id = k.i LEFT JOIN users u ON u.id = t.assignee_user_id
-     WHERE k.l != 'xu_ly' OR k.kl = 'xu_ly_xong' OR EXISTS (SELECT 1 FROM viec_xu_ly v WHERE v.id = k.i AND v.trang_thai = 'mo') ORDER BY t.id`)
-    .all(JSON.stringify([...noi.keys()].map((k) => [k.split(':')[0], Number(k.split(':')[1])]))) as { k: string; id: number; ten: string; tt: string; han: string | null; u: number | null; nguoi: string | null }[];
-  for (const r of rows) for (const { t, khoa } of noi.get(r.k)!) {
+     WHERE k.l != 'xu_ly' OR k.kl = 'xu_ly_xong' OR EXISTS (SELECT 1 FROM viec_xu_ly v WHERE v.id = k.i AND v.trang_thai = 'mo')${nguoi && !chiTay ? `
+    UNION ALL SELECT NULL, h_.id, NULL, NULL, NULL, NULL, NULL, h_.loai, h_.r FROM (${HT_VIEC_SQL()}) h_` : ''} ORDER BY 2`)
+    .all(JSON.stringify([...noi.keys()].map((k) => [k.split(':')[0], Number(k.split(':')[1])])), ...(nguoi ? [nguoi] : [])) as { k: string | null; id: number; ten: string; tt: string; han: string | null; u: number | null; nguoi: string | null; loai: string; r: string }[];
+  if (nguoi) for (const t of ts) t.ht = rows;
+  for (const r of rows) if (r.k) for (const { t, khoa } of noi.get(r.k)!) {
     const cua = r.u ? [r.u] : [];
     const moi = buoc({ khoa: `vc:${r.id}`, ten: r.ten, trangThai: r.tt === 'done' ? 'xong' : r.tt === 'stopped' ? 'bo' : 'dang', nguoi: r.nguoi ?? 'chưa giao', han: r.han, cha: khoa,
       viec: { loai: 'mgmt', id: r.id }, ids: cua, pt: cua, toi: cua });
@@ -1204,7 +1210,7 @@ const gioBuocLo = () => {
 /** Dựng tuyến + cổng xem. Không có / ngoài quyền cùng 404 (không lộ có hay không); PR-38c (agent PR-40): lời "Bạn không xem được việc này." thay
  *  "Không tìm thấy tuyến việc." — người mở link chuông ngoài quyền đọc được lý do. */
 function tuyenXem(p: Principal, k: KhoaTuyen) {
-  const t = themViecCon(dungLo([k]))[0];
+  const t = themViecCon(dungLo([k]), p.userId)[0];
   if (!t || !xemKhung(p, t)) throw notFound(KHONG_XEM_TUYEN);
   return t;
 }
@@ -1220,7 +1226,7 @@ export const dungTuyen = (p: Principal, k: KhoaTuyen): Tuyen => motTuyen(p, tuye
  * CHỈ đường đọc này: mở việc của bước (`tuyenXem`), theo dõi, bình luận, tệp vẫn theo cổng cũ.
  */
 export function xemTuyen(p: Principal, k: KhoaTuyen): Tuyen {
-  const t = themViecCon(dungLo([k]))[0];
+  const t = themViecCon(dungLo([k]), p.userId)[0];
   if (t && xemKhung(p, t)) return motTuyen(p, t);
   if (t && giuNhanThongTin(p, k)) return tienTrinh(p, t);
   throw notFound(KHONG_XEM_TUYEN);
@@ -1279,6 +1285,9 @@ export function xemViecQuaTuyen(p: Principal, k: KhoaTuyen, loai: unknown, id: n
 /** N91: tuyến Phối hợp SOS (Mock) một tuyến → kèm việc chính (một câu + lô điểm cho mô tả lập sẵn); tuyến khác / Trao đổi với PH về kết quả Test lớp thường: không có. */
 /* K2-08 (rà 16/12, thay chủ SP 03/12): đầu Tuyến SOS "Xong n/m" đếm theo BƯỚC của tuyến đủ (`xuat`: mọi bước kể cả bước chờ) — khớp nhãn "Cùng lúc · m bước",
    mẫu số không đổi khi bước sau mới sinh. Bước máy "Máy báo SOS" không tính. */
+/** Trạng thái một bước SOS ở "Đổi bước" — cũng là cách đếm số bước ở dòng "Chọn bước SOS". */
+const ttBuocDoi = (x: any): BuocDoi['trangThai'] => (x.status === 'done' || x.remove_reason_code === 'system_theo_cha' ? 'xong'
+  : x.dn_bo || (x.status === 'removed' && x.remove_reason_code === LY_DO_CHO_DUYET_BO) ? 'cho' : x.status === 'removed' ? 'bo' : 'mo');
 /**
  * Đợt 42a: các bước của lượt SOS ở khung "Đổi bước" (đúng các bước tuyến đang hiện). `sua` = người xem tích / bỏ tích được, cùng quyền với đường ghi từng bước
  * (`doiBuocSos.ts` kiểm lại): bước đã xong thì không; Trao đổi với PH của TVV thì chỉ người ghi được việc đó; phần chờ duyệt bằng "Đề nghị bỏ" thì chỉ người gửi rút.
@@ -1286,7 +1295,7 @@ export function xemViecQuaTuyen(p: Principal, k: KhoaTuyen, loai: unknown, id: n
 function buocDoi(p: Principal, t: TuyenNoi): BuocDoi[] {
   return (t.hangSos ?? []).map((x) => {
     const cho = x.dn_bo ? JSON.parse(x.dn_bo) as [number, string | null, string | null] : null, choMo = x.status === 'removed' && x.remove_reason_code === LY_DO_CHO_DUYET_BO;
-    const trangThai: BuocDoi['trangThai'] = x.status === 'done' || x.remove_reason_code === 'system_theo_cha' ? 'xong' : choMo || cho ? 'cho' : x.status === 'removed' ? 'bo' : 'mo';
+    const trangThai = ttBuocDoi(x);
     const bp = laViecTvvBaoPh(x.kind) && x.preset ? (JSON.parse(x.bp ?? '[]') as any[]).find((b) => b?.id != null) ?? null : null;
     const lam = () => (bp ? coTheGhi(p, { consultant_user_id: t.tvv, student_id: t.em!.id, em_branch: t.cn, phu_trach_id: bp.pt ?? null }) : duocLamChon(p, { ...x, student_id: t.em!.id }));
     const moLaiDuoc = trangThai !== 'bo' || (COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(x.remove_reason_code) || x.remove_reason_code === THI_GAN;
@@ -1297,7 +1306,8 @@ function buocDoi(p: Principal, t: TuyenNoi): BuocDoi[] {
 /** Các bước của lượt đọc lại từ DB (trong giao dịch của `doiBuoc`). */
 export const docBuocDoi = (p: Principal, attemptId: number): BuocDoi[] => { const t = dungPhoiHop([attemptId], demoToday())[0]; return t ? buocDoi(p, t) : []; };
 const caseCuaCha = (p: Principal, sid: number, cua: readonly { id: number }[]) => { const ids = new Set(cua.map((c) => c.id)); return listCases(p, { studentId: sid }).rows.filter((c) => ids.has(c.id)); };
-const kemCha = (p: Principal, tn: TuyenNoi): Tuyen => {
+const kemCha = (p: Principal, tn: TuyenNoi): Tuyen => ganHtTuyen(p, kemChaTho(p, tn), tn.ht ?? []);
+const kemChaTho = (p: Principal, tn: TuyenNoi): Tuyen => {
   const t = xuat(p, tn);
   /* PR-20b (N242): khung việc chính của lần chuyển (cùng câu `TU_CHINH.ban_giao` của giaoViec: lệnh trong lô của neo) — một câu, chỉ khi mở một tuyến. */
   if (t.loai === 'chuyen_lop_lo') {
@@ -1387,7 +1397,7 @@ export const XL_CUA_VI_PHAM = (v: string, luc: string) => `COALESCE((SELECT MAX(
   WHERE mv.violation_id = ${v} AND m_.status != 'nhap'))`;
 
 /** Trường `tuyen` của đường panel — tuyến ngoài quyền → null (không lộ khung). `k` đã biết (panel đọc sẵn) thì 0 câu tìm khoá (P2-9). */
-export const tuyenTheoKhoa = (p: Principal, k: KhoaTuyen | null): Tuyen | null => { const t = k ? themViecCon(dungLo([k]))[0] : null; return t && xemKhung(p, t) ? kemCha(p, t) : null; };
+export const tuyenTheoKhoa = (p: Principal, k: KhoaTuyen | null): Tuyen | null => { const t = k ? themViecCon(dungLo([k]), p.userId)[0] : null; return t && xemKhung(p, t) ? kemCha(p, t) : null; };
 /** Đợt 28b (`docTruoc`): câu đọc của `tuyenTheoKhoa` không chờ nhau, khi đã biết khoá và HV. */
 export function docTuyen(p: Principal, k: KhoaTuyen, sid: number): (() => unknown)[] {
   const ra: (() => unknown)[] = [() => tuyenTheoKhoa(p, k), () => napTruocPhamVi([sid])];
@@ -1441,9 +1451,10 @@ const khoaCuaEm = (p: Principal, sid: number): KhoaTuyen[] =>
     .filter((r) => r.l === 'vi_pham' || xemYThucHv(p, sid))   // N287: người được giao việc Vi phạm mà không xem được HV → chỉ tuyến Vi phạm
     .map((r) => ({ loai: r.l, khoa: String(r.k) }));
 export function tuyenCuaEm(p: Principal, sid: number): { tuyen: Tuyen | null; chuoiTuyen: TomTuyen[] } {
-  const ra = dungTuyenLo(p, [{ loai: 'vi_pham', khoa: `em${sid}` }, ...khoaCuaEm(p, sid)]);
-  const cho = ra.find((t) => t.khoa === `em${sid}`) ?? null;
-  return { tuyen: cho, chuoiTuyen: ra.map(tomTat) };
+  /* Tuyến chờ xử lý chỉ có việc con giao tay là có ô bấm (Đợt 74). */
+  const ts = themViecCon(dungLo([{ loai: 'vi_pham', khoa: `em${sid}` }, ...khoaCuaEm(p, sid)]), p.userId, true).filter((t) => xemKhung(p, t)), ra = ts.map((t) => xuat(p, t));
+  const i = ra.findIndex((t) => t.khoa === `em${sid}`);
+  return { tuyen: i < 0 ? null : ganHtTuyen(p, ra[i], ts[i].ht ?? []), chuoiTuyen: ra.map(tomTat) };
 }
 
 /** Đợt 28b (`docTruoc`): câu đọc của `dungTuyenLo` không chờ nhau — mỗi loại tuyến một câu dựng, bảng vai · theo dõi · khẩn đọc một lần. `keys` là hàm (khoá đọc từ câu trước). */
@@ -1455,7 +1466,7 @@ export function docTuyenLo(p: Principal, keys: () => readonly KhoaTuyen[]): (() 
     ...[() => theoDoiCua(p), nguoiVai, () => headCua(null), khanCua].map((f) => () => { if (keys().some((k) => !k.khoa.startsWith('em')) || emChoXuLy(cho(), homNay).can.length) f(); })];
 }
 export const docTuyenEm = (p: Principal, sid: number): (() => unknown)[] => [() => tuyenCuaEm(p, sid),
-  ...docTuyenLo(p, () => { napTruocPhamVi([sid]); return [{ loai: 'vi_pham', khoa: `em${sid}` }, ...khoaCuaEm(p, sid)]; })];
+  ...docTuyenLo(p, () => { napTruocPhamVi([sid]); return [{ loai: 'vi_pham', khoa: `em${sid}` }, ...khoaCuaEm(p, sid)]; }).slice(1)];   // câu dựng cả lô đã nằm trong `tuyenCuaEm`
 
 /**
  * Hồ sơ lớp › Ý thức (v31 a1, dòng `DongYt31`): tóm tắt tuyến (chuỗi chấm · bước đang ở · việc của bước · hạn) của MỌI tuyến còn mở trong bảng — HV chờ xử lý

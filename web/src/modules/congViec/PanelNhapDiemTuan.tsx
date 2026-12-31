@@ -17,7 +17,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { duongCham, type Cham } from '../cham/LuoiChamLop.tsx';
 import { LuoiNhung } from '../test/lichTest/LuoiNhung.tsx';
 import { khopKn } from '../cham/LuoiFT.tsx';
-import { demBaiViec, xongViecCham, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, duongLichTest, emCuaViec, tuanLich, quyCheNhapDiem, kyHieuKyNang, laMtFt, tenViecDu } from '@shared/domain/index.ts';
+import { demBaiViec, xongViecCham, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, duongLichTest, emCuaViec, tuanLich, quyCheNhapDiem, kyHieuKyNang, laMtFt, laViecChamCheo, tenViecDu } from '@shared/domain/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -119,7 +119,7 @@ export function PanelNhapDiemTuan({ it, tuMo, onDong, onDaLam, onTiep, onTaiLai 
     <LuoiTrongPanel className={lopKhung}>
       <LuoiNhung chiHv={emCuaViec(x)} classId={x.classId!} periodId={x.periodId ?? null} kind={x.kind ?? null} tuanDangXem={x.tuanThi ?? null} kn={x.kn ?? null}
                     hrefDayDu={duongLichTest({ classId: x.classId, periodId: x.periodId })} onDaLuu={daLuu} chiCot={x.kns ?? (x.kn ? [x.kn] : null)}
-                    emCoBaiTuan={!x.kind || laMtFt(x)}
+                    emCoBaiTuan={(!x.kind || laMtFt(x)) && !laViecChamCheo(x)}   /* chấm chéo: HV khác trong tuần là bài của GV khác */
                     /* OV-14b: lớp đầu (mở sẵn) cuộn ngang tới cột của việc + con trỏ ở ô trống đầu cột đó; lớp mở sau không giật trang. */
                     datConTro={(!tuMo && !!x.kn && x.key === lop[0].key) || x.key === conTro} onHet={hetLop(x)} />
     </LuoiTrongPanel>

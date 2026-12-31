@@ -13,6 +13,6 @@ export const EN_CV_M2 = {
   'Chưa liên hệ được: ghi vào Kết quả, việc vẫn mở. Xong thì bấm Hoàn thành.': 'Could not reach the parent: write it in Result; the task stays open. Press Done when finished.',
   'Chọn kết quả: Đã báo PH.': 'Choose a result: Parent informed.',
   'Việc đã bỏ — dùng Khôi phục.': 'The task was dropped — use Restore.',
-  'Chỉ câu TVV hỏi mới mở lại được.': 'Only questions asked by the counsellor can be reopened.',
-  'Chỉ GVCN lớp HV đang học, người được giao hoặc Head mở lại được.': "Only the student's homeroom teacher, the assignee or the Head can reopen this.",
+  'Chỉ câu TVV hỏi mới mở lại được.': 'Only questions asked by the consultant can be reopened.',
+  'Chỉ GVCN lớp HV đang học, người được giao hoặc Head mở lại được.': "Only the student's core teacher, the assignee or the Head can reopen this.",
 };

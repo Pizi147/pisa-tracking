@@ -6,7 +6,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { HaiBan } from '../../ui/HaiBan.tsx';
 import { fmtBand } from '../../lib/format.ts';
-import { REGULAR_SKILLS, mocThuong, tutorHvMacDinh, skillShort as tenNgan, type RegularSkill, type ViecSinh } from '@shared/domain/index.ts';
+import { tenLoaiPa, REGULAR_SKILLS, mocThuong, tutorHvMacDinh, skillShort as tenNgan, type RegularSkill, type ViecSinh } from '@shared/domain/index.ts';
 import { useXemViec } from './khoVuaSinh.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { t } from '@shared/i18n/index.ts';
@@ -78,7 +78,7 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
     lf.bam();
     if (!guiDuoc.length) return;
     if (thieu) { setLoi(t('{ten}: ghi phương án của HV.', { ten: thieu.ten })); return; }
-    if (saiBuoi) { setLoi(t('{ten}: số buổi Tutor là số nguyên từ 0 đến {n}.', { ten: saiBuoi.ten, n: tutor })); return; }
+    if (saiBuoi) { setLoi(t('{ten}: số buổi {pa} là số nguyên từ 0 đến {n}.', { ten: saiBuoi.ten, pa: tenLoaiPa('tutor'), n: tutor })); return; }
     setBusy(true); setLoi(null);
     let n = 0, m = 0, boQua = 0, hong: string | null = null;
     const sinh: ViecSinh[] = [], xong = new Set<number>(), cho: Record<number, string> = {}, giu: Record<number, Chon> = {};
@@ -113,7 +113,7 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
     if (!giuMinh) { setChon(bo); if (Object.keys(trung).length === 1 && !guiDuoc.length) onDaLam(); }
   };
   const chuKl = (k: Em['ketLuan']) => (!k || k.tuDong ? null : k.dat ? t('Đạt')
-    : [t('Không đạt'), k.nguyenNhan === 'hoc_sinh' ? t('Học viên') : t('Trung tâm'), k.nguyenNhan === 'hoc_sinh' ? `${t('Tutor')} ${k.tutor ?? 0} ${t('buổi')}` : null, k.ghiChu].filter(Boolean).join(' · '));
+    : [t('Không đạt'), k.nguyenNhan === 'hoc_sinh' ? t('Học viên') : t('Trung tâm'), k.nguyenNhan === 'hoc_sinh' ? `${tenLoaiPa('tutor')} ${k.tutor ?? 0} ${t('buổi')}` : null, k.ghiChu].filter(Boolean).join(' · '));
   /** Đợt 3: người phụ trách / theo dõi không quyền Head chỉ xem — tắt mọi ô chọn / ô gõ, không nút Lưu. */
   const chiXem = nhom.every((x) => !x.sua);
   const mau = (v: number | null, nguong: number) => (v == null || v >= nguong ? '' : 'kv-duoi');
@@ -127,7 +127,7 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
   return (
     <KhungPanel hd="lo-trinh" tieuDe={t('Xét kỳ vọng sau lên FT')} onDong={onDong} chan={chan}
       dau={{ dong2: [nhom.map((x) => x.lop.code).join(', ') || it.classCode, t('{n} HV', { n: ds.length }), lopFt.length ? t('lên {lop}', { lop: lopFt.join(', ') }) : null].filter(Boolean) as string[] }}
-      quyChe={{ chu: t('Đạt: MT0 ≥ 4.0 (FOU, BE) / ≥ 4.5 (ELE). Không đạt do Trung tâm → Case + Tutor {n} buổi / kỹ năng trượt; do HV → ghi PA, Tutor 0–{n} buổi (0 = không Case).', { n: tutor }) }}>
+      quyChe={{ chu: t('Đạt: MT0 ≥ 4.0 (FOU, BE) / ≥ 4.5 (ELE). Không đạt do Trung tâm → Case + {pa} {n} buổi / kỹ năng trượt; do HV → ghi PA, {pa} 0–{n} buổi (0 = không Case).', { pa: tenLoaiPa('tutor'), n: tutor }) }}>
       {nap.loi ? <div className="pt-4"><ErrorState message={nap.loi.message} hint={nap.loi.hint} status={nap.loi.status} onRetry={() => void tai()} /></div>
         : !nap.ds ? <div className="pt-4"><Skeleton rows={6} /></div> : nhom.map(({ lop, nguong, sua, em }) => (
           <section key={lop.id} aria-label={lop.code}>
@@ -167,16 +167,16 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
                       </span>
                       {c.nn === 'hoc_sinh' && (
                         <label className="inline-flex items-center gap-2 text-[13px] text-dim">
-                          {t('Tutor')}
+                          {tenLoaiPa('tutor')}
                           <input className="field w-16 text-center tabular-nums" inputMode="numeric" maxLength={2} value={c.buoi} disabled={xem}
-                            aria-label={t('Số buổi Tutor / kỹ năng của {ten} (0–{n})', { ten: e.ten, n: tutor })} aria-invalid={buoiSo(c) === null || undefined}
+                            aria-label={t('Số buổi {pa} / kỹ năng của {ten} (0–{n})', { pa: tenLoaiPa('tutor'), ten: e.ten, n: tutor })} aria-invalid={buoiSo(c) === null || undefined}
                             onChange={(ev) => dat(e, { buoi: ev.target.value })} />
                           {t('buổi')}
                         </label>
                       )}
                       {coCase(false, c.nn, buoiSo(c)) && (!e.daChuyen || e.seTao.length > 0) && (
                         <span className="text-[13px] text-dim">{e.daChuyen
-                          ? t('tạo {n} Case + PA Tutor {b} buổi: {kn}', { n: e.seTao.length, b: c.nn === 'hoc_sinh' ? buoiSo(c)! : tutor, kn: e.seTao.map((k) => NHAN[k]).join(' · ') })
+                          ? t('tạo {n} Case + PA {pa} {b} buổi: {kn}', { pa: tenLoaiPa('tutor'), n: e.seTao.length, b: c.nn === 'hoc_sinh' ? buoiSo(c)! : tutor, kn: e.seTao.map((k) => NHAN[k]).join(' · ') })
                           : t('tạo Case khi HV vào lớp FT')}</span>
                       )}
                       {c.nn === 'hoc_sinh' && (

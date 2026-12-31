@@ -10,22 +10,22 @@ export const EN_DOT4 = {
   'PH muốn chuyển: bạn tự chuyển ở hồ sơ HV › <b>⋯</b> › <b>Chuyển lớp…</b>; rồi Trao đổi với PH về lớp mới.':
     'Parent wants a transfer: do it yourself on the student profile › <b>⋯</b> › <b>Class transfer…</b>; then talk to the parent about the new class.',
   'PH hỏi tình hình học tập': 'Parent asks how the student is doing',
-  'GVCN lớp HV nhận câu hỏi, hạn {hang:tinh_hinh} tính cả ngày hỏi; lớp chưa có GVCN thì Head.': 'The homeroom teacher gets the question, due {hang:tinh_hinh} counting the day asked; no homeroom teacher: the Head.',
-  'GVCN trả lời → bạn nhận chuông; hệ thống không tự sinh việc gọi lại PH.': 'Homeroom teacher answers → you get a bell; no call-back task is created for you.',
+  'GVCN lớp HV nhận câu hỏi, hạn {hang:tinh_hinh} tính cả ngày hỏi; lớp chưa có GVCN thì Head.': 'The core teacher gets the question, due {hang:tinh_hinh} counting the day asked; no core teacher: the Head.',
+  'GVCN trả lời → bạn nhận chuông; hệ thống không tự sinh việc gọi lại PH.': 'Core teacher answers → you get a bell; no call-back task is created for you.',
   'Bấm <b>Hỏi tình hình học tập</b> (<b>⋯</b> dòng HV, hoặc <b>+ Task</b> đầu hồ sơ), gõ <b>Câu hỏi</b>, <b>Gửi GVCN</b>; có trả lời thì mở chuông đọc rồi gọi PH.':
-    'Click <b>Ask for learning update</b> (<b>⋯</b> on the student row, or <b>+ New task</b> at the top of the profile), type the <b>Question</b>, <b>Send to homeroom</b>; when answered, open the bell, read, then call the parent.',
+    'Click <b>Ask for learning update</b> (<b>⋯</b> on the student row, or <b>+ New task</b> at the top of the profile), type the <b>Question</b>, <b>Send to core teacher</b>; when answered, open the bell, read, then call the parent.',
   'PH hỏi kỹ kết quả Test': 'Parent asks about test results in detail',
-  'Hồ sơ HV có đủ: điểm từng kỹ năng, kỳ vọng, nhận xét GV, Case, PA của từng lượt.': 'The student profile has it all: score per skill, expectation, teacher comments, Cases and PAs of each round.',
+  'Hồ sơ HV có đủ: điểm từng kỹ năng, kỳ vọng, nhận xét GV, Case, PA của từng lượt.': 'The student profile has it all: score per skill, expectation, teacher comments, Cases and actions of each round.',
   'Hồ sơ HV, tab <b>Học thuật</b>: bấm ô điểm mở lượt Test (điểm, nhận xét, Case); khối <b>Case & phương án</b>: nguyên nhân, PA; cần GV giải thích thêm: <b>Hỏi tình hình học tập</b>.':
-    'Student profile, tab <b>Academic</b>: click a score cell to open the test round (scores, comments, Cases); block <b>Cases & PAs</b>: causes, PAs; need the teacher to explain more: <b>Ask for learning update</b>.',
+    'Student profile, tab <b>Academic</b>: click a score cell to open the test round (scores, comments, Cases); block <b>Cases & actions</b>: causes, actions; need the teacher to explain more: <b>Ask for learning update</b>.',
   'Xem ai đang giữ Case': 'See who holds a Case',
   'Case là của kỹ năng: hệ thống mở khi HV có SOS ở kỹ năng đó, GV cũng tự mở được; không có người giao.':
     'A Case belongs to a skill: the system opens it when the student is SOS in that skill, teachers can open one too; nobody assigns it.',
   'Người giữ là GV dạy kỹ năng đó ở lớp của bài, kể cả lớp cũ; chưa có thì GVCN.':
-    'The holder is the teacher of that skill in the class of the test, old class included; none: the homeroom teacher.',
-  'Case chưa có PA vẫn có người giữ.': 'A Case without a PA still has a holder.',
+    'The holder is the teacher of that skill in the class of the test, old class included; none: the core teacher.',
+  'Case chưa có PA vẫn có người giữ.': 'A Case without an action still has a holder.',
   'Khối <b>Case & phương án</b> (hồ sơ HV, panel Trao đổi với PH) › dòng kỹ năng › dòng <b>Việc tiếp</b>: việc · người giữ · hạn; chỉ Head đổi người giữ (bấm tên), bạn cần đổi thì nhắn Head.':
-    'Block <b>Cases & PAs</b> (student profile, parent-call panel) › skill row › line <b>Next task</b>: task · holder · due; only the Head changes the holder (click the name), need a change: message the Head.',
+    'Block <b>Cases & actions</b> (student profile, parent-call panel) › skill row › line <b>Next task</b>: task · holder · due; only the Head changes the holder (click the name), need a change: message the Head.',
   'Lộ trình đã kết thúc: chỉ sửa tên (bấm tên ở dòng <b>Lộ trình</b> đầu hồ sơ); lịch, kỳ vọng, SOS giữ nguyên.': 'Finished pathway: only the name can be fixed (click it on the <b>Pathway</b> line at the top of the profile); schedule, expectations, SOS stay.',
   'Nhờ Head: dời hạn chấm, Target, môn học.': 'Ask the Head: extend marking due, Target, subjects.',
   'Hồ sơ HV › <b>⋯</b> › <b>Chuyển lớp…</b> (HV ở lớp thuộc chi nhánh bạn; lớp đến chi nhánh nào cũng được); quyết định lộ trình Head đã chốt thì nhờ Head sửa.':

@@ -25,6 +25,8 @@ const TT: Record<Tt, { chu: () => string; dau: 'cho' | 'dang' | 'xong' }> = {
   cho_ket: { chu: () => t('Chờ kết quả cuối'), dau: 'cho' },   // Đợt 42a: mọi PA xong, Case còn mở
   xong: { chu: () => t('Xong'), dau: 'xong' },
 };
+/** Đợt 71i (U1-L01): viết nguyên tên lớp — ghép chữ lúc chạy thì Tailwind bỏ màu của chấm trạng thái. */
+const LOP_TT = { cho: 'tt-cho', dang: 'tt-dang', xong: 'tt-xong' } as const;
 /** Đợt 42a (khung v75 màn 5): PA chờ cùng loại một PA đang chạy của Case → chỉ cần xác nhận (cùng luật `chiXacNhanPa`). */
 export const cungLoaiPa = (cacPa: CaseLuot['cacPa'] = []): boolean => cacPa.some((x) => x.cho && cacPa.some((y) => !y.cho && y.loai === x.loai));
 /** XM #2660 (e2): chữ trạng thái Case một bộ (N131 ④) — thẻ kỹ năng ở panel Case và dòng Case trong Tuyến. */
@@ -65,9 +67,9 @@ export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuo
               <span className="cp-case">{c.nguyenNhan ? dich(c.nguyenNhan) : <span className="text-faint">{t('chưa mô tả')}</span>}</span>
               <span className="cp-pa">{c.cacPa.length ? dsPa(false) : <span className="text-faint">—</span>}</span>
               <span className="cp-ng">{c.nguoiGiu ?? <span className="text-faint">—</span>}</span>
-              <span className={`cp-tt tt-${tt.dau}`}>{tt.dau === 'xong'
+              <span className={`cp-tt ${LOP_TT[tt.dau]}`}>{tt.dau === 'xong'
                 ? <svg className="cp-dau xong" viewBox="0 0 14 14" aria-hidden><path d="M2.5 7.5l3 3 6-6.5" /></svg>
-                : <i className={`cp-dau tt-${tt.dau}`} aria-hidden />}{tt.chu()}</span>
+                : <i className={`cp-dau ${LOP_TT[tt.dau]}`} aria-hidden />}{tt.chu()}</span>
               {/* N179 ②: hạn việc tiếp (thường là Ghi kết quả PA) ngay trên dòng — không phải bung mới thấy. */}
               <span className="cp-han">{tt.dau !== 'xong' && c.viecTiep?.han && c.viecTiep.loaiHan ? <ChipHan loai={c.viecTiep.loaiHan as DeadlineKind} han={c.viecTiep.han} ky={c.viecTiep.ky} /> : null}</span>
               <MuiChev noi nho mo={bung} cl="chev" />

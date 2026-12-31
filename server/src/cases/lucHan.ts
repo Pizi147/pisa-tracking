@@ -58,14 +58,14 @@ export const ROI_LOP_SQL = (sid: string, lop: string) => `(SELECT CASE WHEN leng
   AND e_r.status IN ('transferred', 'completed') AND ${NGAY_ROI} IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM enrollments e_d WHERE e_d.student_id = ${sid} AND +e_d.class_id = ${lop} AND e_d.status IN ('active', 'paused')))`;
 /** N219 A3: MỘT hàm người giữ việc GV theo lớp gốc — quá hạn → người lúc hạn; em rời lớp gốc trước hạn → người lớp gốc lúc rời; người đó mất vai / lớp không ai
- *  mà em đã rời → Head chi nhánh lớp gốc làm thay; không Head → không khoá (nơi gọi thả về người giữ hôm nay). Một câu cho cả lô (0 khi không dòng nào cần). */
-export function nguoiGiuGoc<K>(tatCa: readonly { k: K; sid: number; han: string | null; roi: string | null; cnGoc: number | null; mon?: string | null }[], ngay: string): Map<K, number> {
+ *  mà em đã rời → Head chi nhánh lớp gốc làm thay; không Head → không khoá (nơi gọi thả về người giữ hôm nay). Một câu cho cả lô (0 khi không dòng nào cần).
+ *  `ngay` của dòng (việc đã xong: ngày xong): người giữ tính tại ngày đó, không phải hôm nay. */
+export function nguoiGiuGoc<K>(tatCa: readonly { k: K; sid: number; han: string | null; roi: string | null; cnGoc: number | null; mon?: string | null; ngay?: string }[], homNay: string): Map<K, number> {
   /* rà A3 (3, N81): em rời lớp gốc > 30 ngày → không khoá (danh sách lớp cũ chỉ xét 30 ngày) — nơi gọi thả về người giữ hôm nay, không ai kẹt việc. */
-  const moc = addDays(ngay, -30);
-  const rows = tatCa.filter((r) => !r.roi || r.roi.slice(0, 10) >= moc);
-  const luc = nguoiLucHan(rows.flatMap((r) => { const h = hanGiu(r.han, r.roi); return h ? [{ k: r.k, sid: r.sid, han: h, mon: r.mon ?? null }] : []; }), ngay);
+  const rows = tatCa.filter((r) => !r.roi || r.roi.slice(0, 10) >= addDays(r.ngay ?? homNay, -30));
+  const luc = nguoiLucHan(rows.flatMap((r) => { const h = hanGiu(r.han, r.roi); return h && h.slice(0, 10) < (r.ngay ?? homNay) ? [{ k: r.k, sid: r.sid, han: h, mon: r.mon ?? null }] : []; }), '9999-12-31');   // đã lọc quá hạn theo ngày của từng dòng
   /* rà A3 (4): Head làm thay chỉ khi mốc giữ đã qua — ngày rời ở tương lai (`ended_at` ≥ mai) thì chưa khoá, người giữ hôm nay làm. */
-  for (const r of rows) if (r.roi && !luc.has(r.k) && (hanGiu(r.han, r.roi) ?? '') < ngay) { const h = headCua(r.cnGoc); if (h) luc.set(r.k, h); }
+  for (const r of rows) if (r.roi && !luc.has(r.k) && (hanGiu(r.han, r.roi) ?? '') < (r.ngay ?? homNay)) { const h = headCua(r.cnGoc); if (h) luc.set(r.k, h); }
   return luc;
 }
 /** N219 A3: ngày em rời lớp (`ROI_LOP_SQL`) + chi nhánh lớp, theo cặp (em, lớp) — khoá `{em}:{lớp}`. Một câu cho cả lô; chỉ giữ cặp đã rời. */

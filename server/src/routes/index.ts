@@ -193,11 +193,11 @@ const voiPh = <T,>(p: Principal, id: number, lam: () => T): T => { const vai = v
   return d;
 };
 import { metricResponse, metricSet, rowsFor, PA_CHUA_CO_KET_QUA } from '../worklist/metrics.ts';
-import { NHOM_VIEC_TVV, boQuaViec, demSo, gvDangXem, myWork, viecCuaNguoi, viecDoiBpxl, viecQuetCua, type WorkItem } from '../worklist/mywork.ts';
+import { NHOM_VIEC_TVV, boQuaViec, gvDangXem, myWork, soViecNguoiChon, viecCuaNguoi, viecDoiBpxl, viecQuetCua } from '../worklist/mywork.ts';
 import { datKhanDong, ganKhanDuoc } from '../worklist/khanDong.ts';
 import { bangGvChiNhanh, hoSoGiaoVien, oHoSoGv, viecHoSoGv } from '../giaoVien/hoSo.ts';
 import { timGiaoVien } from '../giaoVien/phamVi.ts';
-import { nguoiChonDuoc, nhinNhuQl, phamViXemViec } from '../worklist/xemViec.ts';
+import { nhinNhuQl, phamViXemViec } from '../worklist/xemViec.ts';
 import { emCuaTvv, oChoBuocTiep, soHocVien } from '../worklist/hvCuaToi.ts';
 import { tongQuanMt } from '../worklist/tongQuanMt.ts';
 import { gvTre } from '../worklist/gvTre.ts';   // M6 6b-4
@@ -761,23 +761,12 @@ api.get('/my-work', requireAuth, wrap((req) => {
 
 /**
  * N141 (mockup v34 a1): hộp "Chọn GV / TVV / BPXL / người" — người xem được chọn (luật `nguoiChonDuoc`) + số việc / quá hạn của mỗi người. Chỉ gọi khi MỞ hộp
- * (web giữ trong phiên). Số = dòng việc người đó giữ trong "Tất cả" của người xem (một lần dựng, cùng hàm đếm `demSo` như badge) — không dựng việc từng người.
+ * (web giữ trong phiên). Số ở `soViecNguoiChon`.
  */
 api.get('/my-work/nguoi-chon', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = principalOf(req);
-  const ds = nguoiChonDuoc(p);
-  if (!ds.length) return { ds };
-  /* Đợt 63b: số từng người của Lead BPXL lấy đúng nơi mở ra khi chọn người đó.
-     ponytail: một lần dựng việc mỗi người (đội BPXL vài người); đội lớn thì gom một lượt. */
-  if (!phamViXemViec(p) && giaoViecSvc.laLeadBpxl(p)) return { ds: ds.map((n) => { const s = viecCuaNguoi(p, n.id, qInt(req, 'branchId')).summary; return { ...n, viec: s.viec, quaHan: s.viecQuaHan }; }) };
-  const dong = phamViXemViec(p) ? (myWork(p, { branchId: qInt(req, 'branchId'), nguoi: 'tat-ca' }) as any).dong as WorkItem[] : [];
-  const theoNguoi = new Map<number, WorkItem[]>();
-  for (const d of dong) {
-    const ai = new Set([d.ownerId, ...(d.con ?? []).map((c: any) => c.ownerId)].filter((x): x is number => x != null));
-    for (const id of ai) (theoNguoi.get(id) ?? theoNguoi.set(id, []).get(id)!).push(d);
-  }
-  return { ds: ds.map((n) => { const s = demSo(theoNguoi.get(n.id) ?? [], (i) => i.ownerId === n.id); return { ...n, viec: s.viec, quaHan: s.viecQuaHan }; }) };
+  return { ds: soViecNguoiChon(p, qInt(req, 'branchId')) };
 }));
 /** GV-1 (N58): tab "Đang theo dõi" — việc tôi theo dõi còn mở + vừa xong 7 ngày, chia theo loại. Chỉ gọi khi mở tab (không vào /my-work, không số đếm). */
 api.get('/my-work/theo-doi', requireAuth, wrap((req) => {
@@ -1886,7 +1875,7 @@ api.patch('/violations/:id', requireAuth, wrap((req) => {
 /** XOÁ THẲNG (rulebook v3, V11′–V14′): không lý do, không "đánh dấu không chính xác". Trả số biện pháp đã bị gỡ vi phạm này. */
 api.delete('/violations/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return violationSvc.deleteViolation(principalOf(req), pInt(req, 'id'));
+  return violationSvc.deleteViolation(principalOf(req), pInt(req, 'id'), qInt(req, 'rac') ?? undefined);
 }));
 
 /** PR-LUI-a1: Sửa vi phạm của lần xử lý đã xác nhận / Xoá lần xử lý mới nhất của chuỗi (bậc tính lại). Quyền kiểm ở `xuLy.ts` (Q5). */
@@ -2744,7 +2733,7 @@ api.get('/lenh-chuyen/ban-giao', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const lop = qInt(req, 'lop');
   if (!lop) throw badRequest('Cần lớp (lop).');
-  return banGiaoSvc.phieuBanGiao(principalOf(req), { lopNguonId: lop, mon: qStr(req, 'mon') ?? undefined, chon: qInt(req, 'lenh'), dich: qInt(req, 'dich'), sap: qStr(req, 'sap') === '1' });   // N261: `dich` = mở từ lớp đích   // BAN-GIAO-DOT: thêm đợt của em mở thẳng
+  return banGiaoSvc.phieuBanGiao(principalOf(req), { lopNguonId: lop, mon: qStr(req, 'mon') ?? undefined, chon: qInt(req, 'lenh'), chiDot: qStr(req, 'dot') === '1', dich: qInt(req, 'dich'), sap: qStr(req, 'sap') === '1' });   // N261: `dich` = mở từ lớp đích   // BAN-GIAO-DOT: thêm đợt của em mở thẳng
 }));
 api.get('/lenh-chuyen/:id/ban-giao', requireAuth, wrap((req) => {
   maybeSimulateReadError();
@@ -2770,6 +2759,15 @@ api.post('/lenh-chuyen/:id/xac-nhan', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   banGiaoSvc.xacNhanBanGiao(principalOf(req), pInt(req, 'id'), String(req.body?.nhanXetChung ?? ''));
   return { ok: true };
+}));
+/* N577: xác nhận một lần các HV `{ ids }` của lớp nguồn đã có nhận xét · Hoàn tác đúng lần bấm đó `{ ids, luc }`. */
+api.post('/classes/:id/ban-giao/xac-nhan', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return banGiaoSvc.xacNhanNhieu(principalOf(req), pInt(req, 'id'), req.body ?? {});
+}));
+api.post('/classes/:id/ban-giao/xac-nhan/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return banGiaoSvc.hoanTacXacNhanNhieu(principalOf(req), pInt(req, 'id'), req.body ?? {});
 }));
 /* OV-7a: sửa nhận xét chung của phiếu đã xác nhận (tới ngày thi hành lệnh; sau đó chỉ Quản lý). */
 api.put('/lenh-chuyen/:id/ban-giao', requireAuth, wrap((req) => {
@@ -2822,8 +2820,16 @@ api.put('/ban-giao-gv/:id/nhan-xet', requireAuth, wrap((req) => {
 }));
 api.post('/ban-giao-gv/:id/xac-nhan', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  banGiaoGvSvc.xacNhanBanGiaoGv(principalOf(req), pInt(req, 'id'));
-  return { ok: true };
+  return { ok: true, ...banGiaoGvSvc.xacNhanBanGiaoGv(principalOf(req), pInt(req, 'id')) };
+}));
+/* N577: xác nhận một phần `{ ids }` · Hoàn tác đúng lần bấm đó `{ ids, luc }`. */
+api.post('/ban-giao-gv/:id/xac-nhan-hv', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return banGiaoGvSvc.xacNhanHvGv(principalOf(req), pInt(req, 'id'), req.body ?? {});
+}));
+api.post('/ban-giao-gv/:id/xac-nhan-hv/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return banGiaoGvSvc.hoanTacXacNhanHvGv(principalOf(req), pInt(req, 'id'), req.body ?? {});
 }));
 /* PR-38c (N251 mục 7): Mở lại bàn giao đã xác nhận · Hoàn tác Mở lại (người vừa mở, trong thời gian hoàn tác). */
 api.post('/ban-giao-gv/:id/mo-lai', requireAuth, wrap((req) => {

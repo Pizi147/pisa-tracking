@@ -5,10 +5,10 @@ export const EN_MT_VANG = {
   /* LG-9: Huỷ tay bài lớp thường / MT0 lớp thường. */
   /* NHAP-DIEM-a (chủ SP 14/11): Huỷ điểm / Khôi phục một kỹ năng — mọi loại bài. */
   'Đã xoá {mon}{ai}': 'Cleared {mon}{ai}',
-  'Chỉ người nhập được ô này, GVCN lớp hoặc Head huỷ / khôi phục được điểm.': 'Only whoever can enter this cell, the homeroom teacher or a Head can cancel / restore this score.',
+  'Chỉ người nhập được ô này, GVCN lớp hoặc Head huỷ / khôi phục được điểm.': 'Only whoever can enter this cell, the core teacher or a Head can cancel / restore this score.',
   'Lượt này đã huỷ — khôi phục lượt trước.': 'This attempt is cancelled — restore the attempt first.',
-  'Chỉ người nhập được ô này, GVCN của lớp và Head báo vắng được.': 'Only whoever can enter this cell, the homeroom teacher and Heads can report an absence.',
-  'Chỉ người nhập được ô này, GVCN của lớp, Head và người xếp lịch báo vắng được.': 'Only whoever can enter this cell, the homeroom teacher, Heads and schedulers can report an absence.',
+  'Chỉ người nhập được ô này, GVCN của lớp và Head báo vắng được.': 'Only whoever can enter this cell, the core teacher and Heads can report an absence.',
+  'Chỉ người nhập được ô này, GVCN của lớp, Head và người xếp lịch báo vắng được.': 'Only whoever can enter this cell, the core teacher, Heads and schedulers can report an absence.',
   'Kỹ năng đã có điểm — GV hoặc Head báo vắng.': 'This skill already has a score — a teacher or Head reports the absence.',
   'Đã huỷ {mon}{ai}': 'Cancelled {mon}{ai}',
   'Huỷ môn': 'Cancel subject',
@@ -16,7 +16,7 @@ export const EN_MT_VANG = {
   'trên {n} môn · {x} đã huỷ': 'over {n} subjects · {x} cancelled',
   '{x}: đã huỷ (vắng).': '{x}: cancelled (absent).',
   'Chỉ Progress / Final lớp thường có Huỷ môn — MT vắng 2 lần tự huỷ.': 'Only regular-class Progress / Final tests have Cancel subject — an MT cancels itself after 2 absences.',
-  'Chỉ GV của môn, GVCN lớp hoặc Head huỷ được bài này.': 'Only the subject teacher, homeroom teacher or a Head can cancel this test.',
+  'Chỉ GV của môn, GVCN lớp hoặc Head huỷ được bài này.': 'Only the subject teacher, core teacher or a Head can cancel this test.',
   'Đã khôi phục {mon}{ai}': 'Restored {mon}{ai}',
   '{skill} không nằm trong bài này.': '{skill} is not part of this test.',
   '{skill} đã có điểm — không huỷ được.': '{skill} already has a score — it cannot be cancelled.',
