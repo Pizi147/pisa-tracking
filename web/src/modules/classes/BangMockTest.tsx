@@ -111,7 +111,7 @@ export function BangMockTest({ lop, cachXem, daKetThuc }: { lop: HoSoLop; cachXe
       const kv = r.next as (typeof r.next & { expectation?: number | null; weekStart?: string | null }) | null, dv = soDauVao(r);
       switch (c.key) {
         case 'mt': return <span className="whitespace-nowrap text-dim">{t('Chưa có MT')}</span>;
-        case 'ovr': return dv !== null ? <><span className="tabular-nums">{fmtBand(dv)}</span><small>{t('Đầu vào')}</small></> : GACH;
+        case 'ovr': return dv.v !== null ? <><span className="tabular-nums">{fmtBand(dv.v)}</span><small title={dv.du && t('{du} kỹ năng', { du: dv.du })}>{t('Đầu vào')}{dv.du && ` · ${dv.du}`}</small></> : GACH;
         case 'kv': return kv?.expectation != null ? fmtBand(kv.expectation) : GACH;
         case 'kq': return kv ? <span className="text-dim">{dich(kv.kindLabel)} {kv.weekStart === tuanNay ? t('tuần này') : kv.weekStart && `· ${tuanLich(kv.weekStart, homNay)}`}</span> : GACH;
         default: return GACH;

@@ -6,7 +6,7 @@ import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { KnSos, NhanS, OTrong, Nhan, O_CHIP_XUONG_DONG, type ToneNhan } from '../../ui/Nhan.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { lopMuc } from '../../ui/TyLe.tsx';
-import { O_TRONG, chuPhanTram, mucDiemThuong, mucTuDai, type DaiCuoiKhoa, type MucSo, NHAN_SAU_THI, chuGradeKyThi, chuWDauVao, oWDauVao, diemW12, duongHoSoHocVien, hienTargetKck, ngay, overallTam, tenKyNang, tenMt0DauVao, tuanLich, type KetQuaKyThi } from '@shared/domain/index.ts';
+import { O_TRONG, chuPhanTram, mucDiemThuong, mucTuDai, type DaiCuoiKhoa, type MucSo, NHAN_SAU_THI, chuGradeKyThi, chuWDauVao, oWDauVao, diemW12, duongHoSoHocVien, dauVaoXem, hienTargetKck, ngay, overallTam, tenKyNang, tenMt0DauVao, tuanLich, type KetQuaKyThi } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { toneHuong } from './CacLoTrinh.tsx';
 import { OTuanDay } from '../../ui/TuanDayGv.tsx';
@@ -115,10 +115,13 @@ const diem5 = (l: Luot) => {
   return { l: d('listening'), r: d('reading'), ...diemW12(d), s: d('speaking'), w: d('writing') };
 };
 /** N539 ㉔: Overall một lượt FT; lượt thiếu kỹ năng ghi số tạm kèm "3/4 kỹ năng". */
+const OvrXem = ({ v, du }: { v: number | null; du?: string }) => <>{b1(v)}{du && <span className="font-normal text-slate-400"> · {t('{du} kỹ năng', { du })}</span>}</>;
 const ovrLuot = (l: Luot) => {
   const d = diem5(l), tam = l.overall === null && l.trangThai !== 'cancelled' ? overallTam({ listening: d.l, reading: d.r, writing: d.w, writing1: d.w1, writing2: d.w2, speaking: d.s }) : null;
-  return tam ? <>{b1(tam.v)}<span className="font-normal text-slate-400"> · {t('{du} kỹ năng', { du: tam.du })}</span></> : b1(l.overall);
+  return <OvrXem v={tam?.v ?? l.overall} du={tam?.du} />;
 };
+/** N593: Overall đầu vào, thiếu kỹ năng thì số tạm. */
+const ovrDauVao = (d: DauVao) => <OvrXem {...dauVaoXem({ overall: d.ovr, listening: d.l, reading: d.r, writing: d.w, writing1: d.w1, writing2: d.w2, speaking: d.s })} />;
 /** "+0.5" · "−0.5" · "±0.0" — dấu đi cùng màu (không chỉ màu). */
 function Chenh({ moi, cu, duoi }: { moi: number | null; cu: number | null; /** dòng riêng dưới số (bảng 1440 — cột không nở) */ duoi?: boolean }) {
   if (moi === null || cu === null) return null;
@@ -165,7 +168,7 @@ function BangLuot({ luot, ft, dauVao, thiThat, dvMt0 = false }: { luot: Luot[]; 
                   ? <><td className={tdSo}>{b1(dauVao!.w1)}</td><td className={tdSo}>{b1(dauVao!.w2)}</td></>
                   : <td className={`${tdSo} !text-center`} colSpan={2}>{chuW(dauVao) || O_TRONG}</td>}
                 <td className={tdSo}>{b1(dauVao!.s)}</td>
-                <td className={`${tdSo} font-semibold text-slate-100`}>{b1(dauVao!.ovr)}</td><td />
+                <td className={`${tdSo} font-semibold text-slate-100`}>{ovrDauVao(dauVao!)}</td><td />
                 <td className="px-3 text-slate-400" />
               </tr>
             )}
@@ -211,7 +214,7 @@ function BangLuot({ luot, ft, dauVao, thiThat, dvMt0 = false }: { luot: Luot[]; 
         {hienDauVao && (
           <li className="px-3 py-2.5">
             <b className="text-slate-100">{t('Đầu vào')}</b>
-            <div className="mt-1 text-[13px] tabular-nums">L {b1(dauVao!.l)} · R {b1(dauVao!.r)} · {chuW(dauVao) || 'W —'} · S {b1(dauVao!.s)} · OVR {b1(dauVao!.ovr)}</div>
+            <div className="mt-1 text-[13px] tabular-nums">L {b1(dauVao!.l)} · R {b1(dauVao!.r)} · {chuW(dauVao) || 'W —'} · S {b1(dauVao!.s)} · OVR {ovrDauVao(dauVao!)}</div>
           </li>
         )}
         {luot.map((l) => {

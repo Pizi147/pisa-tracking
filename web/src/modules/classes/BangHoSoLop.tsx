@@ -28,7 +28,7 @@ import type { CaseDetail } from '../cases/CasePanel.tsx';
 import {
   CASE_CATEGORY_LABEL, GIAI_THICH_KCK, locThieu, tenGon, xemYThucTheoVai, INTERVENTION_KIND_LABEL, KCK, tenKhac, OUTCOME_TONE, chipSosTuKetQua, dangChay, dongTieuChi, duongDotTest, duongHoSoHocVien, ketQuaGanNhat, ttPa,
   lyDoChuaDu, tenRoute, nhanThang, outcomeLabelFor, soKyVong, tuanLich, dongTabHocVien, type DaiLop, type DinhNghiaCot, type EntrySkill, type KetQuaVao, type LichThi, type NguCanhDs, ngay,
-  HIEN_PH, khoaLichThi, oWDauVao, overallTam, tenMt0DauVao,
+  HIEN_PH, khoaLichThi, dauVaoXem, oWDauVao, overallTam, tenMt0DauVao,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { lazyHop } from '../../ui/lazyHop.tsx';
@@ -137,7 +137,7 @@ export const nutTatCa = (loc: LocLop) => <button type="button" className="btn bt
 export const soKetQua = (r: Hang, v: ReturnType<typeof ketQua> | undefined): number | null => (v === 'sos' ? 10 + (r.standing?.sosLevel ?? 0) : v === 'dat' ? 1 : v === 'thieu' ? 0 : null);
 
 /** Điểm đầu vào của HV: máy chủ đã chọn MT0 hay số nhập tay (`dauVaoCua`, một luật cho mọi màn). */
-export const soDauVao = (r: Hang): number | null => r.dauVao?.overall ?? null;
+export const soDauVao = (r: Hang) => dauVaoXem(r.dauVao);   // N593: thiếu kỹ năng thì số tạm kèm "2/4"
 
 /**
  * TỔNG HỢP · LỚP FAST TRACK (Đợt 42b, khung v75 màn 8): Học viên · Đầu vào · Target · Kết quả (+ MT) · Case đang mở · Ngày thi · TVV · ⋯. Bấm mũi đầu dòng hoặc chỗ trống
@@ -182,7 +182,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
   for (const c of cases.data?.rows ?? []) if (c.studentId !== null && c.status !== 'done') caseCua.set(c.studentId, [...(caseCua.get(c.studentId) ?? []), c]);
   const { tatCa, kq } = loc;
   const giaTri = (r: Hang, k: string): number | null => (k === 'thi' ? khoaLichThi(r.lichThi)   // PR-72: gần trước; đã thi / chưa có lịch cuối
-    : k === 'kq' ? soKetQua(r, kq.get(r.id)) : k === 'vao' ? soDauVao(r) : r.cycle?.target ?? null);
+    : k === 'kq' ? soKetQua(r, kq.get(r.id)) : k === 'vao' ? soDauVao(r).v : r.cycle?.target ?? null);
   const ds = xepDs(loc.loc, (r) => r.fullName, giaTri).sort((a, b) => Number(a.archived) - Number(b.archived));   // lưu trữ vẫn cuối (sort ổn định)
   const ngCanh: NguCanhDs = { loai: 'hoc-vien', ids: ds.map((s) => s.id), nhan: t('Lớp {lop}', { lop: maLop }) };
   /* GD-6 (lời 25 ý 3): TVV không ở đầu trang, không dưới tên em — chỉ ghi nhỏ ở đầu khối "Điểm theo lượt" khi mở rộng em. */
@@ -239,8 +239,8 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
       case 'ph': return r.lienHe ? <OPhuHuynh l={r.lienHe} /> : <OTrong />;
       case 'nut': return <MenuDong muc={mucHang(r)} lopNut={NUT_BA_TRAN} />;
       case 'vao': {
-        const tam = r.dauVao?.mt0 && soDauVao(r) === null ? overallTam(r.dauVao) : null, v = soDauVao(r) ?? tam?.v ?? null;
-        return v !== null ? <>{fmtBand(v)}{r.dauVao?.mt0 && <span className="dong2 dong2-mt0" title={tam ? t('{du} kỹ năng', { du: tam.du }) : undefined}>MT0{tam && ` · ${tam.du}`}</span>}</> : <span className="text-faint">–</span>;
+        const { v, du } = soDauVao(r);
+        return v !== null ? <>{fmtBand(v)}{(r.dauVao?.mt0 || du) && <span className="dong2 dong2-mt0" title={du && t('{du} kỹ năng', { du })}>{[r.dauVao?.mt0 && 'MT0', du].filter(Boolean).join(' · ')}</span>}</> : <span className="text-faint">–</span>;
       }
       case 'kq': return <OKetQuaTong r={r} kq={kq.get(r.id)!} onMo={setPhieu} />;
       case 'case': return oCase(r);
@@ -416,7 +416,7 @@ function MoRongEm({ r, kn, ca, ds, classId, coTheBaoCase, quaHan, onKn, onChiTie
                 </tr>
               );
               /* N195: ô W theo `oWDauVao` — W1 · W2 › W gộp › Grammar ở chỗ W khi không có W. */
-              const oW = oWDauVao(dv);
+              const oW = oWDauVao(dv), dvTam = dv ? soDauVao(r).du : undefined;
               const chuW = oW.kieu === 'w12' ? fmtBand(dv!.writing) : oW.kieu === 'w' ? fmtBand(oW.w) : oW.kieu === 'grammar' ? `Grammar ${oW.chu}` : fmtBand(null);
               if (!x.h) return (
                 <tr>
@@ -425,7 +425,7 @@ function MoRongEm({ r, kn, ca, ds, classId, coTheBaoCase, quaHan, onKn, onChiTie
                   {dienThoai ? <OBang c={c.get('w')!}>{oW.kieu === 'grammar' ? <span title={chuW}>G {oW.chu}</span> : chuW}</OBang>
                     : oW.kieu === 'w12' ? <><OBang c={c.get('w1')!}>{fmtBand(oW.w1)}</OBang><OBang c={c.get('w2')!}>{fmtBand(oW.w2)}</OBang></>
                     : <OBang c={c.get('w1')!} colSpan={2}>{chuW}</OBang>}
-                  <OBang c={c.get('s')!}>{fmtBand(dv!.speaking)}</OBang><OBang c={c.get('ovr')!}>{fmtBand(dv!.overall)}</OBang>
+                  <OBang c={c.get('s')!}>{fmtBand(dv!.speaking)}</OBang><OBang c={c.get('ovr')!}>{dvTam ? <span title={t('{du} kỹ năng', { du: dvTam })}><ODiem kieu="gon" so={fmtBand(soDauVao(r).v)} phu={dvTam} /></span> : fmtBand(dv!.overall)}</OBang>
                   {!dienThoai && <OBang c={c.get('kv')!}>–</OBang>}
                 </tr>
               );

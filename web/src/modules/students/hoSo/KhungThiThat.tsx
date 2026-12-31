@@ -385,7 +385,7 @@ function BangTongKet({ p, ten, hn, boThiThat }: { p: DiemLt; ten: string; hn: st
   if (!hang.length || !ks.length) return null;
   const lopK = (k: ChonKn) => `td k${k === OVERALL ? ' o' : ''}${k === ks[0] ? ' dau' : ''}${k === ks[ks.length - 1] ? ' cuoi' : ''}`;
   const tang = (k: ChonKn, v: number) => {
-    const g = !vao ? null : k === OVERALL ? vao.v : String(k).startsWith('writing') && hai ? dv?.writing ?? null : p.o(k, vao).v;
+    const g = !vao ? null : k === OVERALL ? (vao.du ? null : vao.v) : String(k).startsWith('writing') && hai ? dv?.writing ?? null : p.o(k, vao).v;
     return g == null ? null : <em className={v < g ? 'giam' : v > g ? 'tang' : ''}>{v === g ? '=' : dau(v - g)}</em>;
   };
   const o = (m: Moc) => ks.map((k) => {

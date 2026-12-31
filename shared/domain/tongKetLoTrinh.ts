@@ -89,6 +89,15 @@ export function overallTam(b: { [k in 'listening' | 'reading' | 'writing' | 'wri
   return co.length && co.length < 4 ? { v: roundToHalf(co.reduce((s, x) => s + x, 0) / co.length), du: `${co.length}/4` } : null;
 }
 
+/**
+ * N593 (chủ SP 31/12): Overall ĐẦU VÀO để xem ở Danh sách, Hồ sơ lớp, Hồ sơ HV (Fast Track): có Overall (nhập tay, MT0 đủ) thì lấy số đó; chỉ có vài kỹ năng thì số tạm kèm "2/4",
+ * như MT thiếu kỹ năng. CHỈ để xem: không ghi vào `baseline_score`, không dùng cho kỳ vọng, SOS, Phân tích, không so tăng giảm với Thi thật.
+ */
+export function dauVaoXem(dv: (Parameters<typeof overallTam>[0] & { overall?: number | null }) | null | undefined): { v: number | null; du?: string } {
+  const tam = dv?.overall == null ? overallTam(dv) : null;
+  return { v: dv?.overall ?? tam?.v ?? null, ...(tam ? { du: tam.du } : {}) };
+}
+
 export type KetQuaThiThat = {
   ovr: number | null; ketLuan: 'reached' | 'not_reached' | 'unknown';
   nhan: 'Đạt Target' | 'Chưa đạt Target' | 'Chờ kết quả thi thật' | 'Không thi' | 'Chờ đủ 4 kỹ năng' | 'Không có Target';

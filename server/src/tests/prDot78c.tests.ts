@@ -1,0 +1,85 @@
+/** PHÉP KIỂM ĐỢT 78c, phần N593 (chủ SP 31/12): điểm đầu vào Fast Track chỉ có vài kỹ năng thì hiện Overall tạm ở Danh sách, Hồ sơ lớp, Hồ sơ HV; chỉ để xem. Mỗi ca cuộn lại. */
+import { moDomGia } from './domGia.ts';
+
+export async function runPrDot78cTests(t: any) {
+  const { check, checkAsync, assert, conn, P, TODAY, addDays, classId } = t;
+  console.log('\nĐợt 78c · N593: Overall đầu vào tạm');
+  const d: any = await import('../../../shared/domain/index.ts');
+  const intake: any = await import('../classes/intake.ts'), att: any = await import('../fasttrack/attempts.ts'), week: any = await import('../platform/week.ts');
+  const cls: any = await import('../classes/classes.ts'), hvl: any = await import('../classes/hocVienLop.ts'), profile: any = await import('../students/profile.ts');
+  const { xoaNho }: any = await import('../platform/nguCanhRequest.ts'), { tx }: any = await import('../db.ts');
+  const bang = (a: unknown, b: unknown, ten: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${ten}: ${JSON.stringify(a)}, cần ${JSON.stringify(b)}`);
+  const HEAD = P.mbManager, FT = classId('MB FT 101'), T2 = week.mondayOf(TODAY) as string;
+  const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any, chay = (sql: string, ...a: unknown[]) => conn.prepare(sql).run(...a);
+  const lam = <T>(fn: () => T): T => { xoaNho(); try { return fn(); } finally { xoaNho(); } };
+  const TRA_LAI = new Error('trả lại');
+  const thu = (fn: () => void) => () => { try { tx(() => { fn(); throw TRA_LAI; }); } catch (e) { if (e !== TRA_LAI) throw e; } finally { xoaNho(); } };
+  const COT = ['listening', 'reading', 'writing', 'writing1', 'writing2', 'speaking', 'score'] as const;
+  type Dv = Partial<Record<(typeof COT)[number], number>>;
+  const dat = (cy: number, x: Dv) => { chay(`UPDATE learning_cycles SET ${COT.map((c) => `baseline_${c} = ?`).join(', ')}, baseline_source = 'external' WHERE id = ?`, ...COT.map((c) => x[c] ?? null), cy); };
+  let so = 0;
+  const hvFt = () => {
+    so += 1;
+    const sid = lam(() => intake.commitIntake(P.admin, { classId: FT, rows: [{ fullName: `Thu D78c ${so}`, target: 6.5, dob: '2010-01-01', email: `dot78c.${so}@thu.vn` }], idempotencyKey: `dot78c-${so}` })).studentIds[0] as number;
+    return { sid, cy: one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).id as number };
+  };
+  /** [Danh sách, Hồ sơ lớp, Hồ sơ HV]: mỗi nơi "số · đủ". Hồ sơ lớp, Hồ sơ HV: đúng dữ liệu máy chủ gửi, qua hàm web dùng. */
+  const baNoi = (sid: number) => {
+    const ds = lam(() => hvl.danhSachHocVienLop(HEAD, {})).hocVien.find((x: any) => x.id === sid);
+    const lop = d.dauVaoXem(lam(() => cls.classRoster(HEAD, FT)).find((x: any) => x.id === sid).dauVao), hs = d.dauVaoXem(lam(() => profile.studentProfile(HEAD, sid)).cycle.baseline?.dauVao);
+    return [[ds.dauVao, ds.dauVaoDu ?? null], ...[lop, hs].map((x) => [x.v, x.du ?? null])];
+  };
+  const ba = (v: number | null, du: string | null) => [[v, du], [v, du], [v, du]];
+
+  check('78c-1 · N593: chỉ L, R · một kỹ năng · đủ bốn · thiếu nhưng có Overall nhập tay · chưa có gì: Danh sách, Hồ sơ lớp, Hồ sơ HV cùng số; không ghi vào Overall đã lưu', thu(() => {
+    const h = hvFt();
+    for (const [x, v, du, ten] of [
+      [{ listening: 5, reading: 5.5 }, 5.5, '2/4', 'chỉ L, R'], [{ listening: 5 }, 5, '1/4', 'một kỹ năng'], [{ listening: 5, writing1: 6 }, 5, '1/4', 'W1 một mình chưa thành W'],
+      [{ listening: 5, reading: 5, writing: 5, speaking: 6, score: 5.5 }, 5.5, null, 'đủ bốn'], [{ listening: 5, reading: 5, score: 6 }, 6, null, 'có Overall nhập tay'], [{}, null, null, 'chưa có gì'],
+    ] as [Dv, number | null, string | null, string][]) {
+      dat(h.cy, x);
+      bang(baNoi(h.sid), ba(v, du), ten);
+      bang(one('SELECT baseline_score AS s FROM learning_cycles WHERE id = ?', h.cy).s, x.score ?? null, `${ten}: Overall đã lưu`);
+    }
+  }));
+
+  check('78c-2 · N593: MT0 có điểm thì MT0 thắng, kèm nhãn MT0', thu(() => {
+    const h = hvFt();
+    dat(h.cy, { listening: 5, reading: 5.5 });
+    const mt0 = lam(() => att.createAttempt(HEAD, { studentId: h.sid, cycleId: h.cy, attemptNo: 0, periodId: week.ensurePeriod(T2).id })).id as number;
+    for (const k of ['listening', 'reading', 'writing1', 'writing2']) lam(() => att.saveScore(HEAD, mt0, k, { band: 4 }, TODAY));
+    bang(baNoi(h.sid), ba(4, '3/4'), 'MT0 thiếu Speaking');
+    assert(lam(() => hvl.danhSachHocVienLop(HEAD, {})).hocVien.find((x: any) => x.id === h.sid).dauVaoMt0, 'nhãn MT0');
+  }));
+
+  check('78c-3 · N593: lớp thường không có số tạm; kỳ vọng và SOS của HV Fast Track không đổi khi có đầu vào thiếu kỹ năng', thu(() => {
+    const r = one(`SELECT cy.id, cy.student_id AS sid FROM learning_cycles cy JOIN enrollments e ON e.student_id = cy.student_id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
+      WHERE cy.status = 'active' AND cy.route IS NULL AND c.is_fast_track = 0 AND c.status = 'active' ORDER BY cy.id LIMIT 1`);
+    dat(r.id, { listening: 5 });
+    const y = lam(() => hvl.danhSachHocVienLop(P.admin, {})).hocVien.find((x: any) => x.id === r.sid);
+    assert(!!y, 'mẫu: HV lớp thường có trong Danh sách');
+    bang([y.dauVao, y.dauVaoDu ?? null], [null, null], 'lớp thường');
+    const a = one(`SELECT cy.id, cy.student_id AS sid FROM learning_cycles cy JOIN assessment_attempts a ON a.cycle_id = cy.id JOIN sos_cases s ON s.attempt_id = a.id
+      WHERE cy.status = 'active' AND cy.route IS NOT NULL AND a.kind != 'mt0' ORDER BY cy.id LIMIT 1`);
+    const chup = () => { const p = lam(() => profile.studentProfile(P.admin, a.sid)); return JSON.stringify([p.standing ?? null, p.attempts.map((x: any) => [x.id, x.expectation, x.overall, x.sosLevel ?? null]), p.trajectory?.map((x: any) => x.gapToTarget)]); };
+    dat(a.id, {}); const truoc = chup();
+    dat(a.id, { listening: 1, reading: 1 });
+    assert(truoc === chup(), `kỳ vọng, SOS đổi: ${truoc} → ${chup()}`);
+  }));
+
+  await checkAsync('78c-4 · N593: mốc Đầu vào ở Hồ sơ HV, cột Đầu vào ở Danh sách, Mock Test ghi số tạm kèm "2/4"; Overall thi thật không so với số tạm; lớp thường không có mốc', async () => {
+    const g = await moDomGia(`
+      import { mocDuong } from './modules/students/hoSo/DuongToiTarget.tsx';
+      import { diemLoTrinh } from './modules/students/hoSo/oDiem.tsx';
+      const dv = { overall: null, listening: 5, reading: 5.5, writing: null, speaking: null, writing1: null, writing2: null, grammar: null };
+      const cy = (con) => ({ id: 1, ratio: false, target: 6.5, targetRevisions: [], monDangKy: null, baseline: { source: 'external', score: null, attemptId: null, note: null, dauVao: dv }, ...con });
+      const vao = (c) => { const m = mocDuong(c, [], '${TODAY}').find((x) => x.khoa === 'vao'); return m ? [m.v, m.du ?? null] : null; };
+      const rows = ['listening', 'reading', 'writing1', 'writing2', 'speaking'].map((k) => ({ category: k, label: k, band: null, cases: [] }));
+      const p = diemLoTrinh({ cy: cy({ startedAt: '${addDays(T2, -28)}' }), attempts: [], rows, lopQua: [], loTrinhs: [], homNay: '${TODAY}', ketThuc: null });
+      const m = p.moc[0];
+      const ra = [vao(cy({})), vao(cy({ baseline: { ...cy({}).baseline, score: 6, dauVao: { ...dv, overall: 6 } } })), vao(cy({ ratio: true })), ['overall', 'listening', 'reading', 'speaking'].map((k) => { const x = p.o(k, m); return [x.v, x.kv, x.phu ?? null]; })];
+      export const Trang = () => <p id="ra">{JSON.stringify(ra)}</p>;`, { api: async () => ({}) });
+    await g.ve('Trang');
+    bang(JSON.parse(g.go1('[id="ra"]')!.textContent!), [[5.5, '2/4'], [6, null], null, [[5.5, null, '2/4 kỹ năng'], [5, null, null], [5.5, null, null], [null, null, null]]], 'mốc, ô điểm');
+  });
+}
