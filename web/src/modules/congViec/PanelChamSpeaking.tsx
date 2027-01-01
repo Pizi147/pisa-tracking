@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { LOP_DA_LUU } from '../../ui/KhuonViec.tsx';
 import { useApi } from '../../lib/useApi.ts';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
@@ -8,6 +8,7 @@ import { KHOA_CHAM_SPEAKING, dotGvCham, quyCheChamSpeaking } from '@shared/domai
 import { KhoiDauCham } from './PanelNhapDiemTuan.tsx';
 import { suaDuoc } from '../fasttrack/ScoreEntry.tsx';
 import { LuoiFT, type FtSheet } from '../cham/LuoiFT.tsx';
+import { conTroVaoO } from '../cham/LuoiChamLop.tsx';
 import { NutGvCham, useGvChamCot } from '../cham/GvCham.tsx';
 import type { NguoiChon } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -52,7 +53,9 @@ export function PanelChamSpeaking({ onDong, onDaLam, lop: lopUrl = null, onLop =
   useEffect(() => { if (hetHet) onDaLam(); }, [hetHet]);   // eslint-disable-line react-hooks/exhaustive-deps -- một lần khi hết
   /* Chi nhánh khác không vào số việc — chỉ tải lại phần đó. */
   const daLuuKhac = () => { setSoLuu((n) => n + 1); khac.reload(); };
-  const doiLop = (l: Lop) => { setLopNoi(l.classId); onLop?.(l.classId); };
+  /* Đợt 87: "Lớp tiếp ›" đặt con trỏ vào ô trống đầu của lớp đó, như panel Nhập điểm. */
+  const [conTro, setConTro] = useState<number | null>(null);
+  const doiLop = (l: Lop) => { setConTro(l.classId); setLopNoi(l.classId); onLop?.(l.classId); };
   const ke = hien ? lopKe(ds, hien) : null;
   const onHet = () => (ke ? { nhan: t('Lớp tiếp: {lop} ›', { lop: ke.classCode }), onClick: () => doiLop(ke) } : onTiep ? { nhan: t('Việc tiếp ›'), onClick: onTiep } : null);
   const hetLop = !!hien && soCho(hien.rows) === 0;
@@ -83,14 +86,15 @@ export function PanelChamSpeaking({ onDong, onDaLam, lop: lopUrl = null, onLop =
             : !hien || !dl ? <p role="status" className={`m-0 pt-4 text-[14px] font-semibold ${LOP_DA_LUU}`}>✓ {t('Đã chấm hết')}</p>
               : <>
                 <div className="pt-4"><KhoiDauCham it={{ key: KHOA_CHAM_SPEAKING, mine: false, owner: null, ownerId: null, due: hetLop ? null : hanSom(hien.rows) }} /></div>
-                <ThanLop key={hien.khoa} n={hien} onDaLuu={laKhac ? daLuuKhac : daLuu} onHet={onHet} gvChamCot={dl.gvChamCot} />
+                <ThanLop key={hien.khoa} n={hien} onDaLuu={laKhac ? daLuuKhac : daLuu} onHet={onHet} gvChamCot={dl.gvChamCot} datConTro={conTro === hien.classId} />
               </>}
     </KhungPanel>
   );
 }
 
 /** Thân panel của một lớp: ô "GV chấm" + lưới FT bài chờ (tuần dưới tên em CHỈ khi lớp có nhiều tuần) + ngăn con "Đã có điểm". */
-function ThanLop({ n, onDaLuu, onHet, gvChamCot }: {
+function ThanLop({ n, onDaLuu, onHet, gvChamCot, datConTro }: {
+  datConTro: boolean;
   gvChamCot?: { chon: Record<string, NguoiChon | null>; macDinh: NguoiChon | null };
   n: Lop; onDaLuu: () => void; onHet: () => { nhan: string; onClick: () => void } | null;
 }) {
@@ -109,6 +113,12 @@ function ThanLop({ n, onDaLuu, onHet, gvChamCot }: {
       const ten = r.cell.gvCham?.ten;   // GOPY-S (N42): chỉ người chấm đã ghi — người nhập không phải người chấm
       return { ...r, phu: [ten ? t('GV chấm: {ten}', { ten }) : null, nayO(r)].filter(Boolean).join(' · ') || null };   // N104 (chủ SP 01/12): bỏ giờ chấm (+ cột Kết quả — `anKetQua`)
     });
+  const khung = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!datConTro) return undefined;
+    const id = requestAnimationFrame(() => { const o = khung.current?.querySelector<HTMLElement>('[data-trong]'); if (o) conTroVaoO(o); });
+    return () => cancelAnimationFrame(id);
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- một lần khi sang lớp (`key` theo lớp)
   const sua = n.rows.some((r) => suaDuoc(r.cell));
   /* Lớp một tuần: tuần ở đầu panel, không lặp dưới từng em; nhiều tuần / lượt: ghi dưới tên em (`DongVang`). */
   const nhieuTuan = new Set(n.rows.map((r) => r.weekStart)).size > 1;
@@ -120,7 +130,7 @@ function ThanLop({ n, onDaLuu, onHet, gvChamCot }: {
     editableSkills: sua ? ['speaking'] : [], rows: rs,
   });
   return (
-    <div className="pb-1 pt-4">
+    <div ref={khung} className="pb-1 pt-4">
       {sua && dot && cho.length > 0 && <div className="max-w-[420px] pb-4"><NutGvCham hang nhan={t('GV chấm')} value={gv} onChange={setGv} /></div>}
       {/* CV-4 (mockup b2 `.lc-s`): lưới bài chờ trong khung viền như lưới Nhập điểm — cột HV · S. */}
       {cho.length > 0 && <LuoiTrongPanel className="luoi-trong-panel luoi-khung"><LuoiFT data={sheet(cho)} onReload={onDaLuu} chiCot={['speaking']} gon anKetQua hienTuan={nhieuTuan} gvCham={gv} onHet={onHet} /></LuoiTrongPanel>}

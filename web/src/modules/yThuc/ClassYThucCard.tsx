@@ -573,7 +573,7 @@ function ThangEm({ sid, ten, homNay, onKhai, onLichSu }: { sid: number; ten: str
       <span className="flex items-center justify-between gap-3">
         {onLichSu && <button type="button" className="link min-h-[30px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold max-sm:min-h-[44px]" onClick={onLichSu}>{t('Lịch sử của HV ›')}</button>}
         {/* Giao diện đi cùng quyền máy chủ: khai / sửa bậc theo quyền GỐC (`coTheKhai` / `canSuaKhai`), không theo `canManage` (gồm người giữ việc — RC03 a). */}
-        {(hv?.coTheKhai || hv?.canSuaKhai) && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={onKhai}>{t('Xác nhận / sửa cấp bậc')}</button>}
+        {(hv?.coTheKhai || hv?.canSuaKhai) && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={onKhai}>{hv.coTheKhai && !hv.bac ? t('Khai cấp bậc') : t('Sửa cấp bậc')}</button>}
       </span>
     </>
   );

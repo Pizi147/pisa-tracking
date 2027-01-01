@@ -623,7 +623,7 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
 function TuyenEm({ lenhId }: { lenhId: number }) {
   const [mo, setMo] = useState(false);
   const { data } = useApi<Tuyen>(mo ? `/tuyen/chuyen_lop/${lenhId}` : null, [lenhId, mo]);   // Đợt 77c: chỉ tải khi mở
-  return <details className="bg-kh bg-tuyen" onToggle={(e) => setMo(e.currentTarget.open)}><summary><MuiChev noi mo={mo} /><b>{t('Tuyến')}</b></summary><KhoiTuyen tuyen={data} /></details>;
+  return <details className="bg-kh bg-tuyen" onToggle={(e) => setMo(e.currentTarget.open)}><summary><MuiChev noi mo={mo} /><b>{t('Tuyến')}</b></summary><KhoiTuyen tuyen={data} anTen /></details>;
 }
 
 function KetQuaBanGiao({ d, monBanGiao }: { d: DiemHv; monBanGiao: readonly string[] }) {

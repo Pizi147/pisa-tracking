@@ -111,6 +111,7 @@ type PropTuyen = { className?: string;
    */ dang?: (b: BuocTuyen) => boolean;
   /** Đợt 42a: Case đang mở (panel Case) — dòng của nó là "Việc này". */ caseDang?: number;
   /** Đợt 74: thẻ Chờ duyệt — ô tròn chỉ để xem. */ chiXem?: boolean;
+  /** Đợt 87: khối chứa đã có tiêu đề "Tuyến". */ anTen?: boolean;
   /** Đợt 41b: panel đã vẽ dòng "Chờ Head duyệt bỏ" của lượt ở đầu (`DaiChoBoLuot`) — không lặp. */ anDaiBo?: boolean;
   /** N434: lượt chưa mở tuyến — các bước `thay` thành các dòng ô tích (`dong`), đầu khối ghi `tien` thay "Xong a/b" (`KhoiChonBuoc`, Đợt 42a: `KhoiDoiBuoc`). */ chon?: { thay: (b: BuocTuyen) => boolean; dong: ReactNode; tien: ReactNode } };
 export function KhoiTuyen({ tuyen, anCha, ...o }: PropTuyen & { tuyen: Tuyen | null | undefined; /** CV-2: panel đã có khối "Mô tả việc chính" (việc con của SOS) — không lặp việc chính đầu Tuyến. */ anCha?: boolean }) {
@@ -134,7 +135,7 @@ export function DaiChoBoLuot({ tuyen, onSua }: { tuyen: Tuyen; onSua?: () => voi
 }
 /** Đợt 42a (khung v75 màn 5): đầu tuyến SOS — "Phối hợp x/n", hết bước thì "Phối hợp xong". Chỉ đếm bước, không đếm Case (cùng số với dòng Công việc). */
 const tienSos = (x: Tuyen): ReactNode => (!x.tong ? (coChoBo(x) ? t('Chờ Head duyệt') : null) : x.xong >= x.tong ? t('Phối hợp xong') : <>{t('Phối hợp')} <b>{x.xong}/{x.tong}</b></>);
-function ThanTuyen({ tuyen, className, moSan, thanRieng, dang, chon, anDaiBo, caseDang, chiXem }: PropTuyen & { tuyen: Tuyen }) {
+function ThanTuyen({ tuyen, className, moSan, thanRieng, dang, chon, anDaiBo, anTen, caseDang, chiXem }: PropTuyen & { tuyen: Tuyen }) {
   const { homNay, gioNay } = useNgayNghiepVu();
   const hn = homNay ?? '';
   const ngay = useNgayHan();   // S8 (N176 ②): ngày Tuyến dd/mm/yy trong Công việc, trang khác dd/mm/yyyy
@@ -243,7 +244,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang, chon, anDaiBo, ca
     <section className={`tn muc-pn ${className ?? ''}`} aria-label={t('Tuyến · {ten}', { ten: dich(tuyen.tieuDe) })}>
       <div className="tn-dau">
         {/* L14 (chủ SP 07/12): không lặp tên tuyến — panel / dòng / thẻ chứa khối đã ghi; tên vẫn đọc qua aria-label của khối. */}
-        <DauMuc chu={t('Tuyến')} />
+        {!anTen && <DauMuc chu={t('Tuyến')} />}
         <span className="phai">
           <span className="tien">{chon ? chon.tien : laSos ? tienSos(tuyen) : <>{t('Xong')} <b>{tuyen.xong}/{tuyen.tong}</b></>}</span>
           <NutLuat label={t('Về tuyến')} phai>

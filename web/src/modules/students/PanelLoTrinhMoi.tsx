@@ -82,6 +82,8 @@ export function KhoiDung({ v, onChange, loTrinh, disabled, daLuu }: { v: GiaTriD
  *  N254: `batDau` = 'ngay' / Thứ Hai hẹn · `soMt` = Số lượng MT (undefined = giữ, '' = mặc định lộ trình). */
 export type GiaTriHocTiep = { tg: string | null; lopKhac: boolean; lopMoiId: number | null; thi: string; mon?: string[] | null; batDau: string; soMt?: string;
   /** N367: việc sẽ giao nếu chuyển ngay sang lớp khác (về cùng danh sách lớp), cho hộp báo; không gửi lên. */ viec?: ViecSeGiao[]; /** N563: lớp → BPXL có tin nếu chuyển ngay. */ lopTin?: readonly LopTin[] };
+/** Đợt 87: bước tiếp mới chọn hướng, lớp, tuần, môn, chưa gõ chữ nào → đóng thì hỏi "Bỏ thay đổi?" (`chan.chiChon`). Lộ trình mới có nhiều ô gõ, giữ câu cũ. */
+export const chiChonSauThi = (chon: string | null, h: GiaTriHocTiep, d: GiaTriDung): boolean => (chon === 'hoc_tiep' ? !h.tg?.trim() && !h.thi && !h.soMt?.trim() : chon !== 'lo_trinh_moi' && !d.lyDo.trim());
 /** Sửa ô: việc sẽ giao, BPXL chỉ có tin. */
 export type SeGiaoO = { viec: ViecSeGiao[]; tin: string[] };
 export type LopTin = { id: number; tinNgay?: string | null };

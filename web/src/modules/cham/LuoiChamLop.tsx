@@ -75,6 +75,14 @@ export function thuongTheoBai(t: ThuongSheet | null | undefined, kind: string | 
   return t ? { ...t, rows: t.rows.filter((r) => dongCuaBai(r.kind, kind)) } : null;
 }
 
+/** Cuộn tới một ô điểm (`data-trong`) và đặt con trỏ vào đó. Ô điểm trước nút "Nhận xét" cùng ô (OV-14b: bộ chọn gộp lấy phần tử đứng trước trong trang). */
+export function conTroVaoO(o: HTMLElement): void {
+  o.scrollIntoView({ block: 'center', inline: 'nearest' });
+  const f = o.querySelector<HTMLElement>('input:not([readonly]):not([disabled])') ?? o.querySelector<HTMLElement>('button:not([disabled]), input');
+  f?.focus();
+  if (f instanceof HTMLInputElement) f.select();
+}
+
 /**
  * LƯỚI CHẤM CỦA MỘT LỚP — phần dùng chung của Lịch Test tuần (PR-UX1; UI-LICH-TUAN: là lưới đầy đủ, `/nhap-diem/*` chuyển về đây — lưới mở
  * tại chỗ dưới hàng lớp / dòng Nợ). Chọn lưới theo `mode` máy chủ trả; màn hẹp (< 768px) chuyển sang MỘT KỸ NĂNG MỘT
@@ -193,11 +201,7 @@ export function LuoiChamLop({
       if (!o) return;
       /* OV-14b: chỉ đánh dấu khi đã thấy ô — lưới trong panel vẽ ô sau lần chạy đầu, đánh dấu sớm thì không bao giờ đặt con trỏ. */
       daCuon.current = khoaCuon;
-      o.scrollIntoView({ block: 'center', inline: 'nearest' });
-      /* OV-14b: ô điểm trước nút "Nhận xét" cùng ô (bộ chọn gộp lấy phần tử đứng trước trong trang). */
-      const f = o.querySelector<HTMLElement>('input:not([readonly]):not([disabled])') ?? o.querySelector<HTMLElement>('button:not([disabled]), input');
-      f?.focus();
-      if (f instanceof HTMLInputElement) f.select();
+      conTroVaoO(o);
     });
     return () => cancelAnimationFrame(id);
   }, [data, thuong, kn, hv, khoaCuon, datConTro]);

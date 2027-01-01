@@ -365,6 +365,8 @@
     :where(.bang-dinh > table > thead, table.bang-dinh > thead) { position: sticky; top: var(--th-top); z-index: 10; }   /* cả khối đầu, để đầu hai hàng không chồng nhau */
     :where(.bang-dinh > table > thead > tr > th, table.bang-dinh > thead > tr > th) { background: var(--surface-2); }
     td .bang-dinh { overflow-x: auto; overflow-y: hidden; --th-top: 0px; }
+    /* Đợt 87: lưới chấm mở dưới hàng lớp (trang Test) vừa khung: hàng L R W S dính ngay dưới hàng "Lớp · Đợt · Hạn chấm" (38 px). */
+    .lt-luoi .bang-dinh { overflow: visible; --th-top: calc(38px - 1.25rem); }
     /* OV-14b: lưới trong panel việc (Công việc / Tổng quan) rộng hơn panel — cuộn trong khung riêng, đầu panel không trôi ngang theo. */
     .luoi-trong-panel .bang-dinh { overflow-x: auto; overflow-y: hidden; --th-top: 0px; }
     /* Rà 25/11 (việc 8): MỌI bảng trong thân panel (`.pn-than`, vd panel "Nhập điểm · n" của hồ sơ lớp) — panel không phải trang: giữ khung cuộn ngang riêng,
