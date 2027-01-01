@@ -301,7 +301,7 @@ function nhanTrongNgay(ids: readonly number[], homNay: string): { nham: Set<stri
 /** Đợt 25b b3, TRONG tx sau khi áp: tin "Bạn nhận lớp" CHƯA ĐỌC của người không còn giữ ô nào trong tin → gỡ; còn giữ một phần → tin chỉ ghi các ô còn giữ (bỏ số Case của cả tin cũ). */
 function thuTinNhanLop(ids: readonly number[], g?: GhiDao): void {
   const tin = new Map<number, { u: number; lop: number; title: string; code: string; ct: string | null; o: string[]; con: string[] }>(), gom: TinGom[] = [];
-  for (const r of db().prepare(`SELECT n.id, n.user_id AS u, d.class_id AS lop, n.title, c.code, c.programme_code AS ct, x.khoa,
+  for (const r of db().prepare(`SELECT n.id AS id, n.user_id AS u, d.class_id AS lop, n.title AS title, c.code AS code, c.programme_code AS ct, x.khoa AS khoa,
         EXISTS (SELECT 1 FROM teacher_assignments t WHERE t.class_id = x.class_id AND t.user_id = x.nguoi_moi AND t.status = 'active' AND CASE WHEN x.khoa = 'gvcn' THEN t.is_core = 1 ELSE t.is_core = 0 AND t.skill = x.khoa END) AS con, x.id AS tt, NULL AS body
       FROM doi_phan_cong d JOIN notifications n ON n.dedup_key = 'phan_cong_moi:' || d.id AND n.read_at IS NULL JOIN classes c ON c.id = d.class_id
       JOIN doi_phan_cong x ON x.class_id = d.class_id AND x.trang_thai = 'da_ap' AND x.ap_luc = d.ap_luc AND x.nguoi_moi = n.user_id AND x.nguoi_moi IS NOT x.nguoi_cu

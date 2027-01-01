@@ -225,7 +225,9 @@ export function dangSos(p: Principal, f: LocSos = {}): TrangSos {
     return lapLai;
   };
   const docPhoiHop = () => demBuocSos([...idLuot]);
-  docTruoc([docCn, docLapLai]);
+  const docAn = () => new Map(ids.length ? (db().prepare(`SELECT student_id AS s, COUNT(*) AS n FROM sos_cases WHERE status != 'done' AND student_id IN (${DS_JSON}) GROUP BY student_id`)
+    .all(JSON.stringify(ids)) as { s: number; n: number }[]).map((r) => [r.s, r.n] as const) : []);
+  docTruoc([docCn, docLapLai, docAn]);   // `docAn` đi cùng lượt mạng: đọc cả tập, chỉ dùng cho HV không có Case hiện
   const cn = docCn(), lapLai = docLapLai();
   const caseLapLai = new Set([...lapLai.values()].flat());
   /* ponytail: Case lấy theo chi nhánh lớp em ĐANG học — em vừa chuyển chi nhánh thì Case của lượt ở chi nhánh cũ không hiện trong dòng (panel một em vẫn đủ). */
@@ -257,9 +259,8 @@ export function dangSos(p: Principal, f: LocSos = {}): TrangSos {
       ...monThuong(l.isFt ? null : cn.get(l.classId)?.ct ?? null),
     }];
   }).sort((a, b) => b.sosLevel - a.sosLevel || soTenViet(a.ten, b.ten));
-  const khongCase = rows.filter((r) => !r.cases.length), an = khongCase.length ? new Map((db().prepare(
-    `SELECT student_id AS s, COUNT(*) AS n FROM sos_cases WHERE status != 'done' AND student_id IN (${DS_JSON}) GROUP BY student_id`).all(JSON.stringify(khongCase.map((r) => r.studentId))) as { s: number; n: number }[]).map((r) => [r.s, r.n])) : null;
-  for (const r of khongCase) r.caseAn = an!.get(r.studentId) ?? 0;
+  const an = docAn();
+  for (const r of rows) if (!r.cases.length) r.caseAn = an.get(r.studentId) ?? 0;
   return { phamVi: dangDung, rows };
 }
 

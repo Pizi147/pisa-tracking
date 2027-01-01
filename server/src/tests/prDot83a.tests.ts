@@ -100,7 +100,7 @@ export async function runPrDot83aTests(t: any) {
     lam(() => attempts.saveScore(P.admin, ft, 'listening', { rawScore: 30, lyDo: 'x' }, TODAY)); lam(() => attempts.saveScore(P.admin, ft, 'writing2', { criteria: [7, 7, 7, 7], lyDo: 'x' }, TODAY)); lam(() => regular.saveRegularScore(P.admin, th, mon, { score: 33, total: 40, lyDo: 'x' }, TODAY));
     bang(ghi(), [[409, true], [409, true], [409, true]], 'người khác vừa sửa'); bang([diemO(ft, 'listening').raw_score, diemO(ft, 'writing2').band, diemO(th, mon).raw_score], [30, 7, 33], 'điểm mới còn');
   }));
-  check('83a-3b · người chỉ xếp lịch không nhận số thô của ô (như điểm)', () => {
+  check('83a-3b · ai chỉ có quyền đổi tuần không nhận số thô của ô (như điểm)', () => {
     assert(kh.boDiem, 'chưa xuất hàm bỏ điểm');
     bang(kh.boDiem([{ dot: { 1: { kn: { listening: { khoa: 'đã có điểm', tuan: WS, diem: '6.5', diemMo: { listening: [30, 6.5] } } } } } }]), [{ dot: { 1: { kn: { listening: { khoa: 'đã có điểm', tuan: WS } } } } }], 'bỏ cả số thô');
   });
