@@ -15,5 +15,13 @@ export function tenBuocTuyen(ten: string, vai?: string, themVai = false): string
   const moi = m ? `${vai ?? m[0]} ${m[1]}` : themVai && vai && !LA_VAI.test(`${dau} `) ? `${vai} ${dau.charAt(0).toLowerCase()}${dau.slice(1)}` : dau;
   return [moi, ...sau].join(' · ');
 }
+/** Đợt 81b: tên bước như khối Tuyến ghi, bỏ phần nguồn sau " · " ("TVV trao đổi với PH · Phối hợp SOS · MT2"); "· HV / PH" là người dự họp, thuộc tên. Mọi nơi ghi tên bước dùng hàm này. */
+export const tenBuocHien = (ten: string): string => { const [dau, ...sau] = ten.split(' · '); return sau.length && sau.every((x) => /^(HV|PH|HV \/ PH)$/.test(x)) ? ten : dau; };
+/** Tên bước của một việc con SOS suy từ dòng việc (khung chưa tải Tuyến, nút về); null = không phải việc con SOS. */
+export function tenBuocSos(it: { group: string; tieuDe?: string | null }): string | null {
+  const ten = it.tieuDe ?? '';
+  return it.group === 'phoi_hop_sos' && ten && !/^(Meeting|Chọn bước SOS|Phối hợp SOS|SOS)/.test(ten) ? tenBuocHien(tenBuocTuyen(ten, 'GVCN', true))
+    : it.group === 'bao_ph_yt' && / · Phối hợp SOS/.test(ten) ? tenBuocHien(tenBuocTuyen(ten)) : null;
+}
 /** Tên gốc các bước tuyến Chuyển lớp (đưa qua `tenBuocTuyen`). */
 export const BUOC_CL = { gvcn: 'GVCN bàn giao', mon: (monNgan: string) => `Bàn giao môn ${monNgan}`, tvv: 'Trao đổi với PH', bpxl: 'Nhận thông tin (BPXL)' } as const;

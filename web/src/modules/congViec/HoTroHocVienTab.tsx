@@ -65,7 +65,7 @@ import { boDau } from '@shared/huongDan/kieu.ts';
 import { O_TRONG,
   LOC_NHANH_LABEL, NHOM_VIEC_LABEL, demLocNhanh, donViDem, khoaGopCua, khopLocNhanh, nhomViecCua, nhomCuaViec, tabCuaLoai, tabTuThamSo, TAB_CV, tabCuaViec, nhanTabCv, dongTab, chiaMucTab, chiaMoiViec, chiaTuanXong, badgeTab,
   LOC_NHANH, viecTiepTheo, chenTheoViTri, choDaiVuaLuu, soMucPanel, type LocNhanh, type BadgeTab, type MauMuc, mauMuc, demDongViec, laViecChamCheo,
-  LOC_NGUOI_VIEC, LOC_NGUOI_VIEC_LABEL, LOAI_HAN_CUA_VIEC, INTERVENTION_KIND_LABEL, khopNguoiViec, locNhieuNguoi, boViecLacKhoiUrl, dongCuaToi, type DemYeuCau, type LocNguoiViec,
+  LOC_NGUOI_VIEC, LOC_NGUOI_VIEC_LABEL, LOAI_HAN_CUA_VIEC, INTERVENTION_KIND_LABEL, khopNguoiViec, locNhieuNguoi, boViecLacKhoiUrl, dongCuaToi, laDuyetHanVh, type DemYeuCau, type LocNguoiViec,
   NHAN_LOAI_VIEC, giaoCuaDong, type PaDangChay, viecGapCuaGv, tabCuaAdmin, tabAdminCua, NHAN_TAB_ADMIN, gopDiemAdmin, nguoiCoViecCham, addDaysIso, coDichLienKetCongViec,
   khoaDongGiao, khopTimViec, lopCuaCacViec, viecCuaLop,
   quaHanMuc,
@@ -655,11 +655,11 @@ export function HoTroHocVienTab() {
     const x = viec && (!timThay || (tt === 'da' && !timThay.xong)) && !ngoai.current.get(viec)?.xong ? taiDx.ds?.find((y) => y.key === viec) : undefined;
     if (x) moNgoai(x);
   }, [viec, chon, taiDx.ds, tt]);   // eslint-disable-line react-hooks/exhaustive-deps
-  /* Số đầu mục chỉ từ máy chủ (`locItems`) — dòng giữ chỗ vừa xong chỉ để vẽ. PTA 30/11: đếm ĐÚNG danh sách đang nhìn (cả dòng của người khác); badge / số tab vẫn `cuaBan`. */
+  /* Số đầu mục chỉ từ máy chủ (`locItems`) — dòng giữ chỗ vừa xong chỉ để vẽ. Đợt 81b (N598, thay PTA 30/11): đếm như đầu trang, số tab và menu (`cuaBan`); dòng của người khác vẫn hiện, mục chỉ có dòng đó thì không ghi số (`khac`). */
   const demMuc = useMemo(() => {
     /* CV-M1 (PTA 02/12): đầu mục đếm cùng đơn vị badge (`donViDem`) — dòng gộp mới không đổi số. */
-    return new Map(chiaTab(dongCuaTab(locItems, tabVe), tabVe).map((m) => { const dv = donViDem(m.items); return [m.key, { n: dv.length, quaHan: quaHanMuc(m.key, dv, homNay), ganHan: badgeTab(m.items, homNay).ganHan }] as const; }));
-  }, [locItems, tabVe, tabTvv, homNay]);   // eslint-disable-line react-hooks/exhaustive-deps
+    return new Map(chiaTab(dongCuaTab(locItems, tabVe), tabVe).map((m) => { const cua = cuaBan(m.items), dv = donViDem(cua).filter((x) => !laDuyetHanVh(x)); return [m.key, { n: dv.length, quaHan: quaHanMuc(m.key, dv, homNay), ganHan: badgeTab(cua, homNay).ganHan, khac: cua.length < m.items.length }] as const; }));
+  }, [locItems, tabVe, tabTvv, homNay, laQuanLy]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // ------------------------------------------------------------------ việc đang mở ở panel (URL `viec`)
   /* Thứ tự "việc tiếp": đúng thứ tự đang vẽ; dòng gộp thường đi vào từng em; bỏ việc mở trang. `nhom` = nhóm đang vẽ (CV-05: việc kế cùng nhóm). */

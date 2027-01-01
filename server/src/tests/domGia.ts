@@ -43,6 +43,7 @@ class PhanTu extends Nut {
   getAttribute(k: string) { return this.attrs.get(k.toLowerCase()) ?? null; }
   hasAttribute(k: string) { return this.attrs.has(k.toLowerCase()); }
   removeAttribute(k: string) { this.attrs.delete(k.toLowerCase()); }
+  toggleAttribute(k: string, co = !this.hasAttribute(k)) { if (co) this.setAttribute(k, ''); else this.removeAttribute(k); return co; }
   setAttributeNS(_: any, k: string, v: any) { this.setAttribute(k, v); }
   get children() { return this.childNodes.filter((x) => x.nodeType === 1); }
   get id() { return this.attrs.get('id') ?? ''; }
@@ -75,6 +76,7 @@ class OChon extends PhanTu { gt = ''; disabled = false; multiple = false; type =
   get value() { return [...this.options].reverse().find((o) => o.selected)?.value ?? this.gt; } set value(v: string) { this.gt = String(v); for (const o of this.options) o.selected = o.value === this.gt; } }
 class OMuc extends PhanTu { chon = false; get selected() { return this.chon; } set selected(v: boolean) { if (v) for (const o of this.closest('select')?.options ?? []) o.chon = false; this.chon = v; } disabled = false; get value() { return this.getAttribute('value') ?? this.textContent; } }
 class KhungNhung extends PhanTu {}
+class TheoDoi { observe() {} unobserve() {} disconnect() {} }
 
 function phat(dich: any, loai: string, them: Record<string, unknown> = {}) {
   const duong: any[] = []; for (let x = dich; x; x = x.parentNode) duong.push(x);
@@ -112,7 +114,7 @@ export async function moDomGia(nguon: string, { api, nhanh = 1, toi = 7 }: { api
   const cho = (f: any, ms = 0, ...a: any[]) => setTimeout(f, ms / nhanh, ...a);
   const cs: any = new Nut(null, 0, 'window');
   const bien: Record<string, any> = { document: doc, navigator: { userAgent: 'gia', onLine: true, language: 'vi' }, location: { pathname: '/', search: '', hash: '', href: 'http://x/', origin: 'http://x' }, sessionStorage: kho(), localStorage: kho(), setTimeout: cho, clearTimeout,
-    HTMLElement: PhanTu, Element: PhanTu, Node: Nut, HTMLIFrameElement: KhungNhung, HTMLInputElement: ONhap, HTMLTextAreaElement: OVanBan, HTMLSelectElement: OChon, getComputedStyle: () => ({ getPropertyValue: () => '' }), matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+    HTMLElement: PhanTu, Element: PhanTu, Node: Nut, HTMLIFrameElement: KhungNhung, HTMLInputElement: ONhap, HTMLTextAreaElement: OVanBan, HTMLSelectElement: OChon, ResizeObserver: TheoDoi, MutationObserver: TheoDoi, getComputedStyle: () => ({ getPropertyValue: () => '' }), matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
     fetch: async (url: string, i: any = {}) => {
       const r = await (api ?? (() => null))(i.method ?? 'GET', String(url).replace(/^\/api/, ''), typeof i.body === 'string' ? JSON.parse(i.body) : undefined), ma = r?.ma ?? 200;
       return { ok: ma < 400, status: ma, headers: { get: () => null }, text: async () => JSON.stringify(r?.ma ? r.than : r ?? null) };

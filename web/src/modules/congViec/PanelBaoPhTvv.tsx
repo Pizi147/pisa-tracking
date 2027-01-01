@@ -11,7 +11,7 @@ import { DaiChoGvSua, DaiDaLam, HOAN_TAC_MS, KhoiTraLai, TheChoGv, guiTraLai, ru
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { HIEN_PH, NHAN_LOAI_VIEC, bacDu, type KetQuaBaoPh, ngayTheoGioVN, tenViecDu } from '@shared/domain/index.ts';
+import { HIEN_PH, NHAN_LOAI_VIEC, bacDu, type KetQuaBaoPh, ngayTheoGioVN, tenBuocHien, tenBuocSos, tenViecDu } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { BaoDoiViec, DaiChiXem, HopNho, hoanThanhGv, thaoTacChung, useGiaoViec, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
@@ -115,7 +115,9 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai }: 
   const veGi = tenViecDu(it);   // N493: trao đổi về gì, cùng chữ danh sách
   /* PR-C (N293): tên việc trần — trao đổi về gì ở chip dòng HV · lớp và câu Mô tả; tên người dùng tự đặt (N167) thắng. */
   /* PR-85: việc sau Meeting (`ve` rỗng, có Phối hợp) cùng một tên ở Công việc, panel, Đã hoàn thành. */
-  const tieuDe = gv.g?.tenRieng ?? dich(v?.phoiHopId && !v.ve ? NHAN_LOAI_VIEC.phoi_hop_tvv : NHAN_LOAI_VIEC.bao_ph_yt);
+  /* Đợt 81b: việc của tuyến SOS ghi đúng tên bước ở Tuyến; tuyến chưa tải thì suy từ tên dòng (cùng luật tên bước). */
+  const buocSos = v?.tuyen && /^Phối hợp SOS/.test(v.tuyen.tieuDe) ? v.tuyen.buoc.find((b) => b.viec?.loai === 'bao_ph' && b.viec.id === v.id)?.ten : v ? undefined : tenBuocSos(it);
+  const tieuDe = gv.g?.tenRieng ?? (buocSos ? dich(tenBuocHien(buocSos)) : undefined) ?? dich(v?.phoiHopId && !v.ve ? NHAN_LOAI_VIEC.phoi_hop_tvv : NHAN_LOAI_VIEC.bao_ph_yt);
   /* TL-2 (N61, PTA chốt): Trả lại chỉ khi máy chủ cho (việc mở hoặc đã xong — N278 ③, phía TVV) + không đang chờ Head duyệt thu hồi + không mở từ tab theo dõi. */
   const dsMo = v?.traLai ?? [];
   const mucMenu = [

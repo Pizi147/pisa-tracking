@@ -12,7 +12,7 @@ import { MenuDong } from '../../ui/MenuDong.tsx';
 import { ChipHan, HanViecXong } from '../../ui/Nhan.tsx';
 import { BaoHoanTacCase, ViecVuaLuu, dauViec } from '../../ui/KhuonViec.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
-import { duongHoSoHocVien, khoaGopCua, tenViecDu } from '@shared/domain/index.ts';
+import { bacDu, duongHoSoHocVien, khoaGopCua, tenBuocHien, tenBuocSos, tenViecDu } from '@shared/domain/index.ts';
 import { XemCaseViec, useXem } from '../../lib/quayLai.ts';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { chonNguoi, phuGv } from '../classes/ClassCreatePanel.tsx';
@@ -684,7 +684,7 @@ function PanelPhoiHop({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: (
   const gv = useGiaoViec('phoi_hop', mot);
   /* YT-3 (mockup v30 d10, N126 ①; N137 bản sửa): panel MỘT việc con có khối Tuyến của lần lên SOS (bấm được, KHÔNG khối việc chính) + việc con của việc này thành bước. Tải khi mở. */
   const { data, error, reload } = useApi<{ rows: CoordTurn[]; chiViec?: boolean; chuoiTuyen?: Record<number, TomTuyen> }>(mot && it.studentId ? `/students/${it.studentId}/phoi-hop-sos` : `/classes/${it.classId}/phoi-hop-sos?includeDone=1`, [it.classId, mot]);
-  const ten = tvv ? t('Trao đổi với PH · Kết quả meeting') : dich((it.tieuDe ?? '').split(' · ')[0] || t('Phối hợp SOS'));   // rà 03/12: dòng dựng từ bước Tuyến cũ có thể thiếu tiêu đề
+  const tenDong = tvv ? t('Trao đổi với PH · Kết quả meeting') : dich((it.tieuDe ?? '').split(' · ')[0] || t('Phối hợp SOS'));   // rà 03/12: dòng dựng từ bước Tuyến cũ có thể thiếu tiêu đề
   const { homNay } = useNgayNghiepVu();
   /* GD-4b Q53 / Q54 / Q62: dòng Meeting CX/GĐCN → câu Meeting (TVV nhận việc báo PH); dòng khác → câu Xác nhận. "Bỏ" chọn ở từng em → vào ⓘ. */
   const ngayHan = useNgayHan();
@@ -699,6 +699,9 @@ function PanelPhoiHop({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: (
   /* T4: dòng dựng từ bước Tuyến (hồ sơ HV / lớp) không mang lượt — lấy lượt từ thẻ Phối hợp của em vừa tải. */
   const luot = it.attemptId ?? viec1?.r.attemptId ?? null;
   const tuyenCon = useApi<Tuyen>(mot && luot != null ? `/tuyen/phoi_hop/${luot}` : null, [mot, luot]);
+  /* Đợt 81b: khung một việc con ghi đúng tên bước ở Tuyến ("GVCN trao đổi ngắn với HV"); tuyến chưa tải thì suy từ tên dòng, cùng luật tên bước. */
+  const buocNay = mot ? tuyenCon.data?.buoc.find((b) => b.viec?.loai === 'phoi_hop' && b.viec.id === mot)?.ten ?? tenBuocSos(it) : null;
+  const ten = buocNay ? dich(tenBuocHien(bacDu(buocNay))) : tenDong;
   const daDoi1 = () => { invalidate('/tuyen'); reload(); gv.reload(); onDaLam(); };   // N170: Bỏ / Khôi phục / Đề nghị bỏ đổi bước Tuyến đang mở ở hồ sơ · N179 ①: Đề nghị bỏ / Rút đổi Hạn (tạm dừng) → tải lại khối Hạn
   const moLai1 = async (khoiPhuc = false) => {
     try { await api.post(`/phoi-hop-sos/${mot}/mo-lai`); toast.push('ok', khoiPhuc ? t('Đã khôi phục') : t('Đã đưa lại Cần xử lý')); invalidate('/my-work'); daDoi1(); } catch (e: any) { toast.push('error', e.message); }

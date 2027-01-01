@@ -19,7 +19,7 @@ import { moLaiLop } from './xoaKetThucLop.ts';
 import { allProgrammes, programmeByCode, programmeOfClass } from '../normal/regular.ts';
 import { classProgressMany } from './schedule.ts';
 import { GVCN_LOP, baoNhanLop, caseThieuSeVe, tenCacO, tieuDeNhanLop, boCotPhu, caseTamCuaLop, caseThieuChuLop, chonViecChuyen, chuyenViecKhiDoi, docViecLo, giuVaTha, roiO, soSang, type GomGiu, type NhanViec, type ViecLop } from '../cases/owner.ts';
-import { duoiPhieuBanGiao } from './banGiao.ts';
+import { duoiPhieuBanGiao, duongPhieuBanGiao } from './banGiao.ts';
 import { CHUONG_NHAN_CU_SQL, LOAI_CHO_SQL, traVeGiu } from '../cases/hanChuyenLop.ts';
 import { theoGvcnCacLop } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
@@ -311,10 +311,11 @@ function thuTinNhanLop(ids: readonly number[], g?: GhiDao): void {
   for (const [id, t] of tin) {
     if (t.con.length === t.o.length) continue;
     if (!t.con.length) { g?.xoa('notifications', 'id = ?', id); db().prepare('DELETE FROM notifications WHERE id = ?').run(id); continue; }
-    const title = tieuDeNhanLop(t.code, t.ct, t.con) + (t.con.includes('gvcn') ? duoiPhieuBanGiao(t.u, t.lop) : '');
+    const phieu = t.con.includes('gvcn') ? duoiPhieuBanGiao(t.u, t.lop) : '', title = tieuDeNhanLop(t.code, t.ct, t.con) + phieu;
     if (t.title === title) continue;
     g?.sua('notifications', 'id = ?', id);
-    db().prepare('UPDATE notifications SET title = ? WHERE id = ?').run(title, id);
+    /* Hết phiếu phải viết thì tin thôi mở phiếu: về trang lớp, việc Đổi GV của lớp nối lại sau (`tinMoViecChinh`). */
+    db().prepare('UPDATE notifications SET title = ?1, duong = CASE WHEN ?2 THEN ?3 WHEN duong = ?3 THEN ?4 ELSE duong END WHERE id = ?5').run(title, phieu ? 1 : 0, duongPhieuBanGiao(t.lop), `/hoc-vien/lop/${t.lop}`, id);
   }
 }
 

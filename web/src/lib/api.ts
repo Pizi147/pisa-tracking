@@ -134,6 +134,18 @@ export function batHoanTac(nk: number[]): void {
   dangHoanTac = { nk, het: Date.now() + 5000 };
   khiHoanTac?.(nk);
 }
+/*
+ * Đợt 81b: lần ghi về trễ hơn người dùng — bấm Hoàn thành rồi sang HV khác trước khi lưu xong, hoặc bấm Hoàn tác trên thông báo của trang trước. Trang đang mở không có bản
+ * trước / sau của việc đó để so, nên App tải lại số ở menu ngay lúc ghi xong. Ghi và xem cùng một trang thì không gọi (giữ GIAM-COMPUTE).
+ */
+let trang = 0, tuTrangCu = 0, luGhiTre = 0, khiGhiTre: (() => void) | null = null, henGhiTre: ReturnType<typeof setTimeout> | undefined;
+export const sangTrang = () => { trang++; };
+/** Bọc nút của thông báo: bấm khi đã sang trang khác thì các lần ghi kế tiếp (cửa sổ 5 giây như `batHoanTac`) tính là ghi trễ; thông báo của chính lần ghi trễ thì luôn vậy. */
+export const nutCuaTrang = (f: () => void) => { const tu = Date.now() - luGhiTre < 1000 ? -1 : trang; return () => { if (trang !== tu) tuTrangCu = Date.now() + 5000; f(); }; };
+export function datKhiGhiTre(fn: () => void): () => void {
+  khiGhiTre = fn;
+  return () => { if (khiGhiTre === fn) khiGhiTre = null; };
+}
 let khiTuXong: ((ds: ViecTuXong[]) => void) | null = null;
 export function datKhiTuXong(fn: (ds: ViecTuXong[]) => void): () => void {
   khiTuXong = fn;
@@ -185,6 +197,7 @@ async function request<T>(method: string, path: string, body?: unknown, isForm =
 }
 async function guiRequest<T>(method: string, path: string, body: unknown, isForm: boolean, xacNhan: readonly string[], hoi?: HoiTaiCho): Promise<T> {
   let res: Response;
+  const tuTrang = trang;
   const hoanTac = method !== 'GET' && dangHoanTac && Date.now() < dangHoanTac.het ? dangHoanTac.nk : null;
   if (method !== 'GET') luGhi = Date.now();
   try {
@@ -245,6 +258,7 @@ async function guiRequest<T>(method: string, path: string, body: unknown, isForm
     khiTuXong!(ds.filter((d) => !d.ngam));
   } catch { /* hộp hỏi không được làm hỏng lần lưu đã xong */ }
   if (hoanTac) LAM_MOI_VIEC_CHINH.forEach((p) => invalidate(p));
+  if (method !== 'GET' && (trang !== tuTrang || Date.now() < tuTrangCu)) { luGhiTre = Date.now(); clearTimeout(henGhiTre); henGhiTre = setTimeout(() => khiGhiTre?.(), 50); }   // sau khi nơi gọi làm mới xong; ghi liền mấy lần thì một lượt
   return payload as T;
 }
 /** Hoàn tác một ô mà người khác vừa sửa (409 `oVuaDoi`): không đè, nói ai và giá trị mới (không có chữ nào "chưa lưu"). */

@@ -19,7 +19,7 @@ import { daQuaHan, soHanGio } from '../../../shared/domain/hienThiNgay.ts';
 import { gioHanLo } from '../worklist/hanGio.ts';
 import {
   COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, PERMISSIONS, addDaysIso, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, laMeetingCx, ngay, ngayTheoGioVN, nhanLoaiXuLy, nhanLyDoBo, tenViec,
-  buocNgan, coPhieu, LENH_BI_THAY_SQL, LENH_TRUOC_QUAY_LAI_SQL,
+  buocNgan, coPhieu, cungLoaiPa, tenMonNgan, tenViecCase, viecChoSos, LENH_BI_THAY_SQL, LENH_TRUOC_QUAY_LAI_SQL,
   BAC_CO_MEETING, noteTheoTen, CAU_PH_SQL, KHONG_NANG_SQL, tenLanXuLy, cauBaoPh, LOAI_BP_SQL, veGiBaoPh, fmtBand, VAI_GDCN, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, LY_DO_VE_TAM, laChonBuoc,
 } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, chiQuaBpxl, chiXemLopDen, lopDenXem, laTvvCuaEm, laVaiThat, lopDayDu, napTruocPhamVi, phanCongDangHoatDong, teachesClass, type Principal } from '../permissions.ts';
@@ -41,7 +41,7 @@ import { CON_LAM, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
 import { HT_TAY_SQL, HT_VIEC_SQL, ganHtTuyen, type DongHt, type HtBuoc } from '../worklist/htBuoc.ts';
 import { DAU_ADMIN, DAU_GVCN } from '../worklist/tuyenLe.ts';
 import { HAN_TAY_BG_SQL } from '../worklist/khungViec.ts';
-import { caseMoLo, caseTrongDong, chaChoKhung, chaCuaLuot, docChaCuaLuot, xemCaseHv, type ChaSos } from './sosCha.ts';
+import { caseCuaLuot, caseMoLo, caseTrongDong, chaChoKhung, chaCuaLuot, docChaCuaLuot, xemCaseHv, type ChaSos } from './sosCha.ts';
 import { CHU_VE_TAM } from './sosVeTam.ts';
 import { DOI_TUONG_BO, boThang, daChonBuoc, diemSosLuot, duocLamChon, type BuocXinBo } from './phoiHop.ts';
 import { listCases } from '../cases/cases.ts';
@@ -1425,7 +1425,7 @@ export function khoaBaoPh(v: { id: number; measureId: number | null; tinhHinhId:
 }
 
 /** Chuỗi chấm (bảng nhiều em, hồ sơ): tóm tắt một tuyến — cùng hàm dựng, không câu riêng. */
-export type TomTuyen = Pick<Tuyen, 'loai' | 'khoa' | 'tieuDe' | 'xong' | 'tong' | 'soDang' | 'dangO' | 'ketThuc' | 'ketThucLuc'> & { em: number | null; chuoi: TrangThaiBuoc[] };
+export type TomTuyen = Pick<Tuyen, 'loai' | 'khoa' | 'tieuDe' | 'xong' | 'tong' | 'soDang' | 'dangO' | 'ketThuc' | 'ketThucLuc'> & { em: number | null; chuoi: TrangThaiBuoc[]; /** Đợt 81b: số "+n" ở tab hồ sơ HV (`chuoiPhoiHopHv`). */ conCho?: number };
 /** KHAN (N84): cờ Khẩn cấp các việc liên phòng ban — CHỈ đường hồ sơ (`tomTat`, không ở Đang theo dõi) · MỘT câu mỗi request (bảng chỉ chứa việc đang khẩn, nhỏ); khoá `loai:ref_id`. */
 const khanCua = (): Set<string> => nho('tuyen:khan', () => new Set((db().prepare(
   `SELECT loai || ':' || ref_id AS k FROM viec_khan WHERE loai != 'van_hanh'`).all() as { k: string }[]).map((r) => r.k)));
@@ -1498,6 +1498,21 @@ export function khoaYThucLop(b: BangCoTuyen): KhoaTuyen[] {
 /** Bảng nhiều em (Phối hợp SOS lớp / em): chuỗi chấm theo lượt — một lô cho cả bảng. */
 export const chuoiPhoiHop = (p: Principal, attemptIds: readonly number[]): Record<number, TomTuyen> =>
   Object.fromEntries(dungTuyenLo(p, [...new Set(attemptIds)].map((id) => ({ loai: 'phoi_hop' as const, khoa: String(id) }))).map((t) => [Number(t.khoa), tomTat(t)]));
+/** Đợt 81b: như trên cho tab hồ sơ HV, kèm `conCho` = số việc còn chờ ngoài việc đang ghi, đếm như thanh "Bạn cần làm" của khung SOS (`viecChoSos`, gồm cả Case).
+ *  Người xem chỉ còn Case của mình thì dòng ghi Case gấp nhất của họ. Case đọc một câu cho các lượt còn chạy; hạn Case chỉ đọc khi phải ghi Case. */
+export function chuoiPhoiHopHv(p: Principal, sid: number, attemptIds: readonly number[]): Record<number, TomTuyen> {
+  const ts = dungTuyenLo(p, [...new Set(attemptIds)].map((id) => ({ loai: 'phoi_hop' as const, khoa: String(id) }))), sos = ts.filter((t) => !t.ketThuc && /^Phối hợp SOS/.test(t.tieuDe));
+  const cases = sos.length && xemCaseHv(p, sid) ? caseCuaLuot(sos.map((t) => Number(t.khoa))) : null;
+  return Object.fromEntries(ts.map((t) => {
+    const tom = tomTat(t), id = Number(t.khoa);
+    if (!sos.includes(t)) return [id, tom];
+    const x = viecChoSos(t.buoc, cases?.get(id) ?? [], p.userId), conCho = Math.max(0, x.buoc.length + x.cases.length - 1);
+    if (!x.cuaToi || x.buoc.length) return [id, { ...tom, conCho }];
+    const ct = chiTietCaseMo(caseCuaCha(p, sid, x.cases)), han = (c: { id: number }) => ct.get(c.id)?.viecTiep?.han ?? null;
+    const c = [...x.cases].sort((a, b) => (han(a) ?? '9999').localeCompare(han(b) ?? '9999'))[0];
+    return [id, { ...tom, conCho, dangO: { ten: `${tenViecCase(c.trangThai, cungLoaiPa(c.cacPa))} ${tenMonNgan(null, c.kyNang)}`, nguoi: p.fullName ?? null, han: han(c), viec: { loai: 'case', id: c.id }, laToi: true } }];
+  }));
+}
 
 /**
  * LPB-2b (mockup v28 L2a): bảng Trao đổi với PH nhiều em nguồn Chuyển lớp — mỗi lệnh: lớp mới · tuần vào (mã tuần) · TVV của em + chuỗi chấm tuyến Chuyển lớp.

@@ -2,7 +2,7 @@ import { MuiTenMo } from '../../ui/HangNhom.tsx';
 import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { DauQuaHan, GioHan } from '../../ui/Nhan.tsx';
-import { O_TRONG, ENTRY_SKILLS, type EntrySkill, TEN_KHONG_NANG, bacDu, chuBiHuy, fmtBand, ngayGioHop, mucHan, tenMon } from '@shared/domain/index.ts';
+import { O_TRONG, ENTRY_SKILLS, type EntrySkill, TEN_KHONG_NANG, bacDu, chuBiHuy, fmtBand, ngayGioHop, mucHan, tenBuocHien, tenMon } from '@shared/domain/index.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { tenGon } from '@shared/domain/congViecNhe.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
@@ -201,7 +201,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang, chon, anDaiBo, ca
     const [tenChinh, ...tenPhu] = tenB.split(' · ');
     /* L14 (chủ SP 07/12 ảnh 2, 3): cột giữa chỉ quyết định / kết quả mới ("đề xuất WL3", "Đã duyệt", "RP1") — bỏ phần tên lặp tên tuyến ("Phối hợp SOS · MT2"). */
     /* PTA soi #2719: "· HV" / "· HV / PH" là người dự trong TÊN bước Meeting CX (sos.ts) — giữ tên đủ, không đẩy sang cột giữa (L14 vẫn bỏ câu điều kiện). */
-    const tenDu = tenPhu.length > 0 && tenPhu.every((x) => /^(HV|PH|HV \/ PH)$/.test(x));
+    const tenDu = tenPhu.length > 0 && tenBuocHien(tenB) === tenB;
     const chiTietGoc = cho || b.trangThai === 'tam_dung' ? null : (b.chiTiet ? bacDu(b.chiTiet) : null) ?? ((tenDu ? [] : tenPhu).filter((x) => !trongTieuDe.has(x)).join(' · ') || null);
     /* Đợt 12 mục 31: chữ máy chủ dựng (luôn Việt) chỉ dịch lúc vẽ — phần so khớp phía trên giữ chữ gốc. */
     const choBo = b.them?.choBo;   // N434: dải ngay dưới dòng ghi hạn duyệt + lý do → cột ngày trống

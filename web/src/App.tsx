@@ -7,7 +7,7 @@ import { MOI_MY_WORK_MS, dangGanDuong, henTaiLaiKhiCu, onHetPhien, onLoiTaiLai, 
 import { duongTongQuanV5, vaiTongQuan } from './modules/worklist/duongTongQuan.ts';
 import { useChiNhanhMacDinh } from './ui/chiNhanhMacDinh.ts';
 import { khungDaNho } from './ui/CongTacKhung.tsx';
-import { invalidate, onInvalidate, xaGop } from './lib/api.ts';
+import { datKhiGhiTre, invalidate, onInvalidate, sangTrang, xaGop } from './lib/api.ts';
 import { ChanRoiNhapGoc } from './ui/chanRoiNhap.tsx';
 import { useBanPhim } from './ui/banPhim.ts';
 import { LA_BAN_CHINH } from './lib/banChinh.ts';
@@ -283,6 +283,7 @@ export default function App() {
   const navigate = useNavigate();
   /* W1: đổi trang (rời trang nhập điểm…) → xả mọi vô hiệu đang gộp, badge / Công việc đúng ngay khi nhìn. */
   useEffect(() => { xaGop(); }, [location.pathname]);
+  useEffect(() => { sangTrang(); }, [location.pathname]);   // Đợt 81b
   /*
    * GIAM-COMPUTE (log Netlify 09/11: `/my-work` tốn compute gấp 5 đường kế tiếp): badge từng tải lại `/my-work` sau MỌI lần ghi (mỗi ô điểm ~1,8 s
    * máy chủ) dù đang ở lưới điểm. Chủ SP duyệt 11/11 (#1320): vô hiệu chỉ đánh dấu cũ; tải lại khi đổi trang (SAU `xaGop` ở trên — vô hiệu đang gộp đã tới)
@@ -300,6 +301,7 @@ export default function App() {
     else if ('/my-work'.startsWith(p)) { if (duongViecRef.current && dangGanDuong(duongViecRef.current)) henViec.cuKhiRoi(); else henViec.cu(); }
   }), [henViec]);
   const [taiViecNgay] = useState(() => () => { invalidate('/my-work'); henViec.ngay(); });   // Đợt 80a câu 4
+  useEffect(() => datKhiGhiTre(taiViecNgay), [taiViecNgay]);   // Đợt 81b
   useEffect(() => () => henViec.huy(), [henViec]);
   useEffect(() => { henViec.doiTrang(); }, [location.pathname, henViec]);
   useGhiNguon();   // PR-OV5b: nguồn của nút "‹ Quay lại" ở mọi hồ sơ

@@ -158,6 +158,7 @@ export type ChaSos = {
 /** TUYEN-0 `tomTat` — chuỗi chấm một tuyến (bảng nhiều em, hồ sơ). */
 export type TomTuyen = { loai: string; khoa: string; tieuDe: string; em: number; xong: number; tong: number; soDang: number;
   dangO: { ten: string; nguoi: string | null; han: string | null; gio?: string | null; viec?: { loai: string; id: number; xem?: string } | null; laToi?: boolean; /** N84 / N102: việc của bước đang Khẩn cấp. */ khan?: boolean; /** XM KC-3: bước ngoài quyền xem nội dung → không link. */ khongQuyen?: boolean; /** N487 ⑥: HV chưa có TVV, người xem chỉ gán TVV. */ ganTvv?: true } | null; ketThuc: boolean; chuoi: TrangThaiBuoc[];
+  /** Đợt 81b: tab hồ sơ HV, số việc còn chờ ngoài `dangO` (đếm như khung SOS). */ conCho?: number;
   /** TUYEN-4: ngày tuyến xong ("Xong {ngày}" ở hồ sơ). */ ketThucLuc?: string | null };
 
 export type YThucHocVien = {

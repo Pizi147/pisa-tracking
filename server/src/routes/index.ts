@@ -3183,7 +3183,7 @@ api.get('/students/:id/phoi-hop-sos', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = moXemCaCn(principalOf(req));
   const r = phoiHopSvc.coordinationOfStudent(p, pInt(req, 'id'));
-  return { ...r, chuoiTuyen: tuyenSvc.chuoiPhoiHop(p, r.rows.map((t) => t.attemptId)) };   // TUYEN-0
+  return { ...r, chuoiTuyen: tuyenSvc.chuoiPhoiHopHv(p, pInt(req, 'id'), r.rows.map((t) => t.attemptId)) };   // TUYEN-0
 }));
 api.post('/phoi-hop-sos/:id/confirm', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
