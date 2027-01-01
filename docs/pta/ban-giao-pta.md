@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên đang làm: `local_fa4e08dd-e390-4696-915b-94e000673833` (nhận 01/01/2027 02:25, account khác, vì account cũ hết hạn mức tới 04/01 20:00; phiên cũ `local_76ab9878…` và phiên con ở account đó không thấy được từ đây). Tệp và git khác nhau thì tin git.
 
-Số kế tiếp: luật **N602** · **Đợt 84** · luật cứng **K32** · sổ tay **C24, F26**.
+Số kế tiếp: luật **N604** · **Đợt 84** · luật cứng **K32** · sổ tay **C24, F26**.
 
 ## Lời mở phiên (dán cho phiên mới)
 

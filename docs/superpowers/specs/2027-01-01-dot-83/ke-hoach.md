@@ -10,6 +10,7 @@ Mỗi phần một worktree, KHÔNG push, không mở PR, không `npm run check`
 | 83a | Điểm, Test, Cuối khoá, hồ sơ lớp | `claude/dot-83a-diem-test` | Opus bản mới nhất · high (phương án B: Sonnet · high) |
 | 83b | Công việc, vi phạm, duyệt, chuông | `claude/dot-83b-cong-viec` | như trên |
 | 83c | Chữ, tên môn, nhãn SOS, tutor, hướng dẫn, rồi các ca Hoàn tác cần dựng lại | `claude/dot-83c-chu-hoan-tac` | như trên |
+| 83d | Phiếu tại chỗ cho mọi loại Test (N603); Huỷ hẹn kết thúc lớp (N602 ③) | `claude/dot-83d-phieu-test` | như trên |
 
 **Luật chung:** mỗi lỗi một phép kiểm, đỏ trước khi sửa. Dựng ca không ra thì KHÔNG sửa, ghi "không tái hiện" kèm cách đã thử. Việc nào làm ra phải đổi luật, đổi quyền, đổi cách đếm, bỏ thao tác: dừng ý đó, ghi vào "Cần PTA quyết". Hoàn tác không được xoá thứ người khác vừa ghi (K5). Chữ ngắn (K6), hộp và nút theo mẫu đang có (K4).
 
@@ -24,6 +25,7 @@ Mỗi phần một worktree, KHÔNG push, không mở PR, không `npm run check`
 6. Lớp vừa tạo, chưa có HV: bảng trống có nút "+ Học viên" mở đúng hộp thêm HV đang có. `classes/BangHoSoLop.tsx` 311, chỉ người có quyền thêm.
 7. Lưới Tiến độ trên lớp phải kéo ngang thì hàng tên cột không đứng yên khi cuộn xuống. `index.css` khoảng 2077.
 8. Lớp Foundation: `ChuyenLopPanel.tsx` 128 ghi tên môn theo chương trình.
+9. **N602 ②.** Trang Test: lớp đang có lưới ở "Quá hạn chấm" thì hàng ở khối tuần không mở lưới thứ hai; bấm thì mở và nhảy lên lưới ở "Quá hạn chấm", con trỏ vào ô đầu cần nhập. `LichTestTab.tsx` 224, 234 đến 236, `KhoiNo.tsx`. Lớp có bài của tuần này chưa nằm trong "Quá hạn chấm" (bài khác, môn khác) thì vẫn phải chấm được: không giấu bài nào.
 
 ## 83b · Công việc, vi phạm, duyệt, chuông
 1. HV có đợt vi phạm mới: khung Xử lý vi phạm hiện sẵn Mô tả GVCN gõ ở đợt trước. `worklist/giaoViec.ts` 2368 đến 2370 (không xét `chuaCo`, dòng 2301), dọn ở 443 đến 447. Chữ cũ vẫn xem được ở đợt cũ.
@@ -37,6 +39,7 @@ Mỗi phần một worktree, KHÔNG push, không mở PR, không `npm run check`
 9. GV sửa vi phạm bị trả lại: ô Môn đúng bộ môn của lớp (kể cả môn tự đặt). `congViec/PanelTraLai.tsx` 340, như `RecordViolationPanel.tsx` 412.
 10. Nhắc việc: "a/b HV" của Báo cáo PH tô màu tiến độ như trang Công việc (`mucTienDo`). "+n bước" còn lại ở `yThuc/DongYt31.tsx` 64 thành "+n việc" như hồ sơ HV (Đợt 81b), nếu cùng cách đếm.
 11. Đầu khung SOS ghi một mức, Mô tả và Tuyến ghi mức khác (ca ghi ngày 21/12): dò trên bản chép toàn bộ khung SOS đang mở, lệch thì tìm gốc.
+12. **N602 ①.** Dòng "Mô tả Case" chỉ gộp HV cùng hạn (như Kết quả PA, `shared/domain/gopViec.ts` 151 đến 157). Cộng các nhóm bằng số đầu trang ở Công việc, hồ sơ lớp, Nhắc việc. Dòng SOS để nguyên. Kiểm trên bản chép: mọi người có việc, tổng nhóm = đầu trang.
 
 ## 83c · Chữ, tên môn, SOS, tutor, hướng dẫn, Hoàn tác
 1. Tên môn lớp Foundation (G+V, P) ở: khung tin Đổi GV (`PanelNhanTin.tsx` 151), `KhoiCasePa.tsx` 60, `ThanhCanLam.tsx` 34, `PanelViec.tsx` 507, bảng Giáo viên ở Phân tích (`phanTich/giaoVien.ts` 835, 1170, 1188: GV chỉ dạy FOU thì G+V, P; dạy nhiều chương trình thì giữ).
@@ -59,6 +62,16 @@ Mỗi phần một worktree, KHÔNG push, không mở PR, không `npm run check`
    g. Khung Thi thật: Hoàn tác điểm rồi Esc đóng cả khung.
    h. Phân tích › SOS: chấm bù xong, ô phía sau vẫn "chưa chấm".
    i. Đang gõ dở, bấm "Công việc" trên menu: mất chữ không hỏi.
+## 83d · Phiếu tại chỗ cho mọi loại Test (N603), Huỷ hẹn kết thúc lớp
+**Nay:** hồ sơ lớp, hồ sơ HV mở phiếu MT (`PanelPhieuMt`, `fasttrack/PhieuMt.tsx`); trang Test, lưới chấm, Kế hoạch Test, bảng khác vẫn `Link` sang trang `/mock-test/:id`. Bài lớp thường (Progress, Final, Checkpoint, bài tên riêng) chỉ có trang `/luot-test/:id` (`LuotThuongPage.tsx`).
+1. Thân `LuotThuongPage` dùng được trong phiếu, cùng `KhungPanel` và cách xếp dọc như phiếu MT: đầu phiếu tên HV · tên bài, lớp lúc Test, lịch, Đạt từ; "‹ 2/7 ›" chuyển HV; đổi bài của HV ngay trong phiếu (kể cả từ bài lớp thường sang MT và ngược lại); tóm tắt; từng môn: điểm / tổng sửa tại chỗ, lịch, trạng thái, nhận xét, Case; lịch sử. Hộp con (Case, dời lịch, lịch sử môn) thay ruột phiếu, có "‹" về phiếu, không chồng panel. Giữ MỌI thao tác của trang (bảng thao tác TRƯỚC → SAU).
+2. Bấm tên MT, tên bài Test ở bất kỳ đâu trong web (hồ sơ lớp mọi tab, trang Test: lịch, lưới chấm, Quá hạn chấm, Kế hoạch Test; hồ sơ HV, bảng Case, Phân tích, tin ở chuông) mở phiếu trên trang đang đứng. Khuyên làm một chỗ: bấm link `/mock-test/…`, `/luot-test/…` trong app giữ trang nền, đường dẫn đổi theo (nút lùi của trình duyệt đóng phiếu, chép link gửi người khác vẫn mở được), không sửa từng nơi. Mở trong một panel đang có thì thay ruột, có đường về (B11, K4). Danh sách HV cho "‹ ›" lấy từ nơi bấm khi có.
+3. Mở thẳng bằng link (tab mới, thư, dấu trang): vẫn xem được đủ.
+4. Chữ đang gõ dở ở lưới hay form bên dưới không mất khi mở, đóng phiếu; chữ gõ dở trong phiếu thì hỏi trước khi đóng, chuyển HV (K5). Đóng phiếu: trang dưới giữ chỗ cuộn, ô vừa sửa hiện số mới.
+5. Quyền xem, quyền sửa y như trang cũ; BPXL, TVV không thấy thêm gì.
+6. **N602 ③.** Lớp đã hẹn kết thúc: chỗ đang ghi lớp hẹn kết thúc có nút "Huỷ hẹn". Cùng quyền với Kết thúc lớp, gỡ lịch hẹn và tin chưa đọc của Admin, ghi nhật ký, có Hoàn tác; lượt quét đêm không đóng lớp nữa. `classes/xoaKetThucLop.ts` (`class.finish_scheduled`, `hen` ở `dongLopTrong`).
+
+**Kiểm:** `prDot83d.tests.ts`. Tốc độ: mở phiếu không thêm request so với mở trang cũ; trang nền không tải lại toàn bộ. Ảnh cả màn 1440, sáng và tối: phiếu Progress, Final, Checkpoint cạnh phiếu MT; mở từ hồ sơ lớp và từ trang Test; 1280 một ảnh. PTA gửi chủ SP xem trước khi gộp.
 
 ## Kiểm K19
 Bảng `mã câu | trả lời | phép kiểm` theo `docs/pta/cau-hoi-logic.md` cho phần đụng Công việc, chuông, quyền, Hoàn tác.
@@ -67,6 +80,5 @@ Bảng `mã câu | trả lời | phép kiểm` theo `docs/pta/cau-hoi-logic.md` 
 `ban-giao-83a.md`, `83b.md`, `83c.md` cùng thư mục: từng mục một dòng (sửa gì, gốc, phép kiểm đỏ rồi xanh, hoặc không tái hiện), số đo, "Cần PTA quyết", "Để bấm thử cuối", ảnh cả màn 1440 trước và sau ở scratchpad.
 
 ## Không làm trong đợt này
-- **Chờ chủ SP trả lời:** Mô tả Case chỉ gộp HV cùng hạn (đổi N273, N583) · cùng một lớp hiện hai lưới ở trang Test (bố cục) · huỷ hẹn kết thúc lớp (thao tác mới).
 - **PTA quyết giữ:** ô tìm đầu trang vẫn ra HV đã rời chi nhánh (Head, TVV cũ cần tìm lại) · GV cũ chấm bù xong thì hết quyền sửa · nhãn dải 60 đến 69 % ở Phân tích (đếm HV, không phải điểm) · Bảng vận hành lệch kẻ 1 px, Tổng quan CX 1280: đo lúc bấm thử.
 - **Để riêng:** Bình luận ở việc Nhập điểm (tính năng mới) · đo lại compute toàn bộ sau Đợt 62 đến 83 (N502, làm trước lần deploy kế, xem `2026-12-26-giam-doc-turso/ke-hoach.md` mục 6) · Hoàn tác thẻ "Giữ PA của tôi" và gỡ vai TVV tốn nhiều lượt mạng: đo cùng lượt đó.
