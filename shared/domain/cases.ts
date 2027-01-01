@@ -731,15 +731,15 @@ export function chuPhanBietPa(ds: readonly { id: number; ten: string; moTa: stri
   }
   return ra;
 }
-/** Bước Phương án đã ✓ thu một dòng: "2 PA đang chạy · Kèm 1-1, Tự học". PA đang chạy trùng tên: tên nói một lần, kèm vài chữ phân biệt "Kèm 1-1 (…; …)". PA bị Head từ chối đếm riêng, không tính là đã xong. */
-export function tomPaCase(ds: readonly { id: number; ten: string; chay: boolean; tuChoi?: boolean }[], pb: ReadonlyMap<number, string>): string {
-  const chay = ds.filter((x) => x.chay), xong = ds.filter((x) => !x.chay && !x.tuChoi), tuChoi = ds.length - chay.length - xong.length;
+/** Bước Phương án đã ✓ thu một dòng: "2 PA đang chạy · Kèm 1-1, Tự học". PA đang chạy trùng tên: tên nói một lần, kèm vài chữ phân biệt "Kèm 1-1 (…; …)". PA bị Head từ chối đếm riêng, không tính là đã xong; PA huỷ theo Case (Đợt 85) ghi "đã dừng". */
+export function tomPaCase(ds: readonly { id: number; ten: string; chay: boolean; tuChoi?: boolean; dung?: boolean }[], pb: ReadonlyMap<number, string>): string {
+  const chay = ds.filter((x) => x.chay), xong = ds.filter((x) => !x.chay && !x.tuChoi && !x.dung), dung = ds.filter((x) => x.dung && !x.tuChoi), tuChoi = ds.length - chay.length - xong.length - dung.length;
   const gon = (p: string) => (p.length > CHU_PB_GON ? `${(p.slice(0, CHU_PB_GON + 1).replace(/\s\S*$/, '') || p.slice(0, CHU_PB_GON)).replace(/[\s,.;:+-]+$/, '')}…` : p);
-  const ten = [...new Set((chay.length ? chay : xong).map((x) => x.ten))].map((n) => {
+  const ten = [...new Set((chay.length ? chay : xong.length ? xong : dung).map((x) => x.ten))].map((n) => {
     const cung = chay.filter((x) => x.ten === n), chu = cung.length > 1 ? cung.flatMap((x) => (pb.has(x.id) ? [gon(pb.get(x.id)!)] : [])) : [];
     return chu.length ? `${n} (${chu.join('; ')})` : n;
   }).join(', ');
-  return [chay.length ? t('{n} PA đang chạy', { n: chay.length }) : xong.length ? t('{n} PA đã xong', { n: xong.length }) : '', ten, tuChoi ? t('{n} bị từ chối', { n: tuChoi }) : ''].filter(Boolean).join(' · ');
+  return [chay.length ? t('{n} PA đang chạy', { n: chay.length }) : xong.length ? t('{n} PA đã xong', { n: xong.length }) : dung.length ? t('{n} PA đã dừng', { n: dung.length }) : '', ten, tuChoi ? t('{n} bị từ chối', { n: tuChoi }) : ''].filter(Boolean).join(' · ');
 }
 
 /**
