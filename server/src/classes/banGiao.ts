@@ -42,8 +42,8 @@ import { duocGiao, ghiNguoiLam, giaoChoNguoi, giaoCua, giaoKhung, goLanHan, hanT
  * Ngày tạo lệnh = `ngay_ra_lenh` (ngày nghiệp vụ, cùng hệ ngày với `effective_from/to`) — KHÔNG `tao_luc` (giờ thật: bản demo lệch ngày, plan.md 1.5 mục 11).
  */
 export const PC_CU_LENH_SQL = (ta: string) => `${ta}.status = 'ended' AND (${ta}.is_core = 1 OR ${ta}.skill IS NOT NULL) AND ${ta}.effective_to IS NOT NULL AND ${GV_CON_DAY_SQL(ta)}
-  AND EXISTS (SELECT 1 FROM lenh_chuyen_lop lx WHERE lx.lop_nguon_id = ${ta}.class_id AND lx.trang_thai != 'huy' AND ${CO_PHIEU_SQL('lx')}
-    AND lx.ngay_ra_lenh >= substr(${ta}.effective_from, 1, 10) AND lx.ngay_ra_lenh < substr(${ta}.effective_to, 1, 10))`;
+  AND EXISTS (SELECT 1 FROM lenh_chuyen_lop lx WHERE lx.lop_nguon_id = ${ta}.class_id AND lx.trang_thai != 'huy'
+    AND lx.ngay_ra_lenh >= substr(${ta}.effective_from, 1, 10) AND lx.ngay_ra_lenh < substr(${ta}.effective_to, 1, 10) AND ${CO_PHIEU_SQL('lx')})`;
 /** Một dòng phân công theo ngày — `core` = dòng GVCN (`skill` null). */
 export type DongGiu = { skill: string | null; tu: string; den: string | null; core?: boolean };
 /**
@@ -1061,6 +1061,7 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
    * + đã hết của lớp nguồn (người giữ môn ngày ra lệnh, `giuMon`). Không thêm câu (trần `/my-work`). Không có lớp nào → vẫn chạy một lượt (id 0) cho vế OR.
    */
   const lenhTheoId = new Map<number, any>();
+  /* Đợt 88: Turso chỉ nhận câu sâu tối đa 100 tầng (`tests/doSau.ts`) → vế lồng sâu đứng cuối, nối bảng thay vì EXISTS lồng thêm. */
   /* Vế OR theo chỉ mục: có người → `idx_ta_user`; không (QL) → lớp của chi nhánh từ bảng lớp đã nhớ (`bangLop`, 0 câu) rồi `idx_ta_class`. */
   const thamCu = userId !== null ? [userId, ...(branchId ? [branchId] : [])]
     : [JSON.stringify([...bangLop()].filter(([id, c]) => (!branchId || c.branchId === branchId) && (!lopIds || lopIds.includes(id))).map(([id]) => id))];
@@ -1074,10 +1075,10 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
               CASE WHEN l.lop_dich_id IS NOT NULL THEN (SELECT json_group_array(json_array(ta.class_id, ta.user_id, ta.skill, ta.is_core))
                 FROM teacher_assignments ta WHERE ta.status = 'active' AND ta.class_id IN (l.lop_nguon_id, l.lop_dich_id)) END AS pc_json
          FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id JOIN classes n ON n.id = l.lop_nguon_id LEFT JOIN classes d ON d.id = l.lop_dich_id
-        WHERE (l.lop_nguon_id IN (${DS_JSON}) OR l.lop_nguon_id IN (${userId !== null
+        WHERE s.status = 'active' AND l.trang_thai != 'huy' AND ${CO_PHIEU_SQL('l')} AND NOT ${LENH_TRUOC_QUAY_LAI_SQL('l')}
+          AND (l.lop_nguon_id IN (${DS_JSON}) OR l.lop_nguon_id IN (${userId !== null
           ? `SELECT ta.class_id FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE ta.user_id = ? AND ${PC_CU_LENH_SQL('ta')}${branchId ? ' AND c.branch_id = ?' : ''}`
-          : `SELECT js.value FROM json_each(?) js WHERE EXISTS (SELECT 1 FROM teacher_assignments ta WHERE ta.class_id = js.value AND ${PC_CU_LENH_SQL('ta')})`}))
-          AND l.trang_thai != 'huy' AND ${CO_PHIEU_SQL('l')} AND NOT ${LENH_TRUOC_QUAY_LAI_SQL('l')} AND s.status = 'active' ORDER BY s.full_name`,   // rà #2545 ② (N128 ①): HV đã tạm dừng / nghỉ sau khi chuyển → không còn việc Bàn giao; N539 ⑩: quay lại học cũng không (cả môn GV chưa ghi của phiếu đã xác nhận)
+          : `SELECT ta.class_id FROM json_each(?) js JOIN teacher_assignments ta ON ta.class_id = js.value WHERE ${PC_CU_LENH_SQL('ta')}`})) ORDER BY s.full_name`,   // rà #2545 ② (N128 ①): HV đã tạm dừng / nghỉ sau khi chuyển → không còn việc Bàn giao; N539 ⑩: quay lại học cũng không (cả môn GV chưa ghi của phiếu đã xác nhận)
     ).all(json, ...thamCu) as any[]) if (!lenhTheoId.has(r.id)) lenhTheoId.set(r.id, r);
   });
   const lenh = [...lenhTheoId.values()].filter((l) => !lopIds || lopIds.includes(l.lop_nguon_id));
