@@ -132,20 +132,22 @@ export async function runPrDot80aTests(t: any) {
   });
 
   // ---------------------------------------------------------------- câu 17
-  check('80a-14 · GVCN đang phụ trách lớp đến xem Tuyến Chuyển lớp bản rút gọn, kể cả lần chuyển sang hai lớp; GVCN lớp khác, GV bộ môn, GVCN cũ của lớp đến, GVCN chi nhánh khác: 404; thôi GVCN, lệnh huỷ, hết vai: 404', thu(() => {
-    const g = nguoi(), A = lop(g), [b, c, mon, khac, cn2] = [nguoi(), nguoi(), nguoi(), nguoi(), nguoi('teacher', CN2)], B = lop(b), C = lop(c), K = lop(khac); gan(mon, B, 'reading');
-    const [s1, s2] = [em(A), em(A)], cu = nguoi(); chay(`INSERT INTO teacher_assignments (user_id, class_id, is_core, effective_from, effective_to, status, created_at) VALUES (?,?,1,'2026-01-01',?,'ended',?)`, cu, B, addDays(TODAY, -1), NOW);
+  check('80a-14 · GVCN, GV bộ môn (N600) đang dạy lớp đến xem Tuyến Chuyển lớp bản rút gọn, kể cả lần chuyển sang hai lớp; GVCN, GV bộ môn lớp khác, GVCN và GV bộ môn cũ của lớp đến, GVCN chi nhánh khác: 404; thôi dạy, lệnh huỷ, hết vai: 404', thu(() => {
+    const g = nguoi(), A = lop(g), [b, c, mon, khac, cn2] = [nguoi(), nguoi(), nguoi(), nguoi(), nguoi('teacher', CN2)], B = lop(b), C = lop(c), K = lop(khac); gan(mon, B, 'reading'); const [monC, monK, monCu] = [nguoi(), nguoi(), nguoi()]; gan(monC, C, 'writing'); gan(monK, K, 'reading');
+    const [s1, s2] = [em(A), em(A)], cu = nguoi(); chay(`INSERT INTO teacher_assignments (user_id, class_id, is_core, effective_from, effective_to, status, created_at) VALUES (?,?,1,'2026-01-01',?,'ended',?)`, cu, B, addDays(TODAY, -1), NOW); chay(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, effective_to, status, created_at) VALUES (?,?,'listening',0,'2026-01-01',?,'ended',?)`, monCu, B, addDays(TODAY, -1), NOW);
     raLenh(A, [[s1, B], [s2, C]]); lam(() => bg.luuNhapNhanXet(loadPrincipal(g), lenhCua(s1), 'Nhận xét kín của thầy cô, đủ dài.'));
     const k = { loai: 'chuyen_lop_lo', khoa: String(lenhCua(s1)) }, ma = (u: number, f = (p: any) => tuyen.xemTuyen(p, k)) => { try { lam(() => f(loadPrincipal(u))); return 200; } catch (e: any) { return e.status; } };
     /* Việc "GVCN nhận thông tin" mở cùng đường (N566): gỡ người để chỉ còn quyền theo lớp. */
     chay(`UPDATE tasks SET assignee_user_id = NULL WHERE assignee_user_id IN (SELECT value FROM json_each(?))`, json([b, c])); xoaNho();
-    bang([b, c, khac, mon, cu, cn2].map((u) => ma(u)), [200, 200, 404, 404, 404, 404], 'GVCN lớp đến (hai lớp), GVCN lớp khác, GV bộ môn, GVCN cũ, GVCN chi nhánh khác');
+    bang([b, c, mon, monC].map((u) => ma(u)), [200, 200, 200, 200], 'GVCN, GV bộ môn lớp đến (hai lớp)'); bang([khac, monK, cu, monCu, cn2].map((u) => ma(u)), [404, 404, 404, 404, 404], 'GVCN, GV bộ môn lớp khác, GVCN cũ, GV bộ môn cũ, GVCN chi nhánh khác');
+    bang(json(lam(() => tuyen.xemTuyen(loadPrincipal(mon), k))), json(lam(() => tuyen.xemTuyen(loadPrincipal(b), k))), 'GV bộ môn thấy đúng bản của GVCN');
     const r = lam(() => tuyen.xemTuyen(loadPrincipal(b), k)), chu = json(r); assert(r.buoc.length >= 3 && r.buoc.every((x: any) => x.ten && x.trangThai), 'có tên bước, trạng thái');
     for (const x of r.buoc) bang([x.noiDung ?? null, x.chiTiet, x.viec, x.them ?? null, x.coNoiDung], [null, null, null, null, false], `bước ${x.khoa}`);
     const ten = (s: number) => one('SELECT full_name t FROM students WHERE id = ?', s).t; for (const kin of ['Nhận xét kín', '0900000080', 'http', '/hoc-vien/', ten(s1), ten(s2)]) assert(!chu.includes(kin), `lộ "${kin}"`); assert(!r.nguoiIds && !r.khung, 'không trả thêm');
     const buoc = lam(() => tuyen.xemTuyen(HEAD, k)).buoc.find((x: any) => x.viec && x.viec.loai !== 'mgmt').viec;
-    bang([ma(b, (p) => tuyen.xemViecQuaTuyen(p, k, buoc.loai, buoc.id)), ma(b, (p) => tuyen.kiemXemTuyen(p, k)), ma(b, (p) => tuyen.kiemDocTuyen(p, k)), ma(b, (p) => tuyen.dungTuyen(p, k))], [404, 404, 404, 404], 'nội dung bước, theo dõi, bình luận, tệp vẫn chặn');
-    lam(() => lenh.huyLenh(HEAD, lenhCua(s2), 'Thử')); bang([ma(b), ma(c)], [200, 404], 'lệnh sang lớp mình đã huỷ');
+    for (const u of [b, mon]) bang([ma(u, (p) => tuyen.xemViecQuaTuyen(p, k, buoc.loai, buoc.id)), ma(u, (p) => tuyen.kiemXemTuyen(p, k)), ma(u, (p) => tuyen.kiemDocTuyen(p, k)), ma(u, (p) => tuyen.dungTuyen(p, k))], [404, 404, 404, 404], 'nội dung bước, theo dõi, bình luận, tệp vẫn chặn');
+    lam(() => lenh.huyLenh(HEAD, lenhCua(s2), 'Thử')); bang([ma(b), ma(c), ma(mon), ma(monC)], [200, 404, 200, 404], 'lệnh sang lớp mình đã huỷ');
+    chay(`UPDATE teacher_assignments SET status = 'ended', effective_to = ? WHERE user_id = ? AND class_id = ?`, TODAY, mon, B); bang(ma(mon), 404, 'GV bộ môn thôi dạy lớp đến');
     chay(`UPDATE teacher_assignments SET status = 'ended', effective_to = ? WHERE user_id = ? AND class_id = ?`, TODAY, b, B); gan(khac, B); bang([ma(b), ma(khac)], [404, 200], 'đổi GVCN lớp đến: quyền theo người đang phụ trách');
     chay(`UPDATE user_roles SET status = 'ended' WHERE user_id = ?`, khac); bang(ma(khac), 404, 'hết vai'); assert(K, '');
   }));
