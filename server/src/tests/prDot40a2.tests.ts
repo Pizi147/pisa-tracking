@@ -59,20 +59,20 @@ export async function runPrDot40a2Tests(t: YThucTestKit) {
     saveRegularScore(gv, a.id, 'listening', { score: null, total: null, diemLucMo: [30, 40] }, TODAY); xoaNho();
     assert(o(a.id) === oTruoc && thieu() === truoc, `ô ${o(a.id)} (trước ${oTruoc}), thiếu ${thieu()}`);
   }));
-  check('D40a2-2c · web: không còn nút Vắng nổi; nút ở chỗ ô tổng, ô tổng vẫn Tab tới; Hoàn tác tại ô thay toast sửa điểm; toast vắng, huỷ, xoá giữ', () => {
+  check('D40a2-2c · web: không còn nút Vắng nổi; nút ở chỗ ô tổng, ô tổng chỉ trong suốt (Đợt 78e: vào bằng "/", không qua Tab); Hoàn tác tại ô thay toast sửa điểm; toast vắng, huỷ, xoá giữ', () => {
     const con = (fs.readdirSync(path.join(GOC, 'web/src'), { recursive: true }) as string[]).filter((f) => /\.(tsx?|css)$/.test(f) && /NutVangNoi|nut-vang-noi/.test(doc(`web/src/${f}`)));
     assert(!con.length, `còn NutVangNoi: ${con}`);
     const se = doc('web/src/modules/fasttrack/ScoreEntry.tsx'), lt = doc('web/src/modules/cham/LuoiThuong.tsx'), css = doc('web/src/index.css');
     assert(/lon \|\| vao === 'tong' \? null : nutTaiO\(/.test(se), 'đang ở ô tổng thì nút nhường chỗ');
-    assert(/\.che-tong > span:first-child > :is\(span, input:last-child\) \{ opacity: 0; \}/.test(css), 'ô tổng chỉ trong suốt, không gỡ khỏi thứ tự Tab');
+    assert(/\.o-cap:has\(> \.nut-vang\) > \.o-hai-so > :is\(span, \.o-tong\) \{ opacity: 0; \}/.test(css), 'ô tổng chỉ trong suốt, không gỡ khỏi trang');
     assert(/if \(datVuaLuu\) datVuaLuu\([\s\S]{0,160}\n\s+else if \(r\?\.dao\) thongBaoSuaDiem\(/.test(lt), 'có dấu tại ô thì không toast sửa điểm');
     assert(/cu\[0\] !== null \|\| r\?\.tuDong\) return undefined/.test(lt), 'lần lưu có hệ quả: không nút Hoàn tác');
     assert(/thongBaoVang\(/.test(lt) && /key: `xoa-diem:/.test(lt) && /key: `huy-diem:/.test(lt), 'toast vắng, xoá, huỷ giữ');
   });
 
-  check('D40a2-2d · web (PTA xem ảnh): nút Vắng ở lưới một chữ, tuần dời tới ở title + aria-label; bảng nửa màn mọi cột môn cùng bề rộng, ⋯ đứng cạnh ô chứ không đè lên ô', () => {
+  check('D40a2-2d · web (PTA xem ảnh): nút Vắng ở lưới một chữ (Đợt 78e: "Vắng → huỷ" khi lần này là huỷ), tuần dời tới ở title + aria-label; bảng nửa màn mọi cột môn cùng bề rộng, ⋯ đứng cạnh ô chứ không đè lên ô', () => {
     const se = doc('web/src/modules/fasttrack/ScoreEntry.tsx'), lt = doc('web/src/modules/cham/LuoiThuong.tsx'), css = doc('web/src/index.css');
-    assert(/title=\{chuNutVang\(cell\.vangRa, homNay\)\} aria-label=\{chuNutVang\(cell\.vangRa, homNay\)\}>\{t\('Vắng'\)\}<\/button>/.test(se), 'chữ nút Vắng');
+    assert(/title=\{chuNutVang\(cell\.vangRa, homNay\)\} aria-label=\{chuNutVang\(cell\.vangRa, homNay\)\} data-huy=\{huyLuon \|\| undefined\}>\{huyLuon \? t\('Vắng → huỷ'\) : t\('Vắng'\)\}<\/button>/.test(se), 'chữ nút Vắng');
     assert(/rong: trongPanel \? rongMon : cotSuaDuoc\(k\) \? COT_MON : 128/.test(lt), 'cột môn nửa màn cùng một bề rộng');
     assert(!/\.luoi-thuong-pn \.o-ba \{[^}]*position: absolute/.test(css), '⋯ không đè lên ô nhập');
   });

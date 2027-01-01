@@ -234,7 +234,7 @@ export default function LuotThuongPage() {
           )}
         </div>
         <div className="min-w-0 sm:pt-4">
-          {huy ? <Status kind="idle">{t('Đã huỷ')}</Status> : <KetQua row={r} sheet={{ ...d, rows: [r] }} anCase anTyLe />}
+          {huy ? <Status kind="idle">{t('Đã huỷ')}</Status> : <KetQua row={r} sheet={{ ...d, rows: [r] }} anTyLe />}
         </div>
         <ConLaiLuot ds={conLai} />
       </section>
