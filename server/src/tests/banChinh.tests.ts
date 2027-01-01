@@ -794,7 +794,7 @@ async function chayNua(t: BanChinhTestKit, nua: 1 | 2) {
       const nguon = new Proxy(o.conn, {
         get(dich, khoa) {
           if (khoa === 'prepare') {
-            return (sql: string) => { if (/^SELECT \* FROM/.test(sql)) trongGiaoDich.push(dich.inTransaction); return dich.prepare(sql); };
+            return (sql: string) => { if (/^SELECT (rowid AS "__rowid", )?\* FROM/.test(sql)) trongGiaoDich.push(dich.inTransaction); return dich.prepare(sql); };
           }
           const v = (dich as any)[khoa];
           return typeof v === 'function' ? v.bind(dich) : v;

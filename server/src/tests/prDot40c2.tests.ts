@@ -27,6 +27,7 @@ export default { useState, useReducer, useRef, useMemo, useCallback, useEffect, 
 const API_GIA = `
 const S = globalThis.__W40;
 export const api = { get: (u) => S.api('GET', u), put: (u, b) => S.api('PUT', u, b), post: (u, b) => S.api('POST', u, b), patch: (u, b) => S.api('PATCH', u, b), del: (u) => S.api('DELETE', u) };
+export const goiGop = (u) => S.api('GET', u);   // Đợt 86: HangAnh hỏi ảnh qua lời gọi gộp
 export const invalidate = (p = '') => { for (const u of S.doc.keys()) if (u.startsWith(p)) S.cu.add(u); }, invalidateGop = invalidate, invalidateDung = invalidate, LAM_MOI_VIEC_CHINH = [];
 export class ApiError extends Error {}
 export const cauHetPhien = () => {}, datKhiHoanTac = () => {}, datKhiTuXong = () => {}, batHoanTac = () => {}, nkVuaTuXong = () => [], luGhiCuoi = () => 0, onInvalidate = () => () => {};
