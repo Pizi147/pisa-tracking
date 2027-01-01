@@ -3,7 +3,7 @@ import { moDomGia } from './domGia.ts';
 
 /** PHÉP KIỂM ĐỢT 85 (N605): lỗi của lượt bấm thử chung Đợt 81 đến 84. Ghi vắng W1, W2: CV1011-4 · Tab trong lưới: 81a-10. */
 export async function runPrDot85Tests(t: any) {
-  const { check, checkAsync, assert } = t;
+  const { check, checkAsync, assert, conn } = t;
   console.log('\nĐợt 85 · sửa lỗi bấm thử chung (N605)');
   const json = (x: unknown) => JSON.stringify(x), bang = (co: unknown, can: unknown, ten = '') => assert(json(co) === json(can), `${ten}: có ${json(co)}, cần ${json(can)}`);
   const doc = (f: string) => fs.readFileSync(f, 'utf8');
@@ -42,5 +42,13 @@ export async function runPrDot85Tests(t: any) {
   check('85-6 · link tới đợt Báo cáo PH đã bỏ: về đợt mặc định và nói đợt đó không còn', () => {
     assert(/status === 404 && dot\) \{ toast\.push\('info', t\('Đợt báo cáo trong link không còn'\)\); onDot\(null\)/.test(doc('web/src/modules/classes/TabBaoCaoPh.tsx')), 'im lặng đổi đợt');
     assert(dichSang('en', 'Đợt báo cáo trong link không còn') !== 'Đợt báo cáo trong link không còn', 'thiếu bản dịch');
+  });
+  const { migratePrDot85 }: any = await import('../migrate/prDot85.ts');
+  check('85-8 · gỡ tin theo đối tượng đi chỉ mục; migrate chạy lặp không làm gì', () => {
+    const ke = (sql: string) => (conn.prepare(`EXPLAIN QUERY PLAN ${sql}`).all() as any[]).map((x) => x.detail).join(' | '), cau = "DELETE FROM notifications WHERE entity_type = 'task' AND entity_id IN (1, 2)";
+    conn.exec('BEGIN'); try {
+      conn.exec('DROP INDEX idx_notifications_doi_tuong'); assert(/SCAN notifications/.test(ke(cau)), ke(cau));
+      const a: string[] = []; migratePrDot85(conn, a); migratePrDot85(conn, a); bang(a.length, 1, 'chạy hai lần'); assert(/idx_notifications_doi_tuong/.test(ke(cau)), ke(cau));
+    } finally { conn.exec('ROLLBACK'); }
   });
 }

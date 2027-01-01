@@ -11054,7 +11054,7 @@ await bocTep('prDot83b', await import('./prDot83b.tests.ts')).runPrDot83bTests({
 await bocTep('prDot83d', await import('./prDot83d.tests.ts')).runPrDot83dTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 await bocTep('prDot84', await import('./prDot84.tests.ts')).runPrDot84Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 85: lỗi của lượt bấm thử chung (N605). */
-await bocTep('prDot85', await import('./prDot85.tests.ts')).runPrDot85Tests({ check, checkAsync, assert } as any);
+await bocTep('prDot85', await import('./prDot85.tests.ts')).runPrDot85Tests({ check, checkAsync, assert, conn } as any);
 /* Đợt 85b: đọc ít bước hơn, kết quả giữ nguyên. */
 await bocTep('prDot85b', await import('./prDot85b.tests.ts')).runPrDot85bTests({ check, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 78e: lưới chấm lớp thường phương án B (N597). */
