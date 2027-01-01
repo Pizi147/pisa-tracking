@@ -27,6 +27,7 @@ export type PhanAdmin = { cn: number; /** Người ra mọi quyết định củ
   dung: (hv: readonly number[]) => { ai: string; dong: string[]; lop: number; tuan: string | null } };
 export type LuotAdmin = { chinh: number; /** Việc chính vừa sinh ở lần này: chưa có việc con, tin nào để đọc. */ moi?: boolean; loai: 'chuyen_lop' | 'doi_gv' | 'lo_trinh_moi'; /** Việc chính lúc vừa đọc: đã tự xong thì mở lại khi có thêm việc. */ kh?: DongChinh;
   phan: readonly PhanAdmin[]; /** Chi nhánh có tin, chữ của tin; Admin thuộc hai chi nhánh nhận theo dòng đầu. */ tin: readonly { cn: number | null; ten: string; than: string; hv: readonly number[] }[];
+  /** Mọi HV này vừa bị huỷ quyết định: việc Admin đã xong của họ có tin "Dừng hẳn". */ daHuy?: (hv: readonly number[]) => boolean;
   /** Dòng mô tả do hệ thống viết. */ la: RegExp; /** Lý do ghi ở việc khi dừng. */ chu: string;
   /** Làm ngay: mọi Admin có tin riêng của lần làm ngay, việc và tin cũ dừng không báo. */ ngay?: boolean;
   /** Đổi GV: mã lớp, để một lần lưu nhiều lớp gộp một tin. */ ma?: string; /** Không có việc chính (`chinh` âm): tin mở đây. */ duong?: string;
@@ -37,6 +38,7 @@ type Tin = { id: number; u: number; cha: number; title: string; body: string | n
 type TinMoi = { u: number; d: LuotAdmin; t: LuotAdmin['tin'][number]; duong: string };
 type CachLam = { homNay: string; im: ReadonlySet<number>; coTin: ReadonlySet<number>; hoanTac: boolean; coLuot: boolean; /** Tin lần đầu, việc mới, việc dừng (theo lý do): làm một lượt khi xong mọi việc chính, số câu không theo số lớp. */ dau: TinMoi[]; tao: (LoConLe & { giao: number })[]; dung: Map<string, Viec[]>; /** Tin gộp phải sửa (`suaGop`). */ gop: Map<number, Map<number, string | null>>; /** Chi nhánh → Admin vừa nhận việc trong lần này. */ lan: Map<number, number> };
 const GOP = 'nt-ad:gop:';
+const DONG_HUY = '- Quyết định: Đã huỷ', CHU_HUY = 'Quyết định chuyển lớp đã huỷ';
 const mo = (v: Viec) => v.progress !== 'done' && v.progress !== 'stopped';
 const chuHan = (h: string) => `hạn ${ngayNgan(h)}`;
 /** Mô tả, tin lưu trước N589 ghi "—" ở ô chưa có GV cũ: đổi trước khi so, không thì thành "vừa đổi". */
@@ -140,6 +142,16 @@ function motViecChinh(d: LuotAdmin, viec: readonly Viec[], tins: readonly Tin[],
     if (ds.length) (o.dung.get(k) ?? o.dung.set(k, []).get(k)!).push(...ds);
   };
   const ghiSu = conn.prepare(`INSERT INTO task_history (task_id, field, old_value, new_value, reason, actor_user_id, created_at) VALUES (?, ?, ?, ?, ?, NULL, ?)`);
+  /* Quyết định của mọi HV trong việc đã xong vừa huỷ: việc vẫn xong, mô tả ghi đã huỷ, người giữ có một tin như khi việc còn mở. Hoàn tác thì nơi gọi báo người đã đọc. */
+  for (const v of viec) {
+    const ds = v.note?.split('\n') ?? [];
+    if (v.progress !== 'done' || ds.includes(DONG_HUY) || !d.daHuy?.(JSON.parse(v.hv))) continue;
+    conn.prepare('UPDATE tasks SET note = ?, updated_at = ? WHERE id = ?').run([...ds, DONG_HUY].join('\n'), luc, v.id);
+    if (!v.u || v.u === boi || o.im.has(v.u) || o.hoanTac) continue;
+    daBao.add(v.u);
+    if (!d.phan.length) xoa.push(...tins.filter((t) => t.u === v.u && !t.giao && !t.doc));
+    moi.push({ nhom: 'biet', userId: v.u, kind: 'giao_viec', title: `Dừng hẳn · ${v.title}`, body: CHU_HUY, dedupKey: `gv:van_hanh:${v.id}:dung:${luc}`, duong: duongTinViec('van_hanh', v.id, true, v.u) });
+  }
   const tenTinCua = (ai: string) => `Nhận thông tin · ${TEN[d.loai]} · ${ai}`;
   for (const p of d.phan) {
     const cua = viec.filter((v) => v.cn === p.cn), xong = cua.filter((v) => !mo(v) && !v.may_dung), daXong = new Set(xong.flatMap((v) => JSON.parse(v.hv) as number[]));
@@ -151,8 +163,14 @@ function motViecChinh(d: LuotAdmin, viec: readonly Viec[], tins: readonly Tin[],
       if (p.hv.length && !cuaNo.length) continue;
       const noteCu = v.note && doiGach(v.note), note = thayMoTa(noteCu, p.dung(cuaNo).dong, d.la);
       if (note === noteCu) continue;
-      coDoi = true;
       conn.prepare('UPDATE tasks SET note = ?, updated_at = ? WHERE id = ?').run(note, luc, v.id);
+      /* Quyết định có lại: tin "Dừng hẳn" gỡ; Hoàn tác, hoặc người giữ chưa đọc tin đó, mà nội dung y như trước thì không báo gì. */
+      if (noteCu?.split('\n').includes(DONG_HUY)) {
+        const daDoc = !!conn.prepare(`SELECT 1 FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND read_at IS NOT NULL LIMIT 1`).get(`gv:van_hanh:${v.id}:dung:`, `gv:van_hanh:${v.id}:dung;`);
+        goTin([v.id], 'dung', !o.hoanTac);
+        if ((o.hoanTac || !daDoc) && noteCu.split('\n').filter((x) => x !== DONG_HUY).join('\n') === note) continue;
+      }
+      coDoi = true;
       if (v.u) doi.set(v.u, v.id);
     }
     if (het) { dung(dangMo); continue; }
@@ -245,8 +263,8 @@ const boNhan = (t: string) => t.replace(/^(Cập nhật|Đã huỷ) · /, '');
 
 export type LenhAdmin = { id: number; student_id: number; hv: string; lop_nguon_id: number; nguon: string; cnn: number | null; lop_dich_id: number | null; dich: string | null; cnd: number | null; tuan_bat_dau: string; trang_thai: string; ngay_ra_lenh?: string; nguoi_ra_lenh?: number | null };
 /** Một lần chuyển: `ds` = quyết định của các HV còn trong đó, rỗng = lần chuyển đã dừng. */
-export type LanChuyen = { chinh: number; moi?: boolean; kh?: DongChinh; loai?: 'lo_trinh_moi'; ds: readonly LenhAdmin[]; cnn: number | null; chu: string; ngay?: boolean; /** Người đang giữ việc Admin của HV ở lần hẹn trước. */ giu?: number | null };
-const LA_DONG_CHUYEN = /^- (Lớp cũ|Vào lớp|GV lớp [^:]+): /;
+export type LanChuyen = { chinh: number; moi?: boolean; kh?: DongChinh; loai?: 'lo_trinh_moi'; ds: readonly LenhAdmin[]; cnn: number | null; chu: string; ngay?: boolean; daHuy?: LuotAdmin['daHuy']; /** Người đang giữ việc Admin của HV ở lần hẹn trước. */ giu?: number | null };
+const LA_DONG_CHUYEN = /^- (Lớp cũ|Vào lớp|GV lớp [^:]+|Quyết định): /;
 /** Lớp đến của các quyết định, theo thứ tự gặp. */
 const lopDen = (ds: readonly LenhAdmin[]) => [...new Map(ds.map((l) => [l.lop_dich_id!, l.dich!])).entries()];
 export function noiDungChuyen(ds: readonly LenhAdmin[], homNay: string): ReturnType<PhanAdmin['dung']> {
@@ -306,7 +324,7 @@ export function dongBoAdminChuyen(lan: readonly LanChuyen[], boi: number | null,
     const loai = x.loai ?? 'chuyen_lop', ds = x.ds.filter((l) => l.lop_dich_id != null), cn = [...new Set(ds.map((l) => l.cnd))];
     const tin = (c: number | null, m: readonly LenhAdmin[]) => ({ cn: c, ...chuTinChuyen(m, loai, homNay), hv: m.map((l) => l.student_id) });
     const tru = ds.length ? cung.filter((c) => c.chinh === x.chinh && c.viec).map((c) => (c.viec === -1 ? c.u ?? headCua(ds[0].cnn) : c.u)) : [];
-    return { chinh: x.chinh, moi: x.moi, loai, kh: x.kh, ra: boi || o.hoanTac ? null : ds.find((l) => l.ngay_ra_lenh === homNay && l.nguoi_ra_lenh)?.nguoi_ra_lenh, la: LA_DONG_CHUYEN, chu: x.chu, ngay: x.ngay,
+    return { chinh: x.chinh, moi: x.moi, loai, kh: x.kh, ra: boi || o.hoanTac ? null : ds.find((l) => l.ngay_ra_lenh === homNay && l.nguoi_ra_lenh)?.nguoi_ra_lenh, la: LA_DONG_CHUYEN, chu: x.chu, ngay: x.ngay, daHuy: x.daHuy,
       phan: cn.flatMap((c) => (c == null ? [] : [{ cn: c, tru, giu: x.giu, ra: raBoi(ds.filter((l) => l.cnd === c)), hv: ds.filter((l) => l.cnd === c).map((l) => l.student_id), dung: (hv) => noiDungChuyen(ds.filter((l) => hv.includes(l.student_id)), homNay) }])),
       tin: !ds.length ? [] : [tin(x.cnn, ds), ...cn.filter((c) => c !== x.cnn).map((c) => tin(c, ds.filter((l) => l.cnd === c)))] };
   }), boi, { ...o, coTin: () => cung.flatMap((c) => (c.viec >= 0 && c.u != null ? [{ c: c.chinh, u: c.u }] : [])) });

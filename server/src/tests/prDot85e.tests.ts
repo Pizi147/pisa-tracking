@@ -181,4 +181,34 @@ export async function runPrDot85eTests(t: any) {
       await chuyen(goi, x, A, D, HAI); bang([(await goi(c.tvv, `/y-thuc/bao-ph/${v}`)).chuyenLop.lenhDaHuy, ph(await goi(c.head, `/tuyen/chuyen_lop_lo/${khungCua(x).k}`)).some((b: any) => b[0] === v)], [true, false], 'ra lại sang lớp khác');
     });
   });
+
+  // ------------------------------------------------------------------ 4 · huỷ chuyển lớp khi Admin đã xong việc (lỗi 2)
+  await checkAsync('85e-4a · Head huỷ chuyển lớp khi Admin đã xong "Nhận thông tin": Admin đó có đúng một tin "Dừng hẳn", việc vẫn xong, mô tả ghi đã huỷ; khôi phục thì gỡ tin chưa đọc và dòng đã huỷ', async () => {
+    for (const conHv of [false, true]) {
+      const c = cn(), A = lop(c), B = lop(c), D = lop(c), x = em(A), y = em(A), nhan = conHv ? 'còn HV khác' : 'HV duy nhất';
+      await vaoNgay(T6, async (goi) => {
+        await chuyen(goi, x, A, B, HAI); const v = viecAdmin(c)[0]; xongAdmin(v); docTin();
+        if (conHv) { await chuyen(goi, y, A, D, HAI); docTin(); }
+        const tu = moc(), l = huy(c, x), cua = () => tinMoi(tu).filter((n) => n.u === v.u && n.title.includes(x.ten));
+        bang(cua().map((n) => [n.title, n.body]), [[`Dừng hẳn · ${v.title}`, 'Quyết định chuyển lớp đã huỷ']], `${nhan}: tin`);
+        const sau = viecAdmin(c).find((r) => r.id === v.id); bang(sau.tt, 'done', `${nhan}: việc vẫn xong`); assert(sau.note.startsWith(v.note) && sau.note.includes('- Quyết định: Đã huỷ'), `${nhan}: mô tả ${sau.note}`);
+        lam(() => lenhSvc.khoiPhucLenh(loadPrincipal(c.head), [l]));
+        const ve = viecAdmin(c).find((r) => r.id === v.id); bang([ve.tt, ve.note, cua()], ['done', v.note, []], `${nhan}: khôi phục`);
+        for (const daDoc of [false, true]) {   // huỷ rồi ra lại y cũ (không phải Hoàn tác): chưa đọc tin huỷ thì như chưa có gì, đã đọc thì biết là có lại
+          conn.prepare('DELETE FROM notifications WHERE user_id = ?').run(v.u); huy(c, x); if (daDoc) docTin(); await chuyen(goi, x, A, B, HAI);
+          bang([tinMoi(0).filter((n) => n.u === v.u).map((n) => n.title.split(' · ')[0]), viecAdmin(c).find((r) => r.id === v.id).note], [daDoc ? ['Dừng hẳn', 'Cập nhật'] : [], v.note], `${nhan}: ra lại, đã đọc ${daDoc}`);
+        }
+      });
+    }
+  });
+  await checkAsync('85e-4b · làm ngay, bỏ "Cần bàn giao" không phải huỷ: việc Admin đã xong không có tin "Dừng hẳn", không dòng đã huỷ; đổi lớp vẫn là "Cập nhật"', async () => {
+    for (const [nhan, doi] of [['làm ngay', (D: Lop) => [D, T6, {}]], ['bỏ Cần bàn giao', (D: Lop) => [D, HAI, { banGiao: false }]], ['đổi lớp', (D: Lop) => [D, HAI, {}]]] as [string, (D: Lop) => [Lop, string, object]][]) {
+      const c = cn(), A = lop(c), B = lop(c), D = lop(c), x = em(A);
+      await vaoNgay(T6, async (goi) => {
+        await chuyen(goi, x, A, B, HAI); const v = viecAdmin(c)[0]; xongAdmin(v); docTin();
+        const tu = moc(), [L, tuan, them] = doi(D); await chuyen(goi, x, A, L, tuan, them);
+        assert(!tinMoi(tu).some((n) => n.u === v.u && /Dừng hẳn|Đã huỷ/.test(n.title)) && !viecAdmin(c)[0].note.includes('Đã huỷ'), `${nhan}: ${JSON.stringify(tinMoi(tu))} ${viecAdmin(c)[0].note}`);
+      });
+    }
+  });
 }
