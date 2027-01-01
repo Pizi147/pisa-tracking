@@ -59,7 +59,7 @@ export function PanelQuaHan30({ qs = '', khung = null, onDong }: { qs?: string; 
               <tr key={khoa(d)} data-o={khoa(d)} className={lap ? 'lap' : undefined}>
                 {lap ? <><td><span className="sr-only">{d.ten}</span></td><td /><td /></> : <>
                   <td><Link className="ten-hv font-semibold" to={duongHoSoHocVien(d.studentId)}>{d.ten}</Link></td>
-                  <td className="phu">{d.lop}</td><td className="phu">{dichTenBai(d.luot)} · {tuanLich(d.tuan, homNay)}</td>
+                  <td className="phu">{d.lop}</td><td className="phu">{dichTenBai(d.luot)} · <span className="whitespace-nowrap">{tuanLich(d.tuan, homNay)}</span></td>
                 </>}
                 <td className="thieu"><span className="flex items-center gap-1"><span className="cv-kn flex-none">{tenMonNgan(d.ct, d.skill)}</span> {d.doi && con.has(khoa(d)) ? <ODoiCham ds={[{ ...d.doi, classId: d.classId, classCode: d.lop }]} chu={d.gv ?? ''} onTaiLai={() => invalidate(DUONG_QUA_30)} /> : d.gv ?? (d.chung ? t('Chưa ai nhận') : t('Chưa có GV'))}</span></td>
                 <td className="phai"><ODiemBu d={d} con={con} toi={ke?.o === khoa(d) ? ke : null} onXong={() => moKe(d)} onLui={() => daLuu.current.delete(khoa(d))} /></td>

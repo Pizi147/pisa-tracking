@@ -57,7 +57,7 @@ import type { CaseCua } from '../classes/BangCanHoTro.tsx';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { NhanGt } from '../../ui/NhanGt.tsx';
 import { useSession } from '../../lib/session.tsx';
-import { dich, t } from '@shared/i18n/index.ts';
+import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { LichSuGap, LichSuThayDoi } from '../../ui/LichSuThayDoi.tsx';
 import { ChuDich } from '../../ui/ChuDich.tsx';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
@@ -615,7 +615,7 @@ export function ConLaiLuot({ ds: conLai }: { ds: ViecConLai[] }) {
 
 /** LUOT-TEN-GV: tên người làm các ô của một dòng (máy chủ `nguoiLam`; W1 / W2 hai người → "A, B") — chưa phân công thì nói rõ; máy chủ cũ không trả thì không hiện. */
 export const tenNguoiLam = (m: Record<string, string | null> | undefined, o: readonly string[]): string | null =>
-  (m && o.length ? [...new Set(o.map((k) => m[k] ?? t('Chưa phân công')))].join(', ') : null);
+  (m && o.length ? [...new Set(o.map((k) => (m[k] ? dich(m[k]!) : t('Chưa phân công'))))].join(', ') : null);
 
 /** Mỗi mẩu chữ không bị bẻ giữa chừng (dấu cách không ngắt) — chip chỉ xuống dòng giữa các mẩu. */
 const giuLien = (x: string) => x.replace(/ /g, '\u00a0');
@@ -1013,7 +1013,7 @@ function BangKetQuaLuot({ trongPanel, onDeNghi, onThaoTac, d, homNay, chiDoc, mo
               {r.required && prog !== 'scored' && !khongDuThi && !huy && r.sitStatus !== 'absent' && !r.pendingMove && !cells.some((c) => c.required && c.canEdit) && (
                 <div className="text-xs text-slate-500">{tenNguoiLam(d.nguoiLam, cells.filter((c) => c.required && !coDiemO(c)).map((c) => c.skill))}</div>
               )}
-              {r.sitNote && !c0.noShow && <div className="text-xs text-slate-500">{r.sitNote}</div>}
+              {r.sitNote && !c0.noShow && <div className="text-xs text-slate-500">{dichDu(r.sitNote)}</div>}
             </div>
           </div>
           <div data-nhom="nx" className="col-span-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm md:contents">

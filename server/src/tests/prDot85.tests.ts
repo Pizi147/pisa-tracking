@@ -1,0 +1,31 @@
+import fs from 'node:fs';
+import { moDomGia } from './domGia.ts';
+
+/** PHÉP KIỂM ĐỢT 85 (N605): lỗi của lượt bấm thử chung Đợt 81 đến 84. Ghi vắng W1, W2: CV1011-4 · Tab trong lưới: 81a-10. */
+export async function runPrDot85Tests(t: any) {
+  const { check, checkAsync, assert } = t;
+  console.log('\nĐợt 85 · sửa lỗi bấm thử chung (N605)');
+  const json = (x: unknown) => JSON.stringify(x), bang = (co: unknown, can: unknown, ten = '') => assert(json(co) === json(can), `${ten}: có ${json(co)}, cần ${json(can)}`);
+  const doc = (f: string) => fs.readFileSync(f, 'utf8');
+
+  await checkAsync('85-1 · một lần Esc chỉ đóng khung, thông báo còn nút Hoàn tác; Esc lần nữa mới bỏ thông báo', async () => {
+    const g = await moDomGia(`import { useEffect, useState } from 'react'; import { flushSync } from 'react-dom'; import { useToast } from './ui/Toast.tsx';
+      export const Thu = () => { const toast = useToast(), [mo, setMo] = useState(true);
+        /* Trình duyệt thật: React vẽ lại giữa hai bộ nghe phím, nên khung đã mất khi tới lượt thông báo. */
+        useEffect(() => { const k = (e) => { if (e.key === 'Escape') flushSync(() => setMo(false)); }; document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); }, []);
+        return <>{mo && <div role="dialog">khung</div>}<button onClick={() => toast.hoanTac('Đã hoàn thành', () => {})}>Lưu</button></>; };`);
+    await g.ve('Thu'); await g.bam('Lưu'); const co = () => [!!g.go1('[role="dialog"]'), g.tim('button', /Hoàn tác/).length]; bang(co(), [true, 1], 'dựng');
+    await g.phat(g.doc.body, 'keydown', { key: 'Escape' }); bang(co(), [false, 1], 'Esc đóng khung');
+    await g.phat(g.doc.body, 'keydown', { key: 'Escape' }); bang(co(), [false, 0], 'Esc bỏ thông báo'); await g.het();
+  });
+
+  const { dichSang }: any = await import('../../../shared/i18n/index.ts');
+  check('85-2 · phiếu Test bản tiếng Anh: tên "GV chấm chéo" và lý do vắng đều dịch', () => {
+    bang([dichSang('en', 'GV chấm chéo'), dichSang('en', 'Vắng — dấu "-"')], ['Cross-marker', 'Absent — "-"'], 'từ điển');
+    const s = doc('web/src/modules/fasttrack/PhieuMt.tsx'); assert(s.includes('dich(m[k]!)') && s.includes('dichDu(r.sitNote)'), 'phiếu chưa dịch');
+  });
+  check('85-3 · viết bàn giao rồi đóng khung: hồ sơ HV tải lại, thẻ "Bàn giao chuyển lớp" đổi theo', () => {
+    const s = doc('web/src/modules/classes/BanGiaoPanel.tsx'), than = /function useLamMoiPhieuKhiDong\(\) \{[\s\S]*?\r?\n\}/.exec(s)![0];
+    assert(/const lamMoiPhieu = .*'\/lenh-chuyen'.*'\/students'/.test(s), 'thiếu hồ sơ HV'); bang([(than.match(/lamMoiPhieu\(\)/g) ?? []).length, /invalidate\(/.test(than)], [2, false], 'cả hai lối');
+  });
+}

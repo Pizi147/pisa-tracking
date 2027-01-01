@@ -120,12 +120,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const co = items.length > 0;
   useEffect(() => {
     if (!co) return undefined;
+    /* Đợt 85: khung tự đóng bằng Esc trước khi tới lượt hộp này — xét lớp phủ ở pha bắt, lúc khung còn, để một Esc không xoá luôn nút Hoàn tác (K5). */
+    let coLop = false;
+    const truoc = (e: KeyboardEvent) => { if (e.key === 'Escape') coLop = !!document.querySelector(LOP_PHU); };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector(LOP_PHU)) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || coLop) return;
       setItems((s) => s.slice(0, -1));   // Esc bỏ hộp mới nhất
     };
+    document.addEventListener('keydown', truoc, true);
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    return () => { document.removeEventListener('keydown', truoc, true); document.removeEventListener('keydown', onKey); };
   }, [co]);
 
   return (
