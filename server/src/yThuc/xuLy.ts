@@ -275,9 +275,9 @@ export function luuXuLy(p: Principal, hv: { full_name: string; student_code: str
     const note = v.note || moTaTuDong(ids, ke.kind, undefined, ten);   // N56 ③
     const tepBo = kiemTepBo(v.tepBo, ids);   // N116 ③
     const info = db().prepare(
-      `INSERT INTO discipline_measures (student_id, cycle_id, class_id, kind, custom_name, status, owner_user_id, note, performed_on, performed_by,
+      `INSERT INTO discipline_measures (id, student_id, cycle_id, class_id, kind, custom_name, status, owner_user_id, note, performed_on, performed_by,
                                         performer_name, confirmed_by, confirmed_at, idempotency_key, created_at, created_by, tep_bo, mo_luc)
-       VALUES (?,?,?,?,?, 'done', ?,?,?,?,?,?,?,?,?,?,?,?)`,
+       VALUES (${SO_LAN_MOI},?,?,?,?,?, 'done', ?,?,?,?,?,?,?,?,?,?,?,?)`,
     ).run(studentId, em.cycleId, em.lopId, ke.kind, ten, p.userId, note, performedOn, nguoi.by, nguoi.ten, p.userId, nowIso(), key, nowIso(), p.userId, ghiTepBo(tepBo), v.taoMoi === true ? MO_LUC_GIU_CHO : kiemMoLuc(v.moLuc));
     const mId = Number(info.lastInsertRowid);
     const link = db().prepare('INSERT INTO measure_violations (measure_id, violation_id, added_by, added_at) VALUES (?,?,?,?)');
@@ -370,11 +370,18 @@ export function traTheKhaiNgay(p: Principal, studentId: number, theId: number): 
  * OV-7a + N50 (8) + N66 (chủ SP 16/11, 24/11): GVCN / Quản lý sửa bậc đã khai mọi lúc, kể cả sau khi đã có lần xử lý trên web — bậc mới là bậc đã tới
  * (nâng hoặc hạ; `bacHienTai` theo mốc). Lịch sử: nhật ký `discipline.declare_level_edit` (trước → sau). `bacCu` (bậc khai panel đã thấy), `bacDangCo` (bậc đang có) lệch → 409.
  */
-export function suaKhaiBac(p: Principal, studentId: number, v: { bac?: unknown; thang?: unknown; ghiChu?: unknown; bacCu?: unknown; bacDangCo?: unknown }) {
+/** Đợt 83b: số của lần xử lý mới. Lần đã rút bị xoá dòng nhưng thẻ duyệt còn giữ số: không cấp lại số đó, để Hoàn tác rút không đụng lần xử lý của người khác. */
+const SO_LAN_MOI = `(SELECT MAX(n) + 1 FROM (SELECT MAX(id) AS n FROM discipline_measures UNION ALL SELECT MAX(doi_tuong_id) FROM yeu_cau_duyet WHERE doi_tuong_loai = 'discipline_measure'))`;
+/** Đợt 83b: đổi riêng ngày / tháng giữ nguyên mốc khai (Đợt 69), nên so thêm tháng web đang thấy: người khác vừa đổi → 409, không đè. Web cũ không gửi → không so. */
+export const docThangCu = (x: { thangCu?: unknown }): { thangCu?: string | null } => (x.thangCu === undefined ? {} : { thangCu: x.thangCu === null ? null : String(x.thangCu) });
+const kiemThangCu = (khai: NonNullable<EmYThuc['khai']>, thangCu: string | null | undefined) => {
+  if (thangCu !== undefined && (khai.thang ?? '') !== (thangCu ?? '')) throw conflict('Người khác vừa sửa, tải lại?');
+};
+export function suaKhaiBac(p: Principal, studentId: number, v: { bac?: unknown; thang?: unknown; ghiChu?: unknown; bacCu?: unknown; bacDangCo?: unknown; thangCu?: unknown }) {
   const hv = hocVien(studentId);
   const ql = duyetYThuc(p, { studentId });
   if (!ql && !canManageDiscipline(p, studentId) && vaiKhaiBacEm(p.userId, studentId) !== 'phu_trach') requireManageDiscipline(p, studentId, MANAGE_MESSAGE);   // Đợt 3 (N287 ③)
-  const so = (x: unknown) => (x === undefined || x === null ? undefined : Number(x)), thay = { bacCu: so(v.bacCu), bacDangCo: so(v.bacDangCo) };
+  const so = (x: unknown) => (x === undefined || x === null ? undefined : Number(x)), thay = { bacCu: so(v.bacCu), bacDangCo: so(v.bacDangCo), ...docThangCu(v) };
   /* N70 (chủ SP 24/11): người duyệt Ý thức (Head / Quản trị) sửa áp ngay; GVCN sửa bậc ĐÃ KHAI → yêu cầu chờ Head, bậc cũ giữ. */
   return tx(() => {   // kiểm + ghi chung một lần đọc trạng thái
     const k = kiemKhai(v, false, emCua(studentId));
@@ -403,7 +410,7 @@ function kiemBacDangCo(em: EmYThuc, bac: number, bacDangCo: number | undefined):
  * Dòng khai KHÔNG đổi. `bacCu` (bậc panel đã thấy) lệch → 409 như sửa thẳng.
  */
 export function guiSuaKhai(p: Principal, hv: { student_code: string }, studentId: number, k: ReturnType<typeof kiemKhai>, homNay: string,
-  o: { bacCu?: number; bacDangCo?: number; /** N580: khai lần đầu, trạng thái có dòng giữ chỗ vừa ghi. */ khaiDau?: EmYThuc } = {}) {
+  o: { bacCu?: number; bacDangCo?: number; thangCu?: string | null; /** N580: khai lần đầu, trạng thái có dòng giữ chỗ vừa ghi. */ khaiDau?: EmYThuc } = {}) {
   return tx(() => {
     const em = o.khaiDau ?? trangThaiYThuc([studentId], homNay).get(studentId)!;
     if (!em.khai) throw chuaKhai(em, o.bacCu);
@@ -411,6 +418,7 @@ export function guiSuaKhai(p: Principal, hv: { student_code: string }, studentId
     if (!luuNgay && k.ghiChu.length < CHU_TOI_THIEU) throw badRequest(`Ghi lý do sửa bậc ở ô Ghi chú (ít nhất ${CHU_TOI_THIEU} ký tự) — Head đọc để duyệt.`);   // B-2 (N50 ⑥): một ngưỡng cho mọi ô lý do
     if (o.bacCu !== undefined && em.khai.bac !== bacTheoThang(o.bacCu, em.rf)) throw conflict(BAC_DA_KHAC, { bac: em.khai.bac });
     kiemBacDangCo(em, k.bac, o.bacDangCo);
+    kiemThangCu(em.khai, o.thangCu);
     if (luuNgay) { dongTheKhaiNgay(p, hv, studentId, em.khai, k); return { ok: true as const, bac: k.bac }; }
     /* PTA rà #2058: bậc như bậc đang có VÀ ngày / tháng như dòng khai thì không có gì để Head duyệt (ghi chú là lý do, không phải nội dung sửa). */
     if (k.bac === em.bac && (k.thang ?? null) === (em.khai.thang ?? null)) throw badRequest('Chưa đổi gì — chọn bậc hoặc ngày / tháng khác với hiện tại.');
@@ -491,7 +499,7 @@ export function luuSuaKhai(p: { userId: number }, hv: { student_code: string }, 
   /** KHAI-BAC-LO Hoàn tác: `bacCu` = bậc phải còn nguyên (so TRONG giao dịch — lần sửa xen giữa không bị đè); `hoanTac` ghi nhật ký loại hoàn tác.
    *  N70: `yeuCauId` = áp từ thẻ sửa bậc (Head duyệt / `tuChot` hết hạn) — ghi vào nhật ký; `cycleId` = lộ trình của dòng khai LÚC GỬI thẻ — em sang chuỗi
    *  mới rồi khai lại đúng bậc cũ thì dòng khai hiện tại là dòng khác → 409, không ghi nhầm (PTA rà lần 2 #2058). */
-  o: { bacCu?: number; bacDangCo?: number; cycleId?: number; hoanTac?: { suaBoi: number | null; suaLuc: string | null }; yeuCauId?: number; tuChot?: boolean; suaBoi?: number | null } = {}) {
+  o: { bacCu?: number; bacDangCo?: number; thangCu?: string | null; cycleId?: number; hoanTac?: { suaBoi: number | null; suaLuc: string | null }; yeuCauId?: number; tuChot?: boolean; suaBoi?: number | null } = {}) {
   const { bac, thang, ghiChu } = k;
   return tx(() => {
     const em = trangThaiYThuc([studentId], homNay).get(studentId)!;
@@ -502,7 +510,7 @@ export function luuSuaKhai(p: { userId: number }, hv: { student_code: string }, 
     }
     /* Hoàn tác trả cả mốc sửa trước đó: lần xử lý nằm giữa hai mốc lại được tính, bậc về đúng như trước. */
     const lui = o.hoanTac;
-    if (!lui) kiemBacDangCo(em, bac, o.bacDangCo);
+    if (!lui) { kiemBacDangCo(em, bac, o.bacDangCo); kiemThangCu(em.khai, o.thangCu); }
     /* PTA 30/12: gửi đúng bậc đang có = chỉ đổi ngày / tháng, ghi chú, KHÔNG phải xác nhận lại bậc: bậc khai và mốc sửa giữ, để thu hồi lần xử lý sau đó thì bậc vẫn về đúng. */
     const cu = db().prepare('SELECT sua_boi AS suaBoi, sua_luc AS suaLuc FROM y_thuc_khai_bac WHERE student_id = ? AND chuoi_cycle_id = ?').get(studentId, em.khai.cycleId) as { suaBoi: number | null; suaLuc: string | null };
     const chiThang = !lui && bacTheoThang(bac, em.rf) === em.bac && cu.suaLuc !== MOC_GIU_CHO;   // N580: dòng giữ chỗ chưa phải một lần khai, Head lưu đúng bậc đang có là chốt bậc đó
@@ -593,6 +601,12 @@ export function lanCuaViecXong(studentId: number): LanMoTa | null {
 }
 /** Chữ người gõ đang hiện của lần (không kèm dòng Bậc) — null = chưa ai gõ, dùng câu lập sẵn. `ten` = tên vi phạm của lần. */
 export const chuCuaLan = (m: Pick<LanMoTa, 'kind' | 'custom_name' | 'note' | 'tay'>, ten: readonly string[]): string | null => m.tay?.trim() || ghiChuNguoiGo(m, ten) || null;
+/** Đợt 83b: TRONG tx, trước khi đợt mới dọn chữ gõ ở việc chính (`damBaoDong`): chữ đó đang là chữ của lần xử lý cũ thì chuyển vào `note`. Đề xuất còn chờ Head có lý do người gõ thì giữ lý do. */
+export function giuChuLanCu(studentId: number): void {
+  const m = db().prepare(LAN_VIEC_XONG_SQL('?')).get(studentId) as LanMoTa | undefined;
+  if (!m?.tay?.trim() || (m.status !== 'done' && ghiChuNguoiGo(m, viPhamXuLy(m.id).map((x) => x.ten)))) return;
+  db().prepare('UPDATE discipline_measures SET note = ? WHERE id = ?').run(m.tay, m.id);   // không đụng `updated_at`: `DE_XUAT_CUA_DONG_SQL` so cột này
+}
 /** Có phải đọc việc chính để biết quyền sửa mô tả không: null = khỏi đọc (sửa được) · 'khong' = không sửa được. */
 function xetMoTaLan(p: Principal, m: Pick<LanMoTa, 'id' | 'student_id' | 'status'>): { quan: boolean } | 'khong' | null {
   const quan = canManageDiscipline(p, m.student_id) || lamXuLyDuocGiao(p, m as any);
@@ -640,10 +654,11 @@ export function suaMoTaLan(p: Principal, measureId: number, body: { moTa?: unkno
   const vc = docViec('xu_ly', m.student_id);
   const note = moi ?? moTaTuDong((db().prepare('SELECT violation_id FROM measure_violations WHERE measure_id = ? ORDER BY violation_id').all(measureId) as any[]).map((x) => x.violation_id as number), m.kind, undefined, m.custom_name);
   tx(() => {
-    if (!db().prepare('UPDATE discipline_measures SET note = ?, updated_at = ? WHERE id = ? AND note IS ?').run(note, nowIso(), measureId, m.note).changes) throw conflict(CHAM);
     /* Việc Xử lý đang mở (đợt sau): dòng che là chữ của đợt đó — chỉ chốt dòng việc 'mo' để lần cũ đọc `note`. Đã khép: chữ che thuộc lần này (`MO_TA_TAY_SQL`) → dọn. */
     if (vc.mo) damBaoDong('xu_ly', m.student_id);
-    else {
+    /* `damBaoDong` có thể vừa chuyển chữ che vào `note` (`giuChuLanCu`). */
+    if (!db().prepare('UPDATE discipline_measures SET note = ?, updated_at = ? WHERE id = ? AND (note IS ? OR note = ?)').run(note, nowIso(), measureId, m.note, vc.mo ? m.tay : null).changes) throw conflict(CHAM);
+    if (!vc.mo) {
       if (m.tay != null && !db().prepare("DELETE FROM viec_mo_ta WHERE loai = 'xu_ly' AND ref_id = ? AND noi_dung = ?").run(m.student_id, m.tay).changes) throw conflict(CHAM);
       ghiLan('xu_ly', m.student_id, 'mo_ta', cu, moi, p.userId);
       baoSuaXong(vc, p, 'sửa mô tả');
@@ -828,8 +843,8 @@ export function nhapXuLy(p: Principal, studentId: number): { id: number } {
   const id = tx(() => {
     donNhapCu(studentId, p.userId, khoaTep);
     const em = emCua(studentId);
-    return Number(db().prepare(`INSERT INTO discipline_measures (student_id, cycle_id, class_id, kind, status, owner_user_id, created_at, created_by)
-      VALUES (?,?,?,?, 'nhap', ?,?,?)`).run(studentId, em.cycleId, em.lopId, em.keTiep.kind, p.userId, nowIso(), p.userId).lastInsertRowid);
+    return Number(db().prepare(`INSERT INTO discipline_measures (id, student_id, cycle_id, class_id, kind, status, owner_user_id, created_at, created_by)
+      VALUES (${SO_LAN_MOI},?,?,?,?, 'nhap', ?,?,?)`).run(studentId, em.cycleId, em.lopId, em.keTiep.kind, p.userId, nowIso(), p.userId).lastInsertRowid);
   });
   xoaTepSauGiaoDich(khoaTep);
   return { id };
@@ -1318,8 +1333,8 @@ export function deXuat(p: Principal, studentId: number, v: { kind?: unknown; cus
   const kq = tx(() => {
     donNhapCu(studentId, p.userId, khoaTep);
     const info = db().prepare(
-      `INSERT INTO discipline_measures (student_id, cycle_id, class_id, kind, custom_name, status, owner_user_id, note, created_at, created_by, mo_luc)
-       VALUES (?,?,?,?,?, 'nhap', ?,?,?,?,?)`,
+      `INSERT INTO discipline_measures (id, student_id, cycle_id, class_id, kind, custom_name, status, owner_user_id, note, created_at, created_by, mo_luc)
+       VALUES (${SO_LAN_MOI},?,?,?,?,?, 'nhap', ?,?,?,?,?)`,
     ).run(studentId, em.cycleId, em.lopId, kind, customName, p.userId, note, nowIso(), p.userId, v.taoMoi === true ? MO_LUC_GIU_CHO : kiemMoLuc(v.moLuc));
     const id = Number(info.lastInsertRowid);
     const link = db().prepare('INSERT INTO measure_violations (measure_id, violation_id, added_by, added_at) VALUES (?,?,?,?)');
@@ -1731,8 +1746,8 @@ function guiThayThe(p: Principal, m: any, hv: { student_code: string }, r: any, 
     const tepBo = d.tepBo === undefined ? tepCu : kiemTepBo(d.tepBo, d.moi);
     if (!db().prepare('UPDATE discipline_measures SET updated_at = ? WHERE id = ? AND COALESCE(updated_at, created_at) = ?').run(nowIso(), m.id, d.luc).changes) throw conflict(VUA_SUA);
     const id = Number(db().prepare(
-      `INSERT INTO discipline_measures (student_id, cycle_id, class_id, kind, custom_name, status, owner_user_id, note, performed_on, performed_by, performer_name, tep_bo,
-         created_at, created_by, updated_at, thay_cho, mo_luc) VALUES (?,?,?,?,?, 'cho_duyet', ?,?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO discipline_measures (id, student_id, cycle_id, class_id, kind, custom_name, status, owner_user_id, note, performed_on, performed_by, performer_name, tep_bo,
+         created_at, created_by, updated_at, thay_cho, mo_luc) VALUES (${SO_LAN_MOI},?,?,?,?,?, 'cho_duyet', ?,?,?,?,?,?,?,?,?,?,?)`,
     ).run(m.student_id, m.cycle_id, m.class_id, d.kind, d.customName, m.owner_user_id, d.note, d.performedOn, d.nguoi.by, d.nguoi.ten, ghiTepBo(tepBo),
       nowIso(), p.userId, nowIso(), m.id, m.mo_luc === MO_LUC_GIU_CHO ? MO_LUC_GIU_CHO : null).lastInsertRowid);
     const link = db().prepare('INSERT INTO measure_violations (measure_id, violation_id, added_by, added_at) VALUES (?,?,?,?)');

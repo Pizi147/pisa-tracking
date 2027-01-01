@@ -16,6 +16,7 @@ import { docViecMo, khoaTuyenCha, type LoaiGiao } from './giaoViec.ts';
 import { duocGiao } from './khungViec.ts';
 import { KHONG_XEM_TUYEN, docKhoaTuyen, kiemViecQuaTuyen, kiemXemTuyen, type KhoaTuyen } from '../yThuc/tuyen.ts';
 import { dangVietOTungGiu } from '../classes/baoCaoPh.ts';
+import { VAI_XEM_TD, cnTheoDoiBc } from '../classes/theoDoiBcPh.ts';
 import { requireViewStudent } from '../yThuc/access.ts';
 import { xemXuLy } from '../yThuc/xuLy.ts';
 import { gvDangXem, myWork, type WorkItem } from './mywork.ts';
@@ -281,7 +282,7 @@ function viecNguoiKhac(p: Principal, khoa: string): Dong {
   const d = dongDaXong(p, khoa);
   if (d) return { ...d, owner: d.nguoiXong ?? null, mine: d.ownerId === p.userId } as unknown as Dong;
   /* Đợt 63b: việc đang mở của người khác mà người xem không thấy → "ngoài phạm vi", không phải "không tìm thấy". Tra bằng góc Quản trị, chỉ khi mọi đường trên đã hết. */
-  const het = hetViecCham(p, khoa) ?? ((loi as HttpError | null)?.status === 403 ? loi : null);   // 404 của `gvDangXem` nói về người, không về việc
+  const het = hetViecCham(p, khoa) ?? hetDotBc(p, khoa) ?? ((loi as HttpError | null)?.status === 403 ? loi : null);   // 404 của `gvDangXem` nói về người, không về việc
   if (het) throw het;
   const qt = nguoiXemGoc(null);
   throw notFound(qt && qt !== p.userId && dongDangMo(loadPrincipal(qt), khoa, lop ? { chiLop: lop } : {}) ? NGOAI_PHAM_VI : 'Không tìm thấy việc.');
@@ -300,6 +301,16 @@ function dongDangMo(p: Principal, khoa: string, loc: Parameters<typeof myWork>[1
 }
 
 /** Đợt 61 ý 62: tin "Quá hạn chấm" cũ mở việc Nhập điểm không còn → nói lý do + lớp để mở. Người không xem được lớp: null (câu chung, không lộ gì). */
+/** Đợt 83b: link Báo cáo PH của đợt đã bỏ, đợt thêm đã xoá → nói đợt đã bỏ. Chỉ nói cho người xem được lớp (dòng theo dõi: chi nhánh). */
+function hetDotBc(p: Principal, khoa: string): HttpError | null {
+  const [, l, ma] = /^bc-ph:\d+:(\d+):(\S+)$/.exec(khoa) ?? [], lop = Number(l), [, cn, han] = /^bc-dot:(\d+):(\d{4}-\d{2}-\d{2}):/.exec(khoa) ?? [];
+  const BO = "(d.loai = 'bo' OR d.xoa_luc IS NOT NULL)";
+  if (cn) return cnTheoDoiBc(p, VAI_XEM_TD).includes(Number(cn))
+    && db().prepare(`SELECT 1 FROM bao_cao_ph_dot d JOIN classes c ON c.id = d.class_id WHERE c.branch_id = ? AND d.han = ? AND ${BO} LIMIT 1`).get(Number(cn), han) ? notFound('Đợt Báo cáo PH này đã bỏ.') : null;
+  if (!ma || !bangLop().has(lop) || !can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { classId: lop })) return null;
+  const x = db().prepare(`SELECT c.code FROM bao_cao_ph_dot d JOIN classes c ON c.id = d.class_id WHERE d.class_id = ?1 AND (d.ma = ?2 OR 'them:' || d.id = ?2) AND ${BO}`).get(lop, ma) as { code: string } | undefined;
+  return x ? loi(404, 'Đợt Báo cáo PH này của {lop} đã bỏ.', { lop: x.code }) : null;
+}
 function hetViecCham(p: Principal, khoa: string): HttpError | null {
   const [, l, bai, dot] = KHOA_CHAM_GIAO.exec(khoa) ?? [], lop = Number(l);
   if (!bangLop().has(lop) || !can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId: lop })) return null;

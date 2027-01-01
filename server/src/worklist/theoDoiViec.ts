@@ -341,7 +341,7 @@ export function trangThaiNhacNhieu(ds: readonly { loai: Exclude<LoaiNhac, 'no_ow
   const dongBc = cns.length ? dongTheoDoiBcPh(cns, today) : [];
   for (const { khoa } of bc) {
     const d = dongBc.find((x) => x.key === khoa);
-    kq.set(khoa, d?.thieu ? { han: d.han, pt: null, ptId: null, nhan: truongDongBc(d).statusLabel } : null);
+    kq.set(khoa, d?.thieu ? { han: d.han, pt: 'Admin', ptId: null, nhan: truongDongBc(d).statusLabel } : null);
   }
   /* Dòng có ghi đè (Khai bậc · Kỳ vọng · 4 dòng MT): gom theo (Head chi nhánh, nhóm Công việc) — một lớp thì chỉ lớp đó.
      ponytail: dòng MT theo HV đọc chi nhánh mỗi khoá một câu (`nguCanh`) — vài dòng theo dõi; gom một câu nếu có người theo dõi hàng chục dòng MT. */

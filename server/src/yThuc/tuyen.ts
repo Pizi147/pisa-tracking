@@ -41,7 +41,7 @@ import { CON_LAM, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
 import { HT_TAY_SQL, HT_VIEC_SQL, ganHtTuyen, type DongHt, type HtBuoc } from '../worklist/htBuoc.ts';
 import { DAU_ADMIN, DAU_GVCN } from '../worklist/tuyenLe.ts';
 import { HAN_TAY_BG_SQL } from '../worklist/khungViec.ts';
-import { caseCuaLuot, caseMoLo, caseTrongDong, chaChoKhung, chaCuaLuot, docChaCuaLuot, xemCaseHv, type ChaSos } from './sosCha.ts';
+import { caseCuaLuot, caseMoLo, caseTrongDong, chaChoKhung, chaCuaLuot, docChaCuaLuot, sosLuotSql, xemCaseHv, type ChaSos } from './sosCha.ts';
 import { CHU_VE_TAM } from './sosVeTam.ts';
 import { DOI_TUONG_BO, boThang, daChonBuoc, diemSosLuot, duocLamChon, type BuocXinBo } from './phoiHop.ts';
 import { listCases } from '../cases/cases.ts';
@@ -515,7 +515,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
   const rows = db().prepare(
     `SELECT x.id, x.attempt_id, x.kind, x.custom_name, x.status, x.performed_on, x.performed_by, x.note, x.created_at, x.updated_at, x.han_chon, x.pb_moc, x.phu_trach_id, x.preset,
             x.remove_reason_code, x.remove_reason_text, x.removed_at, x.removed_by, COALESCE(x.performer_name, pu.full_name) AS thuc_ten, ptu.full_name AS pt_ten,
-            a.attempt_no, a.class_id AS a_lop, COALESCE(a.kind, 'mock') AS a_kind, (SELECT MAX(c.sos_level) FROM sos_cases c WHERE c.attempt_id = x.attempt_id) AS sos, ${emCot()},
+            a.attempt_no, a.class_id AS a_lop, COALESCE(a.kind, 'mock') AS a_kind, ${sosLuotSql('a')} AS sos, ${emCot()},
             (SELECT json_array(vc.xong_luc, vc.xong_boi, vu.full_name) FROM viec_sos_cha vc LEFT JOIN users vu ON vu.id = vc.xong_boi WHERE vc.attempt_id = x.attempt_id AND vc.xong_luc IS NOT NULL) AS cha_xong,
             ${MP_JSON('mp.phoi_hop_id = x.id')} AS mp,
             ${BAO_PH_JSON('b.phoi_hop_id = x.id')} AS bp,

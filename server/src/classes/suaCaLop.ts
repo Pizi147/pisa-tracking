@@ -19,6 +19,7 @@ import { chayCoChup, daoDuoc, daoLai, luuGhiDao, type BanGhiDao } from '../platf
 import { isRatioCycle } from '../normal/regular.ts';
 import { cauEmailTrung, emailDangDung } from '../students/emailHocVien.ts';
 import { apMonDangKy, boMonThuong, duocDoiMon, type TomTatMon } from '../fasttrack/monDangKy.ts';
+import { xetDongTinGom } from '../platform/tinNghi.ts';
 import { trongLoTheoDoi } from '../worklist/giaoViec.ts';
 import { goTinVeBaoPh, veLeadBaoPh, viecBaoPhTheoLuat } from '../yThuc/baoPhTvv.ts';
 import { dauVaoCua, type DauVaoFt } from '../loTrinh/dauVao.ts';
@@ -445,6 +446,7 @@ export function luuSuaCaLop(p: Principal, classId: number, input: DauVao & { ide
       }
     }
     goDauTvv(dauTvv);
+    const doiTvv = dong.filter((d) => d.hoSo.consultantUserId !== undefined).map((d) => d.s.id as number); if (doiTvv.length) xetDongTinGom({ hv: doiTvv });
     for (const v of ve) veLeadBaoPh(v.ids, { id: v.tvv }, p.userId, 'hv');
     if (dong.some((x) => x.hoSo.consultantUserId && x.hoSo.consultantUserId !== x.s.consultant_user_id)) goTinVeBaoPh();
     });

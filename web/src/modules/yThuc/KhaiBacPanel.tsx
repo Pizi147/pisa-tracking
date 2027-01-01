@@ -102,7 +102,7 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
     setBusy(true); setLoiLuu(null);
     try {
       const body = { bac, thang: thang || undefined, ghiChu: ghiChu.trim() };
-      const kq = laSua ? await api.put<{ guiDuyet?: boolean; yeuCauId?: number }>(`/students/${studentId}/y-thuc/khai-bac`, { ...body, bacCu: d.khai?.bac, bacDangCo: d.bac })
+      const kq = laSua ? await api.put<{ guiDuyet?: boolean; yeuCauId?: number }>(`/students/${studentId}/y-thuc/khai-bac`, { ...body, bacCu: d.khai?.bac, bacDangCo: d.bac, thangCu: d.khai?.thang ?? null })
         : await api.post<{ guiDuyet?: boolean; yeuCauId?: number }>(`/students/${studentId}/y-thuc/khai-bac`, body);
       lamMoi();
       /* N70: máy chủ quyết áp ngay hay gửi duyệt (`guiDuyet`) — chữ báo theo đúng điều đã xảy ra. */

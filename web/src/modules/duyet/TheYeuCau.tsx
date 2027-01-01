@@ -169,12 +169,12 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
   }, 0);
   const dongO = (giu = false) => { setChuGiu(giu && o && chu.trim() !== chuGoc(o.loai) ? { loai: o.loai, chu } : null); setO(null); setLoiMay(null); traFocus(); };
 
-  const gui = async (duongDan: string, than: Record<string, unknown>, xongChu: string, put = false, phan?: PhanYc) => {
+  const gui = async (duongDan: string, than: Record<string, unknown>, xongChu: string, /** Sửa đề xuất (PUT): nội dung trước khi sửa, để Hoàn tác. */ cu?: Record<string, unknown>, phan?: PhanYc) => {
     if (busy) return;
     setBusy(true); setLoiMay(null);
     try {
       type Kq = { /** Đợt 62b: số phần còn chờ sau khi quyết một phần. */ con?: number; coTheHuy?: boolean; coTheHoanTac?: boolean; soLichSu?: number; viecSinh?: ViecSinh[] };
-      const kq = put ? await api.put<Kq>(duongDan, than) : await api.post<Kq>(duongDan, than);
+      const kq = cu ? await api.put<Kq>(duongDan, than) : await api.post<Kq>(duongDan, than);
       invalidate('/yeu-cau'); invalidate('/my-work'); invalidate('/cases'); invalidate('/tong-quan');
       /* UI-CON-LAI k3: quyết định CỦA CHÍNH MÌNH vừa bấm → Hoàn tác 5 s (đường "Huỷ quyết định" sẵn có — máy chủ kiểm lại quyền + trong ngày).
          Q-RL2c: theo cờ `coTheHuy` máy chủ trả về sau Duyệt / Từ chối (không danh sách loại cứng ở web). Sau 5 s: "Huỷ quyết định" ở Đã xử lý. */
@@ -185,6 +185,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
       else if (phan && kq?.con) toast.hoanTac(xongChu, () => { void hoanPhan(phan); }, { key: `yc-${yc.id}-${phan.ma}` });
       else if (huyDuoc) toast.hoanTac(xongChu, () => { void huy(); }, { key: `yc-${yc.id}` });
       else if (kq?.coTheHoanTac && /\/rut$/.test(duongDan)) toast.hoanTac(xongChu, () => { void boRut(); }, { key: `yc-rut-${yc.id}` });
+      else if (cu) toast.hoanTac(xongChu, () => { void veCu(duongDan, cu); }, { key: `yc-sua-${yc.id}` });
       else toast.push('ok', xongChu);
       setO(null); setOPhan(null); setChuGiu(null);
       setPhanGiu(({ [phan?.ma ?? '']: _bo, ...con }) => (phan ? con : {}));
@@ -236,10 +237,10 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
     if (o.loai === 'rut') return void gui(`/yeu-cau/${yc.id}/rut`, {}, t('Đã rút đề xuất'));
     if (o.loai === 'sua' && yc.loai === 'khong_theo_doi') {
       if (!lyDoKtd || (reasonNeedsText(lyDoKtd) && kiemGhiRoKhac(chu))) return;
-      return void gui(`/yeu-cau/${yc.id}`, { reasonCode: lyDoKtd, reasonText: reasonNeedsText(lyDoKtd) ? chu.trim() : undefined }, t('Đã lưu yêu cầu'), true);
+      return void gui(`/yeu-cau/${yc.id}`, { reasonCode: lyDoKtd, reasonText: reasonNeedsText(lyDoKtd) ? chu.trim() : undefined }, t('Đã lưu'), { reasonCode: yc.duLieu?.reasonCode, reasonText: yc.duLieu?.reasonText ?? undefined });
     }
     if (loiO(o)) return;   // K7-L16: thiếu chữ thì báo tại ô, không gửi lên
-    if (o.loai === 'sua') return void gui(`/yeu-cau/${yc.id}`, { note: chu.trim() }, t('Đã lưu đề xuất'), true);
+    if (o.loai === 'sua') return void gui(`/yeu-cau/${yc.id}`, { note: chu.trim() }, t('Đã lưu'), { note: chuGoc('sua') });
     if (o.loai === 'sua-tra-loi') return void gui(`/yeu-cau/${yc.id}/sua-tra-loi`, { traLoi: chu.trim() }, t('Đã sửa câu trả lời — giáo viên được báo'));
     if (o.loai === 'tu-choi') return void gui(`/yeu-cau/${yc.id}/tu-choi`, { lyDo: chu.trim() }, t('Đã từ chối — người gửi nhận lý do'));
     if (o.loai === 'tra-loi') return void gui(`/yeu-cau/${yc.id}/tra-loi`, { traLoi: chu.trim() }, t('Đã trả lời — giáo viên nhận câu trả lời'));
@@ -290,6 +291,17 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
     } catch (e: any) {
       toast.push('error', e instanceof ApiError ? e.message : t('Mất kết nối, chưa hoàn tác được. Kiểm tra mạng rồi bấm lại.'));
     }
+  }
+
+  /* Đợt 83b: hoàn tác lần sửa đề xuất, ghi lại nội dung trước khi sửa. */
+  async function veCu(duongDan: string, cu: Record<string, unknown>) {
+    const key = `yc-sua-${yc.id}`;
+    try {
+      await api.put(duongDan, cu);
+      invalidate('/yeu-cau'); invalidate('/my-work'); invalidate('/cases'); invalidate('/tong-quan');
+      toast.push('ok', t('Đã hoàn tác'), { key });
+      onXong(yc.id);
+    } catch (e: any) { toast.push('error', e instanceof ApiError ? e.message : t('Mất kết nối, chưa hoàn tác được. Kiểm tra mạng rồi bấm lại.'), { key }); }
   }
 
   const tt = nhanThe(yc);
@@ -370,7 +382,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
   const khung = (
     <KhungYeuCau yc={yc} chiDoc={chiDoc} cuoi={boKetQua ? null : loiKetQua(yc)}
       phan={phanYc(yc).length > 1 ? <PhanYeuCau ds={phanYc(yc)} lam={chiDoc ? undefined : { khoa: busy || !!khoa || !!o, o: oPhan, datO: datPhan, giu: phanGiu, hoanTac: (x) => void hoanPhan(x),
-        quyet: (x, dongY, lyDo) => void gui(`/yeu-cau/${yc.id}/phan`, { phan: x.ma, dongY, lyDo }, dongY ? t('Đồng ý bỏ: {ten}', { ten: x.ten }) : t('Từ chối: {ten}', { ten: x.ten }), false, x) }} /> : undefined}
+        quyet: (x, dongY, lyDo) => void gui(`/yeu-cau/${yc.id}/phan`, { phan: x.ma, dongY, lyDo }, dongY ? t('Đồng ý bỏ: {ten}', { ten: x.ten }) : t('Từ chối: {ten}', { ten: x.ten }), undefined, x) }} /> : undefined}
       canCu={yThuc && !chiDoc ? <KhoiDuyetYThuc measureId={yc.doiTuongId as number} /> : undefined}
       dn={coDau && coNut && yc.loai === 'lich_thi' ? <ONgay id={`${uid}-tuan`} kieu="tuan" value={tuan || null} onChange={setTuan} toiThieu={homNay} ariaLabel={t('Tuần Test mới')} /> : undefined}
       them={coNut && thuHoi && yc.duLieu?.daBaoPh === true ? (

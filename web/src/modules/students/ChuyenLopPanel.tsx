@@ -356,7 +356,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
       if (dx && duyet) {
         /* OV-7a: người gửi sửa thẻ Đề xuất còn chờ — cùng form, điền sẵn. */
         await api.put(`/yeu-cau/${duyet.id}`, { toClassId: toClassId ?? null, tuan: tuan || null, lyDo: lyDo.trim(), resetBac: oReset && resetBac });
-        xong(t('Đã lưu đề xuất'));
+        xongCoHoanTac(t('Đã lưu'), () => api.put(`/yeu-cau/${duyet.id}`, { toClassId: duyet.lopDichId ?? null, tuan: duyet.tuan || null, lyDo: duyet.lyDo ?? '', resetBac: !!duyet.resetBac }));
       } else if (dx) {
         await api.post(`/students/${studentId}/de-xuat-chuyen-lop`, { toClassId: toClassId ?? undefined, tuan: tuan || undefined, lyDo: lyDo.trim(), resetBac: oReset && resetBac });
         xong(t('Đã gửi đề xuất — Head sẽ xem trong Chờ duyệt'));
