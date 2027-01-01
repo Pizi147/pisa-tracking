@@ -33,7 +33,7 @@ const DEN: Mau = [0, 0, 0];
 /** Tiêu đề khối kỹ năng (VN / EN); lớp thường W = "PREP - WRITING TASK" một dòng. */
 const TEN_PHAN: Record<string, [string, string | null]> = {
   L: ['NGHE', 'LISTENING'], R: ['ĐỌC', 'READING'], W1: ['VIẾT 1', 'WRITING 1'], W2: ['VIẾT 2', 'WRITING 2'],
-  W: ['PREP - WRITING TASK', null], S: ['NÓI', 'SPEAKING'], P: ['PHÁT ÂM', 'PRONUNCIATION'],
+  W: ['PREP - WRITING TASK', null], 'G+V': ['PREP - WRITING TASK', null], S: ['NÓI', 'SPEAKING'], P: ['PHÁT ÂM', 'PRONUNCIATION'],
 };
 /** Hai nhóm phần chung: chữ in hoa như mẫu (dữ liệu tiêu chí giữ chữ thường cho web). */
 const NHOM_CHUNG: [string, string][] = [['I. TRÁCH NHIỆM HỌC TẬP CỦA HỌC VIÊN', 'LEARNING PROFILE'], ['II. THÁI ĐỘ HỌC TẬP', 'LEARNING ATTITUDE']];

@@ -298,7 +298,7 @@ function DaiDungHan({ id, cs, ky, phamVi }: { id: number; cs: ApiCs; ky: string;
   ];
   return (
     <DaiChiSoMong nhan={nhanDai} className="dai-cs-2nhom">
-      {nhom(t('Việc'), 'viec-dung-han', t('PA'), d?.viecDungHan)}
+      {nhom(t('Việc'), 'viec-dung-han', t('việc'), d?.viecDungHan)}
       {nhom(t('Chấm Test'), 'cham-diem', t('bài'), d?.diemDungHan)}
     </DaiChiSoMong>
   );

@@ -30,7 +30,7 @@ export async function runPrDot80bTests(t: any) {
   });
 
   /* ================================================================ Câu 10 */
-  await checkAsync('D80b-10 · Bảng vận hành ghi đơn vị "PA, bài" ở thẻ số và nhãn cột, không còn gọi là "việc"', async () => {
+  await checkAsync('D80b-10 · Bảng vận hành ghi đơn vị "việc, bài" (Đợt 81c) ở thẻ số và nhãn cột, không gọi trống là "việc"', async () => {
     const khoang = { kieu: 'tuy-chon', tu: '2026-12-21', den: '2027-01-03' };
     const data = { cn: 1, tenChiNhanh: 'Monbay', tu: khoang.tu, den: khoang.den, homNay: '2026-12-30',
       hang: [{ id: 1, ten: 'GV Một Giả', laGv: true, vai: { GV: { dung: 0, muon: 0, chua: 1, quaHan: 3, nhom: { ...d.nhomRong(), 'case-hoc-thuat': { chua: 3, quaHan: 3 } } } } }],
@@ -38,14 +38,14 @@ export async function runPrDot80bTests(t: any) {
     const g = await moDomGia(`export { BangVanHanh } from './modules/phanTich/BangVanHanh.tsx';`, { api: (_m: any, url: string) => (url.startsWith('/phan-tich/van-hanh') ? data : TREO) } as any);
     await g.ve('BangVanHanh', { branchId: 1, khoang });
     const chu = g.chu() as string;
-    assert(/3PA, bài/.test(chu.replace(/\s*3\s*PA/g, '3PA')), `thẻ số: ${chu.slice(0, 500)}`);
-    assert((chu.match(/PA, bài/g) ?? []).length >= 4, `hai thẻ + nhãn cột: ${chu.slice(0, 900)}`);
-    assert(!/3\s*việc/.test(chu), 'còn ghi "3 việc"');
+    assert(/3\s*việc, bài/.test(chu), `thẻ số: ${chu.slice(0, 500)}`);
+    assert((chu.match(/việc, bài/g) ?? []).length >= 4, `hai thẻ + nhãn cột: ${chu.slice(0, 900)}`);
+    assert(!/3\s*việc(?!, bài)/.test(chu), 'còn ghi "3 việc"');
     await g.het();
   });
-  check('D80b-10b · Hồ sơ GV: dải "Đúng hạn trong kỳ" ghi PA / bài ở nhãn Quá hạn; tab Việc & Case ghi "việc"', () => {
+  check('D80b-10b · Hồ sơ GV: dải "Đúng hạn trong kỳ" ghi việc / bài (Đợt 81c) ở nhãn Quá hạn; tab Việc & Case ghi "việc"', () => {
     const s = doc('web/src/modules/giaoVien/HoSoGiaoVienPage.tsx');
-    assert(/nhan=\{`\$\{t\('Quá hạn'\)\} · \$\{dv\}`\}/.test(s) && /'viec-dung-han', t\('PA'\)/.test(s) && /'cham-diem', t\('bài'\)/.test(s), 'dải Đúng hạn');
+    assert(/nhan=\{`\$\{t\('Quá hạn'\)\} · \$\{dv\}`\}/.test(s) && /'viec-dung-han', t\('việc'\)/.test(s) && /'cham-diem', t\('bài'\)/.test(s), 'dải Đúng hạn');
     assert(/key: 'qh', nhan: t\('Quá hạn'\), dv: t\('việc'\)/.test(s), 'bảng Việc đang tồn');
   });
 

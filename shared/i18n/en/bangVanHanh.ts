@@ -21,7 +21,6 @@ export const EN_BANG_VAN_HANH = {
   'trong khung': 'in period',
   'xong {ngay}': 'done {ngay}',
   '{n} chưa có người giữ': '{n} with no owner',
-  '{n} PA, bài · {g} người': '{n} actions, papers · {g} people',
   '{ten} — tách {n} vai': '{ten} — split into {n} roles',
   'Đang tải Bảng vận hành': 'Loading the operations board',
   'đang giảm dần': 'descending',

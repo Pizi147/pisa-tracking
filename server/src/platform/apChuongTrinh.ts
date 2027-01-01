@@ -24,6 +24,24 @@ import { addDays, loi, notFound } from '../util.ts';
  * Mỗi lần lưu ghi một bản đảo (`ghi_dao` loại `sua_ct`): Hoàn tác trả đúng từng dòng.
  */
 export type CauHinhCt = { weeks: number | null; lap: number | null; nguong: number | null; bai: readonly BaiTest[]; tenLap: string | null };
+/** Cấu hình đang có của một chương trình (dòng `programmes`). */
+export function cauHinhCt(conn: any, had: any): CauHinhCt {
+  const moc = new Map((conn.prepare('SELECT kind, study_week FROM programme_checkpoints WHERE programme_code = ?').all(had.code) as any[]).map((r) => [r.kind as string, r.study_week as number]));
+  const bt = docBaiTest(had.bai_test), tuan = kieuMoc(had.lap_moi_tuan) === 'tuan' && had.weeks;
+  return { weeks: had.weeks ?? null, lap: had.lap_moi_tuan ?? null, nguong: had.nguong_dat ?? null, bai: tuan ? dsBai(bt, moc.get('progress'), moc.get('final') ?? had.weeks) : [], tenLap: bt.lap };
+}
+export const chuBai = (bai: readonly BaiTest[]): string => bai.map((b) => `${b.ten} tuần ${b.tuan}`).join(', ');
+export const boMonHien = (conn: any, code: string): string[] =>
+  (conn.prepare('SELECT skill FROM programme_skills WHERE programme_code = ? ORDER BY seq, skill').all(code) as any[]).map((x) => x.skill as string);
+/** Đợt 81c (N598): mọi ô của màn Chương trình lúc này, để nhật ký Sửa và Hoàn tác so trước / sau bằng một nguồn. */
+export function anhCt(conn: any, code: string): Record<string, unknown> {
+  const r = conn.prepare('SELECT * FROM programmes WHERE code = ?').get(code) as any, c = cauHinhCt(conn, r);
+  return { name: r.name, mon: boMonHien(conn, code), weeks: c.weeks, lapMoiTuan: c.lap, bai: chuBai(c.bai) || null, tenLap: c.tenLap, nguongDat: c.nguong, baoCaoPhTu: r.bao_cao_ph_tu ?? null, status: r.status };
+}
+export function khacAnhCt(truoc: Record<string, unknown>, sau: Record<string, unknown>): { before: Record<string, unknown>; after: Record<string, unknown> } {
+  const doi = Object.keys(sau).filter((k) => JSON.stringify(truoc[k]) !== JSON.stringify(sau[k]));
+  return { before: Object.fromEntries(doi.map((k) => [k, truoc[k]])), after: Object.fromEntries(doi.map((k) => [k, sau[k]])) };
+}
 /** Ô ở màn Chương trình: Độ dài · Mốc Test · Đạt từ. Mỗi hộp chỉ áp đúng ô của nó cho lớp đang chạy. */
 export type NhomO = 'so-tuan' | 'moc' | 'nguong';
 export type KieuMoc = 'khong' | 'lap' | 'tuan';
@@ -209,9 +227,13 @@ function hoanTacGop(p: Principal, daoVao: unknown): { ok: true; code: string } {
       if (coDiemSau() || coBaiSau()) throw loi(409, DA_DOI_SAU);
       conn.pragma('defer_foreign_keys = ON');
       clearScoringModeCache();
+      const truoc = anhCt(conn, code);
       daoLai(conn, g, p.userId);
       for (const id of lop) if (luot.length) ghiSoTheoLop(id);
-      writeAudit({ actorUserId: p.userId, action: 'programme_undone', entityType: 'programmes', entityLabel: code });
+      /* Đợt 81c (N598): ghi rõ trả ô nào về đâu. Chưa ai sửa gì từ lần lưu đó nên "Áp cho" là của dòng Sửa mới nhất. */
+      const apCho = (conn.prepare(`SELECT json_extract(after_json, '$.apCho') AS a FROM audit_logs WHERE entity_type = 'programmes' AND entity_label = ? AND action = 'programme_updated' ORDER BY id DESC LIMIT 1`).get(code) as any)?.a;
+      const { before, after } = khacAnhCt(truoc, anhCt(conn, code));
+      writeAudit({ actorUserId: p.userId, action: 'programme_undone', entityType: 'programmes', entityLabel: code, before, after: { ...after, ...(apCho ? { apCho } : {}) } });
     });
   } catch (e: any) {
     if (/constraint/i.test(String(e?.code ?? '') + String(e?.message ?? ''))) throw loi(409, DA_DOI_SAU);   // bài vừa thêm đã có người ghi gì vào

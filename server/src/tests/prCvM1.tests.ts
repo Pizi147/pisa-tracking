@@ -129,7 +129,7 @@ export async function runPrCvM1Tests(t: YThucTestKit) {
     assert(ten({ group: 'yt_thuc_hien' }) === 'Thực hiện xử lý' && ten({ group: 'yt_tra_lai' }) === 'Sửa vi phạm' && ten({ group: 'meeting_ket_qua' }) === 'Kết quả meeting với HV' && ten({ group: 'meeting_ket_qua', xuLyId: 1 }) === 'Kết quả meeting với PH'
       && ten({ group: 'bao_ph_yt', nhomChuyenLop: { lopId: 1 } }) === 'Trao đổi với PH' && ten({ group: 'bao_ph_yt' }) === null && ten({ group: 'cause' }) === null, 'tên ngắn');
     assert(d.kyHieuKyNang('FT', 'listening', 'writing1', 'writing2', 'speaking').join(' ') === 'L W S', 'FT: W1 / W2 → W');
-    assert(d.kyHieuKyNang('FOU', 'writing', 'speaking').join(' ') === 'G S' && d.kyHieuKyNang('PET', 'listening_speaking').join(' ') === 'L S' && !d.kyHieuKyNang('PRE', 'tong_hop').length, 'FOU G · môn gộp · Tổng hợp');
+    assert(d.kyHieuKyNang('FOU', 'writing', 'speaking').join(' ') === 'G+V P' /* Đợt 81c: tên môn như bảng điểm */ && d.kyHieuKyNang('PET', 'listening_speaking').join(' ') === 'L S' && !d.kyHieuKyNang('PRE', 'tong_hop').length, 'FOU G+V, P · môn gộp · Tổng hợp');
     assert(mywork.GROUP_META.ky_vong_dau_ra.label === 'Xét kỳ vọng sau lên FT' && mywork.GROUP_META.yt_thuc_hien.label === 'Thực hiện xử lý' && mywork.GROUP_META.yt_tra_lai.label === 'Sửa vi phạm', 'tên loại việc');
   });
 

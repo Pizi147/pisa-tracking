@@ -275,20 +275,26 @@ export function tenMonNgan(ct: string | null | undefined, o: string): string {
   return TEN_MON_RIENG[programmeOf(ct) ?? '']?.[k]?.ngan ?? SKILL_SHORT[k] ?? (laMonRieng(o) ? o.slice(2) : o);
 }
 /**
- * CV-M1 (N109 ①, chủ SP 01/12): ô kỹ năng trên dòng Công việc — MỘT bộ viết tắt L · R · W · S · G (W1 / W2 → W; FOU Grammar + Vocabulary → G,
- * Pronunciation → S; môn gộp L+S / R+W → hai ô). Môn khác (Tổng hợp) không có ô. Nhiều môn: bỏ trùng, giữ thứ tự vào.
+ * CV-M1 (N109 ①, chủ SP 01/12): ô kỹ năng trên dòng Công việc — MỘT bộ viết tắt L · R · W · S (việc Case: W1 / W2 → W; môn gộp L+S / R+W → hai ô).
+ * Đợt 81c (N598): FOU ghi tên môn của chương trình như bảng điểm (G+V, P). Môn khác (Tổng hợp) không có ô. Nhiều môn: bỏ trùng, xếp theo `THU_KY_HIEU`.
  */
 const KY_HIEU: Record<string, string> = { listening: 'L', reading: 'R', writing: 'W', writing1: 'W', writing2: 'W', speaking: 'S' };
-export function kyHieuKyNang(ct: string | null | undefined, ...mon: string[]): string[] {
+export const kyHieuKyNang = (ct: string | null | undefined, ...mon: string[]): string[] => xepKyHieu(ct, mon, 'W');
+/** Đợt 81c (N598): việc Nhập điểm ghi đúng bài phải chấm, W1 và W2 là hai bài. */
+export const kyHieuCham = (ct: string | null | undefined, ...mon: string[]): string[] => xepKyHieu(ct, mon, null);
+function xepKyHieu(ct: string | null | undefined, mon: string[], w12: string | null): string[] {
   const ra = mon.flatMap((o) => { const k = oChuan(o); return MON_GOP[k] ?? [k]; })
-    .map((k) => (k === 'writing' && programmeOf(ct) === 'FOU' ? 'G' : laMonRieng(k) ? tenMonNgan(ct, k) : KY_HIEU[k])).filter((x): x is string => !!x);
+    .map((k) => (w12 && (k === 'writing1' || k === 'writing2') ? w12 : KY_HIEU[k] || laMonRieng(k) ? tenMonNgan(ct, k) : null)).filter((x): x is string => !!x);
   /* CV-4 (chủ SP 01/12 "L R" — ô kỹ năng một thứ tự): theo thứ tự chuẩn, không theo thứ tự môn còn thiếu. */
   /* Đợt 50a: môn tự đặt ghi tên môn, đứng sau các ký hiệu, giữ thứ tự vào. */
-  const thu = (x: string) => { const i = THU_KY_HIEU.indexOf(x); return i < 0 ? THU_KY_HIEU.length : i; };
-  return [...new Set(ra)].sort((a, b) => thu(a) - thu(b));
+  return sapKyHieu(ra);
 }
-const THU_KY_HIEU = ['L', 'R', 'W', 'G', 'S'];
-const TEN_KY_HIEU: Record<string, string> = { L: 'Listening', R: 'Reading', W: 'Writing', G: 'Grammar', S: 'Speaking' };
+export function sapKyHieu(ds: readonly string[]): string[] {
+  const thu = (x: string) => { const i = THU_KY_HIEU.indexOf(x); return i < 0 ? THU_KY_HIEU.length : i; };
+  return [...new Set(ds)].sort((a, b) => thu(a) - thu(b));
+}
+const THU_KY_HIEU = ['L', 'R', 'W', 'W1', 'W2', 'G+V', 'S', 'P'];
+const TEN_KY_HIEU: Record<string, string> = { L: 'Listening', R: 'Reading', W: 'Writing', W1: 'Writing Task 1', W2: 'Writing Task 2', 'G+V': 'Grammar + Vocabulary', S: 'Speaking', P: 'Pronunciation' };
 /**
  * Chủ SP 08/12 (khung lô Case): tên kỹ năng của MỘT việc Case — `kn` (môn, chỉ Mô tả Case có) hoặc ô kỹ năng `kyNang` (mọi việc Case: Kết quả PA, Phương án,
  * Mini Test…). `ngan`: ký hiệu "R" / "L R" cho chip. null khi việc không có kỹ năng (Case Tổng hợp).
