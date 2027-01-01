@@ -855,6 +855,12 @@ export function docListAttempts(p: Principal, f: AttemptFilters = {}): (() => un
   return [() => listAttempts(p, f), ...docBundle(() => rows().map((r) => r.id)),
     () => { const lop = rows().map((r) => r.class_id).filter((id): id is number => id !== null); if (lop.length) phanCongDangHieuLuc([...new Set(lop)], demoToday()); }];
 }
+/** Đợt 86: câu của `listAttempts` cho Công việc (khai kèm chính `listAttempts`), thêm hai câu vòng lặp hỏi ở dòng đầu: người giữ ô, việc MT của người xem. */
+export function docLuotCongViec(p: Principal, f: AttemptFilters): (() => unknown)[] {
+  const rows = () => dongLuot(p, f).rows ?? [];
+  return [...docListAttempts(p, f).slice(1), () => { const lop = rows().map((r) => r.class_id).filter((id): id is number => id !== null); if (lop.length) nguoiGiuO(lop, demoToday()); },
+    () => { const r = rows()[0]; if (r) choSuaLichTest(p, { classId: r.class_id }, r.student_id); }];
+}
 /** Danh sách lượt theo bộ lọc; `rows: null` = khỏi đọc. */
 function dongLuot(p: Principal, f: AttemptFilters): { rows: any[] | null; scopeEmpty: boolean } {
   const scope = f.phamViLich ? scopeLichTest(p) : f.phamViCham ? scopeXemLuotCham(p) : themLopCu(p, scopeFor(p, PERMISSIONS.ATTEMPT_VIEW));   // VAI-0: khối quá hạn Lịch Test cùng phạm vi hàng lớp   // N71 · Q2: + lớp GV cũ còn bài chưa chấm

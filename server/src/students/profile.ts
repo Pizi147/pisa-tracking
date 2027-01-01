@@ -543,6 +543,7 @@ function dongThongTin(i: {
 
 export function studentProfile(p: Principal, studentId: number, wantCycleId?: number | null, attemptId?: number | null) {
   const conn = db();
+  docTruoc([() => dongHocVien(studentId), () => napTruocPhamVi([studentId])]);   // Đợt 86: phạm vi của HV đi cùng dòng HV, khỏi ba lượt kiểm quyền
   const s = dongHocVien(studentId);
   if (!s) throw notFound('Không tìm thấy học viên');
   require_(p, PERMISSIONS.STUDENT_VIEW, { studentId }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
@@ -562,7 +563,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   const docDeXuat = () => conn.prepare(`SELECT id, nguoi_xin, ly_do, du_lieu FROM yeu_cau_duyet
         WHERE loai = 'sua_thong_tin' AND doi_tuong_loai = 'student:target' AND doi_tuong_id = ? AND trang_thai = 'cho' ORDER BY id DESC LIMIT 1`).get(studentId) as any;
   const docYThuc = () => (xemYThucHv(p, studentId) ? trangThaiYThuc([studentId], demoToday()).get(studentId) ?? null : null);
-  docTruoc([() => cyclesOf(studentId), docGhiDanh, () => s.consultant_user_id && docTvv(), docDeXuat, () => khoangTamDung([studentId]), () => napTruocPhamVi([studentId])]);
+  docTruoc([() => cyclesOf(studentId), docGhiDanh, () => s.consultant_user_id && docTvv(), docDeXuat, () => khoangTamDung([studentId])]);
 
   const allCycles = cyclesOf(studentId);
   /* N198: nhãn lộ trình FT theo thứ tự cùng loại (đếm trên danh sách đã nạp, không thêm câu). */
@@ -687,7 +688,9 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   const cuaCase = (fn: (ids: readonly number[]) => unknown) => () => fn(docCase().map((c) => c.id as number));
   /** Đợt 44: nút "+ MT" ở thẻ Điểm — cùng luật máy chủ `xepMoi`, lộ trình Fast Track đang chạy. */
   const xepMt = () => !!selected?.route && selected.status === 'active' && !s.archived_at && choSuaLichTest(p, { classId: activeClassOf(studentId), studentId });
-  docTruoc([docLuot, xepMt, docCase, cuaLuot(docCaseCuaLuot), cuaLuot(docLich), cuaLuot(diemCuaLuot),
+  /** Lượt có kỹ năng từng dời do vắng, đúng thứ tự `lichCua` bên dưới. */
+  const coVang = (lich: readonly any[]) => [...new Set(lich.map((r) => r.attempt_id as number))].filter((id) => lich.some((r) => r.attempt_id === id && r.absence_move_count > 0));
+  docTruoc([docLuot, xepMt, docCase, cuaLuot(docCaseCuaLuot), cuaLuot((ids) => tuanVangCu(coVang(docLich(ids)))), cuaLuot(diemCuaLuot),
     () => { for (const a of docLuot()) if (chamTyLe(a, ctCuaLuot({ ...a, cy_programme_code: selected!.programme_code }))) docDiemTyLe(a.id); }, docYThuc, docTvvChon, () => daiHocVien(p, studentId), docGv, docLopTruoc, docNhapThiThat, docSauThi, docBuocTiep, docLopHoc, docCuoiKhoa, () => xemCase && miniTestCuaHocVien([studentId]), () => selected?.start_period_id && tuanTheoId([selected.start_period_id]),
     () => selected?.route && docThiThatTruoc(), () => selected && targetRevisions(selected.id), cuaCase(docDiemTuCham), cuaCase(docDaiPa), cuaCase(docMocPa),
     ...docBangKyNang(p, studentId, selected?.id ?? null), ...docTrangThai([studentId]).map((f) => () => { if (xemYThucHv(p, studentId)) f(); }), ...docCk, tuanCuoi, ...(s.status === 'active' ? docViecCuaHocVien(p, studentId, current?.class_id ?? null) : [])]);
@@ -722,7 +725,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
 
   /* UI-HO-SO-HV (LUAT-NX-MT 7.4): tuần cũ của kỹ năng đã dời do vắng — ô điểm / hành trình ghi "vắng W3 SEP" (`chuDoiVang`). Một câu cho mọi lượt. */
   const vangCu = new Map<number, Record<string, string>>();
-  for (const [k, v] of tuanVangCu([...lichCua].filter(([, r]) => r.some((x) => x.absence_move_count > 0)).map(([id]) => id))) {   // chỉ lượt có kỹ năng từng dời — không thêm câu cho em không vắng
+  for (const [k, v] of tuanVangCu(coVang([...lichCua.values()].flat()))) {   // chỉ lượt có kỹ năng từng dời — không thêm câu cho em không vắng
     const id = k.split(':', 1)[0], kn = k.slice(id.length + 1);   // môn tự đặt `m:<tên>` có dấu ":"
     vangCu.set(Number(id), { ...(vangCu.get(Number(id)) ?? {}), [kn]: v });
   }
@@ -968,13 +971,15 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     /* PR-KV: BE/ELE — gợi ý kỳ vọng đầu ra theo MT0 (điền sẵn kỹ năng ở "Không đạt"), cùng hàm với panel cả lớp. */
     const kem = (r: any, x: EmCuoiKhoa | null, daChuyen: boolean) => {
       if (!x) return null;
-      const kyVongMt0 = ['FOU', 'BE', 'ELE'].includes(r.programme_code) ? mt0TheoLop([{ sid: studentId, lop: r.class_id, ct: r.programme_code }]).get(studentId)?.goiY ?? null : null;
+      const mt0 = () => mt0TheoLop([{ sid: studentId, lop: r.class_id, ct: r.programme_code }]), coKyVong = ['FOU', 'BE', 'ELE'].includes(r.programme_code);
+      if (coKyVong) docTruoc([mt0, () => emLenFtTu(studentId, r.class_id)]);   // Đợt 86: hai câu không chờ nhau
+      const kyVongMt0 = coKyVong ? mt0().get(studentId)?.goiY ?? null : null;
       return {
       ...x, ct: r.programme_code ?? null, lop: r.code ?? null, daChuyen, kyVongMt0,
       /* KY-VONG-MT0 (chủ SP 14/11): MT0 đạt mốc, QL chưa chốt → hộp Kết luận khoá ghi "Đạt" (cùng `emKyVong`). */
       ketLuanFt: ketLuanKyVong(x.ketLuanFt, kyVongMt0),
       /* OV-11d (HV-17): dòng Kết quả đầu ra chỉ cho em có lệnh / lộ trình Lên FT từ lớp này (cùng nguồn `ghiKetLuanFt`) — kể cả Final chưa có điểm. */
-      lenFt: ['FOU', 'BE', 'ELE'].includes(r.programme_code) && emLenFtTu(studentId, r.class_id),
+      lenFt: coKyVong && emLenFtTu(studentId, r.class_id),
       };
     };
     /* OV-6b2: lớp liên tục không có Cuối khoá. */

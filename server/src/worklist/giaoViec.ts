@@ -14,7 +14,7 @@
  *    `nguon`: gvcn · tvv (mặc định theo vai — đổi GVCN / TVV thì chuyển theo) · gv_ghi · head (mặc định, không chuyển) · tay (người dùng / người giao).
  *  · Lịch sử: `viec_giao_lan` (người, theo dõi, phần Meeting) + `viec_han_lan` (hạn — bảng sẵn có). Xoá dòng việc → `donViec` (id được dùng lại).
  */
-import { DS_JSON, db, docKhiMo, docNho, docTruocGhi, docTruocSauCong, tx } from '../db.ts';
+import { DS_JSON, db, docKhiMo, docNho, docTruoc, docTruocGhi, docTruocSauCong, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import type { LoaiNhanTin } from '../classes/lienPhongBan.ts';
 import { chuHeThong, PERMISSIONS, TASK_PROGRESS_LABEL, laMeetingCx, laViecTvvBaoPh, tenHop, loaiBaoPh, nguonBaoPh, type TaskProgress, duongHoSoHocVien, hanBaoPhHieuLuc, ngayNgan, hanPhanMeeting, hanPhoiHop, ngayTheoGioVN, nhanLoaiXuLy, nhomChuyenLopCua, anQuaHan30, quaHanBaoPh, tenViec, laChoXuLy, hanThucHienTuMoc, nhanDotNgan } from '../../../shared/domain/index.ts';
@@ -764,6 +764,8 @@ function requireDoc(p: Principal, v: Viec): void {
 export const docDuoc = (p: Principal, v: Viec): boolean => { try { requireDoc(p, v); return true; } catch { return false; } };
 /** N194: bình luận của việc — cổng đọc = `requireDoc`; `them()` (chỉ khi gửi) = phụ trách · người giao · theo dõi mặc định (dòng theo dõi do `baoTheoDoiLo` đọc). */
 export function docViecBinhLuan(p: Principal | null, loai: LoaiGiao, id: number) {
+  /* Đợt 86: các câu kiểm quyền không chờ nhau đi chung lượt. */
+  if (p && loai === 'bao_ph') docTruoc([() => requireDoc(p, docViec(loai, id)), () => { const r = dongViecBaoPh(id); if (r) napTruocPhamVi([r.student_id]); }, () => dongViecBaoPh(id)?.tvv && vaiTvvConHieuLuc()]);
   const v = docViec(loai, id);
   if (p) requireDoc(p, v);   // N220: null = người được mở bình luận nhờ hệ việc (kiểm ở `congBinhLuan`)
   return { tieuDe: v.tieuDe, studentId: v.studentId, pt: v.phuTrach, cn: () => v.branchId, damBao: () => { if (v.mo) damBaoDong(loai, id); }, them: () => [...v.phuTrach, ...themMacDinh(v), ...(v.row.giao_boi ? [v.row.giao_boi as number] : [])],

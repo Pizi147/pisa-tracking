@@ -12,7 +12,7 @@
  */
 import { KHOA_TU_DUYET } from '../migrate/prDot10Han.ts';
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
-import { db, docTruoc } from '../db.ts';
+import { db, docTruoc, docTruocSauCong } from '../db.ts';
 import { BUOC_CL, tenBuocTuyen } from '../../../shared/domain/tenBuoc.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
 import { daQuaHan, soHanGio } from '../../../shared/domain/hienThiNgay.ts';
@@ -1240,7 +1240,12 @@ export const dungTuyen = (p: Principal, k: KhoaTuyen): Tuyen => motTuyen(p, tuye
  * CHỈ đường đọc này: mở việc của bước (`tuyenXem`), theo dõi, bình luận, tệp vẫn theo cổng cũ.
  */
 export function xemTuyen(p: Principal, k: KhoaTuyen): Tuyen {
-  const t = themViecCon(dungLo([k]), p.userId)[0];
+  const doc = () => themViecCon(dungLo([k]), p.userId)[0];
+  /* Đợt 86: qua cổng rồi thì các câu của việc chính, Case đi chung lượt (như panel Trao đổi với PH); tuyến đã dựng ở cổng dùng luôn. */
+  let t: TuyenNoi | undefined;
+  if (k.loai === 'phoi_hop') docTruocSauCong(() => { const x = doc(); if (!x || !xemKhung(p, x)) throw notFound(KHONG_XEM_TUYEN); t = x; },
+    () => (t?.em ? [() => kemCha(p, t!), ...docTuyen(p, k, t.em.id).slice(1)] : []));
+  t ??= doc();
   if (t && xemKhung(p, t)) return motTuyen(p, t);
   if (t && (giuNhanThongTin(p, k) || dangDayLopDen(p, k))) return tienTrinh(p, t);
   throw notFound(KHONG_XEM_TUYEN);

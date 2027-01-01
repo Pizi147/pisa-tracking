@@ -5,7 +5,7 @@
  * File = ảnh lúc bấm xuất (điểm sống đọc lúc đó). Không đánh dấu "đã xuất". Quyền: QL · Admin · TVV (+ QT) ở chi nhánh lớp.
  * Turso: một lớp ≈ 5 + số phần có điểm câu; nhiều lớp đọc theo lô (em, bản ghi, GV một câu mỗi loại; điểm FT một câu mỗi kỹ năng, lớp thường mỗi lớp).
  */
-import { DS_JSON, db, docGoi, docNho, theoLoJson } from '../db.ts';
+import { DS_JSON, db, docGoi, docNho, docTruoc, theoLoJson } from '../db.ts';
 import { soTenViet } from '../../../shared/domain/tenViet.ts';
 import { demoToday } from '../demoConfig.ts';
 import { lopConViec, lopDayDu, type Principal } from '../permissions.ts';
@@ -98,21 +98,23 @@ function tenSheet(goc: string, daDung: Set<string>): string {
 /** `khongDiem` (chủ SP 28/11): người xuất chọn bỏ điểm cả tệp — mọi ô điểm trống. */
 type Viec = { c: LopBc; d: DotBc; bo: readonly PhanBc[]; em: Em[]; tenSheet: string; khongDiem?: boolean };
 
+/** Ghi danh của em cần Báo cáo PH ở các lớp.
+ *  TOC-DO-2511c: nhớ trong request — Tổng quan kèm "Của tôi" (Admin) gọi hai lượt Công việc cùng câu (dòng chỉ đọc). Đợt 48 lượt 2: nhớ theo LỚP — một màn hỏi hai tập
+ *  lớp gần trùng nhau (Công việc "Tất cả", Hồ sơ Lớp) thì lần sau chỉ đọc lớp còn thiếu. */
+const docEmBc = (classIds: readonly number[]) => nhoTheoId<any>('em-dot-bc:', [...classIds], (thieu) => {
+  const m = new Map<number, any[]>();
+  theoLoJson(thieu, (json) => { for (const r of docGoi(
+    `SELECT e.class_id, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den, ${COT_BAI_ROI('e')} AS bai, ${COT_KET_THUC('s', 'e')} AS kt, ${COT_BO_EM('s', 'e')} AS bo, ${COT_MON_EM('e')} AS mon, ${COT_MOI_FT('e')},
+            s.id, s.full_name
+       FROM enrollments e JOIN students s ON s.id = e.student_id
+      WHERE e.class_id IN (${DS_JSON}) AND ${HV_DANG_HOC_SQL('s')} AND e.status != 'withdrawn' ORDER BY s.id`,
+    ['class_id', 'tu', 'den', 'bai', 'kt', 'bo', 'mon', 'ft', 'nghi', 'ghi', 'id', 'full_name'], json)) (m.get(r.class_id) ?? m.set(r.class_id, []).get(r.class_id)!).push(r); });
+  return m;
+});
 /** Em của nhiều (lớp, đợt) — MỘT câu ghi danh; cùng luật `emCuaDot` (phủ ngày mốc, em đang học; BO-BAO-CAO-PH: em đã bỏ đợt đó không có). */
 function emTheoLo(ds: readonly { c: LopBc; d: DotBc }[], homNay: string): Map<string, Em[]> {
   const out = new Map<string, Em[]>();
-  /* TOC-DO-2511c: nhớ trong request — Tổng quan kèm "Của tôi" (Admin) gọi hai lượt Công việc cùng câu (dòng chỉ đọc). Đợt 48 lượt 2: nhớ theo LỚP — một màn hỏi hai tập
-     lớp gần trùng nhau (Công việc "Tất cả", Hồ sơ Lớp) thì lần sau chỉ đọc lớp còn thiếu. */
-  const theoLop = nhoTheoId<any>('em-dot-bc:', ds.map((x) => x.c.id), (thieu) => {
-    const m = new Map<number, any[]>();
-    theoLoJson(thieu, (json) => { for (const r of docGoi(
-      `SELECT e.class_id, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den, ${COT_BAI_ROI('e')} AS bai, ${COT_KET_THUC('s', 'e')} AS kt, ${COT_BO_EM('s', 'e')} AS bo, ${COT_MON_EM('e')} AS mon, ${COT_MOI_FT('e')},
-              s.id, s.full_name
-         FROM enrollments e JOIN students s ON s.id = e.student_id
-        WHERE e.class_id IN (${DS_JSON}) AND ${HV_DANG_HOC_SQL('s')} AND e.status != 'withdrawn' ORDER BY s.id`,
-      ['class_id', 'tu', 'den', 'bai', 'kt', 'bo', 'mon', 'ft', 'nghi', 'ghi', 'id', 'full_name'], json)) (m.get(r.class_id) ?? m.set(r.class_id, []).get(r.class_id)!).push(r); });
-    return m;
-  });
+  const theoLop = docEmBc(ds.map((x) => x.c.id));
   for (const rows of theoLop.values()) rows.sort((x, y) => soTenViet(x.full_name, y.full_name));   // L41 (N123): cùng thứ tự tab Báo cáo PH (`docGhiDanhBc`)
   for (const { c, d } of ds) {
     const thay = new Set<number>();
@@ -386,10 +388,19 @@ function capNguoiDot(nguoi: readonly NguoiBc[], ngayDot: string, homNay: string,
   const lopPc = [...new Set(nguoi.flatMap((n) => [...n.assignments.map((a) => a.classId), ...(n.lopCu ?? [])]))].filter(coMau);
   const uids = (tatCa ? nguoi.slice(0, 1) : nguoi).map((n) => n.userId).filter(Boolean);
   if (!lopPc.length && !uids.length) return [];
-  const doi = docNguoiVietCua(lopPc, uids);
   const cua = [...new Set((tatCa ? nguoi.slice(0, 1) : nguoi).flatMap((n) => (n.userId ? [...n.assignments.map((a) => a.classId), ...(n.lopCu ?? [])] : [])))];
-  const doiSang = [...doi].filter(([, ds]) => ds.some((x) => uids.includes(x.id))).map(([id]) => id);
-  const ids = [...new Set([...lopPc, ...[...doiSang, ...lopHvSang([...cua, ...doiSang])].filter(coMau)])];
+  const tapLop = () => {
+    const doi = docNguoiVietCua(lopPc, uids);
+    const doiSang = [...doi].filter(([, ds]) => ds.some((x) => uids.includes(x.id))).map(([id]) => id);
+    return { doi, ids: [...new Set([...lopPc, ...[...doiSang, ...lopHvSang([...cua, ...doiSang])].filter(coMau)])] };
+  };
+  /* Đợt 86: lớp đang dạy đã biết trước nên tuỳ chỉnh đợt đi cùng lượt với người viết; rồi tiến độ, phân công và em của các lớp có đợt đang cần (`emTheoLo` hỏi tiếp) một lượt. */
+  docTruoc([() => lopPc.length && docTuyChinhDot(lopPc), () => dongPcBc(kemLopCu(tapLop().ids)), () => docTuyChinhDot(tapLop().ids), () => {
+    const { ids } = tapLop(), tienDo = classProgressMany(ids), tuyChinh = docTuyChinhDot(ids);
+    const coDot = ids.filter((id) => dotCuaLop(lop.get(id) as LopBc, ngayDot, tienDo, tuyChinh)?.ds.some(chonDot));
+    if (coDot.length) docEmBc(coDot);
+  }]);
+  const { doi, ids } = tapLop();
   if (!ids.length) return [];
   const tienDo = classProgressMany(ids), tuyChinh = docTuyChinhDot(ids), dong = dongPcBc(kemLopCu(ids));
   const ai = new Set(nguoi.map((n) => n.userId)), trongPc = new Set(lopPc);
