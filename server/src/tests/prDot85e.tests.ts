@@ -121,7 +121,7 @@ export async function runPrDot85eTests(t: any) {
     });
   });
 
-  const lenhSvc: any = await import('../classes/lenhChuyen.ts'), mgmt: any = await import('../worklist/mgmttasks.ts');
+  const lenhSvc: any = await import('../classes/lenhChuyen.ts'), mgmt: any = await import('../worklist/mgmttasks.ts'), baoPh: any = await import('../yThuc/baoPhTvv.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const lam = <R>(fn: () => R): R => { xoaNho(); try { return fn(); } finally { xoaNho(); } };
   const chuyen = (goi: Goi, x: { sid: number }, A: Lop, B: Lop, tuan: string, them = {}) => goi(A.c.head, `/students/${x.sid}/transfer`, { toClassId: B.id, huong: 'chuyen_lop', tuan, lyDo: 'Thử', ...them });
@@ -129,6 +129,7 @@ export async function runPrDot85eTests(t: any) {
   const huy = (c: Cn, x: { sid: number }) => { const l = lenhCua(x); lam(() => lenhSvc.huyLenh(loadPrincipal(c.head), l)); return l; };
   const viecAdmin = (c: Cn) => all(`SELECT t.id, t.title, t.note, t.assignee_user_id AS u, t.progress AS tt, t.parent_task_id AS cha FROM tasks t WHERE t.title LIKE 'Admin nhận thông tin%' AND t.branch_id = ? ORDER BY t.id`, c.id);
   const xongAdmin = (v: { u: number; id: number }) => lam(() => mgmt.updateMgmtTask(loadPrincipal(v.u), v.id, { progress: 'done' }));
+  const docTin = () => conn.prepare('UPDATE notifications SET read_at = ? WHERE read_at IS NULL').run(new Date().toISOString());
   const khungCua = (x: { sid: number }) => one(`SELECT v.id, v.title, v.tuyen_khoa AS k FROM lenh_chuyen_lop l JOIN lenh_chuyen_lop y ON y.lop_nguon_id = l.lop_nguon_id AND y.ngay_ra_lenh = l.ngay_ra_lenh JOIN tasks v ON v.tuyen_loai = 'chuyen_lop' AND v.tuyen_khoa = y.id WHERE l.student_id = ? ORDER BY v.id DESC LIMIT 1`, x.sid);
   const chang = (s: string) => s.replace(/\u00a0/g, ' ');
 
@@ -158,5 +159,26 @@ export async function runPrDot85eTests(t: any) {
     await g.ve('Khung'); await g.yen(20); bang([g.chu().includes('HV Một'), g.chu().includes('HV Hai')], [false, true], g.chu());
     await g.ve('Rieng'); await g.yen(20); bang([g.chu().includes('HV Một'), g.chu().includes('HV Hai')], [true, true], g.chu());
     await g.het();
+  });
+
+  // ------------------------------------------------------------------ 3 · bỏ chốt rồi chốt lại y cũ (lỗi 5)
+  await checkAsync('85e-3a · TVV đã báo PH, Head huỷ rồi ra lại quyết định y cũ: việc đã xong đọc theo quyết định đang chờ, Tuyến mới có bước báo PH đã xong; ra lại sang lớp khác thì không nhận vơ', async () => {
+    const c = cn(), A = lop(c), B = lop(c), D = lop(c), x = em(A);
+    const viecPh = () => all('SELECT id, trang_thai AS tt, lenh_chuyen_id AS l FROM viec_bao_ph WHERE student_id = ? ORDER BY id', x.sid);
+    let v = 0;
+    await vaoNgay(T6, async (goi) => {
+      await chuyen(goi, x, A, B, HAI); v = viecPh()[0].id;
+      lam(() => baoPh.ghiKetQuaBaoPh(loadPrincipal(c.tvv), { viecIds: [v], ketQua: 'da_bao', ngay: T6, ghiChu: 'PH đồng ý' })); bang(viecPh().map((r) => r.tt), ['xong'], 'TVV xong');
+      const l1 = huy(c, x); bang((await goi(c.tvv, `/y-thuc/bao-ph/${v}`)).chuyenLop.lenhDaHuy, true, 'đã huỷ, chưa ra lại');
+      await chuyen(goi, x, A, B, HAI); const l2 = lenhCua(x); assert(l2 !== l1, 'quyết định mới');
+      bang(viecPh().filter((r) => r.tt === 'mo').length, 0, 'PH đã biết đúng, không việc mới');
+    });
+    await vaoNgay(cong(T6, 1), async (goi) => {
+      const p = await goi(c.tvv, `/y-thuc/bao-ph/${v}`); bang([p.chuyenLop.lenhDaHuy, p.chuyenLop.lenhId, p.chuyenLop.lopMoi.code], [false, lenhCua(x), B.ma], 'việc đã xong');
+      const ph = (t: any) => t.buoc.filter((b: any) => b.viec?.loai === 'bao_ph').map((b: any) => [b.viec.id, b.trangThai]);
+      bang(ph(p.tuyen), [[v, 'xong']], 'Tuyến ở việc TVV'); bang(ph(await goi(c.head, `/tuyen/chuyen_lop_lo/${khungCua(x).k}`)), [[v, 'xong']], 'Tuyến mới');
+      huy(c, x); bang((await goi(c.tvv, `/y-thuc/bao-ph/${v}`)).chuyenLop.lenhDaHuy, true, 'huỷ tiếp');
+      await chuyen(goi, x, A, D, HAI); bang([(await goi(c.tvv, `/y-thuc/bao-ph/${v}`)).chuyenLop.lenhDaHuy, ph(await goi(c.head, `/tuyen/chuyen_lop_lo/${khungCua(x).k}`)).some((b: any) => b[0] === v)], [true, false], 'ra lại sang lớp khác');
+    });
   });
 }

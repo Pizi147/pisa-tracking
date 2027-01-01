@@ -37,7 +37,7 @@ import { khongTvvCua, tvvConVai, vaiTvvConHieuLuc } from '../worklist/viecTvv.ts
 import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
 import { conVaiO as giuVaiO, coTvvO, headCua } from '../worklist/nguoiNhan.ts';
 import { gvcnCuaLop, theoDoiMacDinh } from '../worklist/theoDoiMacDinh.ts';
-import { CON_LAM, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
+import { CON_LAM, LENH_BAO_PH_SQL, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
 import { HT_TAY_SQL, HT_VIEC_SQL, ganHtTuyen, type DongHt, type HtBuoc } from '../worklist/htBuoc.ts';
 import { DAU_ADMIN, DAU_GVCN } from '../worklist/tuyenLe.ts';
 import { HAN_TAY_BG_SQL } from '../worklist/khungViec.ts';
@@ -789,7 +789,7 @@ function dungChuyenLop(ids: number[], homNay: string, theoLo = false): TuyenNoi[
   const rows = db().prepare(
     `SELECT l.id, l.lop_nguon_id, l.lop_dich_id, l.tuan_bat_dau, l.trang_thai, l.huong, l.nguoi_ra_lenh, l.ngay_ra_lenh, l.tao_luc, l.han_gvcn, l.xac_nhan_boi, l.xac_nhan_luc,
             nu.full_name AS ra_ten, ${VAI_RA_LENH_SQL} AS ra_vai, ${LENH_TU_DUYET_SQL('l')} AS tu_duyet, xu.full_name AS xn_ten, cn.code AS nguon, cn.branch_id AS nguon_cn, cd.code AS dich, ${GV_CHINH_SQL('l.lop_nguon_id')} AS gv_nguon,
-            ${emCot()}, ${BAO_PH_JSON('b.lenh_chuyen_id = l.id')} AS bp, ${NHAN_TIN_JSON('d.lenh_id = l.id')} AS nt,
+            ${emCot()}, ${BAO_PH_JSON(`b.lenh_chuyen_id = l.id OR (l.trang_thai != 'huy' AND b.student_id = l.student_id AND b.trang_thai = 'xong' AND ${LENH_BAO_PH_SQL('b')} = l.id)`)} AS bp, ${NHAN_TIN_JSON('d.lenh_id = l.id')} AS nt,
             /* LPB-1 (N73 ⑤): khung Bàn giao (GVCN, lớp nguồn) đã giao — người được giao (còn hiệu lực) + hạn đặt tay; cùng câu.
                N287: ô 4 = người được giao của đợt đã xong phiếu này (dòng khung theo LỚP, đợt mới đặt lại tao_luc, đợt sau không tính cho phiếu cũ). */
             (SELECT json_array(CASE WHEN k.trang_thai = 'mo' AND ${CON_LAM('k.phu_trach_id')} THEN k.phu_trach_id END, ku.full_name, CASE WHEN k.trang_thai = 'mo' THEN ${HAN_TAY_BG_SQL('ban_giao', 'k', 'l')} END,
@@ -1378,7 +1378,7 @@ const KHOA_VIEC_SQL: Record<Exclude<LoaiViecTuyen, 'xu_ly' | 'da_thuc_hien'>, st
     /* LPB-0: Trao đổi với PH · Chuyển lớp → tuyến của lệnh (việc gộp Kết quả Final giữ tuyến Phối hợp). */
     bao_ph: `SELECT CASE WHEN measure_id IS NOT NULL OR bao_lai_cua IS NOT NULL THEN 'vi_pham' WHEN phoi_hop_id IS NOT NULL THEN 'phoi_hop' WHEN tinh_hinh_id IS NOT NULL THEN 'tinh_hinh'
           WHEN lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' END AS l,
-        COALESCE(measure_id, bao_lai_cua, (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = viec_bao_ph.phoi_hop_id), tinh_hinh_id, lenh_chuyen_id) AS k FROM viec_bao_ph WHERE id = ?`,
+        COALESCE(measure_id, bao_lai_cua, (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = viec_bao_ph.phoi_hop_id), tinh_hinh_id, ${LENH_BAO_PH_SQL('viec_bao_ph')}) AS k FROM viec_bao_ph WHERE id = ?`,
     /* LPB-0: Nhận thông tin · Đổi GV = một tuyến (khoá = id việc). PR-28 (RC01): · Chuyển lớp = tuyến LÔ (neo = lệnh nhỏ nhất cùng lớp nguồn × ngày ra lệnh của dòng đầu). */
     nhan_tin: `SELECT CASE WHEN v.loai = 'doi_gv' THEN 'doi_gv' ELSE 'chuyen_lop_lo' END AS l, CASE WHEN v.loai = 'doi_gv' THEN v.id ELSE
           (SELECT MIN(y.id) FROM viec_nhan_tin_dong d JOIN lenh_chuyen_lop x ON x.id = d.lenh_id JOIN lenh_chuyen_lop y ON y.lop_nguon_id = x.lop_nguon_id AND y.ngay_ra_lenh = x.ngay_ra_lenh
