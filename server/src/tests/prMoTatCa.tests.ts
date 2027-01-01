@@ -22,7 +22,7 @@ export async function runPrMoTatCaTests(t: YThucTestKit) {
     assert(!navOf(P.lrTeacher).testPlan && !navOf(P.coreTeacher).testPlan, 'GV: không testPlan');
   });
 
-  for (const [ten, tep, dsLop] of [['Kế hoạch Test', 'web/src/modules/test/KeHoachTestTab.tsx', 'danhSach'], ['Lịch Test tuần', 'web/src/modules/test/LichTestTab.tsx', 'lopTab']] as const) {
+  for (const [ten, tep, dsLop] of [['Kế hoạch Test', 'web/src/modules/test/KeHoachTestTab.tsx', 'danhSach'], ['Lịch Test tuần', 'web/src/modules/test/LichTestTab.tsx', 'lopMo']] as const) {
     check(`MTC-2 · ${ten}: nút chỉ QL / QT, đổi chữ Mở tất cả lớp ↔ Thu gọn tất cả`, () => {
       const s = doc(tep);
       assert(new RegExp(`const nutMoHet = !!session\\?\\.nav\\?\\.testPlan && ${dsLop}\\.length > 0`).test(s), 'nút gác bởi nav.testPlan');

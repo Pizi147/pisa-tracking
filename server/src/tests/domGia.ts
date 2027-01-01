@@ -113,7 +113,7 @@ export async function moDomGia(nguon: string, { api, nhanh = 1, toi = 7 }: { api
   const kho = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, String(v)); }, removeItem: (k: string) => { m.delete(k); }, key: (i: number) => [...m.keys()][i] ?? null, get length() { return m.size; } }; };
   const cho = (f: any, ms = 0, ...a: any[]) => setTimeout(f, ms / nhanh, ...a);
   const cs: any = new Nut(null, 0, 'window');
-  const bien: Record<string, any> = { document: doc, navigator: { userAgent: 'gia', onLine: true, language: 'vi' }, location: { pathname: '/', search: '', hash: '', href: 'http://x/', origin: 'http://x' }, sessionStorage: kho(), localStorage: kho(), setTimeout: cho, clearTimeout,
+  const bien: Record<string, any> = { document: doc, CSS: { escape: (x: string) => x }, navigator: { userAgent: 'gia', onLine: true, language: 'vi' }, location: { pathname: '/', search: '', hash: '', href: 'http://x/', origin: 'http://x' }, sessionStorage: kho(), localStorage: kho(), setTimeout: cho, clearTimeout,
     HTMLElement: PhanTu, Element: PhanTu, Node: Nut, HTMLIFrameElement: KhungNhung, HTMLInputElement: ONhap, HTMLTextAreaElement: OVanBan, HTMLSelectElement: OChon, ResizeObserver: TheoDoi, MutationObserver: TheoDoi, getComputedStyle: () => ({ getPropertyValue: () => '' }), matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
     fetch: async (url: string, i: any = {}) => {
       const r = await (api ?? (() => null))(i.method ?? 'GET', String(url).replace(/^\/api/, ''), typeof i.body === 'string' ? JSON.parse(i.body) : undefined), ma = r?.ma ?? 200;

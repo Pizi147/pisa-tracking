@@ -19,7 +19,7 @@ export const TvvLocContext = createContext<number | null>(null);
  * Lưu một ô → tải lại lưới NÀY và báo `onDaLuu` (Lịch Test gộp 1,5 s rồi mới tải lại dải số — Q14).
  * "Mở lưới đầy đủ ›" (G6: "›" = đổi trang; → Lịch tuần lọc lớp): chỉ khi lưới nằm ngoài Lịch tuần (panel việc); trong Lịch (`coLinkRieng`) không lặp.
  */
-export function LuoiNhung({ classId, periodId, kind, tuanDangXem, chiAttempt: chiAttemptVao = null, chiHv = null, kn = null, hrefDayDu, datConTro, onDaLuu, coLinkRieng, onSoOChuaLuu, chiCot = null, sEx, onHet, emCoBaiTuan = false, luotDuoiTen = false, luoiGon = false, luotChinh = null, conCho = '' }: {
+export function LuoiNhung({ classId, periodId, kind, tuanDangXem, chiAttempt: chiAttemptVao = null, chiHv = null, kn = null, hrefDayDu, datConTro, onDaLuu, coLinkRieng, onSoOChuaLuu, chiCot = null, sEx, onHet, emCoBaiTuan = false, luotDuoiTen = false, luoiGon = false, luotChinh = null, conCho = '', themTuan = null, lanCuon }: {
   classId: number; periodId: number | null; kind: string | null; tuanDangXem: string | null;
   chiAttempt?: ReadonlySet<number> | null; kn?: string | null; hrefDayDu: string; datConTro: boolean;
   onDaLuu: () => void; coLinkRieng?: boolean; onSoOChuaLuu?: (n: number) => void;
@@ -41,15 +41,20 @@ export function LuoiNhung({ classId, periodId, kind, tuanDangXem, chiAttempt: ch
   luotDuoiTen?: boolean;
   /** LICH-TEST-GON: đợt chính của lớp ("MT3") — ghi ở hàng lớp; lưới không lặp ở mọi em. `null` (panel việc…) = như cũ. */
   luotChinh?: string | null;
+  /** N602 ②: thêm vào `chiAttempt` mọi HV có bài ở tuần này, kể cả đã chấm (lưới lớp thường: cả bài, như lưới của hàng tuần). */
+  themTuan?: string | null;
+  /** Tăng lên = đặt lại con trỏ vào ô đầu cần nhập. */
+  lanCuon?: number;
 }) {
   const tvv = useContext(TvvLocContext);
   const { data, error, reload, setData } = useApi<Cham>(duongCham(classId, { periodId, kind, tvv }));
   const chiAttempt = useMemo(() => {
+    if (chiAttemptVao && themTuan && data) return data.ft ? new Set([...chiAttemptVao, ...attemptCoBaiTuan(data.ft.rows, themTuan, null)]) : null;
     if (chiAttemptVao) return chiAttemptVao;
     const theoEm = chiHv && data ? attemptCuaEm(data.ft?.rows ?? data.thuong?.rows ?? [], chiHv) : null;
     if (!emCoBaiTuan || !data?.ft || !tuanDangXem) return theoEm;
     return new Set([...(theoEm ?? []), ...attemptCoBaiTuan(data.ft.rows, tuanDangXem, chiCot)]);
-  }, [chiAttemptVao, chiHv, data, emCoBaiTuan, tuanDangXem, chiCot]);
+  }, [chiAttemptVao, themTuan, chiHv, data, emCoBaiTuan, tuanDangXem, chiCot]);
   /* N130 (㉗): dữ liệu cũ còn hai lượt MT của cùng HV trong lưới → mỗi hàng ghi tên lượt dưới tên ("MT3 · W2 NOV"), khỏi nhìn như một MT bị tách. */
   const trungHv = useMemo(() => {
     const rows = (data?.ft?.rows ?? []).filter((r) => !chiAttempt || chiAttempt.has(r.attemptId));
@@ -72,7 +77,7 @@ export function LuoiNhung({ classId, periodId, kind, tuanDangXem, chiAttempt: ch
             <LuoiChamLop data={data} kind={kind} kn={kn} onReload={(daThay?: boolean) => { if (!daThay) reload(); onDaLuu(); }}   /* TOC-PUT #7: đã thay hàng → khỏi tải lại lưới */
               thayDuLieu={(f) => setData((d) => f(d!), true)}
               gon tuanDangXem={tuanDangXem} chiAttempt={chiAttempt} datConTro={datConTro} thanhTren={link}
-              onSoOChuaLuu={onSoOChuaLuu} chiCot={chiCot} sEx={sEx} onHet={onHet} luoiGon={luoiGon} conCho={conCho} />
+              onSoOChuaLuu={onSoOChuaLuu} chiCot={chiCot} sEx={sEx} onHet={onHet} luoiGon={luoiGon} conCho={conCho} lanCuon={lanCuon} />
             </LuotChinhContext.Provider>
           </DongThiContext.Provider>
         )}

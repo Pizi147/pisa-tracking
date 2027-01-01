@@ -28,6 +28,8 @@ export type DongNo = {
 };
 /** LT-GON: một hàng khối Quá hạn = một lớp (`gopNoTheoLop`) — `luoi` là các lưới mở dưới hàng, `soDong` số dòng nợ đã gộp. */
 export type DongNoLop = DongNo & { luoi: LuoiNoLop[]; soDong: number; luot: LuotNo[] };
+/** Hàng Quá hạn chấm đang mở. `tuHang` (N602 ②): bấm từ hàng tuần của lớp → lưới thêm HV đã chấm của tuần đó, con trỏ vào ô đầu cần nhập; `lan` = bấm lần nữa. */
+export type DongMo = { d: DongNoLop; viTri: number; conTro: boolean; tuHang?: LopLichTest; lan?: number };
 /** OV-1b (3.5) "Phần của bạn" (kỹ năng L R W S; W1 + W2 cùng người gộp "W"). */
 export type PhanCuaBan = {
   toi: { kyNang: string[]; con: number } | null;

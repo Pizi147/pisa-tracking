@@ -197,6 +197,37 @@ export async function runPrDot83aTests(t: any) {
     const chu = async (ds: any[]) => { await g.ve('KhoiCaseDoi', { ds }); return g.doc.body.querySelectorAll('.cl-case b').map((x: any) => x.textContent)[0]; };
     bang([await chu(ca('MB FOU 12', 'writing')), await chu(ca('MB FOU 12', 'speaking')), await chu(ca('HD BE 21', 'writing'))], ['Grammar + Vocabulary', 'Pronunciation', 'Writing'], 'tên môn'); await g.het();
   });
+
+  // ---------------------------------------------------------------- 9 · Trang Test: một lớp một lưới (N602 ②)
+  const MUON = { chuongTrinh: 'FT', kyNang: ['listening'], kyNangLabel: 'L', quaHan: true, hrefDayDu: '/', gvMon: {}, phan: null };
+  const dongNo = (classId: number, them: any = {}) => ({ ...MUON, key: `${classId}:mock:1:40`, classId, classCode: `LOP ${classId}`, mode: 'ielts_band', kind: 'mock', attemptNo: 1, dotLabel: 'MT1', periodId: 40, weekStart: '2026-12-14', conBai: 2, soHv: 2, attemptIds: [1, 2], tong: 4, daCham: 2,
+    han: '2026-12-23', luiLich: null, cuaToi: true, duocCham: true, coDayLop: true, gvNo: ['GV B'], ...them });
+  const hangTuan = (classId: number, them: any = {}) => ({ ...MUON, key: String(classId), classId, classCode: `LOP ${classId}`, mode: 'ielts_band', branchName: 'CN', boMon: ['listening'], kind: null, dotLabel: 'MT1', kyNangTuan: ['listening'], soHv: 4, luot: [{ dot: 'MT1', soHv: 4, attemptId: 1 }],
+    tong: 4, daCham: 2, conBai: 2, conBaiCuaToi: 0, tongCuaToi: 0, han: '2026-12-23', nhan: { loai: 'qua-han', chu: '' }, moSan: true, choDuyetDoi: 0, periodId: 40, weekStart: '2026-12-14', dong: [], ...them });
+  check('83a-9a · bài tuần của lớp nằm hết trong Quá hạn chấm thì coi là một chỗ; còn bài khác, tuần khác, hoặc mới nằm một phần thì không', () => {
+    const o = (l: any, no: any[]) => X.namHetTrongQuaHan(hangTuan(1, l), no);
+    const thuong = { mode: 'ratio', kind: 'checkpoint:2' }, cp = (n: number) => dongNo(1, { mode: 'ratio', kind: 'checkpoint', attemptNo: n });
+    bang([o({}, [dongNo(1)]), o({ conBai: 4 }, [dongNo(1), dongNo(1, { kind: 'mock', attemptNo: 2 })]), o(thuong, [cp(2)]), o({ kind: 'mt0' }, [dongNo(1, { kind: 'mt0', attemptNo: 0 })])], [true, true, true, true], 'nằm hết');
+    bang([o({ conBai: 3 }, [dongNo(1)]), o({}, [dongNo(1, { periodId: 39 })]), o({}, [dongNo(2)]), o(thuong, [cp(1)]), o({}, [dongNo(1, { kind: 'mt0' })]), o({ conBai: 0 }, []), o({ conBai: 1 }, [dongNo(1)])], [false, false, false, false, false, false, false], 'còn bài ở tuần');
+  });
+  await checkAsync('83a-9b · bấm hàng tuần của lớp đang ở Quá hạn chấm: mở lưới ở Quá hạn chấm, không mở lưới thứ hai; lớp còn bài khác thì vẫn mở ở tuần', async () => {
+    const luoi: string[] = [];
+    const du = { scopeEmpty: false, tuan: { id: 40, weekStart: '2026-12-14', weekEnd: '2026-12-20' }, laTuanNay: false, phamVi: 'tat-ca', coPhamViRong: false, coPhanCong: false, lopDangLoc: null, no: [dongNo(1), dongNo(2)], lop: [hangTuan(1), hangTuan(2, { conBai: 3 }), hangTuan(3)],
+      sEx: [], nhacLichSu: [], tvv: null, coThieuDiem: false, lopCuCua: [], chuaXepCp: [], chamTuanNay: null };
+    const g = await moDomGia(`export { LichTestTab } from './modules/test/LichTestTab.tsx';`, { api: (_m, u) => {
+      if (/^\/cham\/lich-test/.test(u)) return du;
+      if (/^\/classes\/\d+\/cham/.test(u)) { luoi.push(u); return { ma: 500, than: { error: 'x' } }; }
+      return []; } });
+    const mo = () => g.doc.body.querySelectorAll('tbody[data-lt]').filter((x: any) => x.querySelector('.lt-luoi')).map((x: any) => x.getAttribute('data-lt'));
+    const bam = async (k: string) => { await g.phat(g.go1(`[data-lt="${k}"]`).querySelector('tr'), 'click'); await g.yen(20); };
+    await g.ve('LichTestTab'); await g.yen(40);
+    bang(mo(), ['40:2'], 'tự mở: lớp đầu còn bài ngoài Quá hạn chấm');
+    await bam('40:1'); bang(mo(), ['no:lop:1', '40:2'], 'bấm lớp 1 ở tuần'); assert(g.go1('[data-lt="no:lop:1"]').getAttribute('class')?.includes('lt-sang'), 'không nhảy tới hàng Quá hạn chấm');
+    await bam('40:1'); bang(mo(), ['no:lop:1', '40:2'], 'bấm lần nữa vẫn một lưới');
+    await bam('40:3'); bang(mo(), ['no:lop:1', '40:2', '40:3'], 'lớp không quá hạn mở ở tuần');
+    await bam('40:2'); await bam('40:2'); bang(mo(), ['no:lop:1', '40:2', '40:3'], 'lớp còn bài khác: đóng, mở lại ở tuần');
+    await g.het();
+  });
 }
 
 /** Nạp hàm thuần của web (không vẽ). */
