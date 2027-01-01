@@ -279,6 +279,7 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
 - **G18** GitHub Desktop cất tệp chưa commit vào stash khi đổi nhánh → commit + push ngay · plan 1.5.
 - **G19** PR tài liệu đã merge trước khi kịp đẩy thêm commit → kiểm state trước khi đẩy · plan 1.5.
 - **G20** Session con bị máy chặn force-push → gộp main bằng merge · trang-thai [MT 19].
+- **G21** Turso chỉ nhận câu lệnh sâu tối đa 100 tầng, libsql ở máy cho 1000: đạt ở máy vẫn có thể lỗi 500 trên bản chính. `server/src/tests/doSau.ts` đỏ khi câu quá 95 tầng; sửa bằng cách nối bảng (JOIN, UNION ALL) thay vì lồng thêm EXISTS / SELECT, vế lồng sâu để cuối chuỗi AND · plan 1.5, sự cố 02/01/2027.
 
 ## H. LMS (pisa-lms — Phong làm Task + TVV)
 - **H1** LMS là pisa-lms của anh Huy (PO). Phong chỉ phụ trách Task + TVV; khi nói về LMS gọi là "Task", không gọi "Công việc" · 07/12.
