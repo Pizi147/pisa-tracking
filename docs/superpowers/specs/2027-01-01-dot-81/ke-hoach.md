@@ -29,7 +29,7 @@ Chủ SP: "cứ tự chủ động sửa hết lỗi ở Đợt 81 đi". Nền: 
 12. Sửa điểm làm đổi đạt / chưa đạt: nay không có Hoàn tác. Tìm gốc; nếu lưu lại điểm cũ làm máy chủ gỡ đúng Case, việc vừa sinh thì cho Hoàn tác (K5), nếu không thì giữ "✓ Đã lưu" và báo PTA vì sao.
 13. Xem lại: lớp PET, trang Test ghi GV còn 2 bài (L, S), Công việc chỉ có bài S, chấm S xong thì việc mất dù L còn trống. Có thể do L chưa tới tuần thi. Đúng luật thì ghi lại, sai thì sửa.
 
-**Không làm, chờ chủ SP:** viên "1/1 môn đạt" khi mới chấm 1 trong 4 môn (mẫu chủ SP chọn đếm trên số môn đã chấm).
+14. Cột Kết quả (N599): chưa chấm đủ môn thì "1/4 môn đạt", mẫu số là số môn HV phải thi (trừ môn đã huỷ), chữ mờ; chấm đủ thì màu như nay. Trang Test và panel việc như nhau, chữ rê chuột giữ nguyên.
 
 **Tốc độ + compute:** nhớ tổng của lớp không thêm request khi mở lưới (đi kèm gói lưới); lưu một câu ghi. Migrate nếu cần chỉ thêm cột / bảng trống, thử trên bản chép `mig.sqlite`.
 
