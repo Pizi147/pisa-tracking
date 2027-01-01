@@ -25,7 +25,7 @@ Remote Control: chủ SP bảo bật cho phiên planning mới (01/01/2027).
 
 **MỚI NHẤT (01/01/2027 tối). Dưới khối này là lịch sử, chỉ tra khi cần.**
 
-1. **Đợt 84 (N604)** xong, PR #3751; xem `trang-thai.md` để biết đã vào main chưa. Không migrate.
+1. **Đợt 84 (N604)** XONG, vào main (#3751, `c93e63064`), 12.261 phép, không migrate, chưa deploy.
 2. **Đợt 85 (N605) là việc kế tiếp**, chủ SP đã bảo làm: `docs/superpowers/specs/2027-01-01-dot-85/ke-hoach.md`. Chỗ làm `.claude/worktrees/dot-85`, nhánh `claude/dot-85` (`node_modules` là lối tắt tới thư mục chính). Thứ tự: 85a bấm thử theo vai (hai trợ lý `nguoi-dung-bam-thu` lần lượt) → 85b đo tốc độ → 85c sửa lỗi, gỡ `/meeting/tutor-rollup` → một lượt kiểm đầy đủ → một PR. Chưa bắt đầu phần nào.
    - Dựng dữ liệu thử: chép `D:/Github/pisa-mig/mig.sqlite` ra scratchpad, `npm run build:server`, rồi `PISA_DB=<bản chép> node dist-server/server/src/migrate/run.js` hai lần. Chạy: `PISA_DB=… VAO_NHANH=1 PORT=4685 MAIL_GIA=1 node dist-server/server/src/index.js` và `PORT=4685 WEB_PORT=5685 npx vite`. Phông bị chặn ở worktree: sửa bằng cách chặn đường tải, mẫu `bt83/d6.mjs` ở scratchpad phiên cũ `C:/Users/Admin/AppData/Local/Temp/claude/s/616219689794/scratchpad/`.
    - Bấm thử, đo và `npm run check` không chạy cùng lúc (RAM 16 GB, lúc kiểm còn khoảng 4 GB).
