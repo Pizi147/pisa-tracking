@@ -129,13 +129,15 @@ export async function runPrOv10bTests(t: YThucTestKit) {
     });
   });
 
-  check('OV10b-6 · Thêm HV / dán Excel không nhận trường liên hệ', () => {
+  check('OV10b-6 · Thêm HV / dán Excel: người nhập được liên hệ ghi được SĐT HV (N596 ⑮); liên hệ phụ huynh vẫn không nhận, cột "SĐT phụ huynh" không rơi vào SĐT HV', () => {
     thu(() => {
       intake.commitIntake(P.mbManager, { classId: lop, rows: [{ fullName: 'OV10b Thêm Mới', dob: '2010-03-12', ...LH }] });
       const s = one(`SELECT * FROM students WHERE full_name = 'OV10b Thêm Mới'`);
-      assert(s && s.phone === null && s.parent_name === null && s.parent_phone === null, `Thêm HV ghi liên hệ: ${JSON.stringify(s)}`);
-      const dan = intake.parsePaste('Họ và tên\tNgày sinh\tSĐT phụ huynh\nOV10b Dán\t12/03/2010\t0912345678', { classId: lop });
-      assert(!dan.rows.some((r: any) => 'parentPhone' in r || 'phone' in r), `dán Excel đọc cột liên hệ: ${JSON.stringify(dan.rows)}`);
+      assert(s && s.phone === LH.phone && s.parent_name === null && s.parent_relation === null && s.parent_phone === null, `Thêm HV ghi liên hệ: ${JSON.stringify(s)}`);
+      for (const cot of ['SĐT phụ huynh', 'SĐT PH', 'Số điện thoại phụ huynh']) {
+        const dan = intake.parsePaste(`Họ và tên\tNgày sinh\t${cot}\nOV10b Dán\t12/03/2010\t0912345678`, { classId: lop }, P.mbManager);
+        assert(!dan.rows.some((r: any) => 'parentPhone' in r || 'phone' in r), `cột "${cot}" đọc thành liên hệ: ${JSON.stringify(dan.rows)}`);
+      }
     });
   });
 
