@@ -202,4 +202,21 @@ export async function runPrDot83bTests(t: any) {
     if (m) { conn.prepare('UPDATE sos_cases SET sos_level = 9 WHERE attempt_id = ?').run(m.a); xoaNho(); bang(lam(() => gv.xemMeeting(P.admin, m.id)).boiCanh.sos, lam(() => sosCha.chaCuaLuot([m.a])).get(m.a)?.sos ?? null, 'panel Meeting'); }
     else console.log('   (83b-11: gói không có Meeting)');
   }));
+
+  // ---------------------------------------------------------------- ý 12 (N602 ①)
+  const DM: any = await import('../../../shared/domain/index.ts'), { timDongTheoKhoa }: any = await import('../worklist/moViec.ts');
+  check('83b-12 · Mô tả Case chỉ gộp HV cùng hạn (ngày và giờ): cộng các nhóm = số đầu trang ở Công việc, hồ sơ lớp, Nhắc việc; loại việc Case khác, dòng SOS gộp như cũ; link của dòng gộp cũ vẫn mở', () => {
+    const viec = (n: number, due: string, urgency: string, x: object = {}) => ({ key: `ghi_nhan_xet:${n}`, group: 'ghi_nhan_xet', urgency, due, classId: 3, classCode: 'MB FT 101', studentId: n, studentName: `HV ${n}`, ownerId: 7, mine: true, khung: 'ft', caseSos: true, tuanThi: '2026-09-07', sos: n % 3 + 1,
+      kn: 'reading', mt: 'mock2', kyNang: ['R'], contextLabel: null, tieuDe: 'Mô tả Case', actionLabel: '', href: '/', reason: '', statusLabel: '', ...x });
+    const mai = addDays(TODAY, 1), tre = addDays(TODAY, -1);
+    const ds = [viec(1, tre, 'overdue'), viec(2, tre, 'overdue'), viec(3, mai, 'normal'), viec(4, mai, 'normal'), viec(5, TODAY, 'overdue', { gio: '08:00' }), viec(6, TODAY, 'today', { gio: '23:00' })], dong = DM.gopViecTheoLop(ds, () => 'Mô tả Case') as any[];
+    bang(dong.map((d) => (d.con ?? [d]).map((c: any) => c.studentId)), [[1, 2], [5], [6], [3, 4]], 'dòng');
+    const dv = (x: any[]) => DM.donViDem(x), nhom = (x: any[]) => DM.chiaMoiViec(x, TODAY).reduce((n: number, m: any) => n + (m.key === 'han-qua' ? DM.quaHanMuc(m.key, dv(m.items), TODAY) : dv(m.items).length), 0);
+    const lop = DM.viecLopTuDong(dong, 3, () => 'Mô tả Case').dongToi;
+    bang([nhom(dong), nhom(lop)], [DM.demDongViec(dong, TODAY).n, DM.demDongViec(lop, TODAY).n], 'Công việc, hồ sơ lớp');
+    const nv = DM.chiaNhacViec(dong, TODAY, '12:00'); bang(['muon', 'nay'].map((m) => dv(nv[m]).length), ['muon', 'nay'].map((m) => DM.demNhacViec(m, nv[m])), 'Nhắc việc');
+    const pa = [1, 2].map((n) => viec(n, n === 1 ? tre : mai, n === 1 ? 'overdue' : 'normal', { key: `no_plan:${n}`, group: 'no_plan' })); bang(DM.gopViecTheoLop(pa, () => 'Thêm PA').length, 1, 'Thêm PA gộp như cũ');
+    const cu = dong[0].key.replace(/\|h[^|]*$/, ''); assert(cu !== dong[0].key, 'khoá không mang hạn');
+    bang([timDongTheoKhoa(dong, cu)?.key, timDongTheoKhoa(dong, `${cu}|h2026-08-01`)?.key, timDongTheoKhoa(dong, dong[3].key)?.key], [dong[0].key, dong[0].key, dong[3].key], 'link gửi trước, link sau gia hạn, link đúng');
+  });
 }
