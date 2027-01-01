@@ -535,11 +535,6 @@ nút `⋯`) → **Delete** → gõ tên để xác nhận. Nhìn kỹ đúng tê
 
 ## 8. Deploy — đưa bản mới lên mạng (mỗi lần có PR mới đã merge)
 
-**Lần lên bản kế, xem trước khi chạy 8.0 (xong thì xoá dòng đã làm):**
-
-- Đợt 56 (báo cáo tháng chọn GV theo từng HV): mốc bắt đầu là tháng 12/2026. Lên bản chính **sau 30/12/2026** thì báo cáo tháng 12 đã quá hạn vẫn đổi
-  người viết; không muốn vậy thì nhờ session code đổi `MOC_BC_THEO_HV` (`server/src/classes/baoCaoPh.ts`) sang `thang:2027-01` trước khi lên.
-
 **8.0 — luôn làm trước:**
 
 ```powershell

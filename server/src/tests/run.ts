@@ -145,6 +145,8 @@ for (const k of ['TURSO_DATABASE_URL', 'TURSO_AUTH_TOKEN', 'BAN_CHINH', 'PISA_CH
 (await import('../fasttrack/attempts.ts')).GHI_NGAM_NGUOI_CHAM.bat = true;
 /* N434: bộ kiểm cũ chờ việc con sinh ngay khi lưu điểm — luật mới (SOS chốt → GVCN chọn bước) kiểm ở `prN434.tests.ts`, tắt cờ tại chỗ. */
 ((await import('../yThuc/phoiHop.ts')) as any).TU_CHON.bat = true;
+/* N615: luật người viết theo từng HV bắt đầu từ tháng 1/2027; bộ kiểm cũ dựng ở tháng 12 — mốc thật kiểm ở 56-MOC (`prDot56.tests.ts`). */
+(await import('../classes/baoCaoPh.ts')).MOC_BC_THEO_HV.thang = '2026-12';
 for (const suffix of ['', '-wal', '-shm']) {
   const p = process.env.PISA_DB + suffix;
   if (fs.existsSync(p)) fs.rmSync(p);

@@ -40,7 +40,7 @@ Giao diện (N336): gọi skill `thiet-ke` đầu tiên; sắp chạy cloud có 
 
 ## Việc PTA còn nợ
 - Luật 1.6 theo PR-70: N1, N61 đã ghi "N278 18/12 sửa"; kiểm thêm N204 ⑤, N105, N92 khi rà.
-- **LÊN BẢN 02/01/2027 (N612, N614, N615):** web tắt từ 23:56 ngày 01/01; dữ liệu đã nâng cấp `D:\Github\pisa-mig\len-ban-270101.sqlite` (145 bảng, 256.751 dòng), kho tệp đã chép 106 / 106 sang 270101. Chủ SP chạy `khoi-phuc`, đổi biến Netlify, `deploy --prod`. Để sau: mốc báo cáo tháng 12 (N615). Manual và tin nhắn: nhánh `manual-0201`.
+- **LÊN BẢN 02/01/2027 (N612, N614, N615):** web tắt từ 23:56 ngày 01/01; dữ liệu đã nâng cấp `D:\Github\pisa-mig\len-ban-270101.sqlite` (145 bảng, 256.751 dòng), kho tệp đã chép 106 / 106 sang 270101. Chủ SP chạy `khoi-phuc`, đổi biến Netlify, `deploy --prod`. Mốc báo cáo tháng 12 đã sửa (N615). Manual và tin nhắn: nhánh `manual-0201`.
 - **MANUAL (N466): XONG, vào main 25/12 (#3498).** Viết theo web `4cf93f54b`; PDF ở `D:\Download\Claude stuff\Pisa tracking web\MANUALS\ban-25-12\`, bản cũ còn nguyên cạnh đó. Đợt 33 lên web thì in lại các mục đổi: `node docs/cam-nang/sinh.mjs <gv|tvv|head|bpxl|chung> --goc <thư mục web>`.
 
 ## Việc kế tiếp khác

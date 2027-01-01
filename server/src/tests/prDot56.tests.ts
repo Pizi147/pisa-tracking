@@ -2,6 +2,7 @@
  * PHÉP KIỂM ĐỢT 56 (N529, N531, chủ SP 28/12): Báo cáo PH đợt THÁNG — GV dạy CHÍNH HV đó nhiều tuần hơn trong tháng thì viết, cộng qua mọi lớp HV học.
  * HV thử: đang ở MB FT 105 (B), quãng trước ở MB FT 101 (A); hai lớp không chung GV nào. Ngày thử 25/12/2026: đợt tháng 12 đang mở. Mỗi ca cuộn lại (`thu`).
  */
+import fs from 'node:fs';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
 export async function runPrDot56Tests(t: YThucTestKit) {
@@ -123,6 +124,19 @@ export async function runPrDot56Tests(t: YThucTestKit) {
     setConfig('demo_date', '2027-01-06'); laCua(ai(), A, 'tháng 12 qua hạn');
     hoc([A, '2026-09-07', W[3]], [B, W[3], '2027-01-04'], [classId('MB FT 102'), '2027-01-04', null]);
     laCua(ai(), A, 'sang lớp thứ ba sau hạn: đợt 12 ở lớp B không đổi');
+  }));
+
+  check('D56-MOC · Mốc thật (N615): báo cáo tháng 12 đã quá hạn giữ người viết cũ ở trang, Công việc, sổ nghĩa vụ; từ tháng 1 theo GV dạy HV nhiều tuần; miễn báo cáo cho HV mới lên FT một tuần vẫn có ở tháng 12', thu(() => {
+    assert(/MOC_BC_THEO_HV = \{ thang: '2027-01' \}/.test(fs.readFileSync('server/src/classes/baoCaoPh.ts', 'utf8')), 'mốc trong mã');
+    const cu = bc.MOC_BC_THEO_HV.thang, T1 = 'thang:2027-01', w = ['2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25'], a = gv(A, 'reading'), b = gv(B, 'reading');
+    hoc([A, '2026-09-07', W[3]], [B, W[3], null]); const choA = dongCua(a).length, emB = dongCua(b).find((x) => x.classId === B)?.count ?? 0;
+    try {
+      bc.MOC_BC_THEO_HV.thang = '2027-01'; xoaNho();
+      laCua(ai(), B, 'tháng 12'); assert((dongCua(b).find((x) => x.classId === B)?.count ?? 0) === emB + 1 && dongCua(a).length <= choA && !no(a, B).length, 'việc và sổ nghĩa vụ về GV lớp B');
+      setConfig('demo_date', '2027-01-06'); laCua(ai(), B, 'tháng 12 qua hạn');
+      setConfig('demo_date', w[3]); hoc([A, '2026-09-07', w[3]], [B, w[3], null]); laCua(ai(B, HV, T1), A, 'tháng 1');
+      setConfig('demo_date', '2026-12-29'); hoc([classId('MB FOU 12'), '2026-09-07', W[4]], [B, W[4], null]); assert(emO().bo, 'mới lên FT một tuần, tháng 12');
+    } finally { bc.MOC_BC_THEO_HV.thang = cu; xoaNho(); }
   }));
 
   // ---------------------------------------------------------------- 2 · đổi tay
