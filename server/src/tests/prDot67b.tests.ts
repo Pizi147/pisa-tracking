@@ -101,7 +101,7 @@ async function than(t: any) {
         const n0 = soViecNt(), e = kieu === 'chuyen_lop' ? y : x;
         const r = kieu === 'chuyen_lop' ? await chuyen(goi, y, B, T6, { banGiao: giao }) : sang(x, B, { ...(kieu === 'hoc_tiep' ? { chon: 'hoc_tiep', route: undefined, mucTieu: undefined, thiTiep: undefined, monDangKy: undefined } : {}), batDau: 'ngay', taoViec: giao });
         bang(one(`SELECT class_id AS c FROM enrollments WHERE student_id = ? AND status = 'active'`, e.sid).c, B.id, `${nhan}: HV đã sang`);
-        bang(ngayTin(e).map((t0) => [t0.user_id, t0.title, t0.body]), [[B.bpxl, `Chuyển lớp · ${e.ten} · ${A.ma} → ${B.ma}`, `${A.ma} → ${B.ma} · ${NGAY_T6}`]], nhan);
+        bang(ngayTin(e, B.bpxl).map((t0) => [t0.user_id, t0.title, t0.body]), [[B.bpxl, `Chuyển lớp · ${e.ten} · ${A.ma} → ${B.ma}`, `${A.ma} → ${B.ma} · ${NGAY_T6}`]], nhan);
         const t1 = one('SELECT duong, cua_ban, loai FROM notifications WHERE id = ?', ngayTin(e)[0].id);
         /* N570 ③: có việc chính thì tin mở việc chính. */
         const vc = one(`SELECT t.id FROM tasks t JOIN task_students s ON s.task_id = t.id WHERE s.student_id = ? AND t.tuyen_loai IS NOT NULL ORDER BY t.id DESC`, e.sid);
@@ -113,6 +113,37 @@ async function than(t: any) {
         xoaNho(); khong(ngayTin(e), `${nhan}: sau Hoàn tác`);
       });
     }
+  });
+  // ------------------------------------------------------------------ N613 (Đợt 87 · B4)
+  await checkAsync('87-B4a · làm ngay: TVV của HV có đúng một tin để biết, mở hồ sơ HV, không việc; Lộ trình mới, Học tiếp đã có tin riêng thì không tin thứ hai; Hoàn tác thì gỡ', async () => {
+    for (const kieu of ['chuyen_lop', 'lo_trinh_moi', 'hoc_tiep']) {
+      const A = lop(), B = lop(), e = kieu === 'chuyen_lop' ? em(A.id) : emThi(A.id);
+      await vaoNgay(T6, async (goi) => {
+        const ph = one('SELECT COUNT(*) AS n FROM viec_bao_ph').n;
+        const r = kieu === 'chuyen_lop' ? await chuyen(goi, e, B, T6) : sang(e, B, { ...(kieu === 'hoc_tiep' ? { chon: 'hoc_tiep', route: undefined, mucTieu: undefined, thiTiep: undefined, monDangKy: undefined } : {}), batDau: 'ngay' });
+        const tin = ve1(e, { u: TVV }); bang([tin.length, one('SELECT COUNT(*) AS n FROM viec_bao_ph').n], [1, ph], `${kieu}: ${chu(tin)}`);
+        if (kieu !== 'chuyen_lop') return bang(ngayTin(e, TVV), [], kieu);
+        bang([tin[0].title, tin[0].body, one('SELECT cua_ban AS c FROM notifications WHERE id = ?', tin[0].id).c], [`Chuyển lớp · ${e.ten} · ${A.ma} → ${B.ma}`, `${A.ma} → ${B.ma} · ${NGAY_T6}`, 0], 'chữ tin');
+        await goi(TVV, `/students/${e.sid}`);
+        htcn.hoanTacChuyenNgay(Q(), e.sid, r.dao); xoaNho(); bang(ve1(e, { u: TVV }), [], 'sau Hoàn tác');
+      });
+    }
+  });
+  await checkAsync('87-B4b · nhiều HV cùng lớp đến: TVV một tin gộp; TVV tự bấm thì không có tin; PH đang tin lớp khác thì TVV chỉ có tin việc báo lại', async () => {
+    for (const luot of ['luot-d87-b4', undefined]) {
+      const A = lop(), B = lop(), ds = [em(A.id), em(A.id), em(A.id)];
+      await vaoNgay(T6, async (goi) => {
+        for (const x of ds) await chuyen(goi, x, B, T6, luot ? { luot } : {});
+        const cua = all('SELECT title, body FROM notifications WHERE user_id = ? AND instr(body, ?)', TVV, B.ma); bang(cua.map((x) => x.title), ['Chuyển lớp · 3 HV'], `lượt ${luot}`);
+      });
+    }
+    const A = lop(), B = lop(), C = lop(), x = em(A.id), y = em(A.id);
+    await vaoNgay(T6, async (goi) => {
+      await goi(TVV, `/students/${x.sid}/transfer`, { toClassId: B.id, tuan: T6, reason: 'Thử', lyDo: 'Khác' }); bang(ve1(x, { u: TVV }), [], 'tự bấm');
+      await chuyen(goi, y, B, BA); (await import('../yThuc/baoPhTvv.ts') as any).ghiKetQuaBaoPh(loadPrincipal(TVV), { viecIds: all(`SELECT id FROM viec_bao_ph WHERE student_id = ? AND trang_thai = 'mo'`, y.sid).map((v) => v.id), ketQua: 'da_bao', ngay: T6, ghiChu: 'PH đồng ý' }); xoaNho();
+      const truoc = ve1(y, { u: TVV }).map((t0) => t0.id); await chuyen(goi, y, C, T6);
+      bang(ve1(y, { u: TVV }).filter((t0) => !truoc.includes(t0.id)).map((t0) => (t0.k as string).split(':')[0]), ['bao-ph-moi'], `báo lại: ${chu(ve1(y, { u: TVV }))}`);
+    });
   });
   await checkAsync('67b-2 · Người nhận tin = người mà lần chuyển hẹn tuần sẽ giao "Nhận thông tin": người nhận lớp, người đang giữ việc mở của lớp đó, BPXL ít việc nhất', async () => {
     for (const ca of ['nhận lớp', 'chưa ai nhận lớp', 'việc đang mở do người khác giữ']) {

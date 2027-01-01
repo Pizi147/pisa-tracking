@@ -91,6 +91,8 @@ export type Standing = {
   chot?: boolean;
   /** PANEL-MC: từng kỹ năng / môn của lượt đó — CÙNG kiểu `latestAttempts` (band FT · % lớp thường, đạt / dưới kỳ vọng) cho dòng điểm `DiemHv`. */
   skills: Record<string, SkillEval>;
+  /** N613 (lớp thường): Final mới chấm một phần → kết quả Progress Test liền trước, để đếm số HV đạt (ô "Đạt …" đầu hồ sơ lớp) tới khi đủ điểm Final. */
+  progressTruoc?: Standing & { diemHv: DiemHv | null };
 
   /** Lượt kế tiếp đã lên kế hoạch mà chưa có điểm — để nói "đang chờ kết quả MT3". */
   nextAttemptNo: number | null;
@@ -189,19 +191,20 @@ export function caseMoTheoEm(studentIds: number[]): Map<number, { student_id: nu
  * hợp đều cần con số này cho hàng chục em cùng lúc. Hỏi từng em một thì mỗi màn sinh hàng
  * trăm câu truy vấn — chậm mà không chỗ nào báo lỗi.
  */
+/** `kemTruoc` (N613) = kèm `progressTruoc`; chỉ bảng HV của lớp cần, màn khác không đọc thêm. */
 /** HSL-KET-THUC-SO: `lopKetThuc` = hồ sơ lớp ĐÃ KẾT THÚC — chỉ lượt của CHÍNH lớp đó (lộ trình chứa lượt đó), không lượt lớp em đang học. */
-export function standingFor(studentIds: number[], lopKetThuc?: number): Map<number, Standing> {
-  if (!coNho()) return tinhStanding(studentIds, lopKetThuc);
+export function standingFor(studentIds: number[], lopKetThuc?: number, kemTruoc = false): Map<number, Standing> {
+  if (!coNho()) return tinhStanding(studentIds, lopKetThuc, kemTruoc);
   /*
    * RA-DOC-0611: nhớ trong request GET THEO TỪNG EM (như `nhoTheoId`) — Tổng quan TVV / CX và Học viên theo vai tính hai lần gần cùng tập em
    * (chip, rồi danh sách Học viên & Lớp — tập con, khác thứ tự; ~1/10 đường). Kết quả một em không phụ thuộc em khác trong lô; lần sau chỉ tính
    * em chưa nhớ. Map trả về theo thứ tự người gọi (lần đầu gặp em, như cũ); bản chép sâu (dữ liệu thuần) — nơi gọi sửa tại chỗ không hỏng bộ nhớ.
    */
-  const tien = `standing:${lopKetThuc ?? ''}:${standingNapDuKhiKiem.bat ? 1 : 0}:`;
+  const tien = `standing:${lopKetThuc ?? ''}:${kemTruoc ? 1 : 0}:${standingNapDuKhiKiem.bat ? 1 : 0}:`;
   const thuTu = [...new Set(studentIds)];
   const thieu = thuTu.filter((id) => !coKhoa(tien + id));
-  for (const [id, st] of tinhStanding(thieu, lopKetThuc)) datNho(tien + id, st);
-  return new Map(thuTu.map((id) => [id, structuredClone(nho(tien + id, () => tinhStanding([id], lopKetThuc).get(id)!))]));
+  for (const [id, st] of tinhStanding(thieu, lopKetThuc, kemTruoc)) datNho(tien + id, st);
+  return new Map(thuTu.map((id) => [id, structuredClone(nho(tien + id, () => tinhStanding([id], lopKetThuc, kemTruoc).get(id)!))]));
 }
 
 /**
@@ -254,7 +257,7 @@ function luotTheoLoTrinhCu(cycleIds: number[], lopKetThuc?: number): any[] {
     .all(...cycleIds, ...(lopKetThuc ? [lopKetThuc] : [])) as any[];
 }
 
-function tinhStanding(studentIds: number[], lopKetThuc?: number): Map<number, Standing> {
+function tinhStanding(studentIds: number[], lopKetThuc?: number, kemTruoc = false): Map<number, Standing> {
   const out = new Map<number, Standing>();
   if (!studentIds.length) return out;
   const conn = db();
@@ -427,10 +430,18 @@ function tinhStanding(studentIds: number[], lopKetThuc?: number): Map<number, St
     }
     return true;
   };
-  for (let dang = cho; dang.length;) {
-    const bundle = napBundle(dang.map((e) => e.ung[e.k].id));
-    dang = dang.filter((e) => !xet(e, e.ung[e.k], bundle) && ++e.k < e.ung.length);
-  }
+  const duyet = (ds: typeof cho) => {
+    for (let dang = ds; dang.length;) {
+      const bundle = napBundle(dang.map((e) => e.ung[e.k].id));
+      dang = dang.filter((e) => !xet(e, e.ung[e.k], bundle) && ++e.k < e.ung.length);
+    }
+  };
+  duyet(cho);
+  /* N613: chỉ HV đang có Final chấm dở mới đọc thêm Progress Test (một câu cho cả lô, không thì 0 câu). */
+  const truoc = !kemTruoc ? [] : cho.filter(({ s }) => s.mode === 'ratio' && s.attemptKind === 'final' && s.scored < s.required)
+    .map((e) => ({ ...e, goc: e.s, s: EMPTY(e.s.studentId, e.s.cycleId), ung: e.ung.slice(e.k + 1).filter((a) => a.kind === 'progress'), k: 0 })).filter((e) => e.ung.length);
+  duyet(truoc);
+  for (const { goc, s } of truoc) if (s.attemptId !== null) goc.progressTruoc = { ...s, diemHv: diemHvTuStanding(s) };
   for (const { s, cycle, ratio } of cho) {
     if (s.attemptId === null && s.required === 0) s.required = ratio ? boMonCua(cycle.programme_code).length : ASSESSED_SKILLS.length;
   }
