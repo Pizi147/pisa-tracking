@@ -126,6 +126,7 @@ export type Tuyen = {
   kyNangBo?: { caseId: number; chonId: number; ten: string; trangThai: 'cho' | 'bo'; lyDo: string; han: string | null; yc: number | null; xin: number | null; khoiPhuc: boolean }[];
   /** N91: việc chính "SOS · {HV}" của tuyến Phối hợp SOS (chỉ đường đọc một tuyến). */ cha?: ChaSos | null;
   /** PR-20b (N242): việc chính (khung Vận hành) của tuyến một lần chuyển lớp. */ khung?: { id: number; ten: string } | null;
+  /** Việc con không vẽ trong Tuyến: việc Admin của HV đã huỷ chuyển lớp (khung còn HV khác). */ conBo?: number[];
 };
 /** E1 (mockup v33 e1): Case của lượt theo kỹ năng — khớp `CaseLuot` ở `server/src/yThuc/sosCha.ts`. */
 export type CaseLuot = { id: number; kyNang: string; ct: string | null; band: number | null; kyVong: number | null; nguyenNhan: string | null; moTa: string | null;

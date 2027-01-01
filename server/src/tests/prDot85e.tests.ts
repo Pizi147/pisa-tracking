@@ -120,4 +120,43 @@ export async function runPrDot85eTests(t: any) {
       assert(s.khoiPhucId && tinMoi(tu).some((n) => n.u === c.tvv && n.title.includes('sửa kết quả thi thật')), `sửa điểm: ${JSON.stringify(tinMoi(tu))}`); bang(mocHt() - truoc, 1, 'mốc');
     });
   });
+
+  const lenhSvc: any = await import('../classes/lenhChuyen.ts'), mgmt: any = await import('../worklist/mgmttasks.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
+  const lam = <R>(fn: () => R): R => { xoaNho(); try { return fn(); } finally { xoaNho(); } };
+  const chuyen = (goi: Goi, x: { sid: number }, A: Lop, B: Lop, tuan: string, them = {}) => goi(A.c.head, `/students/${x.sid}/transfer`, { toClassId: B.id, huong: 'chuyen_lop', tuan, lyDo: 'Thử', ...them });
+  const lenhCua = (x: { sid: number }) => one('SELECT id FROM lenh_chuyen_lop WHERE student_id = ? ORDER BY id DESC LIMIT 1', x.sid).id as number;
+  const huy = (c: Cn, x: { sid: number }) => { const l = lenhCua(x); lam(() => lenhSvc.huyLenh(loadPrincipal(c.head), l)); return l; };
+  const viecAdmin = (c: Cn) => all(`SELECT t.id, t.title, t.note, t.assignee_user_id AS u, t.progress AS tt, t.parent_task_id AS cha FROM tasks t WHERE t.title LIKE 'Admin nhận thông tin%' AND t.branch_id = ? ORDER BY t.id`, c.id);
+  const xongAdmin = (v: { u: number; id: number }) => lam(() => mgmt.updateMgmtTask(loadPrincipal(v.u), v.id, { progress: 'done' }));
+  const khungCua = (x: { sid: number }) => one(`SELECT v.id, v.title, v.tuyen_khoa AS k FROM lenh_chuyen_lop l JOIN lenh_chuyen_lop y ON y.lop_nguon_id = l.lop_nguon_id AND y.ngay_ra_lenh = l.ngay_ra_lenh JOIN tasks v ON v.tuyen_loai = 'chuyen_lop' AND v.tuyen_khoa = y.id WHERE l.student_id = ? ORDER BY v.id DESC LIMIT 1`, x.sid);
+  const chang = (s: string) => s.replace(/\u00a0/g, ' ');
+
+  // ------------------------------------------------------------------ 2 · Tuyến Chuyển lớp lẫn HV khác (lỗi 3)
+  await checkAsync('85e-2a · Tuyến Chuyển lớp: số HV, lớp đến cùng tập với tên việc chính (HV chuyển không giao việc không tính); việc Admin của HV đã huỷ không nằm trong Tuyến của HV còn chuyển', async () => {
+    const c = cn(), A = lop(c), B = lop(c), D = lop(c), khong = [em(A), em(A), em(A)], x = em(A), y = em(A);
+    await vaoNgay(T6, async (goi) => {
+      for (const e of khong) await chuyen(goi, e, A, B, HAI, { banGiao: false });
+      await chuyen(goi, x, A, B, KE); const cu = viecAdmin(c)[0]; xongAdmin(cu);
+      await chuyen(goi, y, A, D, KE); huy(c, x);
+      const k = khungCua(y), t = await goi(c.head, `/tuyen/chuyen_lop_lo/${k.k}`), buoc = (khoa: string) => t.buoc.find((b: any) => b.khoa === khoa);
+      assert(chang(k.title).includes(y.ten) && t.tieuDe.endsWith('· 1 HV'), `${k.title} | ${t.tieuDe}`);
+      bang([buoc('lenh').chiTiet, t.tieuDe.includes(B.ma), /^W/.test(chang(buoc('vao_lop').chiTiet))], ['1 HV', false, true], 'số HV, lớp đến');
+      const d = await goi(c.head, `/mgmt-tasks/${k.id}`); assert(d.subtasks.some((s: any) => s.id === cu.id), 'việc đã làm vẫn còn trong việc chính');
+      bang(t.conBo, [cu.id], 'việc Admin của HV đã huỷ');
+      huy(c, y); xoaNho(); bang((await goi(c.head, `/tuyen/chuyen_lop_lo/${k.k}`)).conBo ?? [], [], 'huỷ hết: Tuyến giữ đủ bước');
+    });
+  });
+  await checkAsync('85e-2b · web: Tuyến bỏ dòng việc của HV đã huỷ, trừ khi đang mở chính việc đó', async () => {
+    const con = [{ id: 11, ten: 'Admin nhận thông tin · HV Một', nguoi: 'Ad', han: null, tienDo: 'done' }, { id: 12, ten: 'Admin nhận thông tin · HV Hai', nguoi: 'Ad', han: null, tienDo: 'not_started' }];
+    const g = await moDomGia(`import { TuyenViecChinh } from './modules/congViec/MucViecCon.tsx';
+      const cha = { id: 9, ten: 'Chuyển lớp', tuyen: { loai: 'chuyen_lop_lo', khoa: '5' }, giaoBoi: null, giaoLuc: null, lam: null, han: null, xong: false, con: ${JSON.stringify(con)} };
+      export const Khung = () => <TuyenViecChinh cha={cha} />;
+      export const Rieng = () => <TuyenViecChinh cha={cha} dang={(b) => b.viec?.loai === 'mgmt' && b.viec.id === 11} />;`, {
+      api: (_m: string, url: string) => (url === '/tuyen/chuyen_lop_lo/5' ? { loai: 'chuyen_lop_lo', khoa: '5', tieuDe: 'Chuyển lớp', em: null, xong: 1, tong: 1, soDang: 0, ketThuc: false, conBo: [11],
+        buoc: [{ khoa: 'lenh', ten: 'Head chuyển lớp', trangThai: 'xong', chiTiet: '1 HV', nguoi: 'Head', laToi: false, ngay: null, han: null, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false, viec: null }] } : null) });
+    await g.ve('Khung'); await g.yen(20); bang([g.chu().includes('HV Một'), g.chu().includes('HV Hai')], [false, true], g.chu());
+    await g.ve('Rieng'); await g.yen(20); bang([g.chu().includes('HV Một'), g.chu().includes('HV Hai')], [true, true], g.chu());
+    await g.het();
+  });
 }
