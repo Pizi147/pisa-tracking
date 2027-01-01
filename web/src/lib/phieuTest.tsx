@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { UNSAFE_LocationContext, parsePath, useLocation, useNavigate, useNavigationType, type Location, type createBrowserRouter } from 'react-router-dom';
 import { dichPhieu, docPhieu } from '@shared/domain/index.ts';
 
@@ -31,6 +31,13 @@ export function NenPhieu({ children }: { children: ReactNode }) {
   useLayoutEffect(() => { if (lech) navigate({ pathname: nen.pathname, search: nen.search, hash: nen.hash }, { replace: true, state: nen.state }); }, [lech]);   // eslint-disable-line react-hooks/exhaustive-deps
   const viTri = useMemo(() => ({ location: nen, navigationType: kieu }), [nen]);   // eslint-disable-line react-hooks/exhaustive-deps
   return <ViTriThat.Provider value={that}><UNSAFE_LocationContext.Provider value={viTri}>{children}</UNSAFE_LocationContext.Provider></ViTriThat.Provider>;
+}
+
+/** N608: mở thẳng bằng link (dán link, tab mới) thì hồ sơ HV làm trang nền, phiếu mở trên đó; đóng phiếu là đứng ở hồ sơ HV. */
+export function MoTrenHoSo({ hv }: { hv: number }) {
+  const that = useViTriThat(), navigate = useNavigate();
+  useEffect(() => { void (async () => { await navigate(`/hoc-vien/${hv}`, { replace: true }); navigate({ pathname: that.pathname, search: that.search }); })(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
 }
 
 /** Nội dung phiếu: đọc đường dẫn thật (`useLocation`, `Link`, `navigate` như một trang). */

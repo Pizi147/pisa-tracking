@@ -35,6 +35,7 @@ import { HopThaoTacMt, THAO_TAC_CO_HOP } from './HopThaoTacMt.tsx';
 import { ODiemThuong, datPhanTram, laTrungChu, lyDoChiDoc } from './ScoreEntry.tsx';
 import { ONhanXet } from './NhanXet.tsx';
 import { QuayLaiPanel, boChuRoi } from '../../ui/KhungPanel.tsx';
+import { MoTrenHoSo } from '../../lib/phieuTest.tsx';
 import { KhungPhieu, type PanelPhieu } from './KhungPhieu.tsx';
 import { CaseLuotKn } from './CaseLuotKn.tsx';
 import { dongLuot, type LichSuCase } from './DongThoiGianLuot.tsx';
@@ -105,6 +106,7 @@ export function LuotThuong({ id, kn: knUrl, onDoiLuot, panel }: { id: number; /*
   /* Lượt FT / MT0 mở nhầm đường này (máy chủ 404) → hồ sơ Mock; nó tự chuyển tiếp lượt không phải FT, nên không vòng. */
   if ((error as { status?: number } | null)?.status === 404) return <Navigate to={duongDotTest({ id })} replace />;
   if (error) { const l = <ErrorState trang={!panel} message={error.message} hint={error.hint} status={error.status} onRetry={taiPhieu} />; return panel ? <KhungPhieu panel={panel}><div className="pt-3">{l}</div></KhungPhieu> : l; }
+  if (data && !panel) return <MoTrenHoSo hv={data.dong.studentId} />;
   if (loading || !data) return panel ? <KhungPhieu panel={panel}><div className="pt-3"><Skeleton rows={10} /></div></KhungPhieu> : <Skeleton rows={10} />;
 
   const d = data;
@@ -416,15 +418,24 @@ function DongMon({ trongPanel, d, k, homNay, chiDoc, hep, luu, mo, thaoTac, case
     : dung ? { chu: chuDung!, kind: s.progress === 'absent' ? 'waiting' : 'idle' }
     : s.progress === 'upcoming' ? { chu: trongPanel ? t('Chưa thi') : t('Làm bài {tuan}', { tuan: s.weekStart ? tuanLich(s.weekStart, homNay) : O_TRONG }), kind: 'waiting' }
     : { chu: t('Chờ điểm'), kind: 'doing' };
-  const han = !coDiem && !dung && !s.khongDuThi && s.deadline ? (quaHan ?? t('hạn {ngay}', { ngay: ngay(s.deadline, homNay) })) : null;
+  const han = !coDiem && !dung && !s.khongDuThi && s.deadline ? (quaHan ?? (trongPanel ? ngay(s.deadline, homNay) : t('hạn {ngay}', { ngay: ngay(s.deadline, homNay) }))) : null;
   const cs = r.cases.filter((c) => c.skill === k);
   const nguoiNhap = (s as { nguoiNhap?: string | null }).nguoiNhap ?? null;
   const bamDong = (e: React.MouseEvent) => { if (!(e.target as HTMLElement).closest('button, a, input, select, textarea, [role="dialog"], [role="menu"]')) onMo(); };
   const nhanXetDuoc = !huy && (s.nhanXetDuoc ?? canEdit);
   const mucO = chiDoc || huy ? [] : mucThaoTacO(thaoTac.menu, s, coDiem, homNay, onThaoTac, () => void luu.dau(k, false));
   /* Đợt 24b (14): `DauO` mặc định neo tuyệt đối vào ô bảng; hàng này là lưới, không neo được → đứng cạnh ô, sau ô để ô không xê dịch. */
-  const gonLich = trongPanel && coDiem && !!s.weekStart && !vang && !dongKhoiPhucVang(d.history, k, homNay)
-    && r.skillSchedule.every((x) => !x.weekStart || x.weekStart === s.weekStart);   // đã có điểm, cả bài một tuần: không lặp lịch và "Đã có điểm"
+  const cungTuan = trongPanel && !!s.weekStart && !vang && !dongKhoiPhucVang(d.history, k, homNay)
+    && r.skillSchedule.every((x) => !x.weekStart || x.weekStart === s.weekStart);   // N608: cả bài một tuần thì tuần đã nằm ở đầu phiếu
+  const gonLich = cungTuan && coDiem;
+  const tuanO = s.weekStart ? (
+    <span className="tabular-nums">
+      {/* N383 (sửa N204 ①): chỉ in tuần thi thật; thi bù vì vắng thì dòng phụ ghi "vắng". */}
+      <span className="whitespace-nowrap font-semibold text-slate-200">{tuanLich(s.weekStart, homNay)}</span>
+      {vang ? <span className="block text-xs text-slate-500">{t('vắng')}</span>
+        : dongKhoiPhucVang(d.history, k, homNay) && <span className="block text-xs text-slate-500">{dongKhoiPhucVang(d.history, k, homNay)}</span>}
+    </span>
+  ) : <Tag pending>{t('Chưa xếp tuần')}</Tag>;
   /* ⋯ cùng hàng Nhận xét · Case ở điện thoại; màn rộng là cột cuối (md:contents). Phiếu: cột riêng bên phải. */
   const act = (
     <div role="cell" aria-colindex={7} data-cot="act" className="ml-auto flex flex-wrap items-center gap-1.5 md:col-start-7 md:row-start-1 md:ml-0 md:justify-end">
@@ -468,23 +479,15 @@ function DongMon({ trongPanel, d, k, homNay, chiDoc, hep, luu, mo, thaoTac, case
             )}
           </span>
         </div>
-        <div data-nhom="lich" data-trong={gonLich || undefined} className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 md:contents">
-          <div role="cell" aria-colindex={2} className="text-sm md:col-start-2 md:row-start-1">
-            {s.weekStart ? (
-              <span className="tabular-nums">
-                {/* N383 (sửa N204 ①): chỉ in tuần thi thật; thi bù vì vắng thì dòng phụ ghi "vắng". */}
-                <span className="whitespace-nowrap font-semibold text-slate-200">{tuanLich(s.weekStart, homNay)}</span>
-                {vang ? <span className="block text-xs text-slate-500">{t('vắng')}</span>
-                  : dongKhoiPhucVang(d.history, k, homNay) && <span className="block text-xs text-slate-500">{dongKhoiPhucVang(d.history, k, homNay)}</span>}
-              </span>
-            ) : <Tag pending>{t('Chưa xếp tuần')}</Tag>}
-          </div>
-          <div role="cell" aria-colindex={4} className={`min-w-0 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-2 max-md:gap-y-1 md:col-start-4 md:row-start-1 md:space-y-1 ${O_CHIP_XUONG_DONG}`}>
+        <div data-nhom="lich" data-trong={gonLich || undefined} data-mot={(!s.nhanXet && !cs.length) || undefined} className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 md:contents">
+          {!trongPanel && <div role="cell" aria-colindex={2} className="text-sm md:col-start-2 md:row-start-1">{tuanO}</div>}
+          <div role="cell" aria-colindex={4} data-cot="tt" className={`min-w-0 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-2 max-md:gap-y-1 md:col-start-4 md:row-start-1 md:space-y-1 ${O_CHIP_XUONG_DONG}`}>
             <Status kind={tt.kind} title={tt.title}>{tt.chu}</Status>
+            {trongPanel && !cungTuan && <div className="mt-tuan">{tuanO}</div>}
             {/* Quá hạn: đỏ khi là việc của người xem; việc người khác chữ mờ (cùng màu chip "Còn lại" của người khác). */}
             {han && (quaHan && canEdit && !chiDoc ? <div><BadgeHan muc="qua">{han}</BadgeHan></div> : <div className="text-xs text-slate-400">{han}</div>)}
             {/* LUOT-TEN-GV: môn còn nợ mà người xem không nhập được — tên GV môn (khung "Chờ điểm · hạn …" + tên). */}
-            {!coDiem && !dung && !s.khongDuThi && !huy && !(canEdit && !chiDoc) && <div className="text-xs text-slate-500">{tenNguoiLam(d.nguoiLam, [k])}</div>}
+            {!trongPanel && !coDiem && !dung && !s.khongDuThi && !huy && !(canEdit && !chiDoc) && <div className="text-xs text-slate-500">{tenNguoiLam(d.nguoiLam, [k])}</div>}
           </div>
         </div>
         <div data-nhom="nx" className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm md:contents">

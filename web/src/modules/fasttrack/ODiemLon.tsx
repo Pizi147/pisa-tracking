@@ -228,7 +228,7 @@ export function useODiem({ cells, lich, result, lichSu, homNay, mo, onMo: onMoCh
       <div key={k} className={vienGon ? 'flex min-w-0 flex-col py-1.5' : vo} style={vienGon ? undefined : { borderColor: thieu.length ? 'rgb(var(--soon-rgb))' : 'var(--line)' }} title={[...thieu, nhapBoi].filter(Boolean).join('\n') || undefined}>{noiDung}</div>
     );
     /* 375: ô gọn chưa có gì để nói ("—") thì không vẽ — trông như nút thu ở góc thẻ. */
-    return gon ? <div key={k} className={`min-w-0 ${band === null && chuRong === O_TRONG && !sua && !bai.some(suaDuoc) ? 'max-md:hidden' : ''}`}>{o}{band !== null && dongPhu}</div> : o;
+    return gon ? <div key={k} className={`min-w-0 ${band === null && chuRong === O_TRONG && !sua && !bai.some(suaDuoc) ? 'max-md:hidden' : ''}`}>{o}{band !== null && phu.chu && dongPhu}</div> : o;
   };
 
   const kqOverall = soKyVong(result.overall, result.expectation);

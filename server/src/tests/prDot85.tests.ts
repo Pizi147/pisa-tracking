@@ -63,4 +63,9 @@ export async function runPrDot85Tests(t: any) {
     assert(/buocCs === 'cho-mo-ta'/.test(doc('web/src/modules/fasttrack/PhieuMt.tsx')), 'phiếu');
     bang(dongNhac({ group: 'mgmt', title: 'Cập nhật kết quả meeting RP4' }).chu.replace(/\u00a0/g, ' '), 'Cập nhật kết quả meeting RP 2.1', 'tên việc');
   });
+  check('85-11 · N608: link Test mở thẳng cũng ra phiếu, hồ sơ HV làm nền; phiếu chỉ ghi tuần khi khác đợt', () => {
+    const mt = doc('web/src/modules/fasttrack/PhieuMt.tsx'), lt = doc('web/src/modules/fasttrack/LuotThuongPage.tsx');
+    assert(mt.includes('if (data && !panel) return <MoTrenHoSo hv={data.student.id} />') && lt.includes('if (data && !panel) return <MoTrenHoSo hv={data.dong.studentId} />'), 'còn vẽ trang cũ');
+    for (const s of [mt, lt]) assert(/trongPanel && [^<]*!cungTuan && <div className="mt-tuan">/.test(s), 'tuần trùng đợt còn lặp');
+  });
 }
