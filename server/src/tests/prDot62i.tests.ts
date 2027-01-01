@@ -187,7 +187,7 @@ async function than(t: any) {
         const ds = viec(x.sid).slice(da), c = chinh(x.sid).at(-1);
         bang(hanCua(L, ds), CAN[tuan][NGAY.indexOf(n)], `quyết ${n} cho ${tuan}`);
         bang([c.loai, c.tt, c.han], [loai, 'not_started', cong(tuan, -1)], 'việc chính');
-        for (const v of ds) for (const can of [`: ${L.ma}`, `- Bắt đầu: ${W(tuan, n)}`, '- Target: ', '- Thi tiếp: ', '- Kỹ năng học: ']) assert(v.note.includes(can), `mô tả thiếu "${can}": ${v.note}`);
+        for (const v of ds) for (const can of [`: ${L.ma}`, `- Bắt đầu: ${W(tuan, n)}`, '- Target: ', '- Thi tiếp: ', '- Môn học: ']) assert(v.note.includes(can), `mô tả thiếu "${can}": ${v.note}`);
         const bao = tin(x.sid).filter((r: any) => !r.k.startsWith('gv:') && r.k.includes(loai));
         if (loai !== 'hoc_tiep') assert(bao.some((r: any) => r.u === L.gvbm && r.body === `Bắt đầu ${d.tuanLich(tuan, n)}`), `GV bộ môn có tin: ${JSON.stringify(bao)}`);
         for (const u of [L.gvcn, L.bpxl, L.gvbm, TVV]) assert(bao.filter((r: any) => r.u === u).length + ds.filter((v: any) => v.u === u).length <= 1, `mỗi người một tin (${u}): ${JSON.stringify(bao)}`);
@@ -244,11 +244,11 @@ async function than(t: any) {
         const v1 = viec(x.sid).filter((v: any) => v.tt !== 'stopped');
         bang(v1.map((v: any) => [v.id, v.u]), v0.map((v: any) => [v.id, v.u]), 'cùng việc');
         bang(hanCua(L, v1), [CN, CN], 'hạn theo tuần mới');
-        for (const v of v1) { assert(v.note.includes(`- Bắt đầu: ${W(KE)}`) && v.note.includes('- Kỹ năng học: S') && !v.note.includes(W(BA)), v.note); bang(v.note.split('\n').filter((s: string) => s.startsWith('- Kỹ năng')).length, 1); }
+        for (const v of v1) { assert(v.note.includes(`- Bắt đầu: ${W(KE)}`) && v.note.includes('- Môn học: S') && !v.note.includes(W(BA)), v.note); bang(v.note.split('\n').filter((s: string) => s.startsWith('- Môn học')).length, 1); }
         assert(v1.find((v: any) => v.u === L.gvcn).note.endsWith('Ghi thêm tay'), 'giữ chữ người dùng');
         const cn = (u: number) => tin(x.sid, u).filter((r: any) => r.title.startsWith('Cập nhật · '));
         bang([L.gvcn, TVV, L.bpxl, HEAD].map((u) => cn(u).length), [1, 1, 0, 0], 'một tin cho người đã đọc và người đặt');
-        assert(/Bắt đầu: .* → /.test(cn(TVV)[0].body) && /Kỹ năng học: .* → S/.test(cn(TVV)[0].body), cn(TVV)[0].body);
+        assert(/Bắt đầu: .* → /.test(cn(TVV)[0].body) && /Môn học: .* → S/.test(cn(TVV)[0].body), cn(TVV)[0].body);
       });
     });
     await checkAsync(`D62i-5 · ${ten}: huỷ hẹn thì việc thôi, tin chưa đọc gỡ; Hoàn tác trả đủ`, async () => {
@@ -319,7 +319,7 @@ async function than(t: any) {
         bang([l().id, l().d], [l0.id, C.id], 'cùng quyết định, lớp mới');
         const cn = tin(x.sid, TVV).filter((r: any) => r.title.startsWith('Cập nhật · '));
         bang(cn.length, 1, `một tin gộp: ${JSON.stringify(cn)}`);
-        assert(cn[0].body.includes(`${B.ma} → ${C.ma}`) && /Kỹ năng học: .* → S/.test(cn[0].body), cn[0].body);
+        assert(cn[0].body.includes(`${B.ma} → ${C.ma}`) && /Môn học: .* → S/.test(cn[0].body), cn[0].body);
       });
       await toi(BA);
       bang([one(`SELECT class_id c FROM enrollments WHERE student_id = ? AND status = 'active'`, x.sid).c, one('SELECT target_score t FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC LIMIT 1', x.sid).t, one('SELECT buoc_tiep b FROM learning_cycles WHERE id = ?', x.cy).b], [C.id, 7, than.chon], 'tới tuần');

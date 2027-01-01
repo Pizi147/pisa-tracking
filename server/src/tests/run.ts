@@ -11045,6 +11045,8 @@ await bocTep('prDot80a', await import('./prDot80a.tests.ts')).runPrDot80aTests({
 await bocTep('prDot81b', await import('./prDot81b.tests.ts')).runPrDot81bTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 81c: Bảng vận hành, trang GV, thêm HV, chuyển lớp, tên môn, nhật ký chương trình (N598). */
 await bocTep('prDot81c', await import('./prDot81c.tests.ts')).runPrDot81cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 83c: tên môn, nhãn SOS, Đang SOS, tutor, hướng dẫn, đường cũ, Hoàn tác (N601). */
+await bocTep('prDot83c', await import('./prDot83c.tests.ts')).runPrDot83cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 83: môn đạt đếm trên đủ số môn (N601). */
 await bocTep('prDot83', await import('./prDot83.tests.ts')).runPrDot83Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 78e: lưới chấm lớp thường phương án B (N597). */

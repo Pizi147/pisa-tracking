@@ -233,7 +233,7 @@ export async function runPrVaiBTests(t: YThucTestKit) {
         { loai: 'ghi-ket-qua', chu: 'Kết quả tuần W4 SEP · PA …', kyNangTen: 'Writing Task 2', quaHanNgay: 3 }],
       yThuc: { nhom: 'bat_buoc', keTiep: 'RP 1.2', han: '2026-10-04', quaHanNgay: null, deXuat: null },
     });
-    assert(JSON.stringify(chu(r)) === JSON.stringify(['MT1 SOS 2: đang hỗ trợ Writing Task 2 và Speaking', 'PA Writing Task 2 quá hạn Kết quả 3 ngày', 'Ý thức: bắt buộc RP 1.2, hạn hết 04/10/26']), JSON.stringify(r));
+    assert(JSON.stringify(chu(r)) === JSON.stringify(['MT1 S2: đang hỗ trợ Writing Task 2 và Speaking', 'PA Writing Task 2 quá hạn Kết quả 3 ngày', 'Ý thức: bắt buộc RP 1.2, hạn hết 04/10/26']), JSON.stringify(r));
     assert(r.map((m) => m.tone).join() === 'sos2,danger,warn', `màu: ${r.map((m) => m.tone)}`);
   });
 

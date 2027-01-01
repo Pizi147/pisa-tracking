@@ -771,7 +771,7 @@ export function oHen(c: any, v: { chon: string; route?: string | null; routeTen?
   const homNay = demoToday(), thi = v.thiTiep ? (v.thiTiep.length === 7 ? nhanThang(v.thiTiep) : ngay(v.thiTiep, homNay)) : null;
   return ([
     v.chon === 'lo_trinh_moi' && v.route ? ['Lộ trình mới', `${nhanLoTrinhMt({ route: v.route, routeTen: v.routeTen, thuTu: lan })}${cu ? ` (trước: ${cu})` : ''}`] : null,
-    v.lop ? ['Lớp', v.lop] : null, ['Bắt đầu', tuanO(v.tuan), v.tuan], v.ft ? ['Kỹ năng học', chuMon(v.mon)] : null, v.target ? ['Target', v.target] : null,
+    v.lop ? ['Lớp', v.lop] : null, ['Bắt đầu', tuanO(v.tuan), v.tuan], v.ft ? ['Môn học', chuMon(v.mon)] : null, v.target ? ['Target', v.target] : null,
     thi ? ['Thi tiếp', thi, v.thiTiep] : null, v.soMt ? ['Số lượng MT', String(v.soMt)] : null, v.ghiChu ? ['Ghi chú', v.ghiChu.replace(/\s+/g, ' ')] : null,
   ] as (OHen | null)[]).filter((x) => x !== null);
 }

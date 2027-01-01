@@ -308,7 +308,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
         {lt.choXem && lt.xem.error && <LoiTaiNho chu={dich(lt.xem.error.message)} onRetry={lt.xem.reload} className="" />}
         <O nhom nhan={t('Lộ trình')}><Chon ds={ROUTE_LO_TRINH_MOI.map((r) => [r, tenLoTrinh(r)])} v={lt.r} ten={t('Lộ trình')} onChon={chonRoute} tat={khoa} /></O>
         {lt.khac && <O nhan={t('Tên lộ trình')} loi={lt.lf.loiCua(lt.loiO, 'ten')}><input className="field" maxLength={TEN_LO_TRINH_TOI_DA} autoComplete="off" {...lt.lf.o(lt.loiO, 'ten')} value={lt.ten} placeholder={t('Ví dụ: Speaking 1-1')} onChange={(e) => lt.setTen(e.target.value)} /></O>}
-        <O nhom nhan={t('Kỹ năng học')} loi={lt.loiMon}><ChonMon v={mon} ten={t('Kỹ năng học')} onDoi={lt.setMon} tat={khoa} /></O>
+        <O nhom nhan={t('Môn học')} loi={lt.loiMon}><ChonMon v={mon} ten={t('Môn học')} onDoi={lt.setMon} tat={khoa} /></O>
         <div className="hs-tk-2">
           <O nhan="Target" loi={lt.boTarget ? null : lt.loiTg} phu={lt.khac ? <button type="button" className="hs-nut-chu" onClick={() => lt.setBoTarget(!lt.boTarget)}>{lt.boTarget ? t('Sửa') : t('Bỏ Target')}</button> : null}>
             <input className="field" inputMode="decimal" autoComplete="off" aria-invalid={(!lt.boTarget && !!lt.loiTg) || undefined} placeholder={t('Ví dụ: 6.5')} value={lt.boTarget ? '' : lt.tg} disabled={khoa || lt.boTarget} onChange={(e) => lt.setTg(e.target.value.replace(',', '.'))} />
@@ -345,7 +345,7 @@ function KhoiHocTiepHs({ v, onChange, b, lop, hn, lf, loi, tat, ghiChu, onGhiChu
   const loiCua = (k: string) => lf.loiCua(loi, k);
   return (
     <div className="hs-tk-f">
-      <O nhom nhan={t('Kỹ năng học')} loi={loiCua('mon-hoc-tiep')}><ChonMon v={v.mon ?? b.monDangKy ?? null} ten={t('Kỹ năng học')} onDoi={(mon) => onChange({ ...v, mon })} tat={tat} /></O>
+      <O nhom nhan={t('Môn học')} loi={loiCua('mon-hoc-tiep')}><ChonMon v={v.mon ?? b.monDangKy ?? null} ten={t('Môn học')} onDoi={(mon) => onChange({ ...v, mon })} tat={tat} /></O>
       <div className="hs-tk-2">
         <O nhan="Target" loi={loiCua('target-hoc-tiep')}><input className="field" inputMode="decimal" autoComplete="off" {...lf.o(loi, 'target-hoc-tiep')} value={v.tg ?? b.target ?? ''} disabled={tat} onChange={(e) => { const s = e.target.value.replace(',', '.'); onChange({ ...v, tg: s === b.target ? null : s }); }} /></O>
         {b.route !== ROUTE_KHAC && <O nhan={t('Số Mock Test')} loi={loiCua('so-mt-hoc-tiep')}><input className="field" type="number" inputMode="numeric" step={1} min={1} max={20} {...lf.o(loi, 'so-mt-hoc-tiep')} value={v.soMt ?? String(b.soMt ?? '')} disabled={tat} onChange={(e) => onChange({ ...v, soMt: e.target.value === String(b.soMt ?? '') ? undefined : e.target.value })} /></O>}

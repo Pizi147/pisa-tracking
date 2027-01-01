@@ -128,7 +128,7 @@ export type Tuyen = {
   /** PR-20b (N242): việc chính (khung Vận hành) của tuyến một lần chuyển lớp. */ khung?: { id: number; ten: string } | null;
 };
 /** E1 (mockup v33 e1): Case của lượt theo kỹ năng — khớp `CaseLuot` ở `server/src/yThuc/sosCha.ts`. */
-export type CaseLuot = { id: number; kyNang: string; band: number | null; kyVong: number | null; nguyenNhan: string | null; moTa: string | null;
+export type CaseLuot = { id: number; kyNang: string; ct: string | null; band: number | null; kyVong: number | null; nguyenNhan: string | null; moTa: string | null;
   /** N278 ⑥: id `case_issues` của Mô tả (nút Dịch). */ mtId: number | null; /** N331: mọi PA đang chạy + PA chờ (`cho`). */ cacPa: { loai: string; cho: boolean; ten?: string }[];
   trangThai: 'cho_mo_ta' | 'cho_pa' | 'cho_xac_nhan' | 'cho_chon' | 'dang' | 'cho_ket' | 'xong';
   /** Đợt 42a: Case đã đi tiếp sang MT này (khác lượt của tuyến) — dòng xong, "Tiếp ở MT{n}". */ tiepMt: number | null;

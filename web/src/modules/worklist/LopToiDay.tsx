@@ -6,7 +6,7 @@ import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { SosDem } from './TongQuanV5.tsx';
 import { OSo } from '../../ui/OSo.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
-import { type OPtGv } from '@shared/domain/index.ts';
+import { chuNhanSos, type OPtGv } from '@shared/domain/index.ts';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { OTrong, BadgeMo } from '../../ui/Nhan.tsx';
@@ -60,7 +60,7 @@ export function LopChuNhiem({ api }: { api: ApiHaiKhoi }) {
       if (!l.sosMuc) return dienThoai ? null : <OTrong />;
       if (!l.sosMuc.some((n) => n > 0)) return <span className="tabular-nums text-slate-500">0</span>;
       /* SOS một kiểu (như Lớp cần chú ý QL): chip mức + số HV ngoài chip — bấm số → em của mức đó. */
-      return <SosDem muc={l.sosMuc} o={(i, n) => o(l.khung, l.classId, `sos${i + 1}`, n, `${l.code} · SOS ${i + 1}`)} />;
+      return <SosDem muc={l.sosMuc} o={(i, n) => o(l.khung, l.classId, `sos${i + 1}`, n, `${l.code} · ${chuNhanSos(i + 1)}`)} />;
     }
     if (c.key === 'case') return o(l.khung, l.classId, 'caseMo', l.caseMo, `${l.code} · ${t('Case đang mở')}`);
     return o(l.khung, l.classId, 'thi-thang-nay', l.thiThangNay, `${l.code} · ${t('HV thi tháng này')}`);

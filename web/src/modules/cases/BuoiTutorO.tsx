@@ -1,4 +1,3 @@
-import { MuiChev } from '../../ui/HangNhom.tsx';
 import { Truong } from '../../ui/KhungPanel.tsx';
 import { useSession, type Session } from '../../lib/session.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
@@ -26,8 +25,8 @@ export function phuSuyRa(b: BuoiTutor, s: Session | null | undefined): string | 
 export const TRAN_NOI_DUNG_TUTOR = TRAN_CHU.noiDungPa;
 
 /**
- * MỘT DÒNG TUTOR của Kết quả PA Tutor (TU3, TU5, TU6 — mockup Ⓣ1 A2, A6, A8): Tutor * (GV · tutor · tên gõ tay) · Nội dung * · khối
- * "Về tutor {tên} · tuỳ chọn" (3 nút Có / Không, bấm lại = bỏ; "Cả 3 Có"; "Đánh giá thêm" gập) CHỈ khi dòng có tên Tutor. `nhieu`: có từ 2 dòng — dòng là
+ * MỘT DÒNG TUTOR của Kết quả PA Tutor (TU3, TU6 — mockup Ⓣ1 A2, A6, A8): Tutor * (GV · tutor · tên gõ tay) · Nội dung *. Đợt 83c (N467 ②, N478 câu 1): bỏ ô đánh giá tutor;
+ * đánh giá ở lần ghi cũ đi theo dòng khi lưu lại, đọc ở lịch sử (`DongBuoiTutor`). `nhieu`: có từ 2 dòng — dòng là
  * một thẻ, ô "Buổi" nhỏ đứng đầu (tổng các dòng = đã học; `coSo` false = số buổi để trống, không ô này — N339). Khoá lỗi: `buoi-{i}-tutor` · `buoi-{i}-nx` · `buoi-{i}-so`.
  */
 export function DongTutorO({ i, b, dat, paId, lf, loi, nhieu, coSo, onBo, loiTong }: {
@@ -78,7 +77,6 @@ export function DongTutorO({ i, b, dat, paId, lf, loi, nhieu, coSo, onBo, loiTon
         <textarea className="field w-full" rows={2} {...lf.o(loi, k('nx'))} value={b.nhanXet}
           onChange={(e) => dat({ nhanXet: e.target.value })} placeholder={t('HV học được gì, còn yếu gì')} />
       </Truong>
-      {ten && <BaNut i={i} b={b} ten={ten} dat={dat} />}
     </>
   );
   return nhieu
@@ -86,75 +84,11 @@ export function DongTutorO({ i, b, dat, paId, lf, loi, nhieu, coSo, onBo, loiTon
     : <div className="flex flex-col gap-5">{than}</div>;
 }
 
-/**
- * Khối "Đánh giá tutor · tuỳ chọn" (TU5; góp ý GV 03/12 C2 — v33 c2 · c2b: GẬP mặc định, dữ liệu giữ đủ): "Về tutor {tên}" + "Cả 3 Có" · 3 nút Có / Không
- * (bấm lại = bỏ chọn; ✓ / ✗ chỉ ở nút đang chọn) · sao · nhận xét về tutor. Đã có đánh giá (Sửa) thì mở sẵn.
- */
-function BaNut({ i, b, ten, dat }: { i: number; b: BuoiTutor; ten: string; dat: (p: Partial<BuoiTutor>) => void }) {
-  const coGi = TIEU_CHI_TUTOR.some(({ k }) => b[k] != null) || b.danhGia != null || !!b.nhanXetTutor;
-  const soCo = TIEU_CHI_TUTOR.filter(({ k }) => b[k] != null).length;
+function Sao() {
+  const c = 12;
   return (
-    <details className="group rounded-khung border" style={{ borderColor: 'var(--line)' }} open={coGi || undefined}>
-      <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-3.5 text-[13px] font-semibold text-slate-200 sm:min-h-[40px] [&::-webkit-details-marker]:hidden">
-        <MuiChev noi mo={false} />{t('Đánh giá tutor')}
-        <span className="font-normal text-slate-500">· {t('tuỳ chọn')}</span>
-        {(soCo > 0 || b.danhGia != null) && <span className="ml-auto text-xs font-semibold tabular-nums text-slate-400">{[soCo ? `${soCo}/3` : null, b.danhGia != null ? `${b.danhGia}/5` : null].filter(Boolean).join(' · ')}</span>}
-      </summary>
-      <div className="flex min-h-[40px] items-center gap-2 border-y py-1 pl-3.5 pr-2 text-[13px] font-semibold text-slate-300" style={{ borderColor: 'var(--line)' }}>
-        <span className="min-w-0 flex-1">{t('Về tutor')} <b className="font-semibold text-slate-100">{ten}</b></span>
-        <button type="button" className="btn btn-ghost min-h-[44px] px-2 font-semibold text-[color:var(--accent)] sm:min-h-[32px]"
-          onClick={() => dat({ chuanBi: true, taiLieu: true, feedbackGv: true })}>{t('Cả 3 Có')}</button>
-      </div>
-      {TIEU_CHI_TUTOR.map(({ k: o, nhan }, j) => {
-        const gt = b[o] ?? null;
-        return (
-          <div key={o} className={`flex min-h-[46px] items-center gap-3 py-1.5 pl-3.5 pr-2 text-sm text-slate-200 max-sm:flex-col max-sm:items-stretch max-sm:gap-1.5 max-sm:pr-3.5 ${j ? 'border-t' : ''}`}
-            style={{ borderColor: 'var(--line)' }}>
-            <span className="min-w-0 flex-1">{nhan}</span>
-            <div role="group" aria-label={nhan} className="inline-flex shrink-0 overflow-hidden rounded-lg border max-sm:w-full" style={{ borderColor: 'var(--line-strong)' }}>
-              {([true, false] as const).map((co) => {
-                const on = gt === co;
-                return (
-                  <button key={String(co)} type="button" aria-pressed={on} onClick={() => dat({ [o]: on ? null : co })}
-                    className={`inline-flex h-11 items-center justify-center gap-1.5 text-[13px] max-sm:flex-1 sm:h-8 sm:w-[86px] ${co ? '' : 'border-l'} ${on
-                      ? (co ? 'font-bold text-ok' : 'font-bold text-bad') : 'bg-transparent font-medium text-slate-400 hover:text-slate-200'}`}
-                    style={{ borderColor: 'var(--line-strong)', ...(on ? { background: `rgb(var(--${co ? 'ok' : 'bad'}-bg-rgb))`, boxShadow: `inset 0 0 0 1px rgb(var(--${co ? 'ok' : 'bad'}-line-rgb))` } : {}) }}>
-                    {on && <span aria-hidden>{co ? <IconDat /> : <IconKhong />}</span>}{co ? t('Có') : t('Không')}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })}
-      <div className="flex flex-col gap-2.5 border-t px-3.5 pb-3.5 pt-3" style={{ borderColor: 'var(--line)' }}>
-          <div className="flex items-center gap-3" role="group" aria-label={t('Đánh giá tutor dòng {n}', { n: i + 1 })}>
-            <span className="w-[88px] shrink-0 text-[13px] font-semibold text-slate-300">{t('Đánh giá')}</span>
-            <span className="flex items-center gap-0.5">
-              {[1, 2, 3, 4, 5].map((s) => (
-                <button key={s} type="button" aria-label={`${s}/5`} aria-pressed={b.danhGia === s}
-                  onClick={() => dat({ danhGia: b.danhGia === s ? null : s })}
-                  className="grid h-11 w-11 place-items-center rounded-md bg-transparent sm:h-8 sm:w-8 bam">
-                  <Sao day={(b.danhGia ?? 0) >= s} />
-                </button>
-              ))}
-            </span>
-          </div>
-          {/* TU2-4: nhãn cùng cỡ / độ đậm với nhãn "Đánh giá" ngay trên (13 / 600), không dùng nhãn ô 12 / 500. */}
-          <label className="block min-w-0">
-            <span className="mb-1 block text-[13px] font-semibold text-slate-300">{t('Nhận xét về tutor')}</span>
-            <textarea className="field w-full" rows={2} value={b.nhanXetTutor ?? ''} onChange={(e) => dat({ nhanXetTutor: e.target.value })} />
-          </label>
-      </div>
-    </details>
-  );
-}
-
-function Sao({ day, nho }: { day: boolean; nho?: boolean }) {
-  const c = nho ? 12 : 18;
-  return (
-    <svg aria-hidden width={c} height={c} viewBox="0 0 20 20" fill={day ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"
-      className={day ? 'text-soon' : 'text-slate-500'}>
+    <svg aria-hidden width={c} height={c} viewBox="0 0 20 20" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"
+      className="text-soon">
       <path d="m10 2.8 2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L2.8 8.1l5-.7Z" />
     </svg>
   );
@@ -188,7 +122,7 @@ export function DongBuoiTutor({ b, i, nhieu, cu, anChu = false }: { b: BuoiTutor
               <span className="sr-only">: {b[k] ? t('Có') : t('Không')}</span>
             </span>
           ))}
-          {b.danhGia != null && <span className="inline-flex items-center gap-0.5 tabular-nums"><Sao day nho />{b.danhGia}/5</span>}
+          {b.danhGia != null && <span className="inline-flex items-center gap-0.5 tabular-nums"><Sao />{b.danhGia}/5</span>}
         </span>
       )}
       {b.nhanXetTutor && <span className="block text-slate-400">{t('Về tutor: {nx}', { nx: b.nhanXetTutor })}</span>}

@@ -1146,7 +1146,8 @@ function hoiThiGan(p: Principal, r: any): void {
     before: { status: 'removed', removeReason: LY_DO_THI_GAN }, after: { status: 'pending' } });
 }
 
-/** P05 — GVCN THÊM một việc bất kỳ trong sáu loại. `Khác` bắt buộc có tên. Khoá (lượt, loại, tên) duy nhất — kể cả việc đã bỏ (không hồi sinh ngầm). */
+/** P05 — GVCN THÊM một việc bất kỳ trong sáu loại. `Khác` bắt buộc có tên. Khoá (lượt, loại, tên) duy nhất — kể cả việc đã bỏ (không hồi sinh ngầm).
+ *  Không đường web nào gọi (từ 42a chọn bước lúc mở tuyến, `doiBuocSos.ts` chỉ bỏ / khôi phục); phép kiểm dùng để dựng việc thêm tay đã có trong dữ liệu. */
 export function addCoordination(p: Principal, attemptId: number, input: { kind?: string | null; customName?: string | null }): CoordinationAction {
   const a = db().prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
   if (!a) throw notFound('Không tìm thấy lượt Mock Test');

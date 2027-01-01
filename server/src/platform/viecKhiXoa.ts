@@ -81,7 +81,7 @@ const hvCua = (v: WorkItem): number[] => (v.studentId ? [v.studentId] : [...v.em
 const CUON_LAI = Symbol('xem-truoc-xoa');
 /** Xem trước cho hộp xoá: `xoa` là lõi xoá mềm, chạy rồi cuộn lại nên không để lại gì. `coCasePa`: từng đứng tên Case / PA (số đếm dấu vết đã đọc) — không có thì khỏi mô phỏng.
  *  `doi` (Đợt 71k): `xoa` là lần đổi vai, người đó còn làm nên chỉ kể việc rời khỏi họ; gỡ hết vai (`hetVai`) thì mọi việc đều rời, khỏi đọc lại Công việc của họ.
- *  Đợt 77e: hộp chuyển không qua đây (`viecGiu.ts`, chỉ đọc); còn `GET /admin/accounts/:id/xoa` và câu hỏi của `PUT …/roles` khi nơi gọi không gửi `chia`, web không dùng. */
+ *  Đợt 77e: hộp chuyển không qua đây (`viecGiu.ts`, chỉ đọc); còn `xemXoaTaiKhoan` và câu hỏi của `PUT …/roles` khi nơi gọi không gửi `chia`, web không dùng. */
 export function xemViecKhiXoa(p: Principal, userId: number, coCasePa: boolean, xoa: () => { chuyen: KqChuyen | null }, doi: { hetVai: boolean } | null = null): ViecChuyen {
   const viec = viecCuaNguoi(userId);
   let ds: Di[] = [], casePa: DongViecChuyen[] = [];

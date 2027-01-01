@@ -519,9 +519,9 @@ export async function runPrEnTests(t: any) {
     assert(i18n.dichSang('en', k.khoa!, k.bien) === 'Confirm action Ôn bài · Writing', String(i18n.dichSang('en', k.khoa!, k.bien)));
     const ds = i18n.kem('{dau} và {cuoi}', { dau: 'Writing', cuoi: 'Speaking' });
     const ht = i18n.kem('đang hỗ trợ {ds}', { ds });
-    const ghep = i18n.ghepChu('{dau}: {hoTro}', { dau: i18n.kem('{dau} SOS {sos} tạm thời', { dau: 'MT1', sos: 2 }), hoTro: ht });
-    assert(ghep.chu === 'MT1 SOS 2 tạm thời: đang hỗ trợ Writing và Speaking', ghep.chu);
-    assert(i18n.dichSang('en', ghep.khoa!, ghep.bien) === 'MT1 SOS 2 provisional: supporting Writing and Speaking', String(i18n.dichSang('en', ghep.khoa!, ghep.bien)));
+    const ghep = i18n.ghepChu('{dau}: {hoTro}', { dau: i18n.kem('{dau} S{sos} tạm', { dau: 'MT1', sos: 2 }), hoTro: ht });
+    assert(ghep.chu === 'MT1 S2 tạm: đang hỗ trợ Writing và Speaking', ghep.chu);
+    assert(i18n.dichSang('en', ghep.khoa!, ghep.bien) === 'MT1 S2 provisional: supporting Writing and Speaking', String(i18n.dichSang('en', ghep.khoa!, ghep.bien)));
     const m = i18n.dichMau('en', 'Xử lý vi phạm · hạn 16/09 · quá hạn 3 ngày');
     assert(m === 'Handle incident · due 16/09 · 3 days overdue', m);
     assert(i18n.dichMau('en', 'Nguyễn Văn A') === 'Nguyễn Văn A', 'tên người không dịch');

@@ -56,6 +56,8 @@ const them = (t: Tap, gv: number, id: number, dung: boolean) => {
 const gopTap = <T,>(...ts: ({ dung: readonly T[]; tong: readonly T[] } | undefined)[]) => ({ dung: ts.flatMap((t) => t?.dung ?? []), tong: ts.flatMap((t) => t?.tong ?? []) });
 
 type PhanCong = { id: number; gv: number; ten: string; lop: number; skill: string | null; core: boolean; tu: string; den: string | null };
+/** Đợt 83c: chương trình để gọi tên một môn gộp nhiều lớp. Mọi lớp cùng một chương trình thì theo nó (FOU: G+V, P); khác nhau thì tên chung. */
+const ctChung = (ct: Iterable<string | null>): string | null => { const s = new Set(ct); return s.size === 1 ? [...s][0] : null; };
 /** `khai`: tuần khai giảng (Thứ Hai tuần bắt đầu, vắng → ngày khai giảng) — bảng lớp hồ sơ GV xếp lớp lâu nhất lên đầu. */
 type Lop = { id: number; ma: string; ct: string | null; xong: boolean; khai: string | null };
 /** Ngữ cảnh một lần nạp: quyền, khoảng, lớp của chi nhánh + khung, MỌI phân công của các lớp đó (một câu). */
@@ -716,7 +718,7 @@ function ptGvMotCn(p: Principal, f: LocPtGv): PhanTichGvKq {
     const mon = [...new Set(cua.filter((a) => !a.core && a.skill).map((a) => a.skill!))];
     const lopCn = [...new Set(cua.filter((a) => a.core).map((a) => c.lop.get(a.lop)!.ma))].sort((x, y) => x.localeCompare(y, 'vi'));
     const nhanMon = [...new Set(mon.sort((x, y) => THU_TU.indexOf(x) - THU_TU.indexOf(y))
-      .map((k) => tenMonNgan(c.lop.get(cua.find((a) => a.skill === k)!.lop)!.ct, k)))];
+      .map((k) => tenMonNgan(ctChung(cua.filter((a) => a.skill === k).map((a) => c.lop.get(a.lop)!.ct)), k)))];
     const lopGv = day.lopDay.get(id) ?? new Set<number>();
     const hvGv = hvCuaGv(day, id);
     const cp = casePa.get(id);
@@ -790,10 +792,10 @@ function phanTichGiaoVienTong(p: Principal, f: LocPtGv, cns: number[] | null): P
   const theoCn = new Map<number, NonNullable<HangPtGv['chiNhanh']>>();
   const cpcCn: NonNullable<NonNullable<PhanTichGvKq['chuaPhanCong']>['chiNhanh']> = [];
   let so: ReturnType<typeof soCuaKy>;
-  let pcV2: PhanCong[] | null = null;
+  let pcV2: (PhanCong & { ct: string | null })[] | null = null;
   if (f.v2) {
     const cs = nguCanhNhieuCn(cns, f);
-    pcV2 = cs.flatMap((c) => c.pc);
+    pcV2 = cs.flatMap((c) => c.pc.map((a) => ({ ...a, ct: c.lop.get(a.lop)!.ct })));
     const naps = napBaiNhieu(p, cs);
     const s = demTheoCnNguoi({ chiNhanh: cs.map((c) => c.cn), tu: v.tu, den: v.cuoi, homNay: v.homNay, khung: v.khung });
     cs.forEach((c, i) => {
@@ -814,14 +816,15 @@ function phanTichGiaoVienTong(p: Principal, f: LocPtGv, cns: number[] | null): P
   } else so = soCuaKy(v);
   const conn = db();
   const ten = new Map<number, string>();
-  const mon = new Map<number, Set<string>>();
+  const mon = new Map<number, Map<string, Set<string | null>>>();   // người → môn → chương trình của các lớp dạy môn đó
+  const themMon = (gv: number, skill: string, ct: string | null) => { const m = mon.get(gv) ?? mon.set(gv, new Map()).get(gv)!; (m.get(skill) ?? m.set(skill, new Set()).get(skill)!).add(ct); };
   /* V2: người + môn lấy từ phân công đã nạp ở ngữ cảnh (cùng điều kiện câu dưới: lớp khung, phân công giao khoảng) — không đọc lại. */
-  if (pcV2) for (const a of pcV2) if (a.tu <= v.cuoi && (!a.den || a.den >= v.tu)) { ten.set(a.gv, a.ten); if (a.skill) (mon.get(a.gv) ?? mon.set(a.gv, new Set()).get(a.gv)!).add(a.skill); }
-  if (!pcV2) for (const r of conn.prepare(`SELECT ta.user_id AS id, u.full_name AS ten, ta.skill FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id JOIN users u ON u.id = ta.user_id
+  if (pcV2) for (const a of pcV2) if (a.tu <= v.cuoi && (!a.den || a.den >= v.tu)) { ten.set(a.gv, a.ten); if (a.skill) themMon(a.gv, a.skill, a.ct); }
+  if (!pcV2) for (const r of conn.prepare(`SELECT ta.user_id AS id, u.full_name AS ten, ta.skill, c.programme_code AS ct FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id JOIN users u ON u.id = ta.user_id
       WHERE ta.status IN ('active', 'ended') AND c.is_fast_track = ? AND ta.effective_from <= ? AND (ta.effective_to IS NULL OR ta.effective_to >= ?)
         ${cns ? `AND c.branch_id IN (${DS_JSON})` : ''}`).all(v.khung === 'ft' ? 1 : 0, v.cuoi, v.tu, ...(cns ? [JSON.stringify(cns)] : [])) as any[]) {
     ten.set(r.id, r.ten);
-    if (r.skill) (mon.get(r.id) ?? mon.set(r.id, new Set()).get(r.id)!).add(r.skill);
+    if (r.skill) themMon(r.id, r.skill, r.ct ?? null);
   }
   const them = [...new Set([...so.bai.keys(), ...so.viec.keys()])].filter((id) => !ten.has(id));
   if (them.length) for (const r of conn.prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`).all(JSON.stringify(them)) as any[]) ten.set(r.id, r.full_name);
@@ -832,7 +835,7 @@ function phanTichGiaoVienTong(p: Principal, f: LocPtGv, cns: number[] | null): P
     return { chiNhanh: ds, ...(v.khung === 'ft' ? { datMt: congO(ds.map((x) => x.datMt ?? { k: 'na' })) } : { ketQua: { tong: congO(ds.flatMap((x) => Object.values(x.ketQua ?? {}))) } }) };
   };
   const hang: HangPtGv[] = [...ten].map(([id, tenGv]) => {
-    const nhanMon = [...new Set([...(mon.get(id) ?? [])].sort((x, y) => THU_TU.indexOf(x) - THU_TU.indexOf(y)).map((k) => tenMonNgan(null, k)))].join(' · ');
+    const nhanMon = [...new Set([...(mon.get(id) ?? [])].sort(([x], [y]) => THU_TU.indexOf(x) - THU_TU.indexOf(y)).map(([k, ct]) => tenMonNgan(ctChung(ct), k)))].join(' · ');
     return { id, ten: tenGv, phu: nhanMon, mon: nhanMon, lopCn: [], dangDay: { lop: 0, hv: 0 }, hvChuY: 0, casePa: { k: 'na' } as OPtGv,
       chamDiem: oTuSo3(true, so.bai.get(id)), ghiKetQuaPa: { k: 'na' } as OPtGv, viecDungHan: oTuSo3(true, so.viec.get(id)), ketQua: {},
       ...(cnGv(id)) };
@@ -1019,7 +1022,7 @@ function oChiSoCua(p: Principal, c: NguCanhPtGv, gv: number, cot: string, pTap: 
             || kyNangDaBo(boMonDaBo(nap.bundle.skips.get(x.attemptId) ?? []), assessedSkillOf(sk)) ? null : k.v >= kv })) } };
     };
     const nhan = !kq ? t('HV tiến bộ') : kq[1] === 'dat-mt' ? t('Đạt kỳ vọng Test')
-      : kq[2] ? t('Đạt kỳ vọng Test {mon}', { mon: tenMonNgan(null, kq[2]) }) : t('Đạt kỳ vọng Test');
+      : kq[2] ? t('Đạt kỳ vọng Test {mon}', { mon: tenMonNgan(ctChung(c.pc.filter((a) => a.gv === gv && a.skill === kq[2]).map((a) => c.lop.get(a.lop)!.ct)), kq[2]) }) : t('Đạt kỳ vọng Test');
     const dong = dongTheoTap(tap, theoBai(o, new Set(tap?.dung ?? []), ky, kq ? diemLuot : undefined));
     /* PT-PANEL (PR-1): FT — Tiến bộ → dòng Trước → Sau (`tangGiam`); Đạt kỳ vọng Test (Phân tích GV) → bảng lượt, kỹ năng của GV tô nền (`knCua`). */
     const gan = (rows: MetricRow[]) => dong.map((d, i) => ({ ...d, row: rows[i] }));
@@ -1167,7 +1170,7 @@ export function chiSoHoSoGv(p: Principal, gvId: number, q: QHoSoGv, chiHocThuat 
     }
   }
   const coFt = g.ds.some((c) => c.khung === 'ft');
-  const theoKyNang = [...kq.values()].map((x) => ({ khung: x.khung, skill: x.skill, nhan: tenMonNgan(null, x.skill), o: oTuTap(true, gopTap(...x.tap)) }))
+  const theoKyNang = [...kq.values()].map((x) => ({ khung: x.khung, skill: x.skill, nhan: tenMonNgan(ctChung([...hang.values()].filter((h) => h.khung === x.khung && h.skill.has(x.skill)).map((h) => h.ct)), x.skill), o: oTuTap(true, gopTap(...x.tap)) }))
     .filter((x) => x.o.k === 'so');
   return {
     tu: g.tu, den: g.den, homNay: g.homNay,

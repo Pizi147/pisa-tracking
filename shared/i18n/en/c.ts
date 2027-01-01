@@ -234,7 +234,7 @@ export const EN_C = {
   '{dau}: không đạt {ds}': '{dau}: not passed {ds}',
   '{dau} dưới kỳ vọng': '{dau} below expected',
   '{dau} dưới kỳ vọng · KCK': '{dau} below expected · KCK',
-  '{dau} SOS {sos} tạm thời': '{dau} SOS {sos} provisional',
+  '{dau} S{sos} tạm': '{dau} S{sos} provisional',
   '{dau} đạt kỳ vọng': '{dau} met expected',
   '{dau} chưa đủ điểm': '{dau} missing scores',
   'không có việc đang mở': 'no open tasks',

@@ -13,7 +13,7 @@ export type CaseTomTat = {
 };
 export type DongSos = {
   attemptId: number; studentId: number; ten: string; ma: string; classId: number; classCode: string; branchName: string | null; ft: boolean;
-  luot: string; tuan: string; sosLevel: number; kyNang: string[]; /** Lượt chưa chốt điểm (SOS tạm). */ tam: boolean; cases: CaseTomTat[]; tvv: string | null; lienHe: LienHe;
+  luot: string; tuan: string; sosLevel: number; kyNang: string[]; /** Lượt chưa chốt điểm (SOS tạm). */ tam: boolean; /** Còn Case mở không hiện ở đây (Case tạm, Case ẩn sau thi thật): số Case. */ caseAn: number; cases: CaseTomTat[]; tvv: string | null; lienHe: LienHe;
   /** PR-30: lớp thường — mã chương trình + bộ môn (thẻ môn vùng mở rộng). FT: null. */
   ct: string | null; mon: readonly string[] | null;
   /** Đợt 40c-1: bước Phối hợp SOS đã xong / tổng của lượt; chưa có bước nào → null. */ phoiHop: { xong: number; tong: number } | null;

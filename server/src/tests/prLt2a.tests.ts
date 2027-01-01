@@ -500,11 +500,11 @@ export async function runPrLt2aTests(t: YThucTestKit) {
     assert(/ · S2$/.test(ft.chu), ft.chu);
   });
 
-  check('LT2a (9) · Tổng hợp Test khung thường (PR-Pb2-a): Progress Test theo môn "Đạt hết / 1 môn trượt / ≥ 2 môn trượt", không chữ SOS; khung FT vẫn "SOS 1..3"', () => {
+  check('LT2a (9) · Tổng hợp Test khung thường (PR-Pb2-a): Progress Test theo môn "Đạt hết / 1 môn trượt / ≥ 2 môn trượt", không chữ SOS; khung FT vẫn "S1..S3"', () => {
     const nhan = (ct: any) => d.cotTongHopFor(ct).filter((c: any) => /^sos[123]$/.test(c.khoa)).map((c: any) => c.nhan(ct)).join('|');
     const giua = d.cotTongHopFor('thuong').filter((c: any) => c.nhomCon === 'giua').map((c: any) => c.nhan('thuong')).join('|');
     assert(giua === 'Đạt hết|1 môn trượt|≥ 2 môn trượt' && !d.cotTongHopFor('thuong').some((c: any) => /SOS/.test(c.nhan('thuong'))), giua);
-    assert(nhan('ft') === 'SOS 1|SOS 2|SOS 3', nhan('ft'));
+    assert(nhan('ft') === 'S1|S2|S3', nhan('ft'));
   });
 
   await checkAsync('LT2a (9) · Quét nguồn web: lưới lớp thường, hồ sơ HV lớp thường không gọi sosLabel; Case lớp thường có sos_level = số môn trượt (OV-12c); Case board/mốc đọc nhãn đợt', async () => {

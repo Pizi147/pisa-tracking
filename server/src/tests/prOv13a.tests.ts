@@ -340,7 +340,7 @@ export async function runPrOv13aTests(t: YThucTestKit) {
         phien.set(userId, (r.headers.get('set-cookie') ?? '').split(';')[0]);
       }
       const r = await fetch(`http://127.0.0.1:${cong}/api${url}`, { headers: { cookie: phien.get(userId)! } });
-      return `${r.status} ${await r.text()}`;
+      return `${r.status} ${(await r.text()).replace(/"caseAn":\d+/g, '')}`;   // Đợt 83c: `caseAn` = số Case mở không hiện, chỉ để không báo "Chưa có PA"
     };
     const gv = GVCN.userId;
     const DS: [number, string][] = [

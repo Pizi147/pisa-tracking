@@ -500,7 +500,7 @@ export function oBaoCao(p: Principal, f: LocBaoCao & { o: string }): { n: number
   if (s && r.sos) {
     const muc = Number(s[2]);
     const tap = s[1] === 'tong' ? gop(r.sos).muc : r.sos.get(Number(s[1]))?.muc ?? new Map<number, number>();
-    return ra('hoc-vien', [...tap].filter(([, m]) => m === muc).map(([id]) => id), `SOS ${muc}`,
+    return ra('hoc-vien', [...tap].filter(([, m]) => m === muc).map(([id]) => id), `S${muc}`,
       diemTrongKy((d) => d.sos === muc && (s[1] === 'tong' || d.classId === Number(s[1]))));
   }
   throw badRequest('Số này không có trong Báo cáo — có thể bộ lọc vừa đổi.');

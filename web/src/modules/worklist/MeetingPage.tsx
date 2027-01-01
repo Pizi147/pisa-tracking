@@ -47,7 +47,6 @@ type Board = {
 const COT_GIUA: { key: string; label: string }[] = [
   { key: 'teachers', label: t('Giáo viên') }, { key: 'students', label: t('Học viên / Phụ huynh') }, { key: 'curriculum', label: t('Giáo trình') },
 ];
-const TUTOR_LABEL_NGAN: Record<string, string> = { tutor_count: t('Số lượng'), tutor_quality: t('Chất lượng'), tutor_other: t('Khác') };
 
 /**
  * Thân màn Báo cáo đơn vị — Công việc › Báo cáo đơn vị (`/cong-viec/bao-cao`, PR-Ra phương án A).
@@ -65,7 +64,7 @@ export function MeetingBoard() {
     if (id) next.set('periodId', String(id)); else next.delete('periodId');
     setParams(next, { replace: true });
   };
-  /* PR-BC: kỳ và chi nhánh nhớ trong URL (`ky=thang`, `cn=<id>|tutor`) — tải lại hay gửi link vẫn đúng bộ lọc. */
+  /* PR-BC: kỳ và chi nhánh nhớ trong URL (`ky=thang`, `cn=<id>`) — tải lại hay gửi link vẫn đúng bộ lọc. */
   const byMonth = params.get('ky') === 'thang';
   const macDinh = useChiNhanhMacDinh();
   const cnUrl = params.get('cn') ?? String(macDinh ?? 'tat-ca');
@@ -157,11 +156,9 @@ export function MeetingBoard() {
         </div>
         {luaChonCn.length > 0 && (
           <OMenuChon nhan={t('Chi nhánh')} ten={tenCn(luaChonCn.find((m) => m.key === cn)!)} lop={cn === 'tat-ca' ? '' : 'o-cn-loc'}
-            muc={luaChonCn.map((m) => ({ key: m.key, nhan: tenCn(m), dangChon: m.key === cn, keTruoc: m.key === 'tutor',
-              /* D9-a: chọn chi nhánh hiện kèm Tutor part-time. */
-              title: /^\d+$/.test(m.key) && luaChonCn.some((x) => x.key === 'tutor') ? t('{ten} kèm Tutor part-time', { ten: m.nhan }) : undefined,
+            muc={luaChonCn.map((m) => ({ key: m.key, nhan: tenCn(m), dangChon: m.key === cn,
               onChon: () => {
-                if (m.key !== 'tutor') nhoChiNhanh(uid, m.key === 'tat-ca' ? null : Number(m.key));   // Tutor không phải chi nhánh — không nhớ
+                nhoChiNhanh(uid, m.key === 'tat-ca' ? null : Number(m.key));
                 datParam('cn', m.key === 'tat-ca' ? null : m.key);
               } }))} />
         )}
@@ -249,7 +246,7 @@ export function MeetingBoard() {
                         {u.cells.map((c, i) => (
                           <td key={c.key} className="td cursor-pointer bam" onClick={() => setGanHoi({ unit: u, cell: c })} tabIndex={0}
                             onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setGanHoi({ unit: u, cell: c }); } }}>
-                            <OTaBang cell={c} thTutor={u.kind !== 'branch' ? (TUTOR_LABEL_NGAN[c.key] ?? dich(c.label)) : undefined} />
+                            <OTaBang cell={c} />
                           </td>
                         ))}
                         {u.cells.length < COT_GIUA.length && Array.from({ length: COT_GIUA.length - u.cells.length }).map((_, i) => <td key={`pad-${i}`} className="td text-slate-600">{O_TRONG}</td>)}
@@ -297,12 +294,11 @@ function useSignalCount(periodId: number | null, branchId: number | null): numbe
 }
 
 /** Một ô của ma trận — mức + (nháp) + kỳ tháng "(từng …)". */
-function OTaBang({ cell, thTutor }: { cell: Cell; thTutor?: string }) {
+function OTaBang({ cell }: { cell: Cell }) {
   if (!cell.status) return <OTrong />;
   const nhat = cell.trangThai === 'nhap';
   return (
     <span className={nhat ? 'opacity-70' : ''}>
-      {thTutor && <span className="text-slate-500">{thTutor}: </span>}
       <Outcome tone={unitTone(cell.status)}>{unitStatusLabel(cell.status)}</Outcome>
       {nhat && <span className="text-xs text-slate-500 ml-1">{t('nháp')}</span>}
       {!nhat && cell.nopMuon && <span className="text-xs text-slate-500 ml-1">{t('nộp muộn')}</span>}
@@ -448,7 +444,7 @@ function ChonViec({ branchId, reportId, taskGroup, periodId, onLinked, onCreateN
   const [q, setQ] = useState('');
 
   const rows = useMemo(() => {
-    /* Đơn vị không thuộc chi nhánh nào (Tutor part-time): chỉ việc "Toàn hệ thống" — không trộn việc của mọi chi nhánh vào ô chọn của Quản trị. */
+    /* Đơn vị không thuộc chi nhánh nào: chỉ việc "Toàn hệ thống" — không trộn việc của mọi chi nhánh vào ô chọn của Quản trị. */
     const list = (data?.rows ?? []).filter((r) => (branchId !== null || r.branchId === null)
       && (!q.trim() || r.title.toLowerCase().includes(q.trim().toLowerCase())));
     return [...list].sort((a, b) => (a.group === taskGroup ? -1 : 0) - (b.group === taskGroup ? -1 : 0));

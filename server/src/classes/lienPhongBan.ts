@@ -1246,7 +1246,7 @@ export type DongEmNhanTin = { lenhId: number; studentId: number; ten: string; /*
   tuan: string; huong: string | null; trangThai: 'cho' | 'da_chuyen' | 'huy' | 'roi' };
 /** N249 (chủ SP 16/12): GV lớp mới — GVCN rồi GV từng môn, mỗi người một dòng "môn · tên" (một lớp đích một nhóm). */
 export type GvLopMoi = { lop: { id: number; code: string }; gv: { mon: string; ten: string }[] };
-export type DongDoiNhanTin = { doiId: number; khoa: string; gvCu: string | null; gvMoi: string | null; hieuLuc: string; trangThai: string };
+export type DongDoiNhanTin = { doiId: number; khoa: string; /** Chương trình của lớp: tên môn (FOU: G+V, P). */ ct: string | null; gvCu: string | null; gvMoi: string | null; hieuLuc: string; trangThai: string };
 export type NhanTinView = { id: number; loai: LoaiNhanTin; tieuDe: string; lop: { id: number; code: string }; trangThai: 'mo' | 'xong' | 'bo';
   xong: { nguoi: string | null; luc: string } | null; coTheXacNhan: boolean; coTheMoLai: boolean; em: DongEmNhanTin[]; gvLopMoi: GvLopMoi[]; doi: DongDoiNhanTin[] };
 
@@ -1296,10 +1296,11 @@ export function xemNhanTin(p: Principal, id: number): NhanTinView {
       tuan: x.tuan_bat_dau, huong: NHAN_HUONG[x.huong] ?? null,
       trangThai: x.trang_thai === 'huy' ? 'huy' : x.lop_dich_id !== x.dong_dich || x.mau === ROI ? 'roi' : x.trang_thai,   // N240: so lớp đích của DÒNG (việc gộp nhiều lớp đích); N251: dòng đã rời (việc tự đóng)
     }) as DongEmNhanTin);
-  const doi: DongDoiNhanTin[] = r.loai !== 'doi_gv' ? [] : (db().prepare(`SELECT d.doi_id, p.khoa, uc.full_name AS cu, um.full_name AS moi, p.hieu_luc, CASE d.mau WHEN 'huy' THEN 'huy' ELSE p.trang_thai END AS trang_thai
+  const doi: DongDoiNhanTin[] = r.loai !== 'doi_gv' ? [] : (db().prepare(`SELECT d.doi_id, p.khoa, uc.full_name AS cu, um.full_name AS moi, p.hieu_luc, CASE d.mau WHEN 'huy' THEN 'huy' ELSE p.trang_thai END AS trang_thai,
+        (SELECT programme_code FROM classes WHERE id = ?2) AS ct
       FROM viec_nhan_tin_dong d JOIN doi_phan_cong p ON p.id = d.doi_id LEFT JOIN users uc ON uc.id = p.nguoi_cu
       LEFT JOIN users um ON um.id = CASE WHEN d.mau LIKE '${GV_NAY}%' THEN CAST(substr(d.mau, 4) AS INTEGER) ELSE p.nguoi_moi END
-      WHERE d.viec_id = ? ORDER BY d.id`).all(id) as any[]).map((x) => ({ doiId: x.doi_id, khoa: x.khoa, gvCu: x.cu ?? null, gvMoi: x.moi ?? null, hieuLuc: x.hieu_luc, trangThai: x.trang_thai }));
+      WHERE d.viec_id = ?1 ORDER BY d.id`).all(id, r.class_id) as any[]).map((x) => ({ doiId: x.doi_id, khoa: x.khoa, ct: x.ct ?? null, gvCu: x.cu ?? null, gvMoi: x.moi ?? null, hieuLuc: x.hieu_luc, trangThai: x.trang_thai }));
   const lam = coTheLam(p, v);
   return {
     id, loai: r.loai, tieuDe: v.tieuDe, lop: { id: r.class_id, code: r.lop_code }, trangThai: r.trang_thai,

@@ -132,7 +132,7 @@ export function MoRongSos({ r, ds, coTheBaoCase, onChiTiet, onTuyen, onThemCase 
   return (
     <section className="hvl-mo" aria-label={t('Case của {ten}', { ten: r.ten })} aria-busy={!diem && !dg.error ? true : undefined}>
       {dg.error && <p role="alert" className="font-semibold text-bad">{t('Chưa tải được điểm')} <button type="button" className="btn btn-sm" onClick={dg.reload}>{t('Thử lại')}</button></p>}
-      {dong.length ? <Bang ten={t('Case của {ten}', { ten: r.ten })} cot={COT_CASE} hang={dong} khoa={(d) => d.c.id} oCua={oCase} khung={false} deu onHang={(d) => onChiTiet(d.c.id)} /> : <p>{t('Chưa mở Case')}</p>}
+      {dong.length ? <Bang ten={t('Case của {ten}', { ten: r.ten })} cot={COT_CASE} hang={dong} khoa={(d) => d.c.id} oCua={oCase} khung={false} deu onHang={(d) => onChiTiet(d.c.id)} /> : <p>{r.caseAn ? `${r.caseAn} Case` : t('Chưa mở Case')}</p>}
       {khac.length > 0 && <p className="hvl-mo-khac"><span className={PHU}>{thuong ? t('Môn khác') : t('Kỹ năng khác')}</span>{khac.map((x) => <span key={x.k}>{x.ten} {diemO(x)}</span>)}</p>}
       <footer>
         <Link className="btn btn-primary h-9 no-underline" to={duongHoSoHocVien(r.studentId)} state={{ ds }}>{t('Hồ sơ HV')}</Link>
