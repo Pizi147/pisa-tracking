@@ -37,6 +37,7 @@ import { boQuyetDinhNghi, docQuyetDinhNghi, duocHuyLenh, traQuyetDinhNghi } from
 import { boHenKetThuc, docHenCho, traHenKetThuc, type HenBo, type HuyLenhCho } from '../loTrinh/henKetThuc.ts';
 import { cauEmailTrung, emailDangDung } from './emailHocVien.ts';
 import { boOKhongDoi } from '../platform/oVuaDoi.ts';
+import { xetDongTinGom } from '../platform/tinNghi.ts';
 
 import { veLanTamDung, HANH_DONG_TRANG_THAI, LUOT_HIEN_TAI_SQL, LUOT_LO_TRINH_CUOI_SQL, VIEC_CUOI_SQL, docViecCuoi, type ViecCuoi } from './tamDung.ts';
 import { sauDoiChiNhanhEm, theoTvvHienTai } from '../worklist/giaoViec.ts';
@@ -1409,6 +1410,7 @@ export function updateStudent(p: Principal, studentId: number, patch: any, email
     /* GV-1 (N58): đổi TVV → người theo dõi mặc định (TVV cũ) của việc còn mở chuyển sang TVV mới. */
     if (doiTvv) {
       theoTvvHienTai(studentId);
+      if (!trongLo) xetDongTinGom({ hv: [studentId] });
       xetLaiHen(p.userId, { hv: [studentId] });
       /* Đợt 23 (N397, bật lại tin tắt ở N209): đổi TVV → tin để biết cho TVV MỚI, trừ khi chính họ bấm. TVV cũ không nhận. */
       const u = patch.consultantUserId;

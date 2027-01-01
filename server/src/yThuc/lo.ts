@@ -22,7 +22,7 @@ import { writeAudit } from '../platform/audit.ts';
 import { requireViewClass } from './access.ts';
 import { laNguoiCuaKhoa } from '../worklist/viecKhoa.ts';
 import { emCuaLop, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
-import { MANAGE_MESSAGE, guiSuaKhai, khoiPhucSuaKhai, kiemKhai, luuKhai, luuSuaKhai, traTheKhaiNgay } from './xuLy.ts';
+import { MANAGE_MESSAGE, docThangCu, guiSuaKhai, khoiPhucSuaKhai, kiemKhai, luuKhai, luuSuaKhai, traTheKhaiNgay } from './xuLy.ts';
 import { rutYeuCau } from '../duyet/yeuCau.ts';
 
 /** Một lô tối đa — một lớp đông nhất ~40 em; chặn thân request quá lớn. */
@@ -32,7 +32,7 @@ export type EmLo = {
   studentId: number; ten: string; nhom: NhomEm | null;
   /** N568 */ rf: boolean; bac: number; bacNhan: string | null; keTiep: { nhan: string; bac: number };
   /** `khai`: bậc đã khai của chuỗi (0 = "Chưa có xử lý vi phạm"), null = chưa khai. N70 `cho`: yêu cầu sửa bậc đang chờ Head (bậc xin · hạn duyệt). */
-  capBac: { duoc: boolean; lyDo: ChuKhoa | null; khai: number | null; luc: string | null; cho: { id: number; bac: number; han: string | null } | null };
+  capBac: { duoc: boolean; lyDo: ChuKhoa | null; khai: number | null; luc: string | null; /** Đợt 83b: ngày / tháng đang khai (web gửi lại để so). */ thang: string | null; cho: { id: number; bac: number; han: string | null } | null };
 };
 export type BangLo = { classId: number; classCode: string; canManage: boolean; laQl: boolean; em: EmLo[] };
 /** `truoc` / `bac` (Xác nhận cấp bậc): bậc khai trước khi lưu (null = chưa khai) và bậc vừa lưu — web giữ để Hoàn tác cả lô. */
@@ -82,7 +82,7 @@ export function loYThucLop(p: Principal, classId: number): BangLo {
       studentId: sid, ten: hv.get(sid)?.full_name ?? '', nhom: e.nhom,
       rf: e.rf, bac: e.bac, bacNhan: e.bac > 0 ? nhanLoaiXuLy(kindCuaBac(e.bac, e.rf)) : null,
       keTiep: { nhan: nhanLoaiXuLy(e.keTiep.kind), bac: e.keTiep.bac },
-      capBac: { duoc: !lc && (quanLy || vaiViec === 'phu_trach'), lyDo: lc, khai: e.khai && !e.khai.giuCho ? e.khai.bac : null, luc: e.khai ? e.khai.luc : null,
+      capBac: { duoc: !lc && (quanLy || vaiViec === 'phu_trach'), lyDo: lc, khai: e.khai && !e.khai.giuCho ? e.khai.bac : null, luc: e.khai ? e.khai.luc : null, thang: e.khai?.thang ?? null,
         cho: e.khai?.cho ? { id: e.khai.cho.id, bac: e.khai.cho.bac, han: e.khai.cho.han } : null },
     };
   }).sort((a, b) => soTenViet(a.ten, b.ten));
@@ -148,7 +148,8 @@ export function loCapBac(p: Principal, classId: number, v: { em?: unknown; thang
       if (soMoc && (em.khai?.luc ?? null) !== (x.luc ?? null)) {
         throw em.khai?.boi ? loi(409, '{ten} vừa sửa, tải lại?', { ten: em.khai.boi }) : new HttpError(409, 'Người khác vừa sửa, tải lại?');
       }
-      const bacCu = { ...(soMoc && em.khai ? { bacCu: em.khai.bac } : {}), ...(x.bacDangCo == null ? {} : { bacDangCo: Number(x.bacDangCo) }) };
+      const bacCu = { ...(soMoc && em.khai ? { bacCu: em.khai.bac } : {}), ...(x.bacDangCo == null ? {} : { bacDangCo: Number(x.bacDangCo) }),
+        ...(x.thang === undefined ? {} : docThangCu(x)) };   // Đợt 83b: chỉ khi gửi kèm tháng
       /* Tháng riêng từng em (web: em khai mới / người dùng đã chạm ô tháng) thắng tháng chung; không gửi → giữ tháng cũ của em đã khai. */
       const k = kiemKhai({
         bac: x.bac,

@@ -158,7 +158,7 @@ export type DinhNghiaLoai = {
   /**
    * Rà Hoàn tác 25/11 (chủ SP "không khoá cứng"): có trường này thì Rút có Hoàn tác ngắn (`boRutYeuCau`) — hộp chụp thẻ + các dòng `khiRut` XOÁ (`xoa`);
    * `kiem` = kiểm quyền lại lúc hoàn tác (như `khiRut`); `chan` = câu chặn của loại (việc làm SAU lúc rút `luc` ở dòng ngoài ảnh chụp) — null = không chặn.
-   * Loại không có (Giữ PA GV: rút đổi PA) → không Hoàn tác.
+   * Loại không có → không Hoàn tác.
    */
   hoanTacRut?: { xoa?: (yc: YeuCauRow) => { bang: string; dk: string; args: unknown[] }[]; /** N179 ①: dòng `khiRut` SỬA — chụp để hoàn tác trả lại. */ sua?: (yc: YeuCauRow) => { bang: string; dk: string; args: unknown[] }[];
     kiem?: (p: Principal, yc: YeuCauRow) => void;
@@ -300,6 +300,13 @@ const tenBac = (b: number | undefined, rf: boolean | undefined): string => (b ? 
 const chuSoTuan = (n: number) => (n === 2 ? 'hai' : n);
 
 /** MỖI PR THÊM MỘT PHẦN TỬ VÀO CUỐI MẢNG — không sửa phần tử của PR khác. */
+/** Thẻ "Giữ PA của tôi": PA của Case, PA giữ ở Case kia (mốc kéo lúc duyệt), Case, dòng lịch sử, Hành trình. Chụp lúc quyết và lúc rút (Đợt 83b). */
+const dongGiuPa = (yc: YeuCauRow): DongDao[] => [
+  { bang: 'case_interventions', dk: `case_id = (SELECT case_id FROM case_interventions WHERE id = ?) OR id IN (SELECT value FROM json_each(?, '$.paGv'))`, args: [yc.doi_tuong_id, yc.du_lieu ?? '{}'], k: 'sua' },
+  { bang: 'sos_cases', dk: 'id = (SELECT case_id FROM case_interventions WHERE id = ?)', args: [yc.doi_tuong_id], k: 'sua' },
+  { bang: 'sos_case_history', dk: 'case_id = (SELECT case_id FROM case_interventions WHERE id = ?)', args: [yc.doi_tuong_id], k: 'them' },
+  ...hanhTrinh(yc),
+];
 export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
   /* ------------------------------------------------------------ PR-DUYET · Đề xuất PA (T43) */
   {
@@ -799,8 +806,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       return { lyDo: m.lyDo, duLieu: { ...JSON.parse(yc.du_lieu ?? '{}'), soTep: m.soTep }, bangChung: m.bangChung };
     },
     khiRut: (p, yc, khoaTep) => { kiemNguoiGuiYThuc(p, yc.doi_tuong_id); rutDeXuatYThuc(p, yc.doi_tuong_id, khoaTep); },
-    /* Đợt 76a (K5): lần xử lý, vi phạm, tệp, việc theo nó về đúng như trước khi rút.
-       ponytail: `discipline_measures.id` không AUTOINCREMENT, lần xử lý khác tạo ngay sau khi rút nhận đúng số cũ → 409 "đã có thay đổi"; cần hết hẳn thì rút giữ dòng ở `rut` như đề xuất đổi bậc. */
+    /* Đợt 76a (K5): lần xử lý, vi phạm, tệp, việc theo nó về đúng như trước khi rút. Lần xử lý tạo sau đó không nhận lại số cũ (`SO_LAN_MOI`, Đợt 83b). */
     hoanTacRut: {
       rong: (yc) => [{ bang: 'attachments', dk: `owner_type = 'discipline_measure' AND owner_id IN (?1, (SELECT thay_cho FROM discipline_measures WHERE id = ?1))`, args: [yc.doi_tuong_id], k: 'ca' }],
       chetSau: true,
@@ -1224,16 +1230,10 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     khiDuyet: (p, yc) => apDungGiuPaGv(yc, 'duyet', p.userId),
     khiTuChoi: (p, yc) => apDungGiuPaGv(yc, 'tu_choi', p.userId),
     khiRut: (_p, yc) => apDungGiuPaGv(yc, 'tra', null),
-    /* Huỷ quyết định trong ngày: chụp PA của Case, PA giữ ở Case kia (mốc kéo lúc duyệt) + Case + dòng lịch sử, Hành trình (thêm) — đảo trả y như trước. */
-    dao: (() => {
-      const ds = (yc: YeuCauRow): DongDao[] => [
-        { bang: 'case_interventions', dk: `case_id = (SELECT case_id FROM case_interventions WHERE id = ?) OR id IN (SELECT value FROM json_each(?, '$.paGv'))`, args: [yc.doi_tuong_id, yc.du_lieu ?? '{}'], k: 'sua' },
-        { bang: 'sos_cases', dk: 'id = (SELECT case_id FROM case_interventions WHERE id = ?)', args: [yc.doi_tuong_id], k: 'sua' },
-        { bang: 'sos_case_history', dk: 'case_id = (SELECT case_id FROM case_interventions WHERE id = ?)', args: [yc.doi_tuong_id], k: 'them' },
-        ...hanhTrinh(yc),
-      ];
-      return { duyet: ds, tuChoi: ds };
-    })(),
+    /* Đợt 83b: rút chỉ trả PA quy chế về chờ chọn → Hoàn tác đưa thẻ và PA về như trước; đã chọn PA khác thì `chet` / so bản ghi chặn. */
+    hoanTacRut: { dao: dongGiuPa },
+    /* Huỷ quyết định trong ngày: đảo trả y như trước. */
+    dao: { duyet: dongGiuPa, tuChoi: dongGiuPa },
     /* PA quy chế đã thôi chờ (xác nhận / xoá / Case đóng) hoặc PA giữ không còn chạy → thẻ không còn ý nghĩa; PA quy chế (nếu còn chờ) về chờ chọn. */
     chet: {
       sql: `NOT EXISTS (SELECT 1 FROM case_interventions q JOIN sos_cases sc ON sc.id = q.case_id WHERE q.id = y.doi_tuong_id AND q.preset = 1

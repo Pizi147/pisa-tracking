@@ -12,6 +12,7 @@ import { demoToday } from '../demoConfig.ts';
 import { mondayOf, periodById } from '../platform/week.ts';
 import { bangLop, can, loadPrincipal, phanCongGvDuoc, require_, type Principal } from '../permissions.ts';
 import { notify, notifyLo, quanLyCuaChiNhanh, theoHen, vaiTheoHen, writeAudit } from '../platform/audit.ts';
+import { TIN_GOM_SQL, xetDongTinGom, type TinGom } from '../platform/tinNghi.ts';
 import { DUNG_GOM, nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { GhiDao, daoDuocLuot, daoLai, luuGhiDao, timGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { HttpError, badRequest, canXacNhan, conflict, forbidden, loi, notFound, nowIso } from '../util.ts';
@@ -299,12 +300,14 @@ function nhanTrongNgay(ids: readonly number[], homNay: string): { nham: Set<stri
 
 /** Đợt 25b b3, TRONG tx sau khi áp: tin "Bạn nhận lớp" CHƯA ĐỌC của người không còn giữ ô nào trong tin → gỡ; còn giữ một phần → tin chỉ ghi các ô còn giữ (bỏ số Case của cả tin cũ). */
 function thuTinNhanLop(ids: readonly number[], g?: GhiDao): void {
-  const tin = new Map<number, { u: number; lop: number; title: string; code: string; ct: string | null; o: string[]; con: string[] }>();
+  const tin = new Map<number, { u: number; lop: number; title: string; code: string; ct: string | null; o: string[]; con: string[] }>(), gom: TinGom[] = [];
   for (const r of db().prepare(`SELECT n.id, n.user_id AS u, d.class_id AS lop, n.title, c.code, c.programme_code AS ct, x.khoa,
-        EXISTS (SELECT 1 FROM teacher_assignments t WHERE t.class_id = x.class_id AND t.user_id = x.nguoi_moi AND t.status = 'active' AND CASE WHEN x.khoa = 'gvcn' THEN t.is_core = 1 ELSE t.is_core = 0 AND t.skill = x.khoa END) AS con
+        EXISTS (SELECT 1 FROM teacher_assignments t WHERE t.class_id = x.class_id AND t.user_id = x.nguoi_moi AND t.status = 'active' AND CASE WHEN x.khoa = 'gvcn' THEN t.is_core = 1 ELSE t.is_core = 0 AND t.skill = x.khoa END) AS con, x.id AS tt, NULL AS body
       FROM doi_phan_cong d JOIN notifications n ON n.dedup_key = 'phan_cong_moi:' || d.id AND n.read_at IS NULL JOIN classes c ON c.id = d.class_id
       JOIN doi_phan_cong x ON x.class_id = d.class_id AND x.trang_thai = 'da_ap' AND x.ap_luc = d.ap_luc AND x.nguoi_moi = n.user_id AND x.nguoi_moi IS NOT x.nguoi_cu
-      WHERE d.class_id IN (${inHang(ids.length)}) AND d.trang_thai = 'da_ap' ORDER BY x.id`).all(...ids) as any[]) {
+      WHERE d.class_id IN (${inHang(ids.length)}) AND d.trang_thai = 'da_ap'
+      UNION ALL SELECT id, user_id, NULL, title, NULL, NULL, NULL, 0, 0, body FROM notifications WHERE ${TIN_GOM_SQL} ORDER BY tt`).all(...ids) as any[]) {
+    if (r.lop == null) { gom.push(r); continue; }
     const t = tin.get(r.id) ?? tin.set(r.id, { u: r.u, lop: r.lop, title: r.title, code: r.code, ct: r.ct, o: [], con: [] }).get(r.id)!;
     t.o.push(r.khoa); if (r.con) t.con.push(r.khoa);
   }
@@ -317,6 +320,7 @@ function thuTinNhanLop(ids: readonly number[], g?: GhiDao): void {
     /* Hết phiếu phải viết thì tin thôi mở phiếu: về trang lớp, việc Đổi GV của lớp nối lại sau (`tinMoViecChinh`). */
     db().prepare('UPDATE notifications SET title = ?1, duong = CASE WHEN ?2 THEN ?3 WHEN duong = ?3 THEN ?4 ELSE duong END WHERE id = ?5').run(title, phieu ? 1 : 0, duongPhieuBanGiao(t.lop), `/hoc-vien/lop/${t.lop}`, id);
   }
+  xetDongTinGom({ lop: ids }, gom);
 }
 
 /**
@@ -826,6 +830,7 @@ export function hoanTacLuu(p: Principal, o: { lo?: unknown; dao?: unknown }): vo
     dongBoTinThoi(dong.map((d) => d.class_id), p.userId, muc.filter((m) => m.bang === 'doi_phan_cong').flatMap((m) => [...m.truoc, ...m.sau]).flatMap((d) => (d.hieu_luc ? [d.hieu_luc as string] : [])));
     dongBoAdminDoi(xet, p.userId, true);
     /* GV-1 (rà PTA E): người theo dõi `gvcn` không nằm trong bản ghi đảo (không chặn Hoàn tác) — tính lại theo GVCN sau khi đảo. */
+    xetDongTinGom({ lop: lops });
     theoGvcnCacLop(lops);   // một lượt cho cả lô (2 câu)
     xetLaiHen(p.userId, { lop: lops });
     writeAudit({ actorUserId: p.userId, action: 'class.assign.hoan_tac', entityType: 'class', entityId: dong[0].class_id,

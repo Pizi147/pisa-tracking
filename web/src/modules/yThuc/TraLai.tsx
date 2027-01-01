@@ -35,7 +35,7 @@ export type TraLaiView = {
   tuyen?: import('./kieu.ts').Tuyen | null;
   han: string; /** N394: giờ của hạn. */ gio?: string | null; hanMacDinh: string; quaHan: boolean; trangThai: 'mo' | 'xong' | 'rut'; ketQua: string | null; nhanKetQua: string | null;
   traLoi: string | null; xongLuc: string | null; xongBoi: string | null; phuTrach: { id: number; ten: string | null }[];
-  viPham: { id: number; ten: string; moTa: string; skill: string | null; /** N82 */ skills?: string[]; occurredOn: string; classCode: string | null;
+  viPham: { id: number; ten: string; moTa: string; skill: string | null; /** N82 */ skills?: string[]; occurredOn: string; classCode: string | null; chuongTrinh?: string | null;
     /** N205 A04 */ createdAt: string; updatedAt: string | null }[];
   /** Lần xử lý chứa vi phạm (một vi phạm) / chính lần đó + số vi phạm của lần (T4c "Còn lại n vi phạm trong …"). */
   lanXuLy: { id: number; nhan: string; soViPham: number } | null;

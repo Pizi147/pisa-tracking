@@ -98,8 +98,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   const vMon = mon ?? vp?.skills ?? (vp?.skill ? [vp.skill] : []);
   const vTen = ten ?? vp?.ten ?? '';
   const vMoTa = moTa ?? vp?.moTa ?? '';
-  /* ponytail: chương trình lấy từ mã lớp "{CN} {MÃ} {số}" (ViolationView chưa có mã chương trình) — sai mã thì về 5 ô FT. */
-  const ct = vp?.classCode?.split(' ')[1] ?? null;
+  const ct = vp?.chuongTrinh ?? null;
   /* N1: lỗi dưới ô (useLoiForm) — một ô bắt buộc theo lựa chọn. */
   const loiChu = c === 'sua' && vp ? (!vTen.trim() ? t('Nhập vi phạm') : vTen.trim().length > VI_PHAM_TEN_TOI_DA ? t('Tối đa {VI_PHAM_TEN_TOI_DA} ký tự (đang có {n})', { VI_PHAM_TEN_TOI_DA, n: vTen.trim().length }) : null)
     : c === 'giu' ? loiLyDo(traLoi) : c === 'thu_hoi' ? loiLyDo(lyDoTh) : null;
@@ -268,7 +267,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
                     const s = suaVp[v.id];
                     const trong = vChon.includes(v.id);
                     const goc: SuaVp & { mon: string[] } = { ngay: s?.ngay ?? v.occurredOn, mon: s?.mon ?? v.skills ?? (v.skill ? [v.skill] : []), ten: s?.ten ?? v.ten, moTa: s?.moTa ?? v.moTa };
-                    const ctV = v.classCode?.split(' ')[1] ?? null;
+                    const ctV = v.chuongTrinh ?? null;
                     const moSua = moVp === v.id || (!!s && !!loiTenVp(s));
                     const doi = (x: Partial<SuaVp>) => setSuaVp((m) => ({ ...m, [v.id]: { ngay: goc.ngay, ten: goc.ten, moTa: goc.moTa, ...(s?.mon ? { mon: s.mon } : {}), ban: s?.ban ?? banVp(v), ...x } }));
                     return (

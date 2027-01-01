@@ -22,7 +22,7 @@ import { xetLaiHen } from '../worklist/viecHen.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
 import { goTinVeBaoPh } from '../yThuc/baoPhTvv.ts';
 import { HOAN_TAC_PHUT } from './ghiDao.ts';
-import { gomTinChuyen, mocTin, thuTinChuyen } from './tinNghi.ts';
+import { gomTinChuyen, mocTin, thuTinChuyen, xetDongTinGom } from './tinNghi.ts';
 
 /** Nhật ký giữ để Hoàn tác. `lo`: các lần lưu phân công. */
 export type DaChia = { hv: [number, number][]; viec: ViecRoi[]; phan: Chia['phan']; lo: number[]; luc: string; /** Số đã ghi, web báo xong. */ dem: DaLuu };
@@ -73,6 +73,7 @@ const khoaTin = (cu: number, luc: string) => `doi-tvv:chia:${cu}:${luc}`;
 function sauDoiTvv(p: Principal, hv: readonly { id: number; ma: string; tvv: number | null; moi: number }[], hoan = false): void {
   const ids = hv.map((h) => h.id);
   theoTvvHienTai(ids);
+  xetDongTinGom({ hv: ids });
   xetLaiHen(p.userId, { hv: ids });
   goTinVeBaoPh();
   writeAuditLo(hv.map((h) => ({ actorUserId: p.userId, action: 'student.update', entityType: 'student', entityId: h.id, entityLabel: h.ma, before: { consultant_user_id: h.tvv }, after: { consultant_user_id: h.moi, ...(hoan ? { _hoan: true } : {}) } })));

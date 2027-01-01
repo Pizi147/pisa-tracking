@@ -8,7 +8,7 @@ import type { NhomEm, PaKy, TheYeuCauDto, TrangThaiVp, ViecSeGiao } from '../../
 import type { ChuKhoa } from '../../../../shared/i18n/index.ts';
 
 export type ViPhamV4 = {
-  id: number; studentId: number; studentName: string; classCode: string | null; cycleId: number | null;
+  id: number; studentId: number; studentName: string; classCode: string | null; chuongTrinh?: string | null; cycleId: number | null;
   category: string; categoryLabel: string; skill: string | null; skillLabel: string | null;
   /** N82: mọi nhóm / kỹ năng; nhãn ở trên đã ghép. */ categories: string[]; skills: string[];
   occurredOn: string; reportedOn: string; reportedBy: number; reportedByName: string | null;
@@ -322,7 +322,7 @@ export type EmLo = {
   studentId: number; ten: string; nhom: NhomEm | null;
   /** N568 */ rf: boolean; bac: number; bacNhan: string | null; keTiep: { nhan: string; bac: number };
   /** Bậc đã khai (0 = "Chưa có xử lý vi phạm"), null = chưa khai. */
-  capBac: { duoc: boolean; lyDo: ChuKhoa | null; khai: number | null; luc: string | null;
+  capBac: { duoc: boolean; lyDo: ChuKhoa | null; khai: number | null; luc: string | null; thang: string | null;
     /** N70: yêu cầu sửa bậc đang chờ Head (bậc xin · hạn). */ cho?: { id: number; bac: number; han: string | null } | null };
 };
 export type BangLo = { classId: number; classCode: string; canManage: boolean; laQl: boolean; em: EmLo[] };
