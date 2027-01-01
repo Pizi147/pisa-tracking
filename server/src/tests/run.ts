@@ -3,6 +3,7 @@
  * Chạy trên database riêng (data/test.sqlite) để không đụng dữ liệu bạn đang thử.
  */
 import './fetchNhanh.ts';
+import { cauQuaSau } from './doSau.ts';
 import { donChoDuyet } from './donChoDuyet.ts';
 import path from 'node:path';
 import { tieuChiThu } from '../seed/tieuChiThu.ts';
@@ -11075,10 +11076,15 @@ await bocTep('prDot83a', await import('./prDot83a.tests.ts')).runPrDot83aTests({
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
+  check('thước đo độ sâu câu lệnh: câu 120 tầng bị bắt, câu 50 tầng thì không', () => {
+    const cau = (n: number) => `SELECT ${Array(n).fill('1').join('+')}`;
+    assert(cauQuaSau(conn, [cau(120)]).length === 1 && cauQuaSau(conn, [cau(50)]).length === 0, 'thước đo không chạy');
+  });
   check('bất biến prTk trên DB chuỗi (tệp GIU_CHUOI + phần viết thẳng)', () => batBienDb({ conn, assert, seedMax: SEED_MAX }));
   tepHienTai = '';
 }
 for (const x of (await import('../db.ts')).loiKhoGop) failures.push(`[giao dịch gộp] kho câu đọc giữ kết quả cũ: ${x}`);   // N399
+for (const x of cauQuaSau(conn)) failures.push(`[độ sâu câu lệnh] Turso sẽ từ chối câu này: ${x}`);   // Đợt 88
 if (process.env.PISA_NHOM) {
   console.log('@@KQ ' + JSON.stringify({ dat: passed, loi: failures, thoiGian, soPhep, dongThem, docLap: [...chia.values()].filter((k) => k === NHOM).length, maxRssMb: Math.round(process.resourceUsage().maxRSS / 1024) }));
   await xaLog();
