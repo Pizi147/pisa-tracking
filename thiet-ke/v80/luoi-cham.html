@@ -128,6 +128,23 @@ button.chu{border:0;background:none;padding:6px 10px;border-radius:6px}button.ch
 .menu{position:absolute;z-index:9;min-width:180px;padding:5px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface-2);box-shadow:var(--bong-noi)}
 .menu button{display:block;width:100%;border:0;border-radius:5px;background:none;padding:7px 10px;text-align:left}
 .menu button:is(:hover,:focus){background:var(--accent-soft)}.menu .do{color:var(--late)}
+/* B, chủ SP chọn 01/01/2027, "ô tổng cẩn thận hơn": chỗ của ô tổng giữ sẵn nên rê, bấm, báo lỗi đều không xê dịch */
+[data-o=B] .o:not(.huy){gap:0;width:98px}
+[data-o=B] .o>i{width:16px;text-align:center}
+[data-o=B] .tg{width:38px;padding:0;text-align:center;font-weight:500;text-underline-offset:4px}
+[data-o=B] .o:is(:hover,.re) .tg:not(:focus){text-decoration:underline dotted}
+[data-o=B] .tg:hover:not(:focus),[data-o=B] .re .tg{border-color:var(--accent-line);background:var(--surface);color:var(--text)}
+[data-o=B] .tg:focus,[data-o=B] .go .tg{border-color:var(--accent);background:var(--surface-2);color:var(--text);outline:2px solid var(--accent);outline-offset:0}
+[data-o=B] .o.khac .tg:not(:focus){color:var(--soon);border-color:color-mix(in srgb,var(--soon) 45%,transparent);background:var(--soon-bg);font-weight:600}
+[data-o=B] .o.lt .tg{border-color:var(--late);color:var(--late);background:var(--surface)}
+[data-o=B] .o.lt>:is(i,.tg){opacity:1!important}
+[data-o=B] .o:not(.huy) :is(.canh.l,.ba){left:104px}[data-o=B] .o .canh .ba{left:auto}[data-o=B] .o.lt .canh.b{left:104px}
+[data-o=B] .o.lt .tg:focus{outline-color:var(--late)}
+[data-o=B] .o.lt .canh.b .ba{display:none}
+.tt{display:grid;grid-template-columns:repeat(6,1fr);margin-top:20px;border:1px solid var(--line-strong);border-radius:12px;background:var(--bg)}
+.tt div.tt1{padding:14px 0 16px 24px}.tt div.tt1+div.tt1{border-left:1px solid var(--line)}
+.tt span.ttn{display:block;margin-bottom:10px;font-size:13px;color:var(--text-dim)}
+.tt .o{pointer-events:none}.tt .canh.b{background:none}
 </style></head><body>
 <main class="trang">
 <div class="chon">
@@ -138,8 +155,8 @@ button.chu{border:0;background:none;padding:6px 10px;border-radius:6px}button.ch
 <div id="ds"></div>
 </main>
 <script>
-const PA={Nay:['Đang chạy','để so'],A:['A · Bớt chữ','khung giữ nguyên, hết chữ dưới ô, hết Case'],B:['B · Tổng để mờ','chỉ số câu đúng có khung; bấm vào 40 vẫn sửa được'],C:['C · Chung một khung','25 / 40 nằm trong một ô'],D:['D · Chấm xong bỏ khung','còn khung là còn phải chấm; rê vào điểm cũ thì khung hiện lại'],E:['E · Chỉ số câu đúng','tổng nằm ở đầu cột, HV làm đề khác mới hiện']};
-const CH={o:'So',kq:'vien',vg:'ghi',nen:'dark'};
+const PA={Nay:['Đang chạy','để so'],A:['A · Bớt chữ','khung giữ nguyên, hết chữ dưới ô, hết Case'],B:['B · Tổng để mờ','gõ 25/38 để đổi tổng của một HV, xoá trống thì về tổng của lớp'],C:['C · Chung một khung','25 / 40 nằm trong một ô'],D:['D · Chấm xong bỏ khung','còn khung là còn phải chấm; rê vào điểm cũ thì khung hiện lại'],E:['E · Chỉ số câu đúng','tổng nằm ở đầu cột, HV làm đề khác mới hiện']};
+const CH={o:'B',kq:'vien',vg:'ghi',nen:'dark'};
 const NUT={o:[['So','So cả năm'],...Object.keys(PA).map(k=>[k,PA[k][0].split(' · ')[0]])],kq:[['vien','2/3 môn đạt'],['so','2/3'],['dau','Đạt, Chưa đạt']],vg:[['ghi','Ghi mờ'],['an','Không ghi']],nen:[['dark','Tối'],['light','Sáng']]};
 /* v: số = điểm, null = chưa chấm, '-' = vắng, 'x' = đã huỷ, 'W1 JAN' = thi tuần khác. */
 const V=()=>({v:null,vang:1}),d=(v,o)=>({v,tuan:'W3 DEC',...o});
@@ -153,6 +170,7 @@ const LOP=[
 const $=(s,g=document)=>g.querySelector(s),ds=$('#ds'),mo=new Set([0]);
 const laSo=x=>typeof x==='number',tongO=(l,x,i)=>x.t||l.tong[i];
 const muc=(l,x,i)=>{if(!laSo(x.v))return'';const p=x.v/tongO(l,x,i);return p>=.7?'ok':p<.5?'late':''};
+const TT=[['Chưa chấm','','',40],['Thường','',30,40],['Rê vào 40','re',30,40],['Đang sửa','go',30,38],['Đề khác cả lớp','khac',30,38],['Sai','lt',30,20,'<span class="canh b"><span class="bao">Ít nhất 30</span></span>']];
 const CS=['','L, R','R, W, S','S','S','','S',''];
 function kq(l,h,hi,o){const c=h[2].map((x,i)=>[x,i]).filter(([x])=>laSo(x.v)),n=l.mon.length;if(!c.length)return'<span class="chu">–</span>';const du=c.length===n;
  const dat=c.filter(([x,i])=>muc(l,x,i)==='ok').length,kem=c.some(([x,i])=>muc(l,x,i)==='late'),k=CH.kq;
@@ -165,7 +183,7 @@ function oDiem(l,li,h,hi,x,i,o){const k=`${o}.${li}.${hi}.${i}`,ten=`${l.mon[i]}
  const lui=x.luu?`<span class="canh l"><b class="xong ${x.v==='-'?'dv':''}">✓</b><button class="link" data-lui>Hoàn tác</button>${ba}</span>`:'';
  if(laSo(x.v)===false&&x.v!==null&&!x.mo){const c=x.v==='-'?'Vắng':x.v==='x'?'Đã huỷ':x.v;return`<div class="o huy" data-k="${k}">${/^W/.test(x.v)?`<span class="chu">${c}</span>`:`<button class="chu" data-mo aria-label="${ten}: ${c}, bấm để gõ điểm">${c}</button>`}${lui||ba}</div>`}
  const s=laSo(x.v)?x.v:'',ghi=[x.tuan&&`Thi ${x.tuan}`,x.vang&&'Đã vắng W3 DEC',x.nx&&'Có nhận xét'].filter(Boolean).join(' · ');
- return`<div class="o${x.t?' khac':''}" data-k="${k}" title="${ghi}"><input class="so ${muc(l,x,i)}${x.loi?' loi':''}" value="${x.go??s}" placeholder="${x.vang&&CH.vg==='ghi'&&o!=='Nay'?'vắng':' '}" aria-label="${ten}: số câu đúng" inputmode="numeric" autocomplete="off"><i>/</i><input class="tg" value="${tongO(l,x,i)}" tabindex="${o==='A'||o==='Nay'?0:-1}" aria-label="${ten}: tổng số câu" inputmode="numeric" autocomplete="off">${
+ return`<div class="o${x.t?' khac':''}${x.loiO?' lt':''}" data-k="${k}" title="${ghi}"><input class="so ${muc(l,x,i)}${x.loi&&!x.loiO?' loi':''}" value="${x.go??s}" placeholder="${x.vang&&CH.vg==='ghi'&&o!=='Nay'?'vắng':' '}" aria-label="${ten}: số câu đúng" inputmode="numeric" autocomplete="off"><i>/</i><input class="tg" value="${x.goT??tongO(l,x,i)}" title="${x.t?`Cả lớp ${l.tong[i]} câu`:''}" tabindex="${o==='A'||o==='Nay'?0:-1}" aria-label="${ten}: tổng số câu" inputmode="numeric" autocomplete="off">${
  x.loi?`<span class="canh b"><span class="bao" role="alert">${x.loi}</span>${ba}</span>`:lui||(s===''?`<span class="canh v"><button class="nut vang" data-vang tabindex="-1">${x.vang?'Vắng → huỷ':'Vắng'}</button>${ba}</span>`:'')}${x.loi||lui?'':ba}</div>${
  o==='Nay'?(x.vang?'<span class="phu">vắng W3 DEC</span><span class="phu">Quá hạn 30/12/26</span>':x.tuan?`<span class="phu"><em>${x.tuan}</em></span>`:''):''}`}
 function bang(l,li,o,ban){return`<div class="luoi"><table><colgroup><col style="width:290px">${l.mon.map(()=>'<col>').join('')}<col style="width:${o==='Nay'?230:150}px"></colgroup><thead><tr><th>Học viên</th>${l.mon.map((k,i)=>`<th>${k}${o==='Nay'||o==='E'?` <small>/${l.tong[i]}</small>`:''}<i>${l.gv[i]}</i></th>`).join('')}<th>Kết quả</th></tr></thead><tbody>${
@@ -173,25 +191,27 @@ function bang(l,li,o,ban){return`<div class="luoi"><table><colgroup><col style="
 function ve(){for(const id in NUT)$('#'+id).innerHTML=NUT[id].map(([v,t])=>`<button data-c="${id}" data-v="${v}" aria-pressed="${CH[id]===v}">${t}</button>`).join('');document.documentElement.dataset.theme=CH.nen;
  if(CH.o==='So'){ds.innerHTML=Object.keys(PA).map(o=>`<section class="pa nho" data-o="${o}"><h2>${PA[o][0]}<span>${PA[o][1]}</span></h2><div class="khung">${bang(LOP[0],0,o,[1,2,4,5])}</div></section>`).join('');return}
  const o=CH.o;ds.innerHTML=`<section class="pa" data-o="${o}"><h2>${PA[o][0]}<span>${PA[o][1]}</span></h2><div class="khung"><div class="dau"><span>Lớp</span><span>Đợt</span><span>Hạn chấm</span><span>Tiến độ</span><span>Còn lại</span></div>${LOP.map((l,li)=>{const t=l.hv.flatMap(h=>h[2]).filter(x=>laSo(x.v)||x.v===null),n=t.filter(x=>laSo(x.v)).length,m=mo.has(li);
- return`<button class="lop" aria-expanded="${m}" data-lop="${li}"><span class="ten"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><b>${l.ma}</b><small>${l.cn}</small></span><span>${l.dot} <small>· ${l.hv.length} HV</small></span><span class="tre" ${l.tre?'':'style="color:inherit"'}>${l.han}</span><span>${n}/${t.length} bài<span class="thanh"><i style="width:${n/t.length*100}%"></i></span></span><b>Còn ${t.length-n} bài</b></button>${m?bang(l,li,o):''}`}).join('')}</div></section>`}
+ return`<button class="lop" aria-expanded="${m}" data-lop="${li}"><span class="ten"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><b>${l.ma}</b><small>${l.cn}</small></span><span>${l.dot} <small>· ${l.hv.length} HV</small></span><span class="tre" ${l.tre?'':'style="color:inherit"'}>${l.han}</span><span>${n}/${t.length} bài<span class="thanh"><i style="width:${n/t.length*100}%"></i></span></span><b>Còn ${t.length-n} bài</b></button>${m?bang(l,li,o):''}`}).join('')}</div>${o==='B'?`<div class="tt" aria-label="Trạng thái ô tổng">${TT.map(([n,c,v,t,sau])=>`<div class="tt1"><span class="ttn">${n}</span><div class="o ${c}"><input class="so ${v===''?'':'ok'}" value="${v}" placeholder=" " readonly tabindex="-1" aria-label="${n}: số câu đúng"><i>/</i><input class="tg" value="${t}" readonly tabindex="-1" aria-label="${n}: tổng">${sau||''}</div></div>`).join('')}</div>`:''}</section>`}
 const lay=k=>{const[o,a,b,c]=k.split('.'),h=LOP[a].hv[b];return{o,l:LOP[a],h,x:h[2][c],a:+a,b:+b,c:+c}},o$=k=>$(`[data-k="${k}"]`);
 const toi=(k,s='.so')=>{const e=o$(k)?.querySelector(s)||o$(k)?.querySelector('button');e?.focus();e?.select?.()};
+const toiLoi=k=>toi(k,lay(k).x.loiO?'.tg':'.so');
 let dang=false,can=false;const lam=f=>{dang=true;f();dang=false};
-function dat(k,moi){const{h,x,c}=lay(k),cu={...x};for(const t of['loi','go','luu','cu','mo'])delete cu[t];LOP.forEach(l=>l.hv.forEach(q=>q[2].forEach(y=>delete y.luu)));h[2][c]={...cu,...moi,luu:1,cu}}
-function luu(inp){const o=inp.closest('.o'),k=o.dataset.k,{l,x,c}=lay(k),s=$('.so',o).value.trim(),ts=$('.tg',o).value.trim(),t0=tongO(l,x,c),cu=laSo(x.v)?String(x.v):'',t=+ts,rieng=t===l.tong[c]?0:t,so=/^\d+$/;
- const sai=c2=>{x.loi=c2;x.go=s;return false};
- if(s===cu&&t===t0){delete x.loi;delete x.go;return true}
- if(!so.test(ts)||t<1)return sai('Số nguyên');
+function dat(k,moi){const{h,x,c}=lay(k),cu={...x};for(const t of['loi','go','loiO','goT','luu','cu','mo'])delete cu[t];LOP.forEach(l=>l.hv.forEach(q=>q[2].forEach(y=>delete y.luu)));h[2][c]={...cu,...moi,luu:1,cu}}
+function luu(inp){const o=inp.closest('.o'),k=o.dataset.k,{l,x,c}=lay(k),s=$('.so',o).value.trim(),ts=$('.tg',o).value.trim()||String(l.tong[c]),t0=tongO(l,x,c),cu=laSo(x.v)?String(x.v):'',t=+ts,rieng=t===l.tong[c]?0:t,so=/^\d+$/;
+ const sai=(c2,ot)=>{x.loi=c2;x.go=s;if(ot){x.loiO=1;x.goT=ts}else{delete x.loiO;delete x.goT}return false},ot=inp.classList.contains('tg')&&s!=='';
+ if(s===cu&&t===t0){for(const q of['loi','go','loiO','goT'])delete x[q];return true}
+ if(!so.test(ts)||t<1)return sai('Số nguyên',1);
  if(s==='-'){dat(k,{v:x.vang?'x':'-',vang:0});return true}
  if(s===''){if(cu)dat(k,{v:null});else x.t=rieng;return true}
- if(!so.test(s))return sai('Số nguyên');if(+s>t)return sai(`Từ 0 đến ${t}`);
+ if(!so.test(s))return sai('Số nguyên');if(+s>t)return ot?sai(`Ít nhất ${s}`,1):sai(`Từ 0 đến ${t}`);
  dat(k,{v:+s,t:rieng,vang:0});return true}
 const ke=(k,j)=>{const[o,a,b,c]=k.split('.');for(let i=+b+j;i>=0&&i<LOP[a].hv.length;i+=j){const q=`${o}.${a}.${i}.${c}`;if(o$(q)?.querySelector('.so'))return q}return k};
 ds.addEventListener('keydown',e=>{const o=e.target.closest('.o');if(!o||e.target.tagName!=='INPUT')return;const k=o.dataset.k;
  if(e.altKey&&e.key==='ArrowDown'){e.preventDefault();menu(k);return}
- if(e.key==='Tab'&&!(e.target.classList.contains('so')&&o.closest('[data-o=A]')&&!e.shiftKey)){const{x}=lay(k);if(!luu(e.target)){e.preventDefault();lam(()=>{ve();toi(k)});return}if(x!==lay(k).x)can=true;return}
- if(['Enter','ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();lam(()=>{const ok=luu(e.target);ve();toi(ok?ke(k,e.key==='ArrowUp'?-1:1):k)})}
- if(e.key==='Escape'){const{x}=lay(k);delete x.loi;delete x.go;lam(()=>{ve();toi(k)})}});
+ if(e.key==='Tab'&&!(e.target.classList.contains('so')&&o.closest('[data-o=A]')&&!e.shiftKey)){const{x}=lay(k);if(!luu(e.target)){e.preventDefault();lam(()=>{ve();toiLoi(k)});return}if(x!==lay(k).x)can=true;return}
+ if(['Enter','ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();lam(()=>{const ok=luu(e.target);ve();ok?toi(ke(k,e.key==='ArrowUp'?-1:1)):toiLoi(k)})}
+ if(e.key==='/'&&e.target.matches('.so')){e.preventDefault();const g=$('.tg',o);g.focus();g.select();return}
+ if(e.key==='Escape'){const{x}=lay(k);for(const q of['loi','go','loiO','goT'])delete x[q];lam(()=>{ve();toi(k)})}});
 ds.addEventListener('focusin',e=>{if(e.target.matches('.so,.tg'))e.target.select()});
 ds.addEventListener('focusout',e=>{if(dang||!e.target.matches('.so,.tg'))return;const r=e.relatedTarget,q=r?.closest?.('.o')?.dataset.k,lp=r?.classList.contains('tg')?'.tg':'.so',cu=JSON.stringify(LOP);if(q===e.target.closest('.o').dataset.k&&r.matches('.so,.tg'))return;luu(e.target);if(can||JSON.stringify(LOP)!==cu)can=false,lam(()=>{const go=r?.matches?.('.so,.tg,[data-mo]'),tg=r?.dataset?.tong,lo=r?.dataset?.lop;setTimeout(()=>lam(()=>{ve();if(q&&go)toi(q,lp);else if(tg||lo)$(tg?`[data-tong="${tg}"]`:`[data-lop="${lo}"]`)?.focus()}))})});
 ds.addEventListener('change',e=>{const k=e.target.dataset.tong;if(!k)return;const[a,i]=k.split('.').map(Number),n=+e.target.value,l=LOP[a];if(n>0&&n%1===0){l.hv.forEach(h=>{const x=h[2][i];if(laSo(x.v)&&!x.t)x.t=l.tong[i];if(x.t===n)x.t=0});l.tong[i]=n}ve()});
