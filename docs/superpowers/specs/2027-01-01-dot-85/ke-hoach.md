@@ -7,6 +7,7 @@ Chủ SP: "có gì chưa làm đang cần làm cũng lên plan làm tiếp đi n
 | 85a | Bấm thử theo vai phần mới của Đợt 81 đến 84, hai lượt lần lượt (GV, GVCN, TVV · Head, CX, BPXL, Admin) | trợ lý `nguoi-dung-bam-thu`, Opus bản mới nhất · high |
 | 85b | Đo lại mọi màn hay dùng, so bản 29/12 (`28fa30f`, sau Đợt 48 lượt 2) với main mới; đường nào nặng thêm quá 10 % thì tìm câu gây ra, sửa | trợ lý riêng, worktree `claude/dot-85b-toc-do`, Opus · high (phương án B: Sonnet · high) |
 | 85c | PTA sửa lỗi của 85a, mỗi lỗi một phép kiểm đỏ trước; gỡ đường máy chủ `/meeting/tutor-rollup` không màn nào gọi | PTA |
+| 85d | N606: tin kết thúc lớp, đổi khai giảng cho GVCN và GV bộ môn; CVXL thấy chữ GVCN ở việc Xếp lịch meeting; bỏ câu hướng dẫn "Ghi ngày giờ meeting" | PTA |
 
 Kiểm đầy đủ một lần sau khi ghép, một PR. Lượt bấm và lượt đo không chạy cùng lúc với `npm run check`.
 
@@ -22,4 +23,4 @@ Nguồn: mục "Để bấm thử cuối" của `ban-giao-81*.md`, `ban-giao-83*
 ## Không làm, vì sao
 - **Bình luận ở việc Nhập điểm:** đã chốt 16/12 chỉ làm khi chủ SP yêu cầu; cần thêm cột ở database.
 - **In lại sổ tay PDF:** in sau khi bản mới lên web.
-- Chờ chủ SP, không chặn: ảnh Turso Top Queries; điểm đầu vào hai HV lớp UB FT 23; GV, BPXL có cần tin khi kết thúc lớp, đổi ngày khai giảng không; CVXL có thấy chữ GVCN ghi ở việc chính không.
+- Chờ chủ SP, không chặn: ảnh Turso Top Queries. Ba câu còn lại chủ SP đã trả lời (N606).

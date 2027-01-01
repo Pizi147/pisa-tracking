@@ -267,7 +267,7 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     const nguoi = loadPrincipal(gv.nguoiMeeting('xep_lich', xep.branch_id, xep.nguoi_luat, one('SELECT consultant_user_id u FROM students WHERE id = ?', x.sid).u, true).u);
     xoaNho();
     const k = gv.xemGiaoViec(nguoi, 'meeting', xep.id);
-    assert(k.meeting?.xuLyId === x.mid && k.meeting?.phoiHopId === null && !/RP 2\.1/.test(JSON.stringify(k)) && k.viPham === null && k.viecChinh === null, JSON.stringify({ m: k.meeting, t: k.tieuDe }));
+    assert(k.meeting?.xuLyId === x.mid && k.meeting?.phoiHopId === null && !/RP 2\.1/.test(JSON.stringify(k)) && k.viPham === null && (k.viecChinh === null || (!k.viecChinh.bac && !k.viecChinh.tep.length && !k.viecChinh.coTheSua)), JSON.stringify({ m: k.meeting, t: k.tieuDe }));
     /* H1: dòng Công việc của người giữ mang `xuLyId` (web mở panel Meeting theo lần) — Kết quả xong (Xếp lịch tự xong) → rời Công việc. */
     const dong = () => (mw.myWork(nguoi).groups as any[]).flatMap((g) => g.items).filter((i: any) => i.xuLyId === x.mid);
     xoaNho();

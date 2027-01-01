@@ -730,11 +730,11 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, coO, onRe
             N55 (chủ SP 19/11): tên KHÔNG cắt "…", dòng tên chỉ có tên — "{bài} ›" LUÔN ở dòng phụ dưới tên (đồng bộ mọi hàng; lưới FT cùng kiểu). */}
         {/* GV-CU-BO-TRO [XM-2]: người dạy bổ trợ chỉ xem lớp — em khác (`xemHoSo: false`) chữ thường, không link tới 403. */}
         {(row as { xemHoSo?: boolean }).xemHoSo === false ? <span className="ten-hv font-semibold" style={{ color: 'var(--text)' }}>{row.studentName}</span>
-          : <Link className="ten-hv ten-ho-so max-sm:inline-flex max-sm:min-h-[40px] max-sm:items-end" to={duongHoSoHocVien(row.studentId)}>{row.studentName}</Link>}
+          : <Link className="ten-hv ten-ho-so max-sm:inline-flex max-sm:min-h-[40px] max-sm:items-end" tabIndex={tabNut} to={duongHoSoHocVien(row.studentId)}>{row.studentName}</Link>}
         {panel ? <>{' '}<DauLuu status={status === 'saved' ? 'idle' : status /* "✓ Hoàn tác" ở ô là đủ; thêm ✓ cạnh tên hai dòng làm hàng cao lên */} error={lastError} onRetry={coGuiLai ? retry : undefined} soLoi={soLoi} />{row.nhanHv && <span className="block text-xs font-normal text-faint">{row.nhanHv}</span>}</> : (
         <div className="bang-phu !flex flex-wrap items-center gap-x-1.5" data-phu-odiem="">
           <NgaySinh dob={row.dob} />
-          {(!lichTest || row.nhanHv) && <Link className="link shrink-0 whitespace-nowrap text-[13px] font-normal max-sm:inline-flex max-sm:min-h-[40px] max-sm:items-start max-sm:pt-0.5" to={duongDotTest({ id: row.attemptId, kind: row.kind.split(':')[0], classId: sheet.class.id })}
+          {(!lichTest || row.nhanHv) && <Link className="link shrink-0 whitespace-nowrap text-[13px] font-normal max-sm:inline-flex max-sm:min-h-[40px] max-sm:items-start max-sm:pt-0.5" tabIndex={tabNut} to={duongDotTest({ id: row.attemptId, kind: row.kind.split(':')[0], classId: sheet.class.id })}
             state={{ ds: { loai: 'luot', ids: sheet.rows.filter((x) => x.kind === row.kind).map((x) => x.attemptId), nhan: sheet.class.code } }}>{row.nhanHv ?? row.kindLabel} ›</Link>}
           {row.lopNay && <span className="whitespace-nowrap">{t('nay ở {lop}', { lop: row.lopNay })}</span>}   {/* N475 */}
           <DongThi muc={row.skillSchedule.filter((s) => s.progress !== 'cancelled' && s.progress !== 'skipped')

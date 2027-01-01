@@ -198,9 +198,9 @@ export async function runPrDot81aTests({ check, checkAsync, assert, conn, P, cla
     const r = await mo([{}, { reading: { d: 20 } }], { tuan: TUAN }); r.so(1).focus(); await r.g.yen(); await r.g.bam(/Vắng/); r.so(2, 'reading').focus(); await r.g.yen(20); bang(r.noi(), '2R INPUT', 'đã sang ô khác'); await r.g.het();
   });
   await checkAsync('81a-10 · lưới có ô nhập được: môn của GV khác, ô tuần khác và ⋯ của chúng ngoài đường Tab; lưới chỉ xem giữ như cũ', async () => {
-    const tab = (x: any) => [x.getAttribute('tabindex'), x.querySelector('.o-ba button').getAttribute('tabindex')];
-    const m = await mo([{ reading: { d: 20, chiDoc: true } }, { reading: { chiDoc: true, tuan: '2027-01-11' } }], { tuan: TUAN }); bang([1, 2].map((i) => tab(m.td(i, 'reading'))), [['-1', '-1'], ['-1', '-1']], 'có ô nhập'); assert(m.so(1).getAttribute('tabindex') !== '-1', 'ô của mình'); await m.g.het();
-    const c = { chiDoc: true }, x = await mo([{ listening: c, reading: { d: 20, ...c } }], { tuan: TUAN }); bang(tab(x.td(1, 'reading')), ['0', null], 'chỉ xem'); await x.g.het();
+    const tab = (x: any) => [x.getAttribute('tabindex'), x.querySelector('.o-ba button').getAttribute('tabindex')], ten = (x: any) => x.g.doc.body.querySelectorAll('.ten-ho-so').map((a: any) => a.getAttribute('tabindex'));
+    const m = await mo([{ reading: { d: 20, chiDoc: true } }, { reading: { chiDoc: true, tuan: '2027-01-11' } }], { tuan: TUAN }); bang([1, 2].map((i) => tab(m.td(i, 'reading'))), [['-1', '-1'], ['-1', '-1']], 'có ô nhập'); assert(m.so(1).getAttribute('tabindex') !== '-1', 'ô của mình'); bang(ten(m), ['-1', '-1'], 'Đợt 85: tên HV, Tab không rời lưới'); await m.g.het();
+    const c = { chiDoc: true }, x = await mo([{ listening: c, reading: { d: 20, ...c } }], { tuan: TUAN }); bang(tab(x.td(1, 'reading')), ['0', null], 'chỉ xem'); bang(ten(x), [null], 'chỉ xem: tên HV'); await x.g.het();
   });
   await checkAsync('81a-12 · lần lưu kéo theo việc ngoài ô (máy chủ không cấp `dao`): giữ "✓ Đã lưu", không có Hoàn tác', async () => {
     const m = await mo([{ listening: { d: 30 } }, {}], { tra: (u, b) => (b.score === 10 ? { hang: {}, tuDong: { caseMoi: [1] } } : null) }); await m.g.go(m.so(1), '10'); await m.phim('Enter'); await m.g.yen(20);

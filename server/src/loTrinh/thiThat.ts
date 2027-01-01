@@ -143,18 +143,18 @@ export function datKetQuaThiThat(p: Principal, cycleId: number, input: NhapThiTh
         .run(ngayLuu, ghi.l, ghi.r, ghi.w, ghi.s, k2.ovr, khongThi ? 1 : 0, p.userId, nowIso(), k2.ketLuan, nowIso(), bc.id);
     }
     const tom = (d: Diem, kt: boolean, ovr: number | null) => (kt ? 'Không thi' : `L ${fmtBand(d.l)} · R ${fmtBand(d.r)} · W ${fmtBand(d.w)} · S ${fmtBand(d.s)}${ovr !== null ? ` · OVR ${fmtBand(ovr)}` : ''}`);
-    addJourney({
-      studentId: c.student_id, cycleId, eventType: 'cycle_outcome', eventDate: homNay, title: 'Kết quả thi thật',
-      detail: `${tom(cu, !!c.thi_that_khong_thi, c.outcome_score ?? null)} → ${tom(ghi, khongThi, kq.ovr)}${lay.length ? ` · ${lay.map((k) => k.toUpperCase()).join(' ')}: điểm lần trước` : ''}`,
-      refTable: 'learning_cycles', refId: cycleId, createdBy: p.userId,
-    });
-    if (c.thi_that_nhap_luc) baoSuaXong(docViec('thi_that', cycleId), p, 'sửa kết quả thi thật');   // chủ SP 09/12 trưa: việc đã xong
-    /* OV-15g: kèm ghi chú; lưu lại nguyên giá trị thì không ghi nhật ký (Lịch sử thay đổi không có mục rỗng). */
+    /* OV-15g: kèm ghi chú; lưu lại nguyên giá trị thì không mốc, không tin, không nhật ký (Lịch sử thay đổi không có mục rỗng). */
     const truocNk = { ...cu, ngayThi: c.thi_that_ngay ?? null, khongThi: !!c.thi_that_khong_thi, ghiChu: c.outcome_note ?? null,
       layLai: docLayLai(c.thi_that_lay_lai)?.kn.join(' ') ?? null, ovr: c.outcome_score ?? null, ketLuan: c.outcome ?? null };
     const sauNk = { ...ghi, ngayThi: ngayLuu, khongThi, ghiChu, layLai: lay.join(' ') || null };
     let khoiPhucId: number | null = null;
     if (Object.keys(sauNk).some((k) => (sauNk as any)[k] !== (truocNk as any)[k])) {   // ovr / kết luận suy từ điểm — không tự thành lần đổi
+      addJourney({
+        studentId: c.student_id, cycleId, eventType: 'cycle_outcome', eventDate: homNay, title: 'Kết quả thi thật',
+        detail: `${tom(cu, !!c.thi_that_khong_thi, c.outcome_score ?? null)} → ${tom(ghi, khongThi, kq.ovr)}${lay.length ? ` · ${lay.map((k) => k.toUpperCase()).join(' ')}: điểm lần trước` : ''}`,
+        refTable: 'learning_cycles', refId: cycleId, createdBy: p.userId,
+      });
+      if (c.thi_that_nhap_luc) baoSuaXong(docViec('thi_that', cycleId), p, 'sửa kết quả thi thật');   // chủ SP 09/12 trưa: việc đã xong
       khoiPhucId = writeAudit({ actorUserId: p.userId, action: 'cycle.thi_that', entityType: 'learning_cycle', entityId: cycleId,
         before: { ...truocNk, _hoan: hoan }, after: { ...sauNk, ovr: kq.ovr, ketLuan: kq.ketLuan, ...(kt ? { kyThi: kt.ma } : {}) } });
     }

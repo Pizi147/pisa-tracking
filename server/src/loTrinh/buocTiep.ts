@@ -849,6 +849,11 @@ function traTinHocTiep(cycleId: number, cu: readonly Record<string, unknown>[]):
   conn.prepare(`DELETE FROM notifications WHERE id IN (${DS_JSON})`).run(JSON.stringify([...nay.values()].map((x) => x.id)));   // tin gửi vì lần đổi vừa lùi
 }
 
+/** Hai lần chọn gửi cùng tham số. Target "7" và "7.0" là một: ô điền lại từ lựa chọn đã lưu hiện "7.0". */
+const cungThamSo = (a: string | undefined, b: string): boolean => {
+  const chuan = (s: string) => { const x = JSON.parse(s); if (x[2] != null) { const g = docTarget(x[2]); x[2] = ghepMucTieu(g.target, g.kck); } return JSON.stringify(x); };
+  return a === b || (!!a && chuan(a) === chuan(b));
+};
 const dongDung = (viec: string, tu: string, lyDo: string | null) => [`- ${viec} từ ${ngayNgan(tu)}`, ...(lyDo ? [`- Lý do: ${lyDo}`] : [])];
 const ttEm = (id: number): any => db().prepare('SELECT status, archived_at FROM students WHERE id = ?').get(id);
 /** POST /cycles/:id/buoc-tiep — chọn (hoặc đổi) bước tiếp. Một giao dịch: hoàn tác lựa chọn cũ → làm cái mới → ghi lựa chọn + mốc Hành trình + nhật ký. */
@@ -898,8 +903,8 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
     const nhom = (x: string | null) => (x === 'tam_dung' || x === 'ket_thuc' ? 'dung' : x === 'hoc_lai' ? 'lo_trinh_moi' : x);   // cùng nhóm panel (`daLuuK`): Kết thúc ↔ Tạm dừng là sửa ô
     if (input.sua === true && nhom(cu.buoc_tiep) !== nhom(chon)) throw conflict('Bước tiếp vừa được người khác đổi, tải lại để xem.');
     if (!coQuyenBuocTiep(p, c0.student_id)) ghiNguoiLam(p, 'buoc_tiep', cycleId);   // rà #2280 P1-A: người được giao đã làm → giữ quyền Hoàn tác
-    /* Lưu lại ĐÚNG lựa chọn đang có (bấm đúp, gửi lại) → không làm lại gì. */
-    if (cu.buoc_tiep === chon && (JSON.parse(cu.buoc_tiep_json ?? '{}') as GhiBuocTiep).thamSo === thamSo) return trangThaiBuocTiep(p, cycleId);
+    /* Lưu lại ĐÚNG lựa chọn đang có (bấm đúp, gửi lại, Đổi mà không sửa gì) → không làm lại gì. `khongDoi`: lần lưu này không có gì để Hoàn tác, gỡ là gỡ mất lựa chọn đang có. */
+    if (cu.buoc_tiep === chon && cungThamSo((JSON.parse(cu.buoc_tiep_json ?? '{}') as GhiBuocTiep).thamSo, thamSo)) return { ...trangThaiBuocTiep(p, cycleId)!, khongDoi: true };
     /* SUA-LUU-TRU (Đổi): nhớ đầu vào đã kiểm của lần này + lựa chọn trước (Hoàn tác về đúng nó). Lựa chọn ghi trước PR không có `vao` → Hoàn tác về chờ chọn như cũ. */
     const gCu = JSON.parse(cu.buoc_tiep_json ?? '{}') as GhiBuocTiep;
     const vao: ChonBuocTiepVao = {

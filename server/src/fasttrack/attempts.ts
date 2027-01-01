@@ -2293,6 +2293,7 @@ export const kiemTrungMt = (p: Principal, o: any, lucMo: unknown, attemptId: num
   kiemChamTrung(p, o, lucMo, [o.raw_score, o.band, o.c1, o.c2, o.c3, o.c4].map((v) => v ?? null), o.band != null ? fmtBand(o.band) : String(o.raw_score ?? O_TRONG), today,
     { loai: 'assessment_attempt', id: attemptId, nhan: skill }, vang, dangDo);
 };
+const loiVangTaskKia = (k: string) => loi(403, '{o} đã có điểm — nhờ GV {o}, GVCN hoặc Head ghi vắng (huỷ điểm {o}).', { o: ENTRY_SKILL_SHORT[k as EntrySkill] });
 /** Đợt 83a: ghi vắng cả Writing cất điểm CẢ HAI task. Người khác vừa chấm cả hai thì MỘT câu kể đủ hai điểm; một điểm mới thì câu như một ô. */
 export function kiemTrungVangMt(p: Principal, attemptId: number, ds: readonly { o: any; lucMo: unknown; skill: string }[], today: string): void {
   const trung: { skill: string; ten: string; luc: string; diem: string; vao: string }[] = [];
@@ -2847,6 +2848,9 @@ function luuDiem(
       /* Task Writing kia đang có điểm cũng bị cất (vòng CV-SUA-1011 dưới) → hỏi chung một câu. */
       const kia = existing?.no_show_period_id != null && existing.no_show_period_id === scheduleRow.planned_period_id ? []
         : entrySkillsOf(assessed).filter((x) => x !== skill && x !== scheduleRow.bo_task).map((k) => ({ o: dongDiem(attemptId, k) as any, lucMo: patch.diemLucMoKia?.[k], skill: k as string })).filter(({ o }) => o && (o.band !== null || o.raw_score !== null));
+      /* Đợt 85: không được xoá điểm task kia thì nói ngay, không hỏi "vẫn ghi vắng?" rồi mới từ chối. */
+      for (const k of kia) if (!(a.class_id && scoreEditPath(p, a.class_id, k.skill, { lich_su: a.lich_su ?? 0, kind: a.kind, id: a.id, chamBu: true }))
+        && !can(p, PERMISSIONS.SCORE_EDIT, { classId: a.class_id, studentId: a.student_id, skill: k.skill, attemptId: a.id })) throw loiVangTaskKia(k.skill);   // cùng hai lối của `saveScore` xoá điểm dưới
       const ca = [...(existing ? [{ o: existing as any, lucMo: patch.diemLucMo, skill: skill as string }] : []), ...kia];
       kiemTrungVangMt(p, attemptId, ca.sort((a, b) => (a.skill < b.skill ? -1 : 1)), today);
     } else if (existing) kiemTrungMt(p, existing, patch.diemLucMo, attemptId, skill, today);
@@ -2921,12 +2925,11 @@ function luuDiem(
         for (const k of entrySkillsOf(assessed).filter((x) => x !== skill && x !== scheduleRow.bo_task)) {
           let kia = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, k) as ScoreRow | undefined;
           if (kia && (kia.band !== null || kia.raw_score !== null)) {
-            const o = ENTRY_SKILL_SHORT[k as EntrySkill];
             daCat = true;
             try {
               saveScore(p, attemptId, k, { rawScore: null, criteria: [null, null, null, null], lyDo: 'Ghi vắng cả Writing' }, today);
             } catch (e) {
-              if ((e as any)?.status === 403) throw loi(403, '{o} đã có điểm — nhờ GV {o}, GVCN hoặc Head ghi vắng (huỷ điểm {o}).', { o });
+              if ((e as any)?.status === 403) throw loiVangTaskKia(k);
               throw e;
             }
             kia = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, k) as ScoreRow | undefined;

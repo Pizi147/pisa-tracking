@@ -211,10 +211,11 @@ function PanelMotLoTrinh({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKetQua,
   const gui = async (fn: () => Promise<unknown>, x: DaLuuPanel, /** Lưu từ hộp báo giao việc: lỗi hiện ở hộp. */ tuHop = false, so = 0) => {
     setTt('dang'); setLoi(null);
     try {
-      const r = await fn() as { thongBao?: string | null; viecSinh?: ViecSinh[] } | undefined;
+      const r = await fn() as { thongBao?: string | null; viecSinh?: ViecSinh[]; khongDoi?: boolean } | undefined;
       /* P7: câu phụ theo trạng thái thật máy chủ trả (không tự nói "đã vào Lưu trữ"). */
       const phu = r?.thongBao ? dich(r.thongBao) : x.phu;
-      lamMoi(); setTt(null); setDaLuu({ x: { ...x, phu }, luc: gio() }); setChon(null); reload(); onDone?.();
+      lamMoi(); setTt(null); setDaLuu({ x: { ...x, phu, ...(r?.khongDoi ? { hoanTac: undefined } : {}) }, luc: gio() });   // người khác vừa chọn đúng bước này: không phải lần lưu của mình để gỡ
+      setChon(null); reload(); onDone?.();
       moVuaSinh(r?.viecSinh, { chu: x.chu, so, hoan: x.hoanTac, tai: true, dong: onClose });
     } catch (e: any) {
       if (tuHop) { setTt(null); throw e; }
@@ -359,7 +360,7 @@ function PanelMotLoTrinh({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKetQua,
       <PanelLoTrinhMoi bt={bt} hocVien={em?.ten ? em : null} lop={lop} dau={dau} onClose={onClose}
         quayLai={{ nhan: tieuDe, onClick: () => setChon(null), cung: true }}   // N251 ③: bước của chính việc — giữ khung chung
         onSaved={(x, so, ds) => {
-          const moi = { ...x, chu: daChonTruoc ? t('Đã đổi sang {chon}', { chon: NHAN_SAU_THI.lo_trinh_moi }) : x.chu, hoanTac: x.hoanTac ? () => (x.hoanTac as () => Promise<void>)().then(() => { lamMoi(); reload(); onDone?.(); }) : undefined };
+          const moi = { ...x, chu: daChonTruoc ? t('Đã đổi sang {chon}', { chon: NHAN_SAU_THI.lo_trinh_moi }) : x.chu, hoanTac: x.hoanTac && !x.khongDoi ? () => (x.hoanTac as () => Promise<void>)().then(() => { lamMoi(); reload(); onDone?.(); }) : undefined };
           lamMoi(); setDaLuu({ x: moi, luc: gio() }); setChon(null); reload(); onDone?.();
           moVuaSinh(ds, { chu: moi.chu, so, hoan: moi.hoanTac, tai: true, dong: onClose });
         }} />

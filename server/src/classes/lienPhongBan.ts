@@ -269,11 +269,13 @@ function viecChinhLenh(lenhIds: readonly number[], homNay: string, boi: number |
     return { ds, sinh, kh, hv: sinh.length || !kh ? sinh : ds.filter((l) => l.trang_thai === 'da_chuyen' && !lenhIds.includes(l.id) && lenhDemHv(l)) };
   });
   /* Lô hết lệnh sinh việc → Dừng hẳn, lý do theo lệnh vừa đổi của lô. */
-  const dung = sinh.filter((x) => !x.hv.length && x.kh).map((x) => ({ kh: x.kh!, t: trangLenh(x.ds.find((d) => lenhIds.includes(d.id)) ?? x.ds[0], homNay) as Exclude<TrangLenh, 'sinh'> }));
+  const dung = sinh.filter((x) => !x.hv.length && x.kh).map((x) => ({ kh: x.kh!, t: trangLenh(x.ds.find((d) => lenhIds.includes(d.id)) ?? x.ds[0], homNay) as Exclude<TrangLenh, 'sinh'>, ds: x.ds }));
   /* Đợt 66a: làm ngay thì HV chuyển thật, mỗi người đã có tin riêng (vào lớp, Bàn giao) → việc chính dừng không tin. */
   const boQua = [...(daBao ?? []), ...adminDaBiet(dung.filter((x) => x.t !== 'ngay').map((x) => x.kh.id))];
   for (const t of ['huy', 'ngay', 'tat'] as const) dungViecChinh(dung.filter((x) => x.t === t).map((x) => x.kh), DUNG_CHINH[t], t === 'ngay' ? null : boi, boQua);
-  const lan: LanChuyen[] = dung.map((x) => ({ chinh: x.kh.id, ds: [], cnn: null, chu: DUNG_CHINH[x.t], ngay: x.t === 'ngay' }));
+  /* Lần lưu này vừa huỷ quyết định của các HV `hv`, không ai trong đó còn quyết định nào của lô. */
+  const daHuy = (ds: typeof lo) => (hv: readonly number[]) => { const cua = ds.filter((l) => hv.includes(l.student_id)); return cua.some((l) => lenhIds.includes(l.id)) && cua.every((l) => trangLenh(l, homNay) === 'huy'); };
+  const lan: LanChuyen[] = dung.map((x) => ({ chinh: x.kh.id, ds: [], cnn: null, chu: DUNG_CHINH[x.t], ngay: x.t === 'ngay', daHuy: daHuy(x.ds) }));
   const con = sinh.filter((x) => x.hv.length);
   /* Đợt 63d: người đã dừng tay cả tuyến mà quyết định vừa đổi lại sinh việc (thêm HV cùng ngày) → việc đó cần việc chính đang mở. */
   const lai = new Map(moLaiViecChinh(con.flatMap((x) => (x.kh && x.sinh.length ? [x.kh] : [])), boi, (d) => con.some((x) => x.kh === d && x.sinh.some((l) => lenhIds.includes(l.id)))).map((r) => [r.id, r]));
@@ -309,7 +311,7 @@ function viecChinhLenh(lenhIds: readonly number[], homNay: string, boi: number |
   }
   datTheoCon(sua.map((x) => lai.get(x.kh!.id) ?? x.kh!), boi, false, buoc);
   const moi = con.filter((x) => !x.kh);
-  const cu = (x: (typeof con)[number], chinh: number | undefined): LanChuyen[] => (chinh ? [{ chinh, moi: !x.kh, kh: x.kh, ds: emCua(x), cnn: x.ds[0].cnn, chu: 'Quyết định chuyển lớp đã huỷ hoặc đổi' }] : []);
+  const cu = (x: (typeof con)[number], chinh: number | undefined): LanChuyen[] => (chinh ? [{ chinh, moi: !x.kh, kh: x.kh, ds: emCua(x), cnn: x.ds[0].cnn, chu: 'Quyết định chuyển lớp đã huỷ hoặc đổi', daHuy: daHuy(x.ds) }] : []);
   lan.push(...sua.flatMap((x) => cu(x, x.kh!.id)));
   const id = taoViecChinh('chuyen_lop', moi.map((x) => {
     const l = x.sinh[0];

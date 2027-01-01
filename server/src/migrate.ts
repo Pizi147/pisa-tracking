@@ -160,6 +160,7 @@ import { migratePrDot67a } from './migrate/prDot67a.ts';
 import { migratePrDot69 } from './migrate/prDot69.ts';
 import { migratePrDot76a } from './migrate/prDot76a.ts';
 import { migratePrDot81a } from './migrate/prDot81a.ts';
+import { migratePrDot85 } from './migrate/prDot85.ts';
 import { migratePrResetHanCase, themCotHanThemPa } from './migrate/prResetHanCase.ts';
 import { migratePrTd7a } from './migrate/prTd7a.ts';
 import { migratePrOv15d } from './migrate/prOv15d.ts';
@@ -872,6 +873,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrDot76a(conn, applied));
   /* Đợt 81a (N598): bảng nhớ tổng số câu của lớp — chỉ thêm bảng trống. */
   buoc(() => migratePrDot81a(conn, applied));
+  /* Đợt 85: chỉ mục thông báo theo đối tượng — chỉ thêm, không đổi dữ liệu. */
+  buoc(() => migratePrDot85(conn, applied));
   /* Đợt 62g (N541): một lần — lượt đã hết chốt mà còn việc SOS về tạm (khoá demo_config). Xoá tin nên đứng sau mọi bước có thể sinh tin. */
   buoc(() => { migrateDot62g(conn, applied); });
 

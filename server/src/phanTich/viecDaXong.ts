@@ -22,7 +22,7 @@ import { demoToday, getConfig } from '../demoConfig.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { viecBcPhXong } from '../classes/xuatBaoCaoPh.ts';
 import { HV_DANG_HOC_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
-import { LA_CASE_MT, LA_CASE_SOS } from '../cases/sosState.ts';
+import { LA_CASE_SOS } from '../cases/sosState.ts';
 import { COT_SAU_THI, NGAY_CO_KQ, ngayCoKq } from '../loTrinh/cotSauThi.ts';
 import { HV_TUNG_HOC_SQL, tuNgayKhaiBac } from '../worklist/mywork.ts';
 import { tuanKnSql } from '../fasttrack/mt0.ts';
@@ -82,6 +82,17 @@ const GIO_N92 = { tl: 'tra_lai', th: 'tinh_hinh', mp: 'meeting', nt: 'nhan_tin' 
 /** N251 ②: loại khung việc Bàn giao theo cột `loai` của câu mục 5. */
 const KHUNG_BG = { gvcn: 'ban_giao', gvbm: 'ban_giao_mon', gv: 'ban_giao_gv' } as const satisfies Record<string, LoaiKhung>;
 
+/** PA của một Case (`[id, preset, kind, confirmed_at, created_at]`) → lần Xác nhận PA sau cùng của PA quy chế (không kể bổ trợ) + PA đó (XM-2: mở đúng PA), PA đầu tiên, có PA quy chế. */
+export function tuPa(json: string): { xnpa: string | null; xnpaPa: number | null; paDau: string | null; coQc: boolean } {
+  let xnpa: string | null = null, xnpaPa: number | null = null, paDau: string | null = null, coQc = false;
+  for (const [id, preset, kind, xn, tao] of JSON.parse(json) as [number, number, string, string | null, string][]) {
+    if (paDau === null || tao < paDau) paDau = tao;
+    if (preset !== 1) continue;
+    coQc = true;
+    if (kind !== 'bo_tro' && (xnpaPa === null || (xn ?? '') > (xnpa ?? '') || ((xn ?? '') === (xnpa ?? '') && id > xnpaPa))) { xnpa = xn; xnpaPa = id; }
+  }
+  return { xnpa, xnpaPa, paDau, coQc };
+}
 /** N326: chỉ tra lúc làm trong nhật ký cho việc có đặt giờ hạn (khoá chính `viec_han_gio`) — việc hạn không giờ không tốn thêm. */
 const khiCoGio = (loai: string, id: string, luc: string) => `CASE WHEN EXISTS (SELECT 1 FROM viec_han_gio hg WHERE hg.loai = '${loai}' AND hg.ref_id = ${id}) THEN ${luc} END`;
 /** Lần ghi nhật ký cuối trong ngày `ngay` (giờ VN) — `dk` khớp chỉ mục `idx_audit_viec`. */
@@ -151,13 +162,10 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
   /* 1. Case: Xác nhận / Mô tả Case, Xác nhận PA, Thêm PA — một câu (Case của em chi nhánh: đi chỉ mục idx_student_branch). */
   for (const r of conn.prepare(
     `SELECT sc.id, sc.student_id AS hv, s.full_name AS ten, sc.owner_user_id AS owner, sc.han_xac_nhan, sc.detected_at, sc.created_at, sc.urgency, sc.sos_level, sc.kck, sc.han_them_pa,
-            ${LA_CASE_SOS('sc')} AS sos, ${LA_CASE_MT('sc')} AS mt,
+            ${LA_CASE_SOS('sc')} AS sos, COALESCE(a.kind = 'mock', 0) AS mt,
             COALESCE(sc.mo_ta_luc, (SELECT MIN(m.occurred_on) FROM case_milestones m WHERE m.case_id = sc.id AND m.kind = 'xac_nhan_case')) AS mo_ta,
             EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sc.id AND ci.role = 'primary') AS co_mo_ta,
-            (SELECT MAX(iv.confirmed_at) FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.preset = 1 AND iv.kind != 'bo_tro') AS xnpa,
-            (SELECT iv.id FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.preset = 1 AND iv.kind != 'bo_tro' ORDER BY iv.confirmed_at DESC, iv.id DESC LIMIT 1) AS xnpa_pa,   -- XM-2: mở đúng PA
-            (SELECT MIN(iv.created_at) FROM case_interventions iv WHERE iv.case_id = sc.id) AS pa_dau,
-            EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.preset = 1) AS co_qc, ${COT_LAN_THEM_PA},
+            (SELECT json_group_array(json_array(iv.id, iv.preset, iv.kind, iv.confirmed_at, iv.created_at)) FROM case_interventions iv WHERE iv.case_id = sc.id) AS pas, ${COT_LAN_THEM_PA},   -- mọi PA một lần đọc (tuPa)
             EXISTS (SELECT 1 FROM sos_case_history h WHERE h.case_id = sc.id AND h.field = 'chon_pa' AND (h.new_value NOT LIKE 'Giữ %' OR h.new_value LIKE '%Head duyệt%' OR h.new_value LIKE '%chốt theo GV%')) AS chon_pa,   -- N331: tên việc như lúc còn mở
             l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_,
             a.attempt_no AS lan, a.kind AS loai_bai, CASE WHEN a.kind NOT IN ('mock', 'mtp', 'mt0') THEN (SELECT lb.bai_test FROM classes lb WHERE lb.id = a.class_id) END AS bai_test, sc.topic, ${tuanKnSql('a.id', 'sc.topic', '(SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id)')} AS tuan_thi
@@ -173,15 +181,16 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
           OR sc.mo_ta_luc IS NULL AND EXISTS (SELECT 1 FROM case_milestones m WHERE m.case_id = sc.id AND m.kind = 'xac_nhan_case' AND m.occurred_on >= ?4 AND m.occurred_on < ?5))` : ''}`,
   ).all(jHv, c.tu, c.cuoi, ...(x ? [...tsXong, x.ai, JSON.stringify(x.khoa.flatMap((k) => /^(?:ghi_nhan_xet|cause|xnpa-case|support):(\d+)(?::\d+)?$/.exec(k)?.slice(1).map(Number) ?? []))] : [])) as any[]) {
     /* `caseSos` + mức SOS: dòng gộp như Công việc (Case SOS FT giữ từng dòng / gộp theo mức SOS). */
+    const { xnpa, xnpaPa, paDau, coQc } = tuPa(r.pas);
     const ca = { href: duongHoSoHocVien(r.hv, { caseId: r.id }), caseSos: !!r.sos, sos: r.sos_level ?? null, caseId: r.id as number };
     /* v35 XM-A3 (PTA 08/12): Case đã xong vẫn ghi lượt · tuần · kỹ năng như khi đang làm (`mywork` dòng Case) — cột đã đọc, 0 câu thêm. */
     const bai = { contextLabel: tenBaiTu(r.bai_test, r.loai_bai, r.lan) ?? nhanDotNgan(r.loai_bai, r.lan), tuanThi: r.tuan_thi ?? null, kyNang: kyHieuKyNang(bangLop().get(r.lop)?.ct ?? null, r.topic ?? '') };
     if (r.sos) {
       them({ ...lopCua(r), owner: r.owner, han: r.han_xac_nhan, xong: r.mo_ta ? String(r.mo_ta).slice(0, 10) : null, daXong: !!r.co_mo_ta },
         { ...ca, ...bai, ...(r.mt && r.lan ? { luot: `mt:${r.lan}`, kn: r.topic ?? undefined } : {}), key: `${r.mt ? 'ghi_nhan_xet' : 'cause'}:${r.id}`, group: r.mt ? 'ghi_nhan_xet' : 'cause', tieuDe: r.mt ? 'Mô tả Case' : 'Xác nhận Case' });
-      them({ ...lopCua(r), owner: r.owner, han: r.han_xac_nhan, xong: ngayTheoGioVN(r.xnpa) }, { ...ca, ...bai, paId: r.xnpa_pa ?? null, key: `xnpa-case:${r.id}`, group: 'xac_nhan_pa', tieuDe: r.chon_pa ? 'Chọn PA' : 'Xác nhận PA' });
+      them({ ...lopCua(r), owner: r.owner, han: r.han_xac_nhan, xong: ngayTheoGioVN(xnpa) }, { ...ca, ...bai, paId: xnpaPa, key: `xnpa-case:${r.id}`, group: 'xac_nhan_pa', tieuDe: r.chon_pa ? 'Chọn PA' : 'Xác nhận PA' });
     }
-    for (const [i, l] of lanThemPa(r).entries()) them({ ...lopCua(r), owner: r.owner, ...l }, { ...ca, ...bai, key: khoaLanThemPa(r.id, i), group: 'no_plan', tieuDe: 'Thêm PA học thuật' });
+    for (const [i, l] of lanThemPa({ ...r, co_qc: coQc, pa_dau: paDau }).entries()) them({ ...lopCua(r), owner: r.owner, ...l }, { ...ca, ...bai, key: khoaLanThemPa(r.id, i), group: 'no_plan', tieuDe: 'Thêm PA học thuật' });
   }
 
   });
@@ -251,14 +260,14 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
   for (const r of conn.prepare(
     /* LPB-1 (rà PTA #2280 P1-2): khung Bàn giao (lớp nguồn · lớp × môn · đổi GV) — người được giao thắng người theo phân công, hạn đặt tay thắng hạn luật. */
     `${x ? 'SELECT * FROM (' : ''}SELECT 'gvcn' AS loai, k.id AS id, k.id AS lenh, COALESCE(${HAN_TAY_BG_SQL('ban_giao', 'kg', 'k')}, k.han_gvcn) AS han, k.xac_nhan_luc AS xong, COALESCE(kg.phu_trach_id, ${gvLop('k.lop_nguon_id', 'k.han_gvcn', null)}) AS owner,
-            l.id AS lop, l.code AS ma, l.is_fast_track AS ft, NULL AS mon, l.branch_id AS cn_, (SELECT MIN(y.id) FROM lenh_chuyen_lop y WHERE y.lop_nguon_id = k.lop_nguon_id AND y.ngay_ra_lenh = k.ngay_ra_lenh) AS neo, CASE WHEN NOT ${CO_LAN_SAU} THEN kg.id END AS kh,
+            l.id AS lop, l.code AS ma, l.is_fast_track AS ft, NULL AS mon, l.branch_id AS cn_, (SELECT MIN(y.id) FROM lenh_chuyen_lop y WHERE y.lop_nguon_id = k.lop_nguon_id AND y.ngay_ra_lenh = k.ngay_ra_lenh) AS neo, CASE WHEN kg.id IS NOT NULL AND NOT ${CO_LAN_SAU} THEN kg.id END AS kh,
             k.student_id AS hv, (SELECT s.full_name FROM students s WHERE s.id = k.student_id) AS ten, (SELECT d.code FROM classes d WHERE d.id = k.lop_dich_id) AS dich
        FROM lenh_chuyen_lop k JOIN classes l ON l.id = k.lop_nguon_id LEFT JOIN viec_ban_giao kg ON kg.id = k.lop_nguon_id AND kg.trang_thai != 'bo'
          AND k.xac_nhan_luc >= kg.tao_luc AND (kg.xong_luc IS NULL OR k.xac_nhan_luc <= kg.xong_luc)   -- rà #2280 P1-B (cùng mốc nghiệp vụ mocNghiepVu, so tới giờ): dòng khung dùng lại cho đợt sau — chỉ quyết định chuyển lớp xác nhận trong đợt của dòng
       WHERE ${CUA_LOP} AND k.xac_nhan_luc IS NOT NULL AND COALESCE(${HAN_TAY_BG_SQL('ban_giao', 'kg', 'k')}, k.han_gvcn) BETWEEN ? AND ?${xongTrong('k.xac_nhan_luc')}
      UNION ALL
      SELECT 'gvbm', b.id, k.id, COALESCE(${HAN_TAY_BG_SQL('ban_giao_mon', 'km', 'k')}, k.han_gvbm), b.ghi_luc,
-            COALESCE(km.phu_trach_id, CASE WHEN b.mon = 'writing' AND b.dien_thay = 0 THEN b.nguoi_ghi ELSE ${gvLop('k.lop_nguon_id', 'k.ngay_ra_lenh', 'b.mon')} END), l.id, l.code, l.is_fast_track, b.mon, l.branch_id, (SELECT MIN(y.id) FROM lenh_chuyen_lop y WHERE y.lop_nguon_id = k.lop_nguon_id AND y.ngay_ra_lenh = k.ngay_ra_lenh), CASE WHEN NOT ${CO_LAN_SAU} THEN km.id END,
+            COALESCE(km.phu_trach_id, CASE WHEN b.mon = 'writing' AND b.dien_thay = 0 THEN b.nguoi_ghi ELSE ${gvLop('k.lop_nguon_id', 'k.ngay_ra_lenh', 'b.mon')} END), l.id, l.code, l.is_fast_track, b.mon, l.branch_id, (SELECT MIN(y.id) FROM lenh_chuyen_lop y WHERE y.lop_nguon_id = k.lop_nguon_id AND y.ngay_ra_lenh = k.ngay_ra_lenh), CASE WHEN km.id IS NOT NULL AND NOT ${CO_LAN_SAU} THEN km.id END,
             k.student_id, (SELECT s.full_name FROM students s WHERE s.id = k.student_id), (SELECT d.code FROM classes d WHERE d.id = k.lop_dich_id)
        FROM ban_giao_mon b JOIN lenh_chuyen_lop k ON k.id = b.lenh_id JOIN classes l ON l.id = k.lop_nguon_id
        LEFT JOIN viec_ban_giao_mon km ON km.lop_id = k.lop_nguon_id AND km.mon = b.mon AND km.trang_thai != 'bo'
@@ -588,14 +597,13 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string; /** Tìm
        ${NOI_CHAM} WHERE a.class_id = ? AND +n.nguoi ${CN_IN} AND +n.han >= ? AND n.loai = 'bai' AND n.khong_tinh IS NULL AND n.tuan IS NOT NULL ORDER BY n.nguoi, n.han, n.rowid`,
   ).all(motLop, jsAi, hanTu) : db().prepare(
     `${COT_CHAM}
-       /* Chỉ (người × tuần) có ô xong trong khoảng, rồi lấy đủ MỌI ô của tuần đó (còn ô chưa xong = nhóm chưa xong) — đi chỉ mục (người, hạn). */
-       FROM (SELECT nguoi, tuan, MIN(han) AS h1, MAX(han) AS h2 FROM nghia_vu
-              WHERE nguoi IN (SELECT value FROM json_each(?)) AND han >= ? AND loai = 'bai' AND khong_tinh IS NULL AND tuan IS NOT NULL
-              GROUP BY nguoi, tuan HAVING MAX(xong_luc >= ? AND xong_luc < ?) = 1) g
-       JOIN nghia_vu n ON n.nguoi = g.nguoi AND n.han BETWEEN g.h1 AND g.h2 AND n.tuan = g.tuan AND n.loai = 'bai' AND n.khong_tinh IS NULL
-       JOIN assessment_attempts a ON a.id = CAST(substr(n.khoa, 5, instr(substr(n.khoa, 5), ':') - 1) AS INTEGER)
-       ${NOI_CHAM}`,
-  ).all(jsAi, hanTu, xongTu, xongDen)) as any[];
+       /* Chỉ (người × tuần) có ô xong trong khoảng, rồi lấy đủ MỌI ô của tuần đó (còn ô chưa xong = nhóm chưa xong) — đi chỉ mục (người, hạn). Đợt 85b: xếp người, tuần, hạn ở JS. */
+       FROM nghia_vu n JOIN assessment_attempts a ON a.id = CAST(substr(n.khoa, 5, instr(substr(n.khoa, 5), ':') - 1) AS INTEGER)
+       ${NOI_CHAM}
+      WHERE n.nguoi IN (SELECT value FROM json_each(?1)) AND n.han >= ?2 AND n.loai = 'bai' AND n.khong_tinh IS NULL
+        AND (n.nguoi, n.tuan) IN (SELECT nguoi, tuan FROM nghia_vu WHERE nguoi IN (SELECT value FROM json_each(?1)) AND han >= ?2
+          AND xong_luc >= ?3 AND xong_luc < ?4 AND loai = 'bai' AND khong_tinh IS NULL)`,
+  ).all(jsAi, hanTu, xongTu, xongDen).sort((x: any, y: any) => x.nguoi - y.nguoi || (x.tuan < y.tuan ? -1 : x.tuan > y.tuan ? 1 : 0) || (x.han < y.han ? -1 : x.han > y.han ? 1 : 0))) as any[];
   const docVtx = motLanTinh(() => viecTayXongCuaToi(ai, addDaysIso(w.tu, -1), homNay));
   const docChinh = () => db().prepare(
     `SELECT * FROM (SELECT 'sos' AS loai, vc.attempt_id AS id, vc.xong_boi AS xong_boi, vc.xong_luc AS xong_luc, vc.han_chon AS han_chon, a.attempt_no AS attempt_no, a.student_id AS hv, s.full_name AS ten, l.id AS lop, l.code AS ma, NULL AS n, NULL AS luc,

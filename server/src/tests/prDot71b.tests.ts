@@ -380,6 +380,7 @@ export async function runPrDot71bTests({ checkAsync, assert }: any) {
     const x = (id: number, ten: string, p: any = {}) => ({ id, ten, chay: false, ...p });
     assert(tomPaCase([x(1, 'Kèm 1-1', { chay: true }), x(2, 'Khác', { tuChoi: true })], new Map()) === '1 PA đang chạy · Kèm 1-1 · 1 bị từ chối', tomPaCase([x(1, 'Kèm 1-1', { chay: true }), x(2, 'Khác', { tuChoi: true })], new Map()));
     assert(tomPaCase([x(1, 'Kèm 1-1'), x(2, 'Khác', { tuChoi: true })], new Map()) === '1 PA đã xong · Kèm 1-1 · 1 bị từ chối', 'PA bị từ chối tính là đã xong');
+    { const g = tomPaCase([x(1, 'Bổ trợ', { dung: true })], new Map()), h = tomPaCase([x(1, 'Bổ trợ', { dung: true }), x(2, 'Kèm 1-1')], new Map()); assert(g === '1 PA đã dừng · Bổ trợ' && h === '1 PA đã xong · Kèm 1-1', `Đợt 85, PA huỷ theo Case: ${g} | ${h}`); }
     assert(ttBuocPa({ canDong: true, ds: [{ approvalState: 'declined' }], cho: false, dangLam: false }) === 'dang' && ttBuocPa({ canDong: false, ds: [{ approvalState: 'declined' }], cho: false, dangLam: false }) === 'cho', 'chỉ có PA bị từ chối mà bước ✓');
     const tc = PA(2, { kind: 'other_proposal', status: 'cancelled', approvalState: 'declined', approvalAt: '2026-12-20T03:00:00Z', approvalNote: 'chưa rõ', createdAt: '2026-12-18T03:00:00Z' });
     const g = await moCase(CASE({ interventions: [PA(1, { createdAt: '2026-12-07T03:00:00Z' }), tc] })); assert(!g.thu() && g.chu().includes('Bị từ chối'), `PA bị từ chối bị giấu: ${g.thu()}`);

@@ -9,7 +9,7 @@ import { gopDeHien, laChaSos, laViecChamCheo, type ViecGopDuoc } from './gopViec
 import { ngayTheoGioVN } from './display.ts';
 import { mondayOfDate } from './week.ts';
 import { addDaysIso } from './sos.ts';
-import { bacNgan } from './yThuc.ts';
+import { bacDu, bacNgan } from './yThuc.ts';
 import { daQuaHan, soHanGio } from './hienThiNgay.ts';
 import type { LoaiBaoPh } from './baoPhTvv.ts';
 import { chuTenViec, tenViecDu, type ViecCoTen } from './tenViecDu.ts';
@@ -151,7 +151,7 @@ export function dongNhac(d: EmNhac & { group: string; classCode?: string | null;
   /* N578: "2 lớp" | kỳ; một lớp: mã lớp | "3/10 HV" (còn một HV thì tên HV, như Công việc). */
   if (d.gopHien && d.group === 'bao_cao_ph') { const x = tenViecDu(d as unknown as ViecCoTen); return { lop: (d.actionLabel ?? '').split(' · ').map((s) => dich(s)).join(' · '), chu: [x.dau, x.nhat].filter(Boolean).join(' · '), ten: [] }; }
   const lop = d.group === 'mgmt' ? null : d.classCode || null;
-  if (!lop) return { lop, chu: d.studentName || d.ten || d.title || '', ten: [] };
+  if (!lop) return { lop, chu: d.studentName || bacDu(d.ten || d.title), ten: [] };   // Đợt 85: tên bậc như dòng Công việc, đầu khung việc
   if (d.hvBc) return { lop, chu: d.count === 1 && d.tenHv?.length === 1 ? d.tenHv[0] : t('{a}/{b} HV', { a: xong ? d.hvBc.tong : d.hvBc.du, b: d.hvBc.tong }), ten: [...(d.tenHv ?? [])] };
   const em = new Map<number, string>();
   for (const x of d.con?.length ? d.con : [d]) if (x.studentId != null) em.set(x.studentId, x.studentName ?? '');

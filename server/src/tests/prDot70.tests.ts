@@ -434,28 +434,29 @@ export async function runPrDot70Tests(t: any) {
   });
 
   // ------------------------------------------------------------------ 5 · chỉ tin
-  await checkAsync('70-5a · Kết thúc lớp: mỗi Admin một tin "Lớp … đã kết thúc", bấm mở trang lớp; GV, BPXL không thêm tin; hệ thống tự đóng lớp: không tin; Mở lại lớp gỡ tin chưa đọc', async () => {
+  await checkAsync('70-5a · Kết thúc lớp: mỗi Admin một tin "Lớp … đã kết thúc", bấm mở trang lớp; N606: GVCN, GV bộ môn cũng một tin như vậy, không việc; CVXL, người bấm không; hệ thống tự đóng lớp: không tin; Mở lại lớp gỡ tin chưa đọc', async () => {
     const c = cn(), L = lop(c);
     await vaoNgay(T6, async () => {
       lam(() => voiXacNhan(() => ktl.ketThucLop(loadPrincipal(c.head), L.id))); kiem(c, TIN, 'kết thúc'); const r = tin(c.ad[0])[0]; bang([r.title, r.duong, r.cua], [`Lớp ${L.ma} đã kết thúc`, `/hoc-vien/lop/${L.id}`, 0]);
       const { KIND_DA_BO_CHUONG } = await import('../migrate/prChuongTinBo.ts'); assert(!(KIND_DA_BO_CHUONG as readonly string[]).includes(one('SELECT kind FROM notifications WHERE id = ?', r.id).kind), 'khởi động máy chủ không được đánh dấu tin này đã đọc');
-      bang([L.gvcn, L.gvbm, L.bpxl].map((u) => tin(u).length), [0, 0, 0], 'GV, BPXL'); lam(() => ktl.moLaiLop(loadPrincipal(c.head), L.id)); kiem(c, KHONG, 'mở lại');
-      lam(() => ktl.ketThucLop(null, L.id, { lyDo: 'Tự động' })); kiem(c, KHONG, 'hệ thống');
+      bang([L.gvcn, L.gvbm].map((u) => tin(u).map((x) => [x.title, x.duong])), [[[`Lớp ${L.ma} đã kết thúc`, `/hoc-vien/lop/${L.id}`]], [[`Lớp ${L.ma} đã kết thúc`, `/hoc-vien/lop/${L.id}`]]], 'GV của lớp'); bang([L.bpxl, c.head].map((u) => tin(u).length), [0, 0], 'CVXL, người bấm');
+      bang(all('SELECT id FROM tasks WHERE assignee_user_id IN (?, ?)', L.gvcn, L.gvbm).length, 0, 'GV không thêm việc'); lam(() => ktl.moLaiLop(loadPrincipal(c.head), L.id)); kiem(c, KHONG, 'mở lại'); bang([L.gvcn, L.gvbm].map((u) => tin(u).length), [0, 0], 'mở lại gỡ tin GV');
+      lam(() => ktl.ketThucLop(null, L.id, { lyDo: 'Tự động' })); kiem(c, KHONG, 'hệ thống'); bang([L.gvcn, L.gvbm].map((u) => tin(u).length), [0, 0], 'hệ thống tự đóng: GV không tin');
     });
   });
-  await checkAsync('70-5c · Kết thúc lớp còn HV: HV kết thúc học theo, mỗi Admin chỉ có tin "Lớp … đã kết thúc", không thêm tin Kết thúc học; người khác vẫn có tin Kết thúc học', async () => {
+  await checkAsync('70-5c · Kết thúc lớp còn HV: HV kết thúc học theo, mỗi Admin chỉ có tin "Lớp … đã kết thúc", không thêm tin Kết thúc học; N606: GV của lớp cũng đúng một tin đó', async () => {
     const c = cn(), L = lop(c); em(L); em(L);
     await vaoNgay(T6, async () => {
       lam(() => voiXacNhan(() => ktl.ketThucLop(loadPrincipal(c.head), L.id))); kiem(c, TIN, 'kết thúc lớp còn HV');
-      for (const u of c.ad) bang(tin(u)[0].title, `Lớp ${L.ma} đã kết thúc`); bang(tin(L.gvcn).map((r) => r.title.split(' · ')[0]), ['Kết thúc học'], 'GVCN như trước');
+      for (const u of c.ad) bang(tin(u)[0].title, `Lớp ${L.ma} đã kết thúc`); for (const u of [L.gvcn, L.gvbm]) bang(tin(u).map((r) => r.title), [`Lớp ${L.ma} đã kết thúc`], 'GV một tin');
     });
   });
-  await checkAsync('70-5b · đổi ngày khai giảng: mỗi Admin một tin, ghi tuần cũ → tuần mới; đổi tiếp khi chưa đọc: vẫn một tin; đổi lại như cũ trong ngày: gỡ; GV, BPXL không có; đổi ô khác không tin', async () => {
+  await checkAsync('70-5b · đổi ngày khai giảng: mỗi Admin một tin, ghi tuần cũ → tuần mới; đổi tiếp khi chưa đọc: vẫn một tin; đổi lại như cũ trong ngày: gỡ; N606: GVCN, GV bộ môn cũng vậy, CVXL không; đổi ô khác không tin', async () => {
     const c = cn(), L = lop(c, BA), dat = (n: string) => lam(() => sch.setClassProgress(loadPrincipal(c.head), L.id, { startPeriodId: week.ensurePeriod(n).id }));
     await vaoNgay(T6, async () => {
       dat(BON); kiem(c, TIN, 'đổi'); bang(tin(c.ad[0]).map((r) => [r.title.replace(/\u00a0/g, ' '), r.duong, r.cua]), [[`${L.ma} · khai giảng ${W(BA)} → ${W(BON)}`, `/hoc-vien/lop/${L.id}`, 0]]);
-      dat(KE); kiem(c, TIN, 'đổi tiếp'); assert(tin(c.ad[0])[0].title.replace(/\u00a0/g, ' ').includes(`${W(BA)} → ${W(KE)}`), tin(c.ad[0])[0].title); bang([L.gvcn, L.gvbm, L.bpxl].map((u) => tin(u).length), [0, 0, 0], 'GV, BPXL');
-      dat(BA); kiem(c, KHONG, 'đổi lại như cũ'); dat(BA); kiem(c, KHONG, 'không đổi gì');
+      dat(KE); kiem(c, TIN, 'đổi tiếp'); assert(tin(c.ad[0])[0].title.replace(/\u00a0/g, ' ').includes(`${W(BA)} → ${W(KE)}`), tin(c.ad[0])[0].title); bang([L.gvcn, L.gvbm, L.bpxl].map((u) => tin(u).map((x) => x.title)), [[tin(c.ad[0])[0].title], [tin(c.ad[0])[0].title], []], 'GV, CVXL');
+      dat(BA); kiem(c, KHONG, 'đổi lại như cũ'); bang([L.gvcn, L.gvbm].map((u) => tin(u).length), [0, 0], 'đổi lại: gỡ tin GV'); dat(BA); kiem(c, KHONG, 'không đổi gì');
     });
   });
 
@@ -797,7 +798,7 @@ export async function runPrDot70Tests(t: any) {
     const c = cn(), A = lop(c), B = lop(c), x = em(A); em(A); for (const [L, k] of [[A, 'FOU'], [B, 'BE']] as [Lop, string][]) conn.prepare('UPDATE classes SET is_fast_track = 0, route = NULL, kind = ?, programme_code = ? WHERE id = ?').run(k, k, L.id);
     await vaoNgay(T6, async () => {
       raLo(c, A, [[x, B]], BA, 'cuoi-khoa'); xoaTin(c); const r = lam(() => voiXacNhan(() => ktl.ketThucLop(loadPrincipal(c.head), A.id))) as any; bang(r.hen, true, 'hẹn kết thúc');
-      bang(c.ad.map((u) => tin(u).length), [1, 1, 1], 'lúc bấm'); for (const u of c.ad) assert(tieuDe(u)[0].includes(A.ma), tieuDe(u)[0]);
+      bang(c.ad.map((u) => tin(u).length), [1, 1, 1], 'lúc bấm'); const gv = [A.gvcn, A.gvbm].map((u) => tin(u).filter((x) => x.k.startsWith('ket-thuc-lop:')).map((x) => x.title)); bang(gv, [[`Lớp ${A.ma} sắp kết thúc`], [`Lớp ${A.ma} sắp kết thúc`]], 'GV lúc bấm'); for (const u of c.ad) assert(tieuDe(u)[0].includes(A.ma), tieuDe(u)[0]);
     });
     await toi(BA); await vaoNgay(cong(BA, 1), async () => { lam(() => ktl.dongLopTrong(cong(BA, 1))); }); bang(one('SELECT status AS s FROM classes WHERE id = ?', A.id).s, 'finished', 'lớp tự đóng'); bang(c.ad.map((u) => tin(u).length), [1, 1, 1], 'tự đóng');
   });

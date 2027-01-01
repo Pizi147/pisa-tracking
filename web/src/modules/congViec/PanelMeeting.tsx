@@ -41,7 +41,7 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   const dau = dauTuViec(it.studentName || !em ? it : { ...it, studentId: em.id, studentName: em.ten, classCode: it.classCode ?? em.lop ?? null }, chipNguon(g) ?? tenViecDu(it).dau);   // N493: không có mức SOS / bậc thì ghi họp về việc gì
   if (gio) dau.dong2.push(gio);
   if (g) dau.han = null;   // hạn ở khối đầu, không lặp trên dòng HV
-  /* BPXL: máy chủ không trả `viecChinh` (không đọc chữ GVCN, N293) — nút ‹ về việc chính lấy theo tuyến. */
+  /* CVXL ở Meeting SOS: máy chủ không trả `viecChinh`, nút ‹ về việc chính lấy theo tuyến. */
   const cha = g && !g.viecChinh ? data?.tuyen?.cha ?? null : null;
   const khung = { hd: 'phoi-hop-sos' as const, tieuDe: g?.tenRieng ?? m?.ten ?? t('Meeting CX/GĐCN'), onDong };
   if (error) return <KhungPanel {...khung} dau={dau}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;

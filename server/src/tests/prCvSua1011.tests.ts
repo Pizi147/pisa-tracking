@@ -89,7 +89,8 @@ export async function runPrCvSua1011Tests(t: YThucTestKit) {
   check('CV1011-4 · W1 có điểm + W2 "-": GV W2 → 403 chỉ đường (không đổi gì); QL → điểm W1 cất (Khôi phục được), CẢ HAI "-", W dời; không còn một W điểm một W vắng', () => thu(() => {
     dung();
     attempts.saveScore(P.w1Teacher, a, 'writing1', { criteria: [6, 6, 6, 6] }, TRONG);
-    const e2 = (() => { try { attempts.saveScore(P.w2Teacher, a, 'writing2', { noShow: true }, TRONG); } catch (x) { return x as any; } return null; })();
+    const LUC_MO = [null, null, null, null, null, null];   // Đợt 85: màn mở trước khi W1 có điểm — vẫn chỉ đường ngay, không hỏi "vẫn ghi vắng?" trước
+    const e2 = (() => { try { attempts.saveScore(P.w2Teacher, a, 'writing2', { noShow: true, diemLucMo: LUC_MO, diemLucMoKia: { writing1: LUC_MO } }, TRONG); } catch (x) { return x as any; } return null; })();
     if (e2) assert(e2.status === 403 && /nhờ GV W1/.test(e2.message) && ky().planned_period_id === W && dau('writing1').band === 6, `GV W2: ${e2.status} ${e2.message}`);
     else assert(dau('writing1').band === null, 'GV W2 kiêm W1: điểm W1 cất');
     attempts.saveScore(P.mbManager, a, 'writing2', { noShow: true }, TRONG);

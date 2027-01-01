@@ -549,7 +549,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   /* Bước Phương án đã ✓ thu một dòng (khung v77). Còn điều chờ ở một PA, đang thêm, đang ghi form xác nhận / kết thúc, vừa xoá: bày đủ, không cho thu. */
   const paPhaiThay = themPa || !!daXoaPa || dsPa.some((x) => paCanThay(x) || (form[x.id] && !laFormKq(form[x.id])));
   const coThu = ttPa === 'xong' && !paPhaiThay, paThu = coThu && !moPa;
-  const tomPa = paThu ? tomPaCase(dsPa.map((x) => ({ id: x.id, ten: tenDauPa(x.kind, x.description), chay: x.status === 'started' || x.status === 'planned', tuChoi: x.approvalState === 'declined' })), chuPb) : '';
+  const tomPa = paThu ? tomPaCase(dsPa.map((x) => ({ id: x.id, ten: tenDauPa(x.kind, x.description), chay: x.status === 'started' || x.status === 'planned', tuChoi: x.approvalState === 'declined', dung: x.status === 'cancelled' })), chuPb) : '';
   const tomRieng = tomPa.length > 45;   // dài thì đứng riêng dòng dưới tiêu đề
   if (!paThu && !moPa) setMoPa(true);   // đã bung thì giữ tới khi người dùng tự thu: điều đang chờ vừa xong không làm ô đang gõ biến mất
   const soPa = dsPa.length - Number(!!paSos?.awaitingConfirmation);   // PA chờ nằm trong thẻ PA đang chạy, không đếm riêng

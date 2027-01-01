@@ -255,6 +255,12 @@ export async function runPrDot83cTests(t: any) {
     const sua = (x: object) => lam(() => voiXacNhan(() => ttl.capNhatThongTinLop(HEAD, id, x)));
     for (const k of ['PREFOU', 'FOU', 'BE']) { sua({ programmeCode: k }); sua({ programmeCode: 'ELE', hoanTac: true }); nhu(pc(), truoc, `qua ${k}`); }
   }));
+  check('85-7 · đổi lớp thường sang Fast Track: câu hỏi nói W1, W2 chưa có GV; chương trình cùng môn thì không thêm câu', thu(() => {
+    const A = lop(); ghi(`UPDATE classes SET code = 'MB ELE 9832', kind = 'ELE', programme_code = 'ELE', is_fast_track = 0, route = NULL WHERE id = ?`, A.id); emMoi(A.id); ghi(`DELETE FROM teacher_assignments WHERE class_id = ?`, A.id);
+    for (const [mon, chinh] of [[null, 1], ['listening', 0], ['reading', 0], ['writing', 0], ['speaking', 0]] as const) ghi(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,?,?,'2026-01-01','active',?)`, A.gvbm, A.id, mon, chinh, NOW);
+    const hoi = (k: string) => { try { lam(() => ttl.capNhatThongTinLop(HEAD, A.id, { programmeCode: k })); return ''; } catch (e: any) { return `${e.status} ${e.message}`; } };
+    assert(/^409 .*chương trình mới\. W1, W2 chưa có GV\.$/.test(hoi('FT')), hoi('FT')); assert(/^409 .*chương trình mới\.$/.test(hoi('BE')), hoi('BE'));
+  }));
   for (const chon of ['hoc_tiep', 'lo_trinh_moi']) for (const [tu, sang] of [['giữ lớp', 'lớp khác'], ['lớp khác', 'giữ lớp']]) for (const doc2 of ['chưa', 'sau hẹn', 'sau đổi']) check(`D83c-11f · hẹn ${chon === 'hoc_tiep' ? 'Học tiếp' : 'Lộ trình mới'} đổi từ ${tu} sang ${sang} rồi Hoàn tác, đọc tin: ${doc2}: không thêm tin "Dừng hẳn"`, thu(() => {
     nguoi('office_admin'); const A = lop(), B = lop(), x = emMoi(A.id, { thi: true, tvv: nguoi('consultant') });
     const vao = (k: string) => ({ chon, route: 'LT2', batDau: addDays(T2, 21), mucTieu: '7', taoViec: true, ...(k === 'lớp khác' ? { lopMoiId: B.id } : {}) });

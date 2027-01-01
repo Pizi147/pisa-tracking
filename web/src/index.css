@@ -5389,6 +5389,14 @@ button.tcl:hover { border-color: var(--accent); }
 .mt-luoi-pn .mt-dong > [data-cot='ten'] { grid-column: 1; grid-row: 1 / span 2; }
 .mt-luoi-pn .mt-dong > [data-cot='diem'] { grid-column: 2; grid-row: 1 / span 2; justify-self: start; }
 .mt-luoi-pn .mt-dong > [data-nhom] { grid-column: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+/* N608: trạng thái một dòng; dưới là MỘT dòng phụ: tuần (chỉ khi khác đợt) · hạn · Chưa nhận xét. */
+.mt-luoi-pn [data-cot='tt'] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; font-size: 13px; line-height: 20px; }
+.mt-luoi-pn [data-cot='tt'] > * { order: 1; margin: 0; font-size: 13px; }
+.mt-luoi-pn [data-cot='tt'] > :first-child { order: -1; }
+.mt-luoi-pn [data-cot='tt']:has(> :nth-child(2))::before { content: ''; flex-basis: 100%; height: 0; }
+.mt-luoi-pn .mt-tuan .block { display: inline; margin-left: 6px; font-size: 13px; }
+.mt-luoi-pn .mt-dong > [data-nhom='lich'][data-mot] + [data-nhom='nx'] { display: none; }
+.mt-luoi-pn .mt-dong > [data-nhom='lich'][data-mot] { grid-row: 1 / span 2; }
 .mt-luoi-pn .mt-dong > [data-nhom='lich'][data-trong] { display: none; }
 .mt-luoi-pn .mt-dong > [data-nhom='lich'][data-trong] + [data-nhom='nx'] { grid-row: 1 / span 2; }
 .mt-luoi-pn .mt-dong [data-cot='nx'][data-trong], .mt-luoi-pn .mt-dong [data-cot='case'][data-trong] { display: none; }

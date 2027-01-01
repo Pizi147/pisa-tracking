@@ -161,6 +161,7 @@ export const EN_HD_V2 = {
   'Khôi phục Case đã xoá': 'Restore a deleted Case',
   'Nhập điểm đang mở': 'Score entry open',
   'Gõ điểm từng HV cho một lượt Test.': 'Type each student’s scores for one Test round.',
+  'Writing, Speaking: Enter sang ô còn trống; đủ bốn ô thì lưu.': 'Writing, Speaking: Enter moves to the next empty box; once all four are filled it saves.',
   '<b>Lưu · bài tiếp ›</b> (Enter) sang bài còn thiếu kế.': '<b>Save · next ›</b> (Enter) moves to the next missing test.',
   'Xong phần của bạn: <b>Lớp tiếp</b> / <b>Việc tiếp</b>.': 'Your part done: <b>Next class</b> / <b>Next task</b>.',
 } as const;

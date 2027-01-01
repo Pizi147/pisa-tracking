@@ -16,6 +16,7 @@ import { DauKetQua, lopKq } from '../../ui/BieuTuong.tsx';
 import { MenuDong, NUT_BA_CHAM_DAU, type MucMenu } from '../../ui/MenuDong.tsx';
 import { OMenuChon } from '../../ui/Filters.tsx';
 import { KhungPanel, QuayLaiPanel, Truong, boChuRoi } from '../../ui/KhungPanel.tsx';
+import { MoTrenHoSo } from '../../lib/phieuTest.tsx';
 import { KhungPhieu, type PanelPhieu } from './KhungPhieu.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { TheYeuCau } from '../duyet/TheYeuCau.tsx';
@@ -43,6 +44,7 @@ import { O_TRONG, MAU_MO_TA_CASE,
   TRAN_CHU,
   tenRoute, toiKyGhi, laMtFt, laMtThem,
   overallTam,
+  NHAN_BUOC_CASE, buocCase, type TrangThaiCaseV4,
 } from '@shared/domain/index.ts';
 import { OverallTam } from '../../ui/ODiem.tsx';
 import { DuongVe } from '../../ui/ThanhTruocSau.tsx';
@@ -57,7 +59,7 @@ import type { CaseCua } from '../classes/BangCanHoTro.tsx';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { NhanGt } from '../../ui/NhanGt.tsx';
 import { useSession } from '../../lib/session.tsx';
-import { dich, t } from '@shared/i18n/index.ts';
+import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { LichSuGap, LichSuThayDoi } from '../../ui/LichSuThayDoi.tsx';
 import { ChuDich } from '../../ui/ChuDich.tsx';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
@@ -222,6 +224,7 @@ export function PhieuMt({ id, kn: knUrl, onDoiLuot, emTiep, panel }: {
       dong2: [<LopLucTest key="lop" lop={d.classId !== null && d.classCode ? { id: d.classId, code: d.classCode } : null} nay={d.lopHienTai ?? null} xem={d.xemLop} />, d.loTrinh?.nhan, !d.mt0 && <>Target <TargetText band={d.targetAtAttempt} kck={d.cycle.khongCamKet} /></>, d.lichSu && t('Nhập bù, không tính hạn')] } : {})}>{than}</KhungPhieu>
   );
   if (error) { const l = <ErrorState trang={!panel} message={error.message} hint={error.hint} status={error.status} onRetry={taiPhieu} />; return panel ? <>{khung(<div className="pt-3">{l}</div>)}</> : l; }
+  if (data && !panel) return <MoTrenHoSo hv={data.student.id} />;
   if (loading || !data) return panel ? <>{khung(<div className="pt-3"><Skeleton rows={10} /></div>)}</> : <Skeleton rows={10} />;
 
   /*
@@ -615,7 +618,7 @@ export function ConLaiLuot({ ds: conLai }: { ds: ViecConLai[] }) {
 
 /** LUOT-TEN-GV: tên người làm các ô của một dòng (máy chủ `nguoiLam`; W1 / W2 hai người → "A, B") — chưa phân công thì nói rõ; máy chủ cũ không trả thì không hiện. */
 export const tenNguoiLam = (m: Record<string, string | null> | undefined, o: readonly string[]): string | null =>
-  (m && o.length ? [...new Set(o.map((k) => m[k] ?? t('Chưa phân công')))].join(', ') : null);
+  (m && o.length ? [...new Set(o.map((k) => (m[k] ? dich(m[k]!) : t('Chưa phân công'))))].join(', ') : null);
 
 /** Mỗi mẩu chữ không bị bẻ giữa chừng (dấu cách không ngắt) — chip chỉ xuống dòng giữa các mẩu. */
 const giuLien = (x: string) => x.replace(/ /g, '\u00a0');
@@ -963,9 +966,22 @@ function BangKetQuaLuot({ trongPanel, onDeNghi, onThaoTac, d, homNay, chiDoc, mo
     const coDiemCells = cells.filter(coDiemO);
     const nguoiNx = [...new Set(coDiemCells.filter((c) => c.nhanXet).map((c) => c.enteredByName).filter(Boolean))];
     const cs = (d.caseLuot ?? []).filter((c) => kyNangCase(c.topic) === k);
+    const buocCs = cs.length ? buocCase(cs[0].trangThai.k as TrangThaiCaseV4, cs[0].viecTiep) : null;   // Đợt 85: cùng bước với Phân tích (Chờ mô tả, Chờ chọn PA)
     const oThieu = cells.find((c) => c.required && !coDiemO(c)) ?? c0;
     /* Phiếu tại chỗ: đã có điểm, cùng tuần với đợt → không lặp lịch và "Đã có điểm". */
-    const gonLich = trongPanel && prog === 'scored' && r.weekStart?.slice(0, 10) === d.period?.weekStart.slice(0, 10) && !vangBu?.phu;
+    const cungTuan = trongPanel && !!r.weekStart && r.weekStart.slice(0, 10) === d.period?.weekStart.slice(0, 10) && !vangBu?.phu && !dongKhoiPhucVang(d.history, k, homNay);   // N608: tuần đã nằm ở ô chọn đợt, chỉ kỹ năng thi tuần khác mới ghi
+    const gonLich = cungTuan && prog === 'scored';
+    const thieuNx = !!r.required && coDiemCells.length > 0 && !coDiemCells.every((c) => c.nhanXet) && cells.some((c) => c.thieuNhanXet);
+    const nxCanhHan = trongPanel && !gonLich && thieuNx;   // một dòng phụ dưới trạng thái: tuần khác · hạn · Chưa nhận xét
+    const nxTrong = nxCanhHan || !r.required || !coDiemCells.length || !(coDiemCells.every((c) => c.nhanXet) || thieuNx);
+    const tuanO = !r.required ? <span className="text-slate-500 max-md:hidden">{O_TRONG}</span> : r.periodCode ? (
+      <span className="tabular-nums">
+        <span className="font-semibold text-slate-200">{tuanLich(r.weekStart, homNay)}</span>
+        {vangBu ? vangBu.phu && <span className="block text-xs text-slate-500" title={vangBu.title ?? undefined}>{vangBu.phu}</span>
+          : dongKhoiPhucVang(d.history, k, homNay) ? <span className="block text-xs text-slate-500">{dongKhoiPhucVang(d.history, k, homNay)}</span>
+          : r.planSource === 'manual' && !trongPanel && <span className="block text-xs text-slate-500">{t('đã xếp riêng')}</span>}
+      </span>
+    ) : <Tag pending>{t('Chưa xếp tuần')}</Tag>;
     /* Bấm vào khoảng trống của dòng = mở / thu vùng; bấm nút, link, ô điểm thì không. */
     const bamDong = (e: React.MouseEvent) => { if (!(e.target as HTMLElement).closest('button, a, input, select, textarea, [role="dialog"], [role="menu"]')) onMoKn(k); };
     return (
@@ -981,18 +997,9 @@ function BangKetQuaLuot({ trongPanel, onDeNghi, onThaoTac, d, homNay, chiDoc, mo
             {k === 'writing' && <NutLuat label={t('Cách tính Writing')}>{t('Band Writing = (Task 1 + Task 2 × 2) / 3, khi đủ hai task.')}</NutLuat>}
           </div>
           <div role="cell" data-cot="diem" className="min-w-0 justify-self-end md:order-none md:col-start-3 md:row-start-1 md:justify-self-auto">{o(k, true)}</div>
-          <div data-nhom="lich" data-trong={gonLich || undefined} className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 md:contents">
-            <div role="cell" className="text-sm md:col-start-2 md:row-start-1">
-              {!r.required ? <span className="text-slate-500 max-md:hidden">{O_TRONG}</span> : r.periodCode ? (
-                <span className="tabular-nums">
-                  <span className="font-semibold text-slate-200">{tuanLich(r.weekStart, homNay)}</span>
-                  {vangBu ? vangBu.phu && <span className="block text-xs text-slate-500" title={vangBu.title ?? undefined}>{vangBu.phu}</span>
-                    : dongKhoiPhucVang(d.history, k, homNay) ? <span className="block text-xs text-slate-500">{dongKhoiPhucVang(d.history, k, homNay)}</span>
-                    : r.planSource === 'manual' && <span className="block text-xs text-slate-500">{t('đã xếp riêng')}</span>}
-                </span>
-              ) : <Tag pending>{t('Chưa xếp tuần')}</Tag>}
-            </div>
-            <div role="cell" className={`min-w-0 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-2 max-md:gap-y-1 md:col-start-4 md:row-start-1 md:space-y-1 ${O_CHIP_XUONG_DONG}`}>
+          <div data-nhom="lich" data-trong={gonLich || undefined} data-mot={(nxTrong && !cs.length) || undefined} className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 md:contents">
+            {!trongPanel && <div role="cell" className="text-sm md:col-start-2 md:row-start-1">{tuanO}</div>}
+            <div role="cell" data-cot="tt" className={`min-w-0 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-2 max-md:gap-y-1 md:col-start-4 md:row-start-1 md:space-y-1 ${O_CHIP_XUONG_DONG}`}>
               {r.required ? (
                 <Status title={khongDuThi ? t('Đã huỷ · không thi') : undefined} kind={prog === 'scored' ? 'done'
                   /* MT lịch sử: nhập bù, không hạn — xám như việc "không tính hạn", không màu chờ. */
@@ -1001,6 +1008,7 @@ function BangKetQuaLuot({ trongPanel, onDeNghi, onThaoTac, d, homNay, chiDoc, mo
                   {nhanTT}
                 </Status>
               ) : <Status kind="idle"><span title={r.scopeReason ?? undefined}>{c0.khongHoc ? t('Không học') : t('Đã xoá')}</span></Status>}
+              {trongPanel && r.required && !cungTuan && <div className="mt-tuan">{tuanO}</div>}
               {/* Đã có điểm thì chip trạng thái đã nói đủ; hạn chỉ còn nghĩa khi bài còn nợ. MT lịch sử không có hạn (T34). */}
               {r.required && prog !== 'scored' && !khongDuThi && !huy && r.sitStatus !== 'absent' && !r.pendingMove && !d.lichSu && <div><DeadlinePill cell={oThieu} mo={!cells.some((c) => c.required && c.canEdit)} /></div>}
               {/* ĐANG CHỜ AI, ĐẾN NGÀY NÀO: không nói hạn thì người xem không biết còn bao lâu nữa phần thi bị huỷ. */}
@@ -1010,23 +1018,24 @@ function BangKetQuaLuot({ trongPanel, onDeNghi, onThaoTac, d, homNay, chiDoc, mo
                 </div>
               )}
               {/* LUOT-TEN-GV (khung: "Chờ điểm · hạn …" + tên): bài còn nợ mà người xem không nhập được — ai đang giữ việc. */}
-              {r.required && prog !== 'scored' && !khongDuThi && !huy && r.sitStatus !== 'absent' && !r.pendingMove && !cells.some((c) => c.required && c.canEdit) && (
+              {!trongPanel && r.required && prog !== 'scored' && !khongDuThi && !huy && r.sitStatus !== 'absent' && !r.pendingMove && !cells.some((c) => c.required && c.canEdit) && (
                 <div className="text-xs text-slate-500">{tenNguoiLam(d.nguoiLam, cells.filter((c) => c.required && !coDiemO(c)).map((c) => c.skill))}</div>
               )}
-              {r.sitNote && !c0.noShow && <div className="text-xs text-slate-500">{r.sitNote}</div>}
+              {r.sitNote && !c0.noShow && !(trongPanel && r.huyVang) && <div className="text-xs text-slate-500">{dichDu(r.sitNote)}</div>}
+              {nxCanhHan && <div className="text-sm font-semibold text-soon">{t('Chưa nhận xét')}</div>}
             </div>
           </div>
           <div data-nhom="nx" className="col-span-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm md:contents">
-            <div role="cell" data-cot="nx" data-trong={!r.required || !coDiemCells.length || !(coDiemCells.every((c) => c.nhanXet) || cells.some((c) => c.thieuNhanXet)) ? '1' : undefined} className="min-w-0 md:col-start-5 md:row-start-1">
+            <div role="cell" data-cot="nx" data-trong={nxTrong ? '1' : undefined} className="min-w-0 md:col-start-5 md:row-start-1">
               {!r.required || !coDiemCells.length ? <span className="text-slate-500 max-md:hidden">{O_TRONG}</span>
                 : coDiemCells.every((c) => c.nhanXet) ? <span className="text-slate-300">{trongPanel ? <span className="line-clamp-2 whitespace-pre-line">{coDiemCells.map((c) => (coDiemCells.length > 1 ? `${skillShort(c.skill)}: ${c.nhanXet}` : c.nhanXet)).join('\n')}</span> : [t('Có'), ...nguoiNx].join(' · ')}</span>
-                : cells.some((c) => c.thieuNhanXet) ? <span className="font-semibold text-soon">{t('Chưa nhận xét')}</span> : <span className="text-slate-500 max-md:hidden">{O_TRONG}</span>}
+                : thieuNx ? <span className="font-semibold text-soon">{t('Chưa nhận xét')}</span> : <span className="text-slate-500 max-md:hidden">{O_TRONG}</span>}
             </div>
             <div role="cell" data-cot="case" data-trong={!cs.length ? '1' : undefined} className="min-w-0 md:col-start-6 md:row-start-1">
               {!cs.length ? <span className="text-slate-500 max-md:hidden">{O_TRONG}</span> : (
                 <span className="flex min-w-0 flex-col">
                   <b className="text-slate-100">Case {skillShort(k)}{cs.length > 1 && <span className="font-normal text-slate-400"> +{cs.length - 1}</span>}</b>
-                  <span className="text-xs text-slate-400 max-md:hidden">{cs[0].pas.some((p) => !p.xong) ? t('PA đang làm') : cs[0].pas.length ? t('{n} PA xong · chờ Hoàn thành', { n: cs[0].pas.length }) : t('Chưa có PA')}</span>
+                  <span className="text-xs text-slate-400 max-md:hidden">{buocCs === 'cho-mo-ta' || (buocCs === 'cho-chon-pa' && cs[0].pas.length) ? dich(NHAN_BUOC_CASE[buocCs]) : cs[0].pas.some((p) => !p.xong) ? t('PA đang làm') : cs[0].pas.length ? t('{n} PA xong · chờ Hoàn thành', { n: cs[0].pas.length }) : t('Chưa có PA')}</span>
                 </span>
               )}
             </div>

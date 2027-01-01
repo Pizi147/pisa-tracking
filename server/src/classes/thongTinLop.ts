@@ -5,7 +5,7 @@
  */
 import { db, tx } from '../db.ts';
 import {
-  CHO_TAO_PRE_FOU, PERMISSIONS, PROGRAMME_TEMPLATES, SO_TEST_GOC, chuanHoaMaLop, ghepMaLop, docBaiTest, dsBai, ghiBaiTest, khoaBai, khoaMaLopSql, khongCoTest, kiemSoLop, laMonRieng, moRongPhanCong, programmeOf, tachSoLop, type SlotPhanCong,
+  CHO_TAO_PRE_FOU, PERMISSIONS, PROGRAMME_TEMPLATES, SO_TEST_GOC, chuanHoaMaLop, ghepMaLop, docBaiTest, dsBai, ghiBaiTest, khoaBai, khoaMaLopSql, khongCoTest, kiemSoLop, laMonRieng, moRongPhanCong, programmeOf, tachSoLop, tenMonNgan, type SlotPhanCong,
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, canXacNhan, notFound, loi } from '../util.ts';
@@ -86,13 +86,22 @@ export function capNhatThongTinLop(
   const doiLt = !doiCt && loTrinh !== undefined && route !== c.route;
   /* RA-2511 Q3 (N52): chương trình / lịch MT mặc định của lớp là học thuật (MT / Test) — CX (`class.edit` để sửa lớp) không đổi; số lớp, ghi chú vẫn sửa được. */
   if ((doiCt || doiLt) && !duocDoiChuongTrinhLop(p, classId)) throw loi(403, 'CX không đổi chương trình / lịch MT của lớp — nhờ Head.');
+  /* Kỹ năng lớp đi theo CHƯƠNG TRÌNH (như lúc tạo lớp); phân công kỹ năng không còn thì kết thúc, không xoá (giữ lịch sử). */
+  const kyNang = (doiCt && chuongTrinh ? [...(programmeByCode(chuongTrinh)?.skills
+    ?? PROGRAMME_TEMPLATES[chuongTrinh as keyof typeof PROGRAMME_TEMPLATES]?.skills ?? [])] : []) as string[];
+  const pcCu = doiCt ? (conn.prepare(`SELECT user_id, skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active'`).all(classId) as any[])
+    .map((a) => ({ userId: a.user_id as number, skill: a.skill as string | null, isCore: a.is_core === 1 })) : [];
+  const giu = doiCt && chuongTrinh ? moRongPhanCong(chuongTrinh, kyNang, [...pcCu.filter((a) => a.skill === null || kyNang.includes(a.skill)), ...(input.hoanTac === true ? gvVuaGo(classId, demoToday(), kyNang, pcCu) : [])]) : [];   // lớp 0 môn: GVCN nhận ô Tổng hợp
   if (doiCt || doiLt) {
     /* RKC-4b (PTA 07/11; trước Q6 K2-18 chặn): lớp đã có học viên / bài Test → HỎI nêu đúng hệ quả rồi đổi. Lộ trình của các em giữ nguyên, bài cũ giữ
        chương trình lúc làm, bài mới theo chương trình mới. Hoàn tác = đổi lại (web gửi lại chương trình / lộ trình cũ). */
     const n = (conn.prepare(`SELECT COUNT(DISTINCT student_id) n FROM enrollments WHERE class_id = ? AND status IN ('active', 'paused')`).get(classId) as any).n as number;
     const m = (conn.prepare('SELECT COUNT(*) n FROM assessment_attempts WHERE class_id = ?').get(classId) as any).n as number;
     if (n || m) {
-      canXacNhan(doiCt
+      /* N605: môn cũ có GV mà môn mới trống (W của lớp thường sang W1, W2 của Fast Track) thì nói trước. */
+      const trong = pcCu.some((a) => a.skill !== null && !kyNang.includes(a.skill)) ? kyNang.filter((k) => !giu.some((g) => g.skill === k)).map((k) => tenMonNgan(chuongTrinh, k)).join(', ') : '';
+      if (doiCt && trong) canXacNhan('Lớp có {n} học viên, {m} bài Test — vẫn đổi chương trình? Lộ trình {n} HV giữ nguyên, bài cũ giữ chương trình cũ, bài mới theo chương trình mới. {mon} chưa có GV.', { n, m, mon: trong }, 'Đổi chương trình');
+      else canXacNhan(doiCt
         ? 'Lớp có {n} học viên, {m} bài Test — vẫn đổi chương trình? Lộ trình {n} HV giữ nguyên, bài cũ giữ chương trình cũ, bài mới theo chương trình mới.'
         : 'Lớp có {n} học viên, {m} bài Test — vẫn đổi lộ trình? Lộ trình {n} HV giữ nguyên, bài cũ giữ lộ trình cũ, bài mới theo lộ trình mới.', { n, m }, doiCt ? 'Đổi chương trình' : 'Đổi lộ trình');
     }
@@ -129,9 +138,6 @@ export function capNhatThongTinLop(
     const cot = Object.keys(moi);
     conn.prepare(`UPDATE classes SET ${cot.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).run(...cot.map((k) => moi[k]), classId);
     if (doiCt && chuongTrinh) {
-      /* Kỹ năng lớp đi theo CHƯƠNG TRÌNH (như lúc tạo lớp); phân công kỹ năng không còn thì kết thúc, không xoá (giữ lịch sử). */
-      const kyNang = [...(programmeByCode(chuongTrinh)?.skills
-        ?? PROGRAMME_TEMPLATES[chuongTrinh as keyof typeof PROGRAMME_TEMPLATES]?.skills ?? [])] as string[];
       /* Đợt 50a, 50b: từ / sang chương trình không có Test hoặc có môn tự đặt → bài cũ giữ môn cũ (câu hỏi ở trên đã hứa) — chụp `bo_mon` như khi Quản trị đổi môn. */
       const monCu = programmeByCode(cu)?.scoringMode === 'ratio' ? programmeByCode(cu)!.skills : [];
       if (monCu.length && (khongCoTest(c) || khongCoTest(moi) || [...monCu, ...kyNang].some(laMonRieng)) && [...monCu].sort().join() !== [...kyNang].sort().join()) {
@@ -140,9 +146,6 @@ export function capNhatThongTinLop(
       conn.prepare('DELETE FROM class_skills WHERE class_id = ?').run(classId);
       for (const k of kyNang) conn.prepare('INSERT INTO class_skills (class_id, skill, sessions_per_week) VALUES (?,?,1)').run(classId, k);
       /* OV-15i1: kết thúc qua `ghiPhanCong` (giữ dòng còn khớp) — Lịch sử lớp có mục phân công trước → sau, nguồn "Đổi chương trình". */
-      const pcCu = (conn.prepare(`SELECT user_id, skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active'`).all(classId) as any[])
-        .map((a) => ({ userId: a.user_id as number, skill: a.skill as string | null, isCore: a.is_core === 1 }));
-      const giu = moRongPhanCong(chuongTrinh, kyNang, [...pcCu.filter((a) => a.skill === null || kyNang.includes(a.skill)), ...(input.hoanTac === true ? gvVuaGo(classId, today, kyNang, pcCu) : [])]);   // lớp 0 môn: GVCN nhận ô Tổng hợp
       const tom = (ds: SlotPhanCong[]) => ds.map((x) => `${x.isCore ? 'GVCN' : x.skill}:${x.userId}`).sort();
       const sau = tom(giu);
       if (tom(pcCu).join() !== sau.join()) {

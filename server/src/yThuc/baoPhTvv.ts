@@ -39,7 +39,7 @@ import { tenBaiLop } from '../normal/regular.ts';
 import { banChupBaoPh, deNghiBoCua, docNguonTvv, moTaBaoPhLo, nhanXetSosLuot, noiDungNguonTvv, type DeNghiBo, type MoTaBaoPh } from './phoiHop.ts';
 import { traHanKhiMoLai } from './deNghiBo.ts';
 import type { MucChuyen } from '../cases/owner.ts';
-import { CN_EM, SUA_LA_GVCN_SQL } from '../worklist/hieuLuc.ts';
+import { CN_EM, LENH_BAO_PH_SQL, SUA_LA_GVCN_SQL } from '../worklist/hieuLuc.ts';
 export { SUA_LA_GVCN_SQL };
 import { coTheTraLai, dongTheoDuongSanCo, traLaiDangMo } from './traLai.ts';
 import { baoPhTheoLenhCho, gopFinalVaoChuyenLop } from '../classes/lienPhongBan.ts';
@@ -761,13 +761,13 @@ const CAU_VIEC = `SELECT v.*, ${SUA_GVCN_COT}, ${MO_TA_TAY_SQL} AS m_tay, s.full
             ph.note AS ph_note, ph.performed_on AS ph_ngay, COALESCE(ph.performer_name, pu.full_name) AS ph_nguoi, ph.kind AS ph_kind, ph.pb_moc AS ph_pb, ph.preset AS ph_preset, ph.attempt_id AS ph_luot_id, (SELECT pa.attempt_no FROM assessment_attempts pa WHERE pa.id = ph.attempt_id) AS ph_luot,
             (SELECT pc.code FROM assessment_attempts pa JOIN classes pc ON pc.id = pa.class_id WHERE pa.id = ph.attempt_id) AS ph_lop,
             ${CAU_PH_SQL('v')} AS cau, COALESCE(${TRA_LOI_TH_SQL('th')}, th.noi_dung) AS th_nd, CASE WHEN ${TRA_LOI_TH_SQL('th')} IS NULL THEN th.tao_luc ELSE th.tra_loi_luc END AS th_luc, th.nguoi_gui AS th_gui, (th.trang_thai = 'rut' AND th.rut_boi IS NOT NULL) AS th_rut, thu.full_name AS th_nguoi, tc.code AS th_lop,
-            ${KHONG_TVV_SQL('s')} AS khong_tvv, lc.lop_nguon_id AS lc_nguon_id, lcn.code AS lc_nguon, lcd.id AS lc_dich_id, lcd.code AS lc_dich, COALESCE(substr(${PH_NGHE_SQL}, instr(${PH_NGHE_SQL}, '|') + 1), lc.tuan_bat_dau) AS lc_tuan, lc.huong AS lc_huong, lc.ly_do AS lc_ly_do,
+            ${KHONG_TVV_SQL('s')} AS khong_tvv, lc.id AS lc_id, lc.lop_nguon_id AS lc_nguon_id, lcn.code AS lc_nguon, lcd.id AS lc_dich_id, lcd.code AS lc_dich, COALESCE(substr(${PH_NGHE_SQL}, instr(${PH_NGHE_SQL}, '|') + 1), lc.tuan_bat_dau) AS lc_tuan, lc.huong AS lc_huong, lc.ly_do AS lc_ly_do,
             lc.trang_thai AS lc_tt, lcu.full_name AS lc_nguoi, lc.ngay_ra_lenh AS lc_ngay,
             (SELECT MIN(y.id) FROM lenh_chuyen_lop y WHERE y.lop_nguon_id = lc.lop_nguon_id AND y.ngay_ra_lenh = lc.ngay_ra_lenh) AS lc_neo,   -- rà A3 (6): khoá tuyến khung, cùng câu
             (SELECT gu.full_name FROM teacher_assignments ta JOIN users gu ON gu.id = ta.user_id WHERE ta.class_id = lcd.id AND ta.is_core = 1 AND ta.status = 'active' ORDER BY ta.id LIMIT 1) AS lc_gvcn,
             COALESCE(m.cycle_id, (SELECT nv.cycle_id FROM violations nv WHERE nv.id = v.nhac_nho_id)) AS cycle_id, CASE WHEN v.nhac_nho_id IS NULL THEN ${LT_KHAC} ELSE (SELECT ${LT_KHAC} FROM violations m WHERE m.id = v.nhac_nho_id) END AS lt_khac   -- N304: laLanLoTrinhCu
        FROM viec_bao_ph v JOIN students s ON s.id = v.student_id LEFT JOIN discipline_measures m ON m.id = COALESCE(v.measure_id, v.bao_lai_cua)
-       LEFT JOIN lenh_chuyen_lop lc ON lc.id = v.lenh_chuyen_id LEFT JOIN classes lcn ON lcn.id = lc.lop_nguon_id LEFT JOIN classes lcd ON lcd.id = COALESCE(CAST(${PH_NGHE_SQL} AS INTEGER), lc.lop_dich_id) LEFT JOIN users lcu ON lcu.id = lc.nguoi_ra_lenh
+       LEFT JOIN lenh_chuyen_lop lc ON lc.id = ${LENH_BAO_PH_SQL('v')} LEFT JOIN classes lcn ON lcn.id = lc.lop_nguon_id LEFT JOIN classes lcd ON lcd.id = COALESCE(CAST(${PH_NGHE_SQL} AS INTEGER), lc.lop_dich_id) LEFT JOIN users lcu ON lcu.id = lc.nguoi_ra_lenh
        LEFT JOIN users mu ON mu.id = m.created_by LEFT JOIN classes mc ON mc.id = m.class_id
        LEFT JOIN sos_coordination_actions ph ON ph.id = v.phoi_hop_id LEFT JOIN users pu ON pu.id = ph.performed_by
        LEFT JOIN tinh_hinh_hoc_tap th ON th.id = v.tinh_hinh_id LEFT JOIN users thu ON thu.id = CASE WHEN ${TRA_LOI_TH_SQL('th')} IS NULL THEN th.nguoi_gui ELSE th.tra_loi_boi END LEFT JOIN classes tc ON tc.id = th.class_id`;
@@ -1109,7 +1109,7 @@ export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {
     coTheTraLai: traLaiDuoc,
     nhanTraLai: nhanTl ? (db().prepare('SELECT full_name FROM users WHERE id = ?').get(nhanTl) as any)?.full_name ?? null : null,
     chuyenLop: v.lenh_chuyen_id == null ? null : {
-      lenhId: v.lenh_chuyen_id, loai: v.lenh_mau === 'huy' ? 'huy' : /^Báo lại/.test(v.nhan) ? 'bao_lai' : 'moi',
+      lenhId: v.lc_id ?? v.lenh_chuyen_id, loai: v.lenh_mau === 'huy' ? 'huy' : /^Báo lại/.test(v.nhan) ? 'bao_lai' : 'moi',
       lopCu: v.lc_nguon_id ? { id: v.lc_nguon_id, code: v.lc_nguon } : null, lopMoi: v.lc_dich_id ? { id: v.lc_dich_id, code: v.lc_dich } : null,
       tuan: v.lc_tuan ?? null, maTuan: v.lc_tuan ? tuanLich(v.lc_tuan, homNay) : null, gvcnMoi: v.lc_gvcn ?? null,
       huong: ({ len_lop: 'Lên lớp', hoc_lai: 'Học lại', fast_track: 'Lên FT', chuyen_lop: 'Chuyển lớp' } as Record<string, string>)[v.lc_huong] ?? null,

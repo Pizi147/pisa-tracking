@@ -118,7 +118,7 @@ export async function runPrDot72Tests(t: any) {
     bang(khoiTom(khoi(tvv, 'bao_ph', nn)), { rieng: [], vp: [['nhac']] }, 'nhắc nhở cũ');
   }));
 
-  await checkAsync('D72-5 · Kết quả họp vi phạm có tệp như việc TVV, Xếp lịch họp không; việc con SOS có ảnh Mô tả việc chính; tình hình GVCN gửi có chữ', thu(async () => {
+  await checkAsync('D72-5 · Kết quả họp vi phạm có tệp như việc TVV; N606: Xếp lịch họp chỉ thấy chữ GVCN ghi, chỉ đọc, không vi phạm, không tệp, không bậc; GVCN chưa ghi thì không có mục; việc con SOS có ảnh Mô tả việc chính; tình hình GVCN gửi có chữ', thu(async () => {
     const sid = em(), v = vp(sid, 'Thiếu bài h'), n = ngoai();
     doc(() => xu.khaiBac(gvcn, sid, { bac: 3, ghiChu: 'WL1 theo hồ sơ cũ' }));
     const tv = lk(P.subjectTeacher, 'violation', v, 'h-vp');
@@ -127,8 +127,13 @@ export async function runPrDot72Tests(t: any) {
     const phan = (p: string) => one('SELECT id FROM meeting_phan WHERE xu_ly_id = ? AND phan = ?', mid, p).id as number;
     bang(khoiTom(khoi(P.mbManager, 'meeting', phan('ket_qua'))), { rieng: ['h-rieng'], vp: [['h-vp']] }, 'kết quả họp');
     const xl = khoi(P.admin, 'meeting', phan('xep_lich'));
-    bang([xl.viecChinh, xl.viPham], [null, null], 'xếp lịch họp giữ như trước');
+    const CHI_CHU = { loai: 'xu_ly', id: mid, moTa: CHU, tuDong: false, coTheSua: false, tep: [] };
+    bang([xl.viecChinh, xl.viPham], [CHI_CHU, null], 'xếp lịch họp: chỉ chữ GVCN');
     giao('meeting', phan('xep_lich'), n.userId);
+    const xn = khoi(n, 'meeting', phan('xep_lich')); bang([xn.viecChinh, xn.viPham], [CHI_CHU, null], 'người giữ phần Xếp lịch');
+    let ma = 0; try { doc(() => ht.suaKhoiChu(n, 'meeting', phan('xep_lich'), { khoi: 'mo_ta_chinh', noiDung: 'sửa', noiDungCu: CHU })); } catch (e: any) { ma = e.status; } bang(ma, 403, 'người giữ phần Xếp lịch không sửa được chữ GVCN');
+    const note = one('SELECT note FROM discipline_measures WHERE id = ?', mid).note; conn.prepare('UPDATE discipline_measures SET note = NULL WHERE id = ?').run(mid); xoaNho();
+    bang(khoi(n, 'meeting', phan('xep_lich')).viecChinh, null, 'GVCN chưa ghi gì'); conn.prepare('UPDATE discipline_measures SET note = ? WHERE id = ?').run(note, mid); xoaNho();
     bang([await mo(n, tr), await mo(n, tv)], [403, 403], 'người giữ phần Xếp lịch không mở được');
     giao('meeting', phan('ket_qua'), n.userId);
     bang([khoi(n, 'meeting', phan('ket_qua')).viecChinh?.moTa, await mo(n, tr), await mo(n, tv)], [CHU, 200, 200], 'người được giao tay phần Kết quả');

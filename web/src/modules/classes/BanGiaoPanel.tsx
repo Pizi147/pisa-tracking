@@ -72,15 +72,16 @@ export function BanGiaoPanel({ classId, docLenh, dich, sap, mon, lenhId, chiDot,
 
 /*
  * DOC-THUA (05/11): tự lưu một ô KHÔNG tải lại phiếu đang mở (chữ + trạng thái ô đã ở tại chỗ) — chỉ đánh dấu; phiếu (`/lenh-chuyen`)
- * làm mới một lần khi panel đóng. Lưu xong sau khi panel đã đóng → làm mới ngay.
+ * làm mới một lần khi panel đóng. Lưu xong sau khi panel đã đóng → làm mới ngay. Đợt 85: kèm hồ sơ HV đang mở (thẻ "Bàn giao chuyển lớp").
  */
+const lamMoiPhieu = () => { invalidate('/lenh-chuyen'); invalidate('/students'); };
 function useLamMoiPhieuKhiDong() {
   const r = useRef({ song: true, doi: false });
   useEffect(() => {
     r.current.song = true;
-    return () => { r.current.song = false; if (r.current.doi) { r.current.doi = false; invalidate('/lenh-chuyen'); } };
+    return () => { r.current.song = false; if (r.current.doi) { r.current.doi = false; lamMoiPhieu(); } };
   }, []);
-  return () => { if (r.current.song) r.current.doi = true; else invalidate('/lenh-chuyen'); };
+  return () => { if (r.current.song) r.current.doi = true; else lamMoiPhieu(); };
 }
 
 /** N532: máy chủ gửi `choGvcn` khi GV lớp mới đọc trước (chưa xác nhận): chỉ phần môn đã ghi, phần còn lại "Chờ {tên}". */

@@ -68,17 +68,18 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
   const thanRef = useRef<HTMLDivElement>(null), buocRef = useRef<HTMLElement>(null);
 
   /* Hoàn tác chạy được cả khi khung đã đóng: chỉ gọi máy chủ rồi làm mới trang. */
-  const daLuuBuoc = (nhan: string, so: number, ht?: () => Promise<unknown>, ds?: ViecSinh[]) => {
+  const daLuuBuoc = (nhan: string, so: number, ht?: () => Promise<unknown>, ds?: ViecSinh[], /** Lưu y cũ: không có gì để Hoàn tác (gỡ là mất lựa chọn đang có). */ khongDoi = false) => {
     NHAP.delete(cy.id);
     const chu = `${hv.ten} · ${kemGiao(nhan, so)}`;
     const hoan = () => (ht ? ht() : api.del(`/cycles/${cy.id}/buoc-tiep`)).then(() => { LAM_MOI.forEach((k) => invalidate(k)); onDoi(); return true; }, (e: any) => { toast.push('error', e?.message ?? t('Không lưu được')); return false; });
     onXong();
+    if (khongDoi) return toast.push('ok', chu, { key: `buoc-tiep:${cy.id}` });
     if (!moVuaSinh(ds, { chu, so, hoan })) toast.hoanTac(chu, () => void hoan(), { key: `buoc-tiep:${cy.id}` });
   };
   const lt = useLoTrinhMoi({ bt: b, hocVien: hv, mo: x.chon === 'lo_trinh_moi' && !!x.bt.data,
-    onSaved: (s, n, ds) => { LAM_MOI.forEach((k) => invalidate(k)); onDoi(); daLuuBuoc(tenNut, n, s.hoanTac, ds); } });
+    onSaved: (s, n, ds) => { LAM_MOI.forEach((k) => invalidate(k)); onDoi(); daLuuBuoc(tenNut, n, s.hoanTac, ds, s.khongDoi); } });
   const daChotRef = useRef(false);
-  useEffect(() => { if (x.daChot && !daChotRef.current) { daChotRef.current = true; daLuuBuoc(tenNut, x.daChot.soViec ?? 0, x.daChot.ht, x.daChot.viecSinh); } }, [x.daChot]);
+  useEffect(() => { if (x.daChot && !daChotRef.current) { daChotRef.current = true; daLuuBuoc(tenNut, x.daChot.soViec ?? 0, x.daChot.ht, x.daChot.viecSinh, x.daChot.khongDoi); } }, [x.daChot]);
 
   const khongThi = !!c?.thi_that_khong_thi;
   const daNhap = !!c && (khongThi || KN.some((k) => c[`thi_that_${k}`] != null));
@@ -114,10 +115,10 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
     lf.datLai(); x.setTt(null); x.setChon(k);
     const cu = dangDoi && k === daLuuK && vao;
     if (k === 'lo_trinh_moi' && x.chon !== k) lt.datNhap(cu
-      ? { route: vao.route ?? null, ten: vao.routeTen ?? '', boTarget: !!vao.boTarget, tg: String(vao.mucTieu ?? ct?.target ?? b.target ?? ''), mon: vao.monDangKy ?? undefined, batDau: vao.batDau ?? 'ngay', thi: vao.thiTiep ?? '',
+      ? { route: vao.route ?? null, ten: vao.routeTen ?? '', boTarget: !!vao.boTarget, tg: String(vao.mucTieu ?? ct?.target ?? b.target ?? ''), mon: vao.monDangKy, batDau: vao.batDau ?? 'ngay', thi: vao.thiTiep ?? '',
         soMt: vao.soMt != null ? String(vao.soMt) : '', lopKhac: !!vao.lopMoiId, lopMoiId: vao.lopMoiId ?? null, ...(vao.taoViec != null ? { taoViec: !!vao.taoViec } : {}) }
       : { tg: String((dangDoi && k === daLuuK ? ct?.target : null) ?? b.targetGoiY ?? b.target ?? '') });
-    if (k === 'hoc_tiep' && x.chon !== k) x.setHocTiep(cu ? { ...HOC_TIEP_TRONG, thi: vao.thiTiep ?? '', batDau: b.hen ?? 'ngay', ...(b.hen ? { tg: vao.mucTieu != null ? String(vao.mucTieu) : null, lopKhac: !!vao.lopMoiId, lopMoiId: vao.lopMoiId ?? null, mon: vao.monDangKy ?? undefined, soMt: vao.soMt != null ? String(vao.soMt) : undefined } : {}) } : HOC_TIEP_TRONG);
+    if (k === 'hoc_tiep' && x.chon !== k) x.setHocTiep(cu ? { ...HOC_TIEP_TRONG, thi: vao.thiTiep ?? '', batDau: b.hen ?? 'ngay', ...(b.hen ? { tg: vao.mucTieu != null ? String(vao.mucTieu) : null, lopKhac: !!vao.lopMoiId, lopMoiId: vao.lopMoiId ?? null, mon: vao.monDangKy, soMt: vao.soMt !== undefined ? String(vao.soMt ?? '') : undefined } : {}) } : HOC_TIEP_TRONG);
     if (k === 'dung' && x.chon !== k) x.setDung(cu ? { ngay: ct?.ngay ?? '', lyDo: ct?.lyDo ?? '', quayLai: b.chon === 'tam_dung' } : { ngay: '', lyDo: '', quayLai: false });
     if (x.chon !== k) x.setTaoViec(!!(cu && vao.taoViec));
     if (cu) x.setGhiChu(vao.ghiChu ?? '');

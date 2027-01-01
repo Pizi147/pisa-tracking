@@ -2186,6 +2186,8 @@ CREATE UNIQUE INDEX ux_ycd_dang_cho ON yeu_cau_duyet (loai, doi_tuong_loai, doi_
 CREATE INDEX idx_ycd_loai_doi_tuong_cho ON yeu_cau_duyet (loai, doi_tuong_id) WHERE trang_thai = 'cho';
 -- quét quá hạn duyệt tra "đã báo chưa" theo dedup_key (không theo người nhận)
 CREATE INDEX ix_notifications_dedup ON notifications (dedup_key);
+-- Đợt 85: gỡ tin, chụp tin lúc Hoàn tác tìm theo đối tượng (Case, PA, việc, HV, lớp), không quét cả bảng
+CREATE INDEX idx_notifications_doi_tuong ON notifications (entity_type, entity_id);
 
 /*
  * KHAI / SỬA CẤP BẬC VI PHẠM (PR-YT4, H5, T27 · N66 · N70): "bậc em đã tới" — một dòng mỗi (em, chuỗi thang). Bậc hiện tại theo MỐC (N66):

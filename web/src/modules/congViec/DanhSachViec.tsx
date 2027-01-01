@@ -11,7 +11,7 @@ import { mucSosTheoNhan } from '../../lib/format.ts';
 import { ChamSpeakingMuc } from './ChamSpeakingMuc.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { tenBuocSos,
-  CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, dongCuaToi, mucCuaViec, gopLuuTru, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacDu, nhanMucCv, deadlineView, hanHien, laCham, laKhan, laViecChamCheo, viecCaLop, mucHanDong, mucTienDo, tuanLich, type MucTab,
+  CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, dongCuaToi, mucCuaViec, gopLuuTru, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, laChaSos, bacDu, nhanMucCv, deadlineView, hanHien, laCham, laKhan, laViecChamCheo, viecCaLop, mucHanDong, mucTienDo, tuanLich, type MucTab,
   mauMuc, sapKyHieu, tenMonNgan, tenViecDu, chuDuTen, type TenViecDu,
   TEN_GAN_TVV, tenGon,
 } from '@shared/domain/index.ts';
@@ -608,7 +608,8 @@ function chuO(it: WorkItem, muc: string | null, xong: ReadonlySet<string>, daXon
   const x = tenViecDu(it.gopHien ? { ...it, con: it.con!.filter((c) => !xong.has(c.key)) } : it, { dauMuc: muc });   // N409: dòng nhóm chỉ tính HV chưa xong
   const giu = (chu: string | null) => (chu && !cha?.includes(chu) ? chu : null);
   const nhat = (daXong ? LA_DEM : it.bac ? LA_BAC : null)?.test(x.nhat ?? '') ? null : giu(x.nhat);
-  return { viec: giu(x.viec) ?? '', dau: giu(x.dau), nhat: ghepChu([nhat, it.phanBiet]) || null };   // Đợt 74: `phanBiet` = hai việc cùng nguồn của một HV khác nhau ở đâu
+  const so = !daXong && laChaSos(it) ? donViDem([it]).length : 1;   // N607 ②: dòng Phối hợp SOS đếm cả việc con cùng người giữ (N583): ghi "2 việc"
+  return { viec: giu(x.viec) ?? '', dau: giu(x.dau), nhat: ghepChu([nhat, it.phanBiet, so > 1 && t('{n} việc', { n: so })]) || null };   // Đợt 74: `phanBiet` = hai việc cùng nguồn của một HV khác nhau ở đâu
 }
 const TEN_KN: Record<string, string> = { L: 'Listening', R: 'Reading', W: 'Writing', S: 'Speaking', G: 'Grammar', W1: 'Writing Task 1', W2: 'Writing Task 2' };
 /** N332: việc Case tách theo W1 / W2 thì ô kỹ năng ghi W1 / W2; Case Writing chung và dòng chấm giữ W. Dòng chấm đã xong không có `kyNang` → đọc từ `kns`. */

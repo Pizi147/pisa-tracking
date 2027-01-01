@@ -200,3 +200,79 @@ Dừng ở đây: hai vòng sửa cuối chỉ bớt 1,0 % và 0,7 % tổng. Ba 
 - Bước 1 mục 6: log hàm Netlify 24 giờ và ảnh Turso Top Queries. Không có số mới, nên chưa biết số giây và số dòng Turso tính tiền thật.
 - Phần đo bằng `sqld` (`scripts/do-doc/`): máy này không có, nên ngưỡng "≤ 1.180.000 dòng" ở mục 6 **chưa kiểm được**.
 - Check đầy đủ: để PTA xếp lượt trước khi gộp.
+
+## 10. Lượt 3 (01/01/2027)
+
+Đo trên một bản chép dữ liệu thật cho ba bản mã: main 29/12 (`28fa30f`), main 01/01 (`3accfa0`, trước khi sửa), và nhánh `claude/dot-85b-toc-do` (sau khi sửa). Số là **bước máy** của database, càng ít càng nhẹ.
+
+### Màn nào nặng thêm, sửa xong còn bao nhiêu
+
+| Màn (vai) | 29/12 | Trước khi sửa | Sau khi sửa | So với 29/12 |
+|---|---|---|---|---|
+| Đã xong "Tất cả" (QT, CX) | 1.902.000 | 2.449.000 (+29 %) | 2.085.000 | +9,6 % |
+| Đã xong "GV" (QT) | 1.895.000 | 2.439.000 (+29 %) | 2.079.000 | +9,7 % |
+| Đã xong "Tất cả" (Head) | 1.605.000 | 1.986.000 (+24 %) | 1.709.000 | +6,5 % |
+| Học viên & Lớp kèm bảng SOS (CX) | 3.576.000 | 4.031.000 (+13 %) | 3.840.000 | +7,4 % |
+| Học viên & Lớp kèm bảng SOS (Head) | 1.132.000 | 1.263.000 (+12 %) | 1.204.000 | +6,4 % |
+| Đang SOS (CX) | 1.856.000 | 2.054.000 (+11 %) | 1.992.000 | +7,3 % |
+| Học viên & Lớp kèm số SOS (Admin) | 791.000 | 907.000 (+15 %) | 865.000 | +9,4 % |
+| Phân tích, Ý thức (QT) | 333.000 | 423.000 (+27 %) | 352.000 | +5,8 % |
+| Phân tích, vi phạm theo nhóm (QT) | 190.000 | 243.000 (+28 %) | 207.000 | +8,9 % |
+| Case quá hạn xác định nguyên nhân (QT) | 531.000 | 594.000 (+12 %) | 555.000 | +4,7 % |
+| HV cần chú ý (CX), màn mới | chưa có | 2.195.000 | 1.929.000 | sửa bớt 12 % |
+
+| Cộng lại | 29/12 | Trước khi sửa | Sau khi sửa |
+|---|---|---|---|
+| 1.168 lời gọi (mọi đường × 11 vai) | 239,2 triệu | 232,3 triệu | 225,3 triệu (**−3,0 %** so với trước khi sửa, −5,8 % so với 29/12) |
+| 1.043 lời gọi mở được ở cả ba bản | 238,9 triệu | 227,6 triệu | 221,2 triệu (−2,8 %, −7,4 %) |
+
+Số câu mỗi lời gọi không tăng ở đường nào so với trước khi sửa. Không đường lớn nào còn trên +10 %.
+
+### Vì sao nặng thêm
+
+| Nặng thêm | Tính năng cần | Còn lại |
+|---|---|---|
+| Đã xong | Đợt 63d ② (N251, N278 ①): việc Báo cáo PH đã xong; Đợt 61, 62 (N539 ③): lần Thêm PA, mốc Case | Khoảng 370.000 bước của Báo cáo PH |
+| Học viên & Lớp, Đang SOS | N539 ㉓: điểm Đầu vào lấy từ MT0; N539 ③: ngày Case hết PA | Câu Case từng chi nhánh |
+| Ý thức, vi phạm | N539 ①: lần quay lại thật; N504, N517: giờ GV gửi lại | Dưới 20.000 |
+| Mọi đường, khoảng 900 bước | N71, N550: còn việc của lớp cũ thì vẫn xem được, hỏi ở câu phiên | 148 đường nhỏ vẫn trên +10 %, cộng lại 0,2 triệu |
+| Bước tiếp, chọn lớp khác, Đang theo dõi (4.000 đến 78.000 bước) | Người giữ vai (4.687 bước, đọc cả bảng vai một lần); Đợt 62: HV nghỉ rồi quay lại ở tuyến Chuyển lớp | Dưới 12.000 mỗi lời gọi |
+
+### Đã sửa
+
+1. **Đã xong** (`viecDaXong.ts`, `lanThemPa.ts`): PA của Case đọc một lần thay bốn câu con; không tính lần Thêm PA cho Case không có PA người thêm; câu chấm chỉ lấy tuần có ô xong trong khoảng; việc Bàn giao không có khung thì không hỏi lần sau.
+2. **Báo cáo PH** (`xuatBaoCaoPh.ts`): đi chỉ mục theo đợt và HV, không dò từng phần.
+3. **Học viên & Lớp** (`hocVienLop.ts`): lượt MT0 đầu vào tìm một lần thay hai.
+4. **Ý thức** (`trangThai.ts`, `chuyenLop.ts`): ngày và giờ quay lại đọc một lần; giờ gửi lại chỉ hỏi khi vi phạm từng bị trả lại.
+5. **Ngày Case hết PA** (`sosState.ts`): hỏi "còn PA đang chạy" trước. **Hạn đặt tay việc Bàn giao** (`khungViec.ts`): chưa đặt thì không tra lịch sử hạn.
+6. **HV cần chú ý** (`hvCanChuY.ts`, `hocVienSos.ts`): không đọc bước phối hợp của từng lượt vì bảng không dùng.
+
+Không đổi nội dung trả về, giao diện, bảng, chỉ mục; không nhớ kết quả theo thời gian.
+
+### Đã thử và bỏ
+
+- Chấm: nhóm chỉ ô đã xong nhẹ hơn 22 % nhưng sai khi ô chưa xong có hạn ngoài khoảng; hàm cửa sổ nặng hơn 126 %.
+- Câu bàn giao tách bảng tạm: nhẹ khi xem nhiều người, nặng hơn 75 % khi xem một người.
+- Quãng học đổi lớp gộp một câu, việc còn mở lọc bằng `IN`, mốc Case theo tuần có gác, tách JSON trước ở người lúc hạn: nặng hơn hoặc dưới 1 %.
+
+### Hai thao tác ghi
+
+| Thao tác | 29/12 | Sau khi sửa |
+|---|---|---|
+| Gỡ vai một TVV đang có 121 HV | 26 câu, 14 câu ghi, 119 dòng, 266.000 bước | 61 câu, 13 câu ghi, 88 dòng, 618.000 bước |
+| Rút thẻ "Giữ PA của tôi" | 13 câu, 6 câu ghi | 28 câu, 7 câu ghi, 3.400 bước |
+| Hoàn tác vừa rút (mới, Đợt 83b) | chưa có | 12 câu, 5 câu ghi, 1.700 bước |
+| Head huỷ quyết định thẻ đó | 208 câu, 10 câu ghi, 1.434.000 bước | 209 câu, 10 câu ghi, 1.435.000 bước |
+
+Huỷ quyết định nặng từ trước 29/12: nó tìm thông báo của HV bốn lần (trước và sau khi đảo), mỗi lần đọc hết bảng thông báo vì bảng không có chỉ mục theo đối tượng. Xem "Chưa làm".
+
+### Kiểm
+
+- Nội dung trả về, trước so với sau khi sửa: 1.168 lời gọi (11 vai) và 4.158 lời gọi (mọi lớp × QT, Head, GV của lớp; mọi HV có vi phạm hoặc Case; mọi người dùng ở Công việc, Đã xong, Học viên & Lớp, HV cần chú ý): **0 chỗ khác** sau khi bỏ giờ tạo lúc chạy.
+- `prDot85b.tests.ts`: 11 phép, so với câu cũ hoặc ca biên.
+- 140 tệp phép kiểm chạm tới các hàm đã đổi: đạt hết. 24 tệp nữa (`prDot21a` đến `prDot49a`, `prDot50a`) bị cắt vì quá 290 giây, lúc cắt chưa có phép nào đỏ: **chưa xác nhận đủ, cần chạy lại**. `tocDo.run`: 99 đạt. `typecheck` đạt.
+
+### Chưa làm
+
+- Chỉ mục thông báo theo `(entity_type, entity_id)`: thử trên bản chép riêng, các câu tìm thông báo của Huỷ quyết định từ 1,16 triệu còn 0,11 triệu bước (cả thao tác từ 1,43 triệu còn khoảng 0,38 triệu), đổi lại mỗi lần gửi thông báo ghi thêm một dòng chỉ mục. Cần PTA quyết vì là thêm chỉ mục.
+- Check đầy đủ: để PTA xếp lượt trước khi gộp.

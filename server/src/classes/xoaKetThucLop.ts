@@ -16,7 +16,7 @@ import { demoToday } from '../demoConfig.ts';
 import { addDays, badRequest, canXacNhan, chuTuDo, conflict, loi, notFound, nowIso } from '../util.ts';
 import { can, duocKetThucLop, require_, type Principal } from '../permissions.ts';
 import { notifyLo, writeAudit } from '../platform/audit.ts';
-import { XEP_LICH_SQL, adminO, headCua } from '../worklist/nguoiNhan.ts';
+import { adminO, headCua, nguoiVaoLop } from '../worklist/nguoiNhan.ts';
 import { conLam } from '../worklist/hieuLuc.ts';
 import { emChuaCoLenh, huyNhieuLenh, khoaLenhNguoiKhac, quyenLenh } from './lenhChuyen.ts';
 import { doiTrangThai } from '../students/trangThaiHv.ts';
@@ -183,17 +183,13 @@ export function xoaLop(p: Principal, classId: number) {
   });
 }
 
-/**
- * S5 L44a (PTA 08/12): người kết thúc lớp → chuông "để biết" cho GV lớp + người xếp lịch (CVXL lớp, chưa ai nhận → BPXL chi nhánh), trừ người bấm.
- * N206 câu 5: tin đó đang tắt (nhóm `bo`); N569: Admin chi nhánh thì có. Hệ thống tự đóng lớp trống (`p = null`) không báo. Hai câu: đọc người nhận + chèn tin theo lô.
- */
-function baoKetThucLop(p: Principal, c: any, ngay: string, /** Lớp còn từng này HV sẽ chuyển đi: báo Admin ngay lúc bấm (N570), lúc lớp tự đóng không báo lại. */ conCho = 0) {
-  const r = db().prepare(`SELECT (SELECT json_group_array(DISTINCT user_id) FROM teacher_assignments WHERE class_id = ?1 AND status = 'active') AS gv,
-    ${XEP_LICH_SQL('?1', '?2')} AS xl`).get(c.id, c.branch_id) as any;
-  const ds = new Set<number>([r?.gv, r?.xl].flatMap((x) => JSON.parse(x ?? '[]') as number[]));
-  const ad = adminO(c.branch_id), luc = nowIso();
-  notifyLo([...new Set(conCho ? ad : [...ds, ...ad])].filter((u) => u !== p.userId).map((userId) => ({ nhom: ad.includes(userId) ? 'biet' : 'bo', userId, kind: /* `ket_thuc_lop` đã bỏ chuông: máy chủ khởi động là đánh dấu đã đọc */ ad.includes(userId) ? 'giao_viec' : 'ket_thuc_lop', title: conCho ? `Lớp ${c.code} sắp kết thúc` : `Lớp ${c.code} đã kết thúc`, body: conCho ? `${p.fullName} kết thúc lớp. Còn ${conCho} HV sẽ chuyển lớp.` : `${p.fullName} kết thúc lớp.`,
-    entityType: 'class', entityId: c.id, dedupKey: `ket-thuc-lop:${c.id}:${ad.includes(userId) ? luc : ngay}`, duong: `/hoc-vien/lop/${c.id}` })));
+/** Người có tin khi lớp kết thúc: Admin chi nhánh (N569), GVCN và GV bộ môn đang dạy lớp (N606). CVXL không. */
+const nguoiBaoLop = (c: any): number[] => [...new Set([...adminO(c.branch_id), ...nguoiVaoLop(c.id, null).keys()])];
+/** Mỗi người một tin, trừ người bấm. Hệ thống tự đóng lớp trống (`p = null`) không báo. Một câu đọc GV + chèn tin theo lô. */
+function baoKetThucLop(p: Principal, c: any, /** Lớp còn từng này HV sẽ chuyển đi: báo ngay lúc bấm (N570), lúc lớp tự đóng không báo lại. */ conCho = 0) {
+  const luc = nowIso();
+  notifyLo(nguoiBaoLop(c).filter((u) => u !== p.userId).map((userId) => ({ nhom: 'biet', userId, kind: /* không dùng `ket_thuc_lop`: đã bỏ chuông, máy chủ khởi động là đánh dấu đã đọc */ 'giao_viec', title: conCho ? `Lớp ${c.code} sắp kết thúc` : `Lớp ${c.code} đã kết thúc`, body: conCho ? `${p.fullName} kết thúc lớp. Còn ${conCho} HV sẽ chuyển lớp.` : `${p.fullName} kết thúc lớp.`,
+    entityType: 'class', entityId: c.id, dedupKey: `ket-thuc-lop:${c.id}:${luc}`, duong: `/hoc-vien/lop/${c.id}` })));
 }
 
 /** 43b: quyết định chuyển ĐẾN lớp mà người bấm không huỷ được → báo ngay, trước mọi câu hỏi, nêu đúng người phải nhờ: Head đã chốt lộ trình (còn làm), không thì Head chi nhánh lớp cũ. */
@@ -243,11 +239,11 @@ export function ketThucLop(p: Principal | null, classId: number, o: { lyDo?: str
       const r = huyNhieuLenh(p, ids, `Lớp ${c.code} kết thúc`);
       if (r.failed.length) throw loi(400, '{x} — huỷ quyết định đó ở Chuyển lớp rồi kết thúc lớp.', { x: r.failed[0].message });
     }
-    if (ketThucEm.length) gomKetThucHoc(p!.userId, () => { boChuongKetThuc(adminO(c.branch_id)); for (const sid of ketThucEm) doiTrangThai(p!, sid, { status: 'finished', date: ngay, reason: `Lớp ${c.code} kết thúc`, huyLenh: true }); });   // N553: một tin mỗi người cho cả lớp
+    if (ketThucEm.length) gomKetThucHoc(p!.userId, () => { boChuongKetThuc(nguoiBaoLop(c)); for (const sid of ketThucEm) doiTrangThai(p!, sid, { status: 'finished', date: ngay, reason: `Lớp ${c.code} kết thúc`, huyLenh: true }); });   // N553: một tin mỗi người cho cả lớp
     if (conCho) {
       writeAudit({ actorUserId: p!.userId, action: 'class.finish_scheduled', entityType: 'class', entityId: classId, entityLabel: c.code,
         after: { ketThucHoc: ketThucEm, conCho } });
-      baoKetThucLop(p!, c, ngay, conCho);
+      baoKetThucLop(p!, c, conCho);
       return;
     }
     conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(ngay, classId);
@@ -256,7 +252,7 @@ export function ketThucLop(p: Principal | null, classId: number, o: { lyDo?: str
       actorUserId: p?.userId ?? null, action: 'class.finished', entityType: 'class', entityId: classId, entityLabel: c.code,
       before: { status: c.status }, after: { status: 'finished', on: ngay, ...(o.lyDo ? { lyDo: o.lyDo } : {}), ...(ketThucEm.length ? { ketThucHoc: ketThucEm } : {}) },
     });
-    if (p) baoKetThucLop(p, c, ngay);
+    if (p) baoKetThucLop(p, c);
   });
   /* `ketThucHoc`: em vừa Kết thúc học cùng lớp — web Hoàn tác (Hoàn tác Kết thúc học hàng loạt + Mở lại lớp). `hen`: lớp chờ các em đã chốt chuyển đi. */
   return { ok: true, ma: c.code, finishedAt: conCho ? null : ngay, ketThucHoc: ketThucEm, hen: conCho > 0, conCho };
@@ -355,7 +351,7 @@ export const viecQuetLopTrong = (homNay: string): ViecQuet => ({
 const TIN_KET_THUC = 'dedup_key >= ? AND dedup_key < ? AND read_at IS NULL';
 const khoaTin = (classId: number) => [`ket-thuc-lop:${classId}:`, `ket-thuc-lop:${classId};`];
 
-/** HUỶ HẸN KẾT THÚC LỚP (N602 ③): cùng quyền Kết thúc lớp. Lượt quét không đóng lớp theo hẹn nữa; tin chưa đọc của Admin gỡ. HV đã Kết thúc học lúc hẹn không tự quay lại. */
+/** HUỶ HẸN KẾT THÚC LỚP (N602 ③): cùng quyền Kết thúc lớp. Lượt quét không đóng lớp theo hẹn nữa; tin chưa đọc gỡ. HV đã Kết thúc học lúc hẹn không tự quay lại. */
 export function huyHenKetThuc(p: Principal, classId: number) {
   if (!duocKetThucLop(p, classId)) require_(p, PERMISSIONS.CLASS_EDIT, { classId }, CHI_QL_LOP);
   const c = docLop(classId);

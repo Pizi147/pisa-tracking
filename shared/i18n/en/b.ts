@@ -1311,6 +1311,7 @@ const EN_B_MAY = {
   '{skillName} chưa có tuần Test để dời.': '{skillName} has no test week to move.',
   '{skillName} đã có một đề nghị dời đang chờ Head trả lời.': '{skillName} already has a move request waiting for a Head.',
   '{skillName} đã dời sang tuần {code}. Đây là lần dời do vắng thứ nhất.': '{skillName} moved to {code}. This is the first absence move.',
+  'Vắng — dấu "-"': 'Absent — "-"',
   'Vắng — dấu "-" trong tuần Test': 'Absent — "-" in the test week',
   'hết Chủ nhật {ngay}': 'end of Sunday {ngay}',
   'Tuần kế tiếp ({code}) đã bắt đầu hoặc đã qua hạn duyệt.': 'The next week ({code}) has started or the approval deadline passed.',

@@ -145,9 +145,9 @@ export const LENH_TU_DUYET_SQL = (l: string) =>
 /**
  * LẦN QUAY LẠI HỌC THẬT gần nhất của HV (N539 ①): mốc `resume` đứng ngay sau một lần dừng (Tạm dừng / Kết thúc học), kể cả quay lại cùng ngày. Kết thúc học CÙNG NGÀY với mốc là bước
  * nối của Lộ trình mới nên xét lần Tạm dừng / quay lại trước đó: HV đang học thì không phải quay lại (rà #2217 P2-3; mốc xong lớp, xong lộ trình cũ không tính), HV đang Tạm dừng thì phải. "Hoàn tác Kết thúc học" là hoàn tác, bỏ theo
- * tên. Hoàn tác Quay lại xoá mốc nên mọi thứ lọc theo mốc về như cũ. `cot`: ngày nghiệp vụ, hoặc giờ ghi thật (so trong cùng ngày). Theo chỉ mục idx_journey_student.
+ * tên. Hoàn tác Quay lại xoá mốc nên mọi thứ lọc theo mốc về như cũ. `cot`: ngày nghiệp vụ, hoặc giờ ghi thật (so trong cùng ngày); 'ca_hai' = JSON `[ngày, giờ ghi]`, một lần đọc. Theo chỉ mục idx_journey_student.
  */
-export const LAN_QUAY_LAI_SQL = (sid: string, cot: 'event_date' | 'created_at' = 'event_date') => `(SELECT MAX(j.${cot}) FROM journey_events j
+export const LAN_QUAY_LAI_SQL = (sid: string, cot: 'event_date' | 'created_at' | 'ca_hai' = 'event_date') => `(SELECT ${cot === 'ca_hai' ? 'json_array(MAX(j.event_date), MAX(j.created_at))' : `MAX(j.${cot})`} FROM journey_events j
   WHERE j.student_id = ${sid} AND j.event_type = 'resume' AND j.title != 'Hoàn tác Kết thúc học'
     AND (SELECT CASE WHEN k.event_type = 'finish' AND k.event_date = j.event_date
           THEN (SELECT n.event_type = 'pause' FROM journey_events n WHERE n.student_id = j.student_id AND n.event_type IN ('pause', 'resume') AND (n.event_date, n.id) < (k.event_date, k.id)
