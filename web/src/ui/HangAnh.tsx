@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as KE } from 'react';
 import { createPortal } from 'react-dom';
 import { ApiError, api } from '../lib/api.ts';
+import { goiGop } from '../lib/useApi.ts';
 import { hoanTacXoa } from '../lib/thungRac.ts';
 import { fmtDateTime } from '../lib/format.ts';
 import { useToast } from './Toast.tsx';
@@ -61,7 +62,7 @@ function layTep(ownerType: string, ownerId: number): Promise<TepO[]> {
   const k = `${ownerType}:${ownerId}`;
   let p = dangLay.get(k);
   if (!p) {
-    p = api.get<{ rows: TepO[] }>(`/attachments?ownerType=${encodeURIComponent(ownerType)}&ownerId=${ownerId}`).then((r) => r.rows).finally(() => dangLay.delete(k));
+    p = goiGop<{ rows: TepO[] }>(`/attachments?ownerType=${ownerType}&ownerId=${ownerId}`).then((r) => r.rows).finally(() => dangLay.delete(k));
     dangLay.set(k, p);
   }
   return p;

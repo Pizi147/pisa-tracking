@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, api, boLoiGoiDangBay, cachedGet, cauLoi, datBanTinh, khopTienTo, luGhiCuoi, onInvalidate, theHe, xaGop } from './api.ts';
+import { GOP_TOI_DA, duongGop, gopDuoc } from '../../../shared/domain/gopGet.ts';
 import { daQuaMoc, ngheMoc, quetMoc } from './dongHo.ts';
 
 /*
@@ -112,14 +113,32 @@ export function henTaiLaiKhiCu(taiLai: () => void, choMs = 60_000, hetMs = Numbe
 
 /** Đợt 28c: phiên lúc mở app / đổi người — kèm số chờ duyệt và chi nhánh. */
 export const DUONG_PHIEN_KEM = '/demo/session?kem=1';
+/** Đợt 86: các GET nhỏ hỏi trong cùng một lượt vẽ đi chung một `GET /gop`; một đường thì gọi lẻ như cũ. Cả lời gọi gộp lỗi thì từng đường tự gọi lẻ. */
+let choGop: { path: string; ok: (d: any) => void; loi: (e: unknown) => void }[] = [];
+export function goiGop<T>(path: string): Promise<T> {
+  return new Promise<T>((ok, loi) => { if (choGop.push({ path, ok, loi }) === 1) queueMicrotask(guiGop); });
+}
+function guiGop(): void {
+  const ds = choGop.splice(0, GOP_TOI_DA);
+  if (choGop.length) guiGop();
+  const le = () => ds.forEach((x) => api.get(x.path).then(x.ok, x.loi));
+  if (ds.length === 1) { le(); return; }
+  api.get<{ status: number; data?: unknown; details?: unknown }[]>(duongGop(ds.map((x) => x.path))).then((ra) => ds.forEach((x, i) => {
+    const r = ra[i];
+    if (r.status === 200) x.ok(r.data); else x.loi(new ApiError(r.status, cauLoi(r.status, r), r.details));
+  }), le);
+}
 /**
  * Đợt 28c: phản hồi mang `kem` = { đường: câu trả lời của GET đó } → nạp vào bản nhớ như thể vừa gọi các đường ấy, rồi gỡ khỏi dữ liệu. Bỏ phần kèm nếu
  * giữa chừng có lần ghi, đường đó bị vô hiệu, hay đổi tài khoản / góc nhìn (`theHe`): khối tự gọi lẻ, không hiện bản cũ hay của người trước.
  */
 async function goiCoKem<T>(path: string): Promise<T> {
   const ca = /^\/cases\/(\d+)$/.exec(path)?.[1];
-  const duong = path === DUONG_PHIEN_KEM ? ['/ref/branches', '/yeu-cau/dem?cuaToi=1'] : ca ? [`/attachments?ownerType=sos_case&ownerId=${ca}`] : [];
-  if (!duong.length) return api.get<T>(path);
+  const duong = path === DUONG_PHIEN_KEM ? ['/ref/branches', '/anh-nguoi', '/yeu-cau/dem?cuaToi=1'] : ca ? [`/attachments?ownerType=sos_case&ownerId=${ca}`] : [];
+  /* Đợt 86: mở một việc là có khối Bình luận của nó → hỏi cùng lời gọi, không chờ việc về rồi mới hỏi. Việc tải lại sau khi lưu thì khối ấy đã có bản của mình. */
+  const viec = /^\/(?:giao-viec\/(\w+)|mgmt-tasks)\/(\d+)$/.exec(path), bl = viec && `/binh-luan/${viec[1] ?? 'van_hanh'}/${viec[2]}`;
+  if (bl && !daXem.has(bl)) taiTruoc(bl);
+  if (!duong.length) return gopDuoc(path) ? goiGop<T>(path) : api.get<T>(path);
   const bd = Date.now(), g = duong.map(theHe);
   const { kem, ...d } = await api.get<{ kem?: Record<string, unknown> }>(path);
   duong.forEach((k, i) => {

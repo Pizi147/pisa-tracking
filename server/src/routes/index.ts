@@ -177,6 +177,7 @@ import * as ketQuaThiSvc from '../phanTich/ketQuaThi.ts';
 import * as thiThatTkSvc from '../phanTich/thiThatThongKe.ts';
 import { oSapThiSos } from '../phanTich/sapThiSos.ts';
 import * as tuanDaySvc from '../phanTich/tuanDay.ts';
+import { GOP_TOI_DA, gopDuoc } from '../../../shared/domain/gopGet.ts';   // Đợt 86
 import { khungPtGvTuThamSo } from '../../../shared/domain/index.ts';   // PR-Pb2-b: dòng riêng (Hợp đồng a↔b — không sửa import chung)
 import { O_KE_HOACH, laMonRieng } from '../../../shared/domain/index.ts';   // MON-CT-1311: ô xếp lịch (cả L+S, R+W)
 import { locLienHe, type ViecSinh } from '../../../shared/domain/index.ts';   // PR-27 A1
@@ -341,7 +342,7 @@ api.get('/demo/accounts', wrap(() => {
  * khỏi gọi riêng. Phần nào lỗi thì bỏ phần đó: phiên vẫn trả, web tự gọi lẻ như cũ.
  */
 const kemPhien = (p: Principal): Record<string, unknown> => {
-  const phan: [string, () => unknown][] = [['/ref/branches', () => chiNhanhXem(p)]];
+  const phan: [string, () => unknown][] = [['/ref/branches', () => chiNhanhXem(p)], ['/anh-nguoi', () => anhNguoiSvc.dsAnh()]];
   /* Đến lượt quét yêu cầu thì để GET lẻ quét: phiên chặn màn đầu, không gánh lượt quét (có lúc ~1 s). */
   if (navOf(p).workApprove && quetConHan('quet:yeu-cau', demoToday())) phan.push(['/yeu-cau/dem?cuaToi=1', () => yeuCauSvc.demYeuCau(p, { branchId: null, cuaToi: true })]);
   return Object.fromEntries(phan.flatMap(([duong, doc]) => { try { return [[duong, doc()]]; } catch (e) { console.warn('[kem-phien]', duong, e); return []; } }));
@@ -358,6 +359,22 @@ const chiNhanhXem = (p: Principal) => {
   const duoc = new Set([...scope.branchIds, ...quaLop]);
   return all.filter((b) => duoc.has(b.id));
 };
+
+/* Đợt 86: nhiều GET nhỏ một request (`shared/domain/gopGet.ts`). Mỗi đường chạy đúng route của nó với cùng người xem, nên quyền và nội dung như gọi lẻ; phần 4xx trả ở phần đó, lỗi khác là lỗi cả request (mất kết nối thì app.ts chạy lại). */
+const goiTrong = (req: Request, duong: string) => new Promise<unknown>((xong, hong) => {
+  const con = Object.create(req, { url: { value: duong, writable: true }, query: { value: Object.fromEntries(new URLSearchParams(duong.split('?')[1])) } });
+  api(con, { headersSent: false, json: (data: unknown) => xong({ status: 200, data }) } as unknown as Response, (e?: unknown) => {
+    if (e instanceof HttpError && e.status < 500) xong({ status: e.status, error: e.message, khoa: e.khoa, bien: e.bien, details: e.details ?? undefined });
+    else hong(e ?? new Error(`gop: không có route ${duong}`));
+  });
+});
+api.get('/gop', requireAuth, wrap(async (req) => {
+  const ds = [req.query.d ?? []].flat();
+  if (!ds.length || ds.length > GOP_TOI_DA || !ds.every((d): d is string => typeof d === 'string' && gopDuoc(d))) throw badRequest('Tham số không hợp lệ.');
+  const ra: unknown[] = [];
+  for (const d of ds) ra.push(await goiTrong(req, d));
+  return ra;
+}));
 
 api.get('/demo/session', wrap((req) => {
   if (!isInitialised()) return { authenticated: false, needsSeed: true, demoDate: demoToday(), scenario: 'normal' };
