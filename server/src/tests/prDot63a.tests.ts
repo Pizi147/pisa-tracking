@@ -134,8 +134,9 @@ export async function runPrDot63aTests(t: any) {
       voiXacNhan(() => ktl.ketThucLop(loadPrincipal(GDCN), L.id)); xoaNho();
       for (const u of [HEAD, L.gvcn, L.gvbm, L.bpxl, TVV]) {
         const c = await chuong(goi, u), cua = c.tins.filter((r) => r.title.includes(L.ma) || [x, y, z].some((e) => r.title.includes(e.ten)));
-        bang(cua.map((r) => r.title), [`Kết thúc học · 3 HV · ${L.ma}`], `người ${u}`);
-        assert(c.cau.includes(`3 HV nghỉ học | ${L.ma}`), `câu người ${u}: ${JSON.stringify(c.cau)}`);
+        const gv = u === L.gvcn || u === L.gvbm;   // N606: GV của lớp có tin của lớp, vẫn một tin
+        bang(cua.map((r) => r.title), [gv ? `Lớp ${L.ma} đã kết thúc` : `Kết thúc học · 3 HV · ${L.ma}`], `người ${u}`);
+        if (!gv) assert(c.cau.includes(`3 HV nghỉ học | ${L.ma}`), `câu người ${u}: ${JSON.stringify(c.cau)}`);
       }
     });
   });

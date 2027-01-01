@@ -34,7 +34,7 @@ export const EN_HD_CHU_2111 = {
   'Meeting vi phạm: ở <b>Ý thức & PH › Vi phạm</b>.': 'Incident meetings: in <b>Conduct & parents › Incident</b>.',
   'Meeting SOS: GĐCN/CX meeting với HV; meeting vi phạm: CX/GĐCN meeting với PH, ở <b>Ý thức & PH › Vi phạm</b>.': 'SOS meeting: branch director / CX meets the student. Incident meeting: CX / branch director meets the parents, in <b>Conduct & parents › Incident</b>.',
   'Mở <b>Công việc › Học thuật</b>, bấm dòng <b>Xếp lịch meeting</b>.': 'Open <b>Tasks › Academics</b>, click the <b>Schedule meeting</b> row.',
-  'Ghi kết quả xếp lịch ở <b>Kết quả / ghi chú</b>, bấm dấu tròn <b>Chưa hoàn thành</b>.': 'Write the scheduling result in <b>Result / notes</b>, click the <b>Not done</b> circle.',
+  'Ghi kết quả ở <b>Kết quả / ghi chú</b>, bấm dấu tròn <b>Chưa hoàn thành</b>.': 'Write the scheduling result in <b>Result / notes</b>, click the <b>Not done</b> circle.',
   'Trao đổi với PH đã xong thì không trả lại.': 'A finished Parent call cannot be returned.',
   'Đổi người, hạn, theo dõi': 'Change owner, deadline, followers',
   'Việc Trao đổi với PH, Meeting, Hỏi tình hình cần người khác làm, hoặc đổi hạn.': 'A Parent call, Meeting or Progress question needs someone else, or a new deadline.',

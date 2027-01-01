@@ -463,7 +463,10 @@ async function than(t: any) {
       const B = lop(), h = em(B.id), i = em(B.id);
       await nghi(goi, B, [[h, 'dung_hoc', T6], [i, 'dung_hoc', T6]]); xem(B, [h, i], HEAD, hai(B), 'bảng chuyển lớp, ngay hôm nay');
       const C = lop(), k = em(C.id), l = em(C.id);
-      voiXacNhan(() => ktl.ketThucLop(Q(), C.id)); xoaNho(); xem(C, [k, l], HEAD, hai(C), 'Kết thúc lớp');
+      voiXacNhan(() => ktl.ketThucLop(Q(), C.id)); xoaNho();
+      /* N606: GV của lớp có tin của lớp thay tin Kết thúc học, vẫn mỗi người một tin. */
+      for (const x of [k, l]) bang([TVV, C.bpxl, GDCN, C.gvcn, C.gvbm, HEAD].map((u) => chu(x.sid, u).filter((c: string) => c.startsWith('Kết thúc học'))), [[hai(C)], [hai(C)], [hai(C)], [], [], []], 'Kết thúc lớp');
+      for (const u of [C.gvcn, C.gvbm]) bang(all(`SELECT title FROM notifications WHERE user_id = ? AND entity_type = 'class' AND entity_id = ?`, u, C.id).map((r: any) => r.title), [`Lớp ${C.ma} đã kết thúc`], `tin của lớp, người ${u}`);
     });
     /* Hẹn cũ mới báo ba người: tới tuần chỉ người chưa có tin nhận. */
     const D = lop(), m = em(D.id), n = em(D.id);
@@ -862,7 +865,7 @@ async function than(t: any) {
         await chay(goi, x, L);
         bang([tt(x.sid), henConLai(x.sid), mo(x.sid).length], ['finished', [0, null, 0], 0], nhan);
         const moi = tin(x.sid).filter((r: any) => !t0.has(khoaT(r)));
-        for (const u of [L.gvcn, L.bpxl, L.gvbm, TVV, GDCN]) bang(moi.filter((r: any) => r.u === u).map((r: any) => r.title.split(' · ')[0]), ['Kết thúc học'], `${nhan}, người ${u}`);
+        for (const u of [L.gvcn, L.bpxl, L.gvbm, TVV, GDCN]) bang(moi.filter((r: any) => r.u === u).map((r: any) => r.title.split(' · ')[0]), duong === 'Kết thúc lớp' && [L.gvcn, L.gvbm].includes(u) ? [] /* tin của lớp, N606 */ : ['Kết thúc học'], `${nhan}, người ${u}`);
         if (dao) { await dao(goi, x); const a = anh(x); bang([a.tt, a.viec, a.hen.map((h: any) => [h.buoc_tiep, h.buoc_tiep_hen])], [a0.tt, a0.viec, a0.hen.map((h: any) => [h.buoc_tiep, h.buoc_tiep_hen])], `${nhan}: Hoàn tác`); bang(a.tin, a0.tin, `${nhan}: Hoàn tác, tin`); await chay(goi, x, L); }
       });
       await toi(BA); bang([tt(x.sid), mo(x.sid).length], ['finished', 0], `${nhan}: tới tuần`);
