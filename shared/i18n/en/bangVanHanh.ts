@@ -16,7 +16,6 @@ export const EN_BANG_VAN_HANH = {
   'Tìm người': 'Find person',
   'Tìm người…': 'Find person…',
   'Tính cho ai': 'Counted for',
-  'chưa phân công — Head giao người': 'not assigned — Head assigns someone',
   'người nhiều việc nhất trước': 'most tasks first',
   'trong khung': 'in period',
   'xong {ngay}': 'done {ngay}',

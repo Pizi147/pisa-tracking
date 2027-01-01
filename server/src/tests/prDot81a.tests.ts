@@ -176,7 +176,7 @@ export async function runPrDot81aTests({ check, checkAsync, assert, conn, P, cla
       const phai = BON.filter((k) => !huy.includes(k)), skills = phai.map((k, i) => ({ skill: k, label: k, score: diem[i] ?? null, total: diem[i] == null ? null : 40, ratio: diem[i] == null ? null : diem[i]! / 40, outcome: diem[i] == null ? 'missing' : diem[i]! / 40 >= 0.7 ? 'pass' : 'fail' }));
       const scored = skills.filter((s) => s.score !== null).length, goc = hang({}, 0), r = { ...goc, ...them, result: { ...goc.result, skills, scored, required: phai.length, complete: scored === phai.length, failedCount: skills.filter((s) => s.outcome === 'fail').length, daHuy: huy, ...them.result } };
       await g.ve('KetQua', { row: r, sheet: { programme: { code: 'BE', skills: BON }, today: NAY, rows: [r] }, luoi: true });
-      const v = g.doc.body.querySelector('[data-muc]'); return v ? [v.textContent, v.getAttribute('data-muc')] : [g.chu().trim(), null];
+      const v = g.doc.body.querySelector('[data-muc]'), goi = g.doc.body.querySelectorAll('[title]')[0]?.getAttribute('title') ?? ''; if (v && / môn đạt/.test(v.textContent)) assert(goi.startsWith(v.textContent), `rê chuột khác viên: ${goi}`); return v ? [v.textContent, v.getAttribute('data-muc')] : [g.chu().trim(), null];
     };
     bang(await xem([30]), ['1/4 môn đạt', 'cho'], 'mới một môn'); bang(await xem([30, 12, 30]), ['2/4 môn đạt', 'cho'], 'ba môn'); bang(await xem([30], ['speaking']), ['1/3 môn đạt', 'cho'], 'một môn đã huỷ');
     bang(await xem([30, 30, 30, 30]), ['4/4 môn đạt', 'ok'], 'đủ, đạt hết'); bang(await xem([30, 12, 30, 30]), ['3/4 môn đạt', 'muted'], 'đủ, một môn chưa đạt'); bang(await xem([30, 30, 30], ['speaking']), ['3/3 môn đạt', 'ok'], 'đủ số môn còn lại');

@@ -949,8 +949,9 @@ export function KetQua({ row, sheet, tuan = mondayOfDate(sheet.today), anTyLe = 
 
   if (luoi) {
     const huyHet = r.required === 0 && !!r.daHuy?.length;
-    const tieuDe = [row.chip ? dich(row.chip.chu) : kq.chinh, phu?.title, chiTiet, ...row.cases.map((c) => `Case ${du(c.skill)} · ${dich(caseStatusLabel(c.status))}`)].filter(Boolean).join(' · ');
     const phanTram = (row.kind === 'final' || khongChiaMon) && !khongXet;
+    const soMon = khongXet || phanTram || r.scored === 0 ? kq.chinh : t('{dat}/{tong} môn đạt', { dat, tong: r.required });   // N599: viên và rê chuột một số
+    const tieuDe = [row.chip ? dich(row.chip.chu) : soMon, phu?.title, chiTiet, ...row.cases.map((c) => `Case ${du(c.skill)} · ${dich(caseStatusLabel(c.status))}`)].filter(Boolean).join(' · ');
     if (!row.chip && (r.scored === 0 || (phanTram && r.tyLeTong == null))) return <span className="kq-mot-dong o-chu" title={tieuDe}>{huyHet ? t('Đã huỷ') : O_TRONG}</span>;
     const keoLai = r.skills.some((s) => s.score !== null && mucCua(row, s.ratio) === 'late');
     const muc = row.chip ? (row.chip.dat ? 'ok' : 'danger') : khongXet ? 'muted' : !r.complete ? 'cho'
@@ -959,7 +960,7 @@ export function KetQua({ row, sheet, tuan = mondayOfDate(sheet.today), anTyLe = 
     return (
       <span className="kq-mot-dong inline-flex items-center" title={tieuDe}>
         <span aria-hidden className="kq-ngan font-semibold">{nhan === 'dat' ? '✓' : nhan === 'truot' ? '✗' : ''}</span>
-        <span className={`kq-day kq-vien ${CHIP_TRON}`} data-muc={muc}>{row.chip ? dich(row.chip.chu) : phanTram ? chuPhanTram(r.tyLeTong! * 100) : khongXet ? kq.chinh : t('{dat}/{tong} môn đạt', { dat, tong: r.required })}</span>
+        <span className={`kq-day kq-vien ${CHIP_TRON}`} data-muc={muc}>{row.chip ? dich(row.chip.chu) : phanTram ? chuPhanTram(r.tyLeTong! * 100) : soMon}</span>
       </span>
     );
   }

@@ -154,8 +154,7 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
     <tr className="tong">
       <OBang c={cotCua('ten')}>
         <span className="inline-flex items-center gap-1.5"><span aria-hidden className="inline-block w-[22px]" />
-          <span className="grid leading-tight"><span className="font-semibold italic text-[color:var(--text-dim)]">{t('Chưa có người giữ')}</span>
-            <span className="whitespace-nowrap text-xs text-[color:var(--text-faint)]" data-phu-odiem="">{t('chưa phân công — Head giao người')}</span></span></span>
+          <span className="font-semibold italic text-[color:var(--text-dim)]">{t('Chưa có người giữ')}</span></span>
       </OBang>
       <OBang c={cotCua('vai')} />
       {NHOM_VIEC.map((k) => <OBang key={k} c={cotCua(k)}><SoNhom x={cg.nhom[k]} nhan={`${t('Chưa có người giữ')} · ${NHOM_VIEC_LABEL[k]}`} onClick={() => moChuaGiu('chua', k)} /></OBang>)}
