@@ -24,6 +24,8 @@ export async function runPrDot79cTests(t: any) {
       bang(D.loiBanDo(['fullName', 'fullName', 'target'], 3, b), null, 'bản đồ cột'); bang(D.loiBanDo(['target', 'target', null], 3, b), 'Hai cột chọn cùng một trường.', 'trường khác vẫn một cột');
       const hv = [{ id: 9, ten: 'Bình Một', dob: null }]; bang(D.khopBang(raw, true, ['fullName', 'fullName', 'target'], b, hv).map((k: any) => k.id), luoi === 'them' ? ['moi', 9] : [null, 9], `${luoi}: ghép theo tên đủ`);
       bang(cot(D.tachBang(o(['Họ và tên', '', 'Target'], ['An Thử', '05/03/2010', '6']))), 'fullName? dob? target', `${luoi}: cột sau là ngày`);
+      for (const [s1, s2] of [['Nữ', 'Nam'], ['THPT Mẫu Một', 'THCS Mẫu Hai'], ['Hay nghỉ học', 'Chăm']]) assert(!cot(D.tachBang(o(['Họ và tên', '', 'Target'], ['Trần Thị Mẫu', s1, '6'], ['Lê Văn Mẫu', s2, '7']))).startsWith('fullName? fullName'), `${luoi}: "${s1}" không phải phần sau của tên`);
+      bang(cot(D.tachBang(o(['Họ và tên', '', 'Target'], ['Nguyễn', 'Văn Mẫu', '6'], ['Trần', 'Thị Mẫu', '7']))), 'fullName? fullName? target', `${luoi}: cột đầu chỉ có họ`);
       bang(D.doanCot(D.tachBang(o(['Người Lạ', 'Thử', '6'])), false, b, { truoc: ['fullName', 'fullName', 'target'] }).map((c: any) => c.f), ['fullName', 'fullName', 'target'], `${luoi}: nhớ lần dán trước`);
     }
   });
@@ -50,7 +52,7 @@ export async function runPrDot79cTests(t: any) {
 
   // ---------------------------------------------------------------- 2, 3, 9 · một lần chuyển người: mỗi người một tin, số như hộp; Hoàn tác không để lại tin; hộp nói đúng ai nhận Case
   const X: any = await import('../../../shared/domain/index.ts'), { loadPrincipal }: any = await import('../permissions.ts'), { voiXacNhan }: any = await import('../platform/nguCanhRequest.ts');
-  const xoa: any = await import('../platform/xoaTaiKhoan.ts'), chia: any = await import('../platform/chiaNghi.ts'), accounts: any = await import('../platform/accounts.ts'), mgmt: any = await import('../worklist/mgmttasks.ts'), tb: any = await import('../platform/thongBao.ts'), tim: any = await import('../platform/timNguoi.ts'), ca: any = await import('../classes/suaCaLop.ts');
+  const xoa: any = await import('../platform/xoaTaiKhoan.ts'), chia: any = await import('../platform/chiaNghi.ts'), accounts: any = await import('../platform/accounts.ts'), mgmt: any = await import('../worklist/mgmttasks.ts'), tb: any = await import('../platform/thongBao.ts'), tim: any = await import('../platform/timNguoi.ts'), tin79: any = await import('../platform/tinNghi.ts'), ca: any = await import('../classes/suaCaLop.ts');
   const all = (q: string, ...a: any[]) => conn.prepare(q).all(...a) as any[], one = (q: string, ...a: any[]) => all(q, ...a)[0], chay = (q: string, ...a: any[]) => Number(conn.prepare(q).run(...a).lastInsertRowid);
   const lam = <T>(fn: () => T): T => { xoaNho(); try { return fn(); } finally { xoaNho(); } };
   const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -80,6 +82,12 @@ export async function runPrDot79cTests(t: any) {
       lam(() => xoa.khoiPhucTaiKhoan(P.admin, cu)); bang(tinSau(m, cu).map((t) => `${tenCua(t.u)}: ${t.title}`), [], 'tin còn lại sau Khôi phục');
     }));
   }
+  check('79c-17 · người nhận chỉ được báo lớp thiếu GV và một tin khác: tiêu đề tin gom vẫn nói lớp nào thiếu GV', thu(() => {
+    const cu = GV[0], u = P.admin.userId, x = hop(cu), m = tin79.mocTin(), chen = (k: string, title: string) => chay(`INSERT INTO notifications (user_id, kind, title, dedup_key, created_at) VALUES (?, 'nghi_chua_nguoi', ?, ?, ?)`, u, title, k, new Date().toISOString());
+    chen(`nghi-chua-nguoi:${cu}:79`, 'Lớp MẪU 1 thiếu GV'); chen('vh:lap:79c', 'Việc mới · Việc mẫu');
+    lam(() => tin79.gomTinChuyen({ ...x, viec: { ds: [], casePa: [], theoHv: [] } }, tin79.CHUA_CHIA, m, 79));
+    bang(all(`SELECT title FROM notifications WHERE user_id = ? AND dedup_key = ?`, u, `nguoi_nghi:${cu}:gom:79`).map((r) => r.title), ['Lớp MẪU 1 thiếu GV'], 'tiêu đề');
+  }));
   check('79c-4 · Khôi phục khi người nhận đã đọc: mỗi người đọc rồi nhận đúng một tin trả lại, người chưa đọc không có tin', thu(() => {
     const cu = GV[0], x = hop(cu), m = moc(); xoaTk(cu, chon(x, x.gv[0].id));
     const nhan = [...new Set(tinSau(m, cu).filter((t) => /^(nguoi_nghi|phan_cong_moi)/.test(t.k)).map((t) => t.u as number))], doc = nhan.filter((_, i) => i % 2 === 0); assert(nhan.length > 1, 'dựng: một người nhận');

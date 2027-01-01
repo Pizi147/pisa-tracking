@@ -265,8 +265,9 @@ function doanTheoChu(raw: string[][], tieuDe: boolean, bc: BoiCanhDan, o: { tai?
   if (tieuDe) {
     const loai = raw[0].map(cotCuaTieuDe);
     loai.forEach((k, j) => { if (k) dat(j, keyCua(k), true); else if (COT_THUA.has(chuanTieuDe(raw[0][j]))) kq[j] = { f: null, chac: true }; });
-    /* Ô Họ và tên gộp trên hai cột (Họ | Tên): cột trống tiêu đề ngay sau, toàn chữ, là phần sau của tên. */
-    const kTen = keyCua('fullName'), tenNoi = (j: number) => !!kTen && kq[j - 1]?.f === kTen && cot[j].length > 0 && cot[j].every((o) => /^[^\d@]+$/.test(o)) && [null, 'fullName'].includes(kieu[j].loai);
+    /* Ô Họ và tên gộp trên hai cột (Họ | Tên): cột trống tiêu đề ngay sau, toàn chữ, là phần sau của tên. Chỉ khi một trong hai cột đa số là một chữ: giới tính, trường, ghi chú không tiêu đề thì không ghép. */
+    const kTen = keyCua('fullName'), tenNoi = (j: number) => !!kTen && kq[j - 1]?.f === kTen && cot[j].length > 0 && cot[j].every((o) => /^[^\d@]+$/.test(o)) && [null, 'fullName'].includes(kieu[j].loai)
+      && [cot[j - 1], cot[j]].some((c) => nua(c, (o) => !/\s/.test(o.trim()))) && !cot[j].every((o) => /^(nam|nữ|nu)$/i.test(o.trim()));
     raw[0].forEach((h, j) => { if (h.trim()) return; if (tenNoi(j)) kq[j] = { f: kTen, chac: false }; else theoKieu(j, false); });
     /* Ô gộp (tiêu đề, rồi ô trống mà dưới có dữ liệu): cột đầu nhóm cũng không chắc. Họ đứng riêng một cột thì cột Tên chưa phải họ tên đủ. */
     raw[0].forEach((h, j) => { if (h && raw[0][j + 1] === '' && cot[j + 1]?.length) kq[j].chac = false; });

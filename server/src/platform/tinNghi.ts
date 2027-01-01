@@ -45,7 +45,7 @@ export function gomTinChuyen(xem: XemChuyen, chia: Chia, moc: MocTin, nhatKy: nu
       ...tin.filter((n) => !/^(phan_cong_moi|case_nhan|doi-tvv|nguoi_nghi):/.test(n.k) && !(so && n.k.startsWith('bao-ph-ve:'))).map((n) => { const [ten, ...con] = n.title.replace(/^Việc mới · /, '').replace(/^Nhận thông tin · (Đổi GV) · ([^·]+)/, '$2 · $1').split(' · '); return { ten: ten.trim(), chu: [...con, n.body?.replace(/^Tài khoản .+? đã xoá(?:, để lại \d+ việc)?(?: · )?/, '')].filter(Boolean).join(' · '), duong: n.duong }; }),
     ];
     const nhan = [lop && `${lop} lớp`, hv.length && `${hv.length} HV`, soCase && `${soCase} Case`, pa && `${pa} PA`, so && `${so} việc`, ...ngoai].filter(Boolean);
-    const title = nhan.length ? [`Bạn nhận việc của ${goc(xem.ten)}: ${nhan.join(' · ')}`, ...thieu.map((n) => n.title)].join(' · ') : `Việc mới · Đổi GV · ${tin.length} việc`;
+    const title = [nhan.length && `Bạn nhận việc của ${goc(xem.ten)}: ${nhan.join(' · ')}`, ...thieu.map((n) => n.title)].filter(Boolean).join(' · ') || `Việc mới · Đổi GV · ${tin.length} việc`;
     chen.run(u, title, JSON.stringify({ ds: dong }), khoa, luc, ...cotLoai({ nhom: 'viec', kind: 'case_giao', title, dedupKey: khoa, tay: true }));
     choDay(tinDayViec([{ nhom: 'viec', userId: u, kind: 'case_giao', title, dedupKey: khoa, duong: '/cong-viec' }]));
   }
