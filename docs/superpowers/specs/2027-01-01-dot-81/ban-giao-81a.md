@@ -52,6 +52,15 @@ Mở lưới: 23 câu, không thêm câu hay request (tổng đi kèm câu đọ
 4. Danh sách quá 30 ngày: nhập liền nhiều bài, có bài MT xen giữa.
 5. Giao diện tiếng Anh ở các câu mới: chưa nhìn trên màn.
 
+## Nơi còn đếm kiểu cũ khi chưa chấm đủ môn (mục 14, để nguyên theo lời PTA)
+Đếm trên số môn đã chấm ("1/3 môn đạt"):
+- Trang một lượt, và chữ rê chuột ở cột Kết quả của lưới: `ketQuaThuong` (`chamDiem.ts`).
+- Việc và phiếu Trao đổi với PH, Phối hợp SOS (`phoiHop.ts`); hồ sơ HV, bảng các lượt, chỉ khi lượt đã xong mà thiếu môn: `nhanKetQuaThuong` (`lopThuong.ts`).
+- Hồ sơ lớp, bảng HV, cột Kết quả: `ketQuaGanNhat` (`hocVienLop.ts`, `BangHoSoLop.tsx`).
+- `attemptProgressView` (`display.ts`) có câu "1/3 môn đạt · tạm thời" nhưng hiện không màn nào gọi kiểu lớp thường.
+
+Đã đếm trên đủ số môn: câu tóm tắt hồ sơ HV (`hoSoHocVien.ts`, `standing.ts`), phần Thực trạng của mô tả Trao đổi với PH (`phoiHop.ts` `datMon`). Hành trình ghi "tạm thời" khi chưa đủ môn, không ghi số môn đạt.
+
 ## Nên biết
 - Mục 14 theo đúng kế hoạch "chữ rê chuột giữ nguyên": viên ghi "1/4 môn đạt" nhưng rê chuột vẫn mở đầu "1/3 môn đạt · còn P chưa chấm". Nên đổi cho khớp, một dòng, chờ PTA.
 - Mục 10: GVCN muốn mở ⋯ ở môn của GV khác thì dùng chuột.
