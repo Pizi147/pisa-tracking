@@ -21,7 +21,7 @@ export const DUOI_HUY_KT = ':kt';
 /** Phần Đợt 23 của một tin trả về web (`/notifications`, `tinMoi.ds`), cộng với các trường đã có. `hv` chỉ có ở tin nhiều HV, đã bỏ HV nghỉ học / đã xoá (có thể rỗng). */
 export type TinDoc = {
   loai: LoaiTinChuong; cua_ban: 0 | 1; gop: string | null; boi: number | null; ten_boi: string | null;
-  hv: { id: number; ten: string }[] | null;
+  hv: { id: number; ten: string; /** Đợt 79c: lớp đang học. */ lop?: string | null }[] | null;
 };
 
 /** Đợt 25c (N405 ⑩): câu của tin khi việc bị rút lại — một chỗ cho việc tính lúc đọc (`ghiDe.ts`), việc giao tay và xoá việc (`mgmttasks.ts`); cùng chữ `hoanTacGiao` (`giaoViec.ts`). */

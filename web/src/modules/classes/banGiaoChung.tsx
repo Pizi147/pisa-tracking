@@ -5,6 +5,7 @@ import type { useToast } from '../../ui/Toast.tsx';
 import { ngayNgan, tuanLich, viecDoNgoaiLe, type TuDien } from '@shared/domain/index.ts';
 import { MuiChev } from '../../ui/HangNhom.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
+import { XungDotCase } from '../cases/TaiCho.tsx';
 import { taoHangLuu, type HangLuu, type TrangThaiO } from '../../lib/luuChac.ts';
 
 /** PTA rà #2449 (ghi chú v30 mục 7): HV còn thiếu lên đầu — xếp MỘT lần khi mở, không nhảy hàng khi vừa lưu / xác nhận. */
@@ -266,10 +267,10 @@ const LOI_LUU = () => t('Không lưu được — chữ vẫn giữ, thử lại
  * F01: lưu xếp lượt theo ô (`taoOLuu`) — gõ tiếp khi đang lưu thì phản hồi bản cũ KHÔNG báo "Đã lưu" cho chữ mới; rời ô lần nữa lưu tiếp bản mới.
  * `hang` + `khoa`: ô thuộc phiếu nhiều ô (xem `useHangLuu`). `docThoi`: chỉ đọc. `onTab`: Tab sang HV kế (ô cuối của HV). `nut`: nút dưới ô. Ô 44 px chữ 16 ở 375 do `.field` chung (index.css OV-14b).
  */
-export function OGopY({ id, nhan, batBuoc, giaTri, docThoi, aiGhi, placeholder, rows = 5, hang, khoa = '', onLuu, onGo, onLui, onTab, nut }: {
+export function OGopY({ id, nhan, batBuoc, giaTri, docThoi, aiGhi, placeholder, rows = 5, hang, khoa = '', onLuu, onGo, onLui, onTab, nut, onLayMoi }: {
   id?: string; nhan: string; batBuoc: boolean; giaTri: string; docThoi?: boolean; aiGhi?: string | null; placeholder?: string; rows?: number;
   hang?: HangLuu; khoa?: string;
-  onLuu: (chu: string) => Promise<void>; /** Mỗi lần gõ. */ onGo?: (chu: string) => void; onLui?: (() => void) | null; onTab?: () => void; nut?: ReactNode;
+  /** `vuaLuu`: chữ đã lưu mà ô đang dựa vào (`taoNen`). */ onLuu: (chu: string, vuaLuu: string) => Promise<void>; /** Mỗi lần gõ. */ onGo?: (chu: string) => void; onLui?: (() => void) | null; onTab?: () => void; nut?: ReactNode; /** Bấm "Lấy bản mới": nơi gọi tải lại phiếu. */ onLayMoi?: () => void;
 }) {
   const rieng = useHangLuu();
   const h = hang ?? rieng;
@@ -279,9 +280,11 @@ export function OGopY({ id, nhan, batBuoc, giaTri, docThoi, aiGhi, placeholder, 
   const [loi, setLoi] = useState<string | null>(conLai !== undefined ? LOI_LUU() : null);
   const goiLuu = useRef(onLuu);
   goiLuu.current = onLuu;
+  const gocRef = useRef(giaTri);
+  gocRef.current = giaTri;
   const [o] = useState(() => {
     let san = false;
-    const x = h.o(khoa, giaTri, (v) => goiLuu.current(v ?? '').then(() => null, (e: any) => e?.message ?? ''), (moi, lyDo) => {
+    const x = h.o(khoa, giaTri, (v) => h.nen.gui(khoa, gocRef.current, v ?? '', (vuaLuu) => goiLuu.current(v ?? '', vuaLuu)).then(() => null, (e: any) => e?.message ?? ''), (moi, lyDo) => {
       if (!san) return;
       setTt(moi);
       setLoi(moi === 'loi' ? lyDo || LOI_LUU() : null);
@@ -291,17 +294,19 @@ export function OGopY({ id, nhan, batBuoc, giaTri, docThoi, aiGhi, placeholder, 
     return x;
   });
   /* Bản máy chủ đổi (vừa lưu / tải lại / người khác sửa) → nhận khi chưa gõ dở; đang gõ dở hoặc lưu lỗi thì giữ chữ. Đổi em: nơi gọi đặt `key`. */
-  useEffect(() => { const moi = o.nhanGoc(giaTri); if (moi !== null) setChu(moi); }, [giaTri]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const moi = o.nhanGoc(giaTri); if (moi !== null) { setChu(moi); h.nen.nhan(khoa); } }, [giaTri]); // eslint-disable-line react-hooks/exhaustive-deps
   const chuaLuu = o.chuaLuu();
   useBaoDangSua(chuaLuu);
-  const go = (v: string) => { setChu(v); o.go(v); onGo?.(v); };
+  const go = (v: string) => { h.nen.go(khoa, giaTri); setChu(v); o.go(v); onGo?.(v); };
   const luu = () => {
     /* Ô bắt buộc không lưu trống: trả câu đã lưu, nói lý do ngay dưới ô (như ô môn của phiếu Chuyển lớp). */
     const cu = o.dangGui() ?? giaTri;
     if (batBuoc && !chu.trim() && (cu.trim() || o.chuaLuu())) { if (cu.trim()) go(cu); setTt('loi'); setLoi(cu.trim() ? t('Cần một câu — đã giữ câu đã lưu.') : t('Viết góp ý cho HV này.')); return; }
     void o.luu();
   };
-  const loiHien = tt === 'loi' ? loi : null;
+  const khac = h.nen.khac(khoa), loiHien = tt === 'loi' && !khac ? loi : null;
+  /* Người khác vừa lưu ô này: chữ đang gõ giữ nguyên, bản kia hiện dưới ô, người gõ tự chọn (như mô tả Case). */
+  const layMoi = () => { const x = khac!.moTa ?? ''; h.nen.nhan(khoa); h.nen.go(khoa, x); o.nhanGoc(x); setChu(x); o.go(x); onGo?.(x); onLayMoi?.(); };
   const nhanEl = (
     <span className="bg-lb"><span>{nhan}</span>{batBuoc && !docThoi && <><span aria-hidden="true" className="text-bad">*</span><span className="sr-only">{t('(bắt buộc)')}</span></>}{aiGhi && <span className="dem">{aiGhi}</span>}</span>
   );
@@ -311,9 +316,10 @@ export function OGopY({ id, nhan, batBuoc, giaTri, docThoi, aiGhi, placeholder, 
       <label className="block min-w-0">
         {nhanEl}
         <textarea id={id} data-nx className="field w-full" rows={rows} value={chu} placeholder={placeholder}
-          aria-invalid={!!loiHien} aria-required={batBuoc}
+          aria-invalid={!!loiHien || !!khac} aria-required={batBuoc}
           onChange={(e) => go(e.target.value)} onBlur={luu} onKeyDown={onTab && phimTabBg(() => { luu(); onTab(); })} />
       </label>
+      {khac && <XungDotCase ban={khac} onDe={() => { h.nen.de(khoa); void o.luu(); }} onLay={layMoi} />}
       {(nut || loiHien || tt === 'dang' || (onLui && !chuaLuu)) && <div className="bg-hang-nut">{nut}
         {loiHien ? <span role="alert" className="nx-luu text-late">{loiHien}</span> : tt === 'dang' ? <span role="status" className="nx-luu text-dim">{t('Đang lưu…')}</span> : onLui && !chuaLuu && <LuuBg onLui={onLui} />}</div>}
     </div>

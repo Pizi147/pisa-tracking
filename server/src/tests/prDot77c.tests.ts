@@ -109,7 +109,7 @@ export async function runPrDot77cTests({ check, checkAsync, assert, conn, P, TOD
       hang(v)[0].props.onGo(1, true); oNx(v).props.onChange({ target: { value: NX } }); v = await ve();
       bang([thu3(v), chu(v.props.chan.chinh)], [[[1, 'thieu'], [2, 'cho']], 'Xác nhận 2 HV'], 'đang gõ: chỗ đứng giữ, số ở nút đổi ngay');
       oNx(v).props.onBlur(); hang(v)[0].props.onGo(1, false); await nghi(); v = await ve();
-      bang([thu3(v), hang(v)[0].props.mo, S.gui], [[[1, 'cho'], [2, 'cho']], true, [{ m: 'PUT', u: '/lenh-chuyen/1/nhan-xet-nhap', b: { nhanXetChung: NX } }]], 'rời ô');
+      bang([thu3(v), hang(v)[0].props.mo, S.gui], [[[1, 'cho'], [2, 'cho']], true, [{ m: 'PUT', u: '/lenh-chuyen/1/nhan-xet-nhap', b: { nhanXetChung: NX, vuaLuu: '' } }]], 'rời ô');
       S.gui.length = 0; lui(v)[0].props.onLui(); await nghi(); v = await ve();
       bang([S.gui, oNx(v).props.value, thu3(v)[0], lui(v).length], [[{ m: 'PUT', u: '/lenh-chuyen/1/nhan-xet-nhap', b: { nhanXetChung: '', vuaLuu: NX } }], '', [1, 'thieu'], 0], 'Hoàn tác');
     });
@@ -239,7 +239,7 @@ export async function runPrDot77cTests({ check, checkAsync, assert, conn, P, TOD
       const go = async (x: string) => { o(v).onChange({ target: { value: x } }); v = await ve(); o(v).onBlur(); v = await ve(); };
       await go('câu mới'); await go(''); xong(); await nghi(); v = await ve(); bang([gui, o(v).value, /Không lưu được|Viết góp ý/.test(chu(v))], [['câu mới'], 'câu mới', false], 'đổi GV');
       may.cl = phieu([hv(1, { nhanXetChung: NX, mon: [mon('L')] })]); const veP = moCl({ lenhId: 1 }); v = await veP(); const M = () => oMon(v, 'L').props; S.gui.length = 0;
-      M().onChange({ target: { value: 'câu mới' } }); v = await veP(); M().onBlur(); M().onChange({ target: { value: '' } }); v = await veP(); M().onBlur(); await nghi(); v = await veP(); bang([S.gui.map((x: any) => x.b), M().value], [[{ mon: 'L', noiDung: 'câu mới' }], 'câu mới'], 'chuyển lớp');
+      M().onChange({ target: { value: 'câu mới' } }); v = await veP(); M().onBlur(); M().onChange({ target: { value: '' } }); v = await veP(); M().onBlur(); await nghi(); v = await veP(); bang([S.gui.map((x: any) => x.b), M().value], [[{ mon: 'L', noiDung: 'câu mới', vuaLuu: '' }], 'câu mới'], 'chuyển lớp');
     });
 
     await checkAsync('77c-19 · web, cả hai phiếu: người khác sửa tiếp rồi xác nhận lúc phiếu còn mở; Hoàn tác bị từ chối thì ô hiện chữ mới, chạm vào rồi rời ô không gửi gì; chữ đang gõ dở vẫn giữ', async () => {

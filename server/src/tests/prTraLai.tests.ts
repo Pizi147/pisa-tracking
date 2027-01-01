@@ -649,7 +649,8 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       const id = (await tra(tvv, { violationId: vids[0] })).json.id;
       assert(dong(id).nguoi_nhan === gvbm.userId, 'ban đầu về GVBM');
       voiXacNhan(() => accounts.setRoles(P.admin, gvbm.userId, [{ role: 'teacher', branches: ['CP'] }]));   // ĐẶT CUỐI: GVBM mất vai MB (không trả lại phân công)
-      assert(dong(id).nguoi_nhan === gvcn.userId && tin(`tra-lai:${id}:nhan:${gvcn.userId}`).includes(gvcn.userId), `về GVCN + chuông: ${JSON.stringify(dong(id))}`);
+      /* Đợt 79c: gỡ vai mà GVCN có từ hai tin thì gom một tin, tin này là một dòng trong đó. */
+      assert(dong(id).nguoi_nhan === gvcn.userId && (tin(`tra-lai:${id}:nhan:${gvcn.userId}`).includes(gvcn.userId) || !!conn.prepare(`SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key LIKE ? AND body LIKE ?`).get(gvcn.userId, `nguoi_nghi:${gvbm.userId}:gom:%`, `%${encodeURIComponent(`yt_tra_lai:${id}`)}"%`)), `về GVCN + chuông: ${JSON.stringify(dong(id))}`);
       assert(items(gvcn).some((x) => x.key === `yt_tra_lai:${id}`) && !items(gvbm).some((x) => x.key === `yt_tra_lai:${id}`), '/my-work theo người mới');
       ck.set(gvbm.userId, await vao(gvbm.userId));
       assert((await goi(gvbm, 'POST', `/y-thuc/tra-lai/${id}/giu-nguyen`, { traLoi: 'HV nói chuyện cả buổi, cô đã nhắc ba lần' })).status === 403, 'người cũ → 403');

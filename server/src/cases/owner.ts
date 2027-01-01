@@ -692,7 +692,7 @@ type DongCho = { /** người được mời (`g`) */ moi?: number; hid: number;
 const LOP_HV_SQL = "(SELECT e.class_id FROM enrollments e WHERE e.student_id = COALESCE(sc.student_id, a.student_id) AND e.status IN ('active', 'paused') ORDER BY e.id DESC LIMIT 1)";
 export type MucChuyen = { k: 'c' | 'p' | 't' | 'x' | 'g' | 'n' | 'v' | 'l'; id: number; moi: number; luc: string; caseId: number | null; cho?: DongCho; giao?: ViecRoi; sid?: number; luat?: number | null };
 export const mucViecGiao = (ds: readonly ViecRoi[], luc = nowIso()): MucChuyen[] => ds.map((giao) => ({ k: 'v', id: giao.id, moi: giao.moi ?? 0, luc, caseId: null, giao }));
-export type KqChuyen = { soCase: number; soPa: number; soTinHieu: number; soXuLy: number; /** N140 PR-A2: Case của người nghỉ chuyển sang chờ người nhận chọn (`cho_nhan`) + Case đang chờ người nghỉ nhận (Đợt 34). */ soCaseGiu?: number; /** Đợt 71k: việc Trao đổi với PH về Lead TVV. */ soBaoPh?: number; ds: MucChuyen[] };
+export type KqChuyen = { /** Lúc trong khoá tin `nguoi_nghi:{id}:{luc}`; mục ở `ds` có loại mang lúc riêng. */ luc?: string; soCase: number; soPa: number; soTinHieu: number; soXuLy: number; /** N140 PR-A2: Case của người nghỉ chuyển sang chờ người nhận chọn (`cho_nhan`) + Case đang chờ người nghỉ nhận (Đợt 34). */ soCaseGiu?: number; /** Đợt 71k: việc Trao đổi với PH về Lead TVV. */ soBaoPh?: number; ds: MucChuyen[] };
 /**
  * N69 (chủ SP 24/11): người NGHỈ (xoá tài khoản · gỡ hết vai) còn đứng tên → TRONG tx của lần xoá / gỡ vai, việc còn mở người đó đứng tên tự chuyển về người theo luật:
  *  · Case chưa đóng (chủ) và PA `planned | started` (người thực hiện) → GV đúng kỹ năng của Case ở lớp em ĐANG HỌC → GVCN lớp đó (`chonChuCase`, luật tạo Case).
@@ -729,7 +729,7 @@ export function chuyenViecNguoiNghi(userId: number, actorId: number, luc = nowIs
   const tenCu = () => (tenCuNho ??= ten(userId));
   const nhan = new Map<number, { c: number; p: number; t: number; x: number; v: number }>();
   const cong = (u: number, k: 'c' | 'p' | 't' | 'x' | 'v') => { const v = nhan.get(u) ?? { c: 0, p: 0, t: 0, x: 0, v: 0 }; v[k] += 1; nhan.set(u, v); };
-  const kq: KqChuyen = { soCase: 0, soPa: 0, soTinHieu: 0, soXuLy: 0, ds: [] };
+  const kq: KqChuyen = { luc, soCase: 0, soPa: 0, soTinHieu: 0, soXuLy: 0, ds: [] };
   /* MỘT câu đọc cả bốn loại (tài khoản không đứng tên gì: +1 câu cho lần xoá / gỡ vai). */
   const rows = conn.prepare(
     `SELECT 'c' AS k, sc.id AS id, sc.id AS case_id, sc.category AS category, COALESCE(sc.student_id, a.student_id) AS sid, NULL AS kind FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
@@ -806,7 +806,7 @@ const ghiLichSuCase = (ds: readonly (readonly [number, string, string, string])[
 /**
  * E-7 (N69, chủ SP 25/11): Khôi phục tài khoản / Hoàn tác đổi vai TRONG `HOAN_TAC_PHUT_NGUOI_NGHI` phút trả lại các việc đã chuyển mà CHƯA AI sửa tiếp:
  * Case / PA — `updated_at` còn đúng mốc chuyển và người giữ còn là người nhận; tín hiệu / lần xử lý — cũng `updated_at` còn đúng mốc chuyển (lúc chuyển ghi `updated_at` = mốc, mọi sửa sau đó đổi nó). Việc đã bị sửa tiếp giữ nguyên người mới. Lịch sử PA ghi TÊN (như lúc chuyển);
- * mỗi người bị lấy lại việc nhận MỘT thông báo. Case đang chờ người đó nhận (`n`): trả đúng dòng chờ cũ khi mới chỉ có máy mời người thay (người thao tác ghi `boi`,
+ * người bị lấy lại việc: `thuTinChuyen` rút tin chưa đọc, ai đã đọc nhận MỘT tin. Case đang chờ người đó nhận (`n`): trả đúng dòng chờ cũ khi mới chỉ có máy mời người thay (người thao tác ghi `boi`,
  * chuyển tiếp thì dòng mới), gỡ chuông người được mời thay; dòng chờ bị lượt quét bỏ vì GV cũ là người nhận theo lớp thì ghi lại (Đợt 38). HV đã sang lớp khác,
  * hoặc lớp vừa được xếp người nhận mới sau lúc nghỉ → không trả. Trả { traLai, giu }.
  */
@@ -817,17 +817,15 @@ export function traLaiViecNguoiNghi(userId: number, actorId: number, ds: readonl
   const tenCache = new Map<number, string>();
   const tenCua = (id: number) => tenCache.get(id) ?? (tenCache.set(id, ten(id)), tenCache.get(id)!);
   let traLai = 0;
-  const lay = new Map<number, number>();   // người đang giữ → số việc lấy lại
   const moiLai: number[] = [], veLead = traLeadBaoPh(ds.filter((m) => m.k === 'l')), veHv = new Set(veLead.map((m) => m.sid!));   // trước việc giao tay (`v`)
   traLai += veLead.length;
   const viec = ds.filter((m) => m.k === 'v');
-  for (const r of viec.length ? traLaiViecGiao(viec.map((m) => m.giao!), viec[0].luc, actorId) : []) { traLai += 1; if (r.moi) lay.set(r.moi, (lay.get(r.moi) ?? 0) + 1); }
+  if (viec.length) traLai += traLaiViecGiao(viec.map((m) => m.giao!), viec[0].luc, actorId).length;
   for (const k of ['c', 'p', 't', 'x'] as const) {
     const muc = ds.filter((m) => m.k === k);
     if (!muc.length) continue;
     const xong = doiChuViec(k, muc.map((m) => [m.id, m.moi, userId, m.luc]), luc), ve = muc.filter((m) => xong.has(m.id));
     traLai += ve.length;
-    for (const m of ve) lay.set(m.moi, (lay.get(m.moi) ?? 0) + 1);
     if (k === 't' || k === 'x') { if (ve.length) writeAuditLo(ve.map((m) => ({ actorUserId: actorId, ...NK_CHU[k], entityId: m.id, before: { ownerUserId: m.moi }, after: { ownerUserId: userId, _nguon: 'khôi phục / hoàn tác' } }))); }
     else ghiLichSuCase(ve.filter((m) => m.caseId).map((m) => [m.caseId!, k === 'c' ? 'owner_user_id' : 'pa_performer', k === 'c' ? String(m.moi) : tenCua(m.moi), k === 'c' ? String(userId) : `${tenCua(m.moi)} → ${tenCua(userId)} (khôi phục / hoàn tác)`]), actorId, luc);
   }
@@ -869,10 +867,6 @@ export function traLaiViecNguoiNghi(userId: number, actorId: number, ds: readonl
   }
   goChuongNhanCu(moiLai);
   theoDoiVaiBaoPh({ studentIds: [...veHv] });
-  for (const [u, n] of lay) {
-    if (u === actorId) continue;
-    notify({ nhom: 'viec', userId: u, kind: 'case_giao', title: `${tenCua(userId).replace(/ \(đã xoá\)$/, '')} được trả lại ${n} việc đã chuyển cho bạn (Khôi phục / Hoàn tác trong 15 phút)`, duong: '/cong-viec', dedupKey: `tra_lai_nguoi_nghi:${userId}:${u}:${luc}` });
-  }
   return { traLai, giu: ds.length - traLai };
 }
 

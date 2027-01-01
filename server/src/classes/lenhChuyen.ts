@@ -114,10 +114,11 @@ export function raLenh(p: Principal, v: {
     const maTu = (nguon.programme_code ?? null) as ProgrammeCode | null;
     /* Tập em hợp lệ = đúng em còn ghi danh `active` ở lớp NGUỒN (như `applyTransition`). */
     /* N273 c12 (Q2): ngày vào lớp nguồn — cùng câu, không thêm câu. */
+    const daHuy = new Set<number>();
     const vaoLop = new Map((conn.prepare(
-      `SELECT s.id, substr(e.started_at, 1, 10) AS vao FROM enrollments e JOIN students s ON s.id = e.student_id
+      `SELECT s.id, substr(e.started_at, 1, 10) AS vao, EXISTS (SELECT 1 FROM lenh_chuyen_lop k WHERE k.student_id = s.id AND k.lop_nguon_id = e.class_id AND k.trang_thai = 'huy') AS da_huy FROM enrollments e JOIN students s ON s.id = e.student_id
         WHERE e.class_id = ? AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')}`,
-    ).all(v.lopNguonId) as any[]).map((r) => [r.id as number, (r.vao ?? null) as string | null]));
+    ).all(v.lopNguonId) as any[]).map((r) => { if (r.da_huy) daHuy.add(r.id); return [r.id as number, (r.vao ?? null) as string | null]; }));
     const hopLe = new Set(vaoLop.keys());
     const dongs = [...new Map(v.dongs.map((d) => [d.studentId, d])).values()];
     const daCo = new Map<number, any>();
@@ -274,6 +275,7 @@ export function raLenh(p: Principal, v: {
            han_gvcn = CASE WHEN excluded.han_gvcn IS NULL OR ${DOI_TUAN} THEN excluded.han_gvcn ELSE COALESCE(lenh_chuyen_lop.han_gvcn, excluded.han_gvcn) END,
            loi = NULL, thu_ngay = NULL, sua_luc = excluded.sua_luc, reset_bac = excluded.reset_bac`,
       );
+      mangPhieuCu(v.lopNguonId, hang.flatMap((h) => (daHuy.has(h[0]) && !daSua.has(h[0]) ? [h[0] as number] : [])));
       dongDeXuatCho(hang.map((h) => h[0] as number), p.userId, v.tuYeuCauId);
       const moi = hang.length - daSua.size;
       const theoHuong: Record<string, number> = {};
@@ -311,6 +313,19 @@ export function raLenh(p: Principal, v: {
     }
     return { ok: hang.map((h) => h[0] as number), failed, daChuyen };
   });
+}
+
+/**
+ * Đợt 79c (K5): duyệt lại lần chuyển đã huỷ, cùng lớp cũ và lớp mới: chữ bàn giao của lần huỷ gần nhất (câu từng môn, nhận xét, môn đã bỏ) sang phiếu mới; xác nhận thì không.
+ * Chỉ quyết định vừa tạo có phiếu, và chỉ lần huỷ từ khi HV vào lớp nguồn. TRONG tx của `raLenh`.
+ */
+function mangPhieuCu(lopNguonId: number, sids: readonly number[]): void {
+  if (!sids.length) return;
+  const cap = `WITH m AS MATERIALIZED (SELECT l.id AS moi, (SELECT k.id FROM lenh_chuyen_lop k WHERE k.student_id = l.student_id AND k.trang_thai = 'huy' AND k.lop_nguon_id = l.lop_nguon_id AND k.lop_dich_id = l.lop_dich_id
+      AND k.tao_luc >= COALESCE((SELECT MAX(e.created_at) FROM enrollments e WHERE e.student_id = l.student_id AND e.class_id = l.lop_nguon_id), '') ORDER BY k.id DESC LIMIT 1) AS cu
+    FROM lenh_chuyen_lop l WHERE l.trang_thai = 'cho' AND l.lop_nguon_id = ?1 AND l.han_gvcn IS NOT NULL AND l.student_id IN (SELECT value FROM json_each(?2)))`, ds = JSON.stringify(sids);
+  db().prepare(`${cap} INSERT INTO ban_giao_mon (lenh_id, mon, noi_dung, nguoi_ghi, dien_thay, ghi_luc, lam_lai) SELECT m.moi, b.mon, b.noi_dung, b.nguoi_ghi, b.dien_thay, b.ghi_luc, b.lam_lai FROM m JOIN ban_giao_mon b ON b.lenh_id = m.cu WHERE 1 ON CONFLICT DO NOTHING`).run(lopNguonId, ds);
+  db().prepare(`${cap} UPDATE lenh_chuyen_lop SET nhan_xet_chung = k.nhan_xet_chung, mon_bo = k.mon_bo FROM m JOIN lenh_chuyen_lop k ON k.id = m.cu WHERE lenh_chuyen_lop.id = m.moi`).run(lopNguonId, ds);
 }
 
 /** PR-88 (N295 ㉔, PTA c): "Lưu đè" → nhật ký từng HV: ai lưu đè, quyết định trước đó của ai. `cu` = dòng trước khi ghi. */

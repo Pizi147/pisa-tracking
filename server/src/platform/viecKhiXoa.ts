@@ -71,7 +71,9 @@ function casePaCua(kq: KqChuyen | null): DongViecChuyen[] {
   const pa = kq.ds.filter((m) => m.k === 'p').map((m) => m.moi), moi = kq.ds.filter((m) => m.k === 'n').length;
   const ten = new Map((pa.length ? db().prepare('SELECT id, full_name FROM users WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(pa)) as any[] : []).map((u) => [u.id as number, u.full_name as string]));
   const dem = [...new Set(pa)].map((id) => ({ ai: ten.get(id) ?? O_TRONG, so: pa.filter((x) => x === id).length })).sort((a, b) => b.so - a.so);
-  const den = [{ ai: 'Head làm thay', so: (kq.soCaseGiu ?? 0) - moi }, { ai: 'Chờ người mới', so: moi }].filter((x) => x.so > 0);
+  /* Đợt 79c: Case đã xong kỳ cuối được mời ngay GV của lớp, không phải Head làm thay. */
+  const cho = db().prepare(`SELECT u.full_name AS ai, COUNT(*) AS so FROM viec_han_lan h JOIN users u ON u.id = h.nguoi_moi WHERE h.loai = 'cho_nhan' AND h.viec_id IN (SELECT value FROM json_each(?)) GROUP BY u.id ORDER BY 2 DESC`).all(JSON.stringify(kq.ds.flatMap((m) => (m.k === 'g' ? [m.id] : [])))) as { ai: string; so: number }[];
+  const den = [...cho, { ai: 'Head làm thay', so: (kq.soCaseGiu ?? 0) - moi - cho.reduce((n, d) => n + d.so, 0) }, { ai: 'Chờ người mới', so: moi }].filter((x) => x.so > 0);
   return [{ nhan: 'Case', so: kq.soCaseGiu ?? 0, den }, { nhan: 'PA', so: pa.length, den: dem }].filter((x) => x.so > 0);
 }
 

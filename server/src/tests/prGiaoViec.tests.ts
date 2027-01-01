@@ -850,7 +850,8 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(chu(ia).every((x) => x === a.userId), `E-7: Khôi phục ≤ 15 phút phải trả lại: ${JSON.stringify(chu(ia))}`);
     assert(choNhan(ia.caseId) === null && !hang("SELECT 1 FROM sos_case_history WHERE case_id = ? AND field IN ('owner_user_id', 'pa_performer')", ia.caseId).length,
       'E-7: Case hết chờ nhận, không lịch sử đổi chủ (chưa từng đổi)');
-    assert(hang("SELECT 1 FROM notifications WHERE dedup_key LIKE ?", `tra_lai_nguoi_nghi:${a.userId}:%`).length >= 1, 'E-7: người bị lấy lại việc nhận thông báo');
+    /* Đợt 79c: tin nhận việc chưa đọc thì rút, không thêm tin trả lại (ai đã đọc mới có một tin: 79c-4). */
+    assert(!hang("SELECT 1 FROM notifications WHERE dedup_key LIKE ? OR dedup_key LIKE ?", `tra_lai_nguoi_nghi:${a.userId}:%`, `nguoi_nghi:${a.userId}:%`).length, 'E-7: tin nhận việc chưa đọc phải rút, không tin trả lại');
     assert((() => { try { xoaTK.khoiPhucTaiKhoan(P.admin, a.userId); return 200; } catch (e: any) { return e?.status; } })() === 400, 'E-7: Khôi phục lần hai (đã active) → 400 trong giao dịch');
     /* Gỡ hết vai. */
     const b = taiKhoan('nghi2', 'teacher');

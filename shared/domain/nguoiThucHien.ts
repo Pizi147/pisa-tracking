@@ -11,11 +11,24 @@ import { chuanTieuDe } from './nhapHocVien.ts';
 import { t } from '../i18n/index.ts';
 
 /** Lọc danh sách CÓ SẴN của ô `ChonNguoi` kiểu `ds` (phân công GV, học viên của lớp, lớp — `ChonLop`) theo chữ gõ — không dấu,
- *  bỏ khoảng trắng ("ft101" ra "MB FT 101"), giữ thứ tự. */
-export function locNguoiChon<T extends { ten: string }>(ds: readonly T[], go: string): T[] {
+ *  bỏ khoảng trắng ("ft101" ra "MB FT 101"); ai khớp đúng chữ nhất lên trước, bằng nhau thì giữ thứ tự. */
+export function locNguoiChon<T extends { ten: string; nhom?: string }>(ds: readonly T[], go: string): T[] {
   const gon = (s: string) => chuanTieuDe(s).replace(/ /g, '');
   const q = gon(go);
-  return q ? ds.filter((x) => gon(x.ten).includes(q)) : [...ds];
+  return q ? xepKhop(ds.filter((x) => gon(x.ten).includes(q)), go, (x) => x.ten, (x) => x.nhom) : [...ds];
+}
+/** 0 trọn chữ, đúng dấu · 1 đầu chữ, đúng dấu · 2 trọn chữ, bỏ dấu · 3 đầu chữ, bỏ dấu · 4 khớp giữa chữ. */
+function hangKhop(ten: string, go: string): number {
+  const dau = (s: string) => ` ${s.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim()}`, tron = (s: string) => ` ${chuanTieuDe(s)}`;
+  return [dau, tron].flatMap((f) => [` ${f(ten)} `.includes(`${f(go)} `), f(ten).includes(f(go))]).concat(true).indexOf(true);
+}
+/** Đợt 79c: gõ "Hà Thu" thì "Nguyễn Hà Thu" đứng trên "Hà Thuỳ", "Kha Thu". Nhóm (`nhom`) vẫn liền nhau: nhóm có người khớp nhất lên trước. `ds` đã xếp theo luật của ô. */
+export function xepKhop<T>(ds: readonly T[], go: string, ten: (x: T) => string, nhom: (x: T) => unknown): T[] {
+  if (!go.trim()) return [...ds];
+  const hang = new Map(ds.map((x) => [x, hangKhop(ten(x), go)])), cua = new Map<unknown, number>();
+  for (const x of ds) cua.set(nhom(x), Math.min(cua.get(nhom(x)) ?? 9, hang.get(x)!));
+  const thuTu = [...cua.keys()];
+  return [...ds].sort((a, b) => cua.get(nhom(a))! - cua.get(nhom(b))! || thuTu.indexOf(nhom(a)) - thuTu.indexOf(nhom(b)) || hang.get(a)! - hang.get(b)!);
 }
 
 /** Rời ô gõ mà chưa chọn: chữ gõ khớp ĐÚNG MỘT người → người đó; còn lại → null (xoá chữ gõ, không chọn bừa). */

@@ -9,7 +9,7 @@ import { O_TRONG, ngayTheoGioVN, ngayNgan, gioVnHm } from './display.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { nhomNgayTin, truongTin } from './chuong.ts';
 import { tenMonNgan } from './normal.ts';
-import type { ThongBaoRow } from './duongHoSo.ts';
+import { duongHoSoHocVien, type ThongBaoRow } from './duongHoSo.ts';
 import type { LoaiTinChuong, TinDoc } from './tinChuong.ts';
 
 export type BieuTuongTin = 'cong' | 'xong' | 'a_cong' | 'tam_giac' | 'quay' | 'dong_ho' | 'nguoi' | 'nguoi_bo' | 'dung' | 'lich' | 'bong_bong' | 'thu_muc' | 'doi' | 'tim' | 'tia' | 'hoi';
@@ -22,7 +22,7 @@ export type MauDuoi = 'hom-nay' | 'qua';
 export type CauTin = { dau: { chu: string; dam: boolean }[]; viec: string | null; duoi: { chu: string; mau?: MauDuoi; /** mẩu hạn: hàng chật thì các mẩu khác cắt trước */ han?: true }[]; loiNhan: string | null; bieuTuong: BieuTuongTin; mau: MauTin };
 export type HangTin = { khoa: string; n: TinHien; ten: string; chu: string; luc: string; dau: boolean };
 
-type HvTin = { khoa: string; ten: string; chu?: string; luc?: string | null };
+type HvTin = { khoa: string; ten: string; chu?: string; luc?: string | null; /** Dòng mở chỗ riêng, khác đường của tin. */ duong?: string | null };
 const docThan = (n: TinHien): any => { try { return JSON.parse(n.body ?? '') ?? {}; } catch { return {}; } };
 
 /** HV của một tin: cột `hv` → thân JSON của tin vắng Test / lượt chuyển lớp → HV gắn với tin. Tin cũ không có gì thì rỗng. */
@@ -36,7 +36,11 @@ function hvCua(n: TinHien, homNay?: string): HvTin[] {
     const ds = docThan(n).ds;
     if (Array.isArray(ds)) return ds.map((d: any) => ({ khoa: String(d.sid), ten: d.hv, chu: Object.values(d.tin ?? {}).map((c) => dich(String(c))).join(' · ') }));
   }
-  if (n.hv?.length) return n.hv.map((h) => ({ khoa: String(h.id), ten: h.ten }));
+  if (n.dedup_key?.startsWith('nguoi_nghi:')) {
+    const ds = docThan(n).ds;
+    if (Array.isArray(ds)) return ds.map((d: any, i) => ({ khoa: String(i), ten: dich(d.ten), chu: String(d.chu).split(' · ').map((c) => dich(c)).join(' · '), duong: d.duong }));   // Đợt 79c
+  }
+  if (n.hv?.length) return n.hv.map((h) => ({ khoa: String(h.id), ten: h.ten, ...(n.loai === 'tvv_moi' ? { chu: h.lop ?? '', duong: duongHoSoHocVien(h.id) } : {}) }));   // Đợt 79c: câu "HV mới về bạn" đã ở dòng đầu, mỗi HV chỉ tên và lớp
   return n.student_id && n.ten_hv ? [{ khoa: String(n.student_id), ten: n.ten_hv }] : [];
 }
 
@@ -171,6 +175,7 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
 
   /* N565: tên GV đã nghỉ, lớp nào thiếu đứng ngay hàng dưới, không để tên người xoá tài khoản chiếm chỗ. */
   if (n.kind === 'nghi_chua_nguoi') return ra(nguyen, null, mau_(than));
+  if (n.dedup_key?.startsWith('nguoi_nghi:')) return ra(ai ? t('**{x}** giao bạn', { x: ai }) : t('Việc mới'), nguyen, []);
 
   /* Đợt 71c (K1-L17): Case tự đóng khi HV Tạm dừng; tin gửi trước Đợt 62 ghi "vào Thùng rác". */
   const dong = n.dedup_key?.startsWith('case-tam-dung:') && /^Case (.+?) (đã đóng|vào Thùng rác)(?: · |$)/.exec(n.title ?? '');
@@ -327,7 +332,7 @@ export function hangTrai(d: DongTin, homNay?: string): HangTin[] {
     const viec = d.loai === 'case_dong' ? /Case(?: \S+)?(?= của )/.exec(n.title ?? '')?.[0] ?? '' : tach(n, (n.title ?? '').replace(/^TVV đã báo PH (.)/, (_, c: string) => c.toUpperCase())).viec.replace(`${t('Trao đổi với PH')} · `, '');   // câu đầu dòng đã nói "đã trao đổi với PH"
     const hv = hvCua(n, homNay);
     if (!hv.length) return [{ khoa: `${n.id}:0`, n, ten: viec || dich(n.title ?? ''), chu: lop(n) ?? '', luc: n.created_at, dau: true }];
-    return hv.map((h, i) => ({ khoa: `${n.id}:${i}`, n, ten: h.ten, chu: h.chu ?? noi(viec === h.ten ? null : viec, lop(n)), luc: h.luc ?? n.created_at, dau: i === 0 }));
+    return hv.map((h, i) => ({ khoa: `${n.id}:${i}`, n: h.duong ? { ...n, duong: h.duong } : n, ten: h.ten, chu: h.chu ?? noi(viec === h.ten ? null : viec, lop(n)), luc: h.luc ?? n.created_at, dau: i === 0 }));
   });
 }
 

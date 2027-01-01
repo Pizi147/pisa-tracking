@@ -95,25 +95,26 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
   const chung = daLuu.nay('chung', dto.nhanXetChung ?? '') ?? dto.nhanXetChung ?? '';
   const chuNay = (khoa: string) => { const [sid, m] = khoa.split('|'); return khoa === 'chung' ? chung : gopY(Number(sid), m)?.noiDung ?? ''; };
   const vua = vuaGhi && chuNay(vuaGhi.khoa) === vuaGhi.moi ? vuaGhi : null;
-  /* `vuaLuu` (Hoàn tác): chữ mình vừa lưu; máy chủ thấy khác thì 409, giữ chữ người khác. */
+  /* `vuaLuu`: chữ đã lưu mà ô đang dựa vào (Hoàn tác: chữ mình vừa lưu); máy chủ thấy khác thì 409, giữ chữ người khác. */
   const datGop = async (sid: number, m: string, chu: string, vuaLuu?: string) => {
     const k = `${sid}|${m}`, goc = dto.em.find((e) => e.studentId === sid)?.gopY[m];
     if (chu) await api.put(`/ban-giao-gv/${dto.id}/gop-y`, { studentId: sid, mon: m, noiDung: chu, vuaLuu });
     else if (!(await api.post<{ ok: boolean }>(`/ban-giao-gv/${dto.id}/gop-y/go-chen`, { studentId: sid, mon: m, noiDung: vuaLuu })).ok) throw loiTrung();
     daLuu.dat(k, chu, goc?.noiDung ?? '', goc?.ghiLuc); invalidate('/my-work');
   };
-  const luuGop = (sid: number, m: string) => async (chu: string) => {
+  const luuGop = (sid: number, m: string) => async (chu: string, vuaLuu: string) => {
     const khoa = `${sid}|${m}`, cu = chuNay(khoa);
-    try { await datGop(sid, m, chu); } catch (e) { setVua((v) => (v?.khoa === khoa ? null : v)); throw e; }
+    try { await datGop(sid, m, chu, vuaLuu); } catch (e) { setVua((v) => (v?.khoa === khoa ? null : v)); throw e; }
     setDangGo((x) => (!x[khoa]?.trim() || x[khoa]!.trim() === chu ? { ...x, [khoa]: undefined } : x)); setVua({ khoa, cu, moi: chu });
   };
   const datChung = async (chu: string, vuaLuu?: string) => { await api.put(`/ban-giao-gv/${dto.id}/nhan-xet`, { nhanXetChung: chu, vuaLuu }); daLuu.dat('chung', chu, dto.nhanXetChung ?? ''); };
-  const luuChung = async (chu: string) => { const cu = chung; await datChung(chu); setVua({ khoa: 'chung', cu, moi: chu }); };
+  const luuChung = async (chu: string, vuaLuu: string) => { const cu = chung; await datChung(chu, vuaLuu); setVua({ khoa: 'chung', cu, moi: chu }); };
   const hoanTacO = async () => {
     if (!vua) return;
     const { khoa, cu, moi } = vua, [sid, m] = khoa.split('|');
     try {
       if (khoa === 'chung') await datChung(cu, moi); else await datGop(Number(sid), m, cu, moi);
+      hang.nen.nhan(khoa);
       setDangGo((x) => ({ ...x, [khoa]: undefined })); setVua(null); setLanLui((n) => n + 1);
       if (khoa !== 'chung') toiHvBg(Number(sid));
     } catch (e: any) {
@@ -227,7 +228,7 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
           {moChung && (
             <div className="px-3 pb-3">
               <OGopY key={lanLui} nhan={t('Nhận xét chung cả lớp')} batBuoc={false} giaTri={chung} docThoi={docThoi} rows={2} hang={hang} khoa="chung"
-                onLuu={luuChung} onLui={luiCua('chung')} />
+                onLuu={luuChung} onLui={luiCua('chung')} onLayMoi={reload} />
             </div>
           )}
         </section>}
@@ -252,7 +253,7 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
                     <OGopY key={`${khoa}|${lanLui}`} nhan={c.ten} batBuoc docThoi={docThoi} giaTri={g?.noiDung ?? ''} rows={3}
                       aiGhi={g?.nguoiGhi ? `${g.nguoiGhi}${g.ghiLuc ? ` · ${ngayHan(g.ghiLuc)}` : ''}` : null}
                       placeholder={c.mon === 'gvcn' ? t('Tình hình chung, phụ huynh, ý thức…') : t('HV đang thế nào, cần chú ý gì')}
-                      hang={hang} khoa={khoa} onLuu={luuGop(em.id, c.mon)} onGo={(chu) => setDangGo((x) => ({ ...x, [khoa]: chu }))} onLui={luiCua(khoa)} onTab={cuoi && cho && !em.xacNhan ? () => sangKe(em) : undefined}
+                      hang={hang} khoa={khoa} onLuu={luuGop(em.id, c.mon)} onGo={(chu) => setDangGo((x) => ({ ...x, [khoa]: chu }))} onLui={luiCua(khoa)} onLayMoi={reload} onTab={cuoi && cho && !em.xacNhan ? () => sangKe(em) : undefined}
                       nut={cuoi && coChon && sanXn.includes(em) && <button type="button" className="btn btn-ghost min-h-[44px] sm:min-h-0" onClick={() => void xacNhanNhom([em])} disabled={busy}>{t('Chỉ xác nhận HV này')}</button>} />
                   );
                 })}

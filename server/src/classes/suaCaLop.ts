@@ -7,7 +7,7 @@ import { chanGiaoDichNeuSapHetGio } from '../platform/hanGio.ts';
 import { NGUOI_NK, TEN_NK, voiNguon, writeAudit } from '../platform/audit.ts';
 import { can, laAdminCua, napTruocPhamVi, require_, vaiTaiChiNhanh, vaiVoiEm, type Ctx, type Principal } from '../permissions.ts';
 import { HttpError, badRequest, forbidden, kiemKieuO, loi, loi as loiHttp, notFound, nowIso } from '../util.ts';
-import { chanDoiLienHe, chuanHoaSuaHoSo, docDauVao, docGrammar, dsTvv, kiemTvvCungChiNhanh, updateStudent } from '../students/students.ts';
+import { chanDoiLienHe, chuanHoaSuaHoSo, docDauVao, docGrammar, dsTvv, goDauTvv, kiemTvvCungChiNhanh, updateStudent, type DauTvv } from '../students/students.ts';
 import {
   docDuKienThi, docTargetCua, docTuanBatDau, kiemTuanSauLoTrinhTruoc, duocDoiTarget, loiDoiTarget, reviseTarget, updateCycle,
 } from '../fasttrack/cycles.ts';
@@ -424,11 +424,12 @@ export function luuSuaCaLop(p: Principal, classId: number, input: DauVao & { ide
     const go = new Map<number, number[]>();
     for (const { s, hoSo } of dong) if (hoSo.consultantUserId !== undefined && !hoSo.consultantUserId && s.consultant_user_id) go.set(s.consultant_user_id, [...(go.get(s.consultant_user_id) ?? []), s.id]);
     const ve = [...go].map(([tvv, hv]) => ({ tvv, ids: viecBaoPhTheoLuat(tvv, hv) }));
+    const dauTvv: DauTvv[] = [];
     trongLoTheoDoi(() => { for (const { r, s, c, hoSo, doiTarget, monTom, dauVao } of dong) {
       /* Netlify cắt hàm sau 10 s, bị cắt giữa giao dịch là giữ khoá ghi Turso: sắp hết giờ thì dừng — cả lô cuộn lại, 503 "chưa lưu gì". */
       chanGiaoDichNeuSapHetGio();
       try {
-        if (Object.keys(hoSo).length) updateStudent(p, s.id, { ...hoSo, cu: {} }, roiEmail, true);   // lô đã so từng ô ở `kiemLo`
+        if (Object.keys(hoSo).length) updateStudent(p, s.id, { ...hoSo, cu: {} }, roiEmail, dauTvv);   // lô đã so từng ô ở `kiemLo`
         const ct = { ...(r.startWeek !== undefined ? { startWeek: r.startWeek } : {}), ...(r.examDate !== undefined ? { examDate: r.examDate } : {}) };
         if (Object.keys(ct).length) updateCycle(p, c.id, ct);
         if (doiTarget) reviseTarget(p, c.id, { newTarget: r.target ?? null, reason: lyDo });
@@ -443,6 +444,7 @@ export function luuSuaCaLop(p: Principal, classId: number, input: DauVao & { ide
         throw e;
       }
     }
+    goDauTvv(dauTvv);
     for (const v of ve) veLeadBaoPh(v.ids, { id: v.tvv }, p.userId, 'hv');
     if (dong.some((x) => x.hoSo.consultantUserId && x.hoSo.consultantUserId !== x.s.consultant_user_id)) goTinVeBaoPh();
     });

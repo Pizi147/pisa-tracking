@@ -60,6 +60,33 @@ export function taoOLuu(daLuu: string, gui: (v: string | null) => Promise<string
   };
 }
 
+/** Bản người khác vừa lưu ở ô đang gõ, máy chủ gửi kèm 409 (`giuChuMoi`, cùng dạng với mô tả Case). */
+export type BanKhac = { luc: string | null; moTa: string | null; nhom: { code: string; label: string }[] };
+/**
+ * Đợt 79c: hai người cùng ghi một ô của phiếu. Nhớ chữ máy chủ mà ô đang dựa vào (gửi kèm mỗi lần lưu là `vuaLuu`) và bản người khác vừa lưu.
+ * Có bản đó thì ô không gửi lại (Đóng, rời ô) tới khi người gõ chọn "Lưu đè" (`de`) hay "Lấy bản mới" (`nhan`).
+ */
+export function taoNen() {
+  const nen = new Map<string, string>(), khac = new Map<string, { ban: BanKhac; loi: unknown }>();
+  return {
+    khac: (o: string): BanKhac | null => khac.get(o)?.ban ?? null,
+    /** Bắt đầu gõ: `thay` = chữ đã lưu đang thấy. Phiếu tải lại lúc gõ dở không đổi nền. */
+    go(o: string, thay: string) { if (!nen.has(o)) nen.set(o, thay); },
+    /** Ô đã nhận bản máy chủ (tải lại, Hoàn tác, "Lấy bản mới"). */
+    nhan(o: string) { nen.delete(o); khac.delete(o); },
+    de(o: string) { const x = khac.get(o); if (x) { nen.set(o, x.ban.moTa ?? ''); khac.delete(o); } },
+    /** Gửi chữ `moi`; `goc` = chữ đã lưu của ô, dùng khi ô chưa có nền riêng. */
+    async gui<T>(o: string, goc: string, moi: string, goi: (vuaLuu: string) => Promise<T>): Promise<T> {
+      const cu = khac.get(o);
+      if (cu) throw cu.loi;
+      try { const r = await goi(nen.get(o) ?? goc); nen.set(o, moi); return r; } catch (e: any) {
+        if (e?.status === 409 && Array.isArray(e.details?.nhom)) khac.set(o, { ban: e.details, loi: e });
+        throw e;
+      }
+    },
+  };
+}
+
 /**
  * F01 (audit 03/11): các ô `taoOLuu` của MỘT phiếu (bàn giao): `xong()` chờ mọi lần lưu đang chạy — kể cả ô vừa gỡ khi đổi em / đóng panel;
  * `chuaLuu` giữ chữ của ô lưu lỗi theo khoá ô (mở lại ô đó thì chữ còn; Xác nhận phiếu không chạy bằng bản cũ). `doi`: báo nơi dùng vẽ lại.
@@ -69,6 +96,7 @@ export function taoHangLuu(doi: () => void = () => {}) {
   const chuaLuu = new Map<string, string>();
   return {
     cho,
+    nen: taoNen(),
     chuaLuu,
     daBaoDong: false,
     async xong() { while (cho.size) await Promise.allSettled([...cho]); },

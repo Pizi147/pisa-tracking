@@ -79,7 +79,8 @@ export async function runPrDot76bTests({ check, checkAsync, assert, conn, P }: a
       bang(n.giu(), [x, x, x, x, x, x], 'dựng'); assert(head && head !== n.g && head !== x, 'dựng: Head khác GVCN');
       const kq = bo(x);
       bang(n.giu(), [head, head, head, head, head, null], 'sau khi nghỉ (việc toàn hệ thống không có Head: như nay)');
-      bang(tinNhan(head, x), [`Bạn nhận việc của ${ten(x)}: 1 PA · 1 Case chờ xác nhận nguyên nhân · 1 lần xử lý · 2 việc được giao`], 'tin của Head');
+      /* Đợt 79c: xoá thì Head còn nhận tin lớp thiếu GV nên gom một tin, số việc như hộp chuyển. */
+      bang(tinNhan(head, x).map((t) => t.replace(/Lớp MB D76B-\d+ thiếu GV/, 'lớp thiếu GV')), [`Bạn nhận việc của ${ten(x)}: ${cach === 'xoá tài khoản' ? '1 PA · 2 việc · 1 Case chờ xác nhận nguyên nhân · lớp thiếu GV' : '1 PA · 1 Case chờ xác nhận nguyên nhân · 1 lần xử lý · 2 việc được giao'}`], 'tin của Head');
       bang(tinNhan(n.g, x), [], 'GVCN không có tin');
       (tra as any)(x, kq);
       bang(n.giu(), [x, x, x, x, x, x], 'trả lại'); bang(n.dongGiao(), cu, 'việc giao tay: người giao, lúc giao như trước');

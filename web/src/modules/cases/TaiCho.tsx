@@ -74,10 +74,10 @@ const cauLoiLuu = (loi: string | null | undefined) => {
 export type BanCaseMoi = { luc: string; moTa: string | null; nhom: { code: string; label: string }[] };
 export const xungDotCase = (e: any): BanCaseMoi | null => (e?.status === 409 && Array.isArray(e.details?.nhom) ? e.details : null);
 /** Hai người cùng sửa một Case: chữ đang lưu hiện ngay dưới ô, chữ đang gõ giữ nguyên, người dùng tự chọn. */
-export function XungDotCase({ ban, onDe, onLay }: { ban: BanCaseMoi; onDe: () => void; onLay: () => void }) {
+export function XungDotCase({ ban, onDe, onLay }: { ban: Omit<BanCaseMoi, 'luc'> & { luc: string | null }; onDe: () => void; onLay: () => void }) {
   return (
     <div role="alert" className="grid gap-1.5 text-[13px]">
-      <span className="tt-luu loi">⚠ {t('Có người vừa lưu lúc {luc}', { luc: gioVnHm(ban.luc) })}</span>
+      <span className="tt-luu loi">⚠ {ban.luc ? t('Có người vừa lưu lúc {luc}', { luc: gioVnHm(ban.luc) }) : t('Ô này vừa có người sửa')}</span>
       {ban.nhom.length > 0 && <span className="text-dim">{ban.nhom.map((x) => dich(x.label)).join(' · ')}</span>}
       {ban.moTa && <span className="whitespace-pre-line break-words text-sm text-slate-300">{ban.moTa}</span>}
       <span className="flex flex-wrap gap-2">

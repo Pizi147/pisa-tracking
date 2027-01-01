@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { DS_JSON, db, tx } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { cauHinhThu } from '../moiTruong.ts';
-import { VAI_LEAD_TVV, ENTRY_SKILLS, PERMISSIONS, duocCapRieng, lyDoCamCapRieng, roleLabel, ROLE_LABEL, VAI_CN_TUY_CHON, VAI_DANG_KY, docSoDienThoai } from '../../../shared/domain/index.ts';
+import { VAI_LEAD_TVV, ENTRY_SKILLS, PERMISSIONS, duocCapRieng, lyDoCamCapRieng, roleLabel, type XemChuyen, ROLE_LABEL, VAI_CN_TUY_CHON, VAI_DANG_KY, docSoDienThoai } from '../../../shared/domain/index.ts';
 import { HttpError, badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso, padCode } from '../util.ts';
 import { laNgonNgu } from '../../../shared/i18n/index.ts';
 import { COT_PRINCIPAL, laGvSpeaking, principalTuDong, require_, type Principal } from '../permissions.ts';
@@ -12,7 +12,8 @@ import { dungMa, guiMa, kiemMa, thuMa } from './maXacNhan.ts';
 import { daXacNhan, voiXacNhan } from './nguCanhRequest.ts';
 import { lopSeThieu, xemViecKhiXoa } from './viecKhiXoa.ts';
 import type { ChonNghi } from './xoaTaiKhoan.ts';
-import { apChia, traChia, type DaChia } from './chiaNghi.ts';
+import { apChia, traChia, xemChuyen, type DaChia } from './chiaNghi.ts';
+import { CHUA_CHIA, gomTinChuyen, mocTin, thuTinChuyen } from './tinNghi.ts';
 import { baoLopMatGv, goBaoLopCoLaiGv, goBaoLopMatGv } from '../classes/lienPhongBan.ts';
 import { goTinVeBaoPh, veLeadBaoPh, veLeadMoi, viecBaoPhTheoLuat } from '../yThuc/baoPhTvv.ts';
 import { KHONG_TVV_SQL } from '../worklist/nguoiNhan.ts';
@@ -486,8 +487,8 @@ export function setRoles(p: Principal, userId: number, roles: { role: string; br
   const matGv = [...new Set(cu.filter((g) => DUNG_LOP.has(g.key) && g.code).map((g) => g.code!))].filter((c) => !roles.some((r) => DUNG_LOP.has(r.role) && r.branches.includes(c)));
   const coGv = [...new Set(roles.filter((r) => DUNG_LOP.has(r.role)).flatMap((r) => r.branches))].filter((c) => !cu.some((g) => DUNG_LOP.has(g.key) && g.code === c));
   const vaiTruoc = [...cu.reduce((m, g) => m.set(g.key, [...(m.get(g.key) ?? []), ...(g.code ? [g.code] : [])]), new Map<string, string[]>())].map(([role, branches]) => ({ role, branches }));
-  const doi = () => {
-    const da = o.chia ? apChia(p, userId, o.chia, o.baoDoi !== false, true, roles) : null;   // Đợt 77e: phần đã chọn người nhận ghi trước khi gỡ vai
+  const doi = (xem: XemChuyen | null = null) => {
+    const moc = xem && mocTin(), da = o.chia ? apChia(p, userId, o.chia, o.baoDoi !== false, true, roles) : null;   // Đợt 77e: phần đã chọn người nhận ghi trước khi gỡ vai
     const viecPh = viecBaoPhTheoLuat(userId);   // đọc trước khi gỡ vai
     conn.prepare("UPDATE user_roles SET status = 'ended' WHERE user_id = ? AND status = 'active'").run(userId);
     for (const r of roles) grantRole(conn, userId, r.role, r.branches ?? []);
@@ -517,6 +518,7 @@ export function setRoles(p: Principal, userId: number, roles: { role: string; br
       before: { roles: vaiTruoc },
       after: { note: roles.map((r) => `${r.role}:${(r.branches ?? []).join('/') || 'toàn hệ thống'}`).join(' · ') || 'gỡ hết vai', ...(chuyen ? { chuyen } : {}), ...(doiGv.length ? { doiGv } : {}), ...(da ? { chia: da } : {}) },
     });
+    if (xem && moc) gomTinChuyen(xem, o.chia ?? CHUA_CHIA, moc, nhatKyId);
     return { ok: true, nhatKyId, chuyen, ...(da ? { dem: da.dem } : {}) };   // E-5: web báo số đã chuyển · E-4: `nhatKyId` cho Hoàn tác
   };
   /* Đợt 71k (L2-L04): có vai ở một chi nhánh bị gỡ mà HV mất TVV hoặc việc đổi người → hỏi trước, kèm đúng bảng "việc này sang ai" của hộp Xoá (N565); chưa đồng ý thì chưa ghi gì. */
@@ -530,7 +532,7 @@ export function setRoles(p: Principal, userId: number, roles: { role: string; br
       throw loi(409, CAU_DOI_VAI, { hv, viec: xem.tong, n }, { canXacNhan: true, ma: CAU_DOI_VAI, nut: 'Vẫn lưu', viec: { hv, ...xem, lopMat: matGv.length > 0 && !!conn.prepare(`SELECT 1 FROM branches WHERE id IN (${DS_JSON}) AND code IN (${DS_JSON})`).get(JSON.stringify(lopSeThieu(userId).map((l) => l.cn)), JSON.stringify(matGv)) } });
     }
   }
-  return tx(doi);
+  return tx(() => doi(matVai ? xemChuyen(p, userId, { cua: 'vai', roles }) : null));   // Đợt 79c: mỗi người nhận một tin
 }
 
 /**
@@ -547,17 +549,18 @@ export function hoanTacDoiVai(p: Principal, userId: number, nhatKyId: unknown): 
   if (nk.actor_user_id !== p.userId) throw forbidden('Chỉ người đổi vai hoàn tác được lần đổi này.');
   if (Date.now() - Date.parse(nk.created_at) > HOAN_TAC_PHUT_NGUOI_NGHI * 60_000) throw conflict(`Đã quá ${HOAN_TAC_PHUT_NGUOI_NGHI} phút — cấp lại vai ở Sửa tài khoản, việc đã chuyển đổi lại ở từng Case.`);
   const truoc = (JSON.parse(nk.before_json ?? '{}').roles ?? []) as { role: string; branches: string[] }[];
-  const sau = JSON.parse(nk.after_json ?? '{}') as { chuyen?: { ds?: MucChuyen[] }; doiGv?: number[]; chia?: DaChia }, ds = sau.chuyen?.ds ?? [];
+  const sau = JSON.parse(nk.after_json ?? '{}') as { chuyen?: { luc?: string; ds?: MucChuyen[] }; doiGv?: number[]; chia?: DaChia }, ds = sau.chuyen?.ds ?? [];
   return tx(() => {
     if (conn.prepare("SELECT 1 AS x FROM audit_logs WHERE entity_type = 'users' AND action = 'user_roles_hoan_tac' AND entity_id = ? AND json_extract(after_json, '$.nhatKyId') = ? LIMIT 1").get(userId, id)) throw badRequest('Lần đổi vai này đã hoàn tác rồi.');
     /* Vai đã đổi tiếp sau lần này (hoặc một Hoàn tác khác) → cấp lại vai cũ sẽ ghi đè lần đổi mới hơn. */
     if (conn.prepare("SELECT 1 AS x FROM audit_logs WHERE entity_type = 'users' AND action = 'user_roles_set' AND entity_id = ? AND id > ? LIMIT 1").get(userId, id)) throw conflict('Vai đã đổi tiếp — sửa ở Sửa tài khoản');
     /* Cấp lại vai cũ có thể tự nó chuyển việc (vd lần đổi đó đã THÊM chi nhánh) — Quản trị đã bấm Hoàn tác nên không hỏi lại; trả `nhatKyIdMoi` + `chuyenMoi` để web nêu và cho Hoàn tác tiếp. */
-    const lai = voiXacNhan(() => setRoles(p, userId, truoc)) as { nhatKyId?: number; chuyen?: ReturnType<typeof chuyenViecNguoiNghi> };
+    const moc = mocTin(), lai = voiXacNhan(() => setRoles(p, userId, truoc)) as { nhatKyId?: number; chuyen?: ReturnType<typeof chuyenViecNguoiNghi> };
     const r = traLaiViecNguoiNghi(userId, p.userId, ds);
     goBaoLopMatGv(sau.doiGv, p.userId);
     const c = sau.chia ? traChia(p, userId, sau.chia) : null, giuLai = { giuHv: c?.giuHv ?? 0, giuLop: c?.giuLop ?? [], cau: c?.cau ?? [] };   // Đợt 77e: HV, lớp đã đổi tiếp nên giữ, web báo
     goTinVeBaoPh();
+    thuTinChuyen(p.userId, { id: userId, ten: (conn.prepare('SELECT full_name AS ten FROM users WHERE id = ?').get(userId) as { ten: string }).ten }, id, moc, sau.chuyen?.luc ?? ds[0]?.luc, sau.chia);
     writeAudit({ actorUserId: p.userId, action: 'user_roles_hoan_tac', entityType: 'users', entityId: userId, after: { nhatKyId: id, ...r, ...giuLai } });
     return { ok: true as const, ...r, ...giuLai, nhatKyIdMoi: lai.chuyen ? lai.nhatKyId ?? null : null, chuyenMoi: lai.chuyen ?? null };
   });
