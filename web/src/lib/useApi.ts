@@ -113,7 +113,7 @@ export function henTaiLaiKhiCu(taiLai: () => void, choMs = 60_000, hetMs = Numbe
 
 /** Đợt 28c: phiên lúc mở app / đổi người — kèm số chờ duyệt và chi nhánh. */
 export const DUONG_PHIEN_KEM = '/demo/session?kem=1';
-/** Đợt 86: các GET nhỏ hỏi trong cùng một lượt vẽ đi chung một `GET /gop`; một đường thì gọi lẻ như cũ. Cả lời gọi gộp lỗi thì từng đường tự gọi lẻ. */
+/** Đợt 86: các GET nhỏ hỏi trong cùng một lượt vẽ đi chung một `GET /gop`; một đường thì gọi lẻ như cũ. Cả lời gọi gộp lỗi hoặc trả thiếu thì từng đường tự gọi lẻ. */
 let choGop: { path: string; ok: (d: any) => void; loi: (e: unknown) => void }[] = [];
 export function goiGop<T>(path: string): Promise<T> {
   return new Promise<T>((ok, loi) => { if (choGop.push({ path, ok, loi }) === 1) queueMicrotask(guiGop); });
@@ -123,10 +123,10 @@ function guiGop(): void {
   if (choGop.length) guiGop();
   const le = () => ds.forEach((x) => api.get(x.path).then(x.ok, x.loi));
   if (ds.length === 1) { le(); return; }
-  api.get<{ status: number; data?: unknown; details?: unknown }[]>(duongGop(ds.map((x) => x.path))).then((ra) => ds.forEach((x, i) => {
+  api.get<{ status: number; data?: unknown; details?: unknown }[]>(duongGop(ds.map((x) => x.path))).then((ra) => (ra?.length !== ds.length ? le() : ds.forEach((x, i) => {
     const r = ra[i];
     if (r.status === 200) x.ok(r.data); else x.loi(new ApiError(r.status, cauLoi(r.status, r), r.details));
-  }), le);
+  })), le);
 }
 /**
  * Đợt 28c: phản hồi mang `kem` = { đường: câu trả lời của GET đó } → nạp vào bản nhớ như thể vừa gọi các đường ấy, rồi gỡ khỏi dữ liệu. Bỏ phần kèm nếu

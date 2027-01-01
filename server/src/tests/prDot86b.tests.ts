@@ -97,6 +97,11 @@ export async function runPrDot86bTests(t: YThucTestKit) {
       moi();
       dap = (u) => (u.startsWith('/gop') ? [500, {}] : [200, u]);
       assert(s(await Promise.all([ua.getChung(B), ua.getChung(T)])) === s([B, T]) && url.length === 3, s(url));
+      for (const hong of [null, {}, [{ status: 200, data: 'b' }]]) {   // trả thiếu, sai dạng: không được chờ mãi
+        moi();
+        dap = (u) => [200, u.startsWith('/gop') ? hong : u];
+        assert(s(await Promise.all([ua.getChung(B), ua.getChung(T)])) === s([B, T]) && url.length === 3, `${s(hong)}: ${s(url)}`);
+      }
     });
     await checkAsync('GOP-6 · web: mở việc thì hỏi luôn bình luận của nó trong một lời gọi; lưu xong tải lại việc thì không hỏi lại bình luận', async () => {
       for (const [v, bl] of [['/giao-viec/bao_ph/7', '/binh-luan/bao_ph/7'], ['/mgmt-tasks/7', '/binh-luan/van_hanh/7']]) {
