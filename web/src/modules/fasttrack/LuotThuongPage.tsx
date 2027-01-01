@@ -215,7 +215,7 @@ export function LuotThuong({ id, kn: knUrl, onDoiLuot, panel }: { id: number; /*
             <span className="text-dim">{t('% tổng')}</span>{soTong}
             {trenMon && <span className="text-dim">{trenMon}</span>}
             {d.passThreshold > 0 && <span className="text-dim">{t('Đạt từ')} <b className="font-semibold tabular-nums text-slate-100">{chuPhanTram(d.passThreshold * 100)}</b></span>}
-            {ketQua}
+            {(huy || r.result.scored > 0 || r.overdue || r.chip || !!r.result.daHuy?.length) && ketQua}
           </div>
         </>
       ) : <>
@@ -414,7 +414,7 @@ function DongMon({ trongPanel, d, k, homNay, chiDoc, hep, luu, mo, thaoTac, case
   const tt: { chu: string; kind: 'done' | 'idle' | 'doing' | 'waiting'; title?: string } = coDiem ? { chu: t('Đã có điểm'), kind: 'done' }
     : s.khongDuThi ? { chu: t('Đã huỷ'), kind: 'idle', title: t('Đã huỷ · không thi') }
     : dung ? { chu: chuDung!, kind: s.progress === 'absent' ? 'waiting' : 'idle' }
-    : s.progress === 'upcoming' ? { chu: t('Làm bài {tuan}', { tuan: s.weekStart ? tuanLich(s.weekStart, homNay) : O_TRONG }), kind: 'waiting' }
+    : s.progress === 'upcoming' ? { chu: trongPanel ? t('Chưa thi') : t('Làm bài {tuan}', { tuan: s.weekStart ? tuanLich(s.weekStart, homNay) : O_TRONG }), kind: 'waiting' }
     : { chu: t('Chờ điểm'), kind: 'doing' };
   const han = !coDiem && !dung && !s.khongDuThi && s.deadline ? (quaHan ?? t('hạn {ngay}', { ngay: ngay(s.deadline, homNay) })) : null;
   const cs = r.cases.filter((c) => c.skill === k);
