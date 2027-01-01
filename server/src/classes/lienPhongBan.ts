@@ -39,7 +39,7 @@ import { leadTvvCua, tvvConVai } from '../worklist/viecTvv.ts';
 import { adminDaBiet, adminSeGiaoChuyen, dongBoAdminChuyen, dongBoAdminDoi, noiDungChuyen, type LanChuyen, type LenhAdmin } from '../worklist/viecAdmin.ts';
 import { botTinBaoPh, chotLeadBaoPh, suaTinBaoPh } from '../yThuc/baoPhTvv.ts';
 import { datTheoCon, docViecChinh, dongBoViecChinh, dungViecChinh, docBuocMo, hanBuocMo, moLaiViecChinh, taoViecChinh, tinLenhMoViecChinh, type BuocMo, type DongChinh } from '../worklist/tuyenChinh.ts';
-import { GVCN_NGUON_NT, HL_NHAN_TIN, baoTheoDoi, docViec, ghiLamThay, ghiLan, laLeadBpxl, macDinhNhanTin, theoDoiVaiBaoPh, vaiQuanLyLam, xemGiaoViec, type KhoiGiaoViec } from '../worklist/giaoViec.ts';
+import { GVCN_NGUON_NT, HL_NHAN_TIN, baoTheoDoi, docViec, ghiLamThay, ghiLan, goTinRutLai, laLeadBpxl, macDinhNhanTin, theoDoiVaiBaoPh, vaiQuanLyLam, xemGiaoViec, type KhoiGiaoViec } from '../worklist/giaoViec.ts';
 
 export const LOAI_NHAN_TIN = ['chuyen_lop', 'doi_gv'] as const;
 export type LoaiNhanTin = (typeof LOAI_NHAN_TIN)[number];
@@ -1337,6 +1337,7 @@ export function moLaiNhanTin(p: Principal, id: number, o: { traVe?: boolean } = 
     if (!db().prepare(`UPDATE viec_nhan_tin SET trang_thai = 'mo', xong_boi = NULL, xong_luc = NULL WHERE id = ? AND trang_thai = 'xong'`).run(id).changes) throw conflict('Việc vừa được cập nhật — mở lại.');
     ghiLan('nhan_tin', id, 'mo_lai', v.row.xong_boi ?? null, null, p.userId);
     boNguoiLucXong(`nhan_tin:${id}`);   // XM-2
+    goTinRutLai(`gv:nhan_tin:${id}:xong`);
     writeAudit({ actorUserId: p.userId, action: 'nhan_tin.mo_lai', entityType: 'viec_nhan_tin', entityId: id, entityLabel: v.tieuDe, before: { trangThai: 'xong' }, after: { trangThai: 'mo' } });
     dongBoViecChinh({ nhanTin: [id] , boi: p.userId });   // S3 D1
   });

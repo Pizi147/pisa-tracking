@@ -145,7 +145,7 @@ export function chayCoChup<T>(conn: any, ds: readonly DongChup[], fn: () => T): 
 const SO_PHU = /^(viec_(theo_doi|giao_lan|han_lan|mo_ta|ten|ket_qua|khan|binh_luan)|task_\w+|notifications)$/;
 
 /** Câu đọc của `chupKhac` trước thao tác, để khai cho `docKhiMo`. */
-export const docChupKhac = (conn: any, d: DongChup): Dong[] => conn.prepare(`SELECT rowid AS __r, * FROM ${d.bang} WHERE ${loc(d.bang, d.dk)}`).all(...d.args) as Dong[];
+export const docChupKhac = (conn: any, d: DongChup): Dong[] => conn.prepare(CHUP(d.bang, d.dk)).all(...d.args) as Dong[];
 /**
  * N279 ⑦: như `chayCoChup` nhưng tự SO trước | sau thay vì khai từng kiểu ghi — dùng khi `fn` đi nhiều đường (Huỷ quyết định: mỗi loại một đường đảo). Mỗi nhóm hai câu đọc:
  * dòng đổi → "sửa", dòng mất → "xoá", dòng mới → "thêm" (nhóm khai `sua` thì không tính dòng mới). Điều kiện `dk` phải BỀN qua `fn` (theo khoá, không theo trạng thái) — dòng
@@ -171,9 +171,11 @@ export function chupKhac<T>(conn: any, ds: readonly DongChup[], fn: () => T): { 
     const laDong = (r: Dong) => (bang === 'notifications' ? r.dedup_key : bang === 'viec_theo_doi' ? `${r.loai}|${r.ref_id}|${r.user_id}` : null);
     const thay = new Set(het.filter((r) => nay.has(r.__r) && laDong(nay.get(r.__r)!) !== laDong(r)).map((r) => r.__r));
     for (const r of thay) { moi.set(r, nay.get(r)!); nay.delete(r); }
-    tao.push({ k: 'tao', bang, truoc: [...moi.values()], sau: [] });
-    sua.push({ k: 'sua', bang, truoc: het.filter((r) => nay.has(r.__r) && JSON.stringify(r) !== JSON.stringify(nay.get(r.__r))), sau: [] });
-    xoa.push({ k: 'xoa', bang, truoc: het.filter((r) => !nay.has(r.__r)), sau: [] });
+    /* Kèm sẵn "sau" (vừa đọc ở trên): nơi gọi không ghi gì thêm thì lưu `daChot`, khỏi đọc lại; không thì `chot` ghi đè. */
+    const doi = het.filter((r) => nay.has(r.__r) && JSON.stringify(r) !== JSON.stringify(nay.get(r.__r))), mat = het.filter((r) => !nay.has(r.__r));
+    tao.push({ k: 'tao', bang, truoc: [...moi.values()], sau: [...moi.values()] });
+    sua.push({ k: 'sua', bang, truoc: doi, sau: doi.map((r) => nay.get(r.__r)!) });
+    xoa.push({ k: 'xoa', bang, truoc: mat, sau: mat.map((r) => ({ __r: r.__r, __mat: 1 })) });
   }
   const g = new GhiDao(conn);
   /* N434: việc chính SOS (`viec_sos_cha`) chèn lại TRƯỚC khi trả các bước — bước về "đã bỏ / xong" thì trigger tự khép sinh đúng dòng đó, trùng khoá. */
@@ -305,11 +307,13 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
       continue;
     }
     if (m.k === 'xoa') {
+      const idMoi = ID_TU_DO.has(m.bang);   // dòng y hệt đã có người thêm lại thì giữ dòng đó
+      const co = new Set<unknown>(idMoi ? docTheoRowid(conn, m.bang, m.truoc.map((d) => d.__r)).keys() : []);   // số đã có người dùng, kể cả dòng vừa chèn lại nhận số mới
       for (const d of m.truoc) {
-        const idMoi = ID_TU_DO.has(m.bang);   // dòng y hệt đã có người thêm lại thì giữ dòng đó
-        const trung = idMoi && !!conn.prepare(`SELECT 1 FROM ${m.bang} WHERE rowid = ?`).get(d.__r);
+        const trung = co.has(d.__r);
         const cot = Object.keys(d).filter((c) => c !== '__r' && !(trung && c === 'id'));
-        conn.prepare(`INSERT${idMoi ? ' OR IGNORE' : ''} INTO ${m.bang} (${cot.join(', ')}) VALUES (${cot.map(() => '?').join(', ')})`).run(...cot.map((c) => d[c]));
+        const r = conn.prepare(`INSERT${idMoi ? ' OR IGNORE' : ''} INTO ${m.bang} (${cot.join(', ')}) VALUES (${cot.map(() => '?').join(', ')})`).run(...cot.map((c) => d[c]));
+        if (trung) co.add(Number(r.lastInsertRowid));
       }
       continue;
     }

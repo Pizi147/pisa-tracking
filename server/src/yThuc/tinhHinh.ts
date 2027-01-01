@@ -21,7 +21,7 @@ import { activeClassOf, canManageDiscipline, giuQuanYThuc, gvcnCuaEm, requireRec
 import { CHI_NHANH_EM, chotLeadBaoPh, coTheGhi } from './baoPhTvv.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { ROI_LOP_SQL, nguoiGiuGoc } from '../cases/lucHan.ts';
-import { baoTheoDoi, chenTheoDoi, conLam, docTheoDoiLo, docViec, donViec, ghiLan, macDinhNhanTin, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
+import { baoTheoDoi, chenTheoDoi, conLam, docTheoDoiLo, docViec, donViec, ghiLan, goTinRutLai, macDinhNhanTin, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
 import type { WorkItem } from '../worklist/mywork.ts';
 
@@ -296,6 +296,8 @@ export function moLaiTinhHinh(p: Principal, id: number): { ok: true; giuViec: bo
     db().prepare(`UPDATE tinh_hinh_hoc_tap SET trang_thai = 'mo' WHERE id = ? AND trang_thai = 'xong'`).run(id);
     ghiLan('tinh_hinh', id, 'mo_lai', null, null, p.userId);
     boNguoiLucXong(`yt_hoi_tinh_hinh:${id}`);   // XM-2
+    goTinRutLai(`gv:tinh_hinh:${id}:ket_qua`);
+    db().prepare('DELETE FROM notifications WHERE read_at IS NULL AND dedup_key = ?').run(`tinh-hinh-tra-loi:${id}`);
     writeAudit({ actorUserId: p.userId, action: 'tinh_hinh.mo_lai', entityType: 'tinh_hinh_hoc_tap', entityId: id, entityLabel: `${r.student_code} · tình hình học tập` });
     return { ok: true as const, giuViec: goBaoPhTinhHinh(r) };
   });
