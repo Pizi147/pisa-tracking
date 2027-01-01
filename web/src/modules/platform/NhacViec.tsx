@@ -107,7 +107,8 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
   const { homNay, gioNay } = useNgayNghiepVu();
   const chia = useMemo(() => chiaNhacViec((dong ?? []) as Dong[], homNay, gioNay), [dong, homNay, gioNay]);
   const duyet = { nay: nav?.workApprove ? dem?.homNay ?? 0 : 0, muon: nav?.workApprove ? dem?.quaHan ?? 0 : 0, toi: nav?.workApprove ? dem?.toi ?? 0 : 0 };
-  const tong = chia.n + duyet.nay + duyet.muon;
+  /* Đợt 80a câu 1: nút ghi số việc như menu Công việc; thẻ chờ duyệt đứng ở số riêng, như tab Chờ duyệt. */
+  const tong = chia.n, choDuyet = nav?.workApprove ? dem?.cho ?? 0 : 0;
   const muc = useMemo(() => {
     const ra: Record<MucNhacViec, Dong[]> = { nay: [...chia.nay], muon: [...chia.muon], toi: [...chia.toi] };
     const con = new Set(MUC_NHAC_VIEC.flatMap((m) => ra[m]).map((x) => x.key));
@@ -197,7 +198,8 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
 
   if (!nav?.work || !dong) return null;
   const muon = so('muon'), daXong = new Set(xong.keys());
-  const sr = tong ? t('Nhắc việc, {n} việc', { n: tong }) + (muon ? `, ${t('{n} quá hạn', { n: muon })}` : '') : t('Nhắc việc, không có việc gấp');
+  const viecMuon = muon - duyet.muon, chuDuyet = choDuyet ? t('{n} chờ duyệt', { n: choDuyet }) : '';
+  const sr = [tong ? t('Nhắc việc, {n} việc', { n: tong }) : t('Nhắc việc, không có việc gấp'), viecMuon > 0 && t('{n} quá hạn', { n: viecMuon }), chuDuyet].filter(Boolean).join(', ');
   const soTab: Record<Tab, number> = { qt: so('nay') + muon + so('toi'), nay: so('nay'), muon };
   /* Quan trọng = ba mục có đầu mục (mục rỗng ẩn); Hôm nay / Muộn = đúng mục đó, không đầu mục. */
   const hien = (tab === 'qt' ? MUC_NHAC_VIEC : [tab]).filter((m) => muc[m].length || duyet[m]);
@@ -217,10 +219,11 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
           <button type="button" className="tbc-vuong" aria-label={t('Đóng')} title={t('Đóng')} onClick={() => setPu(null)}><Ic d={IC_DONG} /></button>
         </div>
       )}
-      <button ref={nut} type="button" className="nv-nut" aria-expanded={mo} aria-haspopup="dialog" aria-label={sr} title={t('Nhắc việc')}
+      <button ref={nut} type="button" className="nv-nut" aria-expanded={mo} aria-haspopup="dialog" aria-label={sr} title={[t('Nhắc việc'), chuDuyet].filter(Boolean).join(' · ')}
         onClick={() => (mo ? dongHop() : moHop())}>
         <Ic d={IC_NV} vb={20} />
-        {tong > 0 && <span className={`nv-so${muon ? ' do' : ''}`} aria-hidden>{tong}</span>}
+        {tong > 0 && <span className={`nv-so${viecMuon > 0 ? ' do' : ''}`} aria-hidden>{tong}</span>}
+        {choDuyet > 0 && <span className={`nv-so duyet${duyet.muon ? ' do' : ''}`} aria-hidden>{choDuyet}</span>}
       </button>
       {/* < 768: tấm đáy có lớp phủ tối (mockup ⑨); bấm lớp phủ = đóng. ≥ 768 lớp phủ ẩn (CSS) — hộp không che trang. */}
       {mo && !viec && <div className="nv-phu" aria-hidden onClick={() => dongHop(false)} />}

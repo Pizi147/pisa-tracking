@@ -8,6 +8,7 @@ import { DS_JSON, db } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { COT_LOAI, cotLoai, notifyLo, tinDayViec } from './audit.ts';
 import { choDay } from './dayTin.ts';
+import { duoiPhieuBanGiao } from '../classes/banGiao.ts';
 import { nhanNhomViec } from '../worklist/mywork.ts';
 
 type Dong = { ten: string; chu: string; duong: string | null };
@@ -24,6 +25,12 @@ export function gomTinChuyen(xem: XemChuyen, chia: Chia, moc: MocTin, nhatKy: nu
   const conn = db(), theo = new Map<number, TinLe[]>();
   for (const n of conn.prepare(`SELECT n.id, n.user_id AS u, u.full_name AS ten, n.title, n.body, n.dedup_key AS k, n.duong, n.entity_id, n.hv, COALESCE(sc.student_id, a.student_id) AS sid FROM notifications n JOIN users u ON u.id = n.user_id
       LEFT JOIN sos_cases sc ON n.entity_type = 'sos_case' AND sc.id = n.entity_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE n.id > ? AND n.created_at >= ? AND n.user_id != ? ORDER BY n.id`).all(moc.id, moc.luc, xem.id) as TinLe[]) (theo.get(n.u) ?? theo.set(n.u, []).get(n.u)!).push(n);
+  /* Đợt 80a câu 16: lúc tin nhận lớp sinh ra, GVCN cũ còn vai nên phiếu bàn giao chưa về GVCN mới; đọc lại ở đây, cả khi người nhận chỉ có một tin. */
+  for (const n of [...theo.values()].flat()) {
+    if (!n.k.startsWith('phan_cong_moi:') || !/ · GVCN\b/.test(n.title) || n.title.includes(' phiếu bàn giao, ')) continue;
+    const them = duoiPhieuBanGiao(n.u, n.entity_id!);
+    if (them) { n.title += them; conn.prepare('UPDATE notifications SET title = ? WHERE id = ?').run(n.title, n.id); }
+  }
   const gom = [...theo].filter(([, ds]) => ds.length > 1);
   if (!gom.length) return;
   const viec = tinhViec(xem, chia), soViec = viecTheoTen(viec), tenHv = new Map(xem.lopHv.flatMap((l) => l.em.map((e) => [e.id, { ten: e.ten, lop: l.code }] as const))), luc = nowIso(), khoa = khoaGom(xem.id, nhatKy);

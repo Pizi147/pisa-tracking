@@ -1223,17 +1223,21 @@ export function kiemXemTuyen(p: Principal, k: KhoaTuyen): Tuyen['em'] {
 export const dungTuyen = (p: Principal, k: KhoaTuyen): Tuyen => motTuyen(p, tuyenXem(p, k));
 /**
  * `GET /tuyen/:loai/:khoa`: như `dungTuyen`, thêm N566, N569 (chủ SP 30/12): người đang giữ việc "GVCN nhận thông tin", "Admin nhận thông tin" của ĐÚNG lần chuyển lớp này mà không xem được tuyến → tiến trình rút gọn.
+ * N596 ⑰: GVCN ĐANG phụ trách một lớp đến của lần chuyển đó cũng vậy.
  * CHỈ đường đọc này: mở việc của bước (`tuyenXem`), theo dõi, bình luận, tệp vẫn theo cổng cũ.
  */
 export function xemTuyen(p: Principal, k: KhoaTuyen): Tuyen {
   const t = themViecCon(dungLo([k]), p.userId)[0];
   if (t && xemKhung(p, t)) return motTuyen(p, t);
-  if (t && giuNhanThongTin(p, k)) return tienTrinh(p, t);
+  if (t && (giuNhanThongTin(p, k) || laGvcnLopDen(p, k))) return tienTrinh(p, t);
   throw notFound(KHONG_XEM_TUYEN);
 }
 /** Quyền theo việc đang giao: giao cho người khác, hết vai là hết. */
 const giuNhanThongTin = (p: Principal, k: KhoaTuyen): boolean => k.loai === 'chuyen_lop_lo' && conVaiO(p) && !!db().prepare(`SELECT 1 FROM tasks c JOIN tasks t ON t.id = c.parent_task_id
     WHERE c.assignee_user_id = ? AND c.source_type = 'tuyen' AND (c.title LIKE '${DAU_GVCN}%' OR c.title LIKE '${DAU_ADMIN}%' AND c.progress != 'stopped') AND t.tuyen_loai = 'chuyen_lop' AND t.tuyen_khoa IN ${LO_LENH_SQL('?')} LIMIT 1`).get(p.userId, Number(k.khoa));
+/** N596 ⑰: đang là GVCN (phân công còn hiệu lực hôm nay, còn vai) của lớp đến ở một lệnh chưa huỷ trong lần chuyển; thôi GVCN là hết. */
+const laGvcnLopDen = (p: Principal, k: KhoaTuyen): boolean => k.loai === 'chuyen_lop_lo' && conVaiO(p) && !!db().prepare(`SELECT 1 FROM lenh_chuyen_lop l JOIN teacher_assignments t ON t.class_id = l.lop_dich_id
+    WHERE l.id IN ${LO_LENH_SQL('?')} AND l.trang_thai != 'huy' AND t.user_id = ? AND t.is_core = 1 AND t.status = 'active' AND t.effective_from <= ? AND (t.effective_to IS NULL OR t.effective_to >= ?) LIMIT 1`).get(Number(k.khoa), p.userId, demoToday(), demoToday());
 /** Tên bước, người, hạn, trạng thái; không nội dung, không link vào việc của người khác, không việc giao tay. Kể từng trường: `xuat` thêm trường mới thì ở đây không tự lộ. */
 function tienTrinh(p: Principal, tn: TuyenNoi): Tuyen {
   const t = xuat(p, { ...tn, buoc: tn.buoc.filter(khongPhaiCon) });

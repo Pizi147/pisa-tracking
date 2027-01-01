@@ -1005,6 +1005,12 @@ export function viecBanGiao(userId: number | null, branchId?: number | null, lop
     return gopViecMon(ds.filter((v) => { const k = `${v.loai}:${v.userId}:${v.lopId}:${v.loai === 'gvbm' ? v.mon : ''}`; return da.has(k) ? false : (da.add(k), true); }));
   });
 }
+/** Đợt 80a câu 16: phần thêm ở tin "Bạn nhận lớp" của GVCN mới khi họ phải viết phiếu bàn giao ở lớp đó (phiếu của GVCN cũ đã nghỉ, N83); không có phiếu nào thì rỗng. */
+export function duoiPhieuBanGiao(userId: number, lopId: number): string {
+  const v = viecBanGiao(userId, null, lopId).find((x) => x.loai === 'gvcn');
+  const n = v?.loai === 'gvcn' ? v.n - v.daXacNhan : 0;
+  return n > 0 ? ` · phải viết ${n} phiếu bàn giao, hạn ${ngayNgan(v!.han)}` : '';
+}
 /** Đợt 61 ý 29: các môn người này phải bàn giao ở lớp nguồn trong đợt còn dở (môn đã ghi vẫn kể, để câu Mô tả đứng yên; hết dở thì đợt mới nhất), mỗi môn kèm lớp đích. */
 export function monBanGiaoCua(userId: number, lopId: number): { mon: string; dich: string }[] {
   const can = new Map<string, Set<number>>();
