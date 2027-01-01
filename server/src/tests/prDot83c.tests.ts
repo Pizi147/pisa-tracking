@@ -195,4 +195,72 @@ export async function runPrDot83cTests(t: any) {
     const mt = all(`SELECT t.note n FROM tasks t JOIN task_students s ON s.task_id = t.id WHERE s.student_id = ? AND t.progress != 'stopped' AND t.note LIKE '%Bắt đầu%'`, x.sid).map((t) => t.n as string); assert(mt.length, 'có việc');
     for (const n of mt) nhu(n.split('\n').filter((d) => /^- (Môn|Kỹ năng) học/.test(d)), ['- Môn học: L · R'], 'mô tả');
   }));
+  check('D83c-11a · chốt ngày thi rồi Hoàn tác: việc "Nhập dự kiến thi" trở lại; lộ trình còn MT cuối thì mốc về MT cuối', thu(() => {
+    for (const coMt of [false, true]) {
+      const L = lop(), x = emMoi(L.id), c = caseMoi(x, L.gvbm), pa = ghi(`INSERT INTO case_interventions (case_id, kind, status, preset, moc_quy_che, started_date, created_at) VALUES (?, 'tutor', 'started', 1, 'until_exam', ?, ?)`, c, TODAY, NOW);
+      if (!coMt) ghi('UPDATE assessment_attempts SET planned_period_id = NULL WHERE id = ?', x.mt);
+      else ghi(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, planned_period_id, status, created_at) VALUES (?,?,2,'mock',?,?,'planned',?)`, x.cy, x.sid, L.id, week.ensurePeriod(addDays(T2, 56)).id, NOW);
+      const moc = () => one('SELECT followup_due m FROM case_interventions WHERE id = ?', pa).m, viec = () => lam(() => mw.myWork(HEAD, { nguoi: 'tat-ca' })).items.some((i: any) => i.key === `moc:${pa}`);
+      if (!coMt) nhu([moc(), viec()], [null, true], 'dựng: có việc');
+      const thi = addDays(T2, 40);
+      lam(() => lichThi.luuLichThi(HEAD, x.cy, { ketLuan: 'chot-ngay', ngay: thi })); nhu([moc()?.slice(0, 10), viec()], [thi, false], 'đã chốt');
+      lam(() => lichThi.luuLichThi(HEAD, x.cy, { boLich: true })); nhu([moc()?.slice(0, 10) ?? null, viec()], coMt ? [addDays(T2, 62), false] : [null, true], `Hoàn tác, ${coMt ? 'có MT cuối' : 'chưa có MT'}`);
+    }
+  }));
+  for (const chon of ['hoc_tiep', 'lo_trinh_moi']) for (const con of ['ph', 'ph+meeting+gvcn']) check(`D83c-11b · ${chon === 'hoc_tiep' ? 'Học tiếp' : 'Lộ trình mới'} kèm đổi lớp, việc con ${con}, rồi Hoàn tác: việc chính SOS còn mở, Lịch sử không có lần tự xong`, thu(() => {
+    const A = lop(), B = lop(), x = emMoi(A.id, { thi: true, tvv: nguoi('consultant') });
+    const nguon = (kind: string) => ghi(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?,?,?,1,'pending',?)`, x.mt, x.sid, kind, NOW);
+    if (con.includes('ph')) ghi(`INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc, phoi_hop_id) VALUES (?, 'Thử', ?, 'mo', ?, ?)`, x.sid, addDays(TODAY, 4), NOW, nguon('talk_family'));
+    if (con.includes('meeting')) { const m = nguon('cx_meeting_student'); for (const phan of ['xep_lich', 'ket_qua']) ghi(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc, student_id) VALUES (?,?,?, 'mo', ?, ?)`, m, phan, MB, NOW, x.sid); }
+    if (con.includes('gvcn')) nguon('talk_student');
+    const nay = () => [one('SELECT con_mo n FROM v_sos_cha_dem WHERE attempt_id = ?', x.mt)?.n, one('SELECT xong_luc x FROM viec_sos_cha WHERE attempt_id = ?', x.mt)?.x ?? null, one(`SELECT COUNT(*) n FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND truong = 'tu_xong_con'`, x.mt).n];
+    const truoc = nay(); assert(truoc[0] > 0 && !truoc[1], `dựng: ${JSON.stringify(truoc)}`);
+    const r = lam(() => bt.chonBuocTiepCoHoanTac(HEAD, x.cy, { chon, batDau: 'ngay', route: 'LT2', mucTieu: '7', lopMoiId: B.id })) as any; assert(r.dao, 'dựng: có Hoàn tác');
+    lam(() => bt.hoanTacHocTiepDoiLop(HEAD, x.cy, r.dao)); nhu(nay(), truoc, 'sau Hoàn tác');
+  }));
+  for (const lam2 of ['xong', 'đang làm', 'bình luận']) check(`D83c-11c · duyệt chuyển lớp từ tuần sau, việc "Admin nhận thông tin" đã ${lam2}, Head Huỷ quyết định ở thẻ: huỷ được như ở Chuyển lớp, phần Admin đã ghi còn; Hoàn tác huỷ trả đúng`, thu(() => {
+    const ad = nguoi('office_admin'), A = lop(), B = lop(), x = emMoi(A.id, { tvv: nguoi('consultant') }), tuan = addDays(T2, 14);
+    const id = lam(() => lenh.guiDeXuatChuyenLop(loadPrincipal(A.gvcn), x.sid, { toClassId: B.id, tuan, lyDo: 'Hợp trình độ' })).id as number;
+    lam(() => yc.duyetYeuCau(HEAD, id, { duLieu: { lopDichId: B.id, tuan } }));
+    const viec = () => all(`SELECT t.id, t.title, t.assignee_user_id u, t.progress p, t.parent_task_id cha FROM tasks t JOIN task_students s ON s.task_id = t.id WHERE s.student_id = ? ORDER BY t.id`, x.sid), v = viec().find((y) => /^Admin nhận thông tin/.test(y.title));
+    assert(v, `dựng: việc của Admin ${JSON.stringify(viec())} ${ad}`);
+    if (lam2 === 'bình luận') lam(() => bl.vietBinhLuan(loadPrincipal(v.u), 'van_hanh', v.id, { noiDung: 'Admin đã xếp chỗ' })); else lam(() => mgmt.updateMgmtTask(loadPrincipal(v.u), v.id, { progress: lam2 === 'xong' ? 'done' : 'doing' }));
+    const truoc = JSON.stringify(viec());
+    let loi = ''; try { lam(() => yc.huyQuyetDinh(HEAD, id)); } catch (e: any) { loi = `${e.status} ${e.message}`; }
+    nhu([loi, one('SELECT trang_thai t FROM yeu_cau_duyet WHERE id = ?', id).t, all(`SELECT 1 FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`, x.sid).length], ['', 'cho', 0], 'Huỷ quyết định');
+    lam(() => yc.boHuyQuyetDinh(HEAD, id)); nhu(JSON.stringify(viec()), truoc, 'Hoàn tác huỷ');
+  }));
+  check('D83c-11c · duyệt chuyển lớp "Ngay hôm nay": Admin chỉ có tin, không có việc để làm; Head Huỷ quyết định được, HV về lớp cũ', thu(() => {
+    const ad = nguoi('office_admin'), A = lop(), B = lop(), x = emMoi(A.id, { tvv: nguoi('consultant') });
+    const id = lam(() => lenh.guiDeXuatChuyenLop(loadPrincipal(A.gvcn), x.sid, { toClassId: B.id, tuan: T2, lyDo: 'Hợp trình độ' })).id as number, lopNay = () => one(`SELECT class_id c FROM enrollments WHERE student_id = ? AND status = 'active'`, x.sid).c;
+    lam(() => yc.duyetYeuCau(HEAD, id, { duLieu: { lopDichId: B.id, tuan: TODAY } }));
+    nhu([lopNay(), all(`SELECT 1 FROM tasks WHERE assignee_user_id = ?`, ad).length], [B.id, 0], 'duyệt');
+    conn.prepare('UPDATE notifications SET read_at = ? WHERE read_at IS NULL').run(NOW); lam(() => yc.huyQuyetDinh(HEAD, id));
+    nhu([lopNay(), one('SELECT trang_thai t FROM yeu_cau_duyet WHERE id = ?', id).t], [A.id, 'cho'], 'Huỷ quyết định');
+  }));
+  check('D83c-11d · Tạm dừng, Quay lại học rồi Hoàn tác: người giữ Case không có tin "vào Thùng rác"', thu(() => {
+    for (const doi of [false, true]) {
+      const A = lop(), B = lop(), x = emMoi(A.id), c = caseMoi(x, A.gvbm);
+      lam(() => voiXacNhan(() => hvTt.doiTrangThai(HEAD, x.sid, { status: 'inactive', date: TODAY, reason: 'Thử' }))); conn.prepare('DELETE FROM notifications').run();
+      lam(() => voiXacNhan(() => hvTt.quayLaiHoc(HEAD, x.sid, doi ? { lopMoiId: B.id } : {})));
+      lam(() => voiXacNhan(() => hvTt.hoanTacQuayLai(HEAD, x.sid)));
+      nhu([one('SELECT status s FROM students WHERE id = ?', x.sid).s, !!one('SELECT 1 x FROM sos_cases WHERE id = ?', c)], ['inactive', true], 'dựng');
+      nhu(all('SELECT title t, body b FROM notifications WHERE user_id = ?', A.gvbm).filter((n) => /Thùng rác/.test(`${n.t} ${n.b}`)), [], doi ? 'sang lớp khác' : 'về lớp cũ');
+    }
+  }));
+  check('D83c-11e · đổi chương trình lớp sang chương trình ít môn hơn rồi gửi lại chương trình cũ (Hoàn tác): phân công GV từng môn còn đủ', thu(() => {
+    const id = lam(() => intake.createClass(P.admin, { code: 'MB ELE 9831', branchId: MB, kind: 'ELE', startDate: T2, startPeriodId: week.ensurePeriod(T2).id })).id as number, [a, b] = [nguoi('teacher'), nguoi('teacher')];
+    for (const [u, mon, chinh] of [[a, null, 1], [a, 'listening', 0], [b, 'reading', 0], [b, 'writing', 0], [a, 'speaking', 0]] as const) ghi(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,?,?,'2026-01-01','active',?)`, u, id, mon, chinh, NOW);
+    const pc = () => JSON.stringify(all(`SELECT id, user_id, skill, is_core, effective_from, effective_to FROM teacher_assignments WHERE class_id = ? AND status = 'active' ORDER BY id`, id)), truoc = pc();
+    const sua = (x: object) => lam(() => voiXacNhan(() => ttl.capNhatThongTinLop(HEAD, id, x)));
+    for (const k of ['PREFOU', 'FOU', 'BE']) { sua({ programmeCode: k }); sua({ programmeCode: 'ELE', hoanTac: true }); nhu(pc(), truoc, `qua ${k}`); }
+  }));
+  for (const chon of ['hoc_tiep', 'lo_trinh_moi']) for (const [tu, sang] of [['giữ lớp', 'lớp khác'], ['lớp khác', 'giữ lớp']]) for (const doc2 of ['chưa', 'sau hẹn', 'sau đổi']) check(`D83c-11f · hẹn ${chon === 'hoc_tiep' ? 'Học tiếp' : 'Lộ trình mới'} đổi từ ${tu} sang ${sang} rồi Hoàn tác, đọc tin: ${doc2}: không thêm tin "Dừng hẳn"`, thu(() => {
+    nguoi('office_admin'); const A = lop(), B = lop(), x = emMoi(A.id, { thi: true, tvv: nguoi('consultant') });
+    const vao = (k: string) => ({ chon, route: 'LT2', batDau: addDays(T2, 21), mucTieu: '7', taoViec: true, ...(k === 'lớp khác' ? { lopMoiId: B.id } : {}) });
+    lam(() => bt.chonBuocTiepCoHoanTac(HEAD, x.cy, vao(tu))); const docHet = () => conn.prepare('UPDATE notifications SET read_at = ? WHERE read_at IS NULL').run(NOW); if (doc2 === 'sau hẹn') docHet();
+    const dem = () => nhac(x).filter((n) => /^Dừng hẳn/.test(n.t)).map((n) => `${n.u} ${n.t}`), truoc = dem();
+    lam(() => bt.chonBuocTiepCoHoanTac(HEAD, x.cy, vao(sang))); assert(!(tu === 'giữ lớp' && dem().length), `lúc đổi: ${dem()}`); if (doc2 === 'sau đổi') docHet(); lam(() => bt.boChonBuocTiep(HEAD, x.cy, true));
+    nhu(dem(), truoc, 'sau Hoàn tác');
+  }));
 }

@@ -36,7 +36,7 @@ import { latestAttempts } from '../worklist/danhGia.ts';
 import { diemTuEval } from '../worklist/diemDong.ts';
 import { diemHvKhiKiem } from '../worklist/metrics.ts';
 import { headCua as headNhan, nguoiO } from '../worklist/nguoiNhan.ts';
-import { CHUA_KIP_CHUYEN } from '../classes/lenhChuyen.ts';
+import { CHUA_KIP_CHUYEN, huyLenh } from '../classes/lenhChuyen.ts';
 import { giuLanDaBao } from '../classes/lienPhongBan.ts';
 import { KHOA_TU_DUYET } from '../migrate/prDot10Han.ts';
 
@@ -1211,6 +1211,17 @@ function giuQuyetDinhDaBao(r: BanGhiDao, nguoi: number): BanGhiDao {
   return { ...r, du_lieu: JSON.stringify([...muc.map((m) => (m.k !== 'tao' || m.bang !== 'lenh_chuyen_lop' ? m : { ...m, truoc: m.truoc.filter((_, i) => !giu.includes(m.sau[i])), sau: m.sau.filter((l) => !giu.includes(l)) })),
     { k: 'sua', bang: 'lenh_chuyen_lop', truoc: giu.map((l) => ({ ...l, trang_thai: 'huy', huy_boi: nguoi, huy_luc: luc, ly_do_huy: null, thi_hanh_luc: null, loi: null, sua_luc: luc })), sau: giu }]) };
 }
+/**
+ * Đợt 83c: Admin, GV đã làm, đã ghi vào việc mà quyết định chuyển lớp sinh ra thì không đảo từng dòng được (409). Quyết định còn chờ tới tuần, chưa ai sửa → huỷ bằng đường Huỷ quyết định ở Chuyển lớp:
+ * phần họ đã làm giữ nguyên. Trả số quyết định và nội dung thẻ trước khi duyệt; quyết định đã chạy, đã đổi → null.
+ */
+function lenhConCho(conn: any, r: BanGhiDao): { lenh: number; duLieu: unknown } | null {
+  const muc = JSON.parse(r.du_lieu) as { k: string; bang: string; truoc: Record<string, unknown>[]; sau: Record<string, unknown>[] }[];
+  const moi = muc.filter((m) => m.k === 'tao' && m.bang === 'lenh_chuyen_lop').flatMap((m) => m.sau), the = muc.find((m) => m.k === 'sua' && m.bang === 'yeu_cau_duyet')?.truoc.find((d) => d.id === r.doi_tuong_id);
+  if (moi.length !== 1 || !the) return null;
+  const nay = conn.prepare('SELECT * FROM lenh_chuyen_lop WHERE id = ?').get(moi[0].id) as Record<string, unknown> | undefined;
+  return nay?.trang_thai === 'cho' && Object.keys(moi[0]).every((k) => k === '__r' || nay[k] === moi[0][k]) ? { lenh: nay.id as number, duLieu: the.du_lieu } : null;
+}
 function huyTrongTx(p: Principal, id: number, conn: any) {
     const yc = conn.prepare('SELECT * FROM yeu_cau_duyet WHERE id = ?').get(id) as any;
     const loi = lyDoKhongHuy(yc);
@@ -1238,10 +1249,15 @@ function huyTrongTx(p: Principal, id: number, conn: any) {
       const chan = r ? chanDao(conn, yc, r) : null;
       /* Đợt 76a: TVV đã báo PH lần chuyển "Ngay hôm nay" → lần báo giữ nguyên, việc báo tính lại sau khi đảo (như Hoàn tác chuyển ngay). */
       const giu = r && !chan && yc.loai === 'de_xuat_chuyen_lop' ? giuLanDaBao(giuQuyetDinhDaBao(r, p.userId)) : null, d = giu?.g ?? r;
+      let con: ReturnType<typeof lenhConCho> = null;
       if (d && !chan && daoDuoc(d)) {
         daoLai(conn, d, p.userId);   // thẻ (đã chụp) về `cho` cùng dòng nguồn
         giu?.sauDao();
         if ((conn.prepare('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?').get(id) as any)?.trang_thai !== 'cho') throw conflict('Yêu cầu này vừa đổi. Danh sách đã được làm mới.');
+      } else if (r && !chan && yc.loai === 'de_xuat_chuyen_lop' && (con = lenhConCho(conn, r))) {
+        huyLenh(p, con.lenh, null, true);
+        conn.prepare('UPDATE ghi_dao SET dao_luc = ?, dao_boi = ? WHERE id = ? AND dao_luc IS NULL').run(nowIso(), p.userId, r.id);
+        conn.prepare(`UPDATE yeu_cau_duyet SET trang_thai = 'cho', nguoi_duyet = NULL, ly_do_tu_choi = NULL, tra_loi = NULL, ly_do_dong = NULL, tu_duyet = 0, xu_ly_luc = NULL, du_lieu = ? WHERE id = ?`).run(con.duLieu, id);
       } else if (def.huyThang && !(chan && def.huyThang.giuChan)) {
         /* RKC-3c (PTA 07/11): dữ liệu đã đổi sau quyết định / quyết định cũ không có bản ghi đảo → ĐI THẲNG (hỏi một câu), không chặn. */
         canXacNhan(def.huyThang.cau as Parameters<typeof canXacNhan>[0], undefined, 'Vẫn huỷ quyết định');

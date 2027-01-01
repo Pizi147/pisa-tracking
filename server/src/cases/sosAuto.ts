@@ -692,6 +692,18 @@ export function mocPaQuyChe(ivId: number, span: string, batDau: string): string 
   return r ? mocTuDong(r, span, batDau) : null;
 }
 
+/**
+ * Đợt 83c: ngày thi vừa bị bỏ (Hoàn tác, xoá trắng ô) mà lộ trình cũng chưa có MT cuối thì PA "đến lúc thi" không còn mốc nào để theo (OV-13a) → về trống, việc "Nhập dự kiến thi"
+ * trở lại. Chỉ lần sửa ngày thi của HV đó; còn MT cuối thì `dienMocQuyChe` điền như cũ. Trong tx.
+ */
+export function boMocHetNgayThi(studentId: number): void {
+  const conn = db();
+  for (const iv of conn.prepare(`${CHON_MOC} WHERE sc.student_id = ? AND sc.status != 'done' AND (iv.preset = 1 OR iv.moc_tu_luot IS NOT NULL) AND iv.status = 'started' AND iv.closed_reason IS NULL
+      AND iv.moc_quy_che = 'until_exam' AND iv.followup_due IS NOT NULL`).all(studentId) as any[]) {
+    if (mocTuDong(iv, 'until_exam', iv.started_date ?? iv.cycle_started_on ?? demoToday())) continue;
+    conn.prepare('UPDATE case_interventions SET followup_due = NULL, action_due = ?, updated_at = ? WHERE id = ?').run(hanKhiDoiMoc(iv, { ...iv, followup_due: null }, demoToday()), nowIso(), iv.id);
+  }
+}
 export function dienMocQuyChe(theo: TheoMoc): number[] {
   const conn = db();
   docTruocGhi([() => keHoachMocQuyChe(theo), () => paChoCuoiKhoa(theo)]);   // một lượt mạng

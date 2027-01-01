@@ -1,4 +1,4 @@
-import { Component, Suspense, useEffect, useLayoutEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
+import { Component, Suspense, useEffect, useLayoutEffect, useRef, useState, type ErrorInfo, type MouseEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useSession } from './lib/session.tsx';
@@ -9,6 +9,7 @@ import { useChiNhanhMacDinh } from './ui/chiNhanhMacDinh.ts';
 import { khungDaNho } from './ui/CongTacKhung.tsx';
 import { datKhiGhiTre, invalidate, onInvalidate, sangTrang, xaGop } from './lib/api.ts';
 import { ChanRoiNhapGoc } from './ui/chanRoiNhap.tsx';
+import { boChuRoi, coPanelDangSua } from './ui/khungPanelChung.ts';
 import { useBanPhim } from './ui/banPhim.ts';
 import { LA_BAN_CHINH } from './lib/banChinh.ts';
 import { tieuDeKhongSo, useGhiNguon, useTieuDeTab, useTenTrang } from './lib/quayLai.ts';
@@ -170,10 +171,25 @@ const lopNav = (active: boolean) => `inline-flex h-14 shrink-0 items-center bord
     : 'border-transparent font-medium text-[color:var(--dieu-huong-chu)] hover:bg-[color:var(--dieu-huong-hover)] hover:text-[color:var(--dieu-huong-chu-mo)]'
 }`;
 
+/**
+ * Đợt 83c (K5): đang gõ dở ở một việc mà bấm "Công việc" trên menu thì URL chỉ đổi trong trang, bộ chặn rời trang cho qua mà panel việc (mở theo URL) đóng → hỏi bằng hộp của panel.
+ * Panel không theo URL ("+ Task") không đóng, chữ còn nguyên: không hỏi. Sang trang khác thì `ChanRoiNhapGoc` hỏi như cũ. Mở thẻ mới (Ctrl, Cmd, Shift) đi thẳng.
+ */
+function useDiMenu() {
+  const navigate = useNavigate(), { pathname, search } = useLocation();
+  return (to: string, e?: MouseEvent) => {
+    const hoi = !(e?.ctrlKey || e?.metaKey || e?.shiftKey) && coPanelDangSua() && to.split('?')[0] === pathname && /[?&](viec|the|theo)=/.test(search);
+    if (!hoi) { if (!e) navigate(to); return; }
+    e?.preventDefault();
+    boChuRoi(() => navigate(to));
+  };
+}
+
 /** `bang`: bản đo (vô hình, không `data-hd`, không nhận focus). */
 function NavItem({ muc, active, so, bang }: { muc: KhuVucMuc; active: boolean; so: SoBadge; bang?: boolean }) {
+  const di = useDiMenu();
   return (
-    <Link to={muc.to} aria-current={active ? 'page' : undefined} data-hd={bang ? undefined : `nav-${muc.key}`} tabIndex={bang ? -1 : undefined}
+    <Link to={muc.to} onClick={(e) => di(muc.to, e)} aria-current={active ? 'page' : undefined} data-hd={bang ? undefined : `nav-${muc.key}`} tabIndex={bang ? -1 : undefined}
       className={lopNav(active)}>
       {muc.label}{muc.key === 'cong-viec' && <SoCho so={so} />}
     </Link>
@@ -193,7 +209,7 @@ const mucThem = (them: readonly KhuVucMuc[], di: (to: string) => void, so: SoBad
  * vô hình); mục không vừa dồn từ cuối vào "Thêm ▾" (`chiaMucThanh`). Trước đây khung cuộn ngang ẩn: 1 280 px mất "Tutor", 1 100 px mất số Công việc.
  */
 function ThanhTren({ items, dangO, so }: { items: KhuVucMuc[]; dangO: KhuVuc | null; so: SoBadge }) {
-  const navigate = useNavigate();
+  const di = useDiMenu();
   const khung = useRef<HTMLElement>(null);
   const bangDo = useRef<HTMLDivElement>(null);
   const [doDuoc, setDo] = useState<{ co: number; rong: number[]; them: number }>({ co: 0, rong: [], them: 0 });
@@ -217,7 +233,7 @@ function ThanhTren({ items, dangO, so }: { items: KhuVucMuc[]; dangO: KhuVuc | n
     <nav ref={khung} aria-label={t('Điều hướng chính')} className="relative hidden md:flex flex-1 items-center gap-1 min-w-0 self-stretch">
       {hien.map((m) => <NavItem key={m.key} muc={m} active={dangO === m.key} so={so} />)}
       {them.length > 0 && (
-        <MenuDong nhan={THEM} muc={mucThem(them, navigate, so)} lopNut={lopNav(them.some((m) => m.key === dangO))}
+        <MenuDong nhan={THEM} muc={mucThem(them, di, so)} lopNut={lopNav(them.some((m) => m.key === dangO))}
           mat={<>{THEM} ▾<SoCho so={soCuaThem(them, so)} /></>} />
       )}
       {/* Bản đo: khung 0 × 0 cắt tràn — không làm thanh "cuộn ngang"; con giữ rộng thật (`w-max`). */}
@@ -246,8 +262,9 @@ const lopDay = (active: boolean) => `relative flex min-w-0 flex-1 flex-col items
 }`;
 
 function NutDay({ muc, active, so }: { muc: KhuVucMuc; active: boolean; so: SoBadge }) {
+  const di = useDiMenu();
   return (
-    <Link to={muc.to} aria-current={active ? 'page' : undefined} title={muc.label} data-hd={`nav-${muc.key}`}
+    <Link to={muc.to} onClick={(e) => di(muc.to, e)} aria-current={active ? 'page' : undefined} title={muc.label} data-hd={`nav-${muc.key}`}
       className={`min-h-[56px] ${lopDay(active)}`}>
       {active && <span aria-hidden className="absolute top-0 left-1/2 h-[3px] w-8 -translate-x-1/2 rounded-b bg-[color:var(--accent)]" />}
       <svg aria-hidden width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
@@ -280,7 +297,7 @@ export default function App() {
   const { session, loading, reload, doiGocNhin } = useSession();
   const toast = useToast();
   const location = useLocation();
-  const navigate = useNavigate();
+  const di = useDiMenu();
   /* W1: đổi trang (rời trang nhập điểm…) → xả mọi vô hiệu đang gộp, badge / Công việc đúng ngay khi nhìn. */
   useEffect(() => { xaGop(); }, [location.pathname]);
   useEffect(() => { sangTrang(); }, [location.pathname]);   // Đợt 81b
@@ -523,7 +540,7 @@ export default function App() {
           style={{ borderColor: 'var(--line)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
           {duoi.hien.map((m) => <NutDay key={m.key} muc={m} active={dangO === m.key} so={so} />)}
           {duoi.them.length > 0 && (
-            <MenuDong nhan={THEM} muc={mucThem(duoi.them, navigate, so)}
+            <MenuDong nhan={THEM} muc={mucThem(duoi.them, di, so)}
               lopNut={`min-h-[56px] ${lopDay(duoi.them.some((m) => m.key === dangO))} border-0 bg-transparent cursor-pointer`}
               mat={<>
                 <svg aria-hidden width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><circle cx="4.5" cy="10" r="1.5" /><circle cx="10" cy="10" r="1.5" /><circle cx="15.5" cy="10" r="1.5" /></svg>

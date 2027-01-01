@@ -541,7 +541,9 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
     const onKey = (e: KeyboardEvent) => {
       /* M6 6b-4: hộp nổi vẽ qua portal NGOÀI panel (hộp điểm của lưới Nhập điểm) nghe Esc sau panel — focus đang ở đó thì để hộp tự đóng,
          không đóng cả panel (mất ô đang gõ). */
-      const hop = (document.activeElement as HTMLElement | null)?.closest('[role="dialog"]');
+      /* Đợt 83c: bấm Hoàn tác trong hộp xong nút biến mất, focus rơi về <body> → vẫn là hộp nổi mở sau cùng (đứng cuối trang). */
+      const dang = document.activeElement as HTMLElement | null;
+      const hop = dang && dang !== document.body ? dang.closest('[role="dialog"]') : [...document.querySelectorAll('[role="dialog"]')].filter((x) => x.getClientRects().length).pop();
       if (hop && khung.current && !khung.current.contains(hop) && !hop.contains(khung.current)) return;
       if (e.key === 'Escape' && !e.defaultPrevented && nganPanel[nganPanel.length - 1] === id
         && !khung.current?.querySelector('[aria-modal="true"]')) dong();
