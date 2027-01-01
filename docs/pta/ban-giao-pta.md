@@ -1,8 +1,8 @@
 # Bàn giao PTA Plan · 01/01/2027
 
-Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên đang làm: `local_fa4e08dd-e390-4696-915b-94e000673833` (nhận 01/01/2027 02:25, account khác, vì account cũ hết hạn mức tới 04/01 20:00; phiên cũ `local_76ab9878…` và phiên con ở account đó không thấy được từ đây). Tệp và git khác nhau thì tin git.
+Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên giao: `local_fa4e08dd-e390-4696-915b-94e000673833` (01/01/2027, chủ SP bảo "xong đợt 84 thì nhảy sang session planning mới"). Tệp và git khác nhau thì tin git.
 
-Số kế tiếp: luật **N604** · **Đợt 84** · luật cứng **K32** · sổ tay **C24, F26**.
+Số kế tiếp: luật **N606** · **Đợt 86** · luật cứng **K32** · sổ tay **C24, F26**.
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -10,18 +10,31 @@ Số kế tiếp: luật **N604** · **Đợt 84** · luật cứng **K32** · s
 Bạn là PTA Plan, phiên planning mới của PISA Tracking (Opus bản mới nhất · high), nhận việc từ phiên local_fa4e08dd-e390-4696-915b-94e000673833. Tôi là Phong Đỗ, chủ SP, không biết code.
 
 Làm theo thứ tự:
-1. Đặt tên phiên này là "PTA Plan".
+1. Đặt tên phiên này là "PTA Plan · ĐANG LÀM · Đợt 85" (đổi số đợt khi sang đợt khác).
 2. Đọc CLAUDE.md, docs/pta/ban-giao-pta.md, dòng 5 của docs/pta/trang-thai.md, rồi F18 đến F25 và C23 trong docs/pta/so-tay.md.
 3. Xem git status, git log origin/main -5, gh pr list.
-4. Cất phiên cũ.
+4. Phiên cũ tên "PTA Plan CŨ · đã bàn giao": cất khi tôi cho phép.
 5. Làm tiếp theo mục "Việc dở". Báo tôi ngắn gọn là đã nhận việc, phần nào đang chạy, còn gì chờ tôi.
 
 Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy trên màn. Không deploy, không nhắc deploy, không chạm dữ liệu thật, không đọc .env. Khi tôi đã bảo chạy thì tự giao việc, chọn model và effort, tự rà, tự gộp PR đạt theo N439; chỗ khó quyết thì đưa ảnh cho tôi trước. Phiên nào PR đã vào main thì cất luôn. Tôi góp ý mockup thì sửa đúng ý rồi gửi luôn, không soi lại theo vai (N494). Mockup chỉ đổi chỗ tôi bảo đổi; thứ web đang có mà tôi không nhắc thì giữ y nguyên; luôn xem ở giao diện tối trước. Tôi nhắc gì thì ghi plan.md ngay trong lượt. Kế hoạch viết đủ trước, chia việc nhỏ. Giữ phiên nhẹ theo F23; nén đủ 20 lần thì tự bàn giao. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". Commit và mô tả PR không có dòng ghi công. Không nói số ID với tôi, ghi tên HV, tên lớp. Gọi là "hệ thống", không gọi "máy".
 ```
 
-Remote Control: 28/12 chủ SP từ chối bật, nên không tự bật, chờ chủ SP bảo.
+Remote Control: chủ SP bảo bật cho phiên planning mới (01/01/2027).
 
 ## Việc dở, theo thứ tự
+
+**MỚI NHẤT (01/01/2027 tối). Dưới khối này là lịch sử, chỉ tra khi cần.**
+
+1. **Đợt 84 (N604)** xong, PR #3751; xem `trang-thai.md` để biết đã vào main chưa. Không migrate.
+2. **Đợt 85 (N605) là việc kế tiếp**, chủ SP đã bảo làm: `docs/superpowers/specs/2027-01-01-dot-85/ke-hoach.md`. Chỗ làm `.claude/worktrees/dot-85`, nhánh `claude/dot-85` (`node_modules` là lối tắt tới thư mục chính). Thứ tự: 85a bấm thử theo vai (hai trợ lý `nguoi-dung-bam-thu` lần lượt) → 85b đo tốc độ → 85c sửa lỗi, gỡ `/meeting/tutor-rollup` → một lượt kiểm đầy đủ → một PR. Chưa bắt đầu phần nào.
+   - Dựng dữ liệu thử: chép `D:/Github/pisa-mig/mig.sqlite` ra scratchpad, `npm run build:server`, rồi `PISA_DB=<bản chép> node dist-server/server/src/migrate/run.js` hai lần. Chạy: `PISA_DB=… VAO_NHANH=1 PORT=4685 MAIL_GIA=1 node dist-server/server/src/index.js` và `PORT=4685 WEB_PORT=5685 npx vite`. Phông bị chặn ở worktree: sửa bằng cách chặn đường tải, mẫu `bt83/d6.mjs` ở scratchpad phiên cũ `C:/Users/Admin/AppData/Local/Temp/claude/s/616219689794/scratchpad/`.
+   - Bấm thử, đo và `npm run check` không chạy cùng lúc (RAM 16 GB, lúc kiểm còn khoảng 4 GB).
+3. **Công cụ** (cùng scratchpad phiên cũ; cần thì chép sang): `quet.py` quét tên HV thật trước mỗi lần đẩy (`python -I -X utf8 quet.py . origin/main..HEAD`) · `pr84.md` mẫu mô tả PR. Gộp tài liệu: `mo-gop.sh <nhánh> "<tiêu đề>"` ở `C:/Users/Admin/AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/side-session-notes/local_cb1f6a4a-a5ef-47ba-a567-4c9277106b51/do-nghe/`.
+4. Đổi đầu ra Công việc có chủ ý thì phép TD4-a (`server/src/tests/tocDo.run.ts`) đỏ: trả mã cũ trong bản dựng để chứng minh, rồi chụp lại băm. Chạy riêng: `node dist-server/server/src/tests/tocDo.run.js`, khoảng 90 giây.
+5. **Cấp phép:** auto mode chặn cất phiên, chủ SP cho từng lần. Lượt do sự kiện tự động mở thì không `start_session` được, dùng trợ lý.
+6. **Phiên con Đợt 83** (83a đến 83d) đã xong, đã vào main: cất được khi chủ SP cho; worktree của chúng dọn được sau khi xem không còn gì chưa commit.
+7. **Chờ chủ SP, không chặn:** ảnh Turso Top Queries · điểm đầu vào hai HV lớp UB FT 23 · GV, BPXL có cần tin khi kết thúc lớp, đổi ngày khai giảng (N569) · CVXL có thấy chữ GVCN ghi ở việc chính không (`ban-giao-72.md`).
+8. **Trước lần deploy kế:** migrate `prDot76a`, `prDot81a`; xong 85b.
 
 Đợt 62 (#3696) và Đợt 63 (#3697) đã vào main 30/12, đều check đạt (11.160 và 11.208 phép); Đợt 64 (N556) cũng vào main 30/12, 11.210 phép. Chưa deploy cả ba. **Đợt 65 (N557 đến N560) vào main 30/12 (#3702), 11.285 phép, CÓ migrate một cột trống, chưa deploy; PTA rà hai lượt, sửa mười lỗi, ghi ở cuối `docs/superpowers/specs/2026-12-30-dot-65/ke-hoach.md`.** Máy đã dọn 30/12.
 
