@@ -29,7 +29,7 @@ Nền: `claude/dot-78b-so-thoi-gian`. Hai phần chạy cùng lúc, không chung
 **N593, cách làm:** `overallTam` đã có, nay chỉ dùng khi `dv.mt0`. Mở rộng cho điểm nhập tay ở MỘT chỗ dùng chung, trả kèm cờ tạm và số kỹ năng có điểm; không thêm câu SQL, không migrate. Cách đã bỏ: ghi số tạm vào `baseline_score` (MT0 sẽ không còn nối vào lộ trình vì cột đã có số, và không phân biệt được số tạm với số thật).
 **Phép kiểm N593:** chỉ L, R · một kỹ năng · đủ bốn · thiếu nhưng có Overall nhập tay (giữ số nhập tay) · có MT0 (MT0 thắng) · lớp thường không đổi · kỳ vọng, SOS không đổi · Hồ sơ lớp và Hồ sơ HV cùng số.
 
-## 78e · Lưới chấm lớp thường gọn lại (N594 ②, N595). CHỜ CHỦ SP CHỌN PHƯƠNG ÁN, chưa code
+## 78e · Lưới chấm lớp thường gọn lại (N594 ②, N595). CHỦ SP CHỌN B 01/01/2027 (N597)
 
 Mẫu: `thiet-ke/v80/luoi-cham.html`. Năm phương án trên cùng khung cũ (cặp ô "25 / 40" giữa cột, viên Kết quả, ngày sinh dưới tên); PTA khuyên **B**.
 
@@ -41,7 +41,21 @@ Mẫu: `thiet-ke/v80/luoi-cham.html`. Năm phương án trên cùng khung cũ (c
 | D | như B, điểm đã có thì bỏ khung, rê vào mới hiện | còn khung là còn phải chấm |
 | E | chỉ số câu đúng, tổng ở đầu cột | xa bản cũ nhất, giống lưới Fast Track |
 
-**Chung cho mọi phương án**
+**Ô tổng của B (N597), mẫu có hàng sáu trạng thái ở cuối trang**
+
+| Lúc | Hiện | Làm |
+|---|---|---|
+| Thường, chưa chấm | "/ 40" chữ mờ, không khung, số nằm giữa chỗ 38 px giữ sẵn (đủ "100") | |
+| Rê vào ô | gạch chấm dưới 40; rê đúng số thì hiện khung | |
+| Bấm vào, hoặc gõ "/" trong ô điểm | khung đủ, chọn sẵn cả số; hàng không xê dịch | gõ số, Enter lưu rồi xuống HV kế |
+| Xoá trống | về tổng của lớp (`tongCot`), không báo "Nhập cả tổng số câu"; lớp chưa có tổng thì báo như cũ | |
+| Khác tổng của lớp (`vienVang`) | khung và số vàng, luôn hiện; `title` "Cả lớp 40 câu" | |
+| Sửa tổng nhỏ hơn số câu đúng | đỏ ở ô tổng, câu "Ít nhất 30" đứng sau ô tổng, không che tổng; con trỏ đứng lại ở ô tổng | sai do số câu đúng thì vẫn "Từ 0 đến 40" ở ô điểm |
+| Vừa lưu | tổng giữ nguyên chỗ, "✓ Hoàn tác" đứng sau | |
+
+Ô tổng `tabIndex=-1` ở lưới; vào bằng phím qua "/". Bản điện thoại (`lon`) và ô chỉ đọc giữ như nay. Luật lưu, chấm trùng, Hoàn tác, chặn rời trang giữ nguyên: chỉ thêm "/" và "xoá trống về tổng lớp".
+
+**Chung**
 - Bỏ dưới ô: "vắng W3 DEC", "Quá hạn …" (hạn đã đỏ ở hàng lớp), tuần đã thi. Cả ba vào `title` của ô.
 - Kết quả: viên "2/3 môn đạt", bỏ nhãn Case và dòng "còn … chưa chấm · quá hạn"; Final giữ %. Chưa chấm đủ môn thì màu thường; đủ môn thì xanh khi đạt hết, đỏ khi không môn nào đạt và có môn dưới "Học lại dưới", còn lại màu thường (hai lượt soi ba vai cùng báo tô màu sớm làm TVV báo nhầm PH).
 - Đầu cột: "/40" chỉ còn ở phương án E.
