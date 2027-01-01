@@ -12,7 +12,7 @@ import { ChamSpeakingMuc } from './ChamSpeakingMuc.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { tenBuocSos,
   CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, dongCuaToi, mucCuaViec, gopLuuTru, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacDu, nhanMucCv, deadlineView, hanHien, laCham, laKhan, laViecChamCheo, viecCaLop, mucHanDong, mucTienDo, tuanLich, type MucTab,
-  mauMuc, tenMonNgan, tenViecDu, chuDuTen, type TenViecDu,
+  mauMuc, sapKyHieu, tenMonNgan, tenViecDu, chuDuTen, type TenViecDu,
   TEN_GAN_TVV, tenGon,
 } from '@shared/domain/index.ts';
 import { kemGio } from '@shared/domain/hienThiNgay.ts';
@@ -550,7 +550,8 @@ export function dongDiem(it: WorkItem): { n: number; /** Ô kỹ năng; Đợt 5
   const ds = laCham(it);
   const em = new Set(ds.flatMap((x) => x.emIds ?? (x.studentId !== null ? [x.studentId] : [])));
   const kns = [...new Set(ds.flatMap((x) => x.kns ?? (x.kn ? [x.kn] : [])))].sort((x, y) => thuKn(x) - thuKn(y));
-  return { n: em.size || it.count || 0, mon: kns.filter((k) => k !== 'tong_hop').map((k) => MON_GON[k] ?? tenMonNgan(null, k)) };   // CV-M1: Tổng hợp (một môn duy nhất) không có ô
+  /* Đợt 81c: ô kỹ năng máy chủ ghi theo chương trình của lớp (FOU: G+V, P); dòng đã xong không có thì đọc `kns`. */
+  return { n: em.size || it.count || 0, mon: ds.length && ds.every((x) => x.kyNang) ? sapKyHieu(ds.flatMap((x) => x.kyNang!)) : kns.filter((k) => k !== 'tong_hop').map((k) => MON_GON[k] ?? tenMonNgan(null, k)) };   // CV-M1: Tổng hợp (một môn duy nhất) không có ô
 }
 
 /**
