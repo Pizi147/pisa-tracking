@@ -49,7 +49,7 @@ Chưa đẩy lên kho, chưa có PR, **chưa chạy `npm run check` đầy đủ
 4. Đổi lớp thường sang Fast Track làm trống GV Writing: hộp xác nhận thêm dòng "W1, W2 chưa có GV". Khuyên làm.
 5. Thêm chỉ mục `notifications(entity_type, entity_id)`, PR riêng có migrate. Trên bản chép, các câu tìm thông báo lúc Huỷ quyết định từ 1,16 triệu còn 0,11 triệu bước. Khuyên làm.
 
-Để biết: lớp MB FOU 30 có ba HV có hai hồ sơ, trung tâm cần xem. Câu 1 và 2 đã gửi, chưa có trả lời; câu 3 đến 5 chưa hỏi.
+Để biết: lớp MB FOU 30 có ba HV có hai hồ sơ, trung tâm cần xem. Câu 1 và 2: chủ SP ĐÃ CHỌN theo khuyên (01/01/2027), phiên chủ ghi N607 và làm, chưa có dòng mã nào. Câu 3 đến 5 chưa hỏi.
 
 ## Chưa bấm
 - **Lượt 2:** Phân tích (tên MT ở mọi danh sách, Lịch thi, dải điểm, Bảng vận hành, Xuất Excel) · Quản trị ("Đạt từ", số HV sẽ đổi, nhật ký) · trang Test của Head (tuần trước, Quá hạn chấm, "Lớp tiếp", S Ex) · thêm PA trong phiếu · việc con còn mở của lần xử lý đã xong · khung Meeting · hộp Nhắc việc của GĐCN, Admin, BPXL · Hoàn tác "Ngay hôm nay" · qua mốc 28/12 · lỗi lưu. GĐCN, BPXL, Quản trị mới mở trang và so số.
