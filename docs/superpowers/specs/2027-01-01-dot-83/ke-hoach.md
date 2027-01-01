@@ -82,3 +82,11 @@ Bảng `mã câu | trả lời | phép kiểm` theo `docs/pta/cau-hoi-logic.md` 
 ## Không làm trong đợt này
 - **PTA quyết giữ:** ô tìm đầu trang vẫn ra HV đã rời chi nhánh (Head, TVV cũ cần tìm lại) · GV cũ chấm bù xong thì hết quyền sửa · nhãn dải 60 đến 69 % ở Phân tích (đếm HV, không phải điểm) · Bảng vận hành lệch kẻ 1 px, Tổng quan CX 1280: đo lúc bấm thử.
 - **Để riêng:** Bình luận ở việc Nhập điểm (tính năng mới) · đo lại compute toàn bộ sau Đợt 62 đến 83 (N502, làm trước lần deploy kế, xem `2026-12-26-giam-doc-turso/ke-hoach.md` mục 6) · Hoàn tác thẻ "Giữ PA của tôi" và gỡ vai TVV tốn nhiều lượt mạng: đo cùng lượt đó.
+
+## PTA quyết khi ghép (01/01/2027)
+- **83b:** lượt SOS chấm trước khi đổi cách làm tròn Writing giữ nguyên mức đã ghi (N169) · "+n bước" ở bảng lớp giữ cách đếm.
+- **83b, chờ chủ SP:** dòng "Trao đổi với PH" của Chuyển lớp gộp HV khác hạn nên tổng các nhóm ít hơn đầu trang. Khuyến nghị: chỉ gộp HV cùng hạn, như Mô tả Case (N602 ①).
+- **83c:** bỏ ngày thi mà chưa có MT cuối thì mốc PA về trống, theo luật OV-13a đang có · một tên "Môn học" ở mọi màn (thay "Kỹ năng học" của Đợt 63a), vì hồ sơ HV, Dán Excel, hướng dẫn đã dùng tên này.
+- **83d:** Huỷ hẹn không trả lại HV đã được kết thúc học lúc hẹn (họ có Học lại riêng).
+- **Sửa thêm khi ghép:** phiếu Test chưa thi ghi "Chưa thi" thay vì lặp mã tuần ba lần; "✓ Hoàn tác" của môn cuối ở lưới chấm không còn bị cột Kết quả che; Hoàn tác sửa điểm trong phiếu đã thử, chạy.
+- **Việc để sau:** đang mở panel mà bấm chuông hoặc ô tìm thì hộp của chúng nằm dưới panel (mọi panel, có từ trước) · tên MT ở vài bảng Phân tích là chữ thường nên chưa mở được phiếu · "Progress Test · 3 HV" ở hàng lớp trang Test mở HV đầu, chưa có "n/N".
