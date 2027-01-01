@@ -53,6 +53,19 @@ export function vaoChamTest(o: { skill: string; weekStart: string | null; overdu
   return thi < nay || (thi === nay && o.skill === 'speaking');
 }
 
+/** Tổng số câu của một đề: 1 đến 999 (Đợt 81a). */
+export const TONG_CAU_MAX = 999;
+/** Tổng của lớp khi chưa ai gõ ở "Tổng số câu": số hay gặp nhất trong cột; bằng nhau thì giữ số có trước (bài chấm sớm hơn, `luc`), N598. */
+export function tongHayGap(ds: readonly { tong: number | null; luc: string | null }[]): number | null {
+  const dem = new Map<number, { n: number; luc: string }>();
+  for (const { tong, luc } of ds) {
+    if (tong === null) continue;
+    const x = dem.get(tong), l = luc ?? '';   // không rõ lúc chấm = dòng cũ: đứng trước
+    dem.set(tong, { n: (x?.n ?? 0) + 1, luc: x && x.luc < l ? x.luc : l });
+  }
+  return [...dem].sort(([, a], [, b]) => b.n - a.n || (a.luc < b.luc ? -1 : a.luc > b.luc ? 1 : 0))[0]?.[0] ?? null;
+}
+
 /** T18: Speaking của Mock Test và MT0 (chủ SP 08/11: "MT0 Speaking vẫn là chấm chéo") không có GV mặc định — ai dạy Speaking cùng chi nhánh
  *  cũng chấm được. Progress / Final lớp thường không áp. */
 export const laChamCheo = (kind: string | null | undefined, skill: string): boolean => (kind === 'mock' || kind === 'mtp' || kind === 'mt0') && skill === 'speaking';

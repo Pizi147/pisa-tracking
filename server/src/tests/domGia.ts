@@ -17,7 +17,7 @@ class Nut {
   get lastChild() { return this.childNodes[this.childNodes.length - 1] ?? null; }
   get nextSibling(): any { const p = this.parentNode; return p ? p.childNodes[p.childNodes.indexOf(this) + 1] ?? null : null; }
   get parentElement() { return this.parentNode?.nodeType === 1 ? this.parentNode : null; }
-  get isConnected(): boolean { let x: any = this; while (x.parentNode) x = x.parentNode; return x === this.ownerDocument || x === this; }
+  get isConnected(): boolean { let x: any = this; while (x.parentNode) x = x.parentNode; return x === this.ownerDocument; }
   insertBefore(n: any, moc: any) { n.parentNode?.removeChild(n); const i = moc ? this.childNodes.indexOf(moc) : this.childNodes.length; this.childNodes.splice(i, 0, n); n.parentNode = this; return n; }
   appendChild(n: any) { return this.insertBefore(n, null); }
   removeChild(n: any) { this.childNodes.splice(this.childNodes.indexOf(n), 1); n.parentNode = null; return n; }
@@ -39,10 +39,11 @@ class PhanTu extends Nut {
   classList = { add() {}, remove() {}, toggle() {}, contains: () => false };
   constructor(d: any, ten: string) { super(d, 1, ten.toUpperCase()); }
   get tagName() { return this.nodeName; }
-  setAttribute(ten: string, v: any) { const k = ten.toLowerCase(); this.attrs.set(k, String(v)); if (k.startsWith('data-')) this.dataset[k.slice(5)] = String(v); }
+  setAttribute(ten: string, v: any) { const k = ten.toLowerCase(); this.attrs.set(k, String(v)); if (k === 'disabled' && this.ownerDocument?.activeElement === this) this.ownerDocument.activeElement = this.ownerDocument.body;   /* như trình duyệt: ô đang giữ con trỏ mà bị tắt thì con trỏ rơi, không có blur */ if (k.startsWith('data-')) this.dataset[k.slice(5)] = String(v); }
   getAttribute(k: string) { return this.attrs.get(k.toLowerCase()) ?? null; }
   hasAttribute(k: string) { return this.attrs.has(k.toLowerCase()); }
   removeAttribute(k: string) { this.attrs.delete(k.toLowerCase()); }
+  toggleAttribute(k: string, co = !this.hasAttribute(k)) { if (co) this.setAttribute(k, ''); else this.removeAttribute(k); return co; }
   setAttributeNS(_: any, k: string, v: any) { this.setAttribute(k, v); }
   get children() { return this.childNodes.filter((x) => x.nodeType === 1); }
   get id() { return this.attrs.get('id') ?? ''; }
@@ -60,7 +61,7 @@ class PhanTu extends Nut {
   focus() { const d = this.ownerDocument, cu = d.activeElement; if (cu === this) return; if (cu && cu !== d.body && cu.isConnected) phat(cu, 'focusout', { relatedTarget: this }); d.activeElement = this; phat(this, 'focusin', { relatedTarget: cu }); }
   blur() { const d = this.ownerDocument; if (d.activeElement !== this) return; d.activeElement = d.body; phat(this, 'focusout', { relatedTarget: null }); }
   getBoundingClientRect() { return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0 }; }
-  getClientRects() { return []; } scrollIntoView() {} scrollTo() {} select() {} setSelectionRange() {} click() { phat(this, 'click'); }
+  getClientRects() { return []; } scrollIntoView() {} scrollTo() {} select() {} setSelectionRange() {} click() { phat(this, 'click', { detail: 0 }); }
   set innerHTML(v: string) { this.textContent = v; } get innerHTML() { return this.textContent; }
 }
 /** Ô nhập: React theo dõi `value` qua accessor của lớp, nên giá trị phải là accessor. */
@@ -75,6 +76,7 @@ class OChon extends PhanTu { gt = ''; disabled = false; multiple = false; type =
   get value() { return [...this.options].reverse().find((o) => o.selected)?.value ?? this.gt; } set value(v: string) { this.gt = String(v); for (const o of this.options) o.selected = o.value === this.gt; } }
 class OMuc extends PhanTu { chon = false; get selected() { return this.chon; } set selected(v: boolean) { if (v) for (const o of this.closest('select')?.options ?? []) o.chon = false; this.chon = v; } disabled = false; get value() { return this.getAttribute('value') ?? this.textContent; } }
 class KhungNhung extends PhanTu {}
+class TheoDoi { observe() {} unobserve() {} disconnect() {} }
 
 function phat(dich: any, loai: string, them: Record<string, unknown> = {}) {
   const duong: any[] = []; for (let x = dich; x; x = x.parentNode) duong.push(x);
@@ -112,7 +114,7 @@ export async function moDomGia(nguon: string, { api, nhanh = 1, toi = 7 }: { api
   const cho = (f: any, ms = 0, ...a: any[]) => setTimeout(f, ms / nhanh, ...a);
   const cs: any = new Nut(null, 0, 'window');
   const bien: Record<string, any> = { document: doc, navigator: { userAgent: 'gia', onLine: true, language: 'vi' }, location: { pathname: '/', search: '', hash: '', href: 'http://x/', origin: 'http://x' }, sessionStorage: kho(), localStorage: kho(), setTimeout: cho, clearTimeout,
-    HTMLElement: PhanTu, Element: PhanTu, Node: Nut, HTMLIFrameElement: KhungNhung, HTMLInputElement: ONhap, HTMLTextAreaElement: OVanBan, HTMLSelectElement: OChon, getComputedStyle: () => ({ getPropertyValue: () => '' }), matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+    HTMLElement: PhanTu, Element: PhanTu, Node: Nut, HTMLIFrameElement: KhungNhung, HTMLInputElement: ONhap, HTMLTextAreaElement: OVanBan, HTMLSelectElement: OChon, ResizeObserver: TheoDoi, MutationObserver: TheoDoi, getComputedStyle: () => ({ getPropertyValue: () => '' }), matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
     fetch: async (url: string, i: any = {}) => {
       const r = await (api ?? (() => null))(i.method ?? 'GET', String(url).replace(/^\/api/, ''), typeof i.body === 'string' ? JSON.parse(i.body) : undefined), ma = r?.ma ?? 200;
       return { ok: ma < 400, status: ma, headers: { get: () => null }, text: async () => JSON.stringify(r?.ma ? r.than : r ?? null) };

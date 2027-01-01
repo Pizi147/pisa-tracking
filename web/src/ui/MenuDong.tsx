@@ -82,6 +82,9 @@ export function MenuDong({ muc: mucGoc, nhan = t('Thao tác khác'), bieuTuong =
   const muc = !mucThem.length ? mucGoc : [...mucGoc, ...mucThem].sort((a, b) => Number(!!a.nguyHiem) - Number(!!b.nguyHiem));
   const [mo, setMo] = useState(false);
   const nut = useRef<HTMLButtonElement>(null);
+  /* Đợt 81a: mở bằng Alt + ↓ từ ô điểm (nơi gọi `click()` hộ) → đóng menu thì con trỏ về chính ô đó, không về nút ⋯. */
+  const tu = useRef<HTMLElement | null>(null);
+  const veCho = () => (tu.current?.isConnected ? tu.current : nut.current)?.focus();
   const hop = useRef<HTMLDivElement>(null);
   const [viTri, setViTri] = useState<{ top: number; left: number; cao: number; day?: boolean } | null>(null);
   const [dang, setDang] = useState(0);
@@ -89,7 +92,7 @@ export function MenuDong({ muc: mucGoc, nhan = t('Thao tác khác'), bieuTuong =
   const bam = muc.filter((m) => !m.tieuDe);   // vòng ↑/↓ chỉ qua mục bấm được; `chiSo` = vị trí trong vòng đó
   const chiSo = new Map(bam.map((m, i) => [m.key, i]));
   const tro = (i: number) => { setDang(i); mucDom()[i]?.focus({ preventScroll: true }); };   // preventScroll: cuộn là đóng menu
-  const dongVeNut = () => { setMo(false); nut.current?.focus(); };
+  const dongVeNut = () => { setMo(false); veCho(); };
 
   useLayoutEffect(() => {
     if (!mo || !nut.current) { setViTri(null); return; }
@@ -117,7 +120,7 @@ export function MenuDong({ muc: mucGoc, nhan = t('Thao tác khác'), bieuTuong =
       e.stopPropagation();
       e.preventDefault();
       setMo(false);
-      nut.current?.focus();
+      veCho();
     };
     const dong = () => setMo(false);
     /* Cuộn TRONG menu (menu dài) không đóng menu. */
@@ -149,7 +152,7 @@ export function MenuDong({ muc: mucGoc, nhan = t('Thao tác khác'), bieuTuong =
   return (
     <>
       <button ref={nut} type="button" tabIndex={tabIndex} title={chu ? undefined : nhan} aria-label={chu ? undefined : nhan} aria-haspopup="menu" aria-expanded={mo}
-        onClick={(e) => { e.stopPropagation(); setMo((v) => !v); }}
+        onClick={(e) => { e.stopPropagation(); const a = document.activeElement; tu.current = e.detail === 0 && a instanceof HTMLInputElement ? a : null; setMo((v) => !v); }}
         /* Vùng bấm 44px ở điện thoại: `after` neo theo mép TRONG viền 1px nên 28 - 2 + 18 = 44 (-inset-2 chỉ ra 42). Chip `+n` (rộng ~30px):
            `after` 44×44 đặt giữa chip (rộng hơn nếu chip rộng hơn) — hình chip không đổi (VIEC-NHO 4). */
         className={lopNut ?? (kieu === 'chip'

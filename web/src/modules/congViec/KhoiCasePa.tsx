@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { O_TRONG, tenMon, type DeadlineKind } from '@shared/domain/index.ts';
+import { cungLoaiPa, O_TRONG, tenMon, type DeadlineKind } from '@shared/domain/index.ts';
 import { fmtBand } from '@shared/domain/display.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { CaseLuot } from '../yThuc/kieu.ts';
@@ -27,8 +27,7 @@ const TT: Record<Tt, { chu: () => string; dau: 'cho' | 'dang' | 'xong' }> = {
 };
 /** Đợt 71i (U1-L01): viết nguyên tên lớp — ghép chữ lúc chạy thì Tailwind bỏ màu của chấm trạng thái. */
 const LOP_TT = { cho: 'tt-cho', dang: 'tt-dang', xong: 'tt-xong' } as const;
-/** Đợt 42a (khung v75 màn 5): PA chờ cùng loại một PA đang chạy của Case → chỉ cần xác nhận (cùng luật `chiXacNhanPa`). */
-export const cungLoaiPa = (cacPa: CaseLuot['cacPa'] = []): boolean => cacPa.some((x) => x.cho && cacPa.some((y) => !y.cho && y.loai === x.loai));
+export { cungLoaiPa };
 /** XM #2660 (e2): chữ trạng thái Case một bộ (N131 ④) — thẻ kỹ năng ở panel Case và dòng Case trong Tuyến. */
 export const chuTtCase = (k: CaseLuot['trangThai'], chiXacNhan = false) => TT[k === 'cho_chon' && chiXacNhan ? 'xac_nhan' : k].chu();
 const ttHien = (c: CaseLuot): Tt => (c.trangThai === 'cho_chon' && cungLoaiPa(c.cacPa) ? 'xac_nhan' : c.trangThai);

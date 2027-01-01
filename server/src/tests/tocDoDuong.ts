@@ -2829,6 +2829,8 @@ export const TRAN_VUA_XONG = 30;   // đo hàm 10–13 câu mỗi vai (đường
  * Lưu phân công một lớp (đo 50–60) và chuyển lớp một HV (đo 89–129) không có mục tiêu cứng: trần = số đo cao nhất + khoảng 15 %.
  */
 /* Đợt 41b: +1 lượt khi điểm sinh SOS, hỏi GVCN đã chọn chưa sau khi vừa ghi bước phối hợp (oDiem 25 → 26). */
+/** Đợt 81a: PUT /regular/classes/:classId/tong-cau (đọc đúng lưới của bài để hỏi quyền, một câu ghi, nhật ký) · GET /regular/attempts/:id?tong=1 so với không hỏi tổng; đo ở prDot81a: lưu 24 câu (riêng mở lưới 23), thêm 3 câu. */
+export const TRAN_TONG_CAU = { luu: 28, them30: 3 };
 export const TRAN_LUOT_GHI = { oDiem: 26, phanCong: /* 43b: Case, PA đổi chủ ngay trong lần lưu (trước: lúc GV mới bấm nhận), hai câu đổi chủ phải có kết quả mới tính hạn tiếp; đo 73 đến 75 (trước ≤ 72). Đợt 61 ý 28: + 1 câu tìm phiếu cũ còn góp ý của GV cũ để không mất chữ; đo 77. Đợt 70 (N569, N570): việc và tin của Admin, sáu lượt nối nhau (đọc cặp đổi · đọc việc, tin, vai · sinh việc · tin · người của việc chính · đường mở tin), không theo số lớp (70-4c); đo 82 đến 84 */ 84, chuyenLop: 150,
   /* Đợt 28a Việc 2 (N437), đo ở prDot28a. */
   baoCaoPh: 5,

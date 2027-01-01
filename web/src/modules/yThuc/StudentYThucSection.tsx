@@ -22,6 +22,7 @@ import { MoViecBuoc } from './KhoiTuyen.tsx';
 import { useSession } from '../../lib/session.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
+import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { viecCuaBuoc } from './viecCuaBuoc.ts';
 import type { BangSosCu as BangSosCuGoc } from './BangSosLop.tsx';
 import { duongYThucHv, lamMoiYThuc, lamMoiYThucCua, type BaoPhLan, type DongThoiGianYt, type TinhHinhView, type TomTuyen, type YThucHocVien } from './kieu.ts';
@@ -67,7 +68,7 @@ function KhoiPhoiHop({ coord, ten, truoc }: {
   /** Đợt 43a: SOS trước lượt mới nhất → thanh gập cuối thẻ; lượt cũ đã xong chỉ nằm ở đó. */
   truoc?: SosTruoc;
 }) {
-  const [xong, setXong] = useState(true), [moCu, setMoCu] = useState(false);
+  const [xong, setXong] = useState(true), [moCu, setMoCu] = useState(false), [caseMo, setCaseMo] = useState<number | null>(null);
   const cu = truoc?.cu ?? [], daCu = new Set(cu.map((x) => x.attemptId));
   const rows = (coord.data?.rows ?? []).filter((r) => !r.summary.complete || !daCu.has(r.attemptId));
   const coXong = rows.some((r) => r.summary.complete);
@@ -81,7 +82,7 @@ function KhoiPhoiHop({ coord, ten, truoc }: {
       <DongYtHv key={r.attemptId} tom={tom}
         cuoi={!tom ? <span>{t('{label} việc xong', { label: r.summary.label })}</span>
           : xong ? <span>{lan ? t('Đã báo PH {ngay}', { ngay: ngayNgan(lan.ngay) }) : <ChuBuoc tom={tom} dau />}</span>
-          : <><span><ChuBuoc tom={tom} dau /></span><NutBuoc tom={tom} /></>}>
+          : <><span><ChuBuoc tom={tom} dau /></span><NutBuoc tom={tom} onCase={setCaseMo} /></>}>
         <b>{r.nhanDot ?? `MT${r.attemptNo}`}</b>
         <span className="hs-yt-hai">
           <span className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1">{vi}{r.sosLevel !== null && <ChipSos muc={r.sosLevel} kyNang={r.kyNangNgan} hienKyNang={false} dot={`MT${r.attemptNo}`} ten={r.studentName} tinh />}</span>
@@ -105,6 +106,7 @@ function KhoiPhoiHop({ coord, ten, truoc }: {
         <button type="button" aria-expanded={moCu} onClick={() => setMoCu(!moCu)}>{t('SOS các đợt trước')}<b>{cu.length}</b><IconGap mo={moCu} className="h-3 w-3" /></button>
         {moCu && <Suspense fallback={<div className="px-5 pb-4"><Skeleton rows={2} /></div>}><BangSosCu hv={truoc.hv} cu={cu} tuyen={coord.data.chuoiTuyen ?? {}} homNay={truoc.homNay} onTuyen={truoc.onTuyen} /></Suspense>}
       </div>}
+      {caseMo != null && <NganCase caseId={caseMo} onClose={() => setCaseMo(null)} onChanged={coord.reload} />}
     </section>
   );
 }

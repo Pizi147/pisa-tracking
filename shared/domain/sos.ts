@@ -392,3 +392,12 @@ export function coordinationSummary(statuses: readonly string[]): {
 export const tenViecCase = (trangThai: string, cungLoai: boolean): string | null =>
   (trangThai === 'cho_mo_ta' ? t('Mô tả Case') : trangThai === 'cho_pa' ? t('Thêm PA')
     : trangThai === 'cho_xac_nhan' || (trangThai === 'cho_chon' && cungLoai) ? t('Xác nhận PA') : trangThai === 'cho_chon' ? t('Chọn PA') : null);
+/** PA chờ xác nhận cùng loại với PA đang có: chỉ cần xác nhận, không phải chọn. */
+export const cungLoaiPa = (cacPa: readonly { loai: string; cho: boolean }[] = []): boolean => cacPa.some((x) => x.cho && cacPa.some((y) => !y.cho && y.loai === x.loai));
+/** Đợt 81b: việc còn chờ ở một lượt SOS (bước Tuyến đang chạy + Case): của người xem; không có thì của người khác. Thanh "Bạn cần làm" và số "+n" ở hồ sơ HV cùng đếm ở đây. */
+export function viecChoSos<B extends { trangThai: string; laToi?: boolean; nguoi: string | null; viec?: { loai: string; id: number } | null }, C extends { id: number; trangThai: string; tiepMt?: number | null; nguoiGiu?: string | null; nguoiGiuId?: number | null }>(
+  buoc: readonly B[], cases: readonly C[], toi: number | null | undefined): { cuaToi: boolean; buoc: B[]; cases: C[] } {
+  const b = buoc.filter((x) => x.trangThai === 'dang' && !(x.viec?.loai === 'case' && cases.some((c) => c.id === x.viec!.id))), cs = cases.filter((c) => c.tiepMt == null && tenViecCase(c.trangThai, false));
+  const toiB = b.filter((x) => x.laToi), toiC = cs.filter((c) => c.nguoiGiuId != null && c.nguoiGiuId === toi);
+  return toiB.length + toiC.length ? { cuaToi: true, buoc: toiB, cases: toiC } : { cuaToi: false, buoc: b.filter((x) => x.nguoi), cases: cs.filter((c) => c.nguoiGiu) };
+}

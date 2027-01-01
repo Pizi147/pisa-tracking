@@ -15,7 +15,7 @@ import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { CN_EM, conLam } from '../worklist/hieuLuc.ts';
 import { headNhanViec, theoDoiVaiBaoPh, traLaiViecGiao, type ViecRoi } from '../worklist/giaoViec.ts';
 import { traLeadBaoPh } from '../yThuc/baoPhTvv.ts';
-import { duoiPhieuBanGiao } from '../classes/banGiao.ts';
+import { duoiPhieuBanGiao, duongPhieuBanGiao } from '../classes/banGiao.ts';
 
 /**
  * R1-L1 (rà 24/11, PTA rà #2024): chủ Case CÒN LÀM = tài khoản đang hoạt động, chưa xoá, còn ÍT NHẤT một vai đang hiệu lực (bất kỳ chi nhánh). Không xét chi nhánh
@@ -680,8 +680,9 @@ export function baoNhanLop(o: { classId: number; ct: string | null; code: string
     const ds = nhanMoi.filter((d) => d.nguoiMoi === moi);
     const { soCase, soPa } = o.nhan.get(moi) ?? { soCase: 0, soPa: 0 };
     if (o.toiHan && !soCase && !soPa && db().prepare('SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key >= ? AND dedup_key < ? LIMIT 1').get(moi, `sap_day:${o.classId}:${o.toiHan}:`, `sap_day:${o.classId}:${o.toiHan};`)) continue;
-    notify({ nhom: 'viec', userId: moi, kind: 'phan_cong_moi', title: `${tieuDeNhanLop(o.code, o.ct, ds.map((d) => d.khoa))}${soCase ? ` · ${soCase} Case` : ''}${soPa ? ` · ${soPa} PA` : ''}${ds.some((d) => d.khoa === 'gvcn') ? duoiPhieuBanGiao(moi, o.classId) : ''}`,
-      entityType: 'class', entityId: o.classId, dedupKey: `phan_cong_moi:${ds[0].id ?? `${o.classId}:${o.luc}`}`, duong: `/hoc-vien/lop/${o.classId}` });
+    const phieu = ds.some((d) => d.khoa === 'gvcn') ? duoiPhieuBanGiao(moi, o.classId) : '';
+    notify({ nhom: 'viec', userId: moi, kind: 'phan_cong_moi', title: `${tieuDeNhanLop(o.code, o.ct, ds.map((d) => d.khoa))}${soCase ? ` · ${soCase} Case` : ''}${soPa ? ` · ${soPa} PA` : ''}${phieu}`,
+      entityType: 'class', entityId: o.classId, dedupKey: `phan_cong_moi:${ds[0].id ?? `${o.classId}:${o.luc}`}`, duong: phieu ? duongPhieuBanGiao(o.classId) : `/hoc-vien/lop/${o.classId}` });
   }
 }
 /** `g` (N140 PR-A2): Case GIỮ ở người nghỉ (không chuyển) — Khôi phục / Hoàn tác bỏ dòng giữ (`moi` = 0); 43b: Case lúc đó đang mời người nhận thì `cho` = lời mời cũ, trả lại đúng. `n` (Đợt 34): Case đang chờ người nghỉ NHẬN — `cho` = dòng chờ cũ để trả lại đúng.

@@ -6,7 +6,7 @@ import { coKhoa, coNho, datGoiY, nho } from '../platform/nguCanhRequest.ts';
 import { CHU_CON_LAM, COT_THIEU_GVCN, COT_THIEU_GV_MON, KHONG_CHU_SQL, caseChuaCoNguoi } from '../cases/owner.ts';
 import { DS_JSON, db, docNho, docTruoc, motLanTinh, tx } from '../db.ts';
 import { CASE_SAU_THI_SQL, CO_KET_QUA_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { tenLoaiBai, CHAM_CHEO, KHOA_CHAM_SPEAKING, VIEC_CHAM_CHEO, chuViecChotLoTrinh, laChamCheo, vaoChamTest, laViecChamCheo, dongCuaToi, mondayOfDate, INTERVENTION_KIND_LABEL, tenKhac, PERMISSIONS, SOS_LABEL, URGENCY_LABEL, URGENCY_TONE, caseHeadline, caseTopicLabel, duongCaseRieng, duongHoSoHocVien, duongLichTest, nhanDotNgan, hanThemPa, khungCua, laLanGhiCuoi, ghiNhanhDuoc, loTutorDuoc, tenMon, nhanLoaiXuLy, soSanhLop, type Khung, type InterventionKind, nhanBaiThuong, gopViecTheoLop, tuanLich, demDongViec, laViecHocThuat, kyHieuKyNang, tenNganViec, type ConGop, longViecConSos, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt, shortDate } from '../../../shared/domain/index.ts';
+import { tenLoaiBai, CHAM_CHEO, KHOA_CHAM_SPEAKING, VIEC_CHAM_CHEO, chuViecChotLoTrinh, laChamCheo, vaoChamTest, laViecChamCheo, dongCuaToi, mondayOfDate, INTERVENTION_KIND_LABEL, tenKhac, PERMISSIONS, SOS_LABEL, URGENCY_LABEL, URGENCY_TONE, caseHeadline, caseTopicLabel, duongCaseRieng, duongHoSoHocVien, duongLichTest, nhanDotNgan, hanThemPa, khungCua, laLanGhiCuoi, ghiNhanhDuoc, loTutorDuoc, tenMon, nhanLoaiXuLy, soSanhLop, type Khung, type InterventionKind, nhanBaiThuong, gopViecTheoLop, tuanLich, demDongViec, laViecHocThuat, kyHieuCham, kyHieuKyNang, tenNganViec, type ConGop, longViecConSos, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt, shortDate } from '../../../shared/domain/index.ts';
 import { lichMtCua } from '../classes/schedule.ts';
 import { lichDangCo, type LichDangCo } from '../classes/lichThi.ts';
 import { gioNay, demoToday, getConfig } from '../demoConfig.ts';
@@ -255,7 +255,7 @@ export type WorkItem = {
   tenRieng?: string;
   /** Đợt 39a-3: việc Nhận thông tin · Chuyển lớp — mã các lớp cũ của HV. */
   lopCu?: string[];
-  /** CV-M1 (N109 ①): ô kỹ năng L · R · W · S · G (`kyHieuKyNang`). */
+  /** CV-M1 (N109 ①): ô kỹ năng (`kyHieuKyNang`; việc Nhập điểm tách W1, W2: `kyHieuCham`). */
   kyNang?: string[];
   /** CV-M1 (N109 ②): bậc xử lý vi phạm (Report 2 · WL 1…) — nhãn cạnh tên HV. */
   bac?: string;
@@ -2581,7 +2581,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   ganKhan(items);   // KHAN (N84): một câu, sau khi đủ dòng (giao + theo luật)
   for (const it of items) {   // CV-M1: trường riêng của dòng (0 câu — dữ liệu đã có)
     it.ten ??= tenNganViec(it) ?? undefined;
-    if (!it.kyNang && it.kns?.length) it.kyNang = kyHieuKyNang(ctCua(it.classId), ...it.kns);
+    if (!it.kyNang && it.kns?.length) it.kyNang = (it.group === 'score' ? kyHieuCham : kyHieuKyNang)(ctCua(it.classId), ...it.kns);
     if (!it.ten) delete it.ten;
     if (!it.kyNang?.length) delete it.kyNang;   // Tổng hợp (Pre FOU) không có ô kỹ năng
   }

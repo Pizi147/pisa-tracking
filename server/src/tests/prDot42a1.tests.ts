@@ -498,7 +498,7 @@ export async function runPrDot42a1Tests(t: any) {
   check('42a1-6f · web: PA cùng loại ghi "Chờ xác nhận PA" ở thẻ kỹ năng, dòng Tuyến, nhãn PA; khác loại vẫn "Chọn PA"; trạng thái máy chủ không đổi', () => {
     const w = ma('web/src/modules/cases/CasePanel.tsx'), k = ma('web/src/modules/congViec/KhoiCasePa.tsx');
     bang(sc.CHU_TT_CASE.cho_chon, 'Chờ chọn PA', 'máy chủ');
-    const cung = new Function('cacPa', `return ${/export const cungLoaiPa = \(cacPa[^)]*\): boolean => (.+);/.exec(k)![1]}`) as (x: object[]) => boolean;
+    const cung = new Function('cacPa', `return ${/export const cungLoaiPa = \(cacPa[^)]*\): boolean => (.+);/.exec(ma('shared/domain/sos.ts'))![1]}`) as (x: object[]) => boolean;
     bang([[{ loai: 'tutor', cho: false }, { loai: 'tutor', cho: true }], [{ loai: 'self_study', cho: false }, { loai: 'tutor', cho: true }], [{ loai: 'tutor', cho: true }], [{ loai: 'tutor', cho: false }, { loai: 'tutor', cho: false }], []].map(cung), [true, false, false, false, false], 'cùng loại');
     assert(k.includes("k === 'cho_chon' && chiXacNhan ? 'xac_nhan' : k") && ma('web/src/modules/yThuc/KhoiTuyen.tsx').includes('chuTtCase(c.trangThai, cungLoaiPa(c.cacPa))') && ma('web/src/modules/students/NganCase.tsx').includes('chuTtCase(c.trangThai, c.id === data.id ? '), 'thẻ kỹ năng, dòng Tuyến');
     assert(w.includes("iv.chonPa?.canHead ? t('Chọn PA') : t('Xác nhận PA')") && w.includes("(chiXacNhanPa(iv) ? t('Chờ xác nhận PA') : t('Chờ chọn PA'))"), 'nhãn PA');

@@ -10,9 +10,9 @@ import { useNgayHan } from '../../ui/hanNgan.ts';
 import { mucSosTheoNhan } from '../../lib/format.ts';
 import { ChamSpeakingMuc } from './ChamSpeakingMuc.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import {
-  CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, mucCuaViec, gopLuuTru, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacDu, nhanMucCv, deadlineView, hanHien, laCham, laKhan, laViecChamCheo, viecCaLop, mucHanDong, mucTienDo, tuanLich, type MucTab,
-  mauMuc, tenMonNgan, tenViecDu, chuDuTen, type TenViecDu,
+import { tenBuocSos,
+  CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, dongCuaToi, mucCuaViec, gopLuuTru, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacDu, nhanMucCv, deadlineView, hanHien, laCham, laKhan, laViecChamCheo, viecCaLop, mucHanDong, mucTienDo, tuanLich, type MucTab,
+  mauMuc, sapKyHieu, tenMonNgan, tenViecDu, chuDuTen, type TenViecDu,
   TEN_GAN_TVV, tenGon,
 } from '@shared/domain/index.ts';
 import { kemGio } from '@shared/domain/hienThiNgay.ts';
@@ -131,8 +131,10 @@ export const chuDau = (ten: string) => {
  * CV-1 (N106, N109 ⑥, mockup v30 mục 3): MỘT mục một thẻ — không tách mục thành nhóm con theo loại việc nữa (mục đã theo chặng; tên ngắn của loại việc
  * nằm trên dòng — trường `ten` của máy chủ). Số đầu mục = `dem` (cùng đơn vị badge, `donViDem`).
  */
-type NhomHien = { key: string; mk: string; label: string; items: WorkItem[]; d: { n: number; quaHan: number; ganHan: number } };
-const tachNhom = (muc: readonly MucTab<WorkItem>[], dem: ReadonlyMap<string, { n: number; quaHan: number; ganHan: number }>): NhomHien[] =>
+/** `khac`: mục có dòng của người khác, không đếm (Đợt 81b). */
+type SoMuc = { n: number; quaHan: number; ganHan: number; khac?: boolean };
+type NhomHien = { key: string; mk: string; label: string; items: WorkItem[]; d: SoMuc };
+const tachNhom = (muc: readonly MucTab<WorkItem>[], dem: ReadonlyMap<string, SoMuc>): NhomHien[] =>
   muc.map((m) => ({ key: m.key, mk: m.key, label: m.label, items: m.items, d: dem.get(m.key) ?? { n: 0, quaHan: 0, ganHan: 0 } }));
 
 /**
@@ -153,7 +155,7 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
   /** GAP-MO (N60): khoá nhớ gập / mở ở trình duyệt = người + tab (vd `u7:bao-ph`); không có = không nhớ. Mục theo khoá mục; mặc định mở. */
   nho?: string;
   muc: readonly MucTab<WorkItem>[];
-  dem: ReadonlyMap<string, { n: number; quaHan: number; ganHan: number }>;
+  dem: ReadonlyMap<string, SoMuc>;
   soHien: number;
   /** N337: đang tìm ở Mọi việc — mọi khoảng hạn mở. */
   moHet?: boolean;
@@ -236,7 +238,7 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
         /* GD-1: mục Speaking là việc chung của nhóm GV Speaking — `ChamSpeakingMuc` (một lớp một dòng) khi là việc của MỘT người. CV-1: đếm việc như mục khác (N102). */
         const chung = m.mk === 'cham-cheo';
         const dongGap = dangGap(m.key), maMuc = `muc-${m.key.replace(':', '-')}`;
-        const d = m.d;
+        const d = m.d, soMuc = qua ? d.quaHan : d.n, hv = ghiMuc || chung ? 0 : soHvMuc(d.khac ? dongCuaToi(viecLe) : viecLe);
         /* KHUÔN A (25/11): việc Chấm Speaking của MỘT người → mỗi lớp một dòng + ô tìm + Chi nhánh khác gập (`ChamSpeakingMuc`); nhiều người (QL "Tất cả") giữ dòng gộp cũ. */
         if (chung && dong.chamS && tatCa.length && tatCa.every((x) => x.key === KHOA_CHAM_SPEAKING)) {
           const cs = dong.chamS;
@@ -250,8 +252,8 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
         return (
           <section key={m.key} data-muc={m.key} className="card cvA-sub overflow-clip p-0" aria-label={m.label}>
             {/* v35 (rà A a2 · a3): mục có việc xong — đầu mục đếm việc đang làm, ghi riêng "m xong"; mục chỉ còn việc xong (lọc Đã hoàn thành) chỉ "m xong", không quá hạn. */}
-            <DaiNhom nhan={chung ? t('Speaking chung') : m.label} so={chung ? tatCa.reduce((a, x) => a + (x.soBai ?? 0), 0) : ghiMuc ? (mucXong ? `${m.items.length}${cum?.tai.tiep && i === nhom.length - 1 ? '+' : ''}` : qua ? d.quaHan : d.n) : soXong && !(items.length && d.n) ? undefined : d.n}
-              kem={chung || ghiMuc ? undefined : soXong ? t('{x} xong', { x: soXong }) : soHvMuc(viecLe) > d.n ? t('{h} HV', { h: soHvMuc(viecLe) }) : undefined}
+            <DaiNhom nhan={chung ? t('Speaking chung') : m.label} so={chung ? tatCa.reduce((a, x) => a + (x.soBai ?? 0), 0) : ghiMuc ? (mucXong ? `${m.items.length}${cum?.tai.tiep && i === nhom.length - 1 ? '+' : ''}` : d.khac && !soMuc ? undefined : soMuc) : (soXong && !(items.length && d.n)) || (d.khac && !d.n) ? undefined : d.n}
+              kem={chung || ghiMuc ? undefined : soXong ? t('{x} xong', { x: soXong }) : hv > d.n ? t('{h} HV', { h: hv }) : undefined}
               mo={!dongGap} onMo={() => doiGap(m.key)} qua={qua} gan={m.key === 'han-hom-nay' && mauMuc(d) === 'vang'}
               phuPhai={i === 0 ? dauPhai : undefined} dieuKhien={dongGap ? undefined : maMuc} luat={i === 0 ? luat : undefined}
               phu={!ghiMuc && items.length && d.quaHan > 0 ? <BadgeTabSo b={{ so: d.quaHan, n: d.n, quaHan: d.quaHan, ganHan: 0 }} /> : null} />
@@ -459,7 +461,7 @@ const tenBoEmGoc = (it: WorkItem) => {
   const vi = it.group === 'bao_ph_yt' && it.phu ? it.phu : it.tieuDe;
   return vi.split(' · ').filter((x) => !x.startsWith(it.studentName)).join(' · ') || vi;
 };
-export const tenBoEm = (it: WorkItem) => tenViec(tenBoEmGoc(it));
+export const tenBoEm = (it: WorkItem) => tenViec(tenBuocSos(it) ?? tenBoEmGoc(it));
 /** GD-1b (chủ SP lời 24, `04-thiet-ke.md` mục 14; mockup ⑤ B): MỌI dòng việc một dạng "Lớp · tên việc ngắn" — kể cả việc của một em (tên em là thẻ phụ). */
 /** U01 #15: tên việc máy chủ đã ghép "{thao tác} · {kỹ năng}" (`mywork.ts sauCham`) — web chỉ dịch. */
 /* N126 ③: tên bậc trong tên việc dạng ngắn — "Trao đổi với PH · RP1", "WL1". */
@@ -548,7 +550,8 @@ export function dongDiem(it: WorkItem): { n: number; /** Ô kỹ năng; Đợt 5
   const ds = laCham(it);
   const em = new Set(ds.flatMap((x) => x.emIds ?? (x.studentId !== null ? [x.studentId] : [])));
   const kns = [...new Set(ds.flatMap((x) => x.kns ?? (x.kn ? [x.kn] : [])))].sort((x, y) => thuKn(x) - thuKn(y));
-  return { n: em.size || it.count || 0, mon: kns.filter((k) => k !== 'tong_hop').map((k) => MON_GON[k] ?? tenMonNgan(null, k)) };   // CV-M1: Tổng hợp (một môn duy nhất) không có ô
+  /* Đợt 81c: ô kỹ năng máy chủ ghi theo chương trình của lớp (FOU: G+V, P); dòng đã xong không có thì đọc `kns`. */
+  return { n: em.size || it.count || 0, mon: ds.length && ds.every((x) => x.kyNang) ? sapKyHieu(ds.flatMap((x) => x.kyNang!)) : kns.filter((k) => k !== 'tong_hop').map((k) => MON_GON[k] ?? tenMonNgan(null, k)) };   // CV-M1: Tổng hợp (một môn duy nhất) không có ô
 }
 
 /**

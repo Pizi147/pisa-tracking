@@ -49,11 +49,11 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     assert(d.soNgayQuaHan(a.ds[0], '2026-11-24') === 0 && d.soNgayQuaHan(a.ds[0], '2026-11-26') === 2, 'hạn thứ Ba 24/11, quá hạn 2 ngày ngày 26');
   });
 
-  check('BC-3 · bộ phần theo chương trình: FT 6 phần (W1 W2), FOU L R W P (P không tiêu chí), BE/ELE L R W S; KET / PET = bộ BE (KET-PET-BC)', () => {
+  check('BC-3 · bộ phần theo chương trình: FT 6 phần (W1 W2), FOU L R G+V P (Đợt 81c; P không tiêu chí), BE/ELE L R W S; KET / PET = bộ BE (KET-PET-BC)', () => {
     assert(d.boPhanBc('FT').map((x: any) => x.ngan).join() === 'Chung,L,R,W1,W2,S', 'FT');
     const fou = d.boPhanBc('FOU');
-    assert(fou.map((x: any) => x.ngan).join() === 'Chung,L,R,W,P' && d.tieuChiPhan(fou[4]).length === 0 && fou[4].coDiem, 'FOU');
-    assert(d.tieuChiPhan(fou[3]).length === 5, 'FOU W = PREP 5 tiêu chí');
+    assert(fou.map((x: any) => x.ngan).join() === 'Chung,L,R,G+V,P' && d.tieuChiPhan(fou[4]).length === 0 && fou[4].coDiem, 'FOU');
+    assert(d.tieuChiPhan(fou[3]).length === 5, 'FOU G+V = PREP 5 tiêu chí');
     assert(d.boPhanBc('ELE').map((x: any) => x.ngan).join() === 'Chung,L,R,W,S' && d.boPhanBc('PET') === d.boPhanBc('BE') && d.boPhanBc('KET') === d.boPhanBc('BE'), 'ELE / PET / KET');
   });
 

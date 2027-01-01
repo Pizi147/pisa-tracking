@@ -95,13 +95,13 @@ const P_L = phan('listening', 'L', 'Listening', L, 'Giáo viên nghe', 'Listenin
 const P_R = phan('reading', 'R', 'Reading', R, 'Giáo viên đọc', 'Reading Teacher');
 const P_S = phan('speaking', 'S', 'Speaking', S, 'Giáo viên nói', 'Speaking Teacher');
 
-/** Bộ phần theo chương trình (đặc tả §11: FOU = L · R · W (PREP-Writing) · P — P chưa có tiêu chí; BE, ELE = L · R · W · S). Chương trình khác: chưa có mẫu → null. */
+/** Bộ phần theo chương trình (đặc tả §11: FOU = L · R · G+V (tiêu chí PREP-Writing; Đợt 81c: tên môn như bảng điểm, tệp gửi PH giữ chữ mẫu) · P — P chưa có tiêu chí; BE, ELE = L · R · W · S). Chương trình khác: chưa có mẫu → null. */
 const BO_PHAN: Record<string, readonly PhanBc[]> = {
   FT: [P_CHUNG, P_L, P_R,
     phan('writing1', 'W1', 'Writing 1', W1, 'Giáo viên viết 1', 'Writing 1 Teacher'),
     phan('writing2', 'W2', 'Writing 2', W2, 'Giáo viên viết 2', 'Writing 2 Teacher'), P_S],
   FOU: [P_CHUNG, P_L, P_R,
-    phan('writing', 'W', 'Writing', PREP, 'Giáo viên viết · PREP - Writing task', 'Writing Teacher'),
+    phan('writing', 'G+V', 'Grammar + Vocabulary', PREP, 'Giáo viên viết · PREP - Writing task', 'Writing Teacher'),
     phan('speaking', 'P', 'Pronunciation', [], 'Giáo viên phát âm', 'Pronunciation Teacher')],
   BE: [P_CHUNG, P_L, P_R, phan('writing', 'W', 'Writing', PREP, 'Giáo viên viết · PREP - Writing task', 'Writing Teacher'), P_S],
 };

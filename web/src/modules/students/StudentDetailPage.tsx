@@ -361,7 +361,7 @@ function HoSoHv() {
   const dsViec: Viec[] = data.dauHoSo?.viec?.cuaBan ?? [], dsKhac: Viec[] = data.dauHoSo?.viec?.nguoiKhac ?? [];
   /**
    * Bấm một việc ở "Việc cần làm" (③ R3.2, [XM-3]): CÙNG panel việc của Công việc, nổi phải, tại hồ sơ (không nhảy tab). Việc không có panel (Trao đổi với PH → tab
-   * Phối hợp, Bàn giao → trang lớp) mở như cũ.
+   * Phối hợp) mở như cũ.
    */
   const lamViec = (x: Viec, ds: Viec[] = dsViec) => {
     const w = viecSangPanel(x, emHs);
@@ -402,7 +402,9 @@ function HoSoHv() {
     if (k === 'huy-lenh') { import('./ChuyenLopPanel.tsx').then((x) => x.huyQuyetDinhNgay(toast, d.lenhId, data.id, reload)).catch((e: any) => toast.push('error', e?.message ?? t('Không lưu được — thử lại.'))); return; }
     /* BAN-GIAO-NHAN (chủ SP 05/11): đọc phiếu tại hồ sơ — trang lớp cũ 403 với GV lớp mới không dạy lớp cũ. */
     if (k === 'doc-ban-giao') { docBanGiao(d.lenhId); return; }
-    navigate(`/hoc-vien/lop/${d.lopNguon.id}?viec=ban-giao&lenh=${d.lenhId}${k === 'ban-giao-mon' && d.mon ? `&mon=${encodeURIComponent(d.mon.ma)}` : ''}`);
+    /* Đợt 81b (K4): phiếu đang viết mở trong khung việc ngay tại hồ sơ, đứng ở HV này. */
+    const v = { loai: k === 'ban-giao-mon' ? 'ban_giao_mon' : 'ban_giao', id: d.lopNguon.id, lenh: d.lenhId, mon: d.mon?.ma };
+    moBuoc(v)?.();
   };
   /* "Việc tiếp ›": việc kế sau việc đang mở trong danh sách lúc mở, còn trong danh sách mới và mở được tại panel. */
   const keTiep = viecMo ? viecMo.ds.slice(viecMo.ds.findIndex((x) => x.key === viecMo.it.key) + 1)

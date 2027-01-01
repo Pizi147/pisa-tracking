@@ -2462,7 +2462,13 @@ api.get('/regular/classes/:classId/sheet', requireAuth, wrap((req) => {
 /** HSL-MAY-CHU: hồ sơ một lượt lớp thường — một dòng của bảng điểm lớp + lịch sử (FT: `GET /attempts/:id`). */
 api.get('/regular/attempts/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return regularSvc.regularAttemptDetail(moXemCaCn(principalOf(req)), pInt(req, 'id'));
+  return regularSvc.regularAttemptDetail(moXemCaCn(principalOf(req)), pInt(req, 'id'), qStr(req, 'tong') === '1');
+}));
+
+/** N598: tổng số câu của lớp cho một bài, một môn (ô "Tổng số câu" của lưới). */
+api.put('/regular/classes/:classId/tong-cau', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return regularSvc.luuTongCau(principalOf(req), pInt(req, 'classId'), req.body ?? {});
 }));
 
 /** Tạo hai bài kiểm tra của khoá theo đúng mốc TUẦN HỌC của chương trình. */
@@ -3183,7 +3189,7 @@ api.get('/students/:id/phoi-hop-sos', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = moXemCaCn(principalOf(req));
   const r = phoiHopSvc.coordinationOfStudent(p, pInt(req, 'id'));
-  return { ...r, chuoiTuyen: tuyenSvc.chuoiPhoiHop(p, r.rows.map((t) => t.attemptId)) };   // TUYEN-0
+  return { ...r, chuoiTuyen: tuyenSvc.chuoiPhoiHopHv(p, pInt(req, 'id'), r.rows.map((t) => t.attemptId)) };   // TUYEN-0
 }));
 api.post('/phoi-hop-sos/:id/confirm', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

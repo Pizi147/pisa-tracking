@@ -6,7 +6,7 @@
  * Gõ "-" = em không làm bài: môn đó tự dời sang tuần sau (C08) — không phải điểm 0, không đụng môn khác.
  */
 import { NgaySinh } from '../classes/TenEm.tsx';
-import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { api, invalidate, invalidateGop } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -16,10 +16,11 @@ import { Empty, Level } from '../../ui/ui.tsx';
 import { Bang, DongTach, OBang } from '../../ui/Bang.tsx';
 import { OTrongPanel } from '../../ui/LuoiTrongPanel.tsx';
 import { lopMuc } from '../../ui/TyLe.tsx';
-import { O_TRONG, chuPhanTram, mucDiemThuong, chuBoVang, chuNutVang, docBaiTest, lyDoHuy, nhanKetQuaLuoi, type DinhNghiaCot } from '@shared/domain/index.ts';
+import { O_TRONG, TONG_CAU_MAX, tongHayGap, chuPhanTram, mucDiemThuong, chuBoVang, chuNutVang, docBaiTest, lyDoHuy, nhanKetQuaLuoi, type DinhNghiaCot } from '@shared/domain/index.ts';
 import { CHIP_TRON, ChipDaHuy, OChuaCham } from '../../ui/Nhan.tsx';
+import { LOP_DA_LUU } from '../../ui/KhuonViec.tsx';
 import { useTrangThaiLuuO } from '../../ui/SaveState.tsx';
-import { DauDaLuu, HangLuoiCtx, ODiemThuong, duongLopLuu, laGiuDiem, laTuChoi, thamSoHang, type SaveOpts } from '../fasttrack/ScoreEntry.tsx';
+import { DauDaLuu, HangLuoiCtx, ODiemThuong, chuDaCoO, duongLopLuu, laGiuDiem, laTuChoi, thamSoHang, type SaveOpts } from '../fasttrack/ScoreEntry.tsx';
 import { caseStatusLabel } from '../../lib/format.ts';
 import {
   CHU_THAO_TAC, HOAN_TAC_VANG_MS, chuDoiVang, duongDotTest, duongHoSoHocVien, mondayOfDate, nhanGoiY, ketQuaThuong, khongChiaMon as laKhongChiaMon, nhanKetQuaThuong, ngay, oTrongTuanThuong, oVang, tenMon, tenMonNgan, thaoTacKyNang, trangThaiTT, tuanDaQua, tuanLich,
@@ -56,6 +57,8 @@ type SkillSchedule = {
   vangRa?: VangRa;
   /** LG-9: môn đã Huỷ tay — menu ⋯ có "Khôi phục". */
   huyTay?: boolean;
+  /** Đợt 81a: huỷ vì vắng (không phải Huỷ tay) — chữ lý do. */
+  huyVang?: boolean;
   /** N484: quá 30 ngày chưa chấm — ô ghi "chưa chấm". */
   huyQuaHan?: boolean;
   /** LUAT-34 (T20b): ô trống có điểm đã huỷ còn cất → ⋯ "Khôi phục điểm". */
@@ -66,6 +69,8 @@ type SkillSchedule = {
   doiLich?: boolean;
   /** HSL-MAY-CHU: người nhập điểm môn này (null = chưa có điểm). */
   nguoiNhap?: string | null;
+  /** Đợt 81a: lúc nhập điểm — xếp số nào có trước (`tongHayGap`). */
+  nhapLuc?: string | null;
 };
 type Row = {
   /** Khoá bài (`khoaBai`): `progress` / `final`; OV-6b2 Checkpoint kèm số (`checkpoint:2`). */
@@ -107,6 +112,8 @@ export type ThuongSheet = {
   /** PR-XLMT: người xem là GVCN của lớp (menu ⋯ ô: Vắng, Dời lịch). */
   laGvcn?: boolean;
   passThreshold: number;
+  /** N598: tổng số câu GV đã gõ cho lớp, theo bài (`khoaBai`) rồi môn. */
+  tongCau?: Record<string, Record<string, number>>;
   /** 40a-1: GV của từng cột (`null` = chưa có GV; thiếu khoá = các hàng khác người). */
   gvCot?: GvCot;
   rows: Row[];
@@ -118,6 +125,8 @@ export type ThuongSheet = {
 export const lichCua = (r: Row, k: string) => r.skillSchedule.find((x) => x.skill === k);
 /** N590: màu của % cả bài hay từng môn trong một dòng, theo ngưỡng của lớp. */
 export const mucCua = (r: Row, tyLe: number | null | undefined) => mucDiemThuong(tyLe, r.result.passThreshold, r.result.mocNguong);
+/** Lý do môn bị huỷ, đúng loại huỷ (Đợt 81a: từng vắng rồi mới Huỷ tay thì không ghi "vắng"). */
+export const lyHuyCua = (s: SkillSchedule) => lyDoHuy({ huyTay: s.huyTay, huyQuaHan: s.huyQuaHan, huyVang: s.huyVang, sit: 'cancelled' });
 export const ketQuaCua = (r: Row, k: string) => r.result.skills.find((x) => x.skill === k);
 /** Đợt 71e: [điểm, tổng] ô đang hiện — máy chủ so khi ghi vắng (`kiemChamTrung`). */
 export const diemThuongLucMo = (x: { score: number | null; total: number | null } | undefined): (number | null)[] => [x?.score ?? null, x?.total ?? null];
@@ -161,15 +170,104 @@ export function oThuong(r: Row, k: string, homNay: string, tuanXem: string | nul
   return { s, kq, canEdit, trong, dung, chuDung, quaHan, cell };
 }
 
-/** Tổng hay gặp nhất của một cột — giá trị ban đầu của ô "tổng" đầu cột (không phải tổng cố định, Q8). */
-export function tongPhoBien(rows: Row[], k: string): number | null {
-  const dem = new Map<number, number>();
-  for (const r of rows) {
-    const t = ketQuaCua(r, k)?.total;
-    if (t !== null && t !== undefined) dem.set(t, (dem.get(t) ?? 0) + 1);
-  }
-  return [...dem.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] ?? null;
+/**
+ * TỔNG SỐ CÂU CỦA LỚP (N598) — một nguồn cho lưới và màn một kỹ năng: số GV đã gõ (máy chủ nhớ theo bài, môn), chưa ai gõ thì số hay gặp nhất của cột.
+ * `ghi` đổi số ngay trên lưới rồi mới gửi (gõ tổng xong gõ điểm liền vẫn đúng tổng); gửi hỏng thì trả số cũ và ném lỗi. Trả lời = lệnh Hoàn tác, hoặc null khi số
+ * không đổi. Lưới gồm nhiều bài (mọi Checkpoint của một việc): ghi cho từng bài.
+ */
+export function useTongLop(data: ThuongSheet) {
+  const hangLuoi = useContext(HangLuoiCtx);
+  const rows = data.rowsTong ?? data.rows;
+  const [go, setGo] = useState<Record<string, number | null>>({});
+  const daNho = JSON.stringify(data.tongCau ?? {});
+  useEffect(() => setGo((x) => (Object.keys(x).length ? {} : x)), [daNho]);   // bản mới của máy chủ thắng số vừa gõ
+  const bai = [...new Set(rows.map((r) => r.kind))];
+  const nho = (b: string, k: string) => { const o = `${b}|${k}`; return o in go ? go[o] : data.tongCau?.[b]?.[k] ?? null; };
+  const nhoMoi = useRef(nho);   // lệnh Hoàn tác chạy sau vài lượt vẽ: phải đọc số đang nhớ lúc đó
+  nhoMoi.current = nho;
+  const hayGap = useMemo(() => Object.fromEntries(data.programme.skills.map((k) => [k, tongHayGap(rows.map((r) => ({ tong: ketQuaCua(r, k)?.total ?? null, luc: lichCua(r, k)?.nhapLuc ?? null })))])) as Record<string, number | null>,
+    [rows, data.programme.skills]);
+  const tong = (k: string, b?: string) => (b ? nho(b, k) : null) ?? bai.map((x) => nho(x, k)).find((x) => x !== null) ?? hayGap[k] ?? null;
+  const ghi = async (k: string, moi: (number | null)[]): Promise<(() => Promise<unknown>) | null> => {
+    const cu = bai.map((b) => nhoMoi.current(b, k));
+    if (cu.every((x, i) => x === moi[i])) return null;
+    const dat = (ds: (number | null)[]) => setGo((x) => ({ ...x, ...Object.fromEntries(bai.map((b, i) => [`${b}|${k}`, ds[i]])) }));
+    dat(moi);
+    try { await Promise.all(bai.map((b, i) => api.put(`/regular/classes/${data.class.id}/tong-cau`, { bai: b, skill: k, tong: moi[i] }))); } catch (e) { dat(cu); throw e; }
+    invalidateGop('/regular', ...duongLopLuu(hangLuoi));
+    return () => ghi(k, cu);
+  };
+  return { tong, ghi: (k: string, so: number | null) => ghi(k, bai.map(() => so)) };
 }
+
+/** Một ô "Tổng số câu": bấm vào chọn cả số; Enter hoặc rời ô mới nhận, Esc bỏ chữ đang gõ. Xoá trống = bỏ số đã nhớ. */
+function OTong({ k, so, nhan, lon, loi, idLoi, onLoi, onGhi }: {
+  k: string; so: number | null; nhan: string; lon: boolean; loi: boolean; idLoi: string; onLoi: (cau: string | null) => void; /** false = chưa lưu được. */ onGhi: (so: number | null) => Promise<boolean>;
+}) {
+  const [chu, setChu] = useState<string | null>(null);
+  const vuaVao = useRef(false);
+  const nhanSo = async () => {
+    if (chu === null) return;
+    const v = chu.trim();
+    if (v !== '' && !(SO_TONG.test(v) && Number(v) > 0)) { onLoi(t('Từ 1 đến {n}', { n: TONG_CAU_MAX })); return; }
+    setChu(null); onLoi(null);
+    if (!(await onGhi(v === '' ? null : Number(v)))) setChu((x) => x ?? chu);   // lưu hỏng: giữ số đang gõ, Enter là gửi lại
+  };
+  return (
+    <input data-tong={k} className={`${lon ? 'field w-[60px] h-11 px-1 text-center tabular-nums text-base' : 'field w-12 px-1 py-0.5 text-center tabular-nums [&:not([data-pn]_*)]:h-7'}${loi ? ' border-rose-400/70 text-bad' : ''}`} inputMode="numeric"
+      value={chu ?? (so === null ? '' : String(so))} placeholder={O_TRONG} title={t('Tổng số câu của đề cả lớp làm — ô còn trống tổng lấy sẵn số này.')} aria-label={nhan}
+      aria-invalid={loi || undefined} aria-describedby={loi ? idLoi : undefined}
+      onFocus={(e) => { e.currentTarget.select(); vuaVao.current = true; }}
+      onMouseUp={(e) => { if (vuaVao.current) { vuaVao.current = false; e.preventDefault(); } }}
+      onChange={(e) => { setChu(e.target.value); if (loi) onLoi(null); }} onBlur={() => void nhanSo()}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') { e.preventDefault(); void nhanSo(); }
+        if (e.key === 'Escape' && chu !== null) { e.preventDefault(); setChu(null); onLoi(null); }
+      }} />
+  );
+}
+const SO_TONG = /^\d{1,3}$/;
+
+/** "Tổng số câu" + ô của từng môn người xem nhập được. Câu lỗi hoặc "✓ Đã lưu · Hoàn tác" đứng phía không đẩy ô: trước nhãn khi khối canh phải, sau ô cuối ở panel (index.css). */
+export function TongSoCau({ mon, ct, lop, lon = false }: { mon: readonly string[]; ct: string; lop: ReturnType<typeof useTongLop>; lon?: boolean }) {
+  const [vua, setVua] = useState<{ k: string; lui: () => Promise<unknown> } | null>(null);
+  const [loi, setLoi] = useState<{ k: string; cau: string } | null>(null);
+  const khoi = useRef<HTMLSpanElement>(null), idLoi = useId();
+  useEffect(() => {
+    if (!vua) return undefined;
+    const hen = setTimeout(() => setVua(null), HOAN_TAC_VANG_MS);
+    return () => clearTimeout(hen);
+  }, [vua]);
+  const boLoi = (k: string) => setLoi((x) => (x?.k === k ? null : x));
+  const lam = async (k: string, viec: () => Promise<unknown>) => {
+    setVua(null); boLoi(k);
+    try { const lui = await viec() as (() => Promise<unknown>) | null; if (lui) setVua({ k, lui }); return true; } catch (e: any) { setLoi({ k, cau: e.message }); return false; }
+  };
+  return (
+    <span ref={khoi} className="tong-so-cau ml-auto inline-flex items-center gap-2 whitespace-nowrap">
+      {(loi || vua) && <span className="tong-bao inline-flex gap-3 text-[13px] font-semibold">
+        {loi && <span id={idLoi} role="alert" className="text-bad">{loi.cau}</span>}
+        {vua && <span role="status" className="inline-flex items-center gap-2"><span className={LOP_DA_LUU}>✓ {t('Đã lưu')}</span>
+          <button type="button" className="link-nho" onMouseDown={(e) => e.preventDefault()} onClick={() => {
+            khoi.current?.querySelector<HTMLInputElement>(`[data-tong="${vua.k}"]`)?.focus();
+            void lam(vua.k, async () => { await vua.lui(); return null; });
+          }}>{t('Hoàn tác')}</button></span>}
+      </span>}
+      <span className="text-[13px] font-semibold text-slate-400">{t('Tổng số câu')}</span>
+      {mon.map((k) => (
+        <label key={k} className="inline-flex items-center gap-2 text-[13px] text-slate-300">
+          {mon.length > 1 && tenMonNgan(ct, k)}
+          <OTong k={k} so={lop.tong(k)} nhan={t('Tổng số câu chung của cột {tenMon}', { tenMon: tenMon(ct, k) })} lon={lon} loi={loi?.k === k} idLoi={idLoi}
+            onLoi={(cau) => (cau ? setLoi({ k, cau }) : boLoi(k))} onGhi={(so) => lam(k, () => lop.ghi(k, so))} />
+        </label>
+      ))}
+    </span>
+  );
+}
+
+/** Ô chưa có điểm của môn thi tuần khác tuần đang xem: chữ mờ "W4 SEP", không ô nhập. */
+const thiTuanKhac = ({ s, cell }: Pick<ReturnType<typeof oThuong>, 's' | 'cell'>, tuanDangXem: string | null) =>
+  !!tuanDangXem && !!s?.weekStart && s.weekStart !== tuanDangXem && cell.diem === null && !cell.dau;
 
 /* BANG-1: rộng cột theo kiểu của `Bang`. Chủ SP 20/11: ô môn sửa được = đúng / tổng + ⋯ (Nhận xét vào ⋯) → 164 px (trước 236 có nút chữ "Nhận xét")
    — Head (4 môn nhập được) vừa khung 1280: 250 + 4 × 164 + 150 = 1056 (Đợt 78e: cột Kết quả hết nhãn Case và dòng phụ, 260 → 150). */
@@ -184,13 +282,14 @@ const COT_MON_GON = 118;
  * (`luuHuy`) hay đã làm bài. Rời ô mà chưa gõ → về chữ. Màn 375 một môn: chip "Đã huỷ". Lưới (Đợt 78e): `chu` chữ trơn "Vắng" / "Đã huỷ".
  */
 export function OHuyGo({ ly, chuaCham = false, chu, goi, sau, children }: { ly: string | null; /** N484: ô quá 30 ngày chưa chấm. */ chuaCham?: boolean;
-  chu?: string; /** Chữ rê chuột của `chu`. */ goi?: string; /** Đứng sau chữ: "✓ Hoàn tác" của lần ghi vắng vừa rồi. */ sau?: ReactNode; children: ReactNode }) {
+  chu?: string; /** Chữ rê chuột của `chu`, cả câu. */ goi?: string; /** Đứng sau chữ: "✓ Hoàn tác" của lần ghi vắng vừa rồi. */ sau?: ReactNode; children: ReactNode }) {
   const [mo, setMo] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => { if (mo) ref.current?.querySelector('input')?.focus(); }, [mo]);
   if (!mo && chu && !chuaCham) {
-    const nhan = `${goi ?? chu} — ${t('bấm để nhập điểm')}`;
-    return <><button type="button" className="o-chu" title={nhan} aria-label={nhan} onClick={() => setMo(true)} onFocus={() => setMo(true)}>{chu}</button>{sau}</>;
+    /* Con trỏ do lưới trả về (`data-tra`, Đợt 81a) thì đứng ở chữ, chưa mở ô: "✓ Vắng · Hoàn tác" còn hiện. Gõ số là mở. */
+    return <><button type="button" className="o-chu" title={goi} aria-label={goi} onClick={() => setMo(true)} onFocus={(e) => { if (!e.currentTarget.hasAttribute('data-tra')) setMo(true); }}
+      onKeyDown={(e) => { if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) setMo(true); }}>{chu}</button>{sau}</>;
   }
   if (!mo) return chuaCham ? <OChuaCham onMo={() => setMo(true)} /> : <ChipDaHuy ly={ly} onMo={() => setMo(true)} />;
   return (
@@ -216,7 +315,7 @@ export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => 
   datVuaLuu?: (x: VuaLuu | null) => void) {
   const hoiCho = useHoiTaiCho();
   const hangLuoi = useContext(HangLuoiCtx);   // TOC-PUT #7: lưới đang mở — máy chủ trả hàng vừa lưu, thay tại chỗ
-  const tenO = (k: string) => tenMon(ct, k);
+  const tenO = (k: string) => tenMon(ct, k), ai = tenHv ? ` · ${tenHv}` : '';
   const toast = useToast();
   /* Trạng thái lưu THEO TỪNG Ô (PR-UX1): một ô hỏng không bị ô lưu sau che thành "Đã lưu". */
   const tt = useTrangThaiLuuO<Record<string, unknown>>(`thuong:${attemptId}`);
@@ -263,11 +362,11 @@ export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => 
        */
       if ('noShow' in body && laTuChoi(e)) {
         tt.bo(skill);
-        toast.push('error', `${tenO(skill)}: ${e.message}`);
+        toast.push('error', `${tenO(skill)}${ai}: ${e.message}`);
         return null;
       }
       tt.hongO(skill, body, e.message);
-      if (!('noShow' in body && datVuaLuu)) toast.push('error', `${tenO(skill)}: ${e.message}`);
+      if (!('noShow' in body && datVuaLuu)) toast.push('error', `${tenO(skill)}${ai}: ${e.message}`);
       return null;
     } finally {
       inflight.current.delete(skill);
@@ -360,16 +459,9 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
   const toast = useToast();
   const skills = data.programme.skills;
   const grid = useRef<(HTMLInputElement | null)[][]>([]);
-  /* Ô "tổng" đầu cột: người dùng gõ thì giữ đúng chữ đã gõ; chưa gõ thì lấy tổng hay gặp nhất của cột. */
-  const [tongGo, setTongGo] = useState<Record<string, string>>({});
+  const tongLop = useTongLop(data);
   const [busy, setBusy] = useState(false);
 
-  const tongMacDinh = useMemo(
-    () => Object.fromEntries(skills.map((k) => [k, tongPhoBien(data.rowsTong ?? data.rows, k)])) as Record<string, number | null>,
-    [data.rows, data.rowsTong, skills],
-  );
-  const chuTong = (k: string) => tongGo[k] ?? (tongMacDinh[k] === null ? '' : String(tongMacDinh[k]));
-  const soTong = (k: string) => (/^\d+$/.test(chuTong(k).trim()) && Number(chuTong(k)) > 0 ? Number(chuTong(k)) : null);
   const cotSuaDuoc = (k: string) => data.rows.some((r) => lichCua(r, k)?.canEdit);
   /* PANEL-GON (v24 P1): trong panel việc 720 — cột Kết quả riêng ở mép phải (luật cột: tên 2 phần, cột môn / Kết quả bằng nhau, index.css) thay
      "Kết quả dưới tên" (G1-11 `gon`); em còn ô trống lên trên, "Đã có điểm · n em" là dòng gập trong CÙNG lưới. Nhóm chốt lúc mở lưới. */
@@ -462,18 +554,7 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
     <div className="cong-cu-tong flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-3 pt-2">
       {conCho && <span className="min-w-0 text-[13px] leading-snug text-dim"><ChuConCho ds={conCho} /></span>}
       {monSua.length > 0 && (
-        <span className="ml-auto inline-flex items-center gap-2 whitespace-nowrap">
-          <span className="text-[13px] font-semibold text-slate-400">{t('Tổng số câu')}</span>
-          {monSua.map((k) => (
-            <label key={k} className="inline-flex items-center gap-1 text-[13px] text-slate-300">
-              {monSua.length > 1 && tenMonNgan(data.programme.code, k)}
-              <input className="field w-12 px-1 py-0.5 text-center tabular-nums [&:not([data-pn]_*)]:h-7" inputMode="numeric" value={chuTong(k)} placeholder={O_TRONG}
-                title={t('Tổng số câu của đề cả lớp làm — ô còn trống tổng lấy sẵn số này.')}
-                aria-label={t('Tổng số câu chung của cột {tenMon}', { tenMon: tenMon(data.programme.code, k) })}
-                onChange={(e) => setTongGo((x) => ({ ...x, [k]: e.target.value }))} />
-            </label>
-          ))}
-        </span>
+        <TongSoCau mon={monSua} ct={data.programme.code} lop={tongLop} />
       )}
     </div>
   );
@@ -489,6 +570,8 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
   const dsThieu = dsHien.filter((r) => !xongLucMo.has(r.attemptId));
   const dsXong = dsHien.filter((r) => xongLucMo.has(r.attemptId));
   const TACH = { attemptId: -1 } as Row;
+  /* Đợt 81a: lưới có ô người xem nhập được thì Tab chỉ đi các ô đó; lưới chỉ xem giữ Tab qua từng ô. */
+  const coO = dsHien.some((r) => skills.some((k) => { const o = oThuong(r, k, data.today, tuanDangXem); return o.canEdit && !thiTuanKhac(o, tuanDangXem); }));
   const hangLuoi = trongPanel && dsThieu.length > 0 && dsXong.length > 0 ? [...dsThieu, TACH, ...(moXong ? dsXong : [])] : dsHien;
   return (
     <div className={`luoi-thuong${gon ? ' luoi-thuong-gon' : trongPanel ? ` luoi-thuong-pn${oGon ? ' o-gon' : ''}${skills.length < 5 ? ' vua-khung' : ''}` : ''}`}>
@@ -500,7 +583,7 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
             <DongThuong
               row={r} rowIndex={ri} sheet={data} laCp={laCp} cc={cc} gon={gon} panel={trongPanel}
               active={hv !== null && r.studentId === hv}
-              tongCot={soTong} onReload={onReload} tuanDangXem={tuanDangXem} vuaLuu={vuaLuu} datVuaLuu={setVuaLuu}
+              tongCot={(k) => tongLop.tong(k, r.kind)} coO={coO} onReload={onReload} tuanDangXem={tuanDangXem} vuaLuu={vuaLuu} datVuaLuu={setVuaLuu}
               register={(ci, el) => { grid.current[ri] = grid.current[ri] ?? []; grid.current[ri][ci] = el; }}
               onMove={move}
             />
@@ -581,24 +664,28 @@ export function useMenuOThuong(row: Row, sheet: ThuongSheet, onReload: () => voi
       </span>
     );
   };
+  /** Đợt 81a: hộp mở từ ⋯ ghi tên HV, lớp, tuần như hộp Nhận xét. */
+  const lopTuan = (k: string) => { const w = lichCua(row, k)?.weekStart; return [sheet.class.code, w ? tuanLich(w, homNay) : null].filter(Boolean).join(' · '); };
   const hopO = hop && (() => {
     const s = lichCua(row, hop.k);
     return (
       <HopThaoTacMt key={`${hop.t}:${hop.k}`} thaoTac={hop.t} attemptId={row.attemptId} skill={hop.k} ct={ct} laThuong
         quanLy={sheet.canPlan} gvcn={!!sheet.laGvcn} trongHop={trongKhung} neo={neo.current}
         row={{ periodId: null, weekStart: s?.weekStart ?? null, deadline: s?.deadline ?? null, vangRa: s?.vangRa, diemLucMo: diemThuongLucMo(ketQuaCua(row, hop.k)) }}
-        onClose={() => setHop(null)} onDone={onReload} />
+        hocVien={row.studentName} lop={lopTuan(hop.k)} onClose={() => setHop(null)} onDone={onReload} />
     );
   })();
-  const lichSuO = lichSu ? <NganLichSuBai attemptId={row.attemptId} skill={lichSu} ct={ct} tenHv={row.studentName} trongHop={trongKhung} onClose={() => setLichSu(null)} /> : null;
+  const lichSuO = lichSu ? <NganLichSuBai attemptId={row.attemptId} skill={lichSu} ct={ct} tenHv={row.studentName} lop={lopTuan(lichSu)} trongHop={trongKhung} onClose={() => setLichSu(null)} /> : null;
   return { menuO, hopO, lichSuO };
 }
 
-function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload, tuanDangXem, register, onMove, gon = false, panel = false, vuaLuu, datVuaLuu }: {
+function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, coO, onReload, tuanDangXem, register, onMove, gon = false, panel = false, vuaLuu, datVuaLuu }: {
   row: Row; rowIndex: number; sheet: ThuongSheet; laCp?: boolean; cc: Record<string, DinhNghiaCot>; active: boolean; tuanDangXem: string | null; gon?: boolean;
   /** PANEL-GON: lưới trong panel việc — dưới tên không có dòng phụ. */
   panel?: boolean;
   tongCot: (k: string) => number | null;
+  /** Lưới có ô người xem nhập được: ô chỉ đọc và ⋯ của nó ra khỏi đường Tab (Đợt 81a). */
+  coO: boolean;
   onReload: () => void;
   vuaLuu: VuaLuu | null; datVuaLuu: (x: VuaLuu | null) => void;
   register: (col: number, el: HTMLInputElement | null) => void;
@@ -612,6 +699,26 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
   /* Chủ SP 20/11: Nhận xét mở từ ⋯ — hộp neo vào ô của môn đó. */
   const hang = useRef<HTMLTableRowElement>(null);
   const [nxMo, setNxMo] = useState<string | null>(null);
+  const tabDoc = coO ? -1 : 0, tabNut = coO ? -1 : undefined;
+  /*
+   * Đợt 81a: bấm Vắng hay Hoàn tác thì ô bị tắt rồi đổi thành chữ (hay ngược lại), con trỏ rơi mất. Nhớ môn đang làm, mỗi lần vẽ lại mà con trỏ còn rơi thì đặt về
+   * ô đó. Người dùng bấm hay gõ tiếp, hoặc con trỏ đã ở chỗ khác: thôi nhớ.
+   */
+  const troVe = useRef<string | null>(null);
+  const giuTro = (k: string) => {
+    troVe.current = k;
+    const thoi = () => { troVe.current = null; document.removeEventListener('keydown', thoi, true); document.removeEventListener('pointerdown', thoi, true); };
+    document.addEventListener('keydown', thoi, true); document.addEventListener('pointerdown', thoi, true);
+  };
+  const traTro = () => {
+    if (!troVe.current) return;
+    const o = hang.current?.querySelector<HTMLElement>(`td[data-kn="${troVe.current}"]`), a = document.activeElement;
+    if (a && a !== document.body && a.isConnected) { if (!o?.contains(a)) troVe.current = null; return; }
+    const ve = o && [...o.querySelectorAll<HTMLElement>('input, button.o-chu')].find((x) => !x.hasAttribute('disabled'));
+    if (!ve) return;
+    ve.setAttribute('data-tra', ''); ve.focus(); ve.removeAttribute('data-tra');
+  };
+  useEffect(traTro);
 
   return (
     <>
@@ -624,14 +731,15 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
         {/* GV-CU-BO-TRO [XM-2]: người dạy bổ trợ chỉ xem lớp — em khác (`xemHoSo: false`) chữ thường, không link tới 403. */}
         {(row as { xemHoSo?: boolean }).xemHoSo === false ? <span className="ten-hv font-semibold" style={{ color: 'var(--text)' }}>{row.studentName}</span>
           : <Link className="ten-hv ten-ho-so max-sm:inline-flex max-sm:min-h-[40px] max-sm:items-end" to={duongHoSoHocVien(row.studentId)}>{row.studentName}</Link>}
-        {panel ? <>{' '}<DauLuu status={status === 'saved' ? 'idle' : status /* ô đã có ✓; thêm ✓ cạnh tên hai dòng làm hàng cao lên */} error={lastError} onRetry={coGuiLai ? retry : undefined} soLoi={soLoi} />{row.nhanHv && <span className="block text-xs font-normal text-faint">{row.nhanHv}</span>}</> : (
+        {panel ? <>{' '}<DauLuu status={status === 'saved' ? 'idle' : status /* "✓ Hoàn tác" ở ô là đủ; thêm ✓ cạnh tên hai dòng làm hàng cao lên */} error={lastError} onRetry={coGuiLai ? retry : undefined} soLoi={soLoi} />{row.nhanHv && <span className="block text-xs font-normal text-faint">{row.nhanHv}</span>}</> : (
         <div className="bang-phu !flex flex-wrap items-center gap-x-1.5" data-phu-odiem="">
           <NgaySinh dob={row.dob} />
           {(!lichTest || row.nhanHv) && <Link className="link shrink-0 whitespace-nowrap text-[13px] font-normal max-sm:inline-flex max-sm:min-h-[40px] max-sm:items-start max-sm:pt-0.5" to={duongDotTest({ id: row.attemptId, kind: row.kind.split(':')[0], classId: sheet.class.id })}>{row.nhanHv ?? row.kindLabel} ›</Link>}
           {row.lopNay && <span className="whitespace-nowrap">{t('nay ở {lop}', { lop: row.lopNay })}</span>}   {/* N475 */}
           <DongThi muc={row.skillSchedule.filter((s) => s.progress !== 'cancelled' && s.progress !== 'skipped')
             .map((s) => ({ nhan: tenMonNgan(sheet.programme.code, s.skill), weekStart: s.weekStart }))} />
-          <DauLuu status={status} error={lastError} onRetry={coGuiLai ? retry : undefined} soLoi={soLoi} />
+          {/* Đợt 81a: ô còn "✓ Hoàn tác" thì cạnh tên chưa hiện ✓ — một dấu cho một HV. */}
+          <DauLuu status={status === 'saved' && vuaLuu?.o.startsWith(`${row.attemptId}:`) ? 'idle' : status} error={lastError} onRetry={coGuiLai ? retry : undefined} soLoi={soLoi} />
         </div>
         )}
         {/* G1-11: Kết quả ngay dưới tên — thấy khi đang chấm, không cuộn ngang. Checkpoint: % tổng cùng dòng. */}
@@ -650,24 +758,24 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
          * MÔN VẮNG / ĐÃ HUỶ PHẦN THI mà chưa có điểm: không phải một ô trống chờ nhập (không vào việc) — NHAP-DIEM-b: người nhập được ô vẫn có ô
          * nhập (gõ điểm = em đã làm bài), trạng thái ghi dưới ô; người chỉ xem thấy chữ trạng thái.
          */
-        if (tuanDangXem && s?.weekStart && s.weekStart !== tuanDangXem && cell.diem === null && !cell.dau) {
+        if (thiTuanKhac({ s, cell }, tuanDangXem)) {
           return (
-            <OBang key={k} c={cc[k]} className="group relative text-slate-500" data-kn={k} tabIndex={0}
-              title={t('{tenMon}: làm bài tuần {tuanLich}', { tenMon: tenMon(sheet.programme.code, k), tuanLich: tuanLich(s.weekStart, homNay) })}>
-              <span className="o-khung whitespace-nowrap">{tuanLich(s.weekStart, homNay)}{menuO(k)}</span>
+            <OBang key={k} c={cc[k]} className="group relative text-slate-500" data-kn={k} tabIndex={tabDoc}
+              title={t('{tenMon}: làm bài tuần {tuanLich}', { tenMon: tenMon(sheet.programme.code, k), tuanLich: tuanLich(s!.weekStart!, homNay) })}>
+              <span className="o-khung whitespace-nowrap">{tuanLich(s!.weekStart!, homNay)}{menuO(k, false, undefined, tabNut)}</span>
             </OBang>
           );
         }
         /* SUA-2211-B (chủ SP 22/11 ý 11): môn ĐÃ HUỶ chưa có điểm — "Đã huỷ" giữa ô, cùng hàng (lý do ở title); Đợt 78e: chữ trơn như "Vắng". Người nhập được: bấm / Tab vào chữ = ô nhập (`OHuyGo`). */
         const huy = dung && s!.progress === 'cancelled';
-        const lyHuy = huy ? lyDoHuy({ huyTay: s!.huyTay, huyQuaHan: s!.huyQuaHan, huyVang: s!.noShow, sit: 'cancelled' }) : null;
+        const lyHuy = huy ? lyHuyCua(s!) : null;
         const chuHuy = [t('Đã huỷ'), lyHuy].filter(Boolean).join(' · ');
         if (huy && !canEdit) {
           return (
             <OBang key={k} c={cc[k]} className="group relative" data-kn={k} tabIndex={0}>
               <span className="o-khung">
                 {s!.huyQuaHan ? <OChuaCham /> : <span className="o-chu" title={chuHuy}>{t('Đã huỷ')}</span>}
-                {menuO(k)}
+                {menuO(k, false, undefined, tabNut)}
               </span>
             </OBang>
           );
@@ -677,7 +785,7 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
             <OBang key={k} c={cc[k]} className="group relative" data-kn={k} tabIndex={0}>
               <span className="o-khung">
                 <span className="o-chu" title={`${tenMon(sheet.programme.code, k)}: ${chuDung}`}>{s!.progress === 'absent' ? t('Vắng') : chuDung}</span>
-                {menuO(k)}
+                {menuO(k, false, undefined, tabNut)}
               </span>
             </OBang>
           );
@@ -687,20 +795,22 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
             phu={[row.studentName, sheet.class.code, s.weekStart ? tuanLich(s.weekStart, homNay) : null].filter(Boolean).join(' · ')}
             nguon={{ bang: 'assessment_scores', id: row.attemptId, cot: 'comment', kyNang: k }} onLuu={(v, mo) => nhanXet(k, v, mo)} />
         ) : null;
-        const daLuu = vuaLuu?.o === `${row.attemptId}:${k}` && vuaLuu.diem === cell.diem ? vuaLuu : null;
+        const vua = vuaLuu?.o === `${row.attemptId}:${k}` && vuaLuu.diem === cell.diem ? vuaLuu : null;
+        const daLuu = vua && { ...vua, lui: vua.lui && (() => { giuTro(k); vua.lui!(); }) };
         /* Đợt 78e: dưới ô không còn chữ — quá hạn chấm, tuần thi khác tuần đang xem, "Đã vắng" đều ở rê chuột (cả của ô nhập). */
         const mon = tenMon(ct, k);
         const ghiChu = [
           quaHan && t('{tenMon}: hạn chấm {ngay} đã qua', { tenMon: mon, ngay: ngay(s!.deadline, homNay) }),
           tuanDangXem && s?.weekStart && s.weekStart !== tuanDangXem && cell.diem !== null && !cell.dau && t('{tenMon}: làm bài tuần {tuanLich}', { tenMon: mon, tuanLich: tuanLich(s.weekStart, homNay) }),
           dung && !huy && chuDung,
+          cell.oTuanCu && chuDaCoO(cell),
         ].filter(Boolean).join(' · ');
         /* Tuần đang mang dấu vắng (hay môn đóng vì vắng): chữ "Vắng" thay ô "-", bấm vào gõ được như cũ. */
-        const vang = canEdit && !huy && (cell.dau || dung);
+        const vang = canEdit && !huy && (cell.dau || dung) && !(cell.oTuanCu && !cell.goDau);
         const chuVang = cell.khongDuThi ? t('Đã huỷ') : t('Vắng');
         const oDiem = (
           <ODiemThuong
-            vuaLuu={daLuu} ghiChu={ghiChu}
+            vuaLuu={daLuu} ghiChu={ghiChu} tro={{ giu: () => giuTro(k), tra: traTro }}
             /* PR-BV (L2): đang xem đúng tuần có dấu "-" mà tuần mới đã có điểm — ô hiện "-" để gỡ được. */
             cell={cell}
             tongCot={tongCot(k)}
@@ -721,13 +831,13 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
             }}
           />
         );
-        const oNhap = huy ? <OHuyGo ly={lyHuy} chuaCham={s!.huyQuaHan} chu={t('Đã huỷ')} goi={chuHuy}>{oDiem}</OHuyGo>
-          : vang ? <OHuyGo ly={null} chu={chuVang} goi={[chuVang, cell.vang, ghiChu].filter(Boolean).join(' · ')} sau={daLuu && <DauDaLuu vuaLuu={daLuu} />}>{oDiem}</OHuyGo> : oDiem;
+        const oNhap = huy ? <OHuyGo ly={lyHuy} chuaCham={s!.huyQuaHan} chu={t('Đã huỷ')} goi={`${chuHuy} — ${t('bấm để nhập điểm')}`}>{oDiem}</OHuyGo>
+          : vang ? <OHuyGo ly={null} chu={chuVang} goi={cell.oTuanCu ? [chuVang, ghiChu].join(' · ') : `${[chuVang, cell.vang, ghiChu].filter(Boolean).join(' · ')} — ${t('bấm để nhập điểm')}`} sau={daLuu && <DauDaLuu vuaLuu={daLuu} />}>{oDiem}</OHuyGo> : oDiem;
         return (
-          <OBang key={k} c={cc[k]} className={`group relative ${o[k] === 'loi' ? VIEN_LOI : ''}`} data-kn={k} tabIndex={canEdit ? undefined : 0}
+          <OBang key={k} c={cc[k]} className={`group relative ${o[k] === 'loi' ? VIEN_LOI : ''}`} data-kn={k} tabIndex={canEdit ? undefined : tabDoc}
             title={ghiChu || undefined}
             data-trong={trong ? '1' : undefined} data-luu={o[k]}>
-            <DauO tt={daLuu ? undefined : o[k]} loi={loi[k]} onLuuLai={() => luuLai(k)} />
+            <DauO tt={o[k] === 'da-luu' ? undefined : o[k]} loi={loi[k]} onLuuLai={() => luuLai(k)} />
             {gon ? (
               /* G1-11 (mockup L1–L3): ô HAI TẦNG — đúng / tổng trên; "Nhận xét" + ⋯ dưới. Tầng dưới luôn hiện ở hàng đang làm, ô có nhận xét / lỗi;
                  hàng khác hiện khi rê / Tab vào HÀNG (như ⋯ cũ) — thiết bị không rê luôn hiện. */
@@ -735,14 +845,14 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
                 <div className="o-khung">{oNhap}</div>
                 <div className={`flex min-h-6 items-center justify-center gap-0.5 ${!active && !s?.nhanXet && o[k] !== 'loi'
                   ? '[@media(hover:hover)]:hidden [@media(hover:hover)]:group-hover/hang:flex [@media(hover:hover)]:group-focus-within/hang:flex' : ''}`}>
-                  {nutNx}{menuO(k, true, undefined, canEdit ? -1 : undefined)}
+                  {nutNx}{menuO(k, true, undefined, canEdit ? -1 : tabNut)}
                 </div>
               </div>
             ) : (
               /* Chủ SP 20/11 (gọn chỗ): đúng / tổng + ⋯ nhỏ cạnh — Nhận xét, Vắng, Huỷ điểm (Hoàn tác), Lịch sử trong ⋯. ⋯ ẩn tới khi rê / focus vào ô
                  (điện thoại luôn hiện); ô đã có nhận xét: ⋯ luôn hiện, có dấu •. */
               <div className="o-khung">
-                {oNhap}{menuO(k, !!s?.nhanXet, nutNx ? { chu: s?.nhanXet ?? null, mo: () => setNxMo(k) } : undefined, canEdit ? -1 : undefined)}
+                {oNhap}{menuO(k, !!s?.nhanXet, nutNx ? { chu: s?.nhanXet ?? null, mo: () => setNxMo(k) } : undefined, canEdit ? -1 : tabNut)}
               </div>
             )}
           </OBang>
@@ -780,7 +890,7 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
  * KẾT QUẢ CỦA MỘT DÒNG, từ `ketQuaThuong` (Q9 — "2/2 môn đạt" trên số môn đã chấm, thiếu điểm KHÁC chưa đạt).
  *
  * `luoi` (Đợt 78e, N597): ô cuối của lưới, trang Test và panel việc như nhau — MỘT viên: "2/3 môn đạt", Final và Pre FOU là % tổng, chưa chấm "–". Chưa đủ môn
- * thì màu thường; đủ môn thì xanh khi đạt hết, đỏ khi không môn nào đạt và có môn dưới "Học lại dưới", còn lại màu thường. Mọi ý khác (Case, dời tuần, đã huỷ,
+ * thì vẫn đếm trên đủ số môn phải thi, trừ môn đã huỷ (N599), chữ mờ; đủ môn thì xanh khi đạt hết, đỏ khi không môn nào đạt và có môn dưới "Học lại dưới", còn lại màu thường. Mọi ý khác (Case, dời tuần, đã huỷ,
  * môn còn thiếu, gợi ý cuối khoá, điểm từng môn) ở rê chuột. Trong panel < 640 chỉ dấu ✓ / ✗ (`.kq-ngan`, index.css).
  *
  * Trang lượt: dòng chính và TỐI ĐA MỘT dòng phụ (G-3) — môn đang mang "-" mà chưa có điểm ("L dời sang W4 SEP", Ruling 5), nếu không thì môn còn thiếu.
@@ -808,7 +918,7 @@ export function KetQua({ row, sheet, tuan = mondayOfDate(sheet.today), anTyLe = 
   /* OV-11a · N342: môn "-" ở MT cũ không "dời" — dòng phụ ghi "đã huỷ". */
   const kdt = row.skillSchedule.filter((s) => s.khongDuThi).map((s) => s.skill);
   /* LG-9: môn đã huỷ (Huỷ môn) không "dời" — dòng phụ ghi "đã huỷ". */
-  const daHuy = row.skillSchedule.filter((s) => s.sitStatus === 'cancelled' && !s.huyQuaHan).map((s) => s.skill);
+  const dsHuy = row.skillSchedule.filter((s) => s.sitStatus === 'cancelled' && !s.huyQuaHan), daHuy = dsHuy.map((s) => s.skill);
   for (const s of row.skillSchedule) {
     if (!s.noShow || s.khongDuThi || s.sitStatus === 'cancelled' || ketQuaCua(row, s.skill)?.outcome !== 'missing' || !s.weekStart || s.weekStart === tuan) continue;
     const t = tuanLich(s.weekStart, sheet.today);
@@ -822,7 +932,7 @@ export function KetQua({ row, sheet, tuan = mondayOfDate(sheet.today), anTyLe = 
     }
     : kdt.length || daHuy.length ? {   // N342: hai loại huỷ cùng một chữ → một dòng đủ môn, lý do ở rê chuột
       chu: t('{x} đã huỷ', { x: [...kdt, ...daHuy].map(ngan).join(', ') }), tone: 'text-slate-400',
-      title: [kdt.length ? t('{x}: đã huỷ, không thi.', { x: kdt.map(du).join(', ') }) : '', daHuy.length ? t('{x}: đã huỷ (vắng).', { x: daHuy.map(du).join(', ') }) : ''].filter(Boolean).join(' '),
+      title: [kdt.length ? t('{x}: đã huỷ, không thi.', { x: kdt.map(du).join(', ') }) : '', ...dsHuy.map((s) => `${du(s.skill)}: ${[t('đã huỷ'), lyHuyCua(s)].filter(Boolean).join(', ')}.`)].filter(Boolean).join(' '),
     }
     : row.goiY
       ? { chu: dich(row.goiY.nhanNgan), tone: 'text-slate-500', title: `${nhanGoiY(row.goiY)}${kq.phu ? ` — ${kq.phu}` : ''}` }
@@ -839,17 +949,18 @@ export function KetQua({ row, sheet, tuan = mondayOfDate(sheet.today), anTyLe = 
 
   if (luoi) {
     const huyHet = r.required === 0 && !!r.daHuy?.length;
-    const tieuDe = [row.chip ? dich(row.chip.chu) : kq.chinh, phu?.title, chiTiet, ...row.cases.map((c) => `Case ${du(c.skill)} · ${dich(caseStatusLabel(c.status))}`)].filter(Boolean).join(' · ');
     const phanTram = (row.kind === 'final' || khongChiaMon) && !khongXet;
+    const soMon = khongXet || phanTram || r.scored === 0 ? kq.chinh : t('{dat}/{tong} môn đạt', { dat, tong: r.required });   // N599: viên và rê chuột một số
+    const tieuDe = [row.chip ? dich(row.chip.chu) : soMon, phu?.title, chiTiet, ...row.cases.map((c) => `Case ${du(c.skill)} · ${dich(caseStatusLabel(c.status))}`)].filter(Boolean).join(' · ');
     if (!row.chip && (r.scored === 0 || (phanTram && r.tyLeTong == null))) return <span className="kq-mot-dong o-chu" title={tieuDe}>{huyHet ? t('Đã huỷ') : O_TRONG}</span>;
     const keoLai = r.skills.some((s) => s.score !== null && mucCua(row, s.ratio) === 'late');
-    const muc = row.chip ? (row.chip.dat ? 'ok' : 'danger') : khongXet || !r.complete ? 'muted'
+    const muc = row.chip ? (row.chip.dat ? 'ok' : 'danger') : khongXet ? 'muted' : !r.complete ? 'cho'
       : phanTram ? (mucTong === 'ok' ? 'ok' : mucTong === 'late' ? 'danger' : 'muted') : dat === r.required ? 'ok' : dat === 0 && keoLai ? 'danger' : 'muted';
     const nhan = khongXet ? null : nhanKetQuaLuoi({ daCham: r.scored, du: r.complete || !!row.chip, dat: row.chip ? row.chip.dat : !truot });
     return (
       <span className="kq-mot-dong inline-flex items-center" title={tieuDe}>
         <span aria-hidden className="kq-ngan font-semibold">{nhan === 'dat' ? '✓' : nhan === 'truot' ? '✗' : ''}</span>
-        <span className={`kq-day kq-vien ${CHIP_TRON}`} data-muc={muc}>{row.chip ? dich(row.chip.chu) : phanTram ? chuPhanTram(r.tyLeTong! * 100) : kq.chinh}</span>
+        <span className={`kq-day kq-vien ${CHIP_TRON}`} data-muc={muc}>{row.chip ? dich(row.chip.chu) : phanTram ? chuPhanTram(r.tyLeTong! * 100) : soMon}</span>
       </span>
     );
   }
