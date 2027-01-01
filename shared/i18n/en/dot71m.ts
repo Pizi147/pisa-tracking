@@ -5,7 +5,6 @@ export const EN_DOT71M = {
   'Bỏ thì mất phần vừa sửa.': 'Discarding loses what you just changed.',
   'Không xem được tab này — đang mở {tab}': "You can't view that tab — showing {tab}",
   'gồm việc cũ': 'incl. older tasks',
-  '{n} việc từ trước khoảng này': '{n} from before this period',
   '{hang:cn_4}; quá hạn: Head thấy ở Tổng quan.': '{hang:cn_4}; late: the Head sees it on Home.',
   '{hang:cn_4}, mọi mức SOS; quá hạn vẫn làm được.': '{hang:cn_4}, at every SOS level; you can still do it after.',
   'Cùng hạn Case: {hang:cn_4}.': 'Same as the Case: {hang:cn_4}.',

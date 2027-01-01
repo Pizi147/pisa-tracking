@@ -281,7 +281,7 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
     for (const m of dsXl) {
       for (const v of m.violationIds) {
         const a = theoVp.get(v) ?? []; theoVp.set(v, a);
-        a.push({ id: m.id, kind: m.kind, status: m.status, performedOn: m.performedOn, quyetLuc: m.quyetLuc });
+        a.push({ id: m.id, kind: m.kind, status: m.status, performedOn: m.performedOn, quyetLuc: m.quyetLuc, customName: m.customName });
       }
     }
     /* Lưu trữ (chủ SP 26/11): việc Ý thức phát sinh TRƯỚC lần quay lại học thật gần nhất không mở lại — vi phạm chưa xử lý (`dungLuuTru`), đề xuất chờ / đã duyệt.

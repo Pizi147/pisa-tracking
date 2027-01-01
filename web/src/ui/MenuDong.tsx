@@ -59,7 +59,9 @@ const dongPhu = (m: MucMenu) => m.goi ?? (m.tat ? m.title : undefined);
 /** N137: mục thân panel gửi lên ⋯ đầu panel (vd "Thêm việc con") — `KhungPanel` bọc ⋯ của `dau.ghim`; menu ở đó nối thêm vào cuối. */
 export const MucDauPanel = createContext<readonly MucMenu[]>([]);
 
-export function MenuDong({ muc: mucGoc, nhan = t('Thao tác khác'), bieuTuong = '⋯', luonHien = false, kieu, mat, lopNut, chu, canhTrai = false, tieuDeDay, giuMenu = false }: {
+export function MenuDong({ muc: mucGoc, nhan = t('Thao tác khác'), bieuTuong = '⋯', luonHien = false, kieu, mat, lopNut, chu, canhTrai = false, tieuDeDay, giuMenu = false, tabIndex }: {
+  /** Đợt 78e: −1 = nút ngoài đường Tab (⋯ ô điểm của lưới, mở bằng Alt + ↓ từ ô nhập). */
+  tabIndex?: number;
   /** CV-2 (N97, mockup v30): ⋯ ở ĐẦU PANEL việc luôn là menu, kể cả một mục (thao tác ít dùng không thành nút chữ cạnh tiêu đề). */
   giuMenu?: boolean;
   /** `bieuTuong`: ⋯ · ⋮, hoặc chữ ngắn như "+2" (badge còn ẩn của hộp lớp — PR-HVL B4). `luonHien`: vẽ nút kể cả khi không có mục / mọi mục `tat`. */
@@ -146,7 +148,7 @@ export function MenuDong({ muc: mucGoc, nhan = t('Thao tác khác'), bieuTuong =
   );
   return (
     <>
-      <button ref={nut} type="button" title={chu ? undefined : nhan} aria-label={chu ? undefined : nhan} aria-haspopup="menu" aria-expanded={mo}
+      <button ref={nut} type="button" tabIndex={tabIndex} title={chu ? undefined : nhan} aria-label={chu ? undefined : nhan} aria-haspopup="menu" aria-expanded={mo}
         onClick={(e) => { e.stopPropagation(); setMo((v) => !v); }}
         /* Vùng bấm 44px ở điện thoại: `after` neo theo mép TRONG viền 1px nên 28 - 2 + 18 = 44 (-inset-2 chỉ ra 42). Chip `+n` (rộng ~30px):
            `after` 44×44 đặt giữa chip (rộng hơn nếu chip rộng hơn) — hình chip không đổi (VIEC-NHO 4). */

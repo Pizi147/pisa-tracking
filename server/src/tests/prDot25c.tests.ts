@@ -156,11 +156,11 @@ export async function runPrDot25cTests(t: { check: any; checkAsync: any; assert:
     nhu([d.demNhacViec('muon', k.muon), d.demNhacViec('nay', k.nay), k.n], [c.quaHan, c.homNay, c.quaHan + c.homNay], 'số');
     nhu([c.quaHan, k.muon.map((x: any) => x.key).sort()], [5, ['gop:bao', 'gop:pa', 'le', 'mgmt-han:1']], 'dòng');
   });
-  check('D25c-8b · c8: dữ liệu demo, mọi người: số Nhắc việc = quá hạn + hôm nay của Công việc', () => {
+  check('D25c-8b · c8: dữ liệu demo, mọi người: số Nhắc việc = quá hạn + gần hạn của Công việc (Đợt 80a, N148)', () => {
     const lech: string[] = [];
     for (const { id } of all(`SELECT id FROM users WHERE status = 'active' AND deleted_at IS NULL`)) {
       const ds = mw.myWork(p(id)).dong as any[], c = d.demDongViec(d.dongCuaToi(ds), TODAY), k = d.chiaNhacViec(ds, TODAY, '00:00');
-      if (k.n !== c.quaHan + c.homNay || d.demNhacViec('muon', k.muon) !== c.quaHan) lech.push(`${id}: Nhắc ${k.n}, Công việc ${c.quaHan} + ${c.homNay}`);
+      if (k.n !== c.canLamNgay || d.demNhacViec('muon', k.muon) !== c.quaHan) lech.push(`${id}: Nhắc ${k.n}, Công việc ${c.canLamNgay}`);
     }
     nhu(lech, [], 'lệch');
   });

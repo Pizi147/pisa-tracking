@@ -4,6 +4,7 @@ import { ChipSos } from '../../ui/ChipSos.tsx';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { taiTruoc, useApi } from '../../lib/useApi.ts';
 import { api, invalidate } from '../../lib/api.ts';
+import { hoSoDoiViec } from '../../lib/viecCuaToi.ts';
 import { ThanhTruocSau } from '../../ui/ThanhTruocSau.tsx';
 import { DaiChiXem, Empty, ErrorState, Info, Outcome, Skeleton, TargetText, Th} from '../../ui/ui.tsx';
 import { cuonOnDinh } from '../../lib/cuonOnDinh.ts';
@@ -167,6 +168,14 @@ function HoSoHv() {
   const [phieuCl, setPhieuCl] = useState<PhieuChuyen | null>(null);
   /* Hồ sơ vừa tải lại sau một lần lưu → sự kiện cũng đọc lại. */
   const hsTruoc = useRef(data);
+  /* Đợt 80a câu 4: việc của bạn ở hồ sơ vừa đổi (Hoàn thành, Hoàn tác) → số ở menu, Nhắc việc đổi theo ngay. Đổi HV, lộ trình, người hay góc nhìn thì không so với bản cũ. */
+  const phien = useSession().session, nguoiXem = `${phien?.user?.id}|${phien?.gocNhin?.dangChon ?? ''}|${data?.id}|${data?.cycle?.id}`;
+  const viecTruoc = useRef<{ nguoi: string; khoa: string[] } | null>(null);
+  useEffect(() => {
+    const ds = data?.dauHoSo?.viec?.cuaBan as Viec[] | undefined, cu = viecTruoc.current;
+    viecTruoc.current = ds ? { nguoi: nguoiXem, khoa: ds.map((x) => x.key) } : null;
+    if (ds && cu?.nguoi === nguoiXem) hoSoDoiViec(data.id, cu.khoa, viecTruoc.current!.khoa);
+  }, [data]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (data && hsTruoc.current && hsTruoc.current !== data && hsTruoc.current.cycle?.id === data.cycle?.id) invalidate(`/students/${data.id}/su-kien`); hsTruoc.current = data; }, [data]);
   /*
    * BẢNG KỸ NĂNG NẠP Ở ĐÂY, KHÔNG NẠP TRONG KHỐI CON.
@@ -271,8 +280,9 @@ function HoSoHv() {
   const tuanCua = (x: LtTuan) => tuanLoTrinh(x, dsLt, homNay!), trong = (k: { tu: string; den: string }, w: string) => w >= k.tu && w <= k.den;
   const cuaLt = !cy || !homNay || dsLt.length < 2 ? undefined
     : laCu ? (w: string) => trong(tuanCua(cy), w) : (w: string) => !dsLt.some((x) => x.id !== cy.id && trong(tuanCua(x), w));
-  /* N586: bấm vào Target là sửa (`viewer.doiTarget`); người chỉ được đề xuất thì bấm mở panel như cũ. */
-  const suaTarget = !laCu && cy && data.viewer.doiTarget ? { cycleId: cy.id, studentId: data.id, target: cy.target ?? null, kck: !!cy.khongCamKet, kyThi: cy.kyThi ?? null, onDaLuu: reload } : undefined;
+  /* N586: bấm vào Target là sửa (`viewer.doiTarget`). Đợt 80b: người chỉ được đề xuất cũng gửi tại chỗ; đang có đề xuất chờ thì bấm số mở panel như cũ. */
+  const suaTarget = !laCu && cy && (data.viewer.doiTarget || data.viewer.coTheDeXuatSua) ? { deXuat: data.viewer.doiTarget ? undefined : { cho: data.deXuatTarget ?? null },
+     cycleId: cy.id, studentId: data.id, target: cy.target ?? null, kck: !!cy.khongCamKet, kyThi: cy.kyThi ?? null, onDaLuu: reload } : undefined;
   const deXuatTarget = !laCu && !data.viewer.doiTarget && data.viewer.coTheDeXuatSua ? () => setViecQuanLy(data.viewer.coTheSuaThongTin ? 'info' : 'de-xuat-sua') : undefined;
   const ltCu: LtCu | null = laCu && homNay ? { ten: tenLt(cy as LoTrinhCua, gLt ?? undefined), ...tuanCua(cy) } : null;
   const chonLt = (cid: number | null) => {

@@ -2,7 +2,6 @@
 import type { Dich } from '../en.ts';
 
 export const EN_DOT71G = {
-  'Thiếu mức': 'Levels missing',
   'Người khác vừa sửa': 'Someone else just edited this',
   'Phối hợp dừng': 'Coordination stopped',
   'Hệ thống đóng việc con': 'System closed the subtasks',

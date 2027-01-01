@@ -54,7 +54,7 @@ function veBaoPh(it: ViecCoTen): [string | null, string | null] {
   if (it.loaiBaoPh === 'chuyen_lop' || (!it.loaiBaoPh && /(^| · )(Chuyển lớp|Huỷ chuyển lớp)$/.test(nhan) && !/^Kết quả/.test(nhan)))
     return [/Huỷ chuyển lớp$/.test(nhan) ? t('Huỷ chuyển lớp') : t('Chuyển lớp'), ghep(/^Báo lại/.test(nhan) && t('báo lại'), it.nhomChuyenLop?.chiTiet && dich(it.nhomChuyenLop.chiTiet))];
   if (it.loaiBaoPh === 'sos' || /^Phối hợp SOS/.test(nhan)) return ['SOS', cacMt(nhan)];
-  if (it.loaiBaoPh === 'vi_pham' || /^Vi phạm/.test(nhan)) return [t('Vi phạm'), it.chiNhac || sauDau(nhan) === TEN_KHONG_NANG ? t('Chỉ nhắc nhở') : dich(bacNgan(sauDau(nhan))) || null];
+  if (it.loaiBaoPh === 'vi_pham' || /^Vi phạm/.test(nhan)) return [t('Vi phạm'), it.chiNhac || sauDau(nhan) === TEN_KHONG_NANG ? dich(TEN_KHONG_NANG) : dich(bacNgan(sauDau(nhan))) || null];
   if (it.loaiBaoPh === 'tinh_hinh' || /^Tình hình học/.test(nhan)) return [t('Tình hình học'), it.nguoiTraLoi ? t('{ten} trả lời', { ten: it.nguoiTraLoi }) : null];
   if (it.loaiBaoPh === 'nhac_nho') return [t('Nhắc nhở'), null];
   const [dau, kem] = nhan.split(' · ');

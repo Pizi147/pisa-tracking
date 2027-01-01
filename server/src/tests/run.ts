@@ -11033,10 +11033,16 @@ await bocTep('prDot79c', await import('./prDot79c.tests.ts')).runPrDot79cTests({
 await bocTep('prDot76d', await import('./prDot76d.tests.ts')).runPrDot76dTests({ check, assert, conn, P } as any);
 /* Đợt 79b: lỗi bấm thử nhóm Điểm, Hồ sơ, Báo cáo. */
 await bocTep('prDot79b', await import('./prDot79b.tests.ts')).runPrDot79bTests({ check, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 80b: Điểm, Báo cáo, Hồ sơ (N596). */
+await bocTep('prDot80b', await import('./prDot80b.tests.ts')).runPrDot80bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 78a: nền bộ quy ước chung (N589). */
 await bocTep('prDot78a', await import('./prDot78a.tests.ts')).runPrDot78aTests({ check, checkAsync, assert } as any);
 /* Đợt 79a: sửa lỗi bấm thử nhóm Công việc. */
 await bocTep('prDot79a', await import('./prDot79a.tests.ts')).runPrDot79aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 80a: Công việc, nút Nhắc việc, tuyến, vi phạm (N596). */
+await bocTep('prDot80a', await import('./prDot80a.tests.ts')).runPrDot80aTests({ check, checkAsync, assert, conn, P, TODAY } as any);
+/* Đợt 78e: lưới chấm lớp thường phương án B (N597). */
+await bocTep('prDot78e', await import('./prDot78e.tests.ts')).runPrDot78eTests({ check, checkAsync, assert } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

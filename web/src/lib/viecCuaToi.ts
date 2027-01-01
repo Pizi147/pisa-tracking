@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from 'react';
+import { dongCuaToi } from '@shared/domain/chuong.ts';
 import { duongViecCua } from '@shared/domain/dieuHuong.ts';
-import { boVuaLam, demDongViec, type DongViecToi } from '@shared/domain/tongQuan.ts';
+import { boVuaLam, demDongViec, doiViecHoSo, type DongViecToi } from '@shared/domain/tongQuan.ts';
 import { useNgayNghiepVu } from '../ui/ngayNghiepVu.ts';
 import { useSession } from './session.tsx';
 import { useChiNhanhMacDinh } from '../ui/chiNhanhMacDinh.ts';
@@ -40,16 +41,26 @@ export const danhDauVuaLam = (k: string, co: boolean) => {
   const n = new Set(vuaLam); if (co) n.add(k); else n.delete(k);
   vuaLam = n; nghe.forEach((f) => f());
 };
+/** Bản `/my-work` khung App đang giữ và cách tải bản mới — cho `hoSoDoiViec`. */
+let dangGiu: { dong?: readonly DongViecToi[]; taiNgay?: () => void } = {};
+/** Đợt 80a câu 4: hồ sơ HV tải lại sau khi làm / hoàn tác một việc → số ở menu, Nhắc việc đổi ngay. Chỉ tải lại `/my-work` khi máy không tự tính được. */
+export function hoSoDoiViec(hv: number, cu: readonly string[], nay: readonly string[]) {
+  if (!dangGiu.dong) return;
+  const d = doiViecHoSo(hv, cu, nay, dangGiu.dong, vuaLam);
+  d.xong.forEach((k) => danhDauVuaLam(k, true)); d.lai.forEach((k) => danhDauVuaLam(k, false));
+  if (d.tai) dangGiu.taiNgay?.();
+}
 const dangKy = (f: () => void) => { nghe.add(f); return () => { nghe.delete(f); }; };
 /** Số "Việc của tôi" (`demSo` máy chủ: dòng của tôi → `demDongViec`) tính lại tại máy khi có việc vừa làm; không có thì dùng nguyên `summary`. */
-export function useViecSauLam<T extends DongViecToi>(ban: { summary: SoViecCuaToi; dong?: readonly T[] } | null | undefined) {
+export function useViecSauLam<T extends DongViecToi>(ban: { summary: SoViecCuaToi; dong?: readonly T[] } | null | undefined, taiNgay?: () => void) {
   const an = useSyncExternalStore(dangKy, () => vuaLam);
   const { homNay } = useNgayNghiepVu();
+  useEffect(() => { dangGiu = { dong: ban?.dong, taiNgay }; return () => { dangGiu = {}; }; }, [ban, taiNgay]);
   useEffect(() => { if (vuaLam.size) { vuaLam = new Set(); nghe.forEach((f) => f()); } }, [ban]);   // bản mới đã tính lại ở máy chủ
   return useMemo(() => {
     if (!ban?.dong || !an.size) return { dong: ban?.dong, summary: ban?.summary ?? null };
     const dong = boVuaLam(ban.dong, an);
-    const m = demDongViec(dong.filter((d) => d.mine || !!d.con?.some((c) => (c as DongViecToi).mine)), homNay);
+    const m = demDongViec(dongCuaToi(dong as unknown as readonly (T & { mine: boolean })[]), homNay);
     return { dong, summary: { ...ban.summary, viec: m.n, viecQuaHan: m.quaHan, canLamNgay: m.canLamNgay } };
   }, [ban, an, homNay]);
 }

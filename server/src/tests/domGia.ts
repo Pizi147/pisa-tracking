@@ -105,7 +105,7 @@ export async function moDomGia(nguon: string, { api, nhanh = 1, toi = 7 }: { api
   });
   const doc: any = new Nut(null, 9, '#document'); doc.ownerDocument = doc;
   const tao = (ten: string) => { const k = ten.toLowerCase(); return new (k === 'input' ? ONhap : k === 'textarea' ? OVanBan : k === 'select' ? OChon : k === 'option' ? OMuc : PhanTu)(doc, ten); };
-  Object.assign(doc, { createElement: tao, createElementNS: (_: any, k: string) => tao(k), createTextNode: (s: string) => new Chu(doc, s), createComment: (s: string) => new Chu(doc, s), hidden: false, visibilityState: 'visible', cookie: '', oninput: null,
+  Object.assign(doc, { createElement: tao, createElementNS: (_: any, k: string) => tao(k), createTextNode: (s: string) => new Chu(doc, s), createComment: (s: string) => new Chu(doc, s), hidden: false, visibilityState: 'visible', hasFocus: () => true, cookie: '', oninput: null,
     querySelector: (c: string) => doc.documentElement.querySelector(c), querySelectorAll: (c: string) => doc.documentElement.querySelectorAll(c), getElementById: (id: string) => doc.documentElement.querySelector(`[id="${id}"]`), execCommand: () => false, getSelection: () => null });
   doc.documentElement = doc.appendChild(tao('html')); doc.body = doc.documentElement.appendChild(tao('body')); doc.activeElement = doc.body;
   const kho = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, String(v)); }, removeItem: (k: string) => { m.delete(k); }, key: (i: number) => [...m.keys()][i] ?? null, get length() { return m.size; } }; };

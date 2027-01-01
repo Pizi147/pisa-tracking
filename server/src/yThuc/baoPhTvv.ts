@@ -985,7 +985,7 @@ const nhanQuyetBac = (v: any): string => (v.m_kind ? nhanCoQuyetBac(v.nhan, { id
 /** N524 ②: vai của người giữ trong câu Mô tả ở danh sách (khung việc: `chuNgu`, dongMacDinh). `giao` = được giao tay. */
 export const aiBaoPh = (u: number | null, tvv: number | null, giao: boolean): string =>
   !u || u === tvv || coVai(u, 'consultant') ? 'TVV' : coVai(u, VAI_LEAD_TVV) ? 'Lead TVV' : giao ? 'Người được giao' : 'TVV';
-/** Câu Mô tả của dòng Công việc (chữ rê chuột) + cờ "Chỉ nhắc nhở" cho dòng dưới (`tenViecDu`). */
+/** Câu Mô tả của dòng Công việc (chữ rê chuột) + cờ "Không nâng bậc VP" cho dòng dưới (`tenViecDu`). */
 export const dongCauPh = (c: CauPh, homNay: string, ai: string): { reason: string; chiNhac?: true } =>
   ({ reason: chuTron(cauBaoPh(c, homNay, ai)), ...(c.loai === 'vi_pham' && c.khongNang && !c.lai ? { chiNhac: true as const } : {}) });
 /** Bối cảnh MÁY điền của một việc (dòng `CAU_VIEC`). `vp` = vi phạm của việc (`viPhamXuLy`). */

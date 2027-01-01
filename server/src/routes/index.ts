@@ -2421,7 +2421,7 @@ api.post('/intake/parse', requireAuth, wrap((req) => {
     classId: Number(req.body?.classId) || null,
     coTieuDe: typeof req.body?.coTieuDe === 'boolean' ? req.body.coTieuDe : undefined,
     cot: req.body?.cot,
-  });
+  }, principalOf(req));
 }));
 
 /** Xem trước: soát lỗi từng ô, gợi ý trùng hồ sơ. Vẫn không ghi gì. */
@@ -4510,6 +4510,8 @@ api.get('/admin/routes', requireAuth, wrap((req) => {
 api.put('/admin/routes', requireAuth, wrap((req) => sysconfigSvc.saveRoute(principalOf(req), req.body ?? {})));
 api.get('/admin/programmes', requireAuth, wrap((req) => sysconfigSvc.listProgrammes(principalOf(req))));
 api.put('/admin/programmes', requireAuth, wrap((req) => sysconfigSvc.saveProgramme(principalOf(req), req.body ?? {})));
+/** Đợt 80b câu 9: trước khi lưu Đạt từ, số HV SOS sẽ thêm / bớt (`?code=&nguongDat=&apCho=`). */
+api.get('/admin/programmes/xem-truoc-nguong', requireAuth, wrap((req) => sysconfigSvc.xemTruocNguong(principalOf(req), req.query)));
 /** Đợt 50b-2: Hoàn tác một lần sửa chương trình (`dao` của PUT): người vừa lưu, trong HOAN_TAC_PHUT phút. */
 api.post('/admin/programmes/hoan-tac', requireAuth, wrap((req) => apChuongTrinhSvc.hoanTacChuongTrinh(principalOf(req), req.body?.dao)));
 /* CHI-NHANH-LIEN-HE (chủ SP 07/11): Quản trị › Chi nhánh — tên hiển thị, địa chỉ, SĐT (đầu tệp Báo cáo PH). */

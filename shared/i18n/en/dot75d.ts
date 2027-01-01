@@ -8,7 +8,6 @@ export const EN_DOT75D = {
   '{nhan}: {n} chưa xong': '{nhan}: {n} not done',
   'Chưa xong (quá hạn)': 'Not done (overdue)',
   '{ai}: {n} việc chưa xong': '{ai}: {n} tasks not done',
-  '{n} việc chưa xong — xem theo người': '{n} tasks not done — view by person',
   'Phần đã qua hạn của số Chưa xong.': 'The part of Not done that is past due.',
   'muộn + quá hạn / tới hạn · hạn trong khung': 'late + overdue / due · due in period',
   'Làm muộn + quá hạn · hạn trong khung': 'Late + overdue · due in period',

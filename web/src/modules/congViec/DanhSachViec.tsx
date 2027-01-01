@@ -182,7 +182,9 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
   /* N457: `CumXong` kiểu `chiCuoi` là chân của mục việc đã xong cuối cùng — mục đó đang gập thì không "Xem thêm", không dòng Lưu trữ; chưa tải xong / lỗi / không có mục nào thì vẫn vẽ. */
   const mucXongCuoi = nhom.filter((m) => m.key.startsWith('xong-')).at(-1);
   const soDong = (k: string) => soHien + (them[k] ?? 0);
-  const hienThem = (k: string) => setThem((s) => ({ ...s, [k]: (s[k] ?? 0) + soHien }));
+  /* Đợt 80a câu 7: "Xem thêm" lần đầu thêm `soHien` dòng, từ lần hai mỗi lần 50. */
+  const buoc = (da = 0) => (da ? 50 : soHien);
+  const hienThem = (k: string) => setThem((s) => ({ ...s, [k]: (s[k] ?? 0) + buoc(s[k]) }));
   /* Một nút mỗi lúc: mục đó còn dòng chưa hiện ("Xem thêm n dòng") thì cụm cũng ẩn; đang tải thêm / tải thêm lỗi thì cụm chỉ còn chữ báo. */
   const conAn = !!cum?.chiCuoi && !!mucXongCuoi && mucXongCuoi.items.length > soDong(mucXongCuoi.key);
   const giauCum = !!cum?.chiCuoi && !!cum.tai.ds && !!mucXongCuoi && (dangGap(mucXongCuoi.key) || (conAn && !cum.tai.dangThem && !cum.tai.loiThem));
@@ -263,7 +265,7 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
             </ul>
             {/* N589: hết dòng ẩn thì "Thu gọn"; mục còn lượt tải ở máy chủ (cụm `chiCuoi`) giữ nút của cụm, không thu. */}
             {(items.length > n || ((them[m.key] ?? 0) > 0 && items.length > soHien && !(cum?.chiCuoi && m.key === mucXongCuoi?.key && cum.tai.tiep))) && (
-              <NutXemThem n={Math.min(soHien, items.length - n)} mo={items.length <= n} donVi={t('dòng')}
+              <NutXemThem n={Math.min(buoc(them[m.key]), items.length - n)} mo={items.length <= n} donVi={t('dòng')}
                 onBam={() => (items.length > n ? hienThem(m.key) : setThem((s) => ({ ...s, [m.key]: 0 })))} />
             )}
             </div>}

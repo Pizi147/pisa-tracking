@@ -256,7 +256,7 @@ async function than(t: any) {
       bang(await ma(D.gvcn, `/tuyen/chuyen_lop_lo/${lenh(y)}`), 200, 'người giữ việc của lần chuyển kia đọc lần của mình');
       const v = vcCon(x.sid).id;
       conn.prepare('UPDATE tasks SET assignee_user_id = ? WHERE id = ?').run(B.gvbm, v); xoaNho();
-      bang([await ma(B.gvcn, url), await ma(B.gvbm, url)], [404, 200], 'giao việc cho người khác thì quyền đi theo việc');
+      bang([await ma(B.gvcn, url), await ma(B.gvbm, url)], [200, 200], 'giao việc cho người khác thì người đó xem được; GVCN lớp mới vẫn xem được vì đang phụ trách lớp đến (N596 ⑰)');
       conn.prepare(`UPDATE tasks SET assignee_user_id = ? WHERE id = ?`).run(B.gvcn, v);
       conn.prepare(`UPDATE user_roles SET status = 'ended' WHERE user_id = ?`).run(B.gvcn); xoaNho();
       bang(await ma(B.gvcn, url), 404, 'hết vai');

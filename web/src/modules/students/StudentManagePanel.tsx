@@ -2,6 +2,7 @@ import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { Link, Navigate } from 'react-router-dom';
+import { chuDeXuat } from './hoSo/SuaTarget.tsx';
 import { api, invalidate, invalidateGop } from '../../lib/api.ts';
 import { lamMoiSuaHoSo } from '../../lib/lamMoiSauLuu.ts';
 import { useApi } from '../../lib/useApi.ts';
@@ -686,13 +687,6 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student: hvNay, cycl
       {hop}
     </KhungPanel>
   );
-}
-
-/** Giá trị đề xuất Target ("7" · "6.5 KCK" · "KCK") → chữ hiện "7.0" · "6.5 · KCK". */
-function chuDeXuat(moi: string): string {
-  const t = tachKck(moi);
-  const so = t.so === '' || t.so == null ? null : Number(t.so);
-  return [so != null && Number.isFinite(so) ? fmtBand(so) : null, t.kck ? 'KCK' : null].filter(Boolean).join(' · ') || moi;
 }
 
 /** Band → chữ cho ô ('' khi trống). */

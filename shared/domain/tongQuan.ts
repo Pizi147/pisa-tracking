@@ -163,6 +163,16 @@ export const boVuaLam = <T extends DongViecToi>(ds: readonly T[], an: ReadonlySe
   return !con.length ? [] : con.length === d.con.length ? [d] : [{ ...d, con }];
 }));
 
+/**
+ * Đợt 80a câu 4: hồ sơ HV vừa tải lại, so khoá "việc của bạn" trước và sau (cùng khoá `/my-work`). `xong` = khoá trừ ngay ở bản `/my-work` đang giữ · `lai` = khoá trả lại (Hoàn tác) ·
+ * `tai` = máy không tự tính được (việc mới, hoặc dòng chung của nhiều HV) nên phải tải bản mới.
+ */
+export function doiViecHoSo(hv: number, cu: readonly string[], nay: readonly string[], ban: readonly DongViecToi[], an: ReadonlySet<string>): { xong: string[]; lai: string[]; tai: boolean } {
+  const co = new Map(ban.flatMap((d) => [...(d.con ?? []), d]).map((d) => [d.key, d.studentId]));
+  const mat = cu.filter((k) => !nay.includes(k) && co.has(k)), them = nay.filter((k) => !cu.includes(k));
+  return { xong: mat.filter((k) => co.get(k) === hv), lai: them.filter((k) => an.has(k)), tai: mat.some((k) => co.get(k) !== hv) || them.some((k) => !co.has(k)) };
+}
+
 /** Loại hạn của từng loại việc — để dòng việc hiện hạn qua `<Han>` (G-10). Loại không có ở đây: hạn là ngày trơn. */
 export const LOAI_HAN_CUA_VIEC: Partial<Record<string, DeadlineKind>> = {
   cause: 'xac-minh-sos', ghi_nhan_xet: 'xac-minh-sos', xac_nhan_pa: 'xac-minh-sos', mini_test: 'mini-test', no_plan: 'lap-pa', ghi_ket_qua_pa: 'cap-nhat-pa', score: 'nhap-diem',

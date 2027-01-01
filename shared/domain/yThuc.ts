@@ -298,7 +298,7 @@ export type ViPhamVao = {
   /** N50 (5) (rà PTA ④): Quản lý "Không xử lý" VƯỢT luật — vi phạm ra khỏi luật 3 / 2 tuần như đã đóng (việc xử lý hết). */ vuotLuat?: boolean;
   /** Lưu trữ (chủ SP 26/11): vi phạm chưa xử lý ghi TRƯỚC lần Quay lại học thật gần nhất — dừng hẳn, không mở lại (ra khỏi luật, không việc, không hạn). */ dungLuuTru?: boolean;
   /** N203: vi phạm của lộ trình đã kết thúc (ngoài chuỗi lộ trình đang tính, như bậc) — chỉ xem: ra khỏi luật, không việc, không hạn, không chặn. */ loTrinhCu?: boolean;
-  xuLy: { id: number; kind: string; status: MeasureStatus; performedOn: string | null; quyetLuc: string | null }[];
+  xuLy: { id: number; kind: string; status: MeasureStatus; performedOn: string | null; quyetLuc: string | null; customName?: string | null }[];
 };
 /** `mocLop` = max(ngày vào lớp đang học, ngày Quay lại học) — hạn đặt lại từ đây (M-08). `tamDung`: em đang Tạm dừng (T65).
  *  N246: `dangDi` — em có lần xử lý đang đi (N184): vi phạm chờ quyết gộp vào lần đó, không hạn · `xongGanNhat` — ngày lần xử lý xong gần nhất (hạn chờ quyết không trước ngày này). */
@@ -391,7 +391,7 @@ export function dotDaXong(d: {
 export function trangThaiViPham(v: ViPhamVao, batBuoc: string | null, n: NguCanhHan): TrangThaiViPhamKq {
   const xong = v.xuLy.filter((x) => x.status === 'done')
     .sort((a, b) => (a.performedOn ?? '').localeCompare(b.performedOn ?? '') || a.id - b.id).pop();
-  if (xong) return { t: 'da_xu_ly', nhan: t('Đã xử lý · {nhanLoaiXuLy}', { nhanLoaiXuLy: nhanLoaiXuLy(xong.kind) }), han: null, quaHanNgay: null, lyDoQuaHan: null };
+  if (xong) return { t: 'da_xu_ly', nhan: t('Đã xử lý · {nhanLoaiXuLy}', { nhanLoaiXuLy: nhanLoaiXuLy(xong.kind, xong.customName) }), han: null, quaHanNgay: null, lyDoQuaHan: null };
   /* Lưu trữ (chủ SP 26/11): chưa xử lý xong trước lần em vào Lưu trữ rồi quay lại — trung tính như "Không xử lý", không hạn, không việc. */
   if (v.dungLuuTru) return { t: 'da_ghi_nhan', nhan: t('Dừng — HV vào Lưu trữ'), han: null, quaHanNgay: null, lyDoQuaHan: null, dung: true };
   if (v.loTrinhCu) return { t: 'da_ghi_nhan', nhan: t('Lộ trình cũ — không tính'), han: null, quaHanNgay: null, lyDoQuaHan: null, dung: true };   // N203

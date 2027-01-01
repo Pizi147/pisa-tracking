@@ -6,7 +6,7 @@ import { ngayTheoGioVN,
   CHO_TAO_PRE_FOU, ENTRY_SKILLS, PERMISSIONS, PROGRAMME_TEMPLATES, chuanHoaMaLop, ghepMaLop, khoaMaLopSql, kiemSoLop,
   moRongPhanCong, programmeOf, laLienTuc, type ProgrammeCode, TOI_DA_DONG_TAO_LOP, type LoiDong, type Route, type SlotPhanCong,
   NGAY_SINH_TOI_THIEU, canNamGan, chuTargetKck, chuanOTarget, hienTargetKck, tachKck, COT_DIEM, docEmail, docNgayNhap, docTuanLich, laMtCu, nhanCotNhap, mtDaThiChuaQua, tuanBatDauMacDinh, soMtCan, tuanHocCuaMt, tuanLich, type VanDeNhap,
-  docTargetKyThi, duocDoiKck, kyThiCuaChuongTrinh, ROUTE_KHAC, luuMonCt, maLoTrinhNgan, maLoTrinhNhap, tenMonNgan, tenRoute, TEN_LO_TRINH_TOI_DA, hanTheoNgay, HAN_KHAI_BAC_NGAY, type ViecSeGiao,
+  coONhapLienHe, docSoDienThoai, docTargetKyThi, duocDoiKck, kyThiCuaChuongTrinh, ROUTE_KHAC, luuMonCt, maLoTrinhNgan, maLoTrinhNhap, tenMonNgan, tenRoute, TEN_LO_TRINH_TOI_DA, hanTheoNgay, HAN_KHAI_BAC_NGAY, type ViecSeGiao,
 } from '../../../shared/domain/index.ts';
 import { CAU_DAN_QUA_LON, TOI_DA_COT_DAN, TOI_DA_DONG_DAN, coDongTieuDe, cotDanThem, danQuaLon, doanCot, docBang, loiBanDo, tachBang, type BoiCanhDan } from '../../../shared/domain/danBang.ts';
 import { boMonThuong, docMon, duocDoiMon } from '../fasttrack/monDangKy.ts';
@@ -26,7 +26,7 @@ import { taoMtMacDinhLo } from '../fasttrack/mtMacDinh.ts';
 import { lichMtCua } from './schedule.ts';
 import { cauEmailTrung, emailDangDung } from '../students/emailHocVien.ts';
 import { CHI_DAT_KCK } from '../fasttrack/cycles.ts';
-import { docGrammar, dsTvv, kiemTvvCungChiNhanh, overallDauVao, wDauVao } from '../students/students.ts';
+import { CHAN_LIEN_HE, docGrammar, dsTvv, kiemTvvCungChiNhanh, overallDauVao, wDauVao } from '../students/students.ts';
 
 /**
  * Thêm học viên hàng loạt.
@@ -96,12 +96,14 @@ export type IntakeRow = {
    * người thêm nếu chính họ là TVV chi nhánh lớp; `null` / '' = để trống. TVV ngoài chi nhánh lớp → 400 (`kiemTvvCungChiNhanh`).
    */
   consultantUserId?: number | string | null;
+  /** Đợt 80b (N596): SĐT HV, chỉ người nhập được liên hệ ở chi nhánh lớp (như Sửa cả lớp); người khác gửi lên → 403. */
+  phone?: string;
 };
 
 export type RowIssue = VanDeNhap;
 
 /** Ô chữ / ô số (nhận cả số từ lưới) của một dòng nhập — cho `kiemKieuO` (PR-TOC). */
-const COT_CHU = ['fullName', 'classCode', 'dob', 'email', 'examDate', 'startWeek', 'route', 'routeTen', 'consultant'] as const;
+const COT_CHU = ['fullName', 'classCode', 'dob', 'email', 'examDate', 'startWeek', 'route', 'routeTen', 'consultant', 'phone'] as const;
 /** OV-9: ô Target đã qua xem trước ("6.5 KCK" / "KCK" / số) → Target + dấu KCK để ghi lộ trình. */
 const targetCua = (v: unknown) => { const t = tachKck(v); return { so: t.so === '' || t.so == null ? null : Number(t.so), kck: t.kck }; };
 
@@ -130,6 +132,8 @@ export type IntakePreview = {
   /** N155: ô Môn học của cả lô — môn chương trình (lớp thường; null = lớp FT, ô theo môn FT) + người thêm có đổi được môn không. */
   monLop?: { k: string; nhan: string }[] | null;
   coTheDoiMon?: boolean;
+  /** Đợt 80b: lưới và bảng dán có cột SĐT HV. */
+  nhapLienHe?: boolean;
 };
 
 /**
@@ -168,6 +172,9 @@ function bandOf(v: number | string | null | undefined): number | null | 'invalid
 /** Ô có dữ liệu thật (không tính trống / '-'). */
 const coDuLieu = (v: unknown) => !['', '-', '–', '—', 'n/a'].includes(String(v ?? '').trim().toLowerCase());
 
+/** Đợt 80b: người này nhập được liên hệ của HV sắp thêm vào lớp, cùng luật với Sửa cả lớp (vai ở chi nhánh lớp). */
+const nhapLhLop = (p: Principal, branchId: number | null) => coONhapLienHe(vaiTaiChiNhanh(p, [branchId]));
+
 /** Lớp chấm theo tỷ lệ (lớp thường) — chương trình quyết định bộ cột của lưới nhập. */
 export function laLopThuong(programmeCode: string | null): boolean {
   const pc = programmeCode ? programmeOf(programmeCode) ?? 'FT' : null;
@@ -179,13 +186,13 @@ export function laLopThuong(programmeCode: string | null): boolean {
  * Không gửi bản đồ thì chỉ đọc được bảng có dòng tiêu đề (theo tên cột). Không tiêu đề mà không có bản đồ → 400: vị trí không nói được điểm thuộc kỹ năng nào.
  * Trả đủ mọi dòng theo đúng thứ tự (dòng trống = {}), chỉ các ô có chữ.
  */
-export function parsePaste(text: string, o: { classId?: number | null; coTieuDe?: boolean; cot?: unknown } = {}): { rows: IntakeRow[]; cotBoQua: string[]; coTieuDe: boolean } {
+export function parsePaste(text: string, o: { classId?: number | null; coTieuDe?: boolean; cot?: unknown } = {}, /** Người dán: quyết có cột SĐT HV không; không truyền = không có. */ p?: Principal): { rows: IntakeRow[]; cotBoQua: string[]; coTieuDe: boolean } {
   const raw = tachBang(text);
   if (danQuaLon(raw)) throw loiHttp(400, CAU_DAN_QUA_LON, { dong: TOI_DA_DONG_DAN, cot: TOI_DA_COT_DAN });
   if (!raw.length) return { rows: [], cotBoQua: [], coTieuDe: false };
   const lop = o.classId ? db().prepare('SELECT programme_code, route, branch_id, is_fast_track FROM classes WHERE id = ?').get(o.classId) as any : null;
   const thuong = laLopThuong(lop?.programme_code ?? null);
-  const bc: BoiCanhDan = { homNay: demoToday(), luoi: 'them', cot: cotDanThem(thuong, !thuong), tvv: lop ? dsTvv(null, lop.branch_id ?? null) : [], mon: null,
+  const bc: BoiCanhDan = { homNay: demoToday(), luoi: 'them', cot: cotDanThem(thuong, !thuong, !!p && !!lop && nhapLhLop(p, lop.branch_id ?? null)), tvv: lop ? dsTvv(null, lop.branch_id ?? null) : [], mon: null,
     kyThi: lop ? kyThiCuaChuongTrinh(lop.programme_code) : null };
   const coTieuDe = o.coTieuDe ?? coDongTieuDe(raw);
   if (o.cot === undefined && !coTieuDe) throw badRequest(lop ? 'Chọn cột cho từng cột của vùng dán.' : 'Chọn lớp trước khi dán.');
@@ -244,6 +251,10 @@ export function previewIntake(
   }
   /* K4-10 (RKC-4b): lớp đã kết thúc → Mở lại lớp trước (web hỏi "Mở lại lớp để thêm học viên?"). `commitIntake` đi qua đây nên cũng chặn. */
   if (cls.status === 'finished') throw conflict('Lớp đã kết thúc — Mở lại lớp trước');
+
+  /* Đợt 80b (N596): SĐT HV — máy chủ tự kiểm quyền, không chỉ ẩn cột. `commitIntake` đi qua đây nên cũng chặn, trước khi ghi. */
+  const nhapLienHe = nhapLhLop(p, cls.branch_id ?? null);
+  if (!nhapLienHe && input.rows.some((r) => String(r.phone ?? '').trim())) throw loiHttp(403, CHAN_LIEN_HE);
 
   /* Chương trình quyết định bộ cột: Fast Track có band đầu vào từng kỹ năng, Normal không. */
   const ratio = laLopThuong(cls.programme_code ?? null);
@@ -319,6 +330,9 @@ export function previewIntake(
       else if (truoc) loi('email', `Email trùng dòng ${truoc.row}${truoc.ten ? ` (${truoc.ten})` : ''}`);
       else emailTrongLo.set(email.email, { row: rowNo, ten: name });
     }
+
+    const sdt = docSoDienThoai(r.phone);
+    if (sdt.loi) loi('phone', sdt.loi[0].toUpperCase() + sdt.loi.slice(1));
 
     /*
      * OVR, BAND ĐẦU VÀO, ĐÃ THI TỚI MT. F09 / N144 → N195 (chủ SP 10/12): lớp thường cùng bộ ô với FT (L · R · W1 · W2 · W · S · Grammar); cột Overall
@@ -474,6 +488,7 @@ export function previewIntake(
       classId: cls.id,
       dob: dob.iso ?? undefined,
       email: email.email ?? undefined,
+      phone: sdt.sdt ?? undefined,
       baselineScore: band.baselineScore,
       entryListening: band.entryListening,
       entryReading: band.entryReading,
@@ -507,6 +522,7 @@ export function previewIntake(
     tvv, tvvMacDinh,
     monLop: laLopThuong(cls.programme_code ?? null) ? boMonThuong(cls.programme_code).map((k) => ({ k, nhan: tenMonNgan(cls.programme_code, k) })) : null,
     coTheDoiMon: duocDoiMon(p, { classId: cls.id }),
+    nhapLienHe,
   };
 }
 
@@ -691,8 +707,8 @@ export function commitIntake(
       conn.prepare('UPDATE student_code_seq SET next_value = next_value + ? WHERE id = 1').run(ok.length);
       const ma = ok.map((_, i) => padCode('PISA', seq + i));
       chenNhieuDong(
-        `INSERT INTO students (student_code, full_name, normalized_name, dob, email, branch_id, status, consultant_name, consultant_user_id, created_at)`,
-        ok.map((r, i) => [ma[i], r.fullName, normalizeName(r.fullName!), r.dob ?? null, r.email ?? null, cls.branch_id, 'active',
+        `INSERT INTO students (student_code, full_name, normalized_name, dob, email, phone, branch_id, status, consultant_name, consultant_user_id, created_at)`,
+        ok.map((r, i) => [ma[i], r.fullName, normalizeName(r.fullName!), r.dob ?? null, r.email ?? null, r.phone ?? null, cls.branch_id, 'active',
           r.consultant ?? null, r.consultantUserId ?? null, now]));
       const sidOf = new Map<string, number>();
       theoLo(ma, (lo, ph) => {
@@ -753,7 +769,7 @@ export function commitIntake(
         const [, , , , target_score, khong_cam_ket, exam_month, exam_date, , baseline_score, , baseline_listening, baseline_reading, baseline_writing,
           baseline_speaking, baseline_writing1, baseline_writing2, baseline_grammar, start_period_id, , , , so_mt] = dongLt[i];
         return { actorUserId: p.userId, action: 'student.create', entityType: 'student', entityId: sids[i], entityLabel: ma[i],
-          after: { full_name: r.fullName, dob: r.dob ?? null, email: r.email ?? null, consultant_name: r.consultant ?? null, consultant_user_id: r.consultantUserId ?? null, branch_id: cls.branch_id,
+          after: { full_name: r.fullName, dob: r.dob ?? null, email: r.email ?? null, ...(r.phone ? { phone: r.phone } : {}), consultant_name: r.consultant ?? null, consultant_user_id: r.consultantUserId ?? null, branch_id: cls.branch_id,
             class_id: r.classId, target_score, khong_cam_ket, exam_month, exam_date, start_period_id,
             baseline_score, baseline_listening, baseline_reading, baseline_writing, baseline_speaking, baseline_writing1, baseline_writing2, baseline_grammar,
             so_mt, _nguon: `Thêm học viên · ${cls.code}` } };

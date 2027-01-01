@@ -40,7 +40,7 @@ export function NoiDungThongTinLop({ lop, phan, onDone, onDong, onChuyenTiep, ch
     <>
       <PhanLop suaDuoc={!chiDoc && lop.viewer.canEditProgress} doiDuoc={!!lop.viewer.canDoiChuongTrinh} onDone={onDone}
         lop={{ id: lop.id, code: lop.code, branchCode: lop.branchCode, route: lop.route, programmeCode: lop.programme?.code ?? null,
-          programmeName: lop.programme?.name ?? null }} />
+          programmeName: lop.programme?.name ?? null, nguongDat: lop.programme?.nguongDat }} />
       <PhanPhanCong lop={lop} suaDuoc={!chiDoc && (lop.viewer.canAssign || !!lop.viewer.canAssignSubject)} moSua={phan === 'phan-cong'} onDone={onDone} onDong={onDong} oMo={oMo} />
       <PhanLichTest classId={lop.id} tieuDe={thuong ? t('Lịch Test của lớp') : t('Tuần khai giảng')} suaDuoc={!!lop.viewer.canEditSchedule}
         onDone={onDone} onChuyenTiep={chiDoc ? undefined : onChuyenTiep} />
@@ -104,7 +104,7 @@ export function DongXem({ dong }: { dong: [string, ReactNode][] }) {
  * không gửi `note` thì máy chủ giữ nguyên). Máy chủ kiểm lại mọi luật.
  */
 function PhanLop({ lop, suaDuoc, doiDuoc, onDone }: {
-  lop: { id: number; code: string; branchCode: string; route: string | null; programmeCode: string | null; programmeName: string | null };
+  lop: { id: number; code: string; branchCode: string; route: string | null; programmeCode: string | null; programmeName: string | null; nguongDat?: number };
   /** RA-2511 Q3 (N52): false (CX) → ẩn ô Chương trình / Lịch MT mặc định; số lớp + ghi chú vẫn sửa. */
   suaDuoc: boolean; doiDuoc: boolean; onDone: () => void;
 }) {
@@ -180,6 +180,7 @@ function PhanLop({ lop, suaDuoc, doiDuoc, onDone }: {
         <DongXem dong={[
           [t('Số lớp'), <span className="tabular-nums">{soCu ?? lop.code}</span>],
           [t('Chương trình'), lop.programmeName ?? lop.programmeCode ?? O_TRONG],
+          ...(lop.nguongDat ? [[t('Đạt từ'), <span className="tabular-nums">{Math.round(lop.nguongDat * 1000) / 10}{'\u00a0%'}</span>] as [string, ReactNode]] : []),   // N596 ⑨
           ...(lop.programmeCode === 'FT' ? [[t('Lịch MT mặc định'), lop.route ?? O_TRONG] as [string, ReactNode]] : []),   // #9 (G4-16)
         ]} />
       ) : (
