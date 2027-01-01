@@ -1,7 +1,7 @@
 import { DS_JSON, db } from '../db.ts';
 import { ghiSoTheoLop } from '../phanTich/soNghiaVu.ts';
 import { CASE_THAT } from '../cases/sosState.ts';
-import { BO_MT_THEM_SQL, baiQuaHan30, conThieuFt, monHocCua, xepLuot, khongCoTest, tenLoaiBai, ENTRY_SKILLS, PERMISSIONS, awaitingScore, chuanHoaMaLop, soSanhLop, kiemPhanCong, nhanKetThucVi, nhanTiepTheo, oPhanCong, pendingSkillsOf, laLienTuc, tenMonNgan, danhGiaDauRa, type AssessedSkill, type DoiChoPc, type SlotPhanCong, type PendingCell, type ProgrammeCode, type WorkScope, coMocTiepTheo, coMocTiepTheoThuong, mocKeTiep, NORMAL_LADDER, chuMonTruot, boTroKhiLen, nhanHuongNgan, trangThaiLichThi, type Huong, boMonTheoLuot, daGhiLuot, soTenViet, locLienHe, huyVangKn } from '../../../shared/domain/index.ts';
+import { BO_MT_THEM_SQL, baiQuaHan30, conThieuFt, monHocCua, xepLuot, khongCoTest, tenLoaiBai, ENTRY_SKILLS, PERMISSIONS, awaitingScore, chuanHoaMaLop, soSanhLop, kiemPhanCong, nhanKetThucVi, nhanTiepTheo, oPhanCong, pendingSkillsOf, laLienTuc, tenMonNgan, danhGiaDauRa, type AssessedSkill, type DoiChoPc, type SlotPhanCong, type PendingCell, type ProgrammeCode, type WorkScope, coMocTiepTheo, coMocTiepTheoThuong, mocKeTiep, NORMAL_LADDER, chuMonTruot, boTroKhiLen, nhanHuongNgan, trangThaiLichThi, type Huong, boMonTheoLuot, daGhiLuot, soTenViet, locLienHe, huyVangKn, RATIO_PASS_THRESHOLD } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { mondayOf } from '../platform/week.ts';
 import { badRequest, forbidden, loi as loiCo, notFound, nowIso } from '../util.ts';
@@ -963,6 +963,8 @@ function classOverviewThat(p: Principal, classId: number) {
     branchId: cls.branch_id, branchCode: cls.branch_code, branchName: cls.branch_name,
     programme: prog ? {
       code: prog.code, name: prog.name, weeks: prog.weeks, scoringMode: prog.scoringMode,
+      /* Đợt 80b câu 9: mức Đạt từ của lớp này (không phải của chương trình); lớp không có Test thì không gửi. */
+      ...(prog.scoringMode === 'ratio' && !khongCoTest(cls) ? { nguongDat: (cls.nguong_dat ?? RATIO_PASS_THRESHOLD) as number } : {}),
       /* K2-12, PF6: nhóm cột bảng điểm lớp theo MỐC của chương trình (Pre FOU chỉ Cuối khoá) — không cố định Giữa/Cuối. */
       checkpoints: cotBai?.map((b) => b.khoa) ?? prog.checkpoints.map((c) => c.kind),
       ...(cotBai ? { tenBai: Object.fromEntries(cotBai.map((b) => [b.khoa, b.ten])) } : {}),   // Đợt 50b

@@ -11033,6 +11033,8 @@ await bocTep('prDot79c', await import('./prDot79c.tests.ts')).runPrDot79cTests({
 await bocTep('prDot76d', await import('./prDot76d.tests.ts')).runPrDot76dTests({ check, assert, conn, P } as any);
 /* Đợt 79b: lỗi bấm thử nhóm Điểm, Hồ sơ, Báo cáo. */
 await bocTep('prDot79b', await import('./prDot79b.tests.ts')).runPrDot79bTests({ check, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 80b: Điểm, Báo cáo, Hồ sơ (N596). */
+await bocTep('prDot80b', await import('./prDot80b.tests.ts')).runPrDot80bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 78a: nền bộ quy ước chung (N589). */
 await bocTep('prDot78a', await import('./prDot78a.tests.ts')).runPrDot78aTests({ check, checkAsync, assert } as any);
 /* Đợt 79a: sửa lỗi bấm thử nhóm Công việc. */

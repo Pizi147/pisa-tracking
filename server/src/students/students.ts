@@ -1152,6 +1152,7 @@ export function chuanHoaSuaHoSo(patch: any) {
   return patch;
 }
 
+export const CHAN_LIEN_HE = 'Chỉ Head, TVV hoặc CX sửa được thông tin liên hệ — báo TVV / Head cập nhật.';
 /** Cột `students` của từng ô Liên hệ. */
 const COT_LIEN_HE = { phone: 'phone', parentName: 'parent_name', parentRelation: 'parent_relation', parentPhone: 'parent_phone' } as const;
 
@@ -1168,7 +1169,7 @@ export function chanDoiLienHe(p: Principal, vao: Record<string, unknown> | null 
     return (moi ?? null) !== (s[COT_LIEN_HE[k]] ?? null);
   });
   /* QUYEN-THEO-CN (chủ SP 02/11): vai có quyền liên hệ phải ở CHI NHÁNH CỦA EM (`vaiVoiEm` ⊆ `roleKeys`, cả khi đổi góc nhìn) — chỉ đọc chi nhánh khi thật sự đổi. */
-  if (doi && !coONhapLienHe(vaiVoiEm(p, s.id))) throw loi(403, 'Chỉ Head, TVV hoặc CX sửa được thông tin liên hệ — báo TVV / Head cập nhật.');
+  if (doi && !coONhapLienHe(vaiVoiEm(p, s.id))) throw loi(403, CHAN_LIEN_HE);
 }
 
 /** PR-OV2b: tài khoản vai TVV còn hoạt động (đã duyệt, chưa xoá, vai chưa gỡ). */

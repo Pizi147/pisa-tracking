@@ -271,8 +271,9 @@ function HoSoHv() {
   const tuanCua = (x: LtTuan) => tuanLoTrinh(x, dsLt, homNay!), trong = (k: { tu: string; den: string }, w: string) => w >= k.tu && w <= k.den;
   const cuaLt = !cy || !homNay || dsLt.length < 2 ? undefined
     : laCu ? (w: string) => trong(tuanCua(cy), w) : (w: string) => !dsLt.some((x) => x.id !== cy.id && trong(tuanCua(x), w));
-  /* N586: bấm vào Target là sửa (`viewer.doiTarget`); người chỉ được đề xuất thì bấm mở panel như cũ. */
-  const suaTarget = !laCu && cy && data.viewer.doiTarget ? { cycleId: cy.id, studentId: data.id, target: cy.target ?? null, kck: !!cy.khongCamKet, kyThi: cy.kyThi ?? null, onDaLuu: reload } : undefined;
+  /* N586: bấm vào Target là sửa (`viewer.doiTarget`). Đợt 80b: người chỉ được đề xuất cũng gửi tại chỗ; đang có đề xuất chờ thì bấm số mở panel như cũ. */
+  const suaTarget = !laCu && cy && (data.viewer.doiTarget || data.viewer.coTheDeXuatSua) ? { deXuat: data.viewer.doiTarget ? undefined : { cho: data.deXuatTarget ?? null },
+     cycleId: cy.id, studentId: data.id, target: cy.target ?? null, kck: !!cy.khongCamKet, kyThi: cy.kyThi ?? null, onDaLuu: reload } : undefined;
   const deXuatTarget = !laCu && !data.viewer.doiTarget && data.viewer.coTheDeXuatSua ? () => setViecQuanLy(data.viewer.coTheSuaThongTin ? 'info' : 'de-xuat-sua') : undefined;
   const ltCu: LtCu | null = laCu && homNay ? { ten: tenLt(cy as LoTrinhCua, gLt ?? undefined), ...tuanCua(cy) } : null;
   const chonLt = (cid: number | null) => {

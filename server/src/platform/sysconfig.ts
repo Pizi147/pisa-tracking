@@ -12,6 +12,8 @@ import { xemDuocBangQuyDoi } from './bangQuyDoi.ts';
 import { apDoiMon, keHoachDoiMon } from './doiMonCt.ts';
 import { demoToday } from '../demoConfig.ts';
 import { allProgrammes } from '../normal/regular.ts';
+import { loadBundle } from '../fasttrack/attempts.ts';
+import { attemptsNewestFirst, evaluateAttemptRow, hvSosHienTai } from '../worklist/danhGia.ts';
 import { apChoLopDangChay, chupLopChuaCo, kieuMoc, voiHoanTacCt, type CauHinhCt, type NhomO } from './apChuongTrinh.ts';
 
 /** QTV2-CAU-HINH (chủ SP 11/11: "chỉ vai Quản trị sửa, QL xem") — Quản lý XEM cấu hình (chương trình, lộ trình, chi nhánh); mọi đường sửa giữ `ADMIN_CONFIG`. */
@@ -236,9 +238,7 @@ function luuChuongTrinh(p: Principal, input: Parameters<typeof saveProgramme>[1]
   const tenLap = lap ? (input.tenLap === undefined ? cu.tenLap : kiemTenLap(input.tenLap)) : null;
   let nguong: number | null = had.nguong_dat ?? null;
   if (scoring === 'ratio' && !khongTest && input.nguongDat !== undefined && input.nguongDat !== null) {
-    const pt = Number(input.nguongDat);
-    if (!Number.isFinite(pt) || pt < 1 || pt > 100) throw loiO('nguong', 'Đạt từ là phần trăm từ 1 đến 100.');
-    nguong = Math.round(pt * 100) / 10000;   // 72.5 % → 0.725, không lệch số lẻ dấu phẩy động
+    nguong = kiemNguong(input.nguongDat);
   }
   /* Có lớp đang học → HỎI trước (RKC: hộp xác nhận chung), nêu đúng hậu quả — sau khi mọi ô đã kiểm. Chỉ đổi thứ tự thì không hỏi. */
   if (doiMon) hoiDoiMon(conn, code, doiMon);
@@ -274,6 +274,35 @@ function luuChuongTrinh(p: Principal, input: Parameters<typeof saveProgramme>[1]
     return { ok: true as const, ...(chay ? { lop: lopAp } : {}) };
   };
   return doiMon ? tx(luu) : ghiGop(() => tx(() => voiHoanTacCt(db(), p, code, chay, luu)));   // Môn: Hoàn tác bằng lưu lại bộ cũ như trước
+}
+function kiemNguong(v: unknown): number {
+  const pt = Number(v);
+  if (!Number.isFinite(pt) || pt < 1 || pt > 100) throw loiO('nguong', 'Đạt từ là phần trăm từ 1 đến 100.');
+  return Math.round(pt * 100) / 10000;   // 72.5 % → 0.725, không lệch số lẻ dấu phẩy động
+}
+/**
+ * Đợt 80b câu 9 (N596): lưu mức "Đạt từ" này thì số "Đang SOS" thêm / bớt mấy HV. Không ghi gì: đúng lượt mới nhất của `hvSosHienTai`, chấm lại bằng cùng
+ * `evaluateAttemptRow` với mức mới. Lớp đang chạy chỉ nhận khi `apCho` = 'chay' (như `apChoLopDangChay`); bài không thuộc lớp nào đọc thẳng mức của chương trình.
+ */
+export function xemTruocNguong(p: Principal, input: { code?: unknown; nguongDat?: unknown; apCho?: unknown }): { them: number; bot: number } {
+  require_(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true }, 'Chỉ Quản trị hệ thống sửa được chương trình.');
+  const nguong = kiemNguong(input.nguongDat), code = String(input.code ?? '').trim().toUpperCase(), chay = input.apCho === 'chay', conn = db();
+  const ct = allProgrammes().get(code);
+  if (ct?.scoringMode !== 'ratio') throw badRequest('Yêu cầu không hợp lệ');
+  const lop = new Set(!chay ? [] : (conn.prepare(`SELECT id FROM classes WHERE programme_code = ? AND status = 'active' AND COALESCE(moc_lap, 1) != 0`).all(code) as any[]).map((r) => r.id as number));
+  const em = new Set((conn.prepare(`SELECT DISTINCT a.student_id AS id FROM assessment_attempts a LEFT JOIN classes c ON c.id = a.class_id LEFT JOIN learning_cycles cy ON cy.id = a.cycle_id
+    WHERE a.status != 'cancelled' AND CASE WHEN a.class_id IS NULL THEN cy.programme_code ELSE c.programme_code END = ?`).all(code) as any[]).map((r) => r.id as number));
+  const nay = hvSosHienTai(p, null, demoToday(), em).luotHv;
+  const id = new Set([...nay.values()].map((x) => x.attemptId));
+  const luot = [...attemptsNewestFirst([...nay.keys()]).values()].flat()
+    .filter((a) => id.has(a.id) && (a.class_id == null ? a.cy_programme_code === code : lop.has(a.class_id)));
+  const goi = loadBundle(luot.map((a) => a.id as number), { boCase: true }), ctr = allProgrammes();
+  const ra = { them: 0, bot: 0 };
+  for (const a of luot) {
+    const truoc = (nay.get(a.student_id)!.sosLevel ?? 0) > 0, sau = (evaluateAttemptRow({ ...a, class_id: a.class_id ?? -1, programme_code: code, lop_nguong_dat: nguong }, goi, ctr).sosLevel ?? 0) > 0;
+    if (truoc !== sau) ra[sau ? 'them' : 'bot'] += 1;
+  }
+  return ra;
 }
 /** Đợt 50b-2: kiểu Mốc Test của lần gửi. Không nói gì tới mốc → kiểu đang có. */
 function kieuMocVao(i: Parameters<typeof saveProgramme>[1], cu: ReturnType<typeof kieuMoc>): ReturnType<typeof kieuMoc> {

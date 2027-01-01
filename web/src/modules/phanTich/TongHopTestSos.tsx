@@ -125,9 +125,9 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
     if (dau?.con?.length) setOpen(new Set([dau.khoa]));
   }, [data, theo]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /* Phân tích V2 (đặc tả 4, 11; mockup #1400 B1–B2): SOS không có "Đạt" (Đạt kỳ vọng ở Chi nhánh) — FT bỏ cột Đạt; lớp thường giữ phần chưa đạt + Thiếu điểm
+  /* Phân tích V2 (đặc tả 4, 11; mockup #1400 B1–B2): Đợt 80b (N596): FT có lại ô và cột Đạt (lời chủ SP mới hơn V2); lớp thường giữ phần chưa đạt + Thiếu điểm
      (bỏ Progress "Đạt hết" và nhóm Final Test → Đạt Test / Cuối khoá ở Chi nhánh). Excel Test + SOS giữ cột cũ tới PR Excel (XM-4). */
-  const BO_SOS = new Set(['dat', 'gk-dat', 'ck-dat', 'ck-60', 'ck-50', 'ck-duoi50']);
+  const BO_SOS = new Set(['gk-dat', 'ck-dat', 'ck-60', 'ck-50', 'ck-duoi50']);
   /* PT-b (mockup v19 khung 5a): cột ghép "HV - Case" tách thành hai cột có sẵn HV có Case · Case (mỗi ô một số). Excel giữ cột cũ (`bangXuatTongHop`). */
   const allCols = cotTheoDuLieu(cotTongHopFor(ct), data?.tongCoDot).filter((c) => !BO_SOS.has(c.khoa))
     .flatMap((c) => (c.gop ? cotSoLieu(ct).filter((x) => c.gop!.includes(x.khoa)) : [c]));   // OV-11h: nhóm Checkpoint chỉ khi bảng có PET / KET
@@ -156,8 +156,8 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
   /* V2 ("cân đối cột hàng"): cột cùng nhóm cùng rộng — Kết quả 84 · Dưới kỳ vọng 72 · Xử lý 116; lớp thường mọi cột số 120. */
   /* PT-b (mockup v19): Xử lý 4 cột (HV có Case · Case tách). NH9 24/11: tổng cột FT ≤ 1238 px (khung 1280 không cuộn ngang) — Xử lý 100 · Kết quả 82 · kỹ năng 48 · cột đầu 184. */
   /* NH9: MỌI cột số FT rộng BẰNG NHAU. N426 (mockup v68): 17 cột × 62 + cột đầu 170; khung 1280 chia lại theo bề dài nhãn (tổng ≤ 1238, không cuộn ngang). */
-  const rongCot = (c: CotTongHop) => (laThuong ? 'w-[120px]' : `w-[62px] ${c.nhom === 'so-truoc' ? 'max-[1399px]:w-[78px]' : c.khoa === 'choDuyet' ? 'max-[1399px]:w-[76px]'
-    : c.nhom === 'ky-nang' ? 'max-[1399px]:w-[50px]' : 'max-[1399px]:w-[60px]'}`);
+  const rongCot = (c: CotTongHop) => (laThuong ? 'w-[120px]' : `w-[62px] ${c.nhom === 'so-truoc' ? 'max-[1399px]:w-[72px]' : c.khoa === 'choDuyet' ? 'max-[1399px]:w-[76px]'
+    : c.nhom === 'ky-nang' ? 'max-[1399px]:w-[50px]' : c.nhom === 'xu-ly' ? 'max-[1399px]:w-[60px]' : 'max-[1399px]:w-[52px]'}`);
   /* PT-b (XM-7): chip SOS ở tiêu đề cột (ô dưới là hộp số trung tính). */
   const nhanCot = (c: CotTongHop) => (!laThuong && (c.khoa === 'sos1' || c.khoa === 'sos2' || c.khoa === 'sos3')
     ? <span className={`${CHIP_VUONG} px-1.5 ${MAU_O[c.khoa]}`}>{chuNhanSos(Number(c.khoa.slice(3)))}</span> : dich(c.nhan(ct)));
@@ -297,22 +297,17 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
   );
 
   /* ---------------- 375 (mockup C1, C1b): bảng 14 cột → MỘT THẺ MỖI DÒNG, mỗi nhóm cột một lưới "nhãn trên · số dưới". */
-  /* LECH-BANG (mockup v21 `phan-tich.html` thẻ tuần 375): Kết quả FT xếp 3 × 2 — Lượt MT · Thiếu điểm · (trống) / SOS 1 · 2 · 3; nhãn một dòng, không cắt "…". */
-  const kq32 = (g: { cols: CotTongHop[] }) => !laThuong && g.cols.length === 5 && g.cols[1]?.khoa === 'chuaDu';
   const laXuLy = (g: { cols: CotTongHop[] }) => g.cols.every((c) => c.nhom === 'xu-ly');
   const phanThe = (row: DongTongHop, vach = true) => nhomThe.map((g) => (
     <div key={g.nhan} className={`px-3 pb-2.5 pt-2 ${vach ? 'border-t border-[color:var(--line)]' : ''}`}>
       <div className="mb-1 text-xs font-semibold text-[color:var(--text-faint)]">{g.nhan}</div>
       {/* Xử lý (4 nhãn dài, "Chưa chốt PA" > ¼ thẻ): cột theo bề rộng nhãn, phần dư chia đều; thiếu chỗ (EN) thì nhãn xuống dòng — không chồng chữ. */}
-      <div className="grid gap-x-2 gap-y-1.5" style={{ gridTemplateColumns: `repeat(${kq32(g) ? 3 : g.cols.length <= 5 ? g.cols.length : 3}, ${laXuLy(g) ? 'auto' : 'minmax(0, 1fr)'})` }}>
+      <div className="grid gap-x-2 gap-y-1.5" style={{ gridTemplateColumns: `repeat(${g.cols.length <= 5 ? g.cols.length : 3}, ${laXuLy(g) ? 'auto' : 'minmax(0, 1fr)'})` }}>
         {g.cols.map((c) => (
-          <Fragment key={c.khoa}>
-            <span className="grid min-w-0 content-start gap-px">
-              <span className={`${laXuLy(g) ? 'leading-tight' : 'whitespace-nowrap'} text-xs font-medium text-[color:var(--text-dim)]`}>{nhanCot(c)}</span>
-              <span className="text-[14px] font-bold tabular-nums">{oCell(row, c)}</span>
-            </span>
-            {kq32(g) && c.khoa === 'chuaDu' && <span aria-hidden />}
-          </Fragment>
+          <span key={c.khoa} className="grid min-w-0 content-start gap-px">
+            <span className={`${laXuLy(g) ? 'leading-tight' : 'whitespace-nowrap'} text-xs font-medium text-[color:var(--text-dim)]`}>{nhanCot(c)}</span>
+            <span className="text-[14px] font-bold tabular-nums">{oCell(row, c)}</span>
+          </span>
         ))}
       </div>
     </div>
@@ -364,15 +359,15 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
     { ten: laThuong ? t('Bài kiểm tra') : t('Lượt MT'), ky: t('trong kỳ'), gt: soTong('luot'), mau: t('{n} HV', { n: data.soHv }) },   // PT-GON (M3): số tuần / lớp đã ở chip đầu bảng
     /* V2 (đặc tả 9.7): mỗi mức SOS một ô — "n · x %" trên lượt đủ điểm (G30); tên ô là chip SOS (dáng V5), số bấm → panel đúng mức. Lớp thường: phần chưa đạt của Progress. */
     ...(laThuong ? (['gk-1', 'gk-2'] as const).map((k): ChiSo => ({ ten: `Progress · ${dich(cotSo(k)?.nhan(ct) ?? k)}`, gt: soTong(k), nho: phanTram(k), mau: t('trên {n} bài đủ điểm', { n: duDiem }) }))
-      : (['sos1', 'sos2', 'sos3'] as const).map((k, i): ChiSo => ({
-        ten: <span className={`${CHIP_VUONG} px-1.5 ${MAU_O[k]}`}>{chuNhanSos(i + 1)}</span>, gt: soTong(k), nho: phanTram(k), mau: t('trên {n} lượt đủ điểm', { n: duDiem }),
+      : (['dat', 'sos1', 'sos2', 'sos3'] as const).map((k, i): ChiSo => ({
+        ten: <span className={`${CHIP_VUONG} px-1.5 ${MAU_O[k]}`}>{i ? chuNhanSos(i) : t('Đạt')}</span>, gt: soTong(k), nho: phanTram(k), mau: t('trên {n} lượt đủ điểm', { n: duDiem }),
       }))),
     { ten: t('Thiếu điểm'), gt: soTong('chuaDu', 'text-soon'), mau: laThuong ? undefined : t('gồm SOS tạm') },
     /* PT-LOP-THUONG (mockup v13 B): lớp thường bỏ thẻ "Chưa chốt PA" — PA xem ở tab Hiệu quả PA. */
     ...(laThuong ? [] : [{ ten: t('Chưa chốt PA'), ky: t('hôm nay'), gt: soTong('choDuyet', 'text-soon'),
       nho: quaHanTong > 0 ? t('{n} quá hạn', { n: quaHanTong }) : undefined, mau: t('trên {n} Case', { n: tong.case ?? 0 }) }]),
   ];
-  const SKEL_SO = Array.from({ length: laThuong ? 4 : 6 }, (): ChiSo => ({
+  const SKEL_SO = Array.from({ length: laThuong ? 4 : 7 }, (): ChiSo => ({
     ten: <span className="skel inline-block h-3 w-1/2 align-middle" />, gt: <span className="skel mt-1.5 inline-block h-6 w-2/5" />,
   }));
 
@@ -426,7 +421,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
     </VaoHangLoc>
 
     <div className="space-y-3">
-      {(tai || (coBang && !error)) && <DaiChiSo ds={tai ? SKEL_SO : chiSo} cot={laThuong ? 4 : 6} />}
+      {(tai || (coBang && !error)) && <DaiChiSo ds={tai ? SKEL_SO : chiSo} cot={laThuong ? 4 : 7} />}
       {dienThoai ? (
             <div className="space-y-3">
               {/* GD-12a (⑨ B3): 375 cũng có đầu thẻ + ⓘ (dải giải thích hết bề ngang). */}

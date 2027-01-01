@@ -293,7 +293,7 @@ export async function runPrDot71mTests({ check, checkAsync, assert, conn, P, TOD
     const g = await moDomGia(`export { BangVanHanh } from './modules/phanTich/BangVanHanh.tsx';`, { api: (_m, url) => (url.startsWith('/phan-tich/van-hanh') ? data : TREO) });
     await g.ve('BangVanHanh', { branchId: 1, khoang });
     assert(g.chu().includes('Quá hạn · gồm việc cũ'), 'chữ thẻ');
-    assert(g.chu().includes('4 việc từ trước khoảng này'), '2 việc của GV + 2 việc chưa có người giữ');
+    assert(g.chu().includes('4 từ trước khoảng này'), '2 việc của GV + 2 việc chưa có người giữ');
     await g.het();
   });
 

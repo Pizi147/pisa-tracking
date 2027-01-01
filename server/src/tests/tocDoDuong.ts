@@ -643,6 +643,7 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Quản trị', vai: ['QT'], url: '/admin/permissions/matrix' },
   { trang: 'Quản trị', vai: ['QT'], url: '/admin/routes' },
   { trang: 'Quản trị', vai: ['QT'], url: '/admin/programmes' },
+  { trang: 'Quản trị', vai: ['QT'], url: '/admin/programmes/xem-truoc-nguong?code=FOU&nguongDat=95&apCho=chay' },   // Đợt 80b câu 9
   { trang: 'Quản trị', vai: ['QT'], url: '/admin/chi-nhanh' },
   { trang: 'Quản trị', vai: ['QT'], url: '/admin/bang-quy-doi' },
 ];
@@ -1548,6 +1549,7 @@ export const TRAN: Record<string, number> = {
   'QT /admin/permissions/matrix': 22,   // đo 12
   'QT /admin/routes': 25,   // đo 15
   'QT /admin/programmes': 41,   // đo 31
+  'QT /admin/programmes/xem-truoc-nguong?code=FOU&nguongDat=95&apCho=chay': 18,   // đo 8
   'QT /admin/chi-nhanh': 13,   // đo 3
   'QT /admin/bang-quy-doi': 13,   // đo 3
   /* TD-QUET (17/11, đề xuất 2): hồ sơ lớp một GET — max(đo + 10, ⌈đo × 1,3⌉). QL / QT (đo 112–122 = bảy GET lẻ trong một request) vượt trần cứng 100 của
@@ -2461,6 +2463,7 @@ export const TRAN_DONG: Record<string, number> = {
   'QT /admin/permissions/matrix': 240,   // đo 160 · VAI-0: đo 228 (+2 vai GĐCN · Lead TVV = +47 dòng quyền vai)
   'QT /admin/routes': 67,   // đo 17
   'QT /admin/programmes': 100,   // đo 50
+  'QT /admin/programmes/xem-truoc-nguong?code=FOU&nguongDat=95&apCho=chay': 756,   // đo 706
   'QT /admin/chi-nhanh': 56,   // đo 6
   'QT /admin/bang-quy-doi': 51,   // đo 1
   /* TD-QUET (17/11, đề xuất 2): hồ sơ lớp một GET — max(đo + 50, ⌈đo × 1,3⌉). */

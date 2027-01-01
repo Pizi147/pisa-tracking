@@ -287,10 +287,10 @@ function DaiDungHan({ id, cs, ky, phamVi }: { id: number; cs: ApiCs; ky: string;
   if (d && d.viecDungHan.k !== 'so' && d.diemDungHan.k !== 'so') {
     return <DaiChiSoMong nhan={nhanDai}><ODai nhan={<span className="text-dim">{t('Chưa có số liệu trong kỳ')}</span>} /></DaiChiSoMong>;
   }
-  const nhom = (ten: string, cot: 'viec-dung-han' | 'cham-diem', o: OPtGv | undefined) => [
+  const nhom = (ten: string, cot: 'viec-dung-han' | 'cham-diem', dv: string, o: OPtGv | undefined) => [
     <ODai key={`${cot}-n`} nhom nhan={ten} phu={phamVi && cot === 'viec-dung-han' ? t('Phạm vi: {cn}', { cn: phamVi }) : undefined} />,
     <ODai key={`${cot}-pt`} nhan={t('% đúng hạn')}>{d ? <PhanTram gon x={tyLeGv(o)} nguon={nguonO(cot, 'dung')} tieuDe={`${ten} · ${t('% đúng hạn')}`} /> : <SoTinh n={cho} />}</ODai>,
-    <ODai key={`${cot}-chua`} nhan={t('Quá hạn')}>
+    <ODai key={`${cot}-chua`} nhan={`${t('Quá hạn')} · ${dv}`}>
       {!d ? <SoTinh n={cho} /> : o?.k === 'so'
         ? <OSo giaTri={o.chua ?? 0} className={o.chua ? 'text-bad' : ''} nguon={nguonO(cot, 'chua')} tieuDe={`${ten} · ${t('Quá hạn')}`} />
         : <SoTinh n={O_TRONG} />}
@@ -298,8 +298,8 @@ function DaiDungHan({ id, cs, ky, phamVi }: { id: number; cs: ApiCs; ky: string;
   ];
   return (
     <DaiChiSoMong nhan={nhanDai} className="dai-cs-2nhom">
-      {nhom(t('Việc'), 'viec-dung-han', d?.viecDungHan)}
-      {nhom(t('Chấm Test'), 'cham-diem', d?.diemDungHan)}
+      {nhom(t('Việc'), 'viec-dung-han', t('PA'), d?.viecDungHan)}
+      {nhom(t('Chấm Test'), 'cham-diem', t('bài'), d?.diemDungHan)}
     </DaiChiSoMong>
   );
 }
@@ -678,8 +678,8 @@ function KhoiViec({ gvId, nguoiXem, homNay, viec }: { gvId: number; nguoiXem: { 
           <Bang ten={t('Việc đang tồn')} deu khung={false} the375={false} hang={hang} khoa={(h) => (h.tong ? 'tong' : h.nhom)} oCua={oCua} lopHang={(h) => (h.tong ? 'tong' : '')}
             cot={[
               { key: 'nhom', nhan: t('Nhóm'), kieu: 'ten', linhHoat: true, rong: 150 },
-              { key: 'viec', nhan: t('Việc'), kieu: 'diem', rong: 84 },
-              { key: 'qh', nhan: t('Quá hạn'), kieu: 'diem', rong: 84 },
+              { key: 'viec', nhan: t('Việc'), kieu: 'diem', rong: 112 },
+              { key: 'qh', nhan: t('Quá hạn'), dv: t('việc'), kieu: 'diem', rong: 112 },
             ]}
             rong={{ tieuDe: t('Không có việc nào') }} />
         )}
