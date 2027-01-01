@@ -214,6 +214,8 @@
     --nut-chinh-nen: initial;  --nut-chinh-vien: initial;  --nut-chinh-chu: initial;  --nut-chinh-hover: initial;   /* trên thanh: nút chính theo --accent của thanh như cũ */
     --anh-nen: rgb(var(--trang-rgb));  --anh-chu: var(--anh-thanh-chu);
   }
+  /* N604: hộp thả xuống của thanh (tin, kết quả tìm, tài khoản) đang mở → cả thanh đứng trên khung bên phải (z 50), dưới hộp hỏi (z 70). */
+  header.thanh-xanh:has(.card, .tbc-hop) { z-index: 55; }
   .thanh-xanh :is(.card, .field, [role="dialog"], [role="listbox"], [role="menu"], [aria-modal="true"]) {
     --text: var(--goc-text);  --text-dim: var(--goc-text-dim);  --text-faint: var(--goc-text-faint);
     --chu-1-rgb: var(--goc-chu-1-rgb);  --chu-2-rgb: var(--goc-chu-2-rgb);  --chu-3-rgb: var(--goc-chu-3-rgb);

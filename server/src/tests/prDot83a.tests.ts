@@ -202,7 +202,7 @@ export async function runPrDot83aTests(t: any) {
   const MUON = { chuongTrinh: 'FT', kyNang: ['listening'], kyNangLabel: 'L', quaHan: true, hrefDayDu: '/', gvMon: {}, phan: null };
   const dongNo = (classId: number, them: any = {}) => ({ ...MUON, key: `${classId}:mock:1:40`, classId, classCode: `LOP ${classId}`, mode: 'ielts_band', kind: 'mock', attemptNo: 1, dotLabel: 'MT1', periodId: 40, weekStart: '2026-12-14', conBai: 2, soHv: 2, attemptIds: [1, 2], tong: 4, daCham: 2,
     han: '2026-12-23', luiLich: null, cuaToi: true, duocCham: true, coDayLop: true, gvNo: ['GV B'], ...them });
-  const hangTuan = (classId: number, them: any = {}) => ({ ...MUON, key: String(classId), classId, classCode: `LOP ${classId}`, mode: 'ielts_band', branchName: 'CN', boMon: ['listening'], kind: null, dotLabel: 'MT1', kyNangTuan: ['listening'], soHv: 4, luot: [{ dot: 'MT1', soHv: 4, attemptId: 1 }],
+  const hangTuan = (classId: number, them: any = {}) => ({ ...MUON, key: String(classId), classId, classCode: `LOP ${classId}`, mode: 'ielts_band', branchName: 'CN', boMon: ['listening'], kind: null, dotLabel: 'MT1', kyNangTuan: ['listening'], soHv: 4, luot: [{ dot: 'MT1', soHv: 4, ids: [1, 2, 3, 4] }],
     tong: 4, daCham: 2, conBai: 2, conBaiCuaToi: 0, tongCuaToi: 0, han: '2026-12-23', nhan: { loai: 'qua-han', chu: '' }, moSan: true, choDuyetDoi: 0, periodId: 40, weekStart: '2026-12-14', dong: [], ...them });
   check('83a-9a · bài tuần của lớp nằm hết trong Quá hạn chấm thì coi là một chỗ; còn bài khác, tuần khác, hoặc mới nằm một phần thì không', () => {
     const o = (l: any, no: any[]) => X.namHetTrongQuaHan(hangTuan(1, l), no);

@@ -150,7 +150,8 @@ export type MetricRow = {
   /** GD-21: đề mục Case — chỉ có khi GV đã sửa tên (`deMucRieng`). */
   deMuc?: string | null;
   /** 6c-2 (#632 XM-1): dòng Case — điểm kỹ năng ở mốc mở / lặp Case gần nhất (band, kỳ vọng lượt đó, "MT2" / "Progress Test"). */
-  diemCase?: { so: number; kyVong: number | null; luot: string | null; nhan?: string | null } | null;
+  diemCase?: { so: number; kyVong: number | null; luot: string | null; nhan?: string | null; bai?: { id: number; kind: string } | null } | null;
+  /** N604: lượt của `luot` (dòng Case) → tên là link mở phiếu. */ bai?: { id: number; kind: string } | null;
   /** R1-EN-2: dòng thi thật — ngày dd/mm; web ghép "Thi thật {ngay}" bằng t() thay `ngCanh`. */
   ngayThiThat?: string;
   /** SO-720 (B6): dòng HV — ngày khai giảng của lớp đang học (YYYY-MM-DD); null = lớp chưa có ngày khai giảng. */
@@ -252,7 +253,7 @@ export function rowsFor(unit: ChiSo['donVi'], ids: number[], metricId?: string, 
     } else if (unit === 'case') {
       const ds = conn.prepare(
         `SELECT sc.id, sc.title, sc.summary, COALESCE(sc.category, sc.topic) AS mon, sc.category, sc.topic, cy.programme_code AS ct, s.id AS sid, s.full_name, s.student_code,
-                sc.status, sc.detected_at, sc.urgency, sc.sos_level, sc.kck, sc.origin_kind, a.attempt_no, a.kind AS attempt_kind, a.class_id AS lop_bai, u.full_name AS nguoi, sc.owner_user_id,
+                sc.status, sc.detected_at, sc.urgency, sc.sos_level, sc.kck, sc.origin_kind, a.id AS luot_id, a.attempt_no, a.kind AS attempt_kind, a.class_id AS lop_bai, u.full_name AS nguoi, sc.owner_user_id,
                 COALESCE(cur.class_id, a.class_id) AS lop_id, lc.code AS lop
            FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
            LEFT JOIN learning_cycles cy ON cy.id = sc.cycle_id
@@ -276,11 +277,11 @@ export function rowsFor(unit: ChiSo['donVi'], ids: number[], metricId?: string, 
       /* 6c-2 (#632 XM-1): điểm lượt mở Case — mốc mở / lặp có band gần nhất, một câu cho cả lô (như Ngăn Case `ketQuaGanNhat`). */
       const diemCase = new Map<number, MetricRow['diemCase']>();
       for (const m of conn.prepare(
-        `SELECT m.case_id, m.attempt_no, ${DIEM_DANG_CO} AS band, m.expectation, a.kind AS attempt_kind, a.class_id AS lop_bai
+        `SELECT m.case_id, m.attempt_no, ${DIEM_DANG_CO} AS band, m.expectation, a.id AS luot_id, a.kind AS attempt_kind, a.class_id AS lop_bai
            FROM case_milestones m LEFT JOIN assessment_attempts a ON a.id = m.attempt_id
           WHERE m.case_id IN (${ph}) AND m.kind IN ('opened', 'repeat') AND m.band IS NOT NULL ORDER BY m.occurred_on, m.id`,
       ).all(...chunk) as any[]) {
-        if (m.band != null) diemCase.set(m.case_id, { so: Number(m.band), kyVong: m.expectation == null ? null : Number(m.expectation), luot: m.attempt_kind ? tenBaiLop(m.lop_bai, m.attempt_kind, m.attempt_no) ?? nhanDot(m.attempt_kind, m.attempt_no ?? null) : null });
+        if (m.band != null) diemCase.set(m.case_id, { so: Number(m.band), kyVong: m.expectation == null ? null : Number(m.expectation), luot: m.attempt_kind ? tenBaiLop(m.lop_bai, m.attempt_kind, m.attempt_no) ?? nhanDot(m.attempt_kind, m.attempt_no ?? null) : null, ...(m.luot_id ? { bai: { id: m.luot_id, kind: m.attempt_kind } } : {}) });
       }
       for (const r of ds) {
         /* MH2: tên môn theo chương trình của lộ trình (FOU "G+V"), không chữ thô "listening". K1-06 (Q26): mở hồ sơ HV ở Ngăn Case. */
@@ -295,7 +296,7 @@ export function rowsFor(unit: ChiSo['donVi'], ids: number[], metricId?: string, 
           sos: r.sos_level > 0 ? { muc: r.sos_level, tam: false } : null, kyNang: r.mon ? tenMon(r.ct ?? null, r.mon).replace(' Task', '') : null,
           deMuc: deMucRieng({ title: r.title, mon: r.mon, topic: r.topic, ct: r.ct }),
           moTa: r.summary ? String(r.summary) : null,
-          luot: r.attempt_kind ? tenBaiLop(r.lop_bai, r.attempt_kind, r.attempt_no) ?? nhanDot(r.attempt_kind, r.attempt_no ?? null) : null,
+          luot: r.attempt_kind ? tenBaiLop(r.lop_bai, r.attempt_kind, r.attempt_no) ?? nhanDot(r.attempt_kind, r.attempt_no ?? null) : null, ...(r.luot_id ? { bai: { id: r.luot_id, kind: r.attempt_kind } } : {}),
         });
       }
     } else if (unit === 'phuong-an') {

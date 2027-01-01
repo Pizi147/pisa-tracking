@@ -369,7 +369,7 @@ function tapKetQua(c: NguCanhPtGv, muc: readonly MucKq[]): Map<string, TapKq> {
 /** Q21 (FT): mục = ô có điểm mà em ĐÃ có điểm kỹ năng đó ở lượt MT gần nhất trước đó (bất kỳ lớp); tiến bộ ⇔ band cao hơn. W1, W2 riêng. KCK vẫn tính. */
 /** PANEL-MC: `doi` — điểm hai lượt của từng mục (lượt trước → lượt này), dựng trong CÙNG vòng (0 câu) cho chip Tăng / Giảm ở panel. */
 /** PT-PANEL: `truoc.mt` — số MT lượt trước (cột Trước "MT1 5.0" của panel Tăng / Giữ / Giảm). */
-type DoiTb = Map<number, { truoc: { luot: string; v: number; mt: number }; sau: { luot: string; v: number } }>;
+type DoiTb = Map<number, { truoc: { luot: string; v: number; mt: number; id: number }; sau: { luot: string; v: number } }>;
 /** `lop`: bài → lớp của bài (Chi nhánh V2 chia Tiến bộ theo lớp — 0 câu thêm). */
 type TapKn = Map<string, { dung: number[]; giam: number[]; tong: number[]; doi: DoiTb; lop: Map<number, number> }>;
 function tapTienBo(c: NguCanhPtGv, nap: NapBai): Tap & { lop?: Map<number, Set<number>>; theoLop?: Map<number, Tap>; theoKyNang: TapKn } {
@@ -401,7 +401,7 @@ function tapTienBo(c: NguCanhPtGv, nap: NapBai): Tap & { lop?: Map<number, Set<n
     if (!cu) continue;
     kn(x.skill).tong.push(x.id);
     kn(x.skill).lop.set(x.id, x.classId);
-    kn(x.skill).doi.set(x.id, { truoc: { luot: `MT${cu.no}`, v: cu.band, mt: cu.no }, sau: { luot: `MT${nap.attempts.get(x.attemptId)?.attempt_no ?? '?'}`, v: x.band! } });
+    kn(x.skill).doi.set(x.id, { truoc: { luot: `MT${cu.no}`, v: cu.band, mt: cu.no, id: cu.id }, sau: { luot: `MT${nap.attempts.get(x.attemptId)?.attempt_no ?? '?'}`, v: x.band! } });
     if (x.band! > cu.band) kn(x.skill).dung.push(x.id);
     else if (x.band! < cu.band) kn(x.skill).giam.push(x.id);
     const gv = c.nguoiLuc(x.classId, x.skill, x.tuan);
@@ -455,7 +455,7 @@ export function ganTangGiam(p: Principal, rows: MetricRow[], doi: DoiTb): Metric
     if (!d || !x || !k) return r;
     const tangGiam: DongTangGiam = {
       attemptId, studentId: d.studentId, ten: d.ten, classId: d.classId, lop: d.lop, kn: NHAN_KN_LUOT[k],
-      truoc: { mt: x.truoc.mt, v: x.truoc.v }, sau: { mt: d.mt, v: x.sau.v, kq: d.kn[k]?.kq ?? null }, chenh: x.sau.v - x.truoc.v, kyVong: d.kyVong,
+      truoc: { mt: x.truoc.mt, v: x.truoc.v, attemptId: x.truoc.id }, sau: { mt: d.mt, v: x.sau.v, kq: d.kn[k]?.kq ?? null }, chenh: x.sau.v - x.truoc.v, kyVong: d.kyVong,
     };
     return { ...r, tangGiam } as MetricRow;
   });
@@ -614,7 +614,7 @@ export function dongPanelSo(ds: readonly DongNvXem[], kemCn: boolean): { dung: b
       tab: d.loai === 'bai' ? 'cham' : tabViecHanCua(d.kieu), mo: d.trangThai === 'chua', ten, phu: d.loai === 'bai' && d.tuan ? tuanLichNgan(d.tuan) : null,
       em: e, lop: l ? { id: l.id, ma: l.code } : null, han: d.han, ngayXong: d.xongLuc, dung: d.trangThai === 'dung', treNgay: d.soNgay, href,
       trangThai: d.trangThai, hanGoc: d.hanGoc, ...(d.pcNhapSau ? { pcNhapSau: true } : {}), ...(d.sChung ? { sChung: true } : {}),
-      ...(cn ? { chiNhanh: cn.get(d.chiNhanh) ?? null } : {}),
+      ...(cn ? { chiNhanh: cn.get(d.chiNhanh) ?? null } : {}), ...(a && d.trangThai === 'chua' ? { bai: { id: a.id, kind: a.kind } } : {}),
     };
     return { dung: d.trangThai === 'dung', row: { id: idViec(d.khoa), title: e?.ten || ten, href, lop: l?.code ?? null, sub: ten, dongViec } as MetricRow };
   });

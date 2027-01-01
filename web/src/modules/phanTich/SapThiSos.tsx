@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { donViHv, t } from '@shared/i18n/index.ts';
-import { O_TRONG, chuNhanSos, nhanThang, tuanLich, ngay } from '@shared/domain/index.ts';
+import { O_TRONG, chuNhanSos, duongDotTest, nhanThang, tuanLich, ngay } from '@shared/domain/index.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
@@ -18,7 +18,7 @@ import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 export type SapThiSosSo = { n: number; sos: [number, number, number]; chot: number; duKien: number; den: string };
 type DongSapThi = {
   id: number; em: { id: number; ten: string }; href: string; classId: number | null; lop: string | null;
-  lichThi: { ngay: string | null; thang: string }; sos: { muc: 1 | 2 | 3; kyNang: string[]; luot: string }; tvv: string | null;
+  lichThi: { ngay: string | null; thang: string }; sos: { muc: 1 | 2 | 3; kyNang: string[]; luot: string; bai: { id: number; kind: string } }; tvv: string | null;
 };
 
 const thang = nhanThang;
@@ -70,7 +70,7 @@ function PanelSapThi({ nguon, tieuDe, ngCanh, so, onDong }: { nguon: string; tie
       default: return r.tvv ?? <OTrong />;
     }
   };
-  const phuCua = (r: DongSapThi, c: CotBang) => (c.key === 'sos' && r.sos.luot ? r.sos.luot : null);
+  const phuCua = (r: DongSapThi, c: CotBang) => (c.key === 'sos' && r.sos.luot ? <Link className="link" to={duongDotTest(r.sos.bai)}>{r.sos.luot}</Link> : null);
   return (
     <KhungPanel tieuDe={tieuDe} loai={t('Số · Thi thật')} rong="rong" onDong={onDong} ngCanh={ngCanh}
       chan={{ huy: { nhan: t('Đóng'), onClick: onDong }, huyPhai: true }}>

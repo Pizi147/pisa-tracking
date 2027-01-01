@@ -20,7 +20,7 @@ import { type DongSos } from './BangSos.tsx';
 import { bamHang } from '../classes/TenEm.tsx';
 import { OPhuHuynh } from './HocVienTheoVai.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
-import { CHU_VIEC, O_TRONG, GIAI_THICH_KCK, HIEN_PH, KCK, bacDu, chuDuTen, chuSauThi, chuTenViec, kyThiCuaChuongTrinh, chuPhuHuynh, mocTuNhan, dongTieuChi, duongHoSoHocVien, laDuyetHanVh, laViecCham, ngayNgan, nhanThang, shortDate, tenGon, tenMon, tenMonNgan, tenViecDu, tuanLich, type ExamPlan, type GiaiDoanSauThi, type HangHv, type LichThi, type LienHe, type NguCanhDs, type YThucDongHv } from '@shared/domain/index.ts';
+import { CHU_VIEC, O_TRONG, GIAI_THICH_KCK, HIEN_PH, KCK, bacDu, chuDuTen, chuSauThi, chuTenViec, kyThiCuaChuongTrinh, chuPhuHuynh, mocTuNhan, dongTieuChi, duongDotTest, duongHoSoHocVien, laDuyetHanVh, laViecCham, ngayNgan, nhanThang, shortDate, tenGon, tenMon, tenMonNgan, tenViecDu, tuanLich, type ExamPlan, type GiaiDoanSauThi, type HangHv, type LichThi, type LienHe, type NguCanhDs, type YThucDongHv } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { fmtBand } from '../../lib/format.ts';
@@ -227,7 +227,7 @@ function DaiEm({ h, g, v, lop, onMoViec }: { h: HvGon; g: HangHv | undefined; v:
     <div className="hvl-dai">
       {m && g && (m.ovr != null || KN5.some((k) => m.kn[k] != null)) && (
         <div className="hvl-dai-k">
-          <DauMuc cap="span" chu={<span>{[`MT${m.mt}`, m.tuan ? tuanLich(m.tuan, homNay) : null].filter(Boolean).join(' · ')}{m.kyVong != null && <span className="font-medium text-faint"> · {t('kỳ vọng {kv}', { kv: chuSo(m.kyVong)! })}</span>}</span>} />
+          <DauMuc cap="span" chu={<span><Link className="link" to={duongDotTest({ id: m.id })}>MT{m.mt}</Link>{m.tuan ? ` · ${tuanLich(m.tuan, homNay)}` : ''}{m.kyVong != null && <span className="font-medium text-faint"> · {t('kỳ vọng {kv}', { kv: chuSo(m.kyVong)! })}</span>}</span>} />
           <span className="hvl-dai-kn">
             {m.ovr != null && <span className="okn"><span className="okn-t">Overall</span><ODiem so={chuSo(m.ovr)} kq={kqOverall(m.ovr, m.kyVong)} kck={g.loTrinh.kck} nhan="Overall" /></span>}
             {KN5.map((k) => <OKn key={k} k={k} g={g} />)}

@@ -101,7 +101,7 @@ export function oKyNangPa(p: Principal, f: FilterHieuQuaPa & { kn: string; dong:
   if (f.ct === 'ft' && f.cot !== 'hv' && KN_LUOT_CUA[f.kn] && ![...ds.values()].some(an)) {
     /* Khung Trước · Sau · Chênh có sẵn: dòng = bài của lượt sau. */
     const id = (c: CapDiem) => baiId(c.sau!.luot, f.kn);
-    const doi = new Map([...ds.values()].map((c) => [id(c), { truoc: { luot: c.truoc!.lan, v: c.truoc!.v, mt: Number(c.truoc!.lan.slice(2)) }, sau: { luot: c.sau!.lan, v: c.sau!.v } }]));
+    const doi = new Map([...ds.values()].map((c) => [id(c), { truoc: { luot: c.truoc!.lan, v: c.truoc!.v, mt: Number(c.truoc!.lan.slice(2)), id: c.truoc!.luot }, sau: { luot: c.sau!.lan, v: c.sau!.v } }]));
     const rows = ganTangGiam(p, hv.map((x) => ({ ...x, id: id(ds.get(x.id)!) })), doi)
       .map((x: any) => (x.href === '' && x.tangGiam ? { ...x, tangGiam: { ...x.tangGiam, xemHoSo: false } } : x)) as MetricRow[];
     return { n: ds.size, tieuDe, rows, ...kieuBang(rows) };

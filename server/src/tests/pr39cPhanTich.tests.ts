@@ -257,7 +257,8 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
     bang(o9('listening', 'pa:other_proposal', 'hv', { classId: X }).rows.map((r) => r.sub).sort(), ['Câu lạc bộ nói · MT2 5.0 → MT3 5.5', 'Đọc cặp đôi · MT2 5.0 → MT3 5.5'], 'tên GV đặt');
     { const x = o9('listening', '', 'hv'); bang(x.unit, 'hoc-vien', 'đầu khung ghi số HV, không ghi "mục"'); assert(x.rows.some((r) => / FT /.test(r.sub.split(' · ')[0]!)), 'danh sách nhiều lớp thì mỗi dòng ghi lớp'); }
     const t2 = o9('listening', '', 'tang', { classId: X });
-    bang([t2.kieu, (t2.rows[0] as any).tangGiam.truoc, (t2.rows[0] as any).tangGiam.sau.v], ['tang-giam', { mt: 2, v: 5 }, 5.5], 'khung Trước · Sau · Chênh');
+    bang([t2.kieu, { mt: (t2.rows[0] as any).tangGiam.truoc.mt, v: (t2.rows[0] as any).tangGiam.truoc.v }, (t2.rows[0] as any).tangGiam.sau.v], ['tang-giam', { mt: 2, v: 5 }, 5.5], 'khung Trước · Sau · Chênh');
+    { const x = (t2.rows[0] as any).tangGiam, a = conn.prepare('SELECT student_id AS hv, attempt_no AS no FROM assessment_attempts WHERE id = ?').get(x.truoc.attemptId) as any; bang([a.hv, a.no], [x.studentId, 2], 'link lượt trước mở đúng phiếu (N604)'); }
   }));
   check('KP-9 · màn 9: 5 HV có PA chưa bắt đầu và điểm tăng → vẫn 5 HV, mẫu số 0, không phương án tốt nhất; danh sách ghi "Chưa bắt đầu"', () => thu(() => {
     const X = lopFt('MB FT 39K');

@@ -4,7 +4,7 @@ import { HangCon, HangNhom } from '../../../ui/HangNhom.tsx';
 import { Nhan } from '../../../ui/Nhan.tsx';
 import { Han } from '../../../ui/Han.tsx';
 import { IconDat } from '../../../ui/BieuTuong.tsx';
-import { CHAM_CHEO, chuConLai, duongDotTest, tenMonNgan } from '@shared/domain/index.ts';
+import { CHAM_CHEO, chuConLai, duongDotTest, tenMonNgan, type NguCanhDs } from '@shared/domain/index.ts';
 import { khoaHang, type LichTest, type LopLichTest } from './kieu.ts';
 import { LuoiNhung } from './LuoiNhung.tsx';
 import { Skeleton } from '../../../ui/ui.tsx';
@@ -50,15 +50,15 @@ export const DauCotLichTest = () => (
   </thead>
 );
 
-type LuotHang = { dot: string; soHv: number; attemptId?: number; kind?: string | null };
-/** "MT3 · 10 HV | MT1 · 3 HV": MỖI đợt là một link mở lượt của HV đầu tiên trong đợt (`duongDotTest`); `kind` / `classId` để lớp thường mở đúng trang bài. */
-export const ODot = ({ luot, classId, kind }: { luot: readonly LuotHang[]; classId: number; kind?: string | null }) => (
+type LuotHang = { dot: string; soHv: number; ids?: number[]; kind?: string | null };
+/** "MT3 · 10 HV | MT1 · 3 HV": MỖI đợt là một link mở phiếu của HV đầu tiên trong đợt (`duongDotTest`), kèm danh sách HV cho "‹ n/N ›"; `kind` / `classId` để lớp thường mở đúng trang bài. */
+export const ODot = ({ luot, classId, lop, kind }: { luot: readonly LuotHang[]; classId: number; lop: string; kind?: string | null }) => (
   <span className="lt-dot">
     {luot.map((x) => {
       const ten = dichTenBai(x.dot);
       return (
         <span key={x.dot}>
-          {x.attemptId ? <Link to={duongDotTest({ id: x.attemptId, kind: (x.kind ?? kind ?? '').split(':')[0] || null, classId })} className="lt-ma-dot" title={t('Mở {dot}', { dot: ten })}>{ten}</Link> : ten}
+          {x.ids?.length ? <Link to={duongDotTest({ id: x.ids[0], kind: (x.kind ?? kind ?? '').split(':')[0] || null, classId })} state={{ ds: { loai: 'luot', ids: x.ids, nhan: lop } satisfies NguCanhDs }} className="lt-ma-dot" title={t('Mở {dot}', { dot: ten })}>{ten}</Link> : ten}
           {' · '}{t('{n} HV', { n: x.soHv })}
         </span>
       );
@@ -144,13 +144,13 @@ export function HangLop({ lop, keTiep, moCua, onMo, onLopTiep, coChiNhanh, gon, 
               tieuDe={gon ? (
                 <span className="lt-the">
                   <span className="h1">{maLop}<OConLai l={l} chuaLuu={chuaLuu[k]} /></span>
-                  <ODot luot={l.luot} classId={l.classId} kind={l.kind} />
+                  <ODot luot={l.luot} classId={l.classId} lop={l.classCode} kind={l.kind} />
                   <span className="h3">{han}<TienDo l={l} /><TheChoDoi n={l.choDuyetDoi} /></span>
                 </span>
               ) : maLop}>
               {!gon && (
                 <>
-                  <td><ODot luot={l.luot} classId={l.classId} kind={l.kind} /></td>
+                  <td><ODot luot={l.luot} classId={l.classId} lop={l.classCode} kind={l.kind} /></td>
                   <td>{han}</td>
                   <td><span className="lt-td-cell"><TienDo l={l} /><TheChoDoi n={l.choDuyetDoi} /></span></td>
                   <td><OConLai l={l} chuaLuu={chuaLuu[k]} /></td>

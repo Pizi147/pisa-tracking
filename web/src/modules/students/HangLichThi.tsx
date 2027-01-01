@@ -1,5 +1,6 @@
 import { NutKhongThi } from './NutKhongThi.tsx';
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { HaiBan } from '../../ui/HaiBan.tsx';
@@ -13,7 +14,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { lopMuc } from '../../ui/TyLe.tsx';
 import { chuPhanTram, mucDiemThuong,
   GIAI_THICH_KCK, KCK,
-  NHAN_SAU_THI, boLichTuONgay, datKv, laThangIso, ngayNgan, nhanThang, shortDate, tenMonNgan, tuanLich, thaoTacLichThi,
+  NHAN_SAU_THI, boLichTuONgay, datKv, duongDotTest, laThangIso, ngayNgan, nhanThang, shortDate, tenMonNgan, tuanLich, thaoTacLichThi,
   type BuocLichThi, type ExamPlan, type KetLuanLichThi, type KetQuaVao, type LichThi, type ThaoTacLichThi, type TrangThaiSauThi,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -185,7 +186,7 @@ export function OMt({ r }: { r: HangHien }) {
   const { homNay } = useNgayNghiepVu();
   const st = r.standing;
   if (st?.overall == null) return <span className="whitespace-nowrap text-sm text-faint">{st?.attemptId && st.mode !== 'ratio' ? t('Chưa đủ điểm') : '–'}</span>;
-  return <span className="hvl-2d"><OvrDau v={st.overall} dat={datKv(st.overall, st.expectation, r.kck)} /><small>{[st.attemptLabel, r.chiTiet.mtTuan ? tuanLich(r.chiTiet.mtTuan, homNay) : null].filter(Boolean).join(' · ')}</small></span>;
+  return <span className="hvl-2d"><OvrDau v={st.overall} dat={datKv(st.overall, st.expectation, r.kck)} /><small>{st.attemptId ? <Link className="link" to={duongDotTest({ id: st.attemptId, kind: st.attemptKind, classId: st.attemptClassId })}>{st.attemptLabel}</Link> : st.attemptLabel}{r.chiTiet.mtTuan ? ` · ${tuanLich(r.chiTiet.mtTuan, homNay)}` : ''}</small></span>;
 }
 /* AUDIT-UI HSL2 (G6): KCK không gạch chấm; chưa có Target thì chỉ "KCK"; nghĩa ở title. */
 export const OTarget = ({ r }: { r: HangHien }) => (r.kck

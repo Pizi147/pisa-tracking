@@ -24,7 +24,7 @@ export type SapThiSos = { n: number; sos: [number, number, number]; chot: number
 /** Một em của panel. `lichThi.ngay` có = đã chốt ngày; không = tháng dự kiến `thang`. */
 export type DongSapThi = {
   id: number; em: { id: number; ten: string }; href: string; classId: number | null; lop: string | null;
-  lichThi: { ngay: string | null; thang: string }; sos: { muc: 1 | 2 | 3; kyNang: string[]; luot: string }; tvv: string | null;
+  lichThi: { ngay: string | null; thang: string }; sos: { muc: 1 | 2 | 3; kyNang: string[]; luot: string; bai: { id: number; kind: string } }; tvv: string | null;
 };
 
 /** 'YYYY-MM' của tháng sau. */
@@ -33,7 +33,7 @@ export const thangSau = (thang: string): string => {
   return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
 };
 
-type Em = { sid: number; ngay: string | null; thang: string; muc: 1 | 2 | 3; luot: string; kyNang: string[] };
+type Em = { sid: number; ngay: string | null; thang: string; muc: 1 | 2 | 3; luot: string; bai: { id: number; kind: string }; kyNang: string[] };
 
 function tapSapThiSos(p: Principal, f: LocKetQuaThi, homNay: string): { em: Em[]; den: string } {
   if (scopeFor(p, PERMISSIONS.ANALYSIS_VIEW).none) throw forbidden('Phân tích dành cho Head.');
@@ -64,7 +64,7 @@ function tapSapThiSos(p: Principal, f: LocKetQuaThi, homNay: string): { em: Em[]
     for (const [sid, a] of luot) {
       if ((a.sosLevel ?? 0) <= 0) continue;
       const s = sosCuaLuot(a, lopLuot);
-      em.push({ sid, ...lich.get(sid)!, muc: s.sosLevel as 1 | 2 | 3, luot: s.luot, kyNang: s.kyNang.map((k) => tenMonNgan(null, k)) });
+      em.push({ sid, ...lich.get(sid)!, muc: s.sosLevel as 1 | 2 | 3, luot: s.luot, bai: { id: a.attemptId, kind: a.kind }, kyNang: s.kyNang.map((k) => tenMonNgan(null, k)) });
     }
     return { em, den };
   });
@@ -96,7 +96,7 @@ export function oSapThiSos(p: Principal, f: LocKetQuaThi & { o: string }): {
     const l = lop.get(x.sid);
     return {
       id: x.sid, em: { id: x.sid, ten: tt.get(x.sid)?.ten ?? '' }, href: `/hoc-vien/${x.sid}`, classId: l?.classId ?? null, lop: l?.code ?? null,
-      lichThi: { ngay: x.ngay, thang: x.thang }, sos: { muc: x.muc, kyNang: x.kyNang, luot: x.luot }, tvv: tt.get(x.sid)?.tvv ?? null,
+      lichThi: { ngay: x.ngay, thang: x.thang }, sos: { muc: x.muc, kyNang: x.kyNang, luot: x.luot, bai: x.bai }, tvv: tt.get(x.sid)?.tvv ?? null,
     };
   }).sort((a, b) => Number(!a.lichThi.ngay) - Number(!b.lichThi.ngay) || (a.lichThi.ngay ?? a.lichThi.thang).localeCompare(b.lichThi.ngay ?? b.lichThi.thang)
     || soTenViet(a.em.ten, b.em.ten));
