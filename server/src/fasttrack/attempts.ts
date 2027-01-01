@@ -849,11 +849,18 @@ const ATTEMPT_SELECT = luotSelect();
 /** N475: kèm lớp HV đang học. */
 const LUOT_KEM_LOP_NAY = luotSelect(`${LOP_NAY_SQL('a')} AS lop_nay,`);
 
+/** Đợt 86: danh sách lượt dựng một lần cho mọi hàm khai trước (trước: mỗi hàm dựng lại cả danh sách). */
+const dongLuotMotLan = (p: Principal, f: AttemptFilters): (() => any[]) => { let r: any[] | undefined; return () => (r ??= dongLuot(p, f).rows ?? []); };
 /** Đợt 28b (`docTruoc`): câu đọc của `listAttempts` — danh sách lượt, rồi lịch · điểm · Case · người giữ · ghi đè đi chung. */
-export function docListAttempts(p: Principal, f: AttemptFilters = {}): (() => unknown)[] {
-  const rows = () => dongLuot(p, f).rows ?? [];
+export function docListAttempts(p: Principal, f: AttemptFilters = {}, rows = dongLuotMotLan(p, f)): (() => unknown)[] {
   return [() => listAttempts(p, f), ...docBundle(() => rows().map((r) => r.id)),
     () => { const lop = rows().map((r) => r.class_id).filter((id): id is number => id !== null); if (lop.length) phanCongDangHieuLuc([...new Set(lop)], demoToday()); }];
+}
+/** Đợt 86: câu của `listAttempts` cho Công việc (khai kèm chính `listAttempts`), thêm hai câu vòng lặp hỏi ở dòng đầu: người giữ ô, việc MT của người xem. */
+export function docLuotCongViec(p: Principal, f: AttemptFilters): (() => unknown)[] {
+  const rows = dongLuotMotLan(p, f);
+  return [...docListAttempts(p, f, rows).slice(1), () => { const lop = rows().map((r) => r.class_id).filter((id): id is number => id !== null); if (lop.length) nguoiGiuO(lop, demoToday()); },
+    () => { const r = rows()[0]; if (r) choSuaLichTest(p, { classId: r.class_id }, r.student_id); }];
 }
 /** Danh sách lượt theo bộ lọc; `rows: null` = khỏi đọc. */
 function dongLuot(p: Principal, f: AttemptFilters): { rows: any[] | null; scopeEmpty: boolean } {

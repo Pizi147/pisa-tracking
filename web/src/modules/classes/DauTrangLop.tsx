@@ -369,12 +369,13 @@ export function DongThieuDiem({ classId, ft }: { classId: number; ft: boolean })
 /** U03 (mockup `.fact`): ô nhãn 12 mờ trên – giá trị 15/600 dưới, vạch ngăn trái 1 px (ô đầu không vạch) — hàng GV. */
 const FACT = 'flex min-w-0 flex-col gap-0.5 whitespace-nowrap border-l px-[18px] py-0.5 first:border-l-0 first:pl-0 max-sm:px-3';
 
+type LuotXet = KetQuaVao & { progressTruoc?: KetQuaVao & Pick<RosterRow, 'diemHv'> };
 /**
  * SỐ ĐẦU TRANG (khu b): Lượt gần nhất = lượt của lớp có tuần thi gần nhất đã tới (không lượt lịch sử) · Đạt = em đạt kỳ vọng ở LƯỢT GẦN NHẤT ĐÃ
  * ĐỦ ĐIỂM CỦA TỪNG EM (P8 — không lấy một MT chung của lớp; cùng một MT thì nhãn "Đạt MT2") · SOS theo mức (`sosLevel` của bảng lớp). Dùng lại
  * hai đường tab Học viên đã tải trước (`/roster`, `/diem-theo-luot`) — không thêm lời gọi.
  */
-function useTomTatLop(data: HoSoLop, homNay: string | null) {
+export function useTomTatLop(data: HoSoLop, homNay: string | null) {
   const roster = useApi<RosterRow[]>(`/classes/${data.id}/roster`, [data.id]);
   const ds = useApi<DanhSachLuot>(data.viewer.coTheXemDiem && !data.isFastTrack ? duongDiemTheoLuot(data.id) : null, [data.id]);   // lớp FT: bảng Mock Test nói rồi, không gọi (42b)
   if (!roster.data) return null;
@@ -389,8 +390,8 @@ function useTomTatLop(data: HoSoLop, homNay: string | null) {
     sos: (r.sosLevel ?? 0) > 0 ? { muc: Math.min(r.sosLevel ?? 0, 3), tam: r.provisional } : null,
   });
   const sosDong = em.filter((r) => (r.sosLevel ?? 0) > 0).sort((a, b) => (b.sosLevel ?? 0) - (a.sosLevel ?? 0)).map((r) => dong(r, ''));
-  /* Kết luận máy chủ (`standing` → `ketQuaGanNhat`, cùng ô Kết quả của bảng): mẫu = em có lượt đủ điểm, đạt = `dat`. */
-  const moiEm = em.map((r) => [r, (r as { standing?: KetQuaVao | null }).standing] as const).filter((x): x is readonly [RosterRow, KetQuaVao] => !!x[1] && x[1].scored >= x[1].required && !!x[1].attemptLabel);
+  /* Kết luận máy chủ (`standing` → `ketQuaGanNhat`, cùng ô Kết quả của bảng): mẫu = em có lượt đủ điểm, đạt = `dat`. N613: Final chấm dở thì HV vẫn tính theo Progress Test. */
+  const moiEm = em.map((r) => { const s = (r as { standing?: LuotXet | null }).standing; return s?.progressTruoc ? [{ ...r, diemHv: s.progressTruoc.diemHv }, s.progressTruoc] as const : [r, s] as const; }).filter((x): x is readonly [RosterRow, KetQuaVao] => !!x[1] && x[1].scored >= x[1].required && !!x[1].attemptLabel);
   const moi = moiEm.map(([, k]) => k);
   const nhanLuot = [...new Set(moi.map((k) => k.attemptLabel!))];
   const dat = moi.length && !data.khongCoTest ? {   // Đợt 50a: không xét đạt

@@ -167,9 +167,9 @@ export function LuotThuong({ id, kn: knUrl, onDoiLuot, panel }: { id: number; /*
   const nutNhapLop = nhapDiemLop && <Link className="btn min-h-[44px] no-underline sm:min-h-0" to={nhapDiemLop}>{t('Nhập điểm lớp ›')}</Link>;
   /* Chỉ khi đủ môn (`tyLeTong`); chưa đủ → "chờ G+V, P" (khung) thay dấu "—" to. */
   const soTong = r.result.tyLeTong != null
-    /* AUDIT-1611 A2-09 (G12): màu kết quả tô chính con số, "✗" trước số khi có môn chưa đạt — không lặp chip "52%" bên cạnh. */
+    /* AUDIT-1611 A2-09 (G12): màu kết quả tô chính con số, "✗" trước số khi dưới ngưỡng và có môn chưa đạt (N613: đủ ngưỡng mà trượt môn thì chip "3/4 môn đạt" nói) — không lặp chip "52%" bên cạnh. */
     ? <span className={`${panel ? 'text-[26px]' : 'text-xl'} font-bold leading-none tabular-nums ${lopMuc(mucCua(r, r.result.tyLeTong)) || 'text-slate-100'}`}>
-      {(r.result.failedCount ?? 0) > 0 && <span className="text-kq-duoi" aria-label={t('Chưa đạt')}>✗ </span>}{chuPhanTram(r.result.tyLeTong * 100)}</span>
+      {(r.result.failedCount ?? 0) > 0 && r.result.tyLeTong < r.result.passThreshold && <span className="text-kq-duoi" aria-label={t('Chưa đạt')}>✗ </span>}{chuPhanTram(r.result.tyLeTong * 100)}</span>
     : <span className="text-sm text-slate-400">{huy ? O_TRONG : r.result.required === 0 && r.result.daHuy?.length ? t('đã huỷ')
       : t('chờ {x}', { x: r.result.skills.filter((x) => x.outcome === 'missing').map((x) => tenMonNgan(ct, x.skill)).join(', ') })}</span>;
   /* LG-9b (chủ SP 15/11 "Tính trên môn còn lại"): có môn đã huỷ → % tính trên các môn còn lại, ghi rõ. */

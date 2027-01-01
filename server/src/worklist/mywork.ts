@@ -17,7 +17,7 @@ import { apDungGhiDe, ghiDeHieuLuc, nguCanh, nguoiXemGoc, nhomCua } from './ghiD
 import { gioHanLo } from './hanGio.ts';
 import { phamViHoSoGv } from '../giaoVien/phamVi.ts';
 import { allProgrammes, kemTenBai, tenBaiLop } from '../normal/regular.ts';
-import { attemptHref, listAttempts } from '../fasttrack/attempts.ts';
+import { attemptHref, docLuotCongViec, listAttempts, type AttemptFilters } from '../fasttrack/attempts.ts';
 import { demChamTest, laChungCua, lopChamChung, lopNhapDiemDuoc } from '../cham/demChamTest.ts';
 import { viecBanGiao } from '../classes/banGiao.ts';
 import { viecBanGiaoGv } from '../classes/banGiaoGv.ts';
@@ -1057,17 +1057,19 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   /* N63 ③ (AUDIT-2111 B2-02, thay VH-1b "chỉ việc có hạng mục"): Head / Quản trị / CX nhận MỌI việc Vận hành giao cho chính mình ("Việc quản lý › Việc được giao",
      badge, chuông) như GV — câu chỉ đọc `assignee = tôi`, nên việc mình giao người khác vẫn chỉ ở bảng. Cùng câu. */
   const coVanHanh = !f.chiNhom || f.chiNhom === NHOM_VIEC_TVV || f.chiNhom.has('mgmt');
+  /** Đợt 86: danh sách của MỘT lớp dựng trong lô của Hồ sơ Lớp thì không góp câu vào lô ấy: hồ sơ đã khai lịch, điểm, phân công của lớp đó. */
+  const truoc = (viec: readonly (() => unknown)[]) => docTruoc(viec, !f.classIds);
   const docGiaoToi = () => viecGiaoChoToi(p, { today: demoToday(), branchId: f.branchId ?? null, tatCa: f.nguoi === 'tat-ca', vanHanh: coVanHanh, moiCon: f.moiCon });
   /* Đợt 19 (N385): dựng cả danh sách → câu không chờ nhau đi chung lượt mạng (`docTruoc`; Turso + GET mới chạy). Lô 1: việc giao + bảng dùng chung; lô 2 ở pha đọc bên dưới. */
   const caTrang = !f.boGiao && !f.chiNhom && !!f.chiLop === !!f.classIds
     && (p.roleKeys.some((k) => k === 'teacher' || k === 'manager' || k === 'system_admin') || (coVaiCx(p) && f.nguoi === 'tat-ca' && !!phamViXemViec(p)));
-  if (caTrang) docTruoc([docGiaoToi, phanCongDangHoatDong, allProgrammes, lopDayDu, () => caseDangGiu().theoCase.size && p.roleKeys.some((k) => k === 'manager' || k === 'system_admin') && giuMatVai(), giaoKhung, ghiDeHieuLuc, gioHanLo, tenGhiDeMap, nguoiQuanLy,
+  if (caTrang) truoc([docGiaoToi, phanCongDangHoatDong, allProgrammes, lopDayDu, () => caseDangGiu().theoCase.size && p.roleKeys.some((k) => k === 'manager' || k === 'system_admin') && giuMatVai(), giaoKhung, ghiDeHieuLuc, gioHanLo, tenGhiDeMap, nguoiQuanLy,
     () => hanTai('xu_ly_vi_pham', demoToday()), () => getConfig(KHOA_MOC_BC_PH_VIEC_GV)]);
   /* Đợt 28b (N437): TVV, Admin và vai chỉ có việc được giao — bảng dùng chung + câu của nơi gọi. */
-  else if (!f.boGiao && (!f.chiNhom || f.chiNhom === NHOM_VIEC_TVV)) docTruoc([docGiaoToi, giaoKhung, ...(p.roleKeys.some((k) => k === 'consultant' || k === 'office_admin') ? [caseDangGiu, ghiDeHieuLuc, nguoiQuanLy] : []), ...(f.doc ?? [])]);
+  else if (!f.boGiao && (!f.chiNhom || f.chiNhom === NHOM_VIEC_TVV)) truoc([docGiaoToi, giaoKhung, ...(p.roleKeys.some((k) => k === 'consultant' || k === 'office_admin') ? [caseDangGiu, ghiDeHieuLuc, nguoiQuanLy] : []), ...(f.doc ?? [])]);
   /* Đợt 41c: cột Công việc của lớp với CX — mọi người, vài nhóm việc, một lớp (`viecTheoEmCuaLop`): cùng ba lô, chỉ câu của nhóm đó. */
   const nhomLop = !f.boGiao && !!f.chiLop && !!f.chiNhom && f.chiNhom !== NHOM_VIEC_TVV && f.nguoi === 'tat-ca';
-  if (nhomLop) docTruoc([docGiaoToi, phanCongDangHoatDong, lopDayDu, caseDangGiu, giaoKhung, ghiDeHieuLuc, gioHanLo, nguoiQuanLy, () => hanTai('xu_ly_vi_pham', demoToday())]);
+  if (nhomLop) truoc([docGiaoToi, phanCongDangHoatDong, lopDayDu, caseDangGiu, giaoKhung, ghiDeHieuLuc, gioHanLo, nguoiQuanLy, () => hanTai('xu_ly_vi_pham', demoToday())]);
   /* Trước câu đọc thật đầu tiên. `/my-work` đã quét chung với `quetLenhDenHan` nên ở đây 0 câu; `viec-theo-em` quét tại đây. */
   if (!f.boGiao && !f.chiKhung) quetGop(viecQuetCua(p, f), demoToday());
   const giao = f.boGiao ? [] : docGiaoToi()
@@ -1211,11 +1213,12 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const monChuaGv = !!f.monChuaGv && !tatCa && p.roleKeys.some((k) => k === 'manager' || k === 'system_admin');
   const lopCuaMinh = !tatCa && !monChuaGv && !f.classIds && co('score') ? lopNhapDiemDuoc(p) : null;
   /* TD-VIEC: lượt chỉ sinh việc nhóm `score` (`gomBaiNhapDiem`) — dựng một phần không có `score` (TVV) không đọc lượt (dòng ngoài tập bị bỏ ở cuối). */
-  const docLuot = motLanTinh(() => !co('score') ? [] : listAttempts(p, {
+  const locLuot: AttemptFilters = {
     branchId: f.branchId ?? undefined, chiDangHoc: true, chiConO: true, kemLopNay: true, kemQuaHan30: f.kemQuaHan30,
     ...(((tatCa || monChuaGv) && co('score')) || lopCheo.size ? { scope: 'managed' as const } : {}), ...(lopCheo.size ? { phamViCham: true, chiSCheoNgoai: true } : {}),
     ...(f.classIds ? { classIds: [...new Set([...f.classIds, ...lopCheo])] } : lopCuaMinh ? { classIds: [...new Set([...lopCuaMinh, ...lopCheo])] } : {}),
-  }).rows.filter((a: any) => a.status !== 'cancelled'));
+  };
+  const docLuot = motLanTinh(() => !co('score') ? [] : listAttempts(p, locLuot).rows.filter((a: any) => a.status !== 'cancelled'));
   /*
    * OV-11c (CV-8, Q6): "Của GV" có cả việc của GVCN (Phối hợp SOS, Điền Target) — như "Của một GV" (`viecCuaNguoi`). GVCN đang hiệu lực
    * của mỗi lớp trong phạm vi Quản lý, MỘT câu (nạp lười, chỉ khi cần).
@@ -1296,7 +1299,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   });
   if (caTrang && !f.chiNhom) {   // Admin kiêm GV vừa bị thu về Chấm điểm: các câu này không ai dùng
     goiYLopBc();
-    docTruoc([docLuot, indexOfPending, docGhiKq, docCaseMo, docXacNhanPa, docNxS, docMiniTest, docUngVien,
+    truoc([docLuot, ...(co('score') && !f.classIds ? docLuotCongViec(p, locLuot) : []) /* Đợt 86; hồ sơ lớp tự khai lịch, điểm của lớp */, indexOfPending, docGhiKq, docCaseMo, docXacNhanPa, docNxS, docMiniTest, docUngVien,
       () => lopChoChotLoTrinh(p, f.branchId ?? null, today), docBanGiao, docBanGiaoGv,
       docPhoiHop, docChaSos,
       docBcPh1, docHoSoTvv, docMtTrung, docXepLaiVang,
@@ -1305,9 +1308,9 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       () => viecBaoPhCuaToi(p, { today, tatCa, branchId: f.branchId ?? null }), () => viecHoiTinhHinhCuaToi(p, { today, tatCa, branchId: f.branchId ?? null })]);
   }
   /* Đợt 28b (N437): TVV không đọc lượt — chỉ các nhóm việc TVV đi chung lượt. */
-  if (!f.boGiao && f.chiNhom === NHOM_VIEC_TVV) docTruoc([docHoSoTvv, () => viecThiThat(p, { today, tatCa, branchId: f.branchId ?? null }), () => viecBuocTiep(p, { today, tatCa, branchId: f.branchId ?? null }),
+  if (!f.boGiao && f.chiNhom === NHOM_VIEC_TVV) truoc([docHoSoTvv, () => viecThiThat(p, { today, tatCa, branchId: f.branchId ?? null }), () => viecBuocTiep(p, { today, tatCa, branchId: f.branchId ?? null }),
     () => viecBaoPhCuaToi(p, { today, tatCa, branchId: f.branchId ?? null })]);
-  if (nhomLop) docTruoc([docPhoiHop, docChaSos, docEmMoi, () => trangThaiYThuc([...docUngVien(), ...docEmMoi()].map((r) => r.id as number), today),
+  if (nhomLop) truoc([docPhoiHop, docChaSos, docEmMoi, () => trangThaiYThuc([...docUngVien(), ...docEmMoi()].map((r) => r.id as number), today),
     () => viecBaoPhCuaToi(p, { today, tatCa, branchId: f.branchId ?? null }), () => viecHoiTinhHinhCuaToi(p, { today, tatCa, branchId: f.branchId ?? null })]);
   const attempts = docLuot();
 
@@ -1538,9 +1541,9 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const docGiuMt = motLanTinh(() => { const luc = new Set<number>(); return { luc, giu: nguoiGiuMiniTest(miniTest.map((m) => ({ id: m.id, nhom: m.nhom_bo_tro, lop: m.cur_class_id, owner: m.owner ?? null, nguoiDay: m.nguoi_day ?? null,
     chuNghi: m.chu_nghi == null ? undefined : !!m.chu_nghi, han: m.han, sid: m.student_id })), luc) }; });
   const tinhYtLuc = (trang: ReturnType<typeof trangThaiYThuc>) => nguoiGiuYThuc(new Map(uv.flatMap((r) => { const em = trang.get(r.id); return em ? [[r.id, em] as const] : []; })), today);
-  if (caTrang && !f.chiNhom) docTruoc([napPhamVi, docGiuKq, docBoVi, docStCho, docGiuPh, docGiuCha, docDemSos, docGiuMt, docGiaoYt, () => tinhYtLuc(trangThaiYThuc([...new Set([...uv, ...docEmMoi()].map((r) => r.id as number))], today)), docNhanCase,
+  if (caTrang && !f.chiNhom) truoc([docBcPh1 /* Đợt 86: lô 2 còn dở mỗi chuỗi này thì đi tiếp cùng lô 3 */, napPhamVi, docGiuKq, docBoVi, docStCho, docGiuPh, docGiuCha, docDemSos, docGiuMt, docGiaoYt, () => tinhYtLuc(trangThaiYThuc([...new Set([...uv, ...docEmMoi()].map((r) => r.id as number))], today)), docNhanCase,
     ...(dsCha.length ? [nguoiGiuVai, nguoiVai, vaiTvvConHieuLuc] : []), ...(f.doc ?? [])]);   // bước của tuyến Phối hợp cần ba bảng vai
-  if (nhomLop) docTruoc([napPhamVi, docGiuPh, docGiuCha, docDemSos, docGiaoYt, () => tinhYtLuc(trangThaiYThuc([...new Set([...uv, ...docEmMoi()].map((r) => r.id as number))], today)), ...(dsCha.length ? [nguoiGiuVai, nguoiVai, vaiTvvConHieuLuc] : [])]);
+  if (nhomLop) truoc([napPhamVi, docGiuPh, docGiuCha, docDemSos, docGiaoYt, () => tinhYtLuc(trangThaiYThuc([...new Set([...uv, ...docEmMoi()].map((r) => r.id as number))], today)), ...(dsCha.length ? [nguoiGiuVai, nguoiVai, vaiTvvConHieuLuc] : [])]);
   napPhamVi();
   /* PR-PA (§8): người giữ việc — cùng hàm với chỉ số `pa-can-cap-nhat` và quyền ghi; tính một lần cho mọi dòng. */
   const { giu, luc: giuLucHan } = docGiuKq();   // N85: `luc` = kỳ quá hạn người giữ lúc hạn ≠ người hôm nay
@@ -2576,7 +2579,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   ganGio(items, today);   // N326
   /* Đợt 28b (N437): tên người · cờ Khẩn đi chung lượt; `lamThayCua` cần `mine` nên theo sau tên người. Chạy thử trên bản sao dòng: `ganKhan` ghép tên riêng vào tiêu đề, chạy hai lần trên cùng dòng thì tên HV có thể lặp. */
   const nhap = items.map((it) => ({ ...it }));
-  docTruoc([() => { ganTenNguoi(nhap, p.userId, f.kemVai); if (tatCa) lamThayCua(nguoiXem, nhap.filter((it) => !it.mine)); }, () => ganKhan(nhap)]);
+  truoc([() => { ganTenNguoi(nhap, p.userId, f.kemVai); if (tatCa) lamThayCua(nguoiXem, nhap.filter((it) => !it.mine)); }, () => ganKhan(nhap)]);
   ganTenNguoi(items, p.userId, f.kemVai);
 
   ganKhung(items, lopCua);

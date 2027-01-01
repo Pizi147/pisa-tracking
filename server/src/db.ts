@@ -6,7 +6,7 @@ import { cauHinhDb, choPhepSeedTurso, coCoBanChinh, docThang, ghiGopBat } from '
 import { moDocTurso, thanhDong, type BoDoc, type CauDoc } from './platform/docTurso.ts';
 import { KhoGop, LuongGop, SQL_XOA_LAN } from './platform/giaoDichGop.ts';
 import { chanGiaoDichNeuSapHetGio, conLaiMs, KHONG_MO_GIAO_DICH_KHI_CON_MS } from './platform/hanGio.ts';
-import { bangDichGhi, coNho, daGhiDb, demCau, demDong, demGhi, DUNG_GOM, ghiNhanBang, khoNhoCau, khoTruoc, khoXongThu, layHoanTac, nho, nhoTheoId, quenTheoBang, xoaNho, xoaNhoNeuRequestGhi } from './platform/nguCanhRequest.ts';
+import { bangDichGhi, coNho, daGhiDb, demCau, demDong, demGhi, DUNG_GOM, ghiNhanBang, khoNhoCau, khoTruoc, khoXongThu, layHoanTac, laySauGhi, nho, nhoTheoId, quenTheoBang, xoaNho, xoaNhoNeuRequestGhi } from './platform/nguCanhRequest.ts';
 import { ghiCauDaDung, guiNhoCau, khoaCau } from './platform/nhoCau.ts';
 import { demThamSo } from './platform/thamSo.ts';
 import { HttpError } from './util.ts';
@@ -312,7 +312,7 @@ let boCauDaNho: (c: object) => void;
       if (!/^\s*(SAVEPOINT|RELEASE)\b/i.test(sql)) { xoaNhoNeuRequestGhi(); quenTheoBang(null); }
       if (lenh === 'BEGIN') moGop(doi, sql);
       else if (lenh === 'ROLLBACK') gop.bo_();
-      else if (lenh) { gop.chot(sql); dangGiaoDich.delete(doi); }
+      else if (lenh) { const s = laySauGhi(), xong = gop.chot(sql, s?.cau()); if (s) s.xong = xong; dangGiaoDich.delete(doi); }
       else gop.diem(sql);
       return doi;
     }) as unknown as typeof doi.exec;
@@ -444,8 +444,9 @@ export function db(): Database.Database {
  * lại được, và là hàm nơi gọi SẼ chạy sau đó với đúng tham số ấy: lần chạy thật lấy kết quả gửi trước, dùng một lần; có câu ghi xen giữa thì đọc lại. Lô hỏng thì bỏ cả
  * lô, từng câu chạy lẻ và tự báo lỗi như cũ.
  */
-export function docTruoc(viec: readonly (() => unknown)[]): void {
+export function docTruoc(viec: readonly (() => unknown)[], long = true): void {
   if (doiHienTai()) return docTruocGhi(viec);   // Đợt 28a (N437): hàm đọc gọi trong `ghiGop` (vd. `caseDetail` cuối lần lưu) — gửi qua kho của giao dịch
+  if (dangGom) return long ? gomLong(viec) : undefined;
   const bo = boGuiTruoc();
   if (!bo) return;
   let con = [...viec];
@@ -468,6 +469,12 @@ export function docTruocSauCong(cong: () => unknown, viec: () => readonly (() =>
   }
   docTruoc([...con, ...viec()]);
 }
+/** Đợt 86: `docTruoc` gọi bên trong một hàm đang được chạy thử. Trước đây bỏ qua nên các câu của nó đi nối tiếp; nay chạy thử từng hàm con, góp câu đầu chưa có kết quả của MỌI hàm vào lô ngoài rồi dừng. */
+function gomLong(viec: readonly (() => unknown)[]): void {
+  let dung = false;
+  for (const v of viec) try { v(); } catch (e) { if (e === DUNG_GOM) { dung = true; soDung--; } }   // lỗi thật: lần chạy thật tự báo. Hàm con nuốt tín hiệu thì `soDung` còn dư, vòng ngoài thấy
+  if (dung) throw dungGom();
+}
 const boGuiTruoc = (): BoDoc | null => { const c = db(); return !coNho() || c.inTransaction || dangGom ? null : nguonDoc.get(c) ?? null; };
 /** Một vòng: chạy thử từng hàm tới câu đọc chưa có kết quả, gửi các câu ấy MỘT lượt. `con` = hàm còn dở; `hong` = có hàm báo lỗi thật, nuốt tín hiệu dừng, hoặc lô gửi hỏng.
  *  Có `cong`: chưa gửi gì khi vòng này có hàm hỏng, hoặc cổng vừa qua (câu còn lại đi cùng lượt với dữ liệu). */
@@ -484,10 +491,10 @@ function motVong(bo: BoDoc, viec: readonly (() => unknown)[], cong?: () => unkno
       xoaNho(); khoXongThu()?.clear();
       if (process.env.PISA_DONG_BANG_NHO === '1') throw new Error(`docTruoc: hàm nuốt tín hiệu dừng (phải ném lại DUNG_GOM) — ${ds[0]?.sql.slice(0, 80) ?? 'câu ghi'}`);
     }
-    const k = ds.length ? khoaCau(ds[0].sql, ds[0].args) : null;
     if (xong && !nuot) return false;
-    if (k === null || nuot) { hong = true; return false; }
-    gui.set(k, ds[0]);
+    const k = ds.map((c) => khoaCau(c.sql, c.args));   // hơn một câu: `docTruoc` lồng bên trong (`gomLong`)
+    if (!k.length || k.includes(null) || nuot) { hong = true; return false; }
+    ds.forEach((c, i) => gui.set(k[i]!, c));
     return true;
   });
   if (!gui.size || (cong && (hong || !con.includes(cong)))) return { con, hong };

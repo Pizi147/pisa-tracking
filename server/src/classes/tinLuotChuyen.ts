@@ -21,7 +21,7 @@ export const maLuot = (v: unknown): string | null => (typeof v === 'string' && /
 /** Tin việc của lượt theo đầu khoá tin lẻ: `cl-bg:{lớp nguồn}:{lệnh}` · `cl-nt:{việc}:{lệnh}` · `bao-ph-moi:{việc}:{lúc}`. */
 const VIEC: Record<string, { ten: string; /** tên các đợt trước, còn trong thân tin cũ (N401 ⑧, N493) */ tenCu?: string[]; duong: string }> = {
   'cl-bg': { ten: 'Bàn giao · Chuyển lớp', tenCu: ['Bàn giao'], duong: 'ban_giao:' }, 'cl-nt': { ten: TEN_VIEC_NHAN_TIN.chuyen_lop, tenCu: ['Nhận thông tin', 'Chuyển lớp'], duong: 'nhan_tin:' }, 'bao-ph-moi': { ten: 'Trao đổi với PH', duong: 'bao-ph:' } };
-/** N563, N569: tin chuyển ngay của BPXL và Admin, chỉ để biết (không ở `VIEC`): `cl-ngay:{lớp đến}:{lệnh}`, chữ "A → B · Ngay hôm nay"; bỏ "Cần bàn giao" thì Admin có `cl-ngay:0:{lệnh}`. */
+/** N563, N569: tin chuyển ngay của BPXL và Admin, chỉ để biết (không ở `VIEC`): `cl-ngay:{lớp đến}:{lệnh}`, chữ "A → B · dd/mm/yy"; bỏ "Cần bàn giao" thì Admin có `cl-ngay:0:{lệnh}`. */
 const NGAY = 'cl-ngay:';
 /** Đuôi khoá `bao-ph-moi:{việc}:doi`: tin "Cập nhật" cho người đã đọc tin đầu rồi quyết định đổi lớp, tuần (N543 ③). */
 export const DOI = 'doi';

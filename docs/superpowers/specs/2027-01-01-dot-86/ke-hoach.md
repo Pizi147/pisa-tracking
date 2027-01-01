@@ -46,3 +46,35 @@ Bản trong nhật ký chưa có 28b, 28d, Đợt 48 và mọi đợt sau: nhậ
 
 ## Ai làm
 Một trợ lý, worktree `.claude/worktrees/dot-86`, nhánh `claude/dot-86`, Opus bản mới nhất · high (phương án B: Sonnet · high). Mỗi việc một commit, mỗi chỗ sửa một phép kiểm ở `prDot86.tests.ts`. PTA rà, chạy lại phép so nội dung, kiểm đầy đủ, một PR.
+
+## Kết quả phần máy chủ (02/01)
+Đo bằng Turso giả trễ 11 ms trên bản chép; giây một ngày = số lượt trong nhật ký × ms trung bình theo vai và theo lần mở (mới, cùng khuôn, mở lại). Trước khi sửa, mọi đường đọc cộng lại khoảng 612 giây một ngày, tự lưu Báo cáo PH 64 giây.
+
+| Đường | Lượt mạng | ms | Giây một ngày |
+|---|---|---|---|
+| `/my-work` | 5,9 → 5,0 | xem dòng dưới | 128 → khoảng 123 (ước) |
+| `/my-work`, chỉ GVCN, GVBM, TVV, đo xen kẽ hai lần | 5,1 → 4,3 | 147 → 141 | 106 → 102 |
+| `/my-work/da-xong` | 9,3 → 5,2 | 204 → 161 | 56 → 44 |
+| `PUT bao-cao-ph` | 7,2 → 4,3 | 113 → 78 | 64 → 44 |
+| `/students/#` | 8,2 → 7,0 | 130 → 118 | 25 → 23 |
+| `/tuyen/phoi_hop/#` | 9,2 → 7,2 | 131 → 113 | 14 → 12 |
+| `/classes/#/ho-so` | 5,6 → 5,0 | 101 → 97 | 36 → 34 |
+| `/binh-luan/bao_ph/#` | 5,1 → 4,0 | 68 → 60 | 11 → 10 |
+| `/hoc-vien-lop`, `/y-thuc/bao-ph/#`, `/giao-viec/bao_ph/#` | như cũ | như cũ | như cũ (70) |
+
+Tổng bớt khoảng 43 giây một ngày, chừng 6 % phần đã đo. `/my-work` lợi khi mở mới (bớt 30 đến 40 ms với GV), còn mở lại thì chậm hơn 4 đến 15 ms với GV vì chạy thử nhiều hàm hơn; cộng lại vẫn lợi.
+
+### Đã thử hoặc đã xét rồi bỏ
+| Ý | Vì sao |
+|---|---|
+| Giữ kho câu gửi trước qua lần ghi chỉ chạm `moc_he_thong` / `demo_sessions` | Lượt gánh quét chậm hơn: `/hoc-vien-lop` 5 → 8 lượt, Tổng quan 9 → 15 |
+| Gửi danh sách câu của lần mở trước kèm câu kiểm phiên (ước 50 giây một ngày) | Trái CT-3 (`prDot20`): phiên hết hạn, bị khoá thì không được gửi câu dữ liệu nào. Cần chủ SP quyết |
+| Mượn khuôn câu từ một trang của NGƯỜI KHÁC | Trái KC-2 (`prDot28a`); chỉ dùng trong chính phiên đó |
+| Giữ khuôn câu giữa các phiên hàm (ước 100 giây một ngày) | Phải lưu khuôn ra ngoài tiến trình; chưa thiết kế |
+| Câu Case của `/my-work/da-xong` (Turso Top Queries) | Không đọc ngoài khoảng ngày: Head "Tất cả" 665 Case trả về, 20 ms trên bản chép; đọc nhiều dòng vì mỗi Case hơn mười câu con |
+| Dựng "Của tôi" và "Tất cả" của Head trong một lô | Ước 2 đến 3 giây một ngày, phần tính tăng |
+| Hỏi chung phân công đã kết thúc và `doi_nguoi_cham` | Thêm một câu thừa ở Tổng quan |
+| Khai trước trong `loadBundle` | Hồ sơ HV, hồ sơ lớp gửi câu thừa |
+
+### Chưa làm
+Khởi động lạnh (việc 5); đo `POST /ke-hoach-test/dot`; hạ trần ở `tocDoDuong.ts` (trần ở đó đếm câu, đợt này bớt lượt mạng chứ không bớt câu ở đường đọc; trần lượt mạng mới nằm ở `prDot86`).

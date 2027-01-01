@@ -27,7 +27,7 @@ const dbMod = await import('../db.ts').catch((e: Error) => {
   console.error(`[sao-luu] ${e.message} Chưa làm gì cả.`);
   process.exit(1);
 });
-const { DB_PATH, ROOT, closeDb, db, laDbTuXa } = dbMod;
+const { DB_PATH, ROOT, closeDb, db, gapLoiTam, laDbTuXa } = dbMod;
 const { giuBanMoiNhat, saoLuuRaFile, saoLuuTep, tenBanSaoLuu, tienToBanSaoLuu } = await import('./saoLuu.ts');
 const { tenKhoTep } = await import('../platform/khoTep.ts');
 
@@ -39,8 +39,18 @@ const file = path.join(thuMuc, `${ten}.sqlite`);
 console.log(`[sao-luu] Nguồn: ${DB_PATH} (không in token) → ${file}`);
 console.log('[sao-luu] Chỉ ĐỌC nguồn. Các bảng được chép lần lượt — nên chạy lúc không ai đang nhập liệu. Database ở xa thì có thể mất vài phút.');
 
+/** Turso ngắt giữa chừng: nối lại rồi đọc lại đúng đoạn đó, tối đa 8 lần một đoạn, nghỉ dài dần. Chỉ câu ĐỌC đi qua đây. */
+const lai = <T>(doc: () => T): T => {
+  for (let lan = 1; ; lan++) {
+    try { return doc(); } catch (e) {
+      if (lan >= 8 || gapLoiTam(e) !== 'bo') throw e;
+      console.log(`[sao-luu] Turso ngắt giữa chừng, đọc lại đoạn vừa rồi (lần ${lan}).`);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, lan * 1000);
+    }
+  }
+};
 try {
-  const r = saoLuuRaFile(db(), file, { giaoDich: !laDbTuXa() });
+  const r = saoLuuRaFile(db(), file, laDbTuXa() ? { giaoDich: false, lai } : { giaoDich: true });
   console.log(`[sao-luu] Database: đã chép ${r.bang} bảng, ${r.dong} dòng — đã mở lại bản sao để kiểm (toàn vẹn, có người dùng).`);
 } catch (e) {
   console.error(`[sao-luu] LỖI — không tạo bản sao lưu nào: ${(e as Error).message}`);

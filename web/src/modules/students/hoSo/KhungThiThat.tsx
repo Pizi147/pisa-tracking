@@ -42,7 +42,7 @@ import { KN, LAM_MOI, useThiThat } from './useThiThat.ts';
 export type MoKhung = 'nhap' | 'tong-ket' | 'buoc-tiep';
 type NhapLt = ReturnType<typeof useLoTrinhMoi>['nhap'];
 /* ponytail: lựa chọn làm dở giữ trong bộ nhớ trang, tải lại trang là mất; cần giữ lâu hơn thì chuyển sang sessionStorage. */
-const NHAP = new Map<number, { chon: HuongSauThi; dung: GiaTriDung; hocTiep: GiaTriHocTiep; lt: NhapLt; taoViec: boolean }>();
+const NHAP = new Map<number, { chon: HuongSauThi; dung: GiaTriDung; hocTiep: GiaTriHocTiep; lt: NhapLt; taoViec: boolean; ghiChu: string }>();
 const tenLoTrinh = (r: string | null | undefined) => (r === 'LT1' || r === 'LT2' ? `Fast Track ${r}` : r === ROUTE_KHAC ? t('Khác') : r ?? '');
 const dau = (d: number) => `${d > 0 ? '+' : ''}${fmtBand(d)}`;
 
@@ -95,9 +95,9 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
     daKhoiPhuc.current = true;
     const n = NHAP.get(cy.id);
     if (!n || !b.coTheChon) return;
-    x.setChon(n.chon); x.setDung(n.dung); x.setHocTiep(n.hocTiep); x.setTaoViec(n.taoViec); lt.datNhap(n.lt); setDoi(!!b.chon);
+    x.setChon(n.chon); x.setDung(n.dung); x.setHocTiep(n.hocTiep); x.setTaoViec(n.taoViec); x.setGhiChu(n.ghiChu); lt.datNhap(n.lt); setDoi(!!b.chon);
   }, [x.bt.data]);
-  useEffect(() => { if (x.chon) NHAP.set(cy.id, { chon: x.chon, dung: x.dung, hocTiep: x.hocTiep, lt: lt.nhap, taoViec: x.taoViec }); });
+  useEffect(() => { if (x.chon) NHAP.set(cy.id, { chon: x.chon, dung: x.dung, hocTiep: x.hocTiep, lt: lt.nhap, taoViec: x.taoViec, ghiChu: x.ghiChu }); });
 
   /* Vào form: con trỏ ở ô điểm trống đầu tiên. */
   useEffect(() => { if (dangNhap) (thanRef.current?.querySelector<HTMLInputElement>('.hs-tk-diem input:placeholder-shown') ?? thanRef.current?.querySelector<HTMLInputElement>('.hs-tk-diem input'))?.focus(); }, [dangNhap]);
@@ -237,7 +237,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
     /* Đã chọn, không đổi: tên lựa chọn + các ô đã điền. */
     if (b.chon && !(doi && b.coTheChon)) {
       const mo2 = [ct?.target ? `Target ${ct.target}` : null, ct?.soMt ? `${ct.soMt} Mock Test` : null, b.hen ? t('Bắt đầu {tuan}', { tuan: tuanLich(b.hen, hn) }) : ct?.tuan ? tuanLich(ct.tuan, hn) : null,
-        vao?.thiTiep ? t('Thi {ngay}', { ngay: ngayHan(vao.thiTiep) }) : null, ct?.lop ?? null, ct?.lyDo ?? null].filter(Boolean) as string[];
+        vao?.thiTiep ? t('Thi {ngay}', { ngay: ngayHan(vao.thiTiep) }) : null, ct?.lop ?? (b.hen && b.henLop !== lop ? b.henLop : null), ct?.lyDo ?? null].filter(Boolean) as string[];
       const ten = b.chon === 'lo_trinh_moi' ? (vao?.route === ROUTE_KHAC ? vao.routeTen || t('Khác') : tenLoTrinh(vao?.route ?? ct?.loTrinh)) : b.chon === 'hoc_tiep' ? t('Học tiếp {lt}', { lt: tenLt }) : b.chon === 'tam_dung' ? t('Tạm dừng') : t('Kết thúc học');
       return (
         <section ref={ref}>

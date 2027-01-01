@@ -229,7 +229,7 @@ export function DaiSapChuyen({ dai, maLop, homNay, onBanGiao, onDoc }: { dai: Da
       <button type="button" className="sap-chuyen-dau" aria-expanded={mo} aria-controls={id} onClick={() => setMo(!mo)}>
         <MuiChev mo={mo} /><b>{t('Sắp chuyển')}</b>
         {dem('den') > 0 && <span>{t('Đến')} <strong>{dem('den')}</strong></span>}{dem('di') > 0 && <span>{t('Đi')} <strong>{dem('di')}</strong></span>}
-        {no ? <span className="sap-chuyen-cho">{t('{n} chờ bàn giao', { n: no })}</span> : !ds.some((x) => x.nghi) && <span className="sap-chuyen-cho text-kq-vuot">✓ {t('Đã bàn giao')}</span>}
+        {no ? <span className="sap-chuyen-cho">{t('{n} chờ bàn giao', { n: no })}</span> : ds.some((x) => x.phieu) && !ds.some((x) => x.nghi) && <span className="sap-chuyen-cho text-kq-vuot">✓ {t('Đã bàn giao')}</span>}
       </button>
       {mo && (
         <div id={id}>

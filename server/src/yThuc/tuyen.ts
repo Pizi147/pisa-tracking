@@ -12,13 +12,13 @@
  */
 import { KHOA_TU_DUYET } from '../migrate/prDot10Han.ts';
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
-import { db, docTruoc } from '../db.ts';
+import { db, docTruoc, docTruocSauCong } from '../db.ts';
 import { BUOC_CL, tenBuocTuyen } from '../../../shared/domain/tenBuoc.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
 import { daQuaHan, soHanGio } from '../../../shared/domain/hienThiNgay.ts';
 import { gioHanLo } from '../worklist/hanGio.ts';
 import {
-  COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, PERMISSIONS, addDaysIso, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, laMeetingCx, ngay, ngayTheoGioVN, nhanLoaiXuLy, nhanLyDoBo, tenViec,
+  chuHeThong, COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, PERMISSIONS, addDaysIso, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, laMeetingCx, ngay, ngayTheoGioVN, nhanLoaiXuLy, nhanLyDoBo, tenViec,
   buocNgan, coPhieu, cungLoaiPa, tenMonNgan, tenViecCase, viecChoSos, LENH_BI_THAY_SQL, LENH_TRUOC_QUAY_LAI_SQL,
   BAC_CO_MEETING, noteTheoTen, CAU_PH_SQL, KHONG_NANG_SQL, tenLanXuLy, cauBaoPh, LOAI_BP_SQL, veGiBaoPh, fmtBand, VAI_GDCN, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, LY_DO_VE_TAM, laChonBuoc,
 } from '../../../shared/domain/index.ts';
@@ -1145,7 +1145,7 @@ function themViecCon(ts: TuyenNoi[], nguoi?: number, chiTay = false): TuyenNoi[]
   if (nguoi) for (const t of ts) t.ht = rows;
   for (const r of rows) if (r.k) for (const { t, khoa } of noi.get(r.k)!) {
     const cua = r.u ? [r.u] : [];
-    const moi = buoc({ khoa: `vc:${r.id}`, ten: r.ten, trangThai: r.tt === 'done' ? 'xong' : r.tt === 'stopped' ? 'bo' : 'dang', nguoi: r.nguoi ?? 'chưa giao', han: r.han, cha: khoa,
+    const moi = buoc({ khoa: `vc:${r.id}`, ten: chuHeThong(r.ten), trangThai: r.tt === 'done' ? 'xong' : r.tt === 'stopped' ? 'bo' : 'dang', nguoi: r.nguoi ?? 'chưa giao', han: r.han, cha: khoa,
       viec: { loai: 'mgmt', id: r.id }, ids: cua, pt: cua, toi: cua });
     let i = khoa ? t.buoc.findIndex((b) => b.khoa === khoa) : t.buoc.length - 1;
     if (khoa) while (t.buoc[i + 1]?.cha === khoa) i++;
@@ -1240,7 +1240,12 @@ export const dungTuyen = (p: Principal, k: KhoaTuyen): Tuyen => motTuyen(p, tuye
  * CHỈ đường đọc này: mở việc của bước (`tuyenXem`), theo dõi, bình luận, tệp vẫn theo cổng cũ.
  */
 export function xemTuyen(p: Principal, k: KhoaTuyen): Tuyen {
-  const t = themViecCon(dungLo([k]), p.userId)[0];
+  const doc = () => themViecCon(dungLo([k]), p.userId)[0];
+  /* Đợt 86: qua cổng rồi thì các câu của việc chính, Case đi chung lượt (như panel Trao đổi với PH); tuyến đã dựng ở cổng dùng luôn. */
+  let t: TuyenNoi | undefined;
+  if (k.loai === 'phoi_hop') docTruocSauCong(() => { const x = doc(); if (!x || !xemKhung(p, x)) throw notFound(KHONG_XEM_TUYEN); t = x; },
+    () => (t?.em ? [() => kemCha(p, t!), ...docTuyen(p, k, t.em.id).slice(1)] : []));
+  t ??= doc();
   if (t && xemKhung(p, t)) return motTuyen(p, t);
   if (t && (giuNhanThongTin(p, k) || dangDayLopDen(p, k))) return tienTrinh(p, t);
   throw notFound(KHONG_XEM_TUYEN);

@@ -1,4 +1,4 @@
-import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, theoLoJson, tx } from '../db.ts';
+import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, docTruoc, theoLo, theoLoJson, tx } from '../db.ts';
 import { CHO_BAN_GIAO_SQL, datLaiHanKhiChuyenLop, giuVaTha, goChuongNhanCu } from '../cases/hanChuyenLop.ts';
 import { LUOT_LO_TRINH_CUOI_SQL } from '../students/tamDung.ts';
 import { O_TRONG, chuPhanTram, gioVnHm, ketLuanKyVong, DA_HUY_THAT_SQL, nhanDot, tenMonNgan, type DiemHv, cauHinh, viecKhiChot, CASE_OUTCOME_LABEL, nguongMiniTest, PERMISSIONS, tuanMuonNhatMt0, laLanGhiCuoi, caseDedupKey, categoryOf, chuHopKetLuan, coBaoPhKhiChot, boTroKhiChot, duongHoSoHocVien, tuanLich, chuMonTruot, goiYCuoiKhoa, kyHieuLop, kyNangLopDich, lichBoTro, ngay, tenMon, hanKyGhiKetQua, type BoTroMienPhi, type GoiYCuoiKhoa, type RegularSkill, MON_GOP, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
@@ -220,7 +220,9 @@ export function cuoiKhoaTheoHocVien(classId: number, sids?: readonly number[], o
   const out = new Map<number, EmCuoiKhoa>();
   if (sids && !sids.length) return out;
   const luotCuaEm = luotFinalCuaLop(classId, sids, !!o.daRoi);
-  const tyLe = tyLeTongLo([...luotCuaEm.values()].filter((x): x is number => x !== null));
+  const coBai = [...luotCuaEm.values()].filter((x): x is number => x !== null);
+  docTruoc([() => tyLeTongLo(coBai), () => dinhKemCuaLop(classId)]);   // Đợt 86: hai câu không chờ nhau
+  const tyLe = tyLeTongLo(coBai);
   const tuanFinalLop = o.tuanFinal !== undefined ? o.tuanFinal : [...tyLe.values()].some((t) => t.monTruot.length) ? tuanFinalCuaLop(classId) : null;   // chỉ bổ trợ khi lên FT cần
   const dinhKem = new Map<number, any>();
   for (const r of dinhKemCuaLop(classId)) dinhKem.set(r.student_id, r);

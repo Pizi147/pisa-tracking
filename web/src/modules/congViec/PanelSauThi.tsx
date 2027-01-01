@@ -23,7 +23,7 @@ import { CAU_LUU_NUA, KN, LAM_MOI, useThiThat } from '../students/hoSo/useThiTha
 import { NHAN_HUONG_SAU_THI, NHAN_SAU_THI, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, ROUTE_NAME, TEN_LO_TRINH_TOI_DA, chuGradeKyThi, chuMon, goiYSauThi, lopChonLoTrinhMoi, luuRoiTiep, ngayTheoGioVN, quyCheChotNgayThi, quyCheDungHoc,
   quyCheKqThiThat, targetGoiYSauThi, thangKe, tuanLich, type HuongSauThi, type ViecSeGiao } from '@shared/domain/index.ts';
 import { NutVeLoTrinhCu } from '../students/NutVeLoTrinhCu.tsx';
-import { OThiTiep, useLoTrinhMoi } from '../students/PanelLoTrinhMoi.tsx';
+import { OThiTiep, chiChonSauThi, useLoTrinhMoi } from '../students/PanelLoTrinhMoi.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DongDangDoi, LuaChonRadio } from './PanelBaoPhTvv.tsx';
 import { gioVnNay } from './gioVn.ts';
@@ -115,7 +115,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
     phu: b.veCu ? nutVeCu : b.chon && b.coTheChon && (b.hen || b.hoanTacDuoc || b.daoDoiLop) ? <button type="button" className={nut} disabled={tt === 'dang'} onClick={() => void hoanTac()}>{b.hen ? t('Huỷ hẹn') : t('Hoàn tác')}</button> : null,
     chinh: nutTiep,
   } : {
-    daSua: !!chon || !!ghiChu.trim() || goDiem, conThieu: [...(lfD.conThieu(oDiem) ?? []), ...((chon === 'lo_trinh_moi' ? lt.lf : lf).conThieu(oBuoc) ?? [])],
+    daSua: !!chon || !!ghiChu.trim() || goDiem, chiChon: !ghiChu.trim() && !goDiem && chiChonSauThi(chon, hocTiep, dung), conThieu: [...(lfD.conThieu(oDiem) ?? []), ...((chon === 'lo_trinh_moi' ? lt.lf : lf).conThieu(oBuoc) ?? [])],
     trai: tt === 'loi' ? (loi?.startsWith(CAU_LUU_NUA) ? <span role="alert" className="text-[13px] text-late">{loi}</span> : <ChuLuu tt="loi" loi={loi} />) : ttDiem === 'loi' ? <ChuLuu tt="loi" loi={loiDiem} /> : dangLuu ? <ChuLuu tt="dang" />
       : ttDiem === 'da' && gioDiem ? <ChuLuu tt="da" luc={gioDiem} /> : null,
     /* GD-18 (lời 36): mở từ danh sách còn việc kế → Lưu · "Lưu · việc tiếp ›" (chính); mở lẻ → Lưu (chính). */

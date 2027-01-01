@@ -1,4 +1,5 @@
 import { db, docTruoc } from '../db.ts';
+import type { CauDoc } from './docTurso.ts';
 import { chuaGhiBang, coGhiTrongRequest, coNho, doiMoc, DUNG_GOM, layMoc, nho, nhoTheoBang } from './nguCanhRequest.ts';
 import { BANG_THAM_CHIEU } from '../migrate/prTlNen.ts';
 
@@ -206,10 +207,14 @@ export const QUET_SAU_GHI_MS = 15_000;
  * `now − 45 s`). Mốc NULL / cũ hơn giữ nguyên (đằng nào cũng quét trong ≤ 15 s).
  */
 export function luiMocQuetSauGhi(): void {
+  const { sql, args } = cauLuiMoc();
+  db().prepare(sql).run(...args);
+}
+/** Đợt 86: câu của `luiMocQuetSauGhi`, để giao dịch gộp gửi cùng lượt `COMMIT` (`datSauGhi`). */
+export function cauLuiMoc(): CauDoc {
   const lui = QUET_DOC_MS - QUET_SAU_GHI_MS;
   /* Cùng câu: SỔ NGHĨA VỤ (PR-2, Task 7a) — đếm lần ghi (`so-viec`); GET đọc sổ việc thấy số đổi thì ghi lại sổ việc của chi nhánh (`lamMoiViec`). */
-  db().prepare(`UPDATE moc_he_thong SET so = CASE WHEN khoa = 'so-viec' THEN COALESCE(so, 0) + 1 ELSE so END,
+  return { sql: `UPDATE moc_he_thong SET so = CASE WHEN khoa = 'so-viec' THEN COALESCE(so, 0) + 1 ELSE so END,
       luc = CASE WHEN khoa = 'so-viec' THEN luc ELSE strftime('%Y-%m-%dT%H:%M:%fZ', luc, ?) END
-    WHERE khoa = 'so-viec' OR (khoa LIKE 'quet:%' AND luc > ?)`)
-    .run(`-${lui / 1000} seconds`, new Date(Date.now() - lui).toISOString());
+    WHERE khoa = 'so-viec' OR (khoa LIKE 'quet:%' AND luc > ?)`, args: [`-${lui / 1000} seconds`, new Date(Date.now() - lui).toISOString()] };
 }

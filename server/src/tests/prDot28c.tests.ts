@@ -171,16 +171,16 @@ export async function runPrDot28cTests(t: YThucTestKit) {
       const mo = async (b: unknown) => { const x = ua.taiVaNho<any>('/cases/7'); tra('/cases/7', b); return (await x)!.d; };
       const d = await mo({ id: 7, kem: { [TEP]: { rows: [1] } } });
       assert(s(d) === '{"id":7}', s(d));
-      ua.taiTruoc(TEP); assert(soGoi(TEP) === 0, 'vẫn gọi riêng');
+      ua.taiTruoc(TEP); await 0; assert(soGoi(TEP) === 0, 'vẫn gọi riêng');
       api.invalidate('/attachments');
-      ua.taiTruoc(TEP); assert(soGoi(TEP) === 1, 'thêm tệp xong phải gọi lại'); tra(TEP, { rows: [1, 2] });
+      ua.taiTruoc(TEP); await 0; assert(soGoi(TEP) === 1, 'thêm tệp xong phải gọi lại'); tra(TEP, { rows: [1, 2] });
       batDau();
       await mo({ id: 7 });
-      ua.taiTruoc(TEP); assert(soGoi(TEP) === 1, 'không kèm thì gọi lẻ'); tra(TEP, { rows: [] });
+      ua.taiTruoc(TEP); await 0; assert(soGoi(TEP) === 1, 'không kèm thì gọi lẻ'); tra(TEP, { rows: [] });
       /* Hook (`batDauTai`) mở Case khác cùng số đầu: `/cases/70` không nạp nhầm `/cases/7`. */
       batDau();
       const k = ua.taiVaNho<any>('/cases/70'); tra('/cases/70', { id: 70, kem: { [TEP]: { rows: [9] } } }); await k;
-      ua.taiTruoc(TEP); assert(soGoi(TEP) === 1, 'nạp nhầm Case'); tra(TEP, { rows: [] });
+      ua.taiTruoc(TEP); await 0; assert(soGoi(TEP) === 1, 'nạp nhầm Case'); tra(TEP, { rows: [] });
     });
   } finally { batDau(); globalThis.fetch = goc; Date.now = gocNow; }
 

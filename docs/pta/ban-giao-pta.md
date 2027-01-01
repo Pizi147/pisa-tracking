@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên giao: `local_fa4e08dd-e390-4696-915b-94e000673833` (01/01/2027, chủ SP bảo "xong đợt 84 thì nhảy sang session planning mới"). Tệp và git khác nhau thì tin git.
 
-Số kế tiếp: luật **N606** · **Đợt 86** · luật cứng **K32** · sổ tay **C24, F26**.
+Số kế tiếp: luật **N611** · **Đợt 87** · luật cứng **K32** · sổ tay **C24, F26**.
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -25,6 +25,7 @@ Remote Control: chủ SP bảo bật cho phiên planning mới (01/01/2027).
 
 **MỚI NHẤT (01/01/2027 tối). Dưới khối này là lịch sử, chỉ tra khi cần.**
 
+0. **Phiên `local_fa4e08dd-e390-4696-915b-94e000673833` làm chủ** (chủ SP ở ngoài, 01/01/2027). **Đợt 85 XONG, vào main (#3753)**, mục 2 dưới đây là lịch sử. **Đang làm Đợt 86 (N609)**: `docs/superpowers/specs/2027-01-01-dot-86/ke-hoach.md`, worktree `dot-86`. Để dọn sau: phần vẽ trang phiếu Test cũ (nhánh không `panel` ở `PhieuMt.tsx`, `LuotThuongPage.tsx`, N608). Để bấm thử cuối: bốn lỗi chuyển lớp, thi thật của 85e (huỷ rồi ra lại quyết định y cũ, nút Bỏ chốt ở Cuối khoá).
 1. **Đợt 84 (N604)** XONG, vào main (#3751, `c93e63064`), 12.261 phép, không migrate, chưa deploy.
 2. **Đợt 85 (N605) là việc kế tiếp**, chủ SP đã bảo làm: `docs/superpowers/specs/2027-01-01-dot-85/ke-hoach.md`. Chỗ làm `.claude/worktrees/dot-85`, nhánh `claude/dot-85` (`node_modules` là lối tắt tới thư mục chính). Thứ tự: 85a bấm thử theo vai (hai trợ lý `nguoi-dung-bam-thu` lần lượt) → 85b đo tốc độ → 85c sửa lỗi, gỡ `/meeting/tutor-rollup` → một lượt kiểm đầy đủ → một PR. Chưa bắt đầu phần nào.
    - Dựng dữ liệu thử: chép `D:/Github/pisa-mig/mig.sqlite` ra scratchpad, `npm run build:server`, rồi `PISA_DB=<bản chép> node dist-server/server/src/migrate/run.js` hai lần. Chạy: `PISA_DB=… VAO_NHANH=1 PORT=4685 MAIL_GIA=1 node dist-server/server/src/index.js` và `PORT=4685 WEB_PORT=5685 npx vite`. Phông bị chặn ở worktree: sửa bằng cách chặn đường tải, mẫu `bt83/d6.mjs` ở scratchpad phiên cũ `C:/Users/Admin/AppData/Local/Temp/claude/s/616219689794/scratchpad/`.
@@ -33,7 +34,7 @@ Remote Control: chủ SP bảo bật cho phiên planning mới (01/01/2027).
 4. Đổi đầu ra Công việc có chủ ý thì phép TD4-a (`server/src/tests/tocDo.run.ts`) đỏ: trả mã cũ trong bản dựng để chứng minh, rồi chụp lại băm. Chạy riêng: `node dist-server/server/src/tests/tocDo.run.js`, khoảng 90 giây.
 5. **Cấp phép:** auto mode chặn cất phiên, chủ SP cho từng lần. Lượt do sự kiện tự động mở thì không `start_session` được, dùng trợ lý.
 6. **Phiên con Đợt 83** (83a đến 83d) đã xong, đã vào main: cất được khi chủ SP cho; worktree của chúng dọn được sau khi xem không còn gì chưa commit.
-7. **Chờ chủ SP, không chặn:** ảnh Turso Top Queries. Ba câu kia đã trả lời ở N606, làm trong 85d.
+7. **Chờ chủ SP:** không còn. Ảnh Turso Top Queries đã nhận 01/01/2027 (số của bản web 25/12): bốn trong năm câu nặng nhất nằm ở `phanTich/viecDaXong.ts` (Đã hoàn thành, sổ nghĩa vụ), 17 đến 47 lượt một ngày, tổng khoảng 6 giây database một ngày; main đã thu hẹp đường Đã hoàn thành ở Đợt 48.
 8. **Trước lần deploy kế:** migrate `prDot76a`, `prDot81a`; xong 85b.
 
 Đợt 62 (#3696) và Đợt 63 (#3697) đã vào main 30/12, đều check đạt (11.160 và 11.208 phép); Đợt 64 (N556) cũng vào main 30/12, 11.210 phép. Chưa deploy cả ba. **Đợt 65 (N557 đến N560) vào main 30/12 (#3702), 11.285 phép, CÓ migrate một cột trống, chưa deploy; PTA rà hai lượt, sửa mười lỗi, ghi ở cuối `docs/superpowers/specs/2026-12-30-dot-65/ke-hoach.md`.** Máy đã dọn 30/12.

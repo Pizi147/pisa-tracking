@@ -22,7 +22,7 @@ import { thongTinLoTrinhMoi } from '../loTrinh/buocTiep.ts';
  * Câu SQL: lộ trình vừa thi mà quyết định `l` là bước "Lộ trình mới · lớp khác" của nó, không phải thì NULL. Lúc đang ra quyết định thì lựa chọn chưa ghi `lenhId`: nhận theo hẹn đang chờ,
  * hoặc theo lớp + ngày khi làm ngay. Hẹn giữ lớp, hẹn của HV Lưu trữ có việc riêng (`viecHen`) nên không tính.
  */
-export const LTM_SQL = (l: string) => `(SELECT c_.id FROM learning_cycles c_ WHERE c_.student_id = ${l}.student_id AND c_.buoc_tiep = 'lo_trinh_moi' AND c_.buoc_tiep_json ->> '$.vao.lopMoiId' IS NOT NULL
+export const LTM_SQL = (l: string, /** N613: 'hoc_tiep' = bước "Học tiếp · lớp khác", cùng cách nhận */ chon: 'lo_trinh_moi' | 'hoc_tiep' = 'lo_trinh_moi') => `(SELECT c_.id FROM learning_cycles c_ WHERE c_.student_id = ${l}.student_id AND c_.buoc_tiep = '${chon}' AND c_.buoc_tiep_json ->> '$.vao.lopMoiId' IS NOT NULL
     AND CASE WHEN c_.buoc_tiep_json ->> '$.lenhId' IS NOT NULL THEN c_.buoc_tiep_json ->> '$.lenhId' = ${l}.id
       WHEN c_.buoc_tiep_hen IS NOT NULL THEN ${l}.trang_thai = 'cho' AND c_.buoc_tiep_json ->> '$.viecHen' IS NULL
       ELSE c_.buoc_tiep_json ->> '$.vao.lopMoiId' = ${l}.lop_dich_id AND c_.buoc_tiep_luc = ${l}.tuan_bat_dau END
@@ -120,7 +120,7 @@ function baoGvLopCu(l: Lenh, lt: string, boi: number | null, homNay: string): vo
   const conn = db(), khoa = [`cl-bg:${l.nguon}:${l.id}`, `cl-khong-bg:${l.id}`, `cl-ltm:${l.id}`];
   const gv = (conn.prepare(`SELECT DISTINCT ta.user_id AS u, (SELECT n.dedup_key FROM notifications n WHERE n.user_id = ta.user_id AND n.dedup_key IN (?2, ?3) LIMIT 1) AS co FROM teacher_assignments ta JOIN users x ON x.id = ta.user_id
       WHERE ta.class_id = ?1 AND ta.status = 'active' AND x.status = 'active' AND x.deleted_at IS NULL`).all(l.nguon, khoa[0], khoa[1]) as { u: number; co: string | null }[]).filter((x) => x.u !== boi);
-  const tuan = l.tuan > homNay ? tuanLich(l.tuan, homNay) : 'Ngay hôm nay', chu = `${l.ma_nguon} → ${l.ma} · ${tuan} · Lộ trình mới ${lt}`;
+  const tuan = l.tuan > homNay ? tuanLich(l.tuan, homNay) : ngayNgan(l.tuan), chu = `${l.ma_nguon} → ${l.ma} · ${tuan} · Lộ trình mới ${lt}`;
   /* Đổi lớp, đổi tuần: chữ theo quyết định mới, ai đã đọc bản cũ thì tin hiện lại là chưa đọc. */
   conn.prepare(`UPDATE notifications SET body = ?1 || CASE WHEN dedup_key = ?3 THEN ' · không cần bàn giao' ELSE '' END, read_at = NULL WHERE dedup_key IN (?2, ?3, ?4) AND body IS NOT ?1 || CASE WHEN dedup_key = ?3 THEN ' · không cần bàn giao' ELSE '' END`).run(chu, ...khoa);
   conn.prepare(`DELETE FROM notifications WHERE dedup_key = ? AND user_id IN (${DS_JSON})`).run(khoa[2], JSON.stringify(gv.filter((x) => x.co).map((x) => x.u)));

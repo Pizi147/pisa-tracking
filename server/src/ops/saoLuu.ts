@@ -60,11 +60,22 @@ export function docCauTruc(nguon: any): { bang: DoiTuongDb[]; conLai: DoiTuongDb
  * Đọc MỌI dòng một bảng. `safeIntegers`: số nguyên đọc ra là BigInt — không thì số > 2^53 bị làm tròn và số nguyên ở cột
  * không khai kiểu thành REAL (rà soát 22/09, đã tái hiện). Chỉ đọc.
  */
-export function docBang(nguon: any, ten: string): { cot: string[]; dong: Record<string, unknown>[] } {
-  const cot = (nguon.prepare(`PRAGMA table_info(${tenSql(ten)})`).all() as { name: string }[]).map((c) => c.name);
-  const dong = nguon.prepare(`SELECT * FROM ${tenSql(ten)}`).safeIntegers(true).all() as Record<string, unknown>[];
-  return { cot, dong };
+export function docBang(nguon: any, ten: string, lai: LamLai = (f) => f()): { cot: string[]; dong: Record<string, unknown>[] } {
+  const cot = lai(() => nguon.prepare(`PRAGMA table_info(${tenSql(ten)})`).all() as { name: string }[]).map((c) => c.name);
+  const dong: Record<string, unknown>[] = [];
+  /* 01/01/2027: Turso ngắt giữa một bảng lớn → đọc từng đoạn theo rowid, đoạn nào đứt thì đọc lại đúng đoạn đó. Không bảng nào của ta là WITHOUT ROWID. */
+  for (let sau: bigint | null = null; ;) {
+    const tu: bigint | null = sau;
+    const doan: Record<string, unknown>[] = lai(() => nguon.prepare(`SELECT rowid AS "__rowid", * FROM ${tenSql(ten)}${tu === null ? '' : ' WHERE rowid > ?'} ORDER BY rowid LIMIT ${DOAN_DOC}`)
+      .safeIntegers(true).all(...(tu === null ? [] : [tu])) as Record<string, unknown>[]);
+    for (const d of doan) dong.push(d);
+    if (doan.length < DOAN_DOC) return { cot, dong };
+    sau = BigInt(doan[doan.length - 1].__rowid as bigint);
+  }
 }
+const DOAN_DOC = 2000;
+/** Chạy một câu đọc, gặp lỗi tạm thì tuỳ nơi gọi có chạy lại không. */
+export type LamLai = <T>(doc: () => T) => T;
 
 /**
  * Chèn các dòng vào `dich`, `moiLan` dòng một câu INSERT (qua mạng Turso mỗi câu là một lượt đi về — gộp lô cho nhanh).
@@ -103,7 +114,7 @@ export function trongGiaoDichDoc<T>(nguon: any, fn: () => T): T {
 }
 
 /** Chép mọi bảng (cấu trúc + dữ liệu) rồi mọi chỉ mục/view/trigger của `nguon` sang `dich` đang RỖNG. */
-export function saoLuu(nguon: any, dich: any, o: { giaoDich?: boolean } = {}): { bang: number; dong: number } {
+export function saoLuu(nguon: any, dich: any, o: { giaoDich?: boolean; lai?: LamLai } = {}): { bang: number; dong: number } {
   if (dich.prepare(`SELECT 1 FROM sqlite_master WHERE ${KHONG_NOI_BO} LIMIT 1`).get()) {
     throw new Error('Database đích không rỗng — sao lưu chỉ ghi vào một file MỚI, không bao giờ ghi đè.');
   }
@@ -112,13 +123,13 @@ export function saoLuu(nguon: any, dich: any, o: { giaoDich?: boolean } = {}): {
      đọc theo lô trong nhiều giao dịch ngắn. */
   const chay = <T>(fn: () => T): T => (o.giaoDich === false ? fn() : trongGiaoDichDoc(nguon, fn));
   return chay(() => {
-    const { bang, conLai } = docCauTruc(nguon);
+    const { bang, conLai } = (o.lai ?? ((f) => f()))(() => docCauTruc(nguon));
     dich.pragma('foreign_keys = OFF');
     for (const b of bang) dich.exec(b.sql);
     let dong = 0;
     for (const b of bang) {
       /* Bảng mã đăng nhập: không đọc, không chép dòng nào — bản sao chỉ giữ cấu trúc. */
-      const d = BANG_KHONG_CHEP_DONG.has(b.name) ? { cot: [], dong: [] } : docBang(nguon, b.name);
+      const d = BANG_KHONG_CHEP_DONG.has(b.name) ? { cot: [], dong: [] } : docBang(nguon, b.name, o.lai);
       if (d.dong.length) dich.transaction(() => chenDong(dich, b.name, d.cot, d.dong))();
       const daChep = demDong(dich, b.name);
       if (daChep !== d.dong.length) throw new Error(`Bảng ${b.name}: đọc ${d.dong.length} dòng nhưng bản sao có ${daChep}.`);
@@ -155,7 +166,7 @@ function kiemBanSao(c: any, ten: string, soSanh?: string): void {
  * (đã thử 22/09: xoá/đổi tên → EPERM), còn DETACH thì nhả ngay; và `rename` trên Windows GHI ĐÈ file cùng tên.
  * Hỏng ở bất kỳ bước nào → chỉ xoá file tạm của chính lần này, và file thật chỉ khi chính lần này đã tạo ra nó.
  */
-export function saoLuuRaFile(nguon: any, duongDan: string, o: { giaoDich?: boolean } = {}): { bang: number; dong: number } {
+export function saoLuuRaFile(nguon: any, duongDan: string, o: { giaoDich?: boolean; lai?: LamLai } = {}): { bang: number; dong: number } {
   const tam = `${duongDan}.dang-ghi`;
   if (fs.existsSync(duongDan)) {
     throw new Error(`Đã có file ${path.basename(duongDan)} — không ghi đè bản sao lưu nào. Chờ một phút rồi chạy lại.`);

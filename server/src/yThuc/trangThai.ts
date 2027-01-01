@@ -6,7 +6,7 @@
  * Nạp theo lô 400 id, BA câu cho cả lô (vi phạm + lần xử lý + liên kết · lộ trình + khai bậc · ghi danh hiện tại + ngày Quay lại),
  * nhớ theo request (`nho`) nên một request hỏi cùng em nhiều lần chỉ nạp một lần.
  */
-import { DS_JSON, db } from '../db.ts';
+import { DS_JSON, db, docTruoc } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { coNho, coKhoa, datNho, nho, xoaNho } from '../platform/nguCanhRequest.ts';
 import { nguoiGiuGoc, roiLop } from '../cases/lucHan.ts';
@@ -222,6 +222,7 @@ export function docTrangThai(studentIds: readonly number[], homNay = demoToday()
 /** `xemLt` (N304): tính như thể HV đang ở lộ trình này. */
 function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThuc> {
   const json = JSON.stringify(lo);
+  docTruoc([() => cauViPhamXuLy(json), () => cauLoTrinh(json), () => cauGhiDanh(json, homNay)]);   // Đợt 86: ba câu không chờ nhau
   /*
    * Vi phạm (`loai` 0) và lần xử lý + liên kết (`loai` 1) chung MỘT câu UNION ALL — mỗi câu trên Turso ~20–50 ms. Cột chung đặt tên
    * trung tính; ý nghĩa theo `loai` ghi ngay dưới.

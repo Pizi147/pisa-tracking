@@ -20,7 +20,7 @@ import { t } from '@shared/i18n/index.ts';
  * Sửa (`sua`, OV-7a + N50 câu 8): GVCN / QL, có lịch sử (máy chủ quyết — `canSuaKhai`); gửi `bacCu` — người khác vừa sửa → 409, tải lại. Bậc kế đi tiếp từ bậc khai.
  * N70 (chủ SP 24/11): ô thời điểm nhận NGÀY hoặc THÁNG; khai LẦN ĐẦU áp ngay (N580: thấp hơn bậc đang có thì như Sửa); GVCN SỬA bậc đã khai → "Gửi Head duyệt" (lý do bắt buộc, bậc cũ giữ) — có yêu cầu
  * đang chờ thì dải "Đã gửi Head duyệt: R2 → R1 · hạn dd/mm/yyyy" + Rút, form điền sẵn nội dung đã gửi (gửi lại = thay nội dung). Head / Quản trị sửa áp ngay.
- * DUONG-LUI-2 (A1-21): tiêu đề như panel cả lớp "Khai / sửa cấp bậc vi phạm"; đầu panel theo khuôn chung (dòng loại · tên em · thang); chip bậc viết đủ (lời 36).
+ * DUONG-LUI-2 (A1-21): đầu panel theo khuôn chung (dòng loại · tên em · thang); chip bậc viết đủ (lời 36).
  */
 export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone, onTiep = null }: {
   studentId: number | null; sua?: boolean;
@@ -70,8 +70,8 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
   const chiDoc = !!d && !d.coTheKhai && !d.canSuaKhai;
 
   if (!studentId) return null;
-  /* K2-18 (rà 16/12): khai lần đầu = đúng tên việc "Xác nhận cấp bậc vi phạm HV cũ" (dòng Công việc, chuông); sửa bậc đã khai giữ tên thao tác. */
-  const tieuDe = laSua && !chiDoc ? t('Xác nhận / sửa cấp bậc vi phạm') : t('Xác nhận cấp bậc vi phạm HV cũ');
+  /* K2-18 (rà 16/12): mở từ việc (`dauTai`) = đúng tên việc "Xác nhận cấp bậc vi phạm HV cũ" (dòng Công việc, chuông). Đợt 87: mở từ nút thì tên khung = tên nút ở hồ sơ. */
+  const tieuDe = (laSua || (!dauTai && !!d?.bac)) && !chiDoc ? t('Sửa cấp bậc') : dauTai ? t('Xác nhận cấp bậc vi phạm HV cũ') : t('Khai cấp bậc');
   if (loiTai) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} dau={dauTai} onDong={onClose}><ErrorState message={loiTai.message} hint={loiTai.hint} status={loiTai.status} onRetry={reload} /></KhungPanel>;
   if (!d) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} dau={dauTai} onDong={onClose}><p className="mt-3 text-sm text-slate-400">{t('Đang tải…')}</p></KhungPanel>;
 

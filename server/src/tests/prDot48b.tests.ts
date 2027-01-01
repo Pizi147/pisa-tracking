@@ -106,7 +106,7 @@ export async function runPrDot48bTests(t: any) {
   }));
 
   check('ĐỢT 48b (5) · người viết báo cáo PH + quãng học đổi lớp đọc chung một câu = đọc riêng từng lớp', thu(() => {
-    assert(doiLop('2026-12-10') > 3, 'phải có HV đổi lớp');   // luật theo HV tính từ tháng 12/2026 (`DAU_THEO_HV`), sau ngày của bộ demo
+    assert(doiLop('2026-12-10') > 3, 'phải có HV đổi lớp');   // luật theo HV tính từ tháng 12/2026 (mốc của bộ kiểm), sau ngày của bộ demo
     const u = nguoi.map((p) => p.userId), dot = `thang:${TODAY.slice(0, 7)}`;
     for (const [i, lop] of lops.entries()) run('INSERT INTO bao_cao_ph_nguoi (class_id, dot, phan, student_id, user_id, luc) VALUES (?, ?, ?, NULL, ?, ?)', lop, dot, 'nhan_xet_chung', u[i % u.length], TODAY);
     const nua = lops.slice(0, 2), rieng = new Map<number, string>(lops.map((l) => [l, js(chayTrongRequest('GET', () => bc.docNguoiViet([l]).get(l) ?? []))]));

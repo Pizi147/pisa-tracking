@@ -4,7 +4,7 @@ import { lucTuXong } from './tuXong.ts';
 import { daBoTheoLichSu, gvcnCuaLop, theoDoiMacDinh, type NguoiMacDinh } from './theoDoiMacDinh.ts';
 import { ngayNgan,
   PERMISSIONS, TRAN_CHU_DAI, TASK_PROGRESS, TASK_PROGRESS_CLOSED, TASK_PROGRESS_LABEL,
-  TASK_PROGRESS_NEEDS_REASON, chuanHangMuc, chuanKhoaGui, facetVanHanh, laHangMucCv, locVanHanh, lonCuaHangMuc, mucNhoCua, ngayTheoGioVN,
+  TASK_PROGRESS_NEEDS_REASON, chuHeThong, chuanHangMuc, chuanKhoaGui, facetVanHanh, laHangMucCv, locVanHanh, lonCuaHangMuc, mucNhoCua, ngayTheoGioVN,
   tenTin, tinRutViec, type DongVanHanh, type HangSo, type TaskGroup, type TaskProgress, type TrangThaiLoc,
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, canXacNhan, chuTuDo, conflict, diffDays, forbidden, isIsoDate, notFound, nowIso, padCode, loi } from '../util.ts';
@@ -1068,7 +1068,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
   ];
 
   return {
-    id: t.id, code: t.code, title: t.title, note: t.note ?? null,
+    id: t.id, code: t.code, title: chuHeThong(t.title as string), note: t.note ?? null,
     /** CV-M2b (PTA 02/12): khối Kết quả / ghi chú — `PUT /giao-viec/van_hanh/:id/chu {khoi: 'ket_qua'}`. */
     ketQua: t.kq_noi_dung != null ? { noiDung: t.kq_noi_dung as string, suaBoi: (t.kq_ten ?? null) as string | null, suaLuc: (t.kq_sua_luc ?? null) as string | null } : null,
     coTheSuaKetQua: capNhat,
@@ -1088,7 +1088,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
         classCode: lopId ? (conn.prepare('SELECT code FROM classes WHERE id = ?').get(lopId) as any)?.code ?? null : null,
         /** CHA-CON: việc cha trực tiếp — panel con một bấm về cha. */
         /* N212: + tuyến của việc chính (cùng câu) — panel việc con vẽ khối Tuyến của việc chính, nút "Quay lại việc chính". */
-        cha: cha ? { id: cha.id as number, title: cha.title as string, tuyen: ganHtCha(docTuyenCha(cha.id, cha.title, cha), ht) } : null };
+        cha: cha ? { id: cha.id as number, title: chuHeThong(cha.title as string), tuyen: ganHtCha(docTuyenCha(cha.id, cha.title, cha), ht) } : null };
     })(),
     /** N222 ② (B2): việc con tay gắn việc chính KHÁC loại (`cha_loai`) — "‹ Quay lại việc chính" + khối Tuyến của việc chính (cùng khoá tuyến panel việc chính đọc). */
     /** N573: việc con giao tay — chữ người gõ + tệp của việc chính (web: dòng gập sẵn trước Mô tả việc con). */
@@ -1126,9 +1126,9 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
     tep: docTep()
       .map((a) => ({ id: a.id, kind: a.kind, displayName: a.display_name, href: a.kind === 'link' ? a.url : `/api/attachments/${a.id}/download`,
         mimeType: a.mime_type ?? null, sizeBytes: a.size_bytes ?? null, uploadedBy: a.uploaded_by, uploadedByName: a.uploader_name ?? null, createdAt: a.created_at, khoi: a.khoi ?? null })),
-    openSubTitles: openSubs.map((x) => x.title as string),
+    openSubTitles: openSubs.map((x) => chuHeThong(x.title as string)),
     subtasks: subs.map((x) => ({
-      id: x.id, ht: ht(x).ht as HtBuoc | undefined, title: x.title, due: x.due_date ?? null, gio: gioHan('van_hanh', x.id, x.due_date), progress: x.progress,
+      id: x.id, ht: ht(x).ht as HtBuoc | undefined, title: chuHeThong(x.title as string), due: x.due_date ?? null, gio: gioHan('van_hanh', x.id, x.due_date), progress: x.progress,
       progressLabel: TASK_PROGRESS_LABEL[x.progress as TaskProgress] ?? x.progress,
       assigneeUserId: x.assignee_user_id, assigneeName: names.get(x.assignee_user_id) ?? null,
       stopReason: x.stop_reason ?? null,

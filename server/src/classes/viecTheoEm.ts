@@ -46,7 +46,7 @@ export function viecTheoEmCuaLop(p: Principal, classId: number, o: { chiToi?: bo
   const conn = db();
   const docLop = () => conn.prepare('SELECT branch_id FROM classes WHERE id = ?').get(classId) as { branch_id: number | null } | undefined;
   const docEm = () => conn.prepare(`SELECT student_id FROM enrollments WHERE class_id = ? AND status = 'active'`).all(classId) as any[];
-  docTruoc([docLop, docEm]);   // Đợt 28b (N437): hai câu không chờ nhau
+  docTruoc([docLop, docEm], false);   // không góp vào lô của Hồ sơ Lớp (`truoc` ở mywork) · Đợt 28b (N437): hai câu không chờ nhau
   const lop = docLop();
   const em = new Set(docEm().map((r) => r.student_id as number));
   const theoEm: Record<number, ViecEmLop[]> = {};
