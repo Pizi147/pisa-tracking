@@ -15,6 +15,7 @@ export type TinhTrangXoaKetThuc = {
   /** RKC-4b: còn em đang học — lưu ý (máy chủ hỏi lúc bấm, rồi Kết thúc học từng em). */
   luuYKetThuc?: string | null; giuHvDaChot?: boolean;
   /** Quyết định chuyển ĐẾN lớp: Kết thúc lớp thì huỷ. */ soSapNhan: number;
+  /** N602 ③: lớp đang hẹn kết thúc, còn mấy HV chờ chuyển đi. */ hen?: { conCho: number } | null;
   /** PR-LT2b (K2-35): việc còn treo, KHÔNG chặn — `Còn treo: 2 Mini Test chưa ghi`. */
   conTreo?: string | null;
 };
@@ -99,18 +100,16 @@ export function KetThucLopPanel({ classId, classCode, onClose, onDone, diTiep }:
       const chu = r?.hen ? t('Đã Kết thúc học {k} HV — lớp {classCode} tự vào Lưu trữ khi {c} HV chuyển đi', { k: em.length, classCode, c: r.conCho ?? 0 })
         : t('Đã kết thúc lớp {classCode}', { classCode });
       /* RKC-4b: Hoàn tác = Mở lại lớp (nếu đã kết thúc) + Hoàn tác Kết thúc học các em (quyết định chuyển lớp huỷ cùng lúc được trả lại). */
-      /* PR-02 (K4-14): kết thúc lớp không còn em đang học cũng có Hoàn tác = Mở lại lớp (luật Không khoá cứng). Lớp chỉ "hẹn" mà không có em: không có gì để hoàn. */
-      if (em.length || !r?.hen) {
-        toast.hoanTac(chu, async () => {
-          try {
-            if (!r?.hen) await api.post(`/classes/${classId}/mo-lai`, {});
-            if (em.length) await hoanTacHangLoat('ket-thuc', em);
-            invalidate('/classes'); invalidate('/hoc-vien-lop'); invalidate('/students');
-            toast.push('ok', t('Đã hoàn tác'));
-            onDone();
-          } catch (e: any) { toast.push('error', e.message); }
-        }, { key: `ket-thuc-lop:${classId}` });
-      } else toast.push('ok', chu);
+      /* PR-02 (K4-14): kết thúc lớp không còn em đang học cũng có Hoàn tác = Mở lại lớp (luật Không khoá cứng). Lớp chỉ "hẹn" (N602 ③): huỷ hẹn. */
+      toast.hoanTac(chu, async () => {
+        try {
+          await api.post(`/classes/${classId}/${r?.hen ? 'huy-hen-ket-thuc' : 'mo-lai'}`, {});
+          if (em.length) await hoanTacHangLoat('ket-thuc', em);
+          invalidate('/classes'); invalidate('/hoc-vien-lop'); invalidate('/students');
+          toast.push('ok', t('Đã hoàn tác'));
+          onDone();
+        } catch (e: any) { toast.push('error', e.message); }
+      }, { key: `ket-thuc-lop:${classId}` });
       onDone(); onClose();
     } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
   };
@@ -136,6 +135,28 @@ export function KetThucLopPanel({ classId, classCode, onClose, onDone, diTiep }:
           </Khoi>
         )}
     </KhungPanel>
+  );
+}
+
+/** N602 ③: dải đầu trang của lớp đang hẹn kết thúc; Huỷ hẹn làm ngay, toast Hoàn tác. Chỉ người kết thúc được lớp nhận `hen` từ máy chủ. */
+export function DaiHenKetThuc({ classId, conCho }: { classId: number; conCho: number }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const goi = async (duong: string) => { await api.post(`/classes/${classId}/huy-hen-ket-thuc${duong}`, {}); invalidate('/classes'); };
+  const huy = async () => {
+    setBusy(true);
+    try {
+      await goi('');
+      toast.hoanTac(t('Đã huỷ hẹn kết thúc lớp'), async () => {
+        try { await goi('/hoan-tac'); toast.push('ok', t('Đã hoàn tác')); } catch (e: any) { toast.push('error', e.message); }
+      }, { key: `huy-hen:${classId}` });
+    } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
+  };
+  return (
+    <div className="surface-2 flex items-center gap-2 rounded-md py-1 pl-3 pr-1 text-[13px]">
+      <span><b className="font-semibold">{t('Hẹn kết thúc lớp')}</b>{conCho > 0 && ` · ${t('còn {n} HV chờ chuyển đi', { n: conCho })}`}</span>
+      <button type="button" className="hs-nut-chu ml-auto" disabled={busy} onClick={huy}>{t('Huỷ hẹn')}</button>
+    </div>
   );
 }
 
