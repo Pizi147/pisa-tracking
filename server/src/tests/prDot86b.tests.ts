@@ -57,6 +57,21 @@ export async function runPrDot86bTests(t: YThucTestKit) {
     });
   } finally { may.close(); }
 
+  await checkAsync('GOP-7 · sao lưu: bảng nhiều đoạn, đứt kết nối giữa bảng thì đọc lại đúng đoạn đó; đủ dòng, đúng nội dung, không trùng', async () => {
+    const { docBang } = await import('../ops/saoLuu.ts');
+    const { default: Database } = await import('libsql');
+    const d = new Database(':memory:');
+    d.exec('CREATE TABLE b (id INTEGER PRIMARY KEY, chu TEXT, so)');
+    d.exec("WITH RECURSIVE n(i) AS (SELECT -3 UNION ALL SELECT i + 1 FROM n WHERE i < 5200) INSERT INTO b SELECT i * 2, 'x' || i, 9007199254740993 FROM n");
+    let cau = 0, lan = 0;
+    const nguon = { prepare: (q: string) => { if (++cau % 3 === 0) throw new Error('connection closed'); return d.prepare(q); } };
+    const r = docBang(nguon, 'b', (f) => { for (;;) try { return f(); } catch { lan++; } });
+    const goc = d.prepare('SELECT * FROM b ORDER BY id').safeIntegers(true).all() as any[];
+    const chu = (x: any[]) => x.map((y) => r.cot.map((c) => String(y[c])).join('|')).join();
+    assert(lan > 0 && r.dong.length === 5204 && chu(r.dong) === chu(goc), `${lan} lần đứt · ${r.dong.length} dòng`);
+    d.close();
+  });
+
   /* ---- web ---- */
   const api = await import('../../../web/src/lib/api.ts');
   const ua = await import('../../../web/src/lib/useApi.ts');
