@@ -28,4 +28,15 @@ export async function runPrDot85Tests(t: any) {
     const s = doc('web/src/modules/classes/BanGiaoPanel.tsx'), than = /function useLamMoiPhieuKhiDong\(\) \{[\s\S]*?\r?\n\}/.exec(s)![0];
     assert(/const lamMoiPhieu = .*'\/lenh-chuyen'.*'\/students'/.test(s), 'thiếu hồ sơ HV'); bang([(than.match(/lamMoiPhieu\(\)/g) ?? []).length, /invalidate\(/.test(than)], [2, false], 'cả hai lối');
   });
+  const { oKeTieuChi, donViDem }: any = await import('../../../shared/domain/index.ts');
+  check('85-4 · N607 ①: bốn tiêu chí gõ dở thì Enter sang ô trống kế; đủ bốn, chưa gõ gì, hoặc "-" thì Enter là nút chính', () => {
+    bang([oKeTieuChi(['6', '', '', ''], 0), oKeTieuChi(['6', '', '7', ''], 2), oKeTieuChi(['', '6', '6', '6'], 3), oKeTieuChi(['6', '6', '', '6'], 2), oKeTieuChi(['6', '', '', ''], -1)], [1, 3, 0, 2, 1], 'ô kế');
+    bang([oKeTieuChi(['6', '6', '6', '6'], 3), oKeTieuChi(['', '', '', ''], 0), oKeTieuChi(['-', '', '', ''], 0)], [null, null, null], 'nút chính');
+    assert(/oKeTieuChi\(vals/.test(doc('web/src/modules/fasttrack/HopNhapDiemHop.tsx')), 'hộp chấm chưa dùng');
+  });
+  check('85-5 · N607 ②: dòng Phối hợp SOS còn việc con cùng người giữ đếm hai việc và ghi "2 việc"', () => {
+    const con = { key: 'viec:1', studentId: 1, urgency: 'overdue', ownerId: 9, group: 'phoi_hop_sos' }, cha = { key: 'sos_cha:5', studentId: 1, urgency: 'normal', ownerId: 9, group: 'phoi_hop_sos', con: [con] };
+    bang([donViDem([cha]).length, donViDem([{ ...cha, con: [{ ...con, ownerId: 8 }] }]).length], [2, 1], 'số việc');
+    assert(/laChaSos\(it\) \? donViDem\(\[it\]\)\.length/.test(doc('web/src/modules/congViec/DanhSachViec.tsx')), 'dòng chưa ghi số việc');
+  });
 }

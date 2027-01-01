@@ -315,6 +315,11 @@ export const LOI_MOT_KIEU = t('Chỉ chọn một kiểu: 4 tiêu chí hoặc Ba
 /** Có chữ / số ở Band VÀ ở ít nhất một tiêu chí ("-" cũng là chữ). Một hàm cho web (chữ gõ) và máy chủ (số). */
 export const caHaiKieu = (tieuChi: readonly unknown[], band: unknown): boolean =>
   band != null && String(band).trim() !== '' && tieuChi.some((v) => v != null && String(v).trim() !== '');   // band-ok: chỉ kiểm có nhập, không in
+/** N607 ①: Enter ở ô thứ `i` (-1 = ô Band) khi bốn tiêu chí mới gõ dở → ô trống kế (vòng lại đầu; chỉ còn ô đang đứng thì ở lại). null = đủ bốn, chưa gõ gì, hoặc "-": Enter là nút chính. */
+export function oKeTieuChi(vals: readonly string[], i: number): number | null {
+  if (vals.some((v) => v.trim() === '-') || vals.every((v) => !v.trim())) return null;
+  return vals.map((_, k) => (i + 1 + k) % vals.length).find((j) => !vals[j].trim()) ?? null;
+}
 export function criteriaPatchFrom(vals: string[], cell: OCoDau, bandText = ''): {
   dash: boolean; preview: number | null; patch: PatchDiem | null; loi: string | null;
 } {

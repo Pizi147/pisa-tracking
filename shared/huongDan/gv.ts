@@ -639,7 +639,7 @@ export const HD_GV: HuongDan = {
       khongLam: [KHONG_XEP_MT],
       muc: [
         { id: 'pn-go', viec: 'nhap-diem', ten: 'Nhập điểm MT · Progress · Final',
-          buoc: ['<b>Lưu · bài tiếp ›</b> (Enter) sang bài còn thiếu kế.', 'HV vắng: gõ <b>-</b>.', 'Xong phần của bạn: <b>Lớp tiếp</b> / <b>Việc tiếp ›</b>.'] },
+          buoc: ['<b>Lưu · bài tiếp ›</b> (Enter) sang bài còn thiếu kế.', 'Writing, Speaking: Enter sang ô còn trống; đủ bốn ô thì lưu.', 'HV vắng: gõ <b>-</b>.', 'Xong phần của bạn: <b>Lớp tiếp</b> / <b>Việc tiếp ›</b>.'] },
       ],
     },
     {
