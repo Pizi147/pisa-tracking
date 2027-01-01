@@ -1,7 +1,7 @@
 import { db, ghiGop, tx } from '../db.ts';
 import {
   ATTEMPT_KIND_SHORT, MA_CHUONG_TRINH_MOI, MON_GOP, MT_TOI_DA, PERMISSIONS, QUYEN_SUY_RA_GV, RATIO_PASS_THRESHOLD, ROUTES as BUILTIN_ROUTES, ROUTE_NAME, docLichMt,
-  khoaMonNhap, laChuongTrinhGoc, SO_BAI_GOC, laNgay, lichMtGoc, lyDoCamVai, laMonRieng, maMonRieng, nhanBaiThuong, programmeOf, docBaiTest, dsBai, ghiBaiTest, hangLuot, type BaiTest,
+  khoaMonNhap, laChuongTrinhGoc, SO_BAI_GOC, laNgay, lichMtGoc, lyDoCamVai, laMonRieng, maMonRieng, nhanBaiThuong, programmeOf, docBaiTest, ghiBaiTest, hangLuot, type BaiTest,
 } from '../../../shared/domain/index.ts';
 import { createHash } from 'node:crypto';
 import { badRequest, canXacNhan, chuTuDo, forbidden, loi, notFound, nowIso } from '../util.ts';
@@ -14,7 +14,7 @@ import { demoToday } from '../demoConfig.ts';
 import { allProgrammes } from '../normal/regular.ts';
 import { loadBundle } from '../fasttrack/attempts.ts';
 import { attemptsNewestFirst, evaluateAttemptRow, hvSosHienTai } from '../worklist/danhGia.ts';
-import { apChoLopDangChay, chupLopChuaCo, kieuMoc, voiHoanTacCt, type CauHinhCt, type NhomO } from './apChuongTrinh.ts';
+import { anhCt, apChoLopDangChay, boMonHien, cauHinhCt, chuBai, chupLopChuaCo, khacAnhCt, kieuMoc, voiHoanTacCt, type CauHinhCt, type NhomO } from './apChuongTrinh.ts';
 
 /** QTV2-CAU-HINH (chủ SP 11/11: "chỉ vai Quản trị sửa, QL xem") — Quản lý XEM cấu hình (chương trình, lộ trình, chi nhánh); mọi đường sửa giữ `ADMIN_CONFIG`. */
 const xemCauHinh = (p: Principal, cau: string) => { if (!xemDuocBangQuyDoi(p)) throw forbidden(cau); };
@@ -78,7 +78,7 @@ export function saveRoute(p: Principal, input: {
     .run(name, input.note ?? null, input.seq ?? had.seq, status, lichMt, code);
   writeAudit({
     actorUserId: p.userId, action: 'route_updated',
-    entityType: 'routes', entityLabel: code, before: { lichMt: had.lich_mt }, after: { name, status, lichMt },
+    entityType: 'routes', entityLabel: code, before: { name: had.name, status: had.status, lichMt: had.lich_mt }, after: { name, status, lichMt },
   });
   return { ok: true };
 }
@@ -255,25 +255,25 @@ function luuChuongTrinh(p: Principal, input: Parameters<typeof saveProgramme>[1]
      * để danh sách không phải hỏi từng dòng. Sửa chương trình thì bỏ hết phần đã nhớ.
      */
     clearScoringModeCache();
+    const truoc = anhCt(conn, code);
     if (doiDai || doiMoc || chay) chupLopChuaCo(conn, code, cu);
     conn.prepare('UPDATE programmes SET name=?, weeks=?, scoring_mode=?, status=?, nguong_dat=?, lap_moi_tuan=?, bao_cao_ph_tu=?, bai_test=? WHERE code=?')
       .run(name, weeks, scoring, status, nguong, lap, bcPhTu, baiTest, code);
-    const monCu = doiMon ? boMonHien(conn, code) : null;
     const kqMon = doiMon ? apDoiMon(conn, p, code, doiMon, demoToday()) : null;
 
     if (weeks !== null && !khongTest) ghiMoc(conn, code, bai);
     const lopAp = chay ? apChoLopDangChay(conn, p, code, moi, nhom) : 0;
 
-    writeAudit({
-      actorUserId: p.userId, action: 'programme_updated',
-      entityType: 'programmes', entityLabel: code,
-      before: { nguongDat: had.nguong_dat, lapMoiTuan: had.lap_moi_tuan, ...(doiDai ? { weeks: had.weeks } : {}), ...(doiMoc && cu.bai.length ? { bai: chuBai(cu.bai) } : {}), ...(cu.tenLap ? { tenLap: cu.tenLap } : {}), ...(bcPhTu !== (had.bao_cao_ph_tu ?? null) ? { baoCaoPhTu: had.bao_cao_ph_tu ?? null } : {}), ...(kqMon ? { mon: monCu } : {}) },
-      after: { name, weeks, scoring, status, nguongDat: nguong, lapMoiTuan: lap, ...(doiMoc && bai.length ? { bai: chuBai(bai) } : {}), ...(tenLap ? { tenLap } : {}), ...(nhom.size ? { apCho: chay ? `Cả ${lopAp} lớp đang chạy` : 'Lớp mở sau' } : {}), ...(bcPhTu !== (had.bao_cao_ph_tu ?? null) ? { baoCaoPhTu: bcPhTu } : {}),
-        ...(kqMon ? { mon: doiMon, lopDangChay: kqMon.lopDangChay, luotDoi: kqMon.luotDoi, luotGiu: kqMon.luotGiu, lopChonLaiGv: kqMon.lopChonLaiGv } : {}) },
-    });
+    ghiSuaCt(conn, p, code, truoc, { ...(nhom.size ? { apCho: chay ? `Cả ${lopAp} lớp đang chạy` : 'Lớp mở sau' } : {}),
+      ...(kqMon ? { lopDangChay: kqMon.lopDangChay, luotDoi: kqMon.luotDoi, luotGiu: kqMon.luotGiu, lopChonLaiGv: kqMon.lopChonLaiGv } : {}) });
     return { ok: true as const, ...(chay ? { lop: lopAp } : {}) };
   };
   return doiMon ? tx(luu) : ghiGop(() => tx(() => voiHoanTacCt(db(), p, code, chay, luu)));   // Môn: Hoàn tác bằng lưu lại bộ cũ như trước
+}
+/** Đợt 81c (N598): nhật ký một lần sửa chương trình chỉ giữ ô thật sự đổi; `kem` = áp cho lớp nào, số bài đổi môn. */
+function ghiSuaCt(conn: any, p: Principal, code: string, truoc: ReturnType<typeof anhCt>, kem: Record<string, unknown>) {
+  const { before, after } = khacAnhCt(truoc, anhCt(conn, code));
+  writeAudit({ actorUserId: p.userId, action: 'programme_updated', entityType: 'programmes', entityLabel: code, before, after: { ...after, ...kem } });
 }
 function kiemNguong(v: unknown): number {
   const pt = Number(v);
@@ -309,12 +309,6 @@ function kieuMocVao(i: Parameters<typeof saveProgramme>[1], cu: ReturnType<typeo
   if (i.lapMoiTuan === 0) return 'khong';
   if (i.lapMoiTuan != null) return 'lap';
   return i.weeks != null && (cu !== 'khong' || i.bai != null || i.finalWeek != null || i.lapMoiTuan === null) ? 'tuan' : cu;
-}
-/** Cấu hình đang có của một chương trình (dòng `programmes`). */
-function cauHinhCt(conn: any, had: any): CauHinhCt {
-  const moc = new Map((conn.prepare('SELECT kind, study_week FROM programme_checkpoints WHERE programme_code = ?').all(had.code) as any[]).map((r) => [r.kind as string, r.study_week as number]));
-  const bt = docBaiTest(had.bai_test), tuan = kieuMoc(had.lap_moi_tuan) === 'tuan' && had.weeks;
-  return { weeks: had.weeks ?? null, lap: had.lap_moi_tuan ?? null, nguong: had.nguong_dat ?? null, bai: tuan ? dsBai(bt, moc.get('progress'), moc.get('final') ?? had.weeks) : [], tenLap: bt.lap };
 }
 /** Số bài đã dùng ở bản chụp của các lớp (kể cả bài đã bỏ): bài mới không lấy lại số cũ, không thì điểm cũ đọc ra tên bài mới. */
 const soBaiDaDung = (conn: any, code: string): Set<number> => new Set((conn.prepare('SELECT DISTINCT bai_test FROM classes WHERE programme_code = ? AND bai_test IS NOT NULL').all(code) as any[])
@@ -355,8 +349,6 @@ function hoiDoiMon(conn: any, code: string, mon: readonly string[]): void {
   if (kh.lopChonLaiGv) canXacNhan(CAU_DOI_MON_PC, { n: kh.lopDangChay, m: kh.luotDoi, k: kh.lopChonLaiGv }, NUT_DOI_MON);
   else canXacNhan(CAU_DOI_MON, { n: kh.lopDangChay, m: kh.luotDoi }, NUT_DOI_MON);
 }
-const boMonHien = (conn: any, code: string): string[] =>
-  (conn.prepare('SELECT skill FROM programme_skills WHERE programme_code = ? ORDER BY seq, skill').all(code) as any[]).map((x) => x.skill as string);
 /** MON-CT-1311: lý do Môn của chương trình này KHOÁ (null = sửa được). Một chỗ cho máy chủ + `listProgrammes` (web ghi lý do tại ô). */
 export function lyDoKhoaMon(code: string, scoring: string): string | null {
   if (scoring !== 'ratio') return 'Fast Track giữ L · R · W1 · W2 · S.';
@@ -447,7 +439,6 @@ function baiCuaCt(conn: any, r: any): { bai?: BaiTest[]; tenLap?: string } {
   const tuan = (k: string) => (conn.prepare('SELECT study_week w FROM programme_checkpoints WHERE programme_code = ? AND kind = ?').get(r.code, k) as any)?.w;
   return { ...(bai.length ? { bai: bai.map((b) => (b.k === 'checkpoint' ? b : { ...b, tuan: tuan(b.k) })) } : {}), ...(lap ? { tenLap: lap } : {}) };
 }
-const chuBai = (bai: readonly BaiTest[]): string => bai.map((b) => `${b.ten} tuần ${b.tuan}`).join(', ');
 function ghiMon(conn: any, code: string, mon: readonly string[]) {
   conn.prepare('DELETE FROM programme_skills WHERE programme_code = ?').run(code);
   mon.forEach((k, i) => conn.prepare('INSERT INTO programme_skills (programme_code, skill, seq) VALUES (?,?,?)').run(code, k, i));
@@ -499,11 +490,11 @@ function taoChuongTrinh(p: Principal, code: string, input: Parameters<typeof sav
   }
   const bcPhTu = kiemBaoCaoPh(input.baoCaoPh, khongTest, had);
   const status = input.status === 'inactive' ? 'inactive' : 'active';
-  const baiTruoc = had && baiCuaCt(conn, had).bai;
   const doiMon = coLop && mon.join() !== boMonHien(conn, code).join() ? mon : null;
   if (doiMon) hoiDoiMon(conn, code, doiMon);
   const luu = () => {
     clearScoringModeCache();
+    const truoc = had && anhCt(conn, code);
     if (coLop) chupLopChuaCo(conn, code, cu!);
     if (had) {
       conn.prepare('UPDATE programmes SET name=?, weeks=?, nguong_dat=?, lap_moi_tuan=?, bao_cao_ph_tu=?, status=?, bai_test=? WHERE code=?')
@@ -515,9 +506,8 @@ function taoChuongTrinh(p: Principal, code: string, input: Parameters<typeof sav
     }
     if (!coLop) ghiMon(conn, code, mon); else if (doiMon) apDoiMon(conn, p, code, doiMon, demoToday());
     for (const [k, w] of moc) conn.prepare('INSERT INTO programme_checkpoints (programme_code, kind, study_week) VALUES (?,?,?)').run(code, k, w);
-    writeAudit({ actorUserId: p.userId, action: had ? 'programme_updated' : 'programme_created', entityType: 'programmes', entityLabel: code,
-      ...(had ? { before: { ...(baiTruoc ? { bai: chuBai(baiTruoc) } : {}), weeks: had.weeks, nguongDat: had.nguong_dat, lapMoiTuan: had.lap_moi_tuan, ...(bcPhTu !== (had.bao_cao_ph_tu ?? null) ? { baoCaoPhTu: had.bao_cao_ph_tu ?? null } : {}) } } : {}),
-      after: { name, mon, weeks, lapMoiTuan: lap, nguongDat: khongTest ? 0 : pt, status, ...(bai ? { bai: chuBai(bai) } : {}), ...(tenLap ? { tenLap } : {}), ...(coLop ? { apCho: 'Lớp mở sau' } : {}), ...(bcPhTu !== (had?.bao_cao_ph_tu ?? null) ? { baoCaoPhTu: bcPhTu } : {}) } });
+    if (had) ghiSuaCt(conn, p, code, truoc!, coLop ? { apCho: 'Lớp mở sau' } : {});
+    else writeAudit({ actorUserId: p.userId, action: 'programme_created', entityType: 'programmes', entityLabel: code, after: anhCt(conn, code) });
     return { ok: true as const };
   };
   return tx(() => (coLop && !doiMon ? voiHoanTacCt(conn, p, code, false, luu) : luu()));

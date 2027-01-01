@@ -73,10 +73,10 @@ const RONG: Partial<Record<CotNhap, number>> = {
   /* Đợt 12: Grammar 68 (cụt chữ "Gramma"), Tuần bắt đầu 126 (cụt "W4 DE"), Target / Dự kiến thi 82 — bớt Email, Họ tên, Ngày sinh, Lộ trình; tổng giữ nguyên. */
   /* Đợt 17: Lộ trình 78 (cụt "Khác") — bớt Email 88 → 80, TVV 122 → 120 (dưới đó cụt "Chọn"); tổng giữ nguyên. */
   fullName: 86, dob: 158, email: 80, baselineScore: 54, entryListening: 40, entryReading: 40, entryWriting1: 40, entryWriting2: 40, entryWriting: 40,
-  entrySpeaking: 40, entryGrammar: 68, target: 82, examDate: 82, daThiToiMt: 56, soMt: 56, startWeek: 126, route: 78, phone: 118,   // OV-9: Target 76 cho "6.5 KCK"
+  entrySpeaking: 40, entryGrammar: 68, target: 82, examDate: 82, daThiToiMt: 56, soMt: 56, startWeek: 126, route: 78, phone: 128,   // OV-9: Target 76 cho "6.5 KCK"
 };
 /** Sau khi dán (mẫu v80): ô band 41, cột ngày có nút lịch nằm trong ô. */
-const RONG_PHANG: Partial<Record<CotNhap, number>> = { dob: 120, baselineScore: 58, entryGrammar: 76, target: 86, examDate: 94, daThiToiMt: 66, soMt: 56, startWeek: 104, route: 70, phone: 118 };
+const RONG_PHANG: Partial<Record<CotNhap, number>> = { dob: 120, baselineScore: 58, entryGrammar: 76, target: 86, examDate: 94, daThiToiMt: 66, soMt: 56, startWeek: 104, route: 70, phone: 128 };
 const BAND = new Set<CotNhap>(['entryListening', 'entryReading', 'entryWriting1', 'entryWriting2', 'entryWriting', 'entrySpeaking']);
 const DEM_TH = '!px-1.5';
 const GOI_Y_COT: Partial<Record<CotNhap, string>> = {
@@ -545,11 +545,10 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                               <input
                                 onMouseEnter={(e) => moBong(i, c.key, e.currentTarget)} onFocus={(e) => moBong(i, c.key, e.currentTarget)}
                                 onMouseLeave={(e) => { if (document.activeElement !== e.currentTarget) dongBong(i, c.key); }}
-                                className={`field${BAND.has(c.key) ? ' !px-1 text-center tabular-nums' : c.so ? ' text-right tabular-nums' : ''}${c.key === 'email' ? ' placeholder:font-bold placeholder:text-late' : ''}${vien}`}
+                                className={`field${BAND.has(c.key) ? ' !px-1 text-center tabular-nums' : c.so ? ' text-right tabular-nums' : ''}${vien}`}
                                 value={String(r[c.key] ?? '')}
                                 type={c.key === 'email' ? 'email' : c.key === 'phone' ? 'tel' : 'text'}
                                 inputMode={c.key === 'target' ? undefined : c.so ? 'decimal' : c.key === 'email' ? 'email' : undefined}
-                                placeholder={c.key === 'email' && !dongTrong(r) ? t('Thiếu') : undefined}
                                 autoComplete="off"
                                 maxLength={c.key === 'entryGrammar' ? 20 : c.key === 'phone' ? LIEN_HE_TOI_DA.sdt : undefined}
                                 title={title}

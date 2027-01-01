@@ -18,7 +18,7 @@ import { DS_JSON, db, docKhiMo, docNho, docTruocGhi, docTruocSauCong, tx } from 
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import type { LoaiNhanTin } from '../classes/lienPhongBan.ts';
 import { chuHeThong, PERMISSIONS, TASK_PROGRESS_LABEL, laMeetingCx, laViecTvvBaoPh, tenHop, loaiBaoPh, nguonBaoPh, type TaskProgress, duongHoSoHocVien, hanBaoPhHieuLuc, ngayNgan, hanPhanMeeting, hanPhoiHop, ngayTheoGioVN, nhanLoaiXuLy, nhomChuyenLopCua, anQuaHan30, quaHanBaoPh, tenViec, laChoXuLy, hanThucHienTuMoc, nhanDotNgan } from '../../../shared/domain/index.ts';
-import { boVaiBpxl, can, laTvvCuaEm, laVaiThat, loadPrincipal, napTruocPhamVi, phanCongDangHoatDong, type Principal } from '../permissions.ts';
+import { bangLop, boVaiBpxl, can, laTvvCuaEm, laVaiThat, loadPrincipal, napTruocPhamVi, phanCongDangHoatDong, type Principal } from '../permissions.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, isIsoDate, loi, notFound, nowIso } from '../util.ts';
 import { demoToday, gioNay, nowNghiepVu } from '../demoConfig.ts';
 import { datGioHan, gioHan, gioHanLo, gioMoiCua, hanKemGio, hanTin } from './hanGio.ts';
@@ -3199,8 +3199,9 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
     /* Đợt 39a-3 (N493): lớp cũ / môn đổi, không tuần vào (tuần của từng HV ở panel) — chữ dòng do `tenViecDu`. */
     const d = JSON.parse(r.ten) as { mon?: string[]; hv?: string[]; cu?: (string | null)[] };
     const mon = [...new Set(d.mon ?? [])], cu = (d.cu ?? []).filter((x): x is string => !!x).sort();
-    const ct = r.kind === 'doi_gv' ? mon.map((k) => (k === 'gvcn' ? 'GVCN' : tenMon(null, k))).join(', ') : cu.length ? `từ ${cu.join(', ')}` : null;
-    const kn = kyHieuKyNang(null, ...mon.filter((k) => k !== 'gvcn'));
+    const ctLop = bangLop().get(r.bl)?.ct ?? null;   // Đợt 81c: FOU ghi G+V, P
+    const ct = r.kind === 'doi_gv' ? mon.map((k) => (k === 'gvcn' ? 'GVCN' : tenMon(ctLop, k))).join(', ') : cu.length ? `từ ${cu.join(', ')}` : null;
+    const kn = kyHieuKyNang(ctLop, ...mon.filter((k) => k !== 'gvcn'));
     return { ...chung, studentId: null, studentName: `${ten} · ${r.nhan}`, classId: r.bl, classCode: r.nhan, cn: r.pb ?? null, key: `nhan_tin:${r.id}`, group: 'nhan_tin',
       urgency: urgencyOf(han, today), count: r.so_lan, contextLabel: [ten, ct].filter(Boolean).join(' · '),
       reason: 'Xem thông tin để xếp lịch rồi bấm Xác nhận đã nhận', tieuDe: `${TEN_VIEC_NHAN_TIN[r.kind as LoaiNhanTin]} · ${r.nhan}`, phu: ten, actionLabel: 'Xác nhận',

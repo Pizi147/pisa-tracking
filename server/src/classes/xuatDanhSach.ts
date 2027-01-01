@@ -11,7 +11,7 @@
 import { db, theoLo } from '../db.ts';
 import {
   MAU_XUAT_DS, PERMISSIONS, vaiXemHocVien, ketLuanHienTai, bangThongTinXuatDs, bangXuatDanhSach, chuTep, chuoiLop, cotXuatDs, ketQuaLuot, tuanNam, nhanLichThi, trangThaiLichThi,
-  type HvXuatDs, type MauXuatDs, soTenViet, tenMonNgan } from '../../../shared/domain/index.ts';
+  type HvXuatDs, type MauXuatDs, soTenViet, kyHieuKyNang } from '../../../shared/domain/index.ts';
 import { gioVn } from '../../../shared/domain/xuatMt.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -30,7 +30,6 @@ import { lopCuaLuot, sosCuaLuot, tomTatCase } from './hocVienSos.ts';
 
 const TOI_DA = 5000;
 const KET_LUAN_NHAN: Record<string, string> = { 'giu-thang': 'Giữ tháng', 'chot-ngay': 'Chốt ngày', 'chuyen-thang': 'Chuyển tháng', 'can-xac-nhan': 'Chưa kết luận' };
-const KY_HIEU: Record<string, string> = { listening: 'L', reading: 'R', writing: 'W', writing1: 'W', writing2: 'W', speaking: 'S' };
 
 export function xuatDanhSach(
   p: Principal, i: { ids: number[]; mau: unknown; cot: unknown; boLoc: unknown; pham: unknown; xemTruoc: boolean; sos?: unknown },
@@ -49,7 +48,7 @@ export function xuatDanhSach(
 
   /* Em + lớp đang học (đủ lớp, theo thứ tự vào lớp) + lộ trình đang chạy. */
   const hs = new Map<number, any>();
-  const lopHienTai = new Map<number, { code: string; coSo: string | null; branchId: number | null; classId: number; dang: boolean }[]>();
+  const lopHienTai = new Map<number, { code: string; coSo: string | null; branchId: number | null; classId: number; ct: string | null; dang: boolean }[]>();
   theoLo(ids, (lo, ph) => {
     for (const s of conn.prepare(
       `SELECT s.id, s.full_name, s.email, cy.id AS cycle_id, cy.target_score, cy.baseline_attempt_id, cy.baseline_score, cy.baseline_listening, cy.baseline_reading,
@@ -58,10 +57,10 @@ export function xuatDanhSach(
          FROM students s LEFT JOIN learning_cycles cy ON cy.student_id = s.id AND cy.status = 'active'
          LEFT JOIN report_periods rp ON rp.id = cy.exam_period_id LEFT JOIN users gu ON gu.id = cy.lich_thi_ghi_chu_boi WHERE s.id IN (${ph})`).all(...lo) as any[]) hs.set(s.id, s);
     for (const e of conn.prepare(
-      `SELECT e.student_id, e.status, c.id AS class_id, c.code, c.branch_id, b.name AS co_so FROM enrollments e JOIN classes c ON c.id = e.class_id
+      `SELECT e.student_id, e.status, c.id AS class_id, c.code, c.branch_id, c.programme_code AS ct, b.name AS co_so FROM enrollments e JOIN classes c ON c.id = e.class_id
          LEFT JOIN branches b ON b.id = c.branch_id WHERE e.student_id IN (${ph}) AND e.status IN ('active', 'completed') ORDER BY e.id`).all(...lo) as any[]) {
       const d = lopHienTai.get(e.student_id) ?? [];
-      const x = { code: e.code, coSo: e.co_so, branchId: e.branch_id, classId: e.class_id, dang: e.status === 'active' };
+      const x = { code: e.code, coSo: e.co_so, branchId: e.branch_id, classId: e.class_id, ct: e.ct, dang: e.status === 'active' };
       /* Có lớp đang học thì chỉ lấy các lớp đang học; em đã kết thúc thì lấy lớp cuối. */
       lopHienTai.set(e.student_id, x.dang ? [...d.filter((y) => y.dang), x] : d.some((y) => y.dang) ? d : [x]);
     }
@@ -145,7 +144,7 @@ export function xuatDanhSach(
     const tuan = a && bundle
       ? (bundle.skillRows.get(a.id) ?? []).filter((x: any) => x.required && x.week_start).map((x: any) => String(x.week_start).slice(0, 10)).sort()[0] ?? null : null;
     const sc = sosCua.get(id);
-    const k = (sc?.kyNang ?? []).map((x) => KY_HIEU[x] ?? tenMonNgan(null, x));
+    const k = kyHieuKyNang(ds[0]?.ct, ...(sc?.kyNang ?? []));
     const luu = luuTuCot(s);
     const plan = examPlanOf(s);
     const target = s?.target_score != null ? `${fmtBand(s.target_score)}${s.khong_cam_ket ? ' KCK' : ''}` : s?.khong_cam_ket ? 'KCK' : null;

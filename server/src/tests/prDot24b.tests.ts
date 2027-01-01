@@ -16,7 +16,7 @@ export async function runPrDot24bTests(t: any) {
     assert(/if \(!duyet && viecGiao\.length && daHoi\.current\?\.viec !== viec\) \{[^\n]*\n\s*hop\.mo\(/.test(s), 'hộp chỉ mở khi KHÔNG phải duyệt');
     const kh = s.slice(s.indexOf('function SeGiao('), s.indexOf('export type DuyetDeXuat'));
     assert(/xepViecSeGiao\(/.test(kh) && /nguoiNhan\(/.test(kh), 'bảng vẽ từ danh sách việc thật (cùng thứ tự, cùng cách ghi tên với hộp)');
-    assert(/<SeGiao thuc=\{!!duyet\}/.test(s), 'chỉ panel duyệt đổi; panel tự quyết giữ bảng cũ + hộp');
+    assert(!/<SeGiao thuc=/.test(s), 'Đợt 81c: mọi panel một bảng, cùng nguồn với hộp');
   });
 
   check('24B-⑦ · Nút đếm giây của hai hộp giao việc ghi "· 5s", không "(5)"', () => {
