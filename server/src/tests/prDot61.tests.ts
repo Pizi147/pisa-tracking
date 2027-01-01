@@ -242,6 +242,7 @@ export async function runPrDot61Tests(t: YThucTestKit) {
     bang(doc(() => board.bangYThucLop(HEAD, lop)).em?.find((e: any) => e.id === sid)?.xuLyGanNhat?.nhan ?? KN, KN, 'bảng lớp');
     const e = doc(() => trangThaiYThuc([sid], TODAY)).get(sid);
     bang(e.bac, 2, 'bậc giữ nguyên');
+    bang(e.viPham.get(x.ids[0]).nhan, `Đã xử lý · ${KN}`, 'nhãn của từng vi phạm (Đợt 80a câu 14)');
     chay('SAVEPOINT bs'); chay("UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE id = ?", v.id);
     const them = ghiVp('Đi muộn');
     goi(HEAD, () => bao.boSungBaoPh(one('SELECT * FROM discipline_measures WHERE id = ?', x.id), [them], [x.ids[0]], 1));

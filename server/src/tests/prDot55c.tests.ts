@@ -275,7 +275,7 @@ export async function runPrDot55cTests(t: { check: any; assert: any; conn: any; 
     assert(khoi(pTvv(), 'bao_ph', viecTvv(b.sid)[0].id).viecChinh.bac === 'Không nâng bậc VP', 'nhãn bậc đầu khung không cãi câu "không report"');
     const c = emVp(1, 2), mc = xu.deXuat(P.mbManager, c.sid, { kind: 'report_2', violationIds: c.ids, note: 'Giữ bậc, đã trao đổi' }); xoaNho(); xu.guiDeXuat(P.mbManager, mc.id); xoaNho();
     const itC = moiCho(viecTvv(c.sid)[0].id, 'Head áp thẳng', KN);
-    for (const x of [itA, itB, itC]) assert(d.tenViecDu(x).nhat === 'Chỉ nhắc nhở', `dòng dưới: ${d.chuDuTen(d.tenViecDu(x))}`);
+    for (const x of [itA, itB, itC]) assert(d.tenViecDu(x).nhat === 'Không nâng bậc VP', `dòng dưới: ${d.chuDuTen(d.tenViecDu(x))}`);
   }));
   check('Đ55c-7c · SOS: câu ở khung việc, danh sách, Tuyến; Mô tả việc chính dòng TVV nói báo điểm và đang hỗ trợ; Mô tả việc chính vi phạm theo cách xử lý đã chọn', thu(() => {
     const v = one(`SELECT v.id, v.student_id sid, a.id luot, a.attempt_no no FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id AND x.kind = 'talk_family' JOIN assessment_attempts a ON a.id = x.attempt_id JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND s.archived_at IS NULL AND s.branch_id = ? ORDER BY v.id`, MB);

@@ -11037,6 +11037,8 @@ await bocTep('prDot79b', await import('./prDot79b.tests.ts')).runPrDot79bTests({
 await bocTep('prDot78a', await import('./prDot78a.tests.ts')).runPrDot78aTests({ check, checkAsync, assert } as any);
 /* Đợt 79a: sửa lỗi bấm thử nhóm Công việc. */
 await bocTep('prDot79a', await import('./prDot79a.tests.ts')).runPrDot79aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 80a: Công việc, nút Nhắc việc, tuyến, vi phạm (N596). */
+await bocTep('prDot80a', await import('./prDot80a.tests.ts')).runPrDot80aTests({ check, checkAsync, assert, conn, P, TODAY } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

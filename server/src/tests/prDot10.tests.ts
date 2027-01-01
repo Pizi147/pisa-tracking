@@ -314,7 +314,7 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
   console.log('\nĐỢT 10 — khung Nhắc việc');
   const NV = (key: string, o: Record<string, unknown> = {}) => ({ key, studentId: null, urgency: 'normal', mine: true, group: 'cause', due: '2026-12-22', ...o });
   const NAY = '2026-12-22', khoaNv = (x: any[]) => x.map((y) => y.key).join(',');
-  check('Dot10-3a · Nhắc việc chia Hôm nay · Muộn · Sắp tới: ngày thứ 7 vào, thứ 8 không; Khẩn / bị trả lại hạn xa hoặc không hạn vẫn vào; qua giờ = Muộn; số nút = Hôm nay + Muộn', () => {
+  check('Dot10-3a · Nhắc việc chia Hôm nay · Muộn · Sắp tới: ngày thứ 7 vào, thứ 8 không; Khẩn / bị trả lại hạn xa hoặc không hạn vẫn vào; qua giờ = Muộn; số nút = số ở menu (N148)', () => {
     const ds = [
       NV('muon', { urgency: 'overdue', due: '2026-12-19' }), NV('nay', { urgency: 'today' }),
       NV('nay-18h', { urgency: 'today', gio: '18:00' }), NV('nay-qua-gio', { urgency: 'today', gio: '14:00' }),
@@ -323,7 +323,7 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
       NV('tam-dung', { due: '2026-12-20', choGvSua: true }), NV('nguoi-khac', { mine: false, urgency: 'overdue', due: '2026-12-19' }), NV('cham|cc', { urgency: 'overdue', due: '2026-12-19' }),
     ];
     const k = d.chiaNhacViec(ds, NAY, '15:00');
-    bang([khoaNv(k.nay), khoaNv(k.muon), khoaNv(k.toi), k.n], ['nay-18h,nay', 'khan-muon,muon,nay-qua-gio', 'mai,thu-7,khan-xa,tra-lai', 5], 'chia');
+    bang([khoaNv(k.nay), khoaNv(k.muon), khoaNv(k.toi), k.n], ['nay-18h,nay', 'khan-muon,muon,nay-qua-gio', 'mai,thu-7,khan-xa,tra-lai', 6], 'chia');   // Đợt 80a: số nút = số ở menu (quá hạn + còn tối đa 2 ngày), thêm "mai"
     bang(d.chiaNhacViec(ds, NAY, '14:00').muon.length, 2, 'đúng giờ chưa muộn');
     bang([d.chiaNhacViec([], NAY, '00:00').n, d.chiaNhacViec([], NAY, '00:00').toi.length], [0, 0], 'rỗng');
   });

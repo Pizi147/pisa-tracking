@@ -4,7 +4,7 @@
  * Việc gấp nằm ở Nhắc việc (`chiaNhacViec`). `gomViecChuong` / `gomViecTheoTab` còn là phép đối chiếu "một số mọi nơi" của badge / Công việc.
  */
 import { dich, t } from '../i18n/index.ts';
-import { donViDem, dongNhinThay, laDuyetHanVh, laGanHan, laKhan, tabCuaViec, nhanTabCv, TAB_CV, type DongDem } from './tongQuan.ts';
+import { demDongViec, donViDem, dongNhinThay, laDuyetHanVh, laGanHan, laKhan, tabCuaViec, nhanTabCv, TAB_CV, type DongDem } from './tongQuan.ts';
 import { gopDeHien, laChaSos, laViecChamCheo, type ViecGopDuoc } from './gopViec.ts';
 import { ngayTheoGioVN } from './display.ts';
 import { mondayOfDate } from './week.ts';
@@ -118,7 +118,7 @@ export function chiaNhacViec<T extends DongNhacViec>(dong: readonly T[], homNay:
     else if ((!!d.due && d.due > homNay && d.due <= tuan) || laKhan(d) || laBiTraLai(d)) ra.toi.push(d);
   }
   for (const m of MUC_NHAC_VIEC) xepNhacViec(ra[m]);
-  return { ...ra, n: demNhacViec('nay', ra.nay) + demNhacViec('muon', ra.muon) };
+  return { ...ra, n: demDongViec(dongCuaToi(dong), homNay).canLamNgay };   // Đợt 80a câu 1 (N148): số trên nút = số ở menu Công việc (`demSo` máy chủ)
 }
 /** Tên nhóm trong khung = tên loại việc; Trao đổi với PH ghi rõ về việc gì (`loaiBaoPh`). */
 const TEN_BAO_PH: Record<LoaiBaoPh, string> = {

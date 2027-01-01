@@ -7,7 +7,7 @@ import { MOI_MY_WORK_MS, dangGanDuong, henTaiLaiKhiCu, onHetPhien, onLoiTaiLai, 
 import { duongTongQuanV5, vaiTongQuan } from './modules/worklist/duongTongQuan.ts';
 import { useChiNhanhMacDinh } from './ui/chiNhanhMacDinh.ts';
 import { khungDaNho } from './ui/CongTacKhung.tsx';
-import { onInvalidate, xaGop } from './lib/api.ts';
+import { invalidate, onInvalidate, xaGop } from './lib/api.ts';
 import { ChanRoiNhapGoc } from './ui/chanRoiNhap.tsx';
 import { useBanPhim } from './ui/banPhim.ts';
 import { LA_BAN_CHINH } from './lib/banChinh.ts';
@@ -299,6 +299,7 @@ export default function App() {
     if (p === null) henViec.ngay();
     else if ('/my-work'.startsWith(p)) { if (duongViecRef.current && dangGanDuong(duongViecRef.current)) henViec.cuKhiRoi(); else henViec.cu(); }
   }), [henViec]);
+  const [taiViecNgay] = useState(() => () => { invalidate('/my-work'); henViec.ngay(); });   // Đợt 80a câu 4
   useEffect(() => () => henViec.huy(), [henViec]);
   useEffect(() => { henViec.doiTrang(); }, [location.pathname, henViec]);
   useGhiNguon();   // PR-OV5b: nguồn của nút "‹ Quay lại" ở mọi hồ sơ
@@ -379,7 +380,7 @@ export default function App() {
   /* Bản mới đã về (của badge hay của trang) → hết cũ, bỏ hẹn 60 s, mốc 60 s tính lại từ đây. */
   useEffect(() => { henViec.coBan(); }, [viecGv, henViec]);
   /* K2-14 (PR-20a): việc vừa làm trong panel trừ ngay tại máy (cùng `demDongViec` như máy chủ `demSo`) — badge · Nhắc việc · ô Việc của tôi một số, không GET lại. */
-  const sauLam = useViecSauLam(viecGv as { summary: SoViecCuaToi; dong?: WorkItem[] } | undefined);
+  const sauLam = useViecSauLam(viecGv as { summary: SoViecCuaToi; dong?: WorkItem[] } | undefined, taiViecNgay);
   useNhacGioHan(sauLam.dong, session);   // Đợt 23 (N397): việc của mình còn 1 giờ → tin "Sắp tới giờ hạn"
   const gv = viecGv ? { n: sauLam.summary?.canLamNgay ?? 0, quaHan: sauLam.summary?.viecQuaHan ?? 0 } : null;
   const so: SoBadge = gv?.n ? { n: gv.n, quaHan: gv.quaHan > 0, sr: t('{n} việc cần làm ngay', { n: gv.n }) + (gv.quaHan ? t(', {n} quá hạn', { n: gv.quaHan }) : '') } : null;
