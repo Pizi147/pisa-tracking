@@ -16,7 +16,7 @@ export function PhieuTaiCho() {
   const that = useLocation(), navigate = useNavigate(), [thamSo] = useSearchParams();
   const [, loai, so] = that.pathname.split('/'), id = Number(so), st = that.state as { ds?: unknown; goc?: number; loaiDs?: string };
   const goc = st.goc ?? id, loaiDs = st.loaiDs ?? loai, ds = docNguCanhDs(st.ds, 'luot', goc), ben = ds && keBen(ds.ids, goc);
-  const sang = (j: number | null | undefined) => (j ? (kn?: string) => navigate({ pathname: `/${loaiDs}/${j}`, search: kn ? `?kn=${kn}` : '' }, { replace: true, state: { ds } }) : null);
+  const sang = (j: number | null | undefined) => (j ? (kn?: string) => navigate({ pathname: `/${loaiDs}/${j}`, search: kn ? `?kn=${encodeURIComponent(kn)}` : '' }, { replace: true, state: { ds } }) : null);
   const dong = () => navigate(-docPhieu(that)!.sau);
   const [tenCha] = useState(tenPanelDangMo);
 

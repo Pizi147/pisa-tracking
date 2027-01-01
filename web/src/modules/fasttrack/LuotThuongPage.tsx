@@ -454,7 +454,7 @@ function DongMon({ trongPanel, d, k, homNay, chiDoc, hep, luu, mo, thaoTac, case
           <span className="inline-flex flex-col items-end gap-0.5 md:items-start">
             <span className="inline-flex flex-wrap items-center gap-1">
               {hep && dauO}
-              {dung && !(s.huyQuaHan && canEdit) ? <OTrong /> : (
+              {(dung && !(s.huyQuaHan && canEdit)) || (trongPanel && cell.diem === null && !cell.dau && (!canEdit || chiDoc)) ? <OTrong /> : (
                 <ODiemThuong lon={hep} tongLaySan cell={cell} tongCot={null} canEdit={canEdit && !chiDoc} tenMon={ten} tenHv={r.studentName}
                   onSave={(p, o) => luu.luu(k, p, o)} onDau={(bat, ht, mo) => luu.dau(k, bat, ht, mo)} onLoiNhap={(x) => luu.loiNhap(k, x)} />
               )}
