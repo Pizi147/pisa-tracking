@@ -182,7 +182,7 @@ export function KhoiHocTiep({ bt, v, onChange, loTrinh, bamLuu, disabled, nen = 
 }
 
 /** Ô nhập, xem trước và lưu của Lộ trình mới. Hai chỗ vẽ: `PanelLoTrinhMoi` (panel Công việc) và khung Thi thật ở Hồ sơ HV (N373), một bộ luật. */
-export function useLoTrinhMoi({ bt, hocVien, onSaved, mo = true, napLop = false }: { bt: TrangThaiBuocTiep; hocVien: { id: number; ten: string } | null; onSaved: (x: DaLuuPanel, /** Số việc vừa giao từ hộp. */ soViec: number, /** 43c: việc chính vừa giao. */ viecSinh?: ViecSinh[]) => void;
+export function useLoTrinhMoi({ bt, hocVien, onSaved, mo = true, napLop = false }: { bt: TrangThaiBuocTiep; hocVien: { id: number; ten: string } | null; onSaved: (x: DaLuuPanel & { /** Lưu y cũ: không có gì để Hoàn tác. */ khongDoi?: boolean }, /** Số việc vừa giao từ hộp. */ soViec: number, /** 43c: việc chính vừa giao. */ viecSinh?: ViecSinh[]) => void;
   /** false = chưa chọn "Lộ trình mới": chưa gọi xem trước. */ mo?: boolean; /** Ô Lớp là một danh sách (panel Thi thật): nạp lớp cùng lúc mở form. */ napLop?: boolean }) {
   const { homNay } = useNgayNghiepVu();
   const hn = homNay ?? '';
@@ -247,7 +247,7 @@ export function useLoTrinhMoi({ bt, hocVien, onSaved, mo = true, napLop = false 
     }
     setTt('dang'); setLoi(null);
     try {
-      const kq = await api.post<{ dao?: number; viecSinh?: ViecSinh[] }>(`/cycles/${bt.cycleId}/buoc-tiep`, {
+      const kq = await api.post<{ dao?: number; viecSinh?: ViecSinh[]; khongDoi?: boolean }>(`/cycles/${bt.cycleId}/buoc-tiep`, {
         chon: 'lo_trinh_moi', route: r, batDau, ...(khac ? { routeTen: ten.trim(), boTarget } : {}), ...(lopKhac && lopMoiId ? { lopMoiId } : {}), ...(tgMoi ? { mucTieu: tgMoi } : {}),
         ...(mon !== undefined ? { monDangKy: mon } : {}), ...(thi ? { thiTiep: thi } : {}),
         ...(!lopKhac ? { taoViec: taoViec && giao !== false } : giao === false || (giao === undefined && khongHoi && cu?.taoViec === false) ? { taoViec: false } : {}),
@@ -258,6 +258,7 @@ export function useLoTrinhMoi({ bt, hocVien, onSaved, mo = true, napLop = false 
       onSaved({
         chu: kemGiao(hen ? t('Đã hẹn {lt}', { lt: `FT ${tenLt}` }) : t('Đã mở {lt}', { lt: `FT ${tenLt}` }), giao ? viecGiao.length : 0),
         phu: [hocVien?.ten, lopDich, hen ? t('bắt đầu {tuan}', { tuan: tuanLich(hen, hn) }) : null].filter(Boolean).join(' · ') || null,
+        khongDoi: kq?.khongDoi,
         /* VH3 (#2): lớp khác + ngay = đã chuyển lớp — Hoàn tác qua bản chụp `dao` (như Học tiếp đổi lớp, giới hạn phút ở máy chủ); còn lại gỡ lựa chọn. */
         hoanTac: sua ? () => (kq?.dao ? api.post(`/cycles/${bt.cycleId}/buoc-tiep/hoan-tac-doi-lop`, { dao: kq.dao }) : api.del(`/cycles/${bt.cycleId}/buoc-tiep?sua=1`)).then(() => undefined)
           : lopKhac && !hen
@@ -291,7 +292,7 @@ export function useLoTrinhMoi({ bt, hocVien, onSaved, mo = true, napLop = false 
 export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSaved }: {
   bt: TrangThaiBuocTiep; hocVien: { id: number; ten: string } | null; lop?: string | null;
   quayLai?: { nhan: string; onClick: () => void; cung?: boolean }; dau?: { han?: ReactNode; dong2: ReactNode[] };
-  onClose: () => void; onSaved: (x: DaLuuPanel, soViec: number, viecSinh?: ViecSinh[]) => void;
+  onClose: () => void; onSaved: (x: DaLuuPanel & { khongDoi?: boolean }, soViec: number, viecSinh?: ViecSinh[]) => void;
 }) {
   const { setRoute, ten, setTen, tg, setTg, boTarget, setBoTarget, mon, setMon, batDau, setBatDau, thi, setThi, soMt, setSoMt, lopKhac, setLopKhac, lopMoiId, setLopMoiId,
     taoViec, setTaoViec, tt, loi, bamLuu, lf, khac, xem, r, dsLop, loiMon, loiSoMt, loiTg, loiLop, lyDoTat, nutChinh, loiO, luu, tat, hop, choXem } = useLoTrinhMoi({ bt, hocVien, onSaved });

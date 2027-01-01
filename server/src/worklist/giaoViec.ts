@@ -110,7 +110,7 @@ export type Nguon = 'gvcn' | 'tvv' | 'gv_ghi' | 'head' | 'cx' | 'tay' | 'tag';  
 
 import { doiBpxl } from './xemViec.ts';
 import { HT_TAY_SQL, ganHtCha, ganTuDong, type HtBuoc } from './htBuoc.ts';
-import { CHA_XONG_SQL, CN_EM, CON_LAM, HOAT_DONG_O, O_VIEC_CHINH, KHUNG_SQL, LO_LENH_SQL, SUA_LA_GVCN_SQL, TU_GIAO_SQL, conHieuLuc, conLam } from './hieuLuc.ts';
+import { CHA_XONG_SQL, CN_EM, CON_LAM, HOAT_DONG_O, O_VIEC_CHINH, KHUNG_SQL, LENH_BAO_PH_SQL, LO_LENH_SQL, SUA_LA_GVCN_SQL, TU_GIAO_SQL, conHieuLuc, conLam } from './hieuLuc.ts';
 export { CON_LAM, HOAT_DONG_O, conHieuLuc, conLam };   // rà #2233 P1-6: định nghĩa ở tệp lá hieuLuc.ts
 /** Câu SQL: id em của một dòng việc (`v` = bí danh bảng việc). */
 const SID_VIEC: Record<LoaiGiao, (v: string) => string> = {
@@ -574,8 +574,9 @@ const coTheSuaTheoDoi = doiNguoiChung;
 /** N167: việc chính Chuyển lớp / Đổi GV còn mở chứa việc này — người phụ trách việc chính (`tasks` tuyến). Bàn giao chuyển lớp: id = lớp nguồn. */
 const MO_CHINH = `t.progress NOT IN ('done', 'stopped')`;
 /** N204 ④ (L16): việc chính (khung tuyến) chứa việc — phần FROM … WHERE v.id = ? dùng chung cho người giữ (`GC_SQL`) và nút Quay lại việc chính (`khungChinh`). */
+const CHINH_BAO_PH = (lenh: string) => `FROM viec_bao_ph v JOIN tasks t ON t.tuyen_loai = 'chuyen_lop' AND t.tuyen_khoa IN ${LO_LENH_SQL(lenh)} WHERE v.id = ?`;
 const TU_CHINH: Partial<Record<LoaiGiao, string>> = {
-  bao_ph: `FROM viec_bao_ph v JOIN tasks t ON t.tuyen_loai = 'chuyen_lop' AND t.tuyen_khoa IN ${LO_LENH_SQL('v.lenh_chuyen_id')} WHERE v.id = ?`,
+  bao_ph: CHINH_BAO_PH(LENH_BAO_PH_SQL('v')),   // hiện theo quyết định đang hiệu lực; quyền (`GC_SQL`) theo quyết định đã sinh việc
   nhan_tin: `FROM viec_nhan_tin v JOIN tasks t ON (v.loai = 'doi_gv' AND t.tuyen_loai = 'doi_gv' AND t.tuyen_khoa = v.id)
     OR (t.tuyen_loai = 'chuyen_lop' AND t.tuyen_khoa IN (SELECT l2.id FROM viec_nhan_tin_dong d JOIN lenh_chuyen_lop l1 ON l1.id = d.lenh_id JOIN lenh_chuyen_lop l2
       ON l2.lop_nguon_id = l1.lop_nguon_id AND l2.ngay_ra_lenh = l1.ngay_ra_lenh WHERE d.viec_id = v.id)) WHERE v.id = ?`,
@@ -584,7 +585,7 @@ const TU_CHINH: Partial<Record<LoaiGiao, string>> = {
   ban_giao_mon: `FROM viec_ban_giao_mon v JOIN lenh_chuyen_lop l ON l.lop_nguon_id = v.lop_id JOIN tasks t ON t.tuyen_loai = 'chuyen_lop' AND t.tuyen_khoa = l.id WHERE v.id = ?`,
   ban_giao_gv: `FROM ban_giao_gv_mon m JOIN viec_nhan_tin_dong d ON d.doi_id = m.doi_id JOIN tasks t ON t.tuyen_loai = 'doi_gv' AND t.tuyen_khoa = d.viec_id WHERE m.ban_giao_id = ?`,
 };
-const GC_SQL = Object.fromEntries(Object.entries(TU_CHINH).map(([k, tu]) => [k, `SELECT t.assignee_user_id AS u, ${MO_CHINH} AS mo ${tu}`])) as Partial<Record<LoaiGiao, string>>;
+const GC_SQL = Object.fromEntries(Object.entries({ ...TU_CHINH, bao_ph: CHINH_BAO_PH('v.lenh_chuyen_id') }).map(([k, tu]) => [k, `SELECT t.assignee_user_id AS u, ${MO_CHINH} AS mo ${tu}`])) as Partial<Record<LoaiGiao, string>>;
 /** N204 ④ (L16): khung việc chính của việc — còn mở trước, mới nhất. Một câu, chỉ loại có tuyến dựng sẵn (Trao đổi với PH: chỉ khi của lệnh chuyển lớp). */
 /* N212: + tuyến của việc chính (`CHA_TUYEN_COT`, cùng câu) — panel việc con vẽ khối Tuyến của việc chính. */
 /* `p`: kèm ô tròn (Đợt 74) của việc con giao tay, cùng câu — câu trả của nút Hoàn thành. */

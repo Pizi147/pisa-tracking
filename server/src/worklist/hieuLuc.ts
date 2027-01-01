@@ -33,6 +33,11 @@ export const CN_EM = (sid: string) => `COALESCE((SELECT c_.branch_id FROM enroll
     `tuyen_khoa` = một lệnh của lô (neo) → so `tuyen_khoa IN (lô)` thay `= l`. Chỉ mục `ix_lenh_nguon`. Ở tệp lá: `giaoViec.ts` dùng lúc nạp. */
 export const LO_LENH_SQL = (l: string) => `(SELECT l2_.id FROM lenh_chuyen_lop l1_ JOIN lenh_chuyen_lop l2_ ON l2_.lop_nguon_id = l1_.lop_nguon_id
   AND l2_.ngay_ra_lenh = l1_.ngay_ra_lenh WHERE l1_.id = ${l})`;
+/** Câu SQL: quyết định chuyển lớp mà việc báo PH `v` đang nói tới. Việc đã xong của quyết định đã huỷ, rồi HV có quyết định mới y như PH đã nghe (cùng lớp đi, lớp đến, tuần): quyết định mới.
+    Từ đó HV có việc báo PH khác (còn mở, đã xong) thì điều PH nghe đã khác → giữ quyết định cũ. Chỉ để ĐỌC; tính việc, Hoàn tác vẫn theo cột `lenh_chuyen_id`. */
+export const LENH_BAO_PH_SQL = (v: string) => `COALESCE(CASE WHEN ${v}.trang_thai = 'xong' THEN (SELECT MAX(n_.id) FROM lenh_chuyen_lop o_ JOIN lenh_chuyen_lop n_ ON n_.student_id = o_.student_id AND n_.id > o_.id
+    AND n_.lop_nguon_id = o_.lop_nguon_id AND n_.trang_thai != 'huy' AND n_.lop_dich_id || '|' || n_.tuan_bat_dau = ${v}.lenh_mau
+  WHERE o_.id = ${v}.lenh_chuyen_id AND o_.trang_thai = 'huy' AND NOT EXISTS (SELECT 1 FROM viec_bao_ph w_ WHERE w_.student_id = ${v}.student_id AND w_.id > ${v}.id AND w_.lenh_chuyen_id IS NOT NULL AND w_.trang_thai != 'bo')) END, ${v}.lenh_chuyen_id)`;
 /** N204 H1: việc `t` là KHUNG tuyến (việc chính máy tạo: Chuyển lớp, Đổi GV, tuyến lẻ) — không là việc cần làm của ai: không ở danh sách đang làm / Vừa xong / badge,
     người phụ trách thấy ở Đang theo dõi. Kết luận FT (`ket_luan_ft`) là việc thật của GVCN — không là khung. */
 export const KHUNG_SQL = (t: string) => `(${t}.tuyen_loai IS NOT NULL AND ${t}.tuyen_loai != 'ket_luan_ft')`;

@@ -61,7 +61,7 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
   const [tt, setTt] = useState<TtLuu | null>(null);
   const [loi, setLoi] = useState<string | null>(null);
   /* VH3 (#2): `ht` = Hoàn tác riêng của lần lưu (Lộ trình mới · lớp khác · ngay — bản chụp `dao`), khi Hoàn tác chung (DELETE) không gỡ được. */
-  const [daChot, setDaChot] = useState<{ gio: string; chu: string; k?: HuongSauThi; ht?: () => Promise<unknown>; /** Số việc vừa giao từ hộp. */ soViec?: number; viecSinh?: ViecSinh[] } | null>(null);
+  const [daChot, setDaChot] = useState<{ gio: string; chu: string; k?: HuongSauThi; ht?: () => Promise<unknown>; /** Số việc vừa giao từ hộp. */ soViec?: number; viecSinh?: ViecSinh[]; /** Lưu y cũ: không có gì để Hoàn tác. */ khongDoi?: boolean } | null>(null);
   const [lichSu, setLichSu] = useState(false);
   const [suaKq, setSuaKq] = useState(false);   // đã chọn bước tiếp từ trước → "Sửa" ở PanelBuocTiep về form này
   /* Lúc MỞ panel em đã có bước tiếp chưa — chốt / Hoàn tác ngay trong panel không đổi kiểu panel (bt cũ còn `chon` tới khi tải lại). */
@@ -102,7 +102,7 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
   /* `diemDaGui`: điểm vừa lưu ở lần bấm này mà bước tiếp chưa xong — bấm lại không gửi điểm lần nữa, Hoàn tác vẫn trả được điểm. */
   const diemDaGui = useRef<{ than: string; ids: number[] } | null>(null);
   const htBuoc = useRef<(() => Promise<unknown>) | undefined>(undefined);   // Hoàn tác riêng của bước tiếp vừa lưu
-  const sinhBuoc = useRef<{ ds?: ViecSinh[]; so: number }>({ so: 0 });   // 43c: việc chính bước tiếp vừa lưu giao ra
+  const sinhBuoc = useRef<{ ds?: ViecSinh[]; so: number; khongDoi?: boolean }>({ so: 0 });   // 43c: việc chính bước tiếp vừa lưu giao ra
   /** `kem`: còn gửi bước tiếp ngay sau — chưa tải lại, chưa hiện toast riêng (một lần lưu, một toast); lỗi thì ném lại cho `luuCaHai`. */
   const guiDiem = async (than: object, kem = false): Promise<boolean> => {
     if (kem && diemDaGui.current?.than === JSON.stringify(than)) return true;
@@ -175,7 +175,7 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
     setTt('dang'); setLoi(null);
     try {
       /* "Tạm dừng / Kết thúc học": ô bật → `tam_dung`, tắt → `ket_thuc` (máy chủ ghi như cũ). N51 Học tiếp: hai ô tuỳ chọn Target / Lớp. */
-      const kq2 = await api.post<{ dao?: number; viecSinh?: ViecSinh[] }>(`/cycles/${cycleId}/buoc-tiep`, chon === 'hoc_tiep' ? { ...giuHocTiep(b), ...thanHocTiep(hocTiep), ghiChu: ghiChu.trim() || null, ...suaHt, ...giaoLe }
+      const kq2 = await api.post<{ dao?: number; viecSinh?: ViecSinh[]; khongDoi?: boolean }>(`/cycles/${cycleId}/buoc-tiep`, chon === 'hoc_tiep' ? { ...giuHocTiep(b), ...thanHocTiep(hocTiep), ghiChu: ghiChu.trim() || null, ...suaHt, ...giaoLe }
         : { ...(sua ? { sua: true } : {}), chon: dung.quayLai ? 'tam_dung' : 'ket_thuc', ghiChu: ghiChu.trim() || null, date: dung.ngay || undefined, lyDo: dung.lyDo.trim() || undefined, ...giaoLe });
       /* P1-07: Học tiếp — chụp KQ lúc lưu (vừa gộp "Lưu điểm · Học tiếp" thì lấy điểm vừa gõ). */
       const vua = diemDaGui.current && JSON.parse(diemDaGui.current.than);
@@ -184,8 +184,8 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
       /* Học tiếp đổi lớp ngay trả `dao` (bản chụp trước khi chuyển lớp); sửa ô thì gỡ đúng lần sửa. */
       const ht = kq2?.dao ? () => api.post(`/cycles/${cycleId}/buoc-tiep/hoan-tac-doi-lop`, { dao: kq2.dao }) : sua ? () => api.del(`/cycles/${cycleId}/buoc-tiep?sua=1`) : undefined;
       const soViec = giao ? viecGiao.length : 0;
-      sinhBuoc.current = { ds: kq2?.viecSinh, so: soViec };
-      htBuoc.current = ht; setTt(null); setDaChot({ gio: gioVnNay(), chu: kemGiao(chuChot, soViec), k: chon ?? undefined, ht, soViec, viecSinh: kq2?.viecSinh }); bt.reload(); onDaLam();
+      sinhBuoc.current = { ds: kq2?.viecSinh, so: soViec, khongDoi: kq2?.khongDoi };
+      htBuoc.current = ht; setTt(null); setDaChot({ gio: gioVnNay(), chu: kemGiao(chuChot, soViec), k: chon ?? undefined, ht, soViec, viecSinh: kq2?.viecSinh, khongDoi: kq2?.khongDoi }); bt.reload(); onDaLam();
       return true;
     } catch (e: any) { if (nem) { setTt(null); throw e; } setTt('loi'); setLoi(e?.message ?? null); return false; }
   };
@@ -201,9 +201,9 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
     catch (e: any) { setTt('loi'); setLoi(e?.message ?? null); if (b.daoDoiLop) bt.reload(); return e?.message ?? t('Không lưu được'); }   // Đợt 36b: hết hạn / đã đổi tiếp → tải lại, nút tự ẩn
   };
   /* Lộ trình mới lưu bằng `useLoTrinhMoi`, hai nơi vẽ gọi về đây. */
-  const daMoLoTrinh = (x: { hoanTac?: () => Promise<unknown> }, soViec = 0, ds?: ViecSinh[]) => {
+  const daMoLoTrinh = (x: { hoanTac?: () => Promise<unknown>; khongDoi?: boolean }, soViec = 0, ds?: ViecSinh[]) => {
     LAM_MOI.forEach((k) => invalidate(k)); setChon(null); lf.datLai();   /* VH3: về panel Thi thật không báo "Chọn một bước" của lần rời ô trước */
-    htBuoc.current = x.hoanTac; sinhBuoc.current = { ds, so: soViec };
+    htBuoc.current = x.hoanTac; sinhBuoc.current = { ds, so: soViec, khongDoi: x.khongDoi };
     setDaChot({ gio: gioVnNay(), chu: kemGiao(NHAN_SAU_THI.lo_trinh_moi, soViec), k: 'lo_trinh_moi', ht: x.hoanTac }); cy.reload(); bt.reload(); onDaLam();
   };
   /**
@@ -228,10 +228,11 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
     diemDaGui.current = null; setSuaDiem(false); setSuaKq(false); setChon(null); setTaoViec(false); setGhiChu(''); lf.datLai(); lfD.datLai(); if (daGui) cy.reload();
     const go = htBuoc.current ?? (() => api.del(`/cycles/${cycleId}/buoc-tiep`));
     /* Trả điểm hỏng mà bấm lại: phần đã gỡ không gỡ lần nữa (gỡ hai lần là mất luôn lựa chọn trước đó). */
-    const con = [go, ...(daGui?.ids ?? []).map((id) => () => khoiPhuc(id, true))];
+    const { ds, so, khongDoi } = sinhBuoc.current, con = [...(khongDoi ? [] : [go]), ...(daGui?.ids ?? []).map((id) => () => khoiPhuc(id, true))];
     const ht = async () => { while (con.length) { await con[0](); con.shift(); } };
+    const chu = daGui ? t('Đã lưu KQ và bước tiếp') : t('Đã lưu bước tiếp');
+    if (!con.length) { toast.push('ok', chu, { key: `buoc-tiep:${cycleId}` }); return true; }
     setDaChot((x) => x && { ...x, ht });
-    const chu = daGui ? t('Đã lưu KQ và bước tiếp') : t('Đã lưu bước tiếp'), { ds, so } = sinhBuoc.current;
     const hoan = () => hoanTac(ht).then((e) => { if (e) toast.push('error', e); return !e; });
     if (!dong || !moVuaSinh(ds, { chu, so, hoan, tai: true, dong })) toast.hoanTac(chu, () => void hoan(), { key: `buoc-tiep:${cycleId}` });
     return true;

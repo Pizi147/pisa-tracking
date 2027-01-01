@@ -94,7 +94,9 @@ export function TuyenViecChinh({ cha, dang, chau }: { cha: TuyenCha; dang?: (b: 
   if (may.error) return null;
   const goc = cha.tuyen ? may.data
     : tuyenViecDon({ loai: cha.loai ?? 'van_hanh', id: cha.id, tieuDe: cha.ten, giaoBoi: cha.giaoBoi, giaoLuc: cha.giaoLuc, lam: cha.lam, han: cha.han, xong: cha.xong, dung: cha.dung, xongLuc: cha.xongLuc, xongBoi: cha.xongBoi, ht: cha.ht }, toi);
-  const gop = goc ? gopViecCon(goc, { loai: cha.loai ?? 'van_hanh', id: cha.id }, cha.con, toi) : null;
+  /* Khung Chuyển lớp: việc của HV đã huỷ quyết định không vẽ trong Tuyến của HV còn chuyển, trừ khi đang mở chính việc đó. */
+  const bo = new Set(goc?.conBo), con = cha.con.filter((x) => !bo.has(x.id) || !!dang?.({ viec: { loai: 'mgmt', id: x.id } } as BuocTuyen));
+  const gop = goc ? gopViecCon(goc, { loai: cha.loai ?? 'van_hanh', id: cha.id }, con, toi) : null;
   return gop ? <KhoiTuyen tuyen={chau ? gopViecCon(gop, { loai: chau.loai ?? 'mgmt', id: chau.id, la: dang }, chau.ds, toi) : gop} dang={dang ?? (cha.tuyen ? undefined : (b) => b.khoa === 'lam')} /> : <Skeleton rows={3} />;
 }
 
