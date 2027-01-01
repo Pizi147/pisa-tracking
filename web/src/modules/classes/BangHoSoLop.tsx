@@ -309,7 +309,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
         sauThe={(r) => mo?.sid === r.id && <div id={`mo-${r.id}`} className="mt-2">{moRong(r)}</div>}
         cuoi={hvCu.length > 0 && <NhomHvCu ds={hvCu} soCot={COT.length} nguCanh={ngCanh} o={(r) => COT.slice(1).map((c) => <OBang key={c.key} c={c} className="!align-middle !py-2 !h-12">{oCu(r, c)}</OBang>)} />}
         khung={false} dinh rong={{ tieuDe: loc.tat ? t('Lớp chưa có học viên') : t('Không có học viên nào'), nut: loc.tat
-          ? (onThemHocVien ? <button type="button" className="btn btn-sm" onClick={onThemHocVien}>{t('Thêm học viên')}</button> : undefined) : nutTatCa(loc) }} />
+          ? (onThemHocVien ? <button type="button" className="btn btn-sm" onClick={onThemHocVien}>{t('+ Học viên')}</button> : undefined) : nutTatCa(loc) }} />
       {tt.panels}
       {phieu && <PanelPhieuMt hv={phieu} ds={ds.flatMap((r) => phieuCua(r) ?? [])} onDong={() => setPhieu(null)} />}
       {ngan2 && (

@@ -754,6 +754,7 @@ function knHop(d: Detail): KnO {
       ...oKyNangTuLich(r, khongDuThiTuO(d.cells, r.skill)),
       khoa: r.sitStatus === 'cancelled' && !r.huyQuaHan ? 'đã huỷ' : coDiem ? 'đã có điểm' : r.sitStatus === 'sat' ? 'đã làm bài' : null,
       ...(bands.length ? { diem: bands.map((b) => fmtBand(b)).join(' / ') } : {}),
+      ...(coDiem ? { diemMo: Object.fromEntries(o.map((c) => [c.skill, diemLucMoCua(c)])) } : {}),
       vangRa: o.find((c) => c.vangRa)?.vangRa,
     };
   }

@@ -334,14 +334,15 @@ export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => 
       /* Không `invalidate('/cham')`: Lịch Test tự tải lại dải số GỘP 1,5 s sau lần lưu cuối (PR-UX1 Q14) qua `onReload` —
          tải lại mỗi ô làm nặng Turso. Lưới (`/classes/:id/cham`) vẫn tải lại qua `/classes`. */
       /* W1: điểm thường → gộp vô hiệu 1,5 s; "-" (vắng, đổi lịch) → ngay. PR-S6F-a: badge /my-work vẫn tải lại sau khi nhập điểm. */
-      /* Đợt 20b (N387, D20B-8): sửa đè điểm không hệ quả (`dao`) không đổi việc nào → khỏi gọi lại /my-work. */
-      const ds = ['/regular', ...duongLopLuu(hangLuoi), '/attempts', '/students', '/tong-quan', ...(r?.dao && !r.tuDong ? [] : ['/my-work']), ...(r?.tuDong?.chamBu ? ['/cham/qua-30-ngay'] : [])];
+      /* Đợt 20b (N387, D20B-8): lần lưu không đổi việc nào (`dao` không kèm `doiViec`) → khỏi gọi lại /my-work. */
+      const ds = ['/regular', ...duongLopLuu(hangLuoi), '/attempts', '/students', '/tong-quan', ...(r?.dao && !r.tuDong && !r.doiViec ? [] : ['/my-work']), ...(r?.tuDong?.chamBu ? ['/cham/qua-30-ngay'] : [])];
       if ('noShow' in body) ds.forEach((p) => invalidate(p)); else invalidateGop(...ds);
       if (!giuLoi) tt.thanhCong(skill);
-      if (!r?.tuDong?.chamBu) thongBaoTuDong(toast, `thuong:${attemptId}:${skill}`, tenMonNgan(ct, skill), tenHv, r?.tuDong);   // rà chặn cứng ⑤
-      /* Rà chặn cứng ④: điểm đè điểm cũ, không hệ quả ngoài ô → Hoàn tác ngắn (`dao`, máy chủ trả ô về nguyên như trước). */
+      const mayLam = r?.tuDong && !r.tuDong.chamBu;
+      if (mayLam) thongBaoTuDong(toast, `thuong:${attemptId}:${skill}`, tenMonNgan(ct, skill), tenHv, r.tuDong, !datVuaLuu && r.dao ? { dao: r.dao, sauKhi: () => onReload() } : null);   // rà chặn cứng ⑤
+      /* Điểm đè điểm cũ, hoặc máy tự làm kèm → `dao`: Hoàn tác trả cả hệ quả (Đợt 83a). */
       if (datVuaLuu) datVuaLuu(typeof body.score === 'number' ? { o: `${attemptId}:${skill}`, diem: body.score, lui: luiCua(skill, body, r) } : null);
-      else if (r?.dao) thongBaoSuaDiem(toast, `thuong:${attemptId}:${skill}`, tenMonNgan(ct, skill), tenHv, r.dao, () => onReload(), !!r.tuDong?.chamBu);
+      else if (r?.dao && !mayLam) thongBaoSuaDiem(toast, `thuong:${attemptId}:${skill}`, tenMonNgan(ct, skill), tenHv, r.dao, () => onReload(), !!r.tuDong?.chamBu);
       onReload(!!(r?.hang && hangLuoi?.thay(r.hang)));   // TOC-PUT #7: SAU vô hiệu gộp — đã thay hàng thì nơi gọi khỏi tải lại lưới
       /* NHAP-DIEM-b: xoá một điểm đã có (ô trống + Lưu) — điểm được cất; Hoàn tác 10 s = Khôi phục (điểm, người nhập, ngày nhập đầu về đủ). */
       if (opts.xoaDiem) {
@@ -374,13 +375,12 @@ export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => 
   };
 
   /**
-   * Hoàn tác tại ô: đè điểm cũ → `dao` của máy chủ (ô về nguyên như trước, cả người nhập); ô trước đó trống → xoá trống lại. Lần lưu kéo theo việc ngoài ô
-   * (bỏ vắng, bỏ huỷ, dời tuần, đổi kết quả) → không có nút, chỉ "✓ Đã lưu".
+   * Hoàn tác tại ô: đè điểm cũ, hoặc lần lưu kéo theo bỏ vắng, bỏ huỷ, dời tuần → `dao` của máy chủ (mọi thứ về như trước, cả Case, việc, tin); ô trước đó trống → xoá trống lại.
    */
   const luiCua = (skill: string, body: Record<string, unknown>, r: any): (() => void) | undefined => {
     const cu = body.diemLucMo as (number | null)[] | undefined;
     if (r?.dao) {
-      const bam = nutHoanTacDiem(toast, `sua-diem:thuong:${attemptId}:${skill}`, r.dao, () => onReload()).hanhDong.onBam;
+      const bam = nutHoanTacDiem(toast, `${r.tuDong && !r.tuDong.chamBu ? 'tu-dong' : 'sua-diem'}:thuong:${attemptId}:${skill}`, r.dao, () => onReload()).hanhDong.onBam;
       return () => { datVuaLuu!(null); bam(); };
     }
     if (!cu || cu[0] !== null || r?.tuDong) return undefined;

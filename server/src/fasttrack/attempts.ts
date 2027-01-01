@@ -2293,6 +2293,19 @@ export const kiemTrungMt = (p: Principal, o: any, lucMo: unknown, attemptId: num
   kiemChamTrung(p, o, lucMo, [o.raw_score, o.band, o.c1, o.c2, o.c3, o.c4].map((v) => v ?? null), o.band != null ? fmtBand(o.band) : String(o.raw_score ?? O_TRONG), today,
     { loai: 'assessment_attempt', id: attemptId, nhan: skill }, vang, dangDo);
 };
+/** Đợt 83a: ghi vắng cả Writing cất điểm CẢ HAI task. Người khác vừa chấm cả hai thì MỘT câu kể đủ hai điểm; một điểm mới thì câu như một ô. */
+export function kiemTrungVangMt(p: Principal, attemptId: number, ds: readonly { o: any; lucMo: unknown; skill: string }[], today: string): void {
+  const trung: { skill: string; ten: string; luc: string; diem: string; vao: string }[] = [];
+  let hoi: unknown = null;
+  for (const x of ds) {
+    try { kiemTrungMt(p, x.o, x.lucMo, attemptId, x.skill, today, true); }
+    catch (e: any) { if (!e?.details?.chamTrung) throw e; hoi ??= e; trung.push({ skill: ENTRY_SKILL_SHORT[x.skill as EntrySkill], ten: e.bien.ten, luc: e.bien.luc, diem: e.bien.diem, vao: x.o.entered_at ?? '' }); }
+  }
+  if (trung.length < 2) { if (hoi) throw hoi; return; }
+  const [a, b] = trung, nut = { khong: 'Giữ điểm', chamTrung: true } as const;
+  if (a.ten === b.ten) canXacNhan('{ten} vừa chấm {ds} lúc {luc} — vẫn ghi vắng?', { ten: a.ten, ds: `${a.skill} ${a.diem}, ${b.skill} ${b.diem}`, luc: (a.vao > b.vao ? a : b).luc }, 'Ghi vắng', nut);
+  else canXacNhan('{ten} vừa chấm {ds}, {ten2} vừa chấm {ds2} — vẫn ghi vắng?', { ten: a.ten, ds: `${a.skill} ${a.diem}`, ten2: b.ten, ds2: `${b.skill} ${b.diem}` }, 'Ghi vắng', nut);
+}
 
 /**
  * Đợt 71e (K8-L01, L05): CHỮ (hoặc band S Expert) của ô `truong` đã khác bản lúc mở `cu` mà người đổi cuối (`cuoi`, chỉ hỏi khi lệch) không phải mình → 409, không ghi.
@@ -2830,7 +2843,13 @@ function luuDiem(
     const before = existing ? { ...existing } : null;
     /* Chấm trùng: trong giao dịch (đọc ô = ghi ô) — điểm hay "-" đè điểm người khác vừa nhập → hỏi; Giữ = cuộn lại sạch. */
     if (nxGt !== undefined) kiemNhanXetTrung(p, attemptId, skill, patch.nhanXetLucMo, existing?.comment, nxGt, today);
-    if (existing) kiemTrungMt(p, existing, patch.diemLucMo, attemptId, skill, today, patch.noShow === true);
+    if (patch.noShow === true) {
+      /* Task Writing kia đang có điểm cũng bị cất (vòng CV-SUA-1011 dưới) → hỏi chung một câu. */
+      const kia = existing?.no_show_period_id != null && existing.no_show_period_id === scheduleRow.planned_period_id ? []
+        : entrySkillsOf(assessed).filter((x) => x !== skill && x !== scheduleRow.bo_task).map((k) => ({ o: dongDiem(attemptId, k) as any, lucMo: patch.diemLucMoKia?.[k], skill: k as string })).filter(({ o }) => o && (o.band !== null || o.raw_score !== null));
+      const ca = [...(existing ? [{ o: existing as any, lucMo: patch.diemLucMo, skill: skill as string }] : []), ...kia];
+      kiemTrungVangMt(p, attemptId, ca.sort((a, b) => (a.skill < b.skill ? -1 : 1)), today);
+    } else if (existing) kiemTrungMt(p, existing, patch.diemLucMo, attemptId, skill, today);
 
     /*
      * DẤU '-' — một lệnh, không phải một điểm (PR-G). Trả về NGAY, không đụng tới điểm hay bài khác:
@@ -2903,7 +2922,6 @@ function luuDiem(
           let kia = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, k) as ScoreRow | undefined;
           if (kia && (kia.band !== null || kia.raw_score !== null)) {
             const o = ENTRY_SKILL_SHORT[k as EntrySkill];
-            kiemTrungMt(p, kia, patch.diemLucMoKia?.[k], attemptId, k, today, true);
             daCat = true;
             try {
               saveScore(p, attemptId, k, { rawScore: null, criteria: [null, null, null, null], lyDo: 'Ghi vắng cả Writing' }, today);

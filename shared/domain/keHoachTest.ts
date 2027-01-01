@@ -135,6 +135,8 @@ export type OKyNang = {
   hanCham: string | null;
   /** T5 (PR-MTb): điểm đã có để hộp một đợt ghi `W3 SEP · 6.5` — FT: band (Writing `5.5 / 6.5`); lớp thường: `x/y`. Chưa có điểm → vắng trường. */
   diem?: string;
+  /** Đợt 83a: số thô của ô đang hiện điểm, gửi lại khi ghi vắng: lớp thường [điểm, tổng]; FT { ô nhập: [số câu, band, 4 tiêu chí] }. */
+  diemMo?: (number | null)[] | Record<string, (number | null)[]>;
   /** LUAT-NX-MT (chủ SP 22/10, `10` mục 7.3): kỹ năng làm bài cùng / sau tuần đầu của MT số này — chỉ NHẮC "W sau MT3", không chặn. */
   sauMt?: number;
   /** Đợt 26 (N410): ghi vắng bây giờ thì ra sao — chỉ gửi khi người xem ghi được. */

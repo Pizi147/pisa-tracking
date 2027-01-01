@@ -83,9 +83,9 @@ type MoNgan = { caseId: number; paId?: number; viec?: 'ghi-ket-qua' | 'xac-nhan'
  * Chi tiết Case chỉ đọc khi mở em đầu tiên (một `/classes/:id/can-ho-tro`, dùng lại cho các em khác).
  * Đợt 50a (bản vẽ v76, `khongTest`): lớp không có Test — cột Môn · TVV · Vào lớp · [một cột mỗi bài, 4 bài gần nhất] · Vi phạm · Case; chip Có vi phạm thay Chưa đạt.
  */
-export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = null, moc = null, tenBai, chon, lienTuc = false, khongTest = false, cachXem, nutChon, daKetThuc = false, dai, nhanChuyen, sapChuyen }: {
+export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = null, moc = null, tenBai, chon, lienTuc = false, khongTest = false, cachXem, nutChon, daKetThuc = false, dai, nhanChuyen, sapChuyen, onThemHocVien }: {
   /** Đợt 42b: dải Sắp chuyển đứng trên bảng, nhãn Mới vào / Chuyển đi dưới tên. */ dai: DaiLop | null | undefined; nhanChuyen: NhanChuyen; sapChuyen: ReactNode;
-  classId: number; maLop?: string; quyen: QuyenDong; onDoi: () => void;
+  classId: number; maLop?: string; quyen: QuyenDong; onDoi: () => void; /** Người có quyền thêm HV: nút ở bảng trống. */ onThemHocVien?: () => void;
   /** Nút đoạn Cách xem (đầu) + "Chọn nhiều" (cuối) trên hàng chip lọc của thẻ bảng — như FT. */
   cachXem?: ReactNode; nutChon?: ReactNode;
   /** PR-LUI-b: "Chọn nhiều học viên" — bật thì mỗi dòng / thẻ có ô chọn (Quản lý / Quản trị). */
@@ -123,7 +123,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   const tatCa = dongTabHocVien(data, daKetThuc);
   /* Cả lớp cùng mới vào tuần này: ẩn nhãn "mới vào" (như `BangHoSoLop`). */
   const caLopMoi = laLopMoi(tatCa, dai);
-  if (!tatCa.length && !cu.length) return <>{sapChuyen}<Empty title={t('Lớp chưa có học viên')} /></>;
+  if (!tatCa.length && !cu.length) return <>{sapChuyen}<Empty title={t('Lớp chưa có học viên')} action={onThemHocVien && <button type="button" className="btn btn-sm" onClick={onThemHocVien}>{t('+ Học viên')}</button>} /></>;
   const mon = (tatCa[0] ?? cu[0]).skills ?? [];
   const coViPham = tatCa.some((s) => s.viPham !== undefined);
   const cacLoc: Loc[] = khongTest ? ['tat-ca', ...(coViPham ? ['vi-pham' as const] : []), 'case'] : ['tat-ca', 'chua-dat', 'case'];

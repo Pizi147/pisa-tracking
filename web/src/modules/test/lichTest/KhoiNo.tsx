@@ -79,7 +79,7 @@ export function KhoiNo({ no, mo, onMo, dongMo, onMoDong, hep, onDaLuu, knUrl, ch
             /* Chỉ còn Speaking chưa ai nhận thì không ghi "GV khác". */
             const phan = d.phan && { khac: { chamCheo: d.gvNo.every((x) => x === CHAM_CHEO) } };
             const con = <OConLai l={xong ? { conBai: 0, conBaiCuaToi: 0, phan: null } : { conBai: d.conBai, conBaiCuaToi: conCua(d), phan }} chuaLuu={chuaLuu[khoa]} />;
-            const han = xong ? null : <Han loai="nhap-diem" han={d.han} trongBang={!gon} />;
+            const han = xong ? null : <Han loai="nhap-diem" han={d.han} trongBang={!gon} mo={!conCua(d)} />;   /* Đợt 83a: hết phần mình thì bài còn lại là của người khác, không tô màu */
             const tienDo = <TienDo l={xong ? { tong: d.tong, daCham: d.tong } : d} />;
             const dot = <ODot luot={d.luot} classId={d.classId} kind={d.kind} />;
             const maLop = (
