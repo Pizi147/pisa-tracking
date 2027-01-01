@@ -191,7 +191,7 @@ const COT_TUAN: CotLuoi = { key: 'startWeek', nhan: 'Tuần bắt đầu LT', ba
  *  Lớp thường (Pre FOU · FOU · BE · ELE): Họ tên · Ngày sinh · Email · L · R · W1 · W2 · W · S · Grammar · Target · Dự kiến thi · Số lượng MT (Đợt 36a) · Tuần bắt đầu (N195). Cột Tình trạng do giao diện vẽ. */
 export const cotLuoiNhap = (lopThuong: boolean): CotLuoi[] =>
   lopThuong ? [...COT_DAU, ...COT_BAND_THUONG, ...COT_MUC_TIEU, COT_SO_MT, COT_TUAN] : [...COT_DAU, ...COT_BAND, ...COT_MUC_TIEU, COT_DA_THI, COT_SO_MT, COT_TUAN];
-const NHAN_KHAC: Record<string, string> = { classCode: 'Lớp', route: 'Lộ trình', routeTen: 'Tên lộ trình', consultant: 'Tư vấn viên', consultantUserId: 'TVV' };
+const NHAN_KHAC: Record<string, string> = { classCode: 'Lớp', route: 'Lộ trình', routeTen: 'Tên lộ trình', consultant: 'Tư vấn viên', consultantUserId: 'TVV', phone: 'SĐT HV' };
 /** N329: ô / cột "Lộ trình" → mã lộ trình ("lt2" → LT2; "Khác", "khac" → KHAC); chữ lạ trả về chữ hoa để nơi gọi báo. */
 export const maLoTrinhNhap = (v: unknown): string => { const s = String(v ?? '').trim(); return chuanTieuDe(s) === 'khac' ? ROUTE_KHAC : s.toUpperCase(); };
 export const nhanCotNhap = (field: string) => cotLuoiNhap(false).find((c) => c.key === field)?.nhan ?? NHAN_KHAC[field] ?? field;

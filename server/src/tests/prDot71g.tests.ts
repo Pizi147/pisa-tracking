@@ -88,10 +88,10 @@ export async function runPrDot71gTests(t: any) {
     nb.nhanKiaBc(y, kiaCua(m2)); await y.o.luu();
     nhu([y.xd, y.kia, y.moc, y.o.chuaLuu(), y.tt], [false, null, 'm2', false, 'idle'], 'trùng nhau');
   });
-  check('D71g-4 · dòng HV ở danh sách ghi thiếu gì thay "Nháp": thiếu nhận xét, thiếu mức; đủ cả hoặc chưa viết thì không ghi', () => {
+  check('D71g-4 · dòng HV ở danh sách ghi "Thiếu nhận xét" thay "Nháp"; có nhận xét (mức không bắt buộc, Đợt 80b) hoặc chưa viết thì không ghi', () => {
     const p = D.boPhanBc('FT')!.find((x) => x.khoa === 'chung')!, tc = D.tieuChiPhan(p), du = Object.fromEntries(tc.map((x) => [x.khoa, 'tot']));
     const g = (b: any) => (D as any).thieuBc(p, b);
-    nhu([g(ban('', { [tc[0].khoa]: 'tot' })), g(ban('Có chữ')), g(ban('Có chữ', du)), g(ban('')), g(null)], ['Thiếu nhận xét', 'Thiếu mức', null, null, null], 'chữ');
+    nhu([g(ban('', { [tc[0].khoa]: 'tot' })), g(ban('Có chữ')), g(ban('Có chữ', du)), g(ban('')), g(null)], ['Thiếu nhận xét', null, null, null, null], 'chữ');
   });
 
   /* ================================================================ Mục 13: việc đã xong giữ nguyên khung */

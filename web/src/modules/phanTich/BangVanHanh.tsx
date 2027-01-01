@@ -109,13 +109,14 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
   const moChuaGiu = (tab: TabVh, nhom: NhomViec | null = null) => setMo({ nguoi: 0, ten: t('Chưa có người giữ'), vai: null, tab, nhom });
   const doiTach = (id: number) => setTach((s) => { const x = new Set(s); if (x.has(id)) x.delete(id); else x.add(id); return x; });
 
-  const NHOM_CL = t('Chưa xong (quá hạn)'), NHOM_K = t('Trong khung');
+  const DV = t('PA, bài');   // Đợt 80b (N596): sổ đếm từng PA, từng bài — khác "việc" ở Công việc (một dòng gộp nhiều PA)
+  const NHOM_CL = `${t('Chưa xong (quá hạn)')} · ${DV}`, NHOM_K = t('Trong khung');
   const cot: CotBang[] = [
     { key: 'ten', nhan: t('Người'), kieu: 'ten', rong: 200 },   // `deu`: rộng chia tỉ lệ hết bề ngang
     { key: 'vai', nhan: t('Vai'), kieu: 'chu', rong: 104 },
     ...NHOM_VIEC.map((k, i): CotBang => ({ key: k, nhan: NHOM_VIEC_LABEL[k], kieu: 'so', nhom: NHOM_CL, tach: i === 0, rong: 112 })),
-    { key: 'chua', nhan: t('Chưa xong'), kieu: 'so', nhom: NHOM_K, tach: true, rong: 96 },
-    { key: 'qh', nhan: t('Quá hạn'), kieu: 'so', nhom: NHOM_K, rong: 96 },
+    { key: 'chua', nhan: t('Chưa xong'), dv: DV, kieu: 'so', nhom: NHOM_K, tach: true, rong: 96 },
+    { key: 'qh', nhan: t('Quá hạn'), dv: DV, kieu: 'so', nhom: NHOM_K, rong: 96 },
     { key: 'pt', nhan: t('% quá hạn'), dv: t('muộn + quá hạn / tới hạn · hạn trong khung'), kieu: 'so', nhom: NHOM_K, rong: 104 },
   ];
   const oCua = (d: Dong, c: CotBang): ReactNode => {
@@ -211,7 +212,7 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
       hang.push([t('Tổng'), '', ...soNhom(nhomTong), tong.chua, tong.qh, ptX(tong.tre, tong.den), tong.tre, tong.den]);
       xuatBaoCao({ bao: t('Bảng vận hành'), cn: data.cn == null ? null : data.tenChiNhanh, ct: null, khoang, homNay }, [{
         ten: t('Bảng vận hành'), tong: [hang.length - 1],
-        dau: [[t('Người'), t('Vai'), ...NHOM_VIEC.flatMap((k) => [NHOM_VIEC_LABEL[k], null]), `${t('Trong khung')} · ${nhanKhung}`, null, null, null, null],
+        dau: [[t('Người'), t('Vai'), ...NHOM_VIEC.flatMap((k) => [NHOM_VIEC_LABEL[k], null]), `${t('Trong khung')} · ${nhanKhung} · ${DV}`, null, null, null, null],
           [null, null, ...NHOM_VIEC.flatMap(() => [t('Chưa xong'), t('Quá hạn')]), t('Chưa xong'), t('Quá hạn'), t('% quá hạn'), t('Làm muộn + quá hạn · hạn trong khung'), t('Tới hạn')]],
         hang,
       }]);
@@ -258,12 +259,12 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
       ) : (
         <>
           <DaiChiSo cot={3} ba375 ds={[
-            { ten: t('Chưa xong'), ky: t('gồm việc cũ'), gt: soBamDai(tong.chua, false, t('{n} việc chưa xong — xem theo người', { n: tong.chua }), 'chua'), nho: t('việc'),
+            { ten: t('Chưa xong'), ky: t('gồm việc cũ'), gt: soBamDai(tong.chua, false, t('Chưa xong: {n} PA, bài — xem theo người', { n: tong.chua }), 'chua'), nho: DV,
               mau: [t('{n} người', { n: nguoi.filter(({ s }) => s.chuaLam).length }), cg.chuaLam ? t('{n} chưa có người giữ', { n: cg.chuaLam }) : null].filter(Boolean).join(' · ') },
-            { ten: t('Quá hạn'), ky: t('gồm việc cũ'), gt: soBamDai(tong.qh, true, t('{n} việc quá hạn — xem theo người', { n: tong.qh }), 'qh'), nho: t('việc'),
-              mau: [t('{n} người', { n: nguoi.filter(({ s }) => s.quaHan).length }), qhCu ? t('{n} việc từ trước khoảng này', { n: qhCu }) : null].filter(Boolean).join(' · ') },
+            { ten: t('Quá hạn'), ky: t('gồm việc cũ'), gt: soBamDai(tong.qh, true, t('Quá hạn: {n} PA, bài — xem theo người', { n: tong.qh }), 'qh'), nho: DV,
+              mau: [t('{n} người', { n: nguoi.filter(({ s }) => s.quaHan).length }), qhCu ? t('{n} từ trước khoảng này', { n: qhCu }) : null].filter(Boolean).join(' · ') },
             { ten: t('% quá hạn'), ky: t('trong khung'), gt: ptChu({ tre: tong.tre, denHan: tong.den }) ?? O_TRONG,
-              mau: tong.den ? t('{a}/{b} việc tới hạn · {m} làm muộn', { a: tong.tre, b: tong.den, m: tong.muon }) : t('0 việc tới hạn') },
+              mau: tong.den ? t('{a}/{b} tới hạn · {m} làm muộn', { a: tong.tre, b: tong.den, m: tong.muon }) : t('0 tới hạn') },
           ]} />
           <section className="card overflow-clip">
             <DauThe ten={t('Bảng vận hành')} dem={nguoi.length} cachTinh={cachTinh} />

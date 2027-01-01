@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useApi } from '../../lib/useApi.ts';
 import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -562,13 +562,37 @@ function OMonCt({ form }: { form: Form }) {
 const cauApDung = (n: number) => <>{t('Áp cho lớp mở sau khi lưu ·')} <span className="tabular-nums">{n}</span> {t('lớp đang chạy giữ lịch cũ')}</>;
 
 /** "Áp cho" (Đợt 50b-2, bản vẽ v76): chỉ hiện khi có lớp đang chạy; đổi kiểu Mốc Test thì chỉ còn Lớp mở sau. */
-function ApCho({ n, chay, khoa, chu, onChon }: { n: number; chay: boolean; khoa: boolean; chu: string | null; onChon: (chay: boolean) => void }) {
+function ApCho({ n, chay, khoa, chu, onChon, them }: { n: number; chay: boolean; khoa: boolean; chu: string | null; onChon: (chay: boolean) => void; them?: ReactNode }) {
   return (
     <Field as="div" label={t('Áp cho')}>
       <PhanDoan nhan={t('Áp cho')} giaTri={chay ? 'chay' : 'sau'} onChon={(v) => onChon(v === 'chay')}
         muc={[{ v: 'sau', nhan: t('Lớp mở sau') }, { v: 'chay', nhan: n > 1 ? t('Cả {n} lớp đang chạy', { n }) : t('{n} lớp đang chạy', { n }), ...(khoa ? { tat: true, title: t('Đổi kiểu Mốc Test chỉ áp cho lớp mở sau.') } : {}) }]} />
       {chay && chu && <p className="m-0 mt-2 text-[13px] text-dim">{chu}</p>}
+      {them}
     </Field>
+  );
+}
+
+/** Đợt 80b câu 9 (N596): trước khi lưu Đạt từ, máy chủ đếm số "Đang SOS" đổi mấy HV. "Lớp mở sau" mà không HV nào đổi thì không hiện gì. */
+function SosSeDoi({ code, nguong, chay }: { code: string; nguong: string; chay: boolean }) {
+  const [kq, setKq] = useState<{ them: number; bot: number } | 'loi' | null>(null);
+  const so = Number(nguong.replace(',', '.')), hop = nguong.trim() !== '' && so >= 1 && so <= 100;
+  useEffect(() => {
+    setKq(null);
+    if (!hop) return undefined;
+    let bo = false;
+    const h = setTimeout(() => {
+      api.get<{ them: number; bot: number }>(`/admin/programmes/xem-truoc-nguong?code=${code}&nguongDat=${so}&apCho=${chay ? 'chay' : 'sau'}`)
+        .then((x) => { if (!bo) setKq(x); }, () => { if (!bo) setKq('loi'); });
+    }, 300);
+    return () => { bo = true; clearTimeout(h); };
+  }, [code, so, hop, chay]);
+  if (!hop || (!chay && (!kq || kq === 'loi' || !(kq.them + kq.bot)))) return null;
+  return (
+    <p className="m-0 mt-2 text-sm font-semibold tabular-nums" aria-live="polite">
+      {!kq ? t('Đang đếm HV SOS…') : kq === 'loi' ? t('Chưa đếm được HV SOS')
+        : [kq.them && t('Sẽ thêm {n} HV SOS', { n: kq.them }), kq.bot && t('Sẽ bớt {n} HV SOS', { n: kq.bot })].filter(Boolean).join(' · ') || t('Số HV SOS không đổi')}
+    </p>
   );
 }
 
@@ -625,7 +649,8 @@ function OCt({ d, o, mat, onDaLuu }: { d: DongCo; o: TruongO; mat: ReactNode; on
   return (
     <SuaTaiDong vien nhan={NHAN_O[o] ?? o} tieuDe={NHAN_O[o] ?? o} ten={tenDong(d)} mat={mat} daDoi={form.daSua || apChay}
       loiTruoc={false}
-      phu={apCho ? <ApCho n={soLop(d)} chay={apChay} khoa={doiKieu} onChon={setChay} chu={f.khongTest ? null : o === 'nguong' ? t('Bài đã có điểm tính lại đạt, chưa đạt.') : t('Bài đã có điểm giữ nguyên.')} />
+      phu={apCho ? <ApCho n={soLop(d)} chay={apChay} khoa={doiKieu} onChon={setChay} chu={f.khongTest ? null : o === 'nguong' ? t('Bài đã có điểm tính lại đạt, chưa đạt.') : t('Bài đã có điểm giữ nguyên.')}
+        them={o === 'nguong' ? <SosSeDoi code={d.ct.code} nguong={f.nguong} chay={apChay} /> : undefined} />
         : d.loai === 'ft' && o === 'moc' ? <p className="m-0 rounded-md px-3 py-2 text-[13px] text-dim surface-2">{cauApDung(soLop(d))}</p> : undefined}
       onMo={() => { form.datLai(); setChay(false); truoc.current = fCua(d, form.suaCauTruc); }}
       onLuu={async () => {

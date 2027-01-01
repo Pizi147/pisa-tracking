@@ -75,7 +75,7 @@ export async function runPrDot75dTests({ check, checkAsync, assert }: any) {
 
   await checkAsync('75d-5 · G29: panel Quá hạn cả phạm vi ghi "gồm việc cũ" (số gồm cả việc từ trước khoảng), panel Chưa xong cũng gồm việc cũ (75d-7)', async () => {
     const g = await moVanHanh();
-    await g.bam(/3 việc quá hạn — xem theo người/);
+    await g.bam(/Quá hạn: 3 PA, bài — xem theo người/);
     assert(g.chu().includes('Quá hạn · gồm việc cũ') && !g.chu().includes('Quá hạn · trong khung'), g.chu().slice(-400));
     await g.het();
   });
@@ -88,7 +88,7 @@ export async function runPrDot75dTests({ check, checkAsync, assert }: any) {
     const bang = g.chu();
     assert(bang.includes('Chưa xong · gồm việc cũ') && !bang.includes('Chưa xong · trong khung'), `thẻ Chưa xong: ${bang.slice(0, 400)}`);
     assert(bang.includes('muộn + quá hạn / tới hạn · hạn trong khung'), `đầu cột %: ${bang.slice(0, 900)}`);
-    await g.bam(/4 việc chưa xong — xem theo người/);
+    await g.bam(/Chưa xong: 4 PA, bài — xem theo người/);
     const hop = g.doc.body.querySelector('[role="dialog"]')?.textContent ?? '';
     assert(hop.includes('Chưa xong · gồm việc cũ') && hop.includes('Việc mo-cu') && !hop.includes('Chưa xong · trong khung'), `panel Chưa xong cả phạm vi: ${hop.slice(0, 500)}`);
     await g.het();

@@ -16,8 +16,8 @@ import { useLoiForm } from '../../ui/loiForm.tsx';
 import { NUT_DONG_NHO } from '../../ui/khungPanelChung.ts';
 import { ChonLop, phuLop, tuanHoc } from '../../ui/ChonLop.tsx';
 import { O_TRONG,
-  chuanOTarget, cotLuoiNhap, docEmail, docNgayNhap, dsLoi, duongDotTest, hienONgay, nhanCotNhap, tuanBatDauMacDinh, type CotNhap, type VanDeNhap,
-  kyThiCuaChuongTrinh, maLoTrinhNgan, maLoTrinhNhap, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, type CotLuoi, type ViecSeGiao,
+  chuanOTarget, cotLuoiNhap, docEmail, docNgayNhap, dsLoi, duongDotTest, hienONgay, nhanCotNhap, tuanBatDauMacDinh, type CotNhap as CotMay, type VanDeNhap,
+  kyThiCuaChuongTrinh, maLoTrinhNgan, maLoTrinhNhap, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, NHAN_LIEN_HE, LIEN_HE_TOI_DA, type CotLuoi as CotLuoiMay, type ViecSeGiao,
 } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
@@ -32,6 +32,9 @@ import { OTrong } from '../../ui/Nhan.tsx';
 /** Một dòng của lưới: chữ thô như người nhập gõ/dán — máy chủ đọc và kiểm lại (ngày `dd/mm/yyyy`, email, band). */
 /** TVV-THEM: `consultantUserId` không có = theo máy chủ (cột chữ dán / người thêm là TVV); '' = để trống; số = TVV đã chọn. */
 /** N329: `routeTen` = tên lộ trình "Khác" (ô riêng dưới dòng). */
+/** Đợt 80b (N596): + SĐT HV, chỉ hiện với người nhập được liên hệ (`Preview.nhapLienHe`). */
+type CotNhap = CotMay | 'phone';
+type CotLuoi = Omit<CotLuoiMay, 'key'> & { key: CotNhap };
 type OLuoi = CotNhap | 'consultantUserId' | 'routeTen';
 type Row = Partial<Record<OLuoi, string | number | null>> & { consultant?: string; [MA]?: number };
 /** Đợt 77d: mã dòng để Hoàn tác lần dán tìm lại đúng dòng dù lưới đã thêm / bỏ dòng. Khoá ký hiệu: đi theo dòng khi sửa ô, không vào JSON gửi máy chủ. */
@@ -40,7 +43,7 @@ const MA = Symbol('ma-dong');
 type LanDan = { chu: string; vung: VungDan; /** Dòng mới và chỉ số dòng dán của nó. */ moi: [Row, number][]; o: [number, OLuoi | 'consultant', string | undefined, Row[OLuoi]][] };
 type PreviewRow = { row: number; issues: VanDeNhap[]; consultantUserId?: number | null };
 type Preview = { rows: PreviewRow[]; issues: VanDeNhap[]; defaultStartWeek?: string | null; tvv?: NguoiTrongDs[]; tvvMacDinh?: number | null;
-  monLop?: { k: string; nhan: string }[] | null; coTheDoiMon?: boolean;
+  monLop?: { k: string; nhan: string }[] | null; coTheDoiMon?: boolean; nhapLienHe?: boolean;
   /** Đợt 13 (N367): việc sẽ giao nếu thêm. */ viec?: ViecSeGiao[] };
 type KetQua = {
   added: number; hangDaThem: number[];
@@ -55,6 +58,8 @@ const moiKhoa = () => `intake-${Date.now()}-${Math.random().toString(36).slice(2
 const nhanCot = (n: string) => (/[^\x00-\x7F]/.test(n) ? dich(n) : n);
 /** N239: luôn gửi ô Số lượng MT — trống = thiếu thông tin ở lớp FT, lớp thường thì không (máy chủ: không gửi khoá = mặc định, cho seed / script). Bản sao chỉ để gửi: `gui` giữ đối tượng lưới (RA-LUONG-13). */
 const coSoMt = (r: Row): Row => ({ ...r, soMt: r.soMt ?? '' });
+/** Dòng gửi máy chủ. Chưa biết / không có quyền liên hệ ở lớp đang chọn (vd vừa đổi lớp) thì không gửi SĐT đã gõ: máy chủ từ chối cả lô. */
+const dongGui = (ds: Row[], nhapLh: boolean): Row[] => ds.map((r) => { const { phone, ...x } = coSoMt(r); return nhapLh && phone !== undefined ? { ...x, phone } : x; });
 const dongTrong = (r: Row) => Object.values(r).every((v) => !String(v ?? '').trim());
 const NUT_CHU = 'link inline-flex min-h-[44px] items-center appearance-none border-0 bg-transparent p-0 text-sm font-semibold sm:min-h-0';
 /* Bề rộng cột theo M2 (px). Cột Tình trạng do panel vẽ, không nằm trong `cotLuoiNhap`. */
@@ -68,10 +73,10 @@ const RONG: Partial<Record<CotNhap, number>> = {
   /* Đợt 12: Grammar 68 (cụt chữ "Gramma"), Tuần bắt đầu 126 (cụt "W4 DE"), Target / Dự kiến thi 82 — bớt Email, Họ tên, Ngày sinh, Lộ trình; tổng giữ nguyên. */
   /* Đợt 17: Lộ trình 78 (cụt "Khác") — bớt Email 88 → 80, TVV 122 → 120 (dưới đó cụt "Chọn"); tổng giữ nguyên. */
   fullName: 86, dob: 158, email: 80, baselineScore: 54, entryListening: 40, entryReading: 40, entryWriting1: 40, entryWriting2: 40, entryWriting: 40,
-  entrySpeaking: 40, entryGrammar: 68, target: 82, examDate: 82, daThiToiMt: 56, soMt: 56, startWeek: 126, route: 78,   // OV-9: Target 76 cho "6.5 KCK"
+  entrySpeaking: 40, entryGrammar: 68, target: 82, examDate: 82, daThiToiMt: 56, soMt: 56, startWeek: 126, route: 78, phone: 118,   // OV-9: Target 76 cho "6.5 KCK"
 };
 /** Sau khi dán (mẫu v80): ô band 41, cột ngày có nút lịch nằm trong ô. */
-const RONG_PHANG: Partial<Record<CotNhap, number>> = { dob: 120, baselineScore: 58, entryGrammar: 76, target: 86, examDate: 94, daThiToiMt: 66, soMt: 56, startWeek: 104, route: 70 };
+const RONG_PHANG: Partial<Record<CotNhap, number>> = { dob: 120, baselineScore: 58, entryGrammar: 76, target: 86, examDate: 94, daThiToiMt: 66, soMt: 56, startWeek: 104, route: 70, phone: 118 };
 const BAND = new Set<CotNhap>(['entryListening', 'entryReading', 'entryWriting1', 'entryWriting2', 'entryWriting', 'entrySpeaking']);
 const DEM_TH = '!px-1.5';
 const GOI_Y_COT: Partial<Record<CotNhap, string>> = {
@@ -95,6 +100,7 @@ const RONG_TRANG_THAI = 78;
 const KHUNG_LUOI = 1396;
 /** #9 (LO-TRINH-THEO-HV, chủ SP 11/11): lớp FT có cột Lộ trình từng em (LT1 · LT2 · RF · Khác — N329: "Khác" kèm tên, ô ngay dưới dòng). */
 const COT_LO_TRINH: CotLuoi = { key: 'route', nhan: 'Lộ trình' };
+const COT_SDT: CotLuoi = { key: 'phone', nhan: NHAN_LIEN_HE.phone };
 const LO_TRINH_NHAP: readonly string[] = ROUTE_LO_TRINH_MOI;
 
 
@@ -138,6 +144,8 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
   /** N155: môn học của cả lô — null = đủ môn (mặc định). `monCfg` từ xem trước: môn chương trình (lớp thường) + quyền đổi môn. */
   const [mon, setMon] = useState<string[] | null>(null);
   const [monCfg, setMonCfg] = useState<{ ds: { k: string; nhan: string }[] | null; co: boolean } | null>(null);
+  /** Đợt 80b: như `monCfg`, từ xem trước của lớp đang chọn. */
+  const [nhapLh, setNhapLh] = useState(false);
   const [rows, setRows] = useState<Row[]>([{}]);
   const luoiNay = useRef(rows); luoiNay.current = rows;   // 43c: dòng gõ thêm trong lúc chờ lưu cũng là dòng còn lại
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -171,7 +179,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
   const cls = (classes.data ?? []).find((c: any) => c.id === classId) ?? null;
   const lopThuong = cls?.scoring_mode === 'ratio';
   const ktLop = kyThiCuaChuongTrinh(cls?.programme_code);   // P13: lớp KET / PET — Target theo thang Cambridge
-  const cols = lopThuong || !cls?.route ? cotLuoiNhap(lopThuong) : [...cotLuoiNhap(false), COT_LO_TRINH];
+  const cols: CotLuoi[] = [...cotLuoiNhap(lopThuong).flatMap((c): CotLuoi[] => (c.key === 'email' && nhapLh ? [c, COT_SDT] : [c])), ...(lopThuong || !cls?.route ? [] : [COT_LO_TRINH])];
   /* GD-5 dòng phụ lớp (lời 40): mọi lớp cùng một chi nhánh thì bỏ chi nhánh. */
   const motCn = new Set((classes.data ?? []).map((c: any) => c.branch_id)).size <= 1;
   const macDinh = cls ? tuanBatDauMacDinh({ lopThuong, khaiGiang: cls.start_date ?? null }, homNay) : null;
@@ -187,8 +195,8 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
   const setCell = (i: number, key: OLuoi, v: string) => doiLuoi((rs) => rs.map((r, j) => (j === i ? { ...r, [key]: v } : r)));
 
   /* ---- Đợt 77d: dán bảng từ Excel */
-  const bc = useMemo<BoiCanhDan>(() => ({ homNay, luoi: 'them', cot: cotDanThem(lopThuong, !lopThuong && !!cls?.route), tvv: tvv.ds.map((x) => ({ id: x.id, ten: x.ten })), mon: null, kyThi: ktLop }),
-    [homNay, lopThuong, cls?.route, tvv.ds, ktLop]);
+  const bc = useMemo<BoiCanhDan>(() => ({ homNay, luoi: 'them', cot: cotDanThem(lopThuong, !lopThuong && !!cls?.route, nhapLh), tvv: tvv.ds.map((x) => ({ id: x.id, ten: x.ten })), mon: null, kyThi: ktLop }),
+    [homNay, lopThuong, cls?.route, nhapLh, tvv.ds, ktLop]);
   const hvDan = useMemo<HvDan[]>(() => rows.flatMap((r, i) => (dongTrong(r) ? [] : [{ id: i, ten: String(r.fullName ?? ''), dob: docNgayNhap(r.dob, homNay).iso, email: docEmail(r.email).email }])), [rows, homNay]);
   /** `o` = ô đang đứng lúc dán: "dòng|cột". */
   const moDan = (text: string, o?: string | null) => {
@@ -249,19 +257,20 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
 
   /* Xem trước chạy TỰ ĐỘNG: người nhập thấy dòng nào cần sửa ngay khi vừa dán hoặc gõ xong, không đợi bấm Thêm.
      N205 A06: phản hồi / lỗi của lưới, lớp, tuần cũ bị bỏ ngay khi đầu vào đổi (kể cả trong 400 ms chờ) hay panel đóng. */
-  const xemTruoc = useMemo(() => taoXemTruoc<{ rows: Row[]; classId: number; tuan: string }, Preview>(
-    (x) => api.post<Preview>('/intake/preview', { rows: x.rows.map(coSoMt), classId: x.classId, defaultStartWeek: x.tuan || null }),
+  const xemTruoc = useMemo(() => taoXemTruoc<{ rows: Row[]; classId: number; tuan: string; nhapLh: boolean }, Preview>(
+    (x) => api.post<Preview>('/intake/preview', { rows: dongGui(x.rows, x.nhapLh), classId: x.classId, defaultStartWeek: x.tuan || null }),
     (r, x) => {
       setPreview(r);
       setTvv({ ds: r.tvv ?? [], macDinh: r.tvvMacDinh ?? null, dong: x.rows.map((_, i) => r.rows.find((y) => y.row === i + 1)?.consultantUserId) });
-      setMonCfg({ ds: r.monLop ?? null, co: !!r.coTheDoiMon });
+      setMonCfg({ ds: r.monLop ?? null, co: !!r.coTheDoiMon }); setNhapLh(!!r.nhapLienHe);
     },
     (e: any) => toast.push('error', e?.message)), [toast]);
+  const guiSdt = nhapLh && rows.some((r) => !!String(r.phone ?? '').trim());   // chưa dòng nào có SĐT thì biết quyền xong không phải xem trước lại
   useEffect(() => xemTruoc.huy, [xemTruoc]);
   useEffect(() => {
     if (!classId) { xemTruoc.huy(); setPreview(null); return; }
-    xemTruoc.doi({ rows, classId, tuan: tuanChung });
-  }, [rows, classId, tuanChung, xemTruoc]);
+    xemTruoc.doi({ rows, classId, tuan: tuanChung, nhapLh: guiSdt });
+  }, [rows, classId, tuanChung, guiSdt, xemTruoc]);
 
   const vanDe = (i: number) => (dongTrong(rows[i]) ? [] : pv?.rows.find((x) => x.row === i + 1)?.issues ?? []);
   const coLoi = (i: number) => vanDe(i).some((x) => x.muc === 'loi');
@@ -285,7 +294,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
     loDaGui.current ??= gui;
     try {
       const r = await api.post<KetQua>('/intake/commit', {
-        rows: gui.map(coSoMt), classId, defaultStartWeek: tuanChung || null, idempotencyKey: idempotencyKey.current, monDangKy: monCfg?.co ? mon : null,
+        rows: dongGui(gui, nhapLh), classId, defaultStartWeek: tuanChung || null, idempotencyKey: idempotencyKey.current, monDangKy: monCfg?.co ? mon : null,
         ...(giao === false ? { taoViec: false } : {}),
       });
       /* K2-21: panel Ở LẠI — bỏ các dòng đã thêm, giữ dòng còn lỗi để sửa rồi thêm tiếp (khoá mới, không trả lại kết quả cũ). */
@@ -347,7 +356,9 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
         return { cu: (key === 'dob' || key === 'startWeek') && ISO_NGAY.test(cu) ? hienONgay(cu, key === 'dob' ? 'ngay' : 'tuan', homNay) || cu : cu, khac: !!v && cu !== v };
       }} />;
   }
-  const an = new Set(cols.filter((c) => cotTrong.has(c.key) && !moCot.has(c.key) && rows.every((r) => !String(r[c.key] ?? '').trim())).map((c) => c.key));
+  /* Đợt 80b: lưới FT đã kín 1440 → SĐT HV nằm ở hàng "Cột trống" tới khi bấm hoặc dán có số; lớp thường còn chỗ nên hiện sẵn. */
+  const trong = nhapLh && !lopThuong ? new Set<CotNhap>([...cotTrong, 'phone']) : cotTrong;
+  const an = new Set(cols.filter((c) => trong.has(c.key) && !moCot.has(c.key) && rows.every((r) => !String(r[c.key] ?? '').trim())).map((c) => c.key));
   const cotHien = cols.filter((c) => !an.has(c.key));
   /* Sau khi dán (mẫu v80): Họ tên và Email rộng theo chữ dài nhất, ô không viền, TVV + Trạng thái đứng yên; lưới rộng hơn khung thì cuộn ngang.
      Chưa dán: bề rộng cũ (08/12), phần dư tới khung 1396 dồn cho Họ tên + Email. ponytail: 8,2 px một chữ, đủ cho phông 14; lệch thì đo bằng canvas. */
@@ -391,7 +402,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
             {classes.error && !classes.data ? <LoiTaiNho id={lf.oId('lop')} chu={t('Không tải được lớp.')} onRetry={classes.reload} className="" /> :
             <ChonLop ariaLabel={t('Thêm vào lớp')} {...lf.o(loiLo, 'lop')} value={classId} khongKhop={classes.data ? undefined : t('Đang tải…')}
               onChange={(id) => {
-                setClassId(id); cotTruoc.current = null; setStartWeek(''); setTuanSai(null); setKetQua(null); setPreview(null); setLanDan(null); setCotTrong(new Set()); setMon(null); setMonCfg(null);
+                setClassId(id); cotTruoc.current = null; setStartWeek(''); setTuanSai(null); setKetQua(null); setPreview(null); setLanDan(null); setCotTrong(new Set()); setMon(null); setMonCfg(null); setNhapLh(false);
                 /* TVV-THEM: đổi lớp = có thể đổi chi nhánh → bỏ TVV đã chọn, theo mặc định của lớp mới. */
                 setTvv({ ds: [], dong: [], macDinh: null }); doiLuoi((rs) => rs.map(({ consultantUserId: _bo, ...r }) => r as Row));
               }}
@@ -425,7 +436,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
             )}
           </div>
         )}
-        {(lanDan || !moODan || cotTrong.size > 0) && (
+        {(lanDan || !moODan || trong.size > 0) && (
           <div className="flex min-h-[32px] flex-wrap items-center gap-x-4 gap-y-2 text-sm">
             {lanDan && (
               <span className="inline-flex flex-wrap items-center gap-x-3.5 gap-y-1" role="status">
@@ -435,10 +446,10 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
               </span>
             )}
             {!moODan && <button type="button" className={NUT_CHU} onClick={() => { setMoODan(true); requestAnimationFrame(() => oDan.current?.focus()); }}>{t('Dán thêm')}</button>}
-            {cotTrong.size > 0 && (
+            {trong.size > 0 && (
               <span className="ml-auto flex flex-wrap items-center gap-1.5" role="group" aria-label={t('Cột trống')}>
                 <span className="mr-1 text-dim">{t('Cột trống')}</span>
-                {cols.filter((c) => cotTrong.has(c.key)).map((c) => (
+                {cols.filter((c) => trong.has(c.key)).map((c) => (
                   <button key={c.key} type="button" aria-pressed={!an.has(c.key)} className={`btn btn-sm min-h-[44px] sm:min-h-0${an.has(c.key) ? '' : ' !border-[color:var(--accent)] !bg-[color:var(--accent-soft)]'}`}
                     onClick={() => setMoCot((m) => { const n = new Set(m); if (n.has(c.key)) n.delete(c.key); else n.add(c.key); return n; })}>{an.has(c.key) ? '+' : '✓'} {nhanCot(c.nhan)}</button>
                 ))}
@@ -536,11 +547,11 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                                 onMouseLeave={(e) => { if (document.activeElement !== e.currentTarget) dongBong(i, c.key); }}
                                 className={`field${BAND.has(c.key) ? ' !px-1 text-center tabular-nums' : c.so ? ' text-right tabular-nums' : ''}${c.key === 'email' ? ' placeholder:font-bold placeholder:text-late' : ''}${vien}`}
                                 value={String(r[c.key] ?? '')}
-                                type={c.key === 'email' ? 'email' : 'text'}
+                                type={c.key === 'email' ? 'email' : c.key === 'phone' ? 'tel' : 'text'}
                                 inputMode={c.key === 'target' ? undefined : c.so ? 'decimal' : c.key === 'email' ? 'email' : undefined}
                                 placeholder={c.key === 'email' && !dongTrong(r) ? t('Thiếu') : undefined}
                                 autoComplete="off"
-                                maxLength={c.key === 'entryGrammar' ? 20 : undefined}
+                                maxLength={c.key === 'entryGrammar' ? 20 : c.key === 'phone' ? LIEN_HE_TOI_DA.sdt : undefined}
                                 title={title}
                                 aria-invalid={loiO || undefined}
                                 aria-label={nhan}

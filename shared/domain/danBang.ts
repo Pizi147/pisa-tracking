@@ -26,9 +26,11 @@ export const TOI_DA_DONG_DAN = 200, TOI_DA_COT_DAN = 60;
 export const CAU_DAN_QUA_LON = 'Vùng dán quá lớn, tối đa {dong} dòng và {cot} cột.';
 
 /* ------------------------------------------------------------------ Cột của hai lưới */
-export const cotDanThem = (lopThuong: boolean, coLoTrinh: boolean): CotBang[] => [
+/** `nhapLienHe` (Đợt 80b, N596): người này nhập được liên hệ ở chi nhánh lớp (`coONhapLienHe`, như Sửa cả lớp) → có cột SĐT HV. Không rõ quyền thì không có cột. */
+export const cotDanThem = (lopThuong: boolean, coLoTrinh: boolean, nhapLienHe = false): CotBang[] => [
   ...cotLuoiNhap(lopThuong).map((c) => ({ key: c.key as string, loai: c.key as LoaiCot, nhan: c.nhan })),
   ...(coLoTrinh ? [{ key: 'route', loai: 'route' as const, nhan: nhanCotNhap('route') }] : []),
+  ...(nhapLienHe ? [{ key: 'phone', loai: 'phone' as const, nhan: NHAN_LIEN_HE.phone }] : []),
   { key: 'consultant', loai: 'consultant', nhan: 'TVV' },
 ];
 const COT_SUA: [string, LoaiCot, string][] = [

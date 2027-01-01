@@ -531,7 +531,11 @@
   .hs-go-cum > .field { height: 30px; min-height: 0; padding: 0 8px; font-size: 14px; }
   .hs-go-cum > .hs-go { width: 60px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
   .hs-go-cum > .hs-go-ly { width: 200px; font-weight: 400; }
-  .hs-go-cum > [aria-invalid='true'] { border-color: var(--danger); }
+  .hs-go-dx { display: inline-flex; align-items: center; gap: 6px; }
+  .hs-go-cum > .hs-go-dx { width: auto; background: none; }
+  .hs-go-dx > .field { width: 200px; height: 30px; min-height: 0; padding: 0 8px; font-size: 14px; font-weight: 400; background: var(--surface-2); }
+  .hs-go-dx > .btn { height: 30px; min-height: 0; padding: 0 12px; font-size: 13px; }
+  .hs-go-cum [aria-invalid='true'] { border-color: var(--danger); }
   .hs-m-dich .hs-go-cum > .hs-go { width: 68px; height: 34px; font-size: 21px; }
   /* Ô Lý do nằm dưới cờ, thay dòng chênh lệch (đang sửa thì số đó cũ): đặt bên trái thì che điểm của mốc trước. */
   .hs-m-dich .hs-go-cum > .hs-go-ly { position: absolute; top: calc(100% + 56px); left: 50%; translate: -50% 0; z-index: 3; width: 168px; background: var(--surface-2); }
@@ -541,6 +545,8 @@
   .hs-m-dich:has(.hs-go-cum) em { visibility: hidden; }
   .hs-luu { display: inline-flex; gap: 8px; color: rgb(var(--ok-rgb)); font-size: 13px; font-weight: 400; line-height: 18px; white-space: nowrap; }
   .hs-m-dich > .hs-luu { position: absolute; bottom: -18px; right: 0; z-index: 2; }
+  /* Đề xuất đang chờ: ngay dưới số Target và dòng chênh lệch, không dạt ra góc. */
+  .hs-m-dich > .hs-luu.hs-cho { top: 101px; bottom: auto; right: auto; left: 50%; translate: -50% 0; }
   .hs-luu button { padding: 0; border: 0; border-radius: 3px; background: none; color: var(--accent); font: inherit; cursor: pointer; }
   .hs-luu button:hover { text-decoration: underline; }  .hs-luu button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   /* Cần chú ý */

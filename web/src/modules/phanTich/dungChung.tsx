@@ -106,7 +106,7 @@ export function VaoHangLoc({ o = 'giua', children }: { o?: KheLoc; children: Rea
 
 /** Một thẻ chỉ số (`.chi-so`): tên 13 · "trong kỳ" mờ · số 28 / 700 (số trơn hoặc `SoO` bấm được) · chữ nhỏ cạnh số · dòng mẫu 12 mờ. */
 export type ChiSo = { ten: ReactNode; ky?: ReactNode; gt: ReactNode; nho?: ReactNode; mau?: ReactNode; rong2?: boolean };
-const COT_CHI_SO: Record<number, string> = { 1: 'lg:grid-cols-1', 2: 'lg:grid-cols-2', 3: 'lg:grid-cols-3', 4: 'lg:grid-cols-4', 5: 'lg:grid-cols-5', 6: 'lg:grid-cols-6' };
+const COT_CHI_SO: Record<number, string> = { 1: 'lg:grid-cols-1', 2: 'lg:grid-cols-2', 3: 'lg:grid-cols-3', 4: 'lg:grid-cols-4', 5: 'lg:grid-cols-5', 6: 'lg:grid-cols-6', 7: 'lg:grid-cols-[repeat(6,minmax(0,1fr))_auto] min-[1400px]:grid-cols-7' };
 /** DẢI THẺ CHỈ SỐ đầu tab (V8-PT, G7: cùng hàm với dòng Tổng / bảng). 1440: một hàng đều cột; 375: hai cột, thẻ `rong2` trải hai cột. */
 export function DaiChiSo({ ds, cot, ba375 = false }: { ds: ChiSo[]; /** Số cột 1440 khi khác số thẻ (PT-LOP-THUONG mockup v13 B: 2 thẻ trên lưới 5 như FT). */ cot?: number;
   /** N234 PR-B (mockup v40 ma1 `.dt .kpi`): 375 ba thẻ một hàng — đệm 8 · 10, số 20 px. Mặc định giữ hai cột. */ ba375?: boolean }) {
