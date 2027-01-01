@@ -46,7 +46,7 @@ console.log('[khoi-phuc] Mọi thứ trong MỘT giao dịch — database ở xa
 
 const nguon = new Database(file, { readonly: true });
 try {
-  const r = khoiPhuc(nguon, db(), { moiLan: 100 });
+  const r = khoiPhuc(nguon, db(), { moiLan: Number(process.env.MOI_LAN) || 100 });
   console.log('[khoi-phuc] Đã kiểm lại: mọi bảng đúng số dòng như file sao lưu (trừ bảng phiên đăng nhập — cố ý để trống),'
     + ' không có vi phạm khoá ngoại mới.');
   console.log('[khoi-phuc] Mã đăng nhập cũ không được khôi phục: sau khi khôi phục, mọi người đăng nhập lại.');
