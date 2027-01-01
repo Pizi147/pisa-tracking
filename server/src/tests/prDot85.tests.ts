@@ -39,4 +39,8 @@ export async function runPrDot85Tests(t: any) {
     bang([donViDem([cha]).length, donViDem([{ ...cha, con: [{ ...con, ownerId: 8 }] }]).length], [2, 1], 'số việc');
     assert(/laChaSos\(it\) \? donViDem\(\[it\]\)\.length/.test(doc('web/src/modules/congViec/DanhSachViec.tsx')), 'dòng chưa ghi số việc');
   });
+  check('85-6 · link tới đợt Báo cáo PH đã bỏ: về đợt mặc định và nói đợt đó không còn', () => {
+    assert(/status === 404 && dot\) \{ toast\.push\('info', t\('Đợt báo cáo trong link không còn'\)\); onDot\(null\)/.test(doc('web/src/modules/classes/TabBaoCaoPh.tsx')), 'im lặng đổi đợt');
+    assert(dichSang('en', 'Đợt báo cáo trong link không còn') !== 'Đợt báo cáo trong link không còn', 'thiếu bản dịch');
+  });
 }

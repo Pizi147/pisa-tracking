@@ -12,6 +12,7 @@ export const EN_BAO_CAO_PH = {
   'Điểm không hợp lệ': 'Invalid score',
   'Điểm từ 0 đến {tong}': 'Score from 0 to {tong}',
   'Không tìm thấy lớp': 'Class not found',
+  'Đợt báo cáo trong link không còn': 'The report round in this link no longer exists',
   'Đợt báo cáo không có ở lớp này': 'This report round is not in this class',
   'Chương trình của lớp chưa có mẫu báo cáo PH': 'This programme has no parent report template yet',
   'Phần báo cáo không hợp lệ': 'Invalid report section',
