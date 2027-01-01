@@ -261,8 +261,9 @@ export function awaitingCauseCaseIds(caseIds: number[]): number[] {
  * Đợt 62b (N539 ③): ngày Case `sc` hết PA — không PA nào chưa khép; NULL = còn PA, chưa từng có PA, hoặc không phải thêm PA. Đã có PA xong thì chỉ tính khi
  * Case chưa có hướng xử lý, không phải Case nhẹ / tạm, HV đang học và chưa đạt lại (đạt rồi, hoặc PA bổ trợ đã chạy hết khoá, thì việc tiếp là Chốt Case), không thẻ nào của Case hay PA đang chờ Head; chỉ có PA đã huỷ thì như Case chưa có PA.
  * PA huỷ không có `completed_date` → ngày sửa cuối (giờ VN). MỘT định nghĩa cho Công việc, hồ sơ HV, Case, Tổng quan; ghép cột, không thêm câu.
+ * Đợt 85b: hỏi "còn PA đang chạy" trước (phần lớn Case dừng ở đó), rồi mới gộp PA.
  */
-export const HET_PA_SQL = (sc = 'sc') => `(SELECT CASE WHEN SUM(iv_h.status IN ('planned', 'started')) = 0 AND (SUM(iv_h.status = 'completed') = 0 OR (
+export const HET_PA_SQL = (sc = 'sc') => `CASE WHEN NOT EXISTS (SELECT 1 FROM case_interventions iv_c WHERE iv_c.case_id = ${sc}.id AND iv_c.status IN ('planned', 'started')) THEN (SELECT CASE WHEN COUNT(*) > 0 AND (SUM(iv_h.status = 'completed') = 0 OR (
       ${sc}.status != 'done' AND ${sc}.kck = 0 AND ${sc}.tam = 0 AND ${sc}.disposition IS NULL AND COALESCE(${sc}.sos_level, 1) > 0
       AND COALESCE(SUM(iv_h.closed_reason = 'het_moc' AND iv_h.moc_quy_che IN ('den_cuoi_khoa', 'mini_test')), 0) = 0
       AND NOT EXISTS (SELECT 1 FROM students s_h WHERE s_h.id = ${sc}.student_id AND s_h.status != 'active')
@@ -270,7 +271,7 @@ export const HET_PA_SQL = (sc = 'sc') => `(SELECT CASE WHEN SUM(iv_h.status IN (
       AND NOT EXISTS (SELECT 1 FROM yeu_cau_duyet y_h WHERE y_h.trang_thai = 'cho' AND ((y_h.doi_tuong_loai = 'sos_case' AND y_h.doi_tuong_id = ${sc}.id)
         OR (y_h.doi_tuong_loai = 'intervention' AND y_h.doi_tuong_id IN (SELECT i_h.id FROM case_interventions i_h WHERE i_h.case_id = ${sc}.id))))))
     THEN MAX(COALESCE(iv_h.completed_date, date(iv_h.updated_at, '+7 hours'), date(iv_h.created_at, '+7 hours'))) END
-  FROM case_interventions iv_h WHERE iv_h.case_id = ${sc}.id)`;
+  FROM case_interventions iv_h WHERE iv_h.case_id = ${sc}.id) END`;
 
 /**
  * OV-12d: nhóm Xử lý (Chờ duyệt · Đang xử lý · xong / huỷ) — MỘT luật cho cột Tổng hợp và ô Tổng quan "Case chờ duyệt" / "quá hạn". `XU_LY_COT_SQL` là

@@ -431,7 +431,7 @@ function demPhanCap(cap: ReturnType<typeof capNguoiDot>, homNay: string, kemXong
       AND json_extract(l.sau, '$.du') = 1), b.sua_luc) END AS luc` : '';
   theoLoJson(sids, (json) => {
     for (const r of db().prepare(`SELECT b.dot, b.student_id, b.phan, b.du${luc} FROM bao_cao_ph b WHERE b.student_id IN (${DS_JSON})
-        AND b.dot IN (SELECT value FROM json_each(?)) AND b.phan IN (SELECT value FROM json_each(?)) AND (b.du = 1 OR ${CO_NHAP_SQL('b')})`).all(json, dots, phans) as any[]) {
+        AND b.dot IN (SELECT value FROM json_each(?)) AND +b.phan IN (SELECT value FROM json_each(?)) AND (b.du = 1 OR ${CO_NHAP_SQL('b')})`).all(json, dots, phans) as any[]) {
       const k = `${r.dot}|${r.student_id}|${r.phan}`;
       if (r.du) du.set(k, r.luc ?? ''); else nhap.add(k);
     }

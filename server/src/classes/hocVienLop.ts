@@ -201,8 +201,8 @@ function docHocVien(ids: readonly number[], f: { tvv?: number | 'chua' | null })
             cy.id AS cycle_id, cy.start_period_id, cy.exam_month, cy.target_score, cy.khong_cam_ket, cy.so_mt, cy.baseline_attempt_id, cy.baseline_score,
             cy.baseline_listening, cy.baseline_reading, cy.baseline_writing, cy.baseline_speaking, cy.baseline_writing1, cy.baseline_writing2, cy.baseline_grammar,
             /* Đầu vào từ MT0 của lộ trình / MT liên kết (như luotDauVao): điểm của bài đọc ngay ở đây — không thêm câu. */
-            ${MT0_DAU_VAO_SQL('cy')} AS mt0_dau_vao,
-            (SELECT json_group_object(b.skill, b.band) FROM assessment_scores b WHERE b.attempt_id = COALESCE(${MT0_DAU_VAO_SQL('cy')}, cy.baseline_attempt_id)) AS dau_vao_mt,
+            mt0.id AS mt0_dau_vao,
+            (SELECT json_group_object(b.skill, b.band) FROM assessment_scores b WHERE b.attempt_id = COALESCE(mt0.id, cy.baseline_attempt_id)) AS dau_vao_mt,
             cy.route, cy.route_ten, cy.exam_period_id, cy.exam_date, cy.thi_that_ngay, erp.week_start AS exam_week_start, erp.code AS exam_week_code, tv.full_name AS tvv,
             c.lich_mt AS lop_lich_mt, c.route AS lop_route,
             ${hocVienLopCuKhiKiem.soLuot ?? SO_LUOT_SQL}
@@ -210,6 +210,7 @@ function docHocVien(ids: readonly number[], f: { tvv?: number | 'chua' | null })
        JOIN classes c ON c.id = e.class_id
        JOIN students s ON s.id = e.student_id
        LEFT JOIN learning_cycles cy ON cy.student_id = s.id AND cy.status = 'active'
+       LEFT JOIN assessment_attempts mt0 ON mt0.id = ${MT0_DAU_VAO_SQL('cy')}
        LEFT JOIN report_periods erp ON erp.id = cy.exam_period_id
        LEFT JOIN users tv ON tv.id = s.consultant_user_id
       WHERE e.class_id IN (${ph}) AND e.status = 'active' AND s.archived_at IS NULL${w.sql}`,

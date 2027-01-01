@@ -8,8 +8,8 @@ import { ngayTheoGioVN, hanThemPa, mocHetPa, planDueDate, urgencyFromSos } from 
  * Hạn = hạn đang có lúc PA đó được thêm; đặt lại hạn sau này không đổi các lần cũ.
  * ponytail: không xét Case tạm / đã chọn theo dõi / HV nghỉ TẠI LÚC đó (dữ liệu chỉ có trạng thái nay); cần thì đọc `sos_case_history`.
  */
-/** Cột cho câu có `sos_cases sc`: PA của Case (chỉ Case có PA đã khép) và các lần đặt lại hạn Thêm PA (chỉ Case có hạn đặt lại). */
-export const COT_LAN_THEM_PA = `CASE WHEN EXISTS (SELECT 1 FROM case_interventions ik WHERE ik.case_id = sc.id AND ik.status IN ('completed', 'cancelled')) THEN (
+/** Cột cho câu có `sos_cases sc`: PA của Case (chỉ Case có PA người thêm và PA đã khép) và các lần đặt lại hạn Thêm PA (chỉ Case có hạn đặt lại). */
+export const COT_LAN_THEM_PA = `CASE WHEN EXISTS (SELECT 1 FROM case_interventions ik WHERE ik.case_id = sc.id AND ik.preset = 0) AND EXISTS (SELECT 1 FROM case_interventions ik WHERE ik.case_id = sc.id AND ik.status IN ('completed', 'cancelled')) THEN (
       SELECT json_group_array(json_object('id', ip.id, 'tao', ip.created_at, 'may', ip.preset, 'thay', ip.superseded_by, 'sua', ip.updated_at,
         'het', CASE WHEN ip.status IN ('completed', 'cancelled') THEN COALESCE(ip.completed_date, date(ip.updated_at, '+7 hours'), date(ip.created_at, '+7 hours')) END,
         'ghi', CASE WHEN ip.closed_reason IN ('done', 'het_moc') THEN (SELECT MAX(f.created_at) FROM case_followups f WHERE f.intervention_id = ip.id) END,
@@ -20,7 +20,7 @@ export const COT_LAN_THEM_PA = `CASE WHEN EXISTS (SELECT 1 FROM case_interventio
       WHERE h.loai IN ('chuyen_lop:han_them_pa', 'reset_case:han_them_pa', 'hoc_tiep:han_them_pa', 'dat_lai:han_them_pa') AND h.viec_id = sc.id AND h.luc >= sc.created_at) END AS dat_han`;
 
 type Pa = { id: number; tao: string; may: number; thay: number | null; sua: string | null; het: string | null; ghi: string | null; cuoi_khoa: number; dat: number };
-type DongCase = { created_at: string; detected_at: string | null; urgency: string | null; sos_level: number | null; kck: number; han_them_pa: string | null; co_qc: number; pa_dau: string | null; cac_pa: string | null; dat_han: string | null };
+type DongCase = { created_at: string; detected_at: string | null; urgency: string | null; sos_level: number | null; kck: number; han_them_pa: string | null; co_qc: boolean; pa_dau: string | null; cac_pa: string | null; dat_han: string | null };
 
 /** `han_them_pa` đang có lúc `luc`: hạn nay nếu có thể đã đặt từ lúc đó, không thì lần đặt gần nhất trước đó. */
 function hanDatLuc(r: DongCase, luc: string): string | null {

@@ -89,7 +89,7 @@ export const hanTayCho = (g: Pick<GiaoKhung, 'han' | 'hanLuc'> | undefined, lenh
 export const MOC_HAN_LENH_SQL = (l: string): string => `COALESCE((SELECT MAX(hl_.luc) FROM viec_han_lan hl_ WHERE hl_.loai = 'ban_giao_lenh' AND hl_.viec_id = ${l}.id), ${l}.tao_luc)`;
 /** Cùng luật `hanTayCho` ở SQL: `v` = dòng khung, `l` = quyết định chuyển lớp. */
 export const HAN_TAY_BG_SQL = (loai: 'ban_giao' | 'ban_giao_mon', v: string, l: string): string =>
-  `CASE WHEN ${MOC_HAN_LENH_SQL(l)} > (SELECT MAX(h_.luc) FROM viec_han_lan h_ WHERE h_.loai = '${loai}' AND h_.viec_id = ${v}.id) THEN NULL ELSE ${v}.han_chon END`;
+  `CASE WHEN ${v}.han_chon IS NULL OR ${MOC_HAN_LENH_SQL(l)} > (SELECT MAX(h_.luc) FROM viec_han_lan h_ WHERE h_.loai = '${loai}' AND h_.viec_id = ${v}.id) THEN NULL ELSE ${v}.han_chon END`;
 /**
  * Hoàn tác sửa hạn Bàn giao (cả lớp, môn, một HV): GỠ các dòng `viec_han_lan` từ lần sửa `lan` (lần đầu trong một lần mở ô) thay vì ghi thêm dòng — thêm dòng thì thành
  * "đặt sau cùng" và đè hạn đặt trước đó. Người khác đã sửa sau → 409. Trả dòng `lan` (hai hạn trước lần sửa của `ban_giao_lenh`). Gọi trong tx; nhật ký do nơi gọi ghi.
