@@ -198,7 +198,8 @@ export function demSos(p: Principal, f: LocSos = {}): { phamVi: PhamVi; rows: Pi
   }) };
 }
 
-export function dangSos(p: Principal, f: LocSos = {}): TrangSos {
+/** `boPhoiHop`: nơi gọi không dùng cột Phối hợp (`phoiHop` = null mọi dòng) — không đọc bước của từng lượt. */
+export function dangSos(p: Principal, f: LocSos = {}, boPhoiHop = false): TrangSos {
   if (!xemDuocSos(p)) throw forbidden('Đang SOS dành cho người theo dõi Case.');
   const { dangDung, sos, lop, ids, em, luot } = tapSos(p, f);
   const tam = new Set(sos.splits?.tamThoi ?? []);
@@ -224,7 +225,7 @@ export function dangSos(p: Principal, f: LocSos = {}): TrangSos {
     });
     return lapLai;
   };
-  const docPhoiHop = () => demBuocSos([...idLuot]);
+  const docPhoiHop = (): ReturnType<typeof demBuocSos> => (boPhoiHop ? new Map() : demBuocSos([...idLuot]));
   const docAn = () => new Map(ids.length ? (db().prepare(`SELECT student_id AS s, COUNT(*) AS n FROM sos_cases WHERE status != 'done' AND student_id IN (${DS_JSON}) GROUP BY student_id`)
     .all(JSON.stringify(ids)) as { s: number; n: number }[]).map((r) => [r.s, r.n] as const) : []);
   docTruoc([docCn, docLapLai, docAn]);   // `docAn` đi cùng lượt mạng: đọc cả tập, chỉ dùng cho HV không có Case hiện
@@ -232,7 +233,7 @@ export function dangSos(p: Principal, f: LocSos = {}): TrangSos {
   const caseLapLai = new Set([...lapLai.values()].flat());
   /* ponytail: Case lấy theo chi nhánh lớp em ĐANG học — em vừa chuyển chi nhánh thì Case của lượt ở chi nhánh cũ không hiện trong dòng (panel một em vẫn đủ). */
   const caseCn = [...new Set([...cn.values()].map((x) => x.branchId))].map((b) => () => listCases(p, { branchId: b, anSauThi: true }).rows);
-  docTruoc([...caseCn, docPhoiHop, ...(idLuot.size ? [nguoiGiuVai, nguoiVai, vaiTvvConHieuLuc] : [])]);   // đếm phối hợp cần ba bảng vai (như `/my-work`): đi cùng lượt với danh sách Case
+  docTruoc([...caseCn, docPhoiHop, ...(idLuot.size && !boPhoiHop ? [nguoiGiuVai, nguoiVai, vaiTvvConHieuLuc] : [])]);   // đếm phối hợp cần ba bảng vai (như `/my-work`): đi cùng lượt với danh sách Case
   const phoiHop = docPhoiHop();
   const conMoTuTruoc = (c: MappedCase) => {
     const a = c.status !== 'done' && c.studentId !== null ? luot.get(c.studentId) : undefined;

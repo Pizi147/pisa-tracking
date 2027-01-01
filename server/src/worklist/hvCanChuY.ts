@@ -19,7 +19,7 @@ export function hvCanChuY(p: Principal, f: { branchId: number | null; ct: Chuong
   if (phamViXemViec(p) !== 'het') throw forbidden('Bạn không xem được chi nhánh này.');
   const { n, rows } = sos23ChiNhanh(p, { branchId: f.branchId, ids: [], tong: f.ct });
   if (!n) return { n, chuaPa: 0, rows: [] };
-  const sos = new Map(dangSos(p, { branchId: f.branchId, phamVi: f.branchId ? 'chi-nhanh' : 'tat-ca' }).rows.map((r) => [r.studentId, r]));
+  const sos = new Map(dangSos(p, { branchId: f.branchId, phamVi: f.branchId ? 'chi-nhanh' : 'tat-ca' }, true).rows.map((r) => [r.studentId, r]));
   /* Case tạm (lượt chưa chấm đủ) và Case của HV đã có ngày thi thật (N46) không nằm trong Đang SOS (`caseAn`): HV còn Case như vậy không phải chưa có phương án. */
   const o = { today: demoToday(), tatCa: true, branchId: f.branchId }, em = new Set(rows.map((r) => r.id));
   const viec = [...viecBaoPhCuaToi(nhinNhuQl(p), o), ...viecGiaoChoToi(p, o)].filter((x) => x.studentId !== null && em.has(x.studentId))

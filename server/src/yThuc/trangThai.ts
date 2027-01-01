@@ -186,7 +186,7 @@ const cauViPhamXuLy = (json: string): any[] => (db().prepare(
             category AS a, occurred_on AS b, reported_on AS c, ghi_nhan_luc AS d, class_id AS e, yeu_cau_xu_ly AS f, khong_xu_ly_luc AS g, khong_xu_ly_vuot AS h, nhom_ds AS i,
             created_at AS j, khoi_phuc_luc AS k,
             EXISTS (SELECT 1 FROM vi_pham_tra_lai t WHERE t.violation_id = violations.id AND t.trang_thai = 'mo') AS con_mo,
-            (SELECT MAX(t.xong_luc) FROM vi_pham_tra_lai t WHERE t.violation_id = violations.id AND (t.trang_thai = 'xong' AND t.ket_qua IN ('da_sua', 'khong_sua', 'giu_nguyen') OR t.trang_thai = 'rut' AND t.xong_boi IS NOT NULL)) AS gui_lai
+            CASE WHEN EXISTS (SELECT 1 FROM vi_pham_tra_lai t WHERE t.violation_id = violations.id) THEN (SELECT MAX(t.xong_luc) FROM vi_pham_tra_lai t WHERE t.violation_id = violations.id AND (t.trang_thai = 'xong' AND t.ket_qua IN ('da_sua', 'khong_sua', 'giu_nguyen') OR t.trang_thai = 'rut' AND t.xong_boi IS NOT NULL)) END AS gui_lai
        FROM violations WHERE student_id IN (${ph}) AND chi_nhac = 0   /* TINH-HINH: nhắc nhở ngoài luật, bậc, việc */
      UNION ALL
      SELECT 1, m.id, m.student_id, m.cycle_id, m.kind, m.status, m.performed_on, m.quyet_luc, mv.violation_id, ${TEN_LAN_SQL('m')}, m.created_at,
@@ -207,7 +207,7 @@ const cauLoTrinh = (json: string): any[] => (db().prepare(
       WHERE lc.student_id IN (${ph})`).all(json) as any[]);
 const cauGhiDanh = (json: string, homNay: string): any[] => (db().prepare(
     `SELECT s.id, s.status AS s_status, s.archived_at AS s_luu_tru, e.class_id, e.started_at,
-            ${LAN_QUAY_LAI_SQL('s.id')} AS quay_lai, ${LAN_QUAY_LAI_SQL('s.id', 'created_at')} AS quay_lai_luc,   -- Lưu trữ (26/11): lần quay lại THẬT (sau một lần dừng) — cùng mốc với việc chấm
+            ${LAN_QUAY_LAI_SQL('s.id', 'ca_hai')} AS quay_lai,   -- Lưu trữ (26/11): lần quay lại THẬT (sau một lần dừng) — cùng mốc với việc chấm
             ${GVCN_LOP_SQL('e')} AS gvcn
        FROM students s LEFT JOIN enrollments e ON e.student_id = s.id AND e.status IN ('active', 'paused')
       WHERE s.id IN (${ph}) ORDER BY e.id`).all(homNay, homNay, json) as any[]);
@@ -266,7 +266,8 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
   const quayLai = new Map<number, string>(), quayLaiLuc = new Map<number, string>();
   for (const r of cauGhiDanh(json, homNay)) {
     gd.set(r.id, { lopId: r.class_id ?? null, batDau: r.started_at ?? null, gvcn: r.gvcn ?? null, tamDung: r.s_status === 'inactive', ketThuc: r.s_status === 'finished' && !!r.s_luu_tru });
-    if (r.quay_lai) { quayLai.set(r.id, r.quay_lai); quayLaiLuc.set(r.id, r.quay_lai_luc); }
+    const [ngay, luc] = JSON.parse(r.quay_lai) as [string | null, string];
+    if (ngay) { quayLai.set(r.id, ngay); quayLaiLuc.set(r.id, luc); }
   }
 
   const out = new Map<number, EmYThuc>();
