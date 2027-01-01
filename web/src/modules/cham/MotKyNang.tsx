@@ -30,7 +30,7 @@ import { useThaoTacO } from './thaoTacO.tsx';
 import { DauLuu, DauO, LuoiFT, VIEN_LOI, chiConHuy, khacTuanFt, khopKn, nutTuanGoc, oTrongFt, tenDotFt, type FtSheet, type HangMo, type PhienO } from './LuoiFT.tsx';
 import { usePhienCham, type OnHet } from './phienCham.ts';
 import {
-  LuoiThuong, OHuyGo, ketQuaCua, lichCua, oThuong, tongPhoBien, useLuuThuong, useMenuOThuong, type ThuongSheet,
+  LuoiThuong, OHuyGo, ketQuaCua, lichCua, lyHuyCua, oThuong, TongSoCau, useLuuThuong, useTongLop, useMenuOThuong, type ThuongSheet,
 } from './LuoiThuong.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -299,8 +299,7 @@ function MotKyNangThuong({ data, onReload, kn, hv, anNutTao, tuanDangXem }: {
   const dsKn = [...skills.filter(minh), ...skills.filter((k) => !minh(k))];
   const conTrong = (k: string) => data.rows.some((r) => oThuong(r, k, data.today, tuanDangXem).trong);
   const [chon, setChon] = useKyNangChon(dsKn, minh, conTrong, kn);
-  /* Ô "tổng số câu của đề" — lấy sẵn tổng hay gặp nhất của cột; gõ thì giữ đúng chữ đã gõ (riêng từng môn). */
-  const [tongGo, setTongGo] = useState<Record<string, string>>({});
+  const tongLop = useTongLop(data);
   const { phim, dangKy } = useDiChuyen();
 
   if (data.rows.length === 0 || !chon) return <LuoiThuong data={data} onReload={onReload} kn={kn} hv={hv} anNutTao={anNutTao} />;
@@ -312,9 +311,6 @@ function MotKyNangThuong({ data, onReload, kn, hv, anNutTao, tuanDangXem }: {
       daNhap: rs.filter((r) => ketQuaCua(r, k)?.score != null || !!lichCua(r, k)?.khongDuThi).length,
     };
   });
-  const macDinh = tongPhoBien(data.rowsTong ?? data.rows, chon);   // P1-10: cả lớp, không chỉ hàng của việc
-  const chuTong = tongGo[chon] ?? (macDinh === null ? '' : String(macDinh));
-  const tongCot = /^\d+$/.test(chuTong.trim()) && Number(chuTong) > 0 ? Number(chuTong) : null;
   const tenMonChon = tenMon(data.programme.code, chon);
 
   return (
@@ -329,18 +325,11 @@ function MotKyNangThuong({ data, onReload, kn, hv, anNutTao, tuanDangXem }: {
         </div>
       ) : <HangChip ds={chips} chon={chon} onChon={setChon} ct={data.programme.code} />}
       {minh(chon) && (
-        <label className="flex items-center justify-end gap-2 px-3 pb-2 text-xs text-slate-500">
-          <span title={t('Tổng số câu đề cả lớp; HV làm đề khác thì sửa ô của HV đó.')}>
-            {t('Tổng số câu của đề')}
-          </span>
-          <input className="field w-[60px] h-11 px-1 text-center tabular-nums text-base" inputMode="numeric"
-            value={chuTong} placeholder={O_TRONG} aria-label={t('Tổng số câu chung của {tenMonChon}', { tenMonChon })}
-            onChange={(e) => setTongGo((t) => ({ ...t, [chon]: e.target.value }))} />
-        </label>
+        <div className="flex px-3 pb-2"><TongSoCau key={chon} lon mon={[chon]} ct={data.programme.code} lop={tongLop} /></div>
       )}
       <ul className="m-0 p-0 list-none">
         {data.rows.map((r, i) => (
-          <DongThuongMot key={r.attemptId} row={r} k={chon} sheet={data} tongCot={tongCot} tuanDangXem={tuanDangXem}
+          <DongThuongMot key={r.attemptId} row={r} k={chon} sheet={data} tongCot={tongLop.tong(chon, r.kind)} tuanDangXem={tuanDangXem}
             active={hv !== null && r.studentId === hv} onReload={onReload}
             inputRef={dangKy(i)} onKeyDown={phim(i)} />
         ))}
@@ -365,7 +354,7 @@ function DongThuongMot({ row, k, sheet, tongCot, active, onReload, inputRef, onK
    */
   /* SUA-2211-B (chủ SP 22/11 ý 11): môn đã huỷ chưa điểm = chip "Đã huỷ" thay ô nhập (như lưới) — Khôi phục ở ⋯. */
   const huy = dung && s!.progress === 'cancelled';
-  const lyHuy = huy ? lyDoHuy({ huyTay: s!.huyTay, huyQuaHan: s!.huyQuaHan, huyVang: s!.noShow, sit: 'cancelled' }) : null;
+  const lyHuy = huy ? lyHuyCua(s!) : null;
   const phu = (cell.khongDuThi ? t('Đã huỷ') : null)
     ?? (dung && canEdit && !huy ? chuDung : null)
     ?? (cell.dau && cell.diem === null && cell.tuanHienTai ? t('Đã dời sang {tuanHienTai}', { tuanHienTai: cell.tuanHienTai }) : null)

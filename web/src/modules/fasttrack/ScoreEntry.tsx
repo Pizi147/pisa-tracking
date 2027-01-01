@@ -462,6 +462,10 @@ export function DauDaLuu({ vuaLuu }: { vuaLuu: { lui?: () => void; vang?: true }
   );
 }
 
+/** Đợt 81a: đang xem tuần vắng mà điểm đã nhập ở tuần khác — "Đã có 18/20 ở W3 SEP". */
+export const chuDaCoO = (c: { diem: number | null; tong: number | null; tuanHienTai: string | null }) =>
+  t('Đã có {diem} ở {tuan}', { diem: `${c.diem}/${c.tong ?? '?'}`, tuan: c.tuanHienTai ?? t('tuần mới') });
+
 /**
  * MỘT Ô CỦA LƯỚI LỚP THƯỜNG: số câu đúng / tổng số câu.
  *
@@ -489,7 +493,7 @@ export function DauDaLuu({ vuaLuu }: { vuaLuu: { lui?: () => void; vang?: true }
  */
 export function ODiemThuong({
   cell, tongCot, canEdit, onSave, onDau, inputRef, onKeyDown, tenMon = t('Môn'), tenHv,
-  lon = false, tongLaySan = false, chiChuKetQua = false, onLoiNhap, vuaLuu = null, ghiChu = '',
+  lon = false, tongLaySan = false, chiChuKetQua = false, onLoiNhap, vuaLuu = null, ghiChu = '', tro,
 }: {
   cell: {
     diem: number | null; tong: number | null; tuanDoiTu: string | null; tuanHienTai: string | null;
@@ -522,6 +526,8 @@ export function ODiemThuong({
   onLoiNhap?: (cau: string | null) => void;
   /** Đợt 78e: điều nơi gọi biết thêm về ô (quá hạn chấm, tuần đã thi) — đứng đầu chữ rê chuột, không còn dòng chữ dưới ô. */
   ghiChu?: string;
+  /** Đợt 81a: lưới giữ con trỏ — `giu` khi ô gửi lệnh mà con trỏ đang ở trong ô, `tra` khi ô mở lại (`DongThuong`). */
+  tro?: { giu: () => void; tra: () => void };
   /** Đợt 40a-2: ô vừa lưu (lưới giữ, một ô mỗi lúc) → `DauDaLuu`. Không `lui` = lần lưu có hệ quả ngoài ô, không hoàn tác một bấm. */
   vuaLuu?: { lui?: () => void; /** Vừa ghi vắng. */ vang?: true } | null;
 }) {
@@ -558,8 +564,8 @@ export function ODiemThuong({
   /* NHAP-DIEM-b: chỉ cú bấm VÀO ô (lần focus đầu) giữ chọn cả số; bấm tiếp đặt con trỏ như thường. */
   const vuaVao = useRef(false);
   const tongRef = useRef<HTMLInputElement>(null);
-  /* PR-BV (L2): ô "-" của tuần cũ khi tuần mới đã có điểm — chỉ nhận xoá. */
-  const [conDau, setConDau] = useState(true);
+  /* PR-BV (L2): ô "-" của tuần cũ khi tuần mới đã có điểm — xoá là bỏ vắng; gõ số thì giữ chữ và báo điểm đang ở tuần nào (Đợt 81a). */
+  const [goCu, setGoCu] = useState('-');
   /* Đợt 40a-2: con trỏ đang ở ô nào của cặp — ô số câu đúng thì chỗ ô tổng là nút Vắng, ô tổng thì trả chỗ để gõ đề khác. */
   const [vao, setVao] = useState<'diem' | 'tong' | null>(null);
   useBaoLoiNhap(canhBao?.cau ?? null, onLoiNhap);
@@ -583,6 +589,7 @@ export function ODiemThuong({
   /* `laDau` = lệnh "-" (ghi/gỡ dấu): không thành thì ô về giá trị đã lưu — không để một "-" nằm đó như đã ghi. */
   const gui = async (lam: () => Promise<boolean>, laDau = false) => {
     dangGui.current = true;
+    if (cap.current?.contains(document.activeElement)) tro?.giu();
     setBusy(true);
     setVao(null);   // ô tắt lúc gửi: trình duyệt bỏ con trỏ mà không báo blur
     const ok = await lam();
@@ -590,6 +597,8 @@ export function ODiemThuong({
     setBusy(false);
     if (ok || laDau) { setDirty(false); goDiem.current = false; }   // lỗi điểm thì giữ bản nháp để sửa và thử lại
   };
+
+  useEffect(() => { if (!busy) tro?.tra(); }, [busy]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Tổng sẽ gửi: ô tổng xoá trống = tổng của lớp (Đợt 78e). */
   const tongGui = () => tong.trim() || (!lon && tongCot !== null ? String(tongCot) : '');
@@ -691,29 +700,37 @@ export function ODiemThuong({
 
   /*
    * ---- PR-BV (L2, rủi ro 1): xem TUẦN CÓ "-" mà tuần mới đã có điểm — ô hiện "-" kèm tuần mới. Xoá "-" (tẩy ô + Enter / rời ô) = hết
-   * vắng: lần vắng −1, lịch và điểm ở tuần mới giữ nguyên. Gõ khác thì ô về "-" (điểm sửa ở tuần mới).
+   * vắng: lần vắng −1, lịch và điểm ở tuần mới giữ nguyên. Gõ số: ô báo điểm đang ở tuần nào, Enter / Tab đứng lại, Esc về "-" (Đợt 81a).
    */
   if (cell.oTuanCu && dau && coDiem) {
-    const tieuDe = t('Đã có điểm ở {x}. Xoá "-" = hết vắng, giữ lịch và điểm.', { x: cell.tuanHienTai ?? t('tuần mới') });
+    const daCo = chuDaCoO(cell), tieuDe = `${daCo}. ${t('Xoá "-" để bỏ vắng.')}`;
     if (!cell.goDau) {
-      return <span className="tabular-nums text-slate-400" title={tieuDe}>-</span>;
+      return <span className={lon ? 'tabular-nums text-slate-400' : 'o-chu'} title={daCo}>{lon ? '-' : t('Vắng')}</span>;
     }
+    const chuCu = goCu.trim(), sai = chuCu !== '' && chuCu !== '-';
     /* Máy chủ từ chối (quá khung, mạng…) → ô về "-": không để một ô trống trông như đã gỡ. */
     const goNgay = () => {
-      if (conDau || dangGui.current) return;
-      void gui(async () => { const ok = await doiDau(false); if (!ok) setConDau(true); return ok; }, true);
+      if (sai) { setCanhBao({ o: 'diem', cau: daCo }); return; }
+      if (chuCu === '-' || dangGui.current) return;
+      void gui(async () => { const ok = await doiDau(false); if (!ok) setGoCu('-'); return ok; }, true);
     };
     return (
-      <span className={lon ? 'inline-flex flex-col items-end gap-0.5' : 'o-hai-so'}>
-        <input ref={inputRef} className={`${oSo} o-dung`} inputMode="numeric" value={conDau ? '-' : ''} disabled={busy} title={tieuDe}
+      <span className="o-cap relative inline-flex flex-col items-center" data-loi={canhBao?.o}>
+      <span ref={cap} className={lon ? 'inline-flex flex-col items-end gap-0.5' : 'o-hai-so'}>
+        <input ref={inputRef} className={`${oSo} o-dung ${canhBao ? 'border-rose-400/70' : ''}`} inputMode="numeric" value={goCu} disabled={busy} title={tieuDe}
+          aria-invalid={canhBao ? true : undefined} aria-describedby={canhBao ? idLoi : undefined}
           aria-label={t('{tenMon} — dấu "-" tuần này. Xoá để bỏ vắng', { tenMon })}
-          onChange={(e) => setConDau(e.target.value.trim() !== '')}
+          onFocus={(e) => e.currentTarget.select()}
+          onChange={(e) => { const v = e.target.value.replace(/^\s*-+(?=.)/, ''); setGoCu(v); setCanhBao(/\d/.test(v) ? { o: 'diem', cau: daCo } : null); }}
           onBlur={goNgay}
           onKeyDown={(e) => {
             if (e.key === 'Enter') goNgay();
-            if (e.key === 'Escape') { e.preventDefault(); setConDau(true); }
+            if (sai && (e.key === 'Enter' || (e.key === 'Tab' && !lon))) { e.preventDefault(); setCanhBao({ o: 'diem', cau: daCo }); return; }
+            if (e.key === 'Escape' && goCu !== '-') { e.preventDefault(); setGoCu('-'); setCanhBao(null); }
             onKeyDown?.(e);
           }} />
+      </span>
+      <DongLoiNhap id={idLoi} cau={canhBao?.cau ?? null} />
       </span>
     );
   }

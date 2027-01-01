@@ -1757,6 +1757,7 @@
   button.o-chu:hover { background: var(--surface-2); color: var(--text); }
   .kq-mot-dong.o-chu { padding-left: 9px; }   /* thẳng chữ trong viên */
   .kq-vien { background: var(--surface-2); color: var(--text); }
+  .kq-vien[data-muc='cho'] { color: var(--text-dim); }   /* N599: chưa chấm đủ môn */
   .kq-vien[data-muc='ok'] { background: rgb(var(--ok-bg-rgb)); color: rgb(var(--ok-rgb)); }
   .kq-vien[data-muc='danger'] { background: rgb(var(--late-bg-rgb)); color: rgb(var(--late-rgb)); }
   /* Lưới: ⋯ và câu lỗi đứng ngoài luồng, sau ô tổng. Lỗi của số câu đúng che chỗ ô tổng (không đủ chỗ cho cả hai) tới khi con trỏ sang ô tổng. */
@@ -1892,6 +1893,7 @@
     [data-pn] .pn-than .luoi-thuong-pn table.bang[data-deu] > tbody > tr:not(.dong-tach) > td:first-child { line-height: 18px; }   /* tên hai dòng + "1 ô chưa lưu" vẫn vừa hàng 62 */
     .luoi-thuong-pn .o-cap[data-loi] > [role='alert'] { top: calc(100% + 3px); }   /* dưới vòng sáng của ô đang gõ */
     .luoi-thuong-pn .o-khung { gap: 4px; }
+    .luoi-thuong-pn .o-khung:has(.o-da-luu, [role='alert']) { top: -7px; }   /* Đợt 81a: nhường chỗ cho câu dưới cặp ô, không đè vạch hàng; hàng vẫn 62 */
     .luoi-thuong-pn .o-khung > .o-ba { position: static; }
     .luoi-thuong-pn .o-ba > button { height: 28px; min-width: 26px; line-height: 1; }
     .luoi-thuong-pn .o-khung .o-da-luu, .luoi-thuong-pn .o-cap > [role='alert'] { top: calc(100% + 1px); left: 0; height: 14px; max-width: none; font-size: 12px; line-height: 14px; }
@@ -3190,6 +3192,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .luoi-khung .luoi-cong-cu { padding: 8px 14px 0; }
   /* Tổng số câu dồn phải ở Lịch Test (25/11); trong panel việc giữ khung đã duyệt: trái, công cụ "Mở lưới đầy đủ › · Cả lớp" ở phải. */
   .luoi-khung .cong-cu-tong > .ml-auto { margin-left: 0; }
+  .luoi-khung .tong-bao { order: 1; }   /* Đợt 81a: khối canh trái — "✓ Đã lưu · Hoàn tác" sau ô cuối, các ô đứng yên */
   /* PTA rà #2072: lưới lớp thường — MỘT hàng công cụ trên lưới: trái Tổng số câu (panel việc), phải Mở lưới đầy đủ › · Cả lớp.
      < 640: hàng nút một dòng (không rải bậc thang), Tổng số câu hàng dưới. */
   @media (min-width: 640px) {
@@ -5213,6 +5216,9 @@ button.td-h:hover { background: var(--accent-soft); }
 .qh30 td { height: 44px; padding: 6px; border-bottom: 1px solid var(--line); }
 .qh30 .phu { color: var(--text-dim); }
 /* Khung v75: ô chấm được có viền, ô chỉ xem là chữ trơn. */
+/* Đợt 81a: câu lỗi, "✓ Đã lưu" dưới cặp ô — trong ô bảng, dưới vòng sáng của ô đang gõ. */
+.qh30 .o-cap > [role='alert'] { margin-top: 4px; }
+.qh30 .nut-vang.o-canh { top: 1px; width: 54px; height: 32px; padding: 0 2px; font-size: 12px; line-height: 14px; white-space: normal; }   /* cột Điểm hẹp: "Vắng → huỷ" hai dòng, không tràn khỏi panel */
 .qh30 .phai > button { min-height: 28px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 6px; }
 .qh30 .phai > button:hover { border-color: var(--accent-strong); }
 .qh30 .phai { text-align: right; white-space: nowrap; }
