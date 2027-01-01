@@ -924,14 +924,20 @@ function BangKetQuaLuot({ trongPanel, onDeNghi, onThaoTac, d, homNay, chiDoc, mo
   /* NHAP-DIEM-b: Huỷ điểm / Khôi phục MỘT kỹ năng — một bấm, Hoàn tác 10 s (cùng hàm với lưới lớp thường, hộp một đợt). */
   const huyDiem = (skill: string, huy: boolean) => void guiHuyDiem(toast, { attemptId: d.id, skill, mon: skillLabel(skill), tenHv: d.student.name, huy, onDone });
   /* Chủ SP 06/11: môn đã xoá → "Khôi phục" một bấm (tuần cũ giữ; vướng thứ tự đợt thì về Chưa xếp — máy chủ). */
-  const khoiPhucKn = async (skill: string) => {
+  const khoiPhucKn = async (skill: string, lyDoCu: string | null) => {
+    const doi = async (than: { skipped: boolean; reason?: string | null }) => {
+      await api.post(`/attempts/${d.id}/skills/${encodeURIComponent(skill)}/skip`, than);
+      for (const k of ['/attempts', '/ke-hoach-test', '/cham', '/cycles']) invalidate(k);
+      onDone();
+    };
     try {
       if (dangKhoiPhuc.current) return;
       dangKhoiPhuc.current = true;
-      await api.post(`/attempts/${d.id}/skills/${encodeURIComponent(skill)}/skip`, { skipped: false });
-      for (const k of ['/attempts', '/ke-hoach-test', '/cham', '/cycles']) invalidate(k);
-      toast.push('ok', t('Đã khôi phục {x}', { x: skillLabel(skill) }));
-      onDone();
+      await doi({ skipped: false });
+      /* Hoàn tác = xoá lại đúng lý do cũ ("Xoá MT": Khôi phục cả MT vẫn nhận ra môn này). */
+      toast.hoanTac(t('Đã khôi phục {x}', { x: skillLabel(skill) }), async () => {
+        try { await doi({ skipped: true, reason: lyDoCu }); toast.push('ok', t('Đã hoàn tác')); } catch (e: any) { toast.push('error', e.message); }
+      }, { key: `bo-kn:${d.id}:${skill}` });
     } catch (e: any) { toast.push('error', e.message); } finally { dangKhoiPhuc.current = false; }
   };
   const cancelled = d.status === 'cancelled';
@@ -948,7 +954,7 @@ function BangKetQuaLuot({ trongPanel, onDeNghi, onThaoTac, d, homNay, chiDoc, mo
     const chay = (t: ThaoTac, c: Cell) => {
       if (laDiem(t)) onMoO(c.skill);
       else if (t === 'huy-diem' || t === 'khoi-phuc-diem') huyDiem(r.skill, t === 'huy-diem');
-      else if (t === 'khoi-phuc-kn') void khoiPhucKn(r.skill);
+      else if (t === 'khoi-phuc-kn') void khoiPhucKn(r.skill, r.scopeReason);
       else if (t === 'tra-loi-de-nghi') onDeNghi(r);
       else if ((t === 'doi-lich' || t === 'dat-lich') && d.classId !== null) onDoiLich(document.getElementById(`kn-${k}`)!, r.skill as KyNangKH);
       else onThaoTac({ t, r, c });

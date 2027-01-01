@@ -401,17 +401,19 @@ export function announceAutoCase(input: {
     entityLabel: `${st?.full_name ?? ''} · ${input.skillLabel}`, after: { attemptNo: input.attemptNo, sosLevel: input.sosLevel },
   });
   /* Case MT: một tin cho mỗi lớp + MT ở `baoChuCase` (sos.ts, N503). Progress: chuông "Xác nhận Case" mỗi Case. */
-  if (input.ownerUserId && input.dot === 'giua-khoa') {
-    /* PR-VAI-a (K1-42, Q20): tiêu đề = việc + em + lớp; thân nói Case sinh ra từ đợt nào và hạn. */
-    const lop = (db().prepare(`SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = ? AND e.status = 'active' ORDER BY e.id DESC LIMIT 1`)
-      .get(input.studentId) as any)?.code ?? null;
-    notify({ nhom: 'viec',
-      userId: input.ownerUserId, kind: 'sos',
-      title: `Xác nhận Case ${input.skillLabel} · ${[st?.full_name, lop].filter(Boolean).join(' · ')}`,
-      body: `Case mới sau ${input.tenDot ?? nhanBaiThuong('progress')}: ${ten}${input.hanXacNhan ? ` · hạn ${ngay(input.hanXacNhan, demoToday())}` : ' · KCK, không hạn'}`,
-      entityType: 'sos_case', entityId: input.caseId, dedupKey: `sos-case:${input.caseId}`,
-    });
-  }
+  if (input.ownerUserId && input.dot === 'giua-khoa') baoXacNhanCase({ ...input, ownerUserId: input.ownerUserId, ten });
+}
+/** Chuông "Xác nhận Case" của một Case Progress cho người giữ; Case mở lại mà tin đã gỡ thì gửi lại (Đợt 87). */
+export function baoXacNhanCase(input: { caseId: number; studentId: number; skillLabel: string; ownerUserId: number; ten: string; tenDot?: string; hanXacNhan: string | null }) {
+  /* PR-VAI-a (K1-42, Q20): tiêu đề = việc + em + lớp; thân nói Case sinh ra từ đợt nào và hạn. */
+  const lop = (db().prepare(`SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = ? AND e.status = 'active' ORDER BY e.id DESC LIMIT 1`)
+    .get(input.studentId) as any)?.code ?? null;
+  notify({ nhom: 'viec',
+    userId: input.ownerUserId, kind: 'sos',
+    title: `Xác nhận Case ${input.skillLabel} · ${[tenHvCua(input.studentId)?.full_name, lop].filter(Boolean).join(' · ')}`,
+    body: `Case mới sau ${input.tenDot ?? nhanBaiThuong('progress')}: ${input.ten}${input.hanXacNhan ? ` · hạn ${ngay(input.hanXacNhan, demoToday())}` : ' · KCK, không hạn'}`,
+    entityType: 'sos_case', entityId: input.caseId, dedupKey: `sos-case:${input.caseId}`,
+  });
 }
 
 // ---------------------------------------------------------------- Xác nhận Case · Xác nhận PA · Không cần theo dõi (S4-2…S4-7)

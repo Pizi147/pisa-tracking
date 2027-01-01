@@ -623,7 +623,7 @@ type VaiSos = (typeof VAI_SOS)[number];
 /** Lượt có bước Trao đổi với PH, kể cả bước người dùng đã bỏ (N524 ③). Máy rút vì mức SOS / bảng bước đổi thì không tính: chưa ai quyết định không gọi PH. */
 const CO_BUOC_PH_SQL = `g.kind = 'talk_family' AND NOT (g.status = 'removed' AND COALESCE(g.remove_reason_code, '') IN (${COORDINATION_SYNC_REVIVE_REASONS.map((x) => `'${x}'`).join(', ')}))`;
 /** N524 ③: SOS chỉ có một việc với PH. */
-const TVV_SOS = 'báo PH điểm của con và những gì đang hỗ trợ';
+const TVV_SOS = 'báo PH điểm của HV và những gì đang hỗ trợ';
 export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
   const out = new Map<number, string>();
   if (!ids.length) return out;

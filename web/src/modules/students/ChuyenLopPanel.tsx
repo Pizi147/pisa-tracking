@@ -264,6 +264,8 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
   const goc = useRef<string | null>(null);
   if ((daDien || dx) && goc.current === null) goc.current = hienTai;
   const daSua = goc.current !== null && hienTai !== goc.current;
+  /* Đợt 87: mới đổi lớp, tuần, ô tích (chưa gõ Lý do, Target) → đóng thì hỏi "Bỏ thay đổi?", không phải "Bỏ chữ đang gõ?". */
+  const chiChon = daSua && (([, , ly, tg]) => ly === lyDo && tg === mucTieu)(JSON.parse(goc.current!) as unknown[]);
 
   const dich = (lopDich.data?.lop ?? []).find((l) => l.id === toClassId) ?? null;
   const ds = dsLopDich(lopDich.data?.lop ?? []);
@@ -423,7 +425,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
       /* GD-4b Q59 (đề xuất) · Q78 / Q79 (quyết định, "Ngay hôm nay"). */
       quyChe={quyCheChuyenLop({ deXuat: dx, ngayNay, tuan: tuan || null, homNay: homNayMay })}
       chan={{
-        daSua, huy: { onClick: onClose, disabled: busy },
+        daSua, chiChon, huy: { onClick: onClose, disabled: busy },
         ...(!dx && lenh && !duyet && !khoa ? { xoa: { nhan: dichChu(CHU_CHUYEN_LOP.huy), onClick: () => { if (!busy) void huyLenh(); } } } : {}),
         conThieu: conThieuChu(lf.daBam, loi),
         chinh: khoa ? undefined : <button type="button" className="btn btn-primary min-h-[44px] max-sm:flex-1 sm:min-h-0" onClick={() => void gui()} disabled={busy || !!loiNap || choXem || !!trung}>{busy ? (ngayNay ? t('Đang chuyển…') : t('Đang lưu…')) : nhanChinh}</button>,
@@ -729,7 +731,7 @@ export function ChuyenLopNhieuEm({ classId, onClose, onDone, emIds, lop: lopNguo
     <KhungPanel hd="chuyen-lop" rong="toan" tieuDe={tieuDe} onDong={dong}
       quyChe={quyCheChuyenLop({ deXuat: false, ngayNay: !!homNay && laChuyenNgay(tuan, homNay), tuan: tuan || null, homNay })}
       chan={{
-        daSua, huy: { onClick: dong, disabled: busy },
+        daSua, chiChon: !lyDo.trim() && !Object.values(mucTieu).some((v) => v.trim()), huy: { onClick: dong, disabled: busy },
         conThieu: conThieuChu(lf.daBam, loi),
         dongTren: (
           <p className="m-0 px-4 pt-2 text-xs tabular-nums text-slate-400" role="status">

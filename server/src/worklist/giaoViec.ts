@@ -2306,7 +2306,7 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
   /* TUYEN-1: Xử lý vi phạm / việc khung — đợt ĐANG MỞ chưa có dòng → không hiện việc con của đợt trước. N283: việc đã xong thì hiện đủ (thêm việc con sau khi xong). */
   const chuaCo = (loai === 'xu_ly' || laKhung(loai)) && v.mo && r.trang_thai !== 'mo';
   const dongCon = chuaCo && !khung ? [] : docViecCon(p, loai, id, khung?.id ?? null), gan = ganTuDong(p, dongCon);   // Đợt 74: ô tròn của việc con, cùng câu
-  const con = (chuaCo ? [] : dongCon.filter((t) => t.cua)).map((t) => ({ id: t.id as number, ten: t.title as string, nguoi: t.full_name ?? null, han: t.due_date ?? null, gio: gioHan('van_hanh', t.id, t.due_date), tienDo: t.progress as string })).map(gan);
+  const con = (chuaCo ? [] : dongCon.filter((t) => t.cua)).map((t) => ({ id: t.id as number, ten: chuHeThong(t.title as string), nguoi: t.full_name ?? null, han: t.due_date ?? null, gio: gioHan('van_hanh', t.id, t.due_date), tienDo: t.progress as string })).map(gan);
   const gd = doiDuoc ? timGhiDao(db(), LOAI_GHI_DAO, BANG[loai], id) : null;
   const coHt = LOAI_HOAN_THANH.has(loai);
   const htDuoc = coHt && coTheHoanThanh(p, v);
@@ -3661,7 +3661,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
     if (t.assignee_user_id !== p.userId && !mdVc.get(t.id)?.some((x) => x.u === p.userId)) continue;
     const tt: 'mo' | 'xong' | 'bo' = t.progress === 'done' ? 'xong' : t.progress === 'stopped' ? 'bo' : 'mo';
     const [ten, lop] = (t.vh_em ? JSON.parse(t.vh_em) : [null, null]) as [string | null, string | null];
-    const d: DongTheoDoi = { ...(t.khung_tuyen ? { khungTuyen: t.khung_tuyen as string } : {}), loai: 'van_hanh', refId: t.id, tieuDe: t.title, studentId: null, studentName: ten, classCode: lop,
+    const d: DongTheoDoi = { ...(t.khung_tuyen ? { khungTuyen: t.khung_tuyen as string } : {}), loai: 'van_hanh', refId: t.id, tieuDe: chuHeThong(t.title), studentId: null, studentName: ten, classCode: lop,
       phuTrach: t.pt_ten ?? 'Chưa giao', ...hanGio('van_hanh', t.id, t.due_date ?? null, tt === 'mo'), trangThai: tt,
       nhanTrangThai: nhanTienDoVh(t.progress, TASK_PROGRESS_LABEL[t.progress as TaskProgress] ?? t.progress, t.con_mo ?? 0), xongLuc: tt === 'mo' ? null : t.updated_at ?? null, cn: t.branch_id ?? null };
     const g = theoLoai.get('van_hanh') ?? theoLoai.set('van_hanh', { mo: [], vuaXong: [] }).get('van_hanh')!;

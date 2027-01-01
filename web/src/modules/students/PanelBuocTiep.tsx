@@ -11,7 +11,7 @@ import { useNgayHan } from '../../ui/hanNgan.ts';
 import { CoHangXong } from '../congViec/KhungViecChung.tsx';
 import { gioVnNay } from '../congViec/gioVn.ts';
 import { DongDangDoi, LuaChonRadio } from '../congViec/PanelBaoPhTvv.tsx';
-import { HOC_TIEP_TRONG, KhoiDung, KhoiHocTiep, KhoiLoTrinhDaLuu, PanelLoTrinhMoi, duongViecHocTiep, loiHocTiep, loiSoMtCua, loiTargetCua, thanHocTiep, tinHocTiep, viecHocTiep, type GiaTriDung, type GiaTriHocTiep, type LopTin, type SeGiaoO } from './PanelLoTrinhMoi.tsx';
+import { HOC_TIEP_TRONG, KhoiDung, KhoiHocTiep, KhoiLoTrinhDaLuu, PanelLoTrinhMoi, duongViecHocTiep, loiHocTiep, loiSoMtCua, loiTargetCua, chiChonSauThi, thanHocTiep, tinHocTiep, viecHocTiep, type GiaTriDung, type GiaTriHocTiep, type LopTin, type SeGiaoO } from './PanelLoTrinhMoi.tsx';
 import { kemGiao, useHopGiaoViec } from '../../ui/HopGiaoViec.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -394,7 +394,7 @@ function PanelMotLoTrinh({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKetQua,
       {/* N254: key — lần lưu mới (Đã hẹn → Đã huỷ hẹn) là nút mới, 10 giây đếm lại (không mang trạng thái hết giờ của lần trước). */}
       <NutHoanTac key={daLuu.luc + daLuu.x.chu} hoanTac={daLuu.x.hoanTac} onHoanTac={() => { setDaLuu(null); reload(); }} /></span>, chinh: viecTiep,
   /* N254 (PTA 16/12): nút Lưu dính chân panel ở mọi cỡ màn (chân v3 đặt nút trong thân ≥ 640 px → phải cuộn mới thấy). */
-  } : moChon ? { daSua: true, chinh: nut, trai: <TrangThaiLuu tt={tt ?? 'nhap'} loi={loi} onThuLai={luuChon} /> }
+  } : moChon ? { daSua: true, chiChon: chiChonSauThi(chon, hocTiep, dung), chinh: nut, trai: <TrangThaiLuu tt={tt ?? 'nhap'} loi={loi} onThuLai={luuChon} /> }
     : { v3: true, dongTren: tt ? <TrangThaiLuu tt={tt} loi={loi} /> : undefined };
   return (
     <KhungPanel hd="sau-thi" tieuDe={tieuDe} dau={dau} quayLai={quayLai} onDong={onClose} chan={chan}>

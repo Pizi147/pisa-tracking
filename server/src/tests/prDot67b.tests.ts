@@ -84,6 +84,7 @@ async function than(t: any) {
   const { voiXacNhan } = await import('../platform/nguCanhRequest.ts') as any;
 
   const NT = 'Nhận thông tin · Chuyển lớp';
+  const NGAY_T6 = `${T6.slice(8, 10)}/${T6.slice(5, 7)}/${T6.slice(2, 4)}`;   // Đợt 87: tin ghi ngày chuyển, không ghi "Ngay hôm nay" (hôm sau đọc sai)
   const ten = (u: number) => one('SELECT full_name AS n FROM users WHERE id = ?', u).n as string;
   /** Tin chuyển ngay của BPXL về một HV. */
   const ngayTin = (x: Em, u?: number) => ve1(x, { u }).filter((r) => (r.k as string).startsWith('cl-ngay:') || r.body?.includes('"cl-ngay:'));
@@ -100,7 +101,7 @@ async function than(t: any) {
         const n0 = soViecNt(), e = kieu === 'chuyen_lop' ? y : x;
         const r = kieu === 'chuyen_lop' ? await chuyen(goi, y, B, T6, { banGiao: giao }) : sang(x, B, { ...(kieu === 'hoc_tiep' ? { chon: 'hoc_tiep', route: undefined, mucTieu: undefined, thiTiep: undefined, monDangKy: undefined } : {}), batDau: 'ngay', taoViec: giao });
         bang(one(`SELECT class_id AS c FROM enrollments WHERE student_id = ? AND status = 'active'`, e.sid).c, B.id, `${nhan}: HV đã sang`);
-        bang(ngayTin(e).map((t0) => [t0.user_id, t0.title, t0.body]), [[B.bpxl, `Chuyển lớp · ${e.ten} · ${A.ma} → ${B.ma}`, `${A.ma} → ${B.ma} · Ngay hôm nay`]], nhan);
+        bang(ngayTin(e).map((t0) => [t0.user_id, t0.title, t0.body]), [[B.bpxl, `Chuyển lớp · ${e.ten} · ${A.ma} → ${B.ma}`, `${A.ma} → ${B.ma} · ${NGAY_T6}`]], nhan);
         const t1 = one('SELECT duong, cua_ban, loai FROM notifications WHERE id = ?', ngayTin(e)[0].id);
         /* N570 ③: có việc chính thì tin mở việc chính. */
         const vc = one(`SELECT t.id FROM tasks t JOIN task_students s ON s.task_id = t.id WHERE s.student_id = ? AND t.tuyen_loai IS NOT NULL ORDER BY t.id DESC`, e.sid);
@@ -148,7 +149,7 @@ async function than(t: any) {
         const cua = all('SELECT title, body, cua_ban, duong FROM notifications WHERE user_id = ?', B.bpxl);
         bang(cua.map((t0) => [t0.title, t0.cua_ban, t0.duong]), [['Chuyển lớp · 3 HV', 0, `/hoc-vien/lop/${B.id}`]], `lượt ${luot}: ${JSON.stringify(cua)}`);
         const dong = JSON.parse(cua[0].body).ds as any[];
-        bang(dong.map((q) => Object.values(q.tin)), ds.map(() => [`${A.ma} → ${B.ma} · Ngay hôm nay`]), 'chữ từng HV');
+        bang(dong.map((q) => Object.values(q.tin)), ds.map(() => [`${A.ma} → ${B.ma} · ${NGAY_T6}`]), 'chữ từng HV');
         htcn.hoanTacChuyenNgay(Q(), ds[1].sid, r[1].dao); xoaNho();
         const [con] = all('SELECT title, body FROM notifications WHERE user_id = ?', B.bpxl);
         bang([con.title, JSON.parse(con.body).ds.map((q: any) => q.sid)], ['Chuyển lớp · 2 HV', [ds[0].sid, ds[2].sid]], 'sau Hoàn tác một HV');

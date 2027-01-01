@@ -42,7 +42,7 @@ export async function runPrDot16bTests(t: YThucTestKit) {
     assert(!existsSync('web/src/modules/yThuc/LoYThucPanel.tsx') && !/LoYThucPanel|Xác nhận xử lý · \{n\}/.test(lop), 'bảng xử lý chung còn');
     assert(!/LoXacNhan|Xác nhận \{n\} HV/.test(doc('web/src/modules/yThuc/BangPhoiHop.tsx')), 'Phối hợp SOS: nút xác nhận cả nhóm còn');
     for (const giu of ["'/classes/:id/y-thuc/lo'", "'/classes/:id/y-thuc/lo/cap-bac'", "'/classes/:id/y-thuc/lo/cap-bac/hoan-tac'", '/violations/nhieu', '/yeu-cau/duyet-nhieu', '/yeu-cau/tu-choi-nhieu', '/y-thuc/bao-ph-lo']) assert(r.includes(giu), `mất ${giu}`);
-    assert(/<KhaiBacLoPanel /.test(lop) && lop.includes("t('Xác nhận cấp bậc · {n}'") && lop.includes("t('Xác nhận / sửa cấp bậc')"), 'cấp bậc nhiều HV');
+    assert(/<KhaiBacLoPanel /.test(lop) && lop.includes("t('Xác nhận cấp bậc · {n}'") && lop.includes("t('Khai cấp bậc') : t('Sửa cấp bậc')"), 'cấp bậc nhiều HV');
     assert(/export const CO_LO = |const CO_LO = /.test(bac) && /soGuiDuyet \? CO_LO\.guiDuyet : CO_LO\.apNgay/.test(bac), 'cỡ lượt gửi 4 và 12');
   });
 

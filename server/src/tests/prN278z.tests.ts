@@ -94,7 +94,7 @@ export async function runPrN278zTests(t: { check: any; assert: any; conn: any; P
       xoaNho();
       const id = viecBp(x.mid).id;
       const g = gv.xemGiaoViec(x.tvv, 'bao_ph', id);
-      assert(/^TVV báo PH các vi phạm của con(, xử lý lần này: \S.*|\. \*\*Chỉ nhắc nhở, không report)\.(\*\*)?$/.test(g.moTaTuDong), `Mô tả việc con: ${g.moTaTuDong}`);
+      assert(/^TVV báo PH các vi phạm của HV(, xử lý lần này: \S.*|\. \*\*Chỉ nhắc nhở, không report)\.(\*\*)?$/.test(g.moTaTuDong), `Mô tả việc con: ${g.moTaTuDong}`);
       return g.viecChinh.moTa as string;
     };
     /* (2) lý do GVCN (đề xuất "Không nâng" / WL3 có lý do riêng). */
