@@ -195,7 +195,7 @@ export const OTarget = ({ r }: { r: HangHien }) => (r.kck
 /** SOS: CÙNG nguồn với cột SOS tab Tất cả (`standing.sosLevel` + kỹ năng dưới kỳ vọng) — dữ liệu đã nạp. */
 export function OSos({ r }: { r: HangHien }) {
   const st = r.standing;
-  return st?.sosLevel && st.sosLevel > 0 ? <ChipSos muc={st.sosLevel} tam={st.provisional} ten={r.ten} kyNang={(st.belowSkills ?? []).map((b) => skillShort(b.skill))} /> : null;
+  return st?.sosLevel && st.sosLevel > 0 ? <span className="block whitespace-normal [&_button]:!shrink [&_button]:min-w-0 [&_span]:!shrink [&_span]:!flex-wrap">{/* cột hẹp: ô kỹ năng xuống hàng, không cắt */}<ChipSos muc={st.sosLevel} tam={st.provisional} ten={r.ten} kyNang={(st.belowSkills ?? []).map((b) => skillShort(b.skill))} /></span> : null;
 }
 
 /**

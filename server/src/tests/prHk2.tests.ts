@@ -393,7 +393,7 @@ export async function runPrHk2Tests(t: YThucTestKit) {
     /* BANG-1 (04 mục 6.2) + N55: lưới máy tính — tên `ten-hv` (không cắt, thiếu chỗ thì xuống dòng). N33 ④ (03/11): bỏ chip "Đủ điểm" sau tên. */
     for (const f of ['LuoiFT', 'LuoiThuong']) {
       const s = doc(`web/src/modules/cham/${f}.tsx`);
-      const m = /<Link className="([^"]*)" to=\{duongHoSoHocVien\(row\.studentId\)\}>\{row\.studentName\}<\/Link>/.exec(s);
+      const m = /<Link className="([^"]*)"(?: tabIndex=\{tabNut\})? to=\{duongHoSoHocVien\(row\.studentId\)\}>\{row\.studentName\}<\/Link>/.exec(s);
       assert(m && !s.includes("t('Đủ điểm')"), `${f}: không thấy khối tên HV / còn chip Đủ điểm`);
       assert(/(^|\s)ten-hv(\s|$)/.test(m![1]) && !/truncate/.test(m![1]), `${f}: tên HV phải là ten-hv, không cắt (${m![1]})`);
     }
@@ -402,7 +402,7 @@ export async function runPrHk2Tests(t: YThucTestKit) {
   check('C33 + N55 · LuoiThuong: tên HV không cắt "…" ở mọi cỡ (ten-hv); "{bài} ›" ở dòng phụ dưới tên', () => {
     /* N55 (chủ SP 19/11, thay "máy tính cắt … + title"): tên đủ, thiếu chỗ thì xuống dòng; chữ bài test luôn ở dòng phụ (đồng bộ mọi hàng). */
     const s = doc('web/src/modules/cham/LuoiThuong.tsx');
-    const m = /<Link className="([^"]*)" to=\{duongHoSoHocVien\(row\.studentId\)\}>/.exec(s);
+    const m = /<Link className="([^"]*)"(?: tabIndex=\{tabNut\})? to=\{duongHoSoHocVien\(row\.studentId\)\}>/.exec(s);
     assert(m, 'không thấy Link tên HV');
     assert(/(^|\s)ten-hv(\s|$)/.test(m![1]) && !/truncate/.test(m![1]), m![1]);
     const phu = s.indexOf('bang-phu !flex', m!.index);

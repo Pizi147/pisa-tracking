@@ -43,6 +43,7 @@ import { O_TRONG, MAU_MO_TA_CASE,
   TRAN_CHU,
   tenRoute, toiKyGhi, laMtFt, laMtThem,
   overallTam,
+  NHAN_BUOC_CASE, buocCase, type TrangThaiCaseV4,
 } from '@shared/domain/index.ts';
 import { OverallTam } from '../../ui/ODiem.tsx';
 import { DuongVe } from '../../ui/ThanhTruocSau.tsx';
@@ -963,6 +964,7 @@ function BangKetQuaLuot({ trongPanel, onDeNghi, onThaoTac, d, homNay, chiDoc, mo
     const coDiemCells = cells.filter(coDiemO);
     const nguoiNx = [...new Set(coDiemCells.filter((c) => c.nhanXet).map((c) => c.enteredByName).filter(Boolean))];
     const cs = (d.caseLuot ?? []).filter((c) => kyNangCase(c.topic) === k);
+    const buocCs = cs.length ? buocCase(cs[0].trangThai.k as TrangThaiCaseV4, cs[0].viecTiep) : null;   // Đợt 85: cùng bước với Phân tích (Chờ mô tả, Chờ chọn PA)
     const oThieu = cells.find((c) => c.required && !coDiemO(c)) ?? c0;
     /* Phiếu tại chỗ: đã có điểm, cùng tuần với đợt → không lặp lịch và "Đã có điểm". */
     const gonLich = trongPanel && prog === 'scored' && r.weekStart?.slice(0, 10) === d.period?.weekStart.slice(0, 10) && !vangBu?.phu;
@@ -1026,7 +1028,7 @@ function BangKetQuaLuot({ trongPanel, onDeNghi, onThaoTac, d, homNay, chiDoc, mo
               {!cs.length ? <span className="text-slate-500 max-md:hidden">{O_TRONG}</span> : (
                 <span className="flex min-w-0 flex-col">
                   <b className="text-slate-100">Case {skillShort(k)}{cs.length > 1 && <span className="font-normal text-slate-400"> +{cs.length - 1}</span>}</b>
-                  <span className="text-xs text-slate-400 max-md:hidden">{cs[0].pas.some((p) => !p.xong) ? t('PA đang làm') : cs[0].pas.length ? t('{n} PA xong · chờ Hoàn thành', { n: cs[0].pas.length }) : t('Chưa có PA')}</span>
+                  <span className="text-xs text-slate-400 max-md:hidden">{buocCs === 'cho-mo-ta' || (buocCs === 'cho-chon-pa' && cs[0].pas.length) ? dich(NHAN_BUOC_CASE[buocCs]) : cs[0].pas.some((p) => !p.xong) ? t('PA đang làm') : cs[0].pas.length ? t('{n} PA xong · chờ Hoàn thành', { n: cs[0].pas.length }) : t('Chưa có PA')}</span>
                 </span>
               )}
             </div>

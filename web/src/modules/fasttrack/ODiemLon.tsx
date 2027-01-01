@@ -87,6 +87,9 @@ export function DaiODiemLon(props: DaiProps) {
   );
 }
 
+/** N98: W / S mới gõ 1–3 tiêu chí, chưa có band = nháp → số tiêu chí đã có (viền vàng nét đứt, "3/4" như ô ở lưới). */
+const soNhap = (c: Cell | undefined): number => (c && c.band === null ? c.criteria.filter((v) => v !== null).length : 0);
+
 /**
  * Ô điểm một kỹ năng + hộp nhập điểm của MỘT lượt — dải ô lớn (`DaiODiemLon`) và bảng kết quả hồ sơ lượt (HSL-FT, `gon`: ô trong dòng,
  * không nhãn kỹ năng, số 20 px, dòng phụ ngoài ô) dùng chung: cùng luật bấm (`suaDuoc`), viền vàng thiếu nhận xét, phiên "Lưu · bài tiếp ›".
@@ -120,23 +123,24 @@ export function useODiem({ cells, lich, result, lichSu, homNay, mo, onMo: onMoCh
     const nhan = c.skill === 'writing1' ? 'W1' : 'W2';
     const kqT = c.band !== null ? soKyVong(c.band, result.expectation) : null;
     const dangMo = mo === c.skill;
-    const thieuT = c.thieuNhanXet ? `${nhan} ${CHU_O_THIEU[c.thieuNhanXet]}` : null;
+    const nhapT = soNhap(c), chuT = nhapT ? `${nhapT}/4` : c.band === null ? O_TRONG : fmtBand(c.band);
+    const thieuT = nhapT ? t('Nháp: {n}/4 tiêu chí', { n: nhapT }) : c.thieuNhanXet ? `${nhan} ${CHU_O_THIEU[c.thieuNhanXet]}` : null;
     const noi = (
       <span className="flex items-center gap-1.5">
         <span className="text-xs font-semibold text-slate-400">{nhan}</span>
         {kqT && <DauKetQua kq={kqT} />}
         <span className={`${gon ? 'text-xl' : 'text-[20px]'} font-bold leading-none tabular-nums ${c.band === null ? 'text-slate-600' : lopKq(kqT) || 'text-slate-100'}`}>
-          {c.band === null ? O_TRONG : fmtBand(c.band)}
+          {chuT}
         </span>
       </span>
     );
-    const lop = `flex min-w-0 flex-col justify-center rounded-lg border px-2.5 py-1.5 text-left max-sm:min-h-[44px] ${dangMo ? 'border-[color:var(--accent-strong)] bg-white/[0.04]' : ''}`;
+    const lop = `flex min-w-0 flex-col justify-center rounded-lg border ${nhapT ? 'border-dashed ' : ''}px-2.5 py-1.5 text-left max-sm:min-h-[44px] ${dangMo ? 'border-[color:var(--accent-strong)] bg-white/[0.04]' : ''}`;
     const vien = dangMo ? undefined : { borderColor: thieuT ? 'rgb(var(--soon-rgb))' : 'var(--line)' };
     const nhapBoiT = c.enteredByName ? t('{skillLabel}: nhập bởi {enteredByName}', { skillLabel: skillLabel(c.skill), enteredByName: c.enteredByName }) : '';
     /* N120: ô chỉ xem có điểm / nhận xét cũng mở CÙNG hộp (chế độ chỉ xem). */
     return moDuoc(c) ? (
       <button key={c.skill} type="button" aria-expanded={dangMo} aria-haspopup="dialog" ref={(el) => { neo.current[c.skill] = el; }}
-        aria-label={`${skillLabel(c.skill)} ${c.band === null ? O_TRONG : fmtBand(c.band)}`} aria-description={thieuT ?? undefined}
+        aria-label={`${skillLabel(c.skill)} ${chuT}`} aria-description={thieuT ?? undefined}
         title={[thieuT, nhapBoiT, suaDuoc(c) ? t('Bấm để nhập / sửa điểm tại chỗ.') : t('Chỉ xem')].filter(Boolean).join('\n')}
         className={`${lop} bam focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent-strong)]`} style={vien}
         onClick={() => onMo(dangMo ? null : c.skill)}>{noi}</button>
@@ -185,7 +189,8 @@ export function useODiem({ cells, lich, result, lichSu, homNay, mo, onMo: onMoCh
     const kq = band !== null && v && v.passed !== null ? soKyVong(band, result.expectation) ?? (v.passed ? 'bang' : 'duoi') : null;
     /* Ô gọn chưa có điểm: một chữ ngắn (Vắng · Không học · Đã huỷ) — câu trạng thái + hạn đã ở cột Trạng thái của bảng. */
     /* Chủ SP 06/11: kỹ năng ngoài đợt mà em vẫn học = "Đã xoá" (Khôi phục ở dòng); "Không học" chỉ cho môn đăng ký (`khongHoc`). */
-    const chuRong = !gon ? O_TRONG : !l?.required ? (bai.some((c) => c.khongHoc) ? t('Không học') : t('Đã xoá'))
+    const nhapS = laW ? 0 : soNhap(bai[0]);
+    const chuRong = nhapS ? `${nhapS}/4` : !gon ? O_TRONG : !l?.required ? (bai.some((c) => c.khongHoc) ? t('Không học') : t('Đã xoá'))
       : l.sitStatus === 'absent' ? t('Vắng') : O_TRONG;
     const so = (
       /* NEN-TYPO-MAU: ✓ / ✗ đứng TRƯỚC số, số tô cùng màu kết quả (`lopKq`). */
@@ -206,8 +211,8 @@ export function useODiem({ cells, lich, result, lichSu, homNay, mo, onMo: onMoCh
     /* PR-S4F #10: flex-col cho cả nút và ô chỉ đọc — nút căn giữa nội dung theo chiều dọc nên lệch ~3 px so với ô bên cạnh. */
     const dangMo = mo !== null && bai.some((c) => c.skill === mo);
     /* UI-CON-LAI (chủ SP 24/10): thiếu nhận xét MT → viền vàng, không chữ dưới điểm; câu nhắc ở tooltip (Writing ghi task). */
-    const thieu = bai.filter((c) => c.thieuNhanXet).map((c) => `${laW ? `${c.skill === 'writing1' ? 'W1' : 'W2'} ` : ''}${CHU_O_THIEU[c.thieuNhanXet!]}`);
-    const vo = `flex min-w-0 flex-col rounded-lg border text-left ${gon ? 'w-fit justify-center px-2.5 py-1.5 max-sm:min-h-[44px] max-sm:min-w-[44px]' : 'px-3 py-2.5'} ${dangMo ? 'border-[color:var(--accent-strong)] bg-white/[0.04]' : ''}`;
+    const thieu = nhapS ? [t('Nháp: {n}/4 tiêu chí', { n: nhapS })] : bai.filter((c) => c.thieuNhanXet).map((c) => `${laW ? `${c.skill === 'writing1' ? 'W1' : 'W2'} ` : ''}${CHU_O_THIEU[c.thieuNhanXet!]}`);
+    const vo = `flex min-w-0 flex-col rounded-lg border ${nhapS ? 'border-dashed ' : ''}text-left ${gon ? 'w-fit justify-center px-2.5 py-1.5 max-sm:min-h-[44px] max-sm:min-w-[44px]' : 'px-3 py-2.5'} ${dangMo ? 'border-[color:var(--accent-strong)] bg-white/[0.04]' : ''}`;
     /* Ô gọn (bảng): chỉ ô bấm được / thiếu nhận xét có viền; dòng phụ (câu · W1 W2) dưới ô, chỉ khi có điểm hoặc là Writing. */
     const vienGon = gon && !sua && !thieu.length;
     const o = moO ? (

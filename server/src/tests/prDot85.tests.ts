@@ -51,4 +51,16 @@ export async function runPrDot85Tests(t: any) {
       const a: string[] = []; migratePrDot85(conn, a); migratePrDot85(conn, a); bang(a.length, 1, 'chạy hai lần'); assert(/idx_notifications_doi_tuong/.test(ke(cau)), ke(cau));
     } finally { conn.exec('ROLLBACK'); }
   });
+  check('85-9 · "Lưu · đóng" khi gõ dở bốn tiêu chí: lưu nháp rồi đóng; phiếu có dấu nháp; con trỏ vào đúng ô sai', () => {
+    const hop = doc('web/src/modules/fasttrack/HopNhapDiemHop.tsx'), o = doc('web/src/modules/fasttrack/ODiemLon.tsx');
+    assert(hop.includes('dong ? onDong : nhap ? () => undefined') && hop.includes('nhap && !dong'), 'nháp chặn nút đóng');
+    assert(hop.includes(`querySelector<HTMLElement>('[aria-invalid="true"]') ??`), 'ô sai đứng sau ô đầu');
+    assert((o.match(/Nháp: \{n\}\/4 tiêu chí/g) ?? []).length === 2, 'Writing và Speaking');
+  });
+  const { buocCase, dongNhac }: any = await import('../../../shared/domain/index.ts');
+  check('85-10 · phiếu Test: Case chờ mô tả thì không ghi "PA đang làm"; hộp Nhắc việc gọi tên bậc như Công việc', () => {
+    bang([buocCase('cho-nhan-xet', { chu: 'Mô tả Case', loaiHan: 'xac-minh-sos', han: null }), buocCase('dang-lam', { chu: 'Kết quả PA', loaiHan: 'cap-nhat-pa', han: null })], ['cho-mo-ta', 'dang-chay'], 'bước');
+    assert(/buocCs === 'cho-mo-ta'/.test(doc('web/src/modules/fasttrack/PhieuMt.tsx')), 'phiếu');
+    bang(dongNhac({ group: 'mgmt', title: 'Cập nhật kết quả meeting RP4' }).chu.replace(/\u00a0/g, ' '), 'Cập nhật kết quả meeting RP 2.1', 'tên việc');
+  });
 }

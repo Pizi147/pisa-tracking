@@ -196,7 +196,8 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   /* Luật 2: lỗi → focus ô sai (lỗi máy chủ không chỉ ô: ô điểm đầu). */
   useEffect(() => {
     if (loi?.o === O_NGUOI_CHAM) { oNguoiChamRef.current?.querySelector<HTMLElement>('input, button')?.focus(); return; }
-    if (loi) loiRef.current?.closest('[role="dialog"]')?.querySelector<HTMLElement>('[aria-invalid="true"], input:not([disabled]), textarea:not([disabled])')?.focus();
+    const hop = loi ? loiRef.current?.closest('[role="dialog"]') : null;
+    (hop?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? hop?.querySelector<HTMLElement>('input:not([disabled]), textarea:not([disabled])'))?.focus();
   }, [loi]);
   /* AUDIT-1611 B3-08: QL / Admin nhập hộ S chấm chéo, chưa có GV chấm → mở hộp là con trỏ ở ô Người chấm (luật 2.4 giữ nguyên, chỉ chỉ đường sớm). */
   const canChonGv = laS && !ctx.khongCheo && !session?.gvS && (!gv || gv.kieu === 'toi');
@@ -272,8 +273,8 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
     if (!lenh.length) {
       /* Luật 3 — không đổi gì: ô còn trống → ở lại, nhắc; bài đã xong → "Lưu · bài tiếp" sang ngay (không gọi máy chủ), "Lưu" ở lại. */
       if (vang && tuanChon === null) onDong();
-      else if (nhap) setLuuAnh(anh);   // PR-19 K5-01: nháp đã lưu — nói rõ thiếu mấy tiêu chí, Enter lần nữa mới sang bài tiếp
-      else if (!coDiemChinhThuc(cell) && !cell.noShow) setLoi({ cau: t('Ô còn trống — nhập điểm hoặc Vắng'), o: 0 });
+      else if (nhap && !dong) setLuuAnh(anh);   // PR-19 K5-01: nháp đã lưu — nói rõ thiếu mấy tiêu chí, Enter lần nữa mới sang bài tiếp
+      else if (!nhap && !coDiemChinhThuc(cell) && !cell.noShow) setLoi({ cau: t('Ô còn trống — nhập điểm hoặc Vắng'), o: 0 });
       else if (tiep && onTiep) onTiep(false);
       else if (dong) onDong();
       else setLuuAnh(anh);
@@ -281,7 +282,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
     }
     /* Ô vắng ("Lưu điểm · đóng" — tên nói đúng hành vi, V12): đóng sau lưu như cũ. V12: "Lưu" ở lại; "Lưu · bài tiếp ›" chỉ chuyển khi máy chủ đã nhận. */
     if (vang) void gui(lenh, onDong, 'luu');
-    else void gui(lenh, nhap ? () => undefined : tiep && onTiep ? () => onTiep(true) : dong ? onDong : () => undefined, tiep ? 'tiep' : 'luu');
+    else void gui(lenh, dong ? onDong : nhap ? () => undefined : tiep && onTiep ? () => onTiep(true) : () => undefined, tiep ? 'tiep' : 'luu');
   };
 
   /* Chạy sau khi hai bản đã gỡ, nên lấy đúng điểm và chữ đang ở hộp. */
