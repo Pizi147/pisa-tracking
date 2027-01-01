@@ -362,14 +362,14 @@ function dongBoTinThoi(ids: readonly number[], boi: number, ngayCu: readonly str
   const r = conn.prepare(`SELECT
       (SELECT json_group_array(json_object('id', n.id, 'u', n.user_id, 'k', n.dedup_key, 'chu', json_array(n.title, n.body, n.duong), 'doc', n.read_at))
          FROM json_each(?1) j JOIN notifications n ON n.dedup_key >= 'thoi_day:' || j.value || ':' AND n.dedup_key < 'thoi_day:' || j.value || ';') AS tin, NULL AS dong
-      UNION ALL SELECT NULL, json_object('id', d.id, 'lop', d.class_id, 'code', c.code, 'ct', c.programme_code, 'khoa', d.khoa, 'u', d.nguoi_cu, 'moi', d.nguoi_moi, 'tenMoi', um.full_name, 'ngay', d.hieu_luc,
+      UNION ALL SELECT NULL AS tin, json_object('id', d.id, 'lop', d.class_id, 'code', c.code, 'ct', c.programme_code, 'khoa', d.khoa, 'u', d.nguoi_cu, 'moi', d.nguoi_moi, 'tenMoi', um.full_name, 'ngay', d.hieu_luc,
            'cho', d.trang_thai = 'cho', 'tuDoi', d.tao_boi = d.nguoi_cu,
            'lam', u.status = 'active' AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles ro ON ro.id = ur.role_id WHERE ur.user_id = u.id AND ur.status = 'active' AND ro.key IN ('teacher', 'manager')),
            'bg', EXISTS (SELECT 1 FROM ban_giao_gv b JOIN ban_giao_gv_mon m ON m.ban_giao_id = b.id AND m.trang_thai = 'mo'
                 LEFT JOIN enrollments e ON b.trang_thai = 'mo' AND e.class_id = b.class_id AND e.status = 'active' LEFT JOIN students s ON s.id = e.student_id
               WHERE b.class_id = d.class_id AND b.nguoi_cu = d.nguoi_cu AND b.nguoi_lam = d.nguoi_cu AND b.hieu_luc = d.hieu_luc AND m.mon = d.khoa
                 AND (b.trang_thai = 'xong' OR b.trang_thai = 'mo' AND (${HV_DANG_HOC_SQL('s')} AND ${EM_GV_CU_DA_DAY_SQL('e', 'b.hieu_luc', 'b.tao_luc')}))),
-           'giu', json((SELECT json_group_array(CASE WHEN t.is_core = 1 THEN 'gvcn' ELSE t.skill END) FROM teacher_assignments t WHERE t.class_id = d.class_id AND t.user_id = d.nguoi_cu AND t.status = 'active')))
+           'giu', json((SELECT json_group_array(CASE WHEN t.is_core = 1 THEN 'gvcn' ELSE t.skill END) FROM teacher_assignments t WHERE t.class_id = d.class_id AND t.user_id = d.nguoi_cu AND t.status = 'active'))) AS dong
          FROM doi_phan_cong d JOIN classes c ON c.id = d.class_id LEFT JOIN users u ON u.id = d.nguoi_cu LEFT JOIN users um ON um.id = d.nguoi_moi
         WHERE d.class_id IN (SELECT value FROM json_each(?1)) AND d.nguoi_moi IS NOT d.nguoi_cu
           AND (d.trang_thai = 'cho' OR d.trang_thai = 'da_ap' AND (d.hieu_luc = ?2 OR d.hieu_luc IN (SELECT value FROM json_each(?3))))`).all(lop, homNay, JSON.stringify(ngayCu)) as { tin: string; dong: string }[];

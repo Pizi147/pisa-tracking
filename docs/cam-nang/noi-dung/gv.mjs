@@ -27,7 +27,7 @@ export default {
         ['Kết quả PA', '4 tuần một lần', 'Hết thứ Năm', 'Kết quả cuối: chốt Case'],
         ['Mini Test', 'PA Bổ trợ miễn phí dạy xong', '2 ngày sau ngày Mini Test', 'Từ 70 %: Case tự hoàn thành'],
         ['Nhận Case', 'GV giữ Case đã nghỉ việc', 'Chủ nhật, ít nhất 4 ngày', 'Bạn ghi kết quả PA'],
-        ['Sửa vi phạm', 'GVCN hoặc TVV trả lại vi phạm bạn ghi', '3 ngày', 'Người trả lại nhận tin'],
+        ['Sửa vi phạm', 'TVV, GVCN, CX hoặc Head trả lại vi phạm bạn ghi', '3 ngày', 'Người trả lại nhận tin'],
         ['Bàn giao chuyển lớp', 'HV có quyết định chuyển lớp', 'Chủ nhật trước tuần HV vào lớp', 'GVCN xác nhận'],
         ['Bàn giao đổi GV', 'Head đổi GV dạy lớp', 'Chủ nhật trước tuần GV mới dạy', 'GV mới nhận tin'],
         ['Báo cáo PH', 'Đợt báo cáo mở', 'Ghi ở dòng việc', 'Admin xuất, gửi PH'],
