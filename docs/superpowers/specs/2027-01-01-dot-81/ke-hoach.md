@@ -60,6 +60,6 @@ Chủ SP: "cứ tự chủ động sửa hết lỗi ở Đợt 81 đi". Nền: 
 7. Lớp Foundation: bảng điểm ghi G+V, P; tab Báo cáo ghi "Writing"; việc chấm ghi W, S. Một tên môn theo chương trình ở mọi nơi.
 8. Nhật ký Quản trị: dòng Hoàn tác của chương trình ghi rõ hoàn tác gì; mỗi lần sửa chỉ liệt kê ô thật sự đổi.
 
-**Chờ chủ SP:** GV bộ môn lớp đến có xem bản rút gọn của Tuyến Chuyển lớp không (nới quyền; 81b chỉ ẩn khối sai).
+**Chủ SP đã trả lời (N600):** GV bộ môn lớp đến xem bản rút gọn của Tuyến Chuyển lớp, làm ở Đợt 82.
 
 **Ranh giới tệp:** 81a giữ `modules/cham/*`, `ScoreEntry.tsx`; 81b giữ `KhungPanel.tsx`, `modules/congViec/*`, `StudentDetailPage.tsx`, `CanChuY.tsx`, `NhacViec.tsx`, `banGiao.ts`, `tinNghi.ts`; 81c giữ `phanTich/*`, `HoSoGiaoVienPage.tsx`, `IntakePanel.tsx`, khung Chuyển lớp, `CatalogAdmin.tsx`. Chữ Anh: mỗi phần một tệp `en/dot81x.ts`.

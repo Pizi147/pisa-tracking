@@ -250,9 +250,10 @@ async function than(t: any) {
       bang(cot(r), cot(that), 'cùng bước, người, hạn, trạng thái như Head thấy'); assert(r.buoc.length >= 3, 'có bước');
       for (const b of r.buoc) bang([b.noiDung ?? null, b.chiTiet, b.viec, b.them ?? null, b.coNoiDung], [null, null, null, null, false], `bước ${b.khoa}`);
       assert(!r.nguoiIds && !JSON.stringify(r).includes(y.ten), 'không trả thêm');
-      for (const [ai, u] of [['GV bộ môn lớp mới', B.gvbm], ['GVCN lớp khác', D.gvcn], ['GV bộ môn lớp khác', D.gvbm], ['TVV chi nhánh khác', TVV2]] as [string, number][]) bang(await ma(u, url), 404, ai);
+      bang(await ma(B.gvbm, url), 200, 'GV bộ môn lớp mới (N600)');
+      for (const [ai, u] of [['GVCN lớp khác', D.gvcn], ['GV bộ môn lớp khác', D.gvbm], ['TVV chi nhánh khác', TVV2]] as [string, number][]) bang(await ma(u, url), 404, ai);
       const b0 = that.buoc.find((b: any) => b.viec && b.viec.loai !== 'mgmt'), k = `${url}/viec/${b0.viec.loai}/${b0.viec.id}`;
-      bang([await ma(B.gvcn, k), await ma(B.gvcn, `${url}/theo-doi`, {}), await ma(B.gvcn, `${url}/theo-doi`, undefined, 'DELETE')], [404, 404, 404], 'nội dung bước, theo dõi, bỏ theo dõi');
+      for (const u of [B.gvcn, B.gvbm]) bang([await ma(u, k), await ma(u, `${url}/theo-doi`, {}), await ma(u, `${url}/theo-doi`, undefined, 'DELETE')], [404, 404, 404], 'nội dung bước, theo dõi, bỏ theo dõi');
       bang(await ma(D.gvcn, `/tuyen/chuyen_lop_lo/${lenh(y)}`), 200, 'người giữ việc của lần chuyển kia đọc lần của mình');
       const v = vcCon(x.sid).id;
       conn.prepare('UPDATE tasks SET assignee_user_id = ? WHERE id = ?').run(B.gvbm, v); xoaNho();

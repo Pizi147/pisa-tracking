@@ -101,13 +101,14 @@ export async function runPrDot81bTests(t: any) {
     /* Người 10 dạy Reading ở lớp đến (MB BE 09): người 8 ở lớp đi (MB FOU 22) phải bàn giao môn Reading (câu cũ trả lại), người 10 là GV bộ môn lớp đến. */
     const doiGvDen = (tu: number, sang: number) => { conn.prepare(`UPDATE teacher_assignments SET user_id = ? WHERE class_id = 20 AND skill = 'reading' AND status = 'active' AND user_id = ?`).run(sang, tu); conn.prepare(`UPDATE ban_giao_mon SET lam_lai = ? WHERE lenh_id = 1 AND mon = 'reading'`).run(sang === 10 ? 1 : 0); xoaNho(); };
     doiGvDen(8, 10);
-    await checkAsync('81b-7 · việc chính có Tuyến mà người xem không được đọc (GV bộ môn lớp đến, việc Chuyển lớp): không vẽ khối Tuyến giả "Giao việc › Thực hiện"; Head thấy Tuyến thật; việc giao tay không Tuyến vẫn có "Giao việc › Thực hiện"', async () => {
+    await checkAsync('81b-7 · việc chính có Tuyến mà người xem không được đọc (GV ngoài lớp đến, việc Chuyển lớp): không vẽ khối Tuyến giả "Giao việc › Thực hiện"; GV bộ môn lớp đến (N600), Head thấy Tuyến thật; việc giao tay không Tuyến vẫn có "Giao việc › Thực hiện"', async () => {
       const r: any[] = [], cha = (t: any) => ({ id: 16, ten: 'Chuyển lớp', tuyen: t, giaoBoi: 'Head', giaoLuc: null, lam: 'Head', han: null, xong: false, con: [] }), lo = { loai: 'chuyen_lop_lo', khoa: '1' };
-      for (const [u, t] of [[10, lo], [2, lo], [10, null]] as const) {
+      const ngoai = one(`SELECT t.user_id AS id FROM teacher_assignments t JOIN user_roles r ON r.user_id = t.user_id AND r.status = 'active' JOIN roles v ON v.id = r.role_id AND v.key = 'teacher' WHERE t.status = 'active' AND t.user_id NOT IN (SELECT user_id FROM teacher_assignments WHERE class_id IN (SELECT lop_nguon_id FROM lenh_chuyen_lop UNION SELECT lop_dich_id FROM lenh_chuyen_lop)) ORDER BY t.user_id LIMIT 1`).id as number;
+      for (const [u, t] of [[ngoai, lo], [10, lo], [2, lo], [10, null]] as const) {
         const g = await moDomGia(`export { TuyenViecChinh } from './modules/congViec/MucViecCon.tsx';`, { toi: u, api: noi(await vao(u)) }); await g.ve('TuyenViecChinh', { cha: cha(t) }); await g.yen(300);
         r.push([/Tuyến/.test(g.chu()), /Giao việc/.test(g.chu()), /Bàn giao|bàn giao/.test(g.chu())]); await g.het();
       }
-      bang(r, [[false, false, false], [true, false, true], [true, true, false]], 'khối Tuyến, bước Giao việc, bước Bàn giao');
+      bang(r, [[false, false, false], [true, false, true], [true, false, true], [true, true, false]], 'khối Tuyến, bước Giao việc, bước Bàn giao');
     });
     // -------------------------------------------------------------- mục 6
     await checkAsync('81b-8 · hồ sơ HV, thẻ Bàn giao chuyển lớp: GVCN và GV bộ môn bấm thì phiếu mở tại chỗ trong khung việc, đúng HV; không đổi trang; đóng thì về hồ sơ', async () => {
