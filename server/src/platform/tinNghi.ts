@@ -8,7 +8,7 @@ import { DS_JSON, db } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { COT_LOAI, cotLoai, notifyLo, tinDayViec } from './audit.ts';
 import { choDay } from './dayTin.ts';
-import { duoiPhieuBanGiao } from '../classes/banGiao.ts';
+import { duoiPhieuBanGiao, duongPhieuBanGiao, viecBanGiao } from '../classes/banGiao.ts';
 import { nhanNhomViec } from '../worklist/mywork.ts';
 
 type Dong = { ten: string; chu: string; duong: string | null };
@@ -29,7 +29,7 @@ export function gomTinChuyen(xem: XemChuyen, chia: Chia, moc: MocTin, nhatKy: nu
   for (const n of [...theo.values()].flat()) {
     if (!n.k.startsWith('phan_cong_moi:') || !/ · GVCN\b/.test(n.title) || n.title.includes(' phiếu bàn giao, ')) continue;
     const them = duoiPhieuBanGiao(n.u, n.entity_id!);
-    if (them) { n.title += them; conn.prepare('UPDATE notifications SET title = ? WHERE id = ?').run(n.title, n.id); }
+    if (them) { n.title += them; n.duong = duongPhieuBanGiao(n.entity_id!); conn.prepare('UPDATE notifications SET title = ?, duong = ? WHERE id = ?').run(n.title, n.duong, n.id); }
   }
   const gom = [...theo].filter(([, ds]) => ds.length > 1);
   if (!gom.length) return;
@@ -43,10 +43,13 @@ export function gomTinChuyen(xem: XemChuyen, chia: Chia, moc: MocTin, nhatKy: nu
     const hv = chia.hv.filter(([, x]) => x === u), phan = chia.phan.filter(([, , x]) => x === u), lop = new Set(phan.map(([l]) => l)).size, so = soViec.get(tin[0].ten) ?? 0;
     /* Hộp không đếm cho người này (việc giao tay không ở Công việc, Case chờ xác nhận nguyên nhân) thì giữ chữ của tin lẻ. */
     const ngoai = la('nguoi_nghi:').flatMap((n) => n.title.replace(/^Bạn nhận việc của .+?: /, '').split(' · ')).filter((x) => (x.endsWith(' chờ xác nhận nguyên nhân') ? !loai.some((d) => d.nhan === nhanNhomViec('cause')) : !(so + pa)));
+    /* Đợt 81b: đúng một việc Bàn giao thì mở thẳng việc đó. */
+    const BG = nhanNhomViec('ban_giao'), lopBg = [...new Set(phan.filter(([l, k]) => xem.viec.ds.some((v) => v.nhan === BG && v.cho.includes(`p:${l}|${k}`))).map(([l]) => l))];
+    const moBg = loai.some((d) => d.nhan === BG && d.so === 1) && lopBg.length === 1 && viecBanGiao(u, null, lopBg[0]).length ? duongPhieuBanGiao(lopBg[0]) : null;
     const dong: Dong[] = [
       ...la('phan_cong_moi:').map((n) => { const [ten, ...con] = n.title.replace(/^Bạn nhận /, '').split(' · '); return { ten, chu: con.join(' · '), duong: n.duong }; }),
       ...la('case_nhan:').map((n) => { const [viecCase, ten] = n.title.split(' — ')[0].split(' · '); return { ten, chu: viecCase, duong: n.sid === null ? null : duongHoSoHocVien(n.sid, { caseId: n.entity_id! }) }; }),
-      ...loai.map((d) => ({ ten: d.nhan, chu: `${d.so} việc`, duong: '/cong-viec' })), ...(pa ? [{ ten: 'PA', chu: `${pa} PA`, duong: '/cong-viec' }] : []), ...ngoai.map((ten) => ({ ten, chu: '', duong: '/cong-viec' })),
+      ...loai.map((d) => ({ ten: d.nhan, chu: `${d.so} việc`, duong: (d.nhan === BG && moBg) || '/cong-viec' })), ...(pa ? [{ ten: 'PA', chu: `${pa} PA`, duong: '/cong-viec' }] : []), ...ngoai.map((ten) => ({ ten, chu: '', duong: '/cong-viec' })),
       ...hv.map(([s]) => ({ ten: tenHv.get(s)?.ten ?? '', chu: tenHv.get(s)?.lop ?? '', duong: duongHoSoHocVien(s) })),
       /* Tin khác (việc mới của Admin, BPXL; lớp thiếu GV; việc hộp không đếm): giữ nguyên chữ. */
       ...tin.filter((n) => !/^(phan_cong_moi|case_nhan|doi-tvv|nguoi_nghi):/.test(n.k) && !(so && n.k.startsWith('bao-ph-ve:'))).map((n) => { const [ten, ...con] = n.title.replace(/^Việc mới · /, '').replace(/^Nhận thông tin · (Đổi GV) · ([^·]+)/, '$2 · $1').split(' · '); return { ten: ten.trim(), chu: [...con, n.body?.replace(/^Tài khoản .+? đã xoá(?:, để lại \d+ việc)?(?: · )?/, '')].filter(Boolean).join(' · '), duong: n.duong }; }),
@@ -72,6 +75,6 @@ export function thuTinChuyen(boi: number, cu: { id: number; ten: string }, nhatK
   const tin = (conn.prepare(`SELECT id, user_id AS u, read_at AS doc FROM notifications WHERE dedup_key IN (SELECT value FROM json_each(?1) UNION ALL SELECT 'phan_cong_moi:' || id FROM doi_phan_cong WHERE lo IN (SELECT value FROM json_each(?2)))`)
     .all(JSON.stringify([khoaGom(cu.id, nhatKy), ...(luc ? [`nguoi_nghi:${cu.id}:${luc}`] : []), ...(ra.luc ? [`doi-tvv:chia:${cu.id}:${ra.luc}`] : [])]), JSON.stringify(ra.lo)) as { id: number; u: number; doc: string | null }[]).filter((n) => !giu.has(n.u));
   conn.prepare(`DELETE FROM notifications WHERE id IN (${DS_JSON})`).run(JSON.stringify(tin.filter((n) => !n.doc).map((n) => n.id)));
-  notifyLo([...new Set(tin.filter((n) => n.doc && n.u !== boi).map((n) => n.u))].map((userId) => ({ nhom: 'viec' as const, userId, kind: 'case_giao', title: `${goc(cu.ten)} được trả lại việc đã chuyển cho bạn (Khôi phục / Hoàn tác trong 15 phút)`,
+  notifyLo([...new Set(tin.filter((n) => n.doc && n.u !== boi).map((n) => n.u))].map((userId) => ({ nhom: 'viec' as const, userId, kind: 'case_giao', title: `${goc(cu.ten)} được trả lại việc đã chuyển cho bạn`,
     duong: '/cong-viec', dedupKey: `tra_lai_nguoi_nghi:${cu.id}:${userId}:${nhatKy}` })));
 }

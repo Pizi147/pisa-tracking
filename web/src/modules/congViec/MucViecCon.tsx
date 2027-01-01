@@ -67,7 +67,7 @@ export type TuyenCha = { id: number; ten: string; tuyen: { loai: string; khoa: s
   /** N222 ②: việc chính KHÁC loại (`cha_loai` — Phối hợp, vi phạm, SOS…): loại bước của việc chính trong tuyến; tuyến lỗi → không vẽ (không dựng Giao việc · Thực hiện giả). */ loai?: string };
 /**
  * N212 (chủ SP 12/12: "việc này có tuyến mà thì vẫn cần … có tuyến ở dưới, làm đồng bộ"): MỘT khối Tuyến cho panel việc chính VÀ mọi việc con của nó —
- * tuyến dựng sẵn (Chuyển lớp · Đổi GV) một GET `/tuyen/:loai/:khoa` khi mở (lỗi → như việc giao tay), còn lại dựng tại chỗ; việc con giao tay thành bước.
+ * tuyến dựng sẵn (Chuyển lớp · Đổi GV) một GET `/tuyen/:loai/:khoa` khi mở (không được xem, lỗi → không vẽ khối: Đợt 81b), còn lại dựng tại chỗ; việc con giao tay thành bước.
  * `dang`: bước của việc đang mở (panel việc con) — vạch nhấn, tên không là link; bấm bước khác mở tại chỗ (`MoViecBuoc` của nơi mở).
  */
 /** N212: khung việc chính đang mở (Đang theo dõi) — panel bước mở TỪ khung dùng đúng khung đó (việc Nhận thông tin chung nhiều lô; máy chủ chỉ chọn một). `bao`: khung tự báo. */
@@ -91,8 +91,8 @@ export function TuyenViecChinh({ cha, dang, chau }: { cha: TuyenCha; dang?: (b: 
   if (!dang) bao?.(cha);   // panel khung (không bước đang xem) — ghi vào ref của nơi mở, không render lại
   const toi = session?.user?.fullName;
   const may = useApi<Tuyen>(cha.tuyen ? `/tuyen/${cha.tuyen.loai}/${cha.tuyen.khoa}` : null, [cha.tuyen?.loai, cha.tuyen?.khoa]);
-  if (cha.loai && may.error) return null;
-  const goc = cha.tuyen && !may.error ? may.data
+  if (may.error) return null;
+  const goc = cha.tuyen ? may.data
     : tuyenViecDon({ loai: cha.loai ?? 'van_hanh', id: cha.id, tieuDe: cha.ten, giaoBoi: cha.giaoBoi, giaoLuc: cha.giaoLuc, lam: cha.lam, han: cha.han, xong: cha.xong, dung: cha.dung, xongLuc: cha.xongLuc, xongBoi: cha.xongBoi, ht: cha.ht }, toi);
   const gop = goc ? gopViecCon(goc, { loai: cha.loai ?? 'van_hanh', id: cha.id }, cha.con, toi) : null;
   return gop ? <KhoiTuyen tuyen={chau ? gopViecCon(gop, { loai: chau.loai ?? 'mgmt', id: chau.id, la: dang }, chau.ds, toi) : gop} dang={dang ?? (cha.tuyen ? undefined : (b) => b.khoa === 'lam')} /> : <Skeleton rows={3} />;

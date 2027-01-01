@@ -208,6 +208,8 @@ const caseLuot = (x: any): CaseLuot => {
 export const CHU_TT_CASE: Record<CaseLuot['trangThai'], string> = { cho_mo_ta: 'Chờ mô tả Case', cho_pa: 'Chờ PA', cho_xac_nhan: 'Chờ xác nhận PA', cho_chon: 'Chờ chọn PA', dang: 'Đang chạy', cho_ket: 'Chờ kết quả cuối', xong: 'Xong' };
 /** Đợt 6 (N317 ②): cột `CASE_LUOT_JSON` → Case của lượt (Mô tả Trao đổi với PH theo lô đọc cột này trong câu sẵn có). Nơi gọi lọc quyền xem Case. */
 export const caseTuJson = (cs: string | null | undefined): CaseLuot[] => (JSON.parse(cs ?? '[]') as any[]).filter(Boolean).map(caseLuot);
+/** Đợt 81b: Case của nhiều lượt, một câu (số "+n" ở tab hồ sơ HV). Nơi gọi lọc quyền xem Case. */
+export const caseCuaLuot = (ids: readonly number[]): Map<number, CaseLuot[]> => new Map((db().prepare(`SELECT a.id, ${CASE_LUOT_JSON} AS cs FROM assessment_attempts a WHERE a.id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(ids)) as { id: number; cs: string | null }[]).map((r) => [r.id, caseTuJson(r.cs)]));
 
 /**
  * E2 (mockup v33): panel Case của HV đang SOS — dòng đầu "SOS n · MTn W… · Phối hợp a/b ›" (mở việc chính). Lượt Mock FT MỚI NHẤT của HV còn bước HOẶC còn Case (Đợt 42a: hết bước mà còn

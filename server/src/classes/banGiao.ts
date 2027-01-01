@@ -786,7 +786,7 @@ function baoHeadXacNhan(boi: number, tenBoi: string | null, ls: readonly any[], 
   if (!head || head === boi) return;
   /* `gop`: xác nhận n HV của một lớp thành một dòng chuông (`cauDong`), mỗi HV vẫn một tin để Mở lại thu hồi đúng HV đó. */
   notifyLo(ls.filter((l) => !daBao.get(l.id)?.has(head)).map((l) => ({ nhom: 'biet' as const, userId: head, kind: 'giao_viec', title: `${tenBoi ?? 'GVCN'} đã xác nhận bàn giao ${l.full_name} · ${l.nguon_code}`,
-    entityType: 'student', entityId: l.student_id, dedupKey: KHOA_TIN_XN(l.id), gop: `ban_giao_xn:${lop}`, duong: `/cong-viec?viec=ban_giao:${lop}` })));
+    entityType: 'student', entityId: l.student_id, dedupKey: KHOA_TIN_XN(l.id), gop: `ban_giao_xn:${lop}`, duong: duongPhieuBanGiao(lop) })));
 }
 
 /**
@@ -1011,6 +1011,8 @@ export function duoiPhieuBanGiao(userId: number, lopId: number): string {
   const n = v?.loai === 'gvcn' ? v.n - v.daXacNhan : 0;
   return n > 0 ? ` · phải viết ${n} phiếu bàn giao, hạn ${ngayNgan(v!.han)}` : '';
 }
+/** Đợt 81b: bấm tin, dòng tin nhắc phiếu thì mở việc bàn giao của lớp đó (GV bộ môn thì việc môn của mình, `moViecGoc`). */
+export const duongPhieuBanGiao = (lopId: number): string => `/cong-viec?viec=ban_giao:${lopId}`;
 /** Đợt 61 ý 29: các môn người này phải bàn giao ở lớp nguồn trong đợt còn dở (môn đã ghi vẫn kể, để câu Mô tả đứng yên; hết dở thì đợt mới nhất), mỗi môn kèm lớp đích. */
 export function monBanGiaoCua(userId: number, lopId: number): { mon: string; dich: string }[] {
   const can = new Map<string, Set<number>>();

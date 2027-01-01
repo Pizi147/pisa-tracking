@@ -58,12 +58,11 @@ export async function runPrS4LamThayTests(t: any) {
     assert(!/onVietHo/.test(tab), 'PanelDocBc không còn nút Viết hộ');
   });
 
-  /* PTA chốt 30/11 [XM] #2372: đầu nhóm "n việc · m quá hạn" đếm ĐÚNG danh sách đang nhìn (Của tôi / Của GV / Tất cả) — không "0 việc" trên dòng của GV khác.
-     Badge menu + số tab vẫn chỉ việc của tôi (`cuaBan`). */
-  check('bcph · đầu nhóm Công việc đếm theo danh sách đang nhìn (không lọc dòng của người khác)', () => {
+  /* Đợt 81b (N598, thay PTA 30/11 #2372): đầu nhóm, đầu trang, số tab, menu cùng chỉ đếm việc của tôi (`cuaBan`); dòng của người khác vẫn hiện. Số trên trang thật: 81b-6. */
+  check('bcph · đầu nhóm Công việc đếm việc của tôi như số tab, không bỏ dòng làm được của người khác', () => {
     const s = fs.readFileSync('web/src/modules/congViec/HoTroHocVienTab.tsx', 'utf8');
     const dem = s.slice(s.indexOf('const demMuc = useMemo('), s.indexOf('// ----', s.indexOf('const demMuc = useMemo(')));
-    assert(dem.length > 50 && !/cuaBan\(/.test(dem), 'demMuc không lọc cuaBan');
+    assert(dem.length > 50 && /cuaBan\(/.test(dem), 'demMuc đếm việc của tôi');
     const ds = fs.readFileSync('web/src/modules/congViec/DanhSachViec.tsx', 'utf8');
     const tach = ds.slice(ds.indexOf('const tachNhom = '), ds.indexOf('export function DanhSachViec'));   // CV-1: một mục một thẻ (hàm mũi tên)
     assert(tach.length > 50 && !/lamThay/.test(tach), 'tachNhom không bỏ dòng làm được của người khác');

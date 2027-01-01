@@ -11041,6 +11041,8 @@ await bocTep('prDot78a', await import('./prDot78a.tests.ts')).runPrDot78aTests({
 await bocTep('prDot79a', await import('./prDot79a.tests.ts')).runPrDot79aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 80a: Công việc, nút Nhắc việc, tuyến, vi phạm (N596). */
 await bocTep('prDot80a', await import('./prDot80a.tests.ts')).runPrDot80aTests({ check, checkAsync, assert, conn, P, TODAY } as any);
+/* Đợt 81b: khung việc, Công việc, Nhắc việc, tuyến, chuông (N598). */
+await bocTep('prDot81b', await import('./prDot81b.tests.ts')).runPrDot81bTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 78e: lưới chấm lớp thường phương án B (N597). */
 await bocTep('prDot78e', await import('./prDot78e.tests.ts')).runPrDot78eTests({ check, checkAsync, assert } as any);
 /* Đợt 81a: lưới chấm lớp thường sau bấm thử (N598). */

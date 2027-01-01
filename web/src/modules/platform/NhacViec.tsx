@@ -115,7 +115,8 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
     for (const [k, x] of xong) if (!con.has(k)) ra[x.muc].push(x.it);
     return ra;
   }, [chia, xong]);
-  const so = (m: MucNhacViec) => demNhacViec(m, muc[m].filter((x) => !xong.has(x.key))) + duyet[m];
+  /* Đợt 81b: số ở tab, ở đầu mục chỉ đếm việc (Quá hạn trong hộp = số đỏ ở Công việc); thẻ chờ duyệt ghi số ở dòng của nó. */
+  const so = (m: MucNhacViec) => demNhacViec(m, muc[m].filter((x) => !xong.has(x.key)));
 
   /* N560 ⑯ (mockup v79), N581 câu 25: trang đã cuộn khỏi đầu HOẶC còn dòng bên dưới → nút nép vào dải trống bên phải (`data-cuon`), không che dòng nào.
      Nội dung tải sau, khối mở / gập → đo lại (ResizeObserver: khung và các khối con). `coNut`: nút chỉ vẽ sau khi có danh sách việc. */
@@ -198,8 +199,8 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
 
   if (!nav?.work || !dong) return null;
   const muon = so('muon'), daXong = new Set(xong.keys());
-  const viecMuon = muon - duyet.muon, chuDuyet = choDuyet ? t('{n} chờ duyệt', { n: choDuyet }) : '';
-  const sr = [tong ? t('Nhắc việc, {n} việc', { n: tong }) : t('Nhắc việc, không có việc gấp'), viecMuon > 0 && t('{n} quá hạn', { n: viecMuon }), chuDuyet].filter(Boolean).join(', ');
+  const chuDuyet = choDuyet ? t('{n} chờ duyệt', { n: choDuyet }) : '';
+  const sr = [tong ? t('Nhắc việc, {n} việc', { n: tong }) : t('Nhắc việc, không có việc gấp'), muon > 0 && t('{n} quá hạn', { n: muon }), chuDuyet].filter(Boolean).join(', ');
   const soTab: Record<Tab, number> = { qt: so('nay') + muon + so('toi'), nay: so('nay'), muon };
   /* Quan trọng = ba mục có đầu mục (mục rỗng ẩn); Hôm nay / Muộn = đúng mục đó, không đầu mục. */
   const hien = (tab === 'qt' ? MUC_NHAC_VIEC : [tab]).filter((m) => muc[m].length || duyet[m]);
@@ -222,7 +223,7 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
       <button ref={nut} type="button" className="nv-nut" aria-expanded={mo} aria-haspopup="dialog" aria-label={sr} title={[t('Nhắc việc'), chuDuyet].filter(Boolean).join(' · ')}
         onClick={() => (mo ? dongHop() : moHop())}>
         <Ic d={IC_NV} vb={20} />
-        {tong > 0 && <span className={`nv-so${viecMuon > 0 ? ' do' : ''}`} aria-hidden>{tong}</span>}
+        {tong > 0 && <span className={`nv-so${muon > 0 ? ' do' : ''}`} aria-hidden>{tong}</span>}
         {choDuyet > 0 && <span className={`nv-so duyet${duyet.muon ? ' do' : ''}`} aria-hidden>{choDuyet}</span>}
       </button>
       {/* < 768: tấm đáy có lớp phủ tối (mockup ⑨); bấm lớp phủ = đóng. ≥ 768 lớp phủ ẩn (CSS) — hộp không che trang. */}
@@ -243,7 +244,7 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
               <div className="nv-rong"><Ic d={IC_CHECK} /><span>{tab === 'qt' ? t('Không có việc trong 7 ngày tới') : t('Không có việc')}</span></div>
             ) : hien.map((m) => (
               <section key={m} aria-label={TEN_MUC[m]}>
-                {tab === 'qt' && <h3 className="nv-muc">{TEN_MUC[m]}{m === 'muon' ? <BadgeTabSo b={{ so: so(m), n: so(m), quaHan: so(m), ganHan: 0 }} /> : <BadgeMo so={so(m)} />}{m === 'nay' && <span className="text-soon">{ngayNgan(homNay)}</span>}</h3>}
+                {tab === 'qt' && <h3 className="nv-muc">{TEN_MUC[m]}{m === 'muon' ? <BadgeTabSo b={{ so: so(m), n: so(m), quaHan: so(m), ganHan: 0 }} /> : so(m) > 0 && <BadgeMo so={so(m)} />}{m === 'nay' && <span className="text-soon">{ngayNgan(homNay)}</span>}</h3>}
                 {duyet[m] > 0 && (
                   <div className="nv-nhom">
                     <h4>{t('Chờ bạn duyệt')}</h4>
