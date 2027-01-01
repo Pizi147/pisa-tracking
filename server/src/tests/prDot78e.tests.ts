@@ -155,6 +155,12 @@ export async function runPrDot78eTests(t: any) {
     await m.g.go(m.so(1, 'reading'), ''); await m.phim('Enter'); await m.g.yen(20); bang(m.goi, ['1R vắng=false'], 'xoá dấu = bỏ vắng');
     await m.g.het();
   });
+  await checkAsync('78e-8b · ô chỉ đọc của tuần vắng cũng ghi "Vắng" như ô sửa được, không ghi "-"', async () => {
+    const m = await mo([{ reading: { vang: 'tuan-nay', chiDoc: true } }, { reading: { vang: 'tuan-nay' } }], { tuan: TUAN });
+    bang([1, 2].map((i) => m.td(i, 'reading').textContent.replace(/[⋯•]/g, '').trim()), ['Vắng', 'Vắng'], 'chữ trên mặt ô');
+    assert(!m.td(1, 'reading').querySelector('input, .o-chu[type]'), 'ô chỉ đọc không bấm vào gõ được');
+    await m.g.het();
+  });
   await checkAsync('78e-9 · ghi vắng: gõ "-" rồi Enter, ô thành "Vắng" có ✓ Hoàn tác ngay cạnh', async () => {
     const m = await mo([{}, { listening: { d: 20 } }], { tuan: TUAN });
     await m.g.go(m.so(1), '-'); await m.phim('Enter'); await m.g.yen(20);

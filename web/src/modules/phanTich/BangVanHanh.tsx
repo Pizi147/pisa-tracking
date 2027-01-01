@@ -384,8 +384,8 @@ function PanelVanHanh({ q, mo, nhomCa, gv, nhanKhung, cnTen, khoang, onDong }: {
       dau={{
         tieu: !motNguoi || !gv.has(mo.nguoi!) ? <span className="min-w-0">{tieu}</span> : <Link to={duongHoSoGv(mo.nguoi!, khoang, null)} className="ten-ho-so min-w-0">{mo.ten}</Link>,
         dong2: !motNguoi
-          ? [ca ? t('{n} việc · {g} người', { n: dsCa.reduce((a, y) => a + y.n, 0), g: dsCa.filter((y) => y.x.id !== 0).length })
-            : data ? t('{n} việc · {g} người', { n: ds.length, g: [...nhom.keys()].filter(Boolean).length }) : null, cnTen, ca ? t('người nhiều việc nhất trước') : null]
+          ? [ca ? t('{n} PA, bài · {g} người', { n: dsCa.reduce((a, y) => a + y.n, 0), g: dsCa.filter((y) => y.x.id !== 0).length })
+            : data ? t('{n} PA, bài · {g} người', { n: ds.length, g: [...nhom.keys()].filter(Boolean).length }) : null, cnTen, ca ? t('người nhiều việc nhất trước') : null]
           : [mo.vaiNhan ?? mo.vai ?? null, `${nhanKhung}${cnTen ? ` · ${cnTen}` : ''}`],
       }}
       tabs={!motNguoi ? undefined : (

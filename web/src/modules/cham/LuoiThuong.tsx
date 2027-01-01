@@ -676,7 +676,7 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
           return (
             <OBang key={k} c={cc[k]} className="group relative" data-kn={k} tabIndex={0}>
               <span className="o-khung">
-                <span className="whitespace-nowrap text-xs text-slate-500" title={`${tenMon(sheet.programme.code, k)}: ${chuDung}`}>{chuDung}</span>
+                <span className="o-chu" title={`${tenMon(sheet.programme.code, k)}: ${chuDung}`}>{s!.progress === 'absent' ? t('Vắng') : chuDung}</span>
                 {menuO(k)}
               </span>
             </OBang>

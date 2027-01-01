@@ -745,6 +745,7 @@ export function ODiemThuong({
     const title = cell.khongDuThi ? t('{khongDay} Đã huỷ · không thi · {x}', { khongDay, x: cell.tuanHienTai ?? '' }).trim()
       : dau && cell.tuanHienTai ? t('{khongDay} Đã dời sang {tuanHienTai}.', { khongDay, tuanHienTai: cell.tuanHienTai })
       : cell.chuaToiTuan && cell.tuanHienTai ? t('{khongDay} Làm bài {tuan}.', { khongDay, tuan: cell.tuanHienTai }) : khongDay;
+    if (!lon && dau) return <span className="o-chu" title={title}>{cell.khongDuThi ? t('Đã huỷ') : t('Vắng')}</span>;   // một chữ với ô sửa được
     const chuDoc = <span className="inline-flex flex-col items-center text-xs text-slate-500 tabular-nums" title={title}><span>{chu}</span><DongVang chu={duoi} /></span>;
     /* Điện thoại: giữ chỗ nút "−" để chữ thẳng cột với ô nhập của các dòng khác. */
     return lon ? <span className="inline-flex items-center gap-1">{chuDoc}<ChoNutDau /></span> : chuDoc;
