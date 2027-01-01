@@ -60,7 +60,7 @@ export function NhomNhac({ ds, con = false, ...p }: PropNhom & { con?: boolean }
 /** Một việc: lớp · HV · kỹ năng · hạn. `loai` = tên nhóm (trình đọc màn hình nghe đủ dòng). Mục Hôm nay chỉ hiện giờ (ngày ở đầu mục). */
 function DongViec({ it, loai, muc, chon, xong, nhom, onMo, onDi }: { it: Dong; loai: string; muc: MucNhacViec; chon: boolean; xong: boolean; /** Dòng "n lớp": bấm là xổ. */ nhom?: { mo: boolean; id: string; onXo: () => void; ds: ReactNode }; onMo: () => void; onDi: () => void }) {
   const { homNay, gioNay } = useNgayNghiepVu();
-  const { lop: ma, chu, ten } = dongNhac(it, xong);
+  const { lop: ma, chu, ten, viec } = dongNhac(it, xong);
   const kn = kyNangCua(it);
   const khan = laKhan(it), tra = !khan && laBiTraLai(it);
   const mau = muc === 'muon' ? 'text-late' : laGanHan(it, homNay) ? 'text-soon' : 'text-dim';
@@ -73,6 +73,7 @@ function DongViec({ it, loai, muc, chon, xong, nhom, onMo, onDi }: { it: Dong; l
         {khan && <span className="nv-nhan khan"><Ic d={IC_KHAN} />{t('Khẩn')}</span>}
         {tra && <span className="nv-nhan tra"><Ic d={IC_TRA} />{t('Bị trả lại')}</span>}
       </span>
+      {viec && <span className="nv-viec" title={viec}>{viec}</span>}
       {kn.length > 0 && <span className="cv-kn-nhom">{kn.map((k) => <span key={k} className="cv-kn">{k}</span>)}</span>}
       {nhom && <span className={muc === 'nay' && !it.gio ? 'han' : 'cv-kn-nhom'}><MuiChev noi nho mo={nhom.mo} /></span>}
       {xong ? <span className="han ok">✓ {t('Xong')}</span> : it.due && !(nhom && muc === 'nay' && !it.gio) && (

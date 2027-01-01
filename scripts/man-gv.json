@@ -94,6 +94,7 @@
  "web/src/modules/congViec/KhungViecChung.tsx",
  "web/src/modules/congViec/KhuonThan.tsx",
  "web/src/modules/congViec/LopCuaToi.tsx",
+ "web/src/modules/congViec/MoBuocTaiCho.tsx",
  "web/src/modules/congViec/MucViecCon.tsx",
  "web/src/modules/congViec/NutTask.tsx",
  "web/src/modules/congViec/ODoiCham.tsx",

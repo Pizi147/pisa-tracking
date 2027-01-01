@@ -3628,6 +3628,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   /* Không đủ chỗ cho cả tên trang, ô chi nhánh và hai nút: ô chi nhánh xuống hàng hai, tên trang không bao giờ bị cắt (ngưỡng hụt thì hai nút tự xuống hàng). Lề phải để nó luôn đứng riêng hàng. */
   .cv-dau:has(> .o-cn) { flex-wrap: wrap; }
   .cv-dau:has(> .o-cn) > h1 { flex: 0 1 auto; max-width: calc(100% - 40px); }
+  .cv-dau:has(> .o-cn) > h1[title] { flex: 1 1 160px; max-width: max-content; }   /* đang xem một người: tên dài cắt "…" (rê chuột thấy đủ), không đẩy nút + Task xuống hàng */
   @container cv-cot (max-width: 519px) { .cv-dau > .o-cn { order: 3; margin-right: 45%; } }
   @container cv-cot (max-width: 684px) { .cv-dau:has(> .cv-dem, > h1[title]) > .o-cn { order: 3; margin-right: 45%; } }   /* có số việc (không mở panel, 1280) hoặc tiêu đề là tên người thì cần rộng hơn */
   @container cv-cot (max-width: 420px) {
@@ -4630,6 +4631,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .nv-dong .l { font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text-faint); }
   .nv-dong .h { grid-column: 2; display: flex; align-items: baseline; gap: 8px; min-width: 0; }
   .nv-dong.tay .h { grid-column: 1 / 4; }
+  .nv-dong .nv-viec { grid-column: 2 / -1; font-size: 13px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-faint); }
   .nv-dong .h > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nv-dong .cv-kn-nhom { grid-column: 3; }
   .nv-dong .han { grid-column: 4; grid-row: 1; text-align: right; font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }

@@ -144,10 +144,10 @@ export function gomNhacViec<T extends DongNhacViec>(ds: readonly T[], homNay?: s
 type EmNhac = { studentId?: number | null; studentName?: string | null };
 /**
  * Hai cột đầu của một dòng: `lop` (null = việc không theo lớp, việc giao tay: `chu` đứng cả hai cột) · `chu` = tên HV / "n HV" / phần chữ còn lại sau khi bỏ mã lớp ·
- * `ten` = tên các HV (rê chuột). `xong` = việc vừa xong còn đứng lại (dòng là bản lúc chưa xong): Báo cáo PH ghi đủ HV.
+ * `ten` = tên các HV (rê chuột) · `viec` = tên việc con SOS: việc chính và việc con của một HV đứng chung nhóm "Phối hợp SOS". `xong` = việc vừa xong còn đứng lại (dòng là bản lúc chưa xong): Báo cáo PH ghi đủ HV.
  */
 export function dongNhac(d: EmNhac & { group: string; classCode?: string | null; ten?: string; title?: string; emIds?: readonly number[]; emTen?: readonly string[] | null; count?: number | null; emBoSung?: readonly { id: number; ten: string }[]; con?: readonly EmNhac[] | null; gopHien?: true; actionLabel?: string | null; hvBc?: { du: number; tong: number }; tenHv?: readonly string[] }, xong = false):
-  { lop: string | null; chu: string; ten: string[] } {
+  { lop: string | null; chu: string; ten: string[]; viec?: string } {
   /* N578: "2 lớp" | kỳ; một lớp: mã lớp | "3/10 HV" (còn một HV thì tên HV, như Công việc). */
   if (d.gopHien && d.group === 'bao_cao_ph') { const x = tenViecDu(d as unknown as ViecCoTen); return { lop: (d.actionLabel ?? '').split(' · ').map((s) => dich(s)).join(' · '), chu: [x.dau, x.nhat].filter(Boolean).join(' · '), ten: [] }; }
   const lop = d.group === 'mgmt' ? null : d.classCode || null;
@@ -159,7 +159,7 @@ export function dongNhac(d: EmNhac & { group: string; classCode?: string | null;
   const ten = em.size ? [...em.values()] : [...(d.emTen ?? [])];
   const n = em.size || d.emIds?.length || d.count || ten.length;
   const chu = n === 1 && ten[0] ? ten[0] : n ? t('{n} HV', { n }) : (d.studentName ?? '').split(' · ').filter((x) => x !== lop && x !== `Lớp ${lop}`).join(' · ');
-  return { lop, chu, ten };
+  return { lop, chu, ten, ...(d.group === 'phoi_hop_sos' && !laChaSos(d as { key?: unknown }) && 'tieuDe' in d && { viec: tenViecDu(d as unknown as ViecCoTen).viec }) };
 }
 
 type TinChuong = { kind: string | null; entity_type?: string | null; con_viec?: number | null };

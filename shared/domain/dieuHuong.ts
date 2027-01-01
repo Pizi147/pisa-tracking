@@ -53,6 +53,10 @@ export const NAV_RONG: NavQuyen = {
   xuatMt: false, bangQuyDoi: false,
 };
 
+/** Số "việc của tôi" ở menu đọc đúng đường trang Công việc đọc: vai có ô Chi nhánh gửi máy chủ (QL, Admin, CX, Lead, TVV) thì theo chi nhánh; GV lọc chi nhánh tại máy. */
+export const duongViecCua = (nav: Partial<NavQuyen>, cn: number | null): string =>
+  (cn && (nav.workOps || nav.workChamDiem || nav.workCx || nav.workLeadBpxl || nav.hvCuaToi) ? `/my-work?branchId=${cn}` : '/my-work');
+
 export type KhuVucMuc = { key: KhuVuc; to: string; label: string; labelNgan: string };
 
 export const KHU_VUC: readonly KhuVucMuc[] = [

@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from 'react';
+import { duongViecCua } from '@shared/domain/dieuHuong.ts';
 import { boVuaLam, demDongViec, type DongViecToi } from '@shared/domain/tongQuan.ts';
 import { useNgayNghiepVu } from '../ui/ngayNghiepVu.ts';
 import { useSession } from './session.tsx';
@@ -7,15 +8,14 @@ import { useChiNhanhMacDinh } from '../ui/chiNhanhMacDinh.ts';
 /**
  * DEM-VIEC (chủ SP 18/11 "thấy ghi có việc quá hạn nhưng vào xem không thấy gì"): MỘT đường `/my-work` "Của tôi" mặc định — badge, chuông, ô Tổng quan
  * "Việc của tôi", cột "Việc của tôi" HV & Lớp và Công việc "Của tôi" (chưa chọn chi nhánh khác) đọc CÙNG đường → cùng danh sách, cùng số, một GET.
- * GV thuần: không chi nhánh (Công việc lọc chi nhánh tại máy). Vai khác (QL · Quản trị · Admin · TVV): chi nhánh mặc định như ô Chi nhánh Công việc.
+ * GV thuần: không chi nhánh (Công việc lọc chi nhánh tại máy). Vai khác (QL · Quản trị · Admin · CX · Lead · TVV): chi nhánh mặc định như ô Chi nhánh Công việc.
  */
 export function useDuongViecCuaToi(): string | null {
   const { session } = useSession();
   const cn = useChiNhanhMacDinh({ boQuaDich: true, viec: true });
   const nav = session?.nav;
   if (!session?.authenticated || !nav?.workSupport) return null;
-  const gvThuong = !nav.workOps && !nav.workChamDiem && !nav.hvCuaToi;
-  return gvThuong || !cn ? '/my-work' : `/my-work?branchId=${cn}`;
+  return duongViecCua(nav, cn);
 }
 
 /**

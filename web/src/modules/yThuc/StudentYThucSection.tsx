@@ -72,10 +72,9 @@ function KhoiPhoiHop({ coord, ten, truoc }: {
   const rows = (coord.data?.rows ?? []).filter((r) => !r.summary.complete || !daCu.has(r.attemptId));
   const coXong = rows.some((r) => r.summary.complete);
   const ds = rows.filter((r) => xong || !r.summary.complete);
-  const ngayXong = (r: CoordTurn, dung: (a: CoordTurn['actions'][number]) => boolean) => r.actions.find((a) => a.status === 'done' && dung(a))?.performedOn;
   const dongLuot = (r: CoordTurn) => {
     const tom = coord.data!.chuoiTuyen?.[r.attemptId] ?? null;
-    const lan = r.actions.find((a) => a.tvv?.lan)?.tvv?.lan, hv = ngayXong(r, (a) => a.kind === 'talk_student' || a.kind === 'gvcn_meeting');
+    const lan = r.actions.find((a) => a.tvv?.lan)?.tvv?.lan, hv = r.actions.find((a) => a.status === 'done' && (a.kind === 'talk_student' || a.kind === 'gvcn_meeting'));
     const vi = r.ketQua ? [r.ketQua.chinh, r.ketQua.phu].filter(Boolean).join(', ') : r.the.truot.length ? `${r.the.truot.join(', ')} ${t('dưới kỳ vọng')}` : '';
     const xong = r.summary.complete || tom?.ketThuc;
     return (
@@ -88,7 +87,7 @@ function KhoiPhoiHop({ coord, ten, truoc }: {
           <span className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1">{vi}{r.sosLevel !== null && <ChipSos muc={r.sosLevel} kyNang={r.kyNangNgan} hienKyNang={false} dot={`MT${r.attemptNo}`} ten={r.studentName} tinh />}</span>
           {lan?.ghiChu && <em>{t('Kết quả: {x}', { x: lan.ghiChu })}</em>}
         </span>
-        <span>{hv ? t('Đã trao đổi với HV {ngay}', { ngay: ngayNgan(hv) }) : ''}</span>
+        <span>{hv?.performedOn ? `${dich(hv.name)} ${ngayNgan(hv.performedOn)}` : ''}</span>
       </DongYtHv>
     );
   };

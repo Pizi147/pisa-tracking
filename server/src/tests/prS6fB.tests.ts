@@ -81,7 +81,7 @@ async function runTask12(t: YThucTestKit) {
     assert(/const dangBay = new Map<string, Promise<unknown>>\(\)/.test(u) && /dangBay\.delete\(/.test(u), 'useApi chưa gộp GET đang bay');
     const app = doc('web/src/App.tsx');
     /* DEM-VIEC: đường badge từ `useDuongViecCuaToi` (`/my-work` + chi nhánh mặc định với vai không phải GV thuần). */
-    assert(/useApi<[^>]*>\(duongViec,/.test(app) && /'\/my-work'/.test(doc('web/src/lib/viecCuaToi.ts')) && /summary\??\.canLamNgay\b/.test(app) && !app.includes('/my-work/dem'), 'App: badge GV');
+    assert(/useApi<[^>]*>\(duongViec,/.test(app) && /duongViecCua\(nav, cn\)/.test(doc('web/src/lib/viecCuaToi.ts')) && /'\/my-work'/.test(doc('shared/domain/dieuHuong.ts')) && /summary\??\.canLamNgay\b/.test(app) && !app.includes('/my-work/dem'), 'App: badge GV');
     assert(!doc('server/src/routes/index.ts').includes("'/my-work/dem'"), 'route /my-work/dem còn');
   });
 
