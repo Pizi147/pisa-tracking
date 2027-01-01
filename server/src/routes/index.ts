@@ -1206,13 +1206,6 @@ api.get('/signals', requireAuth, wrap((req) => signalsFor(principalOf(req), {
   branchId: toInt(req.query?.branchId), periodId: toInt(req.query?.periodId),
 })));
 
-/** Tổng hợp Tutor theo chính tutor, không cộng cơ học theo từng chi nhánh. */
-api.get('/meeting/tutor-rollup', requireAuth, wrap((req) => {
-  const periodId = toInt(req.query?.periodId);
-  if (!periodId) throw badRequest('Cần chọn tuần.');
-  return meetingSvc.tutorRollup(principalOf(req), periodId);
-}));
-
 /** Đổi TUẦN kế hoạch — chỉ Quản lý. */
 api.post('/attempts/:id/week', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
