@@ -191,7 +191,7 @@ const docVai = () => db().prepare(`SELECT r.key, ur.user_id AS u, ur.branch_id A
     JOIN users u ON u.id = ur.user_id WHERE r.key IN ('manager', 'system_admin', 'cx', 'scheduler', 'lead_consultant') AND ur.status = 'active' AND u.status = 'active' AND u.deleted_at IS NULL
     ORDER BY ur.created_at, ur.id`).all() as NguoiVai[];
 /** S3 D1: trong MỘT lần `dungLo` — tập vai + Head theo chi nhánh đọc một lần, cả ở request ghi / ngoài request (hook việc chính, hàm đêm) nơi `nho` không nhớ. */
-let lo: { vai?: NguoiVai[]; head: Map<number | null, number | null> } | null = null;
+let lo: { vai?: NguoiVai[]; head: Map<number | null, number | null>; tvv: Map<string, boolean> } | null = null;
 export const nguoiVai = (): NguoiVai[] => (lo ? (lo.vai ??= nho('tuyen:vai', docVai)) : nho('tuyen:vai', docVai));
 const vaiO = (key: string, cn: number | null): NguoiVai[] =>
   [...new Map(nguoiVai().filter((x) => x.key === key && (x.b === null || x.b === cn)).map((x) => [x.u, x])).values()];
@@ -200,6 +200,13 @@ const headId = (cn: number | null): number | null => {
   if (!lo) return headCua(cn);
   if (!lo.head.has(cn)) lo.head.set(cn, headCua(cn));
   return lo.head.get(cn)!;
+};
+/** `tvvConVai` nhớ trong một lần dựng: cả lô chung TVV thì hỏi một lần, không theo số HV. */
+const tvvCon = (u: number, cn: number | null): boolean => {
+  const k = `${u}:${cn}`;
+  if (!lo) return tvvConVai(u, cn);
+  if (!lo.tvv.has(k)) lo.tvv.set(k, tvvConVai(u, cn));
+  return lo.tvv.get(k)!;
 };
 const head = (cn: number | null): NguoiVai[] => { const h = headId(cn); const x = h ? nguoiVai().find((y) => y.u === h) : undefined; return x ? [x] : []; };
 const theoVai = (ng: NguoiVai[], nhan: string) => ({ ids: ng.map((x) => x.u), nguoi: tenGop(ng.map((x) => x.ten)) ?? nhan, vai: true, vaiTen: nhan === 'Head chi nhánh' ? 'Head' : nhan });
@@ -224,7 +231,7 @@ const DONG_LUU_TRU = 'Đóng — HV vào Lưu trữ';
 function giuBaoPh(t: TuyenNoi, pt: number | null, ptTen: string | null, tvvTen: string | null, nl: number | null = null, xemTruoc = false) {
   if (pt) return { ids: [pt], nguoi: ptTen, vai: false };
   /* RA-2711: TVV hết vai ở chi nhánh em = chưa có TVV — cùng luật `nguoiGiuBaoPh` / Công việc (trước: Tuyến ghi TVV cũ, Phụ trách ghi Lead TVV / Head). */
-  if (t.tvv && tvvConVai(t.tvv, t.cn)) return { ids: [t.tvv], nguoi: tvvTen, vai: false, vaiTen: 'TVV' };
+  if (t.tvv && tvvCon(t.tvv, t.cn)) return { ids: [t.tvv], nguoi: tvvTen, vai: false, vaiTen: 'TVV' };
   /* VAI-0 (N76b): Lead TVV chốt lúc sinh (`nguoi_luat` đã lưu), còn vai ở CN em. RA-2711 (rà #2290): bước ○ (việc CHƯA sinh) — chưa biết Lead TVV nào
      (`chotLeadBaoPh` chọn người ít việc lúc sinh) → ghi VAI "Lead TVV" (mọi Lead TVV gán CN em), không đoán tên. */
   if (giuVaiO(nl, 'lead_consultant', t.cn)) return { ids: [nl!], nguoi: nguoiVai().find((y) => y.u === nl)?.ten ?? null, vai: false, vaiTen: 'Lead TVV' };
@@ -1089,7 +1096,7 @@ function dungChuyenLopVaLo(em: number[], loIds: number[], homNay: string, mon: b
 function dungLo(keys: readonly KhoaTuyen[], mon = true, nap = true): TuyenNoi[] {
   if (!keys.length) return [];
   const ngoai = lo;
-  lo ??= { head: new Map() };
+  lo ??= { head: new Map(), tvv: new Map() };
   try { return dungLoTho(keys, mon, nap); } finally { lo = ngoai; }
 }
 function dungLoTho(keys: readonly KhoaTuyen[], mon: boolean, nap: boolean): TuyenNoi[] {
