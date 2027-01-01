@@ -2090,7 +2090,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   }
   /*
    * N234 PR-C (chủ SP 16/12, mockup v40-b): Admin theo dõi Báo cáo PH — dòng đợt còn lớp thiếu của chi nhánh Admin (`office_admin`); Head / GĐCN / Quản trị xem ở
-   * "Tất cả" (chủ = Admin, `ownerQl`: không vào "Của GV"). Không nút Hoàn thành. Đợt 79b: qua hạn còn thiếu = quá hạn như mọi việc (đầu trang, badge, dòng đỏ); chưa qua hạn thì normal (không vàng).
+   * "Tất cả" (chủ = Admin, `ownerQl`: không vào "Của GV"). Không nút Hoàn thành, `urgency` luôn normal (hạn đỏ ở web theo `due`, không cộng quá hạn / gần hạn).
    * Dòng đã đủ → "Đã hoàn thành" (`viecDaXong.ts`). Turso: `dongTheoDoiBcPh` (nhớ tới lần ghi kế tiếp).
    */
   if (co('bc_ph_dot')) {
@@ -2100,7 +2100,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       if (!d.thieu) continue;
       const minh = adminCn.has(d.chiNhanh);
       items.push({
-        ...truongDongBc(d), urgency: d.han < today ? 'overdue' : 'normal', attemptId: null, attemptNo: null, caseId: null, level: null, reason: `${d.thieu}/${d.lop.length} lớp chưa đủ Báo cáo PH`,
+        ...truongDongBc(d), attemptId: null, attemptNo: null, caseId: null, level: null, reason: `${d.thieu}/${d.lop.length} lớp chưa đủ Báo cáo PH`,
         ownerId: minh ? p.userId : null, owner: minh ? null : 'Admin', mine: minh, ...(minh ? {} : { ownerQl: true as const }),
       });
     }

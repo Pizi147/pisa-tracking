@@ -71,9 +71,9 @@ export async function runPrUiCongViecTests(t: YThucTestKit) {
     const s = fs.readFileSync('web/src/modules/congViec/PanelViec.tsx', 'utf8');
     assert(/case 'bao_ph_yt': case 'phoi_hop_tvv':[\s\S]{0,400}if \(it\.viecId \|\| it\.group === 'bao_ph_yt'\) return <PanelBaoPhTvv/.test(s), 'phoi_hop_tvv có việc của HV → PanelBaoPhTvv');
   });
-  check('Đợt 12 mục 15 · dòng chỉ theo dõi Báo cáo PH: quá ngày thì ô Hạn đỏ (Đợt 79b), chưa quá thì không vàng', () => {
+  check('Đợt 12 mục 15 · dòng chỉ theo dõi Báo cáo PH quá ngày: ô Hạn không đỏ, không vàng (cùng luật đếm quá hạn / gần hạn)', () => {
     const muc = (key: string, due: string) => d.mucHanDong({ key, due }, '2026-12-23', '09:00');
-    assert(muc('bc-dot:1:2026-12-20:x', '2026-12-20') === 'qua' && muc('bc-dot:1:2026-12-24:x', '2026-12-24') === 'xa', 'quá ngày: đỏ; chưa quá: màu thường');
+    assert(muc('bc-dot:1:2026-12-20:x', '2026-12-20') === 'xa' && muc('bc-dot:1:2026-12-24:x', '2026-12-24') === 'xa', 'dòng theo dõi phải để màu thường');
     assert(muc('mgmt:1', '2026-12-20') === 'qua' && muc('mgmt:1', '2026-12-24') === 'sap', 'việc của người xem giữ màu hạn');
     const s = fs.readFileSync('web/src/modules/congViec/DanhSachViec.tsx', 'utf8');
     assert(s.slice(s.indexOf('function HanA'), s.indexOf('const chipMucA')).includes('mucHanDong(it, homNay, gioNay)'), 'HanA phải lấy màu từ mucHanDong');

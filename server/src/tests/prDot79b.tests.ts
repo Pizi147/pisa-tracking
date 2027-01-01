@@ -1,5 +1,5 @@
 /**
- * PHÉP KIỂM ĐỢT 79b (sửa lỗi bấm thử nhóm Điểm, Hồ sơ, Báo cáo). Ca Báo cáo PH quá hạn ở `prN234.tests.ts` (D79b-1).
+ * PHÉP KIỂM ĐỢT 79b (sửa lỗi bấm thử nhóm Điểm, Hồ sơ, Báo cáo).
  */
 import { readFileSync } from 'node:fs';
 

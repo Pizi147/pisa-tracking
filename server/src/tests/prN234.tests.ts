@@ -116,7 +116,7 @@ export async function runPrN234Tests(t: { check: any; assert: any; conn: any; P:
     assert(coLop(thang12(dong()), FT101)?.du === false, 'thêm em → thiếu lại: ' + JSON.stringify(coLop(thang12(dong()), FT101)));
   }));
 
-  check('N234-C1 dongAdmin · /my-work Admin: dòng đợt chưa tới hạn → group bc_ph_dot, hạn = hạn đợt', () => thu(() => {
+  check('N234-C1 adminKhongTinhQuaHan · /my-work Admin: dòng đợt quá hạn → group bc_ph_dot, hạn = hạn đợt, không quá hạn / gần hạn ở số đầu trang, không vào sổ nghĩa vụ', () => thu(() => {
     const r = mw.myWork(admin, {}) as any;
     const it = (r.items as any[]).filter((x) => x.group === 'bc_ph_dot');
     const t12 = it.find((x) => x.tieuDe === 'Báo cáo tháng 12');
@@ -125,19 +125,17 @@ export async function runPrN234Tests(t: { check: any; assert: any; conn: any; P:
     assert(t12.count > 1 ? /^Thiếu \d+\/\d+ lớp$/.test(t12.statusLabel) && t12.studentName === '' && /^(MB [^,]+)(, MB [^,]+)*$/.test(t12.contextLabel ?? '') : t12.statusLabel === 'Thiếu báo cáo' && t12.contextLabel === null, 'chữ: ' + t12.statusLabel + ' · ' + t12.contextLabel);
   }));
 
-  check('D79b-1 · ngày 05/01: dòng đợt quá hạn còn thiếu TÍNH quá hạn (đầu trang = tổng các mục), dòng đỏ; chưa tới hạn thì không vàng', () => {
+  check('N234-C1 adminKhongTinhQuaHan (2) · ngày 05/01: dòng tháng 12 còn thiếu vẫn hiện (hạn đỏ ở web), urgency normal, demDongViec không đếm quá hạn / gần hạn', () => {
     conn.exec('BEGIN IMMEDIATE');
     try {
       cfg.setConfig('demo_date', '2027-01-05'); cfg.setConfig(KHOA_MOC_BC_PH_VIEC_GV, '2026-11-01'); xoaNho();
       const x = mw.myWork(admin, {}) as any;
       const ds = (x.dong as any[]).filter((y) => y.group === 'bc_ph_dot');
-      const tre = ds.filter((y) => y.due < '2027-01-05');
-      assert(tre.length && tre.every((y) => y.urgency === 'overdue'), 'dòng trễ: ' + JSON.stringify(ds.map((y) => [y.tieuDe, y.due, y.urgency])));
+      assert(ds.some((y) => y.due === '2026-12-30' && y.urgency === 'normal'), 'dòng tháng 12: ' + JSON.stringify(ds.map((y) => [y.tieuDe, y.due, y.urgency])));
       const d = tq.demDongViec(ds, '2027-01-05');
-      assert(d.quaHan === tre.length && d.ganHan === 0 && d.n === ds.length, 'số: ' + JSON.stringify(d));
-      assert(tre.every((y) => tq.mucHanDong(y, '2027-01-05') === 'qua'), 'màu dòng trễ: ' + tq.mucHanDong(tre[0], '2027-01-05'));
-      const mai = { ...ds[0], due: '2027-01-06', urgency: 'normal' };
-      assert(tq.demDongViec([mai], '2027-01-05').ganHan === 0 && tq.mucHanDong(mai, '2027-01-05') === 'xa', 'hạn mai không vàng');
+      assert(d.quaHan === 0 && d.ganHan === 0 && d.n === ds.length, 'không quá hạn / gần hạn: ' + JSON.stringify(d));
+      const g = tq.demDongViec(ds.map((y) => ({ ...y, due: '2027-01-06' })), '2027-01-05');
+      assert(g.ganHan === 0, 'hạn mai cũng không vàng ở số: ' + JSON.stringify(g));
       assert(!vch.VIEC_CO_HAN.has('bc_ph_dot'), 'không vào sổ nghĩa vụ (VIEC_CO_HAN)');
     } finally { conn.exec('ROLLBACK'); cfg.setConfig('demo_date', TODAY); xoaNho(); }
   });
