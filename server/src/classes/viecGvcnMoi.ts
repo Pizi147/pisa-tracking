@@ -22,7 +22,7 @@ import { thongTinLoTrinhMoi } from '../loTrinh/buocTiep.ts';
  * Câu SQL: lộ trình vừa thi mà quyết định `l` là bước "Lộ trình mới · lớp khác" của nó, không phải thì NULL. Lúc đang ra quyết định thì lựa chọn chưa ghi `lenhId`: nhận theo hẹn đang chờ,
  * hoặc theo lớp + ngày khi làm ngay. Hẹn giữ lớp, hẹn của HV Lưu trữ có việc riêng (`viecHen`) nên không tính.
  */
-export const LTM_SQL = (l: string) => `(SELECT c_.id FROM learning_cycles c_ WHERE c_.student_id = ${l}.student_id AND c_.buoc_tiep = 'lo_trinh_moi' AND c_.buoc_tiep_json ->> '$.vao.lopMoiId' IS NOT NULL
+export const LTM_SQL = (l: string, /** N613: 'hoc_tiep' = bước "Học tiếp · lớp khác", cùng cách nhận */ chon: 'lo_trinh_moi' | 'hoc_tiep' = 'lo_trinh_moi') => `(SELECT c_.id FROM learning_cycles c_ WHERE c_.student_id = ${l}.student_id AND c_.buoc_tiep = '${chon}' AND c_.buoc_tiep_json ->> '$.vao.lopMoiId' IS NOT NULL
     AND CASE WHEN c_.buoc_tiep_json ->> '$.lenhId' IS NOT NULL THEN c_.buoc_tiep_json ->> '$.lenhId' = ${l}.id
       WHEN c_.buoc_tiep_hen IS NOT NULL THEN ${l}.trang_thai = 'cho' AND c_.buoc_tiep_json ->> '$.viecHen' IS NULL
       ELSE c_.buoc_tiep_json ->> '$.vao.lopMoiId' = ${l}.lop_dich_id AND c_.buoc_tiep_luc = ${l}.tuan_bat_dau END

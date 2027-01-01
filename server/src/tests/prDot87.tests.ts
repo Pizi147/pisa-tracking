@@ -101,6 +101,19 @@ export async function runPrDot87Tests(t: any) {
       const dong = g.go1('.hs-tk-da'); assert(dong && /Bắt đầu/.test(dong.textContent), g.chu().slice(-300)); bang(dong.textContent.includes(lop), co, `${lop}: ${dong.textContent}`); await g.het();
     }
   });
+  await checkAsync('87-B5b · khung thi thật: gõ Ghi chú ở Bước tiếp, đóng rồi mở lại thì lựa chọn và chữ vẫn còn', async () => {
+    const g = await moDomGia(`import { KhungThiThat } from './modules/students/hoSo/KhungThiThat.tsx';
+      const cy = { id: 7, seq: 1, route: 'LT1', status: 'active', startedAt: '2026-10-05', tuanDau: '2026-10-05', monDangKy: null, baseline: null, target: 6.5 };
+      export const Thu = ({ mo }) => mo ? <KhungThiThat cy={cy} mo="tong-ket" hv={{ id: 5, ten: 'HV Mẫu' }} d={undefined} attempts={[]} rows={[]} lopQua={[]} loTrinhs={[cy]} ketThuc={null} tenLt="Fast Track LT1" lop="MB FT 1" gvcn={null} yThuc={null} nhapDuoc={false} sau={null} onSau={() => {}} onClose={() => {}} onDoi={() => {}} /> : null;`, {
+      api: (_m, url) => {
+        if (url.startsWith('/cycles/7/buoc-tiep?')) return { cycleId: 7, studentId: 5, chon: null, hen: null, henLop: null, coTheChon: true, hoanTacDuoc: false, hocTiepDuoc: true, target: '6.5', goiY: null, lanSauGiu: [], daoDoiLop: null, lopNay: { id: 3, code: 'MB FT 1' }, route: 'LT1', chiTiet: null };
+        return url === '/cycles/7' ? { id: 7, student_id: 5, route: 'LT1', status: 'active', started_at: '2026-10-05', target_score: 6.5, thi_that_l: 6, thi_that_r: 6, thi_that_w: 6, thi_that_s: 6, thi_that_ngay: '2026-12-20', outcome_score: 6, thi_that_nhap_luc: '2026-12-21T00:00:00Z' } : null;
+      } });
+    const o = () => g.doc.body.querySelectorAll('input').find((x: any) => x.getAttribute('placeholder') === 'Tuỳ chọn');
+    await g.ve('Thu', { mo: true }); await g.yen(20); await g.bam(/Học tiếp/); assert(o(), g.chu().slice(-400)); await g.go(o(), 'PH xin học buổi tối');
+    await g.ve('Thu', { mo: false }); await g.ve('Thu', { mo: true }); await g.yen(20);
+    bang(o()?.value, 'PH xin học buổi tối', 'mở lại'); await g.het();
+  });
   await checkAsync('87-A8 · Tuyến: khối chứa đã có tiêu đề thì không lặp chữ "Tuyến", vẫn có "Xong a/b"; khung cấp bậc mang tên nút đã bấm', async () => {
     const g = await moDomGia(`export { KhoiTuyen } from './modules/yThuc/KhoiTuyen.tsx';`);
     const tuyenGia = { loai: 'hv_moi', khoa: 1, tieuDe: 'HV mới', xong: 1, tong: 2, buoc: [{ khoa: 'a', ten: 'GVCN nhận thông tin', trangThai: 'xong', nguoi: 'GV Mẫu' }, { khoa: 'b', ten: 'CVXL nhận thông tin', trangThai: 'dang', nguoi: 'CV Mẫu' }] };
@@ -122,5 +135,53 @@ export async function runPrDot87Tests(t: any) {
   await checkAsync('87-B5 · Bước tiếp: mới chọn hướng, lớp, tuần thì hỏi "Bỏ thay đổi?"; đã gõ Target, Số MT, Lý do thì "Bỏ chữ đang gõ?"', async () => {
     const g = await moDomGia(`export { chiChonSauThi, HOC_TIEP_TRONG } from './modules/students/PanelLoTrinhMoi.tsx';`), { chiChonSauThi: f, HOC_TIEP_TRONG: h } = g.m, d = { ngay: '', lyDo: '', quayLai: false };
     bang([f('hoc_tiep', { ...h, lopKhac: true, lopMoiId: 3, batDau: '2027-01-04' }, d), f('hoc_tiep', { ...h, tg: '7' }, d), f('hoc_tiep', { ...h, soMt: '4' }, d), f('tam_dung', h, d), f('tam_dung', h, { ...d, lyDo: 'bận' }), f('lo_trinh_moi', h, d)], [true, false, false, true, false, false]);
+  });
+
+  // ---------------------------------------------------------------- N613 · ba điều chủ SP chốt (02/01/2027)
+  const { standingFor }: any = await import('../students/standing.ts'), { classRoster }: any = await import('../classes/classes.ts');
+  const kqThuong = (lop: number) => JSON.parse(JSON.stringify(lam(() => classRoster(HEAD, lop))));
+  const buoc: Record<string, any> = {}; let maLop = 0;
+  check('87-B2a · lớp thường: mới chấm một phần Final thì máy chủ trả kèm kết quả Progress Test; đủ điểm Final thì thôi; cột Kết quả vẫn nói Final', thu(() => {
+    maLop = classId('MB FOU 12');
+    const hv = all(`SELECT a.student_id AS sid, MAX(CASE WHEN a.kind = 'progress' THEN a.id END) AS p, MAX(CASE WHEN a.kind = 'final' THEN a.id END) AS f FROM assessment_attempts a ${HV_CON_HOC} WHERE a.class_id = ? AND a.status != 'cancelled' AND a.kind IN ('progress', 'final')
+        GROUP BY a.student_id HAVING p IS NOT NULL AND f IS NOT NULL ORDER BY a.student_id`, maLop); assert(hv.length >= 2, 'dựng: HV có Progress và Final');
+    const tuan = week.ensurePeriod(week.mondayOf(TODAY)).id, mon = (aid: number) => all('SELECT skill FROM attempt_skills WHERE attempt_id = ? ORDER BY id', aid).map((x) => x.skill as string);
+    for (const { p, f } of hv) for (const aid of [p, f]) {
+      ss.ensureSkillRows(aid);
+      for (const b of ['assessment_scores', 'skill_move_requests', 'attempt_skill_skips', 'ket_qua_huy']) conn.prepare(`DELETE FROM ${b} WHERE attempt_id = ?`).run(aid);
+      conn.prepare(`UPDATE attempt_skills SET planned_period_id = ?, sit_status = 'scheduled', required = 1, absence_move_count = 0, huy_vang = 0, absent_from_no_show = 0, deadline_override = NULL, bo_task = NULL WHERE attempt_id = ?`).run(tuan, aid);
+      conn.prepare(`UPDATE assessment_attempts SET status = 'planned', planned_period_id = ? WHERE id = ?`).run(tuan, aid);
+    }
+    for (const { p } of hv) mon(p).forEach((k) => luu(p, k, 36));
+    buoc.dau = kqThuong(maLop);
+    const x = hv[0], m = mon(x.f); assert(m.length >= 2, 'dựng: Final nhiều môn'); luu(x.f, m[0], 36); buoc.motMon = kqThuong(maLop);
+    const st = () => lam(() => standingFor([x.sid], undefined, true)).get(x.sid), a = st(); bang([a.attemptKind, a.scored, a.progressTruoc?.attemptKind, a.progressTruoc?.sosLevel, a.progressTruoc?.scored === a.progressTruoc?.required], ['final', 1, 'progress', 0, true], 'Final chấm một môn');
+    m.slice(1).forEach((k) => luu(x.f, k, 36)); buoc.du = kqThuong(maLop); bang([st().attemptKind, st().progressTruoc], ['final', undefined], 'đủ điểm Final'); buoc.n = hv.length;
+    for (const k of ['dau', 'motMon', 'du']) buoc[k] = buoc[k].filter((r: any) => hv.some((h) => h.sid === r.id));   // HV khác của lớp mẫu có điểm riêng
+  }));
+  await checkAsync('87-B2b · đầu hồ sơ lớp: ô "Đạt Progress Test" giữ n/n khi một HV mới chấm một môn Final, dòng HV đó ghi điểm Progress', async () => {
+    for (const k of ['dau', 'motMon', 'du']) {
+      const g = await moDomGia(`import { useTomTatLop } from './modules/classes/DauTrangLop.tsx';
+        export const Thu = ({ data }) => { const x = useTomTatLop(data, '2026-12-30'); return <pre>{JSON.stringify(x && { nhan: x.dat?.nhan, so: x.dat?.so, tong: x.dat?.tong, luot: x.dat?.dong.map((d) => d.diemHv?.luot ?? null) })}</pre>; };`,
+      { api: (_m, url) => (url.includes('/roster') ? buoc[k] : { luot: [] }) });
+      await g.ve('Thu', { data: { id: maLop, code: 'FOU', isFastTrack: false, khongCoTest: false, viewer: { coTheXemDiem: true } } }); await g.yen(20); const x = JSON.parse(g.chu().match(/\{.*\}/)![0]); await g.het();
+      bang([x.nhan, x.so, x.tong], [k === 'du' ? 'Đạt Test gần nhất' : 'Đạt Progress Test', buoc.n, buoc.n], k); if (k === 'motMon') bang(new Set(x.luot).size, 1, `điểm ở dòng: ${JSON.stringify(x.luot)}`);
+    }
+  });
+  const phieu: [string, any, boolean][] = [];
+  check('87-B6 (dựng) · phiếu Progress Test: đủ 70 % mà trượt một môn · dưới 70 %', thu(() => {
+    for (const [ten, diem, co] of [['đủ ngưỡng, trượt một môn', (i: number) => (i ? 38 : 20), false], ['dưới ngưỡng', (i: number) => (i ? 20 : 10), true], ['đạt hết', () => 36, false]] as [string, (i: number) => number, boolean][]) {
+      conn.exec('SAVEPOINT b6'); const { aid, mon } = dungProgress(); mon.forEach((k, i) => luu(aid, k, diem(i)));
+      phieu.push([ten, JSON.parse(JSON.stringify(lam(() => regular.regularAttemptDetail(HEAD, aid)))), co]); conn.exec('ROLLBACK TO b6'); xoaNho();
+    }
+  }));
+  await checkAsync('87-B6 · cạnh số %: đủ ngưỡng mà trượt một môn thì không ✗, chip môn đạt vẫn có; dưới ngưỡng thì vẫn ✗', async () => {
+    bang(phieu.length, 3, 'dựng');
+    for (const [ten, d, co] of phieu) {
+      const g = await moDomGia(`export { LuotThuong } from './modules/fasttrack/LuotThuongPage.tsx';`, { api: (_m, url) => (url.startsWith('/regular/attempts/') ? d : { rows: [] }) });
+      await g.ve('LuotThuong', { id: d.dong.attemptId, kn: null, onDoiLuot() {}, panel: { viTri: 0, tong: 1, truoc: null, sau: null, onDong() {}, onDoi() {} } }); await g.yen(20);
+      const so = g.doc.body.querySelectorAll('span').find((x: any) => /text-\[26px\]/.test(x.getAttribute('class') ?? '')); assert(so && /\d+\s*%/.test(so.textContent), `${ten}: ${g.chu().slice(0, 400)}`);
+      bang(so.textContent.includes('✗'), co, `${ten}: ${so.textContent}`); assert(/môn đạt|Đạt/.test(g.chu()), `${ten}: chip`); await g.het();
+    }
   });
 }

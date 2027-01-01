@@ -400,7 +400,7 @@ function docDongRoster(p: Principal, classId: number, hv: () => ReturnType<typeo
     /* HV cũ: điểm đi cùng lượt với lịch kỹ năng, xong trước khi `myWork` đọc điểm của lớp (nó chỉ hỏi bài chưa có). */
     () => hv().finished && diemCuaLuot(luot()), () => loadBundle(luot()), () => !ratio() && tuanVangCu(luot()), () => !ratio() && dotHoanTatMany(luot(), today),
     () => sauThiTheoEm(sids(), today), () => docThiThatCuaEm(hv().students), () => caseMoTheoEm(sids()),
-    () => standingFor(sids(), hv().finished ? classId : undefined), () => canhBaoTheoHocVien(p, classId), () => tiepTheoTheoHocVien([classId]),
+    () => standingFor(sids(), hv().finished ? classId : undefined, true), () => canhBaoTheoHocVien(p, classId), () => tiepTheoTheoHocVien([classId]),
     () => ratio() && emChuaCoLenh([classId]), () => ratio() && emChoDuyetChuyenLop(sids()), () => { if (ratio()) { ckCu?.(); cuoiKhoaTheoHocVien(classId, undefined, { daRoi: hv().finished }); } },
     () => ratio() && docLenhDaChot(classId), () => docDiemDauVao(hv().students),
     () => !ratio() && hv().students.forEach((s) => s.status === 'active' && lichMtCua(hv().lop, s.route)),
@@ -489,7 +489,7 @@ function dongRoster(p: Principal, classId: number, { conn, finished, khongTest, 
    * Reading của MT2 chưa đóng thì vẫn bị gọi là SOS 1. Nay một chỗ tính duy nhất —
    * `standingFor` — dùng chung cho bảng lớp, danh sách học viên và bảng tổng hợp.
    */
-  const standing = standingFor(sids, finished ? classId : undefined);
+  const standing = standingFor(sids, finished ? classId : undefined, true);
 
   /* PR-Qa: nhãn cảnh báo Ý thức 5 ngày (YT-8) — MỘT lần cho cả lớp. UI-HO-SO-LOP: "Việc tiếp theo" (`viecTiepCuaEm`) bỏ khỏi /roster — việc của em đọc `/classes/:id/viec-theo-em`. */
   const canhBao = canhBaoTheoHocVien(p, classId);
