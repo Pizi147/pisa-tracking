@@ -11057,6 +11057,7 @@ await bocTep('prDot84', await import('./prDot84.tests.ts')).runPrDot84Tests({ ch
 await bocTep('prDot85', await import('./prDot85.tests.ts')).runPrDot85Tests({ check, checkAsync, assert, conn } as any);
 /* Đợt 85e: Hoàn tác Bước tiếp, Tuyến và việc của Chuyển lớp. */
 await bocTep('prDot85e', await import('./prDot85e.tests.ts')).runPrDot85eTests({ check, checkAsync, assert, conn, P } as any);
+await bocTep('prDot86b', await import('./prDot86b.tests.ts')).runPrDot86bTests({ check, checkAsync, assert, conn, P } as any);
 /* Đợt 85b: đọc ít bước hơn, kết quả giữ nguyên. */
 await bocTep('prDot85b', await import('./prDot85b.tests.ts')).runPrDot85bTests({ check, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 78e: lưới chấm lớp thường phương án B (N597). */
