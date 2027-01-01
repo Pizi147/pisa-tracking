@@ -1,5 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { nhanLuotTuan } from './diemTheoLuot.ts';
+import { khoaBai } from './normal.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { addDaysIso } from './sos.ts';
 import { mondayOfDate } from './week.ts';
@@ -81,6 +82,10 @@ export function gopNoTheoLop<T extends DongNoGopVao>(ds: readonly T[], chamCheo:
     };
   });
 }
+
+/** N602 ②: mọi bài chưa chấm của một hàng tuần đều đang nằm ở "Quá hạn chấm" (cùng lớp, cùng bài, cùng tuần thi, đủ số bài) → lớp đó chấm ở một lưới. Còn bài khác thì vẫn chấm ở hàng tuần. */
+export const namHetTrongQuaHan = (l: { classId: number; kind: string | null; periodId: number; conBai: number }, no: readonly DongNoGopVao[]): boolean => l.conBai > 0
+  && no.filter((d) => d.classId === l.classId && d.periodId === l.periodId && (d.kind === 'mt0' || d.mode === 'ratio' ? khoaBai(d.kind, d.attemptNo) : null) === l.kind).reduce((n, d) => n + d.conBai, 0) === l.conBai;
 
 /** 40a-1: tên mục bài tuần trước ở trang Test. Bài được dời hạn có thể thi từ trước tuần trước: chỉ còn một tuần như vậy thì ghi mã tuần, không gọi là "Tuần trước". */
 export function tenMucTuanTruoc(tuan: readonly string[], homNay: string): string {

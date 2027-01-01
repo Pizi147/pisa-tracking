@@ -184,13 +184,14 @@ export function viecKhiChot(huong: string | null, goiY: GoiYCuoiKhoa | null): re
  * Case Tutor = mỗi kỹ năng Không đạt Kỳ vọng do Trung tâm; Học viên = ghi phương án, không Case (N17).
  */
 export type DongTacDong = { huong: string | null; goiY: GoiYCuoiKhoa | null; toFt: boolean;
-  kyVong: { dat: boolean; nguyenNhan: 'trung_tam' | 'hoc_sinh' | null; mon: readonly string[] } | null };
+  kyVong: { dat: boolean; nguyenNhan: 'trung_tam' | 'hoc_sinh' | null; mon: readonly string[] } | null;
+  /** Đợt 83a: lượt Final đã có việc báo PH từ lần chốt trước, chốt lại không sinh thêm. */ daBaoPh?: boolean };
 export function tacDongChot(ds: readonly DongTacDong[]): { caseBoTro: number; baoPh: number; caseTutor: number; chuaHuong: number } {
   let caseBoTro = 0, baoPh = 0, caseTutor = 0, chuaHuong = 0;
   for (const d of ds) {
     if (!d.huong) { chuaHuong += 1; continue; }
     caseBoTro += boTroKhiChot(d.huong, d.goiY, d.toFt)?.mon.length ?? 0;
-    if (coBaoPhKhiChot(d.huong, d.goiY)) baoPh += 1;
+    if (!d.daBaoPh && coBaoPhKhiChot(d.huong, d.goiY)) baoPh += 1;
     if (d.huong === 'fast_track' && d.kyVong && !d.kyVong.dat && d.kyVong.nguyenNhan === 'trung_tam') caseTutor += d.kyVong.mon.length;
   }
   return { caseBoTro, baoPh, caseTutor, chuaHuong };

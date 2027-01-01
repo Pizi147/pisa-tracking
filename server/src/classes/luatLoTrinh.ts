@@ -712,7 +712,7 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
     })),
     /** 43b: Case sang người khác khi chuyển; `moi` null = lớp mới chưa có ai, người cũ giữ. Case tự đóng, Case chưa có người, Case tạm (chưa là việc, N271) không kể. */
     caseDoiGv: toClassId ? openCases.filter((c) => c.owner && !c.tam && !seDong.has(c.id) && goiY.get(c.id)?.id !== c.owner_user_id)
-      .map((c) => ({ mon: (c.topic ?? c.category) as string | null, cu: c.owner as string, moi: goiY.get(c.id)?.ten ?? null })) : [],
+      .map((c) => ({ mon: (c.topic ?? c.category) as string | null, ct: (enr.programme_code ?? null) as string | null, cu: c.owner as string, moi: goiY.get(c.id)?.ten ?? null })) : [],
     luat, canLuuY: openCases.length === 0, doiChiNhanh, canLyDo,
     /** PR-CL (B3): bối cảnh + hướng máy chủ sẽ ra lệnh; Target đã có khi Lên FT (`null` → web hiện ô Target); MT0; việc FT → thường. */
     boiCanh: huong?.boiCanh ?? null, huong: huong?.huong ?? null, targetSan, nguonTarget, mt0, veThuong,

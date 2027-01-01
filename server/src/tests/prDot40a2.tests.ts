@@ -65,7 +65,7 @@ export async function runPrDot40a2Tests(t: YThucTestKit) {
     const se = doc('web/src/modules/fasttrack/ScoreEntry.tsx'), lt = doc('web/src/modules/cham/LuoiThuong.tsx'), css = doc('web/src/index.css');
     assert(/lon \|\| vao === 'tong' \? null : nutTaiO\(/.test(se), 'đang ở ô tổng thì nút nhường chỗ');
     assert(/\.o-cap:has\(> \.nut-vang\) > \.o-hai-so > :is\(span, \.o-tong\) \{ opacity: 0; \}/.test(css), 'ô tổng chỉ trong suốt, không gỡ khỏi trang');
-    assert(/if \(datVuaLuu\) datVuaLuu\([\s\S]{0,160}\n\s+else if \(r\?\.dao\) thongBaoSuaDiem\(/.test(lt), 'có dấu tại ô thì không toast sửa điểm');
+    assert(/if \(datVuaLuu\) datVuaLuu\([\s\S]{0,160}\n\s+else if \(r\?\.dao && !mayLam\) thongBaoSuaDiem\(/.test(lt), 'có dấu tại ô thì không toast sửa điểm');
     assert(/cu\[0\] !== null \|\| r\?\.tuDong\) return undefined/.test(lt), 'lần lưu có hệ quả: không nút Hoàn tác');
     assert(/thongBaoVang\(/.test(lt) && /key: `xoa-diem:/.test(lt) && /key: `huy-diem:/.test(lt), 'toast vắng, xoá, huỷ giữ');
   });

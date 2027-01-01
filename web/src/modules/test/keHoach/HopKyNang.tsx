@@ -30,12 +30,9 @@ import { baoXepCoHoanTac } from './hoanTacXep.ts';
 
 type Dong = { tick: boolean; periodId: number | null; weekStart: string | null };
 
-/**
- * Đợt 71e: điểm lúc mở của một kỹ năng để ghi vắng hỏi khi người khác vừa chấm. Lưới Kế hoạch Test chỉ có điểm dạng chữ, nên chỉ gửi khi ô CHƯA có điểm (mọi số trống).
- * ponytail: ô đang hiện điểm thì không so; cần thì máy chủ gửi kèm số thô của ô.
- */
-export const diemLucMoLich = (loai: 'ft' | 'thuong', k: KyNangKH, o?: Pick<OKyNang, 'khoa'> & { sit?: string | null }): (number | null)[] | Record<string, (number | null)[]> | undefined =>
-  (!o || o.khoa === 'đã có điểm' || o.sit === 'cancelled' ? undefined : loai === 'thuong' ? [null, null]
+/** Đợt 71e, 83a: điểm lúc mở của một kỹ năng để ghi vắng hỏi khi người khác vừa chấm. Ô đang hiện điểm: số thô máy chủ gửi kèm (`diemMo`); ô chưa có điểm: mọi số trống. */
+export const diemLucMoLich = (loai: 'ft' | 'thuong', k: KyNangKH, o?: Pick<OKyNang, 'khoa' | 'diemMo'> & { sit?: string | null }): (number | null)[] | Record<string, (number | null)[]> | undefined =>
+  (!o || o.sit === 'cancelled' ? undefined : o.khoa === 'đã có điểm' ? o.diemMo : loai === 'thuong' ? [null, null]
     : Object.fromEntries((k === 'writing' ? ['writing1', 'writing2'] : [k]).map((x) => [x, [null, null, null, null, null, null]])));
 
 /**

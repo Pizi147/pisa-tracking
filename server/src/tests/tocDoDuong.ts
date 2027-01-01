@@ -1265,8 +1265,8 @@ export const TRAN: Record<string, number> = {
   'QT /hoc-vien-lop/luu-tru?branchId=1': 20,
   /* PR-HVL (8): `/classes/:id/transition` thêm `ketQua` từng em (một lần `standingFor`, 7 câu): 28 → 35 (QT 27 → 34). Kế hoạch dự kiến mốc + 5 = 33; `standingFor` tự nó tốn 7 câu nên lệch 2 — ghi Nhật ký. */
   /* PR-LT2b (3): `cuoiKhoaTheoHocVien` cho cả lớp (+2 câu: lượt Cuối khoá · lộ trình tiếp theo; điểm + chương trình đã đọc chung): QL 37 → 39, QT 36 → 38, GVCN_THUONG 37 → 39 (+5 %). */
-  'QL /classes/6/transition': 52,   // Đợt 70 (N569): 51 → 52 — Admin sẽ nhận việc của từng chi nhánh lớp đến, một câu cho cả hộp, không theo số HV hay số lớp · Đợt 13 +2: hạn việc môn đang mở của GV bộ môn · Đợt 13 (N367): người nhận việc cho hộp báo giao việc + tên GV bộ môn có việc Bàn giao, đọc theo lô (không theo số HV), đo 49 · trước: PR-CT gộp LT2b: 39 → 42; PR-MT0: + một câu MT0 cả lớp, đo 41; trần max(n+10, ⌈n×1,3⌉) = 56 (planning 07/10); TL-NEN: đo 34 (trước 42)
-  'QT /classes/6/transition': 52,   // Đợt 70 như QL · Đợt 13 +2: hạn việc môn đang mở của GV bộ môn · Đợt 13 như QL · trước: PR-CT gộp LT2b: 38 → 41; PR-MT0 → 42; TL-NEN: đo 32 (trước 41)
+  'QL /classes/6/transition': 53,   // Đợt 83a (N601): 52 → 53, PH đã nghe gì từ các quyết định trước (hộp Chốt báo đúng số việc), một câu cho cả lớp · Đợt 70 (N569): 51 → 52 — Admin sẽ nhận việc của từng chi nhánh lớp đến, một câu cho cả hộp, không theo số HV hay số lớp · Đợt 13 +2: hạn việc môn đang mở của GV bộ môn · Đợt 13 (N367): người nhận việc cho hộp báo giao việc + tên GV bộ môn có việc Bàn giao, đọc theo lô (không theo số HV), đo 49 · trước: PR-CT gộp LT2b: 39 → 42; PR-MT0: + một câu MT0 cả lớp, đo 41; trần max(n+10, ⌈n×1,3⌉) = 56 (planning 07/10); TL-NEN: đo 34 (trước 42)
+  'QT /classes/6/transition': 53,   // Đợt 83a như QL · Đợt 70 như QL · Đợt 13 +2: hạn việc môn đang mở của GV bộ môn · Đợt 13 như QL · trước: PR-CT gộp LT2b: 38 → 41; PR-MT0 → 42; TL-NEN: đo 32 (trước 41)
   'QL /classes/6/transition/lop-khac': 15, 'QT /classes/6/transition/lop-khac': 16, 'GVCN_THUONG /classes/6/transition/lop-khac': 13,   // đo 5 / 6 / 3 (403) câu → max(n + 10, ⌈n × 1,3⌉)
   'GVCN_THUONG /classes/6/transition': 37,   // PR-CT gộp LT2b: 39 → 42; PR-MT0 → 43; TL-NEN: đo 27 (trước 36)
   /* PR-CT (Task 6): phiếu bàn giao cả lớp nguồn — đo 14 / 13 / 13 câu (chưa có lệnh) → trần max(sau+10, ⌈sau×1.3⌉). Task 12 đo lại với bộ demo có lệnh. */
@@ -2110,8 +2110,8 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /classes/{lopThuong}/cham': 172,   // đo 122
   'QT /classes/{lopThuong}/cham': 170,   // đo 120
   'GVCN_THUONG /classes/{lopThuong}/cham': 170,   // đo 120
-  'QL /classes/{lopThuong}/transition': 281,   // Đợt 70 (N569): +1 dòng, câu Admin sẽ nhận việc · Đợt 13 (N367): đo 272, thêm GV bộ môn và người nhận việc của lớp · trước: 264, đo 203
-  'QT /classes/{lopThuong}/transition': 281,   // Đợt 70 như QL · Đợt 13 như QL
+  'QL /classes/{lopThuong}/transition': 288,   // Đợt 83a (N601): đo 288, thêm quyết định cũ và việc báo PH của HV · Đợt 70 (N569): +1 dòng, câu Admin sẽ nhận việc · Đợt 13 (N367): đo 272, thêm GV bộ môn và người nhận việc của lớp · trước: 264, đo 203
+  'QT /classes/{lopThuong}/transition': 288,   // Đợt 83a như QL · Đợt 70 như QL · Đợt 13 như QL
   'GVCN_THUONG /classes/{lopThuong}/transition': 189,   // đo 139
   'QL /classes/{lopThuong}/transition/lop-khac': 79,   // đo 29
   'QT /classes/{lopThuong}/transition/lop-khac': 79,   // đo 29

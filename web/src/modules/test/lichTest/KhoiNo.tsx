@@ -4,7 +4,7 @@ import { NhomDau } from './NhomDau.tsx';
 import { Han } from '../../../ui/Han.tsx';
 import { HangCon, HangNhom } from '../../../ui/HangNhom.tsx';
 import { CHAM_CHEO } from '@shared/domain/index.ts';
-import type { DongNoLop } from './kieu.ts';
+import type { DongMo, DongNoLop, LichTest } from './kieu.ts';
 import { LuoiNhung } from './LuoiNhung.tsx';
 import { useManHinh } from '../../../ui/TheDong.tsx';
 import { COT_LICH_TEST, ColLichTest, DauCotLichTest, ODot, OConLai, TienDo, chuConCho } from './HangLop.tsx';
@@ -24,9 +24,9 @@ const conCua = (d: DongNoLop) => (d.phan ? d.phan.toi?.con ?? 0 : d.conBai);
  * Q14: hàng đang mở mà máy chủ không còn trả (vừa chấm hết) vẫn giữ trên màn, ghi "Đã chấm ✓", tới khi người dùng thu — hàng biến mất giữa lúc gõ
  * là mất ô đang nhập. `dongMo` là bản sao hàng đó, do `LichTestTab` giữ.
  */
-export function KhoiNo({ no, mo, onMo, dongMo, onMoDong, hep, onDaLuu, knUrl, chuaLuu, baoChuaLuu, sang }: {
+export function KhoiNo({ no, mo, onMo, dongMo, onMoDong, hep, onDaLuu, knUrl, chuaLuu, baoChuaLuu, sang, sEx = [] }: {
   no: DongNoLop[]; mo: boolean; onMo: () => void;
-  dongMo: { d: DongNoLop; viTri: number; conTro: boolean } | null;
+  dongMo: DongMo | null;
   onMoDong: (d: DongNoLop | null, viTri: number) => void;
   hep: boolean; homNay: string; onDaLuu: () => void; knUrl: string | null;
   /** Số ô lưu hỏng theo khoá hàng (đang mở). */
@@ -34,6 +34,8 @@ export function KhoiNo({ no, mo, onMo, dongMo, onMoDong, hep, onDaLuu, knUrl, ch
   baoChuaLuu: (khoa: string, n: number) => void;
   /** Hàng vừa vào từ đường dẫn (`no:{khoá}`) — sáng một nhịp. */
   sang: string | null;
+  /** Lượt S Ex của tuần đang xem: mở từ hàng tuần thì lưới có cột S Ex như lưới ở đó. */
+  sEx?: LichTest['sEx'];
 }) {
   const soBai = no.reduce((n, d) => n + conCua(d), 0);
   /* AUDIT-1611 B2-09: "n lớp" chỉ đếm lớp có bài (của người xem) — hàng S chéo 0 bài vẫn hiện, không vào số đầu khối ("1 lớp · 0 bài" sai). */
@@ -52,6 +54,9 @@ export function KhoiNo({ no, mo, onMo, dongMo, onMoDong, hep, onDaLuu, knUrl, ch
     // eslint-disable-next-line react-hooks/exhaustive-deps -- theo danh sách lượt, không theo đối tượng
     [dongMo?.d.attemptIds.join(',')],
   );
+  /* N602 ②: mở từ hàng tuần → lưới của đúng bài đó nhận con trỏ. */
+  const tuHang = dongMo?.tuHang, laLuoiTuan = (kind: string | null) => !!tuHang && (tuHang.kind?.split(':')[0] ?? null) === kind;
+  const sExTuan = tuHang ? sEx.filter((x) => x.classId === tuHang.classId) : [];
   /* Lớp thường hai bài → hai lưới: cộng ô chưa lưu của mọi lưới vào MỘT khoá hàng (đóng hàng còn ô chưa lưu thì hỏi — chống mất chữ). */
   const oLoi = useRef<Record<number, number>>({});
   useEffect(() => { oLoi.current = {}; }, [dongMo?.d.key]);
@@ -79,7 +84,7 @@ export function KhoiNo({ no, mo, onMo, dongMo, onMoDong, hep, onDaLuu, knUrl, ch
             /* Chỉ còn Speaking chưa ai nhận thì không ghi "GV khác". */
             const phan = d.phan && { khac: { chamCheo: d.gvNo.every((x) => x === CHAM_CHEO) } };
             const con = <OConLai l={xong ? { conBai: 0, conBaiCuaToi: 0, phan: null } : { conBai: d.conBai, conBaiCuaToi: conCua(d), phan }} chuaLuu={chuaLuu[khoa]} />;
-            const han = xong ? null : <Han loai="nhap-diem" han={d.han} trongBang={!gon} />;
+            const han = xong ? null : <Han loai="nhap-diem" han={d.han} trongBang={!gon} mo={!conCua(d)} />;   /* Đợt 83a: hết phần mình thì bài còn lại là của người khác, không tô màu */
             const tienDo = <TienDo l={xong ? { tong: d.tong, daCham: d.tong } : d} />;
             const dot = <ODot luot={d.luot} classId={d.classId} kind={d.kind} />;
             const maLop = (
@@ -100,7 +105,8 @@ export function KhoiNo({ no, mo, onMo, dongMo, onMoDong, hep, onDaLuu, knUrl, ch
                         <Fragment key={l.kind ?? 'ft'}>
                           {d.luoi.length > 1 && <div className="px-4 pt-2 text-[13px] font-medium text-dim">{dichTenBai(l.nhan)}</div>}
                           <LuoiNhung classId={d.classId} periodId={null} kind={l.kind} tuanDangXem={null} chiAttempt={chiAttempt}
-                            kn={knUrl ?? d.kyNang[0] ?? null} hrefDayDu={d.hrefDayDu} datConTro={dongMo!.conTro && j === 0} coLinkRieng luotDuoiTen luotChinh={d.luot[0]?.dot ?? null} conCho={j === 0 ? conCho : ''}
+                            kn={knUrl ?? (tuHang ? null : d.kyNang[0]) ?? null} hrefDayDu={d.hrefDayDu} datConTro={dongMo!.conTro && (tuHang ? laLuoiTuan(l.kind) : j === 0)}
+                            themTuan={laLuoiTuan(l.kind) ? tuHang!.weekStart : null} lanCuon={dongMo!.lan} sEx={sExTuan.length && l.kind === null ? sExTuan : undefined} coLinkRieng luotDuoiTen luotChinh={d.luot[0]?.dot ?? null} conCho={j === 0 ? conCho : ''}
                             onDaLuu={onDaLuu} onSoOChuaLuu={(n) => baoLoiLuoi(khoa, j, n)} />
                         </Fragment>
                       ))}

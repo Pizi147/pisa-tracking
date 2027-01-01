@@ -79,8 +79,8 @@ const chiMt0Lop = (p: Principal, classId: number) => !can(p, PERMISSIONS.PLAN_WE
  * VAI-0 (N77, chủ SP 26/11 "Ẩn điểm, chỉ lịch"): BPXL xem / xếp Kế hoạch Test lớp chi nhánh KHÁC (không quyền xem lượt `attempt.view`) — máy chủ bỏ mọi trường điểm
  * (band từng kỹ năng, Overall, kỳ vọng, nhận xét — cả trong lượt S Ex) khỏi các dòng; chỉ còn lịch (tuần, lượt, trạng thái). Người xem được lượt: trả nguyên.
  */
-const KHOA_DIEM: ReadonlySet<string> = new Set(['diem', 'ovr', 'kyVong', 'nhanXet', 'band', 'overall', 'dob']);   // S Ex: giữ lịch (tuần / ngày / trạng thái), bỏ điểm (PTA 26/11)
-const boDiem = (x: unknown): unknown => (Array.isArray(x) ? x.map(boDiem)
+const KHOA_DIEM: ReadonlySet<string> = new Set(['diem', 'diemMo', 'ovr', 'kyVong', 'nhanXet', 'band', 'overall', 'dob']);   // S Ex: giữ lịch (tuần / ngày / trạng thái), bỏ điểm (PTA 26/11)
+export const boDiem = (x: unknown): unknown => (Array.isArray(x) ? x.map(boDiem)
   : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([k]) => !KHOA_DIEM.has(k)).map(([k, v]) => [k, boDiem(v)])) : x);
 export function chiLich<T extends { hang: unknown }>(p: Principal, classId: number, kq: T): T {
   return can(p, PERMISSIONS.ATTEMPT_VIEW, { classId }) ? kq : { ...kq, diem: false, hang: boDiem(kq.hang) };
@@ -338,6 +338,13 @@ function diemChu(cheDo: CheDo, row: any, scores: any[]): string | undefined {
   return ds.length ? ds.map((b) => fmtBand(b)).join(' / ') : undefined;
 }
 
+/** Đợt 83a: số thô từng ô nhập, để ghi vắng so với bản lúc mở (`kiemChamTrung`): lớp thường [điểm, tổng], FT mỗi ô [số câu, band, 4 tiêu chí]. */
+function diemMoCua(cheDo: CheDo, row: any, scores: any[]): OKyNang['diemMo'] {
+  const so = (k: string, cot: readonly string[]) => { const s = scores.find((x) => x.skill === k); return cot.map((c) => (s?.[c] ?? null) as number | null); };
+  return cheDo === 'thuong' ? so(row.skill, ['raw_score', 'raw_total'])
+    : Object.fromEntries((entrySkillsOf(row.skill) as string[]).map((k) => [k, so(k, ['raw_score', 'band', 'c1', 'c2', 'c3', 'c4'])]));
+}
+
 /**
  * Đợt 26 (N410): người xem ghi vắng được lượt này ở Kế hoạch Test không (GVCN, người có quyền điểm; lịch MT thêm người xếp lịch — N161), kèm lớp đã kết thúc.
  * Hỏi một lần mỗi lớp trong request.
@@ -381,6 +388,7 @@ function oKyNangCua(cheDo: CheDo, a: any, row: any, scores: any[], daDoi: boolea
     ...(row.huy_vang === 1 ? { huyVang: true } : row.huy_vang === 2 ? { huyTay: true } : row.huy_vang === 3 ? { huyQuaHan: true } : {}),   // NHAP-DIEM-b: 2 = Huỷ điểm tay · N81: 3 = quá hạn chấm
     ...(khongDuThiCua(cheDo, row.skill, scores, row.planned_period_id ?? null) ? { khongDuThi: true } : {}),
     ...(diem ? { diem } : {}),
+    ...(khoa === 'đã có điểm' ? { diemMo: diemMoCua(cheDo, row, scores) } : {}),
     ...(vangRa ? { vangRa } : {}),
     hanCham: them && !them.chiTre && batBuoc && !them.lichSu && row.sit_status !== 'cancelled'
       ? effectiveSkillDeadline({ mode: 'band', weekStart: row.week_start ?? null, skillOverride: row.deadline_override ?? null, attemptOverride: them.attemptOverride ?? null, mt0: them.mt0 }).date

@@ -14,8 +14,8 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useManHinhHep } from '../cham/LuoiChamLop.tsx';
 import { ChiOTrongContext, useGiuHang } from '../cham/DongThi.tsx';
 import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
-import { CHAM_CHEO, DUONG_TAB_TEST, addDaysIso, chuOChuaLuu, mondayOfDate, conTrongLichTest, gopNoTheoLop, khungLichTestMacDinh, tenMucTuanTruoc, tuanLich } from '@shared/domain/index.ts';
-import { khoaHang, type DongNoLop, type LichTest, type LopLichTest } from './lichTest/kieu.ts';
+import { CHAM_CHEO, DUONG_TAB_TEST, addDaysIso, chuOChuaLuu, mondayOfDate, conTrongLichTest, gopNoTheoLop, khungLichTestMacDinh, namHetTrongQuaHan, tenMucTuanTruoc, tuanLich } from '@shared/domain/index.ts';
+import { khoaHang, type DongMo, type DongNoLop, type LichTest, type LopLichTest } from './lichTest/kieu.ts';
 import { KhoiNo } from './lichTest/KhoiNo.tsx';
 import { KhoiThieuDiem, type ThieuDiem } from './lichTest/KhoiThieuDiem.tsx';
 import { HangLop } from './lichTest/HangLop.tsx';
@@ -123,7 +123,7 @@ export function LichTestTab() {
   useEffect(() => { setChoNut(document.getElementById('test-nut-trang')); }, []);
   /* RA-UI-3: hỏi bỏ ô chưa lưu bằng hộp chung (`ConfirmDialog`), không dùng hộp gốc `window.confirm` của trình duyệt. */
   const [hoiBo, setHoiBo] = useState<{ title: string; body: string; nut: string; tiep: () => void } | null>(null);
-  const [dongMo, setDongMo] = useState<{ d: DongNoLop; viTri: number; conTro: boolean } | null>(null);
+  const [dongMo, setDongMo] = useState<DongMo | null>(null);
   /* Số ô lưu hỏng theo hàng lớp / dòng khối 1 (PR-UX1) — badge của hàng nói "n ô chưa lưu" tới khi hết. */
   const [chuaLuu, setChuaLuu] = useState<Record<string, number>>({});
   const baoChuaLuu = useCallback((khoa: string, n: number) => setChuaLuu((x) => {
@@ -156,11 +156,14 @@ export function LichTestTab() {
     const hangLop = urlClassId ? hangCua([urlClassId]) : [];
     const hang3 = hangLop.length || noCuaLop.length ? hangLop : hangCua(data.lopCuCua);
     /* Đường dẫn ghi rõ tuần (Thiếu điểm, Công việc) → mở đúng hàng tuần đó, không nhảy lên khối Quá hạn. */
-    const noDau = noCuaLop.find((d) => d.kyNang.some(khopKn))
+    /* N602 ②: mọi hàng tuần của lớp đều nằm hết ở Quá hạn chấm → mở lưới ở đó. */
+    const tuHang = hang3.every((l) => namHetTrongQuaHan(l, data.no)) ? hang3[0] : undefined;
+    const noKn = noCuaLop.find((d) => d.kyNang.some(khopKn));
+    const noDau = noKn ?? noGop.find((d) => d.classId === tuHang?.classId)
       ?? (hang3.length && (urlKn || urlPeriodId) ? undefined : noCuaLop.find((d) => d.cuaToi) ?? (hang3.length ? undefined : noCuaLop[0] ?? noGop.find((d) => data.lopCuCua.includes(d.classId))));
     let ep: string[] = [];
     if (noDau) {
-      setDongMo({ d: noDau, viTri: noGop.indexOf(noDau), conTro: true });
+      setDongMo({ d: noDau, viTri: noGop.indexOf(noDau), conTro: true, tuHang: noKn ? undefined : tuHang });
       khoi.k1 = true;
     } else {
       setDongMo(null);
@@ -173,18 +176,55 @@ export function LichTestTab() {
   /* Vừa vào bằng một lớp: cuộn tới hàng đó, sáng một nhịp. */
   useEffect(() => {
     if (!sang) return undefined;
-    const ve = requestAnimationFrame(() => document.querySelector(`[data-lt="${CSS.escape(sang)}"]`)?.scrollIntoView({ block: 'start', behavior: 'auto' }));
+    const ve = requestAnimationFrame(() => {
+      const hang = document.querySelector(`[data-lt="${CSS.escape(sang)}"]`), o = document.activeElement;
+      if (o && o !== document.body && hang?.contains(o)) o.scrollIntoView({ block: 'center' });   // con trỏ đã nằm trong lưới của hàng
+      else hang?.scrollIntoView({ block: 'start', behavior: 'auto' });
+    });
     const tat = setTimeout(() => setSang(null), 2600);
     return () => { cancelAnimationFrame(ve); clearTimeout(tat); };
   }, [sang]);
 
   /* Mockup khu a: chỉ lớp ĐẦU TIÊN còn bài (của người xem — `moSan` máy chủ) tự mở; lớp khác thu, người dùng mở thì nhớ theo tuần.
      R1-LUU-TIEP: lớp tự mở GIỮ mở khi vừa chấm xong (không tự nhảy lớp — hộp báo "Đã xong phần của bạn" + "Lớp tiếp: {mã} ›"). */
+  /* N602 ②: một lớp một lưới. Hàng tuần có mọi bài chưa chấm đang nằm ở Quá hạn chấm thì không mở lưới ở đây, bấm là nhảy lên lưới ở đó.
+     Quyết một lần cho mỗi hàng, tính lại khi bấm: lưới đang mở không tự đóng hay tự bật giữa lúc nhập. */
+  const choCham = useRef({ khoa: '', tren: new Map<string, boolean>() });
+  /* Vừa chấm hết mà lưới ở Quá hạn chấm còn giữ trên màn thì vẫn là chỗ của hàng này, tới khi thu. */
+  const oQuaHan = (l: LopLichTest) => !chuaLuu[khoaHang(l)] && (namHetTrongQuaHan(l, data?.no ?? []) || (dongMo?.d.classId === l.classId && choCham.current.tren.get(khoaHang(l)) === true));
+  const khoaCho = `${tuanId}|${branchId ?? ''}|${data?.phamVi ?? ''}|${tvvParam ?? ''}`;
+  if (choCham.current.khoa !== khoaCho) choCham.current = { khoa: khoaCho, tren: new Map() };
+  const chamOTren = (l: LopLichTest) => {
+    const m = choCham.current.tren, k = khoaHang(l);
+    if (!m.has(k)) m.set(k, oQuaHan(l));
+    return m.get(k)!;
+  };
+  /* Đổi hàng Quá hạn chấm đang mở; hàng cũ còn ô chưa lưu thì đóng nó là mất giá trị đã gõ — hỏi trước. */
+  const moNo = (d: DongNoLop | null, viTri: number, tuHang?: LopLichTest) => {
+    const n = dongMo ? chuaLuu[`no:${dongMo.d.key}`] ?? 0 : 0;
+    const doi = () => {
+      setDongMo(d ? { d, viTri, conTro: true, tuHang } : null);
+      if (tuHang) { setMoKhoi((m) => ({ ...m, k1: true })); setSang(`no:${d!.key}`); }
+    };
+    if (n > 0) { setHoiBo({ title: t('Đóng lưới này?'), body: t('Lớp {classCode} còn {chuOChuaLuu}. Đóng lưới thì mất các giá trị đó — vẫn đóng?', { classCode: dongMo!.d.classCode, chuOChuaLuu: chuOChuaLuu(n) }), nut: t('Bỏ, đóng lưới'), tiep: doi }); return; }
+    doi();
+  };
+  const nhayLenNo = (l: LopLichTest) => {
+    choCham.current.tren.set(khoaHang(l), true);
+    if (dongMo?.d.classId === l.classId) {   // lưới của lớp đang mở sẵn: giữ nguyên, chỉ đưa con trỏ về
+      setDongMo({ ...dongMo, conTro: true, tuHang: l, lan: (dongMo.lan ?? 0) + 1 });
+      setMoKhoi((m) => ({ ...m, k1: true })); setSang(`no:${dongMo.d.key}`);
+      return;
+    }
+    const i = noTab.findIndex((d) => d.classId === l.classId);
+    moNo(noTab[i], i, l);
+  };
   const dauGiu = useRef<{ tuan: number | null; key: string } | null>(null);
   const moCua = (l: LopLichTest) => {
+    if (chamOTren(l)) return false;
     let dau = dauGiu.current?.tuan === tuanId && moiHang.some((x) => khoaHang(x) === dauGiu.current!.key) ? dauGiu.current.key : null;
     if (dau === null && !urlClassId) {   // vào bằng một lớp: chỉ mở lớp đó
-      const x = moiHang.find((y) => y.moSan);   // gọi lúc vẽ — `moiHang` (theo khung đang xem) đã có
+      const x = moiHang.find((y) => y.moSan && !chamOTren(y));   // gọi lúc vẽ — `moiHang` (theo khung đang xem) đã có
       dau = x ? khoaHang(x) : null;
       dauGiu.current = dau ? { tuan: tuanId, key: dau } : null;
     }
@@ -192,16 +232,22 @@ export function LichTestTab() {
   };
   /* "Lớp tiếp: {mã} ›" (hộp nhập điểm hết phần của người xem): thu lớp vừa xong, mở lớp kế, con trỏ vào ô trống đầu. */
   const lopTiep = (cu: LopLichTest, ke: LopLichTest) => {
-    const moi = { ...nho, [khoaHang(cu)]: false, [khoaHang(ke)]: true };
+    const tren = !moCua(ke) && oQuaHan(ke);
+    const moi = { ...nho, [khoaHang(cu)]: false, [khoaHang(ke)]: !tren };
     setNho(moi);
     if (tuanId) ghiMo(nguoiId, tuanId, moi);
-    setConTro((s) => new Set(s).add(khoaHang(ke)));
+    if (tren) nhayLenNo(ke);
+    else { choCham.current.tren.set(khoaHang(ke), false); setConTro((s) => new Set(s).add(khoaHang(ke))); }
     if (epMo.has(khoaHang(cu))) setEpMo((s) => { const n = new Set(s); n.delete(khoaHang(cu)); return n; });
   };
   const doiMo = (l: LopLichTest) => {
     const k = khoaHang(l);
     const dangMoHang = moCua(l);
-    if (!dangMoHang) setConTro((s) => new Set(s).add(k));
+    if (!dangMoHang) {
+      if (oQuaHan(l)) { nhayLenNo(l); return; }
+      choCham.current.tren.set(k, false);
+      setConTro((s) => new Set(s).add(k));
+    }
     const moi = { ...nho, [k]: !dangMoHang };
     setNho(moi);
     if (tuanId) ghiMo(nguoiId, tuanId, moi);
@@ -243,21 +289,22 @@ export function LichTestTab() {
   };
   /* MO-TAT-CA (2D, mockup v13 D2): "Mở tất cả lớp" ↔ "Thu gọn tất cả" — các lớp của khung đang xem, nhớ như mở tay (theo tuần); chỉ QL / QT.
      Thu khi còn ô chưa lưu thì hỏi trước như thu khối (Q14). */
-  const moHetLop = lopTab.length > 0 && moKhoi.k3 && lopTab.every(moCua);
+  const lopMo = lopTab.filter((l) => !chamOTren(l));
+  const moHetLop = lopMo.length > 0 && moKhoi.k3 && lopMo.every(moCua);
   const doiMoHet = () => {
     const ve = !moHetLop;
     const lam = () => {
-      const moi = { ...nho, ...Object.fromEntries(lopTab.map((l) => [khoaHang(l), ve])) };
+      const moi = { ...nho, ...Object.fromEntries(lopMo.map((l) => [khoaHang(l), ve])) };
       setNho(moi);
       if (tuanId) ghiMo(nguoiId, tuanId, moi);
       setEpMo(new Set());
       if (ve) setMoKhoi((m) => ({ ...m, k3: true }));
     };
-    const n = ve ? 0 : lopTab.reduce((s, l) => s + (chuaLuu[khoaHang(l)] ?? 0), 0);
+    const n = ve ? 0 : lopMo.reduce((s, l) => s + (chuaLuu[khoaHang(l)] ?? 0), 0);
     if (n > 0) { setHoiBo({ title: t('Thu gọn tất cả?'), body: t('Còn {chuOChuaLuu}. Thu gọn thì mất các giá trị đó — vẫn thu?', { chuOChuaLuu: chuOChuaLuu(n) }), nut: t('Bỏ, thu gọn'), tiep: lam }); return; }
     lam();
   };
-  const nutMoHet = !!session?.nav?.testPlan && lopTab.length > 0 && (
+  const nutMoHet = !!session?.nav?.testPlan && lopMo.length > 0 && (
     /* GD-11a (⑦ A3, G2 "nút là nút"): nút nhỏ chuẩn, không chữ link. */
     <button type="button" className="btn btn-sm max-sm:min-h-[44px]" aria-pressed={moHetLop}
       onClick={doiMoHet}>{moHetLop ? t('Thu gọn tất cả') : t('Mở tất cả lớp')}</button>
@@ -283,6 +330,7 @@ export function LichTestTab() {
   const toiLuot = (duong: string) => {
     const l = data?.lop.find((x) => x.classId === urlClassId);
     if (duong !== `${pathname}${search}` || !l) { navigate(duong); return; }
+    if (!moCua(l) && oQuaHan(l)) { nhayLenNo(l); return; }
     setMoKhoi((m) => ({ ...m, k3: true }));
     setEpMo((x) => new Set(x).add(khoaHang(l)));
     setSang(khoaHang(l));
@@ -424,13 +472,7 @@ export function LichTestTab() {
             {(noTab.length > 0 || dongMo) && (
               <KhoiNo no={noTab} mo={moKhoi.k1} onMo={() => thuKhoi('k1')}
               dongMo={dongMo && (!loai || loaiCua(dongMo.d) === loai) ? dongMo : null} chuaLuu={chuaLuu} baoChuaLuu={baoChuaLuu}
-              onMoDong={(d, viTri) => {
-                /* Dòng đang mở còn ô chưa lưu: đóng nó là mất giá trị đã gõ — hỏi trước. */
-                const n = dongMo ? chuaLuu[`no:${dongMo.d.key}`] ?? 0 : 0;
-                const doi = () => setDongMo(d ? { d, viTri, conTro: true } : null);
-                if (n > 0) { setHoiBo({ title: t('Đóng lưới này?'), body: t('Lớp {classCode} còn {chuOChuaLuu}. Đóng lưới thì mất các giá trị đó — vẫn đóng?', { classCode: dongMo!.d.classCode, chuOChuaLuu: chuOChuaLuu(n) }), nut: t('Bỏ, đóng lưới'), tiep: doi }); return; }
-                doi();
-              }}
+              onMoDong={moNo} sEx={data.sEx}
               hep={hep} homNay={homNay} onDaLuu={baoDaLuu} knUrl={dongMo?.d.classId === urlClassId ? urlKn : null} sang={sang} />
             )}
             <div id="lich-test-k3" data-hd="lich-test-tuan">
