@@ -448,8 +448,8 @@ function TheEm({ h, mo, onMo, lop, viec, nguCanh, onMoViec, moXuLy, mucCua, vai,
 }
 
 export const coPaQuaHan = (r: DongSos) => r.cases.some((c) => c.viecTiep?.quaHan);
-/** Chưa mở Case nào, hoặc còn Case chưa có phương án (khung v75 `doc().chua`). */
-export const chuaCoPa = (r: DongSos) => !r.cases.length || r.cases.some((c) => !c.done && !c.pa.length);
+/** Chưa mở Case nào, hoặc còn Case chưa có phương án (khung v75 `doc().chua`). HV chỉ còn Case tạm / ẩn sau thi thật (`caseAn`): không tính, như Tổng quan CX. */
+export const chuaCoPa = (r: DongSos) => (!r.cases.length && !r.caseAn) || r.cases.some((c) => !c.done && !c.pa.length);
 /** Trạng thái Case · PA của một HV SOS: quá hạn · n chưa có PA · n chờ xác nhận; còn lại "Đang mở" (null). */
 function trangThaiCase(r: DongSos): { chu: string; tone: 'qua' | 'cho' } | null {
   if (coPaQuaHan(r)) return { chu: t('Quá hạn'), tone: 'qua' };
@@ -507,7 +507,7 @@ export function BangSosGon({ nhom, hang, nguCanh, onMo, onTuyen, viec, onMoViec,
         const tt = trangThaiCase(r);
         return (
           <span className="hvl-2d">
-            <b>{r.cases.length ? t('{c} Case · {p} PA', { c: r.cases.length, p: r.cases.reduce((s, x) => s + x.pa.length, 0) }) : t('Chưa mở Case')}</b>
+            <b>{r.cases.length ? t('{c} Case · {p} PA', { c: r.cases.length, p: r.cases.reduce((s, x) => s + x.pa.length, 0) }) : r.caseAn ? `${r.caseAn} Case` : t('Chưa mở Case')}</b>
             {tt ? <small className={`hvl-tt ${tt.tone}`}>{tt.chu}</small> : <CaseMo />}
           </span>);
       }

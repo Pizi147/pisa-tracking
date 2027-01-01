@@ -1319,6 +1319,9 @@ export function ghiPhanCong(p: Principal, classId: number, slots: SlotPhanCong[]
   }
   if ([...wanted.values()].some((s) => s.isCore)) doiGvcn = true;
   for (const s of wanted.values()) {
+    /* Đợt 83c: Hoàn tác trong ngày → mở lại đúng dòng vừa kết thúc, không thành một lần đổi người. */
+    if (meta?.hoanTac && conn.prepare(`UPDATE teacher_assignments SET status = 'active', effective_to = NULL WHERE id = (SELECT MAX(id) FROM teacher_assignments WHERE class_id = ? AND user_id = ? AND skill IS ? AND is_core = ? AND status = 'ended' AND effective_to = ?)`)
+      .run(classId, s.userId, s.skill, s.isCore ? 1 : 0, ngay).changes) { added += 1; continue; }
     conn
       .prepare(
         `INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at)

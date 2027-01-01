@@ -134,8 +134,8 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
   const chiTietDoc: [string, ReactNode][] = !ct ? [] : daLuuK === 'dung'
     ? [[t('Từ ngày'), ct.ngay ? ngayHan(ct.ngay) : null], [t('Lý do'), ct.lyDo], [t('Có thể quay lại học'), b.chon === 'tam_dung' ? t('Có') : t('Không')]]
     : daLuuK === 'hoc_tiep'
-      ? [[t('Bắt đầu'), b.hen ? tuanLich(b.hen, hn) : null], ['Target', b.target || null], [t('Lớp'), b.henLop ?? b.lopNay?.code ?? null], [t('Kỹ năng học'), dich(chuMon(b.monDangKy ?? null))]]
-      : [[t('Lộ trình'), ct.loTrinh], ['Target', ct.target], [t('Kỹ năng học'), dich(chuMon(ct.mon ?? null))], [t('Lớp'), ct.lop], [t('Bắt đầu'), ct.tuan ? tuanLich(ct.tuan, hn) : null],
+      ? [[t('Bắt đầu'), b.hen ? tuanLich(b.hen, hn) : null], ['Target', b.target || null], [t('Lớp'), b.henLop ?? b.lopNay?.code ?? null], [t('Môn học'), dich(chuMon(b.monDangKy ?? null))]]
+      : [[t('Lộ trình'), ct.loTrinh], ['Target', ct.target], [t('Môn học'), dich(chuMon(ct.mon ?? null))], [t('Lớp'), ct.lop], [t('Bắt đầu'), ct.tuan ? tuanLich(ct.tuan, hn) : null],
         [t('Số MT'), ct.vao?.route === ROUTE_KHAC ? null : ct.soMt ?? null]];
   const giuLop = t('Giữ {lop}', { lop: b.lopNay?.code ?? lop ?? '' }), tuanNay = t('{tuan}, tuần này', { tuan: tuanLich(hn, hn) });
   const oGhiChu = <O nhan={t('Ghi chú')}><input className="field" autoComplete="off" disabled={dangLuu} value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} /></O>;
@@ -155,7 +155,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
         <O nhan={t('Tuần bắt đầu')}><ChonTuan v={lt.batDau} hn={hn} nay={tuanNay} onDoi={lt.setBatDau} tat={dangLuu} /></O>
       </div>
       <div className="tt-3 tt-mon">
-        <O nhom nhan={t('Kỹ năng học')} loi={lt.loiMon}><ChonMon ngan v={lt.mon !== undefined ? lt.mon : lt.xem.data?.monDangKy ?? null} ten={t('Kỹ năng học')} onDoi={lt.setMon} tat={dangLuu} /></O>
+        <O nhom nhan={t('Môn học')} loi={lt.loiMon}><ChonMon ngan v={lt.mon !== undefined ? lt.mon : lt.xem.data?.monDangKy ?? null} ten={t('Môn học')} onDoi={lt.setMon} tat={dangLuu} /></O>
         {!lt.khac && <O nhan={t('Số MT')} loi={lt.loiSoMt}><input className="field" inputMode="numeric" autoComplete="off" aria-invalid={!!lt.loiSoMt || undefined} placeholder={lt.r === 'RF' ? '2' : '3'} value={lt.soMt} disabled={dangLuu} onChange={(e) => lt.setSoMt(e.target.value)} /></O>}
         <O nhan={t('Thi tiếp')}><OThiTiep ngan value={lt.thi} onChange={lt.setThi} disabled={dangLuu} /></O>
       </div>
@@ -250,7 +250,7 @@ function OHocTiep({ b, v, onChange, loiCua, oLoi, idLop, giuLop, tuanNay, hn, ta
         <O nhan={t('Tuần bắt đầu')}><ChonTuan v={v.batDau} hn={hn} nay={tuanNay} onDoi={(batDau) => onChange({ ...v, batDau })} tat={tat} /></O>
       </div>
       <div className="tt-3 tt-mon">
-        <O nhom nhan={t('Kỹ năng học')} loi={loiCua('mon-hoc-tiep')}><ChonMon ngan v={v.mon !== undefined ? v.mon : b.monDangKy ?? null} ten={t('Kỹ năng học')} onDoi={(mon) => onChange({ ...v, mon })} tat={tat} /></O>
+        <O nhom nhan={t('Môn học')} loi={loiCua('mon-hoc-tiep')}><ChonMon ngan v={v.mon !== undefined ? v.mon : b.monDangKy ?? null} ten={t('Môn học')} onDoi={(mon) => onChange({ ...v, mon })} tat={tat} /></O>
         {b.route !== ROUTE_KHAC && <O nhan={t('Số MT')} loi={loiCua('so-mt-hoc-tiep')}><input className="field" inputMode="numeric" autoComplete="off" {...oLoi('so-mt-hoc-tiep')} placeholder={b.route === 'RF' ? '2' : '3'} value={v.soMt ?? soMtCu} disabled={tat} onChange={(e) => onChange({ ...v, soMt: e.target.value === soMtCu ? undefined : e.target.value })} /></O>}
         <O nhan={t('Thi tiếp')}><OThiTiep ngan value={v.thi} onChange={(thi) => onChange({ ...v, thi })} disabled={tat} /></O>
       </div>

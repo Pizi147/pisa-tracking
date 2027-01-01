@@ -153,7 +153,7 @@ function PhanLop({ lop, suaDuoc, doiDuoc, onDone }: {
       invalidate('/classes'); invalidate('/ref/classes'); invalidate('/hoc-vien-lop');
       /* RKC-4b: Hoàn tác = gửi lại số lớp, chương trình, lộ trình cũ (cùng đường); người dùng đã bấm Hoàn tác nên không hỏi lại. */
       if (doiCt || doiLt || so !== goc.so) {
-        const cu = { ...(soCu !== null ? { so: goc.so } : {}), ...(doiCt ? { programmeCode: goc.programmeCode } : {}), ...((doiCt || doiLt) && goc.loTrinh ? { loTrinh: goc.loTrinh } : {}),
+        const cu = { ...(soCu !== null ? { so: goc.so } : {}), ...(doiCt ? { programmeCode: goc.programmeCode } : {}), ...((doiCt || doiLt) && goc.loTrinh ? { loTrinh: goc.loTrinh } : {}), hoanTac: true,
           cu: { so, programmeCode: chuongTrinh, loTrinh: ft ? loTrinh : null } };   // ý 84: người khác vừa sửa lại thì báo, không đè
         toast.hoanTac(t('Đã lưu thông tin lớp'), async () => {
           try {

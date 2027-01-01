@@ -718,13 +718,13 @@ export const HD_GV: HuongDan = {
       id: 'p-sua-thong-tin', ten: 'Sửa thông tin đang mở', duong: [], panel: 'sua-thong-tin', the: 'sua-thong-tin',
       dangO: { cau: 'Thông tin, Target, môn học, lộ trình đang học của một HV.' },
       khongLam: [{ ten: 'Sửa Target không cần duyệt', cua: 'việc của Head' }],
-      muc: [{ id: 'pst-sua', viec: 'sua-thong-tin', ten: 'Sửa thông tin, lộ trình đang học', buoc: ['GVCN sửa thẳng; đổi Target cần ghi lý do.', '<b>Lộ trình đang học</b>: lượt MT đã có điểm giữ nguyên, lượt chưa thi xếp lại theo lộ trình mới.', 'GV bộ môn: panel <b>Đề xuất sửa thông tin</b> — Head duyệt trong hạn duyệt (mặc định {han:ql_duyet_pa}, Quản trị đổi được).'] }],
+      muc: [{ id: 'pst-sua', viec: 'sua-thong-tin', ten: 'Sửa thông tin, lộ trình đang học', buoc: ['GVCN sửa thẳng; đổi Target ghi lý do nếu cần.', '<b>Lộ trình đang học</b>: lượt MT đã có điểm giữ nguyên, lượt chưa thi xếp lại theo lộ trình mới.', 'GV bộ môn: panel <b>Đề xuất sửa thông tin</b> — Head duyệt trong hạn duyệt (mặc định {han:ql_duyet_pa}, Quản trị đổi được).'] }],
     },
     {
       id: 'p-sua-ca-lop', ten: 'Sửa thông tin cả lớp đang mở', duong: [], panel: 'sua-ca-lop', the: 'sua-thong-tin',
       dangO: { cau: 'Sửa một cột cho nhiều HV của lớp cùng lúc.' },
       khongLam: [{ ten: 'Chuyển lớp', cua: 'việc của Head' }],
-      muc: [{ id: 'psc-sua', viec: 'sua-thong-tin', ten: 'Sửa thông tin, lộ trình đang học', buoc: ['Mỗi HV một dòng; sửa ô cần đổi, ô không đổi để nguyên.', 'Đổi Target nhiều HV: một lý do chung cho các HV đó.', 'Lưu một lần cho cả lớp.'] }],
+      muc: [{ id: 'psc-sua', viec: 'sua-thong-tin', ten: 'Sửa thông tin, lộ trình đang học', buoc: ['Mỗi HV một dòng; sửa ô cần đổi, ô không đổi để nguyên.', 'Đổi Target nhiều HV: một ô lý do chung, để trống được.', 'Lưu một lần cho cả lớp.'] }],
     },
     {
       id: 'p-sau-thi', ten: 'Kết quả thi thật đang mở', duong: [], panel: 'sau-thi', the: 'thi-that',

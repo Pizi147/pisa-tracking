@@ -5,7 +5,7 @@
  * Lượt SOS theo tuần (số trong kỳ) ở Phân tích › Test + SOS. PA + kết quả là tình trạng HÔM NAY.
  * Phạm vi: quyền xem lượt (`attempt.view`) + Phạm vi của trang (Lớp tôi dạy · HV của tôi · Chi nhánh · Tất cả). Case: `listCases` (lọc quyền sẵn).
  */
-import { db, docTruoc, theoLo } from '../db.ts';
+import { DS_JSON, db, docTruoc, theoLo } from '../db.ts';
 import {
   tenLoaiBai, NHOM_THEO_COT, chipSosTuKetQua, PERMISSIONS, tenPaGon, outcomeLabelFor, laChiXepLich, vaiXemHocVien, chuanHoaMaLop,
   trangThaiLichThi,
@@ -54,6 +54,7 @@ export type DongSos = {
   luot: string; tuan: string; sosLevel: number; kyNang: string[];
   /** OV-15f: lượt chưa chấm đủ (SOS tạm) — tệp xuất "Tạm / Chính thức". */
   tam: boolean;
+  /** Đợt 83c: HV không có Case nào ở `cases` mà còn Case mở không hiện ở đây (Case tạm khi lượt chưa chấm đủ, Case ẩn sau thi thật N46): số Case đó, không phải "chưa mở Case". */ caseAn: number;
   cases: CaseTomTat[]; tvv: string | null; lienHe: LienHe;
   /** Đợt 40c-1: bước Phối hợp SOS đã xong / tổng của lượt (`demBuocSos`: cùng số với đầu tuyến SOS và dòng Công việc); lượt chưa có bước nào → null. */
   phoiHop: { xong: number; tong: number } | null;
@@ -252,10 +253,13 @@ export function dangSos(p: Principal, f: LocSos = {}): TrangSos {
       attemptId: a.attemptId, studentId: id, ten: e?.ten ?? '', ma: e?.ma ?? '', classId: l.classId, classCode: l.code ?? '',
       branchName: cn.get(l.classId)?.ten ?? null, ft: !!l.isFt,
       ...sosCuaLuot(a, lopLuot),
-      tam: tam.has(id), cases: cuaLuot, phoiHop: phoiHop.get(a.attemptId)?.tong ? phoiHop.get(a.attemptId)! : null, tvv: e?.tvv ?? null, lienHe: e?.lienHe ?? { phone: null, parentName: null, parentRelation: null, parentPhone: null },
+      tam: tam.has(id), caseAn: 0, cases: cuaLuot, phoiHop: phoiHop.get(a.attemptId)?.tong ? phoiHop.get(a.attemptId)! : null, tvv: e?.tvv ?? null, lienHe: e?.lienHe ?? { phone: null, parentName: null, parentRelation: null, parentPhone: null },
       ...monThuong(l.isFt ? null : cn.get(l.classId)?.ct ?? null),
     }];
   }).sort((a, b) => b.sosLevel - a.sosLevel || soTenViet(a.ten, b.ten));
+  const khongCase = rows.filter((r) => !r.cases.length), an = khongCase.length ? new Map((db().prepare(
+    `SELECT student_id AS s, COUNT(*) AS n FROM sos_cases WHERE status != 'done' AND student_id IN (${DS_JSON}) GROUP BY student_id`).all(JSON.stringify(khongCase.map((r) => r.studentId))) as { s: number; n: number }[]).map((r) => [r.s, r.n])) : null;
+  for (const r of khongCase) r.caseAn = an!.get(r.studentId) ?? 0;
   return { phamVi: dangDung, rows };
 }
 

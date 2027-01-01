@@ -42,10 +42,10 @@ export async function runPrFormPaGonTests(t: YThucTestKit) {
     assert(viec('xac_nhan_pa', 'Xác nhận PA · Reading · A') === 'Xác nhận PA' && viec('xac_nhan_pa', 'Chọn PA · Reading · A') === 'Chọn PA' && viec('no_plan', 'Thêm PA học thuật · Reading') === 'Thêm PA', 'dòng Phương án mở đầu bằng việc cần làm');
   });
 
-  check('FPG-4 · web: Kết quả PA Tutor — "Đánh giá tutor" gập mặc định (mở sẵn khi đã có đánh giá); Quyết định không chọn sẵn (Đợt 39b, N494 thay XM-2)', () => {
+  check('FPG-4 · web: Kết quả PA Tutor không còn khối "Đánh giá tutor" (Đợt 83c); Quyết định không chọn sẵn (Đợt 39b, N494 thay XM-2)', () => {
     const goc = join(process.cwd(), 'web/src/modules/cases');
     const bt = readFileSync(join(goc, 'BuoiTutorO.tsx'), 'utf8');
-    assert(/<details className="group rounded-khung border"[^>]*open=\{coGi \|\| undefined\}/.test(bt) && bt.includes("t('Đánh giá tutor')"), 'Đánh giá tutor gập');
+    assert(!bt.includes("t('Đánh giá tutor')"), 'khối Đánh giá tutor');
     const cn = readFileSync(join(goc, 'CapNhatTuan.tsx'), 'utf8');
     assert(cn.includes("useState<LuaChonKq | ''>((g && luaChonDaGhi(g)) ?? qdMc?.chon ?? '')"), 'Quyết định không chọn sẵn');
   });

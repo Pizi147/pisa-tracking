@@ -504,7 +504,7 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
   /* Đợt 41b: tuyến đã mở, người xem giữ một Case của lượt còn chờ mình → nút sang thẳng Case đó (‹ về việc chính). Đợt 42a: cả khi phối hợp đã xong. */
   const toi = useSession().session?.user?.id, moCase = useContext(MoCaseTaiCho);
   const caseToi = cha?.cases?.find((c) => !c.tiepMt && c.nguoiGiuId === toi && c.trangThai.startsWith('cho_'));
-  const tiepCase = caseToi && moCase ? <button type="button" className="btn btn-primary" onClick={() => moCase(caseToi.id)}>{t('Tiếp · {kn} ›', { kn: tenMon(null, caseToi.kyNang) })}</button> : undefined;
+  const tiepCase = caseToi && moCase ? <button type="button" className="btn btn-primary" onClick={() => moCase(caseToi.id)}>{t('Tiếp · {kn} ›', { kn: tenMon(caseToi.ct, caseToi.kyNang) })}</button> : undefined;
   /* N251: việc chính đã bị dừng (N134 — mức SOS đổi) → trạng thái ở chân, Tuyến của lượt vẫn đủ. */
   const chan = doi.dangMo ? { huy: { nhan: t('Không đổi'), onClick: doi.dong }, chinh: <NutLuuDoiBuoc d={doi} /> } : chanViec({ onDong, onTiep, luong: cha?.viecChon ? <NutMoTuyen c={chon} /> : tiepCase, xem: hetCha ? t('Đã dừng · SOS đã đổi') : veTam ? t('SOS về tạm, chờ đủ điểm') : chiXem ? t('Chỉ xem · {ai}, Head, GĐCN hoặc QT làm', { ai: cha?.phuTrach?.ten ?? 'GVCN' }) : null });
   /* Khung v75 màn 5 (thay L17): tiêu đề "Chọn bước SOS · Tên HV", mở tuyến rồi thì "SOS · Tên HV" (tên là link hồ sơ); dòng phụ chip "SOS n" · lớp · MTn · tuần thi.

@@ -1,6 +1,7 @@
 /** OV-12e — chữ MỚI của hệ panel v3 (chân trạng thái lưu, panel số liệu mở rộng dòng, Quyết định 3 nút). Khoá = chữ Việt trên web. */
 import type { Dich } from '../en.ts';
 
+const soIt = (n: unknown, mot: string) => (Number(n) === 1 ? mot : `${mot}s`);
 export const EN_OV12E = {
   'Danh sách': 'List',
   'Đã xác nhận': 'Confirmed',
@@ -24,8 +25,8 @@ export const EN_OV12E = {
   'PA đã kết thúc': 'Action ended',
   'Cũ hơn · Đã ghi nhận ({n})': 'Older · Acknowledged ({n})',
   'Duyệt đề xuất ngoài thang không đổi bậc — bậc kế vẫn là {bac}.': 'Approving an off-scale proposal does not change the level — next level stays {bac}.',
-  '{n} vi phạm đưa vào': '{n} incidents included',
-  '{n} vi phạm': '{n} incidents',
+  '{n} vi phạm đưa vào': (b) => `${b.n} ${soIt(b.n, 'incident')} included`,
+  '{n} vi phạm': (b) => `${b.n} ${soIt(b.n, 'incident')}`,
   /* Hotfix 15/10 */
   'Trang gặp lỗi khi hiển thị.': 'This page failed to display.',
   'Mã lỗi: {ma}': 'Error code: {ma}',

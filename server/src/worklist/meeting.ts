@@ -36,13 +36,14 @@ export function categoriesFor(unit: { kind: string }) {
   return unit.kind === 'branch' ? BRANCH_REPORT_CATEGORIES : TUTOR_REPORT_CATEGORIES;
 }
 
+/** Đợt 83c (N472, N478 câu 1): bỏ quản lý, đánh giá tutor nên đơn vị "Tutor part-time" không còn ở trang Họp; số đã ghi giữ trong `unit_reports`. */
 export function visibleUnits(p: Principal) {
   const scope = scopeFor(p, PERMISSIONS.MEETING_VIEW);
   if (scope.none) return [];
   const conn = db();
-  const all = conn.prepare(`SELECT * FROM reporting_units WHERE status='active' ORDER BY seq, name`).all() as any[];
+  const all = conn.prepare(`SELECT * FROM reporting_units WHERE status='active' AND kind = 'branch' ORDER BY seq, name`).all() as any[];
   if (scope.all) return all;
-  return all.filter((u) => u.branch_id === null || scope.branchIds.includes(u.branch_id));
+  return all.filter((u) => scope.branchIds.includes(u.branch_id));
 }
 
 /**

@@ -43,7 +43,7 @@ const THEM = ['/api/health', '/demo/accounts', '/demo/config', '/ref/period-wind
   `/violations/${vl}`, `/y-thuc/xu-ly/${dm}`, `/y-thuc/bao-ph/${yb}`, `/regular/classes/${LOP_THUONG}/sheet`, '/ref/programmes', `/students/${HV}/cycles`,
   `/cycles/${ID.loTrinhHv}/han-sau-thi`, `/cycles/${ID.loTrinhHv}/lo-trinh-moi/xem-truoc`, `/classes/${LOP_FT}/xet-lai`, '/tim/giao-vien?q=ng',
   `/followups/${fu}/sua`, `/students/${HV}/case-topics`, `/students/${HV}/handover`, `/students/${HV}/quay-lai`, `/mgmt-tasks/${mt}`,
-  '/admin/permissions/matrix', '/auth/branches', '/auth/info', '/me/profile', `/admin/accounts/29/xoa`, '/ref/routes', '/admin/routes',
+  '/admin/permissions/matrix', '/auth/branches', '/auth/info', '/me/profile', '/ref/routes', '/admin/routes',
   '/admin/programmes', '/admin/chi-nhanh', '/ref/bang-quy-doi', '/admin/bang-quy-doi'];
 for (const v of Object.values(NGUOI)) for (const [ten, uid] of v) for (const u of THEM) them(ten, uid, u);
 const GOC = { QL1: 'manager', QL5: 'manager', QT: 'system_admin', ADMIN: 'office_admin', TVV: 'consultant', CX: 'cx' };

@@ -28,7 +28,6 @@ export const EN_DOT53E = {
   'Lớp chuyển đến nằm ngoài phạm vi bạn được cấp quyền.': 'The destination class is outside your access.',
   'Chỉ Head mới lưu trữ được học viên.': 'Only a Head can archive a student.',
   'Chỉ Head mới bỏ lưu trữ được học viên.': 'Only a Head can unarchive a student.',
-  'Điểm đầu vào: nhập đủ L R W S hoặc nhập Overall.': 'Entry score: enter all of L R W S, or enter Overall.',
   'HV chưa có lộ trình — chưa ghi được điểm đầu vào.': 'The student has no pathway yet — the entry score cannot be saved.',
   'Học viên đang học — không cần Quay lại học.': 'The student is already studying — Resume is not needed.',
   'Chỉ Head của học viên này hoặc Quản trị hệ thống mới xoá được học viên.': 'Only this student’s Head or a system admin can delete the student.',

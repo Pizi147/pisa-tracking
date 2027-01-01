@@ -45,7 +45,7 @@ export type TrangThaiBuocTiep = {
   targetGoiY?: string | null;
   /** N51: Học tiếp làm được (em đang học chính lộ trình này) — false: lựa chọn tắt kèm lý do. */
   hocTiepDuoc?: boolean;
-  /** N126 ⑫: môn đăng ký đang học (null = đủ môn) — ô "Kỹ năng học" của Học tiếp. */
+  /** N126 ⑫: môn đăng ký đang học (null = đủ môn) — ô "Môn học" của Học tiếp. */
   monDangKy?: string[] | null;
   /** PR-06 (B2-05): mã lộ trình — `KhoiHocTiep` / `KhoiDung` như panel Công việc. */
   route?: string | null; routeTen?: string | null;
@@ -305,7 +305,7 @@ function PanelMotLoTrinh({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKetQua,
         huy: () => { hang.tra(truoc); oSua.current = oTruoc; setLuuO(truoc.cho.length ? { o: oTruoc, tt: 'loi' } : null); huy?.(); } });
     })().catch((e: any) => { huy?.(); setLuuO({ o, tt: 'loi', loi: e?.message ?? null }); }).finally(() => setKhoaO(false));
   };
-  const TEN_O: Record<string, string> = { mucTieu: 'Target', monDangKy: t('Kỹ năng học'), soMt: t('Số lượng MT'), lopMoiId: t('Lớp'), batDau: t('Bắt đầu'), thiTiep: t('Thi tiếp'), date: t('Từ ngày'), lyDo: t('Lý do') };
+  const TEN_O: Record<string, string> = { mucTieu: 'Target', monDangKy: t('Môn học'), soMt: t('Số lượng MT'), lopMoiId: t('Lớp'), batDau: t('Bắt đầu'), thiTiep: t('Thi tiếp'), date: t('Từ ngày'), lyDo: t('Lý do') };
   const nutThuLai = (o?: string) => <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onClick={() => void hang.thuLai(o).catch(() => { /* báo tại ô */ })}>{t('Thử lại')}</button>;
   const LOP_DONG_O = 'm-0 flex flex-wrap items-center gap-2 text-[13px]';
   const dongO = (o: string) => <>
@@ -325,8 +325,8 @@ function PanelMotLoTrinh({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKetQua,
     : daLuuK === 'hoc_tiep'
       /* N254: còn hẹn → Target / lớp sẽ áp (lựa chọn đã lưu); Bắt đầu = tuần hẹn / tuần đã áp; Số lượng MT của lộ trình. */
       ? [['Target', (bt.hen && ct.vao?.mucTieu != null ? String(ct.vao.mucTieu) : bt.target) || null], [t('Số lượng MT'), bt.route === ROUTE_KHAC ? null : ct.soMt ?? null],
-        [t('Bắt đầu'), ct.tuan ? tuanLich(ct.tuan, hn) : t('Ngay bây giờ')], [t('Lớp'), (bt.hen ? bt.henLop : bt.lopNay?.code) ?? null], [t('Kỹ năng học'), dich(chuMon(bt.monDangKy ?? null))]]
-      : [[t('Lộ trình'), ct.loTrinh], ['Target', ct.target], [t('Kỹ năng học'), dich(chuMon(ct.mon ?? null))], [t('Lớp'), ct.lop], [t('Bắt đầu'), ct.tuan ? tuanLich(ct.tuan, hn) : null],
+        [t('Bắt đầu'), ct.tuan ? tuanLich(ct.tuan, hn) : t('Ngay bây giờ')], [t('Lớp'), (bt.hen ? bt.henLop : bt.lopNay?.code) ?? null], [t('Môn học'), dich(chuMon(bt.monDangKy ?? null))]]
+      : [[t('Lộ trình'), ct.loTrinh], ['Target', ct.target], [t('Môn học'), dich(chuMon(ct.mon ?? null))], [t('Lớp'), ct.lop], [t('Bắt đầu'), ct.tuan ? tuanLich(ct.tuan, hn) : null],
         [t('Số lượng MT'), ct.vao?.route === ROUTE_KHAC ? null : ct.soMt ?? null]];
   const khoiChiTiet = !ct || ((chon === 'dung' || chon === 'hoc_tiep') && chon !== daLuuK) ? null : suaTaiCho ? (
     <div key={ve.current!.lan} className="mt-3 flex flex-col gap-1.5">

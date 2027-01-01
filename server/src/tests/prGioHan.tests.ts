@@ -159,7 +159,7 @@ export async function runPrGioHanTests(t: { check: any; checkAsync: any; assert:
     const tt = () => mt.listTasks(P.admin).rows.find((x: any) => x.id === id)?.dueState;
     bang(hai(tt), ['due_soon', 'overdue'], 'danh sách');
     bang(hai(() => mt.listTasks(P.admin, { view: 'overdue' }).rows.some((x: any) => x.id === id)), [false, true], 'lọc Quá hạn');
-    const r = get(`SELECT r.id, COALESCE(r.period_id, (SELECT id FROM report_periods ORDER BY id LIMIT 1)) AS ky FROM unit_reports r WHERE r.period_id IS NOT NULL ORDER BY r.id DESC LIMIT 1`);
+    const r = get(`SELECT r.id, COALESCE(r.period_id, (SELECT id FROM report_periods ORDER BY id LIMIT 1)) AS ky FROM unit_reports r JOIN reporting_units u ON u.id = r.reporting_unit_id AND u.kind = 'branch' WHERE r.period_id IS NOT NULL ORDER BY r.id DESC LIMIT 1`);
     assert(r, 'seed: cần một báo cáo tuần');
     conn.prepare('INSERT INTO unit_report_task_links (unit_report_id, task_id, created_at) VALUES (?,?,?)').run(r.id, id, '2026-01-01T00:00:00.000Z'); xoaNho();
     const noi = () => { const m = /\{"id":(\d+),[^{}]*"title":"Việc thử giờ"[^{}]*"overdue":(true|false)/.exec(JSON.stringify(mt.meetingBoard(P.admin, r.ky))); return m?.[2] ?? 'không thấy'; };

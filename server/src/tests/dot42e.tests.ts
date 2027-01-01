@@ -41,6 +41,8 @@ export async function runDot42eTests(t: { check: any; checkAsync: any; assert: a
   const hoi = (sid: number, p = A) => doc(() => th.guiTinhHinh(p, { chieu: 'tvv_gvcn', studentIds: [sid], noiDung: `PH hỏi HV có theo kịp không ${++dem}` })).ids[0] as number;
   const TL = 'HV theo kịp, cần thêm Task 2';
   const traLoi = (id: number, chu = TL, p = GVCN) => doc(() => th.traLoiTinhHinh(p, id, { traLoi: chu }));
+  /** Nút Hoàn tác ngay sau Hoàn thành (đường web gọi). */
+  const lui = (p: any, id: number) => doc(() => ht.hoanThanhViec(p, 'tinh_hinh', id, { xong: false, nhanh: true }));
   const viec = (id: number) => all('SELECT * FROM viec_bao_ph WHERE tinh_hinh_id = ?', id);
   const cau = (id: number) => one('SELECT * FROM tinh_hinh_hoc_tap WHERE id = ?', id);
   const tin = (u: number, dau: string) => all('SELECT id, dedup_key AS k FROM notifications WHERE user_id = ? AND dedup_key LIKE ?', u, `${dau}%`);
@@ -93,15 +95,15 @@ export async function runDot42eTests(t: { check: any; checkAsync: any; assert: a
   await checkAsync('42e-1e · Hoàn tác trả lời trong 2 phút: việc chưa ai đụng thì gỡ cùng tin; TVV đã ghi thì giữ', thu(() => {
     const id = hoi(moiEm()); traLoi(id);
     const v = viec(id)[0].id;
-    const r = doc(() => th.hoanTacTraLoi(GVCN, id));
-    assert(r.giuViec === false && viec(id).length === 0 && cau(id).trang_thai === 'mo' && cau(id).tra_loi === null, JSON.stringify(r));
+    lui(GVCN, id);
+    assert(viec(id).length === 0 && cau(id).trang_thai === 'mo' && cau(id).tra_loi === TL, JSON.stringify(cau(id)));
     assert(tin(A.userId, `bao-ph-moi:${v}:`).length === 0 && !one(`SELECT 1 c FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ?`, v), 'tin, người theo dõi đi theo việc');
     for (const [ten, dung] of [['kết quả', (x: number) => baoXong(x)], ['bình luận', (x: number) => doc(() => bl.vietBinhLuan(A, 'bao_ph', x, { noiDung: 'Mẹ hẹn gọi lại tối nay' }))],
       ['chữ Kết quả đang viết', (x: number) => doc(() => ht.suaKhoiChu(A, 'bao_ph', x, { khoi: 'ket_qua', noiDung: 'Mẹ nói con học muộn', noiDungCu: null }))]] as const) {
       const i = hoi(moiEm()); traLoi(i);
       const x = viec(i)[0].id; dung(x);
-      const k = doc(() => th.hoanTacTraLoi(GVCN, i));
-      assert(k.giuViec === true && viec(i).length === 1 && cau(i).trang_thai === 'mo', `${ten}: ${JSON.stringify(k)}`);
+      lui(GVCN, i);
+      assert(viec(i).length === 1 && cau(i).trang_thai === 'mo', `${ten}: ${JSON.stringify(cau(i))}`);
     }
   }));
 
@@ -151,11 +153,11 @@ export async function runDot42eTests(t: { check: any; checkAsync: any; assert: a
       ['sửa hạn', (v) => gv.suaHan(A, 'bao_ph', v, { han: addDays(TODAY, 9), hanCu: null })],
       ['giao người khác', (v) => gv.doiPhuTrach(A, 'bao_ph', v, { userId: B.userId, phuTrachCu: null })],
     ];
-    for (const [ten, f] of dung) for (const lui of [th.moLaiTinhHinh, th.hoanTacTraLoi]) {
+    for (const [ten, f] of dung) for (const [cach, moLai] of [['Mở lại', (i: number) => doc(() => th.moLaiTinhHinh(GVCN, i))], ['Hoàn tác', (i: number) => lui(GVCN, i)]] as const) {
       const id = hoi(moiEm()); traLoi(id);
       doc(() => f(viec(id)[0].id));
-      const r = doc(() => lui(GVCN, id));
-      assert(r.giuViec === true && viec(id).length === 1 && viec(id)[0].trang_thai === 'mo', `${ten} · ${lui.name}: ${JSON.stringify(r)}`);
+      moLai(id);
+      assert(viec(id).length === 1 && viec(id)[0].trang_thai === 'mo', `${ten} · ${cach}: ${JSON.stringify(viec(id))}`);
     }
     assert(!one("SELECT id FROM tasks t WHERE t.cha_loai = 'bao_ph' AND NOT EXISTS (SELECT 1 FROM viec_bao_ph b WHERE b.id = t.cha_id)"), 'việc con mồ côi');
   }));
@@ -207,8 +209,8 @@ export async function runDot42eTests(t: { check: any; checkAsync: any; assert: a
     const dong = doc(() => (myWork(A, {}) as any).items).find((i: any) => i.key === `bao-ph:${v}`);
     const chu = d.chuDuTen(d.tenViecDu(dong));
     assert(chu.includes(GVCN.fullName) && !chu.includes(A.fullName), chu);
-    /* Hoàn tác xoá câu trả lời mà việc giữ: hiện câu hỏi. */
-    baoXong(v); doc(() => th.hoanTacTraLoi(GVCN, id));
+    /* Dữ liệu cũ: câu trả lời đã gỡ mà việc còn giữ thì hiện câu hỏi. */
+    baoXong(v); conn.prepare("UPDATE tinh_hinh_hoc_tap SET tra_loi = NULL, tra_loi_boi = NULL, tra_loi_luc = NULL, trang_thai = 'mo' WHERE id = ?").run(id); xoaNho();
     assert(doc(() => bp.xemViecBaoPh(A, v)).boiCanh.noiDung === cau(id).noi_dung, 'câu trả lời đã gỡ: hiện câu hỏi');
     const g = doc(() => th.guiTinhHinh(P.w1Teacher, { chieu: 'gv_tvv', studentIds: [moiEm()], noiDung: 'HV vắng 2 buổi Writing' })).ids[0];
     const vg = viec(g)[0].id, xg = doc(() => bp.xemViecBaoPh(A, vg));
@@ -255,8 +257,13 @@ export async function runDot42eTests(t: { check: any; checkAsync: any; assert: a
     assert(r.viecSinh.find((v: any) => v.loai === 'bao_ph').nguoi === A.fullName, 'TVV giữ việc báo PH');
     const h = await goi(A, '/tinh-hinh', { chieu: 'tvv_gvcn', studentIds: [sid], noiDung: 'PH hỏi HV học thế nào' });
     assert(h.viecSinh.length === 1 && h.viecSinh[0].loai === 'tinh_hinh' && h.viecSinh[0].nguoi === GVCN.fullName, JSON.stringify(h.viecSinh));
-    const t1 = await goi(GVCN, `/tinh-hinh/${h.ids[0]}/tra-loi`, { traLoi: TL }), t2 = await goi(GVCN, `/tinh-hinh/${h.ids[0]}/tra-loi`, { traLoi: `${TL} và 1` });
-    assert(t1.viecSinh.length === 1 && t1.viecSinh[0].loai === 'bao_ph' && t1.viecSinh[0].nguoi === A.fullName && !t1.viecSinh[0].laToi && t2.viecSinh.length === 0, JSON.stringify([t1, t2]));
+    /* GVCN ghi Kết quả rồi bấm Hoàn thành (đường web gọi): web lấy việc vừa sinh từ Tuyến trả kèm. */
+    doc(() => ht.suaKhoiChu(GVCN, 'tinh_hinh', h.ids[0], { khoi: 'ket_qua', noiDung: TL, noiDungCu: null }));
+    await goi(GVCN, `/giao-viec/tinh_hinh/${h.ids[0]}/hoan-thanh`, { xong: true });
+    const sinh = viec(h.ids[0]);
+    assert(sinh.length === 1 && doc(() => gv.docViec('bao_ph', sinh[0].id)).phuTrach.join() === String(A.userId), JSON.stringify(sinh));
+    await goi(GVCN, `/giao-viec/tinh_hinh/${h.ids[0]}/hoan-thanh`, { xong: true });
+    assert(viec(h.ids[0]).length === 1, 'bấm Hoàn thành hai lần: vẫn một việc');
   });
 
   await checkAsync('42e-3c · GV bộ môn ghi vi phạm: không đọc được chữ vi phạm của người khác, việc của GVCN mở chỉ xem', async () => {

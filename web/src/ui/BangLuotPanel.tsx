@@ -25,7 +25,7 @@ import {
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { chuLamMuon } from '@shared/i18n/chuTre.ts';
-import { NutDiemMt, OChuaChamMt } from '../modules/fasttrack/NutDiemMt.tsx';
+import { KhungGiuHop, NutDiemMt, OChuaChamMt } from '../modules/fasttrack/NutDiemMt.tsx';
 
 /** Cột bảng lượt → ô `assessment_scores` (N120: mở hộp chấm). */
 const O_KY_NANG: Record<KnLuot, string> = { l: 'listening', r: 'reading', w1: 'writing1', w2: 'writing2', s: 'speaking' };
@@ -683,6 +683,8 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
     data && 'chiNhanh' in data ? data.chiNhanh ?? t('Tất cả chi nhánh') : null,
     /^W[12]$/.test(knNhan ?? '') ? t('{kn} tính nửa W', { kn: knNhan! }) : null].filter(Boolean).join(' · ') : dong2.split(' · ').filter((x) => !/^(dữ liệu đến|data to)/i.test(x)).join(' · ');
   return (
+    /* Đợt 83c: chấm bù xong thì panel tải lại (ô phía sau hết "chưa chấm"); hộp do panel giữ nên vẫn ở lại. */
+    <KhungGiuHop onDaLuu={reload}>
     <KhungPanel tieuDe={tieuDe} rong="so720" onDong={onDong} loai={loai}
       dau={{
         /* SO-720 (B0): ĐẦU MỘT DÒNG — tên số · tổng + đơn vị (nhấn) · phạm vi (mờ) │ ⓘ ✕; không "dữ liệu đến", không chân "Đóng". */
@@ -769,5 +771,6 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
             </div>
           )}
     </KhungPanel>
+    </KhungGiuHop>
   );
 }

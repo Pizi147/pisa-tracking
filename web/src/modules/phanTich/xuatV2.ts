@@ -79,8 +79,8 @@ export function sheetTuBangCu(ten: string, aoa: readonly (readonly (string | num
   const g = (aoa[2] ?? []).map((x) => String(x ?? ''));
   const cot = (aoa[3] ?? []).map((x) => String(x ?? ''));
   const mau = cot.map((c, i): MauXlsx | undefined => {
-    const n = `${g[i] ?? ''} ${c}`;
-    return /SOS 1/.test(n) ? 'sos1' : /SOS 2/.test(n) ? 'sos2' : /SOS 3/.test(n) ? 'sos3' : undefined;
+    const m = /\bS([123])$/.exec(c);
+    return m ? (`sos${m[1]}` as MauXlsx) : undefined;
   });
   const than = aoa.slice(4).map((r) => r.map((v, i) => (typeof v === 'number' ? soX(v, mau[i]) : v)));
   const tong = than.length ? [than.length - 1] : [];

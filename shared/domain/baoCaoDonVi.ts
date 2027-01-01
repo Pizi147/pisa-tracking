@@ -1,18 +1,16 @@
 /**
  * BÁO CÁO ĐƠN VỊ — luật lọc ở trình duyệt (PR-BC, D9). Máy chủ đã chỉ trả đơn vị người xem được thấy
  * (`visibleUnits`); ở đây chỉ THU HẸP, không bao giờ mở rộng.
- *
- * D9-a (chủ sản phẩm chốt 04/10): chọn một chi nhánh thì hiện KÈM đơn vị Tutor part-time (không thuộc
- * chi nhánh nào, `branchId === null`); chọn "Tutor part-time" thì chỉ ra Tutor.
+ * Đợt 83c (N472, N478 câu 1): bỏ đơn vị "Tutor part-time" (D9-a cũ). Việc không thuộc chi nhánh nào hiện ở mọi chi nhánh.
  */
 export type DonViBaoCao = { unitId: number; branchId: number | null; trangThai: { ma: 'da-nop' | 'nhap' | 'chua' } };
-/** 'tat-ca' | 'tutor' (đơn vị không thuộc chi nhánh) | id chi nhánh dạng chuỗi */
+/** 'tat-ca' | id chi nhánh dạng chuỗi */
 export type LocChiNhanhBaoCao = string;
 
 /** Một dòng (đơn vị, việc) có `branchId` khớp lựa chọn chi nhánh không. Dùng chung cho ma trận và "Việc được giao" (D9-b). */
 export function khopChiNhanhBaoCao(branchId: number | null, cn: LocChiNhanhBaoCao): boolean {
   if (cn === 'tat-ca') return true;
-  if (branchId === null) return cn === 'tutor' || /^\d+$/.test(cn);
+  if (branchId === null) return /^\d+$/.test(cn);
   return String(branchId) === cn;
 }
 
@@ -35,7 +33,5 @@ export function luaChonChiNhanhBaoCao(units: DonViBaoCao[], branches: { id: numb
     const key = String(u.branchId);
     muc.push({ key, nhan: ten.get(u.branchId) ?? `Chi nhánh ${u.branchId}`, so: locDonViBaoCao(units, { chiNhanh: key, trangThai: null }).length });
   }
-  const soTutor = units.filter((u) => u.branchId === null).length;
-  if (soTutor) muc.push({ key: 'tutor', nhan: 'Tutor part-time', so: soTutor });
   return muc.length < 3 ? [] : [{ key: 'tat-ca', nhan: 'Tất cả', so: units.length }, ...muc];
 }

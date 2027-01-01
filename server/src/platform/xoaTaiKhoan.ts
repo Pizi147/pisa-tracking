@@ -210,7 +210,7 @@ function demDauVet(userId: number): { tong: number; theoCot: Map<string, number>
   return { tong: rows.reduce((s, r) => s + Number(r.n), 0), theoCot };
 }
 
-/** GET /admin/accounts/:id/xoa — panel xác nhận (4 câu). Chỉ Quản trị hệ thống. */
+/** Việc của tài khoản sẽ về ai khi xoá (4 câu). Chỉ Quản trị hệ thống. Đợt 83c: không còn đường web gọi (hộp chuyển đọc `viecGiu.ts`); phép kiểm dùng để so số với lúc xoá thật. */
 export function xemXoaTaiKhoan(p: Principal, userId: number): XemXoaTaiKhoan {
   require_(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true }, CHI_ADMIN);
   const homNay = demoToday();

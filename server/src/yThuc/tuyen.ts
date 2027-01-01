@@ -1510,7 +1510,7 @@ export function chuoiPhoiHopHv(p: Principal, sid: number, attemptIds: readonly n
     if (!x.cuaToi || x.buoc.length) return [id, { ...tom, conCho }];
     const ct = chiTietCaseMo(caseCuaCha(p, sid, x.cases)), han = (c: { id: number }) => ct.get(c.id)?.viecTiep?.han ?? null;
     const c = [...x.cases].sort((a, b) => (han(a) ?? '9999').localeCompare(han(b) ?? '9999'))[0];
-    return [id, { ...tom, conCho, dangO: { ten: `${tenViecCase(c.trangThai, cungLoaiPa(c.cacPa))} ${tenMonNgan(null, c.kyNang)}`, nguoi: p.fullName ?? null, han: han(c), viec: { loai: 'case', id: c.id }, laToi: true } }];
+    return [id, { ...tom, conCho, dangO: { ten: `${tenViecCase(c.trangThai, cungLoaiPa(c.cacPa))} ${tenMonNgan(c.ct, c.kyNang)}`, nguoi: p.fullName ?? null, han: han(c), viec: { loai: 'case', id: c.id }, laToi: true } }];
   }));
 }
 

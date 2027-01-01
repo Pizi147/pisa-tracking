@@ -361,7 +361,7 @@ function TinhHinh({ d, congTac }: { d: TongQuanV5Data; congTac: ReactNode }) {
       ft ? <PhanTram x={d.datMt} nguon={qBc(d, 'dat-mt')} tieuDe={t('Đạt MT')} className={SO_TH} /> : <OTrong />],
     [HANG_SOS, t('HV hiện tại'), <span className="inline-flex flex-wrap items-center justify-end gap-x-3 gap-y-1 tabular-nums">{[2, 1, 0].map((i) => (
       <span key={i} className="inline-flex items-center gap-1.5"><NhanS muc={i + 1} />
-        <OSo giaTri={d.sos[i]} tieuDe={`SOS ${i + 1}`} nguon={qCn(d, `sos${i + 1}`)} className="so-chinh" /></span>))}</span>],
+        <OSo giaTri={d.sos[i]} tieuDe={chuNhanSos(i + 1)} nguon={qCn(d, `sos${i + 1}`)} className="so-chinh" /></span>))}</span>],
     [t('Thi tháng này'), t('HV có ngày thi'), <OSo giaTri={d.thiThangNay} tieuDe={t('Thi tháng này')} nguon={qBc(d, 'thi-thang-nay')} className={SO_TH} />],
     [t('Đạt Target thi thật'), ft ? t('đã có kết quả') : t('chỉ Fast Track'),
       ft && d.thiThat?.mau ? <OSo giaTri={d.thiThat.mau} nhan={tiSo(d.thiThat.dat, d.thiThat.mau)} tieuDe={t('Đạt Target thi thật')} nguon={qBc(d, 'dat-target-thi')} className={SO_TH} />

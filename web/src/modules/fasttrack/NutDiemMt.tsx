@@ -35,10 +35,10 @@ export function NutDiemMt({ attemptId, skill, nhan, onDaLuu, onDiem, children }:
 
 type HopGiu = { attemptId: number; skill: string; neo: HTMLElement };
 const GiuHop = createContext<((h: HopGiu) => void) | null>(null);
-/** Khối có ô "chưa chấm": chấm bù xong ô đổi thành điểm (nút khác, có chỗ là chữ thường), nên hộp do KHỐI giữ, không do ô — hộp ở lại, "✓ Đã lưu", Hoàn tác được (K5). */
-export function KhungGiuHop({ children }: { children: ReactNode }) {
+/** Khối có ô "chưa chấm": chấm bù xong ô đổi thành điểm (nút khác, có chỗ là chữ thường), nên hộp do KHỐI giữ, không do ô — hộp ở lại, "✓ Đã lưu", Hoàn tác được (K5). `onDaLuu`: khối đọc dữ liệu từ đường không tự tải lại sau lưu điểm (panel Phân tích). */
+export function KhungGiuHop({ children, onDaLuu }: { children: ReactNode; onDaLuu?: () => void }) {
   const [h, setH] = useState<HopGiu | null>(null);
-  return <GiuHop.Provider value={setH}>{children}{h && <HopTuLuot key={`${h.attemptId}:${h.skill}`} {...h} onDong={() => setH(null)} />}</GiuHop.Provider>;
+  return <GiuHop.Provider value={setH}>{children}{h && <HopTuLuot key={`${h.attemptId}:${h.skill}`} {...h} onDong={() => setH(null)} onDaLuu={onDaLuu} />}</GiuHop.Provider>;
 }
 
 /** N484: ô "chưa chấm" ở nơi không có lưới — bấm mở cùng hộp chấm, chấm bù ngay tại đó. Ngoài `KhungGiuHop` thì ô tự giữ hộp như ô điểm. */

@@ -120,9 +120,11 @@ const chuHen = (h: HenVao) => h.o.filter(([n]) => n === LOP || n === 'Bắt đ�
 
 type Doi = [nhan: string, cu: string, moi: string];
 const TRONG = O_TRONG;
+/** Ô này trước Đợt 83c tên "Kỹ năng học": hẹn, tin đã lưu còn tên cũ, vẫn là một ô. */
+const tenO = (n: string) => (n === 'Kỹ năng học' ? 'Môn học' : n);
 /** Các ô khác nhau giữa hai bản của hẹn. */
 export function doiCua(cu: Pick<HenVao, 'o'>, moi: Pick<HenVao, 'o'>): Doi[] {
-  const a = new Map(cu.o.map((x) => [x[0], x])), b = new Map(moi.o.map((x) => [x[0], x])), goc = (x?: OHen) => x?.[2] ?? x?.[1];
+  const a = new Map(cu.o.map((x) => [tenO(x[0]), x])), b = new Map(moi.o.map((x) => [tenO(x[0]), x])), goc = (x?: OHen) => x?.[2] ?? x?.[1];
   return [...new Set([...b.keys(), ...a.keys()])].filter((k) => goc(a.get(k)) !== goc(b.get(k))).map((k) => [k, a.get(k)?.[1] ?? TRONG, b.get(k)?.[1] ?? TRONG]);
 }
 /** Tin gộp qua năm mới: "W2 JAN 2027" và "W2 JAN" là một tuần. */
@@ -136,7 +138,7 @@ export function baoCapNhatHen(p: Boi, khoa: string, us: Iterable<number | null>,
     .all(...khoang(`hen-cap-nhat:${khoa}`), J(ds)) as { u: number; body: string | null }[]).map((r) => [r.u, r.body ?? '']));
   const luc = nowIso();
   notifyLo(ds.flatMap((userId) => {
-    const gop = new Map((cu.get(userId) ?? '').split('; ').map((x) => /^(.+?): (.*) → (.*)$/.exec(x)).filter((x) => !!x).map((x) => [x![1], [x![2] === '—' ? TRONG : x![2], x![3]]]));   // tin trước N589 ghi "—"
+    const gop = new Map((cu.get(userId) ?? '').split('; ').map((x) => /^(.+?): (.*) → (.*)$/.exec(x)).filter((x) => !!x).map((x) => [tenO(x![1]), [x![2] === '—' ? TRONG : x![2], x![3]]]));   // tin trước N589 ghi "—"
     for (const [n, a, b] of doi) gop.set(n, [gop.get(n)?.[0] ?? sach(a), sach(b)]);
     const con = [...gop].filter(([n, [a, b]]) => !cungChu(n, a, b));
     return con.length ? [{ nhom: 'biet' as const, userId, kind: 'giao_viec', title: `Cập nhật · ${tieuDe}`, body: con.map(([n, [a, b]]) => `${n}: ${a} → ${b}`).join('; '),
@@ -161,7 +163,9 @@ const boTinDung = (chinh: number | undefined, luc: string, us: ReadonlySet<numbe
 export function baoSangLenh(p: Principal, sid: number, h: ViecHen, biet: readonly number[], lenhId: number, moi: Pick<HenVao, 'o'>, /** Lúc bắt đầu lần lưu. */ luc: string): void {
   /* N569: Admin đã có việc hoặc tin của lần chuyển trong chính lần này: không thêm tin Cập nhật, tin "Dừng hẳn" việc cũ. */
   const co = coTinTu(viecChinhCuaLenh(lenhId), luc);
-  boTinDung(docViecChinh(h.loai, [h.khoa]).get(h.khoa)?.id, luc, co);
+  /* Đợt 83c: GV, BPXL vừa có "Việc mới" của lần chuyển (Bàn giao, Nhận thông tin) cũng vậy: một lần lưu một tin. */
+  const viecMoi = (db().prepare(`SELECT DISTINCT user_id AS u FROM notifications WHERE user_id IN (${DS_JSON.replace('?', '?1')}) AND created_at >= ?2 AND title LIKE 'Việc mới · %'`).all(J(h.nhan), luc) as { u: number }[]).map((r) => r.u);
+  boTinDung(docViecChinh(h.loai, [h.khoa]).get(h.khoa)?.id, luc, new Set([...co, ...viecMoi]));
   baoCapNhatHen(p, `lenh:${lenhId}`, [...biet, ...doiKhoaCapNhat(khoaTin(h), `lenh:${lenhId}`)].filter((u) => !co.has(u)), sid, `Chuyển lớp · ${hocVien(sid).ten}`, doiCua(h, moi));
   tinLenhMoViecChinh([lenhId]);
 }
