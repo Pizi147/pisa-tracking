@@ -34,7 +34,7 @@ Remote Control: chủ SP bảo bật cho phiên planning mới (01/01/2027).
 4. Đổi đầu ra Công việc có chủ ý thì phép TD4-a (`server/src/tests/tocDo.run.ts`) đỏ: trả mã cũ trong bản dựng để chứng minh, rồi chụp lại băm. Chạy riêng: `node dist-server/server/src/tests/tocDo.run.js`, khoảng 90 giây.
 5. **Cấp phép:** auto mode chặn cất phiên, chủ SP cho từng lần. Lượt do sự kiện tự động mở thì không `start_session` được, dùng trợ lý.
 6. **Phiên con Đợt 83** (83a đến 83d) đã xong, đã vào main: cất được khi chủ SP cho; worktree của chúng dọn được sau khi xem không còn gì chưa commit.
-7. **Chờ chủ SP, không chặn:** ảnh Turso Top Queries (ba câu khác đã trả lời ở N606; hộp Kết thúc lớp: N610).
+7. **Chờ chủ SP:** không còn. Ảnh Turso Top Queries đã nhận 01/01/2027 (số của bản web 25/12): bốn trong năm câu nặng nhất nằm ở `phanTich/viecDaXong.ts` (Đã hoàn thành, sổ nghĩa vụ), 17 đến 47 lượt một ngày, tổng khoảng 6 giây database một ngày; main đã thu hẹp đường Đã hoàn thành ở Đợt 48.
 8. **Trước lần deploy kế:** migrate `prDot76a`, `prDot81a`; xong 85b.
 
 Đợt 62 (#3696) và Đợt 63 (#3697) đã vào main 30/12, đều check đạt (11.160 và 11.208 phép); Đợt 64 (N556) cũng vào main 30/12, 11.210 phép. Chưa deploy cả ba. **Đợt 65 (N557 đến N560) vào main 30/12 (#3702), 11.285 phép, CÓ migrate một cột trống, chưa deploy; PTA rà hai lượt, sửa mười lỗi, ghi ở cuối `docs/superpowers/specs/2026-12-30-dot-65/ke-hoach.md`.** Máy đã dọn 30/12.
