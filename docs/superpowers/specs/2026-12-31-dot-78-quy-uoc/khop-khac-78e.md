@@ -27,7 +27,9 @@
 3. Panel việc bốn môn, cột chỉ 102 px: "✓ Hoàn tác" và câu lỗi đứng dưới cặp ô, ô 36 và tổng 30; "Vắng → huỷ" xuống hai dòng. Hàng vẫn 62, không xê dịch.
 4. Màn 1280: ⋯ ẩn trong lúc "✓ Hoàn tác" đang hiện (tối đa 10 giây), vì không đủ chỗ.
 
-## [XM] chờ PTA / chủ SP
+## [XM]: PTA trả lời 01/01/2027
+
+Câu 1: giữ như web (đúng N38). Câu 2: đã đổi, ô chỉ đọc cũng ghi "Vắng" (phép 78e-8b). Câu 3: đã báo chủ SP, giữ ở chữ rê chuột tới khi chủ SP muốn khác.
 
 1. **"Vắng → huỷ" chỉ hiện khi lần vắng này thật sự huỷ bài.** Mẫu ghi chữ đó cho mọi HV đã vắng một lần, nhưng N38 mục 3: lớp thường vắng nhiều lần vẫn dời, không huỷ. Web theo máy chủ (`vangRa.kq`).
 2. **Ô chỉ đọc vẫn ghi "-"** ở tuần vắng (lời giao: giữ như nay), còn ô sửa được ghi "Vắng". Đề xuất: cả hai cùng ghi "Vắng".

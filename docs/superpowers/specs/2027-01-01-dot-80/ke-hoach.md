@@ -1,5 +1,11 @@
 # Đợt 80 · Mười ba câu sau bấm thử (N596), 01/01/2027
 
+**XONG, vào main 01/01/2027 cùng 78e (#3741, `7c669baf0`), 12.133 phép, không migrate, chưa deploy.** PTA rà và quyết:
+- Panel mở từ số quá hạn ở Bảng vận hành cũng ghi "PA, bài".
+- Giữ: cột SĐT HV lớp Fast Track nằm ở "Cột trống"; đề xuất Target phải bấm Gửi hoặc Enter; số chờ duyệt ở nút Nhắc việc là toàn bộ thẻ đang chờ.
+- Phép cũ OV10b-6 đổi theo câu 15: SĐT HV ghi được khi thêm HV, liên hệ phụ huynh vẫn không.
+- Biết trước: tin đẩy ra điện thoại khi chỉ nhận một lớp có thể thiếu phần phiếu bàn giao (chuông trong app đủ).
+
 Nền: main sau Đợt 79. Hai phần chạy cùng lúc, mỗi phần một worktree, KHÔNG push, không mở PR, không `npm run check` đầy đủ. PTA rà, ghép, kiểm đầy đủ một lần, một PR.
 
 | Phần | Câu | Model | Nhánh |
@@ -7,7 +13,7 @@ Nền: main sau Đợt 79. Hai phần chạy cùng lúc, mỗi phần một work
 | 80a · Công việc, chuông, tuyến, vi phạm | 1, 4, 7, 8, 14, 16, 17 | Opus bản mới nhất · high (phương án B: Sonnet · high, trừ câu 17) | `claude/dot-80a-cong-viec` |
 | 80b · Hồ sơ, báo cáo, phân tích, dán Excel | 5, 9, 10, 11, 12, 15 | Opus bản mới nhất · high (phương án B: Sonnet · high, trừ câu 15) | `claude/dot-80b-ho-so` |
 
-Không làm: câu 2 (N583), 3 (N312), 6 (lời chủ SP 09/12, Hoàn tác đã lo từ Đợt 79), 13 (N384, N386 ③). Câu 18 giữ nguyên. Lưới chấm (78e) chờ chủ SP chọn mẫu, không phiên nào đụng `web/src/modules/cham/`, `web/src/modules/fasttrack/ScoreEntry.tsx`.
+Không làm: câu 2 (N583), 3 (N312), 6 (lời chủ SP 09/12, Hoàn tác đã lo từ Đợt 79), 13 (N384, N386 ③). Câu 18 giữ nguyên. Lưới chấm (78e) làm riêng, hai phiên này không đụng `web/src/modules/cham/`, `web/src/modules/fasttrack/ScoreEntry.tsx`.
 
 ## 80a
 
