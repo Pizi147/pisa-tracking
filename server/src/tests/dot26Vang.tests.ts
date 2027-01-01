@@ -75,7 +75,7 @@ export async function runDot26VangTests(t: YThucTestKit) {
     assert(/oVang\(/.test(lt) && /lenhDau\(/.test(se) && !/cell\.dau \?\? cell\.tuanDoiTu/.test(se), 'ô vẽ theo oVang, lệnh theo lenhDau');
     assert(/<button type="button" tabIndex=\{-1\} className="nut-vang o-canh" onMouseDown=\{\(e\) => e\.preventDefault\(\)\} onClick=\{ghiDau\}\s*title=\{chuNutVang\(/.test(se), 'nút Vắng tại ô');
     assert(/oTrongTuanThuong\(/.test(lt), '"Còn trống" của lưới đi qua oTrongTuanThuong');
-    assert(/cell\.diem === null && !cell\.dau\)/.test(lt), 'ô của tuần khác tính cả HV vắng đã dời sang tuần thứ ba');
+    assert(/const thiTuanKhac = [\s\S]{0,260}cell\.diem === null && !cell\.dau;/.test(lt) && /if \(thiTuanKhac\(/.test(lt), 'ô của tuần khác tính cả HV vắng đã dời sang tuần thứ ba');
     assert(/daNhap: rs\.filter\(\(r\) => ketQuaCua\(r, k\)\?\.score != null \|\| !!lichCua\(r, k\)\?\.khongDuThi\)/.test(mk), 'lớp thường: chỉ "không dự thi" là xong');
     /* Fast Track giữ nguyên: "-" ở lượt MT là xong ở tuần đó. */
     assert(/daNhap: cs\.filter\(\(c\) => c\.band !== null \|\| !!c\.noShow\)/.test(mk), 'Fast Track không đổi');

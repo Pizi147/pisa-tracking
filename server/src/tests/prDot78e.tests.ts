@@ -18,7 +18,7 @@ export async function runPrDot78eTests(t: any) {
     export function Luoi({ lay, panel, tuan }) { const [, dat] = useState(0); const ve = () => dat((n) => n + 1);
       return <HangLuoiCtx.Provider value={{ lop: 1, thay: () => { ve(); return true; } }}><OTrongPanel.Provider value={!!panel}><LuoiThuong data={lay()} onReload={ve} tuanDangXem={tuan} anNutTao /></OTrongPanel.Provider></HangLuoiCtx.Provider>; }`;
 
-  type O = { d?: number | null; t?: number | null; vang?: 'lan1' | 'tuan-nay'; huy?: boolean; tuan?: string; chiDoc?: boolean; qua?: boolean; ra?: string };
+  type O = { d?: number | null; t?: number | null; /** Đợt 81a: lúc nhập. */ luc?: string; vang?: 'lan1' | 'tuan-nay'; huy?: boolean; tuan?: string; chiDoc?: boolean; qua?: boolean; ra?: string };
   type Kho = Record<string, O>[];
   const hang = (os: Record<string, O>, i: number, them: any = {}) => {
     const diem = MON.map((k) => os[k] ?? {}).map((o, j) => ({ skill: MON[j], label: MON[j], score: o.d ?? null, total: o.d == null ? null : o.t ?? 40, ratio: o.d == null ? null : o.d / (o.t ?? 40),
@@ -26,7 +26,7 @@ export async function runPrDot78eTests(t: any) {
     const tinh = diem.filter((_, j) => !os[MON[j]]?.huy), co = tinh.filter((s) => s.score !== null), du = co.length === tinh.length && tinh.length > 0;
     return { attemptId: 10 + i, kind: 'progress', kindLabel: 'Progress Test', studentId: 100 + i, studentName: `Học Viên ${i + 1}`, dob: null, studentCode: '', studentStatus: 'active', periodCode: null, status: 'open', deadline: null, overdue: false,
       skillSchedule: MON.map((k) => { const o = os[k] ?? {}; return { skill: k, label: k, periodCode: null, weekRange: null, weekStart: o.tuan ?? TUAN, deadline: '2026-12-29', progress: o.huy ? 'cancelled' : 'due', sitStatus: o.huy ? 'cancelled' : 'scheduled', overdue: !!o.qua,
-        noShow: !!o.vang, movedFrom: null, movedFromStart: o.vang === 'lan1' ? TRUOC : o.vang ? TUAN : null, ...(o.vang === 'tuan-nay' ? { weekStart: '2027-01-04' } : {}), canEdit: !o.chiDoc, goDau: !!o.vang, huyTay: !!o.huy,
+        noShow: !!o.vang, movedFrom: null, movedFromStart: o.vang === 'lan1' ? TRUOC : o.vang ? TUAN : null, ...(o.vang === 'tuan-nay' ? { weekStart: '2027-01-04' } : {}), canEdit: !o.chiDoc, goDau: !!o.vang, huyTay: !!o.huy, nhapLuc: o.luc ?? null,
         vangRa: o.d == null && !o.huy ? { kq: o.ra ?? 'doi', tuanMoi: '2027-01-04' } : undefined }; }),
       result: { skills: diem, scored: co.length, required: tinh.length, complete: du, failedCount: co.filter((s) => s.outcome === 'fail').length, sosLevel: null, passThreshold: 0.7, mocNguong: null,
         tyLeTong: du ? co.reduce((n, s) => n + s.score!, 0) / co.reduce((n, s) => n + s.total!, 0) : null, daHuy: MON.filter((k) => os[k]?.huy) },
@@ -47,7 +47,7 @@ export async function runPrDot78eTests(t: any) {
       if (o.cham) await new Promise((r) => setTimeout(r, o.cham));
       const cu = kho[i][k] ?? {};
       if ('noShow' in b) { kho[i] = { ...kho[i], [k]: b.noShow ? { vang: 'tuan-nay' } : {} }; return { moved: true, tuanMoi: 'W1 JAN', hang: {} }; }
-      kho[i] = { ...kho[i], [k]: { ...cu, vang: undefined, d: b.score, t: b.total } };
+      kho[i] = { ...kho[i], [k]: { ...cu, vang: undefined, d: b.score, t: b.total, luc: '2026-12-30' } };
       if (cu.d == null) return { hang: {} };
       daoCu.push([i, k, cu]); return { hang: {}, dao: daoCu.length };
     } });
@@ -169,7 +169,7 @@ export async function runPrDot78eTests(t: any) {
   });
   await checkAsync('78e-10 · cột Kết quả "1/2 môn đạt", không Case, không "còn … chưa chấm", giống nhau ở trang Test và panel việc; màu chỉ khi đủ môn', async () => {
     const kho: Kho = [{ listening: { d: 30 } }, { listening: { d: 30 }, reading: { d: 30 } }, { listening: { d: 12 }, reading: { d: 25 } }, { listening: { d: 30 }, reading: { d: 12 } }, { listening: { d: 12 } }, {}];
-    const can = [['1/1 môn đạt', 'muted'], ['2/2 môn đạt', 'ok'], ['0/2 môn đạt', 'danger'], ['1/2 môn đạt', 'muted'], ['0/1 môn đạt', 'muted'], ['-', null]];
+    const can = [['1/2 môn đạt', 'cho'], ['2/2 môn đạt', 'ok'], ['0/2 môn đạt', 'danger'], ['1/2 môn đạt', 'muted'], ['0/2 môn đạt', 'cho'], ['-', null]];
     for (const panel of [false, true]) {
       const m = await mo(kho.map((x) => ({ ...x })), { panel });
       for (const [i, [chu, mau]] of can.entries()) {

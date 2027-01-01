@@ -8,7 +8,7 @@ import { dongBoBaoPh, monBaoPh } from '../yThuc/phoiHop.ts';
 import { nhacNhoTheoLoTrinh } from '../yThuc/trangThai.ts';
 import { raiseSignal, reconcileCorrectedSignals, tinHieuDaCoCase } from '../cases/signals.ts';
 import { loTrinhDaDong } from '../cases/systemClose.ts';
-import { O_TRONG, daHuyThat, ATTEMPT_KIND_LABEL, ATTEMPT_KIND_SHORT, checkpointKe, luotLop, LUOT_LOP_SQL, LIEN_TUC_SQL, SO_BAI_GOC, SO_TEST_GOC, laBaiDat, docBaiTest, tenBaiRieng, laBaiTest, laMonRieng, nhoMonRieng, tenLoaiBai, PERMISSIONS, boMonTheoLuot, daGhiLuot, RATIO_PASS_THRESHOLD, boMonLich, monBanGiao, boTroGiuaKhoa, chipCheckpoint, khoaBai, nhanBai, categoryOf, goiYCuoiKhoa, kiemNhanXet, luatVangThuong, CAU_DA_DOI_VANG, duocHoanTacVang, ratioResult, sosFromFailCount, tenMon, tenMonNgan, tuanLich, vangSeRa, type AssessedSkill, type AttemptKind, type RatioOutcome, type SosLevel } from '../../../shared/domain/index.ts';
+import { O_TRONG, daHuyThat, TONG_CAU_MAX, tongHayGap, ATTEMPT_KIND_LABEL, ATTEMPT_KIND_SHORT, checkpointKe, luotLop, LUOT_LOP_SQL, LIEN_TUC_SQL, SO_BAI_GOC, SO_TEST_GOC, laBaiDat, docBaiTest, tenBaiRieng, laBaiTest, laMonRieng, nhoMonRieng, tenLoaiBai, PERMISSIONS, boMonTheoLuot, daGhiLuot, RATIO_PASS_THRESHOLD, boMonLich, monBanGiao, boTroGiuaKhoa, chipCheckpoint, khoaBai, nhanBai, categoryOf, goiYCuoiKhoa, kiemNhanXet, luatVangThuong, CAU_DA_DOI_VANG, duocHoanTacVang, ratioResult, sosFromFailCount, tenMon, tenMonNgan, tuanLich, vangSeRa, type AssessedSkill, type AttemptKind, type RatioOutcome, type SosLevel } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { CHU_CHAN_NHAP_DIEM, bangLop, boVaiBpxl, can, chiXemCaCn, editableSkills, emChiXemBoTro, giuOCu, isCoreTeacherOf, LOP_NAY_SQL, lopDayDu, qlDiem, require_, scoreEditPath, xemLuotQuaLopDangHoc, type Principal } from '../permissions.ts';
 import { choHuyKhoiPhucLichTest, choSuaLichTest, laBpxlXepLich, requireSuaLichTest } from '../platform/moSuaLichTest.ts';
@@ -1094,6 +1094,7 @@ export function saveRegularScore(
   // Kiểm tra ở đây chứ không chỉ ở giao diện: gửi thẳng request vẫn phải bị chặn.
   if (total !== null && total !== undefined) {
     if (!Number.isInteger(total) || total <= 0) throw badRequest('Tổng điểm phải là số nguyên lớn hơn 0.');
+    if (total > TONG_CAU_MAX && total !== (existing?.raw_total ?? null)) throw loi(400, 'Tổng số câu từ 1 đến {n}.', { n: TONG_CAU_MAX });   // Đợt 81a; số cũ đã lưu thì vẫn sửa được điểm
   }
   if (score !== null && score !== undefined) {
     if (!Number.isInteger(score) || score < 0) throw badRequest('Điểm đạt phải là số nguyên không âm.');
@@ -1598,7 +1599,40 @@ function taoCaseGiuaKhoa(p: Principal, a: any, r: RegularResult) {
 
 /** Dòng lớp + tên chi nhánh của lưới điểm (`bangCham`, lưới FT, lưới lớp thường) — một câu mỗi request GET. */
 export const dongLopLuoi = (classId: number): any =>
-  docNho('SELECT c.*, b.name AS branch_name FROM classes c JOIN branches b ON b.id = c.branch_id WHERE c.id = ?', classId)[0];
+  docNho(`SELECT c.*, b.name AS branch_name, (SELECT json_group_array(json_array(t.bai, t.skill, t.tong)) FROM tong_cau_lop t WHERE t.class_id = c.id) AS tong_cau
+    FROM classes c JOIN branches b ON b.id = c.branch_id WHERE c.id = ?`, classId)[0];
+/** Tổng GV đã gõ cho lớp, theo bài (`khoaBai`) rồi môn — đi kèm `dongLopLuoi`, không thêm câu (Đợt 81a). */
+function tongCauCua(cls: any): Record<string, Record<string, number>> {
+  const out: Record<string, Record<string, number>> = {};
+  for (const [bai, skill, tong] of JSON.parse(cls.tong_cau ?? '[]') as [string, string, number][]) (out[bai] ??= {})[skill] = tong;
+  return out;
+}
+/**
+ * N598 · PUT /regular/classes/:classId/tong-cau: GV gõ ở "Tổng số câu" → tổng của lớp, nhớ theo bài của lớp và môn. `tong` null = bỏ nhớ (về số hay gặp nhất).
+ * Chỉ đổi số điền sẵn và màu ô, không đổi điểm nào đã lưu. Quyền = nhập được điểm môn đó ở ít nhất một ô của đúng bài đó, hỏi chính lưới (`canEdit`).
+ * Trả số đang nhớ trước đó cho Hoàn tác.
+ */
+export function luuTongCau(p: Principal, classId: number, b: { bai?: unknown; skill?: unknown; tong?: unknown }): { truoc: number | null } {
+  const bai = String(b.bai ?? ''), skill = String(b.skill ?? ''), tong = b.tong ?? null;
+  if (!/^(progress|final|checkpoint:\d{1,3})$/.test(bai)) throw badRequest('Bài Test không hợp lệ.');
+  if (tong !== null && (!Number.isInteger(tong) || (tong as number) < 1 || (tong as number) > TONG_CAU_MAX)) throw loi(400, 'Tổng số câu từ 1 đến {n}.', { n: TONG_CAU_MAX });
+  const luoi = regularSheet(p, classId, bai);   // 404, 403 như khi mở lưới
+  if (!luoi.rows.some((r) => r.skillSchedule.some((s) => s.skill === skill && s.canEdit))) throw forbidden('Bạn không nhập điểm môn này ở lớp này.');
+  const conn = db();
+  return tx(() => {
+    const truoc = (conn.prepare('SELECT tong FROM tong_cau_lop WHERE class_id = ? AND bai = ? AND skill = ?').get(classId, bai, skill) as { tong: number } | undefined)?.tong ?? null;
+    if (truoc === tong) return { truoc };
+    if (tong === null) conn.prepare('DELETE FROM tong_cau_lop WHERE class_id = ? AND bai = ? AND skill = ?').run(classId, bai, skill);
+    else conn.prepare(`INSERT INTO tong_cau_lop (class_id, bai, skill, tong) VALUES (?,?,?,?) ON CONFLICT (class_id, bai, skill) DO UPDATE SET tong = excluded.tong`).run(classId, bai, skill, tong);
+    writeAudit({ actorUserId: p.userId, action: 'regular.tong_cau', entityType: 'class', entityId: classId, entityLabel: `${luoi.class.code} · ${skill}`, before: { bai, tong: truoc }, after: { bai, tong } });
+    return { truoc };
+  });
+}
+/** Tổng của lớp cho MỘT lượt (danh sách quá 30 ngày): số GV đã gõ, chưa ai gõ thì số hay gặp nhất như lưới. Thêm 3 câu, trên đúng các HV mà lưới của bài đó có. */
+function tongLopCuaBai(cls: any, bai: string, mon: readonly string[]): Record<string, number | null> {
+  const ids = luotLuoiThuong(cls.id, cls.status, bai).map((a) => a.id as number), nho = tongCauCua(cls)[bai] ?? {}, diem = ids.length ? diemKemTen(ids) : [];
+  return Object.fromEntries(mon.map((k) => [k, nho[k] ?? tongHayGap(diem.filter((d) => d.skill === k && d.raw_score !== null).map((d) => ({ tong: d.raw_total, luc: d.entered_at })))]));
+}
 /** Các lượt của lưới lớp thường (`regularSheet`). */
 function luotLuoiThuong(classId: number, trangThaiLop: string, kind?: string, attemptNo?: number, chiLuot?: number): any[] {
   const params: unknown[] = [classId];
@@ -1766,6 +1800,8 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
     /** PR-XLMT (K4-32): GVCN của lớp — menu ⋯ ô lưới (Báo vắng, Xếp lại bài vắng) theo `thaoTacKyNang`. Một lần cho cả bảng. */
     laGvcn: isCoreTeacherOf(p, classId, today),
     passThreshold: nguongDatLop(classId),
+    /** N598: tổng số câu GV đã gõ cho lớp, theo bài rồi môn. */
+    tongCau: tongCauCua(cls),
     rows: attempts.map((a) => {
       const rows = byAttempt.get(a.id) ?? [];
       const mon = monDong(a.id);
@@ -1829,12 +1865,16 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
             ...(vangRa ? { vangRa } : {}),
             /** LG-9: môn GV đã Huỷ tay (⋯ › Huỷ môn) — web hiện "Khôi phục" một bấm. Cờ từ dòng lịch đã đọc, không thêm câu. */
             huyTay: v.sitStatus === 'cancelled' && (v.huyVang || v.huyTay),
+            /** Đợt 81a: huỷ VÌ vắng — chữ lý do (`lyDoHuy`). Dòng cũ không có mã thì theo dấu "-". Môn từng vắng rồi mới bị Huỷ tay: không phải. */
+            huyVang: v.sitStatus === 'cancelled' && (v.huyVang || (!!dau && !v.huyTay)),
             /** N81: huỷ vì quá hạn chấm > 30 ngày — chữ "quá hạn chấm", không "Khôi phục" (nhập điểm là hết huỷ). */
             huyQuaHan: v.sitStatus === 'cancelled' && v.huyQuaHan,
             /** OV-4b: nhận xét của môn (nút "Nhận xét" cạnh ô). */
             nhanXet: (row?.comment ?? null) as string | null,
             /** HSL-MAY-CHU: người nhập điểm môn này (null = chưa có điểm). */
             nguoiNhap: (scored ? row?.entered_by_name ?? null : null) as string | null,
+            /** Đợt 81a: lúc nhập — hai đề bằng số HV thì tổng của lớp giữ số có trước (`tongHayGap`). */
+            nhapLuc: (scored ? row?.entered_at ?? null : null) as string | null,
             movedFrom: dau ? periodCode.get(dau) ?? null : null,
             /** Thứ Hai của tuần `movedFrom` — để lưới viết "trả lịch về W3 SEP" bằng `tuanLich`. */
             movedFromStart: dau ? periodStart.get(dau) ?? null : null,
@@ -1892,7 +1932,7 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
  * (cùng hàm, cùng quyền — không xem được lớp → 403) + đầu bảng (lớp, chương trình, tên môn, ngưỡng đạt), lịch sử lịch + điểm, lớp hiện tại.
  * Lượt FT / MT0 / không có → 404 (trang FT là `GET /attempts/:id`; web chọn đường theo `kind`).
  */
-export function regularAttemptDetail(p: Principal, attemptId: number) {
+export function regularAttemptDetail(p: Principal, attemptId: number, kemTong = false) {
   const a = db().prepare('SELECT id, class_id, student_id, kind, cycle_id, attempt_no, luot_lop FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
   if (!a || !a.class_id || !['progress', 'final', 'checkpoint'].includes(a.kind)) throw loi(404, 'Không tìm thấy lượt Test lớp thường.');
   /* LOP-CU (chủ SP 11/11): Hành trình — người xem được lớp em đang học mở lượt lớp cũ, chỉ xem (cờ sửa trong bảng vẫn theo lớp của lượt). */
@@ -1903,6 +1943,8 @@ export function regularAttemptDetail(p: Principal, attemptId: number) {
   return {
     ...bang,
     dong: rows[0],
+    /** Đợt 81a: tổng của lớp, cùng nguồn với lưới — danh sách quá 30 ngày điền sẵn (`?tong=1`; trang lượt không dùng nên không đọc). */
+    ...(kemTong ? { tongLop: tongLopCuaBai(dongLopLuoi(a.class_id), rows[0].kind, bang.programme.skills) } : {}),
     /** HSL-LT: lộ trình của lượt — khối Case / PA lấy thẻ từ bảng kỹ năng hồ sơ HV đúng lộ trình này. */
     cycleId: (a.cycle_id ?? null) as number | null,
     /** HSL-LT: Case mở · PA thêm của các Case của lượt — Lịch sử môn / Lịch sử lượt (như FT). */

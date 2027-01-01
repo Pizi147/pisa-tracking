@@ -3147,6 +3147,14 @@ CREATE TABLE gv_cham_cot (
   cap_nhat TEXT NOT NULL,
   PRIMARY KEY (user_id, class_id, dot)
 );
+-- Đợt 81a (N598): tổng số câu GV gõ cho cả lớp ở lưới lớp thường, theo bài của lớp (`khoaBai`: progress, final, checkpoint:2) và môn. Giống migrate `prDot81a`.
+CREATE TABLE tong_cau_lop (
+  class_id INTEGER NOT NULL REFERENCES classes(id),
+  bai TEXT NOT NULL,
+  skill TEXT NOT NULL,
+  tong INTEGER NOT NULL,
+  PRIMARY KEY (class_id, bai, skill)
+);
 -- CV-M2 (N100): khối chữ KẾT QUẢ / ghi chú của việc có khối giao việc — ghi dở khi việc còn mở; Hoàn thành dùng làm nội dung luồng việc. Lịch sử viec_giao_lan
 -- (truong ket_qua); dọn cùng chỗ dọn mô tả việc.
 CREATE TABLE IF NOT EXISTS viec_ket_qua (
