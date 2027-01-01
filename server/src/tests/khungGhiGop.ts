@@ -32,7 +32,9 @@ export function docMoiBang(d: Database.Database, gon: (s: string) => string): ()
     const cau = co?.cau ?? `SELECT group_concat(${(d.prepare('SELECT name FROM pragma_table_info(?)').all(name) as any[]).map((x) => `quote("${x.name}")`).join(" || ',' || ")}, char(10)) AS k FROM "${name}"`;
     const k = (d.prepare(cau).get() as any).k as string | null;
     if (co && co.k === k) return [name, co.ds];
-    const ds = (d.prepare(`SELECT * FROM "${name}"`).all() as any[]).map((r) => gon(JSON.stringify(r))).sort();
+    const ds = (d.prepare(`SELECT * FROM "${name}"`).all() as any[]).map((r) => gon(JSON.stringify(r)))
+      /* Đợt 86: số đếm việc nhảy cùng lượt COMMIT, request có hai giao dịch thì nhảy hai lần (bản cũ một lần, sau khi trả lời). Số chỉ để biết "có đổi": không so; `prDot86` kiểm nó có nhảy. */
+      .map((r) => (name === 'moc_he_thong' ? r.replace(/("khoa":"so-viec","so":)\d+/, '$1N') : r)).sort();
     nho.set(name, { sql, cau, k, ds });
     return [name, ds];
   }));
