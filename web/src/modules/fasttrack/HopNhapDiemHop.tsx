@@ -3,7 +3,8 @@
  * Ô điểm (`ODiemMt`) và nút "Nhận xét" ở lại `HopNhapDiem.tsx`; luật / ngữ cảnh dùng chung nhập lại từ đó. Mô tả hộp: đầu `HopNhapDiem.tsx`.
  */
 import { LOP_DA_LUU } from '../../ui/KhuonViec.tsx';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { TrongPhieu } from '../../lib/phieuTest.tsx';
 import { createPortal } from 'react-dom';
 import { O_TRONG, CAU_DA_DOI_VANG, MAU_MO_TA_CASE, dienMau, gonMau, CAU_THIEU_NHAN_XET, CHU_THAO_TAC, chuNutVang, LOI_SO_CAU, LOI_SO_CAU_KHOANG, NHAN_XET_TOI_DA, TRAN_CHU, bandTuSoCau, caHaiKieu, canNhomNguyenNhan, chuBoVang, criteriaPatchFrom, kiemTieuChi, bandWriting, mondayOfDate, LOI_MOT_KIEU, ngay, rawPatchFrom, soKyVong, thieuNhanXetMt, tieuChiNganCua, tuanLich, type BangQuyDoi, type NguoiChon } from '@shared/domain/index.ts';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
@@ -630,10 +631,10 @@ function KhungHop({ anchor, ten, phu, nhanHop, daGo, cauBo, onDong, onKeyDown, c
      Bấm link / nút ngoài hộp thì `useBamNgoai` dưới đã chặn cú bấm và hỏi như cũ. */
   const roi = useRef<{ di: () => void; o: () => void } | null>(null);
   const daBo = useRef(false);
-  const idRoi = useId();
+  const idRoi = useId(), trongPhieu = useContext(TrongPhieu);
   useEffect(() => {
     if (!daGo) return undefined;
-    khoRoiNhap.dat(idRoi, { moTa: cauBo, conTrong: (a, b, kieu) => daBo.current || (kieu !== 'POP' && a.pathname === b.pathname),
+    khoRoiNhap.dat(idRoi, { moTa: cauBo, trongPhieu, conTrong: (a, b, kieu) => daBo.current || (kieu !== 'POP' && a.pathname === b.pathname),
       hoi: (di, o) => { roi.current = { di, o }; setHoi(true); } });
     return () => khoRoiNhap.dat(idRoi, null);
   }, [idRoi, daGo, cauBo]);

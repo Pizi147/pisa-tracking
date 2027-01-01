@@ -33,7 +33,6 @@ import {
 import { dich, t } from '@shared/i18n/index.ts';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 
-const PanelPhieuMt = lazyHop(() => import('../fasttrack/PhieuMt.tsx').then((x) => x.PanelPhieuMt));
 import { NutDiemMt, OChuaChamMt } from '../fasttrack/NutDiemMt.tsx';
 import { TenEm, NgaySinh, bamHang } from './TenEm.tsx';
 import { NhomHvCu, type HvCu } from './HvCu.tsx';
@@ -169,8 +168,6 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
   const loc = useLocLop(roster.data, daKetThuc, coThieu);
   /* Em đang mở + kỹ năng đang chọn (null = chưa chọn kỹ năng nào). */
   const [mo, setMo] = useState<{ sid: number; kn: Kn | null } | null>(null);
-  /** Phiếu MT đang mở tại chỗ (bấm mã MT ở ô Kết quả). */
-  const [phieu, setPhieu] = useState<PhieuCua | null>(null);
   const [ngan2, setNgan2] = useState<{ caseId: number; hv: string; sid: number; kn: Kn | null } | null>(null);
   const dienThoai = useDienThoai();
   /* N180 (chủ SP 09/12): bấm CHỮ tiêu đề cột để xếp (không nút riêng); mặc định tên kiểu Việt. Xếp theo điểm từng kỹ năng ở cách xem Mock Test. */
@@ -185,6 +182,8 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
     : k === 'kq' ? soKetQua(r, kq.get(r.id)) : k === 'vao' ? soDauVao(r).v : r.cycle?.target ?? null);
   const ds = xepDs(loc.loc, (r) => r.fullName, giaTri).sort((a, b) => Number(a.archived) - Number(b.archived));   // lưu trữ vẫn cuối (sort ổn định)
   const ngCanh: NguCanhDs = { loai: 'hoc-vien', ids: ds.map((s) => s.id), nhan: t('Lớp {lop}', { lop: maLop }) };
+  /* Phiếu Test mở từ ô Kết quả: "‹ n/N ›" theo thứ tự bảng. */
+  const dsPhieu: NguCanhDs = { loai: 'luot', ids: ds.flatMap((r) => mtKetQua(r)?.id ?? []), nhan: maLop };
   /* GD-6 (lời 25 ý 3): TVV không ở đầu trang, không dưới tên em — chỉ ghi nhỏ ở đầu khối "Điểm theo lượt" khi mở rộng em. */
   /* Kỹ năng có việc quá hạn của người xem ở em: Nhập điểm theo `kn` / `kns`, việc Case theo kỹ năng của Case. */
   const quaHanKn = (sid: number): Set<Kn> => {
@@ -242,7 +241,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
         const { v, du } = soDauVao(r);
         return v !== null ? <>{fmtBand(v)}{(r.dauVao?.mt0 || du) && <span className="dong2 dong2-mt0" title={du && t('{du} kỹ năng', { du })}>{[r.dauVao?.mt0 && 'MT0', du].filter(Boolean).join(' · ')}</span>}</> : <span className="text-faint">–</span>;
       }
-      case 'kq': return <OKetQuaTong r={r} kq={kq.get(r.id)!} onMo={setPhieu} />;
+      case 'kq': return <OKetQuaTong r={r} kq={kq.get(r.id)!} ds={dsPhieu} />;
       case 'case': return oCase(r);
       case 'tvv': return r.tvv ? <span title={r.tvv}>{tenGon(r.tvv)}</span> : <span className="text-faint">{t('Chưa có TVV')}</span>;
       case 'thi': return <OLichThi l={r.lichThi} homNay={homNay} the={dienThoai} />;
@@ -296,7 +295,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
   );
 
   /* N359 ③: ô của HV cũ — cùng cột, chỉ đọc (không mở Case, không ⋯). */
-  const oCu = (r: Hang, c: DinhNghiaCot): ReactNode => (c.key === 'nut' ? null : c.key === 'case' ? <span>–</span> : c.key === 'kq' ? <OKetQuaTong r={r} kq="khac" onMo={setPhieu} /> : oCua(r, c));
+  const oCu = (r: Hang, c: DinhNghiaCot): ReactNode => (c.key === 'nut' ? null : c.key === 'case' ? <span>–</span> : c.key === 'kq' ? <OKetQuaTong r={r} kq="khac" /> : oCua(r, c));
   const hvCu = loc.tat ? cu.data ?? [] : [];
 
   return (
@@ -311,7 +310,6 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
         khung={false} dinh rong={{ tieuDe: loc.tat ? t('Lớp chưa có học viên') : t('Không có học viên nào'), nut: loc.tat
           ? (onThemHocVien ? <button type="button" className="btn btn-sm" onClick={onThemHocVien}>{t('+ Học viên')}</button> : undefined) : nutTatCa(loc) }} />
       {tt.panels}
-      {phieu && <PanelPhieuMt hv={phieu} ds={ds.flatMap((r) => phieuCua(r) ?? [])} onDong={() => setPhieu(null)} />}
       {ngan2 && (
         <NganCase caseId={ngan2.caseId} hocVien={ngan2.hv} lop={maLop} onClose={() => setNgan2(null)} onChanged={xong} onDoiChu={cases.reload}
           kyNangTiep={(() => {
@@ -629,19 +627,18 @@ export function OKetQua({ r, h, kq }: { r: Hang; h: Moc | null; kq: ReturnType<t
 
 /** Mã MT bấm được (mở phiếu tại chỗ) ở Tổng hợp và Mock Test. */
 export const NUT_MT = 'link cursor-pointer appearance-none whitespace-nowrap border-0 bg-transparent p-0 text-left text-[length:inherit]';
-type PhieuCua = { hv: number; id: number; ten: string };
-/** Phiếu MT của dòng Tổng hợp: MT đang quyết định kết luận. */
-const phieuCua = (r: Hang): PhieuCua | null => { const h = mocCua(r); return h && h.kind !== 'mt0' ? { hv: r.id, id: h.id, ten: `${r.fullName} · ${dich(h.label)}` } : null; };
+/** MT đang quyết định kết luận của dòng Tổng hợp, có phiếu để mở. */
+const mtKetQua = (r: Hang) => { const h = mocCua(r); return h && h.kind !== 'mt0' ? h : null; };
 
 /** Ô Kết quả của Tổng hợp: kết luận, dưới là MT của kết luận đó và các MT khác còn thiếu điểm. */
-function OKetQuaTong({ r, kq, onMo }: { r: Hang; kq: ReturnType<typeof ketQua>; /** Mở phiếu MT tại chỗ. */ onMo: (p: PhieuCua) => void }) {
+function OKetQuaTong({ r, kq, ds }: { r: Hang; kq: ReturnType<typeof ketQua>; /** "‹ n/N ›" của phiếu. */ ds?: NguCanhDs }) {
   const h = mocCua(r), thieu = r.timeline.filter((x) => x.thieu?.length && x.id !== h?.id).map((x) => dich(x.kindLabel));
   return (
     <span className="grid justify-items-start gap-0.5">
       <OKetQua r={r} h={h} kq={kq} />
       {((h && h.kind !== 'mt0') || thieu.length > 0) && (
         <span className="text-[13px] leading-[18px] text-dim">
-          {h && h.kind !== 'mt0' && <button type="button" aria-haspopup="dialog" aria-label={`${dich(h.label)} · ${r.fullName}`} className={NUT_MT} onClick={() => onMo(phieuCua(r)!)}>{dich(h.label)}</button>}
+          {h && h.kind !== 'mt0' && <Link to={duongDotTest({ id: h.id, kind: h.kind })} state={{ ds }} aria-label={`${dich(h.label)} · ${r.fullName}`} className={NUT_MT}>{dich(h.label)}</Link>}
           {thieu.length > 0 && <>{h && h.kind !== 'mt0' && ' · '}{t('thiếu điểm {ds}', { ds: thieu.join(', ') })}</>}
         </span>
       )}

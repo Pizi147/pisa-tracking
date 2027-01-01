@@ -183,7 +183,7 @@ function sEx(p: Principal, studentId: number, tiep: number | null): TrangLs {
 
 // ------------------------------------------------------------------ lớp: thông tin · tiến độ · phân công · góp ý · nhập HV
 
-const VIEC_LOP = ['class.create', 'class.info', 'class.progress', 'class.progress.doi_bai', 'class.assign', 'class.finished', 'class.reopened',
+const VIEC_LOP = ['class.create', 'class.info', 'class.progress', 'class.progress.doi_bai', 'class.assign', 'class.finished', 'class.reopened', 'class.finish_scheduled', 'class.finish_cancelled',
   'class.sua_ca_lop', 'score.dan_excel', 'score.dan_excel_hoan_tac',
   'tien_do_lop.ghi', 'tien_do_lop.xoa'];
 /** OV-15i1: góp ý tuần của lớp — đi chỉ mục `idx_audit_viec` (loại, việc, em) và so ĐẦU nhãn bằng `substr` (mã lớp có `_` / `%` không thành ký tự đại diện). */
@@ -292,6 +292,10 @@ function truongLop(r: DongNk, ct: string | null, classId: number): { nguon: stri
       const ma = f.luot ? docMaLuot(String(f.luot)) : null;
       return { nguon: r.action === 'score.dan_excel' ? 'Dán từ Excel' : 'Hoàn tác dán Excel', lyDo: null,
         truong: [{ ten: ma ? tenBaiLop(classId, ma.loai === 'thuong' ? ma.kind : ma.loai === 'cp' ? 'checkpoint' : null, ma.loai === 'thuong' ? null : ma.so) ?? nhanMaLuot(ma) : 'Điểm', cu: null, moi: `${f.soDaLuu ?? 0} dòng · ${f.soO ?? 0} ô` }] };
+    }
+    case 'class.finish_scheduled': case 'class.finish_cancelled': {
+      const hen = r.action === 'class.finish_scheduled';
+      return { nguon: null, lyDo: null, truong: [tt('Trạng thái lớp', hen ? 'Đang học' : 'Hẹn kết thúc', hen ? 'Hẹn kết thúc' : 'Đang học')] };
     }
     case 'class.finished': case 'class.reopened': {
       const ket = r.action === 'class.finished';

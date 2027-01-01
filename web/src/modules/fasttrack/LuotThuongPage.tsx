@@ -6,6 +6,7 @@
  * "Đạt từ" ngưỡng lớp (không Target / kỳ vọng / Overall / S Ex), vắng = dấu "-" tự dời môn sang tuần sau (C08).
  * KHÔNG CÓ LUẬT THỨ HAI: dữ liệu là đúng MỘT dòng của bảng điểm lớp (`GET /regular/attempts/:id`), ô điểm / "-" / nhận xét / ⋯ là chính các thành
  * phần của lưới lớp thường (`ODiemThuong`, `useLuuThuong`, `thaoTacKyNang`, `HopThaoTacMt`), Case / PA là khối của hồ sơ HV (`CaseLuotKn`).
+ * N603 (Đợt 83d): cùng thân vẽ trong phiếu tại chỗ (`panel`, `PhieuTaiCho`): các cột của bảng môn xếp dọc như phiếu Mock Test, hộp con thay ruột phiếu.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -33,7 +34,8 @@ import { NganLichSuBai } from '../cham/NganLichSuBai.tsx';
 import { HopThaoTacMt, THAO_TAC_CO_HOP } from './HopThaoTacMt.tsx';
 import { ODiemThuong, datPhanTram, laTrungChu, lyDoChiDoc } from './ScoreEntry.tsx';
 import { ONhanXet } from './NhanXet.tsx';
-import { boChuRoi } from '../../ui/KhungPanel.tsx';
+import { QuayLaiPanel, boChuRoi } from '../../ui/KhungPanel.tsx';
+import { KhungPhieu, type PanelPhieu } from './KhungPhieu.tsx';
 import { CaseLuotKn } from './CaseLuotKn.tsx';
 import { dongLuot, type LichSuCase } from './DongThoiGianLuot.tsx';
 import { ChonDot, ConLaiLuot, Info, LichSuGon, LopLucTest, MuiMoDong, NUT_BA_CHAM_DONG, VungMoKn, dongKhoiPhucVang, tenNguoiLam, viecCaseLuot, type ViecConLai } from './PhieuMt.tsx';
@@ -64,8 +66,11 @@ const LUOI_MON = 'grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 md:grid-
 type MoNgan = { caseId: number; paId?: number; viec?: 'ghi-ket-qua' | 'xac-nhan' | 'xac-nhan-pa' };
 
 export default function LuotThuongPage() {
-  const { id } = useParams();
-  const navigate = useNavigate();
+  const id = Number(useParams().id), navigate = useNavigate(), [thamSo] = useSearchParams();
+  return <LuotThuong id={id} kn={thamSo.get('kn')} onDoiLuot={(x, studentId) => navigate(attemptHref({ ...x, studentId }), { replace: true })} />;
+}
+
+export function LuotThuong({ id, kn: knUrl, onDoiLuot, panel }: { id: number; /** `?kn=`: môn mở sẵn. */ kn: string | null; onDoiLuot: (r: DotCuaHv, studentId: number) => void; panel?: PanelPhieu }) {
   const { session } = useSession();
   const { data, loading, error, reload: taiLai } = useApi<ChiTiet>(id ? `/regular/attempts/${id}` : null);
   /* Khối Case / PA = thẻ của bảng kỹ năng hồ sơ HV, đúng lộ trình của lượt — chỉ gọi khi lượt có Case. */
@@ -73,9 +78,10 @@ export default function LuotThuongPage() {
     ? `/students/${data.dong.studentId}/skill-board${data.cycleId ? `?cycleId=${data.cycleId}` : ''}` : null);
   /* Sau mọi thao tác: trang lượt + bảng Case cùng tải lại — Còn lại, cột Case, hai lịch sử đổi cùng lúc. */
   /* Rà ngoài 01 B7: như hồ sơ Mock — danh sách đợt lỗi thì tải lại chung gọi lại nó. */
-  const reload = () => { taiLai(); if (bang.data) bang.reload(); if (dsDot.error) dsDot.reload(); };
+  const taiPhieu = () => { taiLai(); if (bang.data) bang.reload(); if (dsDot.error) dsDot.reload(); };
+  const reload = () => { taiPhieu(); panel?.onDoi(); };
   const ct = data?.programme.code ?? null;
-  const luu = useLuuThuong(Number(id), reload, ct, data?.dong.studentName);
+  const luu = useLuuThuong(id, taiPhieu, ct, data?.dong.studentName);   // lưu điểm tự làm mới lớp (`duongLopLuu`)
   const dsDot = useApi<{ rows: DotCuaHv[] }>(data ? `/attempts?studentId=${data.dong.studentId}` : null);
   const { homNay } = useNgayNghiepVu();
   const chiDoc = !!vaiXemHocVien(session?.roles);
@@ -89,8 +95,6 @@ export default function LuotThuongPage() {
   /* LUOT-KHOI-PHUC: đang gửi khôi phục lượt (khoá nút) · vừa khôi phục (dải "Đã khôi phục · Điểm trước khi huỷ xem ở Lịch sử"). */
   const [khoiPhucLuot, setKhoiPhucLuot] = useState<'dang' | 'xong' | null>(null);
   /* `?kn=` (hồ sơ HV › bảng Test, Công việc): mở sẵn dòng môn + cuộn tới, một lần khi dữ liệu có. Lượt không có môn đó → không cuộn, không lỗi. */
-  const [thamSo] = useSearchParams();
-  const knUrl = thamSo.get('kn');
   useEffect(() => {
     if (!data || !knUrl || !data.dong.skillSchedule.some((s) => s.skill === knUrl)) return undefined;
     setMoKn(knUrl);
@@ -99,9 +103,9 @@ export default function LuotThuongPage() {
   }, [!!data, knUrl]);
 
   /* Lượt FT / MT0 mở nhầm đường này (máy chủ 404) → hồ sơ Mock; nó tự chuyển tiếp lượt không phải FT, nên không vòng. */
-  if ((error as { status?: number } | null)?.status === 404) return <Navigate to={duongDotTest({ id: Number(id) })} replace />;
-  if (error) return <ErrorState trang message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
-  if (loading || !data) return <Skeleton rows={10} />;
+  if ((error as { status?: number } | null)?.status === 404) return <Navigate to={duongDotTest({ id })} replace />;
+  if (error) { const l = <ErrorState trang={!panel} message={error.message} hint={error.hint} status={error.status} onRetry={taiPhieu} />; return panel ? <KhungPhieu panel={panel}><div className="pt-3">{l}</div></KhungPhieu> : l; }
+  if (loading || !data) return panel ? <KhungPhieu panel={panel}><div className="pt-3"><Skeleton rows={10} /></div></KhungPhieu> : <Skeleton rows={10} />;
 
   const d = data;
   const r = d.dong;
@@ -139,8 +143,41 @@ export default function LuotThuongPage() {
     } catch (e: any) { setKhoiPhucLuot(null); toast.push('error', e.message); }
   };
 
-  return (
-    <div className="page space-y-4">
+  const lich = !tuanThi.length ? t('Chưa chốt tuần') : tuanThi.length === 1 ? <span className="tabular-nums">{tuanThi[0].tuan}</span> : (
+    /* Nhiều tuần: nhóm theo tuần, tuần sớm trước — "W3 AUG R, G+V, P · W3 SEP L"; mỗi nhóm không xuống dòng giữa chừng. */
+    <span className="inline-flex flex-wrap gap-x-2 gap-y-0.5">
+      {tuanThi.map((n, i) => (
+        <span key={n.tuan} className="whitespace-nowrap tabular-nums">
+          {i > 0 && <span aria-hidden className="mr-2 font-normal text-slate-600">·</span>}
+          {n.tuan} <span className="text-xs font-medium text-slate-500">{n.mon.join(', ')}</span>
+        </span>
+      ))}
+    </span>
+  );
+  const chonDot = (
+    <>
+      {(dsDot.data?.rows.length ?? 0) > 1 ? (
+        <ChonDot doan={!!panel} hienTai={r.attemptId} ds={dsDot.data?.rows ?? []} homNay={homNay} onChon={(x) => (panel ? boChuRoi(() => onDoiLuot(x, r.studentId)) : onDoiLuot(x, r.studentId))} />
+      ) : !panel && <span className="text-[14px] font-semibold text-slate-200">{r.kindLabel}</span>}
+      {dsDot.error && !dsDot.data && <LoiTaiNho chu={t('Không tải được các đợt khác.')} onRetry={dsDot.reload} className="" />}
+    </>
+  );
+  const nutNhapLop = nhapDiemLop && <Link className="btn min-h-[44px] no-underline sm:min-h-0" to={nhapDiemLop}>{t('Nhập điểm lớp ›')}</Link>;
+  /* Chỉ khi đủ môn (`tyLeTong`); chưa đủ → "chờ G+V, P" (khung) thay dấu "—" to. */
+  const soTong = r.result.tyLeTong != null
+    /* AUDIT-1611 A2-09 (G12): màu kết quả tô chính con số, "✗" trước số khi có môn chưa đạt — không lặp chip "52%" bên cạnh. */
+    ? <span className={`${panel ? 'text-[26px]' : 'text-xl'} font-bold leading-none tabular-nums ${lopMuc(mucCua(r, r.result.tyLeTong)) || 'text-slate-100'}`}>
+      {(r.result.failedCount ?? 0) > 0 && <span className="text-kq-duoi" aria-label={t('Chưa đạt')}>✗ </span>}{chuPhanTram(r.result.tyLeTong * 100)}</span>
+    : <span className="text-sm text-slate-400">{huy ? O_TRONG : r.result.required === 0 && r.result.daHuy?.length ? t('đã huỷ')
+      : t('chờ {x}', { x: r.result.skills.filter((x) => x.outcome === 'missing').map((x) => tenMonNgan(ct, x.skill)).join(', ') })}</span>;
+  /* LG-9b (chủ SP 15/11 "Tính trên môn còn lại"): có môn đã huỷ → % tính trên các môn còn lại, ghi rõ. */
+  const trenMon = !huy && !!r.result.daHuy?.length && r.result.required > 0
+    ? t('trên {n} môn · {x} đã huỷ', { n: r.result.required, x: r.result.daHuy.map((k) => tenMonNgan(ct, k)).join(', ') }) : null;
+  const ketQua = huy ? <Status kind="idle">{t('Đã huỷ')}</Status> : <KetQua row={r} sheet={{ ...d, rows: [r] }} anTyLe />;
+
+  const than = (
+    /* `key`: sang HV / bài khác thì ô nhập dựng lại, chữ chưa lưu không nằm lại ở ô của bài kia (như phiếu MT). */
+    <div key={r.attemptId} className={panel ? 'space-y-4 pt-4' : 'page space-y-4'}>
       {/* Lượt đã huỷ (em chuyển lớp, bảo lưu…): dải mảnh nói lý do · ai · ngày; mọi ô khoá (máy chủ `canEdit`). */}
       {huy && (
         <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-sm" style={{ borderColor: 'var(--line-strong)' }}>
@@ -170,6 +207,18 @@ export default function LuotThuongPage() {
         </div>
       )}
 
+      {panel ? (
+        /* Khung v75 như phiếu MT: bài + thao tác một hàng; % tổng · Đạt từ · kết quả một hàng, không thẻ. */
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2 empty:hidden">{chonDot}{nutNhapLop && <span className="ml-auto">{nutNhapLop}</span>}</div>
+          <div role="group" aria-label={t('Tóm tắt lượt')} className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+            <span className="text-dim">{t('% tổng')}</span>{soTong}
+            {trenMon && <span className="text-dim">{trenMon}</span>}
+            {d.passThreshold > 0 && <span className="text-dim">{t('Đạt từ')} <b className="font-semibold tabular-nums text-slate-100">{chuPhanTram(d.passThreshold * 100)}</b></span>}
+            {ketQua}
+          </div>
+        </>
+      ) : <>
       {/* ① ĐẦU HỒ SƠ — ai (link hồ sơ HV) · lượt nào · lớp lúc Test · lịch · Đạt từ; "Nhập điểm lớp ›" bên phải. */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -182,10 +231,7 @@ export default function LuotThuongPage() {
               </Link>
             </h1>
             <span className="inline-flex items-center gap-2">
-              {(dsDot.data?.rows.length ?? 0) > 1 ? (
-                <ChonDot hienTai={r.attemptId} ds={dsDot.data?.rows ?? []} homNay={homNay} onChon={(x) => navigate(attemptHref({ ...x, studentId: r.studentId }), { replace: true })} />
-              ) : <span className="text-[14px] font-semibold text-slate-200">{r.kindLabel}</span>}
-              {dsDot.error && !dsDot.data && <LoiTaiNho chu={t('Không tải được các đợt khác.')} onRetry={dsDot.reload} className="" />}
+              {chonDot}
               <NutLuat label={t('Thông tin lượt Test')}>
                 <dl className="m-0 grid gap-2">
                   <Info label={t('Chương trình')}>{d.programme.name}</Info>
@@ -196,53 +242,29 @@ export default function LuotThuongPage() {
           </div>
           <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1.5">
             <NhanGt n={t('Lớp lúc Test')} g={<LopLucTest lop={d.class} nay={d.lopHienTai} xem={d.xemLop} />} />
-            <NhanGt n={t('Lịch')} g={!tuanThi.length ? t('Chưa chốt tuần') : tuanThi.length === 1 ? <span className="tabular-nums">{tuanThi[0].tuan}</span> : (
-              /* Nhiều tuần: nhóm theo tuần, tuần sớm trước — "W3 AUG R, G+V, P · W3 SEP L"; mỗi nhóm không xuống dòng giữa chừng. */
-              <span className="inline-flex flex-wrap gap-x-2 gap-y-0.5">
-                {tuanThi.map((n, i) => (
-                  <span key={n.tuan} className="whitespace-nowrap tabular-nums">
-                    {i > 0 && <span aria-hidden className="mr-2 font-normal text-slate-600">·</span>}
-                    {n.tuan} <span className="text-xs font-medium text-slate-500">{n.mon.join(', ')}</span>
-                  </span>
-                ))}
-              </span>
-            )} />
+            <NhanGt n={t('Lịch')} g={lich} />
             {d.passThreshold > 0 && <NhanGt n={t('Đạt từ')} g={<span className="tabular-nums">{chuPhanTram(d.passThreshold * 100)}</span>} />}
           </div>
         </div>
-        {nhapDiemLop && <Link className="btn min-h-[44px] no-underline sm:min-h-0" to={nhapDiemLop}>{t('Nhập điểm lớp ›')}</Link>}
+        {nutNhapLop}
       </div>
 
       {/* ② TÓM TẮT — % tổng (đủ môn) · kết quả (cùng ô Kết quả của bảng điểm lớp) · Còn lại. */}
       <section aria-label={t('Tóm tắt lượt')} className="card flex flex-wrap items-start gap-x-8 gap-y-3 px-4 py-3">
         <div className="min-w-0">
           <span className="block text-xs font-medium text-slate-400">{t('% tổng')}</span>
-          {/* Chỉ khi đủ môn (`tyLeTong`); chưa đủ → "chờ G+V, P" (khung) thay dấu "—" to. */}
-          <span className="mt-1 block">
-            {r.result.tyLeTong != null
-              /* AUDIT-1611 A2-09 (G12): màu kết quả tô chính con số, "✗" trước số khi có môn chưa đạt — không lặp chip "52%" bên cạnh. */
-              ? <span className={`text-xl font-bold leading-none tabular-nums ${lopMuc(mucCua(r, r.result.tyLeTong)) || 'text-slate-100'}`}>
-                {(r.result.failedCount ?? 0) > 0 && <span className="text-kq-duoi" aria-label={t('Chưa đạt')}>✗ </span>}{chuPhanTram(r.result.tyLeTong * 100)}</span>
-              : <span className="text-sm text-slate-400">{huy ? O_TRONG : r.result.required === 0 && r.result.daHuy?.length ? t('đã huỷ')
-                : t('chờ {x}', { x: r.result.skills.filter((x) => x.outcome === 'missing').map((x) => tenMonNgan(ct, x.skill)).join(', ') })}</span>}
-          </span>
-          {/* LG-9b (chủ SP 15/11 "Tính trên môn còn lại"): có môn đã huỷ → % tính trên các môn còn lại, ghi rõ. */}
-          {!huy && !!r.result.daHuy?.length && r.result.required > 0 && (
-            <span className="mt-1 block text-xs text-slate-400">
-              {t('trên {n} môn · {x} đã huỷ', { n: r.result.required, x: r.result.daHuy.map((k) => tenMonNgan(ct, k)).join(', ') })}
-            </span>
-          )}
+          <span className="mt-1 block">{soTong}</span>
+          {trenMon && <span className="mt-1 block text-xs text-slate-400">{trenMon}</span>}
         </div>
-        <div className="min-w-0 sm:pt-4">
-          {huy ? <Status kind="idle">{t('Đã huỷ')}</Status> : <KetQua row={r} sheet={{ ...d, rows: [r] }} anTyLe />}
-        </div>
+        <div className="min-w-0 sm:pt-4">{ketQua}</div>
         <ConLaiLuot ds={conLai} />
       </section>
+      </>}
 
       {/* ③ BẢNG MÔN — một dòng một môn; bấm dòng mở vùng Nhận xét | Case & phương án + Lịch sử môn ngay dưới. */}
-      <section aria-label={t('Kết quả theo môn')} className="card overflow-hidden p-0">
-        <div role="table" aria-label={t('Kết quả theo môn')}>
-          <div role="row" className={`${LUOI_MON} hidden px-3 py-2 text-[12px] font-semibold text-slate-500 md:grid`}>
+      <section aria-label={t('Kết quả theo môn')} className={panel ? '' : 'card overflow-hidden p-0'}>
+        <div role="table" className={panel ? 'mt-luoi-pn' : undefined} aria-label={t('Kết quả theo môn')}>
+          <div role="row" className={panel ? 'sr-only' : `${LUOI_MON} hidden px-3 py-2 text-[12px] font-semibold text-slate-500 md:grid`}>
             {/* aria-colindex: ô Điểm đứng trước ô Lịch trong DOM (thẻ 375) — trình đọc màn vẫn ghép đúng tên cột. */}
             <div role="columnheader" aria-colindex={1}>{t('Môn')}</div>
             <div role="columnheader" aria-colindex={2}>{t('Lịch')}</div>
@@ -253,7 +275,7 @@ export default function LuotThuongPage() {
             <div role="columnheader" aria-colindex={7}><span className="sr-only">{t('Thao tác')}</span></div>
           </div>
           {d.programme.skills.filter((k) => r.skillSchedule.some((s) => s.skill === k)).map((k) => (
-            <DongMon key={k} d={d} k={k} homNay={homNay} chiDoc={chiDoc} hep={hep} luu={luu} mo={moKn === k} thaoTac={thaoTac(k)}
+            <DongMon key={k} trongPanel={!!panel} d={d} k={k} homNay={homNay} chiDoc={chiDoc} hep={hep} luu={luu} mo={moKn === k} thaoTac={thaoTac(k)}
               caseChu={(() => { const c = r.cases.find((x) => x.skill === k); const the = c && theCase.get(c.id); return the ? dich(the.trangThaiV4.chu) : null; })()}
               onMo={() => boChuRoi(() => setMoKn((x) => (x === k ? null : k)))}
               onThaoTac={(x) => (x === 'huy-diem' || x === 'khoi-phuc-diem' ? huyDiem(k, x === 'huy-diem') : setHop({ t: x, k }))}
@@ -281,7 +303,11 @@ export default function LuotThuongPage() {
         <LichSuGon tieuDe={t('Lịch sử')} dong={dongLuot({ history: d.history, scoreHistory: d.scoreHistory, lichSuCase: d.lichSuCase, ct, homNay })} the
           chiTiet={{ dong2: [r.studentName, r.kindLabel, d.class.code], id: r.attemptId }} />
       </div>
-
+    </div>
+  );
+  const dongCon = () => { setNgan(null); setHop(null); setLichSuMon(null); };
+  const hopCon = (
+    <>
       {ngan && (
         <NganCase caseId={ngan.caseId} paId={ngan.paId} viec={ngan.viec} hocVien={r.studentName} lop={d.class.code}
           onClose={() => { setNgan(null); reload(); }} onChanged={reload} />
@@ -294,7 +320,15 @@ export default function LuotThuongPage() {
           onClose={() => setHop(null)} onDone={reload} />
       )}
       {lichSuMon && <NganLichSuBai attemptId={r.attemptId} skill={lichSuMon} ct={ct} tenHv={r.studentName} onClose={() => setLichSuMon(null)} />}
-    </div>
+    </>
+  );
+  if (!panel) return <>{than}{hopCon}</>;
+  return (
+    <>
+      <KhungPhieu panel={panel} con={!!ngan || !!hop || !!lichSuMon} hv={{ id: r.studentId, ten: r.studentName }} bai={r.kindLabel}
+        dong2={[<LopLucTest key="lop" lop={d.class} nay={d.lopHienTai} xem={d.xemLop} />, d.programme.name, lich]}>{than}</KhungPhieu>
+      <QuayLaiPanel.Provider value={{ nhan: `${r.studentName} · ${r.kindLabel}`, giu: true, onClick: dongCon }}>{hopCon}</QuayLaiPanel.Provider>
+    </>
   );
 }
 
@@ -360,7 +394,8 @@ function conLaiThuong(d: ChiTiet, homNay: string, theCase: Map<number, CaseCard>
  * MỘT DÒNG MÔN (khung "A · lớp thường"): Môn · Lịch (gốc gạch → tuần mới khi "-" dời) · Điểm (ô của bảng điểm lớp: số câu đúng / tổng, "-" = vắng,
  * sửa có lý do) + % · Trạng thái + hạn · Nhận xét có / chưa · Case · nút chính + ⋯ (+ "Lịch sử" như ⋯ ô của lưới). Bấm khoảng trống mở vùng.
  */
-function DongMon({ d, k, homNay, chiDoc, hep, luu, mo, thaoTac, caseChu, onMo, onThaoTac, onLichSu, vungCase }: {
+function DongMon({ trongPanel, d, k, homNay, chiDoc, hep, luu, mo, thaoTac, caseChu, onMo, onThaoTac, onLichSu, vungCase }: {
+  /** Phiếu tại chỗ: cột xếp dọc cạnh ô điểm, hiện luôn chữ nhận xét (như `BangKetQuaLuot`). */ trongPanel: boolean;
   d: ChiTiet; k: string; homNay: string; chiDoc: boolean; hep: boolean; luu: ReturnType<typeof useLuuThuong>;
   mo: boolean; thaoTac: { chinh: ThaoTac | null; menu: ThaoTac[] };
   /** Dòng phụ cột Case: trạng thái Case đại diện của môn (thẻ hồ sơ HV — `trangThaiV4`), cùng chữ với khối Case. */
@@ -388,21 +423,38 @@ function DongMon({ d, k, homNay, chiDoc, hep, luu, mo, thaoTac, caseChu, onMo, o
   const nhanXetDuoc = !huy && (s.nhanXetDuoc ?? canEdit);
   const mucO = chiDoc || huy ? [] : mucThaoTacO(thaoTac.menu, s, coDiem, homNay, onThaoTac, () => void luu.dau(k, false));
   /* Đợt 24b (14): `DauO` mặc định neo tuyệt đối vào ô bảng; hàng này là lưới, không neo được → đứng cạnh ô, sau ô để ô không xê dịch. */
+  const gonLich = trongPanel && coDiem && !!s.weekStart && !vang && !dongKhoiPhucVang(d.history, k, homNay)
+    && r.skillSchedule.every((x) => !x.weekStart || x.weekStart === s.weekStart);   // đã có điểm, cả bài một tuần: không lặp lịch và "Đã có điểm"
+  /* ⋯ cùng hàng Nhận xét · Case ở điện thoại; màn rộng là cột cuối (md:contents). Phiếu: cột riêng bên phải. */
+  const act = (
+    <div role="cell" aria-colindex={7} data-cot="act" className="ml-auto flex flex-wrap items-center gap-1.5 md:col-start-7 md:row-start-1 md:ml-0 md:justify-end">
+      {thaoTac.chinh && !chiDoc && (
+        <button type="button" data-chinh className="btn btn-sm btn-primary min-h-[44px] max-md:flex-1 max-md:justify-center sm:min-h-0" onClick={() => onThaoTac(thaoTac.chinh!)}>{CHU_THAO_TAC[thaoTac.chinh]}</button>
+      )}
+      {!trongPanel && !thaoTac.chinh && !chiDoc && !canEdit && !huy && (
+        <span className="text-xs text-slate-500" title={lyDoChiDoc({ required: true, luotHuy: huy })}>{t('Chỉ xem')}</span>
+      )}
+      <MenuDong nhan={t('Thao tác khác · {skillLabel}', { skillLabel: ten })} lopNut={NUT_BA_CHAM_DONG} muc={[
+        ...mucO,
+        { key: 'lich-su', nhan: t('Lịch sử'), onChon: onLichSu, keTruoc: mucO.length > 0 },
+      ]} />
+    </div>
+  );
   const dauO = <DauO lon tt={luu.o[k]} loi={luu.loi[k]} onLuuLai={() => luu.luuLai(k)} />;
   return (
     <div className={`border-t ${mo ? 'bg-white/[0.025]' : ''}`} style={{ borderColor: 'var(--line)' }}>
-      <div id={`kn-${k}`} role="row" onClick={bamDong} className={`${LUOI_MON} cursor-pointer scroll-mt-4 px-3 py-2.5`}>
-        <div role="cell" aria-colindex={1} className="min-w-0">
+      <div id={`kn-${k}`} role="row" onClick={bamDong} className={`${trongPanel ? 'mt-dong' : `${LUOI_MON} px-3`} cursor-pointer scroll-mt-4 py-2.5`}>
+        <div role="cell" aria-colindex={1} data-cot="ten" className="min-w-0">
           <button type="button" aria-expanded={mo} aria-controls={mo ? `vung-${k}` : undefined} onClick={onMo}
             className="inline-flex min-h-[44px] items-center gap-2 border-0 bg-transparent p-0 text-left text-[14px] font-bold text-slate-100 sm:min-h-0">
-            <MuiMoDong mo={mo} />{ten}
+            <MuiMoDong mo={mo} />{trongPanel ? <span>{ten}<small className="block text-[13px] font-normal leading-[18px] text-dim">{tenNguoiLam(d.nguoiLam, [k])}</small></span> : ten}
           </button>
         </div>
-        <div role="cell" aria-colindex={3} className={`justify-self-end md:col-start-3 md:row-start-1 md:justify-self-start ${luu.o[k] === 'loi' ? `rounded-md ${VIEN_LOI}` : ''}`} data-kn={k}>
+        <div role="cell" aria-colindex={3} data-cot="diem" className={`justify-self-end md:col-start-3 md:row-start-1 md:justify-self-start ${luu.o[k] === 'loi' ? `rounded-md ${VIEN_LOI}` : ''}`} data-kn={k}>
           <span className="inline-flex flex-col items-end gap-0.5 md:items-start">
             <span className="inline-flex flex-wrap items-center gap-1">
               {hep && dauO}
-              {dung && !(s.huyQuaHan && canEdit) ? <OTrong /> : (
+              {(dung && !(s.huyQuaHan && canEdit)) || (trongPanel && cell.diem === null && !cell.dau && (!canEdit || chiDoc)) ? <OTrong /> : (
                 <ODiemThuong lon={hep} tongLaySan cell={cell} tongCot={null} canEdit={canEdit && !chiDoc} tenMon={ten} tenHv={r.studentName}
                   onSave={(p, o) => luu.luu(k, p, o)} onDau={(bat, ht, mo) => luu.dau(k, bat, ht, mo)} onLoiNhap={(x) => luu.loiNhap(k, x)} />
               )}
@@ -416,7 +468,7 @@ function DongMon({ d, k, homNay, chiDoc, hep, luu, mo, thaoTac, caseChu, onMo, o
             )}
           </span>
         </div>
-        <div className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 md:contents">
+        <div data-nhom="lich" data-trong={gonLich || undefined} className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 md:contents">
           <div role="cell" aria-colindex={2} className="text-sm md:col-start-2 md:row-start-1">
             {s.weekStart ? (
               <span className="tabular-nums">
@@ -435,13 +487,13 @@ function DongMon({ d, k, homNay, chiDoc, hep, luu, mo, thaoTac, caseChu, onMo, o
             {!coDiem && !dung && !s.khongDuThi && !huy && !(canEdit && !chiDoc) && <div className="text-xs text-slate-500">{tenNguoiLam(d.nguoiLam, [k])}</div>}
           </div>
         </div>
-        <div className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm md:contents">
-          <div role="cell" aria-colindex={5} className="min-w-0 md:col-start-5 md:row-start-1">
-            {s.nhanXet ? <span className="text-slate-300">{[t('Có'), nguoiNhap].filter(Boolean).join(' · ')}</span>
+        <div data-nhom="nx" className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm md:contents">
+          <div role="cell" aria-colindex={5} data-cot="nx" data-trong={!s.nhanXet || undefined} className="min-w-0 md:col-start-5 md:row-start-1">
+            {s.nhanXet ? <span className="text-slate-300">{trongPanel ? <span className="line-clamp-2 whitespace-pre-line">{s.nhanXet}</span> : [t('Có'), nguoiNhap].filter(Boolean).join(' · ')}</span>
               /* N8: lớp thường không bắt buộc nhận xét — chữ mờ, không màu nhắc như FT (V15). */
               : coDiem ? <span className="text-slate-500">{t('Chưa nhận xét')}</span> : <span className="text-slate-500 max-md:hidden">{O_TRONG}</span>}
           </div>
-          <div role="cell" aria-colindex={6} className="min-w-0 md:col-start-6 md:row-start-1">
+          <div role="cell" aria-colindex={6} data-cot="case" data-trong={!cs.length || undefined} className="min-w-0 md:col-start-6 md:row-start-1">
             {!cs.length ? <span className="text-slate-500 max-md:hidden">{O_TRONG}</span> : (
               <span className="flex min-w-0 flex-col">
                 <b className="text-slate-100">Case {tenMonNgan(ct, k)}{cs.length > 1 && <span className="font-normal text-slate-400"> +{cs.length - 1}</span>}</b>
@@ -449,23 +501,12 @@ function DongMon({ d, k, homNay, chiDoc, hep, luu, mo, thaoTac, caseChu, onMo, o
               </span>
             )}
           </div>
-          {/* ⋯ cùng hàng Nhận xét · Case ở điện thoại; màn rộng là cột cuối (md:contents). */}
-          <div role="cell" aria-colindex={7} className="ml-auto flex flex-wrap items-center gap-1.5 md:col-start-7 md:row-start-1 md:ml-0 md:justify-end">
-            {thaoTac.chinh && !chiDoc && (
-              <button type="button" data-chinh className="btn btn-sm btn-primary min-h-[44px] max-md:flex-1 max-md:justify-center sm:min-h-0" onClick={() => onThaoTac(thaoTac.chinh!)}>{CHU_THAO_TAC[thaoTac.chinh]}</button>
-            )}
-            {!thaoTac.chinh && !chiDoc && !canEdit && !huy && (
-              <span className="text-xs text-slate-500" title={lyDoChiDoc({ required: true, luotHuy: huy })}>{t('Chỉ xem')}</span>
-            )}
-            <MenuDong nhan={t('Thao tác khác · {skillLabel}', { skillLabel: ten })} lopNut={NUT_BA_CHAM_DONG} muc={[
-              ...mucO,
-              { key: 'lich-su', nhan: t('Lịch sử'), onChon: onLichSu, keTruoc: mucO.length > 0 },
-            ]} />
-          </div>
+          {!trongPanel && act}
         </div>
+        {trongPanel && act}
       </div>
       {mo && (
-        <VungMoKn id={`vung-${k}`} caseNode={vungCase}
+        <VungMoKn doc={trongPanel} id={`vung-${k}`} caseNode={vungCase}
           nhanXet={(
             <section className="min-w-0 space-y-3">
               <h2 className="m-0 text-sm font-semibold text-slate-200">{t('Nhận xét')} {ten}</h2>

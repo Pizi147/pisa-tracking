@@ -24,12 +24,13 @@ import { useToast } from './ui/Toast.tsx';
 import { CHIP_TRON } from './ui/Nhan.tsx';
 import { KhoanhPhanTu } from './modules/huongDan/chiChoToi.tsx';
 import { MenuDong } from './ui/MenuDong.tsx';
-import { fmtDateGioVn, NAV_RONG, chiaMucThanh, chiaThanhDuoi, duongMoi, duongNhapDiemCu, moDiemLopCu, khuVucCuaDuong, khuVucHienThi, cauChanTrang, VAI_MO_TRANG, type DemYeuCau, type KhuVuc, type KhuVucMuc } from '@shared/domain/index.ts';
+import { fmtDateGioVn, NAV_RONG, chiaMucThanh, chiaThanhDuoi, duongMoi, duongNhapDiemCu, moDiemLopCu, khuVucCuaDuong, khuVucHienThi, cauChanTrang, docPhieu, VAI_MO_TRANG, type DemYeuCau, type KhuVuc, type KhuVucMuc } from '@shared/domain/index.ts';
 import { NGON_NGU, t } from '@shared/i18n/index.ts';
 /* Khoá 'Thêm' của từ điển là "Add" (thêm mới); nút gom menu là "More". */
 const THEM = NGON_NGU === 'en' ? 'More' : 'Thêm';
 import { lazyTai } from './lib/taiLaiManh.ts';
-import { napHopSan } from './ui/lazyHop.tsx';
+import { lazyHop, napHopSan } from './ui/lazyHop.tsx';
+import { DuoiPhieu, TrenNen, useViTriThat } from './lib/phieuTest.tsx';
 /* TOC-DO-2511: thanh demo (bản chính không vẽ) và trang đăng nhập (chỉ khi chưa đăng nhập) ra mảnh riêng — gói đầu của người đã đăng nhập nhẹ hơn. */
 const DemoBar = lazyTai(() => import('./modules/platform/DemoBar.tsx').then((m) => ({ default: m.DemoBar })));
 const WelcomePage = lazyTai(() => import('./modules/platform/WelcomePage.tsx'));
@@ -69,6 +70,7 @@ class BatLoiTrang extends Component<{ duong: string; children: ReactNode }, { ma
 const OverviewPage = lazyTai(() => import('./modules/worklist/OverviewPage.tsx'));
 const MockDetailPage = lazyTai(() => import('./modules/fasttrack/MockDetailPage.tsx'));
 const LuotThuongPage = lazyTai(() => import('./modules/fasttrack/LuotThuongPage.tsx'));
+const PhieuTaiCho = lazyHop(() => import('./modules/fasttrack/PhieuTaiCho.tsx').then((m) => m.PhieuTaiCho));
 const StudentsPage = lazyTai(() => import('./modules/students/StudentsPage.tsx'));
 const ClassOverviewPage = lazyTai(() => import('./modules/classes/ClassOverviewPage.tsx'));
 const StudentDetailPage = lazyTai(() => import('./modules/students/StudentDetailPage.tsx'));
@@ -296,7 +298,8 @@ function KhongCoTrang({ cau }: { cau?: string }) {
 export default function App() {
   const { session, loading, reload, doiGocNhin } = useSession();
   const toast = useToast();
-  const location = useLocation();
+  const location = useLocation();   // trang nền khi phiếu Test đang mở (`NenPhieu`)
+  const that = useViTriThat(), phieu = docPhieu(that);
   const di = useDiMenu();
   /* W1: đổi trang (rời trang nhập điểm…) → xả mọi vô hiệu đang gộp, badge / Công việc đúng ngay khi nhìn. */
   useEffect(() => { xaGop(); }, [location.pathname]);
@@ -491,7 +494,7 @@ export default function App() {
         {inLuc && <p className="m-0 mb-2 hidden text-[12px] print:block">PISA · {tieuDeKhongSo().replace(/ · PISA Tracking$/, '')} · {t('in {luc}', { luc: inLuc })} · {session.user?.fullName}</p>}
         <BatLoiTrang duong={location.pathname}>
         <Suspense fallback={<div className="p-8 max-w-4xl mx-auto"><Skeleton rows={8} /></div>}>
-        <Routes>
+        <DuoiPhieu.Provider value={!!phieu}><Routes>
           <Route path="/" element={<OverviewPage />} />
           {/* N472: trang Tutor đã bỏ — link cũ về trang đầu của vai. */}
           <Route path="/tutor/*" element={<Navigate to="/" replace />} />
@@ -524,7 +527,7 @@ export default function App() {
               element={<Suspense fallback={<Skeleton rows={6} />}><ThanhPhanDemo /></Suspense>} />
           )}
           <Route path="*" element={<KhongCoTrang />} />
-        </Routes>
+        </Routes></DuoiPhieu.Provider>
         </Suspense>
         </BatLoiTrang>
       </main>
@@ -534,6 +537,8 @@ export default function App() {
       <KhoanhPhanTu />
       {coNhacViec && mangYen && <Suspense fallback={null}><NhacViec dong={sauLam.dong as WorkItem[] | undefined} tinMoi={viecGv?.tinMoi} dem={dem} /></Suspense>}
       <ChoVuaSinh />
+      {/* N603: phiếu Test trên trang đang đứng. */}
+      {phieu && <BatLoiTrang duong={that.pathname}><TrenNen><PhieuTaiCho /></TrenNen></BatLoiTrang>}
       {/* KHUNG-LOI (A1-05): ≤ 5 nút — nhiều hơn → 4 + "Thêm". */}
       {duoi.hien.length > 0 && (
         <nav data-thanh-duoi aria-label={t('Điều hướng chính')} className="md:hidden fixed bottom-0 inset-x-0 z-30 flex border-t bg-[color:var(--surface)] print:hidden"

@@ -2379,6 +2379,15 @@ api.post('/classes/:id/ket-thuc', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return xoaKetThucLopSvc.ketThucLop(principalOf(req), pInt(req, 'id'));
 }));
+/** N602 ③: lớp đang hẹn kết thúc › Huỷ hẹn, và Hoàn tác của nó. */
+api.post('/classes/:id/huy-hen-ket-thuc', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return xoaKetThucLopSvc.huyHenKetThuc(principalOf(req), pInt(req, 'id'));
+}));
+api.post('/classes/:id/huy-hen-ket-thuc/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return xoaKetThucLopSvc.hoanTacHuyHen(principalOf(req), pInt(req, 'id'));
+}));
 /** PR-LUI-b: ⋮ Hồ sơ lớp đã kết thúc › Mở lại lớp — Quản lý của lớp hoặc Quản trị. */
 api.post('/classes/:id/mo-lai', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
