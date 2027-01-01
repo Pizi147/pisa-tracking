@@ -2,6 +2,7 @@ import { donViDem, laViecQlRieng, laViecTinhHinhLop, locNhieuNguoi, mucCuaViec, 
 import { laCuaDong, laViecChamCheo } from './gopViec.ts';
 import { mucHan, type MucHan } from './hienThiNgay.ts';
 import { t } from '../i18n/index.ts';
+import { tenHop } from './sos.ts';
 
 /**
  * NHẸ HƠN PR-3 (Tổng quan "Hôm nay có gì bất thường?", mockup v23 `tong-quan.html`): mọi số Giáo viên / Lớp cần chú ý / Cần xử lý lọc từ `dong` của
@@ -38,11 +39,13 @@ export const duongNguoiQuaHan = (id: number, vai: readonly string[] | null | und
 /** Loại ở Tổng quan = mục của Công việc (`mucCuaViec`), riêng việc chấm (Chấm Test, Speaking chung) gộp "chấm" (mockup "3 chấm · 2 Case");
  *  N427: việc ở Khác hoặc mục tự thêm đếm chung một ô mang tên hạng mục lớn ("2 Vận hành"). */
 export const loaiTq = (it: Parameters<typeof mucCuaViec>[0]): string => {
-  const m = mucCuaViec(it);
+  const m = mucCuaViec(it), g = (it as { group: string }).group;
+  /* Đợt 79b: họp SOS đứng tên riêng như dòng việc ở Công việc ("Kết quả meeting với HV"), không gom vào "Phối hợp SOS". */
+  if (m === 'phoi-hop' && (g === 'meeting_xep_lich' || g === 'meeting_ket_qua')) return g;
   return m === 'cham-test' || m === 'cham-cheo' ? 'cham' : /^(?:khac|nhom:)/.test(m) ? tabCuaViec(it) : m;
 };
 export const nhanLoaiTq = (k: string): string =>
-  (k === 'cham' ? t('chấm') : k === 'bao-ph-test' ? t('Trao đổi với PH') : nhanMucCv(k) !== k ? nhanMucCv(k) : nhanTabCv(k));
+  (k === 'meeting_xep_lich' ? tenHop('xep_lich', false) : k === 'meeting_ket_qua' ? tenHop('ket_qua', false) : k === 'cham' ? t('chấm') : k === 'bao-ph-test' ? t('Trao đổi với PH') : nhanMucCv(k) !== k ? nhanMucCv(k) : nhanTabCv(k));
 
 export type NhomGv<T> = { ownerId: number | null; owner: string | null; viec: T[]; loai: [string, number][] };
 /** Gom theo người phụ trách: nhiều việc trước (kể cả nhóm chưa ai giữ, N585 ý 9), bằng nhau thì người có việc hạn sớm hơn; loại nhiều trước; việc trong nhóm hạn sớm nhất trước. */

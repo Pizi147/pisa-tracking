@@ -20,6 +20,7 @@ import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useCnLamHead } from '../../ui/chiNhanhMacDinh.ts';
 import { O_TRONG, tiSo,
   chuaCoPhuongAn, laViec, mucHan, ngay, phamViChoDuyet, tenMonNgan, tuanLich, loaiTq, maTranLop, nhanLoaiTq, duongNguoiQuaHan, nhanVaiNguoi, nhomTheoGv, quaHanCuaGv, locCongViecCua, CHUONG_TRINH_LABEL, type BuocThieu, type CotLop, type HangLop, type KhoaChip, type TheYeuCauDto,
+  chuNhanSos,
 } from '@shared/domain/index.ts';
 import { dich, donViHv, t } from '@shared/i18n/index.ts';
 import { lamTaiCho } from '../congViec/lamTaiCho.ts';
@@ -424,7 +425,7 @@ function useHop(phamVi: string, co: boolean) {
 
 /** Ô SOS: "2 SOS 3 · 9 SOS 2 · Lớp thường" — K1-06: ghi chương trình của công tắc Tình hình (ô đổi theo công tắc). */
 const phuSos = (d: TongQuanV5Data, s2: number, s3: number) =>
-  s2 + s3 ? [s3 ? `${s3} SOS 3` : null, s2 ? `${s2} SOS 2` : null, CHUONG_TRINH_LABEL[d.ct]].filter(Boolean).join(' · ') : undefined;
+  s2 + s3 ? [s3 ? `${s3} ${chuNhanSos(3)}` : null, s2 ? `${s2} ${chuNhanSos(2)}` : null, CHUONG_TRINH_LABEL[d.ct]].filter(Boolean).join(' · ') : undefined;
 const nguonSosTong = (d: TongQuanV5Data) => `/tong-quan/chi-nhanh/sos23?${thamSoTq(d.branchId, d.ct)}&tong=1`;
 
 /**
@@ -592,7 +593,7 @@ function KhoiHvChuY({ d, xemHet }: { d: TongQuanV5Data; xemHet: string }) {
   return (
     <Card bodyClass="p-0" title={<span className="inline-flex flex-wrap items-baseline gap-2">{t('HV cần chú ý')}{n > 0 && <span className="text-[13px] font-medium tabular-nums text-dim">
       {[t('{n} HV', { n }), em.data?.chuaPa ? t('{n} SOS 3 chưa có phương án', { n: em.data.chuaPa }) : null].filter(Boolean).join(' · ')}</span>}</span>}
-      action={n > 0 ? <Link to={xemHet} className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[color:var(--accent)] sm:min-h-0 di-trang">{t('Xem hết')} ›</Link> : undefined}>
+      action={n > 0 ? <Link to={xemHet} className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[color:var(--accent)] sm:min-h-0 di-trang">{t('Xem tất cả')} ›</Link> : undefined}>
       {!n ? <p className="m-0 px-4 py-6 text-sm text-dim">{t('Không HV nào ở SOS 2 hoặc SOS 3.')}</p>
         : em.error ? <ErrorState message={em.error.message} onRetry={em.reload} /> : !em.data ? <Skeleton rows={3} className="p-4" /> : (
           <Bang ten={t('HV cần chú ý')} khung={false} cot={COT_EM} hang={em.data.rows} khoa={(r) => r.id}

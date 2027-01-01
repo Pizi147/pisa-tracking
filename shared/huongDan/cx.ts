@@ -83,7 +83,7 @@ const HD_CX_DAY: HuongDan = {
       dangO: { cau: 'Ba ô số, HV cần chú ý, Meeting chờ kết quả và Tình hình của chi nhánh đang chọn (mặc định tất cả).', sau: { chu: 'Danh sách học sinh', duong: HV } },
       khongLam: [...KHONG],
       muc: [
-        { id: 'cx-tq-so', ten: 'HV cần chú ý · Tình hình', buoc: ['<b>HV cần chú ý</b>: tối đa 8 HV SOS 2–3, đang thiếu bước nào, ai phải làm; <b>Xem hết ›</b> mở cả danh sách.', '<b>Meeting chờ kết quả</b>: số buổi của từng người giữ; bấm dòng mở các buổi đó.', '<b>Tình hình</b>: Đạt MT · SOS 1 · 2 · 3 · Thi tháng này · Đạt Target thi thật; bấm số mở danh sách.'] },
+        { id: 'cx-tq-so', ten: 'HV cần chú ý · Tình hình', buoc: ['<b>HV cần chú ý</b>: tối đa 8 HV SOS 2–3, đang thiếu bước nào, ai phải làm; <b>Xem tất cả ›</b> mở cả danh sách.', '<b>Meeting chờ kết quả</b>: số buổi của từng người giữ; bấm dòng mở các buổi đó.', '<b>Tình hình</b>: Đạt MT · SOS 1 · 2 · 3 · Thi tháng này · Đạt Target thi thật; bấm số mở danh sách.'] },
         { id: 'cx-tq-dau', ten: 'Đầu trang', buoc: ['Link <b>Lịch thi ›</b> · <b>Báo cáo ›</b> (mở tab <b>Chi nhánh</b> của Phân tích).', 'Chuông: tin việc của bạn; tab <b>Đang theo dõi</b> trong chuông cho việc bạn theo dõi.'] },
       ],
     },

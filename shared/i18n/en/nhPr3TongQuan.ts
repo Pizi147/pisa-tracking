@@ -20,7 +20,6 @@ export const EN_NH_PR3_TONG_QUAN = {
   'Thêm {n} loại': '{n} more types',
   'Việc quá hạn của từng người — cùng danh sách Công việc "Của GV" (dòng quá hạn, không tính bài S chấm chéo). Loại = mục của Công việc.':
     'Overdue work per person — the same list as Work "Teachers\'" (overdue rows, cross-marked Speaking excluded). Type = the Work section.',
-  'Xem hết': 'See all',
   'bài · {n} lớp': 'tests · {n} classes',
   'chấm': 'marking',
   'gần nhất': 'earliest',

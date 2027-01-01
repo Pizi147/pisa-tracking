@@ -6,6 +6,7 @@
  * Chỉ nhận chuỗi ISO `yyyy-mm-dd` (không giờ, không múi giờ — máy chủ đã quy về ngày trước khi gọi).
  */
 import { outcomeLabelFor } from './cases.ts';
+import { chuNhanSos } from './chipSos.ts';
 import { tuanHocFt, tuanLich } from './hienThiNgay.ts';
 import { tenMonNgan, nhanBaiThuong, ATTEMPT_KIND_NGAN } from './normal.ts';
 import { boTroKhiLen, nhanGoiY, type BoTroMienPhi, type GoiYCuoiKhoa } from './cuoiKhoa.ts';
@@ -430,9 +431,9 @@ export function nhanGhim(a: {
       return { chu: t('{mt} · {band} · Đạt', { mt, band }), gon: `${so} ${band}`, day: ghep(mt, tuan, overall, t('Đạt kỳ vọng')), mau, hai: [so, band] };
     }
     const ky = (a.kyNangChuaDat ?? []).map((k) => (ASSESSED_SKILL_LABEL as Record<string, string>)[k] ?? k);
-    const sos = `SOS ${a.sosLevel}`;
+    const sos = `SOS ${a.sosLevel}`;   // trong câu (`day`) giữ chữ "SOS"; nhãn điểm ghi "S2"
     return {
-      chu: `${mt} · ${band} · ${sos}`, gon: `${so} ${band}`,
+      chu: `${mt} · ${band} · ${chuNhanSos(a.sosLevel)}`, gon: `${so} ${band}`,
       day: ghep(mt, tuan, overall, ky.length ? t('{sos} — {ky} dưới kỳ vọng', { sos, ky: ky.join(', ') }) : sos), mau, hai: [so, band],
     };
   }

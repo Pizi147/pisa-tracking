@@ -409,7 +409,7 @@ function HoSoHv() {
   const nhomPhu = !laCu && homNay && <>
     {cy && <NhomSosPa attempts={data.attempts} homNay={homNay} ratio={!!cy.ratio} bang={khongXemCase ? null : skillRows} onCase={(caseId, paId) => moCase(caseId, { paId })}
       onSos={moSos} />}
-    {yt && <NhomYThuc bac={bacYt} wl={!!bacYt?.startsWith('WL')} duKien={duKien} cho={choXl} onMo={() => setTab('y-thuc')} />}
+    {yt && <NhomYThuc bac={bacYt} duKien={duKien} cho={choXl} onMo={() => setTab('y-thuc')} />}
   </>;
   const nhanTab = (k: HoSoTab) => (k === 'tinh-hinh' && !xemYt ? (cy?.ratio ? t('Phối hợp') : t('Phối hợp SOS')) : HO_SO_TAB_LABEL[k]);   // N63 ⑤
   const soCho = soTabYThuc(yt, homNay ?? '');

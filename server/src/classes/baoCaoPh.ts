@@ -678,7 +678,7 @@ export function trangBaoCaoPh(p: Principal, classId: number, dotMa?: string | nu
   /* N281: `hanGoc` = hạn tính khi đợt đã sửa hạn (web: "Về mặc định"). */
   const dsDot = ds.map((x) => ({ ma: x.ma, nhan: nhanDotBc(x, homNay), mo: x.mo, han: x.han, hanGoc: x.hanGoc ?? null, them: x.loai === 'them', ten: x.ten ?? null }));
   /* BC-DOT-QL: đợt đã bỏ chỉ QL / Admin thấy (để Khôi phục); chọn đúng một đợt bỏ → không bảng, chỉ thẻ "Không báo cáo". */
-  const dsBo = q.quyetDot ? daBo.map((x) => ({ ma: x.ma, nhan: nhanDotBc(x, homNay) })) : [];
+  const dsBo = q.quyetDot ? daBo.map((x) => ({ ma: x.ma, nhan: nhanDotBc(x, homNay), mo: x.mo })) : [];
   /* LG-2: đợt thêm chưa tới ngày mở — mọi người xem lớp đều thấy "sắp mở {ngày}"; QL / Admin sửa / xoá. `id` = dòng `bao_cao_ph_dot`. */
   const dsSapMo = sapMo.map((x) => ({ ma: x.ma, id: Number(x.ma.slice(5)), nhan: nhanDotBc(x, homNay), ten: x.ten ?? null, mo: x.mo, han: x.han }));
   /* Đợt 50a: chương trình không có mẫu sẵn → gửi kèm bộ phần (web không tự dựng được). */

@@ -112,7 +112,7 @@ export function docLoc(p: Principal, f: FilterHieuQuaPa) {
 }
 
 const NHAN_QUY_CHE: Record<string, string> = {
-  'qc:sos1': 'SOS 1', 'qc:sos2': 'SOS 2', 'qc:sos3': 'SOS 3',
+  'qc:sos1': 'S1', 'qc:sos2': 'S2', 'qc:sos3': 'S3',
   'qc:gk': 'Bổ trợ Progress Test', 'qc:mt': 'Bổ trợ sau Final Test', 'qc:khac': 'PA theo quy chế khác',
 };
 const THU_TU_QUY_CHE = Object.keys(NHAN_QUY_CHE);

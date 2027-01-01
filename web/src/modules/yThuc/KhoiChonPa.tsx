@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { INTERVENTION_KIND_LABEL, chuKhoangPa, coNguoiDay, tenKhac, type LuaChonPa } from '@shared/domain/index.ts';
+import { INTERVENTION_KIND_LABEL, chuKhoangPa, chuNhanSos, coNguoiDay, tenKhac, type LuaChonPa } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { fmtBand } from '../../lib/format.ts';
 
@@ -34,7 +34,7 @@ const cuMoi = (cu: string | null, moi: string, phu: string | null) => (
 /** Dòng SOS · Điểm · Quy chế của Case (nhãn, giá trị). */
 export function dongSosMoi(cp: DlChonPa, loai: string, ngan: (d: string) => string): [string, ReactNode][] {
   const luot = (mt: number | null, x: string | null) => (mt != null && x ? `MT${mt} ${x}` : null);
-  const sos = (n: number | null) => (n ? `SOS ${n}` : null);
+  const sos = (n: number | null) => (n ? chuNhanSos(n) : null);
   const moi = luot(cp.mtMoi, sos(cp.sosMoi)), diem = luot(cp.mtMoi, cp.diemMoi != null ? fmtBand(cp.diemMoi) : null);
   const ds = (x: string[]) => x.map((k) => dich(k)).join(', ');
   const phu = [cp.suaDiem ? t('sửa điểm {ngay}', { ngay: ngan(cp.suaDiem) }) : null, cp.themKyNang.length ? t('thêm {kn}', { kn: ds(cp.themKyNang) }) : null,

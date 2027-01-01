@@ -8,9 +8,12 @@ export type LenhO = { a: number; b: number; chu: string };
 
 const dem = (v: string, c: string) => v.split(c).length - 1;
 /** Câu do dòng này chèn còn trong ô (xoá tay, Ctrl + Z thì hết; làm lại thì có). */
-export const conChen = (v: string, x: DaChen | undefined, chen: string): boolean => !!x && x.chen === chen && dem(v, chen) > x.truoc;
+export const conChen = (v: string, x: DaChen | undefined, chen: string): boolean => !!x && x.chen === coCham(chen) && dem(v, x.chen) > x.truoc;
+/** Đợt 79b: câu tham khảo thiếu dấu kết câu thì chèn kèm dấu chấm, để không dính vào câu sau. */
+const coCham = (c: string) => (/[.!?…]["'”’)\]]*\s*$/.test(c) ? c : `${c.trimEnd()}.`);
 
-export function lenhChen(v: string, p: number, chen: string): LenhO & { nho: DaChen } {
+export function lenhChen(v: string, p: number, cau: string): LenhO & { nho: DaChen } {
+  const chen = coCham(cau);
   const dau = p && !/\s/.test(v[p - 1]) ? ' ' : '', cuoi = p < v.length && !/\s/.test(v[p]) ? ' ' : '';
   return { a: p, b: p, chu: dau + chen + cuoi, nho: { p: p + dau.length, truoc: dem(v, chen), chen } };
 }

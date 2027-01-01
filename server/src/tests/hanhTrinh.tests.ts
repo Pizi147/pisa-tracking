@@ -215,7 +215,7 @@ export async function runHanhTrinhTests(t: YThucTestKit) {
     const mt1 = d.nhanGhim({ cheDo: 'ielts', attemptNo: 1, kind: 'mock', overall: 5.5, sosLevel: 0, soDat: null, soYeuCau: 4, soCoDiem: 4 });
     assert(mt1.chu.startsWith('MT1 · 5.5') && mt1.mau === 'dat', `MT đạt: ${JSON.stringify(mt1)}`);
     const mt2 = d.nhanGhim({ cheDo: 'ielts', attemptNo: 2, kind: 'mock', overall: 6, sosLevel: 1, soDat: null, soYeuCau: 4, soCoDiem: 4 });
-    assert(mt2.chu === 'MT2 · 6.0 · SOS 1' && mt2.mau === 'sos1', `MT có SOS: ${JSON.stringify(mt2)}`);
+    assert(mt2.chu === 'MT2 · 6.0 · S1' && mt2.mau === 'sos1', `MT có SOS: ${JSON.stringify(mt2)}`);
     const mt3 = d.nhanGhim({ cheDo: 'ielts', attemptNo: 3, kind: 'mock', overall: null, sosLevel: null, soDat: null, soYeuCau: 4, soCoDiem: 2 });
     assert(mt3.chu === 'MT3 · đang chấm' && mt3.mau === 'tam', `MT đang chấm: ${JSON.stringify(mt3)}`);
     const mt4 = d.nhanGhim({ cheDo: 'ielts', attemptNo: 4, kind: 'mock', overall: null, sosLevel: null, soDat: null, soYeuCau: 4, soCoDiem: 0 });
@@ -299,7 +299,7 @@ export async function runHanhTrinhTests(t: YThucTestKit) {
     const base = { cheDo: 'ielts' as const, attemptNo: 1, kind: 'mock', overall: 5.5, soDat: null, soYeuCau: 4, soCoDiem: 4 };
     assert(d.nhanGhim({ ...base, sosLevel: 0 }).mau === 'dat', 'sos 0 → dat');
     const s1 = d.nhanGhim({ ...base, sosLevel: 1, tuan: '2026-07-06', kyNangChuaDat: ['reading'] });
-    assert(s1.mau === 'sos1' && s1.chu === 'MT1 · 5.5 · SOS 1' && s1.gon === 'MT1 5.5', `SOS 1: ${JSON.stringify(s1)}`);
+    assert(s1.mau === 'sos1' && s1.chu === 'MT1 · 5.5 · S1' && s1.gon === 'MT1 5.5', `SOS 1: ${JSON.stringify(s1)}`);
     assert(s1.day.includes('Reading dưới kỳ vọng') && s1.day.includes('W2 JUL') && s1.day.includes('Overall 5.5'), `Tooltip: ${s1.day}`);
     assert(d.nhanGhim({ ...base, sosLevel: 2 }).mau === 'sos2' && d.nhanGhim({ ...base, sosLevel: 3 }).mau === 'sos3', 'sos 2 / 3');
     assert(d.nhanGhim({ ...base, sosLevel: null, soCoDiem: 2 }).mau === 'tam', 'Thiếu điểm → tam');

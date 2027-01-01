@@ -1,5 +1,5 @@
 import { useContext, useState } from 'react';
-import { tuanLich } from '@shared/domain/index.ts';
+import { chuNhanSos, tuanLich } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { DiemLuot } from '../../ui/ChuDinhDang.tsx';
 import { LichSuGap } from '../../ui/LichSuThayDoi.tsx';
@@ -36,7 +36,7 @@ export function SosTruoc({ truoc: x }: { truoc: NonNullable<ChaSos['truoc']> }) 
   const [mo, setMo] = useState(false);
   const { homNay } = useNgayNghiepVu();
   return (
-    <LichSuGap muc so={null} tieuDe={t('SOS trước')} phu={[x.sos ? `SOS ${x.sos}` : null, `MT${x.mt}`, x.tuan && homNay ? tuanLich(x.tuan, homNay) : null].filter(Boolean).join(' · ')} onMo={setMo}>
+    <LichSuGap muc so={null} tieuDe={t('SOS trước')} phu={[x.sos ? chuNhanSos(x.sos) : null, `MT${x.mt}`, x.tuan && homNay ? tuanLich(x.tuan, homNay) : null].filter(Boolean).join(' · ')} onMo={setMo}>
       {mo && <DiemLuot.Provider value={null}><TuyenTaiHs loai="phoi_hop" khoa={String(x.attemptId)} /></DiemLuot.Provider>}
     </LichSuGap>
   );
