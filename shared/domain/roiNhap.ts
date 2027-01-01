@@ -7,13 +7,16 @@
  *     Ở lại → không làm gì (trả `false`); Bỏ nháp → làm, điều hướng của chính việc đó không bị giữ lần nữa.
  */
 import type { KieuDi } from './quayLai.ts';
+import { viTriNen } from './phieuTest.ts';
 
-type Url = { pathname: string; search: string };
+type Url = { pathname: string; search: string; state?: any };
 export type NguonNhap = {
   moTa: string;
   conTrong: (tu: Url, den: Url, kieu: KieuDi) => boolean;
   /** Panel tự hỏi bằng hộp của nó (`KhungPanel`): `di` = bỏ chữ, đi tiếp; `o` = ở lại. Không có thì bộ chặn vẽ hộp chung với `moTa`. */
   hoi?: (di: () => void, o: () => void) => void;
+  /** Chữ nằm trong phiếu Test (N603): mất khi đóng phiếu, đổi HV. Không có cờ = chữ của trang nền: mở, đóng phiếu thì chữ còn nguyên, không hỏi. */
+  trongPhieu?: boolean;
 };
 
 export function taoKhoRoiNhap() {
@@ -26,7 +29,10 @@ export function taoKhoRoiNhap() {
   const sauCung = () => [...nguon.values()].pop() ?? null;
   return {
     dat(id: string, n: NguonNhap | null) { if (n) nguon.set(id, n); else nguon.delete(id); bao(); },
-    giu(tu: Url, den: Url, kieu: KieuDi = 'PUSH'): NguonNhap | null { return qua ? null : [...nguon.values()].reverse().find((n) => !n.conTrong(tu, den, kieu)) ?? null; },
+    giu(tu: Url, den: Url, kieu: KieuDi = 'PUSH'): NguonNhap | null {
+      const a = viTriNen(tu), b = viTriNen(den), cungNen = (a !== tu || b !== den) && a.pathname === b.pathname && a.search === b.search;
+      return qua ? null : [...nguon.values()].reverse().find((n) => !(n.trongPhieu ? n.conTrong(tu, den, kieu) : cungNen || n.conTrong(a, b, kieu))) ?? null;
+    },
     async xin(viec: () => Promise<unknown>): Promise<boolean> {
       const n = sauCung();
       if (n && !(await new Promise<boolean>((tra) => { cho = { nguon: n, tra }; bao(); }))) return false;

@@ -1,8 +1,9 @@
+import { moDomGia } from './domGia.ts';
+
 /** PHÉP KIỂM ĐỢT 83d: Huỷ hẹn kết thúc lớp (N602 ③) · phiếu tại chỗ cho mọi loại Test (N603). */
 export async function runPrDot83dTests(t: any) {
   const { check, checkAsync, assert, conn, P, TODAY, addDays } = t;
   console.log('\nĐợt 83d · phiếu Test tại chỗ, Huỷ hẹn kết thúc lớp');
-  void checkAsync; void addDays;
   const xk: any = await import('../classes/xoaKetThucLop.ts'), { xoaNho, voiXacNhan }: any = await import('../platform/nguCanhRequest.ts');
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const thu = (fn: () => void) => { conn.exec('BEGIN IMMEDIATE'); xoaNho(); try { fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -49,4 +50,70 @@ export async function runPrDot83dTests(t: any) {
     lam(() => xk.ketThucLop(P.admin, lop.id));
     assert(ma(() => lam(() => xk.hoanTacHuyHen(P.admin, lop.id))) === 409, 'đã hẹn lại mà vẫn hoàn tác');
   }));
+
+  /* ------------------------------------------------------------ Phiếu Test tại chỗ */
+  const d: any = await import('../../../shared/domain/index.ts');
+  const vt = (pathname: string, search = '', state: unknown = null, key = 'k') => ({ pathname, search, hash: '', state, key });
+  check('83d-4 · link Test: trang đang đứng thành nền; đổi HV, đổi bài giữ nền; mở thẳng không có nền; nền đổi ô lọc thì phiếu đứng yên', () => {
+    const nen = vt('/hoc-vien/lop/7', '?tab=mock-test'), ds = { loai: 'luot', ids: [1, 2], nhan: 'X' };
+    const mo = d.dichPhieu(nen, { pathname: '/mock-test/1' }, { state: { ds } });
+    assert(mo.den === null && mo.o.state.ds === ds && mo.o.state.phieu.nen === nen && mo.o.state.phieu.sau === 1, `mở: ${JSON.stringify(mo)}`);
+    const o1 = vt('/mock-test/1', '', mo.o.state);
+    assert(d.docPhieu(o1).nen === nen && !d.docPhieu(vt('/hoc-vien', '', mo.o.state)), 'đọc nền');
+    const thay = d.dichPhieu(o1, { pathname: '/luot-test/2' }, { replace: true, state: { ds } }), them = d.dichPhieu(o1, { pathname: '/luot-test/2' });
+    assert(thay.o.state.phieu.sau === 1 && thay.o.state.phieu.nen === nen && them.o.state.phieu.sau === 2, 'phiếu sang phiếu');
+    assert(d.dichPhieu(o1, { pathname: '/luot-test/1' }, { replace: true }).o.state.ds === ds, 'tự đổi loại bài (404) mất danh sách HV');
+    assert(d.dichPhieu(vt('/mock-test/1'), { pathname: '/mock-test/2' }, { replace: true }) === null, 'trang mở thẳng vẫn là trang');
+    const loc = d.dichPhieu(o1, { pathname: '/hoc-vien/lop/7', search: '?tab=sos' }, { replace: true });
+    assert(loc.den.pathname === '/mock-test/1' && loc.o.replace && loc.o.state.phieu.nen.search === '?tab=sos' && loc.o.state.ds === ds, 'nền đổi ô lọc');
+    assert(d.dichPhieu(o1, { pathname: '/hoc-vien/9' }) === null, 'sang trang khác thì đi thật');
+  });
+  check('83d-5 · chữ gõ dở: của trang nền không bị hỏi khi mở, đóng phiếu; rời trang nền thì hỏi; của phiếu thì hỏi khi đóng, đổi HV', () => {
+    const nen = vt('/hoc-vien/lop/7'), ph = (n: number) => vt(`/mock-test/${n}`, '', { phieu: { nen, sau: 1 } });
+    const cua = (trongPhieu?: boolean) => { const k = d.taoKhoRoiNhap(); k.dat('a', { moTa: 'x', trongPhieu, conTrong: (a: any, b: any) => a.pathname === b.pathname }); return (a: any, b: any, kieu = 'PUSH') => !!k.giu(a, b, kieu); };
+    const n = cua(), p = cua(true);
+    assert(!n(nen, ph(1)) && !n(ph(1), ph(2)) && !n(ph(1), nen, 'POP'), 'nền: mở, đổi, đóng phiếu không hỏi');
+    assert(n(ph(1), vt('/hoc-vien')) && n(nen, vt('/hoc-vien')) && n(nen, vt('/mock-test/1')), 'nền: rời trang thì hỏi');
+    assert(p(ph(1), nen, 'POP') && p(ph(1), ph(2), 'REPLACE') && !p(ph(1), ph(1)), 'phiếu: đóng, đổi HV thì hỏi');
+  });
+  await checkAsync('83d-6 · React thật: mở phiếu trang nền không dựng lại, panel nền ẩn mà giữ chữ; đóng về đúng chỗ, giữ ô lọc vừa đổi; panel trong phiếu không đóng panel nền', async () => {
+    const g = await moDomGia(`
+      import { RouterProvider, createMemoryRouter, useLocation, useNavigate, Link, Routes, Route, useSearchParams } from 'react-router-dom';
+      import { useEffect, useState } from 'react';
+      import { NenPhieu, DuoiPhieu, TrenNen, useViTriThat, ganPhieu } from './lib/phieuTest.tsx';
+      import { KhungPanel, tenPanelDangMo } from './ui/KhungPanel.tsx';
+      import { docPhieu } from '@shared/domain/index.ts';
+      export const dem = { gan: 0, go: 0, doi: 0, dong: 0 };
+      function Nen() {
+        const v = useLocation(), [chu, setChu] = useState(''), [, setP] = useSearchParams();
+        useEffect(() => { dem.gan++; return () => { dem.go++; }; }, []);
+        useEffect(() => { dem.doi++; }, [v]);
+        return <><p id="nen">{v.pathname + v.search}</p><button onClick={() => setP({ loc: 'moi' }, { replace: true })}>Lọc nền</button>
+          <KhungPanel tieuDe="Panel nền" onDong={() => { dem.dong++; }} chan={{}}><textarea id="go" value={chu} onChange={(e) => setChu(e.target.value)} /><Link id="mo" to="/mock-test/1">MT1</Link></KhungPanel></>;
+      }
+      function Phieu() {
+        const v = useLocation(), navigate = useNavigate(), [ten] = useState(tenPanelDangMo), [con, setCon] = useState(false);
+        return <><p id="phieu">{v.pathname}|{ten}</p><KhungPanel tieuDe="Phiếu" onDong={() => navigate(-docPhieu(v).sau)} chan={{}}><button onClick={() => navigate('/luot-test/2', { replace: true })}>HV sau</button><button onClick={() => setCon(true)}>Mở Case</button></KhungPanel>
+          {con && <KhungPanel tieuDe="Case" onDong={() => setCon(false)} chan={{}}>…</KhungPanel>}</>;
+      }
+      function Goc() { const that = useViTriThat(), p = !!docPhieu(that); return <><DuoiPhieu.Provider value={p}><Routes><Route path="/hoc-vien/lop/:id" element={<Nen />} /><Route path="*" element={<p>khác</p>} /></Routes></DuoiPhieu.Provider>{p && <TrenNen><Phieu /></TrenNen>}</>; }
+      export const router = ganPhieu(createMemoryRouter([{ path: '*', element: <NenPhieu><Goc /></NenPhieu> }], { initialEntries: ['/hoc-vien/lop/7?tab=x'] }));
+      export const App = () => <RouterProvider router={router} />;`);
+    const { m, doc } = g, goc = m.createRoot(doc.body.appendChild(doc.createElement('div'))), chu = (c: string) => g.go1(c)?.textContent, an = (c: string) => !!g.go1(c)?.closest('.hidden');
+    goc.render(m.R.createElement(m.App)); await g.yen();
+    await g.go(g.go1('[id="go"]'), 'dở dang');
+    assert(!an('[id="go"]'), 'panel nền phải hiện trước khi mở phiếu');
+    await m.router.navigate('/mock-test/1'); await g.yen();
+    assert(chu('[id="nen"]') === '/hoc-vien/lop/7?tab=x' && chu('[id="phieu"]') === '/mock-test/1|Panel nền', `mở phiếu: ${chu('[id="nen"]')} ${chu('[id="phieu"]')}`);
+    assert(an('[id="go"]') && g.go1('[id="go"]').value === 'dở dang' && m.dem.dong === 0, 'panel nền: ẩn, không đóng, giữ chữ');
+    await g.bam('Mở Case'); assert(m.dem.dong === 0, 'khung mở trong phiếu đóng panel nền');
+    await g.bam('HV sau'); assert(chu('[id="phieu"]')!.startsWith('/luot-test/2'), 'đổi HV');
+    assert(m.dem.gan === 1 && m.dem.go === 0 && m.dem.doi === 1, `nền dựng lại hoặc thấy đổi trang: ${JSON.stringify(m.dem)}`);
+    await g.bam('Lọc nền'); assert(chu('[id="nen"]') === '/hoc-vien/lop/7?loc=moi' && chu('[id="phieu"]')!.startsWith('/luot-test/2'), `lọc nền lúc phiếu mở: ${chu('[id="nen"]')}`);
+    await m.router.navigate(-1); await g.yen(10);
+    const v = m.router.state.location;
+    assert(!g.go1('[id="phieu"]') && v.pathname + v.search === '/hoc-vien/lop/7?loc=moi' && chu('[id="nen"]') === '/hoc-vien/lop/7?loc=moi', `đóng: ${v.pathname}${v.search}`);
+    assert(!an('[id="go"]') && g.go1('[id="go"]').value === 'dở dang' && m.dem.gan === 1 && m.dem.go === 0, 'đóng phiếu: panel nền về nguyên');
+    goc.unmount();
+  });
 }

@@ -150,8 +150,10 @@ export async function runPrDot42b1Tests(t: any) {
     const p = doc('web/src/modules/fasttrack/PhieuMt.tsx'), tr = doc('web/src/modules/fasttrack/MockDetailPage.tsx');
     assert(!/useParams|useSearchParams|useLocation/.test(p) && /<PhieuMt /.test(tr) && /docKnMock\(thamSo\.get\('kn'\)\)/.test(tr) && tr.length < 3000, 'trang phải gọn, thân ở PhieuMt');
     for (const k of ['doi-lich', 'doi-han', 'dua-lai', 'khoi-phuc-kq', 'khoi-phuc-luot', 'xoa']) assert(p.includes(`key: '${k}'`), `mất mục ${k}`);
-    for (const f of ['BangMockTest', 'BangHoSoLop']) assert(/<PanelPhieuMt /.test(doc(`web/src/modules/classes/${f}.tsx`)), `${f} chưa mở phiếu tại chỗ`);
-    assert(/longTrong an=\{!!con\}/.test(p) && /<QuayLaiPanel\.Provider/.test(p), 'hộp con phải thay ruột phiếu');
-    assert(/<div key=\{d\.id\}/.test(p) && /boChuRoi\(panel!\.sau!\)/.test(p) && /useBaoDangSua\(tt === 'loi' \|\| tt === 'dai' \|\| !!cm\.trung\)/.test(doc('web/src/modules/fasttrack/NhanXet.tsx')), 'sang HV khác: chữ chưa lưu phải hỏi, không nằm lại ở ô của HV kia');
+    /* N603 (83d): link Test nào trong app cũng mở phiếu trên trang đang đứng (`lib/phieuTest.tsx`), không còn panel riêng ở từng bảng. */
+    for (const f of ['BangMockTest', 'BangHoSoLop']) assert(/<Link to=\{duongDotTest\(\{ id: \w+\.id[^>]*state=\{\{ ds/.test(doc(`web/src/modules/classes/${f}.tsx`)), `${f} chưa mở phiếu tại chỗ`);
+    const k = doc('web/src/modules/fasttrack/KhungPhieu.tsx');
+    assert(/<KhungPhieu panel=\{panel!\} con=\{con\}/.test(p) && /longTrong an=\{con\}/.test(k) && /<QuayLaiPanel\.Provider/.test(p), 'hộp con phải thay ruột phiếu');
+    assert(/<div key=\{d\.id\}/.test(p) && /boChuRoi\(panel\.sau!\)/.test(k) && /useBaoDangSua\(tt === 'loi' \|\| tt === 'dai' \|\| !!cm\.trung\)/.test(doc('web/src/modules/fasttrack/NhanXet.tsx')), 'sang HV khác: chữ chưa lưu phải hỏi, không nằm lại ở ô của HV kia');
   });
 }

@@ -2,7 +2,7 @@ import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { cuonOnDinh } from '../../lib/cuonOnDinh.ts';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useChongVe, useVe } from '../../lib/quayLai.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { api, invalidate } from '../../lib/api.ts';
@@ -16,6 +16,7 @@ import { DauKetQua, lopKq } from '../../ui/BieuTuong.tsx';
 import { MenuDong, NUT_BA_CHAM_DAU, type MucMenu } from '../../ui/MenuDong.tsx';
 import { OMenuChon } from '../../ui/Filters.tsx';
 import { KhungPanel, QuayLaiPanel, Truong, boChuRoi } from '../../ui/KhungPanel.tsx';
+import { KhungPhieu, type PanelPhieu } from './KhungPhieu.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { TheYeuCau } from '../duyet/TheYeuCau.tsx';
 import { guiHuyDiem } from '../cham/huyDiem.ts';
@@ -155,8 +156,6 @@ type DotCuaHv = {
 };
 
 /** Phiếu mở tại chỗ (hồ sơ Lớp): tên dùng khi lượt chưa tải xong, đường đóng, HV trước / sau trong danh sách đang xem. */
-type PanelPhieu = { ten: string; viTri: number; tong: number; truoc: (() => void) | null; sau: (() => void) | null; onDong: () => void; /** Thao tác ngoài ô điểm (lịch, Case, khôi phục) xong — nơi mở tải lại bảng. */ onDoi: () => void };
-
 /**
  * Lưới một dòng kỹ năng của bảng kết quả (khung M4-A): Kỹ năng · Lịch · Điểm · Trạng thái · Nhận xét · Case · thao tác. Dưới `md` mỗi kỹ năng là
  * một thẻ: tên + điểm, rồi lịch · trạng thái, nhận xét · Case, nút (các nhóm `md:contents` thành ô lưới ở màn rộng).
@@ -164,7 +163,7 @@ type PanelPhieu = { ten: string; viTri: number; tong: number; truoc: (() => void
 const ROW_GRID = 'grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 md:grid-cols-[9rem_8.5rem_13rem_150px_minmax(8rem,1fr)_minmax(8rem,1fr)_12rem] md:items-center';
 
 /**
- * PHIẾU MOCK TEST (Đợt 42b Việc 5): thân của trang `/mock-test/:id` và của phiếu mở tại chỗ ở hồ sơ Lớp (`panel`, khung v75 màn 8). Panel: các cột của bảng kỹ năng
+ * PHIẾU MOCK TEST (Đợt 42b Việc 5): thân của trang `/mock-test/:id` và của phiếu mở tại chỗ (`panel`, `PhieuTaiCho`, khung v75 màn 8). Panel: các cột của bảng kỹ năng
  * xếp dọc, hộp con (Case, dời hạn, thao tác kỹ năng) THAY RUỘT phiếu với "‹" về phiếu — không chồng panel.
  */
 export function PhieuMt({ id, kn: knUrl, onDoiLuot, emTiep, panel }: {
@@ -219,16 +218,8 @@ export function PhieuMt({ id, kn: knUrl, onDoiLuot, emTiep, panel }: {
 
   const con = !!ngan || deadlineOpen || !!deNghi || !!hopTt;
   const khung = (than: ReactNode, d?: Detail) => (
-    <KhungPanel longTrong an={!!con} tieuDe={panel!.ten} onDong={panel!.onDong} chan={{}}
-      dau={{ ...(d ? { tieu: <span><Link to={`/hoc-vien/${d.student.id}`} className="di-trang ten-hv text-inherit no-underline" title={t('Hồ sơ học viên')}>{d.student.name}</Link> · {nhanMt(d)}</span> } : {}),
-        dong2: d ? [<LopLucTest key="lop" lop={d.classId !== null && d.classCode ? { id: d.classId, code: d.classCode } : null} nay={d.lopHienTai ?? null} xem={d.xemLop} />, d.loTrinh?.nhan, !d.mt0 && <>Target <TargetText band={d.targetAtAttempt} kck={d.cycle.khongCamKet} /></>, d.lichSu && t('Nhập bù, không tính hạn')] : [],
-        ghim: panel!.tong > 1 && (
-          <span role="group" aria-label={t('Chuyển trong danh sách {ds}', { ds: t('Học viên') })} className="mr-1 flex items-center gap-1 text-[13px] font-semibold text-dim">
-            <button type="button" className="nut-mui" disabled={!panel!.truoc} onClick={() => boChuRoi(panel!.truoc!)} aria-label={t('Trước')}>‹</button>
-            <span className="px-1 tabular-nums">{panel!.viTri}/{panel!.tong}</span>
-            <button type="button" className="nut-mui" disabled={!panel!.sau} onClick={() => boChuRoi(panel!.sau!)} aria-label={t('Sau')}>›</button>
-          </span>
-        ) }}>{than}</KhungPanel>
+    <KhungPhieu panel={panel!} con={con} {...(d ? { hv: { id: d.student.id, ten: d.student.name }, bai: nhanMt(d),
+      dong2: [<LopLucTest key="lop" lop={d.classId !== null && d.classCode ? { id: d.classId, code: d.classCode } : null} nay={d.lopHienTai ?? null} xem={d.xemLop} />, d.loTrinh?.nhan, !d.mt0 && <>Target <TargetText band={d.targetAtAttempt} kck={d.cycle.khongCamKet} /></>, d.lichSu && t('Nhập bù, không tính hạn')] } : {})}>{than}</KhungPhieu>
   );
   if (error) { const l = <ErrorState trang={!panel} message={error.message} hint={error.hint} status={error.status} onRetry={taiPhieu} />; return panel ? <>{khung(<div className="pt-3">{l}</div>)}</> : l; }
   if (loading || !data) return panel ? <>{khung(<div className="pt-3"><Skeleton rows={10} /></div>)}</> : <Skeleton rows={10} />;
@@ -569,22 +560,6 @@ export function PhieuMt({ id, kn: knUrl, onDoiLuot, emTiep, panel }: {
 }
 
 const nhanMt = (d: { kind: string; attemptNo: number }) => (d.kind === 'mt0' ? 'MT0' : `MT${d.attemptNo}`);
-
-/**
- * Panel phiếu MT ở hồ sơ Lớp: ‹ n/N › đi theo danh sách HV đang hiện (mỗi HV lượt của dòng đó), đổi đợt ở trong phiếu. Bài lớp thường mở trang của nó như cũ.
- */
-export function PanelPhieuMt({ ds, hv, onDong, onDoi }: { /** Trang mở phiếu cần tải lại thêm (hồ sơ HV). */ onDoi?: () => void; /** HV đang hiện có MT, đúng thứ tự bảng. */ ds: readonly { hv: number; id: number; ten: string }[]; hv: { hv: number; id: number; ten: string }; onDong: () => void }) {
-  const [o, setO] = useState<{ hv: number; id: number; ten: string; kn: string | null }>({ ...hv, kn: null });
-  const navigate = useNavigate();
-  const i = ds.findIndex((x) => x.hv === o.hv);
-  const sang = (j: number, kn: string | null = null) => (i >= 0 && ds[j] ? () => setO({ ...ds[j], kn }) : null);
-  const sau = i >= 0 ? ds[i + 1] : undefined;
-  return (
-    <PhieuMt id={o.id} kn={o.kn} emTiep={sau ? (kn) => setO({ ...sau, kn }) : null}
-      onDoiLuot={(r, studentId) => (laMtFt(r) || r.kind === 'mt0' ? setO({ ...o, id: r.id, ten: `${o.ten.split(' · ')[0]} · ${nhanMt(r)}`, kn: null }) : navigate(attemptHref({ ...r, studentId })))}
-      panel={{ ten: o.ten, viTri: i + 1, tong: i >= 0 ? ds.length : 0, truoc: sang(i - 1), sau: sang(i + 1), onDong, onDoi: () => { invalidate('/classes'); onDoi?.(); } }} />
-  );
-}
 
 /** Ô nhập (`writing1` …) → kỹ năng của bảng. */
 const kyNangO = (s: string): string => (s === 'writing1' || s === 'writing2' ? 'writing' : s);

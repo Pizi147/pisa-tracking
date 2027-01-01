@@ -106,7 +106,7 @@ export function DuongToiTarget({ cy, attempts, rows, homNay, cu, lichHien, lichT
   /** N586: người đổi thẳng được Target sửa ngay tại chỗ. */ suaTarget?: SuaTargetProps;
   /** Người chỉ được đề xuất: bấm số Target mở panel đề xuất. */ onDeXuatTarget?: () => void;
   onMoLuot: (id: number) => void; dotId?: number | null; onChonKn: (k: string) => void;
-  /** Mở phiếu MT tại chỗ (Fast Track). */ onPhieu?: (id: number, ten: string) => void;
+  /** Mở phiếu Test tại chỗ. */ onPhieu: (id: number) => void;
   /** Các nhóm sau dãy điểm (`BaNhom.tsx`), cùng hàng, ngăn bằng vạch. */ phu?: ReactNode;
 }) {
   const [moLich, setMoLich] = useState(false);
@@ -159,7 +159,7 @@ export function DuongToiTarget({ cy, attempts, rows, homNay, cu, lichHien, lichT
       <div><dt>Overall</dt><dd>
         <b className={lopMuc(nay?.muc)}>{nay?.v != null ? so(nay.v) : '–'}</b>
         {nay && !nay.rieng && <span className="grid">
-          {onPhieu && nay.id != null ? <button type="button" aria-haspopup="dialog" className="hs-luot" onClick={() => onPhieu(nay.id!, mtNay!)}>{[mtNay, nay.tuan].filter(Boolean).join(' · ')}</button>
+          {nay.id != null ? <button type="button" aria-haspopup="dialog" className="hs-luot" onClick={() => onPhieu(nay.id!)}>{[mtNay, nay.tuan].filter(Boolean).join(' · ')}</button>
             : <span className="flex items-center gap-2 whitespace-nowrap"><Dau loai={nay.loai} />{nay.ten}{nay.tuan && <span className="text-dim">{nay.tuan}</span>}</span>}
           {nay.du && <em>{t('{n} kỹ năng', { n: nay.du })}</em>}
           {nay.thiLai && <em>{t('thi lại {kn}', { kn: nay.thiLai })}</em>}

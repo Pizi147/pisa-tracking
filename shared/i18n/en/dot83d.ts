@@ -6,5 +6,6 @@ export const EN_DOT83D = {
   'Đã huỷ hẹn kết thúc lớp': 'Scheduled class end cancelled',
   'Huỷ hẹn kết thúc lớp': 'Cancel scheduled class end',
   'Hẹn kết thúc': 'End scheduled',
+  'Phiếu Test': 'Test sheet',
   'Lớp không có hẹn kết thúc.': 'This class has no scheduled end.',
 } satisfies Record<string, Dich>;

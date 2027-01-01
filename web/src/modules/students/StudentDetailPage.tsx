@@ -31,7 +31,7 @@ import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
 import { OTrong, Nhan, NhanLich } from '../../ui/Nhan.tsx';
 import { lopMuc } from '../../ui/TyLe.tsx';
-import { O_TRONG, mucDiemThuong, type DaiHocVien, CHU_DA_XONG, boCaseLoTrinhKhac, NHAN_VIEC_QUAN_LY, chuSauThi, chuTuanHoc, khoangTuan, bacDu, mucQuanLyHocVien, xemYThucTheoVai, soTenViet, tangCuaDong } from '@shared/domain/index.ts';
+import { O_TRONG, duongDotTest, mucDiemThuong, type DaiHocVien, CHU_DA_XONG, boCaseLoTrinhKhac, NHAN_VIEC_QUAN_LY, chuSauThi, chuTuanHoc, khoangTuan, bacDu, mucQuanLyHocVien, xemYThucTheoVai, soTenViet, tangCuaDong } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { NutLienHe, baoPhGanNhat } from './hoSo/NutLienHe.tsx';
 import { DaiChoDuyet, DaiTamDung, DongThongTin, viecCoTen, viecSangPanel, type Viec } from './DauHoSo.tsx';
@@ -73,7 +73,6 @@ const BanGiaoPanel = lazyHop(() => import('../classes/BanGiaoPanel.tsx').then((x
 const BanGiaoGvPanel = lazyHop(() => import('../classes/BanGiaoGvPanel.tsx').then((x) => x.BanGiaoGvPanel));
 const PhieuChuyenLop = lazyHop(() => import('./PhieuChuyenLop.tsx').then((x) => x.PhieuChuyenLop));
 const QuickReport = lazyHop(() => import('../cases/QuickReport.tsx').then((x) => x.QuickReport));
-const PanelPhieuMt = lazyHop(() => import('../fasttrack/PhieuMt.tsx').then((x) => x.PanelPhieuMt));
 const NganTongKet = lazyHop(() => import('./NganTongKet.tsx').then((x) => x.NganTongKet));
 const KhungThiThat = lazyHop(() => import('./hoSo/KhungThiThat.tsx').then((x) => x.KhungThiThat));
 
@@ -162,7 +161,6 @@ function HoSoHv() {
    */
   const [chonTay, setChonTay] = useState<ChonKn | null>(null);
   /** Phiếu MT mở tại chỗ từ tên lượt cạnh Overall. */
-  const [phieuMt, setPhieuMt] = useState<{ hv: number; id: number; ten: string } | null>(null);
   /** Đợt 43a, tab Hành trình: phiếu bàn giao đổi GV · phiếu chuyển lớp không bàn giao. */
   const [bgGv, setBgGv] = useState<number | null>(null);
   const [phieuCl, setPhieuCl] = useState<PhieuChuyen | null>(null);
@@ -341,6 +339,7 @@ function HoSoHv() {
   const tenChon = khongTest ? '' : chon === OVERALL ? 'Overall' : hangChon ? dich(hangChon.label) : chon;
   /** Bấm một mốc Mock Test ở đường tới Target = mở đúng lượt đó ở tab Học thuật (`?dot=`). */
   const moLuot = (id: number) => { const n = new URLSearchParams(params); ['tab', 'kn', 'muc'].forEach((k) => n.delete(k)); n.set('dot', String(id)); setChonTay(OVERALL); setParams(n, { replace: true }); };
+  const moPhieu = (id: number) => { const a = data.attempts.find((x: { id: number }) => x.id === id); navigate(a ? attemptHref(a) : duongDotTest({ id })); };
   const chonKn = (k: ChonKn) => { if (k === chon && tab === 'hoc-thuat') return; boChuRoi(() => { setChonTay(k); if (tab !== 'hoc-thuat') setTab('hoc-thuat'); }); };   // Case đang mở rời danh sách khi đổi kỹ năng: còn chữ thì hỏi
   /*
    * MỞ CASE TẠI CHỖ (UI-HO-SO-HV-2, mockup M5 "GV S sau buổi học"): Case có trong cột Case & PA → đổi sang kỹ năng của Case (Overall giữ — đã có mọi Case),
@@ -593,7 +592,7 @@ function HoSoHv() {
               phai={nutDau} />}
           <div className={`hs-luoi ${cy?.khongCoTest ? 'mot' : ''}`}>
             {(!cy || cy.khongCoTest) && nhomPhu && <div className="hs-nhom empty:hidden">{nhomPhu}</div>}
-            {cy && homNay && !cy.khongCoTest && <DuongToiTarget key={cy.id} cy={cy} suaTarget={suaTarget} onDeXuatTarget={deXuatTarget} attempts={data.attempts} rows={skillRows} homNay={homNay} cu={laCu} lichHien={tt?.thiDuKien} dotId={p.dot} onMoLuot={moLuot} onChonKn={chonKn} phu={nhomPhu} onPhieu={cy.ratio ? undefined : (luot, ten) => setPhieuMt({ hv: data.id, id: luot, ten: `${data.fullName} · ${ten}` })}
+            {cy && homNay && !cy.khongCoTest && <DuongToiTarget key={cy.id} cy={cy} suaTarget={suaTarget} onDeXuatTarget={deXuatTarget} attempts={data.attempts} rows={skillRows} homNay={homNay} cu={laCu} lichHien={tt?.thiDuKien} dotId={p.dot} onMoLuot={moLuot} onChonKn={chonKn} phu={nhomPhu} onPhieu={moPhieu}
               lichThi={data.viewer.coTheSuaThongTin ? { cycleId: cy.id, tenHv: data.fullName, onDaLuu: reload } : undefined}
               /* L6 / 2.3 (chủ SP 13/11): người không sửa thẳng Target (GV lớp) có "Đề xuất sửa" tại chỗ, không thành việc. */
               onDienTarget={laCu ? undefined : data.viewer.coTheSuaThongTin ? () => setViecQuanLy('info') : data.viewer.coTheDeXuatSua ? () => setViecQuanLy('de-xuat-sua') : undefined}
@@ -676,7 +675,7 @@ function HoSoHv() {
           </>
         ))}
         {tab === 'hanh-trinh' && (!cy ? <Empty title={t('Học viên chưa có lộ trình nào')} /> : homNay && <HanhTrinhHv key={cy.id} studentId={data.id} cy={cy} attempts={data.attempts} mtThem={data.mtThem} homNay={homNay} lichHien={laCu ? null : tt?.thiDuKien}
-          mo={{ buoc: (v) => moBuoc(v), kase: (id) => moCase(id), yThuc: () => setTab('y-thuc'), luot: (m) => (cy.ratio ? moLuot(m.id!) : setPhieuMt({ hv: data.id, id: m.id!, ten: `${data.fullName} · ${m.ten}` })),
+          mo={{ buoc: (v) => moBuoc(v), kase: (id) => moCase(id), yThuc: () => setTab('y-thuc'), luot: (m) => moPhieu(m.id!),
             banGiao: (loai, id) => (loai === 'hv' ? docBanGiao(id) : setBgGv(id)), phieu: setPhieuCl }} />)}
         {/* Đợt 43a: khối này ở cuối tab Hành trình, mọi loại lộ trình. */}
         {tab === 'hanh-trinh' && <LopDaHoc studentId={data.id} onChon={(c) => { const x = ((data.cycles ?? []) as LoTrinhHs[]).find((l) => (l.startedAt ?? '') <= (c.den ?? '9999') && (!l.endedAt || l.endedAt >= c.tu)); if (x) chonLt(x.id); }} />}
@@ -725,7 +724,6 @@ function HoSoHv() {
       </QuayLaiPanel.Provider></MoViecBuoc.Provider>
       {!viecMo && !ngan && nutTask('noi')}
 
-      {phieuMt && <PanelPhieuMt hv={phieuMt} ds={[phieuMt]} onDong={() => setPhieuMt(null)} onDoi={reload} />}
       {p.banGiao != null && <BanGiaoPanel docLenh={p.banGiao} onClose={() => { xoaThamSo('ban-giao'); invalidate(`/students/${data.id}/su-kien`); }} onDone={() => {}} />}
       {bgGv != null && <BanGiaoGvPanel id={bgGv} onClose={() => { setBgGv(null); invalidate(`/students/${data.id}/su-kien`); }} />}
       {phieuCl && homNay && <PhieuChuyenLop x={phieuCl} hocVien={data.fullName} homNay={homNay} onDong={() => setPhieuCl(null)} />}

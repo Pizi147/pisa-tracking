@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { useBlocker, useLocation, type BlockerFunction } from 'react-router-dom';
+import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useBlocker, type BlockerFunction } from 'react-router-dom';
 import { motLanTraLoi, taoKhoRoiNhap, type KieuDi, type NguonNhap } from '@shared/domain/index.ts';
+import { TrongPhieu, useViTriThat } from '../lib/phieuTest.tsx';
 import { HopBoChu } from './Drawer.tsx';
 import { t } from '@shared/i18n/index.ts';
 
@@ -19,6 +20,7 @@ export function useChanRoiNhap(co: boolean, moTa: string, conTrong: NguonNhap['c
   const id = useId();
   /* Sửa tại chỗ khi số đếm đổi — không gỡ / ghi lại (nguồn ghi sau hỏi trước: panel mở đè phải giữ thứ tự). */
   const nguon = useRef<NguonNhap>({ moTa, conTrong });
+  nguon.current.trongPhieu = useContext(TrongPhieu);
   nguon.current.moTa = moTa;
   nguon.current.conTrong = conTrong;
   nguon.current.hoi = hoi;
@@ -38,7 +40,7 @@ export function useChanRoiNhap(co: boolean, moTa: string, conTrong: NguonNhap['c
 /** Bộ chặn DUY NHẤT của app (vẽ một lần trong App): link / Back sẽ làm mất nháp → hộp chung, hoặc hộp của chính panel đang sửa (không hỏi hai lần). */
 export function ChanRoiNhapGoc() {
   useSyncExternalStore(khoRoiNhap.nghe, khoRoiNhap.phien);
-  const tu = useLocation();
+  const tu = useViTriThat();
   const kieu = useRef<KieuDi>('PUSH');
   const giu = useBlocker(useCallback<BlockerFunction>(({ currentLocation, nextLocation, historyAction }) => {
     kieu.current = historyAction;

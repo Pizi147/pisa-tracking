@@ -23,7 +23,7 @@ import { MissingBadge } from '../students/MissingBadge.tsx';
 import { CanhBaoYThuc } from './CanhBaoYThuc.tsx';
 import { nhapDiemCua, useThaoTacDongHocVien, type QuyenDong } from './thaoTacDongHocVien.tsx';
 import { OChon, OChonTatCa, type ChonNhieu } from '../students/chonNhieuHocVien.tsx';
-import { O_TRONG, RATIO_PASS_THRESHOLD, chuPhanTram, mucDiemThuong, HIEN_PH, ATTEMPT_KIND_SHORT, khongChiaMon, kyThiCuaChuongTrinh, OUTCOME_TONE, outcomeLabelFor, GIAI_THICH_KCK, KCK, duongHoSoHocVien, dongTabHocVien, khoaBai, locCanHoTro, nhanBai, oChuanMon, oWDauVao, chuWDauVao, tenMon, tenMonNgan, tuanLich, type AttemptKind, type LienHe } from '@shared/domain/index.ts';
+import { O_TRONG, RATIO_PASS_THRESHOLD, chuPhanTram, mucDiemThuong, HIEN_PH, ATTEMPT_KIND_SHORT, khongChiaMon, kyThiCuaChuongTrinh, OUTCOME_TONE, outcomeLabelFor, GIAI_THICH_KCK, KCK, duongHoSoHocVien, dongTabHocVien, duongDotTest, khoaBai, locCanHoTro, nhanBai, oChuanMon, oWDauVao, chuWDauVao, tenMon, tenMonNgan, tuanLich, type AttemptKind, type LienHe } from '@shared/domain/index.ts';
 import { OPhuHuynh } from '../students/HocVienTheoVai.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -225,7 +225,8 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   const moRong = (s: DongThuong) => (
     <MoRongThuong s={s} mon={mon} khongTest={khongTest} chot={chot} ct={chot.data?.ct ?? chuongTrinh} ds={ds} homNay={homNay}
       moc={BAI.map((b) => { const lu = luotCua(s, b.kind); return { kind: b.kind, nhan: b.nhan, tuan: Object.values(lu?.tuanMon ?? {}).find(Boolean) ?? null,
-        lu, o: lu?.ratios ?? {}, pt: phanTram(s, b.kind, lu?.ratios?.[mon[0]] ?? null), coPt: cotPhu(b.kind).includes('%') }; })}
+        lu, o: lu?.ratios ?? {}, pt: phanTram(s, b.kind, lu?.ratios?.[mon[0]] ?? null), coPt: cotPhu(b.kind).includes('%'),
+        ds: { loai: 'luot', ids: rows.flatMap((x) => luotCua(x, b.kind)?.id ?? []), nhan: maLop ?? '' } }; })} classId={classId}
       coTheBaoCase={quyen.coTheBaoCase} onThemCase={() => tt.moCase(s.id, s.fullName)} onMo={(n) => setNgan({ ...n, em: s.fullName })} />
   );
   const nganCase = ngan && (
@@ -455,7 +456,7 @@ function OBaiTest({ b }: { b: TongBai | null }) {
 const NUT_XEP_THE = "relative justify-items-center !px-0.5 !py-0 after:absolute after:-inset-x-1 after:-inset-y-3.5 after:content-['']";   // S8: vùng bấm 16 + 2×14 = 44 px (375)
 
 /** Một mốc của em trong phần mở rộng (cũ → mới do nơi gọi xếp): nhãn · tuần · ô theo môn · % (nếu mốc có). */
-type MocEm = { kind: string; nhan: string; tuan: string | null; lu: LuotThuong | null; o: Record<string, ODiem | null>; pt: number | null; coPt: boolean };
+type MocEm = { kind: string; nhan: string; tuan: string | null; lu: LuotThuong | null; o: Record<string, ODiem | null>; pt: number | null; coPt: boolean; /** HV cùng bài, thứ tự bảng. */ ds: NguCanhDs };
 const datTu = (lu: LuotThuong | null | undefined) => chuPhanTram((lu?.nguong ?? RATIO_PASS_THRESHOLD) * 100);   // "Đạt từ" của lớp của lượt
 
 /**
@@ -464,8 +465,8 @@ const datTu = (lu: LuotThuong | null | undefined) => chuPhanTram((lu?.nguong ?? 
  * rồi tóm tắt môn đang chọn: Hồ sơ HV › · Xem chi tiết (panel Case) / + Case · Điểm (chuỗi mốc) · Case · PA (Bổ trợ miễn phí, buổi) · Việc tiếp
  * (cùng nút, cùng panel với dòng Case cũ — không mất thao tác). Thay khối "Case đang mở" 08/11. Case chỉ đọc khi mở em đầu tiên (`can-ho-tro`, như trước).
  */
-function MoRongThuong({ s, moc, mon, khongTest, chot, ct, ds, homNay, coTheBaoCase, onThemCase, onMo }: {
-  s: DongThuong; moc: MocEm[]; mon: string[];
+function MoRongThuong({ classId, s, moc, mon, khongTest, chot, ct, ds, homNay, coTheBaoCase, onThemCase, onMo }: {
+  classId: number; s: DongThuong; moc: MocEm[]; mon: string[];
   /** Đợt 50a: không Kỳ vọng, không "đạt từ"; chưa có bài thì không khối điểm. */ khongTest: boolean;
   chot: { data: CanHoTro | null | undefined; error: unknown; reload: () => void }; ct: string | null; ds: NguCanhDs; homNay: string;
   coTheBaoCase: boolean; onThemCase: () => void; onMo: (n: Omit<MoNgan, 'em'>) => void;
@@ -516,7 +517,9 @@ function MoRongThuong({ s, moc, mon, khongTest, chot, ct, ds, homNay, coTheBaoCa
                 <tr key={m.kind} className="border-t" style={{ borderColor: 'var(--line)' }}>
                   <td className="py-2 pr-2 sm:pr-0">
                     {/* QC-GAN: cột Lượt hẹp — tên lượt dài xuống dòng, không dính ô điểm. */}
-                    <span className={`block text-slate-100 ${i === 0 ? 'font-bold' : 'font-normal'}`}>{m.nhan}</span>
+                    {/* N603: bấm tên bài = phiếu tại chỗ, "‹ n/N ›" theo thứ tự bảng. */}
+                    {m.lu && s.xemHoSo !== false ? <Link to={duongDotTest({ id: m.lu.id, kind: m.lu.kind, classId })} state={{ ds: m.ds }} className={`link block ${i === 0 ? 'font-bold' : 'font-normal'}`}>{m.nhan}</Link>
+                      : <span className={`block text-slate-100 ${i === 0 ? 'font-bold' : 'font-normal'}`}>{m.nhan}</span>}
                     {m.tuan && <small className="block whitespace-nowrap text-xs font-medium text-faint">{tuanLich(m.tuan, homNay)}</small>}
                   </td>
                   {mon.map((k) => <td key={k} className="py-2 text-center"><ODiemThuong o={m.o[k] ?? null} lu={m.lu} gon={dienThoai} /></td>)}

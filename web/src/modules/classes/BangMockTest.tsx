@@ -17,10 +17,8 @@ import { HangLocLop, NUT_MT, OKetQua, TheTieuChi, nutTatCa, soDauVao, soKetQua, 
 import { TenEm, bamHang } from './TenEm.tsx';
 import { NhomHvCu, type HvCu } from './HvCu.tsx';
 import type { HoSoLop } from './DauTrangLop.tsx';
-import { chuCho, dongTieuChi, duongLichTest, lyDoHuyTuMa, mondayOfDate, mtCuaBang, overallTam, soKyVong, tuanLich, type DinhNghiaCot, type EntrySkill, type NguCanhDs } from '@shared/domain/index.ts';
+import { chuCho, dongTieuChi, duongDotTest, duongLichTest, lyDoHuyTuMa, mondayOfDate, mtCuaBang, overallTam, soKyVong, tuanLich, type DinhNghiaCot, type EntrySkill, type NguCanhDs } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
-
-const PanelPhieuMt = lazyHop(() => import('../fasttrack/PhieuMt.tsx').then((x) => x.PanelPhieuMt));
 
 type Mt = Hang['timeline'][number];
 type Cot = 'l' | 'r' | 'w' | 's';
@@ -51,8 +49,6 @@ export function BangMockTest({ lop, cachXem, daKetThuc }: { lop: HoSoLop; cachXe
   const loc = useLocLop(roster.data, daKetThuc, !!lop.viewer.coThieuDiem);
   /* HV người xem đã bấm mũi (đổi so với mặc định). Mặc định gập; lọc "MT1 · n HV" mà MT1 là MT cũ thì mở sẵn để thấy ô thiếu. */
   const [doi, setDoi] = useState<ReadonlySet<number>>(new Set());
-  /** Phiếu MT đang mở tại chỗ (bấm mã MT). */
-  const [phieu, setPhieu] = useState<{ hv: number; id: number; ten: string } | null>(null);
   const { xep, xepDs } = useXepCot(['ten', 'l', 'r', 'w', 's', 'ovr', 'kq']);
   if (roster.error) return <ErrorState message={roster.error.message} hint={roster.error.hint} status={roster.error.status} onRetry={roster.reload} />;
   if (!roster.data) return <div className="card p-4"><Skeleton rows={6} /></div>;
@@ -104,8 +100,7 @@ export function BangMockTest({ lop, cachXem, daKetThuc }: { lop: HoSoLop; cachXe
     if (x.sosLevel === 0) return <span className="whitespace-nowrap font-semibold text-kq-bang"><span aria-hidden>{'✓ '}</span>{t('Đạt')}</span>;
     return r.cycle?.khongCamKet ? <ChipDuoiKck /> : <NhanS muc={x.sosLevel} />;
   };
-  const phieuCua = (r: Hang, x: Mt) => ({ hv: r.id, id: x.id, ten: `${r.fullName} · ${dich(x.kindLabel)}` });
-  const tenMt = (r: Hang, x: Mt) => <button type="button" aria-haspopup="dialog" aria-label={`${dich(x.kindLabel)} · ${r.fullName}`} className={NUT_MT} onClick={() => setPhieu(phieuCua(r, x))}>{dich(x.kindLabel)}</button>;
+  const tenMt = (r: Hang, x: Mt) => <Link to={duongDotTest({ id: x.id })} state={{ ds: dsPhieu }} aria-label={`${dich(x.kindLabel)} · ${r.fullName}`} className={NUT_MT}>{dich(x.kindLabel)}</Link>;
   const oCua = (r: Hang, x: Mt | null, c: DinhNghiaCot, con = false): ReactNode => {
     if (!x) {   // chưa thi MT nào: điểm Đầu vào ở cột Overall, Kết quả là MT kế
       const kv = r.next as (typeof r.next & { expectation?: number | null; weekStart?: string | null }) | null, dv = soDauVao(r);
@@ -140,6 +135,8 @@ export function BangMockTest({ lop, cachXem, daKetThuc }: { lop: HoSoLop; cachXe
     return k === 'kq' ? soKetQua(r, loc.kq.get(r.id)) : (x && (k === 'ovr' ? x.overall : k === 'w' ? x.writing : x.bands?.[O_CUA[k as Cot][0]])) ?? null;
   };
   const ds = xepDs(loc.loc, (r) => r.fullName, giaTri).sort((a, b) => Number(a.archived) - Number(b.archived));
+  /* "‹ n/N ›" của phiếu: MT mới nhất của mỗi HV, theo thứ tự bảng. */
+  const dsPhieu: NguCanhDs = { loai: 'luot', ids: ds.flatMap((r) => mts.get(r.id)?.nay?.id ?? []), nhan: lop.code };
   const ngCanh: NguCanhDs = { loai: 'hoc-vien', ids: ds.map((s) => s.id), nhan: t('Lớp {lop}', { lop: lop.code }) };
   const hangCua = (r: Hang) => {
     const { nay, cu: truoc } = mts.get(r.id)!, mo = truoc.length > 0 && moCua(r);
@@ -159,7 +156,6 @@ export function BangMockTest({ lop, cachXem, daKetThuc }: { lop: HoSoLop; cachXe
       <Bang deu ten={t('Mock Test lớp {lop}', { lop: lop.code })} cot={cot} hang={ds} khoa={(r) => r.id} xep={xep} hangRieng={hangCua} khung={false} dinh the375={false}
         cuoi={hvCu.length > 0 && <NhomHvCu ds={hvCu} soCot={cot.length} nguCanh={ngCanh} o={(r) => cot.slice(1).map((c) => <OBang key={c.key} c={c}>{oCua(r, mts.get(r.id)!.nay, c)}</OBang>)} />}
         rong={{ tieuDe: loc.tat ? t('Lớp chưa có học viên') : t('Không có học viên nào'), nut: loc.tat ? undefined : nutTatCa(loc) }} />
-      {phieu && <PanelPhieuMt hv={phieu} ds={ds.flatMap((r) => { const x = mts.get(r.id)!.nay; return x ? [phieuCua(r, x)] : []; })} onDong={() => setPhieu(null)} />}
     </section></KhungGiuHop>
   );
 }
