@@ -283,7 +283,7 @@ export function traLoiTinhHinh(p: Principal, id: number, v: { traLoi?: unknown }
 
 /**
  * CV-M2 (N100): nút trạng thái bấm lại "Hoàn thành" → "Đang làm" — câu hỏi mở lại, KẾT QUẢ GIỮ (đọc ở khối Kết quả, sửa rồi Hoàn thành lại). Quyền như trả lời;
- * lịch sử `mo_lai`. Khác Hoàn tác ≤ 2 phút (xoá trả lời) bên dưới.
+ * lịch sử `mo_lai`.
  */
 export function moLaiTinhHinh(p: Principal, id: number): { ok: true; giuViec: boolean } {
   const r = load(id);
@@ -299,20 +299,6 @@ export function moLaiTinhHinh(p: Principal, id: number): { ok: true; giuViec: bo
     goTinRutLai(`gv:tinh_hinh:${id}:ket_qua`);
     db().prepare('DELETE FROM notifications WHERE read_at IS NULL AND dedup_key = ?').run(`tinh-hinh-tra-loi:${id}`);
     writeAudit({ actorUserId: p.userId, action: 'tinh_hinh.mo_lai', entityType: 'tinh_hinh_hoc_tap', entityId: id, entityLabel: `${r.student_code} · tình hình học tập` });
-    return { ok: true as const, giuViec: goBaoPhTinhHinh(r) };
-  });
-}
-
-/** Hoàn tác trả lời ngay sau Lưu (≤ 2 phút, cùng người) → câu hỏi về chờ. */
-export function hoanTacTraLoi(p: Principal, id: number): { ok: true; giuViec: boolean } {
-  const r = load(id);
-  if (r.chieu !== 'tvv_gvcn' || r.trang_thai !== 'xong' || r.tra_loi_boi !== p.userId || !trongHoanTac(r.tra_loi_luc)) throw badRequest('Không hoàn tác được nữa — sửa kết quả.');
-  docKhiMo([() => coNguoiGhiViec(r)]);
-  return tx(() => {
-    db().prepare(`UPDATE tinh_hinh_hoc_tap SET tra_loi = NULL, tra_loi_boi = NULL, tra_loi_luc = NULL, trang_thai = 'mo' WHERE id = ?`).run(id);
-    db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`tinh-hinh-tra-loi:${id}`);
-    writeAudit({ actorUserId: p.userId, action: 'tinh_hinh.hoan_tac_tra_loi', entityType: 'tinh_hinh_hoc_tap', entityId: id, entityLabel: `${r.student_code} · tình hình học tập`,
-      before: { traLoi: r.tra_loi } });
     return { ok: true as const, giuViec: goBaoPhTinhHinh(r) };
   });
 }

@@ -1,14 +1,14 @@
 import { api } from '../../lib/api.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { dich, t } from '@shared/i18n/index.ts';
-import { KN_THI, NHAN_KET_QUA_MOCK, ngayTep, nhanKhoang, tuanLich, type DongMock, type KetQuaMockKq } from '@shared/domain/index.ts';
+import { KN_THI, chuNhanSos, NHAN_KET_QUA_MOCK, ngayTep, nhanKhoang, tuanLich, type DongMock, type KetQuaMockKq } from '@shared/domain/index.ts';
 import { thamSoLoc, type PhamViPhanTich } from './dungChung.tsx';
 
 /** Ô trống của tệp Excel giữ "—" như mọi tệp xuất khác; "–" chỉ ở web (N589). */
 const so = (n: number | null) => (n === null ? '—' : fmtBand(n));
 /** Một dòng của tệp. */
 export const dongMock = (r: DongMock, homNay: string): string[] => [r.ten, r.lop, `MT${r.mt}`, tuanLich(r.tuan, homNay), so(r.ovr), ...KN_THI.map((k) => so(r.kn[k].band)), so(r.kyVong),
-  NHAN_KET_QUA_MOCK[r.ketQua], r.sos ? `SOS ${r.sos}${r.sosTam ? ` ${t('tạm')}` : ''}` : '', r.casePa ?? '', r.viecTiep ? dich(r.viecTiep) : ''];
+  NHAN_KET_QUA_MOCK[r.ketQua], r.sos ? chuNhanSos(r.sos, r.sosTam) : '', r.casePa ?? '', r.viecTiep ? dich(r.viecTiep) : ''];
 
 /**
  * PR-4 THI-THAT (XM-3): Excel Mock Test của tab "Kết quả Test" cũ — nay ở ⋯ Test + SOS ("Xuất kết quả từng lượt") cho vai KHÔNG có `xuatMt`

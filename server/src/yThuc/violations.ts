@@ -42,7 +42,7 @@ import {
 export type ViolationView = {
   id: number;
   studentId: number; studentName: string; studentCode: string;
-  classId: number | null; classCode: string | null; cycleId: number | null;
+  classId: number | null; classCode: string | null; /** Đợt 83b: chương trình của lớp, cho ô Môn. */ chuongTrinh: string | null; cycleId: number | null;
   /** `category` / `skill` = giá trị đầu (N82); đủ danh sách ở `categories` / `skills`; nhãn đã ghép ("BTVN · Chuyên cần"). */
   category: ViolationCategory; categoryLabel: string; categories: ViolationCategory[];
   skill: string | null; skillLabel: string | null; skills: string[];
@@ -114,7 +114,7 @@ export function shapeViolation(r: any, em?: EmYThuc): ViolationView {
   return {
     id: r.id,
     studentId: r.student_id, studentName: r.student_name, studentCode: r.student_code,
-    classId: r.class_id ?? null, classCode: r.class_code ?? null, cycleId: r.cycle_id ?? null,
+    classId: r.class_id ?? null, classCode: r.class_code ?? null, chuongTrinh: r.class_ct ?? null, cycleId: r.cycle_id ?? null,
     category: r.category, categoryLabel: nhanNhomViPham(nhomViPham(r)), categories: nhomViPham(r) as ViolationCategory[],
     /* MH2: tên môn theo chương trình lớp (FOU "Grammar + Vocabulary"). N82: nhiều / không kỹ năng. */
     skill: r.skill ?? null, skillLabel: kyNangViPham(r).map((s) => tenMon(r.class_ct ?? null, s)).join(' · ') || null, skills: kyNangViPham(r),

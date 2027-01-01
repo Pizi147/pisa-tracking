@@ -27,7 +27,7 @@ type LopDich = {
 };
 type LopDichData = { lop: LopDich[]; nguon: { ft: boolean; tuCuoiKhoa: boolean; coTheChon?: boolean; ma?: string | null; /** N36: chỉ khi hỏi `bac=1` (form Đề xuất). */ bacYThuc?: number } };
 type LenhCho = { id: number; huong: string; lopDichId: number | null; tuan: string; mucTieu: MucTieuLenh | null; lyDo: string | null; loi: string | null; hanGvcn?: string | null; resetBac?: boolean; /** N286: Head chốt — chỉ xem, câu chỉ đường. */ khoa?: string | null };
-type CaseDoiGv = { mon: string | null; cu: string; moi: string | null };
+type CaseDoiGv = { mon: string | null; /** Chương trình lớp cũ: Foundation ghi G+V, P. */ ct?: string | null; cu: string; moi: string | null };
 export type XemChuyenLopData = {
   hienTai: { lop: { id: number; code: string }; ma: string | null; ft: boolean; chiNhanhId: number; route: string | null; tuanHoc: { tuan: number | null; tong: number | null; dangDung: boolean } | null };
   lenh: LenhCho | null; /** N291 B3: đề xuất của GVCN đang chờ duyệt → điền sẵn. */ deXuat?: { lopDichId: number | null; tuan: string | null; lyDo: string | null; nguoi: string | null } | null; tuanChon: string[]; today: string; tuanFinal?: string | null; boiCanh?: string | null;
@@ -116,7 +116,7 @@ export function SeGiao({ ds, ngayNay, tao, onTao, disabled }: { ds: MotSeGiao[];
 }
 
 /** 43b (khung v75 màn 11 "Case đổi GV"): nhiều HV thì gộp Case cùng kỹ năng, cùng hai người. */
-function KhoiCaseDoi({ ds, nhieu = false }: { ds: CaseDoiGv[]; nhieu?: boolean }) {
+export function KhoiCaseDoi({ ds, nhieu = false }: { ds: CaseDoiGv[]; nhieu?: boolean }) {
   const gop = new Map<string, CaseDoiGv & { so: number }>();
   for (const c of ds) { const k = JSON.stringify([c.mon, c.cu, c.moi]), x = gop.get(k); if (x) x.so++; else gop.set(k, { ...c, so: 1 }); }
   if (!gop.size) return null;
@@ -125,7 +125,7 @@ function KhoiCaseDoi({ ds, nhieu = false }: { ds: CaseDoiGv[]; nhieu?: boolean }
       <ul className="cl-case">
         <li className="cl-cot"><span>{t('Kỹ năng')}</span><span>{t('GV cũ, GV mới')}</span></li>
         {[...gop].map(([k, c]) => (
-          <li key={k}><span><b>{tenMon(null, c.mon ?? '')}</b>{(nhieu || c.so > 1) && <span className="text-dim"> · {c.so} Case</span>}</span>
+          <li key={k}><span><b>{tenMon(c.ct, c.mon ?? '')}</b>{(nhieu || c.so > 1) && <span className="text-dim"> · {c.so} Case</span>}</span>
             <span>{c.moi ? <>{c.cu} <span aria-hidden className="text-dim">→</span> {c.moi}</> : t('{ten} giữ', { ten: c.cu })}</span>
             <span>{!c.moi && <b className="font-semibold text-soon">{t('Chờ phân công GV')}</b>}</span></li>
         ))}
@@ -356,7 +356,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
       if (dx && duyet) {
         /* OV-7a: người gửi sửa thẻ Đề xuất còn chờ — cùng form, điền sẵn. */
         await api.put(`/yeu-cau/${duyet.id}`, { toClassId: toClassId ?? null, tuan: tuan || null, lyDo: lyDo.trim(), resetBac: oReset && resetBac });
-        xong(t('Đã lưu đề xuất'));
+        xongCoHoanTac(t('Đã lưu'), () => api.put(`/yeu-cau/${duyet.id}`, { toClassId: duyet.lopDichId ?? null, tuan: duyet.tuan || null, lyDo: duyet.lyDo ?? '', resetBac: !!duyet.resetBac }));
       } else if (dx) {
         await api.post(`/students/${studentId}/de-xuat-chuyen-lop`, { toClassId: toClassId ?? undefined, tuan: tuan || undefined, lyDo: lyDo.trim(), resetBac: oReset && resetBac });
         xong(t('Đã gửi đề xuất — Head sẽ xem trong Chờ duyệt'));

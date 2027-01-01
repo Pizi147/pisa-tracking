@@ -64,11 +64,15 @@ export function DeXuatSuaPanel({ studentId, studentName, lop, truongDau, hienTai
     if (loi.length > 0 || busy) return;
     setBusy(true);
     try {
-      const than = { truong, moi: truong === 'target' ? (kck ? moiGui : Number(moi)) : moi.trim(), lyDo: lyDo.trim() };
-      if (sua) await api.put(`/yeu-cau/${sua.id}`, than);
-      else await api.post(`/students/${studentId}/de-xuat-sua`, than);
+      const than = (gt: string, ld: string) => ({ truong, moi: truong === 'target' ? (kck ? chuTargetKck(gt.trim() || null, kck) : Number(gt)) : gt.trim(), lyDo: ld.trim() });
+      if (sua) await api.put(`/yeu-cau/${sua.id}`, than(moi, lyDo));
+      else await api.post(`/students/${studentId}/de-xuat-sua`, than(moi, lyDo));
       invalidate('/yeu-cau');
-      toast.push('ok', sua ? t('Đã lưu đề xuất') : t('Đã gửi — xem ở Công việc › Yêu cầu của tôi'));
+      if (sua) {
+        const key = `sua-de-xuat-${sua.id}`;
+        toast.hoanTac(t('Đã lưu'), () => void api.put(`/yeu-cau/${sua.id}`, than(moiDau, sua.lyDo)).then(() => { invalidate('/yeu-cau'); onDone?.(); toast.push('ok', t('Đã hoàn tác'), { key }); },
+          (e: any) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key })), { key });
+      } else toast.push('ok', t('Đã gửi — xem ở Công việc › Yêu cầu của tôi'));
       onDone?.();
       onClose();
     } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }

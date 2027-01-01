@@ -19,7 +19,7 @@ import { useSession } from '../../lib/session.tsx';
 import { TenGiaoVien } from './TenGiaoVien.tsx';
 import { DongChoDoi, type ChoDoiLop } from './TeacherAssignPanel.tsx';
 import { DaiLopChuyen, type MoBanGiao } from './DaiChuyenLop.tsx';
-import type { TinhTrangXoaKetThuc } from './XoaKetThucLopPanel.tsx';
+import { DaiHenKetThuc, type TinhTrangXoaKetThuc } from './XoaKetThucLopPanel.tsx';
 import { TAB_HO_SO_LOP_NHAN, chuNhanSos, duongLichTest, tomTatThieuLop, duongHoSoHocVien, trangCha, type TabHoSoLop, badgeLop, badgeHienTheoVai, tuanChamLop, xemYThucTheoVai, vaiXemHocVien, khungCua, laVaiQuanLy, menuHoSoLop, nhomGiaoVienBoMon, ketQuaGanNhat, type KetQuaVao, type ViecMenuLop, type NhomGiaoVien, tuanLich, type BadgeLop, type DaiLop, ngay } from '@shared/domain/index.ts';
 import { dich, dichTenBai, t } from '@shared/i18n/index.ts';
 import { duongViecLop, useViecLop } from './ThanhViecLop.tsx';
@@ -293,6 +293,7 @@ export function DauTrangLop({ data, oCuoiKhoa = false, onViec: onViecGoc, onBanG
         <DaiChiXem>{t('Lớp đã kết thúc')}{data.finishedAt ? ` ${tuanLich(data.finishedAt, homNay)}` : ''}{data.viewer.coTheMoLaiLop ? ''
           : (viec.data?.dongToi ?? viec.data?.cuaToi ?? []).length ? ` — ${t('chỉ xem; việc còn của bạn vẫn làm được')}` : ` — ${t('chỉ xem')}`}</DaiChiXem>
       )}
+      {xk.data?.hen && <DaiHenKetThuc classId={data.id} conCho={xk.data.hen.conCho} />}
 
       <DongChoDoi cho={data.phanCongCho ?? []} ct={data.programme?.code ?? null} homNay={homNay} />
       <section className="card hs-dau" aria-label={t('Thông tin lớp')}>

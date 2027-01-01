@@ -290,7 +290,7 @@ export function cauTomTat(i: DauVaoCau): ManhCau[] {
   else if (k.kck && k.sos === null && !k.dat) m1 = { ...voiHoTro({ chu: k.overall !== null ? `${k.dau} OVR ${fmtBand(k.overall)}` : k.dau }), tone: null };   // KCK chưa có Target (không kỳ vọng)
   else if (k.sos) {
     const tam = !(k.chot ?? (k.coDiem === undefined || k.coDiem >= k.soMon));
-    m1 = { ...voiHoTro(tam ? kem('{dau} SOS {sos} tạm thời', { dau: k.dau, sos: k.sos }) : { chu: `${k.dau} SOS ${k.sos}` }), tone: toneSos(k.sos) };
+    m1 = { ...voiHoTro(tam ? kem('{dau} S{sos} tạm', { dau: k.dau, sos: k.sos }) : { chu: `${k.dau} S${k.sos}` }), tone: toneSos(k.sos) };
   }
   else if (k.dat) m1 = { ...voiHoTro(kem('{dau} đạt kỳ vọng', { dau: k.dau })), tone: null };
   else m1 = { ...voiHoTro(kem('{dau} chưa đủ điểm', { dau: k.dau })), tone: null };

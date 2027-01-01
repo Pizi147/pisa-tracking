@@ -117,7 +117,7 @@ const O_LOP_HOC_TIEP = 'o-lop-hoc-tiep';
 const CHU_KHONG_HOC_TIEP = () => t('Chỉ khi HV đang học lộ trình này — chọn Lộ trình mới.');
 export const loiHocTiep = (v: GiaTriHocTiep, bt: TrangThaiBuocTiep) => (bt.hocTiepDuoc === false ? [{ khoa: 'chon', nhan: t('Học tiếp'), lyDo: CHU_KHONG_HOC_TIEP() }]
   : v.lopKhac && !v.lopMoiId ? [{ khoa: 'lop-hoc-tiep', nhan: t('Lớp'), lyDo: t('Chọn lớp') }]
-  : v.mon?.length === 0 ? [{ khoa: 'mon-hoc-tiep', nhan: t('Kỹ năng học'), lyDo: t('Chọn ít nhất một môn.') }]
+  : v.mon?.length === 0 ? [{ khoa: 'mon-hoc-tiep', nhan: t('Môn học'), lyDo: t('Chọn ít nhất một môn.') }]
   : loiTargetCua(v.tg) ? [{ khoa: 'target-hoc-tiep', nhan: 'Target', lyDo: loiTargetCua(v.tg)! }]
   : bt.route !== ROUTE_KHAC && loiSoMtCua(v.soMt) ? [{ khoa: 'so-mt-hoc-tiep', nhan: t('Số lượng MT'), lyDo: loiSoMtCua(v.soMt)! }] : []);
 export function KhoiHocTiep({ bt, v, onChange, loTrinh, bamLuu, disabled, nen = 'var(--surface)', daBatDau }: {
@@ -171,9 +171,9 @@ export function KhoiHocTiep({ bt, v, onChange, loTrinh, bamLuu, disabled, nen = 
           {bamLuu && v.lopKhac && !v.lopMoiId && <p role="alert" className="m-0 text-[13px] text-bad">{t('Chọn lớp')}</p>}
         </div>
       ))}
-      {loTrinh !== null && buoc(++so, t('Kỹ năng học'), (
+      {loTrinh !== null && buoc(++so, t('Môn học'), (
         <>
-          <NutMon ariaLabel={t('Kỹ năng học')} value={v.mon !== undefined ? v.mon : bt.monDangKy ?? null} disabled={disabled} onChange={(mon) => onChange({ ...v, mon })} />
+          <NutMon ariaLabel={t('Môn học')} value={v.mon !== undefined ? v.mon : bt.monDangKy ?? null} disabled={disabled} onChange={(mon) => onChange({ ...v, mon })} />
           {v.mon?.length === 0 && <p role="alert" className="m-0 text-[13px] text-bad">{t('Chọn ít nhất một môn.')}</p>}
         </>
       ))}
@@ -317,9 +317,9 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
             )}
           </>
         ))}
-        {buoc(2, t('Kỹ năng học'), (
+        {buoc(2, t('Môn học'), (
           <>
-            <NutMon ariaLabel={t('Kỹ năng học')} value={mon !== undefined ? mon : xem.data?.monDangKy ?? null} onChange={setMon} />
+            <NutMon ariaLabel={t('Môn học')} value={mon !== undefined ? mon : xem.data?.monDangKy ?? null} onChange={setMon} />
             {loiMon && <p role="alert" className="m-0 text-[13px] text-bad">{loiMon}</p>}
           </>
         ))}
@@ -419,7 +419,7 @@ export function KhoiLoTrinhDaLuu({ bt, onSua, dong, tat }: {
           ))}
         </div>
       ))}
-      {o('mon', t('Kỹ năng học'), <NutMon ariaLabel={t('Kỹ năng học')} value={ct.mon ?? null} disabled={tat} onChange={(m) => { if (m?.length !== 0) onSua('mon', { monDangKy: m }); }} />)}
+      {o('mon', t('Môn học'), <NutMon ariaLabel={t('Môn học')} value={ct.mon ?? null} disabled={tat} onChange={(m) => { if (m?.length !== 0) onSua('mon', { monDangKy: m }); }} />)}
       <div className="grid gap-3 sm:grid-cols-2">
         {o('target', 'Target', <>
           <input className="field w-24 tabular-nums" inputMode="decimal" autoComplete="off" aria-label="Target" aria-invalid={!!loiTargetCua(tg) || undefined} value={tg} disabled={tat} onChange={(e) => { dangGo.current.tg = true; setTg(e.target.value); }}

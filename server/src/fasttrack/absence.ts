@@ -14,7 +14,7 @@ import { ensurePeriod, mondayOf } from '../platform/week.ts';
 import {
   baoDoiLichMt, checkSkillWeekMove, laLuotMt, mtKhacCungTuan, ensureSkillRows, kiemVuot, logSchedule, recomputeCompletionWeek, scoringModeOf, tinhLaiMtCu, tuanCuoiSauKhiDoi,
 } from './skillSchedule.ts';
-import { chamBuBaiCu, kiemTrungMt, luotChiGhiDiem, moLaiLuotNeuHuy, refreshOutcome, resultOf, saveScore, setSkillSkip } from './attempts.ts';
+import { chamBuBaiCu, kiemTrungVangMt, luotChiGhiDiem, moLaiLuotNeuHuy, refreshOutcome, resultOf, saveScore, setSkillSkip } from './attempts.ts';
 import { banMoCuaO, catDiemO, traDiemCat } from './ketQuaHuy.ts';
 import { refreshRegularOutcome, reportRegularNoShow } from '../normal/regular.ts';
 import { capNhatTinVang, tuanDauVang } from '../keHoach/tinVang.ts';
@@ -922,12 +922,11 @@ function baoVangTrong(p: Principal, attemptId: number, skill: string, lyDo: stri
   const late = today > row.week_end.slice(0, 10);
   const chiGhi = luotChiGhiDiem(attemptId, entrySkillsOf(skill as AssessedSkill));   // N363
   /* NHAP-DIEM-b (PTA 14/11, thay hỏi RKC-B): ô của kỹ năng đã có điểm → cất điểm (Khôi phục được) rồi báo vắng — cùng giao dịch; web báo kèm Hoàn tác (= Khôi phục). */
-  const coDiem = entrySkillsOf(skill as AssessedSkill).filter((k) => k !== boTask).filter((e) => {
-    const s = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, e) as any;
-    const co = s && ((s.band ?? null) !== null || (s.raw_score ?? null) !== null);
-    if (co) kiemTrungMt(p, s, diemLucMo?.[e], attemptId, e, today, true);
-    return co;
-  });
+  const oDiem = entrySkillsOf(skill as AssessedSkill).filter((k) => k !== boTask)
+    .map((e) => ({ o: conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, e) as any, lucMo: diemLucMo?.[e], skill: e }))
+    .filter(({ o }) => o && ((o.band ?? null) !== null || (o.raw_score ?? null) !== null));
+  kiemTrungVangMt(p, attemptId, oDiem, today);
+  const coDiem = oDiem.map((x) => x.skill);
   return tx(() => {
     for (const e of coDiem) saveScore(p, attemptId, e, { rawScore: null, criteria: [null, null, null, null], lyDo: 'Báo vắng' });
     const ids: number[] = [];

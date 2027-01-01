@@ -48,7 +48,6 @@ export const EN_UI_CON_LAI = {
   'Sau khi duyệt': 'After approval',
   'Hạn tự chốt': 'Auto-decision deadline',
   'Hồ sơ Case ›': 'Case file ›',
-  '{n} vi phạm': '{n} incidents',
   '{n} bằng chứng': '{n} evidence',
   'Lỗi tải': 'Failed to load',
   'Thay đổi hồ sơ chưa lưu — rời đi sẽ mất.': 'Unsaved profile changes — they will be lost if you leave.',

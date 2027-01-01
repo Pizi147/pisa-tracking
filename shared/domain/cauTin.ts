@@ -38,7 +38,7 @@ function hvCua(n: TinHien, homNay?: string): HvTin[] {
   }
   if (n.dedup_key?.startsWith('nguoi_nghi:')) {
     const ds = docThan(n).ds;
-    if (Array.isArray(ds)) return ds.map((d: any, i) => ({ khoa: String(i), ten: dich(d.ten), chu: String(d.chu).split(' · ').map((c) => dich(c)).join(' · '), duong: d.duong }));   // Đợt 79c
+    if (Array.isArray(ds)) return ds.filter((d: any) => !d.an).map((d: any, i) => ({ khoa: String(i), ten: dich(d.ten), chu: String(d.chu).split(' · ').map((c) => dich(c)).join(' · '), duong: d.duong }));   // Đợt 79c
   }
   if (n.hv?.length) return n.hv.map((h) => ({ khoa: String(h.id), ten: h.ten, ...(n.loai === 'tvv_moi' ? { chu: h.lop ?? '', duong: duongHoSoHocVien(h.id) } : {}) }));   // Đợt 79c: câu "HV mới về bạn" đã ở dòng đầu, mỗi HV chỉ tên và lớp
   return n.student_id && n.ten_hv ? [{ khoa: String(n.student_id), ten: n.ten_hv }] : [];

@@ -760,9 +760,9 @@ export async function runHanhTrinhTests(t: YThucTestKit) {
     assert(v.passBadge === true, 'Đủ điểm và đạt hết phải có badge');
   });
 
-  check('PR-Qb (6) · Q17 attemptProgressView cheDo=ratio: chưa đủ điểm → "2/2 môn đạt · còn 2 môn" (PR-N1 A4)', () => {
+  check('PR-Qb (6) · Q17 attemptProgressView cheDo=ratio: chưa đủ điểm → "2/4 môn đạt · còn 2 môn" (PR-N1 A4)', () => {
     const v = d.attemptProgressView({ scored: 2, required: 4, passed: null, sos: 0, cheDo: 'ratio' });
-    assert(v.text === '2/2 môn đạt · còn 2 môn', `Chữ: ${v.text}`);
+    assert(v.text === '2/4 môn đạt · còn 2 môn', `Chữ: ${v.text}`);
     assert(v.passBadge === false, 'Chưa đủ điểm không bao giờ có badge');
   });
 

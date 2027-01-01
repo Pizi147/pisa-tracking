@@ -49,7 +49,7 @@ import { khaiDuoc } from '../yThuc/xuLy.ts';
 import { CHO_GV_SUA, viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
 import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
 import { soHanGio } from '../../../shared/domain/hienThiNgay.ts';
-import { dongViecGiao, dongXuLyHetDot, ganGio, ganKhan, laLeadBpxl, nguoiGiuVai, tenGhiDeMap, vaiQuanLyLam, viecGiaoChoToi } from './giaoViec.ts';
+import { boConCoChinh, dongViecGiao, dongXuLyHetDot, ganGio, ganKhan, laLeadBpxl, nguoiGiuVai, tenGhiDeMap, vaiQuanLyLam, viecGiaoChoToi } from './giaoViec.ts';
 import { chuKhung, giaoChoNguoi, giaoKhung, LOAI_KHUNG, sosGiaoCho, type LoaiKhung } from './khungViec.ts';
 import { SQL_MOC, viecMoc } from './mocQuyChe.ts';
 import { docThieuMt, locViecThieuMt, viecThieuMt } from './thieuMt.ts';
@@ -1102,6 +1102,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   };
   const chiGiao = () => {
     themKhungGiao(() => false);
+    boConCoChinh(giao);
     ganGio(giao, demoToday());
     ganTenNguoi(giao, p.userId, f.kemVai);
     ganKhan(giao);   // KHAN (N84)
@@ -2571,6 +2572,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   }
   if (f.chiKhung) { const giu = items.filter((it) => laKhungGiao(it, p.userId)); items.splice(0, items.length, ...giu); }
   boQua30(items);
+  boConCoChinh(items);
   ganGio(items, today);   // N326
   /* Đợt 28b (N437): tên người · cờ Khẩn đi chung lượt; `lamThayCua` cần `mine` nên theo sau tên người. Chạy thử trên bản sao dòng: `ganKhan` ghép tên riêng vào tiêu đề, chạy hai lần trên cùng dòng thì tên HV có thể lặp. */
   const nhap = items.map((it) => ({ ...it }));

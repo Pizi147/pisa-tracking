@@ -13,7 +13,7 @@
 import { db, tx } from '../db.ts';
 import { CHU_CHUYEN_LOP, PERMISSIONS, khongCoTest, laLienTuc, tuanLich } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
-import { addDays, badRequest, canXacNhan, chuTuDo, loi, notFound, nowIso } from '../util.ts';
+import { addDays, badRequest, canXacNhan, chuTuDo, conflict, loi, notFound, nowIso } from '../util.ts';
 import { can, duocKetThucLop, require_, type Principal } from '../permissions.ts';
 import { notifyLo, writeAudit } from '../platform/audit.ts';
 import { XEP_LICH_SQL, adminO, headCua } from '../worklist/nguoiNhan.ts';
@@ -24,6 +24,7 @@ import { DAU_ADMIN, boChuongKetThuc, gomKetThucHoc } from '../worklist/tuyenLe.t
 import { quetMoiNgay, type ViecQuet } from '../platform/mocHeThong.ts';
 import { docTruocKhung, dongKhungHetViec, donTheoDoiCu } from '../worklist/giaoViec.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
+import { DA_DOI_SAU, GhiDao, HOAN_TAC_PHUT, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { hoiBaoPhRoiLop, rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { CON_O_SQL } from '../fasttrack/attempts.ts';
 import { CO_KET_QUA_THI_SQL, LUOT_HIEN_TAI_SQL } from '../students/tamDung.ts';
@@ -37,6 +38,12 @@ const BANG_DU_LIEU: [string, string][] = [
   ['assessment_attempts', 'lượt Test'], ['case_signals', 'Case chờ xác nhận nguyên nhân'], ['teacher_estimates', 'ước lượng của giáo viên'],
   ['tasks', 'công việc'], ['violations', 'vi phạm'], ['discipline_measures', 'lần xử lý vi phạm'],
 ];
+
+/** Nhật ký `class.finish_scheduled` còn hiệu lực của lớp `id`: sau đó chưa Mở lại, chưa Huỷ hẹn (N602 ③), không HV nào vào lớp. Một chỗ cho màn và lượt quét. */
+const HEN_SQL = (id: string) => `SELECT h.id FROM audit_logs h WHERE h.entity_type = 'class' AND h.action = 'class.finish_scheduled' AND h.entity_id = ${id}
+           AND NOT EXISTS (SELECT 1 FROM audit_logs a WHERE a.entity_type = 'class' AND a.action IN ('class.reopened', 'class.finish_cancelled') AND a.entity_id = ${id} AND a.id > h.id)
+           AND NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.class_id = ${id} AND substr(e.started_at, 1, 10) > substr(h.created_at, 1, 10))`;
+const dangHen = (classId: number) => !!db().prepare(`${HEN_SQL('?1')} LIMIT 1`).get(classId);
 
 function docLop(classId: number) {
   const c = db().prepare(
@@ -114,6 +121,8 @@ export function xemXoaKetThuc(p: Principal, classId: number) {
     /** Lớp thường: Kết thúc lớp chỉ kết thúc học HV chưa chốt lộ trình (`emChuaCoLenh`); lớp FT: mọi HV. */
     giuHvDaChot: !c.is_fast_track,
     soSapNhan: t.soSapNhan,
+    /** N602 ③: lớp đang hẹn kết thúc, còn mấy HV chờ chuyển đi. */
+    hen: !daKetThuc && dangHen(classId) ? { conCho: t.soDangHoc } : null,
   };
 }
 
@@ -264,7 +273,7 @@ export function ketThucLop(p: Principal | null, classId: number, o: { lyDo?: str
  * "Kế hoạch nhận HV" = em Tạm dừng còn giữ chỗ (ghi danh `paused`) · quyết định chuyển ĐẾN lớp đang chờ · Lộ trình tiếp theo dự kiến về lớp chưa áp dụng · hẹn bắt
  * đầu Lộ trình mới về lớp (`buoc_tiep_hen`; không chọn lớp khác = lớp cũ của em). Lớp chưa từng có em (chờ khai giảng) không tự đóng. "14 ngày" tính từ ngày em
  * cuối rời lớp (`MAX(ended_at)`). Lớp Mở lại trong `NGAY_LOP_TRONG` ngày không tự đóng (mọi loại — mở lại không bị đóng ngay hôm sau).
- * HẸN KẾT THÚC (PTA chốt rà #2949): QL đã bấm Kết thúc lớp khi còn HV chốt chuyển đi (`class.finish_scheduled`, chưa Mở lại sau đó, không HV nào vào lớp sau hẹn)
+ * HẸN KẾT THÚC (PTA chốt rà #2949): QL đã bấm Kết thúc lớp khi còn HV chốt chuyển đi (`HEN_SQL`: chưa Mở lại, chưa Huỷ hẹn, không HV nào vào lớp sau hẹn)
  * → quyết định QL thắng: trống là đóng ở lượt quét kế, không chờ hết khoá / Báo cáo PH / điểm (như Kết thúc lớp bằng tay).
  */
 export const NGAY_LOP_TRONG = 14;
@@ -284,9 +293,7 @@ const LT_CUA_GHI_DANH = `cy.student_id = e.student_id AND cy.route IS NOT NULL A
  */
 const sqlLopTrong = () => `
   SELECT c.id, c.moc_lap, ${LA_FT} AS ft,
-         EXISTS (SELECT 1 FROM audit_logs h WHERE h.entity_type = 'class' AND h.action = 'class.finish_scheduled' AND h.entity_id = c.id
-           AND NOT EXISTS (SELECT 1 FROM audit_logs a WHERE a.entity_type = 'class' AND a.action = 'class.reopened' AND a.entity_id = c.id AND a.id > h.id)
-           AND NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.class_id = c.id AND substr(e.started_at, 1, 10) > substr(h.created_at, 1, 10))) AS hen,
+         EXISTS (${HEN_SQL('c.id')}) AS hen,
          substr((SELECT MAX(COALESCE(e.ended_at, e.started_at)) FROM enrollments e WHERE e.class_id = c.id), 1, 10) <= ?1 AS du_ngay,   -- K10-07: so NGÀY với ngày (ended_at có thể là dấu thời gian ISO)
          CASE WHEN ${LA_FT} THEN NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.class_id = c.id
            AND (NOT EXISTS (SELECT 1 FROM learning_cycles cy WHERE ${LT_CUA_GHI_DANH})
@@ -344,6 +351,44 @@ export const viecQuetLopTrong = (homNay: string): ViecQuet => ({
   },
 });
 
+/** Tin "Lớp … sắp kết thúc / đã kết thúc" chưa đọc của lớp. */
+const TIN_KET_THUC = 'dedup_key >= ? AND dedup_key < ? AND read_at IS NULL';
+const khoaTin = (classId: number) => [`ket-thuc-lop:${classId}:`, `ket-thuc-lop:${classId};`];
+
+/** HUỶ HẸN KẾT THÚC LỚP (N602 ③): cùng quyền Kết thúc lớp. Lượt quét không đóng lớp theo hẹn nữa; tin chưa đọc của Admin gỡ. HV đã Kết thúc học lúc hẹn không tự quay lại. */
+export function huyHenKetThuc(p: Principal, classId: number) {
+  if (!duocKetThucLop(p, classId)) require_(p, PERMISSIONS.CLASS_EDIT, { classId }, CHI_QL_LOP);
+  const c = docLop(classId);
+  if (c.status === 'finished') throw badRequest('Lớp đã kết thúc.');
+  if (!dangHen(classId)) throw badRequest('Lớp không có hẹn kết thúc.');
+  const conn = db();
+  tx(() => {
+    const ghi = new GhiDao(conn), tin = khoaTin(classId);
+    ghi.xoa('notifications', TIN_KET_THUC, ...tin);
+    conn.prepare(`DELETE FROM notifications WHERE ${TIN_KET_THUC}`).run(...tin);
+    writeAudit({ actorUserId: p.userId, action: 'class.finish_cancelled', entityType: 'class', entityId: classId, entityLabel: c.code });
+    luuGhiDao(conn, { loai: 'huy_hen_ket_thuc', bang: 'classes', id: classId, nguoi: p.userId, ghi });
+  });
+  return { ok: true, ma: c.code };
+}
+
+/** Hoàn tác Huỷ hẹn: hẹn và tin về như trước. Lớp đã đổi sau lúc huỷ (kết thúc, hẹn lại, HV mới vào) thì từ chối. */
+export function hoanTacHuyHen(p: Principal, classId: number) {
+  if (!duocKetThucLop(p, classId)) require_(p, PERMISSIONS.CLASS_EDIT, { classId }, CHI_QL_LOP);
+  const c = docLop(classId), conn = db();
+  tx(() => {
+    const g = timGhiDao(conn, 'huy_hen_ket_thuc', 'classes', classId);
+    if (!g) throw conflict('Thao tác này đã được hoàn tác.');
+    if (Date.parse(nowIso()) - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw conflict('Không hoàn tác được nữa.');
+    const cuoi = conn.prepare(`SELECT action FROM audit_logs WHERE entity_type = 'class' AND entity_id = ? AND action IN ('class.finish_scheduled', 'class.finish_cancelled', 'class.finished', 'class.reopened') ORDER BY id DESC LIMIT 1`).get(classId) as { action: string } | undefined;
+    if (c.status === 'finished' || cuoi?.action !== 'class.finish_cancelled'
+      || conn.prepare('SELECT 1 FROM enrollments WHERE class_id = ? AND substr(started_at, 1, 10) > substr(?, 1, 10)').get(classId, g.luc)) throw loi(409, DA_DOI_SAU);
+    daoLai(conn, g, p.userId);
+    writeAudit({ actorUserId: p.userId, action: 'class.finish_scheduled', entityType: 'class', entityId: classId, entityLabel: c.code, after: { conCho: tinhTrangLop(classId).soDangHoc, hoanTac: true } });
+  });
+  return { ok: true, ma: c.code };
+}
+
 /**
  * MỞ LẠI LỚP ĐÃ KẾT THÚC (PR-LUI-b, chủ sản phẩm 06/10) — ngược của `ketThucLop`. Quản lý của lớp (`class.edit`), Admin chi nhánh (N499 ①) hoặc Quản trị. Học viên đã kết thúc học KHÔNG tự
  * quay lại (mỗi học viên Học lại riêng). Gọi được từ giao dịch khác (`hocLai` mở lớp cùng lúc — `tx` lồng = savepoint).
@@ -361,7 +406,7 @@ export function moLaiLop(p: Principal, classId: number, o: { lyDo?: unknown; /**
   const conn = db();
   tx(() => {
     conn.prepare(`UPDATE classes SET status = 'active', finished_at = NULL WHERE id = ? AND status = 'finished'`).run(classId);
-    conn.prepare('DELETE FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND read_at IS NULL').run(`ket-thuc-lop:${classId}:`, `ket-thuc-lop:${classId};`);
+    conn.prepare(`DELETE FROM notifications WHERE ${TIN_KET_THUC}`).run(...khoaTin(classId));
     hoiBaoPhRoiLop([classId]);   // N215 (rà PTA #2897): Trao đổi với PH rút vì lớp kết thúc hồi khi em còn ghi danh
     writeAudit({
       actorUserId: p.userId, action: 'class.reopened', entityType: 'class', entityId: classId, entityLabel: c.code,

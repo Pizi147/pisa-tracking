@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { donViHv, t } from '@shared/i18n/index.ts';
-import { O_TRONG, nhanThang, tuanLich, ngay } from '@shared/domain/index.ts';
+import { O_TRONG, chuNhanSos, nhanThang, tuanLich, ngay } from '@shared/domain/index.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
@@ -43,7 +43,7 @@ export function OSapThiSos({ so, nguon, ngCanh }: { so: SapThiSosSo; nguon: (o: 
         </span>
       )}
       <span className="text-xs text-[color:var(--text-faint)]">{t('hiện tại')}</span>
-      {mo && <PanelSapThi nguon={nguon(mo)} tieuDe={mo === 'sap-thi' ? ten : `${ten} · SOS ${mo.slice(-1)}`} ngCanh={ngCanh} so={so} onDong={() => setMo(null)} />}
+      {mo && <PanelSapThi nguon={nguon(mo)} tieuDe={mo === 'sap-thi' ? ten : `${ten} · ${chuNhanSos(Number(mo.slice(-1)))}`} ngCanh={ngCanh} so={so} onDong={() => setMo(null)} />}
     </div>
   );
 }

@@ -38,7 +38,7 @@ export async function runPrHvlTests(t: YThucTestKit) {
     const pre = d.ketQuaGanNhat(thuong({ chuongTrinh: 'PREFOU', khongChiaMon: true, attemptLabel: 'Final Test', attemptKind: 'final', tyLeTong: 0.64, failed: 0, sosLevel: 0, failedSkills: [] }));
     eq([pre.chinh, pre.dong1, pre.dong2, pre.dat], ['64\u00a0%', 'Final Test → lên + bổ trợ', null, true], 'Pre FOU: không dòng 2 (PR-UXF-a K2-01: hậu tố hướng)');
     const thieu = d.ketQuaGanNhat(thuong({ attemptLabel: 'Final Test', attemptKind: 'final', scored: 2, failed: 0, sosLevel: null, failedSkills: [] }));
-    eq([thieu.chinh, thieu.dong1], ['2/2 môn đạt', 'Final Test · 2/4 môn có điểm'], 'Final Test còn thiếu môn thì chưa có %');
+    eq([thieu.chinh, thieu.dong1], ['2/4 môn đạt', 'Final Test · 2/4 môn có điểm'], 'Final Test còn thiếu môn thì chưa có %');
     eq(d.ketQuaGanNhat(thuong({ scored: 0, failed: 0, sosLevel: null, failedSkills: [] })).chinh, '–', 'chưa môn nào có điểm: không "0/0 môn đạt"');
     for (const k of [be, pre, thieu]) assert(!/SOS|…/.test(JSON.stringify(k)), `Có "SOS"/"…": ${JSON.stringify(k)}`);
     assert(!/…/.test(JSON.stringify(d.ketQuaGanNhat(thuong()))), 'Progress Test: không "…"');

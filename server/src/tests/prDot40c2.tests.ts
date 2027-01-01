@@ -350,7 +350,7 @@ async function than(t: any) {
       assert(!/<PanelLoTrinhMoi|import[^;]*\bPanelLoTrinhMoi\b[^;]*from/.test(ps), 'còn mở khung Lộ trình mới riêng');
       for (const [ten, tu] of [['Lộ trình mới', 'const formLoTrinh'], ['Học tiếp', 'function OHocTiep']]) {
         const i = ps.indexOf(tu), khoi = ps.slice(i, ps.indexOf('\n  );', i));
-        for (const n of ['Kỹ năng học', 'Số MT', 'Thi tiếp']) assert(khoi.includes(`t('${n}')`), `${ten}: thiếu ô ${n}`);
+        for (const n of ['Môn học', 'Số MT', 'Thi tiếp']) assert(khoi.includes(`t('${n}')`), `${ten}: thiếu ô ${n}`);
         assert(!/<details|aria-expanded|moThem/.test(khoi), `${ten}: ô nằm sau nút mở`);
       }
       assert(/const gopChot = !chon \? null : chon === 'lo_trinh_moi' \?/.test(ps), 'gopChot thiếu Lộ trình mới');

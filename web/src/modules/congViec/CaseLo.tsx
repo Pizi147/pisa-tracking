@@ -7,7 +7,7 @@ import { phimHangTab } from '../../ui/HangTab.tsx';
 import { NganCase, type DaXoaCase } from '../students/NganCase.tsx';
 import { DaiDaXoa } from '../cases/TaiCho.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { gomTheoCase, khoaCaseLo, tenViecCaseTheoNhom, tenViecDu } from '@shared/domain/index.ts';
+import { chuNhanSos, gomTheoCase, khoaCaseLo, tenViecCaseTheoNhom, tenViecDu } from '@shared/domain/index.ts';
 import { tenKyNangViec } from '@shared/domain/index.ts';
 import { OTrong, ChipHan, BadgeMo } from '../../ui/Nhan.tsx';
 import { LOAI_HAN_CUA_VIEC } from '@shared/domain/index.ts';
@@ -189,7 +189,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
     phu: <>{hvs.length > 1 && conLai > 0 && <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={sauHv}>{t('HV tiếp ›')}</button>}
       {onTiep && conLai === 0 && <NutTiep onClick={onTiep} />}</>,
   };
-  const phu = [it.classCode, tenViecDu(it).dau ?? (it.luot ?? it.mt)?.replace(/^(?:mt:|mock)(\d+)$/i, 'MT$1'), it.sos ? `SOS ${it.sos}` : null].filter(Boolean) as string[];
+  const phu = [it.classCode, tenViecDu(it).dau ?? (it.luot ?? it.mt)?.replace(/^(?:mt:|mock)(\d+)$/i, 'MT$1'), it.sos ? chuNhanSos(it.sos) : null].filter(Boolean) as string[];
   return (
     <KhungPanel hd="ngan-case" tieuDe={`${tenViec} · ${hvs.length === 1 ? hvs[0].studentName : t('{n} HV', { n: hvs.length })}`} onDong={dongPanel} chan={chan}
       dau={{ dong2: phu }}>

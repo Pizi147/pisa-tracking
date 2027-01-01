@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useApi } from '../../lib/useApi.ts';
-import { api } from '../../lib/api.ts';
+import { api, cauHoanTacTrung } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { Card, ChuDam, ErrorState, Field, Info, NutChon, Skeleton } from '../../ui/ui.tsx';
@@ -124,7 +124,7 @@ export default function ProfilePage() {
           /* Ô còn đúng chữ vừa lưu thì về chữ cũ; ô đã gõ tiếp thì giữ. */
           setDraft((x) => x && { ...x, ...Object.fromEntries(Object.entries(cu).filter(([k]) => x[k as keyof typeof d] === d[k as keyof typeof d])) });
           reload(); reloadSession(); toast.push('ok', t('Đã hoàn tác'));
-        }, (e: any) => toast.push('error', e.message));
+        }, (e: any) => toast.push('error', cauHoanTacTrung(e)));
       }, { key: 'ho-so' });
       setDraft((x) => (x === daGui ? null : x)); reload(); reloadSession();
     } catch (e: any) {

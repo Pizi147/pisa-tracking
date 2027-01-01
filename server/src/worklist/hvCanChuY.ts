@@ -1,6 +1,5 @@
 import { chuaCoPhuongAn, nhanVaiNguoi, thieuCuaHv, xepHvChuY, type BuocThieu, type ChuongTrinh } from '../../../shared/domain/index.ts';
 import { dangSos } from '../classes/hocVienSos.ts';
-import { db } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { type Principal } from '../permissions.ts';
 import { forbidden } from '../util.ts';
@@ -21,9 +20,7 @@ export function hvCanChuY(p: Principal, f: { branchId: number | null; ct: Chuong
   const { n, rows } = sos23ChiNhanh(p, { branchId: f.branchId, ids: [], tong: f.ct });
   if (!n) return { n, chuaPa: 0, rows: [] };
   const sos = new Map(dangSos(p, { branchId: f.branchId, phamVi: f.branchId ? 'chi-nhanh' : 'tat-ca' }).rows.map((r) => [r.studentId, r]));
-  /* Case tạm (lượt chưa chấm đủ) và Case của HV đã có ngày thi thật (N46) không nằm trong Đang SOS: HV còn Case như vậy không phải chưa có phương án. */
-  const khongCase = [...sos.values()].filter((r) => !r.cases.length).map((r) => r.studentId);
-  const conCase = new Set((db().prepare(`SELECT DISTINCT student_id AS s FROM sos_cases WHERE status != 'done' AND student_id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(khongCase)) as { s: number }[]).map((r) => r.s));
+  /* Case tạm (lượt chưa chấm đủ) và Case của HV đã có ngày thi thật (N46) không nằm trong Đang SOS (`caseAn`): HV còn Case như vậy không phải chưa có phương án. */
   const o = { today: demoToday(), tatCa: true, branchId: f.branchId }, em = new Set(rows.map((r) => r.id));
   const viec = [...viecBaoPhCuaToi(nhinNhuQl(p), o), ...viecGiaoChoToi(p, o)].filter((x) => x.studentId !== null && em.has(x.studentId))
     .sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9') || a.key.localeCompare(b.key));
@@ -32,7 +29,7 @@ export function hvCanChuY(p: Principal, f: { branchId: number | null; ct: Chuong
   const ds = rows.map((r): HvChuY => {
     const s = sos.get(r.id);
     return { id: r.id, ten: r.title, lop: s?.classCode ?? r.lop ?? null, sos: r.sos!, tuan: s?.tuan || null,
-      thieu: thieuCuaHv(!s || conCase.has(r.id) ? null : s.cases, (theoHv.get(r.id) ?? []).map((x) => { const u = x.ownerId === null ? null : nguoi.get(x.ownerId); return { ...x, ai: u?.ten ?? null, vai: nhanVaiNguoi(u?.vai) }; })) };
+      thieu: thieuCuaHv(!s || s.caseAn ? null : s.cases, (theoHv.get(r.id) ?? []).map((x) => { const u = x.ownerId === null ? null : nguoi.get(x.ownerId); return { ...x, ai: u?.ten ?? null, vai: nhanVaiNguoi(u?.vai) }; })) };
   }).sort(xepHvChuY);
   return { n, chuaPa: ds.filter((h) => h.sos.muc === 3 && chuaCoPhuongAn(h)).length, rows: ds.slice(0, TOI_DA) };
 }

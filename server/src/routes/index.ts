@@ -2024,15 +2024,6 @@ api.post('/tinh-hinh/:id/rut/hoan-tac', requireAuth, wrap((req) => {   // đề 
   maybeSimulateSaveFailure();
   return tinhHinhSvc.boRutTinhHinh(principalOf(req), pInt(req, 'id'));
 }));
-api.post('/tinh-hinh/:id/tra-loi', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  const p = principalOf(req), id = pInt(req, 'id'), r = tinhHinhSvc.traLoiTinhHinh(p, id, { traLoi: yThucBody(req).traLoi });
-  return { ...r, viecSinh: r.sinh ? tuyenSvc.viecSinhCua(p, [{ loai: 'tinh_hinh', khoa: String(id) }]) : [] };   // 42e
-}));
-api.post('/tinh-hinh/:id/tra-loi/hoan-tac', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  return tinhHinhSvc.hoanTacTraLoi(principalOf(req), pInt(req, 'id'));
-}));
 /*
  * TL-1 (N61, chủ SP 20/11): TRẢ LẠI VI PHẠM. Quyền kiểm trong `traLai.ts`: trả / rút = TVV của em · TVV cùng chi nhánh · CX · Head (GV, Admin, BPXL 403) ·
  * Hoàn tác = người trả ≤ 60 giây · gửi lại / giữ nguyên = người nhận việc, GVCN lớp em, Head. Xoá vi phạm: `DELETE /violations/:id` (tự đóng "đã xoá") ·
@@ -2387,6 +2378,15 @@ api.post('/classes/:id/xoa', requireAuth, wrap((req) => {
 api.post('/classes/:id/ket-thuc', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return xoaKetThucLopSvc.ketThucLop(principalOf(req), pInt(req, 'id'));
+}));
+/** N602 ③: lớp đang hẹn kết thúc › Huỷ hẹn, và Hoàn tác của nó. */
+api.post('/classes/:id/huy-hen-ket-thuc', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return xoaKetThucLopSvc.huyHenKetThuc(principalOf(req), pInt(req, 'id'));
+}));
+api.post('/classes/:id/huy-hen-ket-thuc/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return xoaKetThucLopSvc.hoanTacHuyHen(principalOf(req), pInt(req, 'id'));
 }));
 /** PR-LUI-b: ⋮ Hồ sơ lớp đã kết thúc › Mở lại lớp — Quản lý của lớp hoặc Quản trị. */
 api.post('/classes/:id/mo-lai', requireAuth, wrap((req) => {
@@ -4483,7 +4483,6 @@ api.post('/admin/accounts/:id/password', requireAuth, wrap((req) => accountSvc.r
   principalOf(req), Number(req.params.id), String(req.body?.password ?? ''), req.sessionToken,
 )));
 /** Tài khoản › ⋯ › Xoá tài khoản — CHỈ Quản trị hệ thống (PR-XOA): xoá hẳn nếu chưa có dấu vết, xoá mềm nếu có. */
-api.get('/admin/accounts/:id/xoa', requireAuth, wrap((req) => xoaTaiKhoanSvc.xemXoaTaiKhoan(principalOf(req), pInt(req, 'id'))));
 api.post('/admin/accounts/:id/xoa', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return xoaTaiKhoanSvc.xoaTaiKhoan(principalOf(req), pInt(req, 'id'), xoaTaiKhoanSvc.docChonNghi(req.body));

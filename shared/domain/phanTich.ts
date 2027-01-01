@@ -220,9 +220,9 @@ const COT_LUOT_THUONG: CotTongHop = {
 };
 const COT_KET_QUA: CotTongHop[] = [
   { khoa: 'dat', nhom: 'ket-qua', donVi: 'dot-test', nhan: () => 'Đạt', goiY: 'Đủ điểm mọi kỹ năng, không kỹ năng nào dưới kỳ vọng.' },
-  { khoa: 'sos1', nhom: 'ket-qua', donVi: 'dot-test', nhan: () => 'SOS 1', goiY: 'Đủ điểm, đúng một kỹ năng dưới kỳ vọng.' },
-  { khoa: 'sos2', nhom: 'ket-qua', donVi: 'dot-test', nhan: () => 'SOS 2', goiY: 'Đủ điểm, hai kỹ năng dưới kỳ vọng.' },
-  { khoa: 'sos3', nhom: 'ket-qua', donVi: 'dot-test', nhan: () => 'SOS 3', goiY: 'Đủ điểm, từ ba kỹ năng dưới kỳ vọng.' },
+  { khoa: 'sos1', nhom: 'ket-qua', donVi: 'dot-test', nhan: () => 'S1', goiY: 'Đủ điểm, đúng một kỹ năng dưới kỳ vọng.' },
+  { khoa: 'sos2', nhom: 'ket-qua', donVi: 'dot-test', nhan: () => 'S2', goiY: 'Đủ điểm, hai kỹ năng dưới kỳ vọng.' },
+  { khoa: 'sos3', nhom: 'ket-qua', donVi: 'dot-test', nhan: () => 'S3', goiY: 'Đủ điểm, từ ba kỹ năng dưới kỳ vọng.' },
   /* PR-HK2 (Q1, 07/10): bỏ cột "Tạm thời" — lượt chưa đủ điểm (kể cả đã tạm có mức SOS) nằm hết ở đây. */
   { khoa: 'chuaDu', nhom: 'ket-qua', donVi: 'dot-test', nhan: () => 'Thiếu điểm',
     goiY: 'Lượt còn thiếu điểm ít nhất một kỹ năng — gồm SOS tạm (chưa chốt): mức còn có thể đổi khi vào thêm điểm.' },

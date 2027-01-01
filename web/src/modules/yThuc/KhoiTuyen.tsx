@@ -265,7 +265,7 @@ export function DongCase({ c, nay = false }: { c: CaseLuot; nay?: boolean }) {
   const ngay = useNgayHan();
   const toi = useSession().session?.user?.id;
   const moCase = useContext(MoCaseTaiCho);
-  const kn = tenMon(null, c.kyNang), xong = c.trangThai === 'xong' || c.tiepMt != null, han = xong ? null : c.viecTiep?.han ?? null;
+  const kn = tenMon(c.ct, c.kyNang), xong = c.trangThai === 'xong' || c.tiepMt != null, han = xong ? null : c.viecTiep?.han ?? null;
   const muc = han && homNay ? mucHan(han, homNay, null, gioNay) : 'xa', ng = c.nguoiGiuId != null && c.nguoiGiuId === toi ? t('Bạn') : c.nguoiGiu, ct = c.tiepMt != null ? t('Tiếp ở {mt}', { mt: `MT${c.tiepMt}` }) : chuTtCase(c.trangThai, cungLoaiPa(c.cacPa));
   const ngayVe = han && <>{muc === 'qua' && <DauQuaHan />}<span className="sr-only">{t('hạn')} </span>{ngay(han)}</>, mau = muc === 'sap' ? ' gan' : muc === 'qua' ? ' qua' : '';
   return <li className={`tb con ${xong ? 'xong' : 'dang'}${nay ? ' nay' : ''}`} aria-current={nay ? 'step' : undefined}><Dau tt={xong ? 'xong' : 'dang'} />

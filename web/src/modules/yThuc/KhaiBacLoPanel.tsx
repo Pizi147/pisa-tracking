@@ -123,7 +123,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
       /* N70: em gửi Head duyệt tốn nhiều câu hơn em áp ngay (thẻ + chuông Head) → lô nhỏ hơn để một lời gọi vừa giờ Netlify. */
       await guiTheoLo(ids, soGuiDuyet ? CO_LO.guiDuyet : CO_LO.apNgay, (lo) => api.post<{ em: KqEm[] }>(`/classes/${classId}/y-thuc/lo/cap-bac`, {
         /* PR-11 (B4-11): `luc` = mốc khai, `bacDangCo` = bậc đang thấy — người khác vừa khai em đó thì máy chủ trả 409 cho riêng em đó, không đè. */
-        em: lo.map((sid) => ({ studentId: sid, bac: daGui.get(sid), thang: thangCua(theoId.get(sid)!), luc: theoId.get(sid)!.capBac.luc, bacDangCo: theoId.get(sid)!.bac })), ghiChu: ghiChu.trim() || undefined,
+        em: lo.map((sid) => ({ studentId: sid, bac: daGui.get(sid), thang: thangCua(theoId.get(sid)!), luc: theoId.get(sid)!.capBac.luc, thangCu: theoId.get(sid)!.capBac.thang, bacDangCo: theoId.get(sid)!.bac })), ghiChu: ghiChu.trim() || undefined,
       }), (em) => {
         okMoi.push(...em.filter((x) => x.ok));
         setKq((m) => { const n = new Map(m); for (const x of em) n.set(x.studentId, x); return n; });

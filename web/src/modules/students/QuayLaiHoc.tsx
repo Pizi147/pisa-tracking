@@ -149,7 +149,7 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
           </button>
         </>
       )}>
-      {/* N224 ⑨ · ⑩: mỗi trường một nhãn (`Truong`), một cột, cách đều 16 px — Cách → Lớp / Target → Tuần bắt đầu → Lộ trình → Thi tiếp → Kỹ năng học; dòng kết quả tách bằng vạch. */}
+      {/* N224 ⑨ · ⑩: mỗi trường một nhãn (`Truong`), một cột, cách đều 16 px — Cách → Lớp / Target → Tuần bắt đầu → Lộ trình → Thi tiếp → Môn học; dòng kết quả tách bằng vạch. */}
       <div className="space-y-4">
         {h && <p className="m-0 text-sm font-semibold text-slate-100">{t('Đã hẹn quay lại {lop} từ {tuan}', { lop: (h.lopMoiId ? h.lopMa : tt.lenhCho && h.tuan >= tt.lenhCho.tuan ? tt.lenhCho.lopMa : tt.lopCu?.code) ?? '', tuan: tuanLich(h.tuan, homNay) })}</p>}
         {khoaHen && <p className="m-0 text-xs text-slate-400">{t('Chỉ quản lý, TVV, CX hoặc Admin cho HV quay lại học ở lớp khác.')}</p>}
@@ -225,8 +225,8 @@ export function OQuayLai({ tt, v, doi, busy, daBam, khoa }: { tt: ThongTin; v: L
           <Truong nhan={t('Thi tiếp')} tuyChon as="div"><OThiTiep ngan value={v.thi} onChange={(x) => doi({ thi: x })} disabled={busy} /></Truong>
         )}
         {!tt.cycleId && ft && (
-          <Truong nhan={t('Kỹ năng học')} tuyChon as="div" loi={loiMon}>
-            <NutMon ariaLabel={t('Kỹ năng học')} value={v.mon !== undefined ? v.mon : tt.loTrinhCuoi?.route != null ? tt.loTrinhCuoi.mon : null} disabled={busy} onChange={(x) => doi({ mon: x })} />
+          <Truong nhan={t('Môn học')} tuyChon as="div" loi={loiMon}>
+            <NutMon ariaLabel={t('Môn học')} value={v.mon !== undefined ? v.mon : tt.loTrinhCuoi?.route != null ? tt.loTrinhCuoi.mon : null} disabled={busy} onChange={(x) => doi({ mon: x })} />
           </Truong>
         )}
   </>);

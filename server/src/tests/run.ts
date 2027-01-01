@@ -11045,10 +11045,19 @@ await bocTep('prDot80a', await import('./prDot80a.tests.ts')).runPrDot80aTests({
 await bocTep('prDot81b', await import('./prDot81b.tests.ts')).runPrDot81bTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 81c: Bảng vận hành, trang GV, thêm HV, chuyển lớp, tên môn, nhật ký chương trình (N598). */
 await bocTep('prDot81c', await import('./prDot81c.tests.ts')).runPrDot81cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 83c: tên môn, nhãn SOS, Đang SOS, tutor, hướng dẫn, đường cũ, Hoàn tác (N601). */
+await bocTep('prDot83c', await import('./prDot83c.tests.ts')).runPrDot83cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 83: môn đạt đếm trên đủ số môn (N601). */
+await bocTep('prDot83', await import('./prDot83.tests.ts')).runPrDot83Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+await bocTep('prDot83b', await import('./prDot83b.tests.ts')).runPrDot83bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 83d: Huỷ hẹn kết thúc lớp, phiếu Test tại chỗ (N602, N603). */
+await bocTep('prDot83d', await import('./prDot83d.tests.ts')).runPrDot83dTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 78e: lưới chấm lớp thường phương án B (N597). */
 await bocTep('prDot78e', await import('./prDot78e.tests.ts')).runPrDot78eTests({ check, checkAsync, assert } as any);
 /* Đợt 81a: lưới chấm lớp thường sau bấm thử (N598). */
 await bocTep('prDot81a', await import('./prDot81a.tests.ts')).runPrDot81aTests({ check, checkAsync, assert, conn, P, classId } as any);
+/* Đợt 83a: Điểm, Test, Cuối khoá, hồ sơ lớp (N601). */
+await bocTep('prDot83a', await import('./prDot83a.tests.ts')).runPrDot83aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

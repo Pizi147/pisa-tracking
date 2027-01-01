@@ -14,10 +14,11 @@ import { PanelViec } from '../congViec/PanelViec.tsx';
 import { duongDoiTrang, lamTaiCho } from '../congViec/lamTaiCho.ts';
 import { IC_DONG, ThanTin, chuCau } from './HopChuong.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { CHU_VIEC, MUC_NHAC_VIEC, cauDong, chiaNhacViec, demNhacViec, dongNhac, gomNhacViec, gopTin, duongThongBao, laBiTraLai, laGanHan, laKhan, moDuocThongBao, ngayNgan,
+import { CHU_VIEC, MUC_NHAC_VIEC, cauDong, chiaNhacViec, demNhacViec, dongNhac, gomNhacViec, gopTin, duongThongBao, laBiTraLai, laGanHan, laKhan, moDuocThongBao, mucTienDo, ngayNgan,
   type DemYeuCau, type DongTin, type MucNhacViec, type TinHien } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { BadgeMo, BadgeTabSo } from '../../ui/Nhan.tsx';
+import { lopMuc } from '../../ui/TyLe.tsx';
 
 /*
  * NHẮC VIỆC (PR-TB3 B1 — N209 4.1 / 4.2; bố cục N327, mockup `thiet-ke/v51/nhac-viec-han.html`): nút tròn góc dưới phải (N268 ④) → hộp 3 tab: Quan trọng (ba mục Hôm nay ·
@@ -61,6 +62,8 @@ export function NhomNhac({ ds, con = false, ...p }: PropNhom & { con?: boolean }
 function DongViec({ it, loai, muc, chon, xong, nhom, onMo, onDi }: { it: Dong; loai: string; muc: MucNhacViec; chon: boolean; xong: boolean; /** Dòng "n lớp": bấm là xổ. */ nhom?: { mo: boolean; id: string; onXo: () => void; ds: ReactNode }; onMo: () => void; onDi: () => void }) {
   const { homNay, gioNay } = useNgayNghiepVu();
   const { lop: ma, chu, ten, viec } = dongNhac(it, xong);
+  const bc = it.hvBc, a = bc && (xong ? bc.tong : bc.du);
+  const mauTi = bc && chu === t('{a}/{b} HV', { a: a!, b: bc.tong }) ? lopMuc(mucTienDo(a!, bc.tong, muc === 'muon')) : '';   // Đợt 83b: như dòng Công việc
   const kn = kyNangCua(it);
   const khan = laKhan(it), tra = !khan && laBiTraLai(it);
   const mau = muc === 'muon' ? 'text-late' : laGanHan(it, homNay) ? 'text-soon' : 'text-dim';
@@ -69,7 +72,7 @@ function DongViec({ it, loai, muc, chon, xong, nhom, onMo, onDi }: { it: Dong; l
       <span className="sr-only">{loai}</span>
       {ma && <span className="l">{ma}</span>}
       <span className="h">
-        <span title={ten.length > 1 ? ten.join(', ') : chu}>{chu}</span>
+        <span title={ten.length > 1 ? ten.join(', ') : chu} className={mauTi || undefined}>{chu}</span>
         {khan && <span className="nv-nhan khan"><Ic d={IC_KHAN} />{t('Khẩn')}</span>}
         {tra && <span className="nv-nhan tra"><Ic d={IC_TRA} />{t('Bị trả lại')}</span>}
       </span>

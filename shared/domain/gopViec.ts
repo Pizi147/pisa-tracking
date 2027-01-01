@@ -105,14 +105,16 @@ export const buocNgan = (ten: string): string => { const d = ten.split(' · ')[0
 /**
  * CV-M1 (N109 ⑤ ⑥, mockup v30 mục 14): GỘP = việc MỘT HV cùng mục + lớp + người → một dòng "n HV"; mỗi HV vẫn là việc riêng (`con`).
  * Mọi việc Case mở MỘT thân Case (N106). N332 (chủ SP 22/12): việc Case chỉ gộp khi GIỐNG HẾT — cùng loại việc, kỹ năng, lớp, lượt MT, loại PA, người
- * (`duoiCase`); Kết quả PA thêm cùng hạn.
+ * (`duoiCase`); Kết quả PA, Mô tả Case (N602 ①) thêm cùng hạn.
  */
 const PANEL_CASE = new Set(['cause', 'ghi_nhan_xet', 'xem_nx_s', 'nhan_case', 'no_plan', 'xac_nhan_pa', 'ghi_ket_qua_pa', 'mini_test']);
 /** N332: phần đuôi khoá của việc Case; việc khác → rỗng. */
 const duoiCase = (it: ViecGopDuoc): string => (!PANEL_CASE.has(it.group) ? ''
   : `|v${it.chonPa ? (it.paCungLoai ? 'chon_pa_cung' : 'chon_pa') : it.group}|k${it.kn ?? it.kyNang?.join('') ?? ''}|m${it.mt ?? ''}|p${it.loaiPa ?? ''}`);
+/** N602 ①: khoá dòng gộp Mô tả Case không kèm hạn: link gửi trước khi tách theo hạn, hoặc hạn đã đổi. */
+export const khoaMoTaBoHan = (khoa: string): string => khoa.replace(/(\|vghi_nhan_xet\|.*)\|h[^|]*$/, '$1');
 /** Khoá gộp Case trước N332 (link chuông đã gửi: không có `|v…|k…|m…|p…`) của một khoá mới; khoá khác giữ nguyên. */
-export const khoaGopCu = (khoa: string): string => khoa.replace(/\|v[^|]*\|k[^|]*\|m[^|]*\|p[^|]*/, '');
+export const khoaGopCu = (khoa: string): string => khoaMoTaBoHan(khoa).replace(/\|v[^|]*\|k[^|]*\|m[^|]*\|p[^|]*/, '');
 /** "từ MB FT 103" · "học lại từ MB FT 103". */
 export const tuLopCu = (nguon: string, huong?: string | null): string => `${huong === 'hoc_lai' ? 'học lại từ' : 'từ'} ${nguon}`;
 /** Phần Chuyển lớp của việc báo PH — một chỗ cho dòng theo luật (`viecBaoPhCuaToi`) và dòng được giao (`dongViecGiao`); lệnh không có lớp mới → null. */
@@ -154,6 +156,8 @@ export function khoaGopCua(it: ViecGopDuoc): string | null {
   if (laViecChamCheo(it)) return `${k}|cc`;
   /* N273 c17 (chủ SP 18/12): Kết quả PA chỉ gộp HV CÙNG HẠN (kỳ) — đuôi `|h{hạn}` (`|`, không `:` — khoá người `|u…` của `viecNguoiKhac` ở moViec.ts). */
   if (muc === 'kq-pa') return `${k}|h${it.due ?? ''}`;
+  /* N602 ① (sửa N273, N583): Mô tả Case cũng vậy, kể cả giờ, để việc trễ và việc chưa trễ không chung dòng. */
+  if (it.group === 'ghi_nhan_xet') return `${k}|h${it.due ?? ''}${it.gio ?? ''}`;
   /* N374: báo PH Chuyển lớp cùng lớp mới (lớp của dòng). Đợt 39a-3: khác tuần vào vẫn một dòng, tuần của từng HV ở panel; link cũ có đuôi `|t{ngày}` → `timDongTheoKhoa`. */
   return it.nhomChuyenLop ? `${k}|l${it.loaiBaoPh}` : k;
 }

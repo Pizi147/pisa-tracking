@@ -1761,6 +1761,8 @@
   .kq-vien[data-muc='ok'] { background: rgb(var(--ok-bg-rgb)); color: rgb(var(--ok-rgb)); }
   .kq-vien[data-muc='danger'] { background: rgb(var(--late-bg-rgb)); color: rgb(var(--late-rgb)); }
   /* Lưới: ⋯ và câu lỗi đứng ngoài luồng, sau ô tổng. Lỗi của số câu đúng che chỗ ô tổng (không đủ chỗ cho cả hai) tới khi con trỏ sang ô tổng. */
+  .luoi-thuong table:has(col[data-cot='kq']) tr > :last-child[data-kieu='chip']:not([data-pn] *) { padding-left: 42px; }   /* Đợt 83: chừa chỗ cho "✓ Hoàn tác" của môn cuối */
+  .luoi-thuong td:nth-last-child(2):has(.o-da-luu):not([data-pn] *) { z-index: 6; }   /* cột Kết quả đứng yên, z 5 */
   .luoi-thuong .o-khung > .o-ba { position: absolute; left: calc(100% + 6px); }
   .luoi-thuong .o-khung:has(.o-da-luu) > .o-ba { left: calc(100% + 86px); }
   @media (max-width: 1380px) { .luoi-thuong .o-khung:has(.o-da-luu) > .o-ba { visibility: hidden; } }   /* cột hẹp: "Hoàn tác" cần cả chỗ của ⋯, tối đa 10 giây */

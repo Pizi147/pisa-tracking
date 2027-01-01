@@ -8,7 +8,7 @@ import type { NhomEm, PaKy, TheYeuCauDto, TrangThaiVp, ViecSeGiao } from '../../
 import type { ChuKhoa } from '../../../../shared/i18n/index.ts';
 
 export type ViPhamV4 = {
-  id: number; studentId: number; studentName: string; classCode: string | null; cycleId: number | null;
+  id: number; studentId: number; studentName: string; classCode: string | null; chuongTrinh?: string | null; cycleId: number | null;
   category: string; categoryLabel: string; skill: string | null; skillLabel: string | null;
   /** N82: mọi nhóm / kỹ năng; nhãn ở trên đã ghép. */ categories: string[]; skills: string[];
   occurredOn: string; reportedOn: string; reportedBy: number; reportedByName: string | null;
@@ -128,7 +128,7 @@ export type Tuyen = {
   /** PR-20b (N242): việc chính (khung Vận hành) của tuyến một lần chuyển lớp. */ khung?: { id: number; ten: string } | null;
 };
 /** E1 (mockup v33 e1): Case của lượt theo kỹ năng — khớp `CaseLuot` ở `server/src/yThuc/sosCha.ts`. */
-export type CaseLuot = { id: number; kyNang: string; band: number | null; kyVong: number | null; nguyenNhan: string | null; moTa: string | null;
+export type CaseLuot = { id: number; kyNang: string; ct: string | null; band: number | null; kyVong: number | null; nguyenNhan: string | null; moTa: string | null;
   /** N278 ⑥: id `case_issues` của Mô tả (nút Dịch). */ mtId: number | null; /** N331: mọi PA đang chạy + PA chờ (`cho`). */ cacPa: { loai: string; cho: boolean; ten?: string }[];
   trangThai: 'cho_mo_ta' | 'cho_pa' | 'cho_xac_nhan' | 'cho_chon' | 'dang' | 'cho_ket' | 'xong';
   /** Đợt 42a: Case đã đi tiếp sang MT này (khác lượt của tuyến) — dòng xong, "Tiếp ở MT{n}". */ tiepMt: number | null;
@@ -322,7 +322,7 @@ export type EmLo = {
   studentId: number; ten: string; nhom: NhomEm | null;
   /** N568 */ rf: boolean; bac: number; bacNhan: string | null; keTiep: { nhan: string; bac: number };
   /** Bậc đã khai (0 = "Chưa có xử lý vi phạm"), null = chưa khai. */
-  capBac: { duoc: boolean; lyDo: ChuKhoa | null; khai: number | null; luc: string | null;
+  capBac: { duoc: boolean; lyDo: ChuKhoa | null; khai: number | null; luc: string | null; thang: string | null;
     /** N70: yêu cầu sửa bậc đang chờ Head (bậc xin · hạn). */ cho?: { id: number; bac: number; han: string | null } | null };
 };
 export type BangLo = { classId: number; classCode: string; canManage: boolean; laQl: boolean; em: EmLo[] };

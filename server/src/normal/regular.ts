@@ -1,6 +1,6 @@
 import { O_CHO_TU_SQL, capNhatConOCho } from '../fasttrack/conOCho.ts';
 import { huyLuotChuaDiem } from '../fasttrack/mt0.ts';   // N315
-import { batDauChupDiem, ketThucChupDiem, luuCoHoanTacHuy } from '../fasttrack/hoanTacDiem.ts';
+import { chupTruocLuu, luuHoanTacDiem } from '../fasttrack/hoanTacDiem.ts';
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, tx } from '../db.ts';
 import { HV_DANG_HOC_SQL, LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung, oDiemTruocQuayLai } from '../students/tamDung.ts';
 import { addMilestone, caseKhacChuongTrinh, chuongTrinhCuaLop, followUntilAfter, taoCaseTuDong } from '../cases/sos.ts';
@@ -1021,7 +1021,7 @@ export function saveRegularScore(
   },
   today: string = demoToday(),
   /** TOC-PUT: lưới lớp thường đang mở (lớp `hang`) — trả kèm hàng vừa lưu (`hangLuoiThuong`), web khỏi tải lại lưới. */
-  o: { hang?: number | null; /** Lượt gọi trong của `luuCoHoanTacHuy` — đã chụp để Hoàn tác. */ daChup?: boolean } = {},
+  o: { hang?: number | null } = {},
 ): any {
   const conn = db();
   let a = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
@@ -1078,9 +1078,6 @@ export function saveRegularScore(
 
   const ghiDiem = patch.score !== undefined && patch.score !== null;
   const lichDau = ensureSkillRows(attemptId).find((r) => r.skill === skill);
-  /* N484: chấm bù ô "chưa chấm" — kèm Hoàn tác trả lại đúng dấu (người chấm bù hết quyền ở ô ngay khi có điểm). */
-  if (ghiDiem && !o.daChup && lichDau?.sit_status === 'cancelled' && !daHuyThat(lichDau))
-    return luuCoHoanTacHuy(conn, p, attemptId, skill, () => saveRegularScore(p, attemptId, skill, patch, today, { ...o, daChup: true }), undefined, 'thuong');
   const buCu = chamBuBaiCu(a, [skill], today);   // N517 ⑤: hỏi TRƯỚC khi ghi
   let existing = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?')
     .get(attemptId, skill) as any;
@@ -1111,7 +1108,8 @@ export function saveRegularScore(
   /* PR-Pb2-b (Q13) · NHAP-DIEM-a (đặc tả 5.4): ngày nghiệp vụ lần đầu ô có điểm — sửa sau giữ, XOÁ điểm cũng giữ (nhập lại không tính muộn). */
   const nhapDau = (score ?? null) !== null ? existing?.nhap_dau_ngay ?? today : existing?.nhap_dau_ngay ?? null;
   return tx(() => {
-    const chup = ghiDiem ? batDauChupDiem(conn, attemptId, skill) : null;   // rà chặn cứng ④ (rà #2602): Hoàn tác chỉ khi không hệ quả ngoài ô
+    /* Đợt 83a: như MT Fast Track, chụp mọi dòng của HV trước khi ghi để Hoàn tác trả cả Case, PA, việc báo PH, tin, tuần, dấu vắng. Ô trống nhập lần đầu không chụp: Hoàn tác ở đó là xoá trống lại. */
+    const chup = ghiDiem && (existing || lichDau?.sit_status === 'cancelled' || (lichDau?.week_start ?? '').slice(0, 10) > mondayOf(today)) ? chupTruocLuu(conn, a) : null;
     /* NHAP-DIEM-a (cùng luật Mock): điểm đè "-" khi tuần đã dời tới chưa tới = Bỏ vắng (trả lịch về tuần cũ) rồi lưu (tuần mới đã tới = thi bù, giữ);
        môn "Đã huỷ" nhập điểm = bỏ huỷ; chưa tới tuần → tự dời về tuần này. */
     const tuDong: { boVang?: true; boHuy?: true; chamBu?: true; tuan?: string; giuTuan?: string } = {};   // rà chặn cứng ⑤: web báo tại ô việc máy tự làm kèm lần lưu
@@ -1171,11 +1169,11 @@ export function saveRegularScore(
 
     capNhatConOCho([attemptId]);   // TD7b: nhập / sửa / xoá điểm số câu đúng đổi ô chờ
     refreshRegularOutcome(p, attemptId, buCu);
-    /* Rà chặn cứng ④: điểm ĐÈ điểm khác, không hệ quả ngoài ô → `dao` (Hoàn tác: POST /diem/hoan-tac). */
+    /* Điểm ĐÈ điểm khác, hoặc máy tự làm kèm (bỏ vắng, bỏ huỷ, dời tuần) → `dao` (Hoàn tác: POST /diem/hoan-tac). Sau hàng lưới: bộ nhớ request còn ấm. */
     const doiDiem = coCu && (score ?? null) !== null && (existing!.raw_score !== score || (existing!.raw_total ?? null) !== (total ?? null));
-    const dao = chup ? ketThucChupDiem(conn, p, chup, attemptId, doiDiem, 'thuong') : null;
-    return { score: after, result: regularResultOf(attemptId), ...(Object.keys(tuDong).length ? { tuDong } : {}), ...(dao ? { dao } : {}),
-      ...(o.hang ? { hang: hangLuoiThuong(p, attemptId, o.hang, today) } : {}) };
+    const coTuDong = Object.keys(tuDong).length > 0;
+    const kq = { score: after, result: regularResultOf(attemptId), ...(coTuDong ? { tuDong } : {}), ...(o.hang ? { hang: hangLuoiThuong(p, attemptId, o.hang, today) } : {}) };
+    return { ...kq, ...(chup && (doiDiem || coTuDong) ? luuHoanTacDiem(conn, p, chup, a, undefined, 'thuong') : {}) };
   });
 }
 

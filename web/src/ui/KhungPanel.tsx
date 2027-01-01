@@ -7,6 +7,7 @@ import { DongCanSua, useNoiLoi, type MucThieu } from './loiForm.tsx';
 import { useGiuFocus } from './giuFocus.ts';
 import { BaoOTrongNhan, coOTuNhan } from './ONgay.tsx';
 import { XemCha } from '../lib/quayLai.ts';
+import { DuoiPhieu, TrongPhieu } from '../lib/phieuTest.tsx';
 import { t } from '@shared/i18n/index.ts';
 import type { PanelHd } from '@shared/huongDan/kieu.ts';
 import { ghiQuyCheMo, moHuongDan } from '../lib/hdNgCanh.ts';
@@ -38,6 +39,9 @@ function useDayThanhTren(): number {
 export const khoPanelChung = taoKhoPanel();
 /** Panel đang mở, mở sau ở cuối — Esc chỉ đóng panel cuối (panel vẽ qua portal nên không còn lồng nhau trong DOM). */
 const nganPanel: string[] = [];
+/** Tên panel nổi đang mở trên cùng: phiếu Test mở từ trong nó ghi "‹ {tên}" (N603). */
+const tenKhung = new Map<string, string>();
+export const tenPanelDangMo = (): string | null => tenKhung.get(khoPanelChung.dangMo() ?? '') ?? null;
 /**
  * HD-V2 (đặc tả 8 + 9.2): panel làm việc đang mở có mục Hướng dẫn riêng (`hd`); "?" đọc panel trên cùng lúc bấm. HD-V3: "trên cùng" = DỰNG SAU
  * (`thu` lấy lúc render — cha trước con): form trong panel (Ghi kết quả PA trong Case) mở cùng lần với panel thì effect của con chạy trước cha.
@@ -464,6 +468,8 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   /* Đợt 81b: khung nổi vẫn gắn để giữ chữ, nhưng khung khác (Case mở từ Tuyến) đang đứng thay: không vẽ, không giữ chỗ "một khung một lúc", không nghe Esc, không khoá cuộn.
      Vẽ ra <body> nên `hidden` của thẻ bọc không với tới; còn giữ chỗ thì khung thay vừa mở đã đóng cả hai. */
   const dangAn = !!hienLai && !taiCho, khungCha = useContext(KhungCha);
+  /* N603: phiếu Test đang đứng thay panel này. Chỉ thôi vẽ; chỗ "một khung một lúc" giữ nguyên, khung mở từ phiếu chồng lên nó. */
+  const duoiPhieu = useContext(DuoiPhieu) && !taiCho, trongPhieu = useContext(TrongPhieu);
   /* Hotfix 15/10 (L5) · NEN-PANEL (T16): ✕ / Esc / bấm nền / ← / đổi việc đi chung một đường — đang sửa dở thì hộp "Bỏ chữ đang gõ?" (Ở lại /
      Bỏ chữ), không mất chữ âm thầm. Bỏ chữ = xoá nháp của việc rồi làm tiếp. */
   const [hoi, setHoi] = useState<{ nut: string; tiep: () => void; o?: () => void } | null>(null);
@@ -499,9 +505,10 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
 
   useEffect(() => {
     if (longTrong || taiCho || dangAn) return undefined;
-    khoPanelChung.mo(id, () => dongRef.current(), khungCha);
-    return () => khoPanelChung.dong(id);
-  }, [id, longTrong, taiCho, dangAn, khungCha]);
+    khoPanelChung.mo(id, () => dongRef.current(), khungCha ?? (trongPhieu ? khoPanelChung.dangMo() : null));
+    tenKhung.set(id, tieuDe);
+    return () => { khoPanelChung.dong(id); tenKhung.delete(id); };
+  }, [id, longTrong, taiCho, dangAn, khungCha]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (taiCho || dangAn || (la720 && !nenMo720)) return undefined;
@@ -537,11 +544,13 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   useEffect(() => {
     if (taiCho || dangAn) return undefined;   // tại chỗ: Esc chỉ khi focus trong panel (`onKeyDown` dưới)
     /* Esc chỉ đóng lớp TRÊN CÙNG: panel mở sau cùng (`nganPanel`); `Modal` mở chồng trong panel (không portal) tự đóng bằng Esc — panel đứng yên. */
-    nganPanel.push(id);
+    if (duoiPhieu) nganPanel.unshift(id); else nganPanel.push(id);   // tải lại trang: panel của trang nền dựng sau phiếu
     const onKey = (e: KeyboardEvent) => {
       /* M6 6b-4: hộp nổi vẽ qua portal NGOÀI panel (hộp điểm của lưới Nhập điểm) nghe Esc sau panel — focus đang ở đó thì để hộp tự đóng,
          không đóng cả panel (mất ô đang gõ). */
-      const hop = (document.activeElement as HTMLElement | null)?.closest('[role="dialog"]');
+      /* Đợt 83c: bấm Hoàn tác trong hộp xong nút biến mất, focus rơi về <body> → vẫn là hộp nổi mở sau cùng (đứng cuối trang). */
+      const dang = document.activeElement as HTMLElement | null;
+      const hop = dang && dang !== document.body ? dang.closest('[role="dialog"]') : [...document.querySelectorAll('[role="dialog"]')].filter((x) => x.getClientRects().length).pop();
       if (hop && khung.current && !khung.current.contains(hop) && !hop.contains(khung.current)) return;
       if (e.key === 'Escape' && !e.defaultPrevented && nganPanel[nganPanel.length - 1] === id
         && !khung.current?.querySelector('[aria-modal="true"]')) dong();
@@ -558,7 +567,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
     panelDangSua.set(id, hoiBo(t('Bỏ chữ, sang việc khác')));
     /* CHAN-ROI-NHAP-2: link sang trang khác, Back / tiến của trình duyệt (kể cả cùng trang — đóng panel; trừ lùi từ view Case về chính form đang ẩn này), đổi tài khoản → bộ chặn gốc (`ChanRoiNhapGoc`)
        gọi chính hộp này. App tự đổi URL trong cùng trang (đổi việc, lọc, việc tiếp sau khi lưu) thì panel tự lo như cũ. */
-    khoRoiNhap.dat(id, { moTa: tieuDe, conTrong: (a, b, kieu) => daBo.current || !mat || (a.pathname === b.pathname && (kieu !== 'POP' || !!hienLaiRef.current)), hoi: hoiBo(t('Bỏ chữ, rời đi')) });
+    khoRoiNhap.dat(id, { moTa: tieuDe, trongPhieu, conTrong: (a, b, kieu) => daBo.current || !mat || (a.pathname === b.pathname && (kieu !== 'POP' || !!hienLaiRef.current)), hoi: hoiBo(t('Bỏ chữ, rời đi')) });
     return () => { panelDangSua.delete(id); khoRoiNhap.dat(id, null); };
   }, [id, daSua, mat, tieuDe, baoLen]);
   /* N272 a10 (K5): chữ chỉ ở state (ô lưu lỗi, ô chưa lưu) → tải lại / đóng thẻ hỏi bằng hộp trình duyệt như trang (`useChanRoiNhap`). */
@@ -747,7 +756,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
     /* SO-720 (chủ SP 25/11, #2119): CAO HẾT như panel Công việc — từ dưới thanh menu tới đáy; danh sách ngắn chừa trống bên dưới. Bọc `pointer-events-none`:
        chỉ panel nhận chuột, trang bên trái vẫn bấm được. ≤ 639 toàn màn. */
     return createPortal(
-      <div className={`${nenMo720 ? '' : 'pointer-events-none '}fixed inset-x-0 !mt-0 ${z} ${dangAn ? 'hidden' : 'flex'} items-stretch justify-end`} style={{ top, bottom: 'var(--ban-phim, 0px)' }}>
+      <div className={`${nenMo720 ? '' : 'pointer-events-none '}fixed inset-x-0 !mt-0 ${z} ${dangAn || duoiPhieu ? 'hidden' : 'flex'} items-stretch justify-end`} style={{ top, bottom: 'var(--ban-phim, 0px)' }}>
         {/* N241: nền mờ cùng dáng panel nổi (`bg-black/60`, từ dưới thanh menu) — bấm nền = ✕. */}
         {nenMo720 && <div aria-hidden className="absolute inset-0 bg-black/60" onClick={dong} />}
         <div ref={khung} tabIndex={-1} role="dialog" aria-modal={nenMo720 || undefined} aria-label={tieuDe} data-pn="so720"
@@ -762,7 +771,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   return createPortal(
     /* T21: `bottom` = phần bàn phím ảo che (`useBanPhim` — đo một nơi ở `App`, `ui/banPhim.ts`) — panel co lên, chân lưu nằm ngay trên bàn phím. */
     /* NHẸ HƠN (v23): khung bắt đầu NGAY DƯỚI thanh menu (menu không bị phủ), tới đáy. */
-    <div className={`fixed inset-x-0 !mt-0 ${z} justify-end ${an || dangAn ? 'hidden' : 'flex'}`} style={{ top, bottom: 'var(--ban-phim, 0px)' }} role="dialog" aria-modal="true" aria-label={tieuDe}>
+    <div className={`fixed inset-x-0 !mt-0 ${z} justify-end ${an || dangAn || duoiPhieu ? 'hidden' : 'flex'}`} style={{ top, bottom: 'var(--ban-phim, 0px)' }} role="dialog" aria-modal="true" aria-label={tieuDe}>
       <div className="absolute inset-0 bg-black/60" onClick={dong} />
       <div ref={khung} tabIndex={-1} data-pn={rong === 'toan' ? undefined : laBang ? 'bang' : 'viec'} data-toan={rong === 'toan' || undefined} className={`relative flex h-full w-full flex-col rounded-none border-l shadow-2xl -outline-offset-2 ${rong === 'toan' ? 'max-w-[1440px]' : 'sm:w-[720px] sm:max-w-full'}`}
         style={{ background: 'var(--surface)', borderColor: 'var(--line-strong)' }}>

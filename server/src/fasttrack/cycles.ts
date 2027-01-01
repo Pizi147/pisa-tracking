@@ -1,4 +1,4 @@
-import { henDienMoc, xaMoc } from '../cases/sosAuto.ts';
+import { boMocHetNgayThi, henDienMoc, xaMoc } from '../cases/sosAuto.ts';
 import { db, tx } from '../db.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { soMtThem,
@@ -513,6 +513,7 @@ export function updateCycle(p: Principal, cycleId: number, patch: any, o?: { /**
   const doiRoiTao = doiMt && !!c.start_period_id && !!patch.startPeriodId && patch.startPeriodId !== c.start_period_id;
   tx(() => {
     if (sets.length) db().prepare(`UPDATE learning_cycles SET ${sets.join(', ')} WHERE id = ?`).run(...params);
+    if ('examDateGhi' in patch && patch.examDateGhi == null) boMocHetNgayThi(c.student_id);
     if (sets.some((x) => x.startsWith('exam_'))) henDienMoc({ hv: [c.student_id] });   // PA quy chế "đến lúc thi": mốc = ngày thi mới, điền trước COMMIT
     if (giaoMo.length && !coSua) {
       /* Rà #2280 vòng 3: ghi người làm theo ĐÚNG việc + trường vừa lưu — đổi ngày thi không đánh dấu Bổ sung hồ sơ (và ngược lại). */

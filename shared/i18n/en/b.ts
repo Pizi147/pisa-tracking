@@ -810,7 +810,6 @@ const EN_B_WEB = {
   'GV chấm chéo': 'Cross-marker',
   'Chưa nhập điểm': 'No scores yet',
   '{dat}/{tong} môn đạt': '{dat}/{tong} passed',   // DON-NHO-3: chip cột Kết quả lưới lớp thường — chip + Case một hàng (44 px)
-  '{dat}/{daCham} môn đạt': '{dat}/{daCham} passed',
   'còn {x} chưa chấm': '{x} not marked',
   'Còn hôm nay để sửa': 'Editable until today',
   'Còn {soNgay} ngày để sửa': (b) => `${so(b.soNgay, 'day', 'days')} left to edit`,
@@ -845,7 +844,6 @@ const EN_B_WEB = {
   'Chờ Head hiệu chỉnh': 'Awaiting Head correction',
   'Bổ trợ {buoiMoiTuan} buổi/tuần · chung các môn trượt · đến Cuối khoá · trừ buổi Free': 'Extra class {buoiMoiTuan} sessions/week · all failed subjects · until course end · minus free sessions',
   'Bổ trợ {buoiMoiTuan} buổi/tuần · {tenMonNgan} · đến Cuối khoá · trừ buổi Free': 'Extra class {buoiMoiTuan} sessions/week · {tenMonNgan} · until course end · minus free sessions',
-  '{x}/{scored} môn đạt': '{x}/{scored} subjects passed',
   'Không đạt: {x}': 'Not passed: {x}',
   '**Thực trạng kết quả học tập:** {ketQua}': '**Current results:** {ketQua}',
   '**Kỹ năng đang gặp khó khăn:** {x}': '**Skills with difficulty:** {x}',

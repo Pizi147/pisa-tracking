@@ -20,13 +20,13 @@ export async function runPrUxGTests(t: YThucTestKit) {
   console.log('\nUX-G · G1 SOS tạm thời ở hồ sơ học viên');
   const KQ = { dau: 'MT3', ratio: false, sos: 1, dat: false, overall: 5.5, kck: false, soDat: 0, soMon: 4, monTruot: [], phanTram: null };
   const cau = (ketQua: Record<string, unknown>) => d.cauTomTat({ dacBiet: null, ketQua, hoTro: ['Speaking'], viec: [], yThuc: null, homNay: '2026-09-14' }) as { chu: string; tone: string | null }[];
-  check('G1a · cauTomTat: mới có 1/4 kỹ năng mà SOS 1 → "MT3 SOS 1 tạm thời" (màu SOS 1); đủ 4/4 → "MT3 SOS 1" không "tạm thời"', () => {
+  check('G1a · cauTomTat: mới có 1/4 kỹ năng mà SOS 1 → "MT3 S1 tạm" (màu SOS 1); đủ 4/4 → "MT3 S1" không "tạm" (N589)', () => {
     const tam = cau({ ...KQ, coDiem: 1 })[0];
-    assert(tam.chu === 'MT3 SOS 1 tạm thời: đang hỗ trợ Speaking' && tam.tone === 'sos1', JSON.stringify(tam));
+    assert(tam.chu === 'MT3 S1 tạm: đang hỗ trợ Speaking' && tam.tone === 'sos1', JSON.stringify(tam));
     const du = cau({ ...KQ, coDiem: 4 })[0];
-    assert(du.chu === 'MT3 SOS 1: đang hỗ trợ Speaking' && du.tone === 'sos1', JSON.stringify(du));
+    assert(du.chu === 'MT3 S1: đang hỗ trợ Speaking' && du.tone === 'sos1', JSON.stringify(du));
   });
-  check('G1b · mọi hồ sơ FT có lượt chưa chốt mà có SOS: banner và ô Kết quả gần nhất đều có "tạm thời"; không hồ sơ nào trả "SOS n" trơn', () => {
+  check('G1b · mọi hồ sơ FT có lượt chưa chốt mà có SOS: banner có "tạm", không hồ sơ nào trả "Sn" trơn', () => {
     let coTam = 0;
     for (const { id } of conn.prepare(`SELECT id FROM students`).all() as { id: number }[]) {
       const dh = (studentProfile(P.admin, id) as any).dauHoSo;
@@ -34,10 +34,10 @@ export async function runPrUxGTests(t: YThucTestKit) {
       /* KCK không có SOS trên câu. OV-1c: "tạm thời" = lượt CHƯA CHỐT (cờ máy chủ), không còn = thiếu điểm (chốt nhờ kỹ năng dời thì không tạm). */
       if (!kq || dh.o.ketQua.ratio || dh.o.ketQua.kck || !kq.sos || kq.chot) continue;
       coTam++;
-      const banner = dh.tomTat.find((m: any) => /SOS \d/.test(m.chu));
-      assert(banner && /SOS \d tạm thời/.test(banner.chu), `HV ${id}: banner "${banner?.chu}" thiếu "tạm thời" (${kq.coDiem}/${kq.yeuCau}) ${JSON.stringify(dh.tomTat)}`);
+      const banner = dh.tomTat.find((m: any) => / S\d/.test(m.chu));
+      assert(banner && / S\d tạm/.test(banner.chu), `HV ${id}: banner "${banner?.chu}" thiếu "tạm" (${kq.coDiem}/${kq.yeuCau}) ${JSON.stringify(dh.tomTat)}`);
     }
-    assert(coTam > 0, 'bộ demo không có HV nào SOS tạm thời — phép kiểm rỗng');
+    assert(coTam > 0, 'bộ demo không có HV nào SOS tạm — phép kiểm rỗng');
   });
   /* G1c (ô "Kết quả gần nhất" vẽ SOS qua KetQuaDot) gỡ ở UI-HO-SO-HV: bốn ô đầu hồ sơ bỏ (V5 khu c) — kết quả lượt ở khối Mock Test (`KetQuaDot`). */
 

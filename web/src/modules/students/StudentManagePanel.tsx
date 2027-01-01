@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { Link, Navigate } from 'react-router-dom';
 import { chuDeXuat } from './hoSo/SuaTarget.tsx';
-import { api, invalidate, invalidateGop } from '../../lib/api.ts';
+import { api, cauHoanTacTrung, invalidate, invalidateGop } from '../../lib/api.ts';
 import { lamMoiSuaHoSo } from '../../lib/lamMoiSauLuu.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -313,10 +313,11 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student: hvNay, cycl
     const chu = [...cau, lui.length && khongLui.length ? t('Hoàn tác không gồm {ds}', { ds: khongLui.join(', ') }) : null].filter(Boolean).join(' · ');
     if (!lui.length) { toast.push('ok', chu); return; }
     toast.hoanTac(chu, () => void (async () => {
-      const hong: { ten: string; loi: string }[] = [];
-      for (const x of [...lui].reverse()) try { await x.tra(); } catch (e: any) { hong.push({ ten: x.ten, loi: e?.message ?? t('Không lưu được') }); }
+      const hong: { ten: string; loi: string; trung: boolean }[] = [];
+      for (const x of [...lui].reverse()) try { await x.tra(); } catch (e: any) { hong.push({ ten: x.ten, loi: cauHoanTacTrung(e), trung: !!e?.details?.truong }); }
       lamMoi();
-      if (hong.length) toast.push('error', t('Chưa hoàn tác {ds}: {loi}', { ds: hong.map((x) => x.ten).join(', '), loi: hong[0].loi }));
+      if (hong.length === 1 && hong[0].trung) toast.push('error', hong[0].loi);
+      else if (hong.length) toast.push('error', t('Chưa hoàn tác {ds}: {loi}', { ds: hong.map((x) => x.ten).join(', '), loi: hong[0].loi }));
       else toast.push('ok', t('Đã hoàn tác'));
     })(), { key: `sua-hv:${student.id}` });
   };

@@ -326,7 +326,7 @@ export async function runPrDot63aTests(t: any) {
     for (const [f, re] of Object.entries(PHU)) for (const d of goc(f).split('<button').slice(1)) { const nut = d.slice(0, d.indexOf('</button>')); if (re.test(nut)) assert(/btn-primary|data-nut-luu/.test(nut), `${f}: ${nut.slice(0, 120)}`); }
     for (const [f, c] of [['web/src/modules/students/HopTamDungKetThuc.tsx', 'value={ngay || homNay || null}'], ['web/src/modules/students/hoSo/KhungThiThat.tsx', 'value={x.dung.ngay || homNay || null}'], ['web/src/modules/students/PanelLoTrinhMoi.tsx', 'value={v.ngay || homNay || null}']]) assert(goc(f).includes(c), f);
   });
-  check('D63a-10 · form, dòng đọc của Lộ trình mới và Bước tiếp ghi "Kỹ năng học"', () => {
-    for (const f of ['web/src/modules/congViec/PanelSauThi.tsx', 'web/src/modules/students/PanelLoTrinhMoi.tsx', 'web/src/modules/students/PanelBuocTiep.tsx', 'web/src/modules/students/hoSo/KhungThiThat.tsx']) assert(!/t\('Môn học'\)/.test(goc(f)), `${f} còn "Môn học"`);
+  check('D63a-10 · form, dòng đọc của Lộ trình mới và Bước tiếp ghi "Môn học" (Đợt 83c, một tên với Hồ sơ, Thêm HV)', () => {
+    for (const f of ['web/src/modules/congViec/PanelSauThi.tsx', 'web/src/modules/students/PanelLoTrinhMoi.tsx', 'web/src/modules/students/PanelBuocTiep.tsx', 'web/src/modules/students/hoSo/KhungThiThat.tsx']) assert(!/t\('Kỹ năng học'\)/.test(goc(f)), `${f} còn "Kỹ năng học"`);
   });
 }

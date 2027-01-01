@@ -31,9 +31,20 @@ function giuTenBaiCu(c: any, moi: Record<string, any>): string | null {
 const nguoiSuaLop = (classId: number) => (db().prepare(`SELECT u.full_name AS ten FROM audit_logs a JOIN users u ON u.id = a.actor_user_id
   WHERE a.entity_type = 'class' AND a.action = 'class.info' AND a.entity_id = ? ORDER BY a.id DESC LIMIT 1`).get(classId) as any)?.ten;
 
+/** Đợt 83c: GV từng môn mà lần đổi chương trình gần nhất của lớp, trong hôm nay, đã gỡ. Môn đã có người khác đứng, GV đã nghỉ thì bỏ. */
+function gvVuaGo(classId: number, ngay: string, kyNang: readonly string[], dang: readonly SlotPhanCong[]): SlotPhanCong[] {
+  const conn = db(), a = conn.prepare(`SELECT after_json AS j FROM audit_logs WHERE entity_type = 'class' AND action = 'class.assign' AND entity_id = ? ORDER BY id DESC LIMIT 1`).get(classId) as { j: string } | undefined;
+  const sau = JSON.parse(a?.j ?? '{}') as { via?: string; truoc?: string[] };
+  if (sau.via !== 'doi_ct') return [];
+  const go = conn.prepare(`SELECT ta.user_id AS u, ta.skill FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id AND u.status = 'active' AND u.deleted_at IS NULL
+    WHERE ta.class_id = ? AND ta.status = 'ended' AND ta.effective_to = ? AND ta.is_core = 0 ORDER BY ta.id DESC`).all(classId, ngay) as { u: number; skill: string }[];
+  return go.filter((x, i) => kyNang.includes(x.skill) && sau.truoc?.includes(`${x.skill}:${x.u}`) && !dang.some((d) => d.skill === x.skill) && go.findIndex((y) => y.skill === x.skill && y.u === x.u) === i)
+    .map((x) => ({ userId: x.u, skill: x.skill, isCore: false }));
+}
+
 export function capNhatThongTinLop(
   p: Principal, classId: number,
-  input: { so?: unknown; loTrinh?: unknown; note?: unknown; programmeCode?: unknown; /** ý 84: giá trị lúc mở form. */ cu?: unknown },
+  input: { so?: unknown; loTrinh?: unknown; note?: unknown; programmeCode?: unknown; /** ý 84: giá trị lúc mở form. */ cu?: unknown; /** Nút Hoàn tác: GV các môn mà lần đổi chương trình vừa rồi gỡ trở lại. */ hoanTac?: unknown },
 ) {
   const conn = db();
   const c = conn.prepare(
@@ -131,11 +142,11 @@ export function capNhatThongTinLop(
       /* OV-15i1: kết thúc qua `ghiPhanCong` (giữ dòng còn khớp) — Lịch sử lớp có mục phân công trước → sau, nguồn "Đổi chương trình". */
       const pcCu = (conn.prepare(`SELECT user_id, skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active'`).all(classId) as any[])
         .map((a) => ({ userId: a.user_id as number, skill: a.skill as string | null, isCore: a.is_core === 1 }));
-      const giu = moRongPhanCong(chuongTrinh, kyNang, pcCu.filter((a) => a.skill === null || kyNang.includes(a.skill)));   // lớp 0 môn: GVCN nhận ô Tổng hợp
+      const giu = moRongPhanCong(chuongTrinh, kyNang, [...pcCu.filter((a) => a.skill === null || kyNang.includes(a.skill)), ...(input.hoanTac === true ? gvVuaGo(classId, today, kyNang, pcCu) : [])]);   // lớp 0 môn: GVCN nhận ô Tổng hợp
       const tom = (ds: SlotPhanCong[]) => ds.map((x) => `${x.isCore ? 'GVCN' : x.skill}:${x.userId}`).sort();
       const sau = tom(giu);
       if (tom(pcCu).join() !== sau.join()) {
-        ghiPhanCong(p, classId, giu, today, { via: 'doi_ct', truoc: tom(pcCu), sau });
+        ghiPhanCong(p, classId, giu, today, { via: 'doi_ct', truoc: tom(pcCu), sau, ...(input.hoanTac === true ? { hoanTac: true } : {}) });
         traVeGiu(pcCu.filter((a) => !giu.some((g) => g.userId === a.userId && g.skill === a.skill)).map((a) => ({ classId, userId: a.userId })));   // Đợt 34: như gỡ GV
       }
     }

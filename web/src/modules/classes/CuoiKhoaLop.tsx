@@ -48,7 +48,7 @@ type KetLuanKv = { dat: boolean; nguyenNhan: 'trung_tam' | 'hoc_sinh' | null; mo
 type Em = {
   id: number; fullName: string; dob?: string | null; target: number | null; kck: boolean;
   /** N36: bậc vi phạm hiện tại (0 = chưa bậc; chỉ Quản lý nhận). */ bacYThuc?: number;
-  cuoiKhoa: { tenBai?: string; tyLe: number | null; scored: number; required: number; nguong: number | null; mocNguong?: string | null; mon: { skill: string; ratio: number | null; dung: number | null; tong: number | null }[]; goiY: GoiYCuoiKhoa | null } | null;
+  cuoiKhoa: { attemptId?: number | null; tenBai?: string; tyLe: number | null; scored: number; required: number; nguong: number | null; mocNguong?: string | null; mon: { skill: string; ratio: number | null; dung: number | null; tong: number | null }[]; goiY: GoiYCuoiKhoa | null } | null;
   progress: { tuan: string | null; scored: number; required: number; monTruot: string[]; tyLe: number | null; mon?: { skill: string; ratio: number | null; dung: number | null; tong: number | null }[]; nguong?: number; mocNguong?: string | null; tenBai?: string } | null;
   /** N355: lượt MT0 đang có — tuần hiện ở ô MT0 khi chưa có điểm. */ mt0?: { tuan: string | null } | null;
   lenh: Lenh | null; nhap?: Nhap | null; nhanXet: string | null; nhanXetLuc: string | null;
@@ -375,7 +375,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     const rieng0 = (r: (typeof nhom)[number]) => { const c = r.x.lop ? lopCua.get(r.x.lop) : null; return laChuyenNgay(r.x.tuan, h) || (!!c && c.branchId !== d.from.branchId); };
     const moi = nhom.filter((r) => r.lenh && !r.e.lenh);
     const dongs = [...moi.filter((r) => !rieng0(r)), ...moi.filter(rieng0)].map((r) => ({ sid: r.e.id, huong: huongLenh(r.x)!, tuan: r.x.tuan, lop: r.x.lop ? lopCua.get(r.x.lop) ?? null : null }));
-    const viec = d.nguonGiao ? viecChotLop(d.nguonGiao, dongs, h) : [];
+    const viec = d.nguonGiao ? viecChotLop(d.nguonGiao, dongs, h, giao !== false) : [];
     if (viec.length && giao === undefined) {
       hop.mo({ tieuDe: t('Chốt {n} HV và giao {k} việc', { n: nhom.length, k: viec.length }), viec, tin: d.nguonGiao ? tinChotLop(d.nguonGiao, dongs, h) : [], chi: t('Chỉ chốt'), chinh: t('Chốt và giao việc'), luu: (g) => chot(chiEm, g, mot) });
       return;
@@ -430,9 +430,9 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
       const luot: LuotChot = { ok: [...new Set([...(cu ? cu.ok : []), ...ok])], dao: [...(cu ? cu.dao : []), ...kq.dao, ...daoKv], ngay: !!(cu && cu.ngay) || kq.daChuyen.length > 0, huyKv: (cu ? cu.huyKv : 0) + huyKv,
         sua: { ...(cu ? cu.sua : {}), ...Object.fromEntries(moi.filter((r) => ok.includes(r.e.id) && sua[r.e.id]).map((r) => [r.e.id, sua[r.e.id]])) },
         viecSinh: [...new Map([...((cu && cu.viecSinh) || []), ...kq.viecSinh].map((v) => [khoaViecSinh(v), v])).values()] };
-      if (mot) xongMot(nhom[0].e.id, failed[0]?.message, giao ? viec.length : 0, luot);
+      if (mot) xongMot(nhom[0].e.id, failed[0]?.message, viec.length, luot);
       else {
-        const so = giao && !failed.length ? viec.length : 0;
+        const so = failed.length ? 0 : viec.length;
         ketThuc(ok, failed, 'chot', so, luot);
         /* HV lỗi: dải kết quả và lý do ở dòng vẫn ở dưới khung. */
         moViec(kemGiao(t('Đã chốt {n} HV', { n: luot.ok.length }), so), cu ? 0 : so, luot);
@@ -856,9 +856,10 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     }
     const tuan = [...new Set(lenh.map((r) => r.x.tuan))];
     /* Bổ trợ / Trao đổi với PH chỉ sinh khi có lệnh gửi đi; dòng chỉ đổi Kỳ vọng chỉ tính Case Tutor (goiY null). */
-    const td = tacDongChot(seChot.map((r) => ({ huong: huongLenh(r.x), goiY: r.lenh ? r.e.cuoiKhoa?.goiY ?? null : null, toFt: !!(r.x.lop && lopCua.get(r.x.lop)?.ft) || r.x.huong === 'fast_track',
+    const daBao = (e: Em) => !!d.nguonGiao?.hv[e.id]?.luotDaBao?.includes(e.cuoiKhoa?.attemptId ?? 0);
+    const td = tacDongChot(seChot.map((r) => ({ huong: huongLenh(r.x), daBaoPh: daBao(r.e), goiY: r.lenh ? r.e.cuoiKhoa?.goiY ?? null : null, toFt: !!(r.x.lop && lopCua.get(r.x.lop)?.ft) || r.x.huong === 'fast_track',
       kyVong: r.kv && r.x.kv ? { dat: r.x.kv.dat, nguyenNhan: r.x.kv.nn, mon: r.x.kv.mon } : null })));
-    const baoPh = lenh.filter((r) => coBaoPhKhiChot(huongLenh(r.x)!, r.e.cuoiKhoa?.goiY ?? null)).map((r) => r.e.fullName);
+    const baoPh = lenh.filter((r) => !daBao(r.e) && coBaoPhKhiChot(huongLenh(r.x)!, r.e.cuoiKhoa?.goiY ?? null)).map((r) => r.e.fullName);
     const choFinal = lenh.some((r) => !r.e.cuoiKhoa?.goiY);
     /* HV đã đủ hướng / lớp mà chưa tích thì không gửi — nói ở chân để không tưởng đã chốt cả. */
     const chuaTich = guiDuoc.length === seChot.length ? [] : seChot.length ? [t('còn {n} HV chưa tích', { n: guiDuoc.length - seChot.length })] : [t('tích HV để chốt')];

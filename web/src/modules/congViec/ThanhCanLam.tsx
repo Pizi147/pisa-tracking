@@ -31,7 +31,7 @@ export function ThanhCanLam({ tuyen }: { tuyen: Tuyen }) {
     const tenDu = bacDu(b.ten), ten = dich(tenBuocHien(tenDu)), f = (b.viec && moDuocBuoc(b) && moViec?.({ ...b.viec, han: b.han ?? null, gio: b.gio, ten: tenDu, nguoi: b.nguoi }, tuyen.em ?? undefined)) || null;
     return { khoa: b.khoa, ten, chu: ten, han: b.han, gio: b.gio, mo: f, ...(cuaToi ? {} : { cho: cho(b.nguoi!) }) };
   }), ...x.cases.map((c): Dong => {
-    const canLam = dich(tenViecCase(c.trangThai, cungLoaiPa(c.cacPa))!), mon = tenMonNgan(null, c.kyNang);
+    const canLam = dich(tenViecCase(c.trangThai, cungLoaiPa(c.cacPa))!), mon = tenMonNgan(c.ct, c.kyNang);
     return { khoa: `case-${c.id}`, ten: <>{canLam} <span>{mon}</span></>, chu: `${canLam} ${mon}`, han: c.viecTiep?.han ?? null, mo: () => moCase!(c.id), ...(cuaToi ? {} : { cho: cho(c.nguoiGiu!) }) };
   })];
   if (!viec.length) return null;

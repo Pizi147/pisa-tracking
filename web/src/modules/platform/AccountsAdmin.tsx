@@ -1,7 +1,7 @@
 import { Fragment, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
-import { api, invalidate } from '../../lib/api.ts';
+import { api, cauHoanTacTrung, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { BoLocDoan, Card, ErrorState, Field, Forbidden, Info, LoiTaiNho, NutChon, Skeleton, Th} from '../../ui/ui.tsx';
 import { OChon as OChonThuong } from '../phanTich/dungChung.tsx';
@@ -828,7 +828,7 @@ function SuaThongTinPanel({ account, onClose, onDone }: { account: Account; onCl
       const cu = { ...Object.fromEntries(Object.entries(truoc).filter(([k]) => doi(k as keyof typeof goc) || (k === 'extraEmails' && doi('email')))), cu: sau };
       toast.hoanTac(t('Đã lưu thông tin'), () => {
         api.patch(`/admin/accounts/${account.id}`, cu)
-          .then(() => { invalidate('/admin/accounts'); toast.push('ok', t('Đã hoàn tác')); }, (e: any) => toast.push('error', e.message));
+          .then(() => { invalidate('/admin/accounts'); toast.push('ok', t('Đã hoàn tác')); }, (e: any) => toast.push('error', cauHoanTacTrung(e)));
       }, { key: `tk-${account.id}` });
       onDone();
     } catch (e: any) {

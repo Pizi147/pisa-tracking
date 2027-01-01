@@ -57,7 +57,7 @@ export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuo
           const cho = x.cho && dangCho && c.cacPa.length > 1;   // PA chờ: dòng gọn chữ nhạt (cột Trạng thái đã ghi), bung ra thì ghi "chờ"
           return <span key={i} className={`block ${!dayDu && cho ? 'text-dim' : ''}`} title={dayDu ? undefined : x.ten ?? tenPa(x.loai)}>{x.ten ?? tenPa(x.loai)}{dayDu && cho && <span className="text-dim"> · {t('chờ')}</span>}</span>;
         });
-        const kn = tenMon(null, c.kyNang);
+        const kn = tenMon(c.ct, c.kyNang);
         return (
           <div key={c.id}>
             <div className={`cp-h ${bung ? 'mo' : ''}`} role="button" tabIndex={0} aria-expanded={bung}

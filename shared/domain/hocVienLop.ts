@@ -296,7 +296,7 @@ export function ketQuaGanNhat(k: KetQuaVao | null): KetQuaHien {
       return { chinh: k.tyLeTong != null ? chuPhanTram(k.tyLeTong * 100) : k.scored ? t('{a}/{b} môn có điểm', { a: k.scored, b: k.required }) : O_TRONG, lech: null, dat: false, sos: null, dong1: k.attemptLabel, dong2: null };
     }
     const chinh = (k.attemptKind === 'final' || k.khongChiaMon) && k.tyLeTong != null ? chuPhanTram(k.tyLeTong * 100)
-      : k.khongChiaMon || k.scored === 0 ? O_TRONG : t('{a}/{b} môn đạt', { a: k.scored - (k.failed ?? 0), b: thieuDiem ? k.scored : k.required });
+      : k.khongChiaMon || k.scored === 0 ? O_TRONG : t('{a}/{b} môn đạt', { a: k.scored - (k.failed ?? 0), b: k.required });   // N601: đủ số môn, kể cả khi chưa chấm đủ
     /* Pre FOU: đạt/không xét trên tỷ lệ chính xác ở máy chủ (`sosLevel === 0`); lớp thường khác: đủ môn và không môn nào trượt. */
     const dat = k.khongChiaMon ? k.sosLevel === 0 : k.sosLevel === 0 && !k.provisional && !thieuDiem;
     /* PR-UXF-a K2-01 (Q3): Cuối khoá đủ điểm → hậu tố hướng ở dòng 1 ("Cuối khoá → học lại"), cùng luật `goiYCuoiKhoa`; không dính vào số %. */

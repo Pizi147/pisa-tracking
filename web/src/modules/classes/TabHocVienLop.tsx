@@ -128,7 +128,7 @@ export function TabHocVienLop({ lop, cheDo: cheDoUrl, daMoKq = false, emMo = nul
         : cheDo === 'tien-do'
         ? <TienDoLop classId={lop.id} ct={lop.programme?.code ?? lop.kind} tuan={tuan} onTuan={onTuan} cachXem={cachXem} daKetThuc={daKetThuc} />
         : thuong
-          ? <BangDiemLopThuong {...chuyen} classId={lop.id} maLop={lop.code} quyen={quyen} onDoi={onDoi} chon={coTheChon ? chon : undefined}
+          ? <BangDiemLopThuong {...chuyen} classId={lop.id} maLop={lop.code} quyen={quyen} onDoi={onDoi} onThemHocVien={lop.viewer.canAddStudents ? onThemHocVien : undefined} chon={coTheChon ? chon : undefined}
               chuongTrinh={lop.programme?.code ?? null} moc={lop.programme?.checkpoints ?? null} tenBai={lop.programme?.tenBai} lienTuc={!!lop.lienTuc} khongTest={!!lop.khongCoTest} cachXem={cachXem} nutChon={nutChon} daKetThuc={daKetThuc} />
           : <BangHoSoLop {...chuyen} classId={lop.id} maLop={lop.code} loTrinhLop={lop.route} quyen={quyen} onDoi={onDoi} chon={coTheChon ? chon : undefined}
               onThemHocVien={lop.viewer.canAddStudents ? onThemHocVien : undefined} coThieu={!!lop.viewer.coThieuDiem} cachXem={cachXem} nutChon={nutChon} daKetThuc={daKetThuc} />}

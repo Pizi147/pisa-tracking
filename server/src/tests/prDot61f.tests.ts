@@ -166,8 +166,8 @@ export async function runPrDot61fTests(t: YThucTestKit) {
     const sid = one(`SELECT e.student_id AS id FROM enrollments e WHERE e.class_id = ? AND e.status = 'active' ORDER BY e.student_id LIMIT 1`, classId('MB FT 101')).id;
     const doc = (c: any) => { xoaNho(); const v = viecHv.viecCuaHocVien(HEAD, sid, { rows: [{ label: 'Speaking', category: 'speaking', cases: [c] }] }, { trangThaiEm: 'active', lopId: classId('MB FT 101'), chuongTrinh: null, yThuc: null, miniTest: null, dai: null } as any);
       return [...v.cuaBan, ...v.nguoiKhac].find((x: any) => x.key === 'cause:999001')?.goc; };
-    bang(doc(cs), { contextLabel: 'MT2', tuanThi: '2026-08-03' }, 'hai lượt');
-    bang(doc({ ...cs, luot: null }), { contextLabel: 'MT1', tuanThi: '2026-07-06' }, 'không biết lượt');
+    bang(doc(cs), { contextLabel: 'MT2', tuanThi: '2026-08-03', kyNang: ['S'] }, 'hai lượt');
+    bang(doc({ ...cs, luot: null }), { contextLabel: 'MT1', tuanThi: '2026-07-06', kyNang: ['S'] }, 'không biết lượt');
   });
 
   // ---------------------------------------------------------------- ý 87, 88, 89 · số SOS và Case ở Danh sách

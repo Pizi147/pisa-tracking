@@ -387,7 +387,7 @@ type CanBao = { /** Việc dùng tiếp (đang mở, máy đã đóng, hoặc ng
  *  ③ khác nhau thì đúng MỘT việc nói đúng ②, giống nhau thì không việc nào. "Từ tuần" có Cần bàn giao: PH phải biết đúng cả tuần. "Ngay hôm nay", không bàn giao mà PH chưa nghe gì, không nợ: không việc (N73, N563).
  * `vuaLuu`: quyết định vừa lưu (việc của chính nó không phải nợ khi nó là Ngay). `viecMo`: việc TVV vừa mở lại → HV đã sang lớp thì PH lại chưa được báo.
  */
-function canBaoPh(qd: readonly QdPh[], moiViec: readonly ViecPh[], o: { vuaLuu?: readonly number[]; viecMo?: number; /** Lớp HV đang học thật. */ lop?: number | null } = {}): { trang: TrangLenh; id: number | null; can: CanBao | null } {
+function canBaoPh(qd: readonly QdPh[], moiViec: readonly ViecPh[], o: { vuaLuu?: readonly number[]; viecMo?: number; /** Lớp HV đang học thật. */ lop?: number | null } = {}): { trang: TrangLenh; id: number | null; can: CanBao | null; /** ①: lớp PH đang tin; `mau` = "lớp|tuần" của lần báo xong sau cùng. */ tin?: number | null; mau?: string | null } {
   const thuTu = [...qd].sort((a, b) => Number(a.tt === 'cho') - Number(b.tt === 'cho') || (a.luc < b.luc ? -1 : a.luc > b.luc ? 1 : a.id - b.id)), vi = (id?: number) => thuTu.findIndex((l) => l.id === id), viec = moiViec.filter((v) => v.lenh_mau && vi(v.lenh) >= 0);
   const cuoi = thuTu.at(-1);
   if (!cuoi) return { trang: 'huy', id: null, can: null };
@@ -419,7 +419,7 @@ function canBaoPh(qd: readonly QdPh[], moiViec: readonly ViecPh[], o: { vuaLuu?:
   /* ③ */
   /* Việc bỏ (TVV bỏ, HV Tạm dừng) TRƯỚC lần báo sau cùng thì không còn trả lời cho điều PH vừa nghe. */
   const dung = (ds: readonly ViecPh[]) => ds.filter((v) => v.trang_thai === 'mo').at(-1) ?? ds.filter((v) => mayDong(v) || !(v.bo_luc && nghe?.bao && v.bo_luc < nghe.bao)).at(-1);
-  const kq = (can: CanBao | null) => ({ trang, id: d?.id ?? null, can: nghi && !(can?.cu?.trang_thai === 'mo' && (can.mau !== 'huy' || can.cu.lenh !== cuoi.id)) ? null : can });
+  const kq = (can: CanBao | null) => ({ trang, id: d?.id ?? null, tin, mau: nghe?.lenh_mau ?? null, can: nghi && !(can?.cu?.trang_thai === 'mo' && (can.mau !== 'huy' || can.cu.lenh !== cuoi.id)) ? null : can });
   const o2 = d?.dich ?? o.lop ?? cuoi.nguon, mau = d ? `${d.dich}|${d.tuan}` : 'huy';
   if (trang === 'sinh' ? nghe?.lenh_mau === mau : tin == null || tin === o2) return kq(null);
   const kNghe = nghe && thuTu[vi(nghe.lenh)];
@@ -792,9 +792,15 @@ const tenCacNguoi = (ids: readonly (number | null | undefined)[]): Map<number, s
 export function nguonChotLop(lop: { id: number; cn: number | null }, hv: readonly { id: number; tvv: number | null; vao: string; mdk: string | null }[], soLopChia: number, boi?: number): NguonChotLop {
   const conn = db();
   const pc = docPhanCongLop([lop.id]), ct = pc.get(lop.id)?.ct ?? null, gvMon = gvMonBanGiao(lop.id, pc);
-  /* Kết quả Final đang mở: Trao đổi với PH nhập vào việc đó (`dongBoBaoPh`). */
-  const final = new Map((conn.prepare(`SELECT v.student_id AS sid, MIN(v.id) AS id, v.han_chon AS han, v.phu_trach_id AS pt, v.nguoi_luat AS luat FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id JOIN assessment_attempts a ON a.id = x.attempt_id
-      WHERE v.student_id IN (${DS_JSON}) AND v.trang_thai = 'mo' AND v.lenh_chuyen_id IS NULL AND x.kind = 'bao_ph_tvv' AND a.kind = 'final' GROUP BY v.student_id`).all(J(hv.map((s) => s.id))) as any[]).map((x) => [x.sid as number, x]));
+  /* Đợt 83a: PH đã nghe gì từ các quyết định trước, hỏi `canBaoPh` như thể đang quyết một lần nữa. `baoLai`: việc sẽ sinh là "Báo lại", không nhập vào việc Kết quả Final. */
+  const ph = new Map([...docPh(hv.map((s) => s.id))].filter(([, x]) => x.qd.length).map(([sid, x]) => {
+    const r = canBaoPh([...x.qd, { id: Number.MAX_SAFE_INTEGER, nguon: lop.id, dich: 0, tuan: '', tt: 'cho', bg: 1, ra: '', luc: '~', huy: '~' }], x.viec);
+    return [sid, { mau: r.mau ?? null, lop: r.tin ?? null, baoLai: r.can?.nhan === NHAN_BAO_PH_CL.baoLai }] as const;
+  }));
+  /* Việc báo PH của lượt Final, mỗi lượt một dòng. Còn mở: Trao đổi với PH nhập vào việc đó (`dongBoBaoPh`). Đã có, kể cả đã xong: chốt lại không sinh thêm (`sauChuyenCuoiKhoa`). */
+  const phFinal = conn.prepare(`SELECT a.student_id AS sid, a.id AS luot, x.custom_name AS rieng, v.id, v.han_chon AS han, v.phu_trach_id AS pt, v.nguoi_luat AS luat FROM assessment_attempts a JOIN sos_coordination_actions x ON x.attempt_id = a.id AND x.kind = 'bao_ph_tvv'
+      LEFT JOIN viec_bao_ph v ON v.phoi_hop_id = x.id AND v.trang_thai = 'mo' AND v.lenh_chuyen_id IS NULL WHERE a.student_id IN (${DS_JSON}) AND a.kind = 'final' ORDER BY v.id DESC`).all(J(hv.map((s) => s.id))) as any[];
+  const final = new Map(phFinal.filter((x) => x.id && !ph.get(x.sid)?.baoLai).map((x) => [x.sid as number, x]));
   const bg = phuTrachChinh([lop.id]).get(lop.id) ?? null, giao = giaoCua('ban_giao', lop.id), head = headCua(lop.cn);
   const tvvCua = (s: (typeof hv)[number]) => final.get(s.id)?.pt ?? (s.tvv && tvvConVai(s.tvv, lop.cn) ? s.tvv : null);
   const leads = lop.cn && hv.some((s) => !tvvCua(s)) ? nhomVaiCn('lead_consultant', lop.cn) : [];
@@ -813,7 +819,7 @@ export function nguonChotLop(lop: { id: number; cn: number | null }, hv: readonl
     banGiao: { vai: giao?.pt || bg?.gvcn ? 'GVCN' : bg ? 'Head' : '', nguoi: [giao?.pt ? ten.get(giao.pt) : bg?.ten].filter((x): x is string => !!x), mon: Object.fromEntries([...gvMon].map(([m, ds]) => [m, dsTen(ds)])) },
     hv: Object.fromEntries(hv.map((s) => {
       const g = giuCua.get(s.id);
-      return [s.id, { vao: s.vao, mon: boMonBanGiaoCt(ct, s.mdk), vai: g?.[1] ?? 'Lead TVV', nguoi: g?.[0] ? ten.get(g[0]) ?? null : null, hanChon: final.get(s.id)?.han ?? null }];
+      return [s.id, { vao: s.vao, mon: boMonBanGiaoCt(ct, s.mdk), vai: g?.[1] ?? 'Lead TVV', nguoi: g?.[0] ? ten.get(g[0]) ?? null : null, hanChon: final.get(s.id)?.han ?? null, phNghe: ph.get(s.id) ?? null, luotDaBao: phFinal.filter((x) => x.sid === s.id && !x.rieng).map((x) => x.luot as number) }];
     })),
     leadTvv: dsTen(lead), xepLich: dsTen(xep),
     tinNgay: xep.length && xep[0] !== boi && !conVaiO(xep[0], 'manager', lop.cn) ? ten.get(xep[0]) ?? null : null,
@@ -1246,7 +1252,7 @@ export type DongEmNhanTin = { lenhId: number; studentId: number; ten: string; /*
   tuan: string; huong: string | null; trangThai: 'cho' | 'da_chuyen' | 'huy' | 'roi' };
 /** N249 (chủ SP 16/12): GV lớp mới — GVCN rồi GV từng môn, mỗi người một dòng "môn · tên" (một lớp đích một nhóm). */
 export type GvLopMoi = { lop: { id: number; code: string }; gv: { mon: string; ten: string }[] };
-export type DongDoiNhanTin = { doiId: number; khoa: string; gvCu: string | null; gvMoi: string | null; hieuLuc: string; trangThai: string };
+export type DongDoiNhanTin = { doiId: number; khoa: string; /** Chương trình của lớp: tên môn (FOU: G+V, P). */ ct: string | null; gvCu: string | null; gvMoi: string | null; hieuLuc: string; trangThai: string };
 export type NhanTinView = { id: number; loai: LoaiNhanTin; tieuDe: string; lop: { id: number; code: string }; trangThai: 'mo' | 'xong' | 'bo';
   xong: { nguoi: string | null; luc: string } | null; coTheXacNhan: boolean; coTheMoLai: boolean; em: DongEmNhanTin[]; gvLopMoi: GvLopMoi[]; doi: DongDoiNhanTin[] };
 
@@ -1296,10 +1302,11 @@ export function xemNhanTin(p: Principal, id: number): NhanTinView {
       tuan: x.tuan_bat_dau, huong: NHAN_HUONG[x.huong] ?? null,
       trangThai: x.trang_thai === 'huy' ? 'huy' : x.lop_dich_id !== x.dong_dich || x.mau === ROI ? 'roi' : x.trang_thai,   // N240: so lớp đích của DÒNG (việc gộp nhiều lớp đích); N251: dòng đã rời (việc tự đóng)
     }) as DongEmNhanTin);
-  const doi: DongDoiNhanTin[] = r.loai !== 'doi_gv' ? [] : (db().prepare(`SELECT d.doi_id, p.khoa, uc.full_name AS cu, um.full_name AS moi, p.hieu_luc, CASE d.mau WHEN 'huy' THEN 'huy' ELSE p.trang_thai END AS trang_thai
+  const doi: DongDoiNhanTin[] = r.loai !== 'doi_gv' ? [] : (db().prepare(`SELECT d.doi_id, p.khoa, uc.full_name AS cu, um.full_name AS moi, p.hieu_luc, CASE d.mau WHEN 'huy' THEN 'huy' ELSE p.trang_thai END AS trang_thai,
+        (SELECT programme_code FROM classes WHERE id = ?2) AS ct
       FROM viec_nhan_tin_dong d JOIN doi_phan_cong p ON p.id = d.doi_id LEFT JOIN users uc ON uc.id = p.nguoi_cu
       LEFT JOIN users um ON um.id = CASE WHEN d.mau LIKE '${GV_NAY}%' THEN CAST(substr(d.mau, 4) AS INTEGER) ELSE p.nguoi_moi END
-      WHERE d.viec_id = ? ORDER BY d.id`).all(id) as any[]).map((x) => ({ doiId: x.doi_id, khoa: x.khoa, gvCu: x.cu ?? null, gvMoi: x.moi ?? null, hieuLuc: x.hieu_luc, trangThai: x.trang_thai }));
+      WHERE d.viec_id = ?1 ORDER BY d.id`).all(id, r.class_id) as any[]).map((x) => ({ doiId: x.doi_id, khoa: x.khoa, ct: x.ct ?? null, gvCu: x.cu ?? null, gvMoi: x.moi ?? null, hieuLuc: x.hieu_luc, trangThai: x.trang_thai }));
   const lam = coTheLam(p, v);
   return {
     id, loai: r.loai, tieuDe: v.tieuDe, lop: { id: r.class_id, code: r.lop_code }, trangThai: r.trang_thai,

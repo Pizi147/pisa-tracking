@@ -158,8 +158,8 @@ export const EN_C = {
   'Chưa phân công': 'Unassigned',
 
   /* ---------------------------------------------------------------- shared/domain/display — hạn, tiến độ đợt */
-  '{dat}/{scored} {donVi} đạt · tạm thời': '{dat}/{scored} {donVi} passed · provisional',
-  '{scored}/{scored} {donVi} đạt · còn {con} {donVi}': '{scored}/{scored} {donVi} passed · {con} left',
+  '{dat}/{required} {donVi} đạt · tạm thời': '{dat}/{required} {donVi} passed · provisional',
+  '{scored}/{required} {donVi} đạt · còn {con} {donVi}': '{scored}/{required} {donVi} passed · {con} left',
   'Các {donVi} đã chấm đều đạt · còn thiếu {con}': 'All marked {donVi} passed · {con} missing',
   '{dat}/{required} {donVi} đạt': '{dat}/{required} {donVi} passed',
   'Chưa đạt {required}/{required} {donVi}': 'Not passed {required}/{required} {donVi}',
@@ -234,7 +234,7 @@ export const EN_C = {
   '{dau}: không đạt {ds}': '{dau}: not passed {ds}',
   '{dau} dưới kỳ vọng': '{dau} below expected',
   '{dau} dưới kỳ vọng · KCK': '{dau} below expected · KCK',
-  '{dau} SOS {sos} tạm thời': '{dau} SOS {sos} provisional',
+  '{dau} S{sos} tạm': '{dau} S{sos} provisional',
   '{dau} đạt kỳ vọng': '{dau} met expected',
   '{dau} chưa đủ điểm': '{dau} missing scores',
   'không có việc đang mở': 'no open tasks',
