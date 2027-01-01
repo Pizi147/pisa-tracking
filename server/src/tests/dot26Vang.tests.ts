@@ -81,9 +81,10 @@ export async function runDot26VangTests(t: YThucTestKit) {
     assert(/daNhap: cs\.filter\(\(c\) => c\.band !== null \|\| !!c\.noShow\)/.test(mk), 'Fast Track không đổi');
   });
 
-  check('D26-2d · web: hàng có ô ghi "→ W3 SEP" / "vắng W2 SEP" thì ô môn khác cùng hàng chừa đúng chỗ dòng đó — các ô nhập đứng thẳng hàng (bảng canh giữa dọc, NH9)', () => {
+  /* Đợt 78e (N597): dưới ô điểm của lưới lớp thường không còn chữ nên hàng không cần chừa chỗ; chữ vắng ở rê chuột (78e-8 bấm thử). */
+  check('D26-2d · web: lưới lớp thường không còn dòng chữ dưới ô ("vắng W2 SEP" chỉ ở bản điện thoại), nên bỏ luật chừa chỗ cho dòng đó', () => {
     const css = docWeb('web/src/index.css');
-    assert(/\.luoi-thuong:not\(\[data-pn\] \*\) \.bang > tbody > tr:has\(> td\[data-kieu="diem-ti-le"\] \[data-phu-odiem\]:not\(:empty\)\) > td\[data-kieu="diem-ti-le"\]:not\(:has\(\[data-phu-odiem\]:not\(:empty\)\)\) \{ padding-bottom: \d+px; \}/.test(css), 'luật chừa chỗ dòng phụ');
+    assert(!/\.luoi-thuong:not\(\[data-pn\] \*\) [^{]*\[data-phu-odiem\]/.test(css) && /const duoi = lon && cell\.vang/.test(docWeb('web/src/modules/fasttrack/ScoreEntry.tsx')), 'dòng phụ dưới ô');
   });
 
   check('D26-2e · web: bảng nửa màn, ô vừa lưu (✓ ở lại tới khi tải lại) vẫn mở được ⋯ khi rê / Tab vào ô — chỉ giấu ⋯ lúc không đụng tới ô, để ✓ không bị che', () => {
@@ -92,10 +93,8 @@ export async function runDot26VangTests(t: YThucTestKit) {
     assert(!/\.luoi-thuong-pn td\[data-luu\] \.o-ba/.test(css), 'không giấu ⋯ vô điều kiện');
   });
 
-  check('D26-2f · web: bảng nửa màn, mọi cột môn rộng từ 102 (Đợt 40a-2) nên dòng "vắng W2 SEP" ở cột chỉ đọc không mất chữ cuối (cần 90)', () => {
+  check('D26-2f · web: bảng nửa màn, mọi cột môn rộng từ 102 (Đợt 40a-2)', () => {
     assert(/const rongMon = \[[^\n]*\]\[skills\.length\] \?\? 102;/.test(docWeb('web/src/modules/cham/LuoiThuong.tsx')), 'cột môn hẹp nhất 102');
-    assert(/\.luoi-thuong-pn td\[data-kn\] span:has\(> \[data-phu-odiem\]\) > span:first-child:not\(:has\(input\)\) \{ line-height: 42px; \}/.test(docWeb('web/src/index.css')), 'dòng "vắng" ở ô chỉ đọc ngang hàng ô nhập');
-    assert(/\.luoi-thuong:not\(\[data-pn\] \*\) td\[data-kn\] span:has\(> \[data-phu-odiem\]\) > span:first-child:not\(:has\(input\)\) \{ line-height: 36px; \}/.test(docWeb('web/src/index.css')), 'cả hồ sơ lớp và Lịch Test');
   });
 
   check('D26-3a · web: hộp Mock có nút "Vắng → …" ở chân hộp (40a-2), ⋯ không lặp "Vắng"; "Bỏ vắng, về …" ở ⋯ của cả ô tuần cũ và ô thi bù', () => {

@@ -11037,6 +11037,8 @@ await bocTep('prDot79b', await import('./prDot79b.tests.ts')).runPrDot79bTests({
 await bocTep('prDot78a', await import('./prDot78a.tests.ts')).runPrDot78aTests({ check, checkAsync, assert } as any);
 /* Đợt 79a: sửa lỗi bấm thử nhóm Công việc. */
 await bocTep('prDot79a', await import('./prDot79a.tests.ts')).runPrDot79aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 78e: lưới chấm lớp thường phương án B (N597). */
+await bocTep('prDot78e', await import('./prDot78e.tests.ts')).runPrDot78eTests({ check, checkAsync, assert } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

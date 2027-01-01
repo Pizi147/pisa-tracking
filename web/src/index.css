@@ -1720,20 +1720,52 @@
   .hop-dl { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 4px 10px; margin: 0; font-size: 13px; }
   .hop-dl dt { color: var(--text-dim); } .hop-dl dd { margin: 0; }
   .hop-chan { display: flex; justify-content: flex-end; gap: 8px; }
-  /* Đợt 40a-2 (khung v75 màn 3, N495 ⑬): nút ghi vắng — nói trước kết quả. Ở lưới lớp thường nó, và "✓ Đã lưu · Hoàn tác", đứng đúng chỗ "/ tổng" của cặp ô
-     (`.o-canh` phủ lên, ô tổng chỉ trong suốt nên Tab vẫn sang được); ở hộp Fast Track nó ở chân hộp. */
+  /* Đợt 40a-2 (khung v75 màn 3, N495 ⑬): nút ghi vắng — nói trước kết quả. Ở lưới lớp thường nó đứng đúng chỗ "/ tổng" của cặp ô (`.o-canh` phủ lên, ô tổng chỉ
+     trong suốt); ở hộp Fast Track nó ở chân hộp. */
   .nut-vang { height: 32px; padding: 0 10px; border: 1px solid var(--os-vang-vien); border-radius: var(--bo-6); background: var(--os-vang-nen);
     color: var(--os-vang-chu); font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
   .nut-vang:hover:not(:disabled) { border-color: var(--os-vang-chu); }
   .nut-vang:disabled { opacity: .45; cursor: not-allowed; }
-  .che-tong > span:first-child > :is(span, input:last-child) { opacity: 0; }
-  .o-canh { position: absolute; top: 0; bottom: 0; left: 48px; z-index: 1; margin-block: auto; }
-  .nut-vang.o-canh { width: 55px; height: 28px; padding: 0; text-align: center; }
-  .o-da-luu { left: 46px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; white-space: nowrap; pointer-events: none; }
+  /* ĐỢT 78e (mẫu v80 `luoi-cham.html` B, N597): cặp ô điểm lớp thường trên máy tính. Khung ở số câu đúng, "/ 40" chữ mờ trong chỗ 38 px giữ sẵn: rê, bấm, báo lỗi,
+     "✓ Hoàn tác" đều không xê dịch hàng. `.o-cap` = cặp ô + phần nổi; `.o-khung` = cặp ô (hay chữ "Vắng", "W1 JAN") + ⋯ của một ô lưới. */
+  .o-hai-so { display: inline-flex; align-items: center; }
+  .o-hai-so > span { width: 16px; text-align: center; color: var(--text-dim); }
+  .o-hai-so > input { height: 34px; padding: 0; text-align: center; font-size: 14px; }
+  .o-hai-so > .o-dung { width: 44px; font-weight: 700; }
+  .o-hai-so > input::placeholder { font-size: 12px; font-weight: 400; color: var(--text-dim); }
+  .o-hai-so > .o-dung:focus::placeholder { color: transparent; }
+  .o-hai-so > .o-tong { width: 38px; font-weight: 500; text-underline-offset: 4px; }
+  .o-hai-so > .o-tong:not(:focus, :hover, .o-khac, [aria-invalid], :placeholder-shown) { border-color: transparent; background: transparent; color: var(--text-dim); }
+  .o-cap:hover .o-tong:not(:focus) { text-decoration: underline dotted; }
+  .o-hai-so > .o-tong.o-khac:not(:focus) { border-color: color-mix(in srgb, rgb(var(--soon-rgb)) 45%, transparent); background: rgb(var(--soon-bg-rgb)); color: rgb(var(--soon-rgb)); font-weight: 600; }
+  .o-hai-so > input[aria-invalid='true'] { border-color: rgb(var(--late-rgb)); color: rgb(var(--late-rgb)); }
+  .o-canh { position: absolute; top: 0; left: 49px; z-index: 1; height: 34px; }
+  .nut-vang.o-canh { top: 3px; height: 28px; padding: 0 8px; }
+  .o-cap:has(> .nut-vang) > .o-hai-so > :is(span, .o-tong) { opacity: 0; }
+  .o-da-luu { left: calc(100% + 6px); display: flex; align-items: center; gap: 4px; white-space: nowrap; pointer-events: none; }
   .o-da-luu > * { font-size: 12px; line-height: 16px; font-weight: 600; }
   .o-da-luu > button { pointer-events: auto; }
-  .luoi-thuong td[data-kn] input[aria-invalid='true'] { border-color: rgb(var(--bad-rgb)); }
-  .luoi-thuong td[data-kn] span:has(input[aria-invalid='true']:focus) ~ [role='alert'] { margin-top: 3px; }
+  .o-khung { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 34px; }
+  .o-chu { color: var(--text-dim); white-space: nowrap; }
+  button.o-chu { appearance: none; min-height: 34px; padding: 0 10px; border: 0; border-radius: var(--bo-6); background: none; font: inherit; cursor: text; }
+  button.o-chu:hover { background: var(--surface-2); color: var(--text); }
+  .kq-mot-dong.o-chu { padding-left: 9px; }   /* thẳng chữ trong viên */
+  .kq-vien { background: var(--surface-2); color: var(--text); }
+  .kq-vien[data-muc='ok'] { background: rgb(var(--ok-bg-rgb)); color: rgb(var(--ok-rgb)); }
+  .kq-vien[data-muc='danger'] { background: rgb(var(--late-bg-rgb)); color: rgb(var(--late-rgb)); }
+  /* Lưới: ⋯ và câu lỗi đứng ngoài luồng, sau ô tổng. Lỗi của số câu đúng che chỗ ô tổng (không đủ chỗ cho cả hai) tới khi con trỏ sang ô tổng. */
+  .luoi-thuong .o-khung > .o-ba { position: absolute; left: calc(100% + 6px); }
+  .luoi-thuong .o-khung:has(.o-da-luu) > .o-ba { left: calc(100% + 86px); }
+  @media (max-width: 1380px) { .luoi-thuong .o-khung:has(.o-da-luu) > .o-ba { visibility: hidden; } }   /* cột hẹp: "Hoàn tác" cần cả chỗ của ⋯, tối đa 10 giây */
+  .luoi-thuong .o-khung:has([data-huy]) > .o-ba { left: calc(100% + 40px); }
+  .luoi-thuong td[data-kn]:is(:hover, :focus-within, :has(.o-da-luu, [role='alert'])) { z-index: 1; overflow: visible; }   /* cột hẹp: "Vắng → huỷ" + ⋯ lấn sang khoảng trống của ô kế */
+  .luoi-thuong td[data-kn]:has([data-huy]) { z-index: 6; }
+  .luoi-thuong .o-khung:has([role='alert']) > .o-ba { visibility: hidden; }
+  .luoi-thuong .o-ba:has([aria-expanded='true']) { visibility: visible; }   /* mở bằng Alt + ↓: đóng menu thì con trỏ về được nút */
+  .luoi-thuong .o-cap > [role='alert'] { position: absolute; top: 0; left: calc(100% + 8px); z-index: 1; display: flex; align-items: center; width: max-content; max-width: 76px; height: 34px; margin: 0; line-height: 15px; text-align: left; }
+  .luoi-thuong:not(.luoi-thuong-pn, .luoi-thuong-gon) .o-cap[data-loi='diem']:not(:has(.o-tong:focus)) > [role='alert'] { left: 54px; }
+  .luoi-thuong:not(.luoi-thuong-pn, .luoi-thuong-gon) .o-cap[data-loi='diem']:not(:has(.o-tong:focus)) > .o-hai-so > :is(span, .o-tong) { opacity: 0; }
+  .luoi-thuong-gon .o-cap > :is(.o-da-luu, [role='alert']) { position: static; height: auto; max-width: none; margin-top: 3px; }   /* lưới gọn hai tầng: cột 118 không có chỗ sau ô tổng, đứng dưới cặp ô */
   .chip-bac { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--bo-6n);
     background: none; color: var(--text); font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
   .chip-bac[aria-expanded='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
@@ -1837,51 +1869,39 @@
   [data-pn] .pn-than table.bang[data-deu] > tbody > tr > :last-child:not(:first-child) [data-phu-odiem] { white-space: normal; text-align: right; }
   /* Kết quả lưới lớp thường trong panel (`KetQua motDong`, PTA rà #2072): một dòng chính + dòng phụ mờ một dòng (cắt, đủ chữ ở title) → hàng cao đều.
      < 640: chỉ dấu ✓ / ✗ / – trong cột hẹp 64, cột tên 140 (P3) — lưới một môn vừa khung, không ló nửa chữ. */
-  /* Ô điểm lớp thường trong panel (mockup P1 `.od.p25`): MỘT khối "18 /25" 44 px — ô số câu đúng + "/" + ô tổng như hậu tố, chung một viền. */
-  [data-pn] .pn-than .luoi-thuong td[data-kieu="diem-ti-le"] span:has(> input + span + input) {
-    display: inline-flex; align-items: center; justify-content: center; gap: 2px; height: 44px; min-width: 96px; padding: 0 10px;
-    border: 1px solid var(--o-nhap-vien); border-radius: 8px; background: var(--o-nhap-nen); }
-  [data-pn] .pn-than .luoi-thuong td[data-kieu="diem-ti-le"] span:has(> input + span + input):focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-  [data-pn] .pn-than .luoi-thuong td[data-kieu="diem-ti-le"] span:has(> input[class*="border-rose"]) { border-color: rgb(var(--bad-rgb)); }
-  [data-pn] .pn-than .luoi-thuong td[data-kieu="diem-ti-le"] span:has(> input + span + input) > input {
-    height: auto; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; outline: none; }
-  [data-pn] .pn-than .luoi-thuong td[data-kieu="diem-ti-le"] span:has(> input + span + input) > input:first-child { width: 34px; text-align: right; font-size: 16px; font-weight: 600; }
-  [data-pn] .pn-than .luoi-thuong td[data-kieu="diem-ti-le"] span:has(> input + span + input) > span { font-size: 12px; color: var(--text-faint); }
-  [data-pn] .pn-than .luoi-thuong td[data-kieu="diem-ti-le"] span:has(> input + span + input) > input:last-child { width: 24px; text-align: left; font-size: 12px; color: var(--text-dim); }
-  [data-pn] .pn-than .luoi-thuong td[data-kieu="diem-ti-le"] span:has(> input + span + input) > input[class*="border-amber"] { color: rgb(var(--soon-rgb)); }
   /* Dòng cao đều (P1 48–52): ô 44 + đệm 4 trên dưới ở mọi lưới điểm trong panel. */
   [data-pn] .pn-than table.bang[data-deu] > tbody > tr:not(.dong-tach) > td { padding-top: 4px; padding-bottom: 4px; vertical-align: middle; }
   [data-pn] .pn-than table.bang[data-deu] > tbody > tr:has([data-phu-odiem]:not(:empty)) > td { height: auto; }   /* "29 câu" nằm TRONG ô 44 — không nâng hàng lên 64 */
   [data-pn] .pn-than table.bang[data-deu] > tbody > tr.dong-tach > td { padding: 0 !important; }
   [data-pn] .pn-than table.bang[data-deu] td[data-kieu="ten"] .ten-ho-so { min-height: 0; align-items: center; }   /* 375: tên giữa dòng, không đáy hộp 40 */
-  /* Đợt 26 (mockup v65 k1): lưới lớp thường nửa màn — bề rộng cột do `LuoiThuong` đặt (tên co giãn · các môn bằng nhau · Kết quả 140), hàng 62 căn trên. */
+  /* Đợt 26 (mockup v65 k1): lưới lớp thường nửa màn — bề rộng cột do `LuoiThuong` đặt (tên co giãn · các môn bằng nhau · Kết quả 140), hàng 62. */
   @media (min-width: 640px) {
-    [data-pn] .pn-than .luoi-thuong-pn table.bang[data-deu] > tbody > tr:not(.dong-tach) > td { height: 62px; padding: 10px 4px; vertical-align: top; line-height: 42px; }
-    [data-pn] .pn-than .luoi-thuong-pn table.bang[data-deu] > tbody > tr:not(.dong-tach) > td:first-child { line-height: 21px; }
-    .luoi-thuong-pn td[data-kn] span:has(> [data-phu-odiem]) > span:first-child:not(:has(input)) { line-height: 42px; }   /* ô chỉ đọc: dòng "vắng W2 SEP" ngang hàng dòng đó ở ô nhập */
+    [data-pn] .pn-than .luoi-thuong-pn table.bang[data-deu] > tbody > tr:not(.dong-tach) > td { height: 62px; padding: 4px; vertical-align: middle; }
     [data-pn] .pn-than .luoi-thuong-pn table.bang[data-deu] > * > tr:not(.dong-tach) > :first-child { padding-left: 18px; }
-    [data-pn] .pn-than .luoi-thuong-pn table.bang[data-deu] td[data-kieu="ten"] .ten-ho-so { display: inline-flex; min-height: 42px; }
+    [data-pn] .pn-than .luoi-thuong-pn table.bang[data-deu] td[data-kieu="ten"] .ten-ho-so { display: inline-flex; min-height: 36px; }
     [data-pn] .pn-than .luoi-thuong-pn table.bang[data-deu] > * > tr > :last-child:not(:first-child) { padding-right: 16px; }
     [data-pn] .pn-than .luoi-thuong-pn th[data-kieu="diem-ti-le"] { padding-inline: 4px; }
-    /* Đợt 40a-2 (PTA xem ảnh): ô như ở lưới trang Test — hai ô rời, ⋯ và nút Vắng đứng CẠNH ô nhập, không đè lên. `.o-gon` = từ ba môn. */
-    [data-pn] .pn-than .luoi-thuong-pn td[data-kieu="diem-ti-le"] span:has(> input + span + input), [data-pn] .pn-than .luoi-thuong-pn td[data-kieu="diem-ti-le"] span:has(> input + span + input):focus-within { width: auto; height: 42px; min-width: 0; padding: 0; gap: 4px; border: 0; background: none; box-shadow: none; }
-    [data-pn] .pn-than .luoi-thuong-pn td[data-kieu="diem-ti-le"] span:has(> input + span + input) > input:is(:first-child, :last-child) { width: 44px; height: 42px; border: 1px solid var(--o-nhap-vien) !important; border-radius: var(--bo-6); background: var(--o-nhap-nen) !important; text-align: center; }
-    [data-pn] .pn-than .luoi-thuong-pn td[data-kieu="diem-ti-le"] span:has(> input + span + input) > input:focus { border-color: var(--accent) !important; box-shadow: 0 0 0 1px var(--accent) !important; }
-    [data-pn] .pn-than .luoi-thuong-pn td[data-kieu="diem-ti-le"] span:has(> input + span + input) > input[aria-invalid='true'] { border-color: rgb(var(--bad-rgb)) !important; }
-    [data-pn] .pn-than .luoi-thuong-pn td[data-kieu="diem-ti-le"] span:has(> input + span + input) > :is(span, input:last-child) { font-size: 14px; }
-    [data-pn] .pn-than .luoi-thuong-pn.o-gon td[data-kieu="diem-ti-le"] span:has(> input + span + input) { gap: 2px; }
-    [data-pn] .pn-than .luoi-thuong-pn.o-gon td[data-kieu="diem-ti-le"] span:has(> input + span + input) > input:first-child { width: 36px; }
-    [data-pn] .pn-than .luoi-thuong-pn.o-gon td[data-kieu="diem-ti-le"] span:has(> input + span + input) > input:last-child { width: 32px; }
-    .luoi-thuong-pn .o-ba { align-self: flex-start; align-items: center; height: 42px; }
+    /* Đợt 78e: cặp ô như trang Test, hàng 62 canh giữa. Cột hẹp không đủ chỗ sau ô tổng: ⋯ đứng trong luồng, "✓ Hoàn tác" và câu lỗi đứng DƯỚI cặp ô (vẫn ngoài luồng).
+       `.o-gon` = từ ba môn. */
+    [data-pn] .pn-than .luoi-thuong-pn table.bang[data-deu] > tbody > tr:not(.dong-tach) > td:first-child { line-height: 18px; }   /* tên hai dòng + "1 ô chưa lưu" vẫn vừa hàng 62 */
+    .luoi-thuong-pn .o-cap[data-loi] > [role='alert'] { top: calc(100% + 3px); }   /* dưới vòng sáng của ô đang gõ */
+    .luoi-thuong-pn .o-khung { gap: 4px; }
+    .luoi-thuong-pn .o-khung > .o-ba { position: static; }
     .luoi-thuong-pn .o-ba > button { height: 28px; min-width: 26px; line-height: 1; }
+    .luoi-thuong-pn .o-khung .o-da-luu, .luoi-thuong-pn .o-cap > [role='alert'] { top: calc(100% + 1px); left: 0; height: 14px; max-width: none; font-size: 12px; line-height: 14px; }
+    .luoi-thuong-pn.o-gon .o-khung { gap: 1px; }
+    .luoi-thuong-pn.o-gon .o-hai-so > span { width: 10px; }
+    .luoi-thuong-pn.o-gon .o-hai-so > .o-dung { width: 36px; }
+    .luoi-thuong-pn.o-gon .o-hai-so > .o-tong { width: 30px; }
     .luoi-thuong-pn.o-gon .o-ba > button { min-width: 20px; padding: 0; }
-    .luoi-thuong-pn.o-gon td[data-kn] > div { gap: 1px; }
     [data-pn] .pn-than .luoi-thuong-pn.o-gon table.bang[data-deu] > tbody > tr:not(.dong-tach) > td[data-kn] { padding-inline: 1px; }
-    .luoi-thuong-pn.o-gon .nut-vang.o-canh { left: 38px; width: 39px; font-size: 12px; }
-    :lang(en) .luoi-thuong-pn.o-gon :is(.nut-vang.o-canh, td[data-kn] [data-phu-odiem]) { letter-spacing: -.04em; }
-    :lang(en) .luoi-thuong-pn.o-gon .nut-vang.o-canh { width: 41px; }
-    .luoi-thuong-pn.o-gon .o-da-luu { left: 39px; }
-    .luoi-thuong-pn.o-gon td:has(.o-da-luu) .o-ba { visibility: hidden; }   /* ô gọn: "Hoàn tác" cần cả chỗ của ⋯, tối đa 10 giây */
+    .luoi-thuong-pn.o-gon .nut-vang.o-canh { left: 38px; padding: 0 4px; font-size: 12px; }
+    .luoi-thuong-pn.o-gon .nut-vang.o-canh[data-huy]:is(*, :lang(en)) { top: 1px; width: 56px; height: 32px; line-height: 14px; white-space: normal; }
+    .luoi-thuong-pn.o-gon .o-khung:has([data-huy]) > .o-ba { visibility: hidden; }
+    .luoi-thuong-pn:not(.o-gon) .o-khung:has([data-huy]) > .o-ba { position: relative; left: 40px; }
+    .luoi-thuong-pn td:first-child [role='alert'] { display: flex; height: 16px; font-size: 13px; line-height: 16px; }
+    :lang(en) .luoi-thuong-pn.o-gon .nut-vang.o-canh { width: 41px; padding: 0; letter-spacing: -.04em; }
+    :lang(en) .luoi-thuong-pn.o-gon .o-dung::placeholder { letter-spacing: -.06em; }
     [data-pn] .pn-than .luoi-thuong-pn.vua-khung table.bang[data-deu] { min-width: 640px !important; }
     [data-pn] .pn-than .luoi-thuong-pn :is(th, td)[data-kieu="phan-tram"] { padding-inline: 4px !important; }
     .luoi-thuong-pn td[data-luu]:not([data-luu="da-luu"]:is(:hover, :focus-within)) .o-ba { visibility: hidden; }
@@ -2170,8 +2190,6 @@
   .bang > tbody > tr:has(.o-sua, button:not(.link), input) > td { padding-top: 6px; padding-bottom: 6px; }
   /* Chữ trong chip lùi 8 px (đệm chip) → tiêu đề cột chip lùi theo để thẳng chữ; chữ thường trong cột chip cũng lùi 8 (`px-2`). */
   .bang th[data-kieu="chip"] { padding-left: 20px; }
-  /* Lưới lớp thường: ⋯ ẩn chờ rê chuột vẫn giữ chỗ 32 px (28 + gap 4) cuối ô → tiêu đề chừa cùng chỗ để thẳng tâm phần đang thấy (DO-KHUNG-DO). */
-  @media (min-width: 640px) and (hover: hover) { .luoi-thuong .bang th[data-kieu="diem-ti-le"] { padding-right: 44px; } }
   /* LECH-BANG (PTA 20/11): lưới lớp thường của Head (mọi môn nhập được, 1454 px) rộng hơn khung ở 1280 / 1440 → cột Kết quả (cuối) DÍNH PHẢI như cột tên
      dính trái — luôn đọc được, chỉ các cột môn cuộn ngang. Nền đặt trong :where (độ ưu tiên 0) để nền hàng đã thi / đang mở vẫn thắng. */
   .luoi-thuong .bang :is(th, td)[data-kieu="chip"]:last-child { position: sticky; right: 0; z-index: 5; }
@@ -2190,9 +2208,7 @@
   .tq-v8 .bang > thead > tr > th { height: 40px; padding: 0 14px; }
   .tq-v8 .bang > tbody > tr > td, .tq-v8 .bang > tbody > tr:has([data-phu-odiem]:not(:empty)) > td { height: 60px; padding: 8px 14px; }
   .bang > tbody > tr:has([data-phu-odiem]:not(:empty)) > td { height: 64px; }
-  /* Đợt 26: ô môn ghi "→ W3 SEP" / "vắng W2 SEP" cao thêm một dòng 16 — ô môn khác cùng hàng chừa đúng chỗ đó, các ô nhập thẳng hàng. Panel canh trên, không cần. */
-  .luoi-thuong:not([data-pn] *) .bang > tbody > tr:has(> td[data-kieu="diem-ti-le"] [data-phu-odiem]:not(:empty)) > td[data-kieu="diem-ti-le"]:not(:has([data-phu-odiem]:not(:empty))) { padding-bottom: 22px; }
-  .luoi-thuong:not([data-pn] *) td[data-kn] span:has(> [data-phu-odiem]) > span:first-child:not(:has(input)) { line-height: 36px; }   /* ô chỉ đọc: dòng "vắng W2 SEP" ngang hàng dòng đó ở ô nhập */
+  .luoi-thuong:not([data-pn] *) .bang > tbody > tr > td { height: 56px; }   /* Đợt 78e */
   .bang[data-day] > tbody > tr > td { font-size: 14px; }
   /* Bảng tra cứu dài (`Bang chat`, BAND-QUY-DOI): hàng 32 px ở ≥ 640 px; điện thoại giữ 44 px cho vùng chạm. */
   @media (min-width: 640px) { .bang[data-chat] > tbody > tr > td { height: 32px; padding-top: 4px; padding-bottom: 4px; } }
