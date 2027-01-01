@@ -2266,13 +2266,13 @@ export function docTruocGiaoViec(p: Principal, loai: LoaiGiao, id: number): void
     () => macDinhCua(nhe()), () => khoangTamDung([dong().student_id]), () => coTheHoanThanh(p, du()),
     () => { const v = du(); if (conSua(v) && coTheDoiNguoi(p, v)) timGhiDao(db(), LOAI_GHI_DAO, BANG[loai], id); },
     ...docChaCuaLuot(() => dong().attempt_id, p, () => false), () => { const v = nhe(), k = khungChinh(loai, v); if (k && !v.row.attempt_id) nguoiViecChinh([k.id]); },
-    () => viPhamCuaViec(p, loai, nheQ()), () => { const v = nheQ(); tepViecChinh(chuTepViecCon(loai, v, viPhamCuaViec(p, loai, v))); }, () => { const v = nheQ(), ds = xemYThucHv(p, v.studentId!) ? viPhamGoc(loai, v) : []; docPhCuaViPham(p, ds.map((x) => x.id), { consultant_user_id: v.tvv, student_id: v.studentId! }); }, () => { const v = nheQ(), l = lanXl(); if (l?.id && v.row.vi_pham_them != null) viPhamXuLy(l.id); },
+    () => viPhamCuaViec(p, loai, nheQ()), () => { const v = nheQ(); tepViecChinh(chuTepViecCon(loai, v, viPhamCuaViec(p, loai, v))); }, () => { const v = nheQ(), ds = xemYThucHv(p, v.studentId!) ? viPhamGoc(loai, v) : []; docPhCuaViPham(p, ds.map((x) => x.id), { consultant_user_id: v.tvv, student_id: v.studentId! }); }, () => { const v = nheQ(), l = lanXl(); if (l?.id && v.row.vi_pham_them != null) viPhamXuLy(l.id); else if (laPhanXepLich(v) && v.row.xu_ly_id) viPhamXuLy(v.row.xu_ly_id); },
     ...docQuyenMoTaLan(p, () => { const l = lanXl(); return l?.id ? { ...l, id: l.id } : null; }),
     () => { const r = dong(); if (r.trang_thai === 'mo' && r.han_chon && r.phoi_hop_id) deNghiBoCua([r.phoi_hop_id]); }],
   [() => dong().tvv && vaiTvvConHieuLuc()]);
 }
 
-/** Phần Xếp lịch họp: người giữ là BPXL — khối không mang chữ GVCN / vi phạm / bậc của HV. */
+/** Phần Xếp lịch họp: người giữ là CVXL — N606: khối mang chữ GVCN ghi ở lần xử lý (chỉ đọc), không vi phạm, không tệp, không bậc của HV. */
 const laPhanXepLich = (v: Viec) => v.loai === 'meeting' && v.row.phan === 'xep_lich';
 function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoViec {
   const r = v.row, gioHan = gioHanLo();
@@ -2307,7 +2307,6 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
   const coHt = LOAI_HOAN_THANH.has(loai);
   const htDuoc = coHt && coTheHoanThanh(p, v);
   const kqCu = coHt ? ketQuaCu(loai, { ...r, kq_cu: mt.kq_cu }) : null;
-  /* PR-C: phần Xếp lịch họp (BPXL) chỉ nhận việc của mình — không chữ GVCN, không vi phạm. */
   const viPhamDoc = viPhamCuaViec(p, loai, v);
   /* Đợt 72 (N571): việc con mang luôn tệp của việc chính (lần xử lý · từng vi phạm · SOS · tình hình) — MỘT câu. */
   const lanTep: number | null = viPhamDoc && LOAI_KEM_TEP.has(loai) ? nguonViPham(loai, v).mid : null;
@@ -2330,6 +2329,7 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
   /* Việc bổ sung (N159) chỉ mang vi phạm thêm: tên so với câu máy phải đủ cả lần. */
   const tenVp = (viPham && lanXl && r.vi_pham_them != null ? viPhamXuLy(lanXl) : viPham ?? []).map((x) => x.ten);
   const chuLan = lanXl && r.mt_kind ? chuCuaLan({ kind: r.mt_kind, custom_name: r.mt_ten ?? r.xl_ten ?? null, note: r.mt_note ?? null, tay: r.mt_tay ?? null }, tenVp) : lanXong ? chuCuaLan(lanXong, vpXong!.map((x) => x.ten)) : null;
+  const chuXepLich = laPhanXepLich(v) && r.xu_ly_id && r.mt_kind ? chuCuaLan({ kind: r.mt_kind, custom_name: r.mt_ten ?? r.xl_ten ?? null, note: r.mt_note ?? null, tay: r.mt_tay ?? null }, viPhamXuLy(r.xu_ly_id).map((x) => x.ten)) : null;
   const qLan = lanXong ? quyenMoTaLan(p, lanXong) : null;
   const phBo = v.mo && h.chon ? (loai === 'phoi_hop' ? id : loai === 'bao_ph' || loai === 'meeting' ? r.phoi_hop_id ?? null : null) : null;   // Đề nghị bỏ luôn đặt hạn chọn → việc khác không thêm câu
   return {
@@ -2343,7 +2343,7 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
     hoanThanh: coHt ? { xong: laXong(v), coThe: htDuoc && !(loai === 'meeting' && hetHieuLuc(r)) && !daRutBaoPh(r), ...(daRutBaoPh(r) && { daRut: true as const }) } : null,   // N282: lần xử lý đã thu hồi → phần họp đã xong không mở lại (`moLaiPhanMeeting` 409), Kết quả vẫn sửa được
     ketQua: mt.kq != null ? { noiDung: chuHeThong(mt.kq), suaBoi: mt.kq_ten ?? null, suaLuc: mt.kq_luc ?? null } : kqCu ? { noiDung: kqCu, suaBoi: null, suaLuc: null } : null,
     coTheSuaKetQua: htDuoc,
-    viecChinh: laPhanXepLich(v) ? null : cha ? { loai: 'sos', id: cha.attemptId, moTa: cha.moTa, tuDong: cha.moTaTuDong, coTheSua: cha.coTheSua, sos: cha.sos ?? null, tep: tepCua('gv_sos', cha.attemptId) }
+    viecChinh: laPhanXepLich(v) ? (chuXepLich ? { loai: 'xu_ly', id: r.xu_ly_id, moTa: chuXepLich, tuDong: false, coTheSua: false, tep: [] } : null) : cha ? { loai: 'sos', id: cha.attemptId, moTa: cha.moTa, tuDong: cha.moTaTuDong, coTheSua: cha.coTheSua, sos: cha.sos ?? null, tep: tepCua('gv_sos', cha.attemptId) }
       : lanXl && viPham ? { loai: 'xu_ly', id: lanXl, moTa: chuLan ?? moTaViPham(viPham, bac, null, r.mt_kind ?? r.xl_kind ?? null, r.mt_kn ?? cauPh?.khongNang), tuDong: chuLan == null, bac, tep: tepCua('discipline_measure', lanXl), ...quyenMoTaLan(p, { id: lanXl, student_id: v.studentId!, status: loai === 'meeting' ? r.xl_status : r.xu_ly_status }) }
         : loai === 'bao_ph' && r.tinh_hinh_id != null && r.th_nd ? { loai: 'tinh_hinh', id: r.tinh_hinh_id, moTa: r.th_nd, tuDong: false, coTheSua: false, tep: tepTinhHinh(p, r, v.branchId, tepCua('gv_tinh_hinh', r.tinh_hinh_id)) } : null,
     ...(lanXong ? { lanMoTa: lanXong.id, ...(qLan!.khoa ? { khoaMoTa: qLan!.khoa } : {}) } : {}),

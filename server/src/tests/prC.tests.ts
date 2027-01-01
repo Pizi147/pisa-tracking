@@ -169,17 +169,17 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
   }));
 
   // ------------------------------------------------------------------ BPXL + họp
-  check('PRC-6 · CVXL xếp lịch meeting vi phạm: khối việc, tuyến không có tên vi phạm, bậc, chữ GVCN; Kết quả meeting (GĐCN / CX) có đủ', thu(() => {
+  check('PRC-6 · CVXL xếp lịch meeting vi phạm: khối việc, tuyến không có tên vi phạm, bậc; N606: chữ GVCN chỉ ở Mô tả việc chính, tuyến không có; Kết quả meeting (GĐCN / CX) có đủ', thu(() => {
     const x = lanHop();
     const bpxl = nguoi('scheduler');
     conn.prepare('UPDATE meeting_phan SET phu_trach_id = ? WHERE id = ?').run(bpxl.userId, x.xep.id);
     const k = khoi(bpxl, 'meeting', x.xep.id);
     const ty = doc(() => tuyen.dungTuyen(bpxl, { loai: 'vi_pham', khoa: String(x.mid) }));
-    for (const [ten, o] of [['khối việc', k], ['tuyến', ty]] as const) {
+    for (const [ten, o] of [['khối việc', { ...k, viecChinh: null }], ['tuyến', ty]] as const) {
       const chu = JSON.stringify(o);
       for (const cam of ['Không làm bài PRC', 'RP 2.1', 'RP 2.1', CHU]) assert(!chu.includes(cam), `${ten} lộ "${cam}"`);
     }
-    assert(k.viecChinh === null && k.viPham === null && k.moTaTuDong === 'CVXL xếp lịch để CX/GĐCN meeting với PH về vi phạm.', JSON.stringify([k.viecChinh, k.viPham, k.moTaTuDong]));
+    assert(k.viecChinh?.moTa === CHU && !k.viecChinh.coTheSua && !k.viecChinh.bac && !k.viecChinh.tep.length && k.viPham === null && k.moTaTuDong === 'CVXL xếp lịch để CX/GĐCN meeting với PH về vi phạm.', JSON.stringify([k.viecChinh, k.viPham, k.moTaTuDong]));
     const q = khoi(P.admin, 'meeting', x.kq.id);
     assert(q.viecChinh?.loai === 'xu_ly' && q.viecChinh.moTa === CHU && q.viPham.length === 1 && q.viecChinh.bac && /^(CX|GĐCN|Head) meeting với PH về 1 vi phạm, xử lý RP 2\.1 \+ M, ghi kết quả meeting\.$/.test(q.moTaTuDong), JSON.stringify([q.viecChinh, q.moTaTuDong]));
   }));
