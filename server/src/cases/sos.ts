@@ -20,7 +20,7 @@ import { nho } from '../platform/nguCanhRequest.ts';
 /** TOC-PUT: kết nối đã có cột `sos_cases.tam` (DB đã migrate). */
 const coCotTam = new WeakSet<object>();
 import { scoringModeOf } from '../fasttrack/skillSchedule.ts';
-import { announceAutoCase, createPresetPlan, dienMocQuyChe, hanKqLucChot, hoiLaiPa, isFastTrackMock, paQuyCheCua, paQuyCheTheoGv, paSangKetQuaCuoi, lopVaEmCua, resyncUnconfirmedPresets, taoPaChoChon, tenHvCua } from './sosAuto.ts';
+import { announceAutoCase, baoXacNhanCase, createPresetPlan, dienMocQuyChe, hanKqLucChot, hoiLaiPa, isFastTrackMock, paQuyCheCua, paQuyCheTheoGv, paSangKetQuaCuoi, lopVaEmCua, resyncUnconfirmedPresets, taoPaChoChon, tenHvCua } from './sosAuto.ts';
 import { CHO_GV_LAM, CO_THE_KHONG_THEO_DOI, LA_CASE_MT, PA_QUY_CHE_CHUA_GHI, dongBoTrangThaiCase, dongBoTrangThaiCaseLo, rutPaChoCuaLuot } from './sosState.ts';
 import { closeCasesBySystem, loTrinhDaDong } from './systemClose.ts';
 import { boCaseTamVaoThungRac, docChoXoaCase, xoaCaseHeThong } from './cases.ts';
@@ -732,12 +732,21 @@ export function taoCaseTuDong(p: Principal, x: {
   const { attempt } = x;
   const up = upsertCategoryCase(p, attempt, x.category, x.skill, x.sosLevel, x.detectedAt);
   const boTro = x.pa === 'bo_tro';
-  /* PR-BV: Case mở lại sau khi nhập lại điểm — giữ hạn, mốc, PA cũ, không báo lại; chỉ nối tín hiệu vừa mở lại vào đúng Case đó. */
+  /* PR-BV: Case mở lại sau khi nhập lại điểm — giữ hạn, mốc, PA cũ; chỉ nối tín hiệu vừa mở lại vào đúng Case đó. */
   if (up.kind === 'reopened') {
     conn.prepare(`UPDATE case_signals SET status = 'linked', case_id = ?, resolved_at = ?, resolution_note = ?, updated_at = ? WHERE id = ?`)
       .run(up.id, nowIso(), 'Nhập lại điểm sau khi xoá — mở lại Case cũ.', nowIso(), x.signalId);
     const lai = conn.prepare('SELECT * FROM sos_cases WHERE id = ?').get(up.id) as any;
-    if (!lai.tam) return { ...lai, moLai: true };
+    if (!lai.tam) {
+      /* Đợt 87: lúc đóng, tin chưa đọc đã gỡ (`retireCaseForCorrectedScore`) → còn việc của GV thì báo lại; người còn tin cũ (đã đọc) thì không. */
+      if (!boTro) traChuCase([up.id], p.userId);
+      else if (lai.owner_user_id && conn.prepare(`SELECT 1 FROM sos_cases sc WHERE sc.id = ? AND ${CHO_GV_LAM('sc')} AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.dedup_key = 'sos-case:' || sc.id)`).get(up.id)) {
+        const ct = chuongTrinhCuaLop(attempt.class_id), tenDot = tenBaiLop(attempt.class_id, 'progress', null) || 'Progress Test';
+        baoXacNhanCase({ caseId: up.id, studentId: attempt.student_id, skillLabel: labelOf({ skill: x.skill, programme_code: ct }), ownerUserId: lai.owner_user_id, tenDot, hanXacNhan: lai.han_xac_nhan,
+          ten: tenCaseThuong({ dot: 'progress', tenBai: tenDot, giua: `${tenMonNgan(ct, x.skill)} không đạt`, sos: x.sosLevel }) });
+      }
+      return { ...lai, moLai: true };
+    }
     /* N406 ④: Case tạm đã rút nay mở lại — lượt đã chốt thì thành Case thật; còn tạm thì người phụ trách + mô tả theo hiện tại. */
     if (!x.tam) chotCaseTam(p.userId, lai, attempt, x.sosLevel, !!x.kck);
     else {

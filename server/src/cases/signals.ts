@@ -9,6 +9,7 @@ import { type Principal } from '../permissions.ts';
 import { ghiNhatKy, notify } from '../platform/audit.ts';
 import { suggestCaseOwner } from './owner.ts';
 import { PA_QUY_CHE_CHUA_GHI, rutPaChoCuaLuot } from './sosState.ts';
+import { goChuCase } from './sos.ts';
 
 /**
  * TÍN HIỆU TỪ ĐIỂM — nơi sở hữu duy nhất của mục 6.2.
@@ -333,6 +334,9 @@ export function retireCaseForCorrectedScore(
       conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'dong_do_xoa', NULL, ?, ?, ?)`)
         .run(caseId, `${nguon.attemptId}:${nguon.skill ?? ''}`, p.userId, nowIso());
     }
+    /* Đợt 87: tin "việc mới" CHƯA đọc của Case vừa đóng hết nghĩa (đã đọc thì giữ, như `veTamSos`). Mở lại Case thì báo lại: `taoCaseTuDong`. */
+    conn.prepare('DELETE FROM notifications WHERE read_at IS NULL AND dedup_key IN (?, ?)').run(`sos-case:${caseId}`, `case_open:${caseId}`);
+    if (c.attempt_id) goChuCase([c.attempt_id], true);
     ghiNhatKy({
       actorUserId: p.userId, action: 'case.retired_score_fixed', entityType: 'sos_case',
       entityId: caseId, entityLabel: label,
