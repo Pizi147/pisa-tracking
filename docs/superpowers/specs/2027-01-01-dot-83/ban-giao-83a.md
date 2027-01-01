@@ -46,7 +46,7 @@ Hoàn tác 30 ô trên bản chép thật: 30/30 mọi bảng y như trước, 2
 | E1 | Có "✓ Hoàn tác" ngay tại ô | ảnh 1-luu-sau, 1-hoan-tac-sau |
 | E5 | Trả đủ điểm, người nhập, dấu vắng, huỷ, tuần, Case, PA, Mini Test, việc báo PH, tin | 1a, 1b, 1c và 30 ô bản chép thật |
 | F1, F2 | Không thêm chặn; ghi vắng đè điểm mới thì hỏi, có "Giữ điểm" | 3, 4 |
-| F3 | Quyền không đổi; người khác hoàn tác hộ: 403; người chỉ xếp lịch không nhận số thô | 1d, 3b |
+| F3 | Quyền không đổi; người khác hoàn tác hộ: 403; ai chỉ có quyền đổi tuần thì không thấy số thô | 1d, 3b |
 | G2, G3 | Final đã chuyển lớp: sửa điểm rồi Hoàn tác, việc ở lớp mới về như trước | 1c |
 | H1 | Một luật "PH đã nghe gì" cho hộp và lúc sinh việc | 2a |
 
