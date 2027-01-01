@@ -19,7 +19,7 @@
 import { DS_JSON, chenNhieuDong, db, tx } from '../db.ts';
 import type { BanGhiDao } from '../platform/ghiDao.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
-import { O_TRONG, CHOT_NHAN_TIN_CU, LUAT_QUA_HAN, PERMISSIONS, TEN_VIEC_NHAN_TIN, CO_PHIEU_SQL, LENH_TRUOC_QUAY_LAI_SQL, dongBanGiao, hanBanGiaoLenh, hanBaoPh, hanChuNhat, hanNhanTin, hanTruocTuanVao, lenhDemHv, mondayOfDate, tenMon, tuanLich, tuanXemTruoc, type NguonChotLop, type NhanTinLop, type ViecSeGiao } from '../../../shared/domain/index.ts';
+import { O_TRONG, CHOT_NHAN_TIN_CU, LUAT_QUA_HAN, PERMISSIONS, TEN_VIEC_NHAN_TIN, CO_PHIEU_SQL, LENH_TRUOC_QUAY_LAI_SQL, dongBanGiao, hanBanGiaoLenh, hanBaoPh, hanChuNhat, hanNhanTin, hanTruocTuanVao, lenhDemHv, mondayOfDate, ngayNgan, tenMon, tuanLich, tuanXemTruoc, type NguonChotLop, type NhanTinLop, type ViecSeGiao } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { DOI, baoViecLuot, boDongLuot, suaChuLuot, tinCuSql, type ViecLuot } from './tinLuotChuyen.ts';
 import { CO_VIEC_GVCN_SQL, LTM_SQL, dongBoGvcnMoi } from './viecGvcnMoi.ts';
@@ -137,7 +137,7 @@ const coTinVaoLop = (u: number, lop: { id: number; cn: number | null }, pc: Retu
  */
 function tinChuyenNgay(lenhIds: readonly number[], coViec: ReadonlySet<number>, coLuot = false): ViecLuot[] {
   if (!lenhIds.length || laNangCap()) return [];
-  const ds = db().prepare(`SELECT l.id, l.student_id AS sid, s.full_name AS hv, cn.code AS nguon, cn.branch_id AS cnn, cd.id AS lop, cd.code AS dich, cd.branch_id AS cn,
+  const ds = db().prepare(`SELECT l.id, l.student_id AS sid, s.full_name AS hv, l.tuan_bat_dau AS tuan, cn.code AS nguon, cn.branch_id AS cnn, cd.id AS lop, cd.code AS dich, cd.branch_id AS cn,
       (SELECT json_array(v.trang_thai, COALESCE(v.phu_trach_id, v.nguoi_luat)) FROM viec_nhan_tin_dong d JOIN viec_nhan_tin v ON v.id = d.viec_id
         WHERE d.lenh_id = l.id AND v.trang_thai != 'bo' AND ${DONG_THAT('d', 'v')} AND COALESCE(d.lop_dich_id, v.class_id) = l.lop_dich_id ORDER BY d.id LIMIT 1) AS cua,
       (SELECT COALESCE(v.phu_trach_id, v.nguoi_luat) FROM viec_nhan_tin v WHERE v.loai = 'chuyen_lop' AND v.trang_thai = 'mo'
@@ -145,18 +145,18 @@ function tinChuyenNgay(lenhIds: readonly number[], coViec: ReadonlySet<number>, 
       (SELECT x.user_id FROM lop_xep_lich x WHERE x.class_id = l.lop_dich_id AND ${CON_VAI_BPXL('x.user_id')} LIMIT 1) AS cv,
       (SELECT json_group_array(ta.user_id) FROM teacher_assignments ta WHERE ta.class_id = l.lop_dich_id AND ta.status = 'active') AS gv, ${coLuot ? 'NULL' : tinCuSql(`'cl-ngay:' || l.lop_dich_id || ':'`)} AS cu
     FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id JOIN classes cn ON cn.id = l.lop_nguon_id JOIN classes cd ON cd.id = l.lop_dich_id WHERE l.id IN (${DS_JSON}) ORDER BY l.id`)
-    .all(J(lenhIds)) as { id: number; sid: number; hv: string; nguon: string; cnn: number | null; lop: number; dich: string; cn: number | null; cua: string | null; mo: number | null; cv: number | null; gv: string; cu: string | null }[];
+    .all(J(lenhIds)) as { id: number; sid: number; hv: string; tuan: string; nguon: string; cnn: number | null; lop: number; dich: string; cn: number | null; cua: string | null; mo: number | null; cv: number | null; gv: string; cu: string | null }[];
   const chon = boChonNhanTin(new Map(ds.flatMap((r) => (r.cv ? [[r.lop, r.cv] as const] : [])))), theoLop = new Map<number, number | null>();
   return ds.flatMap((r) => {
     const [tt, giu] = r.cua ? JSON.parse(r.cua) as [string, number | null] : [null, r.mo];
     if (tt !== 'xong' && !giu && !theoLop.has(r.lop)) theoLop.set(r.lop, chon(r.lop, r.cn));
     const u = giu ?? theoLop.get(r.lop), ad = coViec.has(r.id) ? [] : [...adminO(r.cn), ...adminO(r.cnn)].filter((x) => x !== giu), gv = JSON.parse(r.gv) as number[], cu = r.cu ? JSON.parse(r.cu) : [];
     return [...new Set([...(u && tt !== 'xong' ? [u] : []), ...ad])].filter((x) => !conVaiO(x, 'manager', r.cn) && !gv.includes(x))
-      .map((x) => ({ u: x, sid: r.sid, hv: r.hv, lop: r.lop, khoa: `cl-ngay:${r.lop}:${r.id}`, chu: `${r.nguon} → ${r.dich} · Ngay hôm nay`, cu }));
+      .map((x) => ({ u: x, sid: r.sid, hv: r.hv, lop: r.lop, khoa: `cl-ngay:${r.lop}:${r.id}`, chu: `${r.nguon} → ${r.dich} · ${ngayNgan(r.tuan)}`, cu }));
   });
 }
 
-const chuViecMoi = (r: { nguon: string; dich: string; tuan: string }, homNay: string) => `${r.nguon} → ${r.dich} · ${r.tuan > homNay ? tuanLich(r.tuan, homNay) : 'Ngay hôm nay'}`;
+const chuViecMoi = (r: { nguon: string; dich: string; tuan: string }, homNay: string) => `${r.nguon} → ${r.dich} · ${r.tuan > homNay ? tuanLich(r.tuan, homNay) : ngayNgan(r.tuan)}`;
 /** N305 ②: em VỪA vào bảng của BPXL (`viec`) → tin cho người giữ việc Nhận thông tin; quyết định vừa bắt đầu sinh việc (`banGiao`) → tin cho người phải bàn giao: người giữ phiếu (người được giao → GVCN lớp cũ → Head) + GV bộ môn còn môn phải ghi (N367, đúng việc `viecBanGiao`), mỗi người một tin. Đọc theo lô, không theo số HV. */
 function baoViecMoi(moi: readonly { lenh: number; viec: number; banGiao: boolean }[], boi: number | null, homNay: string, coLuot = false, tinNgay: readonly ViecLuot[] = []): void {
   if (laNangCap()) return;

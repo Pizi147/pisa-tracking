@@ -14,7 +14,7 @@ import { demoToday } from '../demoConfig.ts';
 import { writeAuditLo } from '../platform/audit.ts';
 import { ghiTuXong, ghiVuaSinh, layVuaSinh, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { nowIso, padCode } from '../util.ts';
-import { ngayTheoGioVN, type ViecSinh } from '../../../shared/domain/index.ts';
+import { chuHeThong, ngayTheoGioVN, type ViecSinh } from '../../../shared/domain/index.ts';
 import type { Principal } from '../permissions.ts';
 import { soCvLonNhat } from '../platform/thungRac.ts';
 import { CON_LAM, LE_NHAN_TIN, THEO_DOI_CON, baoTheoDoiLo, duongTinViec, nguoiChuyenLop, type TinTheoDoi } from './giaoViec.ts';
@@ -43,9 +43,9 @@ export const CHA_TUYEN_COT = (t: string) => `${t}.tuyen_loai AS cha_tl, ${t}.tuy
 export type TuyenCha = { id: number; ten: string; tuyen: KhoaTuyen | null; giaoBoi: string | null; giaoLuc: string | null; lam: string | null; han: string | null; xong: boolean; /** PR-79: đóng vì Dừng — bước Thực hiện là Bỏ, không ✓. */ dung: boolean;
   /** N269 ②: việc tay đã xong — ngày + người bấm Xong cuối (bước Thực hiện có ngày · người như việc máy). */ xongLuc?: string | null; xongBoi?: string | null;
   con: { id: number; ten: string; nguoi: string | null; han: string | null; tienDo: string; ht?: HtBuoc }[]; /** Đợt 74: ô tròn của bước Thực hiện (chính việc này). */ ht?: HtBuoc };
-export const docTuyenCha = (id: number, ten: string, r: any): TuyenCha => ({ id, ten, tuyen: r.cha_tl && coTuyenDung(r.cha_tl) ? tuyenCua(r.cha_tl, r.cha_tk) : null,
+export const docTuyenCha = (id: number, ten: string, r: any): TuyenCha => ({ id, ten: chuHeThong(ten), tuyen: r.cha_tl && coTuyenDung(r.cha_tl) ? tuyenCua(r.cha_tl, r.cha_tk) : null,
   giaoBoi: r.cha_gb ?? null, giaoLuc: ngayTheoGioVN(r.cha_gl) ?? null,   /* PR-49 ⑧: `created_at` ISO UTC → ngày giờ VN (việc tạo trước 7h không lùi một ngày) */ lam: r.cha_lam ?? null, han: r.cha_han ?? null,
-  xong: r.cha_tt === 'done' || r.cha_tt === 'stopped', dung: r.cha_tt === 'stopped', xongLuc: r.cha_tt === 'done' ? r.cha_xl ?? null : null, xongBoi: r.cha_tt === 'done' ? r.cha_xb ?? null : null, con: JSON.parse(r.cha_con ?? '[]') });
+  xong: r.cha_tt === 'done' || r.cha_tt === 'stopped', dung: r.cha_tt === 'stopped', xongLuc: r.cha_tt === 'done' ? r.cha_xl ?? null : null, xongBoi: r.cha_tt === 'done' ? r.cha_xb ?? null : null, con: (JSON.parse(r.cha_con ?? '[]') as TuyenCha['con']).map((x) => ({ ...x, ten: chuHeThong(x.ten) })) });
 const khoaTuyen = (l: string, k: number | string) => { const x = tuyenCua(l, k); return `${x.loai}:${x.khoa}`; };
 /** Hạng mục của việc chính (`MUC_CV`, PTA chốt 09/12): HV mới / lớp mới / đổi GV → Phân công · lộ trình mới, học tiếp → Lộ trình · còn lại → Chuyển lớp. */
 export const HANG_MUC: Record<LoaiTuyenChinh, string> = { chuyen_lop: 'chuyen-lop', doi_gv: 'phan-cong', hv_moi: 'phan-cong', lo_trinh_moi: 'lo-trinh', hoc_tiep: 'lo-trinh',

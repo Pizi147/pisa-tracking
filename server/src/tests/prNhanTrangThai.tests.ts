@@ -141,7 +141,7 @@ export async function runPrNhanTrangThaiTests(t: { check: any; checkAsync: any; 
     assert(!lap(cl(), em, { lopCu: null, lopMoi: 'CP FT 142' }), 'GIỮ: nhóm nhiều lớp cũ — đầu panel không ghi lớp cũ');
     assert(!lap(cl(), { lopCu: 'CP FT 140', lopMoi: 'CP FT 142' }, dau), 'GIỮ: lớp của HV khác lớp đầu panel');
     assert(!lap(cl(), em, null), 'GIỮ: nhóm trộn nguồn / không phải Chuyển lớp');
-    assert(!lap({ cauDau: 'TVV báo PH điểm MT1 của con và những gì trung tâm đang hỗ trợ.', dong: [] }, em, dau), 'GIỮ: SOS / Test — câu đầu mang kết quả, lượt');
+    assert(!lap({ cauDau: 'TVV báo PH điểm MT1 của HV và những gì trung tâm đang hỗ trợ.', dong: [] }, em, dau), 'GIỮ: SOS / Test — câu đầu mang kết quả, lượt');
     const kh = doc('web/src/modules/congViec/KhoiEmBaoPh.tsx');
     assert(/!tran && !boLap && /.test(kh) && /boLap && d\.nhan === 'Lớp'/.test(kh) && /\{!boLap && <span/.test(kh), 'MoTaEmBaoPh ẩn câu đầu, dòng Lớp, tên đầu ô khi boLap');
     assert(/dauLop=\{\{ lopCu: /.test(doc('web/src/modules/congViec/PanelBaoPhNhieu.tsx')), 'panel nhóm truyền lớp chung của dòng 2 "Chuyển lớp · A → B"');

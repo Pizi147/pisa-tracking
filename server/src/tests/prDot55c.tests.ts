@@ -225,23 +225,23 @@ export async function runPrDot55cTests(t: { check: any; assert: any; conn: any; 
   check('Đ55c-7a · mỗi loại việc báo PH một câu: ai báo gì với PH; trường nào không có thì bỏ vế đó', () => {
     const cau = (o: any, ai?: string) => d.cauBaoPh(o, TODAY, ai);
     for (const [co, muon] of [
-      [cau({ loai: 'sos', luot: 2 }), 'TVV báo PH điểm MT2 của con và những gì trung tâm đang hỗ trợ.'], [cau({ loai: 'sos' }), 'TVV báo PH điểm của con và những gì trung tâm đang hỗ trợ.'],
-      [cau({ loai: 'meeting', luot: 3 }), 'TVV báo PH điểm MT3 của con, kết quả meeting và những gì trung tâm đang hỗ trợ.'],
-      [cau({ loai: 'test', luot: 1, nhan: 'Kết quả Progress' }), 'TVV báo PH kết quả Progress của con.'],
-      [cau({ loai: 'test', nhan: 'Kết quả Final · Chuyển lớp', lop: 'MB FT 101', tuan: W2 }), `TVV báo PH kết quả Final của con và việc chuyển sang lớp MB FT 101 từ ${maTuan}.`],
-      [cau({ loai: 'vi_pham', kind: 'report_2' }), 'TVV báo PH các vi phạm của con, xử lý lần này: RP 1.2.'],
-      [cau({ loai: 'vi_pham', kind: 'report_4_meeting' }), 'TVV báo PH các vi phạm của con, xử lý lần này: RP 2.1, có meeting với CX. CVXL xếp lịch meeting.'],
-      [cau({ loai: 'vi_pham', kind: 'meeting_cx' }), 'TVV báo PH các vi phạm của con, xử lý lần này: meeting với CX. CVXL xếp lịch meeting.'],
-      [cau({ loai: 'vi_pham', kind: 'other', ten: 'Meeting với PH tại trung tâm' }), 'TVV báo PH các vi phạm của con, xử lý lần này: Meeting với PH tại trung tâm.'],
-      [cau({ loai: 'vi_pham', kind: 'other', ten: 'Không nâng bậc VP' }), 'TVV báo PH các vi phạm của con. **Chỉ nhắc nhở, không report.**'],
-      [cau({ loai: 'vi_pham', kind: 'report_2', khongNang: 1 }), 'TVV báo PH các vi phạm của con. **Chỉ nhắc nhở, không report.**'],
-      [cau({ loai: 'vi_pham', kind: 'report_4_meeting', khongNang: 1 }), 'TVV báo PH các vi phạm của con. **Chỉ nhắc nhở, không report.**'],
-      [cau({ loai: 'vi_pham' }), 'TVV báo PH các vi phạm của con.'], [cau({ loai: 'vi_pham', kind: 'report_2', them: 1 }), 'TVV báo PH các vi phạm mới thêm của con.'],
+      [cau({ loai: 'sos', luot: 2 }), 'TVV báo PH điểm MT2 của HV và những gì trung tâm đang hỗ trợ.'], [cau({ loai: 'sos' }), 'TVV báo PH điểm của HV và những gì trung tâm đang hỗ trợ.'],
+      [cau({ loai: 'meeting', luot: 3 }), 'TVV báo PH điểm MT3 của HV, kết quả meeting và những gì trung tâm đang hỗ trợ.'],
+      [cau({ loai: 'test', luot: 1, nhan: 'Kết quả Progress' }), 'TVV báo PH kết quả Progress của HV.'],
+      [cau({ loai: 'test', nhan: 'Kết quả Final · Chuyển lớp', lop: 'MB FT 101', tuan: W2 }), `TVV báo PH kết quả Final của HV và việc chuyển sang lớp MB FT 101 từ ${maTuan}.`],
+      [cau({ loai: 'vi_pham', kind: 'report_2' }), 'TVV báo PH các vi phạm của HV, xử lý lần này: RP 1.2.'],
+      [cau({ loai: 'vi_pham', kind: 'report_4_meeting' }), 'TVV báo PH các vi phạm của HV, xử lý lần này: RP 2.1, có meeting với CX. CVXL xếp lịch meeting.'],
+      [cau({ loai: 'vi_pham', kind: 'meeting_cx' }), 'TVV báo PH các vi phạm của HV, xử lý lần này: meeting với CX. CVXL xếp lịch meeting.'],
+      [cau({ loai: 'vi_pham', kind: 'other', ten: 'Meeting với PH tại trung tâm' }), 'TVV báo PH các vi phạm của HV, xử lý lần này: Meeting với PH tại trung tâm.'],
+      [cau({ loai: 'vi_pham', kind: 'other', ten: 'Không nâng bậc VP' }), 'TVV báo PH các vi phạm của HV. **Chỉ nhắc nhở, không report.**'],
+      [cau({ loai: 'vi_pham', kind: 'report_2', khongNang: 1 }), 'TVV báo PH các vi phạm của HV. **Chỉ nhắc nhở, không report.**'],
+      [cau({ loai: 'vi_pham', kind: 'report_4_meeting', khongNang: 1 }), 'TVV báo PH các vi phạm của HV. **Chỉ nhắc nhở, không report.**'],
+      [cau({ loai: 'vi_pham' }), 'TVV báo PH các vi phạm của HV.'], [cau({ loai: 'vi_pham', kind: 'report_2', them: 1 }), 'TVV báo PH các vi phạm mới thêm của HV.'],
       [cau({ loai: 'vi_pham', kind: 'report_2', lai: 1 }), 'TVV báo lại PH: RP 1.2 đã thu hồi.'], [cau({ loai: 'vi_pham', kind: 'report_2', khongNang: 1, lai: 1 }), 'TVV báo lại PH: lần nhắc nhở đã thu hồi.'],
       [cau({ loai: 'chuyen_lop', nhan: 'Chuyển lớp', lop: 'MB FT 101', tuan: W2 }), `TVV báo PH: con chuyển sang lớp MB FT 101 từ ${maTuan}.`], [cau({ loai: 'chuyen_lop', nhan: 'Chuyển lớp' }), 'TVV báo PH: con chuyển lớp.'],
       [cau({ loai: 'chuyen_lop', nhan: 'Báo lại · Chuyển lớp', lop: 'MB FT 101', tuan: W2 }), `TVV báo lại PH: con chuyển sang lớp MB FT 101 từ ${maTuan}.`], [cau({ loai: 'chuyen_lop', nhan: 'Báo lại · Huỷ chuyển lớp', lop: 'MB FT 101', tuan: W2 }), 'TVV báo lại PH: con không chuyển lớp nữa.'],
-      [cau({ loai: 'tinh_hinh' }), 'TVV báo PH tình hình học tập GV đã gửi.'], [cau({ loai: 'nhac_nho' }), 'TVV báo PH các vi phạm của con. **Chỉ nhắc nhở, không report.**'],
-      [cau({ loai: 'sos', luot: 2 }, 'Lead TVV'), 'Lead TVV báo PH điểm MT2 của con và những gì trung tâm đang hỗ trợ.'],
+      [cau({ loai: 'tinh_hinh' }), 'TVV báo PH tình hình học tập GV đã gửi.'], [cau({ loai: 'nhac_nho' }), 'TVV báo PH các vi phạm của HV. **Chỉ nhắc nhở, không report.**'],
+      [cau({ loai: 'sos', luot: 2 }, 'Lead TVV'), 'Lead TVV báo PH điểm MT2 của HV và những gì trung tâm đang hỗ trợ.'],
     ]) { assert(co === muon, `"${co}" thay vì "${muon}"`); assert(!/undefined|null|  |:\s*\.|,\s*\./.test(co), `câu cụt: ${co}`); for (const en of [co, chuTron(co)].map((x) => i18n.dichMau('en', x))) assert(!/[ăâđêôơưàáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵ]/i.test(en.replace(/Meeting với PH tại trung tâm/, '')), `bản Anh: ${co} → ${en}`); }
   });
   /** Câu ở mọi chỗ TVV gặp việc: khung việc, danh sách (chữ rê chuột), Tuyến, chuông. */
@@ -259,13 +259,13 @@ export async function runPrDot55cTests(t: { check: any; assert: any; conn: any; 
   const tbMax = () => (one('SELECT MAX(id) m FROM notifications').m ?? 0) as number;
   check('Đ55c-7b · khung việc, danh sách, Tuyến, chuông của TVV cùng một câu: nâng bậc · RP 2.1 có meeting · không nâng (lưu thẳng, Head duyệt, Head áp thẳng)', thu(() => {
     const nang = emVp(1), n1 = tbMax(), m1 = xu.xacNhanXuLy(gvcn, nang.sid, { violationIds: nang.ids, performedOn: TODAY, note: '' }); xoaNho();
-    const it = moiCho(viecTvv(nang.sid)[0].id, 'nâng', 'TVV báo PH các vi phạm của con, xử lý lần này: RP 1.1.', n1);
+    const it = moiCho(viecTvv(nang.sid)[0].id, 'nâng', 'TVV báo PH các vi phạm của HV, xử lý lần này: RP 1.1.', n1);
     assert(d.tenViecDu(it).nhat === 'RP 1.1' && m1.id, d.chuDuTen(d.tenViecDu(it)));
     const n2 = tbMax(), h = lanHop();
-    moiCho(viecTvv(h.sid)[0].id, 'meeting', 'TVV báo PH các vi phạm của con, xử lý lần này: RP 2.1, có meeting với CX. CVXL xếp lịch meeting.', n2);
+    moiCho(viecTvv(h.sid)[0].id, 'meeting', 'TVV báo PH các vi phạm của HV, xử lý lần này: RP 2.1, có meeting với CX. CVXL xếp lịch meeting.', n2);
     conn.prepare('DELETE FROM meeting_phan WHERE xu_ly_id = ?').run(h.mid); xoaNho();   // lần cũ, có trước việc họp (N282): không có họp thật thì câu không nhắc
-    moiCho(viecTvv(h.sid)[0].id, 'RP 2.1 cũ không có việc meeting', 'TVV báo PH các vi phạm của con, xử lý lần này: RP 2.1.');
-    const KN = 'TVV báo PH các vi phạm của con. **Chỉ nhắc nhở, không report.**';
+    moiCho(viecTvv(h.sid)[0].id, 'RP 2.1 cũ không có việc meeting', 'TVV báo PH các vi phạm của HV, xử lý lần này: RP 2.1.');
+    const KN = 'TVV báo PH các vi phạm của HV. **Chỉ nhắc nhở, không report.**';
     const a = emVp(2), n3 = tbMax(); khongNang(a.sid, a.ids);
     const b = emVp(1, 2), mb = xu.deXuat(gvcn, b.sid, { kind: 'report_2', violationIds: b.ids, note: 'HV đã hứa sửa, xin giữ bậc' }); xoaNho();
     const itA = moiCho(viecTvv(a.sid)[0].id, 'không nâng', KN, n3);
@@ -281,24 +281,24 @@ export async function runPrDot55cTests(t: { check: any; assert: any; conn: any; 
     const v = one(`SELECT v.id, v.student_id sid, a.id luot, a.attempt_no no FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id AND x.kind = 'talk_family' JOIN assessment_attempts a ON a.id = x.attempt_id JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND s.archived_at IS NULL AND s.branch_id = ? ORDER BY v.id`, MB);
     conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(TVV, v.sid); conn.prepare('UPDATE viec_bao_ph SET phu_trach_id = NULL WHERE id = ?').run(v.id);
     conn.prepare("UPDATE viec_bao_ph SET trang_thai = 'bo' WHERE student_id = ? AND id != ? AND trang_thai = 'mo'").run(v.sid, v.id); xoaNho();
-    moiCho(v.id, 'SOS', `TVV báo PH điểm MT${v.no} của con và những gì trung tâm đang hỗ trợ.`);
+    moiCho(v.id, 'SOS', `TVV báo PH điểm MT${v.no} của HV và những gì trung tâm đang hỗ trợ.`);
     const s = doc(() => ph.moTaSosTuDong([v.luot])).get(v.luot) as string;
-    assert(s.split('\n').includes('- **TVV:** báo PH điểm của con và những gì đang hỗ trợ.'), s);
+    assert(s.split('\n').includes('- **TVV:** báo PH điểm của HV và những gì đang hỗ trợ.'), s);
     const dong = (sid: number) => (khoi(P.admin, 'xu_ly', sid).moTaTuDong as string).split('\n').find((x) => x.startsWith('- **TVV:**'));
-    const a = emVp(2, 1); assert(dong(a.sid) === '- **TVV:** báo PH các vi phạm của con, xử lý lần này: RP 1.2.', `chưa xử lý: ${dong(a.sid)}`);
-    khongNang(a.sid, a.ids); assert(dong(a.sid) === '- **TVV:** báo PH các vi phạm của con. **Chỉ nhắc nhở, không report.**', `không nâng: ${dong(a.sid)}`);
-    const h = lanHop(); assert(dong(h.sid) === '- **TVV:** báo PH các vi phạm của con, xử lý lần này: RP 2.1, có meeting với CX.', `có meeting: ${dong(h.sid)}`);
+    const a = emVp(2, 1); assert(dong(a.sid) === '- **TVV:** báo PH các vi phạm của HV, xử lý lần này: RP 1.2.', `chưa xử lý: ${dong(a.sid)}`);
+    khongNang(a.sid, a.ids); assert(dong(a.sid) === '- **TVV:** báo PH các vi phạm của HV. **Chỉ nhắc nhở, không report.**', `không nâng: ${dong(a.sid)}`);
+    const h = lanHop(); assert(dong(h.sid) === '- **TVV:** báo PH các vi phạm của HV, xử lý lần này: RP 2.1, có meeting với CX.', `có meeting: ${dong(h.sid)}`);
     const ng = [addDays(TODAY, -1)];
     assert(/TVV:\*\* báo PH .*Chỉ nhắc nhở/.test(d.moTaDangTich(ng, 'Không nâng bậc VP', 'other', 'giu')) && /xử lý lần này: RP 1\.2\./.test(d.moTaDangTich(ng, 'RP 1.2', 'report_2')), 'form Xử lý xem trước theo cách đang chọn');
     const vc = khoi(P.admin, 'bao_ph', one("SELECT id FROM viec_bao_ph WHERE student_id = ? AND trang_thai = 'mo'", a.sid).id).viecChinh;
-    assert(vc.moTa.includes('- **TVV:** báo PH các vi phạm của con. **Chỉ nhắc nhở, không report.**'), vc.moTa);
+    assert(vc.moTa.includes('- **TVV:** báo PH các vi phạm của HV. **Chỉ nhắc nhở, không report.**'), vc.moTa);
   }));
   check('Đ55c-7d · chữ người gõ thắng câu máy; BPXL không thấy bậc, số vi phạm; hai việc của một HV (N572): mỗi khung một câu kèm chữ GVCN của lần đó', thu(() => {
     const a = emVp(2); xu.xacNhanXuLy(gvcn, a.sid, { violationIds: a.ids.slice(0, 1), performedOn: TODAY, note: 'Nhắc HV nộp bài đúng hạn' }); xoaNho();
     const vid = viecTvv(a.sid)[0].id as number;
     const it2 = xu.xacNhanXuLy(gvcn, a.sid, { violationIds: a.ids.slice(1), khongNang: true, note: '', taoMoi: true, bacDaThay: em(a.sid).bac }); xoaNho();
     const [c1, c2] = [vid, one('SELECT id FROM viec_bao_ph WHERE measure_id = ?', it2.id).id as number].map((id) => khoi(pTvv(), 'bao_ph', id));
-    assert(it2.id && c1.moTaTuDong === 'TVV báo PH các vi phạm của con, xử lý lần này: RP 1.1.' && c1.viecChinh.moTa === 'Nhắc HV nộp bài đúng hạn' && c2.moTaTuDong === 'TVV báo PH các vi phạm của con. **Chỉ nhắc nhở, không report.**' && c2.viecChinh.moTa !== c1.viecChinh.moTa,
+    assert(it2.id && c1.moTaTuDong === 'TVV báo PH các vi phạm của HV, xử lý lần này: RP 1.1.' && c1.viecChinh.moTa === 'Nhắc HV nộp bài đúng hạn' && c2.moTaTuDong === 'TVV báo PH các vi phạm của HV. **Chỉ nhắc nhở, không report.**' && c2.viecChinh.moTa !== c1.viecChinh.moTa,
       JSON.stringify([c1, c2].map((x) => [x.moTaTuDong, x.viecChinh.moTa])));
     doc(() => gv.suaMoTa(P.admin, 'bao_ph', vid, { moTa: 'Gọi mẹ sau 18h', moTaCu: null }));
     assert(khoi(pTvv(), 'bao_ph', vid).moTa.noiDung === 'Gọi mẹ sau 18h', 'chữ người gõ');
@@ -344,7 +344,7 @@ export async function runPrDot55cTests(t: { check: any; assert: any; conn: any; 
       }
       assert(one('SELECT status s FROM discipline_measures WHERE id = ?', m.id).s === 'done' && hop(m.id) === 0, `${thang ? 'áp thẳng' : 'Head duyệt'}: ${hop(m.id)} phần meeting`);
       const k = khoi(pTvv(), 'bao_ph', viecTvv(a.sid)[0].id);
-      assert(k.moTaTuDong === 'TVV báo PH các vi phạm của con. **Chỉ nhắc nhở, không report.**' && !/CVXL|CX/.test(d.moTaViPham([{ ngay: TODAY }], 'RP 2.1 + M', null, 'report_4_meeting', 1)), k.moTaTuDong);
+      assert(k.moTaTuDong === 'TVV báo PH các vi phạm của HV. **Chỉ nhắc nhở, không report.**' && !/CVXL|CX/.test(d.moTaViPham([{ ngay: TODAY }], 'RP 2.1 + M', null, 'report_4_meeting', 1)), k.moTaTuDong);
       const cx = all("SELECT user_id u FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND nguon = 'cx'", viecTvv(a.sid)[0].id); assert(!cx.length, 'không meeting thì CX không theo dõi');
     }
   }));

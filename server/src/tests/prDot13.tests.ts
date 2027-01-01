@@ -701,7 +701,7 @@ export async function runPrDot13Tests(t: any) {
     chuyen(P.mbManager, sid, ld, tuan, true);
     const bg = tinMoi(m).filter((t) => t.k.startsWith('cl-bg:'));
     assert(nguoi.length >= 2 && JSON.stringify(bg.map((t) => ten(t.u)).sort()) === JSON.stringify([...nguoi].sort()), `hộp ${nguoi} · tin ${bg.map((t) => ten(t.u))}`);
-    assert(bg.every((t) => t.body.endsWith(o ? dm.tuanLich(tuan, TODAY) : 'Ngay hôm nay')), JSON.stringify(bg.map((t) => t.body)));
+    assert(bg.every((t) => t.body.endsWith(o ? dm.tuanLich(tuan, TODAY) : dm.ngayNgan(tuan))), JSON.stringify(bg.map((t) => t.body)));
     const mon = gvMonCua(L, sid);
     assert(mon.length === nguoi.length - 1, `${mon.length} việc môn`);
     for (const v of mon) {
@@ -717,7 +717,7 @@ export async function runPrDot13Tests(t: any) {
     const m = maxTin(), x = llt.xemChuyenLop(P.mbManager, sid, ld);
     chuyen(P.mbManager, sid, ld, x.tuanChon[0], true); const a = tinMoi(m).filter((t) => t.k.startsWith('cl-bg:'));
     chuyen(P.mbManager, sid, ld, x.today, true); const b = tinMoi(m).filter((t) => t.k.startsWith('cl-bg:'));
-    assert(a.length >= 2 && a.length === b.length && new Set(b.map((t) => t.u)).size === b.length && b.every((t) => t.body.endsWith('Ngay hôm nay')), JSON.stringify([a.map((t) => t.body), b.map((t) => t.body)]));
+    assert(a.length >= 2 && a.length === b.length && new Set(b.map((t) => t.u)).size === b.length && b.every((t) => t.body.endsWith(dm.ngayNgan(TODAY))), JSON.stringify([a.map((t) => t.body), b.map((t) => t.body)]));
   }));
   check('N367 · Chuyển lớp nhiều HV một lượt (panel: mỗi HV một lần gọi): GVCN, GV bộ môn, BPXL mỗi người MỘT tin gộp', thu(() => {
     const sids = emLop(L, 3), ld = classId('MB FT 102'), m = maxTin();
