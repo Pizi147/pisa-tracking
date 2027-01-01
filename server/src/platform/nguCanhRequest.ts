@@ -34,6 +34,8 @@ type Kho = {
   coGhi?: boolean;
   /** Bộ nhớ MỘT request cho giá trị chỉ đổi qua đúng một hàm có tên (xem `nhoCaRequest`) — mở cho MỌI request, kể cả ghi; `xoaNho` KHÔNG xoá. */
   rieng?: Map<string, unknown>;
+  /** Đợt 86: câu lùi mốc quét của request ghi qua API (`datSauGhi`) — đi cùng lượt `COMMIT` của giao dịch gộp. */
+  sauGhi?: SauGhi;
   /** TOC-PUT: bảng request đã GHI (bảng đích, `ghiNhanBang`); '*' = có câu ghi không rõ bảng (DDL, ROLLBACK…). Chỉ ở kho gốc của request. */
   bangGhi?: Set<string> | '*';
   /** N279 ①: người đang thao tác (phiên của request) — xem `nguoiLam`. */
@@ -57,6 +59,8 @@ type Kho = {
 };
 /** `cho` = câu của lần trước chưa ai dùng · `dung` = câu lần này đã dùng, thành danh sách của lần sau · `lan` = số lần đã gửi · `kin` = mã phiên, câu mang nó không được nhớ. */
 export type NhoCau = { cho: Map<string, CauDoc>; dung: Map<string, CauDoc>; lan: number; hong?: true; kin?: string };
+/** `xong`: đã chạy sau lần ghi cuối, nên lúc trả lời không phải chạy lại. Ở kho gốc của request. */
+export type SauGhi = { cau: () => CauDoc; xong: boolean };
 export type CauTruoc = { sql: string; dong: unknown[]; xem?: boolean };
 /** Tín hiệu dừng của `docTruoc`: hàm đang được hỏi câu đọc kế tiếp. Nơi `catch` lỗi đọc DB phải ném lại. */
 export const DUNG_GOM = new Error('docTruoc: dừng ở câu đọc đầu tiên');
@@ -173,6 +177,9 @@ export const khoTruoc = (tao = false): Map<string, CauTruoc> | undefined => { co
 /** Kết quả chờ lấy của `motLanTinh` (`tao` = mở nếu chưa có). */
 export const khoXongThu = (tao = false): Map<object, unknown> | undefined => { const s = khoGoc(); return tao && s ? s.xongThu ??= new Map() : s?.xongThu; };
 /** Đợt 20 (N387): danh sách câu của trang đang mở — chỉ request GET đã qua kiểm phiên mới có (`moNhoCau`). */
+/** Đợt 86: khai câu chạy ngay sau mỗi `COMMIT` của giao dịch gộp trong request này. */
+export const datSauGhi = (cau: () => CauDoc): SauGhi => { const o = { cau, xong: false }, s = khoGoc(); if (s) s.sauGhi = o; return o; };
+export const laySauGhi = (): SauGhi | undefined => khoGoc()?.sauGhi;
 export const khoNhoCau = (): NhoCau | undefined => khoGoc()?.nhoCau;
 export const datNhoCau = (n: NhoCau): void => { const s = khoGoc(); if (s) s.nhoCau = n; };
 /** Câu gửi trước chưa ai dùng — phép kiểm báo tên. */
@@ -210,6 +217,7 @@ export function ghiNhanBang(sql: string | null | undefined): void {
   const b = sql ? bangDichGhi(sql) : null;
   if (b !== 'demo_sessions') xoaBoNhoDoc();   // CP-HV-LOP: mọi câu ghi (trừ mốc dùng phiên) xoá bộ nhớ đọc theo tiến trình
   const s = khoGoc();
+  if (s?.sauGhi) s.sauGhi.xong = false;
   if (!s || s.bangGhi === '*') return;
   s.bangGhi = !b ? '*' : new Set(s.bangGhi ?? []).add(b);
 }

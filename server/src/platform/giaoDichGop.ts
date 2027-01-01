@@ -62,7 +62,7 @@ export class KhoGop {
 }
 
 export type KetQuaGhi = { changes: number; lastInsertRowid: number };
-type Buoc = CauDoc & { stt?: number; khoa?: string | null; mot?: boolean; ghi?: boolean; cho?: boolean; nhe?: string | null; xong?: (r: KetQuaGhi & Bang) => void };
+type Buoc = CauDoc & { stt?: number; khoa?: string | null; mot?: boolean; ghi?: boolean; cho?: boolean; /** Chạy sau `COMMIT`, ngoài giao dịch; hỏng thì bỏ qua. */ sau?: boolean; nhe?: string | null; xong?: (r: KetQuaGhi & Bang) => void };
 type KetQuaBuoc = { cols: { name: string }[]; rows: GiaTri[][]; affected_row_count: number; last_insert_rowid: string | null };
 
 export class LuongGop {
@@ -146,9 +146,12 @@ export class LuongGop {
     this.cho = o < 0 ? [] : this.cho.slice(0, o + 1);
     if (o < 0) this.gui([{ sql, args: [], ghi: true }]);
   }
-  chot(sql: string): void {
+  /** `sau` (Đợt 86): câu ghi lẻ đi cùng lượt, chỉ chạy khi `COMMIT` đã xong. Trả nó đã chạy chưa: hỏng (khoá bận…) thì nơi gọi tự chạy lại, lần lưu vẫn là đã lưu. */
+  chot(sql: string, sau?: CauDoc): boolean {
     if (this.hong) throw this.hong;
-    this.gui([...this.lay(), { sql, args: [], ghi: true }], { dong: true });
+    let xong = false;
+    this.gui([...this.lay(), { sql, args: [], ghi: true }, ...(sau ? [{ ...sau, sau: true, xong: () => { xong = true; } }] : [])], { dong: true });
+    return xong;
   }
   /** Cuộn lại; luồng đã mất thì Turso tự cuộn. */
   bo_(): void {
@@ -177,7 +180,7 @@ export class LuongGop {
     let ghiTruoc = -1;
     const nheTruoc = new Map<string, number>();
     const steps = ds.map((b, i) => {
-      const dk = [...(mo && i < 2 ? [] : [{ type: 'not', cond: { type: 'is_autocommit' } }]), ...[ghiTruoc, nheTruoc.get(b.nhe ?? '') ?? -1].filter((x) => x >= 0).map((step) => ({ type: 'ok', step }))];
+      const dk = b.sau ? [{ type: 'is_autocommit' }, { type: 'ok', step: ghiTruoc }] : [...(mo && i < 2 ? [] : [{ type: 'not', cond: { type: 'is_autocommit' } }]), ...[ghiTruoc, nheTruoc.get(b.nhe ?? '') ?? -1].filter((x) => x >= 0).map((step) => ({ type: 'ok', step }))];
       if (b.nhe) nheTruoc.set(b.nhe, i); else if (b.ghi) ghiTruoc = i;
       return { stmt: { sql: b.sql, args: b.args.map(maHoa), want_rows: true }, ...(dk.length ? { condition: { type: 'and', conds: dk } } : {}) };
     });
@@ -195,9 +198,11 @@ export class LuongGop {
       const k = kq[i];
       if (k) {
         const bang: Bang = { cot: k.cols.map((c) => c.name), dong: k.rows.map((d) => d.map(giaiMa)) };
-        if (!b.ghi && !(mo && i < 2)) this.daDoc(bang.dong, b.sql);
+        if (!b.ghi && !b.sau && !(mo && i < 2)) this.daDoc(bang.dong, b.sql);
         if (b.khoa) this.kho.dat(b.khoa, b, bang);
         b.xong?.({ ...bang, changes: k.affected_row_count, lastInsertRowid: Number(k.last_insert_rowid ?? 0) });
+      } else if (b.sau) {
+        console.warn(`[turso] câu sau COMMIT chưa chạy: ${loi[i]?.message ?? 'bỏ qua'}`);
       } else if (loi[i]) {
         const e = loiSql(loi[i]!);
         if (b.nhe && b.cho) console.error(`[ghi nhẹ] ${b.nhe} lỗi:`, e.message);

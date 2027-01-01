@@ -105,6 +105,9 @@ export function datGocNhin(token: string, gocNhin: string | null) {
  */
 export const DA_VAO_API = Symbol('daVaoDuongApi');
 
+/** Đợt 86: tự lưu Báo cáo PH (569 lượt một ngày) đọc cùng một bộ câu của lớp mỗi lần: request ghi duy nhất được nhớ câu (các câu trước `BEGIN`; trong giao dịch vẫn đọc mới). */
+const GHI_NHO_CAU = /^\/api\/classes\/\d+\/bao-cao-ph\/?$/i;
+
 export function attachPrincipal(req: Request, res: Response, next: NextFunction) {
   const token = req.cookies?.[SESSION_COOKIE] as string | undefined;
   try {
@@ -114,7 +117,9 @@ export function attachPrincipal(req: Request, res: Response, next: NextFunction)
       req.principal = principal;
       datNguoiLam(principal.userId);
       req.sessionToken = token;
-      const xong = moNhoCau(req.originalUrl, [token!, JSON.stringify(principal)], token, { uid: principal.userId, vai: [...principal.roleKeys].sort().join() });   // Đợt 20: chỉ sau khi đã nhận người
+      const ghi = req.method === 'PUT' && GHI_NHO_CAU.test(req.path);
+      const xong = moNhoCau(req.originalUrl, [token!, JSON.stringify(principal), ...(ghi ? ['PUT'] : [])], token,
+        ghi ? undefined : { uid: principal.userId, vai: [...principal.roleKeys].sort().join() }, ghi);   // Đợt 20: chỉ sau khi đã nhận người
       res.on('finish', () => xong(res.statusCode));
     }
   } catch (e) {

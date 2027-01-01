@@ -5,7 +5,7 @@
  * Turso: mở tab ≈ 6 câu (lớp đã nhớ, tiến độ, phân công, em, bản ghi đợt); mở panel ≈ 5 câu (+ điểm gốc một câu); lưu một ô = 1 ghi + 1 nhật ký.
  */
 import { tuanKnSql } from '../fasttrack/mt0.ts';
-import { DS_JSON, chenNhieuDong, db, docGoi, docKhiMo, docTruocGhi, ghiGop, theoLoJson, tx } from '../db.ts';
+import { DS_JSON, chenNhieuDong, db, docGoi, docKhiMo, docNhoTheoId, docTruocGhi, ghiGop, theoLoJson, tx } from '../db.ts';
 import { soTenViet } from '../../../shared/domain/tenViet.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
@@ -38,7 +38,8 @@ type Lop = { id: number; code: string; branch_id: number; programme_code: string
   created_at: string; nguong_dat: number | null; status: string; moc_lap?: number | null; bai_test?: string | null; finished_at?: string | null };
 
 export function docLop(classId: number): Lop {
-  const c = ((coNho() ? lopDayDu().get(classId) : null) ?? db().prepare('SELECT * FROM classes WHERE id = ?').get(classId)) as Lop | undefined;
+  /* Đợt 86: request ghi gọi hàm này nhiều lần trước khi ghi, hỏi một lần (quên ở câu ghi kế tiếp). */
+  const c = ((coNho() ? lopDayDu().get(classId) : null) ?? docNhoTheoId('docLop:', [classId], `SELECT * FROM classes WHERE id IN (${DS_JSON})`, 'id').get(classId)?.[0]) as Lop | undefined;
   if (!c) throw notFound('Không tìm thấy lớp');
   return c;
 }

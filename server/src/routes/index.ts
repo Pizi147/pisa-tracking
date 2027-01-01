@@ -77,7 +77,8 @@ import { hanhTrinhHocVien } from '../students/hanhTrinh.ts';
 import { suKienHocVien } from '../students/suKien.ts';
 import { baoSapGio } from '../worklist/sapGio.ts';
 import { danhDau, docHet, docNhieu, thongBaoCua, tinChuaDoc, xemChuong, type TabChuong } from '../platform/thongBao.ts';
-import { luiMocQuetSauGhi, quetConHan } from '../platform/mocHeThong.ts';
+import { cauLuiMoc, luiMocQuetSauGhi, quetConHan } from '../platform/mocHeThong.ts';
+import { datSauGhi } from '../platform/nguCanhRequest.ts';
 import { nhoDoc } from '../platform/boNhoDoc.ts';
 import * as tongQuanQlSvc from '../worklist/tongQuanQl.ts';   // OV-15h1
 import * as tongQuanV5Svc from '../worklist/tongQuanV5.ts';   // UI-TONG-QUAN
@@ -292,7 +293,8 @@ api.use((req, _res, next) => {
 const KHONG_XOA_MOC = /^\/(session\/goc-nhin|demo\/session|auth\/)/;
 api.use((req, res, next) => {
   if (req.method !== 'GET' && req.principal && !KHONG_XOA_MOC.test(req.path.toLowerCase())) {
-    res.on('finish', () => { if (res.statusCode < 400) { try { luiMocQuetSauGhi(); } catch (e) { console.error('[moc-quet]', e); } } });
+    const sauGhi = datSauGhi(cauLuiMoc);   // Đợt 86: giao dịch gộp đã lùi mốc cùng lượt `COMMIT` và sau đó không ghi gì thêm → thôi
+    res.on('finish', () => { if (res.statusCode < 400 && !sauGhi.xong) { try { luiMocQuetSauGhi(); } catch (e) { console.error('[moc-quet]', e); } } });
   }
   next();
 });
