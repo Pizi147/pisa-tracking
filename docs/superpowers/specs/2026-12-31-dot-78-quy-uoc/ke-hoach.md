@@ -31,6 +31,8 @@ Nền: `claude/dot-78b-so-thoi-gian`. Hai phần chạy cùng lúc, không chung
 
 ## 78e · Lưới chấm lớp thường gọn lại (N594 ②, N595). CHỦ SP CHỌN B 01/01/2027 (N597)
 
+**XONG, vào main 01/01/2027 cùng Đợt 80 (#3741).** Đối chiếu mẫu: `khop-khac-78e.md`.
+
 Mẫu: `thiet-ke/v80/luoi-cham.html`. Năm phương án trên cùng khung cũ (cặp ô "25 / 40" giữa cột, viên Kết quả, ngày sinh dưới tên); PTA khuyên **B**.
 
 | | Ô điểm | Khác bản đang chạy |
