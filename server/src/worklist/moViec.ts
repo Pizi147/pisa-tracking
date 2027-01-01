@@ -10,7 +10,7 @@ import { bangLop, boVaiBpxl, can, laVaiThat, loadPrincipal, type Principal } fro
 import { HttpError, forbidden, loi, notFound } from '../util.ts';
 import { quyenBanGiao, viecBanGiao } from '../classes/banGiao.ts';
 import { giaoCuaDong } from '../../../shared/domain/tongQuan.ts';
-import { khoaGopCu, khoaGopCua, khoaGopTruocDot16, khoaMoTaBoHan } from '../../../shared/domain/gopViec.ts';
+import { khoaGopCu, khoaGopCua, khoaGopTruocDot16, khoaBoHan } from '../../../shared/domain/gopViec.ts';
 import { daXongCua, daXongCuaNguoi, dongDaXong } from '../phanTich/viecDaXong.ts';
 import { docViecMo, khoaTuyenCha, type LoaiGiao } from './giaoViec.ts';
 import { duocGiao } from './khungViec.ts';
@@ -237,7 +237,7 @@ export function timDongTheoKhoa(dong: readonly WorkItem[], khoa: string): WorkIt
   const moi = khoa.replace(/^gop:(?:mock|pf|cp):score:/, 'gop:cham-test:score:').replace(/^gop:bao-ph:yt_hoi_tinh_hinh:/, 'gop:tinh-hinh:yt_hoi_tinh_hinh:')
     .replace(/(\|lchuyen_lop)\|t(?:\d{4}-\d{2}-\d{2})?$/, '$1');   // Đợt 39a-3: khoá Chuyển lớp thôi mang tuần vào
   if (moi !== khoa) return timDongTheoKhoa(dong, moi);
-  const khopCu = (x: WorkItem) => [x, { ...x, nhomChuyenLop: null }].some((y) => { const k = khoaGopTruocDot16(y); return k !== null && (khoaMoTaBoHan(k) === khoaMoTaBoHan(khoa) || khoaGopCu(k) === khoa); });
+  const khopCu = (x: WorkItem) => [x, { ...x, nhomChuyenLop: null }].some((y) => { const k = khoaGopTruocDot16(y); return k !== null && (khoaBoHan(k) === khoaBoHan(khoa) || khoaGopCu(k) === khoa); });
   return dong.find((d) => (d.key.startsWith('gop:') ? d.con ?? [] : [d]).some(khopCu));
 }
 

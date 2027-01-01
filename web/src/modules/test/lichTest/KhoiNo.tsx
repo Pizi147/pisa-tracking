@@ -86,7 +86,7 @@ export function KhoiNo({ no, mo, onMo, dongMo, onMoDong, hep, onDaLuu, knUrl, ch
             const con = <OConLai l={xong ? { conBai: 0, conBaiCuaToi: 0, phan: null } : { conBai: d.conBai, conBaiCuaToi: conCua(d), phan }} chuaLuu={chuaLuu[khoa]} />;
             const han = xong ? null : <Han loai="nhap-diem" han={d.han} trongBang={!gon} mo={!conCua(d)} />;   /* Đợt 83a: hết phần mình thì bài còn lại là của người khác, không tô màu */
             const tienDo = <TienDo l={xong ? { tong: d.tong, daCham: d.tong } : d} />;
-            const dot = <ODot luot={d.luot} classId={d.classId} kind={d.kind} />;
+            const dot = <ODot luot={d.luot} classId={d.classId} lop={d.classCode} kind={d.kind} />;
             const maLop = (
               <span className="block min-w-0 flex-1">
                 <Link to={`/hoc-vien/lop/${d.classId}`} className="lt-ma" title={t('Hồ sơ lớp {classCode}', { classCode: d.classCode })}>{d.classCode}</Link>

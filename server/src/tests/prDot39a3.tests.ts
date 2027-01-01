@@ -150,8 +150,9 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
     conn.prepare('UPDATE lenh_chuyen_lop SET tuan_bat_dau = ? WHERE id = ?').run(addDays(g.con[0].nhomChuyenLop.tuan, 7), v.l);
     const ds = dong(P.mbManager, 'tat-ca'), s = ds.find((x) => x.key === g.key);
     assert(s?.con?.length === g.con.length && new Set(s.con.map((x: any) => x.nhomChuyenLop.tuan)).size === 2, `sau khi đổi tuần: ${s?.con?.length}`);
-    assert(moViec.timDongTheoKhoa(ds, `${g.key}|t2026-12-21`)?.key === g.key, 'khoá cũ không mở');
-    assert(moViec.timDongTheoKhoa(ds, `${g.key}|t`)?.key === g.key, 'khoá cũ không tuần không mở');
+    const cu = g.key.replace(/\|h[^|]*$/, '');   // N604: khoá nay kèm hạn
+    assert(moViec.timDongTheoKhoa(ds, `${cu}|t2026-12-21`)?.key === g.key, 'khoá cũ không mở');
+    assert(moViec.timDongTheoKhoa(ds, `${cu}|t`)?.key === g.key, 'khoá cũ không tuần không mở');
   }));
 
   /* ------------------------------------------------------------------ Việc 10 · cột Việc */

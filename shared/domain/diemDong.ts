@@ -13,6 +13,8 @@ export type KnDiem = { k: string; v: number | null; dat: boolean | null; cua?: b
 export type DiemHv = {
   /** "MT3" · "Progress Test" · "Final" · "Thi thật". */
   luot: string;
+  /** N604: lượt của dòng điểm → tên là link mở phiếu; thi thật không có. */
+  bai?: { id: number; kind: string | null };
   /** ISO thứ Hai tuần của lượt (web: `tuanLich`); thi thật: ISO ngày thi. */
   tuan: string | null;
   /** Lượt chưa chốt — kết luận còn đổi được. */

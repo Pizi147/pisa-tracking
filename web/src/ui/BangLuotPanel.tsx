@@ -288,7 +288,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
     if (c.key === 'ten') return tenT(h);
     if (c.key === 'lop') return lkLop(h.classId, h.lop);
     if (c.key === 'kn') return <b className="font-semibold">{h.kn}</b>;
-    if (c.key === 'truoc') return <span className="whitespace-nowrap"><span className="text-dim">MT{h.truoc.mt}</span> <b className="ml-1 font-semibold tabular-nums">{fmtBand(h.truoc.v)}</b></span>;
+    if (c.key === 'truoc') return <span className="whitespace-nowrap">{h.xemHoSo === false ? <span className="text-dim">MT{h.truoc.mt}</span> : lkMt(h.truoc.attemptId, h.truoc.mt, false)} <b className="ml-1 font-semibold tabular-nums">{fmtBand(h.truoc.v)}</b></span>;
     if (c.key === 'sau') return <span className="inline-flex items-baseline gap-2 whitespace-nowrap">{lkMt(h.attemptId, h.sau.mt, false)}<ODiem so={fmtBand(h.sau.v)} kq={h.sau.kq} nhan={h.kn} /></span>;
     if (c.key === 'chenh') return chenh(h.chenh);
     return kv(h.kyVong);

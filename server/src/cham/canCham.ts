@@ -642,7 +642,7 @@ export type LopLichTest = {
   chuongTrinh: string | null; boMon: string[];
   kind: string | null; dotLabel: string;
   /** UI-LICH-TUAN: số em làm bài trong tuần (lượt còn ngồi thi) + tách theo lượt (`MT3` · `MT2`…), lượt đông em trước. */
-  soHv: number; luot: { dot: string; soHv: number; attemptId: number }[];
+  soHv: number; luot: { dot: string; soHv: number; /** lượt của từng HV, đúng thứ tự lưới */ ids: number[] }[];
   /** Môn đánh giá có thi tuần này, thứ tự L · R · W · S. */
   kyNangTuan: string[];
   tong: number; daCham: number; conBai: number; conBaiCuaToi: number;
@@ -781,7 +781,7 @@ function hangLopTuan(
     .prepare(
       `SELECT a.id, a.kind, ${LUOT_LOP_SQL('a')} AS attempt_no, a.class_id, a.student_id, a.deadline_override AS han_dot,
               c.code AS class_code, b.name AS branch_name, c.programme_code,
-              ask.skill, ask.sit_status, ask.deadline_override AS han_mon, ask.bo_task, s.archived_at AS hv_archived, ${QUAY_LAI_SQL('s.id')} AS hv_quay_lai
+              ask.skill, ask.sit_status, ask.deadline_override AS han_mon, ask.bo_task, s.full_name AS hv_ten, s.archived_at AS hv_archived, ${QUAY_LAI_SQL('s.id')} AS hv_quay_lai
          FROM assessment_attempts a
          JOIN attempt_skills ask ON ask.attempt_id = a.id
          JOIN students s ON s.id = a.student_id AND ${LUOT_HIEN_TAI_SQL('a', 's')}   -- PR-S6F-a Q2 + lỗi chủ SP 28/10: cùng tập khối Nợ / badge
@@ -816,7 +816,7 @@ function hangLopTuan(
   };
   type DongTam = Omit<DongLichTest, 'trangThai'> & { quaHan: boolean };
   type LopTam = Omit<LopLichTest, 'dong' | 'nhan' | 'moSan' | 'daCham' | 'dotLabel' | 'kyNangTuan' | 'han' | 'choDuyetDoi' | 'periodId' | 'weekStart' | 'phan' | 'tongCuaToi' | 'soHv' | 'luot' | 'gvMon'> & {
-    dong: Map<string, DongTam>; _dot: string[]; _hv: Set<number>; _luot: Map<string, Set<number>>; _luotAid: Map<string, number>; _kn: Set<string>; _hanNo: string | null; _conKhongCheo: number;
+    dong: Map<string, DongTam>; _dot: string[]; _hv: Set<number>; _luot: Map<string, Set<number>>; _luotAid: Map<string, Map<number, string>>; _kn: Set<string>; _hanNo: string | null; _conKhongCheo: number;
     /* OV-1b: phần của người xem / của GV khác. */
     _toiKn: Set<string>; _toiQuaHan: boolean; _quaHanMoi: boolean; _khacKn: Set<string>; _khacCon: number; _khacTre: number | null; _tongToi: number;
     /** GD-11a: ô còn chờ chưa phải của người xem (ô nhập, kèm loại bài để biết S chấm chéo). */
@@ -865,7 +865,7 @@ function hangLopTuan(
     if (!lop._dot.includes(dot)) lop._dot.push(dot);
     lop._hv.add(r.student_id);
     (lop._luot.get(dot) ?? lop._luot.set(dot, new Set()).get(dot)!).add(r.student_id);
-    if (!lop._luotAid.has(dot)) lop._luotAid.set(dot, r.id);   /* LICH-TEST-GON: link "MT3" ở hàng lớp mở lượt của em đầu tiên trong đợt */
+    (lop._luotAid.get(dot) ?? lop._luotAid.set(dot, new Map()).get(dot)!).set(r.id, r.hv_ten);   /* link "MT3" ở hàng lớp mở phiếu HV đầu, "n/N" sang HV kế */
     lop._kn.add(r.skill);
     const key = `${r.kind}:${r.attempt_no ?? 0}:${r.skill}`;
     let d = lop.dong.get(key);
@@ -951,7 +951,7 @@ function hangLopTuan(
       dotLabel: _dot.join(', '),
       soHv: _hv.size,
       /* UI-LICH-TUAN: "MT3 20 · MT2 1" — số em theo lượt của TỪNG em (không giả định cả lớp cùng MT), lượt đông em trước. */
-      luot: [..._luot].map(([dot, hv]) => ({ dot, soHv: hv.size, attemptId: _luotAid.get(dot)! })).sort((a, b) => b.soHv - a.soHv),
+      luot: [..._luot].map(([dot, hv]) => ({ dot, soHv: hv.size, ids: [..._luotAid.get(dot)!].sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : a[0] - b[0])).map(([id]) => id) })).sort((a, b) => b.soHv - a.soHv),
       kyNangTuan: [...new Set([..._kn].map((k) => assessedSkillOf(k)))].sort(theoThuTu),
       daCham: l.tong - l.conBai,
       han: _hanNo ?? skillScoreDeadline(l.mode === 'ratio' ? 'ratio' : 'band', tuan.week_start, l.kind === 'mt0', finalLenFt({ kind: l.kind, class_id: l.classId }, tuan.week_start)),

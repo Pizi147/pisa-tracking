@@ -33,7 +33,7 @@ export const nhomSoTruoc = (s: DongSoTruoc, ovrSau: number | null): NhomSoTruoc 
 /** Ô Tăng / Giữ / Giảm: điểm MỘT kỹ năng lượt trước → lượt sau (cùng em), chênh, kỳ vọng của lượt sau. `kn` = nhãn ngắn ("W1"). */
 export type DongTangGiam = {
   attemptId: number; studentId: number; ten: string; classId: number | null; lop: string; kn: string;
-  truoc: { mt: number; v: number }; sau: { mt: number; v: number; kq: KqDiem }; chenh: number; kyVong: number | null;
+  truoc: { mt: number; v: number; attemptId: number }; sau: { mt: number; v: number; kq: KqDiem }; chenh: number; kyVong: number | null;
   /** 39c: người xem không mở được hồ sơ HV → tên chữ thường. */
   xemHoSo?: false;
 };
@@ -114,6 +114,7 @@ export type DongViecHan = {
   trangThai?: 'chua' | 'muon' | 'dung';
   /** Hạn gốc khi đã đặt lại hạn (khác `han`) · phân công nhập sau hạn · bài S chéo chung chưa ai nhận · tên chi nhánh (xem tổng mọi chi nhánh). */
   hanGoc?: string | null; pcNhapSau?: boolean; sChung?: boolean; chiNhanh?: string | null;
+  /** N604: bài chưa chấm → tên đợt ở panel Quá hạn mở phiếu. */ bai?: { id: number; kind: string };
 };
 /** K7-22: dòng việc GỌN của `/phan-tich/giao-vien/danh-sach` (panel Chưa làm + sheet Danh sách) — bỏ trường hai nơi đó không đọc. */
 export type DongViecGon = Omit<DongViecHan, 'mo' | 'dung' | 'href' | 'hanGoc' | 'pcNhapSau'>;

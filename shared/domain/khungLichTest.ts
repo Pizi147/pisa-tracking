@@ -41,7 +41,7 @@ export type DongNoGopVao = {
 };
 export type LuoiNoLop = { kind: string | null; nhan: string };
 /** LICH-TEST-GON (19/11): số em theo đợt của cả lớp (`dotLabel` → Σ `soHv`), đợt đông em trước — "đợt chính" = phần tử đầu (như `luot` hàng lớp Test tuần). */
-export type LuotNo = { dot: string; soHv: number; attemptId: number; kind: string };
+export type LuotNo = { dot: string; soHv: number; /** lượt của từng HV */ ids: number[]; kind: string };
 export function gopNoTheoLop<T extends DongNoGopVao>(ds: readonly T[], chamCheo: string): (T & { luoi: LuoiNoLop[]; soDong: number; luot: LuotNo[] })[] {
   const nhom = new Map<number, T[]>();
   for (const d of ds) nhom.set(d.classId, [...(nhom.get(d.classId) ?? []), d]);
@@ -62,7 +62,7 @@ export function gopNoTheoLop<T extends DongNoGopVao>(ds: readonly T[], chamCheo:
     const theoDot = new Map<string, LuotNo>();
     for (const d of g) {
       const dot = nhanLuotTuan({ nhan: d.dotLabel, tuanStart: d.weekStart }), x = theoDot.get(dot);   // Đợt 50a: nhiều bài cùng tên "Test" → kèm tuần, không cộng HV của hai bài
-      if (x) x.soHv += d.soHv; else theoDot.set(dot, { dot, soHv: d.soHv, attemptId: d.attemptIds[0], kind: d.kind });
+      if (x) { x.soHv += d.soHv; x.ids = [...new Set([...x.ids, ...d.attemptIds])]; } else theoDot.set(dot, { dot, soHv: d.soHv, ids: d.attemptIds, kind: d.kind });
     }
     const luot = [...theoDot.values()].sort((a, b) => b.soHv - a.soHv);
     return {

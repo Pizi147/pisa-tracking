@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { addDaysIso, duongHoSoGv, ngay, TAB_VIEC_HAN, TAB_VIEC_HAN_LABEL, type DongViecGon, soTenViet } from '@shared/domain/index.ts';
+import { addDaysIso, duongDotTest, duongHoSoGv, ngay, TAB_VIEC_HAN, TAB_VIEC_HAN_LABEL, type DongViecGon, type NguCanhDs, soTenViet } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
@@ -26,33 +26,34 @@ const THE = 'h-5 min-w-0 shrink truncate rounded-md px-1.5 text-xs font-medium l
  * PTA rà #1681 (⑨ D5): bài Chấm Test gộp MỘT dòng mỗi lớp × lượt × kỹ năng ("MB FT 101 · W2" · thẻ MT1 · W1 SEP · 2 bài); một bài thì thẻ tên em (link).
  * Hạn quá = bài quá hạn lâu nhất của dòng. Việc giữ mỗi việc một dòng. Nguồn bài: `ten` = "đợt · môn".
  */
-type Dong = { d: DongViecGon; n: number };
+type Dong = { d: DongViecGon; n: number; /** lượt của các HV trong dòng */ ids: number[] };
 function gopBai(ds: readonly DongViecGon[]): Dong[] {
   const m = new Map<string, Dong>();
   for (const d of ds) {
     const k = d.tab === 'cham' ? `${d.lop?.ma}|${d.ten}|${d.phu ?? ''}|${d.chiNhanh ?? ''}` : `v:${m.size}`;
     const x = m.get(k);
-    if (!x) m.set(k, { d, n: 1 });
-    else { x.n += 1; if ((d.treNgay ?? 0) > (x.d.treNgay ?? 0)) x.d = { ...x.d, treNgay: d.treNgay }; }
+    if (!x) m.set(k, { d, n: 1, ids: d.bai ? [d.bai.id] : [] });
+    else { x.n += 1; if (d.bai && !x.ids.includes(d.bai.id)) x.ids.push(d.bai.id); if ((d.treNgay ?? 0) > (x.d.treNgay ?? 0)) x.d = { ...x.d, treNgay: d.treNgay }; }
   }
   /* Chủ SP 29/11: việc xếp theo LOẠI VIỆC (Case · Bàn giao · Ý thức · Trao đổi với PH · Khác); bài chấm giữ thứ tự máy chủ (quá hạn lâu nhất trước). Sắp ổn định. */
   return [...m.values()].sort((a, b) => TAB_VIEC_HAN.indexOf(a.d.tab) - TAB_VIEC_HAN.indexOf(b.d.tab));
 }
 
-function DongChiDoc({ d, n }: Dong) {
+function DongChiDoc({ d, n, ids }: Dong) {
   const { homNay } = useNgayNghiepVu();
   const bai = d.tab === 'cham';
   const cat = bai ? d.ten.indexOf(' · ') : -1;
   const dot = cat >= 0 ? d.ten.slice(0, cat) : null, mon = cat >= 0 ? d.ten.slice(cat + 3) : d.ten;
-  const phu = [dot, !bai ? dich(TAB_VIEC_HAN_LABEL[d.tab]) : null, d.phu, d.chiNhanh, bai && n > 1 ? t('{n} bài', { n }) : null].filter((x): x is string => !!x);
+  const phu = [d.bai ? null : dot, !bai ? dich(TAB_VIEC_HAN_LABEL[d.tab]) : null, d.phu, d.chiNhanh, bai && n > 1 ? t('{n} bài', { n }) : null].filter((x): x is string => !!x);
   const em = n === 1 ? d.em : null;
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t px-4 py-2.5" style={{ borderColor: 'var(--line)' }}>
       <span className="min-w-0">
         <span className="block truncate text-[14px] font-medium text-[color:var(--text)]">{[d.lop?.ma, mon].filter(Boolean).join(' · ')}</span>
-        {(em || phu.length > 0) && (
+        {(em || d.bai || phu.length > 0) && (
           <span className="mt-[3px] flex min-w-0 flex-wrap items-center gap-[3px]">
             {em && <Link to={`/hoc-vien/${em.id}`} className="ten-hv min-h-5 min-w-0 rounded-md px-1.5 text-xs font-medium leading-5 text-dim di-trang" style={{ background: 'var(--surface-2)' }}>{em.ten}</Link>}
+            {d.bai && dot && <Link to={duongDotTest({ ...d.bai, classId: d.lop?.id, studentId: d.em?.id })} state={{ ds: { loai: 'luot', ids, nhan: d.lop?.ma ?? '' } satisfies NguCanhDs }} className={THE} style={{ background: 'var(--surface-2)', color: 'var(--accent)' }}>{dot}</Link>}
             {phu.map((x) => <span key={x} className={THE} style={{ background: 'var(--surface-2)' }}>{x}</span>)}
           </span>
         )}

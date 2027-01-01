@@ -1,7 +1,7 @@
 import { Fragment, Suspense, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { OTuanDay, type KnHop } from './TuanDayGv.tsx';
 import { Link } from 'react-router-dom';
-import { INTERVENTION_KIND_LABEL, O_TRONG, METRIC_UNIT_LABEL, caseTiep, chuDiem, ngay, dauDiem, mucDiem, deadlineView, duongHoSoHocVien, maView, metricById, nhanDocDiem, tenMonNgan, thamSoCt, tuanLich, BUOC_CASE, NHAN_BUOC_CASE, buocCuaDong, type BuocCase, type ChiSo, type ChuongTrinh, type DeadlineKind, type PaKy, type DiemHv, type NhomCaseChuaChot } from '@shared/domain/index.ts';
+import { INTERVENTION_KIND_LABEL, O_TRONG, METRIC_UNIT_LABEL, caseTiep, chuDiem, ngay, dauDiem, mucDiem, deadlineView, duongDotTest, duongHoSoHocVien, maView, metricById, nhanDocDiem, tenMonNgan, thamSoCt, tuanLich, BUOC_CASE, NHAN_BUOC_CASE, buocCuaDong, type BuocCase, type ChiSo, type ChuongTrinh, type DeadlineKind, type PaKy, type DiemHv, type NhomCaseChuaChot } from '@shared/domain/index.ts';
 import { useApi } from '../lib/useApi.ts';
 import { XemCha, useThamSoUrl, useXem } from '../lib/quayLai.ts';
 import { api, invalidate, type ApiError } from '../lib/api.ts';
@@ -63,11 +63,11 @@ export type DongSoLieu = {
   buoc?: BuocCase | null;
   /** GD-21: kỹ năng của Case (cột Case chỉ ghi kỹ năng). */
   kyNang?: string | null;
-  luot?: string | null;
+  luot?: string | null; /** N604: lượt của `luot` */ bai?: { id: number; kind: string } | null;
   moTa?: string | null;
   deMuc?: string | null;
   /** 6c-2 (#632 XM-1): dòng Case — điểm kỹ năng ở lượt mở Case (máy chủ `rowsFor('case')`). */
-  diemCase?: { so: number; kyVong: number | null; luot: string | null; nhan?: string | null } | null;
+  diemCase?: { so: number; kyVong: number | null; luot: string | null; nhan?: string | null; bai?: { id: number; kind: string } | null } | null;
   /** UI-HO-SO-GV: dòng kết quả — mốc so, kết luận (tab Chưa đạt · Đạt · Vượt). Điểm từng kỹ năng nay ở `diemHv` (PANEL-MC). */
   soVoi?: { nhan: string; v: number } | null; ketQua?: 'dat' | 'chua'; vuot?: boolean;
   /** PANEL-V10 (N30): điểm ĐÚNG lượt làm em vào con số — `null` = em chưa có lượt có điểm; vắng = dòng không phải HV. */
@@ -76,6 +76,8 @@ export type DongSoLieu = {
   xuHuong?: { huong: 'tang' | 'giam' | 'giu' | 'cai-thien' | 'chua-cai-thien'; truoc?: { luot: string; v: number }; sau?: { luot: string; v: number } } | null;
 };
 
+/** N604: tên bài của dòng điểm mở phiếu tại chỗ; thi thật không có phiếu → chữ. */
+const TenBai = ({ d }: { d: { luot: string | null; bai?: DiemHv['bai'] | null } }) => (d.bai ? <Link className="link" to={duongDotTest(d.bai)}>{d.luot}</Link> : <>{d.luot}</>);
 /**
  * DÒNG ĐIỂM MỘT MẪU (PANEL-V10, mockup `.dd`; chủ SP 30/10): lượt · tuần · "tạm" │ từng kỹ năng ✓ / ✗ TRƯỚC số (đạt / không đạt của CHÍNH lượt — không ▲ ▼)
  * │ Overall ✓ / ✗ + mốc so. Đạt và hụt cùng màu ô Overall (`DiemKq`: `text-kq-bang` / `text-kq-duoi`); chưa đủ căn cứ: không ký hiệu.
@@ -92,7 +94,7 @@ export function DongDiem({ d, knNhan, kck, rongLuot }: { d: DiemHv; knNhan?: str
   return (
     <span className={`dd mt-1${pt ? ' pt' : ''}`} style={{ ...(d.kn.length !== 4 ? { '--so-kn': d.kn.length } : {}), ...(rongLuot ? { '--rong-lu': `${rongLuot}px` } : {}), ...(d.thiThat ? { '--rong-kn': '80px' } : {}) } as CSSProperties}>
       <span className="lu">
-        <span>{[d.luot, d.tuan && tuanLich(d.tuan)].filter(Boolean).join(' · ')}</span>
+        <span><TenBai d={d} />{d.tuan ? ` · ${tuanLich(d.tuan)}` : ''}</span>
         {d.tam && <span className="tam-chu" title={t('Lượt chưa chốt điểm')}>{t('tạm')}</span>}
       </span>
       {d.kn.map((k) => (
@@ -382,7 +384,7 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
     if (c.key === 'lop') return <span className="text-dim">{r.lop ?? (r.sub.split(' · ')[0] || O_TRONG)}</span>;
     if (c.key === 'thi') return r.ngayThi ? <span className="whitespace-nowrap tabular-nums">{ngay(r.ngayThi)}</span> : <OTrong />;
     if (c.key === 'tuan') { const n = r.khaiGiang ? tuanHocTu(r.khaiGiang, homNay) : null; return n ? <span>{t('Tuần {n}', { n })}</span> : <OTrong />; }
-    if (c.key === 'mt') { const chu = d ? [d.luot, d.tuan && tuanLich(d.tuan), d.tam && t('tạm')].filter(Boolean).join(' · ') : ''; return d ? <span className="block truncate" title={chu}>{d.luot}{d.tuan && <span className="text-dim"> · {tuanLich(d.tuan)}</span>}{d.tam && <span className="text-faint"> · {t('tạm')}</span>}</span> : <span className="text-faint">{t('Chưa có')}</span>; }
+    if (c.key === 'mt') { const chu = d ? [d.luot, d.tuan && tuanLich(d.tuan), d.tam && t('tạm')].filter(Boolean).join(' · ') : ''; return d ? <span className="block truncate" title={chu}><TenBai d={d} />{d.tuan && <span className="text-dim"> · {tuanLich(d.tuan)}</span>}{d.tam && <span className="text-faint"> · {t('tạm')}</span>}</span> : <span className="text-faint">{t('Chưa có')}</span>; }
     if (!d || d.overall == null) return <OTrong />;
     const dat = d.soVoi ? d.overall >= d.soVoi.v : null;
     return <span className="whitespace-nowrap"><span className={`font-semibold ${dat === false ? 'text-kq-duoi' : dat ? lopKq('dat') : ''}`}>{dat === null ? '' : dat ? '✓ ' : '✗ '}{chuDiem(d.overall, d.donVi === '%')}</span>{d.soVoi && <span className="text-dim"> / {chuDiem(d.soVoi.v, d.donVi === '%')}</span>}</span>;   // K1-05: 57,5 %, không 57.49999…
@@ -448,7 +450,7 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
     if (k === 'case') return (
       /* v24 B3: MỘT dòng — MT · kỹ năng + chip SOS (+ chờ Head); mô tả Case ở title, mở Case để đọc. */
       <span className="flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-0.5" title={[r.deMuc, r.moTa].filter(Boolean).join(' — ') || undefined}>
-        {(r.diemCase?.luot ?? r.luot) && <span className={`${CHIP_VUONG} shrink-0`} style={{ borderColor: 'var(--line-strong)' }}>{r.diemCase?.luot ?? r.luot}</span>}
+        {(r.diemCase?.luot ?? r.luot) && <span className={`${CHIP_VUONG} shrink-0`} style={{ borderColor: 'var(--line-strong)' }}><TenBai d={r.diemCase?.luot ? r.diemCase : { luot: r.luot ?? null, bai: r.bai }} /></span>}
         <span className="min-w-0">{r.kyNang ?? r.title}</span>
         {r.sos && r.sos.muc > 0 && <NhanS muc={r.sos.muc} tam={r.sos.tam} />}
         {(r.nhom === 'choDuyetPa' || r.nhom === 'khongTheoDoi') && <span className={CHIP_VUONG} style={{ borderColor: 'var(--line-strong)' }} title={t('Đề xuất đổi PA chờ Head duyệt')}>{t('chờ Head')}</span>}
