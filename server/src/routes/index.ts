@@ -2750,7 +2750,7 @@ api.get('/lenh-chuyen/:id/ban-giao', requireAuth, wrap((req) => {
 }));
 api.put('/lenh-chuyen/:id/ban-giao-mon', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  banGiaoSvc.ghiMon(principalOf(req), pInt(req, 'id'), String(req.body?.mon ?? ''), String(req.body?.noiDung ?? ''), req.body?.vuaLuu);   // `vuaLuu`: Hoàn tác, xem `giuChuMoi`
+  banGiaoSvc.ghiMon(principalOf(req), pInt(req, 'id'), String(req.body?.mon ?? ''), String(req.body?.noiDung ?? ''), req.body?.vuaLuu);   // `vuaLuu`: xem `giuChuMoi`
   return { ok: true };
 }));
 /** GD-20b: Hoàn tác "Chèn cho n em" — gỡ câu môn vừa chèn (chỉ khi câu còn đúng như vừa chèn). */
@@ -2766,7 +2766,7 @@ api.post('/lenh-chuyen/:id/ban-giao-mon/bo', requireAuth, wrap((req) => {
 }));
 api.post('/lenh-chuyen/:id/xac-nhan', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  banGiaoSvc.xacNhanBanGiao(principalOf(req), pInt(req, 'id'), String(req.body?.nhanXetChung ?? ''));
+  banGiaoSvc.xacNhanBanGiao(principalOf(req), pInt(req, 'id'), String(req.body?.nhanXetChung ?? ''), req.body?.vuaLuu);
   return { ok: true };
 }));
 /* N577: xác nhận một lần các HV `{ ids }` của lớp nguồn đã có nhận xét · Hoàn tác đúng lần bấm đó `{ ids, luc }`. */

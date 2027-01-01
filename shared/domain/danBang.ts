@@ -265,7 +265,10 @@ function doanTheoChu(raw: string[][], tieuDe: boolean, bc: BoiCanhDan, o: { tai?
   if (tieuDe) {
     const loai = raw[0].map(cotCuaTieuDe);
     loai.forEach((k, j) => { if (k) dat(j, keyCua(k), true); else if (COT_THUA.has(chuanTieuDe(raw[0][j]))) kq[j] = { f: null, chac: true }; });
-    raw[0].forEach((h, j) => { if (!h.trim()) theoKieu(j, false); });
+    /* Ô Họ và tên gộp trên hai cột (Họ | Tên): cột trống tiêu đề ngay sau, toàn chữ, là phần sau của tên. Chỉ khi một trong hai cột đa số là một chữ: giới tính, trường, ghi chú không tiêu đề thì không ghép. */
+    const kTen = keyCua('fullName'), tenNoi = (j: number) => !!kTen && kq[j - 1]?.f === kTen && cot[j].length > 0 && cot[j].every((o) => /^[^\d@]+$/.test(o)) && [null, 'fullName'].includes(kieu[j].loai)
+      && [cot[j - 1], cot[j]].some((c) => nua(c, (o) => !/\s/.test(o.trim()))) && !cot[j].every((o) => /^(nam|nữ|nu)$/i.test(o.trim()));
+    raw[0].forEach((h, j) => { if (h.trim()) return; if (tenNoi(j)) kq[j] = { f: kTen, chac: false }; else theoKieu(j, false); });
     /* Ô gộp (tiêu đề, rồi ô trống mà dưới có dữ liệu): cột đầu nhóm cũng không chắc. Họ đứng riêng một cột thì cột Tên chưa phải họ tên đủ. */
     raw[0].forEach((h, j) => { if (h && raw[0][j + 1] === '' && cot[j + 1]?.length) kq[j].chac = false; });
     if (raw[0].some((h) => HO_DEM.has(chuanTieuDe(h)))) { const j = daCo.get(keyCua('fullName') ?? ''); if (j !== undefined) kq[j].chac = false; }
@@ -273,7 +276,7 @@ function doanTheoChu(raw: string[][], tieuDe: boolean, bc: BoiCanhDan, o: { tai?
   }
   const hop = (f: string | null, j: number) => !f || !cot[j].length || nua(cot[j], (x) => { const r = docO(bc.cot.find((c) => c.key === f)!, x, bc); return !r || !r.loi; });
   const theo = (fs: (string | null)[]) => fs.length === n && fs.every((f, j) => (f === null || bc.cot.some((c) => c.key === f)) && hop(f, j));
-  const nhan = (fs: (string | null)[]) => { fs.forEach((f, j) => dat(j, f, !cot[j].length || (!!f && keyCua(kieu[j].loai as LoaiCot) === f && kieu[j].chac))); return kq; };
+  const nhan = (fs: (string | null)[]) => { fs.forEach((f, j) => (f && f === fs[j - 1] && f === keyCua('fullName')) ? void (kq[j] = { f, chac: false }) : dat(j, f, !cot[j].length || (!!f && keyCua(kieu[j].loai as LoaiCot) === f && kieu[j].chac))); return kq; };
   const viTri = o.tai && o.tai !== 'fullName' ? bc.cot.findIndex((c) => c.key === o.tai) : -1;
   if (viTri >= 0 && !kieu.some((k, j) => k.loai && k.chac && keyCua(k.loai as LoaiCot) !== bc.cot[viTri + j]?.key)) {
     const fs = bc.cot.slice(viTri, viTri + n).map((c) => c.key);
@@ -368,13 +371,16 @@ function docO(c: CotBang, tho: string, bc: BoiCanhDan): ODan | null {
 
 /**
  * Đọc cả vùng dán theo cột đã chọn → [dòng dữ liệu][cột]; cột "Bỏ qua" và ô trống = null.
+ * Nhiều cột cùng chọn Họ và tên (Họ | Tên): ghép chữ vào cột đầu, các cột sau null.
  * Cột ngày qua `cotNgay`: tháng trước hay ngày trước quyết cho CẢ cột, lẫn hai kiểu thì ô lệch là ô sai.
  */
 export function docBang(raw: string[][], tieuDe: boolean, cot: readonly (string | null)[], bc: BoiCanhDan): (ODan | null)[][] {
   const dl = raw.slice(tieuDe ? 1 : 0), cb = cot.map((f) => (f ? bc.cot.find((c) => c.key === f) ?? null : null));
   const ngay = cb.map((c, j) => (c && LOAI_NGAY.has(c.loai) ? cotNgay(dl.map((d) => d[j] ?? '')).v : null));
+  const ten = cb.flatMap((c, j) => (c?.loai === 'fullName' ? [j] : []));
   return dl.map((d, i) => cb.map((c, j) => {
     if (!c) return null;
+    if (c.loai === 'fullName') return j === ten[0] ? docO(c, ten.map((k) => (laTrong(d[k] ?? '') ? '' : d[k])).join(' '), bc) : null;
     const o = ngay[j]?.[i] ?? boDauNgay(d[j] ?? '');
     return ngay[j] && o.endsWith(' ?') && NGAY_SO.test(o.slice(0, -2)) ? { v: o, chu: o, loi: 'Lẫn hai kiểu ngày' } : docO(c, o, bc);
   }));
@@ -385,7 +391,8 @@ export function loiBanDo(cot: unknown, soCot: number, bc: BoiCanhDan): string | 
   if (!Array.isArray(cot) || cot.length !== soCot) return 'Chọn cột cho từng cột của vùng dán.';
   const co = cot.filter((f) => f !== null);
   if (co.some((f) => !bc.cot.some((c) => c.key === f))) return 'Có cột không dán được vào lưới này.';
-  if (new Set(co).size !== co.length) return 'Hai cột chọn cùng một trường.';
+  const mot = cot.filter((f, j) => f !== null && !(f === 'fullName' && cot[j - 1] === f));   // Họ | Tên ở hai cột liền nhau: `docBang` ghép lại
+  if (new Set(mot).size !== mot.length) return 'Hai cột chọn cùng một trường.';
   return co.some((f) => bc.luoi === 'them' || f !== 'fullName') ? null : 'Chọn ít nhất một cột để dán.';
 }
 

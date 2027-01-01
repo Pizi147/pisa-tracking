@@ -41,7 +41,7 @@ type PhanCot = { khoa: string; ngan: string; ten: string; cuaToi: boolean; /** N
 export type TrangBc = {
   lop: { id: number; ma: string; cn: number; ft: boolean; /** Rà #2353 P1-2: chương trình — bộ phần cho panel viết từ Công việc. */ ct: string | null; /** Đợt 50a: bộ phần của chương trình không có Test. */ bo?: readonly PhanBc[] }; dsDot: { ma: string; nhan: string; mo: string; han: string; /** N281: hạn tính khi đợt đã sửa hạn ở lớp này. */ hanGoc?: string | null; them: boolean; ten: string | null }[]; dot: string | null; dotDau: string | null;
   /** BC-DOT-QL: đợt đã bỏ (chỉ QL / Admin) · đợt bỏ đang xem · được bỏ / thêm đợt. */
-  dsBo: { ma: string; nhan: string }[]; daBo: { ma: string; nhan: string } | null; quyetDot: boolean;
+  dsBo: { ma: string; nhan: string; mo: string }[]; daBo: { ma: string; nhan: string } | null; quyetDot: boolean;
   /** LG-2: đợt thêm chưa tới ngày mở (mọi người xem lớp) · đợt sắp mở đang xem (thẻ, không bảng). */
   dsSapMo: DotSapMo[]; sapMo: DotSapMo | null;
   /** BO-BAO-CAO-PH: `bo` = em đã bỏ báo cáo đợt này (ai, lúc nào) — hiện mờ cuối bảng, không đếm "n/N". */
@@ -291,8 +291,9 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
       <ChonDangNut aria-label={t('Đợt báo cáo')} value={data.dot ?? data.daBo?.ma ?? data.sapMo?.ma ?? ''} onChange={(ev) => doiDot(ev.target.value || null)}>
         {!data.dot && !data.daBo && !data.sapMo && <option value="">–</option>}
         {data.dsSapMo.length > 0 && <optgroup label={t('Sắp mở')}>{data.dsSapMo.map((d) => <option key={d.ma} value={d.ma}>{dich(d.nhan)} · {t('Sắp mở {ngay}', { ngay: ngay(d.mo, homNay) })}</option>)}</optgroup>}
-        {data.dsDot.map((d) => <option key={d.ma} value={d.ma}>{dich(d.nhan)}</option>)}
-        {data.dsBo.length > 0 && <optgroup label={t('Không báo cáo')}>{data.dsBo.map((d) => <option key={d.ma} value={d.ma}>{dich(d.nhan)}</option>)}</optgroup>}
+        {/* Đợt 79b: một danh sách mới nhất trước — đợt "Không báo cáo" đứng đúng thời gian của nó, không dồn xuống đáy. */}
+        {[...data.dsDot.map((d) => ({ ...d, bo: false })), ...data.dsBo.map((d) => ({ ...d, bo: true }))].sort((a, b) => b.mo.localeCompare(a.mo))
+          .map((d) => <option key={d.ma} value={d.ma}>{dich(d.nhan)}{d.bo && ` · ${t('Không báo cáo')}`}</option>)}
       </ChonDangNut>
       {data.sapMo && !data.dot && <span className="font-semibold text-soon">{t('Sắp mở {ngay}', { ngay: ngay(data.sapMo.mo, homNay) })}</span>}
       {/* N281: cả lớp đủ → hạn như việc đã xong (xám, không ⚠); Head / GĐCN / Admin / QT bấm hạn đợt tính để sửa (đợt thêm: "Sửa đợt"). */}

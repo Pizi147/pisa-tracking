@@ -44,8 +44,7 @@ export function useHoanThanhBuoc(sid: number | null) {
     try {
       let daCo: unknown;
       if (laTay(loai)) await api.post(`/mgmt-tasks/${id}/update`, { progress: xong ? 'done' : nhanh && b.ht?.cb ? 'not_started' : 'doing', ...(nhanh ? { nhanh } : { phienBan: b.ht?.pb }) });
-      /* Hoàn tác "Mở lại" của Trao đổi với PH giữ ngày báo cũ (N294 ②). */
-      else daCo = (await hoanThanhGv({ loai, id, lichSu: [] } as unknown as KhoiGv, xong, nhanh ? { nhanh, ...(xong && loai === 'bao_ph' && b.ngay && { ngay: b.ngay }) } : {}) as { daCo?: true }).daCo;
+      else daCo = (await hoanThanhGv({ loai, id, lichSu: [] } as unknown as KhoiGv, xong, nhanh ? { nhanh } : {}) as { daCo?: true }).daCo;
       setMoKq((k) => (k?.khoa === b.khoa ? null : k));   // ô của bước khác có thể đang gõ dở
       if (daCo) toast.push('ok', xong ? t('Việc đã xong từ trước — đã tải lại') : t('Việc đã mở từ trước — đã tải lại'));
       else if (!nhanh) toast.hoanTac(`${xong ? t('Hoàn thành') : t('Mở lại')} · ${ten}`, () => void gui(b, !xong, true), { key: `ht:${loai}:${id}` });

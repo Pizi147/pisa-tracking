@@ -61,6 +61,7 @@ import { KhoiDauCham, PanelNhapDiemTuan, hetViec, useXongViecCham } from './Pane
 import { KhoiTheoDoiCase, caseCuaViec } from './KhoiTheoDoiCase.tsx';
 import { khoaChamTheoDoi, useTheoDoiViec, type LoaiNhac } from './theoDoiViec.tsx';
 import { HangVuaSinh, cuaMuc, useVuaSinhCua } from './HangVuaSinh.tsx';
+import { MoBuocTaiCho } from './MoBuocTaiCho.tsx';
 import { chipNguon, dauTuViec } from './dauPanelViec.tsx';
 import { PanelXemViec } from './PanelXemViec.tsx';
 import { PanelTheoDoiBc } from './PanelTheoDoiBc.tsx';
@@ -107,6 +108,9 @@ type PropsViec = {
  * đúng form: form việc vẫn gắn (ẩn) nên chữ, lựa chọn, trạng thái lưu còn nguyên; không panel chồng panel. ✕ ở view Case = đóng cả panel.
  */
 export function PanelViec(p: PropsViec) {
+  return useContext(MoViecBuoc) ? <NganViec {...p} /> : <MoBuocTaiCho nhan={tenBoEm(p.it)} khoa={p.it.key} onDong={p.onDong}><NganViec {...p} /></MoBuocTaiCho>;
+}
+function NganViec(p: PropsViec) {
   const xem = useXem({ url: p.xemUrl, dau: ['viec'] });
   /* HD3-1 (15 mục 8.2): "?" đọc DÒNG VIỆC đang mở → tầng 1 = thẻ của loại việc; dải "làm thay / chỉ xem" theo `mine` của dòng. */
   const { group, key, tieuDe, classCode, mine, chonPa } = p.it;

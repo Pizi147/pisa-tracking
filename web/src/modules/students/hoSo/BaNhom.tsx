@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { bacDu, ketQuaTestGanNhat, ngayNgan, tomPa, type LuotTomTat } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
-import { BadgeDuKien } from '../../../ui/BadgeDuKien.tsx';
+import { BacVp, BadgeDuKien } from '../../../ui/BadgeDuKien.tsx';
 import { IconGap } from '../../../ui/BieuTuong.tsx';
 import { ChipSos } from '../../../ui/ChipSos.tsx';
 import { HopNeo } from '../../../ui/HopNeo.tsx';
@@ -46,12 +46,12 @@ export function NhomSosPa({ attempts, homNay, ratio, bang, onSos, onCase }: {
 }
 
 /** Bậc đang có, bậc chờ Head duyệt, số vi phạm chờ xử lý (tầng Cần xử lý của tab). */
-export function NhomYThuc({ bac, wl, duKien, cho, onMo }: { bac: string | null; wl: boolean; duKien: string | null; cho: number; onMo: () => void }) {
+export function NhomYThuc({ bac, duKien, cho, onMo }: { bac: string | null; duKien: string | null; cho: number; onMo: () => void }) {
   return (
     <dl className="hs-so"><div><dt>{t('Ý thức')}</dt><dd>
       <button type="button" className="hs-o-bam" onClick={onMo}
         aria-label={[t('Ý thức'), bac ?? t('Chưa có bậc'), duKien && t('Dự kiến {nhan}', { nhan: bacDu(dich(duKien)) }), cho > 0 && t('{n} chờ xử lý', { n: cho }), t('mở tab Ý thức - Vi phạm')].filter(Boolean).join(', ')}>
-        {bac ? <span className={`cv-nhan ${wl ? 'border-bad-line text-bad' : ''}`}>{bac}</span> : !duKien && !cho && <span className="text-dim">{t('Chưa có bậc')}</span>}
+        {bac ? <BacVp nhan={bac} /> : !duKien && !cho && <span className="text-dim">{t('Chưa có bậc')}</span>}
         {duKien && <BadgeDuKien nhan={duKien} />}
         {cho > 0 && <span className="font-semibold text-soon">{t('{n} chờ xử lý', { n: cho })}</span>}
       </button>

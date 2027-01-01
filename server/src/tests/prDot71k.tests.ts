@@ -212,14 +212,15 @@ export async function runPrDot71kTests({ check, checkAsync, assert, conn, P }: a
     bang(loiCua(() => accounts.setRoles(P.admin, nguoi(['consultant', 'MB']), vai(['teacher', 'MB']))), null, 'TVV chưa có HV');
     assert(gv, '');
   }));
-  check('71k-7c · K10-L01: gỡ chi nhánh của GV: Case ở lại ghi "Head làm thay", không đếm là chuyển; số Case, PA khớp lần lưu thật', thu(() => {
+  check('71k-7c · K10-L01: gỡ chi nhánh của GV: Case đã xong kỳ cuối ghi đúng GVCN được mời nhận (Đợt 79c; trước ghi "Head làm thay"), không đếm là chuyển; số Case, PA khớp lần lưu thật', thu(() => {
     const gv = nguoi(['teacher', 'MB', 'CP']), gvcn = nguoi(['teacher', 'MB']), l = lop({ gvcn, reading: gv }), sid = em(l, null);
     const c = chay(`INSERT INTO sos_cases (student_id, category, topic, owner_user_id, status, created_at, origin_kind, tam) VALUES (?, 'reading', 'reading', ?, 'open', ?, 'teacher_report', 0)`, sid, gv, NOW);
     chay(`INSERT INTO case_interventions (case_id, kind, status, performer_user_id, created_at) VALUES (?, 'bo_tro', 'started', ?, ?)`, c, gv, NOW);
     const e = loiCua(() => accounts.setRoles(P.admin, gv, vai(['teacher', 'CP'])));
-    bang(e?.details?.viec?.casePa, [{ nhan: 'Case', so: 1, den: [{ ai: 'Head làm thay', so: 1 }] }, { nhan: 'PA', so: 1, den: [{ ai: ten(headCua(MB)), so: 1 }] }], 'bảng Case, PA (Đợt 76b: PA về Head)');
+    bang(e?.details?.viec?.casePa, [{ nhan: 'Case', so: 1, den: [{ ai: ten(gvcn), so: 1 }] }, { nhan: 'PA', so: 1, den: [{ ai: ten(headCua(MB)), so: 1 }] }], 'bảng Case, PA (Đợt 76b: PA về Head)');
     bang(e.details.viec.hv, 0, 'HV mất TVV');
     const kq = doiVai(gv, ['teacher', 'CP']); bang([kq.chuyen.soCase, kq.chuyen.soCaseGiu, kq.chuyen.soPa], [0, 1, 1], 'lưu thật');
+    bang(one(`SELECT nguoi_moi u FROM viec_han_lan WHERE loai = 'cho_nhan' AND viec_id = ?`, c)?.u, gvcn, 'lưu thật: người được mời nhận Case');
   }));
 
   // ---------------------------------------------------------------- K9-L05 · khôi phục việc khi GV đã rút tin

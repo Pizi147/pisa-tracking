@@ -162,7 +162,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai }: 
     } });
   };
   /** Hoàn tác trên toast (`nhanh`) giữ ngày báo cũ (N294 ②). */
-  const hoanThanh: ThaoTacKhoi['hoanThanh'] = (g0, xong, nhanh) => hoanThanhGv(g0, xong, { ...(nhanh && { nhanh, ...(xong && lanBao && { ngay: lanBao.ngay }) }) });
+  const hoanThanh: ThaoTacKhoi['hoanThanh'] = (g0, xong, nhanh) => hoanThanhGv(g0, xong, nhanh ? { nhanh } : {});
   const ph = v.lienHe;
   /* N323: nguồn SOS (`nhanXetSosLuot` — không câu đầu, không lượt) → mục Nhận xét GV trên Case; kết quả Progress / Final giữ bảng điểm dưới Mô tả. */
   const nxSos = v.bangDiem && !v.bangDiem.luot ? v.bangDiem : null;

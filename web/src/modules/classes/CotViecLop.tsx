@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CHU_VIEC, LOAI_HAN_CUA_VIEC, NHOM_VIEC_LABEL, bacDu, chiaKhoi, chuDuTen, chuTenViec, demBai, demKhoi, dongKhoi, laCham, laChaSos, locKhoi, oLocKhoi, quaHanKhoi, tenViecDu, type LocKhoi, type NhomViec } from '@shared/domain/index.ts';
-import { t } from '@shared/i18n/index.ts';
+import { dich, t } from '@shared/i18n/index.ts';
 import { invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useSession } from '../../lib/session.tsx';
@@ -81,7 +81,10 @@ export function CotViecLop({ classId, gvcn, onDoi }: { classId: number; gvcn: bo
   const veDong = (it: WorkItem) => {
     const mor = xoRa(it), moRa = mor && xo.has(it.key), v = tenViecDu(it), cham = it.group === 'score';
     const soHv = it.con?.length ? new Set(it.con.map((c) => c.studentId)).size : it.emIds?.length ?? it.emTen?.length ?? 0;
-    const doi = cham ? t('{n} bài', { n: it.con?.length ? demBai(laCham(it)).n : it.soBai ?? it.count ?? 0 }) : it.studentId != null ? it.studentName : soHv > 1 ? t('{n} HV', { n: soHv }) : it.con?.[0]?.studentName ?? it.emBoSung?.[0]?.ten ?? it.hocVienLienQuan ?? '';
+    /* Đợt 79b: một HV có hai dòng trong nhóm → mỗi dòng ghi mốc (lượt Test) và hạn; đầu nhóm ghi cả số HV lẫn số việc để khớp số dòng mở ra. */
+    const lap = new Set(it.con?.map((c) => c.studentId).filter((id, i, ds) => ds.indexOf(id) !== i));
+    const nHv = [t('{n} HV', { n: soHv }), ...(lap.size ? [t('{n} việc', { n: it.con!.length })] : [])].join(' · ');
+    const doi = cham ? t('{n} bài', { n: it.con?.length ? demBai(laCham(it)).n : it.soBai ?? it.count ?? 0 }) : it.studentId != null ? it.studentName : soHv > 1 || lap.size ? nHv : it.con?.[0]?.studentName ?? it.emBoSung?.[0]?.ten ?? it.hocVienLienQuan ?? '';
     const ai = it.mine ? '' : it.owner ?? (it.ownerId == null ? t('Chưa có người phụ trách') : '');
     return (
       <li key={it.key}>
@@ -95,7 +98,7 @@ export function CotViecLop({ classId, gvcn, onDoi }: { classId: number; gvcn: bo
           </span>
         </button>
         {moRa && <ul className="lcv-con">{it.con!.map((c) => <li key={c.key}><button type="button" data-khoa={c.key} aria-current={mo?.it.key === c.key ? 'true' : undefined} onClick={() => bam(c)}>
-          <span>{c.studentName}</span>{c.due !== it.due && <ChipHan loai={LOAI_HAN_CUA_VIEC[c.group] ?? 'viec-van-hanh'} han={c.due} gio={c.gio} />}</button></li>)}</ul>}
+          <span>{c.studentName}{lap.has(c.studentId) && (c.phanBiet || c.phu) && <span className="lcv-pb"> · {dich(c.phanBiet || c.phu!)}</span>}</span>{(c.due !== it.due || lap.has(c.studentId)) && <ChipHan loai={LOAI_HAN_CUA_VIEC[c.group] ?? 'viec-van-hanh'} han={c.due} gio={c.gio} />}</button></li>)}</ul>}
       </li>
     );
   };

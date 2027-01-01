@@ -40,6 +40,10 @@ const TEN_VAI: readonly (readonly [string, string])[] = [['consultant', 'TVV'], 
 /** Vai đầu tiên trong `khoa` (không truyền: mọi vai) mà `u` còn giữ ở chi nhánh `cn`. */
 const vaiCua = (u: number, cn: number | null, khoa?: readonly string[]) => (khoa ? khoa.map((k) => TEN_VAI.find(([x]) => x === k)!) : TEN_VAI).find(([k]) => coVai(u, k, cn))?.[1];
 const thuong = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+/** Đợt 79b: vai thật của người đang giữ việc (khối Công việc ở Hồ sơ HV) — vai đầu trong `khoa` mà người đó còn giữ; không giữ vai nào (GV) → undefined. */
+const VAI_HIEN: readonly (readonly [string, string])[] = [...TEN_VAI.slice(0, 2), ['scheduler', 'CVXL'], ['office_admin', 'Admin'], ...TEN_VAI.slice(2)];
+export const vaiThat = (u: number, cn: number | null | undefined, khoa?: readonly string[]): string | undefined =>
+  (khoa ? khoa.map((k) => VAI_HIEN.find(([x]) => x === k)!) : VAI_HIEN).find(([k]) => coVai(u, k, cn))?.[1];
 /** Chủ ngữ của câu Mô tả. HV chưa có TVV: Head giữ việc Trao đổi với PH chỉ để gán TVV (Đợt 36c) → vẫn ghi TVV. */
 function chuNgu(v: NguonDong): string {
   const { loai, row: r, giu: u, cn, giaoTay } = v;

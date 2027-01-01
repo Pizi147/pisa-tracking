@@ -381,8 +381,8 @@ export function ghiGopYGv(p: Principal, id: number, body: { studentId?: unknown;
   const chu = chuTuDo(body?.noiDung, 'Góp ý', 1000);
   if (!chu) throw badRequest('Viết góp ý cho HV này.');
   tx(() => {
-    const cu = conn.prepare(`SELECT noi_dung FROM ban_giao_gv_em WHERE ban_giao_id = ? AND student_id = ? AND mon = ?`).get(id, sid, mon) as any;
-    giuChuMoi(body?.vuaLuu, cu?.noi_dung);
+    const cu = conn.prepare(`SELECT noi_dung, ghi_luc FROM ban_giao_gv_em WHERE ban_giao_id = ? AND student_id = ? AND mon = ?`).get(id, sid, mon) as any;
+    giuChuMoi(body?.vuaLuu, cu?.noi_dung, chu, cu?.ghi_luc);
     conn.prepare(
       `INSERT INTO ban_giao_gv_em (ban_giao_id, student_id, mon, noi_dung, nguoi_ghi, dien_thay, ghi_luc) VALUES (?,?,?,?,?,?,?)
        ON CONFLICT (ban_giao_id, student_id, mon) DO UPDATE SET noi_dung = excluded.noi_dung, nguoi_ghi = excluded.nguoi_ghi, dien_thay = excluded.dien_thay, ghi_luc = excluded.ghi_luc`,
@@ -399,7 +399,7 @@ export function ghiNhanXetChungGv(p: Principal, id: number, chu: unknown, vuaLuu
   if (!qv.viet) throw forbidden('Chỉ người được giao hoặc Head phụ trách viết bàn giao.');
   const nx = chuTuDo(chu, 'Nhận xét chung', 2000);
   tx(() => {
-    if (vuaLuu !== undefined) giuChuMoi(vuaLuu, (db().prepare('SELECT nhan_xet_chung AS nx FROM ban_giao_gv WHERE id = ?').get(id) as { nx: string | null }).nx);
+    if (vuaLuu !== undefined) giuChuMoi(vuaLuu, (db().prepare('SELECT nhan_xet_chung AS nx FROM ban_giao_gv WHERE id = ?').get(id) as { nx: string | null }).nx, nx);
     db().prepare('UPDATE ban_giao_gv SET nhan_xet_chung = ? WHERE id = ?').run(nx, id);
     writeAudit({ actorUserId: p.userId, action: 'ban_giao_gv.nhan_xet', entityType: 'class', entityId: b.class_id,
       before: { banGiaoId: id, nhanXetChung: b.nhan_xet_chung }, after: { banGiaoId: id, nhanXetChung: nx } });

@@ -27,6 +27,7 @@ import { KhungNguon, type TuyenCha } from './MucViecCon.tsx';
 import { lucVn } from './gioVn.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { NganViecVanHanh } from '../worklist/MgmtTasksPage.tsx';
+import { MoBuocTaiCho } from './MoBuocTaiCho.tsx';
 import { PanelViec } from './PanelViecLuoi.tsx';
 import type { LoaiNhacMt } from './theoDoiViec.tsx';
 import { moBuocChung, type EmTuyen } from '../yThuc/moBuocChung.ts';
@@ -285,19 +286,8 @@ function DongTheoDoiViec({ d, chon, con = false, onMo }: { d: DongTd; chon: bool
  * loại khác → khối Phụ trách · Hạn · Theo dõi (nút theo quyền máy chủ — GVCN vẫn "Sửa hạn" theo N34) · phần Meeting · Lịch sử.
  */
 export function PanelTheoDoi({ d, onDong }: { d: DongTd; onDong: () => void }) {
-  return <MoChinhTheoDoi key={khoaTd(d)} nhan={d.tieuDe} onDong={onDong}><ThanTheoDoi d={d} onDong={onDong} /></MoChinhTheoDoi>;
-}
-/**
- * PR-20b (N242, chủ SP: "bấm việc con… không thấy nút về công việc chính"): việc con mở từ Đang theo dõi → "‹ Quay lại việc chính" mở việc chính TẠI CHỖ
- * (`moBuocChung`, 0 request khi vẽ); trong việc chính, "‹ {việc con}" về lại. Panel có bộ mở riêng (tuyến, Vận hành) ghi đè bên trong.
- */
-function MoChinhTheoDoi({ nhan, onDong, children }: { nhan: string; onDong: () => void; children: ReactNode }) {
-  const [w, setW] = useState<WorkItem | null>(null);
-  const toast = useToast();
-  const mo = (v: Parameters<typeof moBuocChung>[0], e?: EmTuyen | null) => moBuocChung(v, e ?? null, (x) => boChuRoi(() => setW(x)), (chu) => toast.push('error', chu));
-  if (w) return <MoViecBuoc.Provider value={mo}><QuayLaiPanel.Provider value={{ nhan: dich(nhan), onClick: () => setW(null) }}>
-    <PanelViec key={w.key} it={w} onDong={onDong} onDaLam={() => {}} onTiep={null} /></QuayLaiPanel.Provider></MoViecBuoc.Provider>;
-  return <MoViecBuoc.Provider value={mo}>{children}</MoViecBuoc.Provider>;
+  /* PR-20b (N242): việc con mở từ Đang theo dõi luôn có đường về việc chính. */
+  return <MoBuocTaiCho key={khoaTd(d)} nhan={dich(d.tieuDe)} onDong={onDong}><ThanTheoDoi d={d} onDong={onDong} /></MoBuocTaiCho>;
 }
 function ThanTheoDoi({ d, onDong }: { d: DongTd; onDong: () => void }) {
   if (d.tuyen?.loai === 'phoi_hop' && !d.tuyen.khoaLo) return <PanelSosTheoDoi key={khoaTd(d)} x={d.tuyen} onDong={onDong} />;

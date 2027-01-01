@@ -5,7 +5,7 @@ import { api } from '../../lib/api.ts';
 import { gioNayCua } from '../../lib/dongHo.ts';
 import { BadgeDuKien, BacVp } from '../../ui/BadgeDuKien.tsx';
 import { MuiChev, MuiTenMo } from '../../ui/HangNhom.tsx';
-import { DauQuaHan, GioHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
+import { BadgeMo, DauQuaHan, GioHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { OTvvTaiDong } from '../congViec/OGanTvv.tsx';
 import { NhanDeXuat } from './DongViPham.tsx';
@@ -26,7 +26,7 @@ export const viPhamTheoId = (ds: readonly DongThoiGianYt[]) => new Map(ds.flatMa
 
 /** Vỏ một tầng. Có `onMo` thì gập được; `chinh` = tầng Cần xử lý (chữ to, viền đậm). */
 export function TangVp({ ten, so, mo, onMo, dau, chinh, id, children }: { ten: string; so?: number; mo?: boolean; onMo?: () => void; dau?: ReactNode; chinh?: boolean; id?: string; children: ReactNode }) {
-  const chu = <>{ten}{so != null && <b>{so}</b>}</>;
+  const chu = <>{ten}{so != null && <BadgeMo so={so} />}</>;
   return (
     <section id={id} className={`card vp4-tang scroll-mt-24${chinh ? ' vp4-chinh' : ''}`} aria-label={ten}>
       <div className="vp4-tang-dau"><h3>{onMo ? <button type="button" className="vp4-tang-gap" aria-expanded={!!mo} onClick={onMo}>{chu}<MuiChev noi mo={!!mo} /></button> : chu}</h3>{dau}</div>

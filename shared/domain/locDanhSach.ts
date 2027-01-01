@@ -4,6 +4,7 @@
  */
 import { t } from '../i18n/index.ts';
 import { docGoc, type GocHocVien } from './hocVienLop.ts';
+import { chuNhanSos } from './chipSos.ts';
 
 export type OTich<H> = { k: string; nhan: string; /** Chữ khi rê chuột. */ goiY?: string; co: (h: H) => boolean };
 export type NhomTich<H> = { k: string; nhan: string; muc: readonly OTich<H>[] };
@@ -46,7 +47,7 @@ export function docTich(goc: GocHocVien, get: (k: string) => string | null): Set
 /** Tham số lọc cũ: bấm một ô thì ghi `tich` và bỏ hết các tham số này (không lọc hai lần). */
 export const THAM_SO_LOC_CU = ['qh', 'thi', 'loc', 'muc', 'locThi'] as const;
 
-const sos3 = <H>(sos: (h: H) => number | null | undefined): OTich<H>[] => [3, 2, 1].map((m) => ({ k: `sos${m}`, nhan: `SOS ${m}`, co: (h) => sos(h) === m }));
+const sos3 = <H>(sos: (h: H) => number | null | undefined): OTich<H>[] => [3, 2, 1].map((m) => ({ k: `sos${m}`, nhan: chuNhanSos(m), co: (h) => sos(h) === m }));
 type HoiViec<H> = { coViec: (h: H) => boolean; quaHan: (h: H) => boolean };
 /** Vai không có Công việc (CX) → không nhóm này. */
 const nhomViec = <H>(v: HoiViec<H> | null): NhomTich<H>[] => (v ? [{ k: 'viec', nhan: t('Việc của bạn'), muc: [{ k: 'co-viec', nhan: t('Có việc'), co: v.coViec }, { k: 'qua-han', nhan: t('Quá hạn'), co: v.quaHan }] }] : []);

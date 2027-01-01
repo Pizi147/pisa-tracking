@@ -29,6 +29,7 @@ export type Viec = {
   nguoi: { id: number | null; ten: string; vai: string | null }; cuaBan: boolean; nut: string;
   /** 41c: tầng ở khối Công việc của GVCN · phần của dòng Công việc để đặt tên (`tenViecDu`). */
   tang: 'ban' | 'gv' | 'tvv' | 'head' | 'xep-lich' | 'gdcn'; goc?: Partial<WorkItem>;
+  /** Đợt 79b: vai thật của người giữ, khi khác tên tầng. */ vaiTang?: string;
   /** U02: thẻ phụ dưới tên việc (kỳ, PA) — `viecHocVien.ts`. */
   the?: { chu: string; khoa?: string; bien?: Bien }[];
   mo: { loai: 'case'; caseId: number; paId?: number; viec?: 'ghi-ket-qua' | 'xac-nhan' | 'xac-nhan-pa' | 'them-pa' }

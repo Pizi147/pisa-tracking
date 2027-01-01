@@ -154,7 +154,7 @@ export async function runPrRa20bTests(t: any) {
     assert(/baoCha\(\{ nhan: k\.ten, onClick: moViec\?\.\(\{ loai: 'mgmt', id: k\.id \}\)/.test(fs.readFileSync('web/src/modules/congViec/PanelViec.tsx', 'utf8')), 'TuyenLoXong: Quay lại khung mgmt');
     assert(/canEm\.length > 0 && <>/.test(fs.readFileSync('web/src/modules/classes/BanGiaoPanel.tsx', 'utf8')), 'Bàn giao không HV: không "0/0 HV đã ghi"');
     const td = fs.readFileSync('web/src/modules/congViec/TabTheoDoi.tsx', 'utf8');
-    assert(/return <MoChinhTheoDoi key=\{khoaTd\(d\)\}[\s\S]{0,80}<ThanTheoDoi/.test(td), 'Theo dõi: panel bọc bộ mở tại chỗ + Quay lại');
+    assert(/return <MoBuocTaiCho key=\{khoaTd\(d\)\}[\s\S]{0,80}<ThanTheoDoi/.test(td), 'Theo dõi: panel bọc bộ mở tại chỗ + Quay lại');
   });
 
   check('RA20b-8 · N243: dòng em trong lô không ghi chữ "Chưa báo"; mỗi em một lối vào tuyến "Tuyến ›", N280 ① (chủ SP 19/12): góc phải đầu khối Mô tả, hàng cuối chỉ khi em không có Mô tả', () => {

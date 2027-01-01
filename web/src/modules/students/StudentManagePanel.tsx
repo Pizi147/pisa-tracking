@@ -7,6 +7,7 @@ import { lamMoiSuaHoSo } from '../../lib/lamMoiSauLuu.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { Khoi, KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
+import { boChuRoi } from '../../ui/khungPanelChung.ts';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { thongTinEmCua } from './thongTinEm.ts';
 import {
@@ -447,6 +448,9 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student: hvNay, cycl
     || (!tvv && !!student.tvv) || note !== (student.note ?? '') || tuan !== tuanCu || thi !== thiCu || target !== targetCu || kck !== kckCu || doiDauVao || doiGrammar
     || lhDoi.length > 0 || doiMon || doiLt || doiSoMt;
 
+  /* Đợt 79b (K5): sang panel đề xuất là thay panel này → còn chữ chưa lưu thì hỏi như ✕ / Đóng. */
+  const sangDeXuat = (tiep: () => void) => boChuRoi(tiep, t('Bỏ chữ, sang đề xuất'));
+
   if (suaDx && dx) {
     return (
       <DeXuatSuaPanel studentId={student.id} studentName={studentName} lop={lop} onClose={onClose} onDone={onDone}
@@ -499,7 +503,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student: hvNay, cycl
               <span>Target: {targetCu || kckCu ? <strong className="tabular-nums"><TargetText band={cycle.target ?? null} kck={kckCu} kyThi={kt} /></strong> : <span className="text-slate-500">{t('chưa có')}</span>}</span>
               {dx ? <span className="text-slate-400">· {t('Chờ duyệt:')} <strong className="text-slate-200">{kt ? dx.moi : chuDeXuat(dx.moi)}</strong></span>
                 : <span className="text-slate-500">· {t('Head / TVV sửa')}</span>}
-              {dx?.cuaToi && <button type="button" className="btn btn-sm btn-ghost min-h-[44px] sm:min-h-0" onClick={() => setSuaDx(true)}>{t('Sửa đề xuất')}</button>}
+              {dx?.cuaToi && <button type="button" className="btn btn-sm btn-ghost min-h-[44px] sm:min-h-0" onClick={() => sangDeXuat(() => setSuaDx(true))}>{t('Sửa đề xuất')}</button>}
             </div>
           )}
           {doiTarget && (
@@ -510,7 +514,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student: hvNay, cycl
             </Truong>
           )}
           {targetDeXuat && onDeXuatSua && (
-            <button type="button" className="btn btn-sm btn-ghost self-start min-h-[44px] sm:min-h-0" onClick={onDeXuatSua}>
+            <button type="button" className="btn btn-sm btn-ghost self-start min-h-[44px] sm:min-h-0" onClick={() => sangDeXuat(onDeXuatSua)}>
               {/* #9 (G4-12): người đổi thẳng được lộ trình (ô trên) — đề xuất chỉ còn Target / thông tin khác. */}
               {coLt ? t('Đề xuất sửa Target / thông tin khác…') : t('Đề xuất sửa lộ trình / thông tin khác…')}</button>
           )}

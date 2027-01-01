@@ -20,7 +20,7 @@ import { TenGiaoVien } from './TenGiaoVien.tsx';
 import { DongChoDoi, type ChoDoiLop } from './TeacherAssignPanel.tsx';
 import { DaiLopChuyen, type MoBanGiao } from './DaiChuyenLop.tsx';
 import type { TinhTrangXoaKetThuc } from './XoaKetThucLopPanel.tsx';
-import { TAB_HO_SO_LOP_NHAN, duongLichTest, tomTatThieuLop, duongHoSoHocVien, trangCha, type TabHoSoLop, badgeLop, badgeHienTheoVai, tuanChamLop, xemYThucTheoVai, vaiXemHocVien, khungCua, laVaiQuanLy, menuHoSoLop, nhomGiaoVienBoMon, ketQuaGanNhat, type KetQuaVao, type ViecMenuLop, type NhomGiaoVien, tuanLich, type BadgeLop, type DaiLop, ngay } from '@shared/domain/index.ts';
+import { TAB_HO_SO_LOP_NHAN, chuNhanSos, duongLichTest, tomTatThieuLop, duongHoSoHocVien, trangCha, type TabHoSoLop, badgeLop, badgeHienTheoVai, tuanChamLop, xemYThucTheoVai, vaiXemHocVien, khungCua, laVaiQuanLy, menuHoSoLop, nhomGiaoVienBoMon, ketQuaGanNhat, type KetQuaVao, type ViecMenuLop, type NhomGiaoVien, tuanLich, type BadgeLop, type DaiLop, ngay } from '@shared/domain/index.ts';
 import { dich, dichTenBai, t } from '@shared/i18n/index.ts';
 import { duongViecLop, useViecLop } from './ThanhViecLop.tsx';
 import { NutTask, type EmLop } from '../congViec/NutTask.tsx';
@@ -402,7 +402,7 @@ function useTomTatLop(data: HoSoLop, homNay: string | null) {
   const l = (ds.data?.luot ?? []).filter((x) => !x.lichSu && x.ma !== 'mt:0' && x.ma !== 'thuong:mt0' && x.tuanStart && x.tuanStart <= homNayTuan).sort((a, b) => (b.tuanStart ?? '').localeCompare(a.tuanStart ?? ''))[0];
   /* GD-6 "+ Task": em đang học của lớp cho bước chọn em (dòng phụ = tình trạng, như chữ dưới tên ở bảng). */
   const emTask: EmLop[] = em.map((r) => ({ id: r.id, ten: r.fullName, lopId: data.id, lop: data.code, tvv: r.tvv ?? null,
-    phu: data.khongCoTest ? (r.tvv ? `TVV ${r.tvv}` : undefined) : (r.sosLevel ?? 0) > 0 ? `SOS ${Math.min(r.sosLevel ?? 0, 3)}` : r.sosLevel === 0 ? t('Đạt') : t('Chưa có kết quả'), dob: r.dob }));
+    phu: data.khongCoTest ? (r.tvv ? `TVV ${r.tvv}` : undefined) : (r.sosLevel ?? 0) > 0 ? chuNhanSos(Math.min(r.sosLevel ?? 0, 3)) : r.sosLevel === 0 ? t('Đạt') : t('Chưa có kết quả'), dob: r.dob }));
   /* Mock Test kế của lớp = tuần gần nhất trong mốc kế của từng HV; cùng tuần nhiều MT thì MT đông HV nhất. */
   const ke = em.map((r) => r.next as { kindLabel: string; weekStart?: string | null } | null).filter((x) => !!x?.weekStart);
   const tuanKe = ke.map((x) => x!.weekStart!).sort()[0];

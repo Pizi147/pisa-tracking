@@ -409,7 +409,7 @@ function HoSoHv() {
   const nhomPhu = !laCu && homNay && <>
     {cy && <NhomSosPa attempts={data.attempts} homNay={homNay} ratio={!!cy.ratio} bang={khongXemCase ? null : skillRows} onCase={(caseId, paId) => moCase(caseId, { paId })}
       onSos={moSos} />}
-    {yt && <NhomYThuc bac={bacYt} wl={!!bacYt?.startsWith('WL')} duKien={duKien} cho={choXl} onMo={() => setTab('y-thuc')} />}
+    {yt && <NhomYThuc bac={bacYt} duKien={duKien} cho={choXl} onMo={() => setTab('y-thuc')} />}
   </>;
   const nhanTab = (k: HoSoTab) => (k === 'tinh-hinh' && !xemYt ? (cy?.ratio ? t('Phối hợp') : t('Phối hợp SOS')) : HO_SO_TAB_LABEL[k]);   // N63 ⑤
   const soCho = soTabYThuc(yt, homNay ?? '');
@@ -437,7 +437,7 @@ function HoSoHv() {
       onSua={data.viewer.coTheSuaThongTin ? () => setViecQuanLy('info') : undefined} />
   </span>;
   const sauDoiLt = () => { reload(); loTrinhs.reload(); };
-  const nutTask = (noi: 'dau' | 'noi') => !(yThuc.loading && !yThuc.data) && (   // chờ đủ quyền mới vẽ: menu hay mở thẳng (N458)
+  const nutTask = (noi: 'dau' | 'noi') => !data.viewer.chiXemCaCn && !(yThuc.loading && !yThuc.data) && (   // chờ đủ quyền mới vẽ: menu hay mở thẳng (N458) · Đợt 79c: hồ sơ Chỉ xem không có nút
     <NutTask noi={noi} em={{ id: emHs.id, ten: emHs.ten, lopId: emHs.lopId ?? 0, lop: emHs.lop ?? '', tvv: data.tvv?.ten ?? data.consultantName ?? null }}
       muc={mucTask} hoi={!yThuc.data?.coTheBao && yThuc.data?.coTheHoi ? { gvcn: yThuc.data?.gvcn ?? null } : undefined}
       cycleId={cy?.id ?? null} dauHoSo

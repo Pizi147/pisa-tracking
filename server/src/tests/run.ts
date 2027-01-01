@@ -11027,10 +11027,16 @@ await bocTep('prDot77a', await import('./prDot77a.tests.ts')).runPrDot77aTests({
 await bocTep('prDot78b', await import('./prDot78b.tests.ts')).runPrDot78bTests({ check, checkAsync, assert, conn, P, TODAY } as any);
 /* Đợt 78c: Overall đầu vào tạm (N593). */
 await bocTep('prDot78c', await import('./prDot78c.tests.ts')).runPrDot78cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 79c: sửa lỗi bấm thử (dán Excel, chuyển người, bàn giao, lịch sử). */
+await bocTep('prDot79c', await import('./prDot79c.tests.ts')).runPrDot79cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 76d: một chữ "meeting", CVXL (N584, N592 ⑦). */
 await bocTep('prDot76d', await import('./prDot76d.tests.ts')).runPrDot76dTests({ check, assert, conn, P } as any);
+/* Đợt 79b: lỗi bấm thử nhóm Điểm, Hồ sơ, Báo cáo. */
+await bocTep('prDot79b', await import('./prDot79b.tests.ts')).runPrDot79bTests({ check, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 78a: nền bộ quy ước chung (N589). */
 await bocTep('prDot78a', await import('./prDot78a.tests.ts')).runPrDot78aTests({ check, checkAsync, assert } as any);
+/* Đợt 79a: sửa lỗi bấm thử nhóm Công việc. */
+await bocTep('prDot79a', await import('./prDot79a.tests.ts')).runPrDot79aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

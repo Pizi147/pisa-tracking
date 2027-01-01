@@ -27,7 +27,7 @@ import { allProgrammes, evaluateRegular, nguongDatKhacMacDinh, nguongDatLop, ten
 import { branchSql, checkClassInScope, classSql, statScope } from './thongKe.ts';
 import { canManageDiscipline, giuQuanYThuc, requireManageDiscipline, requireViewClass, requireViewStudent, xemYThucHv } from './access.ts';
 import { LY_DO_MEETING_MO_LAI, NHAN_KET_QUA_BAO_PH, coTheGhi, coTheSuaHan, docSuaHan, doiHanChon, dongBoViecTvvLuot, chotLeadBaoPh, chiGanTvv } from './baoPhTvv.ts';
-import { CON_LAM, baoTheoDoi, conLam, docTheoDoiLo, dongPhanMeeting, laNguoiGiao, moPhanMeeting, nguoiMeeting, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
+import { CON_LAM, baoTheoDoi, conLam, docTheoDoiLo, dongPhanMeeting, goTinRutLai, laNguoiGiao, moPhanMeeting, nguoiMeeting, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
 import { KHONG_TVV_SQL } from '../worklist/nguoiNhan.ts';
 import { CASE_LUOT_JSON, CHU_TT_CASE, caseTuJson, docGiuChinhSos, giuChinhSos, goTinTuXongSos, goTuXongSos, khepLuotCu, LUOT_MOCK_TRUOC, mocTuXongSos } from './sosCha.ts';
@@ -1494,22 +1494,6 @@ export function ketQuaLuotThuongLo(ids: readonly number[]): Map<number, { pct: n
 export const LOAI_BO_PHOI_HOP = 'bo_phoi_hop';
 /** N269 ①: bước khép theo việc chính SOS (`sosCha.hoanThanhCha`) — PR-68: là đã xong (Đã hoàn thành, panel, Mở lại). */
 const laTheoCha = (r: { status: string; remove_reason_code?: string | null }) => r.status === 'removed' && r.remove_reason_code === 'system_theo_cha';
-const LOAI_MO_THEO_CHA = 'mo_theo_cha';
-/**
- * PR-68 (K5): Hoàn tác trên toast sau khi Mở lại bước "theo việc chính" → trả dòng về đúng như trước (không cần Kết quả như Hoàn thành tay). `false` = lần mở lại
- * gần nhất không phải từ "theo việc chính" (nơi gọi Hoàn thành như thường). Dòng đã đổi sau đó → 409 của `daoLai`. Quyền: nơi gọi (`hoanThanhViec`) đã kiểm.
- */
-export function hoanTacMoTheoCha(p: Principal, id: number): boolean {
-  const g = timGhiDao(db(), LOAI_MO_THEO_CHA, 'sos_coordination_actions', id);
-  /* Chỉ khi dòng còn y lúc vừa Mở lại (cùng `updated_at`) — bản chụp cũ của lần mở lại trước không chặn Hoàn tác thường về sau. */
-  if (!g || (JSON.parse(g.du_lieu)[0]?.sau?.[0]?.updated_at ?? null) !== (loadAction(id).updated_at ?? null)) return false;
-  tx(() => {
-    daoLai(db(), g, p.userId);
-    dongBoViecTvv(id, 'pending');
-    writeAudit({ actorUserId: p.userId, action: 'sos_coordination.hoan_tac_mo_lai', entityType: 'sos_coordination_action', entityId: id, before: { status: 'pending' }, after: { status: 'removed', reason: 'system_theo_cha' } });
-  });
-  return true;
-}
 /** BAOPH-0 (N72 ⑤): GVCN / Head thôi bước báo PH — nói lý do + bước tiếp. */
 const NGUON_TVV = 'Việc này TVV báo phụ huynh — ghi kết quả, bỏ hay khôi phục ở việc Trao đổi với PH của TVV (GVCN theo dõi).';
 /** Rà #2233 P2-4 (không khoá cứng): việc TVV do GVCN THÊM TAY (`preset = 0`) mà TVV chưa ghi lần nào — GVCN tự gỡ / khôi phục được (thêm nhầm). */
@@ -1540,15 +1524,11 @@ export function ghiMoLaiPhoiHop(p: Principal, id: number): void {
   tx(() => {
     /* Q-RL2c: việc người dùng bỏ có bản ghi đảo → trả NGUYÊN dòng trước khi bỏ (409 nếu đã có thay đổi sau); việc bỏ trước Q-RL2c → cách cũ. */
     const g = r.status === 'removed' && !laTheoCha(r) ? timGhiDao(db(), LOAI_BO_PHOI_HOP, 'sos_coordination_actions', id) : null;
-    /* PR-68 (K5): Mở lại bước "theo việc chính" → chụp dòng, Hoàn tác trên toast (`hoanTacMoTheoCha`) trả về đúng "theo việc chính". */
-    const gc = laTheoCha(r) ? new GhiDao(db()) : null;
-    gc?.sua('sos_coordination_actions', 'id = ?', id);
     if (g) daoLai(db(), g, p.userId);   // P2-4: bản chụp có cả việc TVV (nếu là việc GVCN thêm nhầm)
     else db().prepare(
       `UPDATE sos_coordination_actions SET status = 'pending', performed_on = NULL, performed_by = NULL, performer_name = NULL, noi_dung_luc_bao = NULL,
               remove_reason_code = NULL, remove_reason_text = NULL, removed_by = NULL, removed_at = NULL, updated_at = ? WHERE id = ?`,
     ).run(nowIso(), id);
-    if (gc) luuGhiDao(db(), { loai: LOAI_MO_THEO_CHA, bang: 'sos_coordination_actions', id, nguoi: p.userId, ghi: gc });
     writeAudit({
       actorUserId: p.userId, action: 'sos_coordination.reopen', entityType: 'sos_coordination_action', entityId: id,
       entityLabel: `${r.kind}${r.custom_name ? ` · ${r.custom_name}` : ''}`,
@@ -1558,6 +1538,7 @@ export function ghiMoLaiPhoiHop(p: Principal, id: number): void {
     dongBoViecTvv(id, r.status);   // Hoàn tác / Đưa lại / Khôi phục — việc TVV theo trạng thái mới
     boNguoiLucXong(`phoi-hop-giao-xong:${id}`);   // XM-2
     goTinTuXongSos({ phoiHop: [id] });   // N295 ㉑
+    if (xong) goTinRutLai(`gv:phoi_hop:${id}:ket_qua`);
   });
 }
 

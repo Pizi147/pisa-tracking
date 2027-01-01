@@ -1,4 +1,4 @@
-import { ngayTep } from '@shared/domain/index.ts';
+import { chuNhanSos, ngayTep } from '@shared/domain/index.ts';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
@@ -60,8 +60,10 @@ const demTheo = (theo: TheoDong, n: number) =>
 /** Thẻ 375 (FT): Kết quả xếp lưới 3 × 2 như mockup — Lượt MT · Đạt · Thiếu điểm / SOS 1 · SOS 2 · SOS 3. */
 const DAU_THE_KQ = ['luot', 'dat', 'chuaDu'];
 
-/** Dòng phụ tuần dạng ngắn một dòng: "14/09/2026-20/09/2026 · tuần này" → "14/09/26 – 20/09/26 · tuần này" (đủ chữ ở title; không cắt "…"). */
-const ngayNganTuan = (x: string) => x.replace(/(\d\d\/\d\d\/)(?:20)?(\d\d)\s*[-–]\s*(\d\d\/\d\d\/)(?:20)?(\d\d)/, '$1$2 – $3$4');
+/** Dòng phụ tuần dạng ngắn: "14/09/2026-20/09/2026 · tuần này" → "14/09/26 – 20/09/26 · tuần này" (đủ chữ ở title; không cắt "…").
+ *  Đợt 79b: cột hẹp thì chỉ xuống dòng ở sau "·" (khoảng ngày và "tuần này" không bị tách giữa), không tràn sang ô số. */
+const ngayNganTuan = (x: string) => x.replace(/(\d\d\/\d\d\/)(?:20)?(\d\d)\s*[-–]\s*(\d\d\/\d\d\/)(?:20)?(\d\d)/, '$1$2 – $3$4')
+  .split(' · ').map((p) => p.replaceAll(' ', '\u00a0')).join('\u00a0· ');
 
 export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
   branchId: number | null; ct: ChuongTrinh; khoang: KhoangNgay; classId: number | null; tenLop: string | null;
@@ -158,7 +160,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
     : c.nhom === 'ky-nang' ? 'max-[1399px]:w-[50px]' : 'max-[1399px]:w-[60px]'}`);
   /* PT-b (XM-7): chip SOS ở tiêu đề cột (ô dưới là hộp số trung tính). */
   const nhanCot = (c: CotTongHop) => (!laThuong && (c.khoa === 'sos1' || c.khoa === 'sos2' || c.khoa === 'sos3')
-    ? <span className={`${CHIP_VUONG} px-1.5 ${MAU_O[c.khoa]}`}>{dich(c.nhan(ct))}</span> : dich(c.nhan(ct)));
+    ? <span className={`${CHIP_VUONG} px-1.5 ${MAU_O[c.khoa]}`}>{chuNhanSos(Number(c.khoa.slice(3)))}</span> : dich(c.nhan(ct)));
 
   /* Thẻ 375: một khối mỗi nhóm (lớp thường: theo nhóm con; Bài + Thiếu điểm chung khối Kết quả). */
   const nhomThe: { nhan: string; cols: CotTongHop[] }[] = [];
@@ -266,7 +268,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
   const tenDong = (row: DongTongHop) => (
     <span className="block min-w-0 [overflow-wrap:anywhere]">
       {row.nhan}
-      {row.phu && <>{' '}<span className={`inline-block max-w-full whitespace-nowrap align-bottom text-xs font-normal text-[color:var(--text-faint)] ${laThuong ? '' : 'max-[1399px]:block'}`} title={row.phu}>{ngayNganTuan(row.phu)}</span></>}
+      {row.phu && <>{' '}<span className={`inline-block max-w-full align-bottom text-xs font-normal text-[color:var(--text-faint)] ${laThuong ? '' : 'max-[1399px]:block'}`} title={row.phu}>{ngayNganTuan(row.phu)}</span></>}
     </span>
   );
 
@@ -356,14 +358,14 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
   const quaHanTong = tong.choDuyetQuaHan ?? 0;
   /* PT-GON (M4): mức SOS bằng 0 không thành chip "SOS 3 · 0"; không mức nào → "0". */
   const chipSos = (['sos1', 'sos2', 'sos3'] as const).filter((k) => (tong[k] ?? 0) > 0).map((k): ReactNode => (
-    <span key={k} className={`${CHIP_VUONG} px-1.5 ${MAU_O[k]}`}>{soTong(k, SO_TRONG_CHIP, `${dich(cotSo(k)?.nhan(ct) ?? k)} · ${tong[k]}`)}</span>
+    <span key={k} className={`${CHIP_VUONG} px-1.5 ${MAU_O[k]}`}>{soTong(k, SO_TRONG_CHIP, `${chuNhanSos(Number(k.slice(3)))} · ${tong[k]}`)}</span>
   ));
   const chiSo: ChiSo[] = !data ? [] : [
     { ten: laThuong ? t('Bài kiểm tra') : t('Lượt MT'), ky: t('trong kỳ'), gt: soTong('luot'), mau: t('{n} HV', { n: data.soHv }) },   // PT-GON (M3): số tuần / lớp đã ở chip đầu bảng
     /* V2 (đặc tả 9.7): mỗi mức SOS một ô — "n · x %" trên lượt đủ điểm (G30); tên ô là chip SOS (dáng V5), số bấm → panel đúng mức. Lớp thường: phần chưa đạt của Progress. */
     ...(laThuong ? (['gk-1', 'gk-2'] as const).map((k): ChiSo => ({ ten: `Progress · ${dich(cotSo(k)?.nhan(ct) ?? k)}`, gt: soTong(k), nho: phanTram(k), mau: t('trên {n} bài đủ điểm', { n: duDiem }) }))
       : (['sos1', 'sos2', 'sos3'] as const).map((k, i): ChiSo => ({
-        ten: <span className={`${CHIP_VUONG} px-1.5 ${MAU_O[k]}`}>SOS {i + 1}</span>, gt: soTong(k), nho: phanTram(k), mau: t('trên {n} lượt đủ điểm', { n: duDiem }),
+        ten: <span className={`${CHIP_VUONG} px-1.5 ${MAU_O[k]}`}>{chuNhanSos(i + 1)}</span>, gt: soTong(k), nho: phanTram(k), mau: t('trên {n} lượt đủ điểm', { n: duDiem }),
       }))),
     { ten: t('Thiếu điểm'), gt: soTong('chuaDu', 'text-soon'), mau: laThuong ? undefined : t('gồm SOS tạm') },
     /* PT-LOP-THUONG (mockup v13 B): lớp thường bỏ thẻ "Chưa chốt PA" — PA xem ở tab Hiệu quả PA. */

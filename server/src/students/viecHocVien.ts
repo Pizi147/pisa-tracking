@@ -18,6 +18,7 @@ import { caseDangGiu } from '../cases/hanChuyenLop.ts';
 import { mucThayViec, nhinCaLop } from '../worklist/thayViec.ts';
 import { nguoiPhamViViec, nhinNhuQl, phamViXemViec } from '../worklist/xemViec.ts';
 import { nguoiO, nguoiQuanLy } from '../worklist/nguoiNhan.ts';
+import { vaiThat } from '../worklist/dongMacDinh.ts';
 import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
 import { docListAttempts } from '../fasttrack/attempts.ts';
 import type { SauThiEm } from '../loTrinh/thiThat.ts';
@@ -63,6 +64,7 @@ export type ViecHocVien = {
   cuaBan: boolean;
   /** 41c: tầng ở khối Công việc của người thấy việc cả lớp — của bạn · GV bộ môn · TVV · Head · BPXL xếp lịch · GĐCN họp. */
   tang: 'ban' | 'gv' | 'tvv' | 'head' | 'xep-lich' | 'gdcn';
+  /** Đợt 79b: vai thật của người giữ, khi khác tên tầng. */ vaiTang?: string;
   /** 41c: phần của dòng Công việc mà `tenViecDu` đọc — khối ở Hồ sơ HV gọi việc cùng một tên với Công việc, cột việc của lớp (N493). */
   goc?: GocViec;
   /** Nút động từ + chỗ mở (Ngăn Case / tab Ý thức / trang bàn giao). */
@@ -378,16 +380,24 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
     if (!id || vaiCua(id, null)) return 'gv';
     return nguoiQuanLy().has(id) ? 'head' : nguoiO('consultant', cnEm).includes(id) ? 'tvv' : 'gv';
   };
+  /* Đợt 79b: tên tầng là theo loại việc, người giữ có thể mang vai khác (BPXL, Admin, CX…) → dòng ghi vai thật; GV bộ môn đúng là GV của lớp thì giữ tên tầng. */
+  const UU_TIEN: Partial<Record<ViecHocVien['tang'], string[]>> = { tvv: ['consultant', 'lead_consultant'], head: ['manager'], gdcn: ['branch_director', 'cx'], 'xep-lich': ['scheduler'] };
+  const vaiTang = (tang: ViecHocVien['tang'], id: number): string | undefined => {
+    const lopVai = vaiCua(id, null);
+    if (tang === 'gv') return lopVai ? undefined : vaiThat(id, cnEm);
+    return (UU_TIEN[tang] && vaiThat(id, cnEm, UU_TIEN[tang])) || lopVai?.split(' ')[0] || vaiThat(id, cnEm);
+  };
   const ra: ViecHocVien[] = ds.map(({ nguoiId, vaiChu, cuaBanTheoVai, quaHan: qh, tamDung, ...x }) => {
     const g = x.gio || !x.han ? null : giaoCuaDong(x), gio = x.gio ?? (g && gioHan(g[0], g[1], x.han));
     const quaHan = qh || (!!gio && !tamDung && daQuaHan(x.han, gio, today, luc));
     const id = nguoiId === -1 ? gvcnId : nguoiId === -2 ? gvcnId ?? p.userId : nguoiId;
     const quaHanNgay = quaHanBaoPh(x.han, today, tamDung) ? diffDays(today, x.han!) : null;
     const cuaBan = cuaBanTheoVai ?? (x.loai !== 'cho-duyet' && !!id && id === p.userId);
+    const tang = cuaBan ? 'ban' : tangCua(x, id ?? null), vt = !cuaBan && id ? vaiTang(tang, id) : undefined;
     return {
-      ...x, ...(gio ? { gio } : {}), quaHanNgay, gap: tamDung ? 'chua' : gapCua(x.han, today, quaHan), tone: quaHanNgay !== null || quaHan ? 'danger' : x.tone,
+      ...x, ...(gio ? { gio } : {}), ...(vt ? { vaiTang: vt } : {}), quaHanNgay, gap: tamDung ? 'chua' : gapCua(x.han, today, quaHan), tone: quaHanNgay !== null || quaHan ? 'danger' : x.tone,
       nguoi: id ? { id, ten: nguoi.get(id)?.ten ?? O_TRONG, vai: vaiCua(id, x.kyNang) } : { id: null, ten: vaiChu ?? 'Chưa có người phụ trách', vai: null },
-      cuaBan, tang: cuaBan ? 'ban' : tangCua(x, id ?? null),
+      cuaBan, tang,
     };
   });
   /* Quá hạn → hạn sớm (cùng ngày thì giờ sớm trước) → không hạn (T72). */

@@ -67,7 +67,6 @@ export const EN_HO_SO_HV_MOI = {
   'Kết quả: {x}': 'Outcome: {x}',
   'GV báo TVV': 'Teacher to consultant',
   'TVV hỏi GVCN': 'Consultant to core teacher',
-  'Đã trao đổi với HV {ngay}': 'Talked to student {ngay}',
   'Chưa có trao đổi nào': 'No updates yet',
   'Chưa có bậc nào': 'No level yet',
   'Mở việc': 'Open task',

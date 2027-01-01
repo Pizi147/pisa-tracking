@@ -75,7 +75,7 @@ export type LoaiGiao = (typeof LOAI_GIAO)[number];
  * sửa ở `worklist/mgmttasks.ts`). Chi nhánh = `tasks.branch_id` (NULL = Toàn hệ thống: ai có vai đang hiệu lực ở đâu cũng được).
  */
 export type LoaiTheoDoi = LoaiGiao | 'van_hanh';
-const BANG: Record<LoaiTheoDoi, string> = { bao_ph: 'viec_bao_ph', phoi_hop: 'sos_coordination_actions', tinh_hinh: 'tinh_hinh_hoc_tap', meeting: 'meeting_phan', tra_lai: 'vi_pham_tra_lai',
+export const BANG: Record<LoaiTheoDoi, string> = { bao_ph: 'viec_bao_ph', phoi_hop: 'sos_coordination_actions', tinh_hinh: 'tinh_hinh_hoc_tap', meeting: 'meeting_phan', tra_lai: 'vi_pham_tra_lai',
   xu_ly: 'viec_xu_ly', da_thuc_hien: 'discipline_measures', nhan_tin: 'viec_nhan_tin', van_hanh: 'tasks', ...BANG_KHUNG };
 /** Bảng → loại việc (bản ghi đảo xoá dòng việc → `donViec`). */
 export const LOAI_CUA_BANG: Readonly<Record<string, LoaiTheoDoi>> = Object.fromEntries(Object.entries(BANG).map(([l, b]) => [b, l as LoaiTheoDoi]));
@@ -890,6 +890,8 @@ export const XOA_TIN_BAO_PH_MOI = `DELETE FROM notifications WHERE id IN (SELECT
       ON n.dedup_key >= 'bao-ph-moi:' || CAST(j.value AS INTEGER) || ':' AND n.dedup_key < 'bao-ph-moi:' || CAST(j.value AS INTEGER) || ';')`;
 /** N295 ⑩: như trên cho tin "Việc mới" của họp vi phạm (`hop-moi:{id phần}:…`). */
 export const XOA_TIN_HOP_MOI = XOA_TIN_BAO_PH_MOI.replaceAll('bao-ph-moi:', 'hop-moi:');
+/** Kết quả vừa rút lại (mở lại, Hoàn tác Hoàn thành) → tin CHƯA đọc của lần xong đó gỡ: mọi khoá `{khoa}:…` (N279 ④, N312 ②, Đợt 79a). */
+export const goTinRutLai = (khoa: string): void => { db().prepare('DELETE FROM notifications WHERE read_at IS NULL AND dedup_key >= ? AND dedup_key < ?').run(`${khoa}:`, `${khoa};`); };
 export function donViec(loai: LoaiTheoDoi, ids: readonly number[]): void {
   if (!ids.length) return;
   const json = JSON.stringify(ids);
@@ -1142,13 +1144,15 @@ export function baoSuaXong(v: Viec, p: Principal, muc: string): Set<number> {
   return baoTheoDoiLo(v.loai, [{ id: v.id, suKien: 'sua', nhan: `${dau}${ds.join(', ')}`, tieuDe: v.tieuDe, khoa,
     studentId: v.studentId, them: [...v.phuTrach, ...themMacDinh(v)], phuTrach: v.phuTrach }], p.userId).get(v.id) ?? new Set();
 }
+/** Câu đọc của `thuSuaXong`, để khai cho `docKhiMo`. */
+export const docThuSuaXong = (v: Viec, p: Pick<Principal, 'userId'>, luc?: string) => () => db().prepare(`SELECT id, title, user_id FROM notifications WHERE dedup_key GLOB ?${luc ? ' AND read_at IS NULL' : ''}`)
+  .all(`gv:${v.loai}:${v.id}:sua:${p.userId}:${luc ? khungSua(Date.parse(luc)) : '*'}`) as { id: number; title: string; user_id: number }[];
 /** Agent PR-38c · Cần thiết 5 (PTA 16/12): Hoàn tác thao tác vừa báo bằng {@link baoSuaXong} → thu hồi `muc` khỏi chuông gộp của người đó (còn mục khác thì
  *  chỉ bỏ mục này, hết mục thì xoá chuông). Khoá theo chỉ mục `dedup_key` (GLOB tiền tố).
  *  N401 ⑪: có `luc` = chỉ khung của lượt lúc đó, chỉ tin CHƯA ĐỌC. Trả người có tin vừa rút. */
 export function thuSuaXong(v: Viec, p: Pick<Principal, 'userId' | 'fullName'>, muc: string, luc?: string): number[] {
   const dau = `${p.fullName ?? 'Ai đó'} đã `, da: number[] = [];
-  for (const r of db().prepare(`SELECT id, title, user_id FROM notifications WHERE dedup_key GLOB ?${luc ? ' AND read_at IS NULL' : ''}`)
-    .all(`gv:${v.loai}:${v.id}:sua:${p.userId}:${luc ? khungSua(Date.parse(luc)) : '*'}`) as { id: number; title: string; user_id: number }[]) {
+  for (const r of docThuSuaXong(v, p, luc)()) {
     const co = mucDaSua(r.title, dau, v.loai, v.tieuDe);
     if (!co.length) continue;
     da.push(r.user_id);
@@ -1850,23 +1854,6 @@ export function hanKhiBoXong(p: Principal, v: Viec): boolean {
   db().prepare('INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc) VALUES (?,?,?,?,?,?,?)').run(loai, id, han, moi, 0, p.userId, nowIso());
   return true;
 }
-/**
- * N295 ⑲: Hoàn tác "Mở lại" trả hạn cũ khi lần mở lại vừa dời hạn (`hanKhiBoXong`) — hạn bằng mặc định thì về mặc định, lịch sử thêm một dòng (như việc Vận hành).
- * ponytail: nhận ra lần dời bằng dòng hạn cuối (cùng người, hạn cũ đã qua → đúng hôm nay + 3); qua nửa đêm mới bấm Hoàn tác thì giữ hạn mới.
- */
-export function traHanMoLai(p: Principal, v: Viec): boolean {
-  const { loai, id } = v;
-  const homNay = demoToday();
-  const { han, macDinh } = hanCua(v);
-  const l = db().prepare('SELECT han_cu, han_moi, boi, luc FROM viec_han_lan WHERE loai = ? AND viec_id = ? ORDER BY id DESC LIMIT 1').get(loai, id) as any;
-  /* Bấm thử H2: dòng hạn phải của ĐÚNG lần mở lại này (ghi sau mốc mở lại) — mở lại lần hai không dời hạn thì không trả về hạn của lần đầu. `v` đọc trước khi xong lại. */
-  const moc: string | null = loai === 'phoi_hop' ? v.row.updated_at ?? null
-    : (db().prepare(`SELECT MAX(luc) AS m FROM viec_giao_lan WHERE loai = ? AND ref_id = ? AND truong = 'mo_lai'`).get(loai, id) as { m: string | null }).m;
-  if (!l?.han_cu || (moc && l.luc < moc) || l.boi !== p.userId || l.han_moi !== han || l.han_moi !== addDays(homNay, 3) || l.han_cu >= homNay) return false;
-  db().prepare(`UPDATE ${BANG[loai]} SET ${loai === 'tinh_hinh' ? 'han' : 'han_chon'} = ? WHERE id = ?`).run(loai !== 'tinh_hinh' && l.han_cu === macDinh ? null : l.han_cu, id);
-  db().prepare('INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc) VALUES (?,?,?,?,?,?,?)').run(loai, id, han, l.han_cu, 0, p.userId, nowIso());
-  return true;
-}
 
 // ---------------------------------------------------------------- mô tả (VH-1b, N62)
 
@@ -2110,7 +2097,7 @@ const XONG: Partial<Record<LoaiGiao, (r: any) => boolean>> = {
 export const laXong = (v: Viec): boolean => !!XONG[v.loai]?.(v.row);
 /** XM-2 N142: khoá sổ nghĩa vụ (`viecDaXong`) của việc có nút Hoàn thành — tra người phụ trách lúc xong (`viec_xong_nguoi`). */
 export const DAU_KHOA_XONG = { bao_ph: 'bao-ph:', phoi_hop: 'phoi-hop-giao-xong:', tinh_hinh: 'yt_hoi_tinh_hinh:' };
-const KHOA_XONG: Partial<Record<LoaiGiao, (v: Viec) => string>> = {
+export const KHOA_XONG: Partial<Record<LoaiGiao, (v: Pick<Viec, 'id' | 'row'>) => string>> = {
   bao_ph: (v) => `${DAU_KHOA_XONG.bao_ph}${v.id}`, phoi_hop: (v) => `${DAU_KHOA_XONG.phoi_hop}${v.id}`, tinh_hinh: (v) => `${DAU_KHOA_XONG.tinh_hinh}${v.id}`, da_thuc_hien: (v) => `yt_thuc_hien:${v.id}`,
   meeting: (v) => `${v.row.phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua'}:${v.id}`, nhan_tin: (v) => `nhan_tin:${v.id}`,
 };
@@ -2452,10 +2439,10 @@ function viPhamCuaViec(p: Principal, loai: LoaiGiao, v: Viec): KhoiGiaoViec['viP
 // ---------------------------------------------------------------- Meeting CX / GĐCN: hai phần độc lập (B2)
 
 /** N282: hai phần cùng một Meeting — cùng dòng phối hợp SOS (`phoi_hop_id`) HOẶC cùng lần xử lý vi phạm (`xu_ly_id`); cột kia NULL. Tham số: `capMp(row)`. */
-const CAP_MP = 'phoi_hop_id IS ? AND xu_ly_id IS ?';
+export const CAP_MP = 'phoi_hop_id IS ? AND xu_ly_id IS ?';
 /** N282: phần Meeting của lần xử lý đã thu hồi / đổi bậc / huỷ. */
 export const hetHieuLuc = (r: { xu_ly_id?: number | null; xl_status?: string | null }): boolean => r.xu_ly_id != null && !['done', 'da_duyet'].includes(r.xl_status ?? '');
-const capMp = (r: { phoi_hop_id?: number | null; xu_ly_id?: number | null }) => [r.phoi_hop_id ?? null, r.xu_ly_id ?? null];
+export const capMp = (r: { phoi_hop_id?: number | null; xu_ly_id?: number | null }) => [r.phoi_hop_id ?? null, r.xu_ly_id ?? null];
 
 /**
  * TRONG tx (phoiHop `dongBoViecTvv`): dòng Meeting CX sinh / hồi → hai phần Xếp lịch họp + Kết quả meeting CÙNG LÚC (N273 c4) + người theo dõi mặc định
@@ -2687,8 +2674,7 @@ export function moLaiPhanMeeting(p: Principal, id: number, o: { traVe?: boolean 
     sauMoLaiHopViPham([id]);
     boNguoiLucXong(KHOA_XONG.meeting!(v));   // XM-2
     goTinTuXongSos({ phoiHop: [v.row.phoi_hop_id] });   // N295 ㉑
-    /* N312 ②: tin "Có kết quả" CHƯA đọc của lần xong vừa rút lại → gỡ, như Trao đổi với PH (N279 ④). */
-    db().prepare('DELETE FROM notifications WHERE read_at IS NULL AND dedup_key >= ? AND dedup_key < ?').run(`gv:meeting:${id}:ket_qua:`, `gv:meeting:${id}:ket_qua;`);
+    goTinRutLai(`gv:meeting:${id}:ket_qua`);   // N312 ②
     writeAudit({ actorUserId: p.userId, action: 'meeting_phan.mo_lai', entityType: 'meeting_phan', entityId: id, entityLabel: v.tieuDe, before: { trangThai: 'xong' }, after: { trangThai: 'mo' } });
     /* N67: Hoàn tác Kết quả → Xếp lịch họp đã TỰ xong theo nó về như trước; Xếp lịch người làm đã Hoàn thành / sửa (`xong_boi` có) giữ nguyên. */
     if (v.row.phan === 'ket_qua') {

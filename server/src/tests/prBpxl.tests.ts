@@ -248,7 +248,7 @@ export async function runPrBpxlTests(t: any) {
         const r = await oO(q);
         assert(r.status === 200 && !CO_DIEM.test(JSON.stringify(r.json)), `${q}: ${r.status} ${JSON.stringify(r.json).match(CO_DIEM)?.[0] ?? r.json?.error}`);
       }
-      assert((await oO('ct=ft&cot=sos1')).json.rows.every((x: any) => x.sub.endsWith('SOS 1')), 'ô SOS 1: mức SOS ở dòng');
+      assert((await oO('ct=ft&cot=sos1')).json.rows.every((x: any) => x.sub.endsWith('S1')), 'ô SOS 1: mức SOS ở dòng');
       assert(CO_DIEM.test(JSON.stringify((await oO('ct=ft&cot=luot', ckQt)).json)), 'Quản trị vẫn thấy điểm');
       /* N57: dòng HV ngoài chi nhánh gán không link hồ sơ, HV thuộc chi nhánh mình vẫn có — kể cả khi lọc "Tất cả". Đối chiếu từng dòng với `can`. */
       const goc = loadPrincipal(idMb);

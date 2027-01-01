@@ -226,7 +226,7 @@ export async function runSoTruocTests(t: { check: any; checkAsync: any; assert: 
         const r: any = oTongHop(p, f({ theo: 'cn', khoa: 'tong', cot }), goc);
         assert(r.n > 0 && r.rows.length === r.n && !r.kieu && !r.bangLuot, `${cot}: ${r.n} dòng, kiểu ${r.kieu}`);
         assert(!CAM.test(JSON.stringify(r)), `${cot}: lộ điểm ${JSON.stringify(r).match(CAM)?.[0]}`);
-        assert(r.rows.every((x: any) => /(Đạt|SOS [123]) → (Đạt|SOS [123])$/.test(x.sub)), `${cot}: thiếu mức hai lượt, "${r.rows[0].sub}"`);
+        assert(r.rows.every((x: any) => /(Đạt|S[123]) → (Đạt|S[123])$/.test(x.sub)), `${cot}: thiếu mức hai lượt, "${r.rows[0].sub}"`);
         assert(CAM.test(JSON.stringify(mo({ theo: 'cn', khoa: 'tong', cot }))), 'Quản trị vẫn thấy điểm');
       }
     });

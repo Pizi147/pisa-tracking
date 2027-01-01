@@ -12,7 +12,7 @@ import { trongBoNho } from './nguCanhRequest.ts';
 import { DUNG_LOP, chuanVai } from './accounts.ts';
 import { docNguoi, lyDoChan } from './xoaTaiKhoan.ts';
 import { lopSeGiao, viecGiu } from './viecGiu.ts';
-import { TVV_SQL } from '../students/students.ts';
+import { TVV_SQL, goDauTvv } from '../students/students.ts';
 import { allProgrammes } from '../normal/regular.ts';
 import { teacherCandidatesBranch, type TeacherSlot } from '../classes/classes.ts';
 import { hoanTacLuu, luuPhanCong } from '../classes/phanCongGv.ts';
@@ -22,6 +22,7 @@ import { xetLaiHen } from '../worklist/viecHen.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
 import { goTinVeBaoPh } from '../yThuc/baoPhTvv.ts';
 import { HOAN_TAC_PHUT } from './ghiDao.ts';
+import { gomTinChuyen, mocTin, thuTinChuyen } from './tinNghi.ts';
 
 /** Nhật ký giữ để Hoàn tác. `lo`: các lần lưu phân công. */
 export type DaChia = { hv: [number, number][]; viec: ViecRoi[]; phan: Chia['phan']; lo: number[]; luc: string; /** Số đã ghi, web báo xong. */ dem: DaLuu };
@@ -159,6 +160,7 @@ export function traChia(p: Principal, cu: number, da: DaChia): { giuHv: number; 
       conn.prepare(`UPDATE students SET consultant_user_id = ? WHERE id IN (${DS_JSON})`).run(cu, JSON.stringify(ids));
       traLaiViecGiao(da.viec.filter((v) => duoc.has(v.sid!)), da.luc, p.userId);
       sauDoiTvv(p, hv.map((h) => ({ ...h, moi: cu })), true);
+      goDauTvv(da.hv.filter(([s]) => duoc.has(s)).map(([s, u]) => [s, u, da.luc]));
     }
     /* Tin "HV mới về bạn" chỉ gỡ ở người không còn giữ HV nào của lần đổi. */
     conn.prepare(`DELETE FROM notifications WHERE read_at IS NULL AND dedup_key = ? AND user_id NOT IN (SELECT s.consultant_user_id FROM json_each(?) j JOIN students s ON s.id = j.value ->> 0 AND s.consultant_user_id = j.value ->> 1)`).run(khoaTin(cu, da.luc), JSON.stringify(da.hv));
@@ -210,8 +212,10 @@ export function thayGv(p: Principal, cu: number, body: unknown): { ok: true; nha
   return ghiDoi(p, cu, { hv: [], phan, viec: null }, (body as any)?.baoDoi !== false);
 }
 const ghiDoi = (p: Principal, cu: number, chia: Chia, bao: boolean) => tx(() => {
-  const da = apChia(p, cu, chia, bao, false);
-  return { ok: true as const, dem: da.dem, nhatKyId: writeAudit({ actorUserId: p.userId, action: 'nguoi.thay', entityType: 'users', entityId: cu, after: { chia: da } }) };
+  const xem = xemChuyen(p, cu, { cua: chia.hv.length ? 'tvv' : 'gv' }), moc = mocTin(), da = apChia(p, cu, chia, bao, false);
+  const nhatKyId = writeAudit({ actorUserId: p.userId, action: 'nguoi.thay', entityType: 'users', entityId: cu, after: { chia: da } });
+  gomTinChuyen(xem, chia, moc, nhatKyId);
+  return { ok: true as const, dem: da.dem, nhatKyId };
 });
 /** Hoàn tác đổi TVV, thay GV: chính người đổi, trong 15 phút, một lần. `giu`: số HV, `lop`: mã lớp đã đổi tiếp nên giữ; `hetVai`: người cũ không còn vai nên không về. */
 export function hoanTacThay(p: Principal, cu: number, nhatKyId: unknown): { ok: true; giu: number; lop: string[]; hetVai: HetVai; cau: string[] } {
@@ -223,7 +227,8 @@ export function hoanTacThay(p: Principal, cu: number, nhatKyId: unknown): { ok: 
     if (nk.boi !== p.userId) throw forbidden('Chỉ người đổi hoàn tác được lần đổi này.');
     if (nk.da) throw badRequest('Lần đổi này đã hoàn tác rồi.');
     if (Date.now() - Date.parse(nk.luc) > HOAN_TAC_PHUT * 60_000) throw conflict('Đã quá 15 phút — đổi lại bằng tay.');
-    const { giuHv, giuLop, hetVai, cau } = traChia(p, cu, JSON.parse(nk.a).chia);
+    const moc = mocTin(), da = JSON.parse(nk.a).chia as DaChia, { giuHv, giuLop, hetVai, cau } = traChia(p, cu, da);
+    thuTinChuyen(p.userId, { id: cu, ten: (db().prepare('SELECT full_name AS ten FROM users WHERE id = ?').get(cu) as { ten: string }).ten }, nhatKyId, moc, undefined, da);
     writeAudit({ actorUserId: p.userId, action: 'nguoi.thay_hoan', entityType: 'users', entityId: cu, after: { nhatKyId, giu: giuHv, lop: giuLop } });
     return { ok: true as const, giu: giuHv, lop: giuLop, hetVai, cau };
   });

@@ -136,8 +136,8 @@ export function lichSuSua(p: Principal, studentId: number, q: { loai?: string; t
     id: k.id, luc: k.luc, nguoi: k.nguoi, nguon: k.nguon,
     truong: [...k.doi].sort((x, y) => THU_TU.indexOf(x[0]) - THU_TU.indexOf(y[0]))
       .map(([c, [cu, moi]]) => ({ ten: TRUONG[c][0], cu: hien(c, cu, ten, k.ct), moi: hien(c, moi, ten, k.ct), ...(c.startsWith('bt_') && c !== 'bt_ly_do' ? { heThong: true as const } : {}) }))
-      .filter((x) => x.cu !== x.moi && !(anPh && TEN_TRUONG_PH.has(x.ten)) && !(anGhiChu && x.ten === TEN_GHI_CHU))
-      .filter((x, i, ds) => ds.findIndex((y) => y.ten === x.ten) === i),   // tuần thi + tháng thi cùng đổi (cùng tên) → giữ tuần
+      .flatMap(gopDuKienThi).filter((x) => x.cu !== x.moi && !(anPh && TEN_TRUONG_PH.has(x.ten)) && !(anGhiChu && x.ten === TEN_GHI_CHU))
+      .filter((x, i, ds) => ds.findIndex((y) => y.ten === x.ten) === i),
   })).filter((d) => d.truong.length);
   return { dong, tiep };
 }
@@ -155,6 +155,12 @@ export function xemLichSuHv(p: Principal, studentId: number): boolean {
     && (can(p, PERMISSIONS.STUDENT_EDIT, { studentId }) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, { studentId }));
 }
 
+/** Đợt 79c: Dự kiến thi nằm ở hai cột (tuần, hoặc tháng khi chưa có ngày) mà là một ô trên màn: một dòng, mỗi đầu lấy cột có giá trị ("03/2027 → W3 MAR 2027"). */
+const gopDuKienThi = <D extends { ten: string; cu: string | null; moi: string | null }>(x: D, i: number, ds: readonly D[]): D[] => {
+  if (x.ten !== TRUONG.exam_month[0]) return [x];
+  const cung = ds.filter((y) => y.ten === x.ten), dau = (k: 'cu' | 'moi') => cung.find((y) => y[k] !== null)?.[k] ?? null;
+  return cung[0] === x ? [{ ...x, cu: dau('cu'), moi: dau('moi') }] : [];
+};
 /** Trường đã biết đổi trong MỘT dòng nhật ký (dòng cũ ghi cả hàng, dòng mới chỉ trường đổi — cùng cách so). */
 function doiCuaDong(r: { action: string; et: string; b: string | null; bt?: string | null }, f: Record<string, any>, loai: string | null): Map<string, [unknown, unknown]> {
   const b = docJson(r.b);
@@ -202,7 +208,7 @@ export function truongSuaCaLop(tu: number, den: number): { ten: string; cu: stri
     const doiTuong = hv ?? `Học viên đã xoá · ${(daXoa += 1)}`;
     return [...doi].sort((x, y) => THU_TU.indexOf(x[0]) - THU_TU.indexOf(y[0]))
       .map(([c, [cu, moi]]) => ({ ten: TRUONG[c][0], cu: hien(c, cu, ten, ct), moi: hien(c, moi, ten, ct), doiTuong, sid, khoa }))
-      .filter((x) => x.cu !== x.moi).filter((x, i, ds) => ds.findIndex((y) => y.ten === x.ten) === i);
+      .flatMap(gopDuKienThi).filter((x) => x.cu !== x.moi).filter((x, i, ds) => ds.findIndex((y) => y.ten === x.ten) === i);
   });
 }
 

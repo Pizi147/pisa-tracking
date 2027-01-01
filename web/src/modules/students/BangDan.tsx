@@ -42,7 +42,7 @@ export function BangDan({ ve, lop, bc, vung, hv, so, truoc, doi, onDan, onThoi }
   const them = bc.luoi === 'them', { raw, tieuDe, cot, tu, gan } = vung, fs = useMemo(() => cot.map((c) => c.f), [cot]);
   const o = useMemo(() => docBang(raw, tieuDe, fs, bc), [raw, tieuDe, fs, bc]);
   const khop = useMemo(() => khopBang(raw, tieuDe, fs, bc, hv, tu, gan), [raw, tieuDe, fs, bc, hv, tu, gan]);
-  const dong = raw.slice(tieuDe ? 1 : 0).map((d) => d.map(boDauNgay)), coTen = fs.includes('fullName'), tenHv = useMemo(() => new Map(hv.map((h) => [h.id, h.ten])), [hv]);
+  const dong = raw.slice(tieuDe ? 1 : 0).map((d) => d.map(boDauNgay)), jTen = fs.indexOf('fullName'), coTen = jTen >= 0, tenHv = useMemo(() => new Map(hv.map((h) => [h.id, h.ten])), [hv]);
   const nhan = (f: string) => dich(bc.cot.find((c) => c.key === f)?.nhan ?? f);
   const theoThuTu = !coTen && hv.length > 0, cotVao = !coTen || (them && hv.length > 0);
   const vao = khop.flatMap((k, i) => (k.id === null ? [] : [i])), le = khop.flatMap((k, i) => (k.id === null && !k.trong ? [i] : []));
@@ -61,7 +61,9 @@ export function BangDan({ ve, lop, bc, vung, hv, so, truoc, doi, onDan, onThoi }
 
   const chon = (j: number, f: string | null) => {
     const doiTen = f === 'fullName' || fs[j] === 'fullName';
-    doi({ ...vung, cot: cot.map((c, k) => (k === j ? { f, chac: true } : f && c.f === f ? { f: null, chac: false } : c)), gan: doiTen ? {} : gan });
+    /** Họ | Tên ở các cột liền nhau: cùng là Họ và tên, chữ ghép lại. Trường khác chỉ một cột. */
+    const ghep = (k: number) => f === 'fullName' && fs.slice(Math.min(j, k) + 1, Math.max(j, k)).every((x) => x === f);
+    doi({ ...vung, cot: cot.map((c, k) => (k === j ? { f, chac: true } : f && c.f === f && !ghep(k) ? { f: null, chac: false } : c)), gan: doiTen ? {} : gan });
   };
   const doiTieuDe = () => doi({ ...vung, tieuDe: !tieuDe, cot: doanCot(raw, !tieuDe, bc, { tai: vung.tai, truoc }), gan: {} });
   const ganTay = (i: number, v: string) => { const { [i]: _bo, ...con } = gan; doi({ ...vung, gan: v === '' ? con : { ...con, [i]: v === 'moi' ? 'moi' : Number(v) } }); };
@@ -112,7 +114,7 @@ export function BangDan({ ve, lop, bc, vung, hv, so, truoc, doi, onDan, onThoi }
           <section className="lh-le" aria-label={t('Không khớp')}>
             <h3 className="m-0 mb-1.5 text-sm font-bold">{t('Không khớp')}{le.length > 0 && <span className="ml-2 text-sm font-medium text-soon">{t('{n} dòng', { n: le.length })}</span>}</h3>
             {khung.map((i) => {
-              const chu = [...new Set([fs.indexOf('fullName'), ...dong[i].keys()])].filter((j) => j >= 0 && dong[i][j]).slice(0, 4).map((j) => dong[i][j]).join(' · ');
+              const chu = [o[i][jTen]?.chu, ...dong[i].filter((_, j) => fs[j] !== 'fullName')].filter(Boolean).slice(0, 4).join(' · ');
               return (
                 <div key={i}>
                   <span className="text-center text-[13px] tabular-nums text-dim">{i + 1}</span><b title={chu}>{chu}</b>
@@ -135,7 +137,7 @@ export function BangDan({ ve, lop, bc, vung, hv, so, truoc, doi, onDan, onThoi }
                 <th className="th">#</th>
                 {cotVao && <th className="th lh-vao">{t('Dán vào')}</th>}
                 {cot.map((c, j) => (
-                  <th key={j} className={`th${c.f ? '' : ' tat'}${c.chac ? '' : ' chua'}${c.f === 'fullName' ? ' sticky-col' : ''}`} title={c.chac ? undefined : t('Chưa chắc, kiểm lại')}>
+                  <th key={j} className={`th${c.f ? '' : ' tat'}${c.chac ? '' : ' chua'}${j === jTen ? ' sticky-col' : ''}`} title={c.chac ? undefined : t('Chưa chắc, kiểm lại')}>
                     <select ref={(e) => { oCot.current[j] = e; }} className="field" aria-label={t('Cột {n}: dán vào', { n: j + 1 })} value={c.f ?? ''} onChange={(e) => chon(j, e.target.value || null)}>
                       <option value="">{t('Bỏ qua')}</option>
                       {bc.cot.map((x) => <option key={x.key} value={x.key}>{nhan(x.key)}{x.key !== c.f && fs.includes(x.key) ? ' ✓' : ''}</option>)}
@@ -154,11 +156,11 @@ export function BangDan({ ve, lop, bc, vung, hv, so, truoc, doi, onDan, onThoi }
                     {cotVao && <td className="td cu">{id === 'moi' ? t('Dòng mới') : tenHv.get(id as number) || t('Dòng {n}', { n: hv.findIndex((h) => h.id === id) + 1 })}</td>}
                     {fs.map((f, j) => {
                       const x = o[i][j];
-                      if (!f) return <td key={j} className="td tat" title={dong[i][j]}>{dong[i][j]}</td>;
+                      if (!f || (f === 'fullName' && j !== jTen)) return <td key={j} className="td tat" title={dong[i][j]}>{dong[i][j]}</td>;
                       const s = typeof id === 'number' ? (f === 'fullName' ? { cu: tenHv.get(id) ?? '', khac: false, khoa: null } : so(id, f, x?.v ?? '')) : null;
                       if (!x) return <td key={j} className="td tat">{s?.cu ? t('giữ') : ''}</td>;
                       const kh = khoa(i, j), ghi = kh ? dich(kh) : x.loi ? dich(x.loi) : f === 'fullName' ? (s && s.cu !== x.chu ? s.cu : '') : s?.khac ? s.cu : '';
-                      return <td key={j} title={ghi || undefined} className={`td${kh ? ' tat' : x.loi ? ' sai' : s && !s.khac && !ghi ? ' cu' : ''}${f === 'fullName' ? ' sticky-col' : ''}`}>{x.chu}{ghi && <small>{ghi}</small>}</td>;
+                      return <td key={j} title={ghi || undefined} className={`td${kh ? ' tat' : x.loi ? ' sai' : s && !s.khac && !ghi ? ' cu' : ''}${j === jTen ? ' sticky-col' : ''}`}>{x.chu}{ghi && <small>{ghi}</small>}</td>;
                     })}
                   </tr>
                 );

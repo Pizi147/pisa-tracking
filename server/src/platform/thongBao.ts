@@ -105,7 +105,7 @@ const cau = (trong: string, duoi: string) => `SELECT x.*, s.full_name AS ten_hv,
               /* N401 ⑩: tin cảm xúc lấy chữ bình luận lúc đọc — sửa bình luận thì tin không còn chữ cũ (xepLoai rút gọn). */
               CASE WHEN COALESCE(x.dedup_key, '') GLOB 'bl:cx:*' THEN (SELECT vb.noi_dung FROM viec_binh_luan vb WHERE vb.id = CAST(substr(x.dedup_key, 7) AS INTEGER)) END AS bl_chu,
               /* Đợt 23: id HV của tin nhiều HV → tên, bỏ HV nghỉ học / đã xoá; giữ thứ tự lúc gửi. */
-              CASE WHEN x.hv IS NOT NULL THEN (SELECT json_group_array(json_object('id', h.id, 'ten', h.full_name)) FROM json_each(x.hv) j CROSS JOIN students h
+              CASE WHEN x.hv IS NOT NULL THEN (SELECT json_group_array(json_object('id', h.id, 'ten', h.full_name, 'lop', (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = h.id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1))) FROM json_each(x.hv) j CROSS JOIN students h
                 WHERE h.id = j.value AND (h.status IS NOT 'finished' OR ${TIN_KET_THUC})) END AS hv_ten,
               (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id
                 WHERE e.student_id = x.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS lop

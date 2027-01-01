@@ -12,7 +12,7 @@ export type DongViecChuyen = { nhan: string; so: number; /** Đang quá hạn. *
 /** `casePa` (Đợt 66b): Case, PA đang giữ, có thể không nằm ở Công việc nên không tính vào `tong`. `theoHv`: [HV, số việc đang giữ của HV]. */
 export type ViecChuyen = { tong: number; loai: DongViecChuyen[]; casePa: DongViecChuyen[]; theoHv: [number, number][] };
 /** Một nhóm việc đang giữ, đọc một lần lúc mở hộp. `cho`: chỗ quyết người nhận: `h:HV`, `p:lớp|ô`, `v:chi nhánh` (việc riêng); `san`: ai nhận khi chỗ đó để trống ('' = ở lại người cũ). */
-export type ViecGiu = { nhan: string; so: number; tre: number; cho: string[]; san: string; /** Đã chọn người ở chỗ đó thì vẫn chỉ biết chung, không ghi tên. */ chung?: string };
+export type ViecGiu = { nhan: string; so: number; tre: number; cho: string[]; san: string; /** Đã chọn người ở chỗ đó thì vẫn chỉ biết chung, không ghi tên. */ chung?: string; /** Đợt 79c: chỗ `cho` để trống thì người chọn ở chỗ này nhận, rồi mới tới `san`. */ du?: string };
 /** `doi`: việc BPXL, Admin khi lớp có phần đổi GV; `banGiao`: khi có GV mới. */
 export type LopSeGiao = { lop: number; /** Chi nhánh có một Admin nên biết chắc ai. */ motAdmin: boolean; doi: ViecSeGiao[]; banGiao: ViecSeGiao[] };
 export type XemChuyen = {
@@ -86,7 +86,7 @@ export function tinhViec(x: XemChuyen, g: Chia): ViecChuyen {
   const cong = (ds: readonly ViecGiu[]): DongViecChuyen[] => {
     const m = new Map<string, DongViecChuyen>();
     for (const v of ds) {
-      const u = demNguoi(v.cho.map(nhan)).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null, ai = (u === null ? v.san : u !== x.id && v.chung ? v.chung : ten.get(u)) || 'Như cũ';
+      const u = demNguoi(v.cho.map(nhan)).sort((a, b) => b[1] - a[1])[0]?.[0] ?? (v.du ? nhan(v.du) : null), ai = (u === null ? v.san : u !== x.id && v.chung ? v.chung : ten.get(u)) || 'Như cũ';
       const d = m.get(v.nhan) ?? m.set(v.nhan, { nhan: v.nhan, so: 0, tre: 0, den: [] }).get(v.nhan)!, den = d.den.find((q) => q.ai === ai);
       d.so += v.so; d.tre! += v.tre; if (v.cho[0]?.startsWith('v:')) d.rieng = true;
       if (den) den.so += v.so; else d.den.push({ ai, so: v.so });

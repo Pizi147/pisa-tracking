@@ -3,7 +3,7 @@ import { demoToday } from '../demoConfig.ts';
 import { normalizeName } from '../util.ts';
 import { bangLop, lopDayDu, require_, scopeFor, sqlGvSpeaking, type Principal } from '../permissions.ts';
 import { activeClassOf } from '../yThuc/access.ts';
-import { PERMISSIONS, type NhomNguoi, soTenViet } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, type NhomNguoi, soTenViet, xepKhop } from '../../../shared/domain/index.ts';
 
 /**
  * TÌM NGƯỜI CHO Ô CHỌN `ChonNguoi` — `GET /ref/nguoi` (PR-Form F-2, Q2).
@@ -146,10 +146,10 @@ export function timNguoi(
 
   /* T14: chưa gõ → 20 người (GV cùng lớp → cùng chi nhánh → khác); có gõ (kể cả 1–2 ký tự) → 12 người khớp. */
   const needle = normalizeName(term);
-  return nguoiHopLe(nhom, null, branchIds, cnViec)
+  return xepKhop(nguoiHopLe(nhom, null, branchIds, cnViec)
     .filter((r) => !needle || normalizeName(r.full_name).includes(needle) || normalizeName(r.code).includes(needle))
     .map(build)
-    .sort((a, b) => (a.cungLop !== b.cungLop ? (a.cungLop ? -1 : 1) : a.cungCn !== b.cungCn ? (a.cungCn ? -1 : 1) : soTenViet(a.name, b.name) || a.id - b.id))
+    .sort((a, b) => (a.cungLop !== b.cungLop ? (a.cungLop ? -1 : 1) : a.cungCn !== b.cungCn ? (a.cungCn ? -1 : 1) : soTenViet(a.name, b.name) || a.id - b.id)), term, (x) => x.name, (x) => `${x.cungLop}|${x.cungCn}`)
     .slice(0, needle ? 12 : 20);
 }
 
@@ -167,8 +167,8 @@ function timNguoiGiaoViec(q: string, cnViec: number | null, uuTien: ReadonlySet<
   ).all(cnViec) as { id: number; full_name: string; code: string; role: string | null; ma: string | null; toan: number; gan: number | null; cn_ma: string | null }[];
   const needle = normalizeName(q.trim());
   const bac = (r: { id: number; gan: number | null }) => (uuTien.has(r.id) ? 0 : r.gan ? 1 : 2);
-  return rows.filter((r) => !needle || normalizeName(r.full_name).includes(needle) || normalizeName(r.code ?? '').includes(needle))
-    .sort((a, b) => bac(a) - bac(b) || soTenViet(a.full_name, b.full_name) || a.id - b.id).slice(0, needle ? 12 : 20)
+  return xepKhop(rows.filter((r) => !needle || normalizeName(r.full_name).includes(needle) || normalizeName(r.code ?? '').includes(needle))
+    .sort((a, b) => bac(a) - bac(b) || soTenViet(a.full_name, b.full_name) || a.id - b.id), q, (r) => r.full_name, bac).slice(0, needle ? 12 : 20)
     .map((r) => {
       const ma = r.ma ? r.ma.split(',') : [];
       return { id: r.id, name: r.full_name, role: r.role, branches: r.cn_ma && ma.includes(r.cn_ma) ? [r.cn_ma, ...ma.filter((x) => x !== r.cn_ma)] : ma,

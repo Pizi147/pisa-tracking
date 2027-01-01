@@ -131,7 +131,7 @@ export function soiTep(nguon, ten = 'x.tsx') {
         if (/(^|\s)T\{\w+\}|Tháng \{m\} ·/.test(chu) || (manh && /(^|\s)T$/.test(chu) && !/^[:+Z\d]/.test(manhSau(n)) && !/T\$\{[^}]*(gio|Gio|gh|hh)/i.test(n.parent.getText(sf)))) them('ngay-thang', n, manhCha(n));
         if (laWeb && !trongUi) {
           /* "+ n", "Còn n" chỉ tính khi là nút mở dòng; "Còn 3 HV thiếu góp ý", "+2 bước" trong câu thì không. */
-          if (/^Xem thêm \{\w+\}( |$)|^Xem đủ \{|^Còn \{\w+\} (lớp|GV)$/.test(gon) || (/^\+ ?\{\w+\} /.test(gon) && /^(button|Link)$/.test(the(n)))) them('xem-them', n, chu);
+          if (/^Xem hết( ›)?$|^Xem thêm \{\w+\}( |$)|^Xem đủ \{|^Còn \{\w+\} (lớp|GV)$/.test(gon) || (/^\+ ?\{\w+\} /.test(gon) && /^(button|Link)$/.test(the(n)))) them('xem-them', n, chu);
           if (/^\p{L}[^{}·]* · \{n\}$/u.test(gon) && /^(p|h[1-6]|li|span|b|div|summary|section)$/.test(the(n)) || /(^|\s)hvl-dai-t\b/.test(chu) || (laJsx && /^\p{L}[^·]* ·\s*$/u.test(chu) && /^h[1-6]$/.test(the(n)))) them('so-tieu-de', n, laJsx || chuoi ? n.parent.parent.getText(sf) : chu);
           if (/(^|\s)cv-nhan-bac\b|cv-nhan border-bad|(^|\s)chip-bac\b/.test(chu)) them('bac', n, chu);
           if (/shadow-\[inset_0_-\dpx_0_var\(--accent\)\]/.test(chu)) them('dang-chon', n, 'gạch dưới');

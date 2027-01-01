@@ -9,6 +9,7 @@ export const EN_NEN_PANEL = {
   'Bỏ chữ đang gõ?': 'Discard what you typed?',
   /* B13: nút cuối danh sách panel số. */
   'Xem thêm {n} {dv}': 'Show {n} more {dv}',
+  'Bỏ chữ, sang đề xuất': 'Discard text, go to request',
   'Bỏ chữ, đóng': 'Discard and close',
   'Bỏ chữ, đổi bộ lọc': 'Discard and change the filter',
   'Bỏ chữ, sang việc khác': 'Discard and open the other task',

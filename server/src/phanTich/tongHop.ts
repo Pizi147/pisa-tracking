@@ -8,6 +8,7 @@ import { BO_MT_THEM_SQL,
 } from '../../../shared/domain/index.ts';
 import { cotExcel, cotTongHopFor, MUC_SOS, soVoiLuotTruoc } from '../../../shared/domain/phanTich.ts';
 import { ngay, tuanLich } from '../../../shared/domain/hienThiNgay.ts';
+import { chuNhanSos } from '../../../shared/domain/chipSos.ts';
 import { badRequest, forbidden } from '../util.ts';
 import { classScopeSql, scopeFor, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -433,11 +434,11 @@ export function oTongHop(p: Principal, f: FilterTongHop & { khoa: string; cot: s
   if (ngoai && !laCase) {
     /* N218 + N77 ("ẩn điểm, chỉ lịch"): chỉ tên, lớp, lượt, mức SOS — không điểm, không band. Ngoài chi nhánh gán thì không link hồ sơ. */
     const em = luotEm?.get(f.cot);
-    const chuMuc = (id: number) => (mucCua(id) ? `SOS ${mucCua(id)}` : 'Đạt');
+    const chuMuc = (id: number) => (mucCua(id) ? chuNhanSos(mucCua(id)) : 'Đạt');
     const rows = rowsFor(cotDef.donVi, ids, undefined, undefined, false, false).map((row) => {
       const muc = r.phanLoai.get(cotDef.donVi === 'dot-test' ? row.id : em?.get(row.id)?.id ?? 0)?.loai;
       if (cotDef.nhom === 'so-truoc') return { ...row, sub: [row.sub, `${chuMuc(r.soTruoc.get(row.id)!.truoc)} → ${chuMuc(row.id)}`].filter(Boolean).join(' · ') };   // N426: chỉ mức của hai lượt
-      return muc?.startsWith('sos') ? { ...row, sub: [row.sub, `SOS ${muc.slice(3)}`].filter(Boolean).join(' · ') } : row;
+      return muc?.startsWith('sos') ? { ...row, sub: [row.sub, chuNhanSos(Number(muc.slice(3)))].filter(Boolean).join(' · ') } : row;
     });
     const mo = dongMoHoSo(goc, cotDef.donVi, ids);
     return { n: ids.length, tieuDe, rows: mo ? rows.map((row) => (mo.has(row.id) ? row : { ...row, href: '' })) : rows };

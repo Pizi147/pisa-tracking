@@ -105,7 +105,7 @@ export function HanhTrinhHv({ studentId, cy, attempts, mtThem, homNay, lichHien,
           {d.id != null && (d.v != null || d.rieng) ? <button type="button" className="hs-gd-t" onClick={() => mo.luot(d)}>{d.nhan}</button> : <span className="hs-gd-t">{d.nhan}</span>}{diem(d)}
         </div>{nSk(g)}</header><CacMoc moc={g.moc} khac={g.khac} mo={mo} homNay={homNay} /></div>;
       })}
-      <div className="hs-gd cuoi"><header><em>{cy.tuanDau && tuanLich(cy.tuanDau, homNay)}</em><i aria-hidden /><div><span className="hs-gd-t">{t('Bắt đầu lộ trình')}</span>{vao?.v != null && <span className="text-dim">{vao.nhan} {so(vao.v)}</span>}</div>{nSk(dau)}</header>
+      <div className="hs-gd cuoi"><header><em>{cy.tuanDau && tuanLich(cy.tuanDau, homNay)}</em><i aria-hidden /><div><span className="hs-gd-t">{t('Bắt đầu lộ trình')}</span>{vao?.v != null && <span className="text-dim">{vao.nhan} {so(vao.v)}{vao.du && ` · ${t('{du} kỹ năng', { du: vao.du })}`}</span>}</div>{nSk(dau)}</header>
         <CacMoc moc={dau.moc} khac={dau.khac} mo={mo} homNay={homNay} /></div>
     </section>
   );

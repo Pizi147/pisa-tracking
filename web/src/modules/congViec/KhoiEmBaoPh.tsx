@@ -97,7 +97,7 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
     setDangXong(true);
     try {
       const nb = bat ? (!choHoanTac && ngayCu.current) || homNay || null : null;
-      const r = await api.post<{ daCo?: true }>(`/giao-viec/bao_ph/${viecId}/hoan-thanh`, { xong: bat, ...(!choHoanTac && { nhanh: true, ...(nb && { ngay: nb }) }) });   // PR-10: Hoàn tác trên toast
+      const r = await api.post<{ daCo?: true }>(`/giao-viec/bao_ph/${viecId}/hoan-thanh`, { xong: bat, ...(!choHoanTac && { nhanh: true }) });   // PR-10: Hoàn tác trên toast
       /* N223 ⑤: người khác vừa bấm / bấm đôi — máy chủ không làm lại; báo rồi đọc lại, không báo "đã lưu". */
       if (r?.daCo) { toast.push('ok', bat ? t('Việc đã xong từ trước — đã tải lại') : t('Việc đã mở từ trước — đã tải lại')); onDoi(true); return; }
       ngayCu.current = ngayBao;

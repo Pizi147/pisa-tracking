@@ -10,7 +10,7 @@ import { nhanNhomViec } from '../worklist/mywork.ts';
 import { adminNhan, headCua, nguoiO } from '../worklist/nguoiNhan.ts';
 import { DAU_ADMIN } from '../worklist/tuyenLe.ts';
 import { boChonNhanTin, cvxlCacLop, viecDoiGvMo } from '../classes/lienPhongBan.ts';
-import { PA_KHONG_THEO_CHU } from '../cases/hanChuyenLop.ts';
+import { PA_KHONG_THEO_CHU, chuTheoLopLo, kyCuoiXong } from '../cases/hanChuyenLop.ts';
 import { oCuaHangMuc } from '../cases/owner.ts';
 import { viecCuaNguoi } from './viecKhiXoa.ts';
 
@@ -85,17 +85,25 @@ export function viecGiu({ userId, hv, phan, doi, con }: Nguon): XemChuyen['viec'
       UNION ALL SELECT 'PA', sc.id, iv.kind, COALESCE(sc.student_id, a.student_id), sc.category, sc.owner_user_id = ?1 AND sc.status != 'done' FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
         WHERE iv.performer_user_id = ?1 AND iv.status IN ('planned', 'started')
       UNION ALL SELECT 'moi', sc.id, NULL, COALESCE(sc.student_id, a.student_id), sc.category, 0 FROM viec_han_lan h JOIN sos_cases sc ON sc.id = h.viec_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE h.loai IN ('cho_chuyen', 'cho_nhan') AND h.nguoi_moi = ?1 AND sc.status != 'done')
-    SELECT d.*, c.id AS lop, ${cnEm} AS cn FROM d LEFT JOIN students s ON s.id = d.sid LEFT JOIN enrollments e ON e.id = (SELECT MAX(id) FROM enrollments WHERE student_id = d.sid AND status = 'active') LEFT JOIN classes c ON c.id = e.class_id`)
-    .all(userId) as { k: string; kind: string | null; category: string | null; giu: number; lop: number | null; cn: number | null }[];
+    SELECT d.*, c.id AS lop, ${cnEm} AS cn, h.loai AS giuLoai, h.ngay, h.nguoi_moi AS chon, (SELECT e2.class_id FROM enrollments e2 WHERE e2.student_id = d.sid AND e2.status IN ('active', 'paused') ORDER BY e2.id DESC LIMIT 1) AS lopNhan FROM d LEFT JOIN students s ON s.id = d.sid LEFT JOIN enrollments e ON e.id = (SELECT MAX(id) FROM enrollments WHERE student_id = d.sid AND status = 'active') LEFT JOIN classes c ON c.id = e.class_id
+    LEFT JOIN viec_han_lan h ON h.viec_id = d.cid AND h.loai IN ('cho_chuyen', 'cho_khep', 'cho_nhan') AND d.k = 'Case'`)
+    .all(userId) as { k: string; cid: number; kind: string | null; category: string | null; giu: number; lop: number | null; cn: number | null; giuLoai: string | null; ngay: string | null; chon: number | null; lopNhan: number | null }[];
+  /* Đợt 79c: Case đã xong kỳ cuối thì lúc lưu mời ngay GV đúng môn của lớp, không có thì GVCN (`banGiaoCaseCho`); còn kỳ thì Head làm thay. */
+  const caseTha = doi ? [] : rows.filter((r) => r.k === 'Case' && r.giuLoai !== 'cho_khep'), xongKy = kyCuoiXong(caseTha.map((r) => ({ caseId: r.cid, moc: r.ngay ?? demoToday() }))), chuLop = chuTheoLopLo(caseTha.filter((r) => xongKy.has(r.cid)).map((r) => r.lopNhan), userId);
+  const veCase = (r: (typeof rows)[number]): { san: string; du?: string } => {
+    if (!xongKy.has(r.cid) || !caseTha.includes(r)) return { san: LAM_THAY };
+    const mon = (r.giuLoai === 'cho_chuyen' ? r.chon : null) ?? chuLop(r.lopNhan, r.category, true), u = mon ?? chuLop(r.lopNhan, r.category);
+    return { san: u === null ? LAM_THAY : ai(u), ...(mon === null ? { du: `p:${r.lopNhan}|gvcn` } : {}) };
+  };
   for (const r of rows) {
     if (r.k === 'PA' && r.giu && !PA_KHONG_THEO_CHU.has(r.kind!)) continue;
     const cho = r.k === 'moi' ? [] : khoaPhanCua(r.lop, r.category ? [r.category] : []);
     if (!cho.length && (doi || con(VAI_LOP, r.cn))) continue;
-    casePa.push({ nhan: r.k === 'PA' ? 'PA' : 'Case', so: 1, tre: 0, cho, san: r.k === 'moi' ? CHO_MOI : doi ? '' : r.k === 'Case' ? LAM_THAY : veHead(r.cn) });
+    casePa.push({ nhan: r.k === 'PA' ? 'PA' : 'Case', so: 1, tre: 0, cho, ...(r.k === 'moi' ? { san: CHO_MOI } : doi ? { san: '' } : r.k === 'Case' ? veCase(r) : { san: veHead(r.cn) }) });
   }
   const ten = tenNguoi([...tenCan]), xong = (ds: readonly ViecGiu[]): ViecGiu[] => {
     const m = new Map<string, ViecGiu>();
-    for (const d of ds) { const san = d.san.startsWith('#') ? ten.get(Number(d.san.slice(1))) ?? CHUA : d.san, k = JSON.stringify([d.nhan, d.cho, san, d.chung]), co = m.get(k); if (co) { co.so += d.so; co.tre += d.tre; } else m.set(k, { ...d, san }); }
+    for (const d of ds) { const san = d.san.startsWith('#') ? ten.get(Number(d.san.slice(1))) ?? CHUA : d.san, k = JSON.stringify([d.nhan, d.cho, san, d.chung, d.du]), co = m.get(k); if (co) { co.so += d.so; co.tre += d.tre; } else m.set(k, { ...d, san }); }
     return [...m.values()];
   };
   return { ds: xong(dong), casePa: xong(casePa), theoHv: [...theoHv] };

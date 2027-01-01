@@ -645,14 +645,14 @@ export function veLaiNguoiCu(userId: number, boi: number | null, luc = nowIso(),
  * Cùng luật `suggestCaseOwner` (cases/owner.ts — không nhập để tránh vòng nạp module): GV đúng kỹ năng của hạng mục, không có → GVCN; người có vai còn hiệu lực ở chi nhánh lớp.
  * Một câu cho mọi lớp của lô (0 câu khi không lớp nào) → hàm chọn theo (lớp, hạng mục).
  */
-export function chuTheoLopLo(lops: readonly (number | null)[]): (classId: number | null, category: string | null, /** 43b: chỉ GV đúng môn, không về GVCN */ chiMon?: boolean) => number | null {
+export function chuTheoLopLo(lops: readonly (number | null)[], /** Đợt 79c: người sắp nghỉ, không tính */ tru: number | null = null): (classId: number | null, category: string | null, /** 43b: chỉ GV đúng môn, không về GVCN */ chiMon?: boolean) => number | null {
   const ids = [...new Set(lops.filter((x): x is number => x != null))];
   const theoLop = new Map<number, { user_id: number; skill: string | null; is_core: number }[]>();
   if (ids.length) {
     for (const r of db().prepare(`SELECT ta.class_id, ta.user_id, ta.skill, ta.is_core FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id
-       WHERE ta.class_id IN (SELECT value FROM json_each(?1)) AND ta.status = 'active' AND ta.effective_from <= ?2 AND (ta.effective_to IS NULL OR ta.effective_to >= ?2)   -- hiệu lực hôm nay (như phanCongDangHieuLuc)
+       WHERE ta.class_id IN (SELECT value FROM json_each(?1)) AND ta.user_id IS NOT ?3 AND ta.status = 'active' AND ta.effective_from <= ?2 AND (ta.effective_to IS NULL OR ta.effective_to >= ?2)   -- hiệu lực hôm nay (như phanCongDangHieuLuc)
          AND EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = ta.user_id AND ur.status = 'active' AND (ur.branch_id IS NULL OR ur.branch_id = c.branch_id))
-       ORDER BY ta.id`).all(JSON.stringify(ids), demoToday()) as any[]) (theoLop.get(r.class_id) ?? theoLop.set(r.class_id, []).get(r.class_id)!).push(r);
+       ORDER BY ta.id`).all(JSON.stringify(ids), demoToday(), tru) as any[]) (theoLop.get(r.class_id) ?? theoLop.set(r.class_id, []).get(r.class_id)!).push(r);
   }
   return (classId, category, chiMon) => {
     const ds = classId == null ? [] : theoLop.get(classId) ?? [];

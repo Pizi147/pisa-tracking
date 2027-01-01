@@ -2,7 +2,7 @@ import { NutXemThem } from '../../../ui/PhanTrang.tsx';
 import { useNgayNghiepVu } from '../../../ui/ngayNghiepVu.ts';
 import { useState, type ReactNode } from 'react';
 import { LOAI_HAN_CUA_VIEC, bacDu, chuDuTen, mucHan, ngayNgan, soHanGio, tenViecDu, tuanLich, type DaiHocVien } from '@shared/domain/index.ts';
-import { dichChu, t } from '@shared/i18n/index.ts';
+import { dich, dichChu, t } from '@shared/i18n/index.ts';
 import { BadgeMo, BadgeTabSo, ChipHan } from '../../../ui/Nhan.tsx';
 import { dongDiem, kyNangO } from '../../congViec/DanhSachViec.tsx';
 import { TenGon } from '../../congViec/TenGon.tsx';
@@ -48,10 +48,10 @@ export function CanChuY({ viec, em, gvcn, dai, buocTiep, homNay, dangMo, onLam, 
   const TEN_TANG: Record<Viec['tang'], string> = { ban: t('Của bạn'), gv: t('GV bộ môn'), tvv: t('TVV'), head: 'Head', 'xep-lich': t('Xếp lịch'), gdcn: t('GĐCN') };
 
   const dongViec = (x: Viec): Dong => {
-    const w = viecCoTen(x, em), v = w && tenViecDu(w), cu = soCuaKhoa(x.key);
+    const w = viecCoTen(x, em), v = w && tenViecDu(w), cu = soCuaKhoa(x.key), vaiHien = x.vaiTang ? dich(x.vaiTang) : TEN_TANG[x.tang];
     return { khoa: x.key, tang: x.tang, ten: v ? v.viec : bacDu(chuViec(x)), dau: v?.dau, kn: w ? kyNangO(w, dongDiem(w)) : [], han: x.han, gio: x.gio, loaiHan: LOAI_HAN_CUA_VIEC[nhomPanel(x) ?? ''] ?? 'viec-van-hanh', mo: dangMo === x.key,
       title: [v ? chuDuTen(v) : chuViec(x), ...(x.the ?? []).map((y) => dichChu(y))].map(bacDu).join(' · '),
-      phu: [gvcn && TEN_TANG[x.tang], !x.cuaBan && x.nguoi.ten !== TEN_TANG[x.tang] && (x.nguoi.id ? <TenGon ten={x.nguoi.ten} /> : t('Chưa có người phụ trách'))],
+      phu: [gvcn && vaiHien, !x.cuaBan && x.nguoi.ten !== vaiHien && (x.nguoi.id ? <TenGon ten={x.nguoi.ten} /> : t('Chưa có người phụ trách'))],
       bam: x.mo ? () => onLam(x, gvcn ? hien.filter((y) => y.cuaBan === x.cuaBan) : hien) : x.loai === 'buoc-tiep' && buocTiep?.coTheChon ? onBuocTiep : undefined,
       them: x.loai === 'thi-that' && x.cuaBan && x.mo && cu ? <NutKhongThi cycleId={cu} className="btn btn-sm whitespace-nowrap" /> : null };
   };

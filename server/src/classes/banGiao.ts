@@ -7,7 +7,7 @@ import { headCua } from '../worklist/nguoiNhan.ts';
 import { BO_MT_THEM_SQL,
   NHAN_XET_TOI_THIEU, PERMISSIONS, TRAN_CHU_DAI, dotBanGiao, hanBanGiaoLenh, hanLenhTinhLai, ngayNgan, ngayTheoGioVN, tuanDotBanGiao, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, CO_PHIEU_GOC_SQL, LENH_BI_THAY_SQL, LENH_TRUOC_QUAY_LAI_SQL, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
 } from '../../../shared/domain/index.ts';
-import { addDays, badRequest, chuTuDo, conflict, daHuy, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
+import { HttpError, addDays, badRequest, chuTuDo, conflict, daHuy, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
 import { GV_CON_DAY_SQL, bangLop, boVaiBpxl, boVaiCx, can, chiXemCaCn, phanCongDaNap, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { ghiNhatKy, notifyLo, writeAudit, writeAuditLo } from '../platform/audit.ts';
@@ -582,9 +582,13 @@ function chuaBanGiaoCua(l: { id: number; lop_nguon_id: number; lop_dich_id: numb
   return monCuaLenh(l.ct, l.mdk, da, tungXacNhan(l), monBoCua(l)).filter((m) => !da.has(m) && !cung?.mon.has(m)).map((m) => tenMonNgan(l.ct, m));
 }
 
-/** Hoàn tác một ô (rà 77c): `vuaLuu` = chữ web vừa lưu ở ô đó. Bản đang lưu đã khác (người khác sửa tiếp) thì 409, giữ chữ mới. Lần lưu thường không gửi `vuaLuu`. */
-export function giuChuMoi(vuaLuu: unknown, dangLuu: string | null | undefined): void {
-  if (vuaLuu !== undefined && String(vuaLuu ?? '').trim() !== (dangLuu ?? '').trim()) throw conflict('Ô này vừa có người sửa, chữ mới được giữ.');
+/**
+ * Rà 77c, Đợt 79c: `vuaLuu` = chữ web đang thấy là đã lưu ở ô đó (lưu thường, Hoàn tác). Bản đang lưu đã khác thì 409, không đè, kèm bản đó (cùng dạng 409 của mô tả Case) để người gõ chọn.
+ * `moi` = chữ đang gửi: bằng bản đang lưu thì cho qua (lần gửi trước đã vào mà web không nhận được trả lời).
+ */
+export function giuChuMoi(vuaLuu: unknown, dangLuu: string | null | undefined, moi: string | null, luc?: string | null): void {
+  const nay = (dangLuu ?? '').trim();
+  if (vuaLuu !== undefined && String(vuaLuu ?? '').trim() !== nay && nay !== (moi ?? '').trim()) throw new HttpError(409, 'Ô này vừa có người sửa, chữ mới được giữ.', { luc: luc ?? null, moTa: nay, nhom: [] });
 }
 
 /** Một dòng môn (UPSERT). GVBM đúng môn ghi; GVCN (hoặc Quản lý khi thay được) điền thay → `dien_thay`. OV-7a / OV-13h: sau xác nhận vẫn sửa được, cả sau ngày chuyển lớp (chủ SP 15/10). */
@@ -604,7 +608,7 @@ function ghiMonGoc(p: Principal, lenhId: number, mon: string, noiDung: string, v
   const text = String(noiDung ?? '').trim();
   if (!text) throw badRequest('Viết một câu bàn giao.');
   if (text.length > TRAN_CHU_DAI) throw badRequest('Câu bàn giao tối đa 10 000 ký tự.');   // N138
-  const docCu = () => db().prepare('SELECT noi_dung FROM ban_giao_mon WHERE lenh_id = ? AND mon = ?').get(lenhId, mon) as any;
+  const docCu = () => db().prepare('SELECT noi_dung, ghi_luc FROM ban_giao_mon WHERE lenh_id = ? AND mon = ?').get(lenhId, mon) as any;
   const docTuDien = () => (db().prepare('SELECT tu_dien FROM lenh_chuyen_lop WHERE id = ?').get(lenhId) as any).tu_dien as string | null;
   docKhiMo([docCu, docTuDien, () => docTuDien() && chuaBanGiaoCua(l)]);
   tx(() => {
@@ -612,7 +616,7 @@ function ghiMonGoc(p: Principal, lenhId: number, mon: string, noiDung: string, v
     if (q.quaGiaoMon) ghiNguoiLam(p, 'ban_giao_mon', `${l.lop_nguon_id}:${mon}`);
     else if (q.quaGiaoGvcn) ghiNguoiLam(p, 'ban_giao', l.lop_nguon_id);
     const cu = docCu();
-    giuChuMoi(vuaLuu, cu?.noi_dung);
+    giuChuMoi(vuaLuu, cu?.noi_dung, text, cu?.ghi_luc);
     db().prepare(
       `INSERT INTO ban_giao_mon (lenh_id, mon, noi_dung, nguoi_ghi, dien_thay, ghi_luc) VALUES (?,?,?,?,?,?)
        ON CONFLICT (lenh_id, mon) DO UPDATE SET noi_dung = excluded.noi_dung, nguoi_ghi = excluded.nguoi_ghi, dien_thay = excluded.dien_thay, ghi_luc = excluded.ghi_luc,
@@ -685,7 +689,7 @@ export function apBoMon(p: Principal, l: any, mon: string, bo: boolean, luc: str
 }
 
 /** GVCN lớp nguồn (hoặc Quản lý xác nhận thay) chốt phiếu: nhận xét chung ≥ 15 ký tự, chụp phần tự điền, một sự kiện Hành trình. Được cả SAU khi lệnh đã chuyển. */
-export function xacNhanBanGiao(p: Principal, lenhId: number, nhanXetChung: string): void {
+export function xacNhanBanGiao(p: Principal, lenhId: number, nhanXetChung: string, /** {@link giuChuMoi} */ vuaLuu?: unknown): void {
   const l = docLenhPhieu(lenhId);
   if (l.trang_thai === 'huy') throw badRequest('Quyết định chuyển lớp đã huỷ — không xác nhận bàn giao được.');
   if (!coPhieu(l.huong) || !l.han_gvcn) throw badRequest('Quyết định này không có phiếu bàn giao.');   // N153 ②
@@ -696,7 +700,10 @@ export function xacNhanBanGiao(p: Principal, lenhId: number, nhanXetChung: strin
   const cung = cungGvTheoLo([l]).get(l.id);
   /* Chủ SP 30/10 [PTA đoán]: GVCN lớp mới cũng là GVCN lớp cũ → nhận xét chung không bắt buộc. */
   if (!cung?.gvcn && nx.length < NHAN_XET_TOI_THIEU) throw loi(400, 'Nhận xét chung cần ít nhất {NHAN_XET_TOI_THIEU} ký tự.', { NHAN_XET_TOI_THIEU });
-  tx(() => { chotPhieu(p, [{ l, nx, q, cung }], mocNghiepVu()); });
+  tx(() => {
+    if (vuaLuu !== undefined) giuChuMoi(vuaLuu, (db().prepare('SELECT nhan_xet_chung AS nx FROM lenh_chuyen_lop WHERE id = ?').get(lenhId) as { nx: string | null }).nx, nx);
+    chotPhieu(p, [{ l, nx, q, cung }], mocNghiepVu());
+  });
 }
 
 /** TRONG tx: chốt các phiếu CÙNG lớp nguồn (đã kiểm quyền, nhận xét) — dùng chung cho một HV và cả nhóm (N577). Số câu không theo số HV. */
@@ -921,7 +928,7 @@ export function luuNhapNhanXet(p: Principal, lenhId: number, chu: unknown, vuaLu
   if (!qn.xacNhan) throw forbidden('Chỉ GVCN lớp nguồn xác nhận bàn giao (Head xác nhận được khi lớp không có GVCN hoặc đã quá hạn).');
   const nx = chuTuDo(chu, 'Nhận xét chung', TRAN_CHU_DAI);   // N138
   tx(() => {
-    if (vuaLuu !== undefined) giuChuMoi(vuaLuu, (db().prepare('SELECT nhan_xet_chung AS nx FROM lenh_chuyen_lop WHERE id = ?').get(lenhId) as { nx: string | null }).nx);
+    if (vuaLuu !== undefined) giuChuMoi(vuaLuu, (db().prepare('SELECT nhan_xet_chung AS nx FROM lenh_chuyen_lop WHERE id = ?').get(lenhId) as { nx: string | null }).nx, nx);
     if (!db().prepare('UPDATE lenh_chuyen_lop SET nhan_xet_chung = ? WHERE id = ? AND xac_nhan_luc IS NULL').run(nx, lenhId).changes) throw badRequest('Phiếu đã xác nhận — dùng Sửa.');
   });
 }
@@ -941,7 +948,7 @@ export function suaBanGiao(p: Principal, lenhId: number, nhanXetChung: string, v
   if (!cung?.gvcn && nx.length < NHAN_XET_TOI_THIEU) throw loi(400, 'Nhận xét chung cần ít nhất {NHAN_XET_TOI_THIEU} ký tự.', { NHAN_XET_TOI_THIEU });
   tx(() => {
     const conn = db();
-    if (vuaLuu !== undefined) giuChuMoi(vuaLuu, (conn.prepare('SELECT nhan_xet_chung AS nx FROM lenh_chuyen_lop WHERE id = ?').get(lenhId) as { nx: string | null }).nx);
+    if (vuaLuu !== undefined) giuChuMoi(vuaLuu, (conn.prepare('SELECT nhan_xet_chung AS nx FROM lenh_chuyen_lop WHERE id = ?').get(lenhId) as { nx: string | null }).nx, nx);
     const tuDien = tuDienTheoLo({ id: l.lop_nguon_id, ct: l.ct }, [l]).get(l.id)!;
     conn.prepare('UPDATE lenh_chuyen_lop SET nhan_xet_chung = ?, tu_dien = ?, sua_luc = ? WHERE id = ?')
       .run(nx || null, JSON.stringify({ tuDien, gvbmChuaBanGiao: chuaBanGiaoCua(l, cung), ...giuXacNhanCu(l.tu_dien) }), mocNghiepVu(), lenhId);

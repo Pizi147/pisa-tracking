@@ -491,13 +491,13 @@ export async function runPrLt2aTests(t: YThucTestKit) {
     assert(!/SOS/.test(JSON.stringify(ca)), 'không chữ SOS');
   });
 
-  check('LT2a (9) · Ghim Hành trình lớp thường: "Progress · 2/4 môn đạt", "Final · 64%" — không SOS; ghim FT (MT) vẫn "SOS n"', () => {
+  check('LT2a (9) · Ghim Hành trình lớp thường: "Progress · 2/4 môn đạt", "Final · 64%" — không SOS; ghim FT (MT) vẫn ghi mức "S n"', () => {
     const g = (o: any) => d.nhanGhim({ cheDo: 'ratio', attemptNo: 1, kind: 'progress', overall: null, sosLevel: 2, soDat: 2, soYeuCau: 4, soCoDiem: 4, ...o });
     const gk = g({}), ck = g({ kind: 'final', sosLevel: 1, soDat: 3, tyLe: 0.64 }), dat = g({ sosLevel: 0, soDat: 4 });
     assert(gk.chu === 'Progress · 2/4 môn đạt' && ck.chu === 'Final · 64\u00a0%' && dat.chu === 'Progress · 4/4 môn đạt', `${gk.chu} | ${ck.chu} | ${dat.chu}`);
     assert(!/SOS/.test(JSON.stringify([gk, ck, dat])), 'không chữ SOS');
     const ft = d.nhanGhim({ cheDo: 'ielts', attemptNo: 2, kind: 'mock', overall: 5.5, sosLevel: 2, soDat: null, soYeuCau: 4, soCoDiem: 4 });
-    assert(/SOS 2/.test(ft.chu), ft.chu);
+    assert(/ · S2$/.test(ft.chu), ft.chu);
   });
 
   check('LT2a (9) · Tổng hợp Test khung thường (PR-Pb2-a): Progress Test theo môn "Đạt hết / 1 môn trượt / ≥ 2 môn trượt", không chữ SOS; khung FT vẫn "SOS 1..3"', () => {

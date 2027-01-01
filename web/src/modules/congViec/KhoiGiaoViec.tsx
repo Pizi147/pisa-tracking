@@ -131,7 +131,7 @@ export const thaoTacChung: ThaoTacKhoi = {
   suaChu: (g, khoi, noiDung, noiDungCu) => api.put<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/chu`, { khoi, noiDung, noiDungCu, ...(khoi === 'mo_ta' && g.lanMoTa ? { lan: g.lanMoTa } : {}) }),
 };
 /** CV-M2b · N219 A5 Q4 (`them.cung`: việc Trao đổi với PH khác của cùng em xong / mở lại cùng lần bấm). */
-export async function hoanThanhGv(g: KhoiGv, xong: boolean, them: { cung?: readonly number[]; nhanh?: true; /** Hoàn tác Mở lại: ngày báo cũ (vắng = hôm nay). */ ngay?: string } = {}): Promise<KhoiGv> {
+export async function hoanThanhGv(g: KhoiGv, xong: boolean, them: { cung?: readonly number[]; nhanh?: true } = {}): Promise<KhoiGv> {
   const { lichSuMoi, ...d } = await api.post<Pick<KhoiGv, 'mo' | 'hoanThanh' | 'ketQua' | 'conMo'> & Partial<KhoiGv> & { lichSuMoi?: KhoiGv['lichSu'] }>(`${duongGiaoViec(g.loai, g.id)}/hoan-thanh`, { xong, ...them });
   /* N284 ①: ghép MỌI cờ máy chủ trả (quyền thêm việc con, xoá, khẩn… đổi theo trạng thái) — panel đúng ngay, không tải lại. Mở lại: hạn đã qua → máy chủ dời hôm nay + 3, trả hạn mới. */
   return { ...g, ...d, lichSu: [...g.lichSu, ...(lichSuMoi ?? [])] };
