@@ -128,7 +128,7 @@ export async function runHocVienLopTests(t: YThucTestKit) {
     const k = d.ketQuaGanNhat(th);
     eq(k, { chinh: '3/4 môn đạt', lech: null, dat: false, sos: null, dong1: 'Progress Test', dong2: 'Không đạt: W' }, 'Đủ điểm (T58: lớp thường không SOS)');
     eq(d.ketQuaGanNhat({ ...th, attemptLabel: 'Final Test', scored: 2, failed: 0, sosLevel: null, failedSkills: [] }),
-      { chinh: '2/2 môn đạt', lech: null, dat: false, sos: null, dong1: 'Final Test · 2/4 môn có điểm', dong2: null }, 'Còn thiếu môn');
+      { chinh: '2/4 môn đạt', lech: null, dat: false, sos: null, dong1: 'Final Test · 2/4 môn có điểm', dong2: null }, 'Còn thiếu môn');
     eq(d.ketQuaGanNhat({ ...th, sosLevel: 0, failed: 0, failedSkills: [] }).dat, true, 'Đạt đủ bốn môn');
     assert(!/kỳ vọng|MT\d|Overall|Normal|SOS|…/.test(JSON.stringify(k)), `Chữ FT / SOS / "…" lọt vào lớp thường: ${JSON.stringify(k)}`);
   });

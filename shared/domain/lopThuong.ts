@@ -60,7 +60,7 @@ export function tenBaiThuong(
 }
 
 /**
- * MỘT chữ kết quả lớp thường cho mọi nơi (T58): Giữa khoá `2/4 môn đạt` + phu `Không đạt: G+V P`; Pre FOU và đủ môn có `pct` (% tổng).
+ * MỘT chữ kết quả lớp thường cho mọi nơi (T58): Giữa khoá `2/4 môn đạt`, đếm trên đủ số môn phải thi kể cả khi chưa chấm đủ (N601), + phu `Không đạt: G+V P`; Pre FOU và đủ môn có `pct` (% tổng).
  * KHÔNG bao giờ có chữ "SOS". LT2b thêm hướng Cuối khoá SAU chữ này.
  */
 export function nhanKetQuaThuong(r: {
@@ -81,7 +81,7 @@ export function nhanKetQuaThuong(r: {
   const truot = r.failedSkills.length;
   const thieu = r.scored < r.required;
   const chinh = r.kind === 'final' && pct ? pct
-    : t('{x}/{scored} môn đạt', { x: r.scored - truot, scored: r.scored });
+    : t('{dat}/{tong} môn đạt', { dat: r.scored - truot, tong: r.required });
   return {
     chinh, pct,
     phu: truot ? t('Không đạt: {x}', { x: r.failedSkills.map((s) => tenMonNgan(r.ct, s)).join(' ') }) : null,

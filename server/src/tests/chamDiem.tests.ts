@@ -79,7 +79,12 @@ export async function runChamDiemTests(t: YThucTestKit) {
 
   check('PR-Rc1 · Q9 Kết quả lớp thường: thiếu điểm KHÁC chưa đạt', () => {
     const eq = (got: any, want: string, m: string) => assert(got === want, `${m}: "${got}" ≠ "${want}"`);
-    eq(d.ketQuaThuong({ dat: 2, daCham: 2, tong: 4, thieu: ['W', 'S'] }).chinh, '2/2 môn đạt', 'Mới chấm hai môn');
+    eq(d.ketQuaThuong({ dat: 2, daCham: 2, tong: 4, thieu: ['W', 'S'] }).chinh, '2/4 môn đạt', 'Mới chấm hai môn (N601: đủ số môn)');
+    /* N601: lưới, trang lượt, hồ sơ HV, hồ sơ lớp, báo PH, tiến độ: cùng HV chấm 3 trong 4 môn, 1 môn trượt thì cùng một số. */
+    const mot = [d.ketQuaThuong({ dat: 2, daCham: 3, tong: 4, thieu: ['S'] }).chinh, d.nhanKetQuaThuong({ kind: 'progress', ct: 'BE', scored: 3, required: 4, failedSkills: ['reading'], tyLeTong: null, khongChiaMon: false }).chinh,
+      d.ketQuaGanNhat({ mode: 'ratio', attemptLabel: 'Progress Test', attemptKind: 'progress', sosLevel: 1, provisional: true, scored: 3, required: 4, failed: 1, overall: null, expectation: null, belowSkills: [], failedSkills: [{ skill: 'reading' }] }).chinh,
+      d.attemptProgressView({ scored: 3, required: 4, passed: null, sos: 1, cheDo: 'ratio' }).text.split(' · ')[0]];
+    eq([...new Set(mot)].join(' | '), '2/4 môn đạt', 'mọi nơi một số');
     eq(d.ketQuaThuong({ dat: 2, daCham: 2, tong: 4, thieu: ['W', 'S'] }).phu, 'còn W, S chưa chấm', 'Dòng phụ gọi tên môn');
     eq(d.ketQuaThuong({ dat: 3, daCham: 4, tong: 4, thieu: [] }).chinh, '3/4 môn đạt', 'Đủ điểm thì bỏ chữ "đã chấm"');
     /* PANEL-GON (#2072): nhãn Kết quả một dòng trong panel — ✗ chỉ khi đủ điểm mà trượt. */

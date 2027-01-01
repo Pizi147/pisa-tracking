@@ -367,7 +367,7 @@ export async function runPrHk2Tests(t: YThucTestKit) {
   check('C25 · U12: "(đã chấm)" bỏ khỏi lopThuong.ts và chamDiem.ts; "Không đạt: …" của bài chấm dở màu text-soon', () => {
     assert(!/\(đã chấm\)/.test(doc('shared/domain/lopThuong.ts')) && !/\(đã chấm\)/.test(doc('shared/domain/chamDiem.ts')), 'còn "(đã chấm)"');
     const kq = d.nhanKetQuaThuong({ kind: 'progress', ct: 'MB', scored: 2, required: 4, failedSkills: ['reading'], tyLeTong: null, khongChiaMon: false });
-    assert(kq.chinh === '1/2 môn đạt' && /^Không đạt: /.test(kq.phu), JSON.stringify(kq));
+    assert(kq.chinh === '1/4 môn đạt' && /^Không đạt: /.test(kq.phu), JSON.stringify(kq));
     const chuaXong = /Chờ \{n\} môn[^]*?<\/>/.exec(doc('web/src/modules/students/StudentDetailPage.tsx'))?.[0] ?? '';
     assert(/text-soon/.test(chuaXong) && !/text-slate-400/.test(chuaXong), 'dòng "Không đạt" của bài chấm dở chưa text-soon');
   });

@@ -887,7 +887,7 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, coO, onRe
 }
 
 /**
- * KẾT QUẢ CỦA MỘT DÒNG, từ `ketQuaThuong` (Q9 — "2/2 môn đạt" trên số môn đã chấm, thiếu điểm KHÁC chưa đạt).
+ * KẾT QUẢ CỦA MỘT DÒNG, từ `ketQuaThuong` (Q9, N601 — "2/4 môn đạt" trên đủ số môn phải thi, thiếu điểm KHÁC chưa đạt).
  *
  * `luoi` (Đợt 78e, N597): ô cuối của lưới, trang Test và panel việc như nhau — MỘT viên: "2/3 môn đạt", Final và Pre FOU là % tổng, chưa chấm "–". Chưa đủ môn
  * thì vẫn đếm trên đủ số môn phải thi, trừ môn đã huỷ (N599), chữ mờ; đủ môn thì xanh khi đạt hết, đỏ khi không môn nào đạt và có môn dưới "Học lại dưới", còn lại màu thường. Mọi ý khác (Case, dời tuần, đã huỷ,
@@ -950,8 +950,7 @@ export function KetQua({ row, sheet, tuan = mondayOfDate(sheet.today), anTyLe = 
   if (luoi) {
     const huyHet = r.required === 0 && !!r.daHuy?.length;
     const phanTram = (row.kind === 'final' || khongChiaMon) && !khongXet;
-    const soMon = khongXet || phanTram || r.scored === 0 ? kq.chinh : t('{dat}/{tong} môn đạt', { dat, tong: r.required });   // N599: viên và rê chuột một số
-    const tieuDe = [row.chip ? dich(row.chip.chu) : soMon, phu?.title, chiTiet, ...row.cases.map((c) => `Case ${du(c.skill)} · ${dich(caseStatusLabel(c.status))}`)].filter(Boolean).join(' · ');
+    const tieuDe = [row.chip ? dich(row.chip.chu) : kq.chinh, phu?.title, chiTiet, ...row.cases.map((c) => `Case ${du(c.skill)} · ${dich(caseStatusLabel(c.status))}`)].filter(Boolean).join(' · ');
     if (!row.chip && (r.scored === 0 || (phanTram && r.tyLeTong == null))) return <span className="kq-mot-dong o-chu" title={tieuDe}>{huyHet ? t('Đã huỷ') : O_TRONG}</span>;
     const keoLai = r.skills.some((s) => s.score !== null && mucCua(row, s.ratio) === 'late');
     const muc = row.chip ? (row.chip.dat ? 'ok' : 'danger') : khongXet ? 'muted' : !r.complete ? 'cho'
@@ -960,7 +959,7 @@ export function KetQua({ row, sheet, tuan = mondayOfDate(sheet.today), anTyLe = 
     return (
       <span className="kq-mot-dong inline-flex items-center" title={tieuDe}>
         <span aria-hidden className="kq-ngan font-semibold">{nhan === 'dat' ? '✓' : nhan === 'truot' ? '✗' : ''}</span>
-        <span className={`kq-day kq-vien ${CHIP_TRON}`} data-muc={muc}>{row.chip ? dich(row.chip.chu) : phanTram ? chuPhanTram(r.tyLeTong! * 100) : soMon}</span>
+        <span className={`kq-day kq-vien ${CHIP_TRON}`} data-muc={muc}>{row.chip ? dich(row.chip.chu) : phanTram ? chuPhanTram(r.tyLeTong! * 100) : kq.chinh}</span>
       </span>
     );
   }

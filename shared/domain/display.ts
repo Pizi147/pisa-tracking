@@ -247,16 +247,16 @@ export function attemptProgressView(i: AttemptProgressInput): AttemptProgressVie
       /* Số tạm KHÔNG được nói như số cuối: mới chấm một phần, mức SOS còn có thể đổi khi đủ điểm. PR-N1 A2: chữ "tạm thời"
          nằm NGAY trong câu (không chỉ tooltip) + màu của mức SOS với viền nét đứt ở `KetQuaDot`. */
       const tam = { tamThoi: true, title: t('Tạm thời: {scored}/{required} {donVi} có điểm', { scored, required, donVi }) };
-      if (ratio) return { ...incomplete(t('{dat}/{scored} {donVi} đạt · tạm thời', { dat: scored - sos, scored, donVi }), 'danger'), ...tam };
+      if (ratio) return { ...incomplete(t('{dat}/{required} {donVi} đạt · tạm thời', { dat: scored - sos, required, donVi }), 'danger'), ...tam };
       return { ...incomplete(t('SOS {sos} tạm thời · {scored}/{required} {donVi}', { sos, scored, required, donVi }), 'danger'), ...tam };
     }
     if (sos === 0) {
       return incomplete(ratio
-        ? t('{scored}/{scored} {donVi} đạt · còn {con} {donVi}', { scored, con: required - scored, donVi })
+        ? t('{scored}/{required} {donVi} đạt · còn {con} {donVi}', { scored, required, con: required - scored, donVi })
         : t('Các {donVi} đã chấm đều đạt · còn thiếu {con}', { donVi, con: required - scored }), 'muted');
     }
     return incomplete(ratio
-      ? t('{scored}/{scored} {donVi} đạt · còn {con} {donVi}', { scored, con: required - scored, donVi })
+      ? t('{scored}/{required} {donVi} đạt · còn {con} {donVi}', { scored, required, con: required - scored, donVi })
       : t('{scored}/{required} {donVi} có điểm', { scored, required, donVi }), 'muted');
   }
 

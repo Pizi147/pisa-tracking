@@ -61,7 +61,7 @@ export function mocDuong(cy: LoTrinhMoc, attempts: readonly LuotMoc[], homNay: s
     const coDiem = v != null || (hocLai && co.length > 0);
     return { khoa: `mt${a.id}`, loai: 'mt', v, ten, nhan: ten, gon: cy.ratio ? ten : String(a.attemptNo), tuan: tuanLich(a.weekStart!, homNay), iso: a.weekStart!, so: cy.ratio ? undefined : a.attemptNo, id: a.id,
       kyVong: a.expectation, du: thieu, muc: cy.ratio && !thieu ? mucDiemThuong(v, a.nguongDat, a.mocNguong) : null, rieng: hocLai && co.length ? co : undefined,
-      cho: coDiem ? null : a.vangKn?.length ? t('Vắng') : a.weekStart! < nay ? t('Chưa có điểm') : null };
+      cho: coDiem ? null : a.vangKn?.length ? t('Vắng') : a.weekStart! < nay ? (cy.ratio && a.scored ? t('Chưa đủ điểm') : t('Chưa có điểm')) : null };
   });
   const thi = (th: ThiThatD, iso: string, khoa: string): Moc => {
     const co = (['l', 'r', 'w', 's'] as const).filter((k) => th.diem[k] != null).length;

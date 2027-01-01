@@ -1,6 +1,6 @@
 import { chuKhung } from '../worklist/khungViec.ts';
 import { db } from '../db.ts';
-import { ngayNgan, O_TRONG, CHU_DA_XONG, CHU_THEM_PA, TEN_GAN_TVV, HAN_GAN_NGAY, PERMISSIONS, hanBanGiao, kyGhiKetQua, nhanLoaiXuLy, toiKyGhi, tenMon, type DaiHocVien, nhanBaiThuong } from '../../../shared/domain/index.ts';
+import { ngayNgan, O_TRONG, CHU_DA_XONG, CHU_THEM_PA, TEN_GAN_TVV, HAN_GAN_NGAY, PERMISSIONS, hanBanGiao, kyGhiKetQua, nhanLoaiXuLy, toiKyGhi, kyHieuCham, tenMon, type DaiHocVien, nhanBaiThuong } from '../../../shared/domain/index.ts';
 import { activeAt, bangLop, boVaiCx, can, coVaiCx, isCoreTeacherOf, lopCnHet30, type Principal } from '../permissions.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
 import { gioHanLo } from '../worklist/hanGio.ts';
@@ -393,9 +393,10 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
     const id = nguoiId === -1 ? gvcnId : nguoiId === -2 ? gvcnId ?? p.userId : nguoiId;
     const quaHanNgay = quaHanBaoPh(x.han, today, tamDung) ? diffDays(today, x.han!) : null;
     const cuaBan = cuaBanTheoVai ?? (x.loai !== 'cho-duyet' && !!id && id === p.userId);
+    const kn = x.goc && !x.goc.kyNang ? kyHieuCham(n.chuongTrinh, ...(x.goc.kns ?? (x.kyNang ? [x.kyNang] : []))) : [];   // Đợt 83: ô kỹ năng theo chương trình như trang Công việc (FOU: G+V, P)
     const tang = cuaBan ? 'ban' : tangCua(x, id ?? null), vt = !cuaBan && id ? vaiTang(tang, id) : undefined;
     return {
-      ...x, ...(gio ? { gio } : {}), ...(vt ? { vaiTang: vt } : {}), quaHanNgay, gap: tamDung ? 'chua' : gapCua(x.han, today, quaHan), tone: quaHanNgay !== null || quaHan ? 'danger' : x.tone,
+      ...x, ...(kn.length ? { goc: { ...x.goc, kyNang: kn } } : {}), ...(gio ? { gio } : {}), ...(vt ? { vaiTang: vt } : {}), quaHanNgay, gap: tamDung ? 'chua' : gapCua(x.han, today, quaHan), tone: quaHanNgay !== null || quaHan ? 'danger' : x.tone,
       nguoi: id ? { id, ten: nguoi.get(id)?.ten ?? O_TRONG, vai: vaiCua(id, x.kyNang) } : { id: null, ten: vaiChu ?? 'Chưa có người phụ trách', vai: null },
       cuaBan, tang,
     };

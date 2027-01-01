@@ -111,8 +111,8 @@ export function nhanKetQuaLuoi(i: { daCham: number; du: boolean; dat: boolean })
 }
 
 /**
- * CÂU KẾT QUẢ CỦA MỘT DÒNG LỚP THƯỜNG. Thiếu điểm KHÁC chưa đạt (spec §3.5): môn chưa chấm không bị đếm thành môn
- * trượt, nên khi chưa đủ điểm thì nói rõ "trên số môn ĐÃ CHẤM".
+ * CÂU KẾT QUẢ CỦA MỘT DÒNG LỚP THƯỜNG, đếm trên đủ số môn phải thi (N599, N601). Thiếu điểm KHÁC chưa đạt (spec §3.5): môn chưa chấm
+ * gọi tên ở dòng phụ, không tính là trượt.
  */
 export function ketQuaThuong(i: { dat: number; daCham: number; tong: number; thieu: string[]; tyLe?: number | null; khongChiaMon?: boolean }): {
   chinh: string; phu: string | null;
@@ -122,7 +122,7 @@ export function ketQuaThuong(i: { dat: number; daCham: number; tong: number; thi
   if (i.daCham === 0) return { chinh: O_TRONG, phu: null };   // N431 A4: chưa có điểm → gạch mờ
   const du = i.daCham >= i.tong;
   return {
-    chinh: du ? t('{dat}/{tong} môn đạt', { dat: i.dat, tong: i.tong }) : t('{dat}/{daCham} môn đạt', { dat: i.dat, daCham: i.daCham }),
+    chinh: t('{dat}/{tong} môn đạt', { dat: i.dat, tong: i.tong }),
     phu: du || !i.thieu.length ? null : t('còn {x} chưa chấm', { x: i.thieu.join(', ') }),
   };
 }
