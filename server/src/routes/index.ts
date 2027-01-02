@@ -162,6 +162,7 @@ import * as cauHinhSvc from '../platform/cauHinh.ts';
 import * as moSuaLichTestSvc from '../platform/moSuaLichTest.ts';
 import * as mgmtSvc from '../worklist/mgmttasks.ts';
 import { viecChinhVuaSinh } from '../worklist/tuyenChinh.ts';
+import { moTaChinhChuyenLop } from '../worklist/moTaChinh.ts';
 import * as highlightSvc from '../worklist/highlights.ts';
 import * as tongQuanSvc from '../worklist/tongQuan.ts';
 import * as bangSvc from '../worklist/bangChiNhanh.ts';
@@ -2109,7 +2110,8 @@ api.get('/y-thuc/bao-ph-lo', requireAuth, wrap((req) => {
   /* N237 ④: Trao đổi với PH nguồn SOS hệ thống sinh — người không duyệt được gửi Đề nghị bỏ. Thẻ chờ: +1 câu khi lô có em nguồn Phối hợp (theo LOẠI nguồn như các câu khác); người duyệt được (Head, QT) không tốn câu này — TUYEN-2. */
   const deNghi = new Set(duoc.filter((r) => r.trang_thai === 'mo' && ghi(r) && baoPhSvc.phaiDeNghiBo(p, { ...r, phoi_hop_id: r.ph })).map((r) => r.id as number));
   const choDn = phoiHopSvc.deNghiBoCua(duoc.filter((r) => r.trang_thai === 'mo' && r.ph != null && ghi(r) && !can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: r.student_id })).map((r) => r.ph as number));
-  return Object.fromEntries(duoc.map((r) => {
+  const moTaChinh = moTaChinhChuyenLop(p, duoc.filter((r) => r.lenh != null).map((r) => r.lenh!));   // N623: dòng gập của lô nhiều HV, tự lọc người không mở được việc chính
+  return Object.fromEntries(duoc.map((r, i) => {
     const l = r.lenh != null ? cl[r.lenh] : undefined;
     const f = l?.finalId != null ? fin.get(l.finalId) : undefined;
     const moTa = l ? {
@@ -2131,6 +2133,7 @@ api.get('/y-thuc/bao-ph-lo', requireAuth, wrap((req) => {
       /* [XM-1] đầu lô đổi người / hạn cho mọi em chưa xong — giá trị đang thấy của TỪNG em (so-và-đổi). */ ptCu: r.phu_trach_id ?? null, hanChon: r.han_chon ?? null,
       ...(l ? { lopCu: l.lopCu, lopMoi: l.lopMoi, tuan: l.tuan, ngayVao: l.ngayVao, tvv: l.tvv } : {}),
       ...(deNghi.has(r.id) ? { deNghi: r.ph, choDeNghi: choDn.get(r.ph) ?? null } : {}),
+      ...(i === 0 && moTaChinh.length ? { moTaChinh } : {}),
     }];
   }));
 }));

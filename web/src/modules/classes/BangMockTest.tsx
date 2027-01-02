@@ -1,7 +1,6 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
-import { useSession } from '../../lib/session.tsx';
 import { fmtBand } from '../../lib/format.ts';
 import { Bang, OBang } from '../../ui/Bang.tsx';
 import { useXepCot } from '../../ui/xepCot.ts';
@@ -27,12 +26,11 @@ const O_CUA: Record<Cot, readonly O1[]> = { l: ['listening'], r: ['reading'], w:
 const TEN: Record<O1, string> = { listening: 'L', reading: 'R', writing1: 'W1', writing2: 'W2', speaking: 'S' };
 const GACH = <span className="text-faint">–</span>;
 
-/** Cột (khung v75): môn người xem dạy đứng trước. `rong` = bề ngang ít nhất, vừa khung 918 cạnh cột Công việc ở 1280; phần dư chia theo tỉ lệ. */
-const cotCua = (cuaToi: ReadonlySet<Cot>): DinhNghiaCot[] => [
+/** Cột (khung v75): kỹ năng luôn L, R, W, S với mọi người xem (N622). `rong` = bề ngang ít nhất, vừa khung 918 cạnh cột Công việc ở 1280; phần dư chia theo tỉ lệ. */
+const COT: DinhNghiaCot[] = [
   { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: 186 },
   { key: 'mt', nhan: t('MT gần nhất'), kieu: 'chu', rong: 98 },
-  ...(['l', 'r', 'w', 's'] as const).map((k) => ({ key: k, nhan: k.toUpperCase(), kieu: 'diem' as const, rong: k === 'w' ? 162 : k === 's' ? 76 : 72, ...(k === 'w' ? { goiY: 'W = (W1 + 2 × W2) / 3' } : {}) }))
-    .sort((a, b) => Number(cuaToi.has(b.key)) - Number(cuaToi.has(a.key))),
+  ...(['l', 'r', 'w', 's'] as const).map((k) => ({ key: k, nhan: k.toUpperCase(), kieu: 'diem' as const, rong: k === 'w' ? 162 : k === 's' ? 76 : 72, ...(k === 'w' ? { goiY: 'W = (W1 + 2 × W2) / 3' } : {}) })),
   { key: 'ovr', nhan: 'Overall', kieu: 'diem', rong: 72 }, { key: 'kv', nhan: t('Kỳ vọng'), kieu: 'so', rong: 68 }, { key: 'kq', nhan: t('Kết quả'), kieu: 'chu', rong: 112 },
 ];
 
@@ -43,7 +41,6 @@ const cotCua = (cuaToi: ReadonlySet<Cot>): DinhNghiaCot[] => [
  */
 export function BangMockTest({ lop, cachXem, daKetThuc }: { lop: HoSoLop; cachXem?: ReactNode; daKetThuc: boolean }) {
   const { homNay } = useNgayNghiepVu();
-  const { session } = useSession();
   const roster = useApi<Hang[]>(`/classes/${lop.id}/roster`, [lop.id]);
   const cu = useApi<(Hang & HvCu)[]>(daKetThuc ? null : `/classes/${lop.id}/hv-cu`, [lop.id]);
   const loc = useLocLop(roster.data, daKetThuc, !!lop.viewer.coThieuDiem);
@@ -53,7 +50,6 @@ export function BangMockTest({ lop, cachXem, daKetThuc }: { lop: HoSoLop; cachXe
   if (roster.error) return <ErrorState message={roster.error.message} hint={roster.error.hint} status={roster.error.status} onRetry={roster.reload} />;
   if (!roster.data) return <div className="card p-4"><Skeleton rows={6} /></div>;
 
-  const toi = session?.user?.id, cot = cotCua(new Set((Object.keys(O_CUA) as Cot[]).filter((k) => lop.skillTeachers.some((g) => g.id === toi && O_CUA[k].some((o) => o === g.skill)))));
   const gvCua = (x: Mt, o: O1) => (o === 'speaking' ? x.gvS : lop.skillTeachers.find((g) => g.skill === o)?.name) ?? null;
   const tuanNay = mondayOfDate(homNay);
   const mts = new Map([...loc.tatCa, ...(cu.data ?? [])].map((r) => [r.id, mtCuaBang(r.timeline as (Mt & { weekStart: string | null; cho: string[] })[], tuanNay)]));
@@ -118,7 +114,7 @@ export function BangMockTest({ lop, cachXem, daKetThuc }: { lop: HoSoLop; cachXe
       case 'l': case 'r': case 's': return o(r, x, O_CUA[c.key][0]) ?? GACH;
       case 'ovr': {
         const tam = x.overall == null && !x.khongDuBoMon ? overallTam({ ...x.bands, writing: x.writing }) : null;   // N539 ㉔
-        return x.overall != null ? diem(x.overall, x) : tam ? <><span className="tabular-nums">{fmtBand(tam.v)}</span><small>{t('{du} kỹ năng', { du: tam.du })}</small></>
+        return x.overall != null ? diem(x.overall, x) : tam ? <><span className="tabular-nums">{fmtBand(tam.v)}</span><small>{t('{du} kỹ năng', { du: tam.du }).replace('kỹ năng', 'kỹ\u00a0năng')}</small></>
           : x.khongDuBoMon && x.scoredRequired === x.requiredCount ? <small>{t('Không đủ bộ môn')}</small> : GACH;
       }
       case 'kv': return <><span className="tabular-nums">{x.expectation != null ? fmtBand(x.expectation) : '–'}</span>{lech(x)}</>;
@@ -143,9 +139,9 @@ export function BangMockTest({ lop, cachXem, daKetThuc }: { lop: HoSoLop; cachXe
     return (
       <Fragment key={r.id}>
         <tr className={`${truoc.length ? 'cursor-pointer' : ''} ${r.status !== 'active' ? 'row-muted' : ''}`} onClick={truoc.length ? bamHang(() => bat(r)) : undefined}>
-          {cot.map((c) => <OBang key={c.key} c={c}>{c.key === 'ten' ? <TenEm s={r} mo={mo} onMo={truoc.length ? () => bat(r) : undefined} ds={ngCanh} /> : oCua(r, nay, c)}</OBang>)}
+          {COT.map((c) => <OBang key={c.key} c={c}>{c.key === 'ten' ? <TenEm s={r} mo={mo} onMo={truoc.length ? () => bat(r) : undefined} ds={ngCanh} /> : oCua(r, nay, c)}</OBang>)}
         </tr>
-        {mo && truoc.map((x, i) => <tr key={x.id} id={i ? undefined : `mo-${r.id}`} className="mt-cu">{cot.map((c) => <OBang key={c.key} c={c}>{c.key === 'ten' ? null : oCua(r, x, c, true)}</OBang>)}</tr>)}
+        {mo && truoc.map((x, i) => <tr key={x.id} id={i ? undefined : `mo-${r.id}`} className="mt-cu">{COT.map((c) => <OBang key={c.key} c={c}>{c.key === 'ten' ? null : oCua(r, x, c, true)}</OBang>)}</tr>)}
       </Fragment>
     );
   };
@@ -153,8 +149,8 @@ export function BangMockTest({ lop, cachXem, daKetThuc }: { lop: HoSoLop; cachXe
   return (
     <KhungGiuHop><section className="card bang-mt overflow-clip">
       <HangLocLop loc={loc} cachXem={cachXem} onDoi={() => setDoi(new Set())} />
-      <Bang deu ten={t('Mock Test lớp {lop}', { lop: lop.code })} cot={cot} hang={ds} khoa={(r) => r.id} xep={xep} hangRieng={hangCua} khung={false} dinh the375={false}
-        cuoi={hvCu.length > 0 && <NhomHvCu ds={hvCu} soCot={cot.length} nguCanh={ngCanh} o={(r) => cot.slice(1).map((c) => <OBang key={c.key} c={c}>{oCua(r, mts.get(r.id)!.nay, c)}</OBang>)} />}
+      <Bang deu ten={t('Mock Test lớp {lop}', { lop: lop.code })} cot={COT} hang={ds} khoa={(r) => r.id} xep={xep} hangRieng={hangCua} khung={false} dinh the375={false}
+        cuoi={hvCu.length > 0 && <NhomHvCu ds={hvCu} soCot={COT.length} nguCanh={ngCanh} o={(r) => COT.slice(1).map((c) => <OBang key={c.key} c={c}>{oCua(r, mts.get(r.id)!.nay, c)}</OBang>)} />}
         rong={{ tieuDe: loc.tat ? t('Lớp chưa có học viên') : t('Không có học viên nào'), nut: loc.tat ? undefined : nutTatCa(loc) }} />
     </section></KhungGiuHop>
   );

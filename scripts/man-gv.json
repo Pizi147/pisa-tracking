@@ -121,6 +121,7 @@
  "web/src/modules/congViec/TinLop.tsx",
  "web/src/modules/congViec/ViecKhacHv.tsx",
  "web/src/modules/congViec/chamSpeakingChung.ts",
+ "web/src/modules/congViec/chuyenLopNhieu.ts",
  "web/src/modules/congViec/dauPanelViec.tsx",
  "web/src/modules/congViec/gioVn.ts",
  "web/src/modules/congViec/hoanThanhBuoc.tsx",

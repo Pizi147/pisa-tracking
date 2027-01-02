@@ -12,7 +12,8 @@ import { BUOC_CL, ngayNgan, TEN_GAN_TVV, tenBuocTuyen, TRAN_CHU_DAI } from '@sha
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
-import { BaoDoiViec, lamMoiGiaoViec, thaoTacChung, useGiaoViec, type KhoiGv, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
+import { BaoDoiViec, lamMoiGiaoViec, MoTaChinhGap, OChu, thaoTacChung, useGiaoViec, type KhoiGv, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
+import { cauChuyenLopNhieu, chuMoTaChinhLop } from './chuyenLopNhieu.ts';
 import { DauEmBaoPh, DauXong, chiXemAi, KHOA_BAO_PH, ThanEmBaoPh, useEmBaoPh, type DauLop, type EmBaoPh, type EmLo } from './KhoiEmBaoPh.tsx';
 
 import { ThanViec, chanViec } from './KhungViecChung.tsx';
@@ -191,7 +192,15 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
         onChon={(v) => setDoiChon((d) => ({ ...d, [c.viecId!]: v }))} />)}
     </ul>
   </div>;
-  const than = <ThanViec gv={gv} khongTuyen={!khung} anChu thaoTac={thaoTac} onDaDoi={reload} oHt={tien} rieng={hocVien}
+  /* N623: dòng gập đủ HV của lần chuyển, rồi Mô tả chỉ đếm HV (chỉ đọc). */
+  const chinh = lo && Object.values(lo).find((e) => e.moTaChinh)?.moTaChinh;
+  const cau = lo && cauChuyenLopNhieu(Object.values(lo), gv.g?.moTaTuDong);
+  const rieng = <>
+    {chinh && <MoTaChinhGap m={{ chu: chuMoTaChinhLop(chinh), tep: chinh.flatMap((m) => m.tep) }} />}
+    {cau && <OChu nhan={t('Mô tả')} chu={cau} suaDuoc={false} tran={TRAN_CHU_DAI} onLuu={async () => {}} onTaiLai={reload} />}
+    {hocVien}
+  </>;
+  const than = <ThanViec gv={gv} khongTuyen={!khung} anChu thaoTac={thaoTac} onDaDoi={reload} oHt={tien} rieng={rieng}
     sauHan={hanKhac ? <span className="text-[13px] text-dim">· {t('{n} HV khác', { n: hanKhac })}</span> : null} />;
   return (
     <KhungPanel hd="bao-ph" tieuDe={tieuDe} dau={dau} onDong={onDong}
@@ -203,7 +212,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
       <div className="pt-4">
         {/* PR-20b (N242): lô nhiều HV không có MỘT việc chính — khối dùng việc của HV đầu, không báo "Việc chính: SOS" (chữ thừa, không bấm được). */}
         {/* PR-28 [XM-A7] (L16): lô của khung Chuyển lớp — mọi HV chung một việc chính (khung) → giữ "‹ Quay lại việc chính"; lô khác giữ PR-20b (không nút). */}
-        {!gv.g ? hocVien : khung ? than : <BaoDuongCha.Provider value={null}>{than}</BaoDuongCha.Provider>}
+        {!gv.g ? rieng : khung ? than : <BaoDuongCha.Provider value={null}>{than}</BaoDuongCha.Provider>}
       </div>
     </KhungPanel>
   );

@@ -181,7 +181,7 @@ export async function runPrDot62gTests(t: any) {
       conn.prepare("UPDATE notifications SET read_at = '2026-01-01T00:00:00.000Z' WHERE dedup_key LIKE ?").run(`sos:${x.id}:%`);
       nhap(x.id, { listening: 5.5, reading: 5.5, writing1: 5.5, writing2: 5.5 });
       assert(kq(x.id).chot && dong(x.id).length === 1 && chonCua(x.id).status === 'pending', `chốt lại: ${JSON.stringify(dong(x.id).map((y) => [y.kind, y.status, y.remove_reason_code]))}`);
-      assert(d.ngayTheoGioVN(chonCua(x.id).created_at) === TODAY && viecChinh(x.id).han === d.hanPhoiHop('chon_buoc_sos', chonCua(x.id).created_at, null), `hạn: ${viecChinh(x.id).han}`);
+      assert(d.ngayTheoGioVN(chonCua(x.id).created_at) === TODAY && viecChinh(x.id).han === addDays(TODAY, 2), `hạn: ${viecChinh(x.id).han}`);
       assert(soCase(x.sid) === 1 && caseS(x.sid).chon_sos === 'cho', `Case: ${soCase(x.sid)} ${JSON.stringify(caseS(x.sid))}`);
       assert(tinChuaDoc(x.id, x.sid).some((n) => n.startsWith(`sos:${x.id}:`)), 'GVCN không có tin SOS mới');
       assert(viecSos(x.sid, x.id).length > 0, 'không ai có việc');

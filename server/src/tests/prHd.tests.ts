@@ -643,6 +643,10 @@ export async function runPrHdTests(t: any) {
     assert(hd.chenHan('{han:ghi_kq_pa}') === `${han.hanTai('ghi_kq_pa').kyTuan} tuần`, hd.chenHan('{han:ghi_kq_pa}'));
     assert(hd.chenHan('{han:khong_co} {han:cham_test.ngay}') === '{han:khong_co} {han:cham_test.ngay}', 'mã / trường lạ giữ nguyên cho HD-HAN bắt');
     assert(hd.chenHan('{hang:tinh_hinh} · {hang:khong_co}') === `${han.HAN_HANG.tinh_hinh} ngày · {hang:khong_co}`, 'mã chèn hằng ngoài cấu hình (15 mục 8.2)');
+    /* Đợt 90 (N625): số ngày ở thẻ Phối hợp SOS = hạn việc Chọn bước tính thật (việc sinh sau mốc). */
+    const sosMd: any = await import('../../../shared/domain/sos.ts'), { daysBetween }: any = await import('../../../shared/domain/display.ts');
+    const the = hd.HUONG_DAN.gv.lam.find((v: any) => v.id === 'phoi-hop-sos'), soNgay = daysBetween('2027-01-04', sosMd.hanPhoiHop('chon_buoc_sos', '2027-01-04T03:00:00.000Z'));
+    assert(soNgay === 2 && hd.chenHan(the.han).startsWith(`Chọn bước: ${soNgay} ngày sau chốt,`), `thẻ Phối hợp SOS: ${hd.chenHan(the.han)} · hạn thật ${soNgay} ngày`);
     const cua = hd.theCuaViec('gv', 'score', true);
     assert(cua?.the.id === 'nhap-diem' && cua.vai === 'gv', 'GV mở Nhập điểm → thẻ Nhập điểm của GV');
     assert(hd.theCuaViec('ql', 'score', false)?.vai === 'gv', 'QL mở việc Nhập điểm của GV → thẻ gốc của GV (dải làm thay)');

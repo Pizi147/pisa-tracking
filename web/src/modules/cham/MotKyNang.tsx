@@ -8,7 +8,7 @@
  * lưu bằng chính `useSaveScore` / `useLuuThuong`. Nên "-" = Vắng, ô đã có điểm sửa tại chỗ (lớp thường, NHAP-DIEM-b) / trong hộp (FT), "Lưu · em tiếp ›"
  * (FT) / Enter↓ (lớp thường) xuống em kế tiếp, Esc huỷ — y hệt trên máy tính.
  *
- * Kỹ năng mình được phân công đứng trước; kỹ năng khác vẫn chọn được để đối chiếu, nhưng ô chỉ đọc.
+ * Chip kỹ năng cùng một thứ tự với mọi người xem (N622), mở sẵn kỹ năng mình được phân công; kỹ năng khác vẫn chọn được để đối chiếu, nhưng ô chỉ đọc.
  */
 import { NgaySinh } from '../classes/TenEm.tsx';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -164,10 +164,7 @@ function MotKyNangFt({ data, onReload, kn, hv, hangMo, tuanDangXem, onHet, conNg
   conNgoai: number;
 }) {
   const minh = useMemo(() => new Set(data.editableSkills), [data.editableSkills]);
-  const dsKn = useMemo(
-    () => [...ENTRY_SKILLS.filter((k) => minh.has(k)), ...ENTRY_SKILLS.filter((k) => !minh.has(k))] as string[],
-    [minh],
-  );
+  const dsKn: string[] = [...ENTRY_SKILLS];
   /* CA3-9: 375 = 1440 — ô thi tuần khác tuần đang xem (`khacTuanFt`, như lưới) ghi mã tuần, không "Nhập", không đếm vào chip. */
   const khac = (c: Cell) => khacTuanFt(c, tuanDangXem);
   const tuanXem = tuanDangXem ?? data.period?.weekStart ?? null;
@@ -296,7 +293,7 @@ function MotKyNangThuong({ data, onReload, kn, hv, anNutTao, tuanDangXem }: {
 }) {
   const skills = data.programme.skills;
   const minh = (k: string) => data.editableSkills.includes(k) || data.rows.some((r) => lichCua(r, k)?.canEdit);
-  const dsKn = [...skills.filter(minh), ...skills.filter((k) => !minh(k))];
+  const dsKn = skills;
   const conTrong = (k: string) => data.rows.some((r) => oThuong(r, k, data.today, tuanDangXem).trong);
   const [chon, setChon] = useKyNangChon(dsKn, minh, conTrong, kn);
   const tongLop = useTongLop(data);

@@ -29,7 +29,6 @@ export const EN_DOT42B = {
   'Ý thức - Vi phạm': 'Conduct - Incidents',
   'Tình hình học tập - SOS': 'Learning status - SOS',
   'Đợt đầu': 'First time',
-  '{a} → {b} kỹ năng': '{a} → {b} skills',
   'So với đợt trước': 'Vs last SOS',
   'Từng SOS': 'Past SOS',
   'Overall lúc SOS → nay': 'Overall then → now',
