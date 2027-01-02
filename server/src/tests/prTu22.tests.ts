@@ -75,7 +75,7 @@ export async function runPrTu22Tests(t: any) {
 
   check('TU2-2 (3) · HV Tạm dừng / lộ trình có KQ thi thật (N46): PA rời paDangChay', () => thu(() => {
     const a = pa(), b = pa();
-    conn.prepare("UPDATE students SET status = 'paused' WHERE id = ?").run(a.sid);
+    conn.prepare("UPDATE students SET status = 'inactive' WHERE id = ?").run(a.sid);
     conn.prepare('UPDATE learning_cycles SET thi_that_khong_thi = 1 WHERE student_id = ?').run(b.sid);
     const ids = dangChay().map((r) => r.paId);
     assert(!ids.includes(a.ivId) && !ids.includes(b.ivId), `còn: ${ids.filter((x) => x === a.ivId || x === b.ivId)}`);

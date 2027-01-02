@@ -608,7 +608,7 @@ export async function runPrN434Tests(t: any) {
       choDuyet([kind]);
       const id = buoc(kind).id, cuHv = get('SELECT status FROM students WHERE id = ?', luot.student_id).status;
       goi(() => dongViecLuuTru(head.userId, luot.student_id, TODAY, 'luu_tru')); goi(() => yc.quetYeuCau(TODAY));
-      conn.prepare("UPDATE students SET status = 'paused' WHERE id = ?").run(luot.student_id);
+      conn.prepare("UPDATE students SET status = 'inactive' WHERE id = ?").run(luot.student_id);
       assert(ma(() => cb.moLaiBuoc(gv, id)) === 409 && buoc(kind).status === 'removed', `${kind}: HV đang Lưu trữ mà Khôi phục được`);
       conn.prepare('UPDATE students SET status = ? WHERE id = ?').run(cuHv, luot.student_id);
       assert(d.boTheoThe(buoc(kind).remove_reason_code, buoc(kind).remove_reason_text), `${kind}: web không hiện Khôi phục`);
