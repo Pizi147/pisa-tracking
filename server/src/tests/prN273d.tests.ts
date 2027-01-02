@@ -91,7 +91,7 @@ export async function runPrN273dTests(t: { check: any; assert: any; conn: any; P
     assert(c2?.a === P.coreTeacher.userId && c2.h === addDays(TODAY, 7), `việc con gộp theo việc chính: ${JSON.stringify(c2)}`);
     assert(ma(() => mt.createMgmtTask(P.mbManager, { title: 'Việc chính thiếu', cuaApi: true })) === 400, 'việc chính vẫn bắt người + hạn');
     const w = doc('web/src/modules/worklist/PanelViecNhap.tsx');
-    assert(/conLoi = \(c: Con\) => !c\.ten\.trim\(\)/.test(w) && /c\.nguoi \?\? v\.nguoi/.test(w) && /c\.han \|\| v\.han/.test(w), 'form giao: việc con không bắt người / hạn, hiện + gửi theo việc chính');
+    assert(/thieuCua = \(c: Con\) => !c\.ten\.trim\(\) \|\| \(conLap\(c\) && thieuHan\(c\)\)/.test(w) && /hanCua = \(c: Nhap\): HanNhap => c\.hanLap \?\? \(coLap \? v\.hanLap : null\)/.test(w) && /c\.nguoi \?\? v\.nguoi/.test(w) && /c\.han \|\| v\.han/.test(w), 'form giao: việc con không bắt người / hạn, hiện + gửi theo việc chính');
   }));
 
   check('N273 c16 · chữ "Bỏ hoàn thành" → "Mở lại" (tin + nút + toast)', thu(() => {

@@ -32,9 +32,9 @@ export function cacLan(l: LichLap, o: { tuNgay: string; sau?: string | null; boN
 }
 /** Lần kế ngay sau `lan`. */
 export const lanKe = (l: LichLap, lan: string): string | null => cacLan(l, { tuNgay: lan.slice(0, 10), boNgay: lan.slice(0, 10) })[0] ?? null;
-/** Lần GẦN NHẤT không muộn hơn `luc`, kể từ `tu` (một lần đã tới giờ): lỡ nhiều lần thì chỉ lấy lần cuối. */
-export function lanGanNhat(l: LichLap, tu: string, luc: string): string {
-  for (let i = 0, d = luc.slice(0, 10); i <= 32 && d > tu.slice(0, 10); i++, d = congNgay(d, -1)) if (trungLich(l, d) && `${d} ${l.gio}` <= luc) return `${d} ${l.gio}`;
+/** Lần GẦN NHẤT không muộn hơn `nay` (giờ Việt Nam), kể từ `tu` (một lần đã tới giờ): lỡ nhiều lần thì chỉ lấy lần cuối. */
+export function lanGanNhat(l: LichLap, tu: string, nay: string): string {
+  for (let i = 0, d = nay.slice(0, 10); i <= 32 && d > tu.slice(0, 10); i++, d = congNgay(d, -1)) if (trungLich(l, d) && `${d} ${l.gio}` <= nay) return `${d} ${l.gio}`;
   return tu;
 }
 

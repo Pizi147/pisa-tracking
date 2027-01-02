@@ -245,7 +245,7 @@ export async function runPrOv14cTests(t: YThucTestKit) {
     /* PR-05: URL đếm dựng ở `urlDemDuyet` (cùng phạm vi danh sách) — dò dòng gọi useApi của khối duyệt. */
     const dem = tab.split('\n').find((l) => l.includes('useApi<DemYeuCau>(') && l.includes('workApprove')) ?? '';
     assert(/xemMotGv/.test(dem), `vẫn đọc /yeu-cau/dem khi xem một GV: ${dem.trim()}`);
-    assert(/workApprove \|\| xemMotGv\) return ds/.test(tab), 'khối Chờ bạn duyệt vẫn hiện khi xem một GV');   // CV-1: ô Chờ duyệt cuối bảng nhóm
+    assert(/workApprove \|\| xemMotGv\) return \[\.\.\.ds, \.\.\.lap\];/.test(tab) && !/const lap = [^\n]*'duyet'/.test(tab), 'khối Chờ bạn duyệt vẫn hiện khi xem một GV');   // CV-1: ô Chờ duyệt cuối bảng nhóm
     assert(/const theId = [^\n]*!xemMotGv/.test(tab), 'panel duyệt (?the=) vẫn mở khi xem một GV');
     /* Việc Chấm Speaking của GV đang xem (OV14c-12) là dòng theo dõi — không nút động từ (brief 7). */
     /* UI-CV-V12 S5: nút một dòng — "Nhập điểm" (tên nhóm "Speaking chấm chéo" đã nói). */

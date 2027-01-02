@@ -55,6 +55,7 @@ export async function runPrDot98Tests(t: any) {
   const mg: any = await import('../worklist/mgmttasks.ts');
   const kl: any = await import('../worklist/khungLap.ts');
   const rac: any = await import('../platform/khoiPhucRac.ts');
+  const { donViec } = await import('../worklist/giaoViec.ts');
   const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const het = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const loi = (fn: () => unknown): { ma: number; chu: string } => { try { xoaNho(); fn(); return { ma: 200, chu: '' }; } catch (e: any) { return { ma: e?.status ?? 500, chu: String(e?.message) }; } finally { xoaNho(); } };
@@ -181,6 +182,11 @@ export async function runPrDot98Tests(t: any) {
     const gui = { title: 'Gửi lại', assigneeUserId: b.userId, due: addDays(TODAY, 10), idempotencyKey: 'khoa-98-lai', viecCon: [{ title: 'Lặp từ mai', lap: { ...ngayDay, batDau: addDays(TODAY, 1) }, han: { so: 1, dv: 'ngay' } }, { title: 'Thường' }] };
     const [l1, l2] = [mg.createMgmtTask(ql, gui), mg.createMgmtTask(ql, gui)];
     assert(l1.id === l2.id && l1.conMoi[0].viec === null && l1.conMoi[0].khungViec && l1.conMoi[1].viec && JSON.stringify(l1.conMoi) === JSON.stringify(l2.conMoi), `gửi lại cùng khoá: cùng chỗ cho từng việc con: ${JSON.stringify([l1.conMoi, l2.conMoi])}`);
+    /* Việc chính của máy bị gỡ hẳn: việc con tự lặp thôi bám id cũ (id dùng lại), việc con của việc khác không đổi. */
+    const [m1, m2] = [giao(ql, { assigneeUserId: b.userId }).khungMoi, giao(ql, { assigneeUserId: b.userId }).khungMoi];
+    conn.prepare("UPDATE khung_lap SET cha_loai = 'bao_ph', cha_id = id + 900000 WHERE id IN (?, ?)").run(m1, m2);
+    donViec('bao_ph', [m1 + 900000]);
+    bang([khung(m1).cha_id, khung(m2).cha_id], [0, m2 + 900000], 'gỡ việc chính thì chỉ khung của nó rời ra');
     sinh(luc(7));
     bang(conCua(cha.id).filter((x) => x.title === 'Báo cáo tuần').length, 2, 'tuần sau thêm một bản');
     sinh(luc(14));

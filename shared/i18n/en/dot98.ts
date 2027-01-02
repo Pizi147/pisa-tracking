@@ -31,6 +31,8 @@ export const EN_DOT98 = {
   'Không hiện việc mới. Tiếp tục thì chạy từ lần kế, không bù.': 'No new tasks show up. After resuming it runs from the next one, with no catch-up.',
   'Từ hai lần mỗi tuần: lần này phải xong trước lần kế.': 'Twice a week or more: each one must be done before the next.', 'Việc đã tạo vẫn còn. Lấy lại được trong 30 ngày.': 'Tasks already created stay. You can restore it within 30 days.',
   // câu máy chủ
+  'Việc lặp không gắn họp đơn vị hoặc Case.': 'A repeating task cannot be linked to a unit meeting or a Case.', 'Lịch lặp sửa ở việc lặp: bấm vào dòng Lặp lại.': 'The schedule is edited in the repeating task: click the Repeat row.',
+  'Muốn lặp lại việc này thì Nhân bản rồi chọn Lặp lại.': 'To repeat this task, duplicate it and pick Repeat.', 'Tạm dừng việc lặp': 'Pause repeating task', 'Tiếp tục việc lặp': 'Resume repeating task',
   'Chọn lịch lặp.': 'Pick a repeat schedule.', 'Việc con của việc lặp đi theo lịch của việc chính.': 'Sub-tasks of a repeating task follow its schedule.',
   'Không tìm thấy việc lặp, có thể đã bị xoá.': 'Repeating task not found; it may have been deleted.', 'Chỉ người giao, Head, Quản trị hoặc CX của chi nhánh sửa được việc lặp.': 'Only the assigner, or the branch Head, Admin or CX can edit the repeating task.',
   'Việc lặp vừa được người khác sửa.': 'Someone else just edited this repeating task.', 'Không tìm thấy việc con này trong việc lặp.': 'This sub-task is not in the repeating task.', 'Việc con không có việc con riêng.': 'A sub-task cannot have its own sub-tasks.',
