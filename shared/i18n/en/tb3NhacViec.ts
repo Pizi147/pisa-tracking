@@ -22,5 +22,4 @@ export const EN_TB3_NHAC_VIEC = {
   'Tất cả thông báo': 'All notifications',
   'Về thông báo mới': 'Back to recent notifications',
   'Chưa có thông báo': 'No notifications yet',
-  '+{n} tin cũ': '+{n} older',
 } satisfies Record<string, Dich>;

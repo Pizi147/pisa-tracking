@@ -2731,7 +2731,7 @@ export const TRAN_GHI_LO = {
   docHet: 19,   // đo 9 câu → max(9 + 10, ⌈9 × 1,3⌉)
   /** N235: POST /notifications/xem-chuong (mở chuông → số "(n)" về 0) · POST /notifications/:id/danh-dau — một câu UPDATE + phiên / quyền, như docHet. */
   xemChuong: 14, danhDau: 14,   // đo 4 câu mỗi đường → max(4 + 10, ⌈4 × 1,3⌉)
-  /** DON-LUONG K42a (rà sâu #742): GET /notifications của người ~500 thông báo (trang đầu đầy) — câu + dòng trả về; dòng quét của lượt 2 in kèm (chỉ loại Cần làm đã đọc cũ hơn trang). */
+  /** DON-LUONG K42a (rà sâu #742): GET /notifications của người ~500 thông báo, lúc mở và lúc Xem thêm (N638) — câu + dòng trả về. */
   chuong500: 19, chuong500Dong: 262,   // Đợt 23: trang 50 → 200 dòng (web gộp), đo 201 → ⌈đo × 1,3⌉ · đo 30/10: 9 câu, 53 dòng trả về (lượt 2 quét ~18 dòng thay vì cả 500) → max(đo + 10, ⌈đo × 1,3⌉) câu, max(đo + 50, ⌈đo × 1,3⌉) dòng
   /** POST /intake/commit — 35 em lớp FT (lịch MT mặc định, có em "Đã thi tới MT", ngày thi, tuần riêng). Trước PR-TOC 1949, sau 44 (49 sau gộp PR-MON + rà #121: đọc chương trình lớp, đọc lại khoá trong giao dịch). */
   themHocVien35FT: 87,   // S3 L32 (HV mới BẬT mặc định): + việc chính "HV mới" + việc con GVCN / BPXL Nhận thông tin — tạo, theo dõi, chuông theo LÔ, CỐ ĐỊNH (không theo số em) — đo 84, trần đo + 3 · SỔ NGHĨA VỤ (09/11): +≤ 12 câu — ghi sổ MỘT lô trước COMMIT (không theo số em); đo 61

@@ -348,4 +348,67 @@ lam(() => veTam.veTamSos(conn, [a.mt], true));   // lúc thật: chạy ở cu�
     luu({ reading: g2 }, addDays(T2, 14));
     const ds = tinAd(u); bang([ds.length, J(ds.slice(0, -1))], [JSON.parse(truoc).length + 1, truoc], 'lần đổi mới');
   }));
+
+  // ---------------------------------------------------------------- N638: xem được đủ tin cũ
+  const tb: any = await import('../platform/thongBao.ts');
+  const dm: any = await import('../../../shared/domain/index.ts');
+  /** Tin tạo lúc `gio` giờ VN của ngày cách hôm nay `lui` ngày. */
+  const gieo = (u: number, lui: number, gio = '09:00:00.000', o: { doc?: boolean; duong?: string; khoa?: string; dd?: boolean } = {}) => Number(chay(`INSERT INTO notifications (user_id, kind, title, dedup_key, duong, created_at, read_at, danh_dau) VALUES (?, 'thu_92', 'Thử', ?, ?, ?, ?, ?)`,
+    u, o.khoa ?? `n638:${++so}`, o.duong ?? null, new Date(`${addDays(TODAY, -lui)}T${gio}+07:00`).toISOString(), o.doc ? NOW : null, o.dd ? 1 : 0).lastInsertRowid);
+  const trang = (u: number, truoc?: any, tab = 'tat-ca', nav: any = null) => lam(() => tb.trangTin(loadP(u), tab, truoc ? dm.mocTin(truoc) : undefined, nav));
+  const loadP = (await import('../permissions.ts') as any).loadPrincipal;
+  const id = (r: any) => r.ds.map((x: any) => x.id) as number[];
+  /** Bấm Xem thêm tới hết: id từng lần. */
+  const toiHet = (u: number, tab = 'tat-ca', nav: any = null) => { const ra: number[][] = []; let r = trang(u, undefined, tab, nav); ra.push(id(r)); while (r.con) { r = trang(u, r.ds.at(-1), tab, nav); ra.push(id(r)); assert(ra.length < 200, 'không dừng'); } return ra; };
+
+  check('92-5a · mở chuông: 8 tin mới nhất theo giờ, tin chưa đọc cũ không nhảy lên; ít hơn 8 tin thì hết luôn; không có tin thì rỗng', thu(() => {
+    const u = nguoi(); chay('DELETE FROM notifications WHERE user_id = ?', u);
+    bang([trang(u).ds, trang(u).con, trang(u).chuaDoc], [[], false, []], 'không tin');
+    const cu = gieo(u, 5), moi = [4, 3, 2, 1, 0].map((l) => gieo(u, l, '09:00:00.000', { doc: true }));
+    bang([id(trang(u)), trang(u).con, trang(u).chuaDoc], [[...moi].reverse().concat(cu), false, [cu]], 'sáu tin');
+    for (let i = 0; i < 4; i++) moi.push(gieo(u, 0, `10:00:0${i}.000`, { doc: true }));
+    bang([id(trang(u)), trang(u).con, trang(u).chuaDoc], [[...moi].reverse().slice(0, 8), true, [cu]], 'mười tin');
+  }));
+  check('92-5b · Xem thêm lần đầu: đủ tin 7 ngày gần nhất; mỗi lần sau thêm 7 ngày tính từ tin cũ kế tiếp; qua khoảng trống dài vẫn ra tin; hết tin thì hết nút', thu(() => {
+    const u = nguoi(); chay('DELETE FROM notifications WHERE user_id = ?', u);
+    const dau = Array.from({ length: 8 }, (_, i) => gieo(u, 0, `10:00:0${i}.000`)).reverse();
+    const tuan = [1, 3, 6].map((l) => gieo(u, l, '00:00:00.000')), ke = [gieo(u, 7, '23:59:59.000'), gieo(u, 13, '00:00:00.000')], xa = [gieo(u, 14, '23:59:59.000')], rat = [gieo(u, 80), gieo(u, 86)], cuoi = [gieo(u, 87)];
+    bang(toiHet(u), [dau, tuan, ke, xa, rat, cuoi], 'từng lần bấm');
+  }));
+  check('92-5c · 8 tin đầu trải quá 7 ngày: lần bấm đầu lấy 7 ngày tính từ tin kế tiếp', thu(() => {
+    const u = nguoi(); chay('DELETE FROM notifications WHERE user_id = ?', u);
+    const ds = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 22, 23].map((l) => gieo(u, l));
+    bang(toiHet(u), [ds.slice(0, 8), ds.slice(8, 11), ds.slice(11)], 'từng lần bấm');
+  }));
+  check('92-5d · một tuần quá nhiều tin, nhiều tin cùng giờ: chia trang, không cắt lặng, không lặp, không sót; tin mới đến giữa hai lần bấm không làm lệch', thu(() => {
+    const u = nguoi(); chay('DELETE FROM notifications WHERE user_id = ?', u);
+    for (let i = 0; i < 450; i++) gieo(u, i % 3, '09:00:00.000');
+    const dau = trang(u), t1 = trang(u, dau.ds.at(-1)); gieo(u, 0, '12:00:00.000');
+    const t2 = trang(u, t1.ds.at(-1)), t3 = trang(u, t2.ds.at(-1)), ra = [dau, t1, t2, t3].flatMap(id);
+    bang([t1.ds.length, t2.ds.length, t3.ds.length, t3.con, ra.length, new Set(ra).size], [200, 200, 42, false, 450, 450], 'chia trang');
+    bang(tb.thongBaoCua(u).length, 451, 'cả danh sách');
+  }));
+  check('92-5e · ba tab như nhau; chưa đọc của tab và số Đang theo dõi đếm đủ cả tin chưa tải', thu(() => {
+    const u = nguoi(), TD = '/cong-viec?theo-doi=van_hanh:1'; chay('DELETE FROM notifications WHERE user_id = ?', u);
+    const td = Array.from({ length: 30 }, (_, i) => gieo(u, 20 + i, '09:00:00.000', { duong: TD, dd: i % 2 === 0 })), thuong = Array.from({ length: 12 }, (_, i) => gieo(u, 0, `10:00:${10 + i}.000`, { doc: i > 5 }));
+    const r = trang(u); bang([r.ds.length, r.chuaDoc.length, [...r.theoDoi].sort((a: number, b: number) => a - b)], [8, 36, td], 'Tất cả');
+    const rt = trang(u, undefined, 'theo-doi'); bang([id(rt), rt.chuaDoc.length, rt.con], [td.slice(0, 8), 30, true], 'Đang theo dõi');
+    bang(toiHet(u, 'theo-doi').flat(), td, 'Đang theo dõi tới hết'); bang(toiHet(u, 'danh-dau').flat(), td.filter((_, i) => i % 2 === 0), 'Đã đánh dấu tới hết');
+    bang(toiHet(u).flat(), [...[...thuong].reverse(), ...td], 'Tất cả tới hết');
+  }));
+  check('92-5f · Góc nhìn khác vai gốc: chỉ tin vai đó mở được, đủ 8 tin và đếm theo đúng các tin đó; mốc trang hỏng thì báo lỗi', thu(() => {
+    const u = nguoi(); chay('DELETE FROM notifications WHERE user_id = ?', u);
+    const mo = Array.from({ length: 20 }, (_, i) => { gieo(u, i, '10:00:00.000', { duong: '/quan-tri' }); return gieo(u, i, '09:00:00.000', { duong: '/cong-viec' }); });
+    const nav = { work: true }, r = trang(u, undefined, 'tat-ca', nav);
+    bang([id(r), r.con, r.chuaDoc.length], [mo.slice(0, 8), true, 20], 'mở'); bang(toiHet(u, 'tat-ca', nav).flat(), mo, 'tới hết');
+    for (const sai of ['x', '2027-01-01', '2027-01-01T00:00:00.000Z_', '_1']) { let ma = 0; try { tb.trangTin(loadP(u), 'tat-ca', sai); } catch (e: any) { ma = e?.status ?? 0; } bang(ma, 400, sai); }
+  }));
+  check('92-5g · ghép bản mới tải với tin đã xem thêm: liền mạch thì giữ tin đã tải, có khoảng trống thì về bản mới, không giấu tin', () => {
+    const t1 = (i: number) => ({ id: i, created_at: new Date(Date.UTC(2027, 0, 1, 0, 0, i)).toISOString() }), ds = (...xs: number[]) => xs.map(t1);
+    const ghep = (moi: any, da: any) => { const r = dm.ghepTrangTin(moi, da); return [r.ds.map((x: any) => x.id), r.con]; };
+    bang(ghep({ ds: ds(9, 8), con: true }, undefined), [[9, 8], true], 'chưa xem thêm');
+    bang(ghep({ ds: ds(11, 10, 9), con: true }, { ds: ds(9, 8, 7, 6), con: false }), [[11, 10, 9, 8, 7, 6], false], 'liền mạch');
+    bang(ghep({ ds: ds(20, 19, 18), con: true }, { ds: ds(9, 8, 7), con: false }), [[20, 19, 18], true], 'khoảng trống');
+    bang(ghep({ ds: ds(3), con: false }, { ds: ds(9, 8, 3), con: false }), [[3], false], 'bản mới là tất cả');
+  });
 }

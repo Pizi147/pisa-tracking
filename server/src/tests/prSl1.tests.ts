@@ -207,8 +207,8 @@ export async function runPrSl1Tests(t: YThucTestKit) {
       for (const p of [P.w1Teacher, P.w2Teacher, P.lrTeacher, P.sTeacher, P.coreTeacher, P.mbManager]) {
         const r = await goi(p.userId, '/notifications');
         assert(r.status === 200, `/notifications ${r.status}`);
-        assert(!(r.json as any[]).some((n) => TU_DONG.includes(n.kind)), `${p.userId}: còn thông báo tự động`);
-        const kq = d.dongChuong(r.json, TODAY);
+        assert(!(r.json.ds as any[]).some((n) => TU_DONG.includes(n.kind)), `${p.userId}: còn thông báo tự động`);
+        const kq = d.dongChuong(r.json.ds, TODAY);
         assert(!kq.canLam.some((n: any) => n.kind === 'sos' && n.entity_type === 'assessment_attempt'), 'SOS-lượt không ở Cần làm');
         const caseKey = kq.canLam.filter((n: any) => n.entity_type === 'sos_case').map((n: any) => n.entity_id);
         assert(new Set(caseKey).size === caseKey.length, 'một Case một dòng');

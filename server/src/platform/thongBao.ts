@@ -1,5 +1,5 @@
 import { db } from '../db.ts';
-import { PERMISSIONS, chuHeThong, chuMotDong, tenMon } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, SO_TIN_GON, addDaysIso, chuHeThong, chuMotDong, moDuocThongBao, ngayTheoGioVN, tenMon, tinCuHon, type NavQuyen } from '../../../shared/domain/index.ts';
 import { CO_THE_KHONG_THEO_DOI, LA_CASE_SOS, xuLyCaseMany } from '../cases/sosState.ts';
 import { demoToday } from '../demoConfig.ts';
 import { trangThaiYThuc } from '../yThuc/trangThai.ts';
@@ -10,7 +10,7 @@ import { DUOI_HUY_KT, xepTin } from '../../../shared/domain/tinChuong.ts';
 import { BANG_VIEC_MO, LOAI_GIAO } from '../worklist/giaoViec.ts';
 import { BANG_KHUNG, khungConMo, laKhung } from '../worklist/khungViec.ts';
 
-/** Chuông trả tối đa bấy nhiêu dòng: MỌI dòng chưa đọc trước, rồi dòng mới nhất (PR-VAI-a Q18). Đợt 92: mỗi tin một dòng; cột `gop` không còn ai đọc. */
+/** N638: một lần "Xem thêm" trả tối đa bấy nhiêu tin; tuần nhiều hơn thì bấm tiếp (`con`), không cắt lặng. Đợt 92: mỗi tin một dòng; cột `gop` không còn ai đọc. */
 export const THONG_BAO_TOI_DA = 200;
 
 /**
@@ -36,9 +36,6 @@ const CASE_CUA_THE = (y: string) => `(CASE ${y}.doi_tuong_loai WHEN 'sos_case' T
 export const DA_GUI_LAI = (y: string) => `EXISTS (SELECT 1 FROM yeu_cau_duyet y2 WHERE y2.id > ${y}.id AND y2.loai = ${y}.loai AND y2.nguoi_xin IS ${y}.nguoi_xin
     AND y2.hoc_vien_id IS ${y}.hoc_vien_id AND y2.lop_id IS ${y}.lop_id AND ${CASE_CUA_THE('y2')} IS ${CASE_CUA_THE(y)})`;
 
-/** DON-LUONG K42a: dòng "Cần làm" ĐÃ ĐỌC bị dòng mới đẩy khỏi trang đầu — lấy thêm tối đa bấy nhiêu, xếp sau (thứ tự trang đầu giữ). */
-export const CAN_LAM_DA_DOC_THEM = 20;
-/** Loại thông báo có nhánh `con_viec` = 1 trong `thongBaoCua` (giữ khớp nhánh CASE; `case_signal` lọc theo `entity_type`). */
 /**
  * CHUONG-V2 (XM-3): thông báo tự động cũ (đồng bộ đã bỏ — chuông đọc việc từ `/my-work` ở web). Dòng cũ còn trong DB không đọc nữa (lọc trong SQL).
  * ponytail: dòng cũ để nguyên trong bảng (vài dòng / người, đi chỉ mục user_id); xoá hẳn bằng migrate nếu muốn bảng gọn.
@@ -47,8 +44,6 @@ const KIND_TU_DONG_CU = ['cham_qua_han', 'case_chua_chot_pa', 'chot_lo_trinh', '
   /* Rà chuông 02/12: loại đã BỎ chuông, không còn sinh — dòng cũ không hiện ở Cập nhật. `huy_vang`: N38 (PR-MT-VANG) vắng 2 lần huỷ "không chuông / thẻ";
      `cham_cheo_qua_han`: T18 (chủ SP 06/11) Speaking chấm chéo quá hạn "chỉ ghi, thấy ở Công việc / Chấm Test, bỏ chuông". */
   ...KIND_DA_BO_CHUONG] as const;
-const KIND_CAN_LAM = ['case_giao', 'phoi_hop', 'sos', 'sos_new', 'dang_ky', 'schedule_move',
-  'duyet_moi', 'duyet_qua_han', 'bao_len', 'duyet_tu_choi', 'yt_da_duyet'] as const;
 
 /**
  * N235 (bảng chốt C1, `thiet-ke/v40/v40-ghi-chu.md`): tin vào tab "Đang theo dõi" = tin của việc mình ĐÃ GIAO hoặc ĐANG THEO DÕI (bình luận, xong, đổi hạn, đổi người, quá hạn…).
@@ -59,8 +54,7 @@ const KIND_CAN_LAM = ['case_giao', 'phoi_hop', 'sos', 'sos_new', 'dang_ky', 'sch
 const LA_THEO_DOI = (n: string) => `((${n}.duong LIKE '/cong-viec?theo-doi=%' AND ${n}.dedup_key NOT GLOB 'bl:nhac:*') OR ${n}.dedup_key GLOB 'de-nghi-han:*')`;
 export const TAB_CHUONG = ['tat-ca', 'theo-doi', 'danh-dau'] as const;
 export type TabChuong = (typeof TAB_CHUONG)[number];
-/** Tab "Đã đánh dấu": tối đa bấy nhiêu dòng (mới nhất) — đọc riêng, không bị 50 dòng của Tất cả đẩy ra. */
-export const DANH_DAU_TOI_DA = 200;
+const TIN_CUA_TAB: Record<TabChuong, string> = { 'tat-ca': '', 'theo-doi': `AND ${LA_THEO_DOI('n')}`, 'danh-dau': 'AND n.danh_dau = 1' };
 
 /**
  * N279 ①: tin "Việc mới · Trao đổi với PH" ẩn khi việc đã BỎ (GV rút, GVCN thu hồi, Hoàn tác chuyển lớp, lượt huỷ…) — lọc lúc đọc, MỘT chỗ cho mọi
@@ -100,7 +94,7 @@ const khungHet = (ds: readonly { id: number; dedup_key: string | null }[]): numb
 
 /** Đợt 63a: HV đã Kết thúc học thì tin về HV ẩn, trừ chính tin nói điều đó: Kết thúc học, hẹn Kết thúc học (chưa đọc mà tới tuần), và tin huỷ hẹn sinh cùng lần đó (N553, N555). */
 const TIN_KET_THUC = `(COALESCE(x.dedup_key, '') GLOB 'ket-thuc-hoc:*' OR COALESCE(x.dedup_key, '') GLOB 'nghi-hen:*Z:dung_hoc:*' OR COALESCE(x.dedup_key, '') GLOB 'hen-huy:*${DUOI_HUY_KT}')`;
-/* Một mẫu câu cho mọi lượt đọc chuông (trang đầu · dòng Cần làm đã đọc bị đẩy ra · tin chưa đọc của pop-up) — `con_viec`, HV nghỉ học cùng một luật. */
+/* Một mẫu câu cho mọi lượt đọc chuông (trang · id chưa đọc · tin chưa đọc của pop-up) — `con_viec`, HV nghỉ học cùng một luật. */
 const cau = (trong: string, duoi: string) => `SELECT x.*, s.full_name AS ten_hv,
               /* N401 ⑩: tin cảm xúc lấy chữ bình luận lúc đọc — sửa bình luận thì tin không còn chữ cũ (xepLoai rút gọn). */
               CASE WHEN COALESCE(x.dedup_key, '') GLOB 'bl:cx:*' THEN (SELECT vb.noi_dung FROM viec_binh_luan vb WHERE vb.id = CAST(substr(x.dedup_key, 7) AS INTEGER)) END AS bl_chu,
@@ -222,33 +216,56 @@ export function danhDau(userId: number, id: number, co: unknown): number {
   return Number(db().prepare('UPDATE notifications SET danh_dau = ? WHERE id = ? AND user_id = ?').run(co ? 1 : 0, id, userId).changes ?? 0);
 }
 
-/** N235: tab của chuông — Tất cả (như trước) · Đang theo dõi (`LA_THEO_DOI`, ≤ `THONG_BAO_TOI_DA`) · Đã đánh dấu (mọi tin đánh dấu, mới nhất, ≤ `DANH_DAU_TOI_DA`). */
+/** Tin đang hiện của một tab, mới nhất trên cùng, cũ hơn `truoc`. Việc khung đã hết chỉ biết bằng mã (`khungHet`) → có thì đọc lại bỏ các tin đó, để đủ `soDong`. */
+function docTin(userId: number, tab: TabChuong, truoc?: [string, number] | null, soDong?: number, bo: number[] = []): any[] {
+  const rows = db().prepare(cau(`${TIN_CUA_TAB[tab]} ${truoc ? 'AND (n.created_at, n.id) < (?, ?)' : ''} AND n.id NOT IN (SELECT value FROM json_each(?))`,
+    `ORDER BY x.created_at DESC, x.id DESC${soDong ? ` LIMIT ${soDong}` : ''}`)).all(userId, ...(truoc ?? []), JSON.stringify(bo)) as any[];
+  const het = khungHet(rows);
+  return het.length ? docTin(userId, tab, truoc, soDong, [...bo, ...het]) : rows;
+}
+const kiemTab = (tab: TabChuong) => { if (!(TAB_CHUONG as readonly string[]).includes(tab)) throw loi(400, 'Tab thông báo không hợp lệ.'); };
+
+/** N235: mọi tin của một tab chuông — Tất cả · Đang theo dõi (`LA_THEO_DOI`) · Đã đánh dấu. */
 export function thongBaoCua(userId: number, tab: TabChuong = 'tat-ca', p?: Principal) {
-  if (!(TAB_CHUONG as readonly string[]).includes(tab)) throw loi(400, 'Tab thông báo không hợp lệ.');
-  if (tab !== 'tat-ca') {
-    return hoanThien(db().prepare(tab === 'theo-doi'
-      ? cau(`AND ${LA_THEO_DOI('n')}`, `ORDER BY (x.read_at IS NULL) DESC, x.id DESC LIMIT ${THONG_BAO_TOI_DA}`)
-      : cau('AND n.danh_dau = 1', `ORDER BY x.id DESC LIMIT ${DANH_DAU_TOI_DA}`)).all(userId) as any[], userId, p);
-  }
-  const rows = db().prepare(cau('', `ORDER BY (x.read_at IS NULL) DESC, x.id DESC LIMIT ${THONG_BAO_TOI_DA}`)).all(userId) as any[];
-  /*
-   * K42a: trang đầu đầy → dòng Cần làm ĐÃ ĐỌC ngoài trang (một câu, chỉ khi đầy). Lọc ở WHERE BÊN TRONG (rà sâu #742): chỉ dòng đã đọc cũ hơn dòng
-   * đã đọc cũ nhất của trang, chỉ loại có thể còn việc (`KIND_CAN_LAM`) — không quét lại mọi thông báo. Ý thức (`con_viec` tính ở dưới) không vào lượt này.
-   */
-  if (rows.length >= THONG_BAO_TOI_DA) {
-    const daDoc = rows.filter((r) => r.read_at).map((r) => r.id as number);
-    const moc = daDoc.length ? Math.min(...daDoc) : Number.MAX_SAFE_INTEGER;
-    rows.push(...db().prepare(cau(
-      `AND n.read_at IS NOT NULL AND n.id < ? AND n.kind IN (${KIND_CAN_LAM.map((k) => `'${k}'`).join(', ')})`,
-      `AND x.con_viec = 1 ORDER BY x.id DESC LIMIT ${CAN_LAM_DA_DOC_THEM}`,
-    )).all(userId, moc) as any[]);
-  }
-  return hoanThien(rows, userId, p);
+  kiemTab(tab);
+  return hoanThien(docTin(userId, tab), userId, p);
+}
+
+/** Số tin của lần "Xem thêm" này: đủ 7 ngày gần nhất nếu tin kế tiếp còn nằm trong đó, không thì 7 ngày tính từ tin ấy (giờ VN, trọn ngày). */
+function soTinTuan(ds: readonly any[]): number {
+  const ngay = (n: any) => ngayTheoGioVN(n.created_at)!, gan = addDaysIso(demoToday(), -6);
+  if (!ds.length) return 0;
+  const tu = ngay(ds[0]) >= gan ? gan : addDaysIso(ngay(ds[0]), -6), k = ds.findIndex((n) => ngay(n) < tu);
+  return Math.min(k < 0 ? ds.length : k, THONG_BAO_TOI_DA);
+}
+
+/**
+ * N638: một trang chuông. Không `truoc` = lúc mở: `SO_TIN_GON` tin mới nhất + id mọi tin CHƯA ĐỌC của tab (`chuaDoc`; `theoDoi` = phần thuộc Đang theo dõi) để web đếm
+ * đúng và "Đã xem hết" cả tin chưa tải. Có `truoc` (`mocTin` của tin cuối đang thấy) = bấm "Xem thêm": 7 ngày kế. `con` = còn tin cũ hơn nữa.
+ * `nav` (Góc nhìn khác vai gốc, CA1-2): chỉ tin vai đang chọn mở được. ponytail: lúc đó đọc hết tin rồi lọc bằng mã; người nhiều tin nhất ~1.400 tin.
+ */
+export function trangTin(p: Principal, tab: TabChuong = 'tat-ca', truoc?: string | null, nav?: Partial<NavQuyen> | null) {
+  kiemTab(tab);
+  const m = truoc ? /^(\d{4}-\d\d-\d\dT[\d:.]+Z)_(\d+)$/.exec(truoc) : null;
+  if (truoc && !m) throw loi(400, 'Mốc thông báo không hợp lệ.');
+  const moc: [string, number] | null = m && [m[1], Number(m[2])], lay = (moc ? THONG_BAO_TOI_DA : SO_TIN_GON) + 1;
+  const tat = nav ? thongBaoCua(p.userId, tab, p).filter((n) => moDuocThongBao(n, nav)) : null;
+  const rows = tat ? tat.filter((n) => !moc || tinCuHon(n, { created_at: moc[0], id: moc[1] })).slice(0, lay) : docTin(p.userId, tab, moc, lay);
+  const cat = rows.slice(0, moc ? soTinTuan(rows) : SO_TIN_GON), ds = tat ? cat : hoanThien(cat, p.userId, p), con = rows.length > cat.length;
+  if (moc) return { ds, con };
+  const chua = tat ? tat.filter((n) => !n.read_at) : chuaDocCua(p.userId, tab);
+  return { ds, con, chuaDoc: chua.map((n) => n.id as number), theoDoi: chua.filter((n) => n.theo_doi).map((n) => n.id as number) };
+}
+/** Id tin chưa đọc đang hiện của tab — MỘT câu, một dòng trả về. */
+function chuaDocCua(userId: number, tab: TabChuong): { id: number; theo_doi: number }[] {
+  const ds = JSON.parse((db().prepare(`SELECT json_group_array(json_object('id', id, 'theo_doi', theo_doi, 'dedup_key', CASE WHEN dedup_key GLOB 'sap-gio:*' THEN dedup_key END)) AS ds
+    FROM (${cau(`AND n.read_at IS NULL ${TIN_CUA_TAB[tab]}`, '')})`).get(userId) as any).ds) as { id: number; theo_doi: number; dedup_key: string | null }[];
+  const het = new Set(khungHet(ds));
+  return ds.filter((n) => !het.has(n.id));
 }
 
 /** Phần chung mọi tab: loại tin, môn, `con_viec` Ý thức, hạn của dòng. */
-function hoanThien(tat: any[], userId: number, p?: Principal) {
-  const het = new Set(khungHet(tat)), rows = tat.filter((r) => !het.has(r.id));
+function hoanThien(rows: any[], userId: number, p?: Principal) {
   /* SL1 (N1): hạn của dòng — lưu sẵn (tự động, Case giao) → hạn thẻ duyệt → hạn việc tiếp của Case (`xuLyCaseMany`, một câu mỗi lô). */
   const caseCan = [...new Set(rows.filter((r) => !r.han && r.entity_type === 'sos_case').map((r) => r.entity_id as number))];
   const xl = caseCan.length ? xuLyCaseMany(caseCan, demoToday()) : null;
@@ -270,7 +287,7 @@ function hoanThien(tat: any[], userId: number, p?: Principal) {
 }
 
 /** DON-LUONG A6: "Đánh dấu đã đọc" nhiều dòng — MỘT câu `json_each`, chỉ dòng của CHÍNH người gọi (id người khác bỏ qua, không báo lỗi lộ). */
-export const DOC_NHIEU_TOI_DA = 200;
+export const DOC_NHIEU_TOI_DA = 2000;   // N638: "Đã xem hết" gồm cả tin chưa tải, một lần gửi cho trọn
 export function docNhieu(userId: number, vao: unknown, ngay: string | null): number {
   const ids = Array.isArray(vao) ? vao.map(Number) : null;
   if (!ids?.length || ids.length > DOC_NHIEU_TOI_DA || ids.some((n) => !Number.isInteger(n) || n <= 0)) {

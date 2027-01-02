@@ -76,7 +76,7 @@ import * as profileSvc from '../students/profile.ts';
 import { hanhTrinhHocVien } from '../students/hanhTrinh.ts';
 import { suKienHocVien } from '../students/suKien.ts';
 import { baoSapGio } from '../worklist/sapGio.ts';
-import { danhDau, docHet, docNhieu, thongBaoCua, tinChuaDoc, xemChuong, type TabChuong } from '../platform/thongBao.ts';
+import { danhDau, docHet, docNhieu, tinChuaDoc, trangTin, xemChuong, type TabChuong } from '../platform/thongBao.ts';
 import { cauLuiMoc, luiMocQuetSauGhi, quetConHan } from '../platform/mocHeThong.ts';
 import { datSauGhi } from '../platform/nguCanhRequest.ts';
 import { nhoDoc } from '../platform/boNhoDoc.ts';
@@ -4203,8 +4203,9 @@ api.post('/tasks', requireAuth, wrap((req) => {
 
 api.get('/notifications', requireAuth, wrap((req) => {
   const p = principalOf(req);
-  /* CHUONG-V2 (XM-3): không còn thông báo tự động — việc của chuông đọc từ `/my-work` (web), ở đây chỉ tin một chiều. N235: `?tab=` Tất cả · Đang theo dõi · Đã đánh dấu. */
-  return thongBaoCua(p.userId, (qStr(req, 'tab') ?? 'tat-ca') as TabChuong, p);
+  /* CHUONG-V2 (XM-3): không còn thông báo tự động — việc của chuông đọc từ `/my-work` (web), ở đây chỉ tin một chiều. N235: `?tab=` Tất cả · Đang theo dõi · Đã đánh dấu.
+     N638: `?truoc=` mốc tin cuối đang thấy → 7 ngày kế. */
+  return trangTin(p, (qStr(req, 'tab') ?? 'tat-ca') as TabChuong, qStr(req, 'truoc'), p.gocNhin && p.gocNhin !== vaiGocCua(p.vaiGoc ?? p.roleKeys) ? navOf(p) : null);
 }));
 /** N235: mở chuông — số "(n)" về 0 (một câu ghi `users.chuong_xem_luc`, chỉ của người gọi). */
 api.post('/notifications/xem-chuong', requireAuth, wrap((req) => { xemChuong(principalOf(req).userId, nowIso()); return { ok: true }; }));
@@ -4218,9 +4219,9 @@ api.post('/notifications/sap-gio', requireAuth, wrap((req) => {
 }));
 /** PR-VAI-a (Q18): "Đọc hết" — một câu UPDATE, chỉ thông báo của chính người gọi; không xoá dòng. */
 api.post('/notifications/doc-het', requireAuth, wrap((req) => ({ daDoc: docHet(principalOf(req).userId, demoToday()) })));
-/** DON-LUONG A6: đánh dấu đã đọc nhiều dòng một lệnh — ≤ 200 id nguyên dương, chỉ dòng của người gọi. */
+/** DON-LUONG A6: đánh dấu đã đọc nhiều dòng một lệnh — ≤ 2000 id nguyên dương, chỉ dòng của người gọi. */
 api.post('/notifications/doc-nhieu', requireAuth, wrap((req) => ({ daDoc: docNhieu(principalOf(req).userId, req.body?.ids, demoToday()) })));
-/** GD-19: Hoàn tác "Đã xem hết" — bỏ đọc đúng các dòng vừa đánh dấu (≤ 200, chỉ của người gọi). */
+/** GD-19: Hoàn tác "Đã xem hết" — bỏ đọc đúng các dòng vừa đánh dấu (≤ 2000, chỉ của người gọi). */
 api.post('/notifications/bo-doc', requireAuth, wrap((req) => ({ boDoc: docNhieu(principalOf(req).userId, req.body?.ids, null) })));
 
 api.post('/notifications/:id/read', requireAuth, wrap((req) => {

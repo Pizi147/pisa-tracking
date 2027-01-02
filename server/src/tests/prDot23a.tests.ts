@@ -340,11 +340,11 @@ export async function runPrDot23aTests(t: any) {
     assert(doc().hv === null && doc().ten_boi === null, J(doc()));
   }));
 
-  check('250 tin chưa đọc: trả 200 dòng, số đếm đúng theo toàn bộ; tab Đang theo dõi cũng 200', thu(() => {
+  check('250 tin chưa đọc: N638 xem được đủ 250 ở cả tab Đang theo dõi, số đếm đúng theo toàn bộ', thu(() => {
     const u = A.userId; sach(u);
     bam(QL, () => notifyLo(Array.from({ length: 250 }, (_, i) => taoTin({ userId: u, nhom: 'viec', duong: '/cong-viec?theo-doi=van_hanh:1', dedupKey: `vh:lap:${995000 + i}` }))));
     const r = dem(u);
-    assert(tb.THONG_BAO_TOI_DA === 200 && chuong(u).length === 200 && chuong(u, 'theo-doi').length === 200, `${chuong(u).length} / ${chuong(u, 'theo-doi').length}`);
+    assert(chuong(u).length === 250 && chuong(u, 'theo-doi').length === 250, `${chuong(u).length} / ${chuong(u, 'theo-doi').length}`);
     assert(r.n === 250 && r.moi === 250 && r.ds.length === 8 && r.them === 242, `n ${r.n} · thêm ${r.them}`);
   }));
 

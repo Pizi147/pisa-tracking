@@ -4772,7 +4772,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .tbc-vuong { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--text-dim); cursor: pointer; flex: none; }
   .tbc-nut-chu { display: inline-flex; align-items: center; gap: 2px; height: 28px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
   :is(.tbc-vuong, .tbc-nut-chu):hover { background: var(--surface-2); }
-  .tbc-nut-chu:disabled { opacity: .45; cursor: progress; }
+  .tbc-nut-chu:is(:disabled, [aria-disabled="true"]) { opacity: .45; cursor: progress; }
   .tbc-dd[aria-pressed="true"], .tbc-hop .ic.tbc-co { color: var(--accent); }
   .tbc-dd[aria-pressed="true"] .ic, .tbc-hop .ic.tbc-co { fill: currentColor; }
 
@@ -4835,6 +4835,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   button.tbc-ct-mo:hover { background: var(--surface-2); }
 
   .tbc-chan { flex: none; display: flex; justify-content: space-between; align-items: center; padding: 4px 8px 4px 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-dim); }
+  .tbc-ds > .tbc-chan { grid-column: 1 / -1; }
   .tbc-tai > div { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 28px; padding: 10px 92px 10px 16px; }
   .tbc-tai i { width: 28px; height: 28px; border-radius: 50%; background: var(--surface-2); }
   .tbc-tai span { display: grid; gap: 8px; align-content: center; }

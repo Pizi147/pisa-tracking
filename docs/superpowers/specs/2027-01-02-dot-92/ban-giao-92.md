@@ -65,14 +65,32 @@ Các tin này là loại để biết, không đẩy ra điện thoại.
 | Chỗ | Trước | Sau |
 |---|---|---|
 | Ba tab, số ở Đang theo dõi | có | giữ; số đếm từng tin |
-| Đầu nhóm ngày, "+n tin cũ", Xem tất cả, Quay về | có | giữ; hộp gọn 8 tin (trước 6 dòng gộp) |
-| Đã xem hết + Hoàn tác | có | giữ |
+| Đầu nhóm ngày, Quay về | có | giữ; hộp gọn 8 tin (trước 6 dòng gộp) |
+| "Xem tất cả" | chỉ ở Tất cả, tối đa 200 tin | "Xem thêm" ở cả ba tab, tới tin đầu tiên (mục 2b); bỏ "+n tin cũ" |
+| Đã xem hết + Hoàn tác | các tin đang tải | mọi tin chưa đọc của tab, kể cả chưa tải; Hoàn tác đúng các tin đó |
 | Bấm tin một HV | mở đúng chỗ, đã xem, đóng hộp | giữ; tin không có trang thì không bấm được |
 | Bấm tin nhiều HV | trải, từng HV có giờ và nút đánh dấu | trải họ tên + nội dung riêng, bấm HV mở đúng chỗ; đánh dấu ở dòng tin |
 | ✓ và Đánh dấu khi rê, khi đi bằng phím | có | giữ; tin đã xem thì không còn ✓; cờ đứng chỗ chấm |
 | Rê vào dòng | họ tên đủ, giờ | giữ, thêm đủ HV, lớp, hạn, lời nhắn |
 | Mời bật thông báo đẩy, rỗng, đang tải, lỗi + Thử lại | có | giữ |
 | Góc màn: tối đa ba tin, rê thì giữ, Esc, ✕ | có | giữ, rộng 400; "Xem tất cả ›" đổi thành "+n tin nữa", vẫn mở hộp chuông |
+
+## 2b. Xem được đủ tin cũ (N638)
+- **Mở chuông:** 8 tin mới nhất theo giờ, chưa đọc không nhảy lên. **Xem thêm:** hộp cao hết màn, đủ tin 7 ngày gần nhất (tính trọn ngày, giờ VN); mỗi lần bấm nữa thêm 7 ngày kể từ tin cũ kế tiếp; hết tin thì nút mất. Ba tab như nhau. Đang tải thì nút mờ, lỗi thì "Chưa tải được thông báo · Thử lại" tại chỗ, tin đang thấy còn nguyên.
+- **Cách trả:** `GET /notifications?tab=&truoc=` → `{ ds, con, chuaDoc, theoDoi }`. `truoc` = giờ và id của tin cuối đang thấy, nên tin mới đến không làm lặp hay sót, tin cùng giờ vẫn đúng. `con` = còn tin cũ hơn: máy chủ đọc dư một tin, không đếm cả bảng. Một lần tối đa 200 tin; tuần nhiều hơn thì nút còn để bấm tiếp.
+- `chuaDoc`, `theoDoi` là id (không phải số) của mọi tin chưa đọc, trả lúc mở: web tự trừ khi bấm đã xem, và "Đã xem hết" gửi đúng các id đó nên tin đến sau lúc mở hộp không bị đánh dấu nhầm. Gửi một lần (trần 200 → 2.000 id) để không dở dang.
+- **Bỏ** lượt đọc thêm `CAN_LAM_DA_DOC_THEM`: nó sinh ra vì trần 200, nay tin nào cũng bấm tới được.
+- **Góc nhìn khác vai gốc:** máy chủ lọc và đếm (trước web lọc sau khi tải, trang 8 tin có thể còn vài tin). Lúc này đọc hết tin rồi lọc bằng mã.
+- Tin đang cố ý ẩn (thẻ duyệt đã xong, họp đã bỏ, HV nghỉ học, loại đã bỏ chuông) giữ nguyên. Số ở nút chuông giữ như cũ.
+
+| Người nhiều tin nhất (bản chép) | Trước | Mở chuông | Một lần Xem thêm |
+|---|---|---|---|
+| A | 7 câu · 217 dòng · 113 KB · 24 ms | 6 câu · 26 dòng · 5 KB · 16 ms | 3 câu · 202 dòng · 41 KB · 20 ms |
+| B | 2 câu · 200 dòng · 113 KB · 18 ms | 2 câu · 10 dòng · 8 KB · 20 ms | 2 câu · 201 dòng · 85 KB · 14 ms |
+| C | 2 câu · 200 dòng · 109 KB · 17 ms | 2 câu · 10 dòng · 7 KB · 19 ms | 2 câu · 201 dòng · 61 KB · 19 ms |
+
+Bấm tới hết: 683, 783, 566 tin sau 11 đến 13 lần, không lần nào rỗng, không trùng, đủ bằng cả danh sách. `tocDo.run` EXIT 0, không nâng trần.
+Phép kiểm 92-5a … 92-5g. Bấm thật ở 1440 và 1280, sáng và tối: mở, Xem thêm, lỗi mạng rồi Thử lại, bấm bằng phím tới hết (con trỏ sang tin vừa hiện), thu lại rồi mở lại không tải thêm, Đang theo dõi, Đã xem hết rồi Hoàn tác, Góc nhìn Giáo viên, người 4 tin, người không có tin.
 
 ## 3. Chỗ khác mẫu và vì sao
 - **Vắng Test:** màn không có chỗ ghi vắng nhiều HV một lần, mỗi HV một tin. Ví dụ bốn HV trong mẫu chỉ có ở tin cũ.
@@ -87,7 +105,7 @@ Các tin này là loại để biết, không đẩy ra điện thoại.
 - `kiem-quy-uoc`: thêm ngoại lệ cho "+n tin nữa" (theo khung), bỏ một ngoại lệ hết dùng.
 
 ## 4. Đo
-- `/notifications`: câu SQL không đổi (QL 3, GVCN 4); mở hộp vẫn đúng một lần tải danh sách, không thêm request.
+- `/notifications`: số đo mới ở mục 2b; mở hộp vẫn đúng một lần tải danh sách, mỗi lần Xem thêm một request.
 - `tocDo.run`: EXIT 0, không nâng trần nào. Ra quyết định chuyển lớp 85 câu, ghi đè 75, Hoàn tác 65 (trần 85 / 75 / 67).
 - SOS 1, 2 cho GVCN: thêm một câu đọc hạn, trong trần.
 - Chưa đo bảng `notifications` lớn thêm bao nhiêu: cần vài ngày dữ liệu sau khi dùng.
@@ -107,4 +125,5 @@ Các tin này là loại để biết, không đẩy ra điện thoại.
 - Báo cáo PH: đổi người viết ba cột ở ba lần là ba tin; đổi lại khi chưa đọc thì tin của ô đó mất.
 - Hai người thả cảm xúc một bình luận: hai tin; một người bỏ thì chỉ gỡ tin của người đó.
 - Bản tiếng Anh của hộp chuông và góc màn: mới kiểm khoá dịch, chưa chụp.
+- Xem thêm tới tin đầu tiên ở cả ba tab; có tin mới đến giữa hai lần bấm thì không lặp, không sót.
 - Nhiều tin tới cùng lúc ở góc màn: ba tin rồi "+n tin nữa", bấm vào mở hộp.

@@ -2741,8 +2741,7 @@ await checkAsync(`N235 · Mở chuông (POST /notifications/xem-chuong) ≤ ${TR
   assert(r.n <= TRAN_GHI_LO.xemChuong && d.n <= TRAN_GHI_LO.danhDau, `${r.n} / ${d.n} câu > trần`);
 });
 
-/* DON-LUONG K42a (rà sâu #742): người ~500 thông báo — trang đầu đầy nên có lượt 2 "Cần làm đã đọc"; lượt 2 lọc ở WHERE bên trong (đã đọc, cũ hơn trang,
-   loại có thể còn việc) → dòng quét lượt 2 = số dòng thoả lọc đó (in ra), không phải ~500. */
+/* DON-LUONG K42a (rà sâu #742): người ~500 thông báo. N638: mở chuông (8 tin + id chưa đọc) và "Xem thêm" (một trang đầy 200 tin) đo riêng. */
 await checkAsync(`DON-LUONG K42a · GET /notifications người 500 thông báo ≤ ${TRAN_GHI_LO.chuong500} câu, ≤ ${TRAN_GHI_LO.chuong500Dong} dòng trả về`, async () => {
   const u = accounts.createAccount(loadPrincipal(userByRole('system_admin', null)), {
     email: `do.chuong500${accounts.EMAIL_SUFFIX}`, password: 'matkhau-do-chuong', fullName: 'Đo chuông 500', roles: [{ role: 'teacher', branches: ['MB'] }],
@@ -2756,9 +2755,11 @@ await checkAsync(`DON-LUONG K42a · GET /notifications người 500 thông báo 
   const truoc = soCauSql(), dongTruoc = soDongSql();
   const r = await callHttpUser(u, 'GET', '/notifications');
   const n = soCauSql() - truoc, dong = soDongSql() - dongTruoc;
-  const moc = Math.min(...(r.json as any[]).filter((x) => x.read_at).map((x) => x.id));
-  const quet2 = (conn.prepare(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND read_at IS NOT NULL AND id < ? AND kind IN ('case_giao')`).get(u, moc) as any).n;
-  console.log(`      (đo: ${n} câu, ${dong} dòng trả về; lượt 2 quét ~${quet2} dòng thay vì 500)`);
+  console.log(`      (đo: ${n} câu, ${dong} dòng trả về)`);
+  assert(r.json.ds.length === 8 && r.json.chuaDoc.length === 30 && r.json.con, 'mở chuông: 8 tin, 30 chưa đọc, còn tin cũ');
+  const cuoi = r.json.ds[7], a = soCauSql(), b = soDongSql(), x = await callHttpUser(u, 'GET', `/notifications?truoc=${cuoi.created_at}_${cuoi.id}`), nx = soCauSql() - a, dx = soDongSql() - b;
+  console.log(`      (đo Xem thêm: ${nx} câu, ${dx} dòng)`);
+  assert(x.status === 200 && x.json.ds.length === 200 && x.json.con && nx <= TRAN_GHI_LO.chuong500 && dx <= TRAN_GHI_LO.chuong500Dong, `Xem thêm: ${x.status} · ${nx} câu · ${dx} dòng`);
   assert(r.status === 200 && n <= TRAN_GHI_LO.chuong500 && dong <= TRAN_GHI_LO.chuong500Dong, `${r.status} · ${n} câu · ${dong} dòng`);
   /* N235: tab Đang theo dõi · Đã đánh dấu — một câu đọc (không lượt 2), cùng trần. */
   for (const tab of ['theo-doi', 'danh-dau']) {

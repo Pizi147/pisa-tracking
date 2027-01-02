@@ -101,9 +101,9 @@ try {
         await p.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => {});
         await p.locator('button[aria-label^="Thông báo"]').first().click();
         const dong = (o.hang ?? hangCua(n)).reduce((l, chu) => l.filter({ hasText: chu }), p.locator('.tbc-hop button.tbc-mo'));
-        /* Tin nhóm "viec" (Khẩn cấp của người phụ trách) không ở mục Cập nhật — mở "Xem tất cả". */
+        /* Tin nhóm "viec" (Khẩn cấp của người phụ trách) không ở mục Cập nhật — bấm "Xem thêm". */
         if (!(await dong.first().waitFor({ timeout: 6_000 }).then(() => true, () => false))) {
-          await p.getByRole('button', { name: /Xem tất cả/ }).first().click();
+          await p.getByRole('button', { name: /Xem thêm/ }).first().click();
           await dong.first().waitFor({ timeout: 15_000 });
         }
         await p.screenshot({ path: path.join(ra, `${TIEN_TO}-${ma}-chuong-${rong}.png`) });
