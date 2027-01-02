@@ -31,7 +31,7 @@ function cauChu(loai: LoaiChinh, mo: boolean): string {
 }
 
 /** Việc giao tay: tệp người giao đính lúc giao (📎, không gắn ô nào) cũng là tệp của Mô tả; tệp người làm đính là của Kết quả. */
-const TEP_MO_TA_VH = (id: string) => `a.owner_type = 'task' AND (a.khoi = 'mo_ta' OR (a.khoi IS NULL AND a.uploaded_by = (SELECT created_by FROM tasks WHERE id = ${id})))`;
+export const TEP_MO_TA_VH = (id: string) => `a.owner_type = 'task' AND (a.khoi = 'mo_ta' OR (a.khoi IS NULL AND a.uploaded_by = (SELECT created_by FROM tasks WHERE id = ${id})))`;
 /** `mo`: việc chính còn mở (chỉ Xử lý vi phạm cần: đã xong thì chữ nằm ở lần xử lý). */
 export function moTaChinhCua(loai: LoaiChinh, id: number, mo = true): MoTaChinh | null {
   const tep = loai === 'van_hanh' ? TEP_MO_TA_VH('?1')

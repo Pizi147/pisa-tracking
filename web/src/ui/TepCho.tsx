@@ -11,6 +11,8 @@ import { t } from '@shared/i18n/index.ts';
 export type TepChoMuc = (
   | { key: number; kind: 'file'; file: File }
   | { key: number; kind: 'link'; url: string; ten: string }
+  /** N639 Nhân bản: tệp đã ở việc gốc, máy chủ chép theo `id` khi giao, không tải lại. */
+  | { key: number; kind: 'san'; id: number; ten: string; co: number | null }
 ) & {
   /** Lỗi tại dòng: chọn sai (trước khi Lưu) hoặc tải lỗi (sau khi Lưu, có `Thử lại`). */
   loi?: string;
@@ -33,7 +35,7 @@ export function loiChonTep(file: File): string | undefined {
   return undefined;
 }
 
-const tenHienThi = (m: TepChoMuc) => (m.kind === 'file' ? m.file.name : m.ten || m.url);
+const tenHienThi = (m: TepChoMuc) => (m.kind === 'file' ? m.file.name : m.kind === 'san' ? m.ten : m.ten || m.url);
 const tenMien = (url: string) => { try { return new URL(url).host; } catch { return url; } };
 
 export function TepCho({ value, onChange, khoa, onThuLai }: {
@@ -90,7 +92,7 @@ export function TepCho({ value, onChange, khoa, onThuLai }: {
             <li key={m.key} data-tep-state={m.xong ? 'xong' : m.loi ? 'loi' : 'cho'}>
               <span className="inline-flex flex-wrap items-baseline gap-x-2">
                 <span className="min-w-0 break-all">{tenHienThi(m)}</span>
-                <span className="bc-mo">{m.kind === 'file' ? fmtSize(m.file.size) : tenMien(m.url)}</span>
+                <span className="bc-mo">{m.kind === 'file' ? fmtSize(m.file.size) : m.kind === 'link' ? tenMien(m.url) : m.co !== null && fmtSize(m.co)}</span>
                 {m.xong && <span className="text-xs text-ok">{t('Đã tải')}</span>}
                 {m.loi && <span className="text-xs text-bad" role="alert">{m.loi}</span>}
                 {m.loi && m.daGui && onThuLai && <button type="button" className="btn btn-sm btn-ghost" onClick={onThuLai}>{t('Thử lại')}</button>}
@@ -148,7 +150,7 @@ export async function taiTepCho(ds: TepChoMuc[], o: { ownerType: string; ownerId
   const [dau, ...con] = o.ownerIds;
   const ra: TepChoMuc[] = [];
   for (const m of ds) {
-    if (m.xong) { ra.push(m); continue; }
+    if (m.xong || m.kind === 'san') { ra.push(m); continue; }
     let tuId = m.tuId;
     try {
       if (tuId === undefined) {

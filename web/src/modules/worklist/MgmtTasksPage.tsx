@@ -39,6 +39,13 @@ import {
   type LoiTruong, type NguoiChon, type TrangThai, ngay,
 } from '@shared/domain/index.ts';
 import { phuHv } from '../classes/TenEm.tsx';
+import { flushSync } from 'react-dom';
+import { lazyHop } from '../../ui/lazyHop.tsx';
+import type { BanNhanBan } from './PanelViecNhap.tsx';
+
+const FormNhap = lazyHop(() => import('./PanelViecNhap.tsx').then((x) => x.FormNhap));
+/** N639: việc ở khung đang vẽ — Hoàn tác lần giao của bản nhân bản chỉ đưa về việc gốc khi người dùng còn ở bản mới. */
+let dangXem: number | null = null;
 
 /** VH-1: lặp lại của việc gốc — `ngay`: thứ ISO (T2 = 1 … CN = 7) hoặc MỘT ngày trong tháng. */
 type Lap = { kieu: 'tuan' | 'thang'; ngay: number[]; dung?: boolean; gocId?: number; ky?: string | null };
@@ -150,6 +157,8 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, xemC
   const [updating, setUpdating] = useState(false);
   const [editing, setEditing] = useState(false);
   const [addingSub, setAddingSub] = useState(false);
+  /* N639 Nhân bản: nháp điền sẵn thay khung này tại chỗ, đóng nháp thì về lại việc này. */
+  const [nhap, setNhap] = useState<{ id: number; ban: BanNhanBan } | null>(null);
   const [hoiXoa, setHoiXoa] = useState(false);   // N295 ㉒: còn việc con → hỏi trước
   const tepRef = useRef<(() => void) | null>(null);
   /* Chân panel: đang lưu / đã lưu / lỗi của MỌI thao tác lưu ngay (đổi người, hạn, theo dõi, tick việc con, dừng lặp). */
@@ -158,7 +167,8 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, xemC
     setLuu({ tt: 'dang', loi: null });
     try { const r = await f(); setLuu({ tt: 'da', loi: null }); return r; } catch (e: any) { setLuu({ tt: 'loi', loi: e?.message ?? null }); throw e; }
   };
-  useEffect(() => { setUpdating(false); setEditing(false); setLuu(null); }, [idMo]);
+  useEffect(() => { setUpdating(false); setEditing(false); setLuu(null); setNhap(null); }, [idMo]);
+  useEffect(() => { dangXem = idMo; return () => { if (dangXem === idMo) dangXem = null; }; }, [idMo]);
 
   if (taskId === null) return null;
   const chaViec = (data?.chaViec ?? null) as { loai: string; id: number; ten: string; em: { id: number; ten: string } | null; tuyen: { loai: string; khoa: string } | null; con: ViecConBuoc[];
@@ -182,6 +192,11 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, xemC
   const veTruoc = chuoi.length ? { nhan: ngan(chuoi[chuoi.length - 1].ten, dt ? 12 : 26), khoa: `mgmt:${chuoi[chuoi.length - 1].truoc}`, onClick: () => setChuoi((c) => c.slice(0, -1)) } : quayLai;
   /* 6c (bảng kê lỗi 9): Sửa việc = view kế trong CÙNG panel (‹ về việc, ✕ đóng cả panel), không mở panel đè. */
   if (data && editing) return <SuaViec onClose={() => setEditing(false)} dongCa={onClose} task={data} onDone={(moi) => { setBan(moi); xong(); }} />;
+  if (data && nhap && nhap.id === data.id) {
+    return <FormNhap nhanBan={nhap} onDong={() => setNhap(null)} onDone={lamMoiCha}
+      onGiao={(id, ten) => { flushSync(() => setNhap(null)); (moBuocNgoai?.({ loai: 'mgmt', id, ten }) ?? (() => moViec(id)))(); }}
+      onHoanTac={(id) => { if (dangXem !== id) return; if (moBuocNgoai) moBuocNgoai({ loai: 'mgmt', id: data.id, ten: data.title })?.(); else setChuoi((c) => c.filter((x) => x.id !== id)); }} />;
+  }
 
   const patch = (b: object) => ghi(async () => {
     const moi = await api.patch<any>(`/mgmt-tasks/${data.id}`, { ...b, phienBan: data.updatedAt });
@@ -240,13 +255,17 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, xemC
   /* chủ SP 03/12: 📎 trên thanh định dạng (Mô tả / Kết quả khi soạn) = đính tệp vào việc (cùng đường /attachments); 🔗 sẵn có = chèn link trong chữ. */
   const nutTep = data?.viewer.canTep ? <button type="button" aria-label={t('Đính tệp vào việc')} title={t('Đính tệp vào việc')} onClick={() => tepRef.current?.()}>
     <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round"><path d="M10.5 4.5 5.6 9.4a1.6 1.6 0 0 0 2.3 2.3l5-5a3 3 0 0 0-4.3-4.3l-5 5a4.4 4.4 0 0 0 6.2 6.2l4.2-4.2" /></svg></button> : null;
+  const nhanBan = async () => {
+    try { const id = data.id; setNhap({ id, ban: await api.get<BanNhanBan>(`/mgmt-tasks/${id}/nhan-ban`) }); } catch (e: any) { toast.push('error', e?.message ?? t('Không mở được bản nháp — thử lại.')); }
+  };
   const menuViec = data ? [
     ...(data.viewer.canEdit ? [{ key: 'sua', nhan: t('Sửa nội dung'), onChon: () => setEditing(true) }] : []),
+    ...(data.viewer.canNhanBan ? [{ key: 'nhan-ban', nhan: t('Nhân bản'), onChon: () => void nhanBan() }] : []),
     /* CV-2 (N97): Dừng việc (và tiến độ cũ "Tạm ngưng") vào ⋯ — trạng thái thường bằng nút Đang làm ⇄ Hoàn thành. */
     /* PR-03 (K3-11): + người giao việc tay (`canDung` — máy chủ cùng điều kiện). */
     ...((data.viewer.canDung ?? data.viewer.canUpdate) && !dong(data.progress) ? [{ key: 'dung', nhan: t('Dừng việc…'), onChon: () => setUpdating(true) }] : []),
     ...(data.viewer.canMoLai && !data.viewer.viecTay ? [{ key: 'mo-lai', nhan: t('Mở lại'), onChon: () => void moLai() }] : []),
-    ...(data.viewer.canXoa ? [{ key: 'xoa', nhan: t('Xoá việc'), keTruoc: data.viewer.canEdit ? ('do' as const) : false, nguyHiem: true, onChon: () => (data.viewer.conXoa ? setHoiXoa(true) : void xoaViec()) }] : []),
+    ...(data.viewer.canXoa ? [{ key: 'xoa', nhan: t('Xoá việc'), keTruoc: data.viewer.canEdit || data.viewer.canNhanBan ? ('do' as const) : false, nguyHiem: true, onChon: () => (data.viewer.conXoa ? setHoiXoa(true) : void xoaViec()) }] : []),
   ] : [];
   const lichSu: { luc: string; tieu: string; phu: string | null; nguoi: string | null }[] = data ? [
     ...data.updates.map((u: any) => ({ luc: u.on, tieu: dich(u.progressLabel), phu: u.note, nguoi: nguoiGhi(u.by, u.thay) })),

@@ -2530,6 +2530,9 @@ export const TRAN_CHA_CON = { tao: { cau: 38 }, mo: { cau: 26, dong: 61 }, xong:
  * theo dõi 2) + 14 câu trả chi tiết việc vừa tạo + phiên đăng nhập. Trần 45 + 5.
  */
 export const TRAN_N226 = { tao: { cau: 50 }, nhom: { cau: 9, dong: 55 } };
+/** N639 (Đợt 97): mở nháp Nhân bản (`GET /mgmt-tasks/:id/nhan-ban`) — số câu không theo số việc con — và giao lại nháp 3 việc con, mỗi việc một tệp.
+ * Đo 02/01: mở nháp 11 câu (1 và 20 việc con bằng nhau; 13 · 70 dòng) · giao 67 câu → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉). */
+export const TRAN_NHAN_BAN = { mo: { cau: 17, dong: 120 }, giao: { cau: 73 } };
 export const TRAN_VIEC_CON = { tao: { cau: 45 }, mo: { cau: 30, dong: 67 } };   // Đợt 39d (N494 ①): tạo 43 câu, mở 28 câu, + người theo dõi của việc chính (khung trả về, chuông mở việc chính) · đo 26/11: tạo 35 câu (đường tạo việc Vận hành sẵn có + một `docViec` việc cha) · mở 21 câu · 17 dòng (việc Vận hành được giao 15 · 9: + `giuViecCha` đọc việc cha một lần / request)   // đo 15 câu · 9 dòng (QT cùng việc 13 · 7: cổng +2 câu, +2 dòng) → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉)
 
 /**
