@@ -17,11 +17,11 @@ Số kế tiếp: luật **N642** · **Đợt 100** · luật cứng **K32** · 
 4. **Đợt 91** (N627 chữ lặp, N628 cột bị bóp): kế hoạch `docs/superpowers/specs/2027-01-02-dot-91/ke-hoach.md`, hai phần 91a (cột), 91b (chữ lặp, gộp 91a, check, PR). **ĐANG LÀM.**
 
 5. **Đợt 92** XONG, vào main (#3794). Đợt sau gỡ đường `/notifications` cũ (danh sách chỗ gỡ: `ban-giao-92.md` mục 2b).
-6. **Đợt 93** (N632 nút Dịch ở Mô tả, Kết quả, Bình luận; N635 sửa bình luận có Huỷ, Lưu, lịch sử; CÓ migrate): `docs/superpowers/specs/2027-01-02-dot-93/ke-hoach.md`. **ĐANG LÀM**, một phiên con trên máy. Trước khi gộp: PTA chạy migrate trên bản chép và `/security-review`.
+6. **Đợt 93** XONG, vào main (#3798), CÓ migrate. Chỗ chưa có nút Dịch và hai ca chưa bấm tay: `ban-giao-93.md`.
 7. **Đợt 91, 94** XONG, vào main (#3780). **Đợt 95** XONG, vào main (#3788).
-8. **Đợt 96** (N637, quyền sửa mọi việc, sửa tại chỗ, báo người theo dõi): `docs/superpowers/specs/2027-01-02-dot-96/`, chủ SP tự chạy `loi-giao.md` trên cloud bằng tài khoản khác. Phiên đó không báo về đây: xem nhánh `claude/dot-96-sua-viec` và PR nháp. PTA đã rà mã, quyền và thử trên bản chép tới `961818d67` (mục 1, 2, 3 đạt, không vai nào mất quyền); khi có mục 4 chỉ rà phần mới từ sha đó, rồi gộp.
+8. **Đợt 96** XONG, vào main (#3797).
 9. **Đợt 97** XONG, vào main (#3792). Hai câu hỏi chủ SP nằm ở `ban-giao-97.md`; Đợt 96 phải gộp main có 97 rồi check lại.
-10. **Đợt 98** (N640, khung việc lặp, CÓ migrate): `docs/superpowers/specs/2027-01-02-dot-98/`, chủ SP tự chạy `loi-giao.md` trên cloud; bản mẫu chủ SP duyệt ngay trong phiên đó. Nhánh `claude/dot-98-viec-lap`. Phần web chờ 96 và 97 vào main: gộp xong hai đợt thì báo chủ SP nhắn "tiếp". PTA chạy migrate trên bản chép, so 66 chuỗi, `/security-review`, kiểm hạn mức Netlify trước khi gộp.
+10. **Đợt 98** (N640, khung việc lặp, CÓ migrate): `docs/superpowers/specs/2027-01-02-dot-98/`, phiên `local_660ce443-9c98-42fb-91b3-cd5bbd351c26` trên máy, nhánh `claude/dot-98-viec-lap`. Máy chủ và migrate PTA đã rà, thử trên bản chép tại `5c40c22c8`: đạt. Đang làm web. Trước khi gộp: rà web, `/security-review`. Trước khi lên web: hỏi hạn mức gói Netlify (hàm 15 phút một lượt, khoảng 2.900 lượt mỗi tháng); migrate và mã mới phải lên cùng lúc.
 11. **Đợt 99** XONG, vào main (#3790).
 
 ## Đang chờ chủ SP
