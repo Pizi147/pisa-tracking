@@ -45,7 +45,20 @@ Các tin này là loại để biết, không đẩy ra điện thoại.
 
 **Người giữ việc Admin:** HV vào việc đang mở ở lần sau thì người giữ cũng có một tin riêng, bấm mở việc của họ. Trước đây tin giao việc chưa đọc bị sửa chữ, đã đọc thì có tin "Cập nhật". Người nhận không đổi.
 **Theo dõi:** huỷ HV của lần sau không gỡ Admin khỏi Đang theo dõi khi HV lần trước còn đang chuyển (`goNguoiHetLienQuan` xét theo từng lần).
-**Tin gửi trước Đợt 92** không ghi HV ở khoá: đọc theo cột `hv`; tin Đổi GV cũ chưa đọc thì môn đổi thêm vẫn vào tin đó.
+**Tin gửi trước Đợt 92** không ghi HV ở khoá: đọc theo cột `hv`; tin Đổi GV cũ đọc môn từ chữ của tin, môn đổi thêm là tin riêng.
+
+### Sửa sau lượt PTA rà (sha 97782f670), mỗi dòng có phép kiểm đỏ trước
+| Chỗ | Trước | Nay | Phép kiểm |
+|---|---|---|---|
+| Tin Đổi GV gửi trước Đợt 92, đổi tuần hai lần | có tin "Đã huỷ" sai; môn đổi thêm bị sửa vào tin cũ | hai tin "Cập nhật"; chỉ báo huỷ khi huỷ thật; môn thêm là tin riêng | 92-4f, 92-4g |
+| Tin Case đã đọc, SOS về tạm rồi chốt lại | không có tin | một tin mới; lưu y nguyên không thêm; rút lần chốt lại chỉ mất tin của lần đó | 92-2d |
+| Tin bàn giao nhiều HV, một HV đã xoá hẳn | Mở lại, Huỷ của HV kia báo lỗi | lưu được, tin còn đúng HV còn lại, hết HV thì gỡ | 75b-18c |
+| Tên vi phạm bắt đầu bằng "{" | lô sau không lưu; hộp chuông giấu tên đó | lưu đủ, hiện đủ | D49a-1 |
+| Vắng lại kỹ năng đã có trong tin đã đọc | tin cũ bị đè, mất kỹ năng kia | tin mới, tin cũ giữ kỹ năng kia | 92-1c2 |
+| Tin cảm xúc chung gửi trước Đợt 92, chưa đọc | bỏ hết cảm xúc mà tin còn | gỡ; còn người thả thì giữ nguyên chữ cũ | D14-5e2 |
+| Môn đã đổi xong (có hiệu lực) mà đổi tiếp | sửa vào tin trước | tin riêng | 92-4i |
+
+**Đổi cùng một môn ở hai lần lưu:** lần đầu còn chờ thì lần sau thay chính lịch đó, sửa tại chỗ tin chưa đọc như HV đổi tuần (92-4h); lần đầu đã có hiệu lực thì lần sau là lần đổi mới, tin riêng (92-4i).
 
 ## 2. Bảng thao tác trước → sau
 | Chỗ | Trước | Sau |
@@ -83,6 +96,8 @@ Các tin này là loại để biết, không đẩy ra điện thoại.
 - Sau khi tách `nt-ad`, `bc-ph-nguoi`: 363 tệp kiểm có đụng chuông, chuyển lớp, đổi GV, báo cáo PH, theo dõi đạt; 10 `kiem-*` và `tsc` web đạt. Chưa chạy riêng `sosV3`, `xoaDuLieu`, `prVaiB` (phải chạy trong chuỗi) và `npm run check` đầy đủ: để Chặng 2.
 - `kiem.mjs`: còn một báo nhầm có từ trước (`.nv-phu`, lớp phủ ẩn với trình đọc màn hình).
 - Bấm thử TVV ở 1280: mở hộp, trải, ✓, đánh dấu, Đã xem hết rồi Hoàn tác, ba tab, Esc trả focus; câu không đè giờ, không tràn.
+
+- Sau lượt PTA rà: 170 tệp kiểm liên quan, `tocDo.run` (không nâng trần), `tsc` hai phía, 10 `kiem-*` đạt. Chuỗi `sosV3`, `prSos`, `prYt4` chạy lẻ: 14 ca đỏ giống hệt mã gốc `fef1570f8` chạy cùng cách (thiếu dữ liệu chuỗi), không thêm ca nào; phải xanh ở `npm run check` đầy đủ. SOS (3) sửa bộ lọc của phép kiểm: tin việc Case nay gắn lượt Test, người nhận không đổi. Chưa chạy `xoaDuLieu`, `prVaiB`.
 
 ## Để bấm thử cuối
 - GV ghi vi phạm cả lớp: GVCN và TVV mỗi người một tin, trải ra đúng lỗi từng HV.

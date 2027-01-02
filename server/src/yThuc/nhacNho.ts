@@ -148,7 +148,7 @@ function noiTinLoTruoc(u: number, loaiTin: string, r0: Dong, khoa: string, rs: r
       WHERE t.class_id = ? AND t.reported_by = ? AND t.idempotency_key >= ? AND t.idempotency_key < ?) ORDER BY n.id DESC LIMIT 1`).get(JSON.stringify([u]), r0.cid, r0.ghi, `${khoa}:`, `${khoa};`) as { id: number; k: string; hv: string; body: string | null; vp: string } | undefined;
   if (!cu) return false;
   const cuHv = JSON.parse(cu.hv) as number[], hv = [...new Set([...cuHv, ...rs.map((r) => r.sid)])], viec = loaiTin === KHOA_GVCN;
-  const rieng = cu.body?.startsWith('{') ? JSON.parse(cu.body).rieng : { [cuHv[0]]: cu.body ?? '' };   // lô trước chỉ một HV: thân là chữ của HV đó
+  const rieng = cuHv.length > 1 ? JSON.parse(cu.body ?? '{}').rieng : { [cuHv[0]]: cu.body ?? '' };   // lô trước chỉ một HV: thân là chữ người gõ, có thể bắt đầu bằng "{"
   db().prepare(`UPDATE notifications SET title = ?, body = ?, dedup_key = ?, hv = ?, entity_type = 'class', entity_id = ?, duong = ? WHERE id = ?`)
     .run([r0.nhac ? 'Nhắc nhở' : 'Vi phạm mới', `${hv.length} HV`, ...(viec ? [r0.lop] : [nhanNhomViPham([...new Set([...JSON.parse(cu.vp) as Dong[], ...rs].flatMap((r) => nhomViPham(r)))]), `${r0.ghi_ten} ghi`])].filter(Boolean).join(' · '),
       JSON.stringify({ rieng: { ...rieng, ...riengTungHv(rs) } }), loaiTin + JSON.stringify([...JSON.parse(cu.k.slice(loaiTin.length)) as number[], ...rs.map((r) => r.id)]), JSON.stringify(hv), r0.cid, duongLop(r0.cid!), cu.id);

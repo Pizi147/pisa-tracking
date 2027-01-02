@@ -72,7 +72,7 @@ const chuTin = (dong: readonly DongVang[], ma: string, tuan: string, today: stri
 
 /**
  * TIN CHUÔNG "HV vắng · lớp · tuần" cho BPXL của chi nhánh lớp. N629: MỖI LẦN ghi vắng một tin; "-" gõ từng ô của cùng một HV khi tin còn chưa đọc thì thêm kỹ năng vào đúng tin đó.
- * Không vào "Việc cần làm", không nhắc lại. Chi nhánh không có BPXL → dừng sau một câu (người giữ vai nhớ trong request). Khoá: `vang_lop:{lớp}:{tuần}:{lượt Test}:{kỹ năng}`.
+ * Không vào "Việc cần làm", không nhắc lại. Chi nhánh không có BPXL → dừng sau một câu (người giữ vai nhớ trong request). Khoá: `vang_lop:{lớp}:{tuần}:{lượt Test}:{kỹ năng}`, thêm giờ khi khoá đó đã là một tin đã đọc.
  */
 export function baoVangMoi(classId: number | null, tuan: string, luot: number, kn: string, today: string): void {
   if (!classId) return;
@@ -84,8 +84,8 @@ export function baoVangMoi(classId: number | null, tuan: string, luot: number, k
   if (!nhan.length) return;
   const dau = `vang_lop:${classId}:${tuan}:${luot}:`;
   const dong = conn.prepare(CAU_DONG('a.id = ?')).all(tuan, luot) as DongVang[];
-  const cu = new Map((conn.prepare(`SELECT user_id AS u, dedup_key AS k, body FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND read_at IS NULL`)
-    .all(dau, dau.replace(/:$/, ';')) as { u: number; k: string; body: string }[]).map((r) => [r.u, r]));
+  const daCo = conn.prepare(`SELECT user_id AS u, dedup_key AS k, body, read_at IS NOT NULL AS doc FROM notifications WHERE dedup_key >= ? AND dedup_key < ?`)
+    .all(dau, dau.replace(/:$/, ';')) as { u: number; k: string; body: string; doc: number }[], cu = new Map(daCo.filter((r) => !r.doc).map((r) => [r.u, r]));
   const ghi = conn.prepare(
     `INSERT INTO notifications (user_id, kind, title, body, entity_type, entity_id, dedup_key, created_at, duong, ${COT_LOAI})
      VALUES (?, 'vang_lop', ?, ?, 'assessment_attempt', ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -96,7 +96,7 @@ export function baoVangMoi(classId: number | null, tuan: string, luot: number, k
     const t = cu.get(u), trong = new Set([...(t ? (JSON.parse(t.body) as Than).em.flatMap((e) => e.kn) : []), kn]);
     const ds = dong.filter((r) => trong.has(r.kn));
     if (!ds.length) continue;
-    const khoa = t?.k ?? `${dau}${kn}`, [title, body, hv] = chuTin(ds, lop.code, tuan, today);
+    const k0 = `${dau}${kn}`, khoa = t?.k ?? (daCo.some((r) => r.u === u && r.k === k0) ? `${k0}:${Date.now()}` : k0), [title, body, hv] = chuTin(ds, lop.code, tuan, today);
     ghi.run(u, title, body, luot, khoa, luc, duong, ...cotLoai({ nhom: 'biet', kind: 'vang_lop', dedupKey: khoa, title, hv }));
   }
 }

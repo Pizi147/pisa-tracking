@@ -12,6 +12,7 @@ export async function runPrDot75bTests(t: YThucTestKit) {
   const accounts: any = await import('../platform/accounts.ts');
   const bg: any = await import('../classes/banGiao.ts');
   const gv: any = await import('../classes/banGiaoGv.ts');
+  const xoaHv: any = await import('../students/xoaHocVien.ts');
   const pc: any = await import('../classes/phanCongGv.ts');
   const { headCua }: any = await import('../worklist/nguoiNhan.ts');
   const { dongTinChuong, cauDong }: any = await import('../../../shared/domain/cauTin.ts');
@@ -257,6 +258,16 @@ export async function runPrDot75bTests(t: YThucTestKit) {
     bang(tin().map((t) => t.map((r) => [JSON.parse(r.hv), !!r.read_at])), [0, 1].map(() => [[sid.slice(0, 2), true], [sid.slice(2), false]]), 'hai lần bấm');
     bang(JSON.stringify(tin().map((t) => t.slice(0, 1))), truoc, 'tin lần đầu');
     bg.xacNhanNhieu(x.G, x.X, { ids: x.id }); xoaNho(); bang(tin().map((t) => t.length), [2, 2], 'gọi lại');
+  }));
+
+  check('75b-18c · Đợt 92: HV trong tin nhiều HV đã bị xoá hẳn: Mở lại, Huỷ quyết định của HV kia vẫn lưu, tin còn đúng HV còn lại, hết HV thì gỡ', thu(() => {
+    const x = dungCl([NX, NX, NX]), sid = x.id.map(hvCua), head = headCua(MB);
+    bg.xacNhanNhieu(x.G, x.X, { ids: x.id }); xoaNho();
+    const tin = () => [[head, 'ban_giao_xn:'], [x.H.userId, 'ban_giao_xong:']].map(([u, k]) => all(`SELECT hv FROM notifications WHERE user_id = ? AND dedup_key LIKE ? AND EXISTS (SELECT 1 FROM json_each(hv) j WHERE j.value IN (${sid}))`, u, `${k}%`).map((r) => JSON.parse(r.hv)));
+    xoaHv.xoaHocVien(loadPrincipal(HEAD.userId), sid[2]); xoaNho();
+    assert(!one('SELECT 1 FROM lenh_chuyen_lop WHERE id = ?', x.id[2]), 'tiền đề: dòng quyết định đã mất');
+    bg.moLaiBanGiao(x.G, x.id[0]); xoaNho(); bang(tin(), [[[sid[1]]], [[sid[1]]]], 'mở lại một HV');
+    bg.moLaiBanGiao(x.G, x.id[1]); xoaNho(); bang(tin(), [[], []], 'hết HV');
   }));
 
   check('75b-19 · đổi GV: HV vừa rời lớp thì bỏ qua, HV khác vẫn xác nhận; HV chưa từng ở lớp thì 404', thu(() => {

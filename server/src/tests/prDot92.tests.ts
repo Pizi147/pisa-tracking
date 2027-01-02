@@ -8,6 +8,8 @@ export async function runPrDot92Tests(t: YThucTestKit) {
   const att: any = await import('../fasttrack/attempts.ts');
   const absence: any = await import('../fasttrack/absence.ts');
   const tv: any = await import('../keHoach/tinVang.ts');
+  const kh: any = await import('../keHoach/keHoachTest.ts');
+  const veTam: any = await import('../yThuc/sosVeTam.ts');
   const week: any = await import('../platform/week.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const lenh: any = await import('../classes/lenhChuyen.ts');
@@ -78,6 +80,12 @@ export async function runPrDot92Tests(t: YThucTestKit) {
     boVang(a.mt, 'reading');
     bang(tin(u, 'vang_lop:').map((r) => [JSON.parse(r.body).em[0].kn, !!r.read_at]), [[['listening'], true]], 'bớt một kỹ năng');
   }));
+  check('92-1c2 · tin đã đọc kể hai kỹ năng: bỏ vắng một kỹ năng rồi ghi vắng lại thì là tin mới, tin cũ vẫn đã đọc và giữ kỹ năng kia', thu(() => {
+    const u = bpxl(), a = hvFt();
+    vang(a.mt, 'listening'); vang(a.mt, 'reading'); doc(u);
+    boVang(a.mt, 'listening'); vang(a.mt, 'listening');
+    bang(tin(u, 'vang_lop:').map((r) => [JSON.parse(r.body).em[0].kn, !!r.read_at]), [[['reading'], true], [['listening'], false]], 'vắng lại');
+  }));
   check('92-1d · tin vắng cũ nhiều HV (trước Đợt 92): bỏ vắng một HV thì bớt đúng HV đó, HV vắng thêm là tin riêng', thu(() => {
     const u = bpxl(), [a, b, c] = [hvFt(), hvFt(), hvFt()];
     vang(a.mt, 'listening'); vang(b.mt, 'listening');
@@ -126,6 +134,28 @@ export async function runPrDot92Tests(t: YThucTestKit) {
     chay(`UPDATE sos_cases SET status = 'done' WHERE attempt_id = ?`, b.mt);
     lam(() => cases.goChuCase([b.mt]));
     bang(tin(u, 'case-mt:').map(hvCua), [[a.sid]], 'còn HV kia');
+  }));
+
+  check('92-2d · GV đã đọc tin Case, SOS về tạm rồi chốt lại: có tin mới chưa đọc, tin cũ y nguyên; lưu lại y nguyên thì không thêm; rút lần chốt lại chỉ mất tin của lần đó', thu(() => {
+    chay(`DELETE FROM notifications WHERE dedup_key GLOB 'case-mt:*'`);
+    const a = hvFt(), diem = (k: string) => lam(() => att.saveScore(HEAD, a.mt, k, ['listening', 'reading'].includes(k) ? { rawScore: 10 } : { criteria: [3, 3, 3, 3] }, TODAY));
+    const huyS = () => lam(() => absence.huyDiemKn(P.admin, a.mt, 'speaking', true, 'HV không thi'));
+    for (const k of ['listening', 'reading', 'writing1', 'writing2']) diem(k);
+    huyS();
+    const gv = [...new Set(khoaCase().map((r) => r.u as number))]; assert(gv.length > 0, 'tiền đề: GV có tin Case');
+    for (const u of gv) doc(u);
+    const cu = J(gv.map((u) => tin(u, 'case-mt:')));
+    lam(() => kh.luuDot(P.admin, { attemptId: a.mt, kyNang: [{ skill: 'speaking', periodId: week.ensurePeriod(addDays(T2, 7)).id }], force: true }));
+lam(() => veTam.veTamSos(conn, [a.mt], true));   // lúc thật: chạy ở cuối lần lưu (`henVeTam`), phép kiểm cuộn lại nên gọi thẳng
+    assert(all('SELECT tam FROM sos_cases WHERE attempt_id = ?', a.mt).every((c) => c.tam === 1), 'tiền đề: về tạm');
+    bang(J(gv.map((u) => tin(u, 'case-mt:'))), cu, 'về tạm');
+    huyS();
+    bang(gv.map((u) => tin(u, 'case-mt:').map((r) => !!r.read_at)), gv.map(() => [true, false]), 'chốt lại');
+    bang(J(gv.map((u) => tin(u, 'case-mt:').slice(0, 1))), cu, 'chốt lại: tin cũ');
+    for (const u of gv) doc(u);
+    diem('listening'); bang(gv.map((u) => tin(u, 'case-mt:').length), gv.map(() => 2), 'lưu lại y nguyên');
+    chay('UPDATE sos_cases SET tam = 1 WHERE attempt_id = ?', a.mt); lam(() => cases.goChuCase([a.mt]));
+    bang(J(gv.map((u) => tin(u, 'case-mt:'))), cu, 'rút lần chốt lại');
   }));
 
   // ---------------------------------------------------------------- chuyển lớp
@@ -282,5 +312,40 @@ export async function runPrDot92Tests(t: YThucTestKit) {
     bang(moi.map((u) => tinAd(u).length), [2, 2, 2], 'lần hai'); bang(J(moi.map((u) => tinAd(u).slice(0, 1))), truoc, 'tin lần đầu');
     for (const u of moi) { const m = tinAd(u)[1].body as string; assert(m.includes('Listening') && !m.includes('Reading'), m); }
     lam(() => pc.hoanTacLuu(HEAD, { lo: r.lo })); bang(J(moi.map(tinAd)), truoc, 'Hoàn tác lần sau');
+  }));
+  /** Lớp có lịch đổi GV; `cu` = đổi tin của `u` thành như gửi trước Đợt 92 (khoá dừng ở chi nhánh, không HV). */
+  const dungDoi = () => {
+    const ad = baAdmin(), x = dung('MB D92-X'), [g1, g2] = [nguoi(), nguoi()];
+    const luu = (moi: Record<string, number>, tuan: string | null = TUAN) => lam(() => pc.luuPhanCong(HEAD, { hieuLuc: tuan ? { loai: 'tuan', tuanId: week.ensurePeriod(tuan).id } : { loai: 'hom-nay' }, lop: [{ classId: x.X, banGiao: Object.fromEntries(Object.keys(moi).map((m) => [m, true])),
+      slots: [{ userId: x.A, skill: null, isCore: true }, ...['listening', 'reading', 'writing1', 'writing2', 'speaking'].map((m) => ({ userId: moi[m] ?? (['listening', 'speaking'].includes(m) ? x.A : x.C), skill: m, isCore: false }))] }] }));
+    luu({ reading: g1 });
+    const giu = one(`SELECT assignee_user_id AS u FROM tasks WHERE title LIKE 'Admin nhận thông tin%' AND class_id = ? ORDER BY id DESC LIMIT 1`, x.X).u as number, u = khac(ad, giu)[0];
+    const cu = () => { for (const r of tin(u, 'nt-ad:')) chay('UPDATE notifications SET dedup_key = ? WHERE id = ?', r.dedup_key.split(':').slice(0, 3).join(':'), r.id); xoaNho(); };
+    return { x, g1, g2, u, luu, cu };
+  };
+  const nhan = (u: number) => tinAd(u).map((m) => [/^(Cập nhật|Đã huỷ) · /.exec(m.title)?.[1] ?? '', !!m.read_at]);
+  check('92-4f · Admin: tin Đổi GV gửi trước Đợt 92 đã đọc, đổi tuần hai lần thì hai tin Cập nhật, không có "Đã huỷ"; huỷ thật mới báo huỷ', thu(() => {
+    const { u, g1, x, luu, cu } = dungDoi(); cu(); doc(u);
+    luu({ reading: g1 }, addDays(T2, 14)); bang(nhan(u), [['', true], ['Cập nhật', false]], 'đổi tuần lần một'); doc(u);
+    luu({ reading: g1 }, addDays(T2, 21)); bang(nhan(u), [['', true], ['Cập nhật', true], ['Cập nhật', false]], 'đổi tuần lần hai'); doc(u);
+    const ids = all(`SELECT id FROM doi_phan_cong WHERE class_id = ? AND trang_thai = 'cho'`, x.X).map((r) => r.id as number);
+    lam(() => pc.huyCho(HEAD, ids)); bang(nhan(u).slice(3), [['Đã huỷ', false]], 'huỷ thật');
+  }));
+  check('92-4g · Admin: tin Đổi GV gửi trước Đợt 92 không chặn, không nuốt môn đổi ở lần sau: môn mới là tin riêng, tin cũ y nguyên', () => { for (const daDoc of [true, false]) thu(() => {
+    const { u, g1, g2, luu, cu } = dungDoi(); cu(); if (daDoc) doc(u);
+    const truoc = J(tinAd(u)); luu({ reading: g1, listening: g2 });
+    const ds = tinAd(u); bang([ds.length, J(ds.slice(0, 1))], [2, truoc], `đã đọc: ${daDoc}`);
+    assert(ds[1].body.includes('Listening') && !ds[1].body.includes('Reading') && !/^Cập nhật/.test(ds[1].title), J(ds[1]));
+  })(); });
+  check('92-4h · Admin: sửa lịch đổi GV còn chờ (GV khác, tuần khác) khi tin chưa đọc thì sửa đúng tin đó, như đổi tuần của HV', thu(() => {
+    const { u, g2, luu } = dungDoi(), [truoc] = tinAd(u);
+    luu({ reading: g2 }, addDays(T2, 14));
+    const ds = tinAd(u); bang([ds.length, ds[0].id, !!ds[0].read_at, ds[0].body !== truoc.body], [1, truoc.id, false, true], 'sửa lịch chờ');
+  }));
+  check('92-4i · Admin: môn vừa đổi xong (có hiệu lực hôm nay) mà đổi tiếp ở lần lưu khác là lần đổi mới: tin riêng, tin trước y nguyên', thu(() => {
+    const { u, g1, g2, luu } = dungDoi();
+    luu({ reading: g1 }, null); const truoc = J(tinAd(u));
+    luu({ reading: g2 }, addDays(T2, 14));
+    const ds = tinAd(u); bang([ds.length, J(ds.slice(0, -1))], [JSON.parse(truoc).length + 1, truoc], 'lần đổi mới');
   }));
 }

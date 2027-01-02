@@ -124,6 +124,21 @@ export async function runPrDot49aTests(t: YThucTestKit) {
     assert(tatTvv().length === 2 && JSON.stringify(tatTvv().slice(0, 1)) === truoc && JSON.parse(tatTvv()[1].hv).length === 2 && !tatTvv()[1].read_at, `TVV, lần lưu khác: ${tieuDe(tatTvv())}`);
   });
 
+  check('D49a-1 · Đợt 92: tên vi phạm người dùng gõ bắt đầu bằng "{": lô sau vẫn lưu, tin đủ HV và giữ chữ của HV đầu; tin một HV vẫn hiện tên đó', () => {
+    const ds = emMoi(3).map((x) => x.sid), m = mocTin(), key = `d49a-ngoac-${++khoa}`, ten = '{Chép bài} của bạn';
+    for (const lo of [ds.slice(0, 1), ds.slice(1)]) {
+      const r = viol.recordViolations(gvbm, { studentIds: lo, lines: [{ category: 'homework', ten, occurredOn: TODAY }], idempotencyKey: key }); xoaNho();
+      assert(!r.loi.length, JSON.stringify(r.loi));
+      if (lo.length === 1) { const n = hang(`SELECT body FROM notifications WHERE id > ? AND user_id = ?`, m, tvv.userId)[0]; assert(n.body === ten, `tin một HV: ${n.body}`); }
+    }
+    for (const u of [gvcn.userId, tvv.userId]) {
+      const t = hang(`SELECT title, hv, body FROM notifications WHERE id > ? AND user_id = ?`, m, u);
+      assert(t.length === 1 && JSON.parse(t[0].hv).length === 3 && ds.every((s) => JSON.parse(t[0].body).rieng[s] === ten), JSON.stringify(t));
+    }
+    const cau = dm.cauDong({ n: { id: 1, kind: 'discipline_de_biet', loai: 'vi_pham', title: 'Vi phạm mới · Nguyễn Văn Á · Bài tập · Trần Thị Bé ghi', body: ten, hv: [{ id: 1, ten: 'Nguyễn Văn Á' }], dedup_key: 'vp-tvv:[1]', created_at: TODAY } as any, hv: [{ khoa: '1', ten: 'Nguyễn Văn Á' }], traiDuoc: false }, TODAY, '09:00');
+    assert(JSON.stringify(cau).includes('{Chép bài}'), `chuông giấu tên vi phạm: ${JSON.stringify(cau)}`);
+  });
+
   // ---------------------------------------------------------------- mục 1: gỡ tin, tin về lại
   const vpMoi = (sid: number) => tinCua(gvcn.userId, sid).filter((n) => /^Vi phạm mới/.test(n.title));
   check('D49a-1 · xoá vi phạm → gỡ tin chưa đọc; khôi phục → tin về lại; tin đã đọc thì giữ, khôi phục không thêm', () => {

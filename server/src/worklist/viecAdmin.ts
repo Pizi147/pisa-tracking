@@ -237,33 +237,42 @@ function motViecChinh(d: LuotAdmin, viec: readonly Viec[], tins: readonly Tin[],
     const title = donCua(c) && i >= 0 ? `${c.title.slice(0, i)}${TEN[d.loai]} · ${ten}` : c.title.replace(cu, () => ten);
     conn.prepare('UPDATE notifications SET title = ?, body = ?, dedup_key = ? WHERE id = ?').run(title, !v!.han || [chuHan(v!.han), hanCu(v!.han)].includes(c.body ?? '') ? (han ? chuHan(han) : null) : c.body, k, c.id);
   };
+  /** HV, môn của tin để biết; tin Đổi GV gửi trước Đợt 92 thì đọc từ chữ ("Reading: A → B, … · từ W2 OCT"). */
+  const donTin = (c: Tin): string[] => donCua(c) ?? d.trong({ note: `- ${(c.body ?? '').replace(/, | · /g, '\n- ')}`, hv: '[]' });
   const duongChinh = d.duong ?? duongTinViec('van_hanh', d.chinh, false), tCua = new Map<number, TinCn>(), cuaNguoi = new Map<number, Tin[]>();
   for (const t of d.tin) for (const u of adminO(t.cn)) if (!tCua.has(u)) tCua.set(u, t);
   for (const t of tins) if (!t.giao || !daDung.has(t.v!)) (cuaNguoi.get(t.u) ?? cuaNguoi.set(t.u, []).get(t.u)!).push(t);
   for (const u of new Set([...cuaNguoi.keys(), ...giu.keys(), ...tCua.keys()])) {
     const cua = cuaNguoi.get(u) ?? [], giao = cua.filter((t) => t.giao);
     /* Được giao việc sau tin để biết (chuyển tay, máy chọn lại người) → tin giao việc thay các tin đó. */
-    const rieng = cua.filter((c) => !c.giao && !giao.some((m) => m.id > c.id && (donCua(m)?.length ? donCua(c)?.every((x) => donCua(m)!.includes(x)) : true)));
+    const rieng = cua.filter((c) => !c.giao && !giao.some((m) => m.id > c.id && (donCua(m)?.length ? donTin(c).every((x) => donCua(m)!.includes(x)) : true)));
     if (nhan.has(u)) { xoa.push(...cua.filter((c) => !c.giao && !c.doc)); continue; }
     const g = giu.get(u), t = tCua.get(u) ?? (g && (d.tin.find((x) => x.cn === g.p.cn) ?? d.tin[0])), duong = g?.v ? duongTinViec('van_hanh', g.v.id, true, u) : duongChinh;
-    const chuoi = new Map<string, { don: string[] | null; ds: Tin[] }>();
-    for (const c of rieng) { const don = donCua(c), k = don ? duoiDon(don) : ''; (chuoi.get(k) ?? chuoi.set(k, { don, ds: [] }).get(k)!).ds.push(c); }
-    const daCo = new Set([...chuoi.values()].flatMap((x) => x.don ?? []));
+    const chuoi = new Map<string, { don: string[]; ds: Tin[] }>();
+    for (const c of rieng) { const don = donCua(c); if (don) (chuoi.get(duoiDon(don)) ?? chuoi.set(duoiDon(don), { don, ds: [] }).get(duoiDon(don))!).ds.push(c); }
+    /* Tin Đổi GV gửi trước Đợt 92 (khoá không ghi môn) là một chuỗi, môn đọc từ chữ; "Cập nhật" của nó gửi sau này có ghi môn thì nối tiếp chính chuỗi đó. */
+    const truoc92 = rieng.filter((c) => !donCua(c));
+    if (truoc92.length) {
+      const don = [...new Set(truoc92.flatMap(donTin))], x = [...chuoi.values()].find((y) => y.don.some((m) => don.includes(m)));
+      if (x) { x.ds.unshift(...truoc92); x.don = [...new Set([...x.don, ...don])]; } else chuoi.set('', { don, ds: truoc92 });
+    }
+    const daCo = new Set([...chuoi.values()].flatMap((x) => x.don));
     let daDoi = false;
     for (const { don, ds } of chuoi.values()) {
-      const c = ds.at(-1)!, con = (t?.don ?? []).filter((x) => (don ? don.includes(x) : !daCo.has(x)));
+      const c = ds.at(-1)!, con = (t?.don ?? []).filter((x) => don.includes(x));
+      if (!don.length && t?.don.length && !o.hoanTac) continue;   // không đọc được môn nào thì không coi là đã huỷ
       /* Không còn liên quan (huỷ, HV sang chi nhánh khác, làm ngay): chưa đọc thì gỡ, đã đọc thì biết là đã huỷ. */
       if (!con.length) {
         if (c.title.startsWith(NHAN_HUY)) continue;
         daDoi = true;
         if (!c.doc) xoa.push(c);
-        if (ds.some((x) => x.doc) && !d.ngay) gui(u, { cn: null, don: don ?? [], ten: boNhan(c.title), than: c.body ?? '' }, duongChinh, NHAN_HUY);
+        if (ds.some((x) => x.doc) && !d.ngay) gui(u, { cn: null, don, ten: boNhan(c.title), than: c.body ?? '' }, duongChinh, NHAN_HUY);
         continue;
       }
       const chu = t!.chu(con), truoc = ds.at(-2), capNhat = c.title.startsWith(NHAN_DOI);
       if (!khac(c, chu)) continue;
       daDoi = true;
-      if (c.doc) gui(u, { ...chu, cn: t!.cn, don: don ?? con }, duong, NHAN_DOI);
+      if (c.doc) gui(u, { ...chu, cn: t!.cn, don }, duong, NHAN_DOI);
       else if (u !== boi && (truoc ? truoc.doc && !khac(truoc, chu) : capNhat && o.hoanTac)) xoa.push(c);   // về như tin đã đọc trước đó
       else dat(c, u !== boi && (truoc || capNhat) ? NHAN_DOI : '', chu);
     }
@@ -282,7 +291,7 @@ function motViecChinh(d: LuotAdmin, viec: readonly Viec[], tins: readonly Tin[],
     if (!daDoi && cuaGiao.length && (viecCua.length ? doi : giao.at(-1)?.doc && viecDoi.size)) gui(u, { ...t.chu(cuaGiao), cn: t.cn, don: cuaGiao }, doi ? duongTinViec('van_hanh', doi.id, true, u) : duong, NHAN_DOI);
     /* HV (môn) của lần này. Không cho người bấm, người đứng tên quyết định, người đã có tin khác của chính lần này. */
     const don = donU.filter((x) => !daCo.has(x) && !trongGiao.has(x) && (!d.vua || d.vua.has(x)));
-    if (!don.length || chuoi.has('') || u === boi || !(boi || d.ra) || o.im.has(u) || o.coTin.has(u) || d.phan.some((p) => p.cn === t.cn) && t.ra?.(don) === u) continue;
+    if (!don.length || u === boi || !(boi || d.ra) || o.im.has(u) || o.coTin.has(u) || d.phan.some((p) => p.cn === t.cn) && t.ra?.(don) === u) continue;
     const cung = d.luot ? cua.filter((c) => !c.doc && !c.gop && (!c.giao || c.v === g?.v?.id && g?.ai != null) && luotCua(c.k) === d.luot).at(-1) : undefined, ca = [...(cung && donCua(cung) || []), ...don];
     if (!cung) o.dau.push({ u, d, t: { ...t.chu(don), cn: t.cn, don }, duong });
     else if (cung.giao) datGiao(cung, g!, ca.filter((x) => donU.includes(x)), `${cung.k}${duoiDon(don)}`);
@@ -416,9 +425,11 @@ export function dongBoAdminDoi(doiIds: readonly number[], boi: number | null, ho
   const conDong = new Set([...co, ...roi].map((x) => x.id)), ds: LuotAdmin[] = doiIds.filter((id) => !conDong.has(id)).map((id) => ({ chinh: -id, loai: 'doi_gv', phan: [], tin: [], trong: () => [], la: LA_DONG_DOI, chu: '' }));
   for (const [k, cap] of nhom) {
     const { lop, code, cn, ct, v } = cap[0], con = cap.filter((x) => x.con), mon = (x: CapDoi) => (x.khoa === 'gvcn' ? 'GVCN' : tenMon(ct, x.khoa));
+    /** Phần của tin: môn; môn đã có lần đổi có hiệu lực mà đổi tiếp thì là lần đổi khác ("reading.1"), không sửa vào tin trước. Lịch còn chờ bị thay thì vẫn là lần đó. */
+    const lanDoi = (x: CapDoi) => con.filter((y) => y.khoa === x.khoa && !y.cho && y.id < x.id).length, phanCua = (x: CapDoi) => `${x.khoa}${lanDoi(x) ? `.${lanDoi(x)}` : ''}`;
     const tuan = [...new Set(con.map((x) => x.tu))].sort(), cho = con.filter((x) => x.cho).map((x) => x.tu).sort()[0] ?? null;
-    const don = [...new Set(con.map((x) => x.khoa))], cua = (d: readonly string[]) => con.filter((x) => d.includes(x.khoa));
-    ds.push({ chinh: k, loai: 'doi_gv', vua: new Set(cap.filter((x) => doiIds.includes(x.id)).map((x) => x.khoa)), trong: (v) => [...new Set(cap.filter((x) => x.khoa && v.note?.includes(`- ${mon(x)}: `)).map((x) => x.khoa))], kh: v ? chinh.get(v) : undefined, la: LA_DONG_DOI, chu: 'Lịch đổi GV đã huỷ', ma: code, duong: v ? undefined : `/hoc-vien/lop/${lop}`,
+    const don = [...new Set(con.map(phanCua))], cua = (d: readonly string[]) => con.filter((x) => d.includes(phanCua(x)));
+    ds.push({ chinh: k, loai: 'doi_gv', vua: new Set(cap.filter((x) => doiIds.includes(x.id)).map(phanCua)), trong: (v) => [...new Set(cap.filter((x) => x.khoa && (v.note ?? '').split(`- ${mon(x)}: `).length - 1 > lanDoi(x)).map(phanCua))], kh: v ? chinh.get(v) : undefined, la: LA_DONG_DOI, chu: 'Lịch đổi GV đã huỷ', ma: code, duong: v ? undefined : `/hoc-vien/lop/${lop}`,
       phan: !v || !con.length || cn == null ? [] : [{ cn, hv: [], don, tru: con.flatMap((x) => [x.giu, x.viet]), dung: (d) => ({ ai: code, lop, tuan: cho, dong: [`**${code}**`, ...cua(d).map((x) => `- ${mon(x)}: ${x.cu ?? O_TRONG} → ${x.moi ?? CHUA_GV_MOI} · từ ${tuanLich(x.tu, homNay)}`)] }) }],
       tin: !con.length ? [] : [{ cn, don, chu: (d) => ({ ten: `${TEN.doi_gv} · ${code}`, hv: [], than: tuan.flatMap((t) => { const m = cua(d).filter((x) => x.tu === t); return m.length ? [`${m.map((x) => `${mon(x)}: ${x.cu ?? O_TRONG} → ${x.moi ?? CHUA_GV_MOI}`).join(', ')} · từ ${tuanLich(t, homNay)}`] : []; }).join(' · ') }) }] });
   }

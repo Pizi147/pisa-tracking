@@ -483,7 +483,10 @@ export function datCamXuc(p: Principal, blId: number, loai: unknown, bat: unknow
 function baoCamXuc(p: Principal, blId: number, loai: LoaiBinhLuan, r: { ref_id: number; nguoi_id: number; noi_dung: string }, bat: boolean, cx: string): void {
   const khoa = `bl:cx:${blId}:${p.userId}`, u = r.nguoi_id, id = r.ref_id;
   if (!bat) {
-    db().prepare(`DELETE FROM notifications WHERE user_id = ?1 AND dedup_key = ?2 AND read_at IS NULL AND NOT EXISTS (SELECT 1 FROM viec_binh_luan_cam_xuc WHERE binh_luan_id = ?3 AND nguoi_id = ?4 AND bo_luc IS NULL)`).run(u, khoa, blId, p.userId);
+    /* Khoá không có người thả = tin chung gửi trước Đợt 92: gỡ khi không còn ai thả mà chưa có tin riêng. ponytail: còn người thì để nguyên chữ cũ, không ghép lại tên. */
+    db().prepare(`DELETE FROM notifications WHERE user_id = ?1 AND read_at IS NULL AND (dedup_key = ?2 AND NOT EXISTS (SELECT 1 FROM viec_binh_luan_cam_xuc WHERE binh_luan_id = ?3 AND nguoi_id = ?4 AND bo_luc IS NULL)
+        OR dedup_key = ?5 AND NOT EXISTS (SELECT 1 FROM viec_binh_luan_cam_xuc c WHERE c.binh_luan_id = ?3 AND c.nguoi_id != ?1 AND c.bo_luc IS NULL AND NOT EXISTS (SELECT 1 FROM notifications m WHERE m.user_id = ?1 AND m.dedup_key = ?5 || ':' || c.nguoi_id)))`)
+      .run(u, khoa, blId, p.userId, `bl:cx:${blId}`);
     return;
   }
   if (db().prepare('SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key = ?').get(u, khoa)) return;

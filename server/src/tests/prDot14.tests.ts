@@ -336,6 +336,17 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     assert(dem() === truoc, 'không được sinh chuông / theo dõi / nhật ký');
   }));
 
+  check('D14-5e2 · Đợt 92: tin cảm xúc chung gửi trước Đợt 92 còn chưa đọc: bỏ hết cảm xúc thì gỡ; còn người khác thả, hoặc đã đọc thì giữ', () => { for (const [con, daDoc] of [[false, false], [true, false], [false, true]]) thu(() => {
+    const { id } = viecPh(), b = vietBl(P.coreTeacher, id), cu = `bl:cx:${b}`, co = () => tat('SELECT id FROM notifications WHERE dedup_key = ?', cu).length;
+    tha(P.mbManager, b, 'thich'); tha(P.admin, b, 'vui');
+    conn.prepare(`DELETE FROM notifications WHERE dedup_key = ?`).run(`${cu}:${P.admin.userId}`);
+    conn.prepare(`UPDATE notifications SET dedup_key = ?, read_at = ? WHERE dedup_key = ?`).run(cu, daDoc ? '2026-12-01' : null, `${cu}:${P.mbManager.userId}`);
+    assert(co() === 1, 'dựng tin cũ');
+    tha(P.mbManager, b, 'thich', false); assert(co() === 1, 'còn một người thả');
+    if (!con) tha(P.admin, b, 'vui', false);
+    assert(co() === (con || daDoc ? 1 : 0), `còn người thả: ${con}, đã đọc: ${daDoc}`);
+  }); });
+
   check('D14-5e · chủ SP 24/12 "Thêm chuông", N629: mỗi người thả một tin cho người viết, mở đúng bình luận; cùng người thả thêm loại khác không báo lại; bỏ hết mà chưa đọc thì gỡ, đã đọc thì giữ; bật tắt lại không làm tin đã đọc sáng', () => thu(() => {
     const { id } = viecPh(), b = vietBl(P.coreTeacher, id), gv = P.coreTeacher.userId;
     const tin = () => tat("SELECT user_id, title, body, duong, read_at FROM notifications WHERE dedup_key GLOB ? || ':*' ORDER BY id", `bl:cx:${b}`) as any[];

@@ -28,6 +28,8 @@ export type CauTin = { dau: { chu: string; dam: boolean; mui?: boolean }[]; duoi
 export type HangTin = { khoa: string; n: TinHien; ten: string; chu: string };
 
 type HvTin = { khoa: string; ten: string; /** Các mẩu nội dung riêng của HV. */ chu?: string[]; /** Dòng mở chỗ riêng, khác đường của tin. */ duong?: string | null };
+/** Thân tin do máy ghi, không phải chữ người gõ bắt đầu bằng "{". */
+const laJson = (s: string): boolean => { try { return typeof JSON.parse(s) === 'object'; } catch { return false; } };
 const docThan = (n: TinHien): any => { try { return JSON.parse(n.body ?? '') ?? {}; } catch { return {}; } };
 
 /** HV của một tin: thân JSON của tin vắng Test / lượt chuyển lớp → cột `hv` → HV gắn với tin → tên trong tiêu đề ("2 HV: A, B"). Tin cũ không có gì thì rỗng. */
@@ -152,7 +154,7 @@ export function cauDong({ n, hv: hvs }: DongTin, homNay: string, gioNay: string,
     return con ? t('{ds} và **{n}**', { ds: hien.map(dm).join(', '), n: donVi(con) }) : hien.map(dm).join(', ');
   };
   const tenDau = TEN_DAU.exec(tieuDe)?.[1], tenAi = n.ten_boi ?? (tenDau && !LA_VAI.test(tenDau) ? tenDau : x.ghi), ai = tenAi ? gon(tenAi) : null;
-  const than = n.body && !n.body.trimStart().startsWith('{') ? n.body : null;
+  const than = n.body && !laJson(n.body) ? n.body : null;
   /* Mẩu của thân tin dùng làm nội dung: ngắn, không nói lại câu. */
   const manh = than && than.length <= 120 ? than.split(' · ').filter((m) => !THAN_THUA.test(m) && !DOAN_HAN.test(m) && !(hvs.length && m.split(', ').every((ten) => hvs.some((h) => h.ten === ten)))) : [];
   const soHv = /(?:^| )(\d+) (?:HV|em)\b/.exec(tieuDe)?.[1];

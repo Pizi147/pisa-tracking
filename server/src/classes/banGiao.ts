@@ -805,9 +805,9 @@ function thuTin(khoa: readonly ((id: number) => string)[], ids: readonly number[
   if (!sua.length) return;
   const hv = new Map((conn.prepare(`SELECT l.id, l.student_id, s.full_name FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id WHERE l.id IN (${DS_JSON})`).all(JSON.stringify([...new Set(sua.flatMap((t) => t.con))])) as { id: number; student_id: number; full_name: string }[]).map((r) => [r.id, r]));
   for (const t of sua) {
-    if (!t.con.length) { conn.prepare('DELETE FROM notifications WHERE id = ?').run(t.id); continue; }
-    const con = t.con.map((x) => hv.get(x)!);
-    conn.prepare('UPDATE notifications SET title = ?, dedup_key = ?, hv = ? WHERE id = ?').run(t.title.replace(`${t.cu.length} HV`, () => tenHoacSo(con)), `${t.k.split(':').slice(0, 2).join(':')}:${t.con.join('.')}`, JSON.stringify(con.map((x) => x.student_id)), t.id);
+    const con = t.con.flatMap((x) => hv.get(x) ?? []);   // HV đã xoá hẳn thì quyết định không còn
+    if (!con.length) { conn.prepare('DELETE FROM notifications WHERE id = ?').run(t.id); continue; }
+    conn.prepare('UPDATE notifications SET title = ?, dedup_key = ?, hv = ? WHERE id = ?').run(t.title.replace(`${t.cu.length} HV`, () => tenHoacSo(con)), `${t.k.split(':').slice(0, 2).join(':')}:${con.map((x) => x.id).join('.')}`, JSON.stringify(con.map((x) => x.student_id)), t.id);
   }
 }
 
