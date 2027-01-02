@@ -3,9 +3,9 @@
 Nhánh `claude/dot-98-viec-lap`. Cập nhật 03/01/27.
 
 ## Đang ở đâu
-- **Chặng 1 (bản mẫu): xong, chủ SP duyệt 02/01/27 ("ok được đó").**
-- **Chặng 2, 3 (máy chủ, migrate): xong**, đã thử trên bản chép dữ liệu thật. Chưa chạy `npm run check` đầy đủ (chạy một lần sau khi có web).
-- **Chặng 4 (web): chưa bắt đầu, chờ Đợt 96 vào main** (Đợt 97 đã vào). Chủ SP nhắn "tiếp" thì: fetch, gộp origin/main, đọc `ban-giao-96.md`, làm mục "Việc còn lại" dưới đây.
+- Bản mẫu, máy chủ, migrate, màn hình: **xong**. Đã gộp Đợt 93 (chưa vào main) và main có Đợt 96.
+- Bảng so bản mẫu và thao tác trước / sau: `khop-khac.md`.
+- PR nháp. PTA rà, gộp; phiên này không tự gộp. **Đợt 93 phải vào main trước**, nếu không PR này mang theo cả phần của Đợt 93.
 
 ## Máy chủ đã có gì
 | Chỗ | Việc |
@@ -34,6 +34,11 @@ Nhánh `claude/dot-98-viec-lap`. Cập nhật 03/01/27.
 9. 66 chuỗi cũ thành **47 khung**, không phải 66: 19 chuỗi là việc con nằm dưới một việc chính cũng lặp, lịch trùng nhau, nên thành việc con trong khung của việc chính. Nếu để riêng thì mỗi tuần việc con hiện hai lần.
 10. Lịch không sửa được ở từng việc nữa. Muốn một việc thường thành việc lặp thì Nhân bản rồi chọn Lặp lại.
 11. Việc đầu chuỗi nay xoá được (trước đây bị chặn khi đã có bản sau).
+12. Đã gộp nhánh Đợt 93, 96 trước khi chúng vào main (PTA bảo). Quyền khung của việc tự giao theo người đang theo dõi khung (N637).
+13. Việc con chưa đặt hạn riêng thì theo hạn việc chính (N273 c16).
+14. Đang chọn hạn ngày mà đổi sang lặp: đổi ra số ngày từ lần đầu; chọn lại Không lặp thì về đúng ngày cũ. Nhân bản: Bắt đầu không sớm hơn hôm nay.
+15. Lưu trữ › Đã xoá của người giao nay có cả việc lặp đã xoá (trước chỉ Quản trị thấy). Quản trị không thấy việc lặp tự giao của người khác, trừ việc mình xoá, như việc thường.
+16. Hộp viền của dòng Lặp lại, Liên quan áp cho mọi việc giao tay, không riêng việc lặp.
 
 ## Chạy migrate
 `npm run migrate` như thường lệ. Bước "Đợt 98" chạy một lần, có bảng rồi thì thôi. Cột lặp cũ ở `tasks` giữ nguyên, không đọc nữa. Chạy bước này **cùng lúc** với mã mới: mã cũ không biết khung, mã mới không đọc chuỗi cũ. Việc lặp cũ khôi phục từ Đã xoá thì lịch của nó tự thành khung.
@@ -55,21 +60,17 @@ Nhánh `claude/dot-98-viec-lap`. Cập nhật 03/01/27.
 Mười hai việc con không tốn thêm câu nào so với hai việc con (phép kiểm D98-12).
 
 ## Kiểm đã chạy (03/01)
-- 15 phép mới ở `prDot98.tests.ts`; các phép cũ về lặp sửa theo khung: `prVanHanh`, `prN226`, `prChaCon`, `prHangMuc`, `prDot97`, `prBaoPh0`, `prDot28d`.
-- 222 tệp có đụng việc giao tay, xoá, khôi phục, migrate + phần chuỗi: hơn 5.500 phép đạt. Bốn phép phải khai thêm (lược đồ, chữ câu SQL, quyền đường mới) đã khai và đạt.
-- `DEPLOY-3b` đỏ trong worktree này vì thư viện nằm ở thư mục chính; đóng gói và nạp tay cả năm hàm Netlify thì đạt, hàm `viec-lap` chạy thật trên bản chép sinh đúng việc đang tới giờ. Chạy `npm ci` trong worktree trước khi check đầy đủ.
-- `tocDo.run`: 100 phép đạt, có trần cho hai đường mới. 14 bộ `kiem-*` đạt. Chưa chạy `npm run check` đầy đủ.
+- 15 phép mới ở `prDot98.tests.ts` (thêm: gửi lại cùng khoá không lẫn tệp việc con; người theo dõi xoá việc lặp tự giao rồi Hoàn tác được; Lưu trữ › Đã xoá thấy việc lặp). Các phép cũ về lặp sửa theo khung: `prVanHanh`, `prN226`, `prChaCon`, `prHangMuc`, `prDot97`, `prBaoPh0`, `prDot28d`, `prDot62d`.
+- `tocDo.run`: 100 phép đạt, có trần cho hai đường mới.
+- Soát mã hai lượt (`/code-review high`): mọi lỗi tìm ra đã sửa, chạy lại kịch bản bấm thử đạt hết.
+- `npm run check` đầy đủ: CHƯA CHẠY (ghi kết quả ở đây).
 
 ## Chỗ còn nghi
 - Việc lặp chỉ gắn một HV mà HV đó nghỉ hẳn hoặc bị xoá: khung vẫn lặp, việc mới không kèm HV. Trước đây cũng vậy khi việc đầu chuỗi đã xong.
 - Hàm 15 phút chạy khoảng 2.900 lượt mỗi tháng. Chưa kiểm hạn mức gói Netlify, phải kiểm trước khi đưa lên web.
 
-## Việc còn lại (chặng web)
-1. Gộp origin/main có Đợt 96. Đợt 96 đổi `coQuyenViec(p, t, td?)`: `suaDuocKhung` truyền `td` = có tên trong `khung_lap_nguoi` nếu luật mới cho người theo dõi sửa.
-2. Web đúng bản mẫu; bỏ đường cũ `POST /mgmt-tasks/:id/lap` và `dungLap` khi web thôi gọi.
-3. Mục Đã xoá: thêm chữ cho loại `khung_lap`; từ điển Anh cho câu báo mới của máy chủ nếu bộ kiểm đòi.
-4. Hướng dẫn "?" và Manual chỗ nói về việc lặp.
-5. Ảnh 1440 và 1280, check đầy đủ, PR nháp với bảng K19.
+## Việc còn lại
+Không còn. Các mục cũ đã làm: gộp Đợt 96; bỏ `dungLap`, `POST /mgmt-tasks/:id/lap`; chữ cho loại `khung_lap` ở Đã xoá; hướng dẫn "?"; từ điển Anh.
 
 ## Bản mẫu
 `thiet-ke/v83/viec-lap.html`, một tệp, 15 cảnh, mở thẳng một cảnh bằng `#tên`: tao, tao-sau, viec, khung, dung, con, ds, ds-nhieu, ds-trong, xem, tvv, nghi, loi-giao, loi-luu, loi-hai.
@@ -105,6 +106,8 @@ Tệp gộp từ CSS thật của web + phần mới (lớp `kl-*`, sau dòng "p
 ## Chờ chủ SP
 Người tạo nghỉ việc thì mục Việc lặp không còn ai thấy việc lặp của họ. Đang để cách ít đổi nhất: vẫn chạy, lãnh đạo chi nhánh sửa bằng cách bấm phần lặp trong việc đã hiện ra. Việc lặp đang tạm dừng của người đã nghỉ thì không còn lối mở. (Trên bản chép 02/01: 0 chuỗi có người tạo đã nghỉ.)
 
+Chọn lối mở cho trường hợp trên: khuyên để sau, làm khi có người giao nghỉ thật.
+
 ## Nhớ khi viết mã
 - Việc đã hiện ra là bản chép riêng: sửa khung không đổi một chữ ở việc đang mở, xoá khung không mất việc.
 - Ô ngày, giờ, số: bấm vào là bôi đen, gõ là thay; gõ sai thì báo tại ô và giữ chữ, không tự về giá trị cũ.
@@ -112,4 +115,11 @@ Người tạo nghỉ việc thì mục Việc lặp không còn ai thấy việ
 - Bấm thử của chặng web: dùng lại 83 phép theo các cảnh ở trên.
 
 ## Để bấm thử cuối
-(ghi khi làm web)
+Đã bấm bằng máy trên dữ liệu mẫu: tạo, sửa mọi ô, việc con, dừng, dừng hết, xoá, khôi phục, hai người cùng sửa, mất mạng, mạng chậm, 60 việc lặp, vai Head, GV, TVV, CX, Quản trị, tiếng Anh. Cần người bấm trên main:
+1. Head: giao việc lặp hằng tuần có hai việc con, một tệp, một ảnh dán; xem việc hiện ra có đủ tệp, ảnh, đúng hạn từng việc con.
+2. Người nhận: việc hiện ra ở đúng hạng mục, chuông một tin; bấm dòng Lặp lại xem được, không sửa được.
+3. Head: sửa hạn và người ở form Sửa việc lặp; việc đang mở không đổi một chữ.
+4. Tạm dừng, Hoàn tác, Tạm dừng tất cả, Tiếp tục n việc.
+5. Xoá việc lặp, Hoàn tác; xoá lại rồi khôi phục ở Lưu trữ › Đã xoá.
+6. Để qua một mốc 15 phút: việc tự hiện ra (cần hàm định kỳ chạy trên web thật, máy dev không chạy).
+7. Sau khi migrate: mục Việc lặp của người giao có đủ các việc lặp cũ, lịch và lần tới đúng.
