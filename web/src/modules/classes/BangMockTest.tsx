@@ -114,7 +114,7 @@ export function BangMockTest({ lop, cachXem, daKetThuc }: { lop: HoSoLop; cachXe
       case 'l': case 'r': case 's': return o(r, x, O_CUA[c.key][0]) ?? GACH;
       case 'ovr': {
         const tam = x.overall == null && !x.khongDuBoMon ? overallTam({ ...x.bands, writing: x.writing }) : null;   // N539 ㉔
-        return x.overall != null ? diem(x.overall, x) : tam ? <><span className="tabular-nums">{fmtBand(tam.v)}</span><small>{t('{du} kỹ năng', { du: tam.du })}</small></>
+        return x.overall != null ? diem(x.overall, x) : tam ? <><span className="tabular-nums">{fmtBand(tam.v)}</span><small>{t('{du} kỹ năng', { du: tam.du }).replace('kỹ năng', 'kỹ\u00a0năng')}</small></>
           : x.khongDuBoMon && x.scoredRequired === x.requiredCount ? <small>{t('Không đủ bộ môn')}</small> : GACH;
       }
       case 'kv': return <><span className="tabular-nums">{x.expectation != null ? fmtBand(x.expectation) : '–'}</span>{lech(x)}</>;
