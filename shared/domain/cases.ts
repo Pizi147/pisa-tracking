@@ -658,7 +658,7 @@ export const SYSTEM_CLOSE_REASON_LABEL: Record<SystemCloseReason, string> = {
  *
  * `meeting_cx` và `reschedule_mt` còn ở `PROPOSAL_KINDS` chỉ để ĐỌC dữ liệu cũ; form của Case học thuật không còn cho chọn chúng.
  */
-export const SUPPORT_KINDS = ['self_study', 'tutor', 'teaching_adjust', 'extra_homework', 'other'] as const;
+export const SUPPORT_KINDS = ['self_study', 'tutor', 'kem_gv', 'teaching_adjust', 'extra_homework', 'other'] as const;
 export const PROPOSAL_KINDS = ['reschedule_mt', 'extra_support', 'meeting_cx', 'other_proposal'] as const;
 /** PR-LT2a: PA do HỆ THỐNG tạo (Bổ trợ Giữa khoá) — không nằm trong danh sách chọn Thêm PA / Thay PA, người dùng không tự tạo. */
 export const SYSTEM_KINDS = ['bo_tro', 'bo_tro_mien_phi'] as const;
@@ -667,7 +667,9 @@ export type InterventionKind = (typeof INTERVENTION_KINDS)[number];
 /** Nhãn GỐC (mã) — bản gốc của cấu hình + nhãn mã chỉ đọc / mã hệ thống. Nơi hiển thị đọc `INTERVENTION_KIND_LABEL` / `tenLoaiPa`. */
 export const NHAN_LOAI_PA_GOC: Record<InterventionKind, string> = {
   self_study: t('Xếp tự học'),
-  tutor: t('Kèm 1-1 với GV'),
+  tutor: t('Học Tutor'),
+  /* N634: phương án riêng, GV tự chọn; không mốc SOS nào tự sinh. */
+  kem_gv: t('Kèm 1-1 với GV'),
   teaching_adjust: t('Điều chỉnh cách dạy'),
   extra_homework: t('Tăng cường bài tập'),
   /* Mã cũ: "Khác" tự thực hiện đã bỏ khỏi danh sách chọn (mục 8.1), giữ để đọc dữ liệu cũ. */
@@ -762,7 +764,7 @@ export function tenPaViecTiep(kind: string, moTa: string | null | undefined): st
  * thay bằng chín loại BIỆN PHÁP XỬ LÝ ở `./yThuc.ts`, một bảng riêng, không còn là phương án của case.)
  */
 /** Bản GỐC hai họ (thứ tự + nhóm ban đầu của cấu hình). Danh sách chọn thật đọc cấu hình: `interventionKindsFor`. */
-export const SELF_SERVE_KINDS: readonly InterventionKind[] = ['self_study', 'tutor', 'teaching_adjust', 'extra_homework'];
+export const SELF_SERVE_KINDS: readonly InterventionKind[] = ['self_study', 'tutor', 'kem_gv', 'teaching_adjust', 'extra_homework'];
 export const ACADEMIC_PROPOSAL_KINDS: readonly InterventionKind[] = ['extra_support', 'other_proposal'];
 
 /**

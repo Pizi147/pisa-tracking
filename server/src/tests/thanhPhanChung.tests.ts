@@ -60,7 +60,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(!/thứ Năm/i.test(q({ hanChot: moc.hanChot })), 'không cứng "thứ Năm" — hạn chốt cấu hình được');
     assert(q({ khacGoiY: true }) === 'Khác gợi ý: cần lý do', 'Q75');
     const n = d.mocThuong().khongDatKyVong.tutor;
-    assert(q({ khacGoiY: true, trungTam: true, tutor: n }) === `Do Trung tâm: Case + Kèm 1-1 với GV ${n} buổi mỗi kỹ năng cho GV lớp FT`, 'Q77 thắng Q75');
+    assert(q({ khacGoiY: true, trungTam: true, tutor: n }) === `Do Trung tâm: Case + Học Tutor ${n} buổi mỗi kỹ năng cho GV lớp FT`, 'Q77 thắng Q75');
     assert(!('quyCheXuatBaoCaoPh' in d), 'N108: còn câu Q83 (việc Admin Xuất báo cáo PH)');
     assert(/Tới Thứ Hai tuần bắt đầu mới thi\s*\*?\s*hành/.test(doc('server/src/classes/lenhChuyen.ts')), 'câu Q74 theo luật thi hành lệnh (Thứ Hai tuần bắt đầu)');
     const ck = doc('web/src/modules/classes/CuoiKhoaLop.tsx');

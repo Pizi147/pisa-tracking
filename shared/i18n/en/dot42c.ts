@@ -68,6 +68,7 @@ export const EN_DOT42C = {
   'PA khác': 'Different action',
   'Case đã xoá': 'Case deleted',
   'Giữ Xếp tự học': 'Keep Self-study',
+  'Giữ Học Tutor': 'Keep Tutoring',
   'Giữ Kèm 1-1 với GV': 'Keep 1-on-1 with teacher',
   'Giữ Điều chỉnh cách dạy': 'Keep Adjust teaching',
   'Giữ Tăng cường bài tập': 'Keep Extra homework',

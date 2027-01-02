@@ -150,30 +150,27 @@ export async function runPrDot35VpTests(t: { check: any; checkAsync: any; assert
     assert(i18n.dichMau('en', 'Không nâng bậc VP') === 'Keep level' && i18n.dichMau('en', 'Không nâng bậc VP · RP 1.2').startsWith('Keep level · '), 'bản Anh');
   });
 
-  check('35B-7 · loại PA tên "Kèm 1-1 với GV", PA quy chế "Kèm 1-1 · đến …"; PA cũ và lịch sử giữ câu đã ghi, vẫn dịch được; câu mẫu cũ vẫn nhận ra', () => {
-    assert(d.INTERVENTION_KIND_LABEL.tutor === 'Kèm 1-1 với GV' && d.tenPaViecTiep('tutor', null) === 'Kèm 1-1 với GV', d.INTERVENTION_KIND_LABEL.tutor);
-    assert(d.academicSupportFor(2, 3).description === 'Kèm 1-1 · đến MT3' && d.academicSupportFor(3, 3).description === 'Kèm 1-1 · đến lúc thi', d.academicSupportFor(2, 3).description);
-    assert(d.tenPaGon('Kèm 1-1 · đến MT3') === 'Kèm 1-1' && d.tenPaGon('Tutor · đến MT3') === 'Tutor', 'tên gọn');
+  check('35B-7 · loại PA `tutor` tên "Học Tutor", PA quy chế "Tutor · đến …" (N634 thay N478); PA cũ và lịch sử giữ câu đã ghi, vẫn dịch được; câu mẫu cũ vẫn nhận ra', () => {
+    assert(d.INTERVENTION_KIND_LABEL.tutor === 'Học Tutor' && d.tenPaViecTiep('tutor', null) === 'Học Tutor', d.INTERVENTION_KIND_LABEL.tutor);
+    assert(d.academicSupportFor(2, 3).description === 'Tutor · đến MT3' && d.academicSupportFor(3, 3).description === 'Tutor · đến lúc thi', d.academicSupportFor(2, 3).description);
+    assert(d.tenPaGon('Kèm 1-1 · đến MT3') === 'Tutor' && d.tenPaGon('Tutor · đến MT3') === 'Tutor', 'tên gọn');
     const buoc = [1, 2, 3].map((n) => sos.stepsFor(n, 3).find((x: any) => x.key === 'academic').detail).join(' | ');
-    assert(!/Tutor/.test(buoc) && buoc.startsWith('Kèm 1-1 với GV cho đến lần mock 2'), buoc);
+    assert(!/Kèm 1-1/.test(buoc) && buoc.startsWith('Học Tutor cho đến lần mock 2'), buoc);
     assert(d.tenPaViecTiep('tutor', 'Học Tutor Reading, luyện True / False') === 'Học Tutor Reading, luyện True / False', 'câu GV gõ bị đổi');
     assert(d.laCauMauPaCu('Học Tutor Reading 1–1, 2 buổi / tuần, đến MT kế tiếp.'), 'câu mẫu cũ');
     for (const [vi, en] of [['Kèm 1-1 với GV', '1-on-1 with teacher'], ['Kèm 1-1', '1-on-1'], ['Kèm 1-1 · đến MT3', '1-on-1 · to MT3'], ['Kèm 1-1 · đến lúc thi', '1-on-1 · until the exam'],
       ['Học Tutor', 'Tutoring'], ['Tutor · đến MT3', 'Tutor · to MT3'], ['Tutor · đến lúc thi', 'Tutor · until the exam']]) assert(i18n.dichMau('en', vi) === en, `${vi} → ${i18n.dichMau('en', vi)}`);
   });
 
-  check('35B-8 · kiểm sau khởi tạo: bản cấu hình Phương án đang dùng còn tên "Học Tutor" → một dòng cảnh báo, không tính là lỗi; đã đổi tên hoặc chưa có bản nào → không cảnh báo', () => {
+  check('35B-8 · kiểm sau khởi tạo: bản cấu hình Phương án đang dùng tên "Học Tutor" là đúng (N634) → không cảnh báo, không lỗi', () => {
     const canh = () => { const r = kiem.kiemSauInit(conn); return { n: r.dong.filter((x: string) => x.includes('Học Tutor')).length, loi: r.loi.join() }; };
     const truoc = canh();
-    assert(truoc.n === 0, 'chưa có bản cấu hình mà cảnh báo');
     const luu = (ten: string) => { const l = JSON.parse(JSON.stringify(d.cauHinhGoc().phuong_an)); l.muc.find((m: any) => m.ma === 'tutor').ten = ten;
       conn.prepare("INSERT INTO cau_hinh_phien_ban (id, loai, du_lieu, tao_luc) VALUES ((SELECT MAX(COALESCE(MAX(id), 1), 1) + 1 FROM cau_hinh_phien_ban), 'phuong_an', ?, ?)").run(JSON.stringify(l), D); };
     conn.exec('SAVEPOINT d35b8');
     try {
       luu('Học Tutor'); const sau = canh();
-      assert(sau.n === 1 && sau.loi === truoc.loi, `cảnh báo ${sau.n} dòng · lỗi "${sau.loi}"`);
-      luu('Kèm 1-1 với GV');
-      assert(canh().n === 0, 'bản đang dùng đã đổi tên mà còn cảnh báo');
+      assert(sau.n === 0 && sau.loi === truoc.loi, `cảnh báo ${sau.n} dòng · lỗi "${sau.loi}"`);
     } finally { conn.exec('ROLLBACK TO d35b8'); conn.exec('RELEASE d35b8'); xoaNho(); }
   });
 

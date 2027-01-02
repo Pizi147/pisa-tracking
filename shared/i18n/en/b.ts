@@ -1766,7 +1766,7 @@ const EN_B_MAY = {
   'Kết quả chưa tốt thì chưa khép suông được. Chọn Thay PA hoặc Xin ý kiến.': 'A weak result cannot simply be closed. Choose Replace action or Ask Head.',
   'Xếp tự học': 'Self-study',
   'Kèm 1-1 với GV': '1-on-1 with teacher',
-  'Học Tutor': 'Tutoring',   // tên cũ (N478): lịch sử Case đã lưu còn chữ này
+  'Học Tutor': 'Tutoring',
   'Điều chỉnh cách dạy': 'Adjust teaching',
   'Tăng cường bài tập': 'Extra homework',
   'Khác (mục cũ)': 'Other (old)',
