@@ -229,7 +229,7 @@ export async function runPrChaConTests(t: YThucTestKit) {
     const m1 = tao(ql, { assigneeUserId: b.userId, due: addDays(TODAY, 2) }), m2 = tao(ql, { assigneeUserId: c.userId, due: addDays(TODAY, 3) });
     conn.prepare(`UPDATE tasks SET cha_loai = 'bao_ph', cha_id = 987654 WHERE id IN (?, ?)`).run(m1.id, m2.id);
     const dm = mg.mgmtTaskDetail(b, m2.id);
-    assert(dm.id === m2.id && !Object.entries(dm.viewer).some(([k, v]) => k.startsWith('can') && v === true), 'cha_loai: b xem việc anh em, chỉ đọc');
+    assert(dm.id === m2.id && !Object.entries(dm.viewer).some(([k, v]) => k.startsWith('can') && k !== 'canNhanBan' && v === true) && dm.viewer.canNhanBan, 'cha_loai: b xem việc anh em, chỉ đọc, nhân bản được (N639)');
     assert(await ma(() => mg.updateMgmtTask(b, m2.id, { progress: 'done' })) === 403, 'cha_loai: ghi việc anh em → 403');
     assert(await ma(() => mg.mgmtTaskDetail(la, m2.id)) === 403, 'cha_loai: người ngoài → 403');
   }));
