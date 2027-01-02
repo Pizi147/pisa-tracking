@@ -295,7 +295,7 @@ export async function runPrDot40bTests(t: YThucTestKit) {
     const r = viol.recordViolations(gvbm, { studentIds: [c], lines: [{ category: 'homework', ten: 'Tên một D40B', occurredOn: TODAY }, { category: 'conduct', ten: 'Tên hai D40B', occurredOn: TODAY }], idempotencyKey: 'd40b-5-c' });
     const y = tin(tvv.userId, c); assert(y.length === 1 && y[0].body === 'Tên một D40B · Tên hai D40B' && y[0].duong.endsWith(`&vp=${Math.max(...r.ok[0].ids)}`), JSON.stringify(y));
     viol.recordViolations(gvbm, { studentIds: [c, e], lines: [{ category: 'homework', ten: TEN, occurredOn: TODAY }], idempotencyKey: 'd40b-5-ce' });
-    const z = tin(tvv.userId).at(-1); assert(z.entity_type === 'class' && z.body === null && !/vp=/.test(z.duong), JSON.stringify(z));
+    const z = tin(tvv.userId).at(-1); assert(z.entity_type === 'class' && Object.keys(JSON.parse(z.body).rieng).length === 2 && !/vp=/.test(z.duong), JSON.stringify(z));
     const tu = emMoi(); conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(gvbm.userId, tu); xoaNho();
     ghi(tu, { ten: TEN }); assert(!tin(gvbm.userId, tu).length, 'người ghi tự nhận');
   });

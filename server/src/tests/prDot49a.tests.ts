@@ -108,12 +108,14 @@ export async function runPrDot49aTests(t: YThucTestKit) {
     conn.prepare(`UPDATE user_roles SET status = 'revoked' WHERE role_id = (SELECT id FROM roles WHERE key = 'lead_consultant')`).run(); xoaNho();
     ghi(e.sid); const ds = tinCua(head(), e.sid); assert(ds.length === 1 && ds[0].kind === 'discipline', `${ds.length}: ${tieuDe(ds)}`);
   });
-  check('D49a-1 · 20 HV một lần lưu (web gửi ba lô 8, 8, 4 cùng khoá) → GVCN đúng một tin "20 HV · lớp", mở tab Ý thức của lớp', () => {
+  check('D49a-1 · 20 HV một lần lưu (web gửi ba lô 8, 8, 4 cùng khoá) → GVCN đúng một tin "20 HV · lớp", mở tab Ý thức của lớp; TVV cũng một tin', () => {
     const ds = emMoi(20).map((x) => x.sid), m = mocTin(), key = `d49a-20-${++khoa}`;
     for (const lo of [ds.slice(0, 8), ds.slice(8, 16), ds.slice(16)]) ghiLo(lo, key);
     const moi = () => hang('SELECT * FROM notifications WHERE id > ? AND user_id = ? ORDER BY id', m, gvcn.userId);
     const n = moi()[0];
     assert(moi().length === 1 && n.title === `Vi phạm mới · 20 HV · ${LOP}` && n.duong === `/hoc-vien/lop/${lop}?tab=y-thuc` && JSON.parse(n.hv).length === 20 && n.entity_type === 'class', `${moi().length}: ${tieuDe(moi())}`);
+    const tv = hang(`SELECT title, hv, entity_type, duong FROM notifications WHERE id > ? AND user_id = ? AND dedup_key LIKE 'vp-tvv:%'`, m, tvv.userId);   // N631: một lần bấm là một tin, cả với TVV
+    assert(tv.length === 1 && /^Vi phạm mới · 20 HV · .+ ghi$/.test(tv[0].title) && JSON.parse(tv[0].hv).length === 20 && tv[0].entity_type === 'class', `TVV: ${tieuDe(tv)}`);
     ghiLo(ds.slice(0, 8), key); assert(moi().length === 1, 'gửi lại cùng khoá thêm tin');
     ghiLo(ds.slice(0, 2)); assert(moi().length === 2, 'lần lưu khác phải là tin khác');
   });

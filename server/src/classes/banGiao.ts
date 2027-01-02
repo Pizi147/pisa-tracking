@@ -775,7 +775,8 @@ export function hoanTacXacNhanNhieu(p: Principal, lopId: number, body: { ids?: u
 }
 
 /* N260 (chủ SP 16/12): GVCN xác nhận bàn giao → Head CN của lớp nguồn nhận chuông (Head là người đổi GVCN); người tự bấm không nhận tin của mình.
-   Mở lại (cả Hoàn tác xác nhận) thu hồi tin; Hoàn tác Mở lại gửi lại đúng tin xác nhận cũ. MỘT tin mỗi phiếu (khoá theo lệnh). */
+   Mở lại (cả Hoàn tác xác nhận) thu hồi tin; Hoàn tác Mở lại gửi lại đúng tin xác nhận cũ.
+   N631: một lần bấm là MỘT tin. Một HV: khoá `{loại}:{lệnh}`; nhiều HV: `{loại}:{lớp nguồn}:{các lệnh nối '.'}` — thu hồi (`thuTin`) bớt đúng HV. */
 const KHOA_TIN_XN = (lenhId: number) => `ban_giao_xn:${lenhId}`;
 /** Tin "Mở lại" trong chuông gộp sửa-việc-đã-xong (`baoSuaXong`) — cùng chữ khi thu hồi. */
 const MUC_MO_LAI = (ten: string) => `mở lại bàn giao ${ten}`;
@@ -784,9 +785,30 @@ function baoHeadXacNhan(boi: number, tenBoi: string | null, ls: readonly any[], 
   const cn = (db().prepare('SELECT branch_id FROM classes WHERE id = ?').get(lop) as { branch_id: number | null } | undefined)?.branch_id;
   const head = headCua(cn);
   if (!head || head === boi) return;
-  /* `gop`: xác nhận n HV của một lớp thành một dòng chuông (`cauDong`), mỗi HV vẫn một tin để Mở lại thu hồi đúng HV đó. */
-  notifyLo(ls.filter((l) => !daBao.get(l.id)?.has(head)).map((l) => ({ nhom: 'biet' as const, userId: head, kind: 'giao_viec', title: `${tenBoi ?? 'GVCN'} đã xác nhận bàn giao ${l.full_name} · ${l.nguon_code}`,
-    entityType: 'student', entityId: l.student_id, dedupKey: KHOA_TIN_XN(l.id), gop: `ban_giao_xn:${lop}`, duong: duongPhieuBanGiao(lop) })));
+  const bao = ls.filter((l) => !daBao.get(l.id)?.has(head));
+  if (bao.length) notifyLo([{ nhom: 'biet', userId: head, kind: 'giao_viec', title: `${tenBoi ?? 'GVCN'} đã xác nhận bàn giao ${tenHoacSo(bao)} · ${bao[0].nguon_code}`, ...cuaLan(KHOA_TIN_XN, bao), duong: duongPhieuBanGiao(lop) }]);
+}
+
+/** Một HV: tên; nhiều HV: "n HV". */
+const tenHoacSo = (ls: readonly any[]): string => (ls.length > 1 ? `${ls.length} HV` : ls[0].full_name);
+/** Khoá, HV và chỗ gắn của tin một lần bấm (các phiếu cùng lớp nguồn). */
+const cuaLan = (khoa: (id: number) => string, ls: readonly any[]) => (ls.length > 1
+  ? { entityType: 'class', entityId: ls[0].lop_nguon_id as number, dedupKey: `${khoa(ls[0].lop_nguon_id)}:${ls.map((l) => l.id).join('.')}`, hv: ls.map((l) => l.student_id as number) }
+  : { entityType: 'student', entityId: ls[0].student_id as number, dedupKey: khoa(ls[0].id), hv: [ls[0].student_id as number] });
+/** TRONG tx: rút các phiếu khỏi tin của chúng. Tin một HV thì gỡ; tin nhiều HV bớt đúng HV đó, không bật lại, hết HV mới gỡ. */
+function thuTin(khoa: readonly ((id: number) => string)[], ids: readonly number[]): void {
+  const conn = db();
+  conn.prepare(`DELETE FROM notifications WHERE dedup_key IN (${DS_JSON})`).run(JSON.stringify(ids.flatMap((id) => khoa.map((k) => k(id)))));
+  const lop = (conn.prepare(`SELECT DISTINCT lop_nguon_id AS l FROM lenh_chuyen_lop WHERE id IN (${DS_JSON})`).all(JSON.stringify(ids)) as { l: number }[]).flatMap((r) => khoa.map((k) => `${k(r.l)}:`));
+  const tin = conn.prepare(`SELECT n.id, n.dedup_key AS k, n.title FROM json_each(?) j CROSS JOIN notifications n WHERE n.dedup_key >= j.value AND n.dedup_key < substr(j.value, 1, length(j.value) - 1) || ';'`).all(JSON.stringify(lop)) as { id: number; k: string; title: string }[];
+  const sua = tin.flatMap((t) => { const cu = t.k.split(':')[2].split('.').map(Number), con = cu.filter((x) => !ids.includes(x)); return con.length < cu.length ? [{ ...t, cu, con }] : []; });
+  if (!sua.length) return;
+  const hv = new Map((conn.prepare(`SELECT l.id, l.student_id, s.full_name FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id WHERE l.id IN (${DS_JSON})`).all(JSON.stringify([...new Set(sua.flatMap((t) => t.con))])) as { id: number; student_id: number; full_name: string }[]).map((r) => [r.id, r]));
+  for (const t of sua) {
+    if (!t.con.length) { conn.prepare('DELETE FROM notifications WHERE id = ?').run(t.id); continue; }
+    const con = t.con.map((x) => hv.get(x)!);
+    conn.prepare('UPDATE notifications SET title = ?, dedup_key = ?, hv = ? WHERE id = ?').run(t.title.replace(`${t.cu.length} HV`, () => tenHoacSo(con)), `${t.k.split(':').slice(0, 2).join(':')}:${t.con.join('.')}`, JSON.stringify(con.map((x) => x.student_id)), t.id);
+  }
 }
 
 /**
@@ -803,7 +825,8 @@ function baoGvDich(boi: number, ds: readonly { l: any; chua: readonly string[] }
     `SELECT ta.class_id, ta.user_id, ta.is_core, ta.skill, c.programme_code AS ct, c.code AS dich FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id
       WHERE ta.class_id IN (${DS_JSON}) AND ta.status = 'active' AND ta.effective_from <= ? AND (ta.effective_to IS NULL OR ta.effective_to >= ?)`,
   ).all(JSON.stringify(dich), homNay, homNay) as { class_id: number; user_id: number; is_core: number; skill: string | null; ct: string | null; dich: string }[];
-  const tin: Parameters<typeof notifyLo>[0][number][] = [];
+  /** người × lớp đến → các phiếu của lần bấm (N631: một tin). */
+  const tin = new Map<string, { u: number; dich: string; gvcn: boolean; ds: { l: any; chua: readonly string[] }[] }>();
   for (const { l, chua } of ds) {
     const cua = gv.filter((r) => r.class_id === l.lop_dich_id);
     if (!cua.length) continue;
@@ -811,18 +834,21 @@ function baoGvDich(boi: number, ds: readonly { l: any; chua: readonly string[] }
     const nhan = new Set(cua.filter((r) => r.is_core || (!!r.skill && hoc.includes(r.skill))).map((r) => r.user_id));
     nhan.delete(boi);
     const gvcn = new Set(cua.filter((r) => r.is_core).map((r) => r.user_id));
-    /* Chuông: loại "Đã có bàn giao" · dòng "{nguồn} → {đích}" · HV (một dòng, không lặp — `truongTin`). */
-    for (const userId of nhan) tin.push({ nhom: 'biet', userId, kind: 'ban_giao_xong', title: `Đã có bàn giao · ${l.full_name} · ${l.nguon_code} → ${cua[0].dich}`,
-      body: chua.length && gvcn.has(userId) ? `Chưa bàn giao: ${chua.join(', ')}` : null,
-      entityType: 'student', entityId: l.student_id, dedupKey: KHOA_TIN_DICH(l.id), duong: `/hoc-vien/lop/${l.lop_dich_id}?ban-giao=${l.id}` });
+    for (const u of nhan) { const k = `${u}|${l.lop_dich_id}`; (tin.get(k) ?? tin.set(k, { u, dich: cua[0].dich, gvcn: gvcn.has(u), ds: [] }).get(k)!).ds.push({ l, chua }); }
     ra.set(l.id, nhan);
   }
-  notifyLo(tin);
+  /* Chuông: loại "Đã có bàn giao" · dòng "{nguồn} → {đích}" · HV (một dòng, không lặp — `truongTin`). */
+  notifyLo([...tin.values()].map(({ u, dich, gvcn, ds: cua }) => {
+    const ls = cua.map((x) => x.l), chu = (x: { chua: readonly string[] }) => (gvcn && x.chua.length ? `Chưa bàn giao: ${x.chua.join(', ')}` : '');
+    return { nhom: 'biet' as const, userId: u, kind: 'ban_giao_xong', title: `Đã có bàn giao · ${tenHoacSo(ls)} · ${ls[0].nguon_code} → ${dich}`, ...cuaLan(KHOA_TIN_DICH, ls),
+      body: ls.length > 1 ? JSON.stringify({ rieng: Object.fromEntries(cua.map((x) => [x.l.student_id, chu(x)])) }) : chu(cua[0]) || null,
+      duong: `/hoc-vien/lop/${ls[0].lop_dich_id}${ls.length > 1 ? '' : `?ban-giao=${ls[0].id}`}` };
+  }));
   return ra;
 }
 
 /** TRONG tx: huỷ quyết định → gỡ tin "Đã có bàn giao" (GV lớp đích không còn quyền mở); khôi phục → gửi lại nếu phiếu đã xác nhận. */
-export const thuTinBanGiao = (lenhIds: readonly number[]): void => { db().prepare(`DELETE FROM notifications WHERE dedup_key IN (${DS_JSON})`).run(JSON.stringify(lenhIds.map(KHOA_TIN_DICH))); };
+export const thuTinBanGiao = (lenhIds: readonly number[]): void => thuTin([KHOA_TIN_DICH], lenhIds);
 export function guiLaiTinBanGiao(boi: number, lenhId: number): void {
   const l = docLenhPhieu(lenhId);
   if (l.xac_nhan_luc) baoGvDich(boi, [{ l, chua: JSON.parse(l.tu_dien ?? '{}').gvbmChuaBanGiao ?? [] }]);
@@ -875,7 +901,7 @@ function moLaiPhieu(p: Principal, ls: readonly any[]): void {
     before: { lenhId: l.id, xacNhanLuc: l.xac_nhan_luc, xacNhanBoi: l.xac_nhan_boi, thay: !!l.xac_nhan_thay, hanGvcn: l.han_gvcn, nhanXetChung: l.nhan_xet_chung, tuDien: l.tu_dien },
     after: { lenhId: l.id, xacNhanLuc: null, hanGvcn: han(l) } })));
   dongBoViecChinh({ lenh: ids, boi: p.userId });   // S3 D1
-  conn.prepare(`DELETE FROM notifications WHERE dedup_key IN (${DS_JSON})`).run(JSON.stringify(ids.flatMap((id) => [KHOA_TIN_XN(id), KHOA_TIN_DICH(id)])));   // N260 + N268 ③: thu hồi tin của Head và GV lớp đích
+  thuTin([KHOA_TIN_XN, KHOA_TIN_DICH], ids);   // N260 + N268 ③: thu hồi tin của Head và GV lớp đích
   /* Chủ SP 09/12 trưa; agent PR-38c: chữ "Mở lại" như nút. Nhiều HV: một lần gọi, nối các mục đúng như gọi từng HV; mục tin gộp đã có thì không thêm. */
   const v = docViec('ban_giao', lop), muc = ls.map((l) => MUC_MO_LAI(l.full_name));
   const cu = ls.length > 1 ? new Set((conn.prepare(`SELECT title FROM notifications WHERE dedup_key = ?`).all(`gv:ban_giao:${lop}:sua:${p.userId}:${Math.floor(Date.now() / 1_800_000)}`) as { title: string }[])   // khoá như `khoaSua` (giaoViec.ts)

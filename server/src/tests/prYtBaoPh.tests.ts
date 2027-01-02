@@ -198,5 +198,9 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
     assert(!d.laTinViec({ kind: r[0].kind, entity_type: r[0].entity_type }), 'tin Cập nhật, không phải việc');
     bp.ghiKetQuaBaoPh(tvv, { viecIds: [v.id], ketQua: 'da_bao', ghiChu: 'Báo lại mẹ HV lần hai' });
     assert(tin().length === 1, 'ghi lại không thêm tin');
+    /* N629: lần báo sau của cùng HV là tin riêng, tin trước chưa đọc vẫn y nguyên. */
+    const dau = JSON.stringify(tin()), v2 = viecCuaXl(xu.xacNhanXuLy(gvcn, sid, { violationIds: [vp(sid)], performedOn: TODAY, performerName: 'Cô Hà', note: 'Gặp HV lần hai, ký biên bản' }).id);
+    bp.ghiKetQuaBaoPh(tvv, { viecIds: [v2.id], ketQua: 'da_bao', ghiChu: 'Đã báo mẹ HV lần hai' });
+    assert(JSON.stringify(tin()) === dau && hang("SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key = ?", gvcn.userId, `bao-ph-vp:${v2.id}`).length === 1, 'hai lần báo phải là hai tin');
   }));
 }
