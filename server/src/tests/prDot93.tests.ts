@@ -20,6 +20,7 @@ export async function runPrDot93Tests(t: any) {
   const { loadPrincipal } = await import('../permissions.ts');
   const { migratePrBinhLuan, migratePrN197, migratePrDot93 }: any = await import('../migrate/prBinhLuan.ts');
   const { migratePrDich } = await import('../migrate/prDich.ts');
+  const { soDong }: any = await import('../../../web/src/modules/congViec/soDong.ts');
   const { boLichTuTao } = await import('./luotThu.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   console.log('\nĐợt 93 · Dịch Mô tả, Kết quả, Bình luận; sửa bình luận giữ bản cũ (N632, N635)');
@@ -273,6 +274,14 @@ export async function runPrDot93Tests(t: any) {
       assert(maDong(() => bl.banCuBinhLuan(x.tvv, c)) === 404, 'bình luận đã xoá không lộ bản cũ');
       assert(maDong(() => bl.banCuBinhLuan(x.tvv, 99_999_999)) === 404, 'không có bình luận');
     }));
+
+    check('D93-13 · so hai bản theo dòng: dòng giữ, dòng bỏ, dòng thêm đúng thứ tự; ghép lại ra đúng hai bản', () => {
+      const ky = (a: string, b: string) => soDong(a, b).map((x: any) => `${{ giu: '=', bo: '-', them: '+' }[x.k as 'giu']}${x.chu}`).join('|');
+      assert(ky('A\n- x\n- y', 'A\n- x\n- z') === '=A|=- x|-- y|+- z', ky('A\n- x\n- y', 'A\n- x\n- z'));
+      assert(ky('một', 'hai') === '-một|+hai' && ky('a', 'a\nb') === '=a|+b' && ky('a\nb', 'b') === '-a|=b', 'ca nhỏ');
+      const [a, b] = ['1\n2\n3\n\n4', '0\n2\n\n4\n5'], ds = soDong(a, b) as any[];
+      assert(ds.filter((x) => x.k !== 'them').map((x) => x.chu).join('\n') === a && ds.filter((x) => x.k !== 'bo').map((x) => x.chu).join('\n') === b, JSON.stringify(ds));
+    });
 
     check('D93-10 · migrate: bảng cũ thêm cột, chữ và số bình luận giữ nguyên, bỏ bản dịch còn tên HV một lần, chạy lần hai không đổi gì', () => {
       const d = new (Object.getPrototypeOf(conn).constructor)(':memory:');

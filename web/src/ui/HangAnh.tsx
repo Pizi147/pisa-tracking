@@ -194,6 +194,7 @@ export function useAnhO({ ownerType, ownerId, khoi, tenO, tep, onDoi }: {
     /** Còn ảnh đang tải / chờ / lỗi — đóng panel thì hỏi như "chưa lưu". */
     conDo: hienDang.some((d) => d.tt === 'tai' || d.tt === 'cho' || d.tt === 'loi'),
     coAnh: anh.length > 0 || hienDang.length > 0,
+    /** Có ảnh mới dán trong lượt sửa này (chưa `chot` / `huyMoi`). */ coMoi: moi.current.length > 0,
   };
 }
 export type AnhO = ReturnType<typeof useAnhO>;
