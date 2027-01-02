@@ -1711,7 +1711,7 @@ export function nhanBanMgmt(p: Principal, taskId: number): BanNhap & { hangMuc: 
   con: BanNhap[]; boQua: number; daNghi: string[]; boKhac: string[] } {
   const conn = db(), goc = docTask(taskId);
   if (!quyenXem(p, goc).xem) throw forbidden('Việc này ngoài phạm vi của bạn.');
-  if (!nhanBanDuoc(goc)) throw badRequest('Việc máy tạo không nhân bản được.');
+  if (!nhanBanDuoc(goc)) throw badRequest('Việc hệ thống tự sinh không nhân bản được.');
   const laCon = !!(goc.parent_task_id || goc.cha_loai);
   const het = conn.prepare(`${CAY_VH('?1')} SELECT t.*, u.full_name AS ten_nguoi, ${CON_LAM('t.assignee_user_id')} AS con_lam, (SELECT 1 FROM viec_khan k WHERE k.loai = 'van_hanh' AND k.ref_id = t.id) AS khan,
         c.code AS lop_ma, c.branch_id AS lop_cn, g.ten AS nhom_ten, g.an AS nhom_an, g.branch_id AS nhom_cn, l.lap_kieu AS l_kieu, l.lap_ngay AS l_ngay, l.lap_dung_luc AS l_dung, ct.title AS cha_ten

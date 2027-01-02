@@ -317,7 +317,7 @@ export async function runPrDot62dTests(t: YThucTestKit) {
           bang(trongDs(u), mong, `mẫu danh sách ${ten}`); bang(await doc(u), mong, ten); }
         for (const u of [nguoi(['consultant', ['MB']]), nguoi(['scheduler', ['MB']]), nguoi(['teacher', ['MB']])]) bang(await doc(u), viec.map(() => 403), 'vai khác');
         bang((await goi(ad, `/mgmt-tasks/${con}`)).status, 403, 'việc con đang mở của việc đã xong');
-        const xem = (await goi(ad, `/mgmt-tasks/${mb}`)).body; bang(Object.entries(xem.viewer).filter(([k, x]) => x === true && k !== 'viecTay').map(([k]) => k), [], 'nút');
+        const xem = (await goi(ad, `/mgmt-tasks/${mb}`)).body; bang(Object.entries(xem.viewer).filter(([k, x]) => x === true && k !== 'viecTay').map(([k]) => k), ['canNhanBan'], 'nút')   /* N639: ai xem được thì nhân bản được, không đụng việc này */;
         const anh = () => JSON.stringify([all('SELECT * FROM tasks WHERE id IN (SELECT value FROM json_each(?))', JSON.stringify(ids)), all(`SELECT * FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ?`, mb), all(`SELECT * FROM viec_binh_luan WHERE loai = 'van_hanh' AND ref_id = ?`, mb), all('SELECT * FROM task_updates WHERE task_id = ?', mb)]), truoc = anh();
         const b = await goi(ad, `/binh-luan/van_hanh/${mb}`); bang([b.status, b.body.chiDoc, b.body.ds.length], [200, true, 1], 'đọc bình luận');
         for (const [m, duong, than] of [['PATCH', `/mgmt-tasks/${mb}`, { title: 'x', phienBan: xem.updatedAt }], ['POST', `/mgmt-tasks/${mb}/update`, { progress: 'doing', nhanh: true, phienBan: xem.updatedAt }], ['DELETE', `/mgmt-tasks/${mb}`, undefined], ['POST', `/mgmt-tasks/${mb}/tu-theo-doi`, {}],
