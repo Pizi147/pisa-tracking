@@ -172,7 +172,7 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
     xoaNho();
     const d = mt.mgmtTaskDetail(lead, v.id);
     assert(d.id === v.id && d.note === 'Mô tả riêng về HV' && d.ketQua?.noiDung === 'Kết quả riêng' && d.tep.length === 1, `Lead BPXL phải đọc đủ: ${JSON.stringify({ n: d.note, kq: d.ketQua, tep: d.tep.length })}`);
-    assert(!Object.entries(d.viewer).some(([k, x]) => k.startsWith('can') && x === true) && d.coTheSuaKetQua === false, 'Lead BPXL có cờ ghi');
+    assert(!Object.entries(d.viewer).some(([k, x]) => k.startsWith('can') && k !== 'canNhanBan' && x === true) && d.viewer.canNhanBan && d.coTheSuaKetQua === false, 'Lead BPXL: không cờ ghi, nhân bản được (N639)');
     assert(mt.ketQuaVh(lead, v.id).ketQua?.noiDung === 'Kết quả riêng' && mt.ketQuaVh(lead, v.id).coThe === false, 'ketQuaVh: đọc được, không sửa');
     assert(ma(() => mt.taskOwnerAccess(v.id).requireView(lead)) === 200 && ma(() => mt.taskOwnerAccess(v.id).requireEdit(lead)) === 403, 'tệp: xem / tải được, không thêm / xoá');
     assert(ma(() => bl.dsBinhLuan(lead, 'van_hanh', v.id)) === 200, 'Lead BPXL đọc bình luận');

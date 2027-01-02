@@ -217,7 +217,7 @@ export async function runPrChaConTests(t: YThucTestKit) {
     assert(await ma(() => mg.taskOwnerAccess(c2.id).requireView(b)) === 200, 'b phải mở / tải được tệp việc anh em');
     assert(await ma(() => mg.taskOwnerAccess(c2.id).requireEdit(b)) === 403, 'b không thêm / xoá tệp việc anh em');
     const bat = Object.entries(d.viewer).filter(([k, v]) => k.startsWith('can') && v === true).map(([k]) => k);
-    assert(bat.length === 0 && d.coTheSuaKetQua === false, `chỉ đọc: cờ ghi bật ${bat.join()} · KQ ${d.coTheSuaKetQua}`);
+    assert(bat.join() === 'canNhanBan' && d.coTheSuaKetQua === false, `chỉ đọc, chỉ có Nhân bản (N639): cờ bật ${bat.join()} · KQ ${d.coTheSuaKetQua}`);
     const truoc = JSON.stringify(dong(c2.id));
     assert(await ma(() => mg.updateMgmtTask(b, c2.id, { progress: 'done' })) === 403, 'cập nhật tiến độ việc anh em → 403');
     assert(await ma(() => mg.editMgmtTask(b, c2.id, { due: addDays(TODAY, 9) })) === 403, 'sửa hạn việc anh em → 403');

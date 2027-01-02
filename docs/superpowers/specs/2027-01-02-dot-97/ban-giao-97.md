@@ -36,6 +36,7 @@ Phép kiểm: `server/src/tests/prDot97.tests.ts` (D97-1 … D97-13), trần `TR
 ## Sửa thêm sau khi PR #3792 vào main
 - Người mở được một việc con mà không thêm được việc con ở việc chính (ví dụ chỉ theo dõi) trước đây không có mục Nhân bản. Nay có; bản nhân bản là **một việc riêng**, không chen vào việc chính. Ai thêm được thì vẫn ra việc con mới như cũ. Thay mục 8 của kế hoạch.
 - Việc riêng đó lấy hạng mục theo Loại việc; trước đó giao ra bị từ chối.
+- Người chỉ thấy một bước trong Tuyến (đọc đủ, không ghi) cũng có nút; N220-2, CC-8, SOSC-RC12 sửa theo: nút duy nhất là Nhân bản, mọi đường ghi vẫn 403.
 - Phép kiểm D97-9: GV, TVV, BPXL, Admin, CX nhân bản, đổi tên và hạn, giao, rồi sửa tiếp tên, hạn, người phụ trách.
 
 ## Để bấm thử cuối

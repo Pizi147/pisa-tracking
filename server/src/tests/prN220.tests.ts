@@ -88,7 +88,7 @@ export async function runPrN220Tests(t: any) {
     const k = cayTay();
     /* PR-35b (N152 · N267, chủ SP 17/12 "Đọc và trả lời được hết"): c thấy bước c1 trong Tuyến của việc chính → mở c1 chỉ đọc, đủ nội dung; không cờ ghi. */
     const d = mg.mgmtTaskDetail(k.c, k.c1);
-    assert(d.id === k.c1 && !Object.entries(d.viewer).some(([x, v]) => x.startsWith('can') && v === true) && d.coTheSuaKetQua === false, 'c xem c1 chỉ đọc');
+    assert(d.id === k.c1 && !Object.entries(d.viewer).some(([x, v]) => x.startsWith('can') && x !== 'canNhanBan' && v === true) && d.viewer.canNhanBan && d.coTheSuaKetQua === false, 'c xem c1 chỉ đọc, nhân bản được (N639)');
     assert(ma(() => bl.dsBinhLuan(k.c, 'van_hanh', k.c1)) === 200, 'và bình luận được');
     const soTd = () => get('SELECT COUNT(*) AS n FROM viec_theo_doi').n as number;
     const soBl = () => get('SELECT COUNT(*) AS n FROM viec_binh_luan').n as number;
