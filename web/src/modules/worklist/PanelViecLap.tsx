@@ -34,7 +34,7 @@ export type ChiTietKhung = { id: number; ban: number; lich: LichLap; lanToi: str
 // ---------------------------------------------------------------- lưu từng ô
 
 /** Một lần sửa: `khoa` = ô, `gui` = phần gửi máy chủ, `doc` = chữ của ô (nhiều mẩu thì so từng mẩu), `toi` = chữ mình vừa nhập, `hoan` = phần gửi khi Hoàn tác. */
-type Sua = { khoa: string; gui: object; doc: (k: ChiTietKhung) => string[]; toi: string[]; hoan: (truoc: ChiTietKhung, sau: ChiTietKhung) => object; chu?: string; xong?: () => void };
+type Sua = { khoa: string; gui: object; doc: (k: ChiTietKhung) => string[]; toi: string[]; hoan: (truoc: ChiTietKhung, sau: ChiTietKhung) => object | null; chu?: string; xong?: () => void };
 type Loi = { s: Sua | null; chu: string; mang?: boolean; kia?: { ai: string | null; cua: string; toi: string } };
 class XungDot extends ApiError { constructor(e: ApiError, public kia: NonNullable<Loi['kia']>) { super(e.status, e.message, e.details); } }
 
@@ -54,6 +54,8 @@ function useKhung(id: number, viec: number | undefined) {
   const datLoi = (khoa: string, l: Loi | null) => setLoi((m) => (l ? { ...m, [khoa]: l } : bo(m, khoa)));
   const datGo = (khoa: string, v: unknown) => setGo((m) => (v === undefined ? bo(m, khoa) : { ...m, [khoa]: v }));
   const hang = useRef<Promise<unknown>>(Promise.resolve());
+  /** Ô đang chờ máy chủ trả: bản đã lưu sắp đổi, đừng so với nó để bỏ qua lần sửa kế. */
+  const dangLuu = useRef<Record<string, number>>({});
   const gui = (s: Pick<Sua, 'gui' | 'doc' | 'toi'>): Promise<[ChiTietKhung, ChiTietKhung]> => {
     const lam = async (): Promise<[ChiTietKhung, ChiTietKhung]> => {
       for (let lan = 1; ; lan++) {
@@ -73,15 +75,17 @@ function useKhung(id: number, viec: number | undefined) {
   };
   const luu = async (s: Sua, chuGo?: unknown) => {
     datLoi(s.khoa, null); setDau({ khoa: s.khoa, dang: true });
+    dangLuu.current[s.khoa] = (dangLuu.current[s.khoa] ?? 0) + 1;
     try {
       const [truoc, sau] = await gui(s);
       setGo((m) => (m[s.khoa] === chuGo ? bo(m, s.khoa) : m));   // vừa gõ tiếp trong lúc lưu thì giữ chữ mới
       s.xong?.();
-      setDau(truoc.ban === sau.ban ? null : { khoa: s.khoa, chu: s.chu, hoan: () => void hoanTac({ gui: s.hoan(truoc, sau), doc: s.doc, toi: s.doc(truoc) }, s.khoa) });
+      const ve = s.hoan(truoc, sau);
+      setDau(truoc.ban === sau.ban ? null : { khoa: s.khoa, chu: s.chu, hoan: ve ? () => void hoanTac({ gui: ve, doc: s.doc, toi: s.doc(truoc) }, s.khoa) : undefined });
     } catch (e: any) {
       setDau(null);
       datLoi(s.khoa, e instanceof XungDot ? { s, chu: '', kia: e.kia } : { s, chu: e instanceof ApiError && e.status && e.status < 500 ? e.message : t('Mất kết nối, chưa lưu.'), mang: !(e instanceof ApiError) || !e.status || e.status >= 500 });
-    }
+    } finally { dangLuu.current[s.khoa] -= 1; }
   };
   const hoanTac = async (s: Pick<Sua, 'gui' | 'doc' | 'toi'>, khoa: string) => {
     setDau({ khoa, dang: true });
@@ -99,7 +103,7 @@ function useKhung(id: number, viec: number | undefined) {
     return <p className={`kl-dau ${lop}`} role="status">{dau.dang ? t('Đang lưu…') : <><span className="font-semibold text-ok">✓ {dau.chu ?? t('Đã lưu')}</span>
       {dau.hoan && <button type="button" className="link" onClick={dau.hoan}>{t('Hoàn tác')}</button>}</>}</p>;
   };
-  return { k, error, reload, dat, go, datGo, loi, datLoi, gui, luu, bao, conGo: Object.keys(go).length > 0 };
+  return { k, error, reload, dat, go, datGo, loi, datLoi, gui, luu, bao, dangLuu: (khoa: string) => !!dangLuu.current[khoa], conGo: Object.values(go).some((x) => x !== '') };
 }
 
 // ---------------------------------------------------------------- ô của một việc trong việc lặp
@@ -175,18 +179,19 @@ function OTenKhung({ o, v, nhan, dong }: { o: OKhung; v: ViecKhung; nhan: string
   const roi = () => {
     const moi = gt.trim();
     if (!moi) { o.datLoi(khoa, { s: null, chu: t('Tên việc không để trống.') }); return; }
-    if (moi === v.title) { o.datGo(khoa, undefined); o.datLoi(khoa, null); return; }
+    if (moi === v.title && !o.dangLuu(khoa)) { o.datGo(khoa, undefined); o.datLoi(khoa, null); return; }
     if (!o.loi[khoa]?.kia) luuViec(o, v, 'title', { title: moi }, gt);
   };
   const ta = <textarea rows={1} maxLength={200} className={dong ? `field vt-con-ten ${trong ? 'vt-sai' : ''}` : undefined} value={gt} placeholder={nhan} aria-label={nhan} aria-invalid={trong || undefined}
-    onChange={(e) => o.datGo(khoa, e.target.value.replace(/[\r\n]+/g, ' '))} onBlur={roi} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur(); } }} />;
+    onChange={(e) => { o.datGo(khoa, e.target.value.replace(/[\r\n]+/g, ' ')); if (o.loi[khoa]) o.datLoi(khoa, null); }} onBlur={roi} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur(); } }} />;
   return dong ? ta : <><span className={`vt-ten ${trong ? 'vt-sai' : ''}`}>{ta}</span>{o.bao(khoa, '')}</>;
 }
 /** Lưu một ô của một việc trong khung. `chuGo` = giá trị đang giữ ở `go` của ô đó. */
 function luuViec(o: OKhung, v: ViecKhung, f: OViec, moi: Partial<ViecKhung>, chuGo: unknown, xong?: () => void) {
   const cua = (k: ChiTietKhung) => k.viec.find((x) => x.id === v.id);
   void o.luu({ khoa: `${v.id}.${f}`, gui: { viec: [{ id: v.id, ...GUI[f]({ ...v, ...moi }) }] }, doc: (k) => { const x = cua(k); return [x ? CHU[f](x) : '']; }, toi: [CHU[f]({ ...v, ...moi })],
-    hoan: (truoc) => ({ viec: [{ id: v.id, ...GUI[f](cua(truoc)!) }] }), xong }, chuGo);
+    /* Trước đó chưa có tài khoản nào nhận: máy chủ không cho bỏ trống người, không có gì để hoàn tác. */
+    hoan: (truoc) => (f === 'nguoi' && !cua(truoc)?.nguoi ? null : { viec: [{ id: v.id, ...GUI[f](cua(truoc)!) }] }), xong }, chuGo);
 }
 
 function ThanSua({ o, k, c, moCon, veRa }: { o: OKhung; k: ChiTietKhung; c: ViecKhung | null; moCon: (id: number) => void; veRa: () => void }) {
@@ -198,7 +203,7 @@ function ThanSua({ o, k, c, moCon, veRa }: { o: OKhung; k: ChiTietKhung; c: Viec
   const tim = useTimNguoi(k.branchId);
   /** Đổi Phụ trách mà còn việc con của người cũ: hỏi đổi luôn. */
   const [conCu, setConCu] = useState<NguoiKhung | null>(null);
-  const [conMoi, setConMoi] = useState<string | null>(null);
+  const conMoi = (o.go.conMoi as string | undefined) ?? null, setConMoi = (x: string | null) => o.datGo('conMoi', x ?? undefined);
   const tepRef = useRef<(() => void) | null>(null);
   const v0 = c ?? chinh;
   /** Việc đang hiện: bản đã lưu + ô vừa chọn chưa lưu xong. */
@@ -208,13 +213,13 @@ function ThanSua({ o, k, c, moCon, veRa }: { o: OKhung; k: ChiTietKhung; c: Viec
   const doiNguoi = (x: ViecKhung, n: NguoiChon | null) => {
     if (!n || n.kieu === 'ngoai') return;
     const moi: NguoiKhung = n.kieu === 'toi' ? { id: toi!, ten: session!.user!.fullName, nghi: false } : { id: n.id, ten: n.ten, nghi: false }, cu = x.nguoi;
-    if (moi.id !== cu?.id) chon(x, 'nguoi', { nguoi: moi, tenNgoai: null }, x.chinh && cu && dsCon.some((y) => y.nguoi?.id === cu.id) ? () => setConCu(cu) : undefined);
+    if (moi.id !== cu?.id || o.dangLuu(`${x.id}.nguoi`)) chon(x, 'nguoi', { nguoi: moi, tenNgoai: null }, x.chinh && cu && dsCon.some((y) => y.nguoi?.id === cu.id) ? () => setConCu(cu) : undefined);
   };
   const hanCua = (x: ViecKhung) => (o.go[`${x.id}.han`] as HanNhap | undefined) ?? hanTu(x.han);
   const roiHan = (x: ViecKhung) => (h: HanNhap) => {
     const khoa = `${x.id}.han`, moi = hanGui(h, k.lich.gio);
     if (!moi) { o.datLoi(khoa, h.so.trim() ? null : { s: null, chu: t('Gõ số giờ hoặc số ngày') }); return; }   // gõ sai: câu lỗi đã ở dòng dưới ô
-    if (x.han && chuHan(moi) === chuHan(x.han)) { o.datGo(khoa, undefined); o.datLoi(khoa, null); return; }
+    if (x.han && chuHan(moi) === chuHan(x.han) && !o.dangLuu(khoa)) { o.datGo(khoa, undefined); o.datLoi(khoa, null); return; }
     if (o.loi[khoa]?.kia) return;
     o.datGo(khoa, h); luuViec(o, x, 'han', { han: moi }, h);
   };
@@ -228,7 +233,8 @@ function ThanSua({ o, k, c, moCon, veRa }: { o: OKhung; k: ChiTietKhung; c: Viec
     if (!moi) { o.datLoi('lich', null); return; }   // bỏ hết thứ, ngày 45: câu lỗi ở dòng Lặp lại, chưa lưu
     const som = k.viec.find((x) => x.han && hanTruocBatDau(x.han, moi.gio));
     if (som) { o.datLoi('lich', { s: null, chu: som.chinh ? t('Hạn của việc đang sớm hơn {gio}', { gio: moi.gio }) : t('Hạn “{ten}” đang sớm hơn {gio}', { ten: som.title, gio: moi.gio }) }); return; }
-    const phan = (a: LichLap, b: LichLap) => ({ lich: { ...(chuLich(a) !== chuLich(b) ? { kieu: a.kieu, ngay: a.ngay } : {}), ...(a.batDau !== b.batDau ? { batDau: a.batDau } : {}), ...(a.gio !== b.gio ? { gio: a.gio } : {}) } });
+    const cho = o.dangLuu('lich');   // lần sửa trước chưa về: gửi đủ lịch
+    const phan = (a: LichLap, b: LichLap) => (cho ? { lich: a } : { lich: { ...(chuLich(a) !== chuLich(b) ? { kieu: a.kieu, ngay: a.ngay } : {}), ...(a.batDau !== b.batDau ? { batDau: a.batDau } : {}), ...(a.gio !== b.gio ? { gio: a.gio } : {}) } });
     if (!Object.keys(phan(moi, k.lich).lich).length) { o.datGo('lich', undefined); o.datLoi('lich', null); return; }
     void o.luu({ khoa: 'lich', gui: phan(moi, k.lich), doc: docLich, toi: docLich({ ...k, lich: moi }), hoan: (truoc) => phan(truoc.lich, moi) }, l);
   };
@@ -239,8 +245,8 @@ function ThanSua({ o, k, c, moCon, veRa }: { o: OKhung; k: ChiTietKhung; c: Viec
   const coGiao = v.theoDoi.some((x) => x.id === giao.id);
   const themCon = () => {
     const ten = (conMoi ?? '').trim();
-    if (!ten) return;
-    void o.luu({ khoa: 'con', gui: { themCon: { title: ten } }, doc: () => [''], toi: [''], hoan: (truoc, sau) => ({ boCon: sau.viec.find((x) => !truoc.viec.some((y) => y.id === x.id))?.id }), xong: () => setConMoi(null) });
+    if (!ten || o.dangLuu('conMoi')) return;
+    void o.luu({ khoa: 'conMoi', gui: { themCon: { title: ten } }, doc: () => [''], toi: [''], hoan: (truoc, sau) => ({ boCon: sau.viec.find((x) => !truoc.viec.some((y) => y.id === x.id))?.id }) }, conMoi);
   };
   const xoa = async () => {
     try {
@@ -306,8 +312,8 @@ function ThanSua({ o, k, c, moCon, veRa }: { o: OKhung; k: ChiTietKhung; c: Viec
                 </div>}
               </div>
             )}
-            {o.bao('con', '')}
-            <button type="button" className="btn btn-sm vt-them-con w-fit" disabled={dsCon.length >= 20} onClick={() => setConMoi((x) => x ?? '')}>{t('+ Việc con')}</button>
+            {o.bao('con', '')}{o.bao('conMoi', '')}
+            <button type="button" className="btn btn-sm vt-them-con w-fit" disabled={dsCon.length >= 20} onClick={() => setConMoi(conMoi ?? '')}>{t('+ Việc con')}</button>
           </section>
         )}
       </div>

@@ -339,7 +339,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, xemC
                 {lap && <DongBc k={t('Lặp lại')}>
                   <button type="button" className="kl-mo" aria-label={`${lap.canSua ? t('Sửa lặp') : t('Xem')}: ${chuLich(lap)} ${lap.gio}`} onClick={() => setMoLap(true)}><IconLap /><b>{chuLich(lap)} · {lap.gio}</b>
                     <span className="text-dim">{lap.dung ? t('Tạm dừng') : lap.lanToi && <>{t('Lần tới')} <span className="tabular-nums">{thuNgay(lap.lanToi)}</span></>}</span><span className="kl-rong">{lap.canSua ? t('Sửa lặp') : t('Xem')} ›</span></button>
-                  {lap.canSua && <button type="button" className="btn btn-sm" onClick={() => void dungViecLap(toast, lap.khungId, !lap.dung, (k) => setBan({ ...data, lap: { ...lap, lanToi: k.lanToi, dung: !!k.dung } }))}>{lap.dung ? t('Tiếp tục') : t('Tạm dừng')}</button>}
+                  {lap.canSua && <button type="button" className="btn btn-sm" onClick={() => void dungViecLap(toast, lap.khungId, !lap.dung, (k) => { if (dangXem === data.id) setBan((b: any) => { const x = b ?? tai; return x?.lap ? { ...x, lap: { ...x.lap, lanToi: k.lanToi, dung: !!k.dung } } : b; }); })}>{lap.dung ? t('Tiếp tục') : t('Tạm dừng')}</button>}
                 </DongBc>}
                 {/* S9 PR 2 (critique S8): tên HV đã ở tiêu đề panel thì dòng Liên quan không ghi lại. */}
                 {lienQuan && <DongBc k={t('Liên quan')}>{lienQuan}</DongBc>}

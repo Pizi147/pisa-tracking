@@ -184,7 +184,7 @@ export function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, v
       const noiTep = (id: number) => ({ ownerType: vaoKhung ? 'khung_viec' : 'task', ownerIds: [id] });
       const idChinh = vaoKhung?.[0].id ?? r.id!;
       const tepSau = canTai(tep).length ? await taiTepCho(canTai(tep), noiTep(idChinh)) : [];
-      const coAnh = anh.dang.length > 0;
+      const coAnh = anh.dang.length > 0, tepAnh = anh.dang.map((x) => x.file);   // tải xong thì ảnh rời nháp: giữ lại cho Hoàn tác
       const loiAnh = coAnh ? await anh.taiLen(idChinh) : 0;
       /* Việc con: id theo thứ tự tạo (= thứ tự dòng gửi, id tăng dần). Không khớp id → để lại chưa tải, báo như tệp lỗi. */
       const idsCon = (vaoKhung?.slice(1) ?? ((r as any).subtasks ?? []) as { id: number }[]).map((x) => x.id).sort((a, b) => a - b);
@@ -196,7 +196,7 @@ export function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, v
         const id = moi ? moi.viec : idsCon[i];
         if (id) tepSau.push(...await taiTepCho(ds, noiTep(id))); else if (!moi?.khungViec) tepSau.push(...ds);
       }
-      const id = choTep ? (await api.post<{ viecId: number | null }>(`/viec-lap/${r.khungMoi}/hien`, {})).viecId : r.id;
+      const id = choTep ? (await api.post<{ viecId: number | null }>(`/viec-lap/${r.khungMoi}/hien`, {}).catch(() => null))?.viecId ?? null : r.id;   // rớt mạng ở bước này: việc lặp đã có, lượt 15 phút cho hiện
       invalidate('/mgmt-tasks'); invalidate('/my-work'); invalidate('/viec-lap');
       /* Bản máy chủ vừa trả (chi tiết đủ) = bản panel đã giao đọc → 0 GET thêm. Có tệp vừa tải: panel đọc lại để thấy tệp. */
       if (r.id && !tepSau.length && !coAnh) nhoBanXem(`/mgmt-tasks/${r.id}`, r);
@@ -210,7 +210,7 @@ export function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, v
         const hong = (e: any) => { lamMoi(); toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); };
         const lan = lanCua(v.lap)[0];
         if (!id) toast.hoanTac(t('Đã tạo việc lặp · {ten} nhận lúc {luc}', { ten: tenNguoi(v.nguoi)!, luc: lan ? thuNgayGio(lan) : '–' }), async () => {
-          try { await boKhung(); khoa.current = moiKhoaGui('cv'); setDaLap(null); xongHoan(); } catch (e: any) { hong(e); }
+          try { await boKhung(); khoa.current = moiKhoaGui('cv'); setDaLap(null); void anh.them(tepAnh); xongHoan(); } catch (e: any) { hong(e); }
         }, { key });
         else toast.hoanTac(con.length ? t('Đã giao việc · kèm {n} việc con', { n: con.length }) : t('Đã giao việc'), async () => {
           try {

@@ -178,6 +178,9 @@ export async function runPrDot98Tests(t: any) {
     const kc = mot('SELECT * FROM khung_lap WHERE parent_task_id = ?', cha.id);
     bang([conCua(cha.id).map((x) => x.title), new Set(conCua(cha.id).map((x) => x.code)).size, kc.lan_toi], [['Báo cáo tuần', 'Con thường'], 2, luc(7)], 'việc con lặp hiện ngay dưới việc chính, mã không trùng');
     bang(cha.conMoi.map((x: any) => [x.viec, x.khungViec]), conCua(cha.id).map((x, i) => [x.id, i ? null : chinhCua(kc.id)]), 'trả việc của từng việc con để web gửi tệp đúng chỗ');
+    const gui = { title: 'Gửi lại', assigneeUserId: b.userId, due: addDays(TODAY, 10), idempotencyKey: 'khoa-98-lai', viecCon: [{ title: 'Lặp từ mai', lap: { ...ngayDay, batDau: addDays(TODAY, 1) }, han: { so: 1, dv: 'ngay' } }, { title: 'Thường' }] };
+    const [l1, l2] = [mg.createMgmtTask(ql, gui), mg.createMgmtTask(ql, gui)];
+    assert(l1.id === l2.id && l1.conMoi[0].viec === null && l1.conMoi[0].khungViec && l1.conMoi[1].viec && JSON.stringify(l1.conMoi) === JSON.stringify(l2.conMoi), `gửi lại cùng khoá: cùng chỗ cho từng việc con: ${JSON.stringify([l1.conMoi, l2.conMoi])}`);
     sinh(luc(7));
     bang(conCua(cha.id).filter((x) => x.title === 'Báo cáo tuần').length, 2, 'tuần sau thêm một bản');
     sinh(luc(14));
