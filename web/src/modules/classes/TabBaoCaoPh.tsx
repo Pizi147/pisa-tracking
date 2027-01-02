@@ -734,6 +734,9 @@ const ruotCua = (b: TrangBc, cot: PhanCot, lopId: number, toiId: number | null):
 /** Đợt 32b (khung v73): người viết ở panel viết — "Phụ trách {cả cột}" ở đầu + phần chung của ruột (`ruotCua`). */
 export const nguoiVietPanel = (b: TrangBc, cot: PhanCot, lopId: number, toiId: number | null): { phuTrach?: ReactNode } & CuaRuot => ({
   ...ruotCua(b, cot, lopId, toiId),
+  /* N627: cả cột một người thì "Phụ trách" đầu panel đã ghi tên: HV không giao riêng chỉ còn nút đổi. */
+  nguoiCua: (em) => (em.nguoi || cot.nguoi.length !== 1 ? ruotCua(b, cot, lopId, toiId).nguoiCua(em)
+    : b.doiNguoi && b.dot ? <ONguoiViet key={`${cot.khoa}:${b.dot}:${em.id}`} lon lopId={lopId} dot={b.dot} phan={phanHop(cot)} hv={em} nguoi={cot.nguoi} ten={t('Đổi riêng HV này')} /> : null),
   phuTrach: b.doiNguoi && b.dot ? <ONguoiViet key={`${cot.khoa}:${b.dot}`} lon lopId={lopId} dot={b.dot} phan={phanHop(cot)} nguoi={cot.nguoi} ten={tenCotBc(cot)} /> : cot.laToi ? undefined : tenCotBc(cot),
 });
 
@@ -788,7 +791,7 @@ export function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, nguoiCua
       {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
         : loading || !data ? <Skeleton rows={6} />
         : !em ? <p className="m-0 text-sm text-slate-400">{t('Đợt này không có học viên.')}</p>
-        : xong ? <HetEm con={con} lopMa={lopMa} phan={phan} dotNhan={dich(data.dot.nhan)} so={`${soDu}/${dsViet.length}`} mau={mauViet} phanTiep={phanTiep} onPhanTiep={onPhanTiep} onDong={dongNut} onLui={onLui && lui} />
+        : xong ? <HetEm con={con} lopMa={lopMa} phan={tabs ? phan : null} so={`${soDu}/${dsViet.length}`} mau={mauViet} phanTiep={phanTiep} onPhanTiep={onPhanTiep} onDong={dongNut} onLui={onLui && lui} />
         : (
           <div className="grid gap-4 pt-4">
           {khoi && <KhoiPtHan pt={khoi.pt} ptId={khoi.ptId} han={khoi.han} loaiHan="viec-van-hanh" theoDoi={khoi.theoDoi} />}
@@ -816,16 +819,16 @@ function TabPhan({ tabs, dang, onTab }: { tabs: { khoa: string; ten: string; du:
   );
 }
 
-function HetEm({ con, lopMa, phan, dotNhan, so, mau, phanTiep, onPhanTiep, onDong, onLui }: {
+function HetEm({ con, lopMa, phan, so, mau, phanTiep, onPhanTiep, onDong, onLui }: {
   /** Đợt 38: HV chưa đủ (vd vừa xoá hết chữ của HV đang mở) — chưa phải "Xong". */ con: number;
-  lopMa: string; phan: PhanBc; dotNhan: string; so: string; mau: string; phanTiep: { khoa: string; ten: string; thieu: number[] }[];
+  lopMa: string; /** Chỉ khi có tab phần: tiêu đề khung không mang tên phần. */ phan: PhanBc | null; so: string; mau: string; phanTiep: { khoa: string; ten: string; thieu: number[] }[];
   onPhanTiep: (khoa: string, emId: number) => void; onDong: () => void; onLui?: () => void;
 }) {
   const tiep = phanTiep.find((p) => p.thieu.length);
   return (
     <div className="py-2">
       <h3 className="m-0 text-[16px] font-bold text-slate-100">{con ? t('Còn {n} HV', { n: con }) : onLui ? t('Xong') : t('Xong phần của bạn')}</h3>
-      <p className="m-0 mt-1 text-sm text-slate-400">{lopMa} · {phan.khoa === 'chung' ? t('Nhận xét chung') : phan.ten} · {dotNhan}: <span className={mau}>{t('{so} HV đủ', { so })}</span></p>
+      <p className="m-0 mt-1 text-sm text-slate-400">{phan && <>{phan.khoa === 'chung' ? t('Nhận xét chung') : phan.ten}: </>}<span className={mau}>{t('{so} HV đủ', { so })}</span></p>
       <div className="mt-4 flex flex-wrap gap-2">
         {tiep && <button type="button" className="btn btn-primary min-h-[44px] font-semibold sm:min-h-0" onClick={() => onPhanTiep(tiep.khoa, tiep.thieu[0] ?? 0)}>
           {t('Phần tiếp: {phan} ›', { phan: tiep.khoa === 'chung' ? t('Nhận xét chung') : tiep.ten })}</button>}

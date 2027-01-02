@@ -10,7 +10,7 @@ import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { TRAN_CHU_DAI, fmtBand, loiLyDoBo, moTaLapDauPanel, ngayNgan, noiCau } from '@shared/domain/index.ts';
+import { TRAN_CHU_DAI, fmtBand, loiLyDoBo, moTaLapDauPanel, noiCau } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { CaseLuot, TrangThaiBuoc } from '../yThuc/kieu.ts';
 import { KhungCasePa } from './KhoiCasePa.tsx';
@@ -172,17 +172,19 @@ function DongNhanXet({ x }: { x: NhanXet }) {
 export type DauLop = { lopCu: string | null; lopMoi: string | null };
 
 /** Mô tả theo khung SOS: câu đầu + mỗi mục một dòng nhãn đậm; nhận xét dài → "Xem thêm" mở hết. */
-export function MoTaEmBaoPh({ moTa, ten, phai, tran, boLap }: { moTa: MoTaBaoPh; ten: string; /** PR-85 khung ⑤: đầu panel đã ghi HV + lớp cũ → mới — bỏ tên ở đầu ô, câu đầu, dòng "Lớp". */ boLap?: boolean; /** PR-C: chỉ các dòng điểm, dưới ô Mô tả của khuôn chung. */ tran?: boolean; /** N280 ①: "Tuyến ›" góc phải đầu thẻ (lô). */ phai?: React.ReactNode }) {
+export function MoTaEmBaoPh({ moTa, phai, tran, boLap }: { moTa: MoTaBaoPh; /** PR-85 khung ⑤: đầu panel đã ghi lớp cũ → mới — bỏ câu đầu, dòng "Lớp". */ boLap?: boolean; /** PR-C: chỉ các dòng điểm, dưới ô Mô tả của khuôn chung. */ tran?: boolean; /** N280 ①: "Tuyến ›" góc phải đầu thẻ (lô). */ phai?: React.ReactNode }) {
   const [het, setHet] = useState(false);
   /* N323: lượt Mock (việc con SOS) — Nhận xét GV và Case tách khỏi Mô tả thành khối riêng, đúng thứ tự Mô tả › Nhận xét GV › Case. */
   const nx = moTa.dong.find((d) => d.du && d.nhanXet), cs = moTa.dong.find((d) => d.tt);
   const [moCase, setMoCase] = useState(false);
   const dai = moTa.dong.some((d) => d !== nx && d.nhanXet?.some((x) => x.chu.length > 110 || x.chu.includes('\n')));
+  /* "con chuyển sang lớp X từ tuần Y": dòng "Lớp", "Vào lớp" ngay dưới đã ghi. */
+  const cauLap = / báo PH: con chuyển /.test(moTa.cauDau) && moTa.dong.some((d) => d.nhan === 'Lớp');
   return (<>
     <div className="vb lo-mota">
-      {!tran && <div className="vb-dau"><span className="lo-mota-nhan">{t('Mô tả')}</span>{!boLap && <span className="min-w-0 truncate text-[13px] font-semibold">{ten}</span>}{phai && <span className="ml-auto shrink-0">{phai}</span>}</div>}
+      {!tran && <div className="vb-dau"><span className="lo-mota-nhan">{t('Mô tả')}</span>{phai && <span className="ml-auto shrink-0">{phai}</span>}</div>}
       <div className="vb-nd">
-        {!tran && !boLap && <div className="m-0"><ChuNhe chu={dich(moTa.cauDau)} /></div>}
+        {!tran && !boLap && !cauLap && <div className="m-0"><ChuNhe chu={dich(moTa.cauDau)} /></div>}
         <ul className="lo-mt-ds">
           {moTa.dong.filter((d) => d !== nx && d !== cs && !(boLap && d.nhan === 'Lớp')).map((d, i) => (
             <li key={i}><b>{d.nhan}:</b>{' '}
@@ -232,15 +234,14 @@ export function ThanEmBaoPh({ e, em, ten, viecId, goiY, oRef, onLe, onDaBo, dauL
   const dn = em.deNghi ?? null;   // N237 ④: nguồn SOS — Đề nghị bỏ
   const nhanTt = e.tt?.k === 'dang' ? <span role="status" className="vb-tt">{t('Đang lưu…')}</span>
     : e.tt?.k === 'da' ? <span role="status" className="vb-tt da">{t('✓ Đã lưu')}</span>
-      : e.doi && sua ? <span className="vb-tt nhap">{t('Nháp')}</span>
-        : e.xong && e.ngayBao ? <span className="vb-tt da">{t('✓ Đã báo {ngay}', { ngay: ngayNgan(e.ngayBao) })}</span> : null;
+      : e.doi && sua ? <span className="vb-tt nhap">{t('Nháp')}</span> : null;   // ngày báo ở dòng HV ngay trên
   return (
     <div className="lo-than">
-      {em.moTa && <MoTaEmBaoPh moTa={em.moTa} ten={`${t('Chuyển lớp')} · ${ten}`} phai={lkTuyen} boLap={moTaLapDauPanel(em.moTa, em, dauLop ?? null)} />}
+      {em.moTa && <MoTaEmBaoPh moTa={em.moTa} phai={lkTuyen} boLap={moTaLapDauPanel(em.moTa, em, dauLop ?? null)} />}
       <div className="vb lo-kq">
-        <div className="vb-dau"><label htmlFor={id} className="vb-nhan">{t('Kết quả trao đổi với PH · {ten}', { ten })}</label>{nhanTt}</div>
+        <div className="vb-dau"><label htmlFor={id} className="vb-nhan">{t('Kết quả')}</label>{nhanTt}</div>
         {sua ? (
-          <textarea ref={oRef} id={id} className="field lo-o" rows={3} value={e.chu} placeholder={goiY} aria-invalid={e.tt?.k === 'loi' || undefined}
+          <textarea ref={oRef} id={id} aria-label={t('Kết quả trao đổi với PH · {ten}', { ten })} className="field lo-o" rows={3} value={e.chu} placeholder={goiY} aria-invalid={e.tt?.k === 'loi' || undefined}
             onChange={(ev) => e.setChu(ev.target.value)} onBlur={() => void e.ghi()} />
         ) : <div id={id} className={`vb-nd ${e.chu ? '' : 'trong'}`}>{e.chu ? <ChuNhe chu={e.chu} /> : em.coThe ? t('Chưa có') : t('TVV chưa ghi')}</div>}
         {e.trung && em.coThe ? <HaiBan bao={t('Người khác vừa sửa')} kia={e.trung.kia && <ChuNhe chu={e.trung.kia} />} onGiu={e.trung.giu} onDung={e.trung.dung} /> : e.tt?.k === 'loi' && (e.doi || !e.tt.xd) && (

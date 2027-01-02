@@ -34,7 +34,7 @@ export function BaoCaoPhSapMo({ sapToi }: { sapToi?: SapToiGv }) {
   }, [mo]);
   const ds = sapToi?.baoCaoPh ?? [];
   if (!homNay || !ds.length) return null;
-  const ngay = ngan(ds.reduce((m, d) => (d.mo < m ? d.mo : m), ds[0].mo));
+  const som = ds.reduce((m, d) => (d.mo < m ? d.mo : m), ds[0].mo), ngay = ngan(som);
   const soLop = new Set(ds.map((d) => d.classId)).size;
   const tieuDe = t('Báo cáo PH · mở {ngay}', { ngay });
   return (
@@ -58,7 +58,7 @@ export function BaoCaoPhSapMo({ sapToi }: { sapToi?: SapToiGv }) {
             {ds.map((d) => (
               <li key={`${d.classId}|${d.dot}`}>
                 <Link className="font-semibold" to={`/hoc-vien/lop/${d.classId}?tab=bao-cao-ph&dot=${encodeURIComponent(d.dot)}`}>{d.code}</Link>{' '}
-                <span className="text-dim">{d.nhanDot} · {t('mở {ngay}', { ngay: ngan(d.mo) })}</span>
+                <span className="text-dim">{d.nhanDot}{d.mo !== som && ` · ${t('mở {ngay}', { ngay: ngan(d.mo) })}`}</span>
               </li>
             ))}
           </ul>

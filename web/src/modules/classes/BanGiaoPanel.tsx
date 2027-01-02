@@ -493,7 +493,7 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
       /* N126 ⑩ (d17): dòng phụ CHỈ "GVCN · a/b HV đã xác nhận" — hạn ở khối đầu (không lặp tên HV + hạn). */
       /* VH3 (d17 · d18): dòng phụ qua `dau.dong2` — cùng cỡ + thẳng mép tiêu đề như mọi panel việc (ngCanh 12 px lệch trái). */
       /* PR-28 RC08 (một khái niệm một tên): tiêu đề = tên bước "GVCN bàn giao" trong Tuyến + số HV; lớp cũ → mới xuống dòng phụ (mockup v41 A2). */
-      dau={{ dong2: [<span key="lop">{t('Chuyển lớp')} · {nbsp(dto.lop.code)}</span>, ...(chiDoc || !dto.tong ? [] : [<span key="xn" className="tabular-nums">{t('GVCN')} · <b className={`font-semibold ${lopMuc(mucTienDo(dto.daXacNhan, dto.tong, dto.ds.some(quaHan))) || 'text-slate-200'}`}>{t('{a}/{b} HV đã xác nhận', { a: dto.daXacNhan, b: dto.tong })}</b></span>])] }}
+      dau={{ dong2: [<span key="lop">{t('Chuyển lớp')} · {nbsp(dto.lop.code)}</span>, ...(chiDoc || !dto.tong ? [] : [<span key="xn" className="tabular-nums"><b className={`font-semibold ${lopMuc(mucTienDo(dto.daXacNhan, dto.tong, dto.ds.some(quaHan))) || 'text-slate-200'}`}>{t('{a}/{b} HV đã xác nhận', { a: dto.daXacNhan, b: dto.tong })}</b></span>])] }}
       chan={{
         tuLuu: true, daSua: daSuaNx,
         /* PTA rà #2449 (v30 mục 7 dòng 21): nút không mờ câm — bấm khi thiếu thì lý do ở chân + "Tới ô". */
@@ -511,7 +511,7 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
         {cot.length > 0 && <div className="bn-cot" aria-hidden="true"><span>{t('HV')}</span>{cot.map((m) => <span key={m.ma} title={m.ten}>{m.ngan}</span>)}<span>{t('Nhận xét')}</span></div>}
         {dsLop.map((ds) => { const lop = ds[0].lopDich?.code, tuan = tuanLich(ds[0].tuan, homNay); return (
         <section key={khoaLop(ds[0])} className="bn-lop" aria-label={[lop, tuan].filter(Boolean).join(' · ')}>
-        <h3 className="bn-dau">{lop && <span>→{'\u00a0 '}{nbsp(lop)}</span>}<span className="tuan">{tuan}</span>{!mot && <b className="so">{ds.length}</b>}</h3>
+        <h3 className="bn-dau">{lop && <span>→{'\u00a0 '}{nbsp(lop)}</span>}<span className="tuan">{tuan}</span>{dsLop.length > 1 && <b className="so">{ds.length}</b>}</h3>
         {ds.map((e) => {
           const mo = e.lenhId === em?.lenhId;
           return (
@@ -772,6 +772,7 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
   /* N261 (PTA 16/12): HV đi nhiều lớp đích → một việc, chia khối "→ <lớp đích>"; khối có HV còn thiếu lên trước (giữ thứ tự thiếu-đầu trong khối). */
   const theoDich = dsDichMon.length > 1, dichCua = (e: (typeof dsHang)[number]) => e.lopDich?.code ?? '';
   const thuTuDich = new Map<string, number>();
+  const tuanKhoi = (d: string) => { const ds = [...new Set(dto.ds.filter((e) => dichCua(e) === d).map((e) => tuanLich(e.tuan, homNay)))]; return ds.length === 1 ? ds[0] : null; };   // N627: cả khối cùng tuần thì ghi ở đầu khối
   dsHang.forEach((e, i) => { if (!thuTuDich.has(dichCua(e))) thuTuDich.set(dichCua(e), i); });
   const dsKhoi = theoDich ? [...dsHang].sort((a, b) => thuTuDich.get(dichCua(a))! - thuTuDich.get(dichCua(b))!) : dsHang;
   /* PR-20b (N242): không HV cần ghi → không ô "0/0". K2-10 (rà 16/12): mẫu số = HV cần ghi môn này (bỏ em không học / cùng GV) — cùng số "n HV" của dòng Công việc và "n HV chưa ghi" ở Tuyến. */
@@ -813,10 +814,10 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
             <Fragment key={e.lenhId}>
             {/* PTA 16/12: đầu khối ra dáng đầu nhóm — chữ đậm màu chính, nền, kèm số HV. */}
             {dauKhoi && <div role="row" className={`px-3.5 py-2.5 text-sm font-semibold text-slate-100 tabular-nums ${iHang === 0 ? 'rounded-t-[9px]' : ''}`} style={{ background: 'var(--surface-2)' }}>
-              <span role="cell">→ {e.lopDich?.code ?? '–'} · <span className="text-slate-400">{t('{n} HV', { n: new Set(dsKhoi.filter((x) => dichCua(x) === dichCua(e)).map((x) => x.studentId)).size })}</span></span></div>}
+              <span role="cell">→ {e.lopDich?.code ?? '–'} · <span className="text-slate-400">{tuanKhoi(dichCua(e)) && `${tuanKhoi(dichCua(e))} · `}{t('{n} HV', { n: new Set(dsKhoi.filter((x) => dichCua(x) === dichCua(e)).map((x) => x.studentId)).size })}</span></span></div>}
             <div role="row" className={`grid gap-x-4 gap-y-2 px-3.5 py-3 text-sm ${cot}`}>
               <span role="cell" className="ten-hv min-w-0 pt-2 font-semibold text-slate-100">{e.ten}
-                {theoDich && <span className="block text-xs font-semibold text-slate-500">{tuanLich(e.tuan, homNay)}</span>}
+                {theoDich && !tuanKhoi(dichCua(e)) && <span className="block text-xs font-semibold text-slate-500">{tuanLich(e.tuan, homNay)}</span>}
                 {/* Mockup v11 (GD-20b, chủ SP duyệt #1745): kết quả gọn — giữ, nằm dưới tên (CV-5b: bảng không còn cột riêng). */}
                 <span className="mt-1 block text-[12px] font-normal text-slate-400">{e.diemMon ? <KetQuaBanGiao d={e.diemMon} monBanGiao={mDs.map((x) => x.ngan)} /> : e.tuDien?.ketQua ? dich(e.tuDien.ketQua) : null}</span>
               </span>

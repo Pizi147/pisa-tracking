@@ -269,9 +269,11 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
               sau: data.sosCha && !trongCot && (() => {
             const s = data.sosCha;
             const than = <>
-              {s.sos ? <ChipSos muc={s.sos} tinh /> : null}
-              <span>{[`MT${s.attemptNo}`, s.tuan ? tuanLich(s.tuan, homNay) : null].filter(Boolean).join(' · ')}</span>
-              <span className="sd-ph">{!s.tong ? t('Phối hợp SOS') : s.xong >= s.tong ? t('Phối hợp xong') : <>{t('Phối hợp')} <b className="so">{s.xong}/{s.tong}</b></>}</span>
+              {/* N627: mức SOS, MTn đầu panel đã ghi thì dòng này không ghi lại. */}
+              {s.sos && s.sos !== data.sosLevel ? <ChipSos muc={s.sos} tinh /> : null}
+              {!tenCase.split(' · ').includes(`MT${s.attemptNo}`) && <span>{[`MT${s.attemptNo}`, s.tuan ? tuanLich(s.tuan, homNay) : null].filter(Boolean).join(' · ')}</span>}
+              <span>{t('Phối hợp SOS')}</span>
+              <span className="sd-ph">{!s.tong ? null : s.xong >= s.tong ? t('Xong') : <b className="so">{s.xong}/{s.tong}</b>}</span>
               <svg className="h-3 w-3" viewBox="0 0 12 12" aria-hidden><path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
             </>;
             const veSos = tuSos && veNguon ? veNguon.onClick

@@ -143,7 +143,7 @@ export async function runPrNhanTrangThaiTests(t: { check: any; checkAsync: any; 
     assert(!lap(cl(), em, null), 'GIỮ: nhóm trộn nguồn / không phải Chuyển lớp');
     assert(!lap({ cauDau: 'TVV báo PH điểm MT1 của HV và những gì trung tâm đang hỗ trợ.', dong: [] }, em, dau), 'GIỮ: SOS / Test — câu đầu mang kết quả, lượt');
     const kh = doc('web/src/modules/congViec/KhoiEmBaoPh.tsx');
-    assert(/!tran && !boLap && /.test(kh) && /boLap && d\.nhan === 'Lớp'/.test(kh) && /\{!boLap && <span/.test(kh), 'MoTaEmBaoPh ẩn câu đầu, dòng Lớp, tên đầu ô khi boLap');
+    assert(/!tran && !boLap && /.test(kh) && /boLap && d\.nhan === 'Lớp'/.test(kh), 'MoTaEmBaoPh ẩn câu đầu, dòng Lớp khi boLap');
     assert(/dauLop=\{\{ lopCu: /.test(doc('web/src/modules/congViec/PanelBaoPhNhieu.tsx')), 'panel nhóm truyền lớp chung của dòng 2 "Chuyển lớp · A → B"');
     /* Đợt 39a-3: đầu panel không còn ghi tuần chung nên dòng "Vào lớp" luôn hiện ở từng HV (thay N312 ③). */
     assert(!/d\.nhan === 'Vào lớp'/.test(kh), 'dòng "Vào lớp" bị ẩn trong khi đầu panel không ghi tuần');

@@ -143,19 +143,18 @@ function NhomGv({ g, mo, onMo, dai = true, chep }: { g: NhomHien; mo: string; on
             <li key={d.key} className="scroll-mt-12 border-t first:border-t-0" style={{ borderColor: 'var(--line)' }}>
               <button type="button" disabled={!!d.du} aria-current={chon || undefined} onClick={() => onMo(d.key)}
                 style={chon ? { background: 'var(--accent-soft)', boxShadow: 'inset 3px 0 0 var(--accent)' } : undefined}
-                className="grid min-h-[44px] w-full appearance-none items-center gap-x-4 gap-y-1 border-0 bg-transparent px-4 py-2.5 text-left hover:bg-[color:var(--accent-soft)] disabled:hover:bg-transparent grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_4.5rem_6rem_9.5rem]">
+                className="grid min-h-[44px] w-full appearance-none items-center gap-x-4 gap-y-1 border-0 bg-transparent px-4 py-2.5 text-left hover:bg-[color:var(--accent-soft)] disabled:hover:bg-transparent grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_4.5rem_9.5rem]">
                 <span className={`min-w-0 text-[14px] font-medium leading-snug ${d.du ? 'text-slate-300' : 'text-slate-100'}`}>
                   {tenDong(d)} <span className={`${CHIP_VUONG} ml-1 align-[1px] text-[color:var(--accent)]`} style={{ borderColor: 'var(--line-strong)' }}>{d.knChu}</span>
                   {d.tuan && <span className="ml-2 text-[13px] font-normal text-slate-400">{t('thi {tuan}', { tuan: tuanLich(d.tuan) })}</span>}
                 </span>
-                {d.du ? <b className="col-span-1 text-right text-[13px] font-semibold text-ok sm:col-span-3">✓ {t('Đã đủ')}</b> : (
+                {d.du ? <b className="col-span-1 text-right text-[13px] font-semibold text-ok sm:col-span-2">✓ {t('Đã đủ')}</b> : (
                   <>
                     <span className="text-right text-[13px] tabular-nums text-slate-200 max-sm:hidden">{t('{n} bài', { n: d.soBai })}</span>
-                    <HanNgan han={d.han} className="text-right max-sm:hidden" />
                     <span className="flex justify-end max-sm:hidden"><ChipHan loai="nhap-diem" han={d.han} /></span>
                     {/* 375: một dòng phụ "n bài · hạn · quá hạn" dưới tên. */}
                     <span className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] tabular-nums text-slate-300 sm:hidden">
-                      {t('{n} bài', { n: d.soBai })}<HanNgan han={d.han} /><ChipHan loai="nhap-diem" han={d.han} />
+                      {t('{n} bài', { n: d.soBai })}<ChipHan loai="nhap-diem" han={d.han} />
                     </span>
                   </>
                 )}
@@ -173,16 +172,10 @@ function NhomGv({ g, mo, onMo, dai = true, chep }: { g: NhomHien; mo: string; on
   );
 }
 
-function HanNgan({ han, className = '' }: { han: string | null; className?: string }) {
-  const { ngan } = useNgayNghiepVu();
-  return han ? <span className={`text-[13px] tabular-nums text-slate-400 ${className}`}>{t('hạn {ngay}', { ngay: ngan(han) })}</span> : <span className={className} />;
-}
-
 /** View "em còn trống" của một dòng: điểm từng cột của việc (cùng lưới `diem-theo-luot` mà Nhập hộ mở), link Lịch Test, chân Nhập hộ / câu ai làm được. */
 function ViewEm({ g, d, toi, loai, veNhan, onLui, onNhap, onDong }: {
   g: NhomGvTre; d: DongHien; toi: number | null; loai: string; veNhan: string; onLui: () => void; onNhap: () => void; onDong: () => void;
 }) {
-  const { ngan } = useNgayNghiepVu();
   const nguoiNhap = g.gvId > 0
     ? <>{t('người nhập')} <Link className="font-bold text-slate-100 di-trang" to={`/giao-vien/${g.gvId}`}>{g.ten}</Link></>
     : tenNhom(g);
@@ -194,7 +187,7 @@ function ViewEm({ g, d, toi, loai, veNhan, onLui, onNhap, onDong }: {
     <KhungPanel tieuDe={tieuDeDong(d)} loai={loai} onDong={onDong} quayLai={{ nhan: veNhan, onClick: onLui }}
       dau={{
         han: d.du ? <b className="text-[13px] font-semibold text-ok">✓ {t('Đã đủ')}</b> : <ChipHan loai="nhap-diem" han={d.han} />,
-        dong2: [nguoiNhap, [d.tuan ? t('thi {tuan}', { tuan: tuanLich(d.tuan) }) : null, d.han ? t('hạn {ngay}', { ngay: ngan(d.han) }) : null].filter(Boolean).join(' · '),
+        dong2: [nguoiNhap, d.tuan ? t('thi {tuan}', { tuan: tuanLich(d.tuan) }) : null,
           d.du ? null : <b className="font-semibold text-slate-100">{t('{n} bài còn trống', { n: d.soBai })}</b>],
       }}
       chan={{
