@@ -105,6 +105,11 @@ function dongLichSu(l: { truong: string; cu: string | null; moi: string | null; 
     case 'tao_ban_lap': return { tieu: t('Tạo bản lặp'), phu: l.moi, nguoi: t('Hệ thống') };
     case 'assignee_user_id': return { tieu: t('Đổi người phụ trách'), phu: doi(l.cu, l.moi, t('chưa giao')), nguoi: l.nguoi };
     case 'noi': return { tieu: t('Đổi hạng mục'), phu: (l.noi ?? []).map((x) => tenNoi(x.hangMuc, x.nhom)).join(' → '), nguoi: l.nguoi };
+    case 'title': return { tieu: t('Đổi tên việc'), phu: doi(l.cu, l.moi, ''), nguoi: l.nguoi };   // N637
+    case 'note': {   // N637: kèm chữ cũ (chữ mới đang ở khối Mô tả)
+      const chu = (l.cu ?? l.moi ?? '').replace(/\s+/g, ' ');
+      return { tieu: !l.cu ? t('Thêm mô tả việc') : l.moi ? t('Sửa mô tả việc') : t('Bỏ mô tả việc'), phu: chu.length > 160 ? `${chu.slice(0, 160)}…` : chu, nguoi: l.nguoi };
+    }
     case 'lap': return { tieu: t('Đổi lặp lại'), phu: null, nguoi: l.nguoi };
     case 'lap_dung': return { tieu: l.moi ? t('Dừng lặp') : t('Lặp lại tiếp'), phu: null, nguoi: l.nguoi };
     case 'ket_qua': return { tieu: t('Sửa kết quả'), phu: null, nguoi: l.nguoi };   // CV-M2b · PR-35: chữ ở khối Kết quả, nhật ký chỉ ghi lần sửa

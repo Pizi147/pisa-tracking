@@ -1063,7 +1063,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
   const lichSu: { luc: string; truong: string; cu: string | null; moi: string | null; nguoi: string | null; thay?: string; noi?: [NoiLs, NoiLs] }[] = [
     { luc: t.created_at, truong: t.lap_goc_id ? 'tao_ban_lap' : 'giao', cu: null, moi: t.lap_goc_id ? t.lap_ky ?? null : names.get(t.assignee_user_id) ?? null,
       nguoi: t.lap_goc_id ? null : names.get(t.created_by) ?? null },
-    ...hist.filter((h) => ['assignee_user_id', 'lap', 'lap_dung'].includes(h.field)).map((h) => ({
+    ...hist.filter((h) => ['assignee_user_id', 'lap', 'lap_dung', 'title', 'note'].includes(h.field)).map((h) => ({
       luc: h.created_at, truong: h.field, nguoi: names.get(h.actor_user_id) ?? h.actor_name ?? null, ...thay(h.actor_user_id, h.created_at),
       cu: h.field === 'assignee_user_id' ? tenNg(h.old_value) : h.old_value ?? null,
       moi: h.field === 'assignee_user_id' ? tenNg(h.new_value) : h.new_value ?? null,
@@ -1865,7 +1865,7 @@ function updateMgmtTaskGoc(p: Principal, taskId: number, input: {
     /* N272 a4 (K5): Hoàn tác "Mở lại" (`nhanh`, về xong / dừng) — không chuông "Xong" / "Dừng hẳn" lần hai.
        N273 c8 (agent bấm thử): về NGUYÊN TRẠNG — lần Mở lại vừa dời hạn (dòng lịch sử hạn ngay sau dòng mở) thì trả hạn cũ, ngày xong cũ; rút "mở lại" khỏi chuông. */
     } else if (input.nhanh && closed(input.progress) && !closed(before)) {
-      const [, han, mo] = conn.prepare(`SELECT id, field, old_value, new_value FROM task_history WHERE task_id = ? ORDER BY id DESC LIMIT 3`).all(taskId) as any[];
+      const [, han, mo] = conn.prepare(`SELECT id, field, old_value, new_value FROM task_history WHERE task_id = ? AND field NOT IN ('title', 'note') ORDER BY id DESC LIMIT 3`).all(taskId) as any[];
       const lanMo = [han, mo].find((h) => h?.field === 'progress' && closed(h.old_value)) ?? null;
       if (han?.field === 'due_date' && mo === lanMo) {
         conn.prepare('UPDATE tasks SET due_date = ? WHERE id = ?').run(han.old_value?.slice(0, 10) ?? null, taskId);   // lịch sử có thể mang giờ (N326); giờ cũ còn ở `viec_han_gio`, ngày về là giờ về
@@ -1971,7 +1971,10 @@ function suaViecVh(p: Principal, taskId: number, patch: {
   if (patch.title !== undefined) {
     const v = chuTuDo(patch.title, 'Tên công việc', 200) ?? '';
     if (!v) throw badRequest('Công việc phải có tên.');
-    put('title', v);
+    if (v !== t.title && v !== chuHeThong(t.title as string)) {   // chữ người dùng đang thấy (`chuHeThong`) gửi lại = không đổi
+      put('title', v);
+      historyRows.push({ field: 'title', oldValue: t.title, newValue: v, reason: null });   // N637
+    }
   }
   /* PTA mục 5: đổi chi nhánh — kiểu số / null, phải quản lý được ở chi nhánh MỚI; nhóm riêng của chi nhánh cũ → "Không phân loại"; việc con theo cha. */
   if (patch.branchId !== undefined && patch.branchId !== null && (!Number.isInteger(patch.branchId) || (patch.branchId as number) <= 0)) throw badRequest('Chi nhánh không hợp lệ.');
@@ -2050,7 +2053,12 @@ function suaViecVh(p: Principal, taskId: number, patch: {
   docTruocGhi([docTdLuu, ...(t.kind === 'branch_ops' ? [docCuHv] : []), ...idNguoi(patch.theoDoiIds, patch.watcherUserId).map((u) => () => laHieuLuc(u)),
     ...(patch.classId !== undefined || patch.studentIds !== undefined ? docTruocLienQuan(p, patch.classId ?? t.class_id, patch.studentIds, cnMoi) : [])]);
   /* A2-10: trần 500 chỉ khi chữ đổi — mô tả cũ dài (trần cũ 2000) gửi lại nguyên vẫn lưu được (N35). */
-  if (patch.note !== undefined) { chuTuDo(patch.note, 'Mô tả việc', TRAN_MO_TA_VH, t.note); put('note', (patch.note ?? '').trim() || null); }
+  if (patch.note !== undefined) {
+    chuTuDo(patch.note, 'Mô tả việc', TRAN_MO_TA_VH, t.note);
+    const moi = (patch.note ?? '').trim() || null, cu = (t.note ?? '').trim() || null;
+    put('note', moi);
+    if (moi !== cu) historyRows.push({ field: 'note', oldValue: cu, newValue: moi, reason: null });   // N637
+  }
   /* VH-1b (N62): hạng mục (việc gốc; việc con theo cha — đọc ở trên, N226) · lớp / học viên liên quan. Chuyển chi nhánh: lớp chi nhánh cũ bỏ. */
   /* PTA rà #1936 (6): chỉ việc Vận hành — việc "Giao GV theo lớp + kỹ năng" (teacher_task) giữ lớp / em / Case của luồng đó. */
   if (hangMuc !== undefined && hangMuc !== (t.hang_muc ?? null)) {

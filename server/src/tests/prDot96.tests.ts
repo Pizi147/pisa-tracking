@@ -222,4 +222,28 @@ export async function runPrDot96Tests(t: any) {
     const truoc = dong(), k = gv.suaTen(P.admin, 'xu_ly', hv, { ten: 'D96 tên việc đã xong', tenCu: null });
     bang([dong(), k.mo, k.tenRieng], [truoc, false, 'D96 tên việc đã xong'], 'việc đã xong');
   }));
+
+  // ---------------------------------------------------------------- lịch sử (mục 3)
+  check('96-8 · sửa tên, mô tả việc giao tay ghi lịch sử cũ → mới; gửi lại chữ y hệt (thừa khoảng trắng) không ra dòng', () => thu(() => {
+    const [giao, nhan] = gvCua(MB), id = taoTay({ giao, nhan });
+    const ls = () => mgmt.mgmtTaskDetail(nguoi(giao), id).lichSu.filter((l: any) => l.truong === 'title' || l.truong === 'note').map((l: any) => [l.truong, l.cu, l.moi, l.nguoi]);
+    const ten = get('SELECT full_name AS t FROM users WHERE id = ?', giao).t;
+    mgmt.editMgmtTask(nguoi(giao), id, { title: ' D96 việc thử ', note: 'Mô tả cũ  ' });
+    bang(ls(), [], 'chữ y hệt');
+    mgmt.editMgmtTask(nguoi(giao), id, { title: 'D96 tên hai', note: 'Mô tả hai' });
+    mgmt.editMgmtTask(nguoi(giao), id, { note: null });
+    bang(ls(), [['title', 'D96 việc thử', 'D96 tên hai', ten], ['note', 'Mô tả cũ', 'Mô tả hai', ten], ['note', 'Mô tả hai', null, ten]], 'lịch sử');
+  }));
+
+  check('96-9 · Hoàn tác Mở lại vẫn trả đúng hạn cũ khi đã sửa tên, mô tả xen giữa', () => thu(() => {
+    const [giao, nhan] = gvCua(MB), id = taoTay({ giao, nhan }), han = addDays(TODAY, -4);
+    chay('UPDATE tasks SET due_date = ? WHERE id = ?', han, id);
+    mgmt.updateMgmtTask(nguoi(giao), id, { progress: 'done' });
+    mgmt.updateMgmtTask(nguoi(giao), id, { progress: 'doing' });
+    bang(get('SELECT due_date AS h FROM tasks WHERE id = ?', id).h, addDays(TODAY, 3), 'Mở lại dời hạn');
+    mgmt.editMgmtTask(nguoi(giao), id, { title: 'D96 đổi xen giữa' });
+    mgmt.editMgmtTask(nguoi(giao), id, { note: 'mô tả xen giữa' });
+    mgmt.updateMgmtTask(nguoi(giao), id, { progress: 'done', nhanh: true });
+    bang(get('SELECT due_date AS h, title, note FROM tasks WHERE id = ?', id), { h: han, title: 'D96 đổi xen giữa', note: 'mô tả xen giữa' }, 'Hoàn tác');
+  }));
 }
