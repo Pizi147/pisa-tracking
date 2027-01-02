@@ -6,7 +6,7 @@
 
 | Phần | Việc | Tệp được sửa |
 |---|---|---|
-| **91a** | Cột bị bóp cạnh cột thừa chỗ; phép đo | `web/src/index.css`, `VietBc.tsx`, `CotViecLop.tsx`, `SapThiSos.tsx`, `TongQuanVai.tsx`, `HoSoGiaoVienPage.tsx`, `DaiChuyenLop.tsx`, `BaNhom.tsx`, `CotNhom.tsx`, `PhanTichLopTab.tsx`, `scripts/do-thang-cot.mjs` |
+| **91a** | Cột bị bóp cạnh cột thừa chỗ; phép đo | `web/src/index.css`, `VietBc.tsx`, `CotViecLop.tsx`, `SapThiSos.tsx`, `TongQuanVai.tsx`, `HoSoGiaoVienPage.tsx`, `DaiChuyenLop.tsx`, `BaNhom.tsx`, `CotNhom.tsx`, `PhanTichLopTab.tsx`, `BangMockTest.tsx`, `scripts/do-thang-cot.mjs` |
 | **91b** | Chữ lặp | `PanelChamSpeaking.tsx`, `DanhSachViec.tsx`, `TabTheoDoi.tsx`, `PanelGvTre.tsx`, `PanelBaoPhNhieu.tsx`, `KhoiEmBaoPh.tsx`, `PanelBaoPhTvv.tsx`, `PanelTheoDoiBc.tsx`, `PanelNhapDiemTuan.tsx`, `PanelNhanTin.tsx`, `SapToi.tsx`, `CaseLo.tsx`, `PanelSauThi.tsx`, `ChuyenLopPanel.tsx`, `BanGiaoPanel.tsx`, `TabBaoCaoPh.tsx`, `DauTrangLop.tsx`, `XuLyDaXong.tsx`, `NganCase.tsx`, `KhoiTuyen.tsx`, câu Anh |
 
 Cần sửa tệp của phần kia hoặc tệp ngoài bảng thì nhắn PTA Plan. Model: Opus bản mới nhất · high (phương án B: Sonnet bản mới nhất · high). Tốc độ + compute: không thêm câu SQL, không thêm request.
@@ -35,6 +35,7 @@ Các danh sách dưới đây rà bằng đọc mã ở `db38aa4a7`, **chưa m�
 | Phân tích, Sắp thi · SOS | `SapThiSos.tsx` | Cột TVV và Lớp lấy chỗ thừa của cột SOS |
 | Tổng quan, Điểm chưa đủ | `TongQuanVai.tsx` | Cột Người lấy chỗ thừa của cột Lớp |
 | Hồ sơ GV, bảng Lớp | `HoSoGiaoVienPage.tsx` | Cột GVCN lấy chỗ thừa của ba cột số |
+| Hồ sơ lớp, bảng Mock Test | `BangMockTest.tsx` | Điểm Overall tạm đang ba dòng ("3.0", "3/4", "kỹ năng") nên hàng cao hơn hàng khác. Cho "3/4 kỹ năng" nằm một dòng ở 1440 và 1280, lấy chỗ thừa của cột khác, không tràn ngang |
 | Dải chuyển lớp, cột nhóm, Phân tích lớp | `.sap-chuyen`, `.nhom-cot`, `.knl-ds` | Xem ở 1280; bị cắt thật mới sửa |
 
 Cột số vẫn bằng nhau, cột cuối sát mép phải (K9).

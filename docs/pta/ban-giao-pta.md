@@ -2,11 +2,11 @@
 
 Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên giao: `local_fa4e08dd-e390-4696-915b-94e000673833` (02/01/2027, chủ SP bảo "xong thì chuyển sang session planning mới", N621). Tệp và git khác nhau thì tin git. Bản dài trước đó nằm trong lịch sử git của tệp này.
 
-Số kế tiếp: luật **N629** · **Đợt 92** · luật cứng **K32** · sổ tay **B49, C24, F27**.
+Số kế tiếp: luật **N630** · **Đợt 93** · luật cứng **K32** · sổ tay **B49, C24, F27**.
 
 ## Việc dở, theo thứ tự
 
-1. **Rà Mô tả của mọi loại việc, TVV trước (N621; nối N571, N619).** **Rà xong, chủ SP trả lời đủ 10 dòng 02/01 tối (N622 đến N626). ĐANG LÀM Đợt 90: kế hoạch `docs/superpowers/specs/2027-01-02-dot-90/ke-hoach.md`, hai phiên 90a (cột L R W S, bỏ dòng đếm kỹ năng, hạn Chọn bước SOS 2 ngày) và 90b (Mô tả; gộp 90a, check, PR). Cả hai xong phần mình thì PTA nhắn 90b gộp.** Câu hỏi cho từng loại việc: người nhận mở việc ra, chỉ đọc Mô tả và phần ngay dưới, đã biết HV nào, lớp nào, chuyện gì, tuần hoặc ngày nào, ai quyết, mình phải làm gì chưa; hay phải quay lại việc chính hoặc sang hồ sơ mới biết.
+1. **Rà Mô tả của mọi loại việc, TVV trước (N621; nối N571, N619).** **XONG: Đợt 90 vào main (#3767).** Việc để bấm thử cuối: `2027-01-02-dot-90/ban-giao-90a.md`, `ban-giao-90b.md`.
    - Cách làm: liệt kê MỌI loại việc TVV nhận (Trao đổi với PH: vi phạm, chuyển lớp, báo lại, huỷ, SOS, kết quả cuối khoá, báo cáo…; họp; lịch; HV mới…), lấy Mô tả thật từ bản sao dữ liệu, mỗi loại một HV và nhiều HV. Sau đó GVCN, GV bộ môn, Head, Admin, CX, CVXL.
    - Ra một bảng cho chủ SP: việc | Mô tả nay | thiếu gì | Mô tả đề xuất. Chữ bình thường, câu ngắn, tên HV và tên lớp thật, không số ID. Chủ SP xem bảng rồi mới sửa mã (đổi câu chữ, không đổi bố cục nên không cần mẫu vẽ).
    - Nguồn câu: `server/src/worklist/dongMacDinh.ts` (`dongMacDinh`, `cauChuyenLop`), `giaoViec.ts` (`dongViecBaoPh`, `xemGiaoViec`), câu Anh ở `shared/i18n/en/dot55c.ts`. Giữ luật N571 (chữ và tệp của việc chính hiện ngay ở việc con), N8 (mô tả Case), K6 (ít chữ: thiếu thì thêm, không lặp thứ đã có ngay bên dưới).
@@ -14,7 +14,9 @@ Số kế tiếp: luật **N629** · **Đợt 92** · luật cứng **K32** · s
 2. **Đợt 89** (N618 đến N620) đã vào main (#3761), không migrate, chưa lên web. Kế hoạch `docs/superpowers/specs/2027-01-02-dot-89/ke-hoach.md`. Lượt kiểm đầy đủ chạy từ 8 đến 19 phút tuỳ RAM trống: tắt vite và máy chủ thử trước.
 3. Sau khi xong mục 1: vài ngày sau ngày lên web xin chủ SP nhật ký Netlify 24 giờ để đo compute (N609).
 
-4. **Đợt 91** (N627 chữ lặp, N628 cột bị bóp): kế hoạch `docs/superpowers/specs/2027-01-02-dot-91/ke-hoach.md`, hai phần 91a (cột), 91b (chữ lặp, gộp 91a, check, PR). Giao khi Đợt 90 đã vào main.
+4. **Đợt 91** (N627 chữ lặp, N628 cột bị bóp): kế hoạch `docs/superpowers/specs/2027-01-02-dot-91/ke-hoach.md`, hai phần 91a (cột), 91b (chữ lặp, gộp 91a, check, PR). **ĐANG LÀM.**
+
+5. **Đợt 92** (N629, chuông không gộp): `docs/superpowers/specs/2027-01-02-dot-92/ke-hoach.md`, chờ chủ SP trả lời mục 3 rồi giao, sau Đợt 90.
 
 ## Đang chờ chủ SP
 
@@ -46,7 +48,7 @@ Số kế tiếp: luật **N629** · **Đợt 92** · luật cứng **K32** · s
 
 ## Web đang dùng
 
-Lên lần cuối 02/01/2027 04:08, DB `pisatracking-270101`, main tới Đợt 88 (#3758). Giữ DB cũ `pisatracking-261225` tới khoảng 09/01 rồi hỏi chủ SP. Đợt 89 chưa lên web, không migrate. Lần cho phép deploy 02/01 đã dùng xong. Không nhắc chủ SP deploy; chủ SP bảo thì đọc bộ nhớ `deploy`. Công tắc lùi `DOC_THANG=0`, `GHI_GOP=0`.
+Lên lần cuối 02/01/2027 04:08, DB `pisatracking-270101`, main tới Đợt 88 (#3758). Giữ DB cũ `pisatracking-261225` tới khoảng 09/01 rồi hỏi chủ SP. Đợt 89 (không migrate) và Đợt 90 (#3767, CÓ migrate) chưa lên web; lúc lên bản: sửa Manual và tin nhắn nhân viên còn ghi hạn Chọn bước SOS "hết hôm sau" thành 2 ngày. Lần cho phép deploy 02/01 đã dùng xong. Không nhắc chủ SP deploy; chủ SP bảo thì đọc bộ nhớ `deploy`. Công tắc lùi `DOC_THANG=0`, `GHI_GOP=0`.
 
 ## Mẹo
 
