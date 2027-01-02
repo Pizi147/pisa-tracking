@@ -1,6 +1,6 @@
-# Bàn giao Đợt 92 · Chuông mỗi lần một tin (N629, N630, N631)
+# Bàn giao Đợt 92 · Chuông mỗi lần một tin, xem đủ tin cũ (N629, N630, N631, N638)
 
-Nhánh `claude/dot-92-3fafa0`, nền `fef1570f8`. Kế hoạch: `ke-hoach.md`. Mẫu: `thiet-ke/v82/chuong.html` phương án ①.
+Nhánh `claude/dot-92-3fafa0`, nền `fef1570f8`, đã gộp main tới `a356e080e`. Kế hoạch: `ke-hoach.md`. Mẫu: `thiet-ke/v82/chuong.html` phương án ①.
 
 ## 1. Khoá tin nhận thêm HV hoặc thêm lần
 
@@ -91,6 +91,26 @@ Các tin này là loại để biết, không đẩy ra điện thoại.
 
 Bấm tới hết: 683, 783, 566 tin sau 11 đến 13 lần, không lần nào rỗng, không trùng, đủ bằng cả danh sách. `tocDo.run` EXIT 0, không nâng trần.
 Phép kiểm 92-5a … 92-5g. Bấm thật ở 1440 và 1280, sáng và tối: mở, Xem thêm, lỗi mạng rồi Thử lại, bấm bằng phím tới hết (con trỏ sang tin vừa hiện), thu lại rồi mở lại không tải thêm, Đang theo dõi, Đã xem hết rồi Hoàn tác, Góc nhìn Giáo viên, người 4 tin, người không có tin.
+
+## 2c. Chỗ nối cho Đợt 96 mục 4 (tin "ai đổi gì")
+
+**Đường đi của một tin:** nơi bấm → `baoSuaXong` / `baoTheoDoiLo` (việc máy sinh) hoặc `baoSuaVh` → `bao` (việc giao tay) → `notifyLo` ghi bảng `notifications` → `cauDong` viết câu. Web không phải sửa.
+
+| Cần làm | Chỗ | Ghi chú |
+|---|---|---|
+| Gửi tin | `server/src/platform/audit.ts`: `notify`, `notifyLo` | trùng (người, `dedupKey`) là **sửa tin cũ**, khoá khác là tin mới. Người làm (`boi`) tự ghi. `nhom: 'biet'` thì không đẩy điện thoại |
+| Người nhận | `server/src/worklist/giaoViec.ts`: `NHOM_SU_KIEN` = [người phụ trách, người theo dõi] | `han: ['bo','bo']`, `sua: ['biet','bo']` là lý do người theo dõi nay không nhận tin. Người sửa đã được trừ sẵn. Người chỉ theo dõi việc chính cũng nhận khi cột hai khác `bo` (`nhanTuChinh`) |
+| Gom 30 phút | `khoaSua`, `chuongSua`, `mucDaSua`, `thuSuaXong` (`giaoViec.ts`) · `baoSuaVh` (`mgmttasks.ts`) · `MOI_LAI`, `LAM_MOI` (`audit.ts`) | nay gom cả tin **đã đọc** và bật lại chưa đọc. Luật Đợt 96 chỉ gom khi còn chưa đọc: đã đọc thì khoá phải khác. Khoá nay theo mốc nửa giờ, không phải 30 phút kể từ lần sửa đầu |
+| Loại tin | `shared/domain/tinChuong.ts`: `LoaiTinChuong`, `DE_BIET`, `SU_KIEN` (khoá `gv:{loại}:{id}:{sự kiện}…`) | loại mới khai đủ ba chỗ. Sự kiện không có ở `SU_KIEN` thành `khac`, in nguyên chữ |
+| Câu, biểu tượng | `shared/domain/cauTin.ts`: `DAU` (biểu tượng, màu), `switch (n.loai)` trong `cauDong` | `ra(câu, hàng dưới, lời nhắn)`; chữ trong `**…**` là đậm; `V` = việc kèm HV; `nd(…)` = hàng dưới. Mẫu gần nhất: `case 'sua_xong'`, `'doi_nguoi'` |
+| Tiêu đề lạ | `cauTin.ts`: `DAU_VIEC`, `DAU_SU_KIEN`, `TEN_DAU` | tiêu đề mở đầu bằng nhãn mới phải thêm vào, không thì tên việc tay ("Họp Phụ Huynh") lại bị đoán thành tên HV, hoặc câu lặp tên người làm |
+| Hạn | `CO_HAN` | tin đổi hạn: để "22/01/27 → 25/01/27" ở hàng dưới, **không** thêm loại vào `CO_HAN`, kẻo hiện hai hạn |
+| Mô tả | `nd` bỏ mẩu trùng `THAN_THUA`; lời người gõ thì đưa vào tham số thứ ba của `ra` | thân tin dài không tự lên hàng dưới (trần 120 ký tự); chữ người gõ bắt đầu bằng "{" vẫn là chữ (`laJson`) |
+| Gỡ khi Hoàn tác | `goTinRutLai(khoá)` gỡ tin chưa đọc theo đầu khoá; `thuSuaXong` bớt một mục của tin gom | gỡ theo khoá của đúng lần đó, không theo cả việc |
+| Tab Đang theo dõi | `duongTinViec`, `LA_THEO_DOI` (`platform/thongBao.ts`) | link `?theo-doi=` thì tin tự vào tab |
+| Tiếng Anh | `shared/i18n/en/`, mỗi câu `t()` một khoá | thiếu thì `tsc` báo lỗi |
+
+**Phép kiểm theo mẫu:** câu ở `prDot23b.tests.ts` (mỗi loại × có / không người làm); gửi, gom, Hoàn tác ở `prDot92.tests.ts`. Chuông nay trả từng trang nên phép kiểm muốn mọi tin thì gọi `thongBaoCua(người)`, đừng đọc `/notifications`.
 
 ## 3. Chỗ khác mẫu và vì sao
 - **Vắng Test:** màn không có chỗ ghi vắng nhiều HV một lần, mỗi HV một tin. Ví dụ bốn HV trong mẫu chỉ có ở tin cũ.
