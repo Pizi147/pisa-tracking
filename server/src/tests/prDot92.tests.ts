@@ -1,0 +1,203 @@
+/** PHÉP KIỂM ĐỢT 92 · Chuông: mỗi lần một tin (N629, N630, N631; `docs/superpowers/specs/2027-01-02-dot-92/ke-hoach.md`). Mỗi ca cuộn lại (`thu`). */
+import type { YThucTestKit } from './yThuc.tests.ts';
+
+export async function runPrDot92Tests(t: YThucTestKit) {
+  const { check, assert, conn, P, TODAY, addDays, classId } = t as any;
+  console.log('\nĐợt 92 · Chuông: mỗi lần một tin');
+  const intake: any = await import('../classes/intake.ts');
+  const att: any = await import('../fasttrack/attempts.ts');
+  const absence: any = await import('../fasttrack/absence.ts');
+  const tv: any = await import('../keHoach/tinVang.ts');
+  const week: any = await import('../platform/week.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const lenh: any = await import('../classes/lenhChuyen.ts');
+  const htl: any = await import('../classes/hoanTacLenh.ts');
+  const htcn: any = await import('../classes/hoanTacChuyenNgay.ts');
+  const cases: any = await import('../cases/sos.ts');
+  const util: any = await import('../util.ts');
+  const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
+  const { tx }: any = await import('../db.ts');
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const one = (sql: string, ...a: unknown[]) => all(sql, ...a)[0];
+  const chay = (sql: string, ...a: unknown[]) => conn.prepare(sql).run(...a);
+  const J = JSON.stringify;
+  const bang = (a: unknown, b: unknown, ten: string) => assert(J(a) === J(b), `${ten}: ${J(a)} ≠ ${J(b)}`);
+  const TRA_LAI = new Error('trả lại');
+  const thu = (fn: () => void) => () => { xoaNho(); try { tx(() => { fn(); throw TRA_LAI; }); } catch (e) { if (e !== TRA_LAI) throw e; } finally { xoaNho(); } };
+  const lam = <T>(fn: () => T): T => { xoaNho(); const r = fn(); xoaNho(); return r; };
+  const HEAD = P.mbManager, FT = classId('MB FT 101'), T2 = week.mondayOf(TODAY) as string, NOW = new Date().toISOString();
+  const MB = one(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
+  let so = 0;
+  const nguoi = (role = 'teacher') => accounts.createAccount(P.admin, { email: `d92.${++so}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d92', fullName: `Thử Chín Hai ${so}`, roles: [{ role, branches: ['MB'] }] }).userId as number;
+  /** Mọi cột của các tin có đầu khoá `dau` của `u`. */
+  const tin = (u: number, dau: string) => all('SELECT * FROM notifications WHERE user_id = ? AND dedup_key GLOB ? ORDER BY id', u, `${dau}*`);
+  const doc = (u: number) => chay('UPDATE notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL', NOW, u);
+  const hvCua = (r: any) => JSON.parse(r.hv ?? '[]') as number[];
+
+  // ---------------------------------------------------------------- MT: vắng, Case SOS
+  const hvFt = () => {
+    so += 1;
+    const sid = intake.commitIntake(P.admin, { classId: FT, rows: [{ fullName: `Thử Chín Hai HV ${so}`, target: 6.5, dob: '2010-01-01', email: `dot92.${so}@thu.vn` }], idempotencyKey: `dot92-${so}` }).studentIds[0] as number;
+    const cy = one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).id as number;
+    for (const a of all('SELECT id FROM assessment_attempts WHERE cycle_id = ?', cy)) {
+      for (const b of ['attempt_skills', 'attempt_schedule_history', 'assessment_scores']) chay(`DELETE FROM ${b} WHERE attempt_id = ?`, a.id);
+      chay('DELETE FROM assessment_attempts WHERE id = ?', a.id);
+    }
+    const mt = lam(() => att.createAttempt(HEAD, { studentId: sid, cycleId: cy, attemptNo: 1, periodId: week.ensurePeriod(T2).id })).id as number;
+    return { sid, mt };
+  };
+  /** BPXL đã nhận lớp FT: người duy nhất nhận tin vắng. */
+  const bpxl = () => { const u = nguoi('scheduler'); chay('INSERT OR REPLACE INTO lop_xep_lich (class_id, user_id, gan_luc) VALUES (?, ?, ?)', FT, u, '2026-01-01'); xoaNho(); return u; };
+  const vang = (mt: number, kn: string) => lam(() => absence.baoVang(HEAD, mt, kn, null, TODAY));
+  const boVang = (mt: number, kn: string) => lam(() => absence.goVangDaChot(HEAD, mt, kn, absence.dauDaChot(mt, kn), TODAY));
+
+  check('92-1a · hai HV vắng ở hai lần ghi: hai tin; tin trước đã đọc thì giữ nguyên, không bật lại', thu(() => {
+    const u = bpxl(), a = hvFt(), b = hvFt();
+    vang(a.mt, 'listening'); doc(u);
+    const truoc = J(tin(u, 'vang_lop:'));
+    vang(b.mt, 'listening');
+    const ds = tin(u, 'vang_lop:');
+    bang(ds.map((r) => [hvCua(r), !!r.read_at, JSON.parse(r.body).soEm]), [[[a.sid], true, 1], [[b.sid], false, 1]], 'hai tin');
+    bang(J([ds[0]]), truoc, 'tin trước');
+  }));
+  check('92-1b · gõ "-" từng kỹ năng của cùng một HV: một tin đủ kỹ năng; đã đọc rồi mới vắng thêm thì là tin mới, chỉ kể kỹ năng mới', thu(() => {
+    const u = bpxl(), a = hvFt(), kn = () => tin(u, 'vang_lop:').map((r) => JSON.parse(r.body).em.map((e: any) => e.kn));
+    vang(a.mt, 'listening'); vang(a.mt, 'reading');
+    bang(kn(), [[['listening', 'reading']]], 'hai kỹ năng');
+    doc(u); vang(a.mt, 'speaking');
+    bang(kn(), [[['listening', 'reading']], [['speaking']]], 'sau khi đọc');
+  }));
+  check('92-1c · Bỏ vắng HV sau: chỉ tin của HV đó mất, tin HV trước y nguyên; bỏ một kỹ năng thì tin bớt kỹ năng đó; dựng lại không thêm, không đổi', thu(() => {
+    const u = bpxl(), a = hvFt(), b = hvFt();
+    vang(a.mt, 'listening'); vang(a.mt, 'reading'); doc(u);
+    const truoc = J(tin(u, 'vang_lop:'));
+    vang(b.mt, 'listening'); boVang(b.mt, 'listening');
+    bang(J(tin(u, 'vang_lop:')), truoc, 'bỏ vắng HV sau');
+    lam(() => tv.capNhatTinVang(FT, T2, TODAY));
+    bang(J(tin(u, 'vang_lop:')), truoc, 'dựng lại');
+    boVang(a.mt, 'reading');
+    bang(tin(u, 'vang_lop:').map((r) => [JSON.parse(r.body).em[0].kn, !!r.read_at]), [[['listening'], true]], 'bớt một kỹ năng');
+  }));
+  check('92-1d · tin vắng cũ nhiều HV (trước Đợt 92): bỏ vắng một HV thì bớt đúng HV đó, HV vắng thêm là tin riêng', thu(() => {
+    const u = bpxl(), [a, b, c] = [hvFt(), hvFt(), hvFt()];
+    vang(a.mt, 'listening'); vang(b.mt, 'listening');
+    const [x, y] = tin(u, 'vang_lop:'), than = { ...JSON.parse(x.body), soEm: 2, em: [...JSON.parse(x.body).em, ...JSON.parse(y.body).em].map(({ luot: _, ...e }: any) => e) };
+    chay('DELETE FROM notifications WHERE id = ?', y.id);
+    chay('UPDATE notifications SET dedup_key = ?, hv = ?, body = ? WHERE id = ?', `vang_lop:${FT}:${T2}`, J([a.sid, b.sid]), J(than), x.id);
+    vang(c.mt, 'listening');
+    bang(tin(u, 'vang_lop:').map(hvCua), [[a.sid, b.sid], [c.sid]], 'vắng thêm');
+    boVang(b.mt, 'listening');
+    bang(tin(u, 'vang_lop:').map(hvCua), [[a.sid], [c.sid]], 'bớt b');
+  }));
+
+  const nhapHet = (mt: number) => { for (const k of ['listening', 'reading', 'writing1', 'writing2', 'speaking']) lam(() => att.saveScore(HEAD, mt, k, k === 'listening' || k === 'reading' ? { rawScore: 10 } : { criteria: [3, 3, 3, 3], ...(k === 'speaking' ? { gvCham: { performerName: 'GV ngoài' } } : {}) }, TODAY)); };
+  const khoaCase = () => all(`SELECT user_id AS u, hv, read_at AS d FROM notifications WHERE dedup_key GLOB 'case-mt:*' ORDER BY id`);
+  check('92-2a · hai HV chốt cùng MT: mỗi lần chốt một tin cho GV, tin trước đã đọc thì giữ nguyên; chốt lại y nguyên thì không thêm', thu(() => {
+    chay(`DELETE FROM notifications WHERE dedup_key GLOB 'case-mt:*'`);
+    const a = hvFt(), b = hvFt();
+    nhapHet(a.mt);
+    const gv = [...new Set(khoaCase().map((r) => r.u as number))];
+    assert(gv.length > 0, 'tiền đề: GV có tin Case');
+    const truoc = new Map(gv.map((u) => { doc(u); return [u, J(tin(u, 'case-mt:'))]; }));
+    nhapHet(b.mt);
+    for (const u of gv) {
+      const ds = tin(u, 'case-mt:');
+      bang(ds.map((r) => [hvCua(r), !!r.read_at]), [[[a.sid], true], [[b.sid], false]], `GV ${u}`);
+      bang(J([ds[0]]), truoc.get(u), `tin trước của GV ${u}`);
+    }
+    const n = J(khoaCase()); nhapHet(b.mt); bang(J(khoaCase()), n, 'chốt lại');
+  }));
+  check('92-2b · Hoàn tác lần chốt sau: chỉ tin của lần đó mất, tin HV trước y nguyên', thu(() => {
+    chay(`DELETE FROM notifications WHERE dedup_key GLOB 'case-mt:*'`);
+    const a = hvFt(), b = hvFt();
+    nhapHet(a.mt); nhapHet(b.mt);
+    const truoc = J(all(`SELECT * FROM notifications WHERE dedup_key GLOB 'case-mt:*' AND hv = ? ORDER BY id`, J([a.sid])));
+    chay(`UPDATE sos_cases SET status = 'done' WHERE attempt_id = ?`, b.mt);
+    lam(() => cases.goChuCase([b.mt]));
+    bang(J(all(`SELECT * FROM notifications WHERE dedup_key GLOB 'case-mt:*' ORDER BY id`)), truoc, 'còn đúng tin của HV trước');
+  }));
+  check('92-2c · tin Case cũ nhiều HV (trước Đợt 92): gỡ một HV thì tin còn HV kia', thu(() => {
+    chay(`DELETE FROM notifications WHERE dedup_key GLOB 'case-mt:*'`);
+    const a = hvFt(), b = hvFt();
+    nhapHet(a.mt); nhapHet(b.mt);
+    const u = khoaCase()[0].u as number, [x, y] = tin(u, 'case-mt:');
+    chay('DELETE FROM notifications WHERE id = ?', y.id);
+    chay('UPDATE notifications SET dedup_key = ?, hv = ? WHERE id = ?', `case-mt:${FT}:1`, J([a.sid, b.sid]), x.id);
+    chay(`UPDATE sos_cases SET status = 'done' WHERE attempt_id = ?`, b.mt);
+    lam(() => cases.goChuCase([b.mt]));
+    bang(tin(u, 'case-mt:').map(hvCua), [[a.sid]], 'còn HV kia');
+  }));
+
+  // ---------------------------------------------------------------- chuyển lớp
+  const start = addDays(T2, -28);
+  const lopFt = (code: string, o: Record<string, number>) => {
+    const id = intake.createClass(P.admin, { code, branchId: MB, kind: 'FT', isFastTrack: true, route: 'LT1', startDate: start, startPeriodId: week.ensurePeriod(start).id }).id as number;
+    for (const [k, u] of Object.entries(o)) chay(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,?,?,'2026-01-01','active',?)`, u, id, k === 'gvcn' ? null : k, k === 'gvcn' ? 1 : 0, NOW);
+    return id;
+  };
+  const hvMoi = (lop: number) => {
+    const ten = `Thử Chín Hai HV ${++so}`;
+    const sid = Number(chay(`INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (?,?,?,?, 'active', ?)`, `PISA-D92-${so}`, ten, util.normalizeName(ten), MB, NOW).lastInsertRowid);
+    chay(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`, sid, lop, start, NOW);
+    chay(`INSERT INTO learning_cycles (student_id, seq, route, programme_code, target_score, start_period_id, started_at, status, created_at) VALUES (?,1,'LT1','FT',6.5,?,?, 'active', ?)`, sid, week.ensurePeriod(start).id, start, NOW);
+    return sid;
+  };
+  const dung = (code: string) => { const [A, C] = [nguoi(), nguoi()], X = lopFt(code, { gvcn: A, listening: A, reading: C, writing1: C, writing2: C, speaking: A }); xoaNho(); return { A, C, X }; };
+  const TUAN = addDays(T2, 7);
+  const ra = (sids: number[], tu: number, den: number, o: { luot?: string; tuan?: string } = {}) => lam(() => {
+    const chayRa = () => lenh.raLenh(HEAD, { lopNguonId: tu, boiCanh: 'giua-khoa', tuanChung: null, ...(o.luot ? { luot: o.luot } : {}), dongs: sids.map((studentId) => ({ studentId, huong: 'chuyen_lop', toClassId: den, tuan: o.tuan ?? TUAN, lyDo: 'D92' })) });
+    const r = sids.length === 1 ? htl.raLenhCoHoanTac(HEAD, sids[0], tu, chayRa) : chayRa();
+    bang(r.failed, [], 'chuyển lớp');
+    return r as { dao?: number };
+  });
+  const lenhCua = (sid: number) => one(`SELECT id FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`, sid)?.id as number;
+  const huy = (sid: number) => { const id = lenhCua(sid); lam(() => lenh.huyLenh(HEAD, id)); return id; };
+  const ten = (sid: number) => one('SELECT full_name AS t FROM students WHERE id = ?', sid).t as string;
+  const sap = (u: number, lop: number) => tin(u, `sap_nhan:${lop}:`);
+
+  check('92-3a · chuyển hai HV ở hai lượt: lớp đến hai tin "Sắp nhận 1 HV", tin trước đã đọc giữ nguyên; một lượt ba HV (một lời gọi, hoặc từng HV cùng mã lượt): một tin', thu(() => {
+    const x = dung('MB D92-X'), y = dung('MB D92-Y'), hv = Array.from({ length: 8 }, () => hvMoi(x.X));
+    ra([hv[0]], x.X, y.X); doc(y.A);
+    const truoc = J(sap(y.A, y.X));
+    ra([hv[1]], x.X, y.X);
+    bang(sap(y.A, y.X).map((r) => [hvCua(r), /^Sắp nhận 1 HV/.test(r.title), !!r.read_at]), [[[hv[0]], true, true], [[hv[1]], true, false]], 'hai lượt');
+    bang(J([sap(y.A, y.X)[0]]), truoc, 'tin trước');
+    ra(hv.slice(2, 5), x.X, y.X);
+    bang(sap(y.A, y.X).map((r) => hvCua(r).length), [1, 1, 3], 'một lời gọi');
+    for (const s of hv.slice(5)) ra([s], x.X, y.X, { luot: 'luot-d92-1' });
+    const cuoi = sap(y.A, y.X)[3];
+    bang([sap(y.A, y.X).length, hvCua(cuoi).sort(), cuoi.title], [4, hv.slice(5).sort(), 'Sắp nhận 3 HV vào lớp MB D92-Y'], 'cùng mã lượt');
+  }));
+  check('92-3b · huỷ HV của lượt sau: chỉ tin đó đổi, tin lượt trước y nguyên; Khôi phục thì HV về đúng tin của mình, không thêm tin', thu(() => {
+    const x = dung('MB D92-X'), y = dung('MB D92-Y'), hv = Array.from({ length: 5 }, () => hvMoi(x.X));
+    ra(hv.slice(0, 2), x.X, y.X); ra(hv.slice(2, 4), x.X, y.X); ra([hv[4]], x.X, y.X);
+    const ba = () => sap(y.A, y.X).map((r) => hvCua(r).sort()), dau = J(sap(y.A, y.X).map((r) => [r.id, r.title, r.hv, r.read_at]));
+    const id = huy(hv[2]);
+    bang(ba(), [hv.slice(0, 2), [hv[3]], [hv[4]]], 'huỷ một HV');
+    lam(() => lenh.khoiPhucLenh(HEAD, [id]));
+    bang(J(sap(y.A, y.X).map((r) => [r.id, r.title, J(hvCua(r).sort()), r.read_at])), J(JSON.parse(dau).map((r: any) => [r[0], r[1], J(JSON.parse(r[2]).sort()), r[3]])), 'Khôi phục');
+    const id4 = huy(hv[4]);
+    bang(ba(), [hv.slice(0, 2), hv.slice(2, 4)], 'huỷ HV duy nhất: gỡ tin');
+    lam(() => lenh.khoiPhucLenh(HEAD, [id4]));
+    bang(ba(), [hv.slice(0, 2), hv.slice(2, 4), [hv[4]]], 'Khôi phục: tin riêng, không vào tin khác');
+  }));
+  check('92-3c · Hoàn tác lượt sau: tin lượt trước y nguyên; đổi tuần một HV trong ngày thì sửa đúng tin của HV đó, không thêm tin', thu(() => {
+    const x = dung('MB D92-X'), y = dung('MB D92-Y'), [a, b] = [hvMoi(x.X), hvMoi(x.X)];
+    ra([a], x.X, y.X); doc(y.A);
+    const truoc = J(sap(y.A, y.X)), dao = ra([b], x.X, y.X).dao!;
+    lam(() => htcn.hoanTacChuyenNgay(HEAD, b, dao));
+    bang(J(sap(y.A, y.X)), truoc, 'Hoàn tác lượt sau');
+    ra([b], x.X, y.X);
+    const cua = (s: number) => sap(y.A, y.X).find((r) => hvCua(r).includes(s)), a0 = J(cua(a)), b0 = cua(b).body;
+    ra([b], x.X, y.X, { tuan: addDays(T2, 14) });
+    bang([sap(y.A, y.X).length, J(cua(a)) === a0, cua(b).body !== b0], [2, true, true], 'đổi tuần');
+  }));
+  check('92-3d · Bàn giao, Nhận thông tin: mỗi lượt một tin dù tin trước chưa đọc; cùng mã lượt thì một tin', thu(() => {
+    const x = dung('MB D92-X'), y = dung('MB D92-Y'), hv = Array.from({ length: 4 }, () => hvMoi(x.X));
+    const bg = () => all(`SELECT title, body FROM notifications WHERE user_id = ? AND (dedup_key GLOB 'cl-bg:*' OR (dedup_key GLOB 'cl-luot:*' AND body LIKE '%"cl-bg:%')) ORDER BY id`, x.A).map((r) => r.title as string);
+    ra([hv[0]], x.X, y.X); ra([hv[1]], x.X, y.X);
+    bang([bg().length, bg()[0].includes(ten(hv[0])), bg()[1].includes(ten(hv[1]))], [2, true, true], 'hai lượt');
+    for (const s of hv.slice(2)) ra([s], x.X, y.X, { luot: 'luot-d92-2' });
+    bang([bg().length, / · 2 HV$/.test(bg()[2])], [3, true], 'cùng mã lượt');
+  }));
+}

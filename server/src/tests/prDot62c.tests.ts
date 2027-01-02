@@ -371,7 +371,7 @@ export async function runPrDot62cTests(t: YThucTestKit) {
   });
   check('D62c-5f · nhập điểm vào ô từng ghi vắng thì tin "n HV vắng" của BPXL bớt HV đó; Hoàn tác trả lại, kể cả khi HV khác vừa vắng thêm ở giữa', thu(() => {
     const T1 = addDays(T2, -7), khoa = `vang_lop:${FT}:${T1}`;
-    const vang = (h: any) => { const m = h.luot(1, addDays(T2, 7)); chay(`INSERT INTO assessment_scores (attempt_id, skill, no_show_period_id, no_show_at, no_show_settled_at, entered_at, entered_by) VALUES (?, 'listening', ?, '2026-12-01T03:00:00.000Z', '2026-12-01T03:00:00.000Z', '2026-12-01T03:00:00.000Z', ?)`, m, pid(T1), HEAD.userId); lam(() => tv.capNhatTinVang(FT, T1, true, TODAY)); return m; };
+    const vang = (h: any) => { const m = h.luot(1, addDays(T2, 7)); chay(`INSERT INTO assessment_scores (attempt_id, skill, no_show_period_id, no_show_at, no_show_settled_at, entered_at, entered_by) VALUES (?, 'listening', ?, '2026-12-01T03:00:00.000Z', '2026-12-01T03:00:00.000Z', '2026-12-01T03:00:00.000Z', ?)`, m, pid(T1), HEAD.userId); lam(() => tv.baoVangMoi(FT, T1, m, 'listening', TODAY)); return m; };
     const hvTin = () => { const r = one('SELECT hv FROM notifications WHERE dedup_key = ?', khoa); return r ? (JSON.parse(r.hv) as number[]).sort((x, y) => x - y) : []; };
     const a = hvFt(), m = vang(a), co = hvTin();
     assert(co.includes(a.sid), `ca vô nghĩa: tin vắng ${co}`);

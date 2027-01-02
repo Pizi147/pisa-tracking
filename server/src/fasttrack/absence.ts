@@ -17,7 +17,7 @@ import {
 import { chamBuBaiCu, kiemTrungVangMt, luotChiGhiDiem, moLaiLuotNeuHuy, refreshOutcome, resultOf, saveScore, setSkillSkip } from './attempts.ts';
 import { banMoCuaO, catDiemO, traDiemCat } from './ketQuaHuy.ts';
 import { refreshRegularOutcome, reportRegularNoShow } from '../normal/regular.ts';
-import { capNhatTinVang, tuanDauVang } from '../keHoach/tinVang.ts';
+import { baoVangMoi, capNhatTinVang, tuanDauVang } from '../keHoach/tinVang.ts';
 import { chanBpxlCoDiem } from '../platform/moSuaLichTest.ts';
 
 /**
@@ -597,7 +597,7 @@ export function restoreCancelledSkill(p: Principal, attemptId: number, skill: st
         `UPDATE assessment_scores SET no_show_period_id = NULL, no_show_by = NULL, no_show_at = NULL, no_show_late = 0, no_show_settled_at = NULL, no_show_cu = 0
           WHERE attempt_id = ? AND skill IN (${o.map(() => '?').join(',')}) AND no_show_period_id IS NOT NULL`,
       ).run(attemptId, ...o);
-      for (const t of tuanTin) capNhatTinVang(attempt.class_id, t, false, demoToday());
+      for (const t of tuanTin) capNhatTinVang(attempt.class_id, t, demoToday());
     }
     /* PR-MTb sau rà (I1): đề nghị dời đang chờ của kỹ năng này rút cùng lúc — không rút thì hết hạn quét huỷ lại kỹ năng vừa khôi phục. */
     rutDeNghiDoi(attemptId, skill);
@@ -716,8 +716,8 @@ export function settleGroup(
   /* Q-A, K4-03 · N38 — MÁY TỰ XỬ LÝ NGAY TRONG CÙNG GIAO DỊCH: lần 1 dời tuần sau tuần thi, lần 2 huỷ. Lớp thường không qua đây (Mock + MT0). */
   const row = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!;
   const kq = xuLyVangMotKyNang(conn, null, attempt, row, { lyDo: 'Vắng — tự dời' });
-  /* BPXL-2 (N57): tin "n em vắng" gộp lớp × tuần cho BPXL — chỉ để biết (đã dời / đã huỷ), không việc. */
-  if (laMtFt(attempt)) capNhatTinVang(attempt.class_id, mondayOf(weekEnd.slice(0, 10)), true, today);
+  /* BPXL-2 (N57), N629: tin vắng của lần này cho BPXL — chỉ để biết (đã dời / đã huỷ), không việc. */
+  if (laMtFt(attempt)) baoVangMoi(attempt.class_id, mondayOf(weekEnd.slice(0, 10)), attemptId, assessed, today);
   if (kq.result === 'moved') {
     /* Báo GVCN + GVBM đúng kỹ năng (W1, W2 là hai người). Trùng thông báo bị chặn bởi dedupKey. Câu nêu ĐÚNG em và MT — danh sách thông báo không có ngữ cảnh. */
     const tuanMoi = tuanLich(ensureSkillRows(attemptId).find((r) => r.skill === assessed)!.week_start, today);
@@ -875,7 +875,7 @@ export function goVangDaChot(p: Principal, attemptId: number, skill: string, dau
       before: { week: row.period_code, moveCount: row.absence_move_count, sitStatus: row.sit_status, huyVang: !!row.huy_vang },
       after: { week: moi.period_code, moveCount: moi.absence_move_count, sitStatus: moi.sit_status, huyVang: !!moi.huy_vang, giuLich },
     });
-    if (laMtFt(a)) capNhatTinVang(a.class_id, dau.goc_start, false, today);   // BPXL-2: tin gộp bớt em (hết em → xoá), không hiện lại là mới
+    if (laMtFt(a)) capNhatTinVang(a.class_id, dau.goc_start, today);   // BPXL-2: tin bớt HV (hết HV → xoá), không hiện lại là mới
     refreshOutcome(p, attemptId, false, chiGhi);
     const fresh = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
     return {

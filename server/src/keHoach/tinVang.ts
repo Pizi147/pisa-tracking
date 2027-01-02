@@ -39,15 +39,42 @@ export const tuanDauVang = (attemptId: number, skills: string[]): string[] =>
       WHERE sc.attempt_id = ? AND sc.skill IN (${skills.map(() => '?').join(',')}) AND sc.no_show_settled_at IS NOT NULL AND sc.no_show_cu = 0`,
   ).all(attemptId, ...skills) as Array<{ w: string }>).map((r) => r.w.slice(0, 10));
 
-/** Một em trong tin gộp — web dựng chữ (có bản EN) từ đây. */
-export type EmVang = { ten: string; mt: number; kn: string[]; huy: boolean; tuanMoi: string | null; luc: string | null };
+/** Một HV trong tin (web dựng chữ từ đây). `luot` = lượt Test; tin trước Đợt 92 không có. */
+export type EmVang = { ten: string; mt: number; kn: string[]; huy: boolean; tuanMoi: string | null; luc: string | null; luot?: number };
+type Than = { soEm: number; lop: string; tuan: string; em: EmVang[] };
+type DongVang = { luot: number; sid: number; ten: string; mt: number; kn: string; sit: string; huy: number | null; tuan_moi: string | null; luc: string | null };
+
+const CAU_DONG = (loc: string) => `SELECT a.id AS luot, a.student_id AS sid, s.full_name AS ten, a.attempt_no AS mt, k.skill AS kn, k.sit_status AS sit, k.huy_vang AS huy, rp.week_start AS tuan_moi, MAX(sc.no_show_at) AS luc
+       FROM assessment_attempts a
+       JOIN assessment_scores sc ON sc.attempt_id = a.id AND ${VANG_TUAN_SQL('sc')}
+       JOIN attempt_skills k ON k.attempt_id = a.id AND k.skill = CASE WHEN sc.skill IN ('writing1', 'writing2') THEN 'writing' ELSE sc.skill END
+       JOIN students s ON s.id = a.student_id
+       LEFT JOIN report_periods rp ON rp.id = k.planned_period_id
+      WHERE ${loc} AND a.kind IN ('mock', 'mtp') AND a.status != 'cancelled'
+      GROUP BY a.id, k.skill
+      ORDER BY a.student_id, a.attempt_no, k.skill`;
+/** Các kỹ năng vắng (của một tin) → mỗi HV một dòng, HV vừa ghi trước. */
+function emCua(dong: readonly DongVang[], tuan: string): EmVang[] {
+  const em = new Map<number, EmVang>();
+  for (const r of dong) {
+    const e = em.get(r.luot) ?? em.set(r.luot, { ten: r.ten, mt: r.mt, kn: [], huy: false, tuanMoi: null, luc: null, luot: r.luot }).get(r.luot)!;
+    e.kn.push(r.kn);
+    if (r.sit === 'cancelled' && r.huy) e.huy = true;
+    else if (r.tuan_moi && r.tuan_moi !== tuan) e.tuanMoi = e.tuanMoi && e.tuanMoi > r.tuan_moi ? e.tuanMoi : r.tuan_moi;
+    if (r.luc && (!e.luc || r.luc > e.luc)) e.luc = r.luc;
+  }
+  return [...em.values()].sort((x, y) => (y.luc ?? '').localeCompare(x.luc ?? ''));
+}
+const chuTin = (dong: readonly DongVang[], ma: string, tuan: string, today: string): [title: string, body: string, hv: number[]] => {
+  const hv = [...new Set(dong.map((r) => r.sid))];
+  return [`${hv.length} HV vắng · ${ma} · ${tuanLich(tuan, today)}`, JSON.stringify({ soEm: hv.length, lop: ma, tuan, em: emCua(dong, tuan) } satisfies Than), hv];
+};
 
 /**
- * TIN CHUÔNG "n em vắng · lớp · tuần" cho BPXL của chi nhánh lớp (+ BPXL toàn hệ thống): MỘT tin mỗi lớp × tuần (`dedup_key`), mỗi lần có em vắng mới
- * thì cập nhật số em và hiện lại là tin mới (`moi`); Bỏ vắng chỉ cập nhật lặng (hết em → xoá tin). Không vào "Việc cần làm", không nhắc lại.
- * Chi nhánh không có BPXL → dừng sau một câu (người giữ vai nhớ trong request).
+ * TIN CHUÔNG "HV vắng · lớp · tuần" cho BPXL của chi nhánh lớp. N629: MỖI LẦN ghi vắng một tin; "-" gõ từng ô của cùng một HV khi tin còn chưa đọc thì thêm kỹ năng vào đúng tin đó.
+ * Không vào "Việc cần làm", không nhắc lại. Chi nhánh không có BPXL → dừng sau một câu (người giữ vai nhớ trong request). Khoá: `vang_lop:{lớp}:{tuần}:{lượt Test}:{kỹ năng}`.
  */
-export function capNhatTinVang(classId: number | null, tuan: string, moi: boolean, today: string) {
+export function baoVangMoi(classId: number | null, tuan: string, luot: number, kn: string, today: string): void {
   if (!classId) return;
   const conn = db();
   const lop = conn.prepare('SELECT code, branch_id FROM classes WHERE id = ?').get(classId) as { code: string; branch_id: number } | undefined;
@@ -55,39 +82,39 @@ export function capNhatTinVang(classId: number | null, tuan: string, moi: boolea
   /* VAI-0 (N74 / N77): MỘT người — CVXL đã nhận lớp → BPXL gán chi nhánh lớp đầu tiên (tin không phải việc: không đếm việc, ổn định); lead toàn hệ thống không nhận. */
   const nhan = nhoTheoBang(['user_roles', 'roles', 'users', 'lop_xep_lich'], `bpxl-lop:${classId}`, () => { const u = cvxlCuaLop(classId) ?? nhomVaiCn('scheduler', lop.branch_id)[0]; return u ? [u] : []; });
   if (!nhan.length) return;
-  const khoa = `vang_lop:${classId}:${tuan}`;
-  const dong = conn.prepare(
-    `SELECT a.student_id, s.full_name, a.attempt_no, k.skill, k.sit_status, k.huy_vang, rp.week_start AS tuan_moi, MAX(sc.no_show_at) AS luc
-       FROM assessment_attempts a
-       JOIN assessment_scores sc ON sc.attempt_id = a.id AND ${VANG_TUAN_SQL('sc')}
-       JOIN attempt_skills k ON k.attempt_id = a.id AND k.skill = CASE WHEN sc.skill IN ('writing1', 'writing2') THEN 'writing' ELSE sc.skill END
-       JOIN students s ON s.id = a.student_id
-       LEFT JOIN report_periods rp ON rp.id = k.planned_period_id
-      WHERE a.class_id = ? AND a.kind IN ('mock', 'mtp') AND a.status != 'cancelled'
-      GROUP BY a.id, k.skill
-      ORDER BY a.student_id, a.attempt_no, k.skill`,
-  ).all(tuan, classId) as any[];
-  if (!dong.length) { conn.prepare('DELETE FROM notifications WHERE dedup_key = ?').run(khoa); return; }
-  const em = new Map<string, EmVang>();
-  for (const r of dong) {
-    const k = `${r.student_id}:${r.attempt_no}`;
-    const e = em.get(k) ?? em.set(k, { ten: r.full_name, mt: r.attempt_no, kn: [], huy: false, tuanMoi: null, luc: null }).get(k)!;
-    e.kn.push(r.skill);
-    if (r.sit_status === 'cancelled' && r.huy_vang) e.huy = true;
-    else if (r.tuan_moi && r.tuan_moi !== tuan) e.tuanMoi = e.tuanMoi && e.tuanMoi > r.tuan_moi ? e.tuanMoi : r.tuan_moi;
-    if (r.luc && (!e.luc || r.luc > e.luc)) e.luc = r.luc;
-  }
-  const ds = [...em.values()].sort((x, y) => (y.luc ?? '').localeCompare(x.luc ?? ''));
-  const hv = [...new Set(dong.map((r) => r.student_id as number))], soEm = hv.length;
-  const title = `${soEm} HV vắng · ${lop.code} · ${tuanLich(tuan, today)}`;
-  const body = JSON.stringify({ soEm, lop: lop.code, tuan, em: ds });
-  const duong = `/test/ke-hoach?loai=ft&classId=${classId}&lop=${classId}&so=vang`;
+  const dau = `vang_lop:${classId}:${tuan}:${luot}:`;
+  const dong = conn.prepare(CAU_DONG('a.id = ?')).all(tuan, luot) as DongVang[];
+  const cu = new Map((conn.prepare(`SELECT user_id AS u, dedup_key AS k, body FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND read_at IS NULL`)
+    .all(dau, dau.replace(/:$/, ';')) as { u: number; k: string; body: string }[]).map((r) => [r.u, r]));
   const ghi = conn.prepare(
     `INSERT INTO notifications (user_id, kind, title, body, entity_type, entity_id, dedup_key, created_at, duong, ${COT_LOAI})
      VALUES (?, 'vang_lop', ?, ?, 'class', ?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong, ${DAT_LOAI}
-       ${moi ? ', read_at = NULL, created_at = excluded.created_at' : ''}`,
+     ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong, created_at = excluded.created_at, read_at = NULL, ${DAT_LOAI}`,
   );
-  const luc = nowIso(), loai = cotLoai({ nhom: 'biet', kind: 'vang_lop', dedupKey: khoa, title, hv });
-  for (const u of nhan) ghi.run(u, title, body, classId, khoa, luc, duong, ...loai);
+  const luc = nowIso(), duong = `/test/ke-hoach?loai=ft&classId=${classId}&lop=${classId}&so=vang`;
+  for (const u of nhan) {
+    const t = cu.get(u), trong = new Set([...(t ? (JSON.parse(t.body) as Than).em.flatMap((e) => e.kn) : []), kn]);
+    const ds = dong.filter((r) => trong.has(r.kn));
+    if (!ds.length) continue;
+    const khoa = t?.k ?? `${dau}${kn}`, [title, body, hv] = chuTin(ds, lop.code, tuan, today);
+    ghi.run(u, title, body, classId, khoa, luc, duong, ...cotLoai({ nhom: 'biet', kind: 'vang_lop', dedupKey: khoa, title, hv }));
+  }
+}
+
+/** Dấu vắng của lớp × tuần vừa đổi (Bỏ vắng, xếp lại, nhập điểm, Hoàn tác) → các tin ĐÃ gửi bớt đúng HV, kỹ năng không còn vắng; hết thì gỡ. Lặng, không thêm tin, không bật lại. */
+export function capNhatTinVang(classId: number | null, tuan: string, today: string): void {
+  if (!classId) return;
+  const conn = db(), khoa = `vang_lop:${classId}:${tuan}`;
+  const tin = conn.prepare(`SELECT id, title, body, (SELECT code FROM classes WHERE id = ?1) AS ma FROM notifications WHERE dedup_key = ?2 OR (dedup_key >= ?2 || ':' AND dedup_key < ?2 || ';')`)
+    .all(classId, khoa) as { id: number; title: string; body: string; ma: string }[];
+  if (!tin.length) return;
+  const dong = conn.prepare(CAU_DONG('a.class_id = ?')).all(tuan, classId) as DongVang[], het: number[] = [];
+  for (const t of tin) {
+    const em = (JSON.parse(t.body) as Than).em;
+    const ds = dong.filter((r) => em.some((e) => (e.luot ? e.luot === r.luot : e.ten === r.ten && e.mt === r.mt) && e.kn.includes(r.kn)));
+    if (!ds.length) { het.push(t.id); continue; }
+    const [title, body, hv] = chuTin(ds, t.ma, tuan, today);
+    if (body !== t.body || title !== t.title) conn.prepare('UPDATE notifications SET title = ?, body = ?, hv = ? WHERE id = ?').run(title, body, JSON.stringify(hv), t.id);
+  }
+  if (het.length) conn.prepare('DELETE FROM notifications WHERE id IN (SELECT value FROM json_each(?))').run(JSON.stringify(het));
 }

@@ -244,7 +244,7 @@ function baoDoiLich(ds: readonly { id: number; sid: number; luc: string; ve: str
     /* Chưa từng có tin đầu (Head tự ra quyết định rồi giữ việc) thì không có gì để cập nhật; giao tay báo bằng tin khác nên vẫn cập nhật. */
     return (r.pt != null || doc.length > 0) && !cua.some((t) => !t.doc && !coDoi(t)) && !chuCua(doc.at(-1))?.includes(r.ve.slice(1, -1));
   });
-  if (canBao.length) baoViecLuot(boi, canBao.map((r) => ({ u: r.u, sid: r.sid, hv: r.ten, lop: r.lop, khoa: khoa(r.id), chu: chuDau(r.ve.slice(0, -1)) })), false, ':ph');
+  if (canBao.length) baoViecLuot(boi, canBao.map((r) => ({ u: r.u, sid: r.sid, hv: r.ten, lop: r.lop, khoa: khoa(r.id), chu: chuDau(r.ve.slice(0, -1)) })), ':ph');
 }
 const chuDau = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
