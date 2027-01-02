@@ -2,11 +2,11 @@
 
 Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên giao: `local_fa4e08dd-e390-4696-915b-94e000673833` (02/01/2027, chủ SP bảo "xong thì chuyển sang session planning mới", N621). Tệp và git khác nhau thì tin git. Bản dài trước đó nằm trong lịch sử git của tệp này.
 
-Số kế tiếp: luật **N622** · **Đợt 90** · luật cứng **K32** · sổ tay **C24, F26**.
+Số kế tiếp: luật **N623** · **Đợt 90** · luật cứng **K32** · sổ tay **C24, F26**.
 
 ## Việc dở, theo thứ tự
 
-1. **Rà Mô tả của mọi loại việc, TVV trước (N621; nối N571, N619).** **Rà xong 02/01, bảng ở `docs/superpowers/specs/2027-01-02-dot-90/ra-mo-ta.md`, đang chờ chủ SP duyệt rồi mới sửa mã (Đợt 90).** Câu hỏi cho từng loại việc: người nhận mở việc ra, chỉ đọc Mô tả và phần ngay dưới, đã biết HV nào, lớp nào, chuyện gì, tuần hoặc ngày nào, ai quyết, mình phải làm gì chưa; hay phải quay lại việc chính hoặc sang hồ sơ mới biết.
+1. **Rà Mô tả của mọi loại việc, TVV trước (N621; nối N571, N619).** **Rà xong 02/01, bảng ở `docs/superpowers/specs/2027-01-02-dot-90/ra-mo-ta.md`, đang chờ chủ SP duyệt. Kế hoạch Đợt 90 ở `ke-hoach.md` cùng thư mục, gồm cả N622 (cột kỹ năng ở bảng Mock Test luôn L · R · W · S).** Câu hỏi cho từng loại việc: người nhận mở việc ra, chỉ đọc Mô tả và phần ngay dưới, đã biết HV nào, lớp nào, chuyện gì, tuần hoặc ngày nào, ai quyết, mình phải làm gì chưa; hay phải quay lại việc chính hoặc sang hồ sơ mới biết.
    - Cách làm: liệt kê MỌI loại việc TVV nhận (Trao đổi với PH: vi phạm, chuyển lớp, báo lại, huỷ, SOS, kết quả cuối khoá, báo cáo…; họp; lịch; HV mới…), lấy Mô tả thật từ bản sao dữ liệu, mỗi loại một HV và nhiều HV. Sau đó GVCN, GV bộ môn, Head, Admin, CX, CVXL.
    - Ra một bảng cho chủ SP: việc | Mô tả nay | thiếu gì | Mô tả đề xuất. Chữ bình thường, câu ngắn, tên HV và tên lớp thật, không số ID. Chủ SP xem bảng rồi mới sửa mã (đổi câu chữ, không đổi bố cục nên không cần mẫu vẽ).
    - Nguồn câu: `server/src/worklist/dongMacDinh.ts` (`dongMacDinh`, `cauChuyenLop`), `giaoViec.ts` (`dongViecBaoPh`, `xemGiaoViec`), câu Anh ở `shared/i18n/en/dot55c.ts`. Giữ luật N571 (chữ và tệp của việc chính hiện ngay ở việc con), N8 (mô tả Case), K6 (ít chữ: thiếu thì thêm, không lặp thứ đã có ngay bên dưới).
