@@ -142,7 +142,8 @@ const THAN_THUA = /^(?:Phụ trách: |Được giao cho |Hạn mới: |Hạn \d|
 const THAN_KHAC = new Set(['lenh_doi', 'tvv_lam_not', 'thoi_day']);
 /** Tên người ở đầu tiêu đề máy chủ: tin cũ không ghi `boi`. Chữ chỉ vai thì không phải tên. */
 const TEN_DAU = /^(.+?) (?:trả lời bình luận|bình luận|nhắc bạn trong bình luận|đã thả |(?:và \d+ người khác )?đã thả |đã xong · |đã xoá việc · |đã bỏ |đã sửa |đã mở lại|đã đóng Case |đã xác nhận bàn giao |đã đổi |đổi quyết định |huỷ quyết định )/;
-const LA_VAI = /^(?:GV|GVCN|TVV|Head|QL|Quản lý|Hệ thống|Máy|Mọi việc con|Phối hợp SOS)$|\d/;
+/* Viết tắt toàn chữ hoa (GVCN, TVV), hoặc có từ viết thường (Hệ thống, Mọi việc con, tên vai cũ): không phải họ tên. */
+const LA_VAI = /^(?:\p{Lu}+|Head|Máy)$| \p{Ll}|\d/u;
 /** Câu theo việc: có người làm / không rõ người làm. */
 const hai = (ai: string | null, co: (ai: string) => string, khong: () => string) => (ai ? co(ai) : khong());
 
@@ -279,7 +280,7 @@ export function cauDong({ n, hv: hvs }: DongTin, homNay: string, gioNay: string,
       const can = x.dau !== 'Vi phạm mới', duoi = nd(...(hvs.length > 1 ? [] : doan));   // N503: "Vi phạm mới" chờ GVCN quyết, chưa bắt buộc xử lý
       return ra(hai(ai, (a) => (can ? t('**{ai}** ghi vi phạm của {hv}, cần bạn xử lý', { ai: a, hv: H }) : t('**{ai}** ghi vi phạm của {hv}', { ai: a, hv: H })), () => (can ? t('Cần xử lý vi phạm của {hv}', { hv: H }) : t('{hv} có vi phạm mới', { hv: H }))), duoi);
     }
-    case 'head_duyet': if (!/^(?:Head|QL|Quản lý) đã duyệt /.test(tieuDe)) return nguyenChu(); return ra(t('Head đã duyệt {viec}, bạn làm tiếp', { viec: V.replace(/^\*\*(?:Head|QL|Quản lý) đã duyệt /, '**') }), nd(...ndViec));
+    case 'head_duyet': if (!/^[^·]+? đã duyệt /.test(tieuDe)) return nguyenChu(); return ra(t('Head đã duyệt {viec}, bạn làm tiếp', { viec: V.replace(/^\*\*[^·*]+? đã duyệt /, '**') }), nd(...ndViec));
     case 'tinh_hinh': {
       if (!H) return nguyenChu();
       if (/hỏi tình hình/.test(x.dau)) return ra(hai(ai, (a) => t('**{ai}** hỏi tình hình học tập của {hv}', { ai: a, hv: H }), () => t('TVV hỏi tình hình học tập của {hv}', { hv: H })), nd(), than);
@@ -387,11 +388,11 @@ export function cauDong({ n, hv: hvs }: DongTin, homNay: string, gioNay: string,
   }
   return thuXuLy() ?? nguyenChu();
 
-  /** "Đã xử lý WL 1 · HV", "Đã thu hồi Report 1 · HV", "Head đã duyệt RP 1.1 · HV". */
+  /** "Đã xử lý WL 1 · HV", "Đã thu hồi Report 1 · HV", "Head đã duyệt RP 1.1 · HV" (tin cũ viết tắt tên vai hai chữ hoa). */
   function thuXuLy(): CauTin | null {
-    const m = /^(?:(Head|QL) )?đã (xử lý|thu hồi|duyệt) (.+)$/i.exec(tieuDe.split(' · ')[0]);
+    const m = /^(?:(?:Head|\p{Lu}{2}) )?[Đđ]ã (xử lý|thu hồi|duyệt) (.+)$/u.exec(tieuDe.split(' · ')[0]);
     if (!m || !H) return null;
-    const lan = t('{viec} của {hv}', { viec: dm(dich(bacNgan(m[3]))), hv: H }), v = m[2].toLowerCase();
+    const lan = t('{viec} của {hv}', { viec: dm(dich(bacNgan(m[2]))), hv: H }), v = m[1];
     return ra(v === 'duyệt' ? t('Head đã duyệt {viec}', { viec: lan }) : hai(ai, (a) => (v === 'xử lý' ? t('**{ai}** đã xử lý {viec}', { ai: a, viec: lan }) : t('**{ai}** đã thu hồi {viec}', { ai: a, viec: lan })), () => (v === 'xử lý' ? t('Đã xử lý {viec}', { viec: lan }) : t('Đã thu hồi {viec}', { viec: lan }))), nd(), than && than.length > 1 ? than : null);
   }
   /** Việc + nội dung của một tiêu đề khác (việc nằm sau tên người nhận). */

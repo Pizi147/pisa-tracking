@@ -101,6 +101,14 @@ export async function runPrDot23bTests(t: YThucTestKit) {
     for (const title of ['Chuyển lớp · Trần Gia Hân', 'Việc mới · Chuyển lớp · Trần Gia Hân', 'Cập nhật · Chuyển lớp · Trần Gia Hân · MB FT 101 → MB FT 118', 'Vi phạm mới · Trần Gia Hân · BTVN']) assert(dongTinChuong([tin({ loai: 'giao', title })])[0].hv[0]?.ten === 'Trần Gia Hân', title);
   });
 
+  check('D92 câu · tin cũ ghi tên vai cũ ("QL", "Quản lý") đọc như "Head", không thành tên người', () => {
+    for (const [loai, duoi] of [['head_duyet', 'đã duyệt Report 1 · Trần Gia Hân'], ['vp_doi', 'đã thu hồi Report 1 · Trần Gia Hân'], ['vp_doi', 'đã duyệt Report 1 · Trần Gia Hân']]) {
+      const [moi, ...cu] = ['Head', 'QL', ...(loai === 'head_duyet' ? ['Quản lý'] : [])].map((v) => chuCua(tin({ loai, ...HAN, title: `${v} ${duoi}` })));
+      assert(moi.includes('Gia Hân') && cu.every((c) => c === moi), `${loai}: ${moi} ≠ ${cu.join(' | ')}`);
+    }
+    for (const v of ['GVCN', 'QL', 'Quản lý', 'Hệ thống']) assert(!/^(GVCN|QL|Quản lý|Hệ thống) đã xong/.test(chuCua(tin({ loai: 'xong', title: `${v} đã xong · Họp` }))), v);
+  });
+
   // ---------------------------------------------------------------- để biết
   bang('bao_ph', db('bao_ph', { ...HAN, ...TH, ...L, title: 'Có kết quả · Trao đổi với PH · Vi phạm · Report 1 · Trần Gia Hân', body: 'Mẹ đồng ý nhắc con.' }), '**Thu Hà** đã trao đổi với PH của **Gia Hân** | MB FT 118 | Vi phạm · RP 1.1 |  | «Mẹ đồng ý nhắc con.»', 'xong/la');
   bang('bao_ph, chữ "TVV đã báo PH"', db('bao_ph', { ...HAN, ...TH, title: 'TVV đã báo PH vi phạm · RP 1.1, RP 1.2 · Trần Gia Hân' }), '**Thu Hà** đã trao đổi với PH của **Gia Hân** |  | Vi phạm · RP 1.1, RP 1.2');
