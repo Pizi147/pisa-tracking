@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên giao: `local_fa4e08dd-e390-4696-915b-94e000673833` (02/01/2027, chủ SP bảo "xong thì chuyển sang session planning mới", N621). Tệp và git khác nhau thì tin git. Bản dài trước đó nằm trong lịch sử git của tệp này.
 
-Số kế tiếp: luật **N635** · **Đợt 95** · luật cứng **K32** · sổ tay **B49, C24, F27**.
+Số kế tiếp: luật **N636** · **Đợt 95** · luật cứng **K32** · sổ tay **B49, C24, F27**.
 
 ## Việc dở, theo thứ tự
 
