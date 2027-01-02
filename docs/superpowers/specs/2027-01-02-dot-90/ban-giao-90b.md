@@ -15,6 +15,7 @@ Sửa ngoài cột 90b: bốn tệp PTA Plan đã đồng ý (`routes/index.ts`,
 ## Phép kiểm
 - `prDot90b` sáu ca. 90b-1 và 90b-2 đã thấy đỏ trước khi sửa; 90b-3 đến 90b-6 viết cùng lúc với phần mới, chưa chạy trên bản cũ. 90b-4 là phép kiểm quyền.
 - Xanh: `prDot90b prN204c prDot89 prDot73 prDot36c prDot46 prLpb0 prVaiMoi prDot10 panelUx3 prKv prDot3 prDot7 prDot8 prDot15 ghiDe prEn prDich prDichLan`, `tocDo.run`, `tsc` máy chủ và web.
+- Bấm thật trên web thử, cả năm panel mục 7: mở ô Mô tả rồi đóng bằng Esc, Ctrl + Enter, bấm ra ngoài thì không lưu gì, không có lời gọi ghi nào. Gõ chữ khác thì chữ đó thắng, tải lại vẫn còn; xoá hết thì câu tự điền về lại.
 - Máy kiểm giao diện: hai điểm "phải sửa" ở `PanelBaoPhNhieu.tsx` (viền focus, ký hiệu ⚠) có từ trước, không thuộc chỗ sửa.
 
 ## Số câu SQL
@@ -26,7 +27,7 @@ Sửa ngoài cột 90b: bốn tệp PTA Plan đã đồng ý (`routes/index.ts`,
 | `/my-work?nguoi=tat-ca`: QT · Head · Admin · CX | 88 · 80 · 16 · 80 câu | như cũ, số dòng cũng như cũ |
 | Huỷ 8 quyết định chuyển lớp một lần | 177 câu | 178 câu |
 
-- Người mở panel không phải TVV của HV (Head, GV, Admin) có thể thêm một câu đọc phân công GV. Việc chính có tệp đính thì thêm một câu.
+- Đo từng vai trên bản sao dữ liệu: TVV, Head, GĐCN, CX, QT thêm đúng một câu. **Admin và GV bộ môn thêm hai câu**: câu thứ hai là danh sách vai dùng chung (`giuVai`) để biết họ có theo dõi việc chính không. Tránh câu này thì phải chép lại luật quyền, nên để nguyên. Việc chính có tệp đính thì thêm một câu.
 - Trần huỷ hàng loạt nâng 177 → 178: Mô tả nay có tên HV nên huỷ HV thì phải ghi lại chữ.
 - `TD4-a` (ảnh chụp Công việc) ghi lại 5 băm. Đã kiểm: bỏ `moTaMay` thì cả 11 băm trùng ảnh cũ. **Gộp 90a xong có thể phải ghi lại lần nữa** vì 90a đổi hạn Chọn bước SOS.
 
