@@ -277,6 +277,6 @@ export async function runPrDot73Tests(t: any) {
 
   check('D73-14 · Web (N573): dòng gập sẵn, dùng thanh gập Case & phương án, đứng trước Mô tả việc con', () => {
     const f = fs.readFileSync('web/src/modules/congViec/KhoiGiaoViec.tsx', 'utf8');
-    assert(/function MoTaChinhGap[\s\S]{0,120}useState\(false\)[\s\S]{0,400}className="cpa-dau" aria-expanded=\{mo\}/.test(f) && /moTaChinh=\{coChu && g\.moTaChinh \? <MoTaChinhGap key=\{g\.id\}/.test(f), 'dòng gập');
+    assert(/function MoTaChinhGap[\s\S]{0,260}useState\(false\)[\s\S]{0,400}className="cpa-dau" aria-expanded=\{mo\}/.test(f) && /moTaChinh=\{coChu && g\.moTaChinh \? <MoTaChinhGap key=\{g\.id\}/.test(f), 'dòng gập');
   });
 }

@@ -1,5 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { DauMuc } from '../../ui/DauMuc.tsx';
+import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
+import { ChuDich } from '../../ui/ChuDich.tsx';
 import { api, invalidate } from '../../lib/api.ts';
 import { theoLuot } from '../../lib/luuChac.ts';
 import { useApi } from '../../lib/useApi.ts';
@@ -198,7 +200,9 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
     </ul>
   </div>;
   const rieng = <>
-    {chinh && <MoTaChinhGap m={{ chu: chuMoTaChinhLop(chinh), tep: chinh.flatMap((m) => m.tep) }} />}
+    {chinh && <MoTaChinhGap m={{ chu: null, tep: chinh.flatMap((m) => m.tep) }} than={chinh.map((m) => <div key={m.lop} className="grid gap-1">
+      {m.ds.length > 0 && <div><ChuNhe chu={chuMoTaChinhLop([{ ...m, chu: null }])} /></div>}
+      {m.viec?.map((v) => <div key={v.id}><ChuDich chu={v.chu} nguon={{ bang: 'mo_ta_chuyen_lop', id: v.id, cot: 'note' }} /></div>)}</div>)} />}
     {cau && <OChu nhan={t('Mô tả')} chu={cau} suaDuoc={false} tran={TRAN_CHU_DAI} onLuu={async () => {}} onTaiLai={reload} />}
     {hocVien}
   </>;

@@ -20,7 +20,7 @@ export function cauChuyenLopNhieu(ds: readonly { trangThai: string; lopCu?: stri
 }
 
 /** Một lớp cũ của dòng gập (máy chủ `moTaChinhChuyenLop`): đủ HV của lần chuyển + chữ người gõ. */
-export type MoTaChinhLop<Tep = unknown> = { lop: string; ds: { ten: string; lopMoi: string; tuan: string }[]; chu: string | null; tep: Tep[] };
+export type MoTaChinhLop<Tep = unknown> = { lop: string; ds: { ten: string; lopMoi: string; tuan: string }[]; chu: string | null; tep: Tep[]; /** Chữ người gõ theo từng việc chính (nút Dịch). */ viec?: { id: number; chu: string }[] };
 export const chuMoTaChinhLop = (ds: readonly MoTaChinhLop[]): string => ds.map((m) => [
   ...(m.ds.length ? [`**${m.lop} · ${t('{n} HV', { n: m.ds.length })}**`, ...m.ds.map((x) => `- ${x.ten} → ${x.lopMoi} · ${x.tuan}`)] : []), ...(m.chu ? [m.chu] : []),
 ].join('\n')).filter(Boolean).join('\n');

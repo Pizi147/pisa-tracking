@@ -19,7 +19,7 @@ import { api, invalidate, luGhiCuoi } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { DaiChoBo } from './DaiChoBo.tsx';
-import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
+import { ChuDich } from '../../ui/ChuDich.tsx';
 export type { Tuyen } from './kieu.ts';
 export { MoViecBuoc } from './moViecBuoc.ts';
 /** Đợt 63c: tên người dài hơn 20 chữ thì rút (N352), để tên bước không xuống dòng; rê chuột thấy đủ. */
@@ -183,7 +183,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang, chon, anDaiBo, an
        ("Tới lượt · sau khi Head duyệt"), hạn của bước tạm dừng (dòng ghi lý do dừng). Không lặp người / ngày / hạn của dòng; không còn gì → không ˅ (thay CV-2 "mọi bước bung được"). */
     const truong = ([
       ...truongThem(b, ngay),
-      [b.nhanNd ? NHAN_ND[b.nhanNd] : t('Nội dung'), b.noiDung ? <ChuNhe chu={dichDu(b.noiDung)} /> : null],
+      [b.nhanNd ? NHAN_ND[b.nhanNd] : t('Nội dung'), b.noiDung ? <ChuDich chu={b.noiDung} nguon={{ bang: 'tuyen_buoc', id: 0, cot: 'noi_dung', tuyen: `${tuyen.loai}:${tuyen.khoa}`, buoc: b.khoa }} /> : null],
       [t('Tới lượt'), b.trangThai === 'cho' && b.chiTiet ? dich(b.chiTiet) : null],
       [t('Hạn'), b.trangThai === 'tam_dung' && b.chiTiet && b.han ? ngay(b.han) : null],
     ] as [string, ReactNode][]).filter(([, v]) => v);

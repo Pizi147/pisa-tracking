@@ -7,7 +7,7 @@ import { useGocO } from '../../ui/useGocO.ts';
 import { OLyDoBo } from '../../ui/OLyDoBo.tsx';
 import { ConfirmDialog } from '../../ui/Drawer.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
-import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
+import { ChuDich, NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { TRAN_CHU_DAI, fmtBand, loiLyDoBo, moTaLapDauPanel, noiCau } from '@shared/domain/index.ts';
@@ -243,7 +243,8 @@ export function ThanEmBaoPh({ e, em, ten, viecId, goiY, oRef, onLe, onDaBo, dauL
         {sua ? (
           <textarea ref={oRef} id={id} aria-label={t('Kết quả trao đổi với PH · {ten}', { ten })} className="field lo-o" rows={3} value={e.chu} placeholder={goiY} aria-invalid={e.tt?.k === 'loi' || undefined}
             onChange={(ev) => e.setChu(ev.target.value)} onBlur={() => void e.ghi()} />
-        ) : <div id={id} className={`vb-nd ${e.chu ? '' : 'trong'}`}>{e.chu ? <ChuNhe chu={e.chu} /> : em.coThe ? t('Chưa có') : t('TVV chưa ghi')}</div>}
+        ) : <div id={id} className={`vb-nd ${e.chu ? '' : 'trong'}`}>{e.chu ? <ChuDich chu={e.chu} nguon={{ bang: 'giao_viec_ket_qua', id: viecId, cot: 'bao_ph' }} /> : em.coThe ? t('Chưa có') : t('TVV chưa ghi')}</div>}
+        {sua && !e.doi && e.chu && <div className="text-sm empty:hidden"><ChuDich anGoc chu={e.chu} nguon={{ bang: 'giao_viec_ket_qua', id: viecId, cot: 'bao_ph' }} /></div>}
         {e.trung && em.coThe ? <HaiBan bao={t('Người khác vừa sửa')} kia={e.trung.kia && <ChuNhe chu={e.trung.kia} />} onGiu={e.trung.giu} onDung={e.trung.dung} /> : e.tt?.k === 'loi' && (e.doi || !e.tt.xd) && (
           <span role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-late-line bg-late-bg px-3 py-2 text-sm">
             <b className="text-late">{t('Chưa lưu.')}</b><span className="min-w-0 flex-1">{noiCau(e.tt.chu, t('Chữ còn nguyên.'))}</span>

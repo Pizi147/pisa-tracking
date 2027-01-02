@@ -21,6 +21,7 @@ export default {
     /* GD-20a: lớp khối "Bạn đã ghi" (.viet-ghi.mot, .da-ghi .cau, .da-ghi.gap) + biến `gan` trùng phủ định JS. */ '!mot', '!cau', '!gap', '!gan',
     /* N373: lớp `.hs-*` con của khối điểm Hồ sơ HV (.ten, .dam, .nay, .luon, .diem, .dich) trùng phủ định JS. */ '!ten', '!dam', '!nay', '!luon', '!diem', '!dich', '!mt', '!thi', '!vao', '!o',
     /* PR-39: biến `go` (ô Mô tả Case đang gõ) trùng phủ định JS. */ '!go',
+    /* Đợt 93: lớp `.bl-su-dong.them` (dòng thêm ở các lần sửa bình luận) trùng phủ định JS. */ '!them',
     /* N171: biến `nut` / `xong` / `le` / `het` của lô Trao đổi với PH trùng phủ định JS. */ '!nut', '!xong', '!le', '!het',
     /* N194: lớp `.bl-dong.to` / `.xoa` của khối Bình luận trùng phủ định JS (`!to`, `!xoa`). */ '!to', '!xoa',
     /* PR-TB3: lớp Nhắc việc (.pu .giu .m .han .ok .khan .tra .loai .nd) trùng phủ định JS. */ '!pu', '!giu', '!m', '!han', '!ok', '!khan', '!tra', '!loai', '!nd',

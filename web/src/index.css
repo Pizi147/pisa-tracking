@@ -4555,6 +4555,21 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .bl-o:not(.mo):not(:focus-within) .vb-thanh { display: none; }
   .bl-o .vb-thanh-phai .btn { height: 32px; padding: 0 16px; }
   .bl-o.dang-sua .vb-soan-o { min-height: 60px; }
+  /* N635: "đã sửa" và hộp các lần sửa. Dòng bỏ: gạch ngang + "−"; dòng thêm: nền + "+"; dòng giữ: mờ. */
+  .bl-da-sua { position: relative; padding: 0; border: 0; background: none; font-size: 13px; color: var(--accent); text-decoration: none; text-underline-offset: 3px; cursor: pointer; }
+  .bl-da-sua::after { content: ""; position: absolute; inset: -8px -6px; }
+  .bl-da-sua:hover { text-decoration: underline; }
+  .bl-su-than { display: grid; padding: 4px 16px 12px; border-radius: inherit; outline: none; }   /* chỉ nhận focus bằng code lúc mở, để cuộn được bằng phím */
+  .bl-su .chu-ds { margin: 0; }
+  .bl-su-than > .bl-goi { padding-top: 8px; }
+  .bl-su section { display: grid; gap: 2px; padding: 10px 0; }
+  .bl-su section + section { border-top: 1px solid var(--line); }
+  .bl-su h5 { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .bl-su-dong { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 0 6px; padding: 2px 8px; border-radius: 4px; font-size: 14px; line-height: 1.55; color: var(--text); overflow-wrap: anywhere; }
+  .bl-su-dong > span { font-weight: 600; }
+  .bl-su-dong.giu { color: var(--text-faint); }
+  .bl-su-dong.bo { color: var(--text-dim); text-decoration: line-through; }  .bl-su-dong.bo > span { display: inline-block; color: rgb(var(--late-rgb)); }
+  .bl-su-dong.them { background: rgb(var(--ok-bg-rgb)); }  .bl-su-dong.them > span { color: rgb(var(--ok-rgb)); }
   .bl-loi { margin: 6px 0 0; font-size: 13px; font-weight: 500; color: rgb(var(--late-rgb)); scroll-margin-bottom: 16px; }
   .bl-goi { margin: 0; font-size: 13px; color: var(--text-faint); }
   /* N197: dòng "Đã thêm {tên} vào theo dõi · Hoàn tác" dưới ô; danh sách "@" dùng `oc-ds` (danh sách chọn người). */
