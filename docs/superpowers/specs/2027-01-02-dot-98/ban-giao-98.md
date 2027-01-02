@@ -3,9 +3,9 @@
 Nhánh `claude/dot-98-viec-lap`. Cập nhật 03/01/27.
 
 ## Đang ở đâu
-- Bản mẫu, máy chủ, migrate, màn hình: **xong**. Đã gộp Đợt 93 (chưa vào main) và main có Đợt 96.
+- Bản mẫu, máy chủ, migrate, màn hình: **xong**. Đã gộp main có Đợt 93, 96.
 - Bảng so bản mẫu và thao tác trước / sau: `khop-khac.md`.
-- PR nháp. PTA rà, gộp; phiên này không tự gộp. **Đợt 93 phải vào main trước**, nếu không PR này mang theo cả phần của Đợt 93.
+- PR nháp. PTA rà, gộp; phiên này không tự gộp.
 
 ## Máy chủ đã có gì
 | Chỗ | Việc |
