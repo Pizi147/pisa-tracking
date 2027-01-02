@@ -48,7 +48,7 @@ import { coTheChotLoTrinh } from '../classes/quyenChuyenLop.ts';
 import { nhanTinHetHieuLuc } from '../classes/lienPhongBan.ts';
 import { CAU_PH_SQL, NHAN_BP_SQL, KHONG_NANG_SQL, TEN_LAN_SQL, tenLanXuLy, TEN_KHONG_NANG, type CauPh, LY_DO_CHO_DUYET_BO, laChonBuoc, BAC_CO_MEETING, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, VAI_GDCN, VAI_LEAD_TVV, tenBaoPh, tenTin, veGiBaoPh, giaoCuaDong as giaoCuaDongChung, khoaCoKhan, khoaDongGiao, nhanTienDoVh, kyHieuKyNang, tenMon, TEN_VIEC_NHAN_TIN, tuLopCu } from '../../../shared/domain/index.ts';
 import { BANG_KHUNG, CN_KHUNG, LOAI_KHUNG, NHAN_KHUNG, SID_KHUNG, giaoCua, giaoKhung, goLanHan, laKhung, type GiaoKhung, type LoaiKhung } from './khungViec.ts';
-import { dongMacDinh } from './dongMacDinh.ts';
+import { dongMacDinh, LO_BAO_PH_SQL } from './dongMacDinh.ts';
 import { chuCuaLan, docQuyenMoTaLan, giuChuLanCu, lanCuaViecXong, quyenMoTaLan, suaMoTaLan } from '../yThuc/xuLy.ts';
 import { buocVeTam, loiVeTam } from '../yThuc/sosVeTam.ts';
 import { boDotTruoc, docViecKhung, docViecKhungLo, type ViecKhung } from './khungDoc.ts';
@@ -295,7 +295,7 @@ const dongViecBaoPh = (id: number): any => db().prepare(`SELECT v.*, ${NHAN_BP_S
         m.kind AS mt_kind, m.custom_name AS mt_ten, m.note AS mt_note, ${MO_TA_TAY_SQL} AS mt_tay, (SELECT COALESCE(${TRA_LOI_TH_SQL('th')}, th.noi_dung) FROM tinh_hinh_hoc_tap th WHERE th.id = v.tinh_hinh_id) AS th_nd, (SELECT ${TRA_LOI_TH_SQL('th')} IS NOT NULL FROM tinh_hinh_hoc_tap th WHERE th.id = v.tinh_hinh_id) AS th_tl, (SELECT th.trang_thai = 'rut' AND th.rut_boi IS NOT NULL FROM tinh_hinh_hoc_tap th WHERE th.id = v.tinh_hinh_id) AS th_rut, ${CAU_PH_SQL('v')} AS md_cau,
         (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS attempt_id, (SELECT x.kind FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS ph_kind,
         (SELECT a.attempt_no FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = v.phoi_hop_id) AS ph_luot,
-        ${LOP_EM_SQL('v.student_id')} AS md_lop, ${LENH_LOP_SQL('v.lenh_chuyen_id')} AS md_lenh, ${CHINH_CL_SQL('v.lenh_chuyen_id')} AS md_chinh FROM viec_bao_ph v
+        ${LOP_EM_SQL('v.student_id')} AS md_lop, ${LENH_LOP_SQL('v.lenh_chuyen_id')} AS md_lenh, ${CHINH_CL_SQL('v.lenh_chuyen_id')} AS md_chinh, CASE WHEN v.lenh_chuyen_id IS NOT NULL THEN ${LO_BAO_PH_SQL} END AS md_lo FROM viec_bao_ph v
         JOIN students s ON s.id = v.student_id LEFT JOIN discipline_measures m ON m.id = COALESCE(v.measure_id, v.bao_lai_cua) WHERE v.id = ?`).get(id);
 function docViecMay(loai: LoaiGiao, id: number): Viec {
   if (!Number.isInteger(id) || id <= 0) throw badRequest('Việc không hợp lệ.');

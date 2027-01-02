@@ -20,6 +20,10 @@ export const EN_DOT55C = {
   '{ai} báo PH: con chuyển lớp.': '{ai} tells the parents about the class change.',
   '{ai} báo lại PH: con chuyển sang lớp {lop} từ {tuan}.': '{ai} updates the parents: the move is now to class {lop} from {tuan}.',
   '{ai} báo lại PH: con chuyển sang lớp {lop}.': '{ai} updates the parents: the move is now to class {lop}.',
+  '{ai} báo PH việc chuyển lớp.': '{ai} tells the parents about the class change.',
+  '{ai} báo PH: **{ten}** chuyển {lop} → {lopMoi} từ {tuan}.': '{ai} tells the parents: **{ten}** moves {lop} → {lopMoi} from {tuan}.',
+  '{ai} báo lại PH: **{ten}** chuyển {lop} → {lopMoi} từ {tuan}.': '{ai} updates the parents: **{ten}** now moves {lop} → {lopMoi} from {tuan}.',
+  '{ai} báo lại PH: **{ten}** không chuyển lớp nữa.': '{ai} updates the parents: **{ten}** is no longer changing class.',
   '{ai} báo lại PH: con không chuyển lớp nữa.': '{ai} updates the parents: the class change is cancelled.',
   '{ai} báo PH các vi phạm của HV.': '{ai} tells the parents about the incidents.',
   '{ai} báo PH các vi phạm của HV. **Chỉ nhắc nhở, không report.**': '{ai} tells the parents about the incidents. **Reminder only, no report.**',
@@ -35,4 +39,9 @@ export const EN_DOT55C = {
   'Người được giao': 'The assignee',
   '{ai} báo PH các vi phạm của HV. Chỉ nhắc nhở, không report.': '{ai} tells the parents about the incidents. Reminder only, no report.',
   '{ai} báo PH các vi phạm mới thêm của HV. Chỉ nhắc nhở, không report.': '{ai} tells the parents about the newly added incidents. Reminder only, no report.',
+  /* Đợt 89: dấu từng môn ở panel Bàn giao */
+  'đã viết': 'written',
+  'bạn chưa viết': 'you have not written this',
+  '{mon} của {ten}: {noi}': '{mon}, {ten}: {noi}',
+  '{ten} xác nhận · {ngay}': 'Confirmed by {ten} · {ngay}',
 } satisfies Record<string, Dich>;

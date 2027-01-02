@@ -1195,7 +1195,6 @@
   /* N126 ⑩ (d17 `.ds-hv`): danh sách HV trái — hộp, đầu "HV · n" trong hộp, mỗi HV một dòng; ✓ xong, viền vàng nét đứt = nháp (N98). */
   .bg-ds { display: grid; border: 1px solid var(--line); border-radius: 8px; overflow: clip; background: var(--surface); }
   .bg-ds-dau { display: flex; align-items: center; min-height: 32px; padding: 0 12px; background: var(--surface-2); font-size: 12px; font-weight: 600; color: var(--text-faint); }
-  .bg-ds-nhom { padding: 8px 12px 4px; border-top: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--text-faint); }
   .bg-ds-hv { display: grid; gap: 2px; min-height: 44px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 500; line-height: 1.3; color: var(--text);
     cursor: pointer; outline: none; }
   .bg-ds-hv:hover { background: var(--surface-2); }
@@ -1205,7 +1204,6 @@
     /* 375 (mockup g3): HV thành hàng chip xuống dòng — không cột dọc đẩy phiếu xuống. */
     .bg-ds { display: flex; flex-wrap: wrap; gap: 8px; border: 0; background: none; overflow: visible; }
     .bg-ds-dau { display: none; }
-    .bg-ds-nhom { flex-basis: 100%; border: 0; padding: 4px 0 0; }
     .bg-ds-hv { border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); }
   }
   /* Đợt 77c (mẫu `thiet-ke/v80/ban-giao.html`): ba nhóm HV, mỗi HV một hàng, bấm tên mở phiếu ngay dưới. */
@@ -1216,8 +1214,7 @@
   .bn-dau > button { display: flex; align-items: center; gap: 10px; flex: 1; min-height: 40px; margin: 0 -12px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--text-dim); font: inherit; text-align: left; cursor: pointer; }
   .bn-dau > button:hover { color: var(--text); } .bn-dau > button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .bg-hv { margin: 0 12px; }
-  .bg-hv + .bg-hv, .bg-hv + .bg-ds-nhom { border-top: 1px solid var(--line); }
-  .bn-dau + .bg-ds-nhom { border-top: 0; }
+  .bg-hv + .bg-hv { border-top: 1px solid var(--line); }
   .bg-hv-dau { display: flex; align-items: center; gap: 12px; min-height: 52px; font-size: 15px; }
   .bg-hv[data-nhom=xong] > .bg-hv-dau { min-height: 44px; }
   .bg-hv-chon { display: grid; place-items: center; flex: none; width: 34px; height: 44px; margin: 0 -8px; }
@@ -1226,7 +1223,6 @@
   .bg-hv-ten > b { font-weight: 700; }
   .bg-hv[data-nhom=xong] .bg-hv-ten > b { font-weight: 500; color: var(--text-dim); }
   .bg-hv-ten > .ns { flex: none; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-faint); }
-  .bg-hv-phu { font-size: 14px; font-variant-numeric: tabular-nums; color: var(--text-dim); }
   .bg-hv-tt { display: inline-flex; flex: none; align-items: center; gap: 5px; margin-left: auto; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text-dim); }
   .bg-hv-tt > .nx-luu { margin-right: 8px; }
   .bg-hv-tt .muc { display: inline-flex; align-items: center; } .bg-hv-tt .muc + .muc::before { content: '·'; margin-right: 5px; }
@@ -1234,8 +1230,27 @@
   .bg-hv-tt .du > svg { flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .bg-hv-tt .can, .bg-ai .can { font-weight: 600; color: rgb(var(--soon-rgb)); }
   .bg-hv-tt .nhan { font-size: 13px; } .bg-hv-tt .nhan > b { font-weight: 500; }
-  .bg-hv-bo { min-width: 32px; margin-left: -6px; margin-right: -9px; justify-content: center; padding-inline: 0; color: var(--text-faint); }
-  .bg-hv-bo:hover { color: var(--text); }
+  /* Đợt 89 (mẫu `thiet-ke/v81/ban-giao.html`): một khối mỗi lớp mới, dấu từng môn thẳng cột; hàng cột và đầu khối ghim khi cuộn. */
+  .bn-cot, .ds-d { --cot-bg: repeat(var(--mon), 40px) 76px; display: grid; }
+  .bn-cot { position: sticky; top: 0; z-index: 3; grid-template-columns: minmax(0, 1fr) var(--cot-bg); align-items: center; min-height: 32px; padding: 0 12px; background: var(--surface); box-shadow: 0 -16px 0 var(--surface); font-size: 13px; font-weight: 600; text-align: center; color: var(--text-dim); }
+  .bn-cot > :first-child { padding-left: 66px; text-align: left; }
+  .bn-lop + .bn-lop { margin-top: 14px; }
+  .bn-cot ~ .bn-lop > .bn-dau { position: sticky; top: 32px; z-index: 2; }
+  .bn-cot ~ .bn-lop > .bg-hv { scroll-margin-top: 72px; } .bn-cot ~ .bn-lop [data-o] { scroll-margin: 128px 0 16px; }
+  .bn-cot ~ .bn-lop > .bg-hv > .bg-hv-dau:has(+ .bg-hv-than) { position: sticky; top: 72px; z-index: 1; background: var(--surface); }   /* đang viết luôn thấy tên HV */
+  .bn-dau > .tuan { font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-dim); }
+  .bn-dau > .so { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: rgb(var(--phu-rgb) / .14); font-size: 13px; }
+  .bg-hv.co-dau > .bg-hv-dau, .bg-hv.co-dau[data-nhom=xong] > .bg-hv-dau { gap: 0; min-height: 48px; }
+  .co-dau .bg-hv-chon { margin: 0 4px 0 -8px; }
+  .bg-hv-chon.da > i { display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid rgb(var(--ok-rgb) / .6); border-radius: 50%; background: rgb(var(--ok-rgb) / .14); color: rgb(var(--ok-rgb)); } .bg-hv-chon.da svg { width: 12px; height: 12px; }
+  .co-dau > .bg-hv-dau > .bg-hv-ten { flex: 1; } .co-dau > .bg-hv-dau .ten-hv { flex: 1; min-width: 0; } .co-dau > .bg-hv-dau .ns, .co-dau .lui { flex: none; width: 66px; text-align: right; white-space: nowrap; }
+  .ds-d { grid-template-columns: var(--cot-bg); flex: none; align-self: stretch; }
+  .ds-d > .d { display: grid; place-items: center; min-height: 44px; padding: 0; border: 0; border-radius: 6px; background: none; font-size: 14px; color: var(--text-faint); } .ds-d > button.d { cursor: pointer; } .ds-d > button.d:hover { background: rgb(var(--phu-rgb) / .1); } .ds-d > .d:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .ds-d > .d[data-k=co] { color: rgb(var(--ok-rgb)); } .ds-d > .d[data-k=loi] { font-weight: 700; color: rgb(var(--late-rgb)); }
+  .ds-d svg, .bg-hv-chon.da svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .ds-d svg { width: 16px; height: 16px; }
+  .ds-d > .d[data-k=toi] > i { width: 13px; height: 13px; border: 2px solid rgb(var(--soon-rgb)); border-radius: 50%; }
+  .ds-d > .d[data-k=cho] > i { width: 11px; height: 11px; border: 1.5px solid var(--text-faint); border-radius: 50%; opacity: .75; }
+  .bg-cuoi { display: flex; align-items: center; gap: 12px; margin: 8px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--text-dim); } .bg-cuoi > .btn { margin-left: auto; color: var(--text-dim); }
   /* Trong mỗi HV: nhãn nhạt | nội dung đậm | ai viết. */
   .bg-hv-than { margin: 0 0 14px; padding: 0 16px; border-radius: 12px; background: var(--tang-con); }
   .bg-hv-than > .cs-dong { margin: 0; padding-top: 14px; }
@@ -1246,8 +1261,7 @@
   .bg-tr > dt { align-self: start; padding-top: 1px; font-size: 14px; color: var(--text-faint); } .bg-tr.co-ai > dt { align-self: center; } .bg-tr.bo > dt { text-decoration: line-through; }
   .bg-tr > dd { min-width: 0; margin: 0; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
   .bg-tr ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; } .bg-tr li > span { display: block; font-size: 13px; font-weight: 400; line-height: 18px; color: var(--text-dim); }
-  .bg-tr > dd > .field { display: block; width: 100%; min-height: 40px !important; padding: 8px 10px; resize: none; overflow: hidden; font-size: 15px; font-weight: 600; line-height: 22px; }
-  .bg-kh .field::placeholder { font-weight: 400; }
+  .bg-tr > dd > .field { display: block; width: 100%; min-height: 40px !important; padding: 8px 10px; resize: none; overflow: hidden; font-size: 15px; font-weight: 400; line-height: 22px; }
   .bg-kh .chua { font-weight: 400; color: var(--text-faint); }
   .bg-kh .dich { display: block; margin-top: 4px; font-size: 13px; font-weight: 400; line-height: 18px; color: var(--text-dim); }
   .bg-kh .loi { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; line-height: 18px; color: rgb(var(--late-rgb)); }
@@ -1257,7 +1271,7 @@
   .bg-o + .bg-o { margin-top: 16px; }
   .bg-lb { display: flex; align-items: baseline; gap: 6px; margin-bottom: 8px; font-size: 14px; font-weight: 700; color: var(--text); } .bg-lb > .dem { margin-left: auto; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-dim); }
   .bg-o .nd { margin: 0; font-size: 15px; font-weight: 600; line-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); } .bg-o .nd.chua, .bg-o .nd > .chua { font-weight: 400; color: var(--text-faint); }
-  .bg-kh .bg-o textarea.field { display: block; min-height: 92px; font-size: 15px; font-weight: 500; line-height: 22px; }
+  .bg-kh .bg-o textarea.field { display: block; min-height: 92px; font-size: 15px; font-weight: 400; line-height: 22px; }
   .bg-hang-nut { display: flex; align-items: center; gap: 8px; margin-top: 8px; } .bg-hang-nut > .nx-luu { margin-left: auto; }
   .nx-luu { display: inline-flex; gap: 8px; font-size: 13px; line-height: 20px; white-space: nowrap; }
   .bg-tuyen > summary { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text); cursor: pointer; list-style: none; } .bg-tuyen > summary::-webkit-details-marker { display: none; } .bg-tuyen[open] > summary { margin-bottom: 12px; }
