@@ -9,7 +9,7 @@
  * SOS Event KHÔNG có bảng riêng: nó là chính lượt Mock Test Fast Track (`assessment_attempts`) có `sos_level ≥ 1` (đặc tả §2).
  * Lớp thường không có gì trong file này (Q-V3-1): Normal giữ mô hình tín hiệu cũ.
  */
-import { cacBanHan, hanTai } from './hanMacDinh.ts';
+import { HAN_HANG, cacBanHan, hanTai } from './hanMacDinh.ts';
 import { CHU_TOI_THIEU } from './khac.ts';
 import type { InterventionKind } from './cases.ts';
 import { daysBetween, hanChuNhat, hanChuNhatSau, ngayTheoGioVN } from './display.ts';
@@ -125,8 +125,8 @@ export const gopMaHop = (ds: readonly string[]): string[] => [...new Set(ds.map(
 /** N434: việc GVCN "Chọn bước SOS" lúc SOS chốt — KHÔNG thuộc `COORDINATION_KINDS` (không phải bước, không chọn được ở "+ Thêm việc"). */
 export const KIND_CHON_BUOC = 'chon_buoc_sos';
 export const laChonBuoc = (kind: string): boolean => kind === KIND_CHON_BUOC;
-/** Hạn việc chọn = ngày SOS chốt + 1; quá hạn mà chưa chọn thì đêm đó máy mở đủ bước. */
-export const HAN_CHON_BUOC_NGAY = 1;
+/** Hạn việc chọn = ngày SOS chốt + `HAN_HANG.chon_buoc_sos` (N625; việc sinh trước mốc `KHOA_HAN_DOT90`: + 1); quá hạn mà chưa chọn thì đêm đó máy mở đủ bước. */
+export const HAN_CHON_BUOC_NGAY_CU = 1;
 /** N434: bước GVCN bỏ lúc mở tuyến, đang chờ Head / GĐCN duyệt. */
 export const LY_DO_CHO_DUYET_BO = 'cho_duyet_bo';
 /** N541: lượt hết chốt, SOS về tạm — bước chưa ai ghi rút, chốt lại thì tự hồi. */
@@ -209,6 +209,11 @@ export const KHOA_HAN_DOT35 = 'dot35_han_moi_da_chay';
 let mocHanDot35: () => string = () => '';
 /** Như `datMocHanMeeting`, cho `KHOA_HAN_DOT35`. */
 export function datMocHanDot35(f: (() => string) | null): void { mocHanDot35 = f ?? (() => ''); }
+/** N625 (chủ SP 02/01/2027): khoá `demo_config` — GIÁ TRỊ = ngày lên bản hạn Chọn bước SOS 2 ngày (Đợt 90); việc sinh TRƯỚC mốc giữ hạn cũ, '' = không mốc (DB mới). */
+export const KHOA_HAN_DOT90 = 'dot90_han_chon_buoc_da_chay';
+let mocHanDot90: () => string = () => '';
+/** Như `datMocHanMeeting`, cho `KHOA_HAN_DOT90`. */
+export function datMocHanDot90(f: (() => string) | null): void { mocHanDot90 = f ?? (() => ''); }
 /** Đợt 62b (N539 ③): khoá `demo_config` của bản Đợt 62 (`migrate/dot62g.ts` ghi) — GIÁ TRỊ = ngày lên bản; Case hết PA từ trước mốc tính hạn Thêm PA từ mốc, '' = không mốc (DB mới). */
 export const KHOA_HAN_HET_PA = 'dot62g_sos_ve_tam_da_chay';
 let mocHanHetPa: () => string = () => '';
@@ -271,7 +276,7 @@ export const laViecTvvBaoPh = (kind: string): boolean => (VIEC_TVV_BAO_PH as rea
 export const KHONG_VIEC_GVCN_SOS = [...VIEC_TVV_BAO_PH, 'cx_meeting_student', 'cx_meeting_family'] as const;
 /** HAN-BAO-PH (chủ SP 03/11, 17.2): `hanChon` (cột `han_chon`) thắng hạn mặc định — chỉ việc meeting CX (việc khác không hạn, P10). */
 export const hanPhoiHop = (kind: string, taoLuc: string | null | undefined, hanChon?: string | null, pb?: number | null, truocN91 = false, truocQuaHan = false): string | null => {
-  if (laChonBuoc(kind)) { const d = ngayTheoGioVN(taoLuc); return hanChon || (d ? addDaysIso(d, HAN_CHON_BUOC_NGAY) : null); }
+  if (laChonBuoc(kind)) { const d = ngayTheoGioVN(taoLuc); return hanChon || (d ? addDaysIso(d, d >= mocHanDot90() ? HAN_HANG.chon_buoc_sos : HAN_CHON_BUOC_NGAY_CU) : null); }
   /* CAU-HINH-CASE-SOS: hạn n ngày của việc theo bản chụp của dòng; mã không có trong cấu hình → luật cũ (chỉ Meeting CX, 5 ngày). */
   const v = viecCua(kind, pb);
   /* N91: việc SOS không hạn trong cấu hình → 5 ngày từ lúc lên SOS; nguồn Trao đổi với PH về kết quả Test lớp thường giữ luật cũ (việc TVV có hạn N2 riêng). */

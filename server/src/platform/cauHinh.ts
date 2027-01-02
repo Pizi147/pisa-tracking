@@ -9,7 +9,7 @@
 import { db } from '../db.ts';
 import { can, require_, type Principal } from '../permissions.ts';
 import {
-  HAN_MAC_DINH_GOC, KY_VONG_FT_GOC, MA_HAN, NGUONG_THUONG_GOC, PERMISSIONS, RATIO_PASS_THRESHOLD, TEN_KY_VONG_FT, TEN_NGUONG_THUONG, datNguonBand, datNguonHan, datMocHanBpxl, datMocHanDot35, datMocHanHetPa, KHOA_HAN_HET_PA, datMocHanMeeting, KHOA_HAN_BPXL, KHOA_HAN_DOT35, KHOA_HAN_MEETING, kiemHanMacDinh,
+  HAN_MAC_DINH_GOC, KY_VONG_FT_GOC, MA_HAN, NGUONG_THUONG_GOC, PERMISSIONS, RATIO_PASS_THRESHOLD, TEN_KY_VONG_FT, TEN_NGUONG_THUONG, datNguonBand, datNguonHan, datMocHanBpxl, datMocHanDot35, datMocHanDot90, datMocHanHetPa, KHOA_HAN_HET_PA, datMocHanMeeting, KHOA_HAN_BPXL, KHOA_HAN_DOT35, KHOA_HAN_DOT90, KHOA_HAN_MEETING, kiemHanMacDinh,
   kiemKyVongFt, kiemNguongThuong, ngayTheoGioVN, nhanTruongHan, type BanPhienBan, type HanMacDinh, type KyVongFt, type MaHan, type NguongThuong,
 } from '../../../shared/domain/index.ts';
 import { badRequest, conflict, forbidden, loi as loiDich, nowIso } from '../util.ts';
@@ -160,8 +160,8 @@ const NGUONG = taoLoai<NguongThuong>({
 });
 /* Nạp mô-đun này (routes, hàm định kỳ) = mọi hàm luật dùng chung đọc bản trong DB. */
 datNguonHan(HAN.ds);
-/** Bốn mốc lên bản của hạn (phần Meeting, N430, Đợt 35c, Đợt 62), MỘT câu cho cả bốn, nhớ như bảng hạn (mọi bước SOS mở đều hỏi mốc); lỗi đọc → không mốc, như `getConfig`. */
-const MOC_HAN = nhoTheoKetNoi(() => new Map((db().prepare('SELECT key, value FROM demo_config WHERE key IN (?, ?, ?, ?)').all(KHOA_HAN_MEETING, KHOA_HAN_BPXL, KHOA_HAN_DOT35, KHOA_HAN_HET_PA) as { key: string; value: string }[]).map((r) => [r.key, r.value])));
+/** Năm mốc lên bản của hạn (phần Meeting, N430, Đợt 35c, Đợt 62, Đợt 90), MỘT câu cho cả năm, nhớ như bảng hạn (mọi bước SOS mở đều hỏi mốc); lỗi đọc → không mốc, như `getConfig`. */
+const MOC_HAN = nhoTheoKetNoi(() => new Map((db().prepare('SELECT key, value FROM demo_config WHERE key IN (?, ?, ?, ?, ?)').all(KHOA_HAN_MEETING, KHOA_HAN_BPXL, KHOA_HAN_DOT35, KHOA_HAN_HET_PA, KHOA_HAN_DOT90) as { key: string; value: string }[]).map((r) => [r.key, r.value])));
 export const mocHan = (khoa: string, chuaCo = ''): string => {
   try {
     return MOC_HAN.ds().get(khoa) ?? chuaCo;
@@ -173,6 +173,7 @@ export const mocHan = (khoa: string, chuaCo = ''): string => {
 datMocHanMeeting(() => mocHan(KHOA_HAN_MEETING));   // PR-63: phần Meeting tạo trước mốc lên bản giữ hạn cũ
 datMocHanBpxl(() => mocHan(KHOA_HAN_BPXL));   // N430: Xếp lịch họp tạo trước mốc giữ hạn cũ
 datMocHanDot35(() => mocHan(KHOA_HAN_DOT35, '9999-12-31'));   // N479: việc sinh trước mốc giữ hạn cũ; mã mới chạy trước migrate → mọi việc giữ hạn cũ
+datMocHanDot90(() => mocHan(KHOA_HAN_DOT90, '9999-12-31'));   // N625: như trên, cho việc Chọn bước SOS
 datMocHanHetPa(() => mocHan(KHOA_HAN_HET_PA, '?') === '?' ? demoToday() : mocHan(KHOA_HAN_HET_PA));   // Đợt 62b: Case hết PA từ trước mốc tính từ mốc; mã mới chạy trước migrate → từ hôm nay (chỉ lúc đó mới hỏi ngày, khỏi một câu mỗi Case)
 datNguonBand(KY_VONG.ds, NGUONG.ds);
 

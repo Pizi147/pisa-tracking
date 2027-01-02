@@ -17,7 +17,7 @@ import { KHOA_PR_N271 } from '../migrate/prN271.ts';
 import { KHOA_PR_N273_TUYEN } from '../migrate/prN273Tuyen.ts';
 import { KHOA_BAOPH0 } from '../migrate/prBaoPh0.ts';
 import { KHOA_PR_VAN_HANH, dienNhomKhoiDau } from '../migrate/prVanHanh.ts';
-import { KHOA_HAN_BPXL, KHOA_HAN_DOT35, KHOA_HAN_MEETING, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_TRA_LAI_MOC, KHOA_YT3 } from '../../../shared/domain/index.ts';
+import { KHOA_HAN_BPXL, KHOA_HAN_DOT35, KHOA_HAN_DOT90, KHOA_HAN_MEETING, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_TRA_LAI_MOC, KHOA_YT3 } from '../../../shared/domain/index.ts';
 import { KHOA_CHU_CASE_LOP_MOI } from '../migrate/prChuCaseLopMoi.ts';
 import { KHOA_N219_HAN_HOC_TIEP } from '../migrate/prN219HocTiep.ts';
 import { KHOA_N134 } from '../migrate/prN134.ts';
@@ -156,6 +156,7 @@ export function napDuLieuNen(conn: any, now: string): { roleId: Map<string, numb
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_HAN_MEETING, '', now);   // PR-63: DB mới — mọi phần Meeting theo hạn Case & SOS
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_HAN_BPXL, '', now);   // N430: DB mới — mọi Xếp lịch họp hạn Chủ nhật tuần giao
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_HAN_DOT35, '', now);   // N479: DB mới — mọi việc theo hạn mới
+  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_HAN_DOT90, '', now);   // N625: DB mới — mọi việc Chọn bước SOS hạn 2 ngày
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_CHU_CASE_LOP_MOI, '', now);   // rà soát 03/12 (N83): DB mới — chủ Case theo luật mới từ đầu, không đổi chủ một lần
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N134, '', now);   // N134: DB mới — lượt chốt SOS theo luật đủ điểm từ đầu
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_DOT62G, '', now);   // N541: DB mới — hết chốt thì rút việc SOS từ đầu
