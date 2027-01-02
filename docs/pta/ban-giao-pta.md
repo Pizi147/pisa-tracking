@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên giao: `local_fa4e08dd-e390-4696-915b-94e000673833` (02/01/2027, chủ SP bảo "xong thì chuyển sang session planning mới", N621). Tệp và git khác nhau thì tin git. Bản dài trước đó nằm trong lịch sử git của tệp này.
 
-Số kế tiếp: luật **N630** · **Đợt 93** · luật cứng **K32** · sổ tay **B49, C24, F27**.
+Số kế tiếp: luật **N636** · **Đợt 95** · luật cứng **K32** · sổ tay **B49, C24, F27**.
 
 ## Việc dở, theo thứ tự
 
@@ -16,9 +16,11 @@ Số kế tiếp: luật **N630** · **Đợt 93** · luật cứng **K32** · s
 
 4. **Đợt 91** (N627 chữ lặp, N628 cột bị bóp): kế hoạch `docs/superpowers/specs/2027-01-02-dot-91/ke-hoach.md`, hai phần 91a (cột), 91b (chữ lặp, gộp 91a, check, PR). **ĐANG LÀM.**
 
-5. **Đợt 92** (N629, chuông không gộp): `docs/superpowers/specs/2027-01-02-dot-92/ke-hoach.md`, chờ chủ SP trả lời mục 3 rồi giao, sau Đợt 90.
+5. **Đợt 92** (N629, chuông không gộp): `docs/superpowers/specs/2027-01-02-dot-92/ke-hoach.md`, chủ SP chọn ① của mẫu `thiet-ke/v82/chuong.html` (N631). **ĐANG LÀM**, một phiên, chạy song song Đợt 91; mở PR sau khi 91 vào main.
+6. **Đợt 93** (N632, nút Dịch ở Kết quả và Mô tả mọi việc): `docs/superpowers/specs/2027-01-02-dot-93/ke-hoach.md`, không chờ chủ SP, **giao ngay khi Đợt 91 vào main**.
 
 ## Đang chờ chủ SP
+
 
 - Cho cất phiên [Manual bản 02/01 + tin nhắn nhân viên] `local_7ff882f1-434f-4244-ae0b-33f3d72c67fe` và phiên planning cũ (phiên giao ở trên).
 - Chưa hỏi lại, để sau: gửi danh sách câu kèm câu kiểm phiên (trái CT-3, khuyên giữ luật) · máy chủ riêng · hộp "Sau khi lưu" lúc chuyển ngay không kể TVV. Không làm: Bình luận ở việc Nhập điểm; tên G+V trong PDF Foundation.
