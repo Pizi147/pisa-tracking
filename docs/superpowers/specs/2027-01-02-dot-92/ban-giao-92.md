@@ -1,6 +1,6 @@
 # Bàn giao Đợt 92 · Chuông mỗi lần một tin, xem đủ tin cũ (N629, N630, N631, N638)
 
-Nhánh `claude/dot-92-3fafa0`, nền `fef1570f8`, đã gộp main tới `a356e080e`. Kế hoạch: `ke-hoach.md`. Mẫu: `thiet-ke/v82/chuong.html` phương án ①.
+Nhánh `claude/dot-92-3fafa0`, nền `fef1570f8`, đã gộp main tới `2436b07b0` (có Đợt 97, 99). Kế hoạch: `ke-hoach.md`. Mẫu: `thiet-ke/v82/chuong.html` phương án ①.
 
 ## 1. Khoá tin nhận thêm HV hoặc thêm lần
 
