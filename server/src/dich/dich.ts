@@ -10,7 +10,7 @@ import { db, tx } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { cauHinhDich } from '../moiTruong.ts';
 import { can, classScopeSql, lopDayDu, require_, requireXemLuotCham, scopeFor, type Principal } from '../permissions.ts';
-import { kiemXemCase } from '../cases/cases.ts';
+import { caseDetail, kiemXemCase } from '../cases/cases.ts';
 import { phieuBanGiao } from '../classes/banGiao.ts';
 import { quyenBc, type LopBc } from '../classes/baoCaoPh.ts';
 import { HttpError, badRequest, forbidden, notFound, nowIso } from '../util.ts';
@@ -22,6 +22,7 @@ import { docKhoaTuyen, xemTuyen, xemViecQuaTuyen, type KhoaTuyen } from '../yThu
 import { xemXuLy } from '../yThuc/xuLy.ts';
 import { congBinhLuan, docLoaiBinhLuan } from '../worklist/binhLuan.ts';
 import { BANG_KHUNG } from '../worklist/khungViec.ts';
+import { moTaChinhChuyenLop } from '../worklist/moTaChinh.ts';
 import { ENTRY_SKILLS, PERMISSIONS, canDich, moTaPa, tachTenMoTa } from '../../../shared/domain/index.ts';
 
 /** `viec` (loại, id), `lop`: còn HV nào của việc / của lớp cần che tên (`tenCanChe`). */
@@ -40,6 +41,12 @@ const theoCase = (bang: string) => (p: Principal, id: number, cot: string): Dong
   return { chu: r.chu, studentId: c.eff_student_id ?? c.student_id ?? null };
 };
 
+/** Dòng đã đọc kèm `student_id`: được xem HV mới trả chữ. */
+const theoXemHv = (p: Principal, r: any): Dong => {
+  if (!r) throw notFound();
+  require_(p, PERMISSIONS.STUDENT_VIEW, { studentId: r.student_id }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
+  return { chu: r.chu, studentId: r.student_id };
+};
 /** Chữ của dòng gắn một em (`student_id`): kiểm như xem hồ sơ em. */
 const theoHocVien = (bang: string) => (p: Principal, id: number, cot: string): Dong => {
   const r = mot(`SELECT student_id, ${cot} AS chu FROM ${bang} WHERE id = ?`, id);
@@ -149,7 +156,20 @@ export const NGUON_DICH: Record<string, Nguon> = {
     },
   },
   /* Ghi chú GVCN của lần xử lý — chữ khung lần xử lý đang hiện (`/y-thuc/xu-ly/:id`), cùng cổng. */
-  discipline_measures: { cot: ['note'], doc: (p, id) => { const m = xemXuLy(p, id); return { chu: m.note, studentId: m.studentId }; } },
+  discipline_measures: { cot: ['note', 'hop'], doc: (p, id, cot) => {
+    if (cot === 'note') { const m = xemXuLy(p, id); return { chu: m.note, studentId: m.studentId }; }
+    return theoXemHv(p, mot(`SELECT m.student_id, (SELECT x.ket_qua FROM meeting_phan x WHERE x.xu_ly_id = m.id AND x.phan = 'ket_qua' AND x.trang_thai = 'xong' AND TRIM(COALESCE(x.ket_qua, '')) <> '' ORDER BY x.id DESC LIMIT 1) AS chu
+      FROM discipline_measures m WHERE m.id = ?`, id));   // kết quả họp ở dòng Lịch sử vi phạm (`phuCuaLan`, board.ts)
+  } },
+  /* Kết quả báo PH ở dòng Lịch sử vi phạm và Tình hình học tập: lần ghi mới nhất, `id` = việc Trao đổi với PH. */
+  viec_bao_ph_lan: { cot: ['ghi_chu'], doc: (p, id) => theoXemHv(p, mot('SELECT b.student_id, (SELECT l.ghi_chu FROM viec_bao_ph_lan l WHERE l.viec_id = b.id ORDER BY l.id DESC LIMIT 1) AS chu FROM viec_bao_ph b WHERE b.id = ?', id)) },
+  /* Dòng gập "Mô tả việc chính" của Trao đổi với PH nhiều HV chuyển lớp: phần chữ người gõ, `id` = việc chính. */
+  mo_ta_chuyen_lop: { cot: ['note'], doc: (p, id) => {
+    const lenh = Number(mot("SELECT tuyen_khoa AS k FROM tasks WHERE id = ? AND tuyen_loai = 'chuyen_lop'", id)?.k);
+    const v = lenh ? moTaChinhChuyenLop(p, [lenh]).flatMap((m) => m.viec ?? []).find((x) => x.id === id) : null;
+    if (!v) throw forbidden('Bạn không xem được nội dung việc này.');
+    return { chu: v.chu, studentId: null, viec: ['van_hanh', id] };
+  } },
   case_issues: { cot: ['observation'], doc: theoCase('case_issues') },
   /* UI-HO-SO-HV-2: Tiến độ trên lớp + góp ý tuần cũ (hồ sơ HV) — quyền như `GET /students/:id/bai-tren-lop` (xem hồ sơ em). */
   bai_tren_lop: { cot: ['nhan_xet'], doc: theoHocVien('bai_tren_lop') },
@@ -174,7 +194,12 @@ export const NGUON_DICH: Record<string, Nguon> = {
     const { c } = kiemXemCase(p, r.case_id);
     return { chu: moTaPa(r), studentId: c.eff_student_id ?? c.student_id ?? null };
   } },
-  case_followups: { cot: ['note', 'remaining_issue', 'decision_note'], doc: theoCase('case_followups') },
+  case_followups: { cot: ['note', 'remaining_issue', 'decision_note', 'noi_dung_ky'], doc: (p, id, cot) => {
+    if (cot !== 'noi_dung_ky') return theoCase('case_followups')(p, id, cot);
+    const { chu, studentId } = theoCase('case_followups')(p, id, 'case_id');   // nội dung PA của kỳ: máy chủ dựng từ các lần điều chỉnh, đọc như panel Case
+    return { chu: caseDetail(p, Number(chu)).followups.find((f) => f.id === id)?.noiDungKy ?? null, studentId };
+  } },
+  case_milestones: { cot: ['note'], doc: theoCase('case_milestones') },
   ban_giao_mon: {
     cot: ['noi_dung'],
     doc: (p, id) => {

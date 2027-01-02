@@ -187,7 +187,7 @@ export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai,
   const suaMt = !!m && (choHead ? rutDuoc : m.status === 'done' && suaVp);
   const moTa = m && (m.note || suaMt) ? (
     /* N313 ①: câu máy tự ghi hiện một dòng (`moTaMay`); bấm sửa bắt đầu từ dòng đó, không đổi thì không lưu. */
-    <OChu nhan={t('Mô tả')} chu={m.moTaMay ? null : m.note} macDinh={m.moTaMay} suaDuoc={suaMt} tran={TRAN_CHU_DAI} placeholder={t('Cần làm gì, lưu ý gì')} onTaiLai={taiM}
+    <OChu nhan={t('Mô tả')} chu={m.moTaMay ? null : m.note} macDinh={m.moTaMay} dich={m.moTaMay ? undefined : { nguon: { bang: 'discipline_measures', id: m.id, cot: 'note' } }} suaDuoc={suaMt} tran={TRAN_CHU_DAI} placeholder={t('Cần làm gì, lưu ý gì')} onTaiLai={taiM}
       onLuu={async (note) => { if (choHead) await api.put(`/yeu-cau/${the!.id}`, { note }); else await api.patch(`/discipline-measures/${m.id}`, { note }); taiHet(); }} />
   ) : null;
 

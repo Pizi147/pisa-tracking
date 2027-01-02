@@ -3,6 +3,7 @@ import { TRAN_CHU_DAI } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { api, invalidate } from '../../lib/api.ts';
 import { DongHan } from '../../ui/DongHan.tsx';
+import { ChuDich } from '../../ui/ChuDich.tsx';
 import { kemGio } from '../../../../shared/domain/hienThiNgay.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import type { ChaSos, Tuyen } from './kieu.ts';
@@ -71,6 +72,7 @@ export function KhoiViecChinh({ cha: goc, conMo }: { cha: ChaSos; /** theo Tuy�
         <button type="button" className="m-0 whitespace-pre-line break-words border-0 bg-transparent p-0 text-left text-sm" title={t('Bấm để sửa mô tả việc chính')}
           onClick={() => { setNd(cha.moTa ?? ''); setSua(true); }}>{cha.moTa ? <ChuNhe oDiem chu={cha.moTaTuDong ? dich(cha.moTa) : cha.moTa} /> : t('Chưa có mô tả')}</button>
       ) : cha.moTa && <div className="m-0 whitespace-pre-line break-words text-sm"><ChuNhe oDiem chu={cha.moTaTuDong ? dich(cha.moTa) : cha.moTa} /></div>}
+      {!sua && cha.moTa && !cha.moTaTuDong && <div className="text-sm empty:hidden"><ChuDich anGoc chu={cha.moTa} nguon={{ bang: 'giao_viec_mo_ta', id: cha.attemptId, cot: 'sos' }} /></div>}
       {!sua && <HangAnh o={anh} coTheGo={goAnh} />}
     </section>
   );

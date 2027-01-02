@@ -49,7 +49,7 @@ import { KyNangMau, OMau } from '../../ui/OMau.tsx';
 import { TheYeuCau } from '../duyet/TheYeuCau.tsx';
 import { BaoLuuCase, DaDoi, DaiDaXoa, GiaTriSua, LyDoChan, NutXoa, OGoTuLuu, XungDotCase, gioLuu, xungDotCase, type BanCaseMoi } from './TaiCho.tsx';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
-import { ChuDich } from '../../ui/ChuDich.tsx';
+import { ChuDich, NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { HangAnh, laTepDong, useAnhO, type TepO } from '../../ui/HangAnh.tsx';
 import { NutKhanDong } from '../../ui/NutKhanDong.tsx';
@@ -1502,7 +1502,7 @@ function KyDaGhi({ ds, homNay, ngan, toi, onSua, lamMoi }: { ds: any[]; homNay: 
   return <>
     {ds.length > SO_KY_HIEN && <NutXemThem gon cl="mt-3" n={ds.length - SO_KY_HIEN} mo={het} onBam={() => setHet((x) => !x)} />}
     {hien.map((f) => {
-      const chu: [string, string | null, string][] = [[f.id, f.note, 'note'], [f.id, f.remainingIssue, 'remaining_issue'], [f.id, f.decisionNote, 'decision_note']];
+      const chu: [string, string | null, string][] = [[f.id, f.noiDungKy, 'noi_dung_ky'], [f.id, f.note, 'note'], [f.id, f.remainingIssue, 'remaining_issue'], [f.id, f.decisionNote, 'decision_note']];
       return (
         <section key={f.id} className="ky-da-ghi" data-ky-da-ghi={f.id}>
           <div className="ky-dau"><b>{kyCuaLanGhi(f, homNay)}</b><span>{dich(outcomeLabelFor(f.outcome))}</span>
@@ -1706,7 +1706,7 @@ function DeXuatLai({ iv, studentId, onHuy, onXong }: { iv: any; studentId?: numb
 // ==================================================================== lịch sử cập nhật (thu gọn)
 
 type MucKq = { key: string; on: string; kq: any; pa: number | null; ten: string; moTa?: string };
-type MucMoc = { key: string; on: string; /** N433: mốc gắn lượt thi — tuần HV thi + tuần gốc khi khác. */ tuanThi: string | null; tuanGoc: string | null; tieuDe: string; dot: string | null; dotHref?: string | null; phai: ReactNode; ghiChu: string | null };
+type MucMoc = { key: string; on: string; /** N433: mốc gắn lượt thi — tuần HV thi + tuần gốc khi khác. */ tuanThi: string | null; tuanGoc: string | null; tieuDe: string; dot: string | null; dotHref?: string | null; phai: ReactNode; ghiChu: string | null; /** Mốc do máy chủ giữ (`case_milestones`): nút Dịch. */ mocId?: number };
 type MucLichSu = MucKq | MucMoc;
 type NhomLichSu = { moc: MucMoc } | { ten: string; moTa?: string; pa: number | null; ds: MucKq[] };
 
@@ -1730,6 +1730,7 @@ const MuiDong = ({ mo, ten, onBam }: { mo: boolean; ten: string; onBam: () => vo
 
 /** Mốc của Case, ngang tầng tên PA. Ghi chú quá hai dòng thì gập. */
 function DongMoc({ m, homNay, ngan }: { m: MucMoc; homNay: string; ngan: (d: string | null | undefined) => string }) {
+  const d = useDichGop(m.mocId ? [{ chu: m.ghiChu, nguon: { bang: 'case_milestones', id: m.mocId, cot: 'note' } }] : []);
   const [mo, setMo] = useState(false);
   /* ponytail: đoán "quá hai dòng" theo số chữ, không đo bề ngang; sai thì chỉ thừa / thiếu dấu mở, chữ ngắn không bao giờ bị gập. */
   const dai = !!m.ghiChu && (m.ghiChu.length > 160 || m.ghiChu.includes('\n'));
@@ -1745,7 +1746,8 @@ function DongMoc({ m, homNay, ngan }: { m: MucMoc; homNay: string; ngan: (d: str
       )}
       <span className="lsc-phai">{m.phai}</span>
       {dai && <MuiDong mo={mo} ten={m.tieuDe} onBam={() => setMo(!mo)} />}
-      {m.ghiChu && <div className="lsc-chu lsc-duoi" data-gap={(dai && !mo) || undefined}><ChuNhe chu={m.ghiChu} /></div>}
+      {m.ghiChu && <div className="lsc-chu lsc-duoi" data-gap={(dai && !mo) || undefined}><ChuNhe chu={m.mocId ? d.chu(0) : m.ghiChu} /></div>}
+      {m.ghiChu && d.co && <div className="lsc-duoi"><NutDichGop d={d} /></div>}
     </li>
   );
 }
@@ -1780,7 +1782,7 @@ function DongKetQua({ f, homNay, ngan, ct, moSan = false, onSua, lamMoi }: { f: 
       <span className="lsc-phai">{f.outcome && <span className={`lsc-ket ${LOP_KET[OUTCOME_TONE[f.outcome as keyof typeof OUTCOME_TONE]] ?? 'cd'}`}>{dich(outcomeLabelFor(f.outcome))}</span>}</span>
       <MuiDong mo={mo} ten={ky} onBam={() => setMo(!mo)} />
       {mo && !theoBuoi && dongBuoi}
-      {mo && f.noiDungKy && <p className="lsc-duoi whitespace-pre-line"><span className="lsc-mo">{t('Nội dung PA kỳ này')}:</span>{'\n'}<ChuDich chu={f.noiDungKy} nguon={null} /></p>}
+      {mo && f.noiDungKy && <p className="lsc-duoi whitespace-pre-line"><span className="lsc-mo">{t('Nội dung PA kỳ này')}:</span>{'\n'}<ChuDich chu={f.noiDungKy} nguon={{ bang: 'case_followups', id: f.id, cot: 'noi_dung_ky' }} /></p>}
       {mo && f.remainingIssue && <p className="lsc-duoi"><span className="lsc-mo">{t('Còn tồn / Ghi chú')}:</span> <ChuDich chu={f.remainingIssue} nguon={{ bang: 'case_followups', id: f.id, cot: 'remaining_issue' }} /></p>}
       {mo && f.metrics?.length > 0 && <div className="lsc-duoi"><MetricPills metrics={f.metrics} ct={ct} /></div>}
       {mo && f.bai?.length > 0 && <dl className="lsc-duoi grid grid-cols-[minmax(0,max-content)_minmax(0,1fr)] gap-x-3 gap-y-0.5" aria-label={t('Bài đã làm')}>
@@ -1899,7 +1901,7 @@ function buildLichSu(data: CaseDetail): MucLichSu[] {
           )}
         </>
       ),
-      ghiChu: m.note && m.note !== ten ? m.note : null,
+      ghiChu: m.note && m.note !== ten ? m.note : null, mocId: m.id,
     });
   }
   /* N331: chọn PA ở MT mới (Thay / Chạy thêm / Giữ) — một dòng dễ đọc. */

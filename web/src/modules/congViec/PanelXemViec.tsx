@@ -24,7 +24,7 @@ export function PanelXemViec({ it, onDong, onTiep }: { it: WorkItem; onDong: () 
       chan={chanViec({ onDong, onTiep, xem: g ? t('Chỉ xem · {ai} làm', { ai }) : null })}>
       <div className="pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !g ? <Skeleton rows={4} />
-          : <ThanViec gv={{ g, reload, dat: () => {} }} tuyen={g.tuyen} tenHv={it.studentName || undefined} />}
+          : <ThanViec gv={{ g: { ...g, xemQua: /^xem_viec:([^|]+)\|/.exec(it.key)?.[1] }, reload, dat: () => {} }} tuyen={g.tuyen} tenHv={it.studentName || undefined} />}
       </div>
     </KhungPanel>
   );

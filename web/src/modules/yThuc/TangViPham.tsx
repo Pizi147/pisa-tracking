@@ -5,6 +5,7 @@ import { api } from '../../lib/api.ts';
 import { gioNayCua } from '../../lib/dongHo.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { BadgeDuKien, BacVp } from '../../ui/BadgeDuKien.tsx';
+import { ChuDich } from '../../ui/ChuDich.tsx';
 import { MuiChev, MuiTenMo } from '../../ui/HangNhom.tsx';
 import { BadgeMo, DauQuaHan, GioHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 import { useToast } from '../../ui/Toast.tsx';
@@ -228,7 +229,7 @@ export function DsLichSu({ dong, tra, canManage, nut, dangMo, onMoVp, onMoXl, da
           <span className="vp4-cach"><button type="button" className="tai-cho vp4-ten" data-vp={x.viPhamIds.join(' ')} title={t('Xem lần xử lý')} onClick={() => onMoXl(x.id)}>
           {vp.length === 1 ? <TenVpDu x={vp[0]} /> : gopTen(vp.length ? vp.map((v) => v.nhom || v.viPham) : x.tenViPham) || t('{n} vi phạm', { n: x.soViPham })}</button>
           {khacNgay && <small>{t('Vi phạm {ngay}', { ngay: ngayVp.map(ngayNgan).join(', ') })}</small>}{phu(daBaoPh(x.baoPh), !!x.soTep && t('{soTep} tệp', { soTep: x.soTep }))}
-          {x.baoPh?.lan?.noiDung && <small>{t('Kết quả: {x}', { x: x.baoPh.lan.noiDung })}</small>}{x.ketQuaHop && <small><KetQuaHopDong kq={x.ketQuaHop} /></small>}</span>
+          {x.baoPh?.lan?.noiDung && <small>{t('Kết quả: {x}', { x: '' })}<ChuDich chu={x.baoPh.lan.noiDung} nguon={{ bang: 'viec_bao_ph_lan', id: x.baoPh.id, cot: 'ghi_chu' }} /></small>}{x.ketQuaHop && <small><KetQuaHopDong kq={x.ketQuaHop} lan={x.id} /></small>}</span>
         {nguoiGhi.length > 1 ? <span title={nguoiGhi.join(', ')}>{t('{n} người', { n: nguoiGhi.length })}</span> : <TenGon ten={nguoiGhi[0] ?? null} />}
         <span className="vp4-cach">{x.status === 'thu_hoi' ? <DaThuHoi onMo={() => onMoXl(x.id)} /> : x.status === 'cho_duyet' ? <BadgeDuKien nhan={x.nhan} /> : <span className="flex"><BacVp nho nhan={x.nhan} title={dich(x.nhan)} doc={t('Xem lần xử lý · {nhan}', { nhan: tenBac(x.nhan) })} onMo={() => onMoXl(x.id)} /></span>}
           {phu(x.status === 'thu_hoi' || x.status === 'done' ? x.nguoi : dich(x.statusLabel))}</span>

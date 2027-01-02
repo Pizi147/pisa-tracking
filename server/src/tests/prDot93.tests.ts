@@ -14,6 +14,7 @@ export async function runPrDot93Tests(t: any) {
   const xu: any = await import('../yThuc/xuLy.ts');
   const viol: any = await import('../yThuc/violations.ts');
   const svc: any = await import('../dich/dich.ts');
+  const cs: any = await import('../cases/cases.ts'), mc: any = await import('../worklist/moTaChinh.ts');
   const intake: any = await import('../classes/intake.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const { loadPrincipal } = await import('../permissions.ts');
@@ -200,6 +201,37 @@ export async function runPrDot93Tests(t: any) {
       const p = await dich(P.admin, { bang: 'sos_coordination_actions', cot: 'note', id: ph });
       assert(p.ma === 200 && p.bam === bam('Đã nói chuyện với HV'), `Phối hợp: ${JSON.stringify(p)}`);
       assert((await dich(x.ngoai, { bang: 'sos_coordination_actions', cot: 'note', id: ph })).ma === 403, 'Phối hợp: người ngoài');
+    }));
+
+    await checkAsync('D93-11 · Lịch sử vi phạm (kết quả báo PH, kết quả họp), mốc Case và nội dung PA từng kỳ: dịch đúng chữ đang hiện, che tên, người ngoài 403', () => cuon(async () => {
+      const x = dung();
+      chay("INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_chu, ghi_boi, ghi_luc) VALUES (?, 'da_bao', ?, 'Mẹ của Zuyên đã nghe', ?, '2026-01-01T00:00:00Z')", x.bp, TODAY, x.tvv.userId);
+      chay("INSERT INTO meeting_phan (xu_ly_id, phan, trang_thai, ket_qua, tao_luc) VALUES (?, 'ket_qua', 'xong', 'Gia đình của Zuyên đồng ý', '2026-01-01T00:00:00Z')", x.mid); xoaNho();
+      for (const [b, chu] of [[{ bang: 'viec_bao_ph_lan', cot: 'ghi_chu', id: x.bp }, 'Mẹ của Zuyên đã nghe'], [{ bang: 'discipline_measures', cot: 'hop', id: x.mid }, 'Gia đình của Zuyên đồng ý']] as [any, string][]) {
+        const r = await dich(gvcn, b);
+        assert(r.ma === 200 && r.bam === bam(chu) && r.gui && !coTen(r.gui), `${b.bang}: ${JSON.stringify(r)}`);
+        assert((await dich(x.ngoai, b)).ma === 403, `${b.bang}: người ngoài`);
+      }
+      const m = mot('SELECT id FROM case_milestones ORDER BY id LIMIT 1').id;
+      chay("UPDATE case_milestones SET note = 'Mở lại vì điểm đọc còn thấp' WHERE id = ?", m); xoaNho();
+      const r = await dich(P.admin, { bang: 'case_milestones', cot: 'note', id: m });
+      assert(r.ma === 200 && r.bam === bam('Mở lại vì điểm đọc còn thấp') && (await dich(x.ngoai, { bang: 'case_milestones', cot: 'note', id: m })).ma === 403, `mốc: ${JSON.stringify(r)}`);
+      const f = mot("SELECT f.id, f.case_id, f.intervention_id AS iv FROM case_followups f JOIN case_interventions i ON i.id = f.intervention_id WHERE f.next_step IS NOT NULL AND i.kind != 'other_proposal' ORDER BY f.id LIMIT 1");
+      chay("UPDATE case_interventions SET description = 'Luyện đọc nhanh mỗi tối' WHERE id = ?", f.iv); xoaNho();
+      const hien = cs.caseDetail(P.admin, f.case_id).followups.find((y: any) => y.id === f.id).noiDungKy; xoaNho();
+      const k = await dich(P.admin, { bang: 'case_followups', cot: 'noi_dung_ky', id: f.id });
+      assert(hien && k.ma === 200 && k.bam === bam(hien) && (await dich(x.ngoai, { bang: 'case_followups', cot: 'noi_dung_ky', id: f.id })).ma === 403, `nội dung kỳ: ${hien} ${JSON.stringify(k)}`);
+    }));
+
+    await checkAsync('D93-12 · dòng gập "Mô tả việc chính" của Chuyển lớp: chỉ phần chữ người gõ, người không mở được việc chính 403', () => cuon(async () => {
+      const v = mot("SELECT t.id, t.tuyen_khoa AS k FROM tasks t JOIN lenh_chuyen_lop l ON l.id = t.tuyen_khoa WHERE t.tuyen_loai = 'chuyen_lop' ORDER BY t.id DESC LIMIT 1");
+      assert(v, 'seed: cần việc chính Chuyển lớp');
+      chay("UPDATE tasks SET note = COALESCE(note, '') || char(10) || 'Gọi PH trước thứ Sáu' WHERE id = ?", v.id); xoaNho();
+      const ds = mc.moTaChinhChuyenLop(P.admin, [Number(v.k)]).flatMap((m: any) => m.viec ?? []); xoaNho();
+      const y = ds.find((d: any) => d.id === v.id);
+      const r = await dich(P.admin, { bang: 'mo_ta_chuyen_lop', cot: 'note', id: v.id });
+      assert(y?.chu.endsWith('Gọi PH trước thứ Sáu') && r.ma === 200 && r.bam === bam(y.chu), `${JSON.stringify(ds)} ${JSON.stringify(r)}`);
+      assert((await dich(tk('teacher', 'D93 Ngoài Lớp'), { bang: 'mo_ta_chuyen_lop', cot: 'note', id: v.id })).ma === 403, 'người ngoài');
     }));
 
     check('D93-8 · sửa bình luận giữ bản cũ: hai lần sửa ra hai bản đúng thứ tự, chữ giống hệt không thêm bản, Hoàn tác về đúng như cũ, hết bản cũ thì hết dấu "đã sửa"', () => cuonDong(() => {
