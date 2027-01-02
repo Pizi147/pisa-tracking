@@ -1,7 +1,7 @@
 /** HD3-4 (15/11) — nội dung Hướng dẫn V3 của Quản lý. Khoá = chữ Việt; `<b>` giữ nguyên chỗ. */
 export const EN_HD3_QL = {
   'Duyệt yêu cầu: đề xuất PA, sửa, chuyển lớp, xin xoá': 'Approve requests: action proposals, edits, class moves, deletions',
-  'GV, GVCN gửi đề xuất, xin ý kiến, xin xoá.': 'Teachers and core teachers send proposals, Ask Head, ask to delete.',
+  'GV, GVCN gửi đề xuất, xin ý kiến, xin xoá (Case kèm lý do).': 'Teachers and core teachers send proposals, Ask Head, ask to delete (cases with a reason).',
   'Đọc <b>Duyệt thì</b>, <b>Không trả lời</b>, rồi bấm <b>Duyệt</b> hoặc <b>Từ chối</b> kèm lý do.': 'Read <b>If approved</b> and <b>If no reply</b>, then click <b>Approve</b> or <b>Decline</b> with a reason.',
   'Xin ý kiến: <b>Trả lời</b>.': 'Ask Head: <b>Reply</b>.',
   'Thẻ rời danh sách; người gửi nhận tin.': 'The card leaves the list; the sender is notified.',

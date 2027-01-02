@@ -5,7 +5,7 @@ import { can, require_, type Principal } from '../permissions.ts';
 import { TOI_DA_PA_CHAY, dongBoTrangThaiCase, soPaDangChay } from '../cases/sosState.ts';
 import { thoiChoKhiKhoiPhuc } from '../cases/chonKyNang.ts';
 import { type CaseLucXoa, caseChuaDoi, dongLaiCase } from '../cases/hoanTacKetQua.ts';
-import { cachXoaCase, kiemXemCase, loadCase, quyenXoaKetQua, quyenXoaPa } from '../cases/cases.ts';
+import { cachXoaCase, caseXoaPhaiXin, kiemXemCase, loadCase, quyenXoaKetQua, quyenXoaPa } from '../cases/cases.ts';
 import { EDIT_VIOLATION_MESSAGE, canEditViolation, canManageDiscipline, laLanLoTrinhCu, requireViewStudent } from '../yThuc/access.ts';
 import { GHI_CHU_KHOI_PHUC_XU_LY, khoiPhucXuLyHuy } from '../yThuc/tuyenQuaHan.ts';
 import { chotHanXuLy } from '../yThuc/trangThai.ts';
@@ -33,6 +33,10 @@ const BANG_CHINH: Record<MucRac['loai'], string> = { case: 'sos_cases', pa: 'cas
 const duLieu = (m: MucRac) => JSON.parse(m.du_lieu) as DuLieuRac;
 const dongGoc = (m: MucRac, bang: string): any => { const d = duLieu(m).ban.find((b) => b.k === 'xoa' && b.bang === bang)?.dong[0]; return d && duCot(db(), bang, d); };
 
+/** N636: khôi phục được Case đã xoá = xoá ngay được Case đó; xét trên bản chụp: lớp lúc xoá, HV + kỹ năng + nguồn, PA xoá cùng mục. Case phải xin xoá thì chỉ hỏi quyền duyệt (khỏi đọc quyền sửa Case). */
+export const khoiPhucDuocCase = (p: Principal, sc: any, pas: readonly any[], lop: number | null, hv: number | null): boolean =>
+  caseXoaPhaiXin(sc, pas) ? can(p, PERMISSIONS.CASE_APPROVE, { classId: lop, studentId: sc.student_id ?? hv }) : cachXoaCase(p, { ...sc, eff_student_id: sc.student_id ?? hv, class_id: lop }, pas) === 'ngay';
+
 function kiemQuyen(p: Principal, m: MucRac): void {
   if (m.loai === 'tutor' || m.loai === 'nhan_xet_tutor') {
     /* N472: trang Tutor đã bỏ, mục xoá trước đó vẫn khôi phục được — Quản trị cả hai loại (người ghi nhận xét có thể đã hết vai); N244 ④: Head khôi phục tutor mình đã xoá. */
@@ -50,10 +54,9 @@ function kiemQuyen(p: Principal, m: MucRac): void {
     /* Q-RL2b: như Xoá học viên (`CYCLE_EDIT` — Quản lý của em / Quản trị); em đã không còn nên xét theo lớp cuối / chi nhánh lúc xoá. */
     require_(p, PERMISSIONS.CYCLE_EDIT, m.class_id ? { classId: m.class_id } : { branchId: m.branch_id }, 'Chỉ Head của học viên này hoặc Quản trị hệ thống mới khôi phục được học viên.');
   } else if (m.loai === 'case') {
-    /* Case đã xoá: lớp lúc xoá (`m.class_id`), em + kỹ năng + nguồn từ bản chụp; PA của Case trong cùng mục. */
     const sc = dongGoc(m, 'sos_cases');
     const pas = duLieu(m).ban.filter((b) => b.k === 'xoa' && b.bang === 'case_interventions').flatMap((b) => b.dong);
-    if (cachXoaCase(p, { ...sc, eff_student_id: sc.student_id ?? m.hoc_vien_id, class_id: m.class_id }, pas) !== 'ngay') {
+    if (!khoiPhucDuocCase(p, sc, pas, m.class_id, m.hoc_vien_id)) {
       throw forbidden('Chỉ Head hoặc người xoá được Case này mới khôi phục được.');
     }
   } else if (m.loai === 'pa') {
