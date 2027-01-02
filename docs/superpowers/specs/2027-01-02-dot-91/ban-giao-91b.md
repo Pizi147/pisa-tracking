@@ -37,7 +37,7 @@ Không có dòng nào là "không có thật". "Có trong mã" nghĩa là đọc
 ## Đã kiểm
 - `npm run typecheck` đạt. `prDot91b` 18 ca đạt. Khoảng 145 tệp phép kiểm có nhắc tới tệp vừa sửa: đạt, sau khi đổi sáu tệp trên.
 - `kiem.mjs --tu 1280 --bo 63,19`: 13 phải sửa, 12 nên xem, bằng đúng số của bản gốc; không có lỗi mới.
-- `kiem-*` tĩnh: hook, khuon-panel, quy-uoc, chu-em, ten-hv, css, trao-doi-ph, hop-neo đạt. `o-soan`, `tran-chu`, `chong-cat` chưa chạy: cần gói `playwright`, worktree không có.
+- `kiem-*` tĩnh: hook, khuon-panel, quy-uoc, chu-em, ten-hv, css, trao-doi-ph, hop-neo đạt. `o-soan`, `tran-chu`, `chong-cat`: chạy ở chặng 2 (cuối tệp).
 - Ảnh ở 1650 và 1920 mở panel, 1280 không mở (5f đến 5h) chỉ có bản sau.
 - Tốc độ: không thêm lời gọi máy chủ nào.
 
@@ -70,3 +70,8 @@ Khối đầu khung việc, đo bằng máy: tên 21 và 10 chữ; panel 560, 64
 Để lại: ở 1650, tài khoản GĐCN, Vận hành đang mở khung việc, mở một nhóm thì mép cột thứ ba dời 13 px (trong nhóm có tên người dài hơn mọi dòng đang hiện). Nhánh 91a cũng vậy. Hạn có giờ cộng tên bốn chữ thì nút Khẩn cấp xuống dòng hai.
 
 Để bấm thử cuối, thêm: GV Speaking bấm "MTn ›" dưới tên rồi Quay lại; TVV gửi Đề nghị bỏ một việc Trao đổi với PH, xem khối đầu, rồi Rút.
+
+Kiểm trên bản gộp (`215505c7d`):
+- `npm run check`: 12.370 phép đạt, EXIT 0, mọi bước `kiem-*` đạt. Bước `sqld` bỏ qua vì máy không có sqld.
+- `kiem-o-soan`, `kiem-chong-cat` (25 ca), `kiem-tran-chu`: đạt, chạy riêng trên dữ liệu mẫu. Ba bộ này không nằm trong `npm run check`. Máy chủ thử phải có `VAO_NHANH=1`: thiếu thì `kiem-tran-chu` không đăng nhập được mà vẫn báo đạt.
+- `kiem.mjs --tu 1280 --bo 63,19`: không thêm chỗ nào so với main.
