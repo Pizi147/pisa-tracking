@@ -259,6 +259,7 @@ export async function runPrDot96Tests(t: any) {
   const tb: any = await import('../platform/thongBao.ts');
   const ct: any = await import('../../../shared/domain/cauTin.ts');
   const sosCha: any = await import('../yThuc/sosCha.ts');
+  const khung: any = await import('../worklist/khungLap.ts');
   const lam = <T>(fn: () => T): T => { xoaNho(); const r = fn(); xoaNho(); return r; };
   const cauCua = (r: any) => { const c = ct.cauDong(ct.dongTinChuong([r])[0], TODAY, '08:00', true); return [c.dau.map((d: any) => (d.dam ? `*${d.chu}*` : d.chu)).join(''), c.duoi.filter((d: any) => d.o === 'nd').map((d: any) => d.chu).join(' | '), c.loiNhan].filter(Boolean).join(' / '); };
   /** Câu trên chuông của `u` về việc `goc` ("gv:van_hanh:5"), cũ trước; mặc định chỉ tin báo sửa. */
@@ -286,7 +287,6 @@ export async function runPrDot96Tests(t: any) {
     moi({ due: han2, gio: '14:00' }, `*${v.A}* đổi hạn *D96 việc thử* / ${dd(han)} → ${dd(han2)} 14:00`, 'hạn kèm giờ');
     moi({ due: null }, `*${v.A}* đổi hạn *D96 việc thử* / ${dd(han)} → không hạn`, 'bỏ hạn');
     moi({ hangMuc: 'vi-pham' }, `*${v.A}* đổi hạng mục *D96 việc thử* / Khác → Vi phạm`, 'hạng mục');
-    moi({ lap: { kieu: 'tuan', ngay: [1, 4] } }, `*${v.A}* đổi lịch lặp *D96 việc thử* / Không lặp → hằng tuần · T2, T5`, 'lặp');
     const lop = get(`SELECT id, code FROM classes WHERE branch_id = ? AND status = 'active' ORDER BY id LIMIT 1`, MB), hv = get(`SELECT s.id, s.full_name AS t FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND s.status = 'active' ORDER BY s.id LIMIT 1`, lop.id);
     nhap(() => {
       lam(() => mgmt.editMgmtTask(P.mbManager, v.id, { classId: lop.id, studentIds: [hv.id] }));
@@ -431,13 +431,13 @@ export async function runPrDot96Tests(t: any) {
     bang(cau(xem, goc).length, 1, 'Hoàn tác đổi người');
   }));
 
-  check('96-19 · Dừng lặp, sửa câu hỏi Tình hình học tập, sửa hạn từ đường riêng đều báo; máy tự đổi thì không', () => thu(() => {
+  check('96-19 · sửa, dừng việc lặp không báo (Đợt 98, N640); sửa câu hỏi Tình hình học tập, sửa hạn từ đường riêng đều báo; máy tự đổi thì không', () => thu(() => {
     const v = tayCo();
-    v.sua({ lap: { kieu: 'thang', ngay: [25] } }); docHet(v.xem);
-    lam(() => mgmt.dungLap(nguoi(v.giao), v.id, true));
-    bang(cau(v.xem, v.goc).at(-1), `*${v.A}* đổi lịch lặp *D96 việc thử* / Hằng tháng · ngày 25 → không lặp`, 'Dừng lặp');
-    lam(() => mgmt.dungLap(nguoi(v.giao), v.id, false));
-    bang(cau(v.xem, v.goc).length, 1, 'Hoàn tác Dừng lặp');
+    const l = lam(() => mgmt.createMgmtTask(nguoi(v.giao), { title: 'D96 việc lặp', due: TODAY, assigneeUserId: v.nhan, theoDoiIds: [v.xem], lap: { kieu: 'tuan', ngay: [1, 4] }, han: { so: 1, dv: 'ngay' } })) as any;
+    const soTin = () => all('SELECT id FROM notifications WHERE user_id IN (?, ?)', v.xem, v.nhan).length, truoc = soTin();
+    lam(() => khung.suaKhung(nguoi(v.giao), l.khungMoi, { ban: 1, lich: { kieu: 'thang', ngay: [25] } }));
+    for (const dung of [true, false]) lam(() => khung.datDungKhung(nguoi(v.giao), l.khungMoi, dung));
+    bang(soTin(), truoc, 'sửa lịch, dừng, tiếp tục');
     const bp = get(`SELECT v.id, v.han_chon AS h FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND s.status = 'active' ORDER BY v.id LIMIT 1`);
     theoDoi('bao_ph', bp.id, v.xem);
     lam(() => baoPh.suaHanBaoPh(P.admin, bp.id, { han: addDays(TODAY, 14), hanCu: bp.h }));

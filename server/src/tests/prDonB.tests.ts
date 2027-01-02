@@ -65,7 +65,7 @@ export async function runPrDonBTests(t: YThucTestKit) {
     const cu = webSrc().filter((x) => x.s.includes('+ Giao việc')).map((x) => x.f);
     assert(!cu.length, `còn "+ Giao việc": ${cu.join(', ')}`);
     const cv = doc('web/src/modules/congViec/HoTroHocVienTab.tsx');
-    assert(cv.split('<NutTask ').length === 2 && /<NutTask [^\n]*onViecRieng=\{moGiaoViec\}/.test(cv), 'Công việc: đúng một "+ Task", "Việc tuỳ chỉnh" mở panel nháp của trang');
+    assert(cv.split('<NutTask ').length === 2 && /<NutTask [^\n]*onViecRieng=\{\(\) => moGiaoViec\(\)\}/.test(cv), 'Công việc: đúng một "+ Task", "Việc tuỳ chỉnh" mở panel nháp của trang');
     /* N226 (mockup v39 a0–a5): "Việc tuỳ chỉnh" = panel việc NHÁP tại chỗ (`PanelViecNhap`), mọi vai; bỏ lối "Giao GV theo lớp + kỹ năng" (/tasks). */
     assert(doc('web/src/modules/congViec/HoTroHocVienTab.tsx').includes('<PanelViecNhap '), '"Việc tuỳ chỉnh" mở panel việc nháp');
     const hop = doc('web/src/modules/worklist/MeetingPage.tsx');

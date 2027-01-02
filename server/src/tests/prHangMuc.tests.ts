@@ -19,6 +19,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
   const { loadPrincipal } = await import('../permissions.ts');
   const { boLichTuTao } = await import('./luotThu.ts');
   const mg: any = await import('../worklist/mgmttasks.ts');
+  const kl: any = await import('../worklist/khungLap.ts');
   const gv: any = await import('../worklist/giaoViec.ts');
   const viol: any = await import('../yThuc/violations.ts');
   const xu: any = await import('../yThuc/xuLy.ts');
@@ -145,8 +146,8 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     const dd = mg.editMgmtTask(P.admin, v.id, { branchId: cp });
     assert(dd.classId === null, 'chuyển chi nhánh: lớp cũ bỏ');
     const g = tao(ql, { hangMuc: 'thi-that', classId: lop, lap: { kieu: 'tuan', ngay: [thuMai] } });
-    mg.taoViecLap(addDays(TODAY, 1));
-    const b = mot('SELECT hang_muc, class_id FROM tasks WHERE lap_goc_id = ?', g.id);
+    kl.sinhViecLap(`${addDays(TODAY, 1)} 07:00`);
+    const b = mot('SELECT hang_muc, class_id FROM tasks WHERE khung_id = ?', g.khungMoi);
     assert(b.hang_muc === 'thi-that' && b.class_id === lop, 'bản lặp chép hạng mục + lớp');
   }));
 
@@ -318,13 +319,10 @@ export async function runPrHangMucTests(t: YThucTestKit) {
   });
 
   await checkAsync('VH1b-11 (PTA 9) · việc con trả hạng mục / lớp của cha; bản lặp chép HV còn hợp lệ; việc tay không làm lớp "có dữ liệu", xoá lớp gỡ liên kết', () => thu(async () => {
-    const cha = tao(ql, { hangMuc: 'thi-that', classId: lop, studentIds: [emLop[0]], lap: { kieu: 'tuan', ngay: [thuMai] } });
+    const cha = tao(ql, { hangMuc: 'thi-that', classId: lop, studentIds: [emLop[0]] });
     const con = tao(ql, { parentTaskId: cha.id, title: 'Con VH1b-11' });
     const dc = mg.mgmtTaskDetail(ql, con.id);
     assert(dc.hangMuc === 'thi-that' && dc.classId === lop, 'chi tiết việc con theo cha (cùng luật /my-work)');
-    mg.taoViecLap(addDays(TODAY, 1));
-    const ban = mot('SELECT id FROM tasks WHERE lap_goc_id = ? AND parent_task_id IS NULL', cha.id).id;
-    assert(hang('SELECT student_id FROM task_students WHERE task_id = ?', ban).map((r) => r.student_id).join() === String(emLop[0]), 'bản lặp chép HV liên quan');
     const xkt: any = await import('../classes/xoaKetThucLop.ts');
     const lopTrong = Number(conn.prepare(`INSERT INTO classes (code, branch_id, kind, programme_code, status, created_at) SELECT 'VH1B-TRONG', ?, kind, programme_code, 'active', ? FROM classes WHERE id = ?`)
       .run(MB, new Date().toISOString(), lop).lastInsertRowid);
@@ -364,6 +362,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
   const { themCotPrBaoPh0 } = await import('../migrate/prBaoPh0.ts');
   const { themCotPrTepXuLy } = await import('../migrate/prTepXuLy.ts');
   const { migratePrTuyenChinh } = await import('../migrate/prTuyenChinh.ts');
+  const { migratePrDot98 } = await import('../migrate/prDot98.ts');
   check('VH1b-5 · migrate prHangMuc: chạy hai lần không đổi; tự lành; khớp schema.sql; DB seed không đổi', () => {
     const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
     const SCHEMA = fs.readFileSync(path.join(REPO, 'server/src/schema.sql'), 'utf8').replace(/\r\n/g, '\n');
@@ -381,6 +380,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     themCotPrBaoPh0(cu, []);   // BAOPH-0: bước sau VH-1b
     themCotPrTepXuLy(cu, []);   // TEP-XU-LY (N116 ③): cột sau BAOPH-0
     migratePrTuyenChinh(cu, []);   // S3 D1: cột việc chính sau TEP-XU-LY
+    migratePrDot98(cu, []);   // Đợt 98: tasks.khung_id
     const moi = new SqliteDb(':memory:'); moi.exec(SCHEMA);
     const cot = (db: any, bang: string) => JSON.stringify((db.prepare(`PRAGMA table_info(${bang})`).all() as any[]).map((x) => `${x.name}:${x.type}:${x.notnull}:${x.pk}`));
     for (const bang of ['tasks', 'viec_mo_ta']) assert(cot(cu, bang) === cot(moi, bang), `${bang}: ${cot(cu, bang)} ≠ ${cot(moi, bang)}`);

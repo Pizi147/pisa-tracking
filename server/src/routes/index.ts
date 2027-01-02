@@ -161,6 +161,7 @@ import * as nhatKyQuanTriSvc from '../platform/nhatKyQuanTri.ts';
 import * as cauHinhSvc from '../platform/cauHinh.ts';
 import * as moSuaLichTestSvc from '../platform/moSuaLichTest.ts';
 import * as mgmtSvc from '../worklist/mgmttasks.ts';
+import * as khungLap from '../worklist/khungLap.ts';
 import { viecChinhVuaSinh } from '../worklist/tuyenChinh.ts';
 import { moTaChinhChuyenLop } from '../worklist/moTaChinh.ts';
 import * as highlightSvc from '../worklist/highlights.ts';
@@ -250,9 +251,9 @@ const laViecVhCuaToi = (p: Principal, duong: string, method: string, body?: any)
   if (method === 'POST' && /^\/mgmt-tasks\/?$/.test(duong) && body?.parentTaskId != null && body.parentTaskId !== '') return true;
   /* N226 (L-VT1): mọi vai tạo + giao việc tay gốc (N287: cho bất kì tài khoản nào) · đọc Loại việc (`listNhom` lọc theo vai). */
   if ((method === 'POST' && /^\/mgmt-tasks\/?$/.test(duong)) || (method === 'GET' && /^\/mgmt-tasks\/nhom\/?$/.test(duong))) return true;
-  /* N226: người giao Dừng lặp (`/lap`) · Xoá việc mình giao (`DELETE`) — hàm dịch vụ kiểm người giao. */
+  /* N226: người giao Xoá việc mình giao (`DELETE`) — hàm dịch vụ kiểm người giao. */
   const m = (method === 'GET' ? /^\/mgmt-tasks\/(\d+)(?:\/nhan-ban)?\/?$/ : method === 'PATCH' || method === 'DELETE' ? /^\/mgmt-tasks\/(\d+)\/?$/
-    : method === 'POST' ? /^\/mgmt-tasks\/(\d+)\/(?:update|lap)\/?$/ : null)?.exec(duong);
+    : method === 'POST' ? /^\/mgmt-tasks\/(\d+)\/update\/?$/ : null)?.exec(duong);
   return !!m && (mgmtSvc.coQuyenTheoViec(p, Number(m[1])) || (method === 'GET' && mgmtSvc.toiDaXoaViec(p, Number(m[1]))));
 };
 api.use((req, _res, next) => {
@@ -3829,10 +3830,10 @@ api.delete('/s-expert/:id', requireAuth, wrap((req) => {
 }));
 /* Q-RL2a THÙNG RÁC: Quản trị › Đã xoá (đọc) · Khôi phục một mục (Hoàn tác 5 s của web gọi cùng đường) — quyền như thao tác gốc. */
 const LOAI_RAC = ['case', 'pa', 'ket_qua_pa', 'vi_pham', 'tep', 'hoc_vien', 'lop', 'tutor', 'nhan_xet_tutor', 'viec', 'xu_ly'] as const;
-/* PR-03 (K3-10): `loai` nhận nhiều loại cách dấu phẩy (Lưu trữ › Đã xoá: học viên + việc tay — một request); loại lạ bỏ qua, không còn loại nào → null. */
+/* PR-03 (K3-10): `loai` nhận nhiều loại cách dấu phẩy (Lưu trữ › Đã xoá: học viên + việc tay — một request); loại lạ bỏ qua, không còn loại nào → null. Đợt 98: "viec" gồm cả việc lặp. */
 const loaiRac = (v: string | undefined) => {
   const ds = (v ?? '').split(',').filter((x): x is (typeof LOAI_RAC)[number] => (LOAI_RAC as readonly string[]).includes(x));
-  return ds.length ? ds : null;
+  return ds.length ? ds.flatMap((x) => (x === 'viec' ? [x, 'khung_lap' as const] : [x])) : null;
 };
 api.get('/thung-rac', requireAuth, wrap((req) => khoiPhucRacSvc.danhSachRac(principalOf(req), loaiRac(qStr(req, 'loai')))));
 /* GD-16: số tab "Đã xoá" ở Lưu trữ khi mở trang (danh sách chỉ nạp khi bấm tab). `loai` lạ → bỏ qua (null). */
@@ -4281,8 +4282,14 @@ api.patch('/mgmt-tasks/nhom/:id', requireAuth, wrap((req) => {
   const b = req.body ?? {};
   return mgmtSvc.suaNhom(principalOf(req), pInt(req, 'id'), { ten: b.ten, tenCu: b.tenCu, an: b.an, doi: b.doi, branchId: b.branchId ? Number(b.branchId) : null });
 }));
-/* VH-1: Dừng lặp (`dung: true`) / Hoàn tác (`dung: false`). */
-api.post('/mgmt-tasks/:id/lap', requireAuth, wrap((req) => mgmtSvc.dungLap(principalOf(req), pInt(req, 'id'), (req.body ?? {}).dung !== false)));
+/* Đợt 98 (N640): VIỆC LẶP — mục "Việc lặp" (của chính người gọi) · khung · sửa · tạm dừng, tiếp tục · xoá. Mọi vai giao việc được nên qua cổng khu Công việc; hàm dịch vụ kiểm quyền từng khung. */
+api.get('/viec-lap', requireAuth, wrap((req) => khungLap.dsKhung(principalOf(req))));
+api.post('/viec-lap/dung', requireAuth, wrap((req) => khungLap.datDungTatCa(principalOf(req), { dung: req.body?.dung !== false, luot: req.body?.luot, hoanTac: req.body?.hoanTac === true, chi: req.body?.chi })));
+api.get('/viec-lap/:id', requireAuth, wrap((req) => khungLap.chiTietKhung(principalOf(req), pInt(req, 'id'), qInt(req, 'viec'))));
+api.patch('/viec-lap/:id', requireAuth, wrap((req) => { maybeSimulateSaveFailure(); return khungLap.suaKhung(principalOf(req), pInt(req, 'id'), req.body ?? {}); }));
+api.post('/viec-lap/:id/dung', requireAuth, wrap((req) => khungLap.datDungKhung(principalOf(req), pInt(req, 'id'), req.body?.dung !== false, req.body?.hoanTac === true)));
+api.post('/viec-lap/:id/hien', requireAuth, wrap((req) => khungLap.hienNgay(principalOf(req), pInt(req, 'id'))));
+api.delete('/viec-lap/:id', requireAuth, wrap((req) => { maybeSimulateSaveFailure(); return khungLap.xoaKhung(principalOf(req), pInt(req, 'id')); }));
 
 api.get('/mgmt-tasks/:id', requireAuth, wrap((req) =>
   mgmtSvc.mgmtTaskDetail(principalOf(req), pInt(req, 'id'))));
@@ -4298,6 +4305,7 @@ api.post('/mgmt-tasks', requireAuth, wrap((req) => {
     theoDoiIds: Array.isArray(b.theoDoiIds) ? b.theoDoiIds.map(Number) : undefined,
     lap: b.lap ?? null,
     hangMuc: b.hangMuc, classId: b.classId, studentIds: b.studentIds,   // VH-1b (N62): không gửi → như cũ
+    han: b.han, choTep: b.choTep === true,   // Đợt 98: hạn của việc lặp · web còn gửi tệp
     viecCon: b.viecCon, khan: b.khan, tepTu: b.tepTu,   // N226 tạo gộp: việc con nhanh · Khẩn · tệp chép từ việc nguồn (Nhân bản)
     branchId: b.branchId ? Number(b.branchId) : null,
     assigneeUserId: b.assigneeUserId ? Number(b.assigneeUserId) : null,

@@ -9,10 +9,10 @@ const CV = '/cong-viec';
 export const GIAO_VIEC: ViecHd = {
   id: 'giao-viec', ten: 'Giao việc', nhom: 'khac', tab: 'van-hanh',
   loiChinh: { man: 'cong-viec', chu: 'Công việc', duong: CV, chi: { hd: 'cv-giao-viec', duong: CV, chu: 'Bấm <b>+ Task</b> để giao việc cho người khác hoặc cho mình.' } },
-  buoc: ['Bấm <b>+ Task</b> (có menu thì chọn <b>Việc tuỳ chỉnh</b>), gõ <b>Tên việc</b>, chọn <b>Phụ trách</b> và <b>Hạn</b>.', 'Cần thì bật <b>Khẩn cấp</b>, chọn <b>Lặp lại</b>, thêm <b>+ Việc con</b>.', 'Bấm <b>Giao việc</b>; cần việc giống việc cũ thì mở việc đó, <b>⋯</b> › <b>Nhân bản</b>.'],
+  buoc: ['Bấm <b>+ Task</b> (có menu thì chọn <b>Việc tuỳ chỉnh</b>), gõ <b>Tên việc</b>, chọn <b>Phụ trách</b> và <b>Hạn</b>.', 'Cần thì bật <b>Khẩn cấp</b>, thêm <b>+ Việc con</b>; chọn <b>Lặp lại</b> thì đặt lịch và ngày giờ <b>Bắt đầu</b>.', 'Bấm <b>Giao việc</b>; cần việc giống việc cũ thì mở việc đó, <b>⋯</b> › <b>Nhân bản</b>.'],
   xong: 'Người phụ trách thấy việc ở Công việc; bạn đổi hạn, người phụ trách ngay trong panel việc.',
-  sai: 'Mở việc, sửa ngay ở ô; giao nhầm thì <b>Xoá việc</b> (có Hoàn tác).',
-  tuKhac: ['giao việc', 'việc tay', 'lặp lại', 'việc con', 'nhân bản', 'assign', 'task', 'repeat', 'duplicate'],
+  sai: 'Mở việc, sửa ngay ở ô; việc lặp thì sửa ở mục <b>Việc lặp</b>; giao nhầm thì <b>Xoá việc</b> (có Hoàn tác).',
+  tuKhac: ['giao việc', 'việc tay', 'lặp lại', 'việc lặp', 'tạm dừng lặp', 'việc con', 'nhân bản', 'assign', 'task', 'repeat', 'duplicate'],
 };
 
 export const VIEC_DUOC_GIAO: ViecHd = {
@@ -39,6 +39,6 @@ export const MUC_LOC_CV: MucHd = {
   id: 'cv-loc', ten: 'Lọc việc',
   buoc: ['Hàng lọc: ô tìm, <b>Mọi lớp</b>, <b>Trạng thái</b> (<b>Chưa xong</b> · <b>Đã xong</b> · <b>Tất cả</b>); đang mở việc thì gom vào <b>Lọc</b>.',
     'Cột bên trái: <b>Khẩn cấp</b> khi có việc khẩn; việc xong hơn 30 ngày ở <b>Lưu trữ ›</b>.',
-    'Cột bên trái: mục <b>Đang theo dõi</b>, việc bạn giao cho người khác ở <b>Bạn giao</b>.'],
+    'Cột bên trái: mục <b>Đang theo dõi</b>, việc bạn giao cho người khác ở <b>Bạn giao</b>; việc lặp bạn tạo ở <b>Việc lặp</b>.'],
   chi: { hd: 'cv-pham-vi', duong: CV, chu: 'Lọc việc ở hàng này.' },
 };

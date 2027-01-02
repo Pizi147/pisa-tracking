@@ -33,7 +33,7 @@ export const BANG_CUA_HOC_VIEN: readonly string[] = [
   'students', 'hv_tvv_da_giu', 'enrollments', 'learning_cycles', 'lo_trinh_tiep_theo', 'lo_trinh_nhap', 'journey_events', 'teacher_estimates', 'cycle_target_revisions',
   'assessment_attempts', 'assessment_scores', 'attempt_skills', 'attempt_skill_skips', 'attempt_schedule_history', 'skill_move_requests',
   'sos_cases', 'case_interventions', 'case_followups', 'case_intervention_revisions', 'case_issues', 'case_sources', 'case_milestones',
-  'sos_case_history', 'case_signals', 'task_students', 'task_case_links',
+  'sos_case_history', 'case_signals', 'task_students', 'task_case_links', 'khung_lap_hv',
   'violations', 'violation_history', 'discipline_measures', 'measure_violations', 'sos_coordination_actions',
   'yeu_cau_duyet', 'y_thuc_khai_bac', 'mini_test', 'lenh_chuyen_lop', 'ban_giao_mon', 'ket_qua_huy',
   'ban_chup_lo_trinh', 'ban_chup_luot', 'case_followup_buoi', 'gop_y_tuan', 'ghi_chu_lich_thi', 'bai_tren_lop', 'viec_bao_ph', 'viec_bao_ph_lan', 's_expert', 'danh_gia_dau_ra', 'xet_lai_lo_trinh',
@@ -152,6 +152,7 @@ export const CAU_XOA_HOC_VIEN: readonly { bang: string; sql: string }[] = [
   /* Case học thuật và mọi thứ treo dưới Case */
   { bang: 'task_case_links', sql: `DELETE FROM task_case_links WHERE case_id IN (${C})` },
   { bang: 'task_students', sql: `DELETE FROM task_students WHERE student_id = ?1 OR case_id IN (${C}) OR intervention_id IN (${I})` },
+  { bang: 'khung_lap_hv', sql: 'DELETE FROM khung_lap_hv WHERE student_id = ?1' },   // Đợt 98: việc lặp còn đó, các lần sau không kèm HV này
   { bang: 'case_intervention_revisions', sql: `DELETE FROM case_intervention_revisions WHERE case_id IN (${C}) OR intervention_id IN (${I}) OR followup_id IN (${F})` },
   { bang: 'case_followup_buoi', sql: `DELETE FROM case_followup_buoi WHERE followup_id IN (${F})` },   // OV-12h (CASCADE cũng xoá — ghi rõ cho phép kiểm bao đóng)
   { bang: 'case_followups', sql: `DELETE FROM case_followups WHERE id IN (${F})` },

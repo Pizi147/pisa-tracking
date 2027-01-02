@@ -772,6 +772,7 @@ export async function runPrDonATests(t: YThucTestKit) {
     '/lenh-chuyen/': 'BanGiaoPanel (BAN-GIAO-NHAN) — đọc một phiếu theo lệnh, chỉ khi mở panel ở hồ sơ HV',
     '/ban-giao-gv/': 'PanelViec (PR-B) — panel bàn giao đổi GV, chỉ khi bấm việc',
     '/lo-trinh/': 'PanelViec (OV-13b) — chỉ khi bấm việc',
+    '/viec-lap/': 'PanelViecLap (Đợt 98) — chỉ khi bấm dòng Lặp lại trong việc',
     '/mgmt-tasks': 'PanelViec (OV-13b) — chỉ khi bấm việc',
     '/mgmt-tasks/': 'PanelViec (OV-13b) — chỉ khi bấm việc',
     '/mgmt-tasks/nhom': 'VH-2: ô Hạng mục của form Giao việc — chỉ khi bấm "Việc tuỳ chỉnh"',

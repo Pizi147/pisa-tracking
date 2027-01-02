@@ -18,7 +18,7 @@ import { t } from '@shared/i18n/index.ts';
 import { O_TRONG } from '@shared/domain/index.ts';
 
 type MucRac = {
-  id: number; loai: 'case' | 'pa' | 'ket_qua_pa' | 'vi_pham' | 'tep' | 'hoc_vien' | 'lop' | 'xu_ly' | 'viec' | 'ban_giao' | 'tutor' | 'nhan_xet_tutor'; nhan: string; hocVienId: number | null;
+  id: number; loai: 'case' | 'pa' | 'ket_qua_pa' | 'vi_pham' | 'tep' | 'hoc_vien' | 'lop' | 'xu_ly' | 'viec' | 'ban_giao' | 'tutor' | 'nhan_xet_tutor' | 'khung_lap'; nhan: string; hocVienId: number | null;
   xoaBoi: string | null; xoaLuc: string; khoiPhucBoi: string | null; khoiPhucLuc: string | null;
   hetHanLuc: string | null; xoaHanLuc: string; khoiPhucDuoc: boolean;
   /** GD-16: chi nhánh của mục (Lưu trữ › Đã xoá chia dải chi nhánh). */
@@ -27,7 +27,7 @@ type MucRac = {
   lop?: string | null;
 };
 
-const nhanLoai = (l: MucRac['loai']) => (l === 'case' ? 'Case' : l === 'pa' ? t('PA') : l === 'ket_qua_pa' ? t('Kết quả PA') : l === 'vi_pham' ? t('Vi phạm') : l === 'hoc_vien' ? t('Học viên') : l === 'lop' ? t('Lớp') : l === 'xu_ly' ? t('Lần xử lý') : l === 'viec' ? t('Việc') : l === 'ban_giao' ? t('Bàn giao') : l === 'tutor' ? t('Tutor') : l === 'nhan_xet_tutor' ? t('Nhận xét tutor') : t('Tệp'));
+const nhanLoai = (l: MucRac['loai']) => (l === 'case' ? 'Case' : l === 'pa' ? t('PA') : l === 'ket_qua_pa' ? t('Kết quả PA') : l === 'vi_pham' ? t('Vi phạm') : l === 'hoc_vien' ? t('Học viên') : l === 'lop' ? t('Lớp') : l === 'xu_ly' ? t('Lần xử lý') : l === 'viec' ? t('Việc') : l === 'ban_giao' ? t('Bàn giao') : l === 'tutor' ? t('Tutor') : l === 'nhan_xet_tutor' ? t('Nhận xét tutor') : l === 'khung_lap' ? t('Việc lặp') : t('Tệp'));
 
 /**
  * Q-RL2a THÙNG RÁC — Quản trị › Đã xoá: Case / PA / vi phạm / tệp đã xoá trong 30 ngày (`GET /thung-rac`, máy chủ lọc theo quyền).
@@ -59,7 +59,7 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
     setDang(m.id);
     try {
       const kq = await api.post<{ ghiChu?: string; maMoi?: string; caseMo?: boolean }>(`/thung-rac/${m.id}/khoi-phuc`);
-      for (const k of ['/thung-rac', '/cases', '/students', '/hoc-vien-lop', '/lenh-chuyen', '/my-work', '/tong-quan', '/yeu-cau', '/violations', '/measures', '/classes', '/y-thuc', '/attachments']) invalidate(k);
+      for (const k of ['/thung-rac', '/cases', '/students', '/hoc-vien-lop', '/lenh-chuyen', '/my-work', '/tong-quan', '/yeu-cau', '/violations', '/measures', '/classes', '/y-thuc', '/attachments', '/viec-lap']) invalidate(k);
       reload(); onDoi?.();
       /* N125 ②: lần xử lý khôi phục — vi phạm đã rút không tự về (máy chủ trả câu nhắc). */
       toast.push('ok', kq?.caseMo ? chuKhoiPhucCaseMo() : kq?.ghiChu ? t('Đã khôi phục · lần xử lý về "Đã huỷ" — không tính bậc; muốn tính thì ghi lại vi phạm.')
@@ -104,7 +104,7 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
   if (loai) {
     /* GD-16 (mockup ⑩ L4): tab thứ ba của Lưu trữ — đầu danh sách "n học viên · ⓘ" (câu 30 ngày vào ⓘ), dải chi nhánh như hai tab kia; rỗng vẫn có câu. */
     const tim = loc.trim().toLowerCase();
-    const hang = (data ?? []).filter((m) => m.loai === loai && (!tim || m.nhan.toLowerCase().includes(tim)) && (!branchId || m.chiNhanh?.id === branchId));
+    const hang = (data ?? []).filter((m) => (m.loai === loai || (loai === 'viec' && m.loai === 'khung_lap')) && (!tim || m.nhan.toLowerCase().includes(tim)) && (!branchId || m.chiNhanh?.id === branchId));
     if (error) return <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
     if (!data) return <Skeleton rows={4} />;
     const nhom = theoChiNhanh(hang, (m) => m.chiNhanh ?? null);

@@ -297,7 +297,8 @@ const KhungCha = createContext<string | null>(null);
 export const DongKhungPanel = createContext<(() => void) | null>(null);
 export const QuayLaiPanel = createContext<{ nhan: string; onClick: () => void; xem?: boolean; /** Khoá việc của view trước — trùng `DuongCha.khoa` thì gộp một hàng. */ khoa?: string;
   /** N204 ④: view trước CHÍNH là việc chính (mở bước từ khung việc chính) — nút ‹ là "Quay lại việc chính", không thêm nút việc chính thứ hai. */ cha?: boolean;
-  /** RC07: view trước là lô / màn con của CHÍNH việc này — giữ nút ‹ về đó, không đổi thành "Quay lại việc chính". */ giu?: boolean } | null>(null);
+  /** RC07: view trước là lô / màn con của CHÍNH việc này — giữ nút ‹ về đó, không đổi thành "Quay lại việc chính". */ giu?: boolean;
+  /** Đợt 98 (mockup v83): nút ghi đủ "Quay lại …", cùng hàng với tên khung khi đủ chỗ. */ dayDu?: boolean } | null>(null);
 /**
  * CV-2 (mockup v30 d11 `.duong-cha`): dòng mờ "SOS · {HV} ›" TRÊN tên panel việc con — thân panel (khối việc) báo lên khung; `onClick` null = chỉ chữ (việc chính không mở được ở đây).
  */
@@ -371,7 +372,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   vungTab?: { id: string; nhan: string };
   /** M6 6b-3: `xem` = không phải lùi mà vào view kế ("Xem Case" của panel việc) — vẽ thành link cuối dòng 2 của đầu, không thành nút ‹. */
   quayLai?: { nhan: string; onClick: () => void; xem?: boolean; khoa?: string; cha?: boolean; giu?: boolean;
-    /** N251 ③: màn con ‹ là CHÍNH việc đang mở (bước của panel Sau thi…) — vẫn bọc khung chung (`BocThanPanel`), không mất khối việc / Tuyến. */ cung?: boolean };
+    /** N251 ③: màn con ‹ là CHÍNH việc đang mở (bước của panel Sau thi…) — vẫn bọc khung chung (`BocThanPanel`), không mất khối việc / Tuyến. */ cung?: boolean; dayDu?: boolean };
   chan?: {
     /** `null` = không vẽ nút trái (panel tự có nút Đóng ở `chinh`, ví dụ ngăn Tổng kết lộ trình). */
     huy?: { nhan?: string; onClick: () => void; disabled?: boolean; /** GD-20c ([XM-8] ⑫): 375 ẩn nút Đóng (✕ / ‹ ở đầu panel) — chân còn hai nút. */ an375?: boolean } | null; xoa?: { onClick: () => void; nhan?: string };
@@ -642,9 +643,9 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
     </button>
   );
   const hangLui = (luiHien || coNutCha) && (
-    <div className="flex min-w-0 basis-full flex-wrap items-center gap-2">
+    <div className={`flex min-w-0 flex-wrap items-center gap-2 ${lui?.dayDu ? '' : 'basis-full'}`}>
       {luiHien && (gopCha ? nutQuayLai(veLai, t('Quay lại việc chính: {x}', { x: luiHien.cha ? luiHien.nhan : duongCha!.nhan }), t('Quay lại việc chính'))
-        : nutQuayLai(veLai, t('Quay lại {x}', { x: luiHien.nhan }), <ChuLui nhan={luiHien.nhan} />))}
+        : nutQuayLai(veLai, t('Quay lại {x}', { x: luiHien.nhan }), <ChuLui nhan={lui?.dayDu ? t('Quay lại {x}', { x: luiHien.nhan }) : luiHien.nhan} />))}
       {coNutCha && nutQuayLai(duongCha!.onClick!, t('Quay lại việc chính: {x}', { x: duongCha!.nhan }), t('Quay lại việc chính'))}
     </div>
   );

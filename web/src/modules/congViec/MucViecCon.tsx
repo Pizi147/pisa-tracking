@@ -62,7 +62,7 @@ export function tuyenViecDon(v: { loai: string; id: number; tieuDe: string; em?:
 }
 
 /** N212: tuyến của VIỆC CHÍNH (máy chủ `TuyenCha` — cùng câu đọc việc, 0 câu thêm): khoá tuyến dựng sẵn hoặc Giao việc · Thực hiện + việc con giao tay. */
-export type TuyenCha = { id: number; ten: string; tuyen: { loai: string; khoa: string } | null; giaoBoi: string | null; giaoLuc: string | null; lam: string | null;
+export type TuyenCha = { id: number; ten: string; /** Đợt 98: việc lặp ghi "Giao việc lặp". */ tenTao?: string; tuyen: { loai: string; khoa: string } | null; giaoBoi: string | null; giaoLuc: string | null; lam: string | null;
   han: string | null; gio?: string | null; xong: boolean; dung?: boolean; con: ViecConBuoc[]; xongLuc?: string | null; xongBoi?: string | null; /** Đợt 74: ô tròn của bước Thực hiện. */ ht?: HtBuoc;
   /** N222 ②: việc chính KHÁC loại (`cha_loai` — Phối hợp, vi phạm, SOS…): loại bước của việc chính trong tuyến; tuyến lỗi → không vẽ (không dựng Giao việc · Thực hiện giả). */ loai?: string };
 /**
@@ -93,7 +93,7 @@ export function TuyenViecChinh({ cha, dang, chau }: { cha: TuyenCha; dang?: (b: 
   const may = useApi<Tuyen>(cha.tuyen ? `/tuyen/${cha.tuyen.loai}/${cha.tuyen.khoa}` : null, [cha.tuyen?.loai, cha.tuyen?.khoa]);
   if (may.error) return null;
   const goc = cha.tuyen ? may.data
-    : tuyenViecDon({ loai: cha.loai ?? 'van_hanh', id: cha.id, tieuDe: cha.ten, giaoBoi: cha.giaoBoi, giaoLuc: cha.giaoLuc, lam: cha.lam, han: cha.han, xong: cha.xong, dung: cha.dung, xongLuc: cha.xongLuc, xongBoi: cha.xongBoi, ht: cha.ht }, toi);
+    : tuyenViecDon({ loai: cha.loai ?? 'van_hanh', id: cha.id, tieuDe: cha.ten, giaoBoi: cha.giaoBoi, giaoLuc: cha.giaoLuc, lam: cha.lam, han: cha.han, gio: cha.gio, xong: cha.xong, dung: cha.dung, xongLuc: cha.xongLuc, xongBoi: cha.xongBoi, ht: cha.ht, tenTao: cha.tenTao }, toi);
   /* Khung Chuyển lớp: việc của HV đã huỷ quyết định không vẽ trong Tuyến của HV còn chuyển, trừ khi đang mở chính việc đó. */
   const bo = new Set(goc?.conBo), con = cha.con.filter((x) => !bo.has(x.id) || !!dang?.({ viec: { loai: 'mgmt', id: x.id } } as BuocTuyen));
   const gop = goc ? gopViecCon(goc, { loai: cha.loai ?? 'van_hanh', id: cha.id }, con, toi) : null;
@@ -139,7 +139,7 @@ export function TuyenCuaViec({ g, mon }: { g: KhoiGv; mon?: string | null }) {
      đợt) → không dựng chuỗi giả "Tạo việc ✓ · Thực hiện ✓ — Xong 2/2" thay cho tuyến thật. */
   const khongTuyen = !g.tuyen && LOAI_TUYEN_MAY.has(g.loai) && !g.viecCon?.length;
   const tuyen = khung || khongTuyen ? null : gopViecCon(g.tuyen ? khongLapViPham(g.tuyen, g) : tuyenViecDon({ loai: g.loai, id: g.id, tieuDe: g.tieuDe, giaoBoi: g.giaoBoi?.ten ?? null, giaoLuc: g.giaoLuc,
-    lam: g.phuTrach.map((x) => x.ten).filter(Boolean).join(', ') || null, han: g.han, xong: !!g.hoanThanh?.xong || !g.mo }, toi), g, g.viecCon ?? [], toi);
+    lam: g.phuTrach.map((x) => x.ten).filter(Boolean).join(', ') || null, han: g.han, gio: g.gio, xong: !!g.hoanThanh?.xong || !g.mo }, toi), g, g.viecCon ?? [], toi);
   return khung ? <TuyenViecChinh cha={khung} dang={laBuocCua(g, mon)} chau={{ loai: g.loai, id: g.id, ds: g.viecCon ?? [] }} /> : tuyen && <KhoiTuyen tuyen={tuyen} dang={g.tuyen ? laBuocCua(g, mon) : (b) => b.khoa === 'lam'} />;
 }
 

@@ -1732,7 +1732,10 @@ CREATE TABLE tasks (
   cha_loai TEXT, cha_id INTEGER,
   /* S3 D1 (PTA 09/12): VIỆC CHÍNH của tuyến máy tạo (`worklist/tuyenChinh.ts`) — chuyen_lop (lệnh) · doi_gv (việc Nhận thông tin) · hv_moi / lo_trinh_moi /
      quay_lai / tam_dung (HV) · lop_moi (lớp). NULL = việc thường. Migrate `prTuyenChinh` (chỉ thêm cột). */
-  tuyen_loai TEXT, tuyen_khoa INTEGER
+  tuyen_loai TEXT, tuyen_khoa INTEGER,
+  /* Đợt 98 (N640): việc do khung lặp nào sinh ra (`khung_lap`, id không dùng lại nên không khoá ngoại; khung xoá rồi khôi phục thì việc vẫn nhận ra). `lap_ky` = ngày của lần đó.
+     Lịch lặp đọc ở khung; `lap_kieu`, `lap_ngay`, `lap_goc_id`, `lap_dung_luc`, `lap_tu` giữ cho dữ liệu cũ, thôi đọc. */
+  khung_id INTEGER
 );
 CREATE INDEX idx_task_cha ON tasks(cha_loai, cha_id) WHERE cha_loai IS NOT NULL;
 CREATE INDEX idx_task_tuyen ON tasks(tuyen_loai, tuyen_khoa) WHERE tuyen_loai IS NOT NULL;
@@ -1742,6 +1745,7 @@ CREATE INDEX idx_task_parent ON tasks(parent_task_id);   -- PR-DEPLOY (DEP-2c): 
 CREATE INDEX idx_task_assignee ON tasks(assignee_user_id);
 CREATE UNIQUE INDEX ux_tasks_lap_ky ON tasks(lap_goc_id, lap_ky) WHERE lap_goc_id IS NOT NULL;   -- VH-1: một bản mỗi kỳ (chạy lại không trùng)
 CREATE INDEX idx_tasks_lap_mo ON tasks(id) WHERE lap_kieu IS NOT NULL AND lap_dung_luc IS NULL;   -- VH-1: hàm đêm đọc việc gốc còn lặp
+CREATE UNIQUE INDEX ux_tasks_khung ON tasks(khung_id, lap_ky) WHERE khung_id IS NOT NULL;   -- Đợt 98: một khung, một ngày, một việc
 CREATE INDEX idx_task_giao_mo ON tasks(assignee_user_id) WHERE progress NOT IN ('done','stopped');   -- VH-1: việc Vận hành còn mở giao cho tôi (/my-work)
 
 /*
@@ -2580,6 +2584,53 @@ CREATE TABLE IF NOT EXISTS viec_han_lan (
   gio_cu TEXT, gio_moi TEXT              -- N326 (Đợt 10): giờ của hạn trước / sau (HH:MM), NULL = hết ngày
 );
 CREATE INDEX IF NOT EXISTS idx_viec_han_lan ON viec_han_lan(loai, viec_id);
+-- Đợt 98 (N640): VIỆC LẶP có khung riêng. `khung_lap` = lịch + trạng thái; `khung_lap_viec` = nội dung mẫu: một dòng `chinh` = 1 và các việc con (`bo_luc` = đã bỏ khỏi khung, trả lại được).
+-- Tới giờ máy chép khung thành việc thật (`worklist/khungLap.ts`); sửa khung không đụng việc đã sinh. Migrate `prDot98` chép y.
+-- kieu 'tuan' (ngay = thứ ISO "1,3") | 'thang' (ngay = "15") · lan_toi = ngày giờ Việt Nam "YYYY-MM-DD HH:MM" của lần kế, NULL = đang tạm dừng · lan_cuoi = lần đã sinh gần nhất.
+-- dung_luot = dấu của một lần "Tạm dừng tất cả" · dung_lan = lần tới lúc bấm dừng (Hoàn tác trả lại) · parent_task_id / cha_loai + cha_id = việc con tự lặp dưới một việc không lặp.
+-- ban = số lần sửa (so phiên bản, lệch → 409) · han_so + han_dv ('gio' | 'ngay') = hạn sau khi việc bắt đầu, han_gio = giờ trong ngày (NULL = hết ngày), han_so NULL = không hạn.
+-- khung_lap_nguoi = người theo dõi: nguon 'tay' | 'head' (GĐCN theo vai). Tệp: attachments owner_type 'khung_viec'. Lịch sử: audit_logs entity_type 'khung_lap'.
+CREATE TABLE khung_lap (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kieu TEXT NOT NULL, ngay TEXT NOT NULL,
+  bat_dau TEXT NOT NULL, gio TEXT NOT NULL,
+  lan_toi TEXT, lan_cuoi TEXT,
+  dung_luc TEXT, dung_boi INTEGER REFERENCES users(id), dung_luot TEXT, dung_lan TEXT,
+  branch_id INTEGER REFERENCES branches(id), hang_muc TEXT, group_id INTEGER REFERENCES task_groups(id),
+  parent_task_id INTEGER REFERENCES tasks(id) ON DELETE CASCADE, cha_loai TEXT, cha_id INTEGER,
+  tao_boi INTEGER NOT NULL REFERENCES users(id), tao_luc TEXT NOT NULL,
+  ban INTEGER NOT NULL DEFAULT 1,
+  idempotency_key TEXT
+);
+CREATE INDEX idx_khung_lap_toi ON khung_lap(lan_toi) WHERE lan_toi IS NOT NULL;
+CREATE INDEX idx_khung_lap_tao ON khung_lap(tao_boi);
+CREATE INDEX idx_khung_lap_cha ON khung_lap(parent_task_id) WHERE parent_task_id IS NOT NULL;
+CREATE UNIQUE INDEX ux_khung_lap_khoa_gui ON khung_lap(tao_boi, idempotency_key) WHERE idempotency_key IS NOT NULL;
+CREATE TABLE khung_lap_viec (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  khung_id INTEGER NOT NULL REFERENCES khung_lap(id) ON DELETE CASCADE,
+  chinh INTEGER NOT NULL DEFAULT 0,
+  title TEXT NOT NULL, note TEXT,
+  assignee_user_id INTEGER REFERENCES users(id), assignee_name TEXT,
+  han_so REAL, han_dv TEXT, han_gio TEXT,
+  khan INTEGER NOT NULL DEFAULT 0,
+  class_id INTEGER REFERENCES classes(id) ON DELETE SET NULL,
+  bo_luc TEXT
+);
+CREATE INDEX idx_khung_lap_viec ON khung_lap_viec(khung_id);
+CREATE INDEX idx_khung_lap_viec_lop ON khung_lap_viec(class_id) WHERE class_id IS NOT NULL;
+CREATE TABLE khung_lap_nguoi (
+  viec_id INTEGER NOT NULL REFERENCES khung_lap_viec(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  nguon TEXT NOT NULL DEFAULT 'tay',
+  PRIMARY KEY (viec_id, user_id)
+);
+CREATE TABLE khung_lap_hv (
+  viec_id INTEGER NOT NULL REFERENCES khung_lap_viec(id) ON DELETE CASCADE,
+  student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  PRIMARY KEY (viec_id, student_id)
+);
+CREATE INDEX idx_khung_lap_hv ON khung_lap_hv(student_id);
 -- GV-1 (N58, chủ SP 20/11): GIAO VIỆC LIÊN PHÒNG BAN. Khoá việc = (loai, ref_id): loai bao_ph (viec_bao_ph) · phoi_hop (sos_coordination_actions) ·
 -- tinh_hinh (tinh_hinh_hoc_tap, chiều tvv_gvcn) · meeting (meeting_phan). PR sau thêm loai (van_hanh, tra_lai) dùng lại hai bảng dưới. Migrate `prGiaoViec` chép y.
 -- Người theo dõi: chỉ xem + nhận tin "Cập nhật". nguon auto (máy thêm lúc tạo việc — đổi GVCN / TVV thì chuyển theo) | tay (người dùng thêm, người giao tự vào).

@@ -152,24 +152,17 @@ export async function runPrChaConTests(t: YThucTestKit) {
     assert(!co({ progress: 'mo' }) && co({ hang: 'vua-xong' }), 'con cuối xong → rời "Đang mở", vào Vừa hoàn thành');
   }));
 
-  await checkAsync('CC-6 (PTA 30/11) · việc lặp: bản mới giao người của việc gốc; chỉ con của gốc lặp (con thêm ở một kỳ không lặp)', () => thu(async () => {
-    const a = taiKhoan('a6'), b = taiKhoan('b6');
-    const goc = tao(ql, { assigneeUserId: a.userId, lap: { kieu: 'tuan', ngay: [1, 2, 3, 4, 5, 6, 7] } });
-    tao(ql, { parentTaskId: goc.id, title: 'Con của gốc', assigneeUserId: b.userId });
-    /* N226 (L-VT5): chuỗi dày chỉ sinh khi không còn bản mở — xong hết bản đang mở trước mỗi đêm. */
-    const xongHet = () => conn.prepare(`UPDATE tasks SET progress = 'done' WHERE (id = ?1 OR lap_goc_id = ?1) AND progress NOT IN ('done','stopped')`).run(goc.id);
-    xongHet();
-    mg.taoViecLap(addDays(TODAY, 1));
-    const ban = (k: number) => mot('SELECT id, assignee_user_id u FROM tasks WHERE lap_goc_id = ? AND lap_ky = ? AND parent_task_id IS NULL', goc.id, addDays(TODAY, k));
-    const b1 = ban(1);
-    mg.editMgmtTask(ql, b1.id, { assigneeUserId: b.userId });
-    tao(b, { parentTaskId: b1.id, title: 'Con thêm ở kỳ 1' });
-    xongHet();
-    mg.taoViecLap(addDays(TODAY, 2));
-    const b2 = ban(2);
-    assert(b2.u === a.userId, `bản kỳ 2 theo người của gốc: ${b2.u}`);
+  await checkAsync('CC-6 (PTA 30/11, Đợt 98) · việc lặp: bản mới theo khung, không theo bản trước (đổi người, thêm việc con ở một bản chỉ áp bản đó)', () => thu(async () => {
+    const a = taiKhoan('a6'), b = taiKhoan('b6'), kl: any = await import('../worklist/khungLap.ts');
+    const goc = tao(ql, { assigneeUserId: a.userId, due: addDays(TODAY, 1), lap: { kieu: 'tuan', ngay: [1, 2, 3, 4, 5, 6, 7], gio: '00:00' }, viecCon: [{ title: 'Con của khung', assigneeUserId: b.userId }] });
+    mg.editMgmtTask(ql, goc.id, { assigneeUserId: b.userId });
+    tao(b, { parentTaskId: goc.id, title: 'Con thêm ở bản đầu' });
+    conn.prepare(`UPDATE tasks SET progress = 'done' WHERE id = ?`).run(goc.id);   // chuỗi dày chỉ sinh khi không còn bản mở
+    kl.sinhViecLap(`${addDays(TODAY, 1)} 00:00`);
+    const b2 = mot('SELECT id, assignee_user_id u FROM tasks WHERE khung_id = ? AND id != ?', goc.khungMoi, goc.id);
+    assert(b2.u === a.userId, `bản kỳ 2 theo người của khung: ${b2.u}`);
     const con2 = hang('SELECT title FROM tasks WHERE parent_task_id = ?', b2.id).map((r) => r.title);
-    assert(con2.length === 1 && con2[0] === 'Con của gốc', `kỳ 2 chỉ con của gốc: ${con2}`);
+    assert(con2.length === 1 && con2[0] === 'Con của khung', `kỳ 2 chỉ con của khung: ${con2}`);
   }));
 
   await checkAsync('CC-4 · đổi nhóm việc gốc → mọi tầng theo', () => thu(async () => {

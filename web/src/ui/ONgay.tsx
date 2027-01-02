@@ -1,7 +1,8 @@
-import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { canDongBoONgay, chotONgay, docONgay, gioHienO, gioLuu, GIO_HET_NGAY, hienONgay, phuONgay, type KieuONgay, type LuatONgay } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from './ngayNghiepVu.ts';
 import { LichNho } from './LichNho.tsx';
+import { NoiTren } from './NoiTren.tsx';
 import { t } from '@shared/i18n/index.ts';
 
 /**
@@ -41,6 +42,8 @@ type Props = {
   moTa?: string;
   /** N326 (hạn có giờ): có `onGio` → thêm đoạn giờ cùng khung với ngày; chọn ngày ở lịch thì lịch còn mở, chọn giờ mới đóng. `gio` null = hết ngày, ô hiện "23:59" (N430). */
   gio?: string | null; onGio?: (gio: string | null) => void;
+  /** Đợt 98: giờ chọn trong danh sách này, mở khi vào ô giờ (lịch khi đó chỉ chọn ngày) · `danhDau`: ngày được tô nền trong lịch. */
+  dsGio?: readonly string[]; danhDau?: (d: string) => boolean;
   /** Ô nằm trong chân lịch của `DongHan`: không nút lịch. */
   khongNut?: boolean;
   /** N224 ⑨: không dòng phụ đọc lại giá trị dưới ô (dòng lỗi vẫn có). */
@@ -61,7 +64,7 @@ const khungLuu = (e: Element | null): Element | null => {
   return k;
 };
 
-export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, goiY, disabled, ariaLabel, id, onBlur, invalid, baoLoi, chuSai, onSai, gon, moTa, nutTrong, khongPhu, gio, onGio, khongNut, loc, laHan }: Props) {
+export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, goiY, disabled, ariaLabel, id, onBlur, invalid, baoLoi, chuSai, onSai, gon, moTa, nutTrong, khongPhu, gio, onGio, khongNut, loc, laHan, dsGio, danhDau }: Props) {
   const { homNay } = useNgayNghiepVu();
   const luat: LuatONgay = { toiThieu, toiDa, moc, catHomNay };
   const loiSai = () => (chuSai ? docONgay(chuSai, kieu, homNay, luat).loi : null);
@@ -103,6 +106,9 @@ export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, 
     if (g !== gioLuu(gio ?? '')) onGio?.(g);
   };
   const oNgay = useRef<HTMLInputElement>(null), oGio = useRef<HTMLInputElement>(null);
+  const [moGio, setMoGio] = useState(false);
+  /* Chọn giờ khi trang đã khác `gio` cũ: báo thẳng, không qua chữ đang gõ. */
+  const chonGio = (g: string) => { setMoGio(false); setChuGio(g); setLoiGio(null); if (g !== gio) onGio?.(g); };
   useEffect(() => {
     if (loc || disabled || (!loi && !loiGio)) return;
     const chan = (e: MouseEvent) => {
@@ -125,7 +131,9 @@ export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, 
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); chot(); } else if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); setMo(true); } }} />
         {onGio && <input ref={oGio} className="field tabular-nums" inputMode="numeric" autoComplete="off" value={chuGio} disabled={disabled} placeholder={GIO_HET_NGAY}
           aria-label={ariaLabel ? `${ariaLabel} · ${t('Giờ')}` : t('Giờ')} aria-invalid={!!loiGio || undefined} aria-describedby={loiGio ? `${idO}-loig` : undefined}
-          onFocus={(e) => e.target.select()} onChange={(e) => setChuGio(e.target.value)} onBlur={chotGio} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); chotGio(); } }} />}
+          onFocus={(e) => { e.target.select(); if (dsGio) setMoGio(true); }} onClick={dsGio && (() => setMoGio(true))} onChange={(e) => { setChuGio(e.target.value); setMoGio(false); }} onBlur={() => { setMoGio(false); chotGio(); }}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setMoGio(false); chotGio(); } else if (e.key === 'Escape' && moGio) { e.preventDefault(); e.stopPropagation(); setMoGio(false); } }} />}
+        {dsGio && moGio && <DsGio neo={oGio} ds={dsGio} chon={gio ?? null} onChon={chonGio} />}
         {!khongNut && <button ref={nut} type="button" className={onGio ? 'o-ngay-lich' : nutTrong
           ? 'absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center border-0 bg-transparent text-[color:var(--text-dim)] max-sm:w-11'
           : 'btn flex-none min-h-[44px] min-w-[44px] justify-center px-0 sm:min-h-0 sm:min-w-[36px]'}
@@ -135,13 +143,21 @@ export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, 
       {phu && !gon && <span id={`${idO}-phu`} className="mt-1 block truncate text-[12px] tabular-nums text-slate-400">{phu}</span>}
       {loi && !gon && <span id={`${idO}-loi`} data-loi-o className="mt-1 block text-xs text-late" role="alert">{loi}</span>}
       {loiGio && <span id={`${idO}-loig`} data-loi-o className="mt-1 block text-xs text-late" role="alert">{loiGio}</span>}
-      {mo && <LichNho laHan={laHan} kieu={kieu} value={value || null} homNay={homNay} luat={luat} neo={nut}
-        onChon={(iso) => { if (iso !== value) onChange(iso); setText(hienONgay(iso, kieu, homNay)); setLoi(null); baoLoi?.(null); if (onGio) return; setMo(false); nut.current?.focus(); }} onDong={() => setMo(false)}
-        gio={gio} onGio={onGio && ((g) => { onGio(g); setMo(false); nut.current?.focus(); })} />}
+      {mo && <LichNho laHan={laHan ?? !!onGio} danhDau={danhDau} kieu={kieu} value={value || null} homNay={homNay} luat={luat} neo={nut}
+        onChon={(iso) => { if (iso !== value) onChange(iso); setText(hienONgay(iso, kieu, homNay)); setLoi(null); baoLoi?.(null); if (onGio && !dsGio) return; setMo(false); nut.current?.focus(); }} onDong={() => setMo(false)}
+        gio={gio} onGio={dsGio ? undefined : onGio && ((g) => { onGio(g); setMo(false); nut.current?.focus(); })} />}
     </span>
   );
 }
 ONgay.tuNhan = true;
+
+/** Danh sách giờ ngay dưới ô giờ. Con trỏ ở lại ô (gõ tiếp được), nên chọn bằng `mousedown`. */
+function DsGio({ neo, ds, chon, onChon }: { neo: RefObject<HTMLInputElement | null>; ds: readonly string[]; chon: string | null; onChon: (g: string) => void }) {
+  const hop = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { const h = hop.current, o = h?.querySelector<HTMLElement>('[aria-selected=true]'); if (h && o) h.scrollTop = o.offsetTop - (h.clientHeight - o.offsetHeight) / 2; }, []);
+  return <NoiTren neo={neo} cach={4} ref={hop} role="listbox" aria-label={t('Giờ')} className="kl-gio surface-2 rounded-lg border shadow-xl" onMouseDown={(e) => e.preventDefault()}>
+    {ds.map((g) => <button key={g} type="button" role="option" tabIndex={-1} aria-selected={g === chon} onMouseDown={() => onChon(g)}>{g}</button>)}</NoiTren>;
+}
 
 /** Biểu tượng lịch nét mảnh 14 px (không emoji — luật "dấu nhỏ gọn"). */
 function BieuTuongLich() {

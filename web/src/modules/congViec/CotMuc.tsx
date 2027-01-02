@@ -23,6 +23,7 @@ const HINH: Record<string, ReactNode> = {
   'van-hanh': <><circle cx="10.2" cy="5" r="1.8" /><circle cx="5.8" cy="11" r="1.8" /><path d="M2.5 5h5.9M12 5h1.5M2.5 11H4M7.6 11h5.9" /></>,
   'theo-doi': <><path d="M1.5 8S4 3.9 8 3.9 14.5 8 14.5 8 12 12.1 8 12.1 1.5 8 1.5 8z" /><circle cx="8" cy="8" r="1.9" /></>,
   duyet: <><circle cx="8" cy="8" r="6" /><path d="M5.4 8.2l1.8 1.8 3.4-3.7" /></>,
+  'viec-lap': <path d="M3 7a5 5 0 0 1 8.6-3.4L13 5M13 2v3h-3M13 9a5 5 0 0 1-8.6 3.4L3 11M3 14v-3h3" />,
   'yeu-cau': <path d="M13.8 2.2 7 9M13.8 2.2 9.5 13.8 7 9 2.2 6.5z" />,
   'luu-tru': <><rect x="2" y="3" width="12" height="3.2" rx=".7" /><path d="M3 6.2V13h10V6.2M6.5 9h3" /></>,
 };
