@@ -141,7 +141,7 @@ export async function runPrDot42a1Tests(t: any) {
     bang(xongHet(), [], 'còn Case mà hiện hộp Để mở');
     bang([tin(TVV), tin(GVCN.userId)], [[`Phối hợp xong · ${ten}`], [`Phối hợp xong · ${ten}`]], 'tin khi còn Case');
     const n = one('SELECT * FROM notifications WHERE user_id = ? AND dedup_key LIKE ?', TVV, `gv:sos:${MT1}:xong:%`);
-    bang([n.loai, d.cauDong(d.gopTin([{ ...n, ten_hv: ten.slice(6), student_id: sid }], true)[0], TODAY, '08:00').dau.map((x: any) => x.chu).join('')], ['xong', 'Phối hợp SOS đã xong'], 'câu ở chuông');
+    bang([n.loai, d.cauDong(d.dongTinChuong([{ ...n, ten_hv: ten.slice(6), student_id: sid }])[0], TODAY, '08:00').dau.map((x: any) => x.chu).join('')], ['xong', `Phối hợp SOS của ${d.tenGon(ten.slice(6))} đã xong`], 'câu ở chuông');
     /* Hoàn tác ngay trên thông báo bước cuối: việc chính về mở, tin gỡ (dù không hỏi "Để mở"). */
     chay('SAVEPOINT ht');
     goi(HEAD, () => { chay(`UPDATE sos_coordination_actions SET status = 'pending', performed_on = NULL WHERE id = ?`, cuoi.id); tuXong.hoanTacTuXong(HEAD.userId); }, nk);
@@ -245,7 +245,7 @@ export async function runPrDot42a1Tests(t: any) {
   check('42a1-3c · khối "Case và phương án" chỉ còn ở việc con; tuyến luôn vẽ dòng Case', () => {
     const kt = ma('web/src/modules/yThuc/KhoiTuyen.tsx'), kv = ma('web/src/modules/congViec/KhungViecChung.tsx');
     assert(!/<KhoiCasePa/.test(kt) && !/anCase/.test(kt), 'KhoiTuyen còn vẽ KhoiCasePa');
-    assert(/casePa=\{chaLoai !== 'sos' && !!cases\?\.length && <KhoiCasePa/.test(kv), 'ThanViec: việc con giữ khối Case, việc chính SOS thì không');
+    assert(/casePa=\{chaLoai !== 'sos' && !!\(cases\?\.length \|\| xoa\?\.length\) && <KhoiCasePa/.test(kv), 'ThanViec: việc con giữ khối Case, việc chính SOS thì không');
     assert(!/<KhoiCasePa/.test(ma('web/src/modules/congViec/PanelViec.tsx')), 'PanelViec tự vẽ KhoiCasePa');
   });
 
@@ -500,7 +500,7 @@ export async function runPrDot42a1Tests(t: any) {
     bang(sc.CHU_TT_CASE.cho_chon, 'Chờ chọn PA', 'máy chủ');
     const cung = new Function('cacPa', `return ${/export const cungLoaiPa = \(cacPa[^)]*\): boolean => (.+);/.exec(ma('shared/domain/sos.ts'))![1]}`) as (x: object[]) => boolean;
     bang([[{ loai: 'tutor', cho: false }, { loai: 'tutor', cho: true }], [{ loai: 'self_study', cho: false }, { loai: 'tutor', cho: true }], [{ loai: 'tutor', cho: true }], [{ loai: 'tutor', cho: false }, { loai: 'tutor', cho: false }], []].map(cung), [true, false, false, false, false], 'cùng loại');
-    assert(k.includes("k === 'cho_chon' && chiXacNhan ? 'xac_nhan' : k") && ma('web/src/modules/yThuc/KhoiTuyen.tsx').includes('chuTtCase(c.trangThai, cungLoaiPa(c.cacPa))') && ma('web/src/modules/students/NganCase.tsx').includes('chuTtCase(c.trangThai, c.id === data.id ? '), 'thẻ kỹ năng, dòng Tuyến');
+    assert(k.includes("k === 'cho_chon' && chiXacNhan ? 'xac_nhan' : k") && ma('web/src/modules/yThuc/KhoiTuyen.tsx').includes('chuTtCase(c.trangThai, cungLoaiPa(c.cacPa), c.choKq)') && ma('web/src/modules/students/NganCase.tsx').includes('chuTtCase(c.trangThai, c.id === data.id ? '), 'thẻ kỹ năng, dòng Tuyến');
     assert(w.includes("iv.chonPa?.canHead ? t('Chọn PA') : t('Xác nhận PA')") && w.includes("(chiXacNhanPa(iv) ? t('Chờ xác nhận PA') : t('Chờ chọn PA'))"), 'nhãn PA');
   });
   check('42a1-6g · web: "Việc này" chỉ cho trình đọc màn hình; tên bước họp ở Chọn bước, Đổi bước ghi gọn "Meeting CX / GĐCN"', () => {

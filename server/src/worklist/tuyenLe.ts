@@ -199,7 +199,7 @@ export function taoConLe(p: Boi, loai: LoaiTuyenLe | 'chuyen_lop' | 'doi_gv', lo
   taoConLeLo(p, [{ loai, lop, cha, con, hv, ai, moTa, im }]);
 }
 /** `taoConLe` cho nhiều việc chính một lượt (N569: đổi GV nhiều lớp): số câu không theo số việc chính. */
-export type LoConLe = { loai: LoaiTuyenLe | 'chuyen_lop' | 'doi_gv'; lop: LopLe; cha: number; con: readonly ConMoi[]; hv: readonly { id: number }[]; ai: string; moTa: string; im: (u: number) => boolean };
+export type LoConLe = { loai: LoaiTuyenLe | 'chuyen_lop' | 'doi_gv'; lop: LopLe; cha: number; con: readonly ConMoi[]; hv: readonly { id: number }[]; ai: string; moTa: string; im: (u: number) => boolean; /** Đuôi khoá tin giao việc (viecAdmin.ts). */ khoa?: string };
 export function taoConLeLo(p: Boi, lo: readonly LoConLe[]): void {
   const luc = nowIso(), ds = lo.flatMap((x) => x.con.map(([ten, u, han]) => ({ x, ten, u, han })));
   if (!ds.length) return;
@@ -213,7 +213,7 @@ export function taoConLeLo(p: Boi, lo: readonly LoConLe[]): void {
   writeAuditLo(ids.map((t) => ({ actorUserId: p.userId, action: 'mgmt_task.create', entityType: 'task', entityId: t.id, entityLabel: t.title })));
   /* N287 ②, N494 ③: người giao theo dõi việc con (`viecConLe` đã bỏ người bấm khỏi người nhận). `luc` = giờ sinh việc: tab Đang theo dõi đã có dòng việc chính của họ nên không thêm dòng (`viecTheoDoi`). */
   chenNhieuDong('INSERT OR IGNORE INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc)', ids.map((t) => ['van_hanh', t.id, p.userId, 'tay', p.userId, luc]));
-  baoTheoDoiLo('van_hanh', ids.filter((t) => !t.x.im(t.u)).map((t) => ({ id: t.id, suKien: 'giao', nhan: 'Việc mới', tieuDe: tenTin('van_hanh', t.title).replace(' · ', ` · ${TEN[t.x.loai]} · `), chiTiet: `hạn ${ngayNgan(t.han)}`, khoa: t.id })), p.userId);
+  baoTheoDoiLo('van_hanh', ids.filter((t) => !t.x.im(t.u)).map((t) => ({ id: t.id, suKien: 'giao', nhan: 'Việc mới', tieuDe: tenTin('van_hanh', t.title).replace(' · ', ` · ${TEN[t.x.loai]} · `), chiTiet: `hạn ${ngayNgan(t.han)}`, khoa: `${t.id}${t.x.khoa ?? ''}` })), p.userId);
 }
 
 /** Tạm dừng, quay lại học của đúng một HV: tin ghi lớp, bấm mở hồ sơ HV; còn lại mở lớp. */

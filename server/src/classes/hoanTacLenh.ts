@@ -123,7 +123,7 @@ export function hoanTacLenhTuanSau(p: Principal, g: BanGhiDao): { lopId: number 
     dongBoLienPhongLenh(ds.map((x) => x.l.id as number), p.userId, { hoanTac: true, giuHan: true, tinSau: true });
     demLaiSapNhan(p, nguon as { id: number; code: string }, ds.flatMap((x) => (x.l.lop_dich_id && x.truoc?.lop_dich_id !== x.l.lop_dich_id ? [{ lop: x.l.lop_dich_id, lenh: x.l.id, sid: x.sid }] : [])), homNay, false);
     const lopCu = [...new Set(ds.map((x) => x.truoc?.lop_dich_id as number | null | undefined).filter((x): x is number => !!x))];
-    if (lopCu.length) thongBaoSapNhan(p, nguon, lopCu, new Map((conn.prepare(`SELECT id, code, branch_id FROM classes WHERE id IN (${DS_JSON})`).all(JSON.stringify(lopCu)) as Dong[]).map((d) => [d.id, d])), homNay, true);
+    if (lopCu.length) thongBaoSapNhan(p, nguon, ds.flatMap((x) => (x.truoc?.lop_dich_id ? [{ lop: x.truoc.lop_dich_id as number, sid: x.sid }] : [])), new Map((conn.prepare(`SELECT id, code, branch_id FROM classes WHERE id IN (${DS_JSON})`).all(JSON.stringify(lopCu)) as Dong[]).map((d) => [d.id, d])), homNay, { hoanTac: true });
     tinLenhMoViecChinh(ds.map((x) => x.l.id as number));
     const dx = ds.flatMap((x) => (x.deXuat ? [x.deXuat] : []));
     if (dx.length) {

@@ -580,7 +580,7 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
     ['sua_thong_tin (lộ trình)', G, () => { suaTt.guiDeXuatSua(GVL, em6(), { truong: 'lo-trinh', moi: 'LT2', lyDo: 'PH đổi lịch thi.' }); return { id: cuoi('sua_thong_tin'), nguoiGui: GVL.userId }; }],
     ['khong_theo_doi', G, () => { const id = khongTheoDoi6(); return { id, nguoiGui: the(id).nguoi_xin }; }],
     ['de_xuat_chuyen_lop', T4, () => { const c = chuyen6(); return { id: c.id, nguoiGui: GV5[0], duLieu: { lopDichId: c.dich, tuan: W1101, resetBac: false } }; }],
-    ['xin_xoa', G, () => { const c = case6(); pa6(c); conn.prepare(`UPDATE case_interventions SET preset = 1 WHERE case_id = ?`).run(c); xoaNho(); cases.xoaCase(GVL, c); return { id: cuoi('xin_xoa'), nguoiGui: GVL.userId }; }],
+    ['xin_xoa', G, () => { const c = case6(); pa6(c); conn.prepare(`UPDATE case_interventions SET preset = 1 WHERE case_id = ?`).run(c); xoaNho(); cases.xoaCase(GVL, c, 'Case trùng'); return { id: cuoi('xin_xoa'), nguoiGui: GVL.userId }; }],
     ['doi_han', G, () => ({ id: viecTay6().id, nguoiGui: GVL.userId })],
     ['bo_phoi_hop', G, () => { const x = bo6(); return { id: x.id, nguoiGui: the(x.id).nguoi_xin }; }],
   ];

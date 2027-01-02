@@ -130,9 +130,9 @@ export async function runPrDot61eTests(t: YThucTestKit) {
     for (const x of ['Bạn nhận MB FT 563', 'Tin · Bạn nhận MB FT 563 · S · 1 Case · 5 PA']) assert(!/Bạn nhận|1 Cases/.test(dichMau('en', x)), dichMau('en', x));
     bang(dichMau('en', 'Bạn nhận MB FT 563 · S · 6 Case · 1 PA'), 'You now teach MB FT 563 · S · 6 Cases · 1 action', 'cả câu');
   });
-  check('D61e-66 · chuông chờ duyệt: tên yêu cầu viết hoa đầu câu, câu ngắn "… chờ duyệt"', () => {
-    const c = dm.cauDong(dm.gopTin([{ id: 1, kind: 'x', loai: 'cho_duyet', cua_ban: 1, ten_boi: 'Phạm Mai Anh', title: 'Việc mới · Duyệt xin xoá · Vũ An', body: null, created_at: NOW, read_at: null }], true)[0], TODAY, '10:00');
-    bang([c.viec, c.dau.map((x: any) => x.chu).join('')], ['Xin xoá · Vũ An', 'Phạm Mai Anh chờ duyệt'], 'chuông');
+  check('D61e-66 · chuông chờ duyệt: tên yêu cầu viết hoa đầu câu, câu đủ ai, việc gì, HV nào (Đợt 92)', () => {
+    const c = dm.cauDong(dm.dongTinChuong([{ id: 1, kind: 'x', loai: 'cho_duyet', cua_ban: 1, ten_boi: 'Phạm Mai Anh', title: 'Việc mới · Duyệt xin xoá · Vũ An', body: null, created_at: NOW, read_at: null }])[0], TODAY, '10:00');
+    bang(c.dau.map((x: any) => x.chu).join(''), 'Mai Anh chờ bạn duyệt Xin xoá của Vũ An', 'chuông');
   });
 
   // ---------------------------------------------------------------- ý 62 · Tin cũ mở tới chỗ không còn

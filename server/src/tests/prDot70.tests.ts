@@ -503,7 +503,7 @@ export async function runPrDot70Tests(t: any) {
         bang(tinViec(moi, id).map((r) => [r.loai, r.cua]), [['giao', 1]], `${nhan}: tin người mới`); bang(conLai.map((u) => tin(u).length), conLai.map(() => 1), `${nhan}: Admin còn lại`);
         await goi(giu, `/mgmt-tasks/${id}`, { hoanTacGiao: true }, 'PATCH'); bang([phuTrach(id).u, theoDoiTay(id, giu), tinViec(moi, id).length], [giu, false, 0], `${nhan}: Hoàn tác`);
         await sangNguoi(); await l.sua(); bang([phuTrach(id).u, phuTrach(id).han, phuTrach(id).tt], [moi, l.han, 'not_started'], `${nhan}: sửa sau khi chuyển`);
-        bang(tinViec(moi, id).length, 1, `${nhan}: người mới không thêm tin khi chưa đọc`); bang(conLai.map((u) => tin(u).length), conLai.map(() => 1), `${nhan}: Admin còn lại, sau khi sửa`);
+        bang(tinViec(moi, id).length, 1, `${nhan}: người mới không thêm tin khi chưa đọc`); bang(conLai.map((u) => tin(u).length), conLai.map(() => (tuyen === 'doi_gv' ? 2 : 1)), `${nhan}: Admin còn lại, sau khi sửa`);   // Đợt 92: đổi thêm môn khác là lần khác, tin riêng
         bang(all(`SELECT 1 FROM tasks WHERE title LIKE 'Admin nhận thông tin%' AND parent_task_id = (SELECT parent_task_id FROM tasks WHERE id = ?)`, id).length, 1, `${nhan}: không việc thứ hai`);
         if (l.tienTrinh) assert((await goi(moi, l.tienTrinh())).buoc.length >= 3, `${nhan}: đọc tiến trình`);
       });

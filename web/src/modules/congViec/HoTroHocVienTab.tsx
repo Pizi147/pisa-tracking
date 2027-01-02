@@ -747,13 +747,15 @@ export function HoTroHocVienTab() {
   const chaNgoai = (id: number): WorkItem | null => chon && chon.studentId !== null ? {
     ...chon, key: `sos_cha:${id}`, group: 'phoi_hop_sos', attemptId: id, tieuDe: `SOS · ${chon.studentName}`, due: null, con: undefined, viecId: undefined, mine: false, ownerId: null, owner: null,   // ownerId null: không rơi vào tóm tắt "theo dõi việc người khác" — quyền do máy chủ (coTheSua)
   } : null;
+  /* So với việc đang mở LÚC BẤM: Hoàn tác ở thông báo gọi hàm của lần vẽ trước (N639). */
+  const moiNhat = useRef({ viec, dong }); moiNhat.current = { viec, dong };
   const moBuoc = (v: { loai: string; id: number; khoa?: string | null }, em?: EmTuyen) => {
     const x = v.loai === 'sos_cha' ? phang(dsGoc).find((y) => y.key === `sos_cha:${v.id}`) ?? chaNgoai(v.id)   // N91: việc chính "SOS · {HV}" (khoá = lượt)
       : phang(dsGoc).find((y) => khopBuoc(v, y) && lamTaiCho(y));
     const moX = (w: WorkItem) => boChuRoi(() => { if (!phang(dsGoc).some((y) => y.key === w.key)) ngoai.current.set(w.key, w); mo(w); });
-    if (x) return x.key !== viec ? () => moX(x) : null;
+    if (x) return x.key !== moiNhat.current.viec ? () => moX(x) : null;
     /* KC-3 (N126 ①): việc của bước không trong danh sách người xem (đã xong · người khác · ngoài phạm vi lọc) → dòng tối thiểu từ bước, CÙNG panel; quyền máy chủ. */
-    return moBuocChung(v, em ?? null, (w) => { if (w.key !== viec) moX(w); }, (chu) => toast.push('error', chu));
+    return moBuocChung(v, em ?? null, (w) => { if (w.key !== moiNhat.current.viec) moX(w); }, (chu) => toast.push('error', chu));
   };
   /* NHẸ HƠN PR-2a ([XM-C] đề xuất): Admin bấm dòng Nhập điểm → panel lớp (em · thiếu · người phụ trách); "Nhập điểm ›" mở lưới cũ — nhớ theo việc đang mở. */
   useEffect(() => { setHet(null); }, [viec]);
@@ -983,9 +985,8 @@ export function HoTroHocVienTab() {
   /* N226, N458: "+ Task" › "Việc tuỳ chỉnh" = panel việc NHÁP tại chỗ (cột phải, như mọi panel việc). Mở việc khác → panel nháp nhường chỗ (đã hỏi "Bỏ chữ đang gõ?" ở `boChuRoi`). */
   useEffect(() => { if (chon || theId || theoChon) setGiaoViec(false); }, [chon?.key, theId, theoChon]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* PR-03 (K3-21): giao xong → mở việc vừa giao bằng `?viec=mgmt:<id>` (dòng tối thiểu, panel đọc bản máy chủ vừa trả — 0 GET); Hoàn tác (toast của panel nháp
-     đã đóng) đóng luôn panel việc đó. `moiNhat` = `viec` / `dong` của lần vẽ mới nhất cho callback chạy sau. */
+     đã đóng) đóng luôn panel việc đó. `moiNhat` (trên) = `viec` / `dong` của lần vẽ mới nhất cho callback chạy sau. */
   const vuaGiao = useRef<string | null>(null);
-  const moiNhat = useRef({ viec, dong }); moiNhat.current = { viec, dong };
   const moViecVuaGiao = (id: number, ten: string) => {
     const w = viecCuaBuoc<WorkItem>({ loai: 'mgmt', id, ten }, { em: null, lop: { id: null, code: null } });
     if (!w) return;

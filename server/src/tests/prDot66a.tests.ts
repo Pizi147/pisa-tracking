@@ -169,7 +169,7 @@ export async function runPrDot66aTests(t: any) {
       ve.hoanTacVeLoTrinhCu(Q(), x.cy, r0.dao); xoaNho(); bang(chup(), truoc, 'Hoàn tác: tin gộp đủ HV như trước');
     });
   });
-  await checkAsync('66a-7 · Đổi tuần hẹn: việc chính theo hạn mới như việc con, hạn sửa tay thì giữ; tin chưa đọc của BPXL ghi tuần mới, kể cả tin gộp nhiều HV', async () => {
+  await checkAsync('66a-7 · Đổi tuần hẹn: việc chính theo hạn mới như việc con, hạn sửa tay thì giữ; tin chưa đọc của BPXL ghi tuần mới, đúng tin của HV đó', async () => {
     const A = lop(), B = lop(), x = emThi(A.id);
     await vaoNgay(T6, async () => {
       sang(x, B); const h1 = khung(x.sid).han;
@@ -186,8 +186,8 @@ export async function runPrDot66aTests(t: any) {
     const C = lop(), D = lop(), y = emThi(C.id), z = emThi(C.id);
     await vaoNgay(T6, async () => {
       sang(y, D); sang(z, D); sang(y, D, { batDau: BON, sua: true });
-      const [g] = all(`SELECT body FROM notifications WHERE user_id = ? AND kind = 'cl_luot'`, D.bpxl), dong = JSON.parse(g.body).ds as any[], cua = (e: Em) => Object.values(dong.find((q) => q.sid === e.sid).tin).join();
-      assert(cua(y).includes(W(BON)) && cua(z).includes(W(BA)), g.body);
+      const cua = (e: Em) => { const ds = ve1(e, { u: D.bpxl, dau: 'Việc mới · Nhận thông tin' }); bang(ds.length, 1, 'mỗi lần chuyển một tin (N629)'); return ds[0].body as string; };
+      assert(cua(y).includes(W(BON)) && cua(z).includes(W(BA)), `${cua(y)} / ${cua(z)}`);
     });
   });
   const dungChinh = (id: number, b: any, u = HEAD) => { xoaNho(); voiXacNhan(() => mgmt.updateMgmtTask(loadPrincipal(u), id, b)); xoaNho(); };

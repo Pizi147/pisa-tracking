@@ -111,11 +111,13 @@ export async function runPrN273dTests(t: { check: any; assert: any; conn: any; P
     const cu = viecGv('Việc c16 quá hạn lâu');
     conn.prepare('UPDATE tasks SET due_date = ? WHERE id = ?').run(addDays(TODAY, -1), id);
     conn.prepare('UPDATE tasks SET due_date = ? WHERE id = ?').run(addDays(TODAY, -6), cu);
-    const tin = (tid: number) => conn.prepare(`SELECT user_id u, title, created_at c FROM notifications WHERE dedup_key LIKE ? ORDER BY user_id`).all(`qua-han-vh:${tid}:%`) as any[];
+    const tin = (tid: number) => conn.prepare(`SELECT user_id u, title, body b, created_at c FROM notifications WHERE dedup_key LIKE ? ORDER BY user_id`).all(`qua-han-vh:${tid}:%`) as any[];
     mt.baoQuaHanViecTay(TODAY);
     const a = tin(id);
     assert(a.some((n) => n.u === P.coreTeacher.userId) && a.some((n) => n.u === P.mbManager.userId), `người nhận + người giao: ${JSON.stringify(a)}`);
     assert(new Set(a.map((n) => n.u)).size === a.length, 'một người một tin');
+    /* N631: người giao, người theo dõi biết ai giữ việc; người nhận thì không cần. */
+    assert(a.every((n) => n.b.includes(`Phụ trách: ${P.coreTeacher.fullName} · `) === (n.u !== P.coreTeacher.userId)), `ai giữ việc: ${JSON.stringify(a)}`);
     /* N273 c3: người theo dõi cũng nhận "quá hạn" */
     const td = viecGv('Việc c16 quá hạn có người theo dõi');
     conn.prepare(`INSERT OR IGNORE INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('van_hanh', ?, ?, 'tay', ?, ?)`).run(td, P.w1Teacher.userId, P.mbManager.userId, TODAY);

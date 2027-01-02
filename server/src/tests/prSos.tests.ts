@@ -180,7 +180,7 @@ export async function runPrSosTests(t: YThucTestKit) {
     assert(!keys.includes(`action:${iv.id}`) && !keys.includes(`review:${iv.id}`), 'PA chờ xác nhận sinh việc Ghi kết quả');
   });
   /* OV-12c (chủ SP 14/10): BỎ chuông "Xác nhận nguyên nhân" cho Case MT — việc Xác nhận PA ở Công việc; GVCN vẫn nhận "SOS n · {tên}". */
-  check('SOS (3) · Thông báo (OV-12c): Case MT KHÔNG có chuông "Xác nhận nguyên nhân"; GVCN "SOS 3 · {tên}"; GV W1 không nhận gì', () => {
+  check('SOS (3) · Thông báo (OV-12c): Case MT KHÔNG có chuông "Xác nhận nguyên nhân"; GVCN "SOS 3 · {tên}"; GV W1 không nhận tin SOS, chỉ tin việc Case của mình', () => {
     const { st, a } = mt1Sos3('T3b');
     const c = caseOf(st.id, 'listening');
     /* Mức SOS trong tên là mức LÚC Case ra đời (nhập L trước → SOS 1); Speaking nhập sau cùng → SOS 3. */
@@ -190,10 +190,10 @@ export async function runPrSosTests(t: YThucTestKit) {
     const nS = all(`SELECT * FROM notifications WHERE entity_type = 'sos_case' AND entity_id = ?`, caseOf(st.id, 'speaking').id);
     assert(nS.length === 0, JSON.stringify(nS));
     /* GVCN nhận một thông báo mỗi lần mức SOS của lượt lên (khoá theo mức, có sẵn) — chỉ GVCN. */
-    const nA = all(`SELECT * FROM notifications WHERE entity_type = 'assessment_attempt' AND entity_id = ? ORDER BY id`, a.id);
+    const nA = all(`SELECT * FROM notifications WHERE entity_type = 'assessment_attempt' AND entity_id = ? AND dedup_key NOT GLOB 'case-mt:*' ORDER BY id`, a.id);   // Đợt 92: tin việc Case cũng gắn lượt
     assert(nA.length >= 1 && nA.every((n: any) => n.user_id === gvcn()) && nA[nA.length - 1].title === `SOS 3 · ${st.name}`, JSON.stringify(nA));
     const w1 = P.w1Teacher.userId;
-    const cuaW1 = all(`SELECT n.id FROM notifications n WHERE n.user_id = ? AND ((n.entity_type = 'assessment_attempt' AND n.entity_id = ?)
+    const cuaW1 = all(`SELECT n.id FROM notifications n WHERE n.user_id = ? AND n.dedup_key NOT GLOB 'case-mt:*' AND ((n.entity_type = 'assessment_attempt' AND n.entity_id = ?)
       OR (n.entity_type = 'sos_case' AND n.entity_id IN (SELECT id FROM sos_cases WHERE student_id = ?)))`, w1, a.id, st.id);
     assert(w1 !== gvcn() && cuaW1.length === 0, `GV W1 nhận ${cuaW1.length}`);
   });

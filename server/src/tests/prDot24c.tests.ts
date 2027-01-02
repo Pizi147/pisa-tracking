@@ -149,7 +149,7 @@ export async function runPrDot24cTests(t: { check: any; checkAsync: any; assert:
   const TEN = { doi_gv: 'Nhận thông tin · Đổi GV', chuyen_lop: 'Nhận thông tin · Chuyển lớp' };
   const { boDongLuot }: any = await import('../classes/tinLuotChuyen.ts');
   /** Dòng chuông của một tin: phần đầu + phần việc. */
-  const dong = (n: any) => { const c = dm.cauDong(dm.gopTin([{ id: 1, read_at: null, danh_dau: 0, created_at: NOW, body: null, ...n }], true)[0], TODAY, '09:00'); return `${c.dau.map((x: any) => x.chu).join('')} | ${c.viec} | ${c.duoi.map((x: any) => x.chu).join(' · ')}`; };
+  const dong = (n: any) => { const c = dm.cauDong(dm.dongTinChuong([{ id: 1, read_at: null, danh_dau: 0, created_at: NOW, body: null, ...n }])[0], TODAY, '09:00'); return `${c.dau.map((x: any) => x.chu).join('')} | ${c.duoi.map((x: any) => x.chu).join(' · ')}`; };
 
   check('D24c-8a · Đổi GV: hộp Lưu phân công, chuông "Việc mới", tên việc trong chuông giao tay = tên ở Công việc', thu(() => {
     const MOI = `CASE WHEN phu_trach_id IS NULL THEN nguoi_luat ELSE phu_trach_id END`;
@@ -163,7 +163,7 @@ export async function runPrDot24cTests(t: { check: any; checkAsync: any; assert:
     const v = get(`SELECT id, ${MOI} AS u FROM viec_nhan_tin WHERE id > ?`, m), ma = get('SELECT code FROM classes WHERE id = ?', l).code;
     const n = get(`SELECT * FROM notifications WHERE dedup_key = ? AND user_id = ?`, `doi-gv:${r.lo}`, v.u);
     assert(n.title === `Việc mới · ${TEN.doi_gv} · ${ma}` && !n.body, `chuông: ${JSON.stringify(n)}`);
-    assert(dong(n).startsWith(`Việc mới | ${TEN.doi_gv}`), `câu: ${dong(n)}`);
+    assert(dong(n) === `Việc mới Nhận thông tin | ${ma} · Đổi GV`, `câu: ${dong(n)}`);
     assert(xemGiaoViec(P.admin, 'nhan_tin', v.id).tieuDe === `${TEN.doi_gv} · ${ma}`, xemGiaoViec(P.admin, 'nhan_tin', v.id).tieuDe); xoaNho();
     const it = myWork(p(v.u)).items.find((x: any) => x.key === `nhan_tin:${v.id}`);
     assert(it && dm.chuTenViec(dm.tenViecDu(it)) === TEN.doi_gv && it.tieuDe === `${TEN.doi_gv} · ${ma}`, `Công việc: ${JSON.stringify([it?.contextLabel, it?.tieuDe])}`);
@@ -179,14 +179,14 @@ export async function runPrDot24cTests(t: { check: any; checkAsync: any; assert:
   check('D24c-8c · Tin cũ "Nhận thông tin…" đã gửi vẫn đọc được, không viết lại; tin mới cùng loại ra cùng kiểu câu', () => {
     const viec = { nhom: 'viec', loai: 'viec_moi', cua_ban: 1, kind: 'giao_viec', student_id: null, ten_hv: null, lop: null };
     const HV = { student_id: 1, ten_hv: 'Thử D24C' };
-    assert(dong({ ...viec, title: 'Việc mới · Nhận thông tin · MB FT 01', body: 'Đổi GV' }) === 'Việc mới | Nhận thông tin · MB FT 01 | ', dong({ ...viec, title: 'Việc mới · Nhận thông tin · MB FT 01', body: 'Đổi GV' }));
-    assert(dong({ ...viec, title: `Việc mới · ${TEN.doi_gv} · MB FT 01` }) === `Việc mới | ${TEN.doi_gv} · MB FT 01 | `, dong({ ...viec, title: `Việc mới · ${TEN.doi_gv} · MB FT 01` }));
-    assert(dong({ ...viec, ...HV, title: 'Việc mới · Nhận thông tin · Thử D24C' }) === 'Việc mới | Nhận thông tin · Thử D24C | ', 'cũ, một HV');
-    assert(dong({ ...viec, ...HV, title: 'Việc mới · Chuyển lớp · Thử D24C' }) === 'Việc mới | Chuyển lớp · Thử D24C | ', 'mới, một HV');
+    assert(dong({ ...viec, title: 'Việc mới · Nhận thông tin · MB FT 01', body: 'Đổi GV' }) === 'Việc mới Nhận thông tin | MB FT 01 · Đổi GV', dong({ ...viec, title: 'Việc mới · Nhận thông tin · MB FT 01', body: 'Đổi GV' }));
+    assert(dong({ ...viec, title: `Việc mới · ${TEN.doi_gv} · MB FT 01` }) === 'Việc mới Nhận thông tin | MB FT 01 · Đổi GV', dong({ ...viec, title: `Việc mới · ${TEN.doi_gv} · MB FT 01` }));
+    assert(dong({ ...viec, ...HV, title: 'Việc mới · Nhận thông tin · Thử D24C' }) === 'Việc mới Nhận thông tin của Thử D24C | ', 'cũ, một HV');
+    assert(dong({ ...viec, ...HV, title: 'Việc mới · Chuyển lớp · Thử D24C' }) === 'Việc mới Chuyển lớp của Thử D24C | ', 'mới, một HV');
     for (const ten of ['Nhận thông tin', 'Chuyển lớp', TEN.chuyen_lop]) {
       const n = { ...viec, loai: 'chuyen_luot', kind: 'cl_luot' }, d = (sid: number) => ({ sid, hv: `HV ${sid}`, luc: NOW, tin: { [`cl-nt:1:${sid}`]: 'vào MB FT 01' } });
-      assert(dong({ ...n, title: `${ten} · 2 HV`, body: JSON.stringify({ ds: [d(1), d(2)] }) }).startsWith(`Việc mới | ${ten} · 2 HV`), dong({ ...n, title: `${ten} · 2 HV`, body: JSON.stringify({ ds: [d(1), d(2)] }) }));
-      assert(dong({ ...n, title: `${ten} · HV 1`, body: JSON.stringify({ ds: [d(1)] }) }) === `Việc mới | ${ten} · HV 1 | vào MB FT 01`, `${ten}, lượt một HV`);
+      assert(dong({ ...n, title: `${ten} · 2 HV`, body: JSON.stringify({ ds: [d(1), d(2)] }) }).startsWith(`Việc mới ${ten.split(' · ')[0]} của HV 1, HV 2 | `), dong({ ...n, title: `${ten} · 2 HV`, body: JSON.stringify({ ds: [d(1), d(2)] }) }));
+      assert(dong({ ...n, title: `${ten} · HV 1`, body: JSON.stringify({ ds: [d(1)] }) }) === `Việc mới ${ten.split(' · ')[0]} của HV 1 | ${[ten.split(' · ')[1], 'vào MB FT 01'].filter(Boolean).join(' · ')}`.replace('| vào', '| Vào'), `${ten}, lượt một HV`);
     }
   });
 
@@ -210,13 +210,13 @@ export async function runPrDot24cTests(t: { check: any; checkAsync: any; assert:
     const id = them(`INSERT INTO viec_nhan_tin (loai, class_id, branch_id, nguoi_luat, han, trang_thai, tao_luc) VALUES ('chuyen_lop',?,?,?,?,'mo',?)`, lop('MB D24C-X', true, A), MB, A, addDays(TODAY, 5), NOW); xoaNho();
     const b = them(`INSERT INTO viec_binh_luan (loai, ref_id, nguoi_id, noi_dung, tao_luc) VALUES ('nhan_tin', ?, ?, ?, ?)`, id, A, chu, NOW);
     bl.datCamXuc(P.admin, b, 'thich', true);
-    const tim = (ds: any[]) => { const n = ds.find((x) => x.dedup_key === `bl:cx:${b}`); return n && dm.cauDong(dm.gopTin([n], true)[0], TODAY, '09:00'); };
+    const tim = (ds: any[]) => { const n = ds.find((x) => x.dedup_key === `bl:cx:${b}:${P.admin.userId}`); return n && dm.cauDong(dm.dongTinChuong([n])[0], TODAY, '09:00'); };
     return { b, tin: () => { xoaNho(); return tim(tb.thongBaoCua(A)); } };
   };
 
   check('D24c-10a · Tin cảm xúc có chữ đầu bình luận: một dòng, bỏ ký hiệu, cắt khoảng 40 chữ cái', thu(() => {
     const dai = cxMoi('**PH nghe máy** sau 20:00\n- gọi số thứ hai nếu không được, nhắn tin trước khi gọi').tin();
-    assert(dai && dai.dau.map((x: any) => x.chu).join('') === `${P.admin.fullName} thả cảm xúc`, JSON.stringify(dai));
+    assert(dai && dai.dau.map((x: any) => x.chu).join('') === `${dm.tenGon(P.admin.fullName)} thả ❤️ vào bình luận của bạn`, JSON.stringify(dai));
     assert(dai.loiNhan === 'PH nghe máy sau 20:00 · gọi số thứ hai n…', `dài: ${dai.loiNhan}`);
   }));
   check('D24c-10b · Bình luận ngắn giữ nguyên; chỉ có tệp đính kèm thì câu như cũ', thu(() => {
@@ -225,12 +225,12 @@ export async function runPrDot24cTests(t: { check: any; checkAsync: any; assert:
     assert(cxMoi('').tin().loiNhan === null, 'chỉ có tệp');
   }));
   check('D24c-10c · Sửa bình luận: tin hiện chữ mới, không lộ chữ cũ (kể cả tin gửi trước bản này), không sáng lại; xoá: mất tin; Hoàn tác: chữ hiện nay', thu(() => {
-    const { b, tin } = cxMoi('Chữ cũ cần giấu'), luu = () => get('SELECT read_at, created_at FROM notifications WHERE dedup_key = ?', `bl:cx:${b}`);
-    conn.prepare("UPDATE notifications SET read_at = '2026-12-01', body = 'Chữ cũ cần giấu' WHERE dedup_key = ?").run(`bl:cx:${b}`);
+    const { b, tin } = cxMoi('Chữ cũ cần giấu'), luu = () => get('SELECT read_at, created_at FROM notifications WHERE dedup_key = ?', `bl:cx:${b}:${P.admin.userId}`);
+    conn.prepare("UPDATE notifications SET read_at = '2026-12-01', body = 'Chữ cũ cần giấu' WHERE dedup_key = ?").run(`bl:cx:${b}:${P.admin.userId}`);
     const truoc = JSON.stringify(luu());
     bl.suaBinhLuan(p(A), b, { noiDung: 'Chữ mới' }); xoaNho();
     assert(tin().loiNhan === 'Chữ mới' && JSON.stringify(luu()) === truoc, `${tin().loiNhan} ${JSON.stringify(luu())}`);
-    assert(!JSON.stringify(tb.thongBaoCua(A).find((x: any) => x.dedup_key === `bl:cx:${b}`)).includes('Chữ cũ'), 'dữ liệu gửi xuống web còn chữ cũ');
+    assert(!JSON.stringify(tb.thongBaoCua(A).find((x: any) => x.dedup_key === `bl:cx:${b}:${P.admin.userId}`)).includes('Chữ cũ'), 'dữ liệu gửi xuống web còn chữ cũ');
     bl.xoaBinhLuan(p(A), b, true); assert(!tin(), 'xoá thì mất tin');
     bl.xoaBinhLuan(p(A), b, false); assert(tin().loiNhan === 'Chữ mới', 'Hoàn tác');
   }));

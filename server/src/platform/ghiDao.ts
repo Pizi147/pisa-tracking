@@ -249,6 +249,9 @@ const chenLaiDuoc = (m: Muc, i: number, nay: Dong | undefined) => !nay || (ID_TU
 /** Đợt 25b (Q8): tin thao tác này gửi mà sau đó đã gỡ hoặc gộp vào tin của lượt sau — không chặn Hoàn tác; dòng của nó trong tin gộp gỡ theo khoá. */
 const tinDaGo = (m: Muc, s: Dong, nay: Dong | undefined) => m.k === 'tao' && m.bang === 'notifications' && nay?.dedup_key !== s.dedup_key;
 
+/** N629: tin "HV vắng" đã đổi tiếp (HV vắng thêm, bớt một kỹ năng) thì không chặn Hoàn tác, để nguyên dòng đó: nơi gọi tính lại từ dấu vắng (`capNhatTinVang`). */
+const tinTuTinh = (m: Muc, s: Dong, nay: Dong | undefined) => m.bang === 'notifications' && /^vang_lop:/.test(String(s.dedup_key)) && !giongNhau(boQua(m.bang, nay), boQua(m.bang, s)!);
+
 /** Bảng việc / Case → loại của nó ở bình luận, kết quả, mô tả và ở tệp. Không tính tệp vi phạm, lần xử lý: web tải tệp lên ngay sau khi lưu, chính là tệp của thao tác. */
 const LOAI_CHU: Readonly<Record<string, readonly string[]>> = { tasks: ['van_hanh', 'task'], sos_cases: ['case', 'sos_case'], case_interventions: ['case_intervention'],
   assessment_attempts: ['sos', 'gv_sos'], sos_coordination_actions: ['phoi_hop', 'gv_phoi_hop', 'sos_coordination_action'] };
@@ -282,11 +285,12 @@ export const cauDaoLai = (conn: any, g: BanGhiDao): (() => unknown)[] => {
 export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
   if (g.dao_luc) throw conflict('Thao tác này đã được hoàn tác.');
   const muc = docMuc(g);
-  const tao = rowidTao(muc), tinMat = new Map<unknown, string>();
+  const tao = rowidTao(muc), tinMat = new Map<unknown, string>(), deYen = new Set<unknown>();
   for (const m of muc) {
     const co = docTheoRowid(conn, m.bang, m.sau.map((s) => s.__r));
     for (const [i, s] of m.sau.entries()) {
       if (m.k === 'xoa') { if (!chenLaiDuoc(m, i, co.get(s.__r)) && !tao.has(`${m.bang}:${s.__r}`)) throw KHAC(m.bang, dongDu(m, i)); continue; }   // dòng đã xoá: rowid phải còn trống
+      if (tinTuTinh(m, s, co.get(s.__r))) { deYen.add(s.__r); continue; }
       if (s.__mat) throw KHAC(m.bang, dongDu(m, i));   // dòng đã mất ngay lúc chốt (không đảo được)
       if (tinDaGo(m, s, co.get(s.__r))) { tinMat.set(s.__r, String(s.dedup_key)); continue; }
       if (!giongNhau(boQua(m.bang, co.get(s.__r)), boQua(m.bang, s)!)) throw KHAC(m.bang, dongDu(m, i));
@@ -297,7 +301,7 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
   const tinNhan = tinNhanCaseCua(muc.flatMap((m) => (m.k === 'tao' && m.bang === 'viec_han_lan' ? m.sau.filter((s) => s.loai === 'chuyen_lop:moc').map((s) => s.viec_id as number) : [])));
   for (const m of [...muc].reverse()) {
     if (m.k === 'tao') {
-      const them = m.bang === 'notifications' ? m.truoc.filter((d) => !tinMat.has(d.__r)) : m.truoc;
+      const them = m.bang === 'notifications' ? m.truoc.filter((d) => !tinMat.has(d.__r) && !deYen.has(d.__r)) : m.truoc;
       for (let i = 0; i < them.length; i += 500) {
         const lo = them.slice(i, i + 500).map((d) => d.__r);
         conn.prepare(`DELETE FROM ${m.bang} WHERE rowid IN (${lo.map(() => '?').join(',')})`).run(...lo);
@@ -319,7 +323,7 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
       continue;
     }
     /* Đợt 50b-2: sửa chương trình đổi hàng nghìn dòng lịch → trả theo lô 500 dòng một câu. Vài dòng thì từng dòng như trước; bước SOS cần đúng thứ tự, PA có phần điền thêm. */
-    const sauCua = new Map(m.sau.map((s) => [s.__r, s])), doi = m.truoc.filter((d) => JSON.stringify(d) !== JSON.stringify(sauCua.get(d.__r)));
+    const sauCua = new Map(m.sau.map((s) => [s.__r, s])), bo = (d: Dong) => m.bang === 'notifications' && deYen.has(d.__r), doi = m.truoc.filter((d) => !bo(d) && JSON.stringify(d) !== JSON.stringify(sauCua.get(d.__r)));
     if (doi.length > 3 && !['sos_coordination_actions', 'case_interventions'].includes(m.bang)) {
       const cot = Object.keys(doi[0]).filter((c) => doi.some((d) => d[c] !== sauCua.get(d.__r)?.[c]));   // chỉ cột đã đổi: ghi lại cả `id` thì SQLite quét mọi bảng trỏ tới
       for (let i = 0; i < doi.length; i += 500) {
@@ -334,7 +338,7 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
     const cho = (d: Dong) => Number(m.bang === 'sos_coordination_actions' && d.status === 'pending');
     for (const [i, d] of [...m.truoc.entries()].sort((x, y) => cho(y[1]) - cho(x[1]))) {
       /* Dòng thao tác không đổi (chụp rộng) — hiện tại đã đúng "sau" = "trước", khỏi ghi. */
-      if (JSON.stringify(d) === JSON.stringify(m.sau[i])) continue;
+      if (bo(d) || JSON.stringify(d) === JSON.stringify(m.sau[i])) continue;
       const cot = Object.keys(d).filter((c) => c !== '__r');
       if (!conn.prepare(`UPDATE ${m.bang} SET ${cot.map((c) => `${c} = ?`).join(', ')} WHERE rowid = ?`).run(...cot.map((c) => d[c]), d.__r).changes) {
         throw KHAC(m.bang, d);
@@ -362,7 +366,7 @@ export function daoDuocLuot(ds: readonly BanGhiDao[]): boolean {
     const tao = rowidTao(muc);
     const du = muc.every((m) => {
       const co = nay.get(m.bang)!;
-      return m.sau.every((s, i) => m.k === 'xoa' ? chenLaiDuoc(m, i, co.get(s.__r)) || tao.has(`${m.bang}:${s.__r}`) : !s.__mat && (tinDaGo(m, s, co.get(s.__r)) || giongNhau(boQua(m.bang, co.get(s.__r)), boQua(m.bang, s)!)));
+      return m.sau.every((s, i) => m.k === 'xoa' ? chenLaiDuoc(m, i, co.get(s.__r)) || tao.has(`${m.bang}:${s.__r}`) : tinTuTinh(m, s, co.get(s.__r)) || !s.__mat && (tinDaGo(m, s, co.get(s.__r)) || giongNhau(boQua(m.bang, co.get(s.__r)), boQua(m.bang, s)!)));
     });
     for (const m of muc) if (m.k === 'tao') for (const d of m.truoc) nay.get(m.bang)?.delete(d.__r);
     for (const m of muc) if (m.k !== 'tao') for (const d of m.truoc) nay.get(m.bang)?.set(d.__r, d);

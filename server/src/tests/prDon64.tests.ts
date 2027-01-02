@@ -59,7 +59,7 @@ export async function runPrDon64Tests(t: { check: any; assert: any; conn: any; P
     const giao = conn.prepare(`SELECT title, body, dedup_key k FROM notifications WHERE user_id = ? AND dedup_key LIKE ?`).all(P.mbManager.userId, `qua-han-vh:%`) as any[];
     const gop = giao.filter((n) => n.k === `qua-han-vh:${id}:con:${addDays(TODAY, -1)}`);
     assert(gop.length === 1 && !giao.some((n) => n.k.startsWith(`qua-han-vh:${c1}:`) || n.k.startsWith(`qua-han-vh:${c2}:`)), `người giao một tin gộp: ${JSON.stringify(giao)}`);
-    assert(gop[0].title.includes('Don64 Quá hạn chính') && gop[0].body.includes('Con quá hạn 1') && gop[0].body.includes('Con quá hạn 2'), `chữ tin gộp: ${JSON.stringify(gop[0])}`);
+    assert(gop[0].title.includes('Don64 Quá hạn chính') && gop[0].body.includes('Con quá hạn 1') && gop[0].body.includes('Con quá hạn 2') && gop[0].body.startsWith(`Phụ trách: ${P.w1Teacher.fullName} · Việc con: `), `chữ tin gộp: ${JSON.stringify(gop[0])}`);
     const nhan = conn.prepare(`SELECT dedup_key k FROM notifications WHERE user_id = ? AND dedup_key LIKE ?`).all(P.w1Teacher.userId, `qua-han-vh:%`) as any[];
     assert(nhan.some((n) => n.k.startsWith(`qua-han-vh:${c1}:`)) && nhan.some((n) => n.k.startsWith(`qua-han-vh:${c2}:`)), `người nhận việc con tin riêng: ${JSON.stringify(nhan)}`);
     mt.baoQuaHanViecTay(TODAY);

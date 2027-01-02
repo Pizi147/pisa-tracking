@@ -4,6 +4,7 @@ import type { Dich } from '../en.ts';
 export const EN_N235 = {
   'Thiếu lựa chọn đánh dấu (co: true / false).': 'Missing bookmark choice (co: true / false).',
   'Tab thông báo không hợp lệ.': 'Invalid notification tab.',
+  'Mốc thông báo không hợp lệ.': 'Invalid notification marker.',
   'Loại thông báo': 'Notification type',
   'Đã đánh dấu': 'Bookmarked',
   'Đánh dấu': 'Bookmark',

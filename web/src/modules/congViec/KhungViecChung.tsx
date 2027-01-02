@@ -147,6 +147,7 @@ export function ThanViec({ gv, hangMoi, tuyen, khongTuyen, khongTen = khongTuyen
   if (!g) return null;
   const doi = () => { gv.reload(); onDoi?.(); };
   const cases = khongTuyen ? null : tuyen?.cha?.cases ?? g.tuyen?.cha?.cases ?? null;
+  const xoa = khongTuyen ? undefined : (tuyen?.cha ?? g.tuyen?.cha)?.caseXoa;
   const laToi = dang ?? (chaLoai ? () => false : laBuocCua(g, mon));
   /* Đợt 42e: bước vừa chạy do người xem vừa làm ở khung này (GVCN trả lời xong, mở tuyến SOS, xác nhận một bước…) → ở lại khung, hàng đầu ghi đã giao ai, Tuyến tô các bước đó. */
   const sinh = (t1?.buoc ?? []).filter((b) => moi.has(b.khoa) && !laToi(b)).map((b): ViecSinh => ({ loai: b.viec!.loai, id: b.viec!.id, ten: b.ten.replace(/ · Phối hợp SOS.*$/, ''), nguoi: b.nguoi, laToi: b.laToi, han: b.han, gio: b.gio, xem: b.viec!.xem, em: t1!.em }));
@@ -156,7 +157,7 @@ export function ThanViec({ gv, hangMoi, tuyen, khongTuyen, khongTen = khongTuyen
     {!khongTen && chaLoai !== 'sos' && (g.coTheSuaTen || g.tenRieng) && <OTenMay g={g} dat={gv.dat} reload={gv.reload} />}
     {lanXong && <div className="-mt-4 pb-4"><HangHoanThanh xong={ngayTheoGioVN(lanXong.luc)} nguoi={lanXong.nguoi} /></div>}
     {(sinh.length > 0 || hangMoi) && <HangVuaSinh m={{ ...hangMoi, ds: sinh }} />}<KhoiGiaoViec {...o} {...(chon && { sauMoTa: chon })} g={g} dat={gv.dat} reload={doi}
-    casePa={chaLoai !== 'sos' && !!cases?.length && <KhoiCasePa cases={cases} nhanLuot={null} gapSan />}
+    casePa={chaLoai !== 'sos' && !!(cases?.length || xoa?.length) && <KhoiCasePa cases={cases ?? []} xoa={xoa} nhanLuot={null} gapSan />}
     tuyen={chon ? null : khongTuyen ? !!g.viecCon?.length && <TuyenCuaViec g={g} mon={mon} /> : tuyen ? <TuyenViec g={g} tuyen={tuyen} anCha anDaiBo={!!o.sauDau} dang={laToi} /> : <TuyenCuaViec g={g} mon={mon} />}
     viecCon={<MucViecCon g={g} onDoi={doi} chaLoai={chaLoai} gan={gan} coTuyen uuTien={tuyen?.nguoiIds} />}
     binhLuan={bl === undefined ? <BinhLuanViec loai={chaLoai ?? g.loai} id={g.id} /> : bl && <BinhLuanViec loai={bl.loai} id={bl.id} />}

@@ -84,7 +84,7 @@ async function than(t: any) {
   /** Chuông thật của một người: câu trên từng dòng, và số chưa đọc. */
   const chuong = async (goi: Goi, u: number, gop = false) => {
     const ds = (await goi(u, '/notifications')) as any, tins = (Array.isArray(ds) ? ds : ds.items ?? ds.ds) as any[];
-    return { tins, cau: d.gopTin(tins, gop).map((x: any) => { const c = d.cauDong(x, T6, '08:00'); return [c.dau.map((k: any) => k.chu).join(''), ...c.duoi.map((k: any) => k.chu)].join(' | '); }) as string[], so: tb.tinChuaDoc(u).n as number };
+    return { tins, cau: d.dongTinChuong(tins).map((x: any) => { const c = d.cauDong(x, T6, '08:00'); return [c.dau.map((k: any) => k.chu).join(''), ...c.duoi.map((k: any) => k.chu)].join(' | '); }) as string[], so: tb.tinChuaDoc(u).n as number };
   };
   const LTM = { chon: 'lo_trinh_moi', route: 'LT2', batDau: BA, mucTieu: '7', thiTiep: '2027-09', monDangKy: ['listening', 'reading'], taoViec: true };
   const HT = { chon: 'hoc_tiep', batDau: BA, mucTieu: '7', thiTiep: '2027-09', taoViec: true };
@@ -125,7 +125,7 @@ async function than(t: any) {
       chon(y.cy, { ...HT, lopMoiId: C.id });
       bang([gv(x.sid), gv(y.sid)], [[], []]);
       for (const L of [B, C]) bang(sap(L.gvcn).map((r) => [r.title, r.body]), [[`Sắp nhận 1 HV vào lớp ${L.ma}`, `Từ ${A.ma} · vào lớp từ ${W(BA)}`]]);
-      bang(tin(x.sid, A.gvbm).map((r: any) => r.title.split(' · ')[0]), ['Bàn giao'], 'GV lớp cũ như cũ');
+      bang(tin(x.sid, A.gvbm).map((r: any) => r.title.split(' · ')[0]), ['Việc mới'], 'GV lớp cũ như cũ');
     });
     await toi(BA);
     bang([gv(x.sid), gv(y.sid), lopNay(x.sid), lopNay(y.sid)], [[], [], B.id, C.id]);
@@ -220,7 +220,7 @@ async function than(t: any) {
     const A = lop(), B = lop(), x = emThi(A.id), y = emThi(A.id);
     await vaoNgay(T6, async () => {
       sang(x, B); sang(y, B); bang([gon(x.sid), gon(y.sid)], [[[B.gvcn, CN(BA), B.id]], [[B.gvcn, CN(BA), B.id]]]);
-      du(sap(B.gvcn)[0].body, [x.ten, y.ten], 'tin gộp ghi đủ tên');
+      bang(sap(B.gvcn).length, 2, 'mỗi lần một tin (N629)'); du(sap(B.gvcn).map((r: any) => r.body).join(), [x.ten, y.ten], 'tin ghi tên');
       bo(x.cy); bang([mo(x.sid).length, gon(y.sid)], [0, [[B.gvcn, CN(BA), B.id]]]);
     });
   });
@@ -458,12 +458,12 @@ async function than(t: any) {
       });
     }
   });
-  await checkAsync('D65-g4 · Nhiều HV cùng Lộ trình mới sang một lớp: tin Sắp nhận ghi rõ ba HV quyết sau cùng, còn lại đếm số; số câu mỗi lần lưu không tăng theo số HV', async () => {
+  await checkAsync('D65-g4 · Nhiều HV cùng Lộ trình mới sang một lớp: mỗi lần một tin Sắp nhận của đúng HV đó (N629); số câu mỗi lần lưu không tăng theo số HV', async () => {
     const { soCauSql, chayTrongRequest }: any = await import('../platform/nguCanhRequest.ts');
     const A = lop(), B = lop(), xs = [1, 2, 3, 4, 5, 6, 7].map(() => emThi(A.id)), cau: number[] = [];
     await vaoNgay(T6, async () => { for (const x of xs) { const c0 = soCauSql(); chayTrongRequest('POST', () => bt.chonBuocTiepCoHoanTac(Q(), x.cy, { ...LTM, lopMoiId: B.id })); cau.push(soCauSql() - c0); xoaNho(); } });
-    const [n] = sap(B.gvbm);
-    assert(n.body.endsWith(' · 4 HV khác') && xs.slice(4).every((x) => n.body.includes(`${x.ten}: LT2`)) && !n.body.includes(`${xs[0].ten}: `), n.body);
+    const ds = sap(B.gvbm).map((r: any) => r.body as string);
+    assert(ds.length === 7 && xs.every((x) => ds.filter((b) => b.includes(`${x.ten}: LT2`)).length === 1), ds.join('\n'));
     assert(cau[6] - cau[4] <= 1, `số câu: ${cau}`);
   });
 }

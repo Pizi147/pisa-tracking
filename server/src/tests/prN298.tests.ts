@@ -406,21 +406,21 @@ export async function runPrN298Tests(t: any) {
 
   // ------------------------------------------------------------------ N279 ④ (mục 10) + N295 ⑪: tin "Có kết quả"
   const bao = (x: ReturnType<typeof haiNd>, ids: number[], ghiChu = 'Đã gọi PH N298') => { for (const id of ids) nhu(x.p.userId, () => bp.ghiKetQuaBaoPh(x.p, { viecIds: [id], ketQua: 'da_bao', ghiChu }, { traVe: false })); };
-  check('N279 ④ · TVV báo PH hai việc của một HV → GVCN một tin chưa đọc ghi đủ; ghi lại → vẫn một tin; kèm việc từng bị trả lại → vẫn một tin', thu(() => {
+  check('N279 ④ · TVV báo PH hai việc của một HV → GVCN mỗi lần báo một tin (N629); ghi lại → không thêm tin; kèm việc từng bị trả lại → cũng vậy', thu(() => {
     const x = haiNd(); let m = mocTin();
     bao(x, [x.v1, x.v2]);
-    assert(chuong(gvcn.userId, m).length === 1, `gộp: ${JSON.stringify(chuong(gvcn.userId, m).map((t) => t.title))}`);
+    assert(chuong(gvcn.userId, m).length === 2, `mỗi lần một tin: ${JSON.stringify(chuong(gvcn.userId, m).map((t) => t.title))}`);
     bao(x, [x.v1, x.v2], 'Đã gọi PH lần nữa');
-    assert(chuong(gvcn.userId, m).length === 1, `ghi lại: ${JSON.stringify(chuong(gvcn.userId, m).map((t) => t.title))}`);
+    assert(chuong(gvcn.userId, m).length === 2, `ghi lại: ${JSON.stringify(chuong(gvcn.userId, m).map((t) => t.title))}`);
     const y = haiNd(); y.tra(); m = mocTin();
     bao(y, [y.v1, y.v2]);
-    assert(chuong(gvcn.userId, m).length === 1, `đang chờ sửa: ${JSON.stringify(chuong(gvcn.userId, m).map((t) => t.title))}`);
+    assert(chuong(gvcn.userId, m).length === 2, `đang chờ sửa: ${JSON.stringify(chuong(gvcn.userId, m).map((t) => t.title))}`);
   }));
-  check('N279 ④ · TVV báo hai việc ở hai lần bấm → GVCN một tin ghi đủ hai việc', thu(() => {
+  check('N279 ④ · TVV báo hai việc ở hai lần bấm → GVCN hai tin (N629); mở lại việc nào thì gỡ đúng tin của việc đó', thu(() => {
     const x = haiNd(), m = mocTin();
     bao(x, [x.v1]); bao(x, [x.v2]);
     const c = chuong(gvcn.userId, m);
-    assert(c.length === 1 && c[0].title.includes('RP 1.1, RP 1.2'), JSON.stringify(c.map((t) => t.title)));
+    assert(c.length === 2 && ['RP 1.1', 'RP 1.2'].every((b) => c.filter((t) => t.title.includes(b)).length === 1), JSON.stringify(c.map((t) => t.title)));
     nhu(x.p.userId, () => bp.moLaiBaoPh(x.p, x.v1, { traVe: false }));
     const d = chuong(gvcn.userId, m);
     assert(d.length === 1 && !d[0].title.includes('RP 1.1') && d[0].title.includes('RP 1.2') && d[0].duong.endsWith(`bao_ph:${x.v2}`), `mở lại một: ${JSON.stringify(d)}`);

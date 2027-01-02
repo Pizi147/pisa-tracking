@@ -416,30 +416,30 @@ export async function runPrDot43bTests(t: { check: any; assert: any; conn: any; 
     oHan(x, B, 'tới ngày');
     assert(JSON.stringify(tinLop(B, t0)) === JSON.stringify([`Bạn nhận ${ma(X)} · W1 · 1 Case · 1 PA`]), `tin: ${JSON.stringify(tinLop(B, t0))}`);
   }));
-  /* ------------------------------------------------------------------ Việc 4 · một tin "Nhận Case · n HV" mỗi GV mỗi lớp mỗi ngày */
+  /* ------------------------------------------------------------------ Việc 4 · tin "Nhận Case · n HV", N629: mỗi lần chuyển một tin mỗi GV */
   const tinNhan = (u: number) => all(`SELECT title, body, kind, entity_type et, entity_id ei, duong, loai, cua_ban cb, hv, read_at doc, dedup_key k FROM notifications WHERE user_id = ? AND dedup_key LIKE 'nhan_case:%' AND entity_id IN (SELECT id FROM classes WHERE code LIKE 'MB 43B-%') ORDER BY id`, u);
   const docHet = () => { conn.prepare(`UPDATE notifications SET read_at = ? WHERE read_at IS NULL`).run(NOW); xoaNho(); };
   const tieuDe = (u: number) => tinNhan(u).map((t) => t.title as string);
 
-  check('43b-4a · 3 HV (4 Case) sang lớp của B lần lượt cùng ngày: B đúng một tin, đếm HV, tin đã đọc thành chưa đọc khi có HV mới; Hoàn tác thứ tự nào cũng được, số đếm lại, hết thì mất tin; HV không Case không tin', thu(() => {
+  check('43b-4a · 3 HV (4 Case) sang lớp của B lần lượt cùng ngày: mỗi lần một tin (N629), tin trước giữ nguyên, đã đọc không bật lại; Hoàn tác thứ tự nào cũng được, chỉ gỡ tin của HV đó; HV không Case không tin', thu(() => {
     const X = lop(W(A)), Y = lop(W(B)), ds = [hv(X), hv(X), hv(X)], tron = hvTron(X);
     themCase(ds[0].sid, null, 'writing1');
     const goc = chup();
     const dao = ds.map((x, i) => {
       const id = chuyen(x, Y, T1);
       const t = tinNhan(B);
-      assert(t.length === 1 && t[0].title === `Nhận Case · ${i + 1} HV` && t[0].doc === null, `HV ${i + 1}: ${JSON.stringify(t)}`);
+      assert(t.length === i + 1 && t.every((y, k) => y.title === 'Nhận Case · 1 HV' && y.hv === JSON.stringify([ds[k].sid]) && (y.doc === null) === (k === i)), `HV ${i + 1}: ${JSON.stringify(t)}`);
       docHet();
       return id;
     });
     const t = tinNhan(B)[0], tenA = get('SELECT full_name n FROM users WHERE id = ?', A).n;
-    assert(t.body === `${ma(Y)} · từ ${tenA}` && t.kind === 'case_giao' && t.et === 'class' && t.ei === Y && t.duong === `/hoc-vien/lop/${Y}` && t.loai === 'viec_moi' && t.cb === 1 && t.k === `nhan_case:${Y}:${B}:${T1}`
-      && JSON.stringify(JSON.parse(t.hv)) === JSON.stringify(ds.map((x) => x.sid)), `tin: ${JSON.stringify(t)}`);
+    assert(t.body === `${ma(Y)} · từ ${tenA}` && t.kind === 'case_giao' && t.et === 'class' && t.ei === Y && t.duong === `/hoc-vien/lop/${Y}` && t.loai === 'viec_moi' && t.cb === 1 && t.k.startsWith(`nhan_case:${Y}:${B}:${T1}:`), `tin: ${JSON.stringify(t)}`);
     const d0 = chuyen({ sid: tron }, Y, T1);
-    assert(tieuDe(B)[0] === 'Nhận Case · 3 HV' && tinNhan(B)[0].doc !== null, 'HV không Case: tin không đổi');
+    assert(tinNhan(B).length === 3 && tinNhan(B).every((y) => y.doc !== null), 'HV không Case: không thêm tin');
     lui(tron, d0);
-    lui(ds[2].sid, dao[2]); assert(tieuDe(B).join() === 'Nhận Case · 2 HV', `Hoàn tác HV cuối: ${tieuDe(B)}`);
-    lui(ds[0].sid, dao[0]); assert(tieuDe(B).join() === 'Nhận Case · 1 HV', `Hoàn tác HV đầu trước: ${tieuDe(B)}`);
+    const con = () => tinNhan(B).map((y) => JSON.parse(y.hv)[0]).join();
+    lui(ds[2].sid, dao[2]); assert(con() === [ds[0].sid, ds[1].sid].join(), `Hoàn tác HV cuối: ${tieuDe(B)}`);
+    lui(ds[0].sid, dao[0]); assert(con() === String(ds[1].sid), `Hoàn tác HV đầu trước: ${tieuDe(B)}`);
     lui(ds[1].sid, dao[1]); assert(!tinNhan(B).length, `Hoàn tác hết: ${tieuDe(B)}`);
     giongTruoc(goc, 'Hoàn tác hết', ['notifications']);
   }));

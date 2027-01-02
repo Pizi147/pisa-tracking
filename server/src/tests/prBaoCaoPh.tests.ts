@@ -453,7 +453,7 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
       'N71 · quá hạn > 7 ngày GV vẫn giữ việc');
     assert(cua(P.sTeacher, TODAY, d.addDaysIso(han, 1)).length === 0 && cua(P.sTeacher, TODAY, han).length === 1, 'ngày bật');
     /* em Tạm dừng không tính */
-    conn.prepare("UPDATE students SET status = 'paused' WHERE id = ?").run(em[em.length - 1]);
+    conn.prepare("UPDATE students SET status = 'inactive' WHERE id = ?").run(em[em.length - 1]);
     xoaNho();
     assert(cua(P.sTeacher)[0].soEm === em.length - 1, 'HV Tạm dừng không tính');
     /* /my-work: GV có dòng nhóm bao_cao_ph (hạn = hạn đợt, chưa tới hạn → normal); QL / Admin / TVV không có */
