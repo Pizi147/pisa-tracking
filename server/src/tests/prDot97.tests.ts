@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
 /**
  * Đợt 97 (N639): Nhân bản việc giao tay. `GET /mgmt-tasks/:id/nhan-ban` trả đủ bản nháp (việc chính + từng việc con), giao lại bằng đường tạo gộp sẵn có.
  * Giữ nguyên người theo dõi, người phụ trách, hạn và giờ; không chép Kết quả, bình luận, tiến độ. Mọi ca chạy trong giao dịch cuộn lại.
@@ -9,8 +12,10 @@ export async function runPrDot97Tests(t: any) {
   const accounts: any = await import('../platform/accounts.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { ROOT } = await import('../db.ts');
   console.log('\nĐợt 97 · Nhân bản việc giao tay (N639)');
 
+  const doc = (tep: string) => fs.readFileSync(path.join(ROOT, tep), 'utf8');
   const thu = (fn: () => void) => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const het = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -234,4 +239,12 @@ export async function runPrDot97Tests(t: any) {
     assert(n.con.length + n.boQua === 3 && n.boQua > 0, `còn ${n.con.length}, bỏ ${n.boQua}`);
     assert(!JSON.stringify(n).includes('Gửi thư mời') && !JSON.stringify(n).includes('Đặt phòng'), 'không lộ tên việc con');
   }));
+
+  check('D97-13 · web: gỡ ảnh, tệp có sẵn ở nháp không gọi xoá ở máy chủ; giao bản nhân bản gửi `tepTu`, không tải lại; hướng dẫn nói tới Nhân bản', () => {
+    const w = doc('web/src/modules/worklist/PanelViecNhap.tsx'), h = doc('shared/huongDan/chung.ts');
+    assert(/go: async \(r: TepO\) => setAnhSan\(/.test(w), 'gỡ ảnh: chỉ bỏ khỏi nháp');
+    assert(w.includes('tepTu: [...anhSan.map((x) => x.id), ...idTepSan(tep)]') && w.includes('tepTu: idTepSan(tepCon[c.k] ?? [])'), 'gửi id tệp của việc chính và từng việc con');
+    assert(doc('web/src/ui/TepCho.tsx').includes("m.xong || m.kind === 'san'"), 'tệp có sẵn không tải lại');
+    assert(h.includes('<b>Nhân bản</b>'), 'thẻ Giao việc');
+  });
 }

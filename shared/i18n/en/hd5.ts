@@ -8,6 +8,7 @@ export const EN_HD5 = {
   'Bấm <b>+ Task</b> để giao việc cho người khác hoặc cho mình.': 'Click <b>+ New task</b> to give a task to someone else or to yourself.',
   'Bấm <b>+ Task</b> (có menu thì chọn <b>Việc tuỳ chỉnh</b>), gõ <b>Tên việc</b>, chọn <b>Phụ trách</b> và <b>Hạn</b>.': 'Click <b>+ New task</b> (if a menu opens, pick <b>Custom task</b>), type the <b>Task name</b>, pick <b>In charge</b> and <b>Due</b>.',
   'Cần thì bật <b>Khẩn cấp</b>, chọn <b>Lặp lại</b>, thêm <b>+ Việc con</b>.': 'If needed, turn on <b>Urgent</b>, pick <b>Repeat</b>, add a <b>+ Sub-task</b>.',
+  'Giống một việc đã giao: mở việc đó, <b>⋯</b> › <b>Nhân bản</b> ra bản nháp đủ người, hạn, việc con, tệp; sửa chỗ cần rồi <b>Giao việc</b>.': 'Same as an earlier task: open it, <b>⋯</b> › <b>Duplicate</b> opens a draft with its people, due date, sub-tasks and files; change what you need, then <b>Assign task</b>.',
   'Bấm <b>Giao việc</b>.': 'Click <b>Assign task</b>.',
   'Người phụ trách thấy việc ở Công việc; bạn đổi hạn, người phụ trách ngay trong panel việc.': 'The person in charge sees it in Tasks; you change the due date or the person right in the task panel.',
   'Mở việc, sửa ngay ở ô; giao nhầm thì <b>Xoá việc</b> (có Hoàn tác).': 'Open the task and edit the field in place; assigned by mistake: <b>Delete task</b> (with Undo).',
