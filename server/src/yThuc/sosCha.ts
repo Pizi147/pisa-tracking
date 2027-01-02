@@ -183,8 +183,8 @@ export const CASE_LUOT_JSON = `json((SELECT json_group_array(json_object('id', c
       -- Đợt 11 (N331): mọi PA của Case, cũ trước mới sau — caseLuot lọc PA đang chạy / PA chờ
       'pa', json((SELECT json_group_array(json_object('loai', iv.kind, 'mt', CASE WHEN iv.kind = 'other_proposal' THEN iv.description END, 'tt', iv.status, 'cho', ${UNCONFIRMED_PRESET('iv')}, 'chay', ${PA_DE_CHON('iv')}, 'hieuLuc', iv.closed_reason IS NULL AND NOT (${UNCONFIRMED_PRESET('iv')} AND ${CHO_DOI_PA('iv')})
           AND COALESCE(iv.approval_state, 'approved') = 'approved',
-          -- N636: PA còn nợ kết quả kỳ nào (PA_NO_KET_QUA) — đủ cột cho paKyCua
-          'no', CASE WHEN iv.action_due IS NOT NULL AND iv.status IN ('planned', 'started') AND COALESCE(iv.approval_state, '') != 'pending' AND NOT ${UNCONFIRMED_PRESET('iv')} THEN json_object('action_due', iv.action_due, 'started_date', iv.started_date,
+          -- N636: PA còn nợ kết quả kỳ nào (PA_NO_KET_QUA: HV không đang học thì không nợ) — đủ cột cho paKyCua
+          'no', CASE WHEN EXISTS (SELECT 1 FROM students s WHERE s.id = c.student_id AND ${HV_DANG_HOC_SQL('s')}) AND iv.action_due IS NOT NULL AND iv.status IN ('planned', 'started') AND COALESCE(iv.approval_state, '') != 'pending' AND NOT ${UNCONFIRMED_PRESET('iv')} THEN json_object('action_due', iv.action_due, 'started_date', iv.started_date,
             'cycle_started_on', iv.cycle_started_on, 'so_buoi', iv.so_buoi, 'followup_due', iv.followup_due, 'preset', iv.preset, 'closed_reason', iv.closed_reason, 'moc_quy_che', iv.moc_quy_che, 'ky_4_tuan_tu', iv.ky_4_tuan_tu) END
           )) FROM (SELECT * FROM case_interventions WHERE case_id = c.id AND status != 'cancelled' ORDER BY id) iv))))
     FROM (SELECT * FROM sos_cases WHERE tam = 0 AND EXISTS (SELECT 1 FROM case_signals g WHERE ${TIN_CUA_CASE('sos_cases')} AND g.status != 'withdrawn')

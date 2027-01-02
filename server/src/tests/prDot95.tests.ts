@@ -10,6 +10,7 @@ export async function runPrDot95Tests(t: any) {
   const d: any = await import('../../../shared/domain/index.ts'), attempts: any = await import('../fasttrack/attempts.ts'), skillSchedule: any = await import('../fasttrack/skillSchedule.ts');
   const intake: any = await import('../classes/intake.ts'), week: any = await import('../platform/week.ts'), ph: any = await import('../yThuc/phoiHop.ts'), cb: any = await import('../yThuc/chonBuocSos.ts');
   const sc: any = await import('../yThuc/sosCha.ts'), tuyen: any = await import('../yThuc/tuyen.ts'), cases: any = await import('../cases/cases.ts'), rac: any = await import('../platform/khoiPhucRac.ts'), ycd: any = await import('../duyet/yeuCau.ts');
+  const st: any = await import('../students/students.ts'), hv: any = await import('../students/tamDung.ts');
   const { loadPrincipal }: any = await import('../permissions.ts'), { xoaNho, soCauSql }: any = await import('../platform/nguCanhRequest.ts'), { tx }: any = await import('../db.ts');
   const { tieuChiThu } = await import('../seed/tieuChiThu.ts'), { emailThu } = await import('../seed/emailThu.ts');
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[], one = (sql: string, ...a: unknown[]) => all(sql, ...a)[0];
@@ -104,6 +105,17 @@ export async function runPrDot95Tests(t: any) {
     bang([han(3), han(2), han(0), han(-4), han(14)], [['dang', false], ['dang', true], ['dang', true], ['dang', true], ['dang', false]], 'theo hạn');
     han(-4); bang(lam(() => sc.tomChaSosCuaHv(sid)).cases.map((x: any) => [x.kyNang, !!x.choKq]).find((x: any) => x[0] === 'listening'), ['listening', true], 'thẻ kỹ năng ở khung Case');
     chay(`UPDATE case_interventions SET status = 'completed' WHERE case_id = ?`, c.id); bang(co(), ['cho_ket', false], 'PA xong');
+  }));
+
+  check('D95-5b · HV Tạm dừng thì PA không ghi "Chờ kết quả": Case còn mở thì "Đang chạy"; bấm Tạm dừng thì máy khép Case, ghi "Xong"; học lại thì về "Chờ kết quả" (khung SOS và thẻ kỹ năng)', thu(() => {
+    moSos(); const c = caseCua('L'), HV = lam(() => hv.dongHocVien(sid)).status;
+    chay(`UPDATE case_interventions SET status = 'started', confirmed_at = ?, started_date = ?, followup_due = NULL, ky_4_tuan_tu = NULL, action_due = ? WHERE case_id = ?`, TODAY, addDays(TODAY, -14), addDays(TODAY, -4), c.id);
+    const co = () => [doc(HEAD).cases.find((y: any) => y.id === c.id), lam(() => sc.tomChaSosCuaHv(sid))?.cases.find((y: any) => y.id === c.id)].map((x: any) => x && [x.trangThai, !!x.choKq]);
+    bang([HV, co()], ['active', [['dang', true], ['dang', true]]], 'đang học');
+    const dat = (x: string) => chay('UPDATE students SET status = ? WHERE id = ?', x, sid);
+    dat('inactive'); bang(co()[0], ['dang', false], 'tạm dừng mà Case còn mở'); dat('active'); bang(co(), [['dang', true], ['dang', true]], 'học lại, Case còn mở');
+    lam(() => st.setStudentStatus(HEAD, sid, 'inactive', TODAY, 'Nghỉ tạm')); bang(co(), [['xong', false], undefined], 'bấm Tạm dừng (Case khép, hàng thẻ kỹ năng không hiện)');
+    lam(() => st.hoanTacTamDung(HEAD, sid)); bang(co(), [['dang', true], ['dang', true]], 'Hoàn tác Tạm dừng');
   }));
 
   await checkAsync('D95-6 · màn: dòng "Đã xoá Case" đúng thứ tự kỹ năng, số đầu khối chỉ đếm Case đang có, không quyền thì không có Khôi phục; "Chờ kết quả" vòng nét đứt; bấm Khôi phục gọi đúng mục', async () => {
