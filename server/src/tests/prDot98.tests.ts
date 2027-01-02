@@ -96,10 +96,14 @@ export async function runPrDot98Tests(t: any) {
     bang(het('SELECT student_id AS s FROM task_students WHERE task_id = ? ORDER BY 1', v.id).map((x) => x.s), hv, 'HV việc chính');
     bang(het('SELECT student_id AS s FROM task_students WHERE task_id = ?', con[0].id).map((x) => x.s), [hv[0]], 'HV việc con');
     bang(het(`SELECT ref_id AS i FROM viec_khan WHERE loai = 'van_hanh' AND ref_id IN (?, ?, ?) ORDER BY 1`, v.id, con[0].id, con[1].id).map((x) => x.i), [v.id, con[0].id], 'Khẩn');
-    bang(het(`SELECT user_id AS u FROM notifications WHERE dedup_key LIKE 'vh:lap:%' AND user_id IN (?, ?) ORDER BY 1`, a.userId, b.userId).map((x) => x.u), [a.userId, b.userId].sort((x, y) => x - y), 'mỗi người một tin dù nhận hai việc');
+    const tin = (u: any) => het('SELECT title, dedup_key FROM notifications WHERE user_id = ? ORDER BY id', u.userId).map((x) => `${x.dedup_key.split(':').slice(0, 2).join(':')} ${x.title}`);
+    assert([a, b].every((u) => tin(u).length === 1 && tin(u)[0].startsWith('gv:van_hanh ')) && !tin(c).length, `lần giao đầu: tin như giao việc thường, mỗi người một tin: ${JSON.stringify([a, b, c].map(tin))}`);
+    assert(!het('SELECT 1 FROM notifications WHERE user_id = ? AND entity_id = ?', ql.userId, v.id).length, 'người bấm không có tin của chính mình');
     bang([khung(k).lan_cuoi, khung(k).lan_toi], [luc(0), luc(7)], 'lần cuối, lần tới');
     assert(v.lap.khungId === k && v.lap.canSua && v.viewer.canDungLap, `chi tiết việc đọc lịch ở khung: ${JSON.stringify(v.lap)}`);
     bang(giao(ql, { idempotencyKey: 'khoa-98-a', assigneeUserId: a.userId }).khungMoi, k, 'gửi lại cùng khoá');
+    sinh(luc(7));
+    assert([a, b].every((u) => tin(u).filter((x) => x.startsWith('vh:lap Việc lặp lại · ')).length === 1) && !tin(c).length, `lần sau: mỗi người nhận một tin: ${JSON.stringify([a, b, c].map(tin))}`);
     const sau = giao(ql, { assigneeUserId: a.userId, lap: { ...ngayDay, gio: '08:15' } });
     assert(sau.id === null && viecCua(sau.khungMoi).length === 0 && sau.khung.lanToi === luc(0, '08:15'), `chưa tới giờ: ${JSON.stringify([sau.id, sau.khung?.lanToi])}`);
     const tep = giao(ql, { assigneeUserId: a.userId, choTep: true });
@@ -227,16 +231,20 @@ export async function runPrDot98Tests(t: any) {
     mg.editMgmtTask(g, v.id, { title: 'Chỉ việc này', due: addDays(TODAY, 1) }); xoaNho();
     can(() => mg.editMgmtTask(g, v.id, { lap: { kieu: 'thang', ngay: [5] } }), 400, 'Lịch lặp sửa ở việc lặp', 'đổi lịch trong việc');
     can(() => mg.editMgmtTask(g, v.id, { lap: { kieu: 'tuan', ngay: ngayDay.ngay } }), 200, '', 'màn cũ gửi lại y như cũ');
-    mg.xoaViec(g, v.id); xoaNho();
+    const racViec = mg.xoaViec(g, v.id); xoaNho();
     bang(chup(), truoc, 'khung giữ nguyên');
     sinh(luc(7));
     bang(viecCua(k).map((x) => x.title), ['Gốc'], 'xoá việc đầu, lần sau vẫn ra đúng nội dung khung');
+    rac.khoiPhucRac(g, racViec.thungRacId); xoaNho();
+    bang([viecCua(k).map((x) => x.lap_ky).sort(), sinh(luc(7)).tao], [[TODAY, addDays(TODAY, 7)].sort(), 0], 'khôi phục việc đã xoá: không sinh lại');
     /* Tạm dừng. */
     const lt = khung(k).lan_toi;
-    bang([kl.datDungKhung(g, k, true).lanToi, sinh(luc(40)).tao, viecCua(k).length], [null, 0, 1], 'tạm dừng: không sinh, việc đang mở còn nguyên');
+    bang([kl.datDungKhung(g, k, true).lanToi, sinh(luc(40)).tao, viecCua(k).length], [null, 0, 2], 'tạm dừng: không sinh, việc đang mở còn nguyên');
     bang(kl.datDungKhung(g, k, false, true).lanToi, lt, 'Hoàn tác: đúng lần tới cũ');
     kl.datDungKhung(g, k, true); conn.prepare('UPDATE khung_lap SET dung_lan = ? WHERE id = ?').run(luc(-7), k);
     assert(khung(k).dung_lan === luc(-7) && kl.datDungKhung(g, k, false).lanToi === luc(14), `tiếp tục: lần kế sau bây giờ, không sinh bù: ${khung(k).lan_toi}`);
+    kl.datDungKhung(g, k, true); sua(g, k, { lich: { gio: '09:00' } });
+    bang(kl.datDungKhung(g, k, false, true).lanToi.slice(11), '09:00', 'đổi giờ lúc đang dừng rồi Hoàn tác tạm dừng: theo giờ mới');
     /* Tất cả. */
     const k2 = giao(g, { assigneeUserId: a.userId }).khungMoi, k3 = giao(g, { assigneeUserId: a.userId }).khungMoi, nguoiKhac = giao(ql, { assigneeUserId: a.userId }).khungMoi;
     kl.datDungKhung(g, k3, true);
@@ -292,6 +300,10 @@ export async function runPrDot98Tests(t: any) {
       bang([loi(() => qa.requireView(u)).ma, loi(() => qa.requireEdit(u)).ma], [xem, can1], `${u.fullName}: tệp của khung`);
     }
     can(() => kl.chiTietKhung(g, 999999), 404, '', 'khung không có');
+    /* Người chỉ giữ một việc cũ của khung: mở khung từ việc đó thì xem được. */
+    sinh(luc(7));
+    can(() => kl.chiTietKhung(sauNay, k), 403, '', 'việc gần nhất đã của người khác');
+    bang([kl.chiTietKhung(sauNay, k, v.id).canSua, loi(() => kl.chiTietKhung(ngoai, k, v.id)).ma, loi(() => kl.chiTietKhung(ngoai, k, giao(ngoai, { assigneeUserId: ngoai.userId }).id)).ma], [false, 403, 403], 'mở từ việc của mình; việc của khung khác không mở được khung này');
     nghi(a);
     assert(kl.dsKhung(g).rows[0].coNghi === true, 'người nhận đã nghỉ: dòng báo');
     nghi(g);
@@ -323,13 +335,13 @@ export async function runPrDot98Tests(t: any) {
     const g = viec({ title: 'Trực', note: 'Mô tả', class_id: lop, hang_muc: 'bao-ph', ...lap }), con = viec({ title: 'Con thường', parent_task_id: g, due_date: null }), conLap = viec({ title: 'Con lặp', parent_task_id: g, ...lap });
     const ban = viec({ title: 'Trực', lap_goc_id: g, lap_ky: addDays(ky, 7) }), banCon = viec({ title: 'Con lặp', parent_task_id: ban, lap_goc_id: conLap, lap_ky: addDays(ky, 7), lap_kieu: null });
     const dung = viec({ title: 'Đã dừng', ...lap, lap_dung_luc: '2026-01-01' }), hong = viec({ title: 'Dừng hẳn', ...lap, progress: 'stopped' }), thuong = viec({ title: 'Không lặp' });
-    const cha = viec({ title: 'Dự án' }), conRieng = viec({ title: 'Con lặp riêng', parent_task_id: cha, ...lap }), thang = viec({ title: 'Tháng', lap_kieu: 'thang', lap_ngay: '31', lap_ky: ky });
+    const cha = viec({ title: 'Dự án' }), conRieng = viec({ title: 'Con lặp riêng', parent_task_id: cha, ...lap }), thang = viec({ title: 'Tháng', lap_kieu: 'thang', lap_ngay: '31', lap_ky: ky }), day = viec({ title: 'Mỗi ngày', ...lap, lap_ngay: '1,2,3,4,5,6,7' });
     conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('van_hanh', ?, ?, 'tay', ?, 'x'), ('van_hanh', ?, ?, 'qua_han', ?, 'x')`).run(g, c.userId, ql.userId, g, ql.userId, ql.userId);
     for (const s of hv) conn.prepare(`INSERT INTO task_students (task_id, student_id, created_at) VALUES (?, ?, 'x')`).run(g, s);
     conn.prepare(`INSERT INTO viec_han_gio (loai, ref_id, ngay, gio, boi, luc) VALUES ('van_hanh', ?, ?, '17:00', ?, 'x')`).run(g, addDays(ky, 2), ql.userId);
     const viecTruoc = JSON.stringify(het('SELECT * FROM tasks ORDER BY id').map(({ khung_id: _, ...x }) => x));
     const truoc = mot('SELECT COUNT(*) AS n FROM khung_lap').n;
-    bang(mig.khungTuChuoi(conn, [g, con, conLap, ban, banCon, dung, hong, thuong, cha, conRieng, thang]), 4, 'bốn chuỗi thành khung');
+    bang(mig.khungTuChuoi(conn, [g, con, conLap, ban, banCon, dung, hong, thuong, cha, conRieng, thang, day]), 5, 'năm chuỗi thành khung');
     const cua = (id: number) => khung(mot('SELECT khung_id AS k FROM tasks WHERE id = ?', id).k);
     const k = cua(g), d = kl.chiTietKhung(ql, k.id);
     bang([k.kieu, k.ngay, k.gio, k.bat_dau, k.lan_cuoi, k.lan_toi, k.tao_boi, k.hang_muc], ['tuan', String(thu1), '07:00', ky, `${addDays(ky, 7)} 07:00`, `${addDays(ky, 14)} 07:00`, ql.userId, 'bao-ph'], 'lịch, lần tới sau bản cuối');
@@ -337,8 +349,9 @@ export async function runPrDot98Tests(t: any) {
       [['Trực', a.userId, { so: 2, dv: 'ngay', gio: '17:00' }, lop, 3, [c.userId]], ['Con thường', a.userId, null, null, 0, []], ['Con lặp', a.userId, { so: 2, dv: 'ngay', gio: null }, null, 0, []]], 'nội dung');
     bang([ban, conLap, banCon, hong, thuong].map((id) => mot('SELECT khung_id AS k FROM tasks WHERE id = ?', id).k), [k.id, null, null, null, null], 'bản sau trỏ cùng khung');
     bang([!!cua(dung).dung_luc, cua(dung).lan_toi, cua(conRieng).parent_task_id, cua(thang).lan_toi > cua(thang).lan_cuoi], [true, null, cha, true], 'đã dừng, việc con lặp riêng, hằng tháng');
+    bang(cua(day).lan_toi, luc(0, '07:00'), 'chuỗi dày: từ hôm nay, không bù ngày đã qua');
     bang(JSON.stringify(het('SELECT * FROM tasks ORDER BY id').map(({ khung_id: _, ...x }) => x)), viecTruoc, 'việc cũ không đổi gì ngoài khung_id');
-    bang([mig.khungTuChuoi(conn), mot('SELECT COUNT(*) AS n FROM khung_lap').n - truoc], [0, 4], 'chạy lại không thêm');
+    bang([mig.khungTuChuoi(conn), mot('SELECT COUNT(*) AS n FROM khung_lap').n - truoc], [0, 5], 'chạy lại không thêm');
     const l: string[] = []; mig.migratePrDot98(conn, l); bang(l, [], 'đã có bảng: bước migrate không làm gì');
     conn.prepare('UPDATE khung_lap SET lan_toi = NULL WHERE id != ?').run(k.id);
     sinh(`${addDays(ky, 14)} 07:00`);

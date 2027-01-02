@@ -1,5 +1,6 @@
-import { cacLan, type LichLap } from '../../../shared/domain/index.ts';
+import { cacLan, lapDay, type LichLap } from '../../../shared/domain/index.ts';
 import { DS_JSON } from '../db.ts';
+import { demoToday } from '../demoConfig.ts';
 import { TEP_MO_TA_VH } from '../worklist/moTaChinh.ts';
 
 /** Bảng của Đợt 98, y `schema.sql` (phép kiểm so hai nơi). */
@@ -63,7 +64,7 @@ export function migratePrDot98(conn: any, applied: string[]): void {
 
 /**
  * Mỗi chuỗi lặp kiểu cũ → một khung, nội dung đúng như hàm đêm trước đây chép: việc đầu chuỗi + việc con của nó, người, người theo dõi, HV, hạn = số ngày từ kỳ tới hạn (+ giờ).
- * Giờ hiện 07:00. Lần tới = lần đầu tiên sau kỳ cuối đã có bản. Chuỗi của việc con nằm dưới một việc CŨNG lặp không thành khung riêng: nó là việc con trong khung của việc chính
+ * Giờ hiện 07:00. Lần tới = lần đầu tiên sau kỳ cuối đã có bản; chuỗi dày thì từ hôm nay (kỳ đã qua mà không có bản là do việc trước còn mở, không bù). Chuỗi của việc con nằm dưới một việc CŨNG lặp không thành khung riêng: nó là việc con trong khung của việc chính
  * (lịch trùng nhau, bản mới của việc chính đã mang nó theo). Khẩn không chuyển: hàm đêm cũ không chép Khẩn sang bản mới.
  * `ids`: chỉ các việc này (việc cũ khôi phục từ Đã xoá). Trả số khung.
  */
@@ -76,7 +77,7 @@ export function khungTuChuoi(conn: any, ids?: readonly number[]): number {
     const lich: LichLap = { kieu: g.lap_kieu, ngay: String(g.lap_ngay).split(',').map(Number), batDau: ky, gio: '07:00' };
     const sau = [cuoi, g.lap_tu ?? ''].sort().pop()!;
     const khung = Number(conn.prepare(`INSERT INTO khung_lap (kieu, ngay, bat_dau, gio, lan_toi, lan_cuoi, dung_luc, branch_id, hang_muc, group_id, parent_task_id, cha_loai, cha_id, tao_boi, tao_luc)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(lich.kieu, g.lap_ngay, ky, lich.gio, g.lap_dung_luc ? null : cacLan(lich, { tuNgay: ky, boNgay: sau })[0], `${cuoi} ${lich.gio}`, g.lap_dung_luc,
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(lich.kieu, g.lap_ngay, ky, lich.gio, g.lap_dung_luc ? null : cacLan(lich, { tuNgay: lapDay(lich) ? [ky, demoToday()].sort().pop()! : ky, boNgay: sau })[0], `${cuoi} ${lich.gio}`, g.lap_dung_luc,
       g.branch_id, g.hang_muc, g.group_id, g.parent_task_id, g.cha_loai, g.cha_id, g.created_by, g.created_at).lastInsertRowid);
     for (const v of [g, ...(g.parent_task_id || g.cha_loai ? [] : conn.prepare('SELECT * FROM tasks WHERE parent_task_id = ? AND lap_goc_id IS NULL ORDER BY id').all(g.id) as any[])]) {
       const gio = v.due_date && (conn.prepare(`SELECT gio FROM viec_han_gio WHERE loai = 'van_hanh' AND ref_id = ? AND ngay = ?`).get(v.id, String(v.due_date).slice(0, 10)) as any)?.gio;

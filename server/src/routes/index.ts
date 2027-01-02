@@ -4280,7 +4280,7 @@ api.patch('/mgmt-tasks/nhom/:id', requireAuth, wrap((req) => {
 /* Đợt 98 (N640): VIỆC LẶP — mục "Việc lặp" (của chính người gọi) · khung · sửa · tạm dừng, tiếp tục · xoá. Mọi vai giao việc được nên qua cổng khu Công việc; hàm dịch vụ kiểm quyền từng khung. */
 api.get('/viec-lap', requireAuth, wrap((req) => khungLap.dsKhung(principalOf(req))));
 api.post('/viec-lap/dung', requireAuth, wrap((req) => khungLap.datDungTatCa(principalOf(req), { dung: req.body?.dung !== false, luot: req.body?.luot, hoanTac: req.body?.hoanTac === true })));
-api.get('/viec-lap/:id', requireAuth, wrap((req) => khungLap.chiTietKhung(principalOf(req), pInt(req, 'id'))));
+api.get('/viec-lap/:id', requireAuth, wrap((req) => khungLap.chiTietKhung(principalOf(req), pInt(req, 'id'), qInt(req, 'viec'))));
 api.patch('/viec-lap/:id', requireAuth, wrap((req) => { maybeSimulateSaveFailure(); return khungLap.suaKhung(principalOf(req), pInt(req, 'id'), req.body ?? {}); }));
 api.post('/viec-lap/:id/dung', requireAuth, wrap((req) => khungLap.datDungKhung(principalOf(req), pInt(req, 'id'), req.body?.dung !== false, req.body?.hoanTac === true)));
 api.post('/viec-lap/:id/hien', requireAuth, wrap((req) => khungLap.hienNgay(principalOf(req), pInt(req, 'id'))));

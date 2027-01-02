@@ -50,6 +50,7 @@ export async function runPrRa27QuyenTests(t: YThucTestKit) {
     tep: `SELECT id FROM attachments WHERE owner_type = 'discipline_measure' AND owner_id IN (SELECT id FROM discipline_measures WHERE ${EM('student_id')}) ORDER BY id`,
     miniTest: `SELECT id FROM mini_test WHERE ${EM('student_id')} ORDER BY id`,
     vanHanh: `SELECT id FROM tasks WHERE branch_id = ${HD} ORDER BY id`,
+    khungLap: `SELECT id FROM khung_lap WHERE branch_id = ${HD} ORDER BY id`,
     nhomVanHanh: `SELECT id FROM task_groups WHERE branch_id = ${HD} ORDER BY id`,
     meetingPhan: `SELECT id FROM meeting_phan WHERE branch_id = ${HD} ORDER BY id`,
     nhanTin: `SELECT id FROM viec_nhan_tin WHERE branch_id = ${HD} ORDER BY id`,
@@ -65,6 +66,10 @@ export async function runPrRa27QuyenTests(t: YThucTestKit) {
     binhLuan: `SELECT id FROM viec_binh_luan ORDER BY id`,
     thungRac: `SELECT id FROM thung_rac WHERE branch_id = ${HD} ORDER BY id`,
   };
+  /* Đợt 98: seed chưa có việc lặp — dựng một việc lặp của Head HD. */
+  const headHd = one(SQL_DT.taiKhoan).id as number;
+  const khungHd = Number(conn.prepare(`INSERT INTO khung_lap (kieu, ngay, bat_dau, gio, lan_toi, branch_id, tao_boi, tao_luc) VALUES ('tuan', '1', '2026-01-01', '07:00', '2099-01-05 07:00', ?, ?, '2026-01-01')`).run(HD, headHd).lastInsertRowid);
+  conn.prepare(`INSERT INTO khung_lap_viec (khung_id, chinh, title, assignee_user_id) VALUES (?, 1, 'Việc lặp của HD', ?)`).run(khungHd, headHd);
   const KHONG_CO = 999_999_999;   // bảng trống trong seed → id không tồn tại (vẫn phải 404, không 500 / 200)
   const dt = new Map<string, number>();
   const trong: string[] = [];
@@ -105,6 +110,7 @@ export async function runPrRa27QuyenTests(t: YThucTestKit) {
     { re: /^\/mini-test\/:id/, dt: 'miniTest' },
     { re: /^\/mgmt-tasks\/nhom\/:id/, dt: 'nhomVanHanh' },
     { re: /^\/mgmt-tasks\/:id/, dt: 'vanHanh' },
+    { re: /^\/viec-lap\/:id/, dt: 'khungLap' },   // Đợt 98
     { re: /^\/giao-viec\/meeting\/:id/, dt: 'meetingPhan' },
     { re: /^\/giao-viec\/nhan_tin\/:id/, dt: 'nhanTin' },
     { re: /^\/giao-viec\/:loai\/:id/, dt: '', loai: LOAI_GIAO_VIEC },
@@ -190,7 +196,7 @@ export async function runPrRa27QuyenTests(t: YThucTestKit) {
 
     check('PR-27 A8 0 · tiền đề: seed có GV / TVV / BPXL / Admin chỉ ở MB, không xem được em + lớp HD; đối tượng HD có cho các loại chính', () => {
       for (const [v, u] of Object.entries(VAI)) assert(u != null, `seed thiếu ${v} chỉ ở MB ngoài phạm vi HD`);
-      for (const k of ['lop', 'em', 'chuKy', 'luot', 'caseSos', 'xuLy', 'viPham', 'phoiHop', 'baoPh']) assert(!trong.includes(k), `seed thiếu đối tượng HD loại ${k}`);
+      for (const k of ['lop', 'em', 'chuKy', 'luot', 'caseSos', 'xuLy', 'viPham', 'phoiHop', 'baoPh', 'khungLap']) assert(!trong.includes(k), `seed thiếu đối tượng HD loại ${k}`);
     });
 
     check('PR-27 A8 1 · mọi đường có tham số trong bảng routes đã xếp loại (đối tượng) hoặc miễn trừ có lý do', () => {

@@ -856,7 +856,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
   const xoaDuoc = (t: any) => quyenXoaViec(p, t) && chanXoaViec(t) === null;
   const docHuyChuyen = (t: any) => (closed(t.progress) ? [] : lenhHuyDuoc(p, t));
   const viecDoc = [gioHanLo, cua, () => docHt(docTuyenVc()), () => { const c = docTask(taskId).parent_task_id; return c && docCha(c); },
-    docSubs, docTd, docHist, docLanTd, docHv, docTep, docCapNhat, docCase, demoToday, docMoTaSom, docQuyenChinh,
+    docSubs, docTd, docHist, docLanTd, docHv, docTep, docCapNhat, docCase, demoToday, docMoTaSom, docQuyenChinh, () => lapCuaViec(p, docTask(taskId)),
     () => { const t = docTask(taskId), lan = docLanTd(); docTen(t, docSubs(), docHist(), lan, mdCua(t, docTd(), lan), docNguoiChinh(t, t.cha_loai && t.cha_id ? chaViecCua(p, t.cha_loai, t.cha_id) : null)); }, () => { const { t, q } = cua(); docMoTaChinh(t, q.phuTrach && t.assignee_user_id === p.userId, t.cha_loai && t.cha_id ? chaViecCua(p, t.cha_loai, t.cha_id) : null); }, () => docSubs().length && docConXoa(), () => xoaDuoc(docTask(taskId)), () => docHuyChuyen(docTask(taskId))];
   docTruocSauCong(cua, () => viecDoc);
   const gioHan = gioHanLo();
@@ -1217,7 +1217,7 @@ function ghiHocVien(taskId: number, ds: readonly number[]) {
 }
 
 /** N226 tạo gộp (01-thiet-ke 6.2, 6.7): trần việc con nhanh · tệp chép từ việc nguồn (Nhân bản) mỗi lần gửi. */
-const TRAN_VIEC_CON_GOP = 20, TRAN_TEP_TU = 20;
+export const TRAN_VIEC_CON_GOP = 20, TRAN_TEP_TU = 20;
 type ViecConGop = { title: string; assigneeUserId?: number | null; due?: string | null; /** N326: giờ của hạn `HH:MM`. */ gio?: unknown; /** Đợt 98: hạn của việc lặp. */ han?: unknown; note?: string | null; theoDoiIds?: number[]; lap?: unknown; khan?: unknown;
   classId?: unknown; studentIds?: unknown; /** N639: id tệp của việc nguồn để chép (Nhân bản). */ tepTu?: unknown };
 /**
@@ -1238,7 +1238,7 @@ export const createMgmtTask = (p: Principal, input: Parameters<typeof taoViecVh>
 });
 /** Giao việc lặp: lần đầu đã tới giờ thì việc hiện ngay, trả như việc thường kèm `khungMoi`; chưa tới (hoặc web còn gửi tệp) thì `id` null và trả khung. */
 function giaoViecLap(p: Principal, khung: number, choTep: boolean): ViecVuaGiao {
-  if (!choTep) sinhViecLap(bayGio(), { id: khung });
+  if (!choTep) sinhViecLap(bayGio(), { id: khung, giao: { boi: p.userId, daBao: new Set() } });
   const t = db().prepare('SELECT id FROM tasks WHERE khung_id = ? ORDER BY id DESC LIMIT 1').get(khung) as { id: number } | undefined;
   return t ? { ...mgmtTaskDetail(p, t.id), khungMoi: khung } : { id: null, khungMoi: khung, khung: chiTietKhung(p, khung) } as unknown as ViecVuaGiao;
 }
@@ -1537,7 +1537,7 @@ function taoViecVh(p: Principal, input: {
         lo.con! -= 1;
         const r = taoViecVh(p, { title: c.title, assigneeUserId: c.assigneeUserId, due: c.due, gio: c.gio, note: c.note, theoDoiIds: c.theoDoiIds, lap: c.lap, han: c.han, khan: c.khan,
           classId: c.classId, studentIds: c.studentIds, tepTu: c.tepTu, parentTaskId: id }, lo);
-        if (typeof r !== 'number') { sinhViecLap(bayGio(), { id: r.khung, daBao: lo.daBao }); lo.ma = undefined; }   // việc con tự lặp vừa lấy mã: việc kế dò lại
+        if (typeof r !== 'number') { sinhViecLap(bayGio(), { id: r.khung, giao: { boi: p.userId, daBao: lo.daBao } }); lo.ma = undefined; }   // việc con tự lặp vừa lấy mã: việc kế dò lại
       }
     }
     return id;

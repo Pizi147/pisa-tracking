@@ -277,6 +277,9 @@ const BG_GV = (() => {
 /** VH-1b (N62): một việc Trao đổi với PH (khối giao việc N58 + Mô tả) — đường `/giao-viec/bao_ph/{viecBaoPh}`. */
 const VIEC_BAO_PH = (conn.prepare(`SELECT v.id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE s.branch_id = ? ORDER BY v.id LIMIT 1`).get(CN) as any)?.id as number;
 assert(VIEC_BAO_PH, 'Seed thiếu việc Trao đổi với PH ở chi nhánh MB');
+/** Đợt 98 (N640): một việc lặp của QL, giao BPXL — đường `/viec-lap/{khungLap}`. */
+const KHUNG_LAP = (conn.prepare('SELECT id FROM khung_lap ORDER BY id LIMIT 1').get() as any)?.id as number;
+assert(KHUNG_LAP, 'Thiếu việc lặp mẫu');
 /** BAOPH-0 (4.6): một em ở chi nhánh MB — khối giao việc "Xử lý vi phạm" (`/giao-viec/xu_ly/{emXl}`, khoá việc = em). */
 const EM_XL = (conn.prepare(`SELECT s.id FROM students s WHERE s.branch_id = ? AND EXISTS (SELECT 1 FROM violations x WHERE x.student_id = s.id) ORDER BY s.id LIMIT 1`).get(CN) as any)?.id as number;
 /** NHẸ HƠN PR-2b: một vi phạm ở chi nhánh MB — tệp của vi phạm tải khi mở dòng ở panel Trao đổi với PH (`/attachments?ownerType=violation`). */
@@ -314,7 +317,7 @@ function urlFor(mau: string): string {
     .replace('{ycPa}', String(YC_PA))
     .replace('{bgGv}', String(BG_GV))
     .replace('{lenhBg}', String(LENH_BG))
-    .replace('{viecBaoPh}', String(VIEC_BAO_PH)).replace('{emXl}', String(EM_XL))
+    .replace('{khungLap}', String(KHUNG_LAP)).replace('{viecBaoPh}', String(VIEC_BAO_PH)).replace('{emXl}', String(EM_XL))
     .replace('{vp}', String(VP))
     .replace('{bcDot}', encodeURIComponent(BC_DOT.key)).replace('{bcDotLop}', String(BC_DOT.lop[0].id))
     .replace('{cn}', String(CN))
