@@ -156,7 +156,7 @@ export async function runPrXoaCasePaTests(t: any) {
     themPa(caseId);
     conn.prepare(`UPDATE sos_cases SET origin_kind = 'mock' WHERE id = ?`).run(caseId);   // Case sinh từ kết quả Test (trạng thái SOS)
     assert(cases.caseDetail(P.lrTeacher, caseId).viewer.xoa === 'xin' && cases.caseDetail(QL, caseId).viewer.xoa === 'ngay', 'cờ Case SOS');
-    const r = cases.xoaCase(P.lrTeacher, caseId);
+    const r = cases.xoaCase(P.lrTeacher, caseId, 'Case trùng');
     assert(r.choDuyet === true && mot('SELECT 1 FROM sos_cases WHERE id = ?', caseId), 'GV xoá thẳng Case SOS');
     assert(cases.caseDetail(P.lrTeacher, caseId).viewer.choXoa === true, 'cờ choXoa Case');
     const the = theCho('sos_case', caseId);
@@ -343,7 +343,7 @@ export async function runPrXoaCasePaTests(t: any) {
     assert(pa(P.lrTeacher).theXoa === null && pa(P.lrTeacher).choXoa === false && mot('SELECT 1 FROM case_interventions WHERE id = ?', iv), 'Rút lại chưa đóng thẻ / mất PA');
     /* Case SOS: cùng đường. */
     conn.prepare(`UPDATE sos_cases SET origin_kind = 'mock' WHERE id = ?`).run(caseId);
-    cases.xoaCase(P.lrTeacher, caseId);
+    cases.xoaCase(P.lrTeacher, caseId, 'Case trùng');
     const tc = cases.caseDetail(P.lrTeacher, caseId).viewer.theXoa;
     assert(tc && tc.nguoiXinId === P.lrTeacher.userId, JSON.stringify(tc));
     yc.rutYeuCau(P.lrTeacher, tc.id);

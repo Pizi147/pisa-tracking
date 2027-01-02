@@ -75,7 +75,7 @@ export async function runPrDot62bTests(t: any) {
     lan('Case nhẹ', 'UPDATE sos_cases SET kck = 1 WHERE id = ?', 'UPDATE sos_cases SET kck = 0 WHERE id = ?', id);
     lan('SOS 0', 'UPDATE sos_cases SET sos_level = 0 WHERE id = ?', 'UPDATE sos_cases SET sos_level = NULL WHERE id = ?', id);
     lan('Case tạm', 'UPDATE sos_cases SET tam = 1 WHERE id = ?', 'UPDATE sos_cases SET tam = 0 WHERE id = ?', id);
-    lan('HV nghỉ', `UPDATE students SET status = 'paused' WHERE id = ?`, `UPDATE students SET status = 'active' WHERE id = ?`, sid);
+    lan('HV nghỉ', `UPDATE students SET status = 'inactive' WHERE id = ?`, `UPDATE students SET status = 'active' WHERE id = ?`, sid);
     for (const [loai, dt, dtId] of [['ket_thuc_case', 'sos_case', id], ['xin_xoa', 'intervention', pa]] as const) {
       const cot = `(loai, phan_loai, doi_tuong_loai, doi_tuong_id, nguoi_xin, trang_thai, tao_luc)`;
       chay(`INSERT INTO yeu_cau_duyet ${cot} VALUES (?, 'hoc-thuat', ?, ?, ?, 'cho', ?)`, loai, dt, dtId, GV.userId, new Date().toISOString());

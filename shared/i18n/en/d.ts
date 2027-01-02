@@ -221,6 +221,7 @@ const EN_D_WEB = {
   'Điểm chi tiết · không bắt buộc': 'Detailed scores · optional',
   'Đã lưu Case': 'Case saved',
   'Đã xoá Case': 'Case deleted',
+  'Đã xoá Case {ngay}': 'Case deleted {ngay}',
   'Sửa Case': 'Edit case',
   '= bắt buộc': '= required',
   'Xoá Case': 'Delete case',

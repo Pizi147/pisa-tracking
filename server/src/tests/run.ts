@@ -11072,6 +11072,8 @@ await bocTep('prDot90b', await import('./prDot90b.tests.ts')).runPrDot90bTests({
 await bocTep('prDot94', await import('./prDot94.tests.ts')).runPrDot94Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 97: Nhân bản việc giao tay (N639). */
 await bocTep('prDot97', await import('./prDot97.tests.ts')).runPrDot97Tests({ check, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 95: khung việc SOS (N636). */
+await bocTep('prDot95', await import('./prDot95.tests.ts')).runPrDot95Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 85b: đọc ít bước hơn, kết quả giữ nguyên. */
 await bocTep('prDot85b', await import('./prDot85b.tests.ts')).runPrDot85bTests({ check, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 86: giảm compute (N609). */

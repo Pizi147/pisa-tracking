@@ -54,7 +54,7 @@ export async function runPrAuSoQlTests(t: any) {
     const em = caseId && (conn.prepare('SELECT student_id AS id, (SELECT status FROM students WHERE id = student_id) AS st FROM sos_cases WHERE id = ?').get(caseId) as any);
     assert(em, 'cần một Case chưa có PA');
     const soCaseEm = o.rows.filter((r: any) => (conn.prepare('SELECT student_id FROM sos_cases WHERE id = ?').get(r.id) as any).student_id === em.id).length;
-    conn.prepare(`UPDATE students SET status = 'paused' WHERE id = ?`).run(em.id);
+    conn.prepare(`UPDATE students SET status = 'inactive' WHERE id = ?`).run(em.id);
     try {
       const sau = doc();
       assert(sau.v.casePa.chuaPa === v.casePa.chuaPa - soCaseEm && sau.o.n === sau.v.casePa.chuaPa,

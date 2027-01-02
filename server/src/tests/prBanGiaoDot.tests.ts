@@ -252,7 +252,7 @@ export async function runPrBanGiaoDotTests(t: YThucTestKit) {
     assert(!get('SELECT xac_nhan_luc FROM lenh_chuyen_lop WHERE id = ?', id).xac_nhan_luc, 'Head mở lại');
     /* Rà PTA #2578 ③ (N128 ①): HV không còn học → 400, không mở lại. */
     bg.xacNhanBanGiao(x.gvcn, id, NX);
-    conn.prepare(`UPDATE students SET status = 'paused' WHERE id = (SELECT student_id FROM lenh_chuyen_lop WHERE id = ?)`).run(id);
+    conn.prepare(`UPDATE students SET status = 'inactive' WHERE id = (SELECT student_id FROM lenh_chuyen_lop WHERE id = ?)`).run(id);
     const e4 = loi(x.gvcn);
     assert(e4?.status === 400 && /không còn học/.test(e4.message) && !!get('SELECT xac_nhan_luc FROM lenh_chuyen_lop WHERE id = ?', id).xac_nhan_luc, `HV tạm dừng: ${e4?.status} ${e4?.message}`);
   }));

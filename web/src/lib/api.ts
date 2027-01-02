@@ -275,7 +275,7 @@ export const api = {
   post: <T,>(path: string, body?: unknown, o?: { hoi?: HoiTaiCho }) => request<T>('POST', path, body, false, [], o?.hoi),
   put: <T,>(path: string, body?: unknown, o?: { hoi?: HoiTaiCho }) => request<T>('PUT', path, body, false, [], o?.hoi),
   patch: <T,>(path: string, body?: unknown, o?: { hoi?: HoiTaiCho }) => request<T>('PATCH', path, body, false, [], o?.hoi),
-  del: <T,>(path: string) => request<T>('DELETE', path),
+  del: <T,>(path: string, body?: unknown) => request<T>('DELETE', path, body),
   upload: <T,>(path: string, form: FormData) => request<T>('POST', path, form, true),
   /** N369: gửi thẳng một tệp (trình duyệt tự đặt Content-Type theo loại tệp). */
   putTep: <T,>(path: string, tep: Blob) => request<T>('PUT', path, tep, true),
