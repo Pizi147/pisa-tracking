@@ -17,7 +17,7 @@ Hai cột đầu đếm theo (bề ngang × màn × chữ), nên một tên cắ
 |---|---|---|
 | 1. Danh sách Công việc, Đang theo dõi, Yêu cầu của tôi, Lưu trữ | Có | Một khuôn cột cho mọi danh sách: Lớp, Phụ trách, Hạn vừa đúng chữ dài nhất đang hiện; HV đủ tên và nhãn; Việc lấy phần còn lại. Gỡ bảy khuôn cột cũ (168 px, 124 px, `:has(.sos-dem…)`, `co-ben`, `cvA-yc`). Sàn cột nằm ở dòng đầu cột, mở nhóm cột không nhảy |
 | như trên, danh sách hẹp 641 đến 899 px | Có | Người phụ trách rút hai chữ, nhãn Khẩn xuống dưới ngày, tên việc thiếu chỗ thì xuống dòng hai (hàng vẫn 44 px) |
-| như trên, hai tầng (1280, 1440 mở khung việc) | Có, chưa có trong kế hoạch | Cột Lớp rộng theo lớp dài nhất (dòng hai mã lớp kéo cột lên hơn 140 px) làm mất số cạnh nhãn S: chặn ở 88 / 96 px, hai mã lớp xuống hai dòng; danh sách rộng từ 900 px thì một dòng |
+| như trên, hai tầng (1280, 1440 mở khung việc) | Có, chưa có trong kế hoạch | Cột Lớp rộng theo lớp dài nhất (dòng hai mã lớp kéo cột lên hơn 140 px) làm mất số cạnh nhãn S: cố định 88 / 96 px. Mọi bề ngang: việc hai lớp thì mỗi mã một dòng (hàng vẫn 44 px), không đẩy cột |
 | Viết Báo cáo PH, danh sách HV | Có | Tên một hàng riêng, đủ chữ; "Thiếu nhận xét", ✓ xuống hàng hai cạnh ngày sinh |
 | Trao đổi với PH nhiều HV | Cột Kết quả thừa: có. Tên bị cắt: không thấy trên dữ liệu đang có (tên dài nhất 130 px, cột 160 px) | Cột tên vừa đúng tên dài nhất, thẳng cột qua mọi dòng |
 | Hồ sơ HV, hộp Phương án | Có | Người, trạng thái, hạn vừa đúng chữ |
@@ -44,9 +44,24 @@ Hai cột đầu đếm theo (bề ngang × màn × chữ), nên một tên cắ
 ## Kiểm
 - Máy đo `mo-` sau lần sửa CSS cuối: 0 lỗi. `cv-qt` ở 1440 còn một dòng "cột lệch": dòng "Thiếu 4/12 lớp" cố ý chiếm hai ô (N551), bản cũ cũng báo y như vậy.
 - `tsc` web đạt. `kiem-` esbuild, hook, band, ten-hv, chu-em, trao-doi-ph, css, hop-neo, khuon-panel, quy-uoc `--chat`: đạt.
-- 97 tệp phép kiểm có nhắc tới các tệp vừa sửa: 2.167 phép đạt, một phép đỏ: `prDot16b.tests.ts` D16b-5, dò chữ của khuôn cột cũ (99 px). Tệp ngoài bảng 91a nên đã hỏi PTA Plan. Ý của phép kiểm vẫn đúng: cột Lớp có sàn 84 px, mã lớp dài nhất đo được 84,0 px.
+- 97 tệp phép kiểm có nhắc tới các tệp vừa sửa: 2.168 phép đạt, 0 đỏ.
+- `prDot16b.tests.ts` D16b-5 (ngoài bảng 91a, PTA Plan đã đồng ý): trước dò chữ của khuôn cột cũ, nay dò sàn cột Lớp từ 88 px, trần ô Lớp không quá sàn, hai tầng một bề rộng cố định. Nới trần hoặc quay về CSS cũ thì đỏ.
+- `do-thang-cot.mjs` không báo "xuống dòng" cho ô Lớp ghi nhiều mã (cố ý, xem D16b-5).
 - `kiem.mjs --tu 1280 --bo 63,19`: các chỗ máy báo trong `index.css` đều có từ trước, so hai bản không thêm chỗ nào. Ở tệp `.tsx` cũng không có chỗ nào thuộc dòng vừa sửa.
 - Chưa chạy: `npm run check` đầy đủ, `/ponytail-review` (91b làm trước khi mở PR).
+
+## Cột có xê dịch khi việc đã xong tải về không (D16b-5)
+Đo mép trái của Lớp, HV, Việc, Phụ trách, Hạn trước và sau khi 20 việc đã xong tải về. Sáu vai, 1280 · 1440 · 1650, chưa mở và đang mở khung việc: 36 ca mỗi lượt.
+
+| Lượt | Lệch lớn nhất |
+|---|---|
+| Dữ liệu đang có | 0,0 px |
+| Ép mọi việc đã xong thành mã dài nhất "CP ONTHI 02", xem Tất cả người | 0,0 px |
+| Ép thành hai mã "CP ONTHI 01, CP ONTHI 02", xem Tất cả người | 0,0 px |
+
+- Trước khi chốt, ca ép hai mã lệch 62 px ở danh sách rộng và 8 px ở hai tầng: đã bỏ luật giãn cột Lớp.
+- Cả ô Lớp của mã dài nhất là 84,0 px (ô không có lề riêng), sàn 88. Lề 16 px nằm ở dòng nên cột ra 104 px. Sàn cũ 99 gồm cả lề, tức chỉ 83 px cho chữ.
+- Sàn 88 không làm tên HV hay tên việc bị cắt ở 1280: máy đo `mo-` vẫn 0 lỗi.
 
 ## Để bấm thử cuối
 - Head, GĐCN ở màn khoảng 1650 và 1920: mở một việc trong nhóm Phương án, tên HV đủ hai chữ, không cột nào trống một nửa; mở rồi gập nhóm, cột đứng yên.

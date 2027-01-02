@@ -3346,7 +3346,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   @media (min-width: 768px) { .cv-cot-dau { top: -1.25rem; } }
   .cv-cot-dau > :last-child { grid-column: -2 / -1; justify-self: end; }
   /* Sàn cột (N628): vừa tên dài thường gặp, để nhóm đang gập mở ra thì cột không nhảy. Mở khung việc thì tên rút hai chữ nên sàn nhỏ hơn. */
-  .cv-cot-dau > :first-child { min-width: 84px; }  .cv-cot-dau > :nth-child(2) { min-width: min(228px, 28cqi); }  .co-pt > .cv-cot-dau > :nth-child(4) { min-width: 90px; }
+  .cv-cot-dau > :first-child { min-width: 88px; }  .cv-cot-dau > :nth-child(2) { min-width: min(228px, 28cqi); }  .co-pt > .cv-cot-dau > :nth-child(4) { min-width: 90px; }
   @container (min-width: 900px) { .co-pt > .cv-cot-dau > :nth-child(4) { min-width: 170px; } }
   .co-pn .cv-cot-dau > :nth-child(2) { min-width: 150px; }  .co-pn .co-pt > .cv-cot-dau > :nth-child(4) { min-width: 90px; }
   .cvA-v { position: relative; display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; grid-template-rows: minmax(47px, auto); padding: 0 20px; border-top: 1px solid var(--line); cursor: pointer; font-size: 14px; line-height: 1.35; }
@@ -3361,8 +3361,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cvA-v:hover { background-image: linear-gradient(var(--phu-re), var(--phu-re)); }
   .cvA-v:has(:focus-visible) { box-shadow: inset 0 0 0 2px var(--accent); }
   /* N415 (chủ SP 24/12, mẫu "Chữ nhạt"): mã lớp chữ thường màu phụ, tên HV đậm. */
-  .cvA-lop { font-size: 13px; font-weight: 400; max-width: 84px; text-wrap: balance; font-variant-numeric: tabular-nums; letter-spacing: .01em; color: var(--text-dim); }
-  @container (min-width: 900px) { .cvA-lop { max-width: 150px; } }   /* đủ chỗ: việc hai lớp một dòng */
+  .cvA-lop { font-size: 13px; font-weight: 400; max-width: 88px; text-wrap: balance; font-variant-numeric: tabular-nums; letter-spacing: .01em; color: var(--text-dim); }
   .cvA-ai { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text); white-space: nowrap; }
   .cvA-ten > span:not(.cvA-dx-dau) { min-width: 0; white-space: normal; overflow-wrap: anywhere; }   /* N55: hết chỗ thì xuống dòng, không "…" */
   /* Đợt 25 c10: ô HV ghi tên việc → đủ chữ. */
@@ -3497,7 +3496,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   @media (min-width: 640px) { .cv-trang .cvA-mot > section > h2, .cv-trang .cvA-mot > section > h2 > button { min-height: 38px; padding-block: 0; } }
   @container (max-width: 640px) {
     .cv-trang .cvA, .cv-trang .cvA.co-pt { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
-    .cv-trang .cvA-v { grid-template-columns: clamp(80px, calc(var(--lop-ch, 0) * .54em + 4px), 88px) minmax(0, 1fr) max-content; grid-template-rows: auto auto; row-gap: 3px; min-height: 52px; padding-block: 7px; }
+    .cv-trang .cvA-v { grid-template-columns: 88px minmax(0, 1fr) max-content; grid-template-rows: auto auto; row-gap: 3px; min-height: 52px; padding-block: 7px; }
     /* Quản lý: người phụ trách dưới mã lớp (mockup v54). */
     .cv-trang .cvA-v:has(.cvA-pt) { grid-template-columns: 96px minmax(0, 1fr) max-content; grid-template-areas: 'lop ai hn' 'pt ct ct'; }
     .cv-trang .cvA-v.cvA-gom:has(.cvA-pt) { grid-template-areas: 'ai ai hn' 'pt ct ct'; }  .cv-trang .cvA-v.cvA-gom:has(.cvA-pt:empty) { grid-template-areas: 'ai ai hn' 'ct ct ct'; }  .cv-trang .cvA-gom > .cvA-pt:empty { display: none; }   /* N551 */

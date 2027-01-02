@@ -245,6 +245,7 @@ function doTrang(hep) {
       const trongO = el.closest('td, th, button, a, [role=row], li, select, label, .oc, [role=combobox]') || getComputedStyle(el.parentElement ?? el).display === 'grid';
       if (!(tuan || (trongO && s.length <= 20 && !el.closest('h1,h2,h3,h4')))) continue;
       if (getComputedStyle(el).whiteSpace === 'normal' && el.closest('p, [role=alert], blockquote')) continue;
+      if (el.closest('.cvA-lop') && s.includes(', ')) continue;   // việc hai lớp: mỗi mã một dòng, để cột Lớp không đẩy cả danh sách (D16b-5)
       if (dongCua(n) > 1) { const k = el; if (daBao.has(k)) continue; daBao.add(k);
         out.push({ bang: ten(el), cot: s.slice(0, 28), loi: 'd', lech: 0, mau: tuan ? 'mã tuần gãy dòng' : 'chữ ngắn xuống dòng' }); }
     }
