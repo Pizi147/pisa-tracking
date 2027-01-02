@@ -2,7 +2,7 @@
 import type { YThucTestKit } from './yThuc.tests.ts';
 
 export async function runPrDot92Tests(t: YThucTestKit) {
-  const { check, assert, conn, P, TODAY, addDays, classId } = t as any;
+  const { check, checkAsync, assert, conn, P, TODAY, addDays, classId } = t as any;
   console.log('\nĐợt 92 · Chuông: mỗi lần một tin');
   const intake: any = await import('../classes/intake.ts');
   const att: any = await import('../fasttrack/attempts.ts');
@@ -410,5 +410,20 @@ lam(() => veTam.veTamSos(conn, [a.mt], true));   // lúc thật: chạy ở cu�
     bang(ghep({ ds: ds(11, 10, 9), con: true }, { ds: ds(9, 8, 7, 6), con: false }), [[11, 10, 9, 8, 7, 6], false], 'liền mạch');
     bang(ghep({ ds: ds(20, 19, 18), con: true }, { ds: ds(9, 8, 7), con: false }), [[20, 19, 18], true], 'khoảng trống');
     bang(ghep({ ds: ds(3), con: false }, { ds: ds(9, 8, 3), con: false }), [[3], false], 'bản mới là tất cả');
+  });
+  await checkAsync('92-5h · trang mở từ trước Đợt 92: `/notifications` vẫn trả mảng (≤ 200 tin mới nhất) ở cả ba tab; `/notifications/trang` trả { ds, con, chuaDoc, theoDoi }; vô hiệu "/notifications" làm mới cả đường mới', async () => {
+    const { createApp }: any = await import('../app.ts'), { createSession }: any = await import('../auth.ts'), api: any = await import('../../../web/src/lib/api.ts');
+    const may = createApp().listen(0), cookie = `pisa_demo_session=${createSession(HEAD.userId)}`;
+    const goi = async (url: string) => { const r = await fetch(`http://127.0.0.1:${may.address().port}/api${url}`, { headers: { cookie } }); return { ma: r.status, json: await r.json() as any }; };
+    try {
+      for (const tab of ['', 'tat-ca', 'theo-doi', 'danh-dau']) {
+        const q = tab && `?tab=${tab}`, cu = await goi(`/notifications${q}`), moi = await goi(`/notifications/trang${q}`);
+        assert(cu.ma === 200 && Array.isArray(cu.json) && cu.json.length <= 200, `đường cũ ${q}: ${cu.ma}`);
+        bang([moi.ma, Object.keys(moi.json), moi.json.ds.map((x: any) => x.id)], [200, ['ds', 'con', 'chuaDoc', 'theoDoi'], cu.json.slice(0, 8).map((x: any) => x.id)], `đường mới ${q}`);
+      }
+      bang((await goi('/notifications/trang?truoc=hong')).ma, 400, 'mốc hỏng');
+    } finally { may.close(); xoaNho(); }
+    for (const d of ['/notifications/trang', '/notifications/trang?tab=danh-dau', '/notifications/trang?tab=theo-doi']) assert(api.khopTienTo(d, '/notifications'), d);
+    assert(api.khopTienTo('/notifications/trang?tab=danh-dau', '/notifications/trang?tab=danh-dau') && !api.khopTienTo('/notifications/trang', '/notifications/trang?tab=danh-dau'), 'đánh dấu chỉ làm mới tab Đã đánh dấu');
   });
 }

@@ -77,7 +77,8 @@ Các tin này là loại để biết, không đẩy ra điện thoại.
 
 ## 2b. Xem được đủ tin cũ (N638)
 - **Mở chuông:** 8 tin mới nhất theo giờ, chưa đọc không nhảy lên. **Xem thêm:** hộp cao hết màn, đủ tin 7 ngày gần nhất (tính trọn ngày, giờ VN); mỗi lần bấm nữa thêm 7 ngày kể từ tin cũ kế tiếp; hết tin thì nút mất. Ba tab như nhau. Đang tải thì nút mờ, lỗi thì "Chưa tải được thông báo · Thử lại" tại chỗ, tin đang thấy còn nguyên.
-- **Cách trả:** `GET /notifications?tab=&truoc=` → `{ ds, con, chuaDoc, theoDoi }`. `truoc` = giờ và id của tin cuối đang thấy, nên tin mới đến không làm lặp hay sót, tin cùng giờ vẫn đúng. `con` = còn tin cũ hơn: máy chủ đọc dư một tin, không đếm cả bảng. Một lần tối đa 200 tin; tuần nhiều hơn thì nút còn để bấm tiếp.
+- **Cách trả:** `GET /notifications/trang?tab=&truoc=` → `{ ds, con, chuaDoc, theoDoi }`. `truoc` = giờ và id của tin cuối đang thấy, nên tin mới đến không làm lặp hay sót, tin cùng giờ vẫn đúng. `con` = còn tin cũ hơn: máy chủ đọc dư một tin, không đếm cả bảng. Một lần tối đa 200 tin; tuần nhiều hơn thì nút còn để bấm tiếp.
+- **Trang web mở từ trước Đợt 92:** web không có cách nhận ra bản mới, chỉ tự tải lại khi thiếu mảnh mã. Nên `GET /notifications` vẫn trả mảng (tối đa 200 tin mới nhất, cả ba tab), không thì bấm chuông trắng cả trang. **Gỡ ở đợt sau** (đường này, tham số `soDong` của `thongBaoCua`, phép kiểm 92-5h và phần "đường cũ" ở `tocDo.run.ts`, hai dòng trần ở `tocDoDuong.ts`).
 - `chuaDoc`, `theoDoi` là id (không phải số) của mọi tin chưa đọc, trả lúc mở: web tự trừ khi bấm đã xem, và "Đã xem hết" gửi đúng các id đó nên tin đến sau lúc mở hộp không bị đánh dấu nhầm. Gửi một lần (trần 200 → 2.000 id) để không dở dang.
 - **Bỏ** lượt đọc thêm `CAN_LAM_DA_DOC_THEM`: nó sinh ra vì trần 200, nay tin nào cũng bấm tới được.
 - **Góc nhìn khác vai gốc:** máy chủ lọc và đếm (trước web lọc sau khi tải, trang 8 tin có thể còn vài tin). Lúc này đọc hết tin rồi lọc bằng mã.
@@ -110,7 +111,7 @@ Phép kiểm 92-5a … 92-5g. Bấm thật ở 1440 và 1280, sáng và tối: m
 | Tab Đang theo dõi | `duongTinViec`, `LA_THEO_DOI` (`platform/thongBao.ts`) | link `?theo-doi=` thì tin tự vào tab |
 | Tiếng Anh | `shared/i18n/en/`, mỗi câu `t()` một khoá | thiếu thì `tsc` báo lỗi |
 
-**Phép kiểm theo mẫu:** câu ở `prDot23b.tests.ts` (mỗi loại × có / không người làm); gửi, gom, Hoàn tác ở `prDot92.tests.ts`. Chuông nay trả từng trang nên phép kiểm muốn mọi tin thì gọi `thongBaoCua(người)`, đừng đọc `/notifications`.
+**Phép kiểm theo mẫu:** câu ở `prDot23b.tests.ts` (mỗi loại × có / không người làm); gửi, gom, Hoàn tác ở `prDot92.tests.ts`. Chuông nay trả từng trang nên phép kiểm muốn mọi tin thì gọi `thongBaoCua(người)`, đừng đọc `/notifications/trang`.
 
 ## 3. Chỗ khác mẫu và vì sao
 - **Vắng Test:** màn không có chỗ ghi vắng nhiều HV một lần, mỗi HV một tin. Ví dụ bốn HV trong mẫu chỉ có ở tin cũ.
@@ -125,7 +126,7 @@ Phép kiểm 92-5a … 92-5g. Bấm thật ở 1440 và 1280, sáng và tối: m
 - `kiem-quy-uoc`: thêm ngoại lệ cho "+n tin nữa" (theo khung), bỏ một ngoại lệ hết dùng.
 
 ## 4. Đo
-- `/notifications`: số đo mới ở mục 2b; mở hộp vẫn đúng một lần tải danh sách, mỗi lần Xem thêm một request.
+- `/notifications/trang`: số đo mới ở mục 2b; mở hộp vẫn đúng một lần tải danh sách, mỗi lần Xem thêm một request.
 - `tocDo.run`: EXIT 0, không nâng trần nào. Ra quyết định chuyển lớp 85 câu, ghi đè 75, Hoàn tác 65 (trần 85 / 75 / 67).
 - SOS 1, 2 cho GVCN: thêm một câu đọc hạn, trong trần.
 - Chưa đo bảng `notifications` lớn thêm bao nhiêu: cần vài ngày dữ liệu sau khi dùng.

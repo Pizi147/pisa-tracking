@@ -225,10 +225,10 @@ function docTin(userId: number, tab: TabChuong, truoc?: [string, number] | null,
 }
 const kiemTab = (tab: TabChuong) => { if (!(TAB_CHUONG as readonly string[]).includes(tab)) throw loi(400, 'Tab thông báo không hợp lệ.'); };
 
-/** N235: mọi tin của một tab chuông — Tất cả · Đang theo dõi (`LA_THEO_DOI`) · Đã đánh dấu. */
-export function thongBaoCua(userId: number, tab: TabChuong = 'tat-ca', p?: Principal) {
+/** N235: tin của một tab chuông — Tất cả · Đang theo dõi (`LA_THEO_DOI`) · Đã đánh dấu. Không `soDong` = mọi tin. */
+export function thongBaoCua(userId: number, tab: TabChuong = 'tat-ca', p?: Principal, soDong?: number) {
   kiemTab(tab);
-  return hoanThien(docTin(userId, tab), userId, p);
+  return hoanThien(docTin(userId, tab, null, soDong), userId, p);
 }
 
 /** Số tin của lần "Xem thêm" này: đủ 7 ngày gần nhất nếu tin kế tiếp còn nằm trong đó, không thì 7 ngày tính từ tin ấy (giờ VN, trọn ngày). */

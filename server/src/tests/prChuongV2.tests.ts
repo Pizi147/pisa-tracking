@@ -94,7 +94,7 @@ export async function runPrChuongV2Tests(t: any) {
     const hd = nguon('web/src/modules/platform/Header.tsx'), hop = nguon('web/src/modules/platform/HopChuong.tsx'), app = nguon('web/src/App.tsx');
     assert(!hd.includes("'/notifications'") && !hd.includes("'/my-work'") && !/moiNeuCu|onMoChuong/.test(hd + app), 'Header không tự GET /notifications hay /my-work; mở chuông không tải lại');
     assert(/openMenu === 'notif' && <HopChuong /.test(hd), 'hộp (và GET /notifications) chỉ gắn khi chuông mở');
-    assert(!hop.includes("'/my-work'") && hop.includes("useApi<TrangDau>('/notifications')") && !hop.includes('localStorage'), 'HopChuong chỉ GET /notifications, không còn "đã thấy" ở máy');
+    assert(!hop.includes("'/my-work'") && hop.includes("useApi<TrangDau>('/notifications/trang')") && !hop.includes('localStorage'), 'HopChuong chỉ GET /notifications, không còn "đã thấy" ở máy');
     assert(/<Header viec=\{viecGv\} soMoi=\{viecGv\?\.tinMoi\?\.moi\} \/>/.test(app), 'App truyền số tin mới (N235) của bản badge');
   });
 

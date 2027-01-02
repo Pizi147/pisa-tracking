@@ -2744,7 +2744,7 @@ await checkAsync(`N235 · Mở chuông (POST /notifications/xem-chuong) ≤ ${TR
 });
 
 /* DON-LUONG K42a (rà sâu #742): người ~500 thông báo. N638: mở chuông (8 tin + id chưa đọc) và "Xem thêm" (một trang đầy 200 tin) đo riêng. */
-await checkAsync(`DON-LUONG K42a · GET /notifications người 500 thông báo ≤ ${TRAN_GHI_LO.chuong500} câu, ≤ ${TRAN_GHI_LO.chuong500Dong} dòng trả về`, async () => {
+await checkAsync(`DON-LUONG K42a · GET /notifications/trang người 500 thông báo ≤ ${TRAN_GHI_LO.chuong500} câu, ≤ ${TRAN_GHI_LO.chuong500Dong} dòng trả về`, async () => {
   const u = accounts.createAccount(loadPrincipal(userByRole('system_admin', null)), {
     email: `do.chuong500${accounts.EMAIL_SUFFIX}`, password: 'matkhau-do-chuong', fullName: 'Đo chuông 500', roles: [{ role: 'teacher', branches: ['MB'] }],
   }).userId as number;
@@ -2755,18 +2755,21 @@ await checkAsync(`DON-LUONG K42a · GET /notifications người 500 thông báo 
     them.run(u, kind, `Đo ${i}`, `do500:${i}`, luc, i < 470 ? luc : null);   // 30 dòng mới nhất chưa đọc
   }
   const truoc = soCauSql(), dongTruoc = soDongSql();
-  const r = await callHttpUser(u, 'GET', '/notifications');
+  const r = await callHttpUser(u, 'GET', '/notifications/trang');
   const n = soCauSql() - truoc, dong = soDongSql() - dongTruoc;
   console.log(`      (đo: ${n} câu, ${dong} dòng trả về)`);
   assert(r.json.ds.length === 8 && r.json.chuaDoc.length === 30 && r.json.con, 'mở chuông: 8 tin, 30 chưa đọc, còn tin cũ');
-  const cuoi = r.json.ds[7], a = soCauSql(), b = soDongSql(), x = await callHttpUser(u, 'GET', `/notifications?truoc=${cuoi.created_at}_${cuoi.id}`), nx = soCauSql() - a, dx = soDongSql() - b;
+  const cuoi = r.json.ds[7], a = soCauSql(), b = soDongSql(), x = await callHttpUser(u, 'GET', `/notifications/trang?truoc=${cuoi.created_at}_${cuoi.id}`), nx = soCauSql() - a, dx = soDongSql() - b;
   console.log(`      (đo Xem thêm: ${nx} câu, ${dx} dòng)`);
   assert(x.status === 200 && x.json.ds.length === 200 && x.json.con && nx <= TRAN_GHI_LO.chuong500 && dx <= TRAN_GHI_LO.chuong500Dong, `Xem thêm: ${x.status} · ${nx} câu · ${dx} dòng`);
   assert(r.status === 200 && n <= TRAN_GHI_LO.chuong500 && dong <= TRAN_GHI_LO.chuong500Dong, `${r.status} · ${n} câu · ${dong} dòng`);
+  /* Đường cũ cho trang mở từ trước Đợt 92: vẫn cùng trần. Gỡ cùng đường đó. */
+  const c0 = soCauSql(), cd0 = soDongSql(), cu = await callHttpUser(u, 'GET', '/notifications'), nc = soCauSql() - c0, dc = soDongSql() - cd0;
+  assert(cu.status === 200 && cu.json.length === 200 && nc <= TRAN_GHI_LO.chuong500 && dc <= TRAN_GHI_LO.chuong500Dong, `đường cũ: ${cu.status} · ${nc} câu · ${dc} dòng`);
   /* N235: tab Đang theo dõi · Đã đánh dấu — một câu đọc (không lượt 2), cùng trần. */
   for (const tab of ['theo-doi', 'danh-dau']) {
     const t0 = soCauSql(), d0 = soDongSql();
-    const rt = await callHttpUser(u, 'GET', `/notifications?tab=${tab}`);
+    const rt = await callHttpUser(u, 'GET', `/notifications/trang?tab=${tab}`);
     const nt = soCauSql() - t0, dt = soDongSql() - d0;
     console.log(`      (đo tab ${tab}: ${nt} câu, ${dt} dòng)`);
     assert(rt.status === 200 && nt <= TRAN_GHI_LO.chuong500 && dt <= TRAN_GHI_LO.chuong500Dong, `tab ${tab}: ${rt.status} · ${nt} câu · ${dt} dòng`);

@@ -3,7 +3,7 @@
  *  · Mỗi tin một dòng (N629): hàng trên là câu "ai làm gì, của HV nào" (`cauDong`), hàng dưới lớp · nội dung · hạn thẳng cột cả hộp, rồi lời nhắn.
  *  · Bấm tin = mở đúng chỗ, đã xem, đóng hộp. Bấm tin nhiều HV = trải từng HV tại chỗ, đã xem. ✓ và đánh dấu hiện khi rê hoặc đi tới bằng phím.
  *  · N638: mở ra 8 tin mới nhất; "Xem thêm" → hộp cao hết màn, đủ 7 ngày gần nhất, mỗi lần bấm nữa thêm 7 ngày tới tin đầu tiên. Ba tab như nhau.
- *  · `/notifications` tải khi hộp MỞ; đã xem / đánh dấu đổi tại chỗ (`docDoi`, `ddDoi`), không tải lại danh sách.
+ *  · `/notifications/trang` tải khi hộp MỞ; đã xem / đánh dấu đổi tại chỗ (`docDoi`, `ddDoi`), không tải lại danh sách.
  *  · N235: 3 tab Tất cả · Đang theo dõi (số đếm từ bản Tất cả, không request thêm) · Đã đánh dấu (tải khi chọn). Số và "Đã xem hết" tính cả tin chưa tải (`chuaDoc`).
  */
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
@@ -81,9 +81,9 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
   const navigate = useNavigate();
   const toast = useToast();
   const { homNay, gioNay } = useNgayNghiepVu();
-  const tatCa = useApi<TrangDau>('/notifications');
+  const tatCa = useApi<TrangDau>('/notifications/trang');
   const [tab, setTab] = useState<TabChuong>('tat-ca');
-  const rieng = useApi<TrangDau>(tab === 'tat-ca' ? null : `/notifications?tab=${tab}`);
+  const rieng = useApi<TrangDau>(tab === 'tat-ca' ? null : `/notifications/trang?tab=${tab}`);
   const tb = tab === 'tat-ca' ? tatCa : rieng;
   /* Vừa đổi trong hộp (id → có / không): đã xem và đánh dấu. Đóng hộp thì bỏ bản đã nhớ, mở lại là tải mới. */
   const [docDoi, setDocDoi] = useState<Record<number, boolean>>({});
@@ -112,7 +112,7 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
     if (!trang?.con || taiThem === 'dang') return;
     setTaiThem('dang');
     try {
-      const r = await api.get<TrangTin>(`/notifications?${new URLSearchParams({ ...(tab === 'tat-ca' ? {} : { tab }), truoc: mocTin(trang.ds[trang.ds.length - 1]) })}`);
+      const r = await api.get<TrangTin>(`/notifications/trang?${new URLSearchParams({ ...(tab === 'tat-ca' ? {} : { tab }), truoc: mocTin(trang.ds[trang.ds.length - 1]) })}`);
       setDaNap((x) => ({ ...x, [tab]: { ds: [...trang.ds, ...r.ds], con: r.con } }));
       setTaiThem(null);
       if (!r.con) requestAnimationFrame(() => danhSach.current?.querySelector<HTMLElement>(`[data-tin="${r.ds[0]?.id}"] .tbc-mo`)?.focus({ preventScroll: true }));   // nút vừa bấm biến mất → focus sang tin mới hiện đầu tiên
@@ -157,7 +157,7 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
       await api.post(`/notifications/${n.id}/danh-dau`, { co });
       daDoi.current = true;
       setDdDoi((d) => ({ ...d, [n.id]: co }));
-      if (tab !== 'danh-dau') { setDaNap((x) => ({ ...x, 'danh-dau': undefined })); invalidate('/notifications?tab=danh-dau'); }   // bản tab đã xem (≤ 10 s) không dùng lại — mở tab thì tải mới
+      if (tab !== 'danh-dau') { setDaNap((x) => ({ ...x, 'danh-dau': undefined })); invalidate('/notifications/trang?tab=danh-dau'); }   // bản tab đã xem (≤ 10 s) không dùng lại — mở tab thì tải mới
       else if (!co) veTab();   // tin rời tab → focus không rơi ra ngoài hộp
     } catch (e: any) { toast.push('error', e?.message || t('Không lưu được đánh dấu — thử lại.')); }
   };
