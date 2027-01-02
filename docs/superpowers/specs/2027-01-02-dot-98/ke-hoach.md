@@ -35,6 +35,14 @@ Một **khung lặp** tách khỏi từng việc. Khung giữ lịch và nội d
 - Sửa khung, tạm dừng, tiếp tục, xoá: người giao và lãnh đạo chi nhánh của việc (như Dừng lặp nay, và N637). Người phụ trách, người theo dõi xem được lịch và lần tới, không sửa khung. Khung của việc tự giao theo đúng luật N226 ④ và N637 về ai xem được.
 - Quyền giao cho ai, gắn lớp và HV nào: dùng đúng phép kiểm của `createMgmtTask`, cả lúc lưu khung.
 
+### Chủ SP chỉnh sau khi xem bản mẫu (02/01/2027 tối, thắng các mục trên khi khác nhau)
+Nguyên văn: "ok nhưng mấy việc lặp này vẫn sẽ hiện ở mấy chỗ hạng mục mà nó có liên quan đấy nhé không chỉ ở mỗi trong phần việc lặp đâu nha, trong phần việc lặp thì chỉ có hiển thị những việc mà NGƯỜI TẠO ra thôi, để thực hiện chỉnh sửa là chủ yếu và không lặp lại trong này, một việc lặp 1 thanh thôi. Còn việc mà hiện để làm thực tế nó phải là ở đúng chỗ hạng mục của nó được designated. Và khi được tạo ra thì việc sửa như là một công việc bình thường vậy, phần đang lặp có thể bấm vào nhưng nó sẽ hiện ra phép sửa lặp của việc gốc nền, chứ không phải là một việc hẳn hoi. Hiểu đơn giản là trong phần mục việc lặp đấy sẽ là cái foundation, cái form chính, khi mà bạn chốt sẽ lặp nó sẽ sinh ra các việc nhân bản y hệt như vậy hàng tuần, hiểu ý tôi chứ?"
+- **Mục "Việc lặp" là form gốc.** Chỉ hiện việc lặp do chính người đang xem tạo (THAY mục 6: "nơi xem mọi khung"); mỗi việc lặp đúng một dòng; không liệt kê các lần đã hiện ra.
+- **Việc hiện ra nằm ở đúng hạng mục** đặt trong form (Ý thức & PH, Hồ sơ & lộ trình, Vận hành…), như mọi việc giao tay. Sửa nó như việc thường, không đụng form gốc.
+- **Bấm phần lặp trong một việc** mở form "Sửa việc lặp" của việc gốc, không phải một màn việc (không ô Hoàn thành, Tuyến, Bình luận, không dẫn sang các lần đã hiện ra).
+- Quyền sửa giữ như mục Quyền: người giao và lãnh đạo chi nhánh. Lãnh đạo sửa việc lặp của người khác bằng cách bấm phần lặp trong việc đã hiện ra.
+- Chủ SP "ok" ba khuyến nghị gửi kèm bản mẫu: lịch đặt cạnh Hạn; người nhận bấm vào thì xem được nội dung, không sửa; thêm "Tạm dừng tất cả" (cho các việc lặp mình tạo).
+
 ## Chặng 1 · Bản mẫu (làm trước, rồi DỪNG chờ duyệt)
 `thiet-ke/v83/viec-lap.html`, một tệp tự chạy, bấm được, 1440, sáng và tối, dựng từ kiểu chữ, màu, khung nháp thật của web (`index.css`: `.kgv`, `.vt-*`, `.o-bam`). Gọi skill `thiet-ke`. Dữ liệu bịa, không tên thật.
 Đủ cảnh: tạo việc lặp có 3 việc con · tạo mà lần đầu chưa tới · việc sinh ra, có dòng lặp · màn khung đang lặp · đang tạm dừng · mở rộng một việc con trong khung · danh sách Việc lặp (có, trống) · người chỉ xem · người trong khung đã nghỉ · lỗi lưu.
