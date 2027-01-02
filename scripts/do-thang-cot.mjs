@@ -8,6 +8,10 @@
 // Chạy: npm run dev (PORT / WEB_PORT riêng) rồi
 //   THANG_COT_BASE=http://localhost:5611 node scripts/do-thang-cot.mjs [lọc tên màn] [--ra báo-cáo.md]
 //   (h) HEP=1 (N497): mở trang ở 360 rồi mới kéo ra bề rộng đo — ô bảng nào hẹp dưới 8 px, hoặc chữ đè sang chữ ô bên.
+//   (n) tên người bị cắt (N55, N628): lỗi kể cả khi có title. (b) cột bị bóp: một cột có chữ bị cắt trong khi cột khác cùng bảng thừa > 24 px ở MỌI hàng.
+//   (g) nhảy cột: mở / gập một nhóm trong danh sách Công việc mà mép cột dời > 8 px.
+//   Cảnh `mo-*` (Công việc, chưa mở rồi có mở khung việc, cột mục rộng và thu) tự đo 1280, 1440, 1536, 1650, 1920; `RONG` đặt thì theo `RONG`.
+//   Người của cảnh `mo-*` là số ở dữ liệu mẫu; chạy trên bản chép khác thì đặt MO_HEAD, MO_GDCN, MO_GV, MO_TVV, MO_ADMIN.
 // RONG=1440,375 (mặc định) · GIAO_DIEN=sang|toi (mặc định sáng; cột như nhau ở hai chế độ). Thoát 1 khi còn lỗi.
 // Playwright không nằm trong package.json: `npm i --no-save playwright` hoặc trỏ PW=<đường tới playwright>.
 import fs from 'node:fs';
@@ -21,6 +25,7 @@ const iRa = args.indexOf('--ra');
 const RA = iRa >= 0 ? args.splice(iRa, 2)[1] : null;
 const LOC = args[0] ?? '';
 const RONG = (process.env.RONG ?? '1440,375').split(',').map(Number);
+const RONG_MO = process.env.RONG ? RONG : [1280, 1440, 1536, 1650, 1920];
 const SANG = process.env.GIAO_DIEN !== 'toi', HEP = process.env.HEP === '1';
 
 /** Bấm lần lượt mọi tab của hàng tab đầu tiên trong #noi-dung (Công việc) — đo sau mỗi tab. */
@@ -40,6 +45,61 @@ const MAN = [
   ['hv-hoc-thuat', 7, '/hoc-vien/3'], ['hv-y-thuc', 7, '/hoc-vien/3?tab=y-thuc'], ['hv-thuong', 2, '/hoc-vien/8'],
   ['test-lich', 2, '/test/lich'], ['test-lich-gv', 7, '/test/lich'], ['test-cham-gv', 7, '/test/cham'], ['test-diem-lop', 2, '/test/diem-lop'], ['test-ke-hoach', 2, '/test/ke-hoach'],
 ];
+
+/* N628: danh sách Công việc lúc chưa mở và lúc có mở khung việc. */
+const MAN_MO = [['mo-head', 'MO_HEAD', 2, '/cong-viec?nguoi=tat-ca'], ['mo-gdcn', 'MO_GDCN', 26, '/cong-viec?nguoi=tat-ca'], ['mo-gv', 'MO_GV', 7, '/cong-viec'], ['mo-tvv', 'MO_TVV', 23, '/cong-viec'], ['mo-admin', 'MO_ADMIN', 1, '/cong-viec?nguoi=tat-ca']];
+
+/** Chạy trong trang — tự đủ. (n) tên người bị cắt · (b) cột bị bóp cạnh cột thừa chỗ. */
+function doCotBop() {
+  const out = new Map(), r1 = (v) => Math.round(v * 10) / 10;
+  const thay = (e) => { const r = e.getBoundingClientRect(); return r.width >= 1 && r.height >= 1 && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && !e.closest('.sr-only'); };
+  const gon = (s) => s.trim().replace(/\s+/g, ' ');
+  const LA_TEN = (s) => { const w = gon(s).split(' '); return w.length >= 2 && w.length <= 6 && w.every((x) => /^\p{Lu}[\p{Ll}'’-]*$/u.test(x)); };
+  const ten = (e) => { const d = e.closest('[aria-label], section, [role=dialog], table'); return gon(d?.getAttribute('aria-label') ?? d?.querySelector('h1,h2,h3,caption,th')?.textContent ?? e.tagName).slice(0, 40); };
+  /** Chữ của một ô: bề rộng THẬT (kể cả phần bị cắt) và phần bị cắt nhiều nhất. */
+  const chuTrong = (o, toi) => {
+    const ra = []; const w = document.createTreeWalker(o, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      const s = gon(n.textContent); if (!s || !thay(n.parentElement)) continue;
+      const rg = document.createRange(); rg.selectNodeContents(n); const q = [...rg.getClientRects()].filter((x) => x.width > 0.5); if (!q.length) continue;
+      const l = Math.min(...q.map((x) => x.left)), r = Math.max(...q.map((x) => x.right));
+      let cat = 0;
+      for (let e = n.parentElement; e; e = e === toi ? null : e.parentElement) { const cs = getComputedStyle(e); if (cs.display !== 'inline' && /hidden|clip/.test(cs.overflowX)) { const b = e.getBoundingClientRect(), dem = cs.textOverflow === 'ellipsis' ? parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth) : 0; cat = Math.max(cat, r - (b.right - dem), b.left - l); } }   // "…" hiện từ mép TRONG của đệm
+      ra.push({ s, l, r, cat, e: n.parentElement });
+    }
+    return ra;
+  };
+  const them = (x) => { const k = `${x.bang}|${x.cot}|${x.loi}`; if (!out.has(k) || out.get(k).lech < x.lech) out.set(k, x); };
+  const vung = [document.getElementById('noi-dung') ?? document.body, ...document.querySelectorAll('[role=dialog]')].filter(thay);
+  for (const v of vung) for (const c of chuTrong(v, v)) if (c.cat > 1 && LA_TEN(c.s)) them({ bang: ten(c.e), cot: c.s, loi: 'n', lech: r1(c.cat), mau: 'tên người bị cắt' });
+  /* Hàng → ô theo cột. Lưới: ô nằm gọn trong MỘT rãnh (ô gộp cột bỏ qua); subgrid lấy rãnh của lưới cha. */
+  const bang = new Map();
+  const ghi = (khoa, e, cot) => { const k = bang.get(khoa) ?? { e, cot: new Map() }; bang.set(khoa, k); for (const [j, o, rong] of cot) { const c = k.cot.get(j) ?? { thua: Infinity, cat: 0, mau: '' }; k.cot.set(j, c);
+    const ch = chuTrong(o, o), phu = [...o.querySelectorAll('svg, img, input, select, button')].filter(thay).map((x) => x.getBoundingClientRect());
+    if (!ch.length && !phu.length) continue;
+    const l = Math.min(...ch.map((x) => x.l), ...phu.map((x) => x.left)), r = Math.max(...ch.map((x) => x.r), ...phu.map((x) => x.right));
+    c.thua = Math.min(c.thua, rong - Math.max(r - l, parseFloat(getComputedStyle(o).minWidth) || 0));   // min-width của ô = sàn cột đã khai
+    c.mau ||= ch[0]?.s ?? '';
+    const q = ch.reduce((a, x) => (x.cat > a.cat ? x : a), { cat: 0 }); if (q.cat > c.cat) { c.cat = q.cat; c.chuCat = q.s; } } };
+  for (const v of vung) for (const e of v.querySelectorAll('*')) {
+    if (e.tagName === 'TR') { if (!thay(e)) continue; let j = 0; const cot = [];
+      for (const o of e.cells) { const cs = getComputedStyle(o); if (o.colSpan === 1) cot.push([j, o, o.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)]); j += o.colSpan; }
+      ghi(e.closest('table'), e, cot); continue; }
+    const cs = getComputedStyle(e); if (cs.display !== 'grid' || !thay(e) || e.getBoundingClientRect().height > 140) continue;
+    let g = e; while (getComputedStyle(g).gridTemplateColumns.startsWith('subgrid') && g.parentElement) g = g.parentElement;
+    const gs = getComputedStyle(g), ranh = gs.gridTemplateColumns.split(' ').filter((x) => /px$/.test(x)).map(parseFloat);
+    const con = [...e.children].filter((c) => thay(c) && !/absolute|fixed/.test(getComputedStyle(c).position)); if (ranh.length < 2 || con.length < 2) continue;
+    const hr = e.getBoundingClientRect(), trai = hr.left + parseFloat(cs.paddingLeft), phai = hr.right - parseFloat(cs.paddingRight);
+    let x = g.getBoundingClientRect().left + parseFloat(gs.borderLeftWidth) + parseFloat(gs.paddingLeft); const cot = [];
+    for (const [j, w] of ranh.entries()) { const a = Math.max(x, trai), b = Math.min(x + w, phai); x += w + (parseFloat(gs.columnGap) || 0);
+      const o = con.find((c) => { const q = c.getBoundingClientRect(); return q.left >= a - 1.5 && q.right <= b + 1.5; }); if (o) cot.push([j, o, b - a]); }
+    ghi(g === e ? `${e.parentElement?.closest('ul, ol, section, [role=dialog]')?.className}|${e.className}|${ranh.length}` : g, e, cot);
+  }
+  for (const { e, cot } of bang.values()) for (const [j, c] of cot) { if (c.cat <= 1) continue;
+    const du = [...cot].filter(([i, d]) => i !== j && d.thua !== Infinity && d.thua > 24).sort((a, b) => b[1].thua - a[1].thua)[0];
+    if (du) them({ bang: ten(e), cot: `cột ${j + 1} bị cắt, cột ${du[0] + 1} thừa`, loi: 'b', lech: r1(du[1].thua), mau: `"${c.chuCat}" thiếu ${r1(c.cat)} px · cột thừa: "${du[1].mau}"` }); }
+  return [...out.values()];
+}
 
 /** Chạy trong trang — tự đủ. Trả mảng { bang, cot, loi, lech }. */
 function doTrang(hep) {
@@ -234,7 +294,7 @@ function doTrang(hep) {
   return [...m.values()];
 }
 
-const TEN_LOI = { c: 'cột lệch', d: 'xuống dòng', t: 'tràn / cắt', x: '✕ / ⋯ lệch', h: 'ô đè / co' };
+const TEN_LOI = { c: 'cột lệch', d: 'xuống dòng', t: 'tràn / cắt', x: '✕ / ⋯ lệch', h: 'ô đè / co', n: 'tên bị cắt', b: 'cột bị bóp', g: 'nhảy cột' };
 const trinh = await chromium.launch({ channel: 'msedge' }).catch(() => chromium.launch({ channel: 'chrome' })).catch(() => chromium.launch());
 const ketQua = [];
 for (const rong of RONG) {
@@ -264,7 +324,7 @@ for (const rong of RONG) {
           tenTab = ((await tab.innerText()).split('\n')[0] || nhan).trim();
           await tab.click(); await p.waitForTimeout(700);
         }
-        for (const x of await p.evaluate(doTrang, HEP)) ketQua.push({ man: tenTab ? `${man} › ${tenTab}` : man, rong, ...x });
+        for (const x of [...await p.evaluate(doTrang, HEP), ...(rong < 1024 ? [] : await p.evaluate(doCotBop))]) ketQua.push({ man: tenTab ? `${man} › ${tenTab}` : man, rong, ...x });
       }
       /* 375: khung "Lớp / HV của tôi" nằm sau nút chuyển (Việc | Lớp của tôi) — tải lại trang (bấm tab có thể đã mở việc) rồi bấm sang, đo. */
       const chuyen = p.locator('#noi-dung button:visible', { hasText: /^\s*(Lớp|HV) của tôi\s*$/ }).first();
@@ -278,6 +338,36 @@ for (const rong of RONG) {
     await ctx.close();
   }
 }
+/* Cảnh `mo-*`: một trang mỗi cảnh, đổi bề ngang tại chỗ (không tải lại); các cảnh chạy cùng lúc trong MỘT trình duyệt. */
+await Promise.all(MAN_MO.filter(([m]) => m.includes(LOC)).map(async ([man, bien, macDinh, duong]) => {
+  const ctx = await trinh.newContext({ viewport: { width: 1920, height: 900 } }), vai = Number(process.env[bien] ?? macDinh);
+  await ctx.addInitScript((s) => { try { localStorage.setItem('pisa-giao-dien', s ? 'light' : 'dark'); localStorage.setItem('pisa-ngon-ngu', 'vi'); } catch {} }, SANG);
+  const bao = (them) => ketQua.push({ man, rong: 0, bang: '-', cot: '-', lech: 0, loi: 'm', ...them });
+  try {
+    const r = await ctx.request.post(`${BASE}/api/demo/session`, { data: { userId: vai } }); if (!r.ok()) { bao({ mau: `đăng nhập vai ${vai}: ${r.status()}` }); return; }
+    const p = await ctx.newPage(), moTrang = async (d) => { await p.goto(`${BASE}${d}`, { waitUntil: 'networkidle', timeout: 30000 }); await p.evaluate(() => document.fonts.ready); };
+    const rongCot = () => p.evaluate(() => [...document.querySelectorAll('.cvA')].filter((x) => x.getBoundingClientRect().height).map((x) => getComputedStyle(x).gridTemplateColumns).filter((x) => x.split(' ').length > 2)[0]?.split(' ').map(parseFloat) ?? null);
+    const quet = async (canh, ...ds) => { for (const thu of ds) {
+      const nut = p.locator(`.cv-m-thu[aria-expanded="${thu}"]`); if (await nut.count()) await nut.first().click();
+      for (const rong of RONG_MO) { await p.setViewportSize({ width: rong, height: 900 }); await p.waitForTimeout(120);
+        for (const x of await p.evaluate(doCotBop)) ketQua.push({ man: `${man} › ${canh}${thu ? ' (thu)' : ''}`, rong, ...x }); } } };
+    await moTrang(duong);
+    const muc = await p.locator('button[data-hd^="cv-nhom-"]').evaluateAll((ds) => ds.map((x) => [x.dataset.hd.slice(8), (x.querySelector('.cv-m-ten') ?? x).textContent.trim()]));
+    for (const [khoa, tenMuc] of muc.filter(([k]) => k !== 'khan')) {   // Khẩn cấp: cùng dòng với Mọi việc
+      await p.setViewportSize({ width: 1650, height: 900 });
+      await moTrang(`${duong}${duong.includes('?') ? '&' : '?'}nhom=${khoa}`); await p.waitForTimeout(200);
+      const nhay = async (canh) => { for (let i = 0; i < 2; i++) { const truoc = await rongCot(), nut = p.locator('.cvA .cvA-ten[aria-expanded="false"]').first(); if (!truoc || !await nut.count()) return;
+        await nut.click(); await p.waitForTimeout(150); const sau = await rongCot(); let a = 0, b = 0;
+        truoc.forEach((w, j) => { a += w; b += sau?.[j] ?? w; if (j < truoc.length - 1 && Math.abs(a - b) > 8) ketQua.push({ man: `${man} › ${tenMuc}${canh}`, rong: 1650, bang: 'mở nhóm', cot: `mép phải cột ${j + 1}`, loi: 'g', lech: Math.round(Math.abs(a - b)), mau: `${Math.round(a)} → ${Math.round(b)}` }); }); } };
+      await nhay(''); await quet(tenMuc, false);
+      await p.setViewportSize({ width: 1650, height: 900 });
+      const viec = p.locator('.cvA .cvA-v[data-khoa]:not(:has(.cvA-ten[aria-expanded]))').first(); if (!await viec.count()) continue;
+      await viec.click(); await p.waitForTimeout(600); if (!await p.locator('.cv-trang.co-pn').count()) continue;
+      await nhay(' · mở việc'); await quet(`${tenMuc} · mở việc`, false, true);
+    }
+  } catch (e) { bao({ mau: `không mở được: ${String(e.message).split('\n')[0]}` }); }
+  await ctx.close();
+}));
 await trinh.close();
 
 TEN_LOI.m = 'không đo được';
