@@ -80,6 +80,8 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
 - **B44** Case → Phương án → Kết quả PA là một tuyến trong một thân Case (`CasePanel`), không xé thành các mục rời. Mini Test là kết quả của PA · 01/12 · chủ SP: "không hiểu đang nhìn cái gì".
 - **B45** Cột, chip kỹ năng luôn theo L · R · W · S, ai mở cũng như nhau. Không đổi vị trí cột, mục, nút theo người xem · N622 02/01 · chủ SP: "đừng thay đổi những thứ như vậy". Ngoại lệ đã chốt: lớp KET, PET (29/11), dải điểm trong Mô tả SOS (03/12).
 - **B46** Không thêm dòng phụ người đọc phải tự giải nghĩa, kiểu "4 → 4 kỹ năng". Trước khi thêm một dòng phụ: người mở màn đọc một lần có hiểu không, có làm gì khác đi vì nó không; không thì bỏ · N624 02/01 · chủ SP: "tôi không hiểu thôi đừng thêm những câu như vậy nữa".
+- **B47** Trong một dòng mỗi thông tin một lần. Mọi dòng giống nhau thì ghi ở đầu panel hoặc dòng nhóm, dòng dưới chỉ ghi phần khác. Thêm chữ vào component dùng chung thì mở mọi nơi gọi xem nơi đó đã tự ghi chữ ấy chưa · N627 02/01 · chủ SP: "vừa dài dòng mà vừa lặp lại".
+- **B48** Cột ngắn (lớp, người, hạn, trạng thái) rộng vừa đúng chữ đang hiện, không đặt px cứng cạnh cột co về 0; chỗ còn lại cho tên HV và tên việc. Soi cả 1650 và 1920 có mở panel · N628 02/01 · chủ SP: "chỗ thì thừa đầy ra chỗ thì co rúm lại".
 
 ## C. Mockup và PR giao diện
 - **C1** Màn / luồng mới hoặc đổi bố cục phải có mockup HTML trong `thiet-ke/`, được chủ SP duyệt TRƯỚC khi code: 1440 (không cần 375 — mọi vai dùng máy tính, chủ SP 16/12), chế độ tối, đủ các trạng thái khác nhau, đúng chữ thật, ghi rõ nằm ở đâu. Chưa có thì dừng lại và soạn mockup · 06/10; CLAUDE.md · không tự chế giao diện.
