@@ -86,6 +86,21 @@ export async function runPrDot23bTests(t: YThucTestKit) {
   bang('loi_may', cb('loi_may', { kind: 'duyet_ket_qua', title: 'Chưa làm theo được: Tuần vào lớp W1 OCT đã qua · Đề xuất chuyển lớp · Trần Gia Hân', ten_hv: 'Trần Gia Hân' }), 'Chưa làm được: Tuần vào lớp W1 OCT đã qua · Đề xuất chuyển lớp · **Gia Hân**', 'tam_giac/do');
   bang('người nghỉ việc', cb('giao', { ...MQ, dedup_key: 'nguoi_nghi:5', title: 'Bạn nhận việc của Trần Bảo Châu: 2 lớp · 5 HV', body: JSON.stringify({ ds: [{ ten: 'Lớp MB FT 118', chu: 'GVCN', duong: '/x' }, { ten: 'Lớp MB FT 104', chu: 'R', duong: '/y' }] }) }), '**Minh Quân** giao bạn việc của **Bảo Châu** |  | 2 lớp · 5 HV');
 
+  // ---------------------------------------------------------------- việc tay viết hoa từng chữ: không phải tên HV (PTA rà 02/01)
+  check('D92 câu · việc tay "Họp Phụ Huynh", "Đề Thi Thử": mọi loại tin ghi đủ tên việc, không đoán thành HV', () => {
+    for (const [v, k] of [['Họp Phụ Huynh', 'Phụ Huynh'], ['Đề Thi Thử', 'Thi Thử']]) for (const [loai, dau, can] of [
+      ['giao', 'Việc mới', 'giao bạn'], ['viec_moi', 'Việc mới', 'giao bạn'], ['viec_moi', 'Việc lặp lại', ''], ['den_luot', 'Đến lượt bạn', 'Đến lượt bạn'], ['con_xong', 'Mọi việc con đã xong', 'làm tiếp'], ['xin_han', 'Đề nghị hạn mới', 'đề nghị hạn mới'],
+      ['khan', 'Khẩn cấp', 'Khẩn cấp'], ['qua_han_toi', 'Quá hạn', 'quá hạn'], ['qua_han', 'Quá hạn', 'quá hạn'], ['nhac_ten', 'Lê Minh Quân nhắc bạn trong bình luận', 'nhắc bạn'], ['binh_luan', 'Lê Minh Quân bình luận', 'bình luận'], ['binh_luan', 'Lê Minh Quân trả lời bình luận', 'trả lời bạn'],
+      ['cam_xuc', 'Lê Minh Quân đã thả ❤️', 'thả'], ['xong', 'Lê Minh Quân đã xong', 'đã xong'], ['xong', 'Xong', 'đã xong'], ['dung', 'Dừng hẳn', 'dừng'], ['dung', 'Đã bỏ việc', 'bỏ việc'], ['dung', 'Lê Minh Quân đã xoá việc', 'xoá việc'],
+      ['doi_nguoi', 'Việc chuyển sang Trần Ngọc Lan', 'chuyển'], ['doi_nguoi', 'Đổi người phụ trách', 'phụ trách'], ['doi_nguoi', 'Đã hoàn tác giao việc', 'hoàn tác'], ['sua_xong', 'Lê Minh Quân đã sửa hạn', 'sửa'], ['sua_xong', 'Lê Minh Quân đã sửa kết quả', 'sửa']] as const) {
+      const d = dongTinChuong([tin({ loai, ...MQ, title: `${dau} · ${v}` })])[0], cau = chuCua(d.n);
+      assert(d.hv.length === 0 && cau.includes(v) && !cau.replaceAll(v, '').includes(k) && cau.includes(can), `${loai} · ${dau}: HV ${JSON.stringify(d.hv)} · ${cau}`);
+      const co = dongTinChuong([tin({ loai, ...MQ, title: `${dau} · ${v} · Trần Gia Hân` })])[0];
+      assert(co.hv.length === 1 && co.hv[0].ten === 'Trần Gia Hân' && chuCua(co.n).includes(v), `${loai} · ${dau}, có HV: ${JSON.stringify(co.hv)} · ${chuCua(co.n)}`);
+    }
+    for (const title of ['Chuyển lớp · Trần Gia Hân', 'Việc mới · Chuyển lớp · Trần Gia Hân', 'Cập nhật · Chuyển lớp · Trần Gia Hân · MB FT 101 → MB FT 118', 'Vi phạm mới · Trần Gia Hân · BTVN']) assert(dongTinChuong([tin({ loai: 'giao', title })])[0].hv[0]?.ten === 'Trần Gia Hân', title);
+  });
+
   // ---------------------------------------------------------------- để biết
   bang('bao_ph', db('bao_ph', { ...HAN, ...TH, ...L, title: 'Có kết quả · Trao đổi với PH · Vi phạm · Report 1 · Trần Gia Hân', body: 'Mẹ đồng ý nhắc con.' }), '**Thu Hà** đã trao đổi với PH của **Gia Hân** | MB FT 118 | Vi phạm · RP 1.1 |  | «Mẹ đồng ý nhắc con.»', 'xong/la');
   bang('bao_ph, chữ "TVV đã báo PH"', db('bao_ph', { ...HAN, ...TH, title: 'TVV đã báo PH vi phạm · RP 1.1, RP 1.2 · Trần Gia Hân' }), '**Thu Hà** đã trao đổi với PH của **Gia Hân** |  | Vi phạm · RP 1.1, RP 1.2');

@@ -56,6 +56,7 @@ Các tin này là loại để biết, không đẩy ra điện thoại.
 | Tên vi phạm bắt đầu bằng "{" | lô sau không lưu; hộp chuông giấu tên đó | lưu đủ, hiện đủ | D49a-1 |
 | Vắng lại kỹ năng đã có trong tin đã đọc | tin cũ bị đè, mất kỹ năng kia | tin mới, tin cũ giữ kỹ năng kia | 92-1c2 |
 | Tin cảm xúc chung gửi trước Đợt 92, chưa đọc | bỏ hết cảm xúc mà tin còn | gỡ; còn người thả thì giữ nguyên chữ cũ | D14-5e2 |
+| Việc tay viết hoa từng chữ ("Họp Phụ Huynh") | đoán thành tên HV, câu còn "Phụ Huynh" | ghi đủ tên việc; chỉ đoán HV ở đoạn sau tên việc ("Chuyển lớp · {HV}" như cũ) | D92 câu · việc tay (23 loại tin) |
 | Môn đã đổi xong (có hiệu lực) mà đổi tiếp | sửa vào tin trước | tin riêng | 92-4i |
 
 **Đổi cùng một môn ở hai lần lưu:** lần đầu còn chờ thì lần sau thay chính lịch đó, sửa tại chỗ tin chưa đọc như HV đổi tuần (92-4h); lần đầu đã có hiệu lực thì lần sau là lần đổi mới, tin riêng (92-4i).

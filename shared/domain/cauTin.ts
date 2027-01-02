@@ -46,8 +46,9 @@ function hvCua(n: TinHien, homNay?: string): HvTin[] {
   if (n.hv?.length) return n.hv.map((h) => ({ khoa: String(h.id), ten: h.ten, ...(than.rieng?.[h.id] ? { chu: [than.rieng[h.id]] } : {}), ...(n.loai === 'tvv_moi' ? { ...(h.lop ? { chu: [h.lop] } : {}), duong: duongHoSoHocVien(h.id) } : {}) }));
   if (n.student_id && n.ten_hv) return [{ khoa: String(n.student_id), ten: n.ten_hv }];
   const ke = /(?:^| · )\d+ HV: (.+)$/.exec(n.title ?? '')?.[1].split(', ');
-  /* Việc tay, việc của lớp: tin không gắn HV, tên HV là một đoạn của tiêu đề ("Chuyển lớp · Trần Gia Hân"). */
-  return (ke ?? (n.title ?? '').split(' · ').slice(1).filter(laTen).slice(0, 1)).map((ten, i) => ({ khoa: String(i), ten }));
+  /* Việc tay, việc của lớp: tin không gắn HV, tên HV là một đoạn đứng SAU tên việc ("Chuyển lớp · Trần Gia Hân"). Đoạn ngay sau nhãn sự kiện là tên việc, việc tay hay viết hoa từng chữ ("Việc mới · Họp Phụ Huynh"). */
+  const [dau, ...sau] = (n.title ?? '').split(' · ');
+  return (ke ?? sau.slice(DAU_SU_KIEN.test(dau) ? 1 : 0).filter(laTen).slice(0, 1)).map((ten, i) => ({ khoa: String(i), ten }));
 }
 /** Đoạn chữ là họ tên: 2–6 từ viết hoa chữ đầu, có dấu tiếng Việt ("Final Test" thì không). */
 const laTen = (s: string): boolean => /^\p{Lu}\p{Ll}*(?: \p{Lu}\p{Ll}*){1,5}$/u.test(s) && /[^\x20-\x7e]/.test(s);
@@ -76,10 +77,13 @@ const DAU: Record<LoaiTinChuong, [BieuTuongTin, MauTin]> = {
 };
 
 /** Đoạn đầu tiêu đề chỉ nói lại loại tin (câu đã nói) → bỏ. Đoạn lạ thì giữ, thà thừa chữ còn hơn mất. */
-const DAU_BO = new RegExp(`^(?:${['Việc mới', 'Đến lượt bạn', 'Mọi việc con đã xong', 'Đề nghị hạn mới', 'Quá hạn', 'Chờ duyệt', 'Quá hạn duyệt', 'Đổi hạn', 'Khẩn cấp', 'Sắp tới giờ hạn', 'Có kết quả', 'Xong', 'Dừng', 'Dừng hẳn', 'Đã bỏ việc', 'Đổi người phụ trách', 'Đã hoàn tác giao việc', 'Việc về lại bạn',
-  'Vi phạm mới', 'Nhắc nhở', 'Nhắc nhở mới', 'Yêu cầu xử lý', 'Cần xử lý', 'Không xử lý vi phạm', 'Vi phạm bị trả lại', 'Lần xử lý bị trả lại', 'Cần làm lại bàn giao', 'HV mới', 'Nhận xét Speaking chấm chéo', 'TVV hỏi tình hình học tập',
-  'GVCN đã trả lời tình hình học tập', 'GV đã sửa', 'GV đã trả lời', 'GV đã xoá vi phạm', 'GVCN đã thu hồi', 'TVV đã rút yêu cầu', 'GVCN đã rút yêu cầu', 'Gửi lại, không sửa',
-  '.+ (?:trả lời bình luận|bình luận|nhắc bạn trong bình luận|đã thả \\S+(?: xúc)?|đã sửa kết quả(?: thi thật)?|đã bỏ hoàn thành|đã xong|đã xoá việc)'].join('|')})$`);
+const DAU_VIEC = ['Việc mới', 'Đến lượt bạn', 'Mọi việc con đã xong', 'Đề nghị hạn mới', 'Quá hạn', 'Chờ duyệt', 'Quá hạn duyệt', 'Đổi hạn', 'Khẩn cấp', 'Sắp tới giờ hạn', 'Có kết quả', 'Xong', 'Dừng', 'Dừng hẳn', 'Đã bỏ việc', 'Đổi người phụ trách', 'Đã hoàn tác giao việc', 'Việc về lại bạn',
+  '.+ (?:trả lời bình luận|bình luận|nhắc bạn trong bình luận|đã thả \\S+(?: xúc)?|đã sửa kết quả(?: thi thật)?|đã bỏ hoàn thành|đã xong|đã xoá việc)'];
+const DAU_HV = ['Vi phạm mới', 'Nhắc nhở', 'Nhắc nhở mới', 'Yêu cầu xử lý', 'Cần xử lý', 'Không xử lý vi phạm', 'Vi phạm bị trả lại', 'Lần xử lý bị trả lại', 'Cần làm lại bàn giao', 'HV mới', 'Nhận xét Speaking chấm chéo', 'TVV hỏi tình hình học tập',
+  'GVCN đã trả lời tình hình học tập', 'GV đã sửa', 'GV đã trả lời', 'GV đã xoá vi phạm', 'GVCN đã thu hồi', 'TVV đã rút yêu cầu', 'GVCN đã rút yêu cầu', 'Gửi lại, không sửa'];
+const DAU_BO = new RegExp(`^(?:${[...DAU_VIEC, ...DAU_HV].join('|')})$`);
+/** Nhãn sự kiện mà đoạn kế là tên việc, không phải HV. */
+const DAU_SU_KIEN = new RegExp(`^(?:${[...DAU_VIEC, 'Việc (?:lặp lại|chính đã huỷ|chuyển sang .+)', 'Cập nhật(?: tiến độ)?', 'Đã huỷ', 'Đã sửa', 'Đổi kết quả', '.+ đã sửa .+'].join('|')})$`);
 const DOAN_HAN = /^(?:hạn|trước|ghi nhận hoặc xử lý trước) (?:\d{2}:\d{2} )?(?:T\d |CN )?\d{2}\/\d{2}/;
 
 type Tach = { dau: string; viec: string; hv: string | null; ghi: string | null };
