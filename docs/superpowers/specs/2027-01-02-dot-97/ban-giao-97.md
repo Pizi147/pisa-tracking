@@ -57,3 +57,5 @@ Mở nháp 11 câu, 1 hay 20 việc con đều 11 (13 · 70 dòng). Giao 3 việ
 `npm run check` đầy đủ trên `2c39f0d` (đã gộp Đợt 95): CHECK ĐẠT, EXIT 0, mọi bước kiem-* xong, 12394 phép kiểm và 100 phép đo tốc độ đều đạt. Bước sqld bỏ qua vì máy không có sqld. Chạy bằng Node 24. Sau đó gộp thêm Đợt 99 (vướng một chỗ ở danh sách phép kiểm `run.ts`, chung `index.css`): dựng, `tsc`, mọi `kiem-*`, 6 bộ kiểm liên quan (491) và 100 phép đo tốc độ đều đạt; CHƯA chạy lại check đầy đủ trên bản gộp này.
 
 Lượt đầu đỏ 4 câu (chữ "máy", bản Anh của câu lỗi, thẻ hướng dẫn quá 3 bước, 62d-1h), đã sửa; hai lượt đầy đủ sau đó đều đạt.
+
+**Phần sửa thêm:** `npm run check` đầy đủ trên `fa22d71` (main tới #3796): CHECK ĐẠT, EXIT 0, mọi bước kiem-* xong, 12435 phép kiểm và 100 phép đo tốc độ đều đạt; sqld bỏ qua. Lượt trước đỏ 3 câu (N220-2, CC-8, SOSC-RC12), đã sửa như ghi ở trên.
