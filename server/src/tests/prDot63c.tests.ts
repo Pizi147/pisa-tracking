@@ -155,7 +155,7 @@ export async function runPrDot63cTests(t: YThucTestKit) {
     bang(sai, [], 'lệch');
   }));
   check('D63c-5b · HV vắng duy nhất của lớp: dời lại thì tin "1 HV vắng" mất, Hoàn tác thì tin có lại đúng HV đó', thu(() => {
-    const h = hvFt(), khoa = `vang_lop:${FT}:${T2}`, hv = () => JSON.parse(one('SELECT hv FROM notifications WHERE dedup_key = ?', khoa)?.hv ?? '[]');
+    const h = hvFt(), khoa = `vang_lop:${FT}:${T2}`, hv = () => all(`SELECT hv FROM notifications WHERE dedup_key GLOB ? || ':*'`, khoa).flatMap((n) => JSON.parse(n.hv) as number[]);
     lam(() => absence.baoVang(HEAD, h.mt, 'reading', null, TODAY));
     assert(hv().includes(h.sid), 'ca vô nghĩa: không có tin vắng');
     const r = doi(h.mt, 'reading', W3);

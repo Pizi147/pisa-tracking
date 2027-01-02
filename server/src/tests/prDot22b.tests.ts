@@ -74,7 +74,7 @@ export async function runPrDot22bTests({ check, assert, conn, P }: { check: (t: 
   const bang = all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`).map((r) => r.name as string).filter((b) => !BO.has(b));
   const chup = () => new Map(bang.map((b) => [b, JSON.stringify(all(`SELECT * FROM "${b}" ORDER BY rowid`))]));
   const khac = (a: Map<string, string>) => { const b = chup(); return bang.filter((x) => a.get(x) !== b.get(x)); };
-  const sapNhan = (u: number, lopDen: number) => (get(`SELECT title FROM notifications WHERE user_id = ? AND kind = 'sap_nhan' AND entity_id = ?`, u, lopDen)?.title ?? null) as string | null;
+  const sapNhan = (u: number, lopDen: number) => (get(`SELECT group_concat(title, ' | ') AS t FROM notifications WHERE user_id = ? AND kind = 'sap_nhan' AND entity_id = ?`, u, lopDen)?.t ?? null) as string | null;
 
   check('D22b-1 · chốt "Từ tuần" cả lô: chốt mới (có nháp, đề xuất của GVCN) + sửa quyết định cũ + Lên FT có MT0 → MỘT bản ghi `dao`; Hoàn tác trả mọi HV y như trước; lần hai 409; GVCN, Head chi nhánh khác 403', () => thu(() => {
     const s = dung(), [a, b, c] = [hv(s.be, 'BE'), hv(s.be, 'BE'), hv(s.be, 'BE')];
@@ -165,13 +165,13 @@ export async function runPrDot22bTests({ check, assert, conn, P }: { check: (t: 
     ca('quyết định bị sửa', 409, () => QL, (x) => { chotCaLop(x.s.head2, x.s.be, { tuanChung: null, dongs: [len(x.ids[1], x.s.ele2, TUAN2)] }); });
   });
 
-  check('D22b-6 · chuông "Sắp nhận" đếm lại; việc Bàn giao giao kèm rời Công việc; chữ GVCN đã ghi còn nguyên', () => thu(() => {
+  check('D22b-6 · tin "Sắp nhận" của lượt đó gỡ, tin lượt trước còn nguyên; việc Bàn giao giao kèm rời Công việc; chữ GVCN đã ghi còn nguyên', () => thu(() => {
     const s = dung(), [a, b, c] = [hv(s.be, 'BE'), hv(s.be, 'BE'), hv(s.be, 'BE')];
     chot(QL, s.be, [len(a, s.ele)]);
     const chuTruoc = sapNhan(s.gvEle, s.ele);
     assert(chuTruoc, 'tiền đề: GVCN lớp đến có tin Sắp nhận');
     const r = chot(QL, s.be, [len(b, s.ele), len(c, s.ele)]);
-    assert(sapNhan(s.gvEle, s.ele) !== chuTruoc, 'tiền đề: chuông đếm thêm');
+    assert(sapNhan(s.gvEle, s.ele) !== chuTruoc, 'tiền đề: lượt sau có tin riêng');
     const lb = cho(b).id as number;
     conn.prepare(`UPDATE lenh_chuyen_lop SET nhan_xet_chung = 'Chữ GVCN đã ghi' WHERE id = ?`).run(lb);
     lui(QL, s.be, [r.dao]);

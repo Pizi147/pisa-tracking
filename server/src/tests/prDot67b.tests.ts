@@ -129,12 +129,12 @@ async function than(t: any) {
       });
     }
   });
-  await checkAsync('87-B4b · nhiều HV cùng lớp đến: TVV một tin gộp; TVV tự bấm thì không có tin; PH đang tin lớp khác thì TVV chỉ có tin việc báo lại', async () => {
+  await checkAsync('87-B4b · nhiều HV cùng lớp đến: một lượt thì TVV một tin, bấm từng HV thì mỗi lần một tin (N629); TVV tự bấm thì không có tin; PH đang tin lớp khác thì TVV chỉ có tin việc báo lại', async () => {
     for (const luot of ['luot-d87-b4', undefined]) {
       const A = lop(), B = lop(), ds = [em(A.id), em(A.id), em(A.id)];
       await vaoNgay(T6, async (goi) => {
         for (const x of ds) await chuyen(goi, x, B, T6, luot ? { luot } : {});
-        const cua = all('SELECT title, body FROM notifications WHERE user_id = ? AND instr(body, ?)', TVV, B.ma); bang(cua.map((x) => x.title), ['Chuyển lớp · 3 HV'], `lượt ${luot}`);
+        const cua = all('SELECT title, body FROM notifications WHERE user_id = ? AND instr(body, ?)', TVV, B.ma); bang(cua.map((x) => x.title), luot ? ['Chuyển lớp · 3 HV'] : ds.map((x) => `Chuyển lớp · ${x.ten} · ${A.ma} → ${B.ma}`), `lượt ${luot}`);
       });
     }
     const A = lop(), B = lop(), C = lop(), x = em(A.id), y = em(A.id);
@@ -172,12 +172,19 @@ async function than(t: any) {
       });
     }
   });
-  await checkAsync('67b-4 · Nhiều HV sang cùng lớp: một lượt, hoặc bấm từng HV khi tin trước chưa đọc, đều gom một tin; Hoàn tác một HV chỉ bớt HV đó', async () => {
+  await checkAsync('67b-4 · Nhiều HV sang cùng lớp: một lượt gom một tin, bấm từng HV thì mỗi lần một tin dù tin trước chưa đọc (N629); Hoàn tác một HV chỉ bớt HV đó', async () => {
     for (const luot of ['luot-d67b-1', undefined]) {
       const A = lop(), B = lop(), ds = [em(A.id), em(A.id), em(A.id)];
       await vaoNgay(T6, async (goi) => {
         const r: any[] = []; for (const x of ds) r.push(await chuyen(goi, x, B, T6, luot ? { luot } : {}));
         const cua = all('SELECT title, body, cua_ban, duong FROM notifications WHERE user_id = ?', B.bpxl);
+        if (!luot) {
+          const t3 = ds.map((x) => `Chuyển lớp · ${x.ten} · ${A.ma} → ${B.ma}`);
+          bang(cua.map((t0) => t0.title), t3, 'từng lần');
+          htcn.hoanTacChuyenNgay(Q(), ds[1].sid, r[1].dao); xoaNho();
+          bang(all('SELECT title FROM notifications WHERE user_id = ? ORDER BY id', B.bpxl).map((t0) => t0.title), [t3[0], t3[2]], 'Hoàn tác một lần: chỉ tin của lần đó mất');
+          return;
+        }
         bang(cua.map((t0) => [t0.title, t0.cua_ban, t0.duong]), [['Chuyển lớp · 3 HV', 0, `/hoc-vien/lop/${B.id}`]], `lượt ${luot}: ${JSON.stringify(cua)}`);
         const dong = JSON.parse(cua[0].body).ds as any[];
         bang(dong.map((q) => Object.values(q.tin)), ds.map(() => [`${A.ma} → ${B.ma} · ${NGAY_T6}`]), 'chữ từng HV');
@@ -325,10 +332,10 @@ async function than(t: any) {
     });
   });
   await checkAsync('67b-14 · Dòng trong chuông: tin chuyển ngay của BPXL đủ lớp cũ, lớp mới; tin lớp thiếu GV ghi tên GV đã nghỉ trước', async () => {
-    const chung = { id: 1, created_at: NOW, read_at: null, ten_boi: 'Người Bấm', boi: 1 }, dong = (n: any) => d.cauDong(d.gopTin([{ ...chung, ...n }], true)[0], T6, '10:00');
+    const chung = { id: 1, created_at: NOW, read_at: null, ten_boi: 'Người Bấm', boi: 1 }, dong = (n: any) => d.cauDong(d.dongTinChuong([{ ...chung, ...n }])[0], T6, '10:00');
     const tin = { kind: 'giao_viec', nhom: 'biet', title: 'Chuyển lớp · Trần Gia Hân · FT 1 → FT 2', body: 'FT 1 → FT 2 · Ngay hôm nay', student_id: 5, ten_hv: 'Trần Gia Hân', lop: 'FT 2' };
     const x = d.xepTin({ kind: tin.kind, title: tin.title, nhom: 'biet', dedupKey: 'cl-ngay:2:9' }); bang([x.loai, x.cua_ban], ['chuyen_luot', 0], 'loại');
-    const a = dong({ ...tin, loai: x.loai, cua_ban: 0 }); bang([a.dau.map((q: any) => q.chu).join(''), a.duoi.map((q: any) => q.chu)], ['Trần Gia Hân chuyển lớp', ['FT 1 → FT 2', 'Ngay hôm nay', 'Người Bấm']], 'BPXL');
+    const a = dong({ ...tin, loai: x.loai, cua_ban: 0 }); bang([a.dau.map((q: any) => q.chu).join(''), a.duoi.map((q: any) => q.chu)], ['Người Bấm chuyển lớp Gia Hân', ['FT 2', 'Từ FT 1 · Ngay hôm nay']], 'BPXL');
     const b = dong({ kind: 'nghi_chua_nguoi', title: 'Lớp FT 1 thiếu GV', body: 'Tài khoản Cô Lan đã xoá · FT 1 thiếu GVCN', loai: 'khac', cua_ban: 1 });
     bang([b.dau.map((q: any) => q.chu).join(''), b.duoi.map((q: any) => q.chu), b.loiNhan], ['Lớp FT 1 thiếu GV', ['Tài khoản Cô Lan đã xoá · FT 1 thiếu GVCN'], null], 'Head');
   });

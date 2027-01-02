@@ -13,7 +13,7 @@ export async function runPrDot32dTests(t: { check: any; assert: any; conn: any; 
   const { classOverview }: any = await import('../classes/classes.ts');
   const { thongBaoCua }: any = await import('../platform/thongBao.ts');
   const { PERMISSIONS, maTuan, duongThongBao }: any = await import('../../../shared/domain/index.ts');
-  const { gopTin, cauDong }: any = await import('../../../shared/domain/cauTin.ts');
+  const { dongTinChuong, cauDong }: any = await import('../../../shared/domain/cauTin.ts');
   const { TRAN_GHI_LO }: any = await import('./tocDoDuong.ts');
   const { napTuDienEn }: any = await import('../../../shared/i18n/tuDien.ts');
   const { dichMau }: any = await import('../../../shared/i18n/index.ts');
@@ -218,7 +218,7 @@ export async function runPrDot32dTests(t: { check: any; assert: any; conn: any; 
     const { C, X } = dung(), B = nguoi();
     luu(X, { reading: B }); xoaNho();
     const n = thongBaoCua(C).filter((x: any) => x.kind === 'thoi_day');
-    const d = gopTin(n)[0], c = cauDong(d, TODAY, '09:00');
+    const d = dongTinChuong(n)[0], c = cauDong(d, TODAY, '09:00');
     bang([n.length, c.dau.map((x: any) => x.chu).join(''), c.loiNhan], [1, 'Bạn thôi MB D32D-X · R', `GV mới: ${ten(B)}`], 'câu');
     napTuDienEn();
     bang(['Bạn thôi MB FT 1 · L, R', 'Sắp thôi MB FT 1 · GVCN từ W2 JAN', 'GV mới: An'].map((x) => dichMau('en', x)),

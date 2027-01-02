@@ -80,7 +80,7 @@ export async function runPrDot63aTests(t: any) {
   /** Chuông thật của một người: câu trên từng dòng, và số chưa đọc. */
   const chuong = async (goi: Goi, u: number, gop = false) => {
     const ds = (await goi(u, '/notifications')) as any, tins = (Array.isArray(ds) ? ds : ds.items ?? ds.ds) as any[];
-    return { tins, cau: d.gopTin(tins, gop).map((x: any) => { const c = d.cauDong(x, T6, '08:00'); return [c.dau.map((k: any) => k.chu).join(''), ...c.duoi.map((k: any) => k.chu)].join(' | '); }) as string[], so: tb.tinChuaDoc(u).n as number };
+    return { tins, cau: d.dongTinChuong(tins).map((x: any) => { const c = d.cauDong(x, T6, '08:00'); return [c.dau.map((k: any) => k.chu).join(''), ...c.duoi.map((k: any) => k.chu)].join(' | '); }) as string[], so: tb.tinChuaDoc(u).n as number };
   };
   const LTM = { chon: 'lo_trinh_moi', route: 'LT2', batDau: BA, mucTieu: '7', thiTiep: '2027-09', monDangKy: ['listening', 'reading'], taoViec: true };
   const HT = { chon: 'hoc_tiep', batDau: BA, mucTieu: '7', thiTiep: '2027-09', taoViec: true };
@@ -136,16 +136,14 @@ export async function runPrDot63aTests(t: any) {
         const c = await chuong(goi, u), cua = c.tins.filter((r) => r.title.includes(L.ma) || [x, y, z].some((e) => r.title.includes(e.ten)));
         const gv = u === L.gvcn || u === L.gvbm;   // N606: GV của lớp có tin của lớp, vẫn một tin
         bang(cua.map((r) => r.title), [gv ? `Lớp ${L.ma} đã kết thúc` : `Kết thúc học · 3 HV · ${L.ma}`], `người ${u}`);
-        if (!gv) assert(c.cau.includes(`3 HV nghỉ học | ${L.ma}`), `câu người ${u}: ${JSON.stringify(c.cau)}`);
+        if (!gv) assert(c.cau.some((k) => / nghỉ học \| /.test(k) && k.endsWith(` | ${L.ma}`) && k.split(', ').length === 3), `câu người ${u}: ${JSON.stringify(c.cau)}`);
       }
     });
   });
 
   // ------------------------------------------------------------------ 3 · câu của tin hẹn có tuần
-  await checkAsync('D63a-3a · hẹn Lộ trình mới, Học tiếp, Quay lại học: câu trên chuông có "từ W…" ở mọi vai; làm ngay thì như cũ', async () => {
-    const CAU: Record<string, (x: Em, l: Lop, tu: string) => string[]> = {
-      lo_trinh_moi: (x, l, tu) => [`Lộ trình mới${tu} · ${x.ten} · ${l.ma}`, `Lộ trình mới${tu} · ${x.ten}`], hoc_tiep: (x, l, tu) => [`${x.ten} học tiếp${tu} | ${l.ma}`], quay_lai: (x, l, tu) => [`${x.ten} quay lại học${tu} | ${l.ma}`],
-    };
+  await checkAsync('D63a-3a · hẹn Lộ trình mới, Học tiếp, Quay lại học: dòng chuông có việc, HV, tuần ở mọi vai; làm ngay thì không có tuần', async () => {
+    const CAU: Record<string, string> = { lo_trinh_moi: 'Lộ trình mới', hoc_tiep: 'học tiếp', quay_lai: 'quay lại học' };
     for (const [loai, hen] of Object.entries({
       lo_trinh_moi: (x: Em, ngay: boolean) => chon(x.cy, { ...LTM, taoViec: false, batDau: ngay ? 'ngay' : BA }),
       hoc_tiep: (x: Em, ngay: boolean) => chon(x.cy, { ...HT, taoViec: false, batDau: ngay ? 'ngay' : BA }),
@@ -155,22 +153,21 @@ export async function runPrDot63aTests(t: any) {
       await vaoNgay(T6, async (goi) => {
         hen(x, ngay);
         for (const u of new Set(tin(x.sid).map((r: any) => r.user_id as number))) {
-          const c = await chuong(goi, u), can = CAU[loai](x, L, ngay ? '' : ` từ ${W(BA)}`);
-          assert(can.some((k) => c.cau.some((y) => y === k || y.startsWith(`${k} |`))), `${loai}${ngay ? ' ngay' : ''}, người ${u}: cần ${JSON.stringify(can)}, có ${JSON.stringify(c.cau.filter((y) => y.includes(x.ten)))}`);
+          const c = await chuong(goi, u), cua = c.cau.filter((y) => y.includes(CAU[loai]) && y.includes(d.tenGon(x.ten)));
+          assert(cua.length && cua.every((y) => y.includes(W(BA)) === !ngay), `${loai}${ngay ? ' ngay' : ''}, người ${u}: có ${JSON.stringify(c.cau.filter((y) => y.includes(x.ten)))}`);
         }
       });
     }
   });
-  check('D63a-3b · gộp nhiều HV: cùng tuần thì ghi tuần, khác tuần hoặc có HV làm ngay thì không; tin nhiều HV ghi tên HV không bị đọc nhầm; bản Anh đủ chữ', () => {
+  check('D63a-3b · hẹn quay lại học: tuần ở hàng dưới của đúng HV đó; chữ giống tuần trong tên không bị đọc nhầm; bản Anh đủ chữ', () => {
     let id = 0;
     const m = (ten: string, body: string | null) => ({ id: ++id, title: `Quay lại học · ${ten} · FT 1`, body, dedup_key: `tuyen-le:quay_lai:${id}:gv:1:x`, created_at: '2027-03-05T03:00:00.000Z', read_at: null, danh_dau: 0, loai: 'quay_lai', cua_ban: 0, gop: 'quay_lai', kind: 'hv_moi',
       hv: [{ id, ten }], ten_hv: ten, student_id: id, entity_type: 'student', entity_id: id, lop: 'FT 1' });
-    const cau = (...ds: any[]) => d.cauDong(d.gopTin(ds, true)[0], '2027-03-05', '08:00').dau.map((k: any) => k.chu).join('');
-    bang(cau(m('A', 'Bắt đầu W4 MAR'), m('B', 'FT 1 · bắt đầu W4 MAR · không tạo việc')), '2 HV quay lại học từ W4 MAR');
-    bang(cau(m('A', 'Bắt đầu W4 MAR'), m('B', 'Bắt đầu W1 APR')), '2 HV quay lại học');
-    bang(cau(m('A', 'Bắt đầu W2 JAN 2028'), m('B', null)), '2 HV quay lại học');
-    bang(cau(m('A', 'Trần Bắt đầu, Lê W4')), 'A quay lại học');
-    for (const [vi, en] of [['**{x}** quay lại học từ {tuan}', '**A** back from W4 MAR'], ['**{x}** học tiếp từ {tuan}', '**A** continuing from W4 MAR']]) bang(i18n.dichSang('en', vi, { x: 'A', tuan: 'W4 MAR' }), en);
+    const cau = (x: any) => { const c = d.cauDong(d.dongTinChuong([x])[0], '2027-03-05', '08:00'); return [c.dau, c.duoi].map((o) => o.map((k: any) => k.chu).join('')).join(' | '); };
+    bang(cau(m('A', 'Bắt đầu W4 MAR')), 'A quay lại học | FT 1Từ W4 MAR');
+    bang(cau(m('B', 'FT 1 · bắt đầu W4 MAR · không tạo việc')), 'B quay lại học | FT 1Từ W4 MAR');
+    bang(cau(m('B', null)), 'B quay lại học | FT 1');
+    assert(cau(m('A', 'Trần Bắt đầu, Lê W4')).startsWith('A quay lại học | '), cau(m('A', 'Trần Bắt đầu, Lê W4')));
     bang(i18n.dichMau('en', 'Lộ trình mới từ W4 MAR'), 'New pathway from W4 MAR');
   });
 

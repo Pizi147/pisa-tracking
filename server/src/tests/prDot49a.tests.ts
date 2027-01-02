@@ -108,14 +108,35 @@ export async function runPrDot49aTests(t: YThucTestKit) {
     conn.prepare(`UPDATE user_roles SET status = 'revoked' WHERE role_id = (SELECT id FROM roles WHERE key = 'lead_consultant')`).run(); xoaNho();
     ghi(e.sid); const ds = tinCua(head(), e.sid); assert(ds.length === 1 && ds[0].kind === 'discipline', `${ds.length}: ${tieuDe(ds)}`);
   });
-  check('D49a-1 · 20 HV một lần lưu (web gửi ba lô 8, 8, 4 cùng khoá) → GVCN đúng một tin "20 HV · lớp", mở tab Ý thức của lớp', () => {
+  check('D49a-1 · 20 HV một lần lưu (web gửi ba lô 8, 8, 4 cùng khoá) → GVCN đúng một tin "20 HV · lớp", mở tab Ý thức của lớp; TVV cũng một tin', () => {
     const ds = emMoi(20).map((x) => x.sid), m = mocTin(), key = `d49a-20-${++khoa}`;
     for (const lo of [ds.slice(0, 8), ds.slice(8, 16), ds.slice(16)]) ghiLo(lo, key);
     const moi = () => hang('SELECT * FROM notifications WHERE id > ? AND user_id = ? ORDER BY id', m, gvcn.userId);
     const n = moi()[0];
     assert(moi().length === 1 && n.title === `Vi phạm mới · 20 HV · ${LOP}` && n.duong === `/hoc-vien/lop/${lop}?tab=y-thuc` && JSON.parse(n.hv).length === 20 && n.entity_type === 'class', `${moi().length}: ${tieuDe(moi())}`);
+    const tv = hang(`SELECT title, hv, entity_type, duong FROM notifications WHERE id > ? AND user_id = ? AND dedup_key LIKE 'vp-tvv:%'`, m, tvv.userId);   // N631: một lần bấm là một tin, cả với TVV
+    assert(tv.length === 1 && /^Vi phạm mới · 20 HV · .+ ghi$/.test(tv[0].title) && JSON.parse(tv[0].hv).length === 20 && tv[0].entity_type === 'class', `TVV: ${tieuDe(tv)}`);
     ghiLo(ds.slice(0, 8), key); assert(moi().length === 1, 'gửi lại cùng khoá thêm tin');
+    /* Đợt 92 (PTA): nối theo khoá gửi, không theo ngày hay lớp; tin trước đã đọc thì giữ nguyên. */
+    const tatTvv = () => hang(`SELECT * FROM notifications WHERE id > ? AND user_id = ? AND dedup_key LIKE 'vp-tvv:%' ORDER BY id`, m, tvv.userId);
+    conn.prepare('UPDATE notifications SET read_at = ? WHERE id > ?').run('2026-01-01T00:00:00.000Z', m); const truoc = JSON.stringify(tatTvv());
     ghiLo(ds.slice(0, 2)); assert(moi().length === 2, 'lần lưu khác phải là tin khác');
+    assert(tatTvv().length === 2 && JSON.stringify(tatTvv().slice(0, 1)) === truoc && JSON.parse(tatTvv()[1].hv).length === 2 && !tatTvv()[1].read_at, `TVV, lần lưu khác: ${tieuDe(tatTvv())}`);
+  });
+
+  check('D49a-1 · Đợt 92: tên vi phạm người dùng gõ bắt đầu bằng "{": lô sau vẫn lưu, tin đủ HV và giữ chữ của HV đầu; tin một HV vẫn hiện tên đó', () => {
+    const ds = emMoi(3).map((x) => x.sid), m = mocTin(), key = `d49a-ngoac-${++khoa}`, ten = '{Chép bài} của bạn';
+    for (const lo of [ds.slice(0, 1), ds.slice(1)]) {
+      const r = viol.recordViolations(gvbm, { studentIds: lo, lines: [{ category: 'homework', ten, occurredOn: TODAY }], idempotencyKey: key }); xoaNho();
+      assert(!r.loi.length, JSON.stringify(r.loi));
+      if (lo.length === 1) { const n = hang(`SELECT body FROM notifications WHERE id > ? AND user_id = ?`, m, tvv.userId)[0]; assert(n.body === ten, `tin một HV: ${n.body}`); }
+    }
+    for (const u of [gvcn.userId, tvv.userId]) {
+      const t = hang(`SELECT title, hv, body FROM notifications WHERE id > ? AND user_id = ?`, m, u);
+      assert(t.length === 1 && JSON.parse(t[0].hv).length === 3 && ds.every((s) => JSON.parse(t[0].body).rieng[s] === ten), JSON.stringify(t));
+    }
+    const cau = dm.cauDong({ n: { id: 1, kind: 'discipline_de_biet', loai: 'vi_pham', title: 'Vi phạm mới · Nguyễn Văn Á · Bài tập · Trần Thị Bé ghi', body: ten, hv: [{ id: 1, ten: 'Nguyễn Văn Á' }], dedup_key: 'vp-tvv:[1]', created_at: TODAY } as any, hv: [{ khoa: '1', ten: 'Nguyễn Văn Á' }], traiDuoc: false }, TODAY, '09:00');
+    assert(JSON.stringify(cau).includes('{Chép bài}'), `chuông giấu tên vi phạm: ${JSON.stringify(cau)}`);
   });
 
   // ---------------------------------------------------------------- mục 1: gỡ tin, tin về lại
@@ -156,14 +177,14 @@ export async function runPrDot49aTests(t: YThucTestKit) {
 
   // ---------------------------------------------------------------- mục 1: câu trên chuông
   check('D49a-1 · câu trên chuông: "Vi phạm mới" (không phải "Cần xử lý vi phạm"), một HV và nhiều HV', () => {
-    const cau = (n: any) => { const c = dm.cauDong(dm.gopTin([{ id: 1, read_at: null, danh_dau: 0, created_at: `${TODAY}T02:00:00.000Z`, body: null, loai: 'xu_ly_vp', cua_ban: 1, gop: null, kind: 'discipline', dedup_key: 'vp-cn:[1]', lop: null, ten_hv: null, hv: null, han: null, ten_boi: 'Minh Quân', ...n }], true)[0], TODAY, '09:00');
-      return [c.dau.map((x: any) => x.chu).join(''), c.viec ?? '', c.duoi.map((x: any) => x.chu).join(' · ')].join(' | '); };
+    const cau = (n: any) => { const c = dm.cauDong(dm.dongTinChuong([{ id: 1, read_at: null, danh_dau: 0, created_at: `${TODAY}T02:00:00.000Z`, body: null, loai: 'xu_ly_vp', cua_ban: 1, gop: null, kind: 'discipline', dedup_key: 'vp-cn:[1]', lop: null, ten_hv: null, hv: null, han: null, ten_boi: 'Minh Quân', ...n }])[0], TODAY, '09:00');
+      return [c.dau.map((x: any) => x.chu).join(''), c.duoi.map((x: any) => x.chu).join(' · ')].join(' | '); };
     const motHv = cau({ title: 'Vi phạm mới · Trần Gia Hân · Bài tập · Minh Quân ghi', ten_hv: 'Trần Gia Hân', lop: 'FT 101', hv: [{ id: 1, ten: 'Trần Gia Hân' }] });
-    assert(motHv === 'Vi phạm mới | Bài tập · Trần Gia Hân | Minh Quân · FT 101', motHv);
+    assert(motHv === 'Minh Quân ghi vi phạm của Gia Hân | FT 101 · Bài tập', motHv);
     const nhieu = cau({ title: 'Vi phạm mới · 5 HV · FT 101', lop: 'FT 101', hv: [1, 2, 3, 4, 5].map((id) => ({ id, ten: `HV ${id}` })) });
-    assert(nhieu === 'Vi phạm mới | 5 HV | Minh Quân · FT 101', nhieu);
+    assert(nhieu === 'Minh Quân ghi vi phạm của HV 1, HV 2 và 3 HV | FT 101', nhieu);
     const can = cau({ title: 'Cần xử lý · Trần Gia Hân · 3 vi phạm trong 2 tuần · trước 29/12', ten_hv: 'Trần Gia Hân', lop: 'FT 101', hv: [{ id: 1, ten: 'Trần Gia Hân' }] });
-    assert(/^Cần xử lý vi phạm \| /.test(can), can);
+    assert(can === 'Minh Quân ghi vi phạm của Gia Hân, cần bạn xử lý | FT 101 · 3 vi phạm trong 2 tuần · hạn 29/12/26', can);
   });
 
   // ---------------------------------------------------------------- mục 2: các tin đang thiếu
@@ -189,7 +210,7 @@ export async function runPrDot49aTests(t: YThucTestKit) {
   };
   const KM = `case-mt:${lop}:`, boTinMt = () => conn.prepare("DELETE FROM notifications WHERE dedup_key GLOB 'case-mt:*'").run();   // tin của dữ liệu mẫu
 
-  check('D49a-2a · MT có SOS sinh Case → GV bộ môn giữ Case một tin cho cả lớp + MT; HV sau cộng vào tin đó; lưu lại điểm không thêm gì; GVCN không có tin này', () => {
+  check('D49a-2a · MT có SOS sinh Case → GV bộ môn giữ Case mỗi lần một tin (N629): HV sau là tin riêng, tin trước giữ nguyên; lưu lại điểm không thêm gì; GVCN không có tin này', () => {
     boTinMt(); const ql = P.mbManager, [a, b, c] = emMoi(3), la = mt(a.sid);
     w1(ql, la);
     const chu = mot("SELECT owner_user_id u FROM sos_cases WHERE student_id = ? AND topic = 'writing1' AND status != 'done'", a.sid)?.u;
@@ -197,18 +218,19 @@ export async function runPrDot49aTests(t: YThucTestKit) {
     const tin = () => theoKhoa(gvbm.userId, KM);
     assert(tin().length === 1 && tin()[0].title === `Việc mới · Case SOS · MT1 · ${a.ten} · ${LOP}` && tin()[0].duong === `/cong-viec?nhom=case-hoc-thuat&lop=${lop}` && tin()[0].loai === 'viec_moi' && tin()[0].cua_ban === 1, JSON.stringify(tin()));
     w1(ql, la); assert(tin().length === 1 && JSON.parse(tin()[0].hv).length === 1, 'lưu lại điểm mà tin đổi');
-    w1(ql, mt(b.sid)); assert(tin().length === 1 && tin()[0].title === `Việc mới · Case SOS · MT1 · 2 HV · ${LOP}` && JSON.parse(tin()[0].hv).join() === [a.sid, b.sid].join(), JSON.stringify(tin()));
-    conn.prepare('UPDATE notifications SET read_at = ? WHERE id = ?').run(TODAY, tin()[0].id);
-    w1(ql, mt(c.sid)); assert(tin().length === 1 && tin()[0].read_at === null && JSON.parse(tin()[0].hv).join() === String(c.sid), `đã đọc rồi có HV mới: ${JSON.stringify(tin())}`);
+    const dau = tin()[0].id, cua = (sid: number) => tin().filter((n) => JSON.parse(n.hv).join() === String(sid));
+    w1(ql, mt(b.sid)); assert(tin().length === 2 && cua(a.sid)[0]?.id === dau && cua(b.sid)[0]?.title === `Việc mới · Case SOS · MT1 · ${b.ten} · ${LOP}`, JSON.stringify(tin()));
+    conn.prepare('UPDATE notifications SET read_at = ? WHERE id = ?').run(TODAY, dau);
+    w1(ql, mt(c.sid)); assert(tin().length === 3 && cua(a.sid)[0].read_at === TODAY && cua(c.sid)[0].read_at === null, `đã đọc rồi có HV mới: ${JSON.stringify(tin())}`);
     assert(!theoKhoa(gvcn.userId, KM).length, 'GVCN đã có tin SOS mà thêm tin');
   });
   check('D49a-2a · GV tự nhập điểm Case của mình → không tin; MT đạt → không tin; câu trên chuông', () => {
     boTinMt(); const [a, b] = emMoi(2);
     w1(gvbm, mt(a.sid)); assert(mot("SELECT 1 x FROM sos_cases WHERE student_id = ? AND status != 'done'", a.sid) && !theoKhoa(gvbm.userId, KM).length, 'tự nhập mà có tin');
     w1(P.mbManager, mt(b.sid), 8); assert(!theoKhoa(gvbm.userId, KM).length, 'đạt mà có tin');
-    const c = dm.cauDong(dm.gopTin([{ id: 1, read_at: null, danh_dau: 0, created_at: `${TODAY}T02:00:00.000Z`, body: null, loai: 'viec_moi', cua_ban: 1, gop: null, kind: 'giao_viec', dedup_key: `${KM}1`, lop: null, ten_hv: null,
-      hv: [{ id: 1, ten: 'An' }, { id: 2, ten: 'Bình' }, { id: 3, ten: 'Chi' }], entity_type: 'class', entity_id: lop, student_id: null, boi: 1, ten_boi: 'Head', title: `Việc mới · Case SOS · MT1 · 3 HV · ${LOP}` }], true)[0], TODAY, '10:00');
-    assert(c.dau[0].chu === 'Việc mới' && c.viec === 'Case SOS · MT1 · 3 HV' && c.duoi[0].chu === LOP, JSON.stringify(c));
+    const c = dm.cauDong(dm.dongTinChuong([{ id: 1, read_at: null, danh_dau: 0, created_at: `${TODAY}T02:00:00.000Z`, body: null, loai: 'viec_moi', cua_ban: 1, gop: null, kind: 'giao_viec', dedup_key: `${KM}1`, lop: null, ten_hv: null,
+      hv: [{ id: 1, ten: 'An' }, { id: 2, ten: 'Bình' }, { id: 3, ten: 'Chi' }], entity_type: 'class', entity_id: lop, student_id: null, boi: 1, ten_boi: 'Head', title: `Việc mới · Case SOS · MT1 · 3 HV · ${LOP}` }])[0], TODAY, '10:00');
+    assert(c.dau.map((x: any) => x.chu).join('') === 'Head giao bạn Case SOS của An, Bình, Chi' && c.duoi.map((x: any) => x.chu).join() === `${LOP},MT1`, JSON.stringify(c));
   });
 
   const DONG = 'bao-ph-dong:';

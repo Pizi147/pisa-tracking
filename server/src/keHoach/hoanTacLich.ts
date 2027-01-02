@@ -159,9 +159,9 @@ function hoanTacXepGoc(p: Principal, daoVao: unknown, homNayIso = nowIso()): { o
       const oXoa = oBiXoaDiem(g), chiGhi = new Map([...oXoa].map(([id, o]) => [id, luotChiGhiDiem(id, o)]));   // N363: hỏi TRƯỚC khi đảo
       daoLai(conn, g, p.userId);
       const dau = (JSON.parse(g.du_lieu) as { bang: string; truoc: any[] }[]).filter((m) => m.bang === 'assessment_scores').flatMap((m) => m.truoc.filter((d) => d.no_show_settled_at).map((d) => d.__r as number));
-      /* Đợt 63c: tin "n HV vắng" gộp cả lớp nên không chụp được; dấu "-" vừa về thì tính lại. */
-      if (dau.length) for (const v of conn.prepare(`SELECT DISTINCT a.class_id AS lop, substr(r.week_start, 1, 10) AS tuan FROM assessment_scores s JOIN assessment_attempts a ON a.id = s.attempt_id
-          JOIN report_periods r ON r.id = s.no_show_period_id WHERE s.id IN (SELECT value FROM json_each(?)) AND a.kind IN ('mock', 'mtp')`).all(JSON.stringify(dau)) as { lop: number; tuan: string }[]) capNhatTinVang(v.lop, v.tuan, false, demoToday());
+      /* Tin vắng đã chụp (chuông của lượt); người khác đã làm nó đổi tiếp thì tính lại theo dấu "-" vừa về. */
+      if (dau.length) for (const v of conn.prepare(`SELECT a.class_id AS lop, substr(r.week_start, 1, 10) AS tuan, json_group_array(DISTINCT a.id) AS luot FROM assessment_scores s JOIN assessment_attempts a ON a.id = s.attempt_id
+          JOIN report_periods r ON r.id = s.no_show_period_id WHERE s.id IN (SELECT value FROM json_each(?)) AND a.kind IN ('mock', 'mtp') GROUP BY 1, 2`).all(JSON.stringify(dau)) as { lop: number; tuan: string; luot: string }[]) capNhatTinVang(v.lop, v.tuan, demoToday(), JSON.parse(v.luot));
       const traDu = daoSosKem(p, g.id);
       if (!traDu) mocPaTheoDao(g);   // Đợt 54: Case phải giữ vì đã có người làm thì PA không về theo bản chụp
       /* Đợt 35d: điểm vừa về → bản cất của ô hết hiệu lực. Phần SOS đã trả đủ từ bản chụp thì KHÔNG xét lại (xét lại lượt cũ kéo Case đang theo lượt mới về); có phần phải giữ thì xét theo điểm vừa về. */

@@ -16,7 +16,7 @@ export async function runPrDot25cTests(t: { check: any; checkAsync: any; assert:
   const mg: any = await import('../worklist/mgmttasks.ts');
   const mw: any = await import('../worklist/mywork.ts');
   const { headCua } = await import('../worklist/nguoiNhan.ts');
-  const { gopTin, cauDong, duongThongBao }: any = await import('../../../shared/domain/index.ts');
+  const { dongTinChuong, cauDong, duongThongBao, tenGon }: any = await import('../../../shared/domain/index.ts');
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const chay = (sql: string, ...a: unknown[]) => conn.prepare(sql).run(...a);
@@ -30,11 +30,11 @@ export async function runPrDot25cTests(t: { check: any; checkAsync: any; assert:
   const doc = (u: number, khoa: string) => chay('UPDATE notifications SET read_at = ? WHERE user_id = ? AND dedup_key GLOB ?', NOW, u, khoa);
   const tinCua = (khoa: string) => all('SELECT user_id AS u, title, read_at AS r FROM notifications WHERE dedup_key GLOB ? ORDER BY id', khoa).map((n) => `${n.u}: ${n.title}${n.r ? ' [đã đọc]' : ''}`);
   const nhu = (a: unknown, b: unknown, cho: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${cho}:\n      được ${JSON.stringify(a)}\n      mong ${JSON.stringify(b)}`);
-  /** Dòng chuông như trên màn: "**đậm** thường | việc | mẩu · mẩu(màu)". */
+  /** Dòng chuông như trên màn: "**đậm** thường | mẩu · mẩu(màu)". */
   const chuDong = (ds: any[], nay = TODAY, gio = '09:35') => {
-    const d = gopTin(ds, true); assert(d.length === 1, `phải ra một dòng, được ${d.length}`);
+    const d = dongTinChuong(ds); assert(d.length === 1, `phải ra một dòng, được ${d.length}`);
     const c = cauDong(d[0], nay, gio);
-    return [c.dau.map((x: any) => (x.dam ? `**${x.chu}**` : x.chu)).join(''), c.viec ?? '', c.duoi.map((x: any) => x.chu + (x.mau ? `(${x.mau})` : '')).join(' · ')].join(' | ').replace(/( \| )+$/, '');
+    return [c.dau.map((x: any) => (x.dam ? `**${x.chu}**` : x.chu)).join(''), c.duoi.map((x: any) => x.chu + (x.mau ? `(${x.mau})` : '')).join(' · ')].join(' | ').replace(/( \| )+$/, '');
   };
   let so = 0;
   const tin = (o: Record<string, unknown>): any => ({
@@ -67,7 +67,7 @@ export async function runPrDot25cTests(t: { check: any; checkAsync: any; assert:
   }));
   check('D25c-1b · c1: câu trên chuông nêu việc, không ghép "đổi người phụ trách"', () => {
     nhu(chuDong([tin({ loai: 'doi_nguoi', gop: 'doi_nguoi', ten_boi: 'Lan Phương', title: 'Đã hoàn tác giao việc · Nhập điểm Reading · MT3 · MB FT01' })], '2026-12-24'),
-      '**Đã hoàn tác giao việc** | Nhập điểm Reading · MT3 · MB FT01 | Lan Phương', 'một tin');
+      '**Lan Phương** đã hoàn tác giao **Nhập điểm Reading** | MT3 · MB FT01', 'một tin');
   });
 
   /* ------------------------------------------------------------------ c2 việc giao tay */
@@ -85,19 +85,18 @@ export async function runPrDot25cTests(t: { check: any; checkAsync: any; assert:
     assert(tinCua(k).at(-1) === `${A}: Việc về lại bạn · Dọn kho sách` && !tinCua(k).some((x) => x.startsWith(`${C}:`)), `A đã đọc, C chưa: ${JSON.stringify(tinCua(k))}`);
     assert(get('SELECT assignee_user_id AS x FROM tasks WHERE id = ?', id).x === A, 'việc về A');
     const [m] = tinMan(B, `gv:van_hanh:${id}:`);
-    assert(m.loai === 'doi_nguoi' && chuDong([m]).startsWith('**Đã hoàn tác giao việc** | Dọn kho sách'), `trên chuông: ${m.loai} ${chuDong([m])}`);
+    assert(m.loai === 'doi_nguoi' && chuDong([m]).endsWith('ã hoàn tác giao **Dọn kho sách**'), `trên chuông: ${m.loai} ${chuDong([m])}`);
   }));
 
   /* ------------------------------------------------------------------ c3 xoá việc */
-  check('D25c-3 · c3: tin xoá việc "(người) đã xoá việc · (tên việc)", không có trang; hai việc gộp thành số; không gộp với "đã dừng"', thu(() => {
+  check('D25c-3 · c3: tin xoá việc "(người) đã xoá việc · (tên việc)", không có trang; hai lần xoá là hai dòng (Đợt 92)', thu(() => {
     const id = viecTay(); xoaNho(); mg.xoaViec(p(HEAD), id);
     const [m] = tinMan(A, `xoa-vh:${id}`), ten = p(HEAD).fullName;
     assert(m && duongThongBao(m) === null, 'không có trang');
-    assert(chuDong([m]).startsWith(`**${ten}** đã xoá việc | Dọn kho sách`), chuDong([m]));
+    assert(chuDong([m]) === `**${tenGon(ten)}** đã xoá việc **Dọn kho sách**`, chuDong([m]));
     const id2 = viecTay({ title: 'In đề' }); mg.xoaViec(p(HEAD), id2);
     const hai = [m, ...tinMan(A, `xoa-vh:${id2}`)];
-    assert(chuDong(hai) === '**2 việc** đã xoá', chuDong(hai));
-    assert(gopTin([m, tin({ loai: 'dung', gop: 'dung', title: 'Dừng hẳn · X', created_at: m.created_at })], true).length === 2, 'gộp chung với đã dừng');
+    assert(dongTinChuong(hai).length === 2, 'mỗi lần một dòng');
   }));
 
   /* ------------------------------------------------------------------ c4 giờ hạn */
@@ -105,11 +104,11 @@ export async function runPrDot25cTests(t: { check: any; checkAsync: any; assert:
     const id = viecTay({ due: TODAY, gio: '23:30' });
     assert(/hạn 23:30 hôm nay/.test(chuDong(tinMan(A, `gv:van_hanh:${id}:`))), chuDong(tinMan(A, `gv:van_hanh:${id}:`)));
     const nay = '2026-12-24', g = (o: any) => chuDong([tin({ loai: 'giao', cua_ban: 1, ten_boi: 'Lan', title: 'Việc mới · In đề', ...o })], nay);
-    nhu(g({ body: 'Được giao cho Lan · hạn 24/12 09:00' }), '**Lan** giao bạn | In đề | hạn 09:00 hôm nay(qua)', 'qua giờ');
-    nhu(g({ body: 'Được giao cho Lan · hạn 26/12 14:00' }), '**Lan** giao bạn | In đề | hạn 14:00 26/12/26', 'ngày khác');
-    nhu(g({ body: 'Hạn 24/12 14:00', han: '2026-12-24' }), '**Lan** giao bạn | In đề | hạn 14:00 hôm nay(hom-nay)', 'cột hạn chỉ có ngày');
-    nhu(g({ body: 'Hạn 24/12' }), '**Lan** giao bạn | In đề | hạn hôm nay(hom-nay)', 'không giờ');
-    nhu(g({ title: 'Việc mới · In đề · hạn 26/12 14:00' }), '**Lan** giao bạn | In đề | hạn 14:00 26/12/26', 'trong tiêu đề');
+    nhu(g({ body: 'Được giao cho Lan · hạn 24/12 09:00' }), '**Lan** giao bạn **In đề** | hạn 09:00 hôm nay(qua)', 'qua giờ');
+    nhu(g({ body: 'Được giao cho Lan · hạn 26/12 14:00' }), '**Lan** giao bạn **In đề** | hạn 14:00 26/12/26', 'ngày khác');
+    nhu(g({ body: 'Hạn 24/12 14:00', han: '2026-12-24' }), '**Lan** giao bạn **In đề** | hạn 14:00 hôm nay(hom-nay)', 'cột hạn chỉ có ngày');
+    nhu(g({ body: 'Hạn 24/12' }), '**Lan** giao bạn **In đề** | hạn hôm nay(hom-nay)', 'không giờ');
+    nhu(g({ title: 'Việc mới · In đề · hạn 26/12 14:00' }), '**Lan** giao bạn **In đề** | hạn 14:00 26/12/26', 'trong tiêu đề');
   }));
 
   /* ------------------------------------------------------------------ c5 giao bài chấm, Báo cáo PH */
@@ -134,7 +133,7 @@ export async function runPrDot25cTests(t: { check: any; checkAsync: any; assert:
     assert(m.title.startsWith('Việc mới · Báo cáo PH ') && m.title.includes(` · ${it.contextLabel.split(' · ').pop()} · `) && m.title.endsWith(maLop(it.classId)) && m.han === it.due, `${m.title} | ${m.han} ≠ ${it.due}`);
   }));
   check('D25c-5c · c5: tin cũ trong sổ "Việc được giao cho bạn: X" chỉ hiện X', () => {
-    nhu(chuDong([tin({ loai: 'giao', cua_ban: 1, ten_boi: 'Lan', title: 'Việc được giao cho bạn: Nhập điểm · MB FT01' })], '2026-12-24'), '**Lan** giao bạn | Nhập điểm · MB FT01', 'tin cũ');
+    nhu(chuDong([tin({ loai: 'giao', cua_ban: 1, ten_boi: 'Lan', title: 'Việc được giao cho bạn: Nhập điểm · MB FT 01' })], '2026-12-24'), '**Lan** giao bạn **Nhập điểm** | MB FT 01', 'tin cũ');
   });
 
   /* ------------------------------------------------------------------ c7 dòng đợt Báo cáo PH đã qua hạn · c8 Nhắc việc đếm như Công việc */

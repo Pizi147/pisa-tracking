@@ -464,7 +464,7 @@ export async function runPrBvTests(t: YThucTestKit) {
     const n = (get('SELECT COUNT(*) n FROM notifications').n) as number;
     const cu = get(`SELECT COUNT(*) n FROM notifications WHERE kind = 'tu_doi_lich' AND entity_id = ?`, a.m1).n as number;
     go(QL, a.m1, 'listening');
-    assert(get('SELECT COUNT(*) n FROM notifications').n === n, 'có chuông mới');
+    assert(get('SELECT COUNT(*) n FROM notifications').n <= n, 'có chuông mới');   // Đợt 92: tin vắng của chính lần đó được gỡ
     assert(cu === 0 && get(`SELECT COUNT(*) n FROM notifications WHERE kind = 'tu_doi_lich' AND entity_id = ?`, a.m1).n === 0, 'PR-TB2: vẫn chuông tự dời');
   });
 

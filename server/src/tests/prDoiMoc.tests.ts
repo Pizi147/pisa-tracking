@@ -151,7 +151,7 @@ export async function runPrDoiMocTests(t: YThucTestKit) {
     assert(h1.dotChay === `MT${luot[0].attempt_no} đang làm bài` && h1.tomTat.startsWith(`MT${luot[0].attempt_no} đang làm bài`), `${h1.dotChay} · ${h1.tomTat}`);
   }));
 
-  check('DM-5 · B5-08: BPXL xếp lại kỹ năng vắng → tin chuông vắng bớt HV, hết HV → xoá', () => thu(() => {
+  check('DM-5 · B5-08: BPXL xếp lại kỹ năng vắng → tin vắng của HV đó gỡ, tin của HV khác còn (N629)', () => thu(() => {
     const bp = accounts.createAccount(P.admin, { email: `pr12.bpxl${accounts.EMAIL_SUFFIX}`, password: 'matkhau-pr12', fullName: 'Thử BPXL PR12',
       roles: [{ role: 'scheduler', branches: ['MB'] }] }).userId as number;
     conn.prepare('INSERT OR REPLACE INTO lop_xep_lich (class_id, user_id, gan_luc) VALUES (?, ?, ?)').run(FT101, bp, '2026-01-01');
@@ -163,14 +163,14 @@ export async function runPrDoiMocTests(t: YThucTestKit) {
     absence.baoVang(P.mbManager, em[0].id, em[0].skill, null, today);
     absence.baoVang(P.mbManager, em[1].id, em[1].skill, null, today);
     const tin = () => all(`SELECT title FROM notifications WHERE user_id = ? AND kind = 'vang_lop'`, bp);
-    assert(tin().length === 1 && /^2 HV vắng/.test(tin()[0].title), `tiền đề tin: ${JSON.stringify(tin())}`);
+    assert(tin().length === 2, `tiền đề tin: ${JSON.stringify(tin())}`);
     const xep = (e: any) => {
       const k = one('SELECT planned_period_id p FROM attempt_skills WHERE attempt_id = ? AND skill = ?', e.id, e.skill);
       skillSch.setSkillWeek(P.mbManager, e.id, e.skill, k.p, { reason: 'Xếp lại thử', force: true });   // N38 L5: Dời đúng tuần đang có = xếp lại từ đầu
       xoaNho();
     };
     xep(em[1]);
-    assert(tin().length === 1 && /^1 HV vắng/.test(tin()[0].title), `bớt HV: ${JSON.stringify(tin())}`);
+    assert(tin().length === 1 && /^1 HV vắng/.test(tin()[0].title), `còn tin của HV kia: ${JSON.stringify(tin())}`);
     xep(em[0]);
     assert(tin().length === 0, 'hết HV → xoá tin');
   }));

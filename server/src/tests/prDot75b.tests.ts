@@ -12,9 +12,10 @@ export async function runPrDot75bTests(t: YThucTestKit) {
   const accounts: any = await import('../platform/accounts.ts');
   const bg: any = await import('../classes/banGiao.ts');
   const gv: any = await import('../classes/banGiaoGv.ts');
+  const xoaHv: any = await import('../students/xoaHocVien.ts');
   const pc: any = await import('../classes/phanCongGv.ts');
   const { headCua }: any = await import('../worklist/nguoiNhan.ts');
-  const { gopTin, cauDong }: any = await import('../../../shared/domain/cauTin.ts');
+  const { dongTinChuong, cauDong }: any = await import('../../../shared/domain/cauTin.ts');
   const { suKienHocVien }: any = await import('../students/suKien.ts');
   const { loadPrincipal }: any = await import('../permissions.ts');
   const { chayTrongRequest, soCauSql, xoaNho }: any = await import('../platform/nguCanhRequest.ts');
@@ -52,6 +53,7 @@ export async function runPrDot75bTests(t: YThucTestKit) {
     xoaNho();
     return { G, R, H, X, Y, id };
   };
+  const hvCua = (id: number) => one('SELECT student_id s FROM lenh_chuyen_lop WHERE id = ?', id).s as number;
   const xn = (id: number) => one('SELECT xac_nhan_boi AS boi, xac_nhan_luc AS luc, nhan_xet_chung AS nx FROM lenh_chuyen_lop WHERE id = ?', id);
   /** Lớp X: GV cũ A (GVCN, Listening) bàn giao Listening cho B; `co` = HV nào đã có góp ý. */
   const dungGv = (co: boolean[]) => {
@@ -75,7 +77,7 @@ export async function runPrDot75bTests(t: YThucTestKit) {
     bang(x.id.map((i) => xn(i).boi), [x.G.userId, null, x.G.userId, null], 'người xác nhận');
     bang(x.id.map((i) => xn(i).nx), [NX, 'ngắn', NX, null], 'nhận xét giữ nguyên');
     bang(x.id.map((i) => one('SELECT COUNT(*) n FROM journey_events WHERE dedup_key = ?', `ban_giao:${i}`).n), [1, 0, 1, 0], 'Hành trình');
-    bang(all(`SELECT dedup_key k FROM notifications WHERE user_id = ? AND dedup_key LIKE 'ban_giao_xong:%' ORDER BY id`, x.H.userId).map((y) => y.k), [x.id[0], x.id[2]].map((i) => `ban_giao_xong:${i}`), 'tin GV lớp mới');
+    bang(all(`SELECT hv FROM notifications WHERE user_id = ? AND dedup_key LIKE 'ban_giao_xong:%' ORDER BY id`, x.H.userId).map((y) => JSON.parse(y.hv)), [[x.id[0], x.id[2]].map(hvCua)], 'GV lớp mới: một tin cho cả lần bấm');
     const chup = JSON.parse(one('SELECT tu_dien t FROM lenh_chuyen_lop WHERE id = ?', x.id[0]).t);
     assert(chup.tuDien && Array.isArray(chup.gvbmChuaBanGiao), 'chụp phần tự điền như xác nhận từng HV');
   }));
@@ -234,14 +236,38 @@ export async function runPrDot75bTests(t: YThucTestKit) {
     bang(doc(HEAD.userId), [[true, false], [true, false]], 'Head');
   }));
 
-  check('75b-18 · Head: xác nhận nhiều HV một lần thành MỘT dòng chuông ghi đủ số HV; một HV thì câu như cũ', thu(() => {
-    const x = dungCl([NX, NX, NX]);
-    bg.xacNhanNhieu(x.G, x.X, { ids: x.id });
-    const head = headCua(MB), code = one('SELECT code FROM classes WHERE id = ?', x.X).code;
-    const tin = all(`SELECT n.*, s.full_name AS ten_hv, s.id AS student_id, u.full_name AS ten_boi, NULL AS lop, NULL AS hv FROM notifications n JOIN students s ON s.id = n.entity_id LEFT JOIN users u ON u.id = ? WHERE n.user_id = ? AND n.dedup_key LIKE 'ban_giao_xn:%' AND n.dedup_key IN (${x.id.map((i) => `'ban_giao_xn:${i}'`)})`, x.G.userId, head);
-    const dong = gopTin(tin, true), cau = (d: any) => cauDong(d, TODAY, '10:00').dau.map((y: any) => y.chu).join('');
-    bang([tin.length, dong.length, cau(dong[0])], [3, 1, `${x.G.fullName} đã xác nhận bàn giao 3 HV`], 'gộp');
-    assert(cau(gopTin([tin[0]], true)[0]) === tin[0].title && tin[0].title.endsWith(code), 'một HV');
+  check('75b-18 · một lần bấm xác nhận ba HV: Head một tin, GV lớp mới một tin, đủ HV; mở lại một HV thì tin bớt đúng HV đó, không bật lại; còn một HV thì ghi tên', thu(() => {
+    const x = dungCl([NX, NX, NX]), sid = x.id.map(hvCua), head = headCua(MB), code = one('SELECT code FROM classes WHERE id = ?', x.X).code, den = one('SELECT code FROM classes WHERE id = ?', x.Y).code;
+    bg.xacNhanNhieu(x.G, x.X, { ids: x.id }); xoaNho();
+    const tin = () => [[head, 'ban_giao_xn:'], [x.H.userId, 'ban_giao_xong:']].map(([u, k]) => all(`SELECT title, hv, read_at d FROM notifications WHERE user_id = ? AND dedup_key LIKE ? AND hv LIKE ?`, u, `${k}%`, `%${sid[2]}%`).map((r) => [r.title, JSON.parse(r.hv), !!r.d]));
+    bang(tin(), [[[`${x.G.fullName} đã xác nhận bàn giao 3 HV · ${code}`, sid, false]], [[`Đã có bàn giao · 3 HV · ${code} → ${den}`, sid, false]]], 'một lần bấm');
+    conn.prepare(`UPDATE notifications SET read_at = ? WHERE hv = ?`).run(NOW, JSON.stringify(sid));
+    bg.moLaiBanGiao(x.G, x.id[0]); xoaNho();
+    bang(tin().map((t) => t.map((r) => r.slice(1))), [[[sid.slice(1), true]], [[sid.slice(1), true]]], 'mở lại một HV');
+    bg.moLaiBanGiao(x.G, x.id[1]); xoaNho();
+    const ten = one('SELECT full_name t FROM students WHERE id = ?', sid[2]).t;
+    bang(tin().map((t) => t[0][0]), [`${x.G.fullName} đã xác nhận bàn giao ${ten} · ${code}`, `Đã có bàn giao · ${ten} · ${code} → ${den}`], 'còn một HV');
+  }));
+
+  check('75b-18b · Đợt 92: hai lần bấm xác nhận là hai tin cho Head, hai tin cho GV lớp mới; tin trước đã đọc thì giữ nguyên; gọi lại cùng HV không thêm tin', thu(() => {
+    const x = dungCl([NX, NX, NX, NX]), sid = x.id.map(hvCua), head = headCua(MB);
+    const tin = () => [[head, 'ban_giao_xn:'], [x.H.userId, 'ban_giao_xong:']].map(([u, k]) => all(`SELECT * FROM notifications WHERE user_id = ? AND dedup_key LIKE ? AND EXISTS (SELECT 1 FROM json_each(hv) j WHERE j.value IN (${sid})) ORDER BY id`, u, `${k}%`));
+    bg.xacNhanNhieu(x.G, x.X, { ids: x.id.slice(0, 2) }); xoaNho();
+    conn.prepare(`UPDATE notifications SET read_at = ? WHERE hv = ?`).run(NOW, JSON.stringify(sid.slice(0, 2))); const truoc = JSON.stringify(tin());
+    bg.xacNhanNhieu(x.G, x.X, { ids: x.id.slice(2) }); xoaNho();
+    bang(tin().map((t) => t.map((r) => [JSON.parse(r.hv), !!r.read_at])), [0, 1].map(() => [[sid.slice(0, 2), true], [sid.slice(2), false]]), 'hai lần bấm');
+    bang(JSON.stringify(tin().map((t) => t.slice(0, 1))), truoc, 'tin lần đầu');
+    bg.xacNhanNhieu(x.G, x.X, { ids: x.id }); xoaNho(); bang(tin().map((t) => t.length), [2, 2], 'gọi lại');
+  }));
+
+  check('75b-18c · Đợt 92: HV trong tin nhiều HV đã bị xoá hẳn: Mở lại, Huỷ quyết định của HV kia vẫn lưu, tin còn đúng HV còn lại, hết HV thì gỡ', thu(() => {
+    const x = dungCl([NX, NX, NX]), sid = x.id.map(hvCua), head = headCua(MB);
+    bg.xacNhanNhieu(x.G, x.X, { ids: x.id }); xoaNho();
+    const tin = () => [[head, 'ban_giao_xn:'], [x.H.userId, 'ban_giao_xong:']].map(([u, k]) => all(`SELECT hv FROM notifications WHERE user_id = ? AND dedup_key LIKE ? AND EXISTS (SELECT 1 FROM json_each(hv) j WHERE j.value IN (${sid}))`, u, `${k}%`).map((r) => JSON.parse(r.hv)));
+    xoaHv.xoaHocVien(loadPrincipal(HEAD.userId), sid[2]); xoaNho();
+    assert(!one('SELECT 1 FROM lenh_chuyen_lop WHERE id = ?', x.id[2]), 'tiền đề: dòng quyết định đã mất');
+    bg.moLaiBanGiao(x.G, x.id[0]); xoaNho(); bang(tin(), [[[sid[1]]], [[sid[1]]]], 'mở lại một HV');
+    bg.moLaiBanGiao(x.G, x.id[1]); xoaNho(); bang(tin(), [[], []], 'hết HV');
   }));
 
   check('75b-19 · đổi GV: HV vừa rời lớp thì bỏ qua, HV khác vẫn xác nhận; HV chưa từng ở lớp thì 404', thu(() => {
@@ -257,7 +283,7 @@ export async function runPrDot75bTests(t: YThucTestKit) {
     const t = all(`SELECT title FROM notifications WHERE dedup_key GLOB ?`, `gv:ban_giao:${x.X}:sua:*`).map((y) => y.title as string);
     assert(t.length > 0 && t.every((s) => (s.match(/mở lại bàn giao/g) ?? []).length === 2), `tin: ${JSON.stringify(t)}`);
     bang(one(`SELECT COUNT(*) n FROM journey_events WHERE ref_table = 'lenh_chuyen_lop' AND ref_id IN (${x.id}) AND dedup_key GLOB 'ban_giao:*:mo_lai:*'`).n, 4, 'Hành trình cũ giữ làm lịch sử');
-    bang(one(`SELECT COUNT(*) n FROM notifications WHERE dedup_key IN (${x.id.flatMap((i) => [`'ban_giao_xn:${i}'`, `'ban_giao_xong:${i}'`])})`).n, 0, 'tin đã thu hồi');
+    bang(one(`SELECT COUNT(*) n FROM notifications WHERE dedup_key IN (${x.id.flatMap((i) => [`'ban_giao_xn:${i}'`, `'ban_giao_xong:${i}'`])}) OR dedup_key LIKE 'ban_giao_xn:${x.X}:%' OR dedup_key LIKE 'ban_giao_xong:${x.X}:%'`).n, 0, 'tin đã thu hồi');
   }));
 
   await checkAsync('75b-22 · chuyển lớp qua Turso giả: gửi gộp ghi đúng như gửi từng câu, cả xác nhận lẫn hoàn tác; số lượt mạng không theo số HV', async () => {

@@ -127,24 +127,31 @@ export function tinViPhamMoi(ids: readonly number[], o: { lai?: boolean; chiGvcn
   }
   notifyLo([...nhom.values()].flatMap(({ u, khoa, rs }) => {
     const hv = [...new Map(rs.map((r) => [r.sid, r.ten])).entries()], mot = hv.length === 1, r0 = rs[0], viec = khoa === KHOA_GVCN;
-    if (viec && r0.noi && r0.cid && noiTinLoTruoc(u, r0, o.khoa!, rs)) return [];
+    if (r0.noi && r0.cid && noiTinLoTruoc(u, khoa, r0, o.khoa!, rs)) return [];
     const dau = `${r0.nhac ? 'Nhắc nhở' : 'Vi phạm mới'} · ${mot ? hv[0][1] : `${hv.length} HV`}`;
     return [{ nhom: viec ? 'viec' as const : 'biet' as const, userId: u, kind: viec ? 'discipline' : 'discipline_de_biet', entityType: mot ? 'student' : 'class', entityId: mot ? hv[0][0] : r0.cid,
-      title: viec && !mot ? [dau, r0.lop].filter(Boolean).join(' · ') : `${dau} · ${nhanNhomViPham([...new Set(rs.flatMap((r) => nhomViPham(r)))])} · ${r0.ghi_ten} ghi`,
-      ...(!viec && mot ? { body: rs.map((r) => tachTenMoTa(r.ten_vp, r.mo_ta, r.category).ten).filter(Boolean).join(' · ').slice(0, 160) || null } : {}),   // Đợt 40b (N494): TVV đọc được vi phạm nào ngay ở tin
+      title: viec && !mot ? [dau, r0.lop].filter(Boolean).join(' · ') : `${dau} · ${nhomCua(rs)} · ${r0.ghi_ten} ghi`,
+      body: mot ? tenVp(rs) || null : JSON.stringify({ rieng: riengTungHv(rs) }),   // Đợt 40b (N494), N631: đọc được vi phạm nào ngay ở tin, nhiều HV thì từng HV
       dedupKey: khoa + JSON.stringify(rs.map((r) => r.id)), hv: hv.map(([id]) => id),
       duong: mot || !r0.cid ? (viec ? duongXuLy(hv[0][0]) : duongHoSoHocVien(hv[0][0], { tab: 'y-thuc', ...(mot ? { vp: rs.at(-1)!.id } : {}) })) : duongLop(r0.cid) }];
   }));
 }
+const nhomCua = (rs: readonly Dong[]): string => nhanNhomViPham([...new Set(rs.flatMap((r) => nhomViPham(r)))]);
+const tenVp = (rs: readonly Dong[]): string => [...new Set(rs.map((r) => tachTenMoTa(r.ten_vp, r.mo_ta, r.category).ten).filter(Boolean))].join(' · ').slice(0, 160);
+/** HV → tên các vi phạm của HV đó trong lần ghi: dòng riêng khi trải tin nhiều HV (`hvCua`, cauTin.ts). */
+const riengTungHv = (rs: readonly Dong[]): Record<number, string> => Object.fromEntries([...new Set(rs.map((r) => r.sid))].map((sid) => [sid, tenVp(rs.filter((r) => r.sid === sid))]));
 const duongLop = (cid: number) => `/hoc-vien/lop/${cid}?tab=y-thuc`;
 /** Web chia lần lưu nhiều HV thành lô 8, cùng khoá gửi: lô sau nối vào tin của lô trước (cùng người nhận, cùng lớp), không đẩy thêm. Tin lô trước không còn → false. */
-function noiTinLoTruoc(u: number, r0: Dong, khoa: string, rs: readonly Dong[]): boolean {
-  const cu = db().prepare(`SELECT n.id, n.dedup_key AS k, n.hv FROM ${TIN_CUA(KHOA_GVCN)} WHERE EXISTS (SELECT 1 FROM ${VP_CUA_TIN(KHOA_GVCN)} JOIN violations t ON t.id = j.value
-      WHERE t.class_id = ? AND t.reported_by = ? AND t.idempotency_key >= ? AND t.idempotency_key < ?) ORDER BY n.id DESC LIMIT 1`).get(JSON.stringify([u]), r0.cid, r0.ghi, `${khoa}:`, `${khoa};`) as { id: number; k: string; hv: string } | undefined;
+function noiTinLoTruoc(u: number, loaiTin: string, r0: Dong, khoa: string, rs: readonly Dong[]): boolean {
+  const cu = db().prepare(`SELECT n.id, n.dedup_key AS k, n.hv, n.body, (SELECT json_group_array(json_object('category', t.category, 'nhom_ds', t.nhom_ds)) FROM ${VP_CUA_TIN(loaiTin)} JOIN violations t ON t.id = j.value) AS vp
+    FROM ${TIN_CUA(loaiTin)} WHERE EXISTS (SELECT 1 FROM ${VP_CUA_TIN(loaiTin)} JOIN violations t ON t.id = j.value
+      WHERE t.class_id = ? AND t.reported_by = ? AND t.idempotency_key >= ? AND t.idempotency_key < ?) ORDER BY n.id DESC LIMIT 1`).get(JSON.stringify([u]), r0.cid, r0.ghi, `${khoa}:`, `${khoa};`) as { id: number; k: string; hv: string; body: string | null; vp: string } | undefined;
   if (!cu) return false;
-  const hv = [...new Set([...JSON.parse(cu.hv) as number[], ...rs.map((r) => r.sid)])];
-  db().prepare(`UPDATE notifications SET title = ?, dedup_key = ?, hv = ?, entity_type = 'class', entity_id = ?, duong = ? WHERE id = ?`)
-    .run(['Vi phạm mới', `${hv.length} HV`, r0.lop].filter(Boolean).join(' · '), KHOA_GVCN + JSON.stringify([...JSON.parse(cu.k.slice(KHOA_GVCN.length)) as number[], ...rs.map((r) => r.id)]), JSON.stringify(hv), r0.cid, duongLop(r0.cid!), cu.id);
+  const cuHv = JSON.parse(cu.hv) as number[], hv = [...new Set([...cuHv, ...rs.map((r) => r.sid)])], viec = loaiTin === KHOA_GVCN;
+  const rieng = cuHv.length > 1 ? JSON.parse(cu.body ?? '{}').rieng : { [cuHv[0]]: cu.body ?? '' };   // lô trước chỉ một HV: thân là chữ người gõ, có thể bắt đầu bằng "{"
+  db().prepare(`UPDATE notifications SET title = ?, body = ?, dedup_key = ?, hv = ?, entity_type = 'class', entity_id = ?, duong = ? WHERE id = ?`)
+    .run([r0.nhac ? 'Nhắc nhở' : 'Vi phạm mới', `${hv.length} HV`, ...(viec ? [r0.lop] : [nhanNhomViPham([...new Set([...JSON.parse(cu.vp) as Dong[], ...rs].flatMap((r) => nhomViPham(r)))]), `${r0.ghi_ten} ghi`])].filter(Boolean).join(' · '),
+      JSON.stringify({ rieng: { ...rieng, ...riengTungHv(rs) } }), loaiTin + JSON.stringify([...JSON.parse(cu.k.slice(loaiTin.length)) as number[], ...rs.map((r) => r.id)]), JSON.stringify(hv), r0.cid, duongLop(r0.cid!), cu.id);
   return true;
 }
 

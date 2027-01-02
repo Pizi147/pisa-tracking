@@ -255,7 +255,7 @@ export function truongTin(n: { kind: string | null; title?: string | null; ten_h
   if (!kq && l0 === loaiTin(null) && doan.length > 1) {
     const tag = /^(.+) nhắc bạn trong bình luận$/.exec(doan[0]);
     const xong = doan[0] !== 'Mọi việc con đã xong' && /^(.+) đã xong$/.exec(doan[0]);   // N269 ②: chuông việc tay "A đã xong · việc" → nhãn Xong (✓) + người
-    const cx = /^(.+?)(?: và (\d+) người khác)? đã thả cảm xúc$/.exec(doan[0]);   // chủ SP 24/12: chuông cảm xúc (`bl:cx:`)
+    const cx = /^(.+?)(?: và (\d+) người khác)? đã thả (?:cảm xúc|\S+)$/.exec(doan[0]);   // chủ SP 24/12: chuông cảm xúc (`bl:cx:`)
     if (cx) { loai = t('Thả cảm xúc'); ai = cx[2] ? t('{ten} và {n} người khác', { ten: cx[1], n: Number(cx[2]) }) : cx[1]; doan.shift(); }
     else if (tag) { loai = t('Nhắc tên bạn'); ai = tag[1]; doan.shift(); } else if (xong) { loai = t('Xong'); ai = xong[1]; doan.shift(); } else if (doan[0].length <= NHAN_DAU_TOI_DA) loai = doan.shift()!;
   }
@@ -274,7 +274,20 @@ export function truongTin(n: { kind: string | null; title?: string | null; ten_h
   return { loai, muc, ai, viec, hv, lop, han };
 }
 
-/** Nhóm ngày ở "Xem tất cả": Hôm nay · Hôm qua · Tuần này (từ T2) · Trước đó — theo giờ VN, so với ngày nghiệp vụ. */
+/** N638: mở chuông hiện bấy nhiêu tin mới nhất. */
+export const SO_TIN_GON = 8;
+type MocTin = { created_at: string; id: number };
+/** Mốc trang: tin mới đến sau không làm lệch trang kế. */
+export const mocTin = (n: MocTin): string => `${n.created_at}_${n.id}`;
+export const tinCuHon = (a: MocTin, b: MocTin): boolean => a.created_at < b.created_at || (a.created_at === b.created_at && a.id < b.id);
+/** Bản mới tải (trang đầu) ghép với các tin đã xem thêm: liền nhau thì nối tiếp; hở (nhiều tin mới hơn một trang) thì về bản mới, người dùng bấm Xem thêm lại. */
+export const ghepTrangTin = <T extends MocTin>(moi: { ds: T[]; con: boolean }, daNap?: { ds: T[]; con: boolean }): { ds: T[]; con: boolean } => {
+  const cuoi = moi.ds.at(-1);
+  if (!daNap?.ds.length || !moi.con || !cuoi || tinCuHon(daNap.ds[0], cuoi)) return moi;
+  return { ds: [...moi.ds, ...daNap.ds.filter((n) => tinCuHon(n, cuoi))], con: daNap.con };
+};
+
+/** Nhóm ngày trong hộp chuông: Hôm nay · Hôm qua · Tuần này (từ T2) · Trước đó — theo giờ VN, so với ngày nghiệp vụ. */
 export type NhomNgayTin = 'hom-nay' | 'hom-qua' | 'tuan-nay' | 'truoc';
 export const NHAN_NHOM_NGAY: Record<NhomNgayTin, string> = { 'hom-nay': t('Hôm nay'), 'hom-qua': t('Hôm qua'), 'tuan-nay': t('Tuần này'), truoc: t('Trước đó') };
 export function nhomNgayTin(iso: string | null | undefined, homNay: string): NhomNgayTin {

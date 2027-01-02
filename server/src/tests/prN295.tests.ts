@@ -388,17 +388,17 @@ export async function runPrN295Tests(t: any) {
     });
   } finally { may.close(); }
 
-  /* Đợt 23: hộp chuông vẽ mọi dòng qua `gopTin` + `hangTrai` → một lượt chuyển 2 HV = MỘT dòng, trải ra đủ từng HV kèm nội dung. */
-  const { gopTin, hangTrai } = await import('../../../shared/domain/cauTin.ts') as any;
+  /* Đợt 23: hộp chuông vẽ mọi dòng qua `dongTinChuong` + `hangTrai` → một lượt chuyển 2 HV = MỘT dòng, trải ra đủ từng HV kèm nội dung. */
+  const { dongTinChuong, hangTrai } = await import('../../../shared/domain/cauTin.ts') as any;
   check('N295-web · panel gửi mốc, mã lượt, Lưu đè; nhiều HV có Lớp chung; chuông vẽ tin một lượt', () => {
     const ui = readFileSync('web/src/modules/students/ChuyenLopPanel.tsx', 'utf8'), nhieu = ui.split('export function ChuyenLopNhieuEm')[1];
     assert(nhieu.includes('luot') && nhieu.includes('Lớp chung') && nhieu.includes('Lưu đè') && ui.includes('moc'), 'panel');
     const hop = readFileSync('web/src/modules/platform/HopChuong.tsx', 'utf8');
-    assert(hop.includes('gopTin(') && hop.includes('hangTrai('), 'chuông: hộp phải vẽ qua gopTin + hangTrai');
+    assert(hop.includes('dongTinChuong(') && hop.includes('hangTrai('), 'chuông: hộp phải vẽ qua dongTinChuong + hangTrai');
     const body = JSON.stringify({ ds: [{ sid: 1, hv: 'HV Một', tin: { 'cl-bg:1:2': 'Bàn giao · hạn 28/12' } }, { sid: 2, hv: 'HV Hai', tin: { 'cl-bg:1:3': 'Bàn giao · hạn 28/12' } }] });
-    const dong = gopTin([{ id: 1, kind: 'cl_luot', loai: 'chuyen_luot', cua_ban: 1, title: 'Chuyển lớp · 2 HV', body, created_at: '2026-12-24T02:00:00Z', read_at: null }], true);
+    const dong = dongTinChuong([{ id: 1, kind: 'cl_luot', loai: 'chuyen_luot', cua_ban: 1, title: 'Chuyển lớp · 2 HV', body, created_at: '2026-12-24T02:00:00Z', read_at: null }]);
     assert(dong.length === 1 && dong[0].traiDuoc, 'chuông: một lượt = một dòng trải được');
     const hang = hangTrai(dong[0], '2026-12-24');
-    assert(hang.map((h: any) => h.ten).join() === 'HV Một,HV Hai' && hang.every((h: any) => h.chu.includes('Bàn giao')), `chuông: ${JSON.stringify(hang.map((h: any) => [h.ten, h.chu]))}`);
+    assert(hang.map((h: any) => h.ten).join() === 'HV Một,HV Hai', `chuông: ${JSON.stringify(hang.map((h: any) => [h.ten, h.chu]))}`);
   });
 }

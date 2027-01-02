@@ -162,7 +162,7 @@ export async function runPrDot41bTests(t: any) {
   /** Khép dòng chọn như mở tuyến (chỉ cho các phép của Việc 3 gọi thẳng lõi). */
   const khep = (aid = MT1) => chay(`UPDATE sos_coordination_actions SET status = 'done' WHERE attempt_id = ? AND kind = 'chon_buoc_sos'`, aid);
   const HV2 = taoHv('Chọn kỹ năng HV hai');
-  check('41b-3a · moKyNang gọi hai lần: lần hai rỗng, một PA quy chế, một tin cho mỗi GV; HV khác cùng lớp cùng MT cộng vào đúng tin đó', thu(() => {
+  check('41b-3a · moKyNang gọi hai lần: lần hai rỗng, một PA quy chế, một tin cho mỗi GV; HV khác cùng lớp cùng MT là tin riêng (N629)', thu(() => {
     m1Chot();
     chay(`DELETE FROM notifications WHERE dedup_key LIKE 'case-mt:%'`);
     const ids = moCua().map((c) => c.id), a = luotCua(MT1), n = tin();
@@ -176,13 +176,14 @@ export async function runPrDot41bTests(t: any) {
       if (c.owner_user_id !== GVCN.userId) gv.add(c.owner_user_id);
     }
     assert(gv.size > 0, 'seed: cần GV bộ môn khác GVCN');
-    for (const u of gv) bang(tinSau(n, u).map((x) => x.dedup_key), [`case-mt:${a.class_id}:${a.attempt_no}`], `tin của GV ${u}`);
+    for (const u of gv) { const t = tinSau(n, u); assert(t.length === 1 && t[0].dedup_key.startsWith(`case-mt:${a.class_id}:${a.attempt_no}:${a.id}:`), `tin của GV ${u}: ${JSON.stringify(t)}`); }
     dung(HV2.luot[0], false, HV2.sid); m1({}, HV2.luot[0]);
     const n2 = tin();
     kn.moKyNang(null, luotCua(HV2.luot[0]), MUC(HV2.luot[0]), moCua(HV2.sid).map((c) => c.id)); khep(HV2.luot[0]);
     for (const u of gv) {
-      assert(tinSau(n2, u).length === 0, 'HV thứ hai không được thêm tin mới');
-      bang(JSON.parse(one('SELECT hv FROM notifications WHERE user_id = ? AND dedup_key = ?', u, `case-mt:${a.class_id}:${a.attempt_no}`).hv).sort(), [sid, HV2.sid].sort(), 'HV trong tin');
+      const t = tinSau(n2, u), hv = (id: number) => JSON.parse(one('SELECT hv FROM notifications WHERE id = ?', id).hv);
+      assert(t.length === 1, `HV thứ hai một tin riêng: ${JSON.stringify(t)}`);
+      bang([hv(t[0].id), hv(tinSau(n, u)[0].id)], [[HV2.sid], [sid]], 'mỗi tin đúng HV của nó');
     }
   }));
   check('41b-3b · bỏ L rồi lưu lại điểm: không đẻ Case mới; MT sau L lại dưới kỳ vọng: một Case mới, không trùng khoá; Mở lại Case đã bỏ về Case SOS', thu(() => {

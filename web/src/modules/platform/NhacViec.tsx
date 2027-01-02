@@ -14,7 +14,7 @@ import { PanelViec } from '../congViec/PanelViec.tsx';
 import { duongDoiTrang, lamTaiCho } from '../congViec/lamTaiCho.ts';
 import { IC_DONG, ThanTin, chuCau } from './HopChuong.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { CHU_VIEC, MUC_NHAC_VIEC, cauDong, chiaNhacViec, demNhacViec, dongNhac, gomNhacViec, gopTin, duongThongBao, laBiTraLai, laGanHan, laKhan, moDuocThongBao, mucTienDo, ngayNgan,
+import { CHU_VIEC, MUC_NHAC_VIEC, cauDong, chiaNhacViec, demNhacViec, dongNhac, dongTinChuong, gomNhacViec, duongThongBao, laBiTraLai, laGanHan, laKhan, moDuocThongBao, mucTienDo, ngayNgan,
   type DemYeuCau, type DongTin, type MucNhacViec, type TinHien } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { BadgeMo, BadgeTabSo } from '../../ui/Nhan.tsx';
@@ -24,14 +24,14 @@ import { lopMuc } from '../../ui/TyLe.tsx';
  * NHẮC VIỆC (PR-TB3 B1 — N209 4.1 / 4.2; bố cục N327, mockup `thiet-ke/v51/nhac-viec-han.html`): nút tròn góc dưới phải (N268 ④) → hộp 3 tab: Quan trọng (ba mục Hôm nay ·
  * Muộn · Sắp tới 7 ngày) · Hôm nay · Muộn; trong mục gom theo loại việc, mỗi lớp một dòng. Bấm dòng = panel việc tại chỗ (hộp vẫn mở); pop-up tin chuông mới trên nút. Dữ liệu: bản `/my-work` App đã tải cho badge (kèm `tinMoi`) + `/yeu-cau/dem` — 0 request thêm.
  */
-export type TinMoi = { n: number; /** N235: dòng chưa đọc, đến sau lần mở chuông */ moi: number; /** N397: tin của bạn chưa đọc, mới nhất */ ds: TinHien[]; /** tin của bạn chưa đọc ngoài `ds` */ them?: number };
+export type TinMoi = { n: number; /** N235: tin chưa đọc, đến sau lần mở chuông */ moi: number; /** N397: tin của bạn chưa đọc, mới nhất */ ds: TinHien[]; /** tin của bạn chưa đọc ngoài `ds` */ them?: number };
 type Dong = WorkItem & { mine: boolean; urgency: string };
 type Tab = 'qt' | 'nay' | 'muon';
 const TEN_TAB: Record<Tab, string> = { qt: t('Quan trọng'), nay: t('Hôm nay'), muon: CHU_VIEC.quaHan };
 const TEN_MUC: Record<MucNhacViec, string> = { nay: t('Hôm nay'), muon: CHU_VIEC.quaHan, toi: t('Sắp tới') };
 const DUONG_DUYET = '/cong-viec?nhom=duyet';
 const GIU_PU_MS = 6000;
-/** Tin góc màn: tối đa bấy nhiêu dòng, còn lại "+n tin nữa". */
+/** Tin góc màn: tối đa bấy nhiêu tin, còn lại "+n tin nữa". */
 const SO_DONG_PU = 3;
 
 const Ic = ({ d, vb = 16, className = 'ic' }: { d: string; vb?: number; className?: string }) => (
@@ -180,7 +180,7 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
     try { localStorage.setItem(khoa, String(lon)); } catch { /* chế độ riêng tư: bỏ pop-up */ }
     if (cu == null) return;
     const moi = tinMoi.ds.filter((n) => n.id > cu! && moDuocThongBao(n, nav ?? {}));
-    const dong = gopTin(moi, true);
+    const dong = dongTinChuong(moi);
     if (dong.length) setPu({ ds: dong.slice(0, SO_DONG_PU), them: Math.max(0, dong.length - SO_DONG_PU) + (moi.length === tinMoi.ds.length ? tinMoi.them ?? 0 : 0), lan: Date.now() });
   }, [tinMoi, uid]);   // eslint-disable-line react-hooks/exhaustive-deps -- nav chỉ lọc tin mở được
   /* 6 s rồi tắt; rê chuột / focus thì giữ (CSS dừng mờ dần, JS dừng hẹn) — rời ra thì đếm lại từ đầu. */
@@ -193,10 +193,10 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
   }, [pu, giu]);
   const moChuong = () => { setPu(null); window.dispatchEvent(new Event(MO_CHUONG)); };
   const moTin = async (d: DongTin) => {
-    if (d.traiDuoc) { moChuong(); return; }   // dòng gộp nhiều HV: từng HV nằm ở hộp chuông
+    if (d.traiDuoc) { moChuong(); return; }   // tin nhiều HV: từng HV nằm ở hộp chuông
     setPu(null);
-    try { await api.post('/notifications/doc-nhieu', { ids: d.ds.map((n) => n.id) }); } catch { /* chưa ghi đọc được: vẫn mở — tin còn chấm ở chuông */ }
-    const den = duongThongBao(d.ds[0]);
+    try { await api.post('/notifications/doc-nhieu', { ids: [d.n.id] }); } catch { /* chưa ghi đọc được: vẫn mở — tin còn chấm ở chuông */ }
+    const den = duongThongBao(d.n);
     if (den) navigate(den);
   };
 
@@ -211,15 +211,15 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
   return (
     <div className={`nv print:hidden${mo ? ' nv-mo' : ''}${viec ? ' nv-co-panel' : ''}`}>
       {pu && !mo && (
-        <div className={`pu${giu ? ' giu' : ''}${pu.ds.length > 1 ? ' tbc-nhieu' : ''}`} role="status" key={pu.lan}
+        <div className={`pu tbc-luoi${giu ? ' giu' : ''}`} role="status" key={pu.lan}
           onMouseEnter={() => setGiu(true)} onMouseLeave={() => setGiu(false)} onFocus={() => setGiu(true)} onBlur={() => setGiu(false)}
           onKeyDown={(e) => { if (e.key === 'Escape') setPu(null); }}>
           {pu.ds.map((d) => {
-            const c = cauDong(d, homNay, gioNay);
-            if (!d.traiDuoc && !duongThongBao(d.ds[0])) return <div key={d.khoa} className="tbc-mo" title={chuCau(c)}><ThanTin d={d} c={c} gon={pu.ds.length > 1} /></div>;
-            return <button key={d.khoa} type="button" className="tbc-mo" title={chuCau(c)} aria-label={chuCau(c)} onClick={() => { void moTin(d); }}><ThanTin d={d} c={c} gon={pu.ds.length > 1} /></button>;
+            const c = cauDong(d, homNay, gioNay), chu = chuCau(d, homNay, gioNay);
+            if (!d.traiDuoc && !duongThongBao(d.n)) return <div key={d.n.id} className="tbc-mo" title={chu}><ThanTin d={d} c={c} /></div>;
+            return <button key={d.n.id} type="button" className="tbc-mo" title={chu} aria-label={chu} onClick={() => { void moTin(d); }}><ThanTin d={d} c={c} /></button>;
           })}
-          {pu.them > 0 && <button type="button" className="tbc-nut-chu" onClick={moChuong}>{t('Xem tất cả ›')}</button>}
+          {pu.them > 0 && <button type="button" className="tbc-nut-chu" onClick={moChuong}>{t('+{n} tin nữa', { n: pu.them })}</button>}
           <button type="button" className="tbc-vuong" aria-label={t('Đóng')} title={t('Đóng')} onClick={() => setPu(null)}><Ic d={IC_DONG} /></button>
         </div>
       )}

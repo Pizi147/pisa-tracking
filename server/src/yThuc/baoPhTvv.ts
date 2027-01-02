@@ -244,7 +244,7 @@ function baoDoiLich(ds: readonly { id: number; sid: number; luc: string; ve: str
     /* Chưa từng có tin đầu (Head tự ra quyết định rồi giữ việc) thì không có gì để cập nhật; giao tay báo bằng tin khác nên vẫn cập nhật. */
     return (r.pt != null || doc.length > 0) && !cua.some((t) => !t.doc && !coDoi(t)) && !chuCua(doc.at(-1))?.includes(r.ve.slice(1, -1));
   });
-  if (canBao.length) baoViecLuot(boi, canBao.map((r) => ({ u: r.u, sid: r.sid, hv: r.ten, lop: r.lop, khoa: khoa(r.id), chu: chuDau(r.ve.slice(0, -1)) })), false, ':ph');
+  if (canBao.length) baoViecLuot(boi, canBao.map((r) => ({ u: r.u, sid: r.sid, hv: r.ten, lop: r.lop, khoa: khoa(r.id), chu: chuDau(r.ve.slice(0, -1)) })), ':ph');
 }
 const chuDau = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -957,8 +957,7 @@ export function moLaiBaoPh(p: Principal, id: number, o: { traVe?: boolean } = {}
 }
 
 /**
- * N279 ④ (PR-87): tin "TVV đã báo PH vi phạm" CHƯA đọc của một HV là MỘT tin dù TVV bấm mấy lần — khoá mang id mọi việc (`bao-ph-vp:12,15`): báo thêm thì gộp vào, mở lại thì rút ra.
- * Đã đọc rồi mới báo thêm → tin mới.
+ * N279 ④ (PR-87), N629: mỗi lần TVV báo là MỘT tin "TVV đã báo PH vi phạm" cho một HV, khoá mang id các việc của lần đó (`bao-ph-vp:12,15`); mở lại một việc thì rút việc ấy ra.
  */
 const TIN_VP = 'bao-ph-vp:', tenTinVp = (nhan: readonly string[], ten: string) => `TVV đã báo PH vi phạm · ${[...new Set(nhan)].join(', ')} · ${ten}`.slice(0, 200);
 const tinVpChuaDoc = (sids: readonly number[]) => (db().prepare(`SELECT id, user_id AS u, entity_id AS sid, dedup_key AS k FROM notifications
@@ -1201,8 +1200,8 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
     baoTheoDoiLo('bao_ph', tinXong, p.userId);
     const tin: TinMoi[] = [];
     if (baoGvcn) {
-      /* 2.7 (chủ SP 13/11): TVV báo PH về VI PHẠM xong → GVCN lớp HV đang học nhận MỘT tin (không vào số việc); tin trước của HV chưa đọc thì gộp vào, ghi đủ các việc. */
-      const gop = tinVpChuaDoc([x.student_id]).filter((y) => y.u === gvcnVp && y.sid === x.student_id);
+      /* 2.7 (chủ SP 13/11): TVV báo PH về VI PHẠM xong → GVCN lớp HV đang học nhận MỘT tin (không vào số việc); ghi đủ các việc của lần bấm này. */
+      const gop = tinVpChuaDoc([x.student_id]).filter((y) => y.u === gvcnVp && y.sid === x.student_id && y.ids.every((i) => ids.includes(i)));
       const tatCa = [...new Set([...gop.flatMap((y) => y.ids), id])].sort((a, b) => a - b);
       for (const y of gop) db().prepare('DELETE FROM notifications WHERE id = ?').run(y.id);
       tin.push({ nhom: 'biet' /* tin "Có kết quả" của GVCN theo dõi (boQua ở `tinXong` trên) */, userId: gvcnVp, kind: 'discipline_de_biet', title: tenTinVp(nhanCua(tatCa), x.full_name), body: ghiChu.slice(0, 120),

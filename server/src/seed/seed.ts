@@ -4,7 +4,7 @@ import { KHOA_PR_DOT33B } from '../migrate/prDot33bKqPa.ts';
 import { KHOA_PR_DOT35_PA } from '../migrate/prDot35Pa4Tuan.ts';
 import { chotNguoiLuatMeeting, xongPhanMeeting } from '../worklist/giaoViec.ts';
 import { chotNguoiNhanTin } from '../classes/lienPhongBan.ts';
-import { capNhatTinVang } from '../keHoach/tinVang.ts';
+import { baoVangMoi } from '../keHoach/tinVang.ts';
 import { capNhatConOChoTatCa } from '../fasttrack/conOCho.ts';
 import { GHI_NGAM_NGUOI_CHAM } from '../fasttrack/attempts.ts';
 import { buildBpxlDemo, buildOv2aDemo } from './ov2aSeed.ts';
@@ -361,8 +361,8 @@ function runSeedTho() {
     buildBpxlDemo(conn);   // BPXL-1 (N57): tài khoản Chuyên viên Xếp lịch — sau mọi bộ demo để id cũ không đổi
     /* Lỗi cẩm nang 03/12: Nhận thông tin + tin vắng sinh TRƯỚC khi có tài khoản BPXL (về Head / không ai nhận) → chốt lại theo luật một lần (N74, N57). */
     chotNguoiNhanTin((conn.prepare(`SELECT id FROM viec_nhan_tin WHERE trang_thai = 'mo'`).all() as any[]).map((r) => r.id as number));
-    for (const r of conn.prepare(`SELECT DISTINCT a.class_id AS c, rp.week_start AS w FROM assessment_scores sc JOIN assessment_attempts a ON a.id = sc.attempt_id
-        JOIN report_periods rp ON rp.id = sc.no_show_period_id WHERE sc.no_show_settled_at IS NOT NULL AND sc.no_show_cu = 0 AND a.kind = 'mock'`).all() as any[]) capNhatTinVang(r.c, r.w, true, demoToday());
+    for (const r of conn.prepare(`SELECT DISTINCT a.class_id AS c, rp.week_start AS w, a.id, CASE WHEN sc.skill LIKE 'writing%' THEN 'writing' ELSE sc.skill END AS kn FROM assessment_scores sc JOIN assessment_attempts a ON a.id = sc.attempt_id
+        JOIN report_periods rp ON rp.id = sc.no_show_period_id WHERE sc.no_show_settled_at IS NOT NULL AND sc.no_show_cu = 0 AND a.kind = 'mock'`).all() as any[]) baoVangMoi(r.c, r.w, r.id, r.kn, demoToday());
     /* N91: phần Meeting sinh ngay khi lên SOS (trước khi có tài khoản BPXL / CX demo) → chốt người theo luật một lần (cùng hàm với migrate VAI-0). */
     chotNguoiLuatMeeting();
     /* N206 Q2: Kết quả meeting chỉ sinh khi Xếp lịch họp xong — người giữ Xếp lịch đã xếp lịch MỘT NỬA Meeting (phoi_hop_id chẵn) để demo có cả hai bước. */

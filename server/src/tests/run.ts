@@ -11068,6 +11068,8 @@ await bocTep('prDot91b', await import('./prDot91b.tests.ts')).runPrDot91bTests({
 await bocTep('prDot89', await import('./prDot89.tests.ts')).runPrDot89Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 90b: Mô tả nói đủ (N623). */
 await bocTep('prDot90b', await import('./prDot90b.tests.ts')).runPrDot90bTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 92: chuông mỗi lần một tin (N629, N631). */
+await bocTep('prDot92', await import('./prDot92.tests.ts')).runPrDot92Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 94: Học Tutor và Kèm 1-1 với GV là hai phương án (N633, N634). */
 await bocTep('prDot94', await import('./prDot94.tests.ts')).runPrDot94Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 97: Nhân bản việc giao tay (N639). */

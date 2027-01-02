@@ -114,6 +114,11 @@ export async function runPrQuaHanChungTests(t: YThucTestKit) {
     assert(headTd.length === 1 && headTd[0].nguon === 'mac_dinh', `ô Theo dõi: Head một lần, nguồn mặc định: ${JSON.stringify(khoi.theoDoi)}`);
     const lead = mot(`SELECT MIN(ur.user_id) AS u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'lead_consultant' AND ur.status = 'active' AND ur.branch_id = ?`, cn)?.u ?? head;
     assert(chuong('bao_ph', bp, lead) === 1, `Trao đổi với PH → Lead TVV / Head một chuông (lead ${lead})`);
+    /* N631: tin nói ai giữ việc, việc gì, về gì, của HV nào, hạn nào. */
+    const chuTin = (loai: string, id: number, u: number) => mot('SELECT title, body, han FROM notifications WHERE dedup_key = ?', `qua-han:${loai}:${id}:${u}`), hv = mot('SELECT full_name AS t FROM students WHERE id = ?', sid).t;
+    const a = chuTin('tra_lai', tl0, head!), b = chuTin('bao_ph', bp, lead);
+    assert(a.title === `Quá hạn · Sửa vi phạm · ${hv}` && /^Phụ trách: \S/.test(a.body) && a.han?.slice(0, 10) === addDays(TODAY, -7), `trả lại: ${JSON.stringify(a)}`);
+    assert(new RegExp(`^Quá hạn · Trao đổi với PH · Vi phạm · .+ · ${hv}$`).test(b.title) && /^Phụ trách: \S/.test(b.body) && b.han?.slice(0, 10) === addDays(TODAY, -7), `Trao đổi với PH: ${JSON.stringify(b)}`);
     qh.quaHanChiNhanh(cn, TODAY);
     assert(chuong('tra_lai', tl0, head!) === 1 && chuong('bao_ph', bp, lead) === 1 && hang(`SELECT 1 FROM viec_theo_doi WHERE loai = 'tra_lai' AND ref_id = ? AND nguon = 'qua_han'`, tl0).length === 1, 'chạy lại không thêm');
     conn.prepare(`UPDATE vi_pham_tra_lai SET trang_thai = 'xong' WHERE id = ?`).run(tl0);

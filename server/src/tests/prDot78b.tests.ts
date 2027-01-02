@@ -16,9 +16,9 @@ export async function runPrDot78bTests(t: any) {
   const thu = (fn: () => void) => { conn.exec('SAVEPOINT d78b'); try { fn(); } finally { conn.exec('ROLLBACK TO d78b'); conn.exec('RELEASE d78b'); xoaNho(); } };
   console.log('\nĐỢT 78b: số, thời gian, màu điểm lớp thường (N589, N590)');
 
-  const { cauDong, gopTin }: any = await import('../../../shared/domain/cauTin.ts');
+  const { cauDong, dongTinChuong }: any = await import('../../../shared/domain/cauTin.ts');
   check('78b-1 · tin lưu trước N589 ("đủ 8 / 8 lớp") đọc ra cùng câu với tin mới ("đủ 8/8 lớp")', () => {
-    const cau = (so: string) => cauDong(gopTin([{ id: 1, kind: 'bc_ph_dot', title: `Báo cáo tháng 12: đủ ${so} lớp`, body: null, dedup_key: null, created_at: `${TODAY}T01:00:00.000Z`, read_at: null, danh_dau: 0, loai: 'bc_ph_dot' }], false)[0], TODAY, '10:00');
+    const cau = (so: string) => cauDong(dongTinChuong([{ id: 1, kind: 'bc_ph_dot', title: `Báo cáo tháng 12: đủ ${so} lớp`, body: null, dedup_key: null, created_at: `${TODAY}T01:00:00.000Z`, read_at: null, danh_dau: 0, loai: 'bc_ph_dot' }])[0], TODAY, '10:00');
     const cu = cau('8 / 8');
     assert(cu.dau.map((y: any) => y.chu).join('').includes('8/8 lớp'), JSON.stringify(cu));
     bang(cu, cau('8/8'), 'tin cũ');

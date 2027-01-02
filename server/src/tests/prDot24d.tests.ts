@@ -123,7 +123,7 @@ export async function runPrDot24dTests(t: { check: any; checkAsync: any; assert:
   };
   const tinNhan = (u: number, lop: number) => all(`SELECT title, body, hv FROM notifications WHERE user_id = ? AND kind = 'sap_nhan' AND entity_id = ? ORDER BY id`, u, lop);
   const lopCua = (sid: number) => get(`SELECT class_id c FROM enrollments WHERE student_id = ? AND status = 'active'`, sid).c as number;
-  check('D24d-3a · HV vào lớp hôm nay rồi được chuyển đi lớp khác: tin của lớp đó không còn tính HV ấy ("đã nhận" chỉ đếm HV đang ở lớp)', () => thu(() => {
+  check('D24d-3a · HV vào lớp hôm nay rồi được chuyển đi lớp khác: tin "Sắp nhận" của HV khác không kể HV ấy', () => thu(() => {
     const x = dung(), y = dung('MB D24D-Y'), z = dung('MB D24D-Z');
     const [di, o, sau] = [hvMoi(x.X), hvMoi(x.X), hvMoi(x.X)];
     const tuan = llt.xemChuyenLop(QL, sau).tuanChon[1] as string;
@@ -134,10 +134,10 @@ export async function runPrDot24dTests(t: { check: any; checkAsync: any; assert:
     bang([t1.length, t1[0].title, /đã nhận/.test(t1[0].body)], [1, 'Sắp nhận 1 HV vào lớp MB D24D-Y', false], `chưa ai ở lại: ${JSON.stringify(t1)}`);
     ra(x.X, o, y.X, TODAY);
     const t2 = tinNhan(y.A, y.X).filter((n) => /^Sắp nhận/.test(n.title));
-    assert(t2.length === 1 && /đã nhận 1 hôm nay/.test(t2[0].body), `một HV ở lại: ${JSON.stringify(t2)}`);
+    bang(t2, t1, 'HV vào hôm nay có tin riêng, tin của HV sắp tới không đổi');
     ra(y.X, o, z.X, tuan); ra(z.X, di, x.X, TODAY); ra(x.X, di, y.X, TODAY);
     const t3 = tinNhan(y.A, y.X).filter((n) => /^Sắp nhận/.test(n.title));
-    assert(t3.length === 1 && /đã nhận 2 hôm nay/.test(t3[0].body), `HV ở lại đã có quyết định đi tuần sau, HV kia vào lại lần hai: ${JSON.stringify(t3)}`);
+    bang(t3, t1, 'HV đi, HV khác vào lại: tin đó vẫn không đổi');
   }));
   check('D24d-3b · quyết định huỷ rồi khôi phục là quyết định thật đang chờ: vẫn được đếm, dù HV có lần chuyển sau đó', () => thu(() => {
     const x = dung(), y = dung('MB D24D-Y'), z = dung('MB D24D-Z');

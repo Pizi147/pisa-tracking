@@ -419,6 +419,7 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Việc cần làm', vai: MOI_VAI, url: '/tasks' },
   /* PR-Qb (sửa sau rà #75, vấn đề 5). */
   { trang: 'Việc cần làm', vai: MOI_VAI, url: '/notifications' },
+  { trang: 'Chuông', vai: MOI_VAI, url: '/notifications/trang' },   // N638
 
   // ---------------------------------------------------------------- Kế hoạch Test (PR-Rc2)
   { trang: 'Kế hoạch Test', vai: MOI_VAI, url: '/ke-hoach-test/lop?branchId={cn}' },
@@ -1241,6 +1242,7 @@ export const TRAN: Record<string, number> = {
   'GVBM /notifications': 13,
   'GVCN_THUONG /notifications': 13,
   'QT /notifications': 13,   // CHUONG-V2 (XM-3): bỏ đồng bộ thông báo tự động — đo 3 (trước 3 trong mốc / ~21 khi đồng bộ, QT vừa ghi) → max(3 + 10, ⌈3 × 1,3⌉)
+  'QL /notifications/trang': 13, 'GVCN /notifications/trang': 14, 'GVBM /notifications/trang': 13, 'GVCN_THUONG /notifications/trang': 14, 'QT /notifications/trang': 13,
   'QL /ke-hoach-test/lop?branchId=1': 22,   // PR-XLMT: +1 câu đếm "cần xếp lại"
   'GVCN /ke-hoach-test/lop?branchId=1': 15,   // QUYEN-LICH-MT: GV nay thấy lớp mình dạy (chỉ xem) → chạy các câu đếm theo lớp (HV, lượt, cần xếp lại, tiến độ) như QL; đo 15 / 14
   'GVBM /ke-hoach-test/lop?branchId=1': 15,   // QUYEN-LICH-MT: GV nay thấy lớp mình dạy (chỉ xem) → chạy các câu đếm theo lớp (HV, lượt, cần xếp lại, tiến độ) như QL; đo 15 / 14
@@ -1701,6 +1703,7 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /classes/3/viec-theo-em?chi=toi': 881, 'QT /classes/3/viec-theo-em?chi=toi': 953,   // Đợt 36a: QT +72 dòng (`docThieuMt`), đo 828 → 900 · TD-VIEC `chiLop`: đo 680 · 685 → ⌈đo × 1,3⌉ · TL-NEN: đo 1155 · 1155 (trước 1245 · 1245); TL-VIEC: đo 1003 · 1003 (trước 1155 · 1155)
   'GVCN /classes/3/viec-theo-em?chi=toi': 1165, /* 41c: đo 896 */ 'GVBM /classes/3/viec-theo-em?chi=toi': 517, 'GVCN_THUONG /classes/3/viec-theo-em?chi=toi': 1165, /* 41c: đo 896 */   // TD-VIEC `chiLop`: đo 501 · 401 · 501 → ⌈đo × 1,3⌉ · TL-NEN: đo 731 (trước 821); TL-VIEC: đo 759 · 745 · 759 (trước 731 · 727 · 731 — nạp mọi phân công đổi lấy −13 câu; ×3 giảm 1601 → 1537)   // RA-DOC-0611b: đo 715 · 707 · 715 (trước 779 · 765 · 779)
   /* CHUONG-V2 (XM-3): không đồng bộ, không đọc thông báo tự động cũ — trần = max(đo+50, ⌈đo×1,3⌉), đo 12/11 QL 19 · GVCN 39 · GVBM 10 · GVCN_THUONG 39 · QT 18 (trước 25 · 45 · 14 · 45 · 26; QT đồng bộ khi vừa ghi ~241). */
+  'QL /notifications/trang': 60, 'GVCN /notifications/trang': 60, 'GVBM /notifications/trang': 60, 'GVCN_THUONG /notifications/trang': 60, 'QT /notifications/trang': 60,
   'QL /notifications': 69, 'GVCN /notifications': 89, 'GVBM /notifications': 60, 'GVCN_THUONG /notifications': 89, 'QT /notifications': 68,
   /* QUET-THEO-KY Q3: Báo cáo HV một GET — trần = max(đo+50, ⌈đo×1,3⌉), đo 30/10 (trước hai GET: QL ft 2 629 + 2 443, QT 3 419 + 3 310 dòng). */
   /* Phân tích V2 · Chi nhánh: đo seed QL FT 1 376 · LT 749 · QT FT 1 984 dòng (trước kemBaoCao 2 901 + Kết quả MT 353). */
@@ -2734,7 +2737,7 @@ export const TRAN_GHI_LO = {
   docHet: 19,   // đo 9 câu → max(9 + 10, ⌈9 × 1,3⌉)
   /** N235: POST /notifications/xem-chuong (mở chuông → số "(n)" về 0) · POST /notifications/:id/danh-dau — một câu UPDATE + phiên / quyền, như docHet. */
   xemChuong: 14, danhDau: 14,   // đo 4 câu mỗi đường → max(4 + 10, ⌈4 × 1,3⌉)
-  /** DON-LUONG K42a (rà sâu #742): GET /notifications của người ~500 thông báo (trang đầu đầy) — câu + dòng trả về; dòng quét của lượt 2 in kèm (chỉ loại Cần làm đã đọc cũ hơn trang). */
+  /** DON-LUONG K42a (rà sâu #742): GET /notifications/trang của người ~500 thông báo, lúc mở và lúc Xem thêm (N638) — câu + dòng trả về. */
   chuong500: 19, chuong500Dong: 262,   // Đợt 23: trang 50 → 200 dòng (web gộp), đo 201 → ⌈đo × 1,3⌉ · đo 30/10: 9 câu, 53 dòng trả về (lượt 2 quét ~18 dòng thay vì cả 500) → max(đo + 10, ⌈đo × 1,3⌉) câu, max(đo + 50, ⌈đo × 1,3⌉) dòng
   /** POST /intake/commit — 35 em lớp FT (lịch MT mặc định, có em "Đã thi tới MT", ngày thi, tuần riêng). Trước PR-TOC 1949, sau 44 (49 sau gộp PR-MON + rà #121: đọc chương trình lớp, đọc lại khoá trong giao dịch). */
   themHocVien35FT: 87,   // S3 L32 (HV mới BẬT mặc định): + việc chính "HV mới" + việc con GVCN / BPXL Nhận thông tin — tạo, theo dõi, chuông theo LÔ, CỐ ĐỊNH (không theo số em) — đo 84, trần đo + 3 · SỔ NGHĨA VỤ (09/11): +≤ 12 câu — ghi sổ MỘT lô trước COMMIT (không theo số em); đo 61

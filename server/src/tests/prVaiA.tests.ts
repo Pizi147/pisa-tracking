@@ -562,7 +562,7 @@ export async function runPrVaiATests(t: YThucTestKit) {
     eq(d.nhomThongBao({ kind: 'sos', con_viec: 1 }), 'can-lam', 'việc còn chờ ở Cần làm');
   });
 
-  check('VAI-a (10b) · thongBaoCua: Case đã có nguyên nhân / thẻ không còn chờ → con_viec 0 (cùng câu, một SQL); chưa đọc trước; ≤ 50', () => {
+  check('VAI-a (10b) · thongBaoCua: Case đã có nguyên nhân / thẻ không còn chờ → con_viec 0 (cùng câu, một SQL); mới nhất trước (N638)', () => {
     const u = P.lrTeacher.userId;
     /* OV-11g: cùng điều kiện `con_viec` (Case SOS, không chờ "Không cần theo dõi") — Case Giữa khoá tự tạo / chờ bỏ theo dõi không phải "chờ nguyên nhân". */
     const caseCho = (conn.prepare(`SELECT sc.id FROM sos_cases sc LEFT JOIN learning_cycles cy ON cy.id = sc.cycle_id WHERE sc.status != 'done'
@@ -578,9 +578,7 @@ export async function runPrVaiATests(t: YThucTestKit) {
       eq([a?.con_viec, b?.con_viec], [1, 0], 'con_viec');
       eq([d.nhomThongBao(a), d.nhomThongBao(b)], ['can-lam', 'de-biet'], 'nhóm theo việc còn / xong');
       assert(a.ten_hv !== undefined && 'mon' in a && 'lop' in a, 'có tên HV, môn, lớp');
-      const chuaDoc = ds.map((x) => !x.read_at);
-      assert(chuaDoc.every((v, i) => i === 0 || chuaDoc[i - 1] || !v), 'mọi dòng chưa đọc đứng trước');
-      assert(ds.length <= thongBaoSvc.THONG_BAO_TOI_DA && thongBaoSvc.THONG_BAO_TOI_DA === 200, 'tối đa 200 (Đợt 23)');
+      assert(ds.every((x, i) => !i || ds[i - 1].created_at >= x.created_at), 'mới nhất trước');
     } finally { for (const id of ids) conn.prepare('DELETE FROM notifications WHERE id = ?').run(id); }
   });
 

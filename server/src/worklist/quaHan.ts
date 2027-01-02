@@ -10,7 +10,7 @@
 import { db, tx } from '../db.ts';
 import { dongBoViecChinh } from './tuyenChinh.ts';
 import { LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
-import { BAO_QUA_HAN_NGAY, LUAT_QUA_HAN, hanPhoiHop, VAI_GDCN, VAI_LEAD_TVV, duongHoSoHocVien, hanTheoNgay, ngayTheoGioVN, type VaiBaoQuaHan } from '../../../shared/domain/index.ts';
+import { BAO_QUA_HAN_NGAY, LUAT_QUA_HAN, NHAN_BP_SQL, NHAN_LOAI_VIEC, TEN_VIEC_NHAN_TIN, hanPhoiHop, laMeetingCx, tenBaoPh, tenHop, tenTin, tenViec, veGiBaoPh, VAI_GDCN, VAI_LEAD_TVV, duongHoSoHocVien, hanTheoNgay, ngayTheoGioVN, type VaiBaoQuaHan } from '../../../shared/domain/index.ts';
 import { addDays, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
@@ -18,7 +18,7 @@ import { headCua } from './nguoiNhan.ts';
 import { TU_GIAO_SQL } from './hieuLuc.ts';
 import { mocNghiepVu } from '../duyet/yeuCau.ts';   // giờ nghiệp vụ (ngày demo + giờ) — sổ so ngày xong với hôm nay nghiệp vụ
 import { CHI_NHANH_EM } from '../yThuc/baoPhTvv.ts';
-import { BANG_VIEC_MO, VAI_BPXL, boTinSosLo, damBaoDong, type LoaiTheoDoi } from './giaoViec.ts';
+import { BANG_VIEC_MO, LOP_NT_SQL, VAI_BPXL, boTinSosLo, damBaoDong, tenGhiDeMap, type LoaiTheoDoi } from './giaoViec.ts';
 
 export const NGUON_QUA_HAN = 'qua_han';
 const KHONG_TRA_LOI = 'Không có trả lời';
@@ -119,20 +119,46 @@ function baoQuaHan(cn: number, homNay: string): number {
       .all(JSON.stringify(lopKind.map((x, i) => ({ i, lop: x.lop, kind: x.kind })))) as any[]) {
       const han = hanPhoiHop(x.kind, x.created_at, x.han_chon, x.pb_moc ?? null);
       if (!han || han > moc) continue;
-      ds.push({ loai: 'phoi_hop', id: x.id, vai: 'head', nguoi: lopKind[Number(x.i)].nguoi, hv: x.student_id });
+      ds.push({ loai: 'phoi_hop', id: x.id, vai: 'head', nguoi: lopKind[Number(x.i)].nguoi, hv: x.student_id, han });
     }
   }
   /* Việc tay (Vận hành) có hạn của chi nhánh — không ở sổ; MỘT câu theo chi nhánh. */
-  for (const t of db().prepare(`SELECT id, assignee_user_id AS nguoi FROM tasks WHERE branch_id = ? AND due_date IS NOT NULL AND substr(due_date, 1, 10) <= ?
-      AND progress NOT IN ('done', 'stopped') AND NOT ${TU_GIAO_SQL('tasks')}`).all(cn, moc) as any[]) ds.push({ loai: 'van_hanh', id: t.id, vai: 'head', nguoi: t.nguoi ?? null, hv: null });
+  for (const t of db().prepare(`SELECT id, assignee_user_id AS nguoi, substr(due_date, 1, 10) AS han FROM tasks WHERE branch_id = ? AND due_date IS NOT NULL AND substr(due_date, 1, 10) <= ?
+      AND progress NOT IN ('done', 'stopped') AND NOT ${TU_GIAO_SQL('tasks')}`).all(cn, moc) as any[]) ds.push({ loai: 'van_hanh', id: t.id, vai: 'head', nguoi: t.nguoi ?? null, hv: null, han: t.han });
   return ds.length ? guiBao(ds, nguoiBaoCua(cn)) : 0;
 }
 
 /** N203 (P3, N81): việc tay Toàn hệ thống (`branch_id IS NULL`) quá hạn ≥ 7 ngày — không thuộc lượt chi nhánh nào → Head toàn hệ thống → Quản trị (`headCua(null)`). Một câu, mỗi đêm. */
 export function baoQuaHanToanHt(homNay = demoToday()): number {
-  const ds: Parameters<typeof guiBao>[0] = (db().prepare(`SELECT id, assignee_user_id AS nguoi FROM tasks WHERE branch_id IS NULL AND due_date IS NOT NULL AND substr(due_date, 1, 10) <= ?
-      AND progress NOT IN ('done', 'stopped') AND NOT ${TU_GIAO_SQL('tasks')}`).all(addDays(homNay, -BAO_QUA_HAN_NGAY)) as any[]).map((t) => ({ loai: 'van_hanh' as const, id: t.id, vai: 'head' as const, nguoi: t.nguoi ?? null, hv: null }));
+  const ds: Parameters<typeof guiBao>[0] = (db().prepare(`SELECT id, assignee_user_id AS nguoi, substr(due_date, 1, 10) AS han FROM tasks WHERE branch_id IS NULL AND due_date IS NOT NULL AND substr(due_date, 1, 10) <= ?
+      AND progress NOT IN ('done', 'stopped') AND NOT ${TU_GIAO_SQL('tasks')}`).all(addDays(homNay, -BAO_QUA_HAN_NGAY)) as any[]).map((t) => ({ loai: 'van_hanh' as const, id: t.id, vai: 'head' as const, nguoi: t.nguoi ?? null, hv: null, han: t.han }));
   return ds.length ? guiBao(ds, () => headCua(null)) : 0;
+}
+
+/** Tên việc của tin quá hạn, không kèm HV ("Trao đổi với PH · Vi phạm · WL1"), theo `loai:id`. Mỗi loại tối đa một câu, chỉ đọc việc sắp có tin. */
+function tenViecQuaHan(ds: readonly { loai: LoaiTheoDoi; id: number }[]): Map<string, string> {
+  const SQL: Partial<Record<LoaiTheoDoi, string>> = {
+    bao_ph: `SELECT v.id, ${NHAN_BP_SQL('v')} AS nhan, x.kind, a.attempt_no AS luot, v.phoi_hop_id AS ph, COALESCE(v.measure_id, v.bao_lai_cua) AS vp FROM viec_bao_ph v
+      LEFT JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id LEFT JOIN assessment_attempts a ON a.id = x.attempt_id`,
+    phoi_hop: 'SELECT v.id, v.kind, v.custom_name AS ten, v.pb_moc, a.attempt_no AS luot FROM sos_coordination_actions v LEFT JOIN assessment_attempts a ON a.id = v.attempt_id',
+    meeting: 'SELECT v.id, v.phan, v.xu_ly_id AS vp FROM meeting_phan v',
+    nhan_tin: `SELECT v.id, v.loai, ${LOP_NT_SQL} AS lop FROM viec_nhan_tin v JOIN classes c ON c.id = v.class_id`,
+    van_hanh: 'SELECT v.id, v.title FROM tasks v',
+  };
+  const TEN: Partial<Record<LoaiTheoDoi, (r: any) => string>> = {
+    bao_ph: (r) => tenBaoPh(veGiBaoPh({ phKind: r.kind, phLuot: r.luot, nhan: r.nhan, meeting: r.ph != null && laMeetingCx(r.kind), viPham: r.vp != null })),
+    phoi_hop: (r) => [r.kind === 'other' && r.ten ? r.ten : tenViec(r.kind, r.pb_moc ?? null), r.luot && `MT${r.luot}`].filter(Boolean).join(' · '),
+    meeting: (r) => tenHop(r.phan, r.vp != null), nhan_tin: (r) => `${TEN_VIEC_NHAN_TIN[r.loai as keyof typeof TEN_VIEC_NHAN_TIN]} · ${r.lop}`, van_hanh: (r) => tenTin('van_hanh', r.title),
+  };
+  const CHUNG: Partial<Record<LoaiTheoDoi, string>> = { xu_ly: NHAN_LOAI_VIEC.yt_xu_ly, da_thuc_hien: NHAN_LOAI_VIEC.yt_thuc_hien, tra_lai: NHAN_LOAI_VIEC.yt_tra_lai, tinh_hinh: NHAN_LOAI_VIEC.yt_hoi_tinh_hinh };
+  const rieng = tenGhiDeMap(), ra = new Map<string, string>();
+  for (const loai of new Set(ds.map((d) => d.loai))) {
+    const ids = ds.filter((d) => d.loai === loai).map((d) => d.id);
+    for (const r of SQL[loai] ? db().prepare(`${SQL[loai]} WHERE v.id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(ids)) as any[] : ids.map((id) => ({ id }))) {
+      ra.set(`${loai}:${r.id}`, (loai !== 'xu_ly' && rieng.get(`${loai}:${r.id}`)) || (TEN[loai]?.(r) ?? CHUNG[loai] ?? 'Việc'));   // tên đặt lại của Xử lý vi phạm có thể thuộc đợt trước (`conDotTruoc`)
+    }
+  }
+  return ra;
 }
 
 /** Theo dõi `qua_han` + một chuông lần đầu cho người nhận báo theo vai (`ai`). */
@@ -151,6 +177,8 @@ function guiBao(ds: { loai: LoaiTheoDoi; id: number; vai: VaiBaoQuaHan; nguoi: n
       UNION ALL SELECT 't' || json_extract(j.value, '$.k') FROM json_each(?1) j JOIN viec_theo_doi t ON t.loai = json_extract(j.value, '$.l') AND t.ref_id = json_extract(j.value, '$.i')
         AND t.user_id = json_extract(j.value, '$.u')`)
     .all(JSON.stringify(viec.map((v) => ({ u: v.uid, k: v.k, l: v.loai, i: v.id })))) as any[]).map((r) => r.k as string));
+  const moi = viec.filter((v) => !co.has(`n${v.k}`)), tenViecMoi = tenViecQuaHan(moi);
+  const giu = new Map(moi.length ? (db().prepare('SELECT id, full_name AS ten FROM users WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify([...new Set(moi.map((d) => d.nguoi).filter(Boolean))])) as any[]).map((u) => [u.id as number, u.ten as string]) : []);
   let n = 0;
   for (const d of viec) {
     const uid = d.uid;
@@ -163,7 +191,7 @@ function guiBao(ds: { loai: LoaiTheoDoi; id: number; vai: VaiBaoQuaHan; nguoi: n
     if (co.has(`n${d.k}`)) continue;
     n += 1;
     const hv = d.hv ? ten.get(d.hv) : null;
-    notify({ nhom: 'biet', userId: uid, kind: 'qua_han', title: ['Việc quá hạn ≥ 7 ngày', hv].filter(Boolean).join(' · '), body: 'Việc vẫn của người giữ — đã vào Đang theo dõi của bạn.',
+    notify({ nhom: 'biet', userId: uid, kind: 'qua_han', title: ['Quá hạn', tenViecMoi.get(`${d.loai}:${d.id}`), hv].filter(Boolean).join(' · '), body: d.nguoi && giu.has(d.nguoi) ? `Phụ trách: ${giu.get(d.nguoi)}` : null, han: d.han ?? null,
       entityType: d.hv ? 'student' : null, entityId: d.hv, dedupKey: d.k, duong: `/cong-viec?theo-doi=${d.loai}:${d.id}` });   // TB3 B2: trang đọc `theo-doi=loai:id` (mở đúng dòng), không đọc `tab`
   }
   return n;

@@ -1,5 +1,6 @@
 /**
- * 43b (thay N140): Case sang thẳng GV mới khi HV đổi lớp → GV mới nhận MỘT tin mỗi lớp mỗi ngày, "Nhận Case · n HV" (khoá `nhan_case:{lớp}:{GV}:{ngày đổi người}`).
+ * 43b (thay N140), N629: Case sang thẳng GV mới khi HV đổi lớp → mỗi lần chuyển, GV mới nhận MỘT tin "Nhận Case · n HV" (khoá `nhan_case:{lớp}:{GV}:{ngày đổi người}:{các HV}`;
+ * tin trước Đợt 92 dừng ở ngày).
  * Đổi GV của lớp thì tin nhận lớp đã ghi số Case (`baoNhanLop`), không gửi tin này.
  * n luôn đếm lại từ dữ liệu: tin KHÔNG vào bản ghi Hoàn tác (`ghiDao.ts` bỏ qua khoá này), đảo xong thì đếm lại — hoàn tác HV nào trước cũng đúng.
  */
@@ -31,15 +32,20 @@ function demLai(tin: ReadonlyMap<string, ReadonlySet<number>>): Map<string, { lo
   return kq;
 }
 
-/** Case vừa sang GV mới: thêm HV vào tin của ngày (tin đã đọc thành chưa đọc, `MOI_LAI`). Người bấm nhận Case của chính mình: không báo. Hai câu đọc + một câu ghi cho cả lô. */
+/** Case vừa sang GV mới: một tin cho các HV chưa có trong tin nào của ngày; HV đã có thì đếm lại đúng tin đó, lặng. Người bấm nhận Case của chính mình: không báo. Số câu không theo số HV. */
 export function baoNhanCaseLop(ds: readonly HvNhanCase[], boi: number | null): void {
   const them = ds.filter((x) => x.gv !== boi);
   if (!them.length) return;
-  const cu = new Map((db().prepare(`SELECT id, dedup_key AS k, title, body, hv FROM notifications WHERE dedup_key IN (SELECT value FROM json_each(?))`)
-    .all(JSON.stringify([...new Set(them.map(khoaCua))])) as Tin[]).map((t) => [t.k, t]));
-  const hv = new Map([...cu].map(([k, t]) => [k, new Set(JSON.parse(t.hv) as number[])]));
-  for (const x of them) { const k = khoaCua(x); (hv.get(k) ?? hv.set(k, new Set()).get(k)!).add(x.sid); }
-  notifyLo([...demLai(hv)].filter(([k, m]) => cu.get(k)?.title !== m.title || cu.get(k)?.body !== m.body).map(([k, m]) => ({ nhom: 'viec' as const, userId: m.gv, kind: 'case_giao',
+  const cu = (db().prepare(`SELECT n.id, n.dedup_key AS k, n.title, n.body, n.hv FROM json_each(?) j CROSS JOIN notifications n WHERE n.dedup_key >= j.value AND n.dedup_key < j.value || ';'`)
+    .all(JSON.stringify([...new Set(them.map(khoaCua))])) as Tin[]).map((t) => ({ t, hv: new Set(JSON.parse(t.hv) as number[]) }));
+  const moi = new Map<string, Set<number>>(), daCo = new Set<Tin>();
+  for (const x of them) {
+    const k = khoaCua(x), co = cu.find(({ t, hv }) => hv.has(x.sid) && (t.k === k || t.k.startsWith(`${k}:`)));
+    if (co) daCo.add(co.t); else (moi.get(k) ?? moi.set(k, new Set()).get(k)!).add(x.sid);
+  }
+  demLaiNhanCase([...daCo]);
+  if (!moi.size) return;
+  notifyLo([...demLai(new Map([...moi].map(([k, hv]) => [`${k}:${[...hv].join('.')}`, hv])))].map(([k, m]) => ({ nhom: 'viec' as const, userId: m.gv, kind: 'case_giao',
     title: m.title, body: m.body, entityType: 'class', entityId: m.lop, dedupKey: k, duong: `/hoc-vien/lop/${m.lop}`, hv: m.hv })));
 }
 

@@ -177,11 +177,11 @@ export async function runPrN291Tests(t: any) {
 
     await checkAsync('N291-C3 · "Ngay hôm nay" sang chi nhánh khác: Head chi nhánh mới nhận tin nhận HV (N329: "chuyển vào lớp", không thêm "Đã nhận")', async () => {
       const a = moiEm();
-      const docTin = () => hang(`SELECT title, body FROM notifications WHERE kind = 'sap_nhan' AND user_id = ? AND entity_id = ? AND dedup_key LIKE ?`, headCp, CP, `%:${TODAY}`);
-      /* Lớp nguồn còn HV khác chờ sang cùng lớp: tin vẫn "Sắp nhận" nhưng nêu số đã nhận hôm nay. */
-      const cho = moiEm(); duoc(await ra(tvv, cho, { toClassId: CP }), 'HV chờ');
+      const docTin = () => hang(`SELECT title, body FROM notifications WHERE kind = 'sap_nhan' AND user_id = ? AND entity_id = ? AND dedup_key LIKE ?`, headCp, CP, `%:${TODAY}:%`);
+      /* N629: HV khác đang chờ có tin riêng, lần chuyển ngay không đụng tới. */
+      const cho = moiEm(); duoc(await ra(tvv, cho, { toClassId: CP }), 'HV chờ'); const truoc = JSON.stringify(docTin());
       duoc(await ra(tvv, a, { toClassId: CP, tuan: TODAY }), 'chuyển ngay');
-      assert(docTin().length === 1 && /^Sắp nhận/.test(docTin()[0].title) && /đã nhận \d+ hôm nay/.test(docTin()[0].body), `còn HV chờ: ${JSON.stringify(docTin())}`);
+      assert(/Sắp nhận 1 HV/.test(truoc) && JSON.stringify(docTin()) === truoc, `tin của HV chờ: ${truoc} → ${JSON.stringify(docTin())}`);
       const b = moiEm(), hetCho = hang(`SELECT id FROM lenh_chuyen_lop WHERE lop_nguon_id = ? AND lop_dich_id = ? AND trang_thai = 'cho'`, FT, CP).map((x) => x.id);
       conn.prepare(`UPDATE lenh_chuyen_lop SET trang_thai = 'huy' WHERE id IN (SELECT value FROM json_each(?))`).run(JSON.stringify(hetCho));
       duoc(await ra(tvv, b, { toClassId: CP, tuan: TODAY }), 'chuyển ngay');
@@ -199,12 +199,11 @@ export async function runPrN291Tests(t: any) {
 
     await checkAsync('N291-C4b · đổi lớp đến: tin "Sắp nhận" của lớp đến cũ không còn kể HV này', async () => {
       const a = moiEm();
-      const sapNhan = (id: number) => hang(`SELECT title FROM notifications WHERE title LIKE ?`, `Sắp nhận % vào lớp ${tenLop(id)}`).map((x) => Number(/Sắp nhận (\d+)/.exec(x.title)?.[1] ?? 0));
-      const dem0 = hang(`SELECT COUNT(*) AS n FROM lenh_chuyen_lop WHERE lop_nguon_id = ? AND lop_dich_id = ? AND trang_thai = 'cho'`, FT, CP)[0].n as number;
+      const sapNhan = (id: number) => hang(`SELECT hv FROM notifications WHERE title LIKE ?`, `Sắp nhận % vào lớp ${tenLop(id)}`).flatMap((x) => JSON.parse(x.hv ?? '[]') as number[]);
       duoc(await ra(head, a, { toClassId: CP }), 'Head ra');
-      assert(sapNhan(CP).includes(dem0 + 1), `trước: lớp đến cũ báo ${dem0 + 1}: ${sapNhan(CP)}`);
+      assert(sapNhan(CP).includes(a), `trước: lớp đến cũ có HV: ${sapNhan(CP)}`);
       duoc(await ra(head, a, { toClassId: FT2 }), 'đổi lớp đến');
-      assert(!sapNhan(CP).includes(dem0 + 1), `sau: lớp đến cũ không còn báo ${dem0 + 1}: ${sapNhan(CP)}`);
+      assert(!sapNhan(CP).includes(a) && sapNhan(FT2).includes(a), `sau: lớp đến cũ không còn kể HV: ${sapNhan(CP)}`);
     });
 
     await checkAsync('N291-C4c · lô còn HV đã sang lớp theo tuyến: huỷ HV cuối cùng còn chờ không làm việc chính "Dừng hẳn", không tin dừng; lô không còn ai thì vẫn dừng', async () => {
@@ -264,16 +263,16 @@ export async function runPrN291Tests(t: any) {
         `tắt khi đã có việc: người nhận "không cần bàn giao" không thêm "Dừng hẳn": ${JSON.stringify({ nhan, dung: tinChinh(id) })}`);
     });
 
-    await checkAsync('N291-D3 · tin nhận HV kể đủ tuần; hết HV chờ mà đã có HV vào hôm nay thì thành "Đã nhận"; Chỉ đổi lý do: tin người ra cũ nói "lý do", không "A → A"', async () => {
+    await checkAsync('N291-D3 · mỗi lần chuyển một tin nhận HV, đúng tuần của nó (N629); huỷ hết thì gỡ; Chỉ đổi lý do: tin người ra cũ nói "lý do", không "A → A"', async () => {
       conn.prepare(`UPDATE lenh_chuyen_lop SET trang_thai = 'huy' WHERE lop_nguon_id = ? AND lop_dich_id = ?`).run(FT, CP);
       conn.prepare(`DELETE FROM notifications WHERE kind = 'sap_nhan'`).run();
       const a = moiEm(), b = moiEm(), c = moiEm();
-      const docTin = () => mot(`SELECT title, body FROM notifications WHERE kind = 'sap_nhan' AND user_id = ? AND entity_id = ?`, headCp, CP);
+      const docTin = () => hang(`SELECT title, body FROM notifications WHERE kind = 'sap_nhan' AND user_id = ? AND entity_id = ? ORDER BY id`, headCp, CP);
       duoc(await ra(tvv, a, { toClassId: CP }), 'tuần 1'); duoc(await ra(tvv, b, { toClassId: CP, tuan: tuanSau2 }), 'tuần 2');
-      assert(/^Sắp nhận 2 HV/.test(docTin().title) && /vào lớp từ W\d [A-Z]{3}, W\d [A-Z]{3}$/.test(docTin().body), `đủ tuần: ${JSON.stringify(docTin())}`);
+      const t2 = docTin(); assert(t2.length === 2 && t2.every((n) => /^Sắp nhận 1 HV/.test(n.title) && /vào lớp từ W\d [A-Z]{3}$/.test(n.body)) && t2[0].body !== t2[1].body, `hai lần hai tin: ${JSON.stringify(t2)}`);
       duoc(await ra(tvv, c, { toClassId: CP, tuan: TODAY }), 'hôm nay');
       for (const s of [a, b]) duoc(await goi(tvv, 'POST', `/lenh-chuyen/${lenhCho(s).id}/huy`, {}), 'huỷ');
-      assert(!docTin() || /^Đã nhận 1 HV/.test(docTin().title), `hết HV chờ: ${JSON.stringify(docTin())}`);
+      assert(!docTin().some((n) => /^Sắp nhận/.test(n.title)), `hết HV chờ: ${JSON.stringify(docTin())}`);
       const d = moiEm(); duoc(await ra(head, d), 'Head ra'); duoc(await ra(tvv, d, { lyDo: 'Chữ khác' }), 'TVV đổi lý do');
       const t = tin(head, 'lenh_doi', d)[0];
       assert(t.body.startsWith('Chỉ đổi lý do · ') && !t.body.includes('→'), `thân tin: ${t.body}`);
