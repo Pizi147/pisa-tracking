@@ -177,6 +177,7 @@ export async function runPrDot98Tests(t: any) {
     const cha = mg.createMgmtTask(ql, { title: 'Dự án', assigneeUserId: b.userId, due: addDays(TODAY, 10), viecCon: [{ title: 'Báo cáo tuần', assigneeUserId: b.userId, han: { so: 1, dv: 'ngay' }, lap: ngayDay }, { title: 'Con thường', assigneeUserId: b.userId, due: addDays(TODAY, 2) }] });
     const kc = mot('SELECT * FROM khung_lap WHERE parent_task_id = ?', cha.id);
     bang([conCua(cha.id).map((x) => x.title), new Set(conCua(cha.id).map((x) => x.code)).size, kc.lan_toi], [['Báo cáo tuần', 'Con thường'], 2, luc(7)], 'việc con lặp hiện ngay dưới việc chính, mã không trùng');
+    bang(cha.conMoi.map((x: any) => [x.viec, x.khungViec]), conCua(cha.id).map((x, i) => [x.id, i ? null : chinhCua(kc.id)]), 'trả việc của từng việc con để web gửi tệp đúng chỗ');
     sinh(luc(7));
     bang(conCua(cha.id).filter((x) => x.title === 'Báo cáo tuần').length, 2, 'tuần sau thêm một bản');
     sinh(luc(14));
@@ -254,6 +255,8 @@ export async function runPrDot98Tests(t: any) {
     assert(luot && khung(k).dung_luot === luot && khung(k3).dung_luot === null, 'dấu của lượt');
     ds = kl.datDungTatCa(g, { dung: false, luot }).rows;
     bang([khung(k).dung_luc, khung(k2).dung_luc, !!khung(k3).dung_luc], [null, null, true], 'tiếp tục theo lượt: việc dừng riêng vẫn dừng');
+    kl.datDungTatCa(g, { dung: true, chi: [k2, nguoiKhac, 'x'] });
+    bang([!!khung(k2).dung_luc, khung(k).dung_luc, khung(nguoiKhac).dung_luc], [true, null, null], 'Hoàn tác tiếp tục: chỉ dừng lại việc vừa tiếp tục, của mình'); kl.datDungKhung(g, k2, false);
     bang(kl.datDungTatCa(g, { dung: false }).rows.filter((x: any) => x.dung).length, 1, 'không nói lượt nào thì không mở gì');
   }));
 

@@ -25,7 +25,7 @@ import { caseAccess } from '../cases/cases.ts';
 import { CHI_DE_NGHI_HAN_VH, laLeadBpxl, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoDoi, baoTheoDoi, ghiKhan, giaoViecOwnerAccess, mucDaSua, quanKhanCn, coKhan, damBaoDong, tuTheoDoiVh, docDuoc, docLoai, docViec, ghiLan, hanCua, khoaTuyenCha, tenKin, LOAI_GIAO, chenTheoDoi, docTheoDoiLo, laNguoiTheoDoi, nguoiCuaCha, nguoiCuaChinh, nguoiVaTheoDoi, themConDuoc, themTheoDoiChinh, themTuChinh, goTheoDoiChinh, themTheoDoiDong, thuSuaXong, duongTinViec, type Chinh, type SuKien } from './giaoViec.ts';
 import { TEP_MO_TA_VH, moTaChinhCua, type MoTaChinh } from './moTaChinh.ts';
 import { TEP_SQL, shape, type AttachmentRow } from '../platform/attachments.ts';
-import { bayGio, chiTietKhung, datDungKhung, docHan, docLich, lapCuaViec, sinhViecLap, taoKhung } from './khungLap.ts';
+import { bayGio, chiTietKhung, docHan, docLich, lapCuaViec, sinhViecLap, taoKhung } from './khungLap.ts';
 import { chaKhoa, khoaCuaId, quyenKhoaCha, trangThaiNhac, type LoaiNhac } from './theoDoiViec.ts';
 import { laKhung, type LoaiKhung } from './khungViec.ts';
 import { nguoiO } from './nguoiNhan.ts';
@@ -389,14 +389,6 @@ export function chaConMo(k: { parent_task_id: number | null; cha_loai: string | 
   if (k.cha_loai === 'sos') return !(db().prepare('SELECT xong_luc FROM viec_sos_cha WHERE attempt_id = ?').get(k.cha_id) as any)?.xong_luc;
   if (k.cha_loai === 'khoa') { const n = khoaCuaId(k.cha_id); return !!n && n.loai !== 'no_owner' && !!trangThaiNhac(n.loai as Exclude<LoaiNhac, 'no_owner'>, n.khoa, ky); }   // Việc 9: dòng nhắc còn sinh
   try { return docViec(docLoai(k.cha_loai), k.cha_id).mo; } catch (e) { if (e === DUNG_GOM) throw e; return false; }
-}
-
-/** Tạm dừng / tiếp tục việc lặp, gọi từ một việc nó đã sinh ra. */
-export function dungLap(p: Principal, taskId: number, dung: boolean) {
-  const { lap } = mgmtTaskDetail(p, taskId);   // không xem được → 403
-  if (!lap) throw badRequest('Việc này không lặp lại.');
-  datDungKhung(p, lap.khungId, dung);
-  return mgmtTaskDetail(p, taskId);
 }
 
 // ---------------------------------------------------------------- đọc
@@ -1241,9 +1233,12 @@ export function cnChung(a: number, b: number | null): number | null {
 }
 
 /** Giao việc lặp trả thêm `khungMoi`; việc chưa tới giờ hiện thì `id` là null, chỉ có `khungMoi` + `khung`. */
-type ViecVuaGiao = ReturnType<typeof mgmtTaskDetail> & { khungMoi?: number; khung?: ReturnType<typeof chiTietKhung> };
+type ViecVuaGiao = ReturnType<typeof mgmtTaskDetail> & { khungMoi?: number; khung?: ReturnType<typeof chiTietKhung>;
+  /** Có việc con tự lặp: từng việc con theo thứ tự gửi, để web gửi tệp đúng chỗ (`khungViec` = việc của khung, `viec` null = chưa hiện). */ conMoi?: { viec: number | null; khungViec: number | null }[] };
 export const createMgmtTask = (p: Principal, input: Parameters<typeof taoViecVh>[1]): ViecVuaGiao => ghiGop(() => {   // Đợt 28d (N456): giao dịch gộp (db.ts)
-  const r = taoViecVh(p, input);
+  const con: (number | { khung: number })[] = [], r = taoViecVh(p, input, undefined, con);
+  if (typeof r === 'number' && con.some((x) => typeof x !== 'number')) return { ...mgmtTaskDetail(p, r), conMoi: con.map((x) => (typeof x === 'number' ? { viec: x, khungViec: null }
+    : db().prepare('SELECT v.id AS khungViec, (SELECT id FROM tasks WHERE khung_id = v.khung_id ORDER BY id DESC LIMIT 1) AS viec FROM khung_lap_viec v WHERE v.khung_id = ? AND v.chinh = 1').get(x.khung) as any)) };
   return typeof r === 'number' ? mgmtTaskDetail(p, r) : giaoViecLap(p, r.khung, input.choTep === true);
 });
 /** Giao việc lặp: lần đầu đã tới giờ thì việc hiện ngay, trả như việc thường kèm `khungMoi`; chưa tới (hoặc web còn gửi tệp) thì `id` null và trả khung. */
@@ -1287,7 +1282,7 @@ function taoViecVh(p: Principal, input: {
   viecCon?: unknown; khan?: unknown; tepTu?: unknown;
   /** N226 (L-VT4): lượt tạo đi qua `POST /mgmt-tasks` — bắt người nhận + hạn. */
   cuaApi?: boolean;
-}, noi?: NoiGop): number | { khung: number } {
+}, noi?: NoiGop, /** Ghi lại từng việc con vừa tạo. */ conTao?: (number | { khung: number })[]): number | { khung: number } {
   /* N226 (L-VT1): mọi vai tạo + giao việc tay — quyền theo chi nhánh của việc (dưới). TUYEN-1 / CHA-CON: việc con — người giữ việc cha (kiểm sau khi đọc việc cha). */
   /* PR-Dọn (Q4, quét #24): chữ tự do có kiểu và trần. */
   const title = chuTuDo(input.title, 'Tên công việc', 200) ?? '';
@@ -1547,6 +1542,7 @@ function taoViecVh(p: Principal, input: {
         lo.con! -= 1;
         const r = taoViecVh(p, { title: c.title, assigneeUserId: c.assigneeUserId, due: c.due, gio: c.gio, note: c.note, theoDoiIds: c.theoDoiIds, lap: c.lap, han: c.han, khan: c.khan,
           classId: c.classId, studentIds: c.studentIds, tepTu: c.tepTu, parentTaskId: id }, lo);
+        conTao?.push(r);
         if (typeof r !== 'number') { sinhViecLap(bayGio(), { id: r.khung, giao: { boi: p.userId, daBao: lo.daBao } }); lo.ma = undefined; }   // việc con tự lặp vừa lấy mã: việc kế dò lại
       }
     }

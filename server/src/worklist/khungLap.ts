@@ -299,14 +299,14 @@ export type ChiTietKhung = ReturnType<typeof chiTietKhung>;
 
 /** Mục "Việc lặp": chỉ việc lặp do CHÍNH người xem tạo, mỗi việc lặp một dòng (chủ SP 02/01/2027). Một câu. */
 export function dsKhung(p: Principal) {
-  return { rows: (db().prepare(`SELECT k.*, v.title, v.khan, v.han_so, v.han_dv, v.han_gio, COALESCE(u.full_name, v.assignee_name) AS nguoi, v.assignee_user_id AS nguoi_id, c.code AS lop, g.ten AS nhom, t.title AS cha,
+  return { rows: (db().prepare(`SELECT k.*, v.title, v.khan, v.han_so, v.han_dv, v.han_gio, COALESCE(u.full_name, v.assignee_name) AS nguoi, v.assignee_user_id AS nguoi_id, v.assignee_user_id IS NOT NULL AND NOT ${CON_LAM('v.assignee_user_id')} AS nghi, c.code AS lop, g.ten AS nhom, t.title AS cha,
         (SELECT COUNT(*) FROM khung_lap_viec x WHERE x.khung_id = k.id AND x.chinh = 0 AND x.bo_luc IS NULL) AS so_con,
         EXISTS (SELECT 1 FROM khung_lap_viec x WHERE x.khung_id = k.id AND x.bo_luc IS NULL AND x.assignee_user_id IS NOT NULL AND NOT ${CON_LAM('x.assignee_user_id')}) AS co_nghi
       FROM khung_lap k JOIN khung_lap_viec v ON v.khung_id = k.id AND v.chinh = 1 LEFT JOIN users u ON u.id = v.assignee_user_id LEFT JOIN classes c ON c.id = v.class_id
         LEFT JOIN task_groups g ON g.id = k.group_id LEFT JOIN tasks t ON t.id = k.parent_task_id
      WHERE k.tao_boi = ? ORDER BY k.lan_toi IS NULL, k.lan_toi, v.title, k.id`).all(p.userId) as any[]).map((k) => ({
-    id: k.id as number, title: k.title as string, khan: !!k.khan, lich: lichCua(k), lanToi: k.lan_toi as string | null, dung: !!k.dung_luc, dungLuot: k.dung_luot as string | null, han: hanCua(k),
-    nguoi: k.nguoi as string | null, nguoiId: k.nguoi_id as number | null, coNghi: !!k.co_nghi, lop: k.lop as string | null, hangMuc: k.hang_muc as string | null, nhom: k.nhom as string | null, cha: k.cha as string | null, soCon: k.so_con as number,
+    id: k.id as number, title: k.title as string, khan: !!k.khan, lich: lichCua(k), lanToi: k.lan_toi as string | null, dung: !!k.dung_luc, dungLuc: k.dung_luc as string | null, dungLuot: k.dung_luot as string | null, han: hanCua(k),
+    nguoi: k.nguoi as string | null, nguoiId: k.nguoi_id as number | null, /** Người phụ trách đã nghỉ; `coNghi`: kể cả người của việc con. */ nghi: !!k.nghi, coNghi: !!k.co_nghi, lop: k.lop as string | null, hangMuc: k.hang_muc as string | null, nhom: k.nhom as string | null, cha: k.cha as string | null, soCon: k.so_con as number,
   })) };
 }
 
@@ -410,11 +410,11 @@ function tiepTuc(ks: any[], hoanTac: boolean): void {
   db().prepare(`UPDATE khung_lap SET dung_luc = NULL, dung_boi = NULL, dung_luot = NULL, dung_lan = NULL, lan_toi = j.value ->> 1 FROM json_each(?) j WHERE khung_lap.id = j.value ->> 0`)
     .run(JSON.stringify(ks.map((k) => [k.id, hoanTac && k.dung_lan ? k.dung_lan : lanSau(k)])));
 }
-/** "Tạm dừng tất cả" việc lặp MÌNH tạo đang lặp → dấu của lượt; "Tiếp tục n việc" / Hoàn tác chỉ mở lại việc dừng cùng lượt đó, việc dừng riêng từ trước vẫn dừng. */
-export function datDungTatCa(p: Principal, o: { dung: boolean; luot?: unknown; hoanTac?: boolean }) {
-  const luot = o.dung ? nowIso() : String(o.luot ?? '');
+/** "Tạm dừng tất cả" việc lặp MÌNH tạo đang lặp → dấu của lượt; "Tiếp tục n việc" / Hoàn tác chỉ mở lại việc dừng cùng lượt đó, việc dừng riêng từ trước vẫn dừng. `chi`: Hoàn tác "Tiếp tục n việc" chỉ dừng lại đúng những việc đó. */
+export function datDungTatCa(p: Principal, o: { dung: boolean; luot?: unknown; hoanTac?: boolean; chi?: unknown }) {
+  const luot = o.dung ? nowIso() : String(o.luot ?? ''), chi = Array.isArray(o.chi) ? JSON.stringify(o.chi.map(Number)) : null;
   ghiGop(() => tx(() => {
-    const ks = db().prepare(`SELECT k.*, v.title FROM khung_lap k JOIN khung_lap_viec v ON v.khung_id = k.id AND v.chinh = 1 WHERE k.tao_boi = ? AND ${o.dung ? 'k.dung_luc IS NULL' : 'k.dung_luot = ?'}`).all(p.userId, ...(o.dung ? [] : [luot])) as any[];
+    const ks = db().prepare(`SELECT k.*, v.title FROM khung_lap k JOIN khung_lap_viec v ON v.khung_id = k.id AND v.chinh = 1 WHERE k.tao_boi = ? AND ${o.dung ? `k.dung_luc IS NULL${chi ? ` AND k.id IN (${DS_JSON})` : ''}` : 'k.dung_luot = ?'}`).all(p.userId, ...(o.dung ? chi ? [chi] : [] : [luot])) as any[];
     if (!ks.length) return;
     if (o.dung) db().prepare(`UPDATE khung_lap SET dung_luc = ?1, dung_boi = ?2, dung_luot = ?1, dung_lan = lan_toi, lan_toi = NULL WHERE id IN (SELECT value FROM json_each(?3))`).run(luot, p.userId, JSON.stringify(ks.map((k) => k.id)));
     else tiepTuc(ks, o.hoanTac === true);

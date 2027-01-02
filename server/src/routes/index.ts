@@ -251,9 +251,9 @@ const laViecVhCuaToi = (p: Principal, duong: string, method: string, body?: any)
   if (method === 'POST' && /^\/mgmt-tasks\/?$/.test(duong) && body?.parentTaskId != null && body.parentTaskId !== '') return true;
   /* N226 (L-VT1): mọi vai tạo + giao việc tay gốc (N287: cho bất kì tài khoản nào) · đọc Loại việc (`listNhom` lọc theo vai). */
   if ((method === 'POST' && /^\/mgmt-tasks\/?$/.test(duong)) || (method === 'GET' && /^\/mgmt-tasks\/nhom\/?$/.test(duong))) return true;
-  /* N226: người giao Dừng lặp (`/lap`) · Xoá việc mình giao (`DELETE`) — hàm dịch vụ kiểm người giao. */
+  /* N226: người giao Xoá việc mình giao (`DELETE`) — hàm dịch vụ kiểm người giao. */
   const m = (method === 'GET' ? /^\/mgmt-tasks\/(\d+)(?:\/nhan-ban)?\/?$/ : method === 'PATCH' || method === 'DELETE' ? /^\/mgmt-tasks\/(\d+)\/?$/
-    : method === 'POST' ? /^\/mgmt-tasks\/(\d+)\/(?:update|lap)\/?$/ : null)?.exec(duong);
+    : method === 'POST' ? /^\/mgmt-tasks\/(\d+)\/update\/?$/ : null)?.exec(duong);
   return !!m && (mgmtSvc.coQuyenTheoViec(p, Number(m[1])) || (method === 'GET' && mgmtSvc.toiDaXoaViec(p, Number(m[1]))));
 };
 api.use((req, _res, next) => {
@@ -4284,15 +4284,12 @@ api.patch('/mgmt-tasks/nhom/:id', requireAuth, wrap((req) => {
 }));
 /* Đợt 98 (N640): VIỆC LẶP — mục "Việc lặp" (của chính người gọi) · khung · sửa · tạm dừng, tiếp tục · xoá. Mọi vai giao việc được nên qua cổng khu Công việc; hàm dịch vụ kiểm quyền từng khung. */
 api.get('/viec-lap', requireAuth, wrap((req) => khungLap.dsKhung(principalOf(req))));
-api.post('/viec-lap/dung', requireAuth, wrap((req) => khungLap.datDungTatCa(principalOf(req), { dung: req.body?.dung !== false, luot: req.body?.luot, hoanTac: req.body?.hoanTac === true })));
+api.post('/viec-lap/dung', requireAuth, wrap((req) => khungLap.datDungTatCa(principalOf(req), { dung: req.body?.dung !== false, luot: req.body?.luot, hoanTac: req.body?.hoanTac === true, chi: req.body?.chi })));
 api.get('/viec-lap/:id', requireAuth, wrap((req) => khungLap.chiTietKhung(principalOf(req), pInt(req, 'id'), qInt(req, 'viec'))));
 api.patch('/viec-lap/:id', requireAuth, wrap((req) => { maybeSimulateSaveFailure(); return khungLap.suaKhung(principalOf(req), pInt(req, 'id'), req.body ?? {}); }));
 api.post('/viec-lap/:id/dung', requireAuth, wrap((req) => khungLap.datDungKhung(principalOf(req), pInt(req, 'id'), req.body?.dung !== false, req.body?.hoanTac === true)));
 api.post('/viec-lap/:id/hien', requireAuth, wrap((req) => khungLap.hienNgay(principalOf(req), pInt(req, 'id'))));
 api.delete('/viec-lap/:id', requireAuth, wrap((req) => { maybeSimulateSaveFailure(); return khungLap.xoaKhung(principalOf(req), pInt(req, 'id')); }));
-
-/* VH-1: Dừng lặp (`dung: true`) / Hoàn tác (`dung: false`). */
-api.post('/mgmt-tasks/:id/lap', requireAuth, wrap((req) => mgmtSvc.dungLap(principalOf(req), pInt(req, 'id'), (req.body ?? {}).dung !== false)));
 
 api.get('/mgmt-tasks/:id', requireAuth, wrap((req) =>
   mgmtSvc.mgmtTaskDetail(principalOf(req), pInt(req, 'id'))));

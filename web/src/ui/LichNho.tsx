@@ -54,10 +54,10 @@ function congThang(nam: number, thang: number, n: number): { nam: number; thang:
   return { nam: Math.floor(k / 12), thang: (k % 12) + 1 };
 }
 
-export function LichNho({ kieu, value, homNay, luat, neo, onChon, onDong, goNgay, gio, onGio, chan, laHan = !!onGio }: {
+export function LichNho({ kieu, value, homNay, luat, neo, onChon, onDong, goNgay, gio, onGio, chan, laHan = !!onGio, danhDau }: {
   kieu: KieuONgay; value: string | null; homNay: string; luat: LuatONgay;
   neo: RefObject<HTMLElement>; onChon: (iso: string) => void; onDong: (/** đóng bằng phím Esc */ esc?: boolean) => void; goNgay?: boolean;
-  gio?: string | null; onGio?: (gio: string | null) => void; chan?: ReactNode;
+  gio?: string | null; onGio?: (gio: string | null) => void; chan?: ReactNode; /** Đợt 98: ngày được tô nền (các lần của lịch lặp). */ danhDau?: (d: string) => boolean;
   /** L2-L11: ô Hạn (mặc định: ô có giờ) — hạn đã qua thì lịch mở ở tháng này, không ở tháng của hạn cũ. */ laHan?: boolean;
 }) {
   /* Ô khởi đầu: ngày đang chọn (tháng → ngày 1 của tháng đó), không có thì hôm nay. */
@@ -176,6 +176,7 @@ export function LichNho({ kieu, value, homNay, luat, neo, onChon, onDong, goNgay
                       'min-h-[44px] sm:min-h-[32px] rounded text-center text-[13px] tabular-nums',
                       trongThang(d) ? 'text-slate-200' : 'text-slate-500',
                       homNayO ? 'font-bold !text-[color:var(--accent)]' : '',
+                      !dangChon && danhDau?.(d) ? 'bg-[color:var(--accent-soft)]' : '',
                       dangChon ? 'bg-[color:var(--accent-soft)] ring-1 ring-[color:var(--accent)] text-slate-100 font-semibold' : '',
                       tat ? 'cursor-not-allowed line-through opacity-40' : 'bam',
                     ].join(' ')}

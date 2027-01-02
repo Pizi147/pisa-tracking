@@ -58,7 +58,7 @@ export function TepXem({ tep, tenO }: { tep?: readonly TepO[]; /** Tên ô trong
  *   3. Gỡ tệp là hành động có xác nhận và có audit, không phải một dấu X im lặng.
  */
 export function BangChung({ ownerType, ownerId, canEdit, tieuDe = t('Bằng chứng'), onChanged, kieu = 'dong', moTep }: {
-  ownerType: 'sos_case' | 'case_intervention' | 'violation' | 'discipline_measure' | 'sos_coordination_action' | 'unit_report' | /** VH-2: việc Vận hành. */ 'task';
+  ownerType: 'sos_case' | 'case_intervention' | 'violation' | 'discipline_measure' | 'sos_coordination_action' | 'unit_report' | /** VH-2: việc Vận hành. */ 'task' | /** Đợt 98: việc của một việc lặp. */ 'khung_viec';
   ownerId: number;
   /** Được thêm/gỡ không (máy chủ vẫn kiểm lại). */
   canEdit: boolean;

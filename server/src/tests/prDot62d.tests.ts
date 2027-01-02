@@ -364,7 +364,7 @@ export async function runPrDot62dTests(t: YThucTestKit) {
           const v = `/mgmt-tasks/${id}`, x = `/giao-viec/van_hanh/${id}`, han = addDays(TODAY, 9);
           await g('tên, mô tả', v, 'PATCH', { title: 'Tên mới', note: 'Mô tả mới', ...await b() }); await g('theo dõi', v, 'PATCH', { theoDoiIds: [giao, tvv], ...await b() });
           await g('hạn', v, 'PATCH', { due: han, ...await b() }); await g('đề nghị hạn', `${x}/de-nghi-han`, 'POST', { han, lyDo: 'Chờ phòng' });
-          await g('hạng mục', v, 'PATCH', { hangMuc: null, studentIds: [], ...await b() }); await g('lặp', v, 'PATCH', { lap: { kieu: 'tuan', ngay: [1] }, ...await b() }); await g('dừng lặp', `${v}/lap`, 'POST', { dung: true });
+          await g('hạng mục', v, 'PATCH', { hangMuc: null, studentIds: [], ...await b() }); await g('lặp', v, 'PATCH', { lap: { kieu: 'tuan', ngay: [1] }, ...await b() });
           await g('khẩn', `${x}/khan`, 'POST', { khan: true, khanCu: false }); await g('kết quả', `${x}/chu`, 'PUT', { khoi: 'ket_qua', noiDung: 'Đã xếp', noiDungCu: null });
           await g('tệp', '/attachments/link', 'POST', { ownerType: 'task', ownerId: id, url: 'https://example.com/a', displayName: 'Lịch' }); const bl = await g('bình luận', `/binh-luan/van_hanh/${id}`, 'POST', { noiDung: 'Đã gọi' });
           await g('sửa bình luận', `/binh-luan/${bl.body?.id ?? 0}`, 'PATCH', { noiDung: 'Đã gọi lại' }); await g('việc con', '/mgmt-tasks', 'POST', { title: 'Việc con', parentTaskId: id });
@@ -379,7 +379,7 @@ export async function runPrDot62dTests(t: YThucTestKit) {
           bang([l.includes('canSuaHan'), l.includes('deNghiHan'), l.includes('canKhan')], [true, false, false], `Lead đổi hạn thẳng (N133), không Khẩn ${i}`); }
         const cuaBp = await chuoi(bp, z), cuaLead = await chuoi(lead, a); bang(lech(cuaLead, cuaBp), ['hạn 200', 'đề nghị hạn 403'], 'từng đường ghi');
         const mayBp = await chuoi(bp, mz), mayLead = await chuoi(lead, ma); bang(lech(mayLead, mayBp), ['hạn 200', 'đề nghị hạn 403', 'khẩn 403'], 'việc máy sinh');
-        const chan = cuaBp.filter(([, m]) => m >= 400).map(([k]) => k); bang(chan, ['hạn', 'hạng mục', 'lặp', 'dừng lặp', 'khẩn', 'dừng', 'xoá'], 'mẫu: người phụ trách không được');
+        const chan = cuaBp.filter(([, m]) => m >= 400).map(([k]) => k); bang(chan, ['hạn', 'hạng mục', 'lặp', 'khẩn', 'dừng', 'xoá'], 'mẫu: người phụ trách không được');
         for (const [i, j] of [[xa, xz], [da, dz]]) for (const [u, id] of [[lead, i], [bp, j]]) { xoaNho(); const r = await goi(u!, `/mgmt-tasks/${id}/update`, { m: 'POST', than: { progress: 'doing' } }); bang([r.status, one('SELECT progress p FROM tasks WHERE id = ?', id).p], [200, 'doing'], 'mở lại việc cũ'); }
         { const r = await goi(lead, `/mgmt-tasks/${da}/update`, { m: 'POST', than: { progress: 'stopped', reason: 'Dừng hẳn', nhanh: true } }); bang(r.status, 200, 'Hoàn tác mở lại việc đã dừng'); }
         /* Lịch sử */

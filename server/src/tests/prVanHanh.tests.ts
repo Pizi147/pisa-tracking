@@ -17,6 +17,7 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
   const accounts: any = await import('../platform/accounts.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const mg: any = await import('../worklist/mgmttasks.ts');
+  const khungLap: any = await import('../worklist/khungLap.ts');
   const gv: any = await import('../worklist/giaoViec.ts');
   const att: any = await import('../platform/attachments.ts');
   const xoaTK: any = await import('../platform/xoaTaiKhoan.ts');
@@ -315,9 +316,9 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     const v = tao(cx, { assigneeUserId: gvcn.userId });
     const d = mg.editMgmtTask(P.admin, v.id, { branchId: CP });
     assert(d.assigneeUserId === gvcn.userId && mot(`SELECT COUNT(*) n FROM task_history WHERE task_id = ? AND field = 'assignee_user_id'`, v.id).n === 0, 'chuyển chi nhánh → giữ người phụ trách');
-    /* Đợt 98: PATCH `lap` y như cũ không bỏ Dừng lặp; Dừng lặp gọi từ việc đã sinh. */
+    /* Đợt 98: PATCH `lap` y như cũ không bỏ Tạm dừng. */
     const g = tao(cx, { lap: { kieu: 'tuan', ngay: [1, 2, 3, 4, 5, 6, 7], gio: '00:00' } });
-    assert(mg.dungLap(cx, g.id, true).lap.dung === true, 'dừng từ việc đã sinh');
+    khungLap.datDungKhung(cx, g.khungMoi, true); assert(mg.mgmtTaskDetail(cx, g.id).lap.dung === true, 'việc đã sinh báo đang dừng');
     mg.editMgmtTask(cx, g.id, { lap: { kieu: 'tuan', ngay: [1, 2, 3, 4, 5, 6, 7] } });
     assert(!!mot('SELECT dung_luc FROM khung_lap WHERE id = ?', g.khungMoi).dung_luc, 'lap không đổi → giữ Dừng lặp');
     /* N287: người làm việc con đã chuyển chi nhánh vẫn xem việc chính; hết mọi vai thì không. */
@@ -422,7 +423,7 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
       r = await goi(td, 'POST', `/mgmt-tasks/${v.id}/update`, { progress: 'done' });
       assert(r.status === 403, `người theo dõi cập nhật → 403: ${kq(r)}`);
       for (const [m, u, b] of [['GET', `/mgmt-tasks/${v.id}`], ['GET', `/MGMT-TASKS/${v.id}`], ['POST', `/mgmt-tasks/${v.id}/update`, { progress: 'done' }], ['PATCH', `/mgmt-tasks/${v.id}`, { due: addDays(TODAY, 9) }],
-        ['GET', '/mgmt-tasks'], ['POST', `/mgmt-tasks/${v.id}/lap`, { dung: true }], ['GET', `/mgmt-tasks/999999`]] as [string, string, unknown?][]) {
+        ['GET', '/mgmt-tasks'], ['GET', `/mgmt-tasks/999999`]] as [string, string, unknown?][]) {
         r = await goi(la, m, u, b);
         assert(r.status === 403, `TVV không liên quan ${m} ${u} → 403: ${kq(r)}`);
       }
