@@ -439,7 +439,7 @@ export function xetTuXongSos(boi: number | null = nguoiLam()): () => void {
   return () => {
     if (laNangCap()) return;
     const ds = db().prepare(`SELECT l.ref_id AS id, MAX(l.luc) AS luc,
-          (SELECT CASE WHEN x.remove_reason_code = 'system_luu_tru' AND s.status = 'paused' THEN 'tam_dung' ELSE x.remove_reason_code END FROM sos_coordination_actions x JOIN students s ON s.id = x.student_id
+          (SELECT CASE WHEN x.remove_reason_code = 'system_luu_tru' AND s.status = 'inactive' THEN 'tam_dung' ELSE x.remove_reason_code END FROM sos_coordination_actions x JOIN students s ON s.id = x.student_id
             WHERE x.attempt_id = l.ref_id AND x.status = 'removed' AND x.removed_by IS NULL AND x.updated_at >= ?2 ORDER BY x.updated_at DESC LIMIT 1) AS may
         FROM viec_giao_lan l JOIN viec_sos_cha c ON c.attempt_id = l.ref_id AND c.xong_luc IS NOT NULL AND c.ly_do = 'tu_xong'
        WHERE l.id > ?1 AND l.loai = 'sos' AND l.truong = 'tu_xong_con' GROUP BY l.ref_id`).all(m.l ?? 0, tu) as { id: number; luc: string; may: string | null }[];

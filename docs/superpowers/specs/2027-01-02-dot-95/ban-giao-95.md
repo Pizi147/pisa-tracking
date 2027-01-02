@@ -37,5 +37,8 @@ Nhánh `claude/dot-95-05bf9f`, gốc `3d6fc8a5b`. Xong việc 1–5 của `ke-ho
 - Nhóm "Kỹ năng cần PA" trong Tuyến không thêm gì. Mục đã dọn khỏi Thùng rác: chỉ còn ngày, không tên người, không Khôi phục.
 - Case mở tay mới cùng kỹ năng hiện ở khung SOS của lượt (dữ liệu thật chưa có ca nào).
 
-## Thấy thêm, chưa sửa (ngoài phạm vi)
-- `sosCha.ts`, hàm `xetTuXongSos`, tin "Tự xong theo việc con": xét `students.status = 'paused'`, mà HV tạm dừng mang `inactive` nên vế "HV tạm dừng" không bao giờ trúng; lý do hiện "Học viên vào Lưu trữ". Mới đọc mã, chưa chạy thử.
+## Sửa thêm theo PTA (02/01)
+- Tin "Dừng · SOS": HV tạm dừng nay ghi "HV tạm dừng", trước luôn ghi "Học viên vào Lưu trữ" (`xetTuXongSos` tìm `students.status = 'paused'`, app chỉ ghi `inactive`). Nhận Tạm dừng bằng `inactive`, như trang Lưu trữ và hồ sơ HV. Phép D95-5c đỏ trước; `prDot71g` đổi bộ dựng `paused` → `inactive` vì nó che lỗi này.
+
+## Thấy thêm, chưa sửa
+- Mã chạy thật không còn chỗ nào so `students.status` với `paused`. Còn 7 tệp phép kiểm dựng HV nghỉ bằng giá trị đó: `prAuSoQl`, `prBanGiaoDot`, `prBaoCaoPh`, `prDot62b`, `prN434`, `prTraLai`, `prTu22`.

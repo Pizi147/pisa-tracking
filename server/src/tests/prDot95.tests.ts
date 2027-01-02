@@ -118,6 +118,17 @@ export async function runPrDot95Tests(t: any) {
     lam(() => st.hoanTacTamDung(HEAD, sid)); bang(co(), [['dang', true], ['dang', true]], 'Hoàn tác Tạm dừng');
   }));
 
+  check('D95-5c · việc chính SOS dừng theo HV: bấm Tạm dừng thì tin ghi "HV tạm dừng", Kết thúc học (Lưu trữ) thì "Học viên vào Lưu trữ"', thu(() => {
+    moSos(); chay(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ? WHERE id = (SELECT MIN(id) FROM sos_coordination_actions WHERE attempt_id = ? AND status = 'pending' AND kind != 'chon_buoc_sos')`, TODAY, MT);
+    const tin = (tt: string) => {
+      chay('SAVEPOINT t'); const moc = one('SELECT COALESCE(MAX(id), 0) n FROM notifications').n as number;
+      lam(() => { const xet = sc.xetTuXongSos(P.admin.userId); st.setStudentStatus(P.admin, sid, tt, TODAY, 'Nghỉ'); xet(); });
+      const ra = all(`SELECT DISTINCT substr(title, 1, 4) t, body FROM notifications WHERE id > ? AND dedup_key LIKE ?`, moc, `gv:sos:${MT}:xong:%`).map((x) => [x.t, x.body]);
+      chay('ROLLBACK TO t'); chay('RELEASE t'); xoaNho(); return ra;
+    };
+    bang(tin('inactive'), [['Dừng', 'HV tạm dừng']], 'Tạm dừng'); bang(tin('finished'), [['Dừng', 'Học viên vào Lưu trữ']], 'Kết thúc học');
+  }));
+
   await checkAsync('D95-6 · màn: dòng "Đã xoá Case" đúng thứ tự kỹ năng, số đầu khối chỉ đếm Case đang có, không quyền thì không có Khôi phục; "Chờ kết quả" vòng nét đứt; bấm Khôi phục gọi đúng mục', async () => {
     const goi: string[] = [];
     const g = await moDomGia(`import { KhoiCasePa } from './modules/congViec/KhoiCasePa.tsx'; import { DongCase } from './modules/yThuc/KhoiTuyen.tsx';
