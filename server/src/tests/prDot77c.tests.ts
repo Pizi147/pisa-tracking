@@ -78,6 +78,8 @@ export async function runPrDot77cTests({ check, checkAsync, assert, conn, P, TOD
     const chu = (x: any): string => (x == null || typeof x === 'boolean' ? '' : Array.isArray(x) ? x.map(chu).join('') : typeof x === 'object' ? (typeof x.type === 'function' ? chu(x.type(x.props)) : chu(x.props?.children)) : String(x));
     const nhom = (cay: any) => timPt(cay, (y) => typeof y.props.chu === 'string' && typeof y.props.n === 'number').map((y) => [y.props.nhom, y.props.chu, y.props.n]);
     const hang = (cay: any) => timPt(cay, (y) => typeof y.props.ten === 'string' && typeof y.props.onMo === 'function');
+    /** Phiếu Chuyển lớp (Đợt 89): đầu mỗi khối lớp mới; dấu từng môn và Nhận xét của một HV; số HV theo trạng thái. */
+    const khoi = (cay: any) => timPt(cay, (y) => y.type === 'h3' && y.props.className === 'bn-dau').map(chu), dauHv = (cay: any, id: number) => timPt(hang(cay).find((h) => h.props.id === id)!.props.dau, (y) => typeof y.props.k === 'string').map((y) => y.props.k);
     const thu3 = (cay: any) => hang(cay).map((h) => [h.props.id, h.props.nhom]);
     const oNx = (cay: any) => timPt(cay, (y) => y.type === 'textarea' && y.props['data-nx'] !== undefined)[0], oMon = (cay: any, ma: string) => timPt(cay, (y) => y.type === 'textarea' && String(y.props.id).endsWith(`|${ma}`))[0];
     const lui = (cay: any) => [...timPt(cay, (y) => typeof y.props.onLui === 'function'), ...timPt(hang(cay).map((h) => h.props.vua), (y) => typeof y.props.onLui === 'function')];
@@ -92,23 +94,23 @@ export async function runPrDot77cTests({ check, checkAsync, assert, conn, P, TOD
     const XN = { boi: 'GVCN Cũ', luc: NOW, thay: false };
     const tab = () => { let chan = false; return { e: { key: 'Tab', shiftKey: false, preventDefault() { chan = true; } }, chan: () => chan }; };
 
-    await checkAsync('77c-4 · web, chuyển lớp: ba nhóm đúng thứ tự và số; môn của mình chưa viết thì nói, môn GV khác thì "chờ"; nhóm Đã xác nhận gập sẵn, xong hết thì mở và không HV nào mở sẵn', async () => {
+    await checkAsync('77c-4 · web, chuyển lớp (Đợt 89): một khối mỗi lớp mới, HV thiếu đứng trước, đã xác nhận đứng cuối và vẫn hiện; dấu từng môn: đã viết, mình chưa viết, GV khác chưa viết, cùng GV; xong hết thì không HV nào mở sẵn', async () => {
       may.cl = phieu([hv(1, { xacNhan: XN }), hv(2, { nhanXetChung: NX, mon: [mon('L'), mon('W'), mon('S')] }), hv(3, { mon: [mon('W', 'xong')] }), hv(4, { nhanXetChung: NX, mon: [mon('R', null, { cungGv: true })] })]);
       const ve = moCl(); let v = await ve();
-      bang(nhom(v), [['thieu', 'Thiếu nhận xét', 1], ['cho', 'Chờ bạn xác nhận', 2], ['xong', 'Đã xác nhận', 1]], 'đầu nhóm'); bang(thu3(v), [[3, 'thieu'], [2, 'cho'], [4, 'cho']], 'hàng');
-      bang(hang(v).map((h) => chu(h.props.tt)), ['', 'Đủ nhận xétW chưa viếtchờ L, S', 'Đủ nhận xét'], 'đầu hàng'); bang(hang(v).map((h) => h.props.mo), [true, false, false], 'mở HV thiếu đầu tiên');
-      timPt(v, (y) => typeof y.props.onGap === 'function')[0].props.onGap(); v = await ve(); assert(/GVCN Cũ/.test(chu(hang(v).at(-1).props.tt)) && hang(v).length === 4, 'mở nhóm Đã xác nhận');
+      assert(khoi(v).length === 1 && /^→\s+Y.*4$/.test(khoi(v)[0]), `đầu khối: ${khoi(v)}`); bang(thu3(v), [[3, 'thieu'], [2, 'cho'], [4, 'cho'], [1, 'xong']], 'hàng');
+      bang([3, 2, 4, 1].map((i) => dauHv(v, i)), [['trong', 'co', 'trong', 'trong', 'toi'], ['cho', 'toi', 'cho', 'trong', 'co'], ['trong', 'trong', 'trong', 'cung', 'co'], ['trong', 'trong', 'trong', 'trong', 'cho']], 'dấu L, W, S, R, Nhận xét'); bang(hang(v).map((h) => h.props.mo), [true, false, false, false], 'mở HV thiếu đầu tiên');
+      assert(/GVCN Cũ xác nhận/.test(hang(v).at(-1).props.chon.props.chu), 'HV đã xác nhận: ai, ngày'); may.cl = phieu([hv(1), hv(2, { lopDich: { id: 3, code: 'Z' } }), hv(3, { tuan: addDays(T2, 7) })]); bang(khoi(await moCl()()).length, 3, 'khác lớp hoặc khác tuần: khối riêng');
       const di: string[] = []; may.cl = phieu([hv(1, { xacNhan: XN }), hv(2, { xacNhan: XN })]); v = await moCl({ onTiep() { di.push('tiep'); } })();
-      bang([nhom(v), hang(v).map((h) => h.props.mo), chu(v.props.chan.chinh)], [[['xong', 'Đã xác nhận', 2]], [false, false], 'Việc tiếp ›'], 'xong hết');
-      may.cl = phieu([hv(1, { nhanXetChung: NX })], { gvcn: false, xacNhan: false, monDay: [] }); v = await moCl()(); bang([nhom(v), v.props.chan.chinh], [[['cho', 'Chờ GVCN Cũ xác nhận', 1]], undefined], 'người chỉ đọc');
+      bang([thu3(v), hang(v).map((h) => h.props.mo), chu(v.props.chan.chinh)], [[[1, 'xong'], [2, 'xong']], [false, false], 'Việc tiếp ›'], 'xong hết');
+      may.cl = phieu([hv(1, { nhanXetChung: NX })], { gvcn: false, xacNhan: false, monDay: [] }); v = await moCl()(); bang([dauHv(v, 1), v.props.chan.chinh, /Chờ GVCN Cũ xác nhận/.test(chu(v.props.children))], [[], undefined, true], 'người chỉ đọc, một HV: không cột dấu');
       may.cl = phieu([]); assert(/Không có HV cần bàn giao/.test(chu((await moCl()()).props.children)), 'rỗng');
     });
 
     await checkAsync('77c-5 · web, chuyển lớp: HV không nhảy nhóm lúc đang gõ; rời ô thì sang nhóm giữa, vẫn đang mở, có Đã lưu và Hoàn tác tại ô; Hoàn tác trả chữ cũ', async () => {
       may.cl = phieu([hv(1), hv(2, { nhanXetChung: NX })]); const ve = moCl(); let v = await ve();
-      hang(v)[0].props.onGo(1, true); oNx(v).props.onChange({ target: { value: NX } }); v = await ve();
-      bang([thu3(v), chu(v.props.chan.chinh)], [[[1, 'thieu'], [2, 'cho']], 'Xác nhận 2 HV'], 'đang gõ: chỗ đứng giữ, số ở nút đổi ngay');
-      oNx(v).props.onBlur(); hang(v)[0].props.onGo(1, false); await nghi(); v = await ve();
+      oNx(v).props.onChange({ target: { value: NX } }); v = await ve();
+      bang([thu3(v), chu(v.props.chan.chinh)], [[[1, 'cho'], [2, 'cho']], 'Xác nhận 2 HV'], 'đang gõ: chỗ đứng giữ, số ở nút đổi ngay');
+      oNx(v).props.onBlur(); await nghi(); v = await ve();
       bang([thu3(v), hang(v)[0].props.mo, S.gui], [[[1, 'cho'], [2, 'cho']], true, [{ m: 'PUT', u: '/lenh-chuyen/1/nhan-xet-nhap', b: { nhanXetChung: NX, vuaLuu: '' } }]], 'rời ô');
       S.gui.length = 0; lui(v)[0].props.onLui(); await nghi(); v = await ve();
       bang([S.gui, oNx(v).props.value, thu3(v)[0], lui(v).length], [[{ m: 'PUT', u: '/lenh-chuyen/1/nhan-xet-nhap', b: { nhanXetChung: '', vuaLuu: NX } }], '', [1, 'thieu'], 0], 'Hoàn tác');
@@ -118,7 +120,7 @@ export async function runPrDot77cTests({ check, checkAsync, assert, conn, P, TOD
       may.cl = phieu([hv(1), hv(2, { nhanXetChung: NX }), hv(3)]); const ve = moCl(); let v = await ve();
       const t0 = tab(); oNx(v).props.onKeyDown({ ...t0.e, shiftKey: true }); bang(t0.chan(), false, 'Shift+Tab');
       oNx(v).props.onChange({ target: { value: NX } }); v = await ve(); const t1 = tab(); oNx(v).props.onKeyDown(t1.e); await nghi(); v = await ve();
-      bang([t1.chan(), S.gui.length, hang(v).filter((h) => h.props.mo).map((h) => h.props.id), lui(hang(v).find((h) => h.props.id === 1)!).length + timPt(hang(v).find((h) => h.props.id === 1)!.props.vua, (y) => typeof y.props.onLui === 'function').length > 0], [true, 1, [3], true], 'sang HV thiếu kế');
+      bang([t1.chan(), S.gui.length, hang(v).filter((h) => h.props.mo).map((h) => h.props.id), chu(hang(v).find((h) => h.props.id === 1)!.props.vua)], [true, 1, [3], 'Hoàn tác'], 'sang HV thiếu kế');
       oNx(v).props.onChange({ target: { value: NX } }); v = await ve(); oNx(v).props.onKeyDown(tab().e); await nghi(); v = await ve();
       bang([S.gui.length, hang(v).filter((h) => h.props.mo).map((h) => h.props.id), chu(v.props.chan.chinh)], [2, [3], 'Xác nhận 3 HV'], 'HV cuối: tới nút chính');
     });
@@ -210,20 +212,21 @@ export async function runPrDot77cTests({ check, checkAsync, assert, conn, P, TOD
     });
 
     await checkAsync('77c-15 · web, mất mạng: HV vừa rời ghi "Không lưu được", không "Đủ nhận xét" hay "Đã lưu"; mở lại HV còn câu báo lỗi; lưu được thì hết', async () => {
-      const tt = (v: any, id: number) => { const h = hang(v).find((x) => x.props.id === id)!; return [chu(h.props.tt), chu(h.props.vua)]; };
+      const tt = (v: any, id: number) => { const h = hang(v).find((x) => x.props.id === id)!; return [h.props.dau ? dauHv(v, id).at(-1) : chu(h.props.tt), chu(h.props.vua)]; };
       may.cl = phieu([hv(1), hv(2)]); let ve = moCl(), v = await ve(); const viet = async (x: string) => { oNx(v).props.onChange({ target: { value: x } }); v = await ve(); };
       await viet(NX); oNx(v).props.onBlur(); await nghi(); v = await ve(); S.loi = (m: string) => m === 'PUT'; await viet(`${NX} Thêm.`); oNx(v).props.onKeyDown(tab().e); await nghi(); v = await ve();
-      bang([tt(v, 1), hang(v).find((h) => h.props.mo)!.props.id], [['Không lưu được', ''], 2], 'chuyển lớp'); hang(v).find((h) => h.props.id === 1)!.props.onMo(); v = await ve(); assert(/Không lưu được/.test(chu(hang(v).find((h) => h.props.id === 1)!.props.children)), 'mở lại mất câu báo');
-      S.loi = () => false; oNx(v).props.onBlur(); await nghi(); v = await ve(); bang(tt(v, 1)[0], 'Đủ nhận xét', 'lưu lại được');
+      bang([tt(v, 1), hang(v).find((h) => h.props.mo)!.props.id], [['loi', ''], 2], 'chuyển lớp'); hang(v).find((h) => h.props.id === 1)!.props.onMo(); v = await ve(); assert(/Không lưu được/.test(chu(hang(v).find((h) => h.props.id === 1)!.props.children)), 'mở lại mất câu báo');
+      S.loi = () => false; oNx(v).props.onBlur(); await nghi(); v = await ve(); bang(tt(v, 1)[0], 'co', 'lưu lại được');
       may.gv = phieuGv([emGv(1, null), emGv(2, null)]); ve = moGv(); v = await ve(); await oGv(v, '1|listening').onLuu('b'); v = await ve(); S.loi = (m: string) => m === 'PUT'; oGv(v, '1|listening').hang.chuaLuu.set('1|listening', 'c'); await oGv(v, '1|listening').onLuu('c').catch(() => {}); v = await ve(); hang(v).find((h) => h.props.id === 2)!.props.onMo(); v = await ve();
       bang(tt(v, 1), ['Không lưu được', ''], 'đổi GV');
     });
 
-    await checkAsync('77c-16 · web, chuyển lớp: HV người xem không xác nhận được, và phần của GVCN cũ, đứng riêng dưới "Chờ {tên} xác nhận"; số nhóm của bạn khớp nút và "Còn n HV thiếu"', async () => {
+    await checkAsync('77c-16 · web, chuyển lớp: HV người xem không xác nhận được, và phần của GVCN cũ, không tính vào phần của bạn, mở ra ghi "Chờ {tên} xác nhận"; số của bạn khớp nút và "Còn n HV thiếu"', async () => {
       may.cl = phieu([hv(1), hv(2, { xacNhanDuoc: false, choTen: 'GVCN Mới' }), hv(3, { nhanXetChung: NX }), hv(4, { nhanXetChung: NX, xacNhanDuoc: false, choTen: 'GVCN Mới' })]); let v = await moCl()();
-      bang([nhom(v), chu(v.props.chan.trai), chu(v.props.chan.chinh), chu(hang(v).find((h) => h.props.id === 2)!.props.tt)], [[['thieu', 'Thiếu nhận xét', 1], ['cho', 'Chờ bạn xác nhận', 1], ['khac', 'Chờ GVCN Mới xác nhận', 2]], 'Còn 1 HV thiếu', 'Xác nhận 1 HV', 'Thiếu nhận xét'], 'GVCN cũ xem');
+      bang([thu3(v), chu(v.props.chan.trai), chu(v.props.chan.chinh), dauHv(v, 2), dauHv(v, 1)], [[[1, 'thieu'], [3, 'cho'], [2, 'khac'], [4, 'khac']], 'Còn 1 HV thiếu', 'Xác nhận 1 HV', ['cho'], ['toi']], 'GVCN cũ xem');
       may.cl = phieu([hv(1, { cuaGvcnCu: true, choTen: 'GVCN Cũ' }), hv(2, { nhanXetChung: NX, cuaGvcnCu: true, choTen: 'GVCN Cũ' }), hv(3, { nhanXetChung: NX })]); v = await moCl()();
-      bang([nhom(v), hang(v).some((h) => h.props.mo), chu(v.props.chan.chinh), v.props.chan.trai], [[['cho', 'Chờ bạn xác nhận', 1], ['khac', 'Chờ GVCN Cũ xác nhận', 2]], false, 'Xác nhận 1 HV', undefined], 'GVCN mới xem');
+      bang([thu3(v), hang(v).some((h) => h.props.mo), chu(v.props.chan.chinh), v.props.chan.trai], [[[3, 'cho'], [1, 'khac'], [2, 'khac']], false, 'Xác nhận 1 HV', undefined], 'GVCN mới xem');
+      hang(v).find((h) => h.props.id === 2)!.props.onMo(); assert(!/undefined/.test(chu(v.props.chan.chinh)), 'mở HV của người khác');
     });
 
     check('77c-17 · tên người còn nợ xác nhận của từng HV cùng nguồn với việc Bàn giao: GVCN cũ giữ phiếu (đổi GVCN sau khi ra quyết định), hoặc người được giao tay; đã xác nhận thì trống', thu(() => {

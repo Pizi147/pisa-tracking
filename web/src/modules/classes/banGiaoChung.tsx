@@ -88,35 +88,44 @@ export const LuuBg = ({ onLui }: { onLui?: (() => void) | null }) => (
   <span className="nx-luu" role="status"><span className="text-ok">{t('✓ Đã lưu')}</span>{onLui && <button type="button" className="link-nho" onClick={onLui}>{t('Hoàn tác')}</button>}</span>
 );
 
-/** Một HV một hàng, bấm tên thì mở phiếu ngay dưới. `mot` = phiếu một HV: luôn mở, không nút. `onBo` (N540 ③): ✕ bỏ bàn giao của HV. */
-export function HangHvBanGiao({ id, ten, ngaySinh, phu, tt, nhom, vua, mo, mot, onMo, onBo, khoaBo, chon, onGo, children }: {
-  id: number; ten: string; ngaySinh?: string | null; phu?: ReactNode; tt?: ReactNode; nhom: NhomBg; /** Vừa lưu ở HV này, đã sang HV khác. */ vua?: ReactNode; mo: boolean; mot: boolean; onMo: () => void; onBo?: () => void; khoaBo?: boolean; /** N577: ô chọn HV ({@link OChonBg}). */ chon?: ReactNode;
-  onGo: (id: number, dangGo: boolean) => void; children: ReactNode;
+/** Một HV một hàng, bấm tên thì mở phiếu ngay dưới. `mot` = phiếu một HV: luôn mở, không nút. */
+export function HangHvBanGiao({ id, ten, ngaySinh, tt, dau, nhom, vua, mo, mot, onMo, chon, onGo, children }: {
+  id: number; ten: string; ngaySinh?: string | null; tt?: ReactNode; /** Đợt 89: dấu từng môn thẳng cột ({@link DauO}), thay `tt`; `vua` đứng chỗ ngày sinh. */ dau?: ReactNode; nhom: NhomBg; /** Vừa lưu ở HV này, đã sang HV khác. */ vua?: ReactNode; mo: boolean; mot: boolean; onMo: () => void; /** N577: ô chọn HV ({@link OChonBg}). */ chon?: ReactNode;
+  onGo?: (id: number, dangGo: boolean) => void; children: ReactNode;
 }) {
-  const tenEl = <><b className="ten-hv">{ten}</b>{ngaySinh && <span className="ns" title={t('Ngày sinh')}>{ngayNgan(ngaySinh)}</span>}{phu && <span className="bg-hv-phu">{phu}</span>}</>;
+  const tenEl = <><b className="ten-hv">{ten}</b>{ngaySinh && !(dau && !mo && vua) && <span className="ns" title={t('Ngày sinh')}>{ngayNgan(ngaySinh)}</span>}</>;
   const laO = (x: EventTarget | null) => (x as HTMLElement | null)?.tagName === 'TEXTAREA';
   return (
-    <section className="bg-hv" data-nhom={nhom} aria-label={ten} onFocus={(e) => { if (laO(e.target)) onGo(id, true); }}
-      onBlur={(e) => { if (laO(e.target) && !(laO(e.relatedTarget) && e.currentTarget.contains(e.relatedTarget as Node))) onGo(id, false); }}>
+    <section className={`bg-hv${dau ? ' co-dau' : ''}`} data-nhom={nhom} aria-label={ten} onFocus={(e) => { if (laO(e.target)) onGo?.(id, true); }}
+      onBlur={(e) => { if (laO(e.target) && !(laO(e.relatedTarget) && e.currentTarget.contains(e.relatedTarget as Node))) onGo?.(id, false); }}>
       <div className="bg-hv-dau">
         {chon}
         {mot ? <span id={idHvBg(id)} tabIndex={-1} className="bg-hv-ten">{tenEl}</span>
           : <button type="button" id={idHvBg(id)} className="bg-hv-ten" aria-expanded={mo} onClick={onMo}><MuiChev noi mo={mo} />{tenEl}</button>}
-        <span className="bg-hv-tt">{!mo && vua}{tt}</span>
-        {onBo && <button type="button" className="btn btn-sm btn-ghost bg-hv-bo" disabled={khoaBo} title={t('Bỏ bàn giao')} aria-label={t('Bỏ bàn giao {ten}', { ten })} onClick={onBo}>✕</button>}
+        {dau ? <>{!mo && vua}<span className="ds-d">{dau}</span></> : <span className="bg-hv-tt">{!mo && vua}{tt}</span>}
       </div>
       {mo && <div className="bg-hv-than">{children}</div>}
     </section>
   );
 }
 
+/**
+ * Đợt 89 (mẫu `thiet-ke/v81/ban-giao.html`): một ô dấu của HV. `co` ✓ đã viết · `toi` vòng vàng, người xem chưa viết · `cho` vòng xám, người khác chưa viết · `cung` "–" cùng GV ở lớp mới ·
+ * `loi` chưa lưu được · `trong` HV không có môn này. Bấm thì mở đúng ô đó; không nằm trong chuỗi Tab (ô chữ Tab thẳng sang nhau), vẫn có tên đọc được.
+ */
+export type KieuDau = 'co' | 'toi' | 'cho' | 'cung' | 'loi' | 'trong';
+export const DauO = ({ k, ten, mon, noi, onDen }: { k: KieuDau; ten: string; mon: string; noi: string; onDen: () => void }) => (k === 'trong' ? <span className="d" />
+  : <button type="button" tabIndex={-1} className="d" data-k={k} title={`${mon} · ${noi}`} aria-label={t('{mon} của {ten}: {noi}', { mon, ten, noi })} onClick={onDen}>{k === 'co' ? TICK : k === 'cung' ? '–' : k === 'loi' ? '!' : <i />}</button>);
+/** HV đã xác nhận: ✓ tròn ở chỗ ô chọn. */
+export const DaXnBg = ({ chu }: { chu: string }) => <span className="bg-hv-chon da" role="img" aria-label={chu} title={chu}><i>{TICK}</i></span>;
+
 /** Một phần của phiếu HV: tiêu đề + các trường. */
 export const KhoiBg = ({ ten, phu, an, children }: { ten: string; phu?: ReactNode; /** Tên chỉ cho trình đọc màn hình. */ an?: boolean; children: ReactNode }) => (
   <section className="bg-kh" aria-label={ten}>{!an && <h4>{ten}{phu && <span>{phu}</span>}</h4>}<dl>{children}</dl></section>
 );
 /** Một trường: nhãn nhạt · nội dung đậm · (ai viết, ngày). */
-export const TruongBg = ({ nhan, ai, bo, children }: { nhan: string; ai?: ReactNode; /** Môn đã bỏ khỏi bàn giao. */ bo?: boolean; children: ReactNode }) => (
-  <div className={`bg-tr${ai ? ' co-ai' : ''}${bo ? ' bo' : ''}`}><dt>{nhan}</dt><dd>{children}</dd>{ai && <dd className="bg-ai">{ai}</dd>}</div>
+export const TruongBg = ({ nhan, ai, bo, o, children }: { nhan: string; ai?: ReactNode; /** Ô mà dấu ở hàng HV mở tới ({@link denOBg}). */ o?: string; /** Môn đã bỏ khỏi bàn giao. */ bo?: boolean; children: ReactNode }) => (
+  <div className={`bg-tr${ai ? ' co-ai' : ''}${bo ? ' bo' : ''}`} data-o={o}><dt>{nhan}</dt><dd>{children}</dd>{ai && <dd className="bg-ai">{ai}</dd>}</div>
 );
 const hoaDau = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Kết quả khoá: hệ thống tự điền, chỉ đọc. Lượt test đứng ở nhãn ("Final Test | Chờ điểm"); Việc dở và Case chỉ hiện khi có (`luonCase`: phiếu Đổi GV luôn nói). */
@@ -163,8 +172,15 @@ export const denHvBg = (id: number) => requestAnimationFrame(() => {
   /* Ô Nhận xét trước, rồi ô môn còn trống. */
   const trong = [...(hang?.querySelectorAll('textarea') ?? [])].filter((x) => !x.readOnly && !x.disabled && !x.value.trim()), o = trong.find((x) => x.dataset.nx !== undefined) ?? trong[0];
   (o ?? dau)?.focus({ preventScroll: true });
-  (hang?.previousElementSibling ?? hang)?.scrollIntoView({ block: 'start' });   // thấy cả HV vừa ghi ("✓ Đã lưu")
+  const truoc = hang?.previousElementSibling;   // thấy cả HV vừa ghi ("✓ Đã lưu"); đầu khối lớp mới thì ghim sẵn, cuộn thẳng tới HV
+  (truoc && !truoc.closest('.bn-lop > .bn-dau') ? truoc : hang)?.scrollIntoView({ block: 'start' });
   o?.scrollIntoView({ block: 'nearest' });
+});
+/** Bấm một dấu ở hàng HV: tới đúng ô đó (`o` = mã môn, hoặc 'nx'); chỉ đọc thì cuộn tới chữ. */
+export const denOBg = (id: number, o: string) => requestAnimationFrame(() => {
+  const dau = document.getElementById(idHvBg(id)), cho = dau?.closest('.bg-hv')?.querySelector(`[data-o~="${o}"]`);
+  (cho?.querySelector('textarea') ?? dau)?.focus({ preventScroll: true });
+  cho?.scrollIntoView({ block: 'nearest' });
 });
 
 /** Nút chính ở chân phiếu: Tab ở ô Nhận xét của HV cuối thì tới đây. */

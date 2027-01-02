@@ -39,4 +39,9 @@ export const EN_DOT55C = {
   'Người được giao': 'The assignee',
   '{ai} báo PH các vi phạm của HV. Chỉ nhắc nhở, không report.': '{ai} tells the parents about the incidents. Reminder only, no report.',
   '{ai} báo PH các vi phạm mới thêm của HV. Chỉ nhắc nhở, không report.': '{ai} tells the parents about the newly added incidents. Reminder only, no report.',
+  /* Đợt 89: dấu từng môn ở panel Bàn giao */
+  'đã viết': 'written',
+  'bạn chưa viết': 'you have not written this',
+  '{mon} của {ten}: {noi}': '{mon}, {ten}: {noi}',
+  '{ten} xác nhận · {ngay}': 'Confirmed by {ten} · {ngay}',
 } satisfies Record<string, Dich>;

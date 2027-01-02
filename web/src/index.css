@@ -1226,7 +1226,6 @@
   .bg-hv-ten > b { font-weight: 700; }
   .bg-hv[data-nhom=xong] .bg-hv-ten > b { font-weight: 500; color: var(--text-dim); }
   .bg-hv-ten > .ns { flex: none; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-faint); }
-  .bg-hv-phu { font-size: 14px; font-variant-numeric: tabular-nums; color: var(--text-dim); }
   .bg-hv-tt { display: inline-flex; flex: none; align-items: center; gap: 5px; margin-left: auto; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text-dim); }
   .bg-hv-tt > .nx-luu { margin-right: 8px; }
   .bg-hv-tt .muc { display: inline-flex; align-items: center; } .bg-hv-tt .muc + .muc::before { content: '·'; margin-right: 5px; }
@@ -1234,8 +1233,27 @@
   .bg-hv-tt .du > svg { flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .bg-hv-tt .can, .bg-ai .can { font-weight: 600; color: rgb(var(--soon-rgb)); }
   .bg-hv-tt .nhan { font-size: 13px; } .bg-hv-tt .nhan > b { font-weight: 500; }
-  .bg-hv-bo { min-width: 32px; margin-left: -6px; margin-right: -9px; justify-content: center; padding-inline: 0; color: var(--text-faint); }
-  .bg-hv-bo:hover { color: var(--text); }
+  /* Đợt 89 (mẫu `thiet-ke/v81/ban-giao.html`): một khối mỗi lớp mới, dấu từng môn thẳng cột; hàng cột và đầu khối ghim khi cuộn. */
+  .bn-cot, .ds-d { --cot-bg: repeat(var(--mon), 40px) 76px; display: grid; }
+  .bn-cot { position: sticky; top: 0; z-index: 3; grid-template-columns: minmax(0, 1fr) var(--cot-bg); align-items: center; min-height: 32px; padding: 0 12px; background: var(--surface); box-shadow: 0 -16px 0 var(--surface); font-size: 13px; font-weight: 600; text-align: center; color: var(--text-dim); }
+  .bn-cot > :first-child { padding-left: 66px; text-align: left; }
+  .bn-lop + .bn-lop { margin-top: 14px; }
+  .bn-cot ~ .bn-lop > .bn-dau { position: sticky; top: 32px; z-index: 2; }
+  .bn-cot ~ .bn-lop > .bg-hv { scroll-margin-top: 72px; } .bn-cot ~ .bn-lop [data-o] { scroll-margin: 128px 0 16px; }
+  .bn-cot ~ .bn-lop > .bg-hv > .bg-hv-dau:has(+ .bg-hv-than) { position: sticky; top: 72px; z-index: 1; background: var(--surface); }   /* đang viết luôn thấy tên HV */
+  .bn-dau > .tuan { font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-dim); }
+  .bn-dau > .so { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: rgb(var(--phu-rgb) / .14); font-size: 13px; }
+  .bg-hv.co-dau > .bg-hv-dau, .bg-hv.co-dau[data-nhom=xong] > .bg-hv-dau { gap: 0; min-height: 48px; }
+  .co-dau .bg-hv-chon { margin: 0 4px 0 -8px; }
+  .bg-hv-chon.da > i { display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid rgb(var(--ok-rgb) / .6); border-radius: 50%; background: rgb(var(--ok-rgb) / .14); color: rgb(var(--ok-rgb)); } .bg-hv-chon.da svg { width: 12px; height: 12px; }
+  .co-dau > .bg-hv-dau > .bg-hv-ten { flex: 1; } .co-dau > .bg-hv-dau .ten-hv { flex: 1; min-width: 0; } .co-dau > .bg-hv-dau .ns, .co-dau .lui { flex: none; width: 66px; text-align: right; white-space: nowrap; }
+  .ds-d { grid-template-columns: var(--cot-bg); flex: none; align-self: stretch; }
+  .ds-d > .d { display: grid; place-items: center; min-height: 44px; padding: 0; border: 0; border-radius: 6px; background: none; font-size: 14px; color: var(--text-faint); } .ds-d > button.d { cursor: pointer; } .ds-d > button.d:hover { background: rgb(var(--phu-rgb) / .1); } .ds-d > .d:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .ds-d > .d[data-k=co] { color: rgb(var(--ok-rgb)); } .ds-d > .d[data-k=loi] { font-weight: 700; color: rgb(var(--late-rgb)); }
+  .ds-d svg, .bg-hv-chon.da svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .ds-d svg { width: 16px; height: 16px; }
+  .ds-d > .d[data-k=toi] > i { width: 13px; height: 13px; border: 2px solid rgb(var(--soon-rgb)); border-radius: 50%; }
+  .ds-d > .d[data-k=cho] > i { width: 11px; height: 11px; border: 1.5px solid var(--text-faint); border-radius: 50%; opacity: .75; }
+  .bg-cuoi { display: flex; align-items: center; gap: 12px; margin: 8px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--text-dim); } .bg-cuoi > .btn { margin-left: auto; color: var(--text-dim); }
   /* Trong mỗi HV: nhãn nhạt | nội dung đậm | ai viết. */
   .bg-hv-than { margin: 0 0 14px; padding: 0 16px; border-radius: 12px; background: var(--tang-con); }
   .bg-hv-than > .cs-dong { margin: 0; padding-top: 14px; }

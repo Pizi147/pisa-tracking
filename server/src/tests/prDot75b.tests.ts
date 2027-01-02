@@ -313,7 +313,7 @@ export async function runPrDot75bTests(t: YThucTestKit) {
     const moCl = (tiep = false) => web!.mo((m) => than(m.BanGiaoPanel({ classId: 7, onClose() {}, onDone() { di.push('xong'); }, ...(tiep ? { onTiep() { di.push('tiep'); } } : {}) })));
     const moGv = (tiep = false) => web!.mo((m) => than(m.BanGiaoGvPanel({ id: 5, onClose() {}, onDone() { di.push('xong'); }, ...(tiep ? { onTiep() { di.push('tiep'); } } : {}) })));
 
-    await checkAsync('75b-12 · web, chuyển lớp: nút ghi đúng số HV đủ nhận xét, bỏ chọn thì bớt và không gửi HV đó; ít hơn 2 HV thì nút như cũ', async () => {
+    await checkAsync('75b-12 · web, chuyển lớp: nút ghi đúng số HV đủ nhận xét, bỏ chọn thì bớt và không gửi HV đó; ít hơn 2 HV thì vẫn có ô chọn (Đợt 89)', async () => {
       may.cl = cl([em(1), em(2), em(3), em(4, { nhanXetChung: 'ngắn' })]); may.traLoi = { xacNhan: [1, 3], thieu: 0, daXong: 0, luc: 'L' };
       const ve = moCl(); let v = await ve();
       assert(nut(v, /^Xác nhận 3 HV$/), `nút 3 HV: ${chu(v.props.chan?.chinh)}`); bang(hang(v).map((h: any) => tich(h.props.chon).length), [0, 1, 1, 1], 'ô chọn: HV thiếu (nhóm đầu, Đợt 77c) không có ô');
@@ -322,7 +322,7 @@ export async function runPrDot75bTests(t: YThucTestKit) {
       bang(S.gui, [{ m: 'POST', u: '/classes/7/ban-giao/xac-nhan', b: { ids: [1, 3] } }], 'gửi');
       assert(/Đã xác nhận 2 HV/.test(JSON.stringify(S.toast)) && /còn 1 HV thiếu nhận xét/.test(JSON.stringify(S.toast)), `câu báo: ${JSON.stringify(S.toast)}`);
       may.cl = cl([em(1), em(4, { nhanXetChung: null })]); v = await moCl()();
-      assert(nut(v, /^Xác nhận 1 HV$/) && !tich(v).length, 'một HV: không ô chọn');
+      assert(nut(v, /^Xác nhận 1 HV$/) && hang(v).flatMap((h: any) => tich(h.props.chon)).length === 1, 'một HV đủ: một ô chọn');
     });
 
     await checkAsync('75b-13 · web, chuyển lớp: chữ đang gõ lưu xong mới xác nhận; HV lưu lỗi ở lại, không gửi', async () => {
@@ -341,7 +341,7 @@ export async function runPrDot75bTests(t: YThucTestKit) {
 
     await checkAsync('75b-13b · web, chuyển lớp: phiếu còn nhóm chờ, mở HV đã xác nhận thì vẫn có Mở lại, sửa chữ thì có Lưu', async () => {
       may.cl = cl([em(1), em(2), em(3, { xacNhan: { boi: 'A', luc: NOW, thay: false }, suaDuoc: true })]);
-      const ve = moCl(); timPt(await ve(), (y) => typeof y.props.onGap === 'function')[0].props.onGap();   // nhóm Đã xác nhận gập sẵn
+      const ve = moCl();
       hang(await ve()).find((h: any) => h.props.id === 3).props.onMo(); let v = await ve();
       assert(nut(v, /^Mở lại$/) && nut(v, /^Xác nhận 2 HV$/), 'Mở lại cạnh nút nhóm');
       timPt(v, (y) => y.type === 'textarea')[0].props.onChange({ target: { value: `${NX} Sửa.` } }); v = await ve();
