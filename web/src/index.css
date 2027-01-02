@@ -897,9 +897,10 @@
   .vp4-cho { grid-template-columns: 210px minmax(0, 1.4fr) minmax(0, 1fr) 96px; align-items: center; min-height: 52px; padding-block: 6px; font-size: 15px; line-height: 20px; }
   .vp4-cho[data-mot] { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 96px 160px; }
   .vp4-bac { grid-template-columns: 230px repeat(4, minmax(0, 1fr)); align-items: center; min-height: 44px; padding-block: 4px; font-size: 14px; }
-  .vp4-ls { grid-template-columns: 72px 136px minmax(0, 1fr) 88px 192px; align-items: center; min-height: 42px; padding-block: 6px; font-size: 14px; line-height: 20px; color: var(--text-dim); }
-  .vp4-ls[data-nut] { grid-template-columns: 72px 136px minmax(0, 1fr) 88px 192px 92px; }
-  .vp4-ls[data-mot] { grid-template-columns: 72px minmax(0, 1fr) 88px 192px; }  .vp4-ls[data-mot][data-nut] { grid-template-columns: 72px minmax(0, 1fr) 88px 192px 92px; }
+  .vp4-ls { grid-template-columns: 72px minmax(0, 1fr) 88px 192px; align-items: center; min-height: 42px; padding-block: 6px; font-size: 14px; line-height: 20px; color: var(--text-dim); }
+  .vp4-ls[data-nut] { grid-template-columns: 72px minmax(0, 1fr) 88px 192px 92px; }
+  .vp4-nhom { padding-block: 12px; border-top: 1px solid var(--line); }  .vp4-nhom .vp4-ls { border-top: 0; }  .vp4-nhom > .xem-them { margin-left: 98px; }
+  .vp4-nhom-dau { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 30px; padding-inline: 16px; font-size: 15px; font-weight: 700; color: var(--text); }
   .vp4-dauc { align-items: center; min-height: 34px; padding-block: 6px; font-size: 13px; font-weight: 600; line-height: 18px; color: var(--text-dim); }  .vp4-dauc i { display: inline-block; width: 82px; font-style: normal; }
   .vp4-tang [data-bam] { cursor: pointer; }  .vp4-tang [data-bam]:hover { background: var(--accent-soft); }  .vp4-tang [data-chon] { box-shadow: inset 3px 0 0 var(--accent); }
   .vp4-hv { display: grid; align-content: start; justify-items: start; gap: 4px; min-width: 0; font-weight: 600; }  .vp4-can .vp4-hv > .ten-hv { font-size: 16px; }

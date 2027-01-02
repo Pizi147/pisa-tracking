@@ -1,17 +1,19 @@
-import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import { VIOLATION_CATEGORIES, laMonRieng, tenMonNgan, VIOLATION_CATEGORY_LABEL, bacDu, buocNgan, conXuLyDuoc, khongTangBac, mucHan, ngayNgan, ngayTheoGioVN, nutLichSu, type ViolationCategory } from '@shared/domain/index.ts';
+import { useCallback, useEffect, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { VIOLATION_CATEGORIES, laMonRieng, tenMonNgan, VIOLATION_CATEGORY_LABEL, bacDu, buocNgan, conXuLyDuoc, khongTangBac, laDongLs, mucHan, ngayNgan, ngayTheoGioVN, nutLichSu, type ViolationCategory } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { api } from '../../lib/api.ts';
 import { gioNayCua } from '../../lib/dongHo.ts';
+import { useApi } from '../../lib/useApi.ts';
 import { BadgeDuKien, BacVp } from '../../ui/BadgeDuKien.tsx';
 import { MuiChev, MuiTenMo } from '../../ui/HangNhom.tsx';
 import { BadgeMo, DauQuaHan, GioHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 import { useToast } from '../../ui/Toast.tsx';
+import { LoiTaiNho, Skeleton } from '../../ui/ui.tsx';
 import { OTvvTaiDong } from '../congViec/OGanTvv.tsx';
 import { NhanDeXuat } from './DongViPham.tsx';
 import { BuocGon, DaThuHoi, KEP, KetQuaHopDong, NutKhoiPhucLan, NutKhoiPhucRut, nhanLanCho, tuNut } from './DongYt31.tsx';
 import { TuyenTaiHs } from './DongTuyenHs.tsx';
-import { lamMoiYThucCua, type DongThoiGianYt, type TomTuyen, type YThucHocVien } from './kieu.ts';
+import { duongYThucHv, lamMoiYThucCua, type DongThoiGianYt, type TomTuyen, type YThucHocVien } from './kieu.ts';
 import { NutXemThem } from '../../ui/PhanTrang.tsx';
 
 /*
@@ -191,8 +193,9 @@ const coNut = (x: DongThoiGianYt, canManage: boolean) => (x.loai === 'xu-ly' ? !
 
 type DaXoa = NonNullable<YThucHocVien['daXoa']>[number];
 type DsLsProps = {
-  dong: DongThoiGianYt[]; tra: ReadonlyMap<number, VpDongTg>; tenHv?: (sid: number) => string; canManage: boolean; nut: (x: DongThoiGianYt) => ReactNode;
+  dong: DongThoiGianYt[]; tra: ReadonlyMap<number, VpDongTg>; canManage: boolean; nut: (x: DongThoiGianYt) => ReactNode;
   dangMo: number | null; onMoVp: MoVp; onMoXl: (id: number) => void; /** N406 ②: vi phạm đã xoá (Hồ sơ HV), đứng đúng ngày, không tính vào số. */ daXoa?: DaXoa[]; nutXoa?: (x: DaXoa) => ReactNode;
+  /** Có (N641): một nhóm HV của lớp. Hàng tên cột và "Xem thêm" do tầng vẽ; cột nút theo cả tầng để mọi nhóm thẳng cột. */ cotNut?: boolean;
 };
 /** "Thiếu bài tập ×3": gộp theo tên. */
 const gopTen = (ds: readonly string[]) => [...ds.map(dichDu).reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>())].map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)).join(', ');
@@ -200,14 +203,14 @@ const phu = (...ds: (string | null | undefined | false)[]) => { const x = ds.fil
 const daBaoPh = (b: { trangThai: string; ngay: string | null } | null | undefined) => (b?.trangThai === 'xong' && b.ngay ? t('Đã báo PH {ngay}', { ngay: ngayNgan(b.ngay) }) : b?.trangThai === 'mo' ? t('chưa báo PH') : null);
 
 const TRANG = 10;
-/** Các dòng Lịch sử: 10 dòng rồi "Xem thêm n". Dòng lớp / lộ trình cũ mờ, ghi mã lớp dưới ngày. */
-export function DsLichSu({ dong, tra, tenHv, canManage, nut, dangMo, onMoVp, onMoXl, daXoa = [], nutXoa }: DsLsProps) {
+const DauLs = ({ nut }: { nut: boolean }) => <li aria-hidden className="vp4-ls vp4-dauc" data-nut={nut || undefined}><span>{t('Ngày')}</span><span>{t('Vi phạm')}</span><span>{t('Người ghi')}</span><span>{t('Kết quả')}</span>{nut && <span />}</li>;
+/** Các dòng Lịch sử của một HV: 10 dòng rồi "Xem thêm n". Dòng lớp / lộ trình cũ mờ, ghi mã lớp dưới ngày. */
+export function DsLichSu({ dong, tra, canManage, nut, dangMo, onMoVp, onMoXl, daXoa = [], nutXoa, cotNut }: DsLsProps) {
   const [het, setHet] = useState(false);
-  const cot = { 'data-mot': !tenHv || undefined, 'data-nut': (daXoa.length > 0 || dong.some((x) => coNut(x, canManage))) || undefined };
+  const cot = { 'data-nut': (cotNut ?? (daXoa.length > 0 || dong.some((x) => coNut(x, canManage)))) || undefined };
   const veVp = (x: VpDongTg) => (
     <li key={`v${x.id}`} className="vp4-ls" {...cot} data-cu={x.trongChuoi === false || undefined} data-bam="" onClick={bamTen}>
       <span className="vp4-ngay">{ngayNgan(x.ngay)}{x.trongChuoi === false && <small>{x.lopCu || t('Lớp cũ')}</small>}</span>
-      {tenHv && <span className="ten-hv">{tenHv(x.studentId)}</span>}
       <span className="vp4-cach"><span className={x.rutLuc ? 'line-through' : undefined}><NutVp x={x} dangMo={dangMo} onMo={onMoVp}><TenVpDu x={x} /></NutVp></span>{phu(monCua(x), x.khongXuLy && t('Lý do: {lyDo}', { lyDo: x.khongXuLy.lyDo }), daBaoPh(x.nhacPh))}</span>
       <TenGon ten={x.nguoiGhi} />
       <span className="vp4-cach">{x.rutLuc ? t('Đã rút · GV không phản hồi') : x.khongXuLy ? t('Không xử lý') : x.chiNhac ? t('Nhắc nhở') : x.trangThai === 'moi' ? t('Chờ xử lý') : t('Đã ghi nhận')}
@@ -221,8 +224,7 @@ export function DsLichSu({ dong, tra, tenHv, canManage, nut, dangMo, onMoVp, onM
     return (
       <li key={`x${x.id}`} className="vp4-ls" {...cot} data-cu={x.trongChuoi === false || undefined} data-bam="" onClick={bamTen}>
         <span className="vp4-ngay">{ngayNgan(x.ngay)}{khacNgay && <small>{t('Xử lý')}</small>}{x.trongChuoi === false && <small>{vp.find((v) => v.lopCu)?.lopCu || t('Lớp cũ')}</small>}</span>
-        {tenHv && <span className="ten-hv">{tenHv(x.studentId)}</span>}
-        <span className="vp4-cach"><button type="button" className="tai-cho vp4-ten" data-vp={x.viPhamIds.join(' ')} title={t('Xem lần xử lý')} onClick={() => onMoXl(x.id)}>
+          <span className="vp4-cach"><button type="button" className="tai-cho vp4-ten" data-vp={x.viPhamIds.join(' ')} title={t('Xem lần xử lý')} onClick={() => onMoXl(x.id)}>
           {vp.length === 1 ? <TenVpDu x={vp[0]} /> : gopTen(vp.length ? vp.map((v) => v.nhom || v.viPham) : x.tenViPham) || t('{n} vi phạm', { n: x.soViPham })}</button>
           {khacNgay && <small>{t('Vi phạm {ngay}', { ngay: ngayVp.map(ngayNgan).join(', ') })}</small>}{phu(daBaoPh(x.baoPh), !!x.soTep && t('{soTep} tệp', { soTep: x.soTep }))}
           {x.baoPh?.lan?.noiDung && <small>{t('Kết quả: {x}', { x: x.baoPh.lan.noiDung })}</small>}{x.ketQuaHop && <small><KetQuaHopDong kq={x.ketQuaHop} /></small>}</span>
@@ -244,27 +246,74 @@ export function DsLichSu({ dong, tra, tenHv, canManage, nut, dangMo, onMoVp, onM
   /* Thứ tự máy chủ (mới nhất trước) giữ nguyên; vi phạm đã xoá chen đúng ngày. */
   const ds = [...dong.map((x) => ({ ngay: x.ngay, ve: () => (x.loai === 'vi-pham' ? veVp(x) : veXl(x)) })), ...daXoa.map((x) => ({ ngay: x.ngay, ve: () => veXoa(x) }))];
   if (daXoa.length) ds.sort((a, b) => b.ngay.localeCompare(a.ngay));
+  if (cotNut !== undefined) return <ul>{ds.map((x) => x.ve())}</ul>;
   return <>
     <ul>
-      <li aria-hidden className="vp4-ls vp4-dauc" {...cot}><span>{t('Ngày')}</span>{tenHv && <span>{t('Học viên')}</span>}<span>{t('Vi phạm')}</span><span>{t('Người ghi')}</span><span>{t('Kết quả')}</span>{cot['data-nut'] && <span />}</li>
+      <DauLs nut={!!cot['data-nut']} />
       {(het ? ds : ds.slice(0, TRANG)).map((x) => x.ve())}
     </ul>
     {ds.length > TRANG && <NutXemThem n={ds.length - TRANG} mo={het} onBam={() => setHet((x) => !x)} />}
   </>;
 }
 
-/** Tầng Lịch sử: `dong` là mọi dòng của tầng, lọc nhóm ở đây (theo mọi nhóm của vi phạm; lần xử lý theo các vi phạm của lần). Lọc không ra gì thì ô lọc vẫn còn. */
-export function LichSuVp({ nhomVp, onNhom, loc, cuoi, ...o }: DsLsProps & { nhomVp: string; onNhom: (x: string) => void; loc?: ReactNode; cuoi?: ReactNode }) {
-  const nhomCua = (x: DongThoiGianYt): readonly string[] => (x.loai === 'vi-pham' ? x.categories ?? [x.category] : x.viPhamIds.flatMap((i) => { const v = o.tra.get(i); return v ? v.categories ?? [v.category] : []; }));
-  const dong = o.dong.filter((x) => !nhomVp || nhomCua(x).includes(nhomVp)), daXoa = o.daXoa?.filter((x) => !nhomVp || x.categories.includes(nhomVp));
+type LocNhom = { nhomVp: string; onNhom: (x: string) => void };
+/** Lọc theo mọi nhóm của vi phạm; lần xử lý theo các vi phạm của lần. */
+const theoNhom = (ds: DongThoiGianYt[], tra: DsLsProps['tra'], nhomVp: string) => (!nhomVp ? ds : ds.filter((x) => (x.loai === 'vi-pham' ? [x] : x.viPhamIds.flatMap((i) => tra.get(i) ?? [])).some((v) => (v.categories ?? [v.category]).includes(nhomVp))));
+/** Vỏ tầng Lịch sử: số và ô lọc nhóm. Lọc không ra gì (`rong`) thì ô lọc vẫn còn. */
+const TangLs = ({ so, rong, nhomVp, onNhom, loc, children }: LocNhom & { so: number; rong: boolean; loc?: ReactNode; children: ReactNode }) => (
+  <TangVp ten={t('Lịch sử')} so={so || undefined} dau={<span className="vp4-tang-phai">{loc}
+    <select className="field" aria-label={t('Nhóm vi phạm')} value={nhomVp} onChange={(e) => onNhom(e.target.value)}>
+      <option value="">{t('Mọi nhóm')}</option>
+      {VIOLATION_CATEGORIES.map((c) => <option key={c} value={c}>{dich(VIOLATION_CATEGORY_LABEL[c as ViolationCategory])}</option>)}
+    </select></span>}>
+    {rong && <p className="vp4-rong">{nhomVp ? t('Không có vi phạm thuộc nhóm này') : t('Không có mục nào khớp')}</p>}
+    {children}
+  </TangVp>
+);
+
+/** Tầng Lịch sử của một HV (Hồ sơ HV): `dong` là mọi dòng của tầng, lọc nhóm ở đây. */
+export function LichSuVp({ nhomVp, onNhom, loc, ...o }: Omit<DsLsProps, 'cotNut'> & LocNhom & { loc?: ReactNode }) {
+  const dong = theoNhom(o.dong, o.tra, nhomVp), daXoa = o.daXoa?.filter((x) => !nhomVp || x.categories.includes(nhomVp)), rong = !dong.length && !daXoa?.length;
+  return <TangLs so={dong.length} rong={rong} nhomVp={nhomVp} onNhom={onNhom} loc={loc}>{!rong && <DsLichSu key={nhomVp} {...o} dong={dong} daXoa={daXoa} />}</TangLs>;
+}
+
+/** Một HV ở tầng Lịch sử của lớp. `thieu`: số mục bảng lớp đã cắt (trần 150 dòng), đọc đủ khi bấm "Xem thêm". */
+export type EmLs = { sid: number; dau: ReactNode; ten: string; dong: DongThoiGianYt[]; thieu: number; chon: boolean };
+type NhomLsProps = Omit<DsLsProps, 'cotNut' | 'daXoa' | 'nutXoa'> & Omit<EmLs, 'dong'> & { cotNut: boolean; so: number; /** Bộ lọc đang đặt; đổi bộ lọc thì nhóm về 3 mục. */ khoa: string; onDu: (sid: number, dong: DongThoiGianYt[] | null) => void };
+const MOI_HV = 3;
+function NhomLs({ sid, dau, ten, thieu, chon, so, khoa, onDu, ...o }: NhomLsProps) {
+  const [moO, setMoO] = useState<string | null>(null), mo = moO === khoa;
+  const [doc, setDoc] = useState(false);
+  const { data, error, reload } = useApi<YThucHocVien>(doc ? duongYThucHv(sid) : null, [sid]);   // cùng URL hồ sơ HV
+  useEffect(() => { if (!data) return; onDu(sid, data.dongThoiGian); return () => onDu(sid, null); }, [data, sid, onDu]);
+  const n = Math.max(0, o.dong.length - MOI_HV) + thieu;
+  if (!o.dong.length && !thieu && !mo) return null;
   return (
-    <TangVp ten={t('Lịch sử')} so={dong.length || undefined} dau={<span className="vp4-tang-phai">{loc}
-      <select className="field" aria-label={t('Nhóm vi phạm')} value={nhomVp} onChange={(e) => onNhom(e.target.value)}>
-        <option value="">{t('Mọi nhóm')}</option>
-        {VIOLATION_CATEGORIES.map((c) => <option key={c} value={c}>{dich(VIOLATION_CATEGORY_LABEL[c as ViolationCategory])}</option>)}
-      </select></span>}>
-      {dong.length || daXoa?.length ? <DsLichSu key={nhomVp} {...o} dong={dong} daXoa={daXoa} /> : <p className="vp4-rong">{nhomVp ? t('Không có vi phạm thuộc nhóm này') : t('Không có mục nào khớp')}</p>}
-      {cuoi}
-    </TangVp>
+    <section id={`yt-ls-${sid}`} className="vp4-nhom scroll-mt-24" aria-label={ten} data-chon={chon || undefined}>
+      <div className="vp4-nhom-dau">{dau}{so > 0 && <BadgeMo so={so} />}</div>
+      {o.dong.length > 0 && <DsLichSu {...o} dong={mo ? o.dong : o.dong.slice(0, MOI_HV)} />}
+      {mo && thieu > 0 && (error ? <LoiTaiNho chu={t('Không tải được lịch sử.')} onRetry={reload} className="px-4 py-2" /> : <div className="px-4 py-2"><Skeleton rows={2} /></div>)}
+      {mo && !o.dong.length && !thieu && <p className="vp4-rong">{t('Không có mục nào khớp')}</p>}
+      {n > 0 && <NutXemThem gon n={n} mo={mo} onBam={() => { setMoO(mo ? null : khoa); if (thieu) setDoc(true); }} />}
+    </section>
+  );
+}
+/** N641: tầng Lịch sử của lớp, mỗi HV một nhóm mở sẵn, HV có mục gần nhất đứng trước. `hopDong`: lọc từng dòng ("Tôi ghi"); `em[].dong` đã lọc sẵn. */
+export function LichSuLop({ em, tra, hopDong, nhomVp, onNhom, ...o }: Omit<DsLsProps, 'dong' | 'cotNut' | 'daXoa' | 'nutXoa'> & LocNhom & { em: EmLs[]; hopDong?: (x: DongThoiGianYt, tra: DsLsProps['tra']) => boolean }) {
+  const [du, setDu] = useState<ReadonlyMap<number, DongThoiGianYt[]>>(new Map());
+  const onDu = useCallback((sid: number, ds: DongThoiGianYt[] | null) => setDu((c) => { const m = new Map(c); if (ds) m.set(sid, ds); else m.delete(sid); return m; }), []);
+  const dangLoc = !!nhomVp || !!hopDong;
+  const cac = em.map((e) => {
+    const het = du.get(e.sid), traEm = het ? viPhamTheoId(het) : tra, trenBang = theoNhom(e.dong, tra, nhomVp);
+    const dong = het ? theoNhom(het.filter((x) => laDongLs(x) && (!hopDong || hopDong(x, traEm))), traEm, nhomVp) : trenBang, thieu = het ? 0 : e.thieu;
+    /* Đang lọc thì chưa biết mục bị cắt có khớp không: số chỉ tính mục đã thấy. Thứ tự theo bảng lớp, đọc thêm thì nhóm không nhảy chỗ. */
+    return { ...e, tra: traEm, dong, thieu, so: dong.length + (dangLoc ? 0 : thieu), moc: trenBang[0]?.ngay ?? '' };
+  }).sort((a, b) => b.moc.localeCompare(a.moc));
+  const cotNut = cac.some((e) => e.dong.some((x) => coNut(x, o.canManage))), rong = !cac.some((e) => e.dong.length || e.thieu);
+  return (
+    <TangLs so={cac.reduce((n, e) => n + e.so, 0)} rong={rong} nhomVp={nhomVp} onNhom={onNhom}>
+      {!rong && <ul><DauLs nut={cotNut} /></ul>}
+      {cac.map(({ moc: _, ...e }) => <NhomLs key={e.sid} {...o} {...e} cotNut={cotNut} khoa={`${nhomVp}|${!!hopDong}`} onDu={onDu} />)}
+    </TangLs>
   );
 }
