@@ -20,7 +20,7 @@ Số kế tiếp: luật **N642** · **Đợt 100** · luật cứng **K32** · 
 6. **Đợt 93** (N632, nút Dịch ở Kết quả và Mô tả mọi việc): `docs/superpowers/specs/2027-01-02-dot-93/ke-hoach.md`, không chờ chủ SP, **giao khi Đợt 92 vào main**.
 7. **Đợt 91, 94** XONG, vào main (#3780). **Đợt 95** XONG, vào main (#3788).
 8. **Đợt 96** (N637, quyền sửa mọi việc, sửa tại chỗ, báo người theo dõi): `docs/superpowers/specs/2027-01-02-dot-96/`, chủ SP tự chạy `loi-giao.md` trên cloud bằng tài khoản khác. Phiên đó không báo về đây: xem nhánh `claude/dot-96-sua-viec` và PR nháp. PTA đã rà mã, quyền và thử trên bản chép tới `961818d67` (mục 1, 2, 3 đạt, không vai nào mất quyền); khi có mục 4 chỉ rà phần mới từ sha đó, rồi gộp.
-9. **Đợt 97** (N639, Nhân bản việc giao tay): `docs/superpowers/specs/2027-01-02-dot-97/`, chủ SP tự chạy `loi-giao.md` trên cloud. Nhánh `claude/dot-97-nhan-ban`, PR nháp. Cùng tệp với Đợt 96: gộp cái xong trước, cái sau gộp main rồi check lại.
+9. **Đợt 97** XONG, vào main (#3792). Hai câu hỏi chủ SP nằm ở `ban-giao-97.md`; Đợt 96 phải gộp main có 97 rồi check lại.
 10. **Đợt 98** (N640, khung việc lặp, CÓ migrate): `docs/superpowers/specs/2027-01-02-dot-98/`, chủ SP tự chạy `loi-giao.md` trên cloud; bản mẫu chủ SP duyệt ngay trong phiên đó. Nhánh `claude/dot-98-viec-lap`. Phần web chờ 96 và 97 vào main: gộp xong hai đợt thì báo chủ SP nhắn "tiếp". PTA chạy migrate trên bản chép, so 66 chuỗi, `/security-review`, kiểm hạn mức Netlify trước khi gộp.
 11. **Đợt 99** XONG, vào main (#3790).
 
