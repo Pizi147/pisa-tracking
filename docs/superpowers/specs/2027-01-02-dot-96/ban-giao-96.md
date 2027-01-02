@@ -1,6 +1,6 @@
 # Bàn giao Đợt 96 · Mọi việc luôn sửa được, bấm vào là sửa (N637)
 
-Nhánh `claude/dot-96-sua-viec`. **Xong cả bốn mục.** Đã gộp main tới `094fae1a8` (có Đợt 92, 95, 97, 99; mục Nhân bản của Đợt 97 còn nguyên). Không migrate, không đổi cấu hình. Không tự gộp PR.
+Nhánh `claude/dot-96-sua-viec`. **Xong cả bốn mục.** Đã gộp main tới `f4cd298f5` (có Đợt 92, 95, 97, 99; mục Nhân bản của Đợt 97 còn nguyên). Không migrate, không đổi cấu hình. Không tự gộp PR.
 
 ## Đã làm
 - **Quyền** (`mgmttasks.ts`, `giaoViec.ts`, `baoPhTvv.ts`, `tinhHinh.ts`): người giao, lãnh đạo, người tạo việc chính, người phụ trách việc chính sửa được tên, mô tả, hạn, người, theo dõi, Khẩn ở mọi loại việc, cả khi việc hay việc chính đã xong, đã dừng. Việc tự giao của người khác: Quản trị như mọi việc tay; Head, GĐCN, CX khi đang theo dõi; danh sách và số đếm không đổi. Vi phạm: GVCN, Head và người ghi lần xử lý. Tình hình: người hỏi sửa được câu hỏi sau khi có trả lời.
@@ -15,6 +15,7 @@ Nhánh `claude/dot-96-sua-viec`. **Xong cả bốn mục.** Đã gộp main tớ
 - Người giữ việc chính không có mục ⋯ "Sửa nội dung" ở việc con, vì máy chủ vốn không cho họ đổi Hạng mục, lớp, HV, lặp; tên, mô tả, hạn, người thì bấm thẳng.
 - Nút Sửa / Rút ở danh sách Tình hình học tập giữ như cũ; quyền sửa sau khi có trả lời mở ở khung việc.
 - Phiên không có skill `thiet-ke` và Intent: làm theo K15 (impeccable, unslop). Máy kiểm `kiem.mjs` của `thiet-ke`: **KHÔNG KIỂM ĐƯỢC**.
+- Quản trị nay xoá được việc tự giao của người khác (N637). Tab Đã xoá vẫn không hiện việc loại này (N226), trừ việc do chính Quản trị xoá, để còn khôi phục được.
 - **Tin báo, kế hoạch chưa nói nên đã chọn:**
   - Người đã ĐỌC tin rồi chữ được trả về cũ: nhận thêm một tin báo chữ về lại (theo N405 ⑩). Chưa đọc thì gỡ.
   - Đổi người: người mới chỉ nhận tin giao việc; người cũ, người theo dõi nhận "A chuyển … cho B". Mỗi lần đổi người một tin, không gộp; Hoàn tác gỡ đúng tin của lần đó. Việc máy sinh giữ thêm tin "Việc chuyển sang …" cho người vừa mất việc, như trước.
@@ -37,9 +38,10 @@ Nhánh `claude/dot-96-sua-viec`. **Xong cả bốn mục.** Đã gộp main tớ
 - Việc chính Chuyển lớp: người đổi tên rồi mà lô đổi HV hoặc lớp thì máy đặt lại tên theo lô (có từ trước, `lienPhongBan.ts`). Nay bấm tên dễ hơn nên dễ gặp hơn.
 - Người đang sửa ô tên mà cùng lúc bấm ô khác của việc giao tay: hai lần lưu so cùng một phiên bản, lần sau có thể báo "Người khác vừa sửa" và cần Thử lại. Giống ô Mô tả từ trước.
 - `scripts/kiem-t8-cong-viec.mjs` (không nằm trong `npm run check`) dừng vì tìm nút "Cập nhật tiến độ"; chưa chạy nó trên main để so.
+- Một lượt check trước đó treo ở bước `kiem-esbuild` đến hết giờ; chạy riêng và hai lượt sau đều đạt, chưa rõ nguyên nhân.
 
 ## Đã kiểm
-- **`npm run check` đầy đủ: đang chạy trên `2a30cd4b6`, chưa có kết quả**
+- **`npm run check` đầy đủ: EXIT 0 trên `045468dc3`: 816 tệp, 12.455 phép đạt, đủ mười `kiem-*`, `tsc` web và máy chủ. Bước `sqld` bỏ qua vì máy không có sqld**
 - Mục 4: `prDot96` 20 phép đạt; `prN283` thêm câu: người chỉ thấy tên việc biết ai sửa mô tả, không nhận chữ mới; trình duyệt: bấm tin mở đúng việc; Head có tên ở Theo dõi đổi tên rồi Hoàn thành được; ảnh hộp chuông 1440, 1280, nền tối, người theo dõi và người phụ trách.
 - Mục 1–3, trước khi gộp Đợt 92: `prDot96` 10 phép; `prN167Quyen`, `prN226`, `prCvM2`, `prN167Ten`, `prDot62d`, `thanhPhanChung`, `prTuyenBam`: đạt với mã cuối của máy chủ.
 - 115 tệp kiểm liên quan, chạy sau mục 1, chia ba nhóm: hai nhóm đạt; nhóm còn lại đỏ 14 phép, chạy trên main cùng cách chia cũng đỏ đúng 14 phép đó (do chạy tách tệp). Cần `npm run check` để chốt.
@@ -51,6 +53,7 @@ Nhánh `claude/dot-96-sua-viec`. **Xong cả bốn mục.** Đã gộp main tớ
 **Tốc độ + compute** (câu SQL, main → nhánh, dữ liệu mẫu): mở khung việc, người giao 13 → 13, Quản trị 13 → 12 · `/my-work` GV 49 → 49, Quản trị 33 → 33 · PATCH tên 22 → 26, mô tả 22 → 26, hạn 24 → 26 (lịch sử, đọc tin chưa đọc, ghi tin). Lượt mạng cao nhất của một lần sửa việc giao tay: tên, hạn 13 → 13 · đổi người 18 → 18 · Hoàn tác đổi người 17 → 17 · lớp, HV, lặp 13 → 14 · đổi chi nhánh 14 → 15. Trần nâng: `suaHanBaoPh` 34 → 36, `suaHanPhoiHop` 22 → 23, hai trần lượt mạng cuối +1. Không migrate.
 
 ## Để bấm thử cuối
+- Quản trị xoá một việc tự giao của GV rồi khôi phục ở Lưu trữ › Đã xoá; số trên tab khớp số dòng.
 - Người theo dõi: mở chuông sau khi người khác đổi hạn, mô tả, người; bấm tin mở đúng việc. Làm với việc giao tay, Trao đổi với PH, SOS, Bàn giao.
 - Sửa hạn rồi Hoàn tác ngay: chuông người theo dõi không còn tin đó.
 - Sửa mô tả ba lần liền: người theo dõi chỉ thấy một tin, chữ là lần cuối.
