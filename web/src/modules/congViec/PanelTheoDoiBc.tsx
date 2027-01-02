@@ -222,12 +222,12 @@ function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui
       chan={{ chinh: <Link className="btn min-h-[44px] sm:min-h-0" to={`/hoc-vien/lop/${lop.id}?tab=bao-cao-ph${lop.dot ? `&dot=${encodeURIComponent(lop.dot)}` : ''}`}>{t('Mở tab Báo cáo')} ›</Link> }}>
       <div ref={goc} className="pd flex flex-col gap-3 pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !b ? <Skeleton rows={6} /> : <>
-          {/* Đủ sáu phần trong panel (727 px ở 1280): đệm ô phần 4 px, cột phần ≈ 91 vừa "✕ Chưa viết"; tên người dài xuống dòng. */}
+          {/* Đủ sáu phần trong panel (679 px): đệm ô phần 4 px, cột phần 86 vừa "✕ Chưa viết"; tên người dài xuống dòng. */}
           <div className="max-sm:hidden [&_:is(th,td)[data-kieu=so]:last-child]:!pr-2 [&_:is(th,td)[data-kieu=so]]:!px-1 [&_th]:!whitespace-normal">
             <Bang ten={`${lop.ma} · ${dich(d.ten)}`} khung={false} the375={false} deu khoa={(e) => e.id} hang={em}
               cot={[
-                { key: 'ten', nhan: t('Học viên'), phu: `${t('{n} HV', { n: em.length })}${soKhong ? ` · ${t('{n} không cần', { n: soKhong })}` : ''}`, kieu: 'ten', rong: 160 },
-                ...b.phan.map((p): CotBang => ({ key: p.khoa, nhan: tenPhan(p), kieu: 'so', rong: 90, phu: `${tenCotBc(p).replaceAll(', ', ',\n')}\n${p.khoa === 'chung' && p.nguoi.every((n) => p.gv.some((g) => g.id === n.id)) ? `${t('GVCN')}\n` : ''}` })),
+                { key: 'ten', nhan: t('Học viên'), phu: `${t('{n} HV', { n: em.length })}${soKhong ? ` · ${t('{n} không cần', { n: soKhong })}` : ''}`, kieu: 'ten', rong: 150 },
+                ...b.phan.map((p): CotBang => ({ key: p.khoa, nhan: tenPhan(p), kieu: 'so', rong: 86, phu: `${tenCotBc(p).replaceAll(', ', ',\n')}\n${p.khoa === 'chung' && p.nguoi.every((n) => p.gv.some((g) => g.id === n.id)) ? `${t('GVCN')}\n` : ''}` })),
               ]}
               oCua={(e, c) => (c.key === 'ten' ? <>{e.ten}<NgaySinh dob={e.dob} /></> : !can(e, c.key) ? <span className="bc-tt ko">{t('Không cần')}</span>
                 : b.vietHo || b.phan.some((p) => p.khoa === c.key && cotMinhViet(p)) ? (

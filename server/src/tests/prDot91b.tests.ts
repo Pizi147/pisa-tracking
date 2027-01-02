@@ -21,16 +21,16 @@ export async function runPrDot91bTests(t: any) {
     const g = await moDomGia(`export { PanelChamSpeaking } from './modules/congViec/PanelChamSpeaking.tsx';`, { api: (_m, url) => (url.startsWith('/my-work/cham-speaking') ? { rows, soBai: rows.filter((r) => r.cho).length } : null) });
     await g.ve('PanelChamSpeaking', { onDong() {}, onDaLam() {}, lop: 9 }); await g.yen(20);
     const hang = g.doc.body.querySelectorAll('[data-phu-odiem]').filter((x: any) => x.closest('tr')).map((x: any) => x.textContent as string);
-    const kq = { chu: g.chu(), hang };
+    const kq = { chu: g.chu(), hang, phieu: g.doc.body.querySelectorAll('tr a').filter((x: any) => /^MT\d/.test(x.textContent)).map((x: any) => x.getAttribute('href') as string) };
     await g.het();
     return kq;
   };
   const NAY = 'nay ở BC FT 63';
-  await checkAsync('91b-4a · Chấm Speaking: hai HV cùng lượt, tuần, lớp mới thì đầu panel ghi một lần, dưới tên không ghi', async () => {
-    const { chu, hang } = await mo([bai('HV Một', { lopNay: 'BC FT 63' }), bai('HV Hai', { lopNay: 'BC FT 63' })]);
-    bang([dem(chu, NAY), dem(chu, 'MT0'), dem(chu, 'W5 DEC')], [1, 1, 1], chu);
-    assert(chu.includes(`BC BE 30 · MT0 W5 DEC · ${NAY}`), chu);
-    bang(hang.slice(0, 2).map((x: string) => x.trim()), ['', ''], 'dưới tên');
+  await checkAsync('91b-4a · Chấm Speaking: hai HV cùng tuần, lớp mới thì đầu panel ghi một lần; dưới tên chỉ còn "MTn ›" mở phiếu của HV đó', async () => {
+    const { chu, hang, phieu } = await mo([bai('HV Một', { lopNay: 'BC FT 63' }), bai('HV Hai', { lopNay: 'BC FT 63' })]);
+    bang([dem(chu, NAY), dem(chu, 'W5 DEC')], [1, 1], chu);
+    assert(chu.includes(`BC BE 30 · W5 DEC · ${NAY}`), chu);
+    bang(hang.slice(0, 2).map((x: string) => x.trim()), ['MT0 ›', 'MT0 ›'], 'dưới tên'); bang(new Set(phieu).size, 2, `mỗi HV một phiếu: ${phieu}`);
   });
   await checkAsync('91b-4b · khác lớp mới, hoặc một HV chưa đổi lớp: ghi ở từng HV, mỗi HV một lần; đầu panel không ghi', async () => {
     const hai = await mo([bai('HV Một', { lopNay: 'BC FT 63' }), bai('HV Hai', { lopNay: 'BC FT 64' })]);
@@ -42,7 +42,7 @@ export async function runPrDot91bTests(t: any) {
     const hai = await mo([bai('HV Một', { weekStart: T1 }), bai('HV Hai')]);
     assert(hai.hang.some((x: string) => x.includes('W4 NOV')) && hai.hang.some((x: string) => x.includes('W5 DEC')), JSON.stringify(hai.hang));
     const da = await mo([bai('HV Một'), bai('HV Hai', { weekStart: T1, band: 5 })]);
-    assert(!/W5 DEC|MT0/.test(da.hang[0]), `bài chờ: ${da.hang[0]}`);
+    assert(!/W5 DEC/.test(da.hang[0]), `bài chờ: ${da.hang[0]}`);
     assert(da.hang.some((x: string) => x.includes('W4 NOV')), `bài đã có điểm phải ghi tuần của nó: ${JSON.stringify(da.hang)}`);
   });
   await checkAsync('91b-4d · hai lượt cùng tuần: mỗi dòng ghi lượt của mình, không ghi lại tuần', async () => {
@@ -201,5 +201,15 @@ export async function runPrDot91bTests(t: any) {
     const a = await mo({}); bang(a[0], [1, 1, 0, 0], a[1]);
     const b = await mo({ status: 'cho_duyet', statusLabel: 'Chờ Head duyệt', performedOn: null, the }); bang(b[0], [1, 1, 1, 0], b[1]);
     const c = await mo({ status: 'tu_choi', statusLabel: 'Head từ chối', performedOn: null, the: { ...the, trangThai: 'tu_choi', nguoiDuyet: 'Head', lyDoTuChoi: 'chưa đủ' }, quyetLuc: '2027-01-02T03:00:00.000Z' }); bang(c[0].slice(0, 2), [1, 1], c[1]); assert(c[1].includes('Head từ chối 02/01/27'), c[1]);
+  });
+  await checkAsync('91b-7 · chỗ hẹp: người viết ở dải phần Báo cáo PH ghi tên gọn, đủ tên ở title; bảng một lớp vừa thân panel 679 px; ô Phụ trách đủ chỗ cho tên bốn chữ', async () => {
+    const { readFileSync } = await import('node:fs');
+    const doc = (p: string) => readFileSync(`web/src/${p}`, 'utf8').replace(/\r/g, '');
+    const tab = doc('modules/classes/TabBaoCaoPh.tsx');
+    assert(/ten=\{tenO\} tenDu=\{tenDu\}/.test(tab) && /title=\{doi \? undefined : tenDu\}/.test(tab) && /tenGon\(g\.ten\)/.test(tab), 'dải phần: tên gọn, title đủ tên');
+    const bc = doc('modules/congViec/PanelTheoDoiBc.tsx'), ten = Number(/kieu: 'ten', rong: (\d+)/.exec(bc)?.[1]), phan = Number(/kieu: 'so', rong: (\d+)/.exec(bc)?.[1]);
+    assert(ten + 6 * phan <= 679 && phan >= 85, `bảng ${ten} + 6 × ${phan}, "✕ Chưa viết" cần 85`);
+    const hep = /@container pn \(min-width: 640px\) and \(max-width: 719px\) \{([\s\S]*?)\n  \}/.exec(doc('index.css'))?.[1] ?? '';
+    assert(/\.kgv-ht \{ padding-inline: 4px; \}/.test(hep) && /\.kgv-pt \.o-bam \{ gap: 4px; padding-right: 4px; \}/.test(hep), 'lề khối đầu panel 720');
   });
 }

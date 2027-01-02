@@ -14,6 +14,7 @@ import { MenuDong } from '../../ui/MenuDong.tsx';
 import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
 import { ChuLuu } from '../../ui/KhuonViec.tsx';
 import { ONguoiViet, tenViet } from './NguoiVietBc.tsx';
+import { tenGon } from '@shared/domain/congViecNhe.ts';
 import { KhungThamKhao, LY_DO_CHI_DOC, RuotVietBc, useThamKhao, useVietBc, type EmKhong, type EmPhan, type MoThamKhao, type OBc, type ThamKhao, type VietBc } from './VietBc.tsx';
 import { HopDotBaoCaoPh, guiDotBc, lamMoiBaoCaoPh, tenSauDot } from './HopDotBaoCaoPh.tsx';
 import { OChon, ThanhChonNhieu, useChonNhieu } from '../students/chonNhieuHocVien.tsx';
@@ -470,11 +471,11 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
 
 /** Thẻ một phần: cả ô là nút đổi phần; tên người viết là nút riêng nằm trên (`ONguoiViet`), bấm tên không đổi phần. */
 function ThePhanBc({ p, du, tong, quaHan, chon, onChon, doi }: { p: PhanCot; du: number; tong: number; /** Đợt đã qua hạn. */ quaHan: boolean; chon: boolean; onChon: () => void; /** Người xem đổi được người viết. */ doi: { lopId: number; dot: string } | null }) {
-  const xong = tong > 0 && du === tong, ten = p.khoa === 'chung' ? t('Chung') : p.ten;
+  const xong = tong > 0 && du === tong, ten = p.khoa === 'chung' ? t('Chung') : p.ten, tenDu = tenCotBc(p), tenO = p.laToi || !p.nguoi.length ? tenDu : p.nguoi.map((g) => tenGon(g.ten)).join(', ');
   return (
     <div className={`bbc-o ${chon ? 'chon' : ''}`}>
       <button type="button" className="bbc-p" aria-pressed={chon} onClick={onChon}><b>{ten}</b><span className={lopMuc(mucTienDo(du, tong, quaHan)) || undefined}>{xong ? '✓ ' : ''}{du}/{tong}</span></button>
-      <div className={`bbc-gv ${doi ? 'bam' : ''}`} title={doi ? undefined : tenCotBc(p)}>{doi ? <ONguoiViet key={doi.dot} lopId={doi.lopId} dot={doi.dot} phan={phanHop(p)} nguoi={p.nguoi} ten={tenCotBc(p)} /> : tenCotBc(p)}</div>
+      <div className={`bbc-gv ${doi ? 'bam' : ''}`} title={doi ? undefined : tenDu}>{doi ? <ONguoiViet key={doi.dot} lopId={doi.lopId} dot={doi.dot} phan={phanHop(p)} nguoi={p.nguoi} ten={tenO} tenDu={tenDu} /> : tenO}</div>
     </div>
   );
 }

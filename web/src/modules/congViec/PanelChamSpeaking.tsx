@@ -13,7 +13,7 @@ import { NutGvCham, useGvChamCot } from '../cham/GvCham.tsx';
 import type { NguoiChon } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { TinLop } from './TinLop.tsx';
-import { type Dong, type DuLieu, type Lop, duongChamSpeaking, gom, hanSom, laMt0, lopKe, lopNayChung, soCho, tuanCuaLop } from './chamSpeakingChung.ts';
+import { type Dong, type DuLieu, type Lop, duongChamSpeaking, gom, hanSom, lopKe, lopNayChung, soCho, tuanCuaLop } from './chamSpeakingChung.ts';
 import { MuiChev } from '../../ui/HangNhom.tsx';
 
 /**
@@ -63,17 +63,17 @@ export function PanelChamSpeaking({ onDong, onDaLam, lop: lopUrl = null, onLop =
   const luoi = useRef<{ khoa: string; cho: ReadonlySet<number> } | null>(null);
   if (hien && luoi.current?.khoa !== hien.khoa) luoi.current = { khoa: hien.khoa, cho: new Set(hien.rows.filter((r) => r.cho).map((r) => r.attemptId)) };
   const trongLuoi = (r: Dong) => r.cho || !!luoi.current?.cho.has(r.attemptId);
-  /* N627: đầu panel nói về mọi bài của lưới chờ (lớp hết bài: mọi bài đã có điểm), dưới tên HV chỉ ghi phần khác đầu panel. */
+  /* N627: đầu panel nói về mọi bài của lưới chờ (lớp hết bài: mọi bài đã có điểm), dưới tên HV chỉ ghi "MTn ›" và phần khác đầu panel. */
   const oLuoi = hien?.rows.filter(trongLuoi) ?? [];
   const nguon = (oLuoi.length ? oLuoi : hien?.rows ?? []).map((r) => ({ ...r, cho: true }));
-  const tuan = tuanCuaLop(nguon), mt0 = laMt0(nguon), nay = lopNayChung(nguon);   // N475
+  const tuan = tuanCuaLop(nguon), nay = lopNayChung(nguon);   // N475
   const motTuan = new Set(nguon.map((r) => r.weekStart)).size === 1 ? nguon[0].weekStart : undefined;
   const dau = {
     /* GD-1b (lời 24): không ghi "Việc chung" — cùng dạng đầu panel việc khác ("Việc · {tab}"). */
     loai: t('Việc · Chấm Speaking'),
     /* CV-4 (mockup v30 b2): dòng phụ = lớp · mã tuần (nhiều tuần = tuần xa nhất + "+"); hạn ở khối đầu, số còn ở chân. */
     /* Hết bài của lớp: "đã chấm n bài" (mockup A3). */
-    dong2: hien ? [<TinLop key="w" phan={[hien.classCode, mt0 ? `MT0 ${tuan}`.trim() : tuan, nay ? nayO(nay) : ''].filter(Boolean)} />, ...(hetLop ? [<TinLop key="n" phan={[t('đã chấm {n} bài', { n: hien.rows.length })]} />] : [])] : [],
+    dong2: hien ? [<TinLop key="w" phan={[hien.classCode, tuan, nay ? nayO(nay) : ''].filter(Boolean)} />, ...(hetLop ? [<TinLop key="n" phan={[t('đã chấm {n} bài', { n: hien.rows.length })]} />] : [])] : [],
   };
   const tiep = onHet();
   const chinh = tiep ? <button type="button" className={hetLop || !hien ? 'btn btn-primary min-h-[44px] sm:min-h-0' : 'btn min-h-[44px] sm:min-h-0'} onClick={tiep.onClick}>{tiep.nhan}</button> : null;
@@ -117,13 +117,10 @@ function ThanLop({ n, trongLuoi, dauTuan, dauNay, onDaLuu, onHet, gvChamCot, dat
   const dot = dotGvCham(periodId, moi.map((r) => r.attemptNo));
   const tuMayChu = !gvChamCot ? null : dot && `${n.classId}:${dot}` in gvChamCot.chon ? gvChamCot.chon[`${n.classId}:${dot}`] : gvChamCot.macDinh;
   const [gv, setGv] = useGvChamCot(n.classId, dot, tuMayChu);
-  const luot = (r: Dong) => (r.mt0Sos ? 'MT0' : `MT${r.attemptNo}`);
-  const dong = (r: Dong, phu: string | null) => ({ ...r, lopNay: r.lopNay === dauNay ? undefined : r.lopNay, phu });
+  const dong = (r: Dong, phu: string | null = null) => ({ ...r, lopNay: r.lopNay === dauNay ? undefined : r.lopNay, phu });
   const bc = n.rows.filter(trongLuoi), bd = n.rows.filter((r) => !trongLuoi(r));
   const khacTuan = (rs: Dong[]) => rs.some((r) => r.weekStart !== dauTuan);
-  /* Cùng tuần mà nhiều lượt: lưới không hiện cột tuần nên không tự ghi "MTn". */
-  const ghiLuot = !khacTuan(bc) && new Set(bc.map(luot)).size > 1;
-  const cho = bc.map((r) => dong(r, ghiLuot ? luot(r) : null));
+  const cho = bc.map((r) => dong(r));
   /* GOPY-S (N42): chỉ người chấm đã ghi, người nhập không phải người chấm. N104 (chủ SP 01/12): bỏ giờ chấm (+ cột Kết quả, `anKetQua`). */
   const gvCua = (r: Dong) => (r.cell.gvCham?.ten ? t('GV chấm: {ten}', { ten: r.cell.gvCham.ten }) : null);
   const gvChung = new Set(bd.map(gvCua)).size === 1 ? gvCua(bd[0]) : null;
@@ -146,7 +143,7 @@ function ThanLop({ n, trongLuoi, dauTuan, dauNay, onDaLuu, onHet, gvChamCot, dat
     <div ref={khung} className="pb-1 pt-4">
       {sua && dot && cho.length > 0 && <div className="max-w-[420px] pb-4"><NutGvCham hang nhan={t('GV chấm')} value={gv} onChange={setGv} /></div>}
       {/* CV-4 (mockup b2 `.lc-s`): lưới bài chờ trong khung viền như lưới Nhập điểm — cột HV · S. */}
-      {cho.length > 0 && <LuoiTrongPanel className="luoi-trong-panel luoi-khung"><LuoiFT data={sheet(cho)} onReload={onDaLuu} chiCot={['speaking']} gon anKetQua hienTuan={khacTuan(bc)} gvCham={gv} onHet={onHet} /></LuoiTrongPanel>}
+      {cho.length > 0 && <LuoiTrongPanel className="luoi-trong-panel luoi-khung"><LuoiFT data={sheet(cho)} onReload={onDaLuu} chiCot={['speaking']} gon anKetQua hienMt hienTuan={khacTuan(bc)} gvCham={gv} onHet={onHet} /></LuoiTrongPanel>}
       {daCo.length > 0 && (
         <details className="mt-1" open={!cho.length || undefined}>
           <summary className="flex min-h-[44px] cursor-pointer list-none sm:min-h-[40px] items-center gap-2 px-3 text-[13px] font-semibold text-slate-400">

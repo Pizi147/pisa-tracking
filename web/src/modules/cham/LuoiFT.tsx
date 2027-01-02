@@ -138,10 +138,12 @@ const ThanhGv = ({ conCho, phai, className }: { conCho: string; phai: ReactNode;
   </div>
 );
 
-export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuanDangXem = null, hangMo = [], chiCot = null, anKetQua = false, sEx, the = false, onHet, gvCham, hienTuan = false, conCho = '', conNgoai = 0 }: {
+export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuanDangXem = null, hangMo = [], chiCot = null, anKetQua = false, sEx, the = false, onHet, gvCham, hienTuan = false, hienMt = false, conCho = '', conNgoai = 0 }: {
   data: FtSheet; onReload: () => void; kn?: string | null; hv?: number | null;
   /** S-CHEO-CN: lưới nhiều tuần (panel Chấm Speaking) — tuần thi dưới tên em cả khi không vắng (`DongVang`). */
   hienTuan?: boolean;
+  /** Panel Chấm Speaking: luôn giữ "MTn ›" dưới tên, lối mở phiếu của bài (K11), dù đầu panel đã ghi tuần. */
+  hienMt?: boolean;
   /** Lịch Test: "GV (môn) · … · chấm chéo S" — cùng dòng với "GV chấm S". */
   conCho?: string;
   gon?: boolean; tuanDangXem?: string | null;
@@ -180,6 +182,7 @@ export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuan
     kq: !anKetQua,
     chiKq: !!chiCot,
     tuan: hienTuan,
+    mt: hienMt,
   };
   const rawCot = RAW_SKILLS.filter(hien), wCot = W_SKILLS.filter(hien);
   /* P8 (mockup k6): chú giải ở hàng công cụ + cột Overall đủ chỗ cho "Không đủ bộ môn" chỉ khi lưới có ô "Không học". */
@@ -445,7 +448,7 @@ export type PhienO = { nhanTiep: string | null; ketThuc: KetThucHop | null; /** 
 
 function SheetRow({ row, lop, active, cot, cc, hien, tuanDangXem, tuanXem, onReload, gvMacDinh, moS, hop, dsLuot, onMo, onTiep, sEx, cotDs, lich = false }: {
   row: FtSheet['rows'][number]; lop: string; active: boolean;
-  cot: { trangThai: boolean; han: boolean; kyVong: boolean; w: boolean; ovr: boolean; kq: boolean; chiKq: boolean; tuan: boolean }; cc: Record<string, DinhNghiaCot>; hien: (s: string) => boolean;
+  cot: { trangThai: boolean; han: boolean; kyVong: boolean; w: boolean; ovr: boolean; kq: boolean; chiKq: boolean; tuan: boolean; mt: boolean }; cc: Record<string, DinhNghiaCot>; hien: (s: string) => boolean;
   tuanDangXem: string | null; tuanXem: string | null;
   onReload: () => void;
   gvMacDinh: NguoiChon | null;
@@ -469,9 +472,8 @@ function SheetRow({ row, lop, active, cot, cc, hien, tuanDangXem, tuanXem, onRel
   const luotChinh = useContext(LuotChinhContext);
   /* PANEL-GON (chủ SP 24/11, mockup P1 · P2): trong panel việc (`trongPanel`) — dòng em MỘT dòng tên (đầu panel đã ghi lượt / tuần): bỏ "MTn ›", dòng thi,
      ghi chú; giữ dòng vắng (thông tin việc) + dấu lưu. Lượt mở qua tên em → hồ sơ (MT trong hồ sơ). Kết quả một dòng. */
-  /* CV-4: lưới nhiều tuần / lượt (Chấm Speaking, `hienTuan`) giữ "MTn ›" — đầu panel không ghi được một lượt. */
   const tenLuot = row.mt0Sos ? 'MT0' : `MT${row.attemptNo}`;   // 40a-1: hàng MT0 ghi "MT0", không "MT1"
-  const hienLuot = (!trongPanel || cot.tuan) && (luotChinh === null || tenLuot !== luotChinh);
+  const hienLuot = (!trongPanel || cot.mt) && (luotChinh === null || tenLuot !== luotChinh);
   const oHien = row.cells.filter((c) => hien(c.skill) && c.required && !khacTuanFt(c, tuanDangXem));
   const chuVang = oHien.map((c) => chuVangO(c, tuanXem, homNay));
   /* V6 K3: lưới một cột (Chấm Speaking) — "vắng W2 SEP" dưới tên như mockup, ô không lặp. */
