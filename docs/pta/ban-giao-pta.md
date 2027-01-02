@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên giao: `local_fa4e08dd-e390-4696-915b-94e000673833` (02/01/2027, chủ SP bảo "xong thì chuyển sang session planning mới", N621). Tệp và git khác nhau thì tin git. Bản dài trước đó nằm trong lịch sử git của tệp này.
 
-Số kế tiếp: luật **N627** · **Đợt 91** · luật cứng **K32** · sổ tay **B47, C24, F27**.
+Số kế tiếp: luật **N629** · **Đợt 92** · luật cứng **K32** · sổ tay **B49, C24, F27**.
 
 ## Việc dở, theo thứ tự
 
@@ -13,6 +13,8 @@ Số kế tiếp: luật **N627** · **Đợt 91** · luật cứng **K32** · s
    - Đồ nghề đọc Mô tả và chụp: thư mục `mo-ta/` trong `do-nghe` (Mẹo, dưới).
 2. **Đợt 89** (N618 đến N620) đã vào main (#3761), không migrate, chưa lên web. Kế hoạch `docs/superpowers/specs/2027-01-02-dot-89/ke-hoach.md`. Lượt kiểm đầy đủ chạy từ 8 đến 19 phút tuỳ RAM trống: tắt vite và máy chủ thử trước.
 3. Sau khi xong mục 1: vài ngày sau ngày lên web xin chủ SP nhật ký Netlify 24 giờ để đo compute (N609).
+
+4. **Đợt 91** (N627 chữ lặp, N628 cột bị bóp): kế hoạch `docs/superpowers/specs/2027-01-02-dot-91/ke-hoach.md`, hai phần 91a (cột), 91b (chữ lặp, gộp 91a, check, PR). Giao khi Đợt 90 đã vào main.
 
 ## Đang chờ chủ SP
 
