@@ -232,9 +232,9 @@ const docKhung = (id: number): any => {
   if (!k) throw notFound('Không tìm thấy việc lặp, có thể đã bị xoá.');
   return k;
 };
-/** Khung của việc tự giao (N226, N637): lãnh đạo sửa được khi có tên ở Theo dõi của khung. */
-export const suaDuocKhung = (p: Principal, k: any): boolean => laNguoiGiaoVh(p, k) || coQuyenViec(p, k, laTuGiao(k)
-  && !!db().prepare('SELECT 1 FROM khung_lap_nguoi n JOIN khung_lap_viec v ON v.id = n.viec_id WHERE v.khung_id = ? AND v.chinh = 1 AND n.user_id = ? LIMIT 1').get(k.id, p.userId));
+/** Khung của việc tự giao (N226, N637): lãnh đạo sửa được khi có tên ở Theo dõi của khung. `td`: nơi gọi đã đọc (khung nằm ở Đã xoá). */
+export const suaDuocKhung = (p: Principal, k: any, td?: boolean): boolean => laNguoiGiaoVh(p, k) || coQuyenViec(p, k, laTuGiao(k)
+  && (td ?? !!db().prepare('SELECT 1 FROM khung_lap_nguoi n JOIN khung_lap_viec v ON v.id = n.viec_id WHERE v.khung_id = ? AND v.chinh = 1 AND n.user_id = ? LIMIT 1').get(k.id, p.userId)));
 const canSua = (p: Principal, k: any): void => { if (!suaDuocKhung(p, k)) throw forbidden('Chỉ người giao, Head, Quản trị hoặc CX của chi nhánh sửa được việc lặp.'); };
 /** Người có tên trong khung, hoặc xem được một việc khung đã sinh (`viecId` = việc đang mở; không nói việc nào thì việc gần nhất). */
 function xemDuocKhung(p: Principal, k: any, viecId?: number | null): boolean {

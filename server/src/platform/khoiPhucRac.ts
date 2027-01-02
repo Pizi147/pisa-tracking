@@ -1,3 +1,4 @@
+import { laTuGiao } from '../worklist/hieuLuc.ts';
 import { db, tx } from '../db.ts';
 import { badRequest, conflict, forbidden } from '../util.ts';
 import { PERMISSIONS, kyNangViPham, nhanNhomViPham, nhomViPham, tachTenMoTa, tenMon } from '../../../shared/domain/index.ts';
@@ -39,8 +40,11 @@ const dongGoc = (m: MucRac, bang: string): any => { const d = duLieu(m).ban.find
 export const khoiPhucDuocCase = (p: Principal, sc: any, pas: readonly any[], lop: number | null, hv: number | null): boolean =>
   caseXoaPhaiXin(sc, pas) ? can(p, PERMISSIONS.CASE_APPROVE, { classId: lop, studentId: sc.student_id ?? hv }) : cachXoaCase(p, { ...sc, eff_student_id: sc.student_id ?? hv, class_id: lop }, pas) === 'ngay';
 
-/** Khung trong bản chụp + người nhận của việc chính, đủ để xét quyền (`suaDuocKhung`). */
-const khungTrongRac = (m: MucRac) => { const k = dongGoc(m, 'khung_lap'); return { ...k, created_by: k.tao_boi, tuyen_loai: null, assignee_user_id: duLieu(m).ban.find((b) => b.bang === 'khung_lap_viec')?.dong.find((d) => d.chinh)?.assignee_user_id ?? null }; };
+/** Khung trong bản chụp + người nhận, người theo dõi của việc chính, đủ để xét quyền (`suaDuocKhung`). */
+const khungTrongRac = (m: MucRac) => {
+  const k = dongGoc(m, 'khung_lap'), { ban } = duLieu(m), dong = (bang: string): any[] => ban.flatMap((b) => (b.bang === bang && b.k === 'xoa' ? b.dong : [])), chinh = dong('khung_lap_viec').find((d) => d.chinh);
+  return { ...k, created_by: k.tao_boi, tuyen_loai: null, assignee_user_id: chinh?.assignee_user_id ?? null, theoDoi: dong('khung_lap_nguoi').filter((d) => d.viec_id === chinh?.id).map((d) => d.user_id) as number[] };
+};
 function kiemQuyen(p: Principal, m: MucRac): void {
   if (m.loai === 'tutor' || m.loai === 'nhan_xet_tutor') {
     /* N472: trang Tutor đã bỏ, mục xoá trước đó vẫn khôi phục được — Quản trị cả hai loại (người ghi nhận xét có thể đã hết vai); N244 ④: Head khôi phục tutor mình đã xoá. */
@@ -51,7 +55,8 @@ function kiemQuyen(p: Principal, m: MucRac): void {
     if (!quyenXoaViec(p, dongGoc(m, 'tasks'))) throw forbidden('Chỉ người giao hoặc Head của chi nhánh khôi phục được việc này.');
   } else if (m.loai === 'khung_lap') {
     /* Đợt 98: như Xoá việc lặp — người giao, lãnh đạo chi nhánh. */
-    if (!suaDuocKhung(p, khungTrongRac(m))) throw forbidden('Chỉ người giao hoặc Head của chi nhánh khôi phục được việc lặp này.');
+    const k = khungTrongRac(m);
+    if (!suaDuocKhung(p, k, k.theoDoi.includes(p.userId))) throw forbidden('Chỉ người giao hoặc Head của chi nhánh khôi phục được việc lặp này.');
   } else if (m.loai === 'ban_giao') {
     kiemKhoiPhucBanGiao(p, duLieu(m), m.doi_tuong_id);   // N153 ③
   } else if (m.loai === 'lop') {
@@ -152,8 +157,12 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
 
 const TRAN_DS_RAC = 300;
 
-/** K10-L09 (N226): Đã xoá › Việc xét quyền từng việc CẢ với Quản trị — việc tự giao của người khác không hiện (dù đã khôi phục), lúc bấm cũng bị chặn. */
-const viecAn = (p: Principal, m: MucRac) => (m.loai === 'viec' && !quyenXoaViec(p, dongGoc(m, 'tasks'))) || (m.loai === 'khung_lap' && !suaDuocKhung(p, khungTrongRac(m)));
+/** K10-L09 (N226): Đã xoá › Việc xét quyền từng việc CẢ với Quản trị — việc tự giao của người khác không hiện (dù đã khôi phục). Đợt 96 (N637): Quản trị tự tay xoá thì thấy để khôi phục. */
+const viecAn = (p: Principal, m: MucRac) => {
+  if (m.loai !== 'viec' && m.loai !== 'khung_lap') return false;
+  const t = m.loai === 'viec' ? dongGoc(m, 'tasks') : khungTrongRac(m);
+  return !(m.loai === 'viec' ? quyenXoaViec(p, t) : suaDuocKhung(p, t, t.theoDoi.includes(p.userId))) || (laTuGiao(t ?? {}) && t?.created_by !== p.userId && m.xoa_boi !== p.userId);
+};
 
 /** Quản trị › Đã xoá: mục trong `GIU_NGAY` ngày (cả đã khôi phục — lịch sử), mới trước; Quản trị thấy mọi mục, người khác chỉ mục mình khôi phục được. */
 export function danhSachRac(p: Principal, loaiVao?: MucRac['loai'] | readonly MucRac['loai'][] | null) {
@@ -203,7 +212,7 @@ export function ketQuaDaXoa(p: Principal, caseId: number, studentId: number | nu
 export function demRac(p: Principal, loaiVao: MucRac['loai'] | readonly MucRac['loai'][], branchId?: number | null): { n: number } {
   const loai = typeof loaiVao === 'string' ? [loaiVao] : loaiVao;
   if (!can(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true })) return { n: danhSachRac(p, loai).filter((m) => !branchId || m.chiNhanh?.id === branchId).length };
-  const ds = db().prepare(`SELECT branch_id, loai, CASE WHEN loai IN ('viec', 'khung_lap') THEN du_lieu END AS du_lieu FROM thung_rac WHERE xoa_luc >= ? AND loai IN (${loai.map(() => '?').join(',')}) ORDER BY id DESC LIMIT ${TRAN_DS_RAC}`)
+  const ds = db().prepare(`SELECT branch_id, loai, xoa_boi, CASE WHEN loai IN ('viec', 'khung_lap') THEN du_lieu END AS du_lieu FROM thung_rac WHERE xoa_luc >= ? AND loai IN (${loai.map(() => '?').join(',')}) ORDER BY id DESC LIMIT ${TRAN_DS_RAC}`)
     .all(mocRac(), ...loai) as MucRac[];
   return { n: ds.filter((m) => (!branchId || m.branch_id === branchId) && !viecAn(p, m)).length };
 }

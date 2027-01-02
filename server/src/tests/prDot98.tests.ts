@@ -314,6 +314,11 @@ export async function runPrDot98Tests(t: any) {
     const rieng = giao(g, { title: 'Tự giao', assigneeUserId: g.userId }).khungMoi, chung = giao(g, { title: 'Tự giao 2', assigneeUserId: g.userId, theoDoiIds: [cx.userId, c.userId] }).khungMoi;
     const quyen = (u: any, id: number) => { xoaNho(); const r = loi(() => kl.chiTietKhung(u, id)).ma; return r === 200 ? kl.chiTietKhung(u, id).canSua : r; };
     bang([ql, cx, P.admin, c].map((u) => [quyen(u, rieng), quyen(u, chung)]), [[403, 403], [403, true], [true, true], [403, false]], 'khung của việc tự giao');
+    /* Người đang theo dõi xoá rồi Hoàn tác được; Quản trị không thấy việc tự giao của người khác ở Đã xoá (N226, N637). */
+    const rt = kl.xoaKhung(cx, chung).thungRacId, thay = (u: any) => { xoaNho(); return rac.danhSachRac(u, 'khung_lap').some((m: any) => m.id === rt); };
+    bang([cx, g, P.admin, ql].map(thay), [true, true, false, false], 'ai thấy việc lặp tự giao đã xoá');
+    assert(loi(() => rac.khoiPhucRac(ql, rt)).ma === 403, 'lãnh đạo không theo dõi: không khôi phục'); xoaNho();
+    rac.khoiPhucRac(cx, rt); bang([quyen(cx, chung), quyen(ql, chung)], [true, 403], 'người theo dõi Hoàn tác xong còn quyền');
     nghi(a);
     assert(kl.dsKhung(g).rows.find((x: any) => x.id === k).coNghi === true, 'người nhận đã nghỉ: dòng báo');
     nghi(g);
