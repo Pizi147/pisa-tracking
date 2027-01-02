@@ -131,7 +131,7 @@ export async function runPrDot42cTests(t: any) {
     ['ket_thuc_case', () => { const c = caseMoi(); themPa(c); goi(() => voiXacNhan(() => cases.closeCaseOutcome(GV, c, { outcome: 'improved', note: LY, closedOn: G }))); return cuoi('ket_thuc_case'); }],
     ['xin_y_kien', () => { ghiKq(themPa(caseMoi()), { decision: 'ask_manager', decisionNote: 'Có nên đổi giờ chữa bài?' }); return cuoi('xin_y_kien'); }],
     ['khong_theo_doi', khongTheoDoi],
-    ['xin_xoa', () => { const c = caseMoi(); paQuyChe(c, true); cases.xoaCase(GV, c); return cuoi('xin_xoa'); }],
+    ['xin_xoa', () => { const c = caseMoi(); paQuyChe(c, true); cases.xoaCase(GV, c, 'Case trùng'); return cuoi('xin_xoa'); }],
     ['y_thuc · không nâng', () => yThuc('report_1', 2)],
     ['y_thuc · vượt', () => yThuc('meeting_cx', 1)],
     ['sua_khai_bac', () => { const s = em(); xu.khaiBac(GVCN, s, { bac: 3, ghiChu: 'Theo hồ sơ cũ của HV' }); xoaNho(); xu.suaKhaiBac(GVCN, s, { bac: 2, thang: '2026-08', ghiChu: 'Sổ giấy ghi khác' }); return cuoi('sua_khai_bac'); }],

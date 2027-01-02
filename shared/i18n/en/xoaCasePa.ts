@@ -5,6 +5,11 @@ const soNhieu = (n: unknown, mot: string, nhieu: string) => `${n} ${Number(n) ==
 
 export const EN_XOA_CASE_PA = {
   'Xin xoá': 'Delete request',
+  /* N636: xin xoá Case phải ghi lý do. */
+  'Xin xoá Case': 'Case delete request',
+  'Ví dụ: Trùng với Case đang chạy': 'e.g. Duplicate of a running case',
+  'Cần ít nhất 3 chữ cái': 'At least 3 letters needed',
+  'Ghi lý do xin xoá Case (ít nhất 3 chữ cái). Chưa thấy ô Lý do thì tải lại trang.': 'Enter a reason for deleting the case (at least 3 letters). If you do not see the Reason box, reload the page.',
   'Đã gửi Head duyệt xoá — đang chờ.': 'Already sent to the Head to approve deletion — waiting.',
   'Đã gửi Head duyệt xoá — đang chờ; muốn thôi thì Rút ở thẻ Chờ duyệt.': 'Already sent to the Head to approve deletion — waiting; to cancel, Withdraw on the approval card.',
   'Head đã duyệt đổi PA — nhờ Head Huỷ quyết định (Chờ duyệt › Đã xử lý · 30 ngày) rồi Hoàn tác.': 'The Head approved the action change — ask the Head to Undo the decision (Approvals › Handled · 30 days), then undo.',

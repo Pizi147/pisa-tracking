@@ -22,6 +22,6 @@ export async function runPrP1CaseTests(t: any) {
 
   check('G2-01 · Xoá Case xong không tải lại /cases/:id của chính Case vừa xoá (404) — chỉ danh sách /cases?', () => {
     const p = nguon('web/src/modules/cases/CasePanel.tsx');
-    assert(/invalidate\(daXoa \? '\/cases\?' : '\/cases'\)/.test(p) && /lamMoi\(true\)/.test(p), 'XoaCase: lamMoi(true) chỉ vô hiệu /cases?');
+    assert(/invalidate\(daXoa \? '\/cases\?' : '\/cases'\)/.test(p) && /lamMoiXoaCase\(true\)/.test(p), 'XoaCase: lamMoiXoaCase(true) chỉ vô hiệu /cases?');
   });
 }

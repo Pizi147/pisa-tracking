@@ -31,7 +31,7 @@ const HD_QL_DAY: HuongDan = {
       tep: ['web/src/modules/duyet/HopChoDuyet.tsx', 'web/src/modules/duyet/TheYeuCau.tsx', 'web/src/modules/duyet/KhungYeuCau.tsx', 'web/src/modules/worklist/TongQuanV5.tsx'],
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Chờ duyệt', duong: CV, chi: { hd: 'cd-dong', duong: DUYET, chu: 'Tab <b>Chờ duyệt</b> — bấm dòng để duyệt.' } },
       loiTat: ['tong-quan', 'ho-so-hv', 'p-duyet'], cung: 'mở cùng panel duyệt.',
-      khiCo: 'GV, GVCN gửi đề xuất, xin ý kiến, xin xoá.',
+      khiCo: 'GV, GVCN gửi đề xuất, xin ý kiến, xin xoá (Case kèm lý do).',
       buoc: ['Chuông báo từng yêu cầu mới; hoặc tab <b>Chờ duyệt</b>: bấm dòng.', 'Đọc <b>Duyệt thì</b>, <b>Không trả lời</b>, rồi bấm <b>Duyệt</b> hoặc <b>Từ chối</b> kèm lý do.', 'Xin ý kiến: <b>Trả lời</b>.'],
       xong: 'Thẻ rời danh sách; người gửi nhận tin.',
       han: '{han:ql_duyet_pa}, tính cả ngày gửi; quá hạn thì làm theo người gửi.',
