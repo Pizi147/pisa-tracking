@@ -161,16 +161,18 @@ const laNguoiGuiHoacQl = (p: Principal, r: any) => r.nguoi_gui === p.userId || c
 const coKetQua = (r: any) => (r.chieu === 'gv_tvv' ? (r.bp_so ?? 0) > 0 : r.tra_loi != null);
 const trongHoanTac = (luc: string | null) => !!luc && Date.now() - Date.parse(luc) <= HOAN_TAC_MS;
 
-/** N137: người gửi / QL sửa được câu hỏi (= Mô tả của việc) khi còn chờ, chưa có kết quả — GVCN (người trả lời) chỉ đọc. */
-export const suaCauHoiDuoc = (p: Principal, r: any) => laNguoiGuiHoacQl(p, r) && r.trang_thai === 'mo' && !coKetQua(r);
+/** Câu hỏi GVCN sửa được cả khi đã trả lời (N637), rút rồi thì thôi; Báo tình hình cho TVV: khi còn chờ, chưa có kết quả. */
+const conSuaCau = (r: any): boolean => (r.chieu === 'tvv_gvcn' ? r.trang_thai !== 'rut' : r.trang_thai === 'mo' && !coKetQua(r));
+/** N137: người gửi / QL sửa được câu hỏi (= Mô tả của việc) — GVCN (người trả lời) chỉ đọc. */
+export const suaCauHoiDuoc = (p: Principal, r: any) => laNguoiGuiHoacQl(p, r) && conSuaCau(r);
 /**
- * Sửa nội dung / câu hỏi — người gửi hoặc QL, khi còn chờ và chưa có kết quả. N137: `noiDungCu` (Mô tả ở panel việc) = chữ đang thấy — khác → 409;
+ * Sửa nội dung / câu hỏi — người gửi hoặc QL, khi `conSuaCau`. N137: `noiDungCu` (Mô tả ở panel việc) = chữ đang thấy — khác → 409;
  * có thì ghi lịch sử `mo_ta` của việc (Nhật ký panel).
  */
 export function suaTinhHinh(p: Principal, id: number, v: { noiDung?: unknown; noiDungCu?: string | null }): { ok: true } {
   const r = load(id);
   if (!laNguoiGuiHoacQl(p, r)) throw forbidden('Chỉ người gửi hoặc Head sửa được.');
-  if (r.trang_thai !== 'mo' || coKetQua(r)) throw badRequest('Đã có kết quả — không sửa được.');
+  if (!conSuaCau(r)) throw badRequest(r.trang_thai === 'rut' ? 'Câu đã rút — không sửa được.' : 'Đã có kết quả — không sửa được.');
   if (v.noiDungCu !== undefined && (v.noiDungCu ?? '') !== (r.noi_dung ?? '')) throw conflict('Câu hỏi vừa được người khác sửa — mở lại việc để xem.');
   const noiDung = kiemChu(v.noiDung, r.chieu === 'gv_tvv' ? 'Nội dung' : 'Câu hỏi');
   if (noiDung === r.noi_dung) return { ok: true };

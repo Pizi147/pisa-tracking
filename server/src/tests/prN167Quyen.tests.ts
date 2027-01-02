@@ -40,9 +40,9 @@ export async function runPrN167QuyenTests(t: any) {
     const sau = gv.xemGiaoViec(P.admin, 'bao_ph', r.id);
     assert(sau.moTa?.noiDung === 'Nhắc PH lịch lớp mới' && sau.khan, `đã ghi: ${JSON.stringify([sau.moTa, sau.khan])}`);
     assert(sau.lichSu.some((l: any) => l.truong === 'mo_ta') && sau.lichSu.some((l: any) => l.truong === 'khan'), 'lịch sử mô tả + Khẩn');
-    /* Việc chính đã Dừng hẳn → người giữ không còn là "người giữ việc chính". */
+    /* N637 (Đợt 96) thay "việc chính đã dừng thì hết quyền": người phụ trách việc chính sửa được ở mọi tiến độ. */
     conn.prepare(`UPDATE tasks SET progress = 'stopped' WHERE id = ?`).run(r.tid);
-    assert(!khoi(gc, 'bao_ph', r.id).coTheSuaMoTa, 'việc chính đã dừng: hết quyền người giữ việc chính');
+    assert(khoi(gc, 'bao_ph', r.id).coTheSuaMoTa, 'việc chính đã dừng: người phụ trách việc chính vẫn sửa được');
     conn.prepare(`UPDATE tasks SET progress = 'doing' WHERE id = ?`).run(r.tid);
     const kn = khoi(ngoai, 'bao_ph', r.id);
     assert(!kn.coTheSuaMoTa && !kn.coTheKhan && !kn.coTheDoiNguoi, `GV khác: ${JSON.stringify([kn.coTheSuaMoTa, kn.coTheKhan, kn.coTheDoiNguoi])}`);

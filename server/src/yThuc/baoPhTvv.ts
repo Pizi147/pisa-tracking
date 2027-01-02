@@ -1314,7 +1314,7 @@ export function doiHanChon(o: { loai: LoaiViecHan; bang: 'viec_bao_ph' | 'sos_co
 }
 
 /** Sửa hạn việc Trao đổi với PH đang mở (17.1). Việc xong / bỏ / lần xử lý không còn: không sửa (không mở lại việc). */
-export function suaHanBaoPh(p: Principal, id: number, body: { han?: unknown; hanCu?: unknown; gio?: unknown; gioCu?: unknown }, o: { daKiem?: boolean } = {}): ViecBaoPhView {
+export function suaHanBaoPh(p: Principal, id: number, body: { han?: unknown; hanCu?: unknown; gio?: unknown; gioCu?: unknown }, o: { daKiem?: boolean; traVe?: boolean } = {}): ViecBaoPhView | null {
   const x = loadViec(id);
   if (!o.daKiem && !coTheSuaHan(p, x)) throw forbidden('Chỉ TVV, GVCN lớp HV đang học, người phụ trách, người giao hoặc Head sửa được hạn báo phụ huynh.');
   const { han, hanCu } = docSuaHan(body);   // PR-27 A8: phạm vi trước thân
@@ -1333,7 +1333,7 @@ export function suaHanBaoPh(p: Principal, id: number, body: { han?: unknown; han
         them: nhanMacDinhBaoPh(x) });   // PR ① (N167): người theo dõi mặc định (việc lẻ đứng một mình) nhận chuông đổi hạn — từ dòng đã đọc (HAN-6)
     }
   });
-  return xemViecBaoPh(p, id);
+  return o.traVe === false ? null : xemViecBaoPh(p, id);
 }
 
 // ---------------------------------------------------------------- việc của tôi (`/my-work`)

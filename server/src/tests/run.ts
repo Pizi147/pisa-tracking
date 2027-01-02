@@ -11070,6 +11070,8 @@ await bocTep('prDot89', await import('./prDot89.tests.ts')).runPrDot89Tests({ ch
 await bocTep('prDot90b', await import('./prDot90b.tests.ts')).runPrDot90bTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 94: Học Tutor và Kèm 1-1 với GV là hai phương án (N633, N634). */
 await bocTep('prDot94', await import('./prDot94.tests.ts')).runPrDot94Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 96: người giao, lãnh đạo, người khởi đầu luôn sửa được (N637). */
+await bocTep('prDot96', await import('./prDot96.tests.ts')).runPrDot96Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 85b: đọc ít bước hơn, kết quả giữ nguyên. */
 await bocTep('prDot85b', await import('./prDot85b.tests.ts')).runPrDot85bTests({ check, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 86: giảm compute (N609). */
