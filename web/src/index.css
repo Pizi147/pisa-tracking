@@ -912,7 +912,8 @@
   .vp4-ds .vp4-ten > i { flex: none; width: 70px; white-space: nowrap; overflow-wrap: normal; font-style: normal; color: var(--text-dim); font-variant-numeric: tabular-nums; }  .vp4-ten em { font-style: normal; color: var(--text-dim); }
   .vp4-phu { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 10px; font-size: 14px; line-height: 20px; color: var(--text-dim); }  .vp4-ds > li > .vp4-phu { margin-left: 82px; }  [data-mot] .vp4-ds > li > .vp4-phu { margin-left: 0; }
   .vp4-phu > .vp-kn { padding: 0; border: 0; background: none; font-size: 13px; font-weight: 600; color: rgb(var(--soon-rgb)); }
-  .vp4-mon { padding: 0 5px; border-radius: 4px; background: rgb(var(--muted-bg-rgb)); font-size: 12px; font-weight: 700; line-height: 18px; color: var(--text); }
+  .vp4-cac-mon { display: inline-flex; flex-wrap: wrap; gap: 4px; }  .vp4-cach small > .vp4-cac-mon { margin: 2px 8px 2px 0; vertical-align: middle; }
+  .vp4-mon, .vp4-tang .cv-kn, .lcv-hv .cv-kn { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 20px; padding: 0 5px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface-2); font-size: 12px; font-weight: 700; line-height: 1; color: var(--text); }   /* cùng dáng `ChipMon` */
   .vp4-phai { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: var(--danger); }
   .vp4-han { white-space: nowrap; font-variant-numeric: tabular-nums; }  .vp4-cho .vp4-han, .vp4-can[data-xem] .vp4-han { text-align: right; }  .vp4-can:not(.vp4-dauc) > .vp4-han { line-height: 36px; }  .vp4-can[data-xem]:not(.vp4-dauc) > .vp4-han { line-height: 22px; }
   .vp4-nut { display: flex; align-items: center; justify-content: flex-end; gap: 8px; white-space: nowrap; }  .vp4-can .vp4-nut { align-self: start; }  .vp4-can .vp4-nut > .btn { height: 36px; }

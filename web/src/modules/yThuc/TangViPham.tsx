@@ -39,7 +39,7 @@ export function TangVp({ ten, so, mo, onMo, dau, chinh, id, children }: { ten: s
 
 const MON1: Record<string, string> = { listening: 'L', reading: 'R', writing1: 'W1', writing2: 'W2', writing: 'W', speaking: 'S', pronunciation: 'P', grammar: 'G', listening_speaking: 'L+S', reading_writing: 'R+W' };
 const monCua = (x: VpDongTg) => [...new Set((x.skills?.length ? x.skills : x.skill ? [x.skill] : []).map((k) => MON1[k] ?? (laMonRieng(k) ? tenMonNgan(null, k).replaceAll(' ', '\u00a0') : k.slice(0, 1).toUpperCase())))].join(' ') || null;
-const Mon = ({ x }: { x: VpDongTg }) => <>{monCua(x)?.split(' ').map((m) => <span key={m} className="vp4-mon">{m}</span>)}</>;
+const Mon = ({ x }: { x: VpDongTg }) => { const m = monCua(x); return m && <span className="vp4-cac-mon">{m.split(' ').map((k) => <span key={k} className="vp4-mon">{k}</span>)}</span>; };
 /** "Nhóm · Tên": nhóm chữ phụ; tên trùng nhóm thì chỉ nhóm. */
 const TenVpDu = ({ x }: { x: VpDongTg }) => (x.viPham && x.viPham !== x.nhom ? <><em>{dichDu(x.nhom)}</em> · {x.viPham}</> : <>{dichDu(x.nhom)}</>);
 /** "Khánh Linh": hai chữ cuối của tên, tên đủ ở `title`. */
@@ -164,7 +164,7 @@ export function DongDangCho({ x, tra, bac, id, hv, tom, bung, xin, phu, homNay, 
             : tom?.dangO ? <BuocGon tom={tom} /> : nhanLanCho(x)}</span>
           <Han han={tom?.dangO?.han} gio={tom?.dangO?.gio} homNay={homNay} />
         </> : <>
-          <span className="vp4-cach"><NutVp x={x} dangMo={dangMo} onMo={onMoVp}>{x.viPham || dichDu(x.nhom)}</NutVp><small>{[x.viPham && x.viPham !== x.nhom ? dichDu(x.nhom) : null, ngayNgan(x.ngay), monCua(x)].filter(Boolean).join(' · ')}</small></span>
+          <span className="vp4-cach"><NutVp x={x} dangMo={dangMo} onMo={onMoVp}>{x.viPham || dichDu(x.nhom)}</NutVp><small><Mon x={x} />{[x.viPham && x.viPham !== x.nhom ? dichDu(x.nhom) : null, ngayNgan(x.ngay)].filter(Boolean).join(' · ')}</small></span>
           <span className="vp4-cach">{x.traLai ? t('Chờ GV sửa') : !x.chiNhac ? t('Đã ghi nhận') : x.nhacPh ? t('Đang trao đổi PH') : t('Nhắc nhở')}
             <small>{x.traLai ? [x.traLai.nguoi, x.traLai.lyDo].filter(Boolean).join(': ') : x.nguoiGhiId === toi ? t('Bạn ghi') : x.nguoiGhi && t('{ten} ghi', { ten: x.nguoiGhi })}</small></span>
           {hv ? <span className="vp4-nut">{nut}</span> : <span />}
@@ -200,6 +200,7 @@ type DsLsProps = {
 /** "Thiếu bài tập ×3": gộp theo tên. */
 const gopTen = (ds: readonly string[]) => [...ds.map(dichDu).reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>())].map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)).join(', ');
 const phu = (...ds: (string | null | undefined | false)[]) => { const x = ds.filter(Boolean); return x.length > 0 && <small>{x.join(' · ')}</small>; };
+const phuMon = (x: VpDongTg, ...ds: (string | null | undefined | false)[]) => { const chu = ds.filter(Boolean).join(' · '); return (monCua(x) || chu) && <small><Mon x={x} />{chu}</small>; };
 const daBaoPh = (b: { trangThai: string; ngay: string | null } | null | undefined) => (b?.trangThai === 'xong' && b.ngay ? t('Đã báo PH {ngay}', { ngay: ngayNgan(b.ngay) }) : b?.trangThai === 'mo' ? t('chưa báo PH') : null);
 
 const TRANG = 10;
@@ -211,7 +212,7 @@ export function DsLichSu({ dong, tra, canManage, nut, dangMo, onMoVp, onMoXl, da
   const veVp = (x: VpDongTg) => (
     <li key={`v${x.id}`} className="vp4-ls" {...cot} data-cu={x.trongChuoi === false || undefined} data-bam="" onClick={bamTen}>
       <span className="vp4-ngay">{ngayNgan(x.ngay)}{x.trongChuoi === false && <small>{x.lopCu || t('Lớp cũ')}</small>}</span>
-      <span className="vp4-cach"><span className={x.rutLuc ? 'line-through' : undefined}><NutVp x={x} dangMo={dangMo} onMo={onMoVp}><TenVpDu x={x} /></NutVp></span>{phu(monCua(x), x.khongXuLy && t('Lý do: {lyDo}', { lyDo: x.khongXuLy.lyDo }), daBaoPh(x.nhacPh))}</span>
+      <span className="vp4-cach"><span className={x.rutLuc ? 'line-through' : undefined}><NutVp x={x} dangMo={dangMo} onMo={onMoVp}><TenVpDu x={x} /></NutVp></span>{phuMon(x, x.khongXuLy && t('Lý do: {lyDo}', { lyDo: x.khongXuLy.lyDo }), daBaoPh(x.nhacPh))}</span>
       <TenGon ten={x.nguoiGhi} />
       <span className="vp4-cach">{x.rutLuc ? t('Đã rút · GV không phản hồi') : x.khongXuLy ? t('Không xử lý') : x.chiNhac ? t('Nhắc nhở') : x.trangThai === 'moi' ? t('Chờ xử lý') : t('Đã ghi nhận')}
         {phu(x.rutLuc ? ngayNgan(x.rutLuc) : x.khongXuLy ? ngayNgan(x.khongXuLy.luc) : x.xemBoi !== x.nguoiGhi && x.xemBoi)}</span>
@@ -238,7 +239,7 @@ export function DsLichSu({ dong, tra, canManage, nut, dangMo, onMoVp, onMoXl, da
   const veXoa = (x: DaXoa) => (
     <li key={`r${x.thungRacId}`} className="vp4-ls" {...cot}>
       <span className="vp4-ngay">{ngayNgan(x.ngay)}</span>
-      <span className="line-through">{dichDu(x.nhom)}{x.mon ? ` ${x.mon}` : ''}{x.viPham && x.viPham !== x.nhom ? <> · {x.viPham}</> : null}</span><span />
+      <span className="vp4-cach"><span className="line-through">{dichDu(x.nhom)}{x.viPham && x.viPham !== x.nhom ? <> · {x.viPham}</> : null}</span>{x.mon && <small><span className="vp4-cac-mon">{x.mon.split(' · ').map((k) => <span key={k} className="vp4-mon">{k}</span>)}</span></small>}</span><span />
       <span className="vp4-cach">{t('Đã xoá {ngay}', { ngay: ngayNgan(ngayTheoGioVN(x.xoaLuc) ?? x.xoaLuc.slice(0, 10)) })}{phu(x.xoaBoi)}</span>
       <span className="vp4-nut">{nutXoa?.(x)}</span>
     </li>

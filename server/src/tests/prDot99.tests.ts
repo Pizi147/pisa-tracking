@@ -95,4 +95,12 @@ export async function runPrDot99Tests({ checkAsync, assert }: any) {
     const g = await mo(bang(ds), { hv: 1 }); nhu([g.cuon, !!g.go1('[id="yt-ls-1"]').hasAttribute('data-chon')], [['yt-ls-1'], true], 'có lịch sử'); await g.het();
     const k = await mo(bang(ds), { hv: 4 }); nhu(k.cuon, ['yt-bac-4'], 'không có gì'); await k.het();
   });
+
+  await checkAsync('99-6 · kỹ năng ở Lịch sử là badge, mỗi kỹ năng một badge, không in lẫn vào dòng chữ', async () => {
+    const g = await mo(bang([vp(1, '2026-12-20', { skills: ['writing1', 'reading'], khongXuLy: { lyDo: 'Đã trao đổi', luc: '2026-12-21', nguoi: 'Cô Ghi' } }), vp(2, '2026-12-19', { skills: [] })]));
+    const o = (sid: number) => g.dong(g.go1(`[id="yt-ls-${sid}"]`))[0].querySelector('.vp4-cach'), badge = (sid: number) => o(sid).querySelectorAll('.vp4-mon').map((x: any) => x.textContent);
+    nhu([badge(1), badge(2)], [['W1', 'R'], []], 'badge');
+    nhu([o(1).querySelector('small').textContent, o(2).querySelectorAll('small').length], ['W1RLý do: Đã trao đổi', 0], 'dòng phụ');
+    await g.het();
+  });
 }
