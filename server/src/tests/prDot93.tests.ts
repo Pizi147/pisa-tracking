@@ -17,6 +17,8 @@ export async function runPrDot93Tests(t: any) {
   const intake: any = await import('../classes/intake.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const { loadPrincipal } = await import('../permissions.ts');
+  const { migratePrBinhLuan, migratePrN197, migratePrDot93 }: any = await import('../migrate/prBinhLuan.ts');
+  const { migratePrDich } = await import('../migrate/prDich.ts');
   const { boLichTuTao } = await import('./luotThu.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   console.log('\nĐợt 93 · Dịch Mô tả, Kết quả, Bình luận; sửa bình luận giữ bản cũ (N632, N635)');
@@ -25,6 +27,7 @@ export async function runPrDot93Tests(t: any) {
   const het = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const chay = (sql: string, ...a: unknown[]) => conn.prepare(sql).run(...a);
   const cuon = async (fn: () => unknown) => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); await fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const cuonDong = (fn: () => void) => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const maDong = (fn: () => unknown): number => { try { xoaNho(); fn(); return 200; } catch (e: any) { return e?.status ?? 500; } finally { xoaNho(); } };
   const ENV = ['OPENAI_API_KEY', 'DICH_TAT', 'DICH_GIA', 'DICH_TRAN_NGAY', 'DICH_TRAN_NGUOI', 'DICH_MODEL'], envCu = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
   for (const k of ENV) delete process.env[k];
@@ -198,9 +201,65 @@ export async function runPrDot93Tests(t: any) {
       assert(p.ma === 200 && p.bam === bam('Đã nói chuyện với HV'), `Phối hợp: ${JSON.stringify(p)}`);
       assert((await dich(x.ngoai, { bang: 'sos_coordination_actions', cot: 'note', id: ph })).ma === 403, 'Phối hợp: người ngoài');
     }));
+
+    check('D93-8 · sửa bình luận giữ bản cũ: hai lần sửa ra hai bản đúng thứ tự, chữ giống hệt không thêm bản, Hoàn tác về đúng như cũ, hết bản cũ thì hết dấu "đã sửa"', () => cuonDong(() => {
+      const x = dung();
+      const c = bl.vietBinhLuan(x.tvv, 'bao_ph', x.bp, { noiDung: 'Bản một' }); xoaNho();
+      const sua = (b: object) => { const r = bl.suaBinhLuan(x.tvv, c.id, b); xoaNho(); return r; };
+      const dong = () => { const r = bl.dsBinhLuan(x.tvv, 'bao_ph', x.bp).find((d: any) => d.id === c.id); xoaNho(); return r; };
+      const su = () => { const r = bl.banCuBinhLuan(x.tvv, c.id); xoaNho(); return r; };
+      assert(dong().coBanCu === false && !su().ban.length, 'chưa sửa: không có bản cũ');
+      const s1 = sua({ noiDung: 'Bản hai', suaLuc: null });
+      assert(s1.coBanCu === true && s1.suaLuc && !('banCu' in s1) && !JSON.stringify(dong()).includes('Bản một'), 'danh sách chỉ trả cờ');
+      const s2 = sua({ noiDung: 'Bản ba', suaLuc: s1.suaLuc });
+      sua({ noiDung: 'Bản ba', suaLuc: s2.suaLuc });
+      let h = su();
+      assert(h.hien === 'Bản ba' && JSON.stringify(h.ban.map((b: any) => b.chu)) === '["Bản một","Bản hai"]' && h.ban[0].luc === s1.suaLuc && h.ban[1].luc === s2.suaLuc, JSON.stringify(h));
+      assert(dong().suaLuc === s2.suaLuc, 'lưu chữ giống hệt không đổi lúc sửa');
+      const h1 = sua({ hoanTac: true, suaLuc: s2.suaLuc });
+      assert(h1.noiDung === 'Bản hai' && h1.suaLuc === s1.suaLuc && h1.coBanCu, `Hoàn tác lần hai: ${JSON.stringify(h1)}`);
+      const h2 = sua({ hoanTac: true, suaLuc: s1.suaLuc });
+      assert(h2.noiDung === 'Bản một' && h2.suaLuc === null && !h2.coBanCu, `Hoàn tác lần đầu: ${JSON.stringify(h2)}`);
+      assert(maDong(() => bl.suaBinhLuan(x.tvv, c.id, { hoanTac: true, suaLuc: null })) === 409, 'không còn bản cũ');
+      /* Lần sửa trước khi có bản này: dấu "đã sửa" cũ giữ nguyên sau Hoàn tác. */
+      chay("UPDATE viec_binh_luan SET sua_luc = '2026-01-01T00:00:00.000Z' WHERE id = ?", c.id); xoaNho();
+      const s3 = sua({ noiDung: 'Bản bốn', suaLuc: '2026-01-01T00:00:00.000Z' });
+      const h3 = sua({ hoanTac: true, suaLuc: s3.suaLuc });
+      assert(h3.suaLuc === '2026-01-01T00:00:00.000Z' && !h3.coBanCu && h3.noiDung === 'Bản một', `dấu cũ: ${JSON.stringify(h3)}`);
+    }));
+
+    check('D93-9 · hai nơi cùng sửa: 409, chữ trên máy chủ giữ nguyên · chỉ người viết sửa và Hoàn tác · lịch sử: người ngoài 403, đã xoá 404', () => cuonDong(() => {
+      const x = dung();
+      const c = bl.vietBinhLuan(x.tvv, 'bao_ph', x.bp, { noiDung: 'Bản một' }).id as number; xoaNho();
+      const s1 = bl.suaBinhLuan(x.tvv, c, { noiDung: 'Máy A', suaLuc: null }); xoaNho();
+      assert(maDong(() => bl.suaBinhLuan(x.tvv, c, { noiDung: 'Máy B', suaLuc: null })) === 409, 'máy B phải 409');
+      assert(maDong(() => bl.suaBinhLuan(x.tvv, c, { hoanTac: true, suaLuc: null })) === 409, 'Hoàn tác cũ phải 409');
+      assert(mot('SELECT noi_dung AS c FROM viec_binh_luan WHERE id = ?', c).c === 'Máy A', 'chữ máy A giữ nguyên');
+      assert(maDong(() => bl.suaBinhLuan(gvcn, c, { hoanTac: true, suaLuc: s1.suaLuc })) === 403, 'người khác không Hoàn tác được');
+      assert(maDong(() => bl.banCuBinhLuan(gvcn, c)) === 200 && maDong(() => bl.banCuBinhLuan(x.ngoai, c)) === 403, 'lịch sử: cùng cổng đọc bình luận');
+      bl.xoaBinhLuan(x.tvv, c, true);
+      assert(maDong(() => bl.banCuBinhLuan(x.tvv, c)) === 404, 'bình luận đã xoá không lộ bản cũ');
+      assert(maDong(() => bl.banCuBinhLuan(x.tvv, 99_999_999)) === 404, 'không có bình luận');
+    }));
+
+    check('D93-10 · migrate: bảng cũ thêm cột, chữ và số bình luận giữ nguyên, bỏ bản dịch còn tên HV một lần, chạy lần hai không đổi gì', () => {
+      const d = new (Object.getPrototypeOf(conn).constructor)(':memory:');
+      d.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY)`);
+      const a: string[] = [];
+      migratePrBinhLuan(d, a); migratePrN197(d, a); migratePrDich(d, a);
+      d.exec(`INSERT INTO users VALUES (1); INSERT INTO viec_binh_luan (loai, ref_id, nguoi_id, noi_dung, tao_luc) VALUES ('case', 1, 1, 'Giữ nguyên', 'x'); INSERT INTO ban_dich (khoa, den, ban_dich, tao_luc) VALUES ('k', 'en', 'Old', 'x')`);
+      const b: string[] = []; migratePrDot93(d, b);
+      const dem = (x: string) => d.prepare(`SELECT COUNT(*) AS n FROM ${x}`).get().n;
+      assert(b.length === 1 && dem('ban_dich') === 0 && d.prepare('SELECT noi_dung AS c, ban_cu AS b FROM viec_binh_luan').get().c === 'Giữ nguyên', JSON.stringify(b));
+      d.exec(`INSERT INTO ban_dich (khoa, den, ban_dich, tao_luc) VALUES ('m', 'en', 'New', 'x')`);
+      const c: string[] = []; migratePrDot93(d, c);
+      assert(!c.length && dem('ban_dich') === 1 && dem('viec_binh_luan') === 1, 'lần hai không làm gì');
+      const cot = (q: any) => q.prepare('PRAGMA table_info(viec_binh_luan)').all().map((r: any) => r.name).join();
+      assert(cot(d) === cot(conn), `khớp schema.sql: ${cot(d)} | ${cot(conn)}`);
+      d.close();
+    });
   } finally {
     svc.datFetchDich(null);
     for (const k of ENV) { if (envCu[k] === undefined) delete process.env[k]; else process.env[k] = envCu[k]; }
   }
-  void check;
 }

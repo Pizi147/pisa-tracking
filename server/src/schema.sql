@@ -2765,7 +2765,8 @@ CREATE TABLE IF NOT EXISTS viec_binh_luan (
   cha_id INTEGER REFERENCES viec_binh_luan(id), tra_loi_id INTEGER REFERENCES viec_binh_luan(id),
   nguoi_id INTEGER NOT NULL REFERENCES users(id),
   noi_dung TEXT NOT NULL, tao_luc TEXT NOT NULL, sua_luc TEXT, xoa_luc TEXT,
-  nhac TEXT  -- N197: JSON id người được nhắc ("@")
+  nhac TEXT,  -- N197: JSON id người được nhắc ("@")
+  ban_cu TEXT  -- N635: JSON [{chu, luc}] các chữ cũ, cũ trước (luc = lúc chữ đó bị thay)
 );
 CREATE INDEX IF NOT EXISTS idx_viec_binh_luan ON viec_binh_luan(loai, ref_id, id);
 -- Đợt 14 (N360, chủ SP 23/12): cảm xúc của bình luận (loai = shared/domain/camXuc.ts; bo_luc = đã bỏ, N393) — xoá cứng bình luận thì đi theo. migrate/prDot14.ts.
