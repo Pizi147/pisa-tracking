@@ -199,7 +199,7 @@ export function ketQuaDaXoa(p: Principal, caseId: number, studentId: number | nu
 export function demRac(p: Principal, loaiVao: MucRac['loai'] | readonly MucRac['loai'][], branchId?: number | null): { n: number } {
   const loai = typeof loaiVao === 'string' ? [loaiVao] : loaiVao;
   if (!can(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true })) return { n: danhSachRac(p, loai).filter((m) => !branchId || m.chiNhanh?.id === branchId).length };
-  const ds = db().prepare(`SELECT branch_id, loai, CASE WHEN loai = 'viec' THEN du_lieu END AS du_lieu FROM thung_rac WHERE xoa_luc >= ? AND loai IN (${loai.map(() => '?').join(',')}) ORDER BY id DESC LIMIT ${TRAN_DS_RAC}`)
+  const ds = db().prepare(`SELECT branch_id, loai, xoa_boi, CASE WHEN loai = 'viec' THEN du_lieu END AS du_lieu FROM thung_rac WHERE xoa_luc >= ? AND loai IN (${loai.map(() => '?').join(',')}) ORDER BY id DESC LIMIT ${TRAN_DS_RAC}`)
     .all(mocRac(), ...loai) as MucRac[];
   return { n: ds.filter((m) => (!branchId || m.branch_id === branchId) && !viecAn(p, m)).length };
 }
