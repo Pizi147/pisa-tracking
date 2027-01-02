@@ -1,3 +1,4 @@
+import { laTuGiao } from '../worklist/hieuLuc.ts';
 import { db, tx } from '../db.ts';
 import { badRequest, conflict, forbidden } from '../util.ts';
 import { PERMISSIONS, kyNangViPham, nhanNhomViPham, nhomViPham, tachTenMoTa, tenMon } from '../../../shared/domain/index.ts';
@@ -143,8 +144,12 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
 
 const TRAN_DS_RAC = 300;
 
-/** K10-L09 (N226): Đã xoá › Việc xét quyền từng việc CẢ với Quản trị — việc tự giao của người khác không hiện (dù đã khôi phục), lúc bấm cũng bị chặn. */
-const viecAn = (p: Principal, m: MucRac) => m.loai === 'viec' && !quyenXoaViec(p, dongGoc(m, 'tasks'));
+/** K10-L09 (N226): Đã xoá › Việc xét quyền từng việc CẢ với Quản trị — việc tự giao của người khác không hiện (dù đã khôi phục). Đợt 96 (N637): Quản trị tự tay xoá thì thấy để khôi phục. */
+const viecAn = (p: Principal, m: MucRac) => {
+  if (m.loai !== 'viec') return false;
+  const t = dongGoc(m, 'tasks');
+  return !quyenXoaViec(p, t) || (laTuGiao(t ?? {}) && t?.created_by !== p.userId && m.xoa_boi !== p.userId);
+};
 
 /** Quản trị › Đã xoá: mục trong `GIU_NGAY` ngày (cả đã khôi phục — lịch sử), mới trước; Quản trị thấy mọi mục, người khác chỉ mục mình khôi phục được. */
 export function danhSachRac(p: Principal, loaiVao?: MucRac['loai'] | readonly MucRac['loai'][] | null) {
@@ -194,7 +199,7 @@ export function ketQuaDaXoa(p: Principal, caseId: number, studentId: number | nu
 export function demRac(p: Principal, loaiVao: MucRac['loai'] | readonly MucRac['loai'][], branchId?: number | null): { n: number } {
   const loai = typeof loaiVao === 'string' ? [loaiVao] : loaiVao;
   if (!can(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true })) return { n: danhSachRac(p, loai).filter((m) => !branchId || m.chiNhanh?.id === branchId).length };
-  const ds = db().prepare(`SELECT branch_id, loai, CASE WHEN loai = 'viec' THEN du_lieu END AS du_lieu FROM thung_rac WHERE xoa_luc >= ? AND loai IN (${loai.map(() => '?').join(',')}) ORDER BY id DESC LIMIT ${TRAN_DS_RAC}`)
+  const ds = db().prepare(`SELECT branch_id, loai, xoa_boi, CASE WHEN loai = 'viec' THEN du_lieu END AS du_lieu FROM thung_rac WHERE xoa_luc >= ? AND loai IN (${loai.map(() => '?').join(',')}) ORDER BY id DESC LIMIT ${TRAN_DS_RAC}`)
     .all(mocRac(), ...loai) as MucRac[];
   return { n: ds.filter((m) => (!branchId || m.branch_id === branchId) && !viecAn(p, m)).length };
 }

@@ -9,7 +9,7 @@ import { boVaiBpxl, can, chiQuaBpxl, coTheXemLuotCham, lopDayDu, napTruocPhamVi,
 import { badRequest, conflict, forbidden, loi, isIsoDate, notFound, nowIso } from '../util.ts';
 import { demoToday, getConfig, gioNay, nowNghiepVu } from '../demoConfig.ts';
 import { daQuaHan } from '../../../shared/domain/hienThiNgay.ts';
-import { gioHan, gioHanLo, gioMoiCua, hanKemGio, hanTin } from '../worklist/hanGio.ts';
+import { gioHan, gioHanLo, gioMoiCua, hanKemGio } from '../worklist/hanGio.ts';
 import { ROI_LOP_SQL as NGAY_ROI_LOP_SQL, nguoiGiuGoc } from '../cases/lucHan.ts';
 import { CHON_DA_MO } from '../cases/sosState.ts';
 import { KHOA_LUOT_N166 } from '../migrate/prN166.ts';
@@ -27,7 +27,8 @@ import { allProgrammes, evaluateRegular, nguongDatKhacMacDinh, nguongDatLop, ten
 import { branchSql, checkClassInScope, classSql, statScope } from './thongKe.ts';
 import { canManageDiscipline, giuQuanYThuc, requireManageDiscipline, requireViewClass, requireViewStudent, xemYThucHv } from './access.ts';
 import { LY_DO_MEETING_MO_LAI, NHAN_KET_QUA_BAO_PH, coTheGhi, coTheSuaHan, docSuaHan, doiHanChon, dongBoViecTvvLuot, chotLeadBaoPh, chiGanTvv } from './baoPhTvv.ts';
-import { CON_LAM, baoTheoDoi, conLam, docTheoDoiLo, dongPhanMeeting, goTinRutLai, laNguoiGiao, moPhanMeeting, nguoiMeeting, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
+import { mucHan } from '../worklist/tinDoi.ts';
+import { CON_LAM, baoDoiMay, baoTheoDoi, conLam, docTheoDoiLo, docViec, dongPhanMeeting, goTinRutLai, laNguoiGiao, moPhanMeeting, nguoiMeeting, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
 import { KHONG_TVV_SQL } from '../worklist/nguoiNhan.ts';
 import { CASE_LUOT_JSON, CHU_TT_CASE, caseTuJson, docGiuChinhSos, giuChinhSos, ttHien, goTinTuXongSos, goTuXongSos, khepLuotCu, LUOT_MOCK_TRUOC, mocTuXongSos } from './sosCha.ts';
@@ -1114,7 +1115,7 @@ export function viewOf(id: number, p?: Principal): CoordinationAction {
  * HAN-BAO-PH (chủ SP 03/11, 17.2): sửa hạn meeting CX / GĐCN đang Cần xử lý — GVCN lớp em + QL (cùng quyền xác nhận). Việc xong / bỏ không sửa
  * (không mở lại); việc không hạn (P10) không có hạn để sửa. Lịch sử chung bảng `viec_han_lan` (loại `phoi_hop`).
  */
-export function suaHanPhoiHop(p: Principal, id: number, body: { han?: unknown; hanCu?: unknown; gio?: unknown; gioCu?: unknown }, o: { daKiem?: boolean } = {}): CoordinationAction {
+export function suaHanPhoiHop(p: Principal, id: number, body: { han?: unknown; hanCu?: unknown; gio?: unknown; gioCu?: unknown }, o: { daKiem?: boolean; viec?: ReturnType<typeof docViec>; boQua?: readonly (number | null)[] } = {}): CoordinationAction {
   const r = loadAction(id);
   /* GV-1 (N58): + người được giao, người giao; việc không hạn đặt hạn được (sửa N34 ②). N167: `daKiem` = đường /giao-viec đã kiểm khung quyền tuyến. */
   if (!o.daKiem && !laNguoiGiao(p, r)) requireLam(p, r);   // AU-2111 P0-01: người giao còn hoạt động + còn vai
@@ -1128,7 +1129,7 @@ export function suaHanPhoiHop(p: Principal, id: number, body: { han?: unknown; h
     if (doiHanChon({ loai: 'phoi_hop', bang: 'sos_coordination_actions', id, han, hanCu, cuHieuLuc: cu, moiHieuLuc: moi, boi: p.userId, gio, gioCu })) {
       const aid = writeAudit({ actorUserId: p.userId, action: 'sos_coordination.han', entityType: 'sos_coordination_action', entityId: id, entityLabel: r.kind,
         before: { han: hanKemGio(cu, gioCu), hanChon: hanCu }, after: { han: hanKemGio(moi, gio), hanChon: han } });
-      if (r.status === 'pending') baoTheoDoi('phoi_hop', id, p.userId, { suKien: 'han', tieuDe: tieuDeViec(r), chiTiet: moi ? `Hạn mới: ${hanTin(moi, gio)}` : 'Bỏ hạn', khoa: aid, studentId: r.student_id });
+      if (!laViecTvvBaoPh(r.kind)) baoDoiMay(o.viec ?? docViec('phoi_hop', id), p, aid, [mucHan(hanKemGio(cu, gioCu), hanKemGio(moi, gio))], { boQua: o.boQua });
     }
   });
   return viewOf(id);

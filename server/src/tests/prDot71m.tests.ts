@@ -115,6 +115,10 @@ export async function runPrDot71mTests({ check, checkAsync, assert, conn, P, TOD
     assert(rac.danhSachRac(ai(a), ['viec']).some((m: any) => m.id === racRieng && m.khoiPhucDuoc), 'người tạo vẫn thấy và khôi phục được');
     rac.khoiPhucRac(ai(a), racRieng);
     kiem('đã khôi phục (dòng lịch sử)');
+    /* Đợt 96 (N637): Quản trị xoá được việc tự giao của người khác → chính Quản trị thấy lại để khôi phục. */
+    xoaNho(); const racQt = mg.xoaViec(P.admin, rieng.id).thungRacId; xoaNho();
+    const dsQt = rac.danhSachRac(P.admin, ['hoc_vien', 'viec']);
+    assert(dsQt.some((m: any) => m.id === racQt && m.khoiPhucDuoc) && rac.demRac(P.admin, ['hoc_vien', 'viec']).n === dsQt.length, 'Quản trị không thấy việc mình vừa xoá');
   }));
 
   const vanHanh: any = await import('../phanTich/vanHanh.ts');

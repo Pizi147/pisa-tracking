@@ -18,6 +18,8 @@ import { notifyLo, writeAudit } from '../platform/audit.ts';
 import { ghiTuXong, laNangCap, nguoiLam } from '../platform/nguCanhRequest.ts';
 import { demoToday } from '../demoConfig.ts';
 import { datGioHan, gioHan, gioHanLo, gioMoiCua, hanKemGio } from '../worklist/hanGio.ts';
+import { gopTinDoi, mucDoi, mucHan, mucMoTa, mucThat, nhanDoi, thanDoi } from '../worklist/tinDoi.ts';
+import type { MucDoi } from '../../../shared/domain/tinChuong.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { giuQuanYThuc, quanYThucNho } from './access.ts';
 import { ROI_LOP_SQL, nguoiGiuGoc } from '../cases/lucHan.ts';
@@ -406,6 +408,14 @@ export function baoSuaCha(c: ChaSos, p: Principal, muc: string): void {
   notifyLo([{ nhom: 'biet', userId: u, kind: 'giao_viec', title: `${p.fullName ?? 'Ai đó'} đã ${muc} · ${c.ten}`, entityType: 'student', entityId: c.studentId,
     dedupKey: `gv:sos:${c.attemptId}:sua:${p.userId}:${Math.floor(Date.now() / 1_800_000)}`, duong: `/cong-viec?viec=sos_cha:${c.attemptId}` }]);
 }
+/** Đợt 96 (N637), TRONG tx: người bấm đổi mô tả, hạn, người phụ trách việc chính → người phụ trách + người theo dõi một tin (`tinDoi.ts`). */
+function baoDoiCha(c: ChaSos, p: Principal, khoa: number, muc: MucDoi, boQua: readonly (number | null)[] = []): void {
+  if (!mucThat([muc]).length) return;
+  const goc = `gv:sos:${c.attemptId}`, { go, sua } = gopTinDoi(goc, p.userId, [muc], c.studentId), bo = nguoiBoTinSos(c.attemptId), than = thanDoi([muc]).du;
+  const nhan = [...new Set([c.phuTrach?.id, ...c.theoDoi.map((t) => t.id)])].filter((u): u is number => !!u && u !== p.userId && !bo.has(u) && !go.includes(u) && !boQua.includes(u));
+  notifyLo(nhan.map((u) => ({ nhom: 'biet', userId: u, kind: 'giao_viec', title: sua.get(u)?.title ?? `${nhanDoi(p.fullName, [muc])} · ${c.ten}`, body: sua.get(u)?.body ?? than, entityType: 'student', entityId: c.studentId,
+    dedupKey: sua.get(u)?.khoa ?? `${goc}:doi:${p.userId}:${khoa}`, duong: `/cong-viec?viec=sos_cha:${c.attemptId}` })));
+}
 /** N539 ㉒: người đã bỏ theo dõi tuyến SOS của lượt, ở Đang theo dõi (cả tuyến) hoặc ở khung việc chính; trừ người đang phụ trách việc chính. Hai câu (+ việc chính khi có người bỏ). */
 export function nguoiBoTinSos(attemptId: number): Set<number> {
   const bo = nguoiBoSos(attemptId), daBo = daBoTheoLichSu(db().prepare(`SELECT truong, cu, moi FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND truong = 'theo_doi' ORDER BY id`).all(attemptId) as { truong: string; cu: string | null; moi: string | null }[]);
@@ -541,8 +551,8 @@ export function suaMoTaCha(p: Principal, attemptId: number, body: { moTa?: unkno
         ON CONFLICT(loai, ref_id) DO UPDATE SET noi_dung = excluded.noi_dung, sua_boi = excluded.sua_boi, sua_luc = excluded.sua_luc`).run(attemptId, moi, p.userId, nowIso());
     else db().prepare(`DELETE FROM viec_mo_ta WHERE loai = 'sos' AND ref_id = ?`).run(attemptId);
     ghiLanSos(attemptId, 'mo_ta', dangLuu, moi, p.userId);
-    writeAudit({ actorUserId: p.userId, action: 'sos_cha.mo_ta', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, before: { moTa: dangLuu }, after: { moTa: moi } });
-    if (c.trangThai !== 'mo') baoSuaCha(c, p, 'sửa mô tả');
+    const aid = writeAudit({ actorUserId: p.userId, action: 'sos_cha.mo_ta', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, before: { moTa: dangLuu }, after: { moTa: moi } });
+    baoDoiCha(c, p, aid, mucMoTa(dangLuu, moi));
   });
   return chaChoKhung(p, attemptId)!;
 }
@@ -561,8 +571,8 @@ export function suaHanCha(p: Principal, attemptId: number, body: { han?: unknown
     db().prepare(`INSERT INTO viec_sos_cha (attempt_id, han_chon) VALUES (?, ?) ON CONFLICT(attempt_id) DO UPDATE SET han_chon = excluded.han_chon`).run(attemptId, han);
     datGioHan('sos', attemptId, han ?? c.hanMacDinh, gio, p.userId);
     ghiLanSos(attemptId, 'han', hanKemGio(c.han, gioCu), hanKemGio(han ?? c.hanMacDinh, gio), p.userId);
-    writeAudit({ actorUserId: p.userId, action: 'sos_cha.han', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, before: { han: hanKemGio(c.han, gioCu) }, after: { han: hanKemGio(han ?? c.hanMacDinh, gio) } });
-    if (c.trangThai !== 'mo') baoSuaCha(c, p, 'sửa hạn');   // chủ SP 09/12 chiều: việc đã xong sửa hạn được
+    const aid = writeAudit({ actorUserId: p.userId, action: 'sos_cha.han', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, before: { han: hanKemGio(c.han, gioCu) }, after: { han: hanKemGio(han ?? c.hanMacDinh, gio) } });
+    baoDoiCha(c, p, aid, mucHan(hanKemGio(c.han, gioCu), hanKemGio(han ?? c.hanMacDinh, gio)));
   });
   return chaChoKhung(p, attemptId)!;
 }
@@ -771,19 +781,24 @@ export function hoanTacPhuTrachCha(p: Principal, attemptId: number): ChaSos {
   }, true);
   return chaChoKhung(p, attemptId)!;
 }
+/** Lần đổi người phụ trách gần nhất của việc chính (`?2` = lượt). */
+const LUOT_PT = `SELECT id, actor_user_id AS u FROM audit_logs WHERE entity_type = 'assessment_attempt' AND action = 'sos_cha.phu_trach' AND entity_id = ?2 ORDER BY id DESC LIMIT 1`;
+/** Ô người phụ trách của tin báo sửa: về theo luật (`moi` null) thì ghi tên người theo luật. */
+const mucNguoiCha = (c: ChaSos, cu: number | null, moi: number | null): MucDoi => mucDoi('nguoi', cu == null ? null : String(cu), moi == null ? null : String(moi),
+  [null, moi == null ? c.phuTrachLuat?.ten ?? null : (db().prepare('SELECT full_name AS t FROM users WHERE id = ?').get(moi) as { t: string } | undefined)?.t ?? null]);
 function ghiPhuTrach(p: Principal, c: ChaSos, cu: number | null, moi: number | null, theoDoi: () => void, hoanTac = false): void {
   tx(() => {
     db().prepare(`INSERT INTO viec_sos_cha (attempt_id, phu_trach_id) VALUES (?1, ?2) ON CONFLICT(attempt_id) DO UPDATE SET phu_trach_id = ?2`).run(c.attemptId, moi);
     ghiLanSos(c.attemptId, 'phu_trach', cu == null ? null : String(cu), moi == null ? null : String(moi), p.userId);
     theoDoi();
     /* N401 ⑪: Hoàn tác gỡ tin CHƯA ĐỌC của lượt vừa đổi (khoá mang id nhật ký của lượt); người cũ chưa từng được báo mất việc nên cũng không nhận tin "giao bạn". */
-    if (hoanTac) db().prepare(`DELETE FROM notifications WHERE read_at IS NULL AND dedup_key = ? ||
-        (SELECT MAX(id) FROM audit_logs WHERE entity_type = 'assessment_attempt' AND action = 'sos_cha.phu_trach' AND entity_id = ?)`).run(`gv:sos:${c.attemptId}:pt:`, c.attemptId);
+    if (hoanTac) db().prepare(`DELETE FROM notifications WHERE read_at IS NULL AND dedup_key IN (SELECT ?1 || 'pt:' || id FROM (${LUOT_PT}) UNION ALL SELECT ?1 || 'doi:' || u || ':' || id FROM (${LUOT_PT}))`).run(`gv:sos:${c.attemptId}:`, c.attemptId);
     const aid = writeAudit({ actorUserId: p.userId, action: 'sos_cha.phu_trach', entityType: 'assessment_attempt', entityId: c.attemptId, entityLabel: c.ten, before: { phuTrach: cu }, after: { phuTrach: moi } });
     /* Người vừa nhận việc chính (theo luật khi về mặc định) — một tin; luật chuông chung của PR-58 thay sau. */
     const nhan = moi ?? c.phuTrachLuat?.id ?? null;
     if (!hoanTac && nhan && nhan !== p.userId) notifyLo([{ nhom: 'viec', userId: nhan, kind: 'giao_viec', title: `${p.fullName ?? 'Ai đó'} giao bạn phụ trách · ${c.ten}`, entityType: 'student', entityId: c.studentId,
       dedupKey: `gv:sos:${c.attemptId}:pt:${aid}`, duong: `/cong-viec?viec=sos_cha:${c.attemptId}`, tay: true }]);
+    if (!hoanTac) baoDoiCha(c, p, aid, mucNguoiCha(c, cu, moi), [nhan]);   // N637
   });
 }
 

@@ -493,7 +493,8 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
       /* N126 ⑩ (d17): dòng phụ CHỈ "GVCN · a/b HV đã xác nhận" — hạn ở khối đầu (không lặp tên HV + hạn). */
       /* VH3 (d17 · d18): dòng phụ qua `dau.dong2` — cùng cỡ + thẳng mép tiêu đề như mọi panel việc (ngCanh 12 px lệch trái). */
       /* PR-28 RC08 (một khái niệm một tên): tiêu đề = tên bước "GVCN bàn giao" trong Tuyến + số HV; lớp cũ → mới xuống dòng phụ (mockup v41 A2). */
-      dau={{ dong2: [<span key="lop">{t('Chuyển lớp')} · {nbsp(dto.lop.code)}</span>, ...(chiDoc || !dto.tong ? [] : [<span key="xn" className="tabular-nums"><b className={`font-semibold ${lopMuc(mucTienDo(dto.daXacNhan, dto.tong, dto.ds.some(quaHan))) || 'text-slate-200'}`}>{t('{a}/{b} HV đã xác nhận', { a: dto.daXacNhan, b: dto.tong })}</b></span>])] }}
+      dau={{ ten: dich(tenBuocTuyen(BUOC_CL.gvcn)), duoiTen: !dsHv && em ? <span>· {em.ten}</span> : dto.tong ? <span>· {t('{n} HV', { n: dto.tong })}</span> : null,
+        dong2: [<span key="lop">{t('Chuyển lớp')} · {nbsp(dto.lop.code)}</span>, ...(chiDoc || !dto.tong ? [] : [<span key="xn" className="tabular-nums"><b className={`font-semibold ${lopMuc(mucTienDo(dto.daXacNhan, dto.tong, dto.ds.some(quaHan))) || 'text-slate-200'}`}>{t('{a}/{b} HV đã xác nhận', { a: dto.daXacNhan, b: dto.tong })}</b></span>])] }}
       chan={{
         tuLuu: true, daSua: daSuaNx,
         /* PTA rà #2449 (v30 mục 7 dòng 21): nút không mờ câm — bấm khi thiếu thì lý do ở chân + "Tới ô". */
@@ -792,7 +793,7 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
       quyChe={conThieu.length ? quyCheBanGiao(false, han, homNay) : null}
       /* PR-28 RC08: tên bước "GVBM bàn giao môn R" trong Tuyến (`tenBuocTuyen`) + số HV cần ghi; lớp cũ → mới xuống dòng phụ (mockup v41 A3). */
       tieuDe={`${dich(tenBuocTuyen(BUOC_CL.mon(mDs.map((x) => x.ngan).join(' + ')), 'GVBM', true))}${nDau ? ` · ${t('{n} HV', { n: nDau })}` : ''}`}
-      dau={{ dong2: [<span key="mon" className="tabular-nums">{t('Chuyển lớp')} · {dto.lop.code}{dsDichMon.length === 1 ? ` → ${dsDichMon[0]}` : ''}{canEm.length > 0 && <> · <b className={`font-semibold ${lopMuc(mucTienDo(daCoDu, canEm.length, dsQuaHan.length > 0)) || 'text-slate-200'}`}>{t('{a}/{b} HV đã ghi', { a: daCoDu, b: canEm.length })}</b></>}</span>] }}
+      dau={{ ten: dich(tenBuocTuyen(BUOC_CL.mon(mDs.map((x) => x.ngan).join(' + ')), 'GVBM', true)), duoiTen: nDau ? <span>· {t('{n} HV', { n: nDau })}</span> : null, dong2: [<span key="mon" className="tabular-nums">{t('Chuyển lớp')} · {dto.lop.code}{dsDichMon.length === 1 ? ` → ${dsDichMon[0]}` : ''}{canEm.length > 0 && <> · <b className={`font-semibold ${lopMuc(mucTienDo(daCoDu, canEm.length, dsQuaHan.length > 0)) || 'text-slate-200'}`}>{t('{a}/{b} HV đã ghi', { a: daCoDu, b: canEm.length })}</b></>}</span>] }}
       /* d18: dòng phụ không lặp hạn (hạn ở khối đầu); Đóng / ✕ chờ ô đang lưu. */
       chan={{
         tuLuu: true, daSua, huy: { nhan: t('Đóng'), onClick: dong },   // ô tự lưu: không "Huỷ thay đổi"

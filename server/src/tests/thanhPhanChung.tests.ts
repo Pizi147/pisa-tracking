@@ -473,7 +473,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(/useApi<MucRac\[\]>\(loai \? `\/thung-rac\?loai=\$\{taiCung \?\? loai\}` : '\/thung-rac'\)/.test(dx), 'một loại → máy chủ lọc loại');
     const kp = doc('server/src/platform/khoiPhucRac.ts');
     assert(/\$\{loai \? ` AND t\.loai IN \(\$\{loai\.map\(\(\) => '\?'\)\.join\(','\)\}\)` : ''\}/.test(kp) && /if \(!can\(p, PERMISSIONS\.ADMIN_CONFIG, \{ anyScope: true \}\)\) return \{ n: danhSachRac\(p, loai\)\.filter\(\(m\) => !branchId \|\| m\.chiNhanh\?\.id === branchId\)\.length \};/.test(kp)
-      && /SELECT branch_id, loai, CASE WHEN loai = 'viec' THEN du_lieu END AS du_lieu FROM thung_rac WHERE xoa_luc >= \? AND loai IN \(/.test(kp), 'đếm cùng tập danh sách (một câu, lọc loại trong SQL)');
+      && /SELECT branch_id, loai, xoa_boi, CASE WHEN loai = 'viec' THEN du_lieu END AS du_lieu FROM thung_rac WHERE xoa_luc >= \? AND loai IN \(/.test(kp), 'đếm cùng tập danh sách (một câu, lọc loại trong SQL)');
     const lt = doc('server/src/classes/luuTru.ts');
     assert(/lopCuoiId: lopCuoiCua\.get\(s\.id\)\?\.id \?\? null/.test(lt) && /branchId: r\.branch_id/.test(lt), 'máy chủ trả branchId / lopCuoiId');
   });
@@ -644,10 +644,13 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     const sc =doc('server/src/yThuc/sosCha.ts');
     assert(/a\.attempt_no AS mt_so/.test(sc) && /AS sos_muc/.test(sc) && /AS tuan_thi/.test(sc) && /attemptNo: r\.mt_so/.test(sc), 'chaCuaLuot trả số MT · cấp SOS · tuần (cùng câu)');
   });
-  check('L05 (chủ SP 07/12, mockup v35 c4) · ⋯ cùng mục ở mọi việc: "Sửa nội dung" (mở ô Mô tả; chủ SP 09/12: không ô Tên việc) · "Lịch sử" mở Nhật ký · Xoá luôn cuối', () => {
+  check('L05 (chủ SP 07/12, mockup v35 c4) · ⋯ cùng mục ở mọi việc: "Sửa nội dung" (mở ô Mô tả) · N637: bấm thẳng vào tên là sửa · "Lịch sử" mở Nhật ký · Xoá luôn cuối', () => {
     const kg = doc('web/src/modules/congViec/KhoiGiaoViec.tsx');
-    assert(/baoMucDau\('sua-nd', \{ key: 'sua-nd', nhan: tay \? t\('Thêm mô tả'\) : t\('Sửa nội dung'\)/.test(kg) && !/baoMucDau\('mo-ta'/.test(kg), 'khối giao việc: "Thêm mô tả" gộp vào "Sửa nội dung"');
-    assert(!/OTenViec|\/ten`|coTheSuaTen/.test(kg) && /t\('Sửa nội dung'\), onChon: \(\) => setThemMoTa\(true\) \}/.test(kg), 'chủ SP 09/12: không ô Tên việc trong panel — "Sửa nội dung" chỉ mở ô Mô tả');
+    assert(/baoMucDau\('sua-nd', \{ key: 'sua-nd', nhan: t\('Sửa nội dung'\)/.test(kg) && !/t\('Thêm mô tả'\)/.test(kg) && !/baoMucDau\('mo-ta'/.test(kg), 'khối giao việc: "Thêm mô tả" gộp vào "Sửa nội dung"');
+    /* N637 (02/01/2027) thay lời 09/12 "không ô Tên việc trong panel": tên ở đầu khung bấm-là-sửa, không thêm ô hay nhãn riêng; một bộ tự lưu cho ô tên và ô Mô tả. */
+    assert(/t\('Sửa nội dung'\), onChon: \(\) => setThemMoTa\(true\) \}/.test(kg), '"Sửa nội dung" của việc máy chỉ mở ô Mô tả');
+    assert((kg.match(/= useLuuO\(\{/g) ?? []).length === 2 && /createPortal\(/.test(kg) && !/<Truong nhan=\{t\('Tên việc'\)/.test(kg), 'ô tên và ô Mô tả chung `useLuuO`, tên nằm ở đầu khung');
+    assert(/pn-ten-khe/.test(doc('web/src/ui/KhungPanel.tsx')) && /chaLoai !== 'sos' && \(g\.coTheSuaTen \|\| g\.tenRieng\)/.test(doc('web/src/modules/congViec/KhungViecChung.tsx')), 'mọi khung việc dùng chung một chỗ tên; "SOS · HV" và khung nhiều HV để chữ thường');
     const ls = doc('web/src/ui/LichSuThayDoi.tsx');
     assert(/baoMucDau!\('lich-su', \{ key: 'lich-su', nhan: t\('Lịch sử'\)/.test(ls) && /el\.open = true; el\.scrollIntoView/.test(ls), 'LichSuGap menu: ⋯ "Lịch sử" mở + cuộn tới');
     assert(/\[\.\.\.mucGoc, \.\.\.mucThem\]\.sort\(\(a, b\) => Number\(!!a\.nguyHiem\) - Number\(!!b\.nguyHiem\)\)/.test(doc('web/src/ui/MenuDong.tsx')), 'mục thân panel chen trước mục nguy hiểm (Xoá cuối)');

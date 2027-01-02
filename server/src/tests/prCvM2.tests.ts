@@ -119,7 +119,7 @@ export async function runPrCvM2Tests(t: YThucTestKit) {
     const T = TRAN_HOAN_THANH;
     assert(xem <= T.xem && xemSos <= T.xemSos && chu <= T.chu && xong <= T.xong && moLai <= T.moLai, `vượt trần: ${JSON.stringify({ xem, xemSos, chu, xong, moLai })}`);
   }));
-  check('N137 · Tình hình học tập = hỏi → trả lời: Mô tả là câu hỏi (người hỏi / QL sửa, có lịch sử, 409 chữ cũ lệch); GVCN chỉ đọc (403); trả lời xong thì khoá', () => thu(() => {
+  check('N137 · Tình hình học tập = hỏi → trả lời: Mô tả là câu hỏi (người hỏi / QL sửa, có lịch sử, 409 chữ cũ lệch); GVCN chỉ đọc (403); trả lời xong người hỏi vẫn sửa được (N637)', () => thu(() => {
     const { loadPrincipal } = perm;
     const em = get(`SELECT s.id, s.consultant_user_id tvv FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active'
       WHERE s.archived_at IS NULL AND s.consultant_user_id IS NOT NULL AND ${CN_EM} = ? ORDER BY s.id LIMIT 1`, MB);
@@ -142,6 +142,7 @@ export async function runPrCvM2Tests(t: YThucTestKit) {
     assert(k2.lichSu.some((l: any) => l.truong === 'mo_ta' && l.moi === moi), 'Nhật ký panel thiếu dòng sửa Mô tả');
     ht.suaKhoiChu(P.admin, 'tinh_hinh', r.id, { khoi: 'ket_qua', noiDung: 'HV theo kịp, cần luyện thêm Task 2.', noiDungCu: k2.ketQua?.noiDung ?? null });
     ht.hoanThanhViec(P.admin, 'tinh_hinh', r.id, { xong: true });
-    assert(gv.xemGiaoViec(hoi, 'tinh_hinh', r.id).coTheSuaMoTa === false, 'đã trả lời mà câu hỏi còn sửa được');
+    /* N637 (Đợt 96) thay "trả lời xong thì khoá". */
+    assert(gv.xemGiaoViec(hoi, 'tinh_hinh', r.id).coTheSuaMoTa === true && gv.xemGiaoViec(gvcn, 'tinh_hinh', r.id).coTheSuaMoTa === false, 'đã trả lời: người hỏi sửa được, GVCN chỉ đọc');
   }));
 }
