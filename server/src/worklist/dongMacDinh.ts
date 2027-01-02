@@ -4,7 +4,7 @@
  * Xử lý vi phạm / Đã thực hiện giữ câu lập sẵn (N174), Tình hình học tập (hỏi GVCN) giữ câu hỏi → null.
  */
 import { db } from '../db.ts';
-import { bacNgan, cauBaoPh, laChonBuoc, laMeetingCx, soTenViet, tenMon, tenViec, tuanLich, type CauPh } from '../../../shared/domain/index.ts';
+import { PHIEU_BAN_GIAO_MO_SQL, bacNgan, cauBaoPh, laChonBuoc, laMeetingCx, soTenViet, tenMon, tenViec, tuanLich, type CauPh } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { CON_DONG } from '../classes/lienPhongBan.ts';
 import { monBanGiaoCua } from '../classes/banGiao.ts';
@@ -12,9 +12,9 @@ import { coVai } from './nguoiNhan.ts';
 
 const sosMt = (sos: number | null | undefined, mt: number | null | undefined) => `SOS${sos ? ` ${sos}` : ''}${mt ? ` sau MT${mt}` : ''}`;
 const maLop = (id: number | null | undefined): string | null => (id ? (db().prepare('SELECT code FROM classes WHERE id = ?').get(id) as { code: string } | undefined)?.code ?? null : null);
-/** Lớp đích của các lệnh chuyển lớp còn chờ bàn giao ở lớp nguồn. */
+/** Lớp mới của các phiếu Bàn giao còn là việc ở lớp nguồn: HV đã tạm dừng thì không tính (N539 ①), cùng tập với panel và việc. */
 const lopDichCua = (lopNguon: number): string => ((db().prepare(`SELECT group_concat(code, ', ') AS c FROM (SELECT DISTINCT c.code FROM lenh_chuyen_lop l JOIN classes c ON c.id = l.lop_dich_id
-  WHERE l.lop_nguon_id = ? AND l.trang_thai != 'huy' AND l.xac_nhan_luc IS NULL ORDER BY c.code)`).get(lopNguon) as any)?.c ?? '');
+  WHERE l.lop_nguon_id = ? AND ${PHIEU_BAN_GIAO_MO_SQL('l')} ORDER BY c.code)`).get(lopNguon) as any)?.c ?? '');
 
 /** N619: HV của việc Trao đổi với PH `v` (`viec_bao_ph`, HV `s`) và các HV cùng lần chuyển ở lớp cũ do cùng người giữ việc báo PH: [HV, tên, lớp cũ, lớp mới, tuần vào]. */
 export const LO_BAO_PH_SQL = `(SELECT json_group_array(json_array(y_.student_id, sy_.full_name, n_.code, d_.code, y_.tuan_bat_dau)) FROM lenh_chuyen_lop x_

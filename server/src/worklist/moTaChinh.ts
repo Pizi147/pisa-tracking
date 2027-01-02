@@ -8,6 +8,12 @@ import { TEP_SQL, shape, type AttachmentRow } from '../platform/attachments.ts';
 import { tenMayViPham } from '../yThuc/baoPhTvv.ts';
 import { LAN_VIEC_XONG_SQL, chuCuaLan } from '../yThuc/xuLy.ts';
 import type { LoaiGiao } from './giaoViec.ts';
+import { lenhDemHv, soTenViet, soSanhLop, tuanLich } from '../../../shared/domain/index.ts';
+import { demoToday } from '../demoConfig.ts';
+import { CON_LAM, LO_LENH_SQL } from './hieuLuc.ts';
+import { xemDuocDongViec } from './mgmttasks.ts';
+import { CON_VC_SQL, LENH_VC_SQL, TVV_VC_SQL, theoDoiViecChinh, type ViecChinhTd } from './tuyenChinh.ts';
+import type { Principal } from '../permissions.ts';
 
 export type MoTaChinh = { chu: string | null; tep: AttachmentRow[] };
 type LoaiChinh = LoaiGiao | 'sos' | 'khoa' | 'van_hanh';
@@ -24,14 +30,59 @@ function cauChu(loai: LoaiChinh, mo: boolean): string {
   return loai === 'da_thuc_hien' ? `SELECT ${go}, ${COT_LAN} FROM discipline_measures m WHERE m.id = ?1` : `SELECT ${go}`;
 }
 
+/** Việc giao tay: tệp người giao đính lúc giao (📎, không gắn ô nào) cũng là tệp của Mô tả; tệp người làm đính là của Kết quả. */
+const TEP_MO_TA_VH = (id: string) => `a.owner_type = 'task' AND (a.khoi = 'mo_ta' OR (a.khoi IS NULL AND a.uploaded_by = (SELECT created_by FROM tasks WHERE id = ${id})))`;
 /** `mo`: việc chính còn mở (chỉ Xử lý vi phạm cần: đã xong thì chữ nằm ở lần xử lý). */
 export function moTaChinhCua(loai: LoaiChinh, id: number, mo = true): MoTaChinh | null {
-  /* Việc giao tay: tệp người giao đính lúc giao (📎, không gắn ô nào) cũng là tệp của Mô tả; tệp người làm đính là của Kết quả. */
-  const tep = loai === 'van_hanh' ? `a.owner_type = 'task' AND (a.khoi = 'mo_ta' OR (a.khoi IS NULL AND a.uploaded_by = (SELECT created_by FROM tasks WHERE id = ?1)))`
+  const tep = loai === 'van_hanh' ? TEP_MO_TA_VH('?1')
     : `a.owner_type = 'gv_${loai}' AND a.khoi IS NOT 'ket_qua'`;
   const rows = db().prepare(`SELECT c.*, f.* FROM (SELECT 1) LEFT JOIN (${cauChu(loai, mo)}) c ON 1 LEFT JOIN (${TEP_SQL} WHERE a.owner_id = ?1 AND ${tep}) f ON 1 ORDER BY f.id`).all(id) as any[];
   const r = rows[0];
   const chu = r.lan_kind ? chuCuaLan({ kind: r.lan_kind, custom_name: r.lan_ten, note: r.lan_note, tay: r.chu }, (JSON.parse(r.lan_vp) as any[]).map(tenMayViPham)) : r.chu?.trim() || null;
   const ds = rows.filter((x) => x.id != null).map(shape);
   return chu || ds.length ? { chu, tep: ds } : null;
+}
+
+/** Mô tả việc chính Chuyển lớp của một lớp cũ: mọi HV của lần chuyển (kể cả HV của TVV khác) + chữ người gõ, tệp ở ô Mô tả. */
+export type MoTaChinhLop = MoTaChinh & { lop: string; ds: { ten: string; lopMoi: string; tuan: string }[] };
+type LenhLo = { id: number; sid: number; ten: string; lop: string; tuan: string; cn: number | null; lop_dich_id: number; trang_thai: string; han_gvcn: string | null; huong: string };
+/** Bỏ các dòng máy ghi ở Mô tả việc chính Chuyển lớp (`viecChinhLenh`, lienPhongBan.ts), còn lại là chữ người gõ. */
+function chuNguoiGo(note: string | null): string | null {
+  const ds = (note ?? '').split('\n');
+  if (/^\*\*.+( → .+| · \d+ HV)\*\*$/.test(ds[0])) return ds.slice(1).filter((x) => !/^- (Bắt đầu ở lớp mới: |Hướng: |Lý do: |\d+ HV: |.+ → )/.test(x)).join('\n').trim() || null;
+  return note?.trim() || null;
+}
+/**
+ * N623 (chủ SP 02/01): dòng gập "Mô tả việc chính" của panel Trao đổi với PH nhiều HV chuyển lớp. Danh sách đọc từ quyết định đang hiệu lực (`lenhDemHv`, cùng tập HV với
+ * việc chính), không đọc chữ đã lưu. CHỈ trả cho người mở được việc chính: tên HV ngoài phạm vi không lộ cho người khác. MỘT câu cho mọi lần chuyển; có tệp thì thêm
+ * một câu mỗi việc. Người theo dõi mặc định (TVV của HV, GV lớp, Head, GĐCN, Admin) tính từ cột đọc kèm; người khác hỏi đủ các cửa của việc chính.
+ */
+export function moTaChinhChuyenLop(p: Principal, lenhIds: readonly number[]): MoTaChinhLop[] {
+  if (!lenhIds.length) return [];
+  const viec = db().prepare(`SELECT t.*, ${CON_VC_SQL('t')} AS con_u, ${LENH_VC_SQL('t')} AS lenh_lop, ${TVV_VC_SQL('t')} AS tvv_hv, k.lop_nguon_id, k.ngay_ra_lenh, c.code AS lop_cu, ${CON_LAM('?2')} AS con_lam,
+      EXISTS (SELECT 1 FROM attachments a WHERE a.owner_id = t.id AND ${TEP_MO_TA_VH('t.id')}) AS co_tep,
+      (SELECT json_group_array(json_object('id', y.id, 'sid', y.student_id, 'ten', s.full_name, 'lop', d.code, 'cn', d.branch_id, 'tuan', y.tuan_bat_dau, 'lop_dich_id', y.lop_dich_id, 'trang_thai', y.trang_thai, 'han_gvcn', y.han_gvcn, 'huong', y.huong))
+        FROM lenh_chuyen_lop y JOIN students s ON s.id = y.student_id JOIN classes d ON d.id = y.lop_dich_id WHERE y.id IN ${LO_LENH_SQL('t.tuyen_khoa')}) AS hv
+    FROM (SELECT DISTINCT y.id FROM lenh_chuyen_lop x JOIN lenh_chuyen_lop y ON y.lop_nguon_id = x.lop_nguon_id AND y.ngay_ra_lenh = x.ngay_ra_lenh WHERE x.id IN (SELECT value FROM json_each(?1))) l
+    JOIN tasks t ON t.tuyen_loai = 'chuyen_lop' AND t.tuyen_khoa = l.id JOIN lenh_chuyen_lop k ON k.id = l.id JOIN classes c ON c.id = k.lop_nguon_id
+    ORDER BY t.progress IN ('done', 'stopped'), t.id DESC`).all(JSON.stringify([...new Set(lenhIds)]), p.userId) as (ViecChinhTd & { con_lam: number; note: string | null; lop_nguon_id: number; ngay_ra_lenh: string; lop_cu: string; co_tep: number; hv: string })[];
+  const moDuoc = (t: (typeof viec)[number]) => (t.con_lam === 1 && ((JSON.parse(t.tvv_hv ?? '[]') as number[]).includes(p.userId) || !!theoDoiViecChinh([t], true).get(t.id)?.some((x) => x.u === p.userId))) || xemDuocDongViec(p, t);   // TVV của HV: 0 câu thêm
+  const lan = new Set<string>(), theoLop = new Map<number, { lop: string; hv: LenhLo[]; chu: string[]; tep: AttachmentRow[] }>(), homNay = demoToday();
+  for (const t of viec) {
+    const khoa = `${t.lop_nguon_id}:${t.ngay_ra_lenh}`;   // một lần chuyển một việc chính, như `khungChinh`
+    if (lan.has(khoa)) continue;
+    lan.add(khoa);
+    if (!moDuoc(t)) continue;
+    const m = theoLop.get(t.lop_nguon_id) ?? { lop: t.lop_cu, hv: [], chu: [], tep: [] };
+    theoLop.set(t.lop_nguon_id, m);
+    m.hv.push(...(JSON.parse(t.hv) as LenhLo[]).filter(lenhDemHv));
+    m.chu.push(chuNguoiGo(t.note) ?? '');
+    if (t.co_tep) m.tep.push(...(moTaChinhCua('van_hanh', t.id)?.tep ?? []));
+  }
+  return [...theoLop.values()].filter((m) => m.hv.length || m.chu.some(Boolean) || m.tep.length).map((m) => ({
+    lop: m.lop, chu: m.chu.filter(Boolean).join('\n') || null, tep: m.tep,
+    /* Một HV hai lần chuyển ở cùng lớp cũ: quyết định sau. */
+    ds: [...new Map([...m.hv].sort((a, b) => a.id - b.id).map((x) => [x.sid, x])).values()]
+      .sort((a, b) => soSanhLop({ code: a.lop, branchId: a.cn }, { code: b.lop, branchId: b.cn }) || soTenViet(a.ten, b.ten)).map((x) => ({ ten: x.ten, lopMoi: x.lop, tuan: tuanLich(x.tuan, homNay) })),
+  })).sort((a, b) => a.lop.localeCompare(b.lop, 'vi', { numeric: true }));
 }

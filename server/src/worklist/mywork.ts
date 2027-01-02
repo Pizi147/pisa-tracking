@@ -1,7 +1,7 @@
 import { tuanKnSql } from '../fasttrack/mt0.ts';
 import { boLeadTvv, cnLuatChon, coBoChonNguoi, doiBpxl, nguoiChonDuoc, nhinNhuQl, phamViXemViec } from './xemViec.ts';
 import { t } from '../../../shared/i18n/index.ts';
-import { laMtFt, ENTRY_SKILLS, HAN_HANG, chenHan, daQuaHan, kemKy, kyKqPaHieuLuc, paKyCua, toiKyGhi, type PaKy, hanTai, quaHan30, anQuaHan30, HAN_KHAI_BAC_NGAY, KHOA_QUA_HAN_CHUNG, hanTheoNgay, type LoaiBaoPh, chuMotDong, ngayNgan } from '../../../shared/domain/index.ts';
+import { laMtFt, ENTRY_SKILLS, HAN_HANG, chenHan, daQuaHan, kemKy, kyKqPaHieuLuc, paKyCua, toiKyGhi, type PaKy, hanTai, quaHan30, anQuaHan30, HAN_KHAI_BAC_NGAY, KHOA_QUA_HAN_CHUNG, hanTheoNgay, type LoaiBaoPh, chuMotDong, ngayNgan, tenDotBcPh } from '../../../shared/domain/index.ts';
 import { coKhoa, coNho, datGoiY, nho } from '../platform/nguCanhRequest.ts';
 import { CHU_CON_LAM, COT_THIEU_GVCN, COT_THIEU_GV_MON, KHONG_CHU_SQL, caseChuaCoNguoi } from '../cases/owner.ts';
 import { DS_JSON, db, docNho, docTruoc, motLanTinh, tx } from '../db.ts';
@@ -53,7 +53,7 @@ import { boConCoChinh, dongViecGiao, dongXuLyHetDot, ganGio, ganKhan, laLeadBpxl
 import { chuKhung, giaoChoNguoi, giaoKhung, LOAI_KHUNG, sosGiaoCho, type LoaiKhung } from './khungViec.ts';
 import { SQL_MOC, viecMoc } from './mocQuyChe.ts';
 import { docThieuMt, locViecThieuMt, viecThieuMt } from './thieuMt.ts';
-import { headCua, nguoiQuanLy } from './nguoiNhan.ts';
+import { coVai, headCua, nguoiQuanLy } from './nguoiNhan.ts';
 import { dongChaCongViec, nguoiGiuCha } from '../yThuc/sosCha.ts';
 import { demBuocSos, nguoiVai } from '../yThuc/tuyen.ts';
 import { quanLyVanHanh } from './mgmttasks.ts';
@@ -227,6 +227,8 @@ export type WorkItem = {
   doiCham?: DoiChamMon[];
   /** LPB-1 (N73 ⑤): việc có khung (Phụ trách · Hạn · Theo dõi · Việc con) — `/giao-viec/{loai}/{id}`; Bàn giao môn chưa có dòng → id null (`POST /giao-viec/ban_giao_mon/mo`). */
   khungViec?: { loai: LoaiKhung; id: number | null };
+  /** N623: câu Mô tả tự điền của việc không có dòng riêng (`ganMoTaMay`); người đã gõ Mô tả thì chữ người gõ thắng. */
+  moTaMay?: string;
   /** VAI-1 XM-2 (mockup v29 V4): việc TVV về Lead TVV / Head vì em chưa có TVV / TVV đã nghỉ — web ghi "· chưa có TVV" / "· TVV đã nghỉ" + "Gán TVV cho em ›". */
   khongTvv?: 'chua_co' | 'da_nghi';
   /** N219 A2: Kết quả PA kỳ cuối của Case đang giữ mà người giữ đã mất vai — Head làm thay; tên người giữ (web "· làm thay {tên}"). */
@@ -717,6 +719,14 @@ const sqlMtThi = (them = '') => `SELECT lc.id, lc.student_id AS sid, s.full_name
           AND rp.week_start > substr(COALESCE(lc.thi_that_ngay, lc.exam_date), 1, 10) AND NOT ${LUOT_HUY_HET_SQL('a')} ${them}
         GROUP BY lc.id`;
 
+const hvLop = (ma: string | null | undefined): string => (ma ? `HV lớp **${ma}**` : 'HV');
+/** N623: việc đã giao cho người khác thì chủ ngữ câu Mô tả theo người giữ: còn vai Head ở chi nhánh việc thì ghi Head, không thì ghi tên (như `chuNgu`). Không dòng nào được giao → 0 câu. */
+function ganMoTaMay(items: WorkItem[], cnLop: (classId: number) => number | null): void {
+  for (const it of items) if (it.moTaMay && it.giaoBoi && it.ownerId && it.owner) {
+    const head = !it.moTaMay.startsWith('GVCN ') && coVai(it.ownerId, 'manager', it.classId ? cnLop(it.classId) : undefined);
+    if (!head) it.moTaMay = it.moTaMay.replace(/^(GVCN|Head)(?= )/, () => it.owner!);
+  }
+}
 /** Chữ của việc `mt-thi:` + `dau` = ngày thi + số các MT (`2026-10-02|2,3`) — bỏ qua ghi dấu này (`daBoQuaMtThi`). */
 function viecMtThi(r: { full_name: string | null; ngay_thi: string; mts: string }) {
   const mts = r.mts.split(',').map((x) => { const [n, w] = x.split('@'); return { n: Number(n), w }; }).sort((a, b) => a.n - b.n);
@@ -728,7 +738,7 @@ function viecMtThi(r: { full_name: string | null; ngay_thi: string; mts: string 
     /* PTA 26/11: một dòng cả khi panel mở (ô chi tiết ~167 px ở 1440) — "MT2, 3 sau ngày thi"; ngày thi (`statusLabel` "Thi dd/mm/yyyy") ở cột ngày của dòng. */
     tieuDe: `MT${mts.map((m) => m.n).join(', ')} sau ngày thi · ${ten}`,
     reason: `${ds} xếp sau ngày thi ${shortDate(r.ngay_thi)} — dời về trước ngày thi hoặc xoá MT`,
-    thi: `Thi ${shortDate(r.ngay_thi)}`,
+    thi: `Thi ${shortDate(r.ngay_thi)}`, mt: `MT${mts.map((m) => m.n).join(', ')}`,
   };
 }
 
@@ -2105,6 +2115,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       const minh = adminCn.has(d.chiNhanh);
       items.push({
         ...truongDongBc(d), attemptId: null, attemptNo: null, caseId: null, level: null, reason: `${d.thieu}/${d.lop.length} lớp chưa đủ Báo cáo PH`,
+        moTaMay: `Admin nhắc GV viết đủ ${tenDotBcPh(d.ten).replace(' · ', ' ')} của ${d.thieu} lớp.`,
         ownerId: minh ? p.userId : null, owner: minh ? null : 'Admin', mine: minh, ...(minh ? {} : { ownerQl: true as const }),
       });
     }
@@ -2263,7 +2274,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         key: `mt-thi:${r.id}`, group: 'missing_data', urgency: 'normal',
         studentId: r.sid, studentName: r.full_name ?? 'Học viên', classId: r.class_id ?? null, classCode: r.class_code ?? null,
         attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: null, count: null,
-        reason: v.reason, tieuDe: v.tieuDe, ...{ cycleId: r.id as number },   // như `moc:` (R3-W2) — web đọc `cycleId`
+        reason: v.reason, tieuDe: v.tieuDe, moTaMay: `Head dời ${v.mt} của ${hvLop(r.class_code)} về trước ngày thi, hoặc xoá ${v.mt}.`, ...{ cycleId: r.id as number },   // như `moc:` (R3-W2) — web đọc `cycleId`
         actionLabel: 'Sửa lịch MT', href: duongHoSoHocVien(r.sid, { loTrinh: r.id, mo: 'lo-trinh' }),   // B7: mở Lịch MT đúng lộ trình
         ownerId: minh ? p.userId : headCua(r.branch_id ?? null), owner: null, mine: minh, due: null, statusLabel: v.thi, boQuaDuoc: true,
       });
@@ -2278,7 +2289,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       key: `thieu-mt:${r.id}`, group: 'missing_data', urgency: 'normal',
       studentId: r.sid, studentName: r.full_name ?? 'Học viên', classId: r.class_id, classCode: r.class_code,
       attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: null, count: null,
-      reason: v.reason, tieuDe: v.tieuDe, phu: v.phu, ...{ cycleId: r.id },
+      reason: v.reason, tieuDe: v.tieuDe, phu: v.phu, moTaMay: `Head xếp MT${v.mtKe} cho ${hvLop(r.class_code)}.`, ...{ cycleId: r.id },
       actionLabel: 'Xếp lịch', href: duongHoSoHocVien(r.sid, { loTrinh: r.id, mo: 'lo-trinh' }),
       ownerId: minh ? p.userId : headCua(r.branch_id), owner: null, mine: minh, due: null, statusLabel: 'Chưa có lịch', boQuaDuoc: false,
     });
@@ -2378,6 +2389,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         studentId: ds.length === 1 ? ds[0].id : null, studentName: ds.length === 1 ? ds[0].full_name : `Lớp ${ds[0].code}`,
         classId: lopId, classCode: ds[0].code, attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: 'Ý thức', count: ds.length, emIds: ds.map((e) => e.id as number), ...(ds.length === 1 ? {} : { tenHv: ds.map((e) => e.full_name as string) }),
         reason: `${ds.length} HV mới vào web chưa xác nhận cấp bậc vi phạm đã có trước đó`,
+        moTaMay: `${trang.get(ds[0].id)?.gvcnId ? 'GVCN' : 'Head'} chọn bậc vi phạm của HV trước khi có trên web, để lần tiếp theo xử lý vi phạm được nâng đúng bậc.`,
         tieuDe: `Xác nhận cấp bậc vi phạm HV cũ · ${ds[0].code} · ${ds.length} HV`, actionLabel: 'Xác nhận cấp bậc',
         /* Một em: tab Ý thức của lớp, chọn sẵn em, mở panel Khai bậc (`mo=khai`). OV-13d: nhiều em → panel Xác nhận cấp bậc theo lô (`mo=cap-bac`). */
         href: ds.length === 1 ? `/hoc-vien/lop/${lopId}?tab=y-thuc&hv=${ds[0].id}&mo=khai` : `/hoc-vien/lop/${lopId}?tab=y-thuc&mo=cap-bac&em=${ds.map((e) => e.id).join(',')}`,
@@ -2454,7 +2466,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       key: `kyvong:${x.classId}`, group: 'ky_vong_dau_ra', urgency: 'normal',
       studentId: null, studentName: `Lớp ${x.nguonCode}`, classId: x.classId, classCode: x.nguonCode,
       attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: chu, count: x.tong, emIds: x.chua, tenHv: x.tenChua, lopNguon: x.nguon,
-      reason: chu,
+      reason: chu, moTaMay: `Head chọn Đạt hay Không đạt kỳ vọng đầu ra cho ${x.tong} HV ${x.ftCode ? `đã lên **${x.ftCode}**` : `lớp **${x.nguonCode}** sắp lên FT`}, theo điểm MT0.${x.choMt0 ? ` ${x.choMt0} HV chờ điểm MT0.` : ''}`,
       tieuDe: `Xét kỳ vọng sau lên FT · ${x.nguonCode} · ${x.tong} HV`, actionLabel: x.ftDangHoc ? 'Kết quả đầu ra ›' : 'Cuối khoá ›',
       href: `/hoc-vien/lop/${x.classId}?${x.ftDangHoc ? 'che-do=ket-qua' : 'xem=cuoi-khoa'}`, ownerId: minh ? p.userId : headCua(cnLop(x.classId)), owner: null, mine: minh, due: null, statusLabel: 'Chưa có hạn',   // MA-QL-VIEC: việc của người xem (phạm vi `request.approve`) — vào Của tôi, chuông
     });
@@ -2525,6 +2537,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     const r = myWork(loadPrincipal(head), { nguoi: 'tat-ca', chiNhom: new Set([nhom]), boGiao: true, branchId: g.branchId, ...(lop ? { chiLop: lop } : {}) }) as any;
     return ((r.items ?? []) as WorkItem[]).find((it) => it.key === g.khoa) ?? null;
   } });
+  ganMoTaMay(items, cnLop);
   /* OV-11c (CV-11): QL / Quản trị "Của tôi" = việc mình giữ (hoặc chưa ai giữ mà mình làm được); việc GV giữ chỉ ở "Của GV". */
   if (xemNguoiKhac && !tatCa) for (let i = items.length - 1; i >= 0; i--) if (items[i].ownerId !== null && items[i].ownerId !== p.userId && !items[i].thayCho) items.splice(i, 1);   // N219 A2: làm thay người giữ mất vai
   /* GV-1 (N58): việc giao cho tôi — sau lọc nhóm (Admin không bị cắt về Chấm điểm); trùng khoá (tôi cũng là người theo luật) → bản giao (có "{tên} giao"). */

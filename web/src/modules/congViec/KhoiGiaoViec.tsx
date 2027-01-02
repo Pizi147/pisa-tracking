@@ -516,7 +516,7 @@ function OMoTaChinh({ g, vc, luu, reload }: PropO & { vc: NonNullable<KhoiGv['vi
 }
 
 /** N573: Mô tả của việc chính ở việc con giao tay — thanh gập như Case & phương án, gập sẵn; mở ra chữ + tệp, chỉ xem. */
-function MoTaChinhGap({ m }: { m: NonNullable<KhoiGv['moTaChinh']> }) {
+export function MoTaChinhGap({ m }: { m: NonNullable<KhoiGv['moTaChinh']> }) {
   const [mo, setMo] = useState(false);
   return (
     <div className="cpa-bo"><section className={`cpa ${mo ? '' : 'gap'}`} aria-label={t('Mô tả việc chính')}>

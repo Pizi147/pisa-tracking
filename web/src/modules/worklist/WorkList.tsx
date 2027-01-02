@@ -6,6 +6,7 @@ import type { DemSos, PaKy } from '../../../../shared/domain/index.ts';
 export type WorkItem = {
   /** Đợt 74: mấy chữ nội dung, khi một HV có nhiều việc Trao đổi với PH cùng nguồn. */ phanBiet?: string;
   key: string; group: string; urgency: 'overdue' | 'today' | 'normal';
+  /** N623: câu Mô tả tự điền của việc không có dòng riêng (máy chủ). */ moTaMay?: string;
   studentId: number | null; studentName: string;
   classId: number | null; classCode: string | null;
   /** MH4: khung của lớp; `null` = việc không gắn lớp (hiện ở mọi khung). */

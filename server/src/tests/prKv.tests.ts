@@ -115,6 +115,7 @@ export async function runPrKvTests(t: YThucTestKit) {
     const v = viecKv(P.mbManager).filter((i) => i.classId === ft);
     assert(v.length === 1 && v[0].key === `kyvong:${ft}` && v[0].count === 3 && v[0].studentId === null && v[0].emIds.length === 2, JSON.stringify(v));
     assert(JSON.stringify(v[0].lopNguon) === JSON.stringify([ele]), `lopNguon (panel tại chỗ CV-5a): ${JSON.stringify(v[0].lopNguon)}`);
+    assert(v[0].moTaMay === `Head chọn Đạt hay Không đạt kỳ vọng đầu ra cho 3 HV đã lên **${maFt}**, theo điểm MT0. 1 HV chờ điểm MT0.`, `N623 Mô tả: ${v[0].moTaMay}`);
     assert(v[0].tieuDe === `Xét kỳ vọng sau lên FT · ${ma} · 3 HV` && v[0].classCode === ma && v[0].href === `/hoc-vien/lop/${ft}?che-do=ket-qua` && v[0].reason === `lên ${maFt} · Chờ MT0 1 HV`, JSON.stringify(v[0]));
     assert(!viecKv(P.mbManager).some((i) => /^ky_vong:/.test(i.key)), 'còn dòng mỗi HV cũ');
     const ids = metrics.metricSet(P.mbManager, 'hv-len-ft-chua-ky-vong', {}).ids as number[];

@@ -15,6 +15,8 @@ import { dich, t } from '@shared/i18n/index.ts';
 import type { CaseLuot, TrangThaiBuoc } from '../yThuc/kieu.ts';
 import { KhungCasePa } from './KhoiCasePa.tsx';
 import { lamMoiGiaoViec } from './KhoiGiaoViec.tsx';
+import type { MoTaChinhLop } from './chuyenLopNhieu.ts';
+import type { TepO } from '../../ui/HangAnh.tsx';
 import { TheDeNghiBo } from '../yThuc/BangPhoiHop.tsx';
 import type { CoordAction } from '../yThuc/kieuPhoiHop.ts';
 
@@ -29,6 +31,7 @@ export type EmLo = {
   /** PR-28 [XM-A7]: tên · mã · id HV (lô mở từ bước tuyến không có dòng việc từng HV). */ ten?: string; ma?: string; emId?: number;
   ptCu: number | null; hanChon: string | null; /** N326 */ gio?: string | null; lopCu?: string | null; lopMoi?: string | null; tuan?: string | null; ngayVao?: string | null; tvv?: string | null;
   /** N237 ④: nguồn Phối hợp SOS hệ thống sinh — bỏ = "Đề nghị bỏ…" trên dòng nguồn (id) · đề nghị đang chờ Head. */ deNghi?: number; choDeNghi?: CoordAction['deNghiBo'];
+  /** N623: dòng gập "Mô tả việc chính" của cả lô — ở HV đầu, chỉ khi người xem mở được việc chính. */ moTaChinh?: MoTaChinhLop<TepO>[];
 };
 
 export const KHOA_BAO_PH = ['/my-work', '/tong-quan', '/students', '/y-thuc', '/classes'];
