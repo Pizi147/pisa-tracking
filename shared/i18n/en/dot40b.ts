@@ -21,5 +21,4 @@ export const EN_DOT40B = {
   '3 vi phạm trong 2 tuần, phải xử lý': '3 incidents in 2 weeks, must be handled',
   '{n} HV chưa có bậc': (b) => `${b.n} ${b.n === 1 ? 'student' : 'students'} without a level`,
   'Không có vi phạm thuộc nhóm này': 'No incidents in this group',
-  'Xem đủ theo từng HV': 'See full history by student',
 } satisfies Record<string, Dich>;

@@ -11070,6 +11070,8 @@ await bocTep('prDot89', await import('./prDot89.tests.ts')).runPrDot89Tests({ ch
 await bocTep('prDot90b', await import('./prDot90b.tests.ts')).runPrDot90bTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 94: Học Tutor và Kèm 1-1 với GV là hai phương án (N633, N634). */
 await bocTep('prDot94', await import('./prDot94.tests.ts')).runPrDot94Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 99: Lịch sử vi phạm của lớp theo từng HV (N641). */
+await bocTep('prDot99', await import('./prDot99.tests.ts')).runPrDot99Tests({ checkAsync, assert } as any);
 /* Đợt 95: khung việc SOS (N636). */
 await bocTep('prDot95', await import('./prDot95.tests.ts')).runPrDot95Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 85b: đọc ít bước hơn, kết quả giữ nguyên. */
