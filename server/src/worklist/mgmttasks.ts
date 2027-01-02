@@ -865,8 +865,8 @@ const coTheCapNhat = (p: Principal, t: any, san?: SanXongVh): boolean =>
      Việc con: quyền theo người ĐANG giữ việc cha (`giuViecCha`), người tạo đã giao cha đi thì thôi (TUYEN-1). */
   || (((t.created_by === p.userId && !t.parent_task_id && !t.cha_loai) || (t.progress === 'done' && (san ? san.nlx : nguoiLucXongVh(t.id)) === p.userId)) && laHieuLuc(p.userId, t.branch_id ?? null));
 /** PR-64 (chủ SP 17/12): người CHỈ theo dõi việc tay (Head / GĐCN / CX ở ô theo dõi — không giao, không phụ trách, không giữ việc chính) không bấm Hoàn thành;
- *  Quản trị giữ quyền. Một câu (`laNguoiTheoDoi`), chỉ khi các vế rẻ chưa loại. */
-const chiTheoDoiVh = (p: Principal, t: any, san?: SanXongVh): boolean => viecTayVh(t) && t.assignee_user_id !== p.userId && t.created_by !== p.userId
+ *  Quản trị giữ quyền. N637: việc TỰ GIAO thì Head / GĐCN / CX đang theo dõi sửa được là Hoàn thành được (`coQuyenViec`). Một câu (`laNguoiTheoDoi`), chỉ khi các vế rẻ chưa loại. */
+const chiTheoDoiVh = (p: Principal, t: any, san?: SanXongVh): boolean => viecTayVh(t) && !laTuGiao(t) && t.assignee_user_id !== p.userId && t.created_by !== p.userId
   && !can(p, PERMISSIONS.ADMIN_CONFIG, { branchId: t.branch_id ?? null, anyScope: !t.branch_id }) && !giuCha(p, t, san) && !lamThayVh(p, t)
   && (san ? san.td : laNguoiTheoDoi('van_hanh', t.id, p.userId, t.branch_id ?? null));
 /** Đợt 74 (N574): nút Hoàn thành của việc giao tay (`viewer.canXong`) cho dòng `tasks` nơi gọi đã đọc (`HT_TAY_SQL`). */

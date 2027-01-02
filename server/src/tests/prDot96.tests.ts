@@ -94,8 +94,14 @@ export async function runPrDot96Tests(t: any) {
     bang(doc(), { qt: TAT, minh: TAT, head: '-', gdcn: '-', cx: '-', xem: '-', ngoai: '-' }, 'chưa ai theo dõi');
     for (const u of [P.mbManager.userId, gdcn, CX, xem]) theoDoi('van_hanh', id, u);
     bang(doc(), { qt: TAT, minh: TAT, head: TAT, gdcn: TAT, cx: TAT, xem: KHONG, ngoai: '-' }, 'đang theo dõi');
-    assert(mgmt.mgmtTaskDetail(P.admin, id).viewer.canXong, 'Quản trị có nút Hoàn thành');
-    bang(nhap(() => ma(() => mgmt.updateMgmtTask(P.admin, id, { progress: 'done' }))), 200, 'Quản trị Hoàn thành');
+    /* Chủ SP 02/01/2027 "được sửa được hoàn thành": ai sửa được việc tự giao thì Hoàn thành được (nút và máy chủ), rồi Mở lại được; người chỉ xem thì không. */
+    const xong = Object.fromEntries(Object.entries(AI).filter(([k]) => k !== 'ngoai').map(([k, u]) => [k, nhap(() => {
+      const co = mgmt.mgmtTaskDetail(nguoi(u), id).viewer.canXong;
+      const r = ma(() => mgmt.updateMgmtTask(nguoi(u), id, { progress: 'done' }));
+      return [co, r, r === 200 ? ma(() => mgmt.updateMgmtTask(nguoi(u), id, { progress: 'doing' })) : 403].join(' ');
+    })]));
+    const DUOC = 'true 200 200';
+    bang(xong, { qt: DUOC, minh: DUOC, head: DUOC, gdcn: DUOC, cx: DUOC, xem: 'false 403 403' }, 'Hoàn thành, Mở lại');
     nhap(() => { const r = mgmt.xoaViec(P.admin, id); assert(r.thungRacId > 0, 'xoá vào Thùng rác, khôi phục được'); });
   }));
 
