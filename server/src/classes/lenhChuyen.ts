@@ -396,7 +396,7 @@ export function thongBaoSapNhan(p: Principal, nguon: any, vao: readonly { lop: n
   const lopDichIds = [...new Set(vao.map((x) => x.lop))];
   if (!lopDichIds.length) return;
   const dem = demNhan(nguon.id, lopDichIds, homNay);
-  const laiToi = goTinKhongToi(dem), daGui = tinNhanCua(nguon.id, lopDichIds);
+  const laiToi = goTinKhongToi(dem), daGui = tinNhanCua(dem);
   const khacChiNhanh = lopDichIds.filter((id) => dich.get(id)?.branch_id !== nguon.branch_id);
   const cnKhac = [...new Set(khacChiNhanh.map((id) => dich.get(id).branch_id as number))];
   const nhan = nguoiNhanCuaLop(lopDichIds, cnKhac, true);
@@ -436,15 +436,11 @@ export function thongBaoSapNhan(p: Principal, nguon: any, vao: readonly { lop: n
 /** `sap_nhan:{lớp đến}:{lớp nguồn}:{ngày}:{lượt}:{các quyết định}` — quyết định nằm trong khoá để huỷ rồi khôi phục thì HV về đúng tin của mình. Tin gửi trước Đợt 92 dừng ở ngày. */
 const khoaNhan = (lop: number, nguonId: number, ngay: string, luot: string | null | undefined, lenh: readonly number[]) => `sap_nhan:${lop}:${nguonId}:${ngay}:${luot || '-'}:${lenh.join('.')}`;
 type TinNhan = { id: number; u: number; lop: number; ngay: string; luot?: string; lenh?: number[]; hv: number[] | null; sap: boolean };
-/** Mọi tin "Sắp nhận / Đã nhận" đã gửi của các lớp đến từ một lớp nguồn. So khoảng để dùng chỉ mục `dedup_key`. */
-function tinNhanCua(nguonId: number, lopIds: readonly number[]): TinNhan[] {
-  return (db().prepare(`SELECT n.id, n.user_id AS u, j.value AS lop, n.dedup_key AS k, n.hv, n.title LIKE 'Sắp nhận%' AS sap FROM json_each(?1) j CROSS JOIN notifications n
-      WHERE n.dedup_key >= 'sap_nhan:' || j.value || ':' || ?2 || ':' AND n.dedup_key < 'sap_nhan:' || j.value || ':' || ?2 || ';' ORDER BY n.id`)
-    .all(JSON.stringify(lopIds), String(nguonId)) as { id: number; u: number; lop: number; k: string; hv: string | null; sap: number }[]).map((r) => {
-    const [, , , ngay, luot, lenh] = r.k.split(':');
-    return { id: r.id, u: r.u, lop: r.lop, ngay, luot, lenh: lenh?.split('.').map(Number), hv: r.hv ? JSON.parse(r.hv) as number[] : null, sap: !!r.sap };
-  });
-}
+/** Mọi tin "Sắp nhận / Đã nhận" đã gửi của các lớp đến trong `dem`, cũ trước. */
+const tinNhanCua = (dem: ReadonlyMap<number, LopNhan>): TinNhan[] => [...dem].flatMap(([lop, x]) => x.tin.map(([id, u, k, hv, sap]) => {
+  const [, , , ngay, luot, lenh] = k.split(':');
+  return { id, u, lop, ngay, luot, lenh: lenh?.split('.').map(Number), hv: hv ? JSON.parse(hv) as number[] : null, sap: !!sap };
+}));
 /** Tin nói về quyết định này không. Tin cũ không ghi quyết định thì theo HV; không ghi cả HV (trước Đợt 23) thì cả lớp. */
 const trongTin = (t: TinNhan) => (d: { lenh: number; sid: number }): boolean => (t.lenh ? t.lenh.includes(d.lenh) : !t.hv || t.hv.includes(d.sid));
 
@@ -469,13 +465,13 @@ export function demLaiSapNhan(p: Principal, nguon: { id: number; code: string },
   if (!di.length) return;
   const ids = [...new Set(di.map((x) => x.lop))], dem = demNhan(nguon.id, ids, homNay);
   /* Đọc TRƯỚC khi sửa tin: `hv` lúc này còn là danh sách người ta đã đọc (tin gửi trước Đợt 23 không có `hv` → tính khi gửi từ ngày ra quyết định trở đi). */
-  const daDoc = ![...dem.values()].some((x) => x.daDoc) ? [] : db().prepare(`SELECT DISTINCT n.user_id AS u, j.value ->> 'lop' AS lop, j.value ->> 'lenh' AS lenh, s.id AS sid, s.full_name AS ten, c.code AS ma
+  const daDoc = ![...dem.values()].some((x) => x.tin.some(([, , , , sap, daXem]) => sap && daXem)) ? [] : db().prepare(`SELECT DISTINCT n.user_id AS u, j.value ->> 'lop' AS lop, j.value ->> 'lenh' AS lenh, s.id AS sid, s.full_name AS ten, c.code AS ma
       FROM json_each(?1) j CROSS JOIN notifications n JOIN students s ON s.id = j.value ->> 'sid' JOIN classes c ON c.id = j.value ->> 'lop' JOIN lenh_chuyen_lop l ON l.id = j.value ->> 'lenh'
      WHERE n.dedup_key >= 'sap_nhan:' || (j.value ->> 'lop') || ':' || ?2 || ':' AND n.dedup_key < 'sap_nhan:' || (j.value ->> 'lop') || ':' || ?2 || ';'
        AND n.title LIKE 'Sắp nhận%' AND n.read_at IS NOT NULL AND n.user_id IS NOT ?3 AND CASE WHEN n.hv IS NULL THEN substr(n.dedup_key, -10) >= date(l.tao_luc, '+7 hours') ELSE EXISTS (SELECT 1 FROM json_each(n.hv) h WHERE h.value = s.id) END`)
     .all(JSON.stringify(di), String(nguon.id), p.userId) as { u: number; lop: number; lenh: number; sid: number; ten: string; ma: string }[];
-  const luc = nowIso(), dinh = tinNhanCua(nguon.id, ids).filter((t) => (t.sap || t.ngay === homNay) && di.some((d) => d.lop === t.lop && trongTin(t)(d)));
-  const vaoHet = dinh.filter((t) => !demCua(dem.get(t.lop)!, trongTin(t)).n).map((t) => t.lop);
+  const luc = nowIso(), dinh = tinNhanCua(dem).filter((t) => (t.sap || t.ngay === homNay) && di.some((d) => d.lop === t.lop && trongTin(t)(d)));
+  const vaoHet = dinh.filter((t) => { const x = demCua(dem.get(t.lop)!, trongTin(t)); return !x.n && x.k; }).map((t) => t.lop);
   suaTinNhan(nguon.code, dinh, dem, daCoTinVao(nguon.id, vaoHet, homNay), homNay);
   notifyLo(daDoc.map((r) => ({ nhom: 'biet', userId: r.u, kind: 'khong_toi', title: `${r.ten} không chuyển tới lớp ${r.ma} nữa`, body: `Từ ${nguon.code}`,
     entityType: 'class', entityId: r.lop, hv: [r.sid], dedupKey: `khong-toi:${r.lenh}:${luc}`, duong: `/hoc-vien/lop/${r.lop}` })));
@@ -483,18 +479,18 @@ export function demLaiSapNhan(p: Principal, nguon: { id: number; code: string },
 }
 
 /** HV của lớp nguồn vào từng lớp đến: đang chờ (mọi tuần), hoặc đã vào HÔM NAY và còn ở lớp (như `daCoTinVao`; Đợt 24d).
- * Đợt 23, dò luôn ở đây để lượt không ai cần báo khỏi tốn thêm câu: `khongToi` = lớp đang có tin "không chuyển tới nữa", `daDoc` = có người đã đọc tin "Sắp nhận". Một câu mỗi lô lớp. */
+ * Đợt 23, dò luôn ở đây để lượt không ai cần báo khỏi tốn thêm câu: `khongToi` = lớp đang có tin "không chuyển tới nữa", `tin` = tin đã gửi (khoảng khoá để dùng chỉ mục). Một câu mỗi lô lớp. */
 type DongNhan = { lenh: number; sid: number; tt: string; tuan: string; ten: string; /** N559: lộ trình mới của HV */ ltm: number | null };
-type LopNhan = { ma: string; dong: DongNhan[]; khongToi: boolean; daDoc: boolean };
+type LopNhan = { ma: string; dong: DongNhan[]; khongToi: boolean; /** mọi tin sap_nhan từ lớp nguồn: id, người, khoá, HV, "Sắp nhận", đã đọc */ tin: [number, number, string, string | null, 0 | 1, 0 | 1][] };
 function demNhan(nguonId: number, lopIds: readonly number[], homNay: string): Map<number, LopNhan> {
   return new Map((db().prepare(`SELECT c.id, c.code AS ma,
       json_group_array(json_object('lenh', l.id, 'sid', l.student_id, 'tt', l.trang_thai, 'tuan', l.tuan_bat_dau, 'ten', (SELECT s_.full_name FROM students s_ WHERE s_.id = l.student_id), 'ltm', ${LTM_SQL('l')})) FILTER (WHERE l.id IS NOT NULL) AS dong,
       EXISTS (SELECT 1 FROM notifications n WHERE n.dedup_key >= 'khong-toi:' AND n.dedup_key < 'khong-toi;' AND n.entity_id = c.id) AS khong_toi,
-      EXISTS (SELECT 1 FROM notifications n WHERE n.dedup_key >= 'sap_nhan:' || c.id || ':' || ?2 || ':' AND n.dedup_key < 'sap_nhan:' || c.id || ':' || ?2 || ';' AND n.title LIKE 'Sắp nhận%' AND n.read_at IS NOT NULL) AS da_doc
+      (SELECT json_group_array(json_array(n.id, n.user_id, n.dedup_key, n.hv, n.title LIKE 'Sắp nhận%', n.read_at IS NOT NULL)) FROM notifications n WHERE n.dedup_key >= 'sap_nhan:' || c.id || ':' || ?2 || ':' AND n.dedup_key < 'sap_nhan:' || c.id || ':' || ?2 || ';') AS tin
       FROM classes c LEFT JOIN lenh_chuyen_lop l ON l.lop_dich_id = c.id AND l.lop_nguon_id = CAST(?2 AS INTEGER) AND (l.trang_thai = 'cho' OR (l.trang_thai = 'da_chuyen' AND l.tuan_bat_dau = ?3
         AND EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = l.student_id AND e.class_id = l.lop_dich_id AND e.status = 'active')))
      WHERE c.id IN (SELECT value FROM json_each(?1)) GROUP BY c.id`)
-    .all(JSON.stringify(lopIds), String(nguonId), homNay) as any[]).map((r) => [r.id as number, { ma: r.ma, dong: JSON.parse(r.dong ?? '[]'), khongToi: !!r.khong_toi, daDoc: !!r.da_doc }]));
+    .all(JSON.stringify(lopIds), String(nguonId), homNay) as any[]).map((r) => [r.id as number, { ma: r.ma, dong: JSON.parse(r.dong ?? '[]'), khongToi: !!r.khong_toi, tin: (JSON.parse(r.tin) as LopNhan['tin']).sort((a, b) => a[0] - b[0]) }]));
 }
 /** Phần của một tin: `n` chờ, `k` vào hôm nay; `hv` = HV mà chữ tin đang nói tới (còn ai chờ thì những HV chờ); không còn ai: `n` = `k` = 0. */
 type DemNhan = { ma: string; n: number; k: number; tuan: string[]; hv: number[]; /** N559: HV Lộ trình mới trong `hv`, "{HV}: LT2 (trước: LT1), Target 7, KQ 6.0". */ ltm: string[] };

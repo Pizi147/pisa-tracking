@@ -285,7 +285,7 @@ export function cauDong({ n, hv: hvs }: DongTin, homNay: string, gioNay: string,
 
     // ---- để biết
     case 'bao_ph': {
-      const ndPh = x.viec.replace(/^TVV đã báo PH (.)/, (_, c: string) => c.toUpperCase()).split(' · ').filter((d) => d !== 'Trao đổi với PH' && d !== 'Báo PH' && !hvs.some((e) => e.ten === d));
+      const ndPh = x.viec.replace(/^TVV đã báo PH (.)/, (_, c: string) => c.toUpperCase()).split(' · ').filter((d) => !/^(?:Trao đổi với|Báo) PH$/.test(d) && !hvs.some((e) => e.ten === d));
       return H ? ra(hai(ai, (a) => t('**{ai}** đã trao đổi với PH của {hv}', { ai: a, hv: H }), () => t('Đã trao đổi với PH của {hv}', { hv: H })), nd(...ndPh), than) : nguyenChu();
     }
     case 'vi_pham': {
