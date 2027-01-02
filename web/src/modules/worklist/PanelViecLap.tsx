@@ -238,6 +238,8 @@ function ThanSua({ o, k, c, moCon, veRa }: { o: OKhung; k: ChiTietKhung; c: Viec
     if (!Object.keys(phan(moi, k.lich).lich).length) { o.datGo('lich', undefined); o.datLoi('lich', null); return; }
     void o.luu({ khoa: 'lich', gui: phan(moi, k.lich), doc: docLich, toi: docLich({ ...k, lich: moi }), hoan: (truoc) => phan(truoc.lich, moi) }, l);
   };
+  /* Lịch vừa chọn bị giữ lại vì hạn quá sớm: hạn sửa xong thì lưu luôn. */
+  useEffect(() => { const l = o.go.lich as LapNhap | undefined; if (l && o.loi.lich && !o.loi.lich.s) luuLich(l); }, [k.ban]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const noi = { hangMuc: k.hangMuc, groupId: k.nhom?.id ?? null, tenLoai: k.nhom?.ten ?? null };
   const conDoi = conCu ? dsCon.filter((x) => x.nguoi?.id === conCu.id) : [];

@@ -11,7 +11,7 @@ export const EN_DOT98 = {
   'Gõ số giờ hoặc số ngày': 'Type a number of hours or days', 'Hạn phải sau giờ bắt đầu': 'The due time must be after the start',
   'Hạn của việc đang sớm hơn {gio}': 'The task is due before {gio}', 'Hạn “{ten}” đang sớm hơn {gio}': '“{ten}” is due before {gio}',
   // form Sửa việc lặp
-  'việc lặp': 'repeating task', 'Việc lặp': 'Repeating tasks', 'Sửa việc lặp': 'Edit repeating task', 'Việc con của việc lặp': 'Sub-task of a repeating task', 'Sửa lặp': 'Edit repeat',
+  'việc lặp': 'repeating task', 'Việc lặp': 'Repeating tasks', 'Sửa việc lặp': 'Edit repeating task', 'Việc con của việc lặp': 'Sub-task of a repeating task', 'Sửa lặp': 'Edit repeat', 'Giao việc lặp': 'Assign repeating task',
   'Đang lặp': 'Repeating', 'đang lặp': 'repeating', '{n} tạm dừng': '{n} paused', 'sửa là áp dụng từ lần này': 'edits apply from this one on',
   'Chỉ xem · {ten} giao': 'View only · assigned by {ten}', 'Việc con mới': 'New sub-task', 'Bỏ việc con': 'Sub-task removed', 'Bỏ việc con mới': 'Remove new sub-task', 'Đã bỏ việc con': 'Sub-task removed',
   'Đã nghỉ, lần tới giao cho bạn': 'No longer here, the next one goes to you', 'Đã nghỉ, lần tới giao cho {ten}': 'No longer here, the next one goes to {ten}',
