@@ -60,20 +60,20 @@ export async function runPrBpxl2Tests(t: any) {
     assert(h.filter((x) => x.vangTuan).length === truoc + 1, `cờ lưới ${h.filter((x) => x.vangTuan).length} ≠ ${truoc + 1}`);
   }));
 
-  check('B2-2 · tin "n HV vắng" gộp lớp × tuần: MỘT BPXL (CVXL nhận lớp) nhận MỘT tin, cập nhật số HV, hiện lại là mới; lead toàn hệ thống / BPXL chi nhánh khác / GV không; không là việc', () => thu(() => {
+  check('B2-2 · tin "HV vắng", N629: mỗi lần ghi vắng một tin cho MỘT BPXL (CVXL nhận lớp); tin trước đã đọc vẫn đã đọc; lead toàn hệ thống / BPXL chi nhánh khác / GV không; không là việc', () => thu(() => {
     const mb = taoBpxl(['MB']); const tat = taoBpxl([]); const cp = taoBpxl(['CP']);
     /* VAI-0 (N74 / N77, rà PTA): tin vắng về MỘT người — CVXL đã nhận lớp (bộ demo MB đã có BPXL khác); lead toàn hệ thống không nhận. */
     conn.prepare('INSERT OR REPLACE INTO lop_xep_lich (class_id, user_id, gan_luc) VALUES (?, ?, ?)').run(lop, mb, '2026-01-01');
     const em = choThi();
     absence.baoVang(QL, em[0].id, em[0].skill, null, today);
     const t1 = tin(mb);
-    assert(t1.length === 1 && t1[0].dedup_key === `vang_lop:${lop}:${tuan}` && /^1 HV vắng · MB FT 101 · /.test(t1[0].title), JSON.stringify(t1));
+    assert(t1.length === 1 && t1[0].dedup_key === `vang_lop:${lop}:${tuan}:${em[0].id}:${em[0].skill}` && /^1 HV vắng · MB FT 101 · /.test(t1[0].title), JSON.stringify(t1));
     conn.prepare('UPDATE notifications SET read_at = ? WHERE id = ?').run(today, t1[0].id);
     absence.baoVang(QL, em[1].id, em[1].skill, null, today);
-    const t2 = tin(mb);
-    assert(t2.length === 1 && /^2 HV vắng/.test(t2[0].title) && t2[0].read_at === null, `gộp: ${JSON.stringify(t2.map((x: any) => [x.title, x.read_at]))}`);
+    const ca = tin(mb), t2 = ca.filter((x: any) => x.id !== t1[0].id);
+    assert(ca.length === 2 && t2.length === 1 && /^1 HV vắng/.test(t2[0].title) && t2[0].read_at === null && ca.find((x: any) => x.id === t1[0].id).read_at === today, `hai lần hai tin: ${JSON.stringify(ca.map((x: any) => [x.title, x.read_at]))}`);
     const body = JSON.parse(t2[0].body);
-    assert(body.soEm === 2 && body.em.length === 2 && body.em.every((e: any) => !e.huy && e.tuanMoi > tuan), t2[0].body);
+    assert(body.soEm === 1 && body.em.length === 1 && body.em.every((e: any) => !e.huy && e.tuanMoi > tuan), t2[0].body);
     assert(tin(tat).length === 0 && tin(cp).length === 0, `toàn hệ thống ${tin(tat).length} · CP ${tin(cp).length}`);
     assert(one(`SELECT COUNT(*) n FROM notifications n WHERE n.kind = 'vang_lop' AND NOT EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
         WHERE ur.user_id = n.user_id AND r.key = 'scheduler' AND ur.status = 'active')`).n === 0, 'chỉ BPXL nhận tin vắng');
@@ -89,7 +89,7 @@ export async function runPrBpxl2Tests(t: any) {
     assert(one(`SELECT COUNT(*) n FROM notifications WHERE kind = 'vang_lop'`).n === truoc, 'không BPXL thì không tin');
   }));
 
-  check('B2-3 · Bỏ vắng: tin bớt HV, không hiện lại là mới; hết HV → xoá tin; số "Vắng · n HV" giảm theo', () => thu(() => {
+  check('B2-3 · Bỏ vắng: tin của HV đó gỡ, tin còn lại không hiện lại là mới; số "Vắng · n HV" giảm theo', () => thu(() => {
     const mb = taoBpxl(['MB']);
     conn.prepare('INSERT OR REPLACE INTO lop_xep_lich (class_id, user_id, gan_luc) VALUES (?, ?, ?)').run(lop, mb, '2026-01-01');   // VAI-0: một người nhận
     const em = choThi();

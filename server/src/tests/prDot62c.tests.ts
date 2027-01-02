@@ -220,11 +220,11 @@ export async function runPrDot62cTests(t: YThucTestKit) {
     assert(/r\?\.giuCase\?\.length/.test(tb) && /r\.giuCase\.join/.test(tb), 'nêu tên Case giữ lại');
     assert(/dispatchEvent\(new CustomEvent\(SK_HOAN_TAC_DIEM, \{ detail: `\$\{attemptId\}:\$\{skill\}` \}\)\)/.test(se) && /addEventListener\(SK_HOAN_TAC_DIEM, nghe\)/.test(hop) && /setT\(may\.t\); setVals\(may\.vals\); setBandText\(may\.band\)/.test(hop), 'hộp còn mở về đúng số máy chủ');
   });
-  check('D62c-4d · tin gộp "Case SOS · n HV" chung nhiều HV: HV khác vào sau không chặn Hoàn tác, tin còn đúng HV kia', thu(() => {
+  check('D62c-4d · tin Case SOS mỗi HV một tin (N629): Hoàn tác gỡ tin của HV đó, tin HV khác còn', thu(() => {
     const ds = [hvFt(), hvFt()], mt = ds.map((h) => h.luot(1)), r: any[] = [];
     for (const m of mt) for (const [k, patch] of THAP) r[mt.indexOf(m)] = nhap(m, k, patch, P.admin);
     const khoa = one(`SELECT 'case-mt:' || class_id || ':' || attempt_no AS k FROM assessment_attempts WHERE id = ?`, mt[0]).k;
-    const coHv = (sid: number) => all('SELECT hv FROM notifications WHERE dedup_key = ?', khoa).filter((n) => (JSON.parse(n.hv) as number[]).includes(sid)).length;
+    const coHv = (sid: number) => all(`SELECT hv FROM notifications WHERE dedup_key GLOB ? || ':*'`, khoa).filter((n) => (JSON.parse(n.hv) as number[]).includes(sid)).length;
     const [a, b] = ds.map((h) => coHv(h.sid));
     assert(a > 0 && a === b, `ca vô nghĩa: ${a} | ${b}`);
     const kq = hoanTac(r[0].dao, P.admin);
@@ -369,10 +369,10 @@ export async function runPrDot62cTests(t: YThucTestKit) {
     }
     assert(/!anchor\.isConnected/.test(web('modules/fasttrack/HopNhapDiemHop.tsx')), 'ô mở hộp mất thì hộp nhảy về góc màn');
   });
-  check('D62c-5f · nhập điểm vào ô từng ghi vắng thì tin "n HV vắng" của BPXL bớt HV đó; Hoàn tác trả lại, kể cả khi HV khác vừa vắng thêm ở giữa', thu(() => {
+  check('D62c-5f · nhập điểm vào ô từng ghi vắng thì tin "HV vắng" của HV đó gỡ; Hoàn tác trả lại, kể cả khi HV khác vừa vắng thêm ở giữa', thu(() => {
     const T1 = addDays(T2, -7), khoa = `vang_lop:${FT}:${T1}`;
     const vang = (h: any) => { const m = h.luot(1, addDays(T2, 7)); chay(`INSERT INTO assessment_scores (attempt_id, skill, no_show_period_id, no_show_at, no_show_settled_at, entered_at, entered_by) VALUES (?, 'listening', ?, '2026-12-01T03:00:00.000Z', '2026-12-01T03:00:00.000Z', '2026-12-01T03:00:00.000Z', ?)`, m, pid(T1), HEAD.userId); lam(() => tv.baoVangMoi(FT, T1, m, 'listening', TODAY)); return m; };
-    const hvTin = () => { const r = one('SELECT hv FROM notifications WHERE dedup_key = ?', khoa); return r ? (JSON.parse(r.hv) as number[]).sort((x, y) => x - y) : []; };
+    const hvTin = () => { return all(`SELECT hv FROM notifications WHERE dedup_key GLOB ? || ':*'`, khoa).flatMap((r) => JSON.parse(r.hv) as number[]).sort((x, y) => x - y); };
     const a = hvFt(), m = vang(a), co = hvTin();
     assert(co.includes(a.sid), `ca vô nghĩa: tin vắng ${co}`);
     const luu = () => nhap(m, 'listening', { rawScore: 20 });
@@ -381,6 +381,6 @@ export async function runPrDot62cTests(t: YThucTestKit) {
     chay('DELETE FROM assessment_scores WHERE attempt_id = ?', m); const n = hvFt(), m1 = vang(n), r = nhap(m1, 'listening', { rawScore: 20 }), b = hvFt();
     vang(b);
     hoanTac(r.dao);
-    bang([hvTin().includes(n.sid), hvTin().includes(b.sid)], [true, true], 'hai HV cùng còn trong tin');
+    bang([hvTin().includes(n.sid), hvTin().includes(b.sid)], [true, true], 'mỗi HV có tin của mình');
   }));
 }

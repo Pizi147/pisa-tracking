@@ -210,7 +210,7 @@ export async function runPrDot24cTests(t: { check: any; checkAsync: any; assert:
     const id = them(`INSERT INTO viec_nhan_tin (loai, class_id, branch_id, nguoi_luat, han, trang_thai, tao_luc) VALUES ('chuyen_lop',?,?,?,?,'mo',?)`, lop('MB D24C-X', true, A), MB, A, addDays(TODAY, 5), NOW); xoaNho();
     const b = them(`INSERT INTO viec_binh_luan (loai, ref_id, nguoi_id, noi_dung, tao_luc) VALUES ('nhan_tin', ?, ?, ?, ?)`, id, A, chu, NOW);
     bl.datCamXuc(P.admin, b, 'thich', true);
-    const tim = (ds: any[]) => { const n = ds.find((x) => x.dedup_key === `bl:cx:${b}`); return n && dm.cauDong(dm.gopTin([n], true)[0], TODAY, '09:00'); };
+    const tim = (ds: any[]) => { const n = ds.find((x) => x.dedup_key === `bl:cx:${b}:${P.admin.userId}`); return n && dm.cauDong(dm.gopTin([n], true)[0], TODAY, '09:00'); };
     return { b, tin: () => { xoaNho(); return tim(tb.thongBaoCua(A)); } };
   };
 
@@ -225,12 +225,12 @@ export async function runPrDot24cTests(t: { check: any; checkAsync: any; assert:
     assert(cxMoi('').tin().loiNhan === null, 'chỉ có tệp');
   }));
   check('D24c-10c · Sửa bình luận: tin hiện chữ mới, không lộ chữ cũ (kể cả tin gửi trước bản này), không sáng lại; xoá: mất tin; Hoàn tác: chữ hiện nay', thu(() => {
-    const { b, tin } = cxMoi('Chữ cũ cần giấu'), luu = () => get('SELECT read_at, created_at FROM notifications WHERE dedup_key = ?', `bl:cx:${b}`);
-    conn.prepare("UPDATE notifications SET read_at = '2026-12-01', body = 'Chữ cũ cần giấu' WHERE dedup_key = ?").run(`bl:cx:${b}`);
+    const { b, tin } = cxMoi('Chữ cũ cần giấu'), luu = () => get('SELECT read_at, created_at FROM notifications WHERE dedup_key = ?', `bl:cx:${b}:${P.admin.userId}`);
+    conn.prepare("UPDATE notifications SET read_at = '2026-12-01', body = 'Chữ cũ cần giấu' WHERE dedup_key = ?").run(`bl:cx:${b}:${P.admin.userId}`);
     const truoc = JSON.stringify(luu());
     bl.suaBinhLuan(p(A), b, { noiDung: 'Chữ mới' }); xoaNho();
     assert(tin().loiNhan === 'Chữ mới' && JSON.stringify(luu()) === truoc, `${tin().loiNhan} ${JSON.stringify(luu())}`);
-    assert(!JSON.stringify(tb.thongBaoCua(A).find((x: any) => x.dedup_key === `bl:cx:${b}`)).includes('Chữ cũ'), 'dữ liệu gửi xuống web còn chữ cũ');
+    assert(!JSON.stringify(tb.thongBaoCua(A).find((x: any) => x.dedup_key === `bl:cx:${b}:${P.admin.userId}`)).includes('Chữ cũ'), 'dữ liệu gửi xuống web còn chữ cũ');
     bl.xoaBinhLuan(p(A), b, true); assert(!tin(), 'xoá thì mất tin');
     bl.xoaBinhLuan(p(A), b, false); assert(tin().loiNhan === 'Chữ mới', 'Hoàn tác');
   }));

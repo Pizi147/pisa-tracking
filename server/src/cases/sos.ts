@@ -1070,7 +1070,7 @@ export function baoChuCase(attempt: any, caseIds: readonly number[], actor: numb
   const gvcn = new Set(gvcnCuaLop(attempt.class_id).map((t) => t.user_id as number));
   const ds = docChuCase(attempt, caseIds).filter((x) => x.u !== actor && !gvcn.has(x.u) && !x.chua_doc);
   notifyLo(ds.map((x) => ({
-    nhom: 'viec' as const, userId: x.u, kind: 'giao_viec', title: `Việc mới · Case SOS · MT${attempt.attempt_no} · ${tenHvCua(attempt.student_id).full_name} · ${x.lop}`, entityType: 'class', entityId: attempt.class_id, dedupKey: `${khoaTinCase(attempt)}${x.dau}`,
+    nhom: 'viec' as const, userId: x.u, kind: 'giao_viec', title: `Việc mới · Case SOS · MT${attempt.attempt_no} · ${tenHvCua(attempt.student_id).full_name} · ${x.lop}`, entityType: 'assessment_attempt', entityId: attempt.id, dedupKey: `${khoaTinCase(attempt)}${x.dau}`,   // gắn lượt: Hoàn tác chụp được tin (`dongSos`, `dongLich`)
     hv: [attempt.student_id], duong: `/cong-viec?nhom=case-hoc-thuat&lop=${attempt.class_id}`,
   })));
 }

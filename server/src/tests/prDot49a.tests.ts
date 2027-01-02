@@ -189,7 +189,7 @@ export async function runPrDot49aTests(t: YThucTestKit) {
   };
   const KM = `case-mt:${lop}:`, boTinMt = () => conn.prepare("DELETE FROM notifications WHERE dedup_key GLOB 'case-mt:*'").run();   // tin của dữ liệu mẫu
 
-  check('D49a-2a · MT có SOS sinh Case → GV bộ môn giữ Case một tin cho cả lớp + MT; HV sau cộng vào tin đó; lưu lại điểm không thêm gì; GVCN không có tin này', () => {
+  check('D49a-2a · MT có SOS sinh Case → GV bộ môn giữ Case mỗi lần một tin (N629): HV sau là tin riêng, tin trước giữ nguyên; lưu lại điểm không thêm gì; GVCN không có tin này', () => {
     boTinMt(); const ql = P.mbManager, [a, b, c] = emMoi(3), la = mt(a.sid);
     w1(ql, la);
     const chu = mot("SELECT owner_user_id u FROM sos_cases WHERE student_id = ? AND topic = 'writing1' AND status != 'done'", a.sid)?.u;
@@ -197,9 +197,10 @@ export async function runPrDot49aTests(t: YThucTestKit) {
     const tin = () => theoKhoa(gvbm.userId, KM);
     assert(tin().length === 1 && tin()[0].title === `Việc mới · Case SOS · MT1 · ${a.ten} · ${LOP}` && tin()[0].duong === `/cong-viec?nhom=case-hoc-thuat&lop=${lop}` && tin()[0].loai === 'viec_moi' && tin()[0].cua_ban === 1, JSON.stringify(tin()));
     w1(ql, la); assert(tin().length === 1 && JSON.parse(tin()[0].hv).length === 1, 'lưu lại điểm mà tin đổi');
-    w1(ql, mt(b.sid)); assert(tin().length === 1 && tin()[0].title === `Việc mới · Case SOS · MT1 · 2 HV · ${LOP}` && JSON.parse(tin()[0].hv).join() === [a.sid, b.sid].join(), JSON.stringify(tin()));
-    conn.prepare('UPDATE notifications SET read_at = ? WHERE id = ?').run(TODAY, tin()[0].id);
-    w1(ql, mt(c.sid)); assert(tin().length === 1 && tin()[0].read_at === null && JSON.parse(tin()[0].hv).join() === String(c.sid), `đã đọc rồi có HV mới: ${JSON.stringify(tin())}`);
+    const dau = tin()[0].id, cua = (sid: number) => tin().filter((n) => JSON.parse(n.hv).join() === String(sid));
+    w1(ql, mt(b.sid)); assert(tin().length === 2 && cua(a.sid)[0]?.id === dau && cua(b.sid)[0]?.title === `Việc mới · Case SOS · MT1 · ${b.ten} · ${LOP}`, JSON.stringify(tin()));
+    conn.prepare('UPDATE notifications SET read_at = ? WHERE id = ?').run(TODAY, dau);
+    w1(ql, mt(c.sid)); assert(tin().length === 3 && cua(a.sid)[0].read_at === TODAY && cua(c.sid)[0].read_at === null, `đã đọc rồi có HV mới: ${JSON.stringify(tin())}`);
     assert(!theoKhoa(gvcn.userId, KM).length, 'GVCN đã có tin SOS mà thêm tin');
   });
   check('D49a-2a · GV tự nhập điểm Case của mình → không tin; MT đạt → không tin; câu trên chuông', () => {

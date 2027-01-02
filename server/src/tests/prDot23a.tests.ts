@@ -526,12 +526,12 @@ export async function runPrDot23aTests(t: any) {
     assert(J(soSap(g, FT2)) === '[3]' && J(soSap(k, FT2)) === '[3]', `một tin mỗi người: ${soSap(g, FT2)} / ${soSap(k, FT2)}`);
   }));
 
-  check('đã đọc tin "không chuyển tới nữa" rồi HV lại được xếp về lớp đó: tin ấy gỡ, "Sắp nhận" thành chưa đọc để người nhận biết', thu(() => {
+  check('đã đọc tin "không chuyển tới nữa" rồi HV lại được xếp về lớp đó: tin ấy gỡ, "Sắp nhận" của lần này là tin mới chưa đọc, tin cũ vẫn đã đọc', thu(() => {
     const [g] = dungLop(FT2), ds = [emMoi(), emMoi()];
     ra(ds, FT2); doc(g, 'sap_nhan:');
     bam(QL, () => lenh.huyLenh(QL, lenhCua(ds[0]))); doc(g, 'khong-toi:');
     ra([ds[0]], FT2);
-    assert(!kt(g).length && J(soSap(g, FT2)) === '[2]' && !sap(g, FT2)[0].read_at, J([kt(g), sap(g, FT2)]));
+    assert(!kt(g).length && J(soSap(g, FT2)) === '[1,1]' && J(sap(g, FT2).map((n) => [n.hv, !!n.read_at])) === J([[J([ds[1]]), true], [J([ds[0]]), false]]), J([kt(g), sap(g, FT2)]));
   }));
 
   check('tin "Sắp nhận" gửi trước Đợt 23 (không ghi HV): đọc tin của lượt cũ không tính là đã đọc về HV hôm nay; tin gửi từ ngày ra quyết định thì tính', thu(() => {

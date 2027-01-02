@@ -137,6 +137,7 @@ export function luuCoHoanTacHuy(conn: any, p: Principal, attemptId: number, asse
       { bang: 'attempt_skills', dk: 'attempt_id = ? AND skill = ?', args: [attemptId, assessed], k: 'sua' },
       { bang: 'assessment_attempts', dk: 'id = ?', args: [attemptId], k: 'sua' },
       { bang: 'ket_qua_huy', dk: 'attempt_id = ?', args: [attemptId], k: 'sua' },
+      { bang: 'notifications', dk: `entity_type = 'assessment_attempt' AND entity_id = ? AND dedup_key >= 'vang_lop:' AND dedup_key < 'vang_lop;'`, args: [attemptId], k: 'sua' },
     ], luu);
     return { ...kq, dao: luuGhiDao(conn, { loai, bang: 'ft', id: attemptId, nguoi: p.userId, ghi: g }) };
   });
@@ -166,7 +167,7 @@ export function hoanTacSuaDiem(p: Principal, daoVao: unknown) {
     capNhatConOCho([g.doi_tuong_id]);
     /* Tin vắng của BPXL và nhật ký ô: như lúc ghi "-", không phải sửa điểm. */
     const v = conn.prepare(`SELECT a.class_id, a.kind, rp.code, rp.week_start FROM assessment_attempts a LEFT JOIN report_periods rp ON rp.id = ? WHERE a.id = ?`).get(sau.no_show_period_id, g.doi_tuong_id) as any;
-    if (laMtFt(v) && v.week_start) capNhatTinVang(v.class_id, v.week_start, demoToday());
+    if (laMtFt(v) && v.week_start) capNhatTinVang(v.class_id, v.week_start, demoToday(), [g.doi_tuong_id]);
     writeAudit({ actorUserId: p.userId, action: 'score.no_show', entityType: 'assessment_attempt', entityId: g.doi_tuong_id, entityLabel: hienTai.skill, before: hienTai, after: { noShow: true, week: v.code, hoanTac: true } });
     return { score: sau };
   });
@@ -239,7 +240,7 @@ function hoanTacDiemMt(conn: any, p: Principal, g: BanGhiDao): { score: any; giu
   /* Tin vắng không trả y dòng cũ được (vừa thêm, vừa bớt HV hay kỹ năng khác) thì tính lại từ dấu vắng hiện có. */
   for (const k of new Set(ca.filter((m) => m.bang === 'notifications').flatMap((m) => m.truoc.flatMap((d) => /^vang_lop:\d+:[^:]+/.exec(String(d.dedup_key))?.[0] ?? [])))) {
     const [, lop, tuan] = k.split(':');
-    capNhatTinVang(Number(lop), tuan, demoToday());
+    capNhatTinVang(Number(lop), tuan, demoToday(), [id]);
   }
   const sau = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(id, kn) as any;
   writeAudit({ actorUserId: p.userId, ...(thuong ? { action: 'regular.score', entityType: 'assessment_score', entityId: dich.sau.id } : { action: 'score.edit', entityType: 'assessment_attempt', entityId: id }), entityLabel: kn, before: nay.get(dich.r), after: { ...sau, lyDo: 'Hoàn tác' } });
@@ -267,9 +268,9 @@ function viecMtTruoc(muc: readonly MucDao[], id: number): MucDao[] {
     return m.bang === 'notifications' && dauTin.some((x) => `${d.dedup_key}:`.startsWith(x));
   });
 }
-/** Tin vắng (kỹ năng khác của HV vào chung tin) và tin Case chung nhiều HV gửi trước Đợt 92: lượt khác vừa vào hay ra thì không trả dòng tin (không được chặn Hoàn tác, không được mất HV kia); `goChuCase` rút riêng HV này, `capNhatTinVang` tính lại. */
+/** Tin Case chung nhiều HV gửi trước Đợt 92: lượt khác vừa vào hay ra thì không trả dòng tin (không được chặn Hoàn tác, không được mất HV kia); `goChuCase` rút riêng HV này, `capNhatTinVang` tính lại. */
 function boTinGopDaDoi(conn: any, muc: MucDao[]): { muc: MucDao[]; tinDoi: boolean } {
-  const laGop = (d: any) => /^(case-mt:\d+:\d+$|vang_lop:)/.test(d.dedup_key ?? '');
+  const laGop = (d: any) => /^case-mt:\d+:\d+$/.test(d.dedup_key ?? '');
   const gop = muc.filter((m) => m.bang === 'notifications' && m.k !== 'xoa').flatMap((m) => m.sau.filter(laGop));
   if (!gop.length) return { muc, tinDoi: false };
   const nay = new Map((conn.prepare('SELECT id, title, hv, body FROM notifications WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(gop.map((d) => d.id))) as any[]).map((d) => [d.id, d]));

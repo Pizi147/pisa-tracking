@@ -88,7 +88,7 @@ export function baoVangMoi(classId: number | null, tuan: string, luot: number, k
     .all(dau, dau.replace(/:$/, ';')) as { u: number; k: string; body: string }[]).map((r) => [r.u, r]));
   const ghi = conn.prepare(
     `INSERT INTO notifications (user_id, kind, title, body, entity_type, entity_id, dedup_key, created_at, duong, ${COT_LOAI})
-     VALUES (?, 'vang_lop', ?, ?, 'class', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     VALUES (?, 'vang_lop', ?, ?, 'assessment_attempt', ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong, created_at = excluded.created_at, read_at = NULL, ${DAT_LOAI}`,
   );
   const luc = nowIso(), duong = `/test/ke-hoach?loai=ft&classId=${classId}&lop=${classId}&so=vang`;
@@ -97,24 +97,27 @@ export function baoVangMoi(classId: number | null, tuan: string, luot: number, k
     const ds = dong.filter((r) => trong.has(r.kn));
     if (!ds.length) continue;
     const khoa = t?.k ?? `${dau}${kn}`, [title, body, hv] = chuTin(ds, lop.code, tuan, today);
-    ghi.run(u, title, body, classId, khoa, luc, duong, ...cotLoai({ nhom: 'biet', kind: 'vang_lop', dedupKey: khoa, title, hv }));
+    ghi.run(u, title, body, luot, khoa, luc, duong, ...cotLoai({ nhom: 'biet', kind: 'vang_lop', dedupKey: khoa, title, hv }));
   }
 }
 
-/** Dấu vắng của lớp × tuần vừa đổi (Bỏ vắng, xếp lại, nhập điểm, Hoàn tác) → các tin ĐÃ gửi bớt đúng HV, kỹ năng không còn vắng; hết thì gỡ. Lặng, không thêm tin, không bật lại. */
-export function capNhatTinVang(classId: number | null, tuan: string, today: string): void {
+/** Dấu vắng của lớp × tuần vừa đổi (Bỏ vắng, xếp lại, nhập điểm, Hoàn tác) → các tin ĐÃ gửi bớt đúng HV, kỹ năng không còn vắng; hết thì gỡ. Lặng, không bật lại.
+ * `tra` (Hoàn tác): các lượt vừa có lại dấu vắng — kỹ năng nào không còn nằm trong tin nào thì có lại tin. */
+export function capNhatTinVang(classId: number | null, tuan: string, today: string, tra: readonly number[] = []): void {
   if (!classId) return;
   const conn = db(), khoa = `vang_lop:${classId}:${tuan}`;
   const tin = conn.prepare(`SELECT id, title, body, (SELECT code FROM classes WHERE id = ?1) AS ma FROM notifications WHERE dedup_key = ?2 OR (dedup_key >= ?2 || ':' AND dedup_key < ?2 || ';')`)
     .all(classId, khoa) as { id: number; title: string; body: string; ma: string }[];
-  if (!tin.length) return;
-  const dong = conn.prepare(CAU_DONG('a.class_id = ?')).all(tuan, classId) as DongVang[], het: number[] = [];
+  if (!tin.length && !tra.length) return;
+  const dong = conn.prepare(CAU_DONG('a.class_id = ?')).all(tuan, classId) as DongVang[], het: number[] = [], co = new Set<DongVang>();
   for (const t of tin) {
     const em = (JSON.parse(t.body) as Than).em;
     const ds = dong.filter((r) => em.some((e) => (e.luot ? e.luot === r.luot : e.ten === r.ten && e.mt === r.mt) && e.kn.includes(r.kn)));
+    for (const r of ds) co.add(r);
     if (!ds.length) { het.push(t.id); continue; }
     const [title, body, hv] = chuTin(ds, t.ma, tuan, today);
     if (body !== t.body || title !== t.title) conn.prepare('UPDATE notifications SET title = ?, body = ?, hv = ? WHERE id = ?').run(title, body, JSON.stringify(hv), t.id);
   }
   if (het.length) conn.prepare('DELETE FROM notifications WHERE id IN (SELECT value FROM json_each(?))').run(JSON.stringify(het));
+  for (const r of dong) if (tra.includes(r.luot) && !co.has(r)) baoVangMoi(classId, tuan, r.luot, r.kn, today);
 }
