@@ -43,7 +43,7 @@ const { myWork, caseMoTapChaKhiKiem } = await import('../worklist/mywork.ts');  
 const { danhSachHocVienLop, thieuThongTinHocVien } = await import('../classes/hocVienLop.ts');   // GIAM-DOC-0611
 const { mtLichSuChuaNhap } = await import('../cham/canCham.ts');
 const { bangChiNhanh } = await import('../worklist/bangChiNhanh.ts');   // TQ-SOS-CN: `{sos23}`   // GIAM-DOC-0611f
-const { DUONG_DO, MOI_VAI, TRAN: TRAN_MAU, TRAN_DONG: TRAN_DONG_MAU, TRAN_GHI_LO, TRAN_VH_DUOC_GIAO, TRAN_VIEC_CON, TRAN_KHAN, TRAN_KHAN_DONG, TRAN_SAP_GIO, TRAN_CHA_CON, TRAN_N226, TRAN_BAO_PH_LO, TRAN_BAO_PH_LO_CL, TRAN_BAO_PH_LO_QL, TRAN_BAO_PH_LO_MOI_NGUON, TRAN_KHONG_TEST, TRAN_SUA_CT } = await import('./tocDoDuong.ts');
+const { DUONG_DO, MOI_VAI, TRAN: TRAN_MAU, TRAN_DONG: TRAN_DONG_MAU, TRAN_GHI_LO, TRAN_VH_DUOC_GIAO, TRAN_VIEC_CON, TRAN_KHAN, TRAN_KHAN_DONG, TRAN_SAP_GIO, TRAN_CHA_CON, TRAN_N226, TRAN_NHAN_BAN, TRAN_BAO_PH_LO, TRAN_BAO_PH_LO_CL, TRAN_BAO_PH_LO_QL, TRAN_BAO_PH_LO_MOI_NGUON, TRAN_KHONG_TEST, TRAN_SUA_CT } = await import('./tocDoDuong.ts');
 const nguCanhTd = await import('../platform/nguCanhRequest.ts');   // TD-GHI
 const { demoToday: demoToday15d } = await import('../demoConfig.ts');
 
@@ -3148,6 +3148,37 @@ await checkAsync(`N226 · TVV: POST /mgmt-tasks (+ 3 việc con) ≤ ${TRAN_N226
   } finally {
     gvSvc.donViec('van_hanh', ids);
     for (const id of ids) conn.prepare('DELETE FROM tasks WHERE id = ?').run(id);
+  }
+});
+
+/* N639: mở nháp Nhân bản việc có 1 và 20 việc con (mỗi việc một tệp, một người theo dõi) · giao lại nháp 3 việc con kèm tệp từng việc. */
+await checkAsync(`N639 · TVV: GET /mgmt-tasks/:id/nhan-ban ≤ ${TRAN_NHAN_BAN.mo.cau} câu, 1 và 20 việc con cùng số câu · giao lại 3 việc con có tệp ≤ ${TRAN_NHAN_BAN.giao.cau} câu`, async () => {
+  const gvSvc = await import('../worklist/giaoViec.ts');
+  const ids: number[] = [];
+  const dung = async (so: number) => {
+    const r = await callHttp('TVV', 'POST', '/mgmt-tasks', { title: `Đo N639 ${so}`, assigneeUserId: USER.TVV, due: demoToday15d(), theoDoiIds: [USER.GVCN],
+      viecCon: Array.from({ length: so }, (_, i) => ({ title: `Đo N639 con ${i}`, assigneeUserId: USER.TVV, due: demoToday15d(), theoDoiIds: [USER.GVCN] })) });
+    const id = (r.json as any).id as number, cay = [id, ...(conn.prepare('SELECT id FROM tasks WHERE parent_task_id = ?').all(id) as any[]).map((x) => x.id as number)];
+    ids.push(...cay);
+    for (const v of cay) conn.prepare(`INSERT INTO attachments (owner_type, owner_id, kind, url, display_name, mime_type, size_bytes, uploaded_by, created_at) VALUES ('task', ?, 'link', 'https://vd.test/a', 'a', NULL, NULL, ?, ?)`).run(v, USER.TVV, new Date().toISOString());
+    return id;
+  };
+  try {
+    const [v1, v3, v20] = [await dung(1), await dung(3), await dung(20)];
+    const mot1 = await doSql('TVV', 'GET', `/mgmt-tasks/${v1}/nhan-ban`), nhieu = await doSql('TVV', 'GET', `/mgmt-tasks/${v20}/nhan-ban`), ba = await callHttp('TVV', 'GET', `/mgmt-tasks/${v3}/nhan-ban`);
+    assert(nhieu.status === 200 && (nhieu.json as any).con.length === 20 && (nhieu.json as any).con.every((c: any) => c.tep.length === 1 && c.theo.length === 1), `nháp: ${nhieu.status} ${JSON.stringify(nhieu.json).slice(0, 200)}`);
+    const gui = (v: any) => ({ title: v.ten, assigneeUserId: v.nguoi.id, due: v.han, theoDoiIds: v.theo.map((x: any) => x.id), tepTu: v.tep.map((x: any) => x.id) });
+    const giao = await doGhi('TVV', '/mgmt-tasks', { ...gui(ba.json), viecCon: (ba.json as any).con.map(gui), idempotencyKey: 'do-n639' });
+    const moi = (giao.json as any)?.id as number;
+    if (moi) ids.push(moi, ...(conn.prepare('SELECT id FROM tasks WHERE parent_task_id = ?').all(moi) as any[]).map((x) => x.id as number));
+    console.log(`      (đo: mở nháp 1 việc con ${mot1.n} câu ${mot1.dong} dòng · 20 việc con ${nhieu.n} câu ${nhieu.dong} dòng · giao 3 việc con có tệp ${giao.n} câu)`);
+    assert(giao.status === 200, `giao: ${giao.status} ${JSON.stringify(giao.json).slice(0, 200)}`);
+    assert(mot1.n === nhieu.n && nhieu.n <= TRAN_NHAN_BAN.mo.cau && nhieu.dong <= TRAN_NHAN_BAN.mo.dong, `mở nháp: ${mot1.n} → ${nhieu.n} câu, ${nhieu.dong} dòng > ${TRAN_NHAN_BAN.mo.cau} · ${TRAN_NHAN_BAN.mo.dong}`);
+    assert(giao.n <= TRAN_NHAN_BAN.giao.cau, `giao: ${giao.n} câu > ${TRAN_NHAN_BAN.giao.cau}`);
+  } finally {
+    gvSvc.donViec('van_hanh', ids);
+    for (const id of ids) conn.prepare(`DELETE FROM attachments WHERE owner_type = 'task' AND owner_id = ?`).run(id);
+    for (const id of ids.reverse()) conn.prepare('DELETE FROM tasks WHERE id = ?').run(id);
   }
 });
 

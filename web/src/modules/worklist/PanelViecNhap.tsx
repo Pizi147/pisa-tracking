@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { nhoBanXem, useApi } from '../../lib/useApi.ts';
@@ -10,14 +10,14 @@ import { useDienThoai } from '../../ui/TheDong.tsx';
 import { ChonNguoi, type NguoiTrongDs, type TimXa } from '../../ui/PeoplePicker.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
-import { useAnhO } from '../../ui/HangAnh.tsx';
+import { laTepDong, useAnhO, type TepO } from '../../ui/HangAnh.tsx';
 import { OChonThuong } from '../../ui/OChonThuong.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { TepCho, loiChonTep, taiTepCho, type TepChoMuc } from '../../ui/TepCho.tsx';
 import { IconCanhBao, IconKhan, IconMoRong } from '../../ui/BieuTuong.tsx';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { HOP_DON_VI_BAT, TRAN_CHU_DAI, addDaysIso, moiKhoaGui, type NguoiChon } from '@shared/domain/index.ts';
+import { HOP_DON_VI_BAT, TRAN_CHU_DAI, addDaysIso, daQuaHan, moiKhoaGui, type NguoiChon } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { AnhNguoi } from '../../ui/AnhNguoi.tsx';
 import { NganViecVanHanh, THU_DU, THU_NGAN, useTimNguoi } from './MgmtTasksPage.tsx';
@@ -66,21 +66,37 @@ const lqGui = (lq: NguoiTrongDs[]) => {
   return { ...(lop ? { classId: -lop.id } : {}), ...(lq.some((x) => x.id > 0) ? { studentIds: lq.filter((x) => x.id > 0).map((x) => x.id) } : {}) };
 };
 
+type BanNguon = { ten: string; moTa: string | null; nguoi: NguoiTrongDs | null; han: string | null; gio: string | null; theo: NguoiTrongDs[]; khan: boolean;
+  lop: { id: number; ma: string } | null; hv: NguoiTrongDs[]; lap: { kieu: 'tuan' | 'thang'; ngay: number[] } | null; tep: (TepO & { sizeBytes: number | null })[] };
+/** N639: `GET /mgmt-tasks/:id/nhan-ban`. `cha` có = nhân bản một việc con → việc con mới của cùng việc chính. */
+export type BanNhanBan = BanNguon & Noi & { cha: { ten: string } | null; con: BanNguon[]; /** Số việc con người bấm không xem được. */ boQua: number; daNghi: string[]; boKhac: string[] };
+const TRAN_CON = 20;
+const tepSan = (ds: BanNguon['tep']): TepChoMuc[] => ds.map((x) => ({ key: -x.id, kind: 'san', id: x.id, ten: x.displayName, co: x.sizeBytes }));
+const idTepSan = (ds: TepChoMuc[]) => ds.flatMap((x) => (x.kind === 'san' ? [x.id] : []));
+
 const ICON_TEP = <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round"><path d="M10.5 4.5 5.6 9.4a1.6 1.6 0 0 0 2.3 2.3l5-5a3 3 0 0 0-4.3-4.3l-5 5a4.4 4.4 0 0 0 6.2 6.2l4.2-4.2" /></svg>;
 
-function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop, lienQuan = [] }: {
+export function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop, lienQuan = [], nhanBan, onHoanTac = onDong }: {
   onDong: () => void; onDone: () => void; onGiao: (id: number, ten: string) => void; defaultGroup?: string; unitReportId?: number | null; veKyHop?: string | null; lienQuan?: NguoiTrongDs[];
+  /** N639: nháp điền sẵn từ việc `id`. */ nhanBan?: { id: number; ban: BanNhanBan };
+  /** Sau khi Hoàn tác lần giao (mặc định: đóng). */ onHoanTac?: (id: number) => void;
 }) {
   const toast = useToast();
   const navigate = useNavigate();
   const { session } = useSession();
   const toi = session?.user;
-  const { homNay } = useNgayNghiepVu();
+  const { homNay, gioNay } = useNgayNghiepVu();
   const cnGrant = [...new Set((session?.grants ?? []).map((g) => g.branchId))];
   const cnMot = cnGrant.length === 1 ? cnGrant[0] : null;
   const timNguoi = useTimNguoi(cnMot);   // máy chủ lấy chi nhánh chung của người giao + người nhận (L-VT1)
   const lapMoi = (): LapNhap => ({ kieu: 'khong', thu: [thuIso(homNay)], ngay: String(Number(homNay.slice(8, 10))) });
-  const [v, setV] = useState<Nhap>(() => ({ ten: '', nguoi: null, han: '', gio: null, theo: [], khan: false, moTa: '', lq: lienQuan, lap: lapMoi() }));
+  /* Theo dõi của bản nhân bản coi như đã chọn (`theoSua`): gợi ý theo HV không điền đè. */
+  const tuBan = (x: BanNguon): Nhap => ({ ten: x.ten, nguoi: x.nguoi && (x.nguoi.id === toi?.id ? { kieu: 'toi' } : { kieu: 'tai_khoan', id: x.nguoi.id, ten: x.nguoi.ten }), han: x.han ?? '', gio: x.gio,
+    theo: x.theo, theoSua: true, khan: x.khan, moTa: x.moTa ?? '', lq: [...(x.lop ? [{ id: -x.lop.id, ten: x.lop.ma }] : []), ...x.hv],
+    lap: !x.lap ? lapMoi() : x.lap.kieu === 'thang' ? { ...lapMoi(), kieu: 'thang', ngay: String(x.lap.ngay[0]) } : { ...lapMoi(), kieu: x.lap.ngay.length === 7 ? 'ngay' : 'tuan', thu: x.lap.ngay } });
+  const ban = nhanBan?.ban, laCon = !!ban?.cha;
+  const [v, setV] = useState<Nhap>(() => (ban ? { ...tuBan(ban), ten: t('{ten} (bản sao)', { ten: ban.ten.slice(0, 185) }) }
+    : { ten: '', nguoi: null, han: '', gio: null, theo: [], khan: false, moTa: '', lq: lienQuan, lap: lapMoi() }));
   const sua = (x: Partial<Nhap>) => setV((c) => ({ ...c, ...x }));
   /* N478 câu 20: chọn HV ở Liên quan → Theo dõi điền sẵn (GVCN, GVBM, TVV của HV, Head, GĐCN), bỏ ra được. Người dùng đã sửa ô (`theoSua`) thì không điền đè.
      Việc tự giao cho mình: không điền (N226 ④). Người nhận việc không theo dõi việc của mình. */
@@ -90,16 +106,18 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop,
   const goiY = useApi<NguoiTrongDs[]>(duongGoiY, [duongGoiY]);
   const theoCua = (ds: NguoiTrongDs[] | null | undefined) => (v.theoSua ? v.theo : duongGoiY ? (ds ?? []).filter((x) => x.id !== idCua(v.nguoi)) : []);
   /* N427: không chọn → Vận hành › Khác (null). Mở từ báo cáo kỳ họp: nhóm đã biết (đọc nhóm một lần). */
-  const [noi, setNoi] = useState<Noi | null>(null);
+  const [noi, setNoi] = useState<Noi | null>(ban ? { hangMuc: ban.hangMuc, groupId: ban.groupId, tenLoai: ban.tenLoai } : null);
   const nhomSan = useApi<{ rows: NhomViec[] }>(defaultGroup && !noi ? '/mgmt-tasks/nhom' : null, [defaultGroup, !noi]);
   const gSan = defaultGroup ? nhomSan.data?.rows.find((x) => String(x.id) === defaultGroup || x.khoa === defaultGroup) : null;
   const noiHl: Noi = noi ?? (gSan && !gSan.an ? { hangMuc: gSan.hangMuc ?? null, groupId: gSan.id, tenLoai: gSan.ten } : { hangMuc: null, groupId: null, tenLoai: null });
-  const [tep, setTep] = useState<TepChoMuc[]>([]);
+  const [tep, setTep] = useState<TepChoMuc[]>(() => tepSan((ban?.tep ?? []).filter(laTepDong)));
   /* N244: ảnh dán vào Mô tả việc chính — chờ tới khi giao (việc có id) rồi tải lên. Việc con nháp: dán ảnh sau khi giao (mở việc con) — [XM] khop-khac. */
-  const anh = useAnhO({ ownerType: 'task', ownerId: null, khoi: 'mo_ta', tenO: t('Mô tả') });
-  const [con, setCon] = useState<Con[]>([]);
+  /* Ảnh Mô tả của việc gốc: gỡ ở nháp chỉ bỏ khỏi nháp, không xoá ảnh của việc gốc. */
+  const [anhSan, setAnhSan] = useState(() => (ban?.tep ?? []).filter((x) => !laTepDong(x)));
+  const anh = { ...useAnhO({ ownerType: 'task', ownerId: null, khoi: 'mo_ta', tenO: t('Mô tả'), tep: anhSan }), go: async (r: TepO) => setAnhSan((ds) => ds.filter((x) => x.id !== r.id)) };
+  const [con, setCon] = useState<Con[]>(() => (ban?.con ?? []).map((c, i) => ({ ...tuBan(c), k: i + 1 })));
   /** Tệp của việc con nháp (theo `k`) — tải lên sau khi giao, khi việc con đã có id (mockup a3: 📎 cùng kiểu việc chính). */
-  const [tepCon, setTepCon] = useState<Record<number, TepChoMuc[]>>({});
+  const [tepCon, setTepCon] = useState<Record<number, TepChoMuc[]>>(() => Object.fromEntries((ban?.con ?? []).map((c, i) => [i + 1, tepSan(c.tep)])));
   /** Việc con đang "Mở rộng" (đủ ô, cùng panel — L16 "‹ Quay lại việc chính"). */
   const [moCon, setMoCon] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -109,20 +127,26 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop,
   const [loi, setLoi] = useState<{ chu: string; mang: boolean } | null>(null);
   /* Một khoá gửi cho một lần mở (PR-GVa F01): Thử lại sau lỗi mạng gửi lại đúng khoá → máy chủ trả việc đã có, không giao hai lần. */
   const khoa = useRef(moiKhoaGui('cv'));
-  const seq = useRef(0);
+  const seq = useRef(con.length);
   const tepInput = useRef<HTMLInputElement>(null);
+  /* Nhân bản: con trỏ ở cuối tên có sẵn (`autoFocus` đặt ở đầu). */
+  useEffect(() => { const o = document.activeElement; if (nhanBan && o instanceof HTMLTextAreaElement) o.setSelectionRange(o.value.length, o.value.length); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   /* Người giao nhiều chi nhánh: Theo dõi + việc con xếp người cùng chi nhánh với Phụ trách lên trước (N287: chỉ là thứ tự). */
   const timCung = useTimNguoi(cnMot, idCua(v.nguoi));
 
   /* N273 c16: việc con chỉ bắt Tên — thiếu người / hạn thì theo việc chính (máy chủ cũng vậy). */
   const conLoi = (c: Con) => !c.ten.trim() || !!lapLoi(c.lap);
-  const thieu = [...thieuCua(v, t('Phụ trách')), ...con.flatMap((c, i) => (conLoi(c) ? [t('Việc con {n}', { n: i + 1 })] : []))];
+  const thieu = [...thieuCua(v, laCon ? t('Người thực hiện') : t('Phụ trách')), ...con.flatMap((c, i) => (conLoi(c) ? [t('Việc con {n}', { n: i + 1 })] : []))];
   const loiLap = lapLoi(v.lap);
-  const daSua = !!(v.ten || v.moTa || v.nguoi || v.han || v.theoSua || v.lq.some((x) => !lienQuan.some((y) => y.id === x.id)) || v.khan || con.length || tep.length || noi || anh.coAnh) || v.lap.kieu !== 'khong';
+  /* Nhân bản: chưa sửa gì thì đóng không hỏi. */
+  const chuKy = JSON.stringify([v, noi, con, tep, tepCon, anhSan, anh.dang.length]);
+  const [chuKyDau] = useState(chuKy);
+  const daSua = ban ? chuKy !== chuKyDau : !!(v.ten || v.moTa || v.nguoi || v.han || v.theoSua || v.lq.some((x) => !lienQuan.some((y) => y.id === x.id)) || v.khan || con.length || tep.length || noi || anh.coAnh) || v.lap.kieu !== 'khong';
   const conMo = con.find((c) => c.k === moCon) ?? null;
   const tepDang = conMo ? tepCon[conMo.k] ?? [] : tep;
   const datTep = (f: (ds: TepChoMuc[]) => TepChoMuc[]) => (conMo ? setTepCon((m) => ({ ...m, [conMo.k]: f(m[conMo.k] ?? []) })) : setTep(f));
   const tepMoi = [...tep, ...con.flatMap((c) => tepCon[c.k] ?? [])];
+  const canTai = (ds: TepChoMuc[]) => ds.filter((x) => x.kind !== 'san');
 
   const themCon = () => {
     const k = (seq.current += 1);
@@ -143,19 +167,19 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop,
       const r = await api.post<{ id: number }>('/mgmt-tasks', {
         title: v.ten.trim(), assigneeUserId: idCua(v.nguoi), due: v.han, gio: v.gio, khan: v.khan,
         theoDoiIds: theo.map((x) => x.id), note: v.moTa.trim() || null,
-        hangMuc: noiHl.hangMuc, groupId: noiHl.groupId, lap: lapGui(v.lap), ...lqGui(v.lq),
-        viecCon: con.map((c) => ({ title: c.ten.trim(), assigneeUserId: idCua(c.nguoi ?? v.nguoi), due: c.han || v.han, gio: c.han ? c.gio : v.gio, khan: c.khan, note: c.moTa.trim() || null,
-          theoDoiIds: c.theo.map((x) => x.id), lap: lapGui(c.lap), ...lqGui(c.lq) })),
+        ...(laCon ? { parentTaskId: nhanBan!.id } : { hangMuc: noiHl.hangMuc, groupId: noiHl.groupId }), lap: lapGui(v.lap), ...lqGui(v.lq), tepTu: [...anhSan.map((x) => x.id), ...idTepSan(tep)],
+        viecCon: laCon ? undefined : con.map((c) => ({ title: c.ten.trim(), assigneeUserId: idCua(c.nguoi ?? v.nguoi), due: c.han || v.han, gio: c.han ? c.gio : v.gio, khan: c.khan, note: c.moTa.trim() || null,
+          theoDoiIds: c.theo.map((x) => x.id), lap: lapGui(c.lap), ...lqGui(c.lq), tepTu: idTepSan(tepCon[c.k] ?? []) })),
         unitReportId: unitReportId ?? null, idempotencyKey: khoa.current,
       });
       /* Tệp đi SAU khi việc có id (luật `attachments.ts`: lỗi tải tệp không làm mất việc). */
-      const tepSau = tep.length ? await taiTepCho(tep, { ownerType: 'task', ownerIds: [r.id] }) : [];
-      const coAnh = anh.anh.length + anh.dang.length > 0;
+      const tepSau = canTai(tep).length ? await taiTepCho(canTai(tep), { ownerType: 'task', ownerIds: [r.id] }) : [];
+      const coAnh = anh.dang.length > 0;
       const loiAnh = coAnh ? await anh.taiLen(r.id) : 0;
       /* Việc con: id theo thứ tự tạo (= thứ tự dòng gửi, id tăng dần). Không khớp id → để lại chưa tải, báo như tệp lỗi. */
       const idsCon = (((r as any).subtasks ?? []) as { id: number }[]).map((x) => x.id).sort((a, b) => a - b);
       for (const [i, c] of con.entries()) {
-        const ds = tepCon[c.k] ?? [];
+        const ds = canTai(tepCon[c.k] ?? []);
         if (ds.length) tepSau.push(...(idsCon[i] ? await taiTepCho(ds, { ownerType: 'task', ownerIds: [idsCon[i]] }) : ds));
       }
       invalidate('/mgmt-tasks'); invalidate('/my-work');
@@ -168,7 +192,7 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop,
         toast.hoanTac(con.length ? t('Đã giao việc · kèm {n} việc con', { n: con.length }) : t('Đã giao việc'), async () => {
           try {
             for (const id of idsCon) await api.del(`/mgmt-tasks/${id}?hoanTac=1`);
-            await api.del(`/mgmt-tasks/${r.id}?hoanTac=1`); invalidate('/mgmt-tasks'); invalidate('/my-work'); onDone(); onDong(); toast.push('ok', t('Đã hoàn tác'), { key });
+            await api.del(`/mgmt-tasks/${r.id}?hoanTac=1`); invalidate('/mgmt-tasks'); invalidate('/my-work'); onDone(); onHoanTac(r.id); toast.push('ok', t('Đã hoàn tác'), { key });
           } catch (e: any) { invalidate('/mgmt-tasks'); invalidate('/my-work'); toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
         }, { key });
       }
@@ -201,19 +225,27 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop,
   );
   const dc = conMo ? (x: Partial<Nhap>) => suaCon(conMo.k, x) : sua;
   const cur = conMo ?? { ...v, theo: theoCua(goiY.data) };
+  const tre = (han: string, gio: string | null) => daQuaHan(han, gio, homNay, gioNay) || undefined;
+  const boRa = !ban ? [] : [
+    ban.daNghi.length && t('Bỏ {ten}: đã nghỉ', { ten: ban.daNghi.join(', ') }),
+    ban.boKhac.length && t('Bỏ {ten}: không gắn lại được', { ten: ban.boKhac.join(', ') }),
+    ban.boQua && t('Bỏ {n} việc con: bạn không xem được', { n: ban.boQua }),
+    con.length > TRAN_CON && t('Có {n} việc con, mỗi lần giao tối đa {max}: bỏ bớt {thua}', { n: con.length, max: TRAN_CON, thua: con.length - TRAN_CON }),
+  ].filter(Boolean) as string[];
 
   return (
     <KhungPanel tieuDe={conMo ? t('Việc con: {x}', { x: conMo.ten.trim() || '…' }) : v.ten.trim() || t('Việc mới')} onDong={onDong}
       dau={{ tieu: conMo ? oTen(conMo.ten, (s) => dc({ ten: s }), t('Tên việc con'), t('Tên việc con')) : oTen(v.ten, (s) => sua({ ten: s }), t('Tên việc (bắt buộc)'), t('Tên việc')),
-        dong2: conMo ? [] : [<span key="m" className="vt-meta">{t('Việc mới · chưa giao')}</span>] }}
+        dong2: conMo ? [] : laCon ? [<span key="m" className="vt-meta">{t('Việc con mới · chưa giao')}</span>, t('Việc chính: {ten}', { ten: ban!.cha!.ten })] : [<span key="m" className="vt-meta">{t('Việc mới · chưa giao')}</span>] }}
       /* Vùng aria-live LUÔN có mặt (báo khi chữ đổi), không role=alert: chân giữ MỘT hàng (mockup a4, a5) — `KhungPanel` đẩy dòng có alert lên hàng riêng. */
       chan={{ daSua, huy: null, trai: <span aria-live="polite" className="contents">{trai}</span>,
         chinh: <button type="button" className="btn btn-primary vt-giao min-h-[44px] sm:min-h-0" aria-disabled={busy || thieu.length > 0 || !!loiLap || undefined} onClick={() => void giao()}>
           {busy ? t('Đang giao…') : t('Giao việc')}</button> }}>
       {conMo && <BaoCha d={{ nhan: v.ten.trim() || t('Việc mới'), onClick: () => setMoCon(null), khoa: `nhap-con-${conMo.k}` }} />}
       <fieldset data-vt-nhap disabled={busy} className="m-0 grid min-w-0 gap-[18px] border-0 p-0 pt-3.5">
-        <KhoiDau v={cur} doi={dc} con={!!conMo} bam={bam} homNay={homNay} tim={conMo ? timCung : timNguoi} timTheo={timCung} toi={toi ? { id: toi.id, ten: t('Bạn') } : null} />
-        {!conMo && <ChipHangMuc noi={noiHl} onDoi={setNoi} />}
+        {!conMo && boRa.length > 0 && <div role="status" className="grid gap-1">{boRa.map((x) => <p key={x} className="vt-nho">{x}</p>)}</div>}
+        <KhoiDau v={cur} doi={dc} con={!!conMo || laCon} bam={bam} homNay={homNay} gioNay={gioNay} tim={conMo ? timCung : timNguoi} timTheo={timCung} toi={toi ? { id: toi.id, ten: t('Bạn') } : null} />
+        {!conMo && !laCon && <ChipHangMuc noi={noiHl} onDoi={setNoi} />}
         <section className="grid gap-2" aria-label={conMo ? t('Mô tả việc con') : t('Mô tả')}>
           <h3 className="muc-h m-0">{conMo ? t('Mô tả việc con') : t('Mô tả')}</h3>
           <OSoan key={conMo?.k ?? 0} anh={conMo ? undefined : { o: anh, coTheGo: () => true }} thap toiDa={TRAN_CHU_DAI} ariaLabel={conMo ? t('Mô tả việc con') : t('Mô tả')} value={cur.moTa} onChange={(s) => dc({ moTa: s })} placeholder={t('Thêm mô tả…')}
@@ -227,7 +259,7 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop,
           <div className="grid content-start gap-1.5"><span className="vt-nhan">{t('Liên quan')}</span><OLienQuan key={conMo?.k ?? 0} value={cur.lq} onChange={(lq) => dc({ lq })} /></div>
           <OLapNhap value={cur.lap} onChange={(lap) => dc({ lap })} cat={cur.lap.kieu !== 'khong' ? hanCat(cur.lap, homNay, cur.han) : null} loi={bam ? lapLoi(cur.lap) : null} />
         </div>
-        {!conMo && (
+        {!conMo && !laCon && (
           <section className="vt-vc grid gap-2" aria-labelledby="vt-vc-h">
             <div className="flex items-baseline gap-2"><h3 id="vt-vc-h" className="muc-h m-0">{t('Việc con')}</h3>{con.length > 0 && <span className="text-[13px] text-dim tabular-nums">{con.length}</span>}</div>
             {con.length > 0 && (
@@ -242,7 +274,7 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop,
                         {(dong, roi) => <ChonNguoi value={null} onBlur={roi} onChange={(n) => { suaCon(c.k, { nguoi: n }); if (n) dong(); }} nhom="nhan_vien" tim={timCung} tinh tuMo choToi choNgoai={false}
                           placeholder={t('Gõ tên người')} ariaLabel={t('Người thực hiện')} tieuDe={t('Người thực hiện')} />}
                       </ONutNguoi></span>
-                    <span className="vt-con-han"><ONgay kieu="ngay" nutTrong value={c.han || v.han} onChange={(h) => suaCon(c.k, { han: h })} gio={c.han ? c.gio : v.gio} onGio={(gio) => suaCon(c.k, { han: c.han || v.han, gio })} toiThieu={homNay}
+                    <span className="vt-con-han" data-tre={tre(c.han || v.han, c.han ? c.gio : v.gio)}><ONgay kieu="ngay" nutTrong value={c.han || v.han} onChange={(h) => suaCon(c.k, { han: h })} gio={c.han ? c.gio : v.gio} onGio={(gio) => suaCon(c.k, { han: c.han || v.han, gio })} toiThieu={homNay}
                       ariaLabel={t('Hạn việc con {n}', { n: i + 1 })} /></span>
                     {/* N233 (chủ SP 16/12): dòng chỉ Tên · Phụ trách · Hạn · ⤢ · ✕ — Theo dõi, mô tả, lặp đặt trong view Mở rộng. */}
                     <button type="button" className={`vt-bo vt-mr ${bam && conLoi(c) ? 'vt-sai' : ''}`} title={t('Mở rộng')} onClick={() => setMoCon(c.k)}
@@ -253,7 +285,7 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop,
                 ))}
               </div>
             )}
-            <button type="button" className="btn btn-sm vt-them-con min-h-[44px] sm:min-h-[32px]" disabled={con.length >= 20} onClick={themCon}>{t('+ Việc con')}</button>
+            <button type="button" className="btn btn-sm vt-them-con min-h-[44px] sm:min-h-[32px]" disabled={con.length >= TRAN_CON} onClick={themCon}>{t('+ Việc con')}</button>
           </section>
         )}
       </fieldset>
@@ -262,8 +294,8 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop,
 }
 
 /** Khối đầu (mockup v39 `.kgv3`): hàng 1 Phụ trách / Người thực hiện · Theo dõi, hàng 2 Hạn · Khẩn cấp. Việc chính: người giao tự vào Theo dõi ("Bạn" cố định). */
-function KhoiDau({ v, doi, con, bam, homNay, tim, timTheo, toi }: {
-  v: Nhap; doi: (x: Partial<Nhap>) => void; con: boolean; bam: boolean; homNay: string; tim: TimXa; timTheo: TimXa; toi: { id: number; ten: string } | null;
+function KhoiDau({ v, doi, con, bam, homNay, gioNay, tim, timTheo, toi }: {
+  v: Nhap; doi: (x: Partial<Nhap>) => void; con: boolean; bam: boolean; homNay: string; gioNay: string; tim: TimXa; timTheo: TimXa; toi: { id: number; ten: string } | null;
 }) {
   const sao = con ? null : <span aria-hidden className="vt-sao"> *</span>;
   const nhanNg = con ? t('Người thực hiện') : t('Phụ trách');
@@ -287,7 +319,7 @@ function KhoiDau({ v, doi, con, bam, homNay, tim, timTheo, toi }: {
           </ONutNguoi>
         </span></span>
       <span className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}{sao}</span>
-        <span className="kgv-gt"><span className="vt-ngay"><ONgay kieu="ngay" nutTrong value={v.han} onChange={(h) => doi({ han: h })} gio={v.gio} onGio={(gio) => doi({ gio })} toiThieu={homNay} invalid={bam && !v.han}
+        <span className="kgv-gt"><span className="vt-ngay" data-tre={daQuaHan(v.han, v.gio, homNay, gioNay) || undefined}><ONgay kieu="ngay" nutTrong value={v.han} onChange={(h) => doi({ han: h })} gio={v.gio} onGio={(gio) => doi({ gio })} toiThieu={homNay} invalid={bam && !v.han}
           ariaLabel={con ? t('Hạn việc con') : t('Hạn (bắt buộc)')} /></span></span></span>
       <span className="kgv-o vt-khan">
         <button type="button" className="nut-khan" aria-pressed={v.khan} onClick={() => doi({ khan: !v.khan })} title={v.khan ? t('Tắt Khẩn cấp') : t('Bật Khẩn cấp')}>

@@ -312,7 +312,7 @@ export async function runPrDot40bTests(t: YThucTestKit) {
     assert(nutLichSu({ coTheKhoiPhuc: true }, false, true) === 'khoi-phuc', 'lần đã thu hồi'); assert(dm.khongTangBac('report_1', 1) && !dm.khongTangBac('report_1', 0) && !dm.khongTangBac('wl_3', 6) && web('modules/yThuc/TangViPham.tsx').includes("khongTangBac(x.kind, bac) ? "), 'đề xuất giữ bậc ghi "Không nâng bậc VP"');
     const tep = (fs.readdirSync(path.join(REPO, 'web/src'), { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f));
     assert(!tep.some((f) => web(f).includes('Xử lý lại')), 'web có "Xử lý lại" (N494)');
-    for (const f of ['ClassYThucCard', 'StudentYThucSection']) assert(/nutLichSu\(/.test(web(`modules/yThuc/${f}.tsx`) + web('modules/yThuc/TangViPham.tsx')) && /<LichSuVp/.test(web(`modules/yThuc/${f}.tsx`)), `${f} chưa dùng chung Lịch sử`);
+    for (const f of ['ClassYThucCard', 'StudentYThucSection']) assert(/nutLichSu\(/.test(web(`modules/yThuc/${f}.tsx`) + web('modules/yThuc/TangViPham.tsx')) && /<LichSu(Vp|Lop) /.test(web(`modules/yThuc/${f}.tsx`)), `${f} chưa dùng chung Lịch sử`);
   });
 
   // ---------------------------------------------------------------- PR 2, Việc 7: bốn tầng ở Hồ sơ Lớp
@@ -344,7 +344,7 @@ export async function runPrDot40bTests(t: YThucTestKit) {
   });
   check('40b-7b · web lớp: bốn tầng theo thứ tự, tầng Bậc gập sẵn, Tìm HV bỏ dấu, nút theo quyền', () => {
     const s = web('modules/yThuc/ClassYThucCard.tsx'), vt = ['Cần xử lý', 'Đang chờ', 'Bậc của HV', 'Lịch sử'].map((x) => s.indexOf(`<TangVp`) >= 0 ? s.indexOf(`ten={t('${x}')}`) : -1);
-    assert(vt.slice(0, 3).every((x, i) => x > 0 && (!i || x > vt[i - 1])) && s.indexOf('<LichSuVp') > vt[2], `thứ tự tầng ${vt}`);
+    assert(vt.slice(0, 3).every((x, i) => x > 0 && (!i || x > vt[i - 1])) && s.indexOf('<LichSuLop') > vt[2], `thứ tự tầng ${vt}`);   // N641: tầng Lịch sử của lớp chia theo từng HV (`LichSuLop`)
     assert(/boDau\(/.test(s), 'tìm bỏ dấu');   // Đợt 42b: hết tab con, số cạnh tab lớn ở phép 42b2-5
     assert(/d\.canManage && \(d\.laGvcn \|\| !!viecVp\(sid\)\)/.test(s) && /d\.canRecord && <button/.test(s) && /t\('Khai cấp bậc'\)/.test(s) && /t\('Tôi ghi'\)/.test(s), 'nút theo quyền');
   });

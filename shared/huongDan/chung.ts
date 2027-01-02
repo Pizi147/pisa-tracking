@@ -9,10 +9,10 @@ const CV = '/cong-viec';
 export const GIAO_VIEC: ViecHd = {
   id: 'giao-viec', ten: 'Giao việc', nhom: 'khac', tab: 'van-hanh',
   loiChinh: { man: 'cong-viec', chu: 'Công việc', duong: CV, chi: { hd: 'cv-giao-viec', duong: CV, chu: 'Bấm <b>+ Task</b> để giao việc cho người khác hoặc cho mình.' } },
-  buoc: ['Bấm <b>+ Task</b> (có menu thì chọn <b>Việc tuỳ chỉnh</b>), gõ <b>Tên việc</b>, chọn <b>Phụ trách</b> và <b>Hạn</b>.', 'Cần thì bật <b>Khẩn cấp</b>, chọn <b>Lặp lại</b>, thêm <b>+ Việc con</b>.', 'Bấm <b>Giao việc</b>.'],
+  buoc: ['Bấm <b>+ Task</b> (có menu thì chọn <b>Việc tuỳ chỉnh</b>), gõ <b>Tên việc</b>, chọn <b>Phụ trách</b> và <b>Hạn</b>.', 'Cần thì bật <b>Khẩn cấp</b>, chọn <b>Lặp lại</b>, thêm <b>+ Việc con</b>.', 'Bấm <b>Giao việc</b>; cần việc giống việc cũ thì mở việc đó, <b>⋯</b> › <b>Nhân bản</b>.'],
   xong: 'Người phụ trách thấy việc ở Công việc; bạn đổi hạn, người phụ trách ngay trong panel việc.',
   sai: 'Mở việc, sửa ngay ở ô; giao nhầm thì <b>Xoá việc</b> (có Hoàn tác).',
-  tuKhac: ['giao việc', 'việc tay', 'lặp lại', 'việc con', 'assign', 'task', 'repeat'],
+  tuKhac: ['giao việc', 'việc tay', 'lặp lại', 'việc con', 'nhân bản', 'assign', 'task', 'repeat', 'duplicate'],
 };
 
 export const VIEC_DUOC_GIAO: ViecHd = {

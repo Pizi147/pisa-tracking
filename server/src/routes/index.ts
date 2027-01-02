@@ -251,7 +251,7 @@ const laViecVhCuaToi = (p: Principal, duong: string, method: string, body?: any)
   /* N226 (L-VT1): mọi vai tạo + giao việc tay gốc (N287: cho bất kì tài khoản nào) · đọc Loại việc (`listNhom` lọc theo vai). */
   if ((method === 'POST' && /^\/mgmt-tasks\/?$/.test(duong)) || (method === 'GET' && /^\/mgmt-tasks\/nhom\/?$/.test(duong))) return true;
   /* N226: người giao Dừng lặp (`/lap`) · Xoá việc mình giao (`DELETE`) — hàm dịch vụ kiểm người giao. */
-  const m = (method === 'GET' || method === 'PATCH' || method === 'DELETE' ? /^\/mgmt-tasks\/(\d+)\/?$/
+  const m = (method === 'GET' ? /^\/mgmt-tasks\/(\d+)(?:\/nhan-ban)?\/?$/ : method === 'PATCH' || method === 'DELETE' ? /^\/mgmt-tasks\/(\d+)\/?$/
     : method === 'POST' ? /^\/mgmt-tasks\/(\d+)\/(?:update|lap)\/?$/ : null)?.exec(duong);
   return !!m && (mgmtSvc.coQuyenTheoViec(p, Number(m[1])) || (method === 'GET' && mgmtSvc.toiDaXoaViec(p, Number(m[1]))));
 };
@@ -4281,6 +4281,8 @@ api.post('/mgmt-tasks/:id/lap', requireAuth, wrap((req) => mgmtSvc.dungLap(princ
 
 api.get('/mgmt-tasks/:id', requireAuth, wrap((req) =>
   mgmtSvc.mgmtTaskDetail(principalOf(req), pInt(req, 'id'))));
+/* N639: bản nháp Nhân bản (chỉ đọc) — giao lại bằng `POST /mgmt-tasks`. */
+api.get('/mgmt-tasks/:id/nhan-ban', requireAuth, wrap((req) => mgmtSvc.nhanBanMgmt(principalOf(req), pInt(req, 'id'))));
 
 api.post('/mgmt-tasks', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
