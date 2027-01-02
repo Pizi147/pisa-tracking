@@ -223,8 +223,8 @@ export async function runPrDot23aTests(t: any) {
     const id = bam(QL, () => mg.createMgmtTask(QL, { title: 'D23 giao', due: HAN, assigneeUserId: A.userId }).id);
     assert(tinCua(A.userId, `gv:van_hanh:${id}:giao:`)[0]?.loai === 'giao', J(tinCua(A.userId, `gv:van_hanh:${id}:`)));
     bam(QL, () => mg.editMgmtTask(QL, id, { assigneeUserId: B.userId }));
-    const b = tinCua(B.userId, `gv:van_hanh:${id}:giao:`)[0], a = tinCua(A.userId, `gv:van_hanh:${id}:giao:`).at(-1);
-    assert(b?.loai === 'giao' && b.boi === QL.userId && a?.loai === 'doi_nguoi', J({ a, b }));
+    const b = tinCua(B.userId, `gv:van_hanh:${id}:giao:`)[0], a = tinCua(A.userId, `gv:van_hanh:${id}:doi:`)[0];
+    assert(b?.loai === 'giao' && b.boi === QL.userId && a?.loai === 'doi_viec' && a.boi === QL.userId, J({ a, b })   /* N637: người vừa mất việc nhận tin báo đổi */);
   }));
 
   check('việc con cuối xong → Để mở → Hoàn tác: loại xong → con_xong → xong, "của bạn" đổi theo', thu(() => {

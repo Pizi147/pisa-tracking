@@ -124,7 +124,7 @@ export async function runPrDot39dTests(t: any) {
     const x = cua(them)[0];
     assert(x && x.duong === `/cong-viec?viec=sos_cha:${luot}` && x.body === null, `tin của người theo dõi việc chính: ${JSON.stringify(x)}`);
     const n1 = maxTin();
-    xoaNho(); gv.baoTheoDoi(loai, id, boiCn, { suKien: 'han', tieuDe: v.tieuDe, khoa: '39d-han', studentId: v.studentId });
+    xoaNho(); gv.suaHan(P.admin, loai, id, { han: t.TODAY, hanCu: gv.xemGiaoViec(P.admin, loai, id).hanChon });
     assert(!tin(n1).some((y) => y.u === them), 'đổi hạn việc con cũng báo người theo dõi việc chính');
   }));
 

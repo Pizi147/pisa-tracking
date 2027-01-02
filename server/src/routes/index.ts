@@ -3294,6 +3294,11 @@ api.get('/giao-viec/:loai/:id', requireAuth, wrap((req) => {
   return kemTuyen(p, loai, g.id, g);
 }));
 /* N194 (chủ SP 10/12): bình luận + trả lời trong việc — `:loai` = LOAI_GIAO · van_hanh · case; quyền = quyền đọc việc (dịch vụ kiểm). */
+/* N635: bản cũ của một bình luận, chỉ tải khi bấm "đã sửa". PHẢI khớp TRƯỚC `/binh-luan/:loai/:id`. */
+api.get('/binh-luan/:id/ban-cu', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  return binhLuanSvc.banCuBinhLuan(moXemCaCn(principalOf(req)), pInt(req, 'id'));
+}));
 api.get('/binh-luan/:loai/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   return binhLuanSvc.docBinhLuan(boXemConViec(principalOf(req)), binhLuanSvc.docLoaiBinhLuan(req.params.loai), pInt(req, 'id'), moXemCaCn(principalOf(req)));
@@ -3318,7 +3323,7 @@ api.post('/binh-luan/:loai/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return binhLuanSvc.vietBinhLuan(principalOf(req), binhLuanSvc.docLoaiBinhLuan(req.params.loai), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
 }));
-/* { noiDung } — chỉ người viết; Hoàn tác = gửi lại chữ cũ. */
+/* { noiDung, nhac?, suaLuc } hoặc { hoanTac: true, suaLuc } — chỉ người viết (N635). */
 api.patch('/binh-luan/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return binhLuanSvc.suaBinhLuan(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);

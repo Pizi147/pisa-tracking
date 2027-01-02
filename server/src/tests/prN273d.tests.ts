@@ -172,13 +172,13 @@ export async function runPrN273dTests(t: { check: any; assert: any; conn: any; P
     assert(xem(P.coreTeacher, con).viewer.canKhan === (ok === 200), `nút Khẩn (${xem(P.coreTeacher, con).viewer.canKhan}) khớp máy chủ (${ok})`);
   }));
 
-  check('N273 · sửa việc đã xong rồi Mở lại trong 30 phút: MỘT chuông giữ đủ ("đổi phụ trách: …, mở lại") — người mới biết mình được giao', thu(() => {
+  check('N273, N637 · việc đã xong đổi người rồi Mở lại trong 30 phút: người mới có tin đổi người phụ trách và tin mở lại, không tin nào đè tin nào', thu(() => {
     const id = viecGv('Việc c16 đổi người rồi mở lại');
     xoaNho(); mt.updateMgmtTask(P.coreTeacher, id, { progress: 'done', on: TODAY });
     xoaNho(); mt.editMgmtTask(P.mbManager, id, { assigneeUserId: P.w1Teacher.userId, phienBan: xem(P.mbManager, id).updatedAt });
     xoaNho(); mt.updateMgmtTask(P.mbManager, id, { progress: 'doing', phienBan: xem(P.mbManager, id).updatedAt });
-    const n = one(`SELECT title FROM notifications WHERE user_id = ? AND dedup_key LIKE ?`, P.w1Teacher.userId, `gv:van_hanh:${id}:sua:%`)?.title ?? '';
-    assert(n.includes('đổi phụ trách') && n.includes('mở lại'), `tin người mới: ${n}`);
+    const n = (sk: string) => one(`SELECT title FROM notifications WHERE user_id = ? AND dedup_key LIKE ?`, P.w1Teacher.userId, `gv:van_hanh:${id}:${sk}:%`)?.title ?? '';
+    assert(n('doi').includes('đổi người phụ trách') && n('sua').includes('mở lại'), `tin người mới: ${n('doi')} | ${n('sua')}`);
   }));
 
   check('N295 ⑲ (thay N275): Mở lại VIỆC = mở ngay, không hộp hỏi; toast có Hoàn tác, ô hạn tắt "Đã đổi hạn" khi Hoàn tác', () => {

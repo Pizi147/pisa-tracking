@@ -254,7 +254,7 @@ function PanelBoSungHoSo({ emIds, lop, ten, thieu, onDong, onDaLam }: { emIds: r
       nhanPhai={(e) => chuThieu(e.id)} />
   );
   /* PTA rà #2453 (N113, LPB-1): việc khung Bổ sung hồ sơ — khối Phụ trách · Hạn · Theo dõi + Nhật ký của HV đang mở (đơn vị việc = HV, máy chủ `SID_KHUNG`). */
-  const k = useMemo<KhungCuaViec>(() => ({ loai: 'bo_sung_ho_so', id: ds[i] }), [ds, i]);
+  const k = useMemo<KhungCuaViec>(() => ({ loai: 'bo_sung_ho_so', id: ds[i], nhieu: ds.length > 1 }), [ds, i]);
   return (
     <BocThan k={k}>
     <SuaThongTinMotEm key={ds[i]} studentId={ds[i]} studentName={ten(ds[i])} lop={lop(ds[i])}

@@ -313,6 +313,8 @@ export function BaoCha({ d }: { d: DuongCha | null }) {
   }, [bao, d?.khoa]);   // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
+/** N637: chỗ tên việc ở đầu khung: thân khung (`OTen`) vẽ tên bấm-là-sửa vào `el` thì chữ của khung ẩn (`.pn-ten-khe` trong index.css). `ten` = tên khung đang dùng, `duoi` = phần sau tên, ngoài ô gõ. */
+export const KheTen = createContext<{ el: HTMLElement | null; ten: string; duoi: ReactNode } | null>(null);
 /** N137: thân panel đưa thao tác ít dùng (vd "Thêm việc con") lên ⋯ đầu panel — `null` = gỡ. Ngoài panel (không khung) → null: nơi gọi tự vẽ nút như cũ. */
 export const BaoMucDau = createContext<((key: string, m: MucMenu | null) => void) | null>(null);
 /** CV-CHUNG PR3 (N126 ⑯): mục ⋯ do NƠI MỞ panel gửi (Đang theo dõi: "Bỏ theo dõi") — panel ngoài cùng gộp vào ⋯ của nó; panel lồng bên trong không nhận lại. */
@@ -352,7 +354,8 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
     /** U01 #6 (audit 03/11, mockup `.facts`): DẢI SỰ KIỆN thay dòng 2 — nhãn nhỏ trên, giá trị đậm dưới (Học viên · Lớp · Lượt · Mức · Hạn · Phụ trách). */
     su?: [string, ReactNode][];
     /** PANEL-RIENG (XM-1, mockup v10 `.pn-tieu`): nội dung dòng tiêu đề thay chữ `tieuDe` — tên em là link + chip SOS, hay tên số liệu + số + đơn vị + ⓘ. */
-    tieu?: ReactNode };
+    tieu?: ReactNode;
+    /** N637: `ten` = riêng tên việc trong tiêu đề (không truyền = `tieuDe`) · `duoiTen` = phần sau tên (tên HV, "n HV", thẻ), không vào ô sửa tên. */ ten?: string; duoiTen?: ReactNode };
   /** Lớp z — panel mở từ một popover `z-[60]` (hộp xếp lịch `HopKyNang`) cần nằm trên popover đó (PR-LM). */
   z?: string;
   /** Không vào `khoPanelChung`: panel con mở đè (Chuyển tiếp → Tạo lớp) không đóng panel này, state giữ nguyên.
@@ -407,6 +410,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   const quayLaiNgoai = useContext(QuayLaiPanel);
   const quayLai = quayLaiRieng ?? quayLaiNgoai ?? undefined;
   const [duongCha, setDuongCha] = useState<DuongCha | null>(null);
+  const [oTen, setOTen] = useState<HTMLElement | null>(null);
   const [mucDau, setMucDau] = useState<Record<string, MucMenu>>({});
   const baoMucDau = useCallback((key: string, m: MucMenu | null) => setMucDau((cu) => {
     if (m) return { ...cu, [key]: m };
@@ -662,7 +666,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
       {/* L16 (chủ SP 07/12 ảnh 9): việc con của một việc chính → NÚT "‹ Quay lại việc chính" (trong `hangLui`), tính từ việc đang mở (thân panel báo
           `BaoDuongCha`), không theo lịch sử; việc độc lập không có nút. Việc chính không mở được ở đây → không nút, không chữ (RC07). */}
       {hangLui}
-      <h2 className={`m-0 min-w-0 font-bold leading-snug text-slate-100 max-sm:flex-1 max-sm:py-2 sm:flex sm:min-h-9 sm:max-w-full sm:shrink-0 sm:items-center ${trongCot ? 'text-[14px]' : 'text-[16px]'}${dau?.tieu ? ' flex flex-wrap items-center gap-x-2 gap-y-1' : ''}`}>{dau?.tieu ?? tieuDe}</h2>
+      <h2 className={`m-0 min-w-0 font-bold leading-snug text-slate-100 max-sm:flex-1 max-sm:py-2 sm:flex sm:min-h-9 sm:max-w-full sm:shrink-0 sm:items-center ${trongCot ? 'text-[14px]' : 'text-[16px]'}${dau?.tieu ? ' flex flex-wrap items-center gap-x-2 gap-y-1' : ''}`}><span ref={setOTen} className="pn-ten-khe" /><span className="contents">{dau?.tieu ?? tieuDe}</span></h2>
       {meta.length > 0 && (
         <div className="-ml-1 min-w-0 basis-full overflow-x-clip pl-1 text-sm leading-snug text-dim max-sm:order-3 max-sm:pb-1">
           <p className="m-0 -ml-5 flex flex-wrap items-center gap-y-0.5">
@@ -693,7 +697,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
         {/* AUDIT-LOI F06: luật cuộn theo loại khung. Nổi: thân cuộn riêng, chặn cuộn xuyên xuống nền. Tại chỗ: cuộn riêng khi bị giới hạn cao (lg),
             hết thì cuộn tiếp trang. Trong cột: cao theo nội dung, không cuộn riêng — `overscroll-contain` trên khung không cuộn được vẫn nuốt
             bánh xe chuột, trỏ vào Case là trang đứng yên. */}
-        <div id={vungTab?.id} role={vungTab ? 'tabpanel' : undefined} aria-label={vungTab?.nhan} className={`pn-than min-h-0 flex-1 ${trongThe || la720 ? 'px-0' : 'px-4 sm:px-5'} ${trongCot ? 'pb-1' : taiCho ? 'pb-4 overflow-y-auto' : la720 ? 'overflow-y-auto overscroll-contain' : 'pb-4 overflow-y-auto overscroll-contain'}`}>{cvNgoai?.dai && <div className="pt-3">{cvNgoai.dai}</div>}<BocThanPanel.Provider value={null}><BaoDuongCha.Provider value={setDuongCha}><BaoMucDau.Provider value={baoMucDau}><MucDauNgoai.Provider value={null}><BaoXongPanel.Provider value={setXongViec}><GacRoiPanel.Provider value={trongCot ? null : dkGac}><KheChan.Provider value={taoKhe ? kheMoi : kheNgoai}><BaoNhapGiu.Provider value={baoNhapGiu}><KhungNghe.Provider value={!chan?.tuHoi}><BaoSuaPanel.Provider value={baoSua}><BaoChuGo.Provider value={baoGo}>{children}</BaoChuGo.Provider></BaoSuaPanel.Provider></KhungNghe.Provider></BaoNhapGiu.Provider></KheChan.Provider></GacRoiPanel.Provider></BaoXongPanel.Provider></MucDauNgoai.Provider></BaoMucDau.Provider></BaoDuongCha.Provider></BocThanPanel.Provider></div>
+        <div id={vungTab?.id} role={vungTab ? 'tabpanel' : undefined} aria-label={vungTab?.nhan} className={`pn-than min-h-0 flex-1 ${trongThe || la720 ? 'px-0' : 'px-4 sm:px-5'} ${trongCot ? 'pb-1' : taiCho ? 'pb-4 overflow-y-auto' : la720 ? 'overflow-y-auto overscroll-contain' : 'pb-4 overflow-y-auto overscroll-contain'}`}>{cvNgoai?.dai && <div className="pt-3">{cvNgoai.dai}</div>}<BocThanPanel.Provider value={null}><KheTen.Provider value={{ el: oTen, ten: dau?.ten ?? tieuDe, duoi: dau?.duoiTen ?? null }}><BaoDuongCha.Provider value={setDuongCha}><BaoMucDau.Provider value={baoMucDau}><MucDauNgoai.Provider value={null}><BaoXongPanel.Provider value={setXongViec}><GacRoiPanel.Provider value={trongCot ? null : dkGac}><KheChan.Provider value={taoKhe ? kheMoi : kheNgoai}><BaoNhapGiu.Provider value={baoNhapGiu}><KhungNghe.Provider value={!chan?.tuHoi}><BaoSuaPanel.Provider value={baoSua}><BaoChuGo.Provider value={baoGo}>{children}</BaoChuGo.Provider></BaoSuaPanel.Provider></KhungNghe.Provider></BaoNhapGiu.Provider></KheChan.Provider></GacRoiPanel.Provider></BaoXongPanel.Provider></MucDauNgoai.Provider></BaoMucDau.Provider></BaoDuongCha.Provider></KheTen.Provider></BocThanPanel.Provider></div>
         {chan?.v3 && (
           /* Tại chỗ ở 375 (thẻ trong `main` cuộn): chân dính đáy, sát trên thanh điều hướng dưới — mép dính tính từ đệm `pb-20` (80 px) của `main`,
              thanh dưới cao 57 px + vùng an toàn → lùi 23 px. */

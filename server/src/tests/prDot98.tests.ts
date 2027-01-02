@@ -304,8 +304,12 @@ export async function runPrDot98Tests(t: any) {
     sinh(luc(7));
     can(() => kl.chiTietKhung(sauNay, k), 403, '', 'việc gần nhất đã của người khác');
     bang([kl.chiTietKhung(sauNay, k, v.id).canSua, loi(() => kl.chiTietKhung(ngoai, k, v.id)).ma, loi(() => kl.chiTietKhung(ngoai, k, giao(ngoai, { assigneeUserId: ngoai.userId }).id)).ma], [false, 403, 403], 'mở từ việc của mình; việc của khung khác không mở được khung này');
+    /* Việc tự giao (N226, N637): lãnh đạo chỉ vào được khi có tên ở Theo dõi; Quản trị luôn được. */
+    const rieng = giao(g, { title: 'Tự giao', assigneeUserId: g.userId }).khungMoi, chung = giao(g, { title: 'Tự giao 2', assigneeUserId: g.userId, theoDoiIds: [cx.userId, c.userId] }).khungMoi;
+    const quyen = (u: any, id: number) => { xoaNho(); const r = loi(() => kl.chiTietKhung(u, id)).ma; return r === 200 ? kl.chiTietKhung(u, id).canSua : r; };
+    bang([ql, cx, P.admin, c].map((u) => [quyen(u, rieng), quyen(u, chung)]), [[403, 403], [403, true], [true, true], [403, false]], 'khung của việc tự giao');
     nghi(a);
-    assert(kl.dsKhung(g).rows[0].coNghi === true, 'người nhận đã nghỉ: dòng báo');
+    assert(kl.dsKhung(g).rows.find((x: any) => x.id === k).coNghi === true, 'người nhận đã nghỉ: dòng báo');
     nghi(g);
     assert(loi(() => sua(loadPrincipal(g.userId), k, {})).ma === 403, 'người giao hết mọi vai: không sửa được');
   }));

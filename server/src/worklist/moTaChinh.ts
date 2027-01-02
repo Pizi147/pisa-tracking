@@ -44,7 +44,7 @@ export function moTaChinhCua(loai: LoaiChinh, id: number, mo = true): MoTaChinh 
 }
 
 /** Mô tả việc chính Chuyển lớp của một lớp cũ: mọi HV của lần chuyển (kể cả HV của TVV khác) + chữ người gõ, tệp ở ô Mô tả. */
-export type MoTaChinhLop = MoTaChinh & { lop: string; ds: { ten: string; lopMoi: string; tuan: string }[] };
+export type MoTaChinhLop = MoTaChinh & { lop: string; ds: { ten: string; lopMoi: string; tuan: string }[]; /** Chữ người gõ theo từng việc chính (nút Dịch); không có chữ thì không có. */ viec?: { id: number; chu: string }[] };
 type LenhLo = { id: number; sid: number; ten: string; lop: string; tuan: string; cn: number | null; lop_dich_id: number; trang_thai: string; han_gvcn: string | null; huong: string };
 /** Bỏ các dòng máy ghi ở Mô tả việc chính Chuyển lớp (`viecChinhLenh`, lienPhongBan.ts), còn lại là chữ người gõ. */
 function chuNguoiGo(note: string | null): string | null {
@@ -67,20 +67,21 @@ export function moTaChinhChuyenLop(p: Principal, lenhIds: readonly number[]): Mo
     JOIN tasks t ON t.tuyen_loai = 'chuyen_lop' AND t.tuyen_khoa = l.id JOIN lenh_chuyen_lop k ON k.id = l.id JOIN classes c ON c.id = k.lop_nguon_id
     ORDER BY t.progress IN ('done', 'stopped'), t.id DESC`).all(JSON.stringify([...new Set(lenhIds)]), p.userId) as (ViecChinhTd & { con_lam: number; note: string | null; lop_nguon_id: number; ngay_ra_lenh: string; lop_cu: string; co_tep: number; hv: string })[];
   const moDuoc = (t: (typeof viec)[number]) => (t.con_lam === 1 && ((JSON.parse(t.tvv_hv ?? '[]') as number[]).includes(p.userId) || !!theoDoiViecChinh([t], true).get(t.id)?.some((x) => x.u === p.userId))) || xemDuocDongViec(p, t);   // TVV của HV: 0 câu thêm
-  const lan = new Set<string>(), theoLop = new Map<number, { lop: string; hv: LenhLo[]; chu: string[]; tep: AttachmentRow[] }>(), homNay = demoToday();
+  const lan = new Set<string>(), theoLop = new Map<number, { lop: string; hv: LenhLo[]; viec: { id: number; chu: string }[]; tep: AttachmentRow[] }>(), homNay = demoToday();
   for (const t of viec) {
     const khoa = `${t.lop_nguon_id}:${t.ngay_ra_lenh}`;   // một lần chuyển một việc chính, như `khungChinh`
     if (lan.has(khoa)) continue;
     lan.add(khoa);
     if (!moDuoc(t)) continue;
-    const m = theoLop.get(t.lop_nguon_id) ?? { lop: t.lop_cu, hv: [], chu: [], tep: [] };
+    const m = theoLop.get(t.lop_nguon_id) ?? { lop: t.lop_cu, hv: [], viec: [], tep: [] };
     theoLop.set(t.lop_nguon_id, m);
     m.hv.push(...(JSON.parse(t.hv) as LenhLo[]).filter(lenhDemHv));
-    m.chu.push(chuNguoiGo(t.note) ?? '');
+    const chu = chuNguoiGo(t.note);
+    if (chu) m.viec.push({ id: t.id, chu });
     if (t.co_tep) m.tep.push(...(moTaChinhCua('van_hanh', t.id)?.tep ?? []));
   }
-  return [...theoLop.values()].filter((m) => m.hv.length || m.chu.some(Boolean) || m.tep.length).map((m) => ({
-    lop: m.lop, chu: m.chu.filter(Boolean).join('\n') || null, tep: m.tep,
+  return [...theoLop.values()].filter((m) => m.hv.length || m.viec.length || m.tep.length).map((m) => ({
+    lop: m.lop, chu: m.viec.map((x) => x.chu).join('\n') || null, tep: m.tep, ...(m.viec.length ? { viec: m.viec } : {}),
     /* Một HV hai lần chuyển ở cùng lớp cũ: quyết định sau. */
     ds: [...new Map([...m.hv].sort((a, b) => a.id - b.id).map((x) => [x.sid, x])).values()]
       .sort((a, b) => soSanhLop({ code: a.lop, branchId: a.cn }, { code: b.lop, branchId: b.cn }) || soTenViet(a.ten, b.ten)).map((x) => ({ ten: x.ten, lopMoi: x.lop, tuan: tuanLich(x.tuan, homNay) })),

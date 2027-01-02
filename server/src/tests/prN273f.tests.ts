@@ -25,22 +25,22 @@ export async function runPrN273fTests(t: { check: any; assert: any; conn: any; P
   const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const xem = (p: any, id: number): any => { xoaNho(); return mt.mgmtTaskDetail(p, id); };
 
-  check('N273 c3 · ma trận: người theo dõi chỉ nhận Xong (Có kết quả) / Dừng / Bỏ — mọi sự kiện khác cột người theo dõi = bo', () => {
+  check('N273 c3, N637 · ma trận: người theo dõi chỉ nhận Xong (Có kết quả) / Dừng / Bỏ / người khác sửa việc (`doi`, Đợt 96) — mọi sự kiện khác cột người theo dõi = bo', () => {
     const m = doc('server/src/worklist/giaoViec.ts').match(/const NHOM_SU_KIEN[^{]*\{([\s\S]*?)\};/)?.[1] ?? '';
     const cap = [...m.matchAll(/(\w+): \['(\w+)', '(\w+)'\]/g)].map((x) => [x[1], x[3]]);
     assert(cap.length >= 13, `đọc được ma trận: ${cap.length} dòng`);
-    const sai = cap.filter(([k, td]) => (['xong', 'ket_qua', 'dung', 'bo'].includes(k) ? td !== 'biet' : td !== 'bo'));
+    const sai = cap.filter(([k, td]) => (['xong', 'ket_qua', 'dung', 'bo', 'doi'].includes(k) ? td !== 'biet' : td !== 'bo'));
     assert(!sai.length, `cột người theo dõi sai: ${JSON.stringify(sai)}`);
   });
 
-  check('N273 c3 · việc tay: người theo dõi không nhận Giao / Sửa, nhận Xong; người giao nhận Xong', thu(() => {
+  check('N273 c3 · việc tay: người theo dõi không nhận Giao, nhận tin sửa (N637) và Xong; người giao nhận Xong', thu(() => {
     xoaNho(); const id = mt.createMgmtTask(P.mbManager, { title: 'Việc c3 ma trận', group: 'teacher', assigneeUserId: P.coreTeacher.userId, due: addDays(TODAY, 5), theoDoiIds: [P.w1Teacher.userId] }).id as number;
     const td = P.w1Teacher.userId;
     assert(xem(P.mbManager, id).theoDoi.some((x: any) => x.id === td), 'người theo dõi đã gắn');
     assert(dem(P.coreTeacher.userId, `gv:van_hanh:${id}:%`) >= 1, 'người nhận có tin Việc mới');
     assert(dem(td, `gv:van_hanh:${id}:%`) === 0, 'người theo dõi không nhận tin giao');
     xoaNho(); mt.editMgmtTask(P.mbManager, id, { title: 'Việc c3 ma trận (sửa)', phienBan: xem(P.mbManager, id).updatedAt });
-    assert(dem(td, `gv:van_hanh:${id}:%`) === 0, 'người theo dõi không nhận tin sửa');
+    assert(dem(td, `gv:van_hanh:${id}:doi:%`) === 1 && dem(td, `gv:van_hanh:${id}:%`) === 1, 'người theo dõi nhận một tin sửa (N637)');
     xoaNho(); mt.updateMgmtTask(P.coreTeacher, id, { progress: 'done', on: TODAY });
     assert(dem(td, `gv:van_hanh:${id}:xong:%`) === 1, 'người theo dõi nhận Xong');
     assert(dem(P.mbManager.userId, `gv:van_hanh:${id}:xong:%`) === 1, 'người giao nhận Xong');

@@ -11,11 +11,12 @@ import { api } from '../lib/api.ts';
 import { useSession } from '../lib/session.tsx';
 import { ChuNhe } from './ChuDinhDang.tsx';
 
-export type NguonDich = { bang: string; id: number; cot: string; kyNang?: string; /** `tien_do_lop` mở từ hồ sơ HV: máy chủ xét quyền theo HV này. */ hv?: number };
+export type NguonDich = { bang: string; id: number; cot: string; kyNang?: string; /** `tien_do_lop` mở từ hồ sơ HV: máy chủ xét quyền theo HV này. */ hv?: number;
+  /** N632: người chỉ xem việc qua Tuyến (`loai:khoa` của tuyến) · khoá bước của Tuyến. */ tuyen?: string; buoc?: string };
 
 /** Bản dịch đã có trong phiên trang — khoá gồm cả chữ gốc: sửa chữ thì dịch lại. */
 const daDich = new Map<string, string>();
-const khoaCua = (n: NguonDich, chu: string) => JSON.stringify([n.bang, n.id, n.cot, n.kyNang ?? '', NGON_NGU, chu]);
+const khoaCua = (n: NguonDich, chu: string) => JSON.stringify([n.bang, n.id, n.cot, n.kyNang ?? '', n.tuyen ?? '', n.buoc ?? '', NGON_NGU, chu]);
 
 /** Băm như máy chủ (`dich.ts`, `gocBam`): sha256 của chữ đã cắt khoảng trắng hai đầu, 16 ký tự hex đầu. */
 async function bamChu(chu: string): Promise<string> {
@@ -30,12 +31,13 @@ const NUT = "link relative ml-1.5 appearance-none border-0 bg-transparent p-0 te
 /**
  * `anGoc`: chỗ đã có chữ gốc ngay cạnh (ô nhập) — chỉ in nút, và bản dịch khi đã dịch. `doan` (N187): phần GV ghi trong một đoạn máy lập sẵn — một phần
  * khác ngôn ngữ giao diện cũng hiện nút (cả đoạn có khung chữ Việt của máy thì đoán ra "vi"). `ngoac`: chữ trích (nhận xét, ghi chú) — “ ” bọc chữ, nút Dịch đứng ngoài ngoặc.
+ * `chuGoc` (N632): chữ máy chủ giữ, khi `chu` đang hiện là bản từ điển của nó: bản dịch gắn theo chữ này.
  */
-export function ChuDich({ chu, nguon, anGoc = false, doan, ngoac: coNgoac = false }: { chu: string | null | undefined; nguon: NguonDich | null | undefined; anGoc?: boolean; doan?: readonly string[]; ngoac?: boolean }) {
+export function ChuDich({ chu, nguon, anGoc = false, doan, chuGoc, ngoac: coNgoac = false }: { chu: string | null | undefined; nguon: NguonDich | null | undefined; anGoc?: boolean; doan?: readonly string[]; chuGoc?: string | null; ngoac?: boolean }) {
   const { session } = useSession();
-  const goc = chu ?? '';
+  const goc = chu ?? '', may = chuGoc ?? goc;
   const ngoac = coNgoac && !goc.includes('\n');   // chữ nhiều dòng vẽ thành khối: dấu “ ” rơi thành dòng riêng
-  const khoa = nguon ? khoaCua(nguon, goc) : '';
+  const khoa = nguon ? khoaCua(nguon, may) : '';
   const [xemDich, setXemDich] = useState(false);
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
@@ -53,7 +55,7 @@ export function ChuDich({ chu, nguon, anGoc = false, doan, ngoac: coNgoac = fals
     const k = khoa;
     setDang(true); setLoi(null);
     try {
-      const [r, bam] = await Promise.all([api.post<{ banDich: string; gocBam: string }>('/dich', { ...nguon, den: NGON_NGU }), bamChu(goc.trim())]);
+      const [r, bam] = await Promise.all([api.post<{ banDich: string; gocBam: string }>('/dich', { ...nguon, den: NGON_NGU }), bamChu(may.trim())]);
       if (khoaHienTai.current !== k) return;   // về muộn: chỗ này đã sang chữ khác
       if (bam && r.gocBam !== bam) { setLoi(t('Nội dung vừa đổi — tải lại trang để dịch.')); return; }
       daDich.set(k, r.banDich);

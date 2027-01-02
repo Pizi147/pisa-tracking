@@ -277,12 +277,12 @@ export async function runPrDot24cTests(t: { check: any; checkAsync: any; assert:
     v.lui(p(HEAD)); nhu(v.tin(B), [], 'B');
     assert(v.tin(A).length === 1 && v.tin(A)[0].includes('Việc về lại bạn'), `A: ${JSON.stringify(v.tin(A))}`);
   }));
-  check('D24c-11e · việc đã xong đổi người rồi Hoàn tác: rút mục "đổi phụ trách" khỏi tin gộp, mục khác giữ', thu(() => {
+  check('D24c-11e · việc đã xong đổi người rồi Hoàn tác: gỡ đúng tin đổi người của lượt (N637), tin khác giữ', thu(() => {
     const v = viecGiao(); v.doi(B); chay("UPDATE viec_nhan_tin SET trang_thai = 'xong', xong_luc = ? WHERE id = ?", NOW, v.id); xoaNho();
     const truoc = v.tin();
-    v.doi(C); assert(v.tin().some((x) => x.includes('đổi phụ trách')), `dựng: ${JSON.stringify(v.tin())}`);
+    v.doi(C); assert(v.tin().some((x) => x.includes('đổi người phụ trách')), `dựng: ${JSON.stringify(v.tin())}`);
     v.lui(); nhu(v.tin(), truoc, 'chỉ có mục đổi người');
-    gv.baoSuaXong(gv.docViec('nhan_tin', v.id), P.admin, 'sửa hạn');
+    gv.baoSuaXong(gv.docViec('nhan_tin', v.id), P.admin, 'mở lại');
     const co = v.tin(); v.doi(C); v.lui();
     nhu(v.tin().filter((x) => x.startsWith(`${B}:`)), co.filter((x) => x.startsWith(`${B}:`)), 'còn mục khác');
   }));

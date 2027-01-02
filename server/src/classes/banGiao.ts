@@ -2,7 +2,8 @@ import { nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { boMonBanGiaoCt, boMonCt } from '../normal/regular.ts';
 import { DS_JSON, chenNhieuDong, db, docKhiMo, docTruocGhi, ghiGop, theoLo, theoLoJson, tx } from '../db.ts';
 import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
-import { baoSuaXong, baoTheoDoi, docViec, macDinhNhanTin, mucDaSua, quanKhanCn, thuSuaXong } from '../worklist/giaoViec.ts';
+import { mucHan } from '../worklist/tinDoi.ts';
+import { baoDoiMay, baoSuaXong, docViec, mucDaSua, quanKhanCn, thuSuaXong } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { BO_MT_THEM_SQL,
   NHAN_XET_TOI_THIEU, PERMISSIONS, TRAN_CHU_DAI, dotBanGiao, hanBanGiaoLenh, hanLenhTinhLai, ngayNgan, ngayTheoGioVN, tuanDotBanGiao, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, CO_PHIEU_GOC_SQL, LENH_BI_THAY_SQL, LENH_TRUOC_QUAY_LAI_SQL, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
@@ -565,7 +566,7 @@ export function suaHanLenh(p: Principal, lenhId: number, b: { han?: unknown; han
         .run(lenhId, l.han_gvcn, l.han_gvbm, han, b.han == null ? 1 : 0, p.userId, nowIso()).lastInsertRowid);
     }
     const aid = writeAudit({ actorUserId: p.userId, action: 'ban_giao.han', entityType: 'student', entityId: l.student_id, entityLabel: l.full_name, before: { lenhId, han: cu }, after: { lenhId, han } });
-    baoTheoDoi('ban_giao', l.lop_nguon_id, p.userId, { suKien: 'han', tieuDe: v.tieuDe, chiTiet: `${l.full_name} · Hạn mới: ${ngayNgan(han)}`, khoa: aid, studentId: l.student_id, them: macDinhNhanTin(v) });
+    baoDoiMay(v, p, aid, [mucHan(cu, han)], { studentId: l.student_id });
     return { lan };
   });
 }

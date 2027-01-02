@@ -143,7 +143,7 @@ import { migratePrDot10Gio } from './migrate/prDot10Gio.ts';
 import { migratePrDot33bKqPa } from './migrate/prDot33bKqPa.ts';
 import { migratePrN182b } from './migrate/prN182b.ts';
 import { migratePrN199 } from './migrate/prN199.ts';
-import { migratePrBinhLuan, migratePrN197 } from './migrate/prBinhLuan.ts';
+import { migratePrBinhLuan, migratePrDot93, migratePrN197 } from './migrate/prBinhLuan.ts';
 import { migratePrN204Khung } from './migrate/prN204Khung.ts';
 import { migratePrN240 } from './migrate/prN240.ts';
 import { migrateN219HanHocTiep } from './migrate/prN219HocTiep.ts';
@@ -878,6 +878,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrDot81a(conn, applied));
   /* Đợt 85: chỉ mục thông báo theo đối tượng — chỉ thêm, không đổi dữ liệu. */
   buoc(() => migratePrDot85(conn, applied));
+  /* Đợt 93 (N635): cột viec_binh_luan.ban_cu, bỏ bộ nhớ dịch còn tên HV (chỉ thêm cột, chạy lặp được). */
+  buoc(() => migratePrDot93(conn, applied));
   /* Đợt 98 (N640): bảng khung việc lặp; mỗi chuỗi lặp đang có thành một khung, một lần. */
   buoc(() => migratePrDot98(conn, applied));
   /* Đợt 62g (N541): một lần — lượt đã hết chốt mà còn việc SOS về tạm (khoá demo_config). Xoá tin nên đứng sau mọi bước có thể sinh tin. */

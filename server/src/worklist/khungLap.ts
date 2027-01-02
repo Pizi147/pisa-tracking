@@ -13,7 +13,7 @@ import { addDays, badRequest, chuTuDo, conflict, forbidden, isIsoDate, loi, notF
 import { BUOC_GIO_LAP, GIO_LAP_MAC_DINH, TRAN_CHU_DAI, cacLan, hanCuaLan, hanTruocBatDau, lanGanNhat, lanKe, lapDay, type HanLap, type LichLap } from '../../../shared/domain/index.ts';
 import { baoTheoDoi } from './giaoViec.ts';
 import { docGio, hanTin } from './hanGio.ts';
-import { CN_EM, CON_LAM, HOAT_DONG_O } from './hieuLuc.ts';
+import { CN_EM, CON_LAM, HOAT_DONG_O, laTuGiao } from './hieuLuc.ts';
 import { chaConMo, coQuyenViec, docHangMuc, docLap, docLienQuan, docTheoDoi, kiemNguoiVh, laNguoiGiaoVh, nextCode, nhomChoViec, TRAN_VIEC_CON_GOP, xemDuocDongViec } from './mgmttasks.ts';
 
 /** Lịch của hàm định kỳ `netlify/functions/viec-lap.ts` — đổi thì sửa cả `netlify.toml` (phép kiểm so hai chỗ). */
@@ -232,7 +232,9 @@ const docKhung = (id: number): any => {
   if (!k) throw notFound('Không tìm thấy việc lặp, có thể đã bị xoá.');
   return k;
 };
-export const suaDuocKhung = (p: Principal, k: any): boolean => laNguoiGiaoVh(p, k) || coQuyenViec(p, k);
+/** Khung của việc tự giao (N226, N637): lãnh đạo sửa được khi có tên ở Theo dõi của khung. */
+export const suaDuocKhung = (p: Principal, k: any): boolean => laNguoiGiaoVh(p, k) || coQuyenViec(p, k, laTuGiao(k)
+  && !!db().prepare('SELECT 1 FROM khung_lap_nguoi n JOIN khung_lap_viec v ON v.id = n.viec_id WHERE v.khung_id = ? AND v.chinh = 1 AND n.user_id = ? LIMIT 1').get(k.id, p.userId));
 const canSua = (p: Principal, k: any): void => { if (!suaDuocKhung(p, k)) throw forbidden('Chỉ người giao, Head, Quản trị hoặc CX của chi nhánh sửa được việc lặp.'); };
 /** Người có tên trong khung, hoặc xem được một việc khung đã sinh (`viecId` = việc đang mở; không nói việc nào thì việc gần nhất). */
 function xemDuocKhung(p: Principal, k: any, viecId?: number | null): boolean {

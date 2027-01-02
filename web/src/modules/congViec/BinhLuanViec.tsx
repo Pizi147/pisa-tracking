@@ -1,12 +1,13 @@
 /**
  * N194 (chủ SP 10/12, mockup `thiet-ke/v38/binh-luan.html`): BÌNH LUẬN + TRẢ LỜI trong MỌI panel việc — một khối, đặt ngay trên Nhật ký (panel lô: cuối thân).
- * Ai mở được việc thì đọc + viết (máy chủ cùng cổng đọc việc). Trả lời MỘT tầng. Sửa: chỉ của mình, rời ô là lưu + Hoàn tác (không nút Huỷ).
+ * Ai mở được việc thì đọc + viết (máy chủ cùng cổng đọc việc). Trả lời MỘT tầng. Sửa (N635): chỉ của mình, Huỷ · Lưu;
+ * rời ô không lưu, không đóng, chữ dở giữ như ô bình luận mới. Lưu kèm `suaLuc` đã thấy, nơi khác vừa sửa → 409, chữ dở còn. "đã sửa" bấm được → các lần sửa.
  * Xoá mềm + Hoàn tác (người viết · Quản trị). Gửi lỗi → chữ còn nguyên, "Gửi lại". `?bl=<id>` (chuông) → cuộn tới + tô nhẹ.
  * Tốc độ: MỘT GET khi mở panel; gửi / sửa / xoá chỉ thay dòng vừa đổi (không tải lại danh sách, không đụng `/my-work`).
  * N197: gõ "@" (ô mới · trả lời · sửa) → danh sách người nhắc được (MỘT GET lần đầu gõ "@", lọc không dấu ở web); ↑↓ Enter chọn, Esc đóng. Tên chèn ĐẬM
  * ("**@Tên**" — đọc lại tự đậm). Gửi kèm `nhac`; người chưa xem được việc vào Theo dõi → "Đã thêm {tên} vào theo dõi · Hoàn tác" dưới ô.
  */
-import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { boDau } from '@shared/huongDan/kieu.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
 import { AnhNguoi } from '../../ui/AnhNguoi.tsx';
@@ -14,16 +15,18 @@ import { DauMuc } from '../../ui/DauMuc.tsx';
 import { useSearchParams } from 'react-router-dom';
 import { CAM_XUC, ROLE_LABEL, TRAN_CHU_DAI, noiCau, type CamXuc, type LoaiCamXuc, type Role } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
-import { api } from '../../lib/api.ts';
+import { ApiError, api } from '../../lib/api.ts';
 import { useApi, ngheBanMoi } from '../../lib/useApi.ts';
-import { OSoan } from '../../ui/ChuDinhDang.tsx';
+import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 import { HangAnh, boAnhVuaDan, useAnhO, type AnhO, type TepO } from '../../ui/HangAnh.tsx';
 import { ChuDich } from '../../ui/ChuDich.tsx';
 import { MenuDong, MucDauPanel } from '../../ui/MenuDong.tsx';
-import { useNhap } from '../../ui/KhungPanel.tsx';
+import { traLaiO, useNhap } from '../../ui/KhungPanel.tsx';
+import { HopNeo } from '../../ui/HopNeo.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { NUT_DONG } from '../../ui/khungPanelChung.ts';
 import { lucVn } from './gioVn.ts';
+import { soDong } from './soDong.ts';
 import { CamXucBinhLuan } from './CamXucBinhLuan.tsx';
 /** Ref ổn định: chỉ cuộn một lần khi câu lỗi hiện (không cuộn lại mỗi lần vẽ). */
 const cuonVaoTam = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' });
@@ -34,7 +37,10 @@ type Dong = {
   noiDung: string | null; taoLuc: string; suaLuc: string | null; traLoi: string | null; cuaToi: boolean; xoaDuoc: boolean;
   /** N244: ảnh của bình luận (`task_comment`, khối `noi_dung`) — cùng lượt đọc danh sách. */ tep: TepO[];
   /** N360 */ camXuc: CamXuc[];
+  /** N635: có bản cũ để xem lại (nội dung chỉ tải khi bấm "đã sửa"). */ coBanCu: boolean;
 };
+/** Chữ sửa dở của một bình luận + `suaLuc` lúc bắt đầu sửa. */
+type NhapSua = { chu: string; suaLuc: string | null };
 /** N360: danh sách cảm xúc sau khi CHÍNH MÌNH thả / bỏ `loai` — hiện ngay, trước khi máy chủ trả lời. */
 const datToi = (cx: readonly CamXuc[], loai: LoaiCamXuc, bat: boolean): CamXuc[] => CAM_XUC.flatMap(([k]) => {
   const x = cx.find((y) => y.loai === k) ?? { loai: k, n: 0, toi: false, ten: [] };
@@ -58,7 +64,7 @@ const luc = (iso: string) => {
 const trong = (s: string) => !s.trim();
 
 type Nguoi = { id: number; ten: string | null; vai?: string | null };
-type O = 'moi' | 'tra' | 'sua';
+type O = 'moi' | 'tra' | `sua-${number}`;
 /** Chữ ngay trước con trỏ có dạng "…@abc" (đầu ô / sau khoảng trắng)? → { nút chữ, vị trí "@", chữ lọc }. */
 function timAt(): { node: Text; tu: number; q: string } | null {
   const s = window.getSelection();
@@ -73,6 +79,67 @@ const loc = (ds: readonly Nguoi[], q: string) => {
 };
 /** Người đã chọn mà tên còn trong chữ → id gửi máy chủ. */
 const nhacCua = (chu: string, chon: readonly Nguoi[]) => [...new Set(chon.filter((n) => n.ten && chu.includes(`@${n.ten}`)).map((n) => n.id))];
+
+/** N635: các lần sửa của một bình luận, mới nhất trên cùng; mỗi lần so bản trước với bản sau theo dòng. Tải khi mở. */
+function CacLanSua({ id, neo, onDong }: { id: number; neo: RefObject<HTMLElement | null>; onDong: () => void }) {
+  const { data, error, reload } = useApi<{ hien: string; ban: { chu: string; luc: string }[] }>(`/binh-luan/${id}/ban-cu`);
+  const than = useRef<HTMLDivElement>(null);
+  useEffect(() => { than.current?.focus({ preventScroll: true }); }, []);
+  const ban = data?.ban ?? [];
+  return (
+    <HopNeo neo={neo} nhan={t('Các lần sửa')} rong={480} lop="bl-su" ngayDuoi onNgoai={onDong}>
+      <div ref={than} tabIndex={0} role="group" aria-label={t('Các lần sửa')} className="bl-su-than">
+        {error && !data ? <p className="bl-goi" role="alert">{t('Chưa tải được các lần sửa.')} <button type="button" className="link" onClick={reload}>{t('Thử lại')}</button></p>
+          : !data ? <p className="bl-goi" role="status">{t('Đang tải…')}</p>
+          : ban.map((b, i) => (
+            <section key={b.luc}>
+              <h5><time dateTime={b.luc}>{luc(b.luc)}</time></h5>
+              {soDong(b.chu, ban[i + 1]?.chu ?? data.hien).filter((x) => x.chu.trim()).map((x, j) => (
+                <div key={j} className={`bl-su-dong ${x.k}`}><span aria-hidden>{x.k === 'bo' ? '−' : x.k === 'them' ? '+' : ''}</span>
+                  <div>{x.k !== 'giu' && <span className="sr-only">{x.k === 'bo' ? t('Bỏ') : t('Thêm')}: </span>}<ChuNhe chu={x.chu} /></div></div>))}
+            </section>)).reverse()}
+      </div>
+    </HopNeo>
+  );
+}
+/** "đã sửa" bấm được: hộp ngay dưới chữ. */
+function NutDaSua({ id }: { id: number }) {
+  const [mo, setMo] = useState(false);
+  const nut = useRef<HTMLButtonElement>(null);
+  return <><button ref={nut} type="button" className="link bl-da-sua" aria-haspopup="dialog" aria-expanded={mo} onClick={() => setMo((x) => !x)}>{t('đã sửa')}</button>
+    {mo && <CacLanSua id={id} neo={nut} onDong={() => setMo(false)} />}</>;
+}
+
+/** N635: ô sửa một bình luận (kể cả trả lời). Nơi gọi giữ chữ dở; ô này chỉ giữ "đang lưu" và câu lỗi. */
+function OSua({ d, ao, chu, onChu, onLuu, onHuy, phim, roi, children }: {
+  d: Dong; ao: AnhO; chu: string; onChu: (v: string) => void; onLuu: () => Promise<void>; onHuy: () => void;
+  /** Phím của danh sách "@"; true = đã xử lý. */ phim: (e: KeyboardEvent<HTMLDivElement>) => boolean; roi: () => void; children: ReactNode;
+}) {
+  const [dang, setDang] = useState(false);
+  const [loi, setLoi] = useState<string | null>(null);
+  const o = useId();
+  useEffect(() => { const x = document.getElementById(o); if (x) { x.focus({ preventScroll: true }); window.getSelection()?.selectAllChildren(x); window.getSelection()?.collapseToEnd(); } }, [o]);
+  const doi = chu !== d.noiDung;
+  const luuDuoc = (doi ? !trong(chu) && chu.length <= TRAN_CHU_DAI : ao.coMoi) && !ao.dang.some((x) => x.tt === 'tai') && !dang;
+  const luu = async () => {
+    if (!luuDuoc) return;
+    setDang(true); setLoi(null);
+    try { await onLuu(); } catch (e) { setLoi((e as Error).message || t('Không lưu được.')); setDang(false); }
+  };
+  return (<>
+    <OSoan id={o} anh={{ o: ao, coTheGo: goCuaToi(d) }} value={chu} onChange={(v) => { onChu(v); setLoi(null); }} ariaLabel={t('Sửa bình luận')} thap toiDa={TRAN_CHU_DAI} readOnly={dang}
+      invalid={!!loi} describedBy={loi ? `${o}-loi` : undefined} onBlur={roi}
+      onKeyDown={(e) => {
+        if (phim(e)) return;
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!dang) onHuy(); }
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) { e.preventDefault(); void luu(); }
+      }}
+      cuoiThanh={<><button type="button" className="btn btn-sm" disabled={dang} onClick={onHuy}>{t('Huỷ')}</button>
+        <button type="button" className="btn btn-primary btn-sm" disabled={!luuDuoc} aria-busy={dang || undefined} onClick={() => void luu()}>{dang ? t('Đang lưu…') : t('Lưu')}</button></>} />
+    {loi && <p className="bl-loi" id={`${o}-loi`} role="alert" ref={cuonVaoTam}>{noiCau(loi, t('Chữ còn nguyên.'))}</p>}
+    {children}
+  </>);
+}
 
 /** `id` null (việc chưa có / đang tải) → không vẽ. */
 /** N368 ④: hồ sơ "Chỉ xem" — trong lúc chờ danh sách thì chưa vẽ ô viết. Viết được hay không do máy chủ trả theo từng việc (`chiDoc`). */
@@ -96,12 +163,17 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
   const anhTra = useAnhO({ ownerType: 'task_comment', ownerId: null, khoi: 'noi_dung', tenO: t('Trả lời'), onDoi: reload });
   const [dang, setDang] = useState<'moi' | 'tra' | null>(null);
   const [loi, setLoi] = useState<{ o: 'moi' | 'tra'; chu: string } | null>(null);
-  const [sua, setSua] = useState<{ id: number; chu: string; goc: string } | null>(null);
+  /* N635: nhiều ô sửa mở cùng lúc được. Nháp chỉ có khi chữ đã đổi; còn nháp thì ô tự mở lại. */
+  const khoaSua = `bl-sua:${loai}:${id}`;
+  const [moSua, setMoSua] = useState<ReadonlySet<number>>(new Set());
+  const [nhapSua, setNhapSua] = useNhap<Record<number, NhapSua>>(khoaSua, {});
+  const conMo = useRef(true);
+  useEffect(() => { conMo.current = true; return () => { conMo.current = false; }; }, []);
   const khoi = useRef<HTMLElement>(null);
   /* N197: danh sách "@" (tải một lần) · ô đang gợi ý · người đã chọn theo ô · người vừa vào Theo dõi (dòng Hoàn tác dưới ô). */
   const [nguoi, setNguoi] = useState<Nguoi[] | 'dang' | 'loi' | null>(null);
   const [goi, setGoi] = useState<{ o: O; q: string; i: number } | null>(null);
-  const chon = useRef<Record<O, Nguoi[]>>({ moi: [], tra: [], sua: [] });
+  const chon = useRef<Partial<Record<O, Nguoi[]>>>({});
   const [daThem, setDaThem] = useState<{ o: O; blId: number; ds: Nguoi[] } | null>(null);
   const neo = useRef<HTMLDivElement | null>(null);
   useEffect(() => ngheBanMoi(`/binh-luan/${loai}/${id}`, (d) => setKq(d as { chiDoc: boolean; ds: Dong[] })), [loai, id, setKq]);
@@ -137,7 +209,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
     s.removeAllRanges(); s.addRange(r);
     const ten = (n.ten ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
     document.execCommand('insertHTML', false, `<b>@${ten}</b>&nbsp;`);   // bắn input → ô đọc lại chữ ("**@Tên** ")
-    chon.current[goi.o] = [...chon.current[goi.o].filter((x) => x.id !== n.id), n];
+    chon.current[goi.o] = [...(chon.current[goi.o] ?? []).filter((x) => x.id !== n.id), n];
     setGoi(null);
   };
   /* ↑↓ Enter / Tab chọn · Esc đóng — chỉ khi danh sách đang mở; còn lại để ô xử lý (Ctrl + Enter gửi…). Trả true = đã xử lý. */
@@ -170,7 +242,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
     if ((trong(chu) && !coAnhCho(o)) || dang) return;
     setDang(o); setLoi(null); setGoi(null);
     try {
-      const nhac = nhacCua(chu, chon.current[o]);
+      const nhac = nhacCua(chu, chon.current[o] ?? []);
       const d = await api.post<Dong & { daThem?: Nguoi[] }>(`/binh-luan/${loai}/${id}`, { noiDung: chu, traLoiId: o === 'tra' ? tra?.dong : undefined, ...(nhac.length && { nhac }), ...(coAnhCho(o) && { coAnh: true }) });
       thay(d); setTo(d.id);
       chon.current[o] = [];
@@ -183,22 +255,31 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
     } finally { setDang(null); }
   };
 
-  const luuSua = async (anhVua: readonly number[] = []) => {
-    if (!sua) return;
-    const { id: blId, chu, goc } = sua;
-    setSua(null); setGoi(null);
-    if (trong(chu) || chu === goc) return;
-    try {
-      const nhac = nhacCua(chu, chon.current.sua);
-      chon.current.sua = [];
-      const d = await api.patch<Dong & { daThem?: Nguoi[] }>(`/binh-luan/${blId}`, { noiDung: chu, ...(nhac.length && { nhac }) });
-      thay(d);
-      if (d.daThem?.length) setDaThem({ o: 'moi', blId, ds: d.daThem });
-      toast.hoanTac(t('Đã lưu sửa bình luận'), () => hoanTacBao(async () => { await boAnhVuaDan(anhVua); thay(await api.patch<Dong>(`/binh-luan/${blId}`, { noiDung: goc })); }), { key: `bl-sua-${blId}` });
-    } catch (e) {
-      setSua({ id: blId, chu, goc });   // lỗi: mở lại ô với chữ đang gõ
-      toast.push('error', (e as Error).message || t('Không lưu được — chữ còn nguyên.'));
+  const datNhap = (blId: number, n: NhapSua | null) => setNhapSua((m) => { const k = { ...m }; if (n) k[blId] = n; else delete k[blId]; return k; });
+  const dongSua = (blId: number) => { setMoSua((s) => new Set([...s].filter((x) => x !== blId))); datNhap(blId, null); delete chon.current[`sua-${blId}`]; setGoi(null); };
+  const luuSua = async (d: Dong, ao: AnhO) => {
+    const n = nhapSua[d.id], bao = t('Đã lưu sửa bình luận'), key = `bl-sua-${d.id}`;
+    if (!n) { const anh = ao.chot(); dongSua(d.id); toast.hoanTac(bao, () => hoanTacBao(async () => { await boAnhVuaDan(anh); reload(); }), { key }); return; }
+    const nhac = nhacCua(n.chu, chon.current[`sua-${d.id}`] ?? []);
+    let moiLuu: Dong & { daThem?: Nguoi[] };
+    try { moiLuu = await api.patch(`/binh-luan/${d.id}`, { noiDung: n.chu, suaLuc: n.suaLuc, ...(nhac.length && { nhac }) }); } catch (e) {
+      /* Nơi khác vừa sửa: lấy bản mới nhất, chữ dở giữ nguyên; bấm Lưu lần nữa là lưu đè lên bản đó (bản đó vào các lần sửa). */
+      if (e instanceof ApiError && e.status === 409) {
+        const kq = await api.get<{ chiDoc: boolean; ds: Dong[] }>(`/binh-luan/${loai}/${id}`).catch(() => null), x = kq?.ds.find((y) => y.id === d.id);
+        if (kq) setKq(kq);
+        if (x?.noiDung != null) datNhap(d.id, { chu: n.chu, suaLuc: x.suaLuc }); else if (kq) toast.push('error', e.message);
+      }
+      throw e;
     }
+    const anh = ao.chot();
+    dongSua(d.id); thay(moiLuu);
+    if (moiLuu.daThem?.length) setDaThem({ o: 'moi', blId: d.id, ds: moiLuu.daThem });
+    toast.hoanTac(bao, () => hoanTacBao(async () => { thay(await api.patch<Dong>(`/binh-luan/${d.id}`, { hoanTac: true, suaLuc: moiLuu.suaLuc })); if (anh.length) { await boAnhVuaDan(anh); reload(); } }), { key });
+  };
+  const huySua = (d: Dong, ao: AnhO) => {
+    const n = nhapSua[d.id];
+    dongSua(d.id); void ao.huyMoi();
+    if (n) toast.hoanTac(t('Đã bỏ sửa'), () => { if (conMo.current) datNhap(d.id, n); else traLaiO(khoaSua, { [d.id]: n }); }, { key: `bl-huy-${d.id}` });   // panel đã đóng: lần mở việc kế điền lại
   };
 
   /* N360: các lượt thả xếp hàng (bấm nhanh hai lần vẫn đúng thứ tự); chỉ lượt cuối nhận số của máy chủ, hỏng thì trả lại đúng loại đó. */
@@ -283,9 +364,9 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
     if (d.noiDung == null) return (
       <div className="bl-dong xoa" id={`bl-${d.id}`} key={d.id}><span className="bl-av rong" aria-hidden="true" /><p className="bl-xoa">{t('Bình luận đã xoá')}</p></div>
     );
-    const dangSua = sua?.id === d.id;
+    const dangSua = d.cuaToi && !chiDoc && (moSua.has(d.id) || !!nhapSua[d.id]), oS = `sua-${d.id}` as const;
     const muc = [
-      ...(d.cuaToi ? [{ key: 'sua', nhan: t('Sửa'), onChon: () => setSua({ id: d.id, chu: d.noiDung!, goc: d.noiDung! }) }] : []),
+      ...(d.cuaToi ? [{ key: 'sua', nhan: t('Sửa'), onChon: () => setMoSua((s) => new Set(s).add(d.id)) }] : []),
       ...(d.xoaDuoc ? [{ key: 'xoa', nhan: t('Xoá'), nguyHiem: true, onChon: () => void xoa(d) }] : []),
     ];
     return (
@@ -296,18 +377,13 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
             <b className="bl-ten">{d.nguoi.ten ?? t('Tài khoản đã xoá')}</b>
             {vaiNgan(d.nguoi.vai) && <span className="bl-vai">{vaiNgan(d.nguoi.vai)}</span>}
             {d.chaId != null && <span className="bl-tra-ai"><span className="bl-mui" aria-hidden="true">↳</span> {t('trả lời')} <b>{d.traLoi ?? ds.find((x) => x.id === d.chaId)?.nguoi.ten ?? ''}</b></span>}
-            <span className="bl-luc"><time dateTime={d.taoLuc}>{luc(d.taoLuc)}</time>{d.suaLuc ? ` · ${t('đã sửa')}` : ''}</span>
+            <span className="bl-luc"><time dateTime={d.taoLuc}>{luc(d.taoLuc)}</time>{d.suaLuc && <> · {d.coBanCu ? <NutDaSua id={d.id} /> : t('đã sửa')}</>}</span>
             {!dangSua && muc.length > 0 && <span className="bl-them"><MenuDong muc={muc} giuMenu nhan={t('Thao tác với bình luận')} /></span>}
           </div>
           <AnhDong d={d} onDoi={reload}>{(ao) => (dangSua
-            ? <div className="bl-o mo dang-sua" ref={ganNeo('sua')}>
-                <OSoan anh={{ o: ao, coTheGo: goCuaToi(d) }} value={sua!.chu} onChange={(v) => { setSua((s) => (s ? { ...s, chu: v } : s)); xetAt('sua'); }} ariaLabel={t('Sửa bình luận')} thap toiDa={TRAN_CHU_DAI}
-                  onBlur={() => { void luuSua(ao.chot()); }} onKeyDown={(e) => {
-                    if (phimGoi('sua', e)) return;
-                    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setSua(null); void ao.huyMoi(); }
-                    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); (e.currentTarget as HTMLElement).blur(); }
-                  }} />
-                {goiY('sua')}
+            ? <div className="bl-o mo dang-sua" ref={ganNeo(oS)}>
+                <OSua d={d} ao={ao} chu={nhapSua[d.id]?.chu ?? d.noiDung!} onLuu={() => luuSua(d, ao)} onHuy={() => huySua(d, ao)} phim={(e) => phimGoi(oS, e)} roi={() => { if (goi?.o === oS) setGoi(null); }}
+                  onChu={(v) => { setMoSua((s) => (s.has(d.id) ? s : new Set(s).add(d.id))); datNhap(d.id, v === d.noiDung ? null : { chu: v, suaLuc: nhapSua[d.id] ? nhapSua[d.id].suaLuc : d.suaLuc }); xetAt(oS); }}>{goiY(oS)}</OSua>
               </div>
             : <div className="bl-nd"><ChuDich chu={d.noiDung!} nguon={{ bang: 'viec_binh_luan', id: d.id, cot: 'noi_dung' }} /><HangAnh o={ao} coTheGo={goCuaToi(d)} /></div>)}</AnhDong>
           {!dangSua && <div className="bl-duoi">

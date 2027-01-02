@@ -42,6 +42,7 @@ export type DongBinhLuan = {
   taoLuc: string; suaLuc: string | null; traLoi: string | null; cuaToi: boolean; xoaDuoc: boolean;
   /** N244: ảnh của bình luận (`task_comment`) — cùng lượt đọc danh sách; bình luận đã xoá: rỗng. */ tep: AttachmentRow[];
   /** N360: chỉ loại có người thả, theo thứ tự `CAM_XUC`. */ camXuc: CamXuc[];
+  /** N635: có bản cũ để xem ở "đã sửa" (nội dung cũ chỉ đi đường `banCuBinhLuan`). */ coBanCu: boolean;
 };
 export type NguoiNhac = { id: number; ten: string | null; vai?: string | null };
 /** Kết quả gửi / sửa: dòng + người vừa được thêm vào Theo dõi (web: "Đã thêm {tên} vào theo dõi · Hoàn tác"). */
@@ -162,7 +163,7 @@ function congChiXem(p: Principal | null, loai: LoaiChiXem, id: number): Cong {
 const VAI_SQL = (u: string) => `(SELECT r.key FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ${u} AND ur.status = 'active'
       ORDER BY CASE r.key WHEN 'system_admin' THEN 0 WHEN 'manager' THEN 1 WHEN 'branch_director' THEN 2 WHEN 'cx' THEN 3 WHEN 'lead_consultant' THEN 4
         WHEN 'consultant' THEN 5 WHEN 'teacher' THEN 6 WHEN 'scheduler' THEN 7 ELSE 8 END LIMIT 1)`;
-const CHON = `SELECT b.id, b.loai, b.ref_id, b.cha_id, b.nguoi_id, u.full_name AS ten, b.noi_dung, b.tao_luc, b.sua_luc, b.xoa_luc, tu.full_name AS tra_loi_ten,
+const CHON = `SELECT b.id, b.loai, b.ref_id, b.cha_id, b.nguoi_id, u.full_name AS ten, b.noi_dung, b.tao_luc, b.sua_luc, b.xoa_luc, b.ban_cu IS NOT NULL AS co_ban_cu, tu.full_name AS tra_loi_ten,
     ${VAI_SQL('b.nguoi_id')} AS vai
   FROM viec_binh_luan b LEFT JOIN users u ON u.id = b.nguoi_id
   LEFT JOIN viec_binh_luan tl ON tl.id = b.tra_loi_id AND tl.id != b.cha_id LEFT JOIN users tu ON tu.id = tl.nguoi_id`;
@@ -170,7 +171,7 @@ const CHON = `SELECT b.id, b.loai, b.ref_id, b.cha_id, b.nguoi_id, u.full_name A
 const raDong = (p: Principal, r: any, tep: AttachmentRow[] = [], camXuc: CamXuc[] = []): DongBinhLuan => ({
   id: r.id, chaId: r.cha_id ?? null, nguoi: { id: r.nguoi_id, ten: r.ten ?? null, vai: r.vai ?? null },
   noiDung: r.xoa_luc ? null : r.noi_dung, taoLuc: r.tao_luc, suaLuc: r.sua_luc ?? null, traLoi: r.tra_loi_ten ?? null,
-  cuaToi: r.nguoi_id === p.userId, xoaDuoc: !r.xoa_luc && (r.nguoi_id === p.userId || laQt(p)), tep: r.xoa_luc ? [] : tep, camXuc: r.xoa_luc ? [] : camXuc,
+  cuaToi: r.nguoi_id === p.userId, xoaDuoc: !r.xoa_luc && (r.nguoi_id === p.userId || laQt(p)), tep: r.xoa_luc ? [] : tep, camXuc: r.xoa_luc ? [] : camXuc, coBanCu: !r.xoa_luc && !!r.co_ban_cu,
 });
 
 /** N360: cảm xúc của nhiều bình luận — MỘT câu (0 bình luận: 0 câu). */
@@ -424,30 +425,59 @@ export function vietBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number, body:
 
 /** Dòng của chính người gọi (hoặc Quản trị khi `qt`) + cổng đọc việc của nó. */
 function dongCuaToi(p: Principal, blId: number, qt: boolean): { r: any; v: Cong } {
-  const r = db().prepare('SELECT id, loai, ref_id, nguoi_id, noi_dung, xoa_luc, nhac FROM viec_binh_luan WHERE id = ?').get(blId) as any;
+  const r = db().prepare('SELECT id, loai, ref_id, nguoi_id, noi_dung, sua_luc, xoa_luc, nhac, ban_cu FROM viec_binh_luan WHERE id = ?').get(blId) as any;
   if (!r) throw notFound('Không thấy bình luận.');
   const v = congBinhLuan(p, docLoaiBinhLuan(r.loai), r.ref_id);
   if (r.nguoi_id !== p.userId && !(qt && laQt(p))) throw forbidden(qt ? 'Chỉ người viết hoặc Quản trị xoá được bình luận này.' : 'Chỉ người viết sửa được bình luận này.');
   return { r, v };
 }
 
-/** Sửa chữ (rời ô là lưu; Hoàn tác = gửi lại chữ cũ, không kèm `nhac`). Thêm người nhắc MỚI → áp như viết mới cho người đó. Dòng đã xoá: 409. */
-export function suaBinhLuan(p: Principal, blId: number, body: { noiDung?: unknown; nhac?: unknown }): DongGui {
+/** N635: một bản cũ — chữ cũ, lúc nó bị thay. `truoc` (chỉ bản đầu): dấu "đã sửa" có từ trước khi giữ bản cũ, Hoàn tác thì trả lại. */
+type BanCu = { chu: string; luc: string; truoc?: string };
+const docBanCu = (s: string | null): BanCu[] => JSON.parse(s ?? '[]');
+
+/**
+ * Sửa chữ: bản đang có vào cuối `ban_cu` cùng lúc ghi chữ mới. `suaLuc` = lần sửa người gửi đã thấy, khác thì 409 (hai nơi cùng sửa, không đè).
+ * `hoanTac`: bỏ bản cuối, trả chữ và dấu "đã sửa" như trước lần sửa đó. Thêm người nhắc MỚI → áp như viết mới cho người đó. Dòng đã xoá: 409.
+ */
+export function suaBinhLuan(p: Principal, blId: number, body: { noiDung?: unknown; nhac?: unknown; suaLuc?: unknown; hoanTac?: unknown }): DongGui {
   const { r, v } = dongCuaToi(p, blId, false);
   if (r.xoa_luc) throw conflict('Bình luận này đã bị xoá.');
+  const DOI = 'Bình luận này vừa được sửa ở nơi khác.';
+  if ('suaLuc' in body && (body.suaLuc ?? null) !== r.sua_luc) throw conflict(DOI);
+  const ban = docBanCu(r.ban_cu);
+  const ghi = (chu: string, luc: string | null, nhac: string | null, ds: BanCu[]) => {
+    if (!db().prepare('UPDATE viec_binh_luan SET noi_dung = ?, sua_luc = ?, nhac = ?, ban_cu = ? WHERE id = ? AND sua_luc IS ? AND xoa_luc IS NULL')
+      .run(chu, luc, nhac, ds.length ? JSON.stringify(ds) : null, blId, r.sua_luc).changes) throw conflict(DOI);
+  };
+  if (body.hoanTac === true) {
+    const cuoi = ban.pop();
+    if (!cuoi) throw conflict('Không còn bản cũ để hoàn tác.');
+    ghi(cuoi.chu, ban.at(-1)?.luc ?? cuoi.truoc ?? null, r.nhac, ban);
+    return { ...raDong(p, motDong(blId), tepBl(blId), camXucCua(p, [blId]).get(blId)), daThem: [] };
+  }
   const noiDung = docChu(body.noiDung);
   const loai = docLoaiBinhLuan(r.loai);
   const cu = JSON.parse(r.nhac ?? '[]') as number[];
   const k = kiemNhac(loai, r.ref_id, v, docNhac(body.nhac, p).filter((u) => !cu.includes(u)));
   if (noiDung === r.noi_dung && !k.ids.length) return { ...raDong(p, motDong(blId), tepBl(blId), camXucCua(p, [blId]).get(blId)), daThem: [] };
   return tx(() => {
-    db().prepare('UPDATE viec_binh_luan SET noi_dung = ?, sua_luc = ?, nhac = ? WHERE id = ?')
-      .run(noiDung, noiDung !== r.noi_dung ? nowIso() : r.sua_luc ?? null, cu.length || k.ids.length ? JSON.stringify([...cu, ...k.ids]) : null, blId);
+    const doi = noiDung !== r.noi_dung, luc = doi ? nowIso() : r.sua_luc;
+    ghi(noiDung, luc, cu.length || k.ids.length ? JSON.stringify([...cu, ...k.ids]) : null,
+      doi ? [...ban, { chu: r.noi_dung, luc, ...(!ban.length && r.sua_luc && { truoc: r.sua_luc }) }] : ban);
     if (k.ids.length && loai === 'sos') v.them();   // SOS: tên việc chính nạp khi gọi `them()`
     const tieuDe = v.tieuDe || (loai === 'van_hanh' ? (db().prepare('SELECT title FROM tasks WHERE id = ?').get(r.ref_id) as { title: string } | undefined)?.title ?? '' : '');
     const daThem = apNhac(p, loai, r.ref_id, v, blId, k, noiDung, tieuDe, duongBl(loai, r.ref_id, v, blId));
     return { ...raDong(p, motDong(blId), tepBl(blId), camXucCua(p, [blId]).get(blId)), daThem };
   });
+}
+
+/** N635: các bản cũ của một bình luận (cũ trước) + chữ đang hiện — cùng cổng đọc bình luận; đã xoá → 404. */
+export function banCuBinhLuan(p: Principal, blId: number): { hien: string; ban: { chu: string; luc: string }[] } {
+  const r = db().prepare('SELECT loai, ref_id, noi_dung, ban_cu FROM viec_binh_luan WHERE id = ? AND xoa_luc IS NULL').get(blId) as any;
+  if (!r) throw notFound('Không thấy bình luận.');
+  congBinhLuan(p, docLoaiBinhLuan(r.loai), r.ref_id);
+  return { hien: r.noi_dung, ban: docBanCu(r.ban_cu).map(({ chu, luc }) => ({ chu, luc })) };
 }
 
 /** Xoá mềm (`xoa = true`) / khôi phục (Hoàn tác). Lặp lại không lỗi. */

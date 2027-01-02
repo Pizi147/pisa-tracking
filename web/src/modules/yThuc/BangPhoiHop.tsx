@@ -1,4 +1,5 @@
 import { MuiTenMo } from '../../ui/HangNhom.tsx';
+import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, invalidate } from '../../lib/api.ts';
@@ -216,7 +217,7 @@ function DongPhoiHop({ d, tvv, noi, vua, onVua, onChanged, gop = false }: {
                 <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-ok">✓ {a.performedOn ? ngayHien(a.performedOn) : ''}{vua && !tvv ? ` · ${t('Bạn')}` : ''}</span>
                 {ngoiLam && <span className="text-[13px] text-dim">{ngoiLam}</span>}
                 {/* Rà 25/11 (việc 6): ghi chú ≤ 500 — 2 dòng, mở đủ theo "Xem đủ" của dòng; Meeting CX (ô kết quả hiện phần TVV, không hiện ghi chú này) có nút riêng. */}
-                {tvv && a.note && <span className={`${du ? '' : 'line-clamp-2'} text-[13px] text-dim`}><ChuNhe chu={a.note} /></span>}
+                {tvv && a.note && <ChuKep chu={a.note} id={a.id} cot="note" du={du} cl="text-[13px] text-dim" />}
                 {tvv && a.note && a.note.length > 90 && laMeetingCx(a.kind) && a.tvv && (
                   <button type="button" className="link appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold" aria-expanded={du} onClick={() => setDu((x) => !x)}>{du ? t('Thu gọn') : t('Xem đủ')}</button>
                 )}
@@ -274,12 +275,18 @@ function KhayEm({ a, attemptId, onChanged }: { a: CoordAction; attemptId: number
   );
 }
 
+/** Ghi chú hai dòng của bảng, nút Dịch đứng ngoài phần kẹp. */
+function ChuKep({ chu, id, cot, du, cl }: { chu: string; id: number; cot: 'note' | 'tvv'; du: boolean; cl: string }) {
+  const d = useDichGop([{ chu, nguon: { bang: 'sos_coordination_actions', id, cot } }]);
+  return <><div className={`${du ? '' : 'line-clamp-2'} ${cl}`}><ChuNhe chu={d.chu(0)} /></div><NutDichGop d={d} /></>;
+}
+
 /** Ô ③: Nội dung GVCN ghi (2 dòng + Xem đủ); Meeting CX: TVV báo gì — chờ / chưa liên hệ được / đã báo; người có quyền thấy nút Ghi kết quả. */
 function OKetQua({ a, tvv, du, onDu, onGhi }: { a: CoordAction; tvv: boolean; du: boolean; onDu: () => void; onGhi: () => void }) {
   const v = a.tvv;
-  const chu = (s: string | null) => s ? (
+  const chu = (s: string | null, cot: 'note' | 'tvv' = 'note') => s ? (
     <>
-      <div className={`m-0 text-sm leading-normal text-[color:var(--text)] ${du ? '' : 'line-clamp-2'}`}><ChuNhe chu={s} /></div>
+      <ChuKep chu={s} id={a.id} cot={cot} du={du} cl="m-0 text-sm leading-normal text-[color:var(--text)]" />
       {s.length > 90 && <button type="button" className="link mt-1 appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold" aria-expanded={du} onClick={onDu}>{du ? t('Thu gọn') : t('Xem đủ')}</button>}
     </>
   ) : null;
@@ -292,7 +299,7 @@ function OKetQua({ a, tvv, du, onDu, onGhi }: { a: CoordAction; tvv: boolean; du
           : v.lan ? <Nhan tone="soon">{t('Chưa liên hệ được · lần {n}', { n: v.soLan })}</Nhan>
           : <Nhan tone="doing">{v.ganTvv ? t('Chưa có TVV') : v.coTheGhi ? t('Chờ bạn báo PH') : v.tvv ? t('Chờ {ten}', { ten }) : t('Chưa có TVV')}</Nhan>}
         {v.trangThai === 'mo' && <HanEm han={v.han} gio={v.gio} />}
-        {chu(v.lan?.ghiChu ?? null)}
+        {chu(v.lan?.ghiChu ?? null, 'tvv')}
         {v.coTheGhi && v.trangThai === 'mo' && <button type="button" className="btn btn-primary btn-sm mt-1 min-h-[44px] sm:min-h-[30px]" onClick={onGhi}>{v.ganTvv ? t('Gán TVV') : t('Ghi kết quả')}</button>}
         {v.coTheGhi && v.trangThai === 'xong' && <button type="button" className="link appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold" onClick={onGhi}>{t('Sửa')}</button>}
       </span>

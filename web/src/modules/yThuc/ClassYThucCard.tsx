@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
+import { ChuDich } from '../../ui/ChuDich.tsx';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { api } from '../../lib/api.ts';
@@ -354,7 +355,7 @@ export function ClassYThucCard({ classId, phan, thuong = false }: { classId: num
     if (x.trangThai === 'rut') return <span className="text-dim">{t('Đã rút')}</span>;
     if (x.trangThai === 'bo') return <>{traLoi}<span className="text-dim">{t('TVV bỏ việc')}</span></>;
     if (l) return <>{traLoi}<span className="text-sm font-semibold text-ok">✓ {l.ketQua === 'da_bao' ? t('Đã báo PH · {ngay}', { ngay: ngayNgan(l.ngay) }) : t('Chưa liên hệ được · {ngay}', { ngay: ngayNgan(l.ngay) })}</span>
-      {l.noiDung && <span className="whitespace-pre-line break-words text-[color:var(--text)]">{l.noiDung}</span>}</>;
+      {l.noiDung && <span className="whitespace-pre-line break-words text-[color:var(--text)]"><ChuDich chu={l.noiDung} nguon={{ bang: 'viec_bao_ph_lan', id: x.baoPh!.id, cot: 'ghi_chu' }} /></span>}</>;
     if (x.traLoi) return <><span className="text-sm font-semibold text-ok">✓ {t('Đã trả lời · {ngay}', { ngay: ngayNgan(x.traLoiLuc) })}</span>
       <span className="whitespace-pre-line break-words text-dim">{x.traLoi}</span></>;
     return <span className="text-dim">{t('Xong')}</span>;

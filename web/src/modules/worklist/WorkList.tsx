@@ -8,6 +8,7 @@ export type WorkItem = {
   key: string; group: string; urgency: 'overdue' | 'today' | 'normal';
   /** N623: câu Mô tả tự điền của việc không có dòng riêng (máy chủ). */ moTaMay?: string;
   studentId: number | null; studentName: string;
+  /** N167: tên người dùng đặt lại. */ tenRieng?: string;
   classId: number | null; classCode: string | null;
   /** MH4: khung của lớp; `null` = việc không gắn lớp (hiện ở mọi khung). */
   khung?: 'ft' | 'thuong' | null;

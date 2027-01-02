@@ -138,7 +138,7 @@ export async function runPrDichLanTests(t: any) {
       const fs = await import('node:fs');
       const { cauHinhDich }: any = await import('../moiTruong.ts');
       const PH = 'progress report that the parents will read';
-      const khoa = (den: string, che: string, ph = '') => crypto.createHash('sha256').update(`p3\n${cauHinhDich().model}\n${den}\n${che}${ph}`).digest('hex');
+      const khoa = (den: string, che: string, ph = '') => crypto.createHash('sha256').update(`p4\n${cauHinhDich().model}\n${den}\n${che}${ph}`).digest('hex');
       const coKhoa = (k: string) => !!conn.prepare('SELECT 1 FROM ban_dich WHERE khoa = ?').get(k);
       const o = conn.prepare("SELECT attempt_id AS id, skill, comment FROM assessment_scores ORDER BY attempt_id, skill LIMIT 1").get() as any;
       /* Dòng Báo cáo PH tạm (seed không có): lớp + HV có thật, xoá ở finally. */
@@ -151,7 +151,7 @@ export async function runPrDichLanTests(t: any) {
         datMoTa(goc);
         traVe = () => traChu('Em hãy thử nói chậm lại một chút và chú ý chia đúng thì của động từ.');
 
-        await checkAsync('PR67-1 · nguồn thường (sos_cases, assessment_scores) đích vi: KHÔNG giọng PH, khoá nhớ y như trước (p3, không dấu ph)', async () => {
+        await checkAsync('PR67-1 · nguồn thường (sos_cases, assessment_scores) đích vi: KHÔNG giọng PH, khoá nhớ y như trước (p4, không dấu ph)', async () => {
           conn.exec('DELETE FROM ban_dich;'); gui.length = 0;
           await svc.dich(P.admin, yc);
           const r = await svc.dich(P.admin, { bang: 'assessment_scores', id: o.id, cot: 'comment', den: 'vi', kyNang: o.skill });

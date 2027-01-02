@@ -1,4 +1,5 @@
 import { MuiChev } from '../../ui/HangNhom.tsx';
+import { ChuDich } from '../../ui/ChuDich.tsx';
 import { useContext, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { buocNgan, mucHan, ngayNgan, type BadgeTab } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
@@ -35,8 +36,8 @@ export const DaThuHoi = ({ onMo, khoiPhuc }: { onMo: () => void; khoiPhuc?: Reac
 export const KEP = <svg aria-hidden viewBox="0 0 16 16" className="h-[13px] w-[13px] shrink-0 fill-none stroke-current text-dim" strokeWidth={1.5}><path d="M10.5 4.5l-5 5a1.6 1.6 0 0 0 2.3 2.3l5.4-5.4a3 3 0 0 0-4.3-4.3L3.4 7.6a4.3 4.3 0 0 0 6.1 6.1l4-4" /></svg>;
 
 /** N298: kết quả Meeting CX / GĐCN của lần, ngay dưới bậc ở dòng Lịch sử. */
-export const KetQuaHopDong = ({ kq }: { kq: { ngay: string | null; noiDung: string; nguoi: string | null } }) => (
-  <span className="basis-full text-[13px] text-dim" title={kq.nguoi ?? undefined}>{[t('Đã meeting'), kq.ngay ? ngayNgan(kq.ngay) : null].filter(Boolean).join(' ')}{kq.noiDung && `: ${kq.noiDung}`}</span>
+export const KetQuaHopDong = ({ kq, lan }: { /** Id lần xử lý (nút Dịch). */ lan: number; kq: { ngay: string | null; noiDung: string; nguoi: string | null } }) => (
+  <span className="basis-full text-[13px] text-dim" title={kq.nguoi ?? undefined}>{[t('Đã meeting'), kq.ngay ? ngayNgan(kq.ngay) : null].filter(Boolean).join(' ')}{kq.noiDung && <>: <ChuDich chu={kq.noiDung} nguon={{ bang: 'discipline_measures', id: lan, cot: 'hop' }} /></>}</span>
 );
 /** N298: "Khôi phục" ngay ở dòng lần đã thu hồi. */
 export const NutKhoiPhucLan = ({ nhan, busy, onClick }: { nhan: string; busy: boolean; onClick: () => void }) => (

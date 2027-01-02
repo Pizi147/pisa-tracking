@@ -11072,8 +11072,12 @@ await bocTep('prDot90b', await import('./prDot90b.tests.ts')).runPrDot90bTests({
 await bocTep('prDot92', await import('./prDot92.tests.ts')).runPrDot92Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 94: Học Tutor và Kèm 1-1 với GV là hai phương án (N633, N634). */
 await bocTep('prDot94', await import('./prDot94.tests.ts')).runPrDot94Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 96: người giao, lãnh đạo, người khởi đầu luôn sửa được (N637). */
+await bocTep('prDot96', await import('./prDot96.tests.ts')).runPrDot96Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 97: Nhân bản việc giao tay (N639). */
 await bocTep('prDot97', await import('./prDot97.tests.ts')).runPrDot97Tests({ check, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 93: Dịch mọi chữ của việc, sửa bình luận giữ bản cũ (N632, N635). */
+await bocTep('prDot93', await import('./prDot93.tests.ts')).runPrDot93Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 99: Lịch sử vi phạm của lớp theo từng HV (N641). */
 await bocTep('prDot99', await import('./prDot99.tests.ts')).runPrDot99Tests({ checkAsync, assert } as any);
 /* Đợt 95: khung việc SOS (N636). */
