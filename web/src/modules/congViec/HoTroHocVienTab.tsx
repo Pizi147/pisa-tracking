@@ -1297,13 +1297,14 @@ export function HoTroHocVienTab() {
             {xemMotGv && tenGvChon ? <><span className="cv-ten-dai">{t('Công việc của {ten}', { ten: tenGvChon })}</span><span className="cv-ten-ngan">{tenGvChon}</span></> : t('Công việc')}</h1>
           {tenDoi && xemMotGv && <NutBoXem lop="h-7 w-7" nhan={t('Bỏ xem {ten}', { ten: tenGvChon ?? '' })} onBo={() => chonNguoi(null)} />}
           {/* L15 (mockup v35 a5): trợ giúp đầu trang — "?" ngay sau tiêu đề (thay ⓘ sau số đếm). */}
-          {!data?.scopeEmpty && <NutLuat key={tab === 'viec-lap' ? 'lap' : 'ds'} hoi label={t('Đọc danh sách')}>{tab === 'viec-lap' ? <dl className="kl-giup">{GIUP_LAP.map(([a, b]) => <Fragment key={a}><dt>{a}</dt><dd>{b}</dd></Fragment>)}</dl> : <>
+          {!data?.scopeEmpty && tab === 'viec-lap' && <NutLuat hoi label={t('Việc lặp')}><dl className="kl-giup">{GIUP_LAP.map(([a, b]) => <Fragment key={a}><dt>{a}</dt><dd>{b}</dd></Fragment>)}</dl></NutLuat>}
+          {!data?.scopeEmpty && tab !== 'viec-lap' && <NutLuat hoi label={t('Đọc danh sách')}>
             {/* Chủ SP 09/12: hộp "?" chỉ 3 nhãn — bỏ mọi dòng luật bên dưới ở mọi tab. */}
             <ul className="m-0 list-none space-y-1.5 p-0">
               <li><b className="cv-nhan-khan">{t('Khẩn')}</b> {t('việc khẩn cấp')}</li>
               <li><span className="rounded px-1 font-semibold text-ok" style={{ background: 'rgb(var(--ok-bg-rgb))' }}>✓</span> {t('nền xanh: đã xong')}</li>
               <li><i className="cv-dau-nhap" aria-hidden /> {t('vòng vàng nét đứt: có nháp')}</li>
-            </ul></>}
+            </ul>
           </NutLuat>}
           {elCn}
           {data && !data.scopeEmpty && !coPanel && (elDemLap || elDem)}

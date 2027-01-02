@@ -164,7 +164,7 @@ function DaiLap({ k, onDung }: { k: ChiTietKhung; onDung?: (dung: boolean) => vo
       <span className="kl-tt"><IconLap dung={!!k.dung} />{k.dung ? t('Tạm dừng') : t('Đang lặp')}</span>
       <span className="kl-toi">{k.dung ? [t('từ {ngay}', { ngay: ngay(ngayTheoGioVN(k.dung.luc)) }), k.dung.boi ?? t('Hệ thống')].join(' · ')
         : <>{k.lanCuoi ? t('Lần tới') : t('Lần đầu')} <b className="tabular-nums">{k.lanToi ? thuNgayGio(k.lanToi) : '–'}</b>{onDung && k.lanCuoi && ` · ${t('sửa là áp dụng từ lần này')}`}</>}</span>
-      {onDung && <button type="button" className={`btn ${k.dung ? 'btn-primary' : ''}`} onClick={() => onDung(!k.dung)}>{k.dung ? t('Tiếp tục') : t('Tạm dừng')}</button>}
+      {onDung && <button type="button" className={k.dung ? 'btn btn-primary' : 'btn'} onClick={() => onDung(!k.dung)}>{k.dung ? t('Tiếp tục') : t('Tạm dừng')}</button>}
     </div>
   );
 }

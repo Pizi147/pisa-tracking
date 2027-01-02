@@ -406,6 +406,8 @@ export async function runPrDot98Tests(t: any) {
       bang([link.s, (await goi(ca, 'POST', '/attachments/link', { ownerType: 'khung_viec', ownerId: ct.b.viec[0].id, url: 'https://example.com/b', displayName: 'B' })).s], [200, 403], 'tệp của khung');
       bang((await goi(cg, 'GET', u)).b.viec[0].tep.map((x: any) => x.displayName), ['Lịch'], 'đọc lại tệp');
       const x = await goi(cg, 'DELETE', u); assert(x.s === 200 && x.b.thungRacId, `xoá ${x.s}`);
+      const loai = 'loai=hoc_vien,viec', rac = async (u: any) => [(await goi(u, 'GET', `/thung-rac?${loai}`)).b.some((m: any) => m.id === x.b.thungRacId && m.khoiPhucDuoc), (await goi(u, 'GET', `/thung-rac/dem?${loai}`)).b.n];
+      bang([await rac(cg), (await rac(ca))[0]], [[true, 1], false], 'Lưu trữ › Đã xoá: người giao thấy việc lặp đã xoá, người nhận không');
     } finally { await new Promise((r) => may.close(r)); xoaNho(); }
   });
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { Card, Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
@@ -23,6 +23,9 @@ export function MucViecLap({ chon, onMo, onTao, onDem }: { chon: number | null; 
   const [tim, setTim] = useState(''), [gap, setGap] = useState<Record<string, boolean>>({});
   const ds = data?.rows ?? [], dang = ds.filter((x) => !x.dung), dung = ds.filter((x) => x.dung).sort((a, b) => (b.dungLuc ?? '').localeCompare(a.dungLuc ?? ''));
   useEffect(() => { onDem(data ? { dang: dang.length, dung: dung.length } : null); }, [data]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* Mở khung phải thì mọi dòng cao lên: danh sách dài, dòng vừa bấm trôi khỏi màn. */
+  const goc = useRef<HTMLDivElement>(null), coDs = !!data;
+  useEffect(() => { goc.current?.querySelector('.dang-chon')?.scrollIntoView({ block: 'nearest' }); }, [chon, coDs]);
   const goi = async (b: object) => { const r = await api.post<Ds>('/viec-lap/dung', b); setData(r, true); invalidate('/viec-lap/'); return r; };
   const luotCuoi = (rows: readonly DongLap[]) => rows.map((x) => x.dungLuot).filter((x): x is string => !!x).sort().pop() ?? null;
   const luot = luotCuoi(dung), cungLuot = dung.filter((x) => luot && x.dungLuot === luot);
@@ -39,7 +42,7 @@ export function MucViecLap({ chon, onMo, onTao, onDem }: { chon: number | null; 
   const q = boDauPc(tim), khop = (x: DongLap) => !q || boDauPc([x.title, x.nguoi, chuLich(x.lich), x.lop].filter(Boolean).join(' ')).includes(q);
   const nhom = [{ k: 'dang', nhan: t('Đang lặp'), ds: dang.filter(khop) }, { k: 'dung', nhan: t('Tạm dừng'), ds: dung.filter(khop) }].filter((x) => x.ds.length);
   return (
-    <div className="space-y-3">
+    <div ref={goc} className="space-y-3">
       <div className="flex items-center gap-2">
         <label className="cv-tim relative min-w-[200px] grow-0 basis-[300px]">
           <svg aria-hidden viewBox="0 0 16 16" className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 fill-none stroke-current text-dim" strokeWidth={1.6} strokeLinecap="round"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg>
@@ -57,15 +60,14 @@ export function MucViecLap({ chon, onMo, onTao, onDem }: { chon: number | null; 
           {nhom.map((n) => (
             <section key={n.k} className="card cvA-sub overflow-clip p-0" aria-label={n.nhan}>
               <DaiNhom nhan={n.nhan} so={n.ds.length} mo={!gap[n.k]} onMo={() => setGap((g) => ({ ...g, [n.k]: !g[n.k] }))} dieuKhien={gap[n.k] ? undefined : `lap-${n.k}`} />
-              {!gap[n.k] && <ul id={`lap-${n.k}`} className="cvA-sub">{n.ds.map((x) => (
+              {!gap[n.k] && <ul id={`lap-${n.k}`} className="cvA-sub">{n.ds.map((x) => { const nghi = x.coNghi && (x.nghi ? t('đã nghỉ') : t('việc con có người nghỉ')); return (
                 <li key={x.id} className="cvA-sub"><div onClick={() => onMo(x.id)} className={`cvA-v ${x.id === chon ? 'dang-chon' : ''}`}>
                   <span className="cvA-lop">{x.lop}</span>
                   <span className="cvA-ai"><button type="button" className="cvA-ten" title={x.title} aria-current={x.id === chon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); onMo(x.id); }}><span>{x.title}</span></button>{x.khan && <DauKhan />}</span>
                   <span className="cvA-ct" title={`${chuLich(x.lich)} ${x.lich.gio}`}><span className="cv-kt"><span className="cv-ten-viec">{chuLich(x.lich)}</span> <span className="tabular-nums">{x.lich.gio}</span></span></span>
-                  <span className="cvA-pt" title={x.nguoi ?? undefined}>{x.coNghi && <><span className="kl-nghi">{x.nghi ? t('đã nghỉ') : t('việc con có người nghỉ')}</span> </>}<TenGon ten={x.nguoi ?? ''} /></span>
+                  <span className="cvA-pt" title={[x.nguoi, nghi].filter(Boolean).join(' · ') || undefined}>{nghi && <><span className="kl-nghi">{nghi}</span> </>}<TenGon ten={x.nguoi ?? ''} /></span>
                   <span className="cvA-hn"><span className={x.dung ? 'font-normal text-dim' : undefined}>{x.dung ? t('dừng {ngay}', { ngay: ngay(ngayTheoGioVN(x.dungLuc)) }) : x.lanToi && thuNgay(x.lanToi)}</span></span>
-                </div></li>
-              ))}</ul>}
+                </div></li>); })}</ul>}
             </section>
           ))}
         </div></div>

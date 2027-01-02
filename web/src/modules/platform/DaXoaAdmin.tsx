@@ -59,7 +59,7 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
     setDang(m.id);
     try {
       const kq = await api.post<{ ghiChu?: string; maMoi?: string; caseMo?: boolean }>(`/thung-rac/${m.id}/khoi-phuc`);
-      for (const k of ['/thung-rac', '/cases', '/students', '/hoc-vien-lop', '/lenh-chuyen', '/my-work', '/tong-quan', '/yeu-cau', '/violations', '/measures', '/classes', '/y-thuc', '/attachments']) invalidate(k);
+      for (const k of ['/thung-rac', '/cases', '/students', '/hoc-vien-lop', '/lenh-chuyen', '/my-work', '/tong-quan', '/yeu-cau', '/violations', '/measures', '/classes', '/y-thuc', '/attachments', '/viec-lap']) invalidate(k);
       reload(); onDoi?.();
       /* N125 ②: lần xử lý khôi phục — vi phạm đã rút không tự về (máy chủ trả câu nhắc). */
       toast.push('ok', kq?.caseMo ? chuKhoiPhucCaseMo() : kq?.ghiChu ? t('Đã khôi phục · lần xử lý về "Đã huỷ" — không tính bậc; muốn tính thì ghi lại vi phạm.')
@@ -104,7 +104,7 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
   if (loai) {
     /* GD-16 (mockup ⑩ L4): tab thứ ba của Lưu trữ — đầu danh sách "n học viên · ⓘ" (câu 30 ngày vào ⓘ), dải chi nhánh như hai tab kia; rỗng vẫn có câu. */
     const tim = loc.trim().toLowerCase();
-    const hang = (data ?? []).filter((m) => m.loai === loai && (!tim || m.nhan.toLowerCase().includes(tim)) && (!branchId || m.chiNhanh?.id === branchId));
+    const hang = (data ?? []).filter((m) => (m.loai === loai || (loai === 'viec' && m.loai === 'khung_lap')) && (!tim || m.nhan.toLowerCase().includes(tim)) && (!branchId || m.chiNhanh?.id === branchId));
     if (error) return <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
     if (!data) return <Skeleton rows={4} />;
     const nhom = theoChiNhanh(hang, (m) => m.chiNhanh ?? null);
