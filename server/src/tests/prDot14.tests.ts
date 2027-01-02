@@ -339,10 +339,11 @@ export async function runPrDot14Tests(t: YThucTestKit) {
   check('D14-5e · chủ SP 24/12 "Thêm chuông", N629: mỗi người thả một tin cho người viết, mở đúng bình luận; cùng người thả thêm loại khác không báo lại; bỏ hết mà chưa đọc thì gỡ, đã đọc thì giữ; bật tắt lại không làm tin đã đọc sáng', () => thu(() => {
     const { id } = viecPh(), b = vietBl(P.coreTeacher, id), gv = P.coreTeacher.userId;
     const tin = () => tat("SELECT user_id, title, body, duong, read_at FROM notifications WHERE dedup_key GLOB ? || ':*' ORDER BY id", `bl:cx:${b}`) as any[];
-    const cua = (p: any) => tin().filter((x) => String(x.title).startsWith(`${p.fullName} đã thả cảm xúc`));
+    const cua = (p: any) => tin().filter((x) => String(x.title).startsWith(`${p.fullName} đã thả `));
     const docMoi = () => conn.prepare("UPDATE notifications SET read_at = '2026-12-01' WHERE dedup_key GLOB ? || ':*'").run(`bl:cx:${b}`);
     tha(P.mbManager, b, 'thich');
     assert(tin().length === 1 && cua(P.mbManager)[0]?.user_id === gv, `một người: ${JSON.stringify(tin())}`);
+    assert(tin()[0].title.startsWith(`${P.mbManager.fullName} đã thả ❤️ · `), `nói thả gì (N631): ${tin()[0].title}`);
     assert(tin()[0].body === 'PH nghe máy sau 20:00' && new RegExp(`^/cong-viec\\?(viec|theo-doi)=.+&bl=${b}$`).test(tin()[0].duong), `mở đúng bình luận: ${JSON.stringify(tin())}`);
     docMoi(); tha(P.mbManager, b, 'vui');
     assert(tin().length === 1 && tin()[0].read_at === '2026-12-01', 'cùng người thả thêm loại khác: không báo lại');
@@ -356,7 +357,7 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     assert(tin().length === 1, 'bỏ, đã đọc: giữ làm lịch sử');
     tha(P.mbManager, b, 'thich'); tha(P.mbManager, b, 'vui');
     assert(tin().length === 1 && tin()[0].read_at === '2026-12-01', `đã đọc, bật tắt lại: không sáng, không thêm tin: ${JSON.stringify(tin())}`);
-    const t1 = dm.truongTin({ kind: 'giao_viec', title: 'Cô Lan và 2 người khác đã thả cảm xúc · Trao đổi với PH · HV A', ten_hv: 'HV A' }), t2 = dm.truongTin({ kind: 'giao_viec', title: 'Cô Lan đã thả cảm xúc · Bàn giao' });
+    const t1 = dm.truongTin({ kind: 'giao_viec', title: 'Cô Lan và 2 người khác đã thả cảm xúc · Trao đổi với PH · HV A', ten_hv: 'HV A' }), t2 = dm.truongTin({ kind: 'giao_viec', title: 'Cô Lan đã thả ❤️ · Bàn giao' });
     assert(t1.loai === 'Thả cảm xúc' && t1.ai === 'Cô Lan và 2 người khác' && t1.viec === 'Trao đổi với PH' && t1.hv === 'HV A' && t2.ai === 'Cô Lan' && t2.viec === 'Bàn giao', `chuông tách trường: ${JSON.stringify([t1, t2])}`);
   }));
 

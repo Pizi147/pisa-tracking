@@ -37,7 +37,7 @@ import { VAI_THEO_DOI_BAO_PH, theoDoiCxMeeting } from '../worklist/giaoViec.ts';
 import { dongBoNguyenNhanMt, ganMoTaTuO } from './nguyenNhanO.ts';
 import { choChon, chinhKyNangCho, datCho } from './chonKyNang.ts';
 import { tenBaiLop } from '../normal/regular.ts';
-import { boMonDaBo, soThuTuLuot, tenCaseThuong, tenMonNgan } from '../../../shared/domain/index.ts';
+import { KIND_CHON_BUOC, boMonDaBo, hanPhoiHop, soThuTuLuot, tenCaseThuong, tenMonNgan } from '../../../shared/domain/index.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 
 /**
@@ -1044,11 +1044,12 @@ function notifyTeachers(attempt: any, level: SosLevel) {
   if (!attempt.class_id) return;
   const teachers = gvcnCuaLop(attempt.class_id);
   const student = tenHvCua(attempt.student_id);
+  const chon = teachers.length ? db().prepare(`SELECT created_at, han_chon FROM sos_coordination_actions WHERE attempt_id = ? AND kind = '${KIND_CHON_BUOC}' AND status = 'pending'`).get(attempt.id) as any : undefined;   // N631: hạn của việc Chọn bước
   for (const t of teachers) {
     notify({ nhom: 'viec',
       userId: t.user_id, kind: 'sos', title: `${SOS_LABEL[level]} · ${student.full_name}`,
       body: `MT${attempt.attempt_no}`,   // OV-13f: không hiện mã HV
-      entityType: 'assessment_attempt', entityId: attempt.id, dedupKey: `sos:${attempt.id}:${level}`,
+      entityType: 'assessment_attempt', entityId: attempt.id, dedupKey: `sos:${attempt.id}:${level}`, han: chon ? hanPhoiHop(KIND_CHON_BUOC, chon.created_at, chon.han_chon) : null,
     });
   }
 }

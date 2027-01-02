@@ -141,7 +141,7 @@ export async function runPrDot42a1Tests(t: any) {
     bang(xongHet(), [], 'còn Case mà hiện hộp Để mở');
     bang([tin(TVV), tin(GVCN.userId)], [[`Phối hợp xong · ${ten}`], [`Phối hợp xong · ${ten}`]], 'tin khi còn Case');
     const n = one('SELECT * FROM notifications WHERE user_id = ? AND dedup_key LIKE ?', TVV, `gv:sos:${MT1}:xong:%`);
-    bang([n.loai, d.cauDong(d.gopTin([{ ...n, ten_hv: ten.slice(6), student_id: sid }], true)[0], TODAY, '08:00').dau.map((x: any) => x.chu).join('')], ['xong', 'Phối hợp SOS đã xong'], 'câu ở chuông');
+    bang([n.loai, d.cauDong(d.dongTinChuong([{ ...n, ten_hv: ten.slice(6), student_id: sid }])[0], TODAY, '08:00').dau.map((x: any) => x.chu).join('')], ['xong', `Phối hợp SOS của ${d.tenGon(ten.slice(6))} đã xong`], 'câu ở chuông');
     /* Hoàn tác ngay trên thông báo bước cuối: việc chính về mở, tin gỡ (dù không hỏi "Để mở"). */
     chay('SAVEPOINT ht');
     goi(HEAD, () => { chay(`UPDATE sos_coordination_actions SET status = 'pending', performed_on = NULL WHERE id = ?`, cuoi.id); tuXong.hoanTacTuXong(HEAD.userId); }, nk);

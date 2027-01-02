@@ -22,7 +22,7 @@ export async function runPrDot49bTests(t: YThucTestKit) {
   const yc: any = await import('../duyet/yeuCau.ts');
   const { thongBaoCua } = await import('../platform/thongBao.ts') as any;
   const dm: any = await import('../../../shared/domain/index.ts');
-  const { cauDong, gopTin } = await import('../../../shared/domain/cauTin.ts') as any;
+  const { cauDong, dongTinChuong } = await import('../../../shared/domain/cauTin.ts') as any;
   const { dichMau } = await import('../../../shared/i18n/index.ts');
   const { EN } = await import('../../../shared/i18n/en.ts');
   const mywork: any = await import('../worklist/mywork.ts');
@@ -97,14 +97,14 @@ export async function runPrDot49bTests(t: YThucTestKit) {
     for (const l of (dm.LOAI_YEU_CAU as string[]).filter((x) => dm.LOAI_YC_META[x].kieuNut === 'nhac')) taoThe(l, e, { nguoiXin: null });
     assert(mocTin() === m, `${mocTin() - m} tin`);
   });
-  check('D49b-5 · chữ: tên loại viết thường, giữ "PA", "SOS", "HV"; web hiện "… chờ duyệt" + việc · HV, viết hoa đầu câu (Đợt 61)', () => {
+  check('D49b-5 · chữ: tên loại viết thường, giữ "PA", "SOS", "HV"; web hiện câu có việc và HV, viết hoa đầu việc (Đợt 61, 92)', () => {
     const e = emMoi(), chu = (l: string, duLieu: unknown = {}) => { const id = taoThe(l, e, { duLieu })!; const x = tinThe(id)[0].title; conn.prepare("UPDATE yeu_cau_duyet SET trang_thai = 'duyet' WHERE id = ?").run(id); return x; };
     bang(chu('de_xuat_pa'), `Việc mới · Duyệt đề xuất PA · ${e.ten}`, 'đề xuất PA');
     bang(chu('giu_pa_gv'), `Việc mới · Duyệt PA khác quy chế · ${e.ten}`, 'giữ PA');
     bang(chu('y_thuc', { kind: 'other', customName: 'Meeting riêng' }), `Việc mới · Duyệt xử lý vi phạm · Meeting riêng · ${e.ten}`, 'xử lý vi phạm');
     const id = guiSua(gvcn, e.sid);
-    const c = cauDong(gopTin(thongBaoCua(head.userId).filter((n: any) => n.dedup_key === `duyet-yt:${id}`), true)[0], TODAY, '10:00');
-    assert(/^(.+ chờ|Chờ bạn) duyệt$/.test(c.dau.map((x: any) => x.chu).join('')) && c.viec === `Đề xuất sửa · ${e.ten}`, `${JSON.stringify(c.dau)} · ${c.viec}`);
+    const c = cauDong(dongTinChuong(thongBaoCua(head.userId).filter((n: any) => n.dedup_key === `duyet-yt:${id}`))[0], TODAY, '10:00');
+    const cau = c.dau.map((x: any) => x.chu).join(''); assert(/^(?:.+ xin duyệt|Chờ bạn duyệt) Đề xuất sửa của /.test(cau) && cau.endsWith(dm.tenGon(e.ten)), cau);
   });
   check('D49b-5 · bản Anh: tên loại ở dòng việc dịch hết', () => {
     for (const loai of LOAI) {
@@ -125,6 +125,7 @@ export async function runPrDot49bTests(t: YThucTestKit) {
     const m = mocTin(); dnh.deNghiHan(gvcn, 'van_hanh', viec, { han: addDays(TODAY, 8), lyDo: 'Chờ PH trả lời' }); xoaNho();
     const moi = hang('SELECT user_id, title, dedup_key FROM notifications WHERE id > ?', m);
     assert(moi.length === 1 && moi[0].user_id === head2.userId && moi[0].dedup_key === `de-nghi-han:${cuoi().id}`, JSON.stringify(moi));
+    bang(moi[0].title, `Đề nghị hạn mới · Gọi PH lớp D49b · hạn ${dm.ngayNgan(addDays(TODAY, 3))} → ${dm.ngayNgan(addDays(TODAY, 8))}`, 'tin nói hạn cũ, hạn mới (N631)');
   });
   check('D49b-5 · GVCN thu hồi (áp ngay) → Head không có tin "chờ duyệt"', () => {
     const e = emMoi(), mid = xacNhan(e.sid, [ghi(e.sid)]), m = mocTin();

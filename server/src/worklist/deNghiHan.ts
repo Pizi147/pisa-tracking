@@ -10,7 +10,7 @@ import { demoToday } from '../demoConfig.ts';
 import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, loi } from '../util.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { taoYeuCau } from '../duyet/yeuCau.ts';
-import { docGio, gioHan, hanKemGio } from './hanGio.ts';
+import { docGio, gioHan, hanKemGio, hanTin } from './hanGio.ts';
 import { docDeNghiHan, suaHan, xemGiaoViec, type LoaiGiao } from './giaoViec.ts';
 import { chiDeNghiHanVh, docTask, editMgmtTask, laHieuLuc } from './mgmttasks.ts';
 
@@ -46,7 +46,7 @@ export function deNghiHan(p: Principal, loai: LoaiDeNghi, id: number, body: { ha
     writeAudit({ actorUserId: p.userId, action: 'request.create', entityType: 'yeu_cau_duyet', entityId: yc, entityLabel: `Đề nghị đổi hạn · ${o.tieuDe}`, after: { han: hanKemGio(han, gio), hanCu: hanKemGio(o.hanCu, o.gioCu), lyDo } });
     /* N226 (L-VT2): việc tay — chuông "Cần làm" cho người giao (người tạo việc); Head không nhận chuông (vẫn bấm được ở panel). Không người giao → chuông hộp của Head (C1). */
     if (o.nguoiGiao != null) {
-      notify({ nhom: 'viec', userId: o.nguoiGiao, kind: 'giao_viec', title: `Đề nghị hạn mới · ${o.tieuDe}`, body: lyDo, entityType: 'task', entityId: id,
+      notify({ nhom: 'viec', userId: o.nguoiGiao, kind: 'giao_viec', title: `Đề nghị hạn mới · ${o.tieuDe} · hạn ${o.hanCu ? hanTin(o.hanCu, o.gioCu) : 'trống'} → ${hanTin(han, gio)}`, body: lyDo, entityType: 'task', entityId: id,
         dedupKey: `de-nghi-han:${yc}`, duong: `/cong-viec?viec=mgmt:${id}`, han: han });
     }
   });

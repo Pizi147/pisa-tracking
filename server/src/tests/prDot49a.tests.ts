@@ -158,14 +158,14 @@ export async function runPrDot49aTests(t: YThucTestKit) {
 
   // ---------------------------------------------------------------- mục 1: câu trên chuông
   check('D49a-1 · câu trên chuông: "Vi phạm mới" (không phải "Cần xử lý vi phạm"), một HV và nhiều HV', () => {
-    const cau = (n: any) => { const c = dm.cauDong(dm.gopTin([{ id: 1, read_at: null, danh_dau: 0, created_at: `${TODAY}T02:00:00.000Z`, body: null, loai: 'xu_ly_vp', cua_ban: 1, gop: null, kind: 'discipline', dedup_key: 'vp-cn:[1]', lop: null, ten_hv: null, hv: null, han: null, ten_boi: 'Minh Quân', ...n }], true)[0], TODAY, '09:00');
-      return [c.dau.map((x: any) => x.chu).join(''), c.viec ?? '', c.duoi.map((x: any) => x.chu).join(' · ')].join(' | '); };
+    const cau = (n: any) => { const c = dm.cauDong(dm.dongTinChuong([{ id: 1, read_at: null, danh_dau: 0, created_at: `${TODAY}T02:00:00.000Z`, body: null, loai: 'xu_ly_vp', cua_ban: 1, gop: null, kind: 'discipline', dedup_key: 'vp-cn:[1]', lop: null, ten_hv: null, hv: null, han: null, ten_boi: 'Minh Quân', ...n }])[0], TODAY, '09:00');
+      return [c.dau.map((x: any) => x.chu).join(''), c.duoi.map((x: any) => x.chu).join(' · ')].join(' | '); };
     const motHv = cau({ title: 'Vi phạm mới · Trần Gia Hân · Bài tập · Minh Quân ghi', ten_hv: 'Trần Gia Hân', lop: 'FT 101', hv: [{ id: 1, ten: 'Trần Gia Hân' }] });
-    assert(motHv === 'Vi phạm mới | Bài tập · Trần Gia Hân | Minh Quân · FT 101', motHv);
+    assert(motHv === 'Minh Quân ghi vi phạm của Gia Hân | FT 101 · Bài tập', motHv);
     const nhieu = cau({ title: 'Vi phạm mới · 5 HV · FT 101', lop: 'FT 101', hv: [1, 2, 3, 4, 5].map((id) => ({ id, ten: `HV ${id}` })) });
-    assert(nhieu === 'Vi phạm mới | 5 HV | Minh Quân · FT 101', nhieu);
+    assert(nhieu === 'Minh Quân ghi vi phạm của HV 1, HV 2 và 3 HV | FT 101', nhieu);
     const can = cau({ title: 'Cần xử lý · Trần Gia Hân · 3 vi phạm trong 2 tuần · trước 29/12', ten_hv: 'Trần Gia Hân', lop: 'FT 101', hv: [{ id: 1, ten: 'Trần Gia Hân' }] });
-    assert(/^Cần xử lý vi phạm \| /.test(can), can);
+    assert(can === 'Minh Quân ghi vi phạm của Gia Hân, cần bạn xử lý | FT 101 · 3 vi phạm trong 2 tuần · hạn 29/12/26', can);
   });
 
   // ---------------------------------------------------------------- mục 2: các tin đang thiếu
@@ -209,9 +209,9 @@ export async function runPrDot49aTests(t: YThucTestKit) {
     boTinMt(); const [a, b] = emMoi(2);
     w1(gvbm, mt(a.sid)); assert(mot("SELECT 1 x FROM sos_cases WHERE student_id = ? AND status != 'done'", a.sid) && !theoKhoa(gvbm.userId, KM).length, 'tự nhập mà có tin');
     w1(P.mbManager, mt(b.sid), 8); assert(!theoKhoa(gvbm.userId, KM).length, 'đạt mà có tin');
-    const c = dm.cauDong(dm.gopTin([{ id: 1, read_at: null, danh_dau: 0, created_at: `${TODAY}T02:00:00.000Z`, body: null, loai: 'viec_moi', cua_ban: 1, gop: null, kind: 'giao_viec', dedup_key: `${KM}1`, lop: null, ten_hv: null,
-      hv: [{ id: 1, ten: 'An' }, { id: 2, ten: 'Bình' }, { id: 3, ten: 'Chi' }], entity_type: 'class', entity_id: lop, student_id: null, boi: 1, ten_boi: 'Head', title: `Việc mới · Case SOS · MT1 · 3 HV · ${LOP}` }], true)[0], TODAY, '10:00');
-    assert(c.dau[0].chu === 'Việc mới' && c.viec === 'Case SOS · MT1 · 3 HV' && c.duoi[0].chu === LOP, JSON.stringify(c));
+    const c = dm.cauDong(dm.dongTinChuong([{ id: 1, read_at: null, danh_dau: 0, created_at: `${TODAY}T02:00:00.000Z`, body: null, loai: 'viec_moi', cua_ban: 1, gop: null, kind: 'giao_viec', dedup_key: `${KM}1`, lop: null, ten_hv: null,
+      hv: [{ id: 1, ten: 'An' }, { id: 2, ten: 'Bình' }, { id: 3, ten: 'Chi' }], entity_type: 'class', entity_id: lop, student_id: null, boi: 1, ten_boi: 'Head', title: `Việc mới · Case SOS · MT1 · 3 HV · ${LOP}` }])[0], TODAY, '10:00');
+    assert(c.dau.map((x: any) => x.chu).join('') === 'Head giao bạn Case SOS của An, Bình, Chi' && c.duoi.map((x: any) => x.chu).join() === `${LOP},MT1`, JSON.stringify(c));
   });
 
   const DONG = 'bao-ph-dong:';

@@ -1,12 +1,12 @@
 /**
- * THÔNG BÁO (N397, mockup `thiet-ke/v64/chuong.html`; PR-TB3 B2 · N235): hộp dưới nút chuông = CHỈ tin liên quan tới mình, một danh sách theo giờ.
- *  · Một dòng = `gopTin` + `cauDong`: tin của bạn có ảnh người làm và việc đậm; tin để biết là một câu có số, cùng loại cùng ngày gộp một dòng.
- *  · Bấm tin = mở đúng chỗ, đã xem, đóng hộp. Bấm dòng gộp = trải từng HV tại chỗ, đã xem cả dòng. ✓ và đánh dấu hiện khi rê hoặc đi tới bằng phím.
- *  · Gọn: 6 dòng mới nhất + "+n tin cũ" · "Xem tất cả" cùng hộp, cao hết màn. Mọi số đếm dòng sau khi gộp.
+ * THÔNG BÁO (N630, mockup `thiet-ke/v82/chuong.html` ①; khung N397, N235): hộp dưới nút chuông = CHỈ tin liên quan tới mình, một danh sách theo giờ.
+ *  · Mỗi tin một dòng (N629): hàng trên là câu "ai làm gì, của HV nào" (`cauDong`), hàng dưới lớp · nội dung · hạn thẳng cột cả hộp, rồi lời nhắn.
+ *  · Bấm tin = mở đúng chỗ, đã xem, đóng hộp. Bấm tin nhiều HV = trải từng HV tại chỗ, đã xem. ✓ và đánh dấu hiện khi rê hoặc đi tới bằng phím.
+ *  · Gọn: 8 dòng mới nhất + "+n tin cũ" · "Xem tất cả" cùng hộp, cao hết màn.
  *  · `/notifications` tải khi hộp MỞ; đã xem / đánh dấu đổi tại chỗ (`docDoi`, `ddDoi`), không tải lại danh sách.
- *  · N235: 3 tab Tất cả · Đang theo dõi (số đếm từ bản Tất cả, không request thêm) · Đã đánh dấu (tải khi chọn, từng tin, không gộp).
+ *  · N235: 3 tab Tất cả · Đang theo dõi (số đếm từ bản Tất cả, không request thêm) · Đã đánh dấu (tải khi chọn).
  */
-import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSession } from '../../lib/session.tsx';
 import { useApi } from '../../lib/useApi.ts';
@@ -17,14 +17,14 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { anGoiY, batDay, daAnGoiY, useDayTin } from '../../lib/dayTin.ts';
 import {
-  NHAN_NHOM_NGAY, cauDong, duongThongBao, gioDong, gopTin, hangTrai, lopGon, moDuocThongBao, nhomNgayTin, thoiGianThongBao,
+  NHAN_NHOM_NGAY, cauDong, dongTinChuong, duongThongBao, gioDong, hangTrai, moDuocThongBao, nhomNgayTin, thoiGianThongBao,
   type BieuTuongTin, type CauTin, type DongTin, type DongViecChuong, type NhomNgayTin, type TinHien } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
 /** Phần `/my-work` Header đọc (bản của badge ở App — panel hướng dẫn đếm việc). */
 export type ViecChuong = { dong?: DongViecChuong[]; chiNhanh?: { id: number; code: string }[] };
 /** Hộp gọn: bấy nhiêu dòng. */
-const SO_DONG_GON = 6;
+const SO_DONG_GON = 8;
 /** Máy chủ nhận tối đa bấy nhiêu tin mỗi lần đánh dấu đã xem / bỏ đọc. */
 const LO_TIN = 200;
 const THU_TU_NGAY: NhomNgayTin[] = ['hom-nay', 'hom-qua', 'tuan-nay', 'truoc'];
@@ -50,31 +50,25 @@ const IC_TIN: Record<BieuTuongTin, string> = {
   tia: 'M9.2 1 3 9.2h4L6.3 15 13 6.4H8.8z', hoi: 'M5.7 6.1a2.3 2.3 0 1 1 3.5 2c-.8.5-1.2 1-1.2 1.8M8 12.4v.1',
 };
 
-/** Chữ của một dòng cho trình đọc màn hình. */
-export const chuCau = (c: CauTin) => [c.dau.map((x) => x.chu).join(''), c.viec, ...c.duoi.map((x) => x.chu), c.loiNhan && dich(c.loiNhan)].filter(Boolean).join(' · ');
+/** Chữ của một tin khi rê chuột và cho trình đọc màn hình: họ tên đủ, đủ HV. */
+export const chuCau = (d: DongTin, homNay: string, gioNay: string) => {
+  const c = cauDong(d, homNay, gioNay, true);
+  return [c.dau.map((x) => x.chu).join(''), ...c.duoi.map((x) => x.chu), c.loiNhan && dich(c.loiNhan)].filter(Boolean).join(' · ');
+};
 
-/** Dấu "·" và "—" đi theo mẩu trước; tên việc chỉ xuống dòng ở dấu này (`.tbc-viec > span`). */
-const TungMau = ({ chu }: { chu: string }) => <>{chu.split(/(?<= [·—]) /).map((x, i) => <Fragment key={i}>{i > 0 && ' '}<span>{x.replace(/ ([·—])$/, '\u00a0$1')}</span></Fragment>)}</>;
-
-/** Ruột một dòng, tối đa hai hàng (N496 ⑮): việc · HV đậm, dưới là câu · lớp · hạn · lời nhắn; không có việc thì câu đứng trên. Dài thì cắt, đủ chữ ở `title` của dòng.
- *  Ảnh người làm + dấu (máy gửi: ô tròn có dấu; để biết: biểu tượng nhỏ). Tin góc màn dùng chung; `gon` = câu + mã lớp, và việc. */
-export function ThanTin({ d, c, gon = false }: { d: DongTin; c: CauTin; gon?: boolean }) {
-  const n = d.ds[0], dau = <Ic d={IC_TIN[c.bieuTuong]} />, lop = gon ? lopGon(d, c) : null, mui = d.traiDuoc && !gon && <Ic d={IC_XUONG} className="ic tbc-xuong" />;
-  const cau = c.dau.map((x, i) => (x.dam ? <b key={i} className={d.loai === 'sos' ? 'sos' : undefined}>{x.chu}</b> : x.chu));
-  const phu: CauTin['duoi'] = gon ? (lop ? [{ chu: lop }] : []) : [...c.duoi.filter((x) => !x.han), ...(c.loiNhan ? [{ chu: dich(c.loiNhan) }] : [])];
-  const han = gon ? undefined : c.duoi.find((x) => x.han);   // hạn đứng cuối hàng dưới, không bị cắt
-  const noi = phu.map((x, i) => <Fragment key={i}>{(i > 0 || !!c.viec) && ' · '}<span className={x.mau}>{x.chu}</span></Fragment>);
-  const cat = c.viec ? c.viec.lastIndexOf(' · ') : -1;   // mẩu cuối là HV hoặc lớp: tên việc dài thì cắt ở giữa, mẩu này còn đủ
+/** Ruột một dòng, thẳng cột theo lưới của danh sách (`.tbc-luoi`): ảnh người làm + dấu (không rõ ai thì biểu tượng) | câu đủ chữ, dưới là lớp | nội dung | hạn, rồi lời nhắn tối đa hai hàng. Tin góc màn dùng chung. */
+export function ThanTin({ d, c }: { d: DongTin; c: CauTin }) {
+  const { n } = d, dau = <Ic d={IC_TIN[c.bieuTuong]} />, o = (k: string) => c.duoi.find((x) => x.o === k), lop = o('lop'), nd = o('nd'), han = o('han');
+  const cho = d.traiDuoc ? c.dau.findIndex((x) => x.mui) : -1, mui = <Ic d={IC_XUONG} className="ic tbc-xuong" />;
   return (
     <>
-      {!d.cuaBan ? <span aria-hidden className={`tbc-ico ${c.mau}`}>{dau}</span>
-        : n.ten_boi ? <span aria-hidden className="tbc-anh"><AnhNguoi id={n.boi} ten={n.ten_boi} co={28} /><em className={c.mau}>{dau}</em></span>
+      {n.ten_boi ? <span aria-hidden className="tbc-anh"><AnhNguoi id={n.boi} ten={n.ten_boi} co={28} /><em className={c.mau}>{dau}</em></span>
         : <span aria-hidden className={`tbc-anh tbc-o ${c.mau}`}>{dau}</span>}
-      <span className="tbc-than">
-        {c.viec ? <span className="tbc-viec"><span>{cat < 0 ? c.viec : c.viec.slice(0, cat)}</span>{cat >= 0 && <span>{c.viec.slice(cat)}</span>}{mui}</span>
-          : <span className={`tbc-viec tbc-cau${phu.length || han ? '' : ' hai'}`}><span>{cau}</span>{mui}</span>}
-        {(c.viec || phu.length > 0 || han) && <span className="tbc-phu"><span>{c.viec && cau}{noi}</span>{han && <span>{' · '}<span className={han.mau}>{han.chu}</span></span>}</span>}
-      </span>
+      <span className="tbc-cau">{c.dau.map((x, i) => (x.dam ? <b key={i}>{x.chu}{i === cho && <> {mui}</>}</b> : <span key={i}>{x.chu}{i === cho && <> {mui}</>}</span>))}{d.traiDuoc && cho < 0 && <> {mui}</>}</span>
+      {lop && <span className="tbc-lop">{lop.chu}</span>}
+      {nd && <span className={`tbc-nd${lop ? '' : ' dau'}`}>{nd.chu}</span>}
+      {han && <span className={`tbc-han ${han.mau ?? ''}`}>{han.chu}</span>}
+      {c.loiNhan && <span className="tbc-loi">{c.trich ? `“${dich(c.loiNhan)}”` : dich(c.loiNhan)}</span>}
     </>
   );
 }
@@ -110,10 +104,10 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
   const loc = (xs: any[] | null | undefined): TinHien[] => (xs ?? []).filter((n) => !gocKhac || moDuocThongBao(n, nav ?? {}))
     .map((n) => (n.id in docDoi ? { ...n, read_at: docDoi[n.id] ? n.read_at ?? n.created_at : null } : n));
   const dsTatCa = useMemo(() => loc(tatCa.data), [tatCa.data, gocKhac, nav, docDoi]);   // eslint-disable-line react-hooks/exhaustive-deps -- loc chỉ đọc gocKhac / nav / docDoi
-  const dong = useMemo(() => gopTin(tab === 'tat-ca' ? dsTatCa : loc(rieng.data).filter((n) => tab !== 'danh-dau' || (ddDoi[n.id] ?? true)), tab !== 'danh-dau'),
+  const dong = useMemo(() => dongTinChuong(tab === 'tat-ca' ? dsTatCa : loc(rieng.data).filter((n) => tab !== 'danh-dau' || (ddDoi[n.id] ?? true))),
     [tab, dsTatCa, rieng.data, ddDoi, gocKhac, nav]);   // eslint-disable-line react-hooks/exhaustive-deps -- như trên (docDoi đổi thì dsTatCa đổi)
-  const coChuaDoc = dong.some((d) => d.chuaDoc);
-  const soTheoDoi = useMemo(() => gopTin(dsTatCa.filter((n) => n.theo_doi), true).filter((d) => d.chuaDoc).length, [dsTatCa]);
+  const coChuaDoc = dong.some((d) => !d.n.read_at);
+  const soTheoDoi = useMemo(() => dsTatCa.filter((n) => n.theo_doi && !n.read_at).length, [dsTatCa]);
 
   const veTab = () => document.querySelector<HTMLElement>('.tbc-hop [role=tab][aria-selected=true]')?.focus();
   /** Ghi đã xem / bỏ đọc theo lô; lô nào lưu xong thì đổi trên màn ngay lô đó. */
@@ -125,24 +119,23 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
       setDocDoi((x) => ({ ...x, ...Object.fromEntries(lo.map((id) => [id, duong === '/notifications/doc-nhieu'])) }));
     }
   };
-  const chuaXem = (d: DongTin) => d.ds.filter((n) => !n.read_at).map((n) => n.id);
   const daXem = async (ids: number[]) => {
     try { await ghiDoc('/notifications/doc-nhieu', ids); } catch (e: any) { toast.push('error', e?.message || t('Chưa đánh dấu đã đọc được — thử lại.')); }
   };
-  const moTin = async (n: TinHien, ids: number[] = [n.id]) => {
+  const moTin = async (n: TinHien) => {
     if (!moDuocThongBao(n, nav ?? {})) { toast.push('error', t('Mở ở vai gốc (đổi Góc nhìn trong menu tài khoản).')); return; }
-    try { await ghiDoc('/notifications/doc-nhieu', ids); } catch { /* đọc chưa ghi được: vẫn mở đúng chỗ — lần sau tin còn chấm */ }
+    if (!n.read_at) try { await ghiDoc('/notifications/doc-nhieu', [n.id]); } catch { /* đọc chưa ghi được: vẫn mở đúng chỗ — lần sau tin còn chấm */ }
     const den = duongThongBao(n);
     if (den) navigate(den);
     onDong();
   };
-  /* GD-19: "Đã xem hết" = ĐÚNG các tin đang thấy → Hoàn tác 10 giây bỏ đọc đúng các tin đó. Số trong câu = số dòng. */
+  /* GD-19: "Đã xem hết" = ĐÚNG các tin đang thấy → Hoàn tác 10 giây bỏ đọc đúng các tin đó. */
   const docHet = async () => {
-    const chua = dong.filter((d) => d.chuaDoc), ids = chua.flatMap(chuaXem);
+    const ids = dong.filter((d) => !d.n.read_at).map((d) => d.n.id);
     try {
       await ghiDoc('/notifications/doc-nhieu', ids);
       veTab();   // nút vừa bấm biến mất → focus không rơi ra ngoài hộp
-      toast.hoanTac(t('Đã xem hết {n} tin', { n: chua.length }), () => {
+      toast.hoanTac(t('Đã xem hết {n} tin', { n: ids.length }), () => {
         ghiDoc('/notifications/bo-doc', ids).then(() => invalidate('/notifications'), (e: any) => toast.push('error', e?.message || t('Chưa hoàn tác được — thử lại.')));
       }, { key: 'chuong-xem-het' });
     } catch (e: any) { toast.push('error', e?.message || t('Chưa đánh dấu đã đọc được — thử lại.')); }
@@ -158,50 +151,34 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
       else if (!co) veTab();   // tin rời tab → focus không rơi ra ngoài hộp
     } catch (e: any) { toast.push('error', e?.message || t('Không lưu được đánh dấu — thử lại.')); }
   };
-  /** Dòng đang trải; `moi` = các tin chưa xem lúc mở (HV vừa mới tới chữ đậm). */
-  const [trai, setTrai] = useState<{ khoa: string; moi: Set<number> } | null>(null);
+  /** Tin đang trải từng HV. */
+  const [trai, setTrai] = useState<number | null>(null);
 
-  const nutDd = (n: TinHien, nhanSr: string) => {
-    const co = coDd(n);
-    return (
-      <button type="button" className="tbc-vuong tbc-dd" aria-pressed={co} title={co ? t('Bỏ đánh dấu') : t('Đánh dấu')}
-        aria-label={`${co ? t('Bỏ đánh dấu') : t('Đánh dấu')}: ${nhanSr}`} onClick={() => { void danhDau(n); }}><Ic d={IC_DD} /></button>
-    );
-  };
-  /* Rê vào dòng: đủ chữ của tin (dòng cắt ở hai hàng) + "24/12/26 09:32". Đặt ở cả dòng vì lúc rê, ô giờ nhường chỗ cho ✓ và đánh dấu. */
-  const ngayGio = (iso: string) => thoiGianThongBao(iso, '', false);
+  /* Rê vào dòng: họ tên đủ, đủ HV + "24/12/26 09:32". Đặt ở cả dòng vì lúc rê, ô giờ nhường chỗ cho ✓ và đánh dấu. */
   const motDong = (d: DongTin) => {
-    const n = d.ds[0], c = cauDong(d, homNay, gioNay, tab === 'theo-doi'), nhanSr = chuCau(c), gio = gioDong(d.luc, homNay);
-    const mo = trai?.khoa === d.khoa, mot = d.ds.length === 1;
+    const { n } = d, c = cauDong(d, homNay, gioNay), nhanSr = chuCau(d, homNay, gioNay), gio = gioDong(n.created_at, homNay);
+    const mo = trai === n.id, chuaDoc = !n.read_at, co = coDd(n), nhanDd = co ? t('Bỏ đánh dấu') : t('Đánh dấu');
     const bam = () => {
-      if (!d.traiDuoc) { void moTin(n, chuaXem(d)); return; }
-      const ids = chuaXem(d);
-      setTrai(mo ? null : { khoa: d.khoa, moi: new Set(ids) });
-      if (!mo && ids.length) void daXem(ids);
+      if (!d.traiDuoc) { void moTin(n); return; }
+      setTrai(mo ? null : n.id);
+      if (!mo && chuaDoc) void daXem([n.id]);
     };
     /* ✓ biến mất sau khi bấm → focus về dòng, không rơi ra ngoài hộp. */
-    const tick = (e: MouseEvent<HTMLButtonElement>) => { e.currentTarget.closest('li')?.querySelector<HTMLElement>('.tbc-mo')?.focus(); void daXem(chuaXem(d)); };
+    const tick = (e: MouseEvent<HTMLButtonElement>) => { e.currentTarget.closest('li')?.querySelector<HTMLElement>('.tbc-mo')?.focus(); void daXem([n.id]); };
     return (
-      <li key={d.khoa} title={`${nhanSr}\n${ngayGio(d.luc)}`} className={`tbc-dong${d.cuaBan ? '' : ' biet'}${d.chuaDoc ? '' : ' doc'}${mo ? ' trai' : ''}`}>
-        {!d.traiDuoc && !duongThongBao(n) ? <div className="tbc-mo" tabIndex={-1}>{d.chuaDoc && <span className="sr-only">{t('Chưa đọc: ')}</span>}<ThanTin d={d} c={c} /></div>   /* N405 ⑩: tin không có trang thì không bấm được */
-          : <button type="button" className="tbc-mo" aria-expanded={d.traiDuoc ? mo : undefined} aria-label={`${d.chuaDoc ? t('Chưa đọc: ') : ''}${nhanSr}, ${gio}`} onClick={bam}><ThanTin d={d} c={c} /></button>}
-        <span aria-hidden className="tbc-p"><time>{gio}</time>{mot && coDd(n) ? <Ic d={IC_DD} className="ic tbc-co" /> : d.chuaDoc && <i className="cham" />}</span>
+      <li key={n.id} title={`${nhanSr}\n${thoiGianThongBao(n.created_at, '', false)}`} className={`tbc-dong${n.cua_ban ? ' cua' : ''}${chuaDoc ? ' moi' : ''}${mo ? ' trai' : ''}`}>
+        {!d.traiDuoc && !duongThongBao(n) ? <div className="tbc-mo" tabIndex={-1}>{chuaDoc && <span className="sr-only">{t('Chưa đọc: ')}</span>}<ThanTin d={d} c={c} /></div>   /* N405 ⑩: tin không có trang thì không bấm được */
+          : <button type="button" className="tbc-mo" aria-expanded={d.traiDuoc ? mo : undefined} aria-label={`${chuaDoc ? t('Chưa đọc: ') : ''}${nhanSr}, ${gio}`} onClick={bam}><ThanTin d={d} c={c} /></button>}
+        <span aria-hidden className="tbc-p"><time>{gio}</time>{co ? <Ic d={IC_DD} className="ic tbc-co" /> : chuaDoc && <i className="cham" />}</span>
         <span className="tbc-nut">
-          {d.chuaDoc && <button type="button" className="tbc-vuong" aria-label={t('Đã xem: {x}', { x: nhanSr })} title={t('Đã xem')} onClick={tick}><Ic d={IC_CHECK} /></button>}
-          {mot && nutDd(n, nhanSr)}
+          {chuaDoc && <button type="button" className="tbc-vuong" aria-label={t('Đã xem: {x}', { x: nhanSr })} title={t('Đã xem')} onClick={tick}><Ic d={IC_CHECK} /></button>}
+          <button type="button" className="tbc-vuong tbc-dd" aria-pressed={co} title={nhanDd} aria-label={`${nhanDd}: ${nhanSr}`} onClick={() => { void danhDau(n); }}><Ic d={IC_DD} /></button>
         </span>
         {mo && (
           <ul className="tbc-ct">
             {hangTrai(d, homNay).map((h) => {
-              const than = <><b className="ten-hv">{h.ten}</b><span><TungMau chu={h.chu} /></span></>;
-              const dd = !mot && h.dau, sr = [h.ten, h.chu].filter(Boolean).join(' · '), g = gioDong(h.luc, homNay);
-              return (
-                <li key={h.khoa} title={ngayGio(h.luc)} className={`${trai.moi.has(h.n.id) ? 'moi' : ''}${dd ? ' co-dd' : ''}`}>
-                  {duongThongBao(h.n) ? <button type="button" className="tbc-ct-mo" aria-label={`${sr}, ${g}`} onClick={() => { void moTin(h.n, h.n.read_at ? [] : [h.n.id]); }}>{than}</button> : <div className="tbc-ct-mo">{than}</div>}
-                  <span aria-hidden className="tbc-g">{dd && coDd(h.n) && <Ic d={IC_DD} className="ic tbc-co" />}<time>{g}</time></span>
-                  {dd && nutDd(h.n, sr)}
-                </li>
-              );
+              const than = <><b>{h.ten}</b><span>{h.chu}</span></>;
+              return <li key={h.khoa}>{duongThongBao(h.n) ? <button type="button" className="tbc-ct-mo" onClick={() => { void moTin(h.n); }}>{than}</button> : <div className="tbc-ct-mo">{than}</div>}</li>;
             })}
           </ul>
         )}
@@ -209,7 +186,7 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
     );
   };
 
-  /* Hộp gọn chỉ cắt 6 dòng ở Tất cả; tab Đang theo dõi / Đã đánh dấu hiện đủ. */
+  /* Hộp gọn chỉ cắt 8 dòng ở Tất cả; tab Đang theo dõi / Đã đánh dấu hiện đủ. */
   const hien = xemTatCa || tab !== 'tat-ca' ? dong : dong.slice(0, SO_DONG_GON);
   const conLai = dong.length - hien.length;
   const trong = (d: string, dam: string, chu: string, nut?: JSX.Element) => <div className="tbc-rong" role={nut ? 'alert' : undefined}><Ic d={d} /><b>{dam}</b><p>{chu}</p>{nut}</div>;
@@ -229,10 +206,10 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
         : !dong.length ? (tab === 'danh-dau' ? trong(IC_DD, t('Chưa đánh dấu tin nào'), t('Rê vào một tin rồi bấm Đánh dấu để giữ lại ở đây.'))
           : trong(IC_CHUONG, t('Chưa có thông báo'), t('Việc mới và người nhắc bạn sẽ hiện ở đây.')))
         : (
-          <div className="tbc-ds">
+          <div className="tbc-ds tbc-luoi">
             {THU_TU_NGAY.map((k) => {
-              const ds = hien.filter((d) => nhomNgayTin(d.luc, homNay) === k);
-              return ds.length > 0 && <section key={k} data-k={k} aria-label={NHAN_NHOM_NGAY[k]}><h3 className="tbc-nhom">{NHAN_NHOM_NGAY[k]}</h3><ul>{ds.map(motDong)}</ul></section>;
+              const ds = hien.filter((d) => nhomNgayTin(d.n.created_at, homNay) === k);
+              return ds.length > 0 && <section key={k} aria-label={NHAN_NHOM_NGAY[k]}><h3 className="tbc-nhom">{NHAN_NHOM_NGAY[k]}</h3><ul>{ds.map(motDong)}</ul></section>;
             })}
           </div>
         )}

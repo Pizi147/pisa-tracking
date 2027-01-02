@@ -184,6 +184,8 @@ export async function runPrDot62gTests(t: any) {
       assert(d.ngayTheoGioVN(chonCua(x.id).created_at) === TODAY && viecChinh(x.id).han === addDays(TODAY, 2), `hạn: ${viecChinh(x.id).han}`);
       assert(soCase(x.sid) === 1 && caseS(x.sid).chon_sos === 'cho', `Case: ${soCase(x.sid)} ${JSON.stringify(caseS(x.sid))}`);
       assert(tinChuaDoc(x.id, x.sid).some((n) => n.startsWith(`sos:${x.id}:`)), 'GVCN không có tin SOS mới');
+      const hanTin = all('SELECT han FROM notifications WHERE dedup_key GLOB ?', `sos:${x.id}:*`).map((n) => n.han);   // N631: tin ghi hạn của việc Chọn bước
+      assert(hanTin.length && hanTin.every((h) => h === addDays(TODAY, 2)), `hạn trong tin SOS: ${hanTin}`);
       assert(viecSos(x.sid, x.id).length > 0, 'không ai có việc');
 
       const y = tam(2.5, 2), LR = ['listening'];

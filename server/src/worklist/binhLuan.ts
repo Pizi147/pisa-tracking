@@ -470,17 +470,17 @@ export function datCamXuc(p: Principal, blId: number, loai: unknown, bat: unknow
     const cua = 'WHERE binh_luan_id = ? AND nguoi_id = ? AND loai = ?', luc = nowIso();
     const doi = (bat && !!db().prepare('INSERT OR IGNORE INTO viec_binh_luan_cam_xuc (binh_luan_id, nguoi_id, loai, luc) VALUES (?, ?, ?, ?)').run(blId, p.userId, loai, luc).changes) || !!(bat ? db().prepare(`UPDATE viec_binh_luan_cam_xuc SET bo_luc = NULL, luc = ? ${cua} AND bo_luc IS NOT NULL`).run(luc, blId, p.userId, loai)
       : db().prepare(`UPDATE viec_binh_luan_cam_xuc SET bo_luc = ? ${cua} AND bo_luc IS NULL`).run(luc, blId, p.userId, loai)).changes;
-    if (doi && r.nguoi_id !== p.userId) baoCamXuc(p, blId, docLoaiBinhLuan(r.loai), r, bat);
+    if (doi && r.nguoi_id !== p.userId) baoCamXuc(p, blId, docLoaiBinhLuan(r.loai), r, bat, String(loai));
     return camXucCua(p, [blId]).get(blId) ?? [];
   });
 }
 
 /**
- * Chủ SP 24/12 ("Thêm chuông"), N629: mỗi NGƯỜI thả cảm xúc một tin cho người viết bình luận — "A đã thả cảm xúc · việc", nhóm `biet` (không đẩy). Khoá `bl:cx:{bình luận}:{người thả}`.
+ * Chủ SP 24/12 ("Thêm chuông"), N629: mỗi NGƯỜI thả cảm xúc một tin cho người viết bình luận — "A đã thả 👍 · việc", nhóm `biet` (không đẩy). Khoá `bl:cx:{bình luận}:{người thả}`.
  * Thả thêm loại khác, bật tắt lại: không báo lại; bỏ hết mà tin chưa đọc → gỡ tin của người đó (thả lại thì có lại), đã đọc thì giữ làm lịch sử.
  * Người viết không còn đọc được việc / đã nghỉ: không tin. Bình luận đã xoá: chuông tự ẩn tin (`TIN_CX_BL_XOA`, thongBao.ts).
  */
-function baoCamXuc(p: Principal, blId: number, loai: LoaiBinhLuan, r: { ref_id: number; nguoi_id: number; noi_dung: string }, bat: boolean): void {
+function baoCamXuc(p: Principal, blId: number, loai: LoaiBinhLuan, r: { ref_id: number; nguoi_id: number; noi_dung: string }, bat: boolean, cx: string): void {
   const khoa = `bl:cx:${blId}:${p.userId}`, u = r.nguoi_id, id = r.ref_id;
   if (!bat) {
     db().prepare(`DELETE FROM notifications WHERE user_id = ?1 AND dedup_key = ?2 AND read_at IS NULL AND NOT EXISTS (SELECT 1 FROM viec_binh_luan_cam_xuc WHERE binh_luan_id = ?3 AND nguoi_id = ?4 AND bo_luc IS NULL)`).run(u, khoa, blId, p.userId);
@@ -495,6 +495,6 @@ function baoCamXuc(p: Principal, blId: number, loai: LoaiBinhLuan, r: { ref_id: 
   const vh = loai === 'van_hanh' ? db().prepare('SELECT title, assignee_user_id AS pt FROM tasks WHERE id = ?').get(id) as { title: string; pt: number | null } : null;
   const ten = (vh && tenTin('van_hanh', vh.title)) ?? ((coTheoDoi(loai) && loai !== 'van_hanh' && kinVeCon(nguoiViet, loai, id)?.ten) || tenTin(loai, v.tieuDe));
   const duong = coTheoDoi(loai) ? `${duongTinViec(loai, id, vh ? vh.pt === u : !!v.pt?.includes(u), u)}&bl=${blId}` : duongTheoNguoi(loai, id, blId, duongBl(loai, id, v, blId))(u);
-  notify({ nhom: 'biet', userId: u, kind: 'giao_viec', title: `${p.fullName ?? 'Ai đó'} đã thả cảm xúc · ${ten}`, body: (r.noi_dung || 'Ảnh').slice(0, 160),
+  notify({ nhom: 'biet', userId: u, kind: 'giao_viec', title: `${p.fullName ?? 'Ai đó'} đã thả ${CAM_XUC.find(([k]) => k === cx)![1]} · ${ten}`, body: (r.noi_dung || 'Ảnh').slice(0, 160),
     entityType: v.studentId ? 'student' : null, entityId: v.studentId, dedupKey: khoa, duong });
 }

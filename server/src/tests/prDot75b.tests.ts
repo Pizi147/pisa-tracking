@@ -14,7 +14,7 @@ export async function runPrDot75bTests(t: YThucTestKit) {
   const gv: any = await import('../classes/banGiaoGv.ts');
   const pc: any = await import('../classes/phanCongGv.ts');
   const { headCua }: any = await import('../worklist/nguoiNhan.ts');
-  const { gopTin, cauDong }: any = await import('../../../shared/domain/cauTin.ts');
+  const { dongTinChuong, cauDong }: any = await import('../../../shared/domain/cauTin.ts');
   const { suKienHocVien }: any = await import('../students/suKien.ts');
   const { loadPrincipal }: any = await import('../permissions.ts');
   const { chayTrongRequest, soCauSql, xoaNho }: any = await import('../platform/nguCanhRequest.ts');

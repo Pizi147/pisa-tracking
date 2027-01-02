@@ -2295,11 +2295,11 @@ export function taskOwnerAccess(taskId: number) {
 export function baoQuaHanViecTay(homNay = demoToday()): number {
   const conn = db();
   const ds = conn.prepare(`SELECT id, title, assignee_user_id AS nhan, created_by AS giao, branch_id AS cn, substr(due_date, 1, 10) AS han, parent_task_id AS cha,
-        (SELECT title FROM tasks c WHERE c.id = tasks.parent_task_id) AS ten_cha,
+        (SELECT full_name FROM users u_ WHERE u_.id = tasks.assignee_user_id) AS ten_nhan, (SELECT title FROM tasks c WHERE c.id = tasks.parent_task_id) AS ten_cha,
         (SELECT group_concat(t.user_id) FROM viec_theo_doi t WHERE t.loai = 'van_hanh' AND t.ref_id = tasks.id AND t.nguon != 'qua_han' AND ${THEO_DOI_CON('van_hanh', 't', 'tasks.branch_id')}) AS td FROM tasks
       WHERE due_date IS NOT NULL AND substr(due_date, 1, 10) BETWEEN ? AND ? AND progress NOT IN ('done', 'stopped') AND source_type IS NOT 'tuyen' AND tuyen_loai IS NULL`)
     .all(addDays(homNay, -2), addDays(homNay, -1)) as any[];
-  type Tin = { u: number; nhom: 'viec' | 'biet'; k: string; ten: string; han: string; id: number; con: string[] };
+  type Tin = { u: number; nhom: 'viec' | 'biet'; k: string; ten: string; han: string; id: number; con: string[]; giu: Set<string | null> };
   const gop = new Map<string, Tin>();
   const tin: Tin[] = [];
   for (const t of ds) {
@@ -2308,9 +2308,9 @@ export function baoQuaHanViecTay(homNay = demoToday()): number {
       /* PR-64 (đề xuất PTA): việc con quá hạn — người giao / theo dõi nhận MỘT tin gộp vào việc chính (cùng hạn), người nhận việc con vẫn tin riêng. */
       if (nhom === 'biet' && t.cha) {
         const k = `qua-han-vh:${t.cha}:con:${t.han}`, x = gop.get(`${u} ${k}`);
-        if (x) x.con.push(t.title);
-        else { const y: Tin = { u, nhom, k, ten: t.ten_cha ?? t.title, han: t.han, id: t.cha, con: [t.title] }; gop.set(`${u} ${k}`, y); tin.push(y); }
-      } else tin.push({ u, nhom, k: `qua-han-vh:${t.id}:${t.han}`, ten: t.title, han: t.han, id: t.id, con: [] });
+        if (x) { x.con.push(t.title); x.giu.add(t.ten_nhan); }
+        else { const y: Tin = { u, nhom, k, ten: t.ten_cha ?? t.title, han: t.han, id: t.cha, con: [t.title], giu: new Set([t.ten_nhan]) }; gop.set(`${u} ${k}`, y); tin.push(y); }
+      } else tin.push({ u, nhom, k: `qua-han-vh:${t.id}:${t.han}`, ten: t.title, han: t.han, id: t.id, con: [], giu: new Set([t.ten_nhan]) });
     }
   }
   if (!tin.length) return 0;
@@ -2320,7 +2320,9 @@ export function baoQuaHanViecTay(homNay = demoToday()): number {
   for (const x of tin) {
     if (co.has(`${x.u} ${x.k}`)) continue;
     n += 1;
-    notify({ nhom: x.nhom, userId: x.u, kind: 'qua_han', title: `Quá hạn · ${tenTin('van_hanh', x.ten)}`, body: x.con.length ? `Việc con: ${x.con.map((c) => tenTin('van_hanh', c)).join(', ')} · hạn ${ngayHan(x.han)}` : `Hạn ${ngayHan(x.han)}`,
+    /* N631: người giao, người theo dõi đọc được ai giữ việc; việc con nhiều người giữ thì không ghi. */
+    const [giu] = x.giu, phuTrach = x.nhom === 'biet' && x.giu.size === 1 && giu ? `Phụ trách: ${giu} · ` : '';
+    notify({ nhom: x.nhom, userId: x.u, kind: 'qua_han', title: `Quá hạn · ${tenTin('van_hanh', x.ten)}`, body: phuTrach + (x.con.length ? `Việc con: ${x.con.map((c) => tenTin('van_hanh', c)).join(', ')} · hạn ${ngayHan(x.han)}` : `Hạn ${ngayHan(x.han)}`),
       entityType: 'task', entityId: x.id, dedupKey: x.k, duong: `/cong-viec?viec=mgmt:${x.id}`, han: x.han });
   }
   return n;

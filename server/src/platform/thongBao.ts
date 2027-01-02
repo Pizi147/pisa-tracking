@@ -10,7 +10,7 @@ import { DUOI_HUY_KT, xepTin } from '../../../shared/domain/tinChuong.ts';
 import { BANG_VIEC_MO, LOAI_GIAO } from '../worklist/giaoViec.ts';
 import { BANG_KHUNG, khungConMo, laKhung } from '../worklist/khungViec.ts';
 
-/** Chuông trả tối đa bấy nhiêu dòng: MỌI dòng chưa đọc trước, rồi dòng mới nhất (PR-VAI-a Q18). Đợt 23: 50 → 200, web gộp theo `gop` + ngày nên cần đủ tin của dòng. */
+/** Chuông trả tối đa bấy nhiêu dòng: MỌI dòng chưa đọc trước, rồi dòng mới nhất (PR-VAI-a Q18). Đợt 92: mỗi tin một dòng; cột `gop` không còn ai đọc. */
 export const THONG_BAO_TOI_DA = 200;
 
 /**
@@ -162,16 +162,13 @@ const cau = (trong: string, duoi: string) => `SELECT x.*, s.full_name AS ten_hv,
 export const TIN_MOI_TOI_DA = 8;
 /**
  * PR-TB3: tin CHƯA ĐỌC của chuông (HV nghỉ học bỏ — cùng câu `thongBaoCua`), kèm `/my-work` "Của tôi" (lượt làm mới sẵn có, không request thêm). MỘT câu.
- * Đợt 23 (N397): `n` · `moi` đếm DÒNG sau khi gộp như web vẽ (khoá = `gop` + ngày Việt Nam, không có `gop` thì từng tin); `moi` = dòng có tin tạo SAU lần mở chuông gần nhất
- * (`users.chuong_xem_luc`, N235) — số trên chuông + "(n)" trên tab. `ds` = `TIN_MOI_TOI_DA` tin của bạn mới nhất, `them` = tin của bạn chưa đọc còn lại.
- * SQLite không cho COUNT(DISTINCT) làm hàm cửa sổ → đếm từ `tin` đã dựng sẵn; dòng đếm luôn có, kể cả khi không tin nào là của bạn.
+ * Đợt 92 (N629): mỗi tin một dòng nên `n` · `moi` đếm từng tin; `moi` = tin tạo SAU lần mở chuông gần nhất (`users.chuong_xem_luc`, N235) — số trên chuông + "(n)" trên tab.
+ * `ds` = `TIN_MOI_TOI_DA` tin của bạn mới nhất, `them` = tin của bạn chưa đọc còn lại. Dòng đếm luôn có, kể cả khi không tin nào là của bạn.
  */
 export function tinChuaDoc(userId: number, bo: readonly number[] = [], p?: Principal): { n: number; moi: number; them: number; ds: any[] } {
-  const rows = db().prepare(`WITH tin AS MATERIALIZED (${cau('AND n.read_at IS NULL AND n.id NOT IN (SELECT value FROM json_each(?))', '')}),
-      d AS (SELECT MAX(created_at > COALESCE((SELECT u.chuong_xem_luc FROM users u WHERE u.id = ?), '')) AS moi, SUM(cua_ban = 1) AS cua_ban
-              FROM tin GROUP BY CASE WHEN gop IS NULL THEN id ELSE gop || '|' || date(created_at, '+7 hours') END)
-    SELECT c.*, b.* FROM (SELECT COUNT(*) AS tong_dong, SUM(moi) AS tong_moi, SUM(cua_ban) AS tong_cua_ban,
-        (SELECT json_group_array(json_object('id', id, 'dedup_key', dedup_key)) FROM tin WHERE loai = 'sap_gio') AS sap_gio FROM d) c
+  const rows = db().prepare(`WITH tin AS MATERIALIZED (${cau('AND n.read_at IS NULL AND n.id NOT IN (SELECT value FROM json_each(?))', '')})
+    SELECT c.*, b.* FROM (SELECT COUNT(*) AS tong_dong, SUM(created_at > COALESCE((SELECT u.chuong_xem_luc FROM users u WHERE u.id = ?), '')) AS tong_moi, SUM(cua_ban = 1) AS tong_cua_ban,
+        (SELECT json_group_array(json_object('id', id, 'dedup_key', dedup_key)) FROM tin WHERE loai = 'sap_gio') AS sap_gio FROM tin) c
       LEFT JOIN (SELECT * FROM tin WHERE cua_ban = 1 ORDER BY id DESC LIMIT ${TIN_MOI_TOI_DA}) b ON 1 = 1 ORDER BY b.id DESC`).all(userId, JSON.stringify(bo), userId) as any[];
   const { tong_dong, tong_moi, tong_cua_ban, sap_gio } = rows[0];
   const het = khungHet(JSON.parse(sap_gio));
@@ -181,7 +178,7 @@ export function tinChuaDoc(userId: number, bo: readonly number[] = [], p?: Princ
   return { n: tong_dong, moi: tong_moi ?? 0, them: (tong_cua_ban ?? 0) - ds.length, ds };
 }
 
-/** Đợt 23: `hv` JSON id → `[{ id, ten }]`; tin cũ chưa xếp loại lúc gửi (trước Đợt 23, quá 14 ngày) xếp lúc đọc, `gop` để trống — khớp cách `tinChuaDoc` đếm. */
+/** Đợt 23: `hv` JSON id → `[{ id, ten }]`; tin cũ chưa xếp loại lúc gửi (trước Đợt 23, quá 14 ngày) xếp lúc đọc. */
 function xepLoai(r: any) {
   r.title = chuHeThong(r.title); r.body = chuHeThong(r.body);   // N542
   if (r.bl_chu !== null) { const chu = [...chuMotDong(r.bl_chu)]; r.body = chu.length > 40 ? `${chu.slice(0, 40).join('').trimEnd()}…` : chu.join('') || null; }
