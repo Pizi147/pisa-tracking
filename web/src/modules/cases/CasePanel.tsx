@@ -643,7 +643,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
       <dl className="fld">
         <dt>{t('Cả Case')}</dt>
         <dd>{data.outcomeLabel ? <span className={`ket ${LOP_KET[CASE_OUTCOME_TONE[data.outcome as keyof typeof CASE_OUTCOME_TONE] ?? 'muted'] ?? 'cd'}`}>{dich(data.outcomeLabel)}</span> : <span>{t('Đã kết luận')}</span>}
-          <span className="text-[13px] text-slate-300">{data.outcomeNote ? `“${data.outcomeNote}”` : ''}{data.closedAt ? ` · ${t('kết thúc theo dõi {tuanLich}', { tuanLich: tuanLich(data.closedAt, homNay) })}` : ''}</span></dd>
+          <span className="text-[13px] text-slate-300">{data.outcomeNote && <ChuDich ngoac chu={data.outcomeNote} nguon={{ bang: 'sos_cases', id: data.id, cot: 'outcome_note' }} />}{data.closedAt ? ` · ${t('kết thúc theo dõi {tuanLich}', { tuanLich: tuanLich(data.closedAt, homNay) })}` : ''}</span></dd>
         {diemChot && <><dt>{t('Đánh giá sau Case')}</dt><dd className="diem-chot"><b className="font-bold">{t('Band')} {diemChot.band}</b>{diemChot.goc && <span className="text-[13px] text-slate-300">{dichDu(diemChot.goc)}</span>}</dd></>}
       </dl>
       {vuaHt && <DaiVuaDoi x={{ paId: 0, ...vuaHt }} onHoanTac={() => { setVuaHt(null); setHoanThanh(!!chotVuaGhi.current); veMo(); }} />}

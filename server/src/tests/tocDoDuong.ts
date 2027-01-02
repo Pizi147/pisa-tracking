@@ -2567,6 +2567,8 @@ export const TRAN_TUYEN = { mot: { cau: 8 }, phoiHop: { cau: 20 }, phoiHopCase: 
 /** Đợt 42e: đọc việc vừa sinh sau một lần lưu (`viecSinhCua`), không theo số HV. */
 export const TRAN_VIEC_SINH = 19;   // đo 15 (1 HV và 8 HV)
 /** Đợt 43c: đọc việc chính vừa giao sau một lần lưu (`viecChinhVuaSinh`): một câu cả lô (Head: cổng xem không thêm câu); lần lưu không giao việc thì 0 câu. */
+/** Đợt 93: một lần bấm Dịch (`POST /dich`, chưa có trong bộ nhớ) theo loại chữ, và một lần mở các lần sửa của bình luận (`prDot93.tests.ts`). */
+export const TRAN_DICH = { viec: 40, giaoTay: 32, tuyen: 36, binhLuan: 21, lanSua: 9 };   // đo 35 · 27 · 31 · 17 · 7, không tăng khi thêm 6 HV
 export const TRAN_VIEC_CHINH_SINH = { mot: 2, bon: 2 };   // đo 1 · 1
 export const TRAN_TUYEN_LE = { tao: 28, nhap1: 66 };   // đo 08/12: tích +18 câu (74 so với 56) · bỏ tích 56 — trần đo + 10
 export const TRAN_PHOI_HOP_MEETING = { cau: 35, dong: 119 };

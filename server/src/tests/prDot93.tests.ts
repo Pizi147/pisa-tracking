@@ -22,7 +22,8 @@ export async function runPrDot93Tests(t: any) {
   const { migratePrDich } = await import('../migrate/prDich.ts');
   const { soDong }: any = await import('../../../web/src/modules/congViec/soDong.ts');
   const { boLichTuTao } = await import('./luotThu.ts');
-  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, soCauSql } = await import('../platform/nguCanhRequest.ts') as any;
+  const { TRAN_DICH } = await import('./tocDoDuong.ts');
   console.log('\nĐợt 93 · Dịch Mô tả, Kết quả, Bình luận; sửa bình luận giữ bản cũ (N632, N635)');
 
   const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -217,6 +218,9 @@ export async function runPrDot93Tests(t: any) {
       chay("UPDATE case_milestones SET note = 'Mở lại vì điểm đọc còn thấp' WHERE id = ?", m); xoaNho();
       const r = await dich(P.admin, { bang: 'case_milestones', cot: 'note', id: m });
       assert(r.ma === 200 && r.bam === bam('Mở lại vì điểm đọc còn thấp') && (await dich(x.ngoai, { bang: 'case_milestones', cot: 'note', id: m })).ma === 403, `mốc: ${JSON.stringify(r)}`);
+      const kt = mot('SELECT id FROM sos_cases ORDER BY id LIMIT 1').id;
+      chay("UPDATE sos_cases SET outcome_note = 'Đạt kỳ vọng, khép lại' WHERE id = ?", kt); xoaNho();
+      assert((await dich(P.admin, { bang: 'sos_cases', cot: 'outcome_note', id: kt })).bam === bam('Đạt kỳ vọng, khép lại'), 'câu kết của Case');
       const f = mot("SELECT f.id, f.case_id, f.intervention_id AS iv FROM case_followups f JOIN case_interventions i ON i.id = f.intervention_id WHERE f.next_step IS NOT NULL AND i.kind != 'other_proposal' ORDER BY f.id LIMIT 1");
       chay("UPDATE case_interventions SET description = 'Luyện đọc nhanh mỗi tối' WHERE id = ?", f.iv); xoaNho();
       const hien = cs.caseDetail(P.admin, f.case_id).followups.find((y: any) => y.id === f.id).noiDungKy; xoaNho();
@@ -282,6 +286,24 @@ export async function runPrDot93Tests(t: any) {
       const [a, b] = ['1\n2\n3\n\n4', '0\n2\n\n4\n5'], ds = soDong(a, b) as any[];
       assert(ds.filter((x) => x.k !== 'them').map((x) => x.chu).join('\n') === a && ds.filter((x) => x.k !== 'bo').map((x) => x.chu).join('\n') === b, JSON.stringify(ds));
     });
+
+    await checkAsync('D93-14 · tốc độ: số câu SQL một lần bấm Dịch và một lần xem các lần sửa dưới trần, không tăng theo số HV của lớp', () => cuon(async () => {
+      const x = dung();
+      ht.suaKhoiChu(x.tvv, 'bao_ph', x.bp, { khoi: 'ket_qua', noiDung: KQ, noiDungCu: null }); xoaNho();
+      const v = mg.createMgmtTask(ql, { title: 'D93 việc', note: 'Mời PH của Zuyên', assigneeUserId: x.tvv.userId, due: addDays(TODAY, 3), studentIds: [x.a] }).id as number; xoaNho();
+      const c = bl.vietBinhLuan(x.tvv, 'bao_ph', x.bp, { noiDung: 'Mẹ của Zuyên nhờ nhắn' }).id as number; xoaNho();
+      const b = ty.xemTuyen(gvcn, { loai: 'vi_pham', khoa: String(x.mid) }).buoc.find((y: any) => y.noiDung && !y.khongQuyen);
+      const do1 = async (p: any, y: object) => { chay('DELETE FROM ban_dich'); xoaNho(); const n = soCauSql(); const r = await svc.dich(p, { ...y, den: 'en' }); assert(r.banDich, 'dịch được'); return soCauSql() - n; };
+      const ca = async () => ({ viec: await do1(x.tvv, { bang: 'giao_viec_ket_qua', cot: 'bao_ph', id: x.bp }), giaoTay: await do1(x.tvv, { bang: 'giao_viec_mo_ta', cot: 'van_hanh', id: v }),
+        tuyen: b ? await do1(gvcn, { bang: 'tuyen_buoc', cot: 'noi_dung', tuyen: `vi_pham:${x.mid}`, buoc: b.khoa }) : 0, binhLuan: await do1(x.tvv, { bang: 'viec_binh_luan', cot: 'noi_dung', id: c }),
+        lanSua: (() => { xoaNho(); const n = soCauSql(); bl.banCuBinhLuan(x.tvv, c); return soCauSql() - n; })() }) as Record<string, number>;
+      const it = await ca();
+      for (let i = 0; i < 6; i++) moiEm(`Vũ Thị Thêm${i}`, x.tvv);
+      const nhieu = await ca();
+      console.log(`      đo ${JSON.stringify(it)} · thêm 6 HV ${JSON.stringify(nhieu)}`);
+      assert(b, 'tuyến vi phạm cần một bước có nội dung');
+      for (const [k, n] of Object.entries(nhieu)) assert(n <= (TRAN_DICH as any)[k] && n <= it[k], `${k}: ${it[k]} → ${n}, trần ${(TRAN_DICH as any)[k]}`);
+    }));
 
     check('D93-10 · migrate: bảng cũ thêm cột, chữ và số bình luận giữ nguyên, bỏ bản dịch còn tên HV một lần, chạy lần hai không đổi gì', () => {
       const d = new (Object.getPrototypeOf(conn).constructor)(':memory:');

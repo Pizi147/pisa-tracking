@@ -103,7 +103,7 @@ export const NGUON_DICH: Record<string, Nguon> = {
   /* PR-67 (N278 ⑧): cùng nhận xét Test, mở trong việc Trao đổi với PH (TVV) — dịch giọng Báo cáo PH. */
   assessment_scores_ph: NHAN_XET_TEST,
   sos_cases: {
-    cot: ['summary', 'note'],
+    cot: ['summary', 'note', 'outcome_note'],
     doc: (p, id, cot) => {
       const { c } = kiemXemCase(p, id);
       return { chu: mot(`SELECT ${cot} AS chu FROM sos_cases WHERE id = ?`, id)?.chu ?? null, studentId: c.eff_student_id ?? c.student_id ?? null };
