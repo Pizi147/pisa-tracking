@@ -108,14 +108,20 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
   const soTheoDoi = (tatCa.data?.theoDoi ?? []).filter((id) => !docDoi[id]).length;
   const [taiThem, setTaiThem] = useState<'dang' | 'loi' | null>(null);
   const danhSach = useRef<HTMLDivElement>(null);
+  /* Hết tin thì nút vừa bấm biến mất → focus sang tin mới hiện đầu tiên, sau khi danh sách đã vẽ. */
+  const tinVuaHien = useRef<number | null>(null);
+  useEffect(() => {
+    if (tinVuaHien.current !== null) danhSach.current?.querySelector<HTMLElement>(`[data-tin="${tinVuaHien.current}"] .tbc-mo`)?.focus({ preventScroll: true });
+    tinVuaHien.current = null;
+  }, [trang]);
   const napThem = async () => {
     if (!trang?.con || taiThem === 'dang') return;
     setTaiThem('dang');
     try {
       const r = await api.get<TrangTin>(`/notifications/trang?${new URLSearchParams({ ...(tab === 'tat-ca' ? {} : { tab }), truoc: mocTin(trang.ds[trang.ds.length - 1]) })}`);
+      if (!r.con) tinVuaHien.current = r.ds[0]?.id ?? null;
       setDaNap((x) => ({ ...x, [tab]: { ds: [...trang.ds, ...r.ds], con: r.con } }));
       setTaiThem(null);
-      if (!r.con) requestAnimationFrame(() => danhSach.current?.querySelector<HTMLElement>(`[data-tin="${r.ds[0]?.id}"] .tbc-mo`)?.focus({ preventScroll: true }));   // nút vừa bấm biến mất → focus sang tin mới hiện đầu tiên
     } catch { setTaiThem('loi'); }
   };
 
