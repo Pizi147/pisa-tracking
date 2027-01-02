@@ -231,7 +231,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
      `tieuDe` do máy chủ dựng (`tenViec('bao_ph_tvv')`), không dịch. */
   const headLam = !laToi && g.mo && g.loai === 'phoi_hop' && g.tieuDe.startsWith('Trao đổi với PH về kết quả Test') && !!session?.nav?.workOps;
   /* N628: ở dưới nút Trạng thái, không ở ô Hạn: chữ dài làm ô Hạn giãn, bóp tên người phụ trách. */
-  const chuChoBo = g.choBo && gGoc.mo && <span className="kgv-con">{t('chờ duyệt Đề nghị bỏ')}</span>;
+  const chuChoBo = g.choBo && gGoc.mo && <span className="kgv-con">{t('Chờ duyệt bỏ')}</span>;
   /* N147: DongHan gửi lần đổi kế ngay khi lần trước xong (chưa chắc đã vẽ lại) → lần kế so trên khối máy chủ vừa trả (`hanChon` mới), không khối cũ. */
   const gHan = useRef<KhoiGv | null>(null);
   useEffect(() => { gHan.current = null; }, [g]);
@@ -426,7 +426,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
         {(g.mo || g.han) && !ht?.chiCase && <span className="kgv-o kgv-han">
           <DongHan khoi={(giaTri, daLuu) => <><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">
             {oHan || (g.deNghiHan && g.mo && !dn && !g.tamDung
-              ? <HanBam ref={nutHan} nhan={t('Đề nghị hạn mới')} ten={g.han ? kemGio(ngayHan(g.han), g.gio) : t('Chưa có hạn')} onClick={() => setHopHan(true)}>{giaTri}</HanBam> : giaTri)}{sauHan}{!ht && !oHt && chuChoBo}
+              ? <HanBam ref={nutHan} nhan={t('Đề nghị hạn mới')} ten={g.han ? kemGio(ngayHan(g.han), g.gio) : t('Chưa có hạn')} onClick={() => setHopHan(true)}>{giaTri}</HanBam> : giaTri)}{sauHan}{!ht && !oHt && chuChoBo && <span className="w-0 min-w-full basis-full">{chuChoBo}</span>}
             {nutKhan ? <>{nutKhan}<GiuChoKhanDong /></> : <NutKhanDong />}
             {daLuu && <span className={`w-0 min-w-full basis-full ${g.coTheSuaHan ? 'pl-2' : ''}`}>{daLuu}</span>}</span></>}
             tamDung={g.tamDung} han={g.han} gio={g.gio ?? null} hanMacDinh={g.hanMacDinh} hanChon={g.hanChon} xong={!g.mo} suaDuoc={g.coTheSuaHan} onLuu={suaHan} onTaiLai={reload} doiNgoai={hanDoi} />

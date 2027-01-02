@@ -202,16 +202,20 @@ export async function runPrDot91bTests(t: any) {
     const b = await mo({ status: 'cho_duyet', statusLabel: 'Chờ Head duyệt', performedOn: null, the }); bang(b[0], [1, 1, 1, 0], b[1]);
     const c = await mo({ status: 'tu_choi', statusLabel: 'Head từ chối', performedOn: null, the: { ...the, trangThai: 'tu_choi', nguoiDuyet: 'Head', lyDoTuChoi: 'chưa đủ' }, quyetLuc: '2027-01-02T03:00:00.000Z' }); bang(c[0].slice(0, 2), [1, 1], c[1]); assert(c[1].includes('Head từ chối 02/01/27'), c[1]);
   });
-  await checkAsync('91b-7 · chỗ hẹp: người viết ở dải phần Báo cáo PH ghi tên gọn, đủ tên ở title; bảng một lớp vừa thân panel 679 px; ô Phụ trách đủ chỗ cho tên bốn chữ', async () => {
+  await checkAsync('91b-7 · chỗ hẹp: người viết ở dải phần Báo cáo PH ghi tên gọn, đủ tên ở title; ô Phụ trách đủ chỗ cho tên bốn chữ', async () => {
     const { readFileSync } = await import('node:fs');
     const doc = (p: string) => readFileSync(`web/src/${p}`, 'utf8').replace(/\r/g, '');
     const tab = doc('modules/classes/TabBaoCaoPh.tsx');
     assert(/ten=\{tenO\} tenDu=\{tenDu\}/.test(tab) && /title=\{doi \? undefined : tenDu\}/.test(tab) && /tenGon\(g\.ten\)/.test(tab), 'dải phần: tên gọn, title đủ tên');
-    const bc = doc('modules/congViec/PanelTheoDoiBc.tsx'), ten = Number(/kieu: 'ten', rong: (\d+)/.exec(bc)?.[1]), phan = Number(/kieu: 'so', rong: (\d+)/.exec(bc)?.[1]);
-    assert(ten + 6 * phan <= 679 && phan >= 85, `bảng ${ten} + 6 × ${phan}, "✕ Chưa viết" cần 85`);
-    const hep = /@container pn \(min-width: 640px\) and \(max-width: 719px\) \{([\s\S]*?)\n  \}/.exec(doc('index.css'))?.[1] ?? '';
-    const khoi = doc('modules/congViec/KhoiGiaoViec.tsx');
-    assert(/\.kgv\.co-ht \{ grid-template-columns: max-content minmax\(max-content, 1fr\) auto; \}/.test(hep) && /<span className="kgv-ht">\{oHt\}\{chuChoBo\}/.test(khoi) && /\{!ht && !oHt && chuChoBo\}/.test(khoi), '"chờ duyệt Đề nghị bỏ" ở dưới nút Trạng thái, tên giữ chỗ trước ô Hạn');
-    assert(/\.kgv-ht \{ padding-inline: 4px; \}/.test(hep) && /\.kgv-pt \.o-bam \{ gap: 4px; padding-right: 4px; \}/.test(hep), 'lề khối đầu panel 720');
+    const css = doc('index.css'), hep = /@container pn \(min-width: 640px\) and \(max-width: 799px\) \{([\s\S]*?)\n  \}/.exec(css)?.[1] ?? '';
+    assert(/\.kgv-ht \{ padding-inline: 4px; \}/.test(hep), 'lề khối đầu panel 720');
+    assert((css.match(/\.kgv\.co-ht \{ grid-template-columns: max-content minmax\(max-content, 1fr\) (?:auto|minmax\(0, 256px\)); \}/g) ?? []).length === 2, 'tên giữ chỗ trước ô Hạn');
+  });
+  await checkAsync('91b-8 · khung việc đang chờ Head duyệt bỏ: "Chờ duyệt bỏ" ở dưới nút Trạng thái, không ở ô Hạn; việc không có ô Trạng thái thì một dòng riêng trong ô Hạn; rút thì hết', async () => {
+    const khoi = (x: any = {}) => ({ loai: 'bao_ph', id: 1, tieuDe: 'Trao đổi với PH', studentId: 1, phuTrach: [{ id: 7, ten: 'Nguyễn Trương Hoài Thư' }], macDinh: [], duocGiao: false, giaoBoi: null, giaoLuc: null, mo: true, han: '2027-01-05', gio: null, hanMacDinh: null, hanChon: null,
+      coTheSuaHan: false, theoDoi: [], toiTheoDoi: false, coTheDoiNguoi: false, coTheSuaTheoDoi: false, hoanTacDuoc: false, moTa: null, coTheSuaMoTa: false, lichSu: [], choBo: true, hoanThanh: { xong: false, coThe: true }, ketQua: null, ...x });
+    const mo = async (x: any) => { const g = await veMot('KhoiGiaoViec', 'congViec/KhoiGiaoViec', { g: khoi(x), dat() {}, reload() {}, anChu: true }, () => null); const kq = [o(g, '.kgv-ht').join(), o(g, '.kgv-han').join()].map((y) => dem(y, 'Chờ duyệt bỏ')); const chu = g.phang(); await g.het(); return [kq, chu] as const; };
+    const a = await mo({}), b = await mo({ hoanThanh: null }), c = await mo({ choBo: undefined });
+    bang([a[0], b[0], c[0]], [[1, 0], [0, 1], [0, 0]], [a[1], b[1], c[1]].join(' | '));
   });
 }

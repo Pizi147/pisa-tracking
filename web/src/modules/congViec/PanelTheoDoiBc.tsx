@@ -223,7 +223,7 @@ function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui
       <div ref={goc} className="pd flex flex-col gap-3 pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !b ? <Skeleton rows={6} /> : <>
           {/* Đủ sáu phần trong panel (679 px): đệm ô phần 4 px, cột phần 86 vừa "✕ Chưa viết"; tên người dài xuống dòng. */}
-          <div className="max-sm:hidden [&_:is(th,td)[data-kieu=so]:last-child]:!pr-2 [&_:is(th,td)[data-kieu=so]]:!px-1 [&_th]:!whitespace-normal">
+          <div className="max-sm:hidden [&_:is(th,td)[data-kieu=so]]:!px-1 [&_th]:!whitespace-normal">
             <Bang ten={`${lop.ma} · ${dich(d.ten)}`} khung={false} the375={false} deu khoa={(e) => e.id} hang={em}
               cot={[
                 { key: 'ten', nhan: t('Học viên'), phu: `${t('{n} HV', { n: em.length })}${soKhong ? ` · ${t('{n} không cần', { n: soKhong })}` : ''}`, kieu: 'ten', rong: 150 },

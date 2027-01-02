@@ -3769,7 +3769,10 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
      N438 (mockup v71): cột Hạn cố định 256 px nên mọi việc, ngày hạn đứng cùng một chỗ. */
   @container pn (min-width: 640px) {
     .kgv:not(.vt-kgv) { grid-template-columns: minmax(0, 1fr) 256px; }
-    .kgv.co-ht { grid-template-columns: max-content minmax(0, 1fr) 256px; }
+    /* N628: tên người phụ trách một dòng, giữ chỗ trước; ô Hạn 256 px nếu còn chỗ, thiếu thì phần sau xuống hàng dưới trong chính ô Hạn. */
+    .kgv.co-ht { grid-template-columns: max-content minmax(max-content, 1fr) minmax(0, 256px); }
+    .kgv.co-ht:not(.vt-kgv, .mot-hang) > .kgv-theo, .kgv.co-ht:not(.vt-kgv, .mot-hang) > .kgv-pt .o-bam ~ * { width: 0; min-width: 100%; }   /* không góp vào bề ngang cột tên */
+    .kgv.co-ht:not(.vt-kgv, .mot-hang) > .kgv-pt { gap: 0; }  .kgv.co-ht:not(.vt-kgv, .mot-hang) > .kgv-pt > .kgv-gt { margin-left: 0; }   /* chữ đứng chỗ cũ, cột không tính dư 8 px */
     .kgv-ht { padding-inline: 16px; }
     .kgv:not(.vt-kgv) > .kgv-pt { padding-right: 0; }
     .kgv:not(.vt-kgv, .chi-han) > .kgv-han { grid-area: 1 / -2; padding-inline: 8px; }
@@ -3780,22 +3783,25 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   }
   /* Cửa sổ 1280 (thân ~727) và panel hộp 720 (thân ~680): ô trạng thái hẹp lại, nhường chỗ cho tên người phụ trách. */
   @container pn (min-width: 640px) and (max-width: 749px) { .kgv-ht { padding-inline: 8px; } }
-  /* Panel hộp 720 có ô trạng thái (N185: vẫn hai hàng): cột Hạn vừa nội dung, bớt lề ô trạng thái và lề trong các nút, để tên bốn chữ đứng một dòng. Tên giữ chỗ trước, ô Hạn dài quá thì tự xuống dòng (N628). */
+  /* Panel hộp 720 có ô trạng thái (N185: vẫn hai hàng): cột Hạn vừa nội dung, lề ô 8 px. */
   @container pn (min-width: 640px) and (max-width: 719px) {
     .kgv.co-ht { grid-template-columns: max-content minmax(max-content, 1fr) auto; }
-    .kgv.co-ht > .kgv-theo, .kgv.co-ht > .kgv-pt .o-bam ~ * { width: 0; min-width: 100%; }   /* không góp vào bề ngang cột tên */
-    .kgv.co-ht:not(.vt-kgv) > .kgv-pt { gap: 0; }  .kgv.co-ht:not(.vt-kgv) > .kgv-pt > .kgv-gt { margin-left: 0; }   /* chữ đứng chỗ cũ, cột không tính dư 8 px */
     .kgv.co-ht > :is(.kgv-pt, .kgv-theo) { padding-left: 8px; }
     .kgv.co-ht > .kgv-han { padding-inline: 0 4px; }
-    .kgv.co-ht > .kgv-ht { padding-inline: 4px; }
-    .kgv.co-ht > .kgv-ht > .nut-ht { padding-inline: 6px 8px; }
-    .kgv.co-ht > .kgv-pt > .kgv-nhan, .kgv.co-ht > .kgv-theo .kgv-nhan { width: 62px; }
-    .kgv.co-ht > .kgv-pt .o-bam { gap: 4px; padding-right: 4px; }
-    .kgv.co-ht > .kgv-pt .o-bam .mui { margin-left: 0; }
-    .kgv.co-ht > .kgv-pt .nguoi-anh { gap: 6px; }
-    .kgv.co-ht > .kgv-han > .kgv-gt { gap: 0; }
-    .kgv.co-ht > .kgv-han .nut-khan { padding-inline: 4px; }
-    .kgv.co-ht > .kgv-han button.o-bam { padding-right: 4px; }
+  }
+  /* Hẹp hơn panel 720 (cửa sổ nhỏ): bỏ ảnh cạnh tên, nhường chỗ cho tên. */
+  @container pn (min-width: 640px) and (max-width: 678px) { .kgv.co-ht:not(.vt-kgv, .mot-hang) > .kgv-pt .nguoi-anh > :first-child { display: none; } }
+  /* N628: bớt lề ô trạng thái và lề trong các nút, để tên bốn chữ đứng một dòng cạnh Hạn. */
+  @container pn (min-width: 640px) and (max-width: 799px) {
+    .kgv.co-ht:not(.vt-kgv, .mot-hang) > .kgv-ht { padding-inline: 4px; }
+    .kgv.co-ht:not(.vt-kgv, .mot-hang) > .kgv-ht > .nut-ht { padding-inline: 6px 8px; }
+    .kgv.co-ht:not(.vt-kgv, .mot-hang) > :is(.kgv-pt, .kgv-theo) > .kgv-nhan { width: 62px; }
+    .kgv.co-ht:not(.vt-kgv, .mot-hang) > .kgv-pt .o-bam { gap: 4px; padding-right: 4px; }
+    .kgv.co-ht:not(.vt-kgv, .mot-hang) > .kgv-pt .o-bam .mui { margin-left: 0; }
+    .kgv.co-ht:not(.vt-kgv, .mot-hang) > .kgv-pt .nguoi-anh { gap: 6px; }
+    .kgv.co-ht:not(.vt-kgv, .mot-hang) > .kgv-han > .kgv-gt { gap: 0; }
+    .kgv.co-ht:not(.vt-kgv, .mot-hang) > .kgv-han .nut-khan { padding-inline: 4px; }
+    .kgv.co-ht:not(.vt-kgv, .mot-hang) > .kgv-han button.o-bam { padding-right: 4px; }
   }
   /* N438 (mockup v71): đang xem thì không khung. Giá trị bấm được trong khối đầu bỏ viền và nền, rê / đang mở mới hiện nền; việc nháp (`.vt-kgv`) đang điền nên giữ khung.
      Ô chứa lùi 8 px bằng lề trong của nút: chữ bấm được và chữ chỉ xem bắt đầu cùng một cột. */

@@ -1,6 +1,6 @@
 # Bàn giao Đợt 91b: chữ lặp (N627)
 
-Nhánh `claude/dot-91b-781178`, cắt từ `671d78fda`. Chặng 1 xong: mục 4, 5, 6 của `ke-hoach.md`. Chưa gộp 91a, chưa gộp `origin/main`, chưa chạy `npm run check`, chưa có PR.
+Nhánh `claude/dot-91b-781178`, cắt từ `671d78fda`. Chặng 1 xong: mục 4, 5, 6 của `ke-hoach.md`. Chặng 2: đã gộp `origin/main`, 91a, Đợt 94 vào nhánh này, một check, một PR chung (phần cuối tệp).
 Ảnh không commit: `C:/Users/Admin/AppData/Local/Temp/claude/s/663016956704/scratchpad/anh/`: `truoc/`, `sau/`, `cap/` (trái là trước, phải là sau). Cột Ảnh ghi đầu tên tệp.
 
 ## Bảng mục
@@ -31,10 +31,8 @@ Nhánh `claude/dot-91b-781178`, cắt từ `671d78fda`. Chặng 1 xong: mục 4,
 Không có dòng nào là "không có thật". "Có trong mã" nghĩa là đọc mã thấy lặp nhưng bản chép không có ca để chụp.
 
 ## PTA cần biết
-- **Chấm Speaking mất một lối bấm:** khi mọi bài cùng tuần, "MTn ›" dưới tên HV (mở phiếu) không còn, đúng như kết quả ghi ở mục 4. Trước đây lối này chỉ hiện khi lớp có bài ở nhiều tuần. Muốn giữ luôn thì phải sửa `LuoiFT.tsx` (tệp của 91a).
 - Chữ mới: "Đổi riêng HV này", "Xong khi đủ lớp"; đều có câu Anh.
 - Sáu tệp phép kiểm cũ dò đúng chữ trong mã nên phải đổi theo: `prSCheoCn`, `panelUx3`, `prNhanTrangThai`, `prN252`, `prTuyenBam`, `prDot77c` (số cạnh lớp mới khi chỉ một lớp).
-- Ngoài phạm vi, chưa sửa: bảng chi tiết một lớp ở Theo dõi Báo cáo PH bị cắt cột S ở panel 1440 (6d2), có từ trước.
 
 ## Đã kiểm
 - `npm run typecheck` đạt. `prDot91b` 18 ca đạt. Khoảng 145 tệp phép kiểm có nhắc tới tệp vừa sửa: đạt, sau khi đổi sáu tệp trên.
@@ -52,3 +50,23 @@ Không có dòng nào là "không có thật". "Có trong mã" nghĩa là đọc
 6. GVCN gửi đề xuất bậc chờ Head, Head từ chối: đầu panel và dòng "Head duyệt".
 7. GV dạy nhiều lớp: Nhập điểm nhiều lớp cùng tuần, cùng môn và khác môn.
 8. TVV: sau thi, mở lại việc đã chọn Học tiếp, Lộ trình mới.
+
+## Chặng 2
+Ảnh: `C:/Users/Admin/AppData/Local/Temp/claude/s/663016956704/scratchpad/anh/chang2/`.
+
+| Chỗ | Đã sửa | Ảnh |
+|---|---|---|
+| Dải kỹ năng ở Báo cáo PH | Tên người viết rút hai chữ, cả khi đổi được người; title vẫn đủ tên | 6h3 |
+| Khung việc, ô Phụ trách | Tên bốn chữ một dòng. Bớt lề ô trạng thái và trong các nút; khối vẫn cao 91 px ở năm loại việc đã đo, 1280 và 1502 | khung-viec-1502-truoc · cong-viec-y-thuc-1502, 1877 |
+| Khung việc đang chờ Head duyệt bỏ (N628, chủ SP gửi thêm) | Dựng lại được lỗi: tên bốn dòng, đè chữ Hạn. "Chờ duyệt bỏ" nay ở dưới nút Trạng thái (việc không có ô Trạng thái: một dòng riêng trong ô Hạn). Tên giữ chỗ trước, một dòng; ô Hạn thiếu chỗ thì phần sau xuống hàng trong chính ô Hạn | cho-duyet-bo-truoc, -sau · cho-duyet-bo-ca-man-1502-truoc, -sau |
+| Theo dõi Báo cáo PH, bảng một lớp | Cột S đủ: bảng 700 px trong thân 679 px, nay cột tên 150, cột phần 86, ô cuối bỏ lề thừa nên "✕ Chưa viết" cũng vừa | theo-doi-bc-cot-s-truoc, -sau |
+| Chấm Speaking | "MTn ›" luôn ở dưới tên HV, bấm mở phiếu của HV đó; đầu panel chỉ còn tuần, không ghi lượt. Tuần không quay lại | 4a2 · 4c2 · 4d |
+| Công việc ở 1280, dòng có đủ S3, S2, S1 | Số cuối mất 1,8 px, nay đủ. Máy đo của 91a thấy khi đổi tài khoản thử | máy đo |
+
+Màn chủ SP chê (Công việc, tối, Ý thức & PH, Tất cả, mở khung việc): 1502 và 1877 tên HV đủ chữ, S3 / S2 và số không đè tên việc, dòng "7 HV" hai nhãn vẫn gọn.
+
+Khối đầu khung việc, đo bằng máy: tên 21 và 10 chữ; panel 560, 640, 700, 720, 750, 800, 840; 11 tình huống (thường, chờ duyệt bỏ, hạn có giờ, Khẩn bật, Chưa có hạn, tạm dừng, vừa lưu, "n HV khác", "Head làm được", hai ca không có ô Trạng thái). 154 ca: không tên nào xuống dòng, không ô nào đè nhau; bản main vỡ tên ở 40 ca. Không có chữ phụ thì khối cao 91 px như cũ. Panel hẹp hơn 720 thì bỏ ảnh cạnh tên. Khung Chờ duyệt (`mot-hang`), `chi-han`, `vt-kgv` giữ nguyên.
+
+Để lại: ở 1650, tài khoản GĐCN, Vận hành đang mở khung việc, mở một nhóm thì mép cột thứ ba dời 13 px (trong nhóm có tên người dài hơn mọi dòng đang hiện). Nhánh 91a cũng vậy. Hạn có giờ cộng tên bốn chữ thì nút Khẩn cấp xuống dòng hai.
+
+Để bấm thử cuối, thêm: GV Speaking bấm "MTn ›" dưới tên rồi Quay lại; TVV gửi Đề nghị bỏ một việc Trao đổi với PH, xem khối đầu, rồi Rút.
