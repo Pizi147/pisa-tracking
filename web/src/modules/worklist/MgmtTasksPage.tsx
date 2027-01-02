@@ -20,7 +20,7 @@ import { NutLuat } from '../../ui/NutLuat.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
 import { useAnhO } from '../../ui/HangAnh.tsx';
 import { DauKhan } from '../../ui/BieuTuong.tsx';
-import { BaoDoiViec, HopXoaViec, KhoiGiaoViec, nguoiGhi, type KhoiGv, type ThaoTacKhoi } from '../congViec/KhoiGiaoViec.tsx';
+import { BaoDoiViec, HopXoaViec, KhoiGiaoViec, OTen, nguoiGhi, type KhoiGv, type ThaoTacKhoi } from '../congViec/KhoiGiaoViec.tsx';
 import { CoHangXong, HangHoanThanh, chanViec } from '../congViec/KhungViecChung.tsx';
 import { ThemViecCon, TuyenViecChinh, conCuaViec, type TuyenCha, type ViecConBuoc } from '../congViec/MucViecCon.tsx';
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
@@ -96,7 +96,7 @@ function khoiCua(d: any): KhoiGv {
     /* PR-03 (K3-01): người giao (Head / QT chi nhánh là đường lui) Duyệt / Từ chối ngay ở khối Hạn. */ coTheDuyetHan: !!d.viewer?.canDuyetHan,
     theoDoi: (d.theoDoi ?? []).map((x: any) => ({ id: x.id, ten: x.ten, nguon: x.nguon ?? '', vai: x.vai ?? null })), toiTheoDoi: false,
     coTheDoiNguoi: !!(d.viewer?.canDoiNguoi ?? d.viewer?.canEdit), /* chủ SP 09/12 chiều: việc đã xong vẫn đổi người · N273 c15: việc đã dừng từ trước cũng vậy */ coTheSuaTheoDoi: !!d.viewer?.canSuaTheoDoi, hoanTacDuoc: false, lichSu: [],
-    moTaChinh: d.moTaChinh ?? null, moTa: d.note ? { noiDung: d.note, suaBoi: null, suaLuc: '' } : null, coTheSuaMoTa: !!d.viewer?.canEdit, coTheSuaKetQua: !!d.coTheSuaKetQua, tep: d.tep ?? [], coTheSuaTep: !!d.viewer?.canTep,
+    moTaChinh: d.moTaChinh ?? null, moTa: d.note ? { noiDung: d.note, suaBoi: null, suaLuc: '' } : null, coTheSuaMoTa: !!d.viewer?.canSuaTen, coTheSuaKetQua: !!d.coTheSuaKetQua, tep: d.tep ?? [], coTheSuaTep: !!d.viewer?.canTep,
     /* KHAN (N84) */ khan: !!d.khan, coTheKhan: !!d.viewer?.canKhan,
     /* CV-2 (N100, N105, N112): việc tay có nút trạng thái Đang làm ⇄ Hoàn thành; "còn n việc con" khi đã xong. */
     hoanThanh: { xong: d.progress === 'done', coThe: !!(d.viewer?.canXong ?? d.viewer?.canUpdate) && d.progress !== 'stopped' }, conMo: d.openSubTitles?.length ?? 0,
@@ -112,6 +112,11 @@ function dongLichSu(l: { truong: string; cu: string | null; moi: string | null; 
     case 'tao_ban_lap': return { tieu: t('Tạo bản lặp'), phu: l.moi, nguoi: t('Hệ thống') };
     case 'assignee_user_id': return { tieu: t('Đổi người phụ trách'), phu: doi(l.cu, l.moi, t('chưa giao')), nguoi: l.nguoi };
     case 'noi': return { tieu: t('Đổi hạng mục'), phu: (l.noi ?? []).map((x) => tenNoi(x.hangMuc, x.nhom)).join(' → '), nguoi: l.nguoi };
+    case 'title': return { tieu: t('Đổi tên việc'), phu: doi(l.cu, l.moi, ''), nguoi: l.nguoi };   // N637
+    case 'note': {   // N637: kèm chữ cũ (chữ mới đang ở khối Mô tả)
+      const chu = (l.cu ?? l.moi ?? '').replace(/\s+/g, ' ');
+      return { tieu: !l.cu ? t('Thêm mô tả việc') : l.moi ? t('Sửa mô tả việc') : t('Bỏ mô tả việc'), phu: chu.length > 160 ? `${chu.slice(0, 160)}…` : chu, nguoi: l.nguoi };
+    }
     case 'lap': return { tieu: t('Đổi lặp lại'), phu: null, nguoi: l.nguoi };
     case 'lap_dung': return { tieu: l.moi ? t('Dừng lặp') : t('Lặp lại tiếp'), phu: null, nguoi: l.nguoi };
     case 'ket_qua': return { tieu: t('Sửa kết quả'), phu: null, nguoi: l.nguoi };   // CV-M2b · PR-35: chữ ở khối Kết quả, nhật ký chỉ ghi lần sửa
@@ -204,6 +209,11 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, xemC
     setBan(moi); invalidate('/mgmt-tasks');
     return khoiCua(moi);
   });
+  /* N637: tên mới hiện ngay ở dòng đang mở ngoài danh sách (không tải lại; Đang theo dõi chỉ đọc lại chính danh sách đó) và ở việc chính. */
+  const doiTen = async (ten: string) => {
+    const moi = await patch({ title: ten }); lamMoiCha(); invalidate('/my-work/theo-doi');
+    baoDoi?.({ loai: 'van_hanh', id: moi.id, khan: !!moi.khan, han: moi.han, gio: moi.gio ?? null, ten: { chu: moi.tieuDe, rieng: false } });
+  };
   /* N494 ①: người hiện nhờ việc chính không phải người theo dõi của việc này — không gửi lên khi thêm / bỏ. */
   const theoDoiRieng: number[] = (data?.theoDoi ?? []).filter((x: any) => x.nguon !== 'viec_chinh').map((x: any) => x.id);
   const tuTheoDoi = (g: KhoiGv, them: boolean) => ghi(async () => {
@@ -259,13 +269,13 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, xemC
     try { const id = data.id; setNhap({ id, ban: await api.get<BanNhanBan>(`/mgmt-tasks/${id}/nhan-ban`) }); } catch (e: any) { toast.push('error', e?.message ?? t('Không mở được bản nháp — thử lại.')); }
   };
   const menuViec = data ? [
-    ...(data.viewer.canEdit ? [{ key: 'sua', nhan: t('Sửa nội dung'), onChon: () => setEditing(true) }] : []),
+    ...(data.viewer.canSuaHet ? [{ key: 'sua', nhan: t('Sửa nội dung'), onChon: () => setEditing(true) }] : []),
     ...(data.viewer.canNhanBan ? [{ key: 'nhan-ban', nhan: t('Nhân bản'), onChon: () => void nhanBan() }] : []),
     /* CV-2 (N97): Dừng việc (và tiến độ cũ "Tạm ngưng") vào ⋯ — trạng thái thường bằng nút Đang làm ⇄ Hoàn thành. */
     /* PR-03 (K3-11): + người giao việc tay (`canDung` — máy chủ cùng điều kiện). */
     ...((data.viewer.canDung ?? data.viewer.canUpdate) && !dong(data.progress) ? [{ key: 'dung', nhan: t('Dừng việc…'), onChon: () => setUpdating(true) }] : []),
     ...(data.viewer.canMoLai && !data.viewer.viecTay ? [{ key: 'mo-lai', nhan: t('Mở lại'), onChon: () => void moLai() }] : []),
-    ...(data.viewer.canXoa ? [{ key: 'xoa', nhan: t('Xoá việc'), keTruoc: data.viewer.canEdit || data.viewer.canNhanBan ? ('do' as const) : false, nguyHiem: true, onChon: () => (data.viewer.conXoa ? setHoiXoa(true) : void xoaViec()) }] : []),
+    ...(data.viewer.canXoa ? [{ key: 'xoa', nhan: t('Xoá việc'), keTruoc: data.viewer.canSuaHet || data.viewer.canNhanBan ? ('do' as const) : false, nguyHiem: true, onChon: () => (data.viewer.conXoa ? setHoiXoa(true) : void xoaViec()) }] : []),
   ] : [];
   const lichSu: { luc: string; tieu: string; phu: string | null; nguoi: string | null }[] = data ? [
     ...data.updates.map((u: any) => ({ luc: u.on, tieu: dich(u.progressLabel), phu: u.note, nguoi: nguoiGhi(u.by, u.thay) })),
@@ -320,6 +330,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, xemC
       {loiTai && !data && <div className="space-y-3 pt-3.5">{!chuoi.length && xemCon?.cha && <BaoCha d={{ nhan: xemCon.cha.ten, onClick: moMgmt(xemCon.cha), khoa: `mgmt:${xemCon.cha.id}` }} />}{xemMo && <KhoiPtHan pt={xemMo.pt} han={xemMo.han} gio={xemMo.gio} loaiHan="viec-van-hanh" />}<p className="m-0 text-[13px] text-dim" role="status">{loiTai.message}</p><BinhLuanViec loai="van_hanh" id={idMo} /></div>}
       {data && (
         <div className="relative space-y-4 pt-3.5">
+          {data.viewer.canDoiTen && <OTen key={data.id} batBuoc chu={data.title} suaDuoc onTaiLai={reload} onLuu={doiTen} />}
           {hoiXoa && <HopXoaViec ten={data.title} con={data.viewer.conXoa} onXoa={() => { setHoiXoa(false); void xoaViec(); }} onDong={() => setHoiXoa(false)} />}
           {/* N269 ② (chủ SP 18/12): việc tay đã xong — "Hoàn thành · ngày · người" như việc máy (K8: một dòng trạng thái). */}
           {data.xong && !coHangXong && <HangHoanThanh xong={data.xong.ngay} nguoi={data.xong.nguoi} />}

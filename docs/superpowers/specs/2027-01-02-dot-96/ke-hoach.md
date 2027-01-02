@@ -23,7 +23,7 @@ Một luật cho **mọi loại việc**, lúc đang làm, đã xong hay đã d�
 
 1. **Việc giao tay.** `khoiCua`: `coTheSuaMoTa` lấy `canSuaTen`. Ai máy chủ cho sửa thì web cho bấm.
 2. ⋯ "Sửa nội dung" (Hạng mục, Loại việc, lớp, HV, lặp) mở cho cả **người giao** của việc giao tay, đúng quyền `editMgmtTask` đã có (`nguoiGiao`). Thêm cờ `canSuaHet` ở `viewer`, cùng điều kiện với máy chủ. Người phụ trách không phải người giao thì không có mục này.
-3. **Việc tự giao của người khác** (`coQuyenViec`): Quản trị được như mọi việc giao tay khác, kể cả Hoàn thành và Xoá (có Hoàn tác). Head, GĐCN, CX của chi nhánh việc được như vậy khi **đang theo dõi** việc đó.
+3. **Việc tự giao của người khác** (`coQuyenViec`): Quản trị được như mọi việc giao tay khác, kể cả Hoàn thành và Xoá (có Hoàn tác). Head, GĐCN, CX của chi nhánh việc được như vậy khi **đang theo dõi** việc đó (chủ SP chốt lại 02/01/2027: "được sửa được hoàn thành").
 4. **Danh sách và số đếm không đổi:** việc tự giao của người khác vẫn không vào bảng Vận hành, "Tất cả", số quá hạn của ai, và Head không theo dõi thì vẫn không mở được (N226 ④). Các câu đó lọc bằng `TU_GIAO_SQL`, giữ nguyên. Rà mọi nơi gọi `coQuyenViec` xem có chỗ nào vì vậy mà liệt kê thêm.
 5. **Việc máy sinh** (`giuChinh`, `GC_SQL`, `giuViecCha`):
    - Chuyển lớp, Đổi GV, HV mới, Lộ trình mới: người phụ trách việc chính **và người đã tạo việc chính** (`created_by`) sửa được mọi việc con, cả khi việc chính đã xong hoặc dừng.

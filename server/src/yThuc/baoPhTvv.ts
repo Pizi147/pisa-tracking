@@ -21,7 +21,7 @@ import { boVaiBpxl, can, coQuyenBuocTiep, laTvvCuaEm, loadPrincipal, napTruocPha
 import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { GhiDao, coNguoiGhi, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { demoToday, gioNay, nowNghiepVu } from '../demoConfig.ts';
-import { datGioHan, gioHan, gioMoiCua, hanKemGio, hanTin } from '../worklist/hanGio.ts';
+import { datGioHan, gioHan, gioMoiCua, hanKemGio } from '../worklist/hanGio.ts';
 import { soHanGio } from '../../../shared/domain/hienThiNgay.ts';
 import { notify, notifyLo, quanLyCuaChiNhanh, writeAudit, type TinMoi } from '../platform/audit.ts';
 import { HV_DANG_HOC_SQL, LOP_TU_DAT_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung, khoangTuSuKien } from '../students/tamDung.ts';
@@ -34,7 +34,8 @@ import { LT_KHAC, canManageDiscipline, gvcnCuaEm, laLanLoTrinhCu, xemYThucHv } f
 import { nhanCoQuyetBac, trangThaiYThuc } from './trangThai.ts';
 import { laNangCap, nguoiLam, nho } from '../platform/nguCanhRequest.ts';
 import type { BoChup } from '../platform/thungRac.ts';
-import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoHopBo, baoTheoDoi, baoTheoDoiLo, type TinTheoDoi, docViec, donViec, duongTinViec, ghiLan, goTinHopBo, goTinRutLai, kinVeCon, laNguoiGiao, laNguoiTheoDoi, moPhanMeetingXuLy, nguoiChuyenLop, nguoiNhanTraLai, nhanMacDinhBaoPh, sauMoLaiHopViPham, themTheoDoiDong, theoDoiVaiBaoPh, conLam, docTheoDoiLo } from '../worklist/giaoViec.ts';
+import { mucHan } from '../worklist/tinDoi.ts';
+import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoDoiMay, baoHopBo, baoTheoDoi, baoTheoDoiLo, type TinTheoDoi, docViec, donViec, duongTinViec, ghiLan, goTinHopBo, goTinRutLai, kinVeCon, laNguoiGiao, laNguoiTheoDoi, moPhanMeetingXuLy, nguoiChuyenLop, nguoiNhanTraLai, nhanMacDinhBaoPh, sauMoLaiHopViPham, themTheoDoiDong, theoDoiVaiBaoPh, conLam, docTheoDoiLo } from '../worklist/giaoViec.ts';
 import { tenBaiLop } from '../normal/regular.ts';
 import { banChupBaoPh, deNghiBoCua, docNguonTvv, moTaBaoPhLo, nhanXetSosLuot, noiDungNguonTvv, type DeNghiBo, type MoTaBaoPh } from './phoiHop.ts';
 import { traHanKhiMoLai } from './deNghiBo.ts';
@@ -1313,7 +1314,7 @@ export function doiHanChon(o: { loai: LoaiViecHan; bang: 'viec_bao_ph' | 'sos_co
 }
 
 /** Sửa hạn việc Trao đổi với PH đang mở (17.1). Việc xong / bỏ / lần xử lý không còn: không sửa (không mở lại việc). */
-export function suaHanBaoPh(p: Principal, id: number, body: { han?: unknown; hanCu?: unknown; gio?: unknown; gioCu?: unknown }, o: { daKiem?: boolean } = {}): ViecBaoPhView {
+export function suaHanBaoPh(p: Principal, id: number, body: { han?: unknown; hanCu?: unknown; gio?: unknown; gioCu?: unknown }, o: { daKiem?: boolean; traVe?: boolean; viec?: ReturnType<typeof docViec>; boQua?: readonly (number | null)[] } = {}): ViecBaoPhView | null {
   const x = loadViec(id);
   if (!o.daKiem && !coTheSuaHan(p, x)) throw forbidden('Chỉ TVV, GVCN lớp HV đang học, người phụ trách, người giao hoặc Head sửa được hạn báo phụ huynh.');
   const { han, hanCu } = docSuaHan(body);   // PR-27 A8: phạm vi trước thân
@@ -1327,12 +1328,10 @@ export function suaHanBaoPh(p: Principal, id: number, body: { han?: unknown; han
     if (doiHanChon({ loai: 'bao_ph', bang: 'viec_bao_ph', id, han, hanCu, cuHieuLuc: cu, moiHieuLuc: moi, boi: p.userId, gio, gioCu })) {
       const aid = writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph_han', entityType: 'discipline_measure', entityId: x.measure_id,
         entityLabel: `${x.student_code} · hạn Trao đổi với PH · ${x.nhan}`, before: { han: hanKemGio(cu, gioCu), hanChon: hanCu }, after: { han: hanKemGio(moi, gio), hanChon: han } });
-      if (x.trang_thai === 'mo') baoTheoDoi('bao_ph', id, p.userId, { suKien: 'han',   // đã xong: `suaHan` báo "A đã sửa hạn" (gộp 30 phút)
-        tieuDe: tenBaoPh(veCua(x), x.full_name), chiTiet: `Hạn mới: ${hanTin(moi, gio)}`, khoa: aid, studentId: x.student_id,
-        them: nhanMacDinhBaoPh(x) });   // PR ① (N167): người theo dõi mặc định (việc lẻ đứng một mình) nhận chuông đổi hạn — từ dòng đã đọc (HAN-6)
+      baoDoiMay(o.viec ?? docViec('bao_ph', id), p, aid, [mucHan(hanKemGio(cu, gioCu), hanKemGio(moi, gio))], { boQua: o.boQua });
     }
   });
-  return xemViecBaoPh(p, id);
+  return o.traVe === false ? null : xemViecBaoPh(p, id);
 }
 
 // ---------------------------------------------------------------- việc của tôi (`/my-work`)

@@ -13,7 +13,7 @@ import { tenGon } from './congViecNhe.ts';
 import { bacNgan } from './yThuc.ts';
 import { tenMonNgan } from './normal.ts';
 import { duongHoSoHocVien, type ThongBaoRow } from './duongHoSo.ts';
-import type { LoaiTinChuong, TinDoc } from './tinChuong.ts';
+import { NHAN_O_DOI, type LoaiTinChuong, type MucDoi, type TinDoc } from './tinChuong.ts';
 
 export type BieuTuongTin = 'cong' | 'xong' | 'a_cong' | 'tam_giac' | 'quay' | 'dong_ho' | 'nguoi' | 'nguoi_bo' | 'dung' | 'lich' | 'bong_bong' | 'thu_muc' | 'doi' | 'tim' | 'tia' | 'hoi';
 export type MauTin = 'nhan' | 'do' | 'la' | 'vang' | 'xam';
@@ -73,7 +73,7 @@ const DAU: Record<LoaiTinChuong, [BieuTuongTin, MauTin]> = {
   bao_ph: ['xong', 'la'], xong: ['xong', 'la'], dung: ['dung', 'vang'], doi_nguoi: ['doi', 'nhan'], hop_kq: ['lich', 'nhan'], hop_doi: ['lich', 'nhan'], hop_huy: ['lich', 'vang'], qua_han: ['dong_ho', 'do'],
   vi_pham: ['tam_giac', 'do'], vp_doi: ['quay', 'vang'], hv_moi_lop: ['nguoi', 'nhan'], nghi_hoc: ['dung', 'do'], tam_dung: ['dung', 'vang'], quay_lai: ['nguoi', 'la'], case_dong: ['thu_muc', 'la'],
   hoc_tiep: ['nguoi', 'nhan'], co_bg: ['thu_muc', 'nhan'], bc_ph_dot: ['dong_ho', 'do'], bc_ph_han: ['dong_ho', 'vang'], tvv_moi: ['nguoi', 'nhan'], khong_toi: ['doi', 'nhan'], vang_test: ['nguoi_bo', 'vang'],
-  cam_xuc: ['tim', 'nhan'], sua_xong: ['quay', 'nhan'], khac: ['cong', 'xam'],
+  cam_xuc: ['tim', 'nhan'], sua_xong: ['quay', 'nhan'], doi_viec: ['quay', 'nhan'], khac: ['cong', 'xam'],
 };
 
 /** Đoạn đầu tiêu đề chỉ nói lại loại tin (câu đã nói) → bỏ. Đoạn lạ thì giữ, thà thừa chữ còn hơn mất. */
@@ -83,7 +83,7 @@ const DAU_HV = ['Vi phạm mới', 'Nhắc nhở', 'Nhắc nhở mới', 'Yêu c
   'GVCN đã trả lời tình hình học tập', 'GV đã sửa', 'GV đã trả lời', 'GV đã xoá vi phạm', 'GVCN đã thu hồi', 'TVV đã rút yêu cầu', 'GVCN đã rút yêu cầu', 'Gửi lại, không sửa'];
 const DAU_BO = new RegExp(`^(?:${[...DAU_VIEC, ...DAU_HV].join('|')})$`);
 /** Nhãn sự kiện mà đoạn kế là tên việc, không phải HV. */
-const DAU_SU_KIEN = new RegExp(`^(?:${[...DAU_VIEC, 'Việc (?:lặp lại|chính đã huỷ|chuyển sang .+)', 'Cập nhật(?: tiến độ)?', 'Đã huỷ', 'Đã sửa', 'Đổi kết quả', '.+ đã sửa .+'].join('|')})$`);
+const DAU_SU_KIEN = new RegExp(`^(?:${[...DAU_VIEC, 'Việc (?:lặp lại|chính đã huỷ|chuyển sang .+)', 'Cập nhật(?: tiến độ)?', 'Đã huỷ', 'Đã sửa', 'Đổi kết quả', '.+ đã (?:sửa|đổi) .+'].join('|')})$`);
 const DOAN_HAN = /^(?:hạn|trước|ghi nhận hoặc xử lý trước) (?:\d{2}:\d{2} )?(?:T\d |CN )?\d{2}\/\d{2}/;
 
 type Tach = { dau: string; viec: string; hv: string | null; ghi: string | null };
@@ -92,7 +92,7 @@ function tach(n: TinHien, tieuDe = n.title ?? ''): Tach {
   const title = tieuDe.replace(/^Việc được giao cho bạn: /, 'Việc mới · ')   // tin gửi trước Đợt 25
     .replace(/ — Tiếp tục hoặc Dừng hẳn$/, '').replace(/^Phối hợp (?:xong|dừng) · SOS · /, 'Xong · Phối hợp SOS · ');   // Đợt 42a: hết bước mà còn Case → "Phối hợp SOS đã xong"
   const doan = title.split(' · '), dau = doan[0];
-  if (doan.length > 1 && (DAU_BO.test(dau) || (n.loai === 'sua_xong' && / đã /.test(dau)))) doan.shift();   // Đợt 71c (K1-L06): "A đã sửa hạn, đổi phụ trách…" câu đầu đã nói
+  if (doan.length > 1 && (DAU_BO.test(dau) || ((n.loai === 'sua_xong' || n.loai === 'doi_viec') && / đã /.test(dau)))) doan.shift();   // Đợt 71c (K1-L06): "A đã sửa hạn, đổi phụ trách…" câu đầu đã nói
   let ghi: string | null = null;
   const con = doan.flatMap((d) => {
     if (DOAN_HAN.test(d) || /^ghi ["“]/.test(d) || d === n.ten_boi) return [];
@@ -342,6 +342,23 @@ export function cauDong({ n, hv: hvs }: DongTin, homNay: string, gioNay: string,
       if (!m || !ai || x.dau === tieuDe) return nguyenChu();
       return ra(m[1] === 'đã sửa kết quả thi thật' && H ? t('**{ai}** đã sửa kết quả thi thật của {hv}', { ai, hv: H }) : H && m[1].endsWith(viec.toLowerCase()) ? t('{viec} của {hv}', { viec: `**${ai}** ${dich(m[1])}`, hv: H }) : `**${ai}** ${dich(m[1])} ${V}`, nd(...ndViec));
     }
+    /* Đợt 96 (N637): một lần Lưu một tin; một ô thì câu riêng, nhiều ô thì kể đủ ô ở câu và ở hàng dưới. */
+    case 'doi_viec': {
+      const ds: MucDoi[] = docThan(n).doi ?? [], co = ds.filter((m) => m.moi !== undefined), moTa = co.find((m) => m.o === 'mo_ta'), m = ds[0];
+      if (!ai || !m) return nguyenChu();
+      const mui = (x: MucDoi): string => {
+        const gia = (v: string | null | undefined) => (v ? (x.o === 'hv' ? liet(v.split(', ').map(gon), (so) => t('{n} HV', { n: so })).replaceAll('**', '') : x.o === 'nguoi' ? gon(v) : x.o === 'lap' ? chuLap(v) : dich(v))
+          : x.o === 'han' ? t('không hạn') : x.o === 'lap' ? t('không lặp') : x.o === 'nguoi' ? t('chưa giao') : t('không có'));
+        return x.o === 'ten' ? dich(x.moi ?? '') : `${gia(x.cu)} → ${gia(x.moi)}`;
+      };
+      const mot = ds.length === 1, chu = co.filter((x) => x !== moTa).map((x) => { if (mot) return mui(x); const c = `${hoaDau(dich(NHAN_O_DOI[x.o]))}: ${mui(x)}`; return x.o === 'han' ? c.replaceAll(' ', '\u00a0') : c; });
+      if (moTa && !moTa.moi) chu.push(t('Đã xoá mô tả'));
+      const duoi: CauTin['duoi'] = [...(lop ? [{ o: 'lop' as const, chu: lop }] : []), ...(chu.length ? [{ o: 'nd' as const, chu: hoaDau(chu.join(' · ')) }] : [])];
+      if (mot && m.o === 'nguoi') { dauHieu('doi', 'nhan'); return ra(m.moi ? t('**{ai}** chuyển {viec} cho **{x}**', { ai, viec: V, x: gon(m.moi) }) : t('**{ai}** đổi người phụ trách {viec}', { ai, viec: V }), nd()); }
+      if (mot && m.o === 'han') dauHieu('lich', 'nhan');
+      return ra(!mot || !(m.o === 'ten' || m.o === 'mo_ta' || m.o === 'han') ? t('**{ai}** đổi {ds} {viec}', { ai, ds: ds.map((x) => dich(NHAN_O_DOI[x.o])).join(', '), viec: V })
+        : m.o === 'ten' ? t('**{ai}** đổi tên việc {viec}', { ai, viec: V }) : m.o === 'mo_ta' ? t('**{ai}** sửa mô tả {viec}', { ai, viec: V }) : t('**{ai}** đổi hạn {viec}', { ai, viec: V }), duoi, moTa?.moi || null);
+    }
     case 'xong': {
       const aiXong = than?.startsWith('Tự xong') ? null : ai;
       return loi(hai(aiXong, (a) => t('**{ai}** đã xong {viec}', { ai: a, viec: V }), () => t('{viec} đã xong', { viec: V })));
@@ -401,6 +418,8 @@ export function cauDong({ n, hv: hvs }: DongTin, homNay: string, gioNay: string,
     return { V: H && !hvs.some((e) => y.viec.includes(e.ten)) ? t('{viec} của {hv}', { viec: ten, hv: H }) : ten, nd: d.slice(1) };
   }
 }
+/** Lịch lặp của việc trong tin: "tuan:1,4" → "hằng tuần · T2, T5", "thang:25" → "hằng tháng · ngày 25". */
+const chuLap = (s: string): string => { const [kieu, ngay] = s.split(':'); return kieu === 'tuan' ? t('hằng tuần · {thu}', { thu: ngay.split(',').map((x) => THU_NGAN[Number(x) % 7]).join(', ') }) : t('hằng tháng · ngày {n}', { n: ngay }); };
 /** Lượt chuyển lớp: việc là đoạn đầu tiêu đề ("Nhận thông tin · Chuyển lớp · 3 HV"). */
 const lucChuyen = (tieuDe: string, hv: string) => t('{viec} của {hv}', { viec: `**${dich(tieuDe.split(' · ')[0])}**`, hv });
 /** Mẩu nội dung mọi HV của tin cùng có. */

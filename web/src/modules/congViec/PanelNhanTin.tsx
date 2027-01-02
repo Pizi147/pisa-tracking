@@ -61,13 +61,14 @@ export function PanelNhanTin({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   /* PR-28 RC08 (một khái niệm một tên): tiêu đề = tên bước "Nhận thông tin" trong Tuyến + lớp + số HV (mockup v41 A5 / A6). */
   const soLopDich = new Set((nt?.em ?? []).map((e) => e.lopMoi?.id).filter(Boolean)).size;
   /* PR-28 RC08: tiêu đề = tên bước trong Tuyến (`tenBuocTuyen`, cùng hàm máy chủ) · lớp · n HV (mỗi cụm một dòng ở 375: "CP FT 150", "13 HV"). */
-  const tieuDe = laCl ? [dich(tenBuocTuyen(BUOC_CL.bpxl)), soLopDich > 1 ? t('{n} lớp', { n: soLopDich }) : lopDich, t('{n} HV', { n: nt!.em.length })].filter(Boolean).map((x) => x!.replace(/ /g, '\u00a0')).join(' · ') : t('Nhận thông tin');
+  const duoiCl = laCl ? [soLopDich > 1 ? t('{n} lớp', { n: soLopDich }) : lopDich, t('{n} HV', { n: nt!.em.length })].filter(Boolean).map((x) => x!.replace(/ /g, '\u00a0')) : [];
+  const tieuDe = laCl ? [dich(tenBuocTuyen(BUOC_CL.bpxl)).replace(/ /g, '\u00a0'), ...duoiCl].join(' · ') : t('Nhận thông tin');
   if (error) return <KhungPanel tieuDe={tieuDe} dau={dau} onDong={onDong}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
   if (!g || !nt) return <KhungPanel tieuDe={tieuDe} dau={dau} onDong={onDong}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;
 
   const dong = nt.trangThai === 'bo' ? `${t('Việc đã đóng')} · ${nt.loai === 'doi_gv' ? t('lịch đổi GV đã huỷ') : t('không còn HV chuyển vào lớp')}` : null;
   return (
-    <KhungPanel tieuDe={tieuDe} dau={dau} onDong={onDong} chan={chanViec({ onDong, onTiep, xem: dong ?? (g.hoanThanh?.coThe ? null : chiXemAi(g)) })}>
+    <KhungPanel tieuDe={tieuDe} dau={laCl ? { ...dau, ten: dich(tenBuocTuyen(BUOC_CL.bpxl)), duoiTen: <span>{duoiCl.map((x) => `· ${x}`).join(' ')}</span> } : dau} onDong={onDong} chan={chanViec({ onDong, onTiep, xem: dong ?? (g.hoanThanh?.coThe ? null : chiXemAi(g)) })}>
       <div className="pt-4">
         <ThanViec gv={{ g, reload, dat: datKhoi }} mo={nt.trangThai === 'mo'} onDaDoi={() => { reload(); onDaLam(); }}
           rieng={nt.loai === 'doi_gv' ? <BangDoi doi={nt.doi} hn={hn} /> : <><BangGvMoi ds={nt.gvLopMoi ?? []} /><BangEm em={nt.em} hn={hn} /></>} />

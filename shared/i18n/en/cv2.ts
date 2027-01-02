@@ -33,8 +33,6 @@ export const EN_CV_2 = {
   'Không mở được việc này.': 'Could not open this task.',
   'Người giao · Theo dõi · Lịch sử': 'Assigner · Followers · History',
   'Hoàn thành việc chính không đóng việc con.': 'Completing the main task does not close sub-tasks.',
-  /* N137 (PTA 03/12): việc đơn — Mô tả điền sẵn, "Thêm mô tả" ở ⋯. */
-  'Thêm mô tả': 'Add description',
   'Tạo việc': 'Task created',
   'Tệp và liên kết': 'Files and links',
   'Đính tệp vào việc': 'Attach a file to the task',

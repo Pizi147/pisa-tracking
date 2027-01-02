@@ -28,7 +28,8 @@ import { demoToday } from '../demoConfig.ts';
 import { notify, notifyLo, quanLyCua, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { DUOC_GIAO_VP_SQL, KEY_TAKEN_MESSAGE, canManageDiscipline, LT_KHAC_SQL, chanLanLoTrinhCu, duocGiaoViPham, laLanLoTrinhCu, vaiKhaiBacEm, giuLanXuLy, giuQuanYThuc, lamXuLyDuocGiao, lanChiXemGvcnCu, measureOwner, quyenSuaXuLyGoc, suaDuocViPhamLoTrinhCu, requireManageDiscipline, requireViewStudent, xemYThucHv } from './access.ts';
-import { DE_XUAT_CUA_DONG_SQL, baoSuaXong, conLam, damBaoDong, docViec, duongTinViec, ghiLan, laCxThuan, noiTheoDoiTuyen, quyenTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
+import { mucMoTa } from '../worklist/tinDoi.ts';
+import { DE_XUAT_CUA_DONG_SQL, baoDoiMay, conLam, damBaoDong, docViec, duongTinViec, ghiLan, laCxThuan, noiTheoDoiTuyen, quyenTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
 
 /**
  * BAOPH-0 (N72 ⑥, 4.6): như `requireManageDiscipline` + người ĐƯỢC GIAO đúng việc này (còn hoạt động + còn vai ở chi nhánh em — như N58) — `pt` đọc người được giao
@@ -661,10 +662,10 @@ export function suaMoTaLan(p: Principal, measureId: number, body: { moTa?: unkno
     if (!vc.mo) {
       if (m.tay != null && !db().prepare("DELETE FROM viec_mo_ta WHERE loai = 'xu_ly' AND ref_id = ? AND noi_dung = ?").run(m.student_id, m.tay).changes) throw conflict(CHAM);
       ghiLan('xu_ly', m.student_id, 'mo_ta', cu, moi, p.userId);
-      baoSuaXong(vc, p, 'sửa mô tả');
     }
-    writeAudit({ actorUserId: p.userId, action: 'discipline.edit_info', entityType: 'discipline_measure', entityId: measureId,
+    const aid = writeAudit({ actorUserId: p.userId, action: 'discipline.edit_info', entityType: 'discipline_measure', entityId: measureId,
       entityLabel: `${hv.student_code} · sửa ${nhanLoaiXuLy(m.kind, m.custom_name)}`, before: { note: cu ?? m.note }, after: { note } });
+    if (!vc.mo) baoDoiMay(vc, p, aid, [mucMoTa(cu, moi)]);
   });
 }
 

@@ -72,13 +72,15 @@ export async function runPrSuaViecXongTests(t: YThucTestKit) {
     gv.suaMoTa(P.admin, 'bao_ph', id, { moTa: 'Mô tả sửa sau khi xong.', moTaCu: gv.xemGiaoViec(P.admin, 'bao_ph', id).moTa?.noiDung ?? null });
     c = chuongSua('bao_ph', id, td);
     /* S8 (PTA 09/12): chuông gộp giữ đủ việc đã làm trong khung, không đè chữ cũ; lặp lại một việc không ghi hai lần. */
-    assert(c.length === 1 && c[0].title.startsWith(`${P.admin.fullName} đã sửa kết quả, sửa mô tả · `) && c[0].read_at === null, `lần sửa thứ hai không gộp / không về chưa đọc: ${JSON.stringify(c)}`);
+    /* N637 (Đợt 96): mô tả có tin riêng, không gộp vào tin sửa kết quả. */
+    assert(c.length === 1 && c[0].title.startsWith(`${P.admin.fullName} đã sửa kết quả · `) && c[0].read_at !== null, `sửa mô tả đụng tin sửa kết quả: ${JSON.stringify(c)}`);
+    assert(get(`SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND dedup_key GLOB ?`, td, `gv:bao_ph:${id}:doi:*`).n === 1, 'sửa mô tả: một tin');
     ht.suaKhoiChu(P.admin, 'bao_ph', id, { khoi: 'ket_qua', noiDung: 'Sửa lần ba.', noiDungCu: 'Sửa sau khi xong lần một.' });
     c = chuongSua('bao_ph', id, td);
-    assert(c.length === 1 && c[0].title.startsWith(`${P.admin.fullName} đã sửa kết quả, sửa mô tả · `), `lặp "sửa kết quả" ghi hai lần: ${JSON.stringify(c)}`);
+    assert(c.length === 1 && c[0].title.startsWith(`${P.admin.fullName} đã sửa kết quả · `) && c[0].read_at === null, `lần sửa thứ hai không gộp / không về chưa đọc / lặp "sửa kết quả" ghi hai lần: ${JSON.stringify(c)}`);
   }));
 
-  check('SVX-5 · việc đã xong sửa như lúc đang làm (chủ SP 09/12 chiều): Theo dõi · Hạn · Phụ trách — việc vẫn xong, chuông "A đã sửa" gộp; việc đã bỏ thì không', () => thu(() => {
+  check('SVX-5 · việc đã xong sửa như lúc đang làm (chủ SP 09/12 chiều): Theo dõi · Hạn · Phụ trách — việc vẫn xong, báo đổi; việc đã bỏ thì không', () => thu(() => {
     const id = baoPhMo();
     xongVoiKq(id);
     const k = gv.xemGiaoViec(P.admin, 'bao_ph', id);
@@ -91,9 +93,9 @@ export async function runPrSuaViecXongTests(t: YThucTestKit) {
     const r = get('SELECT han_chon, trang_thai FROM viec_bao_ph WHERE id = ?', id);
     assert(r.han_chon === moi && r.trang_thai === 'xong', `sửa hạn việc đã xong: ${JSON.stringify(r)}`);
     const pt = get('SELECT phu_trach_id u FROM viec_bao_ph WHERE id = ?', id).u as number;
-    const c = chuongSua('bao_ph', id, pt);
-    assert(!pt || pt === P.admin.userId || (c.length === 1 && c[0].title.startsWith(`${P.admin.fullName} đã sửa hạn · `)), `chuông sửa hạn: ${JSON.stringify(c)}`);
-    assert(!chuongSua('bao_ph', id, td).length, 'người theo dõi không nhận chuông sửa (N273 c3)');
+    /* N637 (Đợt 96) thay N273 c3 ở các ô hạn, mô tả, người phụ trách: người theo dõi cũng nhận, mỗi lần đổi một tin. */
+    const nhanDoi = (u: number) => get(`SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND dedup_key GLOB ?`, u, `gv:bao_ph:${id}:doi:*`).n;
+    assert(nhanDoi(td) === 1 && (!pt || pt === P.admin.userId || nhanDoi(pt) === 1) && !chuongSua('bao_ph', id, td).length, 'sửa hạn việc đã xong: một tin báo đổi');
     gv.doiPhuTrach(P.admin, 'bao_ph', id, { userId: td, phuTrachCu: get('SELECT phu_trach_id u FROM viec_bao_ph WHERE id = ?', id).u });
     const r2 = get('SELECT phu_trach_id, trang_thai FROM viec_bao_ph WHERE id = ?', id);
     assert(r2.phu_trach_id === td && r2.trang_thai === 'xong', `đổi phụ trách việc đã xong: ${JSON.stringify(r2)}`);

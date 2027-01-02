@@ -305,6 +305,26 @@ export async function runPrDot93Tests(t: any) {
       for (const [k, n] of Object.entries(nhieu)) assert(n <= (TRAN_DICH as any)[k] && n <= it[k], `${k}: ${it[k]} → ${n}, trần ${(TRAN_DICH as any)[k]}`);
     }));
 
+    await checkAsync('D93-15 · gộp Đợt 96: cổng Dịch theo quyền ĐỌC, không theo quyền sửa; việc đã xong vẫn dịch được, sửa Mô tả rồi thì dịch đúng chữ mới; việc tự giao không theo dõi thì 403', () => cuon(async () => {
+      const x = dung();
+      const theoDoi = (id: number, u: number) => { chay("INSERT OR IGNORE INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('van_hanh', ?, ?, 'tay', 1, ?)", id, u, TODAY); xoaNho(); };
+      const moTa = (p: any, id: number) => dich(p, { bang: 'giao_viec_mo_ta', cot: 'van_hanh', id });
+      const v = mg.createMgmtTask(ql, { title: 'D93 xong', note: 'Mời PH của Zuyên', assigneeUserId: x.tvv.userId, due: addDays(TODAY, 3), studentIds: [x.a] }).id as number; xoaNho();
+      const xem = tk('teacher', 'D93 Chỉ Xem'); theoDoi(v, xem.userId);
+      mg.updateMgmtTask(x.tvv, v, { progress: 'done' }); xoaNho();
+      assert(mg.mgmtTaskDetail(xem, v).viewer.canSuaTen === false, 'người theo dõi chỉ xem');
+      const r1 = await moTa(xem, v);
+      assert(r1.ma === 200 && r1.bam === bam('Mời PH của Zuyên') && !coTen(r1.gui), `chỉ xem, việc đã xong: ${JSON.stringify(r1)}`);
+      mg.editMgmtTask(ql, v, { note: 'Đổi giờ hẹn PH của Quoắng' }); xoaNho();
+      const r2 = await moTa(xem, v);
+      assert(r2.ma === 200 && r2.bam === bam('Đổi giờ hẹn PH của Quoắng') && !coTen(r2.gui), `sửa sau khi xong: ${JSON.stringify(r2)}`);
+      assert((await moTa(x.ngoai, v)).ma === 403, 'người ngoài');
+      const tu = mg.createMgmtTask(x.tvv, { title: 'D93 tự giao', note: 'Nhắc mình gọi PH', assigneeUserId: x.tvv.userId, due: addDays(TODAY, 3) }).id as number; xoaNho();
+      assert((await moTa(ql, tu)).ma === 403, 'Head chưa theo dõi việc tự giao');
+      theoDoi(tu, ql.userId);
+      assert((await moTa(ql, tu)).ma === 200, 'Head đang theo dõi');
+    }));
+
     check('D93-10 · migrate: bảng cũ thêm cột, chữ và số bình luận giữ nguyên, bỏ bản dịch còn tên HV một lần, chạy lần hai không đổi gì', () => {
       const d = new (Object.getPrototypeOf(conn).constructor)(':memory:');
       d.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY)`);

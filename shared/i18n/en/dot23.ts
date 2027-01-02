@@ -4,6 +4,7 @@ import type { Dich } from '../en.ts';
 const so = (n: unknown, mot: string, nhieu: string) => `${n} ${Number(n) === 1 ? mot : nhieu}`;
 /** Đợt 92: câu "ai làm gì" của chuông. Chỉ gọi qua `t` (`KHOA_CHI_T`): "{viec} của {hv}" không được thành mẫu dịch cho chữ máy chủ khác. */
 export const EN_CAU_CHUONG = {
+  '**{ai}** đổi tên việc {viec}': '**{ai}** renamed {viec}', '**{ai}** sửa mô tả {viec}': '**{ai}** edited the description of {viec}', '**{ai}** đổi {ds} {viec}': '**{ai}** changed the {ds} of {viec}',   // Đợt 96
   '{viec} của {hv}': '{viec} for {hv}', '{n} HV mới': (b) => so(b.n, 'new student', 'new students'), '{ds} và **{n}**': '{ds} and **{n}**', 'vắng lần 2, đã huỷ': 'missed twice, cancelled', 'dời sang {tuan}': 'moved to {tuan}', 'Hạn {x}': 'Due {x}',
   // việc của bạn
   '**{ai}** giao bạn {viec}': '**{ai}** assigned you {viec}', 'Việc mới {viec}': 'New task {viec}', 'Đến lượt bạn {viec}': 'Your turn {viec}', 'Việc con đã xong, bạn làm tiếp {viec}': 'Subtasks done, continue {viec}',

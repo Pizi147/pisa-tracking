@@ -13,7 +13,7 @@ export type LoaiTinChuong =
   // để biết
   | 'bao_ph' | 'xong' | 'dung' | 'doi_nguoi' | 'hop_kq' | 'hop_doi' | 'hop_huy' | 'qua_han' | 'vi_pham' | 'vp_doi' | 'hv_moi_lop'
   | 'nghi_hoc' | 'tam_dung' | 'quay_lai' | 'case_dong' | 'hoc_tiep' | 'co_bg' | 'bc_ph_dot' | 'bc_ph_han' | 'tvv_moi' | 'khong_toi'
-  | 'vang_test' | 'cam_xuc' | 'sua_xong' | 'khac';
+  | 'vang_test' | 'cam_xuc' | 'sua_xong' | 'doi_viec' | 'khac';
 
 /** Đuôi khoá của tin "Đã huỷ hẹn" sinh vì HV Kết thúc học (N555): chuông không ẩn tin này. */
 export const DUOI_HUY_KT = ':kt';
@@ -31,6 +31,12 @@ export const tinRutViec = {
   xoa: (ai: string, viec: string) => `${ai} đã xoá việc · ${viec}`,
 };
 
+/** Đợt 96 (N637): các ô của việc mà đổi thì báo người theo dõi, theo thứ tự kể trong tin (mô tả cuối vì là lời người gõ). */
+export const NHAN_O_DOI = { ten: 'tên', han: 'hạn', nguoi: 'người phụ trách', hang_muc: 'hạng mục', lop: 'lớp', hv: 'HV', lap: 'lịch lặp', mo_ta: 'mô tả' } as const;
+export type ODoi = keyof typeof NHAN_O_DOI;
+/** Một ô đã đổi, ở thân tin `{ doi: MucDoi[] }`. `tu` / `den`: dấu của giá trị trước, sau (biết đã về như cũ chưa). Người không đọc được nội dung việc thì không có `cu`, `moi`. */
+export type MucDoi = { o: ODoi; cu?: string | null; moi?: string | null; tu: string; den: string };
+
 export type TinXep = {
   kind: string; dedupKey: string; title: string; body?: string | null;
   /** null = tin cũ, chưa ghi nhóm. */
@@ -46,8 +52,8 @@ type Xep = LoaiTinChuong | ((n: TinXep) => LoaiTinChuong);
 
 /** Loại để biết: gộp theo tên loại, trừ `KHONG_GOP`. */
 const DE_BIET = new Set<LoaiTinChuong>(['bao_ph', 'xong', 'dung', 'doi_nguoi', 'hop_kq', 'hop_doi', 'hop_huy', 'qua_han', 'vi_pham', 'vp_doi', 'hv_moi_lop', 'nghi_hoc', 'tam_dung', 'quay_lai',
-  'case_dong', 'hoc_tiep', 'co_bg', 'bc_ph_dot', 'bc_ph_han', 'tvv_moi', 'khong_toi', 'vang_test', 'cam_xuc', 'sua_xong']);
-const KHONG_GOP = new Set<LoaiTinChuong>(['bc_ph_han', 'vang_test', 'cam_xuc', 'sua_xong']);
+  'case_dong', 'hoc_tiep', 'co_bg', 'bc_ph_dot', 'bc_ph_han', 'tvv_moi', 'khong_toi', 'vang_test', 'cam_xuc', 'sua_xong', 'doi_viec']);
+const KHONG_GOP = new Set<LoaiTinChuong>(['bc_ph_han', 'vang_test', 'cam_xuc', 'sua_xong', 'doi_viec']);
 /** Của người nhận dù gửi nhóm để biết. */
 const LUON_CUA_BAN = new Set<LoaiTinChuong>(['tinh_hinh', 'da_sua_vp', 'sap_gio', 'den_luot', 'con_xong']);
 
@@ -96,7 +102,7 @@ const SU_KIEN: Record<string, (n: TinXep, viec: string) => LoaiTinChuong> = {
   ket_qua: (n, v) => (v === 'bao_ph' ? 'bao_ph' : n.title.startsWith('Đến lượt bạn') ? 'den_luot' : v === 'meeting' ? 'hop_kq' : 'xong'),
   doi_ket_qua: (n, v) => (v === 'bao_ph' ? 'bao_ph' : v !== 'meeting' ? 'xong' : chuHeThong(n.title).includes('Xếp lịch meeting') ? 'hop_doi' : 'hop_kq'),
   xong: (n, v) => (n.title.startsWith('Mọi việc con đã xong') ? 'con_xong' : /^(?:Phối hợp d|D)ừng · /.test(n.title) ? 'dung' : v === 'bao_ph' ? 'bao_ph' : 'xong'),
-  dung: (n) => (n.title.startsWith('Đã huỷ · ') ? 'khac' : 'dung'), bo: () => 'dung', huy_cha: () => 'dung', huy_hop: () => 'hop_huy', khan: () => 'khan', sua: () => 'sua_xong', binh_luan: () => 'binh_luan',
+  dung: (n) => (n.title.startsWith('Đã huỷ · ') ? 'khac' : 'dung'), bo: () => 'dung', huy_cha: () => 'dung', huy_hop: () => 'hop_huy', khan: () => 'khan', sua: () => 'sua_xong', doi: () => 'doi_viec', binh_luan: () => 'binh_luan',
 };
 
 function loaiCua(n: TinXep): LoaiTinChuong {

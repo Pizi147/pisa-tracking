@@ -118,6 +118,12 @@ const KHONG_VIEC: ReadonlySet<string> = new Set(['theo-doi', 'duyet', 'yeu-cau']
 /** Vùng cuộn của trang là `<main id="noi-dung">` (App.tsx), không phải cửa sổ. */
 const vungCuon = () => document.getElementById('noi-dung');
 /** Mọi việc của danh sách — dòng và từng em trong dòng gộp. */
+/** N637: tên vừa đổi ở khung áp vào dòng đang hiện (đuôi " · HV" giữ như máy chủ `apTen`); về tên hệ thống mà dòng vốn chưa có tên riêng thì giữ nguyên dòng. */
+const tenVuaDoi = (x: WorkItem, ten: DoiViec['ten']): Partial<WorkItem> => {
+  if (!ten || (!ten.rieng && !x.tenRieng && x.group !== 'mgmt')) return {};
+  const hv = x.studentName ? ` · ${x.studentName}` : '';
+  return { tieuDe: hv && x.tieuDe.endsWith(hv) ? ten.chu + hv : ten.chu, tenRieng: ten.rieng ? ten.chu : undefined };
+};
 const phang = (ds: readonly WorkItem[]) => ds.flatMap((x) => [x, ...(x.con ?? [])]);
 /* Đợt 46: lớp đang lọc hết việc vẫn phải có tên (cả khi sang Lưu trữ rồi Quay lại) — nhớ mã các lớp đã thấy; tải lại trang thì lấy từ việc đã xong (đang tải sẵn khi lọc lớp). */
 const maLopNho = new Map<number, string>();
@@ -282,7 +288,7 @@ export function HoTroHocVienTab() {
     const ds = data?.dong ?? [];
     const an = (k: string) => anTam.has(k) || (anCho.has(k) && anCho.get(k) === data);
     const doi = <T extends WorkItem>(x: T): T => { const g = giaoCuaDong(x); const d = (g && doiTam.get(g.join(':'))) || doiTam.get(`dong:${x.key}`);
-      const y = d && d.ban === data ? { ...x, khan: d.khan ?? x.khan, due: d.han ?? x.due, gio: d.han ? d.gio : x.gio } : x, s = soBuoc.get(x.key);
+      const y = d && d.ban === data ? { ...x, khan: d.khan ?? x.khan, due: d.han ?? x.due, gio: d.han ? d.gio : x.gio, ...tenVuaDoi(x, d.ten) } : x, s = soBuoc.get(x.key);
       return s && s.ban === data && (s.conXong !== y.conXong || s.conTong !== y.conTong) ? { ...y, conXong: s.conXong, conTong: s.conTong } : y; };
     if (!anTam.size && !anCho.size && !doiTam.size && !soBuoc.size) return ds;
     return ds.flatMap((x): (typeof ds)[number][] => {

@@ -19,11 +19,12 @@ Nhánh `claude/dot-93-dich-binh-luan`. **CÓ migrate**: một cột `viec_binh_l
 ## Chỗ còn nghi
 - Lịch sử vi phạm dịch theo quyền xem HV: GV lớp cũ xem HV đã chuyển có thể bấm Dịch mà bị từ chối.
 - `dichLo` (xuất Báo cáo PH) giữ cách che tên cũ, không thuộc đợt này.
-- **Đợt 96 chung tệp:** gộp thử thì đụng ở `shared/i18n/en.ts` và `KhoiGiaoViec.tsx` (`OMoTa`, `OMoTaChinh`). Ai gộp sau thì giữ `dich` / `dichO` của 93 trong ô của 96.
+- **Đã gộp Đợt 96** (`33e87420b`): đụng ở `en.ts` và `KhoiGiaoViec.tsx`, giữ cả hai (ô tên và bộ tự lưu `useLuuO` của 96, nút Dịch của 93). Cổng Dịch theo quyền đọc, không theo quyền sửa; việc đã xong vẫn dịch được (D93-15).
 
 ## Kiểm
-- `prDot93` (D93-1 … D93-14), đỏ trước với mã cũ. Liên quan: prDich, prDichLan, prEn, prDot14, prDot90b, prDot92, prN187, prN194, prN197, prN244 đạt.
+- `prDot93` (D93-1 … D93-15); D93-15 viết sau khi gộp Đợt 96 nên không có lượt đỏ trước, các phép còn lại đỏ trước với mã cũ. Liên quan: prDich, prDichLan, prEn, prDot14, prDot90b, prDot92, prN187, prN194, prN197, prN244 đạt.
 - Bấm máy 16 / 16: rời ô, hai ô cùng lúc, tải lại trang, Huỷ + Hoàn tác, Esc, hai nơi cùng sửa, Ctrl + Enter, Hoàn tác lưu, hộp các lần sửa bằng chuột và bàn phím.
+- Bấm máy nút Dịch 30 / 30 trên bản gộp (việc giao tay, Trao đổi với PH, Phối hợp): đang gõ thì không có nút, lưu xong bỏ bản dịch cũ, dịch lại ra chữ mới, Hoàn tác về chữ cũ.
 - Migrate hai lần trên bản chép `len-ban-270101.sqlite`: 151 bình luận giữ nguyên từng chữ, lần hai không đổi gì.
 - Máy kiểm giao diện: 22 "phải sửa", đều có từ trước hoặc báo nhầm (viền bàn phím nằm ở `index.css`; dấu ⚠ cũ).
 

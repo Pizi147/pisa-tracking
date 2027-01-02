@@ -2732,9 +2732,9 @@ export const TRAN_GHI_LO = {
   /** TU2-1: POST /interventions/:id/result PA Tutor, dòng chọn GV chưa có dòng danh bạ (kiểm GV + tạo dòng tutors trong giao dịch), trả Case. */
   ghiKetQuaTutor: 106,   // đo 81 câu (~40 là `caseDetail` trả về; GV mới: + kiểm GV + tìm / tạo dòng tutors = +4 câu so với tutor danh bạ) → max(81 + 10, ⌈81 × 1,3⌉)
   /** HAN-BAO-PH (UI-1): POST /y-thuc/bao-ph/:id/han — đọc việc + quyền + Tạm dừng, so-và-đổi `han_chon`, lịch sử, nhật ký, trả `xemViecBaoPh`. */
-  suaHanBaoPh: 34,   // Đợt 33c (N470): +1 — tập vai (TVV còn vai mới theo dõi), nhớ theo request · Đợt 10 (N326): 28 → 33 — bảng giờ hạn; đo NGOÀI request nên không nhớ, request thật +1 (Dot10-2m) · N287 +1: quyền xem HV khi lọc nội dung cho người ngoài phạm vi (`branchesOfStudent`, request thật nhớ theo bảng) · PR-39 +2: panel trả `nhanTraLai` (người nhận theo luật `nguoiNhanTraLai` + tên) cho hộp Trả lại cả lần · đo 12 câu → max(12 + 10, ⌈12 × 1,3⌉) · PR ① (N167, PTA rà: gộp trước): đo 20 → 25 — chuông người theo dõi mặc định (`nhanMacDinhBaoPh`): 1 câu (lớp + GVCN + việc chính + lịch sử bỏ, từ dòng đã đọc, không đọc lại việc) + 4 câu nạp vai / phân công CHỈ khi gọi ngoài request (không mốc → không nhớ; request thật dùng nhớ tiến trình) → đo + 1
+  suaHanBaoPh: 36,   // Đợt 96 (N637): +2 — đọc việc + tin chưa đọc của đúng ô để báo người phụ trách, người theo dõi · Đợt 33c (N470): +1 — tập vai (TVV còn vai mới theo dõi), nhớ theo request · Đợt 10 (N326): 28 → 33 — bảng giờ hạn; đo NGOÀI request nên không nhớ, request thật +1 (Dot10-2m) · N287 +1: quyền xem HV khi lọc nội dung cho người ngoài phạm vi (`branchesOfStudent`, request thật nhớ theo bảng) · PR-39 +2: panel trả `nhanTraLai` (người nhận theo luật `nguoiNhanTraLai` + tên) cho hộp Trả lại cả lần · đo 12 câu → max(12 + 10, ⌈12 × 1,3⌉) · PR ① (N167, PTA rà: gộp trước): đo 20 → 25 — chuông người theo dõi mặc định (`nhanMacDinhBaoPh`): 1 câu (lớp + GVCN + việc chính + lịch sử bỏ, từ dòng đã đọc, không đọc lại việc) + 4 câu nạp vai / phân công CHỈ khi gọi ngoài request (không mốc → không nhớ; request thật dùng nhớ tiến trình) → đo + 1
   /** HAN-BAO-PH (UI-1): POST /phoi-hop-sos/:id/han — meeting CX, như trên (trả một việc phối hợp). */
-  suaHanPhoiHop: 22,   // đo 12 câu → max(12 + 10, ⌈12 × 1,3⌉)
+  suaHanPhoiHop: 23,   // Đợt 96 (N637): +1 — tin chưa đọc của đúng ô hạn · đo 12 câu → max(12 + 10, ⌈12 × 1,3⌉)
   /** POST /notifications/doc-het — một câu UPDATE (S6F-a 10e) + phiên/quyền. PR-Dọn (9d): trần đặt sau khi đo. */
   docHet: 19,   // đo 9 câu → max(9 + 10, ⌈9 × 1,3⌉)
   /** N235: POST /notifications/xem-chuong (mở chuông → số "(n)" về 0) · POST /notifications/:id/danh-dau — một câu UPDATE + phiên / quyền, như docHet. */
@@ -2867,7 +2867,8 @@ export const TRAN_LUOT_GHI = { oDiem: 26, phanCong: /* 43b: Case, PA đổi ch�
   hoanTacKetQua: 24,
   /* Tạo việc giao tay: trần = số đo cao nhất (kèm 5 việc con). Mỗi việc con 2 lượt: id của nó phải có trước khi ghi người theo dõi, nhật ký, tin. Việc con của việc SOS, Ý thức đọc việc chính trước, trong và sau lần lưu. */
   /* Đợt 39d (N494 ①): khung việc con trả về cả người theo dõi việc chính (việc con 27 → 31, duyệt hạn 25 → 26). */
-  taoViec: { 'một việc': 15, 'kèm việc con': 24, 'gửi lại': 9, 'việc con': 31 }, suaViec: { 'chữ, hạn': 13, 'đổi người': 18, 'Hoàn tác đổi người': 17, 'theo dõi, lặp': 13, 'duyệt hạn': 26, 'đổi chi nhánh': 14 } };
+  /* Đợt 96 (N637): đổi lớp, HV, chi nhánh nay báo người theo dõi: +1 lượt (câu ghi tin). */
+  taoViec: { 'một việc': 15, 'kèm việc con': 24, 'gửi lại': 9, 'việc con': 31 }, suaViec: { 'chữ, hạn': 13, 'đổi người': 18, 'Hoàn tác đổi người': 17, 'theo dõi, lặp': 14, 'duyệt hạn': 26, 'đổi chi nhánh': 15 } };
 
 /**
  * Đợt 24d lỗi 6: trần LƯỢT MẠNG lần mở đầu trang Học viên & Lớp (`GET /hoc-vien-lop`) qua Turso giả, vai cao nhất, dùng ở prDot20c DC-3.

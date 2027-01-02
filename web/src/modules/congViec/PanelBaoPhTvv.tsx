@@ -132,7 +132,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai }: 
   };
   if (chiXem) dau.loai = `${t('Đang theo dõi')} · ${t('Trao đổi với PH')}`;   // mockup G5
   /* T3a: thẻ "Chờ GV sửa" cạnh tiêu đề (chữ + nền, không chỉ màu). */
-  if (v?.choGvSua && v.trangThai === 'mo') (dau as { tieu?: ReactNode }).tieu = <>{bacDu(tieuDe)}<TheChoGv chu={v.nhanTrangThai ?? undefined} /></>;   // N295 ⑭ chữ máy chủ · cùng chữ khung tự vẽ (`bacDu`)
+  if (v?.choGvSua && v.trangThai === 'mo') Object.assign(dau, { tieu: <>{bacDu(tieuDe)}<TheChoGv chu={v.nhanTrangThai ?? undefined} /></>, duoiTen: <TheChoGv chu={v.nhanTrangThai ?? undefined} /> });   // N295 ⑭ chữ máy chủ · cùng chữ khung tự vẽ (`bacDu`)
   const loi = error ? { e: error, lai: reload } : !gv.g && gv.error ? { e: gv.error, lai: gv.reload } : null;
   if (loi || !v || !gv.g) return (
     <KhungPanel hd="bao-ph" tieuDe={tieuDe} dau={dau} onDong={onDong} quayLai={quayLai}>
