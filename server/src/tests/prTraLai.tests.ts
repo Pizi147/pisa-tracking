@@ -534,7 +534,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       assert(tc2 && tc2.nguoiTraId === ql.userId && tc2.lamThay === false, `Head tự trả → không cờ: ${JSON.stringify(tc2 && { tra: tc2.nguoiTraId, lt: tc2.lamThay })}`);
       xoaNho();
       assert(!((myWork(loadPrincipal(P.cpManager.userId), { nguoi: 'tat-ca' }) as any).items ?? []).some((x: any) => x.key === `yt_tra_lai:${id}`), 'Head CP không thấy');
-      conn.prepare(`UPDATE students SET status = 'paused' WHERE id = ?`).run(sid);
+      conn.prepare(`UPDATE students SET status = 'inactive' WHERE id = ?`).run(sid);
       assert(!items(gvbm).some((x) => x.key === `yt_tra_lai:${id}`) && dong(id).trang_thai === 'mo', 'Tạm dừng → ẩn, yêu cầu giữ');
       conn.prepare(`UPDATE students SET status = 'active' WHERE id = ?`).run(sid);
       assert(items(gvbm).some((x) => x.key === `yt_tra_lai:${id}`), 'quay lại → hiện');

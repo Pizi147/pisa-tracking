@@ -131,13 +131,16 @@ export type Tuyen = {
 /** E1 (mockup v33 e1): Case của lượt theo kỹ năng — khớp `CaseLuot` ở `server/src/yThuc/sosCha.ts`. */
 export type CaseLuot = { id: number; kyNang: string; ct: string | null; band: number | null; kyVong: number | null; nguyenNhan: string | null; moTa: string | null;
   /** N278 ⑥: id `case_issues` của Mô tả (nút Dịch). */ mtId: number | null; /** N331: mọi PA đang chạy + PA chờ (`cho`). */ cacPa: { loai: string; cho: boolean; ten?: string }[];
-  trangThai: 'cho_mo_ta' | 'cho_pa' | 'cho_xac_nhan' | 'cho_chon' | 'dang' | 'cho_ket' | 'xong';
+  trangThai: 'cho_mo_ta' | 'cho_pa' | 'cho_xac_nhan' | 'cho_chon' | 'dang' | 'cho_ket' | 'xong'; /** N636: đang chạy mà PA tới kỳ ghi, chưa ghi: "Chờ kết quả". */ choKq?: true;
   /** Đợt 42a: Case đã đi tiếp sang MT này (khác lượt của tuyến) — dòng xong, "Tiếp ở MT{n}". */ tiepMt: number | null;
   /** Đợt 6 (N317 ①): người giữ Case. */ nguoiGiu?: string | null; nguoiGiuId?: number | null;
   /** XM #2660 (e1b): "MT trước" = điểm cùng kỹ năng ở lượt Mock liền trước. */ truoc: number | null;
   /** XM #2660 (e1b): việc kế · người · hạn (chỉ panel việc chính). */ viecTiep?: { chu: string; han: string | null; loaiHan: string | null; quaHan: boolean; nguoi: string | null; paId: number | null; paMoTa: string | null; ky?: PaKy } | null };
+/** N636: kỹ năng chưa đạt mà Case đã xoá — khớp `CaseXoa` ở `server/src/yThuc/sosCha.ts`. */
+export type CaseXoa = { kyNang: string; ct: string | null; band: number; kyVong: number; luc: string; nguoi: string | null; lyDo: string | null; thungRacId: number | null; khoiPhuc: boolean };
 /** N91 (máy chủ `yThuc/sosCha.ts`). */
 export type ChaSos = {
+  caseXoa?: CaseXoa[];
   /** E1: chỉ khi panel việc chính + người xem được Case. */ cases?: CaseLuot[];
   /** L17: số MT · cấp SOS · tuần thi của lượt (máy chủ `chaCuaLuot`). */ attemptNo?: number | null; sos?: number | null; tuanThi?: string | null;
   attemptId: number; studentId: number; ten: string; phuTrach: { id: number; ten: string | null } | null;

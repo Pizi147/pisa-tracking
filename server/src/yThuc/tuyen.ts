@@ -45,6 +45,8 @@ import { caseCuaLuot, caseMoLo, caseTrongDong, chaChoKhung, chaCuaLuot, docChaCu
 import { CHU_VE_TAM } from './sosVeTam.ts';
 import { DOI_TUONG_BO, boThang, daChonBuoc, diemSosLuot, duocLamChon, type BuocXinBo } from './phoiHop.ts';
 import { listCases } from '../cases/cases.ts';
+import { khoiPhucDuocCase } from '../platform/khoiPhucRac.ts';
+import { mocRac } from '../platform/thungRac.ts';
 import { chiTietCaseMo, docChiTietCase, viecTiepNguoi } from '../cases/caseLop.ts';
 import { viecBanGiao, type ViecBanGiao } from '../classes/banGiao.ts';
 
@@ -1347,6 +1349,12 @@ const kemChaTho = (p: Principal, tn: TuyenNoi): Tuyen => {
     const ct = chiTietCaseMo(ds); const giu = new Map(ds.map((c) => [c.id, c.ownerName ?? null])); const hn = demoToday();
     cha.cases = cha.cases.map((c) => { const x = ct.get(c.id); return { ...c, viecTiep: x ? viecTiepNguoi(x, giu.get(c.id) ?? null, hn) : null }; });
   }
+  /* N636: kỹ năng chưa đạt mà Case đã xoá (cùng câu việc chính); đã có Case mới cùng kỹ năng thì thôi. Quyền khôi phục như Thùng rác, bản chụp không gửi web. */
+  if (cha) {
+    const tho = (cha.caseXoaTho ?? []).filter((x) => !cha.cases?.some((c) => c.kyNang === x.kyNang));
+    delete cha.caseXoaTho;
+    if (tho.length) cha.caseXoa = tho.map(({ lop, sc, pa, ...x }) => ({ ...x, khoiPhuc: !!sc && x.luc >= mocRac() && khoiPhucDuocCase(p, sc, pa ?? [], lop, t.em!.id) }));
+  }
   /* S11 (mockup v35 c1): bước đầu "Máy báo SOS n" — Điểm · Thiếu cho người xem được điểm lượt (cùng quyền Case); lô điểm dùng chung mô tả lập sẵn (nhớ request). */
   const d = diemSosLuot(Number(t.khoa));
   const len: BuocTuyen[] = d ? [{ khoa: 'len_sos', ten: `Hệ thống báo SOS ${d.sos}`, trangThai: 'xong', chiTiet: kemCase && d.overall != null ? `Overall ${fmtBand(d.overall)}` : null,   // L14 (mockup c1): tuần · MT đã ở tiêu đề → chỉ Overall; BPXL không thấy điểm
@@ -1356,7 +1364,7 @@ const kemChaTho = (p: Principal, tn: TuyenNoi): Tuyen => {
   /* N541: việc rút vì SOS về tạm không phải bước ✕ từng dòng, chỉ một dòng nói vì sao. */
   const ve: BuocTuyen[] = tn.veTam ? [{ khoa: 've_tam', ten: CHU_VE_TAM, trangThai: 'bo', chiTiet: null, nguoi: null, laToi: false, ngay: ngay10(tn.veTam), han: null, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false, viec: null }] : [];
   const t2: Tuyen = { ...t, buoc: [...len, ...t.buoc, ...ve] };
-  if (cha && chiXepLich(p, tn)) return { ...t2, cha: { ...cha, moTa: null, ketQua: null, lichSu: [], cases: undefined, conCase: undefined, truoc: undefined } };
+  if (cha && chiXepLich(p, tn)) return { ...t2, cha: { ...cha, moTa: null, ketQua: null, lichSu: [], cases: undefined, caseXoa: undefined, conCase: undefined, truoc: undefined } };
   const cs = tn.chonSos;
   if (kemCase && cha && cs) {   // Đợt 41b: kỹ năng đã bỏ, và "n/m" của bước chọn tính cả kỹ năng
     const lam = !!cha.kyNangBo?.length && !tn.chiXem && duocLamChon(p, cs.row);

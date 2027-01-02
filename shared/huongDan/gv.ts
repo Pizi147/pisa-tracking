@@ -167,7 +167,7 @@ export const HD_GV: HuongDan = {
     {
       id: 'case-hoan-thanh', ten: 'Hoàn thành, xoá Case', nhom: 'case',
       loiChinh: { man: 'p-case', chu: 'Trong Case' },
-      buoc: ['Bấm <b>Chốt Case</b>, ghi <b>Vì sao kết luận vậy</b>.', 'Tạo nhầm: <b>Xoá Case</b> ở cuối Case, có <b>Hoàn tác</b>.', 'Case do hệ thống tạo hoặc có PA theo quy chế: nút là <b>Đề nghị Head xoá Case</b>, Head duyệt mới xoá; đề nghị nhầm thì rút ở <b>Yêu cầu của tôi</b> khi Head chưa trả lời.'],
+      buoc: ['Bấm <b>Chốt Case</b>, ghi <b>Vì sao kết luận vậy</b>.', 'Tạo nhầm: <b>Xoá Case</b> ở cuối Case, có <b>Hoàn tác</b>.', 'Case do hệ thống tạo hoặc có PA theo quy chế: nút là <b>Đề nghị Head xoá Case</b>, ghi lý do, Head duyệt mới xoá; đề nghị nhầm thì rút ở <b>Yêu cầu của tôi</b> khi Head chưa trả lời.'],
       tuKhac: ['đóng Case', 'kết thúc Case', 'hoàn thành Case', 'close Case', 'delete'],
     },
     {
@@ -768,10 +768,11 @@ export const HD_GV: HuongDan = {
     { ten: 'Case (hồ sơ vấn đề)', nghia: 'Hồ sơ một vấn đề học thuật của HV: nguyên nhân, PA, kết quả.' },
     { ten: 'Case tạm / SOS tạm', nghia: 'Lượt chưa chốt: SOS, Case chỉ tạm — sửa mô tả, PA được; chưa hạn, chưa việc. Chốt: HV còn PA đang chạy → “Chọn PA”.' },
     { ten: 'KCK', nghia: 'Không cam kết Target: không kỳ vọng MT, không SOS tự động; vẫn có lịch MT, nhập điểm, Case tay, Ý thức.' },
-    { ten: 'PA (phương án)', nghia: 'Cách hỗ trợ HV: Xếp tự học, Bổ trợ, Kèm 1-1 với GV…' },
+    { ten: 'PA (phương án)', nghia: 'Cách hỗ trợ HV: Xếp tự học, Bổ trợ, Học Tutor, Kèm 1-1 với GV…' },
     { ten: 'PA quy chế', nghia: 'PA mặc định theo mức SOS, chạy tới mốc quy chế.' },
     { ten: 'PA Bổ trợ', nghia: 'PA của lớp thường sau Progress Test, chạy đến Cuối khoá.' },
-    { ten: 'Kèm 1-1 với GV', nghia: 'PA học kèm; mỗi kỳ ghi số buổi đã học / dự kiến, tutor, nội dung.' },
+    { ten: 'Học Tutor', nghia: 'PA học kèm; mỗi kỳ ghi số buổi đã học / dự kiến, tutor, nội dung.' },
+    { ten: 'Kèm 1-1 với GV', nghia: 'GV kèm riêng HV; mỗi kỳ ghi số buổi, người dạy, nhận xét.' },
     { ten: 'Nháp kết quả PA', nghia: 'Kết quả PA ghi tạm (Lưu nháp): lưu trên máy chủ, sửa nhiều lần, chưa chốt; dòng việc có chip “Có nháp”.' },
     { ten: 'GVCN · GVBM', nghia: 'Giáo viên chủ nhiệm lớp · giáo viên dạy một kỹ năng.' },
     { ten: 'Chấm Speaking', nghia: 'GV có kỹ năng Speaking chấm S Mock mọi lớp FT chi nhánh mình.' },

@@ -535,7 +535,7 @@ export function TongQuanAdmin({ d, congTac }: { d: TongQuanV5Data; congTac: Reac
 type HangDiem = { khoa: string; classId: number | null; lop: string; bai: string; thieu: number; han: string | null; nguoi: { ten: string; kns: string[]; n: number }[]; viec: Dong[] };
 const COT_DIEM: readonly CotBang[] = [
   { key: 'lop', nhan: t('Lớp'), kieu: 'ten', linhHoat: true }, { key: 'thieu', nhan: t('Thiếu'), kieu: 'so', rong: 72 },
-  { key: 'nguoi', nhan: t('Người phụ trách · số bài'), kieu: 'chu', rong: 260 }, { key: 'han', nhan: t('Hạn'), kieu: 'tuan', rong: 104 },
+  { key: 'nguoi', nhan: t('Người phụ trách · số bài'), kieu: 'chu', rong: 324 }, { key: 'han', nhan: t('Hạn'), kieu: 'tuan', rong: 104 },
 ];
 function PanelDiemAdmin({ diem, onDong }: { diem: Dong[]; onDong: () => void }) {
   const [khoaMo, setMo] = useState<HangDiem | null>(null);

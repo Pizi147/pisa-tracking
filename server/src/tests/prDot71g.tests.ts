@@ -113,7 +113,7 @@ export async function runPrDot71gTests(t: any) {
     }
     throw new Error('seed: không có lượt SOS đang mở');
   };
-  const nghi = (sid: number) => { conn.prepare("UPDATE enrollments SET status = 'paused' WHERE student_id = ? AND status = 'active'").run(sid); conn.prepare("UPDATE students SET status = 'paused' WHERE id = ?").run(sid); xoaNho(); };
+  const nghi = (sid: number) => { conn.prepare("UPDATE enrollments SET status = 'paused' WHERE student_id = ? AND status = 'active'").run(sid); conn.prepare("UPDATE students SET status = 'inactive' WHERE id = ?").run(sid); xoaNho(); };
 
   check('D71g-5 · K3-L07: việc chính SOS đã Hoàn thành, HV tạm dừng → Phụ trách vẫn là GVCN lúc xong, không nhảy sang Head; việc còn mở thì theo lớp hôm nay như cũ', thu(() => {
     const c = luotMo();

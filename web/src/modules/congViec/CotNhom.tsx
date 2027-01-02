@@ -22,7 +22,7 @@ export function CotNhom({ ten, ds, chon, onChon, loi }: {
               {xep.map((n) => (
                 <button key={n.id} type="button" className={`nhom-nguoi ${n.viec ? '' : 'het'}`} aria-pressed={n.id === chon} title={n.ten} onClick={() => onChon(n)}
                   aria-label={`${n.ten}: ${t('{n} việc', { n: n.viec })}, ${t('{n} quá hạn', { n: n.quaHan })}`}>
-                  <b className="truncate">{n.ten}</b>
+                  <b>{n.ten}</b>
                   <span className="so">{n.viec || <OTrong />}</span>
                   <span>{n.quaHan ? <span className={`${CHIP_NHAN} border-[rgb(var(--late-line-rgb))] bg-late-bg text-late`}>{n.quaHan}</span> : <OTrong />}</span>
                 </button>

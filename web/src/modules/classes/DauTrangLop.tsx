@@ -360,7 +360,7 @@ export function DongThieuDiem({ classId, ft }: { classId: number; ft: boolean })
         : <span className="text-soon">{t('Thiếu điểm')} <b>{t('{n} HV', { n: x.hv })}</b></span>}
       {x.chuyen > 0 && <span className="text-dim">{x.chuyen === x.hv ? t('đã chuyển lớp') : t('{n} HV đã chuyển lớp', { n: x.chuyen })}</span>}
       {/* Đợt 61: MT thêm (MT4.1) không ở Hồ sơ Lớp (Đợt 44) nên không lọc được ở bảng Mock Test: sang trang Test như lớp thường. */}
-      {x.dot.map((d) => <Link key={d.dot} {...(ft && !d.dot.includes('.') ? denLoc(`thieu-${/\d+/.exec(d.dot)?.[0] ?? ''}`) : { to: duongLichTest({ classId, periodId: d.periodId }), className: 'di-trang' })}>{dichTenBai(d.dot)} · {t('{n} HV', { n: d.hv })} ›</Link>)}
+      {x.dot.map((d) => <Link key={d.dot} {...(ft && !d.dot.includes('.') ? denLoc(`thieu-${/\d+/.exec(d.dot)?.[0] ?? ''}`) : { to: duongLichTest({ classId, periodId: d.periodId }), className: 'di-trang' })}>{dichTenBai(d.dot)}{(x.dot.length > 1 || d.hv !== x.hv) && ` · ${t('{n} HV', { n: d.hv })}`} ›</Link>)}
       {x.tu2 > 0 && <span className="text-dim">{ft ? t('{n} HV thiếu từ 2 MT', { n: x.tu2 }) : t('{n} HV thiếu từ 2 đợt', { n: x.tu2 })}</span>}
     </p>
   );

@@ -458,7 +458,7 @@ export async function runPrDot71aTests(t: YThucTestKit) {
       c = await k.luu(c);
       bang([kl(a), soCa(a), soCa(b) > 0, k.g.xong], [[0, 'hoc_sinh', 'tự học một tháng', 0], 0, true, 0], 'không đè, không Case theo bản cũ, HV khác vẫn lưu');
       const hb = () => timPt(c.props.children, (y) => typeof y.props.onDung === 'function');
-      bang([hb().length, /vừa sửa lúc \d\d:\d\d/.test(hb()[0]?.props.bao), hb()[0]?.props.kia], [1, true, 'Không đạt · Học viên · Kèm 1-1 với GV 0 buổi · tự học một tháng'], 'hai bản');
+      bang([hb().length, /vừa sửa lúc \d\d:\d\d/.test(hb()[0]?.props.bao), hb()[0]?.props.kia], [1, true, 'Không đạt · Học viên · Học Tutor 0 buổi · tự học một tháng'], 'hai bản');
       bang(k.chinh(c).props.disabled, true, 'chưa chọn thì không gửi');
       hb()[0].props.onGiu(); c = await k.ve();
       bang([hb().length, chu(k.chinh(c)), soCa(a)], [0, 'Lưu · tạo 3 Case', 0], 'giữ của tôi: nút đếm lại, chưa tạo gì');

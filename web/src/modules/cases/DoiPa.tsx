@@ -32,10 +32,12 @@ export function useDoiPa(gocKind: string, nhap?: { v: GiaTriPa; lyDo: string }) 
   };
 }
 
-export function FormDoiPa({ d, lf, studentId, chuNgay }: {
+export function FormDoiPa({ d, lf, studentId, chuNgay, dangChay }: {
   d: ReturnType<typeof useDoiPa>; lf: ReturnType<typeof useLoiForm>; studentId?: number | null;
   /** Dòng "Bắt đầu" — Xác nhận PA: "ngày QL duyệt"; Ghi kết quả: không có. */
   chuNgay?: string;
+  /** PA gốc đang chạy → ô loại của nó (mờ, N634) ghi "đang chạy". */
+  dangChay?: boolean;
 }) {
   const idLoai = `doi-loai-${d.gocKind}`;
   return (
@@ -44,8 +46,8 @@ export function FormDoiPa({ d, lf, studentId, chuNgay }: {
         <span id={idLoai} className="mb-1 block text-[12px] font-bold text-slate-200">{t('PA mới')}<span aria-hidden className="text-bad"> *</span></span>
         <span className="mb-1.5 block text-xs text-slate-400">{t('Thay cho {loai}', { loai: tenLoai(d.gocKind) })}</span>
         <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby={idLoai}>
-          {loaiPaDoi().filter((k) => k !== d.gocKind).map((k) => (
-            <NutChon dau={null} key={k} nho chon={d.v.kind === k} onClick={() => d.dat({ kind: k })} className="rounded-full px-3">{tenLoai(k)}</NutChon>
+          {loaiPaDoi().map((k) => (
+            <NutChon dau={null} key={k} nho chon={d.v.kind === k} disabled={k === d.gocKind} onClick={() => d.dat({ kind: k })} className="rounded-full px-3">{tenLoai(k)}{dangChay && k === d.gocKind && ` · ${t('đang chạy')}`}</NutChon>
           ))}
         </div>
       </div>

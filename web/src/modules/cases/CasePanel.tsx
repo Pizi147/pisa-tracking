@@ -29,7 +29,8 @@ import { O_TRONG,
 } from '@shared/domain/index.ts';
 import { DongXinYKien } from './DongXinYKien.tsx';
 import { DongBuoiTutor, coTraLoiTutor, tungBuoi } from './BuoiTutorO.tsx';
-import { CHU_VIEC, docDiemChot, kieuDiemCua } from '@shared/domain/index.ts';
+import { CHU_VIEC, docDiemChot, duLyDoBuoc, kieuDiemCua, loiLyDoBo, nhanThe } from '@shared/domain/index.ts';
+import { OLyDoBo, useDongLyDo } from '../../ui/OLyDoBo.tsx';
 import type { BuoiTutor, DongDiem, PaKy, TheYeuCauDto } from '@shared/domain/index.ts';
 import type { CaseLuot } from '../yThuc/kieu.ts';
 import { nhatKyPa, ngay, ngayNgan, ngayTheoGioVN, quyCheMoTaCase, quyCheXacNhanS } from '@shared/domain/index.ts';
@@ -101,7 +102,7 @@ export type CaseDetail = {
   tamDungTu?: string | null;
   /** E2 (mockup v33): HV đang SOS — việc chính đang mở (máy chủ `tomChaSosCuaHv`, một câu). */
   sosCha?: { attemptId: number; attemptNo: number; tuan: string | null; sos: number | null; xong: number; tong: number;
-    /** XM #2660 (e2): Case của lượt theo kỹ năng — hàng chip đổi Case trong panel. */ cases?: Pick<CaseLuot, 'id' | 'kyNang' | 'trangThai'>[] } | null;
+    /** XM #2660 (e2): Case của lượt theo kỹ năng — hàng chip đổi Case trong panel. */ cases?: Pick<CaseLuot, 'id' | 'kyNang' | 'trangThai' | 'choKq'>[] } | null;
   viecTiep?: { chu: string; loaiHan: string | null; han: string | null; ky?: PaKy; paId?: number } | null;
   /** L53: Khẩn của việc tiếp (khoá dòng /my-work) — panel mở ngoài Công việc dùng (`useKhanViec`). */
   khanViec?: { khoa: string; nhom: string; khan: boolean; duoc: boolean } | null;
@@ -153,6 +154,7 @@ export type CaseDetail = {
   /** Các mốc trong vòng đời case. Giao diện xếp MỚI NHẤT LÊN ĐẦU (mục 4.3). */
   milestones: any[];
   issues: any[]; interventions: any[]; followups: any[]; history: any[];
+  /** N636: các lần xin xoá Case có lý do, mới trước. */ xinXoa?: Pick<TheYeuCauDto, 'id' | 'taoLuc' | 'nguoiXin' | 'lyDo' | 'trangThai' | 'tuDuyet' | 'nguoiDuyet' | 'lyDoDong'>[];
   /** OV-12c (P5): Case MT — nguyên nhân theo từng lượt (nhận xét + nhóm của bài lượt đó). */
   nguyenNhanTheoLuot?: { attemptId: number; luot: string; nhanXet: string | null; nhanXetPhuTrach?: string | null; nhom: { code: string; label: string }[] }[];
   /** SV-NX-CASE (N8 ③): nhận xét Speaking chấm chéo chờ GV phụ trách xác nhận Case (null = không chờ). */
@@ -993,9 +995,43 @@ function MoLaiCase({ data, onXong }: { data: CaseDetail; onXong: () => void }) {
   return null;
 }
 
+/* P1 G2-01: sau khi Case đã xoá thật chỉ tải lại danh sách Case (`/cases?`) — `/cases/:id` của chính Case vừa xoá trả 404. */
+const lamMoiXoaCase = (daXoa = false) => { invalidate(daXoa ? '/cases?' : '/cases'); invalidate('/students'); invalidate('/my-work'); invalidate('/tong-quan'); invalidate('/yeu-cau'); };
+
+/** N636: xin xoá Case — ô Lý do bắt buộc mở ngay chỗ bấm (dưới đầu panel khi bấm từ ⋯, cuối thân khi bấm nút). Thiếu chữ báo tại ô; gửi lỗi thì giữ chữ. */
+export function FormXinXoaCase({ caseId, onDong, onXong }: { caseId: number; onDong: () => void; onXong: () => void }) {
+  const [chu, setChu] = useState('');
+  const [daBam, setDaBam] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [loiGui, setLoiGui] = useState<string | null>(null);
+  const loi = loiLyDoBo(chu) ?? (duLyDoBuoc(chu) ? null : t('Cần ít nhất 3 chữ cái'));
+  const hop = useRef<HTMLDivElement>(null);
+  const [dong, hopHoi] = useDongLyDo(chu, onDong);
+  const gui = async () => {
+    setDaBam(true); setLoiGui(null);
+    if (loi) hop.current?.querySelector('input')?.focus();   // thiếu chữ: con trỏ về ô
+    if (loi || busy) return;
+    setBusy(true);
+    try { await api.del(`/cases/${caseId}`, { lyDo: chu.trim() }); lamMoiXoaCase(); onXong(); }
+    catch (e: any) { setLoiGui(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
+  };
+  return (
+    <div ref={hop} className="grid w-full gap-2 rounded-lg p-3" role="group" aria-label={t('Đề nghị Head xoá Case')} style={{ background: 'var(--surface-2)' }}>
+      <b className="text-[14px]">{t('Đề nghị Head xoá Case')}</b>
+      <OLyDoBo value={chu} onChange={setChu} onGui={() => void gui()} onDong={dong} goiY={t('Ví dụ: Trùng với Case đang chạy')} loi={chu || daBam ? loi : null} />
+      {loiGui && <p role="alert" className="m-0 text-[13px] text-bad">{loiGui}</p>}
+      <span className="flex items-center justify-end gap-1.5">
+        <button type="button" className="btn btn-sm" disabled={busy} onClick={dong}>{t('Đóng')}</button>
+        <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => void gui()}>{busy ? t('Đang gửi…') : t('Gửi Head')}</button>
+      </span>
+      {hopHoi}
+    </div>
+  );
+}
+
 /**
  * Xoá Case (v16 f3 · g2, N37) — hàng riêng cuối thân. 'ngay': Case còn PA → hỏi MỘT lần tại chỗ nêu đúng các PA; chưa có PA → xoá luôn; xong → dải Hoàn tác (nơi gọi).
- * 'xin' (Case SOS / còn PA quy chế): "Đề nghị QL xoá Case" 1 bấm gửi → "Chờ QL duyệt xoá Case · Rút lại" (người gửi); QL mở Case: duyệt tại chỗ.
+ * 'xin' (Case SOS / còn PA quy chế): "Đề nghị Head xoá Case" mở ô Lý do (`FormXinXoaCase`) → "Chờ QL duyệt xoá Case · Rút lại" (người gửi); QL mở Case: duyệt tại chỗ.
  */
 function XoaCase({ data, toi, onXong, onDaXoa, ngoai = null }: { data: CaseDetail; toi: number | null; onXong: () => void; onDaXoa: (x: { thungRacId: number | null; ten: string; soPa: number }) => void;
   /** N126 ㉔: bấm từ ⋯ đầu panel — không nút trong thân; `bam` = vừa chọn mục (hỏi xác nhận nếu còn PA, không thì gửi). */
@@ -1009,22 +1045,19 @@ function XoaCase({ data, toi, onXong, onDaXoa, ngoai = null }: { data: CaseDetai
   const vw = data.viewer;
   const pas = data.interventions ?? [];
   const tenCase = tenCaseHien(data).replace(/^Case /, '');   // chữ quanh nó đã có "Case"
-  /* P1 G2-01: sau khi Case đã xoá thật chỉ tải lại danh sách Case (`/cases?`) — `/cases/:id` của chính Case vừa xoá trả 404. */
-  const lamMoi = (daXoa = false) => { invalidate(daXoa ? '/cases?' : '/cases'); invalidate('/students'); invalidate('/my-work'); invalidate('/tong-quan'); invalidate('/yeu-cau'); };
   const gui = async () => {
     setBusy(true);
     try {
-      const r = await api.del<{ thungRacId?: number; choDuyet?: boolean }>(`/cases/${data.id}`);
+      const r = await api.del<{ thungRacId?: number }>(`/cases/${data.id}`);
       setHoi(false);
-      if (r?.choDuyet) { lamMoi(); onXong(); return; }
       onDaXoa({ thungRacId: r?.thungRacId ?? null, ten: tenCase, soPa: pas.length });
-      lamMoi(true);
+      lamMoiXoaCase(true);
     } catch (e: any) { toast.push('error', e?.message ?? t('Không xoá được')); } finally { setBusy(false); }
   };
   useEffect(() => {
     if (!ngoai?.bam) return;
     ngoai.xong();
-    if (vw.xoa === 'ngay' && pas.length > 0) setHoi(true); else void gui();
+    if (pas.length > 0) setHoi(true); else void gui();   // chỉ 'ngay': xin xoá từ ⋯ mở ô Lý do ở đầu panel (`NganCase`)
   }, [ngoai?.bam]);   // eslint-disable-line react-hooks/exhaustive-deps
   const the = vw.theXoa ?? null;
   if (the) {
@@ -1041,12 +1074,13 @@ function XoaCase({ data, toi, onXong, onDaXoa, ngoai = null }: { data: CaseDetai
   if (!vw.xoa) return null;
   return (
     <div className="cuoi-case">
-      {!hoi && !ngoai && <NutXoa busy={busy} onClick={() => (vw.xoa === 'ngay' && pas.length > 0 ? setHoi(true) : void gui())}>{vw.xoa === 'xin' ? t('Đề nghị Head xoá Case') : t('Xoá Case')}</NutXoa>}
+      {!hoi && !ngoai && <NutXoa busy={busy} onClick={() => (vw.xoa === 'xin' || pas.length > 0 ? setHoi(true) : void gui())}>{vw.xoa === 'xin' ? t('Đề nghị Head xoá Case') : t('Xoá Case')}</NutXoa>}
       {/* G2-14: lý do chặn đặt tại nút — QL đã từ chối lần xin trước. */}
       {!hoi && vw.xoa === 'xin' && vw.tuChoiXoa && (
         <span className="text-[13px] text-slate-400">{vw.tuChoiXoa.lyDo ? t('Head từ chối xoá · {lyDo}', { lyDo: vw.tuChoiXoa.lyDo }) : t('Head từ chối xoá')}</span>
       )}
-      {hoi && (
+      {hoi && vw.xoa === 'xin' && <FormXinXoaCase caseId={data.id} onDong={() => setHoi(false)} onXong={() => { setHoi(false); onXong(); }} />}
+      {hoi && vw.xoa === 'ngay' && (
         <div ref={hopHoi} className="hoi-xoa" role="alertdialog" aria-label={t('Xoá Case')}>
           <span>{t('Xoá Case')} <b>{tenCase}</b> {t('và')} <b>{t('{n} PA', { n: pas.length })}</b> ({pas.map((x: any) => tenKhac(x) || chuMotDong(dichDu(x.description)) || dich(INTERVENTION_KIND_LABEL[x.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? x.kind)).join(', ')})? {t('Vào Thùng rác, khôi phục được.')}</span>
           <span className="hang">
@@ -1659,7 +1693,7 @@ function DeXuatLai({ iv, studentId, onHuy, onXong }: { iv: any; studentId?: numb
   };
   return (
     <CanLam>
-      <FormDoiPa d={d} lf={lf} studentId={studentId} chuNgay={t('ngày Head duyệt')} />
+      <FormDoiPa d={d} lf={lf} studentId={studentId} chuNgay={t('ngày Head duyệt')} dangChay />
       {loi && <p role="alert" className="m-0 text-[13px] font-semibold text-bad">⚠ {loi}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" disabled={busy} onClick={() => void gui()}>{busy ? t('Đang gửi…') : t('Gửi Head duyệt')}</button>
@@ -1872,6 +1906,9 @@ function buildLichSu(data: CaseDetail): MucLichSu[] {
   for (const h of data.history ?? []) {
     if (h.field === 'chon_pa' && h.newValue) out.push({ key: `h${h.id}`, on: ngayTheoGioVN(h.createdAt) ?? h.createdAt, tuanThi: null, tuanGoc: null, dot: null, ...tachChonPa(h.newValue), phai: null });
   }
+  /* N636: các lần xin xoá Case, kèm lý do. */
+  for (const x of data.xinXoa ?? []) out.push({ key: `x${x.id}`, on: ngayTheoGioVN(x.taoLuc) ?? x.taoLuc, tuanThi: null, tuanGoc: null, dot: null, tieuDe: [t('Xin xoá Case'), x.nguoiXin].filter(Boolean).join(' · '), ghiChu: x.lyDo,
+    phai: <span className="lsc-ket cd">{x.trangThai === 'cho' ? t('Chờ duyệt') : dich(nhanThe(x).chu)}</span> });
   /* 43b: kỳ đang dở lúc đổi người. Nhiều PA cùng hạn một dòng. */
   for (const k of new Map((data.kyChuyen ?? []).map((x) => [`${x.ngay}|${x.han}|${x.no}`, x])).values()) {
     out.push({ key: `k${k.ngay}${k.han}`, on: k.ngay, tuanThi: null, tuanGoc: null, dot: null, tieuDe: t('Kỳ đến {ngay}', { ngay: ngay(k.han) }), ghiChu: null,

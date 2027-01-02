@@ -344,7 +344,7 @@ export async function runPrKvTests(t: YThucTestKit) {
     const lt = (sid: number) => get('SELECT * FROM lo_trinh_tiep_theo WHERE student_id = ? AND class_id = ?', sid, ele3);
     for (const sai of [moc + 1, -1, 2.5, '3']) {
       const e = maLoi(() => kv.luuKyVong(P.mbManager, ele3, { dong: [{ sid: X, dat: true }, hs(Y, sai)] }));
-      assert(e?.status === 400 && /số buổi Kèm 1-1 với GV/.test(e.msg), `tutor ${JSON.stringify(sai)}: ${JSON.stringify(e)}`);
+      assert(e?.status === 400 && /số buổi Học Tutor/.test(e.msg), `tutor ${JSON.stringify(sai)}: ${JSON.stringify(e)}`);
     }
     assert([X, Y].every((x) => (lt(x)?.ky_vong_dat ?? null) === null), 'lỗi mà vẫn ghi');
     const r0 = kv.luuKyVong(P.mbManager, ele3, { dong: [hs(X, 0)] });

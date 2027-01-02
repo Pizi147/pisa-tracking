@@ -6,7 +6,7 @@ import { invalidate } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
 import { nhoBanXem, quenBanXem, useApi } from '../../lib/useApi.ts';
 import { DongHan } from '../../ui/DongHan.tsx';
-import { ChipHan, DauHan } from '../../ui/Nhan.tsx';
+import { ChipHan, DauHan, HanViecXong } from '../../ui/Nhan.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
@@ -77,9 +77,8 @@ export function PanelTheoDoiBc({ it, onDong, onTiep }: { it: WorkItem; onDong: (
   const thieu = d?.lop.filter((l) => !l.du) ?? [], du = d?.lop.filter((l) => l.du) ?? [];
   return (
     <KhungPanel tieuDe={ten} rong="viec" onDong={onDong}
-      dau={{ loai: t('Việc'), dong2: d ? [t('{n} lớp', { n: d.lop.length }), d.chiNhanh, d.hanRieng ? <span className="text-dim">{t('hạn sửa riêng')}</span> : null] : [],
-        han: d?.xong ? <span className="text-[13px] font-semibold text-ok">✓ {t('xong {ngay}', { ngay: ngayNgan(d.xong) })}</span> : undefined }}   // PR-38c: hạn ở khối Phụ trách · Hạn chỉ xem
-      chan={chanViec({ onDong, onTiep, trai: d && !d.xong ? <span className="text-dim">{t('Xong khi đủ {n} lớp', { n: d.lop.length })}</span> : undefined })}>
+      dau={{ loai: t('Việc'), dong2: d ? [d.chiNhanh, d.hanRieng ? <span className="text-dim">{t('hạn sửa riêng')}</span> : null] : [] }}   // ngày xong ở dải "Đủ n/n lớp"; PR-38c: hạn ở khối Phụ trách · Hạn chỉ xem
+      chan={chanViec({ onDong, onTiep, trai: d && !d.xong ? <span className="text-dim">{t('Xong khi đủ lớp')}</span> : undefined })}>
       <div ref={goc} className="pd flex flex-col gap-3 pt-4">
         {oHan && <OHanKhoi>{oHan}</OHanKhoi>}
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !d ? <Skeleton rows={5} /> : <>
@@ -94,7 +93,7 @@ export function PanelTheoDoiBc({ it, onDong, onTiep }: { it: WorkItem; onDong: (
           )}
           {du.length > 0 && (
             <details className="ds-lop gap" open={!thieu.length}>
-              <summary className="ds-lop-dau">{t('Đủ')} <span className="so-dem">{du.length}</span><MuiChev noi nho mo={false} cl="ml-auto" /></summary>
+              <summary className="ds-lop-dau">{t('Đủ')} {!d.xong && <span className="so-dem">{du.length}</span>}<MuiChev noi nho mo={false} cl="ml-auto" /></summary>
               {du.map((l) => <DongLop key={l.id} l={l} hanDau={d.han} homNay={d.homNay} onMo={() => moLop(l)} />)}
             </details>
           )}
@@ -219,17 +218,16 @@ function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui
   }
   return (
     <KhungPanel tieuDe={lop.ma} rong="viec" onDong={onDong} quayLai={{ nhan: dich(d.ten), onClick: onLui }}
-      dau={{ loai: t('Việc'), dong2: [lop.gvcn ? t('GVCN {ten}', { ten: lop.gvcn }) : null, <span className={lopMuc(mucTienDo(lop.duPhan, lop.tongPhan, d.homNay > lop.han))}>{t('đủ {a}/{b} phần', { a: lop.duPhan, b: lop.tongPhan })}</span>] }}
+      dau={{ loai: t('Việc'), han: <HanViecXong.Provider value={lop.du ? { han: lop.han } : null}><ChipHan loai="viec-van-hanh" han={lop.han} /></HanViecXong.Provider>, dong2: [lop.gvcn ? t('GVCN {ten}', { ten: lop.gvcn }) : null, <span className={lopMuc(mucTienDo(lop.duPhan, lop.tongPhan, d.homNay > lop.han))}>{t('đủ {a}/{b} phần', { a: lop.duPhan, b: lop.tongPhan })}</span>] }}
       chan={{ chinh: <Link className="btn min-h-[44px] sm:min-h-0" to={`/hoc-vien/lop/${lop.id}?tab=bao-cao-ph${lop.dot ? `&dot=${encodeURIComponent(lop.dot)}` : ''}`}>{t('Mở tab Báo cáo')} ›</Link> }}>
       <div ref={goc} className="pd flex flex-col gap-3 pt-4">
-        <OHanKhoi><ChipHan loai="viec-van-hanh" han={d.han} /></OHanKhoi>
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !b ? <Skeleton rows={6} /> : <>
-          {/* Đủ sáu phần trong panel (727 px ở 1280): đệm ô phần 4 px, cột phần ≈ 91 vừa "✕ Chưa viết"; tên người dài xuống dòng. */}
-          <div className="max-sm:hidden [&_:is(th,td)[data-kieu=so]:last-child]:!pr-2 [&_:is(th,td)[data-kieu=so]]:!px-1 [&_th]:!whitespace-normal">
+          {/* Đủ sáu phần trong panel (679 px): đệm ô phần 4 px, cột phần 86 vừa "✕ Chưa viết"; tên người dài xuống dòng. */}
+          <div className="max-sm:hidden [&_:is(th,td)[data-kieu=so]]:!px-1 [&_th]:!whitespace-normal">
             <Bang ten={`${lop.ma} · ${dich(d.ten)}`} khung={false} the375={false} deu khoa={(e) => e.id} hang={em}
               cot={[
-                { key: 'ten', nhan: t('Học viên'), phu: `${t('{n} HV', { n: em.length })}${soKhong ? ` · ${t('{n} không cần', { n: soKhong })}` : ''}`, kieu: 'ten', rong: 160 },
-                ...b.phan.map((p): CotBang => ({ key: p.khoa, nhan: tenPhan(p), kieu: 'so', rong: 90, phu: `${tenCotBc(p).replaceAll(', ', ',\n')}\n${p.khoa === 'chung' && p.nguoi.every((n) => p.gv.some((g) => g.id === n.id)) ? `${t('GVCN')}\n` : ''}${ngayHien(lop.han)}` })),
+                { key: 'ten', nhan: t('Học viên'), phu: `${t('{n} HV', { n: em.length })}${soKhong ? ` · ${t('{n} không cần', { n: soKhong })}` : ''}`, kieu: 'ten', rong: 150 },
+                ...b.phan.map((p): CotBang => ({ key: p.khoa, nhan: tenPhan(p), kieu: 'so', rong: 86, phu: `${tenCotBc(p).replaceAll(', ', ',\n')}\n${p.khoa === 'chung' && p.nguoi.every((n) => p.gv.some((g) => g.id === n.id)) ? `${t('GVCN')}\n` : ''}` })),
               ]}
               oCua={(e, c) => (c.key === 'ten' ? <>{e.ten}<NgaySinh dob={e.dob} /></> : !can(e, c.key) ? <span className="bc-tt ko">{t('Không cần')}</span>
                 : b.vietHo || b.phan.some((p) => p.khoa === c.key && cotMinhViet(p)) ? (

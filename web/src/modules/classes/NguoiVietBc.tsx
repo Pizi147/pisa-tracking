@@ -17,9 +17,9 @@ export const tenViet = (g: NguoiViet, toiId: number | null | undefined) => (g.id
  * Đợt 32b (N459, N463 ③, khung v73): tên người viết Báo cáo PH bấm được — ở đầu cột (cả lớp) và trong panel viết (cả lớp, riêng một HV). Hộp ngay dưới tên, chọn là
  * lưu, "✓ Đã lưu · Hoàn tác" ngay dưới tên. Chỉ vẽ khi người xem đổi được (`TrangBc.doiNguoi`); máy chủ kiểm lại quyền và 409.
  */
-export function ONguoiViet({ lopId, dot, phan, hv = null, nguoi, ten, lon = false }: {
+export function ONguoiViet({ lopId, dot, phan, hv = null, nguoi, ten, tenDu = ten, lon = false }: {
   lopId: number; dot: string; phan: { khoa: string; ten: string }; /** null = cả cột. */ hv?: { id: number; ten: string } | null;
-  /** Người đang viết (hai GV cùng cột → hai người). */ nguoi: readonly NguoiViet[]; /** Chữ trên nút. */ ten: string; /** Trong panel: chữ 14, đậm, "Đã lưu" cùng dòng. */ lon?: boolean;
+  /** Người đang viết (hai GV cùng cột → hai người). */ nguoi: readonly NguoiViet[]; /** Chữ trên nút. */ ten: string; /** Tên đủ ở title khi nút ghi tên rút gọn. */ tenDu?: string; /** Trong panel: chữ 14, đậm, "Đã lưu" cùng dòng. */ lon?: boolean;
 }) {
   const [mo, setMo] = useState(false);
   const [vua, setVua] = useState<number | null>(null);   // lượt đổi vừa lưu — Hoàn tác đúng lượt đó
@@ -37,7 +37,7 @@ export function ONguoiViet({ lopId, dot, phan, hv = null, nguoi, ten, lon = fals
   };
   return (
     <span className={lon ? 'inline-flex flex-wrap items-center gap-x-2.5' : 'block'}>
-      <button ref={nut} type="button" className={`bc-nguoi${lon ? ' lon' : ''}`} aria-haspopup="dialog" aria-expanded={mo} title={`${ten} · ${t('Đổi người viết')}`} onClick={() => setMo(!mo)}>
+      <button ref={nut} type="button" className={`bc-nguoi${lon ? ' lon' : ''}`} aria-haspopup="dialog" aria-expanded={mo} title={`${tenDu} · ${t('Đổi người viết')}`} onClick={() => setMo(!mo)}>
         {ten}<span aria-hidden className="mui">▾</span>
       </button>
       {vua !== null && !loi && (

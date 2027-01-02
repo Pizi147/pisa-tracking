@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { donViHv, t } from '@shared/i18n/index.ts';
-import { O_TRONG, chuNhanSos, duongDotTest, nhanThang, tuanLich, ngay } from '@shared/domain/index.ts';
+import { O_TRONG, chuNhanSos, duongDotTest, nhanThang, tenGon, tuanLich, ngay } from '@shared/domain/index.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
@@ -67,7 +67,7 @@ function PanelSapThi({ nguon, tieuDe, ngCanh, so, onDong }: { nguon: string; tie
         ? <span className="grid leading-tight"><b className="font-semibold">{t('thi {ngay}', { ngay: ngay(r.lichThi.ngay) })}</b><small className="text-xs text-[color:var(--text-faint)]">{tuanLich(r.lichThi.ngay)}</small></span>
         : <span className="grid leading-tight"><b className="font-semibold">{t('dự kiến {thang}', { thang: thang(r.lichThi.thang) })}</b><small className="text-xs text-[color:var(--text-faint)]">{t('chưa chốt ngày')}</small></span>;
       case 'sos': return <span className="inline-flex flex-wrap items-center gap-1"><NhanS muc={r.sos.muc} /><KnSos kn={r.sos.kyNang} /></span>;
-      default: return r.tvv ?? <OTrong />;
+      default: return r.tvv ? <span title={r.tvv}>{tenGon(r.tvv)}</span> : <OTrong />;   // N628: như cột TVV ở bảng lớp
     }
   };
   const phuCua = (r: DongSapThi, c: CotBang) => (c.key === 'sos' && r.sos.luot ? <Link className="link" to={duongDotTest(r.sos.bai)}>{r.sos.luot}</Link> : null);

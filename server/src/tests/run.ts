@@ -11063,12 +11063,17 @@ await bocTep('prDot85e', await import('./prDot85e.tests.ts')).runPrDot85eTests({
 await bocTep('prDot86b', await import('./prDot86b.tests.ts')).runPrDot86bTests({ check, checkAsync, assert, conn, P } as any);
 /* Đợt 87: việc nhỏ còn lại sau bấm thử (N611). */
 await bocTep('prDot87', await import('./prDot87.tests.ts')).runPrDot87Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+await bocTep('prDot91b', await import('./prDot91b.tests.ts')).runPrDot91bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 89: panel Bàn giao, mô tả Trao đổi với PH (N618 đến N620). */
 await bocTep('prDot89', await import('./prDot89.tests.ts')).runPrDot89Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 90b: Mô tả nói đủ (N623). */
 await bocTep('prDot90b', await import('./prDot90b.tests.ts')).runPrDot90bTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 92: chuông mỗi lần một tin (N629, N631). */
 await bocTep('prDot92', await import('./prDot92.tests.ts')).runPrDot92Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 94: Học Tutor và Kèm 1-1 với GV là hai phương án (N633, N634). */
+await bocTep('prDot94', await import('./prDot94.tests.ts')).runPrDot94Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 95: khung việc SOS (N636). */
+await bocTep('prDot95', await import('./prDot95.tests.ts')).runPrDot95Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 85b: đọc ít bước hơn, kết quả giữ nguyên. */
 await bocTep('prDot85b', await import('./prDot85b.tests.ts')).runPrDot85bTests({ check, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 86: giảm compute (N609). */

@@ -46,7 +46,7 @@ export async function runPrDot55cTests(t: { check: any; assert: any; conn: any; 
   });
   check('Đ55c-10b · PA loại lạ hiện "Khác", không hiện mã; loại có tên giữ nguyên', () => {
     assert(d.tenLoaiPa('teacher_change_request') === 'Khác' && d.INTERVENTION_KIND_LABEL.teacher_change_request === 'Khác', d.tenLoaiPa('teacher_change_request'));
-    assert(d.tenLoaiPa('tutor') === 'Kèm 1-1 với GV' && d.tenLoaiPa('bo_tro') === 'Bổ trợ', 'loại có tên');
+    assert(d.tenLoaiPa('tutor') === 'Học Tutor' && d.tenLoaiPa('bo_tro') === 'Bổ trợ', 'loại có tên');
   });
 
   // ------------------------------------------------------------------ đồ dùng chung cho các ca ghi

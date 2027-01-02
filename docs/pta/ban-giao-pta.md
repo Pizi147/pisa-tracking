@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên giao: `local_fa4e08dd-e390-4696-915b-94e000673833` (02/01/2027, chủ SP bảo "xong thì chuyển sang session planning mới", N621). Tệp và git khác nhau thì tin git. Bản dài trước đó nằm trong lịch sử git của tệp này.
 
-Số kế tiếp: luật **N632** · **Đợt 93** · luật cứng **K32** · sổ tay **B49, C24, F27**.
+Số kế tiếp: luật **N642** · **Đợt 100** · luật cứng **K32** · sổ tay **B49, C24, F27**.
 
 ## Việc dở, theo thứ tự
 
@@ -17,8 +17,16 @@ Số kế tiếp: luật **N632** · **Đợt 93** · luật cứng **K32** · s
 4. **Đợt 91** (N627 chữ lặp, N628 cột bị bóp): kế hoạch `docs/superpowers/specs/2027-01-02-dot-91/ke-hoach.md`, hai phần 91a (cột), 91b (chữ lặp, gộp 91a, check, PR). **ĐANG LÀM.**
 
 5. **Đợt 92** (N629, chuông không gộp): `docs/superpowers/specs/2027-01-02-dot-92/ke-hoach.md`, chủ SP chọn ① của mẫu `thiet-ke/v82/chuong.html` (N631). **ĐANG LÀM**, một phiên, chạy song song Đợt 91; mở PR sau khi 91 vào main.
+6. **Đợt 93** (N632, nút Dịch ở Kết quả và Mô tả mọi việc): `docs/superpowers/specs/2027-01-02-dot-93/ke-hoach.md`, không chờ chủ SP, **giao khi Đợt 92 vào main**.
+7. **Đợt 91, 94** XONG, vào main (#3780). **Đợt 95** (N636): chặng 2, đang check, mở PR.
+8. **Đợt 96** (N637, quyền sửa mọi việc, sửa tại chỗ, báo người theo dõi): `docs/superpowers/specs/2027-01-02-dot-96/`, chủ SP tự chạy `loi-giao.md` trên cloud bằng tài khoản khác. Phiên đó không báo về đây: xem nhánh `claude/dot-96-sua-viec` và PR nháp. PTA đã rà mã, quyền và thử trên bản chép tới `961818d67` (mục 1, 2, 3 đạt, không vai nào mất quyền); khi có mục 4 chỉ rà phần mới từ sha đó, rồi gộp.
+9. **Đợt 97** (N639, Nhân bản việc giao tay): `docs/superpowers/specs/2027-01-02-dot-97/`, chủ SP tự chạy `loi-giao.md` trên cloud. Nhánh `claude/dot-97-nhan-ban`, PR nháp. Cùng tệp với Đợt 96: gộp cái xong trước, cái sau gộp main rồi check lại.
+10. **Đợt 98** (N640, khung việc lặp, CÓ migrate): `docs/superpowers/specs/2027-01-02-dot-98/`, chủ SP tự chạy `loi-giao.md` trên cloud; bản mẫu chủ SP duyệt ngay trong phiên đó. Nhánh `claude/dot-98-viec-lap`. Phần web chờ 96 và 97 vào main: gộp xong hai đợt thì báo chủ SP nhắn "tiếp". PTA chạy migrate trên bản chép, so 66 chuỗi, `/security-review`, kiểm hạn mức Netlify trước khi gộp.
+11. **Đợt 99** (N641, Lịch sử vi phạm của lớp gom theo HV): `docs/superpowers/specs/2027-01-02-dot-99/`, chủ SP tự chạy `loi-giao.md` trên cloud. Nhánh `claude/dot-99-lich-su-vi-pham`, PR nháp. Không đụng tệp của đợt khác, gộp lúc nào cũng được.
 
 ## Đang chờ chủ SP
+
+
 
 - Cho cất phiên [Manual bản 02/01 + tin nhắn nhân viên] `local_7ff882f1-434f-4244-ae0b-33f3d72c67fe` và phiên planning cũ (phiên giao ở trên).
 - Chưa hỏi lại, để sau: gửi danh sách câu kèm câu kiểm phiên (trái CT-3, khuyên giữ luật) · máy chủ riêng · hộp "Sau khi lưu" lúc chuyển ngay không kể TVV. Không làm: Bình luận ở việc Nhập điểm; tên G+V trong PDF Foundation.

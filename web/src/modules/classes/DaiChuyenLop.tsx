@@ -200,7 +200,7 @@ export function DaiHocVienChuyen({ dai, homNay, onLam }: {
 }
 
 const COT_SAP: DinhNghiaCot[] = [
-  { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: 180 }, { key: 'lop', nhan: t('Từ / Sang'), kieu: 'chu', rong: 160 }, { key: 'tuan', nhan: t('Tuần'), kieu: 'chu', rong: 96 },
+  { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: 180 }, { key: 'lop', nhan: t('Từ / Sang'), kieu: 'chu', rong: 146 }, { key: 'tuan', nhan: t('Tuần'), kieu: 'chu', rong: 110 },
   { key: 'bg', nhan: t('Bàn giao'), kieu: 'chu', rong: 220 }, { key: 'nut', nhan: '', kieu: 'nut', rong: 148 },
 ];
 /**

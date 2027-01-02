@@ -117,7 +117,7 @@ export async function runPrSCheoCnTests(t: YThucTestKit) {
     assert(/hanSom\(a\.rows\)/.test(g) && !/soSanhLopCham/.test(g), 'lớp phải xếp theo hạn sớm nhất');
     assert(/\(b\.weekStart \?\? ''\)\.localeCompare\(a\.weekStart \?\? ''\)/.test(g), 'trong lớp: tuần gần nhất chưa lên đầu');
     assert(!/Tuần cũ hơn/.test(f), 'còn "Tuần cũ hơn" (đã bỏ — tuần ghi dưới tên HV)');
-    assert(/hienTuan=\{nhieuTuan\}/.test(f), 'tuần dưới tên HV chỉ khi lớp nhiều tuần');
+    assert(/hienTuan=\{khacTuan\(bc\)\}/.test(f) && /hienTuan=\{khacTuan\(bd\)\}/.test(f), 'tuần dưới tên HV chỉ khi khác đầu panel (N627)');
   });
 
   check('SCN-6 · thứ tự lớp (chủ SP 16/11): lớp thường CÓ bài lên đầu, rồi mã lớp số nhỏ trước; lớp thường hết bài về chỗ theo mã; hàng đợi có cờ laThuong', () => {

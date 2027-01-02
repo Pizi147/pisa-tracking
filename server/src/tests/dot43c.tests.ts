@@ -128,7 +128,7 @@ export async function runDot43cTests(t: { check: any; checkAsync: any; assert: a
     const cs: any = await import('../cases/cases.ts'), g = P.lrTeacher;
     const ca = one(`SELECT c.id, c.owner_user_id u FROM sos_cases c JOIN students s ON s.id = c.student_id WHERE s.branch_id = ? AND c.owner_user_id = ? AND EXISTS (SELECT 1 FROM case_interventions i WHERE i.case_id = c.id) AND c.status NOT IN ('closed', 'resolved') ORDER BY c.id DESC LIMIT 1`, MB, g.userId);
     assert(ca, 'tiền đề: Case của GV');
-    conn.prepare(`UPDATE case_interventions SET preset = 1 WHERE case_id = ?`).run(ca.id); xoaNho(); cs.xoaCase(g, ca.id); xoaNho();
+    conn.prepare(`UPDATE case_interventions SET preset = 1 WHERE case_id = ?`).run(ca.id); xoaNho(); cs.xoaCase(g, ca.id, 'Case trùng'); xoaNho();
     const xoa = one("SELECT id FROM yeu_cau_duyet WHERE loai = 'xin_xoa' AND trang_thai = 'cho' ORDER BY id DESC LIMIT 1");
     assert(xoa, 'tiền đề: thẻ xin xoá');
     const r3 = await goi(QL, `/yeu-cau/${xoa.id}/duyet`, {});

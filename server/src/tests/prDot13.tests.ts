@@ -503,7 +503,7 @@ export async function runPrDot13Tests(t: any) {
     xoaNho(); const r = yc.tuChoiNhieu(P.admin, [a, b], 'Chưa đủ căn cứ duyệt');
     assert(r.ok.length === 2, JSON.stringify(r));
   }));
-  check('N362 mục 7 · Đề nghị bỏ đang chờ: khối việc báo để ô Hạn ghi "chờ duyệt Đề nghị bỏ"; Rút thì hết', thu(() => {
+  check('N362 mục 7 · Đề nghị bỏ đang chờ: khối việc báo để khung việc ghi "Chờ duyệt bỏ"; Rút thì hết', thu(() => {
     const x = all(`SELECT x.id, ta.user_id u FROM sos_coordination_actions x JOIN enrollments e ON e.student_id = x.student_id AND e.status = 'active'
       JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.is_core = 1 AND ta.status = 'active' WHERE x.status = 'pending' AND x.preset = 1 ORDER BY x.id`)
       .find((r) => ma(() => dnbMod.deNghiBo(loadPrincipal(r.u), r.id, { reasonCode: Object.keys(dm.COORDINATION_REMOVE_REASON_LABEL)[0], reasonText: 'PH đã gặp Head rồi' })) === 'ok');

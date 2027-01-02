@@ -277,8 +277,8 @@ function napNguoiNhac(conn: any, ds: YeuCauRow[], them: Map<number, any>): Map<n
 }
 const ngay = (iso: string | null | undefined, ngu: NguCanhThe) => shortDate(iso ?? null, ngu.homNay);
 const nguoiXin = (yc: YeuCauRow, ngu: NguCanhThe) => (yc.nguoi_xin == null ? 'Hệ thống' : ngu.nguoi.get(yc.nguoi_xin) ?? 'Giáo viên');
-/** Dòng Chờ duyệt (mockup v24 H1): chip LOẠI PA "Kèm 1-1" / "Bổ trợ" trước chip đợt — chỉ hai loại có người dạy / buổi riêng, loại khác chỉ chip đợt. */
-const nhanPaDong = (kind: string | null | undefined) => (kind === 'tutor' ? 'Kèm 1-1' : kind === 'bo_tro' || kind === 'bo_tro_mien_phi' ? 'Bổ trợ' : null);
+/** Dòng Chờ duyệt (mockup v24 H1): chip LOẠI PA "Tutor" / "Kèm 1-1" / "Bổ trợ" trước chip đợt — chỉ loại có người dạy / buổi riêng, loại khác chỉ chip đợt. */
+const nhanPaDong = (kind: string | null | undefined) => (kind === 'tutor' ? 'Tutor' : kind === 'kem_gv' ? 'Kèm 1-1' : kind === 'bo_tro' || kind === 'bo_tro_mien_phi' ? 'Bổ trợ' : null);
 const phuPa = (kind: string | null | undefined, x: { attempt_kind: string | null; attempt_no: number | null; lop_bai?: number | null } | undefined) =>
   [nhanPaDong(kind), x ? tenBaiLop(x.lop_bai, x.attempt_kind, x.attempt_no) ?? nhanDotNgan(x.attempt_kind, x.attempt_no) : null].filter(Boolean).join(' · ') || null;
 
@@ -1215,7 +1215,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       return {
         tieuDe: `${laCase ? 'Xoá Case' : 'Xoá PA'} · ${d.ten ?? ''}`,
         phu: laCase ? null : d.tenCase ?? null,
-        dong: [`${nguoiXin(yc, ngu)} xin ${ngay(yc.tao_luc, ngu)}`],
+        dong: [`${nguoiXin(yc, ngu)} xin ${ngay(yc.tao_luc, ngu)}${yc.ly_do ? `: “${yc.ly_do}”` : ''}`],
         neuDuyet: `${laCase ? `Case${d.soPa ? `, ${d.soPa} PA` : ''}` : 'PA'}${kq} vào Thùng rác — khôi phục được trong 30 ngày.`,
         mo: yc.trang_thai === 'cho' && yc.hoc_vien_id
           ? duongHoSoHocVien(yc.hoc_vien_id, laCase ? { caseId: yc.doi_tuong_id } : { caseId: d.caseId, paId: yc.doi_tuong_id }) : undefined,

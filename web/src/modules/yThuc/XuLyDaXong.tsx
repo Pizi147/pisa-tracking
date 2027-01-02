@@ -80,11 +80,12 @@ export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai,
   /* SUA-NO-RA (LUAT-5-c): người gửi đã rời lớp → không còn Sửa / Rút; Head xử lý thẻ. */
   const laNguoiGui = !!the && the.trangThai === 'cho' && the.nguoiXinId === session?.user?.id && !!m?.coTheSua;
   const rutDuoc = m?.status === 'cho_duyet' && laNguoiGui;
-  const ngayLan = m ? (choHead || m.status === 'tu_choi' ? the?.taoLuc ?? m.createdAt : m.performedOn) : null;
+  const kx = vp.find((v) => v.khongXuLy)?.khongXuLy ?? null;
+  const ngayLan = m ? (choHead || m.status === 'tu_choi' ? the?.taoLuc ?? m.createdAt : m.performedOn) : kx?.luc ?? null;
   const x = dauViec({ em: { id: studentId, ten }, lop });
   const dau = { ...x, loai: t('Việc · Ý thức & Phối hợp'), tieu: <span>{t('Xử lý')} · <Link className="text-inherit di-trang" to={duongHoSoHocVien(studentId)}>{ten}</Link></span>,
-    dong2: [m?.lopCu ?? lop ?? null, m ? bacDu(dich(m.nhan)) : t('Không xử lý'), ngayLan ? ngayNgan(ngayLan) : null] };
-  const kx = vp.find((v) => v.khongXuLy)?.khongXuLy ?? null;
+    dong2: [m?.lopCu ?? lop ?? null, !m ? t('Không xử lý') : m.status === 'cho_duyet' ? <BadgeDuKien key="bac" nhan={m.nhan} /> : bacDu(dich(m.nhan)),
+      !ngayLan ? null : choHead || m?.status === 'tu_choi' ? t('gửi {ngay}', { ngay: ngayNgan(ngayLan) }) : ngayNgan(ngayLan)] };
   const moiNhat = m ? m.status === 'done' && !m.lanSau : !!kx && !d!.viPham.some((v) => !vpIds.includes(v.id) && v.createdAt > kx.luc);
   /* N304: lần của lộ trình cũ — không khối việc / việc con (thuộc đợt đang học), chỉ đọc. */
   const g = m?.chiXem ? null : choHead ? gv.g ?? null : moiNhat && gv.g && !gv.g.mo ? gv.g : null;
@@ -165,22 +166,20 @@ export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai,
     {(m || kx) && (
       <section aria-label={t('Xử lý')} className="muc-pn">
         <DauMuc chu={!m ? t('Không xử lý') : choHead || m.status === 'tu_choi' ? t('Đề xuất') : m.status === 'done' ? t('Đã xử lý') : dich(m.statusLabel)} phai={<>
-          <span className="vp-phai">{(!m ? [kx!.boiName, ngayNgan(kx!.luc)]
-            : choHead || m.status === 'tu_choi' ? [dich(m.statusLabel), the && t('gửi {ngay}', { ngay: ngayNgan(the.taoLuc) })]
-            : m.status === 'thu_hoi' ? []   // Đợt 6: người + ngày đã ở đầu panel và ô Thu hồi
-            : [m.performedOn ? ngayNgan(m.performedOn) : null, m.nguoi]).filter(Boolean).join(' · ')}</span>
+          <span className="vp-phai">{/* N627: bậc, ngày ở đầu panel; trạng thái chờ ở nút của khối việc, từ chối ở dòng "Head duyệt". */
+            !m ? kx!.boiName : choHead ? !g && dich(m.statusLabel) : m.status === 'tu_choi' ? !dongHead && dich(m.statusLabel) : m.status === 'thu_hoi' ? null : m.nguoi}</span>
           {rutDuoc && <button type="button" className={nutMuc} onClick={() => { setLoiMay(null); setHoi(true); }}>{t('Rút đề xuất')}</button>}
           {!rutDuoc && m?.coTheThuHoi && <button type="button" className={nutMuc} onClick={() => { setLoiMay(null); setDaBam(false); setHoi(true); }}>{t('Thu hồi…')}</button>}
           {m?.coTheKhoiPhuc && <button type="button" className={nutMuc} disabled={busy} onClick={() => void khoiPhuc()}>{t('Khôi phục')}</button>}
         </>} />
-        <div className="xl-the xl-xem">
+        {(!m || m.thayThe || dongHead || dongThuHoi || m.canManage || m.soTep > 0) && <div className="xl-the xl-xem">
           {m ? <>
-            <Truong nhan={t('Bậc xử lý')} as="div"><span>{m.status === 'cho_duyet' ? <BadgeDuKien nhan={m.nhan} /> : bacDu(dich(m.nhan))}{m.thayThe && ` · ${t('Chờ Head duyệt đổi sang {nhan}', { nhan: bacDu(dich(m.thayThe.nhan)) })}`}</span></Truong>
+            {m.thayThe && <Truong nhan={t('Bậc xử lý')} as="div"><span>{t('Chờ Head duyệt đổi sang {nhan}', { nhan: bacDu(dich(m.thayThe.nhan)) })}</span></Truong>}
             {dongHead && <Truong nhan={t('Head duyệt')} as="div"><span>{dongHead}</span></Truong>}
             {dongThuHoi && <Truong nhan={t('Thu hồi')} as="div"><span role="status">{dongThuHoi}</span></Truong>}
             {(m.canManage || m.soTep > 0) && <Truong nhan={t('Tệp đính kèm')} as="div"><div className="min-w-0"><BangChung ownerType="discipline_measure" ownerId={m.id} canEdit={m.canManage} tieuDe="" /></div></Truong>}
           </> : <Truong nhan={t('Lý do')} as="div"><p className="m-0 whitespace-pre-wrap break-words">{kx!.lyDo}</p></Truong>}
-        </div>
+        </div>}
       </section>
     )}
   </>);

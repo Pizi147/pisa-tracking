@@ -341,8 +341,8 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
     ...(dieuChinh.includes('xin_ket_thuc') || luaChon === 'ket_thuc_pa' ? [{ k: 'ket_thuc_pa' as const, nhan: dich(PLAN_DECISION_NGAN.xin_ket_thuc) }] : []),
   ];
   const moDieuChinh = luaChon === 'dieu_chinh' || dsCach.some((x) => x.k === luaChon);
-  /* Loại PA mới: Thay PA không bày loại đang chạy ("Khác" là phương án khác tên nên vẫn chọn được); đề xuất chỉ gồm loại GV tự làm. */
-  const dsLoai = [...(luaChon === 'de_xuat' ? loaiPaDoi() : [...interventionKindsFor().selfServe, ...interventionKindsFor().proposals])].filter((k) => luaChon === 'theo_doi' || k !== pa.kind || laKhac(k));
+  /* Loại PA mới (N634): Thay PA có đủ loại, chọn lại loại đang chạy được; đề xuất chỉ gồm loại GV tự làm, loại đang chạy mờ vì đổi sang chính nó không đổi gì. */
+  const dsLoai = luaChon === 'de_xuat' ? loaiPaDoi() : [...interventionKindsFor().selfServe, ...interventionKindsFor().proposals];
   /* Theo dõi tiếp bằng đúng loại đang chạy = PA này chạy đợt mới: giữ người, nội dung trống thì lấy nội dung đang có. */
   const datPaThay = (p: Partial<GiaTriPa>) => setPaThay((x) => {
     const y = { ...x, ...p };
@@ -505,7 +505,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
   );
 
   /* Phương án mới (Thay PA · đề xuất · Tiếp tục theo dõi): chưa chọn loại thì chưa có ô Nội dung. */
-  const formPaMoi = <FormPa phang chonLoai dsLoai={dsLoai} nhanLoai={t('Phương án mới')} tienTo="moi-" v={paThay} dat={datPaThay} lf={lf} loi={loi} goc={luaChon === 'theo_doi' && paThay.kind === pa.kind ? dau.goc : dau.thay} />;
+  const formPaMoi = <FormPa phang chonLoai dsLoai={dsLoai} loaiChay={luaChon === 'de_xuat' ? pa.kind : undefined} nhanLoai={t('Phương án mới')} tienTo="moi-" v={paThay} dat={datPaThay} lf={lf} loi={loi} goc={luaChon === 'theo_doi' && paThay.kind === pa.kind ? dau.goc : dau.thay} />;
   const oLyDo = (
     <Truong nhan={luaChon === 'xin_ho_tro' ? t('Cần Head giúp gì') : t('Lý do')} batBuoc loi={loiCua('ly-do')}>
       <textarea className="field w-full" {...o('ly-do')} rows={2} maxLength={1000} value={reason} readOnly={busy} onChange={(e) => setReason(e.target.value)} />
@@ -517,7 +517,10 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
     if (x === 'dieu_chinh' && moDieuChinh) return;
     const ly = chanCua(x);
     setChanQd(ly);
-    if (!ly) setChon(x);
+    if (ly) return;
+    setChon(x);
+    /* Loại vừa chọn ở Thay PA mà không đề xuất được thì bỏ chọn, giữ Nội dung. */
+    if (x === 'de_xuat' && (paThay.kind === pa.kind || !loaiPaDoi().includes(paThay.kind))) setPaThay((v) => ({ ...v, kind: '' }));
   };
   /* "Hướng cải thiện W1–W4 JAN": kỳ mà nội dung mới sẽ chạy = kỳ của hạn kế sau lần ghi này. */
   const hanSau = pa.actionDue && (pa.ky ? hanKe(pa.ky.batDau, pa.actionDue, on || homNay, pa.soBuoi ?? null, pa.ky.moc ?? null, pa.ky.ky4Tu ?? null) : null);
