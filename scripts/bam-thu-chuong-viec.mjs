@@ -76,9 +76,9 @@ try {
   const ds = { [TVV_PT]: await tinCua(ctxPt), [TVV_TD]: await tinCua(await phien(TVV_TD)) };
   for (const [u, l] of Object.entries(ds)) console.log(`  tin của ${u}:`, l.slice(0, 8).map((n) => `${n.title.slice(0, 50)} → ${n.duong}`).join('\n    '));
 
-  /** Chữ của tin trong hộp chuông: câu + tên việc, viết bằng đúng hàm của web (`cauDong`). */
-  const { gopTin, cauDong } = await import('../dist-server/shared/domain/index.js');
-  const hangCua = (n) => { const c = cauDong(gopTin([n], false)[0], '', ''); return [c.dau.map((x) => x.chu).join(''), c.viec].filter(Boolean); };
+  /** Chữ của tin trong hộp chuông: câu, viết bằng đúng hàm của web (`cauDong`). */
+  const { dongTinChuong, cauDong } = await import('../dist-server/shared/domain/index.js');
+  const hangCua = (n) => { return [cauDong(dongTinChuong([n])[0], '', '').dau.map((x) => x.chu).join('')]; };
 
   /** Bấm tin trong hộp chuông (đang đứng ở /cong-viec — như TVV), đợi, đọc panel + đếm GET sau khi bấm. */
   const thu = async (ma, userId, timTin, o) => {

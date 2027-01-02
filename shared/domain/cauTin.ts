@@ -24,7 +24,7 @@ export type DongTin = { n: TinHien; hv: HvTin[]; traiDuoc: boolean };
 export type MauDuoi = 'hom-nay' | 'qua';
 /** `duoi` = hàng dưới: mỗi ô tối đa một mẩu, thứ tự lớp · nội dung · hạn. */
 /** `mui` = đoạn cuối của danh sách HV, chỗ đặt mũi tên trải. `trich` = lời người gõ, hiện trong ngoặc kép. */
-export type CauTin = { dau: { chu: string; dam: boolean; mui?: boolean }[]; duoi: { o: 'lop' | 'nd' | 'han'; chu: string; mau?: MauDuoi }[]; loiNhan: string | null; trich: boolean; bieuTuong: BieuTuongTin; mau: MauTin };
+export type CauTin = { dau: { chu: string; dam: boolean; mui?: boolean }[]; duoi: { o: 'lop' | 'nd' | 'han'; chu: string; mau?: MauDuoi }[]; loiNhan: string | null; trich: boolean; /** người câu bắt đầu bằng, khi tin do máy gửi (việc quá hạn: người giữ) */ nguoi?: string; bieuTuong: BieuTuongTin; mau: MauTin };
 export type HangTin = { khoa: string; n: TinHien; ten: string; chu: string };
 
 type HvTin = { khoa: string; ten: string; /** Các mẩu nội dung riêng của HV. */ chu?: string[]; /** Dòng mở chỗ riêng, khác đường của tin. */ duong?: string | null };
@@ -303,7 +303,7 @@ export function cauDong({ n, hv: hvs }: DongTin, homNay: string, gioNay: string,
       if (/tự đóng/.test(tieuDe)) return nguyenChu();
       const giu = /^Phụ trách: ([^·]+?)(?: · |$)/.exec(than ?? '')?.[1];
       if (/^Việc quá hạn ≥/.test(tieuDe)) return H ? ra(t('{hv} có việc quá hạn', { hv: H }), nd()) : nguyenChu();
-      return ra(giu ? t('**{ai}** quá hạn {viec}', { ai: gon(giu), viec: V }) : t('{viec} đã quá hạn', { viec: V }), nd(...ndViec, /(?:^| · )(Việc con: .+?)(?: · |$)/.exec(than ?? '')?.[1]));
+      return { ...ra(giu ? t('**{ai}** quá hạn {viec}', { ai: gon(giu), viec: V }) : t('{viec} đã quá hạn', { viec: V }), nd(...ndViec, /(?:^| · )(Việc con: .+?)(?: · |$)/.exec(than ?? '')?.[1])), ...(giu ? { nguoi: giu } : {}) };
     }
     case 'case_dong': {
       const mon = / đã đóng Case (.+?) của /.exec(tieuDe)?.[1];

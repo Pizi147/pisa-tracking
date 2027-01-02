@@ -58,13 +58,13 @@ export const chuCau = (d: DongTin, homNay: string, gioNay: string) => {
 
 /** Ruột một dòng, thẳng cột theo lưới của danh sách (`.tbc-luoi`): ảnh người làm + dấu (không rõ ai thì biểu tượng) | câu đủ chữ, dưới là lớp | nội dung | hạn, rồi lời nhắn tối đa hai hàng. Tin góc màn dùng chung. */
 export function ThanTin({ d, c }: { d: DongTin; c: CauTin }) {
-  const { n } = d, dau = <Ic d={IC_TIN[c.bieuTuong]} />, o = (k: string) => c.duoi.find((x) => x.o === k), lop = o('lop'), nd = o('nd'), han = o('han');
+  const { n } = d, ai = n.ten_boi ?? c.nguoi, dau = <Ic d={IC_TIN[c.bieuTuong]} />, o = (k: string) => c.duoi.find((x) => x.o === k), lop = o('lop'), nd = o('nd'), han = o('han');
   const cho = d.traiDuoc ? c.dau.findIndex((x) => x.mui) : -1, mui = <Ic d={IC_XUONG} className="ic tbc-xuong" />;
   return (
     <>
-      {n.ten_boi ? <span aria-hidden className="tbc-anh"><AnhNguoi id={n.boi} ten={n.ten_boi} co={28} /><em className={c.mau}>{dau}</em></span>
+      {ai ? <span aria-hidden className="tbc-anh"><AnhNguoi id={n.boi} ten={ai} co={28} /><em className={c.mau}>{dau}</em></span>
         : <span aria-hidden className={`tbc-anh tbc-o ${c.mau}`}>{dau}</span>}
-      <span className="tbc-cau">{c.dau.map((x, i) => (x.dam ? <b key={i}>{x.chu}{i === cho && <> {mui}</>}</b> : <span key={i}>{x.chu}{i === cho && <> {mui}</>}</span>))}{d.traiDuoc && cho < 0 && <> {mui}</>}</span>
+      <span className="tbc-cau">{c.dau.map((x, i) => (x.dam ? <b key={i} className={x.chu.length > 32 ? 'tbc-dai' : undefined}>{x.chu}{i === cho && <> {mui}</>}</b> : <span key={i}>{x.chu}{i === cho && <> {mui}</>}</span>))}{d.traiDuoc && cho < 0 && <> {mui}</>}</span>
       {lop && <span className="tbc-lop">{lop.chu}</span>}
       {nd && <span className={`tbc-nd${lop ? '' : ' dau'}`}>{nd.chu}</span>}
       {han && <span className={`tbc-han ${han.mau ?? ''}`}>{han.chu}</span>}

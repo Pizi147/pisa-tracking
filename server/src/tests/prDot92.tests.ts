@@ -192,6 +192,11 @@ export async function runPrDot92Tests(t: YThucTestKit) {
     ra([b], x.X, y.X, { tuan: addDays(T2, 14) });
     bang([sap(y.A, y.X).length, J(cua(a)) === a0, cua(b).body !== b0], [2, true, true], 'đổi tuần');
   }));
+  check('92-3c2 · một lượt hai HV vào hai tuần khác nhau: một tin "Sắp nhận", kể đủ hai tuần', thu(() => {
+    const x = dung('MB D92-X'), y = dung('MB D92-Y'), [a, b] = [hvMoi(x.X), hvMoi(x.X)];
+    ra([a], x.X, y.X, { luot: 'luot-d92-3' }); ra([b], x.X, y.X, { luot: 'luot-d92-3', tuan: addDays(T2, 14) });
+    const ds = sap(y.A, y.X); bang([ds.length, hvCua(ds[0]).length, (ds[0].body.match(/W\d [A-Z]{3}/g) ?? []).length], [1, 2, 2], ds[0].body);
+  }));
   check('92-3d · Bàn giao, Nhận thông tin: mỗi lượt một tin dù tin trước chưa đọc; cùng mã lượt thì một tin', thu(() => {
     const x = dung('MB D92-X'), y = dung('MB D92-Y'), hv = Array.from({ length: 4 }, () => hvMoi(x.X));
     const bg = () => all(`SELECT title, body FROM notifications WHERE user_id = ? AND (dedup_key GLOB 'cl-bg:*' OR (dedup_key GLOB 'cl-luot:*' AND body LIKE '%"cl-bg:%')) ORDER BY id`, x.A).map((r) => r.title as string);

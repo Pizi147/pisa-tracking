@@ -16,15 +16,57 @@ Tìm bằng `dedupKey`, `LAM_MOI`, `MOI_LAI`, `tinCuSql`, `themVaoTinCu` và m�
 | `bl:cx:{bình luận}` | `worklist/binhLuan.ts` | một tin, đổi tên và số | mỗi người một tin |
 | `gv:…:sua:{người}:{khung}` | `worklist/giaoViec.ts`, `yThuc/sosCha.ts` | gom 30 phút | giữ |
 
-### Ngoài bảng (đã nhắn PTA Plan)
-| Khoá | Nơi gửi | Hôm nay | Đề xuất |
+### Ngoài bảng (phiên code tự quyết theo luật "mỗi lần một tin", PTA chưa trả lời)
+| Khoá | Nơi gửi | Trước | Sau |
 |---|---|---|---|
-| `nhan_case:{lớp}:{GV}:{ngày}` | `cases/tinNhanCase.ts` | HV sau trong ngày vào tin cũ, đã đọc thì bật lại | tách |
-| `nt-ad:{việc chính}:{chi nhánh}` | `worklist/viecAdmin.ts` | HV vào sau sửa vào tin chưa đọc của Admin | tách |
-| `bao-ph-vp:` | `yThuc/baoPhTvv.ts` | lần báo sau thay tin chưa đọc của cùng HV | tách |
-| `bc-ph-nguoi:` | `classes/nguoiVietBc.ts` | đổi người viết lần sau sửa chữ tin chưa đọc | tách |
-| `yt-bat-buoc:{HV}:{ngày}` | `yThuc` | cùng ngày đủ 3 vi phạm lần nữa thì bật lại | giữ (nhắc, không phải thêm người) |
-| `bc-ph-han:` | `classes/dotBaoCaoPh.ts` | hạn mới thay tin hạn cũ | giữ |
-| `tuyen-le:…:{ngày}`, `case_dong_gv:{case}:{ngày}` | `worklist/tuyenLe.ts`, `cases` | cùng HV, cùng ngày: lần sau đè chữ | giữ |
-| `ban_giao_xn:{lệnh}`, `ban_giao_xong:` | `classes/banGiao.ts` | một lần bấm nhiều HV ra nhiều tin, gộp lúc hiện | một lần bấm một tin |
-| `vp-tvv:` | `yThuc/nhacNho.ts` | lưu trên 8 HV ra hai tin cho TVV | một lần bấm một tin |
+| `nhan_case:{lớp}:{GV}:{ngày}` | `cases/tinNhanCase.ts` | HV sau trong ngày vào tin cũ | mỗi lần một tin |
+| `bao-ph-vp:{các việc}` | `yThuc/baoPhTvv.ts` | lần báo sau thay tin chưa đọc của cùng HV | mỗi lần báo một tin; ghi lại đúng việc đó thì không thêm |
+| `vp-tvv:`, `vp-cn:` | `yThuc/nhacNho.ts` | lưu trên 8 HV ra hai tin | một lần bấm một tin, thân ghi lỗi từng HV |
+| `ban_giao_xn:`, `ban_giao_xong:` | `classes/banGiao.ts` | một lần bấm nhiều HV ra nhiều tin | một lần bấm một tin; mở lại một HV thì bớt đúng HV đó |
+| `nt-ad:` | `worklist/viecAdmin.ts` | HV vào sau sửa vào tin chưa đọc | giữ |
+| `bc-ph-nguoi:` | `classes/nguoiVietBc.ts` | đổi người viết lần sau sửa chữ tin | giữ (N463 mục 9) |
+| `yt-bat-buoc:`, `bc-ph-han:`, `tuyen-le:`, `case_dong_gv:` | | cùng một việc, lần sau đè chữ | giữ |
+
+## 2. Bảng thao tác trước → sau
+| Chỗ | Trước | Sau |
+|---|---|---|
+| Ba tab, số ở Đang theo dõi | có | giữ; số đếm từng tin |
+| Đầu nhóm ngày, "+n tin cũ", Xem tất cả, Quay về | có | giữ; hộp gọn 8 tin (trước 6 dòng gộp) |
+| Đã xem hết + Hoàn tác | có | giữ |
+| Bấm tin một HV | mở đúng chỗ, đã xem, đóng hộp | giữ; tin không có trang thì không bấm được |
+| Bấm tin nhiều HV | trải, từng HV có giờ và nút đánh dấu | trải họ tên + nội dung riêng, bấm HV mở đúng chỗ; đánh dấu ở dòng tin |
+| ✓ và Đánh dấu khi rê, khi đi bằng phím | có | giữ; tin đã xem thì không còn ✓; cờ đứng chỗ chấm |
+| Rê vào dòng | họ tên đủ, giờ | giữ, thêm đủ HV, lớp, hạn, lời nhắn |
+| Mời bật thông báo đẩy, rỗng, đang tải, lỗi + Thử lại | có | giữ |
+| Góc màn: tối đa ba tin, rê thì giữ, Esc, ✕ | có | giữ, rộng 400; "Xem tất cả ›" đổi thành "+n tin nữa", vẫn mở hộp chuông |
+
+## 3. Chỗ khác mẫu và vì sao
+- **Vắng Test:** màn không có chỗ ghi vắng nhiều HV một lần, mỗi HV một tin. Ví dụ bốn HV trong mẫu chỉ có ở tin cũ.
+- **Chuyển lớp nhiều HV không ghi hạn:** các việc trong một tin có thể khác hạn, bảng dữ liệu thiếu của kế hoạch không có dòng này.
+- "Vi phạm mới" ở hàng dưới của GVCN: bảng câu cuối mẫu không có nên bỏ.
+- Trao đổi với PH xong: mọi vai đọc "đã trao đổi với PH của …" theo bảng câu; ví dụ Head trong mẫu ghi "đã xong Trao đổi với PH".
+- Yêu cầu tên "Xin …": "chờ bạn duyệt", tránh "xin duyệt Xin".
+- Việc quá hạn: vòng chữ là người giữ, không có ảnh (tin chỉ ghi tên). Bỏ câu "đã vào Đang theo dõi".
+- Tuần khác năm vẫn ghi năm ("W2 JAN 2027"), theo `tuanLich` chung.
+- Gõ "-" từng kỹ năng của cùng HV khi tin còn chưa đọc thì vào cùng tin đó.
+- Chuyển lớp từng HV không cùng mã lượt: BPXL, TVV, lớp đến mỗi lần một tin.
+- `kiem-quy-uoc`: thêm ngoại lệ cho "+n tin nữa" (theo khung), bỏ một ngoại lệ hết dùng.
+
+## 4. Đo
+- `/notifications`: câu SQL không đổi (QL 3, GVCN 4); mở hộp vẫn đúng một lần tải danh sách, không thêm request.
+- `tocDo.run`: EXIT 0, không nâng trần nào. Ra quyết định chuyển lớp 85 câu, ghi đè 75, Hoàn tác 65 (trần 85 / 75 / 67).
+- SOS 1, 2 cho GVCN: thêm một câu đọc hạn, trong trần.
+- Chưa đo bảng `notifications` lớn thêm bao nhiêu: cần vài ngày dữ liệu sau khi dùng.
+- Cột `gop` vẫn ghi, không còn ai đọc; không migrate.
+
+## 5. Kiểm
+- Khoảng 250 tệp kiểm dính tới chuông, chuyển lớp, báo PH, quá hạn đạt; 10 `kiem-*` và `tsc` web đạt. Chưa chạy riêng `sosV3`, `xoaDuLieu`, `prVaiB` (phải chạy trong chuỗi) và `npm run check` đầy đủ: để Chặng 2.
+- `kiem.mjs`: còn một báo nhầm có từ trước (`.nv-phu`, lớp phủ ẩn với trình đọc màn hình).
+- Bấm thử TVV ở 1280: mở hộp, trải, ✓, đánh dấu, Đã xem hết rồi Hoàn tác, ba tab, Esc trả focus; câu không đè giờ, không tràn.
+
+## Để bấm thử cuối
+- GV ghi vi phạm cả lớp: GVCN và TVV mỗi người một tin, trải ra đúng lỗi từng HV.
+- Chuyển hai lượt cùng lớp trong một ngày: lớp đến có hai tin; Hoàn tác lượt sau thì tin lượt trước còn nguyên.
+- Hai người thả cảm xúc một bình luận: hai tin; một người bỏ thì chỉ gỡ tin của người đó.
+- Bản tiếng Anh của hộp chuông và góc màn: mới kiểm khoá dịch, chưa chụp.
+- Nhiều tin tới cùng lúc ở góc màn: ba tin rồi "+n tin nữa", bấm vào mở hộp.

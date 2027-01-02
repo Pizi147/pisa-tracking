@@ -107,6 +107,10 @@ export async function runPrDot23bTests(t: YThucTestKit) {
   bang('hop_kq chỉ "Hoàn thành"', db('hop_kq', { ...LONG, ...LP, title: 'Có kết quả · Meeting CX/GĐCN · Phạm Bảo Long', body: 'Hoàn thành' }), '**Lan Phương** đã ghi kết quả meeting với **Bảo Long** |  | Meeting CX/GĐCN');
   bang('hop_huy', db('hop_huy', { ...LONG, ...LP, title: 'Huỷ meeting · Phạm Bảo Long' }), '**Lan Phương** đã huỷ meeting với **Bảo Long**', 'lich/vang');
   bang('qua_han', db('qua_han', { ...HAN, ...L, kind: 'qua_han', han: '2026-12-15', title: 'Quá hạn · Trao đổi với PH · Vi phạm · WL2 · Trần Gia Hân', body: 'Phụ trách: Nguyễn Thu Hà' }), '**Thu Hà** quá hạn **Trao đổi với PH** của **Gia Hân** | MB FT 118 | Vi phạm · WL2 | hạn 15/12/26(qua)', 'dong_ho/do');
+  check('D92 câu · qua_han: vòng chữ đầu là người giữ việc, tin không ghi người giữ thì không có', () => {
+    const nguoi = (body: string) => cauDong(dongTinChuong([db('qua_han', { ...HAN, kind: 'qua_han', title: 'Quá hạn · Trao đổi với PH · Trần Gia Hân', body })])[0], NAY, '').nguoi;
+    assert(nguoi('Phụ trách: Nguyễn Thu Hà') === 'Nguyễn Thu Hà' && nguoi('') === undefined, String(nguoi('Phụ trách: Nguyễn Thu Hà')));
+  });
   bang('qua_han cũ, thiếu dữ liệu', db('qua_han', { ...HAN, kind: 'qua_han', title: 'Việc quá hạn ≥ 7 ngày · Trần Gia Hân', body: 'Việc vẫn của người giữ — đã vào Đang theo dõi của bạn.' }), '**Gia Hân** có việc quá hạn');
   bang('qua_han tự đóng giữ nguyên chữ', db('qua_han', { gop: null, kind: 'qua_han', dedup_key: 'qua-han-30:1', title: '4 việc quá hạn > 30 ngày đã tự đóng', body: 'Giữ lịch sử' }), '4 việc quá hạn > 30 ngày đã tự đóng');
   bang('hv_moi_lop chuyển tới', db('hv_moi_lop', { ...LONG, ...MQ, lop: 'MB FT 102', title: 'Phạm Bảo Long chuyển vào lớp MB FT 102', body: 'Từ MB FT 98 (Monbay)' }), '**Minh Quân** chuyển **Bảo Long** vào lớp | MB FT 102 | Từ MB FT 98 (Monbay)', 'nguoi/nhan');

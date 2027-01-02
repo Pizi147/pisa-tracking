@@ -4787,7 +4787,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .tbc-mo { align-items: start; row-gap: 1px; width: 100%; padding: 9px 16px; border: 0; background: none; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
   div:is(.tbc-mo, .tbc-ct-mo) { cursor: default; }
   .tbc-cau { grid-column: 2 / -1; width: 0; min-width: 100%; padding-right: 64px; color: var(--text-dim); text-wrap: pretty; }   /* `width: 0`: câu dài không nới cột lớp */
-  .tbc-cau b { display: inline-block; font-weight: 600; color: var(--text); }   /* tên HV, tên việc không gãy giữa hai hàng; dài quá một hàng thì vẫn xuống dòng */
+  .tbc-cau b { font-weight: 600; color: var(--text); white-space: nowrap; }   /* tên HV, tên việc không gãy giữa hai hàng */
+  .tbc-cau b.tbc-dai { white-space: normal; }
   .tbc-mo > :is(.tbc-lop, .tbc-nd, .tbc-han, .tbc-loi) { font-size: 13px; line-height: 18px; }
   .tbc-lop { grid-column: 2; font-weight: 500; }
   .tbc-nd { grid-column: 3; color: var(--text-dim); overflow-wrap: anywhere; }
