@@ -804,6 +804,8 @@ function ghiLamThay(p: Principal, t: any): void {
 }
 /** Việc đã xong chỉ xem được vì có ở Đã xong "Tất cả" của người xem (hỏi thẳng danh sách). */
 const trongDanhSach = (p: Principal, t: any): boolean => t.progress === 'done' && !!dongDaXong(p, `mgmt:${t.id}`);
+/** Thêm được việc con ở việc này. `cha_id` 0: việc con của đợt trước đã tách — không còn việc chính. */
+const themConVh = (p: Principal, t: any, q: { phuTrach: boolean; nguoiTao: boolean }): boolean => !(t.cha_loai && !t.cha_id) && (coQuyenViec(p, t) || q.phuTrach || q.nguoiTao);
 /** Người xem một việc: quản lý · người phụ trách · người tạo · người theo dõi (còn hiệu lực) · người phụ trách việc con / cháu (CHA-CON: đi ngược lên tới việc gốc). */
 function quyenXem(p: Principal, t: any, coDanhSach = true) {
   const quanLy = coQuyenViec(p, t) || giuViecCha(p, t);
@@ -1010,7 +1012,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
   const { t, q } = cua();
   if (q.chiDoc) docTruoc(viecDoc);   // xem nhờ danh sách: cổng dài hơn mức `docTruocSauCong` chạy thử, phần dữ liệu vẫn đi chung lượt
   const coQuyen = q.quanLy, capNhat = coTheCapNhat(p, t);
-  const canThemCon = !(t.cha_loai && !t.cha_id) && (coQuyenViec(p, t) || q.phuTrach || q.nguoiTao);   // `cha_id` 0: việc con của đợt trước đã tách — không còn việc chính
+  const canThemCon = themConVh(p, t, q);
 
   const vc = docTuyenVc(), subs = vc.filter((x) => x.parent_task_id === taskId), td = docTd(), hist = docHist(), lanTd = docLanTd();
   const chaViec = t.cha_loai && t.cha_id ? chaViecCua(p, t.cha_loai, t.cha_id) : null;
@@ -1176,7 +1178,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
        *  (việc mới gắn vào việc chính — tuyến vẫn hai tầng, N137 · N212). */
       canThemCon,
       /** N639: ⋯ › Nhân bản — ai xem được nội dung việc giao tay; việc con thì phải thêm được việc con ở việc chính. */
-      canNhanBan: nhanBanDuoc(t) && (!(t.parent_task_id || t.cha_loai) || canThemCon),
+      canNhanBan: nhanBanDuoc(t),
       /** R2 C8: Xoá (Thùng rác) — chưa có cập nhật; cùng hàm với `xoaViec`. */
       canXoa: xoaDuoc(t),
       /* N295 ㉒: số việc con bị xoá theo (cả cây, như `xoaViec`). */
@@ -1709,12 +1711,12 @@ export type BanNhap = { ten: string; moTa: string | null; nguoi: NguoiNb | null;
  */
 export function nhanBanMgmt(p: Principal, taskId: number): BanNhap & { hangMuc: string | null; groupId: number | null; tenLoai: string | null; cha: { ten: string } | null;
   con: BanNhap[]; boQua: number; daNghi: string[]; boKhac: string[] } {
-  const conn = db(), goc = docTask(taskId);
-  if (!quyenXem(p, goc).xem) throw forbidden('Việc này ngoài phạm vi của bạn.');
+  const conn = db(), goc = docTask(taskId), q = quyenXem(p, goc);
+  if (!q.xem) throw forbidden('Việc này ngoài phạm vi của bạn.');
   if (!nhanBanDuoc(goc)) throw badRequest('Việc hệ thống tự sinh không nhân bản được.');
-  const laCon = !!(goc.parent_task_id || goc.cha_loai);
+  const laCon = !!(goc.parent_task_id || goc.cha_loai) && themConVh(p, goc, q);   // không thêm được việc con ở việc chính: ra một việc riêng
   const het = conn.prepare(`${CAY_VH('?1')} SELECT t.*, u.full_name AS ten_nguoi, ${CON_LAM('t.assignee_user_id')} AS con_lam, (SELECT 1 FROM viec_khan k WHERE k.loai = 'van_hanh' AND k.ref_id = t.id) AS khan,
-        c.code AS lop_ma, c.branch_id AS lop_cn, g.ten AS nhom_ten, g.an AS nhom_an, g.branch_id AS nhom_cn, l.lap_kieu AS l_kieu, l.lap_ngay AS l_ngay, l.lap_dung_luc AS l_dung, ct.title AS cha_ten
+        c.code AS lop_ma, c.branch_id AS lop_cn, g.ten AS nhom_ten, g.an AS nhom_an, g.hang_muc AS nhom_hm, g.branch_id AS nhom_cn, l.lap_kieu AS l_kieu, l.lap_ngay AS l_ngay, l.lap_dung_luc AS l_dung, ct.title AS cha_ten
       FROM tasks t LEFT JOIN users u ON u.id = t.assignee_user_id LEFT JOIN classes c ON c.id = t.class_id LEFT JOIN task_groups g ON g.id = t.group_id LEFT JOIN tasks ct ON ct.id = t.parent_task_id
         LEFT JOIN tasks l ON l.id = CASE WHEN t.lap_kieu IS NULL THEN COALESCE(t.lap_goc_id, t.id) ELSE t.id END
      WHERE t.id = ?1 OR (?2 AND t.id IN (SELECT id FROM cay_)) ORDER BY t.id`).all(taskId, laCon ? 0 : 1) as any[];
@@ -1749,8 +1751,9 @@ export function nhanBanMgmt(p: Principal, taskId: number): BanNhap & { hangMuc: 
       tep: tep.filter((a) => a.owner_id === x.id).map(shape),
     };
   };
-  const g = dong[0], hangMuc = laCon ? null : hmCua(g);
+  const g = dong[0];
   const giuNhom = !laCon && g.group_id && !g.nhom_an && (g.nhom_cn == null || g.nhom_cn === cn);
+  const hangMuc = laCon ? null : hmCua(g) ?? (giuNhom ? hmCua({ hang_muc: g.nhom_hm }) : null);   // việc con chỉ mang Loại việc, hạng mục nằm ở Loại việc
   if (!laCon && g.group_id && !giuNhom) boKhac.add(g.nhom_ten);
   const [chinh, ...con] = dong.map(ban);
   return { ...chinh, hangMuc, groupId: giuNhom ? g.group_id : null, tenLoai: giuNhom ? g.nhom_ten : null,

@@ -187,12 +187,25 @@ export async function runPrDot97Tests(t: any) {
     assert(!mot('SELECT 1 AS x FROM tasks WHERE id = ?', moi) && het(`SELECT 1 FROM attachments WHERE owner_type = 'task' AND owner_id IN (?,?)`, x.v, x.con[1]).length === 3 && conCua(x.v).length === 3, 'Hoàn tác: bản gốc còn nguyên');
   }));
 
-  check('D97-9 · nhân bản một việc con: việc con mới của cùng việc chính; người không thêm được việc con ở đó thì không có mục', () => thu(() => {
+  check('D97-9 · nhân bản một việc con: việc con mới của cùng việc chính; người không thêm được việc con ở đó ra một việc riêng, sửa được trước và sau khi giao', () => thu(() => {
     const x = dung();
     const n = nhap(x.b, x.con[0]);
     assert(n.cha?.ten === 'Chuẩn bị họp' && n.con.length === 0 && n.nguoi.id === x.b.userId, `nháp việc con: ${JSON.stringify(n.cha)}`);
     xoaNho(); assert(mg.mgmtTaskDetail(ai(x.b), x.con[0]).viewer.canNhanBan === true, 'người giữ việc con: có mục');
-    xoaNho(); assert(mg.mgmtTaskDetail(ai(x.e), x.con[0]).viewer.canNhanBan === false, 'người chỉ theo dõi việc con: không có mục');
+    /* Chủ SP 02/01: ai cũng nhân bản được. Người chỉ theo dõi việc con: ra việc riêng, không chen vào việc chính. */
+    for (const vai of ['consultant', 'teacher', 'scheduler', 'office_admin', 'cx']) {
+      const u = tk(`td-${vai}`, vai);
+      conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('van_hanh', ?, ?, 'tay', NULL, '2026-01-01T00:00:00.000Z')`).run(x.con[0], u.userId);
+      xoaNho(); const nut = mg.mgmtTaskDetail(ai(u), x.con[0]).viewer, r = nhap(u, x.con[0]);
+      assert(nut.canNhanBan === true && (r.cha === null) === !nut.canThemCon, `${vai}: ${JSON.stringify([nut.canNhanBan, nut.canThemCon, r.cha])}`);
+      if (nut.canThemCon) continue;
+      const truoc = conCua(x.v).length, rieng = giao(u, { ...r, ten: 'Đã đổi tên', han: addDays(TODAY, 9) }).id;
+      const d = mot('SELECT title, parent_task_id AS cha, cha_loai AS l, due_date AS han, assignee_user_id AS u, created_by AS giao FROM tasks WHERE id = ?', rieng);
+      assert(d.title === 'Đã đổi tên' && d.cha === null && d.l === null && d.han === addDays(TODAY, 9) && d.u === x.b.userId && d.giao === u.userId && conCua(x.v).length === truoc, `${vai}: việc riêng ${JSON.stringify(d)}`);
+      xoaNho(); mg.editMgmtTask(ai(u), rieng, { title: 'Sửa tiếp', due: addDays(TODAY, 11), assigneeUserId: x.c.userId } as any);
+      const s = mot('SELECT title, due_date AS han, assignee_user_id AS u FROM tasks WHERE id = ?', rieng);
+      assert(s.title === 'Sửa tiếp' && s.han === addDays(TODAY, 11) && s.u === x.c.userId, `${vai}: sửa sau khi giao ${JSON.stringify(s)}`);
+    }
     const moi = mg.createMgmtTask(ai(x.b), { ...phan(n), parentTaskId: x.con[0], cuaApi: true }).id;
     const r = mot('SELECT parent_task_id AS cha, due_date, assignee_user_id AS u FROM tasks WHERE id = ?', moi);
     assert(r.cha === x.v && r.due_date === addDays(TODAY, 3) && r.u === x.b.userId, `gắn việc chính: ${JSON.stringify(r)}`);
