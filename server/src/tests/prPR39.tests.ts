@@ -202,8 +202,10 @@ export async function runPrPR39Tests(t: { check: any; assert: any; conn: any; P:
   check('N244 ③: Hoàn tác sau Lưu gỡ ảnh dán trong lần sửa (Bình luận · Meeting · Trả lại)', () => {
     const h = doc('web/src/ui/HangAnh.tsx');
     assert(/const chot = \(\) => \{ const ids = moi\.current; moi\.current = \[\]; return ids; \};/.test(h) && /export async function boAnhVuaDan/.test(h), 'chot trả id + boAnhVuaDan');
-    assert(/onBlur=\{\(\) => \{ void luuSua\(ao\.chot\(\)\); \}\}/.test(doc('web/src/modules/congViec/BinhLuanViec.tsx'))
-      && /await boAnhVuaDan\(anhVua\); thay\(/.test(doc('web/src/modules/congViec/BinhLuanViec.tsx')), 'Bình luận');
+    /* Đợt 93 (N635): lưu bằng nút Lưu, không lưu khi rời ô; cả lần chỉ thêm ảnh lẫn lần đổi chữ đều gỡ ảnh khi Hoàn tác. */
+    const bl = doc('web/src/modules/congViec/BinhLuanViec.tsx');
+    assert((bl.match(/const anh = ao\.chot\(\);/g) ?? []).length === 2 && /hoanTacBao\(async \(\) => \{ await boAnhVuaDan\(anh\); reload\(\); \}\)/.test(bl)
+      && /hoanTac: true, suaLuc: moiLuu\.suaLuc \}\)\); if \(anh\.length\) \{ await boAnhVuaDan\(anh\); reload\(\); \}/.test(bl), 'Bình luận');
     /* PR-C (N293): việc họp dùng ô Kết quả chung — mọi loại việc cùng một chỗ. */
     const oc = doc('web/src/modules/congViec/KhoiGiaoViec.tsx');
     assert(/cu: truoc, anh: anh\?\.o\.chot\(\) \?\? \[\] \}\)/.test(oc) && /await boAnhVuaDan\(anhVua\);/.test(oc) && /hoanTac\(tt\.cu, tt\.anh\)/.test(oc), 'ô Mô tả / Kết quả chung (Meeting)');
