@@ -1,6 +1,6 @@
 # Đợt 89 · Panel Bàn giao gọn lại (N618 đến N620)
 
-Nhánh `claude/dot-89`, worktree `.claude/worktrees/dot-89`. Không migrate. Mẫu: `thiet-ke/v81/ban-giao.html` (nút "Mẫu mới"), **chờ chủ SP duyệt**.
+Nhánh `claude/dot-89`, worktree `.claude/worktrees/dot-89`. Không migrate. Mẫu: `thiet-ke/v81/ban-giao.html` (nút "Mẫu mới"), **chủ SP duyệt 02/01 (N621)**.
 
 ## Đã xong trong nhánh (không cần duyệt)
 - Panel Bàn giao của lớp cũ và dải ở Hồ sơ lớp bỏ HV đã tạm dừng mà phiếu chưa xác nhận (N539 ①), cùng số với việc. GV lớp mới vẫn đọc được phiếu đó (57b-1).
@@ -8,7 +8,7 @@ Nhánh `claude/dot-89`, worktree `.claude/worktrees/dot-89`. Không migrate. M�
 - N620: ô gõ trong phiếu Bàn giao về nét thường.
 - Phép kiểm: `prDot89.tests.ts`.
 
-## Làm sau khi duyệt mẫu (`BanGiaoPanel.tsx`, `banGiaoChung.tsx`, `index.css`)
+## Panel theo mẫu, đã làm (`BanGiaoPanel.tsx`, `banGiaoChung.tsx`, `index.css`)
 | Trước | Sau |
 |---|---|
 | Ba nhóm Thiếu nhận xét, Chờ bạn xác nhận, Đã xác nhận (v80) | Một khối mỗi lớp mới, đầu khối ghi lớp, tuần, số HV. Trong khối HV thiếu đứng trước, xếp một lần lúc mở |
@@ -23,3 +23,5 @@ Nhánh `claude/dot-89`, worktree `.claude/worktrees/dot-89`. Không migrate. M�
 Giữ: Tab sang HV thiếu kế, không nhảy hàng lúc đang gõ, lỗi lưu, người khác vừa sửa, Dùng cho n HV, Chỉ xác nhận HV này, xác nhận thay, chỉ xem, chờ người khác xác nhận, nhiều đợt (mỗi khối là lớp và tuần). Bàn giao khi đổi GV không đổi bố cục.
 
 Ba vai soi 02/01: bốn chỗ vướng đã sửa vào mẫu. Không thêm dòng "ai còn nợ" vì Tuyến ngay dưới đã ghi.
+
+Thêm lúc dựng: ghim cả tên HV đang viết; cột S có khi lớp học Speaking; "Mở lại" đứng cùng dòng "ai xác nhận · ngày".
