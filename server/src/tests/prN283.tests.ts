@@ -409,6 +409,11 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
         assert(t1 && t2?.title.includes(tieuDe) && t2.body === 'BIMAT kết quả', `${o}: tin ${JSON.stringify([t1, t2])}`);
         khongLo(`${o} tin`, t1, cam);
         assert(t1.title.startsWith('Có kết quả · '), `${o}: ${t1.title}`);
+        /* Đợt 96 (N637): người này biết "ai sửa mô tả", không nhận chữ mới; người theo dõi đọc được việc thì nhận. */
+        doc(() => gv.suaMoTa(P.admin, loai, id, { moTa: `BIMAT ${khoa}`, moTaCu: get('SELECT noi_dung AS x FROM viec_mo_ta WHERE loai = ? AND ref_id = ?', loai, id).x }));
+        const s1 = tinCua(u.userId, `gv:${loai}:${id}:doi:`), s2 = tinCua(B.userId, `gv:${loai}:${id}:doi:`);
+        assert(s1?.title.includes(' đã đổi mô tả · ') && s2?.body.includes(`BIMAT ${khoa}`), `${o}: tin báo sửa ${JSON.stringify([s1, s2])}`);
+        khongLo(`${o} tin báo sửa`, s1, cam);
         /* Thêm tay sau khi nhận việc con → thành thêm tay. */
         gv.themTheoDoi(P.admin, loai, id, { userIds: [u.userId] });
         assert(ma(() => gv.xemGiaoViec(u, loai, id)) === 200, `${o}: thêm tay mà không đọc được`);
