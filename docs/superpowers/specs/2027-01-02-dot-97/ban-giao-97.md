@@ -48,4 +48,6 @@ Phép kiểm: `server/src/tests/prDot97.tests.ts` (D97-1 … D97-13), trần `TR
 Mở nháp 11 câu, 1 hay 20 việc con đều 11 (13 · 70 dòng). Giao 3 việc con kèm tệp 67 câu; giao gộp không tệp vẫn 45 câu như trước. Mở khung việc không thêm request.
 
 ## Check
-(ghi sau khi chạy)
+`npm run check` đầy đủ trên `2c39f0d` (đã gộp Đợt 95): CHECK ĐẠT, EXIT 0, mọi bước kiem-* xong, 12394 phép kiểm và 100 phép đo tốc độ đều đạt. Bước sqld bỏ qua vì máy không có sqld. Chạy bằng Node 24. Sau đó main có thêm Đợt 99 (chung `index.css`), chưa gộp vào nhánh.
+
+Lượt đầu đỏ 4 câu (chữ "máy", bản Anh của câu lỗi, thẻ hướng dẫn quá 3 bước, 62d-1h), đã sửa; hai lượt đầy đủ sau đó đều đạt.
