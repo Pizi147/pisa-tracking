@@ -1,5 +1,5 @@
 /**
- * Đợt 74 (N574): ô tròn của bước trong Tuyến bấm được hay không. Quyền là CHÍNH phép kiểm của nút Hoàn thành ở khung việc (`coTheHoanThanh`, `coTheXongVh`);
+ * Đợt 74 (N574): ô tròn của bước trong Tuyến bấm được hay không. Quyền là CHÍNH phép kiểm của nút Hoàn thành ở khung việc (`coTheHoanThanh`, `coTheCapNhat`);
  * tệp này chỉ đọc đủ dữ liệu cho cả tập việc: gắn vào câu việc con sẵn có của nơi đọc (`themViecCon`, `docViecCon`, `mgmtTaskDetail`); + `lucHanCuaToi` khi có
  * việc Phối hợp người xem không quản. Không câu theo bước. Đường ghi kiểm lại quyền như cũ.
  */
@@ -14,7 +14,7 @@ import type { BuocTuyen, Tuyen } from '../yThuc/tuyen.ts';
 import { CON_LAM, DAU_KHOA_XONG, LOAI_HOAN_THANH, THEO_DOI_CON, coTheHoanThanh, hetHieuLuc, ketQuaCu, nguoiMeeting, type LoaiGiao, type Viec } from './giaoViec.ts';
 import { headCua } from './nguoiNhan.ts';
 import type { TuyenCha } from './tuyenChinh.ts';
-import { NGUOI_LUC_XONG_VH_SQL, coTheXongVh } from './mgmttasks.ts';
+import { NGUOI_LUC_XONG_VH_SQL, coTheCapNhat } from './mgmttasks.ts';
 
 /** Có = người xem bấm được. `kq`: còn thiếu Kết quả bắt buộc (web mở ô Kết quả) · `pb`: bản việc giao tay đang xem, gửi lại làm `phienBan`. */
 export type HtBuoc = { kq?: true; pb?: string | null; /** Việc giao tay chưa bắt đầu — Hoàn tác trên toast trả đúng về đó. */ cb?: true };
@@ -42,7 +42,7 @@ export const HT_VIEC_SQL = (): string => (nhanh ??= (() => {
       FROM ${tu('meeting_phan')} LEFT JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id LEFT JOIN discipline_measures m ON m.id = v.xu_ly_id JOIN students s ON s.id = COALESCE(x.student_id, v.student_id) WHERE ${la('meeting')}
     UNION ALL SELECT 'nhan_tin', json_object(${chung('nhan_tin', `'nhan_tin:' || v.id`)}, 'trang_thai', v.trang_thai, 'branch_id', v.branch_id, 'nguoi_luat', v.nguoi_luat), v.id FROM ${tu('viec_nhan_tin')} WHERE ${la('nhan_tin')}`;
 })());
-/** Việc giao tay `v` (dòng `tasks`): cột `coTheXongVh` cần. */
+/** Việc giao tay `v` (dòng `tasks`): cột `coTheCapNhat` cần. */
 export const HT_TAY_SQL = (v: string, uid: string): string => `json_object('id', ${v}.id, 'kind', ${v}.kind, 'branch_id', ${v}.branch_id, 'parent_task_id', ${v}.parent_task_id, 'cha_loai', ${v}.cha_loai, 'cha_id', ${v}.cha_id, 'created_by', ${v}.created_by,
     'assignee_user_id', ${v}.assignee_user_id, 'tuyen_loai', ${v}.tuyen_loai, 'source_type', ${v}.source_type, 'progress', ${v}.progress, 'updated_at', ${v}.updated_at,
     'nlx', CASE WHEN ${v}.progress = 'done' THEN ${NGUOI_LUC_XONG_VH_SQL(`${v}.id`)} END,
@@ -62,7 +62,7 @@ const tinhHt = (p: Principal, ds: readonly DongHt[]): Map<string, HtBuoc> => tro
   const lucHan = phoiHop.length ? lucHanCuaToi(p, phoiHop) : null;
   for (const { loai, r } of dong) {
     const k = `${loai}:${r.id}`;
-    if (loai === 'mgmt') { if (r.progress !== 'stopped' && coTheXongVh(p, r, { td: !!r.td, nlx: r.nlx, chaGiu: r.cha_giu })) ra.set(k, { pb: r.updated_at ?? null, ...(r.progress === 'not_started' && { cb: true as const }) }); continue; }
+    if (loai === 'mgmt') { if (r.progress !== 'stopped' && coTheCapNhat(p, r, { td: !!r.td, nlx: r.nlx, chaGiu: r.cha_giu })) ra.set(k, { pb: r.updated_at ?? null, ...(r.progress === 'not_started' && { cb: true as const }) }); continue; }
     /* Khung không có nút (báo PH đã rút, GVCN chọn bước SOS) hoặc lần xử lý không còn hiệu lực, Xếp lịch họp đã tự xong (N67): chỉ xem. */
     if (daRutBaoPh(r) && loai === 'bao_ph' || hetHieuLuc(r) || r.tu_xong || (loai === 'phoi_hop' && (laChonBuoc(r.kind) || laViecTvvBaoPh(r.kind)))) continue;
     if (!coTheHoanThanh(p, viecCua(loai as LoaiGiao, r), { lucXong: !!r.lx, lucHan: !!lucHan?.has(r.id) })) continue;

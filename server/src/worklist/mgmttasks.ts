@@ -858,19 +858,13 @@ export function mucXemViec(p: Principal, taskId: number): 'du' | 'tuyen' | 'doc'
 /** Đợt 74: điều nơi gọi đã đọc cùng câu cho cả tập việc — `td` đang theo dõi · `nlx` người lúc xong · `chaGiu` người phụ trách việc chính (`parent_task_id`, chưa Dừng hẳn). */
 type SanXongVh = { td: boolean; nlx: number | null; chaGiu: number | null };
 const giuCha = (p: Principal, t: any, san?: SanXongVh): boolean => (san && t.parent_task_id ? san.chaGiu === p.userId && laHieuLuc(p.userId) : giuViecCha(p, t));
-/** Người cập nhật được việc (tiến độ, Kết quả): Head / Quản trị / CX · người được giao (còn vai — PTA mục 7) · người giữ việc cha. Người theo dõi thì không (mục 8.3). */
-const coTheCapNhat = (p: Principal, t: any, san?: SanXongVh): boolean =>
+/** Người cập nhật được việc (tiến độ, Kết quả): Head / Quản trị / CX · người được giao (còn vai — PTA mục 7) · người giữ việc cha. Người theo dõi không có vai nào ở trên thì không (mục 8.3).
+ *  N637 (chủ SP 02/01/2027): sửa được là Hoàn thành được, Head / GĐCN / CX có tên ở ô Theo dõi cũng vậy. Cũng là cổng nút Hoàn thành (`viewer.canXong`, ô tròn ở Tuyến `HT_TAY_SQL`). */
+export const coTheCapNhat = (p: Principal, t: any, san?: SanXongVh): boolean =>
   coQuyenViec(p, t, san?.td) || nhuPhuTrach(p, t) || giuCha(p, t, san)
   /* N203 #4 (N142): người giao (người tạo) + người phụ trách LÚC XONG (việc đang xong, nay người khác giữ) — còn hoạt động + còn vai ở chi nhánh việc.
      Việc con: quyền theo người ĐANG giữ việc cha (`giuViecCha`), người tạo đã giao cha đi thì thôi (TUYEN-1). */
   || (((t.created_by === p.userId && !t.parent_task_id && !t.cha_loai) || (t.progress === 'done' && (san ? san.nlx : nguoiLucXongVh(t.id)) === p.userId)) && laHieuLuc(p.userId, t.branch_id ?? null));
-/** PR-64 (chủ SP 17/12): người CHỈ theo dõi việc tay (Head / GĐCN / CX ở ô theo dõi — không giao, không phụ trách, không giữ việc chính) không bấm Hoàn thành;
- *  Quản trị giữ quyền. N637: việc TỰ GIAO thì Head / GĐCN / CX đang theo dõi sửa được là Hoàn thành được (`coQuyenViec`). Một câu (`laNguoiTheoDoi`), chỉ khi các vế rẻ chưa loại. */
-const chiTheoDoiVh = (p: Principal, t: any, san?: SanXongVh): boolean => viecTayVh(t) && !laTuGiao(t) && t.assignee_user_id !== p.userId && t.created_by !== p.userId
-  && !can(p, PERMISSIONS.ADMIN_CONFIG, { branchId: t.branch_id ?? null, anyScope: !t.branch_id }) && !giuCha(p, t, san) && !lamThayVh(p, t)
-  && (san ? san.td : laNguoiTheoDoi('van_hanh', t.id, p.userId, t.branch_id ?? null));
-/** Đợt 74 (N574): nút Hoàn thành của việc giao tay (`viewer.canXong`) cho dòng `tasks` nơi gọi đã đọc (`HT_TAY_SQL`). */
-export const coTheXongVh = (p: Principal, t: any, san: SanXongVh): boolean => coTheCapNhat(p, t, san) && !chiTheoDoiVh(p, t, san);
 /** Người phụ trách lúc việc Vận hành xong (lần xong gần nhất): đổi người SAU đó → người cũ của lần đổi đầu tiên, không đổi → người hiện tại. Một câu, chỉ khi việc đang xong. */
 const nguoiLucXongVh = (taskId: number): number | null => {
   return (db().prepare(`SELECT ${NGUOI_LUC_XONG_VH_SQL('?1')} AS u`).get(taskId) as { u: number | null }).u;
@@ -1158,8 +1152,8 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
       /** N119 ①: đổi Phụ trách — Head / QT / CX · người giữ việc cha · người được giao (chuyển việc) · N167: người giao. Cùng điều kiện `editMgmtTask`. */
       canDoiNguoi: q.suaCha || q.phuTrach || q.nguoiTao || q.nguoiChuyen(),   // chủ SP 09/12 chiều: việc đã xong vẫn đổi người · N273 c15: việc đã dừng từ trước cũng vậy
       canUpdate: coQuyen || q.phuTrach,
-      /** PR-64 (chủ SP 17/12): nút Hoàn thành — CÙNG cổng `updateMgmtTask` (người phụ trách, người giao, người giữ việc chính, quản lý), trừ người chỉ theo dõi. */
-      canXong: (coQuyen || q.phuTrach || capNhat) && !chiTheoDoiVh(p, t),
+      /** PR-64 (chủ SP 17/12): nút Hoàn thành — CÙNG cổng `updateMgmtTask` (người phụ trách, người giao, người giữ việc chính, quản lý). */
+      canXong: coQuyen || q.phuTrach || capNhat,
       /** PR-03 (K3-11): "Dừng việc…" ở ⋯ — CÙNG điều kiện `updateMgmtTask` (`coTheCapNhat`: + người giao việc gốc, N203 #4); `canUpdate` hẹp hơn nên người giao mất nút. */
       /** N273 c15: việc tay không còn Dừng hẳn (cần thêm thời gian → sửa hạn, không cần nữa → Xoá); việc tuyến giữ. */
       canDung: !closed(t.progress) && !viecTayVh(t) && (coQuyen || q.phuTrach || capNhat),
@@ -1705,7 +1699,7 @@ function updateMgmtTaskGoc(p: Principal, taskId: number, input: {
   huyChuyen?: boolean;
 }) {
   const conn = db();
-  docTruocGhi([() => docTask(taskId), () => coTheCapNhat(p, docTask(taskId)), () => chiTheoDoiVh(p, docTask(taskId))]);
+  docTruocGhi([() => docTask(taskId), () => coTheCapNhat(p, docTask(taskId))]);
   const t = docTask(taskId);
   kiemPhienBan(t, input.phienBan);
 
@@ -1716,7 +1710,6 @@ function updateMgmtTaskGoc(p: Principal, taskId: number, input: {
   if (!(TASK_PROGRESS as readonly string[]).includes(input.progress)) {
     throw badRequest('Trạng thái không hợp lệ.');
   }
-  if (input.progress === 'done' && t.progress !== 'done' && chiTheoDoiVh(p, t)) throw forbidden('Người theo dõi không bấm Hoàn thành — nhờ người phụ trách.');
   /* CV-M2 (N100, chủ SP 01/12): bỏ "Tạm ngưng · xem lại" — chưa xong thì ghi vào Kết quả, việc vẫn mở; việc cũ đang Tạm ngưng giữ (đọc như ghi chú), không đặt mới. */
   if (input.progress === 'paused' && t.progress !== 'paused') throw badRequest('Tạm ngưng đã bỏ — ghi vào Kết quả, việc vẫn mở; xong bấm Hoàn thành.');
   /* N273 c15 (Q7): việc tay không còn Dừng hẳn — chỉ Hoàn tác (`nhanh`) lần "Mở lại" việc đã dừng từ trước (dòng tiến độ cuối từ 'stopped') được dừng lại. */

@@ -1,6 +1,6 @@
 # Bàn giao Đợt 96 · Mọi việc luôn sửa được, bấm vào là sửa (N637)
 
-Nhánh `claude/dot-96-sua-viec`, bốn commit mã. **Xong mục 1, 2, 3. Mục 4 (tin báo) chờ Đợt 92 vào main**: 02/01/2027, `origin/main` `2fe7b72f9` chưa có `server/src/tests/prDot92.tests.ts`. Đã gộp main tới đó (chỉ có tài liệu). Chưa chạy `npm run check` đầy đủ, chưa mở PR.
+Nhánh `claude/dot-96-sua-viec`, năm commit mã. **Xong mục 1, 2, 3. Mục 4 (tin báo) chờ Đợt 92 vào main**: 02/01/2027, `origin/main` `2fe7b72f9` chưa có `server/src/tests/prDot92.tests.ts`. Đã gộp main tới đó (chỉ có tài liệu). Chưa chạy `npm run check` đầy đủ, chưa mở PR.
 
 ## Việc tiếp (khi chủ SP nhắn "tiếp")
 1. `git fetch`; có `prDot92.tests.ts` ở main thì gộp `origin/main` vào nhánh (không rebase), đọc `../2027-01-02-dot-92/ban-giao-92.md`.
@@ -24,10 +24,8 @@ Nhánh `claude/dot-96-sua-viec`, bốn commit mã. **Xong mục 1, 2, 3. Mục 4
 
 ## Chủ SP đã trả lời (02/01/2027, "1. không cần đổi tên 2. có luôn, được sửa được hoàn thành")
 1. Việc "… nhận thông tin" của tuyến: không cần bấm đổi tên, giữ như nay.
-2. Head, GĐCN, CX đang theo dõi một việc tự giao: Hoàn thành, Mở lại được. Đã làm (`chiTheoDoiVh`, phép 96-2).
-
-## Câu hỏi cho chủ SP
-- Việc giao cho NGƯỜI KHÁC mà Head, GĐCN, CX có tên ở ô Theo dõi: sửa được nhưng vẫn không Hoàn thành hộ được (luật 17/12, PR-64, phép kiểm ở `prDon64`). Câu trả lời trên là cho việc tự giao nên chưa đổi chỗ này. Khuyến nghị: cho luôn, để một luật "sửa được là hoàn thành được".
+2. Head, GĐCN, CX đang theo dõi một việc tự giao: Hoàn thành, Mở lại được. Đã làm (phép 96-2).
+3. Việc giao cho người khác mà Head, GĐCN, CX có tên ở ô Theo dõi ("Cho Hoàn thành hộ luôn"): cũng Hoàn thành được, thay luật PR-64 17/12. Đã bỏ hẳn `chiTheoDoiVh`; ô tròn ở Tuyến (`htBuoc.ts`) theo cùng cổng `coTheCapNhat`. GV chỉ theo dõi vẫn chỉ xem. Phép ở `prDon64`.
 
 ## Chỗ còn nghi
 - Việc chính Chuyển lớp: người đổi tên rồi mà lô đổi HV hoặc lớp thì máy đặt lại tên theo lô (có từ trước, `lienPhongBan.ts`). Nay bấm tên dễ hơn nên dễ gặp hơn.

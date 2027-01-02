@@ -107,12 +107,17 @@ export async function runPrDon64Tests(t: { check: any; assert: any; conn: any; P
     assert(/hanDau=\{giaTriDauGiaoViec\(\{ branchId: null, parent: \{ due: g\.han \} \}, homNay\)\.due\}/.test(doc('web/src/modules/congViec/MucViecCon.tsx')), '"+ Việc con" việc khác loại: hạn đầu');
   });
 
-  check('PR-64 (chủ SP 17/12) · người chỉ theo dõi KHÔNG bấm Hoàn thành (Head ở ô theo dõi: không nút, máy chủ 403); người nhận + Quản trị vẫn được', thu(() => {
+  check('PR-64 → N637 (chủ SP 02/01/2027 "Cho Hoàn thành hộ luôn") · Head ở ô theo dõi việc giao người khác Hoàn thành hộ được; GV chỉ theo dõi thì không nút, máy chủ 403; người nhận + Quản trị như cũ', thu(() => {
     const id = mt.createMgmtTask(P.admin, { title: 'Don64 Theo dõi', group: 'teacher', assigneeUserId: P.coreTeacher.userId, due: addDays(TODAY, 5), branchId: one(`SELECT branch_id b FROM classes WHERE id = ?`, classId('MB FT 101')).b }).id as number;
     conn.prepare(`INSERT OR IGNORE INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('van_hanh', ?, ?, 'tay', ?, ?)`).run(id, P.mbManager.userId, P.admin.userId, TODAY);
     const v = xem(P.mbManager, id);
-    assert(v.viewer.canXong === false, 'Head chỉ theo dõi: không nút Hoàn thành');
-    assert(ma(() => mt.updateMgmtTask(P.mbManager, id, { progress: 'done', on: TODAY, phienBan: v.updatedAt })) === 403, 'máy chủ chặn');
+    assert(v.viewer.canXong === true, 'Head theo dõi: có nút Hoàn thành');
+    assert(ma(() => { conn.exec('SAVEPOINT ho'); try { mt.updateMgmtTask(P.mbManager, id, { progress: 'done', on: TODAY, phienBan: v.updatedAt }); } finally { conn.exec('ROLLBACK TO ho'); conn.exec('RELEASE ho'); } }) === 200, 'Head Hoàn thành hộ');
+    conn.prepare(`INSERT OR IGNORE INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('van_hanh', ?, ?, 'tay', ?, ?)`).run(id, P.subjectTeacher.userId, P.admin.userId, TODAY);
+    assert(P.subjectTeacher.userId !== P.coreTeacher.userId, 'seed: GV theo dõi khác người nhận');
+    const g0 = xem(P.subjectTeacher, id);
+    assert(g0.viewer.canXong === false, 'GV chỉ theo dõi: không nút Hoàn thành');
+    assert(ma(() => mt.updateMgmtTask(P.subjectTeacher, id, { progress: 'done', on: TODAY, phienBan: g0.updatedAt })) === 403, 'GV chỉ theo dõi: máy chủ chặn');
     assert(xem(P.coreTeacher, id).viewer.canXong === true, 'người nhận có nút');
     assert(xem(P.admin, id).viewer.canXong === true, 'Quản trị giữ quyền');
     const g = viecGv('Don64 người giao có nút');
