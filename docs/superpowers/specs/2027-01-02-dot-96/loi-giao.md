@@ -1,9 +1,9 @@
 # Lời giao Đợt 96 (chạy trên cloud, tài khoản khác)
 
 ```text
-Bạn làm Đợt 96 trong repo Pizi147/pisa-tracking (PISA Tracking): việc giao tay bấm vào tên, mô tả là sửa được, và người theo dõi được báo đã đổi gì. Model Opus bản mới nhất, effort high (phương án B: Sonnet bản mới nhất, high). Trả lời tôi bằng tiếng Việt đơn giản, tôi không biết code.
+Bạn làm Đợt 96 trong repo Pizi147/pisa-tracking (PISA Tracking): ở mọi loại việc, người giao, lãnh đạo và người khởi đầu luôn sửa được; bấm thẳng vào tên, mô tả là sửa; người theo dõi được báo đã đổi gì. Model Opus bản mới nhất, effort high (phương án B: Sonnet bản mới nhất, high). Trả lời tôi bằng tiếng Việt đơn giản, tôi không biết code.
 
-1. git fetch, tạo nhánh claude/dot-96-sua-viec-giao-tay từ origin/main. Đọc CLAUDE.md, rồi trọn docs/superpowers/specs/2027-01-02-dot-96/ke-hoach.md: đó là việc phải làm, đã chốt. Tra luật bằng grep -nE "^\| N(167|206|226|629|630|631|637) " plan.md. Không đọc cả plan.md. Các đợt 92, 93, 95 đang có phiên khác làm: đừng làm phần của họ.
+1. git fetch, tạo nhánh claude/dot-96-sua-viec từ origin/main. Đọc CLAUDE.md, rồi trọn docs/superpowers/specs/2027-01-02-dot-96/ke-hoach.md: đó là việc phải làm, đã chốt. Tra luật bằng grep -nE "^\| N(73|119|164|167|203|206|226|283|629|630|631|637) " plan.md. Không đọc cả plan.md. Các đợt 92, 93, 95 đang có phiên khác làm: đừng làm phần của họ.
 2. Gọi skill thiet-ke, karpathy-guidelines, ponytail nếu phiên có; không có thì làm theo CLAUDE.md, không cài thêm gì.
 3. Làm mục 1, 2, 3 của kế hoạch trước. Từng việc: viết phép kiểm đỏ, sửa mã, chạy phép kiểm liên quan và tsc, commit riêng. Số dòng trong kế hoạch có thể lệch, tìm theo tên hàm.
 4. Mục 4 (tin báo) cần Đợt 92 có trong main. git fetch rồi xem origin/main có tệp server/src/tests/prDot92.tests.ts chưa.
