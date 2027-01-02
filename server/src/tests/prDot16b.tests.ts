@@ -52,10 +52,16 @@ export async function runPrDot16bTests(t: YThucTestKit) {
     assert(p.includes('dich(tenBuocTuyen(BUOC_CL.tvv))'), 'tên panel = tên bước trong Tuyến');
     for (const giu of ["t('Kết quả chung')", "t('Hoàn thành {n} HV'", "t('Về nhóm')", 'toast.hoanTac(', "t('HV xong')", '<ThanEmBaoPh ']) assert(p.includes(giu), `mất thao tác cũ: ${giu}`);
   });
-  /* Đợt 16b làm thêm: việc đã xong tải về sau có mã lớp dài hơn ("MB FT RF 12", 82 px chữ + 16 px lề) → cột Lớp giãn, cả danh sách xê dịch 9 px. */
+  /* Đợt 16b làm thêm, N628: việc đã xong tải về sau có mã lớp dài hơn ("CP ONTHI 02", cả ô 84,0 px) → cột Lớp giãn, cả danh sách xê dịch. Sàn 88 px ở dòng đầu cột;
+     trần của ô bằng sàn nên việc nhiều lớp xuống dòng chứ không đẩy cột. Danh sách hẹp (hai tầng): cột Lớp một bề rộng cố định. */
   check('D16b-5 · Công việc: cột Lớp đủ rộng sẵn cho mã lớp 11 ký tự, việc đã xong tải về không đẩy các cột', () => {
-    const san = [...doc('web/src/index.css').matchAll(/\.cv-trang \.cvA(?:\.co-pt)? \{ grid-template-columns: minmax\((\d+)px, max-content\)/g)].map((m) => +m[1]);
-    assert(san.length === 2 && san.every((x) => x >= 99), `bề rộng tối thiểu: ${san.join(', ')}`);
+    const css = doc('web/src/index.css');
+    const san = Number(/\.cv-cot-dau > :first-child \{ min-width: (\d+)px; \}/.exec(css)?.[1] ?? 0);
+    assert(san >= 88, `sàn cột Lớp: ${san}`);
+    const tran = [...css.matchAll(/\.cvA-lop \{[^}]*?max-width: (\d+)px/g)].map((m) => +m[1]);
+    assert(tran.length === 1 && tran[0] <= san, `trần ô Lớp ${tran.join(', ')} phải không quá sàn ${san}`);
+    const hep = [...css.matchAll(/\.cv-trang \.cvA-v(?::has\(\.cvA-pt\))? \{ grid-template-columns: (\S+) /g)].map((m) => m[1]);
+    assert(hep.length === 2 && hep.every((x) => /^\d+px$/.test(x) && parseInt(x, 10) >= 88), `hai tầng: ${hep.join(', ')}`);
   });
 
   /* Việc 2 (nháp): `PanelViec` đọc nháp cũ dưới `khoaGopCua(it)` — nhóm đã tách trả null nên chữ viết cho cả nhóm không rơi vào HV mở đầu tiên. */
