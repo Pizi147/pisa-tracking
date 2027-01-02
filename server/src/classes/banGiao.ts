@@ -332,7 +332,7 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
     `SELECT l.*, ${MOC_HAN_LENH_SQL('l')} AS moc_han, s.full_name, s.student_code, s.dob, d.code AS dich_code, xn.full_name AS xn_ten, ${MDK_SQL('l')} AS mdk, ${XAC_NHAN_CU_SQL('l')}
        FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id
        LEFT JOIN classes d ON d.id = l.lop_dich_id LEFT JOIN users xn ON xn.id = l.xac_nhan_boi
-      WHERE l.lop_nguon_id = ? AND l.trang_thai != 'huy' AND ${f.lenhId ? `${CO_PHIEU_GOC_SQL('l')} AND l.id = ?`
+      WHERE l.lop_nguon_id = ? AND l.trang_thai != 'huy' AND ${f.lenhId || f.dich ? '' : `(s.status = 'active' OR l.xac_nhan_luc IS NOT NULL) AND `   /* Đợt 89: HV đã tạm dừng thì phiếu chưa xác nhận thôi luôn (N539 ①), cùng số với việc (viecBanGiaoGoc) */}${f.lenhId ? `${CO_PHIEU_GOC_SQL('l')} AND l.id = ?`
         /* N261 (chủ SP 16/12): mở từ lớp đích (dải Đã nhận / Sắp nhận) — CHỈ em vào đúng lớp đó. N268 ② (chủ SP 17/12): lệnh không có phiếu (hạn rỗng) không hiện — không "chưa ghi". */
         : f.dich ? `l.lop_dich_id = ? AND l.trang_thai = '${f.sap ? 'cho' : 'da_chuyen'}' AND ${CO_PHIEU_SQL('l')}` : CO_PHIEU_SQL('l')}   -- dải Sắp nhận = chờ, Đã nhận = đã chuyển
       ORDER BY l.id`,

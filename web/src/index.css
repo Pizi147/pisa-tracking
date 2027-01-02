@@ -1246,8 +1246,7 @@
   .bg-tr > dt { align-self: start; padding-top: 1px; font-size: 14px; color: var(--text-faint); } .bg-tr.co-ai > dt { align-self: center; } .bg-tr.bo > dt { text-decoration: line-through; }
   .bg-tr > dd { min-width: 0; margin: 0; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
   .bg-tr ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; } .bg-tr li > span { display: block; font-size: 13px; font-weight: 400; line-height: 18px; color: var(--text-dim); }
-  .bg-tr > dd > .field { display: block; width: 100%; min-height: 40px !important; padding: 8px 10px; resize: none; overflow: hidden; font-size: 15px; font-weight: 600; line-height: 22px; }
-  .bg-kh .field::placeholder { font-weight: 400; }
+  .bg-tr > dd > .field { display: block; width: 100%; min-height: 40px !important; padding: 8px 10px; resize: none; overflow: hidden; font-size: 15px; font-weight: 400; line-height: 22px; }
   .bg-kh .chua { font-weight: 400; color: var(--text-faint); }
   .bg-kh .dich { display: block; margin-top: 4px; font-size: 13px; font-weight: 400; line-height: 18px; color: var(--text-dim); }
   .bg-kh .loi { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; line-height: 18px; color: rgb(var(--late-rgb)); }
@@ -1257,7 +1256,7 @@
   .bg-o + .bg-o { margin-top: 16px; }
   .bg-lb { display: flex; align-items: baseline; gap: 6px; margin-bottom: 8px; font-size: 14px; font-weight: 700; color: var(--text); } .bg-lb > .dem { margin-left: auto; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-dim); }
   .bg-o .nd { margin: 0; font-size: 15px; font-weight: 600; line-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); } .bg-o .nd.chua, .bg-o .nd > .chua { font-weight: 400; color: var(--text-faint); }
-  .bg-kh .bg-o textarea.field { display: block; min-height: 92px; font-size: 15px; font-weight: 500; line-height: 22px; }
+  .bg-kh .bg-o textarea.field { display: block; min-height: 92px; font-size: 15px; font-weight: 400; line-height: 22px; }
   .bg-hang-nut { display: flex; align-items: center; gap: 8px; margin-top: 8px; } .bg-hang-nut > .nx-luu { margin-left: auto; }
   .nx-luu { display: inline-flex; gap: 8px; font-size: 13px; line-height: 20px; white-space: nowrap; }
   .bg-tuyen > summary { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text); cursor: pointer; list-style: none; } .bg-tuyen > summary::-webkit-details-marker { display: none; } .bg-tuyen[open] > summary { margin-bottom: 12px; }

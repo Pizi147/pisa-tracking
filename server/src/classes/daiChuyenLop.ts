@@ -38,8 +38,8 @@ function daiLopGoc(p: Principal, classId: number, o: { pr: TienDoMoc; ft: boolea
   const rows = conn.prepare(
     `SELECT 'nguon' AS k, l.id AS a, l.huong AS b, l.trang_thai AS c, l.tuan_bat_dau AS d, l.xac_nhan_luc AS e, CASE WHEN ${CON_PHIEU_SQL('l')} THEN l.han_gvcn END AS f, l.han_gvbm AS g, l.loi AS h
        FROM lenh_chuyen_lop l WHERE l.lop_nguon_id = ? AND l.trang_thai != 'huy' AND NOT ${LENH_BI_THAY_SQL('l')}   -- N255: bỏ quyết định đã có quyết định sau thay
-     UNION ALL SELECT 'td', l.id, NULL, NULL, NULL, NULL, NULL, NULL, NULL   -- N273 c1: HV Tạm dừng giữ quyết định chờ — hạn bàn giao dừng (không tính vào hạn dải)
-       FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id WHERE l.lop_nguon_id = ? AND l.trang_thai = 'cho' AND s.status = 'inactive'
+     UNION ALL SELECT 'td', l.id, NULL, NULL, NULL, NULL, NULL, NULL, NULL   -- HV Tạm dừng: quyết định chờ giữ (N273 c1), phiếu chưa xác nhận thôi luôn (N539 ①) → ra khỏi dải, cùng số với panel và việc
+       FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id WHERE l.lop_nguon_id = ? AND l.trang_thai != 'huy' AND l.xac_nhan_luc IS NULL AND s.status = 'inactive'
      UNION ALL SELECT 'dich', l.lop_nguon_id, n.code, l.trang_thai, l.tuan_bat_dau, l.xac_nhan_luc, l.student_id, s.full_name, ${CON_PHIEU_SQL('l')}   -- PR-85: HV sắp nhận có tên · h = có phiếu bàn giao
        FROM lenh_chuyen_lop l JOIN classes n ON n.id = l.lop_nguon_id JOIN students s ON s.id = l.student_id
       WHERE l.lop_dich_id = ? AND ((l.trang_thai = 'cho' AND NOT ${LENH_BI_THAY_SQL('l')}) OR (l.trang_thai = 'da_chuyen' AND l.tuan_bat_dau >= ? AND ${CO_PHIEU_SQL('l')}))   -- Sắp nhận đếm mọi HV như chuông; N268 ②: Đã nhận không phiếu → không đếm · N269 ⑫: HV đã rời lớp này không còn ở Đã nhận
@@ -86,14 +86,13 @@ function daiLopGoc(p: Principal, classId: number, o: { pr: TienDoMoc; ft: boolea
   const min = (xs: (string | null)[]) => xs.filter((x): x is string => !!x).sort()[0] ?? null;
 
   /* N153 ②: hạn rỗng = tắt "Tạo Bàn giao" (không phiếu). */
-  const nguonHet = rows.filter((r) => r.k === 'nguon' && coPhieu(r.b) && !!r.f).map((r) => ({ ...r, id: r.a as number, tuan_bat_dau: r.d as string, xac_nhan_luc: r.e as string | null }));
+  const tamDung = new Set(rows.filter((r) => r.k === 'td').map((r) => r.a as number));
+  const nguonHet = rows.filter((r) => r.k === 'nguon' && coPhieu(r.b) && !!r.f && !tamDung.has(r.a)).map((r) => ({ ...r, id: r.a as number, tuan_bat_dau: r.d as string, xac_nhan_luc: r.e as string | null }));
   /* BAN-GIAO-DOT (chủ SP 26/11; PTA rà #2249): dải "a/b đã xác nhận" = các đợt (tuần chuyển) còn em chờ; hết chờ → đợt mới nhất — cùng hàm với panel và Công việc. */
   const nguon = dotBanGiao(nguonHet);
   const chuaXn = nguon.filter((r) => !r.e);
-  const tamDung = new Set(rows.filter((r) => r.k === 'td').map((r) => r.a as number));
-  const chuaXnChay = chuaXn.filter((r) => !tamDung.has(r.id));   // hạn đang chạy (HV Tạm dừng: mọi hạn dừng)
   const coGvcn = (rows.find((r) => r.k === 'gvcn')?.a ?? 0) > 0;
-  const hanGvcn = min(chuaXnChay.map((r) => r.f));
+  const hanGvcn = min(chuaXn.map((r) => r.f));
   const qlThay = ra && (!coGvcn || (!!hanGvcn && homNay > hanGvcn));
   const banGiao = nguon.length && (chuaXn.length || nguon.some((r) => r.c === 'cho'))
     ? { daXacNhan: nguon.length - chuaXn.length, tong: nguon.length, hanGvcn } : null;
@@ -124,7 +123,7 @@ function daiLopGoc(p: Principal, classId: number, o: { pr: TienDoMoc; ft: boolea
       const can = nguon.filter((r) => hoc(r.a, m) && !cung.get(r.a)?.mon.has(m));
       return {
         mon: m, monNgan: tenMonNgan(o.ct, m), daGhi: can.filter((r) => daGhi.get(m)?.has(r.a)).length, tong: can.length,
-        han: min(chuaXnChay.filter((r) => hoc(r.a, m) && !daGhi.get(m)?.has(r.a) && !cung.get(r.a)?.mon.has(m)).map((r) => r.g)),
+        han: min(chuaXn.filter((r) => hoc(r.a, m) && !daGhi.get(m)?.has(r.a) && !cung.get(r.a)?.mon.has(m)).map((r) => r.g)),
       };
     }).filter((x) => x.tong > 0)
     : []);

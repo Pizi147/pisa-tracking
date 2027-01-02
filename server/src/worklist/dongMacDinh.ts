@@ -4,7 +4,7 @@
  * Xử lý vi phạm / Đã thực hiện giữ câu lập sẵn (N174), Tình hình học tập (hỏi GVCN) giữ câu hỏi → null.
  */
 import { db } from '../db.ts';
-import { bacNgan, cauBaoPh, laChonBuoc, laMeetingCx, tenMon, tenViec, tuanLich, type CauPh } from '../../../shared/domain/index.ts';
+import { bacNgan, cauBaoPh, laChonBuoc, laMeetingCx, soTenViet, tenMon, tenViec, tuanLich, type CauPh } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { CON_DONG } from '../classes/lienPhongBan.ts';
 import { monBanGiaoCua } from '../classes/banGiao.ts';
@@ -15,6 +15,23 @@ const maLop = (id: number | null | undefined): string | null => (id ? (db().prep
 /** Lớp đích của các lệnh chuyển lớp còn chờ bàn giao ở lớp nguồn. */
 const lopDichCua = (lopNguon: number): string => ((db().prepare(`SELECT group_concat(code, ', ') AS c FROM (SELECT DISTINCT c.code FROM lenh_chuyen_lop l JOIN classes c ON c.id = l.lop_dich_id
   WHERE l.lop_nguon_id = ? AND l.trang_thai != 'huy' AND l.xac_nhan_luc IS NULL ORDER BY c.code)`).get(lopNguon) as any)?.c ?? '');
+
+/** N619: HV của việc Trao đổi với PH `v` (`viec_bao_ph`, HV `s`) và các HV cùng lần chuyển ở lớp cũ do cùng người giữ việc báo PH: [HV, tên, lớp cũ, lớp mới, tuần vào]. */
+export const LO_BAO_PH_SQL = `(SELECT json_group_array(json_array(y_.student_id, sy_.full_name, n_.code, d_.code, y_.tuan_bat_dau)) FROM lenh_chuyen_lop x_
+  JOIN lenh_chuyen_lop y_ ON y_.lop_nguon_id = x_.lop_nguon_id AND y_.ngay_ra_lenh = x_.ngay_ra_lenh JOIN viec_bao_ph b_ ON b_.lenh_chuyen_id = y_.id JOIN students sy_ ON sy_.id = y_.student_id
+  JOIN classes n_ ON n_.id = y_.lop_nguon_id JOIN classes d_ ON d_.id = y_.lop_dich_id
+  WHERE x_.id = v.lenh_chuyen_id AND (b_.id = v.id OR (y_.trang_thai != 'huy' AND b_.trang_thai != 'bo' AND COALESCE(b_.phu_trach_id, sy_.consultant_user_id) = COALESCE(v.phu_trach_id, s.consultant_user_id))))`;
+/** N619 (chủ SP 02/01): Mô tả nói rõ HV nào sang lớp nào, như Mô tả của việc chính Chuyển lớp. Báo lại là chuyện riêng một HV: chỉ HV đó. */
+function cauChuyenLop(c: CauPh, sid: number, lo: [number, string, string, string, string][], homNay: string, ai: string): string | null {
+  const toi = lo.find((x) => x[0] === sid);
+  if (!toi) return null;
+  const lai = /^Báo lại/.test(c.nhan ?? ''), dau = `${ai} ${lai ? 'báo lại' : 'báo'} PH: **${toi[1]}**`;
+  if (/Huỷ chuyển lớp$/.test(c.nhan ?? '')) return `${dau} không chuyển lớp nữa.`;
+  const ds = lai ? [toi] : [toi, ...[...new Map(lo.filter((x) => x[0] !== sid).map((x) => [x[0], x])).values()].sort((a, b) => soTenViet(a[1], b[1]))];
+  if (c.loai === 'chuyen_lop' && ds.length === 1) return `${dau} chuyển ${toi[2]} → ${toi[3]} từ ${tuanLich(toi[4], homNay)}.`;
+  if (ds.length === 1) return null;   // Kết quả Final + chuyển lớp của một HV: câu cũ đã đủ
+  return [c.loai === 'chuyen_lop' ? `${ai} báo PH việc chuyển lớp.` : cauBaoPh(c, homNay, ai), `**${toi[2]} · ${ds.length} HV**`, ...ds.map((x) => `- ${x[0] === sid ? `**${x[1]}**` : x[1]} → ${x[3]} · ${tuanLich(x[4], homNay)}`)].join('\n');
+}
 
 /** Câu "Nhận thông tin" (N137) — chữ như trước, nay dựng ở máy chủ. */
 function cauNhanTin(id: number, r: any, ai: string): string {
@@ -74,6 +91,8 @@ export function dongMacDinh(v: NguonDong): string | null {
     }
     case 'bao_ph': {   // N524 ②: câu chung với danh sách, Tuyến, chuông; người xem không đọc được Ý thức HV thì không thấy cách xử lý
       const c = JSON.parse(r.md_cau) as CauPh;
+      const cl = r.md_lo && (c.loai === 'chuyen_lop' || c.loai === 'test') ? cauChuyenLop(c, r.student_id, JSON.parse(r.md_lo), demoToday(), ai) : null;
+      if (cl) return cl;
       return cauBaoPh(c.loai === 'vi_pham' && !v.soVp ? { loai: 'vi_pham', lai: c.lai, them: c.them } : c, demoToday(), ai);
     }
     case 'meeting': {

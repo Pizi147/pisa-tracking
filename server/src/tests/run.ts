@@ -11063,6 +11063,8 @@ await bocTep('prDot85e', await import('./prDot85e.tests.ts')).runPrDot85eTests({
 await bocTep('prDot86b', await import('./prDot86b.tests.ts')).runPrDot86bTests({ check, checkAsync, assert, conn, P } as any);
 /* Đợt 87: việc nhỏ còn lại sau bấm thử (N611). */
 await bocTep('prDot87', await import('./prDot87.tests.ts')).runPrDot87Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 89: panel Bàn giao, mô tả Trao đổi với PH (N618 đến N620). */
+await bocTep('prDot89', await import('./prDot89.tests.ts')).runPrDot89Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 85b: đọc ít bước hơn, kết quả giữ nguyên. */
 await bocTep('prDot85b', await import('./prDot85b.tests.ts')).runPrDot85bTests({ check, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 86: giảm compute (N609). */
