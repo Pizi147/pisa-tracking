@@ -21,7 +21,8 @@ import { activeClassOf, canManageDiscipline, giuQuanYThuc, gvcnCuaEm, requireRec
 import { CHI_NHANH_EM, chotLeadBaoPh, coTheGhi } from './baoPhTvv.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { ROI_LOP_SQL, nguoiGiuGoc } from '../cases/lucHan.ts';
-import { baoTheoDoi, chenTheoDoi, conLam, docTheoDoiLo, docViec, donViec, ghiLan, goTinRutLai, macDinhNhanTin, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
+import { mucMoTa } from '../worklist/tinDoi.ts';
+import { baoDoiMay, baoTheoDoi, chenTheoDoi, conLam, docTheoDoiLo, docViec, donViec, ghiLan, goTinRutLai, macDinhNhanTin, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
 import type { WorkItem } from '../worklist/mywork.ts';
 
@@ -179,8 +180,9 @@ export function suaTinhHinh(p: Principal, id: number, v: { noiDung?: unknown; no
   tx(() => {
     db().prepare('UPDATE tinh_hinh_hoc_tap SET noi_dung = ?, sua_luc = ? WHERE id = ?').run(noiDung, nowIso(), id);
     if (v.noiDungCu !== undefined) ghiLan('tinh_hinh', id, 'mo_ta', r.noi_dung, noiDung, p.userId);
-    writeAudit({ actorUserId: p.userId, action: 'tinh_hinh.sua', entityType: 'tinh_hinh_hoc_tap', entityId: id, entityLabel: `${r.student_code} · tình hình học tập`,
+    const aid = writeAudit({ actorUserId: p.userId, action: 'tinh_hinh.sua', entityType: 'tinh_hinh_hoc_tap', entityId: id, entityLabel: `${r.student_code} · tình hình học tập`,
       before: { noiDung: r.noi_dung }, after: { noiDung } });
+    baoDoiMay(docViec('tinh_hinh', id), p, aid, [mucMoTa(r.noi_dung, noiDung)]);
   });
   return { ok: true };
 }

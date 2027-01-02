@@ -4,7 +4,7 @@ import { lucTuXong } from './tuXong.ts';
 import { daBoTheoLichSu, gvcnCuaLop, theoDoiMacDinh, type NguoiMacDinh } from './theoDoiMacDinh.ts';
 import { ngayNgan,
   PERMISSIONS, TRAN_CHU_DAI, TASK_PROGRESS, TASK_PROGRESS_CLOSED, TASK_PROGRESS_LABEL,
-  TASK_PROGRESS_NEEDS_REASON, chuHeThong, chuanHangMuc, chuanKhoaGui, facetVanHanh, laHangMucCv, locVanHanh, lonCuaHangMuc, mucNhoCua, ngayTheoGioVN,
+  TASK_PROGRESS_NEEDS_REASON, chuHeThong, chuanHangMuc, chuanKhoaGui, facetVanHanh, laHangMucCv, locVanHanh, lonCuaHangMuc, mucNhoCua, ngayTheoGioVN, nhanMucCv,
   tenTin, tinRutViec, type DongVanHanh, type HangSo, type TaskGroup, type TaskProgress, type TrangThaiLoc,
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, canXacNhan, chuTuDo, conflict, diffDays, forbidden, isIsoDate, notFound, nowIso, padCode, loi } from '../util.ts';
@@ -15,12 +15,14 @@ import { xemYThucHv } from '../yThuc/access.ts';
 import { boLopCu, can, napTruocPhamVi, scopeFor, type Principal, type Scope } from '../permissions.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
 import { datGioHan, docGio, gioHan, gioHanLo, gioMoiCua, hanKemGio, hanTin } from './hanGio.ts';
+import { docTinDoi, mucDoi, mucHan, mucMoTa } from './tinDoi.ts';
+import type { MucDoi } from '../../../shared/domain/tinChuong.ts';
 import { daQuaHan } from '../../../shared/domain/hienThiNgay.ts';
 import { ensurePeriod } from '../platform/week.ts';
 import { ghiNhatKy, notify, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { caseAccess } from '../cases/cases.ts';
-import { CHI_DE_NGHI_HAN_VH, laLeadBpxl, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoTheoDoi, ghiKhan, giaoViecOwnerAccess, mucDaSua, quanKhanCn, coKhan, damBaoDong, tuTheoDoiVh, docDuoc, docLoai, docViec, ghiLan, hanCua, khoaTuyenCha, tenKin, LOAI_GIAO, chenTheoDoi, docTheoDoiLo, laNguoiTheoDoi, nguoiCuaCha, nguoiCuaChinh, nguoiVaTheoDoi, themConDuoc, themTheoDoiChinh, themTuChinh, goTheoDoiChinh, themTheoDoiDong, thuSuaXong, duongTinViec, type Chinh, type SuKien } from './giaoViec.ts';
+import { CHI_DE_NGHI_HAN_VH, laLeadBpxl, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoDoi, baoTheoDoi, ghiKhan, giaoViecOwnerAccess, mucDaSua, quanKhanCn, coKhan, damBaoDong, tuTheoDoiVh, docDuoc, docLoai, docViec, ghiLan, hanCua, khoaTuyenCha, tenKin, LOAI_GIAO, chenTheoDoi, docTheoDoiLo, laNguoiTheoDoi, nguoiCuaCha, nguoiCuaChinh, nguoiVaTheoDoi, themConDuoc, themTheoDoiChinh, themTuChinh, goTheoDoiChinh, themTheoDoiDong, thuSuaXong, duongTinViec, type Chinh, type SuKien } from './giaoViec.ts';
 import { TEP_MO_TA_VH, moTaChinhCua, type MoTaChinh } from './moTaChinh.ts';
 import { TEP_SQL, shape, type AttachmentRow } from '../platform/attachments.ts';
 import { chaKhoa, khoaCuaId, quyenKhoaCha, trangThaiNhac, type LoaiNhac } from './theoDoiViec.ts';
@@ -539,7 +541,8 @@ export function dungLap(p: Principal, taskId: number, dung: boolean) {
     }
     db().prepare(`INSERT INTO task_history (task_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'lap_dung', ?, ?, ?, ?)`)
       .run(gocId, dung ? null : '1', dung ? '1' : null, p.userId, nowIso());
-    writeAudit({ actorUserId: p.userId, action: dung ? 'mgmt_task.dung_lap' : 'mgmt_task.tiep_lap', entityType: 'task', entityId: gocId, entityLabel: g.title });
+    const aid = writeAudit({ actorUserId: p.userId, action: dung ? 'mgmt_task.dung_lap' : 'mgmt_task.tiep_lap', entityType: 'task', entityId: gocId, entityLabel: g.title }), lap = `${g.lap_kieu}:${g.lap_ngay}`;
+    baoDoiVh(g, p, aid, [mucDoi('lap', dung ? lap : null, dung ? null : lap)]);
   });
   return mgmtTaskDetail(p, taskId);
 }
@@ -1295,8 +1298,12 @@ function kiemPhienBan(t: any, phienBan: unknown) {
 /* N273 c15: `them` — người nhận thêm (người giao khi người nhận tự chuyển việc), nơi gọi đã kiểm còn hiệu lực. */
 /* N273 c3: `rieng` — người nhận theo luật của sự kiện (người giao ở trên, người vừa mất việc, người giữ việc chính khi việc con xong): nhận dù sự kiện không báo người theo dõi. */
 const bao = (t: any, boi: number, suKien: SuKien, chiTiet: string | null, khoa: number | string, nhan?: string, rieng: readonly (number | null)[] = [], boQua: readonly (number | null)[] = []) =>
-  baoTheoDoi('van_hanh', t.id, boi, { suKien, tay: suKien === 'giao', tieuDe: t.title, chiTiet, khoa, nhan, rieng, boQua, them: [...(t.tuyen_loai ? macDinhVh(t, db().prepare(`SELECT truong, cu, moi FROM viec_giao_lan
-    WHERE loai = 'van_hanh' AND ref_id = ? AND truong = 'theo_doi' ORDER BY id`).all(t.id) as any[]).con.map((x) => x.u) : [])] });
+  baoTheoDoi('van_hanh', t.id, boi, { suKien, tay: suKien === 'giao', tieuDe: t.title, chiTiet, khoa, nhan, rieng, boQua, them: themMacDinhVh(t) });
+const themMacDinhVh = (t: any): number[] => (t.tuyen_loai ? macDinhVh(t, db().prepare(`SELECT truong, cu, moi FROM viec_giao_lan
+    WHERE loai = 'van_hanh' AND ref_id = ? AND truong = 'theo_doi' ORDER BY id`).all(t.id) as any[]).con.map((x) => x.u) : []);
+/** Đợt 96 (N637): tin "ai đổi gì" của việc Vận hành; `rieng` = người vừa mất việc, người giao. */
+const baoDoiVh = (t: any, p: Principal, khoa: number | string, muc: readonly MucDoi[], rieng: readonly (number | null)[] = [], boQua: readonly (number | null)[] = []) =>
+  baoDoi('van_hanh', t.id, p, khoa, muc, { tieuDe: t.title, rieng, boQua, them: themMacDinhVh(t) });
 /** Việc chính = việc của tuyến hoặc có việc con. */
 const laViecChinh = (t: any): boolean => !!t.tuyen_loai || !!db().prepare('SELECT 1 FROM tasks WHERE parent_task_id = ? LIMIT 1').get(t.id);
 /** Chủ SP 09/12 trưa: sửa việc tay ĐÃ XONG / bỏ hoàn thành → chuông "A đã sửa … · việc", gộp 30 phút như `baoSuaXong` (giaoViec). */
@@ -2002,7 +2009,7 @@ function suaViecVh(p: Principal, taskId: number, patch: {
   taskType?: unknown;
   /** A2-04 / A2-09: `true` = Hoàn tác lần đổi người gần nhất (panel, 10 giây) — đảo bản ghi, không đổi lần nữa. Web cũ gửi lại người cũ: vẫn chạy như trước. */
   hoanTacGiao?: unknown;
-}, o: { /** PR-03: lần đổi hạn đến từ đề nghị hạn (Duyệt / Hoàn tác duyệt) — thẻ do hộp tự chốt, không đóng ở đây. */ tuDeNghi?: number } = {}) {
+}, o: { /** PR-03: lần đổi hạn đến từ đề nghị hạn (Duyệt / Hoàn tác duyệt) — thẻ do hộp tự chốt, không đóng ở đây. */ tuDeNghi?: number; /** Người đã có tin riêng cho lần đổi này. */ boQua?: readonly (number | null)[] } = {}) {
   const conn = db();
   const t = docTask(taskId);
   kiemPhienBan(t, patch.phienBan);
@@ -2279,19 +2286,53 @@ function suaViecVh(p: Principal, taskId: number, patch: {
       if (uMoi) themTheoDoiChinh(chinh, uMoi, p.userId, luc);   // N287 ④
     }
     /* Mọi câu ghi trên + câu đọc của tin: một lượt. */
-    if (doiNguoi || doiHan) docTruocGhi([...docTheoDoiLo('van_hanh', [taskId], false), ...idNguoi(doiNguoi ? t.created_by : null).map((u) => () => laHieuLuc(u))]);
-    if (doiNguoi) {
-      /* N273 c15: người nhận (không phải người giao / quản lý) chuyển việc tay → người giao luôn được báo, kể cả đã bỏ theo dõi. */
-      const baoGiao = viecTayVh(t) && !quanLyVh && !nguoiGiao && t.created_by && t.created_by !== p.userId && laHieuLuc(t.created_by, t.branch_id ?? null) ? [t.created_by as number] : [];
-      if (!closed(t.progress)) bao({ ...t, title: patch.title ?? t.title }, p.userId, 'giao', `Phụ trách: ${tenCua(uMoi)}`, Number(nk.lastInsertRowid), t.assignee_user_id ? undefined : 'Việc mới', [...baoGiao, t.assignee_user_id !== uMoi ? t.assignee_user_id : null]);   // N273 c3: + người vừa mất việc   // PR-47 ②: chưa có người → lần giao đầu là việc mới
-    }
-    if (doiHan && !closed(t.progress)) bao({ ...t, title: patch.title ?? t.title }, p.userId, 'han', `Hạn mới: ${hanMoi ? hanTin(hanMoi, gioDoi.gio) : 'không hạn'}`, Number(nk.lastInsertRowid));
-    /* Chủ SP 09/12: sửa việc ĐÃ XONG — MỘT chuông "A đã sửa …" (gộp 30 phút) thay chuông giao / hạn thường. */
-    const sua = closed(t.progress) ? [doiNguoi && `đổi phụ trách: ${tenCua(patch.assigneeUserId ?? null)}`, doiHan && 'sửa hạn',
-      patch.note !== undefined && ((patch.note ?? '').trim() || null) !== (t.note ?? null) && 'sửa mô tả'].filter(Boolean) : [];
-    if (sua.length) baoSuaVh(t, p, sua.join(', '));
+    if (historyRows.length || doiHv) docTruocGhi([docTinDoi(`gv:van_hanh:${taskId}`, p.userId), ...docTheoDoiLo('van_hanh', [taskId], false), ...idNguoi(doiNguoi ? t.created_by : null).map((u) => () => laHieuLuc(u)), ...idNguoi(doiNguoi ? t.assignee_user_id : null).map((u) => () => tenCua(u)),
+      ...docTenDoi(historyRows, doiHv ? [cuHv, hvMoi!] : null)]);
+    /* N637: các ô vừa đổi, MỘT tin. Việc còn mở có người mới thì người đó nhận tin giao việc; người giao và người vừa mất việc (N273 c3, c15) nhận tin báo đổi, kể cả đã bỏ theo dõi. */
+    const khoa = Number(nk.lastInsertRowid), muc = mucDoiVh(t, historyRows, doiHv ? [cuHv, hvMoi!] : null), giaoMoi = doiNguoi && !closed(t.progress);
+    const baoGiao = doiNguoi && viecTayVh(t) && !quanLyVh && !nguoiGiao && t.created_by && t.created_by !== p.userId && laHieuLuc(t.created_by, t.branch_id ?? null) ? [t.created_by as number] : [];
+    const daBao = giaoMoi ? bao({ ...t, title: patch.title ?? t.title }, p.userId, 'giao', `Phụ trách: ${tenCua(uMoi)}`, khoa, t.assignee_user_id ? undefined : 'Việc mới') : null;   // PR-47 ②: chưa có người → lần giao đầu là việc mới
+    baoDoiVh(t, p, khoa, muc, doiNguoi ? [...baoGiao, t.assignee_user_id] : [], [...(daBao ?? []), ...(o.boQua ?? [])]);
     return mgmtTaskDetail(p, taskId);
   }
+}
+
+/** Tên lớp, tên HV của một lần đổi: mỗi loại một câu. */
+const tenTheoId = (sql: string, ids: readonly (string | number | null)[]) =>
+  new Map((db().prepare(`${sql} WHERE id IN (${DS_JSON})`).all(JSON.stringify(ids.filter(Boolean).map(Number).sort((a, b) => a - b))) as { id: number; x: string }[]).map((r) => [r.id, r.x]));
+const tenLopDoi = (l: { oldValue: string | null; newValue: string | null }) => tenTheoId('SELECT id, code AS x FROM classes', [l.oldValue, l.newValue]);
+const tenHvDoi = (hv: [number[], number[]]) => tenTheoId('SELECT id, full_name AS x FROM students', [...new Set(hv.flat())]);
+const docTenDoi = (ds: readonly { field: string; oldValue: string | null; newValue: string | null }[], hv: [number[], number[]] | null) =>
+  [...ds.filter((h) => h.field === 'class_id').map((l) => () => tenLopDoi(l)), ...(hv ? [() => tenHvDoi(hv)] : [])];
+/** Đợt 96 (N637): dòng lịch sử của một lần sửa việc tay → các ô của tin báo. `hv` = HV liên quan trước, sau. Chỉ ô đổi mới tra tên. */
+function mucDoiVh(t: any, ds: readonly { field: string; oldValue: string | null; newValue: string | null }[], hv: [number[], number[]] | null): MucDoi[] {
+  const o = (f: string) => ds.find((h) => h.field === f), ten = (sql: string, id: string | number | null | undefined) => (id ? (db().prepare(sql).get(Number(id)) as { x: string } | undefined)?.x ?? null : null);
+  const muc: MucDoi[] = [], title = o('title'), note = o('note'), han = o('due_date'), ng = o('assignee_user_id'), ngoai = o('assignee_name'), nhom = o('group_id'), hm = o('hang_muc'), lop = o('class_id'), lap = o('lap');
+  if (title) muc.push(mucDoi('ten', title.oldValue, title.newValue));
+  if (note) muc.push(mucMoTa(note.oldValue, note.newValue));
+  if (han) muc.push(mucHan(han.oldValue, han.newValue));
+  if (ng || ngoai) {
+    const nguoi = (k: 'oldValue' | 'newValue'): [string | null, string | null] => { const id = ng ? ng[k] : t.assignee_user_id, tenNgoai = ngoai ? ngoai[k] : t.assignee_name; return [id ? String(id) : tenNgoai ?? null, id ? tenCua(Number(id)) : tenNgoai ?? null]; };
+    const cu = nguoi('oldValue'), moi = nguoi('newValue');
+    muc.push(mucDoi('nguoi', cu[0], moi[0], [cu[1], moi[1]]));
+  }
+  if (nhom || hm) {
+    const noi = (k: 'oldValue' | 'newValue'): [string, string] => {
+      const g = nhom ? nhom[k] : t.group_id, h = hm ? hm[k] : t.hang_muc ?? null, c = h ? chuanHangMuc(h) : null;
+      return [`${c ?? ''}|${g ?? ''}`, g ? ten('SELECT ten AS x FROM task_groups WHERE id = ?', g) ?? '' : nhanMucCv(c ?? 'khac')];
+    };
+    const cu = noi('oldValue'), moi = noi('newValue');
+    muc.push(mucDoi('hang_muc', cu[0], moi[0], [cu[1], moi[1]]));
+  }
+  if (lop) { const ma = tenLopDoi(lop); muc.push(mucDoi('lop', lop.oldValue, lop.newValue, [ma.get(Number(lop.oldValue)) ?? null, ma.get(Number(lop.newValue)) ?? null])); }
+  if (hv) {
+    const cu = [...hv[0]].sort((a, b) => a - b), moi = [...hv[1]].sort((a, b) => a - b);
+    const tenHv = tenHvDoi(hv);
+    const chu = (ids: number[]) => ids.map((i) => tenHv.get(i)).filter(Boolean).join(', ') || null;
+    muc.push(mucDoi('hv', cu.join(), moi.join(), [chu(cu), chu(moi)]));
+  }
+  if (lap) muc.push(mucDoi('lap', lap.oldValue, lap.newValue));
+  return muc;
 }
 
 /**
@@ -2339,7 +2380,7 @@ function hoanTacGiaoVh(p: Principal, t: any) {
   const g = db().prepare(`SELECT * FROM ghi_dao WHERE loai = ? AND bang = 'tasks' AND doi_tuong_id = ? ORDER BY id DESC LIMIT 1`).get(LOAI_DAO_GIAO, t.id) as BanGhiDao | undefined;
   if (!g || g.dao_luc) throw conflict('Không có lần đổi người phụ trách nào để hoàn tác.');
   /* N119 ①: người được giao vừa chuyển việc (đã thành người theo dõi) cũng Hoàn tác được — `quyenXem` gồm người theo dõi. */
-  if (g.nguoi !== p.userId || !(coQuyenViec(p, t) || giuViecCha(p, t) || quyenXem(p, t).xem) || !laHieuLuc(p.userId, t.branch_id ?? null)) throw forbidden('Chỉ người vừa đổi người phụ trách hoàn tác được.');
+  if (g.nguoi !== p.userId || !(coQuyenViec(p, t) || quyenXem(p, t).xem) || !laHieuLuc(p.userId, t.branch_id ?? null)) throw forbidden('Chỉ người vừa đổi người phụ trách hoàn tác được.');
   if (Date.now() - Date.parse(g.luc) > HOAN_TAC_GIAO_MS) throw badRequest('Quá thời gian Hoàn tác — đổi lại người phụ trách bằng nút Đổi.');
   /* N405 ⑩: tin của lượt mà người nhận ĐÃ ĐỌC thì ở lại (bỏ khỏi bản đảo), họ nhận thêm tin báo hoàn tác; tin chưa đọc `daoLai` gỡ như cũ. */
   const muc = JSON.parse(g.du_lieu) as { bang: string; truoc: { __r: number }[]; sau: { __r: number }[] }[];

@@ -7,6 +7,8 @@ export async function runPrDot96Tests(t: any) {
   const gv: any = await import('../worklist/giaoViec.ts');
   const mgmt: any = await import('../worklist/mgmttasks.ts');
   const tinhHinh: any = await import('../yThuc/tinhHinh.ts');
+  const baoPh: any = await import('../yThuc/baoPhTvv.ts');
+  const i18nMod: any = await import('../../../shared/i18n/index.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   console.log('\nĐợt 96 · người giao, lãnh đạo, người khởi đầu luôn sửa được; lịch sử sửa tên, mô tả');
@@ -251,5 +253,204 @@ export async function runPrDot96Tests(t: any) {
     mgmt.editMgmtTask(nguoi(giao), id, { note: 'mô tả xen giữa' });
     mgmt.updateMgmtTask(nguoi(giao), id, { progress: 'done', nhanh: true });
     bang(get('SELECT due_date AS h, title, note FROM tasks WHERE id = ?', id), { h: han, title: 'D96 đổi xen giữa', note: 'mô tả xen giữa' }, 'Hoàn tác');
+  }));
+
+  // ---------------------------------------------------------------- tin báo (mục 4)
+  const tb: any = await import('../platform/thongBao.ts');
+  const ct: any = await import('../../../shared/domain/cauTin.ts');
+  const sosCha: any = await import('../yThuc/sosCha.ts');
+  const lam = <T>(fn: () => T): T => { xoaNho(); const r = fn(); xoaNho(); return r; };
+  const cauCua = (r: any) => { const c = ct.cauDong(ct.dongTinChuong([r])[0], TODAY, '08:00', true); return [c.dau.map((d: any) => (d.dam ? `*${d.chu}*` : d.chu)).join(''), c.duoi.filter((d: any) => d.o === 'nd').map((d: any) => d.chu).join(' | '), c.loiNhan].filter(Boolean).join(' / '); };
+  /** Câu trên chuông của `u` về việc `goc` ("gv:van_hanh:5"), cũ trước; mặc định chỉ tin báo sửa. */
+  const tinDoi = (u: number, goc: string, sk = 'doi') => (lam(() => tb.thongBaoCua(u)) as any[]).filter((r) => r.dedup_key?.startsWith(`${goc}:${sk}`)).sort((a, b) => a.id - b.id);
+  const cau = (u: number, goc: string, sk?: string) => tinDoi(u, goc, sk).map(cauCua);
+  const docHet = (u: number) => chay(`UPDATE notifications SET read_at = '2026-01-01' WHERE user_id = ? AND read_at IS NULL`, u);
+  const hoTen = (u: number) => get('SELECT full_name AS t FROM users WHERE id = ?', u).t as string;
+  const dd = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}`;
+  const tayCo = () => {
+    const [giao, nhan, xem, ngoai, moi] = gvCua(MB), id = taoTay({ giao, nhan });
+    for (const u of [giao, xem]) theoDoi('van_hanh', id, u);
+    return { giao, nhan, xem, ngoai, moi, id, goc: `gv:van_hanh:${id}`, A: hoTen(giao), sua: (o: any, u = giao) => lam(() => mgmt.editMgmtTask(nguoi(u), id, o)) };
+  };
+
+  check('96-11 · việc giao tay: mỗi ô đổi ra đúng câu, tới người phụ trách và người theo dõi, không tới người sửa, người ngoài; tin để biết, mở đúng việc', () => thu(() => {
+    const v = tayCo(), han = addDays(TODAY, 3), han2 = addDays(TODAY, 9);
+    const moi = (o: any, mong: string, ten: string) => nhap(() => {
+      v.sua(o);
+      bang([v.nhan, v.xem, v.giao, v.ngoai].map((u) => cau(u, v.goc)), [[mong], [mong], [], []], ten);
+    });
+    moi({ title: 'D96 tên mới' }, `*${v.A}* đổi tên việc *D96 việc thử* / D96 tên mới`, 'tên');
+    moi({ note: '**Gọi PH** trước thứ Sáu' }, `*${v.A}* sửa mô tả *D96 việc thử* / Gọi PH trước thứ Sáu`, 'mô tả');
+    moi({ note: null }, `*${v.A}* sửa mô tả *D96 việc thử* / Đã xoá mô tả`, 'xoá mô tả');
+    moi({ due: han2 }, `*${v.A}* đổi hạn *D96 việc thử* / ${dd(han)} → ${dd(han2)}`, 'hạn');
+    moi({ due: han2, gio: '14:00' }, `*${v.A}* đổi hạn *D96 việc thử* / ${dd(han)} → ${dd(han2)} 14:00`, 'hạn kèm giờ');
+    moi({ due: null }, `*${v.A}* đổi hạn *D96 việc thử* / ${dd(han)} → không hạn`, 'bỏ hạn');
+    moi({ hangMuc: 'vi-pham' }, `*${v.A}* đổi hạng mục *D96 việc thử* / Khác → Vi phạm`, 'hạng mục');
+    moi({ lap: { kieu: 'tuan', ngay: [1, 4] } }, `*${v.A}* đổi lịch lặp *D96 việc thử* / Không lặp → hằng tuần · T2, T5`, 'lặp');
+    const lop = get(`SELECT id, code FROM classes WHERE branch_id = ? AND status = 'active' ORDER BY id LIMIT 1`, MB), hv = get(`SELECT s.id, s.full_name AS t FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND s.status = 'active' ORDER BY s.id LIMIT 1`, lop.id);
+    nhap(() => {
+      lam(() => mgmt.editMgmtTask(P.mbManager, v.id, { classId: lop.id, studentIds: [hv.id] }));
+      const B = hoTen(P.mbManager.userId);
+      bang(cau(v.xem, v.goc), [`*${B}* đổi lớp, HV *D96 việc thử* / Lớp: không có → ${lop.code} · HV: không có → ${hv.t}`], 'lớp và HV');
+    });
+    nhap(() => {
+      v.sua({ title: 'D96 tên mới' });
+      const r = tinDoi(v.xem, v.goc)[0], n = tinDoi(v.nhan, v.goc)[0];
+      bang([r.loai, r.cua_ban, r.boi ?? v.giao, r.duong, n.duong], ['doi_viec', 0, v.giao, `/cong-viec?theo-doi=van_hanh:${v.id}`, `/cong-viec?viec=mgmt:${v.id}`], 'loại, đường mở');
+    });
+  }));
+
+  check('96-12 · một lần Lưu nhiều ô là một tin kể đủ; chữ y hệt không ra tin; hai lần lưu hai ô là hai tin', () => thu(() => {
+    const v = tayCo(), han = addDays(TODAY, 3), han2 = addDays(TODAY, 9);
+    v.sua({ title: ' D96 việc thử ', note: 'Mô tả cũ ', due: han });
+    bang(cau(v.xem, v.goc), [], 'chữ y hệt');
+    nhap(() => {
+      v.sua({ title: 'D96 tên mới', note: 'Mô tả mới', due: han2 });
+      bang(cau(v.xem, v.goc), [`*${v.A}* đổi tên, hạn, mô tả *D96 việc thử* / Tên: D96 tên mới · Hạn:\u00a0${dd(han)}\u00a0→\u00a0${dd(han2)} / Mô tả mới`], 'một lần lưu');
+    });
+    v.sua({ title: 'D96 tên mới' }); v.sua({ due: han2 });
+    bang(cau(v.xem, v.goc), [`*${v.A}* đổi tên việc *D96 việc thử* / D96 tên mới`, `*${v.A}* đổi hạn *D96 tên mới* / ${dd(han)} → ${dd(han2)}`], 'hai lần lưu');
+  }));
+
+  check('96-13 · sửa lại cùng ô trong 30 phút khi tin chưa đọc: sửa tin đó, giữ chữ cũ lúc đầu, giờ không đổi; đã đọc, quá 30 phút hoặc người khác sửa thì là tin mới', () => thu(() => {
+    const v = tayCo(), d = (n: number) => dd(addDays(TODAY, n));
+    v.sua({ due: addDays(TODAY, 5) });
+    chay(`UPDATE notifications SET created_at = ? WHERE dedup_key GLOB '${v.goc}:doi:*'`, new Date(Date.now() - 10 * 60_000).toISOString());
+    const gio = tinDoi(v.xem, v.goc)[0].created_at;
+    docHet(v.nhan);
+    v.sua({ due: addDays(TODAY, 8) });
+    bang(cau(v.xem, v.goc), [`*${v.A}* đổi hạn *D96 việc thử* / ${d(3)} → ${d(8)}`], 'chưa đọc: một tin');
+    bang(tinDoi(v.xem, v.goc)[0].created_at, gio, 'giờ giữ nguyên');
+    bang(cau(v.nhan, v.goc), [`*${v.A}* đổi hạn *D96 việc thử* / ${d(3)} → ${d(5)}`, `*${v.A}* đổi hạn *D96 việc thử* / ${d(5)} → ${d(8)}`], 'đã đọc: hai tin');
+    lam(() => mgmt.editMgmtTask(P.mbManager, v.id, { due: addDays(TODAY, 9) }));
+    bang(cau(v.xem, v.goc).length, 2, 'người khác sửa: tin riêng');
+    chay(`UPDATE notifications SET created_at = ? WHERE dedup_key GLOB '${v.goc}:doi:*'`, new Date(Date.now() - 31 * 60_000).toISOString());
+    v.sua({ due: addDays(TODAY, 10) });
+    bang(cau(v.xem, v.goc).length, 3, 'quá 30 phút: tin mới');
+  }));
+
+  check('96-14 · Hoàn tác (gửi lại chữ cũ) gỡ tin chưa đọc; mô tả dài chỉ khác ở cuối vẫn là đã đổi; người đã đọc được báo chữ về lại', () => thu(() => {
+    const v = tayCo(), dai = 'Gọi phụ huynh báo lịch. '.repeat(30);
+    for (const [o, ve] of [[{ title: 'D96 tên mới' }, { title: 'D96 việc thử' }], [{ note: null }, { note: 'Mô tả cũ' }], [{ due: null }, { due: addDays(TODAY, 3) }]]) {
+      v.sua(o); v.sua(ve);
+      bang(cau(v.xem, v.goc), [], `Hoàn tác ${Object.keys(o)}`);
+    }
+    v.sua({ note: `${dai}một` }); docHet(v.xem);
+    v.sua({ note: `${dai}hai` }); v.sua({ note: `${dai}ba` });
+    bang(tinDoi(v.xem, v.goc).length, 2, 'mô tả dài');
+    v.sua({ note: `${dai}một` });
+    bang(tinDoi(v.xem, v.goc).length, 1, 'mô tả dài về như cũ');
+    v.sua({ title: 'D96 tên mới' }); docHet(v.xem); v.sua({ title: 'D96 việc thử' });
+    bang(cau(v.xem, v.goc).at(-1), `*${v.A}* đổi tên việc *D96 tên mới* / D96 việc thử`, 'đã đọc');
+  }));
+
+  check('96-15 · đổi người việc giao tay: người mới chỉ nhận tin giao việc, người cũ và người theo dõi mỗi người một tin "chuyển cho"; đổi kèm ô khác vẫn một tin; Hoàn tác gỡ hết', () => thu(() => {
+    const v = tayCo(), M = hoTen(v.moi), moiTin = (u: number) => [...cau(u, v.goc, 'giao'), ...cau(u, v.goc)];
+    const chuyen = `*${v.A}* chuyển *D96 việc thử* cho *${M}*`;
+    docHet(v.nhan);
+    const giaoTruoc = moiTin(v.nhan).length;
+    nhap(() => {
+      v.sua({ assigneeUserId: v.moi });
+      bang([moiTin(v.moi), moiTin(v.nhan).slice(giaoTruoc), moiTin(v.xem), moiTin(v.giao)], [['Việc mới *D96 việc thử*'], [chuyen], [chuyen], []], 'chỉ đổi người');
+      v.sua({ hoanTacGiao: true });
+      bang([v.moi, v.xem].map(moiTin), [[], []], 'Hoàn tác');
+    });
+    v.sua({ assigneeUserId: v.moi, title: 'D96 tên mới' });
+    const hai = `*${v.A}* đổi tên, người phụ trách *D96 việc thử* / Tên: D96 tên mới · Người phụ trách: ${hoTen(v.nhan)} → ${M}`;
+    bang([moiTin(v.moi), moiTin(v.nhan).slice(giaoTruoc), moiTin(v.xem)], [['Việc mới *D96 tên mới*'], [hai], [hai]], 'đổi người kèm tên');
+  }));
+
+  check('96-16 · việc đã xong, đã dừng: cùng câu, cùng người nhận, không kèm tin "A đã sửa"', () => thu(() => {
+    for (const pr of ['done', 'stopped']) nhap(() => {
+      const v = tayCo();
+      chay('UPDATE tasks SET progress = ?, completed_at = ? WHERE id = ?', pr, TODAY, v.id);
+      v.sua({ title: 'D96 tên mới', note: 'Mô tả mới' });
+      v.sua({ assigneeUserId: v.moi });
+      const ds = [`*${v.A}* đổi tên, mô tả *D96 việc thử* / Tên: D96 tên mới / Mô tả mới`, `*${v.A}* chuyển *D96 tên mới* cho *${hoTen(v.moi)}*`];
+      bang([cau(v.xem, v.goc), cau(v.nhan, v.goc), cau(v.moi, v.goc)], [ds, ds, ds.slice(1)], pr);
+      bang([v.xem, v.nhan, v.moi].flatMap((u) => cau(u, v.goc, 'sua')), [], `${pr}: tin "A đã sửa"`);
+      v.sua({ hoanTacGiao: true });
+      bang([cau(v.xem, v.goc), cau(v.moi, v.goc)], [ds.slice(0, 1), []], `${pr}: Hoàn tác đổi người`);
+    });
+  }));
+
+  check('96-17 · việc máy sinh, đang mở và đã xong: tên, mô tả, hạn, người phụ trách đều báo người theo dõi; gửi lại chữ cũ thì gỡ; người theo dõi đã nghỉ không nhận', () => thu(() => {
+    const bp = get(`SELECT v.id, v.han, v.student_id AS hv, s.full_name AS ten FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND v.measure_id IS NOT NULL AND s.status = 'active' ORDER BY v.id LIMIT 1`);
+    const ph = get(`SELECT x.id FROM sos_coordination_actions x JOIN students s ON s.id = x.student_id WHERE x.status = 'pending' AND s.status = 'active' AND x.kind IN ('cx_meeting_student', 'cx_meeting_family', 'other') ORDER BY x.id LIMIT 1`);
+    const mp = get(`SELECT v.id FROM meeting_phan v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND s.status = 'active' ORDER BY v.id LIMIT 1`);
+    const A = hoTen(P.admin.userId);
+    for (const [loai, id] of [['bao_ph', bp.id], ['phoi_hop', ph.id], ['meeting', mp.id]] as [string, number][]) for (const xong of [false, true]) nhap(() => {
+      if (xong) chay(loai === 'phoi_hop' ? `UPDATE sos_coordination_actions SET status = 'done' WHERE id = ?` : `UPDATE ${loai === 'bao_ph' ? 'viec_bao_ph' : 'meeting_phan'} SET trang_thai = 'xong' WHERE id = ?`, id);
+      const k0 = gv.xemGiaoViec(P.admin, loai, id);
+      const [xem, daNghi, moi] = gvCua(MB, [...k0.phuTrach, ...k0.theoDoi].map((x: any) => x.id));
+      theoDoi(loai, id, xem); theoDoi(loai, id, daNghi); nghi(daNghi);
+      const goc = `gv:${loai}:${id}`, ten = `${loai}${xong ? ' đã xong' : ''}`, moiTin = () => [...cau(xem, goc), ...cau(xem, goc, 'sua')];
+      const g = () => lam(() => gv.xemGiaoViec(P.admin, loai, id));
+      lam(() => gv.suaTen(P.admin, loai, id, { ten: 'D96 tên mới', tenCu: null }));
+      assert(moiTin().length === 1 && moiTin()[0].startsWith(`*${A}* đổi tên việc `) && moiTin()[0].endsWith(' / D96 tên mới'), `${ten} · tên: ${moiTin()}`);
+      lam(() => gv.suaTen(P.admin, loai, id, { ten: null, tenCu: 'D96 tên mới' }));
+      bang(moiTin(), [], `${ten} · tên về như cũ`);
+      lam(() => gv.suaMoTa(P.admin, loai, id, { moTa: 'Mô tả D96', moTaCu: g().moTa?.noiDung ?? null }));
+      assert(moiTin().length === 1 && moiTin()[0].startsWith(`*${A}* sửa mô tả `) && moiTin()[0].endsWith(' / Mô tả D96'), `${ten} · mô tả: ${moiTin()}`);
+      docHet(xem);
+      const k = g(), han2 = addDays(TODAY, 15);
+      lam(() => gv.suaHan(P.admin, loai, id, { han: han2, hanCu: k.hanChon ?? null }));
+      assert(moiTin().length === 2 && moiTin()[1].startsWith(`*${A}* đổi hạn `) && moiTin()[1].endsWith(` → ${dd(han2)}`), `${ten} · hạn: ${moiTin()}`);
+      lam(() => gv.suaHan(P.admin, loai, id, { han: k.hanChon ?? null, hanCu: han2 }));
+      bang(moiTin().length, 1, `${ten} · hạn về như cũ`);
+      if (loai !== 'meeting') {
+        lam(() => gv.doiPhuTrach(P.admin, loai, id, { userId: moi, phuTrachCu: g().phuTrachTay ?? get(`SELECT phu_trach_id AS x FROM ${loai === 'bao_ph' ? 'viec_bao_ph' : 'sos_coordination_actions'} WHERE id = ?`, id).x ?? null }));
+        assert(moiTin().length === 2 && moiTin()[1].startsWith(`*${A}* chuyển `) && moiTin()[1].endsWith(` cho *${hoTen(moi)}*`), `${ten} · người: ${moiTin()}`);
+        bang([...cau(moi, goc, 'giao'), ...cau(moi, goc)].length, 1, `${ten} · người mới nhận một tin`);
+        lam(() => gv.hoanTacGiao(P.admin, loai, id));
+        bang([moiTin().length, [...cau(moi, goc, 'giao'), ...cau(moi, goc)].length], [1, 0], `${ten} · Hoàn tác đổi người`);
+      }
+      bang(all(`SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key GLOB ?`, daNghi, `${goc}:*`), [], `${ten} · người đã nghỉ`);
+    });
+  }));
+
+  check('96-18 · việc chính SOS: hạn, mô tả, người phụ trách báo người theo dõi; Hoàn tác gỡ', () => thu(() => {
+    const at = all(`SELECT DISTINCT x.attempt_id AS id FROM sos_coordination_actions x JOIN students s ON s.id = x.student_id WHERE x.status = 'pending' AND s.status = 'active' ORDER BY x.attempt_id`).map((r) => r.id as number)
+      .find((id) => { const c = sosCha.chaCuaLuot([id], P.admin).get(id); return c && !c.viecChon && c.coTheSua && c.coTheDoiPhuTrach; })!;
+    assert(at, 'seed: cần một việc chính SOS');
+    const c0 = sosCha.chaCuaLuot([at], P.admin).get(at), A = hoTen(P.admin.userId), goc = `gv:sos:${at}`;
+    const [xem, moi] = gvCua(MB, [c0.phuTrach?.id, ...c0.theoDoi.map((t: any) => t.id)]);
+    theoDoi('sos', at, xem);
+    const han = addDays(TODAY, 12);
+    lam(() => sosCha.suaHanCha(P.admin, at, { han, hanCu: c0.hanChon }));
+    assert(cau(xem, goc).length === 1 && cau(xem, goc)[0].startsWith(`*${A}* đổi hạn `) && cau(xem, goc)[0].endsWith(` → ${dd(han)}`), `hạn: ${cau(xem, goc)}`);
+    lam(() => sosCha.suaHanCha(P.admin, at, { han: c0.hanChon, hanCu: han }));
+    bang(cau(xem, goc), [], 'hạn về như cũ');
+    lam(() => sosCha.suaMoTaCha(P.admin, at, { moTa: 'Mô tả D96', moTaCu: c0.moTaTuDong ? null : c0.moTa }));
+    assert(cau(xem, goc)[0]?.endsWith(' / Mô tả D96') && cau(c0.phuTrach.id, goc).length === 1, `mô tả: ${cau(xem, goc)}`);
+    docHet(xem);
+    lam(() => sosCha.doiPhuTrachCha(P.admin, at, { userId: moi, phuTrachCu: c0.phuTrachTay ? c0.phuTrach.id : null }));
+    assert(cau(xem, goc).length === 2 && cau(xem, goc)[1].endsWith(` cho *${hoTen(moi)}*`), `người: ${cau(xem, goc)}`);
+    bang([cau(moi, goc, 'pt').length, cau(moi, goc).length], [1, 0], 'người mới một tin');
+    lam(() => sosCha.hoanTacPhuTrachCha(P.admin, at));
+    bang(cau(xem, goc).length, 1, 'Hoàn tác đổi người');
+  }));
+
+  check('96-19 · Dừng lặp, sửa câu hỏi Tình hình học tập, sửa hạn từ đường riêng đều báo; máy tự đổi thì không', () => thu(() => {
+    const v = tayCo();
+    v.sua({ lap: { kieu: 'thang', ngay: [25] } }); docHet(v.xem);
+    lam(() => mgmt.dungLap(nguoi(v.giao), v.id, true));
+    bang(cau(v.xem, v.goc).at(-1), `*${v.A}* đổi lịch lặp *D96 việc thử* / Hằng tháng · ngày 25 → không lặp`, 'Dừng lặp');
+    lam(() => mgmt.dungLap(nguoi(v.giao), v.id, false));
+    bang(cau(v.xem, v.goc).length, 1, 'Hoàn tác Dừng lặp');
+    const bp = get(`SELECT v.id, v.han_chon AS h FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND s.status = 'active' ORDER BY v.id LIMIT 1`);
+    theoDoi('bao_ph', bp.id, v.xem);
+    lam(() => baoPh.suaHanBaoPh(P.admin, bp.id, { han: addDays(TODAY, 14), hanCu: bp.h }));
+    bang(cau(v.xem, `gv:bao_ph:${bp.id}`).length, 1, 'đường riêng');
+    lam(() => gv.hanKhiBoXong(P.admin, { ...gv.docViec('bao_ph', bp.id), loai: 'bao_ph' }));
+    bang(cau(v.xem, `gv:bao_ph:${bp.id}`).length, 1, 'máy dời hạn');
+  }));
+
+  check('96-20 · câu mới có tiếng Anh; chữ người gõ có ngoặc và dấu sao vẫn đọc được', () => thu(() => {
+    const v = tayCo();
+    v.sua({ title: '{"a": "b"} **gấp** [PH]' });
+    bang(cau(v.xem, v.goc).length, 1, 'tên lạ');
+    assert(cau(v.xem, v.goc)[0].includes('{"a": "b"}'), `tên lạ: ${cau(v.xem, v.goc)}`);
+    for (const c of ['**{ai}** đổi tên việc {viec}', '**{ai}** sửa mô tả {viec}', '**{ai}** đổi {ds} {viec}', 'Đã xoá mô tả', 'không lặp', 'lịch lặp']) assert(i18nMod.dichSang('en', c) !== c, `chưa có tiếng Anh: ${c}`);
   }));
 }

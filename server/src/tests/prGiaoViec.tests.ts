@@ -201,7 +201,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(await ma(() => th.traLoiTinhHinh(gvbm, thId, { traLoi: 'GVBM trả lời thử nội dung' })) === 403, 'người theo dõi / ngoài việc trả lời → 403');
     th.traLoiTinhHinh(tvv2, thId, { traLoi: 'HV học tốt, chăm làm bài tập' });
     assert(mot('SELECT trang_thai FROM tinh_hinh_hoc_tap WHERE id = ?', thId).trang_thai === 'xong', 'TVV2 trả lời được');
-    assert(hang(`SELECT 1 FROM notifications WHERE user_id = ? AND (dedup_key LIKE 'gv:tinh_hinh:%' OR dedup_key LIKE ? OR dedup_key LIKE 'bao-ph-moi:%')`, tvv.userId, `tinh-hinh-tra-loi:${thId}`).length === 1, 'TVV hỏi: MỘT tin');   // Đợt 42e: tin việc báo PH thay tin "đã trả lời"
+    assert(hang(`SELECT 1 FROM notifications WHERE user_id = ? AND ((dedup_key LIKE 'gv:tinh_hinh:%' AND dedup_key NOT LIKE '%:doi:%') OR dedup_key LIKE ? OR dedup_key LIKE 'bao-ph-moi:%')`, tvv.userId, `tinh-hinh-tra-loi:${thId}`).length === 1, 'TVV hỏi: MỘT tin trả lời (và một tin đổi người phụ trách, N637)');   // Đợt 42e: tin việc báo PH thay tin "đã trả lời"
     /* Phối hợp SOS giao cho TVV2: TVV2 xác nhận được; Head "Tất cả" thấy dòng đứng tên TVV2; người theo dõi xác nhận → 403. */
     const x = phoiHopViec(sid);
     giao(gvcn, 'phoi_hop', x, tvv2.userId);
