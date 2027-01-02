@@ -1,6 +1,6 @@
 # Đợt 93 · Dịch được Mô tả, Kết quả và Bình luận của mọi việc; sửa bình luận có Huỷ, Lưu và lịch sử (N632, N635)
 
-02/01/2027. Một phiên code, một PR. Giao khi Đợt 91 đã vào main (chung tệp `KhoiEmBaoPh.tsx`, `PanelBaoPhNhieu.tsx`, `KhoiTuyen.tsx`, `XuLyDaXong.tsx`). Có migrate (một cột, phần Bình luận), không đổi quyền xem. Nút theo mẫu sẵn có, không cần mẫu mới (K10). Model: Opus bản mới nhất · high (phương án B: Sonnet bản mới nhất · high). Luật: B17 đến B22, D16, D17, N19, N120, N187, N228.
+02/01/2027. Một phiên code, một PR. Nền: main đã có Đợt 91, 92, 94, 95, 97, 99. Đợt 96 (`origin/claude/dot-96-sua-viec`, sửa tại chỗ mọi ô) đang làm song song, chung `KhoiGiaoViec.tsx`, `PanelBaoPhNhieu.tsx`, `XuLyDaXong.tsx`, `mgmttasks.ts`, `index.css`, `en.ts`: sửa ít dòng ở các tệp đó, chữ dịch mới để ở `shared/i18n/en/dot93.ts`, xem nhánh 96 trước khi đổi `OKetQua`, `OMoTa`. Có migrate (một cột, phần Bình luận), không đổi quyền xem. Nút theo mẫu sẵn có, không cần mẫu mới (K10). Model: Opus bản mới nhất · high (phương án B: Sonnet bản mới nhất · high). Luật: B17 đến B22, D16, D17, N19, N120, N187, N228.
 
 ## Hiện trạng (đã đọc mã và bản chép)
 Nút Dịch đã có (`web/src/ui/ChuDich.tsx`, `POST /dich` → `server/src/dich/dich.ts`), chạy hai chiều: chữ khác ngôn ngữ giao diện thì hiện nút. Giao diện tiếng Anh thấy nút ở chữ Việt, giao diện tiếng Việt thấy nút ở chữ Anh. Đã có ở Mô tả của phần lớn loại việc, Case, PA, vi phạm, nhận xét, bình luận, bàn giao.
