@@ -195,13 +195,14 @@ const BAN_CHUP = (bang: string) => `json_each(r.du_lieu, '$.ban') b WHERE json_e
 const CASE_XOA_JSON = `json((SELECT json_group_array(json_object('kyNang', g.category, 'ct', COALESCE((SELECT json_extract(b.value, '$.dong[0].goc_programme_code') FROM ${BAN_CHUP('sos_cases')}), 'FT'), 'band', d.band, 'kyVong', g.expectation,
       'luc', COALESCE(r.xoa_luc, g.updated_at), 'nguoi', COALESCE((SELECT u.full_name FROM yeu_cau_duyet y JOIN users u ON u.id = y.nguoi_xin WHERE y.doi_tuong_loai = 'sos_case' AND y.doi_tuong_id = r.doi_tuong_id AND y.loai = 'xin_xoa'
         AND json_extract(y.du_lieu, '$.thungRacId') = r.id), (SELECT u.full_name FROM users u WHERE u.id = r.xoa_boi)),
+      'lyDo', (SELECT y.ly_do FROM yeu_cau_duyet y WHERE y.doi_tuong_loai = 'sos_case' AND y.doi_tuong_id = r.doi_tuong_id AND y.loai = 'xin_xoa' AND json_extract(y.du_lieu, '$.thungRacId') = r.id),
       'thungRacId', r.id, 'lop', r.class_id, 'sc', json((SELECT json_extract(b.value, '$.dong[0]') FROM ${BAN_CHUP('sos_cases')})), 'pa', json((SELECT json_extract(b.value, '$.dong') FROM ${BAN_CHUP('case_interventions')}))))
     FROM case_signals g JOIN assessment_scores d ON d.attempt_id = g.attempt_id AND d.skill = g.skill AND d.band < g.expectation
     LEFT JOIN thung_rac r ON r.id = (SELECT MAX(t.id) FROM thung_rac t WHERE t.loai = 'case' AND t.hoc_vien_id = a.student_id AND t.khoi_phuc_luc IS NULL AND t.het_han_luc IS NULL
       AND EXISTS (SELECT 1 FROM json_each(t.du_lieu, '$.ban') b, json_each(b.value, '$.dong') x WHERE json_extract(b.value, '$.bang') = 'case_signals' AND json_extract(x.value, '$.id') = g.id))
     WHERE g.attempt_id = a.id AND g.case_id IS NULL AND g.status = 'linked' AND g.resolution_note = '${TIN_HIEU_CASE_DA_XOA}'))`;
 /** Kỹ năng chưa đạt mà Case đã xoá. `khoiPhuc`: người xem khôi phục được (`kemCha` ở tuyen.ts, cùng luật Thùng rác). `nguoi`: người xin xoá; Head xoá thẳng thì người xoá; hệ thống dọn thì trống. */
-export type CaseXoa = { kyNang: string; ct: string | null; band: number; kyVong: number; luc: string; nguoi: string | null; thungRacId: number | null; khoiPhuc: boolean };
+export type CaseXoa = { kyNang: string; ct: string | null; band: number; kyVong: number; luc: string; nguoi: string | null; /** Lý do ở thẻ xin xoá; Head xoá thẳng, thẻ cũ thì trống. */ lyDo: string | null; thungRacId: number | null; khoiPhuc: boolean };
 /** Bản chụp để xét quyền khôi phục — không ra khỏi máy chủ. */
 export type CaseXoaTho = Omit<CaseXoa, 'khoiPhuc'> & { lop: number | null; sc: any; pa: any[] | null };
 /** Đợt 41b: kỹ năng GVCN đã bỏ / đang xin bỏ của lượt; kỹ năng nay có Case mới ở cùng lượt thì thôi. */

@@ -106,7 +106,7 @@ export function KhoiCasePa({ cases, xoa = [], nhanLuot, gapSan = false }: { case
   );
 }
 
-/** N636: kỹ năng chưa đạt mà Case đã xoá — ngày xoá · người xin xoá; ai khôi phục được thì có nút (cùng đường với Thùng rác). */
+/** N636: kỹ năng chưa đạt mà Case đã xoá — ngày xoá · người xin xoá · lý do (dài thì rê thấy đủ); ai khôi phục được thì có nút (cùng đường với Thùng rác). */
 function DongXoa({ c }: { c: CaseXoa }) {
   const toast = useToast();
   const [dang, setDang] = useState(false);
@@ -121,7 +121,7 @@ function DongXoa({ c }: { c: CaseXoa }) {
   return (
     <div><div className="cp-h xoa">
       <span className="cp-kn"><b>{kn}</b><b className="so chua">−{fmtBand(c.kyVong - c.band)}</b></span>
-      <span className="cp-xoa">{[t('Đã xoá Case {ngay}', { ngay: ngayNgan(c.luc) }), c.nguoi].filter(Boolean).join(' · ')}</span>
+      <span className="cp-xoa" title={c.lyDo ?? undefined}>{[t('Đã xoá Case {ngay}', { ngay: ngayNgan(c.luc) }), c.nguoi, c.lyDo].filter(Boolean).join(' · ')}</span>
       {c.khoiPhuc && <button type="button" className="link-nho" disabled={dang} aria-label={t('Khôi phục {ten}', { ten: `Case ${kn}` })} onClick={() => void khoiPhuc()}>{t('Khôi phục')}</button>}
     </div></div>
   );

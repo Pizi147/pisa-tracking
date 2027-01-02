@@ -167,7 +167,7 @@ export const HD_GV: HuongDan = {
     {
       id: 'case-hoan-thanh', ten: 'Hoàn thành, xoá Case', nhom: 'case',
       loiChinh: { man: 'p-case', chu: 'Trong Case' },
-      buoc: ['Bấm <b>Chốt Case</b>, ghi <b>Vì sao kết luận vậy</b>.', 'Tạo nhầm: <b>Xoá Case</b> ở cuối Case, có <b>Hoàn tác</b>.', 'Case do hệ thống tạo hoặc có PA theo quy chế: nút là <b>Đề nghị Head xoá Case</b>, Head duyệt mới xoá; đề nghị nhầm thì rút ở <b>Yêu cầu của tôi</b> khi Head chưa trả lời.'],
+      buoc: ['Bấm <b>Chốt Case</b>, ghi <b>Vì sao kết luận vậy</b>.', 'Tạo nhầm: <b>Xoá Case</b> ở cuối Case, có <b>Hoàn tác</b>.', 'Case do hệ thống tạo hoặc có PA theo quy chế: nút là <b>Đề nghị Head xoá Case</b>, ghi lý do, Head duyệt mới xoá; đề nghị nhầm thì rút ở <b>Yêu cầu của tôi</b> khi Head chưa trả lời.'],
       tuKhac: ['đóng Case', 'kết thúc Case', 'hoàn thành Case', 'close Case', 'delete'],
     },
     {

@@ -1215,7 +1215,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       return {
         tieuDe: `${laCase ? 'Xoá Case' : 'Xoá PA'} · ${d.ten ?? ''}`,
         phu: laCase ? null : d.tenCase ?? null,
-        dong: [`${nguoiXin(yc, ngu)} xin ${ngay(yc.tao_luc, ngu)}`],
+        dong: [`${nguoiXin(yc, ngu)} xin ${ngay(yc.tao_luc, ngu)}${yc.ly_do ? `: “${yc.ly_do}”` : ''}`],
         neuDuyet: `${laCase ? `Case${d.soPa ? `, ${d.soPa} PA` : ''}` : 'PA'}${kq} vào Thùng rác — khôi phục được trong 30 ngày.`,
         mo: yc.trang_thai === 'cho' && yc.hoc_vien_id
           ? duongHoSoHocVien(yc.hoc_vien_id, laCase ? { caseId: yc.doi_tuong_id } : { caseId: d.caseId, paId: yc.doi_tuong_id }) : undefined,

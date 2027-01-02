@@ -1,5 +1,5 @@
 /**
- * PHÉP KIỂM ĐỢT 95 (N636): Mô tả SOS đủ dòng GVCN sau khi việc chính Hoàn thành, kỹ năng đã xoá Case vẫn hiện, "Chờ kết quả" khi PA tới kỳ ghi. Mỗi phép một giao dịch rồi cuộn lại.
+ * PHÉP KIỂM ĐỢT 95 (N636): Mô tả SOS đủ dòng GVCN sau khi việc chính Hoàn thành, kỹ năng đã xoá Case vẫn hiện, "Chờ kết quả" khi PA tới kỳ ghi, xin xoá Case phải ghi lý do. Mỗi phép một giao dịch rồi cuộn lại.
  */
 import { readFileSync } from 'node:fs';
 import { moDomGia } from './domGia.ts';
@@ -68,7 +68,7 @@ export async function runPrDot95Tests(t: any) {
   check('D95-2 · GV xin xoá Case Reading, Head duyệt: khung SOS còn dòng Reading kèm ngày, người xin; chỉ người xoá ngay được Case có Khôi phục; BPXL không thấy; khôi phục thì về Case', thu(() => {
     moSos(); bang(gon(doc(HEAD)), [], 'chưa xoá');
     const c = caseCua('R'), gv = loadPrincipal(P.lrTeacher.userId); chay('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?', gv.userId, c.id);
-    assert(lam(() => cases.xoaCase(gv, c.id)).choDuyet, 'GV xin xoá'); bang(gon(doc(HEAD)), [], 'đang chờ duyệt thì Case còn đó');
+    assert(lam(() => cases.xoaCase(gv, c.id, 'Case trùng')).choDuyet, 'GV xin xoá'); bang(gon(doc(HEAD)), [], 'đang chờ duyệt thì Case còn đó');
     lam(() => ycd.duyetYeuCau(HEAD, one(`SELECT id FROM yeu_cau_duyet WHERE loai = 'xin_xoa' AND doi_tuong_id = ? AND trang_thai = 'cho'`, c.id).id));
     const x = doc(HEAD), racId = one(`SELECT id, xoa_luc l FROM thung_rac WHERE loai = 'case' AND doi_tuong_id = ? ORDER BY id DESC`, c.id);
     bang([gon(x), coCase(x)], [[['reading', 4, 6.5, gv.fullName, true]], ['listening', 'speaking']], 'Head');
@@ -120,5 +120,47 @@ export async function runPrDot95Tests(t: any) {
     await g.ve('Khoi', { cases, xoa: [{ ...xoa, khoiPhuc: false }] }); assert(/Đã xoá Case 22\/12\/26/.test(g.chu()) && !/Khôi phục/.test(g.chu()), 'không quyền');
     await g.ve('Khoi', { cases: [], xoa: [xoa] }); assert(/Đã xoá Case 22\/12\/26/.test(g.chu()), 'mọi Case đã xoá: khối vẫn còn'); await g.het();
     const n = readFileSync('web/src/modules/students/NganCase.tsx', 'utf8'); assert(/caseXoa\?\.some\(/.test(n) && /c\.choKq\)/.test(n), 'thẻ kỹ năng ở khung Case');
+  });
+
+  // ---------------------------------------------------------------- Việc 5
+  const LY_DO = 'HV đã học bù đủ, GV chấm lại đạt', maLoi = (f: () => unknown): string => { try { lam(f); return 'không ném'; } catch (e: any) { return `${e?.status} ${e?.message}`; } };
+  check('D95-7 · xin xoá Case phải ghi lý do: thiếu thì 400 và không có thẻ; đủ thì lý do ở thẻ Chờ duyệt, Lịch sử Case, dòng "Đã xoá Case"; rút rồi xin lại, duyệt, khôi phục như cũ', thu(() => {
+    moSos(); const c = caseCua('R'), gv = loadPrincipal(P.lrTeacher.userId); chay('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?', gv.userId, c.id);
+    const the = () => all(`SELECT id, ly_do, trang_thai FROM yeu_cau_duyet WHERE loai = 'xin_xoa' AND doi_tuong_loai = 'sos_case' AND doi_tuong_id = ? ORDER BY id`, c.id), lichSu = () => lam(() => cases.caseDetail(HEAD, c.id)).xinXoa.map((x: any) => [x.nguoiXin, x.lyDo, x.trangThai]);
+    for (const x of [undefined, null, '', '   ', 'ab', '1234', 5, { a: 1 }, 'x'.repeat(d.TRAN_CHU_DAI + 1)]) assert(/^400 .*ý do/.test(maLoi(() => cases.xoaCase(gv, c.id, x))), `${String(x).slice(0, 20)}: ${maLoi(() => cases.xoaCase(gv, c.id, x))}`);
+    assert(/tải lại trang/.test(maLoi(() => cases.xoaCase(gv, c.id))), 'trang cũ đang mở: câu báo chỉ cách làm'); bang([the(), lichSu()], [[], []], 'thiếu lý do thì chưa có thẻ');
+    assert(/^403/.test(maLoi(() => cases.xoaCase(P.w1Teacher, c.id))), 'không quyền thì vẫn 403, không hỏi lý do');
+    assert(lam(() => cases.xoaCase(gv, c.id, `  ${LY_DO} `)).choDuyet, 'đủ lý do'); bang(the().map((x) => [x.ly_do, x.trang_thai]), [[LY_DO, 'cho']], 'cột ly_do');
+    const hop = lam(() => ycd.hopChoDuyet(HEAD, {})).the.find((x: any) => x.id === the()[0].id);
+    assert(hop.truong.lyDo === LY_DO && hop.dong[0].endsWith(`: “${LY_DO}”`), JSON.stringify([hop.truong, hop.dong]));
+    lam(() => ycd.rutYeuCau(gv, the()[0].id)); assert(lam(() => cases.xoaCase(gv, c.id, 'Trùng với Case kèm 1-1')).choDuyet, 'rút rồi xin lại');
+    bang(lichSu().map((x: any) => x.slice(0, 2)), [[gv.fullName, 'Trùng với Case kèm 1-1'], [gv.fullName, LY_DO]], 'Lịch sử Case: hai lần xin');
+    lam(() => ycd.duyetYeuCau(HEAD, the()[1].id)); bang(doc(TVV).caseXoa.map((x: any) => [x.nguoi, x.lyDo]), [[gv.fullName, 'Trùng với Case kèm 1-1']], 'dòng Đã xoá Case');
+    lam(() => ycd.huyQuyetDinh(HEAD, the()[1].id)); bang([gon(doc(HEAD)), the()[1].trang_thai, lichSu().length], [[], 'cho', 2], 'Huỷ quyết định: Case về, thẻ chờ lại');
+    /* Thẻ cũ không có lý do. */
+    chay('UPDATE yeu_cau_duyet SET ly_do = NULL WHERE doi_tuong_id = ? AND loai = ?', c.id, 'xin_xoa'); bang(lichSu(), [], 'thẻ cũ: Lịch sử không có dòng trống');
+    const cu = lam(() => ycd.hopChoDuyet(HEAD, {})).the.find((x: any) => x.id === the()[1].id); assert(cu.truong.lyDo === null && !/“|: *$/.test(cu.dong[0]), JSON.stringify(cu.dong));
+  }));
+  check('D95-8 · không đổi: Head xoá thẳng, GV xoá Case tự tạo, xin xoá PA vẫn không hỏi lý do', thu(() => {
+    moSos(); const c = caseCua('R'), gv = loadPrincipal(P.lrTeacher.userId); chay('UPDATE sos_cases SET owner_user_id = ?', gv.userId);
+    const pa = one('SELECT id FROM case_interventions WHERE case_id = ? AND preset = 1 ORDER BY id LIMIT 1', c.id).id; assert(lam(() => cases.xoaPa(gv, pa)).choDuyet, 'xin xoá PA');
+    assert(lam(() => cases.xoaCase(HEAD, c.id)).thungRacId > 0, 'Head xoá thẳng'); bang(doc(HEAD).caseXoa.map((x: any) => [x.nguoi, x.lyDo]), [[HEAD.fullName, null]], 'Head xoá thẳng: không có lý do');
+    const tay = lam(() => cases.reportIssue(GVCN, { studentId: sid, topic: 'writing1', title: 'Viết chậm', summary: 'Thiếu 40 chữ ở bài tuần này.', primaryCode: nhom('writing1')[0], idempotencyKey: 'd95-tay' })).id as number;
+    assert(lam(() => cases.xoaCase(GVCN, tay)).thungRacId > 0, 'GV xoá Case tự tạo');
+  }));
+  await checkAsync('D95-9 · màn: Xin xoá Case mở ô Lý do tại chỗ; thiếu chữ thì báo ở ô, không gửi; lỗi mạng giữ chữ; gửi kèm lý do; dòng "Đã xoá Case" và Lịch sử có lý do', async () => {
+    const goi: unknown[] = []; let hong = true, xong = 0;
+    const g = await moDomGia(`import { FormXinXoaCase } from './modules/cases/CasePanel.tsx'; import { KhoiCasePa } from './modules/congViec/KhoiCasePa.tsx';
+      export const Form = (p) => <FormXinXoaCase caseId={7} {...p} />; export const Khoi = (p) => <KhoiCasePa nhanLuot={null} {...p} />;`,
+      { api: (m: string, u: string, b: any) => { goi.push([m, u, b]); if (hong) throw new Error('Mất kết nối máy chủ'); return { ok: true, choDuyet: true }; } });
+    await g.ve('Form', { onDong: () => {}, onXong: () => { xong++; } });
+    await g.bam('Gửi Head'); bang(goi, [], 'trống thì không gửi'); assert(/Cần ghi rõ/.test(g.chu()), g.chu());
+    await g.go(g.go1('input'), '12'); assert(/3/.test(g.chu()), `ngắn: ${g.chu()}`); await g.bam('Gửi Head'); bang(goi, [], 'ngắn thì không gửi');
+    await g.go(g.go1('input'), LY_DO); await g.bam('Gửi Head'); bang(goi, [['DELETE', '/cases/7', { lyDo: LY_DO }]], 'gửi'); assert(xong === 0 && /Mất kết nối/.test(g.chu()) && g.go1('input').value === LY_DO, 'lỗi mạng: giữ chữ');
+    hong = false; await g.bam('Gửi Head'); assert(xong === 1, 'gửi lại được');
+    const xoa = { kyNang: 'reading', ct: 'FT', band: 4.5, kyVong: 6.5, luc: '2026-12-22T10:10:13.354Z', nguoi: 'Trần Mẫu Đạt', thungRacId: 280, khoiPhuc: false };
+    await g.ve('Khoi', { cases: [], xoa: [{ ...xoa, lyDo: LY_DO }] }); assert(g.chu().includes(`Trần Mẫu Đạt · ${LY_DO}`), g.chu());
+    await g.ve('Khoi', { cases: [], xoa: [{ ...xoa, lyDo: null }] }); assert(/Trần Mẫu Đạt$/.test(g.chu().trim()), `thẻ cũ: ${g.chu()}`); await g.het();
+    const r = readFileSync('server/src/routes/index.ts', 'utf8'); assert(/caseSvc\.xoaCase\(principalOf\(req\), pInt\(req, 'id'\), req\.body\?\.lyDo\)/.test(r), 'đường xoá đọc lyDo');
   });
 }

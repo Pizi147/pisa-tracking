@@ -13,7 +13,7 @@ import { useSession } from '../../lib/session.tsx';
 import { TheoDoiDauViec } from '../../ui/KhoiPtHan.tsx';
 import { KhanDongCtx, useKhanViec } from '../../ui/NutKhanDong.tsx';
 import { useTheoDoiViec } from '../congViec/theoDoiViec.tsx';
-import { ChoHead, ThanCase, tenCaseHien, type BaoThanCase, type CaseDetail, type DichCase, type ViewCase } from '../cases/CasePanel.tsx';
+import { ChoHead, FormXinXoaCase, ThanCase, tenCaseHien, type BaoThanCase, type CaseDetail, type DichCase, type ViewCase } from '../cases/CasePanel.tsx';
 import { BaoLuuCase, DaiDaXoa, GiaTriSua, gioLuu, type TtLuuCase } from '../cases/TaiCho.tsx';
 import { ChipHan, HanViecXong } from '../../ui/Nhan.tsx';
 import { MenuDong, type MucMenu } from '../../ui/MenuDong.tsx';
@@ -42,6 +42,7 @@ export type DaXoaCase = { thungRacId: number | null; ten: string; soPa: number }
 
 type MoSos = { attemptId: number; studentId: number; ten: string; nhan: string };
 /** Form giữ chữ trên máy (`useNhap`); form khác chỉ nói "chưa lưu". */
+const cuonToi = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'center' });
 const GIU_NHAP: ReadonlySet<string> = new Set([t('Chọn PA'), t('Xác nhận PA'), t('Kết thúc PA')]);
 export function NganCase(p: Omit<Parameters<typeof ThanNganCase>[0], 'onDoiCase' | 'onMoSos'>) {
   /* XM #2660 (mockup v33 e2): chip kỹ năng đổi Case NGAY trong panel; dòng "SOS · Phối hợp ›" (Case không mở từ việc chính) mở việc chính TẠI CHỖ thay nội dung panel,
@@ -122,7 +123,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   const [suaTen, setSuaTen] = useState(false);
   const tenDo = useRef(false);   // ô Sửa tên đang có thay đổi: bấm lại tên không đóng ô
   const [hd, setHd] = useState<'ktd' | 'xoa' | null>(null);
-  const vuaXin = useRef(false);
+  const vuaXin = useRef(false), [moXin, setMoXin] = useState(false);
   const [coKtd, setCoKtd] = useState(false);
   /* v33 c1e: mục ⋯ của form Xác nhận PA đang mở (theo id PA). */
   const [menuPa, setMenuPa] = useState<Record<number, MucMenu[]>>({});
@@ -201,7 +202,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
       ? [{ key: 'ktd', nhan: t('Không cần theo dõi…'), onChon: () => setHd('ktd') }] : []),
     ...(vw.xoa && !vw.theXoa ? [{ key: 'xoa', nhan: vw.xoa === 'xin' ? t('Đề nghị Head xoá Case') : t('Xoá Case'), nguyHiem: true, keTruoc: 'do' as const,
       ...(vw.xoa === 'xin' && vw.tuChoiXoa ? { goi: vw.tuChoiXoa.lyDo ? t('Head từ chối xoá · {lyDo}', { lyDo: vw.tuChoiXoa.lyDo }) : t('Head từ chối xoá') } : {}),
-      onChon: () => { vuaXin.current = true; setHd('xoa'); } }] : []),
+      onChon: () => (vw.xoa === 'xin' ? setMoXin(true) : setHd('xoa')) }] : []),
   ];
   const dau = {
     ghim: !trongCot && mucMenu.length ? <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={mucMenu} /> : undefined,
@@ -247,9 +248,12 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
         rong="rong" dau={trongCot ? undefined : dau} chan={chan}>
         {trongCot && sua && <div className="pt-2.5">{tieu}</div>}
         {suaTen && sua && <SuaTenCase data={data} dangDo={tenDo} onDoi={(d) => { setData(d); invalidate('/my-work'); invalidate('/students'); onChanged?.(); }} onDong={() => setSuaTen(false)} />}
-        {/* Đợt 61 ý 65: "Đề nghị Head xoá Case" ở ⋯ đầu panel → dòng chờ + Rút lại ngay dưới đó, vừa gửi thì cuộn tới. */}
+        {/* Đợt 61 ý 65, N636: "Đề nghị Head xoá Case" ở ⋯ đầu panel → ô Lý do ngay dưới đó, gửi xong thành dòng chờ + Rút lại; vừa mở / vừa gửi thì cuộn tới. */}
+        {!trongCot && !daXoa && !vw.theXoa && vw.xoa === 'xin' && moXin && (
+          <div className="pt-3" ref={cuonToi}><FormXinXoaCase key={data.id} caseId={data.id} onDong={() => setMoXin(false)} onXong={() => { setMoXin(false); vuaXin.current = true; lamMoi(); }} /></div>
+        )}
         {!trongCot && !daXoa && vw.theXoa && !vw.canApprove && (
-          <div className="pt-3" ref={(el) => { if (el && vuaXin.current) { vuaXin.current = false; el.scrollIntoView({ block: 'center' }); } }}>
+          <div className="pt-3" ref={(el) => { if (vuaXin.current) { cuonToi(el); if (el) vuaXin.current = false; } }}>
             <ChoHead chu={t('Chờ Head duyệt xoá Case')} yc={vw.theXoa} onXong={lamMoi} />
           </div>
         )}

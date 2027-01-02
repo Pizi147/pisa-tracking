@@ -3282,7 +3282,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cpa:has(> .cpa-cot) > *, .cpa > div > .cp-h { grid-column: 1 / -1; }
     .cpa > .cpa-cot, .cpa > .cpa-cot ~ div, .cpa > div > .cp-h { display: grid; grid-template-columns: subgrid; }
     .cpa > div > .cp-ct { grid-column: 1 / -1; contain: inline-size; }   /* chữ dài ở phần bung không đẩy cột */
-    .cp-xoa { grid-column: 2 / 6; }  .cp-h.xoa > .link-nho { grid-column: 6 / -1; }
+    .cp-xoa { grid-column: 2 / 6; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }  .cp-h.xoa > .link-nho { grid-column: 6 / -1; }
   }
   .cp-h.xoa { cursor: default; }  .cp-h.xoa:hover { background: none; }  .cp-h.xoa > * { color: var(--text-dim); }  .cp-h.xoa .chua { color: inherit; }
   .cp-h.xoa > .link-nho { justify-self: end; color: var(--accent); }

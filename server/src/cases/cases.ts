@@ -36,7 +36,7 @@ import { bangHienHanh } from '../platform/bangQuyDoi.ts';
 import { CASE_SAU_THI_SQL, dongHocVien, khoangTamDung } from '../students/tamDung.ts';
 import { activeClassOf, lopCuoiCuaLoTrinh } from '../yThuc/access.ts';
 import { isRatioCycle, nguongDatLop, programmeByCode, programmeCodeOfCycle, tenBaiLop, tenBaiTu } from '../normal/regular.ts';
-import { type DongDiem, type EntrySkill, type ODiem, bandTieuChi, bandTuSoCau, kieuDiemCua, loiDiem, oDiemTrong, oDiemTu, tieuChiCua, KIND_CHON_BUOC, TRAN_CHU_DAI, locLienHe, ngayTheoGioVN } from '../../../shared/domain/index.ts';   // R1-L6: khoá chống trùng theo ngày VN
+import { type DongDiem, type EntrySkill, type ODiem, bandTieuChi, bandTuSoCau, kieuDiemCua, loiDiem, oDiemTrong, oDiemTu, tieuChiCua, KIND_CHON_BUOC, TRAN_CHU_DAI, duLyDoBuoc, locLienHe, ngayTheoGioVN } from '../../../shared/domain/index.ts';   // R1-L6: khoá chống trùng theo ngày VN
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { COT_THIEU_GV_MON, KHONG_CHU_SQL, TEN_CHU_SQL, chuCaseTheoKyNang, doiChuCua, suggestCaseOwner } from './owner.ts';
 import { caseKhacChuongTrinh, chuongTrinhCuaLop } from './sos.ts';
@@ -1578,11 +1578,11 @@ export const quyenXoaPa = (p: Principal, iv: any, c: any): CachXoa =>
 const quyenXoaKetQuaTu = (cach: CachXoa, p: Principal, c: any): CachXoa =>
   cach === 'xin' && (laPhuTrachCase(p, c) || (caseDangGiu().theoCase.get(c.id) === p.userId && suaDuocCase(p, c))) ? 'ngay' : cach;
 export const quyenXoaKetQua = (p: Principal, iv: any, c: any): CachXoa => quyenXoaKetQuaTu(quyenXoaPa(p, iv, c), p, c);
-/** N37: người không phải QL xin xoá (Case hệ thống / PA quy chế) → MỘT thẻ Chờ duyệt (bấm là gửi, không lý do); đã có thẻ chờ → 400. */
+/** N37: người không phải QL xin xoá (Case hệ thống / PA quy chế) → MỘT thẻ Chờ duyệt; đã có thẻ chờ → 400. N636: xin xoá Case kèm `lyDo`; PA, kết quả PA bấm là gửi. */
 function xinXoa(p: Principal, the: { doiTuongLoai: 'sos_case' | 'intervention' | 'case_followup'; doiTuongId: number }, c: any,
-  duLieu: Record<string, unknown>) {
+  duLieu: Record<string, unknown>, lyDo?: string) {
   return tx(() => {
-    const id = taoYeuCau(db(), { loai: 'xin_xoa', ...the, hocVienId: c.eff_student_id, lopId: c.class_id, nguoiXin: p.userId, duLieu });
+    const id = taoYeuCau(db(), { loai: 'xin_xoa', ...the, hocVienId: c.eff_student_id, lopId: c.class_id, nguoiXin: p.userId, lyDo, duLieu });
     if (id === null) throw badRequest('Đã gửi Head duyệt xoá — đang chờ; muốn thôi thì Rút ở thẻ Chờ duyệt.');   // ④d
     writeAudit({ actorUserId: p.userId, action: 'xin_xoa.request', entityType: the.doiTuongLoai === 'sos_case' ? 'sos_case' : the.doiTuongLoai === 'case_followup' ? 'case_followup' : 'case_intervention',
       entityId: the.doiTuongId, entityLabel: String(duLieu.ten ?? ''), after: { yeuCauId: id } });
@@ -1926,16 +1926,19 @@ const CAU_XOA_CASE: readonly string[] = [
  * XOÁ CASE (PR-LUI-a2; N37 chủ SP 05/11: kể cả Case đã có PA / kết quả, đã hoàn thành) — quyền + cách xoá ở `cachXoaCase` ('xin' → thẻ Chờ duyệt).
  * Xoá hẳn dòng ở mọi bảng trỏ Case; PA + kết quả PA vào Thùng rác CÙNG mục (khôi phục cùng lô); thẻ Chờ duyệt đang chờ tự đóng; nhật ký `case.delete`.
  */
-export function xoaCase(p: Principal, caseId: number): { ok: true; thungRacId: number } | ReturnType<typeof xinXoa> {
+export function xoaCase(p: Principal, caseId: number, lyDo?: unknown): { ok: true; thungRacId: number } | ReturnType<typeof xinXoa> {
   const c = loadCase(caseId);
   const pa = db().prepare('SELECT * FROM case_interventions WHERE case_id = ?').all(caseId) as any[];
   const cach = cachXoaCase(p, c, pa);
   if (!cach) throw forbidden('Bạn không có quyền xoá Case này — nhờ người phụ trách Case hoặc Head.');
   if (cach === 'xin') {
+    const chu = typeof lyDo === 'string' ? lyDo.trim() : '';   // N636: bắt buộc; trang mở từ trước bản này không có ô → câu báo chỉ cách làm
+    if (!duLyDoBuoc(chu)) throw badRequest('Ghi lý do xin xoá Case (ít nhất 3 chữ cái). Chưa thấy ô Lý do thì tải lại trang.');
+    if (chu.length > TRAN_CHU_DAI) throw loi(400, '{label} quá dài (tối đa {max} ký tự).', { label: 'Lý do', max: TRAN_CHU_DAI });
     return xinXoa(p, { doiTuongLoai: 'sos_case', doiTuongId: caseId }, c, {
       ten: tenNganCaseSv(c), soPa: pa.length,
       soKetQua: (db().prepare('SELECT COUNT(*) n FROM case_followups WHERE case_id = ? AND intervention_id IS NOT NULL').get(caseId) as any).n,
-    });
+    }, chu);
   }
   return tx(() => xoaCaseTrongTx(p, c));
 }
@@ -3274,6 +3277,8 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
     /** Trạng thái Case từ SOS (rulebook v3): chờ xác định nguyên nhân, hạn `hanXacNhan` (5 ngày; Gấp / SOS 3: 3), lý do đóng `Không cần theo dõi`. */
     sos: sosSt,
     /** PR-SOS (S4-5): thẻ ĐANG CHỜ ở mức Case ("Không cần theo dõi") — Ngăn Case nhúng `TheYeuCau gon` cho Quản lý. */
+    /** N636: các lần xin xoá Case có lý do — dòng ở Lịch sử. */
+    xinXoa: theCase.filter((y) => y.loai === 'xin_xoa' && y.lyDo).map(({ id, taoLuc, nguoiXin, lyDo, trangThai, tuDuyet, nguoiDuyet, lyDoDong }) => ({ id, taoLuc, nguoiXin, lyDo, trangThai, tuDuyet, nguoiDuyet, lyDoDong })),
     yeuCauCase: theCase.find((y) => y.trangThai === 'cho' && y.loai === 'khong_theo_doi') ?? null,
     /** Đợt 54: thẻ xin Chốt Case đang chờ Head — khối Kết luận hiện thẻ (Head) hoặc "Chờ Head duyệt" kèm Rút (người gửi). */
     yeuCauKetThuc: theCase.find((y) => y.trangThai === 'cho' && y.loai === 'ket_thuc_case') ?? null,

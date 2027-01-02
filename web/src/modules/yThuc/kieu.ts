@@ -137,7 +137,7 @@ export type CaseLuot = { id: number; kyNang: string; ct: string | null; band: nu
   /** XM #2660 (e1b): "MT trước" = điểm cùng kỹ năng ở lượt Mock liền trước. */ truoc: number | null;
   /** XM #2660 (e1b): việc kế · người · hạn (chỉ panel việc chính). */ viecTiep?: { chu: string; han: string | null; loaiHan: string | null; quaHan: boolean; nguoi: string | null; paId: number | null; paMoTa: string | null; ky?: PaKy } | null };
 /** N636: kỹ năng chưa đạt mà Case đã xoá — khớp `CaseXoa` ở `server/src/yThuc/sosCha.ts`. */
-export type CaseXoa = { kyNang: string; ct: string | null; band: number; kyVong: number; luc: string; nguoi: string | null; thungRacId: number | null; khoiPhuc: boolean };
+export type CaseXoa = { kyNang: string; ct: string | null; band: number; kyVong: number; luc: string; nguoi: string | null; lyDo: string | null; thungRacId: number | null; khoiPhuc: boolean };
 /** N91 (máy chủ `yThuc/sosCha.ts`). */
 export type ChaSos = {
   caseXoa?: CaseXoa[];
