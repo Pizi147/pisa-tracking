@@ -78,6 +78,8 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
 - **B42** Khẩn: nhãn chữ nhỏ "Khẩn" cùng họ với nhãn SOS, đứng trước ngày hạn. Không dùng ⚡, không nhãn đỏ đặc to · N102 · chủ SP chê "xấu kinh hồn".
 - **B43** Một HV có SOS = một dòng, không lồng việc con bên dưới · N139. Mô tả việc do máy tự sinh luôn trình bày gọn, đẹp · N156.
 - **B44** Case → Phương án → Kết quả PA là một tuyến trong một thân Case (`CasePanel`), không xé thành các mục rời. Mini Test là kết quả của PA · 01/12 · chủ SP: "không hiểu đang nhìn cái gì".
+- **B45** Cột, chip kỹ năng luôn theo L · R · W · S, ai mở cũng như nhau. Không đổi vị trí cột, mục, nút theo người xem · N622 02/01 · chủ SP: "đừng thay đổi những thứ như vậy". Ngoại lệ đã chốt: lớp KET, PET (29/11), dải điểm trong Mô tả SOS (03/12).
+- **B46** Không thêm dòng phụ người đọc phải tự giải nghĩa, kiểu "4 → 4 kỹ năng". Trước khi thêm một dòng phụ: người mở màn đọc một lần có hiểu không, có làm gì khác đi vì nó không; không thì bỏ · N624 02/01 · chủ SP: "tôi không hiểu thôi đừng thêm những câu như vậy nữa".
 
 ## C. Mockup và PR giao diện
 - **C1** Màn / luồng mới hoặc đổi bố cục phải có mockup HTML trong `thiet-ke/`, được chủ SP duyệt TRƯỚC khi code: 1440 (không cần 375 — mọi vai dùng máy tính, chủ SP 16/12), chế độ tối, đủ các trạng thái khác nhau, đúng chữ thật, ghi rõ nằm ở đâu. Chưa có thì dừng lại và soạn mockup · 06/10; CLAUDE.md · không tự chế giao diện.
@@ -257,6 +259,7 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
   - Duyệt mockup ở bước 6 cũng là duyệt bản thiết kế mà `brainstorming` đòi. Không dùng `superpowers:subagent-driven-development`: thay bằng session con. Skill nào phiên không có thì làm tay bước đó và nói rõ.
   - Lỗi khó: bấm nút không ăn, màn hiện sai trạng thái → `click-path-audit`; lỗi cũ quay lại → `ai-regression-testing`; lỗi bị nuốt → agent `silent-failure-hunter` (gói `phong-bo-sung`, phiên nào không có thì bỏ qua).
 - **F25** Ultracode / Workflow nhiều agent: chủ SP cho PTA tự dùng khi thấy hợp lý (25/12: "dùng ultracode khi nào thấy hợp lý nhé"). Hợp: việc lớn, đan xen, cần đọc nhiều chỗ, soát chéo, rà PR lớn; cả lúc lên kế hoạch lẫn lúc code. Việc nhỏ, việc một màn thì không. Trên máy chủ SP lệnh nặng vẫn theo K20.
+- **F26** PTA Plan không tự sửa mã, dù nhỏ: lên kế hoạch đủ, chia việc, giao session con. Luật giao diện thì PTA tự ghi vào tài liệu · N626 02/01.
 
 ## G. Bẫy kỹ thuật (đã gặp — đừng lặp)
 - **G1** Bản chính có cột `ACTION` / `KEY` viết hoa, seed thì không → phép kiểm xanh mà bản thật lỗi 409 · 07/11 → D15.

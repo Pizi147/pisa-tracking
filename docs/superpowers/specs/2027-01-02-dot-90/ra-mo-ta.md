@@ -1,6 +1,6 @@
 # Đợt 90 · Rà Mô tả mọi loại việc (N621)
 
-02/01/2027. **Chưa duyệt, chưa sửa mã.** Tên HV và nhân viên trong tệp này là tên giả.
+02/01/2027. **Chủ SP đã trả lời (N623): dòng 1, 1b, 3, 4 giữ như nay · 5, 7, 9, 10 làm · 2, 6, 8 làm theo chữ mới của chủ SP ở `ke-hoach.md`, tệp đó thắng bảng dưới.** Tên HV và nhân viên trong tệp này là tên giả.
 
 Nguồn: bản sao dữ liệu `len-ban-270101`, mã main `f03c2a162`. Đọc `moTaTuDong` của 16 loại ở `/giao-viec/…` (tối đa 250 dòng mới nhất mỗi loại), mọi câu `cauBaoPh` của việc Trao đổi với PH, và mở panel thật của từng nhóm việc đúng vai người nhận (1440). Câu hỏi: chỉ đọc đầu panel, Mô tả và khối ngay dưới, đã biết ai, lớp nào, chuyện gì, khi nào, ai quyết, mình làm gì chưa. Luật: N571, N619, N524 ② (một câu ngắn, không chép lại thứ đã có bên dưới), N296 ①, K6.
 
