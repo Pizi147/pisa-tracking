@@ -17,6 +17,7 @@ import { HttpError, badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { LOAI_GIAO, VIEC_THEO_EM, xemGiaoViec, type LoaiGiao } from '../worklist/giaoViec.ts';
 import { mgmtTaskDetail } from '../worklist/mgmttasks.ts';
 import { docKhoiKhoa, khoaCuaId } from '../worklist/theoDoiViec.ts';
+import { requireViewStudent } from '../yThuc/access.ts';
 import { coordinationOfStudent, loadAction } from '../yThuc/phoiHop.ts';
 import { docKhoaTuyen, xemTuyen, xemViecQuaTuyen, type KhoaTuyen } from '../yThuc/tuyen.ts';
 import { xemXuLy } from '../yThuc/xuLy.ts';
@@ -41,10 +42,10 @@ const theoCase = (bang: string) => (p: Principal, id: number, cot: string): Dong
   return { chu: r.chu, studentId: c.eff_student_id ?? c.student_id ?? null };
 };
 
-/** Dòng đã đọc kèm `student_id`: được xem HV mới trả chữ. */
-const theoXemHv = (p: Principal, r: any): Dong => {
+/** Chữ thuộc Ý thức của HV (dòng đã đọc kèm `student_id`): cổng `xemYThucHv`, N63 ⑤ — CVXL xem được HV nhưng không xem Ý thức. */
+const theoYThuc = (p: Principal, r: any): Dong => {
   if (!r) throw notFound();
-  require_(p, PERMISSIONS.STUDENT_VIEW, { studentId: r.student_id }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
+  requireViewStudent(p, r.student_id);
   return { chu: r.chu, studentId: r.student_id };
 };
 /** Chữ của dòng gắn một em (`student_id`): kiểm như xem hồ sơ em. */
@@ -109,15 +110,13 @@ export const NGUON_DICH: Record<string, Nguon> = {
       return { chu: mot(`SELECT ${cot} AS chu FROM sos_cases WHERE id = ?`, id)?.chu ?? null, studentId: c.eff_student_id ?? c.student_id ?? null };
     },
   },
-  /* VI-PHAM-MO (chủ SP 21/11): tên + mô tả một vi phạm — đúng chữ người dùng thấy (`tachTenMoTa`: dòng cũ chưa có `ten` thì tách từ mô tả). Quyền = xem hồ sơ em. */
+  /* VI-PHAM-MO (chủ SP 21/11): tên + mô tả một vi phạm — đúng chữ người dùng thấy (`tachTenMoTa`: dòng cũ chưa có `ten` thì tách từ mô tả). Quyền = xem Ý thức em. */
   violations: {
     cot: ['ten', 'mo_ta'],
     doc: (p, id, cot) => {
       const r = mot('SELECT student_id, ten, description, category FROM violations WHERE id = ?', id);
-      if (!r) throw notFound();
-      require_(p, PERMISSIONS.STUDENT_VIEW, { studentId: r.student_id }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
-      const tm = tachTenMoTa(r.ten, r.description, r.category);
-      return { chu: cot === 'ten' ? tm.ten : tm.moTa, studentId: r.student_id };
+      const tm = r && tachTenMoTa(r.ten, r.description, r.category);
+      return theoYThuc(p, r && { student_id: r.student_id, chu: cot === 'ten' ? tm.ten : tm.moTa });
     },
   },
   /* N187 · PR-C (N293) · N632: `cot` = loại việc, `id` = id việc. */
@@ -158,11 +157,11 @@ export const NGUON_DICH: Record<string, Nguon> = {
   /* Ghi chú GVCN của lần xử lý — chữ khung lần xử lý đang hiện (`/y-thuc/xu-ly/:id`), cùng cổng. */
   discipline_measures: { cot: ['note', 'hop'], doc: (p, id, cot) => {
     if (cot === 'note') { const m = xemXuLy(p, id); return { chu: m.note, studentId: m.studentId }; }
-    return theoXemHv(p, mot(`SELECT m.student_id, (SELECT x.ket_qua FROM meeting_phan x WHERE x.xu_ly_id = m.id AND x.phan = 'ket_qua' AND x.trang_thai = 'xong' AND TRIM(COALESCE(x.ket_qua, '')) <> '' ORDER BY x.id DESC LIMIT 1) AS chu
+    return theoYThuc(p, mot(`SELECT m.student_id, (SELECT x.ket_qua FROM meeting_phan x WHERE x.xu_ly_id = m.id AND x.phan = 'ket_qua' AND x.trang_thai = 'xong' AND TRIM(COALESCE(x.ket_qua, '')) <> '' ORDER BY x.id DESC LIMIT 1) AS chu
       FROM discipline_measures m WHERE m.id = ?`, id));   // kết quả họp ở dòng Lịch sử vi phạm (`phuCuaLan`, board.ts)
   } },
   /* Kết quả báo PH ở dòng Lịch sử vi phạm và Tình hình học tập: lần ghi mới nhất, `id` = việc Trao đổi với PH. */
-  viec_bao_ph_lan: { cot: ['ghi_chu'], doc: (p, id) => theoXemHv(p, mot('SELECT b.student_id, (SELECT l.ghi_chu FROM viec_bao_ph_lan l WHERE l.viec_id = b.id ORDER BY l.id DESC LIMIT 1) AS chu FROM viec_bao_ph b WHERE b.id = ?', id)) },
+  viec_bao_ph_lan: { cot: ['ghi_chu'], doc: (p, id) => theoYThuc(p, mot('SELECT b.student_id, (SELECT l.ghi_chu FROM viec_bao_ph_lan l WHERE l.viec_id = b.id ORDER BY l.id DESC LIMIT 1) AS chu FROM viec_bao_ph b WHERE b.id = ?', id)) },
   /* Dòng gập "Mô tả việc chính" của Trao đổi với PH nhiều HV chuyển lớp: phần chữ người gõ, `id` = việc chính. */
   mo_ta_chuyen_lop: { cot: ['note'], doc: (p, id) => {
     const lenh = Number(mot("SELECT tuyen_khoa AS k FROM tasks WHERE id = ? AND tuyen_loai = 'chuyen_lop'", id)?.k);

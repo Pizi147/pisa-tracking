@@ -325,6 +325,34 @@ export async function runPrDot93Tests(t: any) {
       assert((await moTa(ql, tu)).ma === 200, 'Head đang theo dõi');
     }));
 
+    await checkAsync('D93-16 · Ý thức (N63 ⑤): CVXL xem được HV mà không xem Ý thức nên không dịch được vi phạm, kết quả báo PH, kết quả họp; GV dạy lớp, GVCN, TVV, Head, CX như cũ', () => cuon(async () => {
+      const x = dung(), vid = mot('SELECT id FROM violations WHERE student_id = ? ORDER BY id DESC LIMIT 1', x.a).id as number;
+      const TEN = 'Nói chuyện riêng trong giờ học của Zuyên', MO_TA = 'Zuyên nhắc hai lần vẫn nói';
+      chay('UPDATE violations SET ten = ?, description = ? WHERE id = ?', TEN, MO_TA, vid);
+      chay("INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_chu, ghi_boi, ghi_luc) VALUES (?, 'da_bao', ?, 'Mẹ của Zuyên đã nghe', ?, '2026-01-01T00:00:00Z')", x.bp, TODAY, x.tvv.userId);
+      chay("INSERT INTO meeting_phan (xu_ly_id, phan, trang_thai, ket_qua, tao_luc) VALUES (?, 'ket_qua', 'xong', 'Gia đình của Zuyên đồng ý', '2026-01-01T00:00:00Z')", x.mid); xoaNho();
+      const cvxl = tk('scheduler', 'D93 Vai Lịch'), cx = tk('cx', 'D93 Chăm Sóc');
+      const { can, PERMISSIONS }: any = { ...(await import('../permissions.ts')), ...(await import('../../../shared/domain/index.ts')) };
+      assert(can(cvxl, PERMISSIONS.STUDENT_VIEW, { studentId: x.a }), 'CVXL phải xem được HV thì phép này mới có nghĩa');
+      for (const [b, chu] of [[{ bang: 'violations', cot: 'ten', id: vid }, TEN], [{ bang: 'violations', cot: 'mo_ta', id: vid }, MO_TA],
+        [{ bang: 'viec_bao_ph_lan', cot: 'ghi_chu', id: x.bp }, 'Mẹ của Zuyên đã nghe'], [{ bang: 'discipline_measures', cot: 'hop', id: x.mid }, 'Gia đình của Zuyên đồng ý']] as [any, string][]) {
+        const nhan = `${b.bang}.${b.cot}`, r = await dich(cvxl, b);
+        assert(r.ma === 403 && !r.gui, `${nhan}: CVXL phải 403, không gửi gì: ${JSON.stringify(r)}`);
+        for (const [ai, u] of Object.entries({ gvbm: P.w1Teacher, gvcn, tvv: x.tvv, head: ql, cx, qt: P.admin })) {
+          const y = await dich(u, b);
+          assert(y.ma === 200 && y.bam === bam(chu), `${nhan}: ${ai} ${JSON.stringify(y)}`);
+        }
+        assert((await dich(x.ngoai, b)).ma === 403, `${nhan}: người ngoài`);
+      }
+      /* N63 ⑤: CVXL vẫn xem bảng Phối hợp SOS, chỉ ghi chú gửi Meeting là ẩn → Dịch trả đúng chữ bảng đang cho xem, không hơn. */
+      const ph = (kind: string) => mot("SELECT x.id FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.student_id IN (SELECT e.student_id FROM enrollments e WHERE e.class_id = ? AND e.status = 'active') AND x.kind = ? AND a.status != 'cancelled' ORDER BY x.id LIMIT 1", lop, kind)?.id as number | undefined;
+      const hop = ph('cx_meeting_family') ?? ph('gvcn_meeting')!;
+      chay("UPDATE sos_coordination_actions SET kind = 'cx_meeting_family', note = 'Gia đình muốn đổi lộ trình' WHERE id = ?", hop); xoaNho();
+      assert((await dich(gvcn, { bang: 'sos_coordination_actions', cot: 'note', id: hop })).ma === 200, 'ghi chú Meeting: GVCN');
+      const p = await dich(cvxl, { bang: 'sos_coordination_actions', cot: 'note', id: hop });
+      assert(p.ma !== 200 && !p.gui, `ghi chú Meeting: CVXL ${JSON.stringify(p)}`);
+    }));
+
     check('D93-10 · migrate: bảng cũ thêm cột, chữ và số bình luận giữ nguyên, bỏ bản dịch còn tên HV một lần, chạy lần hai không đổi gì', () => {
       const d = new (Object.getPrototypeOf(conn).constructor)(':memory:');
       d.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY)`);
