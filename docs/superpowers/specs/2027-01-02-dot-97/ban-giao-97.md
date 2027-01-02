@@ -30,13 +30,18 @@ Phép kiểm: `server/src/tests/prDot97.tests.ts` (D97-1 … D97-13), trần `TR
 - Nhân bản nhiều lần thì tên thành "… (bản sao) (bản sao)".
 
 ## Câu hỏi cho chủ SP
-1. Việc lặp nhân bản khi hạn đã qua: các kỳ sau đặt hạn đúng ngày của kỳ. Có cần giữ khoảng ngày như việc gốc không?
-2. Admin chỉ xem được việc đã xong có nên có Nhân bản không? Đang để có, đúng lời N639.
+1. Hạn các kỳ sau của việc lặp nhân bản khi hạn đã qua: để nguyên, Đợt 98 (N640) cho đặt thẳng hạn sau bao nhiêu giờ, ngày.
+2. Ai được nhân bản: chủ SP đã trả lời 02/01, mọi người mở được việc (N639, phần Rõ thêm).
+
+## Sửa thêm sau khi PR #3792 vào main
+- Người mở được một việc con mà không thêm được việc con ở việc chính (ví dụ chỉ theo dõi) trước đây không có mục Nhân bản. Nay có; bản nhân bản là **một việc riêng**, không chen vào việc chính. Ai thêm được thì vẫn ra việc con mới như cũ. Thay mục 8 của kế hoạch.
+- Việc riêng đó lấy hạng mục theo Loại việc; trước đó giao ra bị từ chối.
+- Phép kiểm D97-9: GV, TVV, BPXL, Admin, CX nhân bản, đổi tên và hạn, giao, rồi sửa tiếp tên, hạn, người phụ trách.
 
 ## Để bấm thử cuối
 - **Người giao / Head:** việc có 3 việc con, tệp, ảnh trong Mô tả → ⋯ › Nhân bản → Giao việc; so từng ô với việc gốc. Hoàn tác, mở lại tệp của việc gốc.
 - Gỡ ảnh và tệp trong nháp rồi giao: bản mới không có, việc gốc còn đủ.
-- **Người phụ trách, người chỉ theo dõi:** có mục Nhân bản cả khi việc đã xong. Người chỉ theo dõi một việc con thì không có mục ở việc con đó.
+- **Người phụ trách, người chỉ theo dõi:** có mục Nhân bản cả khi việc đã xong. Người chỉ theo dõi một việc con: nhân bản việc con đó ra một việc riêng.
 - **Việc con của việc máy sinh** (Xử lý vi phạm, SOS, Chuyển lớp): nhân bản, rồi "Quay lại việc chính" thấy việc con mới trong Tuyến.
 - Mở từ Công việc, Đang theo dõi, chuông, hồ sơ HV, Tổng quan: giao xong và Hoàn tác đều ở đúng chỗ.
 - Người nhận có đúng một tin "Việc mới" cho một lần giao.
