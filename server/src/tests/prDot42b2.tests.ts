@@ -184,11 +184,11 @@ export async function runPrDot42b2Tests(t: any) {
   });
 
   // ---------------------------------------------------------------- Việc 9
-  check('42b2-6 · SOS so từng đợt: nhẹ hơn hoặc ít kỹ năng hơn là tiến bộ; MT cũ, MT nhập bù đều ra đợt; không còn chữ "Hết SOS" ở hồ sơ lớp', () => {
+  check('42b2-6 · SOS so từng đợt: nhẹ hơn hoặc ít kỹ năng hơn là tiến bộ, cùng mức thì không kèm dòng đếm kỹ năng (N624); MT cũ, MT nhập bù đều ra đợt; không còn chữ "Hết SOS" ở hồ sơ lớp', () => {
     const dot = (muc: number, kn: string[]) => ({ attemptId: 1, muc, kn, overall: null, kyVong: null });
     const so = (a: [number, string[]] | null, b: [number, string[]]) => d.soDotSos(a && dot(...a), { muc: b[0], kn: b[1] });
     bang([so([3, ['L', 'R', 'W']], [1, ['L']]), so([3, ['L', 'R', 'W', 'S']], [3, ['L', 'R', 'W']]), so([2, ['L', 'R']], [2, ['L', 'W']]), so([1, ['L']], [2, ['L', 'R']]), so(null, [2, ['L']]), so([2, ['L']], [0, []])],
-      [{ loai: 'tien-bo', phu: 'SOS 3 → SOS 1' }, { loai: 'tien-bo', phu: '4 → 3 kỹ năng' }, { loai: 'khong-tien-bo', phu: '2 → 2 kỹ năng' }, { loai: 'nang-hon', phu: 'SOS 1 → SOS 2' }, { loai: 'dau', phu: null }, { loai: 'khong', phu: null }], 'so đợt');
+      [{ loai: 'tien-bo', phu: 'SOS 3 → SOS 1' }, { loai: 'tien-bo', phu: null }, { loai: 'khong-tien-bo', phu: null }, { loai: 'nang-hon', phu: 'SOS 1 → SOS 2' }, { loai: 'dau', phu: null }, { loai: 'khong', phu: null }], 'so đợt');
     const tam = (a: [number, string[]], b: [number, string[]]) => d.soDotSos(dot(...a), { muc: b[0], kn: b[1], thieu: true }).loai;
     bang([tam([3, ['L', 'R', 'W', 'S']], [1, ['R']]), tam([2, ['L', 'R']], [2, ['L']]), tam([1, ['L']], [2, ['L', 'R']]), tam([2, ['L', 'R']], [2, ['L', 'W']])], ['thieu', 'thieu', 'nang-hon', 'khong-tien-bo'], 'MT còn thiếu điểm chưa kết luận tiến bộ');
     bang(d.dotSosCua([{ id: 9, kind: 'mock', status: 'done', sosLevel: 1, truot: ['reading'], thieu: ['listening'] }])[0].thieu, true, 'cờ thiếu điểm theo lượt');

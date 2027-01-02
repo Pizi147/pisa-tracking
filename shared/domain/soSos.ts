@@ -38,5 +38,5 @@ export function soDotSos(truoc: DotSos | null, nay: { muc: number; kn: readonly 
   if (nay.taiDien) return { loai: 'tai-dien', phu: null };
   if (nay.thieu && (nay.muc < truoc.muc || (nay.muc === truoc.muc && nay.kn.length < truoc.kn.length))) return { loai: 'thieu', phu: null };
   if (nay.muc !== truoc.muc) return { loai: nay.muc < truoc.muc ? 'tien-bo' : 'nang-hon', phu: `SOS ${truoc.muc} → SOS ${nay.muc}` };
-  return { loai: nay.kn.length < truoc.kn.length ? 'tien-bo' : 'khong-tien-bo', phu: t('{a} → {b} kỹ năng', { a: truoc.kn.length, b: nay.kn.length }) };
+  return { loai: nay.kn.length < truoc.kn.length ? 'tien-bo' : 'khong-tien-bo', phu: null };   // N624: không kèm số kỹ năng
 }

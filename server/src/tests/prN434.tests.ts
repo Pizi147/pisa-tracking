@@ -18,6 +18,9 @@ export async function runPrN434Tests(t: any) {
   const { resultOf, kckCuaLuot, routeCuaLuot } = await import('../fasttrack/attempts.ts') as any;
   const { LUOT_SAU_THI_SQL } = await import('../students/tamDung.ts');
   const { chayHenNgay, tx } = await import('../db.ts');
+  const { getConfig, setConfig } = await import('../demoConfig.ts') as any;
+  const { xoaNhoHan } = await import('../platform/cauHinh.ts') as any;
+  const { migrate } = await import('../migrate.ts') as any;
   const { myWork } = await import('../worklist/mywork.ts');
   console.log('\nN434 · GVCN chọn bước phối hợp SOS rồi tuyến mới mở');
 
@@ -84,7 +87,7 @@ export async function runPrN434Tests(t: any) {
     assert(get('SELECT COUNT(*) n FROM notifications').n === tin, 'có tin trước khi GVCN chọn');
     assert(d.tenViec('chon_buoc_sos') === 'Chọn bước SOS', `tên: ${d.tenViec('chon_buoc_sos')}`);
     const han = d.hanPhoiHop('chon_buoc_sos', ds[0].created_at, null, ds[0].pb_moc);
-    assert(han === d.addDaysIso(d.ngayTheoGioVN(ds[0].created_at), 1), `hạn việc chọn (Q10): ${han}`);
+    assert(han === d.addDaysIso(d.ngayTheoGioVN(ds[0].created_at), 2), `hạn việc chọn (Q10): ${han}`);
     const cv = cha.chaCuaLuot([luot.id]).get(luot.id);
     assert(cv?.trangThai === 'mo' && cv.han === han, `việc chính lúc chờ chọn: ${JSON.stringify({ tt: cv?.trangThai, han: cv?.han })}`);
   }));
@@ -648,7 +651,7 @@ export async function runPrN434Tests(t: any) {
       assert(ma(() => lam(p)) >= 400 && anhBang() === truoc, `${o}: HV không học mà mở được`);
       datHv(cuHv);
       goi(() => lam(p));
-      const c = dongChon(), han = d.addDaysIso(TODAY, 1), v = goi(() => cha.chaCuaLuot([luot.id]).get(luot.id));
+      const c = dongChon(), han = d.addDaysIso(TODAY, 2), v = goi(() => cha.chaCuaLuot([luot.id]).get(luot.id));
       assert(c.status === 'pending' && !c.remove_reason_code && !c.remove_reason_text && !c.removed_at, `${o}: dòng chọn ${JSON.stringify(c)}`);
       assert(d.hanPhoiHop(c.kind, c.created_at, c.han_chon) === han && v.trangThai === 'mo' && v.han === han && v.viecChon === c.id, `${o}: việc chính ${JSON.stringify({ tt: v.trangThai, han: v.han, chon: v.viecChon })}`);
       assert(goi(() => cb.xemChon(p, c.id)).buoc.length === KS.length, `${o}: danh sách bước rỗng`);
@@ -701,7 +704,7 @@ export async function runPrN434Tests(t: any) {
 
   check('N434-4a · hôm nay = hạn: chưa mở; quá hạn: máy mở đủ bước, việc con + tin, hạn từ hôm nay, lịch sử "Máy", GVCN đúng một tin; Meeting sát ngày thi vẫn bỏ sẵn', () => {
     thu(() => {
-      boThiThat(); chuaChon(1);
+      boThiThat(); chuaChon(2);
       const truoc = anhBang();
       dem();
       assert(anhBang() === truoc, `đúng ngày hạn mà máy đã mở:\n        ${khacNhau(truoc, anhBang())}`);
@@ -718,7 +721,7 @@ export async function runPrN434Tests(t: any) {
       assert(cua.length === 1 && cua[0].duong === `/cong-viec?viec=sos_cha:${luot.id}`, `tin GVCN: ${JSON.stringify(cua)}`);
     });
     thu(() => {
-      thiThatSau(10); chuaChon(2);
+      thiThatSau(10); chuaChon(3);
       dem();
       const b = buoc(MEETING);
       assert(b.status === 'removed' && b.remove_reason_code === d.LY_DO_THI_GAN && KS.filter((k) => k !== MEETING).every((k) => buoc(k).status === 'pending') && mayMo()[0].cu.includes(d.tenViec(MEETING)), `Meeting sát ngày thi: ${JSON.stringify(b)}`);
@@ -731,7 +734,7 @@ export async function runPrN434Tests(t: any) {
   });
 
   check('N434-4c · lớp chưa có GVCN: máy vẫn mở đủ bước; chi nhánh khác không đụng', () => thu(() => {
-    boThiThat(); chuaChon(2);
+    boThiThat(); chuaChon(3);
     conn.prepare("UPDATE teacher_assignments SET status = 'ended' WHERE class_id = ? AND is_core = 1").run(luot.lop);
     const truoc = anhBang();
     goi(() => cb.moBuocQuaHan(get('SELECT id FROM branches WHERE id != ? ORDER BY id', luot.cn).id, TODAY));
@@ -739,6 +742,41 @@ export async function runPrN434Tests(t: any) {
     dem();
     assert(dongChon().status === 'done' && KS.every((k) => buoc(k).status === 'pending'), 'lớp chưa có GVCN: chưa mở');
   }));
+
+  /* Đợt 90 (N625): hạn việc chọn = ngày chốt + 2, chỉ cho việc sinh từ ngày lên bản. T2 04/01/27. */
+  const datMoc90 = (v: string | null) => { if (v === null) conn.prepare('DELETE FROM demo_config WHERE key = ?').run(d.KHOA_HAN_DOT90); else setConfig(d.KHOA_HAN_DOT90, v); xoaNho(); xoaNhoHan(); };
+  const voiMoc90 = (v: string | null, fn: () => void) => { const cu = get('SELECT value v FROM demo_config WHERE key = ?', d.KHOA_HAN_DOT90)?.v ?? null; try { datMoc90(v); fn(); } finally { datMoc90(cu); } };
+
+  check('90a-3a · chốt thứ Hai hạn hết thứ Tư (chốt 23:30 giờ VN vẫn là thứ Hai); việc sinh trước ngày lên bản và lúc chưa có mốc giữ + 1; hạn tự đặt vẫn thắng', () => {
+    const han = (luc: string, chon: string | null = null) => d.hanPhoiHop('chon_buoc_sos', luc, chon), T2 = '2027-01-04T03:00:00.000Z', KHUYA = '2027-01-04T16:30:00.000Z', SANG = '2027-01-04T17:30:00.000Z';
+    const bo = () => [han(T2), han(KHUYA), han(SANG), han(T2, '2027-02-01')].join();
+    voiMoc90('2027-01-04', () => assert(bo() === '2027-01-06,2027-01-06,2027-01-07,2027-02-01', `từ mốc: ${bo()}`));
+    voiMoc90('2027-01-05', () => assert(bo() === '2027-01-05,2027-01-05,2027-01-07,2027-02-01', `trước mốc: ${bo()}`));
+    voiMoc90(null, () => assert(bo() === '2027-01-05,2027-01-05,2027-01-06,2027-02-01', `chưa migrate: ${bo()}`));
+    assert(han(T2) === '2027-01-06', `DB mới: ${han(T2)}`);
+  });
+
+  check('90a-3b · việc sinh trước ngày lên bản: đêm sau hạn cũ máy vẫn mở; cùng ngày chốt mà sinh từ mốc thì chưa mở; việc chính, tuyến, việc chọn ra cùng một hạn', () => {
+    for (const [moc, mo_, k] of [[d.addDaysIso(TODAY, -1), true, 1], [d.addDaysIso(TODAY, -2), false, 2]] as [string, boolean, number][]) thu(() => voiMoc90(moc, () => {
+      boThiThat(); const c = chuaChon(2), han = d.addDaysIso(d.ngayTheoGioVN(c.created_at), k);
+      const ds = [d.hanPhoiHop(c.kind, c.created_at, c.han_chon), goi(() => cha.chaCuaLuot([luot.id]).get(luot.id)).han, goi(() => cb.xemChon(gv, c.id)).han];
+      assert(ds.every((x) => x === han), `mốc ${moc}: ${ds} ≠ ${han}`);
+      dem();
+      assert((dongChon().status === 'done') === mo_, `mốc ${moc}: ${dongChon().status}`);
+    }));
+  });
+
+  check('90a-3c · migrate hai lần: một khoá = ngày lên bản lần đầu, không sửa dòng việc nào', () => {
+    const khoa = () => all('SELECT value v FROM demo_config WHERE key = ?', d.KHOA_HAN_DOT90).map((r) => r.v).join(), chup = () => JSON.stringify(all('SELECT * FROM sos_coordination_actions ORDER BY id'));
+    const ngayCu = getConfig('demo_date');
+    assert(khoa() === '', `DB mới: ${khoa()}`);
+    migrate();
+    voiMoc90(null, () => { try {
+      const nen = chup();
+      setConfig('demo_date', '2027-01-04'); xoaNho(); migrate(); assert(khoa() === '2027-01-04', `lần đầu: ${khoa()}`);
+      setConfig('demo_date', '2027-01-08'); xoaNho(); migrate(); assert(khoa() === '2027-01-04' && chup() === nen, `lần hai: ${khoa()}`);
+    } finally { setConfig('demo_date', ngayCu); } });
+  });
 
   check('N434-4e · hàm đêm: GVCN vừa mở tuyến lúc máy đang chạy thì máy bỏ qua; lượt của lộ trình đã thi thật thì không mở', () => {
     thu(() => {
@@ -815,7 +853,7 @@ export async function runPrN434Tests(t: any) {
       assert(baSo() === nen + 1, `chưa chọn: ${baSo()} (nền ${nen})`);
       const [r] = dongSos(luot.gvcn);
       assert(r?.chonBuoc === true && r.tieuDe === `Chọn bước SOS · ${r.studentName}` && r.contextLabel.startsWith(`MT${luot.attempt_no}`), `dòng chưa chọn: ${JSON.stringify([r?.tieuDe, r?.contextLabel, r?.chonBuoc])}`);
-      assert(r.due === d.addDaysIso(d.ngayTheoGioVN(dongChon().created_at), 1), `hạn dòng chưa chọn: ${r.due}`);
+      assert(r.due === d.addDaysIso(d.ngayTheoGioVN(dongChon().created_at), 2), `hạn dòng chưa chọn: ${r.due}`);
       assert(chonCua(luot.gvcn) === 1, 'GVCN không giữ việc chọn');
       const the = choDuyet();
       const buoc = buocGvcn().length;
@@ -937,7 +975,7 @@ export async function runPrN434Tests(t: any) {
     thu(() => {
       boThiThat(); lenSos();
       const t = tuyen(), ds = t.buoc.filter((b: any) => b.khoa !== 'len_sos');
-      assert(ds.length === 1 && ds[0].ten === 'Chọn bước SOS' && ds[0].trangThai === 'dang' && ds[0].laToi && ds[0].han === d.addDaysIso(d.ngayTheoGioVN(dongChon().created_at), 1) && !ds[0].cungLuc, `chưa chọn: ${JSON.stringify(ds)}`);
+      assert(ds.length === 1 && ds[0].ten === 'Chọn bước SOS' && ds[0].trangThai === 'dang' && ds[0].laToi && ds[0].han === d.addDaysIso(d.ngayTheoGioVN(dongChon().created_at), 2) && !ds[0].cungLuc, `chưa chọn: ${JSON.stringify(ds)}`);
       const nguoiHop = cb.xemChon(gv, dongChon().id).buoc.find((b: any) => b.kind === MEETING).nguoi[0].ten;   // người chưa nhận việc vẫn ghi tên như lúc chọn
       const gvc = giao.xemGiaoViec(gv, 'phoi_hop', dongChon().id);
       assert(gvc.chonBuoc === dongChon().attempt_id && !gvc.choBo, `mở từ hồ sơ không ra khối chọn bước: ${gvc.chonBuoc}`);
@@ -987,16 +1025,16 @@ export async function runPrN434Tests(t: any) {
 
   check('N434-5f · việc chính lúc chưa chọn: hạn = hạn việc chọn, không ai đổi được (máy mới mở đúng đêm); mở tuyến rồi hạn việc chính theo bước muộn nhất (N479); Học tiếp không kéo hạn đó', () => thu(() => {
     boThiThat(); lenSos();
-    const c = goi(() => cha.chaCuaLuot([luot.id], gv).get(luot.id)), md = d.addDaysIso(d.ngayTheoGioVN(dongChon().created_at), 1);
+    const c = goi(() => cha.chaCuaLuot([luot.id], gv).get(luot.id)), md = d.addDaysIso(d.ngayTheoGioVN(dongChon().created_at), 2);
     assert(c.han === md && c.hanMacDinh === md && c.hanChon === null, `hạn: ${JSON.stringify([c.han, c.hanMacDinh, c.hanChon])}`);
     for (const p of [gv, head]) for (const body of [{ han: d.addDaysIso(TODAY, 30), hanCu: null }, { han: null, hanCu: null, gio: '17:00', gioCu: null }]) {
       assert(ma(() => cha.suaHanCha(p, luot.id, body)) === 409, `#${p.userId} đổi được hạn chọn bước: ${JSON.stringify(body)}`);
     }
     assert(dongChon().han_chon === null && !get('SELECT han_chon FROM viec_sos_cha WHERE attempt_id = ?', luot.id)?.han_chon, 'bị chặn mà vẫn ghi hạn');
-    /* Học tiếp dời hạn: chỉ hạn việc chọn dài ra (chọn sau 20 ngày → + 1 ngày), không ghi hạn 5 ngày lên việc chính. */
+    /* Học tiếp dời hạn: chỉ hạn việc chọn dài ra (chọn sau 20 ngày → + 2 ngày), không ghi hạn 5 ngày lên việc chính. */
     const sau = d.addDaysIso(TODAY, 20);
     hocTiep(luot.student_id, luot.cycle_id, sau, null, 'n434-5f');
-    assert(dongChon().han_chon === d.addDaysIso(sau, 1) && !get('SELECT han_chon FROM viec_sos_cha WHERE attempt_id = ?', luot.id)?.han_chon
+    assert(dongChon().han_chon === d.addDaysIso(sau, 2) && !get('SELECT han_chon FROM viec_sos_cha WHERE attempt_id = ?', luot.id)?.han_chon
       && !get(`SELECT 1 FROM viec_han_lan WHERE loai = 'hoc_tiep:sos_cha.han_chon' AND viec_id = ? AND luc = 'n434-5f'`, luot.id), `Học tiếp: dòng chọn ${dongChon().han_chon}`);
     mo(gv);
     const s = goi(() => cha.chaCuaLuot([luot.id], gv).get(luot.id));

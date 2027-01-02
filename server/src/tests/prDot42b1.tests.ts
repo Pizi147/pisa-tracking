@@ -145,6 +145,13 @@ export async function runPrDot42b1Tests(t: any) {
     assert(/thuong && data\.viewer\.coTheXemDiem && !chuaCoBai\(data\) && <KhoiDiemLop/.test(ov) && /tuanChamLop\(/.test(ov) && /duongLichTest\(/.test(ov), 'Fast Track còn khối điểm hoặc lối Nhập điểm chưa đi trang Test');
   });
 
+  check('90a-1 · bảng Mock Test, chip kỹ năng ở lưới nhập điểm: luôn L, R, W, S với mọi người xem, không xếp theo môn người xem dạy (N622)', () => {
+    const b = doc('web/src/modules/classes/BangMockTest.tsx'), cot = b.slice(b.indexOf('DinhNghiaCot[] = ['), b.indexOf('export function BangMockTest'));
+    bang([...cot.matchAll(/\['l', 'r', 'w', 's'\]/g)].length, 1, 'bốn cột kỹ năng khai một lần');
+    assert(!/\.sort\(/.test(cot) && !/skillTeachers\.(some|filter)/.test(b) && !/useSession/.test(b), 'cột còn xếp theo người xem');
+    assert(!/\.filter\([^)]*minh[^)]*\)+, \.\.\./.test(doc('web/src/modules/cham/MotKyNang.tsx')), 'chip kỹ năng còn xếp theo người xem');
+  });
+
   // ---------------------------------------------------------------- Việc 5
   check('42b1-8 · phiếu MT một thân cho trang và panel: đủ mọi mục Chỉnh lịch, không đọc đường dẫn; mở từ Mock Test và Tổng hợp; hộp con thay ruột, không chồng', () => {
     const p = doc('web/src/modules/fasttrack/PhieuMt.tsx'), tr = doc('web/src/modules/fasttrack/MockDetailPage.tsx');
