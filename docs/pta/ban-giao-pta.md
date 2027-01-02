@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên giao: `local_fa4e08dd-e390-4696-915b-94e000673833` (02/01/2027, chủ SP bảo "xong thì chuyển sang session planning mới", N621). Tệp và git khác nhau thì tin git. Bản dài trước đó nằm trong lịch sử git của tệp này.
 
-Số kế tiếp: luật **N631** · **Đợt 93** · luật cứng **K32** · sổ tay **B49, C24, F27**.
+Số kế tiếp: luật **N632** · **Đợt 93** · luật cứng **K32** · sổ tay **B49, C24, F27**.
 
 ## Việc dở, theo thứ tự
 
@@ -16,7 +16,7 @@ Số kế tiếp: luật **N631** · **Đợt 93** · luật cứng **K32** · s
 
 4. **Đợt 91** (N627 chữ lặp, N628 cột bị bóp): kế hoạch `docs/superpowers/specs/2027-01-02-dot-91/ke-hoach.md`, hai phần 91a (cột), 91b (chữ lặp, gộp 91a, check, PR). **ĐANG LÀM.**
 
-5. **Đợt 92** (N629, chuông không gộp): `docs/superpowers/specs/2027-01-02-dot-92/ke-hoach.md`, mẫu `thiet-ke/v82/chuong.html` (N630) chờ chủ SP chọn phương án; cần trả lời thêm mục 3 của kế hoạch rồi giao.
+5. **Đợt 92** (N629, chuông không gộp): `docs/superpowers/specs/2027-01-02-dot-92/ke-hoach.md`, chủ SP chọn ① của mẫu `thiet-ke/v82/chuong.html` (N631). **ĐANG LÀM**, một phiên, chạy song song Đợt 91; mở PR sau khi 91 vào main.
 
 ## Đang chờ chủ SP
 
