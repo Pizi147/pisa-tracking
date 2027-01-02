@@ -101,7 +101,7 @@ export type CaseDetail = {
   tamDungTu?: string | null;
   /** E2 (mockup v33): HV đang SOS — việc chính đang mở (máy chủ `tomChaSosCuaHv`, một câu). */
   sosCha?: { attemptId: number; attemptNo: number; tuan: string | null; sos: number | null; xong: number; tong: number;
-    /** XM #2660 (e2): Case của lượt theo kỹ năng — hàng chip đổi Case trong panel. */ cases?: Pick<CaseLuot, 'id' | 'kyNang' | 'trangThai'>[] } | null;
+    /** XM #2660 (e2): Case của lượt theo kỹ năng — hàng chip đổi Case trong panel. */ cases?: Pick<CaseLuot, 'id' | 'kyNang' | 'trangThai' | 'choKq'>[] } | null;
   viecTiep?: { chu: string; loaiHan: string | null; han: string | null; ky?: PaKy; paId?: number } | null;
   /** L53: Khẩn của việc tiếp (khoá dòng /my-work) — panel mở ngoài Công việc dùng (`useKhanViec`). */
   khanViec?: { khoa: string; nhom: string; khan: boolean; duoc: boolean } | null;

@@ -12,8 +12,8 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { TRAN_CHU_DAI, fmtBand, loiLyDoBo, moTaLapDauPanel, ngayNgan, noiCau } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
-import type { CaseLuot, TrangThaiBuoc } from '../yThuc/kieu.ts';
-import { KhungCasePa } from './KhoiCasePa.tsx';
+import type { TrangThaiBuoc } from '../yThuc/kieu.ts';
+import { KhungCasePa, type TtCase } from './KhoiCasePa.tsx';
 import { lamMoiGiaoViec } from './KhoiGiaoViec.tsx';
 import type { MoTaChinhLop } from './chuyenLopNhieu.ts';
 import type { TepO } from '../../ui/HangAnh.tsx';
@@ -23,7 +23,7 @@ import type { CoordAction } from '../yThuc/kieuPhoiHop.ts';
 /** Máy chủ `moTaBaoPhLo` / Chuyển lớp (`GET /y-thuc/bao-ph-lo`): câu đầu + mục nhãn đậm (ký hiệu nhẹ `ChuNhe`). */
 type NhanXet = { attemptId: number; kyNang: string; ten: string; cot: 'comment' | 'nhan_xet_phu_trach'; chu: string };
 type DongMoTa = { nhan: string; chu?: string; con?: string[]; nhanXet?: NhanXet[]; /** Đợt 6 (N317 ②): kỹ năng · band · thiếu (đỏ). */ thieu?: { kn: string; b: number; x: number }[]; du?: boolean;
-  /** N323: trạng thái từng Case của dòng "Case" (cùng thứ tự `con`). */ tt?: CaseLuot['trangThai'][] };
+  /** N323: trạng thái từng Case của dòng "Case" (cùng thứ tự `con`). */ tt?: TtCase[] };
 export type MoTaBaoPh = { cauDau: string; luot: string; chuaDat: boolean; dong: DongMoTa[]; datMon: { dat: number; tong: number; truot: string[] } | null; /** N314: kỹ năng bị huỷ của lượt Mock. */ huy?: string[] };
 /** Một em của lô (`GET /y-thuc/bao-ph-lo?ids=`) — trạng thái · Kết quả đã lưu (khối Kết quả; `ketQuaCu` = lần ghi cũ khi chưa có khối) · quyền ghi. */
 export type EmLo = {

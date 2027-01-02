@@ -1552,6 +1552,8 @@ function nguoiSuaCase(p: Principal, c: any): boolean {
 const CASE_XOA_DUOC = ['teacher_report', 'backfill'];
 /** N37: PA theo quy chế (SOS, Bổ trợ máy sinh) — xoá cần QL duyệt. */
 const laPaQuyChe = (iv: any) => !!iv.preset || laBoTro(iv);
+/** Case hệ thống hoặc còn PA theo quy chế: chỉ người duyệt được mới xoá ngay, người khác phải xin. */
+export const caseXoaPhaiXin = (c: { origin_kind?: string | null }, pas: readonly any[]): boolean => !CASE_XOA_DUOC.includes(c.origin_kind ?? '') || pas.some(laPaQuyChe);
 export type CachXoa = 'ngay' | 'xin' | null;
 /**
  * N37 (chủ SP 05/11) — người xem xoá MỘT Case thế nào: 'ngay' (vào Thùng rác cùng PA + kết quả PA, Hoàn tác / Khôi phục) · 'xin' (thẻ Chờ duyệt,
@@ -1561,7 +1563,7 @@ export type CachXoa = 'ngay' | 'xin' | null;
 export function cachXoaCase(p: Principal, c: any, pas: readonly any[]): CachXoa {
   if (can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id })) return 'ngay';
   if (!nguoiSuaCase(p, { ...c, eff_cycle_id: null })) return null;   // N363 chỉ mở SỬA Case lộ trình cũ, không mở xoá
-  return !CASE_XOA_DUOC.includes(c.origin_kind) || pas.some(laPaQuyChe) ? 'xin' : 'ngay';
+  return caseXoaPhaiXin(c, pas) ? 'xin' : 'ngay';
 }
 /** N37: như `cachXoaCase` cho MỘT PA — người xoá được Case hoặc ghi được Kết quả PA (`ghi`); PA theo quy chế → xin. */
 export function cachXoaPa(p: Principal, iv: any, c: any, ghi: boolean): CachXoa {
