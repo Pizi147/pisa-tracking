@@ -21,7 +21,6 @@ Số kế tiếp: luật **N637** · **Đợt 96** · luật cứng **K32** · s
 
 ## Đang chờ chủ SP
 
-- **N636:** xin xoá Case của kỹ năng chưa đạt có phải ghi lý do không (Đợt 95 việc 5).
 
 
 - Cho cất phiên [Manual bản 02/01 + tin nhắn nhân viên] `local_7ff882f1-434f-4244-ae0b-33f3d72c67fe` và phiên planning cũ (phiên giao ở trên).

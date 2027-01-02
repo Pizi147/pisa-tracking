@@ -17,7 +17,7 @@ Ca trong ảnh: một HV UB FT 31, MT1 SOS 3, đủ năm kỹ năng không đạ
    Dữ liệu lấy cùng câu `CASE_LUOT_JSON`, không thêm câu riêng; người không xem được Case thì không trả.
 3. **Trạng thái:** PA đã tới ngày mở ghi mà chưa ghi kết quả kỳ đó thì ghi "Chờ kết quả" (vòng nét đứt), chưa tới thì "Đang chạy". Dùng `toiKyGhi` sẵn có, cùng một chữ ở khối này, thẻ kỹ năng ở khung Case và dòng Case trong Tuyến. Hạn quá thì đỏ như nay.
 4. **Cột của khối Case & phương án** theo N628: tên người giữ rút hai chữ (đủ tên khi rê), cột chia theo chữ thật, "Nguyên nhân" và "Phương án" không vỡ dòng khi còn chỗ. Đo ở khung rộng 640, 700, 750, 840 px.
-5. **CHỜ CHỦ SP:** xin xoá Case của kỹ năng chưa đạt phải ghi lý do (sửa N37 "bấm là gửi, không lý do"; 41 / 41 thẻ xin xoá Case tới nay không có lý do). Chủ SP đồng ý mới làm: một ô Lý do theo mẫu sẵn có, hiện ở thẻ Chờ duyệt và ở dòng "Đã xoá Case".
+5. **Lý do khi xin xoá Case (chủ SP chốt 02/01: "Bắt buộc ghi lý do", sửa N37):** người phải xin xoá Case của kỹ năng chưa đạt ghi lý do mới gửi được, máy chủ cũng chặn; lưu ở `yeu_cau_duyet.ly_do` sẵn có. Hiện ở thẻ Chờ duyệt, Lịch sử Case và dòng "Đã xoá Case". Head xoá thẳng, xin xoá PA, xoá Kết quả PA giữ như cũ. 41 / 41 thẻ cũ không có lý do: không hiện dòng trống.
 
 ## Kiểm
 - Phép kiểm đỏ trước cho 1, 2, 3: Hoàn thành việc chính rồi mở lại; bước bỏ tay; Case xoá rồi khôi phục; Case xoá mà GV mở Case mới cùng kỹ năng (chỉ hiện Case mới); HV đạt; người không xem được Case; PA đúng ngày mở, trước ngày mở, quá hạn, vừa ghi xong.
