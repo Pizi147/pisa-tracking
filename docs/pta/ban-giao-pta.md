@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên giao: `local_fa4e08dd-e390-4696-915b-94e000673833` (02/01/2027, chủ SP bảo "xong thì chuyển sang session planning mới", N621). Tệp và git khác nhau thì tin git. Bản dài trước đó nằm trong lịch sử git của tệp này.
 
-Số kế tiếp: luật **N636** · **Đợt 95** · luật cứng **K32** · sổ tay **B49, C24, F27**.
+Số kế tiếp: luật **N637** · **Đợt 96** · luật cứng **K32** · sổ tay **B49, C24, F27**.
 
 ## Việc dở, theo thứ tự
 
@@ -20,6 +20,8 @@ Số kế tiếp: luật **N636** · **Đợt 95** · luật cứng **K32** · s
 6. **Đợt 93** (N632, nút Dịch ở Kết quả và Mô tả mọi việc): `docs/superpowers/specs/2027-01-02-dot-93/ke-hoach.md`, không chờ chủ SP, **giao ngay khi Đợt 91 vào main**.
 
 ## Đang chờ chủ SP
+
+- **N636:** xin xoá Case của kỹ năng chưa đạt có phải ghi lý do không (Đợt 95 việc 5).
 
 
 - Cho cất phiên [Manual bản 02/01 + tin nhắn nhân viên] `local_7ff882f1-434f-4244-ae0b-33f3d72c67fe` và phiên planning cũ (phiên giao ở trên).
