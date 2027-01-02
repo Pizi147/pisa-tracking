@@ -50,4 +50,4 @@ Mở tab lớp: 10 request trước, 10 request sau. Lớp bị cắt: bấm "Xe
 4. Giao diện sáng: nhìn lại một lượt tầng Lịch sử (ảnh đợt này chụp nền tối).
 
 ## Kết quả check
-Đang chạy, ghi khi xong.
+`npm run check` đầy đủ trên `1b53cebfd` (đã gộp origin/main có Đợt 95), Node 24: EXIT 0, CHECK ĐẠT, 12.387 phép đạt, không phép nào đỏ. Mọi bước `kiem-*`, `tsc web`, `chayNhom` đạt. Bước `sqld` ghi đạt nhưng bỏ qua vì máy không có `sqld`, nên các ca Hrana chưa chạy. Sau lượt này chỉ sửa tệp bàn giao.
