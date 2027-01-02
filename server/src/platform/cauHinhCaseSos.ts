@@ -11,7 +11,7 @@
 import { db, tx } from '../db.ts';
 import { can, type Principal } from '../permissions.ts';
 import {
-  LOAI_CAU_HINH, PERMISSIONS, cauHinh, cauHinhGoc, datNguonCauHinh, gopHopMocSos, kiemCauHinh, laKhac, laMaThem, laVaiQuanLy, soOMocCuaPa, thayDoi,
+  LOAI_CAU_HINH, PERMISSIONS, cauHinh, cauHinhGoc, datNguonCauHinh, gopHopMocSos, gopPhuongAn, kiemCauHinh, laKhac, laMaThem, laVaiQuanLy, soOMocCuaPa, thayDoi,
   type BanCauHinh, type DuLieuCauHinh, type LoaiCauHinh, type MocSos, type NguyenNhan, type PhuongAn, type ThayDoi,
 } from '../../../shared/domain/index.ts';
 import { badRequest, conflict, forbidden, loi as loiHttp, nowIso } from '../util.ts';
@@ -30,8 +30,9 @@ export const CHI_MUC_MA = [
 type Ban = BanCauHinh;
 const LOAI_SQL = LOAI_CAU_HINH.map((l) => `'${l}'`).join(',');
 
-/** N509: bản đã lưu còn hai loại họp SOS → đọc ra một loại. */
-const docDuLieu = (l: LoaiCauHinh, s: string): any => (l === 'moc_sos' ? gopHopMocSos(JSON.parse(s)) : JSON.parse(s));
+/** Dạng nay của bản đã lưu (hoặc trang mở từ trước gửi lên): N509 hai loại họp SOS → một loại; N634 thiếu Kèm 1-1 với GV → có. */
+const dangNay = (l: LoaiCauHinh, d: any): any => (l === 'moc_sos' ? gopHopMocSos(d) : l === 'phuong_an' ? gopPhuongAn(d) : d);
+const docDuLieu = (l: LoaiCauHinh, s: string): any => dangNay(l, JSON.parse(s));
 
 function docDangDung(): Map<LoaiCauHinh, Ban> {
   let rows: { id: number; loai: LoaiCauHinh; du_lieu: string }[];
@@ -227,7 +228,7 @@ export function luuCauHinh(p: Principal, loai: unknown, input: { duLieu?: unknow
     } else {
       moi = JSON.parse(JSON.stringify(input.duLieu ?? null));
       if (!hinhHopLe(l, moi)) throw badRequest('Dữ liệu cấu hình không hợp lệ.');
-      if (l === 'moc_sos') moi = gopHopMocSos(moi);   // N509: trang mở từ trước còn gửi hai loại họp
+      moi = dangNay(l, moi);
       capMa(l, moi);
     }
     const boDi = maCua(l, ht.du_lieu).filter((ma) => !maCua(l, moi).includes(ma));

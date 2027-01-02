@@ -105,6 +105,8 @@ function BangGvMoi({ ds }: { ds: GvLopMoi[] }) {
 function BangEm({ em, hn }: { em: DongEm[]; hn: string }) {
   if (!em.length) return <p className="m-0 text-sm text-dim">{t('Không còn HV nào trong việc này.')}</p>;
   const nhom = [...em.reduce((m, e) => m.set(e.lopMoi?.code ?? O_TRONG, [...(m.get(e.lopMoi?.code ?? O_TRONG) ?? []), e]), new Map<string, DongEm[]>())];
+  /* Mọi HV cùng tuần, không ai huỷ / rời: tuần ở đầu bảng, không lặp từng dòng (N627). */
+  const chung = em.every((e) => e.tuan === em[0].tuan && e.trangThai !== 'huy' && e.trangThai !== 'roi') ? em[0].tuan : null;
   const nhieuLopCu = new Set(em.map((e) => e.lopCu.id)).size > 1;
   const dong = (e: DongEm) => (
     <div key={e.lenhId} role="row" className={`grid min-h-[52px] items-center gap-x-4 gap-y-1 border-t px-3.5 py-1.5 ${LUOI_EM} ${e.trangThai === 'huy' || e.trangThai === 'roi' ? 'opacity-60' : ''}`} style={{ borderColor: 'var(--line)' }}>
@@ -112,18 +114,18 @@ function BangEm({ em, hn }: { em: DongEm[]; hn: string }) {
         <Link to={duongHoSoHocVien(e.studentId)} className="ten-hv min-w-0 break-words font-semibold text-[color:var(--text)] di-trang no-underline max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center">{e.ten}</Link>
         {(e.ma || nhieuLopCu) && <small className="text-[13px] text-dim">{[e.ma, nhieuLopCu ? t('từ {lop}', { lop: e.lopCu.code }) : null].filter(Boolean).join(' · ')}</small>}
       </span>
-      <span role="cell" className="text-[14px] tabular-nums max-sm:text-[13px]">
+      {!chung && <span role="cell" className="text-[14px] tabular-nums max-sm:text-[13px]">
         {e.trangThai === 'huy' ? <span className="text-dim">{t('đã huỷ chuyển')}</span> : e.trangThai === 'roi' ? <span className="text-dim">{t('đã đổi lớp chuyển đến')}</span>
           : tuanLich(e.tuan, hn)}
-      </span>
+      </span>}
     </div>
   );
   return (
     <section className="flex flex-col gap-2" aria-label={t('Học viên')}>
-      <DauMuc chu={t('Học viên')} phai={<span className="text-[13px] font-medium text-dim">{nhom.length > 1 ? t('{n} HV · {l} lớp', { n: em.length, l: nhom.length }) : t('{n} HV', { n: em.length })}</span>} />
+      <DauMuc chu={t('Học viên')} phai={chung && <span className="text-[13px] font-medium text-dim">{t('vào {tuan}', { tuan: tuanLich(chung, hn) })}</span>} />
       <div role="table" aria-label={t('Học viên chuyển lớp')} className="overflow-hidden rounded-khung border text-sm" style={{ borderColor: 'var(--line)' }}>
         <div role="row" className={`grid h-9 items-center gap-x-4 px-3.5 text-xs font-semibold text-faint ${LUOI_EM}`}>
-          <span role="columnheader">{t('Học viên')}</span><span role="columnheader">{t('Vào tuần')}</span>
+          <span role="columnheader">{t('Học viên')}</span>{!chung && <span role="columnheader">{t('Vào tuần')}</span>}
         </div>
         {nhom.length > 1 ? nhom.map(([lop, ds]) => (
           <div key={lop} role="rowgroup" aria-label={lop}>
@@ -141,16 +143,17 @@ function BangEm({ em, hn }: { em: DongEm[]; hn: string }) {
 /** Bảng cặp GV đổi (mockup v28 L4a, 3 cột): Môn / kỹ năng · Giáo viên cũ → mới · Hiệu lực (một lần lưu một hiệu lực). */
 function BangDoi({ doi, hn }: { doi: DongDoi[]; hn: string }) {
   if (!doi.length) return null;
+  const anTuan = doi.every((d) => d.trangThai !== 'huy' && d.hieuLuc === doi[0].hieuLuc);   // tuần đã ở đầu panel
   return (
     <div role="table" aria-label={t('Giáo viên đổi')} className="overflow-hidden rounded-khung border text-sm" style={{ borderColor: 'var(--line)' }}>
       <div role="row" className={`grid h-9 items-center gap-x-4 px-3.5 text-xs font-semibold text-faint max-sm:hidden ${LUOI_3}`}>
-        <span role="columnheader">{t('Môn / kỹ năng')}</span><span role="columnheader">{t('Giáo viên')}</span><span role="columnheader" className="justify-self-end">{t('Hiệu lực')}</span>
+        <span role="columnheader">{t('Môn / kỹ năng')}</span><span role="columnheader">{t('Giáo viên')}</span>{!anTuan && <span role="columnheader" className="justify-self-end">{t('Hiệu lực')}</span>}
       </div>
       {doi.map((d) => (
         <div key={d.doiId} role="row" className={`grid min-h-[48px] grid-cols-[minmax(0,1fr)_max-content] items-center gap-x-4 gap-y-0.5 border-t px-3.5 py-1.5 ${LUOI_3}`} style={{ borderColor: 'var(--line)' }}>
           <span role="cell" className="font-semibold">{d.khoa === 'gvcn' ? t('GVCN') : tenMon(d.ct, d.khoa)}</span>
           <span role="cell" className="min-w-0 max-sm:col-span-2 max-sm:row-start-2">{d.gvCu ?? O_TRONG} <span aria-hidden className="text-dim">→</span><span className="sr-only">{t('sang')}</span> <b className="font-semibold">{d.gvMoi ?? O_TRONG}</b></span>
-          <span role="cell" className="justify-self-end tabular-nums max-sm:col-start-2 max-sm:row-start-1">{d.trangThai === 'huy' ? t('đã huỷ') : tuanLich(d.hieuLuc, hn)}</span>
+          {!anTuan && <span role="cell" className="justify-self-end tabular-nums max-sm:col-start-2 max-sm:row-start-1">{d.trangThai === 'huy' ? t('đã huỷ') : tuanLich(d.hieuLuc, hn)}</span>}
         </div>
       ))}
     </div>

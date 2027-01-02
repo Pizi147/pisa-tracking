@@ -127,7 +127,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai }: 
   const dau = {
     /* TUYEN-1 (mockup v27 khung base): hạn chỉ ở khối Phụ trách · Hạn — đầu panel không lặp ngày (còn chip khi khối không tải được). */
     ...dauViec({ em, lop: it.classCode, han: v && v.trangThai === 'mo' && !v.choGvSua && !gv.g ? <ChipHan chuThuong loai="viec-van-hanh" han={v.han} gio={v.gio} /> : null,
-      ngCanh: chipNguon(gv.g) ?? ((cl ? [cl.loai === 'huy' ? t('Huỷ chuyển lớp') : t('Chuyển lớp'), cl.lopCu && t('từ {lop}', { lop: cl.lopCu.code })] : [veGi.dau, veGi.nhat]).filter(Boolean).join(' · ') || null) }),
+      ngCanh: chipNguon(gv.g) ?? ((cl ? [cl.loai === 'huy' ? t('Huỷ chuyển lớp') : t('Chuyển lớp')] : [veGi.dau, veGi.nhat]).filter(Boolean).join(' · ') || null) }),
     ghim: mucMenu.length ? <MenuDong giuMenu nhan={t('Thao tác phụ')} muc={mucMenu} lopNut={NUT_DONG} /> : null,   // A3-16: ⋯ cạnh ✕, không rơi dòng · NHẸ HƠN: cùng ô 36 × 36 với ✕
   };
   if (chiXem) dau.loai = `${t('Đang theo dõi')} · ${t('Trao đổi với PH')}`;   // mockup G5
@@ -169,7 +169,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai }: 
   /* N323: nguồn SOS (`nhanXetSosLuot` — không câu đầu, không lượt) → mục Nhận xét GV trên Case; kết quả Progress / Final giữ bảng điểm dưới Mô tả. */
   const nxSos = v.bangDiem && !v.bangDiem.luot ? v.bangDiem : null;
   const sauMoTa = <>
-    {v.bangDiem && !nxSos && <MoTaEmBaoPh tran moTa={v.bangDiem} ten={v.ten} />}
+    {v.bangDiem && !nxSos && <MoTaEmBaoPh tran moTa={v.bangDiem} />}
     {/* Chủ SP 03/12: việc con SOS không dòng Phụ huynh / SĐT (hồ sơ HV vẫn có). N126 ⑱: số là chữ, không nút gọi. */}
     {HIEN_PH && g.viecChinh?.loai !== 'sos' && (ph.ten || ph.sdt) && (
       <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-dim">{t('Phụ huynh')}

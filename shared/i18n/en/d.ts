@@ -576,11 +576,11 @@ const EN_D_SHARED = {
   'Tự học · 1 tháng': 'Self-study · 1 month',
   'Tự học': 'Self-study',   // tên gọn PA SOS tự sinh (tenPaGon của "Tự học · 1 tháng")
   'Kèm 1-1': '1-on-1',
-  'Kèm 1-1 · đến MT{x}': '1-on-1 · to MT{x}',
-  'Kèm 1-1 · đến lúc thi': '1-on-1 · until the exam',
-  /* Tên cũ (N478): PA quy chế đã lưu còn chữ này. */
   'Tutor · đến MT{x}': 'Tutor · to MT{x}',
   'Tutor · đến lúc thi': 'Tutor · until the exam',
+  /* PA quy chế tạo từ 26/12 tới 02/01 đã lưu chữ này (N634). */
+  'Kèm 1-1 · đến MT{x}': '1-on-1 · to MT{x}',
+  'Kèm 1-1 · đến lúc thi': '1-on-1 · until the exam',
   'Trao đổi ngắn với HV': 'Quick talk with student',
   'Trao đổi với gia đình': 'Talk with family',
   'Gộp vào Trao đổi với PH · Phối hợp SOS': 'Merged into Parent call · SOS coordination',

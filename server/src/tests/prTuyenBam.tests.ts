@@ -281,7 +281,7 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
   /* PR-28 A7 (PTA 16/12, mockup v41 a7) + N251 (chủ SP 16/12: một khung panel, đóng / xong vẫn đủ nội dung). */
   check('TB-15 · A7: lô TVV Chuyển lớp — dòng = dấu · tên (mã dưới) · Kết quả ngắn ("—" khi chưa ghi), đầu "x/n HV xong"; N251: Nhận thông tin đóng không trả màn rỗng', () => {
     const nh = nguon('congViec/PanelBaoPhNhieu.tsx');
-    assert(/\{e\.chu\.trim\(\) \|\| <OTrong \/>\}/.test(nh), 'kết quả ngắn trên dòng');
+    assert(/\{!mo && \(e\.chu\.trim\(\) \|\| <OTrong \/>\)\}/.test(nh), 'kết quả ngắn trên dòng, khi dòng chưa mở');
     assert(/\{em\.ma \? <span className="lo-ten-ma">/.test(nh) && /\{t\('HV xong'\)\}/.test(nh), 'mã dưới tên · "HV xong"');
     assert(/<li className="lo-tieu" aria-hidden><span className="lo-dau" \/><span>\{t\('Học viên'\)\}<\/span><span>\{t\('Kết quả'\)\}<\/span><\/li>/.test(nh)
       && /\.lo-tieu \{ display: grid;/.test(fs.readFileSync(new URL('../../../../web/src/index.css', import.meta.url), 'utf8')), 'a7: hàng tiêu đề chữ "Học viên | Kết quả" (không điều khiển)');

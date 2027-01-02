@@ -111,7 +111,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
   } : !moDiem && kt ? {
     trai: gioDiem ? <ChuLuu tt="da" luc={gioDiem} /> : null, chinh: nutTiep,
   } : !moDiem && ((daChonTruoc && !doiChon) || !b.coTheChon) ? {
-    trai: tt === 'loi' ? <ChuLuu tt="loi" loi={loi} /> : <span className="text-slate-300">{b.chon ? t('Đã chọn: {chon}', { chon: NHAN_SAU_THI[b.chon] }) : t('Chờ chọn bước tiếp')}</span>,
+    trai: tt === 'loi' ? <ChuLuu tt="loi" loi={loi} /> : b.chon ? undefined : <span className="text-slate-300">{t('Chờ chọn bước tiếp')}</span>,
     phu: b.veCu ? nutVeCu : b.chon && b.coTheChon && (b.hen || b.hoanTacDuoc || b.daoDoiLop) ? <button type="button" className={nut} disabled={tt === 'dang'} onClick={() => void hoanTac()}>{b.hen ? t('Huỷ hẹn') : t('Hoàn tác')}</button> : null,
     chinh: nutTiep,
   } : {
@@ -131,11 +131,12 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
   const du = boThi || (KN.every((k) => diem[k].trim()) && !!kq), goiY = du ? goiYSauThi({ khongThi: boThi, ketLuan: kq?.ketLuan ?? null }) : null;
   /* PR-38c (K8 / N251): lựa chọn đã lưu — chi tiết vẫn hiện dưới nhóm nút. ponytail: sửa từng ô vẫn ở panel Bước tiếp. */
   const ct = !chon && !moDiem ? b.chiTiet ?? null : null;
+  const tgKhac = (x: string | number | null | undefined) => (x && Number(x) !== target ? x : null);   // N627: Target đầu panel đã ghi
   const chiTietDoc: [string, ReactNode][] = !ct ? [] : daLuuK === 'dung'
     ? [[t('Từ ngày'), ct.ngay ? ngayHan(ct.ngay) : null], [t('Lý do'), ct.lyDo], [t('Có thể quay lại học'), b.chon === 'tam_dung' ? t('Có') : t('Không')]]
     : daLuuK === 'hoc_tiep'
-      ? [[t('Bắt đầu'), b.hen ? tuanLich(b.hen, hn) : null], ['Target', b.target || null], [t('Lớp'), b.henLop ?? b.lopNay?.code ?? null], [t('Môn học'), dich(chuMon(b.monDangKy ?? null))]]
-      : [[t('Lộ trình'), ct.loTrinh], ['Target', ct.target], [t('Môn học'), dich(chuMon(ct.mon ?? null))], [t('Lớp'), ct.lop], [t('Bắt đầu'), ct.tuan ? tuanLich(ct.tuan, hn) : null],
+      ? [[t('Bắt đầu'), b.hen ? tuanLich(b.hen, hn) : null], ['Target', tgKhac(b.target)], [t('Lớp'), b.henLop ?? b.lopNay?.code ?? null], [t('Môn học'), dich(chuMon(b.monDangKy ?? null))]]
+      : [[t('Lộ trình'), ct.loTrinh], ['Target', tgKhac(ct.target)], [t('Môn học'), dich(chuMon(ct.mon ?? null))], [t('Lớp'), ct.lop], [t('Bắt đầu'), ct.tuan ? tuanLich(ct.tuan, hn) : null],
         [t('Số MT'), ct.vao?.route === ROUTE_KHAC ? null : ct.soMt ?? null]];
   const giuLop = t('Giữ {lop}', { lop: b.lopNay?.code ?? lop ?? '' }), tuanNay = t('{tuan}, tuần này', { tuan: tuanLich(hn, hn) });
   const oGhiChu = <O nhan={t('Ghi chú')}><input className="field" autoComplete="off" disabled={dangLuu} value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} /></O>;

@@ -523,11 +523,11 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
 /** `huong`, `tyLe` luôn null từ P9a (Xét lại lộ trình — N108 đã bỏ) — giữ cột hàng như R5.3. */
 type LenhNhieu = { lop: string | null; tuan: string; banGiao: boolean };
 type EmRoster = { id: number; fullName: string; dob?: string | null; lenhChuyen?: LenhNhieu; mocChuyen?: string };
-type EmXetLai = { studentId: number; ten: string; dob?: string | null; /** N291 C1: quyết định đang chờ. */ lenh?: LenhNhieu; moc?: string; huong: 'len_lop' | 'fast_track' | 'hoc_lai' | null; tyLe: number | null; lopHienTai: { id: number; code: string } };
+type EmXetLai = { studentId: number; ten: string; dob?: string | null; /** N291 C1: quyết định đang chờ. */ lenh?: LenhNhieu; moc?: string; huong: 'len_lop' | 'fast_track' | 'hoc_lai' | null; tyLe: number | null };
 type XemEm = { nap: true } | { loi: string } | { nguonFt: boolean; dichFt: boolean; khiChuyen: string[]; canhBao: boolean; hoiTarget: boolean; coKck: boolean; canLyDo: boolean; caseDoiGv: CaseDoiGv[]; seGiao: { g: MotSeGiao['g'] } | null };
 const DA_CHOT: Record<NonNullable<EmXetLai['huong']>, string> = { len_lop: t('Lên lớp'), fast_track: t('Lên FT'), hoc_lai: t('Học lại') };
 /** 1440: ☑ · Học viên · Final Test · Đang ở · Lớp chuyển đến (mockup phần 2 ④). */
-const LUOI_NHIEU = 'grid grid-cols-[28px_minmax(11rem,1.2fr)_5.5rem_8rem_minmax(16rem,1.6fr)] items-start gap-x-3';
+const LUOI_NHIEU = 'grid grid-cols-[28px_minmax(11rem,1.2fr)_5.5rem_minmax(16rem,1.6fr)] items-start gap-x-3';
 
 /**
  * CHUYỂN LỚP NHIỀU EM (R5.3) — em đã chọn ở lớp FT ("Chuyển lớp…" khi chọn nhiều em). P9a: Xét lại lộ trình (N108 đã bỏ) không mở panel này.
@@ -548,7 +548,7 @@ export function ChuyenLopNhieuEm({ classId, onClose, onDone, emIds, lop: lopNguo
   const emDau = useRef<EmRoster[] | null>(null);
   if (ro.data && !emDau.current) emDau.current = ro.data.filter((r) => emIds.includes(r.id));
   const data: { lop: { id: number; code: string }; em: EmXetLai[] } | null = emDau.current ? { lop: { id: classId, code: lopNguon.code }, em: emDau.current
-    .map((r) => ({ studentId: r.id, ten: r.fullName, dob: r.dob, lenh: r.lenhChuyen, moc: r.mocChuyen, huong: null, tyLe: null, lopHienTai: { id: classId, code: lopNguon.code } })) } : null;
+    .map((r) => ({ studentId: r.id, ten: r.fullName, dob: r.dob, lenh: r.lenhChuyen, moc: r.mocChuyen, huong: null, tyLe: null })) } : null;
   const { error, reload } = ro;
   const [moLop, setMoLop] = useState<number | null>(null);
   const [lopMoi, setLopMoi] = useState(0);
@@ -758,7 +758,6 @@ export function ChuyenLopNhieuEm({ classId, onClose, onDone, emIds, lop: lopNguo
             <span role="columnheader"><span className="sr-only">{t('Chọn')}</span></span>
             <span role="columnheader">{t('Học viên')}</span>
             <span role="columnheader" />
-            <span role="columnheader">{t('Đang ở')}</span>
             <span role="columnheader">{t('Lớp chuyển đến')}</span>
           </div>
         )}
@@ -844,8 +843,7 @@ function HangNhieuEm({ e, dt, homNay, chon, xong, lop, loi, busy, onChon, onLop,
           <span className="min-w-0 flex-1">{ten}</span>
           {final}
         </label>
-        <p className="mb-2 mt-1 text-xs text-slate-400">{t('Đang ở {lop}', { lop: e.lopHienTai.code })}</p>
-        <span className="mb-1 block text-[12px] font-bold text-slate-200">{t('Lớp chuyển đến')}</span>
+        <span className="mb-1 mt-2 block text-[12px] font-bold text-slate-200">{t('Lớp chuyển đến')}</span>
         {oLop}{nhacTuan}{oTarget}{chuLoi}
       </div>
     );
@@ -855,7 +853,6 @@ function HangNhieuEm({ e, dt, homNay, chon, xong, lop, loi, busy, onChon, onLop,
       <span role="cell">{oChon}</span>
       <span role="cell">{ten}</span>
       <span role="cell" className="pt-0.5">{final}</span>
-      <span role="cell" className="pt-0.5 text-slate-200">{e.lopHienTai.code}</span>
       <span role="cell" className="min-w-0">{oLop}{nhacTuan}{oTarget}{chuLoi}</span>
     </div>
   );
