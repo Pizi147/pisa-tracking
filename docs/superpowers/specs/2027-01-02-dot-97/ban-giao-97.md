@@ -17,6 +17,8 @@ Phép kiểm: `server/src/tests/prDot97.tests.ts` (D97-1 … D97-13), trần `TR
 - Lặp: nhân bản một bản kỳ thì lấy lịch của chuỗi; chuỗi đã Dừng lặp thì không lặp. Bản kỳ của việc con lặp không chép thêm. Việc cháu cũ thành việc con.
 - Trên 20 việc con: nháp hiện đủ và nói cần bỏ bớt mấy việc; máy chủ không nhận nếu vẫn quá 20.
 - Người phụ trách việc con đã nghỉ: ô hiện người phụ trách việc chính (N273 c16). Nhân bản riêng một việc con thì phải chọn lại người.
+- Admin chỉ xem được việc đã xong của chi nhánh (N539 ⑯) cũng có mục Nhân bản, vì N639 cho mọi người xem được việc. Phép kiểm 62d-1h sửa theo: nút duy nhất là Nhân bản, mọi đường ghi vào việc đó vẫn 403.
+- Thẻ hướng dẫn chỉ được 3 bước, nên câu Nhân bản gộp vào bước "Bấm Giao việc".
 - Case làm căn cứ không chép.
 - Ảnh trong Mô tả của việc con hiện ở danh sách tệp của nháp (nháp việc con vốn chưa có hàng ảnh); giao xong ảnh về đúng Mô tả.
 - Hoàn tác về đúng việc gốc: `moBuoc` ở `HoTroHocVienTab.tsx` so với việc đang mở lúc bấm, không phải lúc vẽ.
@@ -29,6 +31,7 @@ Phép kiểm: `server/src/tests/prDot97.tests.ts` (D97-1 … D97-13), trần `TR
 
 ## Câu hỏi cho chủ SP
 1. Việc lặp nhân bản khi hạn đã qua: các kỳ sau đặt hạn đúng ngày của kỳ. Có cần giữ khoảng ngày như việc gốc không?
+2. Admin chỉ xem được việc đã xong có nên có Nhân bản không? Đang để có, đúng lời N639.
 
 ## Để bấm thử cuối
 - **Người giao / Head:** việc có 3 việc con, tệp, ảnh trong Mô tả → ⋯ › Nhân bản → Giao việc; so từng ô với việc gốc. Hoàn tác, mở lại tệp của việc gốc.
