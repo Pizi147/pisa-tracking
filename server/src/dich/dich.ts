@@ -1,5 +1,5 @@
 /**
- * P14 DICH (N19, spec 3.11): `POST /api/dich {bang, id, cot, den, kyNang?, hv?}` — dịch chữ GV nhập bằng OpenAI.
+ * P14 DICH (N19, spec 3.11): `POST /api/dich {bang, id, cot, den, kyNang?, hv?, tuyen?, buoc?}` — dịch chữ GV nhập bằng OpenAI.
  *   - Máy chủ TỰ đọc chữ theo danh sách (bảng, cột) CỐ ĐỊNH `NGUON_DICH`; quyền = đúng hàm kiểm của đường đọc chữ đó.
  *   - Che tên HV / phụ huynh / tài khoản, email, SĐT thành `[[Pn]]` trước khi gửi; dịch xong thay lại. Bộ nhớ `ban_dich` lưu bản ĐÃ CHE.
  *   - Trúng bộ nhớ không tính lượt. Lượt giữ chỗ trong `tx` TRƯỚC khi gọi (nhiều yêu cầu cùng lúc không vượt trần); gọi lỗi vẫn tính lượt.
@@ -9,17 +9,26 @@ import crypto from 'node:crypto';
 import { db, tx } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { cauHinhDich } from '../moiTruong.ts';
-import { can, lopDayDu, require_, requireXemLuotCham, type Principal } from '../permissions.ts';
+import { can, classScopeSql, lopDayDu, require_, requireXemLuotCham, scopeFor, type Principal } from '../permissions.ts';
 import { kiemXemCase } from '../cases/cases.ts';
 import { phieuBanGiao } from '../classes/banGiao.ts';
 import { quyenBc, type LopBc } from '../classes/baoCaoPh.ts';
 import { HttpError, badRequest, forbidden, notFound, nowIso } from '../util.ts';
-import { LOAI_GIAO, xemGiaoViec, type LoaiGiao } from '../worklist/giaoViec.ts';
+import { LOAI_GIAO, VIEC_THEO_EM, xemGiaoViec, type LoaiGiao } from '../worklist/giaoViec.ts';
+import { mgmtTaskDetail } from '../worklist/mgmttasks.ts';
+import { docKhoiKhoa, khoaCuaId } from '../worklist/theoDoiViec.ts';
+import { coordinationOfStudent, loadAction } from '../yThuc/phoiHop.ts';
+import { docKhoaTuyen, xemTuyen, xemViecQuaTuyen, type KhoaTuyen } from '../yThuc/tuyen.ts';
+import { xemXuLy } from '../yThuc/xuLy.ts';
 import { congBinhLuan, docLoaiBinhLuan } from '../worklist/binhLuan.ts';
+import { BANG_KHUNG } from '../worklist/khungViec.ts';
 import { ENTRY_SKILLS, PERMISSIONS, canDich, moTaPa, tachTenMoTa } from '../../../shared/domain/index.ts';
 
-type Dong = { chu: string | null; studentId: number | null };
-type Nguon = { cot: readonly string[]; doc: (p: Principal, id: number, cot: string, kyNang: string | null, hv: number | null) => Dong };
+/** `viec` (loại, id), `lop`: còn HV nào của việc / của lớp cần che tên (`tenCanChe`). */
+type Dong = { chu: string | null; studentId: number | null; viec?: readonly [string, number]; lop?: number };
+/** `tuyen`: người chỉ xem việc qua Tuyến (N152) gửi kèm khoá tuyến; `buoc`: khoá bước của Tuyến. */
+type Them = { tuyen: KhoaTuyen | null; buoc: string };
+type Nguon = { cot: readonly string[]; /** Nguồn không theo id (bước của Tuyến). */ khongId?: true; doc: (p: Principal, id: number, cot: string, kyNang: string | null, hv: number | null, them?: Them) => Dong };
 
 const mot = (sql: string, ...v: unknown[]) => db().prepare(sql).get(...v) as any;
 
@@ -51,6 +60,37 @@ const NHAN_XET_TEST: Nguon = {
   },
 };
 
+/**
+ * Đợt 93 (N632): Mô tả · Kết quả · Mô tả việc chính của MỌI việc, đọc qua CHÍNH đường đọc mà panel của việc đó gọi (cùng cổng, cùng chữ đang hiện).
+ * Loại ngoài `LOAI_GIAO`: `van_hanh` (việc giao tay) · `sos` (việc chính SOS, id = lượt thi) · `khoa` (dòng nhắc, id = `viec_khoa`).
+ * Việc giao tay và dòng nhắc đọc bằng quyền thường như đường GET của chúng, không mang phần mở thêm của `moXemCaCn`.
+ */
+type ChuViec = { moTa: string | null; ketQua: string | null; moTaChinh: string | null; studentId: number | null };
+const LOAI_VIEC = () => [...LOAI_GIAO, 'van_hanh', 'sos', 'khoa'];
+function chuViec(p: Principal, loai: string, id: number, tuyen: KhoaTuyen | null): ChuViec {
+  const thuong = { ...p, xemCaCn: false, xemTvvCu: false };
+  if (loai === 'van_hanh') {
+    const t = mgmtTaskDetail(thuong, id);
+    return { moTa: t.note, ketQua: t.ketQua?.noiDung ?? null, moTaChinh: t.moTaChinh?.chu ?? null, studentId: null };
+  }
+  if (loai === 'khoa') {
+    const k = khoaCuaId(id);
+    if (!k) throw notFound('Không tìm thấy việc.');
+    return { moTa: docKhoiKhoa(thuong, k.loai, k.khoa).moTa?.noiDung ?? null, ketQua: null, moTaChinh: null, studentId: null };
+  }
+  if (loai === 'sos') {
+    const cha = xemTuyen(p, { loai: 'phoi_hop', khoa: String(id) }).cha;
+    return { moTa: cha?.moTa ?? null, ketQua: cha?.ketQua?.noiDung ?? null, moTaChinh: null, studentId: cha?.studentId ?? null };
+  }
+  const g = tuyen ? xemViecQuaTuyen(p, tuyen, loai, id) : xemGiaoViec(p, loai as LoaiGiao, id);
+  if ('khongDoc' in g && g.khongDoc) throw forbidden('Bạn không xem được nội dung việc này.');
+  return { moTa: g.moTa?.noiDung || g.moTaTuDong || null, ketQua: g.ketQua?.noiDung ?? null, moTaChinh: g.viecChinh?.moTa ?? null, studentId: g.studentId };
+}
+const nguonViec = (cot: 'moTa' | 'ketQua' | 'moTaChinh'): Nguon => ({
+  get cot() { return LOAI_VIEC(); },   // đọc lúc gọi: giaoViec ↔ dich nạp vòng (TDZ lúc nạp module)
+  doc: (p, id, loai, _kyNang, _hv, them) => { const v = chuViec(p, loai, id, them?.tuyen ?? null); return { chu: v[cot], studentId: v.studentId, viec: [loai, id] }; },
+});
+
 export const NGUON_DICH: Record<string, Nguon> = {
   assessment_scores: NHAN_XET_TEST,
   /* PR-67 (N278 ⑧): cùng nhận xét Test, mở trong việc Trao đổi với PH (TVV) — dịch giọng Báo cáo PH. */
@@ -73,18 +113,30 @@ export const NGUON_DICH: Record<string, Nguon> = {
       return { chu: cot === 'ten' ? tm.ten : tm.moTa, studentId: r.student_id };
     },
   },
-  /* N187 (chủ SP 10/12): Mô tả của việc (đã lưu, không thì Mô tả lập sẵn) — `cot` = loại việc, `id` = id việc. Quyền = đọc việc (`xemGiaoViec`, `requireDoc`). */
-  giao_viec_mo_ta: {
-    get cot() { return LOAI_GIAO; },   // đọc lúc gọi: giaoViec ↔ dich nạp vòng (TDZ lúc nạp module)
-    doc: (p, id, cot) => {
-      const g = xemGiaoViec(p, cot as LoaiGiao, id);
-      return { chu: g.moTa?.noiDung || g.moTaTuDong || null, studentId: g.studentId };
+  /* N187 · PR-C (N293) · N632: `cot` = loại việc, `id` = id việc. */
+  giao_viec_mo_ta: nguonViec('moTa'),
+  giao_viec_ket_qua: nguonViec('ketQua'),
+  giao_viec_mo_ta_chinh: nguonViec('moTaChinh'),
+  /* N632: "Nội dung" của một bước Tuyến — cùng đường đọc và cùng quyền từng bước với khối Tuyến. */
+  tuyen_buoc: {
+    cot: ['noi_dung'], khongId: true,
+    doc: (p, _id, _cot, _kyNang, _hv, them) => {
+      if (!them?.tuyen) throw badRequest('Chỗ này không dịch được.');
+      const t = xemTuyen(p, them.tuyen), b = t.buoc.find((x) => x.khoa === them.buoc);
+      if (!b) throw notFound();
+      if (b.khongQuyen) throw forbidden('Bạn không xem được nội dung bước này.');
+      return { chu: b.noiDung ?? null, studentId: t.em?.id ?? null, lop: t.lop?.id };
     },
   },
-  /* PR-C (N293): ô "Mô tả việc chính" ở việc con — chữ GVCN TVV đọc trước nay nằm ở đây. */
-  giao_viec_mo_ta_chinh: {
-    get cot() { return LOAI_GIAO; },
-    doc: (p, id, cot) => { const g = xemGiaoViec(p, cot as LoaiGiao, id); return { chu: g.viecChinh?.moTa ?? null, studentId: g.studentId }; },
+  /* N632: bảng Phối hợp SOS — ghi chú GVCN (`note`) và ghi chú TVV báo PH (`tvv`) của đúng dòng người này đang thấy. */
+  sos_coordination_actions: {
+    cot: ['note', 'tvv'],
+    doc: (p, id, cot) => {
+      const sid = loadAction(id).student_id as number;
+      const a = coordinationOfStudent(p, sid).rows.flatMap((t) => t.actions).find((x) => x.id === id);
+      if (!a) throw forbidden('Việc này ngoài phạm vi của bạn.');
+      return { chu: cot === 'note' ? a.note : a.tvv?.lan?.ghiChu ?? null, studentId: sid };
+    },
   },
   /* N194: bình luận trong việc — quyền = đọc việc (`dsBinhLuan` cùng cổng); dòng đã xoá không dịch. */
   viec_binh_luan: {
@@ -92,12 +144,12 @@ export const NGUON_DICH: Record<string, Nguon> = {
     doc: (p, id) => {
       const r = mot('SELECT loai, ref_id, noi_dung, xoa_luc FROM viec_binh_luan WHERE id = ?', id);
       if (!r || r.xoa_luc) throw notFound();
-      congBinhLuan(p, docLoaiBinhLuan(r.loai), r.ref_id);
-      return { chu: r.noi_dung, studentId: null };
+      const v = congBinhLuan(p, docLoaiBinhLuan(r.loai), r.ref_id);
+      return { chu: r.noi_dung, studentId: v.studentId, viec: [r.loai, r.ref_id] };
     },
   },
-  /* Ghi chú GVCN của lần xử lý (panel Trao đổi với PH). */
-  discipline_measures: { cot: ['note'], doc: theoHocVien('discipline_measures') },
+  /* Ghi chú GVCN của lần xử lý — chữ khung lần xử lý đang hiện (`/y-thuc/xu-ly/:id`), cùng cổng. */
+  discipline_measures: { cot: ['note'], doc: (p, id) => { const m = xemXuLy(p, id); return { chu: m.note, studentId: m.studentId }; } },
   case_issues: { cot: ['observation'], doc: theoCase('case_issues') },
   /* UI-HO-SO-HV-2: Tiến độ trên lớp + góp ý tuần cũ (hồ sơ HV) — quyền như `GET /students/:id/bai-tren-lop` (xem hồ sơ em). */
   bai_tren_lop: { cot: ['nhan_xet'], doc: theoHocVien('bai_tren_lop') },
@@ -113,7 +165,7 @@ export const NGUON_DICH: Record<string, Nguon> = {
         && !(hv && mot('SELECT 1 AS co FROM enrollments WHERE student_id = ? AND class_id = ? LIMIT 1', hv, r.class_id) && can(p, PERMISSIONS.STUDENT_VIEW, { studentId: hv }))) {
         throw forbidden('Lớp này nằm ngoài phạm vi bạn được xem.');
       }
-      return { chu: r.chu, studentId: null };
+      return { chu: r.chu, studentId: null, lop: r.class_id };
     },
   },
   case_interventions: { cot: ['description'], doc: (p, id) => {   // PA "Khác": tên phương án hiện riêng, chỉ dịch phần Nội dung (cùng chữ web băm)
@@ -161,28 +213,69 @@ const thoat = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
 const SDT = /(?<![\p{N}])(?:\+?84|0)(?:[\s.-]?\p{N}){8,10}(?![\p{N}])/gu;
 
+const tachTen = (ten: string | null | undefined, haiCuoi = false) => {
+  const w = (ten ?? '').trim().split(/\s+/).filter(Boolean);
+  if (!w.length) return [];
+  return [w.join(' '), ...(haiCuoi && w.length > 2 ? [w.slice(-2).join(' ')] : []), ...(w.length > 1 ? [w[w.length - 1]] : [])];
+};
+const tenHv = (s: { full_name: string; parent_name: string | null }) => [...tachTen(s.full_name, true), ...tachTen(s.parent_name)];
+const tenTk = () => (db().prepare('SELECT full_name FROM users').all() as any[]).flatMap((u) => tachTen(u.full_name));
+/* Tên gọi một chữ chỉ che khi viết hoa chữ đầu (khớp đúng chữ hoa — "hoa" thường không bị che) và dài ≥ 2. Dài trước để "Nguyễn Văn An" không bị che lẻ. */
+const locTen = (ds: string[]) => [...new Set(ds.filter((t) => t.length >= 2 && /^\p{Lu}/u.test(t)))].sort((a, b) => b.length - a.length);
+
 /**
- * Tên cần che theo từng HV: HV (đủ, hai chữ cuối, tên gọi), phụ huynh, mọi tài khoản (đủ + tên gọi). Dài trước để "Nguyễn Văn An" không bị che lẻ.
+ * Tên cần che theo từng HV: HV (đủ, hai chữ cuối, tên gọi), phụ huynh, mọi tài khoản (đủ + tên gọi).
  * N120: cả lô HV = 2 câu (HV theo json_each, tài khoản một lần).
  */
 function tenCanCheLo(sids: readonly (number | null)[]): Map<number | null, string[]> {
-  const conn = db();
-  const tachTen = (ten: string | null | undefined, haiCuoi = false) => {
-    const w = (ten ?? '').trim().split(/\s+/).filter(Boolean);
-    if (!w.length) return [];
-    return [w.join(' '), ...(haiCuoi && w.length > 2 ? [w.slice(-2).join(' ')] : []), ...(w.length > 1 ? [w[w.length - 1]] : [])];
-  };
-  const tk = (conn.prepare('SELECT full_name FROM users').all() as any[]).flatMap((u) => tachTen(u.full_name));
+  const tk = tenTk();
   const ids = [...new Set(sids.filter((x): x is number => !!x))];
   const hv = new Map<number, string[]>();
   if (ids.length) {
-    for (const s of conn.prepare('SELECT id, full_name, parent_name FROM students WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(ids)) as any[]) {
-      hv.set(s.id, [...tachTen(s.full_name, true), ...tachTen(s.parent_name)]);
-    }
+    for (const s of db().prepare('SELECT id, full_name, parent_name FROM students WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(ids)) as any[]) hv.set(s.id, tenHv(s));
   }
-  /* Tên gọi một chữ chỉ che khi viết hoa chữ đầu (khớp đúng chữ hoa — "hoa" thường không bị che) và dài ≥ 2. */
-  const loc = (ds: string[]) => [...new Set(ds.filter((t) => t.length >= 2 && /^\p{Lu}/u.test(t)))].sort((a, b) => b.length - a.length);
-  return new Map(sids.map((sid) => [sid, loc([...(sid ? hv.get(sid) ?? [] : []), ...tk])]));
+  return new Map(sids.map((sid) => [sid, locTen([...(sid ? hv.get(sid) ?? [] : []), ...tk])]));
+}
+
+/** HV và lớp gắn trực tiếp với một việc. Việc giao tay: gồm mọi việc chính phía trên (chữ ở việc con hay nhắc HV của việc chính). */
+function hvLopCuaViec(loai: string, id: number): { hv: number[]; lop: number[] } {
+  const ds = (s: string | null | undefined) => (JSON.parse(s ?? '[]') as (number | null)[]).filter((x): x is number => !!x);
+  if (loai === 'van_hanh') {
+    const r = mot(`WITH RECURSIVE len_(id, cha) AS (SELECT id, parent_task_id FROM tasks WHERE id = ? UNION SELECT x.id, x.parent_task_id FROM tasks x JOIN len_ ON x.id = len_.cha)
+      SELECT (SELECT json_group_array(student_id) FROM task_students WHERE task_id IN (SELECT id FROM len_)) AS hv, json_group_array(t.class_id) AS lop,
+        (SELECT json_array(c.cha_loai, c.cha_id) FROM tasks c WHERE c.id IN (SELECT id FROM len_) AND c.cha_id > 0 AND c.cha_loai IS NOT NULL LIMIT 1) AS cha
+      FROM tasks t WHERE t.id IN (SELECT id FROM len_)`, id);
+    const cha = r.cha ? hvLopCuaViec(...JSON.parse(r.cha) as [string, number]) : { hv: [], lop: [] };
+    return { hv: [...ds(r.hv), ...cha.hv], lop: [...ds(r.lop), ...cha.lop] };
+  }
+  if (loai === 'nhan_tin') {
+    const r = mot(`SELECT v.class_id, (SELECT json_group_array(l.student_id) FROM viec_nhan_tin_dong d JOIN lenh_chuyen_lop l ON l.id = d.lenh_id WHERE d.viec_id = v.id) AS hv FROM viec_nhan_tin v WHERE v.id = ?`, id);
+    return { hv: ds(r?.hv), lop: r ? [r.class_id] : [] };
+  }
+  const lopCua = loai === 'ban_giao_mon' ? 'SELECT lop_id AS lop, NULL AS hv FROM viec_ban_giao_mon WHERE id = ?' : loai === 'ban_giao_gv' ? `SELECT class_id AS lop, NULL AS hv FROM ${BANG_KHUNG.ban_giao_gv} WHERE id = ?`
+    : loai === 'khoa' || loai === 'bc_ph_dot' ? 'SELECT lop_id AS lop, hv_id AS hv FROM viec_khoa WHERE id = ?'
+    : loai === 'sos' ? 'SELECT class_id AS lop, student_id AS hv FROM assessment_attempts WHERE id = ?'
+    : ['ban_giao', 'chot_lo_trinh', 'ky_vong', 'khai_bac'].includes(loai) ? 'SELECT id AS lop, NULL AS hv FROM classes WHERE id = ?' : null;   // id việc = id lớp
+  const em = VIEC_THEO_EM.find((x) => x.loai === loai);
+  const r = lopCua ? mot(lopCua, id) : em ? mot(`SELECT NULL AS lop, ${em.sid} AS hv FROM ${em.bang} v WHERE v.id = ?`, id) : null;
+  return { hv: r?.hv ? [r.hv] : [], lop: r?.lop ? [r.lop] : [] };
+}
+
+/**
+ * Đợt 93 (mục 6): tên cần che của MỘT chữ — HV của việc và mọi HV đang học cùng lớp với HV đó, HV từng học lớp gắn với việc, mọi tài khoản.
+ * Chữ không gắn HV, lớp nào: HV các lớp người hỏi đang xem được (một câu).
+ */
+function tenCanChe(p: Principal, d: Dong): string[] {
+  const v = d.viec ? hvLopCuaViec(...d.viec) : { hv: [], lop: [] };
+  const hv = [...new Set([...(d.studentId ? [d.studentId] : []), ...v.hv])], lop = [...new Set([...(d.lop ? [d.lop] : []), ...v.lop])];
+  const tam = classScopeSql(scopeFor(p, PERMISSIONS.STUDENT_VIEW));
+  const ds = (hv.length || lop.length
+    ? db().prepare(`SELECT full_name, parent_name FROM students WHERE id IN (SELECT value FROM json_each(?1) UNION SELECT student_id FROM enrollments WHERE class_id IN (SELECT value FROM json_each(?2))
+        UNION SELECT e.student_id FROM enrollments e WHERE e.status = 'active' AND e.class_id IN (SELECT class_id FROM enrollments WHERE status = 'active' AND student_id IN (SELECT value FROM json_each(?1))))`)
+      .all(JSON.stringify(hv), JSON.stringify(lop))
+    : db().prepare(`SELECT s.full_name, s.parent_name FROM students s WHERE s.id IN (SELECT e.student_id FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.status = 'active' AND ${tam.sql})`)
+      .all(...tam.params)) as any[];
+  return locTen([...ds.flatMap(tenHv), ...tenTk()]);
 }
 
 /** Dấu thoát (ZWSP) chèn vào chuỗi `[[P` / thẻ `ghi_chu` có sẵn trong chữ gốc: không bị hiểu là chỗ giữ / thẻ; `traLai` gỡ ra. */
@@ -192,7 +285,7 @@ export function cheChu(chu: string, ten: readonly string[]): { che: string; bang
   const bang: string[] = [];
   const giu = (m: string) => { let i = bang.indexOf(m); if (i < 0) { bang.push(m); i = bang.length - 1; } return `[[P${i + 1}]]`; };
   let che = chu.replace(/\[\[P/g, `[[${THOAT}P`).replace(/<(\/?)ghi_chu/gi, `<$1${THOAT}ghi_chu`).replace(EMAIL, giu).replace(SDT, giu);
-  for (const t of ten) che = che.replace(new RegExp(`(?<![\\p{L}\\p{N}])${thoat(t)}(?![\\p{L}\\p{N}])`, 'gu'), giu);
+  for (const t of ten) if (che.includes(t)) che = che.replace(new RegExp(`(?<![\\p{L}\\p{N}])${thoat(t)}(?![\\p{L}\\p{N}])`, 'gu'), giu);
   return { che, bang };
 }
 
@@ -235,7 +328,7 @@ const TRAN_TOKEN_RA = 4000;
 /* Trần chữ vào. Cột có giới hạn nhập dài nhất là mô tả Case / PA (2000, `sosAuto.ts`); nhận xét Test chưa có trần nhập ở máy chủ → 4000 đủ rộng. */
 const TRAN_CHU_DICH = 4000;
 /** Đổi prompt → tăng; cùng model + đích + chữ đã che mới dùng lại bản nhớ. */
-const PHIEN_BAN = 'p3';   // N228: bỏ bản nhớ vi mất dấu của p2
+const PHIEN_BAN = 'p4';   // N228: bỏ bản nhớ vi mất dấu của p2 · N632: bỏ bản nhớ bình luận còn tên HV của p3
 /* PR-67: giọng PH thêm dấu "\nph" — khoá thường giữ nguyên (không dịch lại chỗ khác). */
 const khoaNho = (model: string, den: string, che: string, ph = false) => crypto.createHash('sha256').update(`${PHIEN_BAN}\n${model}\n${den}\n${che}${ph ? '\nph' : ''}`).digest('hex');
 /** PR-67 (N278 ⑧): nguồn đọc trong Báo cáo PH — đích vi dịch giọng GV viết cho PH. */
@@ -350,26 +443,28 @@ export async function dich(p: Principal, body: any): Promise<{ banDich: string; 
   if (!nguon || !nguon.cot.includes(cot)) throw badRequest('Chỗ này không dịch được.');
   const den = body?.den;
   if (den !== 'vi' && den !== 'en') throw badRequest('Chỗ này không dịch được.');
-  const id = Number(body?.id);
-  if (!Number.isInteger(id) || id <= 0) throw badRequest('Chỗ này không dịch được.');
+  const id = nguon.khongId ? 0 : Number(body?.id);
+  if (!nguon.khongId && (!Number.isInteger(id) || id <= 0)) throw badRequest('Chỗ này không dịch được.');
   /* Ô điểm: kỹ năng phải là một trong 5 ô FT hoặc kỹ năng của một chương trình lớp thường — lạ / thiếu → 400. */
   const kyNang = nguon === NHAN_XET_TEST ? String(body?.kyNang ?? '') : null;
   if (kyNang !== null && !(ENTRY_SKILLS as readonly string[]).includes(kyNang)
     && !db().prepare('SELECT 1 AS c FROM programme_skills WHERE skill = ? LIMIT 1').get(kyNang)) throw badRequest('Chỗ này không dịch được.');
 
   const hv = Number.isInteger(body?.hv) && body.hv > 0 ? body.hv as number : null;
+  const [, tLoai, tKhoa] = /^(\w+):(\w+)$/.exec(String(body?.tuyen ?? '')) ?? [];
+  const them: Them = { tuyen: tLoai ? docKhoaTuyen(tLoai, tKhoa) : null, buoc: String(body?.buoc ?? '') };
 
   const cfg = cauHinhDich();
   if (!cfg.bat) throw new HttpError(503, 'Dịch đang tắt.');
 
   /* Quyền TRƯỚC bộ nhớ: trúng nhớ cũng không được lộ chữ của dòng mình không xem được. */
-  const dong = nguon.doc(p, id, cot, kyNang, hv);
+  const dong = nguon.doc(p, id, cot, kyNang, hv, them);
   const chu = (dong.chu ?? '').trim();
   if (!chu) throw notFound('Không có chữ để dịch.');
   if (chu.length > TRAN_CHU_DICH) throw badRequest('Đoạn chữ quá dài để dịch.');
   const gocBam = crypto.createHash('sha256').update(chu).digest('hex').slice(0, 16);
 
-  const { che, bang: giuCho } = cheChu(chu, tenCanCheLo([dong.studentId]).get(dong.studentId) ?? []);
+  const { che, bang: giuCho } = cheChu(chu, tenCanChe(p, dong));
   const ph = den === 'vi' && NGUON_PH.has(bang);
   const khoa = khoaNho(cfg.model, den, che, ph);
   const conn = db();
