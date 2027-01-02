@@ -120,7 +120,7 @@ export function kiemHanMacDinh(v: unknown): { ma: MaHan | null; loi: string } | 
  * Tình hình học tập (GVCN trả lời, tính cả ngày hỏi) · Khai bậc HV cũ (việc tự hết sau n ngày từ khi tạo hồ sơ) · Mini Test (n ngày LỊCH sau ngày Mini Test).
  */
 /* PR-73: `kq_thi_that` / `han_khai_bac` = mã chèn cho hằng của `quaHan.ts` (`khai_bac` 14 = cửa sổ HV trước mốc, `tuNgayKhaiBac`). */
-export const HAN_HANG = { tinh_hinh: 3, khai_bac: 14, mini_test: 2, kq_thi_that: HAN_KQ_THI_THAT_NGAY, han_khai_bac: HAN_KHAI_BAC_NGAY } as const;
+export const HAN_HANG = { tinh_hinh: 3, khai_bac: 14, mini_test: 2, chon_buoc_sos: 2, kq_thi_that: HAN_KQ_THI_THAT_NGAY, han_khai_bac: HAN_KHAI_BAC_NGAY } as const;
 /** N333, N479: hạn không đếm ngày thành chữ — `chu_nhat`, `cn_doi_gv` = `hanTruocTuanVao` · `cn_3`, `cn_4` = `hanChuNhat` · `cn_sau` = `hanChuNhatSau`. */
 const CHU_HANG: Record<string, Khoa> = { chu_nhat: 'Chủ nhật trước tuần HV vào lớp, tối thiểu 3 ngày', cn_doi_gv: 'Chủ nhật trước tuần GV mới dạy, tối thiểu 3 ngày',
   cn_3: 'Chủ nhật, tối thiểu 3 ngày', cn_4: 'Chủ nhật, tối thiểu 4 ngày', cn_sau: 'Chủ nhật tuần sau' };

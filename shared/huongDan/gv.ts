@@ -246,7 +246,7 @@ export const HD_GV: HuongDan = {
       khiCo: 'Lượt Mock có SOS của lớp GVCN chủ nhiệm chốt.',
       buoc: ['HV mới lên SOS: bỏ tích bước không cần, ghi lý do, rồi bấm <b>Mở tuyến</b>.', 'GVCN meeting với HV: gõ <b>Kết quả / ghi chú</b>, bấm dấu tròn <b>Chưa hoàn thành</b>.', 'Không cần làm: <k>⋯</k> rồi <b>Đề nghị bỏ…</b>, Head duyệt.'],
       xong: 'Dấu tròn ghi <b>Hoàn thành</b>, hoặc đã bỏ việc.',
-      han: 'Chọn bước: hết ngày kia, quá hạn hệ thống mở đủ bước.',
+      han: 'Chọn bước: {hang:chon_buoc_sos} sau chốt, quá hạn hệ thống mở đủ.',
       sai: 'Bấm <b>Hoàn tác</b>, hoặc bấm lại dấu tròn.',
       sau: 'Bước bị bỏ chờ Head duyệt, bước còn lại chạy ngay.',
       tuKhac: ['phối hợp', 'sos', 'meeting', 'họp phụ huynh', 'coordination'],

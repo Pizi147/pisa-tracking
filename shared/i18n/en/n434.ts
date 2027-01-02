@@ -39,7 +39,7 @@ export const EN_N434 = {
   'GVCN giữ Meeting khi mở tuyến thì CVXL xếp lịch, GĐCN/CX meeting với HV, ghi kết quả meeting, TVV trao đổi với PH.': 'When the core teacher keeps the meeting on opening the route, scheduling sets the time, BD/CX meets the student and records the result and the consultant talks with parents.',
   'HV mới lên SOS: bỏ tích bước không cần, ghi lý do, rồi bấm <b>Mở tuyến</b>.': 'New SOS student: untick the steps you do not need, write a reason, then click <b>Open route</b>.',
   'Tuyến SOS: bước GVCN, TVV hạn {hang:cn_4}; Kết quả meeting hạn {hang:cn_sau}; việc chính theo bước muộn nhất.': 'SOS route: core teacher and consultant steps are due {hang:cn_4}; Meeting result is due {hang:cn_sau}; the main task follows the latest step.',
-  'Chọn bước: hết ngày kia, quá hạn hệ thống mở đủ bước.': 'Choosing steps: by the end of the second day after SOS is confirmed; after that the system opens all steps.',
+  'Chọn bước: {hang:chon_buoc_sos} sau chốt, quá hạn hệ thống mở đủ.': 'Choosing steps: {hang:chon_buoc_sos} after SOS is confirmed; after that the system opens all steps.',
   'Bước bị bỏ chờ Head duyệt, bước còn lại chạy ngay.': 'Dropped steps wait for the Head; the other steps start right away.',
   'Bước GVCN bỏ khi mở tuyến: <b>Duyệt</b> hoặc <b>Từ chối</b> ở <b>Chờ duyệt</b>; quá hạn chưa trả lời thì bước đó bỏ.': 'Steps the core teacher dropped when opening the route: <b>Approve</b> or <b>Decline</b> in <b>Pending</b>; with no answer by the due date the step is dropped.',
   'Các bước vừa đổi theo điểm. Xem lại rồi mở tuyến.': 'The steps just changed with the scores. Review them, then open the route.',

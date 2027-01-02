@@ -12,7 +12,7 @@ Nhánh `claude/dot-90a-8ad8e2`, cắt từ `db38aa4a7`. Chưa push, chưa mở P
 3. **Chọn bước SOS: hết ngày thứ hai sau ngày chốt** (`hanPhoiHop`, chỗ tính duy nhất). Khoá `dot90_han_chon_buoc_da_chay` = ngày lên bản; việc sinh trước mốc, hoặc mã mới chạy trước migrate, giữ + 1 ngày. Web không tự tính hạn này.
 
 ## Kiểm
-- Phép kiểm mới: `90a-1` (prDot42b1), `90a-3a`, `90a-3b`, `90a-3c` (prN434). Sửa theo luật mới: `42b2-6`, `62g-3`, `N434-1a, 3m, 4a, 4c, 5a, 5d2, 5f`, danh sách khoá ở `banChinh`.
+- Phép kiểm mới: `90a-1` (prDot42b1), `90a-3a`, `90a-3b`, `90a-3c` (prN434); `prHd` thêm phần số ngày ở thẻ Hướng dẫn khớp hạn tính thật. Sửa theo luật mới: `42b2-6`, `62g-3`, `N434-1a, 3m, 4a, 4c, 5a, 5d2, 5f`, danh sách khoá ở `banChinh`.
 - Đỏ trước khi sửa mã: 13 phép. Sau khi sửa: 40 tệp phép kiểm liên quan đều xanh. `tsc` máy chủ và web đạt. Chưa chạy `npm run check` đầy đủ (90b chạy).
 - Migrate hai lần trên bản chép `mig.sqlite` và bản chép `len-ban-270101.sqlite`: một khoá, lần hai giữ giá trị. Bản 270101: 705 dòng Phối hợp SOS (32 việc Chọn bước) không đổi chữ nào.
 
@@ -29,8 +29,12 @@ Nhánh `claude/dot-90a-8ad8e2`, cắt từ `db38aa4a7`. Chưa push, chưa mở P
 | SOS về tạm rồi chốt lại | tính từ lần chốt mới | 62g-3 |
 | Hạn tự đặt | vẫn thắng | 90a-3a |
 
+## Tệp ngoài cột 90a
+- `shared/domain/hanMacDinh.ts` (PTA Plan cho phép): số 2 ngày nằm một chỗ, `HAN_HANG.chon_buoc_sos`; hàm tính hạn và câu Hướng dẫn cùng đọc.
+- `web/src/modules/cham/MotKyNang.tsx`: xem mục 1.
+
 ## [XM]
-- Câu Hướng dẫn GV khác chữ trong kế hoạch: "Chọn bước: **hết ngày kia**, quá hạn hệ thống mở đủ bước." Câu của kế hoạch làm đỏ HD-HAN (cấm gõ tay số ngày) và HD-DAI (94 / 90 chữ). Muốn hiện "2 ngày" thì thêm hằng `chon_buoc_sos: 2` vào `HAN_HANG` (`shared/domain/hanMacDinh.ts`, ngoài phạm vi 90a) rồi viết `Chọn bước: {hang:chon_buoc_sos} sau chốt, quá hạn hệ thống mở đủ.`
+- Câu Hướng dẫn GV khác chữ trong kế hoạch (PTA Plan đã duyệt): "Chọn bước: **2 ngày sau chốt**, quá hạn hệ thống mở đủ." Câu của kế hoạch làm đỏ HD-HAN (cấm gõ tay số ngày) và HD-DAI (94 / 90 chữ).
 
 ## Để bấm thử cuối
 - GV Speaking, GV Writing mở Mock Test một lớp: cột L, R, W, S. Nhập điểm trong panel Công việc: chip đứng yên, mở sẵn kỹ năng của mình.
