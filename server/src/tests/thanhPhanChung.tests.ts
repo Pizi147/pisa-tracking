@@ -473,7 +473,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(/useApi<MucRac\[\]>\(loai \? `\/thung-rac\?loai=\$\{taiCung \?\? loai\}` : '\/thung-rac'\)/.test(dx), 'một loại → máy chủ lọc loại');
     const kp = doc('server/src/platform/khoiPhucRac.ts');
     assert(/\$\{loai \? ` AND t\.loai IN \(\$\{loai\.map\(\(\) => '\?'\)\.join\(','\)\}\)` : ''\}/.test(kp) && /if \(!can\(p, PERMISSIONS\.ADMIN_CONFIG, \{ anyScope: true \}\)\) return \{ n: danhSachRac\(p, loai\)\.filter\(\(m\) => !branchId \|\| m\.chiNhanh\?\.id === branchId\)\.length \};/.test(kp)
-      && /SELECT branch_id, loai, CASE WHEN loai = 'viec' THEN du_lieu END AS du_lieu FROM thung_rac WHERE xoa_luc >= \? AND loai IN \(/.test(kp), 'đếm cùng tập danh sách (một câu, lọc loại trong SQL)');
+      && /SELECT branch_id, loai, xoa_boi, CASE WHEN loai = 'viec' THEN du_lieu END AS du_lieu FROM thung_rac WHERE xoa_luc >= \? AND loai IN \(/.test(kp), 'đếm cùng tập danh sách (một câu, lọc loại trong SQL)');
     const lt = doc('server/src/classes/luuTru.ts');
     assert(/lopCuoiId: lopCuoiCua\.get\(s\.id\)\?\.id \?\? null/.test(lt) && /branchId: r\.branch_id/.test(lt), 'máy chủ trả branchId / lopCuoiId');
   });
