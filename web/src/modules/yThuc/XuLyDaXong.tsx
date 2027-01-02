@@ -83,7 +83,8 @@ export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai,
   const kx = vp.find((v) => v.khongXuLy)?.khongXuLy ?? null;
   const ngayLan = m ? (choHead || m.status === 'tu_choi' ? the?.taoLuc ?? m.createdAt : m.performedOn) : kx?.luc ?? null;
   const x = dauViec({ em: { id: studentId, ten }, lop });
-  const dau = { ...x, loai: t('Việc · Ý thức & Phối hợp'), tieu: <span>{t('Xử lý')} · <Link className="text-inherit di-trang" to={duongHoSoHocVien(studentId)}>{ten}</Link></span>,
+  const lienKet = <Link className="text-inherit di-trang" to={duongHoSoHocVien(studentId)}>{ten}</Link>;
+  const dau = { ...x, loai: t('Việc · Ý thức & Phối hợp'), tieu: <span>{t('Xử lý')} · {lienKet}</span>, ten: t('Xử lý'), duoiTen: <span>· {lienKet}</span>,
     dong2: [m?.lopCu ?? lop ?? null, !m ? t('Không xử lý') : m.status === 'cho_duyet' ? <BadgeDuKien key="bac" nhan={m.nhan} /> : bacDu(dich(m.nhan)),
       !ngayLan ? null : choHead || m?.status === 'tu_choi' ? t('gửi {ngay}', { ngay: ngayNgan(ngayLan) }) : ngayNgan(ngayLan)] };
   const moiNhat = m ? m.status === 'done' && !m.lanSau : !!kx && !d!.viPham.some((v) => !vpIds.includes(v.id) && v.createdAt > kx.luc);

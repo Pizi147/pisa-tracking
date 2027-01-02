@@ -202,7 +202,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
     {cau && <OChu nhan={t('Mô tả')} chu={cau} suaDuoc={false} tran={TRAN_CHU_DAI} onLuu={async () => {}} onTaiLai={reload} />}
     {hocVien}
   </>;
-  const than = <ThanViec gv={gv} khongTuyen={!khung} anChu thaoTac={thaoTac} onDaDoi={reload} oHt={tien} rieng={rieng}
+  const than = <ThanViec gv={gv} khongTuyen={!khung} khongTen anChu thaoTac={thaoTac} onDaDoi={reload} oHt={tien} rieng={rieng}
     sauHan={hanKhac ? <span className="text-[13px] text-dim">· {t('{n} HV khác', { n: hanKhac })}</span> : null} />;
   return (
     <KhungPanel hd="bao-ph" tieuDe={tieuDe} dau={dau} onDong={onDong}

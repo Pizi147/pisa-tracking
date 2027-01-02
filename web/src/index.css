@@ -3822,6 +3822,19 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   }
   /* N570 ④: hàng ảnh Theo dõi một dòng; panel hẹp sáu ảnh rồi "+n". */
   @container pn (max-width: 639px) { .ds-anh > .du-rong, .ds-anh > span:nth-of-type(n + 7) { display: none; } }
+  /* N637: tên việc ở đầu khung bấm-là-sửa — cùng cỡ chữ, chỗ chữ không xê dịch khi mở ô (đệm bù bằng `left`); có ô thì chữ tên của khung ẩn. */
+  .pn-ten-khe { display: contents; }
+  .pn-ten-khe:not(:empty) + span { display: none; }
+  h2:has(> .pn-ten-khe:not(:empty)) { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
+  h2:has(> .pn-ten-khe > .o-ten) { position: relative; left: -7px; }
+  h2:has(> .pn-ten-khe > textarea) { flex: 1 0 100%; }
+  .o-ten { min-width: 0; max-width: 100%; margin: 0; padding: 4px 6px; border: 1px solid transparent; border-radius: var(--bo-6); background: none; color: inherit; font: inherit; line-height: inherit; overflow-wrap: anywhere; cursor: text; }
+  span.o-ten:hover { background: var(--accent-soft); }
+  span.o-ten:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+  textarea.o-ten { display: block; flex: 1 1 240px; resize: none; overflow: hidden; border-color: var(--accent); background: var(--o-nhap-nen); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
+  textarea.o-ten[aria-invalid='true'] { border-color: rgb(var(--late-rgb)); box-shadow: 0 0 0 3px color-mix(in srgb, rgb(var(--late-rgb)) 18%, transparent); }
+  h2 > .pn-ten-khe > .vb-tt { margin-left: 0; }
+  .o-ten-bao { display: grid; gap: 6px; flex: 1 0 100%; padding: 6px 7px; font-size: 13px; font-weight: 600; }
   /* CV-2 (N100, N97, mockup v30 `.vb`): khối chữ bấm-là-sửa — nhãn 13 / 600 + trạng thái lưu; khung viền nhạt bo 8; rỗng = chữ gợi ý mờ. */
   /* CV-2: thân panel đã có khối Phụ trách (N113) → đầu panel không lặp "Phụ trách …" (mục `.pn-pt` của phần phụ). */
   [role='dialog']:has(.kgv) span:has(> span > .pn-pt), .card:has(.kgv) span:has(> span > .pn-pt) { display: none; }
