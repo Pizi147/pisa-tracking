@@ -230,6 +230,8 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   /* N63 ⑦ (A2-15): "Trao đổi với PH về kết quả Test" nằm ở "Của tôi" của Head (lời 11/11) — khối ghi "Phụ trách {GVCN} · Head làm được" để khỏi hiểu là việc người khác.
      `tieuDe` do máy chủ dựng (`tenViec('bao_ph_tvv')`), không dịch. */
   const headLam = !laToi && g.mo && g.loai === 'phoi_hop' && g.tieuDe.startsWith('Trao đổi với PH về kết quả Test') && !!session?.nav?.workOps;
+  /* N628: ở dưới nút Trạng thái, không ở ô Hạn: chữ dài làm ô Hạn giãn, bóp tên người phụ trách. */
+  const chuChoBo = g.choBo && gGoc.mo && <span className="kgv-con">{t('chờ duyệt Đề nghị bỏ')}</span>;
   /* N147: DongHan gửi lần đổi kế ngay khi lần trước xong (chưa chắc đã vẽ lại) → lần kế so trên khối máy chủ vừa trả (`hanChon` mới), không khối cũ. */
   const gHan = useRef<KhoiGv | null>(null);
   useEffect(() => { gHan.current = null; }, [g]);
@@ -390,7 +392,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
       {/* CV-2 (N113, mockup v30 `.kgv3`): ô Trạng thái riêng bên trái (cao hai hàng) · bên phải hàng 1 Phụ trách · Hạn + Khẩn cấp ngay cạnh ngày, hàng 2 Theo dõi (N413).
           Việc có luồng riêng (không nút trạng thái — N105): chỉ phần bên phải. Nhãn cùng bề rộng → giá trị hai hàng thẳng cột. */}
       <div role="group" aria-label={t('Trạng thái, phụ trách, hạn, theo dõi')} className={`kgv ${ht || oHt ? 'co-ht' : ''} ${chiHan ? 'chi-han' : ''}`}>
-        {oHt && <span className="kgv-ht">{oHt}</span>}
+        {oHt && <span className="kgv-ht">{oHt}{chuChoBo}</span>}
         {ht && !oHt && (
           <span className="kgv-ht">
             {/* PTA soi #2719 (N152): không quyền Hoàn thành → nhãn trạng thái tĩnh (như `.nut-khan.tinh`), không nút khoá trông như bấm được. */}
@@ -402,6 +404,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
                 chu={!gGoc.mo && !ht.xong ? (g.choBo ? t('Tạm dừng') : t('Đã bỏ')) : undefined} />}
             {/* N112: việc chính đã Hoàn thành mà còn việc con mở → "còn n việc con" ngay dưới nút. */}
             {ht.xong && (gGoc.conMo ?? 0) > 0 && <span className="kgv-con">{t('còn {n} việc con', { n: gGoc.conMo })}</span>}
+            {chuChoBo}
             {chanHt && !ht.xong && <span key={moKq} id={idChan} role="alert" className="kgv-con chan">{kqHop ? t('Còn thiếu Kết quả ↑') : g.coTheSuaKetQua ? t('Ghi Kết quả trước khi Hoàn thành.') : t('Chờ người phụ trách ghi Kết quả.')}</span>}
           </span>
         )}
@@ -423,7 +426,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
         {(g.mo || g.han) && !ht?.chiCase && <span className="kgv-o kgv-han">
           <DongHan khoi={(giaTri, daLuu) => <><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">
             {oHan || (g.deNghiHan && g.mo && !dn && !g.tamDung
-              ? <HanBam ref={nutHan} nhan={t('Đề nghị hạn mới')} ten={g.han ? kemGio(ngayHan(g.han), g.gio) : t('Chưa có hạn')} onClick={() => setHopHan(true)}>{giaTri}</HanBam> : giaTri)}{sauHan}{g.choBo && gGoc.mo && <span className="text-[13px] text-dim">· {t('chờ duyệt Đề nghị bỏ')}</span>}
+              ? <HanBam ref={nutHan} nhan={t('Đề nghị hạn mới')} ten={g.han ? kemGio(ngayHan(g.han), g.gio) : t('Chưa có hạn')} onClick={() => setHopHan(true)}>{giaTri}</HanBam> : giaTri)}{sauHan}{!ht && !oHt && chuChoBo}
             {nutKhan ? <>{nutKhan}<GiuChoKhanDong /></> : <NutKhanDong />}
             {daLuu && <span className={`w-0 min-w-full basis-full ${g.coTheSuaHan ? 'pl-2' : ''}`}>{daLuu}</span>}</span></>}
             tamDung={g.tamDung} han={g.han} gio={g.gio ?? null} hanMacDinh={g.hanMacDinh} hanChon={g.hanChon} xong={!g.mo} suaDuoc={g.coTheSuaHan} onLuu={suaHan} onTaiLai={reload} doiNgoai={hanDoi} />

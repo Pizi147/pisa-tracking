@@ -210,6 +210,8 @@ export async function runPrDot91bTests(t: any) {
     const bc = doc('modules/congViec/PanelTheoDoiBc.tsx'), ten = Number(/kieu: 'ten', rong: (\d+)/.exec(bc)?.[1]), phan = Number(/kieu: 'so', rong: (\d+)/.exec(bc)?.[1]);
     assert(ten + 6 * phan <= 679 && phan >= 85, `bảng ${ten} + 6 × ${phan}, "✕ Chưa viết" cần 85`);
     const hep = /@container pn \(min-width: 640px\) and \(max-width: 719px\) \{([\s\S]*?)\n  \}/.exec(doc('index.css'))?.[1] ?? '';
+    const khoi = doc('modules/congViec/KhoiGiaoViec.tsx');
+    assert(/\.kgv\.co-ht \{ grid-template-columns: max-content minmax\(max-content, 1fr\) auto; \}/.test(hep) && /<span className="kgv-ht">\{oHt\}\{chuChoBo\}/.test(khoi) && /\{!ht && !oHt && chuChoBo\}/.test(khoi), '"chờ duyệt Đề nghị bỏ" ở dưới nút Trạng thái, tên giữ chỗ trước ô Hạn');
     assert(/\.kgv-ht \{ padding-inline: 4px; \}/.test(hep) && /\.kgv-pt \.o-bam \{ gap: 4px; padding-right: 4px; \}/.test(hep), 'lề khối đầu panel 720');
   });
 }

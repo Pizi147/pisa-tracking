@@ -3780,9 +3780,11 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   }
   /* Cửa sổ 1280 (thân ~727) và panel hộp 720 (thân ~680): ô trạng thái hẹp lại, nhường chỗ cho tên người phụ trách. */
   @container pn (min-width: 640px) and (max-width: 749px) { .kgv-ht { padding-inline: 8px; } }
-  /* Panel hộp 720 có ô trạng thái (N185: vẫn hai hàng): cột Hạn vừa nội dung, bớt lề ô trạng thái và lề trong các nút, để tên bốn chữ đứng một dòng. */
+  /* Panel hộp 720 có ô trạng thái (N185: vẫn hai hàng): cột Hạn vừa nội dung, bớt lề ô trạng thái và lề trong các nút, để tên bốn chữ đứng một dòng. Tên giữ chỗ trước, ô Hạn dài quá thì tự xuống dòng (N628). */
   @container pn (min-width: 640px) and (max-width: 719px) {
-    .kgv.co-ht { grid-template-columns: max-content minmax(0, 1fr) max-content; }
+    .kgv.co-ht { grid-template-columns: max-content minmax(max-content, 1fr) auto; }
+    .kgv.co-ht > .kgv-theo, .kgv.co-ht > .kgv-pt .o-bam ~ * { width: 0; min-width: 100%; }   /* không góp vào bề ngang cột tên */
+    .kgv.co-ht:not(.vt-kgv) > .kgv-pt { gap: 0; }  .kgv.co-ht:not(.vt-kgv) > .kgv-pt > .kgv-gt { margin-left: 0; }   /* chữ đứng chỗ cũ, cột không tính dư 8 px */
     .kgv.co-ht > :is(.kgv-pt, .kgv-theo) { padding-left: 8px; }
     .kgv.co-ht > .kgv-han { padding-inline: 0 4px; }
     .kgv.co-ht > .kgv-ht { padding-inline: 4px; }
