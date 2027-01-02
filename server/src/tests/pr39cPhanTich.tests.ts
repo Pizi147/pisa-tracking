@@ -242,7 +242,13 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
     nhieuPa(X, 4);
     bang([hang9('listening', { classId: X }).totNhat, hang9('listening', { classId: X }).sau], [null, 4], '4 HV');
     nhieuPa(X, 1);
-    bang(hang9('listening', { classId: X }).totNhat, { ma: 'tutor', nhan: 'Kèm 1-1 với GV', hv: 5, sau: 5, tang: 5, dat: 0 }, '5 HV');
+    bang(hang9('listening', { classId: X }).totNhat, { ma: 'tutor', nhan: 'Học Tutor', hv: 5, sau: 5, tang: 5, dat: 0 }, '5 HV');
+  }));
+  check('KP-4b · Học Tutor và Kèm 1-1 với GV là hai dòng riêng, số không lẫn (N634)', () => thu(() => {
+    const X = lopFt('MB FT 39A');
+    nhieuPa(X, 2); nhieuPa(X, 1, { kind: 'kem_gv' });
+    bang(hang9('listening', { classId: X }).pa.map((x) => [x.ma, x.nhan, x.hv]).sort(), [['kem_gv', 'Kèm 1-1 với GV', 1], ['tutor', 'Học Tutor', 2]], 'loại PA');
+    bang(o9('listening', 'pa:kem_gv', 'hv', { classId: X }).rows.length, 1, 'mở dòng Kèm 1-1 với GV');
   }));
   check('KP-4 · Case không PA chỉ vào dòng "Không có PA" · chưa chọn nhóm vào dòng riêng · "Khác" gộp một dòng, mở ra thấy tên GV đặt', () => thu(() => {
     const X = lopFt('MB FT 39A');
@@ -252,7 +258,7 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
     const sau = hang9('listening', { classId: X });
     bang([truoc.khongPa, sau.khongPa], [null, { hv: 1, sau: 1, tang: 1, dat: 1 }], 'Không có PA');
     bang([sau.hv, sau.sau], [truoc.hv, truoc.sau], 'dòng kỹ năng không đổi');
-    bang(sau.pa.map((x) => [x.ma, x.nhan, x.hv]), [['tutor', 'Kèm 1-1 với GV', 1], ['other_proposal', 'Khác', 2]], 'loại PA');
+    bang(sau.pa.map((x) => [x.ma, x.nhan, x.hv]), [['tutor', 'Học Tutor', 1], ['other_proposal', 'Khác', 2]], 'loại PA');
     bang(sau.nhom.map((x) => [x.ma, x.hv]), [['student.listening.language', 1], ['chua', 2]], 'nhóm nguyên nhân');
     bang(o9('listening', 'pa:other_proposal', 'hv', { classId: X }).rows.map((r) => r.sub).sort(), ['Câu lạc bộ nói · MT2 5.0 → MT3 5.5', 'Đọc cặp đôi · MT2 5.0 → MT3 5.5'], 'tên GV đặt');
     { const x = o9('listening', '', 'hv'); bang(x.unit, 'hoc-vien', 'đầu khung ghi số HV, không ghi "mục"'); assert(x.rows.some((r) => / FT /.test(r.sub.split(' · ')[0]!)), 'danh sách nhiều lớp thì mỗi dòng ghi lớp'); }
@@ -266,7 +272,7 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
     const d = hang9('listening', { classId: X });
     bang([d.hv, d.sau, d.tang, d.dat, d.khongPa, d.totNhat, d.pa.map((x) => [x.ma, x.hv, x.sau])], [5, 0, 0, 0, null, null, [['tutor', 5, 0]]], 'bảng');
     bang(['hv', 'sau', 'tang', 'dat'].map((cot) => o9('listening', 'pa:tutor', cot, { classId: X }).n), [5, 0, 0, 0], 'số bấm ra');
-    bang([...new Set(o9('listening', '', 'hv', { classId: X }).rows.map((r) => r.sub))], ['Kèm 1-1 với GV · Chưa bắt đầu'], 'dòng');
+    bang([...new Set(o9('listening', '', 'hv', { classId: X }).rows.map((r) => r.sub))], ['Học Tutor · Chưa bắt đầu'], 'dòng');
   }));
   check('KP-5 · PA bắt đầu đúng thứ Hai `tu`, đúng Chủ nhật tuần `den` nằm trong; lệch thêm một ngày thì ngoài', () => thu(() => {
     const X = lopFt('MB FT 39A');
@@ -449,7 +455,7 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
       const x = dongHv(p, xa.sid), y = dongHv(p, gan.sid);
       /* GV từng dạy còn xem hồ sơ 30 ngày sau ngày rời (N48): HV rời ngày -25 nên GVCN còn thấy. */
       const thay = ten !== 'Head MB';
-      bang([x.roi, x.xemHoSo, x.pa.map((v: any) => [v.nhan, v.sau?.v ?? null, v.an])], [true, thay ? undefined : false, [['Kèm 1-1 với GV', thay ? 5.5 : null, thay ? undefined : true]]], `${ten}: HV ở CP`);
+      bang([x.roi, x.xemHoSo, x.pa.map((v: any) => [v.nhan, v.sau?.v ?? null, v.an])], [true, thay ? undefined : false, [['Học Tutor', thay ? 5.5 : null, thay ? undefined : true]]], `${ten}: HV ở CP`);
       bang([y.xemHoSo, y.pa[0].sau.v], [undefined, 5.5], `${ten}: HV còn ở MB`);
       bang(moi(p), moi(P.admin), `${ten}: số ở dòng`);
       if (!thay) assert(!JSON.stringify(knLop(X, p)).includes(`"luot":${xa.luot}`), `${ten}: lượt thi ở CP lọt ra`);
@@ -459,7 +465,7 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
     const kyCu = week.ensurePeriod(ngay(-70)).id, l2 = get(`SELECT id FROM assessment_attempts WHERE student_id = ? AND attempt_no = 2`, xa.sid).id;
     chay(`UPDATE assessment_attempts SET planned_period_id = ? WHERE id = ?`, kyCu, l2); chay(`UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ?`, kyCu, l2); xoaNho();
     const het = dongHv(quyen.loadPrincipal(P.coreTeacher.userId), xa.sid);
-    bang([het.xemHoSo, het.pa.map((v: any) => [v.nhan, v.sau, v.dat, v.an])], [false, [['Kèm 1-1 với GV', null, null, true]]], 'GVCN lớp cũ, quá 30 ngày');
+    bang([het.xemHoSo, het.pa.map((v: any) => [v.nhan, v.sau, v.dat, v.an])], [false, [['Học Tutor', null, null, true]]], 'GVCN lớp cũ, quá 30 ngày');
     /* Lớp đã kết thúc: HV không mang dấu "Đã rời lớp" nhưng luật điểm như vậy. */
     chay(`UPDATE classes SET status = 'finished' WHERE id = ?`, X); xoaNho();
     bang([dongHv(P.mbManager, xa.sid).roi, dongHv(P.mbManager, xa.sid).xemHoSo, dongHv(P.mbManager, xa.sid).pa[0].sau], [false, false, null], 'lớp đã kết thúc');
@@ -473,8 +479,8 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
       const [a, b] = [o9('listening', '', cot, { classId: X }, P.mbManager), o9('listening', '', cot, { classId: X })];
       bang([a.n, a.rows.length, b.n], [2, 2, 2], `${cot}: n`);
       const x = a.rows.find((r) => r.id === h.sid) as any, y = a.rows.find((r) => r.id === k.sid) as any;
-      bang([x?.href, x?.sub, x?.tangGiam], ['', 'Kèm 1-1 với GV', undefined], `${cot}: HV ở CP`);
-      bang(y?.sub, 'Kèm 1-1 với GV · MT2 5.0 → MT3 6.0', `${cot}: HV ở MB`);
+      bang([x?.href, x?.sub, x?.tangGiam], ['', 'Học Tutor', undefined], `${cot}: HV ở CP`);
+      bang(y?.sub, 'Học Tutor · MT2 5.0 → MT3 6.0', `${cot}: HV ở MB`);
       assert(!JSON.stringify(a).includes('5.5'), `${cot}: điểm ở CP lọt ra`);
     }
     bang(o9('listening', '', 'tang', { classId: X }).kieu, 'tang-giam', 'Admin vẫn khung Trước · Sau');
@@ -522,10 +528,10 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
   const fs = await import('node:fs');
   const doc = (f: string) => fs.readFileSync(new URL(`../../../../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   check('KP-W1 · Excel một sheet: dưới 5 HV có điểm sau thì ô % trống, đủ 5 thì có; mỗi loại PA một dòng, "Không có PA" cuối', () => {
-    const x = { ma: 'tutor', nhan: 'Kèm 1-1 với GV', hv: 4, sau: 3, tang: 2, dat: 1 }, y = { ma: 'self_study', nhan: 'Xếp tự học', hv: 7, sau: 6, tang: 3, dat: 0 };
+    const x = { ma: 'tutor', nhan: 'Học Tutor', hv: 4, sau: 3, tang: 2, dat: 1 }, y = { ma: 'self_study', nhan: 'Xếp tự học', hv: 7, sau: 6, tang: 3, dat: 0 };
     const aoa = bangXuatKyNangPa({ chuaGhi: 0, scopeEmpty: false, loc: null as any, hang: [{ kn: 'listening', hv: 9, sau: 8, tang: 5, dat: 1, nhom: [], pa: [y, x], khongPa: { hv: 1, sau: 0, tang: 0, dat: 0 }, totNhat: y }] });
     bang(aoa, [['Kỹ năng', 'Phương án', 'HV', 'Có MT sau', 'Tăng điểm', '%', 'Đạt kỳ vọng'], ['Listening', 'Mọi phương án', 9, 8, 5, 63, 1],
-      ['Listening', 'Xếp tự học', 7, 6, 3, 50, 0], ['Listening', 'Kèm 1-1 với GV', 4, 3, 2, '', 1], ['Listening', 'Không có PA', 1, 0, 0, '', 0]], 'Excel');
+      ['Listening', 'Xếp tự học', 7, 6, 3, 50, 0], ['Listening', 'Học Tutor', 4, 3, 2, '', 1], ['Listening', 'Không có PA', 1, 0, 0, '', 0]], 'Excel');
   });
   check('KP-W2 · web: khối mới thay "PA nào hiệu quả", ẩn với Xếp lịch, giữ #khoi-pa và viên lọc GV; bảng dùng `Bang`; không "Nên dùng"', () => {
     const tab = doc('web/src/modules/phanTich/TongHopTestSos.tsx'), khoi = doc('web/src/modules/phanTich/KyNangPhuongAn.tsx');
