@@ -4913,6 +4913,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .vt-kgv .o-bam.vt-trong { border-style: dashed; color: var(--text-dim); font-weight: 500; }
   .vt-kgv .o-bam.vt-sai { border-color: var(--danger); border-style: solid; }
   .vt-kgv .vt-ngay { width: 228px; }
+  .vt-ngay[data-tre] .field, .vt-con-han[data-tre] .field { color: rgb(var(--late-rgb)); }   /* N639: hạn đã qua giữ nguyên */
   .vt-hop-ng.vt-hop-an { opacity: 0; pointer-events: none; }
   .vt-hop-ng { width: 320px; max-width: calc(100vw - 16px); padding: 8px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); box-shadow: var(--bong-noi); }
   .vt-kgv > .vt-loi { grid-column: 1 / -1; margin: -2px 16px 6px 96px; font-size: 13px; font-weight: 600; color: var(--danger); }
