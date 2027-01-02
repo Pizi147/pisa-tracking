@@ -1,6 +1,6 @@
-# Bàn giao Đợt 95 · chặng 1 (02/01/2027)
+# Bàn giao Đợt 95 (02/01/2027)
 
-Nhánh `claude/dot-95-05bf9f`, gốc `3d6fc8a5b`. Xong việc 1–5 của `ke-hoach.md`. Chưa gộp origin/main, chưa check đầy đủ, chưa push, chưa PR. Không migrate, không đổi quyền, không thêm đường API.
+Nhánh `claude/dot-95-05bf9f`, gốc `3d6fc8a5b`. Xong việc 1–5 của `ke-hoach.md`. Đã gộp origin/main (Đợt 91, 94 và kế hoạch Đợt 96); số check và PR ở mô tả PR. Không migrate, không đổi quyền, không thêm đường API.
 
 ## Đã làm
 1. **Mô tả:** bước hệ thống khép theo việc chính (`system_theo_cha`) lại có dòng; bước người bỏ tay, bước hệ thống rút thì không (`phoiHop.ts` `moTaSosTuDong`).
@@ -29,8 +29,12 @@ Nhánh `claude/dot-95-05bf9f`, gốc `3d6fc8a5b`. Xong việc 1–5 của `ke-ho
 - GVCN Hoàn thành việc chính rồi mở lại → Mô tả vẫn có dòng GVCN.
 - Khung Case: thẻ kỹ năng "Đã xoá" mờ, các thẻ khác mở đúng.
 
-## Khi gộp (chặng 2)
-`server/src/tests/run.ts` đụng cả hai nhánh: giữ cả hai dòng khai. Loại PA đổi theo `tenLoaiPa`: chụp lại ảnh khung Case & phương án. Đợt 91b cũng sửa `NganCase.tsx`, `KhoiTuyen.tsx`, `KhoiEmBaoPh.tsx`, `index.css`, khác dòng. Chú thích `ponytail:` ở `CASE_XOA_JSON` (`sosCha.ts`): quét mục Case của Thùng rác, tới hàng nghìn mục thì thêm chỉ mục. Còn `/ponytail-review`, bảng K19, check đầy đủ.
+## Sau khi gộp main
+- `run.ts` giữ cả hai dòng khai (Đợt 94, 95); các tệp khác tự gộp, không dòng nào trùng.
+- Chụp lại ảnh khối Case & phương án, thẻ kỹ năng, Tuyến: "Học Tutor" vừa cột, nền sáng và tối đều không vỡ hàng. Tên loại PA chỉ đọc qua `tenLoaiPa`.
+- Bảy tệp kiểm dựng HV nghỉ bằng `paused` (`prAuSoQl`, `prBanGiaoDot`, `prBaoCaoPh`, `prDot62b`, `prN434`, `prTraLai`, `prTu22`) đổi sang `inactive`: đều đạt, không lộ lỗi nào.
+- `kiem.mjs` chạy lại trên mọi tệp tsx đã sửa: 18 dòng "phải sửa" = 13 dấu ⚠ có từ trước, 5 dòng viền focus báo nhầm; nhánh không thêm dấu ⚠ nào.
+- Chú thích `ponytail:` duy nhất: `CASE_XOA_JSON` (`sosCha.ts`) quét mục Case của Thùng rác, tới hàng nghìn mục thì thêm chỉ mục.
 
 ## PTA đã chốt (02/01)
 - Lý do ít nhất 3 chữ cái (theo N434); áp cho mọi lần phải XIN xoá Case, kể cả Case tự tạo còn PA theo quy chế.
@@ -39,6 +43,3 @@ Nhánh `claude/dot-95-05bf9f`, gốc `3d6fc8a5b`. Xong việc 1–5 của `ke-ho
 
 ## Sửa thêm theo PTA (02/01)
 - Tin "Dừng · SOS": HV tạm dừng nay ghi "HV tạm dừng", trước luôn ghi "Học viên vào Lưu trữ" (`xetTuXongSos` tìm `students.status = 'paused'`, app chỉ ghi `inactive`). Nhận Tạm dừng bằng `inactive`, như trang Lưu trữ và hồ sơ HV. Phép D95-5c đỏ trước; `prDot71g` đổi bộ dựng `paused` → `inactive` vì nó che lỗi này.
-
-## Thấy thêm, chưa sửa
-- Mã chạy thật không còn chỗ nào so `students.status` với `paused`. Còn 7 tệp phép kiểm dựng HV nghỉ bằng giá trị đó: `prAuSoQl`, `prBanGiaoDot`, `prBaoCaoPh`, `prDot62b`, `prN434`, `prTraLai`, `prTu22`.
