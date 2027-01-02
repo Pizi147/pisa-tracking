@@ -1364,8 +1364,8 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     /* YT-a (mockup v19, chủ SP duyệt #1482): một em một khối (KhoiEm), mỗi lần một dòng (DongLan), lịch sử tại chỗ (KhungLs), thang ở chip bậc (ThangEm). */
     /* v31 a1 (chủ SP duyệt 02/12): một HV một khối (KhoiEm), mỗi tuyến một dòng, lịch sử bảng 4 cột (BangLs31), thang ở chip bậc (ThangEm). */
     /* v42 (N246, chủ SP duyệt 16/12): nhóm theo việc — dòng Chờ quyết (DongCho) · Đang xử lý (DongDang) · Các HV khác (DongKhac). */
-    /* Đợt 40b (N494, khung v75 màn 7): bốn tầng Cần xử lý, Đang chờ, Bậc của HV, Lịch sử; dòng và cột ở `TangViPham.tsx`, chung với hồ sơ HV. */
-    assert(['TangVp', 'DongCan', 'DongDangCho', 'LichSuVp'].every((x) => s.includes(`<${x}`)) && /<BuocGon/.test(docW(`${YT}/TangViPham.tsx`)) && /function ThangEm/.test(s), 'bốn tầng');
+    /* Đợt 40b (N494, khung v75 màn 7): bốn tầng Cần xử lý, Đang chờ, Bậc của HV, Lịch sử; dòng và cột ở `TangViPham.tsx`, chung với hồ sơ HV. N641: Lịch sử chia theo từng HV (`LichSuLop`). */
+    assert(['TangVp', 'DongCan', 'DongDangCho', 'LichSuLop'].every((x) => s.includes(`<${x}`)) && /<BuocGon/.test(docW(`${YT}/TangViPham.tsx`)) && /function ThangEm/.test(s), 'bốn tầng');
     assert(!/BO_LOC_PHU|hopBoLocPhu|tuNgayTheoKhoang|byTime|type="checkbox"|Theo thời gian/.test(s), 'bộ lọc v3');
     assert(/params\.get\('mo'\)/.test(s) && /t\('Tình hình học tập'\)/.test(s), '?mo, tab con Tình hình học tập');
   });
@@ -1406,7 +1406,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   });
   check('N126 ⑤ · hồ sơ lớp tab Ý thức đồng bộ hồ sơ HV: Lịch sử xem HẾT (không "Cả lịch sử", dòng ngoài chuỗi mờ + mã lớp `lopCu`) · ㉖a cùng hàm cửa sổ · số tab = số việc của khối Ý thức trong tab', () => {
     const c = docW(`${YT}/ClassYThucCard.tsx`);
-    assert(!/'Cả lịch sử'/.test(c) && !/hopPhamVi|setPhamVi/.test(c) && /duongYThucHv\(sid\)/.test(c) && /<LichSuVp /.test(c) && /data-cu=\{x\.trongChuoi === false[\s\S]{0,140}x\.lopCu/.test(docW(`${YT}/TangViPham.tsx`)), 'hồ sơ lớp: còn phạm vi Lộ trình | Cả lịch sử / dòng cũ chưa mờ + mã lớp');
+    assert(!/'Cả lịch sử'/.test(c) && !/hopPhamVi|setPhamVi/.test(c) && /duongYThucHv\(sid\)/.test(c) && /<LichSuLop /.test(c) && /data-cu=\{x\.trongChuoi === false[\s\S]{0,140}x\.lopCu/.test(docW(`${YT}/TangViPham.tsx`)), 'hồ sơ lớp: còn phạm vi Lộ trình | Cả lịch sử / dòng cũ chưa mờ + mã lớp');
     assert(/dauCuaSoLuat3\(homNay\)/.test(c) && !/addDaysIso\(mondayOfDate\(homNay\), -7\)/.test(c), 'hồ sơ lớp: cửa sổ 2 tuần không dùng hàm chung');
     assert(/lopCu: v\.classCode/.test(fs.readFileSync(path.join(REPO3, 'server/src/yThuc/board.ts'), 'utf8')), 'board: dòng ngoài chuỗi chưa mang mã lớp');
     const pg = docW('web/src/modules/classes/ClassOverviewPage.tsx');
@@ -1427,7 +1427,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const s = docW(`${YT}/ClassYThucCard.tsx`);
     /* Đợt 42b: hết tab con; số cạnh tab lớn là việc của người xem (`42b2-5`). */
     /* Đợt 40b: mỗi vi phạm đúng một tầng do `tangCuaDong` (phép 40b-6), không còn đếm lặp. */
-    assert(/tangCuaDong\(x\) === 'can'/.test(s) && /tangCuaDong\(x\) === 'cho'/.test(s) && /tangCuaDong\(x\) === 'ls'/.test(s), 'một vi phạm một tầng');
+    assert(/tangCuaDong\(x\) === 'can'/.test(s) && /tangCuaDong\(x\) === 'cho'/.test(s) && /laDongLs\(x\)\)/.test(s) && /lsDaNap\(sid\)\.filter/.test(s), 'một vi phạm một tầng');   // N641: Lịch sử gom theo HV, lọc bằng `laDongLs` (chính là tầng 'ls')
     assert(/\{canHien\.length > 0 && \(/.test(s) && /\{lsHien\.length > 0 && </.test(s) && /\{choHien\.length > 0 && \(/.test(s), 'U5: nhóm rỗng không vẽ');
     assert(/const moDongCho = [^\n]*viecVp\(sid\)[^\n]*setViecMo\(w\)/.test(s), 'D1: dòng chờ quyết mở PanelViec của việc "Vi phạm · {HV}" khi là việc người xem');
     const tg = docW(`${YT}/TangViPham.tsx`);

@@ -80,12 +80,12 @@ export async function runPrDot71cTests(t: YThucTestKit) {
     bang(['nhan-case', 'lich-mt', 'mt-thi', 'mo-ta', 'cham', 'bao-ph-test'].map(d.nhanLoaiTq), ['Nhận Case', 'Lịch MT', 'MT sau ngày thi', 'Mô tả Case', 'chấm', 'Trao đổi với PH'], 'tên');
   });
   check('71c-10 · chuông: sửa kết quả thi thật thấy tên HV, không lặp câu; việc khác bỏ đoạn "A đã sửa hạn"; huỷ meeting một chữ "huỷ"; Case đóng vì Tạm dừng có dấu dừng và tiếng Anh', () => {
-    const cau = (n: any) => { const c = d.cauDong(d.gopTin([{ id: 1, kind: 'giao_viec', body: null, dedup_key: null, created_at: `${TODAY}T03:00:00Z`, read_at: null, danh_dau: 0, ten_hv: 'An', student_id: 5, lop: 'L1', ...n }], true)[0], TODAY, '10:00');
-      return [c.dau.map((x: any) => x.chu).join(''), c.viec, c.duoi.map((x: any) => x.chu).join(' · '), c.bieuTuong]; };
-    bang(cau({ loai: 'sua_xong', ten_boi: 'Lan', title: 'Lan đã sửa kết quả thi thật · Kết quả thi thật · An' }), ['An · Sửa kết quả thi thật', null, 'L1 · Lan', 'quay'], 'thi thật');
-    const han = cau({ loai: 'sua_xong', ten_boi: 'Lan', title: 'Lan đã sửa hạn, sửa mô tả · Báo cáo PH · An' }); bang([han[0], /Lan/.test(han[2]), /An/.test(han[2])], ['Lan đã sửa hạn, sửa mô tả', false, true], 'sửa hạn');
+    const cau = (n: any) => { const c = d.cauDong(d.dongTinChuong([{ id: 1, kind: 'giao_viec', body: null, dedup_key: null, created_at: `${TODAY}T03:00:00Z`, read_at: null, danh_dau: 0, ten_hv: 'An', student_id: 5, lop: 'L1', ...n }])[0], TODAY, '10:00');
+      return [c.dau.map((x: any) => x.chu).join(''), c.duoi.map((x: any) => x.chu).join(' · '), c.bieuTuong]; };
+    bang(cau({ loai: 'sua_xong', ten_boi: 'Lan', title: 'Lan đã sửa kết quả thi thật · Kết quả thi thật · An' }), ['Lan đã sửa kết quả thi thật của An', 'L1', 'quay'], 'thi thật');
+    const han = cau({ loai: 'sua_xong', ten_boi: 'Lan', title: 'Lan đã sửa hạn, sửa mô tả · Báo cáo PH · An' }); bang(han.slice(0, 2), ['Lan đã sửa hạn, sửa mô tả Báo cáo PH của An', 'L1'], 'sửa hạn');
     bang(cau({ loai: 'hop_huy', title: 'Huỷ meeting · An' })[0], 'Meeting với An đã huỷ', 'huỷ meeting');
-    for (const chu of ['đã đóng', 'vào Thùng rác']) bang(cau({ loai: 'khac', kind: 'case_giao', dedup_key: 'case-tam-dung:9:1', title: `Case Reading ${chu} · An · HV Tạm dừng` }), [`Case Reading ${chu}, HV tạm dừng`, 'An', 'L1', 'dung'], chu);
+    for (const chu of ['đã đóng', 'vào Thùng rác']) bang(cau({ loai: 'khac', kind: 'case_giao', dedup_key: 'case-tam-dung:9:1', title: `Case Reading ${chu} · An · HV Tạm dừng` }), [`Case Reading của An ${chu}, HV tạm dừng`, 'L1', 'dung'], chu);
   });
   check('71c-11 · chữ dưới tên theo vai đang có; chức danh riêng giữ nguyên; chưa có vai thì giữ chữ cũ', () => {
     const g = (...r: string[]) => r.map((role) => ({ role }));

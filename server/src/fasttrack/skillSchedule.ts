@@ -1201,7 +1201,7 @@ export function setSkillWeek(p: Principal, attemptId: number, skill: string, per
         WHERE attempt_id = ? AND skill IN (${o.map(() => '?').join(',')}) AND no_show_period_id IS NOT NULL`,
     ).run(attemptId, ...o);
     if (xepLai) rutDeNghiDoi(attemptId, row.skill);
-    for (const t of tuanTin) capNhatTinVang(attempt.class_id, t, false, homNay);   // B5-08: tin vắng bớt em đã xếp lại (hết em → xoá)
+    for (const t of tuanTin) capNhatTinVang(attempt.class_id, t, homNay);   // B5-08: tin vắng bớt em đã xếp lại (hết em → xoá)
     /* N38 L5: có gì được xếp lại (lần vắng, vắng / huỷ, dấu "-" cũ) — ghi lý do nhật ký và tính lại kết quả đợt. */
     const coXepLai = xepLai && (row.absence_move_count > 0 || row.sit_status === 'absent' || row.sit_status === 'cancelled' || xoaDau > 0);
     logSchedule(attemptId, {

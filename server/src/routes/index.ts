@@ -76,7 +76,7 @@ import * as profileSvc from '../students/profile.ts';
 import { hanhTrinhHocVien } from '../students/hanhTrinh.ts';
 import { suKienHocVien } from '../students/suKien.ts';
 import { baoSapGio } from '../worklist/sapGio.ts';
-import { danhDau, docHet, docNhieu, thongBaoCua, tinChuaDoc, xemChuong, type TabChuong } from '../platform/thongBao.ts';
+import { THONG_BAO_TOI_DA, danhDau, docHet, docNhieu, thongBaoCua, tinChuaDoc, trangTin, xemChuong, type TabChuong } from '../platform/thongBao.ts';
 import { cauLuiMoc, luiMocQuetSauGhi, quetConHan } from '../platform/mocHeThong.ts';
 import { datSauGhi } from '../platform/nguCanhRequest.ts';
 import { nhoDoc } from '../platform/boNhoDoc.ts';
@@ -251,7 +251,7 @@ const laViecVhCuaToi = (p: Principal, duong: string, method: string, body?: any)
   /* N226 (L-VT1): mọi vai tạo + giao việc tay gốc (N287: cho bất kì tài khoản nào) · đọc Loại việc (`listNhom` lọc theo vai). */
   if ((method === 'POST' && /^\/mgmt-tasks\/?$/.test(duong)) || (method === 'GET' && /^\/mgmt-tasks\/nhom\/?$/.test(duong))) return true;
   /* N226: người giao Dừng lặp (`/lap`) · Xoá việc mình giao (`DELETE`) — hàm dịch vụ kiểm người giao. */
-  const m = (method === 'GET' || method === 'PATCH' || method === 'DELETE' ? /^\/mgmt-tasks\/(\d+)\/?$/
+  const m = (method === 'GET' ? /^\/mgmt-tasks\/(\d+)(?:\/nhan-ban)?\/?$/ : method === 'PATCH' || method === 'DELETE' ? /^\/mgmt-tasks\/(\d+)\/?$/
     : method === 'POST' ? /^\/mgmt-tasks\/(\d+)\/(?:update|lap)\/?$/ : null)?.exec(duong);
   return !!m && (mgmtSvc.coQuyenTheoViec(p, Number(m[1])) || (method === 'GET' && mgmtSvc.toiDaXoaViec(p, Number(m[1]))));
 };
@@ -4201,10 +4201,16 @@ api.post('/tasks', requireAuth, wrap((req) => {
 
 // ============================================================ Thông báo
 
+/* Trang web mở từ trước Đợt 92 chờ một mảng; đổi dạng thì bấm chuông trắng cả trang. Gỡ đường này ở đợt sau, khi mọi trang cũ đã tải lại. */
 api.get('/notifications', requireAuth, wrap((req) => {
   const p = principalOf(req);
-  /* CHUONG-V2 (XM-3): không còn thông báo tự động — việc của chuông đọc từ `/my-work` (web), ở đây chỉ tin một chiều. N235: `?tab=` Tất cả · Đang theo dõi · Đã đánh dấu. */
-  return thongBaoCua(p.userId, (qStr(req, 'tab') ?? 'tat-ca') as TabChuong, p);
+  return thongBaoCua(p.userId, (qStr(req, 'tab') ?? 'tat-ca') as TabChuong, p, THONG_BAO_TOI_DA);
+}));
+/* CHUONG-V2 (XM-3): không còn thông báo tự động — việc của chuông đọc từ `/my-work` (web), ở đây chỉ tin một chiều. N235: `?tab=` Tất cả · Đang theo dõi · Đã đánh dấu.
+   N638: `?truoc=` mốc tin cuối đang thấy → 7 ngày kế. */
+api.get('/notifications/trang', requireAuth, wrap((req) => {
+  const p = principalOf(req);
+  return trangTin(p, (qStr(req, 'tab') ?? 'tat-ca') as TabChuong, qStr(req, 'truoc'), p.gocNhin && p.gocNhin !== vaiGocCua(p.vaiGoc ?? p.roleKeys) ? navOf(p) : null);
 }));
 /** N235: mở chuông — số "(n)" về 0 (một câu ghi `users.chuong_xem_luc`, chỉ của người gọi). */
 api.post('/notifications/xem-chuong', requireAuth, wrap((req) => { xemChuong(principalOf(req).userId, nowIso()); return { ok: true }; }));
@@ -4218,9 +4224,9 @@ api.post('/notifications/sap-gio', requireAuth, wrap((req) => {
 }));
 /** PR-VAI-a (Q18): "Đọc hết" — một câu UPDATE, chỉ thông báo của chính người gọi; không xoá dòng. */
 api.post('/notifications/doc-het', requireAuth, wrap((req) => ({ daDoc: docHet(principalOf(req).userId, demoToday()) })));
-/** DON-LUONG A6: đánh dấu đã đọc nhiều dòng một lệnh — ≤ 200 id nguyên dương, chỉ dòng của người gọi. */
+/** DON-LUONG A6: đánh dấu đã đọc nhiều dòng một lệnh — ≤ 2000 id nguyên dương, chỉ dòng của người gọi. */
 api.post('/notifications/doc-nhieu', requireAuth, wrap((req) => ({ daDoc: docNhieu(principalOf(req).userId, req.body?.ids, demoToday()) })));
-/** GD-19: Hoàn tác "Đã xem hết" — bỏ đọc đúng các dòng vừa đánh dấu (≤ 200, chỉ của người gọi). */
+/** GD-19: Hoàn tác "Đã xem hết" — bỏ đọc đúng các dòng vừa đánh dấu (≤ 2000, chỉ của người gọi). */
 api.post('/notifications/bo-doc', requireAuth, wrap((req) => ({ boDoc: docNhieu(principalOf(req).userId, req.body?.ids, null) })));
 
 api.post('/notifications/:id/read', requireAuth, wrap((req) => {
@@ -4275,6 +4281,8 @@ api.post('/mgmt-tasks/:id/lap', requireAuth, wrap((req) => mgmtSvc.dungLap(princ
 
 api.get('/mgmt-tasks/:id', requireAuth, wrap((req) =>
   mgmtSvc.mgmtTaskDetail(principalOf(req), pInt(req, 'id'))));
+/* N639: bản nháp Nhân bản (chỉ đọc) — giao lại bằng `POST /mgmt-tasks`. */
+api.get('/mgmt-tasks/:id/nhan-ban', requireAuth, wrap((req) => mgmtSvc.nhanBanMgmt(principalOf(req), pInt(req, 'id'))));
 
 api.post('/mgmt-tasks', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

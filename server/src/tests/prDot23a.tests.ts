@@ -268,45 +268,44 @@ export async function runPrDot23aTests(t: any) {
 
   // ================================================================ Việc 2 · đọc, đếm, gộp
   const tb: any = await import('../platform/thongBao.ts');
-  const { ngayTheoGioVN } = await import('../../../shared/domain/display.ts');
+  const { dongTinChuong } = await import('../../../shared/domain/cauTin.ts');
   const dem = (u: number) => { xoaNho(); return tb.tinChuaDoc(u) as { n: number; moi: number; them: number; ds: any[] }; };
   const docHetCua = (u: number) => tb.docHet(u, TODAY);
   const chuong = (u: number, tab?: string) => { xoaNho(); return tb.thongBaoCua(u, tab) as any[]; };
   const sach = (u: number) => { sua('DELETE FROM notifications WHERE user_id = ?', u); sua('UPDATE users SET chuong_xem_luc = NULL WHERE id = ?', u); };
-  /** Khoá dòng như web gộp. */
-  const khoaDong = (x: any) => (x.gop ? `${x.gop}|${ngayTheoGioVN(x.created_at)}` : `#${x.id}`);
-  const soDong = (ds: any[]) => new Set(ds.map(khoaDong)).size;
+  /** Số dòng web vẽ từ `/notifications` (Đợt 92: mỗi tin một dòng). */
+  const soDong = (ds: any[]) => dongTinChuong(ds).length;
 
-  check('20 HV Trao đổi với PH trong ngày (3 người làm): 20 tin, chuông tăng 1; Hoàn tác 5 còn 15 tin, hoàn tác hết thì số về như trước', thu(() => {
+  check('20 HV Trao đổi với PH trong ngày (3 người làm): 20 tin, chuông tăng 20 (Đợt 92: mỗi tin một dòng); Hoàn tác 5 còn 15 tin, hoàn tác hết thì số về như trước', thu(() => {
     const u = P.admin.userId, truoc = dem(u);
     const nguoi = [A, B, QL], gui = (i: number) => bam(nguoi[i % 3], () => notify({ nhom: 'biet', userId: u, kind: 'giao_viec', title: `Có kết quả · Trao đổi với PH · HV ${i}`, dedupKey: `gv:bao_ph:${991000 + i}:ket_qua:1` }));
     for (let i = 0; i < 20; i++) gui(i);
     const tin = () => chuong(u).filter((x) => /^gv:bao_ph:991/.test(x.dedup_key));
-    assert(tin().length === 20 && soDong(tin()) === 1 && new Set(tin().map((x) => x.boi)).size === 3, `${tin().length} tin, ${soDong(tin())} dòng`);
-    assert(dem(u).moi === truoc.moi + 1 && dem(u).n === truoc.n + 1, `moi ${truoc.moi} → ${dem(u).moi}`);
+    assert(tin().length === 20 && soDong(tin()) === 20 && new Set(tin().map((x) => x.boi)).size === 3, `${tin().length} tin, ${soDong(tin())} dòng`);
+    assert(dem(u).moi === truoc.moi + 20 && dem(u).n === truoc.n + 20, `moi ${truoc.moi} → ${dem(u).moi}`);
     sua(`DELETE FROM notifications WHERE user_id = ? AND id IN (SELECT id FROM notifications WHERE dedup_key GLOB 'gv:bao_ph:991*' ORDER BY id LIMIT 5)`, u);
-    assert(tin().length === 15 && dem(u).moi === truoc.moi + 1, `${tin().length} tin, moi ${dem(u).moi}`);
+    assert(tin().length === 15 && dem(u).moi === truoc.moi + 15, `${tin().length} tin, moi ${dem(u).moi}`);
     sua(`DELETE FROM notifications WHERE user_id = ? AND dedup_key GLOB 'gv:bao_ph:991*'`, u);
     assert(dem(u).moi === truoc.moi && dem(u).n === truoc.n, `hoàn tác hết: ${J(dem(u).moi)}`);
   }));
 
-  check('tin 23:50 và 00:10 giờ Việt Nam cùng loại: hai dòng; cùng ngày Việt Nam mà khác ngày UTC: một dòng', thu(() => {
+  check('ba tin cùng loại, hai ngày Việt Nam: ba dòng, số chuông 3', thu(() => {
     const u = A.userId; sach(u);
     const gui = (i: number, luc: string) => { bam(QL, () => notify(taoTin({ userId: u, dedupKey: `gv:van_hanh:99200${i}:xong:1` }))); sua('UPDATE notifications SET created_at = ? WHERE user_id = ? AND dedup_key = ?', luc, u, `gv:van_hanh:99200${i}:xong:1`); };
     gui(1, '2026-12-20T16:50:00.000Z'); gui(2, '2026-12-20T17:10:00.000Z');
     assert(dem(u).n === 2 && dem(u).moi === 2, J(dem(u)));
     gui(3, '2026-12-21T01:00:00.000Z');
-    assert(dem(u).n === 2 && soDong(chuong(u)) === 2, `n ${dem(u).n}`);
+    assert(dem(u).n === 3 && dem(u).moi === 3 && soDong(chuong(u)) === 3, `n ${dem(u).n}`);
   }));
 
   check('năm tin để biết tới sau một việc mới: hộp góc màn vẫn có việc mới, không có tin để biết; 8 tin đầu, `them` là phần còn lại', thu(() => {
     const u = A.userId; sach(u);
     bam(QL, () => { notify(taoTin({ nhom: 'viec', userId: u, title: 'Việc mới · X', dedupKey: 'vh:lap:993000' })); for (let i = 1; i <= 5; i++) notify(taoTin({ userId: u, dedupKey: `gv:van_hanh:99300${i}:xong:1` })); });
     let r = dem(u);
-    assert(r.ds.length === 1 && r.ds[0].loai === 'viec_moi' && r.ds[0].ten_boi === QL.fullName && r.them === 0 && r.n === 2, J(r));
+    assert(r.ds.length === 1 && r.ds[0].loai === 'viec_moi' && r.ds[0].ten_boi === QL.fullName && r.them === 0 && r.n === 6, J(r));
     bam(QL, () => { for (let i = 1; i <= 10; i++) notify(taoTin({ nhom: 'viec', userId: u, title: `Việc ${i}`, dedupKey: `vh:lap:99310${i}` })); });
     r = dem(u);
-    assert(tb.TIN_MOI_TOI_DA === 8 && r.ds.length === 8 && r.ds[0].title === 'Việc 10' && r.them === 3 && r.n === 12, `${r.ds.length} · thêm ${r.them} · n ${r.n}`);
+    assert(tb.TIN_MOI_TOI_DA === 8 && r.ds.length === 8 && r.ds[0].title === 'Việc 10' && r.them === 3 && r.n === 16, `${r.ds.length} · thêm ${r.them} · n ${r.n}`);
     assert(!('tong_chua_doc' in r.ds[0]) && r.ds.every((x) => !Object.keys(x).some((k) => /^(tong_|so_)/.test(k))), Object.keys(r.ds[0]).join());
     sach(u);
     bam(QL, () => notify(taoTin({ userId: u })));
@@ -316,7 +315,7 @@ export async function runPrDot23aTests(t: any) {
     assert(J(dem(u)) === J({ n: 0, moi: 0, them: 0, ds: [] }), `không có tin: ${J(dem(u))}`);
   }));
 
-  check('số trên chuông = số dòng gộp có tin sau lần mở trước, tính lại từ /notifications (GV, GVCN, TVV, Head, Admin)', thu(() => {
+  check('số trên chuông = số dòng có tin sau lần mở trước, tính lại từ /notifications (GV, GVCN, TVV, Head, Admin)', thu(() => {
     for (const [ten, u] of [['GV', B.userId], ['GVCN', A.userId], ['TVV', TVV()[0]], ['Head', QL.userId], ['Admin', P.admin.userId]] as [string, number][]) {
       const giua = mot(`SELECT created_at c FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 1 OFFSET 3`, u)?.c ?? null;
       sua('UPDATE users SET chuong_xem_luc = ? WHERE id = ?', giua, u);
@@ -341,11 +340,11 @@ export async function runPrDot23aTests(t: any) {
     assert(doc().hv === null && doc().ten_boi === null, J(doc()));
   }));
 
-  check('250 tin chưa đọc: trả 200 dòng, số đếm đúng theo toàn bộ; tab Đang theo dõi cũng 200', thu(() => {
+  check('250 tin chưa đọc: N638 xem được đủ 250 ở cả tab Đang theo dõi, số đếm đúng theo toàn bộ', thu(() => {
     const u = A.userId; sach(u);
     bam(QL, () => notifyLo(Array.from({ length: 250 }, (_, i) => taoTin({ userId: u, nhom: 'viec', duong: '/cong-viec?theo-doi=van_hanh:1', dedupKey: `vh:lap:${995000 + i}` }))));
     const r = dem(u);
-    assert(tb.THONG_BAO_TOI_DA === 200 && chuong(u).length === 200 && chuong(u, 'theo-doi').length === 200, `${chuong(u).length} / ${chuong(u, 'theo-doi').length}`);
+    assert(chuong(u).length === 250 && chuong(u, 'theo-doi').length === 250, `${chuong(u).length} / ${chuong(u, 'theo-doi').length}`);
     assert(r.n === 250 && r.moi === 250 && r.ds.length === 8 && r.them === 242, `n ${r.n} · thêm ${r.them}`);
   }));
 
@@ -526,12 +525,12 @@ export async function runPrDot23aTests(t: any) {
     assert(J(soSap(g, FT2)) === '[3]' && J(soSap(k, FT2)) === '[3]', `một tin mỗi người: ${soSap(g, FT2)} / ${soSap(k, FT2)}`);
   }));
 
-  check('đã đọc tin "không chuyển tới nữa" rồi HV lại được xếp về lớp đó: tin ấy gỡ, "Sắp nhận" thành chưa đọc để người nhận biết', thu(() => {
+  check('đã đọc tin "không chuyển tới nữa" rồi HV lại được xếp về lớp đó: tin ấy gỡ, "Sắp nhận" của lần này là tin mới chưa đọc, tin cũ vẫn đã đọc', thu(() => {
     const [g] = dungLop(FT2), ds = [emMoi(), emMoi()];
     ra(ds, FT2); doc(g, 'sap_nhan:');
     bam(QL, () => lenh.huyLenh(QL, lenhCua(ds[0]))); doc(g, 'khong-toi:');
     ra([ds[0]], FT2);
-    assert(!kt(g).length && J(soSap(g, FT2)) === '[2]' && !sap(g, FT2)[0].read_at, J([kt(g), sap(g, FT2)]));
+    assert(!kt(g).length && J(soSap(g, FT2)) === '[1,1]' && J(sap(g, FT2).map((n) => [n.hv, !!n.read_at])) === J([[J([ds[1]]), true], [J([ds[0]]), false]]), J([kt(g), sap(g, FT2)]));
   }));
 
   check('tin "Sắp nhận" gửi trước Đợt 23 (không ghi HV): đọc tin của lượt cũ không tính là đã đọc về HV hôm nay; tin gửi từ ngày ra quyết định thì tính', thu(() => {

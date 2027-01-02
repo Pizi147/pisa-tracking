@@ -51,13 +51,13 @@ export async function runPrN235Tests(t: any) {
     assert(loi !== '', '`co` không phải true / false → lỗi 400');
   });
 
-  check('N235-3 danhDauKhongBiDon · tin đánh dấu cũ ngoài 50 dòng vẫn ở tab Đã đánh dấu; "Đã xem hết" không bỏ đánh dấu', () => {
+  check('N235-3 danhDauKhongBiDon · tin đánh dấu cũ sau hơn 200 tin mới vẫn ở tab Đã đánh dấu và ở cuối Tất cả (N638); "Đã xem hết" không bỏ đánh dấu', () => {
     sach(a);
     const cu = tin(a, { luc: '2020-01-01T00:00:00.000Z' });
     tb.danhDau(a, cu, true);
     for (let i = 0; i < tb.THONG_BAO_TOI_DA + 5; i++) tin(a);
     const tatCa = tb.thongBaoCua(a, 'tat-ca').map((r: any) => r.id);
-    assert(!tatCa.includes(cu), 'Tất cả: tin cũ bị cắt khỏi 50 dòng (như nay)');
+    assert(tatCa.at(-1) === cu, 'Tất cả: tin cũ ở cuối, không bị cắt');
     assert(tb.thongBaoCua(a, 'danh-dau').map((r: any) => r.id).includes(cu), 'Đã đánh dấu: vẫn còn');
     tb.docHet(a, '2026-12-16');
     tb.docNhieu(a, [cu], '2026-12-16');

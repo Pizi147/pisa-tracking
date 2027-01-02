@@ -302,7 +302,7 @@ export async function runPrDot25bTests(t: { check: any; checkAsync: any; assert:
   }));
 
   console.log('\nĐỢT 25b — b14 Q8: bấm từng HV cùng lớp, còn một tin');
-  check('D25b-14h · chuyển ba HV cùng lớp bấm từng HV: GVCN và BPXL mỗi người một tin "· 3 HV" mở đúng việc; đọc rồi thì HV sau là tin mới; huỷ một HV bớt dòng; lớp khác tin riêng', () => thu(() => {
+  check('D25b-14h · chuyển ba HV cùng lớp bấm từng HV: mỗi lần một tin, mở đúng việc (N629); đọc tin trước không đổi tin sau; huỷ một HV gỡ tin của HV đó; lớp khác tin riêng', () => thu(() => {
     const x = dung(), y = dung('MB D25B-Y'), z = dung('MB D25B-Z'), hv = [x.hv, hvMoi(x.X), hvMoi(x.X), hvMoi(x.X)], t = addDays(T2, 7);
     const tin = (dau: string) => all(`SELECT user_id AS u, title, duong, read_at AS doc, body FROM notifications WHERE dedup_key LIKE ? OR (dedup_key LIKE 'cl-luot:%' AND body LIKE ?) ORDER BY id`, `${dau}:%`, `%"${dau}:%`);
     const gvcn = () => tin('cl-bg').filter((r) => r.u === x.A).map((r) => r.title);
@@ -310,29 +310,29 @@ export async function runPrDot25bTests(t: { check: any; checkAsync: any; assert:
     const bpxl = [...new Set(tin('cl-nt').map((r) => r.u as number))];
     assert(bpxl.length > 0, 'tiền đề: BPXL có tin');
     chuyen(hv[1], x.X, y.X, t); chuyen(hv[2], x.X, z.X, t);
-    bang(gvcn(), ['Bàn giao · Chuyển lớp · 3 HV'], 'GVCN một tin');
-    bang(tin('cl-bg').filter((r) => r.u === x.A).map((r) => [r.duong, r.doc, JSON.parse(r.body).ds.map((d: any) => d.sid)]), [[`/cong-viec?viec=ban_giao:${x.X}`, null, hv.slice(0, 3)]], 'mở đúng việc, đủ ba HV');
+    const ten = (s: number) => `Việc mới · Bàn giao · Chuyển lớp · ${get('SELECT full_name AS t FROM students WHERE id = ?', s).t}`;
+    bang(gvcn(), hv.slice(0, 3).map(ten), 'GVCN mỗi lần một tin');
+    bang(tin('cl-bg').filter((r) => r.u === x.A).map((r) => [r.duong, r.doc]), Array(3).fill([`/cong-viec?viec=ban_giao:${x.X}`, null]), 'mở đúng việc');
     for (const u of bpxl) {
-      const cua = tin('cl-nt').filter((r) => r.u === u), viec = new Set(all('SELECT d.viec_id AS v FROM viec_nhan_tin_dong d JOIN lenh_chuyen_lop l ON l.id = d.lenh_id WHERE l.lop_nguon_id = ?', x.X).map((r) => r.v));
-      assert(cua.length === viec.size && cua.reduce((n, r) => n + (r.body.startsWith('{') ? JSON.parse(r.body).ds.length : 1), 0) === 3, `BPXL ${u}: ${JSON.stringify(cua)}`);
+      const cua = tin('cl-nt').filter((r) => r.u === u);
+      assert(cua.length === 3, `BPXL ${u}: ${JSON.stringify(cua)}`);
     }
     xoaNho(); lenh.huyLenh(QL, l1);
-    bang(gvcn(), ['Bàn giao · Chuyển lớp · 2 HV'], 'huỷ một HV');
+    bang(gvcn(), hv.slice(1, 3).map(ten), 'huỷ một HV');
     chuyen(z.hv, z.X, y.X, t);
     bang(tin('cl-bg').filter((r) => r.u === z.A).length, 1, 'lớp khác: tin riêng của GVCN lớp đó');
     chay('UPDATE notifications SET read_at = ? WHERE user_id = ?', NOW, x.A);
     chuyen(hv[3], x.X, y.X, t);
-    const sau = gvcn();
-    assert(sau.length === 2 && sau[0] === 'Bàn giao · Chuyển lớp · 2 HV' && !/HV$/.test(sau[1]), `đọc rồi: ${JSON.stringify(sau)}`);
+    bang(tin('cl-bg').filter((r) => r.u === x.A).map((r) => [r.title, !r.doc]), [[ten(hv[1]), false], [ten(hv[2]), false], [ten(hv[3]), true]], 'đọc rồi');
   }));
-  check('D25b-14i · hai HV chuyển Ngay hôm nay, tin đã gộp: Hoàn tác HV trước vẫn được, tin còn HV sau; Hoàn tác nốt thì hết tin', () => thu(() => {
+  check('D25b-14i · hai HV chuyển Ngay hôm nay: Hoàn tác HV trước thì gỡ tin của HV đó, tin HV sau còn; Hoàn tác nốt thì hết tin', () => thu(() => {
     const x = dung(), y = dung('MB D25B-Y'), hai = [x.hv, hvMoi(x.X)]; xoaNho();
     const ngay = (sid: number) => { xoaNho(); return htcn.chuyenNgayCoHoanTac(QL, sid, [x.X, y.X], () => lenh.raLenh(QL, { lopNguonId: x.X, boiCanh: 'giua-khoa', tuanChung: TODAY, dongs: [lenh.dongTuBody({ studentId: sid, huong: 'chuyen_lop', toClassId: y.X, tuan: TODAY, lyDo: 'Q8' })] }), (r: any) => r.daChuyen.includes(sid)).dao as number; };
     const tin = () => all(`SELECT title FROM notifications WHERE user_id = ? AND (dedup_key LIKE 'cl-bg:%' OR (dedup_key LIKE 'cl-luot:%' AND body LIKE '%"cl-bg:%')) ORDER BY id`, x.A).map((r) => r.title);
-    const [d1, d2] = [ngay(hai[0]), ngay(hai[1])], ten = get('SELECT full_name AS t FROM students WHERE id = ?', hai[1]).t;
-    bang(tin(), ['Bàn giao · Chuyển lớp · 2 HV'], 'gộp');
+    const [d1, d2] = [ngay(hai[0]), ngay(hai[1])], ten = (s: number) => `Việc mới · Bàn giao · Chuyển lớp · ${get('SELECT full_name AS t FROM students WHERE id = ?', s).t}`;
+    bang(tin(), hai.map(ten), 'hai tin');
     xoaNho(); htcn.hoanTacChuyenNgay(QL, hai[0], d1);
-    bang([tin(), get(`SELECT class_id AS c FROM enrollments WHERE student_id = ? AND status = 'active'`, hai[0]).c], [[`Bàn giao · Chuyển lớp · ${ten}`], x.X], 'Hoàn tác HV trước');
+    bang([tin(), get(`SELECT class_id AS c FROM enrollments WHERE student_id = ? AND status = 'active'`, hai[0]).c], [[ten(hai[1])], x.X], 'Hoàn tác HV trước');
     xoaNho(); htcn.hoanTacChuyenNgay(QL, hai[1], d2);
     bang(tin(), [], 'Hoàn tác nốt');
   }));

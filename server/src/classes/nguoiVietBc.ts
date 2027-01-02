@@ -10,7 +10,7 @@ import { addDaysIso, nguoiVietO, nhanDotBc, tinRutViec, type DotBc, type NguoiVi
 import { demoToday } from '../demoConfig.ts';
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import type { Principal } from '../permissions.ts';
-import { notify, writeAudit } from '../platform/audit.ts';
+import { cotLoai, notify, writeAudit, type TinCoLoai } from '../platform/audit.ts';
 import { doiDuoc } from '../worklist/ghiDe.ts';
 import { CON_LAM, conLam } from '../worklist/hieuLuc.ts';
 import { ghiNhanKhoa } from '../worklist/theoDoiViec.ts';
@@ -151,41 +151,54 @@ function chuyenKhoa(p: Principal, { c, d }: BoiCanh, nvTruoc: NguoiVietDot, truo
 }
 
 /**
- * Mục 9 (N463): mỗi (người, lớp, đợt) MỘT tin chưa đọc. Tin còn chưa đọc → so với ô người đó giữ TRƯỚC tin đó (`before.giu` ở nhật ký của lượt sinh tin): còn khác thì sửa
- * chữ tin ấy, hết khác thì gỡ. Đã đọc → tin mới; Hoàn tác thì dùng câu `tinRutViec`. Người bấm không nhận tin (tin chưa đọc của họ vẫn được sửa / gỡ cho đúng).
- * Đợt 61 (ý 55): người đã thôi từ lượt trước → chỉ sửa tên người viết và đường mở trong tin "Việc chuyển sang …" của họ (kể cả đã đọc, vẫn là đã đọc), không tin mới, không đưa lên đầu, không đẩy ra máy.
+ * Mục 9 (N463), Đợt 92 (N629): mỗi LẦN đổi một tin cho mỗi người (khoá = lượt), kể đúng ô của lần đó. Ô của tin còn đúng hay không tính từ ảnh `before.giu` của các lượt sau nó:
+ * tin chưa đọc mà người đó lại thôi (hoặc nhận lại) ô đã báo → bớt đúng ô đó, hết ô thì gỡ, và ô đó không báo thêm; tin của lần khác, tin đã đọc giữ nguyên.
+ * Hoàn tác thì tin mới dùng câu `tinRutViec`. Người bấm không nhận tin.
+ * Đợt 61 (ý 55): tin "Việc chuyển sang …" (kể cả đã đọc) luôn ghi tên người đang viết và mở việc của họ: sửa chữ, không bật lại.
  */
 function guiTin(p: Principal, b: BoiCanh, nvTruoc: NguoiVietDot, nvSau: NguoiVietDot, em: ReturnType<typeof emCuaDot>, truoc: Giu, sau: Giu, dinh: readonly number[], luot: number, hoan: boolean): void {
   const { c, d, homNay } = b, dau = khoaTin(c.id, d.ma);
-  const tinCu = db().prepare(`SELECT user_id AS uid, dedup_key AS khoa, read_at IS NULL AS chua, title LIKE 'Việc chuyển sang %' AS sang FROM notifications WHERE dedup_key GLOB ?1 AND user_id IN (SELECT CAST(j.key AS INTEGER) FROM audit_logs a, json_each(a.before_json, '$.giu') j
-      WHERE a.entity_type = 'class' AND a.entity_id = ?2 AND a.action IN (?3, ?4) AND json_extract(a.before_json, '$.dot') = ?5) ORDER BY id`)
-    .all(`${dau}*`, c.id, LUOT, LUOT_HOAN, d.ma) as { uid: number; khoa: string; chua: number; sang: number }[];
-  const ngoai = [...new Map(tinCu.filter((r) => !dinh.includes(r.uid)).map((r) => [r.uid, r])).values()].filter((r) => r.chua || r.sang);   // tin cuối của người ngoài lượt này, kể cả đã đọc
-  const chua = new Map([...tinCu.filter((r) => r.chua && dinh.includes(r.uid)), ...ngoai].map((r) => [r.uid, r.khoa]));
-  for (const uid of new Set([...dinh, ...chua.keys()])) {
-    const cu = chua.get(uid);
-    const goc = cu ? (db().prepare(`SELECT json_extract(before_json, '$.giu."' || ?2 || '"') AS giu FROM audit_logs WHERE id = ?1`).get(Number(cu.slice(dau.length)), String(uid)) as { giu: string | null } | undefined)?.giu : null;
-    const nen = cu ? new Map<string, number[]>(Object.entries(JSON.parse(goc ?? '{}'))) : truoc.get(uid) ?? TRONG;
-    const nay = sau.get(uid) ?? TRONG, them = tru(nay, nen), bot = tru(nen, nay);
-    if (cu && !them.size && !bot.size) { db().prepare('DELETE FROM notifications WHERE user_id = ? AND dedup_key = ?').run(uid, cu); continue; }
-    if (uid === p.userId && !(cu && them.size)) {
-      if (cu) db().prepare('DELETE FROM notifications WHERE user_id = ? AND dedup_key = ?').run(uid, cu);
-      continue;
-    }
-    const duoi = ` · ${nhanDotBc(d, homNay)} · ${c.code}`;
-    const viec = (o: typeof them, nv: NguoiVietDot) => `Báo cáo PH ${tenO(b, nv, em, o)}${duoi}`;
-    /* Người đang giữ các ô vừa thôi (tính trên người viết hiện nay — cả ô thôi từ lượt trước mà tin chưa đọc). */
-    const sang = [...new Map([...bot].flatMap(([ph, ds]) => ds.flatMap((hv) => nvSau.nguoi(ph, hv))).map((x) => [x.id, x.ten])).entries()];
+  const tinCu = db().prepare(`SELECT id, user_id AS uid, CAST(substr(dedup_key, ?2) AS INTEGER) AS luot, title, body, duong, read_at IS NULL AS chua FROM notifications WHERE dedup_key GLOB ?1 AND (read_at IS NULL OR title LIKE 'Việc chuyển sang %') ORDER BY id`)
+    .all(`${dau}*`, dau.length + 1) as { id: number; uid: number; luot: number; title: string; body: string | null; duong: string | null; chua: number }[];
+  const anh = new Map<number, { id: number; o: Map<string, number[]> }[]>();
+  if (tinCu.length) for (const r of db().prepare(`SELECT a.id, CAST(j.key AS INTEGER) AS uid, j.value AS giu FROM audit_logs a, json_each(a.before_json, '$.giu') j
+      WHERE a.entity_type = 'class' AND a.entity_id = ? AND a.action IN (?, ?) AND a.id >= ? AND json_extract(a.before_json, '$.dot') = ? ORDER BY a.id`)
+    .all(c.id, LUOT, LUOT_HOAN, Math.min(...tinCu.map((t) => t.luot)), d.ma) as { id: number; uid: number; giu: string }[]) (anh.get(r.uid) ?? anh.set(r.uid, []).get(r.uid)!).push({ id: r.id, o: new Map(Object.entries(JSON.parse(r.giu))) });
+
+  const duoi = ` · ${nhanDotBc(d, homNay)} · ${c.code}`;
+  const viec = (o: ReadonlyMap<string, readonly number[]>, nv: NguoiVietDot) => `Báo cáo PH ${tenO(b, nv, em, o)}${duoi}`;
+  const tin = (uid: number, khoa: number, them: ReadonlyMap<string, readonly number[]>, bot: ReadonlyMap<string, readonly number[]>, rut: boolean): Parameters<typeof notify>[0] => {
+    /* Người đang giữ các ô vừa thôi, tính trên người viết hiện nay. */
+    const sang = [...new Map([...bot].flatMap(([ph, ds]) => ds.flatMap((hv) => nvSau.nguoi(ph, hv))).map((x) => [x.id, x.ten])).entries()], co = them.size > 0;
     const mat = `Việc chuyển sang ${sang.map(([, ten]) => ten).join(', ') || 'người theo luật'}: ${viec(bot, nvTruoc)}`;
-    const khoa = cu ?? `${dau}${luot}`, co = them.size > 0;
-    const tin: Parameters<typeof notify>[0] = {
-      userId: uid, kind: 'giao_viec', nhom: co ? 'viec' : 'biet', tay: co && !(hoan && !cu),
-      title: hoan && !cu ? (co ? tinRutViec.veLai(viec(them, nvSau)) : tinRutViec.hoanTac(viec(bot, nvTruoc))) : co ? `Việc mới · ${viec(them, nvSau)}` : mat,
-      body: co && bot.size ? mat : null, entityType: 'class', entityId: c.id, dedupKey: khoa, han: co ? d.han : null,
-      duong: co ? `/cong-viec?viec=${encodeURIComponent(khoaViec(uid, c.id, d.ma))}` : sang.length ? `/cong-viec?viec=${encodeURIComponent(khoaViec(sang[0][0], c.id, d.ma))}` : '/cong-viec',
+    return {
+      userId: uid, kind: 'giao_viec', nhom: co ? 'viec' : 'biet', tay: co && !rut,
+      title: rut ? (co ? tinRutViec.veLai(viec(them, nvSau)) : tinRutViec.hoanTac(viec(bot, nvTruoc))) : co ? `Việc mới · ${viec(them, nvSau)}` : mat,
+      body: co && bot.size ? mat : null, entityType: 'class', entityId: c.id, dedupKey: `${dau}${khoa}`, han: co ? d.han : null,
+      duong: co || sang.length ? `/cong-viec?viec=${encodeURIComponent(khoaViec(co ? uid : sang[0][0], c.id, d.ma))}` : '/cong-viec',
     };
-    if (dinh.includes(uid)) notify(tin);
-    else db().prepare('UPDATE notifications SET title = ?, body = ?, duong = ? WHERE user_id = ? AND dedup_key = ?').run(tin.title, tin.body ?? null, tin.duong ?? null, uid, khoa);
+  };
+  const giao = (a: ReadonlyMap<string, readonly number[]>, x: ReadonlyMap<string, readonly number[]>) => tru(a, tru(a, x));
+  /** Ô đã có ở tin chưa đọc mà lần này đảo lại: không báo thêm. */
+  const daBao = new Map<number, ReadonlyMap<string, readonly number[]>[]>();
+  const sua = db().prepare('UPDATE notifications SET title = ?, body = ?, duong = ?, han = ?, loai = ?, cua_ban = ? WHERE id = ?'), go = db().prepare('DELETE FROM notifications WHERE id = ?');
+  for (const t of tinCu) {
+    const ds = anh.get(t.uid) ?? [], i = ds.findIndex((x) => x.id === t.luot), cuoi = sau.get(t.uid) ?? TRONG;
+    if (i < 0) continue;
+    /* `ds` có cả ảnh của lượt này (trước khi đổi) nếu người đó đổi ô. */
+    const nen = ds[i].o, buoc = [...ds.slice(i + 1).map((x) => x.o), cuoi];
+    const themCu = (dinh.includes(t.uid) ? buoc.slice(0, -1) : buoc).reduce(giao, tru(buoc[0], nen)), botCu = (dinh.includes(t.uid) ? buoc.slice(0, -1) : buoc).reduce(tru, tru(nen, buoc[0]));
+    const them = giao(themCu, cuoi), bot = tru(botCu, cuoi), doi = tru(themCu, them).size > 0 || tru(botCu, bot).size > 0;
+    if (t.chua && doi) daBao.set(t.uid, [...(daBao.get(t.uid) ?? []), themCu, botCu]);
+    if (t.chua && doi && !them.size && !bot.size) { go.run(t.id); continue; }
+    if (doi ? !t.chua : !(bot.size && t.title.startsWith('Việc chuyển sang '))) continue;
+    const n = tin(t.uid, t.luot, them, bot, false);
+    if (n.title !== t.title || (n.body ?? null) !== t.body || n.duong !== t.duong) { const [, loai, cuaBan] = cotLoai(n as TinCoLoai); sua.run(n.title, n.body ?? null, n.duong ?? null, n.han ?? null, loai, cuaBan, t.id); }
+  }
+  for (const uid of dinh) {
+    if (uid === p.userId) continue;
+    const [x, y] = [truoc.get(uid) ?? TRONG, sau.get(uid) ?? TRONG], da = daBao.get(uid) ?? [], them = da.reduce(tru, tru(y, x)), bot = da.reduce(tru, tru(x, y));
+    if (them.size || bot.size) notify(tin(uid, luot, them, bot, hoan));
   }
 }
 

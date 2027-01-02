@@ -68,7 +68,7 @@ const NGOAI_LE = {
   'case-mo|web/src/modules/congViec/PanelBaoPhTvv.tsx': VIEC,
   'case-mo|web/src/modules/congViec/TabTheoDoi.tsx': VIEC,
   'case-mo|web/src/modules/platform/HopChuong.tsx': VIEC,
-  'case-mo|shared/domain/cauTin.ts': VIEC,
+  'xem-them|web/src/modules/platform/NhacViec.tsx': 'tin góc màn theo khung v82 ①: "+n tin nữa" mở hộp chuông',
   'case-mo|shared/huongDan/tvv.ts': VIEC,
   'case-mo|web/src/modules/yThuc/KhoiTuyen.tsx': 'tên đọc của bước trong Tuyến, không phải Case',
   'case-mo|shared/domain/trangThai.ts': 'nhãn chung cho việc, phối hợp; Case dùng `CHU_CASE_MO`',

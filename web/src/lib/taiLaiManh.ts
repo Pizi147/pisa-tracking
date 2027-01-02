@@ -29,4 +29,4 @@ export function lazyTai<T extends ComponentType<any>>(nap: () => Promise<{ defau
   }));
 }
 
-window.addEventListener('vite:preloadError', (e) => { if (taiLaiMotLan()) e.preventDefault(); });
+globalThis.window?.addEventListener('vite:preloadError', (e) => { if (taiLaiMotLan()) e.preventDefault(); });

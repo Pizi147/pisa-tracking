@@ -236,15 +236,15 @@ export async function runPrDot32bTests(t: YThucTestKit) {
   const ngan = (k: string) => trang().phan.find((x: any) => x.khoa === k).ngan as string;
   const DOT = dm.nhanDotBc(bc.dotCuaLop(bc.docLop(cid), demoToday()).ds.find((x: any) => x.ma === dot), demoToday()), LOP = mot('SELECT code FROM classes WHERE id = ?', cid).code;
 
-  check('D32b-11 · Tin: người nhận "Việc mới · Báo cáo PH {cột} · {đợt} · {lớp}" mở đúng dòng; người thôi "Việc chuyển sang {tên}: …"; đổi ba cột liền một tin; trả hết ô khi chưa đọc thì gỡ', () => thu(() => {
+  check('D32b-11 · Tin: người nhận "Việc mới · Báo cáo PH {cột} · {đợt} · {lớp}" mở đúng dòng; người thôi "Việc chuyển sang {tên}: …"; đổi ba cột ở ba lần là ba tin (Đợt 92); trả hết ô khi chưa đọc thì gỡ', () => thu(() => {
     const C = taiKhoan('tin').userId as number, ten = mot('SELECT full_name AS t FROM users WHERE id = ?', C).t, cot = trang().phan.map((x: any) => x.khoa).slice(0, 3) as string[];
     const truoc = tin(A).length;
     doi(QL, k1, null, C, null);
     assert(tin(C).length === 1 && tin(C)[0].title === `Việc mới · Báo cáo PH ${ngan(k1)} · ${DOT} · ${LOP}` && tin(C)[0].duong === `/cong-viec?viec=${encodeURIComponent(`bc-ph:${C}:${cid}:${dot}`)}` && tin(C)[0].han, JSON.stringify(tin(C)));
     assert(tin(A).length === truoc + 1 && tin(A)[truoc].title === `Việc chuyển sang ${ten}: Báo cáo PH ${ngan(k1)} · ${DOT} · ${LOP}` && tin(A)[truoc].loai === 'doi_nguoi', JSON.stringify(tin(A)));
     for (const k of cot.filter((x) => x !== k1)) doi(QL, k, null, C, null);
-    const ba = trang().phan.filter((x: any) => x.khoa === k1 || cot.includes(x.khoa)).map((x: any) => x.ngan).join(', ');
-    assert(tin(C).length === 1 && tin(C)[0].title === `Việc mới · Báo cáo PH ${ba} · ${DOT} · ${LOP}`, JSON.stringify(tin(C)));
+    const ba = [k1, ...cot.filter((x) => x !== k1)];
+    assert(JSON.stringify(tin(C).map((x: any) => x.title)) === JSON.stringify(ba.map((k) => `Việc mới · Báo cáo PH ${ngan(k)} · ${DOT} · ${LOP}`)), JSON.stringify(tin(C)));
     assert(!tat("SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key LIKE 'bc-ph-nguoi:%'", QL).length, 'người bấm không nhận tin');
     for (const k of new Set([k1, ...cot])) doi(QL, k, null, null, C);
     assert(!tin(C).length && tin(A).length === truoc, `trả hết khi chưa đọc: ${JSON.stringify([tin(C), tin(A)])}`);
@@ -265,6 +265,21 @@ export async function runPrDot32bTests(t: YThucTestKit) {
     const n = tin(QL).length; doi(QL, k1, null, QL, null); assert(tin(QL).length === n, 'người bấm tự nhận: không tin');
   }));
 
+  check('D32b-12b · Đợt 92: tin đã đọc không bật lại, lần sau là tin riêng; đổi qua đổi lại thì người đã thôi không còn tin giao việc chưa đọc của ô đó, tin của ô khác y nguyên; Hoàn tác chỉ đụng tin của lần đó', () => thu(() => {
+    const C = taiKhoan('tin3').userId as number, D = taiKhoan('tin4').userId as number, k2 = trang().phan.map((x: any) => x.khoa).find((k: string) => k !== k1) as string;
+    const het = (u: number) => tat("SELECT * FROM notifications WHERE user_id = ? AND dedup_key LIKE 'bc-ph-nguoi:%' ORDER BY id", u), viec = (k: string) => `Việc mới · Báo cáo PH ${ngan(k)} · ${DOT} · ${LOP}`;
+    doi(QL, k1, null, C, null); docTin(C); const dau = JSON.stringify(het(C));
+    const r = doi(QL, k2, null, C, null);
+    assert(JSON.stringify(het(C).slice(0, 1)) === dau && het(C).length === 2 && het(C)[1].title === viec(k2) && !het(C)[1].read_at, JSON.stringify(het(C)));
+    hoan(QL, r.luot); assert(JSON.stringify(het(C)) === dau, `Hoàn tác lần sau: ${JSON.stringify(het(C))}`);
+    doi(QL, k1, null, D, C); doi(QL, k2, null, D, null); const haiD = het(D);
+    assert(haiD.length === 2, JSON.stringify(haiD));
+    doi(QL, k1, null, C, D);
+    assert(JSON.stringify(het(D)) === JSON.stringify(haiD.slice(1)), `D chỉ còn tin của ô đang viết: ${JSON.stringify(het(D))}`);
+    doi(QL, k1, null, D, C); doi(QL, k1, null, C, D);
+    assert(het(D).length === 1 && het(C).filter((x: any) => !x.read_at && x.title.startsWith('Việc mới')).length <= 1, JSON.stringify([het(C), het(D)]));
+    doi(QL, k2, null, null, D); assert(!het(D).length, `D thôi hết: ${JSON.stringify(het(D))}`);
+  }));
   check('D32b-13 · Web: ô của mình xét theo TỪNG HV — HV đã giao người khác viết riêng không tính; quản lý viết được thì mọi ô', () => {
     const A = { id: 1, ten: 'A' }, B = { id: 2, ten: 'B' }, cot = { khoa: 'writing1', nguoi: [A], duocGiao: false };
     const thuong = { nguoi: {} }, rieng = { nguoi: { writing1: B } }, khac = { nguoi: { listening: B } };

@@ -212,7 +212,7 @@ export async function runPrDot44Tests(t: any) {
     check('44-4b · chuông, tên việc không cắt "MT4.1" thành "MT4"', () => {
       const tin = { id: 1, kind: 'nhan_xet_speaking', title: 'Nhận xét Speaking chấm chéo · HV Thử · MT4.1', body: 'FT 101 · chấm bởi Người Chấm', dedup_key: 'nxs:9', duong: null, entity_type: null, entity_id: null, created_at: NOW, read_at: null, danh_dau: 0,
         student_id: 1, ten_hv: 'HV Thử', lop: 'FT 101', han: null, loai: 'nx_speaking', cua_ban: 1, gop: 'nxs:1:4.1', boi: null, ten_boi: null, hv: [{ id: 1, ten: 'HV Thử' }] };
-      const cau = JSON.stringify(d.cauDong(d.gopTin([tin], true)[0], TODAY));
+      const cau = JSON.stringify(d.cauDong(d.dongTinChuong([tin])[0], TODAY));
       assert(cau.includes('MT4.1'), cau);
       const ten = JSON.stringify(d.tenViecDu({ key: 'mt-trung:1:2026-09-14', group: 'missing_data', tieuDe: 'Xếp lại MT trùng tuần · HV Thử', phu: 'MT4 · MT4.1 · W3 SEP', studentName: 'HV Thử', contextLabel: null, reason: '', kind: null }));
       assert(ten.includes('MT4, 4.1'), ten);

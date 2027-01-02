@@ -76,9 +76,9 @@ try {
   const ds = { [TVV_PT]: await tinCua(ctxPt), [TVV_TD]: await tinCua(await phien(TVV_TD)) };
   for (const [u, l] of Object.entries(ds)) console.log(`  tin của ${u}:`, l.slice(0, 8).map((n) => `${n.title.slice(0, 50)} → ${n.duong}`).join('\n    '));
 
-  /** Chữ của tin trong hộp chuông: câu + tên việc, viết bằng đúng hàm của web (`cauDong`). */
-  const { gopTin, cauDong } = await import('../dist-server/shared/domain/index.js');
-  const hangCua = (n) => { const c = cauDong(gopTin([n], false)[0], '', ''); return [c.dau.map((x) => x.chu).join(''), c.viec].filter(Boolean); };
+  /** Chữ của tin trong hộp chuông: câu, viết bằng đúng hàm của web (`cauDong`). */
+  const { dongTinChuong, cauDong } = await import('../dist-server/shared/domain/index.js');
+  const hangCua = (n) => { return [cauDong(dongTinChuong([n])[0], '', '').dau.map((x) => x.chu).join('')]; };
 
   /** Bấm tin trong hộp chuông (đang đứng ở /cong-viec — như TVV), đợi, đọc panel + đếm GET sau khi bấm. */
   const thu = async (ma, userId, timTin, o) => {
@@ -101,9 +101,9 @@ try {
         await p.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => {});
         await p.locator('button[aria-label^="Thông báo"]').first().click();
         const dong = (o.hang ?? hangCua(n)).reduce((l, chu) => l.filter({ hasText: chu }), p.locator('.tbc-hop button.tbc-mo'));
-        /* Tin nhóm "viec" (Khẩn cấp của người phụ trách) không ở mục Cập nhật — mở "Xem tất cả". */
+        /* Tin nhóm "viec" (Khẩn cấp của người phụ trách) không ở mục Cập nhật — bấm "Xem thêm". */
         if (!(await dong.first().waitFor({ timeout: 6_000 }).then(() => true, () => false))) {
-          await p.getByRole('button', { name: /Xem tất cả/ }).first().click();
+          await p.getByRole('button', { name: /Xem thêm/ }).first().click();
           await dong.first().waitFor({ timeout: 15_000 });
         }
         await p.screenshot({ path: path.join(ra, `${TIEN_TO}-${ma}-chuong-${rong}.png`) });

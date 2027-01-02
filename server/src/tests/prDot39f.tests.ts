@@ -122,30 +122,30 @@ export async function runPrDot39fTests(t: YThucTestKit) {
   const { readFileSync } = await import('node:fs');
   const { resolve } = await import('node:path');
   const { ROOT } = await import('../db.ts');
-  const { cauDong, gopTin }: any = await import('../../../shared/domain/cauTin.ts');
+  const { cauDong, dongTinChuong }: any = await import('../../../shared/domain/cauTin.ts');
   const doc = (p: string) => readFileSync(resolve(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
   const css = doc('web/src/index.css');
   const co = (chuoi: string, re: RegExp, nhan: string) => assert(re.test(chuoi), `${nhan}: không thấy ${re}`);
 
-  check('D39f-7 · hộp chuông gọn (ý ①): rộng 400, chữ 14, ảnh 28; tên việc cắt trước, HV và hạn còn đủ; rê dòng thấy đủ chữ', () => {
-    co(css, /\.tbc-hop \{[^}]*width: min\(400px,[^}]*font-size: 14px/, 'khung hộp');
-    co(css, /\.tbc-mo \{[^}]*grid-template-columns: 28px /, 'cột ảnh');
-    co(css, /\.tbc-viec > span \+ span \{[^}]*flex: none/, 'HV không bị cắt trước tên việc');
-    co(css, /\.tbc-phu > span \+ span \{[^}]*flex: none/, 'hạn không bị cắt');
-    co(doc('web/src/modules/platform/HopChuong.tsx'), /const han = gon \? undefined : c\.duoi\.find\(\(x\) => x\.han\)/, 'có lời nhắn thì hạn vẫn đứng cuối, không bị cắt');
-    co(doc('web/src/modules/platform/HopChuong.tsx'), /<li key=\{d\.khoa\} title=\{`\$\{nhanSr\}/, 'title đủ chữ');
+  check('D39f-7 · hộp chuông (ý ①, N630 khung v82): rộng 560, chữ 14, cột ảnh 44; câu không cắt, lời tối đa hai hàng, hạn ở cột riêng; rê dòng thấy đủ chữ', () => {
+    co(css, /\.tbc-hop \{[^}]*width: min\(560px,[^}]*font-size: 14px/, 'khung hộp');
+    co(css, /\.tbc-luoi \{[^}]*grid-template-columns: 44px max-content minmax\(0, 1fr\) max-content/, 'bốn cột thẳng cả hộp');
+    const cau = /\.tbc-cau \{[^}]*\}/.exec(css)![0]; assert(!/ellipsis|line-clamp|nowrap/.test(cau), `câu bị cắt: ${cau}`);
+    co(css, /\.tbc-loi \{[^}]*-webkit-line-clamp: 2/, 'lời nhắn hai hàng');
+    co(css, /\.tbc-han \{[^}]*grid-column: 4/, 'hạn ở cột cuối');
+    co(doc('web/src/modules/platform/HopChuong.tsx'), /<li key=\{n\.id\} title=\{`\$\{nhanSr\}/, 'title đủ chữ');
     const tin = { id: 1, title: 'Việc mới · Trao đổi với PH · SOS · MT2 · Lê An', body: null, loai: 'giao', kind: 'giao_viec', boi: 2, ten_boi: 'Vy', cua_ban: 1, hv: null, student_id: 1, ten_hv: 'Lê An', lop: 'MB FT 101', mon: null, created_at: `${TODAY}T02:00:00.000Z` };
     for (const [han, mong] of [[TODAY, 1], [addDays(TODAY, -2), 1], [null, 0]] as [string | null, number][]) {
-      const c = cauDong(gopTin([{ ...tin, han }], true)[0], TODAY, '10:00');
-      assert(c.duoi.filter((x: any) => x.han).length === mong && (!mong || c.duoi.at(-1).han), `hạn ${han}: ${JSON.stringify(c.duoi)}`);
+      const c = cauDong(dongTinChuong([{ ...tin, han }])[0], TODAY, '10:00');
+      assert(c.duoi.filter((x: any) => x.o === 'han').length === mong && (!mong || c.duoi.at(-1).o === 'han'), `hạn ${han}: ${JSON.stringify(c.duoi)}`);
     }
   });
 
-  check('D39f-8 · tin góc màn, hộp Nhắc việc, toast gọn (ý ②): 340 / 400 / 24rem; tin góc có title đủ chữ', () => {
-    co(css, /\.nv \.pu \{[^}]*width: 340px/, 'tin góc');
+  check('D39f-8 · tin góc màn, hộp Nhắc việc, toast gọn (ý ②, N630): 400 / 400 / 24rem; tin góc có title đủ chữ', () => {
+    co(css, /\.nv \.pu \{[^}]*width: 400px/, 'tin góc');
     co(css, /\.nv-hop \{[^}]*width: 400px/, 'Nhắc việc');
     co(doc('web/src/ui/Toast.tsx'), /vung-toast [^"]*max-w-\[min\(24rem,/, 'toast');
-    assert(doc('web/src/modules/platform/NhacViec.tsx').split('className="tbc-mo" title={chuCau(c)}').length === 3, 'hai dạng tin góc đều có title');
+    assert(doc('web/src/modules/platform/NhacViec.tsx').split('className="tbc-mo" title={chu}').length === 3, 'hai dạng tin góc đều có title');
   });
 
   check('D39f-9 · cột phải Công việc 320, dưới 1440 còn 300 (ý ⑦); chip lớp một cột, không khoá 480 / 420', () => {

@@ -101,8 +101,8 @@ export async function runPrDot79cTests(t: any) {
     const x = hop(cu), u = x.tvv[0].id, c = chon(x, u), m = moc(), so = X.viecTheoTen(X.tinhViec(x, c)).get(tenCua(u)); xoaTk(cu, c);
     const t = tinSau(m, cu).filter((n) => n.u === u); bang(t.length, 1, t.map((n) => n.title).join(' | '));
     bang(t[0].title, `Bạn nhận việc của ${x.ten}: ${c.hv.length} HV · ${so} việc`, 'tiêu đề');
-    const d = X.gopTin([{ id: 1, loai: 'giao', cua_ban: 1, gop: null, boi: 1, ten_boi: 'Quản Trị', hv: null, kind: 'case_giao', title: t[0].title, body: t[0].body, dedup_key: t[0].k, created_at: '2026-12-31T00:00:00Z', read_at: null, duong: '/cong-viec', danh_dau: 0 }], true)[0], hang = X.hangTrai(d, TODAY);
-    assert(d.traiDuoc && X.cauDong(d, TODAY, '10:00').viec === t[0].title, json(X.cauDong(d, TODAY, '10:00')));
+    const d = X.dongTinChuong([{ id: 1, loai: 'giao', cua_ban: 1, gop: null, boi: 1, ten_boi: 'Quản Trị', hv: null, kind: 'case_giao', title: t[0].title, body: t[0].body, dedup_key: t[0].k, created_at: '2026-12-31T00:00:00Z', read_at: null, duong: '/cong-viec', danh_dau: 0 }])[0], hang = X.hangTrai(d, TODAY);
+    const cau = X.cauDong(d, TODAY, '10:00'); assert(d.traiDuoc && cau.dau.map((q: any) => q.chu).join('') === `Quản Trị giao bạn việc của ${X.tenGon(x.ten)}` && cau.duoi[0].chu === `${c.hv.length} HV · ${so} việc`, json(cau));
     const e = x.lopHv[0].em[0]; bang(hang.filter((h: any) => h.n.duong === `/hoc-vien/${e.id}`).map((h: any) => [h.ten, h.chu]), [[e.ten, x.lopHv[0].code ?? '']], 'dòng HV');
   }));
   check('79c-16 · người nhận chỉ có một tin (việc giao tay): Khôi phục, Hoàn tác gỡ vai vẫn rút, kể cả khi việc mang lúc chuyển lệch vài phần nghìn giây', thu(() => {
@@ -154,7 +154,7 @@ export async function runPrDot79cTests(t: any) {
   check('79c-8 · tin "HV mới về bạn" nhiều HV: mỗi dòng chỉ tên và lớp, bấm mở hồ sơ HV; câu chung chỉ ở dòng đầu', thu(() => {
     const a = nguoi('consultant'), b = nguoi('consultant'), l1 = lop(), l2 = lop(), hv = [em(l1, a), em(l1, a), em(l2, a)];
     lam(() => chia.doiTvv(P.admin, a, { hv: hv.map((s) => [s, b]) }));
-    const [d] = X.gopTin(lam(() => tb.thongBaoCua(b)).filter((n: any) => n.loai === 'tvv_moi')), hang = X.hangTrai(d, TODAY), ma2 = (l: number) => one('SELECT code c FROM classes WHERE id = ?', l).c, ten = (s: number) => one('SELECT full_name t FROM students WHERE id = ?', s).t;
+    const [d] = X.dongTinChuong(lam(() => tb.thongBaoCua(b)).filter((n: any) => n.loai === 'tvv_moi')), hang = X.hangTrai(d, TODAY), ma2 = (l: number) => one('SELECT code c FROM classes WHERE id = ?', l).c, ten = (s: number) => one('SELECT full_name t FROM students WHERE id = ?', s).t;
     bang(hang.map((h: any) => [h.ten, h.chu, h.duong ?? h.n?.duong]).sort(), hv.map((s, i) => [ten(s), ma2(i < 2 ? l1 : l2), `/hoc-vien/${s}`]).sort(), 'dòng');
   }));
 

@@ -336,8 +336,8 @@ export async function runPrDot65eTests(t: YThucTestKit) {
   }));
   check('65E-17 · chuông "HV về lại lớp cũ / lộ trình cũ": tên HV đứng đầu, đủ bản tiếng Anh', () => {
     const dong = (title: string) => { const n = { id: 1, loai: 'khac', cua_ban: 0, gop: null, title, body: 'LT1 · chờ chọn bước tiếp', ten_hv: 'Nguyễn A', entity_type: 'student', lop: null, hv: null, ten_boi: null, created_at: NOW, read_at: null, dedup_key: 'x', kind: 'hv_moi' };
-      const c = cauTin.cauDong(cauTin.gopTin([n], false)[0], TODAY, '10:00'); return [c.dau.map((d: any) => d.chu).join(''), c.duoi.map((d: any) => d.chu).join(' | ')]; };
-    khop([dong('HV về lại lớp cũ · Nguyễn A · MB FT 1'), dong('HV về lại lộ trình cũ · Nguyễn A · MB FT 1')], [['Nguyễn A về lại lớp cũ', 'MB FT 1 | LT1 | chờ chọn bước tiếp'], ['Nguyễn A về lại lộ trình cũ', 'MB FT 1 | LT1 | chờ chọn bước tiếp']], 'câu');
+      const c = cauTin.cauDong(cauTin.dongTinChuong([n])[0], TODAY, '10:00'); return [c.dau.map((d: any) => d.chu).join(''), c.duoi.map((d: any) => d.chu).join(' | ')]; };
+    khop([dong('HV về lại lớp cũ · Nguyễn A · MB FT 1'), dong('HV về lại lộ trình cũ · Nguyễn A · MB FT 1')], [['Nguyễn A về lại lớp cũ', 'MB FT 1 | LT1 · chờ chọn bước tiếp'], ['Nguyễn A về lại lộ trình cũ', 'MB FT 1 | LT1 · chờ chọn bước tiếp']], 'câu');
     const con = ['**Nguyễn A** về lại lớp cũ', '**Nguyễn A** về lại lộ trình cũ', 'chờ chọn bước tiếp', 'Từ MB FT 1 (Monbay)', 'Lộ trình mới sau thi', 'Quay lại học — lớp cũ đã kết thúc'].map((s) => i18n.dichMau('en', s)).filter((s) => /[ăâđêôơưàáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵ]/i.test(s.replace('Nguyễn A', '')));
     khop(con, [], 'bản Anh');
   });

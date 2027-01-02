@@ -2,7 +2,7 @@
  * PHÉP KIỂM ĐỢT 71g (docs/superpowers/specs/2026-12-30-dot-71-sua-loi-ra/ke-hoach.md mục 3, 13): hai người cùng sửa thì hiện cả hai bản; việc đã xong giữ nguyên khung.
  */
 import * as D from '../../../shared/domain/index.ts';
-import { cauDong, gopTin } from '../../../shared/domain/cauTin.ts';
+import { cauDong, dongTinChuong } from '../../../shared/domain/cauTin.ts';
 import * as TUYEN from '../yThuc/tuyen.ts';
 
 export async function runPrDot71gTests(t: any) {
@@ -164,7 +164,7 @@ export async function runPrDot71gTests(t: any) {
     const tin = all(`SELECT title, body, loai, entity_type, entity_id, kind, dedup_key FROM notifications WHERE id > ? AND dedup_key LIKE ?`, moc, `gv:sos:${c.attemptId}:xong:%`);
     assert(tin.length > 0, 'phải có tin');
     assert(tin.every((x) => x.title === `Dừng · ${c.ten}` && x.body === 'HV tạm dừng' && x.loai === 'dung'), JSON.stringify(tin[0]));
-    const cau = JSON.stringify(cauDong(gopTin([{ ...tin[0], dedupKey: tin[0].dedup_key, studentName: c.ten.replace('SOS · ', '') }] as any, false)[0], TODAY, '10:00'));
+    const cau = JSON.stringify(cauDong(dongTinChuong([{ ...tin[0], dedupKey: tin[0].dedup_key, studentName: c.ten.replace('SOS · ', '') }] as any)[0], TODAY, '10:00'));
     assert(cau.includes('đã dừng') && !cau.includes('đã xong') && !cau.includes('Dừng ·'), cau);
   }));
 

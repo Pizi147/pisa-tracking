@@ -86,7 +86,7 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
     yc.huyQuyetDinh(QL, x.the);
     assert(!tinMoi(gvcn.userId, moc).length, chu(tinMoi(gvcn.userId, moc)));
   }));
-  check('N279 ④d · TVV báo hai việc của một HV (N572: mỗi việc một lần bấm) → GVCN MỘT tin chưa đọc ghi đủ hai việc', thu(() => {
+  check('N279 ④d · TVV báo hai việc của một HV (N572: mỗi việc một lần bấm) → GVCN mỗi lần một tin (N629)', thu(() => {
     const e = emMoi();
     const vp2 = viol.recordViolation(P.subjectTeacher, { studentId: e.sid, category: 'homework', ten: 'Không làm bài N279 b', occurredOn: TODAY }).violation.id;   // N384: ghi trước lần một, không thì tự vào lần đó
     const m1 = xu.xacNhanXuLy(gvcn, e.sid, { violationIds: [e.vp], performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV lần một' });
@@ -99,7 +99,7 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
     const moc = mocTin();
     for (const v of viec) { bp.ghiKetQuaBaoPh(loadPrincipal(e.tvv), { viecIds: [v.id], ketQua: 'da_bao', ghiChu: 'Đã gọi PH, PH đồng ý nhắc HV' }, { traVe: false }); xoaNho(); }
     const gv = tinMoi(gvcn.userId, moc), nhan = viec.map((v) => v.nhan as string);
-    assert(gv.length === 1 && nhan.every((n: string) => gv[0].title.includes(n)), chu(gv));
+    assert(gv.length === 2 && nhan.every((n: string) => gv.filter((r) => r.title.includes(n)).length === 1), chu(gv));
     const td = tinMoi(P.admin.userId, moc);
     assert(td.length === 2 && viec.every((v) => td.filter((r) => r.duong.includes(`bao_ph:${v.id}`)).length === 1), `người theo dõi tay: đúng một tin mỗi việc, có ${JSON.stringify(td.map((r) => r.duong))}`);
     assert(all('SELECT user_id, dedup_key FROM notifications WHERE id > ? GROUP BY user_id, dedup_key HAVING COUNT(*) > 1', moc).length === 0
