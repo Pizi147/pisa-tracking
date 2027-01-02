@@ -46,15 +46,15 @@ Giữ nguyên: dựng lại trang không sinh tin trùng; Hoàn tác, Huỷ gỡ
 ## 3b. Xem được đủ tin cũ (N638, giao thêm 02/01 tối)
 Nay `thongBaoCua` cắt `THONG_BAO_TOI_DA` = 200, xếp chưa đọc trước. Bản chép: 31 người vượt 200 tin, 5 người mất 392 tin còn trong 14 ngày; một người nhận nhiều nhất 380 tin trong 14 ngày, sau N629 còn nhiều hơn.
 
-1. Lần tải đầu: **đủ tin 14 ngày gần nhất**, mới nhất trước, không xếp chưa đọc lên đầu.
-2. Cuối danh sách (Xem tất cả, và hai tab Đang theo dõi, Đã đánh dấu): nút chữ "Xem tin cũ hơn". Mỗi lần bấm nối thêm 14 ngày, **tính từ tin cũ kế tiếp** nên bấm là luôn có tin. Hết tin thì nút mất. Đang tải: nút mờ; lỗi: "Thử lại" tại chỗ, tin đang thấy còn nguyên.
-3. Không cắt lặng: một lượt quá nhiều thì được chia trang, nhưng nút phải còn để xem tiếp. Mốc trang theo giờ và id, tin mới đến lúc đang xem không làm lặp hay sót.
-4. Hộp gọn giữ 8 dòng. "+n tin cũ" đếm theo phần đã tải, còn nữa thì "+n" kèm dấu cộng.
-5. "Đã xem hết" và Hoàn tác vẫn đúng các tin đang thấy. Số ở nút chuông giữ như nay (N235). Số ở tab Đang theo dõi phải đếm đủ, không theo phần đã tải.
+1. Mở chuông: **8 tin mới nhất** (`SO_DONG_GON`), xếp theo giờ, không xếp chưa đọc lên đầu. Ba tab như nhau. Chỉ tải phần đang hiện cùng các số đếm nếu như vậy nhẹ hơn.
+2. Nút chữ **"Xem thêm"** thay "Xem tất cả", cùng chỗ, cùng kiểu: hộp cao hết màn, hiện **đủ tin 7 ngày gần nhất**. Cuối danh sách vẫn là "Xem thêm", mỗi lần nối thêm **7 ngày**, tính từ tin cũ kế tiếp nên bấm là luôn có tin mới hiện ra; 8 tin đầu đã phủ quá 7 ngày thì lần bấm đầu cũng tính như vậy. Hết tin thì nút mất. Đang tải: nút mờ; lỗi: "Thử lại" tại chỗ, tin đang thấy còn nguyên.
+3. Không cắt lặng: một tuần quá nhiều tin thì chia trang, nhưng nút phải còn để xem tiếp. Mốc trang theo giờ và id, tin mới đến lúc đang xem không làm lặp hay sót.
+4. Bỏ dòng "+n tin cũ" nếu không đếm được đúng; không hiện số sai.
+5. "Đã xem hết" đánh dấu mọi tin chưa đọc của tab, kể cả tin chưa tải ra; Hoàn tác trả lại đúng các tin đó. Số ở nút chuông giữ như nay (N235). Số ở tab Đang theo dõi phải đếm đủ, không theo phần đã tải.
 6. Lượt đọc thêm `CAN_LAM_DA_DOC_THEM` sinh ra vì trần 200: còn cần thì giữ, không cần thì bỏ kèm lý do. Tin đang cố ý ẩn (thẻ duyệt đã xong, họp đã bỏ, HV nghỉ học) giữ nguyên.
-7. Khung, chữ, cách xếp giữ đúng mẫu ① `thiet-ke/v82/chuong.html`; chỉ thêm một nút chữ cùng kiểu "Xem tất cả".
+7. Khung, chữ, cách xếp giữ đúng mẫu ① `thiet-ke/v82/chuong.html`; chỉ đổi nút "Xem tất cả" thành "Xem thêm" và có nó ở cuối danh sách.
 
-Kiểm: người có 1.300 tin bấm tới tin đầu tiên, đủ số và không trùng; khoảng trống dài hơn 14 ngày; tin mới đến giữa hai lần bấm; tin cùng giờ ở ranh trang; người không có tin; Góc nhìn khác vai gốc. Đo số câu, dung lượng, thời gian `/notifications` trước và sau với người nhiều tin nhất. Ảnh: cuối danh sách có nút, sau khi bấm.
+Kiểm: người có 1.300 tin bấm tới tin đầu tiên, đủ số và không trùng; ít hơn 8 tin; 8 tin đầu trải quá 7 ngày; khoảng trống dài hơn 7 ngày; tin mới đến giữa hai lần bấm; tin cùng giờ ở ranh trang; người không có tin; Góc nhìn khác vai gốc. Đo số câu, dung lượng, thời gian `/notifications` trước và sau với người nhiều tin nhất. Ảnh: lúc vừa mở, sau lần bấm đầu, cuối danh sách sau lần bấm hai.
 
 ## Kiểm
 - Phép kiểm đỏ trước cho mỗi dòng ở mục 2: hai lần cách nhau ra hai tin, Hoàn tác lần sau không đụng tin lần trước. Đẩy ra điện thoại không tăng số tin cho cùng một lần bấm.
