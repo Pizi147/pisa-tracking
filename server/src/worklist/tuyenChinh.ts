@@ -217,6 +217,8 @@ export function nguoiViecChinh(ids: readonly number[]): Map<number, { mo: boolea
       ds: [...ra.values()] }];
   }));
 }
+/** Đợt 92: tin Admin của một lần ra quyết định (`viecAdmin.ts`): các HV ở đuôi khoá `nt-ad`. Lần này huỷ thì tin của lần khác vẫn còn hiệu lực. */
+const LAN_AD = (n: string) => `substr(${n}.dedup_key, instr(${n}.dedup_key || '|', '|'))`;
 /**
  * N570 ③, TRONG tx, sau khi lần bấm gửi hết tin: tin CHƯA ĐỌC của lần đó (khoá tin trong [`tu`, `den`)) đang mở trang lớp, hồ sơ HV thì mở việc chính; ai giữ việc con của việc chính đó thì mở việc của mình.
  * Người có tin mà chưa là người theo dõi (GV chưa tới tuần dạy, Admin và Head chi nhánh khác) thì thêm vào, không thêm lại người từng bỏ. Dòng máy thêm (`them_boi` trống) không nhận tin "Xong" (N539 ㉑, N560 ③).
@@ -229,7 +231,7 @@ export function tinMoViecChinh(ds: readonly (readonly [chinh: number, tu: string
   const conn = db(), r = conn.prepare(`WITH j AS MATERIALIZED (${tuCau ? ds.sql : 'SELECT value ->> 0 AS chinh, value ->> 1 AS tu, value ->> 2 AS den FROM json_each(?1)'})
       SELECT n.id, n.user_id AS u, j.chinh, (SELECT MAX(c.id) FROM tasks c WHERE c.parent_task_id = j.chinh AND c.assignee_user_id = n.user_id AND c.progress != 'stopped') AS con
       FROM j CROSS JOIN notifications n WHERE n.dedup_key >= j.tu AND n.dedup_key < j.den AND (n.read_at IS NULL OR n.duong = '/hoc-vien' AND n.dedup_key >= 'nt-ad:' AND n.dedup_key < 'nt-ad;'
-          AND NOT EXISTS (SELECT 1 FROM notifications m WHERE m.dedup_key >= j.tu AND m.dedup_key < j.den AND m.user_id = n.user_id AND m.id > n.id AND m.title LIKE 'Đã huỷ%'))
+          AND NOT EXISTS (SELECT 1 FROM notifications m WHERE m.dedup_key >= j.tu AND m.dedup_key < j.den AND m.user_id = n.user_id AND m.id > n.id AND m.title LIKE 'Đã huỷ%' AND ${LAN_AD('m')} = ${LAN_AD('n')}))
         AND (n.duong IS NULL OR n.duong = '/hoc-vien' AND n.title NOT LIKE 'Đã huỷ%' OR n.duong LIKE '/hoc-vien/%' OR n.duong = '/cong-viec?theo-doi=van_hanh:' || j.chinh)`).all(tuCau ? ds.j : J(ds)) as { id: number; u: number; chinh: number; con: number | null }[];
   if (!r.length) return;
   conn.prepare(`UPDATE notifications SET duong = (SELECT j.value ->> 1 FROM json_each(?1) j WHERE j.value ->> 0 = notifications.id) WHERE id IN (SELECT value ->> 0 FROM json_each(?1))`)
@@ -266,7 +268,8 @@ export function goNguoiHetLienQuan(lenh: readonly number[]): void {
     SELECT td.id, td.v, td.u FROM td WHERE EXISTS (SELECT 1 FROM l WHERE l.v = td.v)
         AND NOT EXISTS (SELECT 1 FROM tasks c WHERE c.parent_task_id = td.v AND c.assignee_user_id = td.u AND c.progress != 'stopped')
         AND NOT EXISTS (SELECT 1 FROM k CROSS JOIN notifications n ON n.dedup_key >= k.tu AND n.dedup_key < k.den WHERE k.v = td.v AND n.user_id = td.u)
-        AND COALESCE((SELECT n.title FROM notifications n WHERE n.dedup_key >= 'nt-ad:' || td.v || ':' AND n.dedup_key < 'nt-ad:' || td.v || ';' AND n.user_id = td.u ORDER BY n.id DESC LIMIT 1), 'Đã huỷ') LIKE 'Đã huỷ%'`).all(J(lenh)) as { id: number | null; v: number; u: number }[];
+        AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.dedup_key >= 'nt-ad:' || td.v || ':' AND n.dedup_key < 'nt-ad:' || td.v || ';' AND n.user_id = td.u AND n.title NOT LIKE 'Đã huỷ%'
+          AND NOT EXISTS (SELECT 1 FROM notifications m WHERE m.dedup_key >= 'nt-ad:' || td.v || ':' AND m.dedup_key < 'nt-ad:' || td.v || ';' AND m.user_id = td.u AND m.id > n.id AND m.title LIKE 'Đã huỷ%' AND ${LAN_AD('m')} = ${LAN_AD('n')}))`).all(J(lenh)) as { id: number | null; v: number; u: number }[];
   if (!roi.length) return;
   conn.prepare(`DELETE FROM viec_theo_doi WHERE id IN (${DS_JSON})`).run(J(roi.map((x) => x.id)));
   conn.prepare(`UPDATE notifications SET duong = CASE WHEN entity_type = 'class' THEN '/hoc-vien/lop/' || entity_id ELSE '/hoc-vien' END

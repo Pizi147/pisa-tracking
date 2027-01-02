@@ -136,7 +136,7 @@ export async function runPrDot83bTests(t: any) {
       const x = lam(() => lazy.chia.xemChuyen(P.admin, cu, { cua: 'xoa' })), u = (hv ? x.tvv : x.gv)[0].id as number;
       lam(() => voiXacNhan(() => lazy.xoa.xoaTaiKhoan(P.admin, cu, { chia: X.chiaCua(x, { ...X.CHUA_CHON, tat: u }) })));
       const id = one("SELECT id FROM notifications WHERE user_id = ? AND dedup_key LIKE ? ORDER BY id DESC", u, `nguoi_nghi:${cu}:gom:%`).id, doc = () => one('SELECT * FROM notifications WHERE id = ?', id);
-      return { x, u, id, doc, dong: () => X.hangTrai({ loai: 'giao', ds: [doc()], lop: [] } as any, TODAY).map((h: any) => `${h.ten} ${h.chu}`) as string[], so: (d: string) => Number(new RegExp(`(\\d+) ${d}(?: · |$)`).exec(doc().title.split(': ')[1])?.[1] ?? 0) };
+      return { x, u, id, doc, dong: () => X.hangTrai(X.dongTinChuong([doc()])[0], TODAY).map((h: any) => `${h.ten} ${h.chu}`) as string[], so: (d: string) => Number(new RegExp(`(\\d+) ${d}(?: · |$)`).exec(doc().title.split(': ')[1])?.[1] ?? 0) };
     };
     {
       const a = chuyen(GV, false), co = all("SELECT DISTINCT ta.class_id l, c.code FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE ta.user_id = ? AND ta.status = 'active' ORDER BY 1", a.u).filter((l) => a.dong().some((d) => d.startsWith(`${l.code} `))), L = co[0], truoc = json([a.doc().title, a.dong()]), n = a.so('lớp');

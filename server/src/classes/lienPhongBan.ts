@@ -79,7 +79,7 @@ type CachDongBo = {
   /** D27-10: Hoàn tác lượt lưu — HV về lại việc Nhận thông tin cũ thì hạn việc đó giữ, không tính từ hôm nay. */ giuHan?: boolean;
   /** PR-84: người vừa có tin riêng của thao tác này (`baoNguoiRaCu`; tin "không cần bàn giao" cộng thêm ở dưới) — không thêm tin "Dừng hẳn". */ daBao?: readonly number[];
   /** false: nơi gọi tự báo hẹn nghỉ một lần cho cả lô (`baoHenNghi`). */ henNghi?: boolean;
-  /** Lần lưu có mã lượt (panel nhiều HV). */ coLuot?: boolean };
+  /** Mã lượt của lần lưu (panel nhiều HV gửi từng HV). */ luot?: string | null };
 /** Lý do huỷ ghi ở quyết định khi Hoàn tác lựa chọn bước tiếp (`buocTiep.hoanTac`). */
 export const HOAN_TAC_BUOC_TIEP = 'Hoàn tác bước tiếp sau thi';
 type TinGom = { khoa: string[]; ph: string[]; doi: string[] };
@@ -120,7 +120,7 @@ export function dongBoLienPhongLenh(lenhIds: readonly number[], boi: number | nu
   const lan = o.khung !== false ? viecChinhLenh(ls.map((l) => l.id), homNay, o.hoanTac ? null : boi ?? 0, [...(o.daBao ?? []), ...biet]) : null;
   const ltm = ls.filter((l) => l.ltm || l.co_gv).map((l) => ({ id: l.id, ltm: l.ltm, trang: trangLenh(l, homNay), chiLuu: l.han_gvcn == null }));
   if (ltm.length) dongBoGvcnMoi(ltm, boi, o.hoanTac);
-  if (lan) dongBoAdminChuyen([...lan.lan, ...lanNgay(lan.dong.filter((l) => ltmNgay.has(l.id)), boi, homNay)], boi, { hoanTac: o.hoanTac, coLuot: o.coLuot, vuaNgay: boi ? ls.filter((l) => trangLenh(l, homNay) === 'ngay').map((l) => l.id) : [], im: new Set([...(o.daBao ?? []), ...biet, ...tinNgay.map((x) => x.u).filter((u) => !tvvNgay.has(u))]) });
+  if (lan) dongBoAdminChuyen([...lan.lan, ...lanNgay(lan.dong.filter((l) => ltmNgay.has(l.id)), boi, homNay)], boi, { hoanTac: o.hoanTac, luot: o.luot, lenh: ls.map((l) => l.id), vuaNgay: boi ? ls.filter((l) => trangLenh(l, homNay) === 'ngay').map((l) => l.id) : [], im: new Set([...(o.daBao ?? []), ...biet, ...tinNgay.map((x) => x.u).filter((u) => !tvvNgay.has(u))]) });
   if (lan && !o.tinSau) tinLenhMoViecChinh(ls.map((l) => l.id), !lan.lan.length || lan.lan.some((x) => !x.moi));   // N570 ③: sau mọi tin của lần lưu; việc chính vừa sinh thì chưa có ai để gỡ
   /* N255: lệnh vừa ra / huỷ thay (hoặc trả lại) lệnh cũ cùng HV + lớp nguồn → bước Bàn giao của lệnh cũ đổi → khung của lệnh cũ tính lại (tự xong; Hoàn tác thì trả về). Một câu. */
   const cu = (db().prepare(`SELECT DISTINCT o.id FROM lenh_chuyen_lop l JOIN lenh_chuyen_lop o ON o.student_id = l.student_id AND o.lop_nguon_id = l.lop_nguon_id AND o.id < l.id
@@ -194,7 +194,7 @@ function suaTinViecMoi(ds: readonly { lenh: number; viec: number }[], homNay: st
 export function dongBoKhungChuyenLop(lenhIds: readonly number[], /** null: không gửi tin. */ boi: number | null = 0, daBao?: readonly number[]): void {
   if (!lenhIds.length) return;
   const { lan } = viecChinhLenh(lenhIds, boi === null ? ngayCho(lenhIds) : demoToday(), boi, daBao);
-  dongBoAdminChuyen(lan, boi, { hoanTac: boi === null, im: new Set(daBao) });
+  dongBoAdminChuyen(lan, boi, { hoanTac: boi === null, lenh: lenhIds, im: new Set(daBao) });
 }
 /** Xét lại việc mà không ai đổi quyết định (Hoàn tác, xoá, khôi phục HV): quyết định hẹn đã tới tuần mà còn chờ vẫn là hẹn, không phải "làm ngay" → tính như ngày trước tuần sớm nhất. */
 const ngayCho = (lenhIds: readonly number[]): string => {
@@ -205,7 +205,7 @@ const ngayCho = (lenhIds: readonly number[]): string => {
 /** Sau khi đảo một lần "Ngay hôm nay" (Hoàn tác không chụp việc Admin đang có): việc, tin của Admin về đúng các quyết định đang chờ lại; Admin đã xong việc của HV khác thì HV trở lại có việc mới. */
 export function traAdminChuyen(lenhIds: readonly number[], boi: number): void {
   if (!lenhIds.length) return;
-  dongBoAdminChuyen(viecChinhLenh(lenhIds, ngayCho(lenhIds), null).lan, boi, { hoanTac: true });
+  dongBoAdminChuyen(viecChinhLenh(lenhIds, ngayCho(lenhIds), null).lan, boi, { hoanTac: true, lenh: lenhIds });
   tinLenhMoViecChinh(lenhIds);
 }
 /** Admin đang giữ việc còn mở của HV ở lần hẹn (quyết định này vừa đổi sang làm ngay). */

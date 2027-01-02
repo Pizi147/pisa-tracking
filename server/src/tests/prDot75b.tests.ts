@@ -248,6 +248,17 @@ export async function runPrDot75bTests(t: YThucTestKit) {
     bang(tin().map((t) => t[0][0]), [`${x.G.fullName} đã xác nhận bàn giao ${ten} · ${code}`, `Đã có bàn giao · ${ten} · ${code} → ${den}`], 'còn một HV');
   }));
 
+  check('75b-18b · Đợt 92: hai lần bấm xác nhận là hai tin cho Head, hai tin cho GV lớp mới; tin trước đã đọc thì giữ nguyên; gọi lại cùng HV không thêm tin', thu(() => {
+    const x = dungCl([NX, NX, NX, NX]), sid = x.id.map(hvCua), head = headCua(MB);
+    const tin = () => [[head, 'ban_giao_xn:'], [x.H.userId, 'ban_giao_xong:']].map(([u, k]) => all(`SELECT * FROM notifications WHERE user_id = ? AND dedup_key LIKE ? AND EXISTS (SELECT 1 FROM json_each(hv) j WHERE j.value IN (${sid})) ORDER BY id`, u, `${k}%`));
+    bg.xacNhanNhieu(x.G, x.X, { ids: x.id.slice(0, 2) }); xoaNho();
+    conn.prepare(`UPDATE notifications SET read_at = ? WHERE hv = ?`).run(NOW, JSON.stringify(sid.slice(0, 2))); const truoc = JSON.stringify(tin());
+    bg.xacNhanNhieu(x.G, x.X, { ids: x.id.slice(2) }); xoaNho();
+    bang(tin().map((t) => t.map((r) => [JSON.parse(r.hv), !!r.read_at])), [0, 1].map(() => [[sid.slice(0, 2), true], [sid.slice(2), false]]), 'hai lần bấm');
+    bang(JSON.stringify(tin().map((t) => t.slice(0, 1))), truoc, 'tin lần đầu');
+    bg.xacNhanNhieu(x.G, x.X, { ids: x.id }); xoaNho(); bang(tin().map((t) => t.length), [2, 2], 'gọi lại');
+  }));
+
   check('75b-19 · đổi GV: HV vừa rời lớp thì bỏ qua, HV khác vẫn xác nhận; HV chưa từng ở lớp thì 404', thu(() => {
     const x = dungGv([true, true, true]), y = dungGv([true]);
     conn.prepare(`UPDATE enrollments SET status = 'ended' WHERE student_id = ?`).run(x.sid[1]); xoaNho();

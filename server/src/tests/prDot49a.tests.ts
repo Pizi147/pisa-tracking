@@ -117,7 +117,11 @@ export async function runPrDot49aTests(t: YThucTestKit) {
     const tv = hang(`SELECT title, hv, entity_type, duong FROM notifications WHERE id > ? AND user_id = ? AND dedup_key LIKE 'vp-tvv:%'`, m, tvv.userId);   // N631: một lần bấm là một tin, cả với TVV
     assert(tv.length === 1 && /^Vi phạm mới · 20 HV · .+ ghi$/.test(tv[0].title) && JSON.parse(tv[0].hv).length === 20 && tv[0].entity_type === 'class', `TVV: ${tieuDe(tv)}`);
     ghiLo(ds.slice(0, 8), key); assert(moi().length === 1, 'gửi lại cùng khoá thêm tin');
+    /* Đợt 92 (PTA): nối theo khoá gửi, không theo ngày hay lớp; tin trước đã đọc thì giữ nguyên. */
+    const tatTvv = () => hang(`SELECT * FROM notifications WHERE id > ? AND user_id = ? AND dedup_key LIKE 'vp-tvv:%' ORDER BY id`, m, tvv.userId);
+    conn.prepare('UPDATE notifications SET read_at = ? WHERE id > ?').run('2026-01-01T00:00:00.000Z', m); const truoc = JSON.stringify(tatTvv());
     ghiLo(ds.slice(0, 2)); assert(moi().length === 2, 'lần lưu khác phải là tin khác');
+    assert(tatTvv().length === 2 && JSON.stringify(tatTvv().slice(0, 1)) === truoc && JSON.parse(tatTvv()[1].hv).length === 2 && !tatTvv()[1].read_at, `TVV, lần lưu khác: ${tieuDe(tatTvv())}`);
   });
 
   // ---------------------------------------------------------------- mục 1: gỡ tin, tin về lại

@@ -308,7 +308,7 @@ export function raLenh(p: Principal, v: {
       demLaiSapNhan(p, nguon, hang.flatMap((h) => { const cu = daCo.get(h[0]); return cu?.lop_dich_id && cu.lop_dich_id !== h[2] ? [{ lop: cu.lop_dich_id, lenh: cu.id, sid: h[0] as number }] : []; }), homNay, false);
       thongBaoSapNhan(p, nguon, hang.flatMap((h) => (h[2] ? [{ lop: h[2] as number, sid: h[0] as number }] : [])), dich, homNay, { luot: v.luot });
       /* LPB-0 (N73 ①): việc TVV Trao đổi với PH · Chuyển lớp + việc BPXL Nhận thông tin theo lệnh vừa lưu — SAU thi hành ngay (lệnh "Ngay hôm nay" không sinh việc). Theo lô. */
-      dongBoLienPhongLenh(lenhVuaLuu(v.lopNguonId, hang.map((h) => h[0] as number)), p.userId, { daBao, coLuot: !!v.luot });
+      dongBoLienPhongLenh(lenhVuaLuu(v.lopNguonId, hang.map((h) => h[0] as number)), p.userId, { daBao, luot: v.luot });
       if (v.luot && hang.length === 1) gomTinLuot(p.userId, v.luot, hang[0][0] as number, luc, { nguon: nguon.id, dich: hang[0][2] as number | null });
     }
     return { ok: hang.map((h) => h[0] as number), failed, daChuyen };

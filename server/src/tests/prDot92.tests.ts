@@ -28,7 +28,7 @@ export async function runPrDot92Tests(t: YThucTestKit) {
   const HEAD = P.mbManager, FT = classId('MB FT 101'), T2 = week.mondayOf(TODAY) as string, NOW = new Date().toISOString();
   const MB = one(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
   let so = 0;
-  const nguoi = (role = 'teacher') => accounts.createAccount(P.admin, { email: `d92.${++so}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d92', fullName: `Thử Chín Hai ${so}`, roles: [{ role, branches: ['MB'] }] }).userId as number;
+  const nguoi = (role = 'teacher', cn = 'MB') => accounts.createAccount(P.admin, { email: `d92.${++so}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d92', fullName: `Thử Chín Hai ${so}`, roles: [{ role, branches: [cn] }] }).userId as number;
   /** Mọi cột của các tin có đầu khoá `dau` của `u`. */
   const tin = (u: number, dau: string) => all('SELECT * FROM notifications WHERE user_id = ? AND dedup_key GLOB ? ORDER BY id', u, `${dau}*`);
   const doc = (u: number) => chay('UPDATE notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL', NOW, u);
@@ -204,5 +204,83 @@ export async function runPrDot92Tests(t: YThucTestKit) {
     bang([bg().length, bg()[0].includes(ten(hv[0])), bg()[1].includes(ten(hv[1]))], [2, true, true], 'hai lượt');
     for (const s of hv.slice(2)) ra([s], x.X, y.X, { luot: 'luot-d92-2' });
     bang([bg().length, / · 2 HV$/.test(bg()[2])], [3, true], 'cùng mã lượt');
+  }));
+  // ---------------------------------------------------------------- tin của Admin (`nt-ad`, PTA 02/01)
+  const lpb: any = await import('../classes/lienPhongBan.ts');
+  const pc: any = await import('../classes/phanCongGv.ts');
+  const perm: any = await import('../permissions.ts');
+  /** Ba Admin chi nhánh; `tu` = lúc bắt đầu, chỉ đọc tin từ đó. */
+  const baAdmin = (cn?: string) => { const ds = [1, 2, 3].map(() => nguoi('office_admin', cn)); xoaNho(); return ds; };
+  const viecAd = (sid: number) => one(`SELECT t.id, t.assignee_user_id AS u FROM tasks t JOIN task_students s ON s.task_id = t.id WHERE s.student_id = ? AND t.title LIKE 'Admin nhận thông tin%' ORDER BY t.id DESC LIMIT 1`, sid) as { id: number; u: number };
+  /** Tin chuyển lớp của Admin `u`: tin để biết, và tin giao việc nếu đang giữ việc. */
+  const tinAd = (u: number) => all(`SELECT id, title, body, hv, read_at, created_at, duong FROM notifications WHERE user_id = ? AND (dedup_key GLOB 'nt-ad:*' OR dedup_key GLOB 'gv:van_hanh:*:giao:*') ORDER BY id`, u);
+  const khac = (ad: number[], giu: number) => ad.filter((u) => u !== giu);
+  const coTen = (r: any, ...sids: number[]) => sids.every((s) => r.title.includes(ten(s)));
+  check('92-4a · Admin: hai HV chuyển ở hai lượt là hai tin, tin trước (đã đọc hay chưa) y nguyên, người giữ việc cũng vậy; cùng mã lượt hoặc một lời gọi thì một tin', thu(() => {
+    const ad = baAdmin(), x = dung('MB D92-X'), y = dung('MB D92-Y'), hv = Array.from({ length: 7 }, () => hvMoi(x.X));
+    ra([hv[0]], x.X, y.X);
+    const giu = viecAd(hv[0]).u, [k1, k2] = khac(ad, giu); doc(k1);
+    const t0 = J([giu, k1, k2].map(tinAd));
+    bang([giu, k1, k2].map((u) => tinAd(u).length), [1, 1, 1], 'lượt đầu');
+    ra([hv[1]], x.X, y.X);
+    bang([giu, k1, k2].map((u) => tinAd(u).length), [2, 2, 2], 'lượt hai');
+    bang(J([giu, k1, k2].map((u) => tinAd(u).slice(0, 1))), t0, 'tin lượt đầu');
+    for (const u of [giu, k1, k2]) { const m = tinAd(u)[1]; assert(coTen(m, hv[1]) && !m.read_at && J(hvCua(m)) === J([hv[1]]), J(m)); }
+    bang(viecAd(hv[1]).id, viecAd(hv[0]).id, 'vẫn một việc');
+    assert(tinAd(giu)[1].duong === tinAd(giu)[0].duong, 'tin sau của người giữ mở việc của mình');
+    ra(hv.slice(2, 4), x.X, y.X);
+    for (const s of hv.slice(4)) ra([s], x.X, y.X, { luot: 'luot-d92-ad' });
+    for (const u of [giu, k1, k2]) bang(tinAd(u).slice(1).map((m) => hvCua(m).sort()), [[hv[1]], hv.slice(2, 4), hv.slice(4)], 'mỗi lượt một tin');
+  }));
+  check('92-4b · Admin: lượt đầu gửi từng HV cùng mã lượt thì người giữ việc cũng chỉ một tin, kể đủ HV', thu(() => {
+    const ad = baAdmin(), x = dung('MB D92-X'), y = dung('MB D92-Y'), hv = Array.from({ length: 3 }, () => hvMoi(x.X));
+    for (const s of hv) ra([s], x.X, y.X, { luot: 'luot-d92-ad2' });
+    bang([...new Set([...ad, viecAd(hv[0]).u])].map((u) => [tinAd(u).length, / · 3 HV/.test(tinAd(u)[0].title)]), [...new Set([...ad, viecAd(hv[0]).u])].map(() => [1, true]), 'một tin, 3 HV');
+  }));
+  check('92-4c · Admin: huỷ, Khôi phục, đổi tuần, Hoàn tác HV lượt sau chỉ đụng tin của HV đó; dựng lại không thêm, không đổi', thu(() => {
+    const ad = baAdmin(), x = dung('MB D92-X'), y = dung('MB D92-Y'), [a, b, c] = [hvMoi(x.X), hvMoi(x.X), hvMoi(x.X)];
+    ra([a], x.X, y.X); const giu = viecAd(a).u, [k1, k2] = khac(ad, giu), moi = [giu, k1, k2]; doc(k1); doc(giu);
+    const truoc = J(moi.map(tinAd)), dao = ra([b], x.X, y.X).dao!;
+    lam(() => htcn.hoanTacChuyenNgay(HEAD, b, dao));
+    bang(J(moi.map(tinAd)), truoc, 'Hoàn tác lượt sau');
+    ra([b], x.X, y.X); const id = huy(b);
+    bang(J(moi.map(tinAd)), truoc, 'huỷ khi chưa đọc: gỡ đúng tin');
+    lam(() => lenh.khoiPhucLenh(HEAD, [id]));
+    bang(moi.map((u) => tinAd(u).length), [2, 2, 2], 'Khôi phục'); bang(J(moi.map((u) => tinAd(u).slice(0, 1))), truoc, 'Khôi phục: tin lượt đầu');
+    ra([c], x.X, y.X);
+    const t3 = J(moi.map(tinAd)); lam(() => lpb.dongBoKhungChuyenLop([lenhCua(a), lenhCua(b), lenhCua(c)], HEAD.userId));
+    bang(J(moi.map(tinAd)), t3, 'dựng lại');
+    ra([b], x.X, y.X, { tuan: addDays(T2, 14) });
+    for (const u of moi) { const nay = tinAd(u), cu = JSON.parse(t3)[moi.indexOf(u)]; bang([nay.length, J(nay[0]) === J(cu[0]), nay[1].id === cu[1].id, nay[1].body !== cu[1].body, J(nay[2]) === J(cu[2])], [3, true, true, true, true], 'đổi tuần'); }
+    for (const u of moi) doc(u); const sl = moi.map((u) => tinAd(u).length);
+    ra([b], x.X, y.X, { tuan: TUAN });
+    bang(moi.map((u) => tinAd(u).slice(sl[moi.indexOf(u)]).map((m) => [/^Cập nhật · /.test(m.title), coTen(m, b), hvCua(m)])), moi.map(() => [[true, true, [b]]]), 'đã đọc rồi đổi tuần: một tin Cập nhật của đúng HV');
+  }));
+  check('92-4c2 · Admin chi nhánh lớp đến, chỉ có tin: huỷ HV của lần sau thì vẫn theo dõi việc chính, tin HV lần đầu vẫn mở việc chính', thu(() => {
+    const khacCn = one(`SELECT id, code FROM branches WHERE code != 'MB' ORDER BY id LIMIT 1`), ba = baAdmin(khacCn.code), x = dung('MB D92-X'), y = dung('MB D92-Y'), [a, b] = [hvMoi(x.X), hvMoi(x.X)];
+    chay('UPDATE classes SET branch_id = ? WHERE id = ?', khacCn.id, y.X); xoaNho();
+    ra([a], x.X, y.X); const ad = khac(ba, viecAd(a).u).slice(0, 2); ra([b], x.X, y.X); for (const u of ad) doc(u);
+    const theo = () => ad.map((u) => all(`SELECT 1 FROM viec_theo_doi WHERE user_id = ? AND loai = 'van_hanh'`, u).length), duong = () => ad.map((u) => tinAd(u)[0].duong), truoc = [theo(), duong()];
+    bang([theo(), duong()[0].startsWith('/cong-viec')], [[1, 1], true], 'dựng'); huy(b);
+    bang([theo(), duong()], truoc, 'huỷ HV lần sau');
+    bang(ad.map((u) => tinAd(u).map((m) => m.title.split(' · ')[0])), ad.map(() => ['Chuyển lớp', 'Chuyển lớp', 'Đã huỷ']), 'tin');
+  }));
+  check('92-4d · Admin tự chuyển HV thì không có tin; người khác chuyển HV sau thì tin chỉ kể HV sau', thu(() => {
+    const ad = baAdmin(), x = dung('MB D92-X'), y = dung('MB D92-Y'), [a, b] = [hvMoi(x.X), hvMoi(x.X)], P1 = perm.loadPrincipal(ad[0]);
+    lam(() => lenh.raLenh(P1, { lopNguonId: x.X, boiCanh: 'giua-khoa', tuanChung: null, dongs: [{ studentId: a, huong: 'chuyen_lop', toClassId: y.X, tuan: TUAN, lyDo: 'D92' }] }));
+    bang(tinAd(ad[0]).length, 0, 'người bấm'); ra([b], x.X, y.X);
+    bang(tinAd(ad[0]).map((m) => hvCua(m)), [[b]], 'HV sau');
+  }));
+  check('92-4e · Admin: đổi GV hai môn ở hai lần lưu là hai tin, mỗi tin đúng môn của lần đó; Hoàn tác lần sau chỉ gỡ tin của lần đó', thu(() => {
+    const ad = baAdmin(), x = dung('MB D92-X'), [g1, g2] = [nguoi(), nguoi()];
+    const luu = (moi: Record<string, number>) => lam(() => pc.luuPhanCong(HEAD, { hieuLuc: { loai: 'tuan', tuanId: week.ensurePeriod(TUAN).id }, lop: [{ classId: x.X, banGiao: Object.fromEntries(Object.keys(moi).map((m) => [m, true])),
+      slots: [{ userId: x.A, skill: null, isCore: true }, ...['listening', 'reading', 'writing1', 'writing2', 'speaking'].map((m) => ({ userId: moi[m] ?? (['listening', 'speaking'].includes(m) ? x.A : x.C), skill: m, isCore: false }))] }] }));
+    luu({ reading: g1 });
+    const giu = one(`SELECT assignee_user_id AS u FROM tasks WHERE title LIKE 'Admin nhận thông tin%' AND class_id = ? ORDER BY id DESC LIMIT 1`, x.X).u as number, [k1, k2] = khac(ad, giu), moi = [giu, k1, k2]; doc(k1);
+    const truoc = J(moi.map(tinAd)); bang(moi.map((u) => tinAd(u).length), [1, 1, 1], 'lần đầu');
+    const r = luu({ listening: g2 });
+    bang(moi.map((u) => tinAd(u).length), [2, 2, 2], 'lần hai'); bang(J(moi.map((u) => tinAd(u).slice(0, 1))), truoc, 'tin lần đầu');
+    for (const u of moi) { const m = tinAd(u)[1].body as string; assert(m.includes('Listening') && !m.includes('Reading'), m); }
+    lam(() => pc.hoanTacLuu(HEAD, { lo: r.lo })); bang(J(moi.map(tinAd)), truoc, 'Hoàn tác lần sau');
   }));
 }
