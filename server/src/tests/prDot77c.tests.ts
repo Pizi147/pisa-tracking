@@ -97,7 +97,7 @@ export async function runPrDot77cTests({ check, checkAsync, assert, conn, P, TOD
     await checkAsync('77c-4 · web, chuyển lớp (Đợt 89): một khối mỗi lớp mới, HV thiếu đứng trước, đã xác nhận đứng cuối và vẫn hiện; dấu từng môn: đã viết, mình chưa viết, GV khác chưa viết, cùng GV; xong hết thì không HV nào mở sẵn', async () => {
       may.cl = phieu([hv(1, { xacNhan: XN }), hv(2, { nhanXetChung: NX, mon: [mon('L'), mon('W'), mon('S')] }), hv(3, { mon: [mon('W', 'xong')] }), hv(4, { nhanXetChung: NX, mon: [mon('R', null, { cungGv: true })] })]);
       const ve = moCl(); let v = await ve();
-      assert(khoi(v).length === 1 && /^→\s+Y.*4$/.test(khoi(v)[0]), `đầu khối: ${khoi(v)}`); bang(thu3(v), [[3, 'thieu'], [2, 'cho'], [4, 'cho'], [1, 'xong']], 'hàng');
+      assert(khoi(v).length === 1 && /^→\s+Y.*[A-Z]$/.test(khoi(v)[0]), `đầu khối: ${khoi(v)}`); bang(thu3(v), [[3, 'thieu'], [2, 'cho'], [4, 'cho'], [1, 'xong']], 'hàng');
       bang([3, 2, 4, 1].map((i) => dauHv(v, i)), [['trong', 'co', 'trong', 'trong', 'toi'], ['cho', 'toi', 'cho', 'trong', 'co'], ['trong', 'trong', 'trong', 'cung', 'co'], ['trong', 'trong', 'trong', 'trong', 'cho']], 'dấu L, W, S, R, Nhận xét'); bang(hang(v).map((h) => h.props.mo), [true, false, false, false], 'mở HV thiếu đầu tiên');
       assert(/GVCN Cũ xác nhận/.test(hang(v).at(-1).props.chon.props.chu), 'HV đã xác nhận: ai, ngày'); may.cl = phieu([hv(1), hv(2, { lopDich: { id: 3, code: 'Z' } }), hv(3, { tuan: addDays(T2, 7) })]); bang(khoi(await moCl()()).length, 3, 'khác lớp hoặc khác tuần: khối riêng');
       const di: string[] = []; may.cl = phieu([hv(1, { xacNhan: XN }), hv(2, { xacNhan: XN })]); v = await moCl({ onTiep() { di.push('tiep'); } })();

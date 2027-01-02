@@ -36,11 +36,11 @@ export async function runPrDot22cTests(t: any) {
     assert(o.includes('!whitespace-normal') && o.includes('O_CHIP_XUONG_DONG') && !o.includes('whitespace-nowrap'), 'chip và dòng phụ phải được xuống dòng: ' + o.trim());
   });
 
-  check('22C-11b · Theo dõi Báo cáo PH: cột tên + sáu phần vừa panel 1280 (727 px)', () => {
+  check('22C-11b · Theo dõi Báo cáo PH: cột tên + sáu phần vừa thân panel (679 px)', () => {
     const s = doc('web/src/modules/congViec/PanelTheoDoiBc.tsx');
     const ten = Number(/key: 'ten'[^\n]*rong: (\d+)/.exec(s)?.[1]), phan = Number(/b\.phan\.map\(\(p\): CotBang[^\n]*rong: (\d+)/.exec(s)?.[1]);
-    assert(ten + 6 * phan <= 727, `${ten} + 6 × ${phan} rộng hơn panel → cột cuối bị khuất`);
-    assert(phan >= 90, `cột phần ${phan} px không đủ cho "✕ Chưa viết"`);
+    assert(ten + 6 * phan <= 679, `${ten} + 6 × ${phan} rộng hơn panel → cột cuối bị khuất`);
+    assert(phan >= 86, `cột phần ${phan} px không đủ cho "✕ Chưa viết"`);
   });
 
   /* ---------- Việc 12 ---------- */

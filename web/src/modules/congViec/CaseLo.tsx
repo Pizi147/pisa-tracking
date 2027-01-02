@@ -9,7 +9,7 @@ import { DaiDaXoa } from '../cases/TaiCho.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { chuNhanSos, gomTheoCase, khoaCaseLo, tenViecCaseTheoNhom, tenViecDu } from '@shared/domain/index.ts';
 import { tenKyNangViec } from '@shared/domain/index.ts';
-import { OTrong, ChipHan, BadgeMo } from '../../ui/Nhan.tsx';
+import { OTrong, ChipHan } from '../../ui/Nhan.tsx';
 import { LOAI_HAN_CUA_VIEC } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { CotDsHv } from '../../ui/CotDsHv.tsx';
@@ -111,7 +111,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   const oDs = useRef<HTMLDivElement>(null);
   const danhSach = (
     <div className="cs-lo-ds" role="list" aria-label={t('Học viên')} ref={oDs}>
-      <p className="cs-lo-dau">{t('HV')} <BadgeMo so={hvs.length} /></p>
+      <p className="cs-lo-dau">{t('HV')}</p>
       {hvs.map((h) => {
         const cac = cuaHv(h.studentId);
         const dang = cac.some((x) => x.key === em?.key);

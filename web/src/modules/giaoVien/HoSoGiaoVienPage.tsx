@@ -332,7 +332,7 @@ function KhoiLop({ data, phu }: { data: HoSo; phu: Map<number, string> | null })
     { key: 'lop', nhan: t('Lớp'), kieu: 'ten', linhHoat: true, rong: 200 },
     { key: 'ky', nhan: t('Kỹ năng'), kieu: 'chip', rong: 128 },
     { key: 'hv', nhan: t('HV'), kieu: 'diem', rong: 128 },
-    { key: 'gvcn', nhan: t('GVCN'), kieu: 'chu', rong: 128 },
+    { key: 'gvcn', nhan: t('GVCN'), kieu: 'chu', rong: 180 },
     /* Rà 25/11 PR 2 (V13): hai cột đếm BÀI — tên cột ghi đơn vị (trước "Chưa nhập / Quá hạn" đọc như số việc của badge, 12 vs 8). */
     { key: 'chua', nhan: t('Bài chưa nhập điểm'), kieu: 'diem', rong: 128 },
     { key: 'qh', nhan: t('Bài quá hạn'), kieu: 'diem', rong: 128 },

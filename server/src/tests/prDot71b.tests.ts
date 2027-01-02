@@ -413,7 +413,7 @@ export async function runPrDot71bTests({ checkAsync, assert }: any) {
   await checkAsync('71b-10s · Case đủ ba PA cùng loại (soi màn thật 1280): lúc thu tên PA nói một lần, câu dài đứng riêng dòng, không nút tắt; bung thì có lý do ở dòng riêng', async () => {
     const chan = 'Đủ 3 PA đang chạy — hoàn thành hoặc xoá một PA trước.';
     const g = await moCase(CASE({ themPaChan: chan, interventions: [PA(1, { description: 'Bổ trợ dàn ý và chữa câu' }), PA(2, { description: 'Học kèm ở trung tâm mỗi tuần' }), PA(3, { description: 'Giám sát viết từng câu một' })] }));
-    const o = () => g.go1('[data-pa-thu]'); assert(dem(o()?.textContent ?? '', 'Kèm 1-1') === 1 && (o()?.textContent ?? '').split(';').length === 3 && o().getAttribute('class').includes('basis-full'), `lúc thu: ${o()?.textContent}`);
+    const o = () => g.go1('[data-pa-thu]'); assert(dem(o()?.textContent ?? '', 'Học Tutor') === 1 && (o()?.textContent ?? '').split(';').length === 3 && o().getAttribute('class').includes('basis-full'), `lúc thu: ${o()?.textContent}`);
     assert(!g.tim('button', '+ Thêm PA').length && !g.chu().includes(chan), 'lúc thu còn nút tắt'); await g.bam('Xem PA');
     assert(g.tim('button', '+ Thêm PA')[0]?.hasAttribute('disabled') && g.doc.body.querySelectorAll('.ly-do').some((x: any) => x.textContent === chan && x.getAttribute('class').includes('basis-full')), 'bung mà không thấy lý do');
   });

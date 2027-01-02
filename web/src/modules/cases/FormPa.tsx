@@ -34,7 +34,7 @@ export function ThemChiTiet({ tom, mo, children }: { tom: string; mo?: boolean; 
 
 const tenLoai = (k: string) => INTERVENTION_KIND_LABEL[k as keyof typeof INTERVENTION_KIND_LABEL] ?? k;
 
-export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_THIEU_CASE, ngay, luat, cuoi, phang, studentId, tienTo = '', xacNhan = false, gonThem = false, goc, dsLoai, nhanLoai = t('Loại PA') }: {
+export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_THIEU_CASE, ngay, luat, cuoi, phang, studentId, tienTo = '', xacNhan = false, gonThem = false, goc, dsLoai, loaiChay, nhanLoai = t('Loại PA') }: {
   v: GiaTriPa; dat: (p: Partial<GiaTriPa>) => void;
   lf: ReturnType<typeof useLoiForm>; loi: readonly LoiTruong[];
   /** Thêm PA / Thay PA: chọn Loại. Không có = Loại khoá (Sửa PA, Xác nhận PA); `phang` mà không chọn Loại (Điều chỉnh) = không có ô Loại. */
@@ -59,6 +59,8 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
   goc?: GiaTriPa;
   /** Form Kết quả PA: loại được chọn và nhãn "Phương án mới"; chưa chọn loại (`kind` trống) thì chưa có ô Nội dung. */
   dsLoai?: readonly string[]; nhanLoai?: string;
+  /** Đề xuất PA khác: loại đang chạy vẫn hiện nhưng mờ, không bấm được. */
+  loaiChay?: string;
 }) {
   const k = (x: string) => tienTo + x;
   const kinds = interventionKindsFor();
@@ -70,7 +72,7 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
 
   /* PA "Khác" (T13, Đợt 39b): Tên phương án ngay dưới Loại; máy chủ ghép "{tên} — {mô tả}" (Q9). */
   const oTen = (
-    <OKhac hien={v.kind === 'other_proposal'} value={v.ghiRo} onChange={(x) => dat({ ghiRo: x })} nhan={t('Tên phương án')} goiY={t('Ví dụ: Học kèm 1-1 với GV')} toiDa={TEN_PA_TOI_DA}
+    <OKhac hien={v.kind === 'other_proposal'} value={v.ghiRo} onChange={(x) => dat({ ghiRo: x })} nhan={t('Tên phương án')} goiY={t('Ví dụ: Câu lạc bộ nói')} toiDa={TEN_PA_TOI_DA}
       id={lf.oId(k('ghi-ro'))} onBlur={lf.roi(k('ghi-ro'))} khongBaoLoi={!loi.some((x) => x.khoa === k('ghi-ro'))} loi={lf.loiCua(loi, k('ghi-ro'))} />
   );
   const canDuyet = (kinds.proposals as readonly string[]).includes(v.kind);
@@ -80,7 +82,7 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
       <Truong nhan={nhanLoai} batBuoc as="div" loi={lf.loiCua(loi, k('loai'))}>
         <div {...lf.o(loi, k('loai'))} tabIndex={-1} role="group" aria-label={nhanLoai} className="hop-chon outline-none">
           {(dsLoai ?? [...kinds.selfServe, ...kinds.proposals]).map((k) => (
-            <button key={k} type="button" className="hop-chon-o" aria-pressed={v.kind === k} onClick={() => doiLoai(k)}>{tenLoai(k)}</button>
+            <button key={k} type="button" className="hop-chon-o" aria-pressed={v.kind === k} disabled={k === loaiChay} onClick={() => doiLoai(k)}>{tenLoai(k)}{k === loaiChay && ` · ${t('đang chạy')}`}</button>
           ))}
         </div>
         {canDuyet && <span role="status" className="mt-1.5 block text-[13px] text-slate-400">{t('Cần Head duyệt')}</span>}

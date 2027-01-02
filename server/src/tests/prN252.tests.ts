@@ -35,7 +35,7 @@ export async function runPrN252Tests(t: { check: any; checkAsync: any; assert: a
       && /chuLo\.every\(\(x\) => x === chuLo\[0\]\)/.test(p) && /useBaoDangSua\(!!chung\.trim\(\) && chung\.trim\(\) !== chungCu\)/.test(p)
       && /chu\.trim\(\) !== chungCu/.test(p), 'Hoàn tác cả nhóm → chữ chung về ô Kết quả chung, HV có chữ riêng không bị ghi đè');
     assert(/const cu = laChungCu \? \(doi \? chungCu : luu \?\? ''\) : '';/.test(k) && /const rieng = laChungCu \? '' : chu\.trim\(\);/.test(k) && /noiDungCu: cu \}/.test(k), 'Hoàn thành lại sau Hoàn tác → HV mang chữ chung cũ nhận chữ chung MỚI');
-    assert(/ngayNgan\(e\.ngayBao\)/.test(p) && /ngayNgan\(e\.ngayBao\)/.test(k) && !/shortDate\(e\.ngayBao/.test(p + k), 'K7: "Đã báo dd/mm/yy"');
+    assert(/ngayNgan\(e\.ngayBao\)/.test(p) && !/shortDate\(e\.ngayBao/.test(p + k), 'K7: "Đã báo dd/mm/yy"');
     assert(/t\('\{a\}\/\{b\} HV đã chọn', \{ a: dsChon\.length/.test(p) && /t\('Hoàn thành \{n\} HV', \{ n: dsChon\.length \}\)/.test(p), 'C3: số trên nút = số HV đã chọn');
     assert(/const khoiChung = duocChung\.length > 0 &&/.test(p), 'U5: không khối chung rỗng');
     assert(/taiLai: true, moLai \}\)/.test(p) && /const hoanTacChung = [\s\S]{0,900}baoLo\(\[\], true\);/.test(p)

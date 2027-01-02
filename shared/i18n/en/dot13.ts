@@ -15,7 +15,6 @@ export const EN_DOT13 = {
   'chưa chọn lớp thì web không tự duyệt': 'no class chosen, so it will not auto-approve',
   'Từ chối chung: cùng kỹ năng, cùng lớp': 'Decline together: same skill, same class',
   'Từ chối chung: chọn các thẻ cùng kỹ năng và cùng lớp.': 'Decline together: pick requests with the same skill and class.',
-  'chờ duyệt Đề nghị bỏ': 'removal request pending',
   'viết lại nội dung': 'rewrite the content',
   'Người nhận': 'Assigned to',
   'Việc sẽ giao': 'Task to assign',

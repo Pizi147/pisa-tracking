@@ -68,7 +68,7 @@ export function cauHinhGoc(): DuLieuCauHinh {
   const nhanh = (k: NhanhNN): MucNguyenNhan[] => (ISSUE_TAXONOMY.find((b) => b.key === k)?.items ?? [])
     .map((i) => ({ ma: i.code, ten: i.label, ...(i.hint ? { giaiThich: i.hint } : {}) }));
   const mucPa = (ma: string, nhom: NhomPa): MucPa => ({ ma, ten: NHAN_LOAI_PA_GOC[ma as keyof typeof NHAN_LOAI_PA_GOC] ?? ma, nhom,
-    nguoiDay: ma === 'tutor', soBuoi: ma === 'tutor' || ma === 'self_study' });
+    nguoiDay: ma === 'tutor' || ma === 'kem_gv', soBuoi: ma === 'tutor' || ma === 'kem_gv' || ma === 'self_study' });
   const o = (attemptNo: 1 | 2 | 3 | 4 | 5, sos: 1 | 2 | 3): OMoc => {
     const r = DEFAULT_ACADEMIC_SUPPORT[attemptNo][sos];
     return { pa: { loai: r.kind, den: r.span }, viec: [...DEFAULT_SOS_COORDINATION[Math.min(attemptNo, 4) as 1 | 2 | 3 | 4][sos]] };
@@ -114,6 +114,18 @@ export function cauHinhGoc(): DuLieuCauHinh {
 export function gopHopMocSos(d: MocSos): MocSos {
   const o = <T extends { viec: string[] }>(ds: Record<string, T>) => Object.fromEntries(Object.entries(ds).map(([k, x]) => [k, x && Array.isArray(x.viec) ? { ...x, viec: gopMaHop(x.viec) } : x]));
   return { ...d, viec: d.viec.filter((v) => v.ma === maViecHop(v.ma)), ft: Object.fromEntries(Object.entries(d.ft).map(([k, h]) => [k, h && o(h)])) as MocSos['ft'], thuong: o(d.thuong as any) as MocSos['thuong'] };
+}
+
+/**
+ * N634: bản Phương án lưu trước khi có `kem_gv` (và bản web cũ gửi) → chèn mục đó ngay sau `tutor`; tên "Kèm 1-1 với GV" của `tutor` trong bản ấy đọc là "Học Tutor".
+ * Bản đã có `kem_gv` giữ nguyên chữ Quản trị đặt. Không sửa dòng đã lưu.
+ */
+export function gopPhuongAn(d: PhuongAn): PhuongAn {
+  const kem = cauHinhGoc().phuong_an.muc.find((m) => m.ma === 'kem_gv')!;
+  if (d.muc.some((m) => m.ma === kem.ma)) return d;
+  const muc = d.muc.map((m) => (m.ma === 'tutor' && String(m.ten ?? '').trim() === kem.ten ? { ...m, ten: NHAN_LOAI_PA_GOC.tutor, tenEn: undefined } : m));
+  muc.splice(muc.findIndex((m) => m.ma === 'tutor') + 1, 0, { ...kem });
+  return { ...d, muc };
 }
 
 // ---------------------------------------------------------------- nguồn

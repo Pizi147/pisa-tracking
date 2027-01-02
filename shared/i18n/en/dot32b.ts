@@ -3,6 +3,7 @@ import type { Dich } from '../en.ts';
 
 export const EN_DOT32B = {
   'Đổi người viết': 'Change writer',
+  'Đổi riêng HV này': 'Change for this student',
   'cả lớp': 'whole class',
   'Đang dạy lớp': 'Teaching this class',
   'Từng dạy lớp': 'Taught this class before',

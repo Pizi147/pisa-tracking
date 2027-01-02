@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode, type KeyboardEvent, type MutableRefObject } from 'react';
 import { t } from '@shared/i18n/index.ts';
-import { O_TRONG, CHU_TOI_THIEU, HAN_MEETING_CX_NGAY, VIEC_HAN_HOP_VI_PHAM, laKhac, soOMocCuaPa, type MocSos, type MucNguyenNhan, type MucPa, type NguyenNhan, type NhanhNN, type Viec } from '@shared/domain/index.ts';
+import { O_TRONG, CHU_TOI_THIEU, HAN_MEETING_CX_NGAY, VIEC_HAN_HOP_VI_PHAM, cauHinhGoc, laKhac, soOMocCuaPa, type MocSos, type MucNguyenNhan, type MucPa, type NguyenNhan, type NhanhNN, type Viec } from '@shared/domain/index.ts';
 import type { DuLieuCauHinh, LuuDs } from '../CauHinhCaseSos.tsx';
 import { Bang, OBang, type CotBang } from '../../../ui/Bang.tsx';
 import { useDienThoai } from '../../../ui/TheDong.tsx';
@@ -240,7 +240,7 @@ export function BangPhuongAn({ duLieu, chiXem, luuDs }: ChungProps) {
     { key: 'gv_tu_lam', ten: t('GV tự làm'), muc: pa.filter((m) => m.nhom === 'gv_tu_lam'), themChu: t('Thêm phương án') },
     { key: 'can_ql_duyet', ten: t('Cần Head duyệt · Đề xuất'), muc: pa.filter((m) => m.nhom === 'can_ql_duyet'), themChu: t('Thêm phương án cần Head duyệt') },
   ];
-  const gocMa = new Set(['self_study', 'tutor', 'teaching_adjust', 'extra_homework', 'extra_support', 'other_proposal']);
+  const gocMa = new Set(cauHinhGoc().phuong_an.muc.map((m) => m.ma));
   return (
     <div className="grid gap-3">
       <BangDanhSach<MucPa> nhom={nhom} dangDung={duLieu.dangDung} donVi="PA" chiXem={chiXem}

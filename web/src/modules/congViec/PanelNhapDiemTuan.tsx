@@ -108,12 +108,17 @@ export function PanelNhapDiemTuan({ it, tuMo, onDong, onDaLam, onTiep, onTaiLai 
   /* Đợt 7 (bấm thử, K6): lưới chưa đọc / nhiều lượt trong lưới → lượt + kỹ năng theo trường của việc, như dòng ở danh sách (`luot` mt:n, `kns`). */
   const luotTuan = it.khung === 'thuong' ? dich(it.contextLabel ?? '') : [it.tuanThi ? tuanLich(it.tuanThi) : null, tenViecDu(it).dau ?? demBai?.mt].filter(Boolean).join(' · ');
   const knViec = it.kyNang ?? (it.kns?.length ? kyHieuKyNang(null, ...it.kns) : null);
+  /* Nhiều lớp (N627): tuần ở tiêu đề, môn giống nhau ở dòng phụ — khối lớp chỉ ghi phần khác. */
+  const tuanDau = it.tuanThi ? tuanLich(it.tuanThi) : '', monCua = (x: WorkItem) => dich(x.phu ?? x.reason);
+  const monChung = !motLop && lop.every((x) => monCua(x) === monCua(lop[0])) ? monCua(lop[0]) : '';
+  const nhanMon = (mon: string, chu: ReactNode) => (chiXem ? mon : <>{t('Môn của bạn')}: {chu}</>);
+  const luotLop = (x: WorkItem) => dich(x.contextLabel ?? '').split(' · ').map((s) => (tuanDau ? s.replace(tuanDau, '') : s).trim()).filter(Boolean).join(' · ');
   const dau = dauViec({
-    ngCanh: (
+    ngCanh: (<>
       <Link className="link" to={duongLichTest({ periodId })}>
         {motLop ? [luotTuan, knViec?.join(' ')].filter(Boolean).join(' · ') : `${t('{n} lớp', { n: new Set(lop.map((x) => x.classId)).size })} · ${t('{soBai} bài', { soBai: lop.reduce((n, x) => n + (x.soBai ?? 0), 0) })}`}
-      </Link>
-    ),
+      </Link>{monChung && <span> · {nhanMon(monChung, monChung)}</span>}
+    </>),
   });
   const luoiLop = (x: WorkItem, lopKhung: string) => (
     <LuoiTrongPanel className={lopKhung}>
@@ -140,7 +145,7 @@ export function PanelNhapDiemTuan({ it, tuMo, onDong, onDaLam, onTiep, onTaiLai 
       <ul className="m-0 grid list-none gap-2 p-0 pt-3">
         {lop.map((x) => {
           const dangMo = mo.has(x.key);
-          const mon = dich(x.phu ?? x.reason);
+          const mon = monChung ? '' : monCua(x), luotX = luotLop(x);
           return (
             <li key={x.key} className="pc-kl">
               <button type="button" aria-expanded={dangMo} onClick={() => setMo((s) => { const n = new Set(s); if (dangMo) n.delete(x.key); else n.add(x.key); return n; })}
@@ -148,8 +153,8 @@ export function PanelNhapDiemTuan({ it, tuMo, onDong, onDaLam, onTiep, onTaiLai 
                 <MuiChev mo={dangMo} cl="text-faint" />
                 <span className="pc-kl-ma">{x.classCode}</span>
                 <span className="pc-kl-meta">
-                  {x.contextLabel && <span>{dich(x.contextLabel)}</span>}
-                  {mon && <span>{chiXem ? mon : <>{t('Môn của bạn')}: <b>{mon}</b></>}</span>}
+                  {luotX && <span>{luotX}</span>}
+                  {mon && <span>{nhanMon(mon, <b>{mon}</b>)}</span>}
                   <span>{t('{soBai} bài', { soBai: x.soBai ?? 0 })}</span>
                 </span>
               </button>

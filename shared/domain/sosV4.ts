@@ -157,8 +157,7 @@ export function trangThaiCaseV4(c: CaseV4Input, homNay: string): { k: TrangThaiC
  * ĐỀ XUẤT PA KHÁC (OV-13b, mockup OV-13 §8–§9): PA mặc định (quy chế · Bổ trợ) đổi sang loại khác qua Quản lý duyệt. Loại đổi được = PA hỗ trợ
  * thường (trừ loại của PA gốc); lý do ≥ `DOI_PA_TOI_THIEU` ký tự.
  */
-export const LOAI_PA_DOI = ['self_study', 'tutor', 'teaching_adjust', 'extra_homework'] as const;
-/** CAU-HINH-CASE-SOS: loại đổi được = PA "GV tự làm" chưa ẩn của cấu hình (bản gốc = `LOAI_PA_DOI`). */
+/** CAU-HINH-CASE-SOS: loại đổi được = PA "GV tự làm" chưa ẩn của cấu hình. */
 export const loaiPaDoi = (): readonly string[] => interventionKindsFor().selfServe;
 export const DOI_PA_TOI_THIEU = CHU_TOI_THIEU;   // N50 (6)
 export const laPaMacDinh = (pa: { preset?: boolean | number | null; kind: string }) => pa.preset === true || pa.preset === 1 || pa.kind === 'bo_tro';
@@ -166,8 +165,8 @@ export const laPaMacDinh = (pa: { preset?: boolean | number | null; kind: string
 /** OV-13b: GHI NHANH trên dòng (Tiến triển + Nhận xét, Quyết định mặc định Giữ nguyên) — cùng thân `POST /interventions/:id/result` với panel. */
 export const ketQuaNhanh = (outcome: string, note: string) => ({ decision: 'keep' as const, outcome, note: note.trim() });
 
-/** J9: bỏ phần mốc máy gán ở đuôi tên PA (`Tutor · đến lúc thi` → `Tutor`); tên người dạy tự viết giữ nguyên. */
-export const tenPaGon = (ten: string) => ten.replace(/ · (đến lúc thi|đến MT\d+|1 tháng)$/, '');
+/** J9: bỏ phần mốc máy gán ở đuôi tên PA (`Tutor · đến lúc thi` → `Tutor`); tên người dạy tự viết giữ nguyên. PA quy chế máy đặt tên "Kèm 1-1 · đến …" (26/12 tới 02/01) là Tutor (N634). */
+export const tenPaGon = (ten: string) => ten.replace(/^Kèm 1-1(?= · đến (lúc thi|MT\d+)$)/, 'Tutor').replace(/ · (đến lúc thi|đến MT\d+|1 tháng)$/, '');
 
 /** Một PA như `viecTiepCuaCase` cần. Chỉ truyền PA CHƯA huỷ. */
 export type PaViecTiep = {
