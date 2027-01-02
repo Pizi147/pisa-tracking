@@ -4,13 +4,14 @@
  * đường ghi) nên đổi của việc chỉ đếm (`doiViec`), không ghi nhật ký lệch.
  */
 import { db } from '../db.ts';
-import { demoToday } from '../demoConfig.ts';
+import { demoToday, gioNay } from '../demoConfig.ts';
 import { addDays } from '../util.ts';
 import { ghiSoLuot, ghiSoViecChiNhanh } from '../phanTich/soNghiaVu.ts';
 import { xoaNhoHan } from '../platform/cauHinh.ts';
 /* SUA-RA-1311: nạp nguồn cấu hình Case & SOS (`datNguonCauHinh` khi nạp module) — thiếu thì gói hàm đêm luôn đọc bản gốc. */
 import { quenNhoCauHinh } from '../platform/cauHinhCaseSos.ts';
-import { baoQuaHanViecTay, taoViecLap } from '../worklist/mgmttasks.ts';
+import { baoQuaHanViecTay } from '../worklist/mgmttasks.ts';
+import { sinhViecLap } from '../worklist/khungLap.ts';
 import { huyQuaHan30 } from '../fasttrack/absence.ts';
 import { dienMocQuyChe } from '../cases/sosAuto.ts';
 import { moBuocQuaHan } from '../yThuc/chonBuocSos.ts';
@@ -38,14 +39,14 @@ export const cnCuaLuot = (cns: readonly number[], luot: number): number[] =>
   luot < 0 || luot >= SO_LUOT_DEM ? [] : cns.slice(luot, luot === SO_LUOT_DEM - 1 ? undefined : luot + 1);
 
 /** `coLap`: tạo việc Vận hành lặp lại — MỘT lần mỗi đêm (hàm định kỳ: lượt đầu). */
-export function doiChieuSo(homNay = demoToday(), viecCn?: readonly number[], coLap = true): { cn: number; bai: number; lechBai: number; doiViec: number; lap: { goc: number; tao: number; loi: number } | null } {
+export function doiChieuSo(homNay = demoToday(), viecCn?: readonly number[], coLap = true): { cn: number; bai: number; lechBai: number; doiViec: number; lap: { toi: number; tao: number; loi: number } | null } {
   const conn = db();
   xoaNhoHan();   // QTV2-HAN: hạn mặc định đọc lại một lần mỗi lượt (lambda ấm giữ bản cũ)
   quenNhoCauHinh();   // SUA-RA-1311: cấu hình Case & SOS cũng vậy
-  /* VH-1 (N59): việc Vận hành lặp lại tới kỳ → bản mới — chạy lại không tạo trùng (khoá việc gốc × kỳ). Lỗi ở đây KHÔNG làm hỏng đối chiếu sổ (PTA mục 3). */
-  let lap: { goc: number; tao: number; loi: number } | null = null;
+  /* VH-1 (N59), Đợt 98: việc lặp đã tới giờ mà hàm 15 phút (`viec-lap`) bỏ lỡ — chạy lại không tạo trùng. Lỗi ở đây KHÔNG làm hỏng đối chiếu sổ (PTA mục 3). */
+  let lap: { toi: number; tao: number; loi: number } | null = null;
   if (coLap) {
-    try { lap = taoViecLap(homNay); } catch (e) { console.error('[doi-chieu-so] việc lặp lại lỗi', e); }
+    try { lap = sinhViecLap(`${homNay} ${gioNay()}`); } catch (e) { console.error('[doi-chieu-so] việc lặp lại lỗi', e); }
     /* logic-cham-case PR2 (B8): mốc PA quy chế có lịch rồi thì điền — Công việc không ghi mốc trong lượt đọc nữa. */
     try { dienMocQuyChe({ tatCa: true }); } catch (e) { console.error('[doi-chieu-so] điền mốc PA quy chế lỗi', e); }
     /* PR-B: dòng theo dõi "quá hạn" của việc đã đóng tự gỡ — một lần mỗi đêm. */

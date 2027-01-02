@@ -25,6 +25,10 @@
 [functions."thu-nhac"]
   schedule = "*/5 0 * * 1"
 
+# Đợt 98: việc lặp tới giờ thì hiện ra, 15 phút một lượt (giờ bắt đầu chẵn 15 phút). Đổi lịch thì sửa cả LICH_VIEC_LAP trong server/src/worklist/khungLap.ts.
+[functions."viec-lap"]
+  schedule = "*/15 * * * *"
+
 [[redirects]]
   from = "/api/*"
   to = "/.netlify/functions/api/:splat"

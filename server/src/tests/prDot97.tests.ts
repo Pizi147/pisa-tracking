@@ -20,6 +20,8 @@ export async function runPrDot97Tests(t: any) {
   const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const het = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const loi = (fn: () => unknown): { ma: number; chu: string } => { try { xoaNho(); fn(); return { ma: 200, chu: '' }; } catch (e: any) { return { ma: e?.status ?? 500, chu: String(e?.message) }; } finally { xoaNho(); } };
+  const kl: any = await import('../worklist/khungLap.ts');
+  const thuCua = (ngay: string) => ((new Date(`${ngay}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
   const ql = P.mbManager;
   const MB = mot(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
   let so = 0;
@@ -35,11 +37,11 @@ export async function runPrDot97Tests(t: any) {
   const nhap = (u: any, id: number) => { xoaNho(); return mg.nhanBanMgmt(ai(u), id); };
   /** Web gửi gì khi bấm Giao việc mà không sửa gì (`FormNhap`). */
   const phan = (v: any) => ({ title: v.ten, assigneeUserId: v.nguoi?.id ?? null, due: v.han, gio: v.gio, khan: v.khan, note: v.moTa, theoDoiIds: v.theo.map((x: any) => x.id),
-    lap: v.lap, classId: v.lop?.id ?? null, studentIds: v.hv.map((x: any) => x.id), tepTu: v.tep.map((x: any) => x.id) });
+    lap: v.lap, han: v.hanLap, classId: v.lop?.id ?? null, studentIds: v.hv.map((x: any) => x.id), tepTu: v.tep.map((x: any) => x.id) });
   const giao = (u: any, n: any, them: object = {}) => { xoaNho(); return mg.createMgmtTask(ai(u), { ...phan(n), hangMuc: n.hangMuc, groupId: n.groupId, viecCon: n.con.map(phan), cuaApi: true, ...them }); };
   /** Mọi trường được giữ nguyên của một việc, đọc thẳng từ DB. */
   const chup = (id: number, boi: number) => {
-    const r = mot('SELECT title, note, assignee_user_id, due_date, hang_muc, group_id, class_id, lap_kieu, lap_ngay, branch_id FROM tasks WHERE id = ?', id);
+    const r = mot('SELECT title, note, assignee_user_id, due_date, hang_muc, group_id, class_id, branch_id, (SELECT kieu || ngay || gio FROM khung_lap k WHERE k.id = tasks.khung_id) AS lap FROM tasks WHERE id = ?', id);
     return JSON.stringify({ ...r, gio: mot(`SELECT gio FROM viec_han_gio WHERE loai = 'van_hanh' AND ref_id = ?`, id)?.gio ?? null, khan: !!mot(`SELECT 1 AS x FROM viec_khan WHERE loai = 'van_hanh' AND ref_id = ?`, id),
       theo: het(`SELECT user_id AS id FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ? AND user_id != ?`, id, boi).map((x) => x.id).sort(), hv: het('SELECT student_id AS id FROM task_students WHERE task_id = ?', id).map((x) => x.id).sort(),
       tep: het(`SELECT url, khoi FROM attachments WHERE owner_type = 'task' AND owner_id = ? AND khoi IS NOT 'ket_qua' ORDER BY id`, id) });
@@ -51,10 +53,10 @@ export async function runPrDot97Tests(t: any) {
     const hv = het(`SELECT s.id FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND s.status = 'active' ORDER BY s.id LIMIT 3`, lop).map((x) => x.id as number);
     const nhom = mg.taoNhom(ql, { ten: 'D97 loại', branchId: MB, hangMuc: 'bao-ph' }).rows.find((g: any) => g.ten === 'D97 loại').id as number;
     const v = mg.createMgmtTask(ql, { title: 'Chuẩn bị họp', note: '**Kê bàn**', assigneeUserId: a.userId, due: addDays(TODAY, 6), gio: '14:30', khan: true, theoDoiIds: [d.userId, e.userId], hangMuc: 'bao-ph', groupId: nhom,
-      classId: lop, studentIds: hv, lap: { kieu: 'thang', ngay: [15] }, viecCon: [
+      classId: lop, studentIds: hv, lap: { kieu: 'thang', ngay: [Number(TODAY.slice(8))], gio: '00:00' }, viecCon: [
         { title: 'In tài liệu', note: 'Hai mặt', assigneeUserId: b.userId, due: addDays(TODAY, 3), gio: '09:00', theoDoiIds: [e.userId] },
         { title: 'Gửi thư mời', assigneeUserId: c.userId, due: addDays(TODAY, 4), khan: true, studentIds: [hv[0]] },
-        { title: 'Đặt phòng', assigneeUserId: d.userId, due: addDays(TODAY, 5), gio: '16:45', lap: { kieu: 'tuan', ngay: [2] } },
+        { title: 'Đặt phòng', assigneeUserId: d.userId, due: addDays(TODAY, 5), gio: '16:45' },
       ] }).id as number;
     const con = conCua(v);
     tep(v, 'kho/d97-de.pdf', null, ql.userId); tep(v, 'kho/d97-anh.png', 'mo_ta', ql.userId); tep(con[1], 'kho/d97-thu.pdf', null, ql.userId);
@@ -98,38 +100,36 @@ export async function runPrDot97Tests(t: any) {
     assert(!mot(`SELECT 1 AS x FROM attachments WHERE owner_type = 'task' AND owner_id = ?`, m3), 'tệp của ô Kết quả không chép');
   }));
 
-  check('D97-3 · hạn đã qua giữ đúng ngày giờ; lặp ngày / tuần / tháng thành chuỗi mới, bản kỳ sau không sinh ra đã quá hạn', () => thu(() => {
-    const a = tk('a');
-    for (const [lap, ky] of [[{ kieu: 'tuan', ngay: [1, 2, 3, 4, 5, 6, 7] }, 1], [{ kieu: 'tuan', ngay: [((new Date(`${addDays(TODAY, 7)}T00:00:00Z`).getUTCDay() + 6) % 7) + 1] }, 7], [{ kieu: 'thang', ngay: [Number(addDays(TODAY, 5).slice(8))] }, 5]] as [any, number][]) {
-      const v = mg.createMgmtTask(ql, { title: `Lặp ${ky}`, assigneeUserId: a.userId, due: TODAY, gio: '08:00', lap }).id;
-      const cu = addDays(TODAY, -40);
-      conn.prepare('UPDATE tasks SET due_date = ?, lap_ky = ?, created_at = ? WHERE id = ?').run(cu, addDays(TODAY, -42), `${addDays(TODAY, -42)}T00:00:00.000Z`, v);
-      conn.prepare(`UPDATE viec_han_gio SET ngay = ? WHERE loai = 'van_hanh' AND ref_id = ?`).run(cu, v); xoaNho();
-      const n = nhap(ql, v);
-      assert(n.han === cu && n.gio === '08:00' && JSON.stringify(n.lap) === JSON.stringify(lap), `nháp giữ hạn, giờ, lặp: ${JSON.stringify([n.han, n.gio, n.lap])}`);
-      const moi = giao(ql, n).id;
-      const r = mot('SELECT due_date, lap_goc_id, lap_ky FROM tasks WHERE id = ?', moi);
-      assert(r.due_date === cu && r.lap_goc_id === null && r.lap_ky === TODAY, `chuỗi mới tính từ hôm nay: ${JSON.stringify(r)}`);
-      conn.prepare(`UPDATE tasks SET progress = 'done' WHERE id = ?`).run(moi);   // chuỗi dày chỉ sinh khi bản trước đã xong
-      mg.taoViecLap(addDays(TODAY, ky));
-      const ban = mot('SELECT due_date FROM tasks WHERE lap_goc_id = ?', moi);
-      assert(ban && ban.due_date >= addDays(TODAY, ky), `bản kỳ ${ky} ngày: hạn ${ban?.due_date}, kỳ ${addDays(TODAY, ky)}`);
+  check('D97-3 · hạn đã qua giữ đúng ngày giờ; việc lặp (Đợt 98): nháp mang lịch và hạn sau khi bắt đầu của khung, giao ra khung mới bắt đầu từ hôm nay, không sinh ra đã quá hạn', () => thu(() => {
+    const a = tk('a'), cu = addDays(TODAY, -40), moiNgay = [1, 2, 3, 4, 5, 6, 7];
+    const q = mg.createMgmtTask(ql, { title: 'Đã qua', assigneeUserId: a.userId, due: cu, gio: '08:00' }).id, nq = nhap(ql, q);
+    assert(nq.han === cu && nq.gio === '08:00' && nq.lap === null && nq.hanLap === null, `nháp: ${JSON.stringify([nq.han, nq.gio, nq.lap])}`);
+    assert(mot('SELECT due_date FROM tasks WHERE id = ?', giao(ql, nq).id).due_date === cu, 'hạn đã qua giữ');
+    for (const lap of [{ kieu: 'tuan', ngay: moiNgay }, { kieu: 'tuan', ngay: [thuCua(TODAY)] }, { kieu: 'thang', ngay: [Number(TODAY.slice(8))] }]) {
+      const v = mg.createMgmtTask(ql, { title: 'Lặp', assigneeUserId: a.userId, han: { so: 5, dv: 'gio' }, lap: { ...lap, gio: '00:00' } });
+      conn.prepare('UPDATE khung_lap SET bat_dau = ? WHERE id = ?').run(addDays(TODAY, -42), v.khungMoi);
+      conn.prepare('UPDATE tasks SET due_date = ?, lap_ky = ? WHERE id = ?').run(cu, addDays(TODAY, -42), v.id); xoaNho();
+      const n = nhap(ql, v.id);
+      assert(JSON.stringify([n.lap, n.hanLap]) === JSON.stringify([{ ...lap, batDau: TODAY, gio: '00:00' }, { so: 5, dv: 'gio', gio: null }]), `nháp: ${JSON.stringify([n.lap, n.hanLap])}`);
+      const m = giao(ql, n), r = mot('SELECT due_date, lap_ky, khung_id FROM tasks WHERE id = ?', m.id);
+      assert(r.due_date === TODAY && r.lap_ky === TODAY && r.khung_id === m.khungMoi && m.khungMoi !== v.khungMoi, `khung mới từ hôm nay: ${JSON.stringify(r)}`);
     }
   }));
 
-  check('D97-4 · nhân bản một bản kỳ của chuỗi lặp: lấy lịch lặp của chuỗi; chuỗi đã Dừng lặp thì không lặp; bản kỳ của việc con lặp không chép thêm', () => thu(() => {
-    const a = tk('a'), thu7 = ((new Date(`${addDays(TODAY, 7)}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
-    const g = mg.createMgmtTask(ql, { title: 'Tuần', assigneeUserId: a.userId, due: addDays(TODAY, 1), lap: { kieu: 'tuan', ngay: [thu7] }, viecCon: [{ title: 'Con thường', assigneeUserId: a.userId, due: addDays(TODAY, 1) }] }).id;
-    const cha = mg.createMgmtTask(ql, { title: 'Dự án', assigneeUserId: a.userId, due: addDays(TODAY, 60), viecCon: [{ title: 'Con lặp', assigneeUserId: a.userId, due: addDays(TODAY, 1), lap: { kieu: 'tuan', ngay: [thu7] } }] }).id;
-    mg.taoViecLap(addDays(TODAY, 7));
-    const ban = mot('SELECT id FROM tasks WHERE lap_goc_id = ? AND parent_task_id IS NULL', g).id;
+  check('D97-4 · nhân bản một việc của chuỗi lặp: lấy lịch của khung; khung đang tạm dừng thì không lặp; việc con tự lặp có nhiều bản thì chép một lần, kèm lịch', () => thu(() => {
+    const a = tk('a'), lap = { kieu: 'tuan', ngay: [thuCua(TODAY)], gio: '00:00' };
+    const g = mg.createMgmtTask(ql, { title: 'Tuần', assigneeUserId: a.userId, due: addDays(TODAY, 1), lap, viecCon: [{ title: 'Con thường', assigneeUserId: a.userId, due: addDays(TODAY, 1) }] });
+    const cha = mg.createMgmtTask(ql, { title: 'Dự án', assigneeUserId: a.userId, due: addDays(TODAY, 60), viecCon: [{ title: 'Con lặp', assigneeUserId: a.userId, due: addDays(TODAY, 1), lap }] }).id;
+    kl.sinhViecLap(`${addDays(TODAY, 7)} 00:00`);
+    const ban = mot('SELECT id FROM tasks WHERE khung_id = ? ORDER BY id DESC LIMIT 1', g.khungMoi).id;
+    assert(ban !== g.id, 'đã có bản sau');
     const n = nhap(ql, ban);
-    assert(n.lap?.ngay?.[0] === thu7 && n.con.length === 1 && n.con[0].ten === 'Con thường', `bản kỳ: ${JSON.stringify([n.lap, n.con.length])}`);
+    assert(n.lap?.ngay?.[0] === lap.ngay[0] && n.con.length === 1 && n.con[0].ten === 'Con thường' && n.con[0].hanLap?.so === 1, `bản sau: ${JSON.stringify([n.lap, n.con.map((x: any) => x.hanLap)])}`);
     assert(conCua(cha).length === 2, 'việc con lặp đã sinh một bản');
     const m = nhap(ql, cha);
-    assert(m.con.length === 1 && m.con[0].lap?.ngay?.[0] === thu7, `việc con lặp chép một lần, kèm lịch: ${JSON.stringify(m.con.map((x: any) => [x.ten, x.lap]))}`);
-    mg.dungLap(ql, g, true);
-    assert(nhap(ql, g).lap === null, 'chuỗi đã Dừng lặp → không lặp');
+    assert(m.con.length === 1 && m.con[0].lap?.ngay?.[0] === lap.ngay[0] && m.con[0].hanLap?.so === 1, `việc con lặp chép một lần, kèm lịch: ${JSON.stringify(m.con.map((x: any) => [x.ten, x.lap]))}`);
+    kl.datDungKhung(ql, g.khungMoi, true);
+    assert(nhap(ql, g.id).lap === null, 'khung đang tạm dừng → không lặp');
   }));
 
   check('D97-5 · ai bấm được: người giao, người phụ trách, người chỉ theo dõi, người giữ việc con, Head, Quản trị; người ngoài 403 không lộ tên; việc máy sinh 400; việc không còn 404', () => thu(() => {

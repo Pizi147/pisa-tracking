@@ -4,7 +4,7 @@
  * + hai chỉ mục, cột việc cha của tasks + chỉ mục. Khuôn đổi → ném lỗi (sửa bộ cắt).
  */
 export function catBaoPh0(schema: string): string {
-  const cat = catN159(schema)
+  const cat = catDot98(catN159(schema))
     /* N273 PR-57: view + trigger việc chính SOS (đọc tasks.cha_loai) thêm sau BAOPH-0 — DB cũ chưa có; `migratePrN273Tuyen` tạo. */
     .replace(/-- N273 c2 \(chủ SP 18\/12\): việc chính SOS tự xong[\s\S]*?CREATE TRIGGER trg_sos_cha_task_doi[\s\S]*?\nEND;\n?/, '')
     /* S3 D1: tuyen_loai / tuyen_khoa thêm SAU BAOPH-0 (cuối tasks) — nơi so cột chạy `migratePrTuyenChinh` sau `themCotPrTepXuLy`. */
@@ -14,6 +14,14 @@ export function catBaoPh0(schema: string): string {
     .replace(/-- BAOPH-0 \(N72 ⑥, 4\.6\): KHỐI GIAO VIỆC[\s\S]*?idx_dm_giao[^\n]*\n/, '')
     .replace(/hang_muc TEXT,\n  \/\* BAOPH-0[\s\S]*?cha_loai TEXT, cha_id INTEGER\n\);\nCREATE INDEX idx_task_cha[^\n]*\n/, 'hang_muc TEXT\n);\n');
   if (/BAOPH-0|viec_xu_ly|cha_loai|tep_bo|tuyen_loai/.test(cat)) throw new Error('schema.sql đổi khuôn — sửa bộ cắt catBaoPh0');
+  return cat;
+}
+
+/** Đợt 98: cắt tasks.khung_id + bảng khung lặp (thêm sau cùng) — nơi so cột chạy `migratePrDot98` sau `migratePrTuyenChinh`. Khuôn đổi → ném lỗi. */
+export function catDot98(schema: string): string {
+  const cat = schema.replace(/,\n  \/\* Đợt 98 \(N640\): việc do khung lặp[\s\S]*?khung_id INTEGER\n\);/, '\n);').replace(/CREATE UNIQUE INDEX ux_tasks_khung[^\n]*\n/, '')
+    .replace(/-- Đợt 98 \(N640\): VIỆC LẶP có khung riêng[\s\S]*?CREATE INDEX idx_khung_lap_hv[^\n]*\n/, '');
+  if (/khung_id|khung_lap/.test(cat)) throw new Error('schema.sql đổi khuôn — sửa bộ cắt catDot98');
   return cat;
 }
 

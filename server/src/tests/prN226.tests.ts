@@ -8,6 +8,7 @@
 export async function runPrN226Tests(t: any) {
   const { check, assert, conn, TODAY, P, addDays } = t;
   const mg: any = await import('../worklist/mgmttasks.ts');
+  const kl: any = await import('../worklist/khungLap.ts');
   const gv: any = await import('../worklist/giaoViec.ts');
   const dn: any = await import('../worklist/deNghiHan.ts');
   const yc: any = await import('../duyet/yeuCau.ts');
@@ -115,25 +116,17 @@ export async function runPrN226Tests(t: any) {
     assert(r.hang_muc === 'vi-pham' && r.group_id === null, `đổi hạng mục bỏ loại việc cũ: ${JSON.stringify(r)}`);
   }));
 
-  check('N226-7 · L-VT5: việc con lặp sinh bản dưới việc chính; chuỗi dày cắt hạn trước kỳ kế, một bản mở; mất vai → người giao; bản kỳ không đặt lặp', () => thu(() => {
-    const a = tk('la'); const giao = tk('lg');
-    /* Chuỗi dày T2 + T5: hạn bản gốc cắt về ≤ ngày trước kỳ kế. */
-    const day = { kieu: 'tuan', ngay: [1, 4] };
-    const ke = mg.kyKe(mg.docLap(day), TODAY);
-    const vd = mg.createMgmtTask(giao, { title: 'Trực lớp', assigneeUserId: a.userId, due: addDays(TODAY, 20), lap: day });
-    assert(han(vd.id) === addDays(ke, -1), `hạn chuỗi dày ${han(vd.id)} ≠ ${addDays(ke, -1)}`);
-    /* Việc con lặp hằng tuần dưới việc chính (hạn xa). */
+  check('N226-7 · L-VT5 (Đợt 98: khung lặp): việc con lặp sinh bản dưới việc chính; người nhận hết vai → người giao; bản đã sinh không đặt được lịch khác', () => thu(() => {
+    const a = tk('la'); const giao = tk('lg'), homNay = ((new Date(`${TODAY}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
     const cha = mg.createMgmtTask(giao, { title: 'Dự án', assigneeUserId: a.userId, due: addDays(TODAY, 60) });
-    const thu3 = ((new Date(`${addDays(TODAY, 3)}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
-    const con = mg.createMgmtTask(giao, { title: 'Báo cáo tuần', parentTaskId: cha.id, assigneeUserId: a.userId, due: addDays(TODAY, 3), lap: { kieu: 'tuan', ngay: [thu3] } });
-    /* a mất vai trước kỳ → bản về người giao. */
+    const con = mg.createMgmtTask(giao, { title: 'Báo cáo tuần', parentTaskId: cha.id, assigneeUserId: a.userId, due: addDays(TODAY, 3), lap: { kieu: 'tuan', ngay: [homNay], gio: '00:00' } });
     conn.prepare(`UPDATE user_roles SET status = 'ended' WHERE user_id = ?`).run(a.userId);
     xoaNho();
-    mg.taoViecLap(addDays(TODAY, 7 + 3));
-    const ban = mot('SELECT id, parent_task_id, assignee_user_id FROM tasks WHERE lap_goc_id = ? ORDER BY id DESC LIMIT 1', con.id);
+    kl.sinhViecLap(`${addDays(TODAY, 7)} 00:00`);
+    const ban = mot('SELECT id, parent_task_id, assignee_user_id FROM tasks WHERE khung_id = ? AND id != ?', con.khungMoi, con.id);
     assert(ban && ban.parent_task_id === cha.id, `bản việc con dưới việc chính: ${JSON.stringify(ban)}`);
     assert(ban.assignee_user_id === giao.userId, `người nhận mất vai → người giao: ${ban.assignee_user_id}`);
-    assert(loiCua(() => mg.editMgmtTask(ai(giao), ban.id, { lap: { kieu: 'thang', ngay: [5] } })).includes('việc gốc của chuỗi'), 'bản kỳ đặt lặp → 400');
+    assert(loiCua(() => mg.editMgmtTask(ai(giao), ban.id, { lap: { kieu: 'thang', ngay: [5] } })).includes('Lịch lặp sửa ở việc lặp'), 'bản đã sinh đặt lịch khác → 400');
   }));
 
   check('N226-8 · L-VT2: đề nghị hạn việc tay → chuông + dòng "Duyệt hạn" cho người giao; không vào hộp / số Chờ duyệt Head; người giao duyệt, người ngoài 403', () => thu(() => {
@@ -219,15 +212,6 @@ export async function runPrN226Tests(t: any) {
     assert(!gv.viecGiaoChoToi(ai(giao2), { today: TODAY, vanHanh: true }).some((it: any) => it.key === `mgmt-han:${v2.id}`), 'việc xong → hết dòng "Duyệt hạn"');
   }));
 
-  check('N226-12 · rà #2947 C3: mẫu lặp CHƯA GIAO sinh bản "Chưa giao" (không giao người tạo); chuỗi không dừng', () => thu(() => {
-    const thu3 = ((new Date(`${addDays(TODAY, 3)}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
-    const g = mg.createMgmtTask(ql, { title: 'Trực thư viện', branchId: MB, due: addDays(TODAY, 3), lap: { kieu: 'tuan', ngay: [thu3] } });
-    assert(mot('SELECT assignee_user_id FROM tasks WHERE id = ?', g.id).assignee_user_id == null, 'mẫu chưa giao');
-    mg.taoViecLap(addDays(TODAY, 7 + 3));
-    const ban = mot('SELECT assignee_user_id FROM tasks WHERE lap_goc_id = ? ORDER BY id DESC LIMIT 1', g.id);
-    assert(ban && ban.assignee_user_id == null, `bản mới "Chưa giao": ${JSON.stringify(ban)}`);
-    assert(mot('SELECT lap_dung_luc FROM tasks WHERE id = ?', g.id).lap_dung_luc == null, 'chuỗi không dừng');
-  }));
 
   check('N226-13 · PR giao diện: ô người của việc NHÁP (chưa có chi nhánh) — N287: ai cũng thấy mọi chi nhánh; `cungVoi` (= `cnChung` người giao + Phụ trách) xếp người chi nhánh đó lên trước', () => thu(() => {
     const ngoai = tk('ngoai13', 'consultant', 'CP'); const trong = tk('trong13');

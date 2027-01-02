@@ -10,6 +10,7 @@ import { writeAudit } from './audit.ts';
 import { taskOwnerAccess } from '../worklist/mgmttasks.ts';
 import { docTepQuaViecCon, giaoViecOwnerAccess } from '../worklist/giaoViec.ts';
 import { binhLuanOwnerAccess } from '../worklist/binhLuan.ts';
+import { khungViecOwnerAccess } from '../worklist/khungLap.ts';
 import { BoChup, bangCuaLoai, ghiThungRac, tepConTrongRac } from './thungRac.ts';
 import { ghiNhanViecNenKhoTep, khoTepHienTai } from './khoTep.ts';
 
@@ -33,7 +34,8 @@ import { ghiNhanViecNenKhoTep, khoTepHienTai } from './khoTep.ts';
  */
 
 export const OWNER_TYPES = ['sos_case', 'case_intervention', 'violation', 'discipline_measure', 'sos_coordination_action', 'unit_report', 'task',
-  /* N244: ảnh trong bình luận việc — xem theo quyền xem việc, gỡ chỉ người viết. */ 'task_comment'] as const;
+  /* N244: ảnh trong bình luận việc — xem theo quyền xem việc, gỡ chỉ người viết. */ 'task_comment',
+  /* Đợt 98: tệp của việc trong khung lặp (`khung_lap_viec`). */ 'khung_viec'] as const;
 /** N244: ảnh Mô tả / Kết quả của việc giao: `gv_<loai>` (`loai` ∈ LOAI_GIAO, hoặc `sos` = việc chính SOS, id = lượt) — quyền theo quyền xem / sửa việc đó. */
 export type AttachmentOwnerType = (typeof OWNER_TYPES)[number] | `gv_${string}`;
 const laGv = (t: string) => t.startsWith('gv_');
@@ -77,6 +79,7 @@ export function ownerAccess(ownerType: string, ownerId: number): OwnerAccess {
   if (ownerType === 'sos_coordination_action') return coordinationOwner(ownerId);
   if (ownerType === 'unit_report') return unitReportOwner(ownerId);
   if (ownerType === 'task') return taskOwnerAccess(ownerId);   // VH-1 (N59): tệp của việc Vận hành — quyền ở mgmttasks.ts
+  if (ownerType === 'khung_viec') return khungViecOwnerAccess(ownerId);   // Đợt 98: quyền ở khungLap.ts
   if (ownerType === 'task_comment') return binhLuanOwnerAccess(ownerId);   // N244: quyền ở binhLuan.ts
   if (laGv(ownerType)) return giaoViecOwnerAccess(ownerType.slice(3), ownerId);   // N244: quyền ở giaoViec.ts (sos: sosCha.ts)
   throw loi(400, 'Loại bản ghi "{ownerType}" chưa hỗ trợ đính kèm.', { ownerType });

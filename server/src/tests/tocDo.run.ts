@@ -267,7 +267,7 @@ const BG_GV = (() => {
   for (let i = 0; i < 24; i++) {
     const [nguoi, theoDoi] = [USER.BPXL, USER.ADMIN];
     const v = mg.createMgmtTask(qlP, { title: `Đo VH ${i + 1}`, branchId: CN, groupId: i % 2 || i % 5 === 4 ? null : nhom[i % 4], assigneeUserId: nguoi,   // N226: Loại việc Vận hành chỉ ở việc không hạng mục
-      theoDoiIds: [theoDoi], due: demoToday15d(), ...(i % 6 === 0 ? { lap: { kieu: 'tuan', ngay: [1, 4] } } : {}),
+      theoDoiIds: [theoDoi], due: demoToday15d(), ...(i % 6 === 0 ? { lap: { kieu: 'tuan', ngay: [1, 2, 3, 4, 5, 6, 7], gio: '00:00' } } : {}),
       /* VH-1b (N62): 12 / 24 việc có hạng mục chính thống (+ lớp mẫu) — vào đúng mục ở /my-work BPXL, không thêm câu. */
       ...(i % 2 ? { hangMuc: ['bao-ph', 'sau-thi', 'mock'][i % 3], classId: LOP_FT } : {}) } as any);
     if (i % 3 === 0) mg.createMgmtTask(qlP, { title: `Đo VH ${i + 1} · con`, parentTaskId: v.id, assigneeUserId: nguoi, due: demoToday15d() } as any);

@@ -121,43 +121,6 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     assert(await ma(() => mg.mgmtTaskDetail(tvv, v.id)) === 403, 'bị bỏ theo dõi → không xem được');
   }));
 
-  await checkAsync('VH1-4 · lặp lại: đúng một bản mỗi kỳ (kèm việc con + người theo dõi), chạy lại không trùng, Dừng lặp / Hoàn tác', () => thu(async () => {
-    /* N226 (L-VT5): hằng tuần MỘT thứ (thứ của ngày mai) — chuỗi dày (≥ 2 thứ) chỉ sinh khi chuỗi không còn bản mở, kiểm ở prN226. */
-    const thuMai = ((new Date(`${addDays(TODAY, 1)}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
-    const goc = tao(cx, { title: 'Kiểm kê tủ hồ sơ', assigneeUserId: gvcn.userId, theoDoiIds: [tvv.userId], due: addDays(TODAY, 2), lap: { kieu: 'tuan', ngay: [thuMai] } });
-    const con = tao(cx, { title: 'Chụp ảnh tủ', parentTaskId: goc.id, assigneeUserId: bpxl.userId, due: addDays(TODAY, 1) });
-    const ban = (ky: string) => hang(`SELECT * FROM tasks WHERE lap_goc_id IN (?, ?) AND lap_ky = ? ORDER BY id`, goc.id, con.id, ky);
-    assert(mg.taoViecLap(TODAY).tao === 0, 'cùng kỳ với việc gốc → không tạo');
-    const k1 = addDays(TODAY, 1);
-    const r1 = mg.taoViecLap(k1);
-    const b1 = ban(k1);
-    assert(r1.tao === 2 && b1.length === 2, `kỳ mới: bản cha + bản con (${JSON.stringify(r1)})`);
-    const cha = b1.find((x: any) => !x.parent_task_id); const conMoi = b1.find((x: any) => x.parent_task_id);
-    assert(cha.progress === 'not_started' && cha.due_date === addDays(k1, 2) && cha.assignee_user_id === gvcn.userId && cha.lap_kieu === null, `bản cha: ${JSON.stringify(cha)}`);
-    assert(conMoi.parent_task_id === cha.id && conMoi.due_date === addDays(k1, 1) && conMoi.assignee_user_id === bpxl.userId, 'bản con trỏ bản cha mới, hạn theo kỳ');
-    assert(hang(`SELECT user_id FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ?`, cha.id).some((r) => r.user_id === tvv.userId), 'người theo dõi chép theo');
-    assert(hang(`SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key = ?`, gvcn.userId, `vh:lap:${cha.id}`).length === 1, 'chuông người phụ trách bản mới');
-    assert(mg.taoViecLap(k1).tao === 0 && ban(k1).length === 2, 'chạy lại cùng đêm → không trùng');
-    assert(mg.mgmtTaskDetail(cx, cha.id).lap?.kieu === 'tuan', 'bản theo kỳ đọc lặp của việc gốc');
-    mg.dungLap(cx, cha.id, true);
-    assert(mot('SELECT lap_dung_luc FROM tasks WHERE id = ?', goc.id).lap_dung_luc && mg.taoViecLap(addDays(TODAY, 8)).tao === 0, 'Dừng lặp (từ bản theo kỳ) → không tạo');
-    assert(cha.progress === 'not_started' && mot('SELECT progress FROM tasks WHERE id = ?', cha.id).progress === 'not_started', 'bản đang mở giữ nguyên');
-    assert(await ma(() => mg.dungLap(gvcn, goc.id, false)) === 403, 'GV Hoàn tác Dừng lặp → 403');
-    mg.dungLap(cx, goc.id, false);
-    assert(mg.taoViecLap(addDays(TODAY, 8)).tao === 2, 'Hoàn tác Dừng lặp → tạo lại');
-    assert(await ma(() => tao(cx, { parentTaskId: goc.id, lap: { kieu: 'tuan', ngay: [1] } })) === 200, 'N226 (L-VT5): việc con đặt lặp riêng được');
-    assert(await ma(() => tao(cx, { lap: { kieu: 'tuan', ngay: [] } })) === 400 && await ma(() => tao(cx, { lap: { kieu: 'thang', ngay: [32] } })) === 400, 'lặp sai → 400');
-  }));
-
-  check('VH1-5 · kỳ gần nhất: hằng tháng ngày 31 → ngày cuối tháng ngắn · hằng tuần nhiều thứ', () => {
-    assert(mg.kyGanNhat({ kieu: 'thang', ngay: [31] }, '2027-02-28') === '2027-02-28', 'tháng 2: ngày 31 → 28');
-    assert(mg.kyGanNhat({ kieu: 'thang', ngay: [31] }, '2027-03-30') === '2027-02-28', 'trước ngày 31 tháng 3 → kỳ tháng 2');
-    assert(mg.kyGanNhat({ kieu: 'thang', ngay: [15] }, '2027-03-15') === '2027-03-15', 'đúng ngày');
-    /* 2026-11-23 là thứ Hai. */
-    assert(mg.kyGanNhat({ kieu: 'tuan', ngay: [1, 3] }, '2026-11-24') === '2026-11-23', 'T3 → kỳ T2 hôm qua');
-    assert(mg.kyGanNhat({ kieu: 'tuan', ngay: [1, 3] }, '2026-11-25') === '2026-11-25', 'T4 đúng kỳ');
-  });
-
   await checkAsync('VH1-6 · tệp: người phụ trách thêm, người theo dõi xem không thêm, người ngoài không xem, người tạo xoá', () => thu(async () => {
     const v = tao(cx, { assigneeUserId: gvcn.userId, theoDoiIds: [tvv.userId] });
     const tep = att.addLink(gvcn, { ownerType: 'task', ownerId: v.id, url: 'https://example.com/bao-gia-vh1' });
@@ -263,48 +226,15 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     conn.prepare('DELETE FROM tasks WHERE id = ?').run(a.id); gv.donViec('van_hanh', [a.id]);
     const c = tao(cx, {});
     assert(c.code !== b.code && !hang('SELECT code FROM tasks GROUP BY code HAVING COUNT(*) > 1').length, 'mã không trùng');
-    tao(cx, { lap: { kieu: 'tuan', ngay: [((new Date(`${addDays(TODAY, 1)}T00:00:00Z`).getUTCDay() + 6) % 7) + 1] } });   // N226: một thứ (chuỗi dày chờ bản mở xong)
-    const dem = (ky: string) => mot(`SELECT COUNT(*) n FROM tasks WHERE lap_ky = ? AND lap_goc_id IS NOT NULL`, ky).n;
+    /* Đợt 98: việc lặp có khung; hàm đêm là lưới đỡ của hàm 15 phút. */
     const ngay = addDays(TODAY, 1);
+    const k = tao(cx, { lap: { kieu: 'tuan', ngay: [((new Date(`${ngay}T00:00:00Z`).getUTCDay() + 6) % 7) + 1], batDau: TODAY, gio: '00:00' } }).khungMoi;
+    const dem = () => mot('SELECT COUNT(*) n FROM tasks WHERE khung_id = ?', k).n;
     const kq = [0, 1, 2, 3, 4].map((l) => dcs.doiChieuSo(ngay, [], l === 0));
-    assert(kq[0].lap?.tao >= 1 && kq.slice(1).every((k: any) => k.lap === null) && dem(ngay) === kq[0].lap.tao, `5 lượt: ${JSON.stringify(kq.map((k: any) => k.lap))}`);
-    conn.exec('DROP INDEX idx_tasks_lap_mo');
+    assert(kq[0].lap?.tao === 1 && kq.slice(1).every((x: any) => x.lap === null) && dem() === 1, `5 lượt: ${JSON.stringify(kq.map((x: any) => x.lap))}`);
+    conn.exec('ALTER TABLE khung_lap RENAME TO khung_lap_hong');
     const loi = dcs.doiChieuSo(addDays(TODAY, 2), []);
     assert(loi.lap === null && typeof loi.bai === 'number', 'việc lặp lỗi → đối chiếu vẫn chạy');
-  }));
-
-  await checkAsync('VH1-13 (PTA 4, 8; CHA-CON PTA 30/11) · bản mới theo người của VIỆC GỐC (còn hiệu lực) → Chưa giao; đổi người một kỳ chỉ áp kỳ đó; đổi lịch / Hoàn tác không sinh kỳ đã qua; Dừng hẳn thôi lặp', () => thu(async () => {
-    const x = taiKhoan('x', 'teacher'); const y = taiKhoan('y', 'teacher');
-    const goc = tao(cx, { assigneeUserId: x.userId, lap: { kieu: 'tuan', ngay: [1, 2, 3, 4, 5, 6, 7] } });
-    /* N226 (L-VT5): chuỗi dày chỉ sinh khi không còn bản mở — xong hết bản đang mở trước mỗi đêm. */
-    const xongHet = () => conn.prepare(`UPDATE tasks SET progress = 'done' WHERE (id = ?1 OR lap_goc_id = ?1) AND progress NOT IN ('done','stopped')`).run(goc.id);
-    xongHet();
-    mg.taoViecLap(addDays(TODAY, 1));
-    const b1 = mot('SELECT id FROM tasks WHERE lap_goc_id = ? AND lap_ky = ?', goc.id, addDays(TODAY, 1)).id;
-    mg.editMgmtTask(cx, b1, { assigneeUserId: y.userId });
-    xongHet();
-    mg.taoViecLap(addDays(TODAY, 2));
-    const nguoi = (k: number) => mot('SELECT assignee_user_id u FROM tasks WHERE lap_goc_id = ? AND lap_ky = ?', goc.id, addDays(TODAY, k)).u;
-    assert(nguoi(2) === x.userId, 'giao lại bản tuần này → chỉ kỳ đó; bản sau theo người của việc gốc');
-    voiXacNhan(() => accounts.setRoles(P.admin, y.userId, [{ role: 'teacher', branches: ['CP'] }]));
-    xongHet();
-    mg.taoViecLap(addDays(TODAY, 3));
-    assert(nguoi(3) === x.userId, 'người của việc gốc còn vai → vẫn người đó');
-    hetVai(x.userId);   // N287: chuyển chi nhánh thì vẫn giữ
-    xongHet();
-    mg.taoViecLap(addDays(TODAY, 4));
-    assert(nguoi(4) === cx.userId, 'N226: người của việc gốc hết mọi vai → người giao (người tạo)');
-    /* Đổi lịch / Hoàn tác Dừng lặp: kỳ đã qua (TODAY − 2) không sinh bản. */
-    const thu2 = ((new Date(`${addDays(TODAY, -2)}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
-    const g2 = tao(cx, { lap: { kieu: 'tuan', ngay: [1, 2, 3, 4, 5, 6, 7] } });
-    conn.prepare('UPDATE tasks SET lap_ky = ? WHERE id = ?').run(addDays(TODAY, -10), g2.id);
-    mg.editMgmtTask(cx, g2.id, { lap: { kieu: 'tuan', ngay: [thu2] } });
-    assert(mg.taoViecLap(TODAY).tao === 0, 'đổi lịch → không sinh kỳ đã qua');
-    mg.dungLap(cx, g2.id, true); mg.dungLap(cx, g2.id, false);
-    assert(mg.taoViecLap(TODAY).tao === 0, 'Hoàn tác Dừng lặp → không sinh kỳ đã qua');
-    const g3 = tao(cx, { lap: { kieu: 'tuan', ngay: [1, 2, 3, 4, 5, 6, 7] } });
-    conn.prepare(`UPDATE tasks SET progress = 'stopped' WHERE id = ?`).run(g3.id);   // N273 c15: việc tay không còn Dừng hẳn — việc lặp đã dừng từ trước (dữ liệu cũ) thôi lặp
-    assert(!hang('SELECT 1 FROM tasks WHERE lap_goc_id = ?', g3.id).length && mg.taoViecLap(addDays(TODAY, 5)).tao >= 0 && !hang('SELECT 1 FROM tasks WHERE lap_goc_id = ?', g3.id).length, 'Dừng hẳn → thôi lặp');
   }));
 
   await checkAsync('VH1-14 (PTA 5, 7) · phạm vi chi nhánh: lọc chi nhánh khác 403, đổi chi nhánh cần quyền chi nhánh mới (nhóm riêng → Không phân loại), Toàn hệ thống chỉ grant toàn hệ thống; N287: người phụ trách chuyển chi nhánh vẫn làm được, hết mọi vai thì mất quyền theo việc', () => thu(async () => {
@@ -385,11 +315,11 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     const v = tao(cx, { assigneeUserId: gvcn.userId });
     const d = mg.editMgmtTask(P.admin, v.id, { branchId: CP });
     assert(d.assigneeUserId === gvcn.userId && mot(`SELECT COUNT(*) n FROM task_history WHERE task_id = ? AND field = 'assignee_user_id'`, v.id).n === 0, 'chuyển chi nhánh → giữ người phụ trách');
-    /* PATCH \`lap\` y như cũ không bỏ Dừng lặp. */
-    const g = tao(cx, { lap: { kieu: 'tuan', ngay: [1] } });
-    mg.dungLap(cx, g.id, true);
-    mg.editMgmtTask(cx, g.id, { lap: { kieu: 'tuan', ngay: [1] } });
-    assert(!!mot('SELECT lap_dung_luc FROM tasks WHERE id = ?', g.id).lap_dung_luc, 'lap không đổi → giữ Dừng lặp');
+    /* Đợt 98: PATCH `lap` y như cũ không bỏ Dừng lặp; Dừng lặp gọi từ việc đã sinh. */
+    const g = tao(cx, { lap: { kieu: 'tuan', ngay: [1, 2, 3, 4, 5, 6, 7], gio: '00:00' } });
+    assert(mg.dungLap(cx, g.id, true).lap.dung === true, 'dừng từ việc đã sinh');
+    mg.editMgmtTask(cx, g.id, { lap: { kieu: 'tuan', ngay: [1, 2, 3, 4, 5, 6, 7] } });
+    assert(!!mot('SELECT dung_luc FROM khung_lap WHERE id = ?', g.khungMoi).dung_luc, 'lap không đổi → giữ Dừng lặp');
     /* N287: người làm việc con đã chuyển chi nhánh vẫn xem việc chính; hết mọi vai thì không. */
     const roi = taiKhoan('roi2', 'teacher');
     const cha = tao(cx, {}); tao(cx, { parentTaskId: cha.id, assigneeUserId: roi.userId });
@@ -513,6 +443,7 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
   const { themCotPrBaoPh0 } = await import('../migrate/prBaoPh0.ts');
   const { themCotPrTepXuLy } = await import('../migrate/prTepXuLy.ts');
   const { migratePrTuyenChinh } = await import('../migrate/prTuyenChinh.ts');
+  const { migratePrDot98 } = await import('../migrate/prDot98.ts');
   check('VH1-9 · migrate prVanHanh: group_key → nhóm, watcher + task_followers → viec_theo_doi; chạy hai lần không đổi; tự lành chỉ mục; khớp schema.sql', () => {
     const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
     const SCHEMA = fs.readFileSync(path.join(REPO, 'server/src/schema.sql'), 'utf8').replace(/\r\n/g, '\n');
@@ -545,6 +476,7 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     themCotPrBaoPh0(cu, []);   // BAOPH-0
     themCotPrTepXuLy(cu, []);   // TEP-XU-LY (N116 ③): cột sau BAOPH-0
     migratePrTuyenChinh(cu, []);   // S3 D1: cột việc chính sau TEP-XU-LY
+    migratePrDot98(cu, []);   // Đợt 98: tasks.khung_id
     const moi = new SqliteDb(':memory:'); moi.exec(SCHEMA);
     const cot = (d: any, bang: string) => JSON.stringify((d.prepare(`PRAGMA table_info(${bang})`).all() as any[]).filter((x) => x.name !== 'hang_muc').map((x) => `${x.name}:${x.type}:${x.notnull}`));
     for (const bang of ['tasks', 'task_groups']) assert(cot(cu, bang) === cot(moi, bang), `${bang}: ${cot(cu, bang)} ≠ ${cot(moi, bang)}`);

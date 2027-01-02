@@ -18,7 +18,7 @@ import { kieuBai } from '../../../shared/domain/index.ts';
  */
 export const GIU_NGAY = 30;
 /** `xu_ly` (N125 ②): lần xử lý máy huỷ vì hết vi phạm, 3 ngày sau vào đây cùng Trao đổi với PH (`yThuc/tuyenQuaHan.ts`). */
-export type LoaiRac = 'case' | 'pa' | 'ket_qua_pa' | 'vi_pham' | 'tep' | 'hoc_vien' | 'lop' | 'tutor' | 'nhan_xet_tutor' | 'viec' | 'xu_ly' | 'ban_giao';
+export type LoaiRac = 'case' | 'pa' | 'ket_qua_pa' | 'vi_pham' | 'tep' | 'hoc_vien' | 'lop' | 'tutor' | 'nhan_xet_tutor' | 'viec' | 'xu_ly' | 'ban_giao' | 'khung_lap';
 
 type Dong = Record<string, unknown>;
 type Ban =
@@ -81,6 +81,7 @@ const LOAI_BANG: Record<string, string> = {
   discipline_measure: 'discipline_measures', sos_coordination_action: 'sos_coordination_actions', assessment_attempt: 'assessment_attempts',
   attempt: 'assessment_attempts', student: 'students', case_signal: 'case_signals', skill_move_requests: 'skill_move_requests', yeu_cau_duyet: 'yeu_cau_duyet',
   task: 'tasks',   // VH-1: tệp của việc Vận hành
+  khung_viec: 'khung_lap_viec',   // Đợt 98
   task_comment: 'viec_binh_luan',   // N244: ảnh bình luận
   viec_bao_ph: 'viec_bao_ph',   // N279 ①: tin "Việc mới" của Trao đổi với PH
 };

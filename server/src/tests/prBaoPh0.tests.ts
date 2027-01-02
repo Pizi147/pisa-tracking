@@ -356,7 +356,8 @@ export async function runPrBaoPh0Tests(t: any) {
     mg.editMgmtTask(pG, c.id, { title: 'Việc con đợt 1 (sửa)', note: 'ghi chú', due: TODAY, lyDoDoiHan: 'dời' });
     assert(get('SELECT title AS t FROM tasks WHERE id = ?', c.id).t === 'Việc con đợt 1 (sửa)', 'người giữ không sửa được tên');
     /* N226 (L-VT5, thay PTA rà #2261): việc con lặp được — kể cả việc con của việc Ý thức (chuỗi dưới cùng việc chính, ngừng khi việc chính khép). */
-    assert(mg.editMgmtTask(P.admin, c.id, { lap: { kieu: 'tuan', ngay: [1] } } as any).lap?.kieu === 'tuan', 'N226: việc con của việc Ý thức đặt được lặp');
+    const lapYt = mg.createMgmtTask(P.admin, { title: 'Con lặp', chaLoai: 'xu_ly', chaId: xl.sid, assigneeUserId: pG.userId, due: TODAY, lap: { kieu: 'tuan', ngay: [1, 2, 3, 4, 5, 6, 7], gio: '00:00' } } as any);   // Đợt 98: tạo kèm lịch, lịch ở khung
+    assert(get('SELECT cha_loai AS l FROM tasks WHERE khung_id = ?', lapYt.khungMoi!).l === 'xu_ly' && lapYt.lap?.kieu === 'tuan', 'N226: việc con của việc Ý thức đặt được lặp');
     assert(/400/.test(loi(() => mg.createMgmtTask(pG, { title: 'x', chaLoai: 'khong_co', chaId: xl.sid }))), 'chaLoai sai không 400');
     assert(/400/.test(loi(() => mg.createMgmtTask(pG, { title: 'x', chaLoai: 'xu_ly', chaId: xl.sid, unitReportId: 1 } as any))), 'việc con gắn họp đơn vị không 400');
     /* Em chi nhánh khác: GVCN không giữ, không quản lý → 403 (không lộ trạng thái việc cha). */

@@ -239,7 +239,7 @@ export async function runPrDot28dTests(t: YThucTestKit) {
         await luu('một việc', tao({ gio: '14:00', khan: true, theoDoiIds: [nguoi(1).id, nguoi(2).id], note: 'Kê lại bàn ghế' }));
         await luu('một việc', tao({ assigneeUserId: nguoi(1).id, branchId: null }, nguoi(0).phien));   // GV giao GV, máy tự lấy chi nhánh
         await luu('một việc', tao({ assigneeUserId: nguoi(0).id }, nguoi(0).phien));   // tự giao
-        await luu('một việc', tao({ classId: lop, studentIds: HV, lap: { kieu: 'tuan', ngay: [1, 3] } }));
+        await luu('một việc', tao({ classId: lop, studentIds: HV, lap: { kieu: 'tuan', ngay: [1, 2, 3, 4, 5, 6, 7], gio: '00:00' } }));   // Đợt 98: khung + việc đầu
         await luu('kèm việc con', tao({ viecCon: con(1) }));
         await luu('kèm việc con', tao({ viecCon: con(5), khan: true }));
         const g = tao({ viecCon: con(2) }), x = JSON.parse((await luu('kèm việc con', g)).than).id;
@@ -307,8 +307,6 @@ export async function runPrDot28dTests(t: YThucTestKit) {
         await luu('đổi người', sua(cha, { assigneeUserId: nguoi(3).id, due: ngay(5), theoDoiIds: [nguoi(1).id, nguoi(4).id] }));
         await luu('theo dõi, lặp', sua(cha, { theoDoiIds: [nguoi(4).id, nguoi(5).id] }));
         await luu('theo dõi, lặp', sua(cha, { watcherUserId: nguoi(1).id }));
-        await luu('theo dõi, lặp', sua(cha, { lap: { kieu: 'tuan', ngay: [2] } }));
-        await luu('theo dõi, lặp', sua(cha, { lap: null }));
         await luu('theo dõi, lặp', sua(cha, { classId: lop, studentIds: HV }));
         await luu('theo dõi, lặp', sua(cha, { studentIds: HV.slice(1), classId: lop }));
         const p0 = JSON.parse((await k.goi(k.moi, { ai: HEAD, method: 'GET', url: `/mgmt-tasks/${cha}` })).than).updatedAt;

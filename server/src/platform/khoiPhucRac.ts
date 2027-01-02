@@ -14,6 +14,8 @@ import { veViecBaoPh, type RoiBoSung } from '../yThuc/baoPhTvv.ts';
 import { giuMoTaMay } from '../yThuc/xuLy.ts';
 import { ownerAccess } from './attachments.ts';
 import { quyenXoaViec } from '../worklist/mgmttasks.ts';
+import { sauKhoiPhucKhung, suaDuocKhung } from '../worklist/khungLap.ts';
+import { khungTuChuoi } from '../migrate/prDot98.ts';
 import { dongBoKhungChuyenLop } from '../classes/lienPhongBan.ts';
 import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import { kiemKhoiPhucBanGiao } from '../classes/xoaBanGiao.ts';
@@ -29,7 +31,7 @@ import { GIU_NGAY, docKetQuaDaXoa, docMucRac, duCot, khoiPhucMuc, kiemGoc, mocRa
  * Danh sách "Đã xoá" (Quản trị) chỉ hiện mục người xem khôi phục được (Quản trị: mọi mục, kể cả đã khôi phục / hết hạn).
  */
 const BANG_CHINH: Record<MucRac['loai'], string> = { case: 'sos_cases', pa: 'case_interventions', ket_qua_pa: 'case_followups', vi_pham: 'violations', tep: 'attachments', hoc_vien: 'students', lop: 'classes',
-  tutor: 'tutors', nhan_xet_tutor: 'tutor_nhan_xet', viec: 'tasks', xu_ly: 'discipline_measures', ban_giao: 'classes' };
+  tutor: 'tutors', nhan_xet_tutor: 'tutor_nhan_xet', viec: 'tasks', xu_ly: 'discipline_measures', ban_giao: 'classes', khung_lap: 'khung_lap' };
 const duLieu = (m: MucRac) => JSON.parse(m.du_lieu) as DuLieuRac;
 const dongGoc = (m: MucRac, bang: string): any => { const d = duLieu(m).ban.find((b) => b.k === 'xoa' && b.bang === bang)?.dong[0]; return d && duCot(db(), bang, d); };
 
@@ -37,6 +39,8 @@ const dongGoc = (m: MucRac, bang: string): any => { const d = duLieu(m).ban.find
 export const khoiPhucDuocCase = (p: Principal, sc: any, pas: readonly any[], lop: number | null, hv: number | null): boolean =>
   caseXoaPhaiXin(sc, pas) ? can(p, PERMISSIONS.CASE_APPROVE, { classId: lop, studentId: sc.student_id ?? hv }) : cachXoaCase(p, { ...sc, eff_student_id: sc.student_id ?? hv, class_id: lop }, pas) === 'ngay';
 
+/** Khung trong bản chụp + người nhận của việc chính, đủ để xét quyền (`suaDuocKhung`). */
+const khungTrongRac = (m: MucRac) => { const k = dongGoc(m, 'khung_lap'); return { ...k, created_by: k.tao_boi, tuyen_loai: null, assignee_user_id: duLieu(m).ban.find((b) => b.bang === 'khung_lap_viec')?.dong.find((d) => d.chinh)?.assignee_user_id ?? null }; };
 function kiemQuyen(p: Principal, m: MucRac): void {
   if (m.loai === 'tutor' || m.loai === 'nhan_xet_tutor') {
     /* N472: trang Tutor đã bỏ, mục xoá trước đó vẫn khôi phục được — Quản trị cả hai loại (người ghi nhận xét có thể đã hết vai); N244 ④: Head khôi phục tutor mình đã xoá. */
@@ -45,6 +49,9 @@ function kiemQuyen(p: Principal, m: MucRac): void {
   } else if (m.loai === 'viec') {
     /* R2 C8: như Xoá việc vận hành — người tạo hoặc Head / Quản trị / CX của chi nhánh (`quyenXoaViec`). */
     if (!quyenXoaViec(p, dongGoc(m, 'tasks'))) throw forbidden('Chỉ người giao hoặc Head của chi nhánh khôi phục được việc này.');
+  } else if (m.loai === 'khung_lap') {
+    /* Đợt 98: như Xoá việc lặp — người giao, lãnh đạo chi nhánh. */
+    if (!suaDuocKhung(p, khungTrongRac(m))) throw forbidden('Chỉ người giao hoặc Head của chi nhánh khôi phục được việc lặp này.');
   } else if (m.loai === 'ban_giao') {
     kiemKhoiPhucBanGiao(p, duLieu(m), m.doi_tuong_id);   // N153 ③
   } else if (m.loai === 'lop') {
@@ -128,6 +135,8 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
     if (m.loai === 'ban_giao' && duLieu(m).phu?.loai === 'ban_giao_lenh') dongBoViecChinh({ lenh: [m.doi_tuong_id], hoanTac: true });   // N540 ③: bỏ phiếu cuối đã đóng việc chính → mở lại
     if (m.loai === 'hoc_vien') dongBoKhungChuyenLop([...(anh.get('lenh_chuyen_lop')?.values() ?? [])] as number[], null);   // N569: việc, tin của lần chuyển kể lại cả HV này
     if (m.loai === 'viec') conn.prepare(`DELETE FROM notifications WHERE dedup_key = ?`).run(`xoa-vh:${m.doi_tuong_id}`);   // PR-64: rút tin "đã xoá việc"
+    if (m.loai === 'khung_lap') sauKhoiPhucKhung(m.doi_tuong_id, m.xoa_luc);   // Đợt 98: không sinh bù lần đã qua
+    if (m.loai === 'viec') khungTuChuoi(conn, [...(anh.get('tasks')?.values() ?? [])] as number[]);   // việc lặp xoá trước Đợt 98 về thì lịch của nó thành khung
     /* P1-03 (AUDIT-2111): yêu cầu trả lại đã về "mở" theo bản chụp → Trao đổi với PH "Chờ GV sửa", hạn như trước, TVV nhận tin. */
     if (m.loai === 'vi_pham') db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`vp-xoa:${m.doi_tuong_id}`);
     if (m.loai === 'vi_pham') khoiPhucTraLaiKhiXoa(duLieu(m).phu?.traLai as TraLaiKhiXoa | undefined, p.userId, m.id);
@@ -144,7 +153,7 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
 const TRAN_DS_RAC = 300;
 
 /** K10-L09 (N226): Đã xoá › Việc xét quyền từng việc CẢ với Quản trị — việc tự giao của người khác không hiện (dù đã khôi phục), lúc bấm cũng bị chặn. */
-const viecAn = (p: Principal, m: MucRac) => m.loai === 'viec' && !quyenXoaViec(p, dongGoc(m, 'tasks'));
+const viecAn = (p: Principal, m: MucRac) => (m.loai === 'viec' && !quyenXoaViec(p, dongGoc(m, 'tasks'))) || (m.loai === 'khung_lap' && !suaDuocKhung(p, khungTrongRac(m)));
 
 /** Quản trị › Đã xoá: mục trong `GIU_NGAY` ngày (cả đã khôi phục — lịch sử), mới trước; Quản trị thấy mọi mục, người khác chỉ mục mình khôi phục được. */
 export function danhSachRac(p: Principal, loaiVao?: MucRac['loai'] | readonly MucRac['loai'][] | null) {
@@ -194,7 +203,7 @@ export function ketQuaDaXoa(p: Principal, caseId: number, studentId: number | nu
 export function demRac(p: Principal, loaiVao: MucRac['loai'] | readonly MucRac['loai'][], branchId?: number | null): { n: number } {
   const loai = typeof loaiVao === 'string' ? [loaiVao] : loaiVao;
   if (!can(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true })) return { n: danhSachRac(p, loai).filter((m) => !branchId || m.chiNhanh?.id === branchId).length };
-  const ds = db().prepare(`SELECT branch_id, loai, CASE WHEN loai = 'viec' THEN du_lieu END AS du_lieu FROM thung_rac WHERE xoa_luc >= ? AND loai IN (${loai.map(() => '?').join(',')}) ORDER BY id DESC LIMIT ${TRAN_DS_RAC}`)
+  const ds = db().prepare(`SELECT branch_id, loai, CASE WHEN loai IN ('viec', 'khung_lap') THEN du_lieu END AS du_lieu FROM thung_rac WHERE xoa_luc >= ? AND loai IN (${loai.map(() => '?').join(',')}) ORDER BY id DESC LIMIT ${TRAN_DS_RAC}`)
     .all(mocRac(), ...loai) as MucRac[];
   return { n: ds.filter((m) => (!branchId || m.branch_id === branchId) && !viecAn(p, m)).length };
 }
